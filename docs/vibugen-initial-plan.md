@@ -1,6 +1,6 @@
 # vibugen — Initial Architecture & Implementation Plan
 
-> **Document Status:** Standalone Architecture & Planning Proposal (v0.3, revised 2026-12-09 after review round one and spike S0; the history of what changed and why is in `vibugen-initial-plan-reviews.md`, which is not needed to carry out this plan)  
+> **Document Status:** Standalone Architecture & Planning Proposal (v0.4, revised 2026-12-09 after two review rounds and spike S0; the history of what changed and why is in `vibugen-initial-plan-reviews.md`, which is not needed to carry out this plan)  
 > **Target Audience:** Human engineers and autonomous AI agents evaluating, refining, and executing the implementation of `vibugen`.  
 > **Context Requirement:** None. This document is self-contained and assumes no prior conversation history.
 
@@ -20,9 +20,9 @@ For over 25 years, the M.U.G.E.N community created tens of thousands of intricat
    - **2.5D Beat 'em Ups** (Streets of Rage / Final Fight / OpenBOR-style X/Z ground plane + Y jump altitude)
    - **2D Side-Scrolling Platformers** (Mario / Sonic-style tilemaps, slopes, ledges, one-way platforms, free camera; playable hero *or* enemy/boss)
    - Plus clean idiomatic Godot surfaces so humans or AI agents can adapt output characters into *any* arbitrary Godot game (Metroidvania, roguelike, boss rush, RPG).
-4. **Fully Standalone Output (Zero Runtime Plugin Required):** Compiled output consists purely of native Godot 4.x scenes, resources, shaders, and GDScript. No GDExtension, no C# runtime, no mandatory EditorPlugin installation. Users compile a character into their Godot project and instantiate its `.tscn`.
+4. **Fully Standalone Output (Zero Runtime Plugin Required):** Compiled output consists purely of native Godot 4.x scenes, resources, shaders, and GDScript. No GDExtension, no C# runtime, no mandatory EditorPlugin installation. Users compile a character into their Godot project and instantiate its `.tscn`. The runtime is ported from IKEMEN GO's source, so it carries IKEMEN GO's MIT notice, and so does every game built with it.
 5. **AI-Agent Friendly by Design:** Because no static compiler can predict every bespoke game's health system, enemy AI, or damage interface, `vibugen` ships first-class agent tooling (JSON semantic move manifests, deterministic CLI, Agent Skill `SKILL.md`, headless Godot verification harness; an MCP server only once an agent workflow needs one) so a user can prompt: *"Use vibugen to take character ABC and add it as an enemy in my game XYZ."*
-6. **Multi-Engine Scalable Core:** Strict compiler separation between an **engine-agnostic Frontend + Canonical IR + Asset Pipeline** and isolated **Target Engine Backends**, preventing Godot-specific assumptions from creating technical debt when adding UE 5.9 PaperZD and UE6 Verse. This boundary is first *tested* at Milestone 6, when a second backend is built; until then it is a rule the IR is reviewed against. The runtime (controllers, triggers, hit resolution, tick order) is the larger part of the work and is written once per engine (3.1).
+6. **Multi-Engine Scalable Core:** Strict compiler separation between an **engine-agnostic Frontend + Canonical IR + Asset Pipeline** and isolated **Target Engine Backends**, preventing Godot-specific assumptions from creating technical debt when adding UE 5.9 PaperZD and UE6 Verse. This boundary is first *tested* at Milestone 6, when a second backend is built; until then it is a rule the IR is reviewed against. The runtime (controllers, triggers, hit resolution, tick order) is the larger part of the work and is written once per engine (3.1). What a second engine reuses is parsing and assets, the IR with its controller schema, the tick specification, the stored traces and the port map (7.4). The behaviour itself is ported again.
 
 ### 1.2 Longer-Term Goals (Post-Godot Milestones)
 - **MUGEN Scenarios / Stages:** Compiling stage `.def`/`.sff`/parallax/`BGCtrl`/BGM into Godot `Parallax2D`/`Node2D` scenes (and UE equivalents).
@@ -87,7 +87,7 @@ To avoid technical debt when expanding from Godot 4.x to UE 5.9 (PaperZD C++/BP)
 │  • Permissive Parsers (DEF, AIR, CMD, CNS/STS, SFFv1/v2, SND, ACT, FNT)      │
 │  • Dialect tagging (mugenversion carried into the IR) & parse warnings       │
 └──────────────────────────────────────┬───────────────────────────────────────┘
-                                       │ Raw MUGEN AST + Raw Decoded Assets
+                                       │ Compiled states (IKEMEN GO's bytecode) + decoded assets
                                        ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ TIER 2: ENGINE-AGNOSTIC MIDDLE-END (CANONICAL IR & ASSET PIPELINE)           │
@@ -115,18 +115,18 @@ The genre is not an input to Tier 2. Compiled output is the same for every genre
 
 ### 3.1 Strict Shared vs. Engine-Specific Boundary
 
-**Where the work is.** The frontend, IR and asset pipeline are shared between engines, and they are the smaller part. The runtime — the controllers, the triggers, hit resolution and the tick order — is the larger part, holds most of the parity risk, and is written once per engine. Three things keep the engines' runtimes the same: one written tick specification (7.1), the per-profile tables (7.5), and the same stored IKEMEN GO traces (6.3), which every engine's runtime must reproduce.
+**Where the work is.** The frontend, IR and asset pipeline are shared between engines, and they are the smaller part. The runtime — the controllers, the triggers, hit resolution and the tick order — is the larger part, holds most of the parity risk, and is written once per engine. Five things keep the engines' runtimes the same: one written tick specification (7.1), a per-controller schema table generated from IKEMEN GO's source (7.2), the per-profile tables (7.5), a port map from each runtime function to the IKEMEN GO function it came from (7.4), and the same stored IKEMEN GO traces (6.3), which every engine's runtime must reproduce.
 
 A headless reference interpreter over the IR was considered as a place to write the behaviour once, and is **deferred**. With IKEMEN GO as the target it would be a third copy of behaviour that IKEMEN GO's source already defines (IKEMEN GO, the interpreter, the Godot runtime). It is built only if the trace loop against IKEMEN GO proves too slow or too coarse to find where a runtime goes wrong. The cost of deferring it: nothing consumes the IR a second time before Milestone 6.
 
 | Layer | Shared Core | Engine-Specific Backend |
 |---|---|---|
 | **Parsing & Decoding** | 100% shared: DEF, SFFv1/v2 (PCX/RLE8/RLE5/LZ5/PNG), ACT palettes, AIR + CLSN, SND/WAV, FNT, CMD, CNS/STS expression parser (IKEMEN GO's own, 4.1), permissive linter. | 0% |
-| **Canonical IR** | 100% shared: Strongly-typed expression tree (`ExprIR`) over a value model of `Int32`, `Float32` and `Bottom` (6.2), typed controller ops (`CtrlOp`), redirect chains, variable slots (`var`/`fvar`/`sysvar`/`sysfvar`), the character's `mugenversion`, command DFA, animation timeline with CLSN rectangles, stage BG layers. | 0% |
+| **Canonical IR** | 100% shared, with a grammar of its own in `ir-spec.md`: `vibugen`'s own node kinds and trigger names, mapped from IKEMEN GO's opcodes through a generated, reviewed table, with the opcode kept only as provenance. Values carry run-time tags (6.2). A redirect applied to one trigger, evaluate-in-caller and an undefined guard are explicit node kinds. A controller's parameters are an ordered list, each with a present-in-source bit, and the controller keeps IKEMEN GO's persistent index. Variables are maps with no upper index. Also: the character's `mugenversion`, IKEMEN GO's compiled command steps with their buffer and step times, the animation timeline with CLSN rectangles, stage BG layers. No opcode, packed flag or pool index leaves `compiler/cns`. | 0% |
 | **Static Analysis & AI Manifest** | 100% shared: Move classification (idle/walk/jump/light/heavy/special/hyper/throw/projectile/win; a guess, marked as one), frame data and damage ranges (each value marked measured or estimated, 8.2), `var(59)` AI detection, the common-asset dependency list (`F`-prefixed references and un-prefixed HitDef defaults, 6.2 item 5). | None inside the shared manifest. The backend writes its own binding file (scene path, signals) beside it. |
 | **Asset Baking** | 90% shared: Decompressing sprites, deduplicating linked sprites, packing sprite atlases, generating 8-bit index maps + one palette-bank texture per character, extracting WAVs, resolving case-insensitive paths. | 10% engine-specific: Writing `.import` hints / `.tres` `AtlasTexture` & `VibugenAnimSet` (Godot) vs Paper2D `UPaperSprite`/`UPaperFlipbook` descriptors & Unreal MCP import scripts (UE5.9). |
 | **State Machine Codegen** | Shared IR lowering. IKEMEN GO's compiler has already folded constants when the IR is built (it leaves `const(size.*)` for run time, which helpers change per instance); no further folding is added. No dead-state elimination: states are entered by computed numbers and by other players. `:=` stays inline, in evaluation order. | 100% target syntax emission: `GDScriptEmitter` -> `.gd`, future `CppEmitter` -> `.h/.cpp`, future `VerseEmitter` -> `.verse`. |
-| **Engine Runtime Library** | The tick specification, the per-profile tables and the stored IKEMEN GO traces. | Engine-native runtime implementation of the 89 controllers, 127 triggers, CLSN collision, HitDef resolution, palette shader, audio channel pool, and Genre Adapters. This is the larger part of the work. |
+| **Engine Runtime Library** | The tick specification, the controller schema table (defaults, evaluation order, which parameters are read conditionally, how packed flags decode), the per-profile tables, the port map and the stored IKEMEN GO traces. | Engine-native runtime implementation of the 89 controllers and 127 triggers, hit resolution, the command matcher, the camera and bounds, round flow, the engine's constants and its hard-coded state transitions, the palette shader, the audio channel pool, and Genre Adapters. This is the larger part of the work (7.4 sizes it). |
 
 ### 3.2 Backend Trait Contract (Preventing Engine Leakage)
 In the compiler core, every engine backend implements one interface, and no Godot type is allowed in the IR:
@@ -135,7 +135,7 @@ In the compiler core, every engine backend implements one interface, and no Godo
 type TargetBackend interface {
 	ID() string // "godot4", "ue5_paperzd", "ue6_verse"
 	Capabilities() BackendCapabilities
-	// opts: scale, output paths, and the profile, which only picks the adapter (7.5)
+	// opts: scale, output paths, the profile and the role, which only pick the adapter and scene defaults (7.5, 8.1)
 	EmitCharacter(ir *CharacterIR, assets *BakedAssetBundle, analysis *SemanticAnalysis,
 		opts CompileOptions, outDir string) (EmitReport, error)
 	EmitStage(ir *StageIR, assets *BakedAssetBundle, opts CompileOptions, outDir string) (EmitReport, error)
@@ -163,29 +163,32 @@ With IKEMEN GO as the parity target, the language question was how much of IKEME
 | **Distribution** | Single static binary | Single static binary |
 | **Costs** | Tied to the pinned IKEMEN GO version; its MIT notice ships with the tool | Writing and testing every parser |
 
-**Spike S0 settled it on 2026-12-09.** The test was to build, from a copy of IKEMEN GO v1.0.0's source, a command-line program that meets four criteria inside two working days. It met them in one session. The code is in `spikes/s0/`.
+**Spike S0 settled it on 2026-12-09: Go.** The test was to build, from a copy of IKEMEN GO v1.0.0's source, a command-line program that meets four criteria inside two working days. It was built in one session; the code is in `spikes/s0/`. The second review round then read the spike against IKEMEN GO's source and found what its dump leaves out. The table gives both.
 
 | Criterion | Result |
 |---|---|
-| 1. Builds and runs with no window, no GPU and no audio device | Built with cgo disabled on a machine with no C compiler: a 7 MB executable, run from a terminal |
-| 2. Writes out every state, every controller with its parameters, every expression, and the decoded animation, command, sprite and sound data | Done for eight benchmark characters (`kfm`, `kfm720`, Bola, Candy Vegetto, `apelao`, `cvsguile`, `cvsgouki`, `Axel`): 1,235 states, 11,400 controllers, 67,584 expressions, 680 commands, 1,828 animations with their boxes, 4,384 sprites with decoded pixels, 303 sounds |
-| 3. Each expression as a tree, with the source file and line of every controller | All 67,584 expressions were lifted from IKEMEN GO's bytecode into trees, and every controller carries the file and line of its `[State ...]` header |
-| 4. A stated list of copied files that build without the renderers | 18 files and 25,244 lines of IKEMEN GO's, with four small patches and two third-party modules (WAV decoding and Shift-JIS text) |
+| 1. Builds and runs with no window, no GPU and no audio device | Held. Built with cgo disabled on a machine with no C compiler: a 7 MB executable, run from a terminal |
+| 2. Writes out every state, every controller with its parameters, every expression, and the decoded animation, command, sprite and sound data | Held for what was dumped, across eight benchmark characters (`kfm`, `kfm720`, Bola, Candy Vegetto, `apelao`, `cvsguile`, `cvsgouki`, `Axel`): 1,235 states, 11,400 controllers, 67,584 expressions, 680 commands, 1,828 animations with their boxes, 4,384 sprites with decoded pixels, 303 sounds. **Left out:** `type = null` controllers and their triggers (Bola has 30 of them), the order of a controller's parameters, each controller's persistent index, and a command's buffer and step times |
+| 3. Each expression as a tree, with the source file and line of every controller | Every dumped expression was lifted into a tree, and every dumped controller carries the file and line of its `[State ...]` header. **Two opcodes are dropped and change meaning:** the guard that keeps an `AnimElem` comparison undefined when the element does not exist, and the marker that ends a redirect before the operands of `abs`, `ifelse` and similar functions. A check that every expression reduces to one value cannot see either |
+| 4. A stated list of copied files that build without the renderers | Held. 18 files and 25,244 lines of IKEMEN GO's, with three small patches and two third-party modules (WAV decoding and Shift-JIS text) |
+
+**The decision stands.** Every one of these losses is in `vibugen`'s driver and lifter, not in what IKEMEN GO's compiler emits: the null controller's block is still in the compiled state, both opcodes are in the bytecode, the parameters are stored in order, and the index is a field of the block.
 
 How it was done, since it is what `compiler/` starts from:
 
-- **The cut is made by a tool, not by hand.** It type-checks IKEMEN GO's package, keeps what the compiler and the asset readers reach, and drops the rest, down to struct fields nothing reads. The engine's controller and interpreter bodies are kept as signatures only.
+- **The cut is made by a tool, not by hand.** It type-checks IKEMEN GO's package, keeps what the compiler and the asset readers reach, and drops the rest, down to struct fields nothing reads. The engine's controller and interpreter bodies are kept as signatures only. Once cut, `compiler/cns` is committed as ordinary Go, with the recipe beside it for the next IKEMEN GO version.
 - **The tables are generated from IKEMEN GO's source.** The stack effect of each of its 956 opcodes is read off the interpreter's own code (the eight characters use 197 of them), and the names of 1,073 controller parameters come from its constants. A lifter of about 300 lines turns the stack bytecode back into trees with them.
-- Running both again on a newer IKEMEN GO is one command.
 
 What is IKEMEN GO's code and what is not: states, expressions, commands, animations, sprites, palettes and sounds are read by IKEMEN GO's own code. The `[Files]` lookup in the `.def` and the character's constants are read by the engine outside its compiler, so `vibugen` reads those two itself.
 
-Limits of what the spike showed, each a task for Milestone 0:
+What Milestone 0 has to close before the frontend can be trusted:
 
-- The trees were checked by reading samples against their source lines, and by every expression reducing to exactly one value under stack effects taken from the interpreter. There is no automatic check yet that a tree holds everything its bytecode did.
-- The driver gives the compiler what the engine gives it, with three differences: an empty constants table, no common command or state files from the configuration, and `data/` looked up in the working folder.
-- IKEMEN GO's compiler also accepts what only IKEMEN GO has. The frontend has to report every controller and trigger outside the 89 and 127 of goal 2.
-- It was built and run on Windows only.
+- **The five losses above**, with the lifter targeting the IR grammar of `ir-spec.md` (3.1) and not IKEMEN GO's opcode names.
+- **Two checks of the lifter.** The decoder re-encodes every tree and the bytes must match the original, with null controllers counted. Later, once something can run them, the trees are evaluated against IKEMEN GO's own interpreter on cases built to break them.
+- **The driver gives the compiler what the engine gives it.** Today it differs in five ways: an empty constants table, no common command or state files from the configuration, `data/` looked up in the working folder, an empty list of effect-pack prefixes, and an error-tolerance switch inherited from a default instead of set.
+- **Source lines.** The patch that records a controller's file and line also records the line and text of each trigger and each parameter, so generated code can show the author's own lines.
+- **Scope.** IKEMEN GO's compiler accepts what only IKEMEN GO has. A scope table and a loud failure keep goal 2's promise bounded (6.2 item 3).
+- The compiler writes global state, so one compile per process. It has been built and run on Windows only.
 
 Rust stays the answer to a different question: a frontend written from scratch. TypeScript and Python were rejected earlier: both need a runtime installed, and both are slow at pixel and palette work without native extensions.
 
@@ -211,19 +214,22 @@ vibugen/
 │   ├── parity-matrix.md               # The 89 controllers & 127 triggers at parameter level, exceptions by name
 │   ├── ikemen-vs-mugen.md             # Where IKEMEN GO differs from Elecbyte's docs or MUGEN 1.1b1, listed as found
 │   ├── profile-tables.md              # Per profile: every trigger and controller whose meaning it changes (7.5)
+│   ├── scope-table.md                 # Which of IKEMEN GO's controllers, triggers and parameters are inside goal 2
+│   ├── port-map.md                    # Each runtime function, the IKEMEN GO function it came from, and its lines at v1.0.0
+│   ├── pin-vs-stock.md                # What the pinned oracle configuration turns off against a stock IKEMEN GO install
 │   ├── godot-runtime-guide.md         # Generated scenes, the world node, the damage contract, adapters
 │   └── multi-engine-roadmap.md        # UE 5.9 PaperZD & UE6 Verse sketches (not binding)
 ├── compiler/                          # One Go module (4.1). A few packages at first; split when a second backend needs it
 │   ├── formats/                       # SFFv1/v2, PCX, ACT, AIR, SND, FNT, DEF, legacy encodings, case-insensitive VFS
-│   ├── cns/                           # IKEMEN GO's compiler, cut out of the engine, and the lifter that turns its bytecode into the IR
-│   ├── ir/                            # Engine-neutral IR (CharacterIR, StageIR, ExprIR, CtrlOp)
+│   ├── cns/                           # IKEMEN GO's compiler, cut out of the engine and committed as ordinary Go, and the lifter that turns its bytecode into the IR
+│   ├── ir/                            # Engine-neutral IR (CharacterIR, StageIR, ExprIR, CtrlOp) and the generated controller schema table
 │   ├── assets/                        # Indexed atlas packer, palette bank, audio, Godot .import files
 │   ├── analyzer/                      # Dependency scan, move classifier, frame data, AI detector, .vibugen.json manifest
 │   ├── backend-godot/                 # Godot 4.x emitter: GDScript codegen, .tscn/.tres emitters, runtime copier
 │   └── cli/                           # `vibugen` CLI (compile, inspect, lint, analyze, verify)
 ├── oracle/
-│   ├── config/                        # The pinned IKEMEN GO configuration, recorded with every trace
-│   ├── driver/                        # Input scripts, the trace dumper, and patches to IKEMEN GO only if stock can't be driven (6.3)
+│   ├── config/                        # The pinned folder: config.ini, the common.* files, the motif's fight.def, one stage, the entry script. Hashed into every trace
+│   ├── driver/                        # The replay writer, the Lua tracer, and the observation patch for what Lua cannot read (6.3)
 │   └── traces/                        # Stored golden traces that CI compares against
 ├── common/                            # vibugen's own common states (written as CNS) and FightFX pack (sprites, animations, sounds)
 ├── spikes/
@@ -265,11 +271,11 @@ A naive compiler that bakes SFF sprites directly into flat RGBA PNGs **breaks tw
 
 **Solution — Dual-Path Sprite Pipeline:**
 1. **Indexed Sprites (SFFv1 8-bit PCX & SFFv2 8-bit indexed):**
-   - Store the sprite pixels as a lossless **8-bit index PNG** (pixel value `0..255` = palette index), packed into texture atlases with gutters between sprites and the exact MUGEN axis offsets preserved. Whether index 0 is always the transparent colour is checked against real sprite files before the baker encodes it: Elecbyte's own shader discards on a palette entry's alpha of 0, not on index 0.
-   - **A palette id per sprite.** Palettes belong to sprites, not to the character as a whole (in SFF v2 each sprite names its palette; confirmed against the format when the decoder is written). All of a character's palettes (`.act` files, SFFv1 shared palettes, SFFv2 palette groups) go into **one palette-bank texture per character**, one row per palette.
-   - **`RemapPal` is a table**, not an index: up to 8 source-to-destination mappings at once, applied to palette ids at draw time, where source -1 means every palette. The facade's `palette_index` picks among the character's selectable palettes through the same table.
+   - Store the sprite pixels as a lossless **8-bit index PNG** (pixel value `0..255` = palette index), packed into texture atlases with gutters between sprites and the exact MUGEN axis offsets preserved. The baker tests no index: in IKEMEN GO transparency is the palette entry's alpha, which its readers set to 0 for entry 0 in most formats, so alpha is baked per palette entry.
+   - **A palette id per sprite.** Palettes belong to sprites, not to the character as a whole (in SFF v2 each sprite header carries its palette index). All of a character's palettes (`.act` files, SFFv1 shared palettes, SFFv2 palette groups) go into **one palette-bank texture per character**, one row per palette.
+   - **`RemapPal` is a table**, not an index: several source-to-destination mappings at once (Elecbyte documents up to 8; IKEMEN GO appears to set no cap, to confirm when this code is written), applied to palette ids at draw time, where source -1 means every palette. The facade's `palette_index` picks among the character's selectable palettes through the same table.
    - The compiler emits the `.import` files for index and palette textures itself: nearest sampling, no mipmaps, lossless storage. The shader samples at texel centres. Without fixed import settings Godot may filter or compress an index texture and corrupt every colour.
-   - Render with a standalone Godot `CanvasItem` shader (`palette_palfx.gdshader`) that performs the palette lookup and the `PalFX` math (`color` saturation, `invertall`, `add`, `mul`, `sinadd` phase oscillation; Elecbyte's shader computes `(rgb + add) * mul`, and IKEMEN GO's order is confirmed from its source). `AfterImage` has its own colour maths and does not reuse `PalFX`'s.
+   - Render with a standalone Godot `CanvasItem` shader (`palette_palfx.gdshader`) that performs the palette lookup and the `PalFX` math in IKEMEN GO's order: hue, `invertall`, `color` (a grey mix), `add`, then `mul`, which is `(rgb + add) * mul` as in Elecbyte's shader. For true-colour sprites the add is scaled by the pixel's alpha; for indexed sprites it is not. There is **one** evaluator: `AfterImage` is declared from `PalFX` in IKEMEN GO and is read as using the same maths with its own parameters (one reviewer's reading, to confirm when it is ported).
    - **`Trans` blending (`Add`, `Add1`, `AddAlpha`, `Sub`) needs more than one material.** The candidate is a premultiplied-alpha material for the source and destination pairs plus a subtract material. Which Godot mechanism covers every mode is decided by a golden-image test in Milestone 1, on a non-black background with overlapping effects.
 2. **True-Color Sprites (SFFv2 24-bit/32-bit PNG):**
    - Store as standard RGBA PNG atlases; the same shader bypasses the lookup (`use_palette = false`) and applies `PalFX` + `Trans` directly on RGBA.
@@ -279,22 +285,30 @@ Testing real vintage MUGEN characters (such as 2001–2004 DOS/WinMUGEN characte
 1. **Legacy Text Encodings:** Many `.cns`/`.sts`/`.cmd`/`.def` files use **Windows-1252 / Latin-1** (Portuguese/Spanish/European accents in comments) or **Shift-JIS** (Japanese comments and file paths). The frontend must decode UTF-8 with graceful fallback to Shift-JIS / CP1252 without crashing. The encoding is decided per character package, reported per file, and can be overridden with a flag. Command names and identifiers are compared as bytes.
 2. **Case-Insensitive Path Resolution:** DOS/Windows `.def` files routinely write `sprite = dados/bola.sff` while the folder on disk is `DADOS/bola.sff`. The frontend uses a case-insensitive Virtual Filesystem (VFS) over the character directory (and `.zip` archives directly!). Archive reading never leaves the character's folder.
 3. **Permissive Parsing (Warn-and-Match-IKEMEN by Default):** Community characters contain:
-   - Duplicate keys in a single controller block (Bola's state 3000 has `movetime = 32` followed by `movetime = 0`). IKEMEN GO's compiler keeps the first value and warns, as the spike's test character shows; Milestone 0 confirms it at run time. Duplicate states, sprite keys and action IDs keep the first, as IKEMEN GO's log reports.
+   - Duplicate keys in a single controller block (Bola's state 3000 has `movetime = 32` followed by `movetime = 0`). IKEMEN GO's compiler keeps the first value and warns; the second never reaches the compiled form. Duplicate states, sprite keys and action IDs keep the first, as IKEMEN GO's log reports.
    - Typo and unknown controller parameters (in Bola: `lenght = 1`, `qsgivepower = 0`, `type = Sn`).
    - Duplicate sprite keys in `.sff` and duplicate action IDs in `.air`.
-   - An unknown **parameter** is a structured warning and is ignored, which is what IKEMEN GO does. An unknown or unimplemented controller **type** is an error unless `--permissive` is given. Everything ignored is listed in the compile report and the manifest. `--strict` turns the warnings into errors for character authors who want to clean up.
-   - IKEMEN GO's compiler also accepts the controllers and triggers that only IKEMEN GO has. The compile report lists every use of one outside the 89 and 127, since goal 2's promise does not cover them.
+   - An unknown **parameter** is a warning and is ignored, which is what IKEMEN GO does. IKEMEN GO reports these only as text, so structured warnings need a patch at its reporting sites. An unknown controller **type** ends the compile, as it does in IKEMEN GO: there is no permissive mode for it, because there is no reference behaviour to be permissive about. Everything ignored is listed in the compile report and the manifest. `--strict` turns the warnings into errors for character authors who want to clean up.
+   - **Scope is enforced, not only reported.** IKEMEN GO's compiler accepts what only IKEMEN GO has: its table holds 159 controller names where MUGEN documents 89, and it adds parameters to MUGEN's own controllers. `docs/scope-table.md` maps IKEMEN GO's controllers, triggers and parameters onto the 89 and 127. The check is made at the token, because the compiled form no longer shows it (`AnimElem` arrives as another opcode). A use outside the scope fails the compile, or with a flag becomes a node that raises at run time, so the difference is loud and local.
 4. **Tricky CNS Expression Semantics:**
-   - **The value model.** Elecbyte's documentation describes three kinds of value: 32-bit ints (int/int division truncates), 32-bit floats, and `bottom`, the error value. An invalid redirect and a division or `%` by zero give bottom; bottom anywhere makes the whole expression bottom; a condition reads bottom as false. So `enemy(1), life = 0` is **false** when there is no second enemy, not true. The expression IR carries `Int32`, `Float32` and `Bottom`: what produces bottom, how it spreads, and a fast path where analysis proves it cannot occur. Ints wrap and floats round to 32 bits on every store, always; there is no separate strict mode. IKEMEN GO is the authority here: each rule is confirmed from its source or by a fixture before it is fixed in `ir-spec.md`. Read so far in IKEMEN GO's source: it has this third value under the name *undefined*, an invalid redirect pushes it, and its addition works in 32-bit floats. Its addition does **not** spread undefined: the value reads as 0 there, and the code that would spread it is commented out. So Elecbyte's rule that bottom anywhere makes the whole expression bottom does not hold in IKEMEN GO as written, and each operator has to be read before `ir-spec.md` fixes its rule. A constant divided by zero is folded by the compiler into a NaN constant, which the engine treats as undefined.
-   - **The expression grammar is written down** in `ir-spec.md`, although the parser is IKEMEN GO's own (4.1), so that the runtime's authors can read it: MUGEN's own precedence, where `:=` binds tighter than `&&`; the old-style trigger clauses (`AnimElem = 5 + 4`); `:=` inside controller parameters and Statedef headers.
-   - **Inline assignment inside triggers:** e.g. `triggerall = (var(30) := (command = "QCF_b" || var(2) = 1221)) + 1`. GDScript does *not* allow assignment inside `if (...)`, so `:=` is lowered to a helper call that returns the assigned value (`_set_var(30, ...)`), in place and in evaluation order. It is not hoisted into statements before the expression. **`&&` and `||` do not short-circuit inside a controller's triggers and parameters.** IKEMEN GO compiles them there to operators that evaluate both sides, so `0 && (var(1) := 2)` does assign `var(1)`. This was read in its compiler and seen in the compiled form of eight characters: 12,466 early-exit nodes, every one of them between trigger lines and none inside an expression. Between trigger lines evaluation does stop early, because IKEMEN GO folds a controller's `triggerall` and `triggerN` lines into one expression that does. A `[Statedef]` header is the exception: there `&&` and `||` do short-circuit. A Milestone 0 fixture confirms all of it at run time.
-   - **Redirects:** `parent,`, `root,`, `helper(id),`, `target(id),`, `enemy(n),`, `enemynear(n),`, `partner,`, `playerID(id),`. An invalid redirect gives bottom (above). Nested redirects such as `root,target,time` are not supported by MUGEN 1.1 according to its documentation. IKEMEN GO's compiler accepts them (`root,target,life` compiles), so `vibugen` does too; what they evaluate to is confirmed by a Milestone 0 fixture.
-   - **`ifelse(c, a, b)` vs `cond(c, a, b)`:** `ifelse` evaluates **both** branches (so a `:=` in each branch runs), whereas `cond`, added in MUGEN 1.0, evaluates only the chosen one. These are the two forms that can hold a bottom without becoming one. The IR keeps them apart as an eager node and a lazy one. IKEMEN GO's own source notes that its `Cond` returns the second option when the condition is undefined, where it should return undefined: one for `ikemen-vs-mugen.md`.
-   - **Range Operators:** `x = [a, b]`, `x = (a, b]`, `x != [a, b]` — lowered cleanly to inclusive/exclusive range checks.
-   - **Floating-Point Precision:** Elecbyte's documentation gives 32-bit floats and GDScript's `float` is 64-bit, so `0.2 + 0.2 + 0.2 + 0.2 + 0.2 == 1.0` can differ. Generated code rounds to 32 bits on every store (the value model above), once IKEMEN GO's own float width is confirmed from its source.
+   - **The value model is IKEMEN GO's, not Elecbyte's.** A value is a run-time tag (none, float, int, bool, undefined) and a number. *Undefined* is IKEMEN GO's name for what Elecbyte calls bottom, but it does not spread the way Elecbyte describes. Read from IKEMEN GO's operators, and not yet run:
+     - Arithmetic, comparisons, bitwise and logical operators read undefined as 0. So `enemy(1), life = 0` is **true** in IKEMEN GO when there is no second enemy, where Elecbyte's rule gives false. It is the first entry of `ikemen-vs-mugen.md`.
+     - `!`, a range check, `abs`, the trig functions, `floor` and `ceil` keep undefined, and `max`, `min`, `clamp`, `round`, `atan2` and `lerp` pass it on.
+     - It is produced by an invalid redirect, a division or `%` by zero, `ln` or `log` of a non-positive number, a float result that is NaN, and `AnimElemTime` of an element that does not exist. A constant divided by zero is folded by the compiler into a NaN constant.
+     - A condition reads undefined as false, and storing it stores 0.
+     - Int or float is chosen per operation from the tags of its operands, and `ifelse` returns the chosen branch with that branch's tag. Floats are rounded to 32 bits after **every operation**, not on store, and ints wrap at 32 bits.
+
+     So the IR carries no single `Bottom` that spreads. `ir-spec.md` holds a table with a row per operator (reads undefined as 0, keeps it, or makes it) and a result type per opcode, and generated code uses plain numbers except at the few places that produce or keep undefined. The first Milestone 0 fixtures are three that tell the behaviours apart: `enemy(1), life + 1`, `enemy(1), life = [0,10]` and `!(enemy(1), life)`.
+   - **Variables are maps with no upper index.** Any non-negative index is legal and an unset one reads 0. A runtime with 60 `var` slots would diverge.
+   - **The expression grammar is written down** in `ir-spec.md`, although the parser is IKEMEN GO's own (4.1), so that the runtime's authors can read it: MUGEN's own precedence, where `:=` binds tighter than `&&` and its right side ends at `&`, `&&` or a comparison's end; the old-style trigger clauses (`AnimElem = 5 + 4`); `:=` inside controller parameters and Statedef headers.
+   - **Inline assignment inside triggers:** e.g. `triggerall = (var(30) := (command = "QCF_b" || var(2) = 1221)) + 1`. GDScript does *not* allow assignment inside `if (...)`, so `:=` is lowered to a helper call that returns the assigned value (`_set_var(30, ...)`), in place and in evaluation order. **`&&` and `||` do not short-circuit inside a controller's triggers and parameters.** IKEMEN GO compiles them there to operators that evaluate both sides, so `0 && (var(1) := 2)` does assign `var(1)`. This was read in its compiler and seen in the compiled form of eight characters: 12,466 early-exit nodes, every one of them between trigger lines and none inside an expression. Between trigger lines evaluation does stop early, because IKEMEN GO folds a controller's `triggerall` and `triggerN` lines into one expression that does. A `[Statedef]` header short-circuits only while the compiler has not yet seen a controller, which in practice means the first header of the first state file; every later header evaluates both sides.
+   - **Redirects:** `parent,`, `root,`, `helper(id),`, `target(id),`, `enemy(n),`, `enemynear(n),`, `partner,`, `playerID(id),`. A redirect applies to **one** trigger. Its arguments, and the right side of a `:=` inside it, are evaluated in the caller. An invalid redirect gives undefined and **skips what it applies to**, so a `:=` or `Random` there does not run. Nested redirects chain left to right: `root,target,life` is the life of the root's target (MUGEN 1.1's documentation does not support them; IKEMEN GO compiles them). For `abs`, `ifelse` and the other functions IKEMEN GO compiles with a reset marker, the redirect is used up before the function's operands, so `enemy, abs(vel x)` reads the caller's velocity; one reviewer disputes this reading, and it has a Milestone 0 fixture.
+   - **`ifelse(c, a, b)` vs `cond(c, a, b)`:** `ifelse` evaluates **both** branches (so a `:=` in each branch runs), whereas `cond`, added in MUGEN 1.0, evaluates only the chosen one. With an undefined condition both take the false branch, the third argument; IKEMEN GO's own source notes that `Cond` ought to return undefined there.
+   - **Range Operators:** `x = [a, b]`, `x = (a, b]`, `x != [a, b]` — lowered to inclusive/exclusive range checks, which keep undefined.
+   - **Floating-Point Precision:** IKEMEN GO rounds to 32 bits after every operation and keeps positions and velocities in 32 bits; GDScript's `float` is 64-bit. Trace equality needs bit-exact 32-bit arithmetic in generated code **and in the hand-written runtime**: one rounding helper, a lint that fails on a bare float operator in the runtime's core, floats compared as 32-bit patterns in traces, and the oracle's operating system and CPU architecture recorded with each trace. What this costs in GDScript is not known and is measured in the Milestone 1 benchmark.
 5. **Common Assets (FightFX and Common Sounds):**
    - Characters reference shared engine assets with the `F` prefix: e.g., `PlaySnd value = F5, 4`, `Explod anim = F3`.
-   - `HitDef` and `ReversalDef` use the common files with **no prefix** for `sparkno`, `guard.sparkno`, `hitsound` and `guardsound` (`S` selects the character's own). The dependency scan covers these defaults too; scanning for `F` alone misses most of the dependency.
+   - `HitDef` and `ReversalDef` use the common files with **no prefix** for `sparkno`, `guard.sparkno`, `hitsound` and `guardsound` (`S` selects the character's own). The dependency scan covers these defaults too; scanning for `F` alone misses most of the dependency. An omitted spark number is read from the character's `[Data]` section, and an omitted sound means no sound (one reviewer's reading).
    - `vibugen` ships **its own FightFX pack** (sprites, animations, sounds made for the project and licensed for shipped games), keeping Elecbyte's action and sound numbers so references resolve. Elecbyte's pack is non-commercial (1.3) and is read only when the user passes `--fightfx <path>`. Every substitution is listed in the compile report and the manifest.
 6. **Legacy AI Hacks (`var(59)` / `var(55)` Impossible Commands vs `AILevel`):**
    - Pre-1.0 characters detect CPU control via impossible `.cmd` sequences (e.g., pressing the same button twice in 1 tick) and latch an internal AI variable (`var(55)` or `var(59)`). MUGEN 1.0+ uses `AILevel`. The analyzer heuristically detects legacy AI activation patterns so the Godot `EnemyAIAdapter` can cleanly toggle or override built-in AI! The detection is a guess and the manifest marks it as one.
@@ -302,27 +316,42 @@ Testing real vintage MUGEN characters (such as 2001–2004 DOS/WinMUGEN characte
 ### 6.3 Differential Oracle Verification (Parity as a Test)
 Hand-testing 89 controllers and 127 triggers is error-prone, and under goal 2 the comparison *is* the definition of done: equal traces.
 
-**The reference.** IKEMEN GO v1.0.0, run from a configuration pinned in `oracle/config/` and recorded with every trace. Its shipped configuration is not MUGEN-like. It loads nine ZSS files into every character (one adds global states and get-hit dust effects), adds a frame of input lag (`ButtonAssist = 1`), resolves opposing directions its own way (`SOCDResolution = 4`, where 0 is the MUGEN setting) and turns on red life (`RedLife = 1`). The pinned configuration sets `ButtonAssist = 0`, `SOCDResolution = 0` and `RedLife = 0`. Which of the nine ZSS files stay is settled in Milestone 0: `system.zss` cannot simply be dropped, because it does the get-hit x acceleration "for backward compatibility".
+**The reference is a pinned folder, not three switches.** IKEMEN GO v1.0.0 is run from `oracle/config/`, and a hash of every file in it goes into every trace:
 
-**Common states on both sides.** `vibugen`'s own `common1.cns` (7.2) is supplied to IKEMEN GO, so the same common states run in the oracle and in Godot. IKEMEN GO's source loads a `common1.cns` found beside the character, in the motif folder or in `data/` before it falls back to its own ZSS rewrite; this is read in its source and not yet run, and Milestone 0 confirms it. Equal traces with our file on both sides prove the runtime. They do not prove that our common states behave as IKEMEN GO's do. That is a second comparison, inside IKEMEN GO: the same character and inputs, once with our file and once with its stock ZSS, with every difference listed and either fixed or accepted with a reason.
+- `config.ini`, with `ButtonAssist = 0`, `SOCDResolution = 0`, `RedLife = 0`, game speed held at 1, and the engine's caps on helpers, explods, projectiles and afterimages, which the Godot runtime must share.
+- The `[Common]` files IKEMEN GO loads into every character: `common.air`, `common.cmd` (commands added to every character), `common.const` (power gain, input buffering in hitpause, and more), the effect packs, and the list of common state files.
+- The motif's `fight.def`, which names the FightFX files and sets the round timings.
+- One simple stage, whose camera, player and bound values the Godot side reads as numbers.
+- The entry script that starts a match from a replay.
 
-**IKEMEN-only code on the oracle's side is an open problem.** Traces can only be equal if whatever the oracle runs also runs in Godot, and three things on IKEMEN GO's side are outside the scope of goal 2. (1) Any of the nine ZSS files that stays in the pinned configuration: `system.zss`, for one, uses IKEMEN-only features such as maps. (2) IKEMEN GO's own common states branch on `mugenVersion(major)`, which is not one of the 127 triggers, so a CNS file limited to those triggers cannot follow the same branches. (3) The FightFX pack the oracle loads, whose animation lengths decide how long hit sparks live. Milestone 0 settles each one. A ZSS file that stays needs a counterpart in the Godot runtime: ported by hand, or compiled directly, since IKEMEN GO's ZSS reader comes with its compiler (4.1; it is in the cut but has not been run). Each IKEMEN-only trigger our common states need becomes either a named exception to the scope or an accepted difference. The oracle is given `vibugen`'s FightFX pack as well, or the pack keeps the same action lengths.
+`docs/pin-vs-stock.md` lists what this pin turns off against a stock install, because a user comparing a compiled character with their own IKEMEN GO will see those differences.
 
-**Driving it is unproven, and is Milestone 0's first experiment after S0.** What IKEMEN GO v1.0.0 offers:
-- A per-frame Lua hook, and Lua functions that read position, velocity, facing, helper, explod and projectile counts, variables, hitpause and state number. Some of them read only the debug-selected character, in camera space.
-- No Lua function that sets a player's input, no seed setter and no `-seed` flag. Its random generator is owned by the engine.
-- A ZSS `assertInput` controller, replays, and quick-match command-line flags.
-- It opened an OpenGL 3.3 context when run on a developer machine; no headless option was found.
+**Which of IKEMEN GO's nine ZSS state files stay is decided by a run.** Seven add mechanics MUGEN does not have (dizzy, guard break, score, tag, training and the like) and go. `system.zss` is the open one: it adds states that run before and after every character's own, for a get-hit acceleration, ground dust and Turns life recovery. One reading is that it adds nothing for a MUGEN character except the dust; another is that legacy characters can see its effects. Milestone 0 runs the `kfm` scenarios with it and with an empty list and compares the traces. Whatever stays needs a counterpart in the Godot runtime.
 
-So Milestone 0 tries, in this order: (1) stock IKEMEN GO driven by an input-driver state that uses `assertInput`; (2) recorded replays; (3) a pinned, patched build that takes an input script and a seed and writes a trace every tick. The patch is the last resort, and it is Go work whatever language the compiler is written in. Each route is tested with two probes: a recognisable input pattern through an active tick and through a hitpause, and a helper spawn with a change of state owner. A route passes when a rerun gives identical output and one changed input gives the expected first difference.
+**Common states on both sides.** `vibugen`'s own common states (7.2) are supplied to IKEMEN GO, so the same file runs in the oracle and in Godot. A character names its common states with `stcommon`, and IKEMEN GO looks for that file beside the character, in the working folder, in the motif folder and then in `data/`, before it falls back to its own ZSS rewrite; this is read in its source and Milestone 0 confirms it by a run. IKEMEN GO's own common states branch on the running entity's `mugenversion`, which no MUGEN trigger can read; `vibugen` knows a character's version at compile time, so it keeps a variant of its common states per dialect and supplies the matching one.
+
+Equal traces with our file on both sides prove the runtime. They do not prove that our common states behave as IKEMEN GO's do, and since every stored trace is then a trace of IKEMEN GO with our common states, **the comparison of ours against stock is what carries goal 2 for the get-hit and movement backbone of every character.** It runs inside IKEMEN GO with the same trace machinery: the same character and inputs, once with our file and once with its stock ZSS. The states that must match to the tick are named (get-hit, guard, jump and land), and any difference accepted there is a named exception to goal 2.
+
+**FightFX.** The oracle is given `vibugen`'s FightFX pack through the pinned `fight.def`, with the same scale setting as the Godot side, since sparks occupy explod slots and their animation lengths decide how long they live.
+
+**Driving it: a replay file that `vibugen` writes.** Read in IKEMEN GO's source:
+
+- A replay file is a small format: a header, then a sync marker that carries the **random seed**, then one input record per controller per frame. Playing it sets the generator from that seed, and a player's input is then read from the file. Lua can start a replay, and the configuration can name an entry script of our own, so no menu is needed.
+- So stock IKEMEN GO takes scripted inputs and a fixed seed with no patch. `oracle/driver/` writes replay files from input scripts.
+- Both players have to be scripted. An AI-controlled player draws from the same generator every tick.
+- The `assertInput` controller is not used as a driver: an input asserted in one tick is seen a tick later, it cannot stand in for a raw sample, and it fixes no seed.
+
+Milestone 0 proves what reading could not: that a written file's header is accepted, which tick its first record lands on, and what happens during KO slowdown, when the engine consumes records per frame and not per tick. One reviewer holds that a replay presupposes a recording; the first probe settles it.
+
+**Reading the trace: Lua first, then a small observation patch.** The line `[Common] Lua` runs once per logic tick (and also while the game is debug-paused or a motif menu is open, which is why records are keyed on the tick count), and Lua can move its cursor to any player or helper and read position, velocity, state, variables by index, hitpause, targets, and projectiles and explods by id and index. What stock Lua cannot give, and a pinned patch that only observes has to: a list of projectile and explod ids it was not told, all of a character's variables (they are unbounded maps), the global palette effects, events such as a sound played or a hit landed, and the generator's state without drawing from it. The patch changes no behaviour, and that is checked by comparing a patched and an unpatched run through the Lua trace.
+
+**Random numbers.** `Random` is a trigger, and the engine also draws from the same generator outside triggers: which side wins a simultaneous throw, how a button press shortens lie-down time, which target is kept. The Godot runtime ports IKEMEN GO's generator and makes each of those draws at the same point of the tick. The generator's state is part of every trace record, so an extra draw shows on the tick it happens and not hundreds of ticks later.
 
 **Inputs are raw inputs per tick, not commands.** IKEMEN GO's own training script asserts raw inputs for WinMUGEN-era characters, because asserted commands can trigger their AI activation codes.
 
-**Random numbers.** `Random` is a trigger, and most of the benchmark characters call it. Traces can only be compared with the oracle's seed fixed.
+**The trace.** One record per entity per tick, for players, helpers and projectiles: position, velocity, state number, state owner, state and move type, animation and element, life, power, control, facing, hitpause, targets, a hash of all variables, and the generator's state. Beside it an event log: sounds, explods, palette effects, hits. The trace says where in the tick it is taken, which Milestone 0 fixes: the Lua hook's place against collision was read three ways. It is keyed on the tick count and not the frame count, compares floats as 32-bit patterns, and records the oracle's operating system and CPU architecture. A scenario starts at round start on both sides, so the Godot side runs the round flow too; any later starting point hides state that the intro states set.
 
-**The trace.** One record per entity per tick, for players, helpers and projectiles: position, velocity, state number, state owner, state and move type, animation and element, life, power, control, facing, hitpause, targets, and a hash of all variables. Beside it an event log: sounds, explods, palette effects, hits. Comparison starts from a normalised point (both sides in the same state at tick 0 of the scenario).
-
-**Where it runs.** The live oracle needs a GPU and runs on a developer machine. It produces golden traces stored in `oracle/traces/`. CI runs the compiled characters in `godot --headless` and compares them with the stored traces. CI covers the synthetic fixtures, the project's own character and Bola; traces for `kfm` and community characters are produced and compared locally (1.3, 12.9).
+**Where it runs.** The live oracle needs a window and a GPU and runs on a developer machine. It produces golden traces stored in `oracle/traces/`. CI runs the compiled characters in `godot --headless` and compares them with the stored traces. CI covers the synthetic fixtures, the project's own character and Bola; traces for `kfm` and community characters are produced and compared locally (1.3, 12.9), and the repository records which corpus produced which traces. Spike S2 (Milestone 0) tries a headless IKEMEN GO cut from the engine with the S0 tool, which would let the oracle itself run in CI.
 
 **The corpus.** Synthetic test characters, one per controller and trigger family, plus real benchmark characters. `bola-v1.1` is the author's own and is in the repository under `chars/`. The rest are loaded from outside it: `kfm`, `kfm720`, Candy Vegetto (`vegetto.def`), `apelao`, and community characters such as Warusaki3's `cvsguile`/`cvsgouki` and Buckus's `Axel`.
 
@@ -342,9 +371,11 @@ This section directly resolves the core Godot design questions, presenting the r
 
 **Recommendation — Dual-Layer Architecture:**
 1. **Inner Layer (Deterministic 60Hz Execution Core, Owned by the World):**
-   - **One `VibugenWorld` (7.4) owns the single 60Hz tick**, as a fixed-step accumulator inside its `_physics_process(delta)`, independent of monitor refresh rate. Characters never tick themselves: the tick order runs across all players, and a clock per character cannot keep it. Input is latched once per simulation tick.
-   - Each tick the world runs every phase over all entities in a fixed order. For a player: `Statedef -3` → `Statedef -2` → `Statedef -1` (CMD) → active `Statedef N`, then physics/velocity, animation/CLSN advance, HitDef/collision resolution, and helper/explod/projectile updates.
-   - `docs/tick-spec.md` states the order in full, with its exceptions. Elecbyte's documentation gives these: helpers have no `-3` or `-2`, and `-1` only with keyboard input enabled; `-3` is skipped while a player runs another player's states. Same-tick re-entry after `ChangeState` and the order across players are not in that documentation; they are taken from IKEMEN GO's source and from oracle fixtures.
+   - **One `VibugenWorld` (7.4) owns the single 60Hz tick**, as a fixed-step accumulator inside its `_physics_process(delta)`, independent of monitor refresh rate. Characters never tick themselves. Input is latched once per simulation tick, before any state runs.
+   - **The tick is IKEMEN GO's, read from its source.** Once per tick: round state, stage, pause timers; then the entities are **re-sorted** (those in an attack first, then by kind and id); commands are updated for everyone; every entity is prepared; then each entity takes its **turn**; then everyone is finished; then the character and projectile update, hit and push detection for everyone, the camera, screen bounds and explods.
+   - **An entity's turn** is its whole state pass and its movement: state -4, then -3, -2 and -1 each under its own condition, a buffered state change, the current state, the guard check, state +1, the transitions the engine hard-codes (landing, guard, lie-down), and its position update. A later entity therefore sees an earlier one's new position in the same tick. A helper created during the tick takes its turn in it. A `ChangeState` in the current state runs the new state at once; one from a negative state is applied before the current state runs.
+   - States -4 and +1 are IKEMEN GO's own and hold only what the pinned configuration loads (6.3). A helper of type player runs -3 and -2, unlike Elecbyte's rule. -3 and -1 are skipped while a character runs another player's states.
+   - `docs/tick-spec.md` states all of this in full and is written before the runtime, with an ordering fixture: two helpers of different priority, a state change from -2, and a redirected read of a position changed earlier in the same tick.
    - The project's physics rate is tested at 30, 60 and 120 in the Milestone 1 spike. A rate that cannot be made to match is declared unsupported for parity.
 2. **Outer Layer (Idiomatic Godot Facade & Pluggable Genre Adapter):**
    - Exposes standard Godot `@export` inspector settings (`profile`, `palette_index`, `scale_multiplier`, `ai_enabled`, `max_health`, `collision_layer`, `collision_mask`).
@@ -355,7 +386,7 @@ This section directly resolves the core Godot design questions, presenting the r
      - `projectile_spawned(projectile: Node2D)`
      - `ko_triggered()`
    - Exposes high-level semantic APIs for external scripts and AI agents:
-     - `execute_move(move_name: StringName)` (e.g., `char.execute_move(&"kamehameha")`). **One control surface, the command:** it asserts the move's command (for WinMUGEN-era characters, its raw inputs), and the character's own `Statedef -1` decides whether the move comes out. The manifest gives each move its command and preconditions.
+     - `execute_move(move_name: StringName)` (e.g., `char.execute_move(&"kamehameha")`). **One control surface, the command:** it asserts the move's command (for WinMUGEN-era characters, its raw inputs), and the character's own `Statedef -1` decides whether the move comes out. The manifest gives each move its command and preconditions. Inputs are injected where IKEMEN GO reads them, and the contract says on which tick a move asserted now can start.
      - `force_state(state_no: int)`: the named escape hatch that bypasses the character's own logic. Parity does not cover what happens after it.
      - `set_movement_intent(direction: Vector2, jump: bool)`
      - `set_target(target_node: Node2D)`
@@ -371,23 +402,23 @@ This section directly resolves the core Godot design questions, presenting the r
 | **Option B: Pure AOT Codegen (Everything in `.gd`)** | Fast execution; readable code. | Embedding thousands of sprite frames, CLSN boxes, and sound tables as GDScript arrays bloats scripts, slows Godot script parsing, and breaks Inspector editing. |
 | **Option C: Hybrid — Data-Driven Assets (`.tres`) + AOT-Compiled Modular `.gd` State Scripts (RECOMMENDED)** | **One interpreter, not two** (GDScript's own; speed is measured in Milestone 1, not assumed). **Inspectable & Editable** (assets tweakable in Godot Inspector; state logic readable by humans & AI agents with comments mapping back to original `.sts` lines; changes go in override files, below). **Debugger-friendly** (set Godot breakpoints inside `state_3020()`!). **Multi-engine aligned** (exact same IR → codegen pattern works for UE5 C++ and UE6 Verse!). | Slightly larger `.gd` file count per character (scripts are split by Statedef, and compiled common states are shared between characters by content hash). |
 
-The choice is checked, not assumed. A Milestone 1 benchmark runs the same `kfm` states both ways, as generated code and through a data interpreter in GDScript, and records milliseconds per tick at 1, 2 and 6 instances with 20 helpers, on desktop and in a web export. Generated code stays unless it loses.
+The choice is checked, not assumed. A benchmark in the first step of Milestone 1, before any combat controller is written twice, runs the same states both ways: as generated code, and through a port of IKEMEN GO's own bytecode interpreter, which is faithful by construction and also gives the lifted trees something to be checked against. It records milliseconds per tick at 1, 2 and 6 instances with 20 helpers, on desktop and in a web export, including the cost of 32-bit rounding per operation, against a budget stated before measuring. Generated code stays unless it misses the budget and the interpreter meets it.
 
 **Concrete Split Under Option C:**
 - **Godot Resources (`.tres` / `.png` / `.wav`):**
-  - `constants.tres` (`VibugenConstants` — `[Data]`, `[Size]`, `[Velocity]`, `[Movement]` editable in Inspector)
+  - `constants.tres` (`VibugenConstants` — `[Data]`, `[Size]`, `[Velocity]`, `[Movement]`, the character's `[Constants]` and the engine's `common.const` values, editable in Inspector)
   - `animations.tres` (`VibugenAnimSet` — all AIR actions, frames, durations, offsets, flips, blend modes, `Loopstart`, `Clsn1`/`Clsn2` rects), stored as **packed arrays**, not one sub-resource per frame
-  - `commands.tres` (`VibugenCommandSet` — parsed `.cmd` motions, charge times, buffer times)
+  - `commands.tres` (`VibugenCommandSet` — IKEMEN GO's compiled command steps with their charge, buffer and step times; the runtime ports IKEMEN GO's matcher)
   - `sounds.tres` (`VibugenSoundBank` — `(group, index) -> AudioStream` map)
   - `assets/atlas_*.png` + `assets/palette_bank.png` (8-bit indexed atlases + the palette bank of 6.1)
 - **Generated `.gd` Scripts (under `<char>/states/`):**
   - **Split by Statedef**, with a registry keyed by state number, and grouped into files by the source file each state came from. A file per source file is not enough on its own: `kfm` keeps constants and states in one file, and `cvsgouki.cns` is 18,293 lines. The size of a group is set after load time is measured in Milestone 1.
   - **Each state is a static function that takes the entity it runs on and the state's owner**, e.g. `static func state_3020(e: VibugenEntity, owner: VibugenCharData) -> void`. A thrown player runs the thrower's states and a helper runs its root's, so a state cannot be a method of the character. Per-character scripts declare no `class_name`.
-  - Expressions follow the value model of 6.2 (32-bit rounding, bottom). Where parity and readability pull apart, parity wins, and readability comes from the comments.
-  - Each generated state function includes source-origin comments (e.g., `# Source: prog/hiper.sts:252 [Statedef 3020] — DEMI`) so humans and AI agents can find a move.
-  - **What IKEMEN GO's compiled form gives the generator, and what it does not.** The source comment points at the controller's `[State ...]` header line; its trigger lines arrive folded into one expression, with constants already folded. Flags, attributes and state types arrive as packed integers, and parameters by numeric id, named through a table generated from IKEMEN GO's source. **A parameter's default is not in the compiled form at all**: the engine's controller code applies it, so each default has to be read from IKEMEN GO's controller code when the runtime is written.
+  - Expressions follow the value model of 6.2 (run-time tags, undefined, 32-bit rounding per operation). Where parity and readability pull apart, parity wins, and readability comes from the comments.
+  - Each generated state function includes source-origin comments (e.g., `# Source: prog/hiper.sts:252 [Statedef 3020] — DEMI`) so humans and AI agents can find a move. Above each controller it prints the author's own trigger and parameter lines, which the compiler patch records.
+  - **What IKEMEN GO's compiled form gives the generator, and what it does not.** Trigger lines arrive folded into one expression, with constants already folded; the recorded source lines are what keeps the output readable. Flags, attributes and state types arrive as packed integers, and parameters by numeric id; the IR names them. **Most parameter defaults are not in the compiled form**: the engine's controller code applies them. A few are (a Statedef's persist flags, transparency alphas), which is why the IR marks each parameter as written or not. The controller schema table (3.1), generated from IKEMEN GO's controller code, holds each controller's defaults, evaluation order and flag decoding in one place for every runtime.
 - **Who owns which file.** Generated files are marked as generated and are **always rewritten** by `compile`. User changes go in the facade script (`<char>.gd`) and in override files under `<char>/overrides/`, which the compiler never writes. `compile` refuses to overwrite a generated file that was edited, unless `--force` is given.
-- **Common states.** They are resolved per character: its `stcommon` file, then its own overrides. Where a character names Elecbyte's `common1.cns`, `vibugen`'s own common states stand in (written as CNS in `common/`, to behave as IKEMEN GO's do: 6.3), unless the user supplies Elecbyte's file. Compiled common states are shared between characters by content hash. The engine's special handling of certain state numbers (jump start, guard, get-hit and lie-down states) still applies to a character's state that overrides one of them. Writing them is about 50 states of work.
+- **Common states.** They are resolved per character: its `stcommon` file, then its own overrides. Where a character names Elecbyte's `common1.cns`, `vibugen`'s own common states stand in, unless the user supplies Elecbyte's file. They are **new files, written to behave as IKEMEN GO does**, with IKEMEN GO's behaviour as the test (6.3). IKEMEN GO's files may be read to understand a state; its `common1.cns.zss` is not converted into ours line by line, because that file's text appears to come from Elecbyte's non-commercial one. They come in a variant per dialect, picked by the running entity's `mugenversion`, and compiled common states are shared between characters by a content hash that includes the dialect. The engine's special handling of certain state numbers (jump start, guard, get-hit and lie-down states) still applies to a character's state that overrides one of them. There are 51 states to write, and the comparison against stock for each get-hit path is the larger part of the work.
 
 ### 7.3 Godot Scene Hierarchy & Output Directory Layout
 
@@ -396,6 +427,7 @@ res://
 ├── vibugen_runtime/                  # Shared pure-GDScript runtime (emitted once, idempotent, zero plugin needed!)
 │   ├── version.txt                   # Runtime version; each character records the one it was generated for (7.4)
 │   ├── VibugenWorld.tscn             # The world node a level instances once (7.4)
+│   ├── LICENCE-IKEMEN-GO.txt         # The runtime is ported from IKEMEN GO's source; its MIT notice ships with every game
 │   ├── core/...
 │   ├── controllers/...
 │   ├── collision/...
@@ -435,7 +467,7 @@ Bola (CharacterBody2D)  [script: bola.gd -> VibugenCharacter]
 │   ├── AfterImageLayer (Node2D)                 # Pooled ghost sprites for AfterImage controller
 │   └── MainSprite (Sprite2D)                    # ShaderMaterial: palette_palfx.gdshader
 ├── PhysicsBodyShape (CollisionShape2D)          # Active in Platformer / Beat 'em Up profiles (disabled in pure Fighting pushbox mode)
-├── Hurtbox (Area2D)                             # Only for hits FROM non-vibugen bodies; ignores vibugen entities (7.5)
+├── Hurtbox (Area2D)                             # Only for hits FROM non-vibugen bodies; follows the current frame's Clsn2; ignores vibugen entities (7.5)
 └── GenreAdapter (Node)                          # Swappable adapter: FightingAdapter | BeatEmUpAdapter | PlatformerAdapter
 ```
 
@@ -446,23 +478,37 @@ Bola (CharacterBody2D)  [script: bola.gd -> VibugenCharacter]
 **Question:** *What should be shared across multiple compiled chars in the same Godot project? Should we use a Godot Autoload?*
 
 **Analysis:**
-- Duplicating the ~3,000–5,000-line MUGEN runtime into every single character folder causes massive bloat and `class_name` collisions when a project imports 10 characters.
+- Duplicating the runtime into every single character folder causes massive bloat and `class_name` collisions when a project imports 10 characters. The runtime is large: see "How big the runtime is" below.
 - Conversely, *requiring* a user to manually configure a Godot Autoload in `Project Settings -> Globals` before they can even drag `bola.tscn` into a scene violates the "zero-friction drop-in" goal.
 
 **Recommendation — Shared Runtime, an Explicit World, No Autoload:**
 1. **One shared runtime.** `vibugen compile` writes the runtime to `res://vibugen_runtime/` and the character to `res://chars/<name>/`. No plugin, no Autoload and no fixed global node name.
 2. **The world is a node the level author places.** The compiler emits `VibugenWorld.tscn`; a level, the arena and the examples instance it once. A character finds its world by walking up from itself. Characters under the same world fight each other.
-3. **A fallback for the one-character case.** With no world above it, a character creates one under the current scene (not under the root), and it is freed with that scene. Dragging a single `bola.tscn` into a scene still works with no setup.
+3. **A fallback for the one-character case.** With no world above it, a character creates one under the current scene (not under the root) and holds a direct reference to it, since a world made there is a sibling and cannot be found by walking up. A second character with no world in the same scene joins that fallback world; it does not make its own. The fallback is freed with the scene. Dragging a single `bola.tscn` into a scene still works with no setup.
 4. **What the world owns.** The tick (7.1) and everything match-global: `SuperPause`, `Pause`, `BGPalFX`, `AllPalFX`, `EnvShake`, `EnvColor`, the entity registry behind `enemynear`/`p2dist`/`NumHelper`/`PlayerID`, `GameTime`, hit resolution, helpers, explods and projectiles, and the audio pool.
 5. **Runtime versions.** Each character records the runtime version it was generated for. `compile` refuses to replace a runtime that existing characters do not match, and offers to re-emit them.
 6. `vibugen init-godot` stays optional. It can add a `VibugenWorld` to a scene for the user. It never edits `project.godot`.
 7. **`--runtime-mode bundled` is deferred past Milestone 4.** Two copies of the runtime in one project are two worlds and two sets of script classes, so their characters could not interact. If it returns, it is documented as "this character is alone in its world".
 
+**How big the runtime is.** What has to be carried over from IKEMEN GO for MUGEN-format characters, counted in its source at v1.0.0:
+
+| Piece | Size in IKEMEN GO |
+|---|---|
+| Controller code, where every parameter default lives | about 10,600 lines, 148 `Run` methods (IKEMEN-only ones included) |
+| Expression interpreter: one case per trigger | about 2,500 lines |
+| Hit resolution, hit detection and push | about 1,800 lines |
+| The character's tick | about 1,200 lines |
+| Command input: buffer and step matcher | about 1,300 lines |
+| Round flow, camera, system tick | about 600 lines |
+| Animation stepping, sound channels | part of 3,800 lines |
+
+A port of the in-scope part is estimated at 12,000 to 28,000 lines of GDScript (the reviewers' range; nobody has measured it). That is what script load time, web export size and the Milestone 1 schedule have to be judged against. `docs/port-map.md` is kept from the first file: each runtime function, the IKEMEN GO function it came from, and its line span at v1.0.0. It is what lets a newer IKEMEN GO be adopted by diff. Spike S1 (Milestone 0) tests whether the cut Go behaviour code can be translated to GDScript by machine and reviewed, instead of ported by hand twice.
+
 ### 7.5 Multi-Genre Output Design: Shared vs. Genre-Specific Code
 
 **Question:** *For Fighting, Beat 'em Up, and 2D Platformer outputs — how much Godot code is shared vs. unique?*
 
-The compiled character (assets, data, states) is **identical for every genre**: `--profile` only picks the adapter written into the scene. Genre differences live behind **one environment interface** that the core calls for floor, bounds, screen rectangle, opponents, round state, pause scope and damage sink, with one implementation per profile. Parity (goal 2) is promised for `fighting` only. Each other profile ships a table of every trigger and controller whose meaning it changes (`RoundState`, edge distances, `ScreenPos`, camera, `SuperPause` scope, `Pos Y`, `enemynear`) in `docs/profile-tables.md`, and the compile report lists which of a character's states use them.
+The compiled character (assets, data, states) is **identical for every genre**: `--profile` only picks the adapter written into the scene. Genre differences live behind **one environment interface** that the core calls for floor, bounds, screen rectangle, opponents, round state, pause scope and damage sink, with one implementation per profile. Parity (goal 2) is promised for `fighting` only. Each other profile ships a table of every trigger and controller whose meaning it changes (`RoundState`, edge distances, `ScreenPos`, camera, `SuperPause` scope, `Pos Y`, `enemynear`) in `docs/profile-tables.md`, and the compile report lists which of a character's states use them. Some adaptations are not questions the core can ask an adapter but branches in the core itself: `Pos Y` in the platformer, the scope of `SuperPause`, a throw on a body that has no state machine. `profile-tables.md` lists those core branches too.
 
 | Concern | Fighting Game Profile (`fighting`) | 2.5D Beat 'em Up Profile (`beatemup`) | 2D Platformer Profile (`platformer`) |
 |---|---|---|---|
@@ -485,7 +531,7 @@ To make prompts like *"use vibugen to take character ABC and put it as one of th
 Every command supports `--json` machine-readable output and clear exit codes:
 - `vibugen inspect <char.def> --json` — Prints metadata, MUGEN version, palettes, sprite/sound counts, compatibility warnings, FightFX dependencies, and detected AI mechanism.
 - `vibugen analyze <char.def> --json` — Performs static analysis of `.cmd`/`.cns`/`.air` and outputs the full Semantic Character Manifest.
-- `vibugen compile <char.def> --target godot4 --profile platformer --role enemy --out <godot_proj>/chars/<name> --json` — Compiles the character and emits exact paths, signals, and integration instructions.
+- `vibugen compile <char.def> --target godot4 --profile platformer --role enemy --out <godot_proj>/chars/<name> --json` — Compiles the character and emits exact paths, signals, and integration instructions. `--role` (player, enemy, boss) only picks defaults written into the scene: what drives the character's input and whether `EnemyAIAdapter` is attached.
 - `vibugen compile ... --dry-run --json` — Returns the file plan with content hashes and writes nothing. Compiling the same input twice gives the same bytes.
 - `vibugen verify <godot_proj> --char <name> --godot-bin <path> --json` — Runs a headless Godot smoke test verifying zero script compile errors, clean instantiation, animation playback, move execution, and hitbox/signal firing. It ends with an in-game check: the character deals damage, takes damage and dies.
 
@@ -515,7 +561,7 @@ The analyzer automatically emits `<char>.vibugen.json`:
 }
 ```
 
-Every value says where it came from. **Measured** values come from running the compiled character in headless Godot (`vibugen analyze --measure`, which needs a Godot binary). **Estimated** values are read statically from the CNS and AIR and carry a confidence. Move names and classes are guesses and are marked as such, and nothing the code generator emits depends on the move classifier. The numbers in the example are illustrative.
+Every value says where it came from. **Measured** values come from running the compiled character in headless Godot (`vibugen analyze --measure`, which needs a Godot binary), and each carries the runtime version that produced it, so a stale measurement can be told from a current one. **Estimated** values are read statically from the CNS and AIR and carry a confidence. Move names and classes are guesses and are marked as such, and nothing the code generator emits depends on the move classifier. The numbers in the example are illustrative.
 
 The Godot binding (scene path, signals, suggested attack states) is written by the Godot backend to `<char>.godot.json`. It is not part of the shared manifest.
 
@@ -574,54 +620,81 @@ Building and maintaining three concrete Godot 4.x consumer games validates every
 
 ## 11. Phased Implementation Milestones & Acceptance Criteria
 
-### Milestone 0 — Spikes, Oracle & Synthetic Test Corpus
-- **Spike S0, the language (4.1): done.** The compiler is Go, on IKEMEN GO's own compiler.
-- **Oracle drivability (6.3):** try stock IKEMEN GO with an `assertInput` driver, then replays, then a patched build, each with the two probes.
-- Pin the oracle configuration in `oracle/config/` and decide which of IKEMEN GO's nine ZSS files stay. For each file that stays, for each IKEMEN-only trigger the common states need, and for the FightFX pack the oracle loads, record how the Godot side matches it (6.3).
-- Answer the open questions with one fixture each, run in IKEMEN GO: whether `&&` and `||` short-circuit inside an expression; whether nested redirects are accepted; which value wins when a controller repeats a parameter; that a supplied `common1.cns` is the one that runs; what `freqmul` does to pitch. The compile-side answers to the first three are in 6.2; these fixtures confirm them at run time.
-- Build an SFF and SND writer (or name an existing tool) so synthetic fixtures can exist, and create 5 clean-room fixtures covering basic movement, HitDef, Projectile, Helper, and PalFX.
-- Start `compiler/` as a Go module from `spikes/s0`: the cut, the generated tables and the lifter. Close the spike's limits (4.1): an automatic check that a tree holds everything its bytecode did, the character's constants and `[Files]` lookup, the configuration's common files, and a report of IKEMEN-only controllers and triggers.
-- **Exit Gate:** S0 has a recorded result. Scripted inputs go into IKEMEN GO and a trace comes out. Two runs are identical for a fixture that uses `Random`. A deliberately changed input gives the expected first difference. Every question above has a recorded answer in `ir-spec.md` or `ikemen-vs-mugen.md`.
+The stored fighting traces are rerun as part of every gate from Milestone 2 on, so a later milestone cannot break the one profile that has a parity promise.
 
-### Milestone 1 — Vertical Slice: `kfm` Compiled & Playable in Godot 4.x (Fighting Profile)
-- Frontend: SFFv1 + SFFv2 decoders, `.act` palettes, AIR + CLSN, SND, DEF/CMD/CNS (core subset).
-- `CharacterIR` with the value model of 6.2, the indexed atlas + palette-bank baker with emitted `.import` files, and `palette_palfx.gdshader`, checked by a golden-image test for blend modes and index-texture import.
-- Godot 4.x backend emitting `kfm.tscn`, `.tres` resources, static state functions, and `res://vibugen_runtime/` with the world-owned tick and `FightingAdapter`.
-- The first of `vibugen`'s own common states, enough for `kfm`'s scenarios, with the ours-against-stock comparison inside IKEMEN GO (6.3).
-- The project's own character, first version (movement, a few normals, one special, one throw; sprites and sounds licensed for shipped games), for CI and the examples. It grows through Milestones 2 and 3.
-- `examples/godot-fighting-arena` as a trace harness (two characters, scripted inputs, hitbox overlay).
-- Benchmarks: the same `kfm` states as generated code and through a data interpreter (7.2); milliseconds per tick for `kfm` and for the heaviest benchmark character, on desktop and in a web export, at 1, 2 and 6 instances, against a stated budget.
+### Milestone 0 — Oracle, Frontend & Specifications
+- **Spike S0, the language (4.1): done.** The compiler is Go, on IKEMEN GO's own compiler.
+- **The frontend.** Start `compiler/` as a Go module from `spikes/s0`, and close what 4.1 lists: the five losses, the lifter targeting the IR grammar, the decoder's byte round trip, the driver's five differences from the engine, the patch that records trigger and parameter lines, the scope table with its loud failure.
+- **The oracle (6.3).** Build the pinned folder. Write a replay file from an input script and play it on stock IKEMEN GO from an entry script of our own. Write the Lua tracer and the observation patch. Run the `kfm` scenarios with `system.zss` and without it.
+- **The specifications, written from IKEMEN GO's source before any runtime:** `ir-spec.md` (the IR grammar, the value-model table with a row per operator, the result type per opcode, and the table of `mugenversion`-dependent rules, each saying whose version it reads), `tick-spec.md` (7.1), `scope-table.md`, and the generated controller schema table.
+- **Fixtures, each run in IKEMEN GO with its expected answer written down first:** the three undefined cases of 6.2; `&&` with an assignment on its right, in a controller and in a Statedef header that is not the first; a nested redirect with different values in three entities; `enemy, abs(vel x)`; the six `AnimElem` comparisons on an element that does not exist; a repeated parameter; a character whose `stcommon` is supplied beside it; the tick-ordering fixture of 7.1. `freqmul` is an audio test, since a trace cannot hear pitch.
+- Build an SFF and SND writer (or name an existing tool) so synthetic fixtures can exist, and create 5 clean-room fixtures covering basic movement, HitDef, Projectile, Helper, and PalFX.
+- **Spike S1, two working days: translating the behaviour by machine.** Take one subsystem of the cut IKEMEN GO behaviour code (the expression operators and one controller family), translate it to GDScript mechanically, and compare the result with a hand port for correctness and readability. Porting the runtime by hand, once per engine, is the largest cost in this plan. A pass changes how the runtime is produced and comes back to the project owner as a decision.
+- **Spike S2, two working days: a headless oracle.** With the S0 tool, cut IKEMEN GO down to a program that runs the match loop with the renderer, audio and window stubbed, and check it against stock through the Lua trace on a few scenarios. It is the only way the oracle itself could run in CI and report events.
+- **Exit Gate:**
+  - The decoder's round trip shows zero differences over the eight benchmark characters, with null controllers counted.
+  - A replay file that `vibugen` wrote drives both players in stock IKEMEN GO, and the trace has one record per tick for both players, a helper and a projectile.
+  - The trace carries the seed and the generator's state. A changed seed gives the predicted different `Random` result in a traced field, and two runs with the same seed are identical.
+  - A changed input first differs at the tick named in advance, through a hitpause, a SuperPause and a KO slowdown.
+  - Every fixture above has its answer recorded with the source line or the run that gave it.
+  - `ir-spec.md`, `tick-spec.md` and `scope-table.md` exist. S1 and S2 each have a recorded result.
+
+### Milestone 1 — Vertical Slice in Four Gated Steps (Fighting Profile)
+`kfm` with the common states uses 46 of the 89 controller types and every engine system, so this milestone is most of the runtime. It is split so that a failure can be placed. Each step has its own traces, stored and run in CI for the project's own character and Bola, and run locally for `kfm`.
+
+- **1a. Expressions, the state runner and the command matcher**, on a synthetic character with no opponent. This step also builds the asset pipeline (atlas and palette-bank baker with emitted `.import` files, `palette_palfx.gdshader`), the IR, the Godot backend emitting a scene, resources and static state functions, the world-owned tick, and the first version of the project's own character (sprites and sounds licensed for shipped games). It runs the benchmark of 7.2 against a budget stated before measuring, and the golden-image test, whose reference is an IKEMEN GO screenshot and not Godot's own render.
+- **1b. Movement, the camera and bounds, round flow.** The camera, the stage values the oracle's stage sets, and the round state machine are ported as numbers and logic only, with no backgrounds. The engine's constants are read. The first common states are written: stand, walk, jump, land.
+- **1c. Hit resolution, guard and get-hit.** `HitDef`, guard, the get-hit and lie-down common states, the first FightFX pack, and the ours-against-stock comparison for those states (6.3).
+- **1d. Targets, throws, pauses and effects.** `TargetBind`/`TargetState`, `SuperPause`/`Pause`, `Explod`, `AfterImage`, `PalFX`; then `kfm` against `kfm` and `kfm` against `kfm720`.
 - **Platformer spike at the end:** `kfm` walks off a ledge, lands at two heights, and hits and throws a plain Godot body, with the project at 30, 60 and 120 physics ticks. It settles the `Pos Y` model, the shape-query mechanism and the Godot floor version before Milestone 2 builds on them.
-- **Exit Gate:** Trace equality with IKEMEN GO for `kfm` against `kfm` and `kfm` against `kfm720` on scripted scenarios (movement, normals, specials, supers, guard, knockdown, throw), run locally. The speed measurements are recorded against the budget. The golden-image test passes. The platformer spike has a written result.
+- **Exit Gate:**
+  - Each step: trace equality with IKEMEN GO on that step's scenarios, and a coverage line with them (states entered, and controllers and triggers exercised out of the 89 and 127).
+  - Trace equality for `kfm` against `kfm` and against `kfm720` on scripted scenarios (movement, normals, specials, supers, guard, knockdown, throw, and one built to reach the engine's own random draws), run locally.
+  - Stored traces for the project's own character and Bola pass in CI.
+  - The speed budget is met, or the benchmark's result is put to the project owner.
+  - The golden-image test passes against its IKEMEN GO reference.
+  - The common-state comparison passes for the states named in 6.3.
+  - The platformer spike names a configuration that works, or it blocks the work that depends on it.
 
 ### Milestone 2 — Full Controller & Trigger Coverage, Oracle Parity
 - Complete the 89 state controllers and 127 triggers at parameter level, in families: expressions and redirects; hit resolution (`HitDef`, `ReversalDef`, `HitOverride`, guard, juggle, targets); helpers, explods and projectiles; global effects (`SuperPause`/`Pause`, `PalFX`/`BGPalFX`/`AllPalFX`, `AfterImage`, `EnvShake`, `AngleDraw`/`Trans`); audio (`PlaySnd` with `freqmul`, channels).
-- Complete `vibugen`'s own common states and FightFX pack.
+- List and test the engine behaviours that are neither controller nor trigger: command matching, run order, push, auto-turn, guard entry, get-hit entry, round flow, the camera.
+- Complete `vibugen`'s own common states, in every dialect variant, and its FightFX pack.
+- Add Simul and Turns scenarios, and long runs of seeded random raw inputs for both players over tens of thousands of ticks, which the replay route makes cheap.
 - Run the differential oracle suite across the synthetic fixtures and, locally, the benchmark characters (`kfm`, `kfm720`, `bola-v1.1`, `vegetto`, `apelao`, `cvsguile`, `cvsgouki`, `Axel`).
-- **Exit Gate:** No unexplained trace difference on the benchmark characters, including Bola's recursive `Demi` helpers and `xPAUSE` time freeze and Candy Vegetto's trigonometric flight. The parity matrix is complete at parameter level, seeded from the 89 and 127 documented entries, with every exception listed by name and reason. The differences between our common states and IKEMEN GO's are listed and each is closed or accepted.
+- **Exit Gate:**
+  - Every one of the 89 controllers, with a non-default value of each parameter, and every one of the 127 triggers is exercised in a compared trace. The count is reported, and each row of the parity matrix names the fixture behind it.
+  - Zero differences on the synthetic fixtures.
+  - On the benchmark characters, including Bola's recursive `Demi` helpers and `xPAUSE` time freeze and Candy Vegetto's trigonometric flight, differences are counted per character and each remaining one is a named exception with its reason.
+  - The ours-against-stock comparison enters every common state and every `HitDef` animation type and ground type.
+  - The random-input runs pass.
 
 ### Milestone 3 — Multi-Genre Profiles (Platformer & Beat 'em Up) + Example Games
 - Implement the environment interface for the platformer (`CharacterBody2D` physics, the `Pos Y` model from the spike, shape queries and hurtbox for foreign bodies, `EnemyAIAdapter`) and for the beat 'em up (2.5D X/Z ground plane + Y jump altitude, Z-hit tolerance band, Y-sorting, multi-enemy targeting, the lane profile).
-- Design the victim contract for non-vibugen bodies (proxy or capability contract, 7.5) against `kfm`'s throw and Bola's `Demi`.
-- Publish `docs/profile-tables.md`, and list in the compile report which of a character's states use a changed trigger or controller.
+- Design the victim contract for non-vibugen bodies (proxy or capability contract, 7.5) against `kfm`'s throw and Bola's `Demi`, whose victim runs an animation change and has its life set from inside the throw.
+- Publish `docs/profile-tables.md`, core branches included, and list in the compile report which of a character's states use a changed trigger or controller.
 - Build `examples/godot-platformer-demo` and `examples/godot-beatemup-demo` as thin harnesses (section 9).
-- **Exit Gate:** Scripted scenarios pass for each profile, with the character as hero and as enemy: ledge fall, landing at two heights, a hit and a throw on a plain body, the lane hit band, a wave of enemies. The profile tables are published. The same compiled character (states, data and assets, identical by content hash) is used by all three examples; only the adapter written into its scene differs.
+- **Exit Gate:**
+  - Scripted scenarios pass for each profile, with the character as hero and as enemy, against expected values written down beforehand: ledge fall, landing at two heights, a slope, a moving and a one-way surface, a hit and a throw on a plain body with damage both ways and each hit counted once, the lane hit band, a wave of enemies.
+  - Each trigger and core branch named in the profile tables has at least one assertion.
+  - Bola's `Demi` works against a plain body, or is rejected whole, with a separate supported throw shown to work.
+  - The same compiled character (states, data and assets, identical by content hash) is used by all three examples; only the adapter written into its scene differs.
 
 ### Milestone 4 — AI-Agent Integration Stack & Developer Polish
 - Finalize the manifest schema with measured and estimated values (8.2), the move classifier, and the per-char `AGENTS.md`.
 - Ship `skills/vibugen-integrate/SKILL.md` and `vibugen verify` with its in-game check. No MCP server (8.4).
-- End-to-end benchmark: give a fresh AI coding agent a Godot game and a character, prompt *"use vibugen to add this character as an enemy"*, and check the result.
-- **Exit Gate:** The agent completes the integration with zero manual edits and `vibugen verify` passes, including the in-game check that the character deals damage, is damaged and dies. Repeated over at least three different small games and three runs each, with the success rate reported.
+- End-to-end benchmark: give a fresh AI coding agent a Godot game and a character, prompt *"use vibugen to add this character as an enemy"*, and check the result. The games, the agent and the model are named before the runs, and one character with a legacy AI is among them.
+- **Exit Gate:** In at least 8 of 9 runs (three games, three runs each) the agent completes the integration with zero manual edits and `vibugen verify` passes. In each, the host game's own health value is observed changing, outside `vibugen`'s signals, from damage dealt by the character's own `HitDef`, not through `force_state` or `apply_external_damage`.
 
 ### Milestone 5 — MUGEN Scenarios / Stages (Godot 4.x)
 - Implement `StageIR` (`BGdef`, `BG`, `BGCtrl`, perspective `parallax` shader, animated tiles, camera bounds/zoom, BGM).
 - Test against stages with multi-layer vertical scrolling and a perspective floor.
-- **Exit Gate:** For a named set of test stages, renders at fixed camera positions match IKEMEN GO screenshots within a stated tolerance (golden images), and camera bounds match.
+- **Exit Gate:** For a set of test stages and a tolerance both named beforehand, renders taken at several ticks along a camera path match IKEMEN GO screenshots, so that `BGCtrl` timing, tile velocity and oscillation are seen; camera bounds match; music loops where IKEMEN GO loops it. This gate runs locally, like every comparison against the live oracle.
 
 ### Milestone 6 — Second Engine Backend: Unreal Engine 5.9 (PaperZD) & UE6 Verse Prep
 - Implement a second backend (`compiler/backend-ue5-paperzd/`) and its runtime.
 - Follow up with a Verse backend once UE6 Early Access lands.
-- **Exit Gate:** The second backend is built without changing an IR type (any change is counted and listed), and its runtime reproduces the same stored traces for the `kfm` scenarios. This is the first real test of goal 6.
+- **Exit Gate:** The second backend consumes the same IR with no change to it, or with a small number of changes named in advance, each a fix to the IR and none a leak from the first engine; changes of meaning count, not only edits to types. Its runtime reproduces the traces the repository holds (the synthetic controller-family fixtures, the project's own character and Bola), and the `kfm` traces locally. The second runtime's size and porting time are reported against the first: that is the measure of what was reused, and the first real test of goal 6.
 
 ### Long-Term, After the Milestones
 - IKEMEN-only features: ZSS, IKEMEN GO's added controllers and triggers, its Z axis, Tag mode (1.2).
@@ -639,13 +712,15 @@ Future agents and maintainers should explicitly account for these non-obvious pi
 4. **Palette & `PalFX` Accuracy Without Runtime SFF Loading:** Baking RGBA sprites kills palette swaps and `PalFX`/`AfterImage`. 8-bit index atlases + a palette bank + `palette_palfx.gdshader` are the approach (6.1). Per-sprite palettes, `RemapPal`, the blend modes and Godot's import settings are where it can go wrong, and the Milestone 1 golden-image test is the check.
 5. **`Pos Y` Coordinate Trap in Platformers:** MUGEN states assume `Pos Y == 0` means grounded and `Pos Y < 0` means airborne. On a Godot platformer ledge at `global_position.y = -350`, raw Y breaks every jump, landing, and aerial special trigger. The plain fix, altitude above the floor with `0.0` whenever `is_on_floor()`, breaks real characters too; 7.5 states the constraints and the Milestone 1 spike picks the model.
 6. **Permissive Legacy Parsing & Encoding Diversity:** Never assume UTF-8 or valid strict CNS syntax. Real characters mix CP1252, Shift-JIS, uppercase/lowercase Windows paths, duplicate keys, typos (`lenght`, `type = Sn`), and unguarded `enemy(1)` triggers. Match IKEMEN GO's permissive recovery and emit lint warnings.
-7. **Legacy `var(59)` / `var(55)` AI vs. External Enemy AI:** When dropping an old MUGEN character into a game as an enemy, its built-in `.cmd` AI might fight the game's enemy AI or refuse to activate because MUGEN 1.0's `AILevel` isn't checked. `EnemyAIAdapter` should offer two modes: (a) **External AI Mode** (the game's behavior script asserts commands through `execute_move`, and the character's own `Statedef -1` still decides; it is not suppressed), and (b) **Native MUGEN AI Mode** (drive `AILevel` and/or auto-detected legacy AI variable).
-8. **Audio `freqmul` Pitch Scaling & Channel Interrupts:** `PlaySnd` supports `channel`, `lowpriority`, `freqmul`, `loop`, and `pan`. Godot's `AudioStreamPlayer.pitch_scale` maps to `freqmul`. Elecbyte's 1.1 documentation describes `freqmul` with no caveat; what IKEMEN GO does with it is a Milestone 0 fixture. The pool is at world level, with channel 0 stopping when the player is hit and `StopSnd -1` stopping everyone's sounds (7.3).
+7. **Legacy `var(59)` / `var(55)` AI vs. External Enemy AI:** When dropping an old MUGEN character into a game as an enemy, its built-in `.cmd` AI might fight the game's enemy AI or refuse to activate because MUGEN 1.0's `AILevel` isn't checked. `EnemyAIAdapter` should offer two modes: (a) **External AI Mode** (the game's behavior script asserts commands through `execute_move`, and the character's own `Statedef -1` still decides; it is not suppressed. The character's own AI is held off by keeping the detected legacy AI variable and `AILevel` at 0. The detection is a guess, so the manifest says when that could not be done), and (b) **Native MUGEN AI Mode** (drive `AILevel` and/or auto-detected legacy AI variable).
+8. **Audio `freqmul` Pitch Scaling & Channel Interrupts:** `PlaySnd` supports `channel`, `lowpriority`, `freqmul`, `loop`, and `pan`. Godot's `AudioStreamPlayer.pitch_scale` maps to `freqmul`. IKEMEN GO clamps `freqmul` to the range 0.01 to 5 and applies it by resampling, so pitch and length change together (read in its source). Whether Godot's `pitch_scale` covers the top of that range is checked by an audio test. The pool is at world level, with channel 0 stopping when the player is hit and `StopSnd -1` stopping everyone's sounds (7.3).
 9. **Copyright & Legal Hygiene for `vibugen`:** Never commit ripped Capcom/SNK/DBZ/Nintendo community characters into the `vibugen` git repository. Keep the repo's CI suite 100% clean-room (synthetic MIT/CC0 characters + explicitly permitted original characters), and load community regression characters from a local out-of-repo directory (`VIBUGEN_TEST_CORPUS=<a folder outside the repo>`). Elecbyte's own files (`data/`, `kfm`) are licensed non-commercial and stay out of the repository and the examples as well (1.3).
 10. **Godot Coordinate & Scale Normalization:** MUGEN uses pixel coordinates relative to `localcoord` (typically `320×240`, `640×480`, or `1280×720`) with Y-down in screen space and negative Y = upward velocity/position — which **matches Godot's Y-down 2D axis!** (unlike Unreal, where Z is up). Scaling is more than one factor: positions are simulated in one game space and expressions are evaluated in the state owner's `localcoord`, because vectors between characters scale by the ratio of coordinate-space widths and a thrown character runs states written in the thrower's space. `kfm` (320×240) against `kfm720` (1280×720) is the fixture..
-11. **Random Numbers:** `Random` is a trigger and most benchmark characters call it. A trace only compares with the oracle when the seed is fixed on both sides, and stock IKEMEN GO has no seed setter (6.3).
+11. **Random Numbers:** `Random` is a trigger, and the engine draws from the same generator outside triggers as well. A trace only compares with the oracle when the seed is the same and every draw is made at the same point of the tick. The seed comes from the replay file, both players are scripted, and the generator's state is in every trace record (6.3).
 12. **The Target Is a Pinned Version:** Parity is with IKEMEN GO v1.0.0 under the pinned configuration. A newer IKEMEN GO release is adopted on purpose, by regenerating the traces and reviewing every change, never by drift.
-13. **Things Read but Not Yet Run:** That IKEMEN GO loads a supplied `common1.cns`, how its Lua trace functions behave for entities other than the selected player, and everything this plan says about how Godot behaves (import of index textures, physics at other tick rates, blend modes) are read or inferred. Each has a named check in Milestone 0 or 1. The same goes for what spike S0 read on the compile side (6.2): which side of `&&` is evaluated, that nested redirects compile, that the first of a repeated parameter is kept.
+13. **Things Read but Not Yet Run:** Nearly everything 6.2, 6.3 and 7.1 say IKEMEN GO does was read in its source at v1.0.0 by several reviewers and not run by anyone. Each has a Milestone 0 fixture with its expected answer written first. Five readings are disputed between reviewers or open, and the second table of section 13 lists them: the redirect reset, which `AnimElem` comparisons differ, a written against a recorded replay, whether `system.zss` matters, and where in the tick the Lua hook falls. Everything this plan says about how Godot behaves (import of index textures, physics at other tick rates, blend modes, the cost of 32-bit rounding) is inferred and has a named check in Milestone 1.
+14. **IKEMEN GO's Licence Notice Ships in Games:** The compiler is built from IKEMEN GO's code and the runtime is ported from it, both under MIT. The notice goes into `res://vibugen_runtime/` and stays there in every game built with `vibugen` (7.3).
+15. **The Runtime Is the Project:** It is estimated at 12,000 to 28,000 lines of GDScript (7.4), it is ported again for every engine, and a newer IKEMEN GO changes code that was ported by hand. The port map and spike S1 exist because of this.
 
 ---
 
@@ -656,24 +731,28 @@ The five decisions this plan first left open, as settled on 2026-12-09 after a r
 | # | Decision | Settled As | Alternative Not Taken |
 |---|---|---|---|
 | **D1** | **Compiler Core Language** | **Go, on IKEMEN GO's own compiler** (4.1). Spike S0 passed its four criteria on 2026-12-09 | Rust with its own frontend; TypeScript; Python |
-| **D2** | **State Logic Execution in Godot** | **Hybrid kept:** `.tres` data + generated `.gd` states, each a static function over the executing entity; generated files always rewritten, user changes in override files (7.2). Checked by the Milestone 1 benchmark | A data interpreter in GDScript, unless the benchmark shows generated code loses |
+| **D2** | **State Logic Execution in Godot** | **Hybrid kept:** `.tres` data + generated `.gd` states, each a static function over the executing entity; generated files always rewritten, user changes in override files (7.2). Checked by the Milestone 1a benchmark | A data interpreter in GDScript, unless the benchmark shows generated code loses |
 | **D3** | **Godot Shared Runtime Packaging** | **Shared `res://vibugen_runtime/`**, a `VibugenWorld` node the level author places, a fallback world for the one-character case, a runtime version check (7.4) | A mandatory Autoload or EditorPlugin; a world created lazily under the root; `--runtime-mode bundled` (deferred) |
 | **D4** | **Collision Strategy Across Genres** | **Analytical CLSN checks are the only hit authority** between vibugen entities in every profile; shape queries and a hurtbox for non-vibugen bodies, with a written damage contract (7.5) | Pure `Area2D` everywhere; a two-way `Area2D` bridge |
 | **D5** | **First Consumer Example Order** | **Fighting arena first** (as a trace harness), with a thin platformer spike at the end of Milestone 1; platformer and beat 'em up examples in Milestone 3 | Platformer first |
 | **D6** | **What Parity Is Measured Against** | **IKEMEN GO v1.0.0** under a pinned configuration, for its MUGEN-compatible part (goal 2). MUGEN 1.1b1 is not run | MUGEN itself (Elecbyte's documentation first, MUGEN 1.1b1 second, IKEMEN GO third) |
 | **D7** | **Which Profiles the Promise Covers** | **Fighting only.** Platformer and beat 'em up are documented adaptations (7.5) | Parity claimed in every profile |
-| **D8** | **Where the Behaviour Is Written** | **Once per engine**, held together by the tick specification, the profile tables and the stored traces (3.1). A reference interpreter over the IR is deferred | A reference interpreter in the compiler core now; one runtime description emitted per engine |
-| **D9** | **Common States and FightFX** | **`vibugen`'s own**, written to behave as IKEMEN GO's do and compared with them (6.3, 7.2). Elecbyte's files and `kfm` stay out of the repository and the examples | Shipping Elecbyte's non-commercial files; compiling IKEMEN GO's ZSS rewrite |
+| **D8** | **Where the Behaviour Is Written** | **Once per engine**, held together by the tick specification, the controller schema table, the profile tables, the port map and the stored traces (3.1). A reference interpreter over the IR is deferred; a port of IKEMEN GO's own bytecode interpreter serves as the benchmark's other arm (7.2) | A reference interpreter in the compiler core now; one runtime description emitted per engine |
+| **D9** | **Common States and FightFX** | **`vibugen`'s own**: new files written to behave as IKEMEN GO does, with IKEMEN GO's behaviour as the test (6.3, 7.2). Its `common1.cns.zss` may be read to understand a state and is not converted line by line. Elecbyte's files and `kfm` stay out of the repository and the examples | Shipping Elecbyte's non-commercial files; compiling or translating IKEMEN GO's ZSS rewrite |
 
 **Still open, each decided by a named test and not by a vote:**
 
 | Question | Decided By |
 |---|---|
-| Can stock IKEMEN GO be driven with scripted inputs and a fixed seed, or does it need a patch? | Milestone 0 probes (6.3) |
-| At run time: that `&&` and `||` evaluate both sides inside a controller, what a nested redirect evaluates to, that the first of a repeated parameter wins, what `freqmul` does | One fixture each in IKEMEN GO, Milestone 0. The compile-side answers are in 6.2 |
-| Which of IKEMEN GO's nine ZSS files stay in the pinned configuration? | Milestone 0 |
-| What matches IKEMEN GO's kept ZSS files, its `mugenVersion` branches and its FightFX pack on the Godot side? | Milestone 0 (6.3) |
-| Generated GDScript or a data interpreter | Milestone 1 benchmark (7.2) |
-| Which Godot mechanism covers the blend modes, and do index textures survive import? | Milestone 1 golden-image test (6.1) |
+| Is a replay file that `vibugen` wrote accepted by stock IKEMEN GO, and on which tick does its first record land? | Milestone 0 probes (6.3) |
+| Does `system.zss` change anything a MUGEN character can see, or can the pin leave it out? | Milestone 0: the `kfm` scenarios with it and without |
+| With the undefined guard dropped, which `AnimElem` comparisons differ? Does a redirect before `abs` or `ifelse` read the caller? | One fixture each in IKEMEN GO, Milestone 0 (6.2) |
+| Where in the tick does the Lua hook fall, relative to collision and to a paused frame? | Milestone 0 probes (6.3) |
+| At run time: the per-operator table for undefined, both sides of `&&` in a controller, what a nested redirect evaluates to, the first of a repeated parameter | One fixture each in IKEMEN GO, Milestone 0. The answers read from source are in 6.2 |
+| How is the generator's state observed without drawing from it, and is world X exact through Lua? | The observation patch, Milestone 0 |
+| Can the behaviour code be translated to GDScript by machine? Can IKEMEN GO be cut to a headless oracle? | Spikes S1 and S2, Milestone 0 |
+| Generated GDScript or the bytecode interpreter, and what 32-bit rounding costs | Milestone 1a benchmark (7.2) |
+| Which Godot mechanism covers the blend modes, and do index textures survive import? | Milestone 1a golden-image test (6.1) |
 | The platformer `Pos Y` model, the shape-query mechanism, and behaviour at 30/60/120 physics ticks | Milestone 1 platformer spike |
+| Does IKEMEN GO cap `RemapPal` mappings? Does `AfterImage` share `PalFX`'s evaluator? | Read when that code is ported (6.1) |
 | A proxy or a capability contract for throws on plain Godot bodies | Milestone 3 design (7.5) |

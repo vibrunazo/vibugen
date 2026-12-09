@@ -364,3 +364,258 @@ Checked by this session while folding (C, 2026-12-09), each now stated in the pl
 | `cvsgouki.cns` is 18,293 lines (was R(1), Carbon) | line count |
 
 Still read by reviewers only and stated so in the plan: that each SFF v2 sprite names its palette (R(4)).
+
+---
+
+## 2. Round two (2026-12-09)
+
+**State: taken on 2026-12-09.** The user answered both decisions of 2.9 (2.10). The tables of 2.2 to 2.9 are kept as proposed; 2.11 says where each went in the plan, now v0.4.
+
+Round two reviewed the plan at commit `5174aba` (v0.3): what changed since round one, which is the first revision
+(1.11) and then the result of spike S0, which this record did not hold before. The reviewers had IKEMEN GO's source
+at tag `v1.0.0` on disk for the first time, in `../engines/ikemen-go-src`, and were asked to look hardest at four
+things: the IR lifted from IKEMEN GO's bytecode, what the Godot runtime has to carry over, how the oracle can be
+driven, and the exit gates. The user asked for all nine reviewers. Seven reviews came in:
+
+| Review | From | Note |
+|---|---|---|
+| `claude-opus-5.5-review.md` | Agent tool, Opus 5.5, high effort | 253 lines, 358k tokens. Every cite this session opened was right, bar one (2.7). Found three losses in the spike's lifter and dump. |
+| `claude-fable-5.2-review.md` | Agent tool, Fable 5.2, high effort | 196 lines, 376k tokens. Every cite this session opened was right. Found the `rdreset` loss no one else saw. |
+| `gpt-6.2-sol-review.md` | Hermes, OpenRouter, reasoning medium, $1.45 | 76 dense lines. Quotes nothing from the plan, so the quote check had nothing to test. |
+| `gemini-4-hydrogen-review.md` | Hermes, Google's API, reasoning high, $3.65 | 80 lines. Run through Hermes on Google's API this round, not through Antigravity. One claim did not hold (2.7). |
+| `deepseek-flash-review.md` | Hermes, OpenRouter, reasoning max, $0.67 | 113 lines, 193 calls. One claim did not hold (2.7). |
+| `minimax-m4-review.md` | Hermes, OpenRouter, reasoning xhigh, $4.82 | 384 lines, 180 calls, 44.7M tokens in: the dearest review of either round. It finished 95 minutes in, after this section was first written, and read the section as part of reading the record; it says so itself. So it is not a separate voice on anything the section already said, and its new points are taken one by one. One of them did not hold (2.7); two differ from the other reviewers and go to 2.8. |
+| `muse-wonder-review.md` | Muse Code, reasoning high | 91 lines. Two of its claims about the oracle did not hold (2.7) and a third is disputed (2.8); its points on gates and on the IR stand. Its links held local paths, which this session replaced before anything was committed. |
+
+Two reviews are missing. Gemini Carbon and Gemini Neon were stopped by a billing error from the provider after
+20 and 29 calls, with three Gemini runs in flight at once; neither wrote anything, and the user chose to skip them. `gemini-4-carbon-review.md` and
+`gemini-4-neon-review.md` still hold round one's text. "All six" in the tables below means the six reviews written
+before this section existed; MiniMax agrees with every row of 2.1.
+
+Nothing was built or run by any reviewer. The sibling folders were unchanged after the round. With the Go source in reach each
+reviewer held more per step than in round one (Sol 2.7 times as much, Deepseek 1.6 times), and the paid reviews cost
+more: Sol three times its round-one cost, Deepseek 2.2 times.
+
+**Status** as in section 1: **C** checked in source by this session on 2026-12-09; **R(n)** read in source by n
+reviewers, not rechecked; **V** to verify, by the step named. Paths: `S/` is `../engines/ikemen-go-src/src/`, `I/`
+is `../engines/ikemen-go/`, `M/` is `../engines/mugen-1.1b1/mugen-1.1b1/`, `s0/` is `spikes/s0/`.
+
+### 2.1 What the reviewers agree on
+
+| Theme | Raised by |
+|---|---|
+| The value model of 6.2 is Elecbyte's, not IKEMEN GO's. Undefined reads as 0 in arithmetic, comparisons and logic, so the plan's own example `enemy(1), life = 0` is true in IKEMEN GO with no second enemy; floats round to 32 bits after every operation; a value's type is a run-time tag | all six |
+| The spike's lifter and dump lose meaning that the bytecode holds, and "every expression reduces to one value" cannot see it | all six; each loss in 2.2 |
+| IKEMEN GO's opcode set and packed parameters are a sound parse and a poor IR to keep across versions and engines | all six |
+| The Godot runtime is several times the "3,000–5,000 lines" of 7.4, and Milestone 1's `kfm` gate needs most of it, with a camera, stage values and round flow the plan has in Milestone 5 or nowhere | all six |
+| The oracle is more drivable than 6.3 says: a replay file that vibugen writes gives scripted inputs and a fixed seed on stock IKEMEN GO. `assertInput` is the weakest route, not the first | Opus, Fable, Sol, Hydrogen, Deepseek; Muse disagrees on the replay (2.8) |
+| The tick of 7.1 is not IKEMEN GO's: the order across entities is re-sorted every tick, each entity runs its states and its position update in its own turn, and states -4 and +1 exist | Opus, Fable, Sol, Deepseek, Muse |
+| The pinned configuration is wider than three switches and nine ZSS files | Opus, Fable, Sol, Hydrogen, Deepseek |
+| Every exit gate of section 11 can still pass with its goal unmet | all six |
+
+### 2.2 Facts the plan had wrong, or didn't know
+
+| The plan said | What was found | From | Status |
+|---|---|---|---|
+| 6.2: `enemy(1), life = 0` "is **false** when there is no second enemy"; bottom spreads | In IKEMEN GO it is true. The spreading code is commented out in the arithmetic, comparison and logic operators, and undefined reads as 0. `!`, range checks, `abs` and the trig functions keep undefined; `max`, `min`, `clamp`, `round`, `atan2` and `lerp` make it. A condition reads it as false. Round one's rows 1.3 (first) and 1.4 (value model) were right for MUGEN and are wrong for the target chosen after them | all six | C for `eq`, `add` and `ToI` (`S/bytecode.go:1107-1112, 1465-1471, 1584-1594`). R(5) for the per-operator list. V by a Milestone 0 fixture |
+| 6.2: "rounds to 32 bits on every store" | Each operator converts its operands with `ToF() float32` and stores with `SetF(float32)`: the rounding is per operation. `a + b + c` rounds twice | Opus, Fable, Sol, Hydrogen, Muse | C for `add`. R(4) for the rest |
+| 3.1: a "strongly-typed expression tree" | A value is a tag and a `float64`; `ifelse` returns whichever branch's tag; the next operator picks int or float from the tags. Static types need an inference pass and a result-type table per opcode, which `gen` does not make | Opus, Fable, Sol, Deepseek | R(4) |
+| 4.1: "All 67,584 expressions were lifted", every controller dumped | `type = null` controllers are left out of a block's controller list by the compiler, the dump walks that list, so their triggers, where the `:=` side effects are, are never lifted. Bola has 30 in its source and 0 in its dump | Opus | C (`S/compiler.go:7099-7102`; the eight dumps hold no null controller) |
+| 4.1: the lifted trees hold what the bytecode did | The lifter skips `jsf8`, the guard that leaves an `AnimElem` comparison undefined when the element does not exist. With IKEMEN GO's own `eq`, the tree makes `AnimElem = N` true on every tick of an animation with fewer than N elements. It also drops `rdreset`: `enemy, abs(vel x)` and `enemy, ifelse(...)` read the caller's values in IKEMEN GO, and the tree says the enemy's | `jsf8`: Opus, Fable, Sol, Hydrogen, Deepseek. `rdreset`: Fable | C for each step (`S/bytecode.go:1899-1908, 2027-2028, 2393`; `S/compiler.go:1193-1204, 4017`; `s0/driver/s0_lift.go`). The wrong result is derived from the steps, not run |
+| 4.1: parameters dumped by name | A controller's parameters are evaluated in the order the compiler stores them, and `:=` and `Random` make the order visible. The dump keeps them in a map. Each controller's persistent index, which the engine keys counters and a hitpause rule on, is not dumped; nor are a command's buffer and step times; a 64-bit immediate is written as the text "i64" | Opus, Sol, Deepseek, Hydrogen | C for the map and the "i64" (`s0/driver`). R(2) for the persistent index |
+| 6.2: "A `[Statedef]` header is the exception: there `&&` and `||` do short-circuit" | Only until the compiler has seen its first controller: the switch is set at the first `[State]` and never reset while CNS is compiled. The spike's test put its case in the first Statedef | Opus; Sol in passing | C (`S/compiler.go:5693, 6867, 7981`: the only two assignments) |
+| 6.2: `Cond` "returns the second option" on an undefined condition | It returns the third argument, the false branch | Opus, Fable, Hydrogen, Sol | R(4) |
+| 7.2: "A parameter's default is not in the compiled form at all" | Some are: a Statedef gets its three persist defaults, and transparency gets alpha defaults, at compile time. The IR cannot tell an omitted parameter from a written one | Deepseek, Sol | C for the Statedef ones (every dumped Statedef has them) |
+| 7.1: "runs every phase over all entities in a fixed order"; physics after the state passes | The order is re-sorted every tick (attackers first, then by kind and id). Commands and preparation run for everyone; then each entity runs -4, -3, -2, -1, its state, +1 **and its position update** before the next one starts, so a later entity sees an earlier one's new position. Helpers created during the tick run in it. A helper of type player runs -3 and -2. Round one's row 1.4 on the tick was taken wrongly | Opus, Fable, Sol, Deepseek, Muse | C for the loop and the state order (`S/char.go:11926-11949, 13376-13400`). R(4) for the sort key and the position update |
+| 7.4: "the ~3,000–5,000-line MUGEN runtime" | 4.1 of the same plan counts 30,000 lines of behaviour. The reviewers size the GDScript port at 12,000 to 28,000 lines (inferred). `kfm` with the common states uses 46 of the 89 controller types | all six | C for the contradiction. R(2) for the 46 |
+| 4.1: the behaviour is `char.go` and `bytecode.go` | Fighting parity also needs the command buffer and matcher (`input.go`), the camera (`Pos X` is camera-relative and every character is clamped to camera-derived limits each tick), stage bounds and start positions, the round state machine with the fight screen's timings, the engine constants of `common.const`, and transitions hard-coded in the engine that are neither controller nor trigger (guard into 120, landing into 52, 5110 to 5120) | Opus, Fable, Sol, Hydrogen, Deepseek, Muse | R(6) |
+| 6.3: three routes, `assertInput` first; the seed unsolved | A replay file is a small, documented-in-source format that carries the seed and one input record per controller per frame; playback calls `Srand(seed)`; Lua can start it. So stock IKEMEN GO takes scripted inputs and a fixed seed with no patch. `assertInput` lands one tick late, cannot assert during Pause or SuperPause, and fixes no seed | Opus, Fable, Sol, Hydrogen, Deepseek | C for the seed and the input read (`S/netplay.go:1143-1158`; `S/input.go:2686-2688`; `S/script.go:2537`). R(5) for the latency. V by Milestone 0 for header acceptance and which tick the first record lands on |
+| 6.3, 12 item 13: whether Lua can trace every entity once per tick | The `[Common] Lua` line runs once per logic tick, after that tick's states and collision. Lua can move its cursor to any player or helper, and can read projectiles and explods by id and index. It cannot list projectile or explod ids it does not know, cannot see events (a sound played, a hit landed), and cannot run headless | Opus, Fable, Sol, Deepseek; the limits by Deepseek, Fable, Sol | C for the hook and the function names (`S/system.go:2981-3008, 2622-2624`; `S/script.go:8638, 10199`). The gate that lets the hook run is also true during a debug pause and in motif menus, and where the hook falls against collision is read three ways (Fable, Sol, Hydrogen): V by Milestone 0. R(3) for the limits |
+| 6.3: random numbers are a trigger | The engine also draws from the same generator outside triggers (which side wins a simultaneous throw, lie-down recovery, an AI player's input every tick). The Godot side must make the same draws in the same order, and both players must be scripted | Opus, Fable, Sol | R(3) |
+| 6.3: the pin is `ButtonAssist`, `SOCDResolution`, `RedLife` and the ZSS list | `[Common]` also loads `common.air`, `common.cmd` (commands added to every character), `common.const` (power gain, input buffering in hitpause) and a second effects pack. The motif's `fight.def` names the FightFX files and sets the round timings. A stage is part of it, and so are the engine's caps on helpers, explods and projectiles | Opus, Fable, Sol, Hydrogen, Deepseek | C for the `[Common]` lines (`I/save/config.ini:9-24`). R(3) for `fight.def` |
+| 6.3: IKEMEN GO's common states use a trigger outside the 127 (`mugenVersion`) | It reads the version of the entity that is running. vibugen knows a character's version at compile time, so a variant of its common states per dialect needs no trigger outside the 127; a content hash then has to include the dialect | Opus, Fable, Sol, Deepseek; Hydrogen would let vibugen's own states use the trigger | R(3) |
+| 1.10: whether `common1.cns.zss` was translated from Elecbyte's file "is not known" | 51 of the 80 distinct comment lines of Elecbyte's `common1.cns` appear word for word in IKEMEN GO's file, by Fable's count. By this session's count, with another rule for what a comment line is, 42 of the 66 distinct comment lines of IKEMEN GO's file are word for word in Elecbyte's. That it is a translation is an inference from either count | Fable; recounted by this session | C for the overlap |
+| 6.1: "`AfterImage` has its own colour maths and does not reuse `PalFX`'s" | The controller is declared from `palFX` and writes the same effect fields, so it uses the same evaluator. This was a round-one take | Deepseek | C for the declaration (`S/bytecode.go:7277`). R(1) for the evaluator |
+| 6.1: `RemapPal` "up to 8", index 0, the PalFX order | IKEMEN GO has no cap of eight. Its shader tests no index: transparency is the palette entry's alpha, which the readers set to 0 for entry 0 in most formats. PalFX is invert, colour, add, then multiply, and for true-colour sprites the add is scaled by alpha. Each SFF v2 sprite header carries its palette index | Sol; Opus, Fable, Hydrogen, Deepseek | R(1) for the cap. R(3) or more for the rest |
+| 3.1: the IR holds a "command DFA" | IKEMEN GO matches commands with its own step matcher and buffering rules, with fix-ups applied at compile time. A DFA would be a second implementation of what decides whether a move comes out | Fable | R(1) |
+| 6.2 item 3: structured warnings; `--permissive` | The compiler reports unknown and repeated parameters only as text, at 21 sites. An unknown controller type ends the compile in IKEMEN GO, so there is no reference behaviour for a permissive mode | Fable | R(1) |
+| 4.1: the report of controllers and triggers outside the 89 and 127 | It cannot be read from the lifted form: `AnimElem` arrives as `animelemtime` and `ProjHit` as `projhittime`, IKEMEN GO adds parameters to MUGEN's own controllers, and nothing in the compiled form is tagged with a scope. It needs a hand-built scope table, taken at the token | Fable, Muse | R(2) |
+| 4.1, 7.3: IKEMEN GO's MIT notice "ships with the tool" | The Godot runtime is ported from the same source, so the notice belongs in `res://vibugen_runtime/` too, and every game built with it carries it | Fable, Hydrogen | inferred, a licence reading |
+| 11 M6: "the same stored traces for the `kfm` scenarios" | 6.3 says traces of `kfm` are not stored in the repository | Deepseek, Opus | C (the plan) |
+| 7.4: a character with no world "creates one under the current scene" and finds its world "by walking up" | A world made under the scene is a sibling, not an ancestor, and two orphans would each make one | Sol, Deepseek | inferred (Godot) |
+| 6.2: "An invalid redirect gives bottom" | It also skips the redirect's body: the interpreter pushes undefined and jumps over the block, so a `:=` or `Random` inside it does not run. The lifted tree keeps the body with nothing that says so | MiniMax | C (`S/bytecode.go:1929-1938`) |
+| 3.1: "variable slots (`var`/`fvar`/`sysvar`/`sysfvar`)" | They are unbounded maps: any non-negative index is legal and an unset one reads 0. A runtime with 60 slots diverges for a character that uses a higher index. It also means Lua cannot list them, so 6.3's "hash of all variables" needs the observation patch; and Lua reads a character's own palette effect but not the global ones | MiniMax; Fable for the maps | R(2) for the maps. R(1) for the rest |
+| 4.1: the driver differs from the engine in three ways | A fourth: the list of effect-pack prefixes is empty in the driver, so only the one-letter prefixes `f`, `s` and `m` are recognised; and the error-tolerance switch the compiler branches on 49 times is inherited from a default the cut happens to keep | MiniMax | R(1) |
+| 4.1: "four small patches" | `patch.py` makes three; its own header says three and the spike's README says four | MiniMax | C |
+| 11 M2: "the 89 state controllers and 127 triggers" | That is the documented set. The compiler's own table has 91 entries in its MUGEN group and 159 in all, and 258 trigger names. A character that uses an IKEMEN-only one compiles and runs in the oracle | MiniMax | R(1) |
+| The M0 facts the plan left to fixtures | Settled by reading: the first of a repeated parameter is kept and the second never reaches the bytecode; `root,target,life` is the life of the root's target, and arguments inside a redirect are evaluated in the caller; `freqmul` is clamped to 0.01 to 5 and applied by resampling; a supplied `common1.cns` is found beside the character, in the working folder, in the motif folder, then in `data/`, before any `.zss` | Opus, Fable, Sol, Hydrogen, Deepseek | C for the repeated parameter (`S/compiler.go:5998-6005`). R(3) or more for the rest. Each keeps its fixture |
+
+### 2.3 Recommended: take
+
+| Change | From |
+|---|---|
+| 6.2 item 4: the value model is rewritten from IKEMEN GO's operators: a table with a row per operator (reads undefined as 0, keeps it, or makes it), 32-bit rounding per operation, int wrap, run-time tags with a result type per opcode. The `enemy(1)` example is corrected and goes into `ikemen-vs-mugen.md`. The first Milestone 0 fixtures are three that tell the behaviours apart | all six |
+| 4.1: the spike's result is restated. Criteria 1 and 4 held. Criteria 2 and 3 held for what was dumped, with five known losses: null controllers, `jsf8`, `rdreset`, parameter order, the persistent index. **D1 stands, and no reviewer reopened it.** All five losses are in vibugen's driver and lifter, not in what IKEMEN GO's compiler emits: the null controller's block is still appended (`S/compiler.go:7102`), both opcodes are in the bytecode, the parameters are stored in order, and the index is a field of the block (C) | Opus, Fable, Sol, Hydrogen, Deepseek; the last sentence by this session |
+| 3.1, 4.1, 5: the IR gets its own grammar in `ir-spec.md`, with vibugen's own node kinds and trigger names. The lifter maps IKEMEN GO's opcodes onto it through a generated, reviewed table and keeps the opcode only as provenance. Three node kinds are explicit: a redirect applied to one trigger, evaluate-in-caller, and an undefined guard. Parameters are an ordered list with a present-in-source bit. Nothing after `compiler/cns` sees an opcode, a packed flag or a pool index | all six |
+| 4.1, 7.2: a per-controller schema table generated from IKEMEN GO's `Run` methods the way parameter names already are: defaults, evaluation order, which parameters are read conditionally, how packed flags decode. Both the Godot runtime and a later engine read it | Opus; Deepseek and Hydrogen for the flags |
+| 7.2: the patch that records a controller's file and line also records the line and text of each trigger and parameter, so generated code can show the author's own lines | Opus, Fable, Sol, Deepseek, Muse |
+| 3.1: "command DFA" becomes IKEMEN GO's compiled command steps, and the runtime ports its matcher | Fable |
+| 7.1 and `tick-spec.md`: rewritten from source: the per-tick sort, the phases that run for everyone, the per-entity turn with its position update, -4 and +1, same-tick re-entry, helpers created mid-tick, player-type helpers. An ordering fixture joins Milestone 0's five | Opus, Fable, Sol, Deepseek, Muse |
+| 7.4: the runtime's size is stated from the source, by subsystem, and the stale figure goes. A port map (runtime function, IKEMEN GO function, line span at v1.0.0) is kept from the first file, so a newer IKEMEN GO can be adopted by diff and not by rereading | all six; the port map by Fable |
+| 11: Milestone 1 is split into gated steps, each with its own traces: expressions, the state runner and the command matcher on a synthetic character; movement, camera and bounds; hit resolution and guard; targets, throws, pauses and effects. It gains the camera, the stage values the oracle's stage sets, and round flow, as numbers and logic only. The codegen-against-interpreter benchmark runs in the first step, before the combat controllers are written twice | Fable, Hydrogen, Muse, Opus, Sol, Deepseek |
+| 6.3: the routes are reordered: a replay file vibugen writes, played on stock IKEMEN GO from an entry script of its own, with a Lua trace; then a pinned observation patch for what Lua cannot give. `assertInput` is dropped as a driver. Both players are scripted | Opus, Fable, Sol, Hydrogen, Deepseek |
+| 6.3: the trace says where in the tick it is taken, compares floats as 32-bit patterns, records the oracle's OS and architecture, and carries the generator's state. The runtime ports IKEMEN GO's generator and makes the engine's own draws at the same points | Opus, Fable, Sol, Deepseek |
+| 6.3: the pin is a folder, hashed into every trace: `config.ini`, the `common.*` files, the motif's `fight.def`, one simple stage, the entry script, the engine caps, with game speed held at 1. A sibling to `ikemen-vs-mugen.md` lists what the pin turns off against a stock install | Opus, Fable, Sol, Hydrogen, Deepseek |
+| 7.2, 6.3: vibugen's common states come in a variant per dialect, picked by the running entity's `mugenversion`; the content hash includes it. The rule table of `ir-spec.md` says, for each rule, whose version it reads | Opus, Fable, Sol, Deepseek |
+| 6.3, 11: the ours-against-stock comparison of the common states uses the trace machinery and names the states that must match to the tick (get-hit, guard, jump and land). An accepted difference there is a named exception to goal 2 | Muse, Deepseek, Hydrogen |
+| 11: the gates are tightened. M0: the lifter round trip at zero differences with null controllers counted; the seed in the trace; inputs through hitpause, SuperPause and KO slowdown; a helper and a projectile in the trace; a changed input differing at a named tick. M1: a budget stated before measuring and met; a reference image that is not Godot's own; a coverage line; stored traces in CI for the project's own character and Bola; the common-state comparison in the gate. M2: every controller and trigger exercised in a compared trace; zero differences on synthetic fixtures; exceptions counted; the engine behaviours that are neither controller nor trigger listed with fixtures; long seeded random-input runs; Simul and Turns scenarios. M3: expected values named; the fighting traces still equal; Bola's Demi. M4: a threshold; the host game's own health observed; not through `force_state`. M5: a camera and time path. M6: a threshold on IR changes; traces the repository holds; the second runtime's size and porting time reported. Every later milestone reruns the stored fighting traces | all six |
+| 11: `tick-spec.md`, `ir-spec.md` and the scope table are Milestone 0 deliverables with an owner | Deepseek, Muse |
+| 4.1, 6.2 item 3: a controller or trigger outside the scope is not only reported. The frontend emits an explicit unsupported node that raises at run time, or fails the compile, so the difference is loud and local | MiniMax |
+| 3.1, 7.2: variables are maps with no upper index, as in IKEMEN GO. 4.1: the driver sets the effect-pack prefixes and the error-tolerance switch explicitly. 6.3: the trace is keyed on the tick count, not the frame count, and the observation patch also covers the variable maps and the global palette effects. `ir-spec.md` says a failed redirect skips its body | MiniMax |
+| 1.1 goal 6, section 3: what a second engine reuses is said plainly: parsing and assets, the tick specification, the schema table, the traces and the port map, not the behaviour | Fable, Deepseek, Muse |
+| 7.2, 6.2: bit-exact 32-bit floats are needed in the hand-written runtime as well as in generated code. One rounding helper, a lint against a bare float operator in the core, and the cost measured in the Milestone 1 benchmark | Opus, Fable |
+| 4.1, 7.3: IKEMEN GO's MIT notice is shown in `res://vibugen_runtime/` and stated as shipping with every game | Fable, Hydrogen |
+| 7.4: the fallback world holds a direct reference to its character, and the rule for a second orphan is written | Sol, Deepseek |
+| 7.3: the `Hurtbox` follows the current frame's `Clsn2`. 8.1: `--role` is defined or removed. 7.2: `constants.tres` covers `[Constants]` and `common.const`. 6.1: one PalFX evaluator, with the alpha split between indexed and true-colour sprites | Deepseek |
+| 8.2: every measured manifest value carries the runtime version that produced it | Muse |
+| 7.5: `profile-tables.md` lists branches in the core, not only triggers and controllers, since `Pos Y`, the scope of `SuperPause` and throws on plain bodies change the simulation itself | Muse |
+| 4.1: `compiler/cns` is committed as ordinary Go once cut, with the cut recipe kept beside it; the compiler writes global state, so one compile per process | Hydrogen; Fable |
+
+### 2.4 Recommended: take in part
+
+| Suggestion | From | What to take |
+|---|---|---|
+| A byte-for-byte round trip of the lifter | Opus, Fable, Hydrogen, Muse; Sol and Deepseek: bytes test the decoder, not the meaning | Both halves. The decoder round-trips bytes in Milestone 0's gate. The trees are checked by evaluation against IKEMEN GO on adversarial cases once a runner exists |
+| A port of IKEMEN GO's own bytecode interpreter as the other arm of the D2 benchmark | Opus | Yes, as that arm: it is faithful by construction and gives the trees something to be checked against. D2 is not reopened |
+| Make the patched build the Milestone 0 plan | Hydrogen, Muse; Sol: a pinned observation patch beside stock replay | Stock replay first for inputs and seed. The patch is for observation only: events, projectile and explod lists, the generator's state |
+| A headless IKEMEN GO cut from the engine with the S0 tool | Fable | As a time-boxed spike beside the stock route (2.9, decision 2). It is the only way the oracle could run in CI |
+| Machine translation of the cut Go behaviour into GDScript | Opus | As a time-boxed spike before Milestone 1 (2.9, decision 2) |
+| Emit typed nodes straight from the copied compiler's functions | Hydrogen | Not now: it edits 635 emit sites. The normalising pass and the trigger-line patch of 2.3 get most of it |
+| External AI mode must switch the character's own AI off | Hydrogen | A way to hold the detected legacy AI variable and `AILevel` at 0 while State -1 stays live. The detection is a guess, so the manifest says when it could not |
+| Let vibugen's own common states use `mugenVersion` | Hydrogen | The per-dialect variants of 2.3 need no such trigger. Kept as the fallback if a state is entered by a character of another dialect |
+
+### 2.5 Recommended: not take
+
+| Suggestion | From | Why not |
+|---|---|---|
+| Narrow goal 3 to 1v1 until gates exist | Fable, as one of two options | The other option is taken: Simul and Turns scenarios in Milestone 2 |
+| Use Lua's `getRandom()` as a per-tick checkpoint of the generator | Opus | It draws, so both sides would have to mirror a draw every tick. Sol and Deepseek say an observer must not draw. The observation patch reads the state without drawing (2.8) |
+
+### 2.6 Round-one rows this round overturns
+
+| Row | Now |
+|---|---|
+| 1.3, first row; 1.4, value model: bottom spreads and `enemy(1), life = 0` is false | True of MUGEN. Not of IKEMEN GO, the target chosen afterwards (2.2) |
+| 1.4: "runs each phase over all entities in a fixed order" | The order is re-sorted every tick and the state pass is per entity (2.2) |
+| 1.4: "Ints wrap and floats round to 32 bits on every store" | Per operation (2.2) |
+| 1.4: AfterImage's own colour maths | In doubt: Deepseek reads it as PalFX's evaluator (2.2), on one reading |
+| 1.6: a Go fork of the oracle, not taken | One premise is now closed against stock: no headless mode and no events. Fable's cut build is that proposal at a lower cost (2.4) |
+| 1.6: compiling IKEMEN GO's `common1.cns.zss`, not taken | Still not taken, and Fable's comment-line count is a new reason (2.9, decision 1) |
+
+### 2.7 Reviewer claims that did not hold
+
+| Claim | From | What the source shows |
+|---|---|---|
+| "nothing on the Go side calls a Lua `loop` once per simulation tick" | Muse | The `[Common] Lua` line is executed in `uiAction`, which returns at once unless `uiTick()` holds (`S/system.go:2981-3008`) |
+| Lua has no projectile or explod objects, only counts | Muse, Hydrogen | `projVar` and `explodVar` are registered (`S/script.go:10199, 8638`). Deepseek's narrower point stands: they read by id and index, and unknown ids cannot be listed |
+| A supplied `common1.cns` is loaded "only if the configuration names it", so vibugen's file has to go into `States` | MiniMax | A character's own `stcommon = common1.cns` is compiled through the same search: beside the character, the working folder, the motif folder, `data/` (`S/compiler.go:8361-8365`), as Opus, Fable, Sol and Deepseek read it |
+| "there is no palfx getter among the registered Lua names" | Opus | `palFxVar` is registered (`S/script.go:9968`) |
+| `[Statedef]` headers short-circuit, so 6.2 is right | Deepseek | Only before the first controller of the compile (`S/compiler.go:5693, 6867`), as Opus says. Hydrogen states the condition and not the consequence |
+
+### 2.8 Disagreements a test decides
+
+| Question | Positions | Decided by |
+|---|---|---|
+| With the guard dropped, which `AnimElem` comparisons come out wrong? | Opus, Fable, Hydrogen: `AnimElem = N` becomes true when the element does not exist, since undefined reads as 0 and `0 = 0`. MiniMax: `=`, `>` and `>=` agree in a trigger, and `!=`, `<` and `<=` invert. Both are derived, not run | A fixture: an animation with fewer elements than N, each of the six comparisons |
+| Is dropping `rdreset` a loss of meaning? | Fable: yes. A redirect applies to the next opcode only, and `rdreset` uses it up, so what follows is read in the caller; the tree says the other character. MiniMax: no, it is a no-op, and only a marker is lost. The three steps of Fable's reading are C (`S/bytecode.go:1929-1938, 2027-2028, 2393`) | A fixture: `enemy, abs(vel x)` with different velocities on the two characters |
+| Can `system.zss` be left out of the pin? | Fable: its get-hit x acceleration reads a parameter MUGEN's HitDef does not have, so it adds nothing for characters in scope; what goes is dust, z velocity and Turns recovery. Sol, Deepseek, Hydrogen: it changes behaviour a legacy character can see, so its policies must be ported | Milestone 0: the `kfm` scenarios with it and with an empty `States` list, traces compared |
+| Can a replay file that was written, not recorded, drive stock IKEMEN GO? Which tick does its first record land on, is its header accepted, and what happens in KO slowdown? | Opus, Fable, Sol, Hydrogen, Deepseek: the format is in source and playback sets the seed from the file, so yes. Muse: a replay presupposes a recording, so the seed needs a patch. Opus, Fable, Sol: alignment and header acceptance are not visible in the code read | Milestone 0 probes, with game speed pinned at 1 |
+| Is world X recoverable exactly from Lua's camera-relative `posX`? | Opus: yes in practice. Fable: no, compare both fields | A fixture near the stage edge |
+| How is the generator's state observed without drawing? | Opus: mirror a draw. Sol, Deepseek: never draw | The observation patch, or a state derived from the seed and a count of draws |
+| What does bit-exact float32 cost in GDScript, in generated code and in the integrator? | Opus, Fable: unknown; Hydrogen: it can turn generated code into helper calls | The Milestone 1 benchmark |
+| Can the cut Go behaviour be machine-translated to GDScript, and can the engine be cut to a headless build? | Opus; Fable. Neither attempted | The two spikes of 2.9, decision 2 |
+| Does IKEMEN GO really have no cap of eight on `RemapPal`? | Sol | Read `S/char.go:9377-9496` when the palette code is written |
+
+### 2.9 Decisions for the user
+
+| # | Question | For | This session's recommendation |
+|---|---|---|---|
+| 1 | What does "our own" common states mean in practice? Fable found that 51 of the 80 distinct comment lines of Elecbyte's non-commercial `common1.cns` appear word for word in IKEMEN GO's `common1.cns.zss`, which points to a translation. (a) Clean-room: vibugen's states are written from Elecbyte's documentation and from trace comparison against IKEMEN GO. Either file may be read to learn what a state does, as this record already did for the `mugenVersion` branches; no text or structure is copied from either. (b) Translate IKEMEN GO's ZSS into CNS, which is quicker and carries the same origin question | Fable | (a). The user ships games, and (b) would rest D9 on a file whose origin is in doubt. It costs more: the get-hit states have to be found by experiment |
+| 2 | Add two time-boxed spikes before Milestone 1? One tries machine translation of the cut Go behaviour code into GDScript (Opus), since hand-porting about 20,000 lines twice, once per engine, is the largest cost in the plan. The other tries a headless IKEMEN GO cut from the engine with the S0 tool (Fable), the only way the oracle could run in CI and give events | Opus; Fable | Yes, two working days each, in that order. Neither changes a decision already made; a pass on the first would change how the runtime is produced, and that would come back as its own decision |
+
+### 2.10 The user's answers (2026-12-09)
+
+Decision 1, in the user's words: "I don't understand clean-room by trying to follow Elecbyte docs when our goal is
+to follow Ikemen, not Mugen. What I was thinking was similar to clean room, but trying to mimic functionality of
+Ikemen, we can use Ikemen source files as our Oracle, but I'd imagine we'd have slightly different use cases (since
+for example we are not using all of Ikemen and might even choose a different language) so I thought instead of
+copy/pasting from Ikemen source we would create our new file and try to make that behave like Ikemen."
+
+What it changes: option (a) is taken with its basis corrected. vibugen's common states are new files written to
+behave as IKEMEN GO does, and IKEMEN GO's behaviour is the test. Elecbyte's documentation is only a description of
+what each state number is for; where it and IKEMEN GO differ, IKEMEN GO wins, as decision 1 of round one already
+says. IKEMEN GO's files may be read to understand a state. The one thing ruled out is converting
+`common1.cns.zss` into ours line by line, because that file's text appears to come from Elecbyte's (2.2). This
+caution covers that file and the FightFX assets only: IKEMEN GO's Go source is its authors' own work under MIT and
+is copied and ported freely, with its notice.
+
+Decision 2, in the user's words: "2 extra spikes are fine. But not by yourself. You should be an orchestrator.
+I'll start an Opus coding session that will actually implement the plan. You will advise that session."
+
+What it changes: both spikes go into Milestone 0, each with a time box of two working days, and they are carried
+out by a separate coding session, as is the rest of the plan. This session reviews and advises.
+
+### 2.11 Where it went in the document
+
+Written from the plan as revised on 2026-12-09 (v0.4). Sections are the plan's.
+
+| What | Now in |
+|---|---|
+| Decision 1: common states written new, to behave as IKEMEN GO does | 7.2 "Common states", 6.3 "Common states on both sides", 13 D9 |
+| Decision 2: spikes S1 and S2 | Milestone 0, 7.4 "How big the runtime is", 6.3 "Where it runs", the second table of 13 |
+| 2.2: the value model, per-operation rounding, run-time tags | 6.2 item 4 (rewritten), the IR row of 3.1, 7.2 |
+| 2.2: the spike's five losses; D1 stands | 4.1 (criteria table and "The decision stands"), `spikes/s0/README.md` |
+| 2.2: the `[Statedef]` header, `Cond`, the repeated parameter, nested redirects, a failed redirect skipping its body | 6.2 items 3 and 4 |
+| 2.2: parameter defaults in the compiled form | 7.2 "What IKEMEN GO's compiled form gives the generator" |
+| 2.2: the tick | 7.1 (rewritten) |
+| 2.2: the runtime's size and what else parity needs | 7.4 "How big the runtime is", the runtime row of 3.1, Milestone 1, 12 item 15 |
+| 2.2: the replay route, what Lua can and cannot read, draws outside triggers | 6.3 "Driving it", "Reading the trace", "Random numbers"; 12 item 11 |
+| 2.2: the pin | 6.3 "The reference is a pinned folder", `oracle/config/` in section 5 |
+| 2.2: the dialect variants of the common states | 6.3, 7.2 |
+| 2.2: AfterImage, `RemapPal`, index 0, the PalFX order | 6.1 |
+| 2.2: the command DFA; variables as maps | The IR row of 3.1, 6.2 item 4, 7.2 `commands.tres` |
+| 2.2: structured warnings, `--permissive`, the scope report | 6.2 item 3 |
+| 2.2: the MIT notice | Goal 4, 7.3, 12 item 14 |
+| 2.2: the fallback world | 7.4 item 3 |
+| 2.2: the `kfm` traces and Milestone 6 | Milestone 6's gate, 6.3 "Where it runs" |
+| 2.3: the IR's own grammar, node kinds, ordered parameters | The IR row of 3.1, 4.1 "What Milestone 0 has to close", Milestone 0 |
+| 2.3: the controller schema table | 3.1, 7.2, the `ir/` line of section 5, Milestone 0 |
+| 2.3: trigger and parameter lines recorded | 4.1, 7.2 |
+| 2.3: the port map; `pin-vs-stock.md`; the scope table | 7.4, section 5, 6.3, 6.2 item 3 |
+| 2.3: Milestone 1 split; the benchmark first | Milestone 1 (1a to 1d), 7.2 |
+| 2.3: routes reordered; the trace's contents | 6.3 |
+| 2.3: the tightened gates | Section 11, every milestone |
+| 2.3: goal 6 said plainly | Goal 6 |
+| 2.3: 32-bit floats in the runtime; the lint | 6.2 item 4 "Floating-Point Precision" |
+| 2.3: the Hurtbox, `--role`, `constants.tres`, one PalFX evaluator | 7.3, 8.1, 7.2, 6.1 |
+| 2.3: measured values carry the runtime version | 8.2 |
+| 2.3: core branches in the profile tables | 7.5, Milestone 3 |
+| 2.3: `compiler/cns` committed; one compile per process | 4.1, section 5 |
+| 2.3: out-of-scope uses fail loudly; variables as maps; the driver's switches | 6.2 items 3 and 4, 4.1 |
+| 2.4: both checks of the lifter | 4.1, Milestone 0's gate |
+| 2.4: IKEMEN GO's bytecode interpreter as the benchmark's other arm | 7.2, 13 D8 |
+| 2.4: the observation patch | 6.3 "Reading the trace" |
+| 2.4: holding the character's own AI off | 12 item 7 |
+| 2.8: the tests | The second table of 13; Milestone 0's fixtures |
+
+Settled by this session while folding, each a proposal the user can change:
+
+- **The Milestone 1 steps** are named 1a to 1d, and the asset pipeline, the backend and the project's own character sit in 1a. No review placed them.
+- **Milestone 4's threshold** is 8 of 9 runs. Hydrogen suggested it; the others only asked for one.
+- **Milestone 6's threshold** is zero IR changes or "a small number named in advance". The reviewers asked for a threshold without giving one.
+- **Spike S1's subject** is the expression operators and one controller family. Opus proposed the spike, not its scope.
+- **The runtime's size** is given as the reviewers' range, 12,000 to 28,000 lines, with a table of IKEMEN GO's line counts taken from Fable's review. Nobody has measured it.
+- **An unknown controller type** now ends the compile and `--permissive` is gone, because IKEMEN GO has no behaviour for it. A use outside goal 2's scope fails the compile unless a flag turns it into a node that raises; the flag has no name yet.
+- **A scenario starts at round start** on both sides (6.3). Fable argued for it; it replaces round one's "a normalised point".
+- **The `Cond` note for `ikemen-vs-mugen.md`** stays, on IKEMEN GO's own source comment.
+- **Not folded, left as open rows in 13:** whether `system.zss` stays, the two disputed readings, the cap on `RemapPal`, AfterImage's evaluator.
