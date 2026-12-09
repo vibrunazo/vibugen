@@ -1,0 +1,33 @@
+body {
+	background-color :#000000;
+	color : #FFFF00;
+}
+table {
+	width: 100%;
+	background-color : #444466;
+	border : 1px ridge;
+}
+td {
+	border : 1px groove;
+}
+th {
+	border : 1px groove;
+}
+a:link {
+	color : #FF9900;
+}
+a:visited {
+	color : #FF0000;
+}
+a:active {
+	color : #FF00FF;
+}
+a:hover {
+	color : #FF00FF;
+}
+
+.tsub {
+	font-weight : bold;
+	color : #DAA520;
+	font-size: 120%;
+}

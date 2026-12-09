@@ -1,0 +1,169 @@
+<html>
+<head>
+<LINK REL="stylesheet" TYPE="text/css" HREF="main.css" \>
+	<title>Bola - Detalhe Paletas</title>
+<style type="text/css">
+<!-- 
+.bizarro {
+	border : none;
+	padding : 0px 0px 0px 0px;
+}
+ -->
+</style>
+
+</head>
+
+<body onLoad="var padrao = palfundo.style.backgroundColor;">
+
+<SCRIPT LANGUAGE="JavaScript">
+<!--
+
+
+function paleta(pal) {
+	imagem = "pal/"+pal+".gif";
+	path = "Mugen/Chars/bola/PAL/"+pal+".act";
+	document.images["pal"].src=imagem;
+	palloc.innerText=path;
+}
+
+function mudfun() {
+
+	if (document.manuel.fundo.value == "pad") {
+		palfundo.style.backgroundColor = "#666688";
+	}
+	else
+	{
+		palfundo.style.backgroundColor = document.manuel.fundo.value;
+	}
+}
+// -->
+</SCRIPT>
+
+<table cellspacing="0" colspan="6">
+<tr><th colspan="6">
+<font color="#FFFF00">P</font><font color="#FAF900">a</font><font color="#F6F300">l</font><font color="#F2EE00">e</font><font color="#EEE800">t</font><font color="#EAE300">a</font> <font color="#E2D800">V</font><font color="#DDD200">i</font><font color="#D9CD00">s</font><font color="#D5C700">u</font><font color="#D1C200">a</font><font color="#CDBC00">l</font><font color="#C9B700">i</font><font color="#C5B100">z</font><font color="#C1AC00">a</font><font color="#BCA600">t</font><font color="#B8A100">o</font><font color="#B49B00">r</font> <font color="#AC9000">v</font><font color="#A88B00">1</font><font color="#A48500">.</font><font color="#A08000">0</font>
+</th></tr>
+<tr>
+<td width="20%"></td>
+<td width="20%"></td>
+<td width="10%"></td>
+<td width="10%"></td>
+<td width="20%"></td>
+<td width="20%"></td>
+</tr>
+
+<tr><td height="90" rowspan="4" align="center" id="palfundo" astyle="background-color: #000000;">
+<img src="pal/bola1.gif" width="129" height="81" border="0" name="pal">
+</td></tr>
+
+<tr>
+<td colspan="3">
+Sprite: 200,2
+</td>
+<td colspan="2" rowspan="3">
+Escolha a cor do fundo no menuzinho à esquerda, a cor da paleta na tabela abaixo
+e veja o resultado na imagem ..<br>
+para escolher uma paleta para a bola, abra o arquivo 'bola.def' e especifique o caminho
+da paleta em um dos parâmetros de pal1 a pal12 ..
+</td>
+</tr>
+
+<tr>
+<td colspan="3">
+<form action="" name="manuel">Fundo: <select name="fundo" size="1" onChange="mudfun()">
+	<option value="pad" SELECTED>Padrão</option>
+	<option value="black">Preto</option>
+	<option value="white">Branco</option>
+	<option value="red">Vermelho</option>
+	<option value="green">Verde</option>
+	<option value="blue">Azul</option>
+	<option value="yellow">Amarelo</option>
+	<option value="pink">Rosa</option>
+</select></form></td>
+</tr>
+
+<tr>
+<td colspan="3">
+Caminho: <br>
+<div id="palloc">Mugen/Chars/bola/PAL/bola1.act</div>
+</td>
+</tr>
+
+<tr><td></td></tr>
+<tr><td class="tsub" colspan="6">
+paletas padrão
+</td></tr>
+<tr><td></td></tr>
+
+<tr><td colspan="3" class="bizarro">
+<table cellspacing="0" class="bizarro">
+<tr><td width="20%">x</td>   <td><a href="javascript:paleta('bola1')">bola1.act</a></td></tr>
+<tr><td>y</td>   <td><a href="javascript:paleta('preto')">preto.act</a></td></tr>
+<tr><td>z</td>   <td><a href="javascript:paleta('amarelo')">amarelo.act</a></td></tr>
+<tr><td>a</td>   <td><a href="javascript:paleta('red4')">red4.act</a></td></tr>
+<tr><td>b</td>   <td><a href="javascript:paleta('verde')">verde.act</a></td></tr>
+<tr><td>c</td>   <td><a href="javascript:paleta('blue')">blue.act</a></td></tr>
+</table>
+</td> 
+
+<td colspan="3" class="bizarro">
+<table cellspacing="0" class="bizarro">
+<tr><td width="20%">s+x</td> <td><a href="javascript:paleta('iris')">iris.act</a></td></tr>
+<tr><td>s+y</td> <td><a href="javascript:paleta('mengo')">mengo.act</a></td></tr>
+<tr><td>s+z</td> <td><a href="javascript:paleta('vento2')">vento2.act</a></td></tr>
+<tr><td>s+a</td> <td><a href="javascript:paleta('psi')">psi.act</a></td></tr>
+<tr><td>s+b</td> <td><a href="javascript:paleta('gelo')">gelo.act</a></td></tr>
+<tr><td>s+c</td> <td><a href="javascript:paleta('rad')">rad.act</a></td></tr>
+</table>
+</td></tr>
+
+<tr><td></td></tr>
+<tr><td class="tsub" colspan="6">
+todas paletas
+</td></tr>
+<tr><td></td></tr>
+<tr>
+<td><a href="javascript:paleta('amarelo')">amarelo.act</a></td>
+<td><a href="javascript:paleta('bola1')">bola1.act</a></td>
+<td colspan="2"><a href="javascript:paleta('gelo')">gelo.act</a></td>
+<td><a href="javascript:paleta('green')">green.act</a></td>
+<td><a href="javascript:paleta('iris')">iris.act</a></td>
+</tr>
+<tr>
+<td><a href="javascript:paleta('mengo')">mengo.act</a></td>
+<td><a href="javascript:paleta('normal1')">normal1.act</a></td>
+<td colspan="2"><a href="javascript:paleta('orange')">orange.act</a></td>
+<td><a href="javascript:paleta('pedra')">pedra.act</a></td>
+<td><a href="javascript:paleta('pink')">pink.act</a></td>
+</tr>
+<tr>
+<td><a href="javascript:paleta('preto')">preto.act</a></td>
+<td><a href="javascript:paleta('psi')">psi.act</a></td>
+<td colspan="2"><a href="javascript:paleta('rad')">rad.act</a></td>
+<td><a href="javascript:paleta('red')">red.act</a></td>
+<td><a href="javascript:paleta('red2')">red2.act</a></td>
+</tr>
+<tr>
+<td><a href="javascript:paleta('red3')">red3.act</a></td>
+<td><a href="javascript:paleta('red4')">red4.act</a></td>
+<td colspan="2"><a href="javascript:paleta('veneno')">veneno.act</a></td>
+<td><a href="javascript:paleta('vento')">vento.act</a></td>
+<td><a href="javascript:paleta('vento2')">vento2.act</a></td>
+</tr>
+<tr>
+<td><a href="javascript:paleta('verde')">verde.act</a></td>
+<td><a href="javascript:paleta('blue')">blue.act</a></td>
+</tr>
+
+</table>
+
+<br>
+
+<table cellspacing="0">
+<tr><td class="tsub">
+Todas as paletas se encontram na pasta Chars/bola/PAL, no diretório do MUGEN
+</td></tr>
+</table>
+
+</body>
+</html>

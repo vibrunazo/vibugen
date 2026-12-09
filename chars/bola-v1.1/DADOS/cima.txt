@@ -1,0 +1,43 @@
+<html>
+<head>
+<title>Bola - cima</title>
+</head>
+<body bgcolor="#000000" text="#FFFF00" link="#FF9900" vlink="#FF0000" alink="#FF00FF">
+
+
+<table width="100%" border="1" cellspacing="0" bgcolor="#444466">
+<tr>
+<td width="40" rowspan="2" align="middle">
+<img src="../bola.gif" width="50" height="50" name="display" border="0" align="middle" alt=""><BR>
+</td>
+<td align="middle">
+<a href="http://vibhp.cjb.net" target="_parent" >VIB hp</a>
+</td>
+<td align="middle">
+<A HREF="meio.html" TARGET="baxo">Apresenta&ccedil;&atilde;o</A>
+<A HREF="comandos.html" TARGET="baxo">Comandos</A>
+<A HREF="detalhe.html" TARGET="baxo">Detalhes</A>
+<A HREF="credito.html" TARGET="baxo">Cr&eacute;ditos</A>
+<A HREF="bola281102.zip" TARGET="baxo"><strong><font color="#FF8000">DOWNLOAD</font></strong></A>
+</td>
+
+<rem 8b8b00>
+
+<td align="right">
+<font face="Times" size="4"><strong><A HREF="http://vibhp.cjb.net" TARGET="_blank">
+<font color="#FFFF00">v<font color="#FCFC00">i<font color="#EFEF00">b<font color="#ECEC00">h<font color="#DFDF00">p<font color="#DCDC00">.<font color="#CFCF00">c<font color="#CCCC00">j<font color="#BFBF00">b<font color="#BCBC00">.<font color="#AFAF00">n<font color="#ACAC00">e<font color="#9F9F00">t<font color="#9C9C00">/
+</A></strong></font>
+</td>
+
+</tr>
+
+<tr>
+<td height="25" colspan="3">
+Bola v1.1 criado por VIB</td>
+</tr>
+</table>
+
+<br>
+
+</body>
+</html>

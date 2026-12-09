@@ -1,0 +1,2011 @@
+; ###################################### ;
+; #/¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\# ;
+; #| Special States (-2 e -3) da bola |# ;
+; #\__________________________________/# ;
+; ###################################### ;
+
+;=====================================;
+;-| inteligencia artificial da bola |-;
+;=====================================;
+
+;vars:
+;
+;var(1) = nivel de dificuldade | naum funfa
+; var(2) comando (reseta cada tick)
+; var(3) random p/ tick
+; var(4) random p/ anim
+; var(5) seq. (insistente)
+; var(6) seq. permanente
+; var(7) timer            ;10
+; var(8) timer da defesa  ;11
+; var(9) ajuda v8         ;12
+; var(30) = pot. especial
+; var(31) temp            ;13
+; var(35) = DEMI .. p2nothit
+; var(36) = nao corre timer
+;var(50) = debug time
+;var(51) = pausado
+;var(52) = power do pause
+;var(53) = repausador
+;var(54) = non apela timer
+;var(55) = IA funcionando
+;var(56) = IA ativado
+;
+; var(10) = temp, força do p2 no throw | posp2 e força xy.th
+; var(11) = temp, posx spark kmhmh | x teleporte | comando d.team | dirx xy.th (IA) | posx intro
+; var(12) = temp, posy spark kmhmh | y teleporte | damage n.shade | diry xy.th (IA) | posy intro
+; var(13) = flashpower var p2
+; var(14) = flash aleatorio .. p2 !time
+; var(15) = timer do ataq final
+; var(16) = cooldown 2team
+; var(17) = cooldown flash
+; var(19) = xy.th .. comando .. pro ia
+; var(9), fvar(8), fvar(9) = poim
+;
+;var(20) = nivel -> pra mudar eletrosfera é so mudar v20
+;var(21) = cria e destroi elets
+;var(22) = timer run
+;var(25) = anti-combo timer
+;var(26) = anti-combo timer2
+;var(27) = anti-combo max
+;
+;var(45) = tipo
+;
+;var(31) = temp
+;var(32) = musica da pose2
+;var(33) = tipo som da musica da pose2
+;
+;fvar(0) = freqmul do state 182 (win pose 2)
+
+
+
+[Statedef -2]
+
+
+
+;---debug-------- ;;;;;;;;;; DEBUG DEBUG DEBUG ;;;;;;;;;;;;;
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=60 || var(50)=5
+type = DisplayToClipboard
+text = "t"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=59 || var(50)=6
+type = DisplayToClipboard
+text = "et"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=58 || var(50)=7
+type = DisplayToClipboard
+text = "net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=57 || var(50)=8
+type = DisplayToClipboard
+text = ".net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=56 || var(50)=9
+type = DisplayToClipboard
+text = "b.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=55 || var(50)=10
+type = DisplayToClipboard
+text = "jb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=54 || var(50)=11
+type = DisplayToClipboard
+text = "cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=53 || var(50)=12
+type = DisplayToClipboard
+text = ".cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=52 || var(50)=13
+type = DisplayToClipboard
+text = "p.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=51 || var(50)=14
+type = DisplayToClipboard
+text = "hp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=50 || var(50)=15
+type = DisplayToClipboard
+text = "bhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=49 || var(50)=16
+type = DisplayToClipboard
+text = "ibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=48 || var(50)=17
+type = DisplayToClipboard
+text = "vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=47 || var(50)=18
+type = DisplayToClipboard
+text = " vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=46 || var(50)=19
+type = DisplayToClipboard
+text = "  vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=45 || var(50)=20
+type = DisplayToClipboard
+text = "   vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=44 || var(50)=21
+type = DisplayToClipboard
+text = "    vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=43 || var(50)=22
+type = DisplayToClipboard
+text = "     vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=42 || var(50)=23
+type = DisplayToClipboard
+text = "      vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=41 || var(50)=24
+type = DisplayToClipboard
+text = "       vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=40 || var(50)=25
+type = DisplayToClipboard
+text = "        vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=39 || var(50)=26
+type = DisplayToClipboard
+text = "         vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=[27,38]
+type = DisplayToClipboard
+text = "          vibhp.cjb.net"
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = var(50)=4
+type = ClearClipboard
+
+[State -2, debugtimer50 set]
+type = VarSet
+trigger1 = !var(50)
+v = 50
+ignorehitpause = 1
+value = 60
+
+[State -2, debugtimer50]
+type = VarAdd
+trigger1 = var(50)
+trigger1 = gametime%8=0
+v = 50
+ignorehitpause = 1
+value = -1
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = 1
+type = DisplayToClipboard
+text = "var50=%d movetype=h %d"
+params = var(50), movetype=h
+
+[State -2, debug]
+ignorehitpause = 1
+trigger1 = 1
+type = null;DisplayToClipboard
+text = "ia = %d \nl%d p2bdistx %f, roundstata=%d, movehit=%d"
+params = var(55), var(20), p2bodydist x, roundstate, movehit
+
+;::::::::::::::::::::::::::::::::::::::::::::::;
+
+;---tipo----------
+[State -2, tipo]
+type = null;VarSet
+v = 45
+value = floor(pi*palno)
+trigger1 = !var(45)
+
+
+[State -2, ia55]
+type = VarSet
+v = 55
+value = (roundstate=2)
+trigger1 = var(56)
+
+;---vars---
+[State -2, Nivel de dificuldade]
+type = VarSet
+trigger1 = GameTime
+v = 1
+value = 10
+
+[State -2, v1 ajeita baixo]
+type = VarSet
+trigger1 = var(1)<1
+v = 1
+value = 1
+
+[State -2, v1 ajeita cima]
+type = VarSet
+trigger1 = var(1)>10
+v = 1
+value = 10
+
+[State -2, varrand]
+type = VarRandom
+trigger1 = 1
+v = 3
+range = 100
+ignorehitpause = 1
+
+[State -2, varrand(4)]
+type = VarRandom
+trigger1 = time=2
+;trigger1 = gametime%60=1
+v = 4
+range = 100
+;ignorehitpause = 1
+
+[State -2, timer7]
+type = VarAdd
+trigger1 = var(7)
+v = 7
+ignorehitpause = 1
+value = -1
+
+[State -2, timer22]
+type = VarAdd
+trigger1 = var(22)
+v = 2
+ignorehitpause = 1
+value = -1
+
+[State -2, timer35]
+type = VarAdd
+trigger1 = var(35)
+v = 35
+value = -1
+
+;;;;;; BUG WARNING
+;; ia pode se atrapalhar se o p2 tiver um state 3021 proprio ..
+;; lalala .. foda-se .. lalala :D
+[State -2, set var35, p2nothit timer]
+type = VarSet
+trigger1 = p2stateno = 3021
+trigger1 = enemynear(0), time = 1
+v = 35
+value = 160
+
+[State -2, timer36]
+type = VarAdd
+trigger1 = var(36)
+v = 36
+value = -1
+
+[State -2, timer36set]
+type = VarSet
+trigger1 = stateno = 100
+v = 36
+value = 100
+
+[State -2, timer54]
+type = VarAdd
+trigger1 = var(54)
+v = 54
+ignorehitpause = 1
+value = -1
+
+[State -2, timer54set]
+type = VarSet
+trigger1 = Stateno = 3010
+v = 54
+ignorehitpause = 1
+value = 120
+
+[State -2, var5 reset]
+type = varset
+v = 5
+value = 0
+triggerall = var(55)
+trigger1 = stateno = floor(var(5)/10)*10
+ignorehitpause = 1
+
+[State -2, var2 ativa]
+type = varset
+v = 2
+value = 1
+ignorehitpause = 1
+trigger1 = !var(55)
+
+[State -2, var2 reset]
+type = varset
+v = 2
+value = 0
+ignorehitpause = 1
+trigger1 = var(55)
+
+
+;---defesa ----------------0
+
+[State -2, defesa.var9 ajdtimer 0]
+type = VarSet
+v = 9
+value = 0
+ignorehitpause = 1
+triggerall = var(55)
+trigger1 = !(enemynear(0), moveguarded) || (p2movetype != A)
+
+[State -2, defesa.var8 timer SET]
+type = null;VarSet
+v = 8
+;value = ( 10 + (var(3)%10) ) + (var(9):=1)*0
+value = ( 20 + (var(3)%10) ) + (var(9):=1)*0
+ignorehitpause = 1
+triggerall = var(55)
+trigger1 = (enemynear(0), moveguarded) && (!var(9))
+trigger1 = var(4) < 5
+
+[State -2, defesa.var8 timer ADD -> 1]
+type = VarAdd
+v = 8
+value = -1
+triggerall = var(55)
+trigger1 = var(8)>1
+
+[State -2, defesa.var8 timer SET -> 0]
+type = VarSet
+v = 8
+value = 0
+ignorehitpause = 1
+triggerall = var(55)
+trigger1 = var(8)=1
+trigger1 = !(enemynear(0), moveguarded) || (p2movetype != A) || var(9)=0
+
+[State -2, antidefesa]
+type = varset
+v = 8
+value = 1
+triggerall = var(55)
+trigger1 = p2bodydist x = [0,10]
+trigger1 = p2dist y = 0
+trigger1 = pos y = 0
+trigger1 = var(4) < 5
+trigger2 = -p2dist y > -60-(enemynear(0), const(size.height))*(p2dist y > 0)
+trigger2 = -p2dist y < 20-(enemynear(0), const(size.height))*(p2dist y > 0)
+trigger2 = statetype = A
+trigger2 = ctrl && var(4) = [30,80]
+trigger2 = enemynear(0), pos y = 0
+trigger2 = enemynear(0), moveguarded=0
+trigger3 = p2movetype = H
+trigger4 = enemynear(0), p2dist x < 0 ;ele de costas
+trigger4 = var(4) < 90
+; anti-projetil ------0
+
+[State -2, defesa:v2=130]
+type = VarSet
+v = 2
+value = 130 + (statetype=A)*2
+triggerall = var(55)
+triggerall = var(8)!= 1
+triggerall = ctrl
+triggerall = p2bodydist x > 20
+trigger1 = (pos y != 0) || (p2bodydist x < 80)
+trigger1 = (enemynear(0), numproj)
+
+[State -2, DEMI]
+type = varset
+v = 2
+value = var(31):=3020
+
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = !var(54)
+triggerall = var(3) <= 100
+triggerall = power >= 2000
+triggerall = statetype != A
+triggerall = pos y = 0
+trigger1 = ctrl
+trigger1 = p2life > 600
+trigger1 = p2dist x < 220
+trigger1 = p2bodydist x > 60
+trigger1 = p2movetype != H
+trigger1 = p2dist y > -100
+
+[State -2, defesa:pula]
+type = changestate
+value = 40 + (var(2):=41)*0
+triggerall = var(55)
+triggerall = var(8)!= 1
+triggerall = !var(2) || (var(2) = [20,22] ) || var(2) = 100
+triggerall = ctrl
+triggerall = pos y = 0
+triggerall = -enemynear, pos y < 25
+;triggerall = stateno = [120,155] || prevstateno = [120,155]
+triggerall = !var(8)
+triggerall = !(enemynear(0), p2dist x < 0)
+trigger1 = (enemynear(0), numproj)
+trigger1 = p2bodydist x > 50
+trigger2 = p2movetype = A
+trigger2 = var(4) < 90
+trigger2 = p2bodydist x = [65,150]
+trigger2 = (enemynear(0), animtime < -30)
+trigger3 = p2statetype = A
+trigger3 = p2bodydist x > 40
+trigger3 = p2dist y < 0
+trigger3 = var(4) < 40
+trigger4 = p2bodydist x = [70-(p2statetype = L)*30,150]
+trigger4 = var(4) < 30 + (p2statetype = L)*40
+trigger5 = p2statetype = A
+trigger5 = p2movetype = H
+trigger5 = p2bodydist x = [0,80]
+trigger5 = p2dist y > -80
+trigger5 = enemynear(0), hitfall
+
+
+
+; defesa automatica ------0
+
+
+;abaixa
+[State -2, crouch]
+type = ChangeState
+value = 11 + (var(2):=430*(p2statetype=L))*0
+triggerall = var(55)
+triggerall = ctrl
+triggerall = statetype = S || statetype = C ;(statetype = C && p2bodydist x > 49)
+;p2 ataca
+trigger1 = 0;p2dist x < const(size.attack.dist)
+trigger1 = p2movetype = A
+trigger1 = p2statetype = C
+;p2 caido
+trigger2 = p2statetype = L
+trigger2 = p2bodydist x < 50
+trigger2 = var(4) < 50
+;p2 baxinho
+;trigger3 = enemynear(0), const(size.height) < 41
+;trigger3 = p2bodydist x < 60
+;trigger3 = -p2dist y = 0
+;trigger3 = var(4) < 50
+;do nada
+;trigger2 = p2bodydist x < 60
+;trigger2 = p2statetype != A
+;trigger2 = var(4) < 20+(p2statetype = C)*30
+
+[State -2, Teleport]
+type = varset
+v = 2
+value = var(31):=1200
+triggerall = var(55)
+;triggerall = !var(2) || (var(2) = [130,132] )
+triggerall = power >= 1000
+triggerall = var(20)
+triggerall = ctrl
+triggerall = pos y > -180
+triggerall = !(enemynear(0), p2dist x < 0)
+trigger1 = p2movetype = A
+trigger1 = enemynear(0), animtime < -30
+trigger1 = p2bodydist x = [0,150]
+trigger1 = var(4) > 60
+
+[State -2, Teleport x]
+type = varadd
+v = 11
+value = 20
+triggerall = var(55)
+triggerall = stateno = 1200
+triggerall = time<10
+trigger1 = 1
+
+[State -2, Teleport y
+type = varadd
+v = 12
+value = -10
+triggerall = var(55)
+triggerall = stateno = 1200
+triggerall = time<10
+triggerall = pos y + var(12) > -200
+trigger1 = 1
+
+[State -2, Double Team]
+type = varset
+v = 2
+value = var(31):=1700 +(var(8):=1)*0
+triggerall = var(55)
+triggerall = !var(2) || (var(2) = [130,131] )
+triggerall = !var(16) ;cooldown
+triggerall = pos y = 0
+triggerall = statetype != A
+triggerall = ctrl
+triggerall = !(enemynear(0), p2dist x < 0)
+trigger1 = p2bodydist x = [-20,80]
+trigger1 = p2dist y > -90
+trigger1 = p2movetype = A
+trigger1 = var(4) < 90
+;1700 nao repete
+;1701 repete frente
+;1702 repete tras
+;1703 repete meio
+
+[State -2, Double Team repete]
+type = varset
+v = 2
+value = var(31):=1700 +(var(4)<60)*1 +(var(4)=[61,80])*2 +(var(4)>81)*3 
+triggerall = var(55)
+triggerall = !var(2) || var(2) = 1700
+triggerall = stateno = 1700
+triggerall = time = [1,30]
+triggerall = !var(11)
+trigger1 = enemynear(0), ctrl
+trigger1 = p2dist y > -100
+trigger2 = var(4) < 85
+trigger1 = p2bodydist x < 80
+trigger2 = enemynear(0), ctrl=0
+trigger2 = var(4) < 15 || p2movetype = A
+trigger2 = p2bodydist x < 80
+trigger2 = p2dist y > -100
+
+[State -2, Run Back]
+type = varset
+v = 2
+value = var(31):=105
+triggerall = var(55)
+triggerall = !var(2) || var(2) = 100
+triggerall = statetype = S
+triggerall = pos y = 0
+triggerall = ctrl
+triggerall = !(enemynear(0), p2dist x < 0)
+trigger1 = var(4) > 90
+trigger1 = p2dist x < 100
+trigger1 = p2dist y > -100
+trigger2 = (enemynear(0), animtime < -25)
+trigger2 = p2movetype = A
+trigger2 = var(4) > 10
+trigger2 = p2dist x < 200
+trigger2 = p2dist y > -150
+trigger3 = p2stateno >= 3000
+trigger3 = p2movetype = A
+trigger3 = var(4) < 30
+trigger3 = p2dist x < 200
+trigger3 = p2dist y > -150
+trigger4 = (floor(power*(var(20)*.5+1)*.07)>=p2life) ;nightshade mata
+trigger4 = p2dist x < 150
+trigger4 = p2dist y > -200
+trigger4 = var(4) < 90
+
+[State -2, AutoDef S]
+type = ChangeState
+value = var(2):=var(31):=130
+triggerall = var(55)
+triggerall = var(8)!= 1
+triggerall = ctrl = 1
+triggerall = p2dist x < (enemynear(0), const(size.attack.dist)) || var(2) = 130
+triggerall = p2movetype = A || var(2) = 130
+trigger1 = statetype = S
+trigger1 = p2statetype != C
+trigger2 = statetype = C
+trigger2 = p2statetype = A
+trigger3 = var(2) = 130
+
+
+[State -2, AutoDef C]
+type = ChangeState
+value = var(2):=var(31):=131
+triggerall = var(55)
+triggerall = var(8)!= 1
+triggerall = ctrl = 1
+triggerall = p2dist x < (enemynear(0), const(size.attack.dist)) || var(2) = 131
+triggerall = p2movetype = A || var(2) = 131
+triggerall = p2statetype = C || var(2) = 131
+trigger1 = statetype = C
+trigger2 = statetype = S
+trigger3 = var(2) = 131
+
+
+[State -2, AutoDef A]
+type = ChangeState
+value = var(2):=var(31):=132
+triggerall = var(55)
+triggerall = var(8)!= 1
+triggerall = statetype = A
+triggerall = ctrl = 1
+triggerall = p2dist x < (enemynear(0), const(size.attack.dist)) || var(2) = 132
+trigger1 = p2movetype = A
+trigger2 = var(2) = 132
+
+;--------------------------------------------0
+;---ataque ----------------------------------0
+;--------------------------------------------0
+
+;-transforma-;
+[State -2, transforma]
+type = varset
+v = 2
+value = var(31):=3200
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = power >= (var(20)+1)*1000
+triggerall = !(enemynear(0), numproj)
+trigger1 = p2bodydist x > 220
+trigger1 = var(4) < 90
+trigger1 = enemynear(0), ctrl=0
+trigger2 = p2statetype = L
+trigger2 = p2movetype = H
+trigger2 = p2bodydist x > 200
+trigger2 = enemynear(0), gethitvar(recovertime) > 20
+trigger3 = p2movetype = H
+trigger3 = enemynear(0), hitfall
+trigger3 = p2bodydist x > 100
+trigger4 = var(35) - 10 > 0 ;demi
+
+[State -2, Recovery]
+type = varset
+v = 2
+value = var(31):=1500+(stateno=1500)
+triggerall = var(55)
+triggerall = !var(2) || stateno = 1500
+triggerall = !(enemynear(0), numproj)
+triggerall = pos y = 0
+triggerall = statetype = S
+triggerall = power > 100 && ( power > life*3)
+triggerall = life < 999
+triggerall = ctrl || stateno = 1500
+triggerall = var(4) = [20,50 +(life<600)*50]
+trigger1 = p2bodydist x > 220
+trigger1 = var(4) < 90
+trigger1 = enemynear(0), ctrl=0
+trigger2 = p2statetype = L
+trigger2 = p2movetype = H
+trigger2 = p2bodydist x > 150
+trigger2 = p2bodydist x > 200 || enemynear(0), gethitvar(recovertime) > 50 -(stateno=1500)*45
+trigger3 = p2movetype = H
+trigger3 = enemynear(0), hitfall
+trigger3 = p2bodydist x > 100
+trigger4 = var(35) - 10 > 0 ;demi
+
+[State -2, Taunt]
+type = varset
+v = 2
+value = var(31):=195 +(stateno = 195)
+triggerall = var(55)
+triggerall = !var(2) || stateno = 195
+triggerall = !(enemynear(0), numproj)
+triggerall = pos y = 0
+triggerall = statetype != A
+triggerall = power < 3000
+triggerall = ctrl || stateno = 195
+triggerall = var(4) < 10 +(p2life>500 && life>600)*70 -power/100
+trigger1 = p2bodydist x > 220
+trigger1 = var(4) < 90
+trigger1 = enemynear(0), ctrl=0
+trigger2 = p2statetype = L
+trigger2 = p2movetype = H
+trigger2 = p2bodydist x > 150
+trigger2 = p2bodydist x > 200 || enemynear(0), gethitvar(recovertime) > 10 -(stateno=195)*5
+trigger3 = p2movetype = H
+trigger3 = enemynear(0), hitfall
+trigger3 = p2bodydist x > 100
+trigger4 = var(35) - 10 > 0 ;demi
+
+[State -2, NIGHT SHADE]
+type = varset
+v = 2
+value = var(31):=3010
+triggerall = var(55)
+triggerall = !var(54)
+triggerall = !var(2) || stateno = 195
+triggerall = !(enemynear(0), numproj)
+triggerall = power >= 200
+triggerall = statetype = S
+triggerall = pos y = 0
+triggerall = roundstate = 2
+trigger1 = ctrl
+trigger1 = !numhelper(id+1) && !var(35)
+trigger1 = p2bodydist x > 200 - (movetype=h)*100
+trigger1 = var(4) < (power/30) +(floor(power*(var(20)*.5+1)*.07)>=p2life)*200 -20
+
+;-|KAMEHAMEHA|-;
+[State -2, Kamehameha .. v2]
+type = varset
+v = 2
+value = var(31):=3000
+
+triggerall = var(55)
+triggerall = !var(54)
+triggerall = !var(2)
+triggerall = var(3) <= 100
+triggerall = P2Dist y = [-2,2]
+triggerall = Ctrl || (stateno = [150,151] ) || ((stateno = [1000,1500]) && movecontact)
+triggerall = roundstate = 2
+triggerall = StateType = S
+triggerall = Power >= 2000
+triggerall = p2dist x > 0
+triggerall = p2stateno != [5110,5150]
+triggerall = !(enemynear(0), numproj)
+triggerall = !(enemynear(0), ctrl)
+triggerall = enemynear(0), animtime < -10 || (enemynear(0), gethitvar(hittime) > 9)
+triggerall = enemynear(0), anim != [120,152]
+triggerall = p2movetype != A || (p2movetype = A && p2bodydist x > 80)
+trigger1 = RoundNo = 1 && p2life >= 110 && p2life <= life * 3
+trigger1 = P2bodyDist x > 100
+trigger2 = RoundNo > 1
+trigger2 = P2bodyDist x > 100
+trigger3 = P2StateNo = 5300
+trigger4 = (stateno = (1000,1500]) && movecontact
+trigger4 = (stateno != 1220) ;quick attack 
+trigger5 = (stateno = 1000)
+trigger5 = movecontact
+trigger5 = time>30
+trigger6 = (enemynear(0), gethitvar(hittime) > 9)
+trigger6 = (stateno != 1000) || ( (stateno = 1000) && (time>30) ) || (enemynear(0), gethitvar(hittime) = 10)
+
+;-------------------------------0
+
+;---ataques normais----------------0
+
+;;;;;;;;;;;;;;;;;;;;;;;;frow
+[State -2, throw]
+type = varset
+v = 2
+value = var(31):=800 +(var(5):=0)
+triggerall = var(55)
+triggerall = !var(2) || var(2) = 20
+triggerall = statetype = S
+triggerall = p2statetype = S || p2statetype = C
+triggerall = p2movetype != H
+triggerall = p2bodydist x = [-5,5]
+triggerall = p2dist y = 0
+triggerall = pos y = 0
+trigger1 = ctrl
+trigger1 = p2bodydist x < 6
+
+[State -2, anda pra pega]
+type = varset
+v = 2
+value = var(31):=(20+80*(var(4)<50))
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = statetype = S
+triggerall = p2statetype = S || p2statetype = C
+;triggerall = p2movetype != H
+triggerall = p2bodydist x = [-5,5]
+triggerall = p2dist y = 0
+triggerall = pos y = 0
+trigger1 = ctrl
+trigger1 = var(4) < 70
+trigger1 = p2bodydist x = [6,50]
+
+[State -2, tx//ta]
+type = varset
+v = 2
+value = var(31):=811
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = pos y = 0
+triggerall = numtarget
+triggerall = target, gethitvar(hitcount) <= 4
+trigger1 = stateno = 810
+trigger1 = time > 1
+trigger2 = stateno = 811
+trigger2 = movecontact
+
+[State -2, txy]
+type = varset
+v = 2
+value = var(31):=814
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = power >= 1000
+triggerall = pos y = 0
+triggerall = numtarget
+triggerall = target, gethitvar(hitcount) > 4
+triggerall = var(4) < 80
+triggerall = p2life > 50*(1+var(20))
+trigger1 = stateno = 810
+trigger1 = time > 1
+trigger2 = stateno = [811,812]
+trigger2 = movecontact
+
+[State -2, txy v19=potencia]
+type = varset
+v = 19
+value = 2+((pos y > -40 || time > 220 || hitcount=12) && (p2life > 80*(1+var(20)))) +(var(7):=10)*0
+triggerall = var(55)
+triggerall = stateno = 816
+triggerall = numtarget
+trigger1 = pos y < -10
+trigger1 = !var(7)
+
+[State -2, txy v11=x]
+type = varrandom
+v = 11
+range = -1,1
+triggerall = var(55)
+triggerall = stateno = 816
+triggerall = numtarget
+triggerall = var(19)
+trigger1 = pos y < -10
+
+[State -2, txy v12=y]
+type = varset
+v = 12
+value = (pos y < -120 || time > 220 || hitcount=12)-1 +(time > 220 || hitcount=12)
+triggerall = var(55)
+triggerall = stateno = 816
+triggerall = numtarget
+triggerall = var(19)
+trigger1 = pos y < -10
+
+[State -2, tab]
+type = varset
+v = 2
+value = var(31):=815
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = power >= 1000
+triggerall = pos y = 0
+triggerall = numtarget
+triggerall = target, gethitvar(hitcount) > 4
+triggerall = p2life > 50*(1+var(20))
+trigger1 = stateno = 810
+trigger1 = time > 1
+trigger2 = stateno = [811,812]
+trigger2 = movecontact
+
+[State -2, ty]
+type = varset
+v = 2
+value = var(31):=812
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = pos y = 0
+triggerall = numtarget
+triggerall = target, gethitvar(hitcount) > 4
+triggerall = var(4) < 40
+trigger1 = stateno = 810
+trigger1 = time > 1
+trigger2 = stateno = 811
+trigger2 = movecontact
+
+[State -2, tb]
+type = varset
+v = 2
+value = var(31):=813
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = pos y = 0
+triggerall = numtarget
+triggerall = target, gethitvar(hitcount) > 4
+;triggerall = var(4) >= 50
+trigger1 = stateno = 810
+trigger1 = time > 1
+trigger2 = stateno = 811
+trigger2 = movecontact
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;gorpes
+[State -2, x]
+type = varset
+v = 2
+value = var(31):=200
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 55
+triggerall = p2dist y > -20
+triggerall = statetype = S
+triggerall = pos y = 0
+triggerall = p2statetype != L
+trigger1 = ctrl
+trigger1 = var(4) = [0,45]
+trigger2 = stateno = 230
+trigger2 = (var(4) = [0,45-(moveguarded  || p2bodydist x > 45)*30] ) 
+trigger2 = p2statetype != A
+trigger3 = stateno = 1220
+trigger3 = movecontact
+trigger3 = var(4) = [0,45]
+
+[State -2, a]
+type = varset
+v = 2
+value = var(31):=230
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 55
+triggerall = p2dist y > -2
+triggerall = statetype = S
+triggerall = pos y = 0
+triggerall = p2statetype != L
+trigger1 = ctrl
+trigger1 = var(4) = [55,100]
+trigger2 = stateno = 200
+trigger2 = (var(4) = [0,50] ) || p2bodydist x > 45
+trigger2 = p2statetype != A
+trigger3 = stateno = 1220
+trigger3 = movecontact
+trigger3 = var(4) = [0,90]
+
+[State -2, y]
+type = varset
+v = 2
+value = var(31):=210
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 70
+triggerall = -p2dist y < 40
+triggerall = statetype = S
+triggerall = pos y = 0
+triggerall = p2statetype != L
+trigger1 = ctrl
+trigger1 = var(4) = [90,100]
+trigger2 = stateno = 200
+;trigger2 = var(4) = [50,100]
+trigger3 = stateno = 240
+trigger3 = var(4) = [0,30-(p2statetype = C || p2bodydist x > 55)*20+(p2statetype = S && moveguarded)*30]
+
+[State -2, b]
+type = varset
+v = 2
+value = var(31):=240
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 70
+triggerall = -p2dist y < 40
+triggerall = statetype = S
+triggerall = pos y = 0
+triggerall = p2statetype != L
+trigger1 = ctrl
+trigger1 = var(4) = [80,85]
+trigger2 = stateno = 230 
+trigger2 = var(4) = [0,100-(moveguarded && p2statetype != C)*80]
+trigger3 = stateno = 210
+trigger3 = var(4) = [0,30+moveguarded*30 -(p2bodydist x > 55)*20]
+
+[State -2, Fy]
+type = varset
+v = 2
+value = var(31):=220
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 75
+triggerall = p2dist y > -30
+triggerall = statetype = S
+triggerall = pos y = 0
+trigger1 = ctrl
+trigger1 = var(4) = [0,10]
+trigger2 = stateno = 240
+trigger2 = var(4) = [0,100]
+trigger3 = p2statetype = L
+trigger3 = var(4) < 90
+trigger3 = p2bodydist x < 100
+
+[State -2, Fb]
+type = varset
+v = 2
+value = var(31):=250
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 75
+triggerall = p2dist y > -30
+triggerall = statetype = S
+triggerall = pos y = 0
+triggerall = p2statetype != L
+trigger1 = ctrl
+trigger1 = var(4) = [90,100]
+trigger2 = stateno = 210
+trigger2 = var(4) = [0,100]
+
+[State -2, varrand]
+type = VarRandom
+trigger1 = 1
+v = 3
+range = 100
+ignorehitpause = 1
+
+[State -2, Cx]
+type = varset
+v = 2
+value = var(31):=400
+triggerall = var(55)
+triggerall = !var(2) || var(2) = 430
+triggerall = p2bodydist x < 50
+triggerall = p2statetype != L
+triggerall = statetype != A
+triggerall = pos y = 0
+trigger1 = ctrl
+trigger1 = statetype = C
+trigger1 = var(4) = [0,50]
+trigger2 = stateno = 430
+trigger2 = var(4) = [0,10+moveguarded*70]
+
+[State -2, Ca]
+type = varset
+v = 2
+value = var(31):=430
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 50
+triggerall = statetype != A
+triggerall = pos y = 0
+trigger1 = ctrl
+trigger1 = statetype = C
+trigger1 = (var(4) = [50,100] ) || p2statetype = L
+trigger2 = stateno = 230
+;trigger2 = var(4) = [70,100]
+trigger3 = stateno = 400
+trigger3 = var(4) = [0,60-(p2bodydist x > 40)*50]
+
+[State -2, Cy]
+type = varset
+v = 2
+value = var(31):=410
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 50 + (p2statetype = a)*30
+triggerall = p2statetype != L
+triggerall = statetype != A
+triggerall = pos y = 0
+trigger1 = var(4) = [50,60+var(1)*4]
+trigger1 = stateno = 400
+trigger2 = ctrl
+trigger2 = p2statetype = a
+trigger2 = -p2dist y < 50
+trigger2 = var(4) = [0,80]
+
+[State -2, Cb]
+type = varset
+v = 2
+value = var(31):=440
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 100
+triggerall = statetype != A
+triggerall = pos y = 0
+trigger1 = stateno = 430
+trigger2 = stateno = 220
+trigger2 = var(4) = [00,10+(moveguarded && p2statetype = S)*70]
+
+[State -2, Ax]
+type = varset
+v = 2
+value = var(31):=600
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 40
+triggerall = p2bodydist y = [-100,10]
+triggerall = statetype = A
+triggerall = p2statetype != L
+trigger1 = ctrl
+trigger1 = var(4) < 50
+trigger2 = stateno = 630
+trigger2 = movecontact
+
+[State -2, Ay]
+type = varset
+v = 2
+value = var(31):=610
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x = [-50,50]
+triggerall = p2bodydist y = [-120,20]
+triggerall = statetype = A
+trigger1 = ctrl
+trigger2 = stateno = 600
+trigger2 = movecontact
+
+[State -2, Aa]
+type = varset
+v = 2
+value = var(31):=630
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x < 40
+triggerall = p2bodydist y = [-20,30+(enemynear(0),const(size.height))]
+triggerall = statetype = A
+triggerall = p2statetype != L
+trigger1 = ctrl
+trigger1 = var(4) < 50
+trigger2 = stateno = 600
+trigger2 = movecontact
+
+[State -2, Ab]
+type = varset
+v = 2
+value = var(31):=640
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = p2bodydist x = [-50,50]
+triggerall = p2bodydist y = [-30,60+(enemynear(0),const(size.height))*(p2statetype != L)]
+triggerall = statetype = A
+trigger1 = ctrl
+trigger2 = stateno = 630
+trigger2 = movecontact
+
+
+;---ataques especiais----------------0
+
+[State -2, varrand]
+type = VarRandom
+trigger1 = 1
+v = 3
+range = 100
+ignorehitpause = 1
+
+[State -2, espinho a]
+type = varset
+v = 5
+value = 1100
+triggerall = var(4) < 8 || (enemynear(0), animtime >= -13) && var(4) < 15
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = pos y = 0 || pos y < -30
+trigger1 = var(6) := (stateno = [150,152])*35
+trigger1 = !(enemynear(0), numproj)
+trigger1 = enemynear(0), animtime < -8
+
+[State -2, espinho b]
+type = varset
+v = 5
+value = 1101
+triggerall = var(4) < 10
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = pos y = 0 || pos y < -30
+trigger1 = var(6) := (stateno = [150,152])*35
+trigger1 = !(enemynear(0), numproj)
+trigger1 = enemynear(0), animtime < -13
+
+[State -2, espinho seta]
+type = varset
+v = 2
+value = var(31):=ifelse((var(5) = [1100,1101]),var(5),1100)
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = !(enemynear(0), projcontact = 1, 10)
+triggerall = p2bodydist x = [-(enemynear(0), const(size.ground.front))-(enemynear(0), const(size.ground.front))-65,65]
+triggerall = p2stateno != [5110,5150]
+triggerall = pos y = 0 || pos y < -30
+triggerall = MoveType != H
+trigger1 = var(5) = [1100,1101]
+trigger1 = !var(6)
+trigger2 = p2statetype = a
+trigger2 = enemynear(0), anim != [120,152]
+trigger2 = enemynear(0), vel y > 0
+trigger2 = p2dist y > -110
+trigger2 = var(4) < 15
+trigger3 = stateno = 220
+trigger3 = var(4) = [00,10]
+trigger4 = stateno = 250
+trigger4 = var(4) = [00,20]
+
+[State -2, PUFT]
+type = varset
+v = 2
+value = var(31):=1001
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = !(enemynear(0), projcontact = 1, 10)
+triggerall = p2bodydist x < 80
+triggerall = -p2dist y >= 0
+triggerall = p2stateno != [5110,5150]
+triggerall = pos y = 0
+triggerall = p2statetype != L
+trigger1 = stateno = 220
+trigger1 = var(4) > 0
+trigger1 = var(4) <= 90 -moveguarded*75
+trigger1 = time > 15
+trigger2 = stateno = 250
+trigger2 = var(4) > 0
+trigger2 = var(4) <= 40 -moveguarded*30 -(p2statetype = A)*30
+trigger2 = time > 15
+
+ignorehitpause = 1
+
+[State -2, Quick Attack]
+type = varset
+v = 2
+value = var(31):=1220+(p2bodydist x > 80)
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = !(enemynear(0), projcontact = 1, 10)
+triggerall = p2bodydist x < 100
+triggerall = -p2dist y >= 0
+triggerall = p2stateno != [5110,5150]
+triggerall = p2statetype != L
+triggerall = pos y = 0
+triggerall = statetype = S
+triggerall = ctrl
+trigger1 = p2statetype != A
+trigger1 = var(4) = [20,80-(p2movetype=h)*20]
+trigger2 = p2statetype = A
+trigger2 = p2dist y > -100
+trigger2 = var(4) = [40,60-(p2movetype=h)*10]
+
+[State -2, Flash]
+type = varset
+v = 2
+value = var(31):=1210
+triggerall = var(55)
+triggerall = !var(2)
+;triggerall = !(enemynear(0), projcontact = 1, 10)
+triggerall = p2bodydist x > 180
+triggerall = !var(17) ;cooldown
+triggerall = pos y = 0
+triggerall = statetype = S
+triggerall = !numpartner
+trigger1 = ctrl
+trigger1 = p2movetype != H
+trigger1 = p2statetype != A
+trigger1 = enemynear(0), pos y = 0
+trigger1 = p2stateno != [40,52]
+
+[State -2, EarthQuake]
+type = varset
+v = 2
+value = var(31):=1600
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = !(enemynear(0), projcontact = 1, 10)
+triggerall = pos y < -20
+triggerall = statetype = A
+triggerall = ctrl
+triggerall = p2movetype != A || p2bodydist x > 180
+trigger1 = enemynear(0), pos y = 0
+trigger1 = var(4) < 70 - (floor(power*(var(20)*.5+1)*.07)>=p2life)*60
+trigger1 = p2statetype != L
+trigger1 = p2bodydist x > 120
+trigger2 = enemynear(0), pos y = 0
+trigger2 = p2statetype = L
+trigger2 = vel x < 0
+trigger3 = p2movetype = H
+trigger3 = enemynear(0), hitfall
+trigger3 = enemynear(0), vel y > 0
+trigger3 = enemynear(0), pos y > -40
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;  MOVIMENTO NORMAL
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;  ::::::::::::::::
+
+[State -2, anda]
+type = varset
+v = 7
+value = 20
+triggerall = var(55)
+triggerall = !var(2)
+trigger1 = p2bodydist x > 80
+trigger1 = var(4) < 50 && stateno != 100
+
+[State -2, anda]
+type = varset
+v = 2
+value = var(31):=20
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = statetype != A
+triggerall = pos y = 0
+trigger1 = var(7)
+
+[State -2, run forest!]
+type = varset
+v = 22
+value = 20
+triggerall = var(55)
+triggerall = !var(2) || var(2) = 100
+triggerall = statetype != A
+triggerall = pos y = 0
+triggerall = !var(36)
+trigger1 = p2bodydist x > 20
+
+[State -2, corre]
+type = varset
+v = 2
+value = var(31):=100
+triggerall = var(55)
+triggerall = !var(2)
+triggerall = statetype != A
+triggerall = pos y = 0
+trigger1 = var(22)
+
+
+   ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+   ;;;;;;;; FIM DA IA ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+   ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+
+;=====================================;
+;-|        eletrons da bola         |-;
+;=====================================;
+
+[State -2, ATAQ FODA!]
+trigger1 = 1 ; var(20) > 0
+type = AttackMulSet
+value = 1 + var(20)*0.5 ;+(palno=4)*.5 -(palno=2)*.5
+
+[State -2, DEFESA FODA!]
+trigger1 = palno = 2
+type = null;DefenceMulSet
+value = 1.5 ;1/(1 + var(20))
+ignorehitpause=1
+
+[State -2, BUUUUUUU]
+trigger1 = palno = 2
+type = null;NotHitBy
+value = ,NA, AT
+ignorehitpause=1
+
+; EL CRIACIÓN !!
+;----- eletron 1 -3 -----;
+[State -2, -e1]
+triggerall = !NumHelper(1+var(20)*10)
+triggerall = var(20) > 0
+triggerall = stateno != 3100
+triggerall = !var(51)
+triggerall = var(21) != 4
+trigger1 = stateno = 3200
+trigger1 = time >= 30
+trigger2 = stateno != 3200
+
+type = Helper
+helpertype = normal
+name = "eletron 1"
+ID = 1 + var(20)*10
+pos = 0,0
+postype = p1
+facing = 1
+stateno = 7100
+keyctrl = 1
+ownpal = 1
+supermovetime = 0
+pausemovetime = 0
+
+size.xscale = 0.14
+size.yscale = 0.14
+size.ground.back = 1
+size.ground.front = 1
+size.air.back = 1
+size.air.front = 1
+size.height = 1
+size.proj.doscale = 1
+size.head.pos = 1, 1
+size.mid.pos = 1, 1
+size.shadowoffset = 0
+
+;----- eletron 2 -3 -----;
+[State -2, -e2]
+triggerall = !NumHelper(2+var(20)*10)
+triggerall = var(20) > 1
+triggerall = stateno != 3100
+triggerall = !var(51)
+triggerall = var(21) != 4
+trigger1 = stateno = 3200
+trigger1 = time >= 30
+trigger2 = stateno != 3200
+
+type = Helper
+
+helpertype = normal
+name = "eletron 2"
+ID = 2 + var(20)*10
+pos = 0,0
+postype = p1
+facing = 1
+stateno = 7100
+keyctrl = 1
+ownpal = 1
+supermovetime = 0
+pausemovetime = 0
+
+size.xscale = 0.14
+size.yscale = 0.14
+size.ground.back = 1
+size.ground.front = 1
+size.air.back = 1
+size.air.front = 1
+size.height = 1
+size.proj.doscale = 1
+size.head.pos = 1, 1
+size.mid.pos = 1, 1
+size.shadowoffset = 0
+
+;----- eletron 3 -3 -----;
+[State 3200, -e3]
+triggerall = !NumHelper(3+var(20)*10)
+triggerall = var(20) = 3
+triggerall = stateno != 3100
+triggerall = !var(51)
+triggerall = var(21) != 4
+trigger1 = stateno = 3200
+trigger1 = time >= 30
+trigger2 = stateno != 3200
+
+type = Helper
+helpertype = normal
+name = "eletron 3"
+ID = 3 + var(20)*10
+pos = 0,0
+postype = p1
+facing = 1
+stateno = 7100
+keyctrl = 1
+ownpal = 1
+supermovetime = 0
+pausemovetime = 0
+
+size.xscale = 0.14
+size.yscale = 0.14
+size.ground.back = 1
+size.ground.front = 1
+size.air.back = 1
+size.air.front = 1
+size.height = 1
+size.proj.doscale = 1
+size.head.pos = 1, 1
+size.mid.pos = 1, 1
+size.shadowoffset = 0
+
+;;;;;;;; FIM CRIA
+
+[state -2, var21 unset]
+trigger1 = var(21) = [1,3]
+type = varset
+v = 21
+value = 0
+
+; ITEMS
+;----- numeros helper -----;
+[State -2, summon numbers]
+triggerall = !NumHelper(9000)
+trigger1 = 1
+
+type = null;Helper
+helpertype = normal
+name = "^_^"
+ID = 9000
+pos = 30,-30
+postype = left
+facing = 1
+stateno = 9000
+keyctrl = 0
+ownpal = 1
+supermovetime = 0
+pausemovetime = 0
+
+size.xscale = 1
+size.yscale = 1
+size.ground.back = 1
+size.ground.front = 1
+size.air.back = 1
+size.air.front = 1
+size.height = 1
+size.proj.doscale = 1
+size.head.pos = 1, 1
+size.mid.pos = 1, 1
+size.shadowoffset = 0
+
+[State -2, item:explod mostra slot]
+type = null;Explod
+triggerall = NumHelper(9000)
+trigger1 = helper(9000), var(0) = [0,9]
+id = 9005
+anim = 9100+helper(9000), var(0)
+pos = 40,200
+postype = left
+bindtime = -1
+removetime = 1
+ontop = 1
+ignorehitpause = 1
+
+;;;;;;;;;;;;;;;; FIM ITEM ;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;;;;;;;;;; MORRI!! - poin oin oin
+[state -2, som final]
+type = playsnd
+value = 7, 1
+trigger1 = animelemno(0) = 6
+trigger1 = animelemtime(6) = 1
+trigger1 = anim = 5150
+
+;;;;;;;;;;;;;;;; ATAQ FINAL ;;;;;;;;;;;;;;;
+[state -2, mata var]
+type = varadd
+v = 15
+value = 1
+trigger1 = win || var(15)
+;trigger1 = movehit || (projhit=1) || var(15)
+;trigger1 = var(15)<7
+ignorehitpause = 1
+
+[state -2, mata palfx]
+type = bgpalfx
+time = 5
+add = 20*var(15),-50*var(15),-50*var(15)
+trigger1 = var(15)=[1,5]
+ignorehitpause = 1
+
+[state -2, mata snd]
+type = playsnd
+value = F5,4
+freqmul = 0.70-var(20)*.1
+volume = 100
+trigger1 = var(15)=1
+ignorehitpause = 1
+
+;;;;;;;;2team
+[State -2, 2team cooldown var16]
+type = VarAdd
+trigger1 = stateno != 1700
+trigger1 = var(16)
+v = 16
+value = -1
+
+;;;;;;;;flash
+[State -2, flash cooldown var17]
+type = VarAdd
+trigger1 = stateno != 1210
+trigger1 = var(17)
+v = 17
+value = -1
+
+[state -2, flash reset]
+type = varset
+v = 14
+value = 0
+trigger1 = var(14)
+trigger1 = !(enemy(0), movetype = A) && !(enemy(0), numproj)
+ignorehitpause = 1
+
+[state -2, flash random]
+type = varset
+v = 14
+value = var(13) +1
+trigger1 = var(13)
+trigger1 = !var(14)
+trigger1 = (enemy(0), movetype = A) || (enemy(0), numproj)
+ignorehitpause = 1
+
+[state -2, flash random checa]
+type = varset
+v = 14
+value = ( random > var(14) ) + 10000
+trigger1 = var(13)
+trigger1 = var(14)<10000
+;trigger1 = enemy(0), time=1
+trigger1 = (enemy(0), movetype = A) || (enemy(0), numproj)
+ignorehitpause = 1
+
+[state -2, flash olé]
+type = hitby
+value = SCA, AT
+time = 1
+trigger1 = var(13)
+trigger1 = var(14)=10001
+trigger1 = (enemy(0), movetype = A) || (enemy(0), numproj)
+ignorehitpause = 1
+
+[state -2, flash timer]
+type = varadd
+v = 13
+value = -1
+trigger1 = var(13)
+
+[state -2, flash timer reset]
+type = varset
+v = 13
+value = 0
+trigger1 = roundstate!=2
+
+;ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; -3 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; -3 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; -3 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo
+[statedef -3]
+
+;---ia---------- ia ativa
+[State -3, ia]
+type = VarSet
+v = 56
+value = 1
+triggerall = !var(56)
+trigger1 = command = "ia"
+trigger2 = command = "ia2"
+trigger3 = command = "ia3"
+trigger4 = command = "ia4"
+trigger5 = command = "ia5"
+trigger6 = command = "ia6"
+trigger7 = command = "ia7"
+trigger8 = command = "ia8"
+trigger9 = command = "ia9"
+trigger10 = command = "ia10"
+trigger11 = command = "ia11"
+trigger12 = command = "ia12"
+trigger13 = command = "ia13"
+trigger14 = command = "ia14"
+trigger15 = command = "ia15"
+trigger16 = command = "ia16"
+trigger17 = command = "ia17"
+trigger18 = command = "ia18"
+trigger19 = command = "ia19"
+trigger20 = command = "ia20"
+trigger21 = command = "ia21"
+trigger22 = command = "ia22"
+trigger23 = command = "ia23"
+trigger24 = command = "ia24"
+trigger25 = command = "ia25"
+trigger26 = command = "ia26"
+trigger27 = command = "ia27"
+trigger28 = command = "ia28"
+trigger29 = command = "ia29"
+trigger30 = command = "ia30"
+trigger31 = command = "ia31"
+trigger32 = command = "ia32"
+trigger33 = command = "ia33"
+trigger34 = command = "ia34"
+trigger35 = command = "ia35"
+trigger36 = command = "ia36"
+trigger37 = command = "ia37"
+trigger38 = command = "ia38"
+trigger39 = command = "ia39"
+trigger40 = command = "ia40"
+trigger41 = command = "ia41"
+trigger42 = command = "ia42"
+trigger43 = command = "ia43"
+trigger44 = command = "ia44"
+trigger45 = command = "ia45"
+trigger46 = command = "ia46"
+trigger47 = command = "ia47"
+trigger48 = command = "ia48"
+trigger49 = command = "ia49"
+trigger50 = command = "ia50"
+; sim .. minha paciencia rox ..
+; e eu nem tenho certeza se isso funciona de verdade
+trigger51 = matchno > 1
+trigger51 = ishometeam
+trigger52 = ishometeam
+trigger52 = teamside = 2
+;trigger53 = teamside = 2 ;; só pra debug mané
+
+ignorehitpause = 1
+
+;;;;;;;;;;;;;;;;;; ANTI COMBO ;;;;;;;;;;;;;;;;;
+[state -3, anticombo seta-v27] ;; limite
+trigger1 = roundstate=2
+type = varset
+v = 27
+;value = floor( 650+life/5-var(20)*100 )
+value = floor( 350+life/5+var(20)*100 )
+ignorehitpause = 1
+;; 350-850 ,ini 550
+
+[state -3, anticombo timer-v25]
+trigger1 = var(25)
+type = varadd
+v = 25
+value = -1-ctrl-(movetype!=h)*4-(movetype=A)-(var(25)>var(27))*4-(var(26)>0)*5
+
+[state -3, anticombo cresce-v25]
+trigger1 = var(20)
+trigger1 = movetype = H
+trigger1 = time = 0
+trigger1 = (enemynear(0), movecontact) || (enemynear(0), projcontact=1) 
+trigger1 = (enemynear(0), uniqhitcount)<2 || (enemynear(0), numtarget)>1
+type = varadd
+v = 25
+value = floor( ifelse(( 10+gethitvar(damage)*5)<200,( 10+gethitvar(damage)*5),200 ) )
+ignorehitpause = 1
+
+[state -3, anticombo reseta-v25]
+trigger1 = var(25)<0
+trigger2 = stateno=5900
+trigger3 = roundstate!=2
+type = varset
+v = 25
+value = 0
+ignorehitpause = 1
+
+[state -3, anticombo timer-v26]
+trigger1 = var(26)>1
+type = varadd
+v = 26
+value = -1
+ignorehitpause = 1
+
+[state -3, anticombo seta-v26] ;; e reseta v25
+trigger1 = roundstate=2
+trigger1 = gethitvar(damage)<life
+trigger1 = var(25)>var(27)
+trigger1 = !var(26)
+type = varset
+v = 26
+value = 30 + 0*(var(25):=0)
+ignorehitpause = 1
+
+[state -3, anticombo reseta-v26]
+trigger1 = var(25)<var(27)
+trigger1 = var(26)=1
+type = varset
+v = 26
+value = 0
+ignorehitpause = 1
+
+[state -3, anticombo -level]
+trigger1 = var(26)=30
+type = varadd
+v = 20
+value = -1
+ignorehitpause = 1
+
+[state -3, anticombo palfx]
+type = palfx
+time = 20
+sinadd = 120,-80,-80 ,40
+trigger1 = var(26)>1
+trigger1 = time = 1
+;trigger1 = movetype=A
+ignorehitpause = 1
+
+[state -3, anticombo pause]
+trigger1 = var(26)=[1,30]
+type = pause
+time = 1
+ignorehitpause = 1
+
+[state -3, anticombo som]
+trigger1 = var(26)=30
+type = playsnd
+value = F20, 0
+channel = 1
+freqmul = 1.5
+volume = 50
+ignorehitpause = 1
+
+[state -3, anticombo nothitby]
+trigger1 = var(26)=30
+type = null;nothitby
+value = SCA
+time = 40
+ignorehitpause = 1
+
+[state -3, anticombo ctrl]
+trigger1 = var(26)=[2,28]
+trigger1 = movetype = H
+type = null;ctrlset
+value = 1
+ignorehitpause = 1
+
+[state -3, anticombo demorou]
+trigger1 = !var(26)
+trigger1 = movetype = H
+trigger1 = statetype = A
+trigger1 = ctrl
+type = null;ctrlset
+value = 0
+ignorehitpause = 1
+
+;;;;;;;;;;;;;;;;; xPAUSE ;;;;;;;; time freeze
+[State -3, xpause -jugglechek]
+trigger1 = var(51)
+type = AssertSpecial
+flag = NoJuggleCheck
+ignorehitpause = 1
+
+[State -3, xpause power sub-v52]
+trigger1 = var(52)
+type = varadd
+v = 52
+value = -8
+ignorehitpause = 1
+
+[State -3, xpause power3 reset-v52]
+trigger1 = var(52)<0
+type = varset
+v = 52
+value = 0
+ignorehitpause = 1
+
+[State -3, xpause power1]
+trigger1 = var(51)
+trigger1 = power
+type = powerset
+value = var(52)
+ignorehitpause = 1
+
+[State -3, xpause power2]
+triggerall = var(51)
+trigger1 = !power
+trigger2 = roundstate != 2
+trigger3 = enemy(0), life = 0
+trigger3 = enemy(1), life = 0
+trigger4 = stateno = [3000,4000)
+trigger4 = stateno != 3100
+type = varset
+v = 51
+value = 0
+ignorehitpause = 1
+
+[State -3, xpause -> unpause]
+trigger1 = !var(52)
+type = varset
+v = 53
+value = 1
+ignorehitpause = 1
+
+[State -3, xpause -> depause] 
+triggerall = numhelper(3110)
+trigger1 = !var(51)
+type = superpause
+time = 1
+movetime = 1
+darken = 0
+anim = -1
+p2defmul = 1
+poweradd = 0
+unhittable = 0
+ignorehitpause = 1
+
+[State -3, xpause unpause -> repause] 
+triggerall = numhelper(3110)
+trigger1 = helper(3110),var(1)>var(53)
+trigger1 = var(52)
+trigger1 = var(51)
+type = superpause
+time = power/8
+movetime = power/8
+darken = 0
+anim = -1
+p2defmul = 1
+poweradd = 0
+unhittable = 1
+ignorehitpause = 1
+
+[State -3, xpause unpause -> repause] 
+triggerall = numhelper(3110)
+trigger1 = helper(3110),var(1)>var(53)
+type = varset
+v = 53 
+value = helper(3110),var(1)
+ignorehitpause = 1
+
+
+
+;;anti-bug  antibug
+[State -3, cai]
+triggerall = statetype = S
+trigger1 = movetype != H
+trigger1 = pos y < 0
+trigger1 = stateno != 1211
+type = selfstate
+value = 50
+
+[State -3, sobe]
+triggerall = pos y > 0
+trigger1 = ctrl
+trigger1 = life
+trigger2 = movetype != H
+type = posset
+y = 0
+
+;;;;;;;;;;;;;;;;anim pra frente ;;;;;;;;;;;;;;
+[state -3, animfrente]
+triggerall = (anim = [0,21]) || (anim = [40,49]) || (anim = [100,105])
+;trigger1 = animelemno( (floor(2/const(size.xscale))-2)+((palno=3)*2) )>animelemno(0)
+trigger1 = animelemno( (floor(2/const(size.xscale))-2) )>animelemno(0)
+type = changeanim
+value = anim
+elem = animelemno(0) +1
+
+;;;;;;;;;;;;;;;;afterimage cancela ;;;;;;;;;
+[State -3, afterimg]
+type = afterimage
+triggerall = time = 1
+triggerall = stateno != 1220
+trigger1 = movetype = h
+trigger2 = statetype != A
+time = 1
+
+;;;;;;;;;;;;;;;;; POIM !!!!!!!!
+[state -3, varrand som]
+type = varset
+fv = 8
+value = random
+trigger1 = 1
+
+[state -3, varset som]
+type = varset
+fv = 9
+value = .8 +((1/const(size.xscale))*2)/10 + fvar(8)*0.2 /1000 - (movetype = H)*0.2 - var(20)*0.15
+trigger1 = 1
+
+[state -3, timer som]
+type = varadd
+v = 9
+value = -1
+trigger1 = var(9)
+
+[state -3, alo alo som]
+type = playsnd
+value = 7, 0
+channel = 0*(var(9) := 15)
+freqmul = fvar(9)
+volume = var(20)*60
+triggerall = time = 1
+triggerall = !var(9) || ( stateno = [200,650] )
+trigger1 = ( stateno = [200,650] ) && ( stateno != 441 )
+trigger2 = stateno = 40
+trigger3 = anim = 47
+trigger4 = stateno = 105
+;;; apanhando:
+trigger5 = movetype = H
+trigger5 = (var(8):=(stateno-5000)-floor(var(8)/10)*10) != [5,7]
+trigger5 = (stateno != [5030,5062] ) && (stateno != [5120,5152] )
+trigger5 = (p2name != "bola") || (p2name != "pokebola") || !(enemynear(0), movehit) || !(enemynear(0), var(9))
+trigger5 = abs(stateno - prevstateno) > 3
+
+
+
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+;
+[State -2, testovsk roxovsk]
+type = null;projectile
+trigger1 = time
+projanim = 1101
+projscale = .3,.3
+velocity = cos(gametime*pi*.08)*6,sin(gametime*pi*.08)*6
+offset = 0,-30
+projheightbound = -250,100
+ignorehitpause = 1

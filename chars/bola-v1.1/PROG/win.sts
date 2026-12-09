@@ -1,0 +1,1010 @@
+;
+; BOLA
+;
+; win pose states
+; poses de vitória
+; 
+;
+;
+
+;---------------------------------------------------------------------------
+
+;---------------------------------------------------------------------------
+; Win state decider
+[Statedef 180]
+type = S
+
+[State 180, 1]
+type = ChangeState
+trigger1 = random = [100,500]
+value = 182
+
+[State 180, 1]
+type = ChangeState
+trigger1 = random = [500,1000]
+value = 182 ;183
+
+[State 180, 1]
+type = ChangeState
+trigger1 = !Time
+value = 181
+
+;---------------------------------------------------------------------------
+; Win pose 1
+[Statedef 181]
+type = S
+ctrl = 0
+anim = 181
+velset = 0,0
+
+[State 181, 1]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
+
+[State 181, 2]
+type = AssertSpecial
+trigger1 = time<85
+flag = RoundNotOver
+
+;;;;;;;;;;;;;;;;;;;
+; Win pose 2
+; la musica rox
+; fv0 = freq .. 
+; .6 = do, .7 = re .. etc
+[Statedef 182]
+type = S
+ctrl = 0
+;anim = 0
+velset = 0,0
+
+[State 182, olééé]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;escolhe
+[State 182, escolhe musica]
+type = VarRandom
+;type = VarSet
+trigger1 = !time
+v = 32
+range = 2
+;value = 3
+
+[State 182, tipo som, pum ou poim]
+type = VarSet
+trigger1 = !time
+v = 33
+value = (random>500)
+
+[State 182, usa tipo]
+type = VarSet
+trigger1 = fvar(0)
+trigger1 = fvar(0) < 10
+trigger1 = var(33)=10
+fv = 0
+value = fvar(0)
+
+[State 182, no musica de dundo]
+type = AssertSpecial
+trigger1 = 1;time < 450
+flag = RoundNotOver
+flag2= NoMusic
+
+[State 182, começa anim]
+type = ChangeAnim
+triggerall = fvar(0)
+trigger1 = !anim
+trigger2 = anim = 184
+value = 182 + (var(33)=1)*4
+
+[State 182, som pum]
+type = PlaySnd
+trigger1 = anim = 182
+trigger1 = !animtime
+value = F5,4
+freqmul = fvar(0)
+;channel = 1
+volume = 150
+
+[State 182, som poim]
+type = PlaySnd
+trigger1 = anim = 186
+trigger1 = animelemtime(1) = 0
+freqmul = fvar(0);-10
+value = 7,0
+volume = 150
+
+[State 182, 1]
+type = ChangeAnim
+trigger1 = !animtime
+trigger1 = anim = 182
+value = 183
+
+[State 182, 1]
+type = ChangeAnim
+trigger1 = !animtime
+trigger1 = anim = 183
+value = 184
+
+[State 182, 1]
+type = ChangeAnim
+triggerall = !animtime
+trigger1 = anim = 184
+trigger2 = anim = 186
+value = 0
+
+[State 182, 1]
+type = VarSet
+triggerall = fvar(0)
+trigger1 = anim = 183
+trigger2 = anim = 186
+fv = 0
+value = 0
+
+;;;;;;;;;DO RÉ MI FÁ!;;;;
+[State 182, zéfini0]
+type = ChangeState
+trigger1 = var(32) = 0
+trigger1 = time > 550
+value = 181
+;;;;t1
+[State 182, 1]
+type = VarSet
+trigger1 = time = 0
+trigger1 = var(32) = 0
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = time = 20
+trigger1 = var(32) = 0
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = time = 40-3
+trigger1 = var(32) = 0
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 60-1
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 90
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 110
+fv = 0
+value = .9
+
+;;;;t2
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 140
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 160
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 180-3
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 200-1
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 230
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 250
+fv = 0
+value = .7
+
+;;;;t3
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 280
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 300
+fv = 0
+value = 1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 320-4
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 340-3
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 370
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 390
+fv = 0
+value = .8
+
+;;;;t4
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 420
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 440
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 460-3
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 480-1
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 510
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 0
+trigger1 = time = 530
+fv = 0
+value = .9
+
+;;;;;;;;;;;;;;;;;BREAK;;;;;
+[State 182, zéfini1]
+type = ChangeState
+trigger1 = var(32) = 1
+trigger1 = time > 640
+value = 181
+;;;;t1
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 0
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 30
+fv = 0
+value = .9
+
+;;;;t2
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 60
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 75
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 90
+fv = 0
+value = .9
+
+;;;;t3
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 120
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 135
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 150
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 165
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 180
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 195
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 210
+fv = 0
+value = .9
+
+;;;;tr
+[State 182, 1]
+type = VarSet
+triggerall = var(32) = 1
+trigger1 = time = [240,270]
+trigger2 = time = [300,330]
+fv = 0
+value = .8
+
+;;;;t4
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 350
+fv = 0
+value = 1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 380
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 410
+fv = 0
+value = 1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 425
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 440
+fv = 0
+value = .9
+
+;;;;t5
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 470
+fv = 0
+value = 1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 485
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 515
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 530
+fv = 0
+value = 1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 545
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 1
+trigger1 = time = 560
+fv = 0
+value = .9
+
+[State 182, 1]
+type = ChangeAnim
+trigger1 = var(32) = 1
+trigger1 = time = 590
+value = 185
+
+[State 182, 1]
+type = PlaySnd
+trigger1 = var(32) = 1
+trigger1 = time = 592
+value = 7,0
+volume = 150
+
+[State 182, 1]
+type = ChangeAnim
+trigger1 = var(32) = 1
+trigger1 = anim = 185
+trigger1 = !animtime
+value = 0
+
+
+;;;;;;;;;;;;;;;;;MENGO;;;;;
+[State 182, zéfini1]
+type = ChangeState
+trigger1 = var(32) = 2
+trigger1 = time > 60*14
+value = 181
+;;;;t1
+; uma vez
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 0
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 15
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 30
+fv = 0
+value = .8
+
+;;;;t2
+; flamengo
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*1 + 00
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*1 + 15
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*1 + 45
+fv = 0
+value = .6
+
+;;;;t2
+; sempre
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*2 + 30
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*2 + 45
+fv = 0
+value = .8
+
+;;;;t3
+; flamengo
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*3 + 00
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*3 + 14
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*3 + 30
+fv = 0
+value = .6
+
+;;;;t4
+; flamengo sem
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*4 + 15
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*4 + 30
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*4 + 45
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*4 + 60
+fv = 0
+value = .9
+
+;;;;t5
+; pre eu
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*5 + 00
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*5 + 30
+fv = 0
+value = .7
+
+;;;;t6
+; hei de ser
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*6 + 00
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*6 + 30
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*6 + 45
+fv = 0
+value = .7
+
+;;;;t7
+; é meu
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*7 + 30
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*7 + 45
+fv = 0
+value = .6
+
+;;;;t8
+; mai or  pra
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*8 + 00
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*8 + 15
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*8 + 45
+fv = 0
+value = .7
+
+;;;;t9
+; zer vê-
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*9 + 00
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*9 + 45
+fv = 0
+value = .8
+
+;;;;t10
+; -lo brilhar
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*10 + 00
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*10 + 15
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*10 + 30
+fv = 0
+value = .9
+
+;;;;t11
+; seja na
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*11 + 15
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*11 + 30
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*11 + 45
+fv = 0
+value = .8
+
+;;;;t12
+; terra
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*12 + 00
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*12 + 30
+fv = 0
+value = .9
+
+;;;;t13
+; seja no mar
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*13 + 00
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*13 + 15
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*13 + 30
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 2
+trigger1 = time = 60*13 + 45
+fv = 0
+value = .9
+
+
+;;;;;;;;;;;;;;;;;bethoven - 5a sinfonia;;;;;
+[State 182, zéfini1]
+type = ChangeState
+trigger1 = var(32) = 3
+trigger1 = time > 60*14
+value = 181
+;;;;t1
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*0 + 0
+fv = 0
+value = 1.1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*0 + 15
+fv = 0
+value = 1.1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*0 + 30
+fv = 0
+value = 1.1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*0 + 50
+fv = 0
+value = .7
+
+;;;;t2
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*2 + 00
+fv = 0
+value = 1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*2 + 15
+fv = 0
+value = 1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*2 + 30
+fv = 0
+value = 1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*2 + 50
+fv = 0
+value = .6
+
+;;;;t3
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*3 + 45
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*4 + 00 -2
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*4 + 15 -4
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*4 + 30 -6
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*4 + 45 -8
+fv = 0
+value = .6
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*5 + 00 -10
+fv = 0
+value = .7
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*5 + 15 -12
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*5 + 30 -14
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*5 + 45 -16
+fv = 0
+value = .8
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*6 + 00 -18
+fv = 0
+value = .9
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*6 + 15 -20
+fv = 0
+value = 1.1
+
+[State 182, 1]
+type = VarSet
+trigger1 = var(32) = 3
+trigger1 = time = 60*6 + 30 -22
+fv = 0
+value = 1.0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+;
+;
+;
+;
+;
+;
+;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

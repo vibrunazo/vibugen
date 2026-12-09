@@ -1,0 +1,62 @@
+body {
+	background-color :#FFDF00;
+	color : #000050;
+}
+a:link {
+	color : #200080;
+}
+a:visited {
+	color : #600080;
+}
+a:hover {
+	color : #FF0000;
+}
+a:active {
+	color : #FF0000;
+}
+table {
+	width: 100%;
+	background-color : #666688;
+	border : 1px ridge;
+}
+td {
+	border : 1px groove;
+}
+th {
+	font-size : 140%;
+	background-color : #000000;
+	border : 1px groove;
+}
+p {
+	margin : 20px 30px 20px;
+}
+.texto {
+	padding : 20px 10px 20px 30px;
+}
+.tsub {
+	font-weight : bold;
+	text-align : center;
+	background-color : #565678;
+}
+h1 {
+	font-size : 110%;
+	color : #600000;
+	font-weight : bold;
+	margin-bottom : 0px;
+}
+h2 {
+	font-size : 100%;
+	color : Maroon;
+	font-weight : bold;
+	margin-bottom : 0px;
+}
+h3 {
+	font-size : 100%;
+	color : #000050;
+	font-weight : bold;
+	margin-bottom : 0px;
+}
+select {
+	color : #000050;
+	background-color : #666688;
+}

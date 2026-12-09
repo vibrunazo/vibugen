@@ -1,0 +1,316 @@
+; BOOOLAAAAAAAAAAA
+;
+;---------------------------------------------------------------------------
+;---------------------------------- numero
+;;BUG FDP !!{
+;;var(0) numero de itens
+;;var(1) de q item ??
+;;var(2) cada item sô ..
+;;}
+;
+;i0 qual item
+;--items--
+;i1 bola
+;i2 poção
+
+[Statedef 9000]
+type    = A
+movetype= I
+physics = N
+anim = 9001
+sprpriority = 5
+
+;---debug-------- ;;;;;;;;;; DEBUG DEBUG DEBUG ;;;;;;;;;;;;;
+[State -2, debug]
+trigger1 = 1
+type = DisplayToClipboard
+ignorehitpause = 1
+text = "itens\nv0=%d, v1=%d, v2=%d, 10**2=%d"
+params = var(0), var(1), var(2), 10**(5/2)
+
+[State 9000, pos]
+type = posadd
+trigger1 = 1
+x = ((pos x < -100*-(teamside*2-3))-(pos x > -100*-(teamside*2-3)))*abs(pos x + 100*-(teamside*2-3))
+y = ((screenpos y < 200)-(screenpos y > 200))*abs(screenpos y - 200)
+ignorehitpause = 1
+
+[State 9000, numero]
+type = changeanim
+trigger1 = var(var(0))=[0,9]
+value = 9100+var(var(0))
+persistent = 3
+
+[State 9000, var0]
+type = VarSet
+trigger1 = !time
+v = 0
+value = 1
+;value = floor(var(2)%(10**var(1)+!var(1))/(10** (var(1)-1+!(var(1)-1)) ))
+
+[State 9000, var1 bola]
+type = VarSet
+trigger1 = !time
+v = 1
+value = 6
+
+[State 9000, var2 poção]
+type = VarSet
+trigger1 = !time
+v = 2
+value = 4
+
+[State 9000, var3 super poção]
+type = VarSet
+trigger1 = !time
+v = 3
+value = 2
+
+[State 9000, var4 poção máxima]
+type = VarSet
+trigger1 = !time
+v = 4
+value = 1
+
+[State 9000, var5 éter]
+type = VarSet
+trigger1 = !time
+v = 5
+value = 5
+
+[State 9000, var6 elixir]
+type = VarSet
+trigger1 = !time
+v = 6
+value = 2
+
+[State 9000, var1]
+type = VarAdd
+triggerall = root, command = "z"
+triggerall = var(var(0))
+trigger1 = var(0) = 1
+trigger1 = numhelper(9010)
+trigger1 = helper(9010), var(0) = 0
+trigger2 = var(0) >= 2
+v = var(0)
+value = -1
+
+[State 9000, var0 muda slot]
+type = VarAdd
+triggerall = var(1)+var(2)+var(3)+var(4)+var(5)+var(6)+var(7)+var(8)+var(9)!=0
+trigger1 = root, command = "c"
+trigger2 = !var(var(0))
+trigger2 = var(0)
+v = 0
+value = 1
+
+[State 9000, var0 muda slot]
+type = VarSet
+trigger1 = var(0) = 11
+v = 0
+value = 1
+
+[State 9000, explod mostra slot]
+type = null;Explod
+trigger1 = var(0) = [0,9]
+id = 9005
+anim = 9100+var(0)
+pos = -20
+bindtime = -1
+removetime = 1
+ontop = 1
+
+[State 9000, -sombra]
+type = assertspecial
+trigger1 = 1
+trigger1 = 1
+flag = noshadow
+
+
+
+
+;---------------------------------------------------------------------------
+;---------------------------------- bola helper
+[Statedef 9010]
+type    = A
+movetype= A
+physics = N
+juggle  = 4
+anim = 9010
+ctrl = 0
+sprpriority = 1
+
+[State 9010, avante se nunca te vi]
+type = VelSet
+trigger1 = !var(0)
+trigger1 = !time
+x = (p2dist x)/32
+y = - 5
+
+[State 9010, desce]
+type = VelAdd
+trigger1 = 1
+y = .4
+
+[state -3, poim]
+type = playsnd
+trigger1 = Vel y > 0
+trigger1 = pos y >= 0
+trigger2 = !var(0)
+value = 7, 0
+channel = 0
+freqmul = 1
+volume = 0
+
+[State -2, hitoverrid]
+type = Hitoverride
+trigger1 = 1
+stateno = 9011
+attr = SCA, AA, AT, AP
+ignorehitpause = 1
+
+[State 9010, fora]
+type = StateTypeSet
+trigger1 = var(0)>200 || roundstate>2
+movetype = I
+
+[State 9010, hitdef]
+type = HitDef
+trigger1 = 1
+;triggerall = var(0) < 200 || roundstate>2
+;trigger1 = time=10+(abs(vel x) < 5 )*20
+;trigger1 = var(0)
+;trigger2 = !time
+;trigger2 = !var(0)
+attr = A, NA
+damage = 20
+affectteam = B
+id = 9010
+nochainid = 9010 ;- 9011*(time>15 || !var(1))
+hitonce = 1
+guardflag = MA
+hitflag = MAFD
+priority = 0
+pausetime = 5,8
+sparkno = 1
+sparkxy = 0 +30*MoveGuarded,-10
+hitsound   = 5,1
+guardsound = 6,0
+animtype = Light
+ground.type = High
+ground.slidetime = 17
+ground.hittime  = 17
+ground.velocity = -.5*vel x,.5*vel y
+air.velocity = -.6*vel x,.6*vel y
+airguard.velocity = -.2*vel x,.2*vel y
+fall = 1
+fall.recover = 1
+fall.recovertime = 10
+fall.damage = 10
+givepower = 0
+
+[State 9010, lifeset]
+type = LifeSet
+trigger1 = 1
+value = 1000
+ignorehitpause = 1
+
+[State 9010, vira]
+type = Turn
+trigger1 = var(0)>200 || roundstate>2
+trigger1 = frontedgedist < backedgedist
+
+[State 9010, fora]
+type = VelSet
+trigger1 = Vel y > 0
+trigger1 = pos y >= 0
+trigger1 = var(0)>200 || roundstate>2
+x = -6
+y = -20
+
+[State 9010, poim]
+type = VelMul
+trigger1 = Vel y > 0
+trigger1 = pos y >= 0
+y = -1
+
+[State 9010, poim2]
+type = VelMul
+trigger1 = movecontact
+x = -.5;+(random>900)
+y = -.5+(random>800)
+persistent = 0
+
+[State 9010, não é o papai !!]
+type = TargetLifeAdd
+trigger1 = movecontact
+trigger1 = numtarget
+trigger1 = target, id != root, id
+value = -70
+persistent = 0
+
+[State 9010, é o papai !!]
+type = null;TargetState
+trigger1 = movecontact
+trigger1 = numtarget
+trigger1 = target, id = root, id
+value = 9012
+persistent = 0
+
+[State 9010, eu ja te vi por aqui]
+type = VarAdd
+trigger1 = 1
+v = 0
+value = 1
+
+[State 9010, ja bateu]
+type = VarAdd
+trigger1 = movecontact
+v = 1
+value = 1
+
+[State 9010, fim]
+type = DestroySelf
+trigger1 = var(0) >= 1000
+trigger2 = screenpos x > 600
+trigger3 = screenpos x < -300
+trigger4 = screenpos x > 300
+trigger4 = var(0) > 300
+trigger5 = screenpos x < -160
+trigger5 = var(0) > 300
+
+[State 9010, volta]
+type = changestate
+trigger1 = movecontact
+value = 9010
+
+; bola apanha
+[Statedef 9011]
+type    = A
+movetype= H
+physics = N
+juggle  = 4
+anim = 9010
+ctrl = 0
+sprpriority = 1
+
+[State 9011, nooooo]
+type = nothitby
+trigger1 = 1
+value = SCA
+time = 10
+
+[State 9011, face p2]
+type = null;turn
+trigger1 = p2dist x < 0
+
+[State 9011, volta]
+type = VelSet
+trigger1 = 1
+x = gethitvar(xvel)*((p2dist x < 0)*2-1)
+y = gethitvar(yvel)
+
+[State 9011, fim]
+type = changestate
+trigger1 = time
+value = 9010

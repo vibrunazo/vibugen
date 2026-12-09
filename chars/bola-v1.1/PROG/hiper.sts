@@ -1,0 +1,795 @@
+; BOOOLAAAAAAAAAAA
+;
+
+;---------------------------------------------------------------------------
+;---------------------------------- kamehameha
+[Statedef 3000]
+type    = S
+movetype= A
+physics = S
+juggle  = 10
+poweradd= -2000
+anim = 3000
+ctrl = 0
+velset = 0
+sprpriority = 5
+
+[State 3000, unpause]
+trigger1 = time = 0
+type = varset
+v = 51
+value = var(52):=0
+
+[State 3000, pause]
+trigger1 = time = 0
+type = superpause
+time = 32
+movetime = 32
+;anim = 30
+sound = 20,0
+pos = 40 *const(size.xscale),-50 *const(size.yscale)
+movetime = 0
+darken = 1
+p2defmul = 1
+poweradd = 0
+unhittable = 1
+
+[State 3000, proj spark x]
+type = VarSet
+trigger1 = NumProjId(7000) > 0
+v = 11
+value = floor( P2BodyDist x - 20 + AnimElemNo(0) * ifelse( ( ProjGuarded7000 = 1, < 10 ), 1, 3 ) )
+
+[State 3000, proj spark y]
+type = VarSet
+trigger1 = NumProjId(7000) > 0
+v = 12
+value = floor( sin(AnimElemTime(9) * pi * 0.1) * 20 * ProjGuarded7000 = 0, < 10 - 50 )
+
+[State 3000, proj]
+type = Projectile
+trigger1 = AnimElemNo(0) = [9,23]
+trigger1 = NumProjId(7000) < 2
+projanim = 7000
+projscale = 3,1
+;offset = 1000*(facing=-1)
+projremove = 0
+projremovetime = 1
+projhits = 1
+projshadow = 0
+projmisstime = 1
+projpriority = 5
+projsprpriority = 4
+projheightbound = -100, 100
+projedgebound = 100
+projscreenbound = 100
+projid = 7000
+offset = 30 *const(size.xscale),2
+;-- kamehameha hitdef --;
+attr = S, HP
+;damage   = ceil(4*(1 + var(20)*0.5)*((palno=4)*.5+1) ), ceil(1*(1 + var(20)*0.5*(1 + !(time%4)))*((palno=4)*.5+1))
+
+damage   = ceil(4*(1 + var(20)*0.5) ), ceil(1*(1 + var(20)*0.5*(1 + !(time%4))) )
+
+getpower = 0
+;givepower = 0
+animtype = Heavy
+guardflag = MA
+hitflag = MAFDP
+priority = 6
+pausetime = 0,10
+;hitsound  = S0,4
+guard.sparkno = ifelse(!(Time%7),40,200)
+sparkno = ifelse(!(Time%7),2,200)
+sparkxy = var(11), var(12)
+guardsound = S0,2
+ground.type = low
+ground.slidetime = 25
+ground.hittime  = 30
+ground.velocity = -7,10
+air.animtype = low
+air.velocity = -7,10
+down.velocity = -10
+down.hittime = 30
+down.bounce = 1
+fall = 1
+fall.recover = 0
+palfx.time = 150
+palfx.add = var(11):=floor(sin(0.25*pi*time)*(50+var(20)*50)),var(11),var(11)
+palfx.sinadd = var(11):=(50+var(20)*50),var(11),var(11),600
+;id = 2000+palno
+;p2stateno = 2000
+
+[State 3000, som]
+trigger1 = Time = 2
+type = PlaySnd
+value = 0,5
+
+[State 3000, som2]
+trigger1 = projhit = 1, <10
+trigger1 = AnimElemNo(0) = [9,23]
+type = PlaySnd
+value = 0,4
+freqmul = 1-var(20)*.1
+volume = var(20)*50
+persistent = 3;+var(20)
+
+[State 3000, pa tras]
+trigger1 = AnimElemNo(0) = [9,23]
+type = VelSet
+x = -0.5 - AnimElemTime(9) / 12
+
+[State 3000, fumaça]
+trigger1 = AnimElemNo(0) = [9,23]
+trigger1 = !(time%7)
+type = MakeDust
+spacing = 1
+
+[State 3000, palfx]
+trigger1 = AnimElemNo(0) = 9
+type = bgPalFx
+time = 40
+sinadd = 10*(var(20)+1), 10*(var(20)+1), 10*(var(20)+1), 5
+
+[State 3000, treme tela def]
+trigger1 = ProjGuarded7000 = 1
+trigger1 = !(time%5)
+;trigger1 = 1
+type = EnvShake
+time = 5
+freq = 85
+ampl = -2 * (1 + var(20)/3)
+offset = 0
+
+[State 3000, treme tela hit]
+trigger1 = ProjHit7000 = 1
+trigger1 = !(time%5)
+;trigger1 = 1
+type = EnvShake
+time = 5
+freq = 85
+ampl = -3 * (1 + var(20)/3)
+offset = 0
+
+[State 3000, fim]
+type = ChangeState
+value = 0
+ctrl = 1
+trigger1 = AnimTime = 0
+
+;---------------------------------------------------------------------------
+;-------------------- NIGHT SHADE
+[Statedef 3010]
+type    = S
+movetype= A
+physics = S
+juggle  = 0
+poweradd= -(var(12):=power)
+anim = 3000
+ctrl = 0
+sprpriority = 5
+
+[State 3010, unpause]
+trigger1 = time = 0
+type = varset
+v = 51
+value = var(52):=0
+
+[State 3010, bg]
+type = bgpalfx
+trigger1 = !time
+time = -animtime
+sinadd = -30-110*var(12)/3000 , -30-110*var(12)/3000 , -30-110*var(12)/3000, -animtime*2
+
+[State 3010, treme]
+type = EnvShake
+trigger1 = 1;AnimElemNo(0) = [9,23]
+time = -animtime
+freq = 0
+phase = sin(time*.6*pi/100)*30*time
+ampl = sin(time*1*pi/100)*10
+
+[State 3010, unpause]
+trigger1 = time = 0
+type = varset
+v = 51
+value = var(52):=0
+
+[State 3010, machuca]
+type = Projectile
+;trigger1 = animelemno(0) = 8
+trigger1 = animelemtime(8) = 0
+projid = 7010
+projanim = 7010
+projremovetime = 35
+postype = back
+;hitdef
+attr = C, SP
+hitflag = MFDA
+animtype = back
+damage = floor(var(12)*(var(20)*.5+1)*.07)
+sparkno = -1
+ground.velocity =  -var(12)*6/3000-var(20)*1 , -var(12)*8/3000-var(20)*1.5
+air.velocity =  -var(12)*6/3000-var(20)*1 , -var(12)*8/3000-var(20)*1.5
+down.velocity =  -var(12)*5/3000-var(20)*1, -var(12)*7/3000-var(20)*1.5
+fall = 1
+fall.recover = 0
+getpower = 0
+guard.dist = 0
+;givepower = 0
+palfx.time = 150
+palfx.add    = var(11):=(-50-var(20)*30-var(12)/50),var(11),var(11)
+palfx.sinadd = var(11):=( 50+var(20)*30+var(12)/50),var(11),var(11),600
+
+
+[State 3010, som]
+type = playsnd
+trigger1 = !(time%8)
+trigger1 = time<100
+value = 0,2
+freqmul = 0.60-var(20)*.1+sin(time*pi/100)
+volume = 100
+ignorehitpause = 1
+
+[State 3010, som porrada]
+type = playsnd
+trigger1 = projhit = 1 , < 15
+;trigger1 = !(time%8)
+value = F5,floor(var(12)*4/3000)
+freqmul = 1.3 -var(12)*.5/3000 -var(20)*.1
+volume = var(12)/30
+ignorehitpause = 1
+persistent = 0
+
+[State 3010, fim]
+type = ChangeState
+value = 0
+ctrl = 1
+trigger1 = animtime = 0
+
+;---------------------------------------------------------------------------
+;-------------------- DEMI
+[Statedef 3020]
+type    = S
+movetype= A
+physics = S
+juggle  = 200
+poweradd= -2000*!ishelper
+anim = 3019+ishelper*2+(const(size.xscale)=1 && ishelper)+!ishelper
+ctrl = 0
+sprpriority = 5
+
+[State 3020, pause]
+trigger1 = !time
+trigger1 = !ishelper
+type = superpause
+time = 32
+movetime = 0
+sound = 20,0
+pos = 40 *const(size.xscale),-50 *const(size.yscale)
+movetime = 0
+darken = 1
+p2defmul = 1
+poweradd = 0
+unhittable = 1
+
+[State 3020, unpause]
+trigger1 = time = 0
+type = varset
+v = 51
+value = var(52):=0
+
+[State 3020, som]
+type = playsnd
+trigger1 = time=1
+value = 0,2
+freqmul = 1-const(size.xscale)/4+!ishelper
+volume = floor(const(size.xscale)*10-!ishelper*10)
+
+[State 3020, X]
+type = VarSet
+trigger1 = !time
+trigger1 = ishelper
+fv = 0
+value = (p2dist x)*( const(size.xscale) * const(size.xscale) )
+
+[State 3020, X]
+type = VarSet
+trigger1 = !time
+trigger1 = ishelper
+trigger1 = (p2dist x)*( const(size.xscale) * const(size.xscale) ) > 50
+fv = 0
+value = 50
+
+[State 3020, Y]
+type = VarSet
+trigger1 = time
+trigger1 = ishelper
+fv = 1
+value = (p2dist y)*const(size.yscale)
+
+[State 3020, Y]
+type = VarSet
+trigger1 = time
+trigger1 = ishelper
+trigger1 = (p2dist y)*const(size.yscale) > 50
+fv = 1
+value = 50
+
+;;;;CRIA DEMI HELPER
+[State 3020, demi helper]
+trigger1 = time = 10
+trigger1 = const(size.xscale) < 1 || !ishelper
+type = Helper
+name = "demi"
+ID = ID+1
+pos = floor( fvar(0)*ishelper+50*!ishelper*const(size.xscale) ), floor( fvar(1)*ishelper-30*!ishelper*const(size.yscale) )
+postype = p1
+facing = 1
+stateno = 3020
+ownpal = 1
+
+size.xscale = 0.2+const(size.xscale)*ishelper;-!ishelper
+size.yscale = 0.2+const(size.yscale)*ishelper;-!ishelper
+size.ground.back = 1
+size.ground.front = 1
+size.air.back = 1
+size.air.front = 1
+size.height = 1
+size.proj.doscale = 1
+size.head.pos = 1, 1
+size.mid.pos = 1, 1
+size.shadowoffset = 0
+;;;;;;;;;;;;;;;;
+
+[State 3020, nothit]
+type = NotHitBy
+trigger1 = ishelper
+value = SCA
+time = 1
+
+[State 3020, PAL FX]
+type = PalFx
+triggerall = ishelper
+trigger1 = !time
+time = 10
+add = -200, -200, -200
+sinadd = 250,250,250,40
+
+[State 3020, PAL FX 2]
+type = PalFx
+triggerall = ishelper
+trigger1 = time = 40
+time = 10
+add = 200, 200, 200
+sinadd = -400,-400,-400,40
+
+[State 3020, fim]
+type = DestroySelf
+trigger1 = animtime = 0 ;-> 50
+trigger1 = ishelper
+
+[State 3020, fim]
+type = ChangeState
+value = 0+movecontact*3022
+ctrl = 1
+trigger1 = animtime = 0
+trigger2 = movecontact
+ignorehitpause = 1
+
+[State 3020, -sombra]
+type = AssertSpecial
+trigger1 = ishelper
+flag = noshadow
+
+[State 3020, hitdef]
+type = HitDef
+trigger1 = time=10
+trigger1 = const(size.xscale)=1
+trigger1 = ishelper
+attr = S, SP
+animtype  = Medium
+priority  = 5, Dodge
+pausetime = 10,10
+sparkno = -1
+sparkxy = 0,floor(p2dist y -60)
+ground.type = Low
+ground.velocity = 0,-6
+air.velocity = 0,-6
+fall = 1
+fall.recover = 0
+;givepower = 0
+guard.dist = 0
+p2stateno = 3021
+
+;;;;;;;;;;DEMI .. p2 state
+[Statedef 3021]
+type    = U
+movetype= H
+physics = U
+ctrl = 0
+velset = 0,-.8
+sprpriority = 1
+
+[State 3020, som]
+type = playsnd
+trigger1 = !time
+value = F5,3
+freqmul = .5
+persistent = 2
+
+[State 3021, vel]
+type = VelSet
+trigger1 = 1
+y = -.8
+
+[State 3021, anim]
+type = ChangeAnim2
+trigger1 = !time
+value = 3023
+
+[State 3021, nothit]
+type = NotHitBy
+trigger1 = 1
+time = 60
+value = SCA
+ignorehitpause = 1
+
+[State 3021, PAL FX]
+type = BgPalFx
+trigger1 = time = 50
+time = 100
+add = 0, 0, 0
+sinadd = 300,300,300,200
+
+[State 3021, PAL FX]
+type = PalFx
+trigger1 = !time
+time = 100
+add = -200, -200, -200
+sinadd = 400,400,400,400
+
+[State 3021, som]
+type = playsnd
+trigger1 = !time
+value = F20,0
+freqmul = .4
+
+[State 3021, som]
+type = playsnd
+trigger1 = time = 100
+trigger1 = life>1
+value = F5,2
+freqmul = .3
+volume = 100
+
+[State 3021, life]
+type = lifeset
+trigger1 = time = 100
+value = ceil(life*.5)
+
+[State 3021, pause]
+type = Pause
+trigger1 = time = 100
+trigger1 = life>1
+time = 20
+
+[State 3021, sai]
+type = selfstate
+trigger1 = time = 100
+value = 5000
+ctrl = 0
+
+;;;;;;;;;;DEMI .. hit
+[Statedef 3022]
+type    = U
+movetype= I
+physics = U
+velset = 0,0;-.8
+sprpriority = 5
+anim = 3024
+
+[State 3022, PAL FX]
+type = PalFx
+trigger1 = !time
+time = 20
+add = 0, 0, 0
+sinadd = 200,200,200,35
+
+[State 3022, PAL FX 2]
+type = PalFx
+triggerall = ishelper
+trigger1 = time = 20
+time = 10
+add = 200, 200, 200
+sinadd = -400,-400,-400,40
+
+[State 3022, sai]
+type = destroyself
+trigger1 = time = 30
+
+;---------------------------------------------------------------------------
+;-------------------- xPAUSE - time freeze
+[Statedef 3100]
+type    = S
+movetype= I
+physics = S
+juggle  = 0
+poweradd= 0
+anim = 195
+ctrl = 0
+sprpriority = 3
+
+[State 3100, pause var]
+trigger1 = time = 1
+type = varset
+v = 51
+value = 1
+
+[State 3100, power]
+type = varset
+value = power
+trigger1 = time = 1
+v = 52
+
+[state 3100, helper]
+type = helper
+trigger1 = time = 1
+id = 3110
+name = "pausehelp"
+stateno = 3110
+pos = 0, floor(-40 *const(size.yscale))
+ownpal = 1
+supermovetime = 1000
+
+[State 3100, pause]
+trigger1 = time = 1
+
+type = superpause
+time = power/8
+anim = -1
+sound = 20,0
+pos = 0, floor(-50 *const(size.yscale))
+movetime = power/8
+darken = 0
+p2defmul = 1
+poweradd = 0
+unhittable = 1
+
+[State 3100, tira -e]
+type = Varset
+v = 21
+value = 4
+trigger1 = time = 1
+
+[State 3100, fim]
+type = ChangeState
+value = 0
+ctrl = 1
+trigger1 = animtime = 0
+
+; ; ; ; ; ; ; ; ; ; ; ; ; ; ; ; HELPER PAUSE ; ; ; ; ; ; ; ; ; ; ;
+[Statedef 3110]
+type    = S
+movetype= I
+physics = S
+anim = 7110
+ctrl = 0
+sprpriority = 3
+
+[State 3110, varadd]
+type = varadd
+v = 1
+value = 1
+trigger1 = 1
+ignorehitpause = 1
+
+[State 3110, POS]
+type = BindToParent
+pos = 0, floor(-40 *const(size.yscale))
+trigger1 = 1
+ignorehitpause = 1
+
+[State 3110, bgpal]
+type = bgpalfx
+time = 1
+add = -50,-50,-50
+;add = floor(90+30*sin(time*pi/4)),floor(90+30*sin(time*pi/4)),floor(90+30*sin(time*pi/4))
+trigger1 = 1
+ignorehitpause = 1
+
+[State 3110, pal]
+type = palfx
+time = 1
+color = 0
+trigger1 = 1
+ignorehitpause = 1
+
+[state 3110, explod2]
+type = null;explod
+anim = 7200
+id = 7200
+pos = 0,0
+ontop = 1
+scale = 2,2
+removetime = power/8
+bindtime = -1
+supermovetime = 1000
+trigger1 = time=1
+
+[State 3110, -level]
+type = parentvaradd
+v = 20
+value = -1
+trigger1 = parent,var(51)=0
+ignorehitpause = 1
+
+[State 3100, volta -e]
+type = ParentVarset
+v = 21
+value = parent,var(20)
+trigger1 = parent,var(51)=0
+ignorehitpause = 1
+
+[State 3110, explod foi]
+type = removeexplod
+id = 7200
+trigger1 = parent,var(51)=0
+ignorehitpause = 1
+
+[State 3110, FUI!!]
+type = destroyself
+trigger1 = parent,var(51)=0
+ignorehitpause = 1
+
+[State 3110, debug]
+trigger1 = 1
+type = DisplayToClipboard
+text = "v1=%d"
+params = var(1)
+
+
+;---------------------------------------------------------------------------
+; ------------------------------------- bola atomica transformando
+[Statedef 3200]
+type    = S
+movetype= I
+physics = S
+juggle  = 0
+poweradd= (-1000 -1000*var(20))
+anim = 195
+ctrl = 0
+sprpriority = 3
+
+[State 3200, - -e]
+trigger1 = time = 20
+type = null;VarSet
+v = 21
+value = 4
+
+[State 3200, pause]
+trigger1 = time = 20
+
+type = superpause
+time = 40
+;anim = 30
+sound = 20,0
+pos = 0,-50 *const(size.yscale)
+movetime = 0
+darken = 1
+p2defmul = 1
+poweradd = 0
+unhittable = 1
+
+[state 3200, explod helper]
+type = helper
+trigger1 = time = 1
+id = 8000
+stateno = 8000
+pos = 0, -40 *floor(const(size.yscale))
+ownpal = 1
+
+[State 3200, var do nivel]
+type = VarAdd
+v = 20
+value = 1
+trigger1 = Time = 30
+
+[State 3200, cria -e e mata de l:<]
+type = varset
+trigger1 = time = 30
+v = 21
+value = var(20)
+
+[State 3200, fim da anim]
+type = ChangeAnim
+trigger1 = Time = 40
+value = 0
+
+[State 3200, fim do state]
+type = ChangeState
+trigger1 = Time = 60
+value = 0
+ctrl = 1
+
+
+; XPLOD DA TRANSF
+[Statedef 8000]
+type    = S
+movetype= I
+physics = S
+juggle  = 0
+poweradd= 0
+anim = 8000+parent,var(20)
+ctrl = 0
+sprpriority = 7
+
+[State 8000, -sombra]
+trigger1 = 1
+type = AssertSpecial
+flag = noshadow
+
+[State 8000, pos]
+type = BindToParent
+pos = 0, -40 *const(size.yscale)
+trigger1 = 1
+
+[state 8000, explod1]
+type = explod
+anim = 8003
+id = 8003
+pos = 0,0
+ontop = 1
+removetime = 40
+bindtime = -1
+scale =  const(size.xscale), const(size.yscale)
+trigger1 = time = 1 
+trigger1 = parent,var(20)=2
+
+[state 8000, explod2]
+type = explod
+anim = 8004
+id = 8004
+pos = 0,0
+ontop = 1
+removetime = 40
+bindtime = -1
+scale =  const(size.xscale), const(size.yscale)
+trigger1 = time = 1 
+trigger1 = parent,var(20)=2
+
+[State 8000, palfx 1]
+type = palfx
+time = 40
+add = -255,-255,-255
+sinadd = 255,255,255, 80
+trigger1 = time = 0
+
+[State 8000, morre no fim]
+type = destroyself
+trigger1 = time = 40
+
+[State 8000, tira explod se apanha]
+type = removeexplod
+trigger1 = parent,movetype=h
+trigger1 = time<40
+
+[State 8000, morre se apanha]
+type = destroyself
+trigger1 = parent,movetype=h
+trigger1 = time<40
+
+
+
+
+
+
+
+
+
+
+
+
+
+;;
+;;

@@ -228,6 +228,7 @@ vibugen/
 ├── common/                            # vibugen's own common states (written as CNS) and FightFX pack (sprites, animations, sounds)
 ├── spikes/
 │   └── s0/                            # The spike that settled 4.1: the cutting tool, the table generator, the lifter, a test character
+├── chars/                             # The author's own MUGEN characters, used as benchmarks (Bola)
 ├── runtimes/
 │   └── godot/
 │       └── vibugen_runtime/           # Pure-GDScript 2.0 runtime library (embedded into the CLI binary & emitted to projects)
@@ -321,9 +322,9 @@ So Milestone 0 tries, in this order: (1) stock IKEMEN GO driven by an input-driv
 
 **The trace.** One record per entity per tick, for players, helpers and projectiles: position, velocity, state number, state owner, state and move type, animation and element, life, power, control, facing, hitpause, targets, and a hash of all variables. Beside it an event log: sounds, explods, palette effects, hits. Comparison starts from a normalised point (both sides in the same state at tick 0 of the scenario).
 
-**Where it runs.** The live oracle needs a GPU and runs on a developer machine. It produces golden traces stored in `oracle/traces/`. CI runs the compiled characters in `godot --headless` and compares them with the stored traces. CI covers the synthetic fixtures and the project's own character; traces for `kfm` and community characters are produced and compared locally (1.3, 12.9).
+**Where it runs.** The live oracle needs a GPU and runs on a developer machine. It produces golden traces stored in `oracle/traces/`. CI runs the compiled characters in `godot --headless` and compares them with the stored traces. CI covers the synthetic fixtures, the project's own character and Bola; traces for `kfm` and community characters are produced and compared locally (1.3, 12.9).
 
-**The corpus.** Synthetic test characters, one per controller and trigger family, plus real benchmark characters loaded from outside the repository: `kfm`, `kfm720`, `bola-v1.1`, Candy Vegetto (`vegetto.def`), `apelao`, and community characters such as Warusaki3's `cvsguile`/`cvsgouki` and Buckus's `Axel`.
+**The corpus.** Synthetic test characters, one per controller and trigger family, plus real benchmark characters. `bola-v1.1` is the author's own and is in the repository under `chars/`. The rest are loaded from outside it: `kfm`, `kfm720`, Candy Vegetto (`vegetto.def`), `apelao`, and community characters such as Warusaki3's `cvsguile`/`cvsgouki` and Buckus's `Axel`.
 
 ---
 

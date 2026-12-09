@@ -1,0 +1,49 @@
+[Info]
+Name="bola"
+DisplayName="Bola"
+VersionDate=04,28,2004
+MugenVersion=04,14,2001
+Author="vib"
+pal.defaults = 1,4,5,6,3,2,7,8,9,10,11,12
+
+[Files]
+;;; programacao ;;;
+cmd=prog/bola.cmd      ; comandos
+cns=prog/bola.cns      ; constantes
+
+stcommon=common1.cns   ; staetes comuns entre todos chars
+
+st=prog/normal.sts     ; states basicos e ataques normais
+st1=prog/especial.sts  ; states dos ataques especiais
+st2=prog/hiper.sts     ; states dos hipers
+st3=prog/ele.sts       ; states dos -e , states 71xx
+st4=prog/over.sts      ; overriden states do common1.cns
+st5=prog/ss.sts        ; special states , -2 e -3
+st6=prog/intro.sts     ; intro poses
+st7=prog/win.sts       ; win poses
+
+;;; dados ;;;
+sprite=dados/bola.sff  ; sprites
+anim=dados/bola.air    ; animacoes
+sound=dados/bola.snd   ; som
+
+;;; palhetas ;;;
+;tem varias palhetas no diretorio PAL .. mas soh algumas estaum sendo 
+; usadas pq naum taum mto boas .. se vc quiser use-as
+pal1=pal/bola1.act
+pal2=pal/preto.act
+pal3=pal/amarelo.act
+pal4=pal/red4.act
+pal5=pal/verde.act
+pal6=pal/blue.act
+pal7=pal/iris.act
+pal8=pal/mengo.act
+pal9=pal/vento2.act
+pal10=pal/psi.act
+pal11=pal/gelo.act
+pal12=pal/rad.act
+
+; Arcade mode
+[Arcade]
+intro.storyboard = strbrd/intro.def
+ending.storyboard = strbrd/fim.def

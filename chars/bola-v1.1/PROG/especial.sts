@@ -1,0 +1,923 @@
+; BOOOLAAAAAAAAAAA
+;
+
+;---------------------------------------------------------------------------
+; PUFT
+[Statedef 1000]
+type    = S
+movetype= A
+physics = S
+juggle  = 4
+poweradd= 110
+anim = 1000
+ctrl = 0
+sprpriority = 2
+
+[State 1000, -ele se quebrou defesa]
+type = VarAdd
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+v = 20
+value = -1
+
+[state 1000, -level som]
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+type = playsnd
+value = F20, 0
+channel = 1
+freqmul = 1.5
+volume = 50
+
+[State 1000, 5]
+type = HitDef
+trigger1 = AnimElemNo(0) = [4,19]
+attr = S, SA
+animtype  = Hard
+damage    = 2+var(30)*3, 1+var(30)*2
+priority  = 3+var(30)*2
+guardflag = MA
+pausetime = 0,15
+sparkno = ifelse(!(Time%3),2,200)
+guard.sparkno = ifelse(!(Time%3),40,200)
+sparkxy = -10 +30*MoveGuarded,-60
+hitsound   = 5,2+var(30)
+guardsound = 6,0
+ground.type = Low
+ground.slidetime = 12
+ground.hittime  = 15
+ground.velocity = -4,-3.5
+guard.velocity = -2
+air.velocity = -4,-3
+fall = 1
+fall.recover = 1
+;givepower = 0
+
+[State 1000, 6]
+type = PosAdd
+trigger1 = AnimElemNo(0) = [4,19]
+x = 12 -var(30)*5
+
+[State 1000, som]
+type = playsnd
+trigger1 = AnimElemNo(0) = [4,19]
+value = 0,0
+freqmul = 1-var(30)*0.2
+
+[State 1000, 7]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+;---------------------------------------------------------------------------
+; ESPINHO
+[Statedef 1100]
+type    = U
+movetype= A
+physics = N
+juggle  = 4
+facep2 = 1
+poweradd= 80+var(30)*20
+anim = 1100
+ctrl = 0
+sprpriority = 3
+
+[State 1100, -ele se quebrou defesa]
+type = VarAdd
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+v = 20
+value = -1
+
+[state 1100, -level som]
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+type = playsnd
+value = F20, 0
+channel = 1
+freqmul = 1.5
+volume = 50
+
+[State 1100, velset]
+type = velset
+trigger1 = time = 0
+x = 0
+y = 0
+
+[State 1100, anim]
+type = changeanim
+trigger1 = time = 0
+trigger1 = var(30)
+value = 1101
+
+[State 1100, som]
+type = playsnd
+trigger1 = time = 0
+value = 7,1
+freqmul = 1.1-var(30)*0.2
+
+[State 1100, hitdef1]
+type = HitDef
+trigger1 = p2dist x != 0
+trigger1 = animelemno(0) = 2
+attr = S, SA
+animtype  = Medium
+damage    = 20+var(30)*20, 8+var(30)*15
+priority  = 2+var(30)*3
+guardflag = MA
+pausetime = 5+var(30)*10,5+var(30)*5
+sparkno = 2
+guard.sparkno = 40
+sparkxy = 0,floor(p2dist y -60)
+hitsound   = 5,2+var(30)*2
+guardsound = 6,0
+ground.type = Low
+ground.slidetime = 12
+ground.hittime  = 18
+;hitonce = 1
+;ground.velocity = -(p2dist x)*0.05 , (p2dist y)*0.05
+
+;;;; HUHU !! MAXIMILIAN JENUS RLZ !! ;;;;
+ground.velocity = -cos(atan(p2dist y/p2dist x))*5 , sin(atan(p2dist y/p2dist x))*5
+guard.velocity = -cos(atan(p2dist y/p2dist x))*2
+air.velocity = -cos(atan(p2dist y/p2dist x))*5 , sin(atan(p2dist y/p2dist x))*5
+airguard.velocity = -cos(atan(p2dist y/p2dist x))*2 , sin(atan(p2dist y/p2dist x))*2
+
+;sqrt(1/((p2dist y)/(p2dist x)**2))
+fall = var(30)
+fall.recover = 1
+;givepower = 0
+
+[State 1100, hitdef2]
+type = HitDef
+trigger1 = p2dist x = 0
+trigger1 = animelemno(0) = 2
+attr = S, SA
+animtype  = Medium
+damage    = 20+var(30)*20, 8+var(30)*15
+priority  = 2+var(30)*3
+guardflag = MA
+pausetime = 5+var(30)*10,5+var(30)*5
+sparkno = 2
+guard.sparkno = 40
+sparkxy = 0,floor(p2dist y -60)
+hitsound   = 5,2+var(30)*2
+guardsound = 6,0
+ground.type = Low
+ground.slidetime = 12
+ground.hittime  = 18
+ground.velocity = -cos(atan(p2dist y))*5 , sin(atan(p2dist y))*5
+guard.velocity = -cos(atan(p2dist y))*2
+air.velocity = -cos(atan(p2dist y))*5 , sin(atan(p2dist y))*5
+airguard.velocity = -cos(atan(p2dist y))*2 , sin(atan(p2dist y))*2
+fall = var(30)
+fall.recover = 1
+;givepower = 0
+
+[State 1100, cai]
+type = null; targetvelset
+trigger1 = 0;movecontact
+persistent = 0
+x = -cos(atan(p2dist y/p2dist x))*5 
+y = sin(atan(p2dist y/p2dist x))*5
+
+[State 1100, cai]
+type = gravity
+trigger1 = animelemno(0) > 4
+trigger1 = statetype = A
+trigger1 = pos y < -5
+
+[State 1100, fim ar]
+type = ChangeState
+trigger1 = AnimTime = 0
+trigger1 = statetype = A
+value = prevstateno
+ctrl = 1
+
+[State 1100, fim chao]
+type = ChangeState
+trigger1 = AnimTime = 0
+trigger1 = statetype != A
+trigger2 = pos y > -10
+trigger2 = statetype = A
+value = (statetype=A)*50
+ctrl = 1
+
+;---------------------------------------------------------------------------
+; TELEPORT
+[Statedef 1200]
+type    = A
+movetype= I
+physics = N
+poweradd= -1000
+;anim = 0
+ctrl = 0
+;velset = vel x /4,vel y /4
+sprpriority = 2
+
+[State 1200, -ele se quebrou defesa]
+type = VarAdd
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+v = 20
+value = -1
+
+[state 1200, -level som]
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+type = playsnd
+value = F20, 0
+channel = 1
+freqmul = 1.5
+volume = 50
+
+[state 1200, iiirrhhhhhh!!]
+type = velmul
+trigger1 = time = 10
+x = .3
+y = .3
+
+[state 1200, reseta x/y]
+type = varset
+trigger1 = !time
+var(11) = var(12) := 0
+
+[state 1200, X!!!]
+type = varadd
+triggerall = !var(55)
+trigger1 = time<10
+var(11) = (command="holdfwd")*20-(command="holdback")*20
+
+[state 1200, Y!!!]
+type = varadd
+triggerall = !var(55)
+trigger1 = time<10
+var(12) = (command="holddown")*10-(command="holdup")*10*(pos y+var(12)>-200)
+
+[State 1200, fora]
+type = ScreenBound
+trigger1 = 1;time>10
+;value = 0
+movecamera = 1,1
+
+[state 1200, AAAA]
+type = posadd
+trigger1 = time = 11
+x = var(11)
+y =ifelse(pos y + var(12) < 0 ,var(12),-pos y)
+
+[state 1200, BEEEE]
+type = assertspecial
+trigger1 = time = [12,17]
+flag = invisible
+
+[state 1200, BEEEE.5]
+type = nothitby
+trigger1 = time < 10
+trigger1 = time = [12,17]
+value = SCA
+time = 1
+
+[state 1200, CEEEEEE]
+type = playsnd
+trigger1 = time = 11
+value = 7,0
+freqmul = 2
+
+[State 1200, DEEEEEEEEE]
+type = AfterImage
+trigger1 = time = 10
+time = 20
+length = 20
+palbright = 30, 30, 30
+palcontrast = 256, 256, 256
+paladd = -15, -15, -15
+palmul = 1 , 1 ,1
+trans = add
+timegap = 1
+framegap = 1
+persistent = 0
+
+[State 1200, EEEEEEEEE]
+type = ChangeAnim
+trigger1 = time>10
+value = anim
+elem = animelemno(0)
+
+[State 1200, freeeeze !!]
+type = PosFreeze
+trigger1 = time>10
+
+[State 1200, sobe]
+trigger1 = pos y > 0
+type = posset
+y = 0
+
+[State 1200, cooldown var16]
+type = null;VarSet
+trigger1 = !time
+v = 16
+value = 60*2
+
+[State 1200, fui]
+type = ChangeState
+trigger1 = time > 15
+value = 0+50*(statetype=A)
+ctrl = 1
+
+;---------------------------------------------------------------------------
+; Flash
+[Statedef 1210]
+type    = S
+movetype= I
+physics = S
+poweradd= 0
+anim = 195
+ctrl = 0
+
+[State 1200, -ele se quebrou defesa]
+type = VarAdd
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+v = 20
+value = -1
+
+[state 1200, -level som]
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+type = playsnd
+value = F20, 0
+channel = 1
+freqmul = 1.5
+volume = 50
+
+[State 1210, cooldown var17]
+type = VarSet
+trigger1 = !time
+v = 17
+value = 60*1
+
+[State 1210, pera]
+type = ChangeAnim
+trigger1 = AnimTime = 0
+trigger1 = anim = 195
+value = 1210
+elem = 0
+
+[State 1210, ascende]
+type = PalFx
+trigger1 = animelemno(0) < 4
+trigger1 = anim = 195
+time = 2
+add = 10*time,10*time,10*time
+
+[State 1210, ascende]
+type = AllPalFx
+trigger1 = animelemno(0) >= 4
+trigger1 = anim = 195
+trigger1 = ( var(12):=(300-20*animelemtime(4)) ) > 0
+time = 2
+add = var(12),var(12),var(12)
+
+[State 1210, machuca]
+type = Projectile
+trigger1 = animelemtime(4) = 0
+trigger1 = anim = 195
+projid = 1210
+projanim = 7010
+projremovetime = 20
+postype = back
+;hitdef
+attr = S, SP
+hitflag = M-
+damage = 10
+p2stateno = 12110
+sparkno = -1
+getpower = 0
+;givepower = 0
+kill = 0
+
+[State 1210, var .. timer set]
+type = VarAdd
+trigger1 = projhit(1211) = 1 , =1
+trigger1 = var(13)<700
+v = 13
+;value = 60*4
+value = 60*6
+ignorehitpause = 1
+
+[State 1210, som]
+type = PlaySnd
+trigger1 = animelemtime(4) = 0
+trigger1 = anim = 195
+freqmul = 1.8
+value = 0,3
+volume = 50+var(20)*10
+ignorehitpause = 1
+
+;;;;CRIA FLASH HELPER
+[State 1211, mascara]
+trigger1 = projhit(1211) = 1 , =1
+trigger1 = !numhelper(1211)
+type = Helper
+name = "máscara"
+ID = 1211
+pos = 0,(enemy(0), const(size.head.pos.y))-10
+postype = p2
+facing = 1
+stateno = 1212
+ownpal = 1
+
+size.xscale = 0.2
+size.yscale = 0.2
+size.ground.back = 1
+size.ground.front = 1
+size.air.back = 1
+size.air.front = 1
+size.height = 1
+size.proj.doscale = 1
+size.head.pos = 1, 1
+size.mid.pos = 1, 1
+size.shadowoffset = 0
+;;;;;;;;;;;;;;;;
+
+[State 1210, volta]
+type = ChangeState
+trigger1 = AnimTime = 0
+trigger1 = anim=1210
+value = 0
+ctrl = 1
+
+;;;;;;;;;;;;; Flash p2 state
+[Statedef 12110]
+type    = U
+movetype= H
+physics = N
+poweradd= 0
+velset = 0,0
+ctrl = 0
+
+[State 1211, oolééé]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
+ignorehitpause = 1
+
+[State 1211, pos]
+type = PosSet
+trigger1 = !time
+trigger1 = pos y > 0
+y = 0
+
+[State 1211, ascende]
+type = PalFx
+trigger1 = !time
+time = 30
+sinadd = 100,100,100,60
+
+[State 1211, anim]
+type = ChangeAnim2
+trigger1 = !time
+value = 1211
+
+[State 1211, volta]
+type = SelfState
+trigger1 = AnimTime = 0
+value = 0+50*(statetype=A)
+ctrl = 1
+
+;;;;;;;;;;;;;;;;; FLASH HELPER
+[Statedef 1212]
+type    = A
+movetype= I
+physics = N
+velset = 0,0
+ctrl = 0
+anim  = 1212
+sprpriority = 5
+
+[State 1212, anim]
+type = PosSet
+trigger1 = 1
+x = enemy(0), pos x + ( enemy(0), const(size.head.pos.x) + 5 )* (enemy(0), facing) ;enemy(0), pos x
+y = enemy(0), pos y + enemy(0), const(size.head.pos.y) + 10
+
+[State 1212, -sombra]
+type = AssertSpecial
+trigger1 = 1
+flag = noshadow
+
+[State 1212, paleta 1/3]
+type = VarSet
+triggerall = !time
+trigger1 = root, palno = 4
+trigger2 = root, palno = 5
+trigger3 = root, palno = 6
+;trigger4 = root, palno = 2
+v = 2
+value = 1
+
+[State 1212, paleta 0]
+type = VarSet
+triggerall = !time
+trigger1 = root, palno = 2
+v = 2
+value = 2
+
+[State 1212, brilho]
+type = VarSet
+trigger1 = 1
+v = 0
+value = floor( -200 + (root, var(13)/7)*2*(-(var(2)=1)*.5-(var(2)=2)*.35+1) +150*(var(2)!=0) )
+
+[State 1212, contraste]
+type = VarSet
+trigger1 = 1
+v = 1
+value = 256*2
+
+[State 1500, apaga]
+type = PalFx
+trigger1 = 1
+time = 2
+add = var(0),var(0),var(0)
+mul = var(1),var(1),var(1)
+color = 0
+
+[State 1212, AAAAAAAAAAARRGH!!]
+type = DestroySelf
+trigger1 = root, var(13) = 0
+
+
+;---------------------------------------------------------------------------
+; Quick Attack
+[Statedef 1220]
+type    = S
+movetype= A
+physics = N
+poweradd= 30
+anim = 1220
+ctrl = 0
+velset = 0
+
+[State 1220, -ele se quebrou defesa]
+type = VarAdd
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+v = 20
+value = -1
+
+[state 1220, -level som]
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+type = playsnd
+value = F20, 0
+channel = 1
+freqmul = 1.5
+volume = 50
+
+[State 1220, som]
+type = PlaySnd
+trigger1 = !time
+freqmul = 1.4
+value = 0,1+var(30)
+volume = 50
+
+[State 1220, width]
+type = Width
+trigger1 = AnimElemTime(7) < 10
+value = -10 + AnimElemTime(7)
+
+[State 1220, afterimage]
+type = afterimage
+trigger1 = !time
+time = 5+var(30)*10
+length = 10
+palbright = 0, 0, 0
+palcontrast = 256, 256, 256
+paladd = -30, -30, -30
+palmul = 1 , 1 ,1
+trans = add
+timegap = 1
+framegap = 1
+
+[State 1220, corre]
+type = VelSet
+trigger1 = !time
+x = 40 -var(30)*25
+
+[State 1220, breca]
+type = VelMul
+trigger1 = time>var(30)*4
+x = .5 +var(30)*.3
+
+[State 1220, hitdef]
+type = HitDef
+trigger1 = !time
+attr = S, SA
+animtype  = Light
+damage    = 10,1
+priority  = 1
+guardflag = MA
+pausetime = 5,5
+hittime = 5
+sparkno = 2
+guard.sparkno = 40
+sparkxy = 0,-50
+hitsound   = 5,2
+guardsound = 6,0
+ground.type = Low
+ground.slidetime = 12
+ground.hittime  = 18
+ground.velocity = -2
+guard.velocity = -1
+air.velocity = -1,-1
+airguard.velocity = -.5,-.5
+;givepower = 0
+
+[State 1220, volta]
+type = ChangeState
+trigger1 = !AnimTime
+value = 0
+ctrl = 1
+
+;---------------------------------------------------------------------------
+; Recovery
+[Statedef 1500]
+type    = S
+movetype= I
+physics = S
+poweradd= 0
+anim = 195
+ctrl = 0
+
+[State 1500, LIFE ooooooh liife]
+type = LifeAdd
+trigger1 = animelemtime(5) = 0
+trigger1 = anim = 195
+value = 12+var(20)*4
+
+[State 1500, -power]
+type = PowerAdd
+trigger1 = animelemtime(5) = 0
+trigger1 = anim = 195
+value = floor(-100*(1-var(20)*.1))
+
+[State 1500, ascende]
+type = PalFx
+;trigger1 = animelemno(0) = [4,6]
+trigger1 = !animelemtime(4)
+trigger1 = anim = 195
+;time = 2
+;add = 5*animelemtime(4),8*animelemtime(4),5*animelemtime(4)
+time = 20
+sinadd = 40,120,40,40
+
+[State 1500, wuup]
+type = PlaySnd
+trigger1 = AnimElemTime(5) = 0
+trigger1 = anim = 195
+value = 7,0
+freqmul = .9-var(20)*.02
+
+[State 1500, pera]
+type = ChangeAnim
+trigger1 = AnimTime = 0
+trigger1 = anim = 195
+value = 1210
+elem = 0
+
+[State 1500, volta]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+;---------------------------------------------------------------------------
+; EarthQuake
+[Statedef 1600]
+type    = A
+movetype= A
+physics = N
+poweradd= 90
+anim = 41
+velset = 0,0
+ctrl = 0
+
+[State 1600, -ele se quebrou defesa]
+type = VarAdd
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+v = 20
+value = -1
+
+[state 1600, -level som]
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+type = playsnd
+value = F20, 0
+channel = 1
+freqmul = 1.5
+volume = 50
+
+[State 1600, desce]
+type = VelSet
+trigger1 = anim = 41
+trigger1 = time = 20
+y = 20
+
+[State 1600, afterimage]
+type = afterimage
+trigger1 = anim = 41
+trigger1 = time = 20
+time = -ceil(pos y/20)+5
+length = 10
+palbright = 0, 0, 0
+palcontrast = 256, 256, 256
+paladd = -30, -30, -30
+palmul = 1 , 1 ,1
+trans = add
+timegap = 1
+framegap = 1
+
+[State 1600, treme]
+type = EnvShake
+trigger1 = pos y >= 0 
+trigger1 = anim = 41
+time = 20+var(20)*5
+freq = 60-var(20)*10
+ampl = -6-var(20)*2
+
+[State 1600, machuca]
+type = Projectile
+trigger1 = pos y >= 0 
+trigger1 = anim = 41
+projid = 7016
+projanim = 7016
+projremovetime = 5
+postype = back
+;hitdef
+attr = C, SP
+hitflag = MFD
+affectteam = B
+animtype = up;hard
+;damage = floor( 60*(var(20)*.5+1+(palno=4)*.5) )
+damage = floor( 40*(var(20)*.5 +1))
+sparkno = -1
+ground.velocity =  -1 , -8-var(20)*2
+down.velocity =  -.6 , -5-var(20)*1
+fall = 1
+fall.damage = 10+5*var(20)
+fall.recovertime = 25+var(20)*15
+
+[State 1600, para]
+type = VelSet
+trigger1 = pos y >= 0 
+trigger1 = anim = 41
+y = 0
+
+[State 1600, para e volta]
+type = posset
+trigger1 = pos y >= 0 
+trigger1 = anim = 41
+y = 0
+
+[State 1600, BUM]
+type = playsnd
+trigger1 = pos y >= 0 
+trigger1 = anim = 41
+value = F5,4
+freqmul = 0.60-var(20)*.1
+volume = 100
+ignorehitpause = 1
+
+[State 1600, pousa]
+type = ChangeAnim
+trigger1 = pos y >= 0 
+trigger1 = anim = 41
+value = 1647
+
+[State 1600, volta]
+type = ChangeState
+trigger1 = AnimTime = 0
+trigger1 = anim = 1647
+value = 0
+ctrl = 1
+
+;---------------------------------------------------------------------------
+; Double Team
+[Statedef 1700]
+type    = S
+movetype= I
+physics = N
+poweradd= 50
+anim = 41
+velset = 0,0
+ctrl = 0
+
+[State 1700, -ele se quebrou defesa]
+type = VarAdd
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+v = 20
+value = -1
+
+[state 1700, -level som]
+trigger1 = PrevStateNo = [150,152]
+trigger1 = !Time
+type = playsnd
+value = F20, 0
+channel = 1
+freqmul = 1.5
+volume = 50
+
+[State 1700, reseta var do comando]
+type = VarSet
+trigger1 = !time
+v = 11
+value = 0
+
+[State 1700, seta var do comando]
+type = VarSet
+triggerall = !var(55) || (var(2) = [1701,1702])
+triggerall = command = "xy" || (var(2) = [1701,1702])
+triggerall = time = [1,30]
+trigger1 = !var(11)
+v = 11
+value = 1 -((command = "holdback" && !var(55)) || var(2) = 1702)*2 + ((command != "holdback" && command != "holdfwd" && !var(55))  || var(2) = 1703)
+;1700 nao repete
+;1701 repete frente
+;1702 repete tras
+;1703 repete meio
+
+[State 1700, ôô ô]
+type = PlayerPush
+trigger1 = time <= 30+30*(var(11)!=0)
+value = 0
+
+[State 1700, oolééé]
+type = NotHitBy
+trigger1 = time<40 +30*(var(11)!=0)
+trigger1 = time
+time = 1
+value = SCA
+
+[State 1700, ScreenBound]
+type = ScreenBound
+trigger1 = time<=30+30*(var(11)!=0)
+value = 0
+movecamera = time>=20+30*(var(11)!=0) , 1
+
+[State 1700, offset]
+type = PosSet
+trigger1 = time<=30+30*(var(11)!=0)
+x = pos x + sin(time*pi/30)*200*((time%2)*2-1)
+
+[State 1700, pos]
+type = PosAdd
+trigger1 = time = [30,60]
+trigger1 = var(11)!=2
+x = var(11)*6
+
+[State 1700, som]
+type = playsnd
+trigger1 = time<=30+30*(var(11)!=0)
+trigger1 = time%8=0
+value = 0,1
+freqmul = 1-abs(sin(time*pi/30))*.2
+
+[State 1700, pera]
+type = ChangeAnim
+trigger1 = time = 30
+trigger1 = var(11)=0
+trigger2 = time = 60
+value = 41*(var(11)!=0 && time=30)
+elem = 5 -5*(var(11)!=0 && time=30)
+
+[State 1700, cooldown var16]
+type = VarSet
+trigger1 = !time
+v = 16
+value = 60*2
+
+[State 1700, volta]
+type = ChangeState
+;trigger1 = AnimTime = 0
+trigger1 = anim = 0
+value = 0
+ctrl = 1
+
+
+
+
+
+
+
+
+
+
+;;
+;;
+

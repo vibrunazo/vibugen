@@ -1,0 +1,466 @@
+;;
+; BOLA
+;
+; intro pose states
+; poses de apresentação
+; 
+;
+;
+
+;---------------------------------------------------------------------------
+; Intro state decider
+[Statedef 190]
+type = S
+
+[State 190, ken by riba]
+type = ChangeState
+trigger1 = p2name = "Pocket Ken by Ribeiro"
+trigger1 = enemynear(0), authorname = "Ribeiro"
+trigger1 = !Time
+value = 6002
+
+[State 190, kfm]
+type = ChangeState
+trigger1 = p2name = "Kung Fu Man" || p2name = "Super Kung Fu Man"
+trigger1 = enemynear(0), authorname = "Elecbyte"
+trigger1 = !Time
+value = 6000
+
+[State 190, setsuna]
+type = ChangeState
+trigger1 = p2name = "Setsuna"
+trigger1 = enemynear(0), authorname = "Orochi Herman"
+trigger1 = !Time
+value = 6001
+
+[State 190, 1]
+type = ChangeState
+trigger1 = !Time
+value = 191+floor(random*.002)
+;---------------------------------------------------------------------------
+; Introduction ;1 arrasta
+[Statedef 191]
+type = S
+ctrl = 0
+anim = 190
+velset = 0,0
+
+[State 191, 1] ;Freeze animation until PreIntro is over
+type = ChangeAnim
+trigger1 = RoundState = 0
+value = 190
+
+[State 191, 2] ;Assert this until you want "round 1, fight" to begin
+type = AssertSpecial
+trigger1 = 1
+flag = Intro
+
+[State 191, 4] ;Change to stand state
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+
+;---------------------------------------------------------------------------
+; Introduction pulando 192
+[Statedef 192]
+type = A
+ctrl = 0
+physics = N
+
+[State 192, 1] ;Freeze animation until PreIntro is over
+type = ChangeAnim
+trigger1 = numhelper
+value = 0
+elem = 4
+
+[State 192, nothit]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+
+[State 192, 2] ;Assert this until you want "round 1, fight" to begin
+type = AssertSpecial
+trigger1 = 1
+flag = Intro
+
+[State 192, helper]
+trigger1 = RoundState = 0
+trigger1 = !numhelper
+persistent = 0
+type = Helper
+helpertype = normal
+name = "oh yeaaaaah"
+ID = 6102
+pos = -90,0
+postype = p1
+facing = 1
+stateno = 6102
+keyctrl = 0
+ownpal = 0
+supermovetime = 0
+pausemovetime = 0
+
+[State 192, 2]
+type = AssertSpecial
+trigger1 = time<90
+flag = Invisible
+
+[State 192, 4] ;Change to stand state
+type = ChangeState
+trigger1 = RoundState != 0
+trigger1 = !numhelper
+value = 0
+
+; Introduction pulando .. helper 6102
+[Statedef 6102]
+type = A
+ctrl = 0
+physics = N
+
+[State 6102, 1] ;Freeze animation until PreIntro is over
+type = ChangeAnim
+trigger1 = 0;RoundState = 0
+trigger2 = time%30=0
+trigger2 = time<110
+value = 6102
+
+[State 6102, Snd 1]
+type = PlaySnd
+trigger1 = time%30=0
+trigger1 = time<110
+value = 7,0
+freqmul = 1-(time=90)*.2
+
+[State 6102, pula]
+type = Posset
+trigger1 = time <= 90
+;x = 0
+y = -abs(sin(time*pi/30))*20 *(time != 90)
+
+[State 6102, pula]
+type = PosAdd
+trigger1 = time <= 90
+x = 1
+
+[State 6102, 4] ;Change to stand state
+type = DestroySelf
+trigger1 = time = 90
+value = 0
+
+; p1 state
+
+;---------------------------------------------------------------------------
+; Introduction xkfm
+[Statedef 6000]
+type = S
+ctrl = 0
+;velset = -4.2, -7
+
+[State 6000, 2] ;Assert this until you want "round 1, fight" to begin
+type = AssertSpecial
+trigger1 = 1
+flag = Intro
+
+[State 6000, inv]
+type = AssertSpecial
+trigger1 = time < 114
+flag = Invisible
+
+[State 6000, levanta]
+type = Changeanim
+trigger1 = time = 113
+value = 192
+
+[State 6000, Wood 1]
+type = Explod
+trigger1 = RoundState != 0
+persistent = 0
+anim = 43
+postype = p2
+pos = 260, -90 +48
+velocity = -4.2, -7
+accel = 0, .32
+removetime = 48
+sprpriority = 5
+shadow = -1
+
+[State 6000, 4] ;Change to stand state
+type = ChangeState
+trigger1 = !numexplod
+trigger1 = RoundState != 0
+trigger1 = !animtime
+value = 0
+
+[State 6000, Wood 2]
+type = Explod
+trigger1 = enemynear(0), AnimElemTime(7) = 1
+anim = 42
+postype = p2
+pos = 60, -70 +48
+velocity = 2, -4
+accel = 0, .32
+removetime = 36
+sprpriority = 5
+shadow = -1
+
+[State 6000, pof]
+type = Explod
+trigger1 = enemynear(0), AnimElemTime(7) = 1
+anim = F0
+postype = p2
+pos = 60, -70
+sprpriority =6
+
+[State 6000, Snd 1]
+type = PlaySnd
+trigger1 = enemynear(0), AnimElem = 7
+value = 7,0
+;volume = -40
+freqmul = 1.1
+
+[State 6000, fumaça]
+type = MakeDust
+trigger1 = time=[112,114]
+
+[State 6000, Snd 2]
+type = PlaySnd
+trigger1 = time=113;enemynear(0), AnimElemTime(7) = 3
+value = 7,0
+volume = -20
+freqmul = .9
+
+
+;---------------------------------------------------------------------------
+; Introduction x setsuna by orochi herman
+[Statedef 6001]
+type = S
+ctrl = 0
+
+[State 6001, 2] ;Assert this until you want "round 1, fight" to begin
+type = AssertSpecial
+trigger1 = 1
+flag = Intro
+
+[State 6001, inv]
+type = AssertSpecial
+trigger1 = numhelper
+trigger2 = time < 60
+flag = Invisible
+
+[State 6001, anim]
+type = ChangeAnim
+trigger1 = numhelper
+trigger2 = time<60
+value = 192
+
+[State 6001, 4] ;Change to stand state
+type = ChangeState
+trigger1 = !numhelper
+trigger1 = time>90
+trigger1 = !animtime
+value = 0
+
+[State 6001, helper]
+trigger1 = !numhelper
+trigger1 = time = 20
+persistent = 0
+type = Helper
+helpertype = normal
+name = "flop flop flop flop flop"
+ID = 6101
+pos = 0,-350
+postype = p1
+facing = 1
+stateno = 6101
+keyctrl = 0
+ownpal = 0
+supermovetime = 0
+pausemovetime = 0
+
+;helper
+[Statedef 6101]
+type = A
+ctrl = 0
+anim = 6101
+
+[State 6101, 4]
+type = ChangeAnim
+trigger1 = time<100
+value = 6101
+
+[State 6101, 4]
+type = VelSet
+trigger1 = time=0
+y = 2
+
+[State 6101, 4]
+type = VelAdd
+trigger1 = time>100
+y = -.013
+
+[State 6101, 4]
+type = DisplayToClipboard
+trigger1 = 1
+text = "%f"
+params = pos y
+
+[State 6101, 4] ;Change to stand state
+type = DestroySelf
+trigger1 = pos y > 0
+
+
+;---------------------------------------------------------------------------
+; Introduction x pocket ken by ribeiro
+[Statedef 6002]
+type = S
+ctrl = 0
+
+[State 6002, 2] ;Assert this until you want "round 1, fight" to begin
+type = AssertSpecial
+trigger1 = 1
+flag = Intro
+
+[State 6002, anim]
+type = ChangeAnim
+trigger1 = !roundstate
+value = 0
+
+[State 6002, var11x]
+type = VarSet
+trigger1 = !roundstate
+v = 11
+value = pos x
+persistent = 0
+
+[State 6002, var12y]
+type = VarSet
+trigger1 = !roundstate
+v = 12
+value = pos y
+persistent = 0
+
+[State 6002, posset]
+type = PosSet
+trigger1 = !roundstate
+x = (enemynear(0), pos x) - 100
+
+[State 6002, posset]
+type = PosSet
+trigger1 = time > 100
+x = var(11)
+y = var(12)
+
+[State 6002, inv]
+type = AssertSpecial
+trigger1 = time > 100
+trigger1 = time < 250
+flag = Invisible
+
+[State 6002, 4]
+type = playsnd
+trigger1 = !numhelper
+trigger1 = time>130
+value = 7,0
+freqmul = .8
+
+[State 6002, 4] ;Change to stand state
+type = ChangeState
+trigger1 = !numhelper
+trigger1 = time>130
+value = 0
+
+[State 6002, helper]
+trigger1 = !numhelper
+trigger1 = time = 100
+persistent = 0
+type = Helper
+helpertype = normal
+name = "iihh .. eee é GOOOOOOOOOOOOOOOOLL"
+ID = 6100
+pos = 0,0
+postype = p1
+facing = 1
+stateno = 6100
+keyctrl = 0
+ownpal = 0
+supermovetime = 0
+pausemovetime = 0
+
+;helper
+[Statedef 6100]
+type = A
+ctrl = 0
+anim = 6101
+
+[State 6100, som]
+type = playsnd
+trigger1 = !time
+value = 7,0
+
+[State 6100, 4]
+type = ChangeAnim
+trigger1 = !time
+value = 43
+
+[State 6100, 4]
+type = VelSet
+trigger1 = !time
+x = -5
+y = -5
+
+[State 6100, 4]
+type = PosSet
+trigger1 = time = 100
+x = parent, var(11) + 250
+y = parent, var(12) -125
+
+[State 6100, 4]
+type = VelSet
+trigger1 = time = 100
+x = -5
+y = 0
+
+[State 6100, 4]
+type = ChangeAnim
+trigger1 = time = 100
+value = 43
+elem = 3
+
+[State 6100, 4]
+type = VelAdd
+trigger1 = 1
+y = .1
+
+[State 6100, 4]
+type = DisplayToClipboard
+trigger1 = 1
+text = "%f, %f"
+params = pos x, pos y
+
+[State 6100, 4] ;Change to stand state
+type = DestroySelf
+trigger1 = time > 150
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+;
+;
+;
+;
+;
+;
+;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

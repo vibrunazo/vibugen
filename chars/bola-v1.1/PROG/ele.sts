@@ -1,0 +1,366 @@
+; ------------------------------------- atomu
+; IDs 
+; l:1 11
+; l:2 21 , 22
+; l:3 31 , 32 , 33
+; ks (constantes)
+; i1:  ID
+; i2:  nivel
+; i3:  numero de x pra muda o priority
+;      l:1=5 , l:2=3 , l:3=2
+; i4:  velocidade do -e normal
+;      l:1=10 , l:2=10 , l:3=10
+; i5:  velocidade do -e rapido
+;      l:1=30 , l:2=30 , l:3=30
+; vars
+; i21: x do -e
+; i22: y do -e
+; i23: lup (0-60)
+; i24: sprprt -3 ou 7
+; i28: holdstart p/ vel -e
+; i29: vel -e
+;-------------
+[Statedef 7100]
+type    = S
+movetype= I
+physics = N
+juggle  = 0
+poweradd= 0
+anim = 7100
+ctrl = 0
+sprpriority = 4
+
+;------------- vars do id
+[State 7100, k do ID11]
+trigger1 = IsHelper(11)
+type = VarSet
+v = 1
+value = 11
+
+[State 7100, k do ID21]
+trigger1 = IsHelper(21)
+type = VarSet
+v = 1
+value = 21
+
+[State 7100, k do ID22]
+trigger1 = IsHelper(22)
+type = VarSet
+v = 1
+value = 22
+
+[State 7100, k do ID31]
+trigger1 = IsHelper(31)
+type = VarSet
+v = 1
+value = 31
+
+[State 7100, k do ID32]
+trigger1 = IsHelper(32)
+type = VarSet
+v = 1
+value = 32
+
+[State 7100, k do ID33]
+trigger1 = IsHelper(33)
+type = VarSet
+v = 1
+value = 33
+
+;------------------------
+[State 7100, k do nivel]
+trigger1 = Time = 0
+type = VarSet
+v = 2
+value = floor(var(1)/10)
+;---------------ks do spr
+[State 7100, spr do l:1]
+trigger1 = Time = 0
+trigger1 = var(2) = 1
+type = VarSet
+v = 3
+value = 5
+
+[State 7100, spr do l:2]
+trigger1 = Time = 0
+trigger1 = var(2) = 2
+type = VarSet
+v = 3
+value = 3
+
+[State 7100, spr do l:3]
+trigger1 = Time = 0
+trigger1 = var(2) = 3
+type = VarSet
+v = 3
+value = 2
+
+[State 7100, spr etc]
+trigger1 = Time = 0
+trigger1 = var(2) != [1,3]
+type = VarSet
+v = 3
+value = 1
+;---------------ks da vel normal
+[State 7100, kvel1]
+trigger1 = Time = 0
+trigger1 = var(2) = 1
+type = VarSet
+v = 4
+value = 10
+
+[State 7100, kvel2]
+trigger1 = Time = 0
+trigger1 = var(2) = 2
+type = VarSet
+v = 4
+value = 10
+
+[State 7100, kvel3]
+trigger1 = Time = 0
+trigger1 = var(2) = 3
+type = VarSet
+v = 4
+value = 10
+;---------- vel rapido
+[State 7100, kvelr1]
+trigger1 = Time = 0
+trigger1 = var(2) = 1
+type = VarSet
+v = 5
+value = 20
+
+[State 7100, kvelr2]
+trigger1 = Time = 0
+trigger1 = var(2) = 2
+type = VarSet
+v = 5
+value = 30
+
+[State 7100, kvelr3]
+trigger1 = Time = 0
+trigger1 = var(2) = 3
+type = VarSet
+v = 5
+value = 30
+
+
+;- morre qndo criado nivel maior -;
+[State 7100, morre]
+trigger1 = floor(var(1)/10) != parent,var(20)    ;meu level != level pai
+trigger1 = parent,var(20) = parent,var(21)    ;eletron criado
+trigger2 = (parent,var(21)=[4,10] ) ;;&& (id != 41)    ;pai mandou
+trigger3 = parent, var(20) != var(2)   ;level atual != level helper
+type = DestroySelf
+
+[State 7100, -sombra]
+trigger1 = 1
+type = AssertSpecial
+flag = noshadow
+
+[State 7100, vel prep rap1]
+trigger1 = parent, stateno != 195
+trigger1 = parent, AnimElemNo(0) != [2,6]
+type = VarSet
+v = 28
+value = 0
+
+[State 7100, vel prep rap2]
+trigger1 = parent, stateno = 195
+trigger1 = parent, AnimElemNo(0) = [2,6]
+type = VarAdd
+v = 28
+value = 1
+
+[State 7100, vel set normal]
+trigger1 = var(28) < 20
+type = VarSet
+v = 29
+value = var(4)
+
+[State 7100, vel set rapido]
+trigger1 = var(28) >= 20
+type = VarSet
+v = 29
+value = var(5)
+
+[State 7100, i]
+type = VarSet
+v = 23
+value = AnimElemTime(AnimElemNo(0)) * var(29)/10
+trigger1 = 1
+
+;===| POS DOS -e |===;
+;===== NIVEL 1 =====;
+[State 7100, x11]
+type = varset
+v = 21
+value = floor( ( sin(var(23)*pi*6/60)*0.3 + cos(var(23)*pi*4/60 + pi*0.5)*0.7  ) * Facing * (30  *(1+(parent,const(size.xscale)))) )
+trigger1 = 1
+trigger1 = IsHelper(11)
+
+[State 7100, y11]
+type = varset
+v = 22
+value = floor( - ( cos(var(23)*pi*6/60)*0.3 + sin(var(23)*pi*4/60 + pi*0.5)*0.7  ) * 30  *(1+(parent,const(size.xscale))) - 40  *(parent,const(size.xscale)))
+trigger1 = 1
+trigger1 = IsHelper(11)
+
+;===== NIVEL 2 =====;
+;--- ponta pra cima
+[State 7100, x21]
+type = varset
+v = 21
+value = floor( ( sin(var(23)*pi*4/60)*0.3 + cos(var(23)*pi*2/60 + pi*0.5)*0.7  ) * Facing * 30  *(1+(parent,const(size.xscale))))
+trigger1 = 1
+trigger1 = IsHelper(21)
+
+[State 7100, y21]
+type = varset
+v = 22
+value = floor( - ( cos(var(23)*pi*4/60)*0.3 + sin(var(23)*pi*2/60 + pi*0.5)*0.7  ) * 30  *(1+(parent,const(size.xscale))) - 40 *(parent,const(size.xscale)))
+trigger1 = 1
+trigger1 = IsHelper(21)
+
+;--- ponta pra baxo
+[State 7100, x22]
+type = varset
+v = 21
+value = floor( - ( sin(var(23)*pi*4/60)*0.3 + cos(var(23)*pi*2/60 + pi*0.5)*0.7  ) * Facing * 30  *(1+(parent,const(size.xscale))))
+trigger1 = 1
+trigger1 = IsHelper(22)
+
+[State 7100, y21]
+type = varset
+v = 22
+value = floor( ( cos(var(23)*pi*4/60)*0.3 + sin(var(23)*pi*2/60 + pi*0.5)*0.7  ) * 30  *(1+(parent,const(size.xscale))) - 40 *(parent,const(size.xscale)))
+trigger1 = 1
+trigger1 = IsHelper(22)
+
+;===== NIVEL 3 =====;
+;---| POS do eletron 1 , 0.5pi , reto |---;
+[State 7100, x31]
+type = varset
+v = 21
+value = floor( ( sin(var(23)*pi*2/60)*0.7 + cos(var(23)*pi*2/60 + pi*0.5)*0.3  ) * Facing * 25  *(1+(parent,const(size.xscale))) )
+trigger1 = 1
+trigger1 = IsHelper(31)
+
+[State 7100, y31]
+type = varset
+v = 22
+value = floor( - ( cos(var(23)*pi*2/60) + sin(var(23)*pi*2/60 + pi*0.5)*0.4  ) * 25  *(1+(parent,const(size.xscale))) - 40 *(parent,const(size.xscale)))
+trigger1 = 1
+trigger1 = IsHelper(31)
+
+;---| POS do eletron 2 , 1.2pi 30g|---;
+[State 7100, x32]
+type = varset
+v = 21
+value = floor( ( sin(var(23)*pi*2/60)*0.6 + cos(var(23)*pi*2/60 + pi*1.2)*0.4  ) * Facing * 25  *(1+(parent,const(size.xscale))) )
+trigger1 = 1
+trigger1 = IsHelper(32)
+
+[State 7100, y32]
+type = varset
+v = 22
+value = floor( ( cos(var(23)*pi*2/60) + sin(var(23)*pi*2/60 + pi*1.2)*0.4  ) * 25  *(1+(parent,const(size.xscale))) - 40 *(parent,const(size.xscale)))
+trigger1 = 1
+trigger1 = IsHelper(32)
+
+;---| POS do eletron 3 , 1.8pi -30g|---;
+[State 7100, x33]
+type = varset
+v = 21
+value = floor( - ( sin(var(23)*pi*2/60)*0.6 + cos(var(23)*pi*2/60 + pi*1.8)*0.4  ) *  Facing * 25  *(1+(parent,const(size.xscale))) )
+trigger1 = 1
+trigger1 = IsHelper(33)
+
+[State 7100, y33]
+type = varset
+v = 22
+value = floor( - ( cos(var(23)*pi*2/60) + sin(var(23)*pi*2/60 + pi*1.8)*0.4  ) * 25  *(1+(parent,const(size.xscale))) - 40 *(parent,const(size.xscale)))
+trigger1 = 1
+trigger1 = IsHelper(33)
+
+;===| ------------------------ |===;
+
+[State 7100, pos]
+type = BindToParent
+pos = var(21), var(22)
+trigger1 = 1
+
+;-----------            priority
+[State 7100, priort1]
+type = VarSet
+v = 24
+value = ifelse( var(24) <= 0  , 7, -3 )
+trigger1 = !(var(23)%(60/var(3)))
+trigger1 = var(2) = [1,3]
+
+[State 7100, priort2]
+type = SprPriority
+value = var(24)
+trigger1 = 1
+trigger1 = var(2) = [1,3]
+
+;---------------XPLOD-----------
+[State 7100, eletexplod]
+trigger1 = var(2) = [1,3]
+type = Explod
+
+anim = 7100 + var(2)
+ID = 7100
+pos = 0,-3
+postype = p1
+facing = 1
+vfacing = 1
+bindtime = 1
+vel = 0,0
+accel = 0,0
+random = 0,0
+removetime = -2
+scale = 1
+sprpriority = var(24)
+ontop = 0
+shadow = 0,0,0
+ownpal = 1
+removeongethit = 0
+supermovetime = 100
+pausemovetime = 100
+
+;---debug-------- ;;;;;;;;;; DEBUG DEBUG DEBUG ;;;;;;;;;;;;;
+[State -2, debug]
+trigger1 = 1
+type = DisplayToClipboard
+text = "ID=%d , (parent,const(size.xscale))=%f , rootpower=%d"
+params = var(1), (parent,const(size.xscale)) , (root, power)
+
+
+
+
+;----- Helpers de apoio -----;  oh yeah !!
+;--p/ comunicacaum p1 <-> helper
+; 7111 : cria -e do l:1
+; 7112 : cria -e do l:2
+; 7113 : cria -e do l:3
+
+[StateDef 7110]
+type    = S
+movetype= I
+physics = N
+juggle  = 0
+poweradd= 0
+anim = 7110
+ctrl = 0
+sprpriority = 4
+
+[State 7110, fui]
+type = DestroySelf
+trigger1 = time = 1
+
+
+;-----------------------------------------------------------------;
+;=================================================================;
+;-----------------------------------------------------------------;
+
