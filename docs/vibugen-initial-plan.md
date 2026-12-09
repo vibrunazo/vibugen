@@ -1,6 +1,6 @@
 # vibugen — Initial Architecture & Implementation Plan
 
-> **Document Status:** Standalone Architecture & Planning Proposal (v0.1)  
+> **Document Status:** Standalone Architecture & Planning Proposal (v0.2, revised 2026-12-09 after review round one; the history of what changed and why is in `vibugen-initial-plan-reviews.md`, which is not needed to carry out this plan)  
 > **Target Audience:** Human engineers and autonomous AI agents evaluating, refining, and executing the implementation of `vibugen`.  
 > **Context Requirement:** None. This document is self-contained and assumes no prior conversation history.
 
@@ -8,31 +8,35 @@
 
 ## 1. Executive Summary & Vision
 
-**vibugen** is an offline, dev-time compiler and asset pipeline that transforms legacy **M.U.G.E.N** characters (and, in later phases, stages/scenarios) into **native, standalone, editable game-engine assets and source code** — starting with **Godot 4.x** (pure `.tscn` scenes, `.tres` resources, `.gdshader` shaders, and typed GDScript `.gd` files), and architected from day one to scale to **Unreal Engine 5.9 (C++ / Blueprints / PaperZD)**, **Unreal Engine 6 (Scene Graph / Verse)**, and other modern engines (Unity, Defold, Web/Canvas) without architectural rewrites.
+**vibugen** is an offline, dev-time compiler and asset pipeline that transforms legacy **M.U.G.E.N** characters (and, in later phases, stages/scenarios) into **native, standalone, editable game-engine assets and source code** — starting with **Godot 4.x** (pure `.tscn` scenes, `.tres` resources, `.gdshader` shaders, and typed GDScript `.gd` files), and architected from day one to scale to **Unreal Engine 5.9 (C++ / Blueprints / PaperZD)**, **Unreal Engine 6 (Scene Graph / Verse)**, and other modern engines (Unity, Defold, Web/Canvas) with the frontend, IR and asset pipeline reused as they are.
 
 For over 25 years, the M.U.G.E.N community created tens of thousands of intricate 2D characters, movesets, VFX, sound banks, and stages. Today those assets are trapped inside MUGEN-specific fighting-game runtimes. `vibugen` unlocks that entire constellation of community creations so developers — and AI coding agents — can drop them directly into **modern games of any genre**.
 
 ### 1.1 Primary Goals (Milestone 1–4 Scope: Godot 4.x)
 1. **Dev-Time Offline Compiler:** `vibugen` runs at development time (`vibugen compile <char.def> --target godot --profile <genre> --out <dir>`), emitting human-readable and engine-native files into an existing Godot project.
-2. **100% MUGEN Character Function Parity:** Every valid MUGEN character capability must work — all state controllers (`HitDef`, `Helper`, `Explod`, `Projectile`, `TargetState`, `BindToTarget`, `SuperPause`, `PalFX`, `AfterImage`, `PlaySnd` with `freqmul`, etc.), all triggers and redirects (`parent,`, `root,`, `helper(id),`, `target,`, `enemynear,`), inline expression assignments (`var(x) := expr`), `Statedef -1/-2/-3`, `common1.cns` overrides, SFF v1/v2 sprites & palette swaps, AIR animations/CLSN boxes, and SND audio.
-3. **Multi-Genre Flexibility:** Official first-class compiler profiles for:
-   - **Fighting Games** (1v1 / Simul / Tag, faithful MUGEN ruleset)
+2. **100% Character Function Parity with IKEMEN GO (Fighting Profile):** The reference is **IKEMEN GO v1.0.0** run from a pinned configuration (6.3), for its MUGEN-compatible part: characters written in the Elecbyte formats (DEF, CNS/STS, CMD, AIR, SFF v1/v2, SND, ACT) that use the 89 state controllers and 127 triggers of Elecbyte's MUGEN 1.1 documentation, each character run under its own declared `mugenversion`. Inside that scope every capability must behave as it does in IKEMEN GO — all state controllers (`HitDef`, `Helper`, `Explod`, `Projectile`, `TargetState`, `BindToTarget`, `SuperPause`, `PalFX`, `AfterImage`, `PlaySnd` with `freqmul`, etc.), all triggers and redirects (`parent,`, `root,`, `helper(id),`, `target,`, `enemynear,`), inline expression assignments (`var(x) := expr`), `Statedef -1/-2/-3`, common-state overrides, SFF v1/v2 sprites & palette swaps, AIR animations/CLSN boxes, and SND audio. **Parity is a test, not an impression:** in the fighting profile, the compiled character's per-tick trace equals IKEMEN GO's for the same inputs and random seed. Where IKEMEN GO differs from Elecbyte's documentation or from MUGEN 1.1b1, `vibugen` follows IKEMEN GO and lists the difference in `docs/ikemen-vs-mugen.md` when it is found; MUGEN 1.1b1 itself is not run. What IKEMEN GO adds to MUGEN is a long-term item (1.2).
+3. **Multi-Genre Flexibility:** Three profiles. Parity (goal 2) is promised for the first; the other two are **documented adaptations** of the same compiled character, each with a published table of every trigger and controller whose meaning it changes (7.5):
+   - **Fighting Games** (1v1 / Simul / Turns, the ruleset parity is measured in)
    - **2.5D Beat 'em Ups** (Streets of Rage / Final Fight / OpenBOR-style X/Z ground plane + Y jump altitude)
    - **2D Side-Scrolling Platformers** (Mario / Sonic-style tilemaps, slopes, ledges, one-way platforms, free camera; playable hero *or* enemy/boss)
    - Plus clean idiomatic Godot surfaces so humans or AI agents can adapt output characters into *any* arbitrary Godot game (Metroidvania, roguelike, boss rush, RPG).
 4. **Fully Standalone Output (Zero Runtime Plugin Required):** Compiled output consists purely of native Godot 4.x scenes, resources, shaders, and GDScript. No GDExtension, no C# runtime, no mandatory EditorPlugin installation. Users compile a character into their Godot project and instantiate its `.tscn`.
-5. **AI-Agent Friendly by Design:** Because no static compiler can predict every bespoke game's health system, enemy AI, or damage interface, `vibugen` ships first-class agent tooling (JSON semantic move manifests, deterministic CLI, Agent Skill `SKILL.md`, optional MCP server, headless Godot verification harness) so a user can prompt: *"Use vibugen to take character ABC and add it as an enemy in my game XYZ."*
-6. **Multi-Engine Scalable Core:** Strict compiler separation between an **engine-agnostic Frontend + Canonical IR + Asset Pipeline** and isolated **Target Engine Backends**, preventing Godot-specific assumptions from creating technical debt when adding UE 5.9 PaperZD and UE6 Verse.
+5. **AI-Agent Friendly by Design:** Because no static compiler can predict every bespoke game's health system, enemy AI, or damage interface, `vibugen` ships first-class agent tooling (JSON semantic move manifests, deterministic CLI, Agent Skill `SKILL.md`, headless Godot verification harness; an MCP server only once an agent workflow needs one) so a user can prompt: *"Use vibugen to take character ABC and add it as an enemy in my game XYZ."*
+6. **Multi-Engine Scalable Core:** Strict compiler separation between an **engine-agnostic Frontend + Canonical IR + Asset Pipeline** and isolated **Target Engine Backends**, preventing Godot-specific assumptions from creating technical debt when adding UE 5.9 PaperZD and UE6 Verse. This boundary is first *tested* at Milestone 6, when a second backend is built; until then it is a rule the IR is reviewed against. The runtime (controllers, triggers, hit resolution, tick order) is the larger part of the work and is written once per engine (3.1).
 
 ### 1.2 Longer-Term Goals (Post-Godot Milestones)
 - **MUGEN Scenarios / Stages:** Compiling stage `.def`/`.sff`/parallax/`BGCtrl`/BGM into Godot `Parallax2D`/`Node2D` scenes (and UE equivalents).
 - **Unreal Engine 5.9 Export:** Emitting C++ state-machine classes, Paper2D/PaperZD flipbooks/sprites, and PaperZD AnimBP/Blueprint wiring (leveraging UE 5.9's Editor Python & Unreal MCP).
 - **Unreal Engine 6 Export:** Emitting **Verse** gameplay modules and **Scene Graph** entities/components once UE6 reaches Early Access (currently targeted by Epic for late 2027).
+- **IKEMEN-Only Features:** ZSS state files, the controllers and triggers IKEMEN GO adds to MUGEN's, its native Z axis (`kfm_zaxis`, with optional `pos z` / `vel z` / depth in the core), and Tag mode.
+- **Deferred Until Needed:** `--runtime-mode bundled` (7.4), an MCP server (8.4), and a headless reference interpreter over the IR (3.1).
 
 ### 1.3 Explicit Non-Goals (For Initial Scope)
 - Not a runtime MUGEN engine or MUGEN screenpack/motif replacement (use **IKEMEN GO** for playing MUGEN natively).
 - Not supporting WinMUGEN raw memory-corruption exploits ("null/arbitrary code execution cheapies" that exploit x86 memory layout). Standard "cheap" characters built with legal CNS controllers (e.g., unblockable full-screen attacks, 1-hit KOs, custom states) *are* supported.
 - Not bundling copyrighted third-party MUGEN characters or commercial ripped sprites inside the `vibugen` repository.
+- Not bug-for-bug MUGEN. A character that depends on a MUGEN behaviour IKEMEN GO changed on purpose behaves as it does in IKEMEN GO.
+- Not shipping Elecbyte's files. Elecbyte's `common1.cns`, FightFX (`fightfx.sff`/`.air`, `common.snd`) and Kung Fu Man are licensed for non-commercial use, and a game built with `vibugen` may be sold. `vibugen` ships its own common states and effects (6.2 item 5, 7.2) and reads Elecbyte's only from a path the user supplies. `kfm` is used for local tests and is never committed or put in the examples.
 
 ---
 
@@ -44,24 +48,27 @@ Understanding the existing open-source MUGEN ecosystem prevents reinventing solv
 Legacy community characters span four major dialects that `vibugen` must handle cleanly:
 | Era / Engine | Key Characteristics | Compatibility Implication for `vibugen` |
 |---|---|---|
-| **DOS MUGEN (`04.14.2001`)** | 320×240, SFFv1 (PCX + 256-color palettes), Allegro audio (`freqmul` worked), permissive CNS parser, Latin-1/Shift-JIS files | Many classic characters declare `MugenVersion = 04,14,2001`, contain minor CNS typos/duplicate keys, omit optional params (like `time = 1` on `NotHitBy`), and rely on `PlaySnd` `freqmul`. |
+| **DOS MUGEN (`04.14.2001`)** | 320×240, SFFv1 (PCX + 256-color palettes), Allegro audio, permissive CNS parser, Latin-1/Shift-JIS files | Many classic characters declare `MugenVersion = 04,14,2001`, contain minor CNS typos/duplicate keys, omit optional params (like `time = 1` on `NotHitBy`), and rely on `PlaySnd` `freqmul`. |
 | **WinMUGEN / WinMUGEN Plus** | Leaked 2003 Windows beta + community patches; huge 2003–2010 character library; `var(59)` impossible-command AI hacks | Most legacy characters use WinMUGEN idioms and custom AI activation tricks in `.cmd`. |
-| **MUGEN 1.0 (2011)** | Official Elecbyte release; `localcoord`, `AILevel` trigger, stricter CNS syntax checks, SDL_mixer (broke `freqmul`) | Introduces `localcoord` scaling and `VictoryQuote`; stricter parameter validation. |
-| **MUGEN 1.1b1 (2013)** | Final official Elecbyte release; OpenGL renderer, SFFv2 (RLE8/RLE5/LZ5/PNG8/24/32 with true alpha), stage zoom, AIR scale/angle/interpolation | Peak official MUGEN format specification; `vibugen` must decode both SFFv1 and SFFv2 fully. |
-| **IKEMEN GO (Active, v1.0.0 in 2026)** | MIT-licensed open-source Go successor; full MUGEN 1.0/1.1 + WinMUGEN compatibility, rollback netcode, Lua, ZSS, 3D stages, Z-axis (`kfm_zaxis`) | **Primary behavioral oracle and reference specification** for `vibugen`. ZSS support is an optional future frontend extension. |
+| **MUGEN 1.0 (2011)** | Official Elecbyte release; SFF v2, `Cond`, `localcoord`, `AILevel` trigger, stricter CNS syntax checks, SDL_mixer | Introduces `localcoord` scaling and `VictoryQuote`; stricter parameter validation. |
+| **MUGEN 1.1b1 (2013)** | Final official Elecbyte release; OpenGL renderer, true-colour PNG sprite formats added to SFF v2 (PNG8/24/32 with alpha), stage zoom, AIR scale/angle/interpolation | Peak official MUGEN format specification. Its documentation lists the controllers and triggers in scope (89 and 127); `vibugen` must decode both SFFv1 and SFFv2 fully. |
+| **IKEMEN GO (Active, v1.0.0 released 2026-09-12)** | MIT-licensed open-source Go engine. Its README aims for compatibility "on par with M.U.G.E.N version 1.1 Beta" and adds: "This does not mean bug-for-bug emulation." Also has rollback netcode, Lua, ZSS, 3D stages and a Z axis (`kfm_zaxis`) | **The parity target** (goal 2) for its MUGEN-compatible part, and the source `vibugen`'s behaviour is read from. Its shipped configuration is not MUGEN-like and has to be pinned (6.3). ZSS and its other additions are long-term (1.2). |
+
+**Dialect is a run-time matter, not only a parse-time one.** A character's `mugenversion` changes behaviour while it runs. Elecbyte's upgrade notes list a HitDef `pausetime` that differs by one tick, `PlaySnd` `volume` against `volumescale`, and `AssertSpecial` flags that need `ignorehitpause`; IKEMEN GO's own common states branch on `mugenVersion(major)`. The benchmark characters mix dialects (`kfm` declares `1.0`, Bola `04,14,2001`, Axel leaves it blank). So `mugenversion`, blank included, is carried into the character IR, and `docs/ir-spec.md` holds the table of rules that depend on it, each confirmed against IKEMEN GO.
 
 ### 2.2 Open-Source Projects Reviewed & Strategic Value
 
 | Project | Language & License | What It Does | How `vibugen` Should Use It |
 |---|---|---|---|
-| **[ikemen-engine/Ikemen-GO](https://github.com/ikemen-engine/Ikemen-GO)** | Go · MIT | Most complete open-source MUGEN implementation (~1.7k stars, `v1.0.0` released 2026). Full CNS compiler (`src/compiler.go`, `src/bytecode.go`), state controllers (`src/state.go`, `src/char.go`), SFFv1/v2 (`src/image.go`), AIR (`src/anim.go`), SND (`src/sound.go`). | **1) Ground-truth semantic reference** for every undocumented trigger/controller edge case. **2) Automated differential testing oracle** (run identical matches in IKEMEN GO and Godot, compare per-frame state traces). |
-| **[rugen-dev/rugen-engine](https://github.com/rugen-dev/rugen-engine)** & **[reu/rugen](https://github.com/reu/rugen)** | Rust · Dual MIT / Apache-2.0 | Active Rust MUGEN 1.1 / IKEMEN GO engine with cleanly factored crates: `crates/formats` (`act`, `air`, `def`, `fnt`, `sff`, `snd`, `wav`) and `crates/cns` (`lexer`, `parser`, `cmd`, `state`, `trigger`, `value`). | **Direct architectural inspiration and candidate reference/porting source** for `vibugen`'s Rust binary format decoders and CNS Pratt expression parser. |
-| **[juninmd/ultimate-mugen](https://github.com/juninmd/ultimate-mugen)** | Rust · MIT | Active Rust/WGPU MUGEN engine (`crates/formats` + `crates/engine` covering `sff`, `pcx`, `png`, `air`, `snd`, `cns`, `sctrl`, `triggers`, `hitdef`, `zss`). | **Secondary MIT Rust reference** for SFFv1/v2 decoding, CNS controllers, and `common1.cns` edge cases. |
+| **[ikemen-engine/Ikemen-GO](https://github.com/ikemen-engine/Ikemen-GO)** | Go · MIT | The most complete open-source MUGEN-compatible engine (1,724 stars, `v1.0.0` released 2026-09-12). CNS compiler (`src/compiler.go`, `src/compiler_functions.go`, about 15,500 lines; it writes bytecode directly and builds no syntax tree), behaviour (`src/char.go`, `src/bytecode.go`, about 30,000 lines, bound to the engine's global state), SFFv1/v2 (`src/image.go`), AIR (`src/anim.go`), SND (`src/sound.go`). Every file under `src/` is `package main` and the module needs OpenGL, Vulkan and SDL, so nothing can be imported as a library. | **1) The parity target**, and the source every behaviour is read from. **2) The differential oracle** (6.3). **3) A candidate source of the frontend itself**: its compiler can be copied under the MIT licence, with its notice, if spike S0 passes (4.1). |
+| **[rugen-dev/rugen-engine](https://github.com/rugen-dev/rugen-engine)** | Rust · MIT OR Apache-2.0 | A Rust MUGEN engine with `crates/formats` (`act`, `air`, `def`, `fnt`, `sff`, `snd`, `wav`) and `crates/cns` (`lexer`, `parser`, `cmd`, `state`, `trigger`, `value`). 6 stars (2026-12). | Reference reading for format decoders and expression parsing if the compiler is written in Rust. Not a dependency, and not an argument for the language choice. |
+| **[reu/rugen](https://github.com/reu/rugen)** | Rust · MIT | An unrelated project: four format crates at version 0.0.1 (`mugen-air`, `mugen-def`, `mugen-sff`, `mugen-snd`) and no CNS parser. 5 stars (2026-12). | Reference reading for the formats only. |
+| **[juninmd/ultimate-mugen](https://github.com/juninmd/ultimate-mugen)** | Rust · MIT | Rust/WGPU MUGEN engine, 5 stars (2026-12) (`crates/formats` + `crates/engine` covering `sff`, `pcx`, `png`, `air`, `snd`, `cns`, `sctrl`, `triggers`, `hitdef`, `zss`). | **Reference reading** for SFFv1/v2 decoding, CNS controllers, and `common1.cns` edge cases. |
 | **[jefersondaniel/godot-mugen](https://github.com/jefersondaniel/godot-mugen)** | GDScript + Rust GDNative · BSD-3-Clause | Runtime MUGEN clone inside Godot 3.5 using Rust GDNative for SFF/SND/FNT/expressions. | **Anti-pattern lesson + rendering reference:** Confirms that runtime GDNative binding locks you to a specific Godot version and breaks standalone portability — validating `vibugen`'s dev-time compilation approach. Still useful to study Godot palette/sprite rendering patterns. |
 | **OpenBOR / ChronoCrash** (e.g., *O Ilusionista*'s beat 'em ups) | C · BSD-like | Premier 2.5D beat 'em up engine (X/Y/Z lanes). No auto-converter from MUGEN exists; creators manually rip `.sff` sprites and rewrite entities for Z-axis lanes. | **Domain design reference** for `vibugen`'s Beat 'em Up profile: teaches exact lane-depth mechanics (Z-axis movement, Z-hit tolerance band, Y-sort depth, simplified brawler combo mapping, and why manual sprite-ripping is painful). |
-| **xnaMugen / JMugen / OpenMUGEN / Paintown** | C# / Java / C++ | Older partial/experimental clones or converters (Paintown's `mugen.py` is incomplete). | Low reuse value compared to IKEMEN GO, `rugen-engine`, and `ultimate-mugen`. |
+| **xnaMugen / JMugen / OpenMUGEN / Paintown** | C# / Java / C++ | Older partial/experimental clones or converters (Paintown's `mugen.py` is incomplete). | Low reuse value compared to IKEMEN GO. |
 
-> **Key Takeaway:** We do **not** need to reverse-engineer MUGEN's 100+ state controllers and 150+ triggers from scratch. Between Elecbyte's official MUGEN 1.1 docs, **IKEMEN GO** (MIT Go oracle), and **rugen-engine / ultimate-mugen** (MIT/Apache-2.0 Rust crates), every binary format and runtime edge case is already open-source and verifiable.
+> **Key Takeaway:** MUGEN's 89 documented state controllers and 127 triggers do not have to be reverse-engineered. Elecbyte's MUGEN 1.1 documentation describes them, and IKEMEN GO's MIT source is both the behaviour `vibugen` must match and readable line by line. The small Rust projects are reading material; none is mature enough to depend on.
 
 ---
 
@@ -78,19 +85,18 @@ To avoid technical debt when expanding from Godot 4.x to UE 5.9 (PaperZD C++/BP)
 │ TIER 1: ENGINE-AGNOSTIC FRONTEND                                             │
 │  • Case-insensitive VFS & Legacy Encoding Decoder (UTF-8 / CP1252 / Shift-JIS)│
 │  • Permissive Parsers (DEF, AIR, CMD, CNS/STS, SFFv1/v2, SND, ACT, FNT)      │
-│  • Compatibility Normalizer (DOS / WinMUGEN / 1.0 / 1.1 quirks & warnings)   │
+│  • Dialect tagging (mugenversion carried into the IR) & parse warnings       │
 └──────────────────────────────────────┬───────────────────────────────────────┘
                                        │ Raw MUGEN AST + Raw Decoded Assets
                                        ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ TIER 2: ENGINE-AGNOSTIC MIDDLE-END (CANONICAL IR & ASSET PIPELINE)           │
 │  • Typed MUGEN IR (StateMachineIR, ExprIR, ControllerIR, CommandIR, AnimIR)  │
-│  • Common1.cns Merger & Override Resolver                                    │
+│  • Common-state resolver (per character: its stcommon + overrides)           │
 │  • Semantic Analyzer (Move Classifier, Frame Data Extractor, AI Detector,    │
 │    Var/Helper/TargetState Dependency Graph, Compatibility Diagnostics)       │
-│  • Canonical Asset Baker (Indexed Atlas + 256×1 Palette LUTs, RGBA PNGs,     │
-│    Normalized WAV/OGG Audio, FightFX Common Fallback Pack)                   │
-│  • Genre Profile Planner (Fighting | BeatEmUp | Platformer | Custom)         │
+│  • Canonical Asset Baker (Indexed Atlas + Palette Bank, RGBA PNGs,           │
+│    Normalized WAV/OGG Audio, vibugen's own FightFX pack)                     │
 │  • Semantic Manifest Emitter (<char>.vibugen.json for AI Agents & Tools)     │
 └──────────┬───────────────────────────┬───────────────────────────┬───────────┘
            │                           │                           │
@@ -100,24 +106,30 @@ To avoid technical debt when expanding from Godot 4.x to UE 5.9 (PaperZD C++/BP)
 │  • GDScript 2.0 AOT │   │  • C++ StateMachine Gen │   │  • Verse Module Gen  │
 │  • .tscn / .tres    │   │  • PaperZD Flipbook/Anim│   │  • Scene Graph Entity│
 │  • Palette Shader   │   │  • Unreal MCP / Py Import│  │  • Verse Runtime Lib │
-│  • Shared/Bundled   │   │  • Genre Adapter Comps  │   │  • Genre Adapter Comp│
-│    GDScript Runtime │   │                         │   │                      │
+│  • Shared GDScript  │   │  • Genre Adapter Comps  │   │  • Genre Adapter Comp│
+│    Runtime          │   │                         │   │                      │
 └─────────────────────┘   └─────────────────────────┘   └──────────────────────┘
 ```
 
+The genre is not an input to Tier 2. Compiled output is the same for every genre, and `--profile` only picks the adapter written into the scene (7.5).
+
 ### 3.1 Strict Shared vs. Engine-Specific Boundary
 
-| Layer | Shared Core (~75% of compiler effort) | Engine-Specific Backend (~25% per engine) |
+**Where the work is.** The frontend, IR and asset pipeline are shared between engines, and they are the smaller part. The runtime — the controllers, the triggers, hit resolution and the tick order — is the larger part, holds most of the parity risk, and is written once per engine. Three things keep the engines' runtimes the same: one written tick specification (7.1), the per-profile tables (7.5), and the same stored IKEMEN GO traces (6.3), which every engine's runtime must reproduce.
+
+A headless reference interpreter over the IR was considered as a place to write the behaviour once, and is **deferred**. With IKEMEN GO as the target it would be a third copy of behaviour that IKEMEN GO's source already defines (IKEMEN GO, the interpreter, the Godot runtime). It is built only if the trace loop against IKEMEN GO proves too slow or too coarse to find where a runtime goes wrong. The cost of deferring it: nothing consumes the IR a second time before Milestone 6.
+
+| Layer | Shared Core | Engine-Specific Backend |
 |---|---|---|
-| **Parsing & Decoding** | 100% shared: DEF, SFFv1/v2 (PCX/RLE8/RLE5/LZ5/PNG), ACT palettes, AIR + CLSN, SND/WAV, FNT, CMD, CNS/STS Pratt expression parser, permissive linter. | 0% |
-| **Canonical IR** | 100% shared: Strongly-typed expression AST (`ExprIR`), typed controller ops (`CtrlOp`), redirect chains, variable slots (`var`/`fvar`/`sysvar`/`sysfvar`), command DFA, animation timeline with CLSN rectangles, stage BG layers. | 0% |
-| **Static Analysis & AI Manifest** | 100% shared: Move classification (idle/walk/jump/light/heavy/special/hyper/throw/projectile/win), frame data, damage ranges, `var(59)` AI detection, FightFX dependency list (`F5,4`, `F0..F3`). | Small engine-specific binding snippet inside manifest (e.g., Godot node paths/signals vs UE component names). |
-| **Asset Baking** | 90% shared: Decompressing sprites, deduplicating linked sprites, packing sprite atlases, generating 8-bit index maps + 256×1 RGBA palette LUTs, extracting WAVs, resolving case-insensitive paths. | 10% engine-specific: Writing `.import` hints / `.tres` `AtlasTexture` & `VibugenAnimSet` (Godot) vs Paper2D `UPaperSprite`/`UPaperFlipbook` descriptors & Unreal MCP import scripts (UE5.9). |
-| **State Machine Codegen** | Shared IR lowering & optimization (constant folding, dead-state elimination, inline `:=` desugaring into statement-safe temp bindings, short-circuit normalization). | 100% target syntax emission: `GDScriptEmitter` -> `.gd`, future `CppEmitter` -> `.h/.cpp`, future `VerseEmitter` -> `.verse`. |
-| **Engine Runtime Library** | Shared specification & differential oracle test suite (JSON test cases + IKEMEN GO traces). | Engine-native runtime implementation of the ~100 controllers, ~150 triggers, CLSN collision, HitDef resolution, palette shader, audio channel pool, and Genre Adapters. |
+| **Parsing & Decoding** | 100% shared: DEF, SFFv1/v2 (PCX/RLE8/RLE5/LZ5/PNG), ACT palettes, AIR + CLSN, SND/WAV, FNT, CMD, CNS/STS expression parser (IKEMEN GO's own if spike S0 passes, 4.1; otherwise written to a grammar specified first, 6.2), permissive linter. | 0% |
+| **Canonical IR** | 100% shared: Strongly-typed expression tree (`ExprIR`) over a value model of `Int32`, `Float32` and `Bottom` (6.2), typed controller ops (`CtrlOp`), redirect chains, variable slots (`var`/`fvar`/`sysvar`/`sysfvar`), the character's `mugenversion`, command DFA, animation timeline with CLSN rectangles, stage BG layers. | 0% |
+| **Static Analysis & AI Manifest** | 100% shared: Move classification (idle/walk/jump/light/heavy/special/hyper/throw/projectile/win; a guess, marked as one), frame data and damage ranges (each value marked measured or estimated, 8.2), `var(59)` AI detection, the common-asset dependency list (`F`-prefixed references and un-prefixed HitDef defaults, 6.2 item 5). | None inside the shared manifest. The backend writes its own binding file (scene path, signals) beside it. |
+| **Asset Baking** | 90% shared: Decompressing sprites, deduplicating linked sprites, packing sprite atlases, generating 8-bit index maps + one palette-bank texture per character, extracting WAVs, resolving case-insensitive paths. | 10% engine-specific: Writing `.import` hints / `.tres` `AtlasTexture` & `VibugenAnimSet` (Godot) vs Paper2D `UPaperSprite`/`UPaperFlipbook` descriptors & Unreal MCP import scripts (UE5.9). |
+| **State Machine Codegen** | Shared IR lowering: constant folding under the value model of 6.2, never folding `const(size.*)`, which helpers change per instance. No dead-state elimination: states are entered by computed numbers and by other players. `:=` stays inline, in evaluation order. | 100% target syntax emission: `GDScriptEmitter` -> `.gd`, future `CppEmitter` -> `.h/.cpp`, future `VerseEmitter` -> `.verse`. |
+| **Engine Runtime Library** | The tick specification, the per-profile tables and the stored IKEMEN GO traces. | Engine-native runtime implementation of the 89 controllers, 127 triggers, CLSN collision, HitDef resolution, palette shader, audio channel pool, and Genre Adapters. This is the larger part of the work. |
 
 ### 3.2 Backend Trait Contract (Preventing Engine Leakage)
-In the compiler core, every engine backend implements a clean trait interface with zero Godot types allowed in `vibugen-ir`:
+In the compiler core, every engine backend implements one interface, and no Godot type is allowed in the IR. The shape is shown as a Rust trait; if the compiler is written in Go (4.1) it is the same interface in Go.
 
 ```rust
 pub trait TargetBackend {
@@ -128,7 +140,7 @@ pub trait TargetBackend {
         char_ir: &CharacterIR,
         assets: &BakedAssetBundle,
         analysis: &SemanticAnalysis,
-        options: &CompileOptions, // genre profile, runtime mode, scale, etc.
+        options: &CompileOptions, // scale, output paths, and the profile, which only picks the adapter (7.5)
         out_dir: &Path,
     ) -> Result<EmitReport, CompileError>;
     fn emit_stage(
@@ -145,25 +157,40 @@ pub trait TargetBackend {
 
 ## 4. Language & Technology Stack Recommendations
 
-### 4.1 Compiler Core & CLI Language: **Rust (Recommended)**
+### 4.1 Compiler Core & CLI Language: **Go or Rust, decided by spike S0**
 
-| Criterion | **Rust (Recommended)** | Go | TypeScript (Node/Bun) | Python |
-|---|---|---|---|---|
-| **Distribution for Game Devs & Agents** | Single static binary (`vibugen.exe` / `vibugen`), zero runtime install, instant startup (~5ms) | Single static binary, zero runtime install | Requires Node/Bun or heavy packaged binary | Requires Python + native wheels (Pillow/numpy) |
-| **Binary Parsing & Atlas Baking Speed** | Native speed for SFFv1/v2 PCX/LZ5/RLE5/PNG decoding & texture packing | Fast, GC overhead on bulk image buffers | Slower for heavy pixel/palette bit-twiddling | Slow without C extensions |
-| **Compiler AST / IR Ergonomics** | Algebraic `enum`s + exhaustive `match` make handling 100+ controllers & 150+ triggers bug-resistant | Weak sum types (interfaces/type switches are error-prone for large ASTs) | Good discriminated unions | Dynamic typing risky for compiler IR |
-| **Ecosystem Synergy** | Direct synergy with MIT/Apache-2.0 Rust MUGEN crates (`rugen-engine`, `ultimate-mugen`, `reu/rugen`); easy WASM compilation later (browser preview tool!) | Direct synergy with `Ikemen-GO` codebase | Great MCP SDK, easy scripting | Rapid prototyping, weak long-term compiler ergonomics |
-| **MCP Server Support** | Official/mature Rust MCP crates (`rmcp`) over stdio in the exact same binary (`vibugen mcp`) | Good MCP libraries | Best-in-class MCP SDK | Good MCP SDK |
+With IKEMEN GO as the parity target, the language question is how much of IKEMEN GO's own code the compiler can reuse. What its source shows at tag `v1.0.0` (read 2026-12-09):
 
-**Recommendation:** Write the entire `vibugen` compiler, asset baker, analyzer, CLI, and stdio MCP server in **Rust** (single Cargo workspace producing one `vibugen` executable).
-- *Alternative if Go is strongly preferred:* Go is a strong #2 choice because `Ikemen-GO`'s parsers (`src/compiler.go`, `src/image.go`, `src/anim.go`) could be adapted almost verbatim; however, Rust's exhaustive algebraic types and existing MIT Rust format crates (`rugen-engine`, `ultimate-mugen`) provide cleaner long-term maintainability for a multi-backend compiler.
+- **Nothing can be imported.** Every file under `src/` is `package main`, and the module needs OpenGL, Vulkan and SDL. Reuse means copying files under the MIT licence, keeping its notice, and cutting the engine out of them.
+- **The compiler is the separable part:** about 15,500 lines with about 120 references to the engine's global state and renderer. It writes bytecode directly and builds no syntax tree.
+- **The behaviour is not separable:** about 30,000 lines with about 2,200 such references. It has to be rewritten in GDScript whatever the compiler is written in, so the language choice does not touch the largest part of the work.
+- **The format readers** are about 6,100 lines with about 250 such references.
+
+| Criterion | **Go, on IKEMEN GO's compiler** | **Rust, with its own frontend** |
+|---|---|---|
+| **Parsing parity** | By construction: the same code as the target, including its tolerance for typos and duplicate keys | Re-derived by reading 15,500 lines of Go; every rule is a place to drift, caught only by fixtures |
+| **IR** | Lifted from IKEMEN GO's bytecode and shaped by it; Go has no sum types, so a missed controller is caught by tests, not by the compiler | Its own typed IR; `enum`s and exhaustive `match` catch a missed controller at compile time |
+| **IKEMEN-only features later (1.2)** | IKEMEN GO's ZSS reader is in the same source (not examined yet) | A second frontend |
+| **Distribution** | Single static binary | Single static binary |
+| **Costs** | Cutting the engine out of copied files; tied to the pinned IKEMEN GO version; its MIT notice ships with the tool | Writing and testing every parser |
+
+**Spike S0** is the first task of Milestone 0, with a time box of two working days. In a copy of IKEMEN GO v1.0.0's source, build a command-line program that:
+
+1. builds and runs with no window, no GPU and no audio device;
+2. takes a character's `.def` and writes out every state, every controller with its parameters, every expression, and the decoded animation, command, sprite and sound data;
+3. gives each expression as a tree (recovered from the bytecode, or built beside it) and keeps the source file and line of every controller, because 7.2 promises readable state code with comments that point at the source;
+4. is cut down to a stated list of copied files that build without the renderers.
+
+If all four hold inside the time box, the compiler is written in **Go**, on IKEMEN GO's compiler. If not, it is written in **Rust**, with IKEMEN GO's source as reading. Either way Tier 2 hands the backends an IR with no Godot types in it, though its shape differs with the choice, as the table says. Either way a patch to the oracle (6.3), if one is needed, is Go.
+
+Not arguments for either language: the small Rust MUGEN projects of 2.2, startup time, or which language has an MCP library. TypeScript and Python were considered and rejected: both need a runtime installed, and both are slow at pixel and palette work without native extensions.
 
 ### 4.2 Target Runtime & Generated Code Languages
-- **Godot 4.x Backend (Immediate Target — targeting Godot 4.7+ stable, compatible down to Godot 4.4+):**
+- **Godot 4.x Backend (Immediate Target).** One Godot version is named as the floor in Milestone 1 (4.4 is the candidate), and only the floor and the latest stable (4.7.2 at the time of writing) are tested:
   - **100% Typed GDScript 2.0** (`.gd`) + **Godot Shading Language** (`.gdshader` for indexed palettes & `PalFX`/`AfterImage`) + standard text-serialized `.tscn` and `.tres` files.
   - *Why NOT C# or GDExtension for output?* The primary requirement is **fully standalone, zero-plugin, drop-in usability** in any Godot project (including standard non-.NET Godot builds and HTML5/Web/Mobile exports). Pure GDScript works out of the box everywhere and is maximally readable/editable by both Godot developers and AI agents.
-- **Future UE 5.9 Backend:** Generated **C++ (`UCLASS`/`USTRUCT`)** for the deterministic state machine + **Unreal Editor Python / Unreal MCP scripts** to generate native `PaperZD` Flipbooks, AnimSequences, and AnimBPs.
-- **Future UE6 Backend:** Generated **Verse** modules + **Scene Graph** component/prefab descriptors.
+- **Future UE 5.9 Backend:** Generated **C++ (`UCLASS`/`USTRUCT`)** for the deterministic state machine + **Unreal Editor Python / Unreal MCP scripts** to generate native `PaperZD` Flipbooks, AnimSequences, and AnimBPs. A sketch that does not bind the IR (section 10).
+- **Future UE6 Backend:** Generated **Verse** modules + **Scene Graph** component/prefab descriptors. Also a sketch.
 
 ---
 
@@ -171,52 +198,58 @@ pub trait TargetBackend {
 
 ```text
 vibugen/
-├── Cargo.toml                         # Rust workspace root
 ├── AGENTS.md                          # Top-level instructions for AI agents working on vibugen
 ├── docs/
 │   ├── vibugen-initial-plan.md        # This standalone plan
-│   ├── ir-spec.md                     # Canonical MUGEN IR specification
-│   ├── mugen-parity-matrix.md         # Live checklist of all ~100 controllers & ~150 triggers
-│   ├── godot-runtime-guide.md         # Architecture of generated Godot scenes & adapters
-│   └── multi-engine-roadmap.md        # UE 5.9 PaperZD & UE6 Verse backend contracts
-├── crates/
-│   ├── vibugen-formats/               # SFFv1/v2, PCX, ACT, AIR, SND, FNT, DEF, legacy encodings, case-insensitive VFS
-│   ├── vibugen-cns/                   # Permissive CNS/STS/CMD lexer, Pratt expr parser, compatibility linter
-│   ├── vibugen-ir/                    # Canonical engine-agnostic IR (CharacterIR, StageIR, ExprIR, CtrlOp)
-│   ├── vibugen-assets/                # Indexed atlas packer, 256x1 LUT generator, WAV normalizer, FightFX pack
-│   ├── vibugen-analyzer/              # Semantic move classifier, frame data, AI detector, .vibugen.json manifest
-│   ├── vibugen-backend-godot/         # Godot 4.x emitter: GDScript AOT codegen, .tscn/.tres emitters, runtime bundler
-│   ├── vibugen-cli/                   # `vibugen` CLI (compile, inspect, lint, analyze, verify, mcp)
-│   └── vibugen-mcp/                   # Stdio MCP server exposing vibugen tools to AI agents
+│   ├── vibugen-initial-plan-reviews.md # History of this plan's reviews (not needed to carry it out)
+│   ├── ir-spec.md                     # IR, value model, expression grammar, table of mugenversion-dependent rules
+│   ├── tick-spec.md                   # The world tick: phases, order, exceptions, audio rules (7.1)
+│   ├── parity-matrix.md               # The 89 controllers & 127 triggers at parameter level, exceptions by name
+│   ├── ikemen-vs-mugen.md             # Where IKEMEN GO differs from Elecbyte's docs or MUGEN 1.1b1, listed as found
+│   ├── profile-tables.md              # Per profile: every trigger and controller whose meaning it changes (7.5)
+│   ├── godot-runtime-guide.md         # Generated scenes, the world node, the damage contract, adapters
+│   └── multi-engine-roadmap.md        # UE 5.9 PaperZD & UE6 Verse sketches (not binding)
+├── compiler/                          # One workspace in the language S0 picks (4.1). A few packages at first; split when a second backend needs it
+│   ├── formats/                       # SFFv1/v2, PCX, ACT, AIR, SND, FNT, DEF, legacy encodings, case-insensitive VFS
+│   ├── cns/                           # CNS/STS/CMD parsing (IKEMEN GO's compiler if S0 passes), compatibility linter
+│   ├── ir/                            # Engine-neutral IR (CharacterIR, StageIR, ExprIR, CtrlOp)
+│   ├── assets/                        # Indexed atlas packer, palette bank, audio, Godot .import files
+│   ├── analyzer/                      # Dependency scan, move classifier, frame data, AI detector, .vibugen.json manifest
+│   ├── backend-godot/                 # Godot 4.x emitter: GDScript codegen, .tscn/.tres emitters, runtime copier
+│   └── cli/                           # `vibugen` CLI (compile, inspect, lint, analyze, verify)
+├── oracle/
+│   ├── config/                        # The pinned IKEMEN GO configuration, recorded with every trace
+│   ├── driver/                        # Input scripts, the trace dumper, and patches to IKEMEN GO only if stock can't be driven (6.3)
+│   └── traces/                        # Stored golden traces that CI compares against
+├── common/                            # vibugen's own common states (written as CNS) and FightFX pack (sprites, animations, sounds)
 ├── runtimes/
 │   └── godot/
-│       └── vibugen_runtime/           # Canonical pure-GDScript 2.0 runtime library (embedded into CLI binary & emitted to projects)
-│           ├── core/                  # VibugenFighter, VibugenStateMachine, VibugenRuntimeState, VibugenExprHelpers
-│           ├── controllers/           # Modular implementations of MUGEN controllers (HitDef, Helper, Explod, PalFX, etc.)
-│           ├── collision/             # Analytical CLSN AABB solver + Godot Area2D bridge
-│           ├── rendering/             # VibugenSpriteRenderer + palette_palfx.gdshader + AfterImage pool
-│           ├── audio/                 # VibugenAudioPool (MUGEN channels, lowpriority, pan, freqmul pitch_scale)
-│           ├── common/                # Compiled common1.cns + FightFX fallback sprites/sounds
-│           └── adapters/              # Pluggable Genre Adapters:
+│       └── vibugen_runtime/           # Pure-GDScript 2.0 runtime library (embedded into the CLI binary & emitted to projects)
+│           ├── core/                  # VibugenWorld (owns the tick), VibugenCharacter, VibugenEntity, expression helpers
+│           ├── controllers/           # Modular implementations of the controllers (HitDef, Helper, Explod, PalFX, etc.)
+│           ├── collision/             # Analytical CLSN solver (the hit authority) + queries and hurtbox for non-vibugen bodies
+│           ├── rendering/             # VibugenSpriteRenderer + palette_palfx.gdshader + blend materials + AfterImage pool
+│           ├── audio/                 # World-level audio pool (channels, lowpriority, pan, freqmul pitch_scale)
+│           ├── common/                # Compiled from vibugen's own common states + its FightFX pack
+│           └── adapters/              # One environment interface, one implementation per profile:
 │               ├── fighting_adapter.gd
 │               ├── beatemup_adapter.gd
 │               ├── platformer_adapter.gd
-│               ├── victim_fallback_adapter.gd   # Handles TargetState/BindToTarget on non-MUGEN enemies!
-│               └── enemy_ai_adapter.gd          # Wraps MUGEN char as a game enemy/boss
+│               ├── victim_fallback_adapter.gd   # Hits and throws on non-vibugen bodies (7.5)
+│               └── enemy_ai_adapter.gd          # Wraps a character as a game enemy/boss
 ├── skills/
 │   └── vibugen-integrate/             # Portable Agent Skill (`SKILL.md` + scripts/templates) for integrating compiled chars
-├── examples/
-│   ├── godot-fighting-arena/          # Example 1: Clean 1v1 fighting game + hitbox overlay + parity testbed
-│   ├── godot-platformer-demo/         # Example 2: Brackeys / Official Godot 2D Platformer with MUGEN char as hero & boss
-│   └── godot-beatemup-demo/           # Example 3: Quiver Downtown Beatdown / Fury-Fist 2.5D beat 'em up with MUGEN chars
+├── examples/                          # Thin harnesses vibugen owns; they ship with the project's own character (section 9)
+│   ├── godot-fighting-arena/          # Example 1: trace harness first, then a 1v1 arena with hitbox overlay
+│   ├── godot-platformer-demo/         # Example 2: tilemap level with a character as hero & as enemy
+│   └── godot-beatemup-demo/           # Example 3: lanes and waves of plain Godot enemies
 └── tests/
-    ├── synthetic-fixtures/            # Clean-room, MIT/CC0 synthetic MUGEN chars testing every controller & trigger
-    └── oracle/                        # Differential test harness comparing IKEMEN GO traces vs headless Godot traces
+    └── synthetic-fixtures/            # Clean-room synthetic characters per controller & trigger family, and the SFF/SND writer that makes them
 ```
 
 ---
 
-## 6. Deep Dive: MUGEN Frontend & 100% Parity Strategy
+## 6. Deep Dive: Character Frontend & Parity Strategy
 
 Achieving *"every single MUGEN char function works"* requires solving both the documented specification and the messy reality of 25 years of community content.
 
@@ -225,43 +258,65 @@ A naive compiler that bakes SFF sprites directly into flat RGBA PNGs **breaks tw
 
 **Solution — Dual-Path Sprite Pipeline:**
 1. **Indexed Sprites (SFFv1 8-bit PCX & SFFv2 8-bit indexed):**
-   - Store the sprite pixels as a lossless **8-bit grayscale index PNG** (pixel value `0..255` = palette index, `0` = transparent mask), packed into texture atlases with exact MUGEN axis pivot offsets preserved.
-   - Store each `.act` / SFFv2 palette bank as a tiny **256×1 RGBA PNG LUT** texture.
-   - Render with a tiny, standalone Godot `CanvasItem` shader (`palette_palfx.gdshader`) that performs:
-     1. Palette lookup (`texture(palette_lut, vec2(idx, 0.5))`)
-     2. MUGEN `PalFX` math (`color` saturation, `invertall`, `add`, `mul`, `sinadd` phase oscillation)
-     3. MUGEN `Trans` blending (`Add`, `Add1`, `AddAlpha`, `Sub`).
+   - Store the sprite pixels as a lossless **8-bit index PNG** (pixel value `0..255` = palette index), packed into texture atlases with gutters between sprites and the exact MUGEN axis offsets preserved. Whether index 0 is always the transparent colour is checked against real sprite files before the baker encodes it: Elecbyte's own shader discards on a palette entry's alpha of 0, not on index 0.
+   - **A palette id per sprite.** Palettes belong to sprites, not to the character as a whole (in SFF v2 each sprite names its palette; confirmed against the format when the decoder is written). All of a character's palettes (`.act` files, SFFv1 shared palettes, SFFv2 palette groups) go into **one palette-bank texture per character**, one row per palette.
+   - **`RemapPal` is a table**, not an index: up to 8 source-to-destination mappings at once, applied to palette ids at draw time, where source -1 means every palette. The facade's `palette_index` picks among the character's selectable palettes through the same table.
+   - The compiler emits the `.import` files for index and palette textures itself: nearest sampling, no mipmaps, lossless storage. The shader samples at texel centres. Without fixed import settings Godot may filter or compress an index texture and corrupt every colour.
+   - Render with a standalone Godot `CanvasItem` shader (`palette_palfx.gdshader`) that performs the palette lookup and the `PalFX` math (`color` saturation, `invertall`, `add`, `mul`, `sinadd` phase oscillation; Elecbyte's shader computes `(rgb + add) * mul`, and IKEMEN GO's order is confirmed from its source). `AfterImage` has its own colour maths and does not reuse `PalFX`'s.
+   - **`Trans` blending (`Add`, `Add1`, `AddAlpha`, `Sub`) needs more than one material.** The candidate is a premultiplied-alpha material for the source and destination pairs plus a subtract material. Which Godot mechanism covers every mode is decided by a golden-image test in Milestone 1, on a non-black background with overlapping effects.
 2. **True-Color Sprites (SFFv2 24-bit/32-bit PNG):**
-   - Store as standard RGBA PNG atlases; the same `palette_palfx.gdshader` bypasses LUT lookup (`use_palette = false`) and applies `PalFX` + `Trans` directly on RGBA!
+   - Store as standard RGBA PNG atlases; the same shader bypasses the lookup (`use_palette = false`) and applies `PalFX` + `Trans` directly on RGBA.
 
 ### 6.2 Real-World CNS/AIR/DEF Edge Cases (Lessons Learned From Real Characters)
-Testing real vintage MUGEN characters (such as 2001–2004 DOS/WinMUGEN characters like `Bola`, `Candy Vegetto`, and even Elecbyte's own `Kung Fu Man`) immediately exposes quirks that a naive parser will choke on:
-1. **Legacy Text Encodings:** Many `.cns`/`.sts`/`.cmd`/`.def` files use **Windows-1252 / Latin-1** (Portuguese/Spanish/European accents in comments) or **Shift-JIS** (Japanese comments and file paths). `vibugen-formats` must decode UTF-8 with graceful fallback to Shift-JIS / CP1252 without crashing.
-2. **Case-Insensitive Path Resolution:** DOS/Windows `.def` files routinely write `sprite = dados/bola.sff` while the folder on disk is `DADOS/bola.sff`. The frontend uses a case-insensitive Virtual Filesystem (VFS) over the character directory (and `.zip` archives directly!).
-3. **Permissive Parsing (Warn-and-Match-MUGEN by Default):** Even official Elecbyte `kfm.cns` and beloved community characters contain:
-   - Duplicate keys in a single controller block (e.g., `movetime = 32` followed by `movetime = 0` — MUGEN uses last-write-wins or first-write depending on version; match IKEMEN GO!).
-   - Typo/unknown controller parameters (e.g., `lenght = 1`, `qsgivepower = 0`, `offset = 0` on `EnvShake`, `value = 0` on `DestroySelf`, `type = Sn`).
+Testing real vintage MUGEN characters (such as 2001–2004 DOS/WinMUGEN characters like `Bola` and `Candy Vegetto`) immediately exposes quirks that a naive parser will choke on:
+1. **Legacy Text Encodings:** Many `.cns`/`.sts`/`.cmd`/`.def` files use **Windows-1252 / Latin-1** (Portuguese/Spanish/European accents in comments) or **Shift-JIS** (Japanese comments and file paths). The frontend must decode UTF-8 with graceful fallback to Shift-JIS / CP1252 without crashing. The encoding is decided per character package, reported per file, and can be overridden with a flag. Command names and identifiers are compared as bytes.
+2. **Case-Insensitive Path Resolution:** DOS/Windows `.def` files routinely write `sprite = dados/bola.sff` while the folder on disk is `DADOS/bola.sff`. The frontend uses a case-insensitive Virtual Filesystem (VFS) over the character directory (and `.zip` archives directly!). Archive reading never leaves the character's folder.
+3. **Permissive Parsing (Warn-and-Match-IKEMEN by Default):** Community characters contain:
+   - Duplicate keys in a single controller block (Bola's state 3000 has `movetime = 32` followed by `movetime = 0`). Which value wins is settled by a fixture in IKEMEN GO (Milestone 0). Duplicate states, sprite keys and action IDs keep the first, as IKEMEN GO's log reports.
+   - Typo and unknown controller parameters (in Bola: `lenght = 1`, `qsgivepower = 0`, `type = Sn`).
    - Duplicate sprite keys in `.sff` and duplicate action IDs in `.air`.
-   - `vibugen` must emit structured warnings (not fatal errors) and preserve IKEMEN GO's exact fallback behavior, with a `--strict` flag for character authors who want to lint and clean up characters.
+   - An unknown **parameter** is a structured warning and is ignored, which is what IKEMEN GO does. An unknown or unimplemented controller **type** is an error unless `--permissive` is given. Everything ignored is listed in the compile report and the manifest. `--strict` turns the warnings into errors for character authors who want to clean up.
 4. **Tricky CNS Expression Semantics:**
-   - **Inline assignment inside triggers:** e.g. `triggerall = (var(30) := (command = "QCF_b" || var(2) = 1221)) + 1`. Because GDScript does *not* allow assignment expressions inside `if (...)`, `vibugen-ir` lowers inline `:=` into explicit helper calls (`_set_var(30, ...)` returning the assigned value) or pre-statement bindings, preserving exact left-to-right short-circuit evaluation order!
-   - **Chained Redirects:** `parent,`, `root,`, `helper(id),`, `target(id),`, `enemy(n),`, `enemynear(n),`, `partner,`, `playerID(id),` — including nested redirects and safe null-handling when the target doesn't exist (in MUGEN, invalid redirects evaluate to `0` and log a warning rather than crashing — critical when 1v1 matches evaluate `enemy(1), life = 0`!).
-   - **`ifelse(c, a, b)` vs `cond(c, a, b)`:** In MUGEN, `ifelse` evaluates **both** branches eagerly (so side-effect `:=` in both branches execute!), whereas MUGEN 1.1's `cond` short-circuits lazily. Our IR distinguishes `Expr::IfElseEager` from `Expr::CondLazy`!
+   - **The value model.** Elecbyte's documentation describes three kinds of value: 32-bit ints (int/int division truncates), 32-bit floats, and `bottom`, the error value. An invalid redirect and a division or `%` by zero give bottom; bottom anywhere makes the whole expression bottom; a condition reads bottom as false. So `enemy(1), life = 0` is **false** when there is no second enemy, not true. The expression IR carries `Int32`, `Float32` and `Bottom`: what produces bottom, how it spreads, and a fast path where analysis proves it cannot occur. Ints wrap and floats round to 32 bits on every store, always; there is no separate strict mode. IKEMEN GO is the authority here: each rule is confirmed from its source or by a fixture before it is fixed in `ir-spec.md`.
+   - **The expression grammar is written down before a parser is built** (and stated in `ir-spec.md` even if IKEMEN GO's parser is reused): MUGEN's own precedence, where `:=` binds tighter than `&&`; the old-style trigger clauses (`AnimElem = 5 + 4`); `:=` inside controller parameters and Statedef headers.
+   - **Inline assignment inside triggers:** e.g. `triggerall = (var(30) := (command = "QCF_b" || var(2) = 1221)) + 1`. GDScript does *not* allow assignment inside `if (...)`, so `:=` is lowered to a helper call that returns the assigned value (`_set_var(30, ...)`), in place and in evaluation order. It is not hoisted into statements before the expression. Whether `&&` and `||` short-circuit inside one expression decides which `:=` run and how many random numbers are drawn; Elecbyte's documentation describes short-circuit only between trigger lines. A Milestone 0 fixture in IKEMEN GO settles it (`0 && (var(1) := 2)`, then read `var(1)`).
+   - **Redirects:** `parent,`, `root,`, `helper(id),`, `target(id),`, `enemy(n),`, `enemynear(n),`, `partner,`, `playerID(id),`. An invalid redirect gives bottom (above). Nested redirects such as `root,target,time` are not supported by MUGEN 1.1 according to its documentation; whether IKEMEN GO accepts them is a Milestone 0 fixture, and `vibugen` does what IKEMEN GO does.
+   - **`ifelse(c, a, b)` vs `cond(c, a, b)`:** `ifelse` evaluates **both** branches (so a `:=` in each branch runs), whereas `cond`, added in MUGEN 1.0, evaluates only the chosen one. These are the two forms that can hold a bottom without becoming one. The IR distinguishes `Expr::IfElseEager` from `Expr::CondLazy`.
    - **Range Operators:** `x = [a, b]`, `x = (a, b]`, `x != [a, b]` — lowered cleanly to inclusive/exclusive range checks.
-   - **Floating-Point Precision:** Recursive calculations like `0.2 + 0.2 + 0.2 + 0.2 + 0.2 == 1.0` can behave differently between 32-bit float (MUGEN) and 64-bit float (GDScript `float`). `vibugen` provides float32-compatible comparison helpers (`approx_eq` / `f32`) when strict MUGEN parity mode is enabled.
-5. **Common FightFX Assets (`F` Prefix):**
-   - Characters frequently reference shared engine assets via the `F` prefix: e.g., `PlaySnd value = F5, 4`, `Explod anim = F3`, `HitDef sparkno = 0..3` (or `S...` vs non-`S` FightFX sparks).
-   - For truly **standalone** compilation, `vibugen` must detect all `F`-prefixed sound/spark references during static analysis and bundle clean-room (CC0/MIT) FightFX fallback assets (or let the user point `--fightfx <path>` to custom sparks/sounds).
+   - **Floating-Point Precision:** Elecbyte's documentation gives 32-bit floats and GDScript's `float` is 64-bit, so `0.2 + 0.2 + 0.2 + 0.2 + 0.2 == 1.0` can differ. Generated code rounds to 32 bits on every store (the value model above), once IKEMEN GO's own float width is confirmed from its source.
+5. **Common Assets (FightFX and Common Sounds):**
+   - Characters reference shared engine assets with the `F` prefix: e.g., `PlaySnd value = F5, 4`, `Explod anim = F3`.
+   - `HitDef` and `ReversalDef` use the common files with **no prefix** for `sparkno`, `guard.sparkno`, `hitsound` and `guardsound` (`S` selects the character's own). The dependency scan covers these defaults too; scanning for `F` alone misses most of the dependency.
+   - `vibugen` ships **its own FightFX pack** (sprites, animations, sounds made for the project and licensed for shipped games), keeping Elecbyte's action and sound numbers so references resolve. Elecbyte's pack is non-commercial (1.3) and is read only when the user passes `--fightfx <path>`. Every substitution is listed in the compile report and the manifest.
 6. **Legacy AI Hacks (`var(59)` / `var(55)` Impossible Commands vs `AILevel`):**
-   - Pre-1.0 characters detect CPU control via impossible `.cmd` sequences (e.g., pressing the same button twice in 1 tick) and latch an internal AI variable (`var(55)` or `var(59)`). MUGEN 1.0+ uses `AILevel`. `vibugen-analyzer` heuristically detects legacy AI activation patterns so the Godot `EnemyAIAdapter` can cleanly toggle or override built-in AI!
+   - Pre-1.0 characters detect CPU control via impossible `.cmd` sequences (e.g., pressing the same button twice in 1 tick) and latch an internal AI variable (`var(55)` or `var(59)`). MUGEN 1.0+ uses `AILevel`. The analyzer heuristically detects legacy AI activation patterns so the Godot `EnemyAIAdapter` can cleanly toggle or override built-in AI! The detection is a guess and the manifest marks it as one.
 
-### 6.3 Differential Oracle Verification (The Secret to 100% Fidelity)
-Hand-testing 100+ controllers and 150+ triggers is error-prone. Instead, `vibugen` builds an **automated differential oracle harness** (`tests/oracle/`):
-1. Maintain a corpus of synthetic test characters (one per controller/trigger family) + real benchmark characters (`kfm`, `kfm720`, `bola-v1.1`, `vegettob2`, `apelao`, plus external local community chars like Warusaki3's `cvsguile`/`cvsgouki` and Buckus's `Axel`).
-2. Feed identical deterministic frame-by-frame input scripts (`inputs.json`) into:
-   - **Reference Oracle:** `Ikemen_GO` (with a tiny Lua state-dumper module logging `(frame, pos_x, pos_y, vel_x, vel_y, stateno, anim, animelem, life, power, ctrl, facing, numhelper, numexplod)` every tick).
-   - **System Under Test:** Compiled Godot character running in `godot --headless` inside the Fighting Arena test runner.
-3. Diff the two frame-by-frame traces automatically in CI! Any divergence flags the exact tick, state, and controller where behavior differed.
+### 6.3 Differential Oracle Verification (Parity as a Test)
+Hand-testing 89 controllers and 127 triggers is error-prone, and under goal 2 the comparison *is* the definition of done: equal traces.
+
+**The reference.** IKEMEN GO v1.0.0, run from a configuration pinned in `oracle/config/` and recorded with every trace. Its shipped configuration is not MUGEN-like. It loads nine ZSS files into every character (one adds global states and get-hit dust effects), adds a frame of input lag (`ButtonAssist = 1`), resolves opposing directions its own way (`SOCDResolution = 4`, where 0 is the MUGEN setting) and turns on red life (`RedLife = 1`). The pinned configuration sets `ButtonAssist = 0`, `SOCDResolution = 0` and `RedLife = 0`. Which of the nine ZSS files stay is settled in Milestone 0: `system.zss` cannot simply be dropped, because it does the get-hit x acceleration "for backward compatibility".
+
+**Common states on both sides.** `vibugen`'s own `common1.cns` (7.2) is supplied to IKEMEN GO, so the same common states run in the oracle and in Godot. IKEMEN GO's source loads a `common1.cns` found beside the character, in the motif folder or in `data/` before it falls back to its own ZSS rewrite; this is read in its source and not yet run, and Milestone 0 confirms it. Equal traces with our file on both sides prove the runtime. They do not prove that our common states behave as IKEMEN GO's do. That is a second comparison, inside IKEMEN GO: the same character and inputs, once with our file and once with its stock ZSS, with every difference listed and either fixed or accepted with a reason.
+
+**IKEMEN-only code on the oracle's side is an open problem.** Traces can only be equal if whatever the oracle runs also runs in Godot, and three things on IKEMEN GO's side are outside the scope of goal 2. (1) Any of the nine ZSS files that stays in the pinned configuration: `system.zss`, for one, uses IKEMEN-only features such as maps. (2) IKEMEN GO's own common states branch on `mugenVersion(major)`, which is not one of the 127 triggers, so a CNS file limited to those triggers cannot follow the same branches. (3) The FightFX pack the oracle loads, whose animation lengths decide how long hit sparks live. Milestone 0 settles each one. A ZSS file that stays needs a counterpart in the Godot runtime: ported by hand, or compiled directly if S0 passes and IKEMEN GO's ZSS reader comes with its compiler. Each IKEMEN-only trigger our common states need becomes either a named exception to the scope or an accepted difference. The oracle is given `vibugen`'s FightFX pack as well, or the pack keeps the same action lengths.
+
+**Driving it is unproven, and is Milestone 0's first experiment after S0.** What IKEMEN GO v1.0.0 offers:
+- A per-frame Lua hook, and Lua functions that read position, velocity, facing, helper, explod and projectile counts, variables, hitpause and state number. Some of them read only the debug-selected character, in camera space.
+- No Lua function that sets a player's input, no seed setter and no `-seed` flag. Its random generator is owned by the engine.
+- A ZSS `assertInput` controller, replays, and quick-match command-line flags.
+- It opened an OpenGL 3.3 context when run on a developer machine; no headless option was found.
+
+So Milestone 0 tries, in this order: (1) stock IKEMEN GO driven by an input-driver state that uses `assertInput`; (2) recorded replays; (3) a pinned, patched build that takes an input script and a seed and writes a trace every tick. The patch is the last resort, and it is Go work whatever language the compiler is written in. Each route is tested with two probes: a recognisable input pattern through an active tick and through a hitpause, and a helper spawn with a change of state owner. A route passes when a rerun gives identical output and one changed input gives the expected first difference.
+
+**Inputs are raw inputs per tick, not commands.** IKEMEN GO's own training script asserts raw inputs for WinMUGEN-era characters, because asserted commands can trigger their AI activation codes.
+
+**Random numbers.** `Random` is a trigger, and most of the benchmark characters call it. Traces can only be compared with the oracle's seed fixed.
+
+**The trace.** One record per entity per tick, for players, helpers and projectiles: position, velocity, state number, state owner, state and move type, animation and element, life, power, control, facing, hitpause, targets, and a hash of all variables. Beside it an event log: sounds, explods, palette effects, hits. Comparison starts from a normalised point (both sides in the same state at tick 0 of the scenario).
+
+**Where it runs.** The live oracle needs a GPU and runs on a developer machine. It produces golden traces stored in `oracle/traces/`. CI runs the compiled characters in `godot --headless` and compares them with the stored traces. CI covers the synthetic fixtures and the project's own character; traces for `kfm` and community characters are produced and compared locally (1.3, 12.9).
+
+**The corpus.** Synthetic test characters, one per controller and trigger family, plus real benchmark characters loaded from outside the repository: `kfm`, `kfm720`, `bola-v1.1`, Candy Vegetto (`vegetto.def`), `apelao`, and community characters such as Warusaki3's `cvsguile`/`cvsgouki` and Buckus's `Axel`.
 
 ---
 
@@ -274,13 +329,15 @@ This section directly resolves the core Godot design questions, presenting the r
 **Question:** *Should Godot emulate MUGEN's state machine mentality or convert into something Godot developers are more familiar with?*
 
 **Analysis:**
-- Trying to refactor arbitrary MUGEN `.cns` logic into idiomatic Godot `AnimationTree` + hand-crafted state nodes **cannot achieve 100% MUGEN function support**. Complex characters routinely use `Statedef -2/-3` global frame hooks, `ignorehitpause`, `persistent` counters, dynamic `ChangeState value = 1000 + var(30)*10`, recursive self-spawning Helpers, and `TargetState` / `ChangeAnim2` hijacking an opponent's state machine.
+- Trying to refactor arbitrary MUGEN `.cns` logic into idiomatic Godot `AnimationTree` + hand-crafted state nodes **cannot keep every character function working**. Complex characters routinely use `Statedef -2/-3` global frame hooks, `ignorehitpause`, `persistent` counters, dynamic `ChangeState value = 1000 + var(30)*10`, recursive self-spawning Helpers, and `TargetState` / `ChangeAnim2` hijacking an opponent's state machine.
 - Conversely, exposing raw MUGEN internals (`var(20)`, `Statedef 3020`, `Clsn1` arrays) directly to a Godot game developer makes integration miserable in non-fighting games.
 
 **Recommendation — Dual-Layer Architecture:**
-1. **Inner Layer (Deterministic 60Hz MUGEN Execution Core):**
-   - Runs on a fixed 60Hz accumulator inside `_physics_process(delta)` (independent of monitor refresh rate or Godot's project physics TPS!).
-   - Executes `Statedef -3` → `Statedef -2` → `Statedef -1` (CMD) → Active `Statedef N` → Physics/Velocity → Animation/CLSN advance → HitDef/Collision resolution → Helper/Explod/Projectile updates in **exact MUGEN tick order**.
+1. **Inner Layer (Deterministic 60Hz Execution Core, Owned by the World):**
+   - **One `VibugenWorld` (7.4) owns the single 60Hz tick**, as a fixed-step accumulator inside its `_physics_process(delta)`, independent of monitor refresh rate. Characters never tick themselves: the tick order runs across all players, and a clock per character cannot keep it. Input is latched once per simulation tick.
+   - Each tick the world runs every phase over all entities in a fixed order. For a player: `Statedef -3` → `Statedef -2` → `Statedef -1` (CMD) → active `Statedef N`, then physics/velocity, animation/CLSN advance, HitDef/collision resolution, and helper/explod/projectile updates.
+   - `docs/tick-spec.md` states the order in full, with its exceptions. Elecbyte's documentation gives these: helpers have no `-3` or `-2`, and `-1` only with keyboard input enabled; `-3` is skipped while a player runs another player's states. Same-tick re-entry after `ChangeState` and the order across players are not in that documentation; they are taken from IKEMEN GO's source and from oracle fixtures.
+   - The project's physics rate is tested at 30, 60 and 120 in the Milestone 1 spike. A rate that cannot be made to match is declared unsupported for parity.
 2. **Outer Layer (Idiomatic Godot Facade & Pluggable Genre Adapter):**
    - Exposes standard Godot `@export` inspector settings (`profile`, `palette_index`, `scale_multiplier`, `ai_enabled`, `max_health`, `collision_layer`, `collision_mask`).
    - Emits standard Godot signals:
@@ -290,10 +347,11 @@ This section directly resolves the core Godot design questions, presenting the r
      - `projectile_spawned(projectile: Node2D)`
      - `ko_triggered()`
    - Exposes high-level semantic APIs for external scripts and AI agents:
-     - `execute_move(move_name: StringName)` (e.g., `char.execute_move(&"kamehameha")` or `char.execute_move(&"light_punch")`)
+     - `execute_move(move_name: StringName)` (e.g., `char.execute_move(&"kamehameha")`). **One control surface, the command:** it asserts the move's command (for WinMUGEN-era characters, its raw inputs), and the character's own `Statedef -1` decides whether the move comes out. The manifest gives each move its command and preconditions.
+     - `force_state(state_no: int)`: the named escape hatch that bypasses the character's own logic. Parity does not cover what happens after it.
      - `set_movement_intent(direction: Vector2, jump: bool)`
      - `set_target(target_node: Node2D)`
-     - `apply_external_damage(amount: int, knockback: Vector2, hitstun_ticks: int)`
+     - `apply_external_damage(amount: int, knockback: Vector2, hitstun_ticks: int)` Its contract is written down in `godot-runtime-guide.md`: which get-hit state is entered and what `GetHitVar` returns afterwards.
 
 ### 7.2 Data-Driven Resources vs. Per-Character `.gd` Scripts: **Recommended Hybrid**
 
@@ -301,59 +359,62 @@ This section directly resolves the core Godot design questions, presenting the r
 
 | Approach | Pros | Cons |
 |---|---|---|
-| **Option A: Pure Data-Driven (Bytecode/AST `.tres` + GDScript VM)** | Tiny per-char code footprint; runtime-loadable data; zero generated code to maintain. | GDScript interpreter loop evaluating hundreds of trigger AST nodes × 20 helpers at 60Hz is slow; opaque to humans & AI agents trying to tweak a single move; poor debugger stack traces in Godot. |
+| **Option A: Pure Data-Driven (Bytecode/AST `.tres` + GDScript VM)** | Tiny per-char code footprint; runtime-loadable data; zero generated code to maintain. | A second interpreter running inside GDScript's own, evaluating hundreds of trigger nodes × 20 helpers at 60Hz, with unmeasured speed; opaque to humans & AI agents trying to tweak a single move; poor debugger stack traces in Godot. |
 | **Option B: Pure AOT Codegen (Everything in `.gd`)** | Fast execution; readable code. | Embedding thousands of sprite frames, CLSN boxes, and sound tables as GDScript arrays bloats scripts, slows Godot script parsing, and breaks Inspector editing. |
-| **Option C: Hybrid — Data-Driven Assets (`.tres`) + AOT-Compiled Modular `.gd` State Scripts (RECOMMENDED)** | **Fast** (native GDScript evaluation, no VM overhead). **Inspectable & Editable** (assets tweakable in Godot Inspector; state logic readable/modifiable by humans & AI agents with comments mapping back to original `.sts` lines!). **Debugger-friendly** (set Godot breakpoints inside `state_3020()`!). **Multi-engine aligned** (exact same IR → codegen pattern works for UE5 C++ and UE6 Verse!). | Slightly larger `.gd` file count per character (mitigated by splitting scripts cleanly by original `.sts` file and compiling `common1.cns` once in shared runtime!). |
+| **Option C: Hybrid — Data-Driven Assets (`.tres`) + AOT-Compiled Modular `.gd` State Scripts (RECOMMENDED)** | **One interpreter, not two** (GDScript's own; speed is measured in Milestone 1, not assumed). **Inspectable & Editable** (assets tweakable in Godot Inspector; state logic readable by humans & AI agents with comments mapping back to original `.sts` lines; changes go in override files, below). **Debugger-friendly** (set Godot breakpoints inside `state_3020()`!). **Multi-engine aligned** (exact same IR → codegen pattern works for UE5 C++ and UE6 Verse!). | Slightly larger `.gd` file count per character (scripts are split by Statedef, and compiled common states are shared between characters by content hash). |
+
+The choice is checked, not assumed. A Milestone 1 benchmark runs the same `kfm` states both ways, as generated code and through a data interpreter in GDScript, and records milliseconds per tick at 1, 2 and 6 instances with 20 helpers, on desktop and in a web export. Generated code stays unless it loses.
 
 **Concrete Split Under Option C:**
 - **Godot Resources (`.tres` / `.png` / `.wav`):**
   - `constants.tres` (`VibugenConstants` — `[Data]`, `[Size]`, `[Velocity]`, `[Movement]` editable in Inspector)
-  - `animations.tres` (`VibugenAnimSet` — all AIR actions, frames, durations, offsets, flips, blend modes, `Loopstart`, `Clsn1`/`Clsn2` rects)
+  - `animations.tres` (`VibugenAnimSet` — all AIR actions, frames, durations, offsets, flips, blend modes, `Loopstart`, `Clsn1`/`Clsn2` rects), stored as **packed arrays**, not one sub-resource per frame
   - `commands.tres` (`VibugenCommandSet` — parsed `.cmd` motions, charge times, buffer times)
   - `sounds.tres` (`VibugenSoundBank` — `(group, index) -> AudioStream` map)
-  - `assets/atlas_*.png` + `assets/palettes/*.png` (8-bit indexed atlases + 256×1 palette LUTs)
-- **AOT-Compiled Modular `.gd` Scripts (under `<char>/states/`):**
-  - `states/cmd.gd` (`Statedef -1` command transitions)
-  - `states/negative.gd` (`Statedef -2` and `-3`)
-  - `states/normals.gd`, `states/specials.gd`, `states/hypers.gd`, `states/overrides.gd`, etc. (preserving the author's original `.sts` file grouping so scripts stay clean and modular!)
-  - Each generated state function includes source-origin comments (e.g., `# Source: prog/hiper.sts:252 [Statedef 3020] — DEMI`) so humans and AI agents can immediately locate and customize moves!
+  - `assets/atlas_*.png` + `assets/palette_bank.png` (8-bit indexed atlases + the palette bank of 6.1)
+- **Generated `.gd` Scripts (under `<char>/states/`):**
+  - **Split by Statedef**, with a registry keyed by state number, and grouped into files by the source file each state came from. A file per source file is not enough on its own: `kfm` keeps constants and states in one file, and `cvsgouki.cns` is 18,293 lines. The size of a group is set after load time is measured in Milestone 1.
+  - **Each state is a static function that takes the entity it runs on and the state's owner**, e.g. `static func state_3020(e: VibugenEntity, owner: VibugenCharData) -> void`. A thrown player runs the thrower's states and a helper runs its root's, so a state cannot be a method of the character. Per-character scripts declare no `class_name`.
+  - Expressions follow the value model of 6.2 (32-bit rounding, bottom). Where parity and readability pull apart, parity wins, and readability comes from the comments.
+  - Each generated state function includes source-origin comments (e.g., `# Source: prog/hiper.sts:252 [Statedef 3020] — DEMI`) so humans and AI agents can find a move.
+- **Who owns which file.** Generated files are marked as generated and are **always rewritten** by `compile`. User changes go in the facade script (`<char>.gd`) and in override files under `<char>/overrides/`, which the compiler never writes. `compile` refuses to overwrite a generated file that was edited, unless `--force` is given.
+- **Common states.** They are resolved per character: its `stcommon` file, then its own overrides. Where a character names Elecbyte's `common1.cns`, `vibugen`'s own common states stand in (written as CNS in `common/`, to behave as IKEMEN GO's do: 6.3), unless the user supplies Elecbyte's file. Compiled common states are shared between characters by content hash. The engine's special handling of certain state numbers (jump start, guard, get-hit and lie-down states) still applies to a character's state that overrides one of them. Writing them is about 50 states of work.
 
 ### 7.3 Godot Scene Hierarchy & Output Directory Layout
 
 ```text
 res://
 ├── vibugen_runtime/                  # Shared pure-GDScript runtime (emitted once, idempotent, zero plugin needed!)
-│   ├── version.txt                   # Runtime schema version for safe upgrades
+│   ├── version.txt                   # Runtime version; each character records the one it was generated for (7.4)
+│   ├── VibugenWorld.tscn             # The world node a level instances once (7.4)
 │   ├── core/...
 │   ├── controllers/...
 │   ├── collision/...
 │   ├── rendering/palette_palfx.gdshader
 │   ├── audio/...
-│   ├── common/common1_states.gd      # Shared compiled common1.cns + FightFX fallbacks
+│   ├── common/...                    # vibugen's own compiled common states + its FightFX pack
 │   └── adapters/...
 └── chars/
     └── bola/                         # One self-contained folder per compiled character
         ├── bola.tscn                 # Ready-to-instantiate Godot scene!
         ├── bola.gd                   # Idiomatic Godot Facade (extends VibugenCharacter)
         ├── bola.vibugen.json         # Machine-readable semantic manifest (moves, frame data, AI hooks)
+        ├── bola.godot.json           # Backend binding: scene path, signals, suggested attack states
         ├── AGENTS.md                 # Concise integration guide tailored to this character
         ├── data/
         │   ├── constants.tres
         │   ├── animations.tres
         │   ├── commands.tres
         │   └── sounds.tres
-        ├── states/
-        │   ├── state_registry.gd     # Maps statedef IDs -> compiled state callables
-        │   ├── cmd.gd
-        │   ├── negative.gd
-        │   ├── normal.gd
-        │   ├── especial.gd
-        │   ├── hiper.gd
-        │   ├── intro.gd
-        │   └── win.gd
+        ├── states/                   # GENERATED, always rewritten by compile (7.2)
+        │   ├── state_registry.gd     # Maps statedef IDs -> static state functions
+        │   ├── cmd.gd                # Statedef -1
+        │   ├── negative.gd           # Statedef -2 and -3
+        │   └── normal.gd, especial.gd, hiper.gd, ...   # One per state file the .def names, split further by Statedef when large
+        ├── overrides/                # User-owned; the compiler never writes here
         └── assets/
             ├── sprites/atlas_0.png ...
-            ├── palettes/pal_01_bola1.png ... pal_12_rad.png
+            ├── palette_bank.png      # One row per palette (6.1); its .import file is emitted too
             └── audio/snd_0_0.wav ...
 ```
 
@@ -365,14 +426,11 @@ Bola (CharacterBody2D)  [script: bola.gd -> VibugenCharacter]
 │   ├── AfterImageLayer (Node2D)                 # Pooled ghost sprites for AfterImage controller
 │   └── MainSprite (Sprite2D)                    # ShaderMaterial: palette_palfx.gdshader
 ├── PhysicsBodyShape (CollisionShape2D)          # Active in Platformer / Beat 'em Up profiles (disabled in pure Fighting pushbox mode)
-├── ClsnBridge (Node2D)                          # Optional Area2D Hitbox/Hurtbox bridge for non-MUGEN Godot games
-│   ├── HitboxArea (Area2D)                      # Synced to active Clsn1 rects
-│   └── HurtboxArea (Area2D)                     # Synced to active Clsn2 rects
-├── AudioPool (Node)                             # Multi-channel AudioStreamPlayer pool (supports MUGEN channel IDs, lowpriority, freqmul -> pitch_scale)
-├── HelperContainer (Node2D)                     # Spawned MUGEN Helpers (each shares the same compiled state_registry!)
-├── ExplodContainer (Node2D)                     # Spawned MUGEN Explods (local or world-space via TopLevel)
+├── Hurtbox (Area2D)                             # Only for hits FROM non-vibugen bodies; ignores vibugen entities (7.5)
 └── GenreAdapter (Node)                          # Swappable adapter: FightingAdapter | BeatEmUpAdapter | PlatformerAdapter
 ```
+
+**Helpers, explods and projectiles are not children of the character.** Their state is held by the simulation in `VibugenWorld`, and their nodes live in the world's own containers and only show that state. A helper is hit, targeted and ticked like any other entity, in the world's order. The audio pool is at world level for the same reason: channel 0 stops when the player is hit, `StopSnd -1` stops everyone's sounds, and panning has a stated mapping (`tick-spec.md`).
 
 ### 7.4 Standalone vs. Multi-Character Shared Runtime (Solving the Autoload Question)
 
@@ -382,29 +440,29 @@ Bola (CharacterBody2D)  [script: bola.gd -> VibugenCharacter]
 - Duplicating the ~3,000–5,000-line MUGEN runtime into every single character folder causes massive bloat and `class_name` collisions when a project imports 10 characters.
 - Conversely, *requiring* a user to manually configure a Godot Autoload in `Project Settings -> Globals` before they can even drag `bola.tscn` into a scene violates the "zero-friction drop-in" goal.
 
-**Recommendation — Auto-Bootstrapping Shared Runtime (Zero Mandatory Autoload):**
-1. **Default Mode (`--runtime-mode shared`):**
-   - `vibugen compile` writes the shared runtime to `res://vibugen_runtime/` (idempotently checked via `version.txt`) and writes the character to `res://chars/<name>/`.
-   - **Zero Plugin / Zero Manual Autoload Setup Required:** Every `VibugenCharacter` automatically locates or lazily creates a lightweight scene-tree coordinator (`VibugenWorld`) via `get_tree().root.get_node_or_null("__VibugenWorld")` (or binds to an explicit `VibugenWorld` node if the user placed one in their level!).
-   - `VibugenWorld` coordinates multi-character features (`SuperPause`, `Pause`, `BGPalFX`, `AllPalFX`, `EnvShake`, `EnvColor`, active fighter registry for `enemynear`/`p2dist`/`NumHelper`/`PlayerID`, global `GameTime`, and analytical CLSN collision resolution).
-   - If the user *wants* `VibugenWorld` as a visible Autoload in Project Settings (e.g., to configure global rules in the editor), `vibugen init-godot` can register it optionally — but characters work even if you never touch `project.godot`!
-2. **Self-Contained Mode (`--runtime-mode bundled`):**
-   - For dropping a single character into a project without creating `res://vibugen_runtime/`, bundles the runtime inside `<char>/_runtime/` using relative `preload()` (no global `class_name` pollution).
+**Recommendation — Shared Runtime, an Explicit World, No Autoload:**
+1. **One shared runtime.** `vibugen compile` writes the runtime to `res://vibugen_runtime/` and the character to `res://chars/<name>/`. No plugin, no Autoload and no fixed global node name.
+2. **The world is a node the level author places.** The compiler emits `VibugenWorld.tscn`; a level, the arena and the examples instance it once. A character finds its world by walking up from itself. Characters under the same world fight each other.
+3. **A fallback for the one-character case.** With no world above it, a character creates one under the current scene (not under the root), and it is freed with that scene. Dragging a single `bola.tscn` into a scene still works with no setup.
+4. **What the world owns.** The tick (7.1) and everything match-global: `SuperPause`, `Pause`, `BGPalFX`, `AllPalFX`, `EnvShake`, `EnvColor`, the entity registry behind `enemynear`/`p2dist`/`NumHelper`/`PlayerID`, `GameTime`, hit resolution, helpers, explods and projectiles, and the audio pool.
+5. **Runtime versions.** Each character records the runtime version it was generated for. `compile` refuses to replace a runtime that existing characters do not match, and offers to re-emit them.
+6. `vibugen init-godot` stays optional. It can add a `VibugenWorld` to a scene for the user. It never edits `project.godot`.
+7. **`--runtime-mode bundled` is deferred past Milestone 4.** Two copies of the runtime in one project are two worlds and two sets of script classes, so their characters could not interact. If it returns, it is documented as "this character is alone in its world".
 
 ### 7.5 Multi-Genre Output Design: Shared vs. Genre-Specific Code
 
 **Question:** *For Fighting, Beat 'em Up, and 2D Platformer outputs — how much Godot code is shared vs. unique?*
 
-Approximately **80–85% of the character code and 100% of its baked assets are identical across all three genres**. Genre differences are strictly encapsulated inside a swappable `VibugenGenreAdapter` (~15–20%):
+The compiled character (assets, data, states) is **identical for every genre**: `--profile` only picks the adapter written into the scene. Genre differences live behind **one environment interface** that the core calls for floor, bounds, screen rectangle, opponents, round state, pause scope and damage sink, with one implementation per profile. Parity (goal 2) is promised for `fighting` only. Each other profile ships a table of every trigger and controller whose meaning it changes (`RoundState`, edge distances, `ScreenPos`, camera, `SuperPause` scope, `Pos Y`, `enemynear`) in `docs/profile-tables.md`, and the compile report lists which of a character's states use them.
 
 | Concern | Fighting Game Profile (`fighting`) | 2.5D Beat 'em Up Profile (`beatemup`) | 2D Platformer Profile (`platformer`) |
 |---|---|---|---|
-| **Coordinate & Physics Model** | Flat 2D stage (`floor_y = 0`), stage left/right walls, pushbox separation, corner pushback, auto-facing opponent. | **2.5D X/Z ground plane + Y jump altitude** (inspired by OpenBOR & IKEMEN `kfm_zaxis`). `z_index` Y-sorting; walkable lane min/max Z bounds; manual facing (no auto-turn). | **Godot `CharacterBody2D` (`move_and_slide()`)** against `TileMapLayer` / `StaticBody2D` geometry, slopes, and one-way platforms. Manual left/right facing. |
-| **How MUGEN `Pos Y` Works** | Exact MUGEN world Y (`0` = ground, `< 0` = air). | Altitude above entity's Z-lane ground (`0` = grounded on lane, `< 0` = airborne). | **Critical Remapping:** MUGEN `Pos Y` evaluates to **relative altitude above current floor** (`0` when `is_on_floor()`, negative while airborne!). This keeps MUGEN aerial triggers (`Pos Y < -30`, landing at `Pos Y >= 0`, `EarthQuake`) working seamlessly on elevated platforms at any world Y! |
-| **Collision & Hit Detection** | Analytical 60Hz `Clsn1`/`Clsn2` AABB checks inside `VibugenWorld` for frame-exact fighting determinism & HitDef priority/clash rules. | Analytical CLSN checks gated by **Z-depth tolerance** (`abs(attacker.z - defender.z) <= z_hit_band`) + optional `Area2D` bridge for non-MUGEN enemies/props. | **Godot `Area2D` Hitbox/Hurtbox Bridge** synced to active `Clsn1`/`Clsn2` boxes (emitting standard Godot damage signals/method calls to any enemy or player node) + full MUGEN-to-MUGEN combat if two vibugen chars fight! |
+| **Coordinate & Physics Model** | Flat 2D stage (`floor_y = 0`), stage left/right walls, pushbox separation, corner pushback, auto-facing opponent. | **2.5D X/Z ground plane + Y jump altitude** (inspired by OpenBOR). `z_index` Y-sorting; walkable lane min/max Z bounds; manual facing (no auto-turn). An ordinary character has no depth data, so lane behaviour comes from a lane profile with defaults in the manifest. | **Godot `CharacterBody2D` (`move_and_slide()`)** against `TileMapLayer` / `StaticBody2D` geometry, slopes, and one-way platforms. Manual left/right facing. |
+| **How MUGEN `Pos Y` Works** | Exact MUGEN world Y (`0` = ground, `< 0` = air). | Altitude above entity's Z-lane ground (`0` = grounded on lane, `< 0` = airborne). | **Constraints, not yet a model.** World Y for every query between characters. A ground reference that is held while airborne, so jumping between heights or walking off a ledge does not snap `Pos Y`. An explicit ledge-fall transition into the character's own fall states. MUGEN's integrator produces the motion and Godot resolves it against geometry. The plain rule "altitude above the floor, `0` whenever `is_on_floor()`" breaks real characters. The Milestone 1 spike picks the model. |
+| **Collision & Hit Detection** | Analytical 60Hz `Clsn1`/`Clsn2` AABB checks inside `VibugenWorld`, with HitDef priority/clash rules. **Between vibugen entities this is the only hit authority, in every profile.** | The same analytical checks, gated by **Z-depth tolerance** (`abs(attacker.z - defender.z) <= z_hit_band`). Non-vibugen bodies as in the platformer column. | The same analytical checks between vibugen entities. Against **non-vibugen bodies**, a hit is decided inside the world tick by a direct shape query (the Godot mechanism is chosen in the Milestone 1 spike) and delivered through a written damage contract. The character's `Hurtbox` `Area2D` only receives hits from foreign hitboxes and ignores vibugen entities, so no hit is resolved twice. |
 | **Target Resolution (`enemynear`, `p2dist`)** | Opponent fighter(s) in match. | Nearest hostile entity within lane/aggro radius (auto-updated as enemies die/spawn). | Nearest hostile node in configured Godot group (e.g., `"enemies"` or `"player"`). If none in range, safe virtual far-distance fallback so triggers don't misfire. |
 | **Input Mapping** | Full 6-button MUGEN `.cmd` buffer (motion inputs relative to opponent facing). | Directional 8-way walk/run + simplified 2–3 button combo chains + optional 1-button special shortcuts mapped from Semantic Manifest. | Standard platformer controls (Left/Right/Jump + Attack/Special bindings), optional variable jump height & coyote time, **OR driven by `EnemyAIAdapter`** (patrol/chase/attack) when used as an enemy/boss! |
-| **`TargetState` / Custom Throws on Non-MUGEN Victims** | Full native MUGEN custom-state execution (`p2stateno`, `ChangeAnim2`, `TargetBind`). | **`NonMugenVictimFallback`:** If target is a plain Godot enemy (not a `VibugenCharacter`), intercepts `TargetBind` (moves enemy to bind offset), `TargetLifeAdd`/`LifeSet` (deals damage via Godot interface), `TargetVelSet` (applies knockback), and releases enemy cleanly when throw ends! | Same `NonMugenVictimFallback` so MUGEN throws, grabs, and custom-state hypers (like Bola's `Demi`) work cleanly against ordinary Godot platformer enemies/players without crashing or softlocking! |
+| **Hits and Custom Throws on Non-MUGEN Victims** | Full native custom-state execution (`p2stateno`, `ChangeAnim2`, `TargetBind`). | **`NonMugenVictimFallback`:** if the target is a plain Godot body, the contract covers **ordinary HitDef hits** first (damage, knockback, hitstun: the common case), then throws: `TargetBind` (moves the body to the bind offset), `TargetLifeAdd`/`LifeSet` (damage through the Godot interface), `TargetVelSet` (knockback), and a clean release when the throw ends. | The same fallback. Whether a throw on a plain body is done by a proxy that runs the attacker's custom states for the victim, or by an opt-in capability contract that rejects what a body cannot do, is chosen in Milestone 3's design, with `kfm`'s throw and Bola's `Demi` as the test cases. |
 
 > **Important Architectural Win:** Because the genre behavior lives in a swappable `GenreAdapter` component, a single compiled character can even switch profiles or have its adapter swapped without recompiling all its sprites and states!
 
@@ -412,19 +470,20 @@ Approximately **80–85% of the character code and 100% of its baked assets are 
 
 ## 8. Making `vibugen` AI-Agent Friendly
 
-To make prompts like *"use vibugen to take character ABC and put it as one of the enemies in my game XYZ"* work reliably across coding agents (Antigravity, Claude Code, Codex, Cursor, Gemini CLI), we combine **five complementary layers** rather than relying on docs alone:
+To make prompts like *"use vibugen to take character ABC and put it as one of the enemies in my game XYZ"* work reliably across coding agents (Antigravity, Claude Code, Codex, Cursor, Gemini CLI), we combine **four complementary layers** rather than relying on docs alone (a fifth, an MCP server, is deferred: 8.4):
 
 ### 8.1 Pillar 1 — Deterministic, JSON-First CLI (`vibugen`)
 Every command supports `--json` machine-readable output and clear exit codes:
 - `vibugen inspect <char.def> --json` — Prints metadata, MUGEN version, palettes, sprite/sound counts, compatibility warnings, FightFX dependencies, and detected AI mechanism.
 - `vibugen analyze <char.def> --json` — Performs static analysis of `.cmd`/`.cns`/`.air` and outputs the full Semantic Character Manifest.
 - `vibugen compile <char.def> --target godot4 --profile platformer --role enemy --out <godot_proj>/chars/<name> --json` — Compiles the character and emits exact paths, signals, and integration instructions.
-- `vibugen verify <godot_proj> --char <name> --godot-bin <path> --json` — Runs a headless Godot smoke test verifying zero script compile errors, clean instantiation, animation playback, move execution, and hitbox/signal firing.
+- `vibugen compile ... --dry-run --json` — Returns the file plan with content hashes and writes nothing. Compiling the same input twice gives the same bytes.
+- `vibugen verify <godot_proj> --char <name> --godot-bin <path> --json` — Runs a headless Godot smoke test verifying zero script compile errors, clean instantiation, animation playback, move execution, and hitbox/signal firing. It ends with an in-game check: the character deals damage, takes damage and dies.
 
 ### 8.2 Pillar 2 — Auto-Generated Semantic Character Manifest (`<char>.vibugen.json`)
 A raw MUGEN character can have 5,000+ lines of `.cns` with cryptic state numbers (`1000`, `1210`, `3020`). An AI agent integrating that character as an enemy shouldn't have to reverse-engineer state IDs from scratch.
 
-`vibugen-analyzer` automatically emits `<char>.vibugen.json`:
+The analyzer automatically emits `<char>.vibugen.json`:
 ```json
 {
   "schema_version": "1.0",
@@ -435,22 +494,21 @@ A raw MUGEN character can have 5,000+ lines of `.cns` with cryptic state numbers
     "walk_fwd": [20],
     "jump": [40, 50],
     "normals": [
-      { "state": 200, "name": "Stand Light Punch", "startup": 4, "active": 3, "recovery": 8, "damage": 23, "range_px": 55 }
+      { "state": 200, "name": "Stand Light Punch", "name_source": "guess", "startup": 4, "active": 3, "recovery": 8, "damage": 10, "range_px": 55, "source": "measured" }
     ],
     "specials": [
-      { "state": 1600, "name": "EarthQuake", "cmd": "down+b", "air_ok": true, "range_px": 180, "tags": ["aoe", "knockdown"] }
+      { "state": 1600, "name": "EarthQuake", "name_source": "guess", "cmd": "down+b", "air_only": true, "range_px": 180, "tags": ["aoe", "knockdown"], "source": "estimated", "confidence": 0.6 }
     ],
     "hypers": [
       { "state": 3020, "name": "Demi", "cmd": "down+a+b", "power_cost": 2000, "spawns_helper": true, "uses_target_state": true }
     ]
-  },
-  "godot_interface": {
-    "scene_path": "res://chars/bola/bola.tscn",
-    "signals": ["hit_landed", "damage_taken", "state_changed", "ko_triggered"],
-    "suggested_enemy_attack_states": [200, 210, 1000, 1600]
   }
 }
 ```
+
+Every value says where it came from. **Measured** values come from running the compiled character in headless Godot (`vibugen analyze --measure`, which needs a Godot binary). **Estimated** values are read statically from the CNS and AIR and carry a confidence. Move names and classes are guesses and are marked as such, and nothing the code generator emits depends on the move classifier. The numbers in the example are illustrative.
+
+The Godot binding (scene path, signals, suggested attack states) is written by the Godot backend to `<char>.godot.json`. It is not part of the shared manifest.
 
 ### 8.3 Pillar 3 — Portable Agent Skill (`skills/vibugen-integrate/SKILL.md`) + Generated `AGENTS.md`
 - **Skill (`SKILL.md`):** Ships in the `vibugen` repo (and installable into any agent's skill directory). Gives agents an exact step-by-step playbook:
@@ -461,11 +519,11 @@ A raw MUGEN character can have 5,000+ lines of `.cns` with cryptic state numbers
   5. Run `vibugen verify` (`godot --headless`) to confirm zero parse/runtime errors.
 - **Per-Character `AGENTS.md`:** Generated right alongside `<char>.tscn` so any agent opening the Godot project later immediately knows how to control or customize that character.
 
-### 8.4 Pillar 4 — Optional Stdio MCP Server (`vibugen mcp`)
-A lightweight thin wrapper over the exact same Rust crates exposing MCP tools (`inspect_mugen_char`, `analyze_moveset`, `compile_mugen_char`, `list_fightfx_deps`, `verify_godot_char`) for MCP-native IDE/agent workflows. Keeping CLI primary and MCP as a thin facade ensures compatibility with both terminal-first and MCP-first agents.
+### 8.4 Pillar 4 — MCP Server (Deferred)
+Not built in Milestones 0–4. The CLI's JSON output already serves agents that work in a terminal. An MCP server would be a thin wrapper over the same commands (`inspect`, `analyze`, `compile`, `verify`), and it is added when an agent workflow actually needs one.
 
 ### 8.5 Pillar 5 — Headless Godot Verification Harness
-Agents make mistakes when wiring collision layers or signal signatures blindly. `vibugen verify` invokes `godot --headless` with a generated verification script that instantiates the character inside the target project, steps 180 ticks, triggers sample moves from the manifest, checks for Godot script errors/warnings, and prints a structured JSON pass/fail report.
+Agents make mistakes when wiring collision layers or signal signatures blindly. `vibugen verify` invokes `godot --headless` with a generated verification script that instantiates the character inside the target project, steps 180 ticks, triggers sample moves from the manifest, checks for Godot script errors/warnings, and prints a structured JSON pass/fail report. The report includes the in-game check of 8.1: the character deals damage, is damaged and dies.
 
 ---
 
@@ -475,13 +533,17 @@ Building and maintaining three concrete Godot 4.x consumer games validates every
 
 | # | Example Game | Recommended Base / Approach | License | What It Proves |
 |---|---|---|---|---|
-| **1** | **Fighting Arena (`examples/godot-fighting-arena`)** | **Build custom minimal Godot 4.x fighting arena** (2-player local + AI-vs-AI + Training Mode with live CLSN1/CLSN2 hitbox visualizer, round manager, lifebars, powerbars, camera zoom/bounds, SuperPause darkening). Study [panthavma/castagne](https://github.com/panthavma/castagne) for Godot fighting-game UX patterns, but keep the example zero-dependency. | MIT (ours) | 100% MUGEN fighting parity; hosts the automated differential oracle runner against IKEMEN GO; validates complex chars (`kfm`, `kfm720`, `bola`, `vegetto`, `cvsguile`, `cvsgouki`). |
-| **2** | **2D Platformer (`examples/godot-platformer-demo`)** | **Adapt [Brackeys/first-game-in-godot](https://github.com/Brackeys/first-game-in-godot)** (the most recognizable Godot 4 beginner platformer tutorial in the world — **The Unlicense / Public Domain** + CC0 pixel art!) OR **Godot's official [`godot-demo-projects/2d/platformer`](https://github.com/godotengine/godot-demo-projects)** (**MIT**). | Unlicense / CC0 or MIT | Proves both **playable MUGEN hero** (running/jumping/fighting on tilemaps, slopes, moving platforms with remapped `Pos Y`) AND **MUGEN char as a platformer enemy/boss** (using `EnemyAIAdapter` + `NonMugenVictimFallback`). |
-| **3** | **2.5D Beat 'em Up (`examples/godot-beatemup-demo`)** | **Reuse an open-source Godot 4 beat 'em up template** — no need to build from scratch! Top candidates: **[quiver-dev/template-beat-em-up](https://github.com/quiver-dev/template-beat-em-up)** ("Downtown Beatdown", 134 stars, **MIT**, Streets of Rage-style with lanes, combos, enemy waves, debug overlays) or **[KFCheems/Fury-Fist](https://github.com/KFCheems/Fury-Fist)** (**MIT**, Godot 4.6, pseudo-3D lane movement, grapples/throws, 2v2/4-player scuffle). | MIT | Proves 2.5D X/Z lane movement, Z-depth hit bands, Y-sorting, multi-enemy wave combat, and dropping iconic brawler MUGEN chars (like Streets of Rage's Axel or Kung Fu Man) directly into a Streets of Rage-style Godot game! |
+| **1** | **Fighting Arena (`examples/godot-fighting-arena`)** | **A test harness first, a game second.** In Milestone 1 it is the trace harness: two characters, scripted inputs, a live CLSN1/CLSN2 hitbox overlay, a trace out. Round manager, lifebars, powerbars, camera zoom/bounds and SuperPause darkening come later and do not compete with Milestone 1's compiler work. Study [panthavma/castagne](https://github.com/panthavma/castagne) for Godot fighting-game UX patterns, but keep the example zero-dependency. | MIT (ours) | Fighting-profile parity with IKEMEN GO; runs compiled characters against the stored oracle traces; validates complex chars locally (`kfm`, `kfm720`, `bola`, `vegetto`, `cvsguile`, `cvsgouki`). |
+| **2** | **2D Platformer (`examples/godot-platformer-demo`)** | **A thin harness `vibugen` owns:** a tilemap level with ledges at two heights, slopes, a moving platform and a plain Godot enemy. As an optional extra, a fork of [Brackeys/first-game-in-godot](https://github.com/Brackeys/first-game-in-godot) (**The Unlicense** + CC0 pixel art, last pushed 2024-05) or Godot's official [`godot-demo-projects/2d/platformer`](https://github.com/godotengine/godot-demo-projects) (**MIT**) shows a drop-in into an existing game. | MIT (ours); Unlicense / CC0 or MIT for the fork | Proves both **playable hero** (running/jumping/fighting on tilemaps with the `Pos Y` model of 7.5) AND **character as a platformer enemy/boss** (using `EnemyAIAdapter` + `NonMugenVictimFallback`). |
+| **3** | **2.5D Beat 'em Up (`examples/godot-beatemup-demo`)** | **A thin harness `vibugen` owns:** lanes, a wave of plain Godot enemies, Y-sorting. [quiver-dev/template-beat-em-up](https://github.com/quiver-dev/template-beat-em-up) ("Downtown Beatdown", 134 stars, **MIT**, lanes, combos, enemy waves) is an optional extra and not the base: it was written for Godot 4.0 and last pushed in 2024-03. | MIT (ours); MIT for the template | Proves 2.5D X/Z lane movement, Z-depth hit bands, Y-sorting, multi-enemy wave combat, and dropping a brawler character into a Streets of Rage-style Godot game. The costs specific to this profile are lanes for characters that have no depth data and throws on plain Godot bodies (7.5). |
+
+**What the examples ship with.** No Elecbyte content and no third-party character. The committed examples use an original character made for the project (sprites, sounds and states, licensed for shipped games) and the synthetic fixtures. `kfm` and community characters are loaded from a local folder outside the repository for the gates that name them.
 
 ---
 
 ## 10. Longer-Term Roadmap: Scenarios/Stages, UE 5.9 PaperZD, and UE6 Verse
+
+> The Unreal and Verse details in this section are a sketch. They do not bind the IR, and nothing in Milestones 0–5 is decided by them. Engine versions and dates are as stated by their vendors in late 2026 and are not verified here.
 
 ### 10.1 MUGEN Scenarios / Stages (Post-Milestone 4)
 - **Shared Frontend & IR (`StageIR`):** Parse stage `.def` (`[Info]`, `[Camera]`, `[PlayerInfo]`, `[Bound]`, `[StageInfo]`, `[Shadow]`, `[Reflection]`, `[Music]`, `[BGdef]`, `[BG ...]`, `[BGCtrlDef]`, `[BGCtrl]`), supporting static sprites, animated backgrounds, `delta` parallax factors, `velocity`, `tile`/`tilespacing`, `sinx`/`siny` oscillation, floor **parallax** (`type = parallax`, `xscale` / `width` perspective skew — e.g., classic SF2 floors!), stage zoom (`zoffset`, `zoomin`/`zoomout`), and BGM tracks.
@@ -491,56 +553,70 @@ Building and maintaining three concrete Godot 4.x consumer games validates every
 > *Ecosystem note (late 2026):* UE 5.9 Preview introduces native AI-assisted editor workflows (**Unreal MCP**, Unreal Assistant) alongside Unreal's established Editor Python API; **PaperZD** remains the standard 2D animation & AnimBP plugin for UE5.
 - **Why our IR scales cleanly:**
   - `CharacterIR` → **Generated C++ (`UVibugenCharacterComponent` / `AVibugenCharacter` subclasses)** implementing the compiled state functions at native C++ speed, zero Blueprint spaghetti!
-  - `BakedAssetBundle` → Exports sprites, palette LUTs, and `.wav` files + generates an **Unreal Editor Python / Unreal MCP import manifest** that creates `UPaperSprite`, `UPaperFlipbook`, `UPaperZDAnimSequence`, `UMaterialInstanceConstant` (palette + `PalFX` shader), and `USoundWave` assets automatically inside Unreal Editor (never reverse-engineering proprietary binary `.uasset` files!).
+  - `BakedAssetBundle` → Exports sprites, the palette bank, and `.wav` files + generates an **Unreal Editor Python / Unreal MCP import manifest** that creates `UPaperSprite`, `UPaperFlipbook`, `UPaperZDAnimSequence`, `UMaterialInstanceConstant` (palette + `PalFX` shader), and `USoundWave` assets automatically inside Unreal Editor (never reverse-engineering proprietary binary `.uasset` files!).
   - **PaperZD Integration:** Maps MUGEN Actions to PaperZD Animation Sequences + notifies (synced to frame ticks for sound/VFX/CLSN notifies), exposing Blueprint-callable events (`OnHitLanded`, `OnDamageTaken`, `ExecuteMove`) and Blueprint-swappable Genre Adapters (`Fighting`, `BeatEmUp` 2.5D Paper2D, `Platformer` `UCharacterMovementComponent`).
 
 ### 10.3 Unreal Engine 6 Backend (Scene Graph + Verse)
 > *Ecosystem note (late 2026):* Epic's UE6 roadmap (Early Access targeted late 2027) unifies UE and UEFN around **Scene Graph** and **Verse**, moving away from legacy Actors and traditional Blueprints.
 - **Architectural Preparation Today:**
-  - Keep `vibugen-ir` strictly **component/entity-oriented** (no assumptions of single-inheritance OOP Actor hierarchies or Godot-specific Node trees).
-  - Model MUGEN expressions cleanly without relying on untyped dynamic reflection so a future `VerseEmitter` can emit strongly-typed **Verse** modules (mapping MUGEN trigger chains cleanly onto Verse's failable expressions / `if` failure contexts, and character/helper lifecycles onto Scene Graph entities & components).
+  - Keep the IR free of Godot types and of node-tree assumptions. Anything more specific waits for Milestone 6.
 
 ---
 
 ## 11. Phased Implementation Milestones & Acceptance Criteria
 
-### Milestone 0 — Repository Bootstrap, Oracle Setup & Synthetic Test Corpus
-- Initialize Rust Cargo workspace (`vibugen-formats`, `vibugen-cns`, `vibugen-ir`, `vibugen-assets`, `vibugen-analyzer`, `vibugen-backend-godot`, `vibugen-cli`).
-- Set up local IKEMEN GO v1.0.0 oracle harness (`tests/oracle/`) with a Lua frame-state dumper.
-- Create 5 clean-room synthetic MUGEN test fixtures covering basic movement, HitDef, Projectile, Helper, and PalFX.
-- **Exit Gate:** `cargo test` green; IKEMEN GO oracle produces deterministic JSON frame traces for `kfm` and synthetic fixtures.
+### Milestone 0 — Spikes, Oracle & Synthetic Test Corpus
+- **Spike S0, the language (4.1):** time box two working days; its four criteria decide Go or Rust.
+- **Oracle drivability (6.3):** try stock IKEMEN GO with an `assertInput` driver, then replays, then a patched build, each with the two probes.
+- Pin the oracle configuration in `oracle/config/` and decide which of IKEMEN GO's nine ZSS files stay. For each file that stays, for each IKEMEN-only trigger the common states need, and for the FightFX pack the oracle loads, record how the Godot side matches it (6.3).
+- Answer the open questions with one fixture each, run in IKEMEN GO: whether `&&` and `||` short-circuit inside an expression; whether nested redirects are accepted; which value wins when a controller repeats a parameter; that a supplied `common1.cns` is the one that runs; what `freqmul` does to pitch.
+- Build an SFF and SND writer (or name an existing tool) so synthetic fixtures can exist, and create 5 clean-room fixtures covering basic movement, HitDef, Projectile, Helper, and PalFX.
+- Start the compiler workspace in the language S0 picked.
+- **Exit Gate:** S0 has a recorded result. Scripted inputs go into IKEMEN GO and a trace comes out. Two runs are identical for a fixture that uses `Random`. A deliberately changed input gives the expected first difference. Every question above has a recorded answer in `ir-spec.md` or `ikemen-vs-mugen.md`.
 
 ### Milestone 1 — Vertical Slice: `kfm` Compiled & Playable in Godot 4.x (Fighting Profile)
-- Implement SFFv1 + SFFv2 decoders, `.act` palettes, AIR + CLSN parser, SND WAV extractor, DEF/CMD/CNS parser (core subset).
-- Implement `CharacterIR`, indexed atlas + 256×1 palette LUT baker, and `palette_palfx.gdshader`.
-- Implement Godot 4.x backend emitting `kfm.tscn`, `.tres` resources, modular AOT `.gd` state scripts, and `res://vibugen_runtime/` (with `FightingAdapter`).
-- Build minimal `examples/godot-fighting-arena` (2-player + hitbox overlay).
-- **Exit Gate:** Elecbyte's `kfm` compiles with a single CLI command and plays a full 1v1 match (`kfm` vs `kfm`) in Godot 4.x with working movement, normals, specials (Kung Fu Palm/Upper/Knee), supers, hitsparks, blocking, knockdowns, and round win/loss.
+- Frontend: SFFv1 + SFFv2 decoders, `.act` palettes, AIR + CLSN, SND, DEF/CMD/CNS (core subset).
+- `CharacterIR` with the value model of 6.2, the indexed atlas + palette-bank baker with emitted `.import` files, and `palette_palfx.gdshader`, checked by a golden-image test for blend modes and index-texture import.
+- Godot 4.x backend emitting `kfm.tscn`, `.tres` resources, static state functions, and `res://vibugen_runtime/` with the world-owned tick and `FightingAdapter`.
+- The first of `vibugen`'s own common states, enough for `kfm`'s scenarios, with the ours-against-stock comparison inside IKEMEN GO (6.3).
+- The project's own character, first version (movement, a few normals, one special, one throw; sprites and sounds licensed for shipped games), for CI and the examples. It grows through Milestones 2 and 3.
+- `examples/godot-fighting-arena` as a trace harness (two characters, scripted inputs, hitbox overlay).
+- Benchmarks: the same `kfm` states as generated code and through a data interpreter (7.2); milliseconds per tick for `kfm` and for the heaviest benchmark character, on desktop and in a web export, at 1, 2 and 6 instances, against a stated budget.
+- **Platformer spike at the end:** `kfm` walks off a ledge, lands at two heights, and hits and throws a plain Godot body, with the project at 30, 60 and 120 physics ticks. It settles the `Pos Y` model, the shape-query mechanism and the Godot floor version before Milestone 2 builds on them.
+- **Exit Gate:** Trace equality with IKEMEN GO for `kfm` against `kfm` and `kfm` against `kfm720` on scripted scenarios (movement, normals, specials, supers, guard, knockdown, throw), run locally. The speed measurements are recorded against the budget. The golden-image test passes. The platformer spike has a written result.
 
-### Milestone 2 — 100% MUGEN Character Function Coverage & Oracle Parity
-- Complete all ~100+ MUGEN state controllers and ~150+ triggers (including chained redirects, inline `:=`, `ifelse`/`cond`, `TargetState`/`ChangeAnim2`/`TargetBind`, recursive `Helper`s, `Explod`/`ModifyExplod`, `AfterImage`, `PalFX`/`BGPalFX`/`AllPalFX`, `SuperPause`/`Pause`, `EnvShake`, `PlaySnd` `freqmul`, `ReversalDef`, `HitOverride`, `AngleDraw`/`Trans`, SFFv2 32-bit PNG/alpha, `localcoord`, `F`-prefix FightFX fallbacks, permissive legacy compatibility).
-- Run differential oracle suite across synthetic tests + real complex benchmark characters (`kfm`, `kfm720`, `bola-v1.1`, `vegettob2`, `apelao`, and external community chars like `cvsguile`, `cvsgouki`, `Axel`).
-- **Exit Gate:** ≥99% controller/trigger coverage matrix passing; real-world stress-test characters (including Bola's recursive `Demi` helpers, `xPAUSE` time freeze, musical `freqmul` winpose, and Candy Vegetto's trigonometric flight) run accurately in Godot without crashes or softlocks.
+### Milestone 2 — Full Controller & Trigger Coverage, Oracle Parity
+- Complete the 89 state controllers and 127 triggers at parameter level, in families: expressions and redirects; hit resolution (`HitDef`, `ReversalDef`, `HitOverride`, guard, juggle, targets); helpers, explods and projectiles; global effects (`SuperPause`/`Pause`, `PalFX`/`BGPalFX`/`AllPalFX`, `AfterImage`, `EnvShake`, `AngleDraw`/`Trans`); audio (`PlaySnd` with `freqmul`, channels).
+- Complete `vibugen`'s own common states and FightFX pack.
+- Run the differential oracle suite across the synthetic fixtures and, locally, the benchmark characters (`kfm`, `kfm720`, `bola-v1.1`, `vegetto`, `apelao`, `cvsguile`, `cvsgouki`, `Axel`).
+- **Exit Gate:** No unexplained trace difference on the benchmark characters, including Bola's recursive `Demi` helpers and `xPAUSE` time freeze and Candy Vegetto's trigonometric flight. The parity matrix is complete at parameter level, seeded from the 89 and 127 documented entries, with every exception listed by name and reason. The differences between our common states and IKEMEN GO's are listed and each is closed or accepted.
 
 ### Milestone 3 — Multi-Genre Profiles (Platformer & Beat 'em Up) + Example Games
-- Implement `PlatformerAdapter` (`CharacterBody2D` physics, `Pos Y` floor-altitude remapping, `Area2D` hitbox/hurtbox bridge, `NonMugenVictimFallback`, `EnemyAIAdapter`).
-- Implement `BeatEmUpAdapter` (2.5D X/Z ground plane + Y jump altitude, Z-hit tolerance band, Y-sorting, multi-enemy targeting, simplified brawler controls).
-- Integrate into `examples/godot-platformer-demo` (Brackeys / Official Godot Platformer with MUGEN char as both playable hero and boss enemy) and `examples/godot-beatemup-demo` (Quiver Downtown Beatdown / Fury-Fist with MUGEN chars in 2.5D lanes).
-- **Exit Gate:** One CLI switch (`--profile fighting|beatemup|platformer`) makes the same MUGEN character immediately playable across all three example Godot games.
+- Implement the environment interface for the platformer (`CharacterBody2D` physics, the `Pos Y` model from the spike, shape queries and hurtbox for foreign bodies, `EnemyAIAdapter`) and for the beat 'em up (2.5D X/Z ground plane + Y jump altitude, Z-hit tolerance band, Y-sorting, multi-enemy targeting, the lane profile).
+- Design the victim contract for non-vibugen bodies (proxy or capability contract, 7.5) against `kfm`'s throw and Bola's `Demi`.
+- Publish `docs/profile-tables.md`, and list in the compile report which of a character's states use a changed trigger or controller.
+- Build `examples/godot-platformer-demo` and `examples/godot-beatemup-demo` as thin harnesses (section 9).
+- **Exit Gate:** Scripted scenarios pass for each profile, with the character as hero and as enemy: ledge fall, landing at two heights, a hit and a throw on a plain body, the lane hit band, a wave of enemies. The profile tables are published. The same compiled character (states, data and assets, identical by content hash) is used by all three examples; only the adapter written into its scene differs.
 
 ### Milestone 4 — AI-Agent Integration Stack & Developer Polish
-- Finalize `vibugen-analyzer` semantic move classifier + `<char>.vibugen.json` schema + per-char `AGENTS.md`.
-- Ship `skills/vibugen-integrate/SKILL.md`, `vibugen mcp` stdio server, and `vibugen verify` headless Godot smoke tester.
-- End-to-end benchmark: give a fresh AI coding agent a brand-new Godot game and a MUGEN character zip, prompt *"use vibugen to add this character as an enemy"*, and verify autonomous completion.
-- **Exit Gate:** Autonomous agent completes end-to-end integration + passes `vibugen verify` cleanly with zero manual edits.
+- Finalize the manifest schema with measured and estimated values (8.2), the move classifier, and the per-char `AGENTS.md`.
+- Ship `skills/vibugen-integrate/SKILL.md` and `vibugen verify` with its in-game check. No MCP server (8.4).
+- End-to-end benchmark: give a fresh AI coding agent a Godot game and a character, prompt *"use vibugen to add this character as an enemy"*, and check the result.
+- **Exit Gate:** The agent completes the integration with zero manual edits and `vibugen verify` passes, including the in-game check that the character deals damage, is damaged and dies. Repeated over at least three different small games and three runs each, with the success rate reported.
 
 ### Milestone 5 — MUGEN Scenarios / Stages (Godot 4.x)
 - Implement `StageIR` (`BGdef`, `BG`, `BGCtrl`, perspective `parallax` shader, animated tiles, camera bounds/zoom, BGM).
-- Test against classic SF2/SFA3 stages (including multi-layer vertical scrolling and perspective floor parallax).
+- Test against stages with multi-layer vertical scrolling and a perspective floor.
+- **Exit Gate:** For a named set of test stages, renders at fixed camera positions match IKEMEN GO screenshots within a stated tolerance (golden images), and camera bounds match.
 
 ### Milestone 6 — Second Engine Backend: Unreal Engine 5.9 (PaperZD) & UE6 Verse Prep
-- Implement `crates/vibugen-backend-ue5-paperzd/` proving zero IR refactors are needed for a second engine.
-- Follow up with `crates/vibugen-backend-ue6-verse/` once UE6 Early Access lands.
+- Implement a second backend (`compiler/backend-ue5-paperzd/`) and its runtime.
+- Follow up with a Verse backend once UE6 Early Access lands.
+- **Exit Gate:** The second backend is built without changing an IR type (any change is counted and listed), and its runtime reproduces the same stored traces for the `kfm` scenarios. This is the first real test of goal 6.
+
+### Long-Term, After the Milestones
+- IKEMEN-only features: ZSS, IKEMEN GO's added controllers and triggers, its Z axis, Tag mode (1.2).
+- Only if needed: `--runtime-mode bundled`, an MCP server, a reference interpreter over the IR.
 
 ---
 
@@ -548,27 +624,48 @@ Building and maintaining three concrete Godot 4.x consumer games validates every
 
 Future agents and maintainers should explicitly account for these non-obvious pitfalls:
 
-1. **Fixed 60Hz Sub-Stepping vs. High-Refresh Monitors:** MUGEN physics, animation frame counts, `Time`, `AnimTime`, `SuperPause`, and hitstun are hardcoded to **60 ticks/sec**. If a Godot project runs physics at 120Hz or 30Hz, compiled characters will run at 2× or 0.5× speed unless `VibugenCharacter` drives its inner state machine via a deterministic 60Hz fixed-step accumulator (interpolating visual position smoothly if needed).
-2. **`F`-Prefix FightFX Dependency in Standalone Characters:** Many characters trigger `PlaySnd value = F5,4` or `Explod anim = F3` (expecting the MUGEN engine's shared `fight.snd` / `fightfx.sff` / `fightfx.air`). Without a bundled CC0/MIT FightFX fallback pack in `vibugen_runtime/common/`, standalone characters will silently lose hit sparks, guard sparks, and common sound effects.
-3. **`TargetState` & `ChangeAnim2` Against Non-MUGEN Enemies:** In fighting mode, throws/hypers put P2 into a custom state owned by P1 (`p2stateno`). In a platformer or beat 'em up, the victim is likely a standard Godot `CharacterBody2D` enemy (e.g., a slime or thug) with no MUGEN state machine. **`NonMugenVictimFallback`** is mandatory — otherwise throws/command grabs either do nothing or crash trying to set `target.stateno`.
-4. **Palette & `PalFX` Accuracy Without Runtime SFF Loading:** Baking RGBA sprites kills palette swaps and `PalFX`/`AfterImage`. Using 8-bit index PNG atlases + 256×1 palette LUT textures + `palette_palfx.gdshader` solves this completely in ~40 lines of GLSL with virtually zero GPU cost.
-5. **`Pos Y` Coordinate Trap in Platformers:** MUGEN states assume `Pos Y == 0` means grounded and `Pos Y < 0` means airborne. On a Godot platformer ledge at `global_position.y = -350`, raw Y breaks every jump, landing, and aerial special trigger. Always virtualize MUGEN `Pos Y` in `PlatformerAdapter` as signed altitude relative to the floor plane (with `0.0` whenever `is_on_floor()`).
+1. **Fixed 60Hz Sub-Stepping vs. High-Refresh Monitors:** MUGEN physics, animation frame counts, `Time`, `AnimTime`, `SuperPause`, and hitstun are hardcoded to **60 ticks/sec**. If a Godot project runs physics at 120Hz or 30Hz, compiled characters will run at 2× or 0.5× speed unless `VibugenWorld` drives the simulation with a deterministic 60Hz fixed-step accumulator (interpolating visual position smoothly if needed). How `move_and_slide` and shape queries behave when the simulation ticks 0 or 2 times in one physics frame is not known; the Milestone 1 spike tests 30, 60 and 120.
+2. **Common-Asset Dependency in Standalone Characters:** Many characters trigger `PlaySnd value = F5,4` or `Explod anim = F3`, and every `HitDef` uses the common sparks and sounds by default with no prefix at all (6.2 item 5). Without `vibugen`'s own FightFX pack in `vibugen_runtime/common/`, standalone characters silently lose hit sparks, guard sparks, and common sound effects.
+3. **`TargetState` & `ChangeAnim2` Against Non-MUGEN Enemies:** In fighting mode, throws/hypers put P2 into a custom state owned by P1 (`p2stateno`). In a platformer or beat 'em up, the victim is likely a standard Godot `CharacterBody2D` enemy (e.g., a slime or thug) with no MUGEN state machine. **`NonMugenVictimFallback`** is mandatory — otherwise throws/command grabs either do nothing or crash trying to set `target.stateno`. The fallback has to cover ordinary `HitDef` hits too, which are the common case, not only throws (7.5).
+4. **Palette & `PalFX` Accuracy Without Runtime SFF Loading:** Baking RGBA sprites kills palette swaps and `PalFX`/`AfterImage`. 8-bit index atlases + a palette bank + `palette_palfx.gdshader` are the approach (6.1). Per-sprite palettes, `RemapPal`, the blend modes and Godot's import settings are where it can go wrong, and the Milestone 1 golden-image test is the check.
+5. **`Pos Y` Coordinate Trap in Platformers:** MUGEN states assume `Pos Y == 0` means grounded and `Pos Y < 0` means airborne. On a Godot platformer ledge at `global_position.y = -350`, raw Y breaks every jump, landing, and aerial special trigger. The plain fix, altitude above the floor with `0.0` whenever `is_on_floor()`, breaks real characters too; 7.5 states the constraints and the Milestone 1 spike picks the model.
 6. **Permissive Legacy Parsing & Encoding Diversity:** Never assume UTF-8 or valid strict CNS syntax. Real characters mix CP1252, Shift-JIS, uppercase/lowercase Windows paths, duplicate keys, typos (`lenght`, `type = Sn`), and unguarded `enemy(1)` triggers. Match IKEMEN GO's permissive recovery and emit lint warnings.
-7. **Legacy `var(59)` / `var(55)` AI vs. External Enemy AI:** When dropping an old MUGEN character into a game as an enemy, its built-in `.cmd` AI might fight the game's enemy AI or refuse to activate because MUGEN 1.0's `AILevel` isn't checked. `EnemyAIAdapter` should offer two modes: (a) **External AI Mode** (suppress character's internal CMD/AI triggers and invoke semantic moves directly from a clean Godot behavior/patrol script), and (b) **Native MUGEN AI Mode** (drive `AILevel` and/or auto-detected legacy AI variable).
-8. **Audio `freqmul` Pitch Scaling & Channel Interrupts:** MUGEN `PlaySnd` supports `channel`, `lowpriority`, `freqmul`, `loop`, and `pan`. Godot's `AudioStreamPlayer.pitch_scale` maps cleanly to `freqmul` — fixing even the classic MUGEN 1.0/1.1 SDL_mixer `freqmul` bug!
-9. **Copyright & Legal Hygiene for `vibugen`:** Never commit ripped Capcom/SNK/DBZ/Nintendo community characters into the `vibugen` git repository. Keep the repo's CI suite 100% clean-room (synthetic MIT/CC0 characters + explicitly permitted original characters), and load community regression characters from a local out-of-repo directory (`VIBUGEN_TEST_CORPUS=<a folder outside the repo>`).
-10. **Godot Coordinate & Scale Normalization:** MUGEN uses pixel coordinates relative to `localcoord` (typically `320×240`, `640×480`, or `1280×720`) with Y-down in screen space and negative Y = upward velocity/position — which **matches Godot's Y-down 2D axis!** (Huge win — only `localcoord` scaling and `xscale`/`yscale` normalization are needed; unlike Unreal where Z is up!).
+7. **Legacy `var(59)` / `var(55)` AI vs. External Enemy AI:** When dropping an old MUGEN character into a game as an enemy, its built-in `.cmd` AI might fight the game's enemy AI or refuse to activate because MUGEN 1.0's `AILevel` isn't checked. `EnemyAIAdapter` should offer two modes: (a) **External AI Mode** (the game's behavior script asserts commands through `execute_move`, and the character's own `Statedef -1` still decides; it is not suppressed), and (b) **Native MUGEN AI Mode** (drive `AILevel` and/or auto-detected legacy AI variable).
+8. **Audio `freqmul` Pitch Scaling & Channel Interrupts:** `PlaySnd` supports `channel`, `lowpriority`, `freqmul`, `loop`, and `pan`. Godot's `AudioStreamPlayer.pitch_scale` maps to `freqmul`. Elecbyte's 1.1 documentation describes `freqmul` with no caveat; what IKEMEN GO does with it is a Milestone 0 fixture. The pool is at world level, with channel 0 stopping when the player is hit and `StopSnd -1` stopping everyone's sounds (7.3).
+9. **Copyright & Legal Hygiene for `vibugen`:** Never commit ripped Capcom/SNK/DBZ/Nintendo community characters into the `vibugen` git repository. Keep the repo's CI suite 100% clean-room (synthetic MIT/CC0 characters + explicitly permitted original characters), and load community regression characters from a local out-of-repo directory (`VIBUGEN_TEST_CORPUS=<a folder outside the repo>`). Elecbyte's own files (`data/`, `kfm`) are licensed non-commercial and stay out of the repository and the examples as well (1.3).
+10. **Godot Coordinate & Scale Normalization:** MUGEN uses pixel coordinates relative to `localcoord` (typically `320×240`, `640×480`, or `1280×720`) with Y-down in screen space and negative Y = upward velocity/position — which **matches Godot's Y-down 2D axis!** (unlike Unreal, where Z is up). Scaling is more than one factor: positions are simulated in one game space and expressions are evaluated in the state owner's `localcoord`, because vectors between characters scale by the ratio of coordinate-space widths and a thrown character runs states written in the thrower's space. `kfm` (320×240) against `kfm720` (1280×720) is the fixture..
+11. **Random Numbers:** `Random` is a trigger and most benchmark characters call it. A trace only compares with the oracle when the seed is fixed on both sides, and stock IKEMEN GO has no seed setter (6.3).
+12. **The Target Is a Pinned Version:** Parity is with IKEMEN GO v1.0.0 under the pinned configuration. A newer IKEMEN GO release is adopted on purpose, by regenerating the traces and reviewing every change, never by drift.
+13. **Things Read but Not Yet Run:** That IKEMEN GO loads a supplied `common1.cns`, how its Lua trace functions behave for entities other than the selected player, and everything this plan says about how Godot behaves (import of index textures, physics at other tick rates, blend modes) are read or inferred. Each has a named check in Milestone 0 or 1.
 
 ---
 
-## 13. Open Architectural Decisions for Review
+## 13. Architectural Decisions
 
-Before beginning Milestone 1 implementation, reviewing agents and the project owner should explicitly confirm or override these five decisions:
+The five decisions this plan first left open, as settled on 2026-12-09 after a review by nine models, followed by four more that the review raised.
 
-| # | Decision | Default Recommendation in This Plan | Viable Alternative(s) |
+| # | Decision | Settled As | Alternative Not Taken |
 |---|---|---|---|
-| **D1** | **Compiler Core Language** | **Rust** (single static binary, algebraic IR enums, MIT Rust MUGEN crate synergy) | **Go** (closest to `Ikemen-GO` codebase for porting state-controller logic directly) |
-| **D2** | **State Logic Execution in Godot** | **Hybrid:** `.tres` asset resources + modular AOT-compiled readable `.gd` state scripts | **Pure Data-Driven VM:** bytecode/AST in `.tres` executed by a generic GDScript interpreter |
-| **D3** | **Godot Shared Runtime Packaging** | **Shared `res://vibugen_runtime/`** (auto-bootstrapping, zero manual Autoload) + `--runtime-mode bundled` flag | Require explicit Godot Autoload / EditorPlugin addon |
-| **D4** | **Collision Strategy Across Genres** | **Dual:** Analytical 60Hz CLSN AABB in Fighting/Beat'emUp + `Area2D` Hitbox/Hurtbox bridge for non-MUGEN Godot entities | Pure `Area2D` everywhere (simpler, but risks 1-frame Godot physics lag in strict fighting games) |
-| **D5** | **First Consumer Example Order** | Build **Fighting Arena** (Milestone 1–2) → **Brackeys 2D Platformer** & **Quiver/Fury-Fist Beat 'em Up** (Milestone 3) | Start with Platformer immediately after minimal movement/animation compiler |
+| **D1** | **Compiler Core Language** | **Go or Rust, decided by spike S0** (4.1): Go on IKEMEN GO's own compiler if the spike passes in two days, Rust with its own frontend if not | TypeScript, Python |
+| **D2** | **State Logic Execution in Godot** | **Hybrid kept:** `.tres` data + generated `.gd` states, each a static function over the executing entity; generated files always rewritten, user changes in override files (7.2). Checked by the Milestone 1 benchmark | A data interpreter in GDScript, unless the benchmark shows generated code loses |
+| **D3** | **Godot Shared Runtime Packaging** | **Shared `res://vibugen_runtime/`**, a `VibugenWorld` node the level author places, a fallback world for the one-character case, a runtime version check (7.4) | A mandatory Autoload or EditorPlugin; a world created lazily under the root; `--runtime-mode bundled` (deferred) |
+| **D4** | **Collision Strategy Across Genres** | **Analytical CLSN checks are the only hit authority** between vibugen entities in every profile; shape queries and a hurtbox for non-vibugen bodies, with a written damage contract (7.5) | Pure `Area2D` everywhere; a two-way `Area2D` bridge |
+| **D5** | **First Consumer Example Order** | **Fighting arena first** (as a trace harness), with a thin platformer spike at the end of Milestone 1; platformer and beat 'em up examples in Milestone 3 | Platformer first |
+| **D6** | **What Parity Is Measured Against** | **IKEMEN GO v1.0.0** under a pinned configuration, for its MUGEN-compatible part (goal 2). MUGEN 1.1b1 is not run | MUGEN itself (Elecbyte's documentation first, MUGEN 1.1b1 second, IKEMEN GO third) |
+| **D7** | **Which Profiles the Promise Covers** | **Fighting only.** Platformer and beat 'em up are documented adaptations (7.5) | Parity claimed in every profile |
+| **D8** | **Where the Behaviour Is Written** | **Once per engine**, held together by the tick specification, the profile tables and the stored traces (3.1). A reference interpreter over the IR is deferred | A reference interpreter in the compiler core now; one runtime description emitted per engine |
+| **D9** | **Common States and FightFX** | **`vibugen`'s own**, written to behave as IKEMEN GO's do and compared with them (6.3, 7.2). Elecbyte's files and `kfm` stay out of the repository and the examples | Shipping Elecbyte's non-commercial files; compiling IKEMEN GO's ZSS rewrite |
+
+**Still open, each decided by a named test and not by a vote:**
+
+| Question | Decided By |
+|---|---|
+| Go or Rust | Spike S0 (4.1) |
+| Can stock IKEMEN GO be driven with scripted inputs and a fixed seed, or does it need a patch? | Milestone 0 probes (6.3) |
+| Do `&&` and `||` short-circuit inside an expression? Are nested redirects accepted? Which repeated parameter wins? What does `freqmul` do? | One fixture each in IKEMEN GO, Milestone 0 |
+| Which of IKEMEN GO's nine ZSS files stay in the pinned configuration? | Milestone 0 |
+| What matches IKEMEN GO's kept ZSS files, its `mugenVersion` branches and its FightFX pack on the Godot side? | Milestone 0 (6.3) |
+| Generated GDScript or a data interpreter | Milestone 1 benchmark (7.2) |
+| Which Godot mechanism covers the blend modes, and do index textures survive import? | Milestone 1 golden-image test (6.1) |
+| The platformer `Pos Y` model, the shape-query mechanism, and behaviour at 30/60/120 physics ticks | Milestone 1 platformer spike |
+| A proxy or a capability contract for throws on plain Godot bodies | Milestone 3 design (7.5) |
