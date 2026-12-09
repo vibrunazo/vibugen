@@ -1,0 +1,8 @@
+[Info]
+name = "t"
+displayname = "t"
+mugenversion = 1.0
+[Files]
+cmd = t.cmd
+cns = t.cns
+st = t.cns

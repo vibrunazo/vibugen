@@ -1,0 +1,38 @@
+[Statedef 200]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0 && (var(9) := 2)
+
+[State 200, cond]
+type = VarSet
+trigger1 = cond(var(1) > 2, var(3), 4)
+v = 5
+value = cond(time > 3, cond(time > 9, 1, 2), 3) + 1
+
+[State 200, shortcircuit]
+type = VarSet
+trigger1 = 0 && (var(1) := 2)
+trigger1 = 1 || (var(2) := 3)
+v = 6
+value = (0 && (var(7) := 2)) + (1 || (var(8) := 3))
+
+[State 200, nested redirect]
+type = VarSet
+trigger1 = root,target,life > 0
+v = 7
+value = enemy,enemy,var(3)
+
+[State 200, duplicate]
+type = SuperPause
+trigger1 = time = 0
+time = 30
+movetime = 32
+movetime = 0
+
+[State 200, divide]
+type = VarSet
+trigger1 = 1
+fv = 1
+value = 1/0 + enemy(5),life + 7 % 0
