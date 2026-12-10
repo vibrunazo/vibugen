@@ -12,9 +12,10 @@ Each swap must fail a check of behaviour, cheapest first: the trace tests (TestO
 TestNonFiniteProbe), then the four-way expression check (TestExprsFourWay, without its plants). TestOpsGolden, which
 compares text, is not run. A swap that no check fails is wiring nothing checks.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>]
 
---list only checks that every swap applies, and prints the count. Needs Go (cgo off, GOEXPERIMENT=arenas), GODOT, a
+--list only checks that every swap applies, and prints the count. --only runs the swaps whose "form: label" holds the
+text. Needs Go (cgo off, GOEXPERIMENT=arenas), GODOT, a
 Godot 4.7 console binary, and VG_EXPRS_DRIVER, the expression driver oracle/exprs/build.sh builds. A swap in Go builds
 the backend's tests again from a copy of compiler/; the copy's tests run in the repository's own folder. Writes
 <work>/swaps.md, one row per swap, and prints the ones no check failed.
@@ -157,6 +158,9 @@ def main():
     work = os.path.abspath(sys.argv[1])
     os.makedirs(work, exist_ok=True)
     all_swaps = swaps()
+    if '--only' in sys.argv:
+        only = sys.argv[sys.argv.index('--only') + 1]
+        all_swaps = [s for s in all_swaps if only in f'{s[0]}: {s[2]}']
     for form, path, label, pairs in all_swaps:  # every swap applies to the files as they are
         apply(open(os.path.join(REPO, path), encoding='utf-8').read(), pairs)
     counts = {}

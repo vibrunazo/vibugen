@@ -53,7 +53,9 @@ crouch.friction = .82
 
 ; The one state: row i stores its expression as var(i) or fvar(i), from 50 up. The rows read var(1) to var(10),
 ; fvar(1) to fvar(10), sysvar(1), sysvar(2), sysfvar(1) and sysfvar(2); the := rows store to fvar(41), sysvar(4)
-; and sysfvar(4), which no row reads.
+; and sysfvar(4), which no row reads. In a state, && and || compile to bland and blor, with no jump (compiler.go
+; 5693, expOneOp): the 32-bit jumps come from a trigger's lines (OC_jz) and from cond (OC_jz, OC_jmp). OC_jnz with
+; a 32-bit offset comes only from ZSS.
 [Statedef 1000]
 type = S
 movetype = I
@@ -229,23 +231,18 @@ trigger1 = 1
 fv = 77
 value = sysfvar(4) := fvar(1) / 2
 
-[State 1000, row 78: && over 80 terms (OC_jz)]
+[State 1000, row 78: a trigger of two lines, the second past 255 bytes (OC_jz)]
 type = VarSet
-trigger1 = 1
+trigger1 = var(1)
+trigger1 = (var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10)) != 0
 v = 78
-value = var(1) && (var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10))
+value = 1
 
-[State 1000, row 79: || over 80 terms (OC_jnz)]
-type = VarSet
-trigger1 = 1
-v = 79
-value = var(1) || (var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10))
-
-[State 1000, row 80: cond over 60 float terms (OC_jz, OC_jmp)]
+[State 1000, row 80: cond with two branches past 255 bytes (OC_jz, OC_jmp)]
 type = VarSet
 trigger1 = 1
 fv = 80
-value = cond(var(1), fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10), -(fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10)))
+value = cond(var(1), fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10), -(fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10)))
 
 [State 1000, row 81: a triggerall]
 type = VarSet
