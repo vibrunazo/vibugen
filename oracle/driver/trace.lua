@@ -1,14 +1,69 @@
 -- vibugen's tracer, called once per logic tick from [Common] Lua1 in the pinned config.ini.
--- Writes one line per call to the file given with -vgtrace <file>.
+-- Writes to the file given with -vgtrace <file>, through stock Lua only. Per tick:
+--
+--   T tick frame roundstate roundno gametime camx camy
+--   E tick slot id playerno helper ownerid state stype mtype posx posy velx vely anim elem life power ctrl
+--     facing hitpause pausetime shaketime targets cmds var3 varhash
+--   P tick ownerid index projid posx posy velx vely anim time
+--
+-- tick is roundTime() (IKEMEN GO's sys.tickCount, 0 at the round's first tick). frame is getFrameCount(): the
+-- frame counter that advances where replay records are read. One E line per player and helper, in IKEMEN GO's
+-- creation order (playerIndex); P lines for each player's projectiles. posx is relative to the camera, as Lua
+-- gives it; camx is the camera's position. Floats are written with 9 significant digits, enough to give back
+-- the 32-bit value. hitpause is the entity's own hitpause (hitPauseTime), pausetime how long a pause holds it
+-- (pauseTime), shaketime its get-hit shake (getHitVar). cmds is 1 or 0 for holdfwd, holdback, a, x, y. varhash
+-- covers var(0..59) and fvar(0..39).
+-- What stock Lua cannot give (the generator's state, all variables, events) waits for the observation patch.
 
 local path = getCommandLineValue('-vgtrace')
 local out = nil
 
-local function bit(v)
+local function b(v)
 	if v then
-		return 1
+		return '1'
 	end
-	return 0
+	return '0'
+end
+
+local function f(v)
+	return string.format('%.9g', v)
+end
+
+local function varHash()
+	local h = 0
+	for i = 0, 59 do
+		h = (h * 31 + var(i)) % 2147483647
+	end
+	for i = 0, 39 do
+		local s = f(fvar(i))
+		for k = 1, #s do
+			h = (h * 31 + string.byte(s, k)) % 2147483647
+		end
+	end
+	return h
+end
+
+local function entity(tick, slot)
+	local myId = id()
+	local owner = myId
+	if stateOwner() then
+		owner = id()
+	end
+	playerIndex(slot) -- back to this entity
+	local cmds = b(command('holdfwd')) .. b(command('holdback')) .. b(command('a')) .. b(command('x')) .. b(command('y'))
+	local fields = {'E', tick, slot, myId, playerNo(), b(isHelper()), owner, stateNo(), stateType(), moveType(),
+		f(posX()), f(posY()), f(velX()), f(velY()), anim(), animElemNo(0), life(), power(), b(ctrl()), facing(),
+		hitPauseTime(), pauseTime(), getHitVar('hitshaketime'), numTarget(), cmds, var(3), varHash()}
+	out:write(table.concat(fields, ' ') .. '\n')
+end
+
+local function projectiles(tick)
+	local owner = id()
+	for i = 0, numProj() - 1 do
+		out:write(table.concat({'P', tick, owner, i, projVar(-1, i, 'projid'), f(projVar(-1, i, 'pos x')),
+			f(projVar(-1, i, 'pos y')), f(projVar(-1, i, 'vel x')), f(projVar(-1, i, 'vel y')),
+			projVar(-1, i, 'anim'), projVar(-1, i, 'time')}, ' ') .. '\n')
+	end
 end
 
 function vgTrace()
@@ -17,20 +72,20 @@ function vgTrace()
 	end
 	if out == nil then
 		out = io.open(path, 'w')
-		out:write('# tick roundstate roundno gametime, then per player: state holdfwd holdback a var3\n')
+		out:write('# vibugen trace: T tick frame roundstate roundno gametime camx camy; E per entity; P per projectile\n')
 	end
-	local f = {roundTime(), roundState(), roundNo(), gameTime()}
+	local tick = roundTime()
+	out:write(table.concat({'T', tick, getFrameCount(), roundState(), roundNo(), gameTime(),
+		f(cameraPosX()), f(cameraPosY())}, ' ') .. '\n')
+	local slot = 0
+	while playerIndex(slot) do
+		entity(tick, slot)
+		slot = slot + 1
+	end
 	for p = 1, 2 do
 		if player(p) then
-			table.insert(f, stateNo())
-			table.insert(f, bit(command('holdfwd')))
-			table.insert(f, bit(command('holdback')))
-			table.insert(f, bit(command('a')))
-			table.insert(f, var(3))
-		else
-			table.insert(f, '-')
+			projectiles(tick)
 		end
 	end
-	out:write(table.concat(f, ' ') .. '\n')
 	out:flush()
 end

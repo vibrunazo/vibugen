@@ -1,0 +1,8 @@
+# Probe 3 (p3-changed-input.md), run c: the base run plus one press. Bola's kamehameha (hold forward, x+y; power >= 2000; round state 2) on a P2 with 1 life.
+# Run with: -p1.power 3000 -p2.life 1. Without inputs, the intro lasts until tick 329.
+seed 12345
+pmtime 0
+frames 900
+335-355 p1 R
+340 p1 Rxy
+411 p1 a    # the changed input
