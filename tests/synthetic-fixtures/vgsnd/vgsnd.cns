@@ -54,7 +54,8 @@ crouch.friction = .82
 
 ; P1 only, on the first tick it has control in round state 2: sound 1,0 (450 Hz, 441 samples at 22050 a second) seven
 ; times, ten ticks apart from time 100, with freqmul 1, 0.5, 2, 5, 10 (clamped to 5), none, and 0.001 (clamped to
-; 0.01, last: it lasts 2 seconds). P1 goes back to standing at time 400.
+; 0.01, last: it lasts 2 seconds); then sound 1,1, the same tone for half a second, from time 200 with freqmul 1, 0.5,
+; none, 2 and 0.01 (last: 50 seconds). P1 goes back to standing at time 400; its sounds play on.
 [Statedef 240]
 type = S
 movetype = I
@@ -109,6 +110,35 @@ type = PlaySnd
 trigger1 = time = 160
 value = 1, 0
 freqmul = 0.001
+
+[State 240, the long tone at time 200, freqmul 1]
+type = PlaySnd
+trigger1 = time = 200
+value = 1, 1
+freqmul = 1
+
+[State 240, the long tone at time 240, freqmul 0.5]
+type = PlaySnd
+trigger1 = time = 240
+value = 1, 1
+freqmul = 0.5
+
+[State 240, the long tone at time 310, no freqmul]
+type = PlaySnd
+trigger1 = time = 310
+value = 1, 1
+
+[State 240, the long tone at time 350, freqmul 2]
+type = PlaySnd
+trigger1 = time = 350
+value = 1, 1
+freqmul = 2
+
+[State 240, the long tone at time 370, freqmul 0.01]
+type = PlaySnd
+trigger1 = time = 370
+value = 1, 1
+freqmul = 0.01
 
 [State 240, back to standing]
 type = ChangeState

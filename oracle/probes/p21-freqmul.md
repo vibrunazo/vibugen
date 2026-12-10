@@ -113,3 +113,41 @@ tick (non-zero over samples 1 to 1469 of a 735-sample sound), and a peak of 0.30
 
 Time: within the half day. Most went to finding why the first run was silent (`-nosound`) and why sounds stopped after
 one tick (`SoundChannels.Tick`); the measurement itself is `p21-measure.py`.
+
+## The long tone: written before its run
+
+The short tone's failures leave IKEMEN GO's numbers for 1, 0.5 and no `freqmul` resting on a sound cut after one pull.
+So `vgsnd` also plays sound 1,1, the same 450 Hz tone for half a second (11025 samples, 225 cycles), from state time
+200 with `freqmul` 1, 0.5, none, 2 and 0.01, each ended before the next begins (the last lasts 50 seconds; the input
+runs 3500 frames).
+
+**The model.** `p21-model.py` ports, for quality 1, beep's `Resampler.Stream` (512-sample source buffers, `off`
+starting at -512, a two-point window) and IKEMEN GO's frame order around it (`action`, then `uiAction`, where the
+observer pulls 735 samples, then `tickSound`, where `SoundChannels.Tick` stops a channel whose source has been read to
+its end). It reproduces the short tone's run exactly (735 samples and 14 sign changes for 1 and none, 735 and 7 for
+0.5, 735 and 0 for 0.01, 441 and 177 and 17 for 2 and 5). For the long tone it gives:
+
+| `freqmul` | used | ratio | plays | uncut | sign changes |
+|---|---|---|---|---|---|
+| 1 | 1 | 0.5 | 22050 | 22050 | 449 |
+| 0.5 | 0.5 | 0.25 | 43365 | 44100 | 442 |
+| none | 1 | 0.5 | 22050 | 22050 | 449 |
+| 2 | 2 | 1 | 11025 | 11025 | 449 |
+| 0.01 | 0.01 | 0.005 | 2150610 | 2205000 | 438 |
+
+These are the expected answers, exactly: the tolerance is 0, since the model is the resampler's own arithmetic and the
+pull is fixed. The 449 sign changes are the 225 cycles' 450 half-cycles' inner edges; fewer where the sound is cut.
+
+**The cut, as a rule.** The resampler holds at most one 512-sample buffer of the source read ahead of what it has
+output (plus the two-point window). `SoundChannels.Tick` stops the channel at the first frame after the source has been
+read to its end, so a sound loses whatever the speaker has not pulled of its last buffer by then: at most 513 source
+samples, less what one pull reads (735 x ratio). In output samples, at most 513 / ratio - 735 where that is positive:
+nothing for `freqmul` 1.4 and above (ratio 0.698 and above, one pull reads a whole buffer); up to 1317 samples (30 ms)
+at 0.5; up to 101,865 (2.3 s) at 0.01. Where in that range a sound falls depends on where its last buffer starts against
+the pulls: 735 at 0.5 and 54,390 at 0.01 for this tone, none at 1 (its last buffer, 273 samples, is read and output
+within one pull). In stock the 735 is whatever SDL's speaker thread pulled between the read and the next frame, so the
+same bound holds with a different, wall-clock, amount.
+
+## The long tone: result
+
+To be written after the run.

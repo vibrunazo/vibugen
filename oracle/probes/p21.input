@@ -1,4 +1,4 @@
 # Probe 21 (p21-freqmul.md): no input; vgsnd plays its sounds by itself.
 seed 12345
 pmtime 0
-frames 460
+frames 3500

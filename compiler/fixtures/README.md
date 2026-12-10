@@ -7,7 +7,7 @@ pixels and samples drawn in code here (`art.go`): nothing is taken from an exist
 |---|---|
 | `sff.go` | SFF v2.00: palettes beside 8-bit sprites, the pixels as RLE8 |
 | `snd.go` | SND v4.00: each sound a WAV, 16-bit PCM, mono |
-| `art.go` | The shared art: two palettes, a standing and an attacking body, a projectile, a helper, two tones |
+| `art.go` | The shared art: two palettes, a standing and an attacking body, a projectile, a helper, three tones |
 | `cmd/vgart` | Writes the art as `clean.sff` and `clean.snd` into each fixture folder given |
 
 ```bash

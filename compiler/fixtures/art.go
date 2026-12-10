@@ -3,7 +3,7 @@ package fixtures
 import "math"
 
 // The clean-room fixtures' shared art (tests/synthetic-fixtures/vg*), drawn here in code: flat shapes on two
-// palettes, and two tones.
+// palettes, and three tones.
 //
 //	palette 1,1 and 1,2   index 0 transparent, 1 outline, 2 body, 3 light, 4 attack, 5 projectile, 6 helper
 //	sprite 0,0            the body standing, 24x64, axis at its feet
@@ -13,6 +13,7 @@ import "math"
 //	sound 0,0             a 660 Hz tone, 0.1 s, at 22050 a second
 //	sound 1,0             a 450 Hz tone, 441 samples at 22050 a second: exactly 9 cycles (49 samples each), starting
 //	                      and ending at 0, for the freqmul fixture
+//	sound 1,1             the same tone for half a second: 11025 samples, exactly 225 cycles
 
 var artColors = [2][7][3]byte{
 	{{0, 0, 0}, {20, 20, 40}, {60, 120, 220}, {180, 210, 255}, {220, 40, 40}, {250, 220, 60}, {60, 200, 90}},
@@ -86,7 +87,12 @@ func Art() ([]Palette, []Sprite, []Sound) {
 	for i := range cycles {
 		cycles[i] = int16(12000 * math.Sin(2*math.Pi*float64(i)/49))
 	}
-	return pals, sprs, []Sound{{Group: 0, Number: 0, Rate: 22050, Samples: tone}, {Group: 1, Number: 0, Rate: 22050, Samples: cycles}}
+	long := make([]int16, 11025)
+	for i := range long {
+		long[i] = int16(12000 * math.Sin(2*math.Pi*float64(i)/49))
+	}
+	return pals, sprs, []Sound{{Group: 0, Number: 0, Rate: 22050, Samples: tone},
+		{Group: 1, Number: 0, Rate: 22050, Samples: cycles}, {Group: 1, Number: 1, Rate: 22050, Samples: long}}
 }
 
 // ArtFiles gives the shared art as the bytes of clean.sff and clean.snd.
