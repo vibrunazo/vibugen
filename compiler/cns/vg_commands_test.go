@@ -73,7 +73,23 @@ func vgCompileCommands(t *testing.T, name, head string, cases []vgCmdCase) []ir.
 	dir := t.TempDir()
 	var cmd strings.Builder
 	cmd.WriteString(head)
+	// where each [Command] header and each key line is written
+	type keyAt struct {
+		key  string
+		line int
+	}
+	var headers []int
+	var keys [][]keyAt
 	for _, c := range cases {
+		at := strings.Count(cmd.String(), "\n") + 2
+		headers = append(headers, at)
+		ks := []keyAt{{"name", at + 1}, {"command", at + 2}}
+		for i, l := range strings.Split(strings.TrimSuffix(c.extra, "\n"), "\n") {
+			if k := strings.Index(l, "="); k > 0 {
+				ks = append(ks, keyAt{strings.TrimSpace(l[:k]), at + 3 + i})
+			}
+		}
+		keys = append(keys, ks)
 		fmt.Fprintf(&cmd, "\n[Command]\nname = %q\ncommand = %s\n%s", c.name, c.source, c.extra)
 	}
 	files := map[string]string{
@@ -91,12 +107,36 @@ func vgCompileCommands(t *testing.T, name, head string, cases []vgCmdCase) []ir.
 	if err := json.Unmarshal(r.IR, &irc); err != nil {
 		t.Fatal(err)
 	}
-	// the configuration's common command file comes after the character's (vgPinEnv's engine folder holds one)
+	// the state's file, header line and origin
+	for _, st := range irc.States {
+		if st.No == 0 && (filepath.Base(st.File) != name+".cns" || st.Line != 1 || st.Origin != "character") {
+			t.Errorf("state 0: %s line %d, %s; want %s.cns line 1, character", st.File, st.Line, st.Origin, name)
+		}
+	}
+	// each command's file, header, key lines and origin; the configuration's common command file comes after the
+	// character's (vgPinEnv's engine folder holds one, its command at line 3)
+	source := func(c ir.Command) []keyAt {
+		var out []keyAt
+		for _, l := range c.Source {
+			out = append(out, keyAt{l.Key, l.Line})
+		}
+		return out
+	}
 	var own []ir.Command
 	for _, c := range irc.Commands {
-		if string(c.Name) != "vg common" {
-			own = append(own, c)
+		if string(c.Name) == "vg common" {
+			if !strings.HasSuffix(c.File, "data/common.cmd") || c.Line != 3 || c.Origin != "configuration" ||
+				fmt.Sprint(source(c)) != fmt.Sprint([]keyAt{{"name", 4}, {"command", 5}, {"time", 6}}) {
+				t.Errorf("the configuration's command: %s line %d, %s, keys %v", c.File, c.Line, c.Origin, source(c))
+			}
+			continue
 		}
+		if i := len(own); i < len(cases) && (filepath.Base(c.File) != name+".cmd" || c.Line != headers[i] ||
+			c.Origin != "character" || fmt.Sprint(source(c)) != fmt.Sprint(keys[i])) {
+			t.Errorf("%s: %s line %d, %s, keys %v; want %s.cmd line %d, character, keys %v", c.Name, c.File, c.Line,
+				c.Origin, source(c), name, headers[i], keys[i])
+		}
+		own = append(own, c)
 	}
 	return own
 }
@@ -221,6 +261,12 @@ func TestCommandSettings(t *testing.T) {
 		}
 		for i, w := range want {
 			g := got[i]
+			// every key written in the section is one the compiler reads, and kept
+			for _, l := range g.Source {
+				if !l.Read || !l.Kept {
+					t.Errorf("%s: key %s (line %d) read %v, kept %v", g.Name, l.Key, l.Line, l.Read, l.Kept)
+				}
+			}
 			if g.StepTime != w.stepTime || g.AutoGreater != w.autoGreater || g.BufferHitpause != w.hitpause ||
 				g.BufferPauseEnd != w.pauseEnd || g.BufferShared != w.sh {
 				t.Errorf("%s: steptime %d, autogreater %v, buffer.hitpause %v, buffer.pauseend %v, buffer.shared %v; want %+v",

@@ -3884,6 +3884,8 @@ func (sc mapReset) Run(c *Char, _ []int32) bool { panic("s0: cut") }
 
 // StateDef data struct
 type StateBytecode struct {
+	vgFile      string
+	vgLine      int
 	vgDefKeys   []vgKeyLine
 	vgDefParams []vgParamSrc
 	stateType   StateType

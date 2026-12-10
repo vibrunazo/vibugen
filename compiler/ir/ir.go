@@ -26,6 +26,12 @@ type Character struct {
 // (ir-spec.md section 10). Commands that share a name are one command with several ways to do it.
 type Command struct {
 	Name Text `json:"name"`
+	// The file and line of its [Command] header, whose the file is ("character" or "configuration", as State.Origin),
+	// and the section's key lines: a key is written if it has one.
+	File   string       `json:"file"`
+	Line   int          `json:"line"`
+	Origin string       `json:"origin"`
+	Source []SourceLine `json:"source,omitempty"`
 	// None for an empty command
 	Steps      []CommandStep `json:"steps,omitempty"`
 	Time       int32         `json:"time"`
@@ -66,6 +72,12 @@ type State struct {
 	StateType string `json:"statetype"`
 	MoveType  string `json:"movetype"`
 	Physics   string `json:"physics"`
+	// The file and line of its [Statedef] header (the last, for a negative state more than one file adds to), and
+	// whose the file is: "character" (named by the character's .def), "configuration" (named by the engine's
+	// configuration) or "overlay" (the run's stand-in for the character's stcommon).
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Origin string `json:"origin"`
 	// How many persist counters the state has; each controller indexes one.
 	Counters    int          `json:"persist_counters"`
 	Def         []Param      `json:"statedef"`
@@ -100,6 +112,7 @@ type Controller struct {
 	IkemenOnly bool         `json:"ikemen_only,omitempty"`
 	File       string       `json:"file"`
 	Line       int          `json:"line"`
+	Origin     string       `json:"origin"` // whose its file is, as State.Origin
 	Params     []Param      `json:"params"`
 	Source     []SourceLine `json:"source,omitempty"`
 	From       string       `json:"from,omitempty"` // IKEMEN GO's Run type

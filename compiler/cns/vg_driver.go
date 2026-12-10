@@ -56,10 +56,25 @@ func vgRefuseZSS(file string) error {
 }
 
 var (
-	vgInStcommon bool   // the compile is in the character's stcommon file (cut/patch.py, edit 5)
-	vgStandIn    string // the stcommon stand-in, as the compile reads it
-	vgStoodInFor string // the ZSS file it stood in for, once it has
+	vgInStcommon  bool            // the compile is in the character's stcommon file (cut/patch.py, edit 5)
+	vgStandIn     string          // the stcommon stand-in, as the compile reads it
+	vgStoodInFor  string          // the ZSS file it stood in for, once it has
+	vgConfigFiles map[string]bool // the configuration's state and command files, as the compile reads them
 )
+
+// vgOrigin says whose a file the compile read is: the run's stand-in for the character's stcommon ("overlay"), one
+// the engine's configuration names ("configuration"), or one the character's .def names ("character").
+func vgOrigin(file string) string {
+	switch {
+	case file == "":
+		return ""
+	case vgStandIn != "" && file == vgStandIn:
+		return "overlay"
+	case vgConfigFiles[file]:
+		return "configuration"
+	}
+	return "character"
+}
 
 // vgZSS is what stateCompile does with a ZSS file (cut/patch.py, edit 4): where a character's stcommon lookup ended at
 // one and the overlay names a stand-in, it compiles the stand-in as CNS in its place; otherwise it refuses.
@@ -534,6 +549,12 @@ func vgPrepare(def string, e *vgEngine) (map[string]float32, error) {
 	sys.fightScreen.def = vgFightDef(sys.motif.Def)
 	sys.cfg.Common.States = map[string][]string{"States": e.States}
 	sys.cfg.Common.Cmd = map[string][]string{"Cmd": e.Cmd}
+	vgCmdReset()
+	// found as the compile finds them (compiler.go: the common command and state files)
+	vgConfigFiles = map[string]bool{}
+	for _, v := range append(append([]string{}, e.States...), e.Cmd...) {
+		vgConfigFiles[SearchFile(v, []string{def, sys.motif.Def, sys.fightScreen.def, "", "data/"})] = true
+	}
 	vgStandIn, vgStoodInFor = "", ""
 	if e.stcommonAbs != "" {
 		wd, err := os.Getwd()

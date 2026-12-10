@@ -6,6 +6,8 @@ package main
 // before the checks were first run.
 
 import (
+	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -13,6 +15,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"vibugen/compiler/ir"
 )
 
 const vgDrv = "testdata/driver"
@@ -58,6 +62,28 @@ func vgMustCompile(t *testing.T, dir, def, config string, env ...string) *vgChar
 	return r.Character
 }
 
+// vgOrigins gives each state's and each command's origin in the IR, as "state 100" or "command name".
+func vgOrigins(t *testing.T, r *vgChildOut) map[string]string {
+	t.Helper()
+	var c ir.Character
+	if err := json.Unmarshal(r.IR, &c); err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for _, s := range c.States {
+		out[fmt.Sprintf("state %d", s.No)] = s.Origin
+		for _, k := range s.Controllers {
+			if k.Origin != s.Origin && s.No >= 0 {
+				t.Errorf("state %d: a controller from %s, the state from %s", s.No, k.Origin, s.Origin)
+			}
+		}
+	}
+	for _, m := range c.Commands {
+		out["command "+string(m.Name)] = m.Origin
+	}
+	return out
+}
+
 func vgMustFail(t *testing.T, dir, def, config, want, notWant string, env ...string) {
 	t.Helper()
 	_, stderr, err := vgDriverRun(t, dir, def, config, env...)
@@ -94,6 +120,18 @@ func TestDriverCommonFiles(t *testing.T) {
 			}
 		}
 		return false
+	}
+	r, stderr, err := vgDriverRun(t, vgDrv, "pc/pc.def", "config-common.ini")
+	if err != nil {
+		t.Fatalf("pc: %v\n%s", err, stderr)
+	}
+	// whose each file is: the configuration's common state and command files, the character's own
+	o := vgOrigins(t, r)
+	for k, want := range map[string]string{"state 9100": "configuration", "command vgcommon": "configuration",
+		"state 100": "character"} {
+		if o[k] != want {
+			t.Errorf("%s: origin %q, want %q", k, o[k], want)
+		}
 	}
 	ch := vgMustCompile(t, vgDrv, "pc/pc.def", "config-common.ini")
 	if !vgHasState(ch, 9100) || !hasCmd(ch, "vgcommon") {
@@ -253,6 +291,10 @@ func TestDriverPin(t *testing.T) {
 	}
 	if !vgHasState(r.Character, 9300) || !strings.Contains(r.Overlay, "stood in for data/vgonly.cns.zss") {
 		t.Errorf("zc with a stand-in: state 9300 %v; overlay %s", vgHasState(r.Character, 9300), r.Overlay)
+	}
+	if o := vgOrigins(t, r); o["state 9300"] != "overlay" || o["state 100"] != "character" || o["command vg common"] != "configuration" {
+		t.Errorf("zc with a stand-in: origins of state 9300 %q, state 100 %q, command vg common %q",
+			o["state 9300"], o["state 100"], o["command vg common"])
 	}
 	r, stderr, err = vgDriverRun(t, vgDrv, "stc/stc.def", pin, drop, "VG_TEST_STCOMMON="+stand)
 	if err != nil {

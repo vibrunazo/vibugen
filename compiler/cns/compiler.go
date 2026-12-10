@@ -6801,6 +6801,7 @@ func (c *CharCompiler) stateCompileCNS(states map[int32]StateBytecode, filename,
 
 		c.i++
 		// Parse the statedef properties
+		vgDefLine := c.i
 		var vgDK []vgKeyLine
 		var vgDP []vgParamSrc
 		vgSink(&vgDK, &vgDP)
@@ -6817,6 +6818,7 @@ func (c *CharCompiler) stateCompileCNS(states map[int32]StateBytecode, filename,
 			return errmes(err)
 		}
 		sbc.vgDefKeys, sbc.vgDefParams = vgDK, vgDP
+		sbc.vgFile, sbc.vgLine = c.currentFile, vgDefLine
 		vgSink(nil, nil)
 		sctrl_index_counter := 0
 		// Continue looping through state file lines to define the current state
@@ -8151,6 +8153,7 @@ func (c *CharCompiler) Compile(pn int, def string, constants map[string]float32)
 		if err := LoadFile(&cmd, []string{def, "", "data/"}, "", func(filename string) error {
 			var err error
 			str, err = LoadText(filename)
+			vgCmdText(filename, 0)
 			if err != nil {
 				return err
 			}
@@ -8166,6 +8169,7 @@ func (c *CharCompiler) Compile(pn int, def string, constants map[string]float32)
 				if err != nil {
 					return err
 				}
+				vgCmdText(filename, strings.Count(str, "\n")+1)
 				str += "\n" + txt
 				return nil
 			}); err != nil {
@@ -8192,6 +8196,7 @@ func (c *CharCompiler) Compile(pn int, def string, constants map[string]float32)
 	var cmds []IniSection
 	for lnidx < len(lines) {
 		// Read ini sections of command file
+		vgFrom := lnidx
 		is, name, _ := ReadIniSection(lines, &lnidx)
 		switch name {
 		case "remap":
@@ -8252,11 +8257,12 @@ func (c *CharCompiler) Compile(pn int, def string, constants map[string]float32)
 			// Get command sections
 			if len(name) >= 7 && name[:7] == "command" {
 				cmds = append(cmds, is)
+				vgCmdSection(lines, vgFrom, lnidx)
 			}
 		}
 	}
 	// Parse commands
-	for _, is := range cmds {
+	for vgI, is := range cmds {
 		cm := newCommand()
 
 		// Get name
@@ -8308,6 +8314,7 @@ func (c *CharCompiler) Compile(pn int, def string, constants map[string]float32)
 		}
 
 		c.cmdl.Add(*cm)
+		vgCmdAdded(c.cmdl, cm.name, vgI)
 	}
 
 	// Compile states

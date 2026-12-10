@@ -35,12 +35,13 @@ def body(s, signature, new_body):
 
 # 1. Every controller remembers the file and line of its [State ...] header.
 # 3. ... and every key line of its section, and the key each stored parameter was read from (vg_source.go); a state
-#    does the same for its [Statedef] section.
+#    does the same for its [Statedef] section, and remembers the file and line of that header.
 def bytecode_source(s):
     s = once(s, 'type StateBlock struct {\n',
              'type StateBlock struct {\n\tvgFile   string\n\tvgLine   int\n\tvgKeys   []vgKeyLine\n\tvgParams []vgParamSrc\n')
     s = once(s, 'type StateBytecode struct {\n',
-             'type StateBytecode struct {\n\tvgDefKeys   []vgKeyLine\n\tvgDefParams []vgParamSrc\n')
+             'type StateBytecode struct {\n\tvgFile      string\n\tvgLine      int\n\tvgDefKeys   []vgKeyLine\n'
+             '\tvgDefParams []vgParamSrc\n')
     s = once(s, 'func (scb *StateControllerBase) add(paramID byte, exp []BytecodeExp) {\n',
              'func (scb *StateControllerBase) add(paramID byte, exp []BytecodeExp) {\n\tvgRecordParam(paramID)\n')
     return s
@@ -51,11 +52,12 @@ def compiler_source(s):
               'c.block = newStateBlock()\n\t\t\tc.block.vgFile, c.block.vgLine = c.currentFile, c.i\n'
               '\t\t\tvgSink(&c.block.vgKeys, &c.block.vgParams)\n')
     s = once(s, '\t\t// Parse the statedef properties\n\t\tis, err := c.parseSection(nil)\n',
-             '\t\t// Parse the statedef properties\n\t\tvar vgDK []vgKeyLine\n\t\tvar vgDP []vgParamSrc\n'
-             '\t\tvgSink(&vgDK, &vgDP)\n\t\tis, err := c.parseSection(nil)\n')
+             '\t\t// Parse the statedef properties\n\t\tvgDefLine := c.i\n\t\tvar vgDK []vgKeyLine\n'
+             '\t\tvar vgDP []vgParamSrc\n\t\tvgSink(&vgDK, &vgDP)\n\t\tis, err := c.parseSection(nil)\n')
     s = once(s, '\t\tif err := c.stateDef(is, sbc); err != nil {\n\t\t\treturn errmes(err)\n\t\t}\n',
              '\t\tif err := c.stateDef(is, sbc); err != nil {\n\t\t\treturn errmes(err)\n\t\t}\n'
-             '\t\tsbc.vgDefKeys, sbc.vgDefParams = vgDK, vgDP\n\t\tvgSink(nil, nil)\n')
+             '\t\tsbc.vgDefKeys, sbc.vgDefParams = vgDK, vgDP\n\t\tsbc.vgFile, sbc.vgLine = c.currentFile, vgDefLine\n'
+             '\t\tvgSink(nil, nil)\n')
     s = once(s, '\t\t_, _, isTrigger := parseTriggerNumber(name)\n',
              '\t\t_, _, isTrigger := parseTriggerNumber(name)\n\t\tvgRecordKey(is, name, data, c.i+1, isTrigger)\n')
     s = once(s, '\tdata, ok := is[name]\n\tif ok {\n\t\tif err := f(data); err != nil {\n',
@@ -102,10 +104,27 @@ def stcommon_mark(s):
 """)
 
 
+# 6. Every command remembers its file, the line of its [Command] header and its key lines (vg_source.go). The compiler
+#    joins the character's command file and the configuration's into one text before it reads the sections, so each
+#    file's first line in that text is recorded, each section's place in it, and which section each command added to
+#    the list came from.
+def command_source(s):
+    s = once(s, '\t\t\tstr, err = LoadText(filename)\n', '\t\t\tstr, err = LoadText(filename)\n\t\t\tvgCmdText(filename, 0)\n')
+    s = once(s, '\t\t\t\tstr += "\\n" + txt\n',
+             '\t\t\t\tvgCmdText(filename, strings.Count(str, "\\n")+1)\n\t\t\t\tstr += "\\n" + txt\n')
+    s = once(s, '\t\t// Read ini sections of command file\n\t\tis, name, _ := ReadIniSection(lines, &lnidx)\n',
+             '\t\t// Read ini sections of command file\n\t\tvgFrom := lnidx\n\t\tis, name, _ := ReadIniSection(lines, &lnidx)\n')
+    s = once(s, 'cmds = append(cmds, is)\n', 'cmds = append(cmds, is)\n\t\t\t\tvgCmdSection(lines, vgFrom, lnidx)\n')
+    s = once(s, 'for _, is := range cmds {\n', 'for vgI, is := range cmds {\n')
+    s = once(s, '\t\tc.cmdl.Add(*cm)\n', '\t\tc.cmdl.Add(*cm)\n\t\tvgCmdAdded(c.cmdl, cm.name, vgI)\n')
+    return s
+
+
 edit('bytecode.go', bytecode_source)
 edit('compiler.go', compiler_source)
 edit('compiler.go', zss_refusal)
 edit('compiler.go', stcommon_mark)
+edit('compiler.go', command_source)
 edit('compiler_functions.go', varset_source)
 
 

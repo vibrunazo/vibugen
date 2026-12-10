@@ -67,6 +67,9 @@ type vgState struct {
 	// How many persist counters the state has (IKEMEN GO's ctrlsps); each controller indexes one.
 	Counters int       `json:"persist_counters"`
 	Def      []vgParam `json:"statedef"`
+	// The file and line of the [Statedef] header (the last one, for a negative state that more than one file adds to)
+	File string `json:"file"`
+	Line int    `json:"line"`
 	// The key lines of the [Statedef] section, in source order.
 	DefSource []vgSrcLine `json:"statedef_source,omitempty"`
 	// The block that holds the state's controllers.
@@ -139,7 +142,11 @@ type vgValue struct {
 }
 
 type vgCommand struct {
-	Name           vgText      `json:"name"`
+	Name vgText `json:"name"`
+	// The file and line of its [Command] header, and the section's key lines
+	File           string      `json:"file"`
+	Line           int         `json:"line"`
+	Source         []vgSrcLine `json:"source,omitempty"`
 	Steps          []vgCmdStep `json:"steps"`
 	Time           int32       `json:"time"`
 	BufferTime     int32       `json:"buffer_time"`
@@ -317,9 +324,9 @@ func vgDecodeBlock(bl *StateBlock, pool []string, st *vgStats) (vgBlock, error) 
 // controller or none; anything else is an error, not a guess.
 func vgDecodeState(no int32, sb *StateBytecode, pool []string, st *vgStats) (vgState, error) {
 	s := vgState{No: no, StateType: int32(sb.stateType), MoveType: int32(sb.moveType), Physics: int32(sb.physics),
-		PlayerNo: sb.playerNo, NumVars: sb.numVars, Counters: len(sb.ctrlsps)}
+		PlayerNo: sb.playerNo, NumVars: sb.numVars, Counters: len(sb.ctrlsps), File: sb.vgFile, Line: sb.vgLine}
 	if err := vgZeroExcept(*sb, "stateType", "moveType", "physics", "playerNo", "stateDef", "block", "ctrlsps", "numVars",
-		"vgDefKeys", "vgDefParams"); err != nil {
+		"vgFile", "vgLine", "vgDefKeys", "vgDefParams"); err != nil {
 		return s, err
 	}
 	for _, x := range sb.ctrlsps {
@@ -384,8 +391,8 @@ func vgDecodeState(no int32, sb *StateBytecode, pool []string, st *vgStats) (vgS
 
 func vgDecodeCommands(cl *CommandList) ([]vgCommand, error) {
 	var out []vgCommand
-	for _, group := range cl.Commands {
-		for _, c := range group {
+	for gi, group := range cl.Commands {
+		for wi, c := range group {
 			if err := vgZeroExcept(c, "name", "steps", "maxtime", "maxbuftime", "maxsteptime", "autogreater",
 				"buffer_hitpause", "buffer_pauseend", "buffer_shared", "loopOrder", "completed", "stepTimers"); err != nil {
 				return nil, err
@@ -398,6 +405,15 @@ func vgDecodeCommands(cl *CommandList) ([]vgCommand, error) {
 			vc := vgCommand{Name: vgText(c.name), Time: c.maxtime, BufferTime: c.maxbuftime, StepTime: c.maxsteptime,
 				AutoGreater: c.autogreater, BufferHitpause: c.buffer_hitpause, BufferPauseEnd: c.buffer_pauseend,
 				BufferShared: c.buffer_shared, LoopOrder: c.loopOrder}
+			sec, ok := vgCmdWays[[2]int{gi, wi}]
+			if !ok || sec >= len(vgCmdSecs) {
+				return nil, fmt.Errorf("command %q: no source recorded", c.name)
+			}
+			src := vgCmdSecs[sec]
+			vc.File, vc.Line = src.file, src.line
+			for _, k := range src.keys {
+				vc.Source = append(vc.Source, vgSrcLine{Key: k.name, Line: k.line, Text: vgText(k.text), Kept: k.kept, Read: k.read})
+			}
 			for _, s := range c.steps {
 				vs := vgCmdStep{Greater: s.greater, OrLogic: s.orLogic}
 				for _, k := range s.keys {

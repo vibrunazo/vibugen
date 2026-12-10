@@ -53,8 +53,12 @@ read. *Run:* all of them pass. It fails when one opcode is given IKEMEN GO's spe
 
 - **Version:** `mugenversion` as written in the `.def`, blank included, and `ikemenversion`. Rules that depend on
   them are listed in section 9.
-- **Constants:** the `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` values and the character's `[Constants]`. vibugen
-  reads these itself, not through IKEMEN GO's compiler (plan 4.1).
+- **Constants:** the `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` values and the constants table. vibugen reads
+  these itself, not through IKEMEN GO's compiler (plan 4.1), and builds the table as `Char.load` does: the engine's
+  defaults (`Char.initConstants`), then the configuration's common constant files, then the character's
+  `[Constants]`. Under the pin the common file is the release's `data/common.const`, which sets
+  `Default.LegacyGameDistanceSpec` to 1 (the engine's default is 0) and the `Default.Enable.*` values, among others.
+  The constants are not in the IR yet (section 12).
 - **States**, **commands** (IKEMEN GO's compiled steps, with their time, buffer time and step time), **animations**
   (timeline and CLSN boxes), **sprites**, **palettes** and **sounds**, as the decoder carries them (`compiler/cns/README.md`).
 
@@ -62,6 +66,10 @@ read. *Run:* all of them pass. It fails when one opcode is given IKEMEN GO's spe
 
 **A state** has:
 - its number, state type, move type and physics;
+- the file and line of its `[Statedef]` header (for a negative state that more than one file adds to, the last), and
+  whose the file is, its *origin*: `character` (a file the character's `.def` names: its state files, command file
+  and `stcommon`), `configuration` (a common state file the engine's configuration names) or `overlay` (the run's
+  stand-in for the character's `stcommon`, `compiler/cns/README.md`);
 - the number of persist counters it has;
 - its `[Statedef]` parameters, as an ordered list of parameters (below);
 - the key lines of its `[Statedef]` section;
@@ -73,6 +81,7 @@ read. *Run:* all of them pass. It fails when one opcode is given IKEMEN GO's spe
 |---|---|
 | `type` | The controller's MUGEN name (`scope-table.md`), or *null* for `type = null`. Provenance: IKEMEN GO's Run type |
 | `file`, `line` | The `[State]` header |
+| `origin` | Whose the file is, as the state's. A negative state can hold controllers of more than one origin |
 | `persistent` | As compiled: the key's number up to 128, 1 above 128, `MaxInt32` for 0 or less |
 | `persistent_index` | IKEMEN GO's index of the persist counter it uses. It restarts at each file section of a state merged from several files |
 | `ignorehitpause` | As compiled: -2, or -1 when the key is nonzero (a ChangeState may replace -1 with an index), and the key's flag |
@@ -346,6 +355,16 @@ Not carried: the order the engine evaluates a command's steps in, which lowering
 compiler does (backwards, except a run of steps that each go from a direction to a button); and the command list's
 defaults, which nothing but the compiler reads.
 
+**Where each comes from.** A command has the file and line of its `[Command]` header, the key lines of its section
+(each with its line and text, whether it is the first of its key, which the compiler keeps, and whether the compiler
+reads it), and its origin: `character` for the command file the character's `.def` names, `configuration` for the
+configuration's common command files. The compiler joins those files into one text before it reads them; the patch
+(edit 6) records where each file starts, so each line is the file's own. A setting is written if its key line is
+there: `steptime`, `autogreater` and `buffer.*` are told apart from IKEMEN GO's defaults that way. Under the pin the
+release's `data/common.cmd` adds 18 commands to every character: 12 more ways to names a character usually has (one of
+them, `recovery`, a blank command) and 6 names of its own, on IKEMEN GO's keys `d`, `w` and `m`. They are the
+configuration's: the scope of a character is checked on its own files only (section 12).
+
 **Checks.** The decoder rebuilds IKEMEN GO's command list from its commands and compares it whole with the compiled
 one; the IR's commands are lowered, rebuilt and compared the same way. The mutation check changes one name, time,
 setting, `>`, `|`, step, key symbol, modifier or charge time at a time, and requires the rebuilt list to change.
@@ -373,7 +392,8 @@ Read, not run: everything else in this file, in particular:
 
 - **Scope decisions** that `scope-table.md` lists as open: keys that MUGEN characters write and MUGEN 1.1 does not
   document.
-- **The loud failure** on a use outside the scope (plan 6.2 item 3), once the open scope decisions are answered.
-- **Commands** are not in the IR yet: the decoder carries IKEMEN GO's compiled steps, with its key codes.
-- **A fixture for `AnimElemTime` around the loop**, which is 0 or more for one tick past an element's time (probe 11's
-  control): step 4.
+- **The loud failure** on a use outside the scope (plan 6.2 item 3), once the open scope decisions are answered. It
+  checks the character's own files only: what the configuration adds (origin `configuration`) and the run's
+  stand-in (`overlay`) are vibugen's to answer for, and never a scope failure. IKEMEN GO's keys in the
+  configuration's commands stay marked as IKEMEN GO's.
+- **Constants** are not in the IR: section 2 says how they are built. They are Milestone 1a's.
