@@ -150,10 +150,18 @@ func readMugen(dir string) *mugenDocs {
 	return d
 }
 
-// mugenTrigFlags: each MUGEN trigger's flag opcode -> the flag table whose documented values it takes (docs/trigger.html:
-// StateType's and MoveType's letters are the [Statedef]'s, HitDefAttr's string is HitDef's attr).
-var mugenTrigFlags = map[string]string{"statetype": "stateTypeSet_statetype", "movetype": "stateTypeSet_movetype",
-	"hitdefattr": "hitDef_attr"}
+// mugenTrigFlags: each MUGEN trigger's flag opcode -> the values docs/trigger.html gives it, by IKEMEN GO's names: a
+// flag table's documented values (StateType's S, C, A, L and MoveType's A, I, H are the [Statedef]'s; HitDefAttr's
+// string is HitDef's attr), or its own (TeamMode's single, simul, turns).
+var mugenTrigFlags = map[string]struct {
+	table  string
+	values []string
+}{
+	"statetype":  {table: "stateTypeSet_statetype"},
+	"movetype":   {table: "stateTypeSet_movetype"},
+	"hitdefattr": {table: "hitDef_attr"},
+	"teammode":   {values: []string{"Single", "Simul", "Turns"}},
+}
 
 // mugenFlagValues: for each flag table of a parameter MUGEN documents, the values its documentation gives (docs/sctrls.html,
 // names only), by IKEMEN GO's name for each: M is H and L; "+" and "-" are PLS and MNS; add1 and addalpha read as add.

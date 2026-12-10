@@ -227,8 +227,24 @@ func namesGo(names map[string]trigName, ctrls []ctrl, md *mugenDocs, discr map[s
 	}
 	sort.Strings(tfk)
 	for _, op := range tfk {
+		vs := mugenTrigFlags[op].values
+		if t := mugenTrigFlags[op].table; t != "" {
+			vs = md.flags[t]
+		}
+		var spec *flagSpec
+		for _, tf := range tflags {
+			if tf.Op == op {
+				spec = tf.Spec
+			}
+		}
+		if spec == nil {
+			panic("mugenTrigFlags: no trigger flag " + op)
+		}
 		fmt.Fprintf(&b, "\t%q: {", op)
-		for _, v := range md.flags[mugenTrigFlags[op]] {
+		for _, v := range vs {
+			if !containsConstName(spec.Consts, v) {
+				panic(fmt.Sprintf("mugenTrigFlags: %s's documented %q is not one of its flags", op, v))
+			}
 			fmt.Fprintf(&b, "%q, ", v)
 		}
 		b.WriteString("},\n")

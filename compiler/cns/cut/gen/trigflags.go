@@ -27,8 +27,8 @@ type trigFlag struct {
 // (x.appendValue(v)), and follows the operand back: a flag constant in it, a variable the case sets from flag
 // constants, or from a reader that returns flags (c.trgAttr, the closure flagSub), through a shift or a complement.
 // Where the opcode is a variable (opc), it takes the opcodes assigned to it in the inner cases that also give the
-// guard the emission depends on (isFlag) its value. isFlag says which constants are flags: not opcodes, of a type a
-// controller's flag spec uses or declared as bits.
+// guard the emission depends on (isFlag) its value. isFlag says which constants are flags: any typed constant that is
+// not an opcode, or one declared as bits.
 func trigFlags(s *source, ct *constTable, specs map[string]*flagSpec) []*trigFlag {
 	flagTypes := map[string]bool{}
 	for _, sp := range specs {
@@ -44,8 +44,9 @@ func trigFlags(s *source, ct *constTable, specs map[string]*flagSpec) []*trigFla
 		if _, ok := ct.value(name); !ok {
 			return false
 		}
+		// any typed constant but an opcode: an enum only triggers use (TeamMode's TM_) is a flag too
 		t := ct.typeOf(name)
-		return t != "OpCode" && (flagTypes[t] || ct.declared(name) != "plain")
+		return t != "OpCode" && (t != "" || ct.declared(name) != "plain")
 	}
 	fd := s.method("CharCompiler", "expValue")
 	if fd == nil {
@@ -461,11 +462,14 @@ func trigFlagReport(tfs []*trigFlag, ct *constTable, specs map[string]*flagSpec)
 			used[t] = append(used[t], tf.Op)
 		}
 	}
-	types := map[string]bool{}
+	types := map[string]bool{} // the types controllers' flag specs use, and the triggers' own
 	for _, sp := range specs {
 		for _, c := range sp.Consts {
 			types[ct.typeOf(c.Name)] = true
 		}
+	}
+	for t := range used {
+		types[t] = true
 	}
 	var ts []string
 	for t := range types {
@@ -545,7 +549,7 @@ func trigFlagMarkdown(tfs []*trigFlag, ct *constTable, specs map[string]*flagSpe
 		fmt.Fprintf(&b, "| %s | %s | %s | %s (%s) | %d | %v | %s | %s |\n", tf.Op, strings.Join(tf.Triggers, ", "), form, kind,
 			strings.Join(tf.Types, ", "), tf.Shift, tf.Not, strings.Join(names, ", "), mdCode(strings.Join(sps, "; ")))
 	}
-	b.WriteString("\nBy type, for each type a controller's flag spec uses:\n\n")
+	b.WriteString("\nBy type, for each type a controller's flag spec or a trigger uses:\n\n")
 	for _, l := range strings.Split(typeLines(tfs, ct, specs), "\n") {
 		if l != "" {
 			b.WriteString("- " + strings.TrimPrefix(l, "trigger flags of type ") + "\n")
@@ -564,4 +568,14 @@ func typeLines(tfs []*trigFlag, ct *constTable, specs map[string]*flagSpec) stri
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+// containsConstName says whether a spec has a constant of this IR name.
+func containsConstName(cs []flagConst, name string) bool {
+	for _, c := range cs {
+		if flagName(c.Name) == name {
+			return true
+		}
+	}
+	return false
 }

@@ -54,6 +54,7 @@ func TestScope(t *testing.T) {
 		{"value:assertspecial.flag_g.globalnoko", "out", "vgscope.cns", lineOf("vgscope.cns", "flag = globalnoko")},
 		{"value:assertspecial.flag.animatehitpause", "out", "vgscope.cns", lineOf("vgscope.cns", "flag2 = animatehitpause")},
 		{"param:veladd.z", "out", "vgscope.cns", lineOf("vgscope.cns", "z = 2")},
+		{"trig:teammode.tag", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger1 = teammode = tag")},
 	}
 	tag := false
 	for _, c := range r.Character.Commands {
@@ -143,9 +144,9 @@ func TestScopeStatedefKeys(t *testing.T) {
 }
 
 // TestScopeTrigFlags: a MUGEN trigger's flag value beyond those MUGEN documents is reported by the trigger and the
-// value. IKEMEN GO's parser takes only MUGEN's letters for StateType and MoveType and only spellings of documented
-// members for HitDefAttr, so no source reaches this; the check is given the IR directly. IsAsserted, IKEMEN GO's own,
-// is reported by its name alone: its flags are no argument.
+// value. From source only TeamMode's tag reaches it (vgscope); IKEMEN GO's parser takes only MUGEN's letters for
+// StateType and MoveType and only spellings of documented members for HitDefAttr, so the check is given the IR
+// directly. IsAsserted, IKEMEN GO's own, is reported by its name alone: its flags are no argument.
 func TestScopeTrigFlags(t *testing.T) {
 	trig := func(name, op string, ikemen bool, flags ...string) *ir.Node {
 		return &ir.Node{Kind: "Trigger", Name: name, IkemenOnly: ikemen, Flags: flags, From: &ir.From{Op: op}}

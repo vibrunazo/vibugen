@@ -38,6 +38,7 @@ var vgTrigFlagValues = map[string]vgTrigFlag{
 	"hitdefattr":              {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}}},
 	"movetype":                {false, 15, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 131072}, {"H", 65536}, {"I", 32768}}}},
 	"statetype":               {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 4}, {"C", 2}, {"L", 8}, {"S", 1}}}},
+	"teammode":                {false, 0, false, vgFlagSpec{0, false, []vgFlagConst{{"Simul", 1}, {"Single", 0}, {"Tag", 3}, {"Turns", 2}}}},
 }
 
 // vgMugenTrigFlagValues: a MUGEN trigger's flag opcode -> the values MUGEN 1.1 documents for it (docs/trigger.html), by IKEMEN GO's names.
@@ -45,6 +46,7 @@ var vgMugenTrigFlagValues = map[string][]string{
 	"hitdefattr": {"S", "C", "A", "NA", "SA", "HA", "NT", "ST", "HT", "NP", "SP", "HP"},
 	"movetype":   {"I", "A", "H"},
 	"statetype":  {"S", "C", "A", "L"},
+	"teammode":   {"Single", "Simul", "Turns"},
 }
 
 // vgTrigNames: opcode -> the trigger it lifts to (ir-spec.md section 5).

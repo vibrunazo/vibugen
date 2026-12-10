@@ -265,3 +265,10 @@ guardflag = LF
 type = VelAdd
 trigger1 = time = 14
 z = 2
+
+; A trigger's flag value MUGEN does not document: TeamMode's tag, IKEMEN GO's.
+[State 200, IKEMEN GO's team mode]
+type = VarSet
+trigger1 = teammode = tag
+v = 6
+value = 1

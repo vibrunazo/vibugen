@@ -45961,6 +45961,43 @@
    "Where": [
     "compiler.go:3678"
    ]
+  },
+  {
+   "Op": "teammode",
+   "Triggers": [
+    "teammode"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "TeamMode"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": false,
+    "Consts": [
+     {
+      "name": "TM_Simul",
+      "value": 1
+     },
+     {
+      "name": "TM_Single",
+      "value": 0
+     },
+     {
+      "name": "TM_Tag",
+      "value": 3
+     },
+     {
+      "name": "TM_Turns",
+      "value": 2
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:3954"
+   ]
   }
  ]
 }

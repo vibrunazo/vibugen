@@ -171,10 +171,11 @@ var vgTrigFlagForms = map[string][]string{
 	"statetype":  {"statetype = %s", "p2statetype = %s"},
 	"movetype":   {"movetype = %s", "p2movetype = %s"},
 	"hitdefattr": {"hitdefattr = %s"},
+	"teammode":   {"teammode = %s"},
 }
 
-// TestMugenTrigFlagValues: every value MUGEN documents for StateType, P2StateType, MoveType, P2MoveType and
-// HitDefAttr, written as a trigger, goes through IKEMEN GO's compiler and the decoder and must come back as that
+// TestMugenTrigFlagValues: every value MUGEN documents for StateType, P2StateType, MoveType, P2MoveType, HitDefAttr
+// and TeamMode, written as a trigger, goes through IKEMEN GO's compiler and the decoder and must come back as that
 // name in the trigger's flags, not as a packed immediate. (IKEMEN GO's own flag triggers fail as triggers; the round
 // trip and the mutation check cover them.)
 func TestMugenTrigFlagValues(t *testing.T) {
@@ -349,5 +350,29 @@ func TestTrigFlagLiterals(t *testing.T) {
 	}
 	if seen != len(cases) {
 		t.Errorf("found %d of %d controllers", seen, len(cases))
+	}
+}
+
+// TestTrigFlagAudit: every opcode the decoder reads a number immediate for is a trigger flag (vgTrigFlagValues, from
+// cut/gen's audit) or one of the kinds whose immediate is not a flag. A trigger whose packed operand the audit misses
+// (as it missed TeamMode's before it read every typed constant) fails here.
+func TestTrigFlagAudit(t *testing.T) {
+	notFlags := map[string]string{
+		"int8": "a literal", "int": "a literal", "int64": "a literal", "float": "a literal",
+		"jmp8": "a jump", "jnz8": "a jump", "jsf8": "a jump", "jz8": "a jump",
+		"localvar": "a local variable's index",
+	}
+	for _, e := range vgOpTable() {
+		num := false
+		for _, k := range vgImmKinds(e.eff.name) {
+			num = num || k != "str"
+		}
+		_, flag := vgTrigFlagValues[e.eff.name]
+		if num && !flag && notFlags[e.eff.name] == "" {
+			t.Errorf("%s reads %v and is neither a trigger flag nor a known immediate", e.eff.name, vgImmKinds(e.eff.name))
+		}
+		if flag && notFlags[e.eff.name] != "" {
+			t.Errorf("%s is a trigger flag and %s", e.eff.name, notFlags[e.eff.name])
+		}
 	}
 }

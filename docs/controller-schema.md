@@ -4446,7 +4446,7 @@ Read by: transformsprite.projection. The packed value is the parameter's value 0
 
 ## Trigger flags
 
-The trigger opcodes whose operand packs flags, found by reading where each case of expValue's switch on the trigger token emits an opcode with an operand or pushes a literal, and following the operand back to flag constants (cut/gen's trigFlags). The IR names the operand from the spec, as it names a controller's packed value (*Flags*): an immediate is shifted left by its shift first; a literal argument is the trigger's last, and a complemented one (`!=` writes `^flags`) is a *Flags* node of form `~`. 17 opcodes.
+The trigger opcodes whose operand packs flags, found by reading where each case of expValue's switch on the trigger token emits an opcode with an operand or pushes a literal, and following the operand back to flag constants (cut/gen's trigFlags). The IR names the operand from the spec, as it names a controller's packed value (*Flags*): an immediate is shifted left by its shift first; a literal argument is the trigger's last, and a complemented one (`!=` writes `^flags`) is a *Flags* node of form `~`. 18 opcodes.
 
 | Opcode | Case of | Operand | Kind | Shift | Complement | Names | Spellings |
 |---|---|---|---|---|---|---|---|
@@ -4467,8 +4467,9 @@ The trigger opcodes whose operand packs flags, found by reading where each case 
 | hitdefattr | hitdefattr | immediate | set (AttackType, StateType) | 0 | false | HA, HP, HT, NA, NP, NT, SA, SP, ST, A, C, S | `aa`: HA NA SA; `ap`: HP NP SP; `at`: HT NT ST; `h`, `a`: HA HP HT; `n`: NA NP NT; `s`: SA SP ST |
 | movetype | movetype, p2movetype, prevmovetype | immediate | set (MoveType) | 15 | false | A, H, I |  |
 | statetype | p2statetype, prevstatetype, statetype | immediate | set (StateType) | 0 | false | A, C, L, S |  |
+| teammode | teammode | immediate | enum (TeamMode) | 0 | false | Simul, Single, Tag, Turns |  |
 
-By type, for each type a controller's flag spec uses:
+By type, for each type a controller's flag spec or a trigger uses:
 
 - AssertSpecialFlag: ex_isassertedchar
 - AttackType: ex2_hitbyattr, ex2_projvar_attr, ex_gethitvar_attr, ex_reversaldefattr, hitdefattr
@@ -4484,5 +4485,6 @@ By type, for each type a controller's flag spec uses:
 - Reaction: none
 - Space: none
 - StateType: ex2_hitbyattr, ex2_projvar_attr, ex_gethitvar_attr, ex_physics, ex_prevstatetype, ex_reversaldefattr, hitdefattr, statetype
+- TeamMode: teammode
 - TradeType: none
 - TransType: none

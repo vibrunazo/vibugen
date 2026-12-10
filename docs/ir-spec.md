@@ -32,7 +32,7 @@ the provenance only where the names cannot tell. Every such read is counted.
 - *Run* over twelve characters, the eight benchmark characters and four synthetic ones (`rt`, `ops`, `fx`, `ord`):
   zero differences, and zero reads of the provenance.
 - A second check changes one thing the IR says at a time, and requires the bytes to change (`vibugen-cns -irmutate`).
-  It made 239,820 changes over the same twelve characters and caught all of them.
+  It made 239,823 changes over the same twelve characters and caught all of them.
 - `go test` runs both on its test characters, and fails when one trigger's name in the generated table is changed.
 
 The round trip shows the IR loses nothing; a name table that is one to one passes it, right or wrong. **The names test**
@@ -127,20 +127,24 @@ checks it. *Run:* every packed parameter value of the twelve characters is named
 changing one flag's name changes the bytes every time.
 
 **Trigger flags** are named the same way. gen reads expValue's switch on the trigger token: in each case, every
-opcode emitted with an operand and every literal pushed, followed back to flag constants, through a variable the case
+opcode emitted with an operand and every literal pushed, followed back to flag constants (any typed constant that is
+not an opcode), through a variable the case
 sets, a reader that returns flags as an integer (`trgAttr`, the closure `flagSub`), a shift (MoveType's immediate is
 `MT_x >> 15`) or a complement (ProjVar's `!=` writes `^flags`). Where the opcode is a variable, it is the values the
 inner cases give it together with the guard the emission depends on (`isFlag`). The list is `trigger_flags` in
 `controllers.json` and "Trigger flags" in `controller-schema.md`, with, for each type a controller's flag spec uses,
-the opcodes that pack it or none: 17 opcodes, 14 of them immediates (StateType, MoveType and HitDefAttr among MUGEN's
-triggers; PrevStateType, PrevMoveType, Physics, HitByAttr, ReversalDefAttr, GetHitVar's `attr` and `guardflag`,
+the opcodes that pack it or none: 18 opcodes, 15 of them immediates (StateType, MoveType, HitDefAttr and TeamMode,
+an enum, among MUGEN's triggers; PrevStateType, PrevMoveType, Physics, HitByAttr, ReversalDefAttr, GetHitVar's `attr` and `guardflag`,
 HitDefVar's `hitflag` and `guardflag`, and IsAsserted's two among IKEMEN GO's) and ProjVar's three literals. The IR
 names an immediate in the trigger's `Flags`, and a literal last argument as a *Flags* node; IsAsserted takes no `Arg`
 (it was given the first flag word of its switch), and lowering tells its character and match opcodes apart by which
-spec holds the flags. *Run:* over the twelve characters 1,281 trigger flags are named and none is left packed, the
+spec holds the flags. *Run:* over the twelve characters 1,284 trigger flags are named and none is left packed, the
 round trip has zero differences and zero reads of the provenance, and changing one trigger flag's name changes the
-bytes every time (1,281 of 1,281). `TestMugenTrigFlagValues` writes every value MUGEN documents for StateType,
-P2StateType, MoveType, P2MoveType and HitDefAttr as a trigger and checks that it comes back as its name (26 of 26).
+bytes every time (1,284 of 1,284). `TestMugenTrigFlagValues` writes every value MUGEN documents for StateType,
+P2StateType, MoveType, P2MoveType, HitDefAttr and TeamMode as a trigger and checks that it comes back as its name (29
+of 29). `TestTrigFlagAudit` checks the audit from the other side: every opcode the decoder reads a number immediate
+for is a trigger flag or a literal, a jump or a local variable's index. That check found TeamMode, an enum no
+controller uses, which the audit first missed.
 
 The round trip cannot see a wrong name that packs to the same bits: until the specs were split, AssertSpecial's two
 parameters shared one table in which each match flag had a character flag of the same value, and `intro` came back as
@@ -438,8 +442,9 @@ Read, not run: everything else in this file, in particular:
   its own, and reading it is IKEMEN GO's parser being lenient, which vibugen follows by construction (plan 6.2 item
   3). So `M`, `AA`, `AT` and `AP` are in scope, and so are `N`, `S`, `H` and `A` alone as an attack type
   (`attr = S, N`), IKEMEN GO's own. The check sees only the members, which is all this rule needs. A MUGEN
-  trigger's flag value is checked the same way (`trig:<trigger>.<value>` for one MUGEN does not document); IKEMEN GO's
-  parser takes no other for StateType, MoveType or HitDefAttr. Not checked: the keys
+  trigger's flag value is checked the same way (`trig:<trigger>.<value>` for one MUGEN does not document): TeamMode's
+  `tag` is IKEMEN GO's own and is reported; IKEMEN GO's parser takes no other for StateType, MoveType or HitDefAttr.
+  Not checked: the keys
   of a command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6) records `[Command]`
   sections only and a `[Defaults]` value reaches the IR in each command's times without a line; and components beyond
   MUGEN's in a parameter MUGEN documents (a third `pos` value), except `velset`'s.
