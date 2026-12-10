@@ -57,7 +57,10 @@ to these kinds is frontend work after this step.
 
 **Parameters are an ordered list, in stored order,** which is the order the Run function evaluates them. That is the
 order of the compile function's calls, not the order of the source file. *Run:* a ChangeState written with its keys in
-reverse was decoded in the compile function's order, each with its own source line. Each parameter has:
+reverse was decoded in the compile function's order, each with its own source line. Where a compile function branches
+(VarSet's two syntaxes, say), a controller stores the parameters of the branch it takes. Over the eight benchmark
+characters, every controller's stored order is a subsequence of the schema's rows; the same check fails when the rows
+are reversed. Each parameter has:
 - its name (the schema's);
 - its values, each an expression, or raw text for the parameters IKEMEN GO stores as text;
 - the key it was read from and that key's line. A parameter with no key was stored by the compiler itself, and was not

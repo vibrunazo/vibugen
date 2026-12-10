@@ -42,3 +42,12 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
 - Run: probes 11 and 12 (`oracle/probes/p11-disputed.md`, `oracle/probes/p12-operators.md`), on stock IKEMEN GO and
   the headless build. This is the plan's first named difference (6.2). The Elecbyte side is read in its
   documentation, not run in MUGEN.
+
+## ReversalDef takes all of HitDef's parameters
+
+- **Elecbyte** (`docs/sctrls.html`, ReversalDef): "ReversalDefs take the HitDef parameters pausetime, sparkno,
+  hitsound, p1stateno, and p2stateno", plus the parameters of its own.
+- **IKEMEN GO:** its compile function reads every HitDef parameter for a ReversalDef, and its Run function hands each
+  one, other than its own three, to HitDef's (`reversalDef.Run`, `hitDef.runSub`). So a ReversalDef that writes
+  `sparkxy`, `priority` or `numhits` applies them in IKEMEN GO. Read in source, not run. What MUGEN does with them is not
+  documented. Characters do write them, so the scope table lists this as an open decision (`docs/scope-table.md`).

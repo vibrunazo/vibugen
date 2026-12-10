@@ -298,3 +298,19 @@ func TestLiftRefuses(t *testing.T) {
 		}
 	}
 }
+
+// vgAttach must refuse records that do not match the stored parameters one for one.
+func TestAttachRefuses(t *testing.T) {
+	ps := []vgParam{{ID: 1, Name: "a"}, {ID: 2, Name: "b"}}
+	keys := []vgKeyLine{{name: "a", line: 3, kept: true}}
+	if _, err := vgAttach(ps, []vgParamSrc{{id: 1, key: "a"}}, keys); err == nil {
+		t.Error("one record for two parameters was accepted")
+	}
+	if _, err := vgAttach(ps, []vgParamSrc{{id: 2, key: "a"}, {id: 1}}, keys); err == nil {
+		t.Error("records in another order were accepted")
+	}
+	src, err := vgAttach(ps, []vgParamSrc{{id: 1, key: "a"}, {id: 2}}, keys)
+	if err != nil || ps[0].Key != "a" || ps[0].Line != 3 || ps[1].Key != "" || len(src) != 1 {
+		t.Errorf("matching records: %v, %+v, %v", err, ps, src)
+	}
+}

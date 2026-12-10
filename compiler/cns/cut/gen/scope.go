@@ -143,7 +143,8 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 		"controllers":  ctrls,
 	}, "", " ")
 	write(filepath.Join(dir, "controllers.json"), string(js)+"\n")
-	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md))
+	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md)))
+	fmt.Println(coverage(s, ctrls, md))
 	if md != nil {
 		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md))
 	}
@@ -205,7 +206,7 @@ func absent(p ctrlParam) string {
 	return p.Run.DefaultKind
 }
 
-func schemaMarkdown(ctrls []ctrl, md *mugenDocs) string {
+func schemaMarkdown(ctrls []ctrl, md *mugenDocs, cover string) string {
 	var b strings.Builder
 	nParams, kinds, cond, compiled := 0, map[string]int{}, 0, 0
 	for _, c := range ctrls {
@@ -230,8 +231,12 @@ func schemaMarkdown(ctrls []ctrl, md *mugenDocs) string {
 	b.WriteString("For each controller, in the order IKEMEN GO's compiler lists them:\n" +
 		"- its compile function and Run function, with their lines in IKEMEN GO's source;\n" +
 		"- what the Run function reads before its loop over the parameters (a redirect, for most);\n" +
-		"- each parameter in the order it is stored, which is the order the Run function evaluates it. That is the order " +
-		"of the compile function's calls, not the order in the source file (run: a decode in step 3c).\n\n" +
+		"- each parameter in the order of the compile function's calls. Where the compile function does not branch, that " +
+		"is the order it stores them in, which is the order the Run function evaluates them, and not the order of the " +
+		"source file (run: a decode in step 3c). Where it branches (a *Cc* row, or a constant in two rows), the rows " +
+		"list one branch after the other, and a controller stores the parameters of the branch it takes, in the order " +
+		"listed. Checked over the eight benchmark characters: every controller's stored order is a subsequence of " +
+		"these rows.\n\n" +
 		"Columns:\n" +
 		"- **Key**: the key in the source. Empty for a value the compiler stores itself.\n" +
 		"- **Stored as**: IKEMEN GO's parameter constant. **Type**: the value type it is compiled to, and how many values.\n" +
@@ -250,6 +255,7 @@ func schemaMarkdown(ctrls []ctrl, md *mugenDocs) string {
 		"%d reset, %d made, %d not applied, %d before the loop, %d unresolved, %d with no case in Run. %d evaluated only "+
 		"under a condition.\n\n", len(ctrls), nParams, compiled, kinds["preamble"], kinds["reset"], kinds["made"],
 		kinds["not applied"], kinds["before the loop"], kinds["unresolved"], kinds["no case in Run"], cond)
+	b.WriteString(cover + "\n\n")
 	for _, c := range ctrls {
 		title := c.Key
 		if md != nil && md.ctrls[c.Key] != "" {
@@ -318,6 +324,7 @@ var scopeNotes = map[string]string{
 	"ctrl:reversaldef":                "Open: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef (`pausetime`, `sparkno`, `hitsound`, `p1stateno`, `p2stateno`); IKEMEN GO compiles all of HitDef's.",
 	"param:velset.z":                  "Open: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.",
 	"param:velmul.z":                  "Open: as VelSet's `z`.",
+	"trig:const":                      "Any other name compiles to a lookup in the character's constants (`expValue`'s default case, `const_constants`): MUGEN's names in the column before have no case of their own and go through that lookup.",
 	"trig:projcontact":                "In scope. No token of its own: `expValue`'s default case reads `projcontact`, with or without an id after it, and compiles it to `ProjContactTime` (compiler.go, the old-syntax exception).",
 	"trig:projguarded":                "In scope, as ProjContact: compiled to `ProjGuardedTime`.",
 	"trig:projhit":                    "In scope, as ProjContact: compiled to `ProjHitTime`.",
@@ -567,6 +574,54 @@ func contains(list []string, s string) bool {
 	return false
 }
 
+// coverage counts, for the controllers MUGEN documents, what the schema could not tie together.
+func coverage(s *source, ctrls []ctrl, md *mugenDocs) string {
+	reached := map[string]bool{}
+	var noConst, unnamed, unmatched []string
+	types := map[string]bool{}
+	for _, c := range ctrls {
+		if md.ctrls[c.Key] == "" {
+			continue
+		}
+		types[c.Type] = true
+		for _, p := range c.Params {
+			for _, id := range p.IDs {
+				reached[id] = true
+			}
+			if p.Name != "" && len(p.IDs) == 0 {
+				noConst = append(noConst, c.Key+"."+p.Name)
+			}
+			if strings.HasPrefix(p.Name, "?") || (len(p.IDs) > 0 && strings.HasPrefix(p.IDs[0], "?")) {
+				unnamed = append(unnamed, c.Key+"."+p.Name)
+			}
+		}
+		for _, u := range c.Unmatched {
+			unmatched = append(unmatched, c.Key+": "+u)
+		}
+	}
+	// the constants of those Run types (and the types they are declared from) that no compile entry stores
+	var unreached []string
+	for k := range s.params {
+		t := k[:strings.Index(k, "_")]
+		if !reached[k] {
+			for tt := range types {
+				for b := tt; b != ""; b = s.base[b] {
+					if b == t && !contains(unreached, k) {
+						unreached = append(unreached, k)
+					}
+				}
+			}
+		}
+	}
+	sort.Strings(unreached)
+	sort.Strings(noConst)
+	sort.Strings(unmatched)
+	return fmt.Sprintf("For MUGEN's controllers (%d Run types): %d parameter constants no compile entry stores (%s); %d keys read with no "+
+		"constant of their own (%s); %d names the generator could not resolve (%s); %d Run cases with no compiled "+
+		"parameter (%s).", len(types), len(unreached), strings.Join(unreached, ", "), len(noConst),
+		strings.Join(noConst, ", "), len(unnamed), strings.Join(unnamed, ", "), len(unmatched), strings.Join(unmatched, ", "))
+}
+
 // ---- checks against decoded characters ----
 
 type dNode struct {
@@ -580,6 +635,8 @@ type dChar struct {
 		Def         []dParam `json:"statedef"`
 		Controllers []struct {
 			Type   string   `json:"type"`
+			File   string   `json:"file"`
+			Line   int      `json:"line"`
 			Params []dParam `json:"params"`
 		} `json:"controllers"`
 	} `json:"states"`
@@ -620,6 +677,53 @@ func checkDecoded(toks []trigUse, ctrls []ctrl, paths []string, md *mugenDocs) b
 	}
 	ops := map[string]int{}
 	params := map[string]int{}
+	// each controller's stored order must be a subsequence of the schema's order for its Run type (a compile function
+	// that branches is listed branch after branch)
+	orders := map[string][][]string{}
+	for _, c := range ctrls {
+		var o []string
+		for _, p := range c.Params {
+			for _, id := range p.IDs {
+				if i := strings.Index(id, "_"); i > 0 {
+					o = append(o, id[i+1:])
+				}
+			}
+		}
+		orders[c.Type] = append(orders[c.Type], o)
+	}
+	inOrder := func(typ string, ps []dParam) bool {
+		if len(orders[typ]) == 0 {
+			return true
+		}
+		for _, o := range orders[typ] {
+			k, ok := 0, true
+			for _, p := range ps {
+				for k < len(o) && o[k] != p.Name {
+					k++
+				}
+				if k == len(o) {
+					ok = false
+					break
+				}
+				k++
+			}
+			if ok {
+				return true
+			}
+		}
+		return false
+	}
+	if os.Getenv("VG_REVERSE_ORDERS") != "" { // to see the check fail
+		for _, os := range orders {
+			for _, o := range os {
+				for i, j := 0, len(o)-1; i < j; i, j = i+1, j-1 {
+					o[i], o[j] = o[j], o[i]
+				}
+			}
+		}
+	}
+	outOfOrder := map[string]int{}
+	example := map[string]string{}
 	var walk func(n *dNode)
 	walk = func(n *dNode) {
 		if n == nil {
@@ -646,6 +750,16 @@ func checkDecoded(toks []trigUse, ctrls []ctrl, paths []string, md *mugenDocs) b
 		}
 		for _, st := range ch.States {
 			for _, c := range st.Controllers {
+				if c.Type != "null" && !inOrder(c.Type, c.Params) {
+					outOfOrder[c.Type]++
+					if example[c.Type] == "" {
+						var ns []string
+						for _, pr := range c.Params {
+							ns = append(ns, pr.Name)
+						}
+						example[c.Type] = fmt.Sprintf("%s:%d %s", filepath.Base(c.File), c.Line, strings.Join(ns, ","))
+					}
+				}
 				for _, pr := range c.Params {
 					params[c.Type+"_"+pr.Name]++
 					for _, v := range pr.Values {
@@ -724,6 +838,17 @@ func checkDecoded(toks []trigUse, ctrls []ctrl, paths []string, md *mugenDocs) b
 		fmt.Printf("  used by these characters and outside MUGEN 1.1's documentation (%d): %s\n", len(outside), strings.Join(outside, ", "))
 	}
 	fmt.Printf("check: %d characters, %d distinct opcodes, %d distinct controller parameters\n", len(paths), len(ops), len(params))
+	if len(outOfOrder) > 0 {
+		ok = false
+		var oo []string
+		for t, n := range outOfOrder {
+			oo = append(oo, fmt.Sprintf("%s (%d, e.g. %s)", t, n, example[t]))
+		}
+		sort.Strings(oo)
+		fmt.Printf("  stored in an order the schema does not list: %s\n", strings.Join(oo, "; "))
+	} else {
+		fmt.Printf("  every controller's stored order is a subsequence of its schema order\n")
+	}
 	if len(missOps) > 0 {
 		ok = false
 		fmt.Printf("  opcodes no trigger token reaches: %s\n", strings.Join(missOps, ", "))
