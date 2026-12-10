@@ -24,6 +24,20 @@ three draws in between (816 to 818) belong to ticks 100 or 101 in some order.
 3. **It advances the generator:** from tick 101 on, every `var(3)` is the value of the draw one place later than
    in probe 2 (P1's on tick 101 from draw 820, not 819). Ticks up to 100 are unchanged.
 
-## Result
+## Result (run 2026-12-10)
 
-Not run yet.
+**All three held.**
+
+1. Without `-vgdraw`, both players' `var(3)` equal probe 2's on all 179 ticks: the full tracer draws nothing.
+2. `getRandom()` returned 2098788097: state 816 of seed 12345's stream, the raw state, not a scaled value.
+3. Ticks 1 to 100 are unchanged. From tick 101, every `var(3)` is the value of the draw one place later than in
+   probe 2.
+
+So `getRandom()` advances the generator and returns its new state. The tracer must not call it, except in this
+probe. Stock Lua has no way to read or set the state without drawing, so the trace's generator state has to come
+from somewhere else: spike S2.
+
+The value also places the tracer in the stream. It ran right after draw 815 (P2's `var(3)` on tick 100), so tick
+100 made no draw after P2's `var(3)`. The three draws before P1's `var(3)` on tick 101 belong to tick 101. Each
+tick is therefore: three draws, P1's `var(3)`, three draws, P2's `var(3)`. That suggests each Bola makes three
+other draws in its own turn, before its `VarRandom`. This is inferred from the order, not shown.
