@@ -12,8 +12,8 @@
 # against Bola on vibugen's stage by default, both human slots. Extra flags go to IKEMEN GO and can replace -p1,
 # -p2 or -s. Writes <name>.replay, <name>.trace and <name>.stderr to the out folder.
 # IKEMEN GO rewrites the config file it is given with every setting, so it is always given the run folder's copy.
-# VG_STATES, when set (even to nothing), replaces the [Common] States list for this run (probe 6); the pin hash
-# then includes it.
+# VG_STATES, when set (even to nothing), replaces the pinned [Common] States list for this run (probes 6 and 9);
+# the pin hash then includes it.
 set -euo pipefail
 command -v go >/dev/null || { echo "go is not on PATH" >&2; exit 1; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -36,7 +36,7 @@ cp -r "$REPO/chars/bola-v1.1" "$RUN/chars/"
 cp "$HERE"/config/*.* "$HERE/driver/trace.lua" "$RUN/vibugen/"
 cp "$HERE/config/stage/oracle.def" "$RUN/stages/vibugen-oracle.def"
 if [ -n "${VG_STATES+set}" ]; then
-  sed -i "s#^\[Common\]\$#[Common]\nStates = $VG_STATES#" "$RUN/vibugen/config.ini"
+  sed -i "s#^States = .*#States = $VG_STATES#" "$RUN/vibugen/config.ini"
 fi
 PIN="$( { echo "states ${VG_STATES-stock}"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
   cd "$REPO" && find chars/bola-v1.1 -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-16 )"

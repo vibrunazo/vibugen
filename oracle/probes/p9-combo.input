@@ -1,0 +1,49 @@
+# Probe 9 (p9-pinned-states.md): a long combo. P1 follows and punches every 6 ticks; P2 does nothing.
+seed 12345
+pmtime 0
+frames 650
+315-600 p1 R
+345-348 p2 L
+345 p1 Rx
+351 p1 Rx
+357 p1 Rx
+363 p1 Rx
+369 p1 Rx
+375 p1 Rx
+381 p1 Rx
+387 p1 Rx
+393 p1 Rx
+399 p1 Rx
+405 p1 Rx
+411 p1 Rx
+417 p1 Rx
+423 p1 Rx
+429 p1 Rx
+435 p1 Rx
+441 p1 Rx
+447 p1 Rx
+453 p1 Rx
+459 p1 Rx
+465 p1 Rx
+471 p1 Rx
+477 p1 Rx
+483 p1 Rx
+489 p1 Rx
+495 p1 Rx
+501 p1 Rx
+507 p1 Rx
+513 p1 Rx
+519 p1 Rx
+525 p1 Rx
+531 p1 Rx
+537 p1 Rx
+543 p1 Rx
+549 p1 Rx
+555 p1 Rx
+561 p1 Rx
+567 p1 Rx
+573 p1 Rx
+579 p1 Rx
+585 p1 Rx
+591 p1 Rx
+597 p1 Rx

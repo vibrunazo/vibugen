@@ -1,0 +1,29 @@
+# Probe 9 (p9-pinned-states.md): a long blocked string. P1 follows and punches every 12 ticks; P2 holds back.
+seed 12345
+pmtime 0
+frames 650
+315-600 p1 R
+345-348 p2 L
+349-620 p2 R
+345 p1 Rx
+357 p1 Rx
+369 p1 Rx
+381 p1 Rx
+393 p1 Rx
+405 p1 Rx
+417 p1 Rx
+429 p1 Rx
+441 p1 Rx
+453 p1 Rx
+465 p1 Rx
+477 p1 Rx
+489 p1 Rx
+501 p1 Rx
+513 p1 Rx
+525 p1 Rx
+537 p1 Rx
+549 p1 Rx
+561 p1 Rx
+573 p1 Rx
+585 p1 Rx
+597 p1 Rx
