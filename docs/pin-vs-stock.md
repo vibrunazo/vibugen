@@ -1,0 +1,69 @@
+# What the oracle's pin changes against a stock IKEMEN GO install
+
+The oracle (plan 6.3) is stock IKEMEN GO v1.0.0, the Windows release, run by `oracle/run.sh`. This page lists
+everything the pinned run sets or supplies that a stock install does not. A user who compares a compiled character
+with their own IKEMEN GO will see these differences.
+
+## Settings (`oracle/config/config.ini`)
+
+IKEMEN GO layers the file it is given with `-config` over its built-in defaults (`src/resources/defaultConfig.ini`),
+so the pinned file holds only what the pin sets.
+
+| Section | Setting | Stock | Pinned | Why |
+|---|---|---|---|---|
+| `[Input]` | `ButtonAssist` | 1 | 0 | Stock delays every button one frame; MUGEN does not |
+| `[Input]` | `SOCDResolution` | 4 | 0 | Stock cancels opposing directions; 0 lets both through, as MUGEN does |
+| `[Options]` | `RedLife` | 1 | 0 | Red (recoverable) life is IKEMEN GO's, not MUGEN's |
+| `[Options]` | `GameSpeed` | 0 | 0 | Normal speed; pinned so a changed default cannot move it |
+| `[Config]` | `AfterImageMax`, `ExplodMax`, `HelperMax`, `ProjectileMax` | 512, 512, 56, 256 | the same | The engine's caps, which the Godot runtime must share |
+| `[Config]` | `System` | `external/script/main.lua` | `vibugen/entry.lua` | Opens the replay, then runs IKEMEN GO's own `main.lua` unchanged |
+| `[Common]` | `Lua1` | (none) | `vgTrace()` | The tracer; the stock `Lua = loop()` stays |
+
+Run: probes 1 and 3, repeated with the first three settings pinned, gave the same traces line for line, except the
+header. Their inputs press no opposing directions, and the replay's buttons reached the tick they were on before
+`ButtonAssist` was pinned too. So `ButtonAssist` and `SOCDResolution` made no difference there, and how they
+treat replay input in general was not probed.
+
+## Files
+
+Every file the pinned run loads is one of three kinds:
+
+1. **vibugen's own**, in this repository:
+   - the settings and the entry script (`oracle/config/`);
+   - the tracer (`oracle/driver/trace.lua`);
+   - the stage (`oracle/config/stage/oracle.def`, sprite-less, run as `stages/vibugen-oracle.def`);
+   - the character, Bola (`chars/bola-v1.1`).
+2. **From IKEMEN GO's MIT repository at v1.0.0**, committed in `oracle/config/data/` with IKEMEN GO's licence
+   beside them. They are byte for byte what the release ships, and `run.sh` puts them over the release's `data/`.
+   - `common.air`, `common.cmd`, `common.const`;
+   - the nine ZSS files of `[Common] States`;
+   - `common1.cns.zss`, which IKEMEN GO compiles when a character names `stcommon = common1.cns` and no such file
+     exists (compiler.go, `stateCompile`; read, not run). Bola names it, so in the oracle Bola runs on IKEMEN GO's
+     ZSS rewrite of the common states.
+3. **Present only in the release**, never copied into this repository. They are referred to by path and SHA-256 in
+   `oracle/config/release.sha256` (marked `release`), and `run.sh` refuses a release folder that differs:
+   - the executable and its libraries;
+   - the motif and fight screen (`data/ikemen1/`, `data/fight.def` with its sprites and sounds, `select.def`,
+     `system.base.def`);
+   - the effect packs (`data/fightfx.*`, `data/common.snd`, `data/gofx/`);
+   - the stages and fonts the release adds.
+   They are not in IKEMEN GO's MIT repository and may carry another licence. The manifest also hashes the release's
+   kind-2 files (marked `repo`).
+
+A hash over all of it (the manifest, `oracle/config/`, the tracer and Bola's files) is written into the second line
+of every trace as `# pin <hash>`.
+
+## What the pin does not yet replace
+
+- **Common states:** the stock `[Common] States` list, `system.zss` included (whether it can go is probe 6), and
+  IKEMEN GO's `common1.cns.zss`. The plan's own common states (7.2) do not exist yet.
+- **FightFX and sounds:** the release's. The plan's own pack needs the SFF and SND writer.
+- **The motif and fight screen:** the release's `data/ikemen1/` and `data/fight.def`.
+
+## Seen on the way
+
+- The stage changes the draws. With the release's `stages/kfm.def`, one more draw happened before the intros than
+  with vibugen's stage. The same seed then gave P2 a different intro (192 instead of 191). What draws was not
+  identified; that stage's music (`sound/kfm.mid`, which the release does not have) is a candidate. Traces are
+  only comparable on the same stage.
+- IKEMEN GO rewrites the config file it is given, writing out every setting, so `run.sh` always gives it a copy.
