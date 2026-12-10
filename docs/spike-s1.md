@@ -37,8 +37,9 @@ In plain words, for a game shipped with a runtime made either way:
   float32 bits.
 - **The hand port**: written first, from the Go alone, before any result (520 lines of GDScript).
 - **The machine port**: `spikes/s1/translate`, a deterministic translator built on go/packages and go/types, which
-  refuses by construct and line what it cannot translate exactly (1,750 lines of Go, larger than the hand port it
-  replaces here). Its output for the subsystem is 844 lines with no refusal, never edited by hand.
+  refuses by construct and line what it cannot translate exactly: 2,001 lines of Go, 1,832 without blank and
+  comment-only lines, larger than the hand port it replaces here (520 lines, 376 counted the same way). An earlier
+  version of this page said 1,750: an estimate from an earlier version of the file, not a count. Its output for the subsystem is 844 lines with no refusal, never edited by hand.
 - Both share `godot/support.gd`: Go's int32 and float32 arithmetic in GDScript, and Go's sine and cosine, ported.
 
 ## Correctness
@@ -163,9 +164,26 @@ the same ratios within 0.01):
   A translated caller (the interpreter) passes `v2` by value to an operator that writes `v1` through a pointer, so the
   rule copies `v2` on every binary operator: **1.86 times the hand port**, close to the limit. Removing that copy needs
   a finer rule (every read of `v2` comes before the first write through `v1`), not built.
-- **The price of bit-exactness is 24 to 25 % on these operators** (hand against plain; 21 to 29 % over all runs).
-  Every evaluation also carries about a microsecond of GDScript call overhead that no port avoids, which dilutes the
-  ratios; the absolute differences are in the table.
+- **The price of bit-exactness is 24 to 25 % on these operators** (hand against plain; 21 to 29 % over all runs),
+  **against a boxed call**: every column goes through a value object and a function call per operation, about 960 ns
+  an add even with no emulation, which dilutes the ratio.
+
+The plan's generated code (6.2) works on plain numbers, so the same costs in that shape: a tight loop of 2 million
+operations on typed values, best of five rounds (`godot/inline.gd`, three runs within 1.5 ns):
+
+| Operation | ns |
+|---|---|
+| float `a + b` | 19.1 |
+| the same, rounded to float32 through `S.f32(...)` | 107.5 |
+| the same, rounded through a local float32 scratch (`f[0] = a + b; x = f[0]`) | 28.8 |
+| the same, stored into a `PackedFloat32Array` (which rounds) | 16.6 |
+| int `a + b` | 19.0 |
+| the same, wrapped to int32 through `S.i32(...)` | 100.7 |
+| the same, wrapped inline (`((a + b + 2^31) & 0xFFFFFFFF) - 2^31`) | 25.7 |
+
+**One float32 rounding costs about 10 ns written inline, and nothing where the value lands in float32 storage; one
+int32 wrap about 7 ns inline. Through a function call each costs 80 to 90 ns**, four to five times the operation, so
+generated code should round and wrap inline and keep float32 values in float32 storage.
 
 Which operations need the emulation:
 
@@ -252,12 +270,14 @@ outright (day 1: about 30 % of such arguments). The choice, which is the owner's
 | Result that says no | Measured |
 |---|---|
 | After fix-ups the machine port still mismatches, or reaching zero took hand edits in more than 1 function in 5 | **Not met**: 0 mismatches, no hand edit to the output |
-| The translator is larger than the hand port it replaces, with no sign it generalises | **Larger** (1,750 lines of Go against 520 of GDScript for this subsystem). Signs it generalises: 48 of 147 `Run` methods with no refusal, and 83 of the other 99 refused only for two constructs with known rules. Against it: HitDef needs a third rule (pointers to scalars) and `append` |
+| The translator is larger than the hand port it replaces, with no sign it generalises | **Larger** (1,832 lines of Go without blank and comment-only lines, against 376 of GDScript counted the same way). Signs it generalises: 48 of 147 `Run` methods with no refusal, and 83 of the other 99 refused only for two constructs with known rules. Against it: HitDef needs a third rule (pointers to scalars) and `append` |
 | The machine output is slower than the hand port by more than 2 times on the operator benchmark | **Met as first measured (2.01).** 1.20 after two general rules added since; **1.86 with the copy a translated caller makes** |
 | A function takes longer to review than to hand-port (weak, does not decide alone) | Estimated, not measured: review minutes a function; the hand port of the subsystem in the order of half an hour; the translator most of a day |
 
 ## Not settled by S1
 
+- **S1 ported only easy code.** Neither route touched hit resolution, where the translator has 41 refusals and a hand
+  port meets the same copy-against-reference traps with no harness, so S1 gives no error rate there for either.
 - The rules for closures assigning to locals, embedded structs, pointers to scalars and the operators' `v2` copy are
   named, not built or run.
 - The constructs the generalisation accepted were not run; only the subsystem has a harness.

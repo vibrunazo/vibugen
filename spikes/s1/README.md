@@ -26,6 +26,7 @@ two on correctness (bit for bit against IKEMEN GO's own code), review, upkeep an
 | `godot/machine/ikemen.gd` | The translator's output for the subsystem, never edited by hand; `godot/machine/adapter.gd` is harness |
 | `port-map.md` | Each translated function and its Go source span, written by the translator |
 | `godot/bench.gd` | The cost benchmark: machine, hand, and plain GDScript numbers |
+| `godot/inline.gd` | The cost of one float32 rounding and one int32 wrap on plain numbers, in each form |
 | `godot/runner.gd` | Reads the cases, runs one port, writes its results in the oracle's format, times the run |
 | `run.sh` | All of it: `spikes/s1/run.sh <work folder> hand` (or `machine`) |
 | `godot/hand-first/` | The hand port as it first ran, with the support file it ran with (below) |
