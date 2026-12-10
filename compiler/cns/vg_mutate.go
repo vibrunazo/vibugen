@@ -136,7 +136,7 @@ func (m *vgMutator) variants(n *vgNode) map[string]*vgNode {
 			out["operands swapped"] = c
 		}
 		for k := range n.Str {
-			if n.Str[k] != "" && m.poolN > 1 {
+			if len(n.Str[k]) != 0 && m.poolN > 1 {
 				c := cp()
 				c.Imm[k] = (c.Imm[k] + 1) % int64(m.poolN)
 				out["string index"] = c

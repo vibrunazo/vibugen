@@ -406,10 +406,10 @@ func (l *vgLowerer) node(x *ir.Node) (*vgNode, error) {
 					return nil, fmt.Errorf("%s: %q is not in the string pool", op, x.Text[ti])
 				}
 				for len(n.Str) < len(n.Imm) {
-					n.Str = append(n.Str, "")
+					n.Str = append(n.Str, nil)
 				}
 				n.Imm = append(n.Imm, idx)
-				n.Str = append(n.Str, string(x.Text[ti]))
+				n.Str = append(n.Str, vgText(x.Text[ti]))
 				ti++
 			} else {
 				if ii >= len(x.Imm) {

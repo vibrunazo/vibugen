@@ -34,8 +34,8 @@ type vgNode struct {
 	// Immediates in byte order. A float constant's is its 32-bit pattern; a str immediate is its
 	// index in the character's string pool.
 	Imm []int64 `json:"imm,omitempty"`
-	// The pool text of each str immediate, for reading. Encoding uses Imm.
-	Str  []string  `json:"str,omitempty"`
+	// The pool text of each str immediate, for reading, with its bytes (vgText). Encoding uses Imm.
+	Str  []vgText  `json:"str,omitempty"`
 	Args []*vgNode `json:"args,omitempty"`
 	// A redirect's body: the bytes after the redirect opcode and its 32-bit length, which IKEMEN GO
 	// skips when the redirect fails. Which of them run in the other entity is a reading for ir-spec.md
@@ -145,8 +145,8 @@ func (n *vgNode) write(sb *strings.Builder) {
 		sb.WriteString("/" + j)
 	}
 	for k, v := range n.Imm {
-		if k < len(n.Str) && n.Str[k] != "" {
-			sb.WriteString(" " + strconv.Quote(n.Str[k]))
+		if k < len(n.Str) && len(n.Str[k]) != 0 {
+			sb.WriteString(" " + strconv.Quote(string(n.Str[k])))
 		} else {
 			sb.WriteString(" #" + strconv.FormatInt(v, 10))
 		}
@@ -567,12 +567,12 @@ func (l *vgLifter) seq(i, end int, st *vgStack) (*vgStack, *vgJumpOut, error) {
 			node.Imm = append(node.Imm, v)
 			if k == "str" {
 				for len(node.Str) < len(node.Imm)-1 {
-					node.Str = append(node.Str, "")
+					node.Str = append(node.Str, nil)
 				}
 				if v < 0 || int(v) >= len(l.pool) {
 					return nil, nil, fmt.Errorf("%s at %d: no pool string %d", name, at, v)
 				}
-				node.Str = append(node.Str, l.pool[v])
+				node.Str = append(node.Str, vgText(l.pool[v]))
 			}
 			i += size
 		}
