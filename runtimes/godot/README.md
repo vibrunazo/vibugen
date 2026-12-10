@@ -11,12 +11,14 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 |---|---|
 | `vibugen_runtime/core/support.gd` | Go's float32 rounding, int32 wrapping and conversions, written once for every ported function; Go's sine and cosine, ported |
 | `vibugen_runtime/core/value.gd` | IKEMEN GO's `BytecodeValue` and its operators: the generated code's fallback where a value may be undefined or its type is known only at run time |
+| `vibugen_runtime/core/entity.gd`, `world.gd`, `state_runner.gd` | An entity, the world that owns the tick, and the runner of an entity's states |
 | `vibugen_runtime/LICENCE-IKEMEN-GO.txt`, `LICENCE-Go.txt` | The notices the runtime carries into every game built with it |
 | `harness/oracle/` | The oracle, a Go program: IKEMEN GO's functions copied verbatim by line range (with IKEMEN GO's notice beside them), the stubs they reach, the seeded cases, and the bit-for-bit comparison |
 | `harness/runner.gd`, `harness/value_adapter.gd` | Run a port on the oracle's cases in headless Godot and write its results in the oracle's format |
 | `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|math]` |
 | `harness/mathcheck.gd` | Godot's math functions and the ported Go sine and cosine against Go's, on the 10 million arguments `oracle -math` writes |
 | `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
+| `harness/unscanned.sh`, `harness/load_all.gd` | Every runtime script loaded in a project the editor has never scanned |
 
 Go (cgo off) and Godot 4.7 (`godot` on `PATH`, or `GODOT`) run them.
 
@@ -25,6 +27,10 @@ port moves into the runtime when a fixture needs it, and its cases run again the
 
 ## Rules
 
+- **Names.** The runtime names its own scripts, and generated code names the runtime, through `preload` constants,
+  never through a global class name. Godot learns global class names only from the editor's scan of a project, and a
+  compiled character must run in a project the editor has not scanned: `harness/unscanned.sh` checks it. The
+  runtime's types keep a `class_name` with the `Vibugen` prefix for people who open the project in the editor.
 - **Arithmetic.** Every float operation of a ported function rounds to float32 and every int operation that can
   overflow wraps to int32, through `support.gd` or inline, as spike S1 settled (`docs/spike-s1.md`).
 - **Licences.** The runtime is a port of IKEMEN GO's code and carries IKEMEN GO's MIT notice; `support.gd`'s sine and

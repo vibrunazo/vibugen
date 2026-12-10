@@ -47,3 +47,4 @@ BSD licence; checked by `harness/run.sh <work> math`: 0 of 10 million float32 re
 | `core/value.gd` | `cos_`, `sin_`, `tan_`, `acos_`, `asin_`, `atan_` | `BytecodeExp.cos` to `.atan` | bytecode.go 1720-1760 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `floor_`, `ceil_` | `BytecodeExp.floor`, `.ceil` | bytecode.go 1762-1788 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `is_float_op` | the type test each operator inlines, `Min` | common.go 68-75 | the harness, `ops`: 0 of 811,638 cases differ |
+| `core/entity.gd` | `hit_pause` | `Char.hitPause` | char.go 9281-9283 | not yet: the trace comparison of step 3 |
