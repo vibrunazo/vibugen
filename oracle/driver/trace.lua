@@ -15,15 +15,16 @@
 -- covers var(0..59) and fvar(0..39). explods is numExplod(): all of the entity's explods, whatever their id.
 -- What stock Lua cannot give (the generator's state, all variables, events) waits for the observation patch.
 --
--- -vgvars <i,j,...> adds after each E line a "V tick slot i=value ..." line with those var() values.
+-- -vgvars <i,j,f8,...> adds after each E line a "V tick slot i=value ..." line with those var() values; an f
+-- before the number means fvar().
 -- -vgdraw <tick> is for probe 5 only: after that tick's lines the tracer calls getRandom() once and writes
 -- "R tick value". It changes the run: getRandom() advances the generator.
 
 local path = getCommandLineValue('-vgtrace')
 local drawTick = tonumber(getCommandLineValue('-vgdraw') or '')
 local vgVars = {}
-for v in string.gmatch(getCommandLineValue('-vgvars') or '', '%d+') do
-	table.insert(vgVars, tonumber(v))
+for v in string.gmatch(getCommandLineValue('-vgvars') or '', '[f]?%d+') do
+	table.insert(vgVars, v)
 end
 local out = nil
 
@@ -67,7 +68,11 @@ local function entity(tick, slot)
 	if #vgVars > 0 then
 		local v = {'V', tick, slot}
 		for _, i in ipairs(vgVars) do
-			table.insert(v, i .. '=' .. var(i))
+			if string.sub(i, 1, 1) == 'f' then
+				table.insert(v, i .. '=' .. f(fvar(tonumber(string.sub(i, 2)))))
+			else
+				table.insert(v, i .. '=' .. var(tonumber(i)))
+			end
 		end
 		out:write(table.concat(v, ' ') .. '\n')
 	end

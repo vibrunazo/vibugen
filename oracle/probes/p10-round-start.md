@@ -33,6 +33,12 @@ Already seen, and consistent with the same order, so not a prediction: on vibuge
 5 (`Rand(0, 999)` = 11, so intro 191) for P1 and draw 10 (783, so 192) for P2. That matches the runs. On the
 release's stage the music draw shifts both by one (51 and 333, both 191), which also matches.
 
-## Result
+## Result (run 2026-12-10)
 
-Not run yet.
+1. **Held:** on tick 0, `var(3)` and `var(8)` are 0 for both players.
+2. **Failed, through my misreading:** `var(8)` stays 0 on ticks 1 and 2. The controller at `ss.sts:1945` is
+   `fv = 8`, so it sets the float variable `fvar(8)`. The decoder's listing said `varType = 1` and I read it as
+   `var`. The draw it makes is the same.
+
+**Follow-up, written before its run:** traced with `-vgvars 3,8,f8`, `fvar(8)` should be 0 on tick 0, and 333 (P1)
+and 983 (P2) on tick 1. Those are expectation 2's numbers, now for the right variable.
