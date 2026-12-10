@@ -1390,6 +1390,53 @@ func (BytecodeExp) le(v1 *BytecodeValue, v2 BytecodeValue) {
 	}
 }
 
+// For some reason Mugen respects "undefined" in this one but not in greater/less than
+func (BytecodeExp) rangeCheck(v1 *BytecodeValue, min BytecodeValue, max BytecodeValue, op OpCode) {
+	if v1.IsUndefined() || min.IsUndefined() || max.IsUndefined() {
+		*v1 = BytecodeUndefined()
+		return
+	}
+
+	var minPass, maxPass bool
+
+	// Check if any of the values are floats to determine the precision needed
+	if ValueType(Min(int32(v1.vtype), Min(int32(min.vtype), int32(max.vtype)))) == VT_Float {
+		vF := v1.ToF()
+		minF := min.ToF()
+		maxF := max.ToF()
+
+		if op == OC_range_ii || op == OC_range_ie {
+			minPass = vF >= minF
+		} else {
+			minPass = vF > minF
+		}
+
+		if op == OC_range_ii || op == OC_range_ei {
+			maxPass = vF <= maxF
+		} else {
+			maxPass = vF < maxF
+		}
+	} else {
+		vI := v1.ToI()
+		minI := min.ToI()
+		maxI := max.ToI()
+
+		if op == OC_range_ii || op == OC_range_ie {
+			minPass = vI >= minI
+		} else {
+			minPass = vI > minI
+		}
+
+		if op == OC_range_ii || op == OC_range_ei {
+			maxPass = vI <= maxI
+		} else {
+			maxPass = vI < maxI
+		}
+	}
+
+	v1.SetB(minPass && maxPass)
+}
+
 func (BytecodeExp) eq(v1 *BytecodeValue, v2 BytecodeValue) {
 	//if v1.IsUndefined() || v2.IsUndefined() {
 	//	*v1 = BytecodeUndefined()
