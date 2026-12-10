@@ -35,7 +35,7 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | DisplayToClipboard |  |  |  |
 | EnvColor |  |  |  |
 | EnvShake | mul, dir, diradd, decay |  |  |
-| Explod | afterimage.alpha, velocity, friction, projection, synclayer, syncparams, syncid, shadertime, shader, shadertex1.anim, shadertex1.spr, shadertex2.anim, shadertex2.spr, under, layerno, reflection, removeonchangestate, hidewithbars, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, window, afterimage.trans, afterimage.time, afterimage.length, afterimage.timegap, afterimage.framegap, afterimage.palcolor, afterimage.palhue, afterimage.palinvertall, afterimage.palinvertblend, afterimage.palbright, afterimage.palcontrast, afterimage.palpostbright, afterimage.paladd, afterimage.palmul, afterimage.ignorehitpause, animplayerno, spriteplayerno, animelem, animelemtime, animfreeze, xshear, focallength, interpolation.time, interpolation.animelem, interpolation.scale, interpolation.angle, interpolation.alpha, interpolation.offset, interpolation.focallength, interpolation.xshear, interpolation.palfx.mul, interpolation.palfx.add, interpolation.palfx.color, interpolation.palfx.hue |  | `velocity`: Open, put to the owner: IKEMEN GO reads `velocity` where MUGEN 1.1 documents `vel` (compiler_functions.go, "vel or velocity"); characters write it. |
+| Explod | afterimage.alpha, velocity, friction, projection, synclayer, syncparams, syncid, shadertime, shader, shadertex1.anim, shadertex1.spr, shadertex2.anim, shadertex2.spr, under, layerno, reflection, removeonchangestate, hidewithbars, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, window, afterimage.trans, afterimage.time, afterimage.length, afterimage.timegap, afterimage.framegap, afterimage.palcolor, afterimage.palhue, afterimage.palinvertall, afterimage.palinvertblend, afterimage.palbright, afterimage.palcontrast, afterimage.palpostbright, afterimage.paladd, afterimage.palmul, afterimage.ignorehitpause, animplayerno, spriteplayerno, animelem, animelemtime, animfreeze, xshear, focallength, interpolation.time, interpolation.animelem, interpolation.scale, interpolation.angle, interpolation.alpha, interpolation.offset, interpolation.focallength, interpolation.xshear, interpolation.palfx.mul, interpolation.palfx.add, interpolation.palfx.color, interpolation.palfx.hue |  | `velocity`: Accepted by the owner (plan D11): IKEMEN GO reads `velocity` where MUGEN 1.1 documents `vel` (compiler_functions.go, "vel or velocity"); characters write it. |
 | ExplodBindTime |  |  |  |
 | FallEnvShake |  |  |  |
 | ForceFeedback | lo, hi |  |  |
@@ -44,7 +44,7 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | Helper | clsnproxy, size.depth, size.weight, size.pushfactor, extendsmap, inheritjuggle, inheritchannels, immortal, kovelocity, preserve, standby, ownclsnscale, ownprojectile |  |  |
 | HitAdd |  |  |  |
 | HitBy | attr, playerno, playerid, slot, stack |  |  |
-| HitDef | teamside, keepstate, hitsound.channel, guardsound.channel, missonoverride, sprpriority, forcecrouch, fall.zvelocity, sparkangle, guard.sparkangle, guard.dist.width, guard.dist.height, guard.dist.depth, xaccel, zaccel, palfx.hue, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertblend, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef |  | `sprpriority`: Open, put to the owner: IKEMEN GO reads `sprpriority` as `p1sprpriority`, which MUGEN 1.1 documents, when that is not written (as DOS MUGEN spelled it, by IKEMEN GO's comment); characters write it. |
+| HitDef | teamside, keepstate, hitsound.channel, guardsound.channel, missonoverride, sprpriority, forcecrouch, fall.zvelocity, sparkangle, guard.sparkangle, guard.dist.width, guard.dist.height, guard.dist.depth, xaccel, zaccel, palfx.hue, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertblend, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef |  | `sprpriority`: Accepted by the owner (plan D11): IKEMEN GO reads `sprpriority` as `p1sprpriority`, which MUGEN 1.1 documents, when that is not written (as DOS MUGEN spelled it, by IKEMEN GO's comment); characters write it. |
 | HitFallDamage |  |  |  |
 | HitFallSet |  |  |  |
 | HitFallVel |  |  |  |
@@ -72,7 +72,7 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | Projectile | afterimage.alpha, projreflection, projangle, projxangle, projyangle, projclsnscale, projclsnangle, projwindow, projxshear, projfocallength, projprojection, teamside, keepstate, hitsound.channel, guardsound.channel, missonoverride, sprpriority, forcecrouch, fall.zvelocity, sparkangle, guard.sparkangle, guard.dist.width, guard.dist.height, guard.dist.depth, xaccel, zaccel, palfx.hue, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertblend, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef, projlayerno, projdepthbound, afterimage.trans, afterimage.length, afterimage.timegap, afterimage.framegap, afterimage.palcolor, afterimage.palhue, afterimage.palinvertall, afterimage.palinvertblend, afterimage.palbright, afterimage.palcontrast, afterimage.palpostbright, afterimage.paladd, afterimage.palmul, afterimage.ignorehitpause, shadertime, shader, shadertex1.anim, shadertex1.spr, shadertex2.anim, shadertex2.spr |  |  |
 | RemapPal |  |  |  |
 | RemoveExplod | index |  |  |
-| ReversalDef | reversal.guardflag, reversal.guardflag.not, attr, guardflag, hitflag, ground.type, air.type, animtype, air.animtype, fall.animtype, affectteam, teamside, id, chainid, nochainid, kill, guard.kill, fall.kill, keepstate, hitonce, air.juggle, getpower, damage, givepower, numhits, hitsound.channel, guardsound, guardsound.channel, priority, p2getp1state, missonoverride, p1sprpriority, sprpriority, p2sprpriority, forcestand, forcecrouch, forcenofall, fall.damage, fall.xvelocity, fall.yvelocity, fall.zvelocity, fall.recover, fall.recovertime, sparkangle, guard.sparkno, guard.sparkangle, down.hittime, p1facing, p1getp2facing, mindist, maxdist, snap, p2facing, air.hittime, fall, air.fall, air.cornerpush.veloff, down.bounce, down.velocity, down.cornerpush.veloff, ground.hittime, guard.hittime, guard.dist, guard.dist.width, guard.dist.height, guard.dist.depth, guard.pausetime, air.velocity, airguard.velocity, ground.slidetime, guard.slidetime, guard.ctrltime, airguard.ctrltime, ground.velocity, guard.velocity, ground.cornerpush.veloff, guard.cornerpush.veloff, airguard.cornerpush.veloff, xaccel, yaccel, zaccel, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, envshake.time, envshake.ampl, envshake.freq, envshake.phase, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.time, fall.envshake.ampl, fall.envshake.freq, fall.envshake.phase, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef |  | Open, put to the owner: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`. `sprpriority`: Open, put to the owner: as `ctrl:reversaldef`, whose note names it, and `param:hitdef.sprpriority`. |
+| ReversalDef | reversal.guardflag, reversal.guardflag.not, attr, guardflag, hitflag, ground.type, air.type, animtype, air.animtype, fall.animtype, affectteam, teamside, id, chainid, nochainid, kill, guard.kill, fall.kill, keepstate, hitonce, air.juggle, getpower, damage, givepower, numhits, hitsound.channel, guardsound, guardsound.channel, priority, p2getp1state, missonoverride, p1sprpriority, sprpriority, p2sprpriority, forcestand, forcecrouch, forcenofall, fall.damage, fall.xvelocity, fall.yvelocity, fall.zvelocity, fall.recover, fall.recovertime, sparkangle, guard.sparkno, guard.sparkangle, down.hittime, p1facing, p1getp2facing, mindist, maxdist, snap, p2facing, air.hittime, fall, air.fall, air.cornerpush.veloff, down.bounce, down.velocity, down.cornerpush.veloff, ground.hittime, guard.hittime, guard.dist, guard.dist.width, guard.dist.height, guard.dist.depth, guard.pausetime, air.velocity, airguard.velocity, ground.slidetime, guard.slidetime, guard.ctrltime, airguard.ctrltime, ground.velocity, guard.velocity, ground.cornerpush.veloff, guard.cornerpush.veloff, airguard.cornerpush.veloff, xaccel, yaccel, zaccel, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, envshake.time, envshake.ampl, envshake.freq, envshake.phase, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.time, fall.envshake.ampl, fall.envshake.freq, fall.envshake.phase, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef |  | Accepted by the owner (plan D11): MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`. `sprpriority`: Accepted by the owner (plan D11): as `ctrl:reversaldef`, whose note names it, and `param:hitdef.sprpriority`. |
 | ScreenBound | stagebound |  |  |
 | SelfState | continue, readplayerid |  |  |
 | SndPan |  |  |  |
@@ -93,10 +93,10 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | VarAdd | sysv, sysfv |  |  |
 | VarRandom |  |  |  |
 | VarRangeSet |  |  |  |
-| VarSet | sysv, sysfv |  | `var(n) = ...` and `fvar(n) = ...` are in scope: MUGEN 1.1 documents them as VarSet's alternate syntax (VarAdd, ParentVarSet and ParentVarAdd likewise). `sysvar(n) = ...` and `sysfvar(n) = ...` in the same form are open: not documented, though IKEMEN GO reads them. |
+| VarSet | sysv, sysfv |  | `var(n) = ...` and `fvar(n) = ...` are in scope: MUGEN 1.1 documents them as VarSet's alternate syntax (VarAdd, ParentVarSet and ParentVarAdd likewise). `sysvar(n) = ...` and `sysfvar(n) = ...` in the same form are accepted by the owner (plan D11): not documented, though IKEMEN GO reads them. |
 | VelAdd | z |  |  |
-| VelMul | z |  | `z`: Open, put to the owner: as VelSet's `z`. |
-| VelSet | z |  | `z`: Open, put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key. |
+| VelMul | z |  | `z`: Accepted by the owner (plan D11): as VelSet's `z`. |
+| VelSet | z |  | `z`: Accepted by the owner (plan D11): IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key. |
 | VictoryQuote |  |  |  |
 | Width |  |  |  |
 
@@ -590,14 +590,35 @@ Trigger tokens that are IKEMEN GO's only (156): `analog`, `bgmvar`, `botboundbod
 
 ## Scope states
 
-A use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, `param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer changes a state there.
+A use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, `param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer changes a state there. Beyond what MUGEN 1.1 documents, only the keys the owner accepted are in the scope (plan D11); everything else IKEMEN GO adds is outside it.
 
-Decided:
+Decided from MUGEN 1.1's documentation, which the names alone do not show:
 
 - `param:afterimage.ignorehitpause`: in
 - `trig:projcontact`: in
 - `trig:projguarded`: in
 - `trig:projhit`: in
+
+Decided by the owner, plan D11 (18 keys):
+
+- `ctrl:reversaldef`: in; MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.
+- `param:explod.velocity`: in; IKEMEN GO reads `velocity` where MUGEN 1.1 documents `vel` (compiler_functions.go, "vel or velocity"); characters write it.
+- `param:hitdef.sprpriority`: in; IKEMEN GO reads `sprpriority` as `p1sprpriority`, which MUGEN 1.1 documents, when that is not written (as DOS MUGEN spelled it, by IKEMEN GO's comment); characters write it.
+- `param:parentvaradd.sysfvar(n)`: in; `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
+- `param:parentvaradd.sysvar(n)`: in; `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
+- `param:parentvarset.sysfvar(n)`: in; `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
+- `param:parentvarset.sysvar(n)`: in; `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
+- `param:reversaldef.sprpriority`: in; as `ctrl:reversaldef`, whose note names it, and `param:hitdef.sprpriority`.
+- `param:varadd.sysfvar(n)`: in; `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
+- `param:varadd.sysvar(n)`: in; `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
+- `param:varset.sysfvar(n)`: in; `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
+- `param:varset.sysvar(n)`: in; `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
+- `param:velmul.z`: in; as VelSet's `z`.
+- `param:velset.z`: in; IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.
+- `value:assertspecial.flag_g.animatehitpause`: in; an AssertSpecial flag IKEMEN GO reads and MUGEN 1.1 does not list; characters write it.
+- `value:hitdef.guardflag.f`: in; `F` in a guardflag, which MUGEN 1.1 documents for hitflag only; IKEMEN GO reads both with one table; characters write it.
+- `value:nothitby.attr.at`: in; `AT` (every throw) in a hit attribute string, which MUGEN 1.1's attr description does not list; IKEMEN GO reads it; characters write it.
+- `value:projectile.hitflag.p`: in; `P` in a hitflag, which MUGEN 1.1 does not list; IKEMEN GO reads it; characters write it.
 
 [Statedef] keys MUGEN documents (13): anim, ctrl, facep2, hitcountpersist, hitdefpersist, juggle, movehitpersist, movetype, physics, poweradd, sprpriority, type, velset. IKEMEN GO v1.0.0's Statedef compiler reads no others; the third value of `velset` is its own.
 
@@ -633,26 +654,7 @@ Flag values MUGEN documents, matched to IKEMEN GO's names without regard to case
 
 ## Open decisions
 
-Keys outside MUGEN 1.1's documentation that IKEMEN GO compiles and that MUGEN characters write. Until each is decided, a character that uses one compiles with a warning.
-
-- `ctrl:reversaldef`: put to the owner: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.
-- `param:explod.velocity`: put to the owner: IKEMEN GO reads `velocity` where MUGEN 1.1 documents `vel` (compiler_functions.go, "vel or velocity"); characters write it.
-- `param:hitdef.sprpriority`: put to the owner: IKEMEN GO reads `sprpriority` as `p1sprpriority`, which MUGEN 1.1 documents, when that is not written (as DOS MUGEN spelled it, by IKEMEN GO's comment); characters write it.
-- `param:parentvaradd.sysfvar(n)`: put to the owner: `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
-- `param:parentvaradd.sysvar(n)`: put to the owner: `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
-- `param:parentvarset.sysfvar(n)`: put to the owner: `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
-- `param:parentvarset.sysvar(n)`: put to the owner: `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
-- `param:reversaldef.sprpriority`: put to the owner: as `ctrl:reversaldef`, whose note names it, and `param:hitdef.sprpriority`.
-- `param:varadd.sysfvar(n)`: put to the owner: `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
-- `param:varadd.sysvar(n)`: put to the owner: `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
-- `param:varset.sysfvar(n)`: put to the owner: `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
-- `param:varset.sysvar(n)`: put to the owner: `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
-- `param:velmul.z`: put to the owner: as VelSet's `z`.
-- `param:velset.z`: put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.
-- `value:assertspecial.flag_g.animatehitpause`: put to the owner: an AssertSpecial flag IKEMEN GO reads and MUGEN 1.1 does not list; characters write it.
-- `value:hitdef.guardflag.f`: put to the owner: `F` in a guardflag, which MUGEN 1.1 documents for hitflag only; IKEMEN GO reads both with one table; characters write it.
-- `value:nothitby.attr.at`: put to the owner: `AT` (every throw) in a hit attribute string, which MUGEN 1.1's attr description does not list; IKEMEN GO reads it; characters write it.
-- `value:projectile.hitflag.p`: put to the owner: `P` in a hitflag, which MUGEN 1.1 does not list; IKEMEN GO reads it; characters write it.
+None.
 
 ## Other spellings
 

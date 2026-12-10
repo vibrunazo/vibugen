@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,11 +12,12 @@ import (
 
 // TestScope compiles vgscope, which uses one of each thing outside MUGEN 1.1's documentation the scope check knows
 // (an IKEMEN GO controller, parameter, flag value, trigger, constant, redirect, command key and command setting, and
-// a Statedef velset's third value), two open keys, and on a
-// ReversalDef one of IKEMEN GO's HitDef parameters, which the open ReversalDef decision does not cover, beside
-// MUGEN's forms the check must leave be (P2Life, VarSet's var(n) = ..., a ~30 charge). The configuration's common
-// command file holds a command with IKEMEN GO's button and setting, which must not be reported. Each use is expected
-// at the line that writes it.
+// a Statedef velset's third value), and on a ReversalDef one of IKEMEN GO's HitDef parameters, which the accepted
+// ReversalDef key does not cover, beside MUGEN's forms the check must leave be (P2Life, VarSet's var(n) = ..., a ~30
+// charge). The configuration's common command file holds a command with IKEMEN GO's button and setting, which must
+// not be reported. Each use is expected at the line that writes it. The fixture also uses 16 of the 18 keys the owner
+// accepted (plan D11), which must not be reported, and each of which the check must give at its line once its state
+// is taken away: a key spelled otherwise than the check spells it, or a line the check no longer reads, fails here.
 func TestScope(t *testing.T) {
 	dir := filepath.Join("..", "..", "..", "tests", "synthetic-fixtures", "vgscope")
 	r := vgCompile(t, filepath.Join(dir, "vgscope.def"))
@@ -42,9 +44,7 @@ func TestScope(t *testing.T) {
 		{"cmdset:buffer.hitpause", "out", "vgscope.cmd", lineOf("vgscope.cmd", "buffer.hitpause = 0")},
 		{"ctrl:redlifeadd", "out", "vgscope.cns", lineOf("vgscope.cns", "[State 200, an IKEMEN GO controller]")},
 		{"param:hitdef.redlife", "out", "vgscope.cns", lineOf("vgscope.cns", "redlife = 10")},
-		{"param:reversaldef.attr", "open", "vgscope.cns", lineOf("vgscope.cns", "attr = S, NT")},
 		{"param:reversaldef.redlife", "out", "vgscope.cns", lineOf("vgscope.cns", "redlife = 20")},
-		{"param:velset.z", "open", "vgscope.cns", lineOf("vgscope.cns", "z = 0")},
 		{"trig:roundtime", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger2 = roundtime < 0")},
 		{"redirect:stateowner", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger1 = stateowner, time = 4")},
 		{"redirect:p2", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger2 = p2, life < 0")},
@@ -69,6 +69,49 @@ func TestScope(t *testing.T) {
 	}
 	for u := range got {
 		t.Errorf("reported and not expected: %s %s", u.State, u)
+	}
+
+	// 16 of the owner's 18 (docs/scope-table.md, "Decided by the owner, plan D11"); ctrl:reversaldef by one of the
+	// parameters it covers. The other two, value:assertspecial.flag_g.animatehitpause and value:nothitby.attr.at,
+	// are names vgUnpackFlags gives to bits (timerfreeze; NT, ST and HT written alone), not tokens.
+	accepted := []struct{ key, text string }{
+		{"param:reversaldef.attr", "attr = S, NT"},
+		{"param:reversaldef.sprpriority", "sprpriority = 3"},
+		{"param:velset.z", "z = 0"},
+		{"param:velmul.z", "z = 1"},
+		{"param:varset.sysvar(n)", "sysvar(0) = 1"},
+		{"param:varset.sysfvar(n)", "sysfvar(0) = 1.0"},
+		{"param:varadd.sysvar(n)", "sysvar(1) = 1"},
+		{"param:varadd.sysfvar(n)", "sysfvar(1) = 1.0"},
+		{"param:parentvarset.sysvar(n)", "sysvar(2) = 1"},
+		{"param:parentvarset.sysfvar(n)", "sysfvar(2) = 1.0"},
+		{"param:parentvaradd.sysvar(n)", "sysvar(3) = 1"},
+		{"param:parentvaradd.sysfvar(n)", "sysfvar(3) = 1.0"},
+		{"param:explod.velocity", "velocity = 1, 0"},
+		{"param:hitdef.sprpriority", "sprpriority = 2"},
+		{"value:hitdef.guardflag.f", "guardflag = HF"},
+		{"value:projectile.hitflag.p", "hitflag = MAFP"},
+	}
+	var ch ir.Character
+	if err := json.Unmarshal(r.IR, &ch); err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range accepted {
+		if s := vgScopeStates[a.key]; s != "in" {
+			t.Errorf("%s: state %q, not in", a.key, s)
+			continue
+		}
+		u := vgScopeUse{a.key, "out", "vgscope.cns", lineOf("vgscope.cns", a.text)}
+		delete(vgScopeStates, a.key)
+		found := false
+		for _, g := range vgScopeCheck(&ch) {
+			g.File = filepath.Base(g.File)
+			found = found || g == u
+		}
+		vgScopeStates[a.key] = "in"
+		if !found {
+			t.Errorf("without its state, not reported: %s", u)
+		}
 	}
 }
 

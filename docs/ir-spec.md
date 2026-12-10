@@ -391,18 +391,22 @@ Read, not run: everything else in this file, in particular:
 
 ## 12. Open
 
-- **Scope decisions** that `scope-table.md` lists as open: keys that MUGEN characters write and MUGEN 1.1 does not
-  document. The loud failure on a use outside the scope (plan 6.2 item 3) is built (`compiler/cns/vg_scope.go`):
+- **Scope decisions.** None is open: the owner accepted the 18 keys `scope-table.md` lists (plan D11), and the
+  eight benchmark characters compile with no use outside the scope. The loud failure on a use outside the scope
+  (plan 6.2 item 3) is built (`compiler/cns/vg_scope.go`):
   each use, in the character's own files (origin `character`), of what the IR marks `IkemenOnly`, of a parameter a
   MUGEN controller's key lines write beyond MUGEN's, of IKEMEN GO's `p2,` redirect, or of a command setting beyond
   MUGEN's, gets a key whose state is data (`scope-table.md`, "Scope states"). An open key is a warning with file
   and line; a key with no state fails the compile. What the configuration adds (origin `configuration`) and the
   run's stand-in (`overlay`) are vibugen's to answer for and are not checked; IKEMEN GO's keys in the
   configuration's commands stay marked as IKEMEN GO's in the IR. It also checks flag values against those MUGEN
-  documents, `[Statedef]` keys and `velset`'s third value, and the names of constants. Not checked: the keys of a
-  command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6) records `[Command]` sections
-  only and a `[Defaults]` value reaches the IR in each command's times without a line; and components beyond MUGEN's
-  in a parameter MUGEN documents (a third `pos` value), except `velset`'s.
+  documents, `[Statedef]` keys and `velset`'s third value, and the names of constants. Flag values are checked on
+  the names the decoder gives the compiled bits (`vgUnpackFlags`), not on the tokens written, and two kinds of those
+  names are wrong (run): AssertSpecial's global flags come out under the character flag with the same bit (`intro`
+  as `noautoturn`, `timerfreeze` as `animatehitpause`), and a hit attribute of NT, ST and HT alone comes out as `AT`.
+  Not checked: the keys of a command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6)
+  records `[Command]` sections only and a `[Defaults]` value reaches the IR in each command's times without a line;
+  and components beyond MUGEN's in a parameter MUGEN documents (a third `pos` value), except `velset`'s.
 - **IKEMEN GO's MapSet lowers only with provenance.** Its Run type is not one-to-one with its name, so the IR's
   lowering takes it from provenance ("controller run types"). MapSet is IKEMEN GO's own, outside the scope, so this is
   a known exception and not a gap in the IR of a MUGEN character; the `vgscope` fixture uses RedLifeAdd instead.

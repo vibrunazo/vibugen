@@ -299,11 +299,16 @@ func TestFixtureRT(t *testing.T) {
 
 // Bola, with a stand-in for Elecbyte's common1.cns. The files bola.def names hold 27 null controllers
 // (its folder holds 3 more, in items.sts, which bola.def does not load); the compiler drops one
-// (trigger1 = 0, especial.sts state 1100), and the stand-in adds one.
+// (trigger1 = 0, especial.sts state 1100), and the stand-in adds one. Nothing is outside the scope: Bola's seven
+// uses beyond MUGEN 1.1's documentation (Explod's velocity, VarSet's sysvar(n) = ..., P in a Projectile's hitflag)
+// are of keys the owner accepted (plan D11).
 func TestBola(t *testing.T) {
 	r := vgCompile(t, filepath.Join("..", "..", "..", "chars", "bola-v1.1", "bola.def"))
 	if r.Stats.Null != 27 || r.Stats.Unnamed != 0 {
 		t.Errorf("stats %+v", r.Stats)
+	}
+	for _, u := range r.Scope {
+		t.Errorf("scope: %s %s", u.State, u)
 	}
 }
 
@@ -420,7 +425,7 @@ func TestSyntheticFixtures(t *testing.T) {
 				t.Errorf("no states")
 			}
 			// written for MUGEN 1.1's scope, all but ops (the spike's, which reaches IKEMEN GO's opcodes), ord (probe
-			// 14's, which reads the third axis: VelSet's z, open, and the triggers Vel z and Pos z) and vgscope
+			// 14's, which reads the third axis: the triggers Vel z and Pos z) and vgscope
 			for _, u := range r.Scope {
 				if n != "ops" && n != "ord" && n != "vgscope" {
 					t.Errorf("scope: %s %s", u.State, u)

@@ -72,14 +72,14 @@ attr = S, NA
 guardflag = MD
 redlife = 10
 
-[State 200, on MUGEN's ReversalDef: one of HitDef's parameters, still open, and one of IKEMEN GO's, outside]
+[State 200, on MUGEN's ReversalDef: one of HitDef's parameters, accepted (plan D11), and one of IKEMEN GO's, outside]
 type = ReversalDef
 trigger1 = time = 1
 reversal.attr = SCA, AA
 attr = S, NT
 redlife = 20
 
-[State 200, a parameter still open: VelSet's z]
+[State 200, accepted: VelSet's z]
 type = VelSet
 trigger1 = time = 2
 x = 0
@@ -122,3 +122,77 @@ trigger1 = const(vg.custom) = 0
 trigger2 = const(data.dizzypoints) = 0
 v = 5
 value = 1
+
+; What the owner accepted beyond MUGEN 1.1's documentation (plan D11): one use of 16 of its 18 keys, with the two
+; above (ReversalDef's attr, VelSet's z). None is reported. Not here: AssertSpecial's flag_g animatehitpause and AT in
+; a hit attribute, which are the decoder's names for timerfreeze and for NT, ST, HT written alone.
+[State 200, accepted: sprpriority on HitDef, and F in a guardflag]
+type = HitDef
+trigger1 = time = 7
+attr = S, NA
+guardflag = HF
+sprpriority = 2
+
+[State 200, accepted: sprpriority on ReversalDef]
+type = ReversalDef
+trigger1 = time = 7
+reversal.attr = SCA, AA
+sprpriority = 3
+
+[State 200, accepted: VelMul's z]
+type = VelMul
+trigger1 = time = 8
+z = 1
+
+[State 200, accepted: VarSet's alternate syntax with a system variable]
+type = VarSet
+trigger1 = time = 8
+sysvar(0) = 1
+
+[State 200, accepted: the same with a float system variable]
+type = VarSet
+trigger1 = time = 8
+sysfvar(0) = 1.0
+
+[State 200, accepted: VarAdd's]
+type = VarAdd
+trigger1 = time = 8
+sysvar(1) = 1
+
+[State 200, accepted: VarAdd's, float]
+type = VarAdd
+trigger1 = time = 8
+sysfvar(1) = 1.0
+
+[State 200, accepted: ParentVarSet's]
+type = ParentVarSet
+trigger1 = time = 8
+sysvar(2) = 1
+
+[State 200, accepted: ParentVarSet's, float]
+type = ParentVarSet
+trigger1 = time = 8
+sysfvar(2) = 1.0
+
+[State 200, accepted: ParentVarAdd's]
+type = ParentVarAdd
+trigger1 = time = 8
+sysvar(3) = 1
+
+[State 200, accepted: ParentVarAdd's, float]
+type = ParentVarAdd
+trigger1 = time = 8
+sysfvar(3) = 1.0
+
+[State 200, accepted: Explod's velocity]
+type = Explod
+trigger1 = time = 9
+anim = 0
+velocity = 1, 0
+
+[State 200, accepted: P in a hitflag]
+type = Projectile
+trigger1 = time = 11
+projanim = 0
+attr = S, NP
+hitflag = MAFP
