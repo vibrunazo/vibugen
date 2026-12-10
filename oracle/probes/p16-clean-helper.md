@@ -50,6 +50,25 @@ broken, against the real one as P2:
 - `clean.snd` with its first WAV's `RIFF` mark overwritten: `LoadSnd` logs that sound 0,0 can't be read and goes on,
   so the match runs.
 
-## Result
+## Result (run 2026-12-10, stock IKEMEN GO v1.0.0, pin `b7bdae0c97dd881b`)
 
-To be written after the run.
+**Every expected answer held.** A was tick 140.
+1. The match ran to its last tick (299) with both players' `E` lines, and stderr (10 lines) has none about
+   `clean.sff` or `clean.snd`.
+2. Helper 7 has an `E` line from tick 140 (none on 139): state 1500, player 1, owner P1 (56).
+3. Its `posx` is P1's plus 32 + 2k on every tick 140 + k, k = 0 to 29.
+4. Its `var(1)` is k on those ticks.
+5. No `E` line for it from tick 170.
+6. P1's `var(10)` is 1 from tick 140 to 170 and 0 from 171.
+7. P1 is in state 0 with control on tick 200 (1000 on 199).
+8. P2 has no helper and never enters state 1000.
+
+The broken copies, against the real `vghelper`:
+- `clean.sff` cut to 600 bytes: stock stops with "Panic: failed to preload chars/_vgbrokensff/vghelper.def: … clean.sff"
+  and starts no match; it does not exit either, and `run.sh`'s timeout ended it (exit 124, no trace).
+- `clean.snd` with its `RIFF` mark overwritten: "Sound 0,0 in chars/_vgbrokensnd/clean.snd can't be read: wav: missing
+  RIFF at the beginning", and the match runs.
+
+So the first item could fail, and did not: stock IKEMEN GO loads the writer's SFF and SND. That is loaded without
+error, not checked pixel by pixel in stock: the trace sees no pixels or samples. The cut's readers check those
+(`TestFixtureWriter`), and the golden-image test of Milestone 1a will compare what stock draws.
