@@ -19,8 +19,21 @@ type Character struct {
 	// The [Command] sections of the command file and of the configuration's common command files, grouped by name in
 	// the order each name first appears, as the compiler's command list holds them.
 	Commands []Command `json:"commands"`
+	// The [Defaults] and [Remap] sections of the command file and of the configuration's common command files, in
+	// the order the compiler read them. Their effect is in each Command already; they are here for their source.
+	CommandSettings []CommandSettings `json:"command_settings,omitempty"`
 	// The character's constants, as the loaded character holds them (ir-spec.md section 2).
 	Constants *Constants `json:"constants,omitempty"`
+}
+
+// CommandSettings is a [Defaults] or [Remap] section as written: the compiler applies the first of each kind only.
+type CommandSettings struct {
+	Kind    string       `json:"kind"` // "defaults" or "remap"
+	Applied bool         `json:"applied"`
+	File    string       `json:"file"`
+	Line    int          `json:"line"`
+	Origin  string       `json:"origin"` // as State.Origin
+	Source  []SourceLine `json:"source,omitempty"`
 }
 
 // Constants are a character's constants as IKEMEN GO's Char.load leaves them: the engine's defaults, scaled to the

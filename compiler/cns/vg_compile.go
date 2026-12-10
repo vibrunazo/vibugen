@@ -203,6 +203,13 @@ func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 			return nil, fmt.Errorf("commands: %w", err)
 		}
 	}
+	for _, s := range vgCmdSettingSecs {
+		vs := vgCmdSettings{Kind: s.kind, Applied: s.applied, File: s.src.file, Line: s.src.line}
+		for _, k := range s.src.keys {
+			vs.Source = append(vs.Source, vgSrcLine{Key: k.name, Line: k.line, Text: vgText(k.text), Kept: k.kept, Read: k.read})
+		}
+		ch.CommandSettings = append(ch.CommandSettings, vs)
+	}
 	if r.JSON, err = json.Marshal(ch); err != nil {
 		return nil, fmt.Errorf("json: %w", err)
 	}

@@ -416,6 +416,13 @@ func vgLiftCharacter(ch *vgCharacter) (*ir.Character, error) {
 	if out.Commands, err = vgLiftCommands(ch.Commands); err != nil {
 		return nil, err
 	}
+	for _, s := range ch.CommandSettings {
+		cs := ir.CommandSettings{Kind: s.Kind, Applied: s.Applied, File: s.File, Line: s.Line, Origin: vgOrigin(s.File)}
+		for _, l := range s.Source {
+			cs.Source = append(cs.Source, ir.SourceLine{Key: l.Key, Line: l.Line, Text: ir.Text(l.Text), Kept: l.Kept, Read: l.Read})
+		}
+		out.CommandSettings = append(out.CommandSettings, cs)
+	}
 	return out, nil
 }
 

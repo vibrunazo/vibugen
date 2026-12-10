@@ -77,27 +77,54 @@ type vgCmdSrc struct {
 }
 
 var (
-	vgCmdFiles []vgCmdFileStart
-	vgCmdSecs  []vgCmdSrc
-	vgCmdWays  map[[2]int]int // (the name's index in the command list, the way's index) -> section
+	vgCmdFiles       []vgCmdFileStart
+	vgCmdSecs        []vgCmdSrc
+	vgCmdWays        map[[2]int]int // (the name's index in the command list, the way's index) -> section
+	vgCmdSettingSecs []vgCmdSettingSrc
 )
+
+// A [Defaults] or [Remap] section, and whether it is the one the compiler applied: the first of its kind in the
+// joined text.
+type vgCmdSettingSrc struct {
+	kind    string
+	applied bool
+	src     vgCmdSrc
+}
+
+// vgCmdSettingKeysRead: the keys the compiler reads in a [Defaults] and in a [Remap] section (compiler.go).
+var vgCmdSettingKeysRead = map[string]map[string]bool{
+	"defaults": {"command.time": true, "command.steptime": true, "command.autogreater": true, "command.buffer.time": true,
+		"command.buffer.hitpause": true, "command.buffer.pauseend": true, "command.buffer.shared": true},
+	"remap": {"x": true, "y": true, "z": true, "a": true, "b": true, "c": true, "s": true, "d": true, "w": true, "m": true},
+}
 
 // vgCmdKeysRead: the keys the compiler reads in a [Command] section (compiler.go, where it parses the commands).
 var vgCmdKeysRead = map[string]bool{"name": true, "command": true, "time": true, "steptime": true,
 	"autogreater": true, "buffer.time": true, "buffer.hitpause": true, "buffer.pauseend": true, "buffer.shared": true}
 
 func vgCmdReset() {
-	vgCmdFiles, vgCmdSecs, vgCmdWays = nil, nil, map[[2]int]int{}
+	vgCmdFiles, vgCmdSecs, vgCmdWays, vgCmdSettingSecs = nil, nil, map[[2]int]int{}, nil
 }
 
 func vgCmdText(file string, line int) {
 	vgCmdFiles = append(vgCmdFiles, vgCmdFileStart{file, line})
 }
 
-// vgCmdSection records the section ReadIniSection read from lines[from:to]: its header is the first line there that
-// names a section, and each key line after it is read as IniSection.Parse reads it (the first of a repeated key is
-// kept).
+// vgCmdSection records a [Command] section the compiler read from lines[from:to].
 func vgCmdSection(lines []string, from, to int) {
+	vgCmdSecs = append(vgCmdSecs, vgCmdSectionSrc(lines, from, to, vgCmdKeysRead))
+}
+
+// vgCmdSetting records a [Defaults] or [Remap] section, as vgCmdSection records a [Command], and whether the compiler
+// applied it.
+func vgCmdSetting(lines []string, from, to int, kind string, applied bool) {
+	vgCmdSettingSecs = append(vgCmdSettingSecs, vgCmdSettingSrc{kind, applied, vgCmdSectionSrc(lines, from, to, vgCmdSettingKeysRead[kind])})
+}
+
+// vgCmdSectionSrc reads a section's header and key lines from lines[from:to]: its header is the first line there
+// that names a section, and each key line after it is read as IniSection.Parse reads it (the first of a repeated key
+// is kept); read says which keys the compiler reads.
+func vgCmdSectionSrc(lines []string, from, to int, read map[string]bool) vgCmdSrc {
 	h := from
 	for h < to {
 		if n, _ := SectionName(lines[h]); n != "" {
@@ -124,10 +151,10 @@ func vgCmdSection(lines []string, from, to int) {
 			data = strings.TrimSpace(line[k+1:])
 		}
 		src.keys = append(src.keys, vgKeyLine{name: name, text: data, line: i - base + 1, kept: !seen[name],
-			read: !seen[name] && vgCmdKeysRead[name]})
+			read: !seen[name] && read[name]})
 		seen[name] = true
 	}
-	vgCmdSecs = append(vgCmdSecs, src)
+	return src
 }
 
 // vgCmdAdded is called after the command list adds the command a section gave.

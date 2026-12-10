@@ -475,10 +475,13 @@ Read, not run: everything else in this file, in particular:
   (`attr = S, N`), IKEMEN GO's own. The check sees only the members, which is all this rule needs. A MUGEN
   trigger's flag value is checked the same way (`trig:<trigger>.<value>` for one MUGEN does not document): TeamMode's
   `tag` is IKEMEN GO's own and is reported; IKEMEN GO's parser takes no other for StateType, MoveType or HitDefAttr.
-  Not checked: the keys
-  of a command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6) records `[Command]`
-  sections only and a `[Defaults]` value reaches the IR in each command's times without a line; and components beyond
-  MUGEN's in a parameter MUGEN documents (a third `pos` value), except `velset`'s.
+  The applied `[Defaults]` and `[Remap]` of the character's command file (the IR's `CommandSettings`, recorded by the
+  command patch, edit 6; the compiler applies the first of each) are checked too: a default beyond MUGEN's
+  `command.time` and `command.buffer.time` is the setting it gives every command (`cmdset:<setting>`, as in a
+  `[Command]`), and IKEMEN GO's buttons `d`, `w` and `m`, remapped or remapped to, are `cmdkey:<symbol>`. A command's
+  keys are checked after the `[Remap]`, so a remap can move a button's report: a MUGEN button remapped to one of IKEMEN
+  GO's is reported at the remap line. Not checked: components beyond MUGEN's in a parameter MUGEN documents (a third
+  `pos` value), except `velset`'s.
 - **IKEMEN GO's MapSet lowers only with provenance.** Its Run type is not one-to-one with its name, so the IR's
   lowering takes it from provenance ("controller run types"). MapSet is IKEMEN GO's own, outside the scope, so this is
   a known exception and not a gap in the IR of a MUGEN character; the `vgscope` fixture uses RedLifeAdd instead.

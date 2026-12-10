@@ -46,6 +46,17 @@ type vgCharacter struct {
 	StringPool    []vgText    `json:"string_pool"`
 	States        []vgState   `json:"states"`
 	Commands      []vgCommand `json:"commands"`
+	// The [Defaults] and [Remap] sections of the joined command text, each with whether the compiler applied it
+	CommandSettings []vgCmdSettings `json:"command_settings,omitempty"`
+}
+
+// vgCmdSettings is a [Defaults] or [Remap] section as written.
+type vgCmdSettings struct {
+	Kind    string      `json:"kind"` // "defaults" or "remap"
+	Applied bool        `json:"applied"`
+	File    string      `json:"file"`
+	Line    int         `json:"line"`
+	Source  []vgSrcLine `json:"source,omitempty"`
 }
 
 // vgBlock is what IKEMEN GO's StateBlock holds besides its controllers.

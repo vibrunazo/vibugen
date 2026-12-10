@@ -55,6 +55,9 @@ func TestScope(t *testing.T) {
 		{"value:assertspecial.flag.animatehitpause", "out", "vgscope.cns", lineOf("vgscope.cns", "flag2 = animatehitpause")},
 		{"param:veladd.z", "out", "vgscope.cns", lineOf("vgscope.cns", "z = 2")},
 		{"trig:teammode.tag", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger1 = teammode = tag")},
+		{"cmdkey:d", "out", "vgscope.cmd", lineOf("vgscope.cmd", "d = d")},
+		{"cmdkey:w", "out", "vgscope.cmd", lineOf("vgscope.cmd", "y = w")},
+		{"cmdset:steptime", "out", "vgscope.cmd", lineOf("vgscope.cmd", "command.steptime = 2")},
 	}
 	tag := false
 	for _, c := range r.Character.Commands {

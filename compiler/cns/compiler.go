@@ -8200,6 +8200,7 @@ func (c *CharCompiler) Compile(pn int, def string, constants map[string]float32)
 		is, name, _ := ReadIniSection(lines, &lnidx)
 		switch name {
 		case "remap":
+			vgCmdSetting(lines, vgFrom, lnidx, "remap", remap)
 			// Read button remapping
 			if remap {
 				remap = false
@@ -8239,6 +8240,7 @@ func (c *CharCompiler) Compile(pn int, def string, constants map[string]float32)
 				rm("m", &ckr.m)
 			}
 		case "defaults":
+			vgCmdSetting(lines, vgFrom, lnidx, "defaults", defaults)
 			// Read default command parameters
 			if defaults {
 				defaults = false

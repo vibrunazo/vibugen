@@ -107,7 +107,8 @@ def stcommon_mark(s):
 # 6. Every command remembers its file, the line of its [Command] header and its key lines (vg_source.go). The compiler
 #    joins the character's command file and the configuration's into one text before it reads the sections, so each
 #    file's first line in that text is recorded, each section's place in it, and which section each command added to
-#    the list came from.
+#    the list came from. Each [Defaults] and [Remap] section is recorded the same way, with whether it is the one
+#    applied (the first of each), for the scope check.
 def command_source(s):
     s = once(s, '\t\t\tstr, err = LoadText(filename)\n', '\t\t\tstr, err = LoadText(filename)\n\t\t\tvgCmdText(filename, 0)\n')
     s = once(s, '\t\t\t\tstr += "\\n" + txt\n',
@@ -115,6 +116,10 @@ def command_source(s):
     s = once(s, '\t\t// Read ini sections of command file\n\t\tis, name, _ := ReadIniSection(lines, &lnidx)\n',
              '\t\t// Read ini sections of command file\n\t\tvgFrom := lnidx\n\t\tis, name, _ := ReadIniSection(lines, &lnidx)\n')
     s = once(s, 'cmds = append(cmds, is)\n', 'cmds = append(cmds, is)\n\t\t\t\tvgCmdSection(lines, vgFrom, lnidx)\n')
+    s = once(s, '\t\tcase "remap":\n\t\t\t// Read button remapping\n',
+             '\t\tcase "remap":\n\t\t\tvgCmdSetting(lines, vgFrom, lnidx, "remap", remap)\n\t\t\t// Read button remapping\n')
+    s = once(s, '\t\tcase "defaults":\n\t\t\t// Read default command parameters\n',
+             '\t\tcase "defaults":\n\t\t\tvgCmdSetting(lines, vgFrom, lnidx, "defaults", defaults)\n\t\t\t// Read default command parameters\n')
     s = once(s, 'for _, is := range cmds {\n', 'for vgI, is := range cmds {\n')
     s = once(s, '\t\tc.cmdl.Add(*cm)\n', '\t\tc.cmdl.Add(*cm)\n\t\tvgCmdAdded(c.cmdl, cm.name, vgI)\n')
     return s

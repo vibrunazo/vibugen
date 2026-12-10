@@ -160,6 +160,31 @@ func vgScopeCheck(ch *ir.Character) []ScopeUse {
 			}
 		}
 	}
+	// the applied [Defaults] and [Remap] of the character's command file: a default beyond MUGEN's command.time and
+	// command.buffer.time is the setting it gives every command (cmdset:<setting>, as in a [Command]); a button beyond
+	// MUGEN's, remapped or remapped to, is IKEMEN GO's button (cmdkey:<symbol>)
+	for _, s := range ch.CommandSettings {
+		if s.Origin != "character" || !s.Applied {
+			continue
+		}
+		for _, sl := range s.Source {
+			if !sl.Kept || !sl.Read {
+				continue
+			}
+			switch s.Kind {
+			case "defaults":
+				if k := strings.TrimPrefix(strings.ToLower(sl.Key), "command."); k != "time" && k != "buffer.time" {
+					add("cmdset:"+k, s.File, sl.Line)
+				}
+			case "remap":
+				for _, b := range []string{strings.ToLower(sl.Key), strings.ToLower(strings.TrimSpace(string(sl.Text)))} {
+					if b != "" && !vgMugenCmdKeys[b] && vgCmdSettingKeysRead["remap"][b] {
+						add("cmdkey:"+b, s.File, sl.Line)
+					}
+				}
+			}
+		}
+	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].File != out[j].File {
 			return out[i].File < out[j].File
