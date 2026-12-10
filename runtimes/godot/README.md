@@ -26,10 +26,11 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `harness/oracle/` | The oracle, a Go program: IKEMEN GO's functions copied verbatim by line range (with IKEMEN GO's notice beside them), the stubs they reach, the seeded cases, and the bit-for-bit comparison |
 | `harness/runner.gd`, `harness/value_adapter.gd` | Run a port on the oracle's cases in headless Godot and write its results in the oracle's format |
 | `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|math]` |
-| `harness/mathcheck.gd` | Godot's math functions and the ported Go sine and cosine against Go's, on the 10 million arguments `oracle -math` writes |
+| `harness/mathcheck.gd` | Godot's math functions and the ported Go sine and cosine against Go's, on the 11 million arguments `oracle -math` writes; exits 1 when the ported ones differ |
 | `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
 | `harness/unscanned.sh`, `harness/load_all.gd` | Every runtime script loaded in a project the editor has never scanned |
 | `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the trace tests, the Char cases, the four-way check and the operator cases, cheapest first (its last run is in `docs/port-map.md`) |
+| `harness/swaps.py` | The swap check: each operator, range bound, variable family and branch rewired to a sibling, in each form (the interpreter, `lower.go`, `fallback.go`), against the trace tests and the four-way check |
 
 Go (cgo off) and Godot 4.7 (`godot` on `PATH`, or `GODOT`) run them.
 

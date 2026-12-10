@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Is each operator wired to the right function, in each form? A swap check, written for vibugen.
+
+Each swap rewires one thing to a sibling, in one form: an operator to its neighbour (>= to >, + to -, and to or), a
+range's bound from inclusive to exclusive or back, a variable family to another (var to sysvar), or the two branches
+of an ifelse or a cond. The places:
+  interpreter: runtimes/godot/vibugen_runtime/vm/exp.gd's dispatch, and vm/controllers.gd's VarSet;
+  plain: compiler/backend-godot/lower.go (gdOps, rangeOps, the logical and unary writers, ifelse, cond);
+  fallback: compiler/backend-godot/fallback.go (fbOps, fbRanges, ifelse, cond);
+  plain+fallback: lower.go's varMaps and godot.go's VarSet, which both forms use.
+Each swap must fail a check of behaviour, cheapest first: the trace tests (TestOpsTrace in its three forms, and
+TestNonFiniteProbe), then the four-way expression check (TestExprsFourWay, without its plants). TestOpsGolden, which
+compares text, is not run. A swap that no check fails is wiring nothing checks.
+
+    python runtimes/godot/harness/swaps.py <work folder> [--list]
+
+--list only checks that every swap applies, and prints the count. Needs Go (cgo off, GOEXPERIMENT=arenas), GODOT, a
+Godot 4.7 console binary, and VG_EXPRS_DRIVER, the expression driver oracle/exprs/build.sh builds. A swap in Go builds
+the backend's tests again from a copy of compiler/; the copy's tests run in the repository's own folder. Writes
+<work>/swaps.md, one row per swap, and prints the ones no check failed.
+"""
+import os
+import re
+import shutil
+import sys
+
+from sweep import GODOT_ROOT, REPO, run
+
+EXP = 'runtimes/godot/vibugen_runtime/vm/exp.gd'
+CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
+LOWER = 'compiler/backend-godot/lower.go'
+FALLBACK = 'compiler/backend-godot/fallback.go'
+GODOT_GO = 'compiler/backend-godot/godot.go'
+
+CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
+       ('ge', 'le'), ('le', 'ge')]
+ARITH = [('add', 'sub'), ('sub', 'add'), ('mul', 'div'), ('div', 'mul'), ('mod', 'div')]
+BITS = [('bit_and', 'bit_or'), ('bit_or', 'bit_and'), ('bit_xor', 'bit_or')]
+LOGIC = [('bland', 'blor'), ('blor', 'bland'), ('blxor', 'blor')]
+UNARY = [('neg', 'abs_'), ('bit_not', 'neg'), ('blnot', 'bit_not'), ('abs_', 'neg'), ('exp_', 'ln'), ('ln', 'exp_'),
+         ('cos_', 'sin_'), ('sin_', 'cos_'), ('tan_', 'atan_'), ('acos_', 'asin_'), ('asin_', 'acos_'),
+         ('atan_', 'tan_'), ('floor_', 'ceil_'), ('ceil_', 'floor_')]
+# the IR's names for the value.gd functions above, as fallback.go's fbOps maps them
+IR_NAME = {'gt': 'Gt', 'ge': 'Ge', 'lt': 'Lt', 'le': 'Le', 'eq': 'Eq', 'ne': 'Ne', 'add': 'Add', 'sub': 'Sub',
+           'mul': 'Mul', 'div': 'Div', 'mod': 'Mod', 'bit_and': 'BitAnd', 'bit_or': 'BitOr', 'bit_xor': 'BitXor',
+           'bland': 'And', 'blor': 'Or', 'blxor': 'Xor', 'neg': 'Neg', 'bit_not': 'BitNot', 'blnot': 'Not',
+           'abs_': 'Abs', 'exp_': 'Exp', 'ln': 'Ln', 'cos_': 'Cos', 'sin_': 'Sin', 'tan_': 'Tan', 'acos_': 'Acos',
+           'asin_': 'Asin', 'atan_': 'Atan', 'floor_': 'Floor', 'ceil_': 'Ceil'}
+GD_OP = {'Add': '+', 'Sub': '-', 'Mul': '*', 'Div': '/', 'Mod': '%', 'Eq': '==', 'Ne': '!=', 'Lt': '<', 'Le': '<=',
+         'Gt': '>', 'Ge': '>=', 'BitAnd': '&', 'BitOr': '|', 'BitXor': '^'}
+RANGES = {'II': '[]', 'IE': '[)', 'EI': '(]', 'EE': '()'}
+
+
+def flips(form):
+    """The two range forms one bound away: the lower bound flipped, then the upper."""
+    other = {'I': 'E', 'E': 'I'}
+    return [other[form[0]] + form[1], form[0] + other[form[1]]]
+
+
+def bounds(form):
+    """rangeOps' pair of GDScript comparisons for a form: inclusive is <=, exclusive <."""
+    return '{"%s", "%s"}' % tuple('<=' if b == 'I' else '<' for b in form)
+
+
+def swaps():
+    """Each swap: (form, file, label, [(old, new), ...]), every old found exactly once and replaced together."""
+    out = []
+
+    def add(form, path, label, *pairs):
+        out.append((form, path, label, list(pairs)))
+
+    # the interpreter: exp.gd's dispatch
+    for a, b in CMP + ARITH + BITS + LOGIC:
+        add('interpreter', EXP, f'OC {a} calls {b}', (f'Value.{a}(top(), v2)', f'Value.{b}(top(), v2)'))
+    add('interpreter', EXP, 'OC pow calls mul', ('Value.pow_(top(), v2, old_pow)', 'Value.mul(top(), v2)'))
+    for a, b in UNARY:
+        add('interpreter', EXP, f'OC {a} calls {b}', (f'Value.{a}(top())', f'Value.{b}(top())'))
+    for form in RANGES:
+        for to in flips(form):
+            add('interpreter', EXP, f'range {form} as {to}',
+                (f'v3, Value.OC_RANGE_{form})', f'v3, Value.OC_RANGE_{to})'))
+    add('interpreter', EXP, 'ifelse branches swapped',
+        ('set_top(v2 if top().to_b() else v3)', 'set_top(v3 if top().to_b() else v2)'))
+    add('interpreter', EXP, 'jz8 as jnz8', ('(opc == Op.OC_jz8)', '(opc == Op.OC_jnz8)'))
+    add('interpreter', EXP, 'jz as jnz', ('(opc == Op.OC_jz)', '(opc == Op.OC_jnz)'))
+    family = {'vars': 'sysvars', 'sysvars': 'vars', 'fvars': 'sysfvars', 'sysfvars': 'fvars'}
+    for a, b in family.items():
+        add('interpreter', EXP, f'a {a} read from {b}',
+            (f'var_get(c, top().to_i(), "{a}")', f'var_get(c, top().to_i(), "{b}")'))
+    # the four add stores (OC_st_varadd and its kin) are not ported: IKEMEN GO's compiler never emits them
+    st = {'var': 'vars', 'fvar': 'fvars', 'sysvar': 'sysvars', 'sysfvar': 'sysfvars'}
+    for op, m in st.items():
+        add('interpreter', EXP, f':= {op} stored to {family[m]}',
+            (f'Op.OC_st_{op}:\n\t\t\twhich = "{m}"', f'Op.OC_st_{op}:\n\t\t\twhich = "{family[m]}"'))
+    vs = '["vars", "fvars", "sysvars", "sysfvars"][var_type]'
+    add('interpreter', CTRL, 'VarSet: var and sysvar swapped', (vs, '["sysvars", "fvars", "vars", "sysfvars"][var_type]'))
+    add('interpreter', CTRL, 'VarSet: fvar and sysfvar swapped', (vs, '["vars", "sysfvars", "sysvars", "fvars"][var_type]'))
+
+    # the plain form: lower.go
+    gd_swaps = [('Add', '-'), ('Sub', '+'), ('Mul', '/'), ('Div', '*'), ('Mod', '/'), ('Eq', '!='), ('Ne', '=='),
+                ('Lt', '<='), ('Le', '<'), ('Gt', '>='), ('Ge', '>'), ('Lt', '>'), ('Gt', '<'), ('Le', '>='),
+                ('Ge', '<='), ('BitAnd', '|'), ('BitOr', '&'), ('BitXor', '|')]
+    for name, to in gd_swaps:
+        add('plain', LOWER, f'{name} written as {to}', (f'"{name}": "{GD_OP[name]}"', f'"{name}": "{to}"'))
+    for form, key in RANGES.items():
+        for to in flips(form):
+            add('plain', LOWER, f'range {form} as {to}', (f'"{key}": {bounds(form)}', f'"{key}": {bounds(to)}'))
+    add('plain', LOWER, 'and written as or', ('" and " + in(y, pAnd, true)', '" or " + in(y, pAnd, true)'))
+    add('plain', LOWER, 'or written as and', ('" or " + in(y, pOr, true)', '" and " + in(y, pOr, true)'))
+    add('plain', LOWER, 'xor written as ==', ('" != " + in(y, pCmp, true)', '" == " + in(y, pCmp, true)'))
+    add('plain', LOWER, 'int neg written as ~', ('f.intResult("-"+in(x, pUnary, false)', 'f.intResult("~"+in(x, pUnary, false)'))
+    add('plain', LOWER, 'float neg dropped', ('code: "-" + in(v, pUnary, false)', 'code: "" + in(v, pUnary, false)'))
+    add('plain', LOWER, 'bitnot written as -', ('code: "~" + in(x, pUnary, false)', 'code: "-" + in(x, pUnary, false)'))
+    add('plain', LOWER, 'int ! written as != 0', ('in(v, pCmp, false) + " == 0", lo', 'in(v, pCmp, false) + " != 0", lo'))
+    add('plain', LOWER, 'float ! written as != 0.0',
+        ('in(v, pCmp, false) + " == 0.0", lo', 'in(v, pCmp, false) + " != 0.0", lo'))
+    add('plain', LOWER, 'bool ! dropped', ('code: "not " + in(v, pNot, false)', 'code: "" + in(v, pNot, false)'))
+    add('plain', LOWER, 'ifelse branches swapped',
+        ('in(a, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(b, pTernary, true)',
+         'in(b, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(a, pTernary, true)'))
+    add('plain', LOWER, 'ifelse of two kinds: branches swapped',
+        ('f.split(cond.code, func() { k(a) }, func() { k(b) })', 'f.split(cond.code, func() { k(b) }, func() { k(a) })'))
+    add('plain', LOWER, 'cond branches swapped',
+        ('func() { f.lower(n.Kids[1], cx, k) }, func() { f.lower(n.Kids[2], cx, k) })',
+         'func() { f.lower(n.Kids[2], cx, k) }, func() { f.lower(n.Kids[1], cx, k) })'))
+
+    # both generated forms: the variable families
+    for ir, m in (('Var', 'vars'), ('FVar', 'fvars'), ('SysVar', 'sysvars'), ('SysFVar', 'sysfvars')):
+        add('plain+fallback', LOWER, f'{ir} mapped to {family[m]}', (f'"{ir}": "{m}"', f'"{ir}": "{family[m]}"'))
+    gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
+    add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
+    add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
+
+    # the fallback form: fallback.go
+    for a, b in CMP + ARITH + BITS + LOGIC + UNARY:
+        add('fallback', FALLBACK, f'{IR_NAME[a]} calls {b}', (f'"{IR_NAME[a]}": "{a}"', f'"{IR_NAME[a]}": "{b}"'))
+    add('fallback', FALLBACK, 'Pow calls mul', ('f.w.line("Value.pow_(%s, %s, %t)", a, b, f.oldPow)',
+                                                 'f.w.line("Value.mul(%s, %s) # %t", a, b, f.oldPow)'))
+    for form, key in RANGES.items():
+        for to in flips(form):
+            add('fallback', FALLBACK, f'range {form} as {to}', (f'"{key}": "OC_RANGE_{form}"', f'"{key}": "OC_RANGE_{to}"'))
+    add('fallback', FALLBACK, 'ifelse branches swapped', ('"%s if %s.to_b() else %s", a, c, b', '"%s if %s.to_b() else %s", b, c, a'))
+    add('fallback', FALLBACK, 'cond branches swapped', ('out, f.fb(n.Kids[1], cx))', 'out, f.fb(n.Kids[@], cx))'),
+        ('out, f.fb(n.Kids[2], cx))', 'out, f.fb(n.Kids[1], cx))'), ('out, f.fb(n.Kids[@], cx))', 'out, f.fb(n.Kids[2], cx))'))
+    return out
+
+
+def apply(text, pairs):
+    for old, new in pairs:
+        if text.count(old) != 1:
+            raise ValueError(f'{old!r} occurs {text.count(old)} times')
+        text = text.replace(old, new)
+    return text
+
+
+def main():
+    work = os.path.abspath(sys.argv[1])
+    os.makedirs(work, exist_ok=True)
+    all_swaps = swaps()
+    for form, path, label, pairs in all_swaps:  # every swap applies to the files as they are
+        apply(open(os.path.join(REPO, path), encoding='utf-8').read(), pairs)
+    counts = {}
+    for s in all_swaps:
+        counts[s[0]] = counts.get(s[0], 0) + 1
+    print(f'{len(all_swaps)} swaps: ' + ', '.join(f'{k} {n}' for k, n in counts.items()), flush=True)
+    if '--list' in sys.argv:
+        for form, path, label, _ in all_swaps:
+            print(f'  {form}: {label} ({path})')
+        return
+
+    env = dict(os.environ, CGO_ENABLED='0', GOEXPERIMENT='arenas', VG_REQUIRE='1')
+    exe = '.exe' if os.name == 'nt' else ''
+    rt = os.path.join(work, 'rt')
+    src = os.path.join(work, 'compiler')
+    base = os.path.join(work, 'base.test' + exe)
+    mut = os.path.join(work, 'mut.test' + exe)
+    tests_dir = os.path.join(REPO, 'compiler', 'backend-godot')
+
+    def fresh_rt():
+        if os.path.exists(rt):
+            shutil.rmtree(rt)
+        shutil.copytree(GODOT_ROOT, rt, ignore=shutil.ignore_patterns('.godot', 'oracle'))
+
+    def build(out):
+        code, log = run(['go', 'test', '-c', '-o', out, './backend-godot'], src, env)
+        if code != 0:
+            raise RuntimeError('the backend tests did not build:\n' + log)
+
+    def check(binary, pattern):
+        code, out = run([binary, '-test.run', pattern, '-test.count', '1'], tests_dir,
+                        dict(env, VG_RUNTIME_SRC=os.path.join(rt, 'vibugen_runtime')))
+        if code == 'timeout':
+            return 'timeout', ''
+        if code != 0 or 'SKIP' in out:
+            lines = out.splitlines()
+            first = next((l.strip() for l in lines if re.search(r'differ|ERROR|Error|panic|SKIP', l)), '') or \
+                next((l.strip() for l in lines if 'FAIL' in l), '')
+            return 'fail', first[:140]
+        return 'pass', ''
+
+    checks = [('trace', '^(TestOpsTrace|TestNonFiniteProbe)$'), ('fourway', '^TestExprsFourWay$/none')]
+
+    def caught_by(binary):
+        for name, pattern in checks:
+            verdict, first = check(binary, pattern)
+            if verdict != 'pass':
+                return (name if verdict == 'fail' else name + ' (timeout)'), first
+        return 'nothing', ''
+
+    if os.path.exists(src):
+        shutil.rmtree(src)
+    shutil.copytree(os.path.join(REPO, 'compiler'), src, ignore=shutil.ignore_patterns('*.exe', 'testdata'))
+    fresh_rt()
+    build(base)
+    for name, pattern in checks:  # the unaltered code passes, built from the copy as each Go swap is
+        if check(base, pattern)[0] != 'pass':
+            sys.exit(f'the unaltered code fails {name}')
+    rows, missed, by_of = [], [], {}
+    for form, path, label, pairs in all_swaps:
+        if path.startswith('runtimes/'):
+            fresh_rt()
+            p = os.path.join(rt, os.path.relpath(path, 'runtimes/godot'))
+            text = apply(open(p, encoding='utf-8').read(), pairs)
+            open(p, 'w', encoding='utf-8', newline='\n').write(text)
+            by, first = caught_by(base)
+        else:
+            fresh_rt()
+            p = os.path.join(src, os.path.relpath(path, 'compiler'))
+            original = open(p, encoding='utf-8').read()
+            text = apply(original, pairs)
+            open(p, 'w', encoding='utf-8', newline='\n').write(text)
+            try:
+                build(mut)
+            finally:
+                open(p, 'w', encoding='utf-8', newline='\n').write(original)
+            by, first = caught_by(mut)
+        rows.append(f'| {form} | `{os.path.basename(path)}` | {label.replace("|", "&#124;")} | {by} | '
+                    f'{first.replace("|", "&#124;")} |')
+        by_of[rows[-1]] = by
+        if by == 'nothing':
+            missed.append(f'{form}: {label}')
+        print(f'{form}: {label}: {by}', flush=True)
+    with open(os.path.join(work, 'swaps.md'), 'w', encoding='utf-8', newline='\n') as w:
+        w.write('| Form | File | Swap | Failed by | First failing line |\n|---|---|---|---|---|\n' + '\n'.join(rows) + '\n')
+    by_form = {}
+    for (form, _, _, _), r in zip(all_swaps, rows):
+        t = by_form.setdefault(form, [0, 0])
+        t[0] += 1
+        t[1] += by_of[r] == 'nothing'
+    print(f'{len(rows)} swaps, {len(missed)} that no check fails; by form: '
+          + ', '.join(f'{f} {n - m} of {n} fail a check' for f, (n, m) in by_form.items()))
+    for m in missed:
+        print('  ' + m)
+
+
+if __name__ == '__main__':
+    main()
