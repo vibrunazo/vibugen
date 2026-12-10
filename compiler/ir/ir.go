@@ -47,6 +47,17 @@ type Constants struct {
 	// The constants table: the engine's defaults, the configuration's common constant files, then the character's
 	// [Constants]. A const(name) with no opcode of its own reads it, and the compiler is given it.
 	Table map[string]F32 `json:"table"`
+	// The cns file the sections were read from, as found, and the sections Char.load applied (the first [Data],
+	// [Size], [Velocity], [Movement] and [Constants]) with their key lines: for the scope check.
+	File     string            `json:"file,omitempty"`
+	Sections []ConstantSection `json:"sections,omitempty"`
+}
+
+// ConstantSection is one section of the cns file that Char.load applied, as written.
+type ConstantSection struct {
+	Name   string       `json:"name"` // data, size, velocity, movement or constants, without a language prefix
+	Line   int          `json:"line"`
+	Source []SourceLine `json:"source,omitempty"`
 }
 
 // Constant is one value const(name) reads: an int or a float, as the opcode pushes it.

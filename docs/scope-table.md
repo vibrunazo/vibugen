@@ -590,7 +590,7 @@ Trigger tokens that are IKEMEN GO's only (156): `analog`, `bgmvar`, `botboundbod
 
 ## Scope states
 
-A use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, `param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's or a flag value MUGEN does not document, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer changes a state there. Beyond what MUGEN 1.1 documents, only the keys the owner accepted are in the scope (plan D11), with the keys accepted with them by family (below); everything else IKEMEN GO adds is outside it.
+A use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, `param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's or a flag value MUGEN does not document, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>`, `cmdset:<key>`, or `constkey:<section>.<key>` (a cns file's constant key, and `constkey:constants` for its [Constants] section), in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer changes a state there. Beyond what MUGEN 1.1 documents, only the keys the owner accepted are in the scope (plan D11), with the keys accepted with them by family (below); everything else IKEMEN GO adds is outside it.
 
 Decided from MUGEN 1.1's documentation, which the names alone do not show:
 
@@ -661,7 +661,43 @@ Flag values MUGEN documents, matched to IKEMEN GO's names without regard to case
 
 ## Open decisions
 
-None.
+Keys outside MUGEN 1.1's documentation that IKEMEN GO compiles and that MUGEN characters write. Until each is decided, a character that uses one compiles with a warning.
+
+- `constkey:constants`: a cns file's [Constants] section: IKEMEN GO's own constants table, which MUGEN 1.1 does not have. Open: a warning until the owner rules.
+- `constkey:data.dizzypoints`: IKEMEN GO reads it in a cns file's [Data]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:data.guardpoints`: IKEMEN GO reads it in a cns file's [Data]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:data.guardsound.channel`: IKEMEN GO reads it in a cns file's [Data]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:data.hitsound.channel`: IKEMEN GO reads it in a cns file's [Data]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:movement.down.gethit.offset`: IKEMEN GO reads it in a cns file's [Movement]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.air.sizebox`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.attack.depth`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.attack.dist.depth`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.attack.dist.height`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.attack.dist.width`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.crouch.sizebox`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.depth`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.down.sizebox`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.proj.attack.dist.depth`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.proj.attack.dist.height`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.proj.attack.dist.width`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.pushfactor`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.stand.sizebox`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:size.weight`: IKEMEN GO reads it in a cns file's [Size]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.air.gethit.ko.add`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.air.gethit.ko.ymin`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.airjump.down`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.airjump.up`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.ground.gethit.ko.add`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.ground.gethit.ko.xmul`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.ground.gethit.ko.ymin`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.jump.down`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.jump.up`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.run.down`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.run.up`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.runjump.down`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.runjump.up`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.walk.down`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
+- `constkey:velocity.walk.up`: IKEMEN GO reads it in a cns file's [Velocity]; MUGEN 1.1 does not document it. Open: a warning until the owner rules.
 
 ## Other spellings
 

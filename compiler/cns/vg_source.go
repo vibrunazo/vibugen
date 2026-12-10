@@ -125,6 +125,23 @@ func vgCmdSetting(lines []string, from, to int, kind string, applied bool) {
 // that names a section, and each key line after it is read as IniSection.Parse reads it (the first of a repeated key
 // is kept); read says which keys the compiler reads.
 func vgCmdSectionSrc(lines []string, from, to int, read map[string]bool) vgCmdSrc {
+	h, keys := vgSectionLines(lines, from, to, read)
+	file, base := "", 0
+	for _, f := range vgCmdFiles {
+		if f.line <= h {
+			file, base = f.file, f.line
+		}
+	}
+	for i := range keys {
+		keys[i].line -= base
+	}
+	return vgCmdSrc{file: file, line: h - base + 1, keys: keys}
+}
+
+// vgSectionLines reads a section from lines[from:to], as ReadIniSection read it: its header is the first line there
+// that names a section (its index), and each key line after it is read as IniSection.Parse reads it (the first of a
+// repeated key is kept), with its index in lines plus 1; read says which keys the reader reads.
+func vgSectionLines(lines []string, from, to int, read map[string]bool) (header int, keys []vgKeyLine) {
 	h := from
 	for h < to {
 		if n, _ := SectionName(lines[h]); n != "" {
@@ -132,13 +149,6 @@ func vgCmdSectionSrc(lines []string, from, to int, read map[string]bool) vgCmdSr
 		}
 		h++
 	}
-	file, base := "", 0
-	for _, f := range vgCmdFiles {
-		if f.line <= h {
-			file, base = f.file, f.line
-		}
-	}
-	src := vgCmdSrc{file: file, line: h - base + 1}
 	seen := map[string]bool{}
 	for i := h + 1; i < to && i < len(lines); i++ {
 		line := strings.TrimSpace(strings.SplitN(lines[i], ";", 2)[0])
@@ -150,11 +160,11 @@ func vgCmdSectionSrc(lines []string, from, to int, read map[string]bool) vgCmdSr
 		if k := strings.Index(line, "="); k >= 0 {
 			data = strings.TrimSpace(line[k+1:])
 		}
-		src.keys = append(src.keys, vgKeyLine{name: name, text: data, line: i - base + 1, kept: !seen[name],
+		keys = append(keys, vgKeyLine{name: name, text: data, line: i + 1, kept: !seen[name],
 			read: !seen[name] && read[name]})
 		seen[name] = true
 	}
-	return src
+	return h, keys
 }
 
 // vgCmdAdded is called after the command list adds the command a section gave.

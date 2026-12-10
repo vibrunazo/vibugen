@@ -207,6 +207,7 @@ func namesGo(names map[string]trigName, ctrls []ctrl, md *mugenDocs, discr map[s
 	}
 	b.WriteString("}\n\n")
 	b.WriteString(charConstsGo(ccs))
+	b.WriteString(constKeysGo(md.ikemenConstKeys, md.constKeys))
 	// the trigger opcodes whose operand packs flags
 	b.WriteString("type vgTrigFlag struct {\n\tliteral bool // the flags are the trigger's last argument, a literal, not its immediate\n" +
 		"\tshift   int  // the immediate is the packed value shifted right by this many bits\n" +

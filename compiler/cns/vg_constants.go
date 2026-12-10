@@ -52,6 +52,7 @@ func vgLoadConstants(def string, c *Char, e *vgEngine) (map[string]float32, erro
 		}
 	}
 
+	vgConstFile, vgConstSecs = "", nil
 	data, size, velocity, movement, constants := true, true, true, true, true
 	cns := decodeShiftJIS(vgFiles(def)["cns"])
 	if len(cns) == 0 {
@@ -62,14 +63,32 @@ func vgLoadConstants(def string, c *Char, e *vgEngine) (map[string]float32, erro
 		if err != nil {
 			return err
 		}
+		vgConstFile = filename
 		lines, lnidx := SplitAndTrim(str, "\n"), 0
 		langPrefix := e.Language + "."
 		for lnidx < len(lines) {
+			from := lnidx
 			is, name, _ := ReadIniSection(lines, &lnidx)
 			// a section's language prefix is dropped, as Char.load drops it
 			baseName := name
 			if strings.HasPrefix(name, langPrefix) {
 				baseName = name[len(langPrefix):]
+			}
+			// the sections applied, recorded for the scope check
+			switch first := map[string]bool{"data": data, "size": size, "velocity": velocity, "movement": movement,
+				"constants": constants}; {
+			case first[baseName]:
+				read := map[string]bool{}
+				for k := range vgConstKeys[baseName] {
+					read[k] = true
+				}
+				h, keys := vgSectionLines(lines, from, lnidx, read)
+				if baseName == "constants" {
+					for i := range keys {
+						keys[i].read = keys[i].kept
+					}
+				}
+				vgConstSecs = append(vgConstSecs, vgConstSec{baseName, h + 1, keys})
 			}
 			switch baseName {
 			case "data":
@@ -242,6 +261,18 @@ func vgLoadConstants(def string, c *Char, e *vgEngine) (map[string]float32, erro
 	return gi.constants, nil
 }
 
+// The sections vgLoadConstants applied, and the file they came from.
+type vgConstSec struct {
+	name string
+	line int
+	keys []vgKeyLine
+}
+
+var (
+	vgConstFile string
+	vgConstSecs []vgConstSec
+)
+
 // vgIRConstants gives the IR a loaded character's constants: each const() value by the run code's table
 // (vgCharConsts), and the constants table the compiler was given.
 func vgIRConstants(c *Char, table map[string]float32) *ir.Constants {
@@ -260,6 +291,14 @@ func vgIRConstants(c *Char, table map[string]float32) *ir.Constants {
 	}
 	for k, v := range table {
 		out.Table[k] = ir.F32(v)
+	}
+	out.File = vgConstFile
+	for _, s := range vgConstSecs {
+		cs := ir.ConstantSection{Name: s.name, Line: s.line}
+		for _, k := range s.keys {
+			cs.Source = append(cs.Source, ir.SourceLine{Key: k.name, Line: k.line, Text: ir.Text(k.text), Kept: k.kept, Read: k.read})
+		}
+		out.Sections = append(out.Sections, cs)
 	}
 	return out
 }

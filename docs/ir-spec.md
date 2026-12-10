@@ -481,8 +481,12 @@ Read, not run: everything else in this file, in particular:
   `command.time` and `command.buffer.time` is the setting it gives every command (`cmdset:<setting>`, as in a
   `[Command]`), and IKEMEN GO's buttons `d`, `w` and `m`, remapped or remapped to, are `cmdkey:<symbol>`. A command's
   keys are checked after the `[Remap]`, so a remap can move a button's report: a MUGEN button remapped to one of IKEMEN
-  GO's is reported at the remap line. Not checked: components beyond MUGEN's in a parameter MUGEN documents (a third
-  `pos` value), except `velset`'s.
+  GO's is reported at the remap line. The constant keys of the character's cns file are checked in the sections
+  `Char.load` applied (the IR's `Constants.Sections`): a key `Char.load` reads that MUGEN 1.1 does not document
+  (`constkey:<section>.<key>`, from Const's parameters in `trigger.html`, `tutorial3.html` and `upgrading.html`) and a
+  `[Constants]` section (`constkey:constants`) are open, a warning, until the owner rules; none of the eight benchmark
+  characters writes one. Not checked: components beyond MUGEN's in a parameter MUGEN documents (a third `pos` value),
+  except `velset`'s.
 - **IKEMEN GO's MapSet lowers only with provenance.** Its Run type is not one-to-one with its name, so the IR's
   lowering takes it from provenance ("controller run types"). MapSet is IKEMEN GO's own, outside the scope, so this is
   a known exception and not a gap in the IR of a MUGEN character; the `vgscope` fixture uses RedLifeAdd instead.

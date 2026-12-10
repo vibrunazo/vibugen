@@ -20,7 +20,11 @@ type mugenDocs struct {
 	trigs    map[string]string          // lower-case name -> name as written
 	trigArgs map[string]map[string]bool // trigger -> the keyword arguments it lists
 	statedef map[string]bool            // the [Statedef] keys (docs/cns.html)
-	flags    map[string][]string        // a flag table -> the values MUGEN documents (mugenFlagValues, and AssertSpecial's)
+	// the keys of a cns file's [Data], [Size], [Velocity] and [Movement] (readConstKeys)
+	constKeys map[string]map[string]bool
+	// the keys Char.load reads in those sections (charConstKeys)
+	ikemenConstKeys map[string][]string
+	flags           map[string][]string // a flag table -> the values MUGEN documents (mugenFlagValues, and AssertSpecial's)
 }
 
 var (
@@ -117,6 +121,7 @@ func readMugen(dir string) *mugenDocs {
 	for k, name := range trigVariants {
 		d.trigs[k] = name
 	}
+	d.constKeys = readConstKeys(dir)
 	// the [Statedef]'s keys: the two lists after "the following basic parameters" (docs/cns.html)
 	cns, err := os.ReadFile(filepath.Join(dir, "cns.html"))
 	if err != nil {
@@ -235,6 +240,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	var ccs []charConst
 	if mugenDir != "" {
 		md = readMugen(mugenDir)
+		md.ikemenConstKeys = charConstKeys(s)
 		splitAssertSpecial(md, specs)
 		names = nameOpcodes(toks, md, tflags)
 		checkSharedTrigFlags(names, tflags) // before anything is written
@@ -781,6 +787,9 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 			decided[n.decision] = append(decided[n.decision], "- `"+k+"`: "+n.state+"; "+reason)
 		}
 	}
+	for k, note := range constScopeNotes(md) {
+		open = append(open, "- `"+k+"`: "+note)
+	}
 	sort.Strings(open)
 	var decisions []string
 	for d, keys := range decided {
@@ -792,7 +801,7 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 	sort.Strings(decisions)
 	fmt.Fprintf(&b, "\n## Scope states\n\nA use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is "+
 		"checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, "+
-		"`param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's or a flag value MUGEN does not document, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, "+
+		"`param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's or a flag value MUGEN does not document, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>`, `cmdset:<key>`, or `constkey:<section>.<key>` (a cns file's constant key, and `constkey:constants` for its [Constants] section), "+
 		"in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN "+
 		"documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file "+
 		"and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in "+
@@ -857,7 +866,26 @@ func scopeStates(md *mugenDocs, ctrls []ctrl) (states, family map[string]string)
 			}
 		}
 	}
+	for k := range constScopeNotes(md) {
+		states[k] = "open"
+	}
 	return states, familyKeys(md, ctrls, states)
+}
+
+// constScopeNotes gives a key, open, to each constant key Char.load reads that MUGEN 1.1 does not document, and to
+// the [Constants] section (IKEMEN GO's constants table), with its note: a use is a warning until the owner rules.
+func constScopeNotes(md *mugenDocs) map[string]string {
+	out := map[string]string{"constkey:constants": "a cns file's [Constants] section: IKEMEN GO's own constants table, " +
+		"which MUGEN 1.1 does not have. Open: a warning until the owner rules."}
+	for sec, ks := range md.ikemenConstKeys {
+		for _, k := range ks {
+			if !md.constKeys[sec][k] {
+				out["constkey:"+sec+"."+k] = fmt.Sprintf("IKEMEN GO reads it in a cns file's [%s]; MUGEN 1.1 does not "+
+					"document it. Open: a warning until the owner rules.", strings.ToUpper(sec[:1])+sec[1:])
+			}
+		}
+	}
+	return out
 }
 
 // familyKeys applies D11 by feature, not by controller: a feature a benchmark character writes is accepted in every

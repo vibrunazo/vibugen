@@ -160,6 +160,21 @@ func vgScopeCheck(ch *ir.Character) []ScopeUse {
 			}
 		}
 	}
+	// the constant keys of the character's cns file beyond MUGEN's (constkey:<section>.<key>), and its [Constants]
+	// (constkey:constants), in the sections Char.load applied
+	if c := ch.Constants; c != nil {
+		for _, s := range c.Sections {
+			if s.Name == "constants" {
+				add("constkey:constants", c.File, s.Line)
+				continue
+			}
+			for _, sl := range s.Source {
+				if sl.Kept && sl.Read && !vgConstKeys[s.Name][strings.ToLower(sl.Key)] {
+					add("constkey:"+s.Name+"."+strings.ToLower(sl.Key), c.File, sl.Line)
+				}
+			}
+		}
+	}
 	// the applied [Defaults] and [Remap] of the character's command file: a default beyond MUGEN's command.time and
 	// command.buffer.time is the setting it gives every command (cmdset:<setting>, as in a [Command]); a button beyond
 	// MUGEN's, remapped or remapped to, is IKEMEN GO's button (cmdkey:<symbol>)

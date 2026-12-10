@@ -59,6 +59,8 @@ func TestScope(t *testing.T) {
 		{"cmdkey:w", "out", "vgscope.cmd", lineOf("vgscope.cmd", "y = w")},
 		{"cmdset:steptime", "out", "vgscope.cmd", lineOf("vgscope.cmd", "command.steptime = 2")},
 		{"cmdkey:m", "out", "vgscope.cmd", lineOf("vgscope.cmd", "m = a")},
+		{"constkey:data.dizzypoints", "open", "vgscope.cns", lineOf("vgscope.cns", "dizzypoints = 900")},
+		{"constkey:constants", "open", "vgscope.cns", lineOf("vgscope.cns", "[Constants]")},
 	}
 	tag := false
 	for _, c := range r.Character.Commands {

@@ -3,7 +3,12 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"html"
+	"os"
+	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -99,5 +104,119 @@ func charConstsMarkdown(ccs []charConst) string {
 	for _, cc := range ccs {
 		fmt.Fprintf(&b, "| %s | %s | %v | `%s` |\n", cc.Name, cc.Kind, cc.Scaled, mdCode(cc.Expr))
 	}
+	return b.String()
+}
+
+// readConstKeys reads the keys MUGEN 1.1 documents for a cns file's [Data], [Size], [Velocity] and [Movement]: the
+// parameter each of Const's names returns (docs/trigger.html: data.liedown.time 'Returns value of the "liedown.time"
+// parameter'), the keys of the sample sections in docs/tutorial3.html, and the key docs/upgrading.html says replaces
+// [Data]'s volume. Names only.
+func readConstKeys(dir string) map[string]map[string]bool {
+	keys := map[string]map[string]bool{"data": {}, "size": {}, "velocity": {}, "movement": {}}
+	text := func(f string) string {
+		b, err := os.ReadFile(filepath.Join(dir, f))
+		if err != nil {
+			panic(err)
+		}
+		return html.UnescapeString(regexp.MustCompile(`<[^>]+>`).ReplaceAllString(string(b), ""))
+	}
+	t := strings.Join(strings.Fields(text("trigger.html")), " ")
+	for _, m := range regexp.MustCompile(`(data|size|velocity|movement)\.[A-Za-z0-9_.]+: [^"]{0,80}?"([^"]+)" param`).FindAllStringSubmatch(t, -1) {
+		k := strings.ToLower(m[2])
+		if b, ok := strings.CutSuffix(k, ".x"); ok {
+			k = b
+		} else if b, ok := strings.CutSuffix(k, ".y"); ok {
+			k = b
+		}
+		keys[m[1]][k] = true
+	}
+	sec := ""
+	for _, l := range strings.Split(text("tutorial3.html"), "\n") {
+		l = strings.TrimSpace(l)
+		if m := regexp.MustCompile(`^\[([A-Za-z]+)\]`).FindStringSubmatch(l); m != nil {
+			sec = strings.ToLower(m[1])
+			continue
+		}
+		if m := regexp.MustCompile(`^([A-Za-z][A-Za-z0-9_.]*)\s*=`).FindStringSubmatch(l); m != nil && keys[sec] != nil {
+			keys[sec][strings.ToLower(m[1])] = true
+		}
+	}
+	if m := regexp.MustCompile(`\[Data\] "volume" parameter is now ignored\. Use "(\w+)"`).FindStringSubmatch(
+		strings.Join(strings.Fields(text("upgrading.html")), " ")); m != nil {
+		keys["data"][strings.ToLower(m[1])] = true
+	} else {
+		panic("readConstKeys: docs/upgrading.html no longer names the key that replaces [Data]'s volume")
+	}
+	for s, ks := range keys {
+		if len(ks) == 0 {
+			panic("readConstKeys: no documented key for [" + s + "]")
+		}
+	}
+	return keys
+}
+
+// charConstKeys reads the keys Char.load reads in a cns file's [Data], [Size], [Velocity] and [Movement] (the first
+// argument of each is.Read... and each is["..."] in those cases), by section.
+func charConstKeys(s *source) map[string][]string {
+	fd := s.method("Char", "load")
+	if fd == nil {
+		panic("charConstKeys: no Char.load")
+	}
+	out := map[string][]string{}
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		cc, ok := n.(*ast.CaseClause)
+		if !ok || len(cc.List) != 1 {
+			return true
+		}
+		sec := strings.Trim(s.text(cc.List[0]), `"`)
+		if sec != "data" && sec != "size" && sec != "velocity" && sec != "movement" {
+			return true
+		}
+		seen := map[string]bool{}
+		add := func(e ast.Expr) {
+			if k, err := strconv.Unquote(s.text(e)); err == nil && !seen[strings.ToLower(k)] {
+				seen[strings.ToLower(k)] = true
+				out[sec] = append(out[sec], strings.ToLower(k))
+			}
+		}
+		ast.Inspect(cc, func(x ast.Node) bool {
+			switch x := x.(type) {
+			case *ast.CallExpr:
+				if sel, ok := x.Fun.(*ast.SelectorExpr); ok && s.text(sel.X) == "is" && strings.HasPrefix(sel.Sel.Name, "Read") && len(x.Args) > 0 {
+					add(x.Args[0])
+				}
+			case *ast.IndexExpr:
+				if s.text(x.X) == "is" {
+					add(x.Index)
+				}
+			}
+			return true
+		})
+		return false
+	})
+	for _, sec := range []string{"data", "size", "velocity", "movement"} {
+		if len(out[sec]) == 0 {
+			panic("charConstKeys: Char.load reads no key in [" + sec + "]")
+		}
+	}
+	return out
+}
+
+// constKeysGo writes the keys Char.load reads, each with whether MUGEN 1.1 documents it (vg_names.go).
+func constKeysGo(ikemen map[string][]string, mugen map[string]map[string]bool) string {
+	var b strings.Builder
+	b.WriteString("// vgConstKeys: the keys Char.load reads in a cns file's [Data], [Size], [Velocity] and [Movement] -> whether MUGEN\n" +
+		"// 1.1 documents them (Const's parameters in docs/trigger.html, docs/tutorial3.html, docs/upgrading.html).\n" +
+		"var vgConstKeys = map[string]map[string]bool{\n")
+	for _, sec := range []string{"data", "movement", "size", "velocity"} {
+		fmt.Fprintf(&b, "\t%q: {", sec)
+		ks := append([]string{}, ikemen[sec]...)
+		sort.Strings(ks)
+		for _, k := range ks {
+			fmt.Fprintf(&b, "%q: %t, ", k, mugen[sec][k])
+		}
+		b.WriteString("},\n")
+	}
+	b.WriteString("}\n\n")
 	return b.String()
 }

@@ -13,6 +13,8 @@ KO.echo = 0
 volume = 0
 IntPersistIndex = 60
 FloatPersistIndex = 40
+; IKEMEN GO's own constant key: open, a warning
+dizzypoints = 900
 
 [Size]
 xscale = 1
@@ -50,6 +52,10 @@ airjump.height = 35
 yaccel = .44
 stand.friction = .85
 crouch.friction = .82
+
+; IKEMEN GO's constants table: open, a warning
+[Constants]
+vg.scope = 1
 
 
 ; Each controller below uses one thing outside MUGEN 1.1's documentation, or one MUGEN form the check must leave be.

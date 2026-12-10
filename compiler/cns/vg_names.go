@@ -158,6 +158,15 @@ var vgCharConsts = []vgCharConst{
 	{"velocity.walk.up.z", "float", true, func(c *Char) float64 { return float64(c.gi().velocity.walk.up[2]) }},
 }
 
+// vgConstKeys: the keys Char.load reads in a cns file's [Data], [Size], [Velocity] and [Movement] -> whether MUGEN
+// 1.1 documents them (Const's parameters in docs/trigger.html, docs/tutorial3.html, docs/upgrading.html).
+var vgConstKeys = map[string]map[string]bool{
+	"data":     {"airjuggle": true, "attack": true, "defence": true, "dizzypoints": false, "fall.defence_up": true, "floatpersistindex": true, "guard.sparkno": true, "guardpoints": false, "guardsound.channel": false, "hitsound.channel": false, "intpersistindex": true, "ko.echo": true, "liedown.time": true, "life": true, "power": true, "sparkno": true, "volume": true, "volumescale": true},
+	"movement": {"air.gethit.airrecover.threshold": true, "air.gethit.airrecover.yaccel": true, "air.gethit.groundlevel": true, "air.gethit.groundrecover.ground.threshold": true, "air.gethit.groundrecover.groundlevel": true, "air.gethit.trip.groundlevel": true, "airjump.height": true, "airjump.num": true, "crouch.friction": true, "crouch.friction.threshold": true, "down.bounce.groundlevel": true, "down.bounce.offset": true, "down.bounce.yaccel": true, "down.friction.threshold": true, "down.gethit.offset": false, "stand.friction": true, "stand.friction.threshold": true, "yaccel": true},
+	"size":     {"air.back": true, "air.front": true, "air.sizebox": false, "attack.depth": false, "attack.dist": true, "attack.dist.depth": false, "attack.dist.height": false, "attack.dist.width": false, "crouch.sizebox": false, "depth": false, "down.sizebox": false, "draw.offset": true, "ground.back": true, "ground.front": true, "head.pos": true, "height": true, "mid.pos": true, "proj.attack.dist": true, "proj.attack.dist.depth": false, "proj.attack.dist.height": false, "proj.attack.dist.width": false, "proj.doscale": true, "pushfactor": false, "shadowoffset": true, "stand.sizebox": false, "weight": false, "xscale": true, "yscale": true},
+	"velocity": {"air.gethit.airrecover.add": true, "air.gethit.airrecover.back": true, "air.gethit.airrecover.down": true, "air.gethit.airrecover.fwd": true, "air.gethit.airrecover.mul": true, "air.gethit.airrecover.up": true, "air.gethit.groundrecover": true, "air.gethit.ko.add": false, "air.gethit.ko.ymin": false, "airjump.back": true, "airjump.down": false, "airjump.fwd": true, "airjump.neu": true, "airjump.up": false, "ground.gethit.ko.add": false, "ground.gethit.ko.xmul": false, "ground.gethit.ko.ymin": false, "jump.back": true, "jump.down": false, "jump.fwd": true, "jump.neu": true, "jump.up": false, "run.back": true, "run.down": false, "run.fwd": true, "run.up": false, "runjump.back": true, "runjump.down": false, "runjump.fwd": true, "runjump.up": false, "walk.back": true, "walk.down": false, "walk.fwd": true, "walk.up": false},
+}
+
 type vgTrigFlag struct {
 	literal bool // the flags are the trigger's last argument, a literal, not its immediate
 	shift   int  // the immediate is the packed value shifted right by this many bits
@@ -1538,6 +1547,41 @@ var vgMugenTrigs = map[string][]string{
 
 // vgScopeStates: a key outside MUGEN 1.1's documentation -> its state, "in", "out" or "open" (scopeNotes in cut/gen/scope.go; docs/scope-table.md). A key with none is outside the scope.
 var vgScopeStates = map[string]string{
+	"constkey:constants":                           "open",
+	"constkey:data.dizzypoints":                    "open",
+	"constkey:data.guardpoints":                    "open",
+	"constkey:data.guardsound.channel":             "open",
+	"constkey:data.hitsound.channel":               "open",
+	"constkey:movement.down.gethit.offset":         "open",
+	"constkey:size.air.sizebox":                    "open",
+	"constkey:size.attack.depth":                   "open",
+	"constkey:size.attack.dist.depth":              "open",
+	"constkey:size.attack.dist.height":             "open",
+	"constkey:size.attack.dist.width":              "open",
+	"constkey:size.crouch.sizebox":                 "open",
+	"constkey:size.depth":                          "open",
+	"constkey:size.down.sizebox":                   "open",
+	"constkey:size.proj.attack.dist.depth":         "open",
+	"constkey:size.proj.attack.dist.height":        "open",
+	"constkey:size.proj.attack.dist.width":         "open",
+	"constkey:size.pushfactor":                     "open",
+	"constkey:size.stand.sizebox":                  "open",
+	"constkey:size.weight":                         "open",
+	"constkey:velocity.air.gethit.ko.add":          "open",
+	"constkey:velocity.air.gethit.ko.ymin":         "open",
+	"constkey:velocity.airjump.down":               "open",
+	"constkey:velocity.airjump.up":                 "open",
+	"constkey:velocity.ground.gethit.ko.add":       "open",
+	"constkey:velocity.ground.gethit.ko.xmul":      "open",
+	"constkey:velocity.ground.gethit.ko.ymin":      "open",
+	"constkey:velocity.jump.down":                  "open",
+	"constkey:velocity.jump.up":                    "open",
+	"constkey:velocity.run.down":                   "open",
+	"constkey:velocity.run.up":                     "open",
+	"constkey:velocity.runjump.down":               "open",
+	"constkey:velocity.runjump.up":                 "open",
+	"constkey:velocity.walk.down":                  "open",
+	"constkey:velocity.walk.up":                    "open",
 	"param:afterimage.ignorehitpause":              "in",
 	"param:explod.velocity":                        "in",
 	"param:hitdef.sprpriority":                     "in",
