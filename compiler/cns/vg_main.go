@@ -136,7 +136,19 @@ func main() {
 			fmt.Printf("mutations missed: %d\n", m)
 		}
 	}
-	if len(r.Diffs) > 0 || missed > 0 || r.IRErr != nil || len(r.IRDiffs) > 0 {
+	out := 0
+	for _, u := range r.Scope {
+		if u.State == "open" {
+			fmt.Fprintln(os.Stderr, "scope: open, a warning: "+u.String())
+		} else {
+			fmt.Fprintln(os.Stderr, "scope: outside MUGEN 1.1's documentation: "+u.String())
+			out++
+		}
+	}
+	if out > 0 {
+		fmt.Fprintf(os.Stderr, "scope: %d uses outside the scope (docs/scope-table.md)\n", out)
+	}
+	if len(r.Diffs) > 0 || missed > 0 || r.IRErr != nil || len(r.IRDiffs) > 0 || out > 0 {
 		os.Exit(1)
 	}
 }
@@ -155,6 +167,8 @@ type vgResult struct {
 	IRDiffs    []string
 	IRCompared int
 	IRErr      error
+	// The uses outside MUGEN 1.1's documentation in the character's own files (vg_scope.go)
+	Scope []vgScopeUse
 }
 
 // vgRun compiles one character with IKEMEN GO's compiler, decodes it and checks the decode by encoding
@@ -201,6 +215,13 @@ func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 	cl := &sys.chars[pn][0].cmd[pn]
 	r.Diffs, r.Compared = vgRoundTrip(states, cl, pool, &back)
 	r.IR, r.IRStats, r.IRDiffs, r.IRCompared, r.IRErr = vgIRRoundTrip(states, cl, pool, &back)
+	if r.IRErr == nil {
+		var irc ir.Character
+		if err := json.Unmarshal(r.IR, &irc); err != nil {
+			return nil, fmt.Errorf("ir: %w", err)
+		}
+		r.Scope = vgScopeCheck(&irc)
+	}
 	if mutate {
 		r.Tally = vgMutate(states, pool, &back)
 	}

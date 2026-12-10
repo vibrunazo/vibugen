@@ -1349,6 +1349,27 @@ var vgMugenTrigs = map[string][]string{
 	"WinTime":           {},
 }
 
+// vgScopeStates: a key outside MUGEN 1.1's documentation -> its state, "in", "out" or "open" (scopeNotes in cut/gen/scope.go; docs/scope-table.md). A key with none is outside the scope.
+var vgScopeStates = map[string]string{
+	"ctrl:reversaldef":                "open",
+	"param:afterimage.ignorehitpause": "in",
+	"param:explod.velocity":           "open",
+	"param:hitdef.sprpriority":        "open",
+	"param:parentvaradd.sysfvar(n)":   "open",
+	"param:parentvaradd.sysvar(n)":    "open",
+	"param:parentvarset.sysfvar(n)":   "open",
+	"param:parentvarset.sysvar(n)":    "open",
+	"param:varadd.sysfvar(n)":         "open",
+	"param:varadd.sysvar(n)":          "open",
+	"param:varset.sysfvar(n)":         "open",
+	"param:varset.sysvar(n)":          "open",
+	"param:velmul.z":                  "open",
+	"param:velset.z":                  "open",
+	"trig:projcontact":                "in",
+	"trig:projguarded":                "in",
+	"trig:projhit":                    "in",
+}
+
 // vgMugenParams: each controller MUGEN 1.1 documents -> its documented parameters.
 var vgMugenParams = map[string][]string{
 	"AfterImage":         {"framegap", "length", "paladd", "palbright", "palcolor", "palcontrast", "palinvertall", "palmul", "palpostbright", "time", "timegap", "trans"},

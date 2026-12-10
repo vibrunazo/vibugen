@@ -356,6 +356,19 @@ func namesGo(names map[string]trigName, ctrls []ctrl, md *mugenDocs, discr map[s
 		}
 		b.WriteString("},\n")
 	}
+	b.WriteString("}\n\n// vgScopeStates: a key outside MUGEN 1.1's documentation -> its state, \"in\", \"out\" or \"open\" " +
+		"(scopeNotes in cut/gen/scope.go; docs/scope-table.md). A key with none is outside the scope.\n" +
+		"var vgScopeStates = map[string]string{\n")
+	var states []string
+	for k, n := range scopeNotes {
+		if n.state != "" {
+			states = append(states, k)
+		}
+	}
+	sort.Strings(states)
+	for _, k := range states {
+		fmt.Fprintf(&b, "\t%q: %q,\n", k, scopeNotes[k].state)
+	}
 	b.WriteString("}\n\n// vgMugenParams: each controller MUGEN 1.1 documents -> its documented parameters.\n" +
 		"var vgMugenParams = map[string][]string{\n")
 	var ck []string

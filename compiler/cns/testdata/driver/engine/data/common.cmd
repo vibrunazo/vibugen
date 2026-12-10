@@ -15,3 +15,10 @@ time = 1
 name = "menu"
 command =
 time = 1
+
+; IKEMEN GO's own button and setting, as the release's tag commands use: the configuration's, never a scope failure
+[Command]
+name = "vg tag"
+command = d
+time = 1
+buffer.hitpause = 0

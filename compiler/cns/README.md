@@ -121,6 +121,13 @@ and exits non-zero on any difference. `-ir` writes the IR. `-irmutate` changes o
 time and counts what the bytes catch. `-out` writes the decoded character as JSON;
 `-text` writes it as text, one s-expression per value.
 
+It also checks the character's scope (`vg_scope.go`; `docs/scope-table.md`, "Scope states"): each use, in the
+character's own files, of something MUGEN 1.1 does not document is printed to stderr with its file, line and key.
+`scope: open, a warning:` for a key still open; `scope: outside MUGEN 1.1's documentation:` for any other, which
+makes the run exit non-zero. What the configuration adds and the stand-in for `stcommon` are not checked. The states
+are generated from `scopeNotes` in `cut/gen/scope.go`: an owner's answer changes a state there, then the generator is
+run again.
+
 ## What the decoder keeps
 
 Everything IKEMEN GO stores for a CNS character's states, in its order:

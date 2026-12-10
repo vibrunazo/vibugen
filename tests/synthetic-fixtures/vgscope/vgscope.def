@@ -1,0 +1,16 @@
+; A clean-room fixture character for the scope check (compiler/cns/vg_scope.go), written for vibugen. It compiles
+; in IKEMEN GO and is never run. Its sprites and sounds (clean.sff, clean.snd) are drawn in code by compiler/fixtures.
+[Info]
+name = "vgscope"
+displayname = "vgscope"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgscope.cmd
+cns = vgscope.cns
+st = vgscope.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgscope.air
+sound = clean.snd

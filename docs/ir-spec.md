@@ -392,9 +392,11 @@ Read, not run: everything else in this file, in particular:
 ## 12. Open
 
 - **Scope decisions** that `scope-table.md` lists as open: keys that MUGEN characters write and MUGEN 1.1 does not
-  document.
-- **The loud failure** on a use outside the scope (plan 6.2 item 3), once the open scope decisions are answered. It
-  checks the character's own files only: what the configuration adds (origin `configuration`) and the run's
-  stand-in (`overlay`) are vibugen's to answer for, and never a scope failure. IKEMEN GO's keys in the
-  configuration's commands stay marked as IKEMEN GO's.
+  document. The loud failure on a use outside the scope (plan 6.2 item 3) is built (`compiler/cns/vg_scope.go`):
+  each use, in the character's own files (origin `character`), of what the IR marks `IkemenOnly`, of a parameter a
+  MUGEN controller's key lines write beyond MUGEN's, of IKEMEN GO's `p2,` redirect, or of a command setting beyond
+  MUGEN's, gets a key whose state is data (`scope-table.md`, "Scope states"). An open key is a warning with file
+  and line; a key with no state fails the compile. What the configuration adds (origin `configuration`) and the
+  run's stand-in (`overlay`) are vibugen's to answer for and are not checked; IKEMEN GO's keys in the
+  configuration's commands stay marked as IKEMEN GO's in the IR.
 - **Constants** are not in the IR: section 2 says how they are built. They are Milestone 1a's.

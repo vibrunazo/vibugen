@@ -353,20 +353,39 @@ func yes(b bool) string {
 	return ""
 }
 
-// scopeNotes are the decisions the generated scope table cannot make on names alone, with their reasons.
-// Keys: "ctrl:<key>", "param:<controller key>.<parameter key>" or "trig:<MUGEN name, lower case>". A note that
-// starts with "Open" is a decision still to be made; the table lists those apart.
-var scopeNotes = map[string]string{
-	"param:afterimage.ignorehitpause": "In scope: `ignorehitpause` is a key every MUGEN controller takes (docs/cns.html). IKEMEN GO's AfterImage also stores it as a parameter of its own.",
-	"ctrl:varset":                     "`var(n) = ...` and `fvar(n) = ...` are in scope: MUGEN 1.1 documents them as VarSet's alternate syntax (VarAdd, ParentVarSet and ParentVarAdd likewise). `sysvar(n) = ...` and `sysfvar(n) = ...` in the same form are open: not documented, though IKEMEN GO reads them.",
-	"ctrl:playsnd":                    "`volume` is in scope: MUGEN 1.1's documentation names it as the key used before version 1.0 RC8, ignored since. IKEMEN GO applies it for every character (`docs/ikemen-vs-mugen.md`).",
-	"ctrl:reversaldef":                "Open, put to the owner: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.",
-	"param:velset.z":                  "Open, put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.",
-	"param:velmul.z":                  "Open, put to the owner: as VelSet's `z`.",
-	"trig:const":                      "Any other name compiles to a lookup in the character's constants (`expValue`'s default case, `const_constants`): MUGEN's names in the column before have no case of their own and go through that lookup.",
-	"trig:projcontact":                "In scope. No token of its own: `expValue`'s default case reads `projcontact`, with or without an id after it, and compiles it to `ProjContactTime` (compiler.go, the old-syntax exception).",
-	"trig:projguarded":                "In scope, as ProjContact: compiled to `ProjGuardedTime`.",
-	"trig:projhit":                    "In scope, as ProjContact: compiled to `ProjHitTime`.",
+// scopeNote is a decision the generated scope table cannot make on names alone, with its reason.
+type scopeNote struct {
+	// The key's state: "in" (in the scope), "out" (outside it) or "open" (still to be decided, by the owner). Empty
+	// for a note that decides nothing. A key outside MUGEN 1.1's documentation with no state is outside the scope.
+	state string
+	note  string
+}
+
+// scopeNotes: keys "ctrl:<key>", "param:<controller key>.<parameter key>", "trig:<name, lower case>[.<argument>]",
+// "redirect:<keyword>", "cmdkey:<symbol>" or "cmdset:<key>". On a controller MUGEN documents, a "ctrl:" state is the
+// state of its parameters beyond MUGEN's. The compiler warns on an open key and fails on a use outside the scope
+// (vgScopeStates, generated from these); answering an open decision changes its state here, not the compiler.
+var scopeNotes = map[string]scopeNote{
+	"param:afterimage.ignorehitpause": {"in", "In scope: `ignorehitpause` is a key every MUGEN controller takes (docs/cns.html). IKEMEN GO's AfterImage also stores it as a parameter of its own."},
+	"ctrl:varset":                     {"", "`var(n) = ...` and `fvar(n) = ...` are in scope: MUGEN 1.1 documents them as VarSet's alternate syntax (VarAdd, ParentVarSet and ParentVarAdd likewise). `sysvar(n) = ...` and `sysfvar(n) = ...` in the same form are open: not documented, though IKEMEN GO reads them."},
+	"ctrl:playsnd":                    {"", "`volume` is in scope: MUGEN 1.1's documentation names it as the key used before version 1.0 RC8, ignored since. IKEMEN GO applies it for every character (`docs/ikemen-vs-mugen.md`)."},
+	"ctrl:reversaldef":                {"open", "Open, put to the owner: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`."},
+	"param:velset.z":                  {"open", "Open, put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key."},
+	"param:velmul.z":                  {"open", "Open, put to the owner: as VelSet's `z`."},
+	"param:varset.sysvar(n)":          {"open", "Open, put to the owner: `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it."},
+	"param:varset.sysfvar(n)":         {"open", "Open, put to the owner: `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it."},
+	"param:varadd.sysvar(n)":          {"open", "Open, put to the owner: `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it."},
+	"param:varadd.sysfvar(n)":         {"open", "Open, put to the owner: `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it."},
+	"param:parentvarset.sysvar(n)":    {"open", "Open, put to the owner: `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it."},
+	"param:parentvarset.sysfvar(n)":   {"open", "Open, put to the owner: `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it."},
+	"param:parentvaradd.sysvar(n)":    {"open", "Open, put to the owner: `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it."},
+	"param:parentvaradd.sysfvar(n)":   {"open", "Open, put to the owner: `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it."},
+	"param:explod.velocity":           {"open", "Open, put to the owner: IKEMEN GO reads `velocity` where MUGEN 1.1 documents `vel` (compiler_functions.go, \"vel or velocity\"); `kfm` and Bola write it."},
+	"param:hitdef.sprpriority":        {"open", "Open, put to the owner: IKEMEN GO reads `sprpriority` as `p1sprpriority`, which MUGEN 1.1 documents, when that is not written (as DOS MUGEN spelled it, by IKEMEN GO's comment); Candy Vegetto writes it."},
+	"trig:const":                      {"", "Any other name compiles to a lookup in the character's constants (`expValue`'s default case, `const_constants`): MUGEN's names in the column before have no case of their own and go through that lookup."},
+	"trig:projcontact":                {"in", "In scope. No token of its own: `expValue`'s default case reads `projcontact`, with or without an id after it, and compiles it to `ProjContactTime` (compiler.go, the old-syntax exception)."},
+	"trig:projguarded":                {"in", "In scope, as ProjContact: compiled to `ProjGuardedTime`."},
+	"trig:projhit":                    {"in", "In scope, as ProjContact: compiled to `ProjHitTime`."},
 }
 
 // What MUGEN 1.1's documentation says in prose about a controller's parameters (docs/sctrls.html), applied in this
@@ -504,9 +523,9 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 			}
 		}
 		sort.Strings(unread)
-		note := scopeNotes["ctrl:"+c.Key]
+		note := scopeNotes["ctrl:"+c.Key].note
 		for _, k := range extra {
-			if n := scopeNotes["param:"+c.Key+"."+k]; n != "" {
+			if n := scopeNotes["param:"+c.Key+"."+k].note; n != "" {
 				note = strings.TrimSpace(note + " `" + k + "`: " + n)
 			}
 		}
@@ -617,11 +636,11 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 			resText = h
 		}
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s |\n", name, opsText, resText,
-			strings.Join(extra, ", "), strings.Join(unread, ", "), scopeNotes["trig:"+t])
+			strings.Join(extra, ", "), strings.Join(unread, ", "), scopeNotes["trig:"+t].note)
 	}
 	for _, k := range []string{"projcontact", "projguarded", "projhit"} {
 		if md.trigs[k] != "" {
-			fmt.Fprintf(&b, "| %s |  | %s |  |  | %s |\n", md.trigs[k], trigTypeByHand[k], scopeNotes["trig:"+k])
+			fmt.Fprintf(&b, "| %s |  | %s |  |  | %s |\n", md.trigs[k], trigTypeByHand[k], scopeNotes["trig:"+k].note)
 		}
 	}
 	// the type of each argument of the triggers that take a keyword argument
@@ -651,15 +670,27 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 	fmt.Fprintf(&b, "\nRedirect keywords, MUGEN's (in scope): %s. IKEMEN GO's only: %s.\n\n", strings.Join(rdIn, ", "), strings.Join(rdOnly, ", "))
 	fmt.Fprintf(&b, "Tokens of the expression grammar, not triggers: %s (`ir-spec.md`).\n\n", strings.Join(gram, ", "))
 	fmt.Fprintf(&b, "Trigger tokens that are IKEMEN GO's only (%d): %s.\n", len(tonly), strings.Join(tonly, ", "))
-	var open []string
+	var open, decided []string
 	for k, n := range scopeNotes {
-		if strings.HasPrefix(n, "Open") {
-			open = append(open, "- `"+k+"`: "+strings.TrimLeft(strings.TrimPrefix(n, "Open"), ":, "))
+		switch n.state {
+		case "open":
+			open = append(open, "- `"+k+"`: "+strings.TrimLeft(strings.TrimPrefix(n.note, "Open"), ":, "))
+		case "in", "out":
+			decided = append(decided, "- `"+k+"`: "+n.state)
 		}
 	}
 	sort.Strings(open)
+	sort.Strings(decided)
+	fmt.Fprintf(&b, "\n## Scope states\n\nA use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is "+
+		"checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, "+
+		"`param:<controller>.<parameter>`, `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, "+
+		"in lower case but for command symbols; on a controller MUGEN documents, a `ctrl:` state is the state of its "+
+		"parameters beyond MUGEN's. A key with no state is outside the scope, and the compile fails, naming the file "+
+		"and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in "+
+		"adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer "+
+		"changes a state there.\n\nDecided:\n\n%s\n", strings.Join(decided, "\n"))
 	fmt.Fprintf(&b, "\n## Open decisions\n\nKeys outside MUGEN 1.1's documentation that IKEMEN GO compiles and that MUGEN characters write. "+
-		"Until each is decided, the table above counts it as IKEMEN GO's only.\n\n%s\n", strings.Join(open, "\n"))
+		"Until each is decided, a character that uses one compiles with a warning.\n\n%s\n", strings.Join(open, "\n"))
 	return b.String()
 }
 

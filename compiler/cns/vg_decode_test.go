@@ -40,7 +40,7 @@ func TestMain(m *testing.M) {
 			vgAssets(def, dir, eng)
 		}
 		c := vgChildOut{Overlay: eng.Overlay(), Character: r.Character, Stats: r.Stats, Diffs: r.Diffs, Compared: r.Compared, Tally: r.Tally,
-			IRDiffs: r.IRDiffs, IRCompared: r.IRCompared, IRStats: r.IRStats, IR: r.IR}
+			IRDiffs: r.IRDiffs, IRCompared: r.IRCompared, IRStats: r.IRStats, IR: r.IR, Scope: r.Scope}
 		if r.IRErr != nil {
 			c.IRErr = r.IRErr.Error()
 		} else {
@@ -76,6 +76,7 @@ type vgChildOut struct {
 	IRStats    *vgLowerStats
 	IRTally    map[string]*vgIRTally
 	IR         json.RawMessage
+	Scope      []vgScopeUse
 }
 
 // vgPinEnv is the configuration the checks run under: the oracle's pin (oracle/config/config.ini) over IKEMEN GO's
@@ -209,8 +210,8 @@ func TestFixtureRT(t *testing.T) {
 			t.Errorf("mutation %q never applied", kind)
 		}
 	}
-	// the fixture's command, then the three of the configuration's common command file
-	if cs := r.Character.Commands; len(cs) != 4 || string(cs[1].Name) != "vg common" {
+	// the fixture's command, then the four of the configuration's common command file
+	if cs := r.Character.Commands; len(cs) != 5 || string(cs[1].Name) != "vg common" {
 		t.Errorf("%d commands", len(cs))
 	}
 	s := vgStateOf(t, r.Character, 200)
@@ -412,11 +413,18 @@ func TestAttachRefuses(t *testing.T) {
 // The oracle's synthetic fixture characters (tests/synthetic-fixtures) compile under the checks' configuration with
 // the round trip, the IR's round trip and every mutation caught. ord supplies its own stcommon beside it.
 func TestSyntheticFixtures(t *testing.T) {
-	for _, n := range []string{"ops", "fx", "ord", "vghelper", "vgmove", "vghit", "vgproj", "vgpal", "vgsnd", "vgtrade", "vgdraw", "vgthrow"} {
+	for _, n := range []string{"ops", "fx", "ord", "vghelper", "vgmove", "vghit", "vgproj", "vgpal", "vgsnd", "vgtrade", "vgdraw", "vgthrow", "vgscope"} {
 		t.Run(n, func(t *testing.T) {
 			r := vgCompile(t, filepath.Join("..", "..", "..", "tests", "synthetic-fixtures", n, n+".def"))
 			if len(r.Character.States) == 0 {
 				t.Errorf("no states")
+			}
+			// written for MUGEN 1.1's scope, all but ops (the spike's, which reaches IKEMEN GO's opcodes), ord (probe
+			// 14's, which reads the third axis: VelSet's z, open, and the triggers Vel z and Pos z) and vgscope
+			for _, u := range r.Scope {
+				if n != "ops" && n != "ord" && n != "vgscope" {
+					t.Errorf("scope: %s %s", u.State, u)
+				}
 			}
 		})
 	}
