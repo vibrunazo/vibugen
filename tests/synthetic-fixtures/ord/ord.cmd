@@ -1,5 +1,5 @@
-; A blank [Remap] entry (c) and one that remaps (x is read as y). vgc and vgx are this fixture's commands; the
-; configuration's common command file gives the others the tracer reads.
+; A blank [Remap] entry (c) and one that remaps (x is read as y). vgc and vgx are this fixture's commands, and a is
+; the one the tracer reads for the Pause runs (the configuration's own "a" is blank, so it never completes).
 [Remap]
 c =
 x = y
@@ -12,4 +12,9 @@ time = 1
 [Command]
 name = "vgx"
 command = x
+time = 1
+
+[Command]
+name = "a"
+command = a
 time = 1

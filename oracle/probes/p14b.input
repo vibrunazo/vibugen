@@ -1,0 +1,8 @@
+# Probe 14, run b (p14-fixtures.md): the base run plus P2 a on record 55, inside the pause's endcmdbuftime.
+seed 12345
+pmtime 0
+frames 120
+5 p1 c      # c, blanked in [Remap]
+8 p1 x      # x, which [Remap] reads as y
+11 p1 y     # y
+55 p2 a

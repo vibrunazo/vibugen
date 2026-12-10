@@ -91,6 +91,27 @@ players. Ticks are the trace's.
     the trace's `pausetime` says how long each is held. The changed-input runs are designed from this run's pause
     window, with their answers written below before they run.
 
+## The Pause crossed by a changed input
+
+Written after the base run, before the changed runs. The base run showed the pause on ticks 31 to 60, `pausetime`
+30 down to 1 for every entity. `ord` was then given a command `a` of its own (`ord.cmd`): the configuration's `a` is
+a blank command, which never completes, so the tracer's `a` column could not show a press. The base run is repeated
+with it, and must still give the answers above.
+
+Read in IKEMEN GO's source (system.go 2836-2855; char.go 13286-13312; input.go `Command.Step`):
+- The Pause buffers its time on tick 30; on tick 31 the pause timer starts at 30, before the characters act, and it
+  counts down at the start of each tick after. So during tick t the timer is 61 - t, the trace's `pausetime`.
+- Commands are stepped every tick, paused or not (tick-spec section 3). A command's buffer stops counting down only
+  where the pause timer is at most `endcmdbuftime` (here ticks 51 to 60) and the character cannot act; then a
+  completed command also gets one tick more. `a` has `buffer.time` 1 and IKEMEN GO's default `buffer.pauseend` on.
+
+| Run | Press | Expected |
+|---|---|---|
+| a | P2 `a` on record 40: pause timer 21, outside the window | first difference on tick 40, P2's `a`; `a` is 1 on tick 40 only |
+| b | P2 `a` on record 55: pause timer 6, inside the window | first difference on tick 55, P2's `a`; `a` is 1 on ticks 55 to 61, the first tick after the pause included |
+
+Neither press changes anything else: the held states do not run, and nothing reads `a`.
+
 ## Result
 
-To be written after the run.
+To be written after the runs.
