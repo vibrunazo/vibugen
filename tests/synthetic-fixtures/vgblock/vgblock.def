@@ -1,0 +1,16 @@
+; A synthetic fixture character for the oracle (Milestone 1a step 4, probe 29: oracle/probes/p29-blocks.md), written
+; for vibugen. Its state's controllers run as blocks do in IKEMEN GO: a false trigger, persistence, VarAdd, a
+; ChangeState into the state that is running, with a controller after it. No sprites: its one animation's elements
+; name sprite -1,-1.
+[Info]
+name = "vgblock"
+displayname = "vgblock"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgblock.cmd
+cns = vgblock.cns
+st = vgblock.cns
+stcommon = common1.cns
+anim = vgblock.air

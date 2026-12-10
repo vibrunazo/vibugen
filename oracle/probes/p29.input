@@ -1,0 +1,4 @@
+# Probe 29 (p29-blocks.md): no input; the fixture vgblock runs its rows by itself in state 1000.
+seed 12345
+pmtime 0
+frames 170
