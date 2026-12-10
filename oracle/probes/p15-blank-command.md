@@ -47,5 +47,9 @@ with a character's command (`recovery`, `holdfwd`, `holdback`, `holdup`, `holddo
 
 What the blank ones do change is what compiles: the compiler refuses a `command` trigger naming a command that does
 not exist ("Command doesn't exist"), and under the pin these 16 names always exist. A character that reads
-`command = "holdfwd"` without defining it compiles under the pin, and the trigger is always false. Read in
-compiler.go, not run here.
+`command = "holdfwd"` without defining it compiles under the pin, and the trigger is always false.
+
+That refusal has been run, by accident: `TestSyntheticFixtures` compiles `ord` under the pin in the tests' engine
+folder of ours, whose `common.cmd` at first defined only `vg common`. From f450ee4 the compile of `ord` failed with
+"ord.cns:412: Command doesn't exist: menu", until bac6ac3 gave that file a blank `menu` (and `recovery`) as the
+release has.
