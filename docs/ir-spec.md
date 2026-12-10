@@ -361,8 +361,9 @@ reads it), and its origin: `character` for the command file the character's `.de
 configuration's common command files. The compiler joins those files into one text before it reads them; the patch
 (edit 6) records where each file starts, so each line is the file's own. A setting is written if its key line is
 there: `steptime`, `autogreater` and `buffer.*` are told apart from IKEMEN GO's defaults that way. Under the pin the
-release's `data/common.cmd` adds 18 commands to every character: 12 more ways to names a character usually has (one of
-them, `recovery`, a blank command) and 6 names of its own, on IKEMEN GO's keys `d`, `w` and `m`. They are the
+release's `data/common.cmd` adds 18 commands to every character: 12 more ways to names a character usually has, and 6
+names of its own. 16 of them are blank, which never match (probe 15) but make their names exist for the `command`
+trigger; `TagShiftBack` and `TagShiftFwd` are on IKEMEN GO's keys `d` and `w`. They are the
 configuration's: the scope of a character is checked on its own files only (section 12).
 
 **Checks.** The decoder rebuilds IKEMEN GO's command list from its commands and compares it whole with the compiled
