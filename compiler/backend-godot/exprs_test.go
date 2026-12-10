@@ -638,18 +638,21 @@ func TestExprsFourWay(t *testing.T) {
 		}
 		t.Errorf("IKEMEN GO's run: %s", b)
 	}
-	// how many expressions give one result on every scenario: those the scenarios could not tell apart
-	constant := 0
+	// how many distinct results each expression gives over its scenarios: one means the scenarios could not tell
+	// the expression apart from a constant
+	constant, distinct := 0, 0
 	for ei := range fw.xs {
-		first, same := fw.ikemen[[2]int{ei, 0}], true
-		for si := 1; si < len(fw.scs[fw.xs[ei].Char]); si++ {
-			same = same && fw.ikemen[[2]int{ei, si}] == first
+		seen := map[string]bool{}
+		for si := 0; si < len(fw.scs[fw.xs[ei].Char]); si++ {
+			seen[fw.ikemen[[2]int{ei, si}]] = true
 		}
-		if same {
+		distinct += len(seen)
+		if len(seen) == 1 {
 			constant++
 		}
 	}
-	t.Logf("%d expressions on %d runs; %d of them give one result on every scenario", len(fw.xs), len(fw.ikemen), constant)
+	t.Logf("%d expressions on %d runs, %d distinct results; %d expressions give more than one, %d one result on "+
+		"every scenario", len(fw.xs), len(fw.ikemen), distinct, len(fw.xs)-constant, constant)
 	diffs, refused, plainNaN := fw.godotArms(t, godot, fw.files)
 	t.Logf("left out of the plain and fallback arms: %d runs of the expressions the backend refuses", refused)
 	t.Logf("the plain form differs on %d runs of vgnan, the fixture made to give NaN:", len(plainNaN))
