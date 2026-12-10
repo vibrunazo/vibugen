@@ -112,6 +112,36 @@ Read in IKEMEN GO's source (system.go 2836-2855; char.go 13286-13312; input.go `
 
 Neither press changes anything else: the held states do not run, and nothing reads `a`.
 
-## Result
+## Result (run 2026-12-10, stock IKEMEN GO v1.0.0, pin `1c6351b619a9825b`)
 
-To be written after the runs.
+**Every expected answer held**, in the base run, in its repeat with `a` added, and in both changed runs.
+`p14-check.py` checks the base trace against items 1 to 11 (`python oracle/probes/p14-check.py <out>/p14.trace`):
+36 checks, none failed. In short:
+1. `stcommon` beside the character is the one used: `var(50) = 7` and state 1000 from tick 0.
+2. `&&` in a controller evaluates both sides (`var(1) = 2`, `var(11) = 12`, `var(2) = 5`); between trigger lines
+   it stops (`var(4) = 0`).
+3. The first Statedef header exits early (`var(5) = 0`); the later one does not (`var(7) = 8` from tick 20).
+4. A repeated parameter keeps its first value (111).
+5. Nested redirects chain left to right over three entities (P1 20, 22, 10; P2 10, 12, 20), and read 0 where a
+   value is not yet set on tick 0.
+6. The run order: a player reads the helper that runs before it already moved, and the one that runs after it not
+   yet; helper 10 reads its parent's counter as t, helper 11 as t + 1.
+7. The state change from -2 runs 1001 on tick 20 at time 0, and 1000 does not run on that tick.
+8. `AnimElemTime` around the loop is the table above: on the first tick of each later pass through the loop's
+   first element it reads the loop time (6), so `AnimElem = 2` is true on tick 4 only. Elecbyte's documentation
+   says the same of MUGEN: `AnimElemTime` does not trigger on the first tick of a second or later loop of an
+   animation with a finite loop time. No difference.
+9. `VelSet z`: `vel z` 0.5, `pos z` 0 throughout, z being off on this stage.
+10. The blank `[Remap]` entry leaves `c` pressable (`var(51)` 1 on tick 5), and `x = y` remaps (`vgx` on tick 11, not
+    8). `docs/ikemen-vs-mugen.md` now records it as run.
+11. The pause holds every entity on ticks 31 to 60, `pausetime` 30 down to 1.
+
+The changed runs, against the repeated base run:
+
+| Run | First difference | Lines that differ |
+|---|---|---|
+| a | tick 40, P2, `cmds` `00000` to `00100` | that one line: `a` is 1 on tick 40 only |
+| b | tick 55, P2, `cmds` `00000` to `00100` | ticks 55 to 61, P2's `cmds` only: `a` is 1 through the pause's end and one tick after |
+
+So, with probe 3, **a changed input first differs at the tick named in advance through a Pause too**, and a command
+completed inside `endcmdbuftime` stays buffered until the pause ends.

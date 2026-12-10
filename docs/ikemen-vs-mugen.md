@@ -68,4 +68,5 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   `[Remap]` entry left blank makes that button impossible to press.
 - **IKEMEN GO:** the compiler maps a button only when the entry names one (`compiler.go`, the `[Remap]` reading); a
   blank entry is read as no entry, so the button keeps its own mapping and can be pressed. Run in the cut compiler
-  (`vg_commands_test.go`, `TestMugenCommandRemap`: `c =` leaves `c` as `c`); not run in the engine.
+  (`vg_commands_test.go`, `TestMugenCommandRemap`: `c =` leaves `c` as `c`) and in the engine (probe 14: a command
+  on `c`, with `c =` in `[Remap]`, is true on the tick `c` is pressed).
