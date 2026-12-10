@@ -24,12 +24,21 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   run. Run: in probe 3 the kamehameha's SuperPause runs on tick 340, and P2's pause time is 32 on tick 341
   (`docs/tick-spec.md` section 2).
 
-## A comparison with an undefined value is not undefined
+## Most operators read an undefined value as 0
 
-- **Elecbyte** (`docs/trigger.html`): a trigger redirected to a destination that does not exist returns bottom.
-  By Elecbyte's rule bottom carries through the expression, so `enemy(1), life = 0` in a two-player match is bottom,
-  and a trigger with it never fires.
-- **IKEMEN GO:** the redirect gives undefined, but `=` (like arithmetic) reads undefined as 0. So
-  `enemy(1), life = 0` is **true**, and `enemy(1), life + 1` is 1. Range checks, `!` and `abs` keep undefined.
-  Run: probe 11 (`oracle/probes/p11-disputed.md`), on stock IKEMEN GO and the headless build. This is the plan's
-  first named difference (6.2).
+- **Elecbyte** (`docs/cns.html`, the section on bottom): bottom anywhere in an expression makes the whole expression
+  bottom. The one exception is the branch that `IfElse` or `Cond` does not return. A trigger whose condition is
+  bottom never fires. A trigger redirected to a destination that does not exist returns bottom (`docs/trigger.html`).
+  So `enemy(1), life = 0` in a two-player match is bottom.
+- **IKEMEN GO:** the redirect gives undefined, IKEMEN GO's bottom, but most operators read undefined as 0, or false:
+  - read as 0: `+ - * / % **` (undefined as dividend or base), `= != < > <= >=`, `& | ^`, and `&& || ^^` in a
+    CNS controller. So `enemy(1), life = 0` is **true**, and `enemy(1), life + 1` is 1;
+  - unary `-` gives 0, and `~` gives -1;
+  - kept: range checks (with `=` or `!=`), `!`, and every MUGEN function (`abs`, `acos`, `asin`, `atan`, `ceil`,
+    `cos`, `exp`, `floor`, `ln`, `log`, `sin`, `tan`);
+  - created: `/` and `%` with an undefined divisor divide by 0;
+  - `ifelse` and `cond` with an undefined condition give their third argument, where Elecbyte's rule gives bottom.
+  As Elecbyte writes, `IfElse` evaluates every argument and `Cond` only the one it returns.
+- Run: probes 11 and 12 (`oracle/probes/p11-disputed.md`, `oracle/probes/p12-operators.md`), on stock IKEMEN GO and
+  the headless build. This is the plan's first named difference (6.2). The Elecbyte side is read in its
+  documentation, not run in MUGEN.

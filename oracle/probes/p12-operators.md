@@ -256,3 +256,42 @@ Both engines should agree: the headless trace's `T`, `E`, `P` and `V` lines equa
 | | set-up | `var(302)` | 2147483647 | |
 | | set-up | `var(303)` | 9 | |
 | | set-up | `var(304)` | 0 | |
+
+## Result (run 2026-12-10, headless build and stock, identical)
+
+The fixture loaded with no sprite file. Both players were in state 1000 from tick 140, and `check` compared ticks 141
+to 169.
+
+**Every row held, on both engines: 129 rows and 5 set-up variables, for P1 and P2, on all 29 ticks.** Stock's `T`,
+`E`, `P` and `V` lines equal the headless run's. The pins were `e5bce10ed22060cc` (headless) and `38fee0f2a1c05447`
+(stock). The trace is not stored: its `V` lines are 1,200 characters wide, and the table above is its content.
+
+`check` was itself checked: with three expectations changed it reported all three. The changes were `U + 5` = 6,
+`ifelse` under one type (P1 1.5), and `var(303)` = 0 (a lazy `ifelse`).
+
+Some values, P1 / P2 on tick 160, from the trace:
+
+| Row | Expression | `fvar`, `var` |
+|---|---|---|
+| 106, 107 | `U / 5`, `5 / U` | 0, 1 (the value 0); 0, 0 (undefined) |
+| 110, 111 | `U ** 5`, `5 ** U` | 0, 1; 1, 0 |
+| 136, 137 | `-U`, `~U` | 0, 1; -1, 0 |
+| 198 | `ifelse(teamside = 1, 3, 5.0) / 2` | 1 / 2.5 |
+| 207 | `(var(302) + 1) / 2` | -1073741824 |
+| 213 | `enemy, exp(vel x)` | 20.085537 / 2.71828175: the caller's |
+| 225 | `enemy, cond(1, vel x, 0)` | 1 / 3: the enemy's |
+| `var(303)`, `var(304)` | after `ifelse(1, 5, var(303) := 9)` and `cond(1, 5, var(304) := 9)` | 9, 0 |
+
+What follows for the IR (step 3c), run for these cases:
+- Every operator and function a MUGEN character can write has its undefined rule settled by a run:
+  - read as 0 (or false) by `+ - * / % **` (as dividend and base), the comparisons, `& | ^`, and `&& || ^^` in a CNS
+    controller;
+  - `-U` is 0 and `~U` is -1;
+  - kept by range checks, `!` and every function;
+  - created by `/` and `%` with an undefined divisor.
+- A result's type follows the types of its operands, and for `ifelse` the type of the branch taken. Each float
+  operation rounds to float32. Int addition wraps at 32 bits.
+- `ifelse` evaluates every argument. `cond` evaluates only the branch it takes, and an undefined condition takes the
+  third argument in both.
+- After a redirect, every MUGEN function but `cond` reads its arguments in the caller. `cond` reads them in the
+  redirect's target. Either way, a target that does not exist makes the whole redirected term undefined.
