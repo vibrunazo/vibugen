@@ -62,6 +62,7 @@ tr -d '\r' < "$SRC/src/resources/defaultConfig.ini" > "$CNS/defaultConfig.ini"
 for try in 1 2 3 4 5; do
   ( cd "$HERE/shake" && find "$CNS" -maxdepth 1 -name '*.go' ! -name 'vg_*' -exec go run golang.org/x/tools/cmd/goimports -w {} + ) && break
   [ "$try" = 5 ] && { echo "goimports failed 5 times" >&2; exit 1; }
+  echo "goimports could not write a file (held by another program?): trying again ($try of 5 failed)"
   sleep 3
 done
 cd "$CNS/.."

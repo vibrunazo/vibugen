@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -261,4 +262,41 @@ func TestDriverPin(t *testing.T) {
 		t.Errorf("stc, whose stcommon is found as CNS: state 9001 %v, 9300 %v; overlay %s",
 			vgHasState(r.Character, 9001), vgHasState(r.Character, 9300), r.Overlay)
 	}
+}
+
+// The layering against the engine's own. IKEMEN GO rewrites the configuration file it runs with, with every setting
+// as it merged them (oracle/run.sh). VG_ORACLE_RUN names an oracle run folder under the pin; the motif and the
+// [Common] lists the driver reads from the pin over IKEMEN GO's defaults must be those the engine wrote, read from the
+// engine's file alone. The run folder is not part of the repository, so without it the test is skipped.
+func TestDriverLayeringAgainstOracle(t *testing.T) {
+	run := os.Getenv("VG_ORACLE_RUN")
+	if run == "" {
+		t.Skip("VG_ORACLE_RUN: an oracle run folder made under the pin by oracle/run.sh")
+	}
+	pin, err := filepath.Abs("../../oracle/config/config.ini")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ours, err := vgReadEngine("", pin, "", nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(run, "vibugen", "config.ini"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine := vgEngineFrom(vgIni(string(b)))
+	for _, f := range []struct {
+		name      string
+		got, want any
+	}{
+		{"Motif", ours.Motif, engine.Motif}, {"States", ours.States, engine.States}, {"Cmd", ours.Cmd, engine.Cmd},
+		{"Const", ours.Const, engine.Const}, {"Air", ours.Air, engine.Air}, {"Fx", ours.Fx, engine.Fx},
+	} {
+		if !reflect.DeepEqual(f.got, f.want) {
+			t.Errorf("%s: the driver reads %q, the engine wrote %q", f.name, f.got, f.want)
+		}
+	}
+	t.Logf("Motif %s; States %v; Cmd %v; Const %v; Air %v; Fx %v", engine.Motif, engine.States, engine.Cmd,
+		engine.Const, engine.Air, engine.Fx)
 }

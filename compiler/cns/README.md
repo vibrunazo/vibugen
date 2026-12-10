@@ -106,9 +106,10 @@ show it:
   parse; the driver keeps its prefix. Under the pin the only common pack is the release's, checked by its hash; a
   failing pack would show in the engine's log.
 - **The configuration is read by the driver's own reader**, written from `config.go` (first value of a repeated key,
-  keys case-sensitive, a file key replacing the default of the same name) and tested on fixtures here, not run in the
-  engine. A dump of `[Common]` and the motif from the oracle under the pin, compared with the driver's, would show a
-  difference.
+  keys case-sensitive, a file key replacing the default of the same name). What the compile reads of it, the motif and
+  the `[Common]` lists, is checked against the engine's own merge, which IKEMEN GO writes back into the configuration
+  file of an oracle run: `TestDriverLayeringAgainstOracle` with `VG_ORACLE_RUN` set to a run folder
+  (`oracle/probes/p13-layering.md`). They agree under the pin. A configuration of another shape is read, not run.
 
 It always runs the round trip, and the IR's (lift, JSON, lower, encode: the same bytes from the IR's names alone),
 and exits non-zero on any difference. `-ir` writes the IR. `-irmutate` changes one name, kind or form of the IR at a

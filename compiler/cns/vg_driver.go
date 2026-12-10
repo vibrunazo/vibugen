@@ -136,7 +136,44 @@ func vgReadEngine(root, config, hashes string, drop []string, stcommon string) (
 			ini[sec][k] = v
 		}
 	}
-	e := &vgEngine{Root: root, Config: config, Hashes: hashes, Stcommon: stcommon}
+	e := vgEngineFrom(ini)
+	e.Root, e.Config, e.Hashes, e.Stcommon = root, config, hashes, stcommon
+	for _, d := range drop {
+		if !HasExtension(d, ".zss") {
+			return nil, fmt.Errorf("-drop-states %s: not a ZSS file; the overlay removes ZSS entries only", d)
+		}
+		k := -1
+		for i, v := range e.States {
+			if v == d {
+				k = i
+				break
+			}
+		}
+		if k < 0 {
+			return nil, fmt.Errorf("-drop-states %s: not in the configuration's States %v", d, e.States)
+		}
+		e.States = append(e.States[:k:k], e.States[k+1:]...)
+		e.Dropped = append(e.Dropped, d)
+	}
+	if stcommon != "" {
+		if HasExtension(stcommon, ".zss") {
+			return nil, fmt.Errorf("-stcommon %s: the stand-in must be a CNS file", stcommon)
+		}
+		if e.stcommonAbs, err = filepath.Abs(stcommon); err != nil {
+			return nil, err
+		}
+	}
+	if hashes != "" {
+		if e.hashesAbs, err = filepath.Abs(hashes); err != nil {
+			return nil, err
+		}
+	}
+	return e, nil
+}
+
+// vgEngineFrom reads the motif and the [Common] lists out of a merged configuration.
+func vgEngineFrom(ini map[string]map[string]string) *vgEngine {
+	e := &vgEngine{}
 	// a field is matched without case; the file's value was assigned last
 	for k, v := range ini["config"] {
 		if strings.EqualFold(k, "motif") && (e.Motif == "" || k != "Motif") {
@@ -169,37 +206,7 @@ func vgReadEngine(root, config, hashes string, drop []string, stcommon string) (
 			e.Fx = append(e.Fx, list...)
 		}
 	}
-	for _, d := range drop {
-		if !HasExtension(d, ".zss") {
-			return nil, fmt.Errorf("-drop-states %s: not a ZSS file; the overlay removes ZSS entries only", d)
-		}
-		k := -1
-		for i, v := range e.States {
-			if v == d {
-				k = i
-				break
-			}
-		}
-		if k < 0 {
-			return nil, fmt.Errorf("-drop-states %s: not in the configuration's States %v", d, e.States)
-		}
-		e.States = append(e.States[:k:k], e.States[k+1:]...)
-		e.Dropped = append(e.Dropped, d)
-	}
-	if stcommon != "" {
-		if HasExtension(stcommon, ".zss") {
-			return nil, fmt.Errorf("-stcommon %s: the stand-in must be a CNS file", stcommon)
-		}
-		if e.stcommonAbs, err = filepath.Abs(stcommon); err != nil {
-			return nil, err
-		}
-	}
-	if hashes != "" {
-		if e.hashesAbs, err = filepath.Abs(hashes); err != nil {
-			return nil, err
-		}
-	}
-	return e, nil
+	return e
 }
 
 // Overlay says what the run differs from its configuration in.
