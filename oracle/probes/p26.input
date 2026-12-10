@@ -1,0 +1,4 @@
+# Probe 26 (p26-throw-trade.md): no input; both vgthrows throw by themselves.
+seed 12345
+pmtime 0
+frames 220

@@ -1,0 +1,17 @@
+; A clean-room fixture character for the oracle (Milestone 0 step 4, two throws on one tick), written for vibugen.
+; Its sprites and sounds (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common states are IKEMEN
+; GO's own. vgthrow.cns says what it does.
+[Info]
+name = "vgthrow"
+displayname = "vgthrow"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgthrow.cmd
+cns = vgthrow.cns
+st = vgthrow.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgthrow.air
+sound = clean.snd

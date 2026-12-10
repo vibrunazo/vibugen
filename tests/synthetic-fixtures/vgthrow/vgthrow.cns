@@ -1,0 +1,125 @@
+; Constants: ordinary values, written for this fixture (as fx's).
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+
+; Both players, on the first tick they have control in round state 2: each moves to 25 from the centre on its own
+; side, facing the other, and throws on that tick, so the two throws meet in the same collision pass.
+[Statedef 280]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 280, entered]
+type = VarSet
+trigger1 = time = 0
+v = 59
+value = 1
+
+[State 280, close in]
+type = PosSet
+trigger1 = time = 0
+x = ifelse(teamside = 1, -25, 25)
+
+[State 280, the throw]
+type = HitDef
+trigger1 = time = 0
+attr = S, NT
+damage = 0
+pausetime = 0, 0
+sparkno = -1
+p1stateno = 281
+p2stateno = 282
+
+[State 280, missed]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; The thrower.
+[Statedef 281]
+type = S
+movetype = A
+physics = S
+ctrl = 0
+velset = 0, 0
+
+[State 281, done]
+type = ChangeState
+trigger1 = time = 20
+value = 0
+ctrl = 1
+
+; The thrown, put here by the other's throw.
+[Statedef 282]
+type = S
+movetype = H
+physics = N
+ctrl = 0
+velset = 0, 0
+
+[State 282, done]
+type = SelfState
+trigger1 = time = 20
+value = 0
+ctrl = 1
+
+[Statedef -2]
+
+[State -2, into the throw, once]
+type = ChangeState
+trigger1 = roundstate = 2 && ctrl && var(59) = 0
+value = 280

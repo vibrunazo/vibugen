@@ -1,6 +1,8 @@
-"""Count the generator's draws on each tick of a headless trace, from its G lines, and compare with probe 25's page.
+"""Count the generator's draws on each tick of a headless trace, from its G lines, and compare with a probe's list.
 
-    python oracle/probes/p25-check.py <out>/p25.trace [seed]
+    python oracle/probes/draw-count.py <out>/<probe>.trace <seed> <tick>:<draws>,...
+
+Probe 25: 140:2,150:2,155:1,164:1,170:1,174:1. Probe 26: 140:1. Every tick not listed is expected to draw nothing.
 
 IKEMEN GO's generator is the minimal standard one (common.go Random): each draw multiplies the state by 16807 modulo
 2^31 - 1, so the number of draws between two G lines is the number of steps from one state to the next.
@@ -9,8 +11,8 @@ import sys
 
 M = 2**31 - 1
 trace = sys.argv[1]
-seed = int(sys.argv[2]) if len(sys.argv) > 2 else 12345
-expected = {140: 2, 150: 2, 155: 1, 164: 1, 170: 1, 174: 1}
+seed = int(sys.argv[2])
+expected = {int(t): int(n) for t, n in (x.split(':') for x in sys.argv[3].split(','))}
 
 prev, tick, counts = seed, None, {}
 for line in open(trace):

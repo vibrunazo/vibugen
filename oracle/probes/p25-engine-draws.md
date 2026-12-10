@@ -32,14 +32,14 @@ the fixture decoded (`vibugen-cns -text`: the ModifyExplod's `postype` comes bef
    constant, as it was standing when hit), and a button pressed on that tick shortens it by `RandI(1, (time + 1) / 2)`.
 10. **No other draw**: 9 in all. Stock's `T`, `E` and `P` lines are the same as the headless build's.
 
-`python oracle/probes/p25-check.py <out>/p25.trace` counts the draws on each tick and compares them with this list.
+`python oracle/probes/draw-count.py <out>/p25.trace 12345 140:2,150:2,155:1,164:1,170:1,174:1` counts the draws on each tick and compares them with this list.
 
 Not reached here: two throws on the same tick (`hittableByChar`, one `Rand(0, 1)` when both throws trade, read),
 the AI's draws (both players are human), and `AssertCommand` with no command (IKEMEN GO's own controller).
 
 ## Result (run 2026-12-10, headless and stock)
 
-**All ten held** (`p25-check.py`: every tick's count as listed). The page's total was wrong as written: item 10 says
+**All ten held** (`draw-count.py`: every tick's count as listed). The page's total was wrong as written: item 10 says
 9 in all, but its own list adds to 8, and the run made 8.
 
 - `G` read 12345 through tick 139; 2 draws on 140, none on 145, 2 on 150, 1 on 155, none on 160 and 162, 1 on 164, and
