@@ -1,0 +1,123 @@
+; Constants: ordinary values, written for this fixture (as fx's).
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+
+; P1 only, on the first tick it has control in round state 2: create helper 7 thirty pixels in front, count the
+; helpers with id 7 every tick, and give control back after 60 ticks.
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 1000, entered]
+type = VarSet
+trigger1 = time = 0
+v = 59
+value = 1
+
+[State 1000, the helper]
+type = Helper
+trigger1 = time = 0
+helpertype = normal
+name = "vg helper"
+id = 7
+stateno = 1500
+pos = 30, 0
+postype = p1
+keyctrl = 0
+ownpal = 1
+
+[State 1000, helpers with id 7]
+type = VarSet
+trigger1 = 1
+v = 10
+value = numhelper(7)
+
+[State 1000, back to standing]
+type = ChangeState
+trigger1 = time = 60
+value = 0
+ctrl = 1
+
+; The helper: forward at 2 a tick; its own time in var(1); gone at time 30.
+[Statedef 1500]
+type = S
+movetype = I
+physics = N
+anim = 2000
+ctrl = 0
+
+[State 1500, speed]
+type = VelSet
+trigger1 = time = 0
+x = 2
+
+[State 1500, own time]
+type = VarSet
+trigger1 = 1
+v = 1
+value = time
+
+[State 1500, gone]
+type = DestroySelf
+trigger1 = time = 30
+
+[Statedef -2]
+
+[State -2, into the fixture, once]
+type = ChangeState
+trigger1 = teamside = 1 && roundstate = 2 && ctrl && var(59) = 0
+value = 1000

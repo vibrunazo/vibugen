@@ -1,0 +1,17 @@
+; A clean-room fixture character for the oracle (Milestone 0 step 4, the Helper fixture), written for vibugen. Its
+; sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures (go run ./fixtures/cmd/vgart).
+; Its common states are IKEMEN GO's own. vghelper.cns says what it does.
+[Info]
+name = "vghelper"
+displayname = "vghelper"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vghelper.cmd
+cns = vghelper.cns
+st = vghelper.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vghelper.air
+sound = clean.snd

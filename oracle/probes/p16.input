@@ -1,0 +1,4 @@
+# Probe 16 (p16-clean-helper.md): no input; vghelper runs its fixture by itself.
+seed 12345
+pmtime 0
+frames 300
