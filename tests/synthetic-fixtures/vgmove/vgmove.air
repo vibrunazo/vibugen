@@ -1,0 +1,66 @@
+; standing
+[Begin Action 0]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; turning
+[Begin Action 5]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 1
+
+; stand to crouch
+[Begin Action 10]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+
+; crouching
+[Begin Action 11]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; crouch to stand
+[Begin Action 12]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+
+; walking forward
+[Begin Action 20]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; walking back
+[Begin Action 21]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; jump start: 3 ticks, so state 40 lasts 3
+[Begin Action 40]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; jumping up
+[Begin Action 41]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; jumping down
+[Begin Action 44]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; landing: 2 ticks, so state 52 lasts 2
+[Begin Action 47]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+

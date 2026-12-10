@@ -1,0 +1,17 @@
+; A clean-room fixture character for the oracle (Milestone 0 step 4, the basic movement fixture), written for vibugen.
+; Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common states are IKEMEN
+; GO's own: it walks and jumps through them, on the commands and animations below.
+[Info]
+name = "vgmove"
+displayname = "vgmove"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgmove.cmd
+cns = vgmove.cns
+st = vgmove.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgmove.air
+sound = clean.snd

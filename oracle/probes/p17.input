@@ -1,0 +1,7 @@
+# Probe 17 (p17-clean-movement.md): P1 walks forward, jumps, walks back.
+seed 12345
+pmtime 0
+frames 300
+150-169 p1 R   # forward
+190 p1 U       # up: a neutral jump
+250-259 p1 L   # back
