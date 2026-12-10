@@ -5,8 +5,7 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
 
 ## NumExplod without an id ignores explods that have no id
 
-- **Elecbyte** (`docs/trigger.html`, NumExplod): "If the ID number is omitted, NumExplod returns the number of
-  explods owned by the player."
+- **Elecbyte** (`docs/trigger.html`, NumExplod): with no id, NumExplod counts all of the player's explods.
 - **IKEMEN GO:** `numExplod` counts the explods that `Explod.matchId` accepts, and `matchId` requires
   `e.id >= 0` (char.go). An `Explod` controller without an `id` gets id -1 (`Explod.clear`). So `NumExplod`
   without an id counts only the explods made with an id of 0 or more. Read in source, not run.
@@ -45,9 +44,20 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
 
 ## ReversalDef takes all of HitDef's parameters
 
-- **Elecbyte** (`docs/sctrls.html`, ReversalDef): "ReversalDefs take the HitDef parameters pausetime, sparkno,
-  hitsound, p1stateno, and p2stateno", plus the parameters of its own.
+- **Elecbyte** (`docs/sctrls.html`, ReversalDef): a ReversalDef takes five of HitDef's parameters (`pausetime`,
+  `sparkno`, `hitsound`, `p1stateno`, `p2stateno`) besides its own, and its notes add `sparkxy`, as an offset to the
+  sparkxy of the hit it reverses.
 - **IKEMEN GO:** its compile function reads every HitDef parameter for a ReversalDef, and its Run function hands each
   one, other than its own three, to HitDef's (`reversalDef.Run`, `hitDef.runSub`). So a ReversalDef that writes
-  `sparkxy`, `priority` or `numhits` applies them in IKEMEN GO. Read in source, not run. What MUGEN does with them is not
-  documented. Characters do write them, so the scope table lists this as an open decision (`docs/scope-table.md`).
+  `priority` or `numhits` applies them in IKEMEN GO. Whether IKEMEN GO's `sparkxy` is an offset, as documented, is not
+  checked. Read in source, not run. What MUGEN does with the other parameters is not documented. Characters do write
+  them, so the scope table lists this as an open decision (`docs/scope-table.md`).
+
+## PlaySnd applies `volume` whatever the character's version
+
+- **Elecbyte** (`docs/sctrls.html`, PlaySnd): `volume` was the key before version 1.0 RC8, and MUGEN ignores it since;
+  `volumescale` replaced it.
+- **IKEMEN GO:** `playSnd.Run` adds `volume` × 25/128 to the volume for every character, whatever its version. Its one
+  version rule here is the WinMUGEN loop bug: with no `ikemenversion` and no `volumescale`, a looping sound plays at
+  volume 100 (`docs/version-rules.md`). So a MUGEN 1.1 character that writes `volume` sounds louder or quieter in IKEMEN
+  GO than in MUGEN. Read in source, not run; a trace cannot hear it.

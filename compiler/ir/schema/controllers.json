@@ -47,7 +47,10 @@
        "ai.trans"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6427"
+     ]
     },
     {
      "name": "time",
@@ -984,1054 +987,177 @@
      }
     },
     {
-     "name": "",
+     "name": "flag",
      "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:146",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:148",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:150",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:152",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:154",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:156",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:158",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:160",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:162",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:164",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:167",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:169",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:171",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:173",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
+      "assertSpecial_flag_g",
+      "assertSpecial_flag",
       "assertSpecial_noko"
      ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:175",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5060",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:177",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:179",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:181",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:183",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:185",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:188",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:190",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:192",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:194",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:196",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:198",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:200",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:202",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:204",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:206",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:208",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:210",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:212",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:214",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:216",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:218",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:220",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:222",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:224",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:226",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:228",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:230",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:232",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:234",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:236",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:238",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:240",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:242",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:244",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:246",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:248",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:250",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:252",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:254",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:256",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:258",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:260",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:262",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:264",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:266",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:268",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:270",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:272",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:274",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:276",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:278",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:280",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:282",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5046",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:285",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:287",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:289",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:291",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:293",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:295",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:297",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:299",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertSpecial_flag_g"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:301",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:5053",
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "flag",
-     "ids": null,
      "via": "stateParam",
-     "compile": "compiler_functions.go:308"
+     "parsers": [
+      "sc.i64ToExp",
+      "strings.ToLower"
+     ],
+     "compile": "compiler_functions.go:308",
+     "run": {
+      "line": "bytecode.go:5053",
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:143"
+     ]
     },
     {
      "name": "flag2",
-     "ids": null,
+     "ids": [
+      "assertSpecial_flag_g",
+      "assertSpecial_flag",
+      "assertSpecial_noko"
+     ],
      "via": "stateParam",
-     "compile": "compiler_functions.go:317"
+     "parsers": [
+      "sc.i64ToExp",
+      "strings.ToLower"
+     ],
+     "compile": "compiler_functions.go:317",
+     "run": {
+      "line": "bytecode.go:5053",
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:143"
+     ]
     },
     {
      "name": "flag3",
-     "ids": null,
+     "ids": [
+      "assertSpecial_flag_g",
+      "assertSpecial_flag",
+      "assertSpecial_noko"
+     ],
      "via": "stateParam",
-     "compile": "compiler_functions.go:322"
+     "parsers": [
+      "sc.i64ToExp",
+      "strings.ToLower"
+     ],
+     "compile": "compiler_functions.go:322",
+     "run": {
+      "line": "bytecode.go:5053",
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:143"
+     ]
     },
     {
      "name": "flag4",
-     "ids": null,
+     "ids": [
+      "assertSpecial_flag_g",
+      "assertSpecial_flag",
+      "assertSpecial_noko"
+     ],
      "via": "stateParam",
-     "compile": "compiler_functions.go:327"
+     "parsers": [
+      "sc.i64ToExp",
+      "strings.ToLower"
+     ],
+     "compile": "compiler_functions.go:327",
+     "run": {
+      "line": "bytecode.go:5053",
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:143"
+     ]
     },
     {
      "name": "flag5",
-     "ids": null,
+     "ids": [
+      "assertSpecial_flag_g",
+      "assertSpecial_flag",
+      "assertSpecial_noko"
+     ],
      "via": "stateParam",
-     "compile": "compiler_functions.go:332"
+     "parsers": [
+      "sc.i64ToExp",
+      "strings.ToLower"
+     ],
+     "compile": "compiler_functions.go:332",
+     "run": {
+      "line": "bytecode.go:5053",
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:143"
+     ]
     },
     {
      "name": "flag6",
-     "ids": null,
+     "ids": [
+      "assertSpecial_flag_g",
+      "assertSpecial_flag",
+      "assertSpecial_noko"
+     ],
      "via": "stateParam",
-     "compile": "compiler_functions.go:337"
+     "parsers": [
+      "sc.i64ToExp",
+      "strings.ToLower"
+     ],
+     "compile": "compiler_functions.go:337",
+     "run": {
+      "line": "bytecode.go:5053",
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:143"
+     ]
     },
     {
      "name": "flag7",
-     "ids": null,
+     "ids": [
+      "assertSpecial_flag_g",
+      "assertSpecial_flag",
+      "assertSpecial_noko"
+     ],
      "via": "stateParam",
-     "compile": "compiler_functions.go:342"
+     "parsers": [
+      "sc.i64ToExp",
+      "strings.ToLower"
+     ],
+     "compile": "compiler_functions.go:342",
+     "run": {
+      "line": "bytecode.go:5053",
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:143"
+     ]
     },
     {
      "name": "flag8",
-     "ids": null,
+     "ids": [
+      "assertSpecial_flag_g",
+      "assertSpecial_flag",
+      "assertSpecial_noko"
+     ],
      "via": "stateParam",
-     "compile": "compiler_functions.go:347"
+     "parsers": [
+      "sc.i64ToExp",
+      "strings.ToLower"
+     ],
+     "compile": "compiler_functions.go:347",
+     "run": {
+      "line": "bytecode.go:5053",
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:143"
+     ]
     }
+   ],
+   "run_cases_without_a_parameter": [
+    "assertSpecial_flag",
+    "assertSpecial_noko"
    ]
   },
   {
@@ -2748,7 +1874,10 @@
       "default_kind": "preamble",
       "default": "hmf = HMF_F; x = float32(0); y = float32(math.NaN())",
       "conditional": true
-     }
+     },
+     "flags": [
+      "compiler_functions.go:3006"
+     ]
     },
     {
      "name": "posz",
@@ -3744,7 +2873,11 @@
       ],
       "default_kind": "made",
       "default": "crun.spawnExplod(); e.postype = PT_None if c.stWgi().mugenver[0] == 1 \u0026\u0026 c.stWgi().mugenver[1] == 1"
-     }
+     },
+     "flags": [
+      "compiler.go:6283",
+      "compiler.go:6302"
+     ]
     },
     {
      "name": "space",
@@ -3765,7 +2898,10 @@
       ],
       "default_kind": "made",
       "default": "crun.spawnExplod()"
-     }
+     },
+     "flags": [
+      "compiler.go:6332"
+     ]
     },
     {
      "name": "facing",
@@ -3937,7 +3073,10 @@
       ],
       "default_kind": "made",
       "default": "crun.spawnExplod()"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "scale",
@@ -4379,7 +3518,10 @@
       ],
       "default_kind": "made",
       "default": "crun.spawnExplod()"
-     }
+     },
+     "flags": [
+      "compiler.go:6427"
+     ]
     },
     {
      "name": "ownpal",
@@ -4663,7 +3805,10 @@
       ],
       "default_kind": "made",
       "default": "crun.spawnExplod()"
-     }
+     },
+     "flags": [
+      "compiler.go:6427"
+     ]
     },
     {
      "name": "afterimage.time",
@@ -5712,12 +4857,18 @@
      }
     },
     {
-     "name": "",
+     "name": "value",
      "ids": [
       "gameMakeAnim_anim"
      ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1186",
+     "type": "VT_Int",
+     "count": 1,
+     "via": "stateParam",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
+     "compile": "compiler_functions.go:1189",
      "run": {
       "line": "bytecode.go:7257",
       "sets": [
@@ -5728,12 +4879,6 @@
       "default_kind": "made",
       "default": "crun.spawnExplod()"
      }
-    },
-    {
-     "name": "value",
-     "ids": null,
-     "via": "stateParam",
-     "compile": "compiler_functions.go:1189"
     }
    ]
   },
@@ -5875,7 +5020,11 @@
       ],
       "default_kind": "preamble",
       "default": "pt = PT_P1"
-     }
+     },
+     "flags": [
+      "compiler.go:6283",
+      "compiler.go:6302"
+     ]
     },
     {
      "name": "ownpal",
@@ -6517,7 +5666,10 @@
    "key": "hitby",
    "compile": "hitBy compiler_functions.go:112",
    "type": "hitBy",
-   "run": "bytecode.go:4999 (no loop over the parameters found)",
+   "run": "bytecode.go:4999 (its loop in runSub bytecode.go:4956)",
+   "pre_loop": [
+    "hitBy_redirectid"
+   ],
    "params": [
     {
      "name": "redirectid",
@@ -6527,7 +5679,10 @@
      "type": "VT_Int",
      "count": 1,
      "via": "paramValue",
-     "compile": "compiler_functions.go:114"
+     "compile": "compiler_functions.go:114",
+     "run": {
+      "default_kind": "before the loop"
+     }
     },
     {
      "name": "attr",
@@ -6539,7 +5694,19 @@
       "c.attr",
       "sc.iToExp"
      ],
-     "compile": "compiler_functions.go:20"
+     "compile": "compiler_functions.go:20",
+     "run": {
+      "line": "bytecode.go:4984",
+      "sets": [
+       "attr"
+      ],
+      "default_kind": "preamble",
+      "default": "attr = int32(-1)"
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "playerno",
@@ -6549,7 +5716,15 @@
      "type": "VT_Int",
      "count": 1,
      "via": "stateParam in hitBySub",
-     "compile": "compiler_functions.go:31"
+     "compile": "compiler_functions.go:31",
+     "run": {
+      "line": "bytecode.go:4986",
+      "sets": [
+       "pno"
+      ],
+      "default_kind": "preamble",
+      "default": "pno = int(-1)"
+     }
     },
     {
      "name": "playerid",
@@ -6559,7 +5734,15 @@
      "type": "VT_Int",
      "count": 1,
      "via": "stateParam in hitBySub",
-     "compile": "compiler_functions.go:38"
+     "compile": "compiler_functions.go:38",
+     "run": {
+      "line": "bytecode.go:4988",
+      "sets": [
+       "pid"
+      ],
+      "default_kind": "preamble",
+      "default": "pid = int32(-1)"
+     }
     },
     {
      "name": "slot",
@@ -6569,7 +5752,15 @@
      "type": "VT_Int",
      "count": 1,
      "via": "stateParam in hitBySub",
-     "compile": "compiler_functions.go:45"
+     "compile": "compiler_functions.go:45",
+     "run": {
+      "line": "bytecode.go:4982",
+      "sets": [
+       "slot"
+      ],
+      "default_kind": "preamble",
+      "default": "slot = int(-1)"
+     }
     },
     {
      "name": "stack",
@@ -6579,7 +5770,15 @@
      "type": "VT_Bool",
      "count": 1,
      "via": "stateParam in hitBySub",
-     "compile": "compiler_functions.go:52"
+     "compile": "compiler_functions.go:52",
+     "run": {
+      "line": "bytecode.go:4990",
+      "sets": [
+       "stk"
+      ],
+      "default_kind": "preamble",
+      "default": "stk = false"
+     }
     },
     {
      "name": "time",
@@ -6589,7 +5788,15 @@
      "type": "VT_Int",
      "count": 1,
      "via": "paramValue in hitBySub",
-     "compile": "compiler_functions.go:61"
+     "compile": "compiler_functions.go:61",
+     "run": {
+      "line": "bytecode.go:4980",
+      "sets": [
+       "time"
+      ],
+      "default_kind": "preamble",
+      "default": "time = int32(1)"
+     }
     },
     {
      "name": "value",
@@ -6602,7 +5809,19 @@
       "c.attr",
       "sc.iToExp"
      ],
-     "compile": "compiler_functions.go:67"
+     "compile": "compiler_functions.go:67",
+     "run": {
+      "line": "bytecode.go:4982",
+      "sets": [
+       "slot"
+      ],
+      "default_kind": "preamble",
+      "default": "slot = int(-1)"
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "value2",
@@ -6616,7 +5835,19 @@
       "sc.iToExp"
      ],
      "compile": "compiler_functions.go:80",
-     "compile_conditional": true
+     "compile_conditional": true,
+     "run": {
+      "line": "bytecode.go:4982",
+      "sets": [
+       "slot"
+      ],
+      "default_kind": "preamble",
+      "default": "slot = int(-1)"
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     }
    ]
   },
@@ -6663,7 +5894,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "guardflag",
@@ -6682,7 +5917,10 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "hitflag",
@@ -6701,7 +5939,10 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "ground.type",
@@ -6721,7 +5962,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "air.type",
@@ -6741,7 +5986,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "animtype",
@@ -6761,7 +6010,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "air.animtype",
@@ -6781,7 +6034,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "fall.animtype",
@@ -6801,7 +6058,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "affectteam",
@@ -7081,19 +6342,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1820"
-    },
-    {
      "name": "hitsound",
      "ids": [
       "hitDef_hitsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1822",
      "run": {
       "line": "bytecode.go:7641",
@@ -7129,7 +6388,13 @@
      "ids": [
       "hitDef_guardsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1831",
      "run": {
       "line": "bytecode.go:7649",
@@ -7181,7 +6446,10 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1848"
+     ]
     },
     {
      "name": "p1stateno",
@@ -7474,19 +6742,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1936"
-    },
-    {
      "name": "sparkno",
      "ids": [
       "hitDef_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1939",
      "run": {
       "line": "bytecode.go:7693",
@@ -7521,7 +6787,13 @@
      "ids": [
       "hitDef_guard_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1948",
      "run": {
       "line": "bytecode.go:7698",
@@ -9198,7 +8470,11 @@
       ],
       "default_kind": "preamble",
       "default": "at = 0"
-     }
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "slot",
@@ -9325,7 +8601,10 @@
       ],
       "default_kind": "preamble",
       "default": "gf = IErr"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "guardflag.not",
@@ -9344,7 +8623,10 @@
       ],
       "default_kind": "preamble",
       "default": "gfn = IErr"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     }
    ]
   },
@@ -9736,7 +9018,11 @@
        "posTypeFound"
       ],
       "default_kind": "unresolved"
-     }
+     },
+     "flags": [
+      "compiler.go:6283",
+      "compiler.go:6302"
+     ]
     },
     {
      "name": "space",
@@ -9757,7 +9043,10 @@
       ],
       "default_kind": "not applied",
       "conditional": true
-     }
+     },
+     "flags": [
+      "compiler.go:6332"
+     ]
     },
     {
      "name": "facing",
@@ -9925,7 +9214,10 @@
        "e.projection"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "scale",
@@ -10348,7 +9640,10 @@
        "e.trans"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6427"
+     ]
     },
     {
      "name": "ownpal",
@@ -10615,7 +9910,10 @@
        "ai.trans"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6427"
+     ]
     },
     {
      "name": "afterimage.time",
@@ -11272,7 +10570,11 @@
       "c.attr",
       "sc.iToExp"
      ],
-     "compile": "compiler_functions.go:20"
+     "compile": "compiler_functions.go:20",
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "playerno",
@@ -11335,7 +10637,11 @@
       "c.attr",
       "sc.iToExp"
      ],
-     "compile": "compiler_functions.go:67"
+     "compile": "compiler_functions.go:67",
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "value2",
@@ -11349,7 +10655,11 @@
       "sc.iToExp"
      ],
      "compile": "compiler_functions.go:80",
-     "compile_conditional": true
+     "compile_conditional": true,
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     }
    ]
   },
@@ -11689,24 +10999,36 @@
      "name": "v",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2668"
     },
     {
      "name": "fv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2671"
     },
     {
      "name": "sysv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2674"
     },
     {
      "name": "sysfv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2677"
     },
     {
@@ -11875,24 +11197,36 @@
      "name": "v",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2668"
     },
     {
      "name": "fv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2671"
     },
     {
      "name": "sysv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2674"
     },
     {
      "name": "sysfv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2677"
     },
     {
@@ -12847,7 +12181,11 @@
       ],
       "default_kind": "preamble",
       "default": "pt = PT_P1"
-     }
+     },
+     "flags": [
+      "compiler.go:6283",
+      "compiler.go:6302"
+     ]
     },
     {
      "name": "projid",
@@ -13299,7 +12637,10 @@
        "p.projection"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "attr",
@@ -13318,7 +12659,11 @@
        "hd.attr"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "guardflag",
@@ -13336,7 +12681,10 @@
        "hd.guardflag"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "hitflag",
@@ -13354,7 +12702,10 @@
        "hd.hitflag"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "ground.type",
@@ -13373,7 +12724,11 @@
        "hd.ground_type"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "air.type",
@@ -13392,7 +12747,11 @@
        "hd.air_type"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "animtype",
@@ -13411,7 +12770,11 @@
        "hd.animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "air.animtype",
@@ -13430,7 +12793,11 @@
        "hd.air_animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "fall.animtype",
@@ -13449,7 +12816,11 @@
        "hd.fall_animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "affectteam",
@@ -13714,19 +13085,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1820"
-    },
-    {
      "name": "hitsound",
      "ids": [
       "hitDef_hitsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub in projectileSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1822",
      "run": {
       "line": "bytecode.go:7641",
@@ -13760,7 +13129,13 @@
      "ids": [
       "hitDef_guardsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub in projectileSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1831",
      "run": {
       "line": "bytecode.go:7649",
@@ -13809,7 +13184,10 @@
        "hd.prioritytype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1848"
+     ]
     },
     {
      "name": "p1stateno",
@@ -14086,19 +13464,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1936"
-    },
-    {
      "name": "sparkno",
      "ids": [
       "hitDef_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub in projectileSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1939",
      "run": {
       "line": "bytecode.go:7693",
@@ -14131,7 +13507,13 @@
      "ids": [
       "hitDef_guard_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub in projectileSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1948",
      "run": {
       "line": "bytecode.go:7698",
@@ -15775,7 +15157,10 @@
        "ai.trans"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6427"
+     ]
     },
     {
      "name": "afterimage.time",
@@ -16324,7 +15709,11 @@
      "parsers": [
       "c.attr"
      ],
-     "compile": "compiler_functions.go:2305"
+     "compile": "compiler_functions.go:2305",
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "",
@@ -16360,7 +15749,10 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "reversal.guardflag.not",
@@ -16379,7 +15771,10 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "attr",
@@ -16399,7 +15794,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "guardflag",
@@ -16418,7 +15817,10 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "hitflag",
@@ -16437,7 +15839,10 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "ground.type",
@@ -16457,7 +15862,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "air.type",
@@ -16477,7 +15886,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "animtype",
@@ -16497,7 +15910,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "air.animtype",
@@ -16517,7 +15934,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "fall.animtype",
@@ -16537,7 +15958,11 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "affectteam",
@@ -16817,19 +16242,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1820"
-    },
-    {
      "name": "hitsound",
      "ids": [
       "hitDef_hitsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1822",
      "run": {
       "line": "bytecode.go:7641",
@@ -16865,7 +16288,13 @@
      "ids": [
       "hitDef_guardsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1831",
      "run": {
       "line": "bytecode.go:7649",
@@ -16917,7 +16346,10 @@
       ],
       "default_kind": "reset",
       "default": "crun.hitdef.reset(crun, nil)"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1848"
+     ]
     },
     {
      "name": "p1stateno",
@@ -17210,19 +16642,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1936"
-    },
-    {
      "name": "sparkno",
      "ids": [
       "hitDef_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1939",
      "run": {
       "line": "bytecode.go:7693",
@@ -17257,7 +16687,13 @@
      "ids": [
       "hitDef_guard_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1948",
      "run": {
       "line": "bytecode.go:7698",
@@ -19101,29 +18537,43 @@
      }
     },
     {
-     "name": "",
+     "name": "statetype",
      "ids": [
       "stateTypeSet_statetype"
      ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:3603",
+     "via": "stateParam",
+     "parsers": [
+      "sc.iToExp",
+      "strings.ToLower"
+     ],
+     "compile": "compiler_functions.go:3607",
      "run": {
       "line": "bytecode.go:10653",
       "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "statetype",
-     "ids": null,
-     "via": "stateParam",
-     "compile": "compiler_functions.go:3607"
+     },
+     "flags": [
+      "compiler_functions.go:3591"
+     ]
     },
     {
      "name": "value",
-     "ids": null,
+     "ids": [
+      "stateTypeSet_statetype"
+     ],
      "via": "stateParam",
+     "parsers": [
+      "sc.iToExp",
+      "strings.ToLower"
+     ],
      "compile": "compiler_functions.go:3614",
-     "compile_conditional": true
+     "compile_conditional": true,
+     "run": {
+      "line": "bytecode.go:10653",
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:3591"
+     ]
     },
     {
      "name": "movetype",
@@ -19139,7 +18589,10 @@
      "run": {
       "line": "bytecode.go:10655",
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:3625"
+     ]
     },
     {
      "name": "physics",
@@ -19158,7 +18611,10 @@
        "crun.ss.physics"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:3645"
+     ]
     }
    ]
   },
@@ -20271,7 +19727,10 @@
        "crun.trans"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6427"
+     ]
     }
    ]
   },
@@ -20343,24 +19802,36 @@
      "name": "v",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2668"
     },
     {
      "name": "fv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2671"
     },
     {
      "name": "sysv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2674"
     },
     {
      "name": "sysfv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2677"
     },
     {
@@ -20681,24 +20152,36 @@
      "name": "v",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2668"
     },
     {
      "name": "fv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2671"
     },
     {
      "name": "sysv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2674"
     },
     {
      "name": "sysfv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2677"
     },
     {
@@ -21535,274 +21018,56 @@
      }
     },
     {
-     "name": "",
+     "name": "flag",
      "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4478",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4480",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4482",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4484",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4486",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4488",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4490",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4492",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4494",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4496",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4498",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4500",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4502",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4504",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11949",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
-      "assertInput_flag_B"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4506",
-     "compile_conditional": true,
-     "run": {
-      "line": "bytecode.go:11951",
-      "sets": [
-       "crun.inputFlag"
-      ],
-      "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "",
-     "ids": [
+      "assertInput_flag",
+      "assertInput_flag_B",
       "assertInput_flag_F"
      ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4508",
-     "compile_conditional": true,
+     "via": "stateParam",
+     "parsers": [
+      "sc.iToExp"
+     ],
+     "compile": "compiler_functions.go:4516",
      "run": {
-      "line": "bytecode.go:11957",
+      "line": "bytecode.go:11949",
       "sets": [
        "crun.inputFlag"
       ],
       "default_kind": "not applied"
-     }
-    },
-    {
-     "name": "flag",
-     "ids": null,
-     "via": "stateParam",
-     "compile": "compiler_functions.go:4516"
+     },
+     "flags": [
+      "compiler_functions.go:4476"
+     ]
     },
     {
      "name": "?key",
-     "ids": null,
+     "ids": [
+      "assertInput_flag",
+      "assertInput_flag_B",
+      "assertInput_flag_F"
+     ],
      "via": "stateParam",
+     "parsers": [
+      "sc.iToExp"
+     ],
      "compile": "compiler_functions.go:4525",
-     "compile_conditional": true
+     "compile_conditional": true,
+     "run": {
+      "line": "bytecode.go:11949",
+      "sets": [
+       "crun.inputFlag"
+      ],
+      "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler_functions.go:4476"
+     ]
     }
+   ],
+   "run_cases_without_a_parameter": [
+    "assertInput_flag_B",
+    "assertInput_flag_F"
    ]
   },
   {
@@ -21846,7 +21111,10 @@
        "sys.cam.View"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:6281"
+     ]
     },
     {
      "name": "pos",
@@ -22281,7 +21549,11 @@
        "crun.ghv.attr"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "chainid",
@@ -23971,12 +23243,15 @@
      }
     },
     {
-     "name": "",
+     "name": "exclude",
      "ids": [
       "mapReset_exclude"
      ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:4998",
+     "via": "stateParam",
+     "parsers": [
+      "sc.beToExp"
+     ],
+     "compile": "compiler_functions.go:5003",
      "run": {
       "line": "bytecode.go:15492",
       "sets": [
@@ -23987,17 +23262,24 @@
      }
     },
     {
-     "name": "exclude",
-     "ids": null,
-     "via": "stateParam",
-     "compile": "compiler_functions.go:5003"
-    },
-    {
      "name": "?key",
-     "ids": null,
+     "ids": [
+      "mapReset_exclude"
+     ],
      "via": "stateParam",
+     "parsers": [
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:5011",
-     "compile_conditional": true
+     "compile_conditional": true,
+     "run": {
+      "line": "bytecode.go:15492",
+      "sets": [
+       "exclude"
+      ],
+      "default_kind": "preamble",
+      "default": "exclude = make([]string, 0, 8)"
+     }
     }
    ]
   },
@@ -24993,7 +24275,11 @@
        "hd.attr"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "guardflag",
@@ -25011,7 +24297,10 @@
        "hd.guardflag"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "hitflag",
@@ -25029,7 +24318,10 @@
        "hd.hitflag"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "ground.type",
@@ -25048,7 +24340,11 @@
        "hd.ground_type"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "air.type",
@@ -25067,7 +24363,11 @@
        "hd.air_type"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "animtype",
@@ -25086,7 +24386,11 @@
        "hd.animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "air.animtype",
@@ -25105,7 +24409,11 @@
        "hd.air_animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "fall.animtype",
@@ -25124,7 +24432,11 @@
        "hd.fall_animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "affectteam",
@@ -25389,19 +24701,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1820"
-    },
-    {
      "name": "hitsound",
      "ids": [
       "hitDef_hitsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1822",
      "run": {
       "line": "bytecode.go:7641",
@@ -25435,7 +24745,13 @@
      "ids": [
       "hitDef_guardsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1831",
      "run": {
       "line": "bytecode.go:7649",
@@ -25484,7 +24800,10 @@
        "hd.prioritytype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1848"
+     ]
     },
     {
      "name": "p1stateno",
@@ -25761,19 +25080,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1936"
-    },
-    {
      "name": "sparkno",
      "ids": [
       "hitDef_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1939",
      "run": {
       "line": "bytecode.go:7693",
@@ -25806,7 +25123,13 @@
      "ids": [
       "hitDef_guard_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1948",
      "run": {
       "line": "bytecode.go:7698",
@@ -27679,7 +27002,11 @@
       "sc.iToExp",
       "strings.ToLower"
      ],
-     "compile": "compiler.go:6271"
+     "compile": "compiler.go:6271",
+     "flags": [
+      "compiler.go:6283",
+      "compiler.go:6302"
+     ]
     },
     {
      "name": "projid",
@@ -28155,7 +27482,10 @@
        "p.projection"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "attr",
@@ -28174,7 +27504,11 @@
        "p.hitdef.attr"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "guardflag",
@@ -28192,7 +27526,10 @@
        "p.hitdef.guardflag"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "hitflag",
@@ -28210,7 +27547,10 @@
        "p.hitdef.hitflag"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "ground.type",
@@ -28229,7 +27569,11 @@
        "p.hitdef.ground_type"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "air.type",
@@ -28248,7 +27592,11 @@
        "p.hitdef.air_type"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "animtype",
@@ -28267,7 +27615,11 @@
        "p.hitdef.animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "air.animtype",
@@ -28286,7 +27638,11 @@
        "p.hitdef.air_animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "fall.animtype",
@@ -28305,7 +27661,11 @@
        "p.hitdef.fall_animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "affectteam",
@@ -28569,19 +27929,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1820"
-    },
-    {
      "name": "hitsound",
      "ids": [
       "hitDef_hitsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub in projectileSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1822",
      "run": {
       "line": "bytecode.go:8938",
@@ -28618,7 +27976,13 @@
      "ids": [
       "hitDef_guardsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub in projectileSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1831",
      "run": {
       "line": "bytecode.go:8958",
@@ -28673,7 +28037,10 @@
       ],
       "default_kind": "unresolved",
       "conditional": true
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1848"
+     ]
     },
     {
      "name": "p1stateno",
@@ -28929,19 +28296,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1936"
-    },
-    {
      "name": "sparkno",
      "ids": [
       "hitDef_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub in projectileSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1939",
      "run": {
       "line": "bytecode.go:9057",
@@ -28977,7 +28342,13 @@
      "ids": [
       "hitDef_guard_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub in projectileSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1948",
      "run": {
       "line": "bytecode.go:9073",
@@ -30453,7 +29824,10 @@
        "ai.trans"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6427"
+     ]
     },
     {
      "name": "afterimage.time",
@@ -31092,7 +30466,10 @@
        "crun.reflectProjection"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "x",
@@ -31166,7 +30543,11 @@
        "crun.hitdef.reversal_attr"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "reversal.guardflag",
@@ -31184,7 +30565,10 @@
        "crun.hitdef.reversal_guardflag"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "reversal.guardflag.not",
@@ -31202,7 +30586,10 @@
        "crun.hitdef.reversal_guardflag_not"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "attr",
@@ -31221,7 +30608,11 @@
        "hd.attr"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:722",
+      "compiler.go:755"
+     ]
     },
     {
      "name": "guardflag",
@@ -31239,7 +30630,10 @@
        "hd.guardflag"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "hitflag",
@@ -31257,7 +30651,10 @@
        "hd.hitflag"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1681"
+     ]
     },
     {
      "name": "ground.type",
@@ -31276,7 +30673,11 @@
        "hd.ground_type"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "air.type",
@@ -31295,7 +30696,11 @@
        "hd.air_type"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6238",
+      "compiler.go:6252"
+     ]
     },
     {
      "name": "animtype",
@@ -31314,7 +30719,11 @@
        "hd.animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "air.animtype",
@@ -31333,7 +30742,11 @@
        "hd.air_animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "fall.animtype",
@@ -31352,7 +30765,11 @@
        "hd.fall_animtype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6186",
+      "compiler.go:6204"
+     ]
     },
     {
      "name": "affectteam",
@@ -31617,19 +31034,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1820"
-    },
-    {
      "name": "hitsound",
      "ids": [
       "hitDef_hitsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1822",
      "run": {
       "line": "bytecode.go:7641",
@@ -31663,7 +31078,13 @@
      "ids": [
       "hitDef_guardsound"
      ],
+     "type": "VT_Int",
+     "count": 2,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1831",
      "run": {
       "line": "bytecode.go:7649",
@@ -31712,7 +31133,10 @@
        "hd.prioritytype"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:1848"
+     ]
     },
     {
      "name": "p1stateno",
@@ -31989,19 +31413,17 @@
      }
     },
     {
-     "name": "",
-     "ids": [
-      "id"
-     ],
-     "via": "compiler",
-     "compile": "compiler_functions.go:1936"
-    },
-    {
      "name": "sparkno",
      "ids": [
       "hitDef_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1939",
      "run": {
       "line": "bytecode.go:7693",
@@ -32034,7 +31456,13 @@
      "ids": [
       "hitDef_guard_sparkno"
      ],
+     "type": "VT_Int",
+     "count": 1,
      "via": "stateParam in hitDefSub",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
      "compile": "compiler_functions.go:1948",
      "run": {
       "line": "bytecode.go:7698",
@@ -33761,7 +33189,10 @@
        "crun.shadowProjection"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "x",
@@ -34323,7 +33754,10 @@
        "bg.anim.transType"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6427"
+     ]
     },
     {
      "name": "angle",
@@ -34463,7 +33897,10 @@
        "bg.projection"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     }
    ]
   },
@@ -35453,7 +34890,10 @@
        "s.sdw.projection"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "shadow.xshear",
@@ -35664,7 +35104,10 @@
        "s.reflection.projection"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "reflection.xshear",
@@ -36408,7 +35851,10 @@
        "ts.projection"
       ],
       "default_kind": "not applied"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "focallength",
@@ -36762,7 +36208,10 @@
       ],
       "default_kind": "preamble",
       "default": "bgm = zero value; freqmul = 1.0; loop = 1; loopcount = -1; loopend = 0; loopstart = 0; play = zero value; startposition = 0; volume = 100"
-     }
+     },
+     "flags": [
+      "compiler_functions.go:5184"
+     ]
     },
     {
      "name": "bgm",
@@ -37364,24 +36813,36 @@
      "name": "v",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2668"
     },
     {
      "name": "fv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2671"
     },
     {
      "name": "sysv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2674"
     },
     {
      "name": "sysfv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2677"
     },
     {
@@ -37550,24 +37011,36 @@
      "name": "v",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2668"
     },
     {
      "name": "fv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2671"
     },
     {
      "name": "sysv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2674"
     },
     {
      "name": "sysfv",
      "ids": null,
      "via": "stateParam in varSetOlderSub in varSetSub",
+     "parsers": [
+      "c.charWarn"
+     ],
      "compile": "compiler_functions.go:2677"
     },
     {
@@ -38074,7 +37547,8 @@
      "required": true,
      "via": "stateParam",
      "parsers": [
-      "sc.iToExp"
+      "sc.iToExp",
+      "strings.ToLower"
      ],
      "compile": "compiler_functions.go:7084",
      "run": {
@@ -38094,7 +37568,8 @@
      "required": true,
      "via": "stateParam",
      "parsers": [
-      "sc.iToExp"
+      "sc.iToExp",
+      "strings.ToLower"
      ],
      "compile": "compiler_functions.go:7095",
      "run": {
@@ -39616,7 +39091,10 @@
       ],
       "default_kind": "made",
       "default": "crun.spawnText()"
-     }
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
     },
     {
      "name": "focallength",
@@ -39808,8 +39286,2876 @@
        "c.projection"
       ],
       "default_kind": "not applied"
+     },
+     "flags": [
+      "compiler.go:6353"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "statedef",
+   "compile": "stateDef compiler.go:6564",
+   "type": "stateDef",
+   "run": "bytecode.go:4891",
+   "params": [
+    {
+     "name": "type",
+     "ids": null,
+     "via": "stateParam",
+     "parsers": [
+      "strings.ToLower"
+     ],
+     "compile": "compiler.go:6567",
+     "flags": [
+      "compiler.go:6571"
+     ]
+    },
+    {
+     "name": "movetype",
+     "ids": null,
+     "via": "stateParam",
+     "parsers": [
+      "strings.ToLower"
+     ],
+     "compile": "compiler.go:6589",
+     "flags": [
+      "compiler.go:6593"
+     ]
+    },
+    {
+     "name": "physics",
+     "ids": null,
+     "via": "stateParam",
+     "parsers": [
+      "strings.ToLower"
+     ],
+     "compile": "compiler.go:6609",
+     "flags": [
+      "compiler.go:6613"
+     ]
+    },
+    {
+     "name": "hitcountpersist",
+     "ids": [
+      "stateDef_hitcountpersist"
+     ],
+     "type": "VT_Bool",
+     "count": 1,
+     "via": "stateParam",
+     "compile": "compiler.go:6632",
+     "run": {
+      "line": "bytecode.go:4894",
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "",
+     "ids": [
+      "stateDef_hitcountpersist"
+     ],
+     "via": "compiler",
+     "compile": "compiler.go:6639",
+     "compile_conditional": true,
+     "run": {
+      "line": "bytecode.go:4894",
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "movehitpersist",
+     "ids": [
+      "stateDef_movehitpersist"
+     ],
+     "type": "VT_Bool",
+     "count": 1,
+     "via": "stateParam",
+     "compile": "compiler.go:6642",
+     "run": {
+      "line": "bytecode.go:4898",
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "",
+     "ids": [
+      "stateDef_movehitpersist"
+     ],
+     "via": "compiler",
+     "compile": "compiler.go:6649",
+     "compile_conditional": true,
+     "run": {
+      "line": "bytecode.go:4898",
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "hitdefpersist",
+     "ids": [
+      "stateDef_hitdefpersist"
+     ],
+     "type": "VT_Bool",
+     "count": 1,
+     "via": "stateParam",
+     "compile": "compiler.go:6652",
+     "run": {
+      "line": "bytecode.go:4902",
+      "sets": [
+       "c.hitdef.guard_dist_x",
+       "c.hitdef.guard_dist_y",
+       "c.hitdef.guard_dist_z"
+      ],
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "",
+     "ids": [
+      "stateDef_hitdefpersist"
+     ],
+     "via": "compiler",
+     "compile": "compiler.go:6659",
+     "compile_conditional": true,
+     "run": {
+      "line": "bytecode.go:4902",
+      "sets": [
+       "c.hitdef.guard_dist_x",
+       "c.hitdef.guard_dist_y",
+       "c.hitdef.guard_dist_z"
+      ],
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "sprpriority",
+     "ids": [
+      "stateDef_sprpriority"
+     ],
+     "type": "VT_Int",
+     "count": 1,
+     "via": "paramValue",
+     "compile": "compiler.go:6661",
+     "run": {
+      "line": "bytecode.go:4911",
+      "sets": [
+       "c.layerNo",
+       "c.sprPriority"
+      ],
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "facep2",
+     "ids": [
+      "stateDef_facep2"
+     ],
+     "type": "VT_Bool",
+     "count": 1,
+     "via": "paramValue",
+     "compile": "compiler.go:6665",
+     "run": {
+      "line": "bytecode.go:4914",
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "juggle",
+     "ids": [
+      "stateDef_juggle"
+     ],
+     "type": "VT_Int",
+     "count": 1,
+     "via": "stateParam",
+     "compile": "compiler.go:6669",
+     "run": {
+      "line": "bytecode.go:4918",
+      "sets": [
+       "c.juggle"
+      ],
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "velset",
+     "ids": [
+      "stateDef_velset"
+     ],
+     "type": "VT_Float",
+     "count": 3,
+     "via": "paramValue",
+     "compile": "compiler.go:6674",
+     "run": {
+      "line": "bytecode.go:4920",
+      "sets": [
+       "c.vel"
+      ],
+      "default_kind": "not applied",
+      "conditional": true
+     }
+    },
+    {
+     "name": "anim",
+     "ids": [
+      "stateDef_anim"
+     ],
+     "type": "VT_Int",
+     "count": 1,
+     "via": "stateParam",
+     "parsers": [
+      "c.getDataPrefix",
+      "sc.beToExp"
+     ],
+     "compile": "compiler.go:6678",
+     "run": {
+      "line": "bytecode.go:4928",
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "ctrl",
+     "ids": [
+      "stateDef_ctrl"
+     ],
+     "type": "VT_Bool",
+     "count": 1,
+     "via": "paramValue",
+     "compile": "compiler.go:6685",
+     "run": {
+      "line": "bytecode.go:4935",
+      "default_kind": "not applied"
+     }
+    },
+    {
+     "name": "poweradd",
+     "ids": [
+      "stateDef_poweradd"
+     ],
+     "type": "VT_Int",
+     "count": 1,
+     "via": "paramValue",
+     "compile": "compiler.go:6689",
+     "run": {
+      "line": "bytecode.go:4937",
+      "default_kind": "not applied"
      }
     }
+   ]
+  }
+ ],
+ "flag_tables": [
+  {
+   "where": "CharCompiler.assertInput compiler_functions.go:4476",
+   "cases": [
+    {
+     "text": [
+      "U"
+     ],
+     "constants": [
+      {
+       "name": "IB_PU",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "D"
+     ],
+     "constants": [
+      {
+       "name": "IB_PD",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "L"
+     ],
+     "constants": [
+      {
+       "name": "IB_PL",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "R"
+     ],
+     "constants": [
+      {
+       "name": "IB_PR",
+       "value": 8
+      }
+     ]
+    },
+    {
+     "text": [
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "IB_A",
+       "value": 16
+      }
+     ]
+    },
+    {
+     "text": [
+      "b"
+     ],
+     "constants": [
+      {
+       "name": "IB_B",
+       "value": 32
+      }
+     ]
+    },
+    {
+     "text": [
+      "c"
+     ],
+     "constants": [
+      {
+       "name": "IB_C",
+       "value": 64
+      }
+     ]
+    },
+    {
+     "text": [
+      "x"
+     ],
+     "constants": [
+      {
+       "name": "IB_X",
+       "value": 128
+      }
+     ]
+    },
+    {
+     "text": [
+      "y"
+     ],
+     "constants": [
+      {
+       "name": "IB_Y",
+       "value": 256
+      }
+     ]
+    },
+    {
+     "text": [
+      "z"
+     ],
+     "constants": [
+      {
+       "name": "IB_Z",
+       "value": 512
+      }
+     ]
+    },
+    {
+     "text": [
+      "s"
+     ],
+     "constants": [
+      {
+       "name": "IB_S",
+       "value": 1024
+      }
+     ]
+    },
+    {
+     "text": [
+      "d"
+     ],
+     "constants": [
+      {
+       "name": "IB_D",
+       "value": 2048
+      }
+     ]
+    },
+    {
+     "text": [
+      "w"
+     ],
+     "constants": [
+      {
+       "name": "IB_W",
+       "value": 4096
+      }
+     ]
+    },
+    {
+     "text": [
+      "m"
+     ],
+     "constants": [
+      {
+       "name": "IB_M",
+       "value": 8192
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "assertinput.?key",
+    "assertinput.flag"
+   ]
+  },
+  {
+   "where": "CharCompiler.assertSpecial compiler_functions.go:143",
+   "cases": [
+    {
+     "text": [
+      "intro"
+     ],
+     "constants": [
+      {
+       "name": "GSF_intro",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "invisible"
+     ],
+     "constants": [
+      {
+       "name": "ASF_invisible",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "noairguard"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noairguard",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "noautoturn"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noautoturn",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "nocrouchguard"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nocrouchguard",
+       "value": 8
+      }
+     ]
+    },
+    {
+     "text": [
+      "nojugglecheck"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nojugglecheck",
+       "value": 16
+      }
+     ]
+    },
+    {
+     "text": [
+      "noshadow"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noshadow",
+       "value": 64
+      }
+     ]
+    },
+    {
+     "text": [
+      "nostandguard"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nostandguard",
+       "value": 128
+      }
+     ]
+    },
+    {
+     "text": [
+      "nowalk"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nowalk",
+       "value": 256
+      }
+     ]
+    },
+    {
+     "text": [
+      "unguardable"
+     ],
+     "constants": [
+      {
+       "name": "ASF_unguardable",
+       "value": 512
+      }
+     ]
+    },
+    {
+     "text": [
+      "globalnoshadow"
+     ],
+     "constants": [
+      {
+       "name": "GSF_globalnoshadow",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "nobardisplay"
+     ],
+     "constants": [
+      {
+       "name": "GSF_nobardisplay",
+       "value": 8
+      }
+     ]
+    },
+    {
+     "text": [
+      "nobg"
+     ],
+     "constants": [
+      {
+       "name": "GSF_nobg",
+       "value": 16
+      }
+     ]
+    },
+    {
+     "text": [
+      "nofg"
+     ],
+     "constants": [
+      {
+       "name": "GSF_nofg",
+       "value": 32
+      }
+     ]
+    },
+    {
+     "text": [
+      "nokoslow"
+     ],
+     "constants": [
+      {
+       "name": "GSF_nokoslow",
+       "value": 64
+      }
+     ]
+    },
+    {
+     "text": [
+      "nokosnd"
+     ],
+     "constants": [
+      {
+       "name": "GSF_nokosnd",
+       "value": 128
+      }
+     ]
+    },
+    {
+     "text": [
+      "nomusic"
+     ],
+     "constants": [
+      {
+       "name": "GSF_nomusic",
+       "value": 256
+      }
+     ]
+    },
+    {
+     "text": [
+      "roundnotover"
+     ],
+     "constants": [
+      {
+       "name": "GSF_roundnotover",
+       "value": 512
+      }
+     ]
+    },
+    {
+     "text": [
+      "timerfreeze"
+     ],
+     "constants": [
+      {
+       "name": "GSF_timerfreeze",
+       "value": 1024
+      }
+     ]
+    },
+    {
+     "text": [
+      "animatehitpause"
+     ],
+     "constants": [
+      {
+       "name": "ASF_animatehitpause",
+       "value": 1024
+      }
+     ]
+    },
+    {
+     "text": [
+      "animfreeze"
+     ],
+     "constants": [
+      {
+       "name": "ASF_animfreeze",
+       "value": 2048
+      }
+     ]
+    },
+    {
+     "text": [
+      "autoguard"
+     ],
+     "constants": [
+      {
+       "name": "ASF_autoguard",
+       "value": 4096
+      }
+     ]
+    },
+    {
+     "text": [
+      "drawunder"
+     ],
+     "constants": [
+      {
+       "name": "ASF_drawunder",
+       "value": 8192
+      }
+     ]
+    },
+    {
+     "text": [
+      "noaibuttonjam"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noaibuttonjam",
+       "value": 16384
+      }
+     ]
+    },
+    {
+     "text": [
+      "noaicheat"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noaicheat",
+       "value": 32768
+      }
+     ]
+    },
+    {
+     "text": [
+      "noailevel"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noailevel",
+       "value": 65536
+      }
+     ]
+    },
+    {
+     "text": [
+      "noairjump"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noairjump",
+       "value": 131072
+      }
+     ]
+    },
+    {
+     "text": [
+      "nobrake"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nobrake",
+       "value": 262144
+      }
+     ]
+    },
+    {
+     "text": [
+      "nocombodisplay"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nocombodisplay",
+       "value": 524288
+      }
+     ]
+    },
+    {
+     "text": [
+      "nocornerpush"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nocornerpush",
+       "value": 1048576
+      }
+     ]
+    },
+    {
+     "text": [
+      "nocrouch"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nocrouch",
+       "value": 2097152
+      }
+     ]
+    },
+    {
+     "text": [
+      "nodizzypointsdamage"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nodizzypointsdamage",
+       "value": 4194304
+      }
+     ]
+    },
+    {
+     "text": [
+      "nofacedisplay"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nofacedisplay",
+       "value": 8388608
+      }
+     ]
+    },
+    {
+     "text": [
+      "nofacep2"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nofacep2",
+       "value": 16777216
+      }
+     ]
+    },
+    {
+     "text": [
+      "nofallcount"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nofallcount",
+       "value": 33554432
+      }
+     ]
+    },
+    {
+     "text": [
+      "nofalldefenceup"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nofalldefenceup",
+       "value": 67108864
+      }
+     ]
+    },
+    {
+     "text": [
+      "nofallhitflag"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nofallhitflag",
+       "value": 134217728
+      }
+     ]
+    },
+    {
+     "text": [
+      "nofastrecoverfromliedown"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nofastrecoverfromliedown",
+       "value": 268435456
+      }
+     ]
+    },
+    {
+     "text": [
+      "nogetupfromliedown"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nogetupfromliedown",
+       "value": 536870912
+      }
+     ]
+    },
+    {
+     "text": [
+      "noguardbardisplay"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noguardbardisplay",
+       "value": 1073741824
+      }
+     ]
+    },
+    {
+     "text": [
+      "noguarddamage"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noguarddamage",
+       "value": 2147483648
+      }
+     ]
+    },
+    {
+     "text": [
+      "noguardko"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noguardko",
+       "value": 4294967296
+      }
+     ]
+    },
+    {
+     "text": [
+      "noguardpointsdamage"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noguardpointsdamage",
+       "value": 8589934592
+      }
+     ]
+    },
+    {
+     "text": [
+      "nohardcodedkeys"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nohardcodedkeys",
+       "value": 17179869184
+      }
+     ]
+    },
+    {
+     "text": [
+      "nohitdamage"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nohitdamage",
+       "value": 34359738368
+      }
+     ]
+    },
+    {
+     "text": [
+      "noinput"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noinput",
+       "value": 68719476736
+      }
+     ]
+    },
+    {
+     "text": [
+      "nointroreset"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nointroreset",
+       "value": 137438953472
+      }
+     ]
+    },
+    {
+     "text": [
+      "nojump"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nojump",
+       "value": 274877906944
+      }
+     ]
+    },
+    {
+     "text": [
+      "nokofall"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nokofall",
+       "value": 549755813888
+      }
+     ]
+    },
+    {
+     "text": [
+      "nokovelocity"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nokovelocity",
+       "value": 1099511627776
+      }
+     ]
+    },
+    {
+     "text": [
+      "nolifebaraction"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nolifebaraction",
+       "value": 2199023255552
+      }
+     ]
+    },
+    {
+     "text": [
+      "nolifebardisplay"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nolifebardisplay",
+       "value": 4398046511104
+      }
+     ]
+    },
+    {
+     "text": [
+      "nomakedust"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nomakedust",
+       "value": 8796093022208
+      }
+     ]
+    },
+    {
+     "text": [
+      "nonamedisplay"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nonamedisplay",
+       "value": 17592186044416
+      }
+     ]
+    },
+    {
+     "text": [
+      "nopowerbardisplay"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nopowerbardisplay",
+       "value": 35184372088832
+      }
+     ]
+    },
+    {
+     "text": [
+      "noredlifedamage"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noredlifedamage",
+       "value": 70368744177664
+      }
+     ]
+    },
+    {
+     "text": [
+      "noscore"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noscore",
+       "value": 140737488355328
+      }
+     ]
+    },
+    {
+     "text": [
+      "nostand"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nostand",
+       "value": 281474976710656
+      }
+     ]
+    },
+    {
+     "text": [
+      "nostunbardisplay"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nostunbardisplay",
+       "value": 562949953421312
+      }
+     ]
+    },
+    {
+     "text": [
+      "noturntarget"
+     ],
+     "constants": [
+      {
+       "name": "ASF_noturntarget",
+       "value": 1125899906842624
+      }
+     ]
+    },
+    {
+     "text": [
+      "nowinicondisplay"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nowinicondisplay",
+       "value": 2251799813685248
+      }
+     ]
+    },
+    {
+     "text": [
+      "postroundinput"
+     ],
+     "constants": [
+      {
+       "name": "ASF_postroundinput",
+       "value": 4503599627370496
+      }
+     ]
+    },
+    {
+     "text": [
+      "projtypecollision"
+     ],
+     "constants": [
+      {
+       "name": "ASF_projtypecollision",
+       "value": 9007199254740992
+      }
+     ]
+    },
+    {
+     "text": [
+      "runfirst"
+     ],
+     "constants": [
+      {
+       "name": "ASF_runfirst",
+       "value": 18014398509481984
+      }
+     ]
+    },
+    {
+     "text": [
+      "runlast"
+     ],
+     "constants": [
+      {
+       "name": "ASF_runlast",
+       "value": 36028797018963968
+      }
+     ]
+    },
+    {
+     "text": [
+      "sizepushonly"
+     ],
+     "constants": [
+      {
+       "name": "ASF_sizepushonly",
+       "value": 72057594037927936
+      }
+     ]
+    },
+    {
+     "text": [
+      "nodestroyself"
+     ],
+     "constants": [
+      {
+       "name": "ASF_nodestroyself",
+       "value": 144115188075855872
+      }
+     ]
+    },
+    {
+     "text": [
+      "camerafreeze"
+     ],
+     "constants": [
+      {
+       "name": "GSF_camerafreeze",
+       "value": 2048
+      }
+     ]
+    },
+    {
+     "text": [
+      "notimedisplay"
+     ],
+     "constants": [
+      {
+       "name": "GSF_notimedisplay",
+       "value": 4096
+      }
+     ]
+    },
+    {
+     "text": [
+      "globalnoko"
+     ],
+     "constants": [
+      {
+       "name": "GSF_globalnoko",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "roundnotskip"
+     ],
+     "constants": [
+      {
+       "name": "GSF_roundnotskip",
+       "value": 16384
+      }
+     ]
+    },
+    {
+     "text": [
+      "roundfreeze"
+     ],
+     "constants": [
+      {
+       "name": "GSF_roundfreeze",
+       "value": 8192
+      }
+     ]
+    },
+    {
+     "text": [
+      "skipfightdisplay"
+     ],
+     "constants": [
+      {
+       "name": "GSF_skipfightdisplay",
+       "value": 32768
+      }
+     ]
+    },
+    {
+     "text": [
+      "skipkodisplay"
+     ],
+     "constants": [
+      {
+       "name": "GSF_skipkodisplay",
+       "value": 65536
+      }
+     ]
+    },
+    {
+     "text": [
+      "skiprounddisplay"
+     ],
+     "constants": [
+      {
+       "name": "GSF_skiprounddisplay",
+       "value": 131072
+      }
+     ]
+    },
+    {
+     "text": [
+      "skipwindisplay"
+     ],
+     "constants": [
+      {
+       "name": "GSF_skipwindisplay",
+       "value": 262144
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "assertspecial.flag",
+    "assertspecial.flag2",
+    "assertspecial.flag3",
+    "assertspecial.flag4",
+    "assertspecial.flag5",
+    "assertspecial.flag6",
+    "assertspecial.flag7",
+    "assertspecial.flag8"
+   ]
+  },
+  {
+   "where": "CharCompiler.attr compiler.go:722",
+   "cases": [
+    {
+     "text": [
+      "S",
+      "s"
+     ],
+     "constants": [
+      {
+       "name": "ST_S",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "C",
+      "c"
+     ],
+     "constants": [
+      {
+       "name": "ST_C",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "A",
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "ST_A",
+       "value": 4
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "gethitvarset.attr",
+    "hitby.attr",
+    "hitby.value",
+    "hitby.value2",
+    "hitdef.attr",
+    "hitoverride.attr",
+    "modifyhitdef.attr",
+    "modifyprojectile.attr",
+    "modifyreversaldef.attr",
+    "modifyreversaldef.reversal.attr",
+    "nothitby.attr",
+    "nothitby.value",
+    "nothitby.value2",
+    "projectile.attr",
+    "reversaldef.attr",
+    "reversaldef.reversal.attr"
+   ]
+  },
+  {
+   "where": "CharCompiler.attr compiler.go:755",
+   "cases": [
+    {
+     "text": [
+      "na"
+     ],
+     "constants": [
+      {
+       "name": "AT_NA",
+       "value": 64
+      }
+     ]
+    },
+    {
+     "text": [
+      "nt"
+     ],
+     "constants": [
+      {
+       "name": "AT_NT",
+       "value": 128
+      }
+     ]
+    },
+    {
+     "text": [
+      "np"
+     ],
+     "constants": [
+      {
+       "name": "AT_NP",
+       "value": 256
+      }
+     ]
+    },
+    {
+     "text": [
+      "sa"
+     ],
+     "constants": [
+      {
+       "name": "AT_SA",
+       "value": 512
+      }
+     ]
+    },
+    {
+     "text": [
+      "st"
+     ],
+     "constants": [
+      {
+       "name": "AT_ST",
+       "value": 1024
+      }
+     ]
+    },
+    {
+     "text": [
+      "sp"
+     ],
+     "constants": [
+      {
+       "name": "AT_SP",
+       "value": 2048
+      }
+     ]
+    },
+    {
+     "text": [
+      "ha"
+     ],
+     "constants": [
+      {
+       "name": "AT_HA",
+       "value": 4096
+      }
+     ]
+    },
+    {
+     "text": [
+      "ht"
+     ],
+     "constants": [
+      {
+       "name": "AT_HT",
+       "value": 8192
+      }
+     ]
+    },
+    {
+     "text": [
+      "hp"
+     ],
+     "constants": [
+      {
+       "name": "AT_HP",
+       "value": 16384
+      }
+     ]
+    },
+    {
+     "text": [
+      "aa"
+     ],
+     "constants": [
+      {
+       "name": "AT_AA",
+       "value": 4672
+      }
+     ]
+    },
+    {
+     "text": [
+      "at"
+     ],
+     "constants": [
+      {
+       "name": "AT_AT",
+       "value": 9344
+      }
+     ]
+    },
+    {
+     "text": [
+      "ap"
+     ],
+     "constants": [
+      {
+       "name": "AT_AP",
+       "value": 18688
+      }
+     ]
+    },
+    {
+     "text": [
+      "n"
+     ],
+     "constants": [
+      {
+       "name": "AT_NA",
+       "value": 64
+      },
+      {
+       "name": "AT_NT",
+       "value": 128
+      },
+      {
+       "name": "AT_NP",
+       "value": 256
+      }
+     ]
+    },
+    {
+     "text": [
+      "s"
+     ],
+     "constants": [
+      {
+       "name": "AT_SA",
+       "value": 512
+      },
+      {
+       "name": "AT_ST",
+       "value": 1024
+      },
+      {
+       "name": "AT_SP",
+       "value": 2048
+      }
+     ]
+    },
+    {
+     "text": [
+      "h",
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "AT_HA",
+       "value": 4096
+      },
+      {
+       "name": "AT_HT",
+       "value": 8192
+      },
+      {
+       "name": "AT_HP",
+       "value": 16384
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "gethitvarset.attr",
+    "hitby.attr",
+    "hitby.value",
+    "hitby.value2",
+    "hitdef.attr",
+    "hitoverride.attr",
+    "modifyhitdef.attr",
+    "modifyprojectile.attr",
+    "modifyreversaldef.attr",
+    "modifyreversaldef.reversal.attr",
+    "nothitby.attr",
+    "nothitby.value",
+    "nothitby.value2",
+    "projectile.attr",
+    "reversaldef.attr",
+    "reversaldef.reversal.attr"
+   ]
+  },
+  {
+   "where": "CharCompiler.bindToTarget compiler_functions.go:3006",
+   "cases": [
+    {
+     "text": [
+      "H",
+      "h"
+     ],
+     "constants": [
+      {
+       "name": "HMF_H",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "M",
+      "m"
+     ],
+     "constants": [
+      {
+       "name": "HMF_M",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "F",
+      "f"
+     ],
+     "constants": [
+      {
+       "name": "HMF_F",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "bindtotarget.pos"
+   ]
+  },
+  {
+   "where": "CharCompiler.cameraCtrl compiler_functions.go:6281",
+   "cases": [
+    {
+     "text": [
+      "fighting"
+     ],
+     "constants": [
+      {
+       "name": "Fighting_View",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "follow"
+     ],
+     "constants": [
+      {
+       "name": "Follow_View",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "free"
+     ],
+     "constants": [
+      {
+       "name": "Free_View",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "camera.view"
+   ]
+  },
+  {
+   "where": "CharCompiler.hitDefSub compiler_functions.go:1848",
+   "cases": [
+    {
+     "text": [
+      "H",
+      "h"
+     ],
+     "constants": [
+      {
+       "name": "TT_Hit",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "M",
+      "m"
+     ],
+     "constants": [
+      {
+       "name": "TT_Miss",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "D",
+      "d"
+     ],
+     "constants": [
+      {
+       "name": "TT_Dodge",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "hitdef.priority",
+    "modifyhitdef.priority",
+    "modifyprojectile.priority",
+    "modifyreversaldef.priority",
+    "projectile.priority",
+    "reversaldef.priority"
+   ]
+  },
+  {
+   "where": "CharCompiler.paramAnimtype compiler.go:6186",
+   "cases": [
+    {
+     "text": [
+      "l"
+     ],
+     "constants": [
+      {
+       "name": "RA_Light",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "m"
+     ],
+     "constants": [
+      {
+       "name": "RA_Medium",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "h"
+     ],
+     "constants": [
+      {
+       "name": "RA_Hard",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "b"
+     ],
+     "constants": [
+      {
+       "name": "RA_Back",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "text": [
+      "u"
+     ],
+     "constants": [
+      {
+       "name": "RA_Up",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "d"
+     ],
+     "constants": [
+      {
+       "name": "RA_Diagup",
+       "value": 5
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "hitdef.air.animtype",
+    "hitdef.animtype",
+    "hitdef.fall.animtype",
+    "modifyhitdef.air.animtype",
+    "modifyhitdef.animtype",
+    "modifyhitdef.fall.animtype",
+    "modifyprojectile.air.animtype",
+    "modifyprojectile.animtype",
+    "modifyprojectile.fall.animtype",
+    "modifyreversaldef.air.animtype",
+    "modifyreversaldef.animtype",
+    "modifyreversaldef.fall.animtype",
+    "projectile.air.animtype",
+    "projectile.animtype",
+    "projectile.fall.animtype",
+    "reversaldef.air.animtype",
+    "reversaldef.animtype",
+    "reversaldef.fall.animtype"
+   ]
+  },
+  {
+   "where": "CharCompiler.paramAnimtype compiler.go:6204",
+   "cases": [
+    {
+     "text": [
+      "light"
+     ],
+     "constants": [
+      {
+       "name": "RA_Light",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "medium"
+     ],
+     "constants": [
+      {
+       "name": "RA_Medium",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "hard"
+     ],
+     "constants": [
+      {
+       "name": "RA_Hard",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "heavy"
+     ],
+     "constants": [
+      {
+       "name": "RA_Hard",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "back"
+     ],
+     "constants": [
+      {
+       "name": "RA_Back",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "text": [
+      "up"
+     ],
+     "constants": [
+      {
+       "name": "RA_Up",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "diagup"
+     ],
+     "constants": [
+      {
+       "name": "RA_Diagup",
+       "value": 5
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "hitdef.air.animtype",
+    "hitdef.animtype",
+    "hitdef.fall.animtype",
+    "modifyhitdef.air.animtype",
+    "modifyhitdef.animtype",
+    "modifyhitdef.fall.animtype",
+    "modifyprojectile.air.animtype",
+    "modifyprojectile.animtype",
+    "modifyprojectile.fall.animtype",
+    "modifyreversaldef.air.animtype",
+    "modifyreversaldef.animtype",
+    "modifyreversaldef.fall.animtype",
+    "projectile.air.animtype",
+    "projectile.animtype",
+    "projectile.fall.animtype",
+    "reversaldef.air.animtype",
+    "reversaldef.animtype",
+    "reversaldef.fall.animtype"
+   ]
+  },
+  {
+   "where": "CharCompiler.paramHittype compiler.go:6238",
+   "cases": [
+    {
+     "text": [
+      "h"
+     ],
+     "constants": [
+      {
+       "name": "HT_High",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "l"
+     ],
+     "constants": [
+      {
+       "name": "HT_Low",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "t"
+     ],
+     "constants": [
+      {
+       "name": "HT_Trip",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "text": [
+      "n"
+     ],
+     "constants": [
+      {
+       "name": "HT_None",
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "hitdef.air.type",
+    "hitdef.ground.type",
+    "modifyhitdef.air.type",
+    "modifyhitdef.ground.type",
+    "modifyprojectile.air.type",
+    "modifyprojectile.ground.type",
+    "modifyreversaldef.air.type",
+    "modifyreversaldef.ground.type",
+    "projectile.air.type",
+    "projectile.ground.type",
+    "reversaldef.air.type",
+    "reversaldef.ground.type"
+   ]
+  },
+  {
+   "where": "CharCompiler.paramHittype compiler.go:6252",
+   "cases": [
+    {
+     "text": [
+      "high"
+     ],
+     "constants": [
+      {
+       "name": "HT_High",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "low"
+     ],
+     "constants": [
+      {
+       "name": "HT_Low",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "trip"
+     ],
+     "constants": [
+      {
+       "name": "HT_Trip",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "text": [
+      "none"
+     ],
+     "constants": [
+      {
+       "name": "HT_None",
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "hitdef.air.type",
+    "hitdef.ground.type",
+    "modifyhitdef.air.type",
+    "modifyhitdef.ground.type",
+    "modifyprojectile.air.type",
+    "modifyprojectile.ground.type",
+    "modifyreversaldef.air.type",
+    "modifyreversaldef.ground.type",
+    "projectile.air.type",
+    "projectile.ground.type",
+    "reversaldef.air.type",
+    "reversaldef.ground.type"
+   ]
+  },
+  {
+   "where": "CharCompiler.paramPostype compiler.go:6283",
+   "cases": [
+    {
+     "text": [
+      "p"
+     ],
+     "constants": [
+      {
+       "name": "PT_P1",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "f"
+     ],
+     "constants": [
+      {
+       "name": "PT_Front",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "b"
+     ],
+     "constants": [
+      {
+       "name": "PT_Back",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "text": [
+      "l"
+     ],
+     "constants": [
+      {
+       "name": "PT_Left",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "r"
+     ],
+     "constants": [
+      {
+       "name": "PT_Right",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "text": [
+      "n"
+     ],
+     "constants": [
+      {
+       "name": "PT_None",
+       "value": 6
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "explod.postype",
+    "helper.postype",
+    "modifyexplod.postype",
+    "modifyprojectile.postype",
+    "projectile.postype"
+   ]
+  },
+  {
+   "where": "CharCompiler.paramPostype compiler.go:6302",
+   "cases": [
+    {
+     "text": [
+      "p1"
+     ],
+     "constants": [
+      {
+       "name": "PT_P1",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "p2"
+     ],
+     "constants": [
+      {
+       "name": "PT_P2",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "front"
+     ],
+     "constants": [
+      {
+       "name": "PT_Front",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "back"
+     ],
+     "constants": [
+      {
+       "name": "PT_Back",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "text": [
+      "left"
+     ],
+     "constants": [
+      {
+       "name": "PT_Left",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "right"
+     ],
+     "constants": [
+      {
+       "name": "PT_Right",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "text": [
+      "none"
+     ],
+     "constants": [
+      {
+       "name": "PT_None",
+       "value": 6
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "explod.postype",
+    "helper.postype",
+    "modifyexplod.postype",
+    "modifyprojectile.postype",
+    "projectile.postype"
+   ]
+  },
+  {
+   "where": "CharCompiler.paramProjection compiler.go:6353",
+   "cases": [
+    {
+     "text": [
+      "orthographic"
+     ],
+     "constants": [
+      {
+       "name": "Projection_Orthographic",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "perspective"
+     ],
+     "constants": [
+      {
+       "name": "Projection_Perspective",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "perspective2"
+     ],
+     "constants": [
+      {
+       "name": "Projection_Perspective2",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "explod.projection",
+    "modifyexplod.projection",
+    "modifyprojectile.projprojection",
+    "modifyreflection.projection",
+    "modifyshadow.projection",
+    "modifystagebg.projection",
+    "modifystagevar.reflection.projection",
+    "modifystagevar.shadow.projection",
+    "modifytext.projection",
+    "projectile.projprojection",
+    "text.projection",
+    "transformsprite.projection"
+   ]
+  },
+  {
+   "where": "CharCompiler.paramSpace compiler.go:6332",
+   "cases": [
+    {
+     "text": [
+      "stage"
+     ],
+     "constants": [
+      {
+       "name": "Space_stage",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "screen"
+     ],
+     "constants": [
+      {
+       "name": "Space_screen",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "explod.space",
+    "modifyexplod.space"
+   ]
+  },
+  {
+   "where": "CharCompiler.paramTrans compiler.go:6427",
+   "cases": [
+    {
+     "text": [
+      "default"
+     ],
+     "constants": [
+      {
+       "name": "TT_default",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "none"
+     ],
+     "constants": [
+      {
+       "name": "TT_none",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "add"
+     ],
+     "constants": [
+      {
+       "name": "TT_add",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "add1"
+     ],
+     "constants": [
+      {
+       "name": "TT_add",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "addalpha"
+     ],
+     "constants": [
+      {
+       "name": "TT_add",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "sub"
+     ],
+     "constants": [
+      {
+       "name": "TT_sub",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "subadd"
+     ],
+     "constants": [
+      {
+       "name": "TT_subadd",
+       "value": 3
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "afterimage.trans",
+    "explod.afterimage.trans",
+    "explod.trans",
+    "modifyexplod.afterimage.trans",
+    "modifyexplod.trans",
+    "modifyprojectile.afterimage.trans",
+    "modifystagebg.trans",
+    "projectile.afterimage.trans",
+    "trans.trans"
+   ]
+  },
+  {
+   "where": "CharCompiler.parseHitFlag compiler_functions.go:1681",
+   "cases": [
+    {
+     "text": [
+      "H",
+      "h"
+     ],
+     "constants": [
+      {
+       "name": "HF_H",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "L",
+      "l"
+     ],
+     "constants": [
+      {
+       "name": "HF_L",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "M",
+      "m"
+     ],
+     "constants": [
+      {
+       "name": "HF_H",
+       "value": 1
+      },
+      {
+       "name": "HF_L",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "A",
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "HF_A",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "F",
+      "f"
+     ],
+     "constants": [
+      {
+       "name": "HF_F",
+       "value": 16
+      }
+     ]
+    },
+    {
+     "text": [
+      "D",
+      "d"
+     ],
+     "constants": [
+      {
+       "name": "HF_D",
+       "value": 8
+      }
+     ]
+    },
+    {
+     "text": [
+      "P",
+      "p"
+     ],
+     "constants": [
+      {
+       "name": "HF_P",
+       "value": 32
+      }
+     ]
+    },
+    {
+     "text": [
+      "-"
+     ],
+     "constants": [
+      {
+       "name": "HF_MNS",
+       "value": 64
+      }
+     ]
+    },
+    {
+     "text": [
+      "+"
+     ],
+     "constants": [
+      {
+       "name": "HF_PLS",
+       "value": 128
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "hitdef.guardflag",
+    "hitdef.hitflag",
+    "hitoverride.guardflag",
+    "hitoverride.guardflag.not",
+    "modifyhitdef.guardflag",
+    "modifyhitdef.hitflag",
+    "modifyprojectile.guardflag",
+    "modifyprojectile.hitflag",
+    "modifyreversaldef.guardflag",
+    "modifyreversaldef.hitflag",
+    "modifyreversaldef.reversal.guardflag",
+    "modifyreversaldef.reversal.guardflag.not",
+    "projectile.guardflag",
+    "projectile.hitflag",
+    "reversaldef.guardflag",
+    "reversaldef.hitflag",
+    "reversaldef.reversal.guardflag",
+    "reversaldef.reversal.guardflag.not"
+   ]
+  },
+  {
+   "where": "CharCompiler.playBgm compiler_functions.go:5184",
+   "cases": [
+    {
+     "text": [
+      "match"
+     ],
+     "constants": [
+      {
+       "name": "MS_Match",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "text": [
+      "stagedef"
+     ],
+     "constants": [
+      {
+       "name": "MS_StageDef",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "charparams"
+     ],
+     "constants": [
+      {
+       "name": "MS_CharParams",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "stageparams"
+     ],
+     "constants": [
+      {
+       "name": "MS_StageParams",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "text": [
+      "launchparams"
+     ],
+     "constants": [
+      {
+       "name": "MS_LaunchParams",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "motif"
+     ],
+     "constants": [
+      {
+       "name": "MS_Motif",
+       "value": 5
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "playbgm.source"
+   ]
+  },
+  {
+   "where": "CharCompiler.stateDef compiler.go:6571",
+   "cases": [
+    {
+     "text": [
+      "s"
+     ],
+     "constants": [
+      {
+       "name": "ST_S",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "c"
+     ],
+     "constants": [
+      {
+       "name": "ST_C",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "ST_A",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "l"
+     ],
+     "constants": [
+      {
+       "name": "ST_L",
+       "value": 8
+      }
+     ]
+    },
+    {
+     "text": [
+      "u"
+     ],
+     "constants": [
+      {
+       "name": "ST_U",
+       "value": 32
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "statedef.type"
+   ]
+  },
+  {
+   "where": "CharCompiler.stateDef compiler.go:6593",
+   "cases": [
+    {
+     "text": [
+      "i"
+     ],
+     "constants": [
+      {
+       "name": "MT_I",
+       "value": 32768
+      }
+     ]
+    },
+    {
+     "text": [
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "MT_A",
+       "value": 131072
+      }
+     ]
+    },
+    {
+     "text": [
+      "h"
+     ],
+     "constants": [
+      {
+       "name": "MT_H",
+       "value": 65536
+      }
+     ]
+    },
+    {
+     "text": [
+      "u"
+     ],
+     "constants": [
+      {
+       "name": "MT_U",
+       "value": 262144
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "statedef.movetype"
+   ]
+  },
+  {
+   "where": "CharCompiler.stateDef compiler.go:6613",
+   "cases": [
+    {
+     "text": [
+      "s"
+     ],
+     "constants": [
+      {
+       "name": "ST_S",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "c"
+     ],
+     "constants": [
+      {
+       "name": "ST_C",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "ST_A",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "n"
+     ],
+     "constants": [
+      {
+       "name": "ST_N",
+       "value": 16
+      }
+     ]
+    },
+    {
+     "text": [
+      "u"
+     ],
+     "constants": [
+      {
+       "name": "ST_U",
+       "value": 32
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "statedef.physics"
+   ]
+  },
+  {
+   "where": "CharCompiler.stateTypeSet compiler_functions.go:3591",
+   "cases": [
+    {
+     "text": [
+      "s"
+     ],
+     "constants": [
+      {
+       "name": "ST_S",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "c"
+     ],
+     "constants": [
+      {
+       "name": "ST_C",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "ST_A",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "l"
+     ],
+     "constants": [
+      {
+       "name": "ST_L",
+       "value": 8
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "statetypeset.statetype",
+    "statetypeset.value"
+   ]
+  },
+  {
+   "where": "CharCompiler.stateTypeSet compiler_functions.go:3625",
+   "cases": [
+    {
+     "text": [
+      "i"
+     ],
+     "constants": [
+      {
+       "name": "MT_I",
+       "value": 32768
+      }
+     ]
+    },
+    {
+     "text": [
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "MT_A",
+       "value": 131072
+      }
+     ]
+    },
+    {
+     "text": [
+      "h"
+     ],
+     "constants": [
+      {
+       "name": "MT_H",
+       "value": 65536
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "statetypeset.movetype"
+   ]
+  },
+  {
+   "where": "CharCompiler.stateTypeSet compiler_functions.go:3645",
+   "cases": [
+    {
+     "text": [
+      "s"
+     ],
+     "constants": [
+      {
+       "name": "ST_S",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "text": [
+      "c"
+     ],
+     "constants": [
+      {
+       "name": "ST_C",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "text": [
+      "a"
+     ],
+     "constants": [
+      {
+       "name": "ST_A",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "text": [
+      "n"
+     ],
+     "constants": [
+      {
+       "name": "ST_N",
+       "value": 16
+      }
+     ]
+    }
+   ],
+   "used_by": [
+    "statetypeset.physics"
    ]
   }
  ],

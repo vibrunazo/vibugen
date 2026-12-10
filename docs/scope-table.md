@@ -44,7 +44,7 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | Helper | clsnproxy, size.depth, size.weight, size.pushfactor, extendsmap, inheritjuggle, inheritchannels, immortal, kovelocity, preserve, standby, ownclsnscale, ownprojectile |  |  |
 | HitAdd |  |  |  |
 | HitBy | attr, playerno, playerid, slot, stack |  |  |
-| HitDef | teamside, keepstate, hitsound.channel, guardsound.channel, missonoverride, sprpriority, forcecrouch, fall.zvelocity, sparkangle, guard.sparkangle, guard.dist.width, guard.dist.height, guard.dist.depth, xaccel, zaccel, palfx.color, palfx.hue, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef |  | `palfx.color`: Open: MUGEN 1.1 documents `palfx.time`, `palfx.mul` and `palfx.add` for HitDef; IKEMEN GO reads every PalFX key after `palfx.` (also for Projectile). `palfx.sinadd`: Open: as `palfx.color`. `palfx.invertall`: Open: as `palfx.color`. |
+| HitDef | teamside, keepstate, hitsound.channel, guardsound.channel, missonoverride, sprpriority, forcecrouch, fall.zvelocity, sparkangle, guard.sparkangle, guard.dist.width, guard.dist.height, guard.dist.depth, xaccel, zaccel, palfx.hue, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertblend, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef |  |  |
 | HitFallDamage |  |  |  |
 | HitFallSet |  |  |  |
 | HitFallVel |  |  |  |
@@ -63,23 +63,23 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | ParentVarSet | sysv, sysfv |  |  |
 | Pause |  |  |  |
 | PlayerPush | priority, affectteam |  |  |
-| PlaySnd | volume, priority, loopstart, loopend, startposition, loopcount, stopongethit, stoponchangestate |  | `volume`: Open: MUGEN 1.1 documents `volumescale`; `volume` is the key of older MUGEN versions (plan 2.1), not in 1.1's documentation. IKEMEN GO reads both. |
+| PlaySnd | priority, loopstart, loopend, startposition, loopcount, stopongethit, stoponchangestate |  | `volume` is in scope: MUGEN 1.1's documentation names it as the key used before version 1.0 RC8, ignored since. IKEMEN GO applies it for every character (`docs/ikemen-vs-mugen.md`). |
 | PosAdd | z |  |  |
 | PosFreeze |  |  |  |
 | PosSet | z |  |  |
 | PowerAdd |  |  |  |
 | PowerSet |  |  |  |
-| Projectile | afterimage.alpha, projreflection, projangle, projxangle, projyangle, projclsnscale, projclsnangle, projwindow, projxshear, projfocallength, projprojection, teamside, keepstate, hitsound.channel, guardsound.channel, missonoverride, sprpriority, forcecrouch, fall.zvelocity, sparkangle, guard.sparkangle, guard.dist.width, guard.dist.height, guard.dist.depth, xaccel, zaccel, palfx.color, palfx.hue, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef, projlayerno, projdepthbound, afterimage.trans, afterimage.length, afterimage.timegap, afterimage.framegap, afterimage.palcolor, afterimage.palhue, afterimage.palinvertall, afterimage.palinvertblend, afterimage.palbright, afterimage.palcontrast, afterimage.palpostbright, afterimage.paladd, afterimage.palmul, afterimage.ignorehitpause, shadertime, shader, shadertex1.anim, shadertex1.spr, shadertex2.anim, shadertex2.spr |  |  |
+| Projectile | afterimage.alpha, projreflection, projangle, projxangle, projyangle, projclsnscale, projclsnangle, projwindow, projxshear, projfocallength, projprojection, teamside, keepstate, hitsound.channel, guardsound.channel, missonoverride, sprpriority, forcecrouch, fall.zvelocity, sparkangle, guard.sparkangle, guard.dist.width, guard.dist.height, guard.dist.depth, xaccel, zaccel, palfx.hue, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertblend, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef, projlayerno, projdepthbound, afterimage.trans, afterimage.length, afterimage.timegap, afterimage.framegap, afterimage.palcolor, afterimage.palhue, afterimage.palinvertall, afterimage.palinvertblend, afterimage.palbright, afterimage.palcontrast, afterimage.palpostbright, afterimage.paladd, afterimage.palmul, afterimage.ignorehitpause, shadertime, shader, shadertex1.anim, shadertex1.spr, shadertex2.anim, shadertex2.spr |  |  |
 | RemapPal |  |  |  |
 | RemoveExplod | index |  |  |
-| ReversalDef | reversal.guardflag, reversal.guardflag.not, attr, guardflag, hitflag, ground.type, air.type, animtype, air.animtype, fall.animtype, affectteam, teamside, id, chainid, nochainid, kill, guard.kill, fall.kill, keepstate, hitonce, air.juggle, getpower, damage, givepower, numhits, hitsound.channel, guardsound, guardsound.channel, priority, p2getp1state, missonoverride, p1sprpriority, sprpriority, p2sprpriority, forcestand, forcecrouch, forcenofall, fall.damage, fall.xvelocity, fall.yvelocity, fall.zvelocity, fall.recover, fall.recovertime, sparkangle, guard.sparkno, guard.sparkangle, sparkxy, down.hittime, p1facing, p1getp2facing, mindist, maxdist, snap, p2facing, air.hittime, fall, air.fall, air.cornerpush.veloff, down.bounce, down.velocity, down.cornerpush.veloff, ground.hittime, guard.hittime, guard.dist, guard.dist.width, guard.dist.height, guard.dist.depth, guard.pausetime, air.velocity, airguard.velocity, ground.slidetime, guard.slidetime, guard.ctrltime, airguard.ctrltime, ground.velocity, guard.velocity, ground.cornerpush.veloff, guard.cornerpush.veloff, airguard.cornerpush.veloff, xaccel, yaccel, zaccel, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, envshake.time, envshake.ampl, envshake.freq, envshake.phase, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.time, fall.envshake.ampl, fall.envshake.freq, fall.envshake.phase, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef |  | Open: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef (`pausetime`, `sparkno`, `hitsound`, `p1stateno`, `p2stateno`); IKEMEN GO compiles all of HitDef's. |
+| ReversalDef | reversal.guardflag, reversal.guardflag.not, attr, guardflag, hitflag, ground.type, air.type, animtype, air.animtype, fall.animtype, affectteam, teamside, id, chainid, nochainid, kill, guard.kill, fall.kill, keepstate, hitonce, air.juggle, getpower, damage, givepower, numhits, hitsound.channel, guardsound, guardsound.channel, priority, p2getp1state, missonoverride, p1sprpriority, sprpriority, p2sprpriority, forcestand, forcecrouch, forcenofall, fall.damage, fall.xvelocity, fall.yvelocity, fall.zvelocity, fall.recover, fall.recovertime, sparkangle, guard.sparkno, guard.sparkangle, down.hittime, p1facing, p1getp2facing, mindist, maxdist, snap, p2facing, air.hittime, fall, air.fall, air.cornerpush.veloff, down.bounce, down.velocity, down.cornerpush.veloff, ground.hittime, guard.hittime, guard.dist, guard.dist.width, guard.dist.height, guard.dist.depth, guard.pausetime, air.velocity, airguard.velocity, ground.slidetime, guard.slidetime, guard.ctrltime, airguard.ctrltime, ground.velocity, guard.velocity, ground.cornerpush.veloff, guard.cornerpush.veloff, airguard.cornerpush.veloff, xaccel, yaccel, zaccel, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, envshake.time, envshake.ampl, envshake.freq, envshake.phase, envshake.mul, envshake.dir, envshake.diradd, envshake.decay, fall.envshake.time, fall.envshake.ampl, fall.envshake.freq, fall.envshake.phase, fall.envshake.mul, fall.envshake.dir, dizzypoints, guardpoints, redlife, score, p2clsncheck, p2clsnrequire, down.recover, down.recovertime, attack.depth, sparkscale, guard.sparkscale, unhittabletime, stand.friction, crouch.friction, ignorereversaldef |  | Open, put to the owner: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`. |
 | ScreenBound | stagebound |  |  |
 | SelfState | continue, readplayerid |  |  |
 | SndPan |  |  |  |
 | SprPriority | layerno |  |  |
 | StateTypeSet | value |  |  |
 | StopSnd |  |  |  |
-| SuperPause | movetime, pausebg, endcmdbuftime, brightness |  | `movetime`: Open: not in MUGEN 1.1's documentation of SuperPause (Pause has it). IKEMEN GO reads it. |
+| SuperPause | brightness |  |  |
 | TargetBind | index |  |  |
 | TargetDrop |  |  |  |
 | TargetFacing | index |  |  |
@@ -95,8 +95,8 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | VarRangeSet |  |  |  |
 | VarSet | sysv, sysfv |  |  |
 | VelAdd | z |  |  |
-| VelMul | z |  | `z`: Open: as VelSet's `z`. |
-| VelSet | z |  | `z`: Open: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key. |
+| VelMul | z |  | `z`: Open, put to the owner: as VelSet's `z`. |
+| VelSet | z |  | `z`: Open, put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key. |
 | VictoryQuote |  |  |  |
 | Width |  |  |  |
 
@@ -110,12 +110,12 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 
 | MUGEN | Opcodes | Result | IKEMEN GO's arguments beyond MUGEN's | MUGEN's arguments with no case | Note |
 |---|---|---|---|---|---|
-| Var | fvar, st_fvar, st_sysfvar, st_sysvar, st_var, sysfvar, sysvar, var | ?, float, int, undefined |  |  |  |
-| FVar | fvar, st_fvar, st_sysfvar, st_sysvar, st_var, sysfvar, sysvar, var | ?, float, int, undefined |  |  |  |
-| SysVar | fvar, st_fvar, st_sysfvar, st_sysvar, st_var, sysfvar, sysvar, var | ?, float, int, undefined |  |  |  |
-| SysFVar | fvar, st_fvar, st_sysfvar, st_sysvar, st_var, sysfvar, sysvar, var | ?, float, int, undefined |  |  |  |
-| IfElse | ifelse |  |  |  |  |
-| Cond | jmp8, jz, jz8 |  |  |  |  |
+| Var | st_var, var | int, undefined |  |  |  |
+| FVar | fvar, st_fvar | float, undefined |  |  |  |
+| SysVar | st_sysvar, sysvar | int, undefined |  |  |  |
+| SysFVar | st_sysfvar, sysfvar | float, undefined |  |  |  |
+| IfElse | ifelse | the chosen branch's (by hand: the grammar's) |  |  |  |
+| Cond | jmp8, jz, jz8 | the chosen branch's (by hand: the grammar's) |  |  |  |
 | AILevel | ailevel | int |  |  |  |
 | Alive | alive | bool |  |  |  |
 | Anim | anim | int |  |  |  |
@@ -190,10 +190,10 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | PowerMax | powermax | int |  |  |  |
 | PlayerIDExist | playeridexist | bool, undefined |  |  |  |
 | PrevStateNo | prevstateno | int |  |  |  |
-| ProjCancelTime | projcanceltime | ? |  |  |  |
-| ProjContactTime | projcontacttime | ? |  |  |  |
-| ProjGuardedTime | projguardedtime | ? |  |  |  |
-| ProjHitTime | projhittime | ? |  |  |  |
+| ProjCancelTime | projcanceltime | int, undefined |  |  |  |
+| ProjContactTime | projcontacttime | int, undefined |  |  |  |
+| ProjGuardedTime | projguardedtime | int, undefined |  |  |  |
+| ProjHitTime | projhittime | int, undefined |  |  |  |
 | Random | random | int |  |  |  |
 | RightEdge | rightedge | float |  |  |  |
 | RoundNo | ex_roundno | int |  |  |  |
@@ -222,11 +222,11 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | AnimElem | animelemtime | int, undefined |  |  |  |
 | TimeMod | time | int |  |  |  |
 | P2Dist | one per argument | float, undefined | z |  |  |
-| P2BodyDist | one per argument | ?, float, undefined | z |  |  |
+| P2BodyDist | one per argument | float, undefined | z |  |  |
 | RootDist | one per argument | float, undefined | z |  |  |
 | ParentDist | one per argument | float, undefined | z |  |  |
-| Pi |  |  |  |  |  |
-| E |  |  |  |  |  |
+| Pi |  | float (by hand: folded to a literal) |  |  |  |
+| E |  | float (by hand: folded to a literal) |  |  |  |
 | Abs | abs | top |  |  |  |
 | Exp | exp | top |  |  |  |
 | Ln | ln | top |  |  |  |
@@ -239,9 +239,270 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | Atan | atan | top |  |  |  |
 | Floor | floor | top |  |  |  |
 | Ceil | ceil | top |  |  |  |
-| ProjContact |  |  |  |  | In scope. No token of its own: `expValue`'s default case reads `projcontact`, with or without an id after it, and compiles it to `ProjContactTime` (compiler.go, the old-syntax exception). |
-| ProjGuarded |  |  |  |  | In scope, as ProjContact: compiled to `ProjGuardedTime`. |
-| ProjHit |  |  |  |  | In scope, as ProjContact: compiled to `ProjHitTime`. |
+| ProjContact |  | as ProjContactTime (by hand) |  |  | In scope. No token of its own: `expValue`'s default case reads `projcontact`, with or without an id after it, and compiles it to `ProjContactTime` (compiler.go, the old-syntax exception). |
+| ProjGuarded |  | as ProjGuardedTime (by hand) |  |  | In scope, as ProjContact: compiled to `ProjGuardedTime`. |
+| ProjHit |  | as ProjHitTime (by hand) |  |  | In scope, as ProjContact: compiled to `ProjHitTime`. |
+
+### Arguments
+
+The type of each keyword argument of MUGEN's triggers that take one. *MUGEN's* marks an argument MUGEN 1.1 documents.
+
+| Trigger | Argument | Result | MUGEN's |
+|---|---|---|---|
+| CameraPos | x | float | yes |
+| CameraPos | y | float | yes |
+| Const | data.airjuggle | int | yes |
+| Const | data.attack | int | yes |
+| Const | data.defence | int | yes |
+| Const | data.dizzypoints | int |  |
+| Const | data.fall.defence_mul | float | yes |
+| Const | data.fall.defence_up | int |  |
+| Const | data.floatpersistindex | int | yes |
+| Const | data.guard.sparkno | int | yes |
+| Const | data.guardpoints | int |  |
+| Const | data.guardsound.channel | int |  |
+| Const | data.hitsound.channel | int |  |
+| Const | data.intpersistindex | int | yes |
+| Const | data.ko.echo | int | yes |
+| Const | data.liedown.time | int | yes |
+| Const | data.life | int | yes |
+| Const | data.power | int | yes |
+| Const | data.sparkno | int | yes |
+| Const | data.volume | int |  |
+| Const | movement.air.gethit.airrecover.threshold | float | yes |
+| Const | movement.air.gethit.airrecover.yaccel | float | yes |
+| Const | movement.air.gethit.groundlevel | float | yes |
+| Const | movement.air.gethit.groundrecover.ground.threshold | float | yes |
+| Const | movement.air.gethit.groundrecover.groundlevel | float | yes |
+| Const | movement.air.gethit.trip.groundlevel | float | yes |
+| Const | movement.airjump.height | float | yes |
+| Const | movement.airjump.num | int | yes |
+| Const | movement.crouch.friction | float | yes |
+| Const | movement.crouch.friction.threshold | float | yes |
+| Const | movement.down.bounce.groundlevel | float | yes |
+| Const | movement.down.bounce.offset.x | float | yes |
+| Const | movement.down.bounce.offset.y | float | yes |
+| Const | movement.down.bounce.yaccel | float | yes |
+| Const | movement.down.friction.threshold | float | yes |
+| Const | movement.down.gethit.offset.x | float |  |
+| Const | movement.down.gethit.offset.y | float |  |
+| Const | movement.stand.friction | float | yes |
+| Const | movement.stand.friction.threshold | float | yes |
+| Const | movement.yaccel | float | yes |
+| Const | size.air.back | float | yes |
+| Const | size.air.front | float | yes |
+| Const | size.attack.depth.bottom | float |  |
+| Const | size.attack.depth.top | float |  |
+| Const | size.attack.dist | float | yes |
+| Const | size.attack.dist.depth.bottom | float |  |
+| Const | size.attack.dist.depth.top | float |  |
+| Const | size.attack.dist.height.bottom | float |  |
+| Const | size.attack.dist.height.top | float |  |
+| Const | size.attack.dist.width.back | float |  |
+| Const | size.attack.dist.width.front | float |  |
+| Const | size.depth.bottom | float |  |
+| Const | size.depth.top | float |  |
+| Const | size.draw.offset.x | float | yes |
+| Const | size.draw.offset.y | float | yes |
+| Const | size.ground.back | float | yes |
+| Const | size.ground.front | float | yes |
+| Const | size.head.pos.x | float | yes |
+| Const | size.head.pos.y | float | yes |
+| Const | size.height | float | yes |
+| Const | size.mid.pos.x | float | yes |
+| Const | size.mid.pos.y | float | yes |
+| Const | size.proj.attack.dist | float | yes |
+| Const | size.proj.attack.dist.depth.bottom | float |  |
+| Const | size.proj.attack.dist.depth.top | float |  |
+| Const | size.proj.attack.dist.height.bottom | float |  |
+| Const | size.proj.attack.dist.height.top | float |  |
+| Const | size.proj.attack.dist.width.back | float |  |
+| Const | size.proj.attack.dist.width.front | float |  |
+| Const | size.proj.doscale | int | yes |
+| Const | size.pushfactor | float |  |
+| Const | size.shadowoffset | float | yes |
+| Const | size.weight | int |  |
+| Const | size.xscale | float | yes |
+| Const | size.yscale | float | yes |
+| Const | velocity.air.gethit.airrecover.add.x | float | yes |
+| Const | velocity.air.gethit.airrecover.add.y | float | yes |
+| Const | velocity.air.gethit.airrecover.back | float | yes |
+| Const | velocity.air.gethit.airrecover.down | float | yes |
+| Const | velocity.air.gethit.airrecover.fwd | float | yes |
+| Const | velocity.air.gethit.airrecover.mul.x | float | yes |
+| Const | velocity.air.gethit.airrecover.mul.y | float | yes |
+| Const | velocity.air.gethit.airrecover.up | float | yes |
+| Const | velocity.air.gethit.groundrecover.x | float | yes |
+| Const | velocity.air.gethit.groundrecover.y | float | yes |
+| Const | velocity.air.gethit.ko.add.x | float |  |
+| Const | velocity.air.gethit.ko.add.y | float |  |
+| Const | velocity.air.gethit.ko.ymin | float |  |
+| Const | velocity.airjump.back.x | float | yes |
+| Const | velocity.airjump.down.x | float |  |
+| Const | velocity.airjump.down.y | float |  |
+| Const | velocity.airjump.down.z | float |  |
+| Const | velocity.airjump.fwd.x | float | yes |
+| Const | velocity.airjump.neu.x | float | yes |
+| Const | velocity.airjump.up.x | float |  |
+| Const | velocity.airjump.up.y | float |  |
+| Const | velocity.airjump.up.z | float |  |
+| Const | velocity.airjump.y | float | yes |
+| Const | velocity.ground.gethit.ko.add.x | float |  |
+| Const | velocity.ground.gethit.ko.add.y | float |  |
+| Const | velocity.ground.gethit.ko.xmul | float |  |
+| Const | velocity.ground.gethit.ko.ymin | float |  |
+| Const | velocity.jump.back.x | float | yes |
+| Const | velocity.jump.down.x | float |  |
+| Const | velocity.jump.down.y | float |  |
+| Const | velocity.jump.down.z | float |  |
+| Const | velocity.jump.fwd.x | float | yes |
+| Const | velocity.jump.neu.x | float | yes |
+| Const | velocity.jump.up.x | float |  |
+| Const | velocity.jump.up.y | float |  |
+| Const | velocity.jump.up.z | float |  |
+| Const | velocity.jump.y | float | yes |
+| Const | velocity.run.back.x | float | yes |
+| Const | velocity.run.back.y | float | yes |
+| Const | velocity.run.down.x | float |  |
+| Const | velocity.run.down.y | float |  |
+| Const | velocity.run.down.z | float |  |
+| Const | velocity.run.fwd.x | float | yes |
+| Const | velocity.run.fwd.y | float | yes |
+| Const | velocity.run.up.x | float |  |
+| Const | velocity.run.up.y | float |  |
+| Const | velocity.run.up.z | float |  |
+| Const | velocity.runjump.back.x | float | yes |
+| Const | velocity.runjump.back.y | float |  |
+| Const | velocity.runjump.down.x | float |  |
+| Const | velocity.runjump.down.y | float |  |
+| Const | velocity.runjump.down.z | float |  |
+| Const | velocity.runjump.fwd.x | float | yes |
+| Const | velocity.runjump.up.x | float |  |
+| Const | velocity.runjump.up.y | float |  |
+| Const | velocity.runjump.up.z | float |  |
+| Const | velocity.runjump.y | float |  |
+| Const | velocity.walk.back.x | float | yes |
+| Const | velocity.walk.down.x | float |  |
+| Const | velocity.walk.down.y | float |  |
+| Const | velocity.walk.down.z | float |  |
+| Const | velocity.walk.fwd.x | float | yes |
+| Const | velocity.walk.up.x | float |  |
+| Const | velocity.walk.up.y | float |  |
+| Const | velocity.walk.up.z | float |  |
+| GetHitVar | air.animtype | int |  |
+| GetHitVar | air.velocity.x | float |  |
+| GetHitVar | air.velocity.y | float |  |
+| GetHitVar | air.velocity.z | float |  |
+| GetHitVar | airguard.velocity.x | float |  |
+| GetHitVar | airguard.velocity.y | float |  |
+| GetHitVar | airguard.velocity.z | float |  |
+| GetHitVar | airtype | int | yes |
+| GetHitVar | animtype | int | yes |
+| GetHitVar | attr | bool |  |
+| GetHitVar | chainid | int | yes |
+| GetHitVar | crouch.friction | float |  |
+| GetHitVar | ctrltime | int | yes |
+| GetHitVar | damage | int | yes |
+| GetHitVar | dizzypoints | int |  |
+| GetHitVar | down.recover | bool |  |
+| GetHitVar | down.recovertime | int |  |
+| GetHitVar | down.velocity.x | float |  |
+| GetHitVar | down.velocity.y | float |  |
+| GetHitVar | down.velocity.z | float |  |
+| GetHitVar | facing | int |  |
+| GetHitVar | fall | bool | yes |
+| GetHitVar | fall.animtype | int |  |
+| GetHitVar | fall.damage | int | yes |
+| GetHitVar | fall.envshake.ampl | int | yes |
+| GetHitVar | fall.envshake.dir | float |  |
+| GetHitVar | fall.envshake.freq | float | yes |
+| GetHitVar | fall.envshake.mul | float |  |
+| GetHitVar | fall.envshake.phase | float | yes |
+| GetHitVar | fall.envshake.time | int | yes |
+| GetHitVar | fall.kill | bool | yes |
+| GetHitVar | fall.recover | bool | yes |
+| GetHitVar | fall.recovertime | int | yes |
+| GetHitVar | fall.time | int |  |
+| GetHitVar | fall.xvel | float | yes |
+| GetHitVar | fall.yvel | float | yes |
+| GetHitVar | fall.zvel | float |  |
+| GetHitVar | fallcount | int | yes |
+| GetHitVar | frame | bool |  |
+| GetHitVar | ground.animtype | int |  |
+| GetHitVar | ground.velocity.x | float |  |
+| GetHitVar | ground.velocity.y | float |  |
+| GetHitVar | ground.velocity.z | float |  |
+| GetHitVar | groundtype | int | yes |
+| GetHitVar | guard.velocity.x | float |  |
+| GetHitVar | guard.velocity.y | float |  |
+| GetHitVar | guard.velocity.z | float |  |
+| GetHitVar | guardcount | int |  |
+| GetHitVar | guarddamage | int |  |
+| GetHitVar | guarded | bool | yes |
+| GetHitVar | guardflag | bool |  |
+| GetHitVar | guardko | bool |  |
+| GetHitVar | guardpoints | int |  |
+| GetHitVar | guardpower | int |  |
+| GetHitVar | hitcount | int | yes |
+| GetHitVar | hitdamage | int |  |
+| GetHitVar | hitid | int |  |
+| GetHitVar | hitpower | int |  |
+| GetHitVar | hitshaketime | int | yes |
+| GetHitVar | hittime | int | yes |
+| GetHitVar | id | int |  |
+| GetHitVar | isbound | bool | yes |
+| GetHitVar | keepstate | bool |  |
+| GetHitVar | kill | bool |  |
+| GetHitVar | playerid | int |  |
+| GetHitVar | playerno | int |  |
+| GetHitVar | power | int |  |
+| GetHitVar | priority | int |  |
+| GetHitVar | projid | int |  |
+| GetHitVar | recovertime | int | yes |
+| GetHitVar | redlife | int |  |
+| GetHitVar | score | float |  |
+| GetHitVar | slidetime | int | yes |
+| GetHitVar | stand.friction | float |  |
+| GetHitVar | teamside | int |  |
+| GetHitVar | type | int | yes |
+| GetHitVar | xaccel | float |  |
+| GetHitVar | xoff | float | yes |
+| GetHitVar | xvel | float | yes |
+| GetHitVar | xveladd | float | yes |
+| GetHitVar | yaccel | float | yes |
+| GetHitVar | yoff | float | yes |
+| GetHitVar | yvel | float | yes |
+| GetHitVar | yveladd | float | yes |
+| GetHitVar | zaccel | float |  |
+| GetHitVar | zoff | float |  |
+| GetHitVar | zvel | float |  |
+| HitVel | x | float | yes |
+| HitVel | y | float | yes |
+| HitVel | z | float |  |
+| Pos | x | float | yes |
+| Pos | y | float | yes |
+| Pos | z | float |  |
+| ScreenPos | x | float | yes |
+| ScreenPos | y | float | yes |
+| TeamMode | simul |  | yes |
+| TeamMode | single |  | yes |
+| TeamMode | tag |  |  |
+| TeamMode | turns |  | yes |
+| Vel | x | float | yes |
+| Vel | y | float | yes |
+| Vel | z | float |  |
+| P2Dist | x | float, undefined | yes |
+| P2Dist | y | float, undefined | yes |
+| P2Dist | z | float, undefined |  |
+| P2BodyDist | x | float, undefined | yes |
+| P2BodyDist | y | float, undefined | yes |
+| P2BodyDist | z | float, undefined |  |
+| RootDist | x | float, undefined | yes |
+| RootDist | y | float, undefined | yes |
+| RootDist | z | float, undefined |  |
+| ParentDist | x | float, undefined | yes |
+| ParentDist | y | float, undefined | yes |
+| ParentDist | z | float, undefined |  |
 
 Redirect keywords, MUGEN's (in scope): `root`, `parent`, `partner`, `enemy`, `enemynear`, `playerid`, `helper`, `target`. IKEMEN GO's only: `p2`, `stateowner`, `player`, `playerindex`, `helperindex`.
 
@@ -253,11 +514,6 @@ Trigger tokens that are IKEMEN GO's only (156): `analog`, `bgmvar`, `botboundbod
 
 Keys outside MUGEN 1.1's documentation that IKEMEN GO compiles and that MUGEN characters write. Until each is decided, the table above counts it as IKEMEN GO's only.
 
-- `ctrl:reversaldef`: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef (`pausetime`, `sparkno`, `hitsound`, `p1stateno`, `p2stateno`); IKEMEN GO compiles all of HitDef's.
-- `param:hitdef.palfx.color`: MUGEN 1.1 documents `palfx.time`, `palfx.mul` and `palfx.add` for HitDef; IKEMEN GO reads every PalFX key after `palfx.` (also for Projectile).
-- `param:hitdef.palfx.invertall`: as `palfx.color`.
-- `param:hitdef.palfx.sinadd`: as `palfx.color`.
-- `param:playsnd.volume`: MUGEN 1.1 documents `volumescale`; `volume` is the key of older MUGEN versions (plan 2.1), not in 1.1's documentation. IKEMEN GO reads both.
-- `param:superpause.movetime`: not in MUGEN 1.1's documentation of SuperPause (Pause has it). IKEMEN GO reads it.
-- `param:velmul.z`: as VelSet's `z`.
-- `param:velset.z`: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.
+- `ctrl:reversaldef`: put to the owner: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.
+- `param:velmul.z`: put to the owner: as VelSet's `z`.
+- `param:velset.z`: put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.

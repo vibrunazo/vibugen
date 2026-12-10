@@ -376,22 +376,52 @@ func readPushTypes(s *source) map[string][]string {
 }
 
 // exprKinds types a value pushed on the stack: a BytecodeInt (and the like) call, or a call to a function whose return
-// statements are such calls (followed one level deep).
-func (s *source) exprKinds(e ast.Expr) []string {
+// statements are such calls, followed through returned calls up to three levels. A method call prefers Char's method.
+func (s *source) exprKinds(e ast.Expr) []string { return s.exprKindsAt(e, 0) }
+
+func (s *source) exprKindsAt(e ast.Expr, depth int) []string {
 	if k := valueKind(e); k != "?" {
 		return []string{k}
 	}
 	call, ok := e.(*ast.CallExpr)
-	if !ok {
+	if !ok || depth > 3 {
 		return []string{"?"}
 	}
-	name := ""
+	var fd *ast.FuncDecl
 	switch f := call.Fun.(type) {
-	case *ast.Ident:
-		name = f.Name
 	case *ast.SelectorExpr:
-		name = f.Sel.Name
+		fd = s.method("Char", f.Sel.Name)
+		if fd == nil {
+			fd = s.uniqueFunc(f.Sel.Name)
+		}
+	case *ast.Ident:
+		fd = s.uniqueFunc(f.Name)
 	}
+	if fd == nil || fd.Body == nil {
+		return []string{"?"}
+	}
+	kinds := map[string]bool{}
+	ast.Inspect(fd.Body, func(x ast.Node) bool {
+		if _, ok := x.(*ast.FuncLit); ok {
+			return false
+		}
+		if r, ok := x.(*ast.ReturnStmt); ok {
+			for _, v := range r.Results {
+				for _, k := range s.exprKindsAt(v, depth+1) {
+					kinds[k] = true
+				}
+			}
+		}
+		return true
+	})
+	if len(kinds) == 0 {
+		return []string{"?"}
+	}
+	return keys(kinds)
+}
+
+// uniqueFunc finds the one function or method with this name, or nothing if there are none or several.
+func (s *source) uniqueFunc(name string) *ast.FuncDecl {
 	var found []*ast.FuncDecl
 	for _, f := range s.files {
 		for _, d := range f.Decls {
@@ -401,24 +431,9 @@ func (s *source) exprKinds(e ast.Expr) []string {
 		}
 	}
 	if len(found) != 1 {
-		return []string{"?"} // none, or one name for several functions
+		return nil
 	}
-	kinds := map[string]bool{}
-	ast.Inspect(found[0].Body, func(x ast.Node) bool {
-		if _, ok := x.(*ast.FuncLit); ok {
-			return false
-		}
-		if r, ok := x.(*ast.ReturnStmt); ok {
-			for _, v := range r.Results {
-				kinds[valueKind(v)] = true
-			}
-		}
-		return true
-	})
-	if len(kinds) == 0 {
-		return []string{"?"}
-	}
-	return keys(kinds)
+	return found[0]
 }
 
 func valueKind(e ast.Expr) string {

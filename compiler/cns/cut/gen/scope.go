@@ -82,13 +82,13 @@ func readMugen(dir string) *mugenDocs {
 			d.params[k][p] = true
 		}
 	}
-	for k, inh := range docInherit {
+	for _, inh := range docInherit {
 		for _, p := range inh.params {
-			d.params[k][p] = true
+			d.params[inh.ctrl][p] = true
 		}
 		if inh.from != "" {
 			for p := range d.params[inh.from] {
-				d.params[k][p] = true
+				d.params[inh.ctrl][inh.prefix+p] = true
 			}
 		}
 	}
@@ -126,6 +126,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	toks := readTokens(s)
 	types := readPushTypes(s)
 	ctrls := readControllers(s)
+	flags := attachFlags(s, readConsts(s.dir), ctrls)
 	var md *mugenDocs
 	if mugenDir != "" {
 		md = readMugen(mugenDir)
@@ -141,9 +142,10 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 		"generated_by": "compiler/cns/cut/gen from IKEMEN GO v1.0.0 (compiler.go, compiler_functions.go, bytecode.go)",
 		"notice":       ikemenNotice + " (LICENCE-IKEMEN-GO.txt beside this file)",
 		"controllers":  ctrls,
+		"flag_tables":  flags,
 	}, "", " ")
 	write(filepath.Join(dir, "controllers.json"), string(js)+"\n")
-	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md)))
+	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md))+flagMarkdown(flags))
 	fmt.Println(coverage(s, ctrls, md))
 	if md != nil {
 		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md))
@@ -261,6 +263,9 @@ func schemaMarkdown(ctrls []ctrl, md *mugenDocs, cover string) string {
 		if md != nil && md.ctrls[c.Key] != "" {
 			title = md.ctrls[c.Key]
 		}
+		if c.Key == "statedef" {
+			title = "[Statedef]"
+		}
 		fmt.Fprintf(&b, "## %s\n\n`%s`: compiled by `%s`, run by `%s.Run` %s.", title, c.Key, c.Compile, c.Type, c.Run)
 		if len(c.PreLoop) > 0 {
 			fmt.Fprintf(&b, " Read before the loop: `%s`.", strings.Join(c.PreLoop, "`, `"))
@@ -316,33 +321,49 @@ func yes(b bool) string {
 // starts with "Open" is a decision still to be made; the table lists those apart.
 var scopeNotes = map[string]string{
 	"param:afterimage.ignorehitpause": "In scope: `ignorehitpause` is a key every MUGEN controller takes (docs/cns.html). IKEMEN GO's AfterImage also stores it as a parameter of its own.",
-	"param:playsnd.volume":            "Open: MUGEN 1.1 documents `volumescale`; `volume` is the key of older MUGEN versions (plan 2.1), not in 1.1's documentation. IKEMEN GO reads both.",
-	"param:superpause.movetime":       "Open: not in MUGEN 1.1's documentation of SuperPause (Pause has it). IKEMEN GO reads it.",
-	"param:hitdef.palfx.color":        "Open: MUGEN 1.1 documents `palfx.time`, `palfx.mul` and `palfx.add` for HitDef; IKEMEN GO reads every PalFX key after `palfx.` (also for Projectile).",
-	"param:hitdef.palfx.sinadd":       "Open: as `palfx.color`.",
-	"param:hitdef.palfx.invertall":    "Open: as `palfx.color`.",
-	"ctrl:reversaldef":                "Open: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef (`pausetime`, `sparkno`, `hitsound`, `p1stateno`, `p2stateno`); IKEMEN GO compiles all of HitDef's.",
-	"param:velset.z":                  "Open: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.",
-	"param:velmul.z":                  "Open: as VelSet's `z`.",
+	"ctrl:playsnd":                    "`volume` is in scope: MUGEN 1.1's documentation names it as the key used before version 1.0 RC8, ignored since. IKEMEN GO applies it for every character (`docs/ikemen-vs-mugen.md`).",
+	"ctrl:reversaldef":                "Open, put to the owner: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.",
+	"param:velset.z":                  "Open, put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.",
+	"param:velmul.z":                  "Open, put to the owner: as VelSet's `z`.",
 	"trig:const":                      "Any other name compiles to a lookup in the character's constants (`expValue`'s default case, `const_constants`): MUGEN's names in the column before have no case of their own and go through that lookup.",
 	"trig:projcontact":                "In scope. No token of its own: `expValue`'s default case reads `projcontact`, with or without an id after it, and compiles it to `ProjContactTime` (compiler.go, the old-syntax exception).",
 	"trig:projguarded":                "In scope, as ProjContact: compiled to `ProjGuardedTime`.",
 	"trig:projhit":                    "In scope, as ProjContact: compiled to `ProjHitTime`.",
 }
 
-// What MUGEN 1.1's documentation says in prose about a controller's parameters (docs/sctrls.html).
-var docInherit = map[string]struct {
-	from   string   // all of this controller's parameters
-	params []string // these ones
+// What MUGEN 1.1's documentation says in prose about a controller's parameters (docs/sctrls.html), applied in this
+// order. The reasons are paraphrased.
+var docInherit = []struct {
+	ctrl   string
+	from   string   // all of this controller's parameters,
+	prefix string   // each after this prefix
+	params []string // and these ones
 }{
-	"projectile":   {from: "hitdef"},                                                                 // "takes all the parameters of the HitDef controller"
-	"reversaldef":  {params: []string{"pausetime", "sparkno", "hitsound", "p1stateno", "p2stateno"}}, // "take the HitDef parameters pausetime, sparkno, hitsound, p1stateno, and p2stateno"
-	"modifyexplod": {from: "explod"},                                                                 // "Syntax is basically the same as Explod"
+	{ctrl: "hitdef", from: "palfx", prefix: "palfx."}, // its palfx keys other than time, mul and add are PalFX's own
+	{ctrl: "projectile", from: "hitdef"},              // every HitDef parameter, besides its own
+	{ctrl: "modifyexplod", from: "explod"},            // its syntax is Explod's
+	{ctrl: "superpause", from: "pause"},               // it takes every optional parameter of Pause
+	{ctrl: "playsnd", params: []string{"volume"}},     // the key used before version 1.0 RC8, ignored since
+	{ctrl: "reversaldef", params: []string{"pausetime", "sparkno", "hitsound", "p1stateno", "p2stateno", "sparkxy"}}, // five of HitDef's parameters, and sparkxy in its notes (an offset to the hit's)
 }
 
-// Triggers MUGEN 1.1's documentation names by a suffix (docs/trigger.html: Win "can be suffixed with KO, Time, or
-// Perfect", Lose "with KO or Time").
+// Triggers MUGEN 1.1's documentation names by a suffix (docs/trigger.html): Win takes KO, Time and Perfect, Lose takes
+// KO and Time.
 var trigVariants = map[string][]string{"win": {"winko", "wintime", "winperfect"}, "lose": {"loseko", "losetime"}}
+
+// The variable triggers share one reader in expValue, which emits all their opcodes: each keeps its own (by hand).
+var varTokens = map[string]bool{"var": true, "fvar": true, "sysvar": true, "sysfvar": true}
+
+// Result types the generator cannot read off a push, written by hand with the reason.
+var trigTypeByHand = map[string]string{
+	"ifelse":      "the chosen branch's (by hand: the grammar's)",
+	"cond":        "the chosen branch's (by hand: the grammar's)",
+	"pi":          "float (by hand: folded to a literal)",
+	"e":           "float (by hand: folded to a literal)",
+	"projcontact": "as ProjContactTime (by hand)",
+	"projguarded": "as ProjGuardedTime (by hand)",
+	"projhit":     "as ProjHitTime (by hand)",
+}
 
 // MUGEN 1.1's redirect keywords (docs/cns.html, "Trigger redirection"). They are tokens of expValue, not triggers.
 var mugenRedirects = map[string]bool{"parent": true, "root": true, "helper": true, "target": true, "partner": true,
@@ -362,7 +383,13 @@ var ikemenRedirects = map[string]bool{"p2": true, "stateowner": true, "player": 
 // Tokens of expValue that belong to the expression grammar: a unary operator or a parenthesis (and the empty token).
 var grammarTokens = map[string]bool{"": true, "-": true, "~": true, "!": true, "(": true}
 
-func scopeMarkdown(toks []trigUse, types map[string][]string, ctrls []ctrl, md *mugenDocs) string {
+func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mugenDocs) string {
+	var ctrls []ctrl // the controllers: the [Statedef] entry is not one
+	for _, c := range all {
+		if c.Key != "statedef" {
+			ctrls = append(ctrls, c)
+		}
+	}
 	var b strings.Builder
 	b.WriteString("# Scope table\n\nGenerated by `compiler/cns/cut/gen` from IKEMEN GO v1.0.0's source and the names in MUGEN 1.1's " +
 		"documentation (`docs/sctrls.html`, `docs/trigger.html`; names only). Do not edit it: change the generator. The " +
@@ -520,6 +547,9 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, ctrls []ctrl, md *
 				if liftShapes[name] || redirectOps[name] {
 					continue // the grammar's or a redirect's, not the trigger's own
 				}
+				if varTokens[t] && name != t && name != "st_"+t {
+					continue // by hand: the variables share one reader; each keeps its own opcode and its :=
+				}
 				ops = append(ops, name)
 				for _, k := range types[o] {
 					res[k] = true
@@ -542,12 +572,40 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, ctrls []ctrl, md *
 		if len(opsText) > 80 {
 			opsText = opsText[:77] + "..."
 		}
-		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s |\n", name, opsText, strings.Join(keys(res), ", "),
+		resText := strings.Join(keys(res), ", ")
+		if h, ok := trigTypeByHand[t]; ok && resText == "" {
+			resText = h
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s |\n", name, opsText, resText,
 			strings.Join(extra, ", "), strings.Join(unread, ", "), scopeNotes["trig:"+t])
 	}
 	for _, k := range []string{"projcontact", "projguarded", "projhit"} {
 		if md.trigs[k] != "" {
-			fmt.Fprintf(&b, "| %s |  |  |  |  | %s |\n", md.trigs[k], scopeNotes["trig:"+k])
+			fmt.Fprintf(&b, "| %s |  | %s |  |  | %s |\n", md.trigs[k], trigTypeByHand[k], scopeNotes["trig:"+k])
+		}
+	}
+	// the type of each argument of the triggers that take a keyword argument
+	b.WriteString("\n### Arguments\n\nThe type of each keyword argument of MUGEN's triggers that take one. *MUGEN's* marks " +
+		"an argument MUGEN 1.1 documents.\n\n| Trigger | Argument | Result | MUGEN's |\n|---|---|---|---|\n")
+	for _, t := range tokOrder {
+		if md.trigs[t] == "" {
+			continue
+		}
+		for _, u := range byTok[t] {
+			if u.Arg == "" {
+				continue
+			}
+			res := map[string]bool{}
+			for _, o := range u.Ops {
+				if liftShapes[strings.TrimPrefix(o, "OC_")] {
+					continue
+				}
+				for _, k := range types[o] {
+					res[k] = true
+				}
+			}
+			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", md.trigs[t], u.Arg, strings.Join(keys(res), ", "),
+				yes(md.trigArgs[t][strings.ToLower(u.Arg)]))
 		}
 	}
 	fmt.Fprintf(&b, "\nRedirect keywords, MUGEN's (in scope): %s. IKEMEN GO's only: %s.\n\n", strings.Join(rdIn, ", "), strings.Join(rdOnly, ", "))
@@ -556,7 +614,7 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, ctrls []ctrl, md *
 	var open []string
 	for k, n := range scopeNotes {
 		if strings.HasPrefix(n, "Open") {
-			open = append(open, "- `"+k+"`: "+strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(n, "Open"), ":")))
+			open = append(open, "- `"+k+"`: "+strings.TrimLeft(strings.TrimPrefix(n, "Open"), ":, "))
 		}
 	}
 	sort.Strings(open)
@@ -616,10 +674,33 @@ func coverage(s *source, ctrls []ctrl, md *mugenDocs) string {
 	sort.Strings(unreached)
 	sort.Strings(noConst)
 	sort.Strings(unmatched)
+	// what the Milestone 1 port reads by hand: MUGEN's parameters whose absent value the generator could not follow,
+	// and those with no case in their Run function
+	var unresolved, noCase []string
+	for _, c := range ctrls {
+		if md.ctrls[c.Key] == "" {
+			continue
+		}
+		for _, p := range c.Params {
+			if p.Name == "" || p.Name == "redirectid" {
+				continue
+			}
+			switch {
+			case p.Run == nil:
+				noCase = append(noCase, c.Key+"."+p.Name)
+			case p.Run.DefaultKind == "unresolved":
+				unresolved = append(unresolved, c.Key+"."+p.Name)
+			}
+		}
+	}
+	handList := fmt.Sprintf("\n\nTo read by hand in Milestone 1, for MUGEN's controllers (redirectid and values the compiler stores "+
+		"itself left out): %d parameters whose absent value is unresolved (%s); %d with no case in their Run function (%s).",
+		len(unresolved), strings.Join(unresolved, ", "), len(noCase), strings.Join(noCase, ", "))
 	return fmt.Sprintf("For MUGEN's controllers (%d Run types): %d parameter constants no compile entry stores (%s); %d keys read with no "+
 		"constant of their own (%s); %d names the generator could not resolve (%s); %d Run cases with no compiled "+
 		"parameter (%s).", len(types), len(unreached), strings.Join(unreached, ", "), len(noConst),
-		strings.Join(noConst, ", "), len(unnamed), strings.Join(unnamed, ", "), len(unmatched), strings.Join(unmatched, ", "))
+		strings.Join(noConst, ", "), len(unnamed), strings.Join(unnamed, ", "), len(unmatched), strings.Join(unmatched, ", ")) +
+		handList
 }
 
 // ---- checks against decoded characters ----

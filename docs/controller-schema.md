@@ -21,9 +21,11 @@ Columns:
 - **Cond**: the Run case evaluates the parameter only under a condition.
 - **Cc**: the compile function stores it only under a condition.
 
-159 controllers, 2268 stored parameters (197 stored by the compiler itself). If absent: 343 a value in code, 245 reset, 159 made, 1027 not applied, 136 before the loop, 167 unresolved, 191 with no case in Run. 392 evaluated only under a condition.
+160 controllers, 2176 stored parameters (92 stored by the compiler itself). If absent: 352 a value in code, 245 reset, 159 made, 958 not applied, 137 before the loop, 167 unresolved, 158 with no case in Run. 393 evaluated only under a condition.
 
-For MUGEN's controllers (86 Run types): 15 parameter constants no compile entry stores (explod_shader, explod_shader_tex1_anim, explod_shader_tex1_spr, explod_shader_tex2_anim, explod_shader_tex2_spr, explod_shaderparam, hitDef_fall_envshake_decay, hitDef_fall_envshake_diradd, hitFallSet_zvel, projectile_shader, projectile_shader_tex1_anim, projectile_shader_tex1_spr, projectile_shader_tex2_anim, projectile_shader_tex2_spr, projectile_shaderparam); 47 keys read with no constant of their own (assertspecial.flag, assertspecial.flag2, assertspecial.flag3, assertspecial.flag4, assertspecial.flag5, assertspecial.flag6, assertspecial.flag7, assertspecial.flag8, explod.shader, explod.shadertex1.anim, explod.shadertex1.spr, explod.shadertex2.anim, explod.shadertex2.spr, gamemakeanim.value, modifyexplod.shader, modifyexplod.shadertex1.anim, modifyexplod.shadertex1.spr, modifyexplod.shadertex2.anim, modifyexplod.shadertex2.spr, parentvaradd.fv, parentvaradd.sysfv, parentvaradd.sysv, parentvaradd.v, parentvaradd.value, parentvarset.fv, parentvarset.sysfv, parentvarset.sysv, parentvarset.v, parentvarset.value, projectile.shader, projectile.shadertex1.anim, projectile.shadertex1.spr, projectile.shadertex2.anim, projectile.shadertex2.spr, reversaldef.reversal.attr, statetypeset.statetype, statetypeset.value, varadd.fv, varadd.sysfv, varadd.sysv, varadd.v, varadd.value, varset.fv, varset.sysfv, varset.sysv, varset.v, varset.value); 0 names the generator could not resolve (); 31 Run cases with no compiled parameter (explod: explod_shader, explod: explod_shader_tex1_anim, explod: explod_shader_tex1_spr, explod: explod_shader_tex2_anim, explod: explod_shader_tex2_spr, explod: explod_shaderparam, hitdef: hitDef_fall_envshake_decay, hitdef: hitDef_fall_envshake_diradd, hitdef: hitDef_ground_velocity_y, hitdef: hitDef_ground_velocity_z, hitfallset: hitFallSet_zvel, modifyexplod: explod_shader, modifyexplod: explod_shader_tex1_anim, modifyexplod: explod_shader_tex1_spr, modifyexplod: explod_shader_tex2_anim, modifyexplod: explod_shader_tex2_spr, modifyexplod: explod_shaderparam, projectile: hitDef_fall_envshake_decay, projectile: hitDef_fall_envshake_diradd, projectile: hitDef_ground_velocity_y, projectile: hitDef_ground_velocity_z, projectile: projectile_shader, projectile: projectile_shader_tex1_anim, projectile: projectile_shader_tex1_spr, projectile: projectile_shader_tex2_anim, projectile: projectile_shader_tex2_spr, projectile: projectile_shaderparam, reversaldef: hitDef_fall_envshake_decay, reversaldef: hitDef_fall_envshake_diradd, reversaldef: hitDef_ground_velocity_y, reversaldef: hitDef_ground_velocity_z).
+For MUGEN's controllers (86 Run types): 15 parameter constants no compile entry stores (explod_shader, explod_shader_tex1_anim, explod_shader_tex1_spr, explod_shader_tex2_anim, explod_shader_tex2_spr, explod_shaderparam, hitDef_fall_envshake_decay, hitDef_fall_envshake_diradd, hitFallSet_zvel, projectile_shader, projectile_shader_tex1_anim, projectile_shader_tex1_spr, projectile_shader_tex2_anim, projectile_shader_tex2_spr, projectile_shaderparam); 36 keys read with no constant of their own (explod.shader, explod.shadertex1.anim, explod.shadertex1.spr, explod.shadertex2.anim, explod.shadertex2.spr, modifyexplod.shader, modifyexplod.shadertex1.anim, modifyexplod.shadertex1.spr, modifyexplod.shadertex2.anim, modifyexplod.shadertex2.spr, parentvaradd.fv, parentvaradd.sysfv, parentvaradd.sysv, parentvaradd.v, parentvaradd.value, parentvarset.fv, parentvarset.sysfv, parentvarset.sysv, parentvarset.v, parentvarset.value, projectile.shader, projectile.shadertex1.anim, projectile.shadertex1.spr, projectile.shadertex2.anim, projectile.shadertex2.spr, reversaldef.reversal.attr, varadd.fv, varadd.sysfv, varadd.sysv, varadd.v, varadd.value, varset.fv, varset.sysfv, varset.sysv, varset.v, varset.value); 0 names the generator could not resolve (); 33 Run cases with no compiled parameter (assertspecial: assertSpecial_flag, assertspecial: assertSpecial_noko, explod: explod_shader, explod: explod_shader_tex1_anim, explod: explod_shader_tex1_spr, explod: explod_shader_tex2_anim, explod: explod_shader_tex2_spr, explod: explod_shaderparam, hitdef: hitDef_fall_envshake_decay, hitdef: hitDef_fall_envshake_diradd, hitdef: hitDef_ground_velocity_y, hitdef: hitDef_ground_velocity_z, hitfallset: hitFallSet_zvel, modifyexplod: explod_shader, modifyexplod: explod_shader_tex1_anim, modifyexplod: explod_shader_tex1_spr, modifyexplod: explod_shader_tex2_anim, modifyexplod: explod_shader_tex2_spr, modifyexplod: explod_shaderparam, projectile: hitDef_fall_envshake_decay, projectile: hitDef_fall_envshake_diradd, projectile: hitDef_ground_velocity_y, projectile: hitDef_ground_velocity_z, projectile: projectile_shader, projectile: projectile_shader_tex1_anim, projectile: projectile_shader_tex1_spr, projectile: projectile_shader_tex2_anim, projectile: projectile_shader_tex2_spr, projectile: projectile_shaderparam, reversaldef: hitDef_fall_envshake_decay, reversaldef: hitDef_fall_envshake_diradd, reversaldef: hitDef_ground_velocity_y, reversaldef: hitDef_ground_velocity_z).
+
+To read by hand in Milestone 1, for MUGEN's controllers (redirectid and values the compiler stores itself left out): 54 parameters whose absent value is unresolved (allpalfx.sinadd, allpalfx.sinmul, allpalfx.sincolor, allpalfx.sinhue, bgpalfx.sinadd, bgpalfx.sinmul, bgpalfx.sincolor, bgpalfx.sinhue, explod.palfx.sinadd, explod.palfx.sinmul, explod.palfx.sincolor, explod.palfx.sinhue, helper.extendsmap, hitdef.guard.dist, hitdef.guard.dist.width, hitdef.guard.dist.height, hitdef.guard.dist.depth, hitdef.palfx.sinadd, hitdef.palfx.sinmul, hitdef.palfx.sincolor, hitdef.palfx.sinhue, lifeadd.value, modifyexplod.postype, modifyexplod.friction, modifyexplod.palfx.sinadd, modifyexplod.palfx.sinmul, modifyexplod.palfx.sincolor, modifyexplod.palfx.sinhue, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, playsnd.abspan, playsnd.volumescale, projectile.projclsnscale, projectile.guard.dist, projectile.guard.dist.width, projectile.guard.dist.height, projectile.guard.dist.depth, projectile.palfx.sinadd, projectile.palfx.sinmul, projectile.palfx.sincolor, projectile.palfx.sinhue, reversaldef.guard.dist, reversaldef.guard.dist.width, reversaldef.guard.dist.height, reversaldef.guard.dist.depth, reversaldef.palfx.sinadd, reversaldef.palfx.sinmul, reversaldef.palfx.sincolor, reversaldef.palfx.sinhue, width.edge, width.player, width.value); 60 with no case in their Run function (changeanim2.animplayerno, changeanim2.spriteplayerno, changestate.readplayerid, explod.shader, explod.shadertex1.anim, explod.shadertex1.spr, explod.shadertex2.anim, explod.shadertex2.spr, modifyexplod.shader, modifyexplod.shadertex1.anim, modifyexplod.shadertex1.spr, modifyexplod.shadertex2.anim, modifyexplod.shadertex2.spr, modifyexplod.ownpal, modifyexplod.interpolation.time, modifyexplod.interpolation.animelem, modifyexplod.interpolation.scale, modifyexplod.interpolation.angle, modifyexplod.interpolation.alpha, modifyexplod.interpolation.offset, modifyexplod.interpolation.focallength, modifyexplod.interpolation.xshear, modifyexplod.interpolation.palfx.mul, modifyexplod.interpolation.palfx.add, modifyexplod.interpolation.palfx.color, modifyexplod.interpolation.palfx.hue, nothitby.attr, nothitby.playerno, nothitby.playerid, nothitby.slot, nothitby.stack, nothitby.time, nothitby.value, nothitby.value2, parentvaradd.value, parentvaradd.v, parentvaradd.fv, parentvaradd.sysv, parentvaradd.sysfv, parentvarset.value, parentvarset.v, parentvarset.fv, parentvarset.sysv, parentvarset.sysfv, projectile.shader, projectile.shadertex1.anim, projectile.shadertex1.spr, projectile.shadertex2.anim, projectile.shadertex2.spr, reversaldef.reversal.attr, varadd.value, varadd.v, varadd.fv, varadd.sysv, varadd.sysfv, varset.value, varset.v, varset.fv, varset.sysv, varset.sysfv).
 
 ## AfterImage
 
@@ -134,97 +136,20 @@ For MUGEN's controllers (86 Run types): 15 parameter constants no compile entry 
 
 ## AssertSpecial
 
-`assertspecial`: compiled by `assertSpecial compiler_functions.go:132`, run by `assertSpecial.Run` bytecode.go:5035. Read before the loop: `assertSpecial_redirectid`.
+`assertspecial`: compiled by `assertSpecial compiler_functions.go:132`, run by `assertSpecial.Run` bytecode.go:5035. Read before the loop: `assertSpecial_redirectid`. Run cases with no compiled parameter: `assertSpecial_flag`, `assertSpecial_noko`.
 
 | # | Key | Stored as | Type | Req | If absent | Cond | Cc | Run case |
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `assertSpecial_redirectid` | int |  | before the loop |  |  |  |
 | 2 | enabled | `assertSpecial_enabled` | bool |  | `enable = true` |  |  | bytecode.go:5044 |
-| 3 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 4 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 5 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 6 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 7 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 8 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 9 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 10 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 11 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 12 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 13 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 14 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 15 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 16 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 17 |  | `assertSpecial_noko` |  |  | not applied |  | yes | bytecode.go:5060 |
-| 18 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 19 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 20 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 21 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 22 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 23 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 24 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 25 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 26 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 27 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 28 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 29 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 30 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 31 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 32 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 33 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 34 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 35 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 36 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 37 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 38 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 39 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 40 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 41 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 42 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 43 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 44 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 45 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 46 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 47 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 48 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 49 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 50 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 51 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 52 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 53 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 54 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 55 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 56 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 57 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 58 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 59 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 60 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 61 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 62 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 63 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 64 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 65 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 66 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 67 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 68 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 69 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 70 |  | `assertSpecial_flag` |  |  | not applied |  | yes | bytecode.go:5046 |
-| 71 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 72 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 73 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 74 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 75 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 76 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 77 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 78 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 79 |  | `assertSpecial_flag_g` |  |  | not applied |  | yes | bytecode.go:5053 |
-| 80 | flag | `` |  |  | no case in Run |  |  |  |
-| 81 | flag2 | `` |  |  | no case in Run |  |  |  |
-| 82 | flag3 | `` |  |  | no case in Run |  |  |  |
-| 83 | flag4 | `` |  |  | no case in Run |  |  |  |
-| 84 | flag5 | `` |  |  | no case in Run |  |  |  |
-| 85 | flag6 | `` |  |  | no case in Run |  |  |  |
-| 86 | flag7 | `` |  |  | no case in Run |  |  |  |
-| 87 | flag8 | `` |  |  | no case in Run |  |  |  |
+| 3 | flag | `assertSpecial_flag_g`, `assertSpecial_flag`, `assertSpecial_noko` |  (read by sc.i64ToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:5053 |
+| 4 | flag2 | `assertSpecial_flag_g`, `assertSpecial_flag`, `assertSpecial_noko` |  (read by sc.i64ToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:5053 |
+| 5 | flag3 | `assertSpecial_flag_g`, `assertSpecial_flag`, `assertSpecial_noko` |  (read by sc.i64ToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:5053 |
+| 6 | flag4 | `assertSpecial_flag_g`, `assertSpecial_flag`, `assertSpecial_noko` |  (read by sc.i64ToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:5053 |
+| 7 | flag5 | `assertSpecial_flag_g`, `assertSpecial_flag`, `assertSpecial_noko` |  (read by sc.i64ToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:5053 |
+| 8 | flag6 | `assertSpecial_flag_g`, `assertSpecial_flag`, `assertSpecial_noko` |  (read by sc.i64ToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:5053 |
+| 9 | flag7 | `assertSpecial_flag_g`, `assertSpecial_flag`, `assertSpecial_noko` |  (read by sc.i64ToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:5053 |
+| 10 | flag8 | `assertSpecial_flag_g`, `assertSpecial_flag`, `assertSpecial_noko` |  (read by sc.i64ToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:5053 |
 
 ## AttackDist
 
@@ -568,8 +493,7 @@ For MUGEN's controllers (86 Run types): 15 parameter constants no compile entry 
 | 2 | pos | `gameMakeAnim_pos` | float x3 |  | made by `crun.spawnExplod()` | yes |  | bytecode.go:7234 |
 | 3 | random | `gameMakeAnim_random` | float x3 |  | made by `crun.spawnExplod()` | yes |  | bytecode.go:7242 |
 | 4 | under | `gameMakeAnim_under` | bool |  | `e.layerno = 1` |  |  | bytecode.go:7253 |
-| 5 |  | `gameMakeAnim_anim` |  |  | made by `crun.spawnExplod()` |  |  | bytecode.go:7257 |
-| 6 | value | `` |  |  | no case in Run |  |  |  |
+| 5 | value | `gameMakeAnim_anim` | int (read by c.getDataPrefix, sc.beToExp) |  | made by `crun.spawnExplod()` |  |  | bytecode.go:7257 |
 
 ## Gravity
 
@@ -636,19 +560,19 @@ For MUGEN's controllers (86 Run types): 15 parameter constants no compile entry 
 
 ## HitBy
 
-`hitby`: compiled by `hitBy compiler_functions.go:112`, run by `hitBy.Run` bytecode.go:4999 (no loop over the parameters found).
+`hitby`: compiled by `hitBy compiler_functions.go:112`, run by `hitBy.Run` bytecode.go:4999 (its loop in runSub bytecode.go:4956). Read before the loop: `hitBy_redirectid`.
 
 | # | Key | Stored as | Type | Req | If absent | Cond | Cc | Run case |
 |---|---|---|---|---|---|---|---|---|
-| 1 | redirectid | `hitBy_redirectid` | int |  | no case in Run |  |  |  |
-| 2 | attr | `hitBy_attr` |  (read by c.attr, sc.iToExp) |  | no case in Run |  |  |  |
-| 3 | playerno | `hitBy_playerno` | int |  | no case in Run |  |  |  |
-| 4 | playerid | `hitBy_playerid` | int |  | no case in Run |  |  |  |
-| 5 | slot | `hitBy_slot` | int |  | no case in Run |  |  |  |
-| 6 | stack | `hitBy_stack` | bool |  | no case in Run |  |  |  |
-| 7 | time | `hitBy_time` | int |  | no case in Run |  |  |  |
-| 8 | value | `hitBy_slot`, `hitBy_attr` |  (read by c.attr, sc.iToExp) |  | no case in Run |  |  |  |
-| 9 | value2 | `hitBy_slot`, `hitBy_attr` |  (read by c.attr, sc.iToExp) |  | no case in Run |  | yes |  |
+| 1 | redirectid | `hitBy_redirectid` | int |  | before the loop |  |  |  |
+| 2 | attr | `hitBy_attr` |  (read by c.attr, sc.iToExp) |  | `attr = int32(-1)` |  |  | bytecode.go:4984 |
+| 3 | playerno | `hitBy_playerno` | int |  | `pno = int(-1)` |  |  | bytecode.go:4986 |
+| 4 | playerid | `hitBy_playerid` | int |  | `pid = int32(-1)` |  |  | bytecode.go:4988 |
+| 5 | slot | `hitBy_slot` | int |  | `slot = int(-1)` |  |  | bytecode.go:4982 |
+| 6 | stack | `hitBy_stack` | bool |  | `stk = false` |  |  | bytecode.go:4990 |
+| 7 | time | `hitBy_time` | int |  | `time = int32(1)` |  |  | bytecode.go:4980 |
+| 8 | value | `hitBy_slot`, `hitBy_attr` |  (read by c.attr, sc.iToExp) |  | `slot = int(-1)` |  |  | bytecode.go:4982 |
+| 9 | value2 | `hitBy_slot`, `hitBy_attr` |  (read by c.attr, sc.iToExp) |  | `slot = int(-1)` |  | yes | bytecode.go:4982 |
 
 ## HitDef
 
@@ -680,110 +604,108 @@ For MUGEN's controllers (86 Run types): 15 parameter constants no compile entry 
 | 22 | damage | `hitDef_damage` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7629 |
 | 23 | givepower | `hitDef_givepower` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7634 |
 | 24 | numhits | `hitDef_numhits` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7639 |
-| 25 |  | `id` |  |  | no case in Run |  |  |  |
-| 26 | hitsound | `hitDef_hitsound` |  |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7641 |
-| 27 | hitsound.channel | `hitDef_hitsound_channel` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7647 |
-| 28 | guardsound | `hitDef_guardsound` |  |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7649 |
-| 29 | guardsound.channel | `hitDef_guardsound_channel` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7655 |
-| 30 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7657 |
-| 31 | p1stateno | `hitDef_p1stateno` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7662 |
-| 32 | p2stateno | `hitDef_p2stateno` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7664 |
-| 33 | p2getp1state | `hitDef_p2getp1state` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7667 |
-| 34 | missonoverride | `hitDef_missonoverride` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7669 |
-| 35 | p1sprpriority | `hitDef_p1sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7671 |
-| 36 | sprpriority | `hitDef_p1sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  | yes | bytecode.go:7671 |
-| 37 | p2sprpriority | `hitDef_p2sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7673 |
-| 38 | forcestand | `hitDef_forcestand` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7675 |
-| 39 | forcecrouch | `hitDef_forcecrouch` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7677 |
-| 40 | forcenofall | `hitDef_forcenofall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7679 |
-| 41 | fall.damage | `hitDef_fall_damage` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7681 |
-| 42 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7683 |
-| 43 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7685 |
-| 44 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7687 |
-| 45 | fall.recover | `hitDef_fall_recover` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7689 |
-| 46 | fall.recovertime | `hitDef_fall_recovertime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7691 |
-| 47 |  | `id` |  |  | no case in Run |  |  |  |
-| 48 | sparkno | `hitDef_sparkno` |  |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7693 |
-| 49 | sparkangle | `hitDef_sparkangle` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7696 |
-| 50 | guard.sparkno | `hitDef_guard_sparkno` |  |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7698 |
-| 51 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7701 |
-| 52 | sparkxy | `hitDef_sparkxy` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7703 |
-| 53 | down.hittime | `hitDef_down_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7708 |
-| 54 | p1facing | `hitDef_p1facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7710 |
-| 55 | p1getp2facing | `hitDef_p1getp2facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7712 |
-| 56 | mindist | `hitDef_mindist` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7714 |
-| 57 | maxdist | `hitDef_maxdist` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7722 |
-| 58 | snap | `hitDef_snap` | float x4 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7730 |
-| 59 | p2facing | `hitDef_p2facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7741 |
-| 60 | air.hittime | `hitDef_air_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7743 |
-| 61 | fall | `hitDef_fall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7745 |
-| 62 | air.fall | `hitDef_air_fall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7747 |
-| 63 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7749 |
-| 64 | down.bounce | `hitDef_down_bounce` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7751 |
-| 65 | down.velocity | `hitDef_down_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7753 |
-| 66 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7761 |
-| 67 | ground.hittime | `hitDef_ground_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7763 |
-| 68 | guard.hittime | `hitDef_guard_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7765 |
-| 69 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 70 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 71 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
-| 72 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
-| 73 | pausetime | `hitDef_pausetime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7805 |
-| 74 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7810 |
-| 75 | air.velocity | `hitDef_air_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7815 |
-| 76 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7823 |
-| 77 | ground.slidetime | `hitDef_ground_slidetime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7831 |
-| 78 | guard.slidetime | `hitDef_guard_slidetime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7833 |
-| 79 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7835 |
-| 80 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7837 |
-| 81 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7839 |
-| 82 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7845 |
-| 83 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7853 |
-| 84 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7855 |
-| 85 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7857 |
-| 86 | xaccel | `hitDef_xaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7859 |
-| 87 | yaccel | `hitDef_yaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7861 |
-| 88 | zaccel | `hitDef_zaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7863 |
-| 89 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
-| 90 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
-| 91 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
-| 92 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
-| 93 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
-| 94 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
-| 95 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
-| 96 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
-| 97 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
-| 98 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
-| 99 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
-| 100 | envshake.time | `hitDef_envshake_time` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7865 |
-| 101 | envshake.ampl | `hitDef_envshake_ampl` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7871 |
-| 102 | envshake.freq | `hitDef_envshake_freq` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7867 |
-| 103 | envshake.phase | `hitDef_envshake_phase` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7869 |
-| 104 | envshake.mul | `hitDef_envshake_mul` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7873 |
-| 105 | envshake.dir | `hitDef_envshake_dir` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7875 |
-| 106 | envshake.diradd | `hitDef_envshake_diradd` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7877 |
-| 107 | envshake.decay | `hitDef_envshake_decay` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7879 |
-| 108 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7881 |
-| 109 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7887 |
-| 110 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7883 |
-| 111 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7885 |
-| 112 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7889 |
-| 113 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7891 |
-| 114 | dizzypoints | `hitDef_dizzypoints` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7897 |
-| 115 | guardpoints | `hitDef_guardpoints` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7899 |
-| 116 | redlife | `hitDef_redlife` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7901 |
-| 117 | score | `hitDef_score` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7906 |
-| 118 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7911 |
-| 119 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7918 |
-| 120 | down.recover | `hitDef_down_recover` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7925 |
-| 121 | down.recovertime | `hitDef_down_recovertime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7927 |
-| 122 | attack.depth | `hitDef_attack_depth` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7929 |
-| 123 | sparkscale | `hitDef_sparkscale` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7936 |
-| 124 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7941 |
-| 125 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7946 |
-| 126 | stand.friction | `hitDef_stand_friction` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7951 |
-| 127 | crouch.friction | `hitDef_crouch_friction` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7953 |
-| 128 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7957 |
+| 25 | hitsound | `hitDef_hitsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7641 |
+| 26 | hitsound.channel | `hitDef_hitsound_channel` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7647 |
+| 27 | guardsound | `hitDef_guardsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7649 |
+| 28 | guardsound.channel | `hitDef_guardsound_channel` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7655 |
+| 29 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7657 |
+| 30 | p1stateno | `hitDef_p1stateno` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7662 |
+| 31 | p2stateno | `hitDef_p2stateno` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7664 |
+| 32 | p2getp1state | `hitDef_p2getp1state` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7667 |
+| 33 | missonoverride | `hitDef_missonoverride` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7669 |
+| 34 | p1sprpriority | `hitDef_p1sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7671 |
+| 35 | sprpriority | `hitDef_p1sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  | yes | bytecode.go:7671 |
+| 36 | p2sprpriority | `hitDef_p2sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7673 |
+| 37 | forcestand | `hitDef_forcestand` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7675 |
+| 38 | forcecrouch | `hitDef_forcecrouch` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7677 |
+| 39 | forcenofall | `hitDef_forcenofall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7679 |
+| 40 | fall.damage | `hitDef_fall_damage` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7681 |
+| 41 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7683 |
+| 42 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7685 |
+| 43 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7687 |
+| 44 | fall.recover | `hitDef_fall_recover` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7689 |
+| 45 | fall.recovertime | `hitDef_fall_recovertime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7691 |
+| 46 | sparkno | `hitDef_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7693 |
+| 47 | sparkangle | `hitDef_sparkangle` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7696 |
+| 48 | guard.sparkno | `hitDef_guard_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7698 |
+| 49 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7701 |
+| 50 | sparkxy | `hitDef_sparkxy` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7703 |
+| 51 | down.hittime | `hitDef_down_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7708 |
+| 52 | p1facing | `hitDef_p1facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7710 |
+| 53 | p1getp2facing | `hitDef_p1getp2facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7712 |
+| 54 | mindist | `hitDef_mindist` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7714 |
+| 55 | maxdist | `hitDef_maxdist` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7722 |
+| 56 | snap | `hitDef_snap` | float x4 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7730 |
+| 57 | p2facing | `hitDef_p2facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7741 |
+| 58 | air.hittime | `hitDef_air_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7743 |
+| 59 | fall | `hitDef_fall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7745 |
+| 60 | air.fall | `hitDef_air_fall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7747 |
+| 61 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7749 |
+| 62 | down.bounce | `hitDef_down_bounce` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7751 |
+| 63 | down.velocity | `hitDef_down_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7753 |
+| 64 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7761 |
+| 65 | ground.hittime | `hitDef_ground_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7763 |
+| 66 | guard.hittime | `hitDef_guard_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7765 |
+| 67 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 68 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 69 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
+| 70 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
+| 71 | pausetime | `hitDef_pausetime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7805 |
+| 72 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7810 |
+| 73 | air.velocity | `hitDef_air_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7815 |
+| 74 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7823 |
+| 75 | ground.slidetime | `hitDef_ground_slidetime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7831 |
+| 76 | guard.slidetime | `hitDef_guard_slidetime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7833 |
+| 77 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7835 |
+| 78 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7837 |
+| 79 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7839 |
+| 80 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7845 |
+| 81 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7853 |
+| 82 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7855 |
+| 83 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7857 |
+| 84 | xaccel | `hitDef_xaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7859 |
+| 85 | yaccel | `hitDef_yaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7861 |
+| 86 | zaccel | `hitDef_zaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7863 |
+| 87 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
+| 88 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
+| 89 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
+| 90 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
+| 91 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
+| 92 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
+| 93 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
+| 94 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
+| 95 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
+| 96 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
+| 97 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
+| 98 | envshake.time | `hitDef_envshake_time` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7865 |
+| 99 | envshake.ampl | `hitDef_envshake_ampl` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7871 |
+| 100 | envshake.freq | `hitDef_envshake_freq` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7867 |
+| 101 | envshake.phase | `hitDef_envshake_phase` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7869 |
+| 102 | envshake.mul | `hitDef_envshake_mul` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7873 |
+| 103 | envshake.dir | `hitDef_envshake_dir` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7875 |
+| 104 | envshake.diradd | `hitDef_envshake_diradd` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7877 |
+| 105 | envshake.decay | `hitDef_envshake_decay` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7879 |
+| 106 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7881 |
+| 107 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7887 |
+| 108 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7883 |
+| 109 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7885 |
+| 110 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7889 |
+| 111 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7891 |
+| 112 | dizzypoints | `hitDef_dizzypoints` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7897 |
+| 113 | guardpoints | `hitDef_guardpoints` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7899 |
+| 114 | redlife | `hitDef_redlife` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7901 |
+| 115 | score | `hitDef_score` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7906 |
+| 116 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7911 |
+| 117 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7918 |
+| 118 | down.recover | `hitDef_down_recover` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7925 |
+| 119 | down.recovertime | `hitDef_down_recovertime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7927 |
+| 120 | attack.depth | `hitDef_attack_depth` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7929 |
+| 121 | sparkscale | `hitDef_sparkscale` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7936 |
+| 122 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7941 |
+| 123 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7946 |
+| 124 | stand.friction | `hitDef_stand_friction` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7951 |
+| 125 | crouch.friction | `hitDef_crouch_friction` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7953 |
+| 126 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7957 |
 
 ## HitFallDamage
 
@@ -1045,10 +967,10 @@ No parameters.
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `varSet_redirectid` | int |  | before the loop |  |  |  |
 | 2 | value | `` |  |  | no case in Run |  |  |  |
-| 3 | v | `` |  |  | no case in Run |  |  |  |
-| 4 | fv | `` |  |  | no case in Run |  |  |  |
-| 5 | sysv | `` |  |  | no case in Run |  |  |  |
-| 6 | sysfv | `` |  |  | no case in Run |  |  |  |
+| 3 | v | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 4 | fv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 5 | sysv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 6 | sysfv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
 | 7 |  | `varSet_index` |  |  | `index = zero value` |  |  | bytecode.go:9638 |
 | 8 |  | `varSet_varType` |  |  | `varType = zero value` |  |  | bytecode.go:9649 |
 | 9 |  | `varSet_value` |  |  | `value = zero value` | yes |  | bytecode.go:9640 |
@@ -1066,10 +988,10 @@ No parameters.
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `varSet_redirectid` | int |  | before the loop |  |  |  |
 | 2 | value | `` |  |  | no case in Run |  |  |  |
-| 3 | v | `` |  |  | no case in Run |  |  |  |
-| 4 | fv | `` |  |  | no case in Run |  |  |  |
-| 5 | sysv | `` |  |  | no case in Run |  |  |  |
-| 6 | sysfv | `` |  |  | no case in Run |  |  |  |
+| 3 | v | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 4 | fv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 5 | sysv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 6 | sysfv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
 | 7 |  | `varSet_index` |  |  | `index = zero value` |  |  | bytecode.go:9638 |
 | 8 |  | `varSet_varType` |  |  | `varType = zero value` |  |  | bytecode.go:9649 |
 | 9 |  | `varSet_value` |  |  | `value = zero value` | yes |  | bytecode.go:9640 |
@@ -1232,145 +1154,143 @@ No parameters.
 | 48 | damage | `hitDef_damage` | int x2 |  | not applied | yes |  | bytecode.go:7629 |
 | 49 | givepower | `hitDef_givepower` | int x2 |  | not applied | yes |  | bytecode.go:7634 |
 | 50 | numhits | `hitDef_numhits` | int |  | not applied |  |  | bytecode.go:7639 |
-| 51 |  | `id` |  |  | no case in Run |  |  |  |
-| 52 | hitsound | `hitDef_hitsound` |  |  | not applied | yes |  | bytecode.go:7641 |
-| 53 | hitsound.channel | `hitDef_hitsound_channel` | int |  | not applied |  |  | bytecode.go:7647 |
-| 54 | guardsound | `hitDef_guardsound` |  |  | not applied | yes |  | bytecode.go:7649 |
-| 55 | guardsound.channel | `hitDef_guardsound_channel` | int |  | not applied |  |  | bytecode.go:7655 |
-| 56 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7657 |
-| 57 | p1stateno | `hitDef_p1stateno` | int |  | not applied |  |  | bytecode.go:7662 |
-| 58 | p2stateno | `hitDef_p2stateno` | int |  | not applied |  |  | bytecode.go:7664 |
-| 59 | p2getp1state | `hitDef_p2getp1state` | bool |  | not applied |  |  | bytecode.go:7667 |
-| 60 | missonoverride | `hitDef_missonoverride` | bool |  | not applied |  |  | bytecode.go:7669 |
-| 61 | p1sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  |  | bytecode.go:7671 |
-| 62 | sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  | yes | bytecode.go:7671 |
-| 63 | p2sprpriority | `hitDef_p2sprpriority` | int |  | not applied |  |  | bytecode.go:7673 |
-| 64 | forcestand | `hitDef_forcestand` | bool |  | not applied |  |  | bytecode.go:7675 |
-| 65 | forcecrouch | `hitDef_forcecrouch` | bool |  | not applied |  |  | bytecode.go:7677 |
-| 66 | forcenofall | `hitDef_forcenofall` | bool |  | not applied |  |  | bytecode.go:7679 |
-| 67 | fall.damage | `hitDef_fall_damage` | int |  | not applied |  |  | bytecode.go:7681 |
-| 68 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | not applied |  |  | bytecode.go:7683 |
-| 69 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | not applied |  |  | bytecode.go:7685 |
-| 70 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | not applied |  |  | bytecode.go:7687 |
-| 71 | fall.recover | `hitDef_fall_recover` | bool |  | not applied |  |  | bytecode.go:7689 |
-| 72 | fall.recovertime | `hitDef_fall_recovertime` | int |  | not applied |  |  | bytecode.go:7691 |
-| 73 |  | `id` |  |  | no case in Run |  |  |  |
-| 74 | sparkno | `hitDef_sparkno` |  |  | not applied |  |  | bytecode.go:7693 |
-| 75 | sparkangle | `hitDef_sparkangle` | float |  | not applied |  |  | bytecode.go:7696 |
-| 76 | guard.sparkno | `hitDef_guard_sparkno` |  |  | not applied |  |  | bytecode.go:7698 |
-| 77 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | not applied |  |  | bytecode.go:7701 |
-| 78 | sparkxy | `hitDef_sparkxy` | float x2 |  | not applied | yes |  | bytecode.go:7703 |
-| 79 | down.hittime | `hitDef_down_hittime` | int |  | not applied |  |  | bytecode.go:7708 |
-| 80 | p1facing | `hitDef_p1facing` | int |  | not applied |  |  | bytecode.go:7710 |
-| 81 | p1getp2facing | `hitDef_p1getp2facing` | int |  | not applied |  |  | bytecode.go:7712 |
-| 82 | mindist | `hitDef_mindist` | float x3 |  | not applied | yes |  | bytecode.go:7714 |
-| 83 | maxdist | `hitDef_maxdist` | float x3 |  | not applied | yes |  | bytecode.go:7722 |
-| 84 | snap | `hitDef_snap` | float x4 |  | not applied | yes |  | bytecode.go:7730 |
-| 85 | p2facing | `hitDef_p2facing` | int |  | not applied |  |  | bytecode.go:7741 |
-| 86 | air.hittime | `hitDef_air_hittime` | int |  | not applied |  |  | bytecode.go:7743 |
-| 87 | fall | `hitDef_fall` | bool |  | not applied |  |  | bytecode.go:7745 |
-| 88 | air.fall | `hitDef_air_fall` | bool |  | not applied |  |  | bytecode.go:7747 |
-| 89 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7749 |
-| 90 | down.bounce | `hitDef_down_bounce` | bool |  | not applied |  |  | bytecode.go:7751 |
-| 91 | down.velocity | `hitDef_down_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7753 |
-| 92 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7761 |
-| 93 | ground.hittime | `hitDef_ground_hittime` | int |  | not applied |  |  | bytecode.go:7763 |
-| 94 | guard.hittime | `hitDef_guard_hittime` | int |  | not applied |  |  | bytecode.go:7765 |
-| 95 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 96 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 97 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
-| 98 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
-| 99 | pausetime | `hitDef_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7805 |
-| 100 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7810 |
-| 101 | air.velocity | `hitDef_air_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7815 |
-| 102 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7823 |
-| 103 | ground.slidetime | `hitDef_ground_slidetime` | int |  | not applied |  |  | bytecode.go:7831 |
-| 104 | guard.slidetime | `hitDef_guard_slidetime` | int |  | not applied |  |  | bytecode.go:7833 |
-| 105 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | not applied |  |  | bytecode.go:7835 |
-| 106 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | not applied |  |  | bytecode.go:7837 |
-| 107 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | not applied |  |  | bytecode.go:7839 |
-| 108 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7845 |
-| 109 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7853 |
-| 110 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7855 |
-| 111 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7857 |
-| 112 | xaccel | `hitDef_xaccel` | float |  | not applied |  |  | bytecode.go:7859 |
-| 113 | yaccel | `hitDef_yaccel` | float |  | not applied |  |  | bytecode.go:7861 |
-| 114 | zaccel | `hitDef_zaccel` | float |  | not applied |  |  | bytecode.go:7863 |
-| 115 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
-| 116 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
-| 117 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
-| 118 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
-| 119 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
-| 120 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
-| 121 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
-| 122 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
-| 123 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
-| 124 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
-| 125 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
-| 126 | envshake.time | `hitDef_envshake_time` | int |  | not applied |  |  | bytecode.go:7865 |
-| 127 | envshake.ampl | `hitDef_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7871 |
-| 128 | envshake.freq | `hitDef_envshake_freq` | float |  | not applied |  |  | bytecode.go:7867 |
-| 129 | envshake.phase | `hitDef_envshake_phase` | float |  | not applied |  |  | bytecode.go:7869 |
-| 130 | envshake.mul | `hitDef_envshake_mul` | float |  | not applied |  |  | bytecode.go:7873 |
-| 131 | envshake.dir | `hitDef_envshake_dir` | float |  | not applied |  |  | bytecode.go:7875 |
-| 132 | envshake.diradd | `hitDef_envshake_diradd` | float |  | not applied |  |  | bytecode.go:7877 |
-| 133 | envshake.decay | `hitDef_envshake_decay` | float |  | not applied |  |  | bytecode.go:7879 |
-| 134 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | not applied |  |  | bytecode.go:7881 |
-| 135 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7887 |
-| 136 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | not applied |  |  | bytecode.go:7883 |
-| 137 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | not applied |  |  | bytecode.go:7885 |
-| 138 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | not applied |  |  | bytecode.go:7889 |
-| 139 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | not applied |  |  | bytecode.go:7891 |
-| 140 | dizzypoints | `hitDef_dizzypoints` | int |  | not applied |  |  | bytecode.go:7897 |
-| 141 | guardpoints | `hitDef_guardpoints` | int |  | not applied |  |  | bytecode.go:7899 |
-| 142 | redlife | `hitDef_redlife` | int x2 |  | not applied | yes |  | bytecode.go:7901 |
-| 143 | score | `hitDef_score` | float x2 |  | not applied | yes |  | bytecode.go:7906 |
-| 144 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7911 |
-| 145 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7918 |
-| 146 | down.recover | `hitDef_down_recover` | bool |  | not applied |  |  | bytecode.go:7925 |
-| 147 | down.recovertime | `hitDef_down_recovertime` | int |  | not applied |  |  | bytecode.go:7927 |
-| 148 | attack.depth | `hitDef_attack_depth` | float x2 |  | not applied | yes |  | bytecode.go:7929 |
-| 149 | sparkscale | `hitDef_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7936 |
-| 150 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7941 |
-| 151 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | not applied | yes |  | bytecode.go:7946 |
-| 152 | stand.friction | `hitDef_stand_friction` | float |  | not applied |  |  | bytecode.go:7951 |
-| 153 | crouch.friction | `hitDef_crouch_friction` | float |  | not applied |  |  | bytecode.go:7953 |
-| 154 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | not applied |  |  | bytecode.go:7957 |
-| 155 | offset | `projectile_offset` | float x3 |  | `offx = 0; offy = 0; offz = 0` | yes |  | bytecode.go:8197 |
-| 156 | projsprpriority | `projectile_projsprpriority` | int |  | not applied |  |  | bytecode.go:8205 |
-| 157 | projlayerno | `projectile_projlayerno` | int |  | not applied |  |  | bytecode.go:8207 |
-| 158 | projstagebound | `projectile_projstagebound` | int |  | not applied |  |  | bytecode.go:8216 |
-| 159 | projedgebound | `projectile_projedgebound` | int |  | not applied |  |  | bytecode.go:8218 |
-| 160 | projheightbound | `projectile_projheightbound` | int x2 |  | not applied | yes |  | bytecode.go:8220 |
-| 161 | projdepthbound | `projectile_projdepthbound` | int |  | not applied |  |  | bytecode.go:8225 |
-| 162 | projanim | `projectile_projanim` | int (read by c.getDataPrefix, sc.beToExp) |  | not applied |  |  | bytecode.go:8227 |
-| 163 | supermovetime | `projectile_supermovetime` | int |  | not applied |  |  | bytecode.go:8230 |
-| 164 | pausemovetime | `projectile_pausemovetime` | int |  | not applied |  |  | bytecode.go:8235 |
-| 165 | ownpal | `projectile_ownpal` | bool |  | `op = false` |  |  | bytecode.go:8240 |
-| 166 | remappal | `projectile_remappal` | int x2 |  | `rp = [...]int32{-1, 0}` | yes |  | bytecode.go:8242 |
-| 167 | redirectid | `afterImage_redirectid` | int |  | no case in Run |  |  |  |
-| 168 | afterimage.trans | `afterImage_trans` |  (read by c.charWarn, c.exprs, c.stateParam, sc.iToExp, strings.ToLower, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7305 |
-| 169 | afterimage.time | `afterImage_time` | int |  | not applied |  |  | bytecode.go:7324 |
-| 170 | afterimage.length | `afterImage_length` | int |  | not applied |  |  | bytecode.go:7326 |
-| 171 | afterimage.timegap | `afterImage_timegap` | int |  | not applied |  |  | bytecode.go:7328 |
-| 172 | afterimage.framegap | `afterImage_framegap` | int |  | not applied |  |  | bytecode.go:7330 |
-| 173 | afterimage.palcolor | `afterImage_palcolor` | int |  | not applied |  |  | bytecode.go:7332 |
-| 174 | afterimage.palhue | `afterImage_palhue` | int |  | not applied |  |  | bytecode.go:7334 |
-| 175 | afterimage.palinvertall | `afterImage_palinvertall` | bool |  | not applied |  |  | bytecode.go:7336 |
-| 176 | afterimage.palinvertblend | `afterImage_palinvertblend` | int |  | not applied |  |  | bytecode.go:7338 |
-| 177 | afterimage.palbright | `afterImage_palbright` | int x3 |  | not applied | yes |  | bytecode.go:7340 |
-| 178 | afterimage.palcontrast | `afterImage_palcontrast` | int x3 |  | not applied | yes |  | bytecode.go:7348 |
-| 179 | afterimage.palpostbright | `afterImage_palpostbright` | int x3 |  | not applied | yes |  | bytecode.go:7356 |
-| 180 | afterimage.paladd | `afterImage_paladd` | int x3 |  | not applied | yes |  | bytecode.go:7364 |
-| 181 | afterimage.palmul | `afterImage_palmul` | float x3 |  | not applied | yes |  | bytecode.go:7372 |
-| 182 | afterimage.ignorehitpause | `afterImage_ignorehitpause` | bool |  | not applied |  |  | bytecode.go:7380 |
-| 183 | shadertime | `projectile_shadertime` | int |  | `shaderTime = -1` |  |  | bytecode.go:8299 |
-| 184 | shader | `` |  (read by sc.beToExp, strings.ToLower) |  | no case in Run |  |  |  |
-| 185 |  | `opShaderParam` |  |  | no case in Run |  | yes |  |
-| 186 | shadertex1.anim | `` |  (read by c.argExpression, sc.beToExp) |  | no case in Run |  |  |  |
-| 187 | shadertex1.spr | `` |  (read by c.exprs) |  | no case in Run |  |  |  |
-| 188 | shadertex2.anim | `` |  (read by c.argExpression, sc.beToExp) |  | no case in Run |  |  |  |
-| 189 | shadertex2.spr | `` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 51 | hitsound | `hitDef_hitsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | not applied | yes |  | bytecode.go:7641 |
+| 52 | hitsound.channel | `hitDef_hitsound_channel` | int |  | not applied |  |  | bytecode.go:7647 |
+| 53 | guardsound | `hitDef_guardsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | not applied | yes |  | bytecode.go:7649 |
+| 54 | guardsound.channel | `hitDef_guardsound_channel` | int |  | not applied |  |  | bytecode.go:7655 |
+| 55 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7657 |
+| 56 | p1stateno | `hitDef_p1stateno` | int |  | not applied |  |  | bytecode.go:7662 |
+| 57 | p2stateno | `hitDef_p2stateno` | int |  | not applied |  |  | bytecode.go:7664 |
+| 58 | p2getp1state | `hitDef_p2getp1state` | bool |  | not applied |  |  | bytecode.go:7667 |
+| 59 | missonoverride | `hitDef_missonoverride` | bool |  | not applied |  |  | bytecode.go:7669 |
+| 60 | p1sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  |  | bytecode.go:7671 |
+| 61 | sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  | yes | bytecode.go:7671 |
+| 62 | p2sprpriority | `hitDef_p2sprpriority` | int |  | not applied |  |  | bytecode.go:7673 |
+| 63 | forcestand | `hitDef_forcestand` | bool |  | not applied |  |  | bytecode.go:7675 |
+| 64 | forcecrouch | `hitDef_forcecrouch` | bool |  | not applied |  |  | bytecode.go:7677 |
+| 65 | forcenofall | `hitDef_forcenofall` | bool |  | not applied |  |  | bytecode.go:7679 |
+| 66 | fall.damage | `hitDef_fall_damage` | int |  | not applied |  |  | bytecode.go:7681 |
+| 67 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | not applied |  |  | bytecode.go:7683 |
+| 68 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | not applied |  |  | bytecode.go:7685 |
+| 69 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | not applied |  |  | bytecode.go:7687 |
+| 70 | fall.recover | `hitDef_fall_recover` | bool |  | not applied |  |  | bytecode.go:7689 |
+| 71 | fall.recovertime | `hitDef_fall_recovertime` | int |  | not applied |  |  | bytecode.go:7691 |
+| 72 | sparkno | `hitDef_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | not applied |  |  | bytecode.go:7693 |
+| 73 | sparkangle | `hitDef_sparkangle` | float |  | not applied |  |  | bytecode.go:7696 |
+| 74 | guard.sparkno | `hitDef_guard_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | not applied |  |  | bytecode.go:7698 |
+| 75 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | not applied |  |  | bytecode.go:7701 |
+| 76 | sparkxy | `hitDef_sparkxy` | float x2 |  | not applied | yes |  | bytecode.go:7703 |
+| 77 | down.hittime | `hitDef_down_hittime` | int |  | not applied |  |  | bytecode.go:7708 |
+| 78 | p1facing | `hitDef_p1facing` | int |  | not applied |  |  | bytecode.go:7710 |
+| 79 | p1getp2facing | `hitDef_p1getp2facing` | int |  | not applied |  |  | bytecode.go:7712 |
+| 80 | mindist | `hitDef_mindist` | float x3 |  | not applied | yes |  | bytecode.go:7714 |
+| 81 | maxdist | `hitDef_maxdist` | float x3 |  | not applied | yes |  | bytecode.go:7722 |
+| 82 | snap | `hitDef_snap` | float x4 |  | not applied | yes |  | bytecode.go:7730 |
+| 83 | p2facing | `hitDef_p2facing` | int |  | not applied |  |  | bytecode.go:7741 |
+| 84 | air.hittime | `hitDef_air_hittime` | int |  | not applied |  |  | bytecode.go:7743 |
+| 85 | fall | `hitDef_fall` | bool |  | not applied |  |  | bytecode.go:7745 |
+| 86 | air.fall | `hitDef_air_fall` | bool |  | not applied |  |  | bytecode.go:7747 |
+| 87 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7749 |
+| 88 | down.bounce | `hitDef_down_bounce` | bool |  | not applied |  |  | bytecode.go:7751 |
+| 89 | down.velocity | `hitDef_down_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7753 |
+| 90 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7761 |
+| 91 | ground.hittime | `hitDef_ground_hittime` | int |  | not applied |  |  | bytecode.go:7763 |
+| 92 | guard.hittime | `hitDef_guard_hittime` | int |  | not applied |  |  | bytecode.go:7765 |
+| 93 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 94 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 95 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
+| 96 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
+| 97 | pausetime | `hitDef_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7805 |
+| 98 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7810 |
+| 99 | air.velocity | `hitDef_air_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7815 |
+| 100 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7823 |
+| 101 | ground.slidetime | `hitDef_ground_slidetime` | int |  | not applied |  |  | bytecode.go:7831 |
+| 102 | guard.slidetime | `hitDef_guard_slidetime` | int |  | not applied |  |  | bytecode.go:7833 |
+| 103 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | not applied |  |  | bytecode.go:7835 |
+| 104 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | not applied |  |  | bytecode.go:7837 |
+| 105 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | not applied |  |  | bytecode.go:7839 |
+| 106 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7845 |
+| 107 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7853 |
+| 108 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7855 |
+| 109 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7857 |
+| 110 | xaccel | `hitDef_xaccel` | float |  | not applied |  |  | bytecode.go:7859 |
+| 111 | yaccel | `hitDef_yaccel` | float |  | not applied |  |  | bytecode.go:7861 |
+| 112 | zaccel | `hitDef_zaccel` | float |  | not applied |  |  | bytecode.go:7863 |
+| 113 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
+| 114 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
+| 115 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
+| 116 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
+| 117 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
+| 118 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
+| 119 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
+| 120 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
+| 121 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
+| 122 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
+| 123 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
+| 124 | envshake.time | `hitDef_envshake_time` | int |  | not applied |  |  | bytecode.go:7865 |
+| 125 | envshake.ampl | `hitDef_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7871 |
+| 126 | envshake.freq | `hitDef_envshake_freq` | float |  | not applied |  |  | bytecode.go:7867 |
+| 127 | envshake.phase | `hitDef_envshake_phase` | float |  | not applied |  |  | bytecode.go:7869 |
+| 128 | envshake.mul | `hitDef_envshake_mul` | float |  | not applied |  |  | bytecode.go:7873 |
+| 129 | envshake.dir | `hitDef_envshake_dir` | float |  | not applied |  |  | bytecode.go:7875 |
+| 130 | envshake.diradd | `hitDef_envshake_diradd` | float |  | not applied |  |  | bytecode.go:7877 |
+| 131 | envshake.decay | `hitDef_envshake_decay` | float |  | not applied |  |  | bytecode.go:7879 |
+| 132 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | not applied |  |  | bytecode.go:7881 |
+| 133 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7887 |
+| 134 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | not applied |  |  | bytecode.go:7883 |
+| 135 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | not applied |  |  | bytecode.go:7885 |
+| 136 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | not applied |  |  | bytecode.go:7889 |
+| 137 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | not applied |  |  | bytecode.go:7891 |
+| 138 | dizzypoints | `hitDef_dizzypoints` | int |  | not applied |  |  | bytecode.go:7897 |
+| 139 | guardpoints | `hitDef_guardpoints` | int |  | not applied |  |  | bytecode.go:7899 |
+| 140 | redlife | `hitDef_redlife` | int x2 |  | not applied | yes |  | bytecode.go:7901 |
+| 141 | score | `hitDef_score` | float x2 |  | not applied | yes |  | bytecode.go:7906 |
+| 142 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7911 |
+| 143 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7918 |
+| 144 | down.recover | `hitDef_down_recover` | bool |  | not applied |  |  | bytecode.go:7925 |
+| 145 | down.recovertime | `hitDef_down_recovertime` | int |  | not applied |  |  | bytecode.go:7927 |
+| 146 | attack.depth | `hitDef_attack_depth` | float x2 |  | not applied | yes |  | bytecode.go:7929 |
+| 147 | sparkscale | `hitDef_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7936 |
+| 148 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7941 |
+| 149 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | not applied | yes |  | bytecode.go:7946 |
+| 150 | stand.friction | `hitDef_stand_friction` | float |  | not applied |  |  | bytecode.go:7951 |
+| 151 | crouch.friction | `hitDef_crouch_friction` | float |  | not applied |  |  | bytecode.go:7953 |
+| 152 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | not applied |  |  | bytecode.go:7957 |
+| 153 | offset | `projectile_offset` | float x3 |  | `offx = 0; offy = 0; offz = 0` | yes |  | bytecode.go:8197 |
+| 154 | projsprpriority | `projectile_projsprpriority` | int |  | not applied |  |  | bytecode.go:8205 |
+| 155 | projlayerno | `projectile_projlayerno` | int |  | not applied |  |  | bytecode.go:8207 |
+| 156 | projstagebound | `projectile_projstagebound` | int |  | not applied |  |  | bytecode.go:8216 |
+| 157 | projedgebound | `projectile_projedgebound` | int |  | not applied |  |  | bytecode.go:8218 |
+| 158 | projheightbound | `projectile_projheightbound` | int x2 |  | not applied | yes |  | bytecode.go:8220 |
+| 159 | projdepthbound | `projectile_projdepthbound` | int |  | not applied |  |  | bytecode.go:8225 |
+| 160 | projanim | `projectile_projanim` | int (read by c.getDataPrefix, sc.beToExp) |  | not applied |  |  | bytecode.go:8227 |
+| 161 | supermovetime | `projectile_supermovetime` | int |  | not applied |  |  | bytecode.go:8230 |
+| 162 | pausemovetime | `projectile_pausemovetime` | int |  | not applied |  |  | bytecode.go:8235 |
+| 163 | ownpal | `projectile_ownpal` | bool |  | `op = false` |  |  | bytecode.go:8240 |
+| 164 | remappal | `projectile_remappal` | int x2 |  | `rp = [...]int32{-1, 0}` | yes |  | bytecode.go:8242 |
+| 165 | redirectid | `afterImage_redirectid` | int |  | no case in Run |  |  |  |
+| 166 | afterimage.trans | `afterImage_trans` |  (read by c.charWarn, c.exprs, c.stateParam, sc.iToExp, strings.ToLower, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7305 |
+| 167 | afterimage.time | `afterImage_time` | int |  | not applied |  |  | bytecode.go:7324 |
+| 168 | afterimage.length | `afterImage_length` | int |  | not applied |  |  | bytecode.go:7326 |
+| 169 | afterimage.timegap | `afterImage_timegap` | int |  | not applied |  |  | bytecode.go:7328 |
+| 170 | afterimage.framegap | `afterImage_framegap` | int |  | not applied |  |  | bytecode.go:7330 |
+| 171 | afterimage.palcolor | `afterImage_palcolor` | int |  | not applied |  |  | bytecode.go:7332 |
+| 172 | afterimage.palhue | `afterImage_palhue` | int |  | not applied |  |  | bytecode.go:7334 |
+| 173 | afterimage.palinvertall | `afterImage_palinvertall` | bool |  | not applied |  |  | bytecode.go:7336 |
+| 174 | afterimage.palinvertblend | `afterImage_palinvertblend` | int |  | not applied |  |  | bytecode.go:7338 |
+| 175 | afterimage.palbright | `afterImage_palbright` | int x3 |  | not applied | yes |  | bytecode.go:7340 |
+| 176 | afterimage.palcontrast | `afterImage_palcontrast` | int x3 |  | not applied | yes |  | bytecode.go:7348 |
+| 177 | afterimage.palpostbright | `afterImage_palpostbright` | int x3 |  | not applied | yes |  | bytecode.go:7356 |
+| 178 | afterimage.paladd | `afterImage_paladd` | int x3 |  | not applied | yes |  | bytecode.go:7364 |
+| 179 | afterimage.palmul | `afterImage_palmul` | float x3 |  | not applied | yes |  | bytecode.go:7372 |
+| 180 | afterimage.ignorehitpause | `afterImage_ignorehitpause` | bool |  | not applied |  |  | bytecode.go:7380 |
+| 181 | shadertime | `projectile_shadertime` | int |  | `shaderTime = -1` |  |  | bytecode.go:8299 |
+| 182 | shader | `` |  (read by sc.beToExp, strings.ToLower) |  | no case in Run |  |  |  |
+| 183 |  | `opShaderParam` |  |  | no case in Run |  | yes |  |
+| 184 | shadertex1.anim | `` |  (read by c.argExpression, sc.beToExp) |  | no case in Run |  |  |  |
+| 185 | shadertex1.spr | `` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 186 | shadertex2.anim | `` |  (read by c.argExpression, sc.beToExp) |  | no case in Run |  |  |  |
+| 187 | shadertex2.spr | `` |  (read by c.exprs) |  | no case in Run |  |  |  |
 
 ## RemapPal
 
@@ -1438,110 +1358,108 @@ No parameters.
 | 26 | damage | `hitDef_damage` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7629 |
 | 27 | givepower | `hitDef_givepower` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7634 |
 | 28 | numhits | `hitDef_numhits` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7639 |
-| 29 |  | `id` |  |  | no case in Run |  |  |  |
-| 30 | hitsound | `hitDef_hitsound` |  |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7641 |
-| 31 | hitsound.channel | `hitDef_hitsound_channel` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7647 |
-| 32 | guardsound | `hitDef_guardsound` |  |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7649 |
-| 33 | guardsound.channel | `hitDef_guardsound_channel` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7655 |
-| 34 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7657 |
-| 35 | p1stateno | `hitDef_p1stateno` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7662 |
-| 36 | p2stateno | `hitDef_p2stateno` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7664 |
-| 37 | p2getp1state | `hitDef_p2getp1state` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7667 |
-| 38 | missonoverride | `hitDef_missonoverride` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7669 |
-| 39 | p1sprpriority | `hitDef_p1sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7671 |
-| 40 | sprpriority | `hitDef_p1sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  | yes | bytecode.go:7671 |
-| 41 | p2sprpriority | `hitDef_p2sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7673 |
-| 42 | forcestand | `hitDef_forcestand` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7675 |
-| 43 | forcecrouch | `hitDef_forcecrouch` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7677 |
-| 44 | forcenofall | `hitDef_forcenofall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7679 |
-| 45 | fall.damage | `hitDef_fall_damage` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7681 |
-| 46 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7683 |
-| 47 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7685 |
-| 48 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7687 |
-| 49 | fall.recover | `hitDef_fall_recover` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7689 |
-| 50 | fall.recovertime | `hitDef_fall_recovertime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7691 |
-| 51 |  | `id` |  |  | no case in Run |  |  |  |
-| 52 | sparkno | `hitDef_sparkno` |  |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7693 |
-| 53 | sparkangle | `hitDef_sparkangle` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7696 |
-| 54 | guard.sparkno | `hitDef_guard_sparkno` |  |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7698 |
-| 55 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7701 |
-| 56 | sparkxy | `hitDef_sparkxy` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7703 |
-| 57 | down.hittime | `hitDef_down_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7708 |
-| 58 | p1facing | `hitDef_p1facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7710 |
-| 59 | p1getp2facing | `hitDef_p1getp2facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7712 |
-| 60 | mindist | `hitDef_mindist` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7714 |
-| 61 | maxdist | `hitDef_maxdist` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7722 |
-| 62 | snap | `hitDef_snap` | float x4 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7730 |
-| 63 | p2facing | `hitDef_p2facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7741 |
-| 64 | air.hittime | `hitDef_air_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7743 |
-| 65 | fall | `hitDef_fall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7745 |
-| 66 | air.fall | `hitDef_air_fall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7747 |
-| 67 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7749 |
-| 68 | down.bounce | `hitDef_down_bounce` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7751 |
-| 69 | down.velocity | `hitDef_down_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7753 |
-| 70 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7761 |
-| 71 | ground.hittime | `hitDef_ground_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7763 |
-| 72 | guard.hittime | `hitDef_guard_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7765 |
-| 73 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 74 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 75 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
-| 76 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
-| 77 | pausetime | `hitDef_pausetime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7805 |
-| 78 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7810 |
-| 79 | air.velocity | `hitDef_air_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7815 |
-| 80 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7823 |
-| 81 | ground.slidetime | `hitDef_ground_slidetime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7831 |
-| 82 | guard.slidetime | `hitDef_guard_slidetime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7833 |
-| 83 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7835 |
-| 84 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7837 |
-| 85 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7839 |
-| 86 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7845 |
-| 87 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7853 |
-| 88 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7855 |
-| 89 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7857 |
-| 90 | xaccel | `hitDef_xaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7859 |
-| 91 | yaccel | `hitDef_yaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7861 |
-| 92 | zaccel | `hitDef_zaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7863 |
-| 93 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
-| 94 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
-| 95 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
-| 96 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
-| 97 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
-| 98 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
-| 99 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
-| 100 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
-| 101 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
-| 102 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
-| 103 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
-| 104 | envshake.time | `hitDef_envshake_time` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7865 |
-| 105 | envshake.ampl | `hitDef_envshake_ampl` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7871 |
-| 106 | envshake.freq | `hitDef_envshake_freq` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7867 |
-| 107 | envshake.phase | `hitDef_envshake_phase` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7869 |
-| 108 | envshake.mul | `hitDef_envshake_mul` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7873 |
-| 109 | envshake.dir | `hitDef_envshake_dir` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7875 |
-| 110 | envshake.diradd | `hitDef_envshake_diradd` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7877 |
-| 111 | envshake.decay | `hitDef_envshake_decay` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7879 |
-| 112 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7881 |
-| 113 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7887 |
-| 114 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7883 |
-| 115 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7885 |
-| 116 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7889 |
-| 117 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7891 |
-| 118 | dizzypoints | `hitDef_dizzypoints` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7897 |
-| 119 | guardpoints | `hitDef_guardpoints` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7899 |
-| 120 | redlife | `hitDef_redlife` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7901 |
-| 121 | score | `hitDef_score` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7906 |
-| 122 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7911 |
-| 123 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7918 |
-| 124 | down.recover | `hitDef_down_recover` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7925 |
-| 125 | down.recovertime | `hitDef_down_recovertime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7927 |
-| 126 | attack.depth | `hitDef_attack_depth` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7929 |
-| 127 | sparkscale | `hitDef_sparkscale` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7936 |
-| 128 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7941 |
-| 129 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7946 |
-| 130 | stand.friction | `hitDef_stand_friction` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7951 |
-| 131 | crouch.friction | `hitDef_crouch_friction` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7953 |
-| 132 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7957 |
+| 29 | hitsound | `hitDef_hitsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7641 |
+| 30 | hitsound.channel | `hitDef_hitsound_channel` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7647 |
+| 31 | guardsound | `hitDef_guardsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7649 |
+| 32 | guardsound.channel | `hitDef_guardsound_channel` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7655 |
+| 33 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7657 |
+| 34 | p1stateno | `hitDef_p1stateno` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7662 |
+| 35 | p2stateno | `hitDef_p2stateno` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7664 |
+| 36 | p2getp1state | `hitDef_p2getp1state` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7667 |
+| 37 | missonoverride | `hitDef_missonoverride` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7669 |
+| 38 | p1sprpriority | `hitDef_p1sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7671 |
+| 39 | sprpriority | `hitDef_p1sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  | yes | bytecode.go:7671 |
+| 40 | p2sprpriority | `hitDef_p2sprpriority` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7673 |
+| 41 | forcestand | `hitDef_forcestand` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7675 |
+| 42 | forcecrouch | `hitDef_forcecrouch` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7677 |
+| 43 | forcenofall | `hitDef_forcenofall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7679 |
+| 44 | fall.damage | `hitDef_fall_damage` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7681 |
+| 45 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7683 |
+| 46 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7685 |
+| 47 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7687 |
+| 48 | fall.recover | `hitDef_fall_recover` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7689 |
+| 49 | fall.recovertime | `hitDef_fall_recovertime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7691 |
+| 50 | sparkno | `hitDef_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7693 |
+| 51 | sparkangle | `hitDef_sparkangle` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7696 |
+| 52 | guard.sparkno | `hitDef_guard_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7698 |
+| 53 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7701 |
+| 54 | sparkxy | `hitDef_sparkxy` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7703 |
+| 55 | down.hittime | `hitDef_down_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7708 |
+| 56 | p1facing | `hitDef_p1facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7710 |
+| 57 | p1getp2facing | `hitDef_p1getp2facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7712 |
+| 58 | mindist | `hitDef_mindist` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7714 |
+| 59 | maxdist | `hitDef_maxdist` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7722 |
+| 60 | snap | `hitDef_snap` | float x4 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7730 |
+| 61 | p2facing | `hitDef_p2facing` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7741 |
+| 62 | air.hittime | `hitDef_air_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7743 |
+| 63 | fall | `hitDef_fall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7745 |
+| 64 | air.fall | `hitDef_air_fall` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7747 |
+| 65 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7749 |
+| 66 | down.bounce | `hitDef_down_bounce` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7751 |
+| 67 | down.velocity | `hitDef_down_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7753 |
+| 68 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7761 |
+| 69 | ground.hittime | `hitDef_ground_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7763 |
+| 70 | guard.hittime | `hitDef_guard_hittime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7765 |
+| 71 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 72 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 73 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
+| 74 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
+| 75 | pausetime | `hitDef_pausetime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7805 |
+| 76 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7810 |
+| 77 | air.velocity | `hitDef_air_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7815 |
+| 78 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7823 |
+| 79 | ground.slidetime | `hitDef_ground_slidetime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7831 |
+| 80 | guard.slidetime | `hitDef_guard_slidetime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7833 |
+| 81 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7835 |
+| 82 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7837 |
+| 83 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7839 |
+| 84 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7845 |
+| 85 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7853 |
+| 86 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7855 |
+| 87 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7857 |
+| 88 | xaccel | `hitDef_xaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7859 |
+| 89 | yaccel | `hitDef_yaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7861 |
+| 90 | zaccel | `hitDef_zaccel` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7863 |
+| 91 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
+| 92 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
+| 93 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
+| 94 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
+| 95 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
+| 96 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
+| 97 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
+| 98 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
+| 99 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
+| 100 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
+| 101 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
+| 102 | envshake.time | `hitDef_envshake_time` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7865 |
+| 103 | envshake.ampl | `hitDef_envshake_ampl` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7871 |
+| 104 | envshake.freq | `hitDef_envshake_freq` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7867 |
+| 105 | envshake.phase | `hitDef_envshake_phase` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7869 |
+| 106 | envshake.mul | `hitDef_envshake_mul` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7873 |
+| 107 | envshake.dir | `hitDef_envshake_dir` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7875 |
+| 108 | envshake.diradd | `hitDef_envshake_diradd` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7877 |
+| 109 | envshake.decay | `hitDef_envshake_decay` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7879 |
+| 110 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7881 |
+| 111 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7887 |
+| 112 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7883 |
+| 113 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7885 |
+| 114 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7889 |
+| 115 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7891 |
+| 116 | dizzypoints | `hitDef_dizzypoints` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7897 |
+| 117 | guardpoints | `hitDef_guardpoints` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7899 |
+| 118 | redlife | `hitDef_redlife` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7901 |
+| 119 | score | `hitDef_score` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7906 |
+| 120 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7911 |
+| 121 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7918 |
+| 122 | down.recover | `hitDef_down_recover` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7925 |
+| 123 | down.recovertime | `hitDef_down_recovertime` | int |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7927 |
+| 124 | attack.depth | `hitDef_attack_depth` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7929 |
+| 125 | sparkscale | `hitDef_sparkscale` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7936 |
+| 126 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7941 |
+| 127 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | reset by `crun.hitdef.reset(crun, nil)` | yes |  | bytecode.go:7946 |
+| 128 | stand.friction | `hitDef_stand_friction` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7951 |
+| 129 | crouch.friction | `hitDef_crouch_friction` | float |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7953 |
+| 130 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | reset by `crun.hitdef.reset(crun, nil)` |  |  | bytecode.go:7957 |
 
 ## ScreenBound
 
@@ -1597,11 +1515,10 @@ No parameters.
 | # | Key | Stored as | Type | Req | If absent | Cond | Cc | Run case |
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `stateTypeSet_redirectid` | int |  | before the loop |  |  |  |
-| 2 |  | `stateTypeSet_statetype` |  |  | not applied |  |  | bytecode.go:10653 |
-| 3 | statetype | `` |  |  | no case in Run |  |  |  |
-| 4 | value | `` |  |  | no case in Run |  | yes |  |
-| 5 | movetype | `stateTypeSet_movetype` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:10655 |
-| 6 | physics | `stateTypeSet_physics` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:10657 |
+| 2 | statetype | `stateTypeSet_statetype` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:10653 |
+| 3 | value | `stateTypeSet_statetype` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  | yes | bytecode.go:10653 |
+| 4 | movetype | `stateTypeSet_movetype` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:10655 |
+| 5 | physics | `stateTypeSet_physics` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:10657 |
 
 ## StopSnd
 
@@ -1754,10 +1671,10 @@ No parameters.
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `varSet_redirectid` | int |  | before the loop |  |  |  |
 | 2 | value | `` |  |  | no case in Run |  |  |  |
-| 3 | v | `` |  |  | no case in Run |  |  |  |
-| 4 | fv | `` |  |  | no case in Run |  |  |  |
-| 5 | sysv | `` |  |  | no case in Run |  |  |  |
-| 6 | sysfv | `` |  |  | no case in Run |  |  |  |
+| 3 | v | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 4 | fv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 5 | sysv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 6 | sysfv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
 | 7 |  | `varSet_index` |  |  | `index = zero value` |  |  | bytecode.go:9638 |
 | 8 |  | `varSet_varType` |  |  | `varType = zero value` |  |  | bytecode.go:9649 |
 | 9 |  | `varSet_value` |  |  | `value = zero value` | yes |  | bytecode.go:9640 |
@@ -1797,10 +1714,10 @@ No parameters.
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `varSet_redirectid` | int |  | before the loop |  |  |  |
 | 2 | value | `` |  |  | no case in Run |  |  |  |
-| 3 | v | `` |  |  | no case in Run |  |  |  |
-| 4 | fv | `` |  |  | no case in Run |  |  |  |
-| 5 | sysv | `` |  |  | no case in Run |  |  |  |
-| 6 | sysfv | `` |  |  | no case in Run |  |  |  |
+| 3 | v | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 4 | fv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 5 | sysv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 6 | sysfv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
 | 7 |  | `varSet_index` |  |  | `index = zero value` |  |  | bytecode.go:9638 |
 | 8 |  | `varSet_varType` |  |  | `varType = zero value` |  |  | bytecode.go:9649 |
 | 9 |  | `varSet_value` |  |  | `value = zero value` | yes |  | bytecode.go:9640 |
@@ -1903,29 +1820,13 @@ No parameters.
 
 ## assertinput
 
-`assertinput`: compiled by `assertInput compiler_functions.go:4469`, run by `assertInput.Run` bytecode.go:11941. Read before the loop: `assertInput_redirectid`.
+`assertinput`: compiled by `assertInput compiler_functions.go:4469`, run by `assertInput.Run` bytecode.go:11941. Read before the loop: `assertInput_redirectid`. Run cases with no compiled parameter: `assertInput_flag_B`, `assertInput_flag_F`.
 
 | # | Key | Stored as | Type | Req | If absent | Cond | Cc | Run case |
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `assertInput_redirectid` | int |  | before the loop |  |  |  |
-| 2 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 3 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 4 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 5 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 6 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 7 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 8 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 9 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 10 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 11 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 12 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 13 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 14 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 15 |  | `assertInput_flag` |  |  | not applied |  | yes | bytecode.go:11949 |
-| 16 |  | `assertInput_flag_B` |  |  | not applied |  | yes | bytecode.go:11951 |
-| 17 |  | `assertInput_flag_F` |  |  | not applied |  | yes | bytecode.go:11957 |
-| 18 | flag | `` |  |  | no case in Run |  |  |  |
-| 19 | ?key | `` |  |  | no case in Run |  | yes |  |
+| 2 | flag | `assertInput_flag`, `assertInput_flag_B`, `assertInput_flag_F` |  (read by sc.iToExp) |  | not applied |  |  | bytecode.go:11949 |
+| 3 | ?key | `assertInput_flag`, `assertInput_flag_B`, `assertInput_flag_F` |  (read by sc.iToExp) |  | not applied |  | yes | bytecode.go:11949 |
 
 ## camera
 
@@ -2168,9 +2069,8 @@ No parameters.
 | # | Key | Stored as | Type | Req | If absent | Cond | Cc | Run case |
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `mapReset_redirectid` | int |  | before the loop |  |  |  |
-| 2 |  | `mapReset_exclude` |  |  | `exclude = make([]string, 0, 8)` |  |  | bytecode.go:15492 |
-| 3 | exclude | `` |  |  | no case in Run |  |  |  |
-| 4 | ?key | `` |  |  | no case in Run |  | yes |  |
+| 2 | exclude | `mapReset_exclude` |  (read by sc.beToExp) |  | `exclude = make([]string, 0, 8)` |  |  | bytecode.go:15492 |
+| 3 | ?key | `mapReset_exclude` |  (read by sc.beToExp) |  | `exclude = make([]string, 0, 8)` |  | yes | bytecode.go:15492 |
 
 ## mapset
 
@@ -2288,110 +2188,108 @@ No parameters.
 | 22 | damage | `hitDef_damage` | int x2 |  | not applied | yes |  | bytecode.go:7629 |
 | 23 | givepower | `hitDef_givepower` | int x2 |  | not applied | yes |  | bytecode.go:7634 |
 | 24 | numhits | `hitDef_numhits` | int |  | not applied |  |  | bytecode.go:7639 |
-| 25 |  | `id` |  |  | no case in Run |  |  |  |
-| 26 | hitsound | `hitDef_hitsound` |  |  | not applied | yes |  | bytecode.go:7641 |
-| 27 | hitsound.channel | `hitDef_hitsound_channel` | int |  | not applied |  |  | bytecode.go:7647 |
-| 28 | guardsound | `hitDef_guardsound` |  |  | not applied | yes |  | bytecode.go:7649 |
-| 29 | guardsound.channel | `hitDef_guardsound_channel` | int |  | not applied |  |  | bytecode.go:7655 |
-| 30 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7657 |
-| 31 | p1stateno | `hitDef_p1stateno` | int |  | not applied |  |  | bytecode.go:7662 |
-| 32 | p2stateno | `hitDef_p2stateno` | int |  | not applied |  |  | bytecode.go:7664 |
-| 33 | p2getp1state | `hitDef_p2getp1state` | bool |  | not applied |  |  | bytecode.go:7667 |
-| 34 | missonoverride | `hitDef_missonoverride` | bool |  | not applied |  |  | bytecode.go:7669 |
-| 35 | p1sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  |  | bytecode.go:7671 |
-| 36 | sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  | yes | bytecode.go:7671 |
-| 37 | p2sprpriority | `hitDef_p2sprpriority` | int |  | not applied |  |  | bytecode.go:7673 |
-| 38 | forcestand | `hitDef_forcestand` | bool |  | not applied |  |  | bytecode.go:7675 |
-| 39 | forcecrouch | `hitDef_forcecrouch` | bool |  | not applied |  |  | bytecode.go:7677 |
-| 40 | forcenofall | `hitDef_forcenofall` | bool |  | not applied |  |  | bytecode.go:7679 |
-| 41 | fall.damage | `hitDef_fall_damage` | int |  | not applied |  |  | bytecode.go:7681 |
-| 42 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | not applied |  |  | bytecode.go:7683 |
-| 43 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | not applied |  |  | bytecode.go:7685 |
-| 44 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | not applied |  |  | bytecode.go:7687 |
-| 45 | fall.recover | `hitDef_fall_recover` | bool |  | not applied |  |  | bytecode.go:7689 |
-| 46 | fall.recovertime | `hitDef_fall_recovertime` | int |  | not applied |  |  | bytecode.go:7691 |
-| 47 |  | `id` |  |  | no case in Run |  |  |  |
-| 48 | sparkno | `hitDef_sparkno` |  |  | not applied |  |  | bytecode.go:7693 |
-| 49 | sparkangle | `hitDef_sparkangle` | float |  | not applied |  |  | bytecode.go:7696 |
-| 50 | guard.sparkno | `hitDef_guard_sparkno` |  |  | not applied |  |  | bytecode.go:7698 |
-| 51 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | not applied |  |  | bytecode.go:7701 |
-| 52 | sparkxy | `hitDef_sparkxy` | float x2 |  | not applied | yes |  | bytecode.go:7703 |
-| 53 | down.hittime | `hitDef_down_hittime` | int |  | not applied |  |  | bytecode.go:7708 |
-| 54 | p1facing | `hitDef_p1facing` | int |  | not applied |  |  | bytecode.go:7710 |
-| 55 | p1getp2facing | `hitDef_p1getp2facing` | int |  | not applied |  |  | bytecode.go:7712 |
-| 56 | mindist | `hitDef_mindist` | float x3 |  | not applied | yes |  | bytecode.go:7714 |
-| 57 | maxdist | `hitDef_maxdist` | float x3 |  | not applied | yes |  | bytecode.go:7722 |
-| 58 | snap | `hitDef_snap` | float x4 |  | not applied | yes |  | bytecode.go:7730 |
-| 59 | p2facing | `hitDef_p2facing` | int |  | not applied |  |  | bytecode.go:7741 |
-| 60 | air.hittime | `hitDef_air_hittime` | int |  | not applied |  |  | bytecode.go:7743 |
-| 61 | fall | `hitDef_fall` | bool |  | not applied |  |  | bytecode.go:7745 |
-| 62 | air.fall | `hitDef_air_fall` | bool |  | not applied |  |  | bytecode.go:7747 |
-| 63 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7749 |
-| 64 | down.bounce | `hitDef_down_bounce` | bool |  | not applied |  |  | bytecode.go:7751 |
-| 65 | down.velocity | `hitDef_down_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7753 |
-| 66 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7761 |
-| 67 | ground.hittime | `hitDef_ground_hittime` | int |  | not applied |  |  | bytecode.go:7763 |
-| 68 | guard.hittime | `hitDef_guard_hittime` | int |  | not applied |  |  | bytecode.go:7765 |
-| 69 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 70 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 71 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
-| 72 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
-| 73 | pausetime | `hitDef_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7805 |
-| 74 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7810 |
-| 75 | air.velocity | `hitDef_air_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7815 |
-| 76 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7823 |
-| 77 | ground.slidetime | `hitDef_ground_slidetime` | int |  | not applied |  |  | bytecode.go:7831 |
-| 78 | guard.slidetime | `hitDef_guard_slidetime` | int |  | not applied |  |  | bytecode.go:7833 |
-| 79 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | not applied |  |  | bytecode.go:7835 |
-| 80 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | not applied |  |  | bytecode.go:7837 |
-| 81 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | not applied |  |  | bytecode.go:7839 |
-| 82 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7845 |
-| 83 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7853 |
-| 84 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7855 |
-| 85 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7857 |
-| 86 | xaccel | `hitDef_xaccel` | float |  | not applied |  |  | bytecode.go:7859 |
-| 87 | yaccel | `hitDef_yaccel` | float |  | not applied |  |  | bytecode.go:7861 |
-| 88 | zaccel | `hitDef_zaccel` | float |  | not applied |  |  | bytecode.go:7863 |
-| 89 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
-| 90 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
-| 91 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
-| 92 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
-| 93 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
-| 94 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
-| 95 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
-| 96 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
-| 97 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
-| 98 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
-| 99 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
-| 100 | envshake.time | `hitDef_envshake_time` | int |  | not applied |  |  | bytecode.go:7865 |
-| 101 | envshake.ampl | `hitDef_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7871 |
-| 102 | envshake.freq | `hitDef_envshake_freq` | float |  | not applied |  |  | bytecode.go:7867 |
-| 103 | envshake.phase | `hitDef_envshake_phase` | float |  | not applied |  |  | bytecode.go:7869 |
-| 104 | envshake.mul | `hitDef_envshake_mul` | float |  | not applied |  |  | bytecode.go:7873 |
-| 105 | envshake.dir | `hitDef_envshake_dir` | float |  | not applied |  |  | bytecode.go:7875 |
-| 106 | envshake.diradd | `hitDef_envshake_diradd` | float |  | not applied |  |  | bytecode.go:7877 |
-| 107 | envshake.decay | `hitDef_envshake_decay` | float |  | not applied |  |  | bytecode.go:7879 |
-| 108 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | not applied |  |  | bytecode.go:7881 |
-| 109 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7887 |
-| 110 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | not applied |  |  | bytecode.go:7883 |
-| 111 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | not applied |  |  | bytecode.go:7885 |
-| 112 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | not applied |  |  | bytecode.go:7889 |
-| 113 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | not applied |  |  | bytecode.go:7891 |
-| 114 | dizzypoints | `hitDef_dizzypoints` | int |  | not applied |  |  | bytecode.go:7897 |
-| 115 | guardpoints | `hitDef_guardpoints` | int |  | not applied |  |  | bytecode.go:7899 |
-| 116 | redlife | `hitDef_redlife` | int x2 |  | not applied | yes |  | bytecode.go:7901 |
-| 117 | score | `hitDef_score` | float x2 |  | not applied | yes |  | bytecode.go:7906 |
-| 118 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7911 |
-| 119 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7918 |
-| 120 | down.recover | `hitDef_down_recover` | bool |  | not applied |  |  | bytecode.go:7925 |
-| 121 | down.recovertime | `hitDef_down_recovertime` | int |  | not applied |  |  | bytecode.go:7927 |
-| 122 | attack.depth | `hitDef_attack_depth` | float x2 |  | not applied | yes |  | bytecode.go:7929 |
-| 123 | sparkscale | `hitDef_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7936 |
-| 124 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7941 |
-| 125 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | not applied | yes |  | bytecode.go:7946 |
-| 126 | stand.friction | `hitDef_stand_friction` | float |  | not applied |  |  | bytecode.go:7951 |
-| 127 | crouch.friction | `hitDef_crouch_friction` | float |  | not applied |  |  | bytecode.go:7953 |
-| 128 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | not applied |  |  | bytecode.go:7957 |
+| 25 | hitsound | `hitDef_hitsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | not applied | yes |  | bytecode.go:7641 |
+| 26 | hitsound.channel | `hitDef_hitsound_channel` | int |  | not applied |  |  | bytecode.go:7647 |
+| 27 | guardsound | `hitDef_guardsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | not applied | yes |  | bytecode.go:7649 |
+| 28 | guardsound.channel | `hitDef_guardsound_channel` | int |  | not applied |  |  | bytecode.go:7655 |
+| 29 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7657 |
+| 30 | p1stateno | `hitDef_p1stateno` | int |  | not applied |  |  | bytecode.go:7662 |
+| 31 | p2stateno | `hitDef_p2stateno` | int |  | not applied |  |  | bytecode.go:7664 |
+| 32 | p2getp1state | `hitDef_p2getp1state` | bool |  | not applied |  |  | bytecode.go:7667 |
+| 33 | missonoverride | `hitDef_missonoverride` | bool |  | not applied |  |  | bytecode.go:7669 |
+| 34 | p1sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  |  | bytecode.go:7671 |
+| 35 | sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  | yes | bytecode.go:7671 |
+| 36 | p2sprpriority | `hitDef_p2sprpriority` | int |  | not applied |  |  | bytecode.go:7673 |
+| 37 | forcestand | `hitDef_forcestand` | bool |  | not applied |  |  | bytecode.go:7675 |
+| 38 | forcecrouch | `hitDef_forcecrouch` | bool |  | not applied |  |  | bytecode.go:7677 |
+| 39 | forcenofall | `hitDef_forcenofall` | bool |  | not applied |  |  | bytecode.go:7679 |
+| 40 | fall.damage | `hitDef_fall_damage` | int |  | not applied |  |  | bytecode.go:7681 |
+| 41 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | not applied |  |  | bytecode.go:7683 |
+| 42 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | not applied |  |  | bytecode.go:7685 |
+| 43 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | not applied |  |  | bytecode.go:7687 |
+| 44 | fall.recover | `hitDef_fall_recover` | bool |  | not applied |  |  | bytecode.go:7689 |
+| 45 | fall.recovertime | `hitDef_fall_recovertime` | int |  | not applied |  |  | bytecode.go:7691 |
+| 46 | sparkno | `hitDef_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | not applied |  |  | bytecode.go:7693 |
+| 47 | sparkangle | `hitDef_sparkangle` | float |  | not applied |  |  | bytecode.go:7696 |
+| 48 | guard.sparkno | `hitDef_guard_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | not applied |  |  | bytecode.go:7698 |
+| 49 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | not applied |  |  | bytecode.go:7701 |
+| 50 | sparkxy | `hitDef_sparkxy` | float x2 |  | not applied | yes |  | bytecode.go:7703 |
+| 51 | down.hittime | `hitDef_down_hittime` | int |  | not applied |  |  | bytecode.go:7708 |
+| 52 | p1facing | `hitDef_p1facing` | int |  | not applied |  |  | bytecode.go:7710 |
+| 53 | p1getp2facing | `hitDef_p1getp2facing` | int |  | not applied |  |  | bytecode.go:7712 |
+| 54 | mindist | `hitDef_mindist` | float x3 |  | not applied | yes |  | bytecode.go:7714 |
+| 55 | maxdist | `hitDef_maxdist` | float x3 |  | not applied | yes |  | bytecode.go:7722 |
+| 56 | snap | `hitDef_snap` | float x4 |  | not applied | yes |  | bytecode.go:7730 |
+| 57 | p2facing | `hitDef_p2facing` | int |  | not applied |  |  | bytecode.go:7741 |
+| 58 | air.hittime | `hitDef_air_hittime` | int |  | not applied |  |  | bytecode.go:7743 |
+| 59 | fall | `hitDef_fall` | bool |  | not applied |  |  | bytecode.go:7745 |
+| 60 | air.fall | `hitDef_air_fall` | bool |  | not applied |  |  | bytecode.go:7747 |
+| 61 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7749 |
+| 62 | down.bounce | `hitDef_down_bounce` | bool |  | not applied |  |  | bytecode.go:7751 |
+| 63 | down.velocity | `hitDef_down_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7753 |
+| 64 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7761 |
+| 65 | ground.hittime | `hitDef_ground_hittime` | int |  | not applied |  |  | bytecode.go:7763 |
+| 66 | guard.hittime | `hitDef_guard_hittime` | int |  | not applied |  |  | bytecode.go:7765 |
+| 67 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 68 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 69 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
+| 70 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
+| 71 | pausetime | `hitDef_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7805 |
+| 72 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7810 |
+| 73 | air.velocity | `hitDef_air_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7815 |
+| 74 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7823 |
+| 75 | ground.slidetime | `hitDef_ground_slidetime` | int |  | not applied |  |  | bytecode.go:7831 |
+| 76 | guard.slidetime | `hitDef_guard_slidetime` | int |  | not applied |  |  | bytecode.go:7833 |
+| 77 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | not applied |  |  | bytecode.go:7835 |
+| 78 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | not applied |  |  | bytecode.go:7837 |
+| 79 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | not applied |  |  | bytecode.go:7839 |
+| 80 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7845 |
+| 81 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7853 |
+| 82 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7855 |
+| 83 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7857 |
+| 84 | xaccel | `hitDef_xaccel` | float |  | not applied |  |  | bytecode.go:7859 |
+| 85 | yaccel | `hitDef_yaccel` | float |  | not applied |  |  | bytecode.go:7861 |
+| 86 | zaccel | `hitDef_zaccel` | float |  | not applied |  |  | bytecode.go:7863 |
+| 87 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
+| 88 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
+| 89 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
+| 90 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
+| 91 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
+| 92 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
+| 93 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
+| 94 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
+| 95 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
+| 96 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
+| 97 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
+| 98 | envshake.time | `hitDef_envshake_time` | int |  | not applied |  |  | bytecode.go:7865 |
+| 99 | envshake.ampl | `hitDef_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7871 |
+| 100 | envshake.freq | `hitDef_envshake_freq` | float |  | not applied |  |  | bytecode.go:7867 |
+| 101 | envshake.phase | `hitDef_envshake_phase` | float |  | not applied |  |  | bytecode.go:7869 |
+| 102 | envshake.mul | `hitDef_envshake_mul` | float |  | not applied |  |  | bytecode.go:7873 |
+| 103 | envshake.dir | `hitDef_envshake_dir` | float |  | not applied |  |  | bytecode.go:7875 |
+| 104 | envshake.diradd | `hitDef_envshake_diradd` | float |  | not applied |  |  | bytecode.go:7877 |
+| 105 | envshake.decay | `hitDef_envshake_decay` | float |  | not applied |  |  | bytecode.go:7879 |
+| 106 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | not applied |  |  | bytecode.go:7881 |
+| 107 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7887 |
+| 108 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | not applied |  |  | bytecode.go:7883 |
+| 109 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | not applied |  |  | bytecode.go:7885 |
+| 110 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | not applied |  |  | bytecode.go:7889 |
+| 111 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | not applied |  |  | bytecode.go:7891 |
+| 112 | dizzypoints | `hitDef_dizzypoints` | int |  | not applied |  |  | bytecode.go:7897 |
+| 113 | guardpoints | `hitDef_guardpoints` | int |  | not applied |  |  | bytecode.go:7899 |
+| 114 | redlife | `hitDef_redlife` | int x2 |  | not applied | yes |  | bytecode.go:7901 |
+| 115 | score | `hitDef_score` | float x2 |  | not applied | yes |  | bytecode.go:7906 |
+| 116 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7911 |
+| 117 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7918 |
+| 118 | down.recover | `hitDef_down_recover` | bool |  | not applied |  |  | bytecode.go:7925 |
+| 119 | down.recovertime | `hitDef_down_recovertime` | int |  | not applied |  |  | bytecode.go:7927 |
+| 120 | attack.depth | `hitDef_attack_depth` | float x2 |  | not applied | yes |  | bytecode.go:7929 |
+| 121 | sparkscale | `hitDef_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7936 |
+| 122 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7941 |
+| 123 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | not applied | yes |  | bytecode.go:7946 |
+| 124 | stand.friction | `hitDef_stand_friction` | float |  | not applied |  |  | bytecode.go:7951 |
+| 125 | crouch.friction | `hitDef_crouch_friction` | float |  | not applied |  |  | bytecode.go:7953 |
+| 126 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | not applied |  |  | bytecode.go:7957 |
 
 ## modifyplayer
 
@@ -2481,145 +2379,143 @@ No parameters.
 | 51 | damage | `hitDef_damage` | int x2 |  | unresolved | yes |  | bytecode.go:8913 |
 | 52 | givepower | `hitDef_givepower` | int x2 |  | unresolved | yes |  | bytecode.go:8923 |
 | 53 | numhits | `hitDef_numhits` | int |  | not applied |  |  | bytecode.go:8933 |
-| 54 |  | `id` |  |  | no case in Run |  |  |  |
-| 55 | hitsound | `hitDef_hitsound` |  |  | unresolved | yes |  | bytecode.go:8938 |
-| 56 | hitsound.channel | `hitDef_hitsound_channel` | int |  | not applied |  |  | bytecode.go:8953 |
-| 57 | guardsound | `hitDef_guardsound` |  |  | unresolved | yes |  | bytecode.go:8958 |
-| 58 | guardsound.channel | `hitDef_guardsound_channel` | int |  | not applied |  |  | bytecode.go:8973 |
-| 59 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | unresolved | yes |  | bytecode.go:8978 |
-| 60 | p1stateno | `hitDef_p1stateno` | int |  | not applied |  |  | bytecode.go:8989 |
-| 61 | p2stateno | `hitDef_p2stateno` | int |  | not applied |  |  | bytecode.go:8994 |
-| 62 | p2getp1state | `hitDef_p2getp1state` | bool |  | not applied |  |  | bytecode.go:9000 |
-| 63 | missonoverride | `hitDef_missonoverride` | bool |  | no case in Run |  |  |  |
-| 64 | p1sprpriority | `hitDef_p1sprpriority` | int |  | no case in Run |  |  |  |
-| 65 | sprpriority | `hitDef_p1sprpriority` | int |  | no case in Run |  | yes |  |
-| 66 | p2sprpriority | `hitDef_p2sprpriority` | int |  | not applied |  |  | bytecode.go:9007 |
-| 67 | forcestand | `hitDef_forcestand` | bool |  | not applied |  |  | bytecode.go:9012 |
-| 68 | forcecrouch | `hitDef_forcecrouch` | bool |  | not applied |  |  | bytecode.go:9017 |
-| 69 | forcenofall | `hitDef_forcenofall` | bool |  | not applied |  |  | bytecode.go:9022 |
-| 70 | fall.damage | `hitDef_fall_damage` | int |  | not applied |  |  | bytecode.go:9027 |
-| 71 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | not applied |  |  | bytecode.go:9032 |
-| 72 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | not applied |  |  | bytecode.go:9037 |
-| 73 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | not applied |  |  | bytecode.go:9042 |
-| 74 | fall.recover | `hitDef_fall_recover` | bool |  | not applied |  |  | bytecode.go:9047 |
-| 75 | fall.recovertime | `hitDef_fall_recovertime` | int |  | not applied |  |  | bytecode.go:9052 |
-| 76 |  | `id` |  |  | no case in Run |  |  |  |
-| 77 | sparkno | `hitDef_sparkno` |  |  | unresolved | yes |  | bytecode.go:9057 |
-| 78 | sparkangle | `hitDef_sparkangle` | float |  | not applied |  |  | bytecode.go:9068 |
-| 79 | guard.sparkno | `hitDef_guard_sparkno` |  |  | unresolved | yes |  | bytecode.go:9073 |
-| 80 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | not applied |  |  | bytecode.go:9084 |
-| 81 | sparkxy | `hitDef_sparkxy` | float x2 |  | unresolved | yes |  | bytecode.go:9089 |
-| 82 | down.hittime | `hitDef_down_hittime` | int |  | not applied |  |  | bytecode.go:9099 |
-| 83 | p1facing | `hitDef_p1facing` | int |  | no case in Run |  |  |  |
-| 84 | p1getp2facing | `hitDef_p1getp2facing` | int |  | no case in Run |  |  |  |
-| 85 | mindist | `hitDef_mindist` | float x3 |  | unresolved | yes |  | bytecode.go:9107 |
-| 86 | maxdist | `hitDef_maxdist` | float x3 |  | unresolved | yes |  | bytecode.go:9121 |
-| 87 | snap | `hitDef_snap` | float x4 |  | unresolved | yes |  | bytecode.go:9135 |
-| 88 | p2facing | `hitDef_p2facing` | int |  | not applied |  |  | bytecode.go:9154 |
-| 89 | air.hittime | `hitDef_air_hittime` | int |  | not applied |  |  | bytecode.go:9159 |
-| 90 | fall | `hitDef_fall` | bool |  | not applied |  |  | bytecode.go:9164 |
-| 91 | air.fall | `hitDef_air_fall` | bool |  | not applied |  |  | bytecode.go:9169 |
-| 92 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | no case in Run |  |  |  |
-| 93 | down.bounce | `hitDef_down_bounce` | bool |  | not applied |  |  | bytecode.go:9176 |
-| 94 | down.velocity | `hitDef_down_velocity` | float x3 |  | unresolved | yes |  | bytecode.go:9181 |
-| 95 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | no case in Run |  |  |  |
-| 96 | ground.hittime | `hitDef_ground_hittime` | int |  | not applied |  |  | bytecode.go:9197 |
-| 97 | guard.hittime | `hitDef_guard_hittime` | int |  | not applied |  |  | bytecode.go:9202 |
-| 98 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:9207 |
-| 99 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:9207 |
-| 100 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:9221 |
-| 101 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:9235 |
-| 102 | pausetime | `hitDef_pausetime` | int x2 |  | unresolved | yes |  | bytecode.go:9249 |
-| 103 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | unresolved | yes |  | bytecode.go:9259 |
-| 104 | air.velocity | `hitDef_air_velocity` | float x3 |  | unresolved | yes |  | bytecode.go:9269 |
-| 105 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | unresolved | yes |  | bytecode.go:9283 |
-| 106 | ground.slidetime | `hitDef_ground_slidetime` | int |  | not applied |  |  | bytecode.go:9297 |
-| 107 | guard.slidetime | `hitDef_guard_slidetime` | int |  | not applied |  |  | bytecode.go:9302 |
-| 108 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | not applied |  |  | bytecode.go:9307 |
-| 109 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | not applied |  |  | bytecode.go:9312 |
-| 110 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | not applied |  |  | bytecode.go:9317 |
-| 111 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | unresolved | yes |  | bytecode.go:9332 |
-| 112 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | no case in Run |  |  |  |
-| 113 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | no case in Run |  |  |  |
-| 114 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | no case in Run |  |  |  |
-| 115 | xaccel | `hitDef_xaccel` | float |  | not applied |  |  | bytecode.go:9352 |
-| 116 | yaccel | `hitDef_yaccel` | float |  | not applied |  |  | bytecode.go:9357 |
-| 117 | zaccel | `hitDef_zaccel` | float |  | not applied |  |  | bytecode.go:9362 |
-| 118 | palfx.time | `palFX_time` | int |  | no case in Run |  |  |  |
-| 119 | palfx.color | `palFX_color` | float |  | no case in Run |  |  |  |
-| 120 | palfx.hue | `palFX_hue` | float |  | no case in Run |  |  |  |
-| 121 | palfx.add | `palFX_add` |  (read by c.exprs) |  | no case in Run |  |  |  |
-| 122 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | no case in Run |  |  |  |
-| 123 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | no case in Run |  |  |  |
-| 124 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | no case in Run |  |  |  |
-| 125 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | no case in Run |  |  |  |
-| 126 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | no case in Run |  |  |  |
-| 127 | palfx.invertall | `palFX_invertall` | bool |  | no case in Run |  |  |  |
-| 128 | palfx.invertblend | `palFX_invertblend` | int |  | no case in Run |  |  |  |
-| 129 | envshake.time | `hitDef_envshake_time` | int |  | not applied |  |  | bytecode.go:9367 |
-| 130 | envshake.ampl | `hitDef_envshake_ampl` | int |  | not applied |  |  | bytecode.go:9382 |
-| 131 | envshake.freq | `hitDef_envshake_freq` | float |  | not applied |  |  | bytecode.go:9372 |
-| 132 | envshake.phase | `hitDef_envshake_phase` | float |  | not applied |  |  | bytecode.go:9377 |
-| 133 | envshake.mul | `hitDef_envshake_mul` | float |  | not applied |  |  | bytecode.go:9387 |
-| 134 | envshake.dir | `hitDef_envshake_dir` | float |  | not applied |  |  | bytecode.go:9392 |
-| 135 | envshake.diradd | `hitDef_envshake_diradd` | float |  | not applied |  |  | bytecode.go:9397 |
-| 136 | envshake.decay | `hitDef_envshake_decay` | float |  | not applied |  |  | bytecode.go:9402 |
-| 137 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | not applied |  |  | bytecode.go:9407 |
-| 138 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | not applied |  |  | bytecode.go:9422 |
-| 139 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | not applied |  |  | bytecode.go:9412 |
-| 140 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | not applied |  |  | bytecode.go:9417 |
-| 141 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | not applied |  |  | bytecode.go:9427 |
-| 142 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | not applied |  |  | bytecode.go:9432 |
-| 143 | dizzypoints | `hitDef_dizzypoints` | int |  | not applied |  |  | bytecode.go:9447 |
-| 144 | guardpoints | `hitDef_guardpoints` | int |  | not applied |  |  | bytecode.go:9452 |
-| 145 | redlife | `hitDef_redlife` | int x2 |  | unresolved | yes |  | bytecode.go:9457 |
-| 146 | score | `hitDef_score` | float x2 |  | unresolved | yes |  | bytecode.go:9467 |
-| 147 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:9477 |
-| 148 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:9486 |
-| 149 | down.recover | `hitDef_down_recover` | bool |  | not applied |  |  | bytecode.go:9495 |
-| 150 | down.recovertime | `hitDef_down_recovertime` | int |  | not applied |  |  | bytecode.go:9500 |
-| 151 | attack.depth | `hitDef_attack_depth` | float x2 |  | unresolved | yes |  | bytecode.go:9505 |
-| 152 | sparkscale | `hitDef_sparkscale` | float x2 |  | no case in Run |  |  |  |
-| 153 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | no case in Run |  |  |  |
-| 154 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | no case in Run |  |  |  |
-| 155 | stand.friction | `hitDef_stand_friction` | float |  | no case in Run |  |  |  |
-| 156 | crouch.friction | `hitDef_crouch_friction` | float |  | no case in Run |  |  |  |
-| 157 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | no case in Run |  |  |  |
-| 158 | offset | `projectile_offset` | float x3 |  | no case in Run |  |  |  |
-| 159 | projsprpriority | `projectile_projsprpriority` | int |  | not applied |  |  | bytecode.go:8637 |
-| 160 | projlayerno | `projectile_projlayerno` | int |  | not applied |  |  | bytecode.go:8642 |
-| 161 | projstagebound | `projectile_projstagebound` | int |  | not applied |  |  | bytecode.go:8653 |
-| 162 | projedgebound | `projectile_projedgebound` | int |  | not applied |  |  | bytecode.go:8658 |
-| 163 | projheightbound | `projectile_projheightbound` | int x2 |  | unresolved | yes |  | bytecode.go:8663 |
-| 164 | projdepthbound | `projectile_projdepthbound` | int |  | not applied |  |  | bytecode.go:8673 |
-| 165 | projanim | `projectile_projanim` | int (read by c.getDataPrefix, sc.beToExp) |  | unresolved | yes |  | bytecode.go:8678 |
-| 166 | supermovetime | `projectile_supermovetime` | int |  | not applied |  |  | bytecode.go:8692 |
-| 167 | pausemovetime | `projectile_pausemovetime` | int |  | not applied |  |  | bytecode.go:8700 |
-| 168 | ownpal | `projectile_ownpal` | bool |  | no case in Run |  |  |  |
-| 169 | remappal | `projectile_remappal` | int x2 |  | no case in Run |  |  |  |
-| 170 | redirectid | `afterImage_redirectid` | int |  | no case in Run |  |  |  |
-| 171 | afterimage.trans | `afterImage_trans` |  (read by c.charWarn, c.exprs, c.stateParam, sc.iToExp, strings.ToLower, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7305 |
-| 172 | afterimage.time | `afterImage_time` | int |  | not applied |  |  | bytecode.go:7324 |
-| 173 | afterimage.length | `afterImage_length` | int |  | not applied |  |  | bytecode.go:7326 |
-| 174 | afterimage.timegap | `afterImage_timegap` | int |  | not applied |  |  | bytecode.go:7328 |
-| 175 | afterimage.framegap | `afterImage_framegap` | int |  | not applied |  |  | bytecode.go:7330 |
-| 176 | afterimage.palcolor | `afterImage_palcolor` | int |  | not applied |  |  | bytecode.go:7332 |
-| 177 | afterimage.palhue | `afterImage_palhue` | int |  | not applied |  |  | bytecode.go:7334 |
-| 178 | afterimage.palinvertall | `afterImage_palinvertall` | bool |  | not applied |  |  | bytecode.go:7336 |
-| 179 | afterimage.palinvertblend | `afterImage_palinvertblend` | int |  | not applied |  |  | bytecode.go:7338 |
-| 180 | afterimage.palbright | `afterImage_palbright` | int x3 |  | not applied | yes |  | bytecode.go:7340 |
-| 181 | afterimage.palcontrast | `afterImage_palcontrast` | int x3 |  | not applied | yes |  | bytecode.go:7348 |
-| 182 | afterimage.palpostbright | `afterImage_palpostbright` | int x3 |  | not applied | yes |  | bytecode.go:7356 |
-| 183 | afterimage.paladd | `afterImage_paladd` | int x3 |  | not applied | yes |  | bytecode.go:7364 |
-| 184 | afterimage.palmul | `afterImage_palmul` | float x3 |  | not applied | yes |  | bytecode.go:7372 |
-| 185 | afterimage.ignorehitpause | `afterImage_ignorehitpause` | bool |  | not applied |  |  | bytecode.go:7380 |
-| 186 | shadertime | `projectile_shadertime` | int |  | not applied |  |  | bytecode.go:8796 |
-| 187 | shader | `` |  (read by sc.beToExp, strings.ToLower) |  | no case in Run |  |  |  |
-| 188 |  | `opShaderParam` |  |  | no case in Run |  | yes |  |
-| 189 | shadertex1.anim | `` |  (read by c.argExpression, sc.beToExp) |  | no case in Run |  |  |  |
-| 190 | shadertex1.spr | `` |  (read by c.exprs) |  | no case in Run |  |  |  |
-| 191 | shadertex2.anim | `` |  (read by c.argExpression, sc.beToExp) |  | no case in Run |  |  |  |
-| 192 | shadertex2.spr | `` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 54 | hitsound | `hitDef_hitsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | unresolved | yes |  | bytecode.go:8938 |
+| 55 | hitsound.channel | `hitDef_hitsound_channel` | int |  | not applied |  |  | bytecode.go:8953 |
+| 56 | guardsound | `hitDef_guardsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | unresolved | yes |  | bytecode.go:8958 |
+| 57 | guardsound.channel | `hitDef_guardsound_channel` | int |  | not applied |  |  | bytecode.go:8973 |
+| 58 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | unresolved | yes |  | bytecode.go:8978 |
+| 59 | p1stateno | `hitDef_p1stateno` | int |  | not applied |  |  | bytecode.go:8989 |
+| 60 | p2stateno | `hitDef_p2stateno` | int |  | not applied |  |  | bytecode.go:8994 |
+| 61 | p2getp1state | `hitDef_p2getp1state` | bool |  | not applied |  |  | bytecode.go:9000 |
+| 62 | missonoverride | `hitDef_missonoverride` | bool |  | no case in Run |  |  |  |
+| 63 | p1sprpriority | `hitDef_p1sprpriority` | int |  | no case in Run |  |  |  |
+| 64 | sprpriority | `hitDef_p1sprpriority` | int |  | no case in Run |  | yes |  |
+| 65 | p2sprpriority | `hitDef_p2sprpriority` | int |  | not applied |  |  | bytecode.go:9007 |
+| 66 | forcestand | `hitDef_forcestand` | bool |  | not applied |  |  | bytecode.go:9012 |
+| 67 | forcecrouch | `hitDef_forcecrouch` | bool |  | not applied |  |  | bytecode.go:9017 |
+| 68 | forcenofall | `hitDef_forcenofall` | bool |  | not applied |  |  | bytecode.go:9022 |
+| 69 | fall.damage | `hitDef_fall_damage` | int |  | not applied |  |  | bytecode.go:9027 |
+| 70 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | not applied |  |  | bytecode.go:9032 |
+| 71 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | not applied |  |  | bytecode.go:9037 |
+| 72 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | not applied |  |  | bytecode.go:9042 |
+| 73 | fall.recover | `hitDef_fall_recover` | bool |  | not applied |  |  | bytecode.go:9047 |
+| 74 | fall.recovertime | `hitDef_fall_recovertime` | int |  | not applied |  |  | bytecode.go:9052 |
+| 75 | sparkno | `hitDef_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | unresolved | yes |  | bytecode.go:9057 |
+| 76 | sparkangle | `hitDef_sparkangle` | float |  | not applied |  |  | bytecode.go:9068 |
+| 77 | guard.sparkno | `hitDef_guard_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | unresolved | yes |  | bytecode.go:9073 |
+| 78 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | not applied |  |  | bytecode.go:9084 |
+| 79 | sparkxy | `hitDef_sparkxy` | float x2 |  | unresolved | yes |  | bytecode.go:9089 |
+| 80 | down.hittime | `hitDef_down_hittime` | int |  | not applied |  |  | bytecode.go:9099 |
+| 81 | p1facing | `hitDef_p1facing` | int |  | no case in Run |  |  |  |
+| 82 | p1getp2facing | `hitDef_p1getp2facing` | int |  | no case in Run |  |  |  |
+| 83 | mindist | `hitDef_mindist` | float x3 |  | unresolved | yes |  | bytecode.go:9107 |
+| 84 | maxdist | `hitDef_maxdist` | float x3 |  | unresolved | yes |  | bytecode.go:9121 |
+| 85 | snap | `hitDef_snap` | float x4 |  | unresolved | yes |  | bytecode.go:9135 |
+| 86 | p2facing | `hitDef_p2facing` | int |  | not applied |  |  | bytecode.go:9154 |
+| 87 | air.hittime | `hitDef_air_hittime` | int |  | not applied |  |  | bytecode.go:9159 |
+| 88 | fall | `hitDef_fall` | bool |  | not applied |  |  | bytecode.go:9164 |
+| 89 | air.fall | `hitDef_air_fall` | bool |  | not applied |  |  | bytecode.go:9169 |
+| 90 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | no case in Run |  |  |  |
+| 91 | down.bounce | `hitDef_down_bounce` | bool |  | not applied |  |  | bytecode.go:9176 |
+| 92 | down.velocity | `hitDef_down_velocity` | float x3 |  | unresolved | yes |  | bytecode.go:9181 |
+| 93 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | no case in Run |  |  |  |
+| 94 | ground.hittime | `hitDef_ground_hittime` | int |  | not applied |  |  | bytecode.go:9197 |
+| 95 | guard.hittime | `hitDef_guard_hittime` | int |  | not applied |  |  | bytecode.go:9202 |
+| 96 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:9207 |
+| 97 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:9207 |
+| 98 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:9221 |
+| 99 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:9235 |
+| 100 | pausetime | `hitDef_pausetime` | int x2 |  | unresolved | yes |  | bytecode.go:9249 |
+| 101 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | unresolved | yes |  | bytecode.go:9259 |
+| 102 | air.velocity | `hitDef_air_velocity` | float x3 |  | unresolved | yes |  | bytecode.go:9269 |
+| 103 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | unresolved | yes |  | bytecode.go:9283 |
+| 104 | ground.slidetime | `hitDef_ground_slidetime` | int |  | not applied |  |  | bytecode.go:9297 |
+| 105 | guard.slidetime | `hitDef_guard_slidetime` | int |  | not applied |  |  | bytecode.go:9302 |
+| 106 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | not applied |  |  | bytecode.go:9307 |
+| 107 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | not applied |  |  | bytecode.go:9312 |
+| 108 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | not applied |  |  | bytecode.go:9317 |
+| 109 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | unresolved | yes |  | bytecode.go:9332 |
+| 110 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | no case in Run |  |  |  |
+| 111 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | no case in Run |  |  |  |
+| 112 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | no case in Run |  |  |  |
+| 113 | xaccel | `hitDef_xaccel` | float |  | not applied |  |  | bytecode.go:9352 |
+| 114 | yaccel | `hitDef_yaccel` | float |  | not applied |  |  | bytecode.go:9357 |
+| 115 | zaccel | `hitDef_zaccel` | float |  | not applied |  |  | bytecode.go:9362 |
+| 116 | palfx.time | `palFX_time` | int |  | no case in Run |  |  |  |
+| 117 | palfx.color | `palFX_color` | float |  | no case in Run |  |  |  |
+| 118 | palfx.hue | `palFX_hue` | float |  | no case in Run |  |  |  |
+| 119 | palfx.add | `palFX_add` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 120 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 121 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 122 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 123 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 124 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 125 | palfx.invertall | `palFX_invertall` | bool |  | no case in Run |  |  |  |
+| 126 | palfx.invertblend | `palFX_invertblend` | int |  | no case in Run |  |  |  |
+| 127 | envshake.time | `hitDef_envshake_time` | int |  | not applied |  |  | bytecode.go:9367 |
+| 128 | envshake.ampl | `hitDef_envshake_ampl` | int |  | not applied |  |  | bytecode.go:9382 |
+| 129 | envshake.freq | `hitDef_envshake_freq` | float |  | not applied |  |  | bytecode.go:9372 |
+| 130 | envshake.phase | `hitDef_envshake_phase` | float |  | not applied |  |  | bytecode.go:9377 |
+| 131 | envshake.mul | `hitDef_envshake_mul` | float |  | not applied |  |  | bytecode.go:9387 |
+| 132 | envshake.dir | `hitDef_envshake_dir` | float |  | not applied |  |  | bytecode.go:9392 |
+| 133 | envshake.diradd | `hitDef_envshake_diradd` | float |  | not applied |  |  | bytecode.go:9397 |
+| 134 | envshake.decay | `hitDef_envshake_decay` | float |  | not applied |  |  | bytecode.go:9402 |
+| 135 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | not applied |  |  | bytecode.go:9407 |
+| 136 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | not applied |  |  | bytecode.go:9422 |
+| 137 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | not applied |  |  | bytecode.go:9412 |
+| 138 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | not applied |  |  | bytecode.go:9417 |
+| 139 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | not applied |  |  | bytecode.go:9427 |
+| 140 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | not applied |  |  | bytecode.go:9432 |
+| 141 | dizzypoints | `hitDef_dizzypoints` | int |  | not applied |  |  | bytecode.go:9447 |
+| 142 | guardpoints | `hitDef_guardpoints` | int |  | not applied |  |  | bytecode.go:9452 |
+| 143 | redlife | `hitDef_redlife` | int x2 |  | unresolved | yes |  | bytecode.go:9457 |
+| 144 | score | `hitDef_score` | float x2 |  | unresolved | yes |  | bytecode.go:9467 |
+| 145 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:9477 |
+| 146 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:9486 |
+| 147 | down.recover | `hitDef_down_recover` | bool |  | not applied |  |  | bytecode.go:9495 |
+| 148 | down.recovertime | `hitDef_down_recovertime` | int |  | not applied |  |  | bytecode.go:9500 |
+| 149 | attack.depth | `hitDef_attack_depth` | float x2 |  | unresolved | yes |  | bytecode.go:9505 |
+| 150 | sparkscale | `hitDef_sparkscale` | float x2 |  | no case in Run |  |  |  |
+| 151 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | no case in Run |  |  |  |
+| 152 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | no case in Run |  |  |  |
+| 153 | stand.friction | `hitDef_stand_friction` | float |  | no case in Run |  |  |  |
+| 154 | crouch.friction | `hitDef_crouch_friction` | float |  | no case in Run |  |  |  |
+| 155 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | no case in Run |  |  |  |
+| 156 | offset | `projectile_offset` | float x3 |  | no case in Run |  |  |  |
+| 157 | projsprpriority | `projectile_projsprpriority` | int |  | not applied |  |  | bytecode.go:8637 |
+| 158 | projlayerno | `projectile_projlayerno` | int |  | not applied |  |  | bytecode.go:8642 |
+| 159 | projstagebound | `projectile_projstagebound` | int |  | not applied |  |  | bytecode.go:8653 |
+| 160 | projedgebound | `projectile_projedgebound` | int |  | not applied |  |  | bytecode.go:8658 |
+| 161 | projheightbound | `projectile_projheightbound` | int x2 |  | unresolved | yes |  | bytecode.go:8663 |
+| 162 | projdepthbound | `projectile_projdepthbound` | int |  | not applied |  |  | bytecode.go:8673 |
+| 163 | projanim | `projectile_projanim` | int (read by c.getDataPrefix, sc.beToExp) |  | unresolved | yes |  | bytecode.go:8678 |
+| 164 | supermovetime | `projectile_supermovetime` | int |  | not applied |  |  | bytecode.go:8692 |
+| 165 | pausemovetime | `projectile_pausemovetime` | int |  | not applied |  |  | bytecode.go:8700 |
+| 166 | ownpal | `projectile_ownpal` | bool |  | no case in Run |  |  |  |
+| 167 | remappal | `projectile_remappal` | int x2 |  | no case in Run |  |  |  |
+| 168 | redirectid | `afterImage_redirectid` | int |  | no case in Run |  |  |  |
+| 169 | afterimage.trans | `afterImage_trans` |  (read by c.charWarn, c.exprs, c.stateParam, sc.iToExp, strings.ToLower, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7305 |
+| 170 | afterimage.time | `afterImage_time` | int |  | not applied |  |  | bytecode.go:7324 |
+| 171 | afterimage.length | `afterImage_length` | int |  | not applied |  |  | bytecode.go:7326 |
+| 172 | afterimage.timegap | `afterImage_timegap` | int |  | not applied |  |  | bytecode.go:7328 |
+| 173 | afterimage.framegap | `afterImage_framegap` | int |  | not applied |  |  | bytecode.go:7330 |
+| 174 | afterimage.palcolor | `afterImage_palcolor` | int |  | not applied |  |  | bytecode.go:7332 |
+| 175 | afterimage.palhue | `afterImage_palhue` | int |  | not applied |  |  | bytecode.go:7334 |
+| 176 | afterimage.palinvertall | `afterImage_palinvertall` | bool |  | not applied |  |  | bytecode.go:7336 |
+| 177 | afterimage.palinvertblend | `afterImage_palinvertblend` | int |  | not applied |  |  | bytecode.go:7338 |
+| 178 | afterimage.palbright | `afterImage_palbright` | int x3 |  | not applied | yes |  | bytecode.go:7340 |
+| 179 | afterimage.palcontrast | `afterImage_palcontrast` | int x3 |  | not applied | yes |  | bytecode.go:7348 |
+| 180 | afterimage.palpostbright | `afterImage_palpostbright` | int x3 |  | not applied | yes |  | bytecode.go:7356 |
+| 181 | afterimage.paladd | `afterImage_paladd` | int x3 |  | not applied | yes |  | bytecode.go:7364 |
+| 182 | afterimage.palmul | `afterImage_palmul` | float x3 |  | not applied | yes |  | bytecode.go:7372 |
+| 183 | afterimage.ignorehitpause | `afterImage_ignorehitpause` | bool |  | not applied |  |  | bytecode.go:7380 |
+| 184 | shadertime | `projectile_shadertime` | int |  | not applied |  |  | bytecode.go:8796 |
+| 185 | shader | `` |  (read by sc.beToExp, strings.ToLower) |  | no case in Run |  |  |  |
+| 186 |  | `opShaderParam` |  |  | no case in Run |  | yes |  |
+| 187 | shadertex1.anim | `` |  (read by c.argExpression, sc.beToExp) |  | no case in Run |  |  |  |
+| 188 | shadertex1.spr | `` |  (read by c.exprs) |  | no case in Run |  |  |  |
+| 189 | shadertex2.anim | `` |  (read by c.argExpression, sc.beToExp) |  | no case in Run |  |  |  |
+| 190 | shadertex2.spr | `` |  (read by c.exprs) |  | no case in Run |  |  |  |
 
 ## modifyreflection
 
@@ -2682,110 +2578,108 @@ No parameters.
 | 25 | damage | `hitDef_damage` | int x2 |  | not applied | yes |  | bytecode.go:7629 |
 | 26 | givepower | `hitDef_givepower` | int x2 |  | not applied | yes |  | bytecode.go:7634 |
 | 27 | numhits | `hitDef_numhits` | int |  | not applied |  |  | bytecode.go:7639 |
-| 28 |  | `id` |  |  | no case in Run |  |  |  |
-| 29 | hitsound | `hitDef_hitsound` |  |  | not applied | yes |  | bytecode.go:7641 |
-| 30 | hitsound.channel | `hitDef_hitsound_channel` | int |  | not applied |  |  | bytecode.go:7647 |
-| 31 | guardsound | `hitDef_guardsound` |  |  | not applied | yes |  | bytecode.go:7649 |
-| 32 | guardsound.channel | `hitDef_guardsound_channel` | int |  | not applied |  |  | bytecode.go:7655 |
-| 33 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7657 |
-| 34 | p1stateno | `hitDef_p1stateno` | int |  | not applied |  |  | bytecode.go:7662 |
-| 35 | p2stateno | `hitDef_p2stateno` | int |  | not applied |  |  | bytecode.go:7664 |
-| 36 | p2getp1state | `hitDef_p2getp1state` | bool |  | not applied |  |  | bytecode.go:7667 |
-| 37 | missonoverride | `hitDef_missonoverride` | bool |  | not applied |  |  | bytecode.go:7669 |
-| 38 | p1sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  |  | bytecode.go:7671 |
-| 39 | sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  | yes | bytecode.go:7671 |
-| 40 | p2sprpriority | `hitDef_p2sprpriority` | int |  | not applied |  |  | bytecode.go:7673 |
-| 41 | forcestand | `hitDef_forcestand` | bool |  | not applied |  |  | bytecode.go:7675 |
-| 42 | forcecrouch | `hitDef_forcecrouch` | bool |  | not applied |  |  | bytecode.go:7677 |
-| 43 | forcenofall | `hitDef_forcenofall` | bool |  | not applied |  |  | bytecode.go:7679 |
-| 44 | fall.damage | `hitDef_fall_damage` | int |  | not applied |  |  | bytecode.go:7681 |
-| 45 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | not applied |  |  | bytecode.go:7683 |
-| 46 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | not applied |  |  | bytecode.go:7685 |
-| 47 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | not applied |  |  | bytecode.go:7687 |
-| 48 | fall.recover | `hitDef_fall_recover` | bool |  | not applied |  |  | bytecode.go:7689 |
-| 49 | fall.recovertime | `hitDef_fall_recovertime` | int |  | not applied |  |  | bytecode.go:7691 |
-| 50 |  | `id` |  |  | no case in Run |  |  |  |
-| 51 | sparkno | `hitDef_sparkno` |  |  | not applied |  |  | bytecode.go:7693 |
-| 52 | sparkangle | `hitDef_sparkangle` | float |  | not applied |  |  | bytecode.go:7696 |
-| 53 | guard.sparkno | `hitDef_guard_sparkno` |  |  | not applied |  |  | bytecode.go:7698 |
-| 54 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | not applied |  |  | bytecode.go:7701 |
-| 55 | sparkxy | `hitDef_sparkxy` | float x2 |  | not applied | yes |  | bytecode.go:7703 |
-| 56 | down.hittime | `hitDef_down_hittime` | int |  | not applied |  |  | bytecode.go:7708 |
-| 57 | p1facing | `hitDef_p1facing` | int |  | not applied |  |  | bytecode.go:7710 |
-| 58 | p1getp2facing | `hitDef_p1getp2facing` | int |  | not applied |  |  | bytecode.go:7712 |
-| 59 | mindist | `hitDef_mindist` | float x3 |  | not applied | yes |  | bytecode.go:7714 |
-| 60 | maxdist | `hitDef_maxdist` | float x3 |  | not applied | yes |  | bytecode.go:7722 |
-| 61 | snap | `hitDef_snap` | float x4 |  | not applied | yes |  | bytecode.go:7730 |
-| 62 | p2facing | `hitDef_p2facing` | int |  | not applied |  |  | bytecode.go:7741 |
-| 63 | air.hittime | `hitDef_air_hittime` | int |  | not applied |  |  | bytecode.go:7743 |
-| 64 | fall | `hitDef_fall` | bool |  | not applied |  |  | bytecode.go:7745 |
-| 65 | air.fall | `hitDef_air_fall` | bool |  | not applied |  |  | bytecode.go:7747 |
-| 66 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7749 |
-| 67 | down.bounce | `hitDef_down_bounce` | bool |  | not applied |  |  | bytecode.go:7751 |
-| 68 | down.velocity | `hitDef_down_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7753 |
-| 69 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7761 |
-| 70 | ground.hittime | `hitDef_ground_hittime` | int |  | not applied |  |  | bytecode.go:7763 |
-| 71 | guard.hittime | `hitDef_guard_hittime` | int |  | not applied |  |  | bytecode.go:7765 |
-| 72 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 73 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
-| 74 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
-| 75 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
-| 76 | pausetime | `hitDef_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7805 |
-| 77 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7810 |
-| 78 | air.velocity | `hitDef_air_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7815 |
-| 79 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7823 |
-| 80 | ground.slidetime | `hitDef_ground_slidetime` | int |  | not applied |  |  | bytecode.go:7831 |
-| 81 | guard.slidetime | `hitDef_guard_slidetime` | int |  | not applied |  |  | bytecode.go:7833 |
-| 82 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | not applied |  |  | bytecode.go:7835 |
-| 83 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | not applied |  |  | bytecode.go:7837 |
-| 84 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | not applied |  |  | bytecode.go:7839 |
-| 85 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7845 |
-| 86 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7853 |
-| 87 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7855 |
-| 88 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7857 |
-| 89 | xaccel | `hitDef_xaccel` | float |  | not applied |  |  | bytecode.go:7859 |
-| 90 | yaccel | `hitDef_yaccel` | float |  | not applied |  |  | bytecode.go:7861 |
-| 91 | zaccel | `hitDef_zaccel` | float |  | not applied |  |  | bytecode.go:7863 |
-| 92 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
-| 93 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
-| 94 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
-| 95 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
-| 96 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
-| 97 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
-| 98 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
-| 99 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
-| 100 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
-| 101 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
-| 102 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
-| 103 | envshake.time | `hitDef_envshake_time` | int |  | not applied |  |  | bytecode.go:7865 |
-| 104 | envshake.ampl | `hitDef_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7871 |
-| 105 | envshake.freq | `hitDef_envshake_freq` | float |  | not applied |  |  | bytecode.go:7867 |
-| 106 | envshake.phase | `hitDef_envshake_phase` | float |  | not applied |  |  | bytecode.go:7869 |
-| 107 | envshake.mul | `hitDef_envshake_mul` | float |  | not applied |  |  | bytecode.go:7873 |
-| 108 | envshake.dir | `hitDef_envshake_dir` | float |  | not applied |  |  | bytecode.go:7875 |
-| 109 | envshake.diradd | `hitDef_envshake_diradd` | float |  | not applied |  |  | bytecode.go:7877 |
-| 110 | envshake.decay | `hitDef_envshake_decay` | float |  | not applied |  |  | bytecode.go:7879 |
-| 111 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | not applied |  |  | bytecode.go:7881 |
-| 112 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7887 |
-| 113 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | not applied |  |  | bytecode.go:7883 |
-| 114 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | not applied |  |  | bytecode.go:7885 |
-| 115 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | not applied |  |  | bytecode.go:7889 |
-| 116 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | not applied |  |  | bytecode.go:7891 |
-| 117 | dizzypoints | `hitDef_dizzypoints` | int |  | not applied |  |  | bytecode.go:7897 |
-| 118 | guardpoints | `hitDef_guardpoints` | int |  | not applied |  |  | bytecode.go:7899 |
-| 119 | redlife | `hitDef_redlife` | int x2 |  | not applied | yes |  | bytecode.go:7901 |
-| 120 | score | `hitDef_score` | float x2 |  | not applied | yes |  | bytecode.go:7906 |
-| 121 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7911 |
-| 122 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7918 |
-| 123 | down.recover | `hitDef_down_recover` | bool |  | not applied |  |  | bytecode.go:7925 |
-| 124 | down.recovertime | `hitDef_down_recovertime` | int |  | not applied |  |  | bytecode.go:7927 |
-| 125 | attack.depth | `hitDef_attack_depth` | float x2 |  | not applied | yes |  | bytecode.go:7929 |
-| 126 | sparkscale | `hitDef_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7936 |
-| 127 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7941 |
-| 128 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | not applied | yes |  | bytecode.go:7946 |
-| 129 | stand.friction | `hitDef_stand_friction` | float |  | not applied |  |  | bytecode.go:7951 |
-| 130 | crouch.friction | `hitDef_crouch_friction` | float |  | not applied |  |  | bytecode.go:7953 |
-| 131 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | not applied |  |  | bytecode.go:7957 |
+| 28 | hitsound | `hitDef_hitsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | not applied | yes |  | bytecode.go:7641 |
+| 29 | hitsound.channel | `hitDef_hitsound_channel` | int |  | not applied |  |  | bytecode.go:7647 |
+| 30 | guardsound | `hitDef_guardsound` | int x2 (read by c.getDataPrefix, sc.beToExp) |  | not applied | yes |  | bytecode.go:7649 |
+| 31 | guardsound.channel | `hitDef_guardsound_channel` | int |  | not applied |  |  | bytecode.go:7655 |
+| 32 | priority | `hitDef_priority` |  (read by c.argExpression, sc.beToExp, sc.iToExp, strings.TrimSpace) |  | not applied |  |  | bytecode.go:7657 |
+| 33 | p1stateno | `hitDef_p1stateno` | int |  | not applied |  |  | bytecode.go:7662 |
+| 34 | p2stateno | `hitDef_p2stateno` | int |  | not applied |  |  | bytecode.go:7664 |
+| 35 | p2getp1state | `hitDef_p2getp1state` | bool |  | not applied |  |  | bytecode.go:7667 |
+| 36 | missonoverride | `hitDef_missonoverride` | bool |  | not applied |  |  | bytecode.go:7669 |
+| 37 | p1sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  |  | bytecode.go:7671 |
+| 38 | sprpriority | `hitDef_p1sprpriority` | int |  | not applied |  | yes | bytecode.go:7671 |
+| 39 | p2sprpriority | `hitDef_p2sprpriority` | int |  | not applied |  |  | bytecode.go:7673 |
+| 40 | forcestand | `hitDef_forcestand` | bool |  | not applied |  |  | bytecode.go:7675 |
+| 41 | forcecrouch | `hitDef_forcecrouch` | bool |  | not applied |  |  | bytecode.go:7677 |
+| 42 | forcenofall | `hitDef_forcenofall` | bool |  | not applied |  |  | bytecode.go:7679 |
+| 43 | fall.damage | `hitDef_fall_damage` | int |  | not applied |  |  | bytecode.go:7681 |
+| 44 | fall.xvelocity | `hitDef_fall_xvelocity` | float |  | not applied |  |  | bytecode.go:7683 |
+| 45 | fall.yvelocity | `hitDef_fall_yvelocity` | float |  | not applied |  |  | bytecode.go:7685 |
+| 46 | fall.zvelocity | `hitDef_fall_zvelocity` | float |  | not applied |  |  | bytecode.go:7687 |
+| 47 | fall.recover | `hitDef_fall_recover` | bool |  | not applied |  |  | bytecode.go:7689 |
+| 48 | fall.recovertime | `hitDef_fall_recovertime` | int |  | not applied |  |  | bytecode.go:7691 |
+| 49 | sparkno | `hitDef_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | not applied |  |  | bytecode.go:7693 |
+| 50 | sparkangle | `hitDef_sparkangle` | float |  | not applied |  |  | bytecode.go:7696 |
+| 51 | guard.sparkno | `hitDef_guard_sparkno` | int (read by c.getDataPrefix, sc.beToExp) |  | not applied |  |  | bytecode.go:7698 |
+| 52 | guard.sparkangle | `hitDef_guard_sparkangle` | float |  | not applied |  |  | bytecode.go:7701 |
+| 53 | sparkxy | `hitDef_sparkxy` | float x2 |  | not applied | yes |  | bytecode.go:7703 |
+| 54 | down.hittime | `hitDef_down_hittime` | int |  | not applied |  |  | bytecode.go:7708 |
+| 55 | p1facing | `hitDef_p1facing` | int |  | not applied |  |  | bytecode.go:7710 |
+| 56 | p1getp2facing | `hitDef_p1getp2facing` | int |  | not applied |  |  | bytecode.go:7712 |
+| 57 | mindist | `hitDef_mindist` | float x3 |  | not applied | yes |  | bytecode.go:7714 |
+| 58 | maxdist | `hitDef_maxdist` | float x3 |  | not applied | yes |  | bytecode.go:7722 |
+| 59 | snap | `hitDef_snap` | float x4 |  | not applied | yes |  | bytecode.go:7730 |
+| 60 | p2facing | `hitDef_p2facing` | int |  | not applied |  |  | bytecode.go:7741 |
+| 61 | air.hittime | `hitDef_air_hittime` | int |  | not applied |  |  | bytecode.go:7743 |
+| 62 | fall | `hitDef_fall` | bool |  | not applied |  |  | bytecode.go:7745 |
+| 63 | air.fall | `hitDef_air_fall` | bool |  | not applied |  |  | bytecode.go:7747 |
+| 64 | air.cornerpush.veloff | `hitDef_air_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7749 |
+| 65 | down.bounce | `hitDef_down_bounce` | bool |  | not applied |  |  | bytecode.go:7751 |
+| 66 | down.velocity | `hitDef_down_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7753 |
+| 67 | down.cornerpush.veloff | `hitDef_down_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7761 |
+| 68 | ground.hittime | `hitDef_ground_hittime` | int |  | not applied |  |  | bytecode.go:7763 |
+| 69 | guard.hittime | `hitDef_guard_hittime` | int |  | not applied |  |  | bytecode.go:7765 |
+| 70 | guard.dist | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 71 | guard.dist.width | `hitDef_guard_dist_x` | int x2 |  | unresolved | yes |  | bytecode.go:7767 |
+| 72 | guard.dist.height | `hitDef_guard_dist_y` | int x2 |  | unresolved | yes |  | bytecode.go:7781 |
+| 73 | guard.dist.depth | `hitDef_guard_dist_z` | int x2 |  | unresolved | yes |  | bytecode.go:7793 |
+| 74 | pausetime | `hitDef_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7805 |
+| 75 | guard.pausetime | `hitDef_guard_pausetime` | int x2 |  | not applied | yes |  | bytecode.go:7810 |
+| 76 | air.velocity | `hitDef_air_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7815 |
+| 77 | airguard.velocity | `hitDef_airguard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7823 |
+| 78 | ground.slidetime | `hitDef_ground_slidetime` | int |  | not applied |  |  | bytecode.go:7831 |
+| 79 | guard.slidetime | `hitDef_guard_slidetime` | int |  | not applied |  |  | bytecode.go:7833 |
+| 80 | guard.ctrltime | `hitDef_guard_ctrltime` | int |  | not applied |  |  | bytecode.go:7835 |
+| 81 | airguard.ctrltime | `hitDef_airguard_ctrltime` | int |  | not applied |  |  | bytecode.go:7837 |
+| 82 | ground.velocity | `hitDef_ground_velocity_x`, `hitDef_ground_velocity_y`, `hitDef_ground_velocity_z` |  (read by c.argExpression, c.fullExpression, c.tokenizer, sc.beToExp) |  | not applied |  |  | bytecode.go:7839 |
+| 83 | guard.velocity | `hitDef_guard_velocity` | float x3 |  | not applied | yes |  | bytecode.go:7845 |
+| 84 | ground.cornerpush.veloff | `hitDef_ground_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7853 |
+| 85 | guard.cornerpush.veloff | `hitDef_guard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7855 |
+| 86 | airguard.cornerpush.veloff | `hitDef_airguard_cornerpush_veloff` | float |  | not applied |  |  | bytecode.go:7857 |
+| 87 | xaccel | `hitDef_xaccel` | float |  | not applied |  |  | bytecode.go:7859 |
+| 88 | yaccel | `hitDef_yaccel` | float |  | not applied |  |  | bytecode.go:7861 |
+| 89 | zaccel | `hitDef_zaccel` | float |  | not applied |  |  | bytecode.go:7863 |
+| 90 | palfx.time | `palFX_time` | int |  | not applied |  |  | bytecode.go:5950 |
+| 91 | palfx.color | `palFX_color` | float |  | not applied |  |  | bytecode.go:5952 |
+| 92 | palfx.hue | `palFX_hue` | float |  | not applied |  |  | bytecode.go:5954 |
+| 93 | palfx.add | `palFX_add` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5956 |
+| 94 | palfx.mul | `palFX_mul` |  (read by c.exprs) |  | not applied |  |  | bytecode.go:5960 |
+| 95 | palfx.sinadd | `palFX_sinadd` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5964 |
+| 96 | palfx.sinmul | `palFX_sinmul` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5977 |
+| 97 | palfx.sincolor | `palFX_sincolor` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:5990 |
+| 98 | palfx.sinhue | `palFX_sinhue` |  (read by c.exprs) |  | unresolved | yes |  | bytecode.go:6001 |
+| 99 | palfx.invertall | `palFX_invertall` | bool |  | not applied |  |  | bytecode.go:6012 |
+| 100 | palfx.invertblend | `palFX_invertblend` | int |  | not applied |  |  | bytecode.go:6014 |
+| 101 | envshake.time | `hitDef_envshake_time` | int |  | not applied |  |  | bytecode.go:7865 |
+| 102 | envshake.ampl | `hitDef_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7871 |
+| 103 | envshake.freq | `hitDef_envshake_freq` | float |  | not applied |  |  | bytecode.go:7867 |
+| 104 | envshake.phase | `hitDef_envshake_phase` | float |  | not applied |  |  | bytecode.go:7869 |
+| 105 | envshake.mul | `hitDef_envshake_mul` | float |  | not applied |  |  | bytecode.go:7873 |
+| 106 | envshake.dir | `hitDef_envshake_dir` | float |  | not applied |  |  | bytecode.go:7875 |
+| 107 | envshake.diradd | `hitDef_envshake_diradd` | float |  | not applied |  |  | bytecode.go:7877 |
+| 108 | envshake.decay | `hitDef_envshake_decay` | float |  | not applied |  |  | bytecode.go:7879 |
+| 109 | fall.envshake.time | `hitDef_fall_envshake_time` | int |  | not applied |  |  | bytecode.go:7881 |
+| 110 | fall.envshake.ampl | `hitDef_fall_envshake_ampl` | int |  | not applied |  |  | bytecode.go:7887 |
+| 111 | fall.envshake.freq | `hitDef_fall_envshake_freq` | float |  | not applied |  |  | bytecode.go:7883 |
+| 112 | fall.envshake.phase | `hitDef_fall_envshake_phase` | float |  | not applied |  |  | bytecode.go:7885 |
+| 113 | fall.envshake.mul | `hitDef_fall_envshake_mul` | float |  | not applied |  |  | bytecode.go:7889 |
+| 114 | fall.envshake.dir | `hitDef_fall_envshake_dir` | float |  | not applied |  |  | bytecode.go:7891 |
+| 115 | dizzypoints | `hitDef_dizzypoints` | int |  | not applied |  |  | bytecode.go:7897 |
+| 116 | guardpoints | `hitDef_guardpoints` | int |  | not applied |  |  | bytecode.go:7899 |
+| 117 | redlife | `hitDef_redlife` | int x2 |  | not applied | yes |  | bytecode.go:7901 |
+| 118 | score | `hitDef_score` | float x2 |  | not applied | yes |  | bytecode.go:7906 |
+| 119 | p2clsncheck | `hitDef_p2clsncheck` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7911 |
+| 120 | p2clsnrequire | `hitDef_p2clsnrequire` |  (read by sc.iToExp, strings.ToLower) |  | not applied |  |  | bytecode.go:7918 |
+| 121 | down.recover | `hitDef_down_recover` | bool |  | not applied |  |  | bytecode.go:7925 |
+| 122 | down.recovertime | `hitDef_down_recovertime` | int |  | not applied |  |  | bytecode.go:7927 |
+| 123 | attack.depth | `hitDef_attack_depth` | float x2 |  | not applied | yes |  | bytecode.go:7929 |
+| 124 | sparkscale | `hitDef_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7936 |
+| 125 | guard.sparkscale | `hitDef_guard_sparkscale` | float x2 |  | not applied | yes |  | bytecode.go:7941 |
+| 126 | unhittabletime | `hitDef_unhittabletime` | int x2 |  | not applied | yes |  | bytecode.go:7946 |
+| 127 | stand.friction | `hitDef_stand_friction` | float |  | not applied |  |  | bytecode.go:7951 |
+| 128 | crouch.friction | `hitDef_crouch_friction` | float |  | not applied |  |  | bytecode.go:7953 |
+| 129 | ignorereversaldef | `hitDef_ignorereversaldef` | bool |  | not applied |  |  | bytecode.go:7957 |
 
 ## modifyshadow
 
@@ -3118,10 +3012,10 @@ No parameters.
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `varSet_redirectid` | int |  | before the loop |  |  |  |
 | 2 | value | `` |  |  | no case in Run |  |  |  |
-| 3 | v | `` |  |  | no case in Run |  |  |  |
-| 4 | fv | `` |  |  | no case in Run |  |  |  |
-| 5 | sysv | `` |  |  | no case in Run |  |  |  |
-| 6 | sysfv | `` |  |  | no case in Run |  |  |  |
+| 3 | v | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 4 | fv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 5 | sysv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 6 | sysfv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
 | 7 |  | `varSet_index` |  |  | `index = zero value` |  |  | bytecode.go:9638 |
 | 8 |  | `varSet_varType` |  |  | `varType = zero value` |  |  | bytecode.go:9649 |
 | 9 |  | `varSet_value` |  |  | `value = zero value` | yes |  | bytecode.go:9640 |
@@ -3139,10 +3033,10 @@ No parameters.
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `varSet_redirectid` | int |  | before the loop |  |  |  |
 | 2 | value | `` |  |  | no case in Run |  |  |  |
-| 3 | v | `` |  |  | no case in Run |  |  |  |
-| 4 | fv | `` |  |  | no case in Run |  |  |  |
-| 5 | sysv | `` |  |  | no case in Run |  |  |  |
-| 6 | sysfv | `` |  |  | no case in Run |  |  |  |
+| 3 | v | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 4 | fv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 5 | sysv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
+| 6 | sysfv | `` |  (read by c.charWarn) |  | no case in Run |  |  |  |
 | 7 |  | `varSet_index` |  |  | `index = zero value` |  |  | bytecode.go:9638 |
 | 8 |  | `varSet_varType` |  |  | `varType = zero value` |  |  | bytecode.go:9649 |
 | 9 |  | `varSet_value` |  |  | `value = zero value` | yes |  | bytecode.go:9640 |
@@ -3221,8 +3115,8 @@ No parameters.
 | # | Key | Stored as | Type | Req | If absent | Cond | Cc | Run case |
 |---|---|---|---|---|---|---|---|---|
 | 1 | redirectid | `shiftInput_redirectid` | int |  | before the loop |  |  |  |
-| 2 | input | `shiftInput_input` |  (read by sc.iToExp) | yes | `src = -1` |  |  | bytecode.go:15388 |
-| 3 | output | `shiftInput_output` |  (read by sc.iToExp) | yes | `dst = -1` |  |  | bytecode.go:15390 |
+| 2 | input | `shiftInput_input` |  (read by sc.iToExp, strings.ToLower) | yes | `src = -1` |  |  | bytecode.go:15388 |
+| 3 | output | `shiftInput_output` |  (read by sc.iToExp, strings.ToLower) | yes | `dst = -1` |  |  | bytecode.go:15390 |
 
 ## storyboard
 
@@ -3404,4 +3298,402 @@ No parameters.
 | 3 | xshear | `transformSprite_xshear` | float |  | not applied |  |  | bytecode.go:14985 |
 | 4 | focallength | `transformSprite_focallength` | float |  | not applied |  |  | bytecode.go:14987 |
 | 5 | projection | `transformSprite_projection` |  (read by sc.iToExp, strings.ToLower, strings.TrimSpace) |  | not applied |  | yes | bytecode.go:14989 |
+
+## [Statedef]
+
+`statedef`: compiled by `stateDef compiler.go:6564`, run by `stateDef.Run` bytecode.go:4891.
+
+| # | Key | Stored as | Type | Req | If absent | Cond | Cc | Run case |
+|---|---|---|---|---|---|---|---|---|
+| 1 | type | `` |  (read by strings.ToLower) |  | no case in Run |  |  |  |
+| 2 | movetype | `` |  (read by strings.ToLower) |  | no case in Run |  |  |  |
+| 3 | physics | `` |  (read by strings.ToLower) |  | no case in Run |  |  |  |
+| 4 | hitcountpersist | `stateDef_hitcountpersist` | bool |  | not applied |  |  | bytecode.go:4894 |
+| 5 |  | `stateDef_hitcountpersist` |  |  | not applied |  | yes | bytecode.go:4894 |
+| 6 | movehitpersist | `stateDef_movehitpersist` | bool |  | not applied |  |  | bytecode.go:4898 |
+| 7 |  | `stateDef_movehitpersist` |  |  | not applied |  | yes | bytecode.go:4898 |
+| 8 | hitdefpersist | `stateDef_hitdefpersist` | bool |  | not applied |  |  | bytecode.go:4902 |
+| 9 |  | `stateDef_hitdefpersist` |  |  | not applied |  | yes | bytecode.go:4902 |
+| 10 | sprpriority | `stateDef_sprpriority` | int |  | not applied |  |  | bytecode.go:4911 |
+| 11 | facep2 | `stateDef_facep2` | bool |  | not applied |  |  | bytecode.go:4914 |
+| 12 | juggle | `stateDef_juggle` | int |  | not applied |  |  | bytecode.go:4918 |
+| 13 | velset | `stateDef_velset` | float x3 |  | not applied | yes |  | bytecode.go:4920 |
+| 14 | anim | `stateDef_anim` | int (read by c.getDataPrefix, sc.beToExp) |  | not applied |  |  | bytecode.go:4928 |
+| 15 | ctrl | `stateDef_ctrl` | bool |  | not applied |  |  | bytecode.go:4935 |
+| 16 | poweradd | `stateDef_poweradd` | int |  | not applied |  |  | bytecode.go:4937 |
+
+## Flag decoding
+
+What a reader turns a parameter's text into: each switch (or map) it, or a compiler method it calls, uses, with the text each case matches and the constants it sets. Values are IKEMEN GO's, evaluated from its source; a packed value is these bits combined (OR) by the reader. 24 tables.
+
+### CharCompiler.assertInput compiler_functions.go:4476
+
+Used by: assertinput.?key, assertinput.flag.
+
+| Text | Constants |
+|---|---|
+| `U` | `IB_PU` = 1 (0x1) |
+| `D` | `IB_PD` = 2 (0x2) |
+| `L` | `IB_PL` = 4 (0x4) |
+| `R` | `IB_PR` = 8 (0x8) |
+| `a` | `IB_A` = 16 (0x10) |
+| `b` | `IB_B` = 32 (0x20) |
+| `c` | `IB_C` = 64 (0x40) |
+| `x` | `IB_X` = 128 (0x80) |
+| `y` | `IB_Y` = 256 (0x100) |
+| `z` | `IB_Z` = 512 (0x200) |
+| `s` | `IB_S` = 1024 (0x400) |
+| `d` | `IB_D` = 2048 (0x800) |
+| `w` | `IB_W` = 4096 (0x1000) |
+| `m` | `IB_M` = 8192 (0x2000) |
+
+### CharCompiler.assertSpecial compiler_functions.go:143
+
+Used by: assertspecial.flag, assertspecial.flag2, assertspecial.flag3, assertspecial.flag4, assertspecial.flag5, assertspecial.flag6, assertspecial.flag7, assertspecial.flag8.
+
+| Text | Constants |
+|---|---|
+| `intro` | `GSF_intro` = 4 (0x4) |
+| `invisible` | `ASF_invisible` = 1 (0x1) |
+| `noairguard` | `ASF_noairguard` = 2 (0x2) |
+| `noautoturn` | `ASF_noautoturn` = 4 (0x4) |
+| `nocrouchguard` | `ASF_nocrouchguard` = 8 (0x8) |
+| `nojugglecheck` | `ASF_nojugglecheck` = 16 (0x10) |
+| `noshadow` | `ASF_noshadow` = 64 (0x40) |
+| `nostandguard` | `ASF_nostandguard` = 128 (0x80) |
+| `nowalk` | `ASF_nowalk` = 256 (0x100) |
+| `unguardable` | `ASF_unguardable` = 512 (0x200) |
+| `globalnoshadow` | `GSF_globalnoshadow` = 2 (0x2) |
+| `nobardisplay` | `GSF_nobardisplay` = 8 (0x8) |
+| `nobg` | `GSF_nobg` = 16 (0x10) |
+| `nofg` | `GSF_nofg` = 32 (0x20) |
+| `nokoslow` | `GSF_nokoslow` = 64 (0x40) |
+| `nokosnd` | `GSF_nokosnd` = 128 (0x80) |
+| `nomusic` | `GSF_nomusic` = 256 (0x100) |
+| `roundnotover` | `GSF_roundnotover` = 512 (0x200) |
+| `timerfreeze` | `GSF_timerfreeze` = 1024 (0x400) |
+| `animatehitpause` | `ASF_animatehitpause` = 1024 (0x400) |
+| `animfreeze` | `ASF_animfreeze` = 2048 (0x800) |
+| `autoguard` | `ASF_autoguard` = 4096 (0x1000) |
+| `drawunder` | `ASF_drawunder` = 8192 (0x2000) |
+| `noaibuttonjam` | `ASF_noaibuttonjam` = 16384 (0x4000) |
+| `noaicheat` | `ASF_noaicheat` = 32768 (0x8000) |
+| `noailevel` | `ASF_noailevel` = 65536 (0x10000) |
+| `noairjump` | `ASF_noairjump` = 131072 (0x20000) |
+| `nobrake` | `ASF_nobrake` = 262144 (0x40000) |
+| `nocombodisplay` | `ASF_nocombodisplay` = 524288 (0x80000) |
+| `nocornerpush` | `ASF_nocornerpush` = 1048576 (0x100000) |
+| `nocrouch` | `ASF_nocrouch` = 2097152 (0x200000) |
+| `nodizzypointsdamage` | `ASF_nodizzypointsdamage` = 4194304 (0x400000) |
+| `nofacedisplay` | `ASF_nofacedisplay` = 8388608 (0x800000) |
+| `nofacep2` | `ASF_nofacep2` = 16777216 (0x1000000) |
+| `nofallcount` | `ASF_nofallcount` = 33554432 (0x2000000) |
+| `nofalldefenceup` | `ASF_nofalldefenceup` = 67108864 (0x4000000) |
+| `nofallhitflag` | `ASF_nofallhitflag` = 134217728 (0x8000000) |
+| `nofastrecoverfromliedown` | `ASF_nofastrecoverfromliedown` = 268435456 (0x10000000) |
+| `nogetupfromliedown` | `ASF_nogetupfromliedown` = 536870912 (0x20000000) |
+| `noguardbardisplay` | `ASF_noguardbardisplay` = 1073741824 (0x40000000) |
+| `noguarddamage` | `ASF_noguarddamage` = 2147483648 (0x80000000) |
+| `noguardko` | `ASF_noguardko` = 4294967296 (0x0) |
+| `noguardpointsdamage` | `ASF_noguardpointsdamage` = 8589934592 (0x0) |
+| `nohardcodedkeys` | `ASF_nohardcodedkeys` = 17179869184 (0x0) |
+| `nohitdamage` | `ASF_nohitdamage` = 34359738368 (0x0) |
+| `noinput` | `ASF_noinput` = 68719476736 (0x0) |
+| `nointroreset` | `ASF_nointroreset` = 137438953472 (0x0) |
+| `nojump` | `ASF_nojump` = 274877906944 (0x0) |
+| `nokofall` | `ASF_nokofall` = 549755813888 (0x0) |
+| `nokovelocity` | `ASF_nokovelocity` = 1099511627776 (0x0) |
+| `nolifebaraction` | `ASF_nolifebaraction` = 2199023255552 (0x0) |
+| `nolifebardisplay` | `ASF_nolifebardisplay` = 4398046511104 (0x0) |
+| `nomakedust` | `ASF_nomakedust` = 8796093022208 (0x0) |
+| `nonamedisplay` | `ASF_nonamedisplay` = 17592186044416 (0x0) |
+| `nopowerbardisplay` | `ASF_nopowerbardisplay` = 35184372088832 (0x0) |
+| `noredlifedamage` | `ASF_noredlifedamage` = 70368744177664 (0x0) |
+| `noscore` | `ASF_noscore` = 140737488355328 (0x0) |
+| `nostand` | `ASF_nostand` = 281474976710656 (0x0) |
+| `nostunbardisplay` | `ASF_nostunbardisplay` = 562949953421312 (0x0) |
+| `noturntarget` | `ASF_noturntarget` = 1125899906842624 (0x0) |
+| `nowinicondisplay` | `ASF_nowinicondisplay` = 2251799813685248 (0x0) |
+| `postroundinput` | `ASF_postroundinput` = 4503599627370496 (0x0) |
+| `projtypecollision` | `ASF_projtypecollision` = 9007199254740992 (0x0) |
+| `runfirst` | `ASF_runfirst` = 18014398509481984 (0x0) |
+| `runlast` | `ASF_runlast` = 36028797018963968 (0x0) |
+| `sizepushonly` | `ASF_sizepushonly` = 72057594037927936 (0x0) |
+| `nodestroyself` | `ASF_nodestroyself` = 144115188075855872 (0x0) |
+| `camerafreeze` | `GSF_camerafreeze` = 2048 (0x800) |
+| `notimedisplay` | `GSF_notimedisplay` = 4096 (0x1000) |
+| `globalnoko` | `GSF_globalnoko` = 1 (0x1) |
+| `roundnotskip` | `GSF_roundnotskip` = 16384 (0x4000) |
+| `roundfreeze` | `GSF_roundfreeze` = 8192 (0x2000) |
+| `skipfightdisplay` | `GSF_skipfightdisplay` = 32768 (0x8000) |
+| `skipkodisplay` | `GSF_skipkodisplay` = 65536 (0x10000) |
+| `skiprounddisplay` | `GSF_skiprounddisplay` = 131072 (0x20000) |
+| `skipwindisplay` | `GSF_skipwindisplay` = 262144 (0x40000) |
+
+### CharCompiler.attr compiler.go:722
+
+Used by: gethitvarset.attr, hitby.attr, hitby.value, hitby.value2, hitdef.attr, hitoverride.attr, modifyhitdef.attr, modifyprojectile.attr, modifyreversaldef.attr, modifyreversaldef.reversal.attr, nothitby.attr, nothitby.value, nothitby.value2, projectile.attr, reversaldef.attr, reversaldef.reversal.attr.
+
+| Text | Constants |
+|---|---|
+| `S`, `s` | `ST_S` = 1 (0x1) |
+| `C`, `c` | `ST_C` = 2 (0x2) |
+| `A`, `a` | `ST_A` = 4 (0x4) |
+
+### CharCompiler.attr compiler.go:755
+
+Used by: gethitvarset.attr, hitby.attr, hitby.value, hitby.value2, hitdef.attr, hitoverride.attr, modifyhitdef.attr, modifyprojectile.attr, modifyreversaldef.attr, modifyreversaldef.reversal.attr, nothitby.attr, nothitby.value, nothitby.value2, projectile.attr, reversaldef.attr, reversaldef.reversal.attr.
+
+| Text | Constants |
+|---|---|
+| `na` | `AT_NA` = 64 (0x40) |
+| `nt` | `AT_NT` = 128 (0x80) |
+| `np` | `AT_NP` = 256 (0x100) |
+| `sa` | `AT_SA` = 512 (0x200) |
+| `st` | `AT_ST` = 1024 (0x400) |
+| `sp` | `AT_SP` = 2048 (0x800) |
+| `ha` | `AT_HA` = 4096 (0x1000) |
+| `ht` | `AT_HT` = 8192 (0x2000) |
+| `hp` | `AT_HP` = 16384 (0x4000) |
+| `aa` | `AT_AA` = 4672 (0x1240) |
+| `at` | `AT_AT` = 9344 (0x2480) |
+| `ap` | `AT_AP` = 18688 (0x4900) |
+| `n` | `AT_NA` = 64 (0x40), `AT_NT` = 128 (0x80), `AT_NP` = 256 (0x100) |
+| `s` | `AT_SA` = 512 (0x200), `AT_ST` = 1024 (0x400), `AT_SP` = 2048 (0x800) |
+| `h`, `a` | `AT_HA` = 4096 (0x1000), `AT_HT` = 8192 (0x2000), `AT_HP` = 16384 (0x4000) |
+
+### CharCompiler.bindToTarget compiler_functions.go:3006
+
+Used by: bindtotarget.pos.
+
+| Text | Constants |
+|---|---|
+| `H`, `h` | `HMF_H` = 0 (0x0) |
+| `M`, `m` | `HMF_M` = 1 (0x1) |
+| `F`, `f` | `HMF_F` = 2 (0x2) |
+
+### CharCompiler.cameraCtrl compiler_functions.go:6281
+
+Used by: camera.view.
+
+| Text | Constants |
+|---|---|
+| `fighting` | `Fighting_View` = 0 (0x0) |
+| `follow` | `Follow_View` = 1 (0x1) |
+| `free` | `Free_View` = 2 (0x2) |
+
+### CharCompiler.hitDefSub compiler_functions.go:1848
+
+Used by: hitdef.priority, modifyhitdef.priority, modifyprojectile.priority, modifyreversaldef.priority, projectile.priority, reversaldef.priority.
+
+| Text | Constants |
+|---|---|
+| `H`, `h` | `TT_Hit` = 0 (0x0) |
+| `M`, `m` | `TT_Miss` = 1 (0x1) |
+| `D`, `d` | `TT_Dodge` = 2 (0x2) |
+
+### CharCompiler.paramAnimtype compiler.go:6186
+
+Used by: hitdef.air.animtype, hitdef.animtype, hitdef.fall.animtype, modifyhitdef.air.animtype, modifyhitdef.animtype, modifyhitdef.fall.animtype, modifyprojectile.air.animtype, modifyprojectile.animtype, modifyprojectile.fall.animtype, modifyreversaldef.air.animtype, modifyreversaldef.animtype, modifyreversaldef.fall.animtype, projectile.air.animtype, projectile.animtype, projectile.fall.animtype, reversaldef.air.animtype, reversaldef.animtype, reversaldef.fall.animtype.
+
+| Text | Constants |
+|---|---|
+| `l` | `RA_Light` = 0 (0x0) |
+| `m` | `RA_Medium` = 1 (0x1) |
+| `h` | `RA_Hard` = 2 (0x2) |
+| `b` | `RA_Back` = 3 (0x3) |
+| `u` | `RA_Up` = 4 (0x4) |
+| `d` | `RA_Diagup` = 5 (0x5) |
+
+### CharCompiler.paramAnimtype compiler.go:6204
+
+Used by: hitdef.air.animtype, hitdef.animtype, hitdef.fall.animtype, modifyhitdef.air.animtype, modifyhitdef.animtype, modifyhitdef.fall.animtype, modifyprojectile.air.animtype, modifyprojectile.animtype, modifyprojectile.fall.animtype, modifyreversaldef.air.animtype, modifyreversaldef.animtype, modifyreversaldef.fall.animtype, projectile.air.animtype, projectile.animtype, projectile.fall.animtype, reversaldef.air.animtype, reversaldef.animtype, reversaldef.fall.animtype.
+
+| Text | Constants |
+|---|---|
+| `light` | `RA_Light` = 0 (0x0) |
+| `medium` | `RA_Medium` = 1 (0x1) |
+| `hard` | `RA_Hard` = 2 (0x2) |
+| `heavy` | `RA_Hard` = 2 (0x2) |
+| `back` | `RA_Back` = 3 (0x3) |
+| `up` | `RA_Up` = 4 (0x4) |
+| `diagup` | `RA_Diagup` = 5 (0x5) |
+
+### CharCompiler.paramHittype compiler.go:6238
+
+Used by: hitdef.air.type, hitdef.ground.type, modifyhitdef.air.type, modifyhitdef.ground.type, modifyprojectile.air.type, modifyprojectile.ground.type, modifyreversaldef.air.type, modifyreversaldef.ground.type, projectile.air.type, projectile.ground.type, reversaldef.air.type, reversaldef.ground.type.
+
+| Text | Constants |
+|---|---|
+| `h` | `HT_High` = 1 (0x1) |
+| `l` | `HT_Low` = 2 (0x2) |
+| `t` | `HT_Trip` = 3 (0x3) |
+| `n` | `HT_None` = 0 (0x0) |
+
+### CharCompiler.paramHittype compiler.go:6252
+
+Used by: hitdef.air.type, hitdef.ground.type, modifyhitdef.air.type, modifyhitdef.ground.type, modifyprojectile.air.type, modifyprojectile.ground.type, modifyreversaldef.air.type, modifyreversaldef.ground.type, projectile.air.type, projectile.ground.type, reversaldef.air.type, reversaldef.ground.type.
+
+| Text | Constants |
+|---|---|
+| `high` | `HT_High` = 1 (0x1) |
+| `low` | `HT_Low` = 2 (0x2) |
+| `trip` | `HT_Trip` = 3 (0x3) |
+| `none` | `HT_None` = 0 (0x0) |
+
+### CharCompiler.paramPostype compiler.go:6283
+
+Used by: explod.postype, helper.postype, modifyexplod.postype, modifyprojectile.postype, projectile.postype.
+
+| Text | Constants |
+|---|---|
+| `p` | `PT_P1` = 0 (0x0) |
+| `f` | `PT_Front` = 2 (0x2) |
+| `b` | `PT_Back` = 3 (0x3) |
+| `l` | `PT_Left` = 4 (0x4) |
+| `r` | `PT_Right` = 5 (0x5) |
+| `n` | `PT_None` = 6 (0x6) |
+
+### CharCompiler.paramPostype compiler.go:6302
+
+Used by: explod.postype, helper.postype, modifyexplod.postype, modifyprojectile.postype, projectile.postype.
+
+| Text | Constants |
+|---|---|
+| `p1` | `PT_P1` = 0 (0x0) |
+| `p2` | `PT_P2` = 1 (0x1) |
+| `front` | `PT_Front` = 2 (0x2) |
+| `back` | `PT_Back` = 3 (0x3) |
+| `left` | `PT_Left` = 4 (0x4) |
+| `right` | `PT_Right` = 5 (0x5) |
+| `none` | `PT_None` = 6 (0x6) |
+
+### CharCompiler.paramProjection compiler.go:6353
+
+Used by: explod.projection, modifyexplod.projection, modifyprojectile.projprojection, modifyreflection.projection, modifyshadow.projection, modifystagebg.projection, modifystagevar.reflection.projection, modifystagevar.shadow.projection, modifytext.projection, projectile.projprojection, text.projection, transformsprite.projection.
+
+| Text | Constants |
+|---|---|
+| `orthographic` | `Projection_Orthographic` = 0 (0x0) |
+| `perspective` | `Projection_Perspective` = 1 (0x1) |
+| `perspective2` | `Projection_Perspective2` = 2 (0x2) |
+
+### CharCompiler.paramSpace compiler.go:6332
+
+Used by: explod.space, modifyexplod.space.
+
+| Text | Constants |
+|---|---|
+| `stage` | `Space_stage` = 1 (0x1) |
+| `screen` | `Space_screen` = 2 (0x2) |
+
+### CharCompiler.paramTrans compiler.go:6427
+
+Used by: afterimage.trans, explod.afterimage.trans, explod.trans, modifyexplod.afterimage.trans, modifyexplod.trans, modifyprojectile.afterimage.trans, modifystagebg.trans, projectile.afterimage.trans, trans.trans.
+
+| Text | Constants |
+|---|---|
+| `default` | `TT_default` = 4 (0x4) |
+| `none` | `TT_none` = 0 (0x0) |
+| `add` | `TT_add` = 1 (0x1) |
+| `add1` | `TT_add` = 1 (0x1) |
+| `addalpha` | `TT_add` = 1 (0x1) |
+| `sub` | `TT_sub` = 2 (0x2) |
+| `subadd` | `TT_subadd` = 3 (0x3) |
+
+### CharCompiler.parseHitFlag compiler_functions.go:1681
+
+Used by: hitdef.guardflag, hitdef.hitflag, hitoverride.guardflag, hitoverride.guardflag.not, modifyhitdef.guardflag, modifyhitdef.hitflag, modifyprojectile.guardflag, modifyprojectile.hitflag, modifyreversaldef.guardflag, modifyreversaldef.hitflag, modifyreversaldef.reversal.guardflag, modifyreversaldef.reversal.guardflag.not, projectile.guardflag, projectile.hitflag, reversaldef.guardflag, reversaldef.hitflag, reversaldef.reversal.guardflag, reversaldef.reversal.guardflag.not.
+
+| Text | Constants |
+|---|---|
+| `H`, `h` | `HF_H` = 1 (0x1) |
+| `L`, `l` | `HF_L` = 2 (0x2) |
+| `M`, `m` | `HF_H` = 1 (0x1), `HF_L` = 2 (0x2) |
+| `A`, `a` | `HF_A` = 4 (0x4) |
+| `F`, `f` | `HF_F` = 16 (0x10) |
+| `D`, `d` | `HF_D` = 8 (0x8) |
+| `P`, `p` | `HF_P` = 32 (0x20) |
+| `-` | `HF_MNS` = 64 (0x40) |
+| `+` | `HF_PLS` = 128 (0x80) |
+
+### CharCompiler.playBgm compiler_functions.go:5184
+
+Used by: playbgm.source.
+
+| Text | Constants |
+|---|---|
+| `match` | `MS_Match` = 0 (0x0) |
+| `stagedef` | `MS_StageDef` = 1 (0x1) |
+| `charparams` | `MS_CharParams` = 2 (0x2) |
+| `stageparams` | `MS_StageParams` = 3 (0x3) |
+| `launchparams` | `MS_LaunchParams` = 4 (0x4) |
+| `motif` | `MS_Motif` = 5 (0x5) |
+
+### CharCompiler.stateDef compiler.go:6571
+
+Used by: statedef.type.
+
+| Text | Constants |
+|---|---|
+| `s` | `ST_S` = 1 (0x1) |
+| `c` | `ST_C` = 2 (0x2) |
+| `a` | `ST_A` = 4 (0x4) |
+| `l` | `ST_L` = 8 (0x8) |
+| `u` | `ST_U` = 32 (0x20) |
+
+### CharCompiler.stateDef compiler.go:6593
+
+Used by: statedef.movetype.
+
+| Text | Constants |
+|---|---|
+| `i` | `MT_I` = 32768 (0x8000) |
+| `a` | `MT_A` = 131072 (0x20000) |
+| `h` | `MT_H` = 65536 (0x10000) |
+| `u` | `MT_U` = 262144 (0x40000) |
+
+### CharCompiler.stateDef compiler.go:6613
+
+Used by: statedef.physics.
+
+| Text | Constants |
+|---|---|
+| `s` | `ST_S` = 1 (0x1) |
+| `c` | `ST_C` = 2 (0x2) |
+| `a` | `ST_A` = 4 (0x4) |
+| `n` | `ST_N` = 16 (0x10) |
+| `u` | `ST_U` = 32 (0x20) |
+
+### CharCompiler.stateTypeSet compiler_functions.go:3591
+
+Used by: statetypeset.statetype, statetypeset.value.
+
+| Text | Constants |
+|---|---|
+| `s` | `ST_S` = 1 (0x1) |
+| `c` | `ST_C` = 2 (0x2) |
+| `a` | `ST_A` = 4 (0x4) |
+| `l` | `ST_L` = 8 (0x8) |
+
+### CharCompiler.stateTypeSet compiler_functions.go:3625
+
+Used by: statetypeset.movetype.
+
+| Text | Constants |
+|---|---|
+| `i` | `MT_I` = 32768 (0x8000) |
+| `a` | `MT_A` = 131072 (0x20000) |
+| `h` | `MT_H` = 65536 (0x10000) |
+
+### CharCompiler.stateTypeSet compiler_functions.go:3645
+
+Used by: statetypeset.physics.
+
+| Text | Constants |
+|---|---|
+| `s` | `ST_S` = 1 (0x1) |
+| `c` | `ST_C` = 2 (0x2) |
+| `a` | `ST_A` = 4 (0x4) |
+| `n` | `ST_N` = 16 (0x10) |
 

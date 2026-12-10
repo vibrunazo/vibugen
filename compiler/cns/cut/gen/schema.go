@@ -36,18 +36,20 @@ type ctrlParam struct {
 	Compile     string   `json:"compile"`           // where it is compiled
 	CompileCond bool     `json:"compile_conditional,omitempty"`
 	Run         *runUse  `json:"run,omitempty"`
+	Flags       []string `json:"flags,omitempty"` // the flag tables its reader uses (flag_tables in the JSON)
 }
 
 type ctrl struct {
-	Key       string      `json:"key"`                   // the name IKEMEN GO's compiler looks up, lower case
-	Compile   string      `json:"compile"`               // the compile function and its line
-	Type      string      `json:"type"`                  // the Run type
-	Run       string      `json:"run"`                   // the Run function's line
-	Reads     []string    `json:"reads,omitempty"`       // keys the compile function reads from the section without storing them under their own name
-	PreLoop   []string    `json:"pre_loop,omitempty"`    // parameters the Run function reads before its loop
-	Before    []string    `json:"before_loop,omitempty"` // calls before the loop that reset or make what the cases set
-	Params    []ctrlParam `json:"params"`
-	Unmatched []string    `json:"run_cases_without_a_parameter,omitempty"`
+	Key       string             `json:"key"`                   // the name IKEMEN GO's compiler looks up, lower case
+	Compile   string             `json:"compile"`               // the compile function and its line
+	Type      string             `json:"type"`                  // the Run type
+	Run       string             `json:"run"`                   // the Run function's line
+	Reads     []string           `json:"reads,omitempty"`       // keys the compile function reads from the section without storing them under their own name
+	PreLoop   []string           `json:"pre_loop,omitempty"`    // parameters the Run function reads before its loop
+	Before    []string           `json:"before_loop,omitempty"` // calls before the loop that reset or make what the cases set
+	Params    []ctrlParam        `json:"params"`
+	Unmatched []string           `json:"run_cases_without_a_parameter,omitempty"`
+	readers   map[int][]ast.Node // parameter index -> its reader and the closures it calls, for the flag tables
 }
 
 func readControllers(s *source) []ctrl {
@@ -84,9 +86,10 @@ func readControllers(s *source) []ctrl {
 			}
 			return true
 		})
-		w := &walker{s: s, reads: map[string]bool{}}
+		w := newWalker(s)
 		w.stmts(fd.Body.List, map[string]ast.Expr{}, false)
 		c.Params = w.params
+		c.readers = w.readers
 		for k := range w.reads {
 			found := false
 			for _, p := range c.Params {
@@ -100,14 +103,56 @@ func readControllers(s *source) []ctrl {
 		readRun(s, &c)
 		out = append(out, c)
 	}
+	// the [Statedef] section, compiled like a controller (its type, movetype and physics set the state's fields)
+	fd := s.method("CharCompiler", "stateDef")
+	c := ctrl{Key: "statedef", Compile: "stateDef " + s.pos(fd), Type: "stateDef"}
+	w := newWalker(s)
+	w.stmts(fd.Body.List, map[string]ast.Expr{}, false)
+	c.Params, c.readers = w.params, w.readers
+	readRun(s, &c)
+	out = append(out, c)
 	return out
 }
 
 type walker struct {
-	s      *source
-	params []ctrlParam
-	reads  map[string]bool // keys looked up in the section: is["alpha"], or a stateParam inside another's reader
-	depth  int
+	s       *source
+	params  []ctrlParam
+	reads   map[string]bool         // keys looked up in the section: is["alpha"], or a stateParam inside another's reader
+	locals  map[string]*ast.FuncLit // a compile function's own closures (AssertSpecial's flag reader): run when called
+	readers map[int][]ast.Node      // parameter index -> the function that reads its text, and the closures it calls
+	depth   int
+}
+
+func newWalker(s *source) *walker {
+	return &walker{s: s, reads: map[string]bool{}, locals: map[string]*ast.FuncLit{}, readers: map[int][]ast.Node{}}
+}
+
+// expand gives a reader and the bodies of the compile function's closures it calls (one level).
+func (w *walker) expand(reader ast.Node, env map[string]ast.Expr) []ast.Node {
+	nodes := []ast.Node{reader}
+	seen := map[*ast.FuncLit]bool{}
+	ast.Inspect(reader, func(x ast.Node) bool {
+		if c, ok := x.(*ast.CallExpr); ok {
+			if id, ok := c.Fun.(*ast.Ident); ok {
+				fl := w.locals[id.Name]
+				if fl == nil {
+					fl, _ = env[id.Name].(*ast.FuncLit)
+				}
+				if fl != nil && !seen[fl] {
+					seen[fl] = true
+					nodes = append(nodes, fl)
+				}
+			}
+		}
+		return true
+	})
+	return nodes
+}
+
+func inspectAll(nodes []ast.Node, f func(ast.Node) bool) {
+	for _, n := range nodes {
+		ast.Inspect(n, f)
+	}
 }
 
 func (w *walker) stmts(list []ast.Stmt, env map[string]ast.Expr, cond bool) {
@@ -143,6 +188,17 @@ func (w *walker) stmt(st ast.Stmt, env map[string]ast.Expr, cond bool) {
 		w.stmts(st.Body.List, env, true)
 	case *ast.RangeStmt:
 		w.stmts(st.Body.List, env, true)
+	case *ast.AssignStmt:
+		// a closure the compile function defines runs where it is called, not where it is defined
+		if len(st.Lhs) == 1 && len(st.Rhs) == 1 {
+			if id, ok := st.Lhs[0].(*ast.Ident); ok {
+				if fl, ok := st.Rhs[0].(*ast.FuncLit); ok {
+					w.locals[id.Name] = fl
+					return
+				}
+			}
+		}
+		w.expr(st, env, cond)
 	default:
 		w.expr(st, env, cond)
 	}
@@ -201,8 +257,12 @@ func (w *walker) id(e ast.Expr, env map[string]ast.Expr) string {
 // call handles one call in a compile function; it says whether it took the call (and its arguments) in hand.
 func (w *walker) call(x *ast.CallExpr, env map[string]ast.Expr, cond bool) bool {
 	if id, ok := x.Fun.(*ast.Ident); ok {
-		// a function handed to a helper, called there: read it in place
+		// a function handed to a helper, or one of the compile function's own closures, called here: read it in place
 		if fl, ok := env[id.Name].(*ast.FuncLit); ok {
+			w.stmts(fl.Body.List, env, cond)
+			return true
+		}
+		if fl, ok := w.locals[id.Name]; ok {
 			w.stmts(fl.Body.List, env, cond)
 			return true
 		}
@@ -227,8 +287,19 @@ func (w *walker) call(x *ast.CallExpr, env map[string]ast.Expr, cond bool) bool 
 	case recv == "c" && name == "stateParam" && len(x.Args) == 4:
 		p := ctrlParam{Name: w.str(x.Args[1], env), Required: w.s.text(x.Args[2]) == "true", Via: "stateParam",
 			Compile: at, CompileCond: cond}
+		// the reader: a function literal, or a closure of the compile function's (or one handed to a helper)
+		var reader ast.Node = x.Args[3]
+		if id, ok := x.Args[3].(*ast.Ident); ok {
+			if fl, ok := w.locals[id.Name]; ok {
+				reader = fl
+			} else if fl, ok := env[id.Name].(*ast.FuncLit); ok {
+				reader = fl
+			}
+		}
+		nodes := w.expand(reader, env)
+		w.readers[len(w.params)] = nodes
 		parsers := map[string]bool{}
-		ast.Inspect(x.Args[3], func(y ast.Node) bool {
+		inspectAll(nodes, func(y ast.Node) bool {
 			c, ok := y.(*ast.CallExpr)
 			if !ok {
 				return true
@@ -250,7 +321,7 @@ func (w *walker) call(x *ast.CallExpr, env map[string]ast.Expr, cond bool) bool 
 		})
 		// the constants it stores under, wherever the reader names them (a local helper takes them as arguments)
 		seen := map[string]bool{}
-		ast.Inspect(x.Args[3], func(y ast.Node) bool {
+		inspectAll(nodes, func(y ast.Node) bool {
 			if id, ok := y.(*ast.Ident); ok {
 				n := w.id(id, env)
 				if w.s.params[n] && !seen[n] {
@@ -263,7 +334,7 @@ func (w *walker) call(x *ast.CallExpr, env map[string]ast.Expr, cond bool) bool 
 		p.Parsers = keys(parsers)
 		w.params = append(w.params, p)
 		// keys its reader looks up as well (trans reads alpha)
-		ast.Inspect(x.Args[3], func(y ast.Node) bool {
+		inspectAll(nodes, func(y ast.Node) bool {
 			switch y := y.(type) {
 			case *ast.CallExpr:
 				if s2, ok := y.Fun.(*ast.SelectorExpr); ok && w.s.text(s2.X) == "c" && len(y.Args) >= 2 &&
@@ -343,6 +414,22 @@ func readRun(s *source, c *ctrl) {
 		return
 	}
 	c.Run = s.pos(fd)
+	// the loop over the parameters is in Run, or in a method of the controller Run calls (hitBy.runSub)
+	run0 := fd
+	if !hasParamLoop(s, fd) {
+		ast.Inspect(fd.Body, func(x ast.Node) bool {
+			if call, ok := x.(*ast.CallExpr); ok {
+				if sel, ok := call.Fun.(*ast.SelectorExpr); ok && s.text(sel.X) == "sc" {
+					if m := s.typeMethod(c.Type, sel.Sel.Name); m != nil && hasParamLoop(s, m) {
+						fd = m
+						c.Run += " (its loop in " + sel.Sel.Name + " " + s.pos(m) + ")"
+						return false
+					}
+				}
+			}
+			return true
+		})
+	}
 	var loop *ast.CallExpr
 	var clauses []boundCase
 	ast.Inspect(fd.Body, func(x ast.Node) bool {
@@ -442,6 +529,15 @@ func readRun(s *source, c *ctrl) {
 			return true
 		})
 	}
+	if run0 != fd {
+		// what Run reads before it calls the method with the loop
+		ast.Inspect(run0.Body, func(x ast.Node) bool {
+			if id, ok := x.(*ast.Ident); ok && ids[id.Name] {
+				preLoop[id.Name] = true
+			}
+			return true
+		})
+	}
 	c.PreLoop = keys(preLoop)
 	cases := map[string]*runUse{}
 	for _, bc := range clauses {
@@ -526,6 +622,21 @@ func readRun(s *source, c *ctrl) {
 		}
 	}
 	sort.Strings(c.Unmatched)
+}
+
+// hasParamLoop says whether a function runs StateControllerBase(sc).run over the parameters.
+func hasParamLoop(s *source, fd *ast.FuncDecl) bool {
+	found := false
+	ast.Inspect(fd.Body, func(x ast.Node) bool {
+		if call, ok := x.(*ast.CallExpr); ok {
+			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "run" &&
+				strings.HasPrefix(s.text(sel.X), "StateControllerBase(") {
+				found = true
+			}
+		}
+		return !found
+	})
+	return found
 }
 
 type boundCase struct {

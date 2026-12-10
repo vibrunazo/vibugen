@@ -73,7 +73,10 @@ are reversed. Each parameter has:
   (`type`, `persistent`, `ignorehitpause`, the triggers). These are the structured warnings of plan 6.2.
 
 **Defaults, evaluation details and flag decoding** are in the controller schema table, not in the IR. Most defaults
-are not in the compiled form at all: the engine's controller code applies them (plan 7.2).
+are not in the compiled form at all: the engine's controller code applies them (plan 7.2). The schema's flag tables
+give, for each reader that packs a parameter's text (`attr`, `hitflag` and `guardflag`, `animtype`, `ground.type`,
+`postype`, `trans`, AssertSpecial's flags, the `[Statedef]`'s `type`, `movetype` and `physics`, ...), the text each case
+matches and the constants it sets, with their values.
 
 **Variables are maps.** `var`, `fvar`, `sysvar` and `sysfvar` take any non-negative index, and an unset one reads 0.
 *Run:* probe 12 stored to `var(100)` through `var(304)`.
@@ -151,9 +154,11 @@ does not spread as Elecbyte describes (`docs/ikemen-vs-mugen.md`).
 **Conversions.** Undefined reads as 0 as an int or a float, and as false as a condition. Storing undefined stores 0
 (`VarSet` reads with `ToI` or `ToF`). Any operation that makes NaN stores undefined (`SetF`).
 
-**Types.** A binary arithmetic or bitwise operation takes the float path when the smaller of its operands' tags is
-float. Otherwise it takes the int path: int, bool and undefined operands give an int. Comparisons and logical operators
-give a bool. `ifelse` and `cond` give the chosen branch with its own tag (*run*: row 198). A trigger's type is in
+**Types.** `+`, `-`, `*` and `/` take the float path when the smaller of their operands' tags is float. Otherwise
+they take the int path: int, bool and undefined operands give an int. `**` takes the float path for a float operand or a
+negative exponent. `%` and the bitwise operators `&`, `|` and `^` always take the int path: they convert both operands
+with `ToI`, so `5.7 & 3` is the int 1 (bytecode.go, `mod`, `and`, `or`, `xor`). Comparisons and logical operators give a
+bool. `ifelse` and `cond` give the chosen branch with its own tag (*run*: row 198). A trigger's type is in
 `scope-table.md`.
 
 **Width.** Each float operation computes in float32 and keeps a float32, so a chain with no store in between rounds
@@ -216,9 +221,12 @@ only the branch it takes (*run*: rows 196, 197).
 
 ## 8. Result types per opcode
 
-The operators' result types are in section 6. Each trigger's type is the *Result* column of `scope-table.md`. It is
-generated from the interpreter's own pushes, followed one level into the function a value is pushed from. *?* marks a
-push the generator cannot type, and *undefined* marks a trigger that can give it.
+The operators' result types are in section 6. Each trigger's type is the *Result* column of `scope-table.md`, and
+each keyword argument's is in its *Arguments* table. They are generated from the interpreter's own pushes, followed
+through the functions a value is pushed from. *Undefined* marks a trigger that can give it. A few are written by hand,
+and say so: `IfElse` and `Cond` (the chosen branch's), `Pi` and `E` (literals), and the old-syntax `ProjContact`,
+`ProjGuarded` and `ProjHit`. A run checks a type for each trigger the generator could not type at first, and for one
+argument of each type of each trigger keyed by an argument (probe 12, the added rows).
 
 ## 9. Rules that depend on a character's version
 
