@@ -122,15 +122,15 @@ func vgCheckCommands(t *testing.T, got []ir.Command, cases []vgCmdCase) {
 func TestMugenCommands(t *testing.T) {
 	cases := []vgCmdCase{
 		// "/": held; a command that only holds keys has buffer.time 1, as MUGEN documents
-		{"hold", "/D", "", "/D", 1, 20, 1, false},
-		{"hold then press", "/DB, a", "", "/DB, a", 2, 20, 3, false},
+		{"hold", "/U", "", "/U", 1, 20, 1, false},
+		{"hold then press", "/UF, c", "", "/UF, c", 2, 20, 3, false},
 		// "~": released, with a charge time
-		{"release", "~a", "", "~a", 1, 20, 3, false},
-		{"release then press", "~D, F, a", "", "~D, F, a", 3, 20, 3, false},
+		{"release", "~z", "", "~z", 1, 20, 3, false},
+		{"release then press", "~B, U, x", "", "~B, U, x", 3, 20, 3, false},
 		{"charge", "~45b", "", "~45b", 1, 20, 3, false},
 		// "$": a direction in four ways
-		{"four ways down", "$D", "", "$D", 1, 20, 3, false},
-		{"four ways back", "$B", "", "$B", 1, 20, 3, false},
+		{"four ways up", "$U", "", "$U", 1, 20, 3, false},
+		{"four ways forward", "$F", "", "$F", 1, 20, 3, false},
 		// "+": together
 		{"two together", "b+c", "", "b+c", 1, 20, 3, false},
 		{"three together", "a+b+c", "", "a+b+c", 1, 20, 3, false},
@@ -142,7 +142,7 @@ func TestMugenCommands(t *testing.T) {
 		{"motion", "~D, DB, B, z", "", "~D, DB, B, z", 4, 20, 3, false},
 		{"long motion", "~B, DB, D, DF, F, y", "", "~B, DB, D, DF, F, y", 6, 20, 3, false},
 		{"tapped", "x, x, x", "time = 25\n", "x, x, x", 3, 25, 3, false},
-		{"charged motion", "~50$D, U, a", "time = 12\nbuffer.time = 5\n", "~50$D, U, a", 3, 12, 5, false},
+		{"charged motion", "~50$F, B, y", "time = 12\nbuffer.time = 5\n", "~50$F, B, y", 3, 12, 5, false},
 		// two commands of one name are both kept, one after the other
 		{"either", "a", "", "a", 1, 20, 3, false},
 		{"either", "b", "", "b", 1, 20, 3, false},
@@ -197,4 +197,53 @@ func TestCommandForms(t *testing.T) {
 		{"held charge", "/30a, b", "", "/30a, b", 2, 15, 1, true},
 	}
 	vgCheckCommands(t, vgCompileCommands(t, "forms", "", cases), cases)
+}
+
+// IKEMEN GO's own settings, each written with a value other than its default, in a [Command] and in [Defaults]:
+// each must reach its own field of the IR.
+func TestCommandSettings(t *testing.T) {
+	type set struct {
+		stepTime                            int32
+		autoGreater, hitpause, pauseEnd, sh bool
+	}
+	check := func(head string, cases []vgCmdCase, want []set) {
+		t.Helper()
+		got := vgCompileCommands(t, "settings", head, cases)
+		if len(got) != len(cases) {
+			t.Fatalf("%d commands, %d written", len(got), len(cases))
+		}
+		for i, w := range want {
+			g := got[i]
+			if g.StepTime != w.stepTime || g.AutoGreater != w.autoGreater || g.BufferHitpause != w.hitpause ||
+				g.BufferPauseEnd != w.pauseEnd || g.BufferShared != w.sh {
+				t.Errorf("%s: steptime %d, autogreater %v, buffer.hitpause %v, buffer.pauseend %v, buffer.shared %v; want %+v",
+					g.Name, g.StepTime, g.AutoGreater, g.BufferHitpause, g.BufferPauseEnd, g.BufferShared, w)
+			}
+		}
+	}
+	// IKEMEN GO's defaults: steptime is the time; the four settings are on
+	check("", []vgCmdCase{
+		{name: "defaults", source: "a"},
+		{name: "steptime", source: "a", extra: "steptime = 7\n"},
+		{name: "autogreater", source: "a", extra: "autogreater = 0\n"},
+		{name: "hitpause", source: "a", extra: "buffer.hitpause = 0\n"},
+		{name: "pauseend", source: "a", extra: "buffer.pauseend = 0\n"},
+		{name: "shared", source: "a", extra: "buffer.shared = 0\n"},
+	}, []set{
+		{stepTime: 15, autoGreater: true, hitpause: true, pauseEnd: true, sh: true},
+		{stepTime: 7, autoGreater: true, hitpause: true, pauseEnd: true, sh: true},
+		{stepTime: 15, autoGreater: false, hitpause: true, pauseEnd: true, sh: true},
+		{stepTime: 15, autoGreater: true, hitpause: false, pauseEnd: true, sh: true},
+		{stepTime: 15, autoGreater: true, hitpause: true, pauseEnd: false, sh: true},
+		{stepTime: 15, autoGreater: true, hitpause: true, pauseEnd: true, sh: false},
+	})
+	// [Defaults] sets them for every command that does not write its own
+	check("[Defaults]\ncommand.steptime = 9\ncommand.autogreater = 0\ncommand.buffer.hitpause = 0\n"+
+		"command.buffer.pauseend = 0\ncommand.buffer.shared = 0\n", []vgCmdCase{
+		{name: "defaults", source: "a"},
+		{name: "own", source: "a", extra: "steptime = 4\nautogreater = 1\nbuffer.shared = 1\n"},
+	}, []set{
+		{stepTime: 9},
+		{stepTime: 4, autoGreater: true, sh: true},
+	})
 }
