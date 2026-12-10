@@ -1,0 +1,12 @@
+# Probe 6 (p6-common-states.md): P1 walks up to P2 and attacks, so P2 is hit standing and slides; then P1 jumps
+# forward and lands. Normal life. The fight starts at tick 312 when nothing is pressed before it.
+seed 12345
+pmtime 0
+frames 700
+315-380 p1 R
+385 p1 a
+400 p1 a
+415 p1 x
+430 p1 x
+445 p1 a
+470-472 p1 UR

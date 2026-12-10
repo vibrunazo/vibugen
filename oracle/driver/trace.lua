@@ -3,7 +3,7 @@
 --
 --   T tick frame roundstate roundno gametime camx camy
 --   E tick slot id playerno helper ownerid state stype mtype posx posy velx vely anim elem life power ctrl
---     facing hitpause pausetime shaketime targets cmds var3 varhash
+--     facing hitpause pausetime shaketime targets cmds var3 varhash explods
 --   P tick ownerid index projid posx posy velx vely anim time
 --
 -- tick is roundTime() (IKEMEN GO's sys.tickCount, 0 at the round's first tick). frame is getFrameCount(): the
@@ -12,7 +12,7 @@
 -- gives it; camx is the camera's position. Floats are written with 9 significant digits, enough to give back
 -- the 32-bit value. hitpause is the entity's own hitpause (hitPauseTime), pausetime how long a pause holds it
 -- (pauseTime), shaketime its get-hit shake (getHitVar). cmds is 1 or 0 for holdfwd, holdback, a, x, y. varhash
--- covers var(0..59) and fvar(0..39).
+-- covers var(0..59) and fvar(0..39). explods is numExplod(): all of the entity's explods, whatever their id.
 -- What stock Lua cannot give (the generator's state, all variables, events) waits for the observation patch.
 --
 -- -vgdraw <tick> is for probe 5 only: after that tick's lines the tracer calls getRandom() once and writes
@@ -57,7 +57,7 @@ local function entity(tick, slot)
 	local cmds = b(command('holdfwd')) .. b(command('holdback')) .. b(command('a')) .. b(command('x')) .. b(command('y'))
 	local fields = {'E', tick, slot, myId, playerNo(), b(isHelper()), owner, stateNo(), stateType(), moveType(),
 		f(posX()), f(posY()), f(velX()), f(velY()), anim(), animElemNo(0), life(), power(), b(ctrl()), facing(),
-		hitPauseTime(), pauseTime(), getHitVar('hitshaketime'), numTarget(), cmds, var(3), varHash()}
+		hitPauseTime(), pauseTime(), getHitVar('hitshaketime'), numTarget(), cmds, var(3), varHash(), numExplod()}
 	out:write(table.concat(fields, ' ') .. '\n')
 end
 
