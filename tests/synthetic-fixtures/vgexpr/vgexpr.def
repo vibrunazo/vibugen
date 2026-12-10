@@ -1,0 +1,16 @@
+; A synthetic fixture character, written for vibugen, for the four-way expression check (Milestone 1a step 4):
+; expressions that sit on an operator's boundary or reach code no other fixture reaches. It is compiled and its
+; expressions run, each on its own, in IKEMEN GO's interpreter and the runtime's three forms; it is never run as a
+; character on the oracle. No sprites: its one animation's elements name sprite -1,-1.
+[Info]
+name = "vgexpr"
+displayname = "vgexpr"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgexpr.cmd
+cns = vgexpr.cns
+st = vgexpr.cns
+stcommon = common1.cns
+anim = vgexpr.air

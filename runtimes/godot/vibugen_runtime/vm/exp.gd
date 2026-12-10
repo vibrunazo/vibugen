@@ -310,7 +310,6 @@ static func _run_st(be: PackedByteArray, c: Entity, i: int) -> int:
 	i += 1
 	var opc := be[i - 1]
 	var which := ""
-	var add := false
 	match opc:
 		Op.OC_st_var:
 			which = "vars"
@@ -320,24 +319,12 @@ static func _run_st(be: PackedByteArray, c: Entity, i: int) -> int:
 			which = "sysvars"
 		Op.OC_st_sysfvar:
 			which = "sysfvars"
-		Op.OC_st_varadd:
-			which = "vars"
-			add = true
-		Op.OC_st_fvaradd:
-			which = "fvars"
-			add = true
-		Op.OC_st_sysvaradd:
-			which = "sysvars"
-			add = true
-		Op.OC_st_sysfvaradd:
-			which = "sysfvars"
-			add = true
-		_:
+		_: # the four add stores too: IKEMEN GO's compiler never emits them (bytecode.go 491)
 			Unported.stop("the opcode %d in BytecodeExp.run_st" % opc)
 			return i
 	var val := pop()
 	var vno := top().to_i()
-	set_top(var_set(c, vno, which, val, add))
+	set_top(var_set(c, vno, which, val, false))
 	return i
 
 

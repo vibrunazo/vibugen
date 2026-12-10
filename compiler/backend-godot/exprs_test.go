@@ -474,7 +474,9 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 		}
 		var literal int
 		missing := map[string]int{}
-		var nodes []*ir.Node
+		var nodes, litNodes []*ir.Node
+		var litXs []xExpr
+		litSeen := map[string]bool{}
 		read := map[string]map[int32]bool{"vars": {}, "fvars": {}, "sysvars": {}, "sysfvars": {}}
 		ci := len(chars)
 		for _, x := range all {
@@ -486,12 +488,17 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 					missing[op]++
 				}
 			}
+			b64 := base64.StdEncoding.EncodeToString(x.bytes)
 			switch {
-			case lit:
+			case ok && lit: // each distinct literal runs once, in the character's second entry
 				literal++
+				if !litSeen[b64] {
+					litSeen[b64] = true
+					litXs = append(litXs, xExpr{Key: name + " " + x.key, Char: ci + 1, Fn: len(litNodes), Bytes: b64})
+					litNodes = append(litNodes, x.node)
+				}
 			case ok:
-				fw.xs = append(fw.xs, xExpr{Key: name + " " + x.key, Char: ci, Fn: len(nodes),
-					Bytes: base64.StdEncoding.EncodeToString(x.bytes)})
+				fw.xs = append(fw.xs, xExpr{Key: name + " " + x.key, Char: ci, Fn: len(nodes), Bytes: b64})
 				nodes = append(nodes, x.node)
 				varsRead(x.node, read)
 				seen := map[string]bool{}
@@ -504,34 +511,46 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 			}
 		}
 		oldPow := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0 && ch.MugenVersion[0] != 1
-		plain, fs, why, err := ExprFuncs(nodes, oldPow, false)
-		if err != nil {
-			t.Fatal(err)
-		}
-		fallback, _, _, err := ExprFuncs(nodes, oldPow, true)
-		if err != nil {
-			t.Fatal(err)
-		}
-		fw.files[fmt.Sprintf("exprs/c%d_plain.gd", ci)] = plain
-		fw.files[fmt.Sprintf("exprs/c%d_fallback.gd", ci)] = fallback
-		fw.forms = append(fw.forms, fs...)
-		count := map[ExprForm]int{}
-		for i, f := range fs {
-			count[f]++
-			if f == ExprRefused {
-				t.Logf("%s: the backend refuses %s: %s", name, fw.xs[len(fw.xs)-len(fs)+i].Key, why[i])
+		// emit writes one entry's plain and fallback files and appends its forms, logging what the backend refuses:
+		// its expressions are the last len(ns) of fw.xs
+		emit := func(c int, ns []*ir.Node) map[ExprForm]int {
+			plain, fs, why, err := ExprFuncs(ns, oldPow, false)
+			if err != nil {
+				t.Fatal(err)
 			}
+			fallback, _, _, err := ExprFuncs(ns, oldPow, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fw.files[fmt.Sprintf("exprs/c%d_plain.gd", c)] = plain
+			fw.files[fmt.Sprintf("exprs/c%d_fallback.gd", c)] = fallback
+			fw.forms = append(fw.forms, fs...)
+			count := map[ExprForm]int{}
+			for i, f := range fs {
+				count[f]++
+				if f == ExprRefused {
+					t.Logf("%s: the backend refuses %s: %s", name, fw.xs[len(fw.xs)-len(fs)+i].Key, why[i])
+				}
+			}
+			return count
 		}
+		count := emit(ci, nodes)
+		chars = append(chars, xChar{name, bc.MugenVersion, bc.IkemenVersion})
+		fw.scs = append(fw.scs, scenarios(name, read, 20))
+		fw.xs = append(fw.xs, litXs...)
+		litCount := emit(ci+1, litNodes)
+		chars = append(chars, xChar{name + " literals", bc.MugenVersion, bc.IkemenVersion})
+		fw.scs = append(fw.scs, scenarios(name+" literals", read, 1))
 		var miss []string
 		for op, n := range missing {
 			miss = append(miss, fmt.Sprintf("%s %d", op, n))
 		}
 		sort.Strings(miss)
-		t.Logf("%s: %d expressions, %d literals, %d with an opcode not ported (%s), %d checked: plain %d, fallback %d, refused %d",
-			name, len(all), literal, len(all)-literal-len(nodes), strings.Join(miss, ", "), len(nodes),
-			count[ExprPlain], count[ExprFallback], count[ExprRefused])
-		chars = append(chars, xChar{name, bc.MugenVersion, bc.IkemenVersion})
-		fw.scs = append(fw.scs, scenarios(name, read, 20))
+		t.Logf("%s: %d expressions, %d literals (%d distinct, run once: plain %d, fallback %d, refused %d), %d with an "+
+			"opcode not ported (%s), %d checked: plain %d, fallback %d, refused %d", name, len(all), literal,
+			len(litNodes), litCount[ExprPlain], litCount[ExprFallback], litCount[ExprRefused],
+			len(all)-literal-len(nodes), strings.Join(miss, ", "), len(nodes), count[ExprPlain], count[ExprFallback],
+			count[ExprRefused])
 	}
 	var names []string
 	for op, n := range census {
@@ -654,10 +673,15 @@ func TestExprsFourWay(t *testing.T) {
 	}
 	// how many distinct results each expression gives over its scenarios: one means the scenarios could not tell
 	// the expression apart from a constant
-	constant, distinct := 0, 0
+	constant, distinct, literals := 0, 0, 0
 	for ei := range fw.xs {
+		n := len(fw.scs[fw.xs[ei].Char])
+		if n == 1 {
+			literals++
+			continue
+		}
 		seen := map[string]bool{}
-		for si := 0; si < len(fw.scs[fw.xs[ei].Char]); si++ {
+		for si := 0; si < n; si++ {
 			seen[fw.ikemen[[2]int{ei, si}]] = true
 		}
 		distinct += len(seen)
@@ -666,7 +690,8 @@ func TestExprsFourWay(t *testing.T) {
 		}
 	}
 	t.Logf("%d expressions on %d runs, %d distinct results; %d expressions give more than one, %d one result on "+
-		"every scenario", len(fw.xs), len(fw.ikemen), distinct, len(fw.xs)-constant, constant)
+		"every scenario; and %d distinct literals, run once each", len(fw.xs)-literals, len(fw.ikemen)-literals,
+		distinct, len(fw.xs)-literals-constant, constant, literals)
 	diffs, refused, plainNaN := fw.godotArms(t, godot, fw.files)
 	t.Logf("left out of the plain and fallback arms: %d runs of the expressions the backend refuses", refused)
 	t.Logf("the plain form differs on %d runs of vgnan, the fixture made to give NaN:", len(plainNaN))

@@ -1,0 +1,303 @@
+; vgexpr's states, written for vibugen. Constants: the same as vgnan's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; The one state: row i stores its expression as var(i) or fvar(i), from 50 up. The rows read var(1) to var(10),
+; fvar(1) to fvar(10), sysvar(1), sysvar(2), sysfvar(1) and sysfvar(2); the := rows store to fvar(41), sysvar(4)
+; and sysfvar(4), which no row reads.
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 1000, row 50: var >= itself]
+type = VarSet
+trigger1 = 1
+v = 50
+value = var(1) >= var(1)
+
+[State 1000, row 51: var > itself]
+type = VarSet
+trigger1 = 1
+v = 51
+value = var(1) > var(1)
+
+[State 1000, row 52: var <= itself]
+type = VarSet
+trigger1 = 1
+v = 52
+value = var(1) <= var(1)
+
+[State 1000, row 53: var < itself]
+type = VarSet
+trigger1 = 1
+v = 53
+value = var(1) < var(1)
+
+[State 1000, row 54: var = itself]
+type = VarSet
+trigger1 = 1
+v = 54
+value = var(1) = var(1)
+
+[State 1000, row 55: var != itself]
+type = VarSet
+trigger1 = 1
+v = 55
+value = var(1) != var(1)
+
+[State 1000, row 56: fvar >= itself]
+type = VarSet
+trigger1 = 1
+v = 56
+value = fvar(1) >= fvar(1)
+
+[State 1000, row 57: fvar > itself]
+type = VarSet
+trigger1 = 1
+v = 57
+value = fvar(1) > fvar(1)
+
+[State 1000, row 58: fvar <= itself]
+type = VarSet
+trigger1 = 1
+v = 58
+value = fvar(1) <= fvar(1)
+
+[State 1000, row 59: fvar < itself]
+type = VarSet
+trigger1 = 1
+v = 59
+value = fvar(1) < fvar(1)
+
+[State 1000, row 60: var >= another var]
+type = VarSet
+trigger1 = 1
+v = 60
+value = var(1) >= var(2)
+
+[State 1000, row 61: fvar >= another fvar]
+type = VarSet
+trigger1 = 1
+v = 61
+value = fvar(1) >= fvar(2)
+
+[State 1000, row 62: an int made float >= itself]
+type = VarSet
+trigger1 = 1
+v = 62
+value = var(1) + 0.0 >= var(1)
+
+[State 1000, row 63: >= on the fallback form]
+type = VarSet
+trigger1 = 1
+v = 63
+value = var(1) + var(2) + var(3) >= var(1) + var(2) + var(3)
+
+[State 1000, row 64: || of a value and its negation]
+type = VarSet
+trigger1 = 1
+v = 64
+value = var(1) || !var(1)
+
+[State 1000, row 65: && of a value and its negation]
+type = VarSet
+trigger1 = 1
+v = 65
+value = var(1) && !var(1)
+
+[State 1000, row 66: ^^ of a value and its negation]
+type = VarSet
+trigger1 = 1
+v = 66
+value = var(1) ^^ !var(1)
+
+[State 1000, row 67: ^^ of a value and itself]
+type = VarSet
+trigger1 = 1
+v = 67
+value = var(1) ^^ var(1)
+
+[State 1000, row 68: || of two values]
+type = VarSet
+trigger1 = 1
+v = 68
+value = var(1) || var(2)
+
+[State 1000, row 69: a float negated]
+type = VarSet
+trigger1 = 1
+fv = 69
+value = -fvar(1)
+
+[State 1000, row 70: a float sum negated]
+type = VarSet
+trigger1 = 1
+fv = 70
+value = -(fvar(1) + fvar(2))
+
+[State 1000, row 71: sysvar read]
+type = VarSet
+trigger1 = 1
+v = 71
+value = sysvar(1) + 1
+
+[State 1000, row 72: sysvar against var]
+type = VarSet
+trigger1 = 1
+v = 72
+value = sysvar(2) - var(2)
+
+[State 1000, row 73: sysfvar read]
+type = VarSet
+trigger1 = 1
+fv = 73
+value = sysfvar(1) * 2
+
+[State 1000, row 74: sysfvar on the fallback form]
+type = VarSet
+trigger1 = 1
+fv = 74
+value = sysfvar(2) + fvar(2) + fvar(3) + fvar(4) + fvar(5)
+
+[State 1000, row 75: := to an fvar]
+type = VarSet
+trigger1 = 1
+fv = 75
+value = fvar(41) := fvar(1) + 1.5
+
+[State 1000, row 76: := to a sysvar]
+type = VarSet
+trigger1 = 1
+v = 76
+value = sysvar(4) := var(1) * 2
+
+[State 1000, row 77: := to a sysfvar]
+type = VarSet
+trigger1 = 1
+fv = 77
+value = sysfvar(4) := fvar(1) / 2
+
+[State 1000, row 78: && over 80 terms (OC_jz)]
+type = VarSet
+trigger1 = 1
+v = 78
+value = var(1) && (var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10))
+
+[State 1000, row 79: || over 80 terms (OC_jnz)]
+type = VarSet
+trigger1 = 1
+v = 79
+value = var(1) || (var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(1) + var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10))
+
+[State 1000, row 80: cond over 60 float terms (OC_jz, OC_jmp)]
+type = VarSet
+trigger1 = 1
+fv = 80
+value = cond(var(1), fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10), -(fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(1) + fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10)))
+
+[State 1000, row 81: a triggerall]
+type = VarSet
+triggerall = var(1) > var(2)
+trigger1 = 1
+v = 81
+value = 1
+
+[State 1000, row 82: range [], the lower end hit]
+type = VarSet
+trigger1 = 1
+v = 82
+value = var(1) = [var(1), var(1) + 1]
+
+[State 1000, row 83: range [], the upper end hit]
+type = VarSet
+trigger1 = 1
+v = 83
+value = var(1) = [var(1) - 1, var(1)]
+
+[State 1000, row 84: range [), the lower end hit]
+type = VarSet
+trigger1 = 1
+v = 84
+value = var(1) = [var(1), var(1) + 1)
+
+[State 1000, row 85: range [), the upper end hit]
+type = VarSet
+trigger1 = 1
+v = 85
+value = var(1) = [var(1) - 1, var(1))
+
+[State 1000, row 86: range (], the lower end hit]
+type = VarSet
+trigger1 = 1
+v = 86
+value = var(1) = (var(1), var(1) + 1]
+
+[State 1000, row 87: range (], the upper end hit]
+type = VarSet
+trigger1 = 1
+v = 87
+value = var(1) = (var(1) - 1, var(1)]
+
+[State 1000, row 88: range (), the lower end hit]
+type = VarSet
+trigger1 = 1
+v = 88
+value = var(1) = (var(1), var(1) + 1)
+
+[State 1000, row 89: range (), the upper end hit]
+type = VarSet
+trigger1 = 1
+v = 89
+value = var(1) = (var(1) - 1, var(1))
