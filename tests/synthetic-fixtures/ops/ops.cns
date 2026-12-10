@@ -1644,3 +1644,303 @@ type = VarSet
 trigger1 = 1
 v = 228
 value = !(enemy(1), cond(1, vel x, 0))
+
+[State 1000, row 229]
+type = VarSet
+trigger1 = 1
+fv = 229
+value = (fvar(301) + 5.6) & 3
+
+[State 1000, row 229 not]
+type = VarSet
+trigger1 = 1
+v = 229
+value = !((fvar(301) + 5.6) & 3)
+
+[State 1000, row 230]
+type = VarSet
+trigger1 = 1
+fv = 230
+value = ((fvar(301) + 5.6) & 3) / 2
+
+[State 1000, row 230 not]
+type = VarSet
+trigger1 = 1
+v = 230
+value = !(((fvar(301) + 5.6) & 3) / 2)
+
+[State 1000, row 231]
+type = VarSet
+trigger1 = 1
+fv = 231
+value = (var(302) * 0 + 1) / 2
+
+[State 1000, row 231 not]
+type = VarSet
+trigger1 = 1
+v = 231
+value = !((var(302) * 0 + 1) / 2)
+
+[State 1000, row 232]
+type = VarSet
+trigger1 = 1
+fv = 232
+value = (fvar(300) * 0 + 1) / 2
+
+[State 1000, row 232 not]
+type = VarSet
+trigger1 = 1
+v = 232
+value = !((fvar(300) * 0 + 1) / 2)
+
+[State 1000, row 233]
+type = VarSet
+trigger1 = 1
+fv = 233
+value = (sysvar(0) * 0 + 1) / 2
+
+[State 1000, row 233 not]
+type = VarSet
+trigger1 = 1
+v = 233
+value = !((sysvar(0) * 0 + 1) / 2)
+
+[State 1000, row 234]
+type = VarSet
+trigger1 = 1
+fv = 234
+value = (sysfvar(0) * 0 + 1) / 2
+
+[State 1000, row 234 not]
+type = VarSet
+trigger1 = 1
+v = 234
+value = !((sysfvar(0) * 0 + 1) / 2)
+
+[State 1000, row 235]
+type = VarSet
+trigger1 = 1
+fv = 235
+value = (projcontacttime(0) * 0 + 1) / 2
+
+[State 1000, row 235 not]
+type = VarSet
+trigger1 = 1
+v = 235
+value = !((projcontacttime(0) * 0 + 1) / 2)
+
+[State 1000, row 236]
+type = VarSet
+trigger1 = 1
+fv = 236
+value = (projguardedtime(0) * 0 + 1) / 2
+
+[State 1000, row 236 not]
+type = VarSet
+trigger1 = 1
+v = 236
+value = !((projguardedtime(0) * 0 + 1) / 2)
+
+[State 1000, row 237]
+type = VarSet
+trigger1 = 1
+fv = 237
+value = (projhittime(0) * 0 + 1) / 2
+
+[State 1000, row 237 not]
+type = VarSet
+trigger1 = 1
+v = 237
+value = !((projhittime(0) * 0 + 1) / 2)
+
+[State 1000, row 238]
+type = VarSet
+trigger1 = 1
+fv = 238
+value = (projcanceltime(0) * 0 + 1) / 2
+
+[State 1000, row 238 not]
+type = VarSet
+trigger1 = 1
+v = 238
+value = !((projcanceltime(0) * 0 + 1) / 2)
+
+[State 1000, row 239]
+type = VarSet
+trigger1 = 1
+fv = 239
+value = (p2bodydist x * 0 + 1) / 2
+
+[State 1000, row 239 not]
+type = VarSet
+trigger1 = 1
+v = 239
+value = !((p2bodydist x * 0 + 1) / 2)
+
+[State 1000, row 240]
+type = VarSet
+trigger1 = 1
+fv = 240
+value = (p2bodydist y * 0 + 1) / 2
+
+[State 1000, row 240 not]
+type = VarSet
+trigger1 = 1
+v = 240
+value = !((p2bodydist y * 0 + 1) / 2)
+
+[State 1000, row 241]
+type = VarSet
+trigger1 = 1
+fv = 241
+value = (const(data.life) * 0 + 1) / 2
+
+[State 1000, row 241 not]
+type = VarSet
+trigger1 = 1
+v = 241
+value = !((const(data.life) * 0 + 1) / 2)
+
+[State 1000, row 242]
+type = VarSet
+trigger1 = 1
+fv = 242
+value = (const(data.fall.defence_mul) * 0 + 1) / 2
+
+[State 1000, row 242 not]
+type = VarSet
+trigger1 = 1
+v = 242
+value = !((const(data.fall.defence_mul) * 0 + 1) / 2)
+
+[State 1000, row 243]
+type = VarSet
+trigger1 = 1
+fv = 243
+value = (gethitvar(animtype) * 0 + 1) / 2
+
+[State 1000, row 243 not]
+type = VarSet
+trigger1 = 1
+v = 243
+value = !((gethitvar(animtype) * 0 + 1) / 2)
+
+[State 1000, row 244]
+type = VarSet
+trigger1 = 1
+fv = 244
+value = (gethitvar(xveladd) * 0 + 1) / 2
+
+[State 1000, row 244 not]
+type = VarSet
+trigger1 = 1
+v = 244
+value = !((gethitvar(xveladd) * 0 + 1) / 2)
+
+[State 1000, row 245]
+type = VarSet
+trigger1 = 1
+fv = 245
+value = (gethitvar(guarded) * 0 + 1) / 2
+
+[State 1000, row 245 not]
+type = VarSet
+trigger1 = 1
+v = 245
+value = !((gethitvar(guarded) * 0 + 1) / 2)
+
+[State 1000, row 246]
+type = VarSet
+trigger1 = 1
+fv = 246
+value = (pos x * 0 + 1) / 2
+
+[State 1000, row 246 not]
+type = VarSet
+trigger1 = 1
+v = 246
+value = !((pos x * 0 + 1) / 2)
+
+[State 1000, row 247]
+type = VarSet
+trigger1 = 1
+fv = 247
+value = (vel x * 0 + 1) / 2
+
+[State 1000, row 247 not]
+type = VarSet
+trigger1 = 1
+v = 247
+value = !((vel x * 0 + 1) / 2)
+
+[State 1000, row 248]
+type = VarSet
+trigger1 = 1
+fv = 248
+value = (hitvel x * 0 + 1) / 2
+
+[State 1000, row 248 not]
+type = VarSet
+trigger1 = 1
+v = 248
+value = !((hitvel x * 0 + 1) / 2)
+
+[State 1000, row 249]
+type = VarSet
+trigger1 = 1
+fv = 249
+value = (screenpos x * 0 + 1) / 2
+
+[State 1000, row 249 not]
+type = VarSet
+trigger1 = 1
+v = 249
+value = !((screenpos x * 0 + 1) / 2)
+
+[State 1000, row 250]
+type = VarSet
+trigger1 = 1
+fv = 250
+value = (camerapos x * 0 + 1) / 2
+
+[State 1000, row 250 not]
+type = VarSet
+trigger1 = 1
+v = 250
+value = !((camerapos x * 0 + 1) / 2)
+
+[State 1000, row 251]
+type = VarSet
+trigger1 = 1
+fv = 251
+value = (p2dist x * 0 + 1) / 2
+
+[State 1000, row 251 not]
+type = VarSet
+trigger1 = 1
+v = 251
+value = !((p2dist x * 0 + 1) / 2)
+
+[State 1000, row 252]
+type = VarSet
+trigger1 = 1
+fv = 252
+value = (rootdist x * 0 + 1) / 2
+
+[State 1000, row 252 not]
+type = VarSet
+trigger1 = 1
+v = 252
+value = !((rootdist x * 0 + 1) / 2)
+
+[State 1000, row 253]
+type = VarSet
+trigger1 = 1
+fv = 253
+value = (parentdist x * 0 + 1) / 2
+
+[State 1000, row 253 not]
+type = VarSet
+trigger1 = 1
+v = 253
+value = !((parentdist x * 0 + 1) / 2)

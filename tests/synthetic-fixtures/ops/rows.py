@@ -149,6 +149,30 @@ row('enemy, vel x', 1, 3, group='redirect control')
 row('enemy(1), abs(vel x)', UNDEF, group='redirect')
 row('enemy(1), cond(1, vel x, 0)', UNDEF, group='redirect')
 
+# 10. Added after the first run (the orchestrator's review of step 3c). The bitwise operators convert both operands
+# with ToI and always take the int path: (5.6 + 0.1) & 3 is 5 & 3 = 1, and dividing it by 2 divides ints.
+row('(fvar(301) + 5.6) & 3', 1, group='bitwise type')
+row('((fvar(301) + 5.6) & 3) / 2', 0, group='bitwise type')
+
+# 11. Result types: (T * 0 + 1) / 2 is 0.5 when T is a float, and 0 when it is an int, a bool or undefined (the int
+# path). One row for each trigger the generator could not type at first, and one for each type of argument of each
+# trigger keyed by an argument. From the interpreter's pushes (scope-table.md):
+#   var, sysvar: int; fvar, sysfvar: float (varGet and the like return BytecodeInt or BytecodeFloat);
+#   ProjContactTime and the like: int, or undefined (projTimeTrigger); P2BodyDist x and y: float, P2 exists here;
+#   Const: data.life int, data.fall.defence_mul float; GetHitVar: animtype int, xveladd float, guarded bool;
+#   Pos, Vel, HitVel, ScreenPos, CameraPos, P2Dist x: float;
+#   RootDist and ParentDist x: undefined for a player that is not a helper (root() and parent() give nil), so these two
+#   rows give 0 and show only that; their float type needs a helper.
+for expr, v in [
+        ('var(302)', 0), ('fvar(300)', 0.5), ('sysvar(0)', 0), ('sysfvar(0)', 0.5),
+        ('projcontacttime(0)', 0), ('projguardedtime(0)', 0), ('projhittime(0)', 0), ('projcanceltime(0)', 0),
+        ('p2bodydist x', 0.5), ('p2bodydist y', 0.5),
+        ('const(data.life)', 0), ('const(data.fall.defence_mul)', 0.5),
+        ('gethitvar(animtype)', 0), ('gethitvar(xveladd)', 0.5), ('gethitvar(guarded)', 0),
+        ('pos x', 0.5), ('vel x', 0.5), ('hitvel x', 0.5), ('screenpos x', 0.5), ('camerapos x', 0.5),
+        ('p2dist x', 0.5), ('rootdist x', 0), ('parentdist x', 0)]:
+    row(f'({expr} * 0 + 1) / 2', v, group='result type')
+
 # Variables read besides the rows: the set-up values and the evaluation rows' assignments.
 EXTRA = [('f300', 16777216), ('f301', f32(0.1)), ('302', 2147483647), ('303', 9), ('304', 0)]
 

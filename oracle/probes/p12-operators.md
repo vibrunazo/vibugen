@@ -295,3 +295,54 @@ What follows for the IR (step 3c), run for these cases:
   third argument in both.
 - After a redirect, every MUGEN function but `cond` reads its arguments in the caller. `cond` reads them in the
   redirect's target. Either way, a target that does not exist makes the whole redirected term undefined.
+
+## Added rows, expected before their run
+
+Added after the review of step 3c, as rows 229 to 253 of the same fixture, with the same command. All read in IKEMEN GO's
+source at v1.0.0.
+
+- **The bitwise operators always take the int path** (`and`, `or`, `xor` are `SetI(ToI op ToI)`). `(fvar(301) + 5.6)
+  & 3` is `5 & 3` = 1, and dividing it by 2 divides ints: 0, where a float would give 0.5.
+- **Result types.** `(T * 0 + 1) / 2` is 0.5 when `T` is a float, and 0 when it is an int, a bool or undefined (the int
+  path). There is one row for each trigger the generator could not type at first: the four variables, the four
+  `Proj*Time` and `P2BodyDist`. There is also one row for each type of argument of each trigger keyed by an argument:
+  `Const`, `GetHitVar`, the positions, velocities and distances. The types are the interpreter's pushes, as
+  `scope-table.md` gives them:
+  - `var` and `sysvar` are ints; `fvar` and `sysfvar` are floats;
+  - `ProjContactTime` and the like are ints, or undefined;
+  - `P2BodyDist x` and `y` are floats here, because P2 exists;
+  - `Const(data.life)` is an int and `Const(data.fall.defence_mul)` a float;
+  - `GetHitVar(animtype)` is an int, `(xveladd)` a float and `(guarded)` a bool;
+  - `Pos`, `Vel`, `HitVel`, `ScreenPos`, `CameraPos` and `P2Dist x` are floats.
+- **`RootDist x` and `ParentDist x`** are undefined for a player that is not a helper (`root()` and `parent()` give
+  nil). So their rows give 0 and show only that; their float type needs a helper, which this fixture does not have.
+
+The decoder shows all 25 rows compiled to trees that run, none folded.
+
+| Row | Group | Expression | P1 | P2 (if not the same) |
+|---|---|---|---|---|
+| 229 | bitwise type | `(fvar(301) + 5.6) & 3` | 1 |  |
+| 230 | bitwise type | `((fvar(301) + 5.6) & 3) / 2` | 0 |  |
+| 231 | result type | `(var(302) * 0 + 1) / 2` | 0 |  |
+| 232 | result type | `(fvar(300) * 0 + 1) / 2` | 0.5 |  |
+| 233 | result type | `(sysvar(0) * 0 + 1) / 2` | 0 |  |
+| 234 | result type | `(sysfvar(0) * 0 + 1) / 2` | 0.5 |  |
+| 235 | result type | `(projcontacttime(0) * 0 + 1) / 2` | 0 |  |
+| 236 | result type | `(projguardedtime(0) * 0 + 1) / 2` | 0 |  |
+| 237 | result type | `(projhittime(0) * 0 + 1) / 2` | 0 |  |
+| 238 | result type | `(projcanceltime(0) * 0 + 1) / 2` | 0 |  |
+| 239 | result type | `(p2bodydist x * 0 + 1) / 2` | 0.5 |  |
+| 240 | result type | `(p2bodydist y * 0 + 1) / 2` | 0.5 |  |
+| 241 | result type | `(const(data.life) * 0 + 1) / 2` | 0 |  |
+| 242 | result type | `(const(data.fall.defence_mul) * 0 + 1) / 2` | 0.5 |  |
+| 243 | result type | `(gethitvar(animtype) * 0 + 1) / 2` | 0 |  |
+| 244 | result type | `(gethitvar(xveladd) * 0 + 1) / 2` | 0.5 |  |
+| 245 | result type | `(gethitvar(guarded) * 0 + 1) / 2` | 0 |  |
+| 246 | result type | `(pos x * 0 + 1) / 2` | 0.5 |  |
+| 247 | result type | `(vel x * 0 + 1) / 2` | 0.5 |  |
+| 248 | result type | `(hitvel x * 0 + 1) / 2` | 0.5 |  |
+| 249 | result type | `(screenpos x * 0 + 1) / 2` | 0.5 |  |
+| 250 | result type | `(camerapos x * 0 + 1) / 2` | 0.5 |  |
+| 251 | result type | `(p2dist x * 0 + 1) / 2` | 0.5 |  |
+| 252 | result type | `(rootdist x * 0 + 1) / 2` | 0 |  |
+| 253 | result type | `(parentdist x * 0 + 1) / 2` | 0 |  |
