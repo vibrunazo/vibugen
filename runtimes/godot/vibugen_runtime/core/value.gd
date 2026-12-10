@@ -32,9 +32,6 @@ class BV:
 	func copy() -> BV:
 		return BV.new(vtype, value)
 
-	func is_none() -> bool:
-		return vtype == VT_NONE
-
 	func is_undefined() -> bool:
 		return vtype == VT_UNDEFINED or is_nan(value)
 

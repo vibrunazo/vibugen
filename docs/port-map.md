@@ -11,7 +11,8 @@ Not IKEMEN GO's functions, but the Go semantics every ported function relies on:
 wrapping (`i32`), Go's `int32(f)` conversion on amd64 (`i32_of`), and the bit and hex helpers the harness reads and
 writes with. Checked through every operator case below. `go_sin` and `go_cos` are a port of Go's `math.Sin` and
 `math.Cos` (`src/math/sin.go`, `trig_reduce.go`, and `math/bits`' `Mul64`, `Add64` and `LeadingZeros64`), under Go's
-BSD licence; checked by `harness/run.sh <work> math`: 0 of 10 million float32 results differ from Go's.
+BSD licence; checked by `harness/run.sh <work> math`: 0 of 10 million float32 results differ from Go's. Its arguments
+stay within ±1e4, so the reduction both use for |x| at least 2^29 (`_trig_reduce`) is not checked.
 
 ## IKEMEN GO's functions
 
@@ -19,7 +20,6 @@ BSD licence; checked by `harness/run.sh <work> math`: 0 of 10 million float32 re
 |---|---|---|---|---|
 | `core/value.gd` | the value types `VT_NONE` to `VT_UNDEFINED` | `ValueType` | bytecode.go 75-83 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `BV` | `BytecodeValue` | bytecode.go 1086-1089 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV.is_none` | `BytecodeValue.IsNone` | bytecode.go 1091-1093 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `BV.is_undefined` | `BytecodeValue.IsUndefined` | bytecode.go 1095-1097 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `BV.to_f` | `BytecodeValue.ToF` | bytecode.go 1099-1105 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `BV.to_i` | `BytecodeValue.ToI` | bytecode.go 1107-1112 | the harness, `ops`: 0 of 811,638 cases differ |
@@ -44,8 +44,8 @@ BSD licence; checked by `harness/run.sh <work> math`: 0 of 10 million float32 re
 | `core/value.gd` | `bland`, `blxor`, `blor` | `BytecodeExp.bland`, `.blxor`, `.blor` | bytecode.go 1644-1675 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `abs_` | `BytecodeExp.abs`; `Abs` | bytecode.go 1677-1686; common.go 121-126 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `exp_`, `ln`, `log_` | `BytecodeExp.exp`, `.ln`, `.log` | bytecode.go 1688-1718 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `cos_`, `sin_`, `tan_`, `acos_`, `asin_`, `atan_` | `BytecodeExp.cos` to `.atan` | bytecode.go 1720-1760 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `floor_`, `ceil_` | `BytecodeExp.floor`, `.ceil` | bytecode.go 1762-1788 | the harness, `ops`: 0 of 811,638 cases differ |
+| `core/value.gd` | `cos_`, `sin_`, `tan_`, `acos_`, `asin_`, `atan_` | `BytecodeExp.cos` to `.atan` | bytecode.go 1720-1760 | the harness, `ops`: 0 of 811,638 cases differ. **Equivalent** (sweep), read: the undefined guards. An undefined value holds NaN, which each function turns back into undefined; they would differ only on a float holding NaN, which no route makes |
+| `core/value.gd` | `floor_`, `ceil_` | `BytecodeExp.floor`, `.ceil` | bytecode.go 1762-1788 | the harness, `ops`: 0 of 811,638 cases differ. **Equivalent** (sweep), read: the undefined guard and the NaN check after it, as for `cos_` |
 | `core/value.gd` | `is_float_op` | the type test each operator inlines, `Min` | common.go 68-75 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/entity.gd` | `hit_pause` | `Char.hitPause` | char.go 9281-9283 | the ops trace (`TestOpsTrace`, ticks 140 to 169) |
 | `core/entity.gd` | `set_facing` | `Char.setFacing` | char.go 8263-8270 | the ops trace (`TestOpsTrace`, ticks 140 to 169). **Unchecked** (sweep): no line; facing never flips in ops (p1facing is always 0) |
@@ -65,13 +65,49 @@ BSD licence; checked by `harness/run.sh <work> math`: 0 of 10 million float32 re
 | `controllers/state_def.gd` | `set_ctrl` | `Char.setCtrl` | char.go 4785-4791 | the ops trace (`TestOpsTrace`, ticks 140 to 169) (E's control). **unchecked** (sweep): ctrl is 0 before and after the change |
 | `controllers/state_def.gd` | `change_anim` | `Char.changeAnim`, in part: the number and the first element | char.go 4690-4716 | not checked: the runtime has no animation data, and a step-3 trace does not compare the animation |
 | `controllers/state_def.gd` | `reset_hit_def` | `hitDef.reset` and the guard distances, from `stateDef.Run` | bytecode.go 4902-4911 | not ported: no HitDef exists before hits are ported, and nothing a step-3 trace compares reads one |
+| `vm/exp.gd` | `push`, `push_i`, `push_f`, `pop`, `top`, `set_top`; `undefined` | `BytecodeStack.Push`, `.PushI`, `.PushF`, `.Pop`, `.Top`, an assignment to `*Top()`; `BytecodeUndefined` | bytecode.go 1186-1239; 1163-1165 | the ops trace, interpreter form (`TestOpsTrace`); the four-way check (`TestExprsFourWay`): 20,600 runs, 0 differ. **Unchecked** (sweep): `push_f` of a NaN (no checked run pushes one: no literal is NaN, and the velocities and constants read are finite) |
+| `vm/exp.gd` | the `OC_dup` and `OC_swap` cases, and `core/value.gd`'s `BV.copy`, which only Dup calls | `BytecodeStack.Dup`, `.Swap` | bytecode.go 1233-1239 | not run: no expression of the fixtures or Bola compiles to either |
+| `vm/exp.gd` | `_jump_to_next` | `BytecodeExp.JumpToNext` | bytecode.go 1342-1344 | the ops trace, interpreter form (`TestOpsTrace`); the four-way check (`TestExprsFourWay`): 20,600 runs, 0 differ |
+| `vm/exp.gd` | `eval_i`, `eval_f`, `eval_b` | `BytecodeExp.evalI`, `.evalF`, `.evalB` | bytecode.go 4427-4441 | the ops trace, interpreter form (`TestOpsTrace`); the four-way check (`TestExprsFourWay`): 20,600 runs, 0 differ |
+| `vm/exp.gd` | `run` | `BytecodeExp.run`, for the opcodes `vm/exp.gd` dispatches on; any other opcode stops the run | bytecode.go 1894-2396 | the ops trace, interpreter form (`TestOpsTrace`); the four-way check (`TestExprsFourWay`): 20,600 runs, 0 differ; probe 28 (`TestNonFiniteProbe`). **Unchecked** (sweep): the 32-bit jumps `OC_jz`, `OC_jnz` and `OC_jmp` (no checked expression branches past 255 bytes; the 8-bit jumps are checked), `OC_sysvar` (its only reads, ops lines 1700 and 1706, multiply it by 0), and the stop for an opcode not ported (no checked expression has one, by choice) |
+| `vm/exp.gd` | `var_get` | `Char.varGet`, `.fvarGet`, `.sysVarGet`, `.sysFvarGet` | char.go 8010-8062 | the ops trace, interpreter form (`TestOpsTrace`); the four-way check (`TestExprsFourWay`): 20,600 runs, 0 differ. **Unchecked** (sweep): a negative index, and a stored NaN read back (probe 28 stores one, and only the trace's V line reads it) |
+| `vm/exp.gd` | `var_set` | `Char.varSet`, `.fvarSet`, `.sysVarSet`, `.sysFvarSet`, `.varAdd`, `.fvarAdd`, `.sysVarAdd`, `.sysFvarAdd` | char.go 8104-8198 | the ops trace, interpreter form (`TestOpsTrace`); the four-way check (`TestExprsFourWay`): 20,600 runs, 0 differ; probe 28 (`TestNonFiniteProbe`): the NaN `fvarAdd` stores. **Unchecked** (sweep): a negative index, an int add to a variable already set (no checked VarAdd adds to an int), and the value a store gives back for a NaN (only a `:=` reads it, and none stores a float) |
+| `vm/exp.gd` | `_run_st` | `BytecodeExp.run_st` | bytecode.go 2398-2439 | the ops trace, interpreter form (`TestOpsTrace`); the four-way check (`TestExprsFourWay`): 20,600 runs, 0 differ. **Unchecked** (sweep): every store but `var(n) :=` (no expression of the fixtures or Bola stores to an fvar or a sysvar, or adds, with `:=`), and the stop |
+| `vm/exp.gd` | `_run_const` | `BytecodeExp.run_const`, two of its constants: `data.life` and `data.fall.defence_mul`; any other stops the run | bytecode.go 2441-2971 | the ops trace, interpreter form (`TestOpsTrace`); the four-way check (`TestExprsFourWay`): 20,600 runs, 0 differ. **Unchecked** (sweep): the stop |
+| `vm/block.gd` | `run_state` | `StateBytecode.run` | bytecode.go 15558-15571 | the ops trace, interpreter form (`TestOpsTrace`); probe 28 (`TestNonFiniteProbe`). **Unchecked** (sweep): the old-power flag (every traced state has the same), which counters a state uses (none is read: no block is persistent), the empty-stack check, and the result (only the loop that runs a change from the current state at once reads it, and ops has none) |
+| `vm/block.gd` | `run_block` | `StateBlock.Run`, without loops and else blocks (CNS has none) and without the check for a block that changed state in a hit pause (only a change in a hit pause, which stops the run, arms it) | bytecode.go 4575-4732 | the ops trace, interpreter form (`TestOpsTrace`); probe 28 (`TestNonFiniteProbe`). **Unchecked** (sweep): every way a block does not run or stops early: a false trigger (the only one a traced fixture has, state -1's in ops and vgnan, guards a ChangeState into state 1000, which is already running: running it anyway changes nothing a trace compares), persistence, `ignorehitpause` in a hit pause, and the stop after a controller that changed the state |
+| `vm/controllers.gd` | `parse_params` | `StateControllerBase.run`, its walk of the packed parameters | bytecode.go 4818-4839 | the ops trace, interpreter form (`TestOpsTrace`) |
+| `vm/controllers.gd` | `_redirected` | `getRedirectedChar`: a redirectid stops the run | bytecode.go 4858-4874 | not run: no controller of ops or vgnan has a redirectid |
+| `vm/controllers.gd` | `_var_set` | `varSet.Run`; `Char.cnsVarSet`, sctrltype 0 and 1 (a parent's or root's variable stops the run) | bytecode.go 9626-9656; char.go 8064-8102 | the ops trace, interpreter form (`TestOpsTrace`); probe 28 (`TestNonFiniteProbe`): VarAdd. **Unchecked** (sweep): the stop for sctrltype 2 to 5, a varType outside 0 to 3 |
+| `vm/controllers.gd` | `_vel_set` | `velSet.Run` | bytecode.go 5858-5878 | the ops trace, interpreter form (`TestOpsTrace`). **Unchecked** (sweep): y and z (ops's one VelSet sets x) |
+| `vm/controllers.gd` | `_change_state` | `changeState.Run`, value and continue (anim, ctrl, readplayerid stop the run) | bytecode.go 5196-5222 | the ops trace, interpreter form (`TestOpsTrace`). **Unchecked** (sweep): continue, and whether the change stops the block (nothing follows it), and the stop |
+| `vm/controllers.gd` | `enter` | `stateDef.Run` | bytecode.go 4891-4942 | the ops trace, interpreter form (`TestOpsTrace`). **Unchecked** (sweep): as for `state_change_2`'s call to the entry: the old-power flag, the persist flags, juggle, velset (state 1000's `velset = 0, 0` is the seed's velocity), anim, ctrl (the seed's), and the stops |
+
+`vm/opcodes.gd` holds IKEMEN GO's opcode values and the parameter ids of the four controllers the interpreter runs. It
+is written by `compiler/backend-godot` (`VMTables`) from the cut compiler's own tables, and `TestVMTables` keeps it
+equal to them. Each of its 981 names occurs in `bytecode.go` as IKEMEN GO spells it, case included; that was checked
+once, by search, when the table was made. `vm/char_vm.gd`, which reads a character's compiled bytes into the
+registry, is vibugen's own.
 
 ## What no test catches yet
 
-A statement-deletion sweep (`runtimes/godot/harness/sweep.py`, run at d79f92d) changed one line of the runtime's step-3
-files at a time (a statement to `pass`, a condition to `false`, a field's default) and ran the ops trace comparison and
-the harness's Char cases on each: 168 mutants, 61 caught (27 by the trace alone, 22 by the Char cases alone, 12 by
-both), 107 caught by nothing. Of those, 13 are stops for branches not ported (with their conditions), 26 are field
-defaults the seed overwrites or nothing reads, and the rest is logic ops never exercises; the rows above say which as
-"unchecked". A row stays unchecked until a fixture reads what it does. The sweep does not change `return` lines or
-local declarations.
+A mutation sweep (`runtimes/godot/harness/sweep.py`) changes one line of the runtime at a time and runs the checks on
+each, cheapest first, stopping at the first that catches it: the trace tests (`TestOpsTrace` in its three forms, and
+`TestNonFiniteProbe`), the harness's Char cases, the four-way check (`TestExprsFourWay`, without its plants), and the
+harness's operator cases. A statement becomes `pass`, a condition `false`, a field's default changes, and a `return`
+changes by its function's type: a bool is negated, a number gets 1 added, an object becomes null. Local declarations are
+not changed. Every file of `vibugen_runtime` is swept but `vm/opcodes.gd`, which `TestVMTables` checks.
+
+Run on the runtime of the commit "Probe 28: floats that are not finite, on the oracle and in the three forms": 650
+mutants, 391 caught (first by the trace tests 294, the Char cases 30, the four-way check 23, the operator cases 44), 259
+caught by nothing. 105 of the mutants were `return`s, and 47 of those were caught by nothing. The sweep runs neither the
+math check nor `TestFloatLiterals`: `Support.NEG_ZERO` made 1.0, which the sweep misses, fails `TestFloatLiterals`
+(planted by hand once). `BV.is_none` and `exp.gd`'s `push_b`, which had no caller, were removed after the run.
+
+The 259 are stops for branches not ported, with their conditions; field defaults the seed overwrites or nothing reads;
+equivalent mutants (the run order's keys plus 1 keep their order, Go's NaN plus 1 is NaN, the undefined guards above);
+the reduction `go_sin` and `go_cos` use for |x| at least 2^29 (`_trig_reduce` and its 64-bit helpers), which no check
+reaches, the math check's arguments staying within ±1e4; and logic no fixture exercises, which the rows above name as
+"unchecked". The largest gap is the interpreter's `run_block`: no traced fixture has a false trigger whose controller
+would change what a trace compares, a persistent block, or a controller after a change of state. A row stays unchecked
+until a fixture reads what it does.

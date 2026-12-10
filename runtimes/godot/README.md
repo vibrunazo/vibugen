@@ -16,15 +16,20 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `vibugen_runtime/core/redirect.gd` | The entities a redirect names: `enemy(n)` so far |
 | `vibugen_runtime/core/unported.gd` | Where a run meets a branch of IKEMEN GO's code not ported yet: it stops there, by name |
 | `vibugen_runtime/controllers/state_def.gd` | What a Statedef's parameters do when its state is entered |
+| `vibugen_runtime/vm/exp.gd`, `block.gd`, `controllers.gd` | IKEMEN GO's bytecode interpreter, ported: an expression's run, a state's blocks, and the controllers it runs so far, on the bytes IKEMEN GO's compiler emitted (plan 4.1's second check, and the benchmark's third arm) |
+| `vibugen_runtime/vm/opcodes.gd` | IKEMEN GO's opcode values and parameter ids, generated from the cut compiler's tables (`compiler/backend-godot`, `VMTables`) |
+| `vibugen_runtime/vm/char_vm.gd` | A character's compiled bytes (`chars/<name>/bytecode.json`) read into the same registry the generated states give |
 | `vibugen_runtime/LICENCE-IKEMEN-GO.txt`, `LICENCE-Go.txt` | The notices the runtime carries into every game built with it |
 | `harness/char_adapter.gd` | The Char ports' side of the runner: `posUpdate`, `enemy`, `isEnemyOf`, the run order |
-| `harness/trace_run.gd` | Runs a compiled character from a seed in an oracle trace and writes the runtime's own trace (`compiler/backend-godot`, `TestOpsTrace`) |
+| `harness/trace_run.gd` | Runs a compiled character from a seed in an oracle trace and writes the runtime's own trace (`compiler/backend-godot`, `TestOpsTrace`, `TestNonFiniteProbe`); `vm` runs the interpreter on the character's compiled bytes |
+| `harness/exprs_run.gd` | The Godot arms of the four-way expression check (`compiler/backend-godot`, `TestExprsFourWay`): the interpreter, the plain form and the fallback form on the same expressions and scenarios as IKEMEN GO's own run (`oracle/exprs`) |
 | `harness/oracle/` | The oracle, a Go program: IKEMEN GO's functions copied verbatim by line range (with IKEMEN GO's notice beside them), the stubs they reach, the seeded cases, and the bit-for-bit comparison |
 | `harness/runner.gd`, `harness/value_adapter.gd` | Run a port on the oracle's cases in headless Godot and write its results in the oracle's format |
 | `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|math]` |
 | `harness/mathcheck.gd` | Godot's math functions and the ported Go sine and cosine against Go's, on the 10 million arguments `oracle -math` writes |
 | `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
 | `harness/unscanned.sh`, `harness/load_all.gd` | Every runtime script loaded in a project the editor has never scanned |
+| `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the trace tests, the Char cases, the four-way check and the operator cases, cheapest first (its last run is in `docs/port-map.md`) |
 
 Go (cgo off) and Godot 4.7 (`godot` on `PATH`, or `GODOT`) run them.
 

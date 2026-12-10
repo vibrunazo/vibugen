@@ -33,10 +33,6 @@ static func push_f(f: float) -> void:
 	stack.append(v)
 
 
-static func push_b(b: bool) -> void:
-	stack.append(Value.BV.new(Value.VT_BOOL, 1.0 if b else 0.0))
-
-
 static func undefined() -> Value.BV:
 	var v := Value.BV.new()
 	v.set_undefined()

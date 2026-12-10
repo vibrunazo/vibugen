@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# The full local run, for each report's final run (Milestone 1a step 4 on): every test with every input it can be
+# given, under VG_REQUIRE=1, so a check that cannot run fails instead of skipping. Written for vibugen.
+#
+#   tests/full-run.sh <IKEMEN GO v1.0.0 release folder> <IKEMEN GO source at v1.0.0> <scratch folder>
+#
+# Needs Go on PATH, Python, Git Bash's tools, and GODOT, a Godot 4.7 console binary. In the scratch folder it makes:
+#   the expression driver (oracle/exprs/build.sh), for TestExprsFourWay;
+#   a fresh headless run of probe 12 (VG_P12_TRACE), for TestOpsStoredTrace;
+#   probe 27's four stock runs (VG_ORACLE_RUN, VG_CONST_TRACES), for the cns package's oracle tests;
+# then runs the compiler's tests, the harness's oracle tests (VG_IKEMEN_SRC), the harness's three kinds of cases, the
+# load of every runtime script in a project the editor never scanned, and the cut's reproduction, and checks that the
+# trace binary is still the one every pin names.
+set -euo pipefail
+export CGO_ENABLED=0 GOEXPERIMENT=arenas VG_REQUIRE=1
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+REL="$(cd "$1" && pwd)"; SRC="$(cd "$2" && pwd)"; WORK="$(mkdir -p "$3" && cd "$3" && pwd)"
+: "${GODOT:?GODOT must name a Godot 4.7 console binary}"
+cd "$REPO"
+step() { printf '\n== %s\n' "$*"; }
+
+step "the trace binary"
+hash="$(sha256sum spikes/s2/headless/headless.exe | cut -c1-16)"
+echo "spikes/s2/headless/headless.exe $hash"
+[ "$hash" = 62b925ec57ee62ac ] || { echo "not the binary the pins name (62b925ec57ee62ac)" >&2; exit 1; }
+
+step "the expression driver"
+bash oracle/exprs/build.sh "$WORK/exprs"
+export VG_EXPRS_DRIVER="$WORK/exprs/exprs.exe"
+
+step "probe 12, headless"
+rm -rf "$WORK/run12" "$WORK/out12"
+VG_CHARS=tests/synthetic-fixtures/ops VG_ENGINE=spikes/s2/headless/headless.exe \
+  bash oracle/run.sh "$REL" "$WORK/run12" oracle/probes/p12.input "$WORK/out12" \
+  -p1 ops/ops.def -p2 ops/ops.def -vgvars "$(python tests/synthetic-fixtures/ops/rows.py vars)"
+export VG_P12_TRACE="$WORK/out12/p12.trace"
+
+step "probe 27, stock"
+rm -rf "$WORK/run27" "$WORK/out27"
+vars="$(tr -d '\n' < tests/synthetic-fixtures/vgconst/vgconst.vars)"
+for r in "a vgconst/vgconst.def vgconst/vgconst-empty.def" "b vgconst/vgconst-empty640.def vgconst/vgconst-old.def" \
+         "c vgconst/vgconst-bola.def vgconst/vgconst-empty.def" "d vgconst/vgconst-lang.def vgconst/vgconst-empty.def"; do
+  set -- $r
+  VG_CHARS=tests/synthetic-fixtures/vgconst bash oracle/run.sh "$REL" "$WORK/run27" "oracle/probes/p27$1.input" \
+    "$WORK/out27" -p1 "$2" -p2 "$3" -vgvars "$vars"
+done
+export VG_ORACLE_RUN="$WORK/run27" VG_CONST_TRACES="$WORK/out27"
+
+step "the compiler's tests"
+( cd compiler && go test -vet=off -count=1 ./... )
+
+step "the harness's oracle tests"
+( cd runtimes/godot/harness/oracle && VG_IKEMEN_SRC="$SRC/src" go test -count=1 ./... )
+
+step "the harness's cases"
+for kind in ops char math; do
+  bash runtimes/godot/harness/run.sh "$WORK/harness" "$kind"
+done
+
+step "the runtime in a project the editor never scanned"
+bash runtimes/godot/harness/unscanned.sh "$WORK/unscanned"
+
+step "the cut"
+bash compiler/cns/cut/cut.sh "$SRC" "$WORK/cut" | tail -3
+if [ -n "$(git status --porcelain compiler/cns tests/synthetic-fixtures)" ]; then
+  git status --short compiler/cns tests/synthetic-fixtures
+  echo "the cut or a fixture's writer changed files in the repository" >&2
+  exit 1
+fi
+
+step "done: every check ran, under VG_REQUIRE=1"

@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """Which runtime lines does no test catch? A statement-deletion sweep, written for vibugen.
 
-Each mutant changes one line of the runtime's files that step 3 ported (world, state_runner, entity, redirect,
-state_def, char_data): a statement becomes pass, an if, elif or while condition becomes false, a bool field's default
-flips and a number field's default changes. Each mutant runs against the two checks that cover the runtime: the ops
-trace comparison (compiler/backend-godot, TestOpsTrace, plain and fallback forms) and the harness's Char cases
-(run.sh <work> char). A mutant neither catches is a line nothing checks yet.
+Each mutant changes one line of the runtime's GDScript files (every one but the generated opcode table): a statement
+becomes pass, an if, elif or while condition becomes false, a bool field's default flips, a number field's default
+changes, and a return's value changes as its function's type allows (a bool is negated, a number gets 1 added, an
+object becomes null, a bare return becomes pass). Each mutant runs against the checks that cover the runtime, cheapest
+first, and stops at the first that catches it:
+  trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms) and probe 28 (TestNonFiniteProbe);
+  char: the harness's Char cases (run.sh <work> char);
+  fourway: the four-way expression check (TestExprsFourWay, without its plants);
+  ops: the harness's operator cases (run.sh <work> ops).
+A mutant none catches is a line nothing checks yet.
 
     python runtimes/godot/harness/sweep.py <work folder>
 
-Needs Go (cgo off, GOEXPERIMENT=arenas for the compiler) and GODOT, a Godot 4.7 console binary. Slow: a few seconds a
-mutant. It writes <work>/sweep.md, one row per mutant, and prints the ones nothing caught.
+Needs Go (cgo off, GOEXPERIMENT=arenas for the compiler), GODOT, a Godot 4.7 console binary, and VG_EXPRS_DRIVER, the
+expression driver oracle/exprs/build.sh builds. Slow: up to twenty seconds a mutant. It writes <work>/sweep.md, one
+row per mutant, and prints the ones nothing caught.
 """
 import os
 import re
@@ -21,10 +27,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 GODOT_ROOT = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(GODOT_ROOT))
-FILES = ['vibugen_runtime/core/world.gd', 'vibugen_runtime/core/state_runner.gd', 'vibugen_runtime/core/entity.gd',
-         'vibugen_runtime/core/redirect.gd', 'vibugen_runtime/controllers/state_def.gd',
-         'vibugen_runtime/core/char_data.gd']
+FILES = sorted(os.path.relpath(os.path.join(d, f), GODOT_ROOT).replace(os.sep, '/')
+               for d, _, fs in os.walk(os.path.join(GODOT_ROOT, 'vibugen_runtime')) for f in fs
+               if f.endswith('.gd') and f != 'opcodes.gd')
 SKIP = re.compile(r'^\s*(#|$|func |static func |else:|extends |class_name |const |var \w+ *(:=|:|=)|return\b|for |match |pass\b)')
+FUNC = re.compile(r'^\s*(static )?func \w+\(.*\)\s*(-> *([\w.]+))?\s*:')
 TIMEOUT = 180
 
 
@@ -33,11 +40,21 @@ def mutants(path):
     lines = open(path, encoding='utf-8').read().split('\n')
     depth = 0
     out = []
+    ret = 'void'
     for i, l in enumerate(lines):
         start_depth = depth
         depth += l.count('(') + l.count('[') + l.count('{') - l.count(')') - l.count(']') - l.count('}')
         s = l.strip()
         indent = l[:len(l) - len(l.lstrip())]
+        f = FUNC.match(l)
+        if f:
+            ret = f.group(3) or 'void'
+        m = re.match(r'^return\b ?(.*)$', s)
+        if m and start_depth == 0 and depth == 0:
+            new = returned(ret, m.group(1).split(' #')[0].strip())
+            if new is not None:
+                out.append((i + 1, l, indent + new))
+            continue
         m = re.match(r'^var (\w+) := (true|false|-?\d+(\.\d+)?)\s*(#.*)?$', l)
         if m:  # a field's default
             v = m.group(2)
@@ -56,6 +73,25 @@ def mutants(path):
             continue  # part of a longer statement, or a block header
         out.append((i + 1, l, indent + 'pass'))
     return out
+
+
+def returned(ret, x):
+    """A return statement that gives another value than return x, in a function returning ret; None for none."""
+    if x == '':
+        return 'pass'  # the function goes on past where it returned
+    if x in ('true', 'false'):
+        return 'return ' + {'true': 'false', 'false': 'true'}[x]
+    if ret == 'bool':
+        return f'return not ({x})'
+    if ret == 'int':
+        return f'return ({x}) + 1'
+    if ret == 'float':
+        return f'return ({x}) + 1.0'
+    if ret == 'String':
+        return 'return "x"' if x != '"x"' else 'return ""'
+    if ret in ('Array', 'Dictionary', 'PackedByteArray', 'void'):
+        return None
+    return 'return null' if x != 'null' else None
 
 
 def run(cmd, cwd, env=None):
@@ -78,21 +114,36 @@ def main():
     assert run([oracle, '-gen', work], work)[0] == 0
     assert run(['go', 'test', '-c', '-o', test, './backend-godot'], os.path.join(REPO, 'compiler'), env)[0] == 0
     rt = os.path.join(work, 'rt')
+    tenv = dict(env, VG_RUNTIME_SRC=os.path.join(rt, 'vibugen_runtime'))
 
-    def check(label):
-        """Runs both checks on the runtime copy in rt: (trace caught, char caught)."""
-        res = os.path.join(work, 'char.results')
+    def harness(kind, adapter):
+        res = os.path.join(work, kind + '.results')
         if os.path.exists(res):
             os.remove(res)
         code, _ = run([godot, '--headless', '--quit-after', '2', '--path', rt, '-s', 'harness/runner.gd', '--',
-                       'res://harness/char_adapter.gd', 'char', os.path.join(work, 'char.cases'), res], work)
-        char = code == 'timeout' or not os.path.exists(res) or \
-            run([oracle, '-compare', os.path.join(work, 'char.expected'), res], work)[0] != 0
-        code, out = run([test, '-test.run', '^TestOpsTrace$', '-test.count', '1'],
-                        os.path.join(REPO, 'compiler', 'backend-godot'),
-                        dict(env, VG_RUNTIME_SRC=os.path.join(rt, 'vibugen_runtime')))
-        trace = code != 0 or 'SKIP' in out
-        return trace, char
+                       adapter, kind, os.path.join(work, kind + '.cases'), res], work)
+        return code == 'timeout' or not os.path.exists(res) or \
+            run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)[0] != 0
+
+    def test_caught(pattern):
+        code, out = run([test, '-test.run', pattern, '-test.count', '1'], os.path.join(REPO, 'compiler', 'backend-godot'),
+                        tenv)
+        return code != 0 or 'SKIP' in out
+
+    checks = [('trace', lambda: test_caught('^(TestOpsTrace|TestNonFiniteProbe)$')),
+              ('char', lambda: harness('char', 'res://harness/char_adapter.gd')),
+              ('fourway', lambda: test_caught('^TestExprsFourWay$/none')),
+              ('ops', lambda: harness('ops', 'res://harness/value_adapter.gd'))]
+
+    def check(label, all_checks=False):
+        """The first check that catches the runtime copy in rt, or every one that does with all_checks."""
+        caught = []
+        for name, c in checks:
+            if c():
+                caught.append(name)
+                if not all_checks:
+                    break
+        return caught
 
     def fresh():
         if os.path.exists(rt):
@@ -100,9 +151,9 @@ def main():
         shutil.copytree(GODOT_ROOT, rt, ignore=shutil.ignore_patterns('.godot', 'oracle'))
 
     fresh()
-    if check('baseline') != (False, False):
-        sys.exit('the unaltered runtime does not pass both checks')
-    rows, missed = [], []
+    if check('baseline', all_checks=True):
+        sys.exit('the unaltered runtime does not pass every check')
+    rows, missed, catchers = [], [], []
     for f in FILES:
         for n, old, new in mutants(os.path.join(GODOT_ROOT, f)):
             fresh()
@@ -111,15 +162,19 @@ def main():
             assert lines[n - 1] == old
             lines[n - 1] = new
             open(p, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
-            trace, char = check(f'{f}:{n}')
-            by = ', '.join(x for x, c in [('trace', trace), ('char', char)] if c) or 'nothing'
+            by = ', '.join(check(f'{f}:{n}')) or 'nothing'
             rows.append(f'| `{f}:{n}` | `{old.strip()}` | `{new.strip()}` | {by} |')
+            catchers.append(by)
             if by == 'nothing':
                 missed.append(f'{f}:{n}  {old.strip()}')
             print(f'{f}:{n} {by}', flush=True)
     with open(os.path.join(work, 'sweep.md'), 'w', encoding='utf-8', newline='\n') as w:
         w.write('| Line | Original | Mutant | Caught by |\n|---|---|---|---|\n' + '\n'.join(rows) + '\n')
-    print(f'{len(rows)} mutants, {len(rows) - len(missed)} caught, {len(missed)} caught by nothing:')
+    first = {}
+    for by in catchers:
+        first[by] = first.get(by, 0) + 1
+    print(f'{len(rows)} mutants, {len(rows) - len(missed)} caught, {len(missed)} caught by nothing; first caught by: '
+          + ', '.join(f'{k} {n}' for k, n in sorted(first.items())))
     for m in missed:
         print('  ' + m)
 
