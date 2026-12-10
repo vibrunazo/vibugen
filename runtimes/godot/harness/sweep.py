@@ -6,13 +6,16 @@ becomes pass, an if, elif or while condition becomes false, a bool field's defau
 changes, and a return's value changes as its function's type allows (a bool is negated, a number gets 1 added, an
 object becomes null, a bare return becomes pass). Each mutant runs against the checks that cover the runtime, cheapest
 first, and stops at the first that catches it:
-  trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms) and probe 28 (TestNonFiniteProbe);
+  trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms), probe 28 (TestNonFiniteProbe) and
+    probe 29 (TestBlockProbe);
   char: the harness's Char cases (run.sh <work> char);
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
   ops: the harness's operator cases (run.sh <work> ops).
 A mutant none catches is a line nothing checks yet.
 
-    python runtimes/godot/harness/sweep.py <work folder>
+    python runtimes/godot/harness/sweep.py <work folder> [--only <text>]
+
+--only sweeps the files whose path holds the text, given more than once for several.
 
 Needs Go (cgo off, GOEXPERIMENT=arenas for the compiler), GODOT, a Godot 4.7 console binary, and VG_EXPRS_DRIVER, the
 expression driver oracle/exprs/build.sh builds. Slow: up to twenty seconds a mutant. It writes <work>/sweep.md, one
@@ -130,7 +133,7 @@ def main():
                         tenv)
         return code != 0 or 'SKIP' in out
 
-    checks = [('trace', lambda: test_caught('^(TestOpsTrace|TestNonFiniteProbe)$')),
+    checks = [('trace', lambda: test_caught('^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe)$')),
               ('char', lambda: harness('char', 'res://harness/char_adapter.gd')),
               ('fourway', lambda: test_caught('^TestExprsFourWay$/none')),
               ('ops', lambda: harness('ops', 'res://harness/value_adapter.gd'))]
@@ -154,7 +157,10 @@ def main():
     if check('baseline', all_checks=True):
         sys.exit('the unaltered runtime does not pass every check')
     rows, missed, catchers = [], [], []
+    only = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--only']
     for f in FILES:
+        if only and not any(o in f for o in only):
+            continue
         for n, old, new in mutants(os.path.join(GODOT_ROOT, f)):
             fresh()
             p = os.path.join(rt, f)

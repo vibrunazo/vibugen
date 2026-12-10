@@ -8,8 +8,8 @@ of an ifelse or a cond. The places:
   plain: compiler/backend-godot/lower.go (gdOps, rangeOps, the logical and unary writers, ifelse, cond);
   fallback: compiler/backend-godot/fallback.go (fbOps, fbRanges, ifelse, cond);
   plain+fallback: lower.go's varMaps and godot.go's VarSet, which both forms use.
-Each swap must fail a check of behaviour, cheapest first: the trace tests (TestOpsTrace in its three forms, and
-TestNonFiniteProbe), then the four-way expression check (TestExprsFourWay, without its plants). TestOpsGolden, which
+Each swap must fail a check of behaviour, cheapest first: the trace tests (TestOpsTrace in its three forms,
+TestNonFiniteProbe and TestBlockProbe), then the four-way expression check (TestExprsFourWay, without its plants). TestOpsGolden, which
 compares text, is not run. A swap that no check fails is wiring nothing checks.
 
     python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>]
@@ -202,7 +202,7 @@ def main():
             return 'fail', first[:140]
         return 'pass', ''
 
-    checks = [('trace', '^(TestOpsTrace|TestNonFiniteProbe)$'), ('fourway', '^TestExprsFourWay$/none')]
+    checks = [('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe)$'), ('fourway', '^TestExprsFourWay$/none')]
 
     def caught_by(binary):
         for name, pattern in checks:
