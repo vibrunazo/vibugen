@@ -1,8 +1,7 @@
-// The harness's oracle, written for vibugen (first for spike S1): it writes seeded cases for IKEMEN GO's operators
-// and its Pos/Vel controllers, the results the copied IKEMEN GO code gives for them, and compares a port's results
-// with those, bit for bit.
+// The harness's oracle, written for vibugen (first for spike S1): it writes seeded cases for IKEMEN GO's operators,
+// the results the copied IKEMEN GO code gives for them, and compares a port's results with those, bit for bit.
 //
-//	oracle -gen <dir>                       write ops.cases, ops.expected, family.cases, family.expected
+//	oracle -gen <dir>                       write ops.cases and ops.expected
 //	oracle -compare <expected> <results>    count the lines that differ, by case kind
 //	oracle -math <dir>                      write 10 million seeded float32 arguments and Go's float32 results of
 //	                                        math.Sin, Cos, Tan, Atan, Exp and Log for them (harness/mathcheck.gd)
@@ -10,7 +9,6 @@ package main
 
 import (
 	"bufio"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"math"
@@ -31,7 +29,6 @@ func main() {
 		genMath(*mathDir)
 	case *gen != "":
 		genOps(*gen)
-		genFamily(*gen)
 	case *compare && flag.NArg() == 2:
 		os.Exit(compareFiles(flag.Arg(0), flag.Arg(1)))
 	default:
@@ -249,205 +246,6 @@ func genOps(dir string) {
 	fmt.Printf("ops: %d cases\n", n)
 }
 
-// ---- the Pos/Vel family, and the copies ----
-
-type jChar struct {
-	ID           int32     `json:"id"`
-	Localscl     string    `json:"localscl"`
-	Pos          [3]string `json:"pos"`
-	OldPos       [3]string `json:"oldpos"`
-	InterPos     [3]string `json:"interpos"`
-	Vel          [3]string `json:"vel"`
-	Facing       string    `json:"facing"`
-	GroundLevel  string    `json:"groundlevel"`
-	PlatformPosY string    `json:"platformposy"`
-	BindToId     int32     `json:"bindtoid"`
-	BindPos      [3]string `json:"bindpos"`
-	BindPosAdd   [3]string `json:"bindposadd"`
-	PlayerType   bool      `json:"playertype"`
-	NearClears   int       `json:"nearclears"`
-}
-
-type jCase struct {
-	Ctrl    string      `json:"ctrl"`
-	Params  [][2]string `json:"params,omitempty"` // parameter id, value (float32 bits)
-	C       jChar       `json:"c"`
-	Crun    *jChar      `json:"crun,omitempty"` // the redirect's target, when there is one
-	Missing bool        `json:"missing,omitempty"`
-	CamX    string      `json:"camx"`
-	Players []int32     `json:"players"`
-	V       string      `json:"v,omitempty"` // copies: the value passed
-}
-
-type jOut struct {
-	C                jChar  `json:"c"`
-	Crun             *jChar `json:"crun,omitempty"`
-	EnemyNearChanged bool   `json:"enemynearchanged"`
-	V                string `json:"v,omitempty"`
-}
-
-func f3(a [3]float32) [3]string { return [3]string{encF(a[0]), encF(a[1]), encF(a[2])} }
-
-func toJ(c *Char) jChar {
-	return jChar{c.id, encF(c.localscl), f3(c.pos), f3(c.oldPos), f3(c.interPos), f3(c.vel), encF(c.facing),
-		encF(c.groundLevel), encF(c.platformPosY), c.bindToId, f3(c.bindPos), f3(c.bindPosAdd), c.playerType, c.nearClears}
-}
-
-var famFloats = []float32{0, float32(math.Copysign(0, -1)), 1, -1, 0.5, 2, -3.25, 100, -160, 160, 1e-7, 0.1, 1.0 / 3,
-	2147483647, float32(math.NaN())}
-
-func randF(r *rand.Rand, nan bool) float32 {
-	switch k := r.Intn(10); {
-	case k < 4:
-		f := famFloats[r.Intn(len(famFloats)-1)]
-		if nan && r.Intn(4) == 0 {
-			f = float32(math.NaN())
-		}
-		return f
-	case k < 8:
-		return float32(r.Float64()*640 - 320)
-	default:
-		return float32(r.Intn(41) - 20)
-	}
-}
-
-func randChar(r *rand.Rand, id int32) *Char {
-	c := &Char{id: id, playerType: r.Intn(4) != 0}
-	scales := []float32{1, 0.5, 2, 1.5, 0.75}
-	c.localscl = scales[r.Intn(len(scales))]
-	for i := 0; i < 3; i++ {
-		c.pos[i], c.oldPos[i], c.interPos[i], c.vel[i] = randF(r, false), randF(r, false), randF(r, false), randF(r, false)
-		c.bindPos[i], c.bindPosAdd[i] = randF(r, true), randF(r, false)
-	}
-	if r.Intn(5) == 0 {
-		c.pos[0] = c.oldPos[0] // setPosX's "no change" branch
-	}
-	c.facing = []float32{1, -1}[r.Intn(2)]
-	c.groundLevel, c.platformPosY = randF(r, false), randF(r, false)
-	if r.Intn(2) == 0 {
-		c.bindToId = int32(r.Intn(4))
-	}
-	return c
-}
-
-func fromJ(j jChar) *Char {
-	d := func(s string) float32 {
-		var u uint32
-		fmt.Sscanf(s, "%08x", &u)
-		return math.Float32frombits(u)
-	}
-	d3 := func(a [3]string) [3]float32 { return [3]float32{d(a[0]), d(a[1]), d(a[2])} }
-	return &Char{id: j.ID, localscl: d(j.Localscl), pos: d3(j.Pos), oldPos: d3(j.OldPos), interPos: d3(j.InterPos),
-		vel: d3(j.Vel), facing: d(j.Facing), groundLevel: d(j.GroundLevel), platformPosY: d(j.PlatformPosY),
-		bindToId: j.BindToId, bindPos: d3(j.BindPos), bindPosAdd: d3(j.BindPosAdd), playerType: j.PlayerType}
-}
-
-func runFamily(k jCase) (out string) {
-	defer func() {
-		if recover() != nil {
-			out = "panic"
-		}
-	}()
-	c := fromJ(k.C)
-	var crun *Char
-	if k.Crun != nil {
-		crun = fromJ(*k.Crun)
-		c.redirect = crun
-	}
-	c.redirectMissing = k.Missing
-	sys.charList.enemyNearChanged = false
-	var u uint32
-	fmt.Sscanf(k.CamX, "%08x", &u)
-	sys.cam.Pos[0] = math.Float32frombits(u)
-	sys.players = map[int32]*Char{}
-	for _, id := range k.Players {
-		sys.players[id] = &Char{id: id}
-	}
-	var sc StateControllerBase
-	for _, p := range k.Params {
-		var id int
-		var b uint32
-		fmt.Sscanf(p[0], "%d", &id)
-		fmt.Sscanf(p[1], "%08x", &b)
-		sc = append(sc, scParam{byte(id), []BytecodeExp{{math.Float32frombits(b)}}})
-	}
-	o := jOut{}
-	switch k.Ctrl {
-	case "posset":
-		posSet(sc).Run(c, nil)
-	case "posadd":
-		posAdd(sc).Run(c, nil)
-	case "velset":
-		velSet(sc).Run(c, nil)
-	case "veladd":
-		velAdd(sc).Run(c, nil)
-	case "velmul":
-		velMul(sc).Run(c, nil)
-	case "copies":
-		var t int
-		var hi, lo uint32
-		fmt.Sscanf(k.V, "%d:%08x.%08x", &t, &hi, &lo)
-		v := vgCopies(c, BytecodeValue{ValueType(t), math.Float64frombits(uint64(hi)<<32 | uint64(lo))})
-		o.V = encV(v)
-	default:
-		panic("no controller " + k.Ctrl)
-	}
-	o.C = toJ(c)
-	if crun != nil {
-		j := toJ(crun)
-		o.Crun = &j
-	}
-	o.EnemyNearChanged = sys.charList.enemyNearChanged
-	b, _ := json.Marshal(o)
-	return string(b)
-}
-
-func genFamily(dir string) {
-	r := rand.New(rand.NewSource(20261211))
-	cases, err := os.Create(filepath.Join(dir, "family.cases"))
-	check(err)
-	exp, err := os.Create(filepath.Join(dir, "family.expected"))
-	check(err)
-	cw, ew := bufio.NewWriter(cases), bufio.NewWriter(exp)
-	n := 0
-	for _, ctrl := range []string{"posset", "posadd", "velset", "veladd", "velmul", "copies"} {
-		for i := 0; i < 2000; i++ {
-			c := randChar(r, 1)
-			k := jCase{Ctrl: ctrl, C: toJ(c), CamX: encF(randF(r, false))}
-			if ctrl == "copies" {
-				k.V = encV(randValue(r))
-			} else {
-				// x, y and z in a random subset and order, as the compiled controller stores what was written
-				ids := r.Perm(3)[:1+r.Intn(3)]
-				for _, id := range ids {
-					k.Params = append(k.Params, [2]string{fmt.Sprint(id), encF(randF(r, true))})
-				}
-				switch r.Intn(6) {
-				case 0:
-					j := toJ(randChar(r, 2))
-					k.Crun = &j
-				case 1:
-					k.Missing = true
-				}
-			}
-			for id := int32(0); id < 4; id++ {
-				if r.Intn(2) == 0 {
-					k.Players = append(k.Players, id)
-				}
-			}
-			b, _ := json.Marshal(k)
-			fmt.Fprintln(cw, string(b))
-			fmt.Fprintln(ew, runFamily(k))
-			n++
-		}
-	}
-	check(cw.Flush())
-	check(ew.Flush())
-	check(cases.Close())
-	check(exp.Close())
-	fmt.Printf("family: %d cases\n", n)
-}
-
 // ---- comparing ----
 
 func compareFiles(expected, got string) int {
@@ -460,13 +258,7 @@ func compareFiles(expected, got string) int {
 	var kinds []string
 	casesPath := strings.TrimSuffix(expected, ".expected") + ".cases"
 	for _, l := range read(casesPath) {
-		k := strings.Fields(l)[0]
-		if strings.HasPrefix(l, "{") {
-			var c jCase
-			json.Unmarshal([]byte(l), &c)
-			k = c.Ctrl
-		}
-		kinds = append(kinds, k)
+		kinds = append(kinds, strings.Fields(l)[0])
 	}
 	if len(g) != len(e) {
 		fmt.Printf("%d results for %d cases\n", len(g), len(e))

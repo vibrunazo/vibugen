@@ -31,6 +31,13 @@ other eight, which the pin turns off, are:
 Run: a throw (probe 6), a long blocked string and a long combo (probe 9) gave identical traces under the stock nine
 and under `system.zss` alone. A user who turns Dizzy or GuardBreak on in their own install will see differences.
 
+The pin does not set those two options: it relies on the v1.0.0 binary's default of 0 for both
+(`src/resources/defaultConfig.ini`, lines 51 and 53), and a run reads no save file of the release's. The engine reads
+them in `main.lua` (line 966), which turns the fight screen's guard and stun bars on or off from them, and
+`Char.guardBreakEnabled` and `Char.dizzyEnabled` return those bars (char.go 8923-8957): with them off, guard and dizzy
+points never change. `common.const`'s `Default.Enable.Dizzy` and `Default.Enable.GuardBreak`, both 1, are read only by
+the -2 states of `dizzy.zss` and `guardbreak.zss`, which the pin does not load. [read]
+
 Run: probes 1 and 3, repeated with the first three settings pinned, gave the same traces line for line, except the
 header. Their inputs press no opposing directions, and the replay's buttons reached the tick they were on before
 `ButtonAssist` was pinned too. So `ButtonAssist` and `SOCDResolution` made no difference there, and how they

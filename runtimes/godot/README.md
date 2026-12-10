@@ -22,9 +22,6 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 
 Go (cgo off) and Godot 4.7 (`godot` on `PATH`, or `GODOT`) run them.
 
-The oracle still writes the cases of the PosSet family (`ikemen_family.go`), which spike S1 ported. The family's
-port moves into the runtime when a fixture needs it, and its cases run again then; `run.sh` does not run them now.
-
 ## Rules
 
 - **Names.** The runtime names its own scripts, and generated code names the runtime, through `preload` constants,
@@ -46,13 +43,6 @@ a result the harness compares, or which field of a case varies it where it can.
 |---|---|---|
 | `UndefinedFormatter` | `ToAny`'s value for an undefined value | Only for printing; nothing here calls `ToAny` |
 | `OpCode`, `OC_range_*` | the range opcodes | `rangeCheck` only compares them by identity; the cases use all four |
-| `BytecodeExp.evalF` | evaluating a parameter's expression | Returns the case's value: the evaluator is outside the subsystem, and the value is varied (signed zeros, NaN, 1/3, 2^31 - 1, random) |
-| `Char` | the fields the family reads and writes | Every field is set from the case and compared after: positions, velocities, facing (±1), `localscl` (five values), ground level, platform y, binding |
-| `isPlayerType`, `enemyNearP2Clear` | the character's kind; the enemy cache | Varied (`playertype`); the clears are counted and compared (`nearclears`) |
+| `BytecodeExp` | the compiled expression | The operators are its methods and read nothing from it |
 | `sys.cgi[pn]` | the character's versions, read by `pow` | Varied: each `pow` case runs with and without the old bit order |
-| `sys.cam.Pos[0]` | the camera's x, read by PosSet | Varied (`camx`) |
-| `sys.charList.enemyNearChanged` | the flag `setPosX` raises | Compared |
-| `sys.playerID` | whether the bound-to player exists | Varied (`players`, `bindtoid` 0 to 3) |
 | `sys.printBytecodeError` | an error message | Prints only; changes no state |
-| `StateControllerBase.run` | the compiled controller's parameter loop | Runs the case's parameters in the case's order: x, y and z in random subsets and orders |
-| `getRedirectedChar` | `redirectid` | The case picks the character itself, another (with its own `localscl`), or none |

@@ -1,10 +1,12 @@
-# Text under compiler/, spikes/, oracle/ and tests/ is LF in every checkout, whatever core.autocrlf says, so cutting
-# compiler/cns again reproduces it byte for byte, and the oracle's pin hashes the same fixture bytes everywhere.
+# Text under compiler/, spikes/, oracle/, tests/ and runtimes/ is LF in every checkout, whatever core.autocrlf says,
+# so cutting compiler/cns again reproduces it byte for byte, the oracle's pin hashes the same fixture bytes everywhere,
+# and the runtime copied into a project is the same bytes on every machine (plan 8.1).
 # The tables gen writes into docs/ are LF for the same reason. chars/ keeps what its author wrote.
 compiler/** text=auto eol=lf
 spikes/** text=auto eol=lf
 oracle/** text=auto eol=lf
 tests/** text=auto eol=lf
+runtimes/** text=auto eol=lf
 docs/scope-table.md text eol=lf
 docs/controller-schema.md text eol=lf
 docs/version-rules.md text eol=lf
