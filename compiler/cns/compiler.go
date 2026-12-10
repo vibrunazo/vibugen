@@ -6739,6 +6739,9 @@ func (c *CharCompiler) stateCompile(states map[int32]StateBytecode,
 	// Compile as ZSS
 	// Note that "negoverride" is ignored
 	if isZss {
+		if !vgTakeZSS {
+			return vgRefuseZSS(filename)
+		}
 		return c.stateCompileZSS(states, filename, filetext, constants)
 	}
 

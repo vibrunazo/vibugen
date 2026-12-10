@@ -1,0 +1,8 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; our CNS common-states file, named by the configuration
+[Statedef 9100]
+type = S
+
+[State 9100, 0]
+type = Null
+trigger1 = time = 0

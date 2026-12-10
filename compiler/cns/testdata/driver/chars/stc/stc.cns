@@ -1,0 +1,8 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; the character's own state
+[Statedef 100]
+type = S
+
+[State 100, 0]
+type = Null
+trigger1 = time = 0

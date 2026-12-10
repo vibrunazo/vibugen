@@ -1,0 +1,4 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; a common constants file: the engine reads its first section's keys
+[Constants]
+vg.common = 4321

@@ -26,6 +26,8 @@ func main() {
 	mutate := flag.Bool("mutate", false, "check the round trip: break each tree and controller in turn and count what it catches")
 	selfcheck := flag.Bool("selfcheck", false, "check the generated tables and exit")
 	irPath := flag.String("ir", "", "write the character's IR (vibugen/compiler/ir) here as JSON")
+	engineDir := flag.String("engine", "", "the engine's folder: IKEMEN GO looks files up in it and in its data/ (default: the working folder)")
+	configPath := flag.String("config", "", "the configuration the engine runs with, layered over IKEMEN GO's defaults")
 	irMutate := flag.Bool("irmutate", false, "check the IR's round trip: change one name, kind or form at a time and count what the bytes catch")
 	flag.Parse()
 	vgInitParams()
@@ -34,11 +36,16 @@ func main() {
 		return
 	}
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: vibugen-cns [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] <char.def>")
+		fmt.Fprintln(os.Stderr, "usage: vibugen-cns [-engine folder] [-config config.ini] [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>")
 		os.Exit(2)
 	}
 	def := flag.Arg(0)
-	r, err := vgRun(def, *mutate)
+	eng, err := vgReadEngine(*engineDir, *configPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "config:", err)
+		os.Exit(1)
+	}
+	r, err := vgRun(def, *mutate, eng)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -142,11 +149,16 @@ type vgResult struct {
 
 // vgRun compiles one character with IKEMEN GO's compiler, decodes it and checks the decode by encoding
 // it again. The round trip is made from the JSON, so it checks what a later stage reads.
-func vgRun(def string, mutate bool) (*vgResult, error) {
+func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 	pn := 0
 	sys.chars[pn] = []*Char{{}}
 	sys.stringPool[pn] = *NewStringPool()
-	states, err := newCharCompiler().Compile(pn, def, map[string]float32{})
+	cdef, constants, restore, err := vgPrepare(def, eng)
+	defer restore()
+	if err != nil {
+		return nil, fmt.Errorf("driver: %w", err)
+	}
+	states, err := newCharCompiler().Compile(pn, cdef, constants)
 	if err != nil {
 		return nil, fmt.Errorf("compile: %w", err)
 	}

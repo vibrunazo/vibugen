@@ -1,0 +1,20 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; the first definition: one controller
+[Statedef 9500]
+type = S
+
+[State 9500, 0]
+type = Null
+trigger1 = time = 0
+
+; the second definition of the same state in the same file: an error the engine tolerates by skipping it
+[Statedef 9500]
+type = A
+
+[State 9500, 0]
+type = Null
+trigger1 = time = 0
+
+[State 9500, 1]
+type = Null
+trigger1 = time = 1

@@ -1,0 +1,19 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+[Constants]
+vg.state = 1234
+
+; the character's own constant, written in another case
+[Statedef const(VG.State)]
+type = S
+
+[State 0, own constant]
+type = Null
+trigger1 = time = 0
+
+; a constant from the configuration's common constants file
+[Statedef const(vg.common)]
+type = S
+
+[State 0, common constant]
+type = Null
+trigger1 = time = 0

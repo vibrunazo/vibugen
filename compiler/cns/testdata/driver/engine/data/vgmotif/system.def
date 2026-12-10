@@ -1,0 +1,4 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; The motif: only its folder and its [Files] fight are read.
+[Files]
+fight = fight.def

@@ -1,0 +1,4 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; a common effect pack: only its prefix is used
+[Info]
+prefix = VR

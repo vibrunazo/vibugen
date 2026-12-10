@@ -73,8 +73,17 @@ def varset_source(s):
     return s
 
 
+# 4. A ZSS state file is refused, naming it: the frontend takes CNS only (vg_driver.go). vgTakeZSS keeps the ZSS
+#    reader reachable, so it stays in the cut.
+def zss_refusal(s):
+    return once(s, '\tif isZss {\n\t\treturn c.stateCompileZSS(states, filename, filetext, constants)\n\t}\n',
+                '\tif isZss {\n\t\tif !vgTakeZSS {\n\t\t\treturn vgRefuseZSS(filename)\n\t\t}\n'
+                '\t\treturn c.stateCompileZSS(states, filename, filetext, constants)\n\t}\n')
+
+
 edit('bytecode.go', bytecode_source)
 edit('compiler.go', compiler_source)
+edit('compiler.go', zss_refusal)
 edit('compiler_functions.go', varset_source)
 
 

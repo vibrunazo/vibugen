@@ -1,0 +1,8 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; stcommon found in the motif's folder
+[Statedef 9003]
+type = S
+
+[State 9003, 0]
+type = Null
+trigger1 = time = 0

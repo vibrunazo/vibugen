@@ -1,0 +1,8 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; stcommon in a working folder that is not the engine's
+[Statedef 9009]
+type = S
+
+[State 9009, 0]
+type = Null
+trigger1 = time = 0

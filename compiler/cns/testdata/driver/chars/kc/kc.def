@@ -1,0 +1,7 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+[Info]
+name = "kc"
+mugenversion = 1.0
+[Files]
+cns = kc.cns
+st = kc.cns

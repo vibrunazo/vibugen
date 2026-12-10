@@ -1,0 +1,8 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+[Info]
+name = "fxc"
+mugenversion = 1.0
+[Files]
+cns = fxc.cns
+st = fxc.cns
+fx = vqfx.def

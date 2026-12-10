@@ -1,0 +1,30 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; anim and sparkno, with the character's own pack (VQ), the configuration's (VR) and none
+[Statedef 100]
+type = S
+
+[State 100, own pack anim]
+type = Explod
+trigger1 = time = 0
+anim = vq100
+
+[State 100, common pack anim]
+type = Explod
+trigger1 = time = 0
+anim = vr101
+
+[State 100, no prefix anim]
+type = Explod
+trigger1 = time = 0
+anim = 102
+
+[State 100, own pack sparkno, common pack guard.sparkno]
+type = HitDef
+trigger1 = time = 0
+sparkno = vq5
+guard.sparkno = vr6
+
+[State 100, no prefix sparkno]
+type = HitDef
+trigger1 = time = 0
+sparkno = 7

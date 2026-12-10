@@ -17,7 +17,16 @@ import (
 func TestMain(m *testing.M) {
 	if def := os.Getenv("VG_TEST_DEF"); def != "" {
 		vgInitParams()
-		r, err := vgRun(def, true)
+		// VG_TEST_STRICT: errors the engine tolerates are refused until the driver sets the engine's setting
+		if os.Getenv("VG_TEST_STRICT") != "" {
+			sys.ignoreMostErrors = false
+		}
+		eng, err := vgReadEngine(os.Getenv("VG_TEST_ENGINE"), os.Getenv("VG_TEST_CONFIG"))
+		if err != nil {
+			os.Stderr.WriteString(err.Error() + "\n")
+			os.Exit(3)
+		}
+		r, err := vgRun(def, true, eng)
 		if err != nil {
 			os.Stderr.WriteString(err.Error() + "\n")
 			os.Exit(3)
@@ -60,21 +69,34 @@ type vgChildOut struct {
 	IR         json.RawMessage
 }
 
-// vgCompile runs the decoder on one character from testdata, which holds the stand-in data/common1.cns.
+// vgCompile runs the decoder on one character from testdata, which holds the stand-in data/common1.cns, with
+// no engine configuration.
 func vgCompile(t *testing.T, def string) *vgChildOut {
+	t.Helper()
+	r, stderr, err := vgCompileIn(t, "testdata", def)
+	if err != nil {
+		t.Fatalf("%s: %v\n%s", def, err, stderr)
+	}
+	return r
+}
+
+// vgCompileIn runs the decoder in a child process from the working folder dir, with the environment's
+// VG_TEST_ENGINE, VG_TEST_CONFIG and VG_TEST_STRICT given as key=value pairs, and checks what every compile must
+// hold. A compile that fails returns its error and what it wrote.
+func vgCompileIn(t *testing.T, dir, def string, env ...string) (*vgChildOut, string, error) {
 	t.Helper()
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(exe, "-test.run=^$")
-	cmd.Dir = "testdata"
-	cmd.Env = append(os.Environ(), "VG_TEST_DEF="+def)
+	cmd.Dir = dir
+	cmd.Env = append(append(os.Environ(), "VG_TEST_DEF="+def), env...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("%s: %v\n%s", def, err, stderr.String())
+		return nil, stderr.String(), err
 	}
 	var r vgChildOut
 	if err := json.Unmarshal(out, &r); err != nil {
@@ -112,7 +134,7 @@ func vgCompile(t *testing.T, def string) *vgChildOut {
 	if len(r.IRTally) == 0 && r.IRErr == "" {
 		t.Errorf("no ir mutations tried")
 	}
-	return &r
+	return &r, stderr.String(), nil
 }
 
 func vgStateOf(t *testing.T, ch *vgCharacter, no int32) *vgState {

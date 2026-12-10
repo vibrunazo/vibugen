@@ -54,6 +54,8 @@ for f in "$WORK"/out/*.go; do
 done
 # IKEMEN GO ships its licence with CRLF; the repository keeps text under compiler/ as LF
 tr -d '\r' < "$SRC/LICENCE.txt" > "$CNS/LICENCE-IKEMEN-GO.txt"
+# IKEMEN GO's built-in configuration, which the driver layers a configuration over as the engine does (vg_driver.go)
+tr -d '\r' < "$SRC/src/resources/defaultConfig.ini" > "$CNS/defaultConfig.ini"
 
 # shake leaves imports that the cut no longer uses
 ( cd "$HERE/shake" && find "$CNS" -maxdepth 1 -name '*.go' ! -name 'vg_*' -exec go run golang.org/x/tools/cmd/goimports -w {} + )

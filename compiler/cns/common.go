@@ -576,6 +576,15 @@ func (is IniSection) Parse(lines []string, i *int) {
 	}
 }
 
+func (is IniSection) LoadFile(name string, dirs []string, defaultDir string,
+	load func(string) error) error {
+	str := is[name]
+	if len(str) == 0 {
+		return nil
+	}
+	return LoadFile(&str, dirs, defaultDir, load)
+}
+
 func (is IniSection) ReadI32(name string, out ...*int32) bool {
 	str := is[name]
 	if len(str) == 0 {

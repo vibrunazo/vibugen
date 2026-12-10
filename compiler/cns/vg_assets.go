@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 )
 
 type vgAnimOut struct {
@@ -47,31 +46,20 @@ func vgWriteJSON(path string, v interface{}) error {
 	return os.WriteFile(path, js, 0o644)
 }
 
-// vgFiles reads the [Files] section of a .def. IKEMEN GO reads it outside its compiler, in code the
-// cut leaves out.
-func vgFiles(def string) map[string]string {
-	out := map[string]string{}
+// vgFiles reads the first [Files] section of a .def, with the engine's reader: a repeated key keeps its first
+// value. IKEMEN GO reads it outside its compiler too, in code the cut leaves out.
+func vgFiles(def string) IniSection {
 	str, err := LoadText(def)
 	if err != nil {
-		return out
+		return IniSection{}
 	}
-	sec := ""
-	for _, line := range SplitAndTrim(str, "\n") {
-		if k := strings.Index(line, ";"); k >= 0 {
-			line = strings.TrimSpace(line[:k])
-		}
-		if strings.HasPrefix(line, "[") {
-			sec = strings.ToLower(strings.Trim(line, "[] "))
-			continue
-		}
-		if sec != "files" {
-			continue
-		}
-		if k := strings.Index(line, "="); k > 0 {
-			out[strings.ToLower(strings.TrimSpace(line[:k]))] = strings.TrimSpace(line[k+1:])
+	lines, i := SplitAndTrim(str, "\n"), 0
+	for i < len(lines) {
+		if is, name, _ := ReadIniSection(lines, &i); name == "files" {
+			return is
 		}
 	}
-	return out
+	return IniSection{}
 }
 
 func vgAssets(def, dir string) {
