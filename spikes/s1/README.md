@@ -76,7 +76,7 @@ family and copy cases.** By cause:
 |---|---|---|
 | An undefined value's NaN: Go's `math.NaN()` is `0x7ff8000000000001`, Godot's `NAN` `0x7ff8000000000000` | 55,502 | `BV.set_undefined` |
 | Godot's `asin` and `acos` clamp their argument to [-1, 1]; Go's give NaN, which IKEMEN GO makes undefined | 29,612 | `asin_`, `acos_` |
-| `int32(f)` of a float64 outside int32: Go on amd64 gives MinInt32 (CVTTSD2SL); the port took the low 32 bits | 10,140, over every int operator | `support.gd`'s `i32_of` |
+| `int32(f)` of a float64 outside int32: Go on amd64 gives MinInt32 (CVTTSD2SL); the port took the low 32 bits | 10,130, over every int operator | `support.gd`'s `i32_of` |
 | `sin` and `cos` of 2^29 or more: Go reduces the argument its own way (Payne-Hanek); Godot's C library differs in about 30 % of such cases. Below 2^29, none of 34,000 differ | 1,323 | `sin_`, `cos_`, with Go's functions ported into `support.gd` |
 
 After the fixes (five functions and `i32_of`; Go's sine and cosine added to the support file): **0 of 811,638 and 0
