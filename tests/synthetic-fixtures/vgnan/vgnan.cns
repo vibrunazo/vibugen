@@ -1,0 +1,136 @@
+; A synthetic fixture character for the oracle (Milestone 1a, probe 28: oracle/probes/p28-nonfinite.md), written for
+; vibugen. Its rows make a float that is not finite: +inf, inf - inf, (inf - inf) + 1, and a NaN that VarAdd stores.
+; Constants: ordinary values, the same as the fixture ops's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; The fixture state: P1 (team side 1) moves forward at 3 a tick, P2 at 1, as ops does. Row i stores its expression e
+; as fvar(i) = e and var(i) = !e: undefined gives 0 and 0, a value x gives x and (x = 0). fvar(20) holds 1000.0, so
+; that exp(fvar(20)) overflows at run time and nothing is folded when the character compiles.
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 1000, speed]
+type = VelSet
+trigger1 = 1
+x = ifelse(teamside = 1, 3, 1)
+
+[State 1000, set-up fv 20]
+type = VarSet
+trigger1 = 1
+fv = 20
+value = 1000.0
+
+[State 1000, row 10]
+type = VarSet
+trigger1 = 1
+fv = 10
+value = exp(fvar(20))
+
+[State 1000, row 10 not]
+type = VarSet
+trigger1 = 1
+v = 10
+value = !exp(fvar(20))
+
+[State 1000, row 11]
+type = VarSet
+trigger1 = 1
+fv = 11
+value = exp(fvar(20)) - exp(fvar(20))
+
+[State 1000, row 11 not]
+type = VarSet
+trigger1 = 1
+v = 11
+value = !(exp(fvar(20)) - exp(fvar(20)))
+
+[State 1000, row 12]
+type = VarSet
+trigger1 = 1
+fv = 12
+value = (exp(fvar(20)) - exp(fvar(20))) + 1
+
+[State 1000, row 12 not]
+type = VarSet
+trigger1 = 1
+v = 12
+value = !((exp(fvar(20)) - exp(fvar(20))) + 1)
+
+[State 1000, row 13 set]
+type = VarSet
+trigger1 = 1
+fv = 13
+value = exp(fvar(20))
+
+[State 1000, row 13 add]
+type = VarAdd
+trigger1 = 1
+fv = 13
+value = -exp(fvar(20))
+
+[State 1000, row 14]
+type = VarSet
+trigger1 = 1
+fv = 14
+value = fvar(13) + 1.0
+
+[State 1000, row 14 not]
+type = VarSet
+trigger1 = 1
+v = 14
+value = !(fvar(13) + 1.0)

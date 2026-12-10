@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -59,7 +60,8 @@ func exprsChild(def, out string) int {
 	return 0
 }
 
-func compileChild(t *testing.T, def string) (*ir.Character, *bcChar, error) {
+// compileChild compiles def in a child process and gives its IR and its compiled bytes, as JSON (cns.Result.Bytecode).
+func compileChild(t *testing.T, def string) (*ir.Character, []byte, error) {
 	t.Helper()
 	out := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^$")
@@ -68,20 +70,15 @@ func compileChild(t *testing.T, def string) (*ir.Character, *bcChar, error) {
 		return nil, nil, fmt.Errorf("%v: %s", err, strings.TrimSpace(string(log)))
 	}
 	var ch ir.Character
-	var bc bcChar
-	for _, r := range []struct {
-		file string
-		v    any
-	}{{"ir.json", &ch}, {"bytecode.json", &bc}} {
-		b, err := os.ReadFile(filepath.Join(out, r.file))
-		if err != nil {
-			return nil, nil, err
-		}
-		if err := json.Unmarshal(b, r.v); err != nil {
-			return nil, nil, err
-		}
+	b, err := os.ReadFile(filepath.Join(out, "ir.json"))
+	if err != nil {
+		return nil, nil, err
 	}
-	return &ch, &bc, nil
+	if err := json.Unmarshal(b, &ch); err != nil {
+		return nil, nil, err
+	}
+	bc, err := os.ReadFile(filepath.Join(out, "bytecode.json"))
+	return &ch, bc, err
 }
 
 // The compiled bytes as cns.Result.Bytecode writes them (compiler/cns/vg_bytecode.go).
@@ -309,7 +306,9 @@ var (
 
 // scenarios makes n scenarios for one character, seeded by its name: the round state, which player runs, 0, 1 or 2
 // enemies (one of them at localcoord 640 in some), and edge or random values for each player's life, velocity, state
-// and the variables the character's expressions read.
+// and the variables the character's expressions read. Three are not left to chance: in scenario 5 every float is
+// 1000 (exp overflows), in scenario 6 every number is 0 and every float -0.0 (divisors of 0), and in scenario 7 the
+// ints are the int32 limits.
 func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 	h := fnv.New64a()
 	h.Write([]byte(name))
@@ -336,6 +335,16 @@ func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 	}
 	var out []xScenario
 	for i := 0; i < n; i++ {
+		pickI, pickF := pickI, pickF
+		switch i {
+		case 5:
+			pickF = func() uint32 { return math.Float32bits(1000) }
+		case 6:
+			pickI = func() int32 { return 0 }
+			pickF = func() uint32 { return math.Float32bits(float32(math.Copysign(0, -1))) }
+		case 7:
+			pickI = func() int32 { return []int32{math.MaxInt32, math.MinInt32}[r.Intn(2)] }
+		}
 		s := xScenario{RoundState: int32(i % 5), Runner: (i / 3) % 2}
 		enemies := i % 3
 		// team 0 is slots 0 and 2, team 1 slots 1 and 3; the runner's enemies are the other team's
@@ -353,23 +362,25 @@ func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 			if slot%2 != s.Runner%2 && i%4 == 3 {
 				p.LocalCoord = 640
 			}
+			// a fixed scenario sets every variable; the others leave a fifth unset
+			set := func() bool { return i >= 5 && i <= 7 || r.Intn(5) != 0 }
 			for _, k := range idx("vars") {
-				if r.Intn(5) != 0 {
+				if set() {
 					p.Vars[k] = pickI()
 				}
 			}
 			for _, k := range idx("sysvars") {
-				if r.Intn(5) != 0 {
+				if set() {
 					p.SysVars[k] = pickI()
 				}
 			}
 			for _, k := range idx("fvars") {
-				if r.Intn(5) != 0 {
+				if set() {
 					p.FVars[k] = pickF()
 				}
 			}
 			for _, k := range idx("sysfvars") {
-				if r.Intn(5) != 0 {
+				if set() {
 					p.SysFVars[k] = pickF()
 				}
 			}
@@ -446,12 +457,16 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 	var chars []xChar
 	for _, def := range exprDefs(t) {
 		name := strings.TrimSuffix(filepath.Base(def), ".def")
-		ch, bc, err := compileChild(t, def)
+		ch, raw, err := compileChild(t, def)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 			continue
 		}
-		all, err := joinExprs(ch, bc)
+		var bc bcChar
+		if err := json.Unmarshal(raw, &bc); err != nil {
+			t.Fatal(err)
+		}
+		all, err := joinExprs(ch, &bc)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 			continue
@@ -539,9 +554,10 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 }
 
 // godotArms runs the three Godot arms on files (fw.files, or a planted copy) and gives each arm's differences from
-// IKEMEN GO, leaving out, in the plain and fallback arms, the expressions the backend refuses; and how many runs that
-// leaves out.
-func (fw *fourWay) godotArms(t *testing.T, godot string, files map[string][]byte) (map[string][]string, int) {
+// IKEMEN GO, leaving out, in the plain and fallback arms, the expressions the backend refuses; how many runs that
+// leaves out; and the plain form's differences on vgnan, the fixture made to give NaN, which the plain form does not
+// follow (lower.go; probe 28): those are counted, not failed.
+func (fw *fourWay) godotArms(t *testing.T, godot string, files map[string][]byte) (map[string][]string, int, []string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
@@ -549,9 +565,9 @@ func (fw *fourWay) godotArms(t *testing.T, godot string, files map[string][]byte
 	log, err := exec.CommandContext(ctx, godot, "--headless", "--quit-after", "2", "--path", project(t, files), "-s",
 		"harness/exprs_run.gd", "--", fw.exprsPath, fw.scsPath, out).CombinedOutput()
 	if err != nil || strings.Contains(string(log), "SCRIPT ERROR") || strings.Contains(string(log), "Parse Error") {
-		return map[string][]string{"godot": {fmt.Sprintf("Godot: %v\n%s", err, tail(string(log), 40))}}, 0
+		return map[string][]string{"godot": {fmt.Sprintf("Godot: %v\n%s", err, tail(string(log), 40))}}, 0, nil
 	}
-	diffs, refused := map[string][]string{}, 0
+	diffs, refused, plainNaN := map[string][]string{}, 0, []string(nil)
 	for _, arm := range []string{"interpreter", "plain", "fallback"} {
 		got := readRuns(t, out+"."+arm)
 		for k, want := range fw.ikemen {
@@ -562,12 +578,40 @@ func (fw *fourWay) godotArms(t *testing.T, godot string, files map[string][]byte
 				continue
 			}
 			if g, ok := got[k]; !ok || !sameRun(want, g) {
+				if arm == "plain" && strings.HasPrefix(fw.xs[k[0]].Key, "vgnan ") {
+					plainNaN = append(plainNaN, fmt.Sprintf("%s scenario %d: IKEMEN GO %q, plain %q (%s)",
+						fw.xs[k[0]].Key, k[1], want, g, map[bool]string{true: "not finite", false: "finite"}[nonFinite(g)]))
+					continue
+				}
 				diffs[arm] = append(diffs[arm], fmt.Sprintf("%s scenario %d: IKEMEN GO %q, %s %q", fw.xs[k[0]].Key, k[1], want, arm, g))
 			}
 		}
 		sort.Strings(diffs[arm])
 	}
-	return diffs, refused
+	sort.Strings(plainNaN)
+	return diffs, refused, plainNaN
+}
+
+// nonFinite tells whether a run's line holds a float that is not finite: a float result's 64 bits, or a stored
+// float32's.
+func nonFinite(line string) bool {
+	f := strings.Fields(line)
+	if len(f) >= 2 && f[0] == "1" {
+		if b, err := strconv.ParseUint(f[1], 16, 64); err == nil && b&0x7ff0000000000000 == 0x7ff0000000000000 {
+			return true
+		}
+	}
+	if len(f) < 2 {
+		return false
+	}
+	for _, s := range f[2:] {
+		if i := strings.Index(s, "=f:"); i >= 0 {
+			if b, err := strconv.ParseUint(s[i+3:], 16, 32); err == nil && b&0x7f800000 == 0x7f800000 {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // TestExprsFourWay runs the check, then plants one error at a time in each arm and in the Godot side's set-up of the
@@ -606,8 +650,12 @@ func TestExprsFourWay(t *testing.T) {
 		}
 	}
 	t.Logf("%d expressions on %d runs; %d of them give one result on every scenario", len(fw.xs), len(fw.ikemen), constant)
-	diffs, refused := fw.godotArms(t, godot, fw.files)
+	diffs, refused, plainNaN := fw.godotArms(t, godot, fw.files)
 	t.Logf("left out of the plain and fallback arms: %d runs of the expressions the backend refuses", refused)
+	t.Logf("the plain form differs on %d runs of vgnan, the fixture made to give NaN:", len(plainNaN))
+	for _, d := range plainNaN {
+		t.Log("  " + d)
+	}
 	for _, arm := range []string{"godot", "interpreter", "plain", "fallback"} {
 		if arm != "godot" {
 			t.Logf("%s: %d runs differ", arm, len(diffs[arm]))
@@ -668,7 +716,7 @@ func TestExprsFourWay(t *testing.T) {
 			if n == 0 {
 				t.Fatalf("%s: the text to change does not occur", p.glob)
 			}
-			diffs, _ := fw.godotArms(t, godot, files)
+			diffs, _, _ := fw.godotArms(t, godot, files)
 			if len(diffs["godot"]) > 0 {
 				t.Logf("caught: %s", strings.SplitN(diffs["godot"][0], "\n", 2)[0])
 				return

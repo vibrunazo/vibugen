@@ -1,0 +1,4 @@
+# Probe 28 (p28-nonfinite.md): no input; the fixture vgnan stores its rows by itself in state 1000.
+seed 12345
+pmtime 0
+frames 170

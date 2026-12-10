@@ -2,10 +2,11 @@
 # runtime computes as a trace of its own, every float as its 32-bit pattern. Written for vibugen. The comparison reads
 # it beside the oracle's (compiler/backend-godot, TestOpsTrace).
 #
-#   godot --headless --path <project> -s harness/trace_run.gd -- <oracle trace> <character> <seed tick> <last tick> <out> [vm]
+#   godot --headless --path <project> -s harness/trace_run.gd -- <oracle trace> <character> <seed tick> <last tick> <out> [vm] [nonfinite]
 #
 # With vm, the character's states are IKEMEN GO's compiled form (chars/<character>/bytecode.json), run by the
-# interpreter (vibugen_runtime/vm), not its generated states.
+# interpreter (vibugen_runtime/vm), not its generated states. With nonfinite, a non-finite float stored is not a stop
+# (probe 28 compares what each form stores).
 #
 # The seed is each player's E and W lines at the seed tick: state, state type and move type, position, velocity,
 # life, power, control, facing, hit pause, animation and the variables. The round state of each tick is the oracle's
@@ -29,8 +30,9 @@ func _init() -> void:
 	var last := int(args[3])
 	var out := FileAccess.open(args[4], FileAccess.WRITE)
 	var consts = load("res://chars/%s/constants.gd" % char_name)
+	var options := args.slice(5)
 	var states: Dictionary
-	if args.size() > 5 and args[5] == "vm":
+	if "vm" in options:
 		states = CharVM.states_from("res://chars/%s/bytecode.json" % char_name)
 	else:
 		states = load("res://chars/%s/states/index.gd" % char_name).STATES
@@ -42,7 +44,7 @@ func _init() -> void:
 		world.round_state = int(ticks[t]["T"][3])
 		world.tick()
 		var why := Unported.reason
-		if why == "":
+		if why == "" and not ("nonfinite" in options):
 			why = _non_finite(world)
 		if why != "":
 			out.store_line("STOP %d %s" % [t, why])
@@ -165,7 +167,9 @@ func _write(out: FileAccess, t: int, world: World, v_lines: Array) -> void:
 		for i in range(3, v.size()):
 			var key: String = v[i].split("=")[0]
 			if key.begins_with("f"):
-				kv.append("%s=%s" % [key, _bits(e.fvars.get(int(key.substr(1)), 0.0))])
+				# Lua's fvar() reads fvarGet(i).ToF(): a stored NaN is undefined, which ToF reads as 0
+				var f: float = e.fvars.get(int(key.substr(1)), 0.0)
+				kv.append("%s=%s" % [key, _bits(0.0 if is_nan(f) else f)])
 			else:
 				kv.append("%s=%d" % [key, e.vars.get(int(key), 0)])
 		out.store_line("V t=%d slot=%s %s" % [t, v[2], " ".join(kv)])

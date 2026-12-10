@@ -67,11 +67,12 @@ func project(t *testing.T, files map[string][]byte) string {
 	return dir
 }
 
-// runTrace runs the trace runner in the project and gives its trace and what Godot printed; with vm, the interpreter
-// runs the character's compiled bytes.
-func runTrace(t *testing.T, godot, dir string, vm bool) (string, string) {
+// runTrace runs the trace runner in the project on the character name from the oracle trace's seed tick, and gives
+// its trace and what Godot printed. options go to the runner: vm (the interpreter runs the character's compiled
+// bytes), nonfinite (a non-finite store is not a stop).
+func runTrace(t *testing.T, godot, dir, trace, name string, options ...string) (string, string) {
 	t.Helper()
-	oracle, err := filepath.Abs(opsTrace)
+	oracle, err := filepath.Abs(trace)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,11 +81,8 @@ func runTrace(t *testing.T, godot, dir string, vm bool) (string, string) {
 	// and the timeout ends anything else.
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	args := []string{"--headless", "--quit-after", "2", "--path", dir, "-s",
-		"harness/trace_run.gd", "--", oracle, "ops", strconv.Itoa(seedTick), strconv.Itoa(lastTick), out}
-	if vm {
-		args = append(args, "vm")
-	}
+	args := append([]string{"--headless", "--quit-after", "2", "--path", dir, "-s",
+		"harness/trace_run.gd", "--", oracle, name, strconv.Itoa(seedTick), strconv.Itoa(lastTick), out}, options...)
 	cmd := exec.CommandContext(ctx, godot, args...)
 	log, _ := cmd.CombinedOutput()
 	if ctx.Err() != nil {
@@ -103,9 +101,9 @@ type oracleTick struct {
 	v    map[int]map[string]string
 }
 
-func readOracle(t *testing.T) map[int]*oracleTick {
+func readOracle(t *testing.T, trace string) map[int]*oracleTick {
 	t.Helper()
-	b, err := os.ReadFile(opsTrace)
+	b, err := os.ReadFile(trace)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,19 +140,32 @@ func readOracle(t *testing.T) map[int]*oracleTick {
 }
 
 // f32Pattern writes an oracle float (9 significant digits, enough for a float32) as the trace runner writes floats.
+// A NaN is "f:nan": the oracle's text does not keep a NaN's bits (probe 28).
 func f32Pattern(s string) string {
 	f, err := strconv.ParseFloat(s, 32)
 	if err != nil {
 		return "unreadable:" + s
 	}
-	return fmt.Sprintf("f:%08x", math.Float32bits(float32(f)))
+	return nanPattern(fmt.Sprintf("f:%08x", math.Float32bits(float32(f))))
+}
+
+// nanPattern writes a float pattern of the runtime's that is a NaN, whatever its sign and payload, as "f:nan".
+func nanPattern(p string) string {
+	if !strings.HasPrefix(p, "f:") {
+		return p
+	}
+	b, err := strconv.ParseUint(p[2:], 16, 32)
+	if err == nil && b&0x7f800000 == 0x7f800000 && b&0x007fffff != 0 {
+		return "f:nan"
+	}
+	return p
 }
 
 func kvs(fields []string) map[string]string {
 	m := map[string]string{}
 	for _, kv := range fields {
 		if p := strings.SplitN(kv, "=", 2); len(p) == 2 {
-			m[p[0]] = p[1]
+			m[p[0]] = nanPattern(p[1])
 		}
 	}
 	return m
@@ -168,7 +179,7 @@ func parseMap(s string, floats bool) map[string]string {
 			if floats && !strings.HasPrefix(p[1], "f:") && !strings.HasPrefix(p[1], "notf32:") {
 				p[1] = f32Pattern(p[1])
 			}
-			m[p[0]] = p[1]
+			m[p[0]] = nanPattern(p[1])
 		}
 	}
 	return m
@@ -357,7 +368,7 @@ func TestOpsTrace(t *testing.T) {
 		names = append(names, fmt.Sprintf("%d (%s)", r, opsLeftOut[r]))
 	}
 	t.Logf("left out, %d rows, compared nowhere: %s", len(rows), strings.Join(names, ", "))
-	oracle := readOracle(t)
+	oracle := readOracle(t, opsTrace)
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
 			out, err := Emit(ch, "ops", Options{Skip: skip, Fallback: form == "fallback"})
@@ -369,7 +380,11 @@ func TestOpsTrace(t *testing.T) {
 				files = map[string][]byte{"chars/ops/constants.gd": out.Files["chars/ops/constants.gd"],
 					"chars/ops/bytecode.json": vmBytes(t, skip)}
 			}
-			got, log := runTrace(t, godot, project(t, files), form == "interpreter")
+			var opts []string
+			if form == "interpreter" {
+				opts = []string{"vm"}
+			}
+			got, log := runTrace(t, godot, project(t, files), opsTrace, "ops", opts...)
 			c := compareTrace(oracle, got, opsLeftOutIndices())
 			t.Logf("%s form: %s", form, c)
 			if c.stop != "" {
@@ -444,7 +459,7 @@ func TestOpsTracePlants(t *testing.T) {
 		{"pow's other bit order", "vibugen_runtime/vm/block.gd", "Exp.old_pow = state[\"old_pow\"]",
 			"Exp.old_pow = not state[\"old_pow\"]", false},
 	}
-	oracle := readOracle(t)
+	oracle := readOracle(t, opsTrace)
 	for _, p := range plants {
 		t.Run(p.name, func(t *testing.T) {
 			vm := strings.HasPrefix(p.file, "vibugen_runtime/vm/")
@@ -467,7 +482,11 @@ func TestOpsTracePlants(t *testing.T) {
 				t.Fatalf("%s: the text to change occurs %d times", p.file, n)
 			}
 			files[p.file] = []byte(strings.ReplaceAll(text, p.old, p.new))
-			got, log := runTrace(t, godot, project(t, files), vm)
+			var opts []string
+			if vm {
+				opts = []string{"vm"}
+			}
+			got, log := runTrace(t, godot, project(t, files), opsTrace, "ops", opts...)
 			c := compareTrace(oracle, got, opsLeftOutIndices())
 			failed := len(c.diffs) > 0 || c.stop != "" || strings.Contains(log, "SCRIPT ERROR")
 			first := ""
