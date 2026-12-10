@@ -27,6 +27,15 @@ continues to time 6 (tick 157), where `velMul` 0.6 brings the move under 1.
 2. **Without `system.zss`:** no explod at all; every `T`, `E`, `P` and `W` line the same as with it (the dust changes
    nothing a character can read).
 
-## Result
+## Result (run 2026-12-10, headless)
 
-To be written after the run.
+**Both held.**
+
+1. With `system.zss`: P2's world x moved 3, 2.55, 2.1675, 1.84, 1.57, 1.33 on ticks 151 to 156, then 0.68 on 157 and
+   nothing after. Dust appeared on 152 and 155 and on no other tick: two explods of P2's (id 57), id -1, animation
+   120, each listed for 27 ticks (152 to 178, 155 to 181). No other explod.
+2. Without `system.zss`: no `X` line at all, and the `T`, `E`, `P` and `W` lines are identical to the pinned run's.
+
+So, for the Godot runtime: state +1's dust is drawn only, and nothing a character reads depends on it; it needs the
+rule above (move type H standing or crouching, or state 52, at y 0, the previous update's move at least 1, one in 3
+ticks) and the fight effects' animation 120.
