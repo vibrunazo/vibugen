@@ -28,6 +28,8 @@ two on correctness (bit for bit against IKEMEN GO's own code), review, upkeep an
 | `godot/bench.gd` | The cost benchmark: machine, hand, and plain GDScript numbers |
 | `godot/runner.gd` | Reads the cases, runs one port, writes its results in the oracle's format, times the run |
 | `run.sh` | All of it: `spikes/s1/run.sh <work folder> hand` (or `machine`) |
+| `godot/hand-first/` | The hand port as it first ran, with the support file it ran with (below) |
+| `firstrun.sh` | Both ports on that first-run footing: `spikes/s1/firstrun.sh <work folder>` |
 
 The cases: 811,700 for the operators (every pair of a table of 47 edge values, int, float, bool, none and undefined,
 for each operator; 20,000 seeded random cases each; for `pow` both bit orders; the same value on both sides of every
@@ -86,6 +88,16 @@ family and copy cases.** By cause:
 After the fixes (five functions and `i32_of`; Go's sine and cosine added to the support file): **0 of 811,638 and 0
 of 12,000**. Left out: 62 cases on which IKEMEN GO's own code panics (`div` of a none-typed value by a float
 between -1 and 1: the int path truncates the divisor to 0); GDScript reports a division by zero on them.
+
+### First runs
+
+`godot/hand-first/` is the hand port as it first ran, rebuilt from the fixed one by undoing its five marked fixes, with
+the support file as it was then; its results are byte for byte the first run's (checked against that run's output,
+kept outside the repository), 96,567 of 811,638 operator cases differing. `firstrun.sh` runs it, and runs the
+translator's output with the boundary as day 1 first had it (the low-32-bit `i32_of`, Godot's own `sin`, `cos`,
+`asin`, `acos` and `NAN`): the same 96,567, and the same bytes as the hand port's. The translator's literal first
+output was not kept: it wrote named constants as their values and no parentheses, and gave 0 and 0 on the fixed
+support file, as every later output has.
 
 ### The translator
 
