@@ -1,0 +1,1646 @@
+; Written by rows.py (probe 12, oracle/probes/p12-operators.md): change rows.py, not this file.
+; Constants: ordinary values, the same as the fixture fx's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; The fixture state: P1 (team side 1) moves forward at 3 a tick, P2 at 1. Row i stores its expression e as
+; fvar(i) = e and var(i) = !e: undefined gives 0 and 0, a value x gives x and (x = 0).
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 1000, speed]
+type = VelSet
+trigger1 = 1
+x = ifelse(teamside = 1, 3, 1)
+
+[State 1000, set-up fv 300]
+type = VarSet
+trigger1 = 1
+fv = 300
+value = 16777216.0
+
+[State 1000, set-up fv 301]
+type = VarSet
+trigger1 = 1
+fv = 301
+value = 0.1
+
+[State 1000, set-up v 302]
+type = VarSet
+trigger1 = 1
+v = 302
+value = 2147483647
+
+[State 1000, set-up v 303]
+type = VarSet
+trigger1 = 1
+v = 303
+value = 0
+
+[State 1000, set-up v 304]
+type = VarSet
+trigger1 = 1
+v = 304
+value = 0
+
+[State 1000, row 100]
+type = VarSet
+trigger1 = 1
+fv = 100
+value = (enemy(1), life) + 5
+
+[State 1000, row 100 not]
+type = VarSet
+trigger1 = 1
+v = 100
+value = !((enemy(1), life) + 5)
+
+[State 1000, row 101]
+type = VarSet
+trigger1 = 1
+fv = 101
+value = 5 + (enemy(1), life)
+
+[State 1000, row 101 not]
+type = VarSet
+trigger1 = 1
+v = 101
+value = !(5 + (enemy(1), life))
+
+[State 1000, row 102]
+type = VarSet
+trigger1 = 1
+fv = 102
+value = (enemy(1), life) - 5
+
+[State 1000, row 102 not]
+type = VarSet
+trigger1 = 1
+v = 102
+value = !((enemy(1), life) - 5)
+
+[State 1000, row 103]
+type = VarSet
+trigger1 = 1
+fv = 103
+value = 5 - (enemy(1), life)
+
+[State 1000, row 103 not]
+type = VarSet
+trigger1 = 1
+v = 103
+value = !(5 - (enemy(1), life))
+
+[State 1000, row 104]
+type = VarSet
+trigger1 = 1
+fv = 104
+value = (enemy(1), life) * 5
+
+[State 1000, row 104 not]
+type = VarSet
+trigger1 = 1
+v = 104
+value = !((enemy(1), life) * 5)
+
+[State 1000, row 105]
+type = VarSet
+trigger1 = 1
+fv = 105
+value = 5 * (enemy(1), life)
+
+[State 1000, row 105 not]
+type = VarSet
+trigger1 = 1
+v = 105
+value = !(5 * (enemy(1), life))
+
+[State 1000, row 106]
+type = VarSet
+trigger1 = 1
+fv = 106
+value = (enemy(1), life) / 5
+
+[State 1000, row 106 not]
+type = VarSet
+trigger1 = 1
+v = 106
+value = !((enemy(1), life) / 5)
+
+[State 1000, row 107]
+type = VarSet
+trigger1 = 1
+fv = 107
+value = 5 / (enemy(1), life)
+
+[State 1000, row 107 not]
+type = VarSet
+trigger1 = 1
+v = 107
+value = !(5 / (enemy(1), life))
+
+[State 1000, row 108]
+type = VarSet
+trigger1 = 1
+fv = 108
+value = (enemy(1), life) % 5
+
+[State 1000, row 108 not]
+type = VarSet
+trigger1 = 1
+v = 108
+value = !((enemy(1), life) % 5)
+
+[State 1000, row 109]
+type = VarSet
+trigger1 = 1
+fv = 109
+value = 5 % (enemy(1), life)
+
+[State 1000, row 109 not]
+type = VarSet
+trigger1 = 1
+v = 109
+value = !(5 % (enemy(1), life))
+
+[State 1000, row 110]
+type = VarSet
+trigger1 = 1
+fv = 110
+value = (enemy(1), life) ** 5
+
+[State 1000, row 110 not]
+type = VarSet
+trigger1 = 1
+v = 110
+value = !((enemy(1), life) ** 5)
+
+[State 1000, row 111]
+type = VarSet
+trigger1 = 1
+fv = 111
+value = 5 ** (enemy(1), life)
+
+[State 1000, row 111 not]
+type = VarSet
+trigger1 = 1
+v = 111
+value = !(5 ** (enemy(1), life))
+
+[State 1000, row 112]
+type = VarSet
+trigger1 = 1
+fv = 112
+value = (enemy(1), life) = 5
+
+[State 1000, row 112 not]
+type = VarSet
+trigger1 = 1
+v = 112
+value = !((enemy(1), life) = 5)
+
+[State 1000, row 113]
+type = VarSet
+trigger1 = 1
+fv = 113
+value = 5 = (enemy(1), life)
+
+[State 1000, row 113 not]
+type = VarSet
+trigger1 = 1
+v = 113
+value = !(5 = (enemy(1), life))
+
+[State 1000, row 114]
+type = VarSet
+trigger1 = 1
+fv = 114
+value = (enemy(1), life) != 5
+
+[State 1000, row 114 not]
+type = VarSet
+trigger1 = 1
+v = 114
+value = !((enemy(1), life) != 5)
+
+[State 1000, row 115]
+type = VarSet
+trigger1 = 1
+fv = 115
+value = 5 != (enemy(1), life)
+
+[State 1000, row 115 not]
+type = VarSet
+trigger1 = 1
+v = 115
+value = !(5 != (enemy(1), life))
+
+[State 1000, row 116]
+type = VarSet
+trigger1 = 1
+fv = 116
+value = (enemy(1), life) < 5
+
+[State 1000, row 116 not]
+type = VarSet
+trigger1 = 1
+v = 116
+value = !((enemy(1), life) < 5)
+
+[State 1000, row 117]
+type = VarSet
+trigger1 = 1
+fv = 117
+value = 5 < (enemy(1), life)
+
+[State 1000, row 117 not]
+type = VarSet
+trigger1 = 1
+v = 117
+value = !(5 < (enemy(1), life))
+
+[State 1000, row 118]
+type = VarSet
+trigger1 = 1
+fv = 118
+value = (enemy(1), life) > 5
+
+[State 1000, row 118 not]
+type = VarSet
+trigger1 = 1
+v = 118
+value = !((enemy(1), life) > 5)
+
+[State 1000, row 119]
+type = VarSet
+trigger1 = 1
+fv = 119
+value = 5 > (enemy(1), life)
+
+[State 1000, row 119 not]
+type = VarSet
+trigger1 = 1
+v = 119
+value = !(5 > (enemy(1), life))
+
+[State 1000, row 120]
+type = VarSet
+trigger1 = 1
+fv = 120
+value = (enemy(1), life) <= 5
+
+[State 1000, row 120 not]
+type = VarSet
+trigger1 = 1
+v = 120
+value = !((enemy(1), life) <= 5)
+
+[State 1000, row 121]
+type = VarSet
+trigger1 = 1
+fv = 121
+value = 5 <= (enemy(1), life)
+
+[State 1000, row 121 not]
+type = VarSet
+trigger1 = 1
+v = 121
+value = !(5 <= (enemy(1), life))
+
+[State 1000, row 122]
+type = VarSet
+trigger1 = 1
+fv = 122
+value = (enemy(1), life) >= 5
+
+[State 1000, row 122 not]
+type = VarSet
+trigger1 = 1
+v = 122
+value = !((enemy(1), life) >= 5)
+
+[State 1000, row 123]
+type = VarSet
+trigger1 = 1
+fv = 123
+value = 5 >= (enemy(1), life)
+
+[State 1000, row 123 not]
+type = VarSet
+trigger1 = 1
+v = 123
+value = !(5 >= (enemy(1), life))
+
+[State 1000, row 124]
+type = VarSet
+trigger1 = 1
+fv = 124
+value = (enemy(1), life) & 5
+
+[State 1000, row 124 not]
+type = VarSet
+trigger1 = 1
+v = 124
+value = !((enemy(1), life) & 5)
+
+[State 1000, row 125]
+type = VarSet
+trigger1 = 1
+fv = 125
+value = 5 & (enemy(1), life)
+
+[State 1000, row 125 not]
+type = VarSet
+trigger1 = 1
+v = 125
+value = !(5 & (enemy(1), life))
+
+[State 1000, row 126]
+type = VarSet
+trigger1 = 1
+fv = 126
+value = (enemy(1), life) | 5
+
+[State 1000, row 126 not]
+type = VarSet
+trigger1 = 1
+v = 126
+value = !((enemy(1), life) | 5)
+
+[State 1000, row 127]
+type = VarSet
+trigger1 = 1
+fv = 127
+value = 5 | (enemy(1), life)
+
+[State 1000, row 127 not]
+type = VarSet
+trigger1 = 1
+v = 127
+value = !(5 | (enemy(1), life))
+
+[State 1000, row 128]
+type = VarSet
+trigger1 = 1
+fv = 128
+value = (enemy(1), life) ^ 5
+
+[State 1000, row 128 not]
+type = VarSet
+trigger1 = 1
+v = 128
+value = !((enemy(1), life) ^ 5)
+
+[State 1000, row 129]
+type = VarSet
+trigger1 = 1
+fv = 129
+value = 5 ^ (enemy(1), life)
+
+[State 1000, row 129 not]
+type = VarSet
+trigger1 = 1
+v = 129
+value = !(5 ^ (enemy(1), life))
+
+[State 1000, row 130]
+type = VarSet
+trigger1 = 1
+fv = 130
+value = (enemy(1), life) && 5
+
+[State 1000, row 130 not]
+type = VarSet
+trigger1 = 1
+v = 130
+value = !((enemy(1), life) && 5)
+
+[State 1000, row 131]
+type = VarSet
+trigger1 = 1
+fv = 131
+value = 5 && (enemy(1), life)
+
+[State 1000, row 131 not]
+type = VarSet
+trigger1 = 1
+v = 131
+value = !(5 && (enemy(1), life))
+
+[State 1000, row 132]
+type = VarSet
+trigger1 = 1
+fv = 132
+value = (enemy(1), life) || 5
+
+[State 1000, row 132 not]
+type = VarSet
+trigger1 = 1
+v = 132
+value = !((enemy(1), life) || 5)
+
+[State 1000, row 133]
+type = VarSet
+trigger1 = 1
+fv = 133
+value = 5 || (enemy(1), life)
+
+[State 1000, row 133 not]
+type = VarSet
+trigger1 = 1
+v = 133
+value = !(5 || (enemy(1), life))
+
+[State 1000, row 134]
+type = VarSet
+trigger1 = 1
+fv = 134
+value = (enemy(1), life) ^^ 5
+
+[State 1000, row 134 not]
+type = VarSet
+trigger1 = 1
+v = 134
+value = !((enemy(1), life) ^^ 5)
+
+[State 1000, row 135]
+type = VarSet
+trigger1 = 1
+fv = 135
+value = 5 ^^ (enemy(1), life)
+
+[State 1000, row 135 not]
+type = VarSet
+trigger1 = 1
+v = 135
+value = !(5 ^^ (enemy(1), life))
+
+[State 1000, row 136]
+type = VarSet
+trigger1 = 1
+fv = 136
+value = -(enemy(1), life)
+
+[State 1000, row 136 not]
+type = VarSet
+trigger1 = 1
+v = 136
+value = !(-(enemy(1), life))
+
+[State 1000, row 137]
+type = VarSet
+trigger1 = 1
+fv = 137
+value = ~(enemy(1), life)
+
+[State 1000, row 137 not]
+type = VarSet
+trigger1 = 1
+v = 137
+value = !(~(enemy(1), life))
+
+[State 1000, row 138]
+type = VarSet
+trigger1 = 1
+fv = 138
+value = !(enemy(1), life)
+
+[State 1000, row 138 not]
+type = VarSet
+trigger1 = 1
+v = 138
+value = !(!(enemy(1), life))
+
+[State 1000, row 139]
+type = VarSet
+trigger1 = 1
+fv = 139
+value = (enemy(1), life) + 0.5
+
+[State 1000, row 139 not]
+type = VarSet
+trigger1 = 1
+v = 139
+value = !((enemy(1), life) + 0.5)
+
+[State 1000, row 140]
+type = VarSet
+trigger1 = 1
+fv = 140
+value = ((enemy(1), life) + 1) / 2
+
+[State 1000, row 140 not]
+type = VarSet
+trigger1 = 1
+v = 140
+value = !(((enemy(1), life) + 1) / 2)
+
+[State 1000, row 141]
+type = VarSet
+trigger1 = 1
+fv = 141
+value = (enemy(1), life) = [0,10]
+
+[State 1000, row 141 not]
+type = VarSet
+trigger1 = 1
+v = 141
+value = !((enemy(1), life) = [0,10])
+
+[State 1000, row 142]
+type = VarSet
+trigger1 = 1
+fv = 142
+value = 5 = [(enemy(1), life),10]
+
+[State 1000, row 142 not]
+type = VarSet
+trigger1 = 1
+v = 142
+value = !(5 = [(enemy(1), life),10])
+
+[State 1000, row 143]
+type = VarSet
+trigger1 = 1
+fv = 143
+value = 5 = [0,(enemy(1), life)]
+
+[State 1000, row 143 not]
+type = VarSet
+trigger1 = 1
+v = 143
+value = !(5 = [0,(enemy(1), life)])
+
+[State 1000, row 144]
+type = VarSet
+trigger1 = 1
+fv = 144
+value = (enemy(1), life) = [0,10)
+
+[State 1000, row 144 not]
+type = VarSet
+trigger1 = 1
+v = 144
+value = !((enemy(1), life) = [0,10))
+
+[State 1000, row 145]
+type = VarSet
+trigger1 = 1
+fv = 145
+value = 5 = [(enemy(1), life),10)
+
+[State 1000, row 145 not]
+type = VarSet
+trigger1 = 1
+v = 145
+value = !(5 = [(enemy(1), life),10))
+
+[State 1000, row 146]
+type = VarSet
+trigger1 = 1
+fv = 146
+value = 5 = [0,(enemy(1), life))
+
+[State 1000, row 146 not]
+type = VarSet
+trigger1 = 1
+v = 146
+value = !(5 = [0,(enemy(1), life)))
+
+[State 1000, row 147]
+type = VarSet
+trigger1 = 1
+fv = 147
+value = (enemy(1), life) = (0,10]
+
+[State 1000, row 147 not]
+type = VarSet
+trigger1 = 1
+v = 147
+value = !((enemy(1), life) = (0,10])
+
+[State 1000, row 148]
+type = VarSet
+trigger1 = 1
+fv = 148
+value = 5 = ((enemy(1), life),10]
+
+[State 1000, row 148 not]
+type = VarSet
+trigger1 = 1
+v = 148
+value = !(5 = ((enemy(1), life),10])
+
+[State 1000, row 149]
+type = VarSet
+trigger1 = 1
+fv = 149
+value = 5 = (0,(enemy(1), life)]
+
+[State 1000, row 149 not]
+type = VarSet
+trigger1 = 1
+v = 149
+value = !(5 = (0,(enemy(1), life)])
+
+[State 1000, row 150]
+type = VarSet
+trigger1 = 1
+fv = 150
+value = (enemy(1), life) = (0,10)
+
+[State 1000, row 150 not]
+type = VarSet
+trigger1 = 1
+v = 150
+value = !((enemy(1), life) = (0,10))
+
+[State 1000, row 151]
+type = VarSet
+trigger1 = 1
+fv = 151
+value = 5 = ((enemy(1), life),10)
+
+[State 1000, row 151 not]
+type = VarSet
+trigger1 = 1
+v = 151
+value = !(5 = ((enemy(1), life),10))
+
+[State 1000, row 152]
+type = VarSet
+trigger1 = 1
+fv = 152
+value = 5 = (0,(enemy(1), life))
+
+[State 1000, row 152 not]
+type = VarSet
+trigger1 = 1
+v = 152
+value = !(5 = (0,(enemy(1), life)))
+
+[State 1000, row 153]
+type = VarSet
+trigger1 = 1
+fv = 153
+value = (enemy(1), life) != [0,10]
+
+[State 1000, row 153 not]
+type = VarSet
+trigger1 = 1
+v = 153
+value = !((enemy(1), life) != [0,10])
+
+[State 1000, row 154]
+type = VarSet
+trigger1 = 1
+fv = 154
+value = 5 != [(enemy(1), life),10]
+
+[State 1000, row 154 not]
+type = VarSet
+trigger1 = 1
+v = 154
+value = !(5 != [(enemy(1), life),10])
+
+[State 1000, row 155]
+type = VarSet
+trigger1 = 1
+fv = 155
+value = 5 != [0,(enemy(1), life)]
+
+[State 1000, row 155 not]
+type = VarSet
+trigger1 = 1
+v = 155
+value = !(5 != [0,(enemy(1), life)])
+
+[State 1000, row 156]
+type = VarSet
+trigger1 = 1
+fv = 156
+value = (enemy(1), life) != [0,10)
+
+[State 1000, row 156 not]
+type = VarSet
+trigger1 = 1
+v = 156
+value = !((enemy(1), life) != [0,10))
+
+[State 1000, row 157]
+type = VarSet
+trigger1 = 1
+fv = 157
+value = 5 != [(enemy(1), life),10)
+
+[State 1000, row 157 not]
+type = VarSet
+trigger1 = 1
+v = 157
+value = !(5 != [(enemy(1), life),10))
+
+[State 1000, row 158]
+type = VarSet
+trigger1 = 1
+fv = 158
+value = 5 != [0,(enemy(1), life))
+
+[State 1000, row 158 not]
+type = VarSet
+trigger1 = 1
+v = 158
+value = !(5 != [0,(enemy(1), life)))
+
+[State 1000, row 159]
+type = VarSet
+trigger1 = 1
+fv = 159
+value = (enemy(1), life) != (0,10]
+
+[State 1000, row 159 not]
+type = VarSet
+trigger1 = 1
+v = 159
+value = !((enemy(1), life) != (0,10])
+
+[State 1000, row 160]
+type = VarSet
+trigger1 = 1
+fv = 160
+value = 5 != ((enemy(1), life),10]
+
+[State 1000, row 160 not]
+type = VarSet
+trigger1 = 1
+v = 160
+value = !(5 != ((enemy(1), life),10])
+
+[State 1000, row 161]
+type = VarSet
+trigger1 = 1
+fv = 161
+value = 5 != (0,(enemy(1), life)]
+
+[State 1000, row 161 not]
+type = VarSet
+trigger1 = 1
+v = 161
+value = !(5 != (0,(enemy(1), life)])
+
+[State 1000, row 162]
+type = VarSet
+trigger1 = 1
+fv = 162
+value = (enemy(1), life) != (0,10)
+
+[State 1000, row 162 not]
+type = VarSet
+trigger1 = 1
+v = 162
+value = !((enemy(1), life) != (0,10))
+
+[State 1000, row 163]
+type = VarSet
+trigger1 = 1
+fv = 163
+value = 5 != ((enemy(1), life),10)
+
+[State 1000, row 163 not]
+type = VarSet
+trigger1 = 1
+v = 163
+value = !(5 != ((enemy(1), life),10))
+
+[State 1000, row 164]
+type = VarSet
+trigger1 = 1
+fv = 164
+value = 5 != (0,(enemy(1), life))
+
+[State 1000, row 164 not]
+type = VarSet
+trigger1 = 1
+v = 164
+value = !(5 != (0,(enemy(1), life)))
+
+[State 1000, row 165]
+type = VarSet
+trigger1 = 1
+fv = 165
+value = life / 200 = [5,10]
+
+[State 1000, row 165 not]
+type = VarSet
+trigger1 = 1
+v = 165
+value = !(life / 200 = [5,10])
+
+[State 1000, row 166]
+type = VarSet
+trigger1 = 1
+fv = 166
+value = life / 200 = [5,10)
+
+[State 1000, row 166 not]
+type = VarSet
+trigger1 = 1
+v = 166
+value = !(life / 200 = [5,10))
+
+[State 1000, row 167]
+type = VarSet
+trigger1 = 1
+fv = 167
+value = life / 200 = (5,10]
+
+[State 1000, row 167 not]
+type = VarSet
+trigger1 = 1
+v = 167
+value = !(life / 200 = (5,10])
+
+[State 1000, row 168]
+type = VarSet
+trigger1 = 1
+fv = 168
+value = life / 200 = (5,10)
+
+[State 1000, row 168 not]
+type = VarSet
+trigger1 = 1
+v = 168
+value = !(life / 200 = (5,10))
+
+[State 1000, row 169]
+type = VarSet
+trigger1 = 1
+fv = 169
+value = life / 200 != [5,10]
+
+[State 1000, row 169 not]
+type = VarSet
+trigger1 = 1
+v = 169
+value = !(life / 200 != [5,10])
+
+[State 1000, row 170]
+type = VarSet
+trigger1 = 1
+fv = 170
+value = life / 200 != [5,10)
+
+[State 1000, row 170 not]
+type = VarSet
+trigger1 = 1
+v = 170
+value = !(life / 200 != [5,10))
+
+[State 1000, row 171]
+type = VarSet
+trigger1 = 1
+fv = 171
+value = life / 200 != (5,10]
+
+[State 1000, row 171 not]
+type = VarSet
+trigger1 = 1
+v = 171
+value = !(life / 200 != (5,10])
+
+[State 1000, row 172]
+type = VarSet
+trigger1 = 1
+fv = 172
+value = life / 200 != (5,10)
+
+[State 1000, row 172 not]
+type = VarSet
+trigger1 = 1
+v = 172
+value = !(life / 200 != (5,10))
+
+[State 1000, row 173]
+type = VarSet
+trigger1 = 1
+fv = 173
+value = life / 100 = [5,10]
+
+[State 1000, row 173 not]
+type = VarSet
+trigger1 = 1
+v = 173
+value = !(life / 100 = [5,10])
+
+[State 1000, row 174]
+type = VarSet
+trigger1 = 1
+fv = 174
+value = life / 100 = [5,10)
+
+[State 1000, row 174 not]
+type = VarSet
+trigger1 = 1
+v = 174
+value = !(life / 100 = [5,10))
+
+[State 1000, row 175]
+type = VarSet
+trigger1 = 1
+fv = 175
+value = life / 100 = (5,10]
+
+[State 1000, row 175 not]
+type = VarSet
+trigger1 = 1
+v = 175
+value = !(life / 100 = (5,10])
+
+[State 1000, row 176]
+type = VarSet
+trigger1 = 1
+fv = 176
+value = life / 100 = (5,10)
+
+[State 1000, row 176 not]
+type = VarSet
+trigger1 = 1
+v = 176
+value = !(life / 100 = (5,10))
+
+[State 1000, row 177]
+type = VarSet
+trigger1 = 1
+fv = 177
+value = abs((enemy(1), life))
+
+[State 1000, row 177 not]
+type = VarSet
+trigger1 = 1
+v = 177
+value = !(abs((enemy(1), life)))
+
+[State 1000, row 178]
+type = VarSet
+trigger1 = 1
+fv = 178
+value = acos((enemy(1), life))
+
+[State 1000, row 178 not]
+type = VarSet
+trigger1 = 1
+v = 178
+value = !(acos((enemy(1), life)))
+
+[State 1000, row 179]
+type = VarSet
+trigger1 = 1
+fv = 179
+value = asin((enemy(1), life))
+
+[State 1000, row 179 not]
+type = VarSet
+trigger1 = 1
+v = 179
+value = !(asin((enemy(1), life)))
+
+[State 1000, row 180]
+type = VarSet
+trigger1 = 1
+fv = 180
+value = atan((enemy(1), life))
+
+[State 1000, row 180 not]
+type = VarSet
+trigger1 = 1
+v = 180
+value = !(atan((enemy(1), life)))
+
+[State 1000, row 181]
+type = VarSet
+trigger1 = 1
+fv = 181
+value = ceil((enemy(1), life))
+
+[State 1000, row 181 not]
+type = VarSet
+trigger1 = 1
+v = 181
+value = !(ceil((enemy(1), life)))
+
+[State 1000, row 182]
+type = VarSet
+trigger1 = 1
+fv = 182
+value = cos((enemy(1), life))
+
+[State 1000, row 182 not]
+type = VarSet
+trigger1 = 1
+v = 182
+value = !(cos((enemy(1), life)))
+
+[State 1000, row 183]
+type = VarSet
+trigger1 = 1
+fv = 183
+value = exp((enemy(1), life))
+
+[State 1000, row 183 not]
+type = VarSet
+trigger1 = 1
+v = 183
+value = !(exp((enemy(1), life)))
+
+[State 1000, row 184]
+type = VarSet
+trigger1 = 1
+fv = 184
+value = floor((enemy(1), life))
+
+[State 1000, row 184 not]
+type = VarSet
+trigger1 = 1
+v = 184
+value = !(floor((enemy(1), life)))
+
+[State 1000, row 185]
+type = VarSet
+trigger1 = 1
+fv = 185
+value = ln((enemy(1), life))
+
+[State 1000, row 185 not]
+type = VarSet
+trigger1 = 1
+v = 185
+value = !(ln((enemy(1), life)))
+
+[State 1000, row 186]
+type = VarSet
+trigger1 = 1
+fv = 186
+value = sin((enemy(1), life))
+
+[State 1000, row 186 not]
+type = VarSet
+trigger1 = 1
+v = 186
+value = !(sin((enemy(1), life)))
+
+[State 1000, row 187]
+type = VarSet
+trigger1 = 1
+fv = 187
+value = tan((enemy(1), life))
+
+[State 1000, row 187 not]
+type = VarSet
+trigger1 = 1
+v = 187
+value = !(tan((enemy(1), life)))
+
+[State 1000, row 188]
+type = VarSet
+trigger1 = 1
+fv = 188
+value = log((enemy(1), life), 16)
+
+[State 1000, row 188 not]
+type = VarSet
+trigger1 = 1
+v = 188
+value = !(log((enemy(1), life), 16))
+
+[State 1000, row 189]
+type = VarSet
+trigger1 = 1
+fv = 189
+value = log(2, (enemy(1), life))
+
+[State 1000, row 189 not]
+type = VarSet
+trigger1 = 1
+v = 189
+value = !(log(2, (enemy(1), life)))
+
+[State 1000, row 190]
+type = VarSet
+trigger1 = 1
+fv = 190
+value = ifelse((enemy(1), life), 5, 7)
+
+[State 1000, row 190 not]
+type = VarSet
+trigger1 = 1
+v = 190
+value = !(ifelse((enemy(1), life), 5, 7))
+
+[State 1000, row 191]
+type = VarSet
+trigger1 = 1
+fv = 191
+value = ifelse(1, (enemy(1), life), 7)
+
+[State 1000, row 191 not]
+type = VarSet
+trigger1 = 1
+v = 191
+value = !(ifelse(1, (enemy(1), life), 7))
+
+[State 1000, row 192]
+type = VarSet
+trigger1 = 1
+fv = 192
+value = ifelse(0, 5, (enemy(1), life))
+
+[State 1000, row 192 not]
+type = VarSet
+trigger1 = 1
+v = 192
+value = !(ifelse(0, 5, (enemy(1), life)))
+
+[State 1000, row 193]
+type = VarSet
+trigger1 = 1
+fv = 193
+value = cond((enemy(1), life), 5, 7)
+
+[State 1000, row 193 not]
+type = VarSet
+trigger1 = 1
+v = 193
+value = !(cond((enemy(1), life), 5, 7))
+
+[State 1000, row 194]
+type = VarSet
+trigger1 = 1
+fv = 194
+value = cond(1, (enemy(1), life), 7)
+
+[State 1000, row 194 not]
+type = VarSet
+trigger1 = 1
+v = 194
+value = !(cond(1, (enemy(1), life), 7))
+
+[State 1000, row 195]
+type = VarSet
+trigger1 = 1
+fv = 195
+value = cond(0, 5, (enemy(1), life))
+
+[State 1000, row 195 not]
+type = VarSet
+trigger1 = 1
+v = 195
+value = !(cond(0, 5, (enemy(1), life)))
+
+[State 1000, row 196]
+type = VarSet
+trigger1 = 1
+fv = 196
+value = ifelse(1, 5, var(303) := 9)
+
+[State 1000, row 196 not]
+type = VarSet
+trigger1 = 1
+v = 196
+value = !(ifelse(1, 5, var(303) := 9))
+
+[State 1000, row 197]
+type = VarSet
+trigger1 = 1
+fv = 197
+value = cond(1, 5, var(304) := 9)
+
+[State 1000, row 197 not]
+type = VarSet
+trigger1 = 1
+v = 197
+value = !(cond(1, 5, var(304) := 9))
+
+[State 1000, row 198]
+type = VarSet
+trigger1 = 1
+fv = 198
+value = ifelse(teamside = 1, 3, 5.0) / 2
+
+[State 1000, row 198 not]
+type = VarSet
+trigger1 = 1
+v = 198
+value = !(ifelse(teamside = 1, 3, 5.0) / 2)
+
+[State 1000, row 199]
+type = VarSet
+trigger1 = 1
+fv = 199
+value = (life / 500) ** 5
+
+[State 1000, row 199 not]
+type = VarSet
+trigger1 = 1
+v = 199
+value = !((life / 500) ** 5)
+
+[State 1000, row 200]
+type = VarSet
+trigger1 = 1
+fv = 200
+value = (life / 500) ** -1
+
+[State 1000, row 200 not]
+type = VarSet
+trigger1 = 1
+v = 200
+value = !((life / 500) ** -1)
+
+[State 1000, row 201]
+type = VarSet
+trigger1 = 1
+fv = 201
+value = fvar(300) + 1.0 + 1.0
+
+[State 1000, row 201 not]
+type = VarSet
+trigger1 = 1
+v = 201
+value = !(fvar(300) + 1.0 + 1.0)
+
+[State 1000, row 202]
+type = VarSet
+trigger1 = 1
+fv = 202
+value = fvar(300) + 1.0
+
+[State 1000, row 202 not]
+type = VarSet
+trigger1 = 1
+v = 202
+value = !(fvar(300) + 1.0)
+
+[State 1000, row 203]
+type = VarSet
+trigger1 = 1
+fv = 203
+value = fvar(202) + 1.0
+
+[State 1000, row 203 not]
+type = VarSet
+trigger1 = 1
+v = 203
+value = !(fvar(202) + 1.0)
+
+[State 1000, row 204]
+type = VarSet
+trigger1 = 1
+fv = 204
+value = fvar(301) + 0.2 + 0.3
+
+[State 1000, row 204 not]
+type = VarSet
+trigger1 = 1
+v = 204
+value = !(fvar(301) + 0.2 + 0.3)
+
+[State 1000, row 205]
+type = VarSet
+trigger1 = 1
+fv = 205
+value = fvar(301) + 0.2
+
+[State 1000, row 205 not]
+type = VarSet
+trigger1 = 1
+v = 205
+value = !(fvar(301) + 0.2)
+
+[State 1000, row 206]
+type = VarSet
+trigger1 = 1
+fv = 206
+value = fvar(205) + 0.3
+
+[State 1000, row 206 not]
+type = VarSet
+trigger1 = 1
+v = 206
+value = !(fvar(205) + 0.3)
+
+[State 1000, row 207]
+type = VarSet
+trigger1 = 1
+fv = 207
+value = (var(302) + 1) / 2
+
+[State 1000, row 207 not]
+type = VarSet
+trigger1 = 1
+v = 207
+value = !((var(302) + 1) / 2)
+
+[State 1000, row 208]
+type = VarSet
+trigger1 = 1
+fv = 208
+value = life && 7
+
+[State 1000, row 208 not]
+type = VarSet
+trigger1 = 1
+v = 208
+value = !(life && 7)
+
+[State 1000, row 209]
+type = VarSet
+trigger1 = 1
+fv = 209
+value = life || 7
+
+[State 1000, row 209 not]
+type = VarSet
+trigger1 = 1
+v = 209
+value = !(life || 7)
+
+[State 1000, row 210]
+type = VarSet
+trigger1 = 1
+fv = 210
+value = (life - 1000) && 7
+
+[State 1000, row 210 not]
+type = VarSet
+trigger1 = 1
+v = 210
+value = !((life - 1000) && 7)
+
+[State 1000, row 211]
+type = VarSet
+trigger1 = 1
+fv = 211
+value = (life - 1000) || 7
+
+[State 1000, row 211 not]
+type = VarSet
+trigger1 = 1
+v = 211
+value = !((life - 1000) || 7)
+
+[State 1000, row 212]
+type = VarSet
+trigger1 = 1
+fv = 212
+value = enemy, abs(vel x)
+
+[State 1000, row 212 not]
+type = VarSet
+trigger1 = 1
+v = 212
+value = !(enemy, abs(vel x))
+
+[State 1000, row 213]
+type = VarSet
+trigger1 = 1
+fv = 213
+value = enemy, exp(vel x)
+
+[State 1000, row 213 not]
+type = VarSet
+trigger1 = 1
+v = 213
+value = !(enemy, exp(vel x))
+
+[State 1000, row 214]
+type = VarSet
+trigger1 = 1
+fv = 214
+value = enemy, ln(vel x + 1)
+
+[State 1000, row 214 not]
+type = VarSet
+trigger1 = 1
+v = 214
+value = !(enemy, ln(vel x + 1))
+
+[State 1000, row 215]
+type = VarSet
+trigger1 = 1
+fv = 215
+value = enemy, cos(vel x)
+
+[State 1000, row 215 not]
+type = VarSet
+trigger1 = 1
+v = 215
+value = !(enemy, cos(vel x))
+
+[State 1000, row 216]
+type = VarSet
+trigger1 = 1
+fv = 216
+value = enemy, sin(vel x)
+
+[State 1000, row 216 not]
+type = VarSet
+trigger1 = 1
+v = 216
+value = !(enemy, sin(vel x))
+
+[State 1000, row 217]
+type = VarSet
+trigger1 = 1
+fv = 217
+value = enemy, tan(vel x)
+
+[State 1000, row 217 not]
+type = VarSet
+trigger1 = 1
+v = 217
+value = !(enemy, tan(vel x))
+
+[State 1000, row 218]
+type = VarSet
+trigger1 = 1
+fv = 218
+value = enemy, acos(vel x / 4)
+
+[State 1000, row 218 not]
+type = VarSet
+trigger1 = 1
+v = 218
+value = !(enemy, acos(vel x / 4))
+
+[State 1000, row 219]
+type = VarSet
+trigger1 = 1
+fv = 219
+value = enemy, asin(vel x / 4)
+
+[State 1000, row 219 not]
+type = VarSet
+trigger1 = 1
+v = 219
+value = !(enemy, asin(vel x / 4))
+
+[State 1000, row 220]
+type = VarSet
+trigger1 = 1
+fv = 220
+value = enemy, atan(vel x)
+
+[State 1000, row 220 not]
+type = VarSet
+trigger1 = 1
+v = 220
+value = !(enemy, atan(vel x))
+
+[State 1000, row 221]
+type = VarSet
+trigger1 = 1
+fv = 221
+value = enemy, floor(vel x * 1.5)
+
+[State 1000, row 221 not]
+type = VarSet
+trigger1 = 1
+v = 221
+value = !(enemy, floor(vel x * 1.5))
+
+[State 1000, row 222]
+type = VarSet
+trigger1 = 1
+fv = 222
+value = enemy, ceil(vel x * 1.5)
+
+[State 1000, row 222 not]
+type = VarSet
+trigger1 = 1
+v = 222
+value = !(enemy, ceil(vel x * 1.5))
+
+[State 1000, row 223]
+type = VarSet
+trigger1 = 1
+fv = 223
+value = enemy, log(vel x + 1, 16)
+
+[State 1000, row 223 not]
+type = VarSet
+trigger1 = 1
+v = 223
+value = !(enemy, log(vel x + 1, 16))
+
+[State 1000, row 224]
+type = VarSet
+trigger1 = 1
+fv = 224
+value = enemy, ifelse(1, vel x, 0)
+
+[State 1000, row 224 not]
+type = VarSet
+trigger1 = 1
+v = 224
+value = !(enemy, ifelse(1, vel x, 0))
+
+[State 1000, row 225]
+type = VarSet
+trigger1 = 1
+fv = 225
+value = enemy, cond(1, vel x, 0)
+
+[State 1000, row 225 not]
+type = VarSet
+trigger1 = 1
+v = 225
+value = !(enemy, cond(1, vel x, 0))
+
+[State 1000, row 226]
+type = VarSet
+trigger1 = 1
+fv = 226
+value = enemy, vel x
+
+[State 1000, row 226 not]
+type = VarSet
+trigger1 = 1
+v = 226
+value = !(enemy, vel x)
+
+[State 1000, row 227]
+type = VarSet
+trigger1 = 1
+fv = 227
+value = enemy(1), abs(vel x)
+
+[State 1000, row 227 not]
+type = VarSet
+trigger1 = 1
+v = 227
+value = !(enemy(1), abs(vel x))
+
+[State 1000, row 228]
+type = VarSet
+trigger1 = 1
+fv = 228
+value = enemy(1), cond(1, vel x, 0)
+
+[State 1000, row 228 not]
+type = VarSet
+trigger1 = 1
+v = 228
+value = !(enemy(1), cond(1, vel x, 0))

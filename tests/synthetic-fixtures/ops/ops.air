@@ -1,0 +1,4 @@
+; Two blank elements of 10 ticks each, looping. AnimElem 5 does not exist.
+[Begin Action 0]
+-1,-1, 0,0, 10
+-1,-1, 0,0, 10

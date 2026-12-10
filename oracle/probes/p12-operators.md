@@ -1,0 +1,258 @@
+# Probe 12: each operator and function with an undefined operand, types and width, and the redirect before each function
+
+Milestone 0, before step 3c fixes the IR's value-model table. Probe 11 ran `+`, `=`, a range check, `!` and `abs` with
+an undefined operand. This probe covers everything a MUGEN character can write in an expression:
+- the arithmetic, comparison, bitwise and logical operators;
+- unary minus, `~` and `!`, `**` and `%`;
+- the range forms;
+- the functions of MUGEN 1.1: `abs`, `acos`, `asin`, `atan`, `ceil`, `cos`, `exp`, `floor`, `ln`, `log`, `sin`,
+  `tan`, `ifelse` and `cond`.
+
+Each takes an undefined operand in each position. Three groups of rows are about types and width, not undefined:
+- the type of `ifelse`'s result;
+- rounding per operation in a float chain;
+- an int that wraps.
+
+The last group puts a redirect before each function, to find which functions read the caller.
+
+## Set-up
+
+`tests/synthetic-fixtures/ops` is a character of vibugen's with no sprite file, like probe 11's `fx`. It is ops against
+ops on vibugen's stage, with no input. Once round state 2 begins, each ops enters its state 1000:
+- P1 (team side 1) moves forward at 3 a tick, and P2 at 1;
+- every tick it stores its rows.
+
+`rows.py` beside the fixture holds the rows with their expected values. It writes `ops.cns`, the `-vgvars` list and
+the table below, and it checks a trace against the table. Row `i` stores its expression `e` as `fvar(i) = e` and
+`var(i) = !e`, so a fractional result is not cut to an int. Storing undefined stores 0, and `!` keeps undefined:
+
+| `fvar(i)`, `var(i)` | Means |
+|---|---|
+| x, 0 (x not 0) | the value x |
+| 0, 1 | the value 0 (or false) |
+| 0, 0 | undefined |
+
+The undefined operand `U` is `(enemy(1), life)`: there is no `enemy(1)` in a two-player match. Variables run from 100
+to 228, past MUGEN's 60 and 40; IKEMEN GO's variables are maps with no upper index (`varGet`, `varSet`). Set-up
+controllers store `fvar(300) = 16777216.0`, `fvar(301) = 0.1` and `var(302) = 2147483647` before the rows. They also
+set `var(303)` and `var(304)` to 0.
+
+**Before the run, the decoder** (`compiler/cns`, `-text`) showed that no row was folded at compile time. Every row
+compiles to a tree that runs. It also showed:
+- `&&`, `||` and `^^` in a CNS controller compile to `bland`, `blor` and `blxor`, not to jumps (`expBoolAnd`,
+  `expBoolOr`: `c.block` is set inside a state controller);
+- `x != [a,b]` compiles to `blnot` of the range check;
+- `cond` compiles to its jump shape;
+- after a redirect, `cond` is wrapped in `run`, and the other functions start with `rdreset`.
+
+The command, from the repository's root, with Go on `PATH` and `<release>` the IKEMEN GO v1.0.0 release folder (stock:
+leave out `VG_ENGINE`):
+
+```bash
+python tests/synthetic-fixtures/ops/rows.py write
+VG_CHARS=tests/synthetic-fixtures/ops VG_ENGINE=spikes/s2/headless/headless.exe \
+  bash oracle/run.sh <release> <run folder> oracle/probes/p12.input <out folder> \
+  -p1 ops/ops.def -p2 ops/ops.def -vgvars "$(python tests/synthetic-fixtures/ops/rows.py vars)"
+python tests/synthetic-fixtures/ops/rows.py check <out folder>/<trace>
+```
+
+`check` compares every tick on which both players are in state 1000 and were on the tick before.
+
+## Expected, written before the run
+
+All read in IKEMEN GO's source at v1.0.0 (`bytecode.go`, `compiler.go`).
+
+**The value model.**
+- `ToI` and `ToF` of undefined give 0, and `ToB` gives false.
+- A binary operator takes the float path when the smaller of its two types is `VT_Float`. `VT_Undefined` (4) sorts
+  above `VT_Int` (2), so undefined against an int takes the int path, and undefined against a float the float path.
+- `SetF` of NaN stores undefined. An undefined value's number is NaN (`BytecodeUndefined`).
+
+**Each group of rows.**
+1. **Binary operators**, undefined on each side and 5 on the other:
+   - arithmetic, comparisons and bitwise operators read undefined as 0;
+   - `/` and `%` with undefined as the divisor take the division-by-0 branch and give undefined, and with undefined as
+     the dividend they give 0;
+   - `**` takes the integer path, so `U ** 5` is 0 and `5 ** U` is 1;
+   - `&&`, `||` and `^^` read undefined as false.
+2. **Unary operators.** `neg` and `~` have no guard: `-U` is the int 0, and `~U` is `^0`, which is -1. `!` keeps
+   undefined.
+3. **Undefined beside a float** gives a float: `U + 0.5` is 0.5. Beside an int it gives an int, so `(U + 1) / 2` is 0,
+   not 0.5.
+4. **Range checks**: undefined in any of the three places gives undefined (`rangeCheck`), and `!=` keeps it (`blnot`).
+   The controls put 5 on the lower bound and 10 on the upper, so each bracket form can come out true and false.
+5. **Functions** return undefined unchanged. `abs`, the trigonometric functions, `floor` and `ceil` check for it.
+   `exp`, `ln` and `log` have the check commented out or absent, and compute on NaN instead. A NaN result is stored as
+   undefined, so `exp(U)` is undefined, not 1. `ifelse` and the run-time `cond` read an undefined condition as false
+   and give the third argument.
+6. **Evaluation**: `ifelse` evaluates all three arguments before it chooses, because they are compiled in line before
+   `OC_ifelse`. So `var(303)` reads 9. `cond` jumps over the branch it does not take, so `var(304)` stays 0.
+7. **Types and width.**
+   - The result of `ifelse` has the type of the branch taken. P1 takes the int 3, and `3 / 2` is 1; P2 takes 5.0, and
+     `5.0 / 2` is 2.5. Under one type for both branches, P1 would read 1.5.
+   - `**` with a positive int exponent stays an int, and a negative exponent takes the float path.
+   - Each float operation rounds to float32: `add` adds two float32 values, and `SetF` keeps a float32. So
+     `16777216 + 1 + 1` with no store in between gives 16777216, as the same sum through two stores does. Carried in
+     float64 to the store, it would give 16777218.
+   - `0.1 + 0.2 + 0.3` was the example asked for. It cannot tell the two readings apart: the float64 sum rounded once
+     at the store gives the same float32.
+   - `2147483647 + 1` wraps to -2147483648 (int32 addition in Go), and `/ 2` gives -1073741824. Without the wrap, it
+     would give 1073741824.
+8. **Logical operators** in a CNS controller give 1 or 0, not an operand: `life && 7` is 1, not 7.
+9. **A redirect before a function.**
+   - `abs`, `exp`, `ln`, `cos`, `sin`, `tan`, `acos`, `asin`, `atan`, `floor` and `ceil` (all through `mathFunc`),
+     `log` and `ifelse` start with `rdreset`. It uses up the redirect, so their arguments are read in the caller.
+   - `cond` is wrapped in `OC_run`, which runs its whole body in the redirect's target, so it reads the enemy.
+   - Each argument begins with `vel x`, so without the reset the function would read the enemy. P1 moves at 3 and its
+     enemy at 1; P2 the reverse.
+   - The target is still checked: with no `enemy(1)` the redirected block is skipped and gives undefined, even though
+     the function inside reads the caller.
+
+**Read only, not run here:**
+- **`**` has a second integer path** for characters with no `ikemenversion` whose `mugenversion` is not 1.x (`pow`,
+  `oldVersion`). It walks the exponent's bits in another order: `2 ** 5` would give 64 there. Both fixtures are
+  `mugenversion = 1.0`.
+- **`&&` and `||` outside a state controller**, as in ZSS, compile to jumps that leave an operand: `3 && 7` would be 7.
+  That is not something a MUGEN character can write.
+- **IKEMEN GO's own functions** compiled with `rdreset`: `max`, `min`, `randomrange`, `round`, `clamp`, `atan2`,
+  `lerp` and `zoomvar`.
+- **Unary `-`, `~`, `!` or a parenthesis directly after a redirect** is a compile error in IKEMEN GO (`expValue`).
+
+Both engines should agree: the headless trace's `T`, `E`, `P` and `V` lines equal stock's.
+
+| Row | Group | Expression | P1 | P2 (if not the same) |
+|---|---|---|---|---|
+| 100 | binary | `(enemy(1), life) + 5` | 5 |  |
+| 101 | binary | `5 + (enemy(1), life)` | 5 |  |
+| 102 | binary | `(enemy(1), life) - 5` | -5 |  |
+| 103 | binary | `5 - (enemy(1), life)` | 5 |  |
+| 104 | binary | `(enemy(1), life) * 5` | 0 |  |
+| 105 | binary | `5 * (enemy(1), life)` | 0 |  |
+| 106 | binary | `(enemy(1), life) / 5` | 0 |  |
+| 107 | binary | `5 / (enemy(1), life)` | undefined |  |
+| 108 | binary | `(enemy(1), life) % 5` | 0 |  |
+| 109 | binary | `5 % (enemy(1), life)` | undefined |  |
+| 110 | binary | `(enemy(1), life) ** 5` | 0 |  |
+| 111 | binary | `5 ** (enemy(1), life)` | 1 |  |
+| 112 | binary | `(enemy(1), life) = 5` | 0 |  |
+| 113 | binary | `5 = (enemy(1), life)` | 0 |  |
+| 114 | binary | `(enemy(1), life) != 5` | 1 |  |
+| 115 | binary | `5 != (enemy(1), life)` | 1 |  |
+| 116 | binary | `(enemy(1), life) < 5` | 1 |  |
+| 117 | binary | `5 < (enemy(1), life)` | 0 |  |
+| 118 | binary | `(enemy(1), life) > 5` | 0 |  |
+| 119 | binary | `5 > (enemy(1), life)` | 1 |  |
+| 120 | binary | `(enemy(1), life) <= 5` | 1 |  |
+| 121 | binary | `5 <= (enemy(1), life)` | 0 |  |
+| 122 | binary | `(enemy(1), life) >= 5` | 0 |  |
+| 123 | binary | `5 >= (enemy(1), life)` | 1 |  |
+| 124 | binary | `(enemy(1), life) & 5` | 0 |  |
+| 125 | binary | `5 & (enemy(1), life)` | 0 |  |
+| 126 | binary | `(enemy(1), life) \| 5` | 5 |  |
+| 127 | binary | `5 \| (enemy(1), life)` | 5 |  |
+| 128 | binary | `(enemy(1), life) ^ 5` | 5 |  |
+| 129 | binary | `5 ^ (enemy(1), life)` | 5 |  |
+| 130 | binary | `(enemy(1), life) && 5` | 0 |  |
+| 131 | binary | `5 && (enemy(1), life)` | 0 |  |
+| 132 | binary | `(enemy(1), life) \|\| 5` | 1 |  |
+| 133 | binary | `5 \|\| (enemy(1), life)` | 1 |  |
+| 134 | binary | `(enemy(1), life) ^^ 5` | 1 |  |
+| 135 | binary | `5 ^^ (enemy(1), life)` | 1 |  |
+| 136 | unary | `-(enemy(1), life)` | 0 |  |
+| 137 | unary | `~(enemy(1), life)` | -1 |  |
+| 138 | unary | `!(enemy(1), life)` | undefined |  |
+| 139 | undefined and type | `(enemy(1), life) + 0.5` | 0.5 |  |
+| 140 | undefined and type | `((enemy(1), life) + 1) / 2` | 0 |  |
+| 141 | range | `(enemy(1), life) = [0,10]` | undefined |  |
+| 142 | range | `5 = [(enemy(1), life),10]` | undefined |  |
+| 143 | range | `5 = [0,(enemy(1), life)]` | undefined |  |
+| 144 | range | `(enemy(1), life) = [0,10)` | undefined |  |
+| 145 | range | `5 = [(enemy(1), life),10)` | undefined |  |
+| 146 | range | `5 = [0,(enemy(1), life))` | undefined |  |
+| 147 | range | `(enemy(1), life) = (0,10]` | undefined |  |
+| 148 | range | `5 = ((enemy(1), life),10]` | undefined |  |
+| 149 | range | `5 = (0,(enemy(1), life)]` | undefined |  |
+| 150 | range | `(enemy(1), life) = (0,10)` | undefined |  |
+| 151 | range | `5 = ((enemy(1), life),10)` | undefined |  |
+| 152 | range | `5 = (0,(enemy(1), life))` | undefined |  |
+| 153 | range | `(enemy(1), life) != [0,10]` | undefined |  |
+| 154 | range | `5 != [(enemy(1), life),10]` | undefined |  |
+| 155 | range | `5 != [0,(enemy(1), life)]` | undefined |  |
+| 156 | range | `(enemy(1), life) != [0,10)` | undefined |  |
+| 157 | range | `5 != [(enemy(1), life),10)` | undefined |  |
+| 158 | range | `5 != [0,(enemy(1), life))` | undefined |  |
+| 159 | range | `(enemy(1), life) != (0,10]` | undefined |  |
+| 160 | range | `5 != ((enemy(1), life),10]` | undefined |  |
+| 161 | range | `5 != (0,(enemy(1), life)]` | undefined |  |
+| 162 | range | `(enemy(1), life) != (0,10)` | undefined |  |
+| 163 | range | `5 != ((enemy(1), life),10)` | undefined |  |
+| 164 | range | `5 != (0,(enemy(1), life))` | undefined |  |
+| 165 | range control | `life / 200 = [5,10]` | 1 |  |
+| 166 | range control | `life / 200 = [5,10)` | 1 |  |
+| 167 | range control | `life / 200 = (5,10]` | 0 |  |
+| 168 | range control | `life / 200 = (5,10)` | 0 |  |
+| 169 | range control | `life / 200 != [5,10]` | 0 |  |
+| 170 | range control | `life / 200 != [5,10)` | 0 |  |
+| 171 | range control | `life / 200 != (5,10]` | 1 |  |
+| 172 | range control | `life / 200 != (5,10)` | 1 |  |
+| 173 | range control | `life / 100 = [5,10]` | 1 |  |
+| 174 | range control | `life / 100 = [5,10)` | 0 |  |
+| 175 | range control | `life / 100 = (5,10]` | 1 |  |
+| 176 | range control | `life / 100 = (5,10)` | 0 |  |
+| 177 | function | `abs((enemy(1), life))` | undefined |  |
+| 178 | function | `acos((enemy(1), life))` | undefined |  |
+| 179 | function | `asin((enemy(1), life))` | undefined |  |
+| 180 | function | `atan((enemy(1), life))` | undefined |  |
+| 181 | function | `ceil((enemy(1), life))` | undefined |  |
+| 182 | function | `cos((enemy(1), life))` | undefined |  |
+| 183 | function | `exp((enemy(1), life))` | undefined |  |
+| 184 | function | `floor((enemy(1), life))` | undefined |  |
+| 185 | function | `ln((enemy(1), life))` | undefined |  |
+| 186 | function | `sin((enemy(1), life))` | undefined |  |
+| 187 | function | `tan((enemy(1), life))` | undefined |  |
+| 188 | function | `log((enemy(1), life), 16)` | undefined |  |
+| 189 | function | `log(2, (enemy(1), life))` | undefined |  |
+| 190 | function | `ifelse((enemy(1), life), 5, 7)` | 7 |  |
+| 191 | function | `ifelse(1, (enemy(1), life), 7)` | undefined |  |
+| 192 | function | `ifelse(0, 5, (enemy(1), life))` | undefined |  |
+| 193 | function | `cond((enemy(1), life), 5, 7)` | 7 |  |
+| 194 | function | `cond(1, (enemy(1), life), 7)` | undefined |  |
+| 195 | function | `cond(0, 5, (enemy(1), life))` | undefined |  |
+| 196 | evaluation | `ifelse(1, 5, var(303) := 9)` | 5 |  |
+| 197 | evaluation | `cond(1, 5, var(304) := 9)` | 5 |  |
+| 198 | type | `ifelse(teamside = 1, 3, 5.0) / 2` | 1 | 2.5 |
+| 199 | type | `(life / 500) ** 5` | 32 |  |
+| 200 | type | `(life / 500) ** -1` | 0.5 |  |
+| 201 | type | `fvar(300) + 1.0 + 1.0` | 16777216 |  |
+| 202 | type | `fvar(300) + 1.0` | 16777216 |  |
+| 203 | type | `fvar(202) + 1.0` | 16777216 |  |
+| 204 | type | `fvar(301) + 0.2 + 0.3` | 0.600000024 |  |
+| 205 | type | `fvar(301) + 0.2` | 0.300000012 |  |
+| 206 | type | `fvar(205) + 0.3` | 0.600000024 |  |
+| 207 | type | `(var(302) + 1) / 2` | -1073741824 |  |
+| 208 | logical | `life && 7` | 1 |  |
+| 209 | logical | `life \|\| 7` | 1 |  |
+| 210 | logical | `(life - 1000) && 7` | 0 |  |
+| 211 | logical | `(life - 1000) \|\| 7` | 1 |  |
+| 212 | redirect | `enemy, abs(vel x)` | 3 | 1 |
+| 213 | redirect | `enemy, exp(vel x)` | 20.085537 | 2.71828175 |
+| 214 | redirect | `enemy, ln(vel x + 1)` | 1.38629436 | 0.693147182 |
+| 215 | redirect | `enemy, cos(vel x)` | -0.989992499 | 0.540302277 |
+| 216 | redirect | `enemy, sin(vel x)` | 0.141120002 | 0.841470957 |
+| 217 | redirect | `enemy, tan(vel x)` | -0.142546549 | 1.55740774 |
+| 218 | redirect | `enemy, acos(vel x / 4)` | 0.722734272 | 1.31811607 |
+| 219 | redirect | `enemy, asin(vel x / 4)` | 0.848062098 | 0.252680242 |
+| 220 | redirect | `enemy, atan(vel x)` | 1.24904573 | 0.785398185 |
+| 221 | redirect | `enemy, floor(vel x * 1.5)` | 4 | 1 |
+| 222 | redirect | `enemy, ceil(vel x * 1.5)` | 5 | 2 |
+| 223 | redirect | `enemy, log(vel x + 1, 16)` | 2 | 4 |
+| 224 | redirect | `enemy, ifelse(1, vel x, 0)` | 3 | 1 |
+| 225 | redirect | `enemy, cond(1, vel x, 0)` | 1 | 3 |
+| 226 | redirect control | `enemy, vel x` | 1 | 3 |
+| 227 | redirect | `enemy(1), abs(vel x)` | undefined |  |
+| 228 | redirect | `enemy(1), cond(1, vel x, 0)` | undefined |  |
+| | set-up | `fvar(300)` | 16777216 | |
+| | set-up | `fvar(301)` | 0.100000001 | |
+| | set-up | `var(302)` | 2147483647 | |
+| | set-up | `var(303)` | 9 | |
+| | set-up | `var(304)` | 0 | |

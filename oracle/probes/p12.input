@@ -1,0 +1,4 @@
+# Probe 12 (p12-operators.md): no input; the fixture ops stores its rows by itself in state 1000.
+seed 12345
+pmtime 0
+frames 170

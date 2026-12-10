@@ -1,0 +1,15 @@
+; A synthetic fixture character for the oracle (Milestone 0, probe 12), written for vibugen. No sprites: its one
+; animation's elements name sprite -1,-1, which draws nothing. It walks at a fixed speed in its own state 1000 and
+; stores, every tick, each expression under test e as fvar(i) = e and var(i) = !e. rows.py writes ops.cns.
+[Info]
+name = "ops"
+displayname = "ops"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = ops.cmd
+cns = ops.cns
+st = ops.cns
+stcommon = common1.cns
+anim = ops.air
