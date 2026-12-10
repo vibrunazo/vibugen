@@ -41,5 +41,5 @@ printf '\nreplace github.com/veandco/go-sdl2 => ../fake/go-sdl2\n' >> "$OUT/go.m
 cd "$OUT"
 go mod tidy 2>&1 | grep -v '^go: \(finding\|found\|downloading\)' | head -10 || true
 BIN=headless; [ "$GOOS" = windows ] && BIN=headless.exe
-go build -o "$BIN" . 2>&1 | head -${ERRS:-40}
+go build -trimpath -buildvcs=false -o "$BIN" . 2>&1 | head -${ERRS:-40}
 ls -la "$BIN" 2>/dev/null || echo "BUILD FAILED"
