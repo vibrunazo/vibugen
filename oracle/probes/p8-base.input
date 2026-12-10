@@ -1,0 +1,12 @@
+# Probe 8 (p8-attacker-hitpause.md), the base run: P1's own hitpause. P1 walks a little, then punches (x) while P2 walks into range.
+seed 12345
+pmtime 0
+frames 600
+315-335 p1 R
+345 p1 x
+360 p1 x
+375 p1 x
+390 p1 x
+405 p1 x
+420 p1 x
+345-430 p2 L
