@@ -207,6 +207,63 @@ func flagMarkdown(tables []*flagTable) string {
 	return b.String()
 }
 
+// flagSpecMarkdown prints each flag spec: what the IR names a packed value by, and which parameters read it.
+func flagSpecMarkdown(specs map[string]*flagSpec, ctrls []ctrl) string {
+	var b strings.Builder
+	readBy := map[string][]string{}
+	for _, c := range ctrls {
+		for _, p := range c.Params {
+			for _, id := range p.IDs {
+				if specs[id] != nil && p.Name != "" {
+					readBy[id] = append(readBy[id], c.Key+"."+strings.ToLower(p.Name))
+				}
+			}
+		}
+	}
+	var ids []string
+	for id := range specs {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	fmt.Fprintf(&b, "## Flag specs\n\nWhat the IR names a packed value by, per parameter constant (`flag_values` in the JSON). "+
+		"A *set*'s value is its one-bit members combined (OR), and the IR names it by its members; an *enum*'s value "+
+		"is one of its constants, matched whole. The kind is read from how IKEMEN GO declares the constants (`1 << "+
+		"iota` or plain). No two names of a spec share a value. A set's spellings are words its reader takes for "+
+		"several members at once; the IR names the members, never a spelling. Names are the constants without their "+
+		"prefix. %d specs.\n\n", len(ids))
+	for _, id := range ids {
+		sp := specs[id]
+		kind := "enum"
+		if sp.Set {
+			kind = "set"
+		}
+		sort.Strings(readBy[id])
+		where := fmt.Sprintf("value %d", sp.Index)
+		if sp.Index < 0 {
+			where = fmt.Sprintf("value %d from the end", -sp.Index)
+		}
+		fmt.Fprintf(&b, "### %s (%s)\n\nRead by: %s. The packed value is the parameter's %s.\n\n| Name | Value |\n|---|---|\n",
+			id, kind, strings.Join(uniq(readBy[id]), ", "), where)
+		cs := append([]flagConst{}, sp.Consts...)
+		sort.SliceStable(cs, func(i, j int) bool { return cs[i].Value < cs[j].Value })
+		for _, c := range cs {
+			fmt.Fprintf(&b, "| %s | %d (0x%x) |\n", flagName(c.Name), c.Value, uint64(c.Value))
+		}
+		if len(sp.Spellings) > 0 {
+			b.WriteString("\n| Spelling | Stands for |\n|---|---|\n")
+			for _, u := range sp.Spellings {
+				var of []string
+				for _, c := range u.Of {
+					of = append(of, flagName(c))
+				}
+				fmt.Fprintf(&b, "| %s | %s |\n", mdCode("`"+strings.Join(u.Text, "`, `")+"`"), strings.Join(of, ", "))
+			}
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
 // A flag store: a parameter constant and the position of the value its reader packs from flags (from the end of the
 // values when negative: append(exprs, sc.iToExp(flags)...)).
 type flagStore struct {

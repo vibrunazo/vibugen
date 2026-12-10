@@ -416,10 +416,12 @@ Read, not run: everything else in this file, in particular:
   documents, `[Statedef]` keys and `velset`'s third value, and the names of constants. Flag values are checked on
   the names the decoder gives the compiled bits (`vgUnpackFlags`), not on the tokens written. For a word that sets
   one member that is enough, because no two names of a flag spec share a value (gen fails otherwise): an IKEMEN
-  GO-only flag cannot decode to one of MUGEN's names. A spelling for several members decodes to its members and the
-  check sees only them (`scope-table.md`, "Other spellings"): `M` is MUGEN's, `AA`, `AT` and `AP` are in scope, and
-  `N`, `S`, `H` and `A` alone as an attack type (`attr = S, N`) are IKEMEN GO's own and pass unseen (run). No
-  benchmark character writes them. Whether they are in scope, or the check reads the token, is open. A trigger's hit
+  GO-only flag cannot decode to one of MUGEN's names. A word that sets several members is a spelling (`scope-table.md`,
+  "Other spellings"), and the rule for one is: a word is in scope when every member it sets is in scope for that
+  parameter, and a word that sets any member outside it is reported by that member. A spelling adds no behaviour of
+  its own, and reading it is IKEMEN GO's parser being lenient, which vibugen follows by construction (plan 6.2 item
+  3). So `M`, `AA`, `AT` and `AP` are in scope, and so are `N`, `S`, `H` and `A` alone as an attack type
+  (`attr = S, N`), IKEMEN GO's own. The check sees only the members, which is all this rule needs. A trigger's hit
   attribute (`hitdefattr = SCA, AT`) is not named at all: the IR keeps it as the packed number. Not checked: the keys
   of a command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6) records `[Command]`
   sections only and a `[Defaults]` value reaches the IR in each command's times without a line; and components beyond

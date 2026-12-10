@@ -236,12 +236,13 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 		"stored_after": after, // a parameter constant stored after its reader returns -> the keys that feed it
 	}, "", " ")
 	write(filepath.Join(dir, "controllers.json"), string(js)+"\n")
-	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md))+flagMarkdown(flags))
+	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md))+flagMarkdown(flags)+flagSpecMarkdown(specs, ctrls))
 	fmt.Println(coverage(s, ctrls, md))
 	var names map[string]trigName
 	if md != nil {
 		names = nameOpcodes(toks, md)
-		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md)+spellingsMarkdown(names, specs))
+		_, family := scopeStates(md, ctrls)
+		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md, family)+spellingsMarkdown(names, specs))
 	}
 	rules := readVersionRules(s, []string{"bytecode.go", "char.go", "system.go", "compiler.go", "compiler_functions.go"})
 	others := map[string]int{}
@@ -514,7 +515,7 @@ var ikemenRedirects = map[string]bool{"p2": true, "stateowner": true, "player": 
 // Tokens of expValue that belong to the expression grammar: a unary operator or a parenthesis (and the empty token).
 var grammarTokens = map[string]bool{"": true, "-": true, "~": true, "!": true, "(": true}
 
-func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mugenDocs) string {
+func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mugenDocs, family map[string]string) string {
 	var ctrls []ctrl // the controllers: the [Statedef] entry is not one
 	for _, c := range all {
 		if c.Key != "statedef" {
@@ -777,11 +778,21 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 		"and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in "+
 		"adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer "+
 		"changes a state there. Beyond what MUGEN 1.1 documents, only the keys the owner accepted are in the scope "+
-		"(plan D11); everything else IKEMEN GO adds is outside it.\n\nDecided from MUGEN 1.1's documentation, which "+
+		"(plan D11), with the keys accepted with them by family (below); everything else IKEMEN GO adds is outside it.\n\nDecided from MUGEN 1.1's documentation, which "+
 		"the names alone do not show:\n\n%s\n", strings.Join(decided[""], "\n"))
 	for _, d := range decisions {
 		fmt.Fprintf(&b, "\nDecided by the owner, plan %s (%d keys):\n\n%s\n", d, len(decided[d]), strings.Join(decided[d], "\n"))
 	}
+	var fam []string
+	for k, from := range family {
+		fam = append(fam, "- `"+k+"`: in; D11, by family, from `"+from+"`")
+	}
+	sort.Strings(fam)
+	fmt.Fprintf(&b, "\nAccepted by family (plan D11, %d keys): D11 accepts a feature, not a controller. A key accepted on "+
+		"one controller is accepted where MUGEN's documentation gives the feature the same form: on a controller that "+
+		"takes the other's parameters (Projectile takes HitDef's, ModifyExplod Explod's, ReversalDef HitDef's by its "+
+		"note), and for a flag value, in every in-scope parameter that reads the same flag spec. VarSet's alternate "+
+		"syntax covers its four controllers by name. Nothing else widens.\n\n%s\n", len(fam), strings.Join(fam, "\n"))
 	var sd, fk []string
 	for k := range md.statedef {
 		sd = append(sd, k)
@@ -805,6 +816,157 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 			"Until each is decided, a character that uses one compiles with a warning.\n\n%s\n", strings.Join(open, "\n"))
 	}
 	return b.String()
+}
+
+// scopeStates gives each key's state from scopeNotes, a "ctrl:" state with covers as one "param:" key per documented
+// parameter of the covered controller, and the keys D11 accepts by family (each -> the key it is accepted from).
+func scopeStates(md *mugenDocs, ctrls []ctrl) (states, family map[string]string) {
+	states = map[string]string{}
+	for k, n := range scopeNotes {
+		if n.state == "" {
+			continue
+		}
+		if n.covers == "" {
+			states[k] = n.state
+			continue
+		}
+		c := strings.TrimPrefix(k, "ctrl:")
+		for p := range md.params[n.covers] {
+			if !md.params[c][p] {
+				states["param:"+c+"."+p] = n.state
+			}
+		}
+	}
+	return states, familyKeys(md, ctrls, states)
+}
+
+// familyKeys applies D11 by feature, not by controller: a feature a benchmark character writes is accepted in every
+// place MUGEN's documentation gives it the same form, by two relations (the third, VarSet's alternate syntax for its
+// four controllers, the owner accepted by name):
+//   - a controller that takes another's parameters (docInherit's "from", and a "ctrl:" note's covers): a parameter
+//     accepted on one is accepted on the other, under the prefix the relation gives;
+//   - one flag spec read by several parameters: a value accepted in a spec is accepted in every in-scope parameter
+//     that reads that spec.
+//
+// Nothing else widens. It returns each key so accepted that no note states -> the key it is accepted from.
+func familyKeys(md *mugenDocs, ctrls []ctrl, states map[string]string) map[string]string {
+	type relation struct{ taker, source, prefix string }
+	var rels []relation
+	for _, inh := range docInherit {
+		if inh.from != "" {
+			rels = append(rels, relation{inh.ctrl, inh.from, inh.prefix})
+		}
+	}
+	for k, n := range scopeNotes {
+		if n.covers != "" {
+			rels = append(rels, relation{strings.TrimPrefix(k, "ctrl:"), n.covers, ""})
+		}
+	}
+	byKey := map[string]*ctrl{}
+	reads := map[string]map[string]bool{} // controller -> the keys IKEMEN GO's compiler reads for it
+	for i := range ctrls {
+		c := &ctrls[i]
+		byKey[c.Key] = c
+		reads[c.Key] = map[string]bool{}
+		for _, p := range c.Params {
+			reads[c.Key][strings.ToLower(p.Name)] = true
+		}
+	}
+	split := func(key string) (kind, ctrl, rest string) {
+		kind, key, _ = strings.Cut(key, ":")
+		ctrl, rest, _ = strings.Cut(key, ".")
+		return
+	}
+	suffix := func(id string) string { _, s, _ := strings.Cut(id, "_"); return s }
+	family := map[string]string{}
+	accepted := func(k string) bool {
+		_, ok := family[k]
+		if ok {
+			return true
+		}
+		n, noted := scopeNotes[k]
+		if noted {
+			return n.decision == "D11" && n.state == "in"
+		}
+		// a key a covering note gives
+		kind, c, _ := split(k)
+		return kind == "param" && states[k] == "in" && scopeNotes["ctrl:"+c].decision == "D11"
+	}
+	inScope := func(c, key string) bool {
+		return md.ctrls[c] != "" && (md.params[c][key] || states["param:"+c+"."+key] == "in" || family["param:"+c+"."+key] != "")
+	}
+	add := func(cand, from string) bool {
+		if _, ok := states[cand]; ok {
+			return false
+		}
+		if _, ok := family[cand]; ok {
+			return false
+		}
+		family[cand] = from
+		return true
+	}
+	for changed := true; changed; {
+		changed = false
+		var keys []string
+		for k := range states {
+			keys = append(keys, k)
+		}
+		for k := range family {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			if !accepted(k) {
+				continue
+			}
+			kind, c, rest := split(k)
+			switch kind {
+			case "param":
+				if strings.Contains(rest, "(") {
+					continue // VarSet's alternate syntax: by name
+				}
+				for _, r := range rels {
+					t, key := "", ""
+					switch {
+					case c == r.source:
+						t, key = r.taker, r.prefix+rest
+					case c == r.taker && strings.HasPrefix(rest, r.prefix):
+						t, key = r.source, strings.TrimPrefix(rest, r.prefix)
+					default:
+						continue
+					}
+					if md.ctrls[t] != "" && reads[t][key] && !md.params[t][key] && add("param:"+t+"."+key, k) {
+						changed = true
+					}
+				}
+			case "value":
+				name, value, _ := strings.Cut(rest, ".")
+				src := byKey[c]
+				spec := ""
+				for _, p := range src.Params {
+					for _, id := range p.IDs {
+						if strings.ToLower(suffix(id)) == name {
+							spec = id
+						}
+					}
+				}
+				if spec == "" {
+					panic("familyKeys: no flag spec for " + k)
+				}
+				for _, d := range ctrls {
+					for _, p := range d.Params {
+						if d.Key == c || !contains(p.IDs, spec) || !inScope(d.Key, strings.ToLower(p.Name)) {
+							continue
+						}
+						if add("value:"+d.Key+"."+strings.ToLower(suffix(spec))+"."+value, k) {
+							changed = true
+						}
+					}
+				}
+			}
+		}
+	}
+	return family
 }
 
 // splitAssertSpecial gives each AssertSpecial flag MUGEN documents (read into assertSpecial_flag) to the one of IKEMEN
@@ -863,10 +1025,11 @@ func spellingsMarkdown(names map[string]trigName, specs map[string]*flagSpec) st
 	sort.Strings(rows)
 	fmt.Fprintf(&b, "\nFlag spellings: a word IKEMEN GO's reader takes for several members of a set at once, by a union "+
 		"constant (`aa`: AT_AA) or by setting each member (`M`: HF_H and HF_L). The IR names the members, never the "+
-		"spelling, and the source line shows which was written; the scope check sees only the members. `M` is MUGEN's "+
-		"(HitDef's hitflag); `AA`, `AT` and `AP` are in scope wherever their members are (MUGEN 1.1's NotHitBy example "+
-		"writes `value = , NA, AP`); `N`, `S`, `H` and `A` alone as an attack type are IKEMEN GO's own, where MUGEN "+
-		"documents two letters, and are not decided (`ir-spec.md` section 12). %d spellings.\n\n"+
+		"spelling, and the source line shows which was written; the scope check sees only the members. A spelling is "+
+		"in scope wherever every member it sets is, since it adds no behaviour of its own; a word that sets a member "+
+		"outside the scope is reported by that member (`ir-spec.md` section 12). `M` is MUGEN's (HitDef's hitflag), "+
+		"MUGEN 1.1's NotHitBy example writes `AP` (`value = , NA, AP`), and `N`, `S`, `H` and `A` alone as an attack "+
+		"type are IKEMEN GO's own, where MUGEN documents two letters. %d spellings.\n\n"+
 		"| Spelling | Stands for | Flag specs |\n|---|---|---|\n", len(rows))
 	for _, r := range rows {
 		sort.Strings(tables[r])

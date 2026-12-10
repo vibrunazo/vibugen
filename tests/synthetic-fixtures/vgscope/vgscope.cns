@@ -229,3 +229,39 @@ value = , NA, AP
 type = HitBy
 trigger1 = time = 13
 value = SCA, AA
+
+; D11 by family: a key accepted on one controller is accepted where MUGEN's documentation gives the feature the same
+; form. Projectile takes HitDef's parameters, ModifyExplod Explod's; a flag value accepted in a flag spec is accepted
+; in every in-scope parameter that reads it (HitDef's, Projectile's and ReversalDef's hitflag and guardflag).
+; VarSet's alternate syntax is above. Nothing else widens: VelAdd's z stays outside.
+[State 200, by family: sprpriority on Projectile]
+type = Projectile
+trigger1 = time = 14
+projanim = 0
+attr = S, NP
+sprpriority = 4
+guardflag = HAF
+
+[State 200, by family: ModifyExplod's velocity]
+type = ModifyExplod
+trigger1 = time = 14
+id = 1
+velocity = 2, 0
+
+[State 200, by family: P in HitDef's hitflag]
+type = HitDef
+trigger1 = time = 14
+attr = S, NA
+hitflag = HAP
+
+[State 200, by family: ReversalDef's hitflag and guardflag]
+type = ReversalDef
+trigger1 = time = 14
+reversal.attr = SCA, AA
+hitflag = LP
+guardflag = LF
+
+[State 200, not by family: VelAdd's z]
+type = VelAdd
+trigger1 = time = 14
+z = 2

@@ -1356,10 +1356,12 @@ var vgScopeStates = map[string]string{
 	"param:afterimage.ignorehitpause":              "in",
 	"param:explod.velocity":                        "in",
 	"param:hitdef.sprpriority":                     "in",
+	"param:modifyexplod.velocity":                  "in",
 	"param:parentvaradd.sysfvar(n)":                "in",
 	"param:parentvaradd.sysvar(n)":                 "in",
 	"param:parentvarset.sysfvar(n)":                "in",
 	"param:parentvarset.sysvar(n)":                 "in",
+	"param:projectile.sprpriority":                 "in",
 	"param:reversaldef.affectteam":                 "in",
 	"param:reversaldef.air.animtype":               "in",
 	"param:reversaldef.air.cornerpush.veloff":      "in",
@@ -1449,7 +1451,11 @@ var vgScopeStates = map[string]string{
 	"trig:projguarded":                             "in",
 	"trig:projhit":                                 "in",
 	"value:hitdef.guardflag.f":                     "in",
+	"value:hitdef.hitflag.p":                       "in",
+	"value:projectile.guardflag.f":                 "in",
 	"value:projectile.hitflag.p":                   "in",
+	"value:reversaldef.guardflag.f":                "in",
+	"value:reversaldef.hitflag.p":                  "in",
 }
 
 // vgMugenStatedef: the [Statedef] keys MUGEN 1.1 documents.

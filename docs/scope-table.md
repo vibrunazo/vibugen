@@ -590,7 +590,7 @@ Trigger tokens that are IKEMEN GO's only (156): `analog`, `bgmvar`, `botboundbod
 
 ## Scope states
 
-A use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, `param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer changes a state there. Beyond what MUGEN 1.1 documents, only the keys the owner accepted are in the scope (plan D11); everything else IKEMEN GO adds is outside it.
+A use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, `param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer changes a state there. Beyond what MUGEN 1.1 documents, only the keys the owner accepted are in the scope (plan D11), with the keys accepted with them by family (below); everything else IKEMEN GO adds is outside it.
 
 Decided from MUGEN 1.1's documentation, which the names alone do not show:
 
@@ -617,6 +617,15 @@ Decided by the owner, plan D11 (16 keys):
 - `param:velset.z`: in; IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.
 - `value:hitdef.guardflag.f`: in; `F` in a guardflag, which MUGEN 1.1 documents for hitflag only; IKEMEN GO reads both with one table; characters write it.
 - `value:projectile.hitflag.p`: in; `P` in a hitflag, which MUGEN 1.1 does not list; IKEMEN GO reads it; characters write it.
+
+Accepted by family (plan D11, 6 keys): D11 accepts a feature, not a controller. A key accepted on one controller is accepted where MUGEN's documentation gives the feature the same form: on a controller that takes the other's parameters (Projectile takes HitDef's, ModifyExplod Explod's, ReversalDef HitDef's by its note), and for a flag value, in every in-scope parameter that reads the same flag spec. VarSet's alternate syntax covers its four controllers by name. Nothing else widens.
+
+- `param:modifyexplod.velocity`: in; D11, by family, from `param:explod.velocity`
+- `param:projectile.sprpriority`: in; D11, by family, from `param:hitdef.sprpriority`
+- `value:hitdef.hitflag.p`: in; D11, by family, from `value:projectile.hitflag.p`
+- `value:projectile.guardflag.f`: in; D11, by family, from `value:hitdef.guardflag.f`
+- `value:reversaldef.guardflag.f`: in; D11, by family, from `value:hitdef.guardflag.f`
+- `value:reversaldef.hitflag.p`: in; D11, by family, from `value:projectile.hitflag.p`
 
 [Statedef] keys MUGEN documents (13): anim, ctrl, facep2, hitcountpersist, hitdefpersist, juggle, movehitpersist, movetype, physics, poweradd, sprpriority, type, velset. IKEMEN GO v1.0.0's Statedef compiler reads no others; the third value of `velset` is its own.
 
@@ -666,7 +675,7 @@ IKEMEN GO compiles these spellings of its own to the same opcode as MUGEN's. The
 | GetHitVar(recovertime) | gethitvar(down.recovertime) |
 | Time | statetime |
 
-Flag spellings: a word IKEMEN GO's reader takes for several members of a set at once, by a union constant (`aa`: AT_AA) or by setting each member (`M`: HF_H and HF_L). The IR names the members, never the spelling, and the source line shows which was written; the scope check sees only the members. `M` is MUGEN's (HitDef's hitflag); `AA`, `AT` and `AP` are in scope wherever their members are (MUGEN 1.1's NotHitBy example writes `value = , NA, AP`); `N`, `S`, `H` and `A` alone as an attack type are IKEMEN GO's own, where MUGEN documents two letters, and are not decided (`ir-spec.md` section 12). 7 spellings.
+Flag spellings: a word IKEMEN GO's reader takes for several members of a set at once, by a union constant (`aa`: AT_AA) or by setting each member (`M`: HF_H and HF_L). The IR names the members, never the spelling, and the source line shows which was written; the scope check sees only the members. A spelling is in scope wherever every member it sets is, since it adds no behaviour of its own; a word that sets a member outside the scope is reported by that member (`ir-spec.md` section 12). `M` is MUGEN's (HitDef's hitflag), MUGEN 1.1's NotHitBy example writes `AP` (`value = , NA, AP`), and `N`, `S`, `H` and `A` alone as an attack type are IKEMEN GO's own, where MUGEN documents two letters. 7 spellings.
 
 | Spelling | Stands for | Flag specs |
 |---|---|---|

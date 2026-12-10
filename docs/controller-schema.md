@@ -3697,3 +3697,750 @@ Used by: statetypeset.physics.
 | `a` | `ST_A` = 4 (0x4) |
 | `n` | `ST_N` = 16 (0x10) |
 
+## Flag specs
+
+What the IR names a packed value by, per parameter constant (`flag_values` in the JSON). A *set*'s value is its one-bit members combined (OR), and the IR names it by its members; an *enum*'s value is one of its constants, matched whole. The kind is read from how IKEMEN GO declares the constants (`1 << iota` or plain). No two names of a spec share a value. A set's spellings are words its reader takes for several members at once; the IR names the members, never a spelling. Names are the constants without their prefix. 45 specs.
+
+### afterImage_trans (enum)
+
+Read by: afterimage.trans, explod.afterimage.trans, modifyexplod.afterimage.trans, modifyprojectile.afterimage.trans, projectile.afterimage.trans. The packed value is the parameter's value 2.
+
+| Name | Value |
+|---|---|
+| none | 0 (0x0) |
+| add | 1 (0x1) |
+| sub | 2 (0x2) |
+| subadd | 3 (0x3) |
+| default | 4 (0x4) |
+
+### assertInput_flag (set)
+
+Read by: assertinput.?key, assertinput.flag. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| PU | 1 (0x1) |
+| PD | 2 (0x2) |
+| PL | 4 (0x4) |
+| PR | 8 (0x8) |
+| A | 16 (0x10) |
+| B | 32 (0x20) |
+| C | 64 (0x40) |
+| X | 128 (0x80) |
+| Y | 256 (0x100) |
+| Z | 512 (0x200) |
+| S | 1024 (0x400) |
+| D | 2048 (0x800) |
+| W | 4096 (0x1000) |
+| M | 8192 (0x2000) |
+
+### assertSpecial_flag (set)
+
+Read by: assertspecial.flag, assertspecial.flag2, assertspecial.flag3, assertspecial.flag4, assertspecial.flag5, assertspecial.flag6, assertspecial.flag7, assertspecial.flag8. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| invisible | 1 (0x1) |
+| noairguard | 2 (0x2) |
+| noautoturn | 4 (0x4) |
+| nocrouchguard | 8 (0x8) |
+| nojugglecheck | 16 (0x10) |
+| noshadow | 64 (0x40) |
+| nostandguard | 128 (0x80) |
+| nowalk | 256 (0x100) |
+| unguardable | 512 (0x200) |
+| animatehitpause | 1024 (0x400) |
+| animfreeze | 2048 (0x800) |
+| autoguard | 4096 (0x1000) |
+| drawunder | 8192 (0x2000) |
+| noaibuttonjam | 16384 (0x4000) |
+| noaicheat | 32768 (0x8000) |
+| noailevel | 65536 (0x10000) |
+| noairjump | 131072 (0x20000) |
+| nobrake | 262144 (0x40000) |
+| nocombodisplay | 524288 (0x80000) |
+| nocornerpush | 1048576 (0x100000) |
+| nocrouch | 2097152 (0x200000) |
+| nodizzypointsdamage | 4194304 (0x400000) |
+| nofacedisplay | 8388608 (0x800000) |
+| nofacep2 | 16777216 (0x1000000) |
+| nofallcount | 33554432 (0x2000000) |
+| nofalldefenceup | 67108864 (0x4000000) |
+| nofallhitflag | 134217728 (0x8000000) |
+| nofastrecoverfromliedown | 268435456 (0x10000000) |
+| nogetupfromliedown | 536870912 (0x20000000) |
+| noguardbardisplay | 1073741824 (0x40000000) |
+| noguarddamage | 2147483648 (0x80000000) |
+| noguardko | 4294967296 (0x100000000) |
+| noguardpointsdamage | 8589934592 (0x200000000) |
+| nohardcodedkeys | 17179869184 (0x400000000) |
+| nohitdamage | 34359738368 (0x800000000) |
+| noinput | 68719476736 (0x1000000000) |
+| nointroreset | 137438953472 (0x2000000000) |
+| nojump | 274877906944 (0x4000000000) |
+| nokofall | 549755813888 (0x8000000000) |
+| nokovelocity | 1099511627776 (0x10000000000) |
+| nolifebaraction | 2199023255552 (0x20000000000) |
+| nolifebardisplay | 4398046511104 (0x40000000000) |
+| nomakedust | 8796093022208 (0x80000000000) |
+| nonamedisplay | 17592186044416 (0x100000000000) |
+| nopowerbardisplay | 35184372088832 (0x200000000000) |
+| noredlifedamage | 70368744177664 (0x400000000000) |
+| noscore | 140737488355328 (0x800000000000) |
+| nostand | 281474976710656 (0x1000000000000) |
+| nostunbardisplay | 562949953421312 (0x2000000000000) |
+| noturntarget | 1125899906842624 (0x4000000000000) |
+| nowinicondisplay | 2251799813685248 (0x8000000000000) |
+| postroundinput | 4503599627370496 (0x10000000000000) |
+| projtypecollision | 9007199254740992 (0x20000000000000) |
+| runfirst | 18014398509481984 (0x40000000000000) |
+| runlast | 36028797018963968 (0x80000000000000) |
+| sizepushonly | 72057594037927936 (0x100000000000000) |
+| nodestroyself | 144115188075855872 (0x200000000000000) |
+
+### assertSpecial_flag_g (set)
+
+Read by: assertspecial.flag, assertspecial.flag2, assertspecial.flag3, assertspecial.flag4, assertspecial.flag5, assertspecial.flag6, assertspecial.flag7, assertspecial.flag8. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| globalnoko | 1 (0x1) |
+| globalnoshadow | 2 (0x2) |
+| intro | 4 (0x4) |
+| nobardisplay | 8 (0x8) |
+| nobg | 16 (0x10) |
+| nofg | 32 (0x20) |
+| nokoslow | 64 (0x40) |
+| nokosnd | 128 (0x80) |
+| nomusic | 256 (0x100) |
+| roundnotover | 512 (0x200) |
+| timerfreeze | 1024 (0x400) |
+| camerafreeze | 2048 (0x800) |
+| notimedisplay | 4096 (0x1000) |
+| roundfreeze | 8192 (0x2000) |
+| roundnotskip | 16384 (0x4000) |
+| skipfightdisplay | 32768 (0x8000) |
+| skipkodisplay | 65536 (0x10000) |
+| skiprounddisplay | 131072 (0x20000) |
+| skipwindisplay | 262144 (0x40000) |
+
+### bindToTarget_pos (enum)
+
+Read by: bindtotarget.pos. The packed value is the parameter's value 1 from the end.
+
+| Name | Value |
+|---|---|
+| H | 0 (0x0) |
+| M | 1 (0x1) |
+| F | 2 (0x2) |
+
+### cameraCtrl_view (enum)
+
+Read by: camera.view. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| View | 0 (0x0) |
+| View | 1 (0x1) |
+| View | 2 (0x2) |
+
+### explod_postype (enum)
+
+Read by: explod.postype, modifyexplod.postype. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| P1 | 0 (0x0) |
+| P2 | 1 (0x1) |
+| Front | 2 (0x2) |
+| Back | 3 (0x3) |
+| Left | 4 (0x4) |
+| Right | 5 (0x5) |
+| None | 6 (0x6) |
+
+### explod_projection (enum)
+
+Read by: explod.projection, modifyexplod.projection. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Orthographic | 0 (0x0) |
+| Perspective | 1 (0x1) |
+| Perspective2 | 2 (0x2) |
+
+### explod_space (enum)
+
+Read by: explod.space, modifyexplod.space. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| stage | 1 (0x1) |
+| screen | 2 (0x2) |
+
+### explod_trans (enum)
+
+Read by: explod.trans, modifyexplod.trans. The packed value is the parameter's value 2.
+
+| Name | Value |
+|---|---|
+| none | 0 (0x0) |
+| add | 1 (0x1) |
+| sub | 2 (0x2) |
+| subadd | 3 (0x3) |
+| default | 4 (0x4) |
+
+### getHitVarSet_attr (set)
+
+Read by: gethitvarset.attr. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| S | 1 (0x1) |
+| C | 2 (0x2) |
+| A | 4 (0x4) |
+| NA | 64 (0x40) |
+| NT | 128 (0x80) |
+| NP | 256 (0x100) |
+| SA | 512 (0x200) |
+| ST | 1024 (0x400) |
+| SP | 2048 (0x800) |
+| HA | 4096 (0x1000) |
+| HT | 8192 (0x2000) |
+| HP | 16384 (0x4000) |
+
+| Spelling | Stands for |
+|---|---|
+| `aa` | HA, NA, SA |
+| `ap` | HP, NP, SP |
+| `at` | HT, NT, ST |
+| `h`, `a` | HA, HP, HT |
+| `n` | NA, NP, NT |
+| `s` | SA, SP, ST |
+
+### helper_postype (enum)
+
+Read by: helper.postype. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| P1 | 0 (0x0) |
+| P2 | 1 (0x1) |
+| Front | 2 (0x2) |
+| Back | 3 (0x3) |
+| Left | 4 (0x4) |
+| Right | 5 (0x5) |
+| None | 6 (0x6) |
+
+### hitBy_attr (set)
+
+Read by: hitby.attr, hitby.value, hitby.value2, nothitby.attr, nothitby.value, nothitby.value2. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| S | 1 (0x1) |
+| C | 2 (0x2) |
+| A | 4 (0x4) |
+| NA | 64 (0x40) |
+| NT | 128 (0x80) |
+| NP | 256 (0x100) |
+| SA | 512 (0x200) |
+| ST | 1024 (0x400) |
+| SP | 2048 (0x800) |
+| HA | 4096 (0x1000) |
+| HT | 8192 (0x2000) |
+| HP | 16384 (0x4000) |
+
+| Spelling | Stands for |
+|---|---|
+| `aa` | HA, NA, SA |
+| `ap` | HP, NP, SP |
+| `at` | HT, NT, ST |
+| `h`, `a` | HA, HP, HT |
+| `n` | NA, NP, NT |
+| `s` | SA, SP, ST |
+
+### hitDef_air_animtype (enum)
+
+Read by: hitdef.air.animtype, modifyhitdef.air.animtype, modifyprojectile.air.animtype, modifyreversaldef.air.animtype, projectile.air.animtype, reversaldef.air.animtype. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Light | 0 (0x0) |
+| Medium | 1 (0x1) |
+| Hard | 2 (0x2) |
+| Back | 3 (0x3) |
+| Up | 4 (0x4) |
+| Diagup | 5 (0x5) |
+
+### hitDef_air_type (enum)
+
+Read by: hitdef.air.type, modifyhitdef.air.type, modifyprojectile.air.type, modifyreversaldef.air.type, projectile.air.type, reversaldef.air.type. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| None | 0 (0x0) |
+| High | 1 (0x1) |
+| Low | 2 (0x2) |
+| Trip | 3 (0x3) |
+
+### hitDef_animtype (enum)
+
+Read by: hitdef.animtype, modifyhitdef.animtype, modifyprojectile.animtype, modifyreversaldef.animtype, projectile.animtype, reversaldef.animtype. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Light | 0 (0x0) |
+| Medium | 1 (0x1) |
+| Hard | 2 (0x2) |
+| Back | 3 (0x3) |
+| Up | 4 (0x4) |
+| Diagup | 5 (0x5) |
+
+### hitDef_attr (set)
+
+Read by: hitdef.attr, modifyhitdef.attr, modifyprojectile.attr, modifyreversaldef.attr, projectile.attr, reversaldef.attr. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| S | 1 (0x1) |
+| C | 2 (0x2) |
+| A | 4 (0x4) |
+| NA | 64 (0x40) |
+| NT | 128 (0x80) |
+| NP | 256 (0x100) |
+| SA | 512 (0x200) |
+| ST | 1024 (0x400) |
+| SP | 2048 (0x800) |
+| HA | 4096 (0x1000) |
+| HT | 8192 (0x2000) |
+| HP | 16384 (0x4000) |
+
+| Spelling | Stands for |
+|---|---|
+| `aa` | HA, NA, SA |
+| `ap` | HP, NP, SP |
+| `at` | HT, NT, ST |
+| `h`, `a` | HA, HP, HT |
+| `n` | NA, NP, NT |
+| `s` | SA, SP, ST |
+
+### hitDef_fall_animtype (enum)
+
+Read by: hitdef.fall.animtype, modifyhitdef.fall.animtype, modifyprojectile.fall.animtype, modifyreversaldef.fall.animtype, projectile.fall.animtype, reversaldef.fall.animtype. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Light | 0 (0x0) |
+| Medium | 1 (0x1) |
+| Hard | 2 (0x2) |
+| Back | 3 (0x3) |
+| Up | 4 (0x4) |
+| Diagup | 5 (0x5) |
+
+### hitDef_ground_type (enum)
+
+Read by: hitdef.ground.type, modifyhitdef.ground.type, modifyprojectile.ground.type, modifyreversaldef.ground.type, projectile.ground.type, reversaldef.ground.type. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| None | 0 (0x0) |
+| High | 1 (0x1) |
+| Low | 2 (0x2) |
+| Trip | 3 (0x3) |
+
+### hitDef_guardflag (set)
+
+Read by: hitdef.guardflag, modifyhitdef.guardflag, modifyprojectile.guardflag, modifyreversaldef.guardflag, projectile.guardflag, reversaldef.guardflag. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| H | 1 (0x1) |
+| L | 2 (0x2) |
+| A | 4 (0x4) |
+| D | 8 (0x8) |
+| F | 16 (0x10) |
+| P | 32 (0x20) |
+| MNS | 64 (0x40) |
+| PLS | 128 (0x80) |
+
+| Spelling | Stands for |
+|---|---|
+| `M`, `m` | H, L |
+
+### hitDef_hitflag (set)
+
+Read by: hitdef.hitflag, modifyhitdef.hitflag, modifyprojectile.hitflag, modifyreversaldef.hitflag, projectile.hitflag, reversaldef.hitflag. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| H | 1 (0x1) |
+| L | 2 (0x2) |
+| A | 4 (0x4) |
+| D | 8 (0x8) |
+| F | 16 (0x10) |
+| P | 32 (0x20) |
+| MNS | 64 (0x40) |
+| PLS | 128 (0x80) |
+
+| Spelling | Stands for |
+|---|---|
+| `M`, `m` | H, L |
+
+### hitDef_priority (enum)
+
+Read by: hitdef.priority, modifyhitdef.priority, modifyprojectile.priority, modifyreversaldef.priority, projectile.priority, reversaldef.priority. The packed value is the parameter's value 1 from the end.
+
+| Name | Value |
+|---|---|
+| Hit | 0 (0x0) |
+| Miss | 1 (0x1) |
+| Dodge | 2 (0x2) |
+
+### hitOverride_attr (set)
+
+Read by: hitoverride.attr. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| S | 1 (0x1) |
+| C | 2 (0x2) |
+| A | 4 (0x4) |
+| NA | 64 (0x40) |
+| NT | 128 (0x80) |
+| NP | 256 (0x100) |
+| SA | 512 (0x200) |
+| ST | 1024 (0x400) |
+| SP | 2048 (0x800) |
+| HA | 4096 (0x1000) |
+| HT | 8192 (0x2000) |
+| HP | 16384 (0x4000) |
+
+| Spelling | Stands for |
+|---|---|
+| `aa` | HA, NA, SA |
+| `ap` | HP, NP, SP |
+| `at` | HT, NT, ST |
+| `h`, `a` | HA, HP, HT |
+| `n` | NA, NP, NT |
+| `s` | SA, SP, ST |
+
+### hitOverride_guardflag (set)
+
+Read by: hitoverride.guardflag. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| H | 1 (0x1) |
+| L | 2 (0x2) |
+| A | 4 (0x4) |
+| D | 8 (0x8) |
+| F | 16 (0x10) |
+| P | 32 (0x20) |
+| MNS | 64 (0x40) |
+| PLS | 128 (0x80) |
+
+| Spelling | Stands for |
+|---|---|
+| `M`, `m` | H, L |
+
+### hitOverride_guardflag_not (set)
+
+Read by: hitoverride.guardflag.not. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| H | 1 (0x1) |
+| L | 2 (0x2) |
+| A | 4 (0x4) |
+| D | 8 (0x8) |
+| F | 16 (0x10) |
+| P | 32 (0x20) |
+| MNS | 64 (0x40) |
+| PLS | 128 (0x80) |
+
+| Spelling | Stands for |
+|---|---|
+| `M`, `m` | H, L |
+
+### modifyReflection_projection (enum)
+
+Read by: modifyreflection.projection. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Orthographic | 0 (0x0) |
+| Perspective | 1 (0x1) |
+| Perspective2 | 2 (0x2) |
+
+### modifyReversalDef_reversal_attr (set)
+
+Read by: modifyreversaldef.reversal.attr. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| S | 1 (0x1) |
+| C | 2 (0x2) |
+| A | 4 (0x4) |
+| NA | 64 (0x40) |
+| NT | 128 (0x80) |
+| NP | 256 (0x100) |
+| SA | 512 (0x200) |
+| ST | 1024 (0x400) |
+| SP | 2048 (0x800) |
+| HA | 4096 (0x1000) |
+| HT | 8192 (0x2000) |
+| HP | 16384 (0x4000) |
+
+| Spelling | Stands for |
+|---|---|
+| `aa` | HA, NA, SA |
+| `ap` | HP, NP, SP |
+| `at` | HT, NT, ST |
+| `h`, `a` | HA, HP, HT |
+| `n` | NA, NP, NT |
+| `s` | SA, SP, ST |
+
+### modifyReversalDef_reversal_guardflag (set)
+
+Read by: modifyreversaldef.reversal.guardflag. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| H | 1 (0x1) |
+| L | 2 (0x2) |
+| A | 4 (0x4) |
+| D | 8 (0x8) |
+| F | 16 (0x10) |
+| P | 32 (0x20) |
+| MNS | 64 (0x40) |
+| PLS | 128 (0x80) |
+
+| Spelling | Stands for |
+|---|---|
+| `M`, `m` | H, L |
+
+### modifyReversalDef_reversal_guardflag_not (set)
+
+Read by: modifyreversaldef.reversal.guardflag.not. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| H | 1 (0x1) |
+| L | 2 (0x2) |
+| A | 4 (0x4) |
+| D | 8 (0x8) |
+| F | 16 (0x10) |
+| P | 32 (0x20) |
+| MNS | 64 (0x40) |
+| PLS | 128 (0x80) |
+
+| Spelling | Stands for |
+|---|---|
+| `M`, `m` | H, L |
+
+### modifyShadow_projection (enum)
+
+Read by: modifyshadow.projection. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Orthographic | 0 (0x0) |
+| Perspective | 1 (0x1) |
+| Perspective2 | 2 (0x2) |
+
+### modifyStageBG_projection (enum)
+
+Read by: modifystagebg.projection. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Orthographic | 0 (0x0) |
+| Perspective | 1 (0x1) |
+| Perspective2 | 2 (0x2) |
+
+### modifyStageBG_trans (enum)
+
+Read by: modifystagebg.trans. The packed value is the parameter's value 2.
+
+| Name | Value |
+|---|---|
+| none | 0 (0x0) |
+| add | 1 (0x1) |
+| sub | 2 (0x2) |
+| subadd | 3 (0x3) |
+| default | 4 (0x4) |
+
+### modifyStageVar_reflection_projection (enum)
+
+Read by: modifystagevar.reflection.projection. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Orthographic | 0 (0x0) |
+| Perspective | 1 (0x1) |
+| Perspective2 | 2 (0x2) |
+
+### modifyStageVar_shadow_projection (enum)
+
+Read by: modifystagevar.shadow.projection. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Orthographic | 0 (0x0) |
+| Perspective | 1 (0x1) |
+| Perspective2 | 2 (0x2) |
+
+### projectile_postype (enum)
+
+Read by: modifyprojectile.postype, projectile.postype. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| P1 | 0 (0x0) |
+| P2 | 1 (0x1) |
+| Front | 2 (0x2) |
+| Back | 3 (0x3) |
+| Left | 4 (0x4) |
+| Right | 5 (0x5) |
+| None | 6 (0x6) |
+
+### projectile_projprojection (enum)
+
+Read by: modifyprojectile.projprojection, projectile.projprojection. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Orthographic | 0 (0x0) |
+| Perspective | 1 (0x1) |
+| Perspective2 | 2 (0x2) |
+
+### reversalDef_reversal_attr (set)
+
+Read by: . The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| S | 1 (0x1) |
+| C | 2 (0x2) |
+| A | 4 (0x4) |
+| NA | 64 (0x40) |
+| NT | 128 (0x80) |
+| NP | 256 (0x100) |
+| SA | 512 (0x200) |
+| ST | 1024 (0x400) |
+| SP | 2048 (0x800) |
+| HA | 4096 (0x1000) |
+| HT | 8192 (0x2000) |
+| HP | 16384 (0x4000) |
+
+| Spelling | Stands for |
+|---|---|
+| `aa` | HA, NA, SA |
+| `ap` | HP, NP, SP |
+| `at` | HT, NT, ST |
+| `h`, `a` | HA, HP, HT |
+| `n` | NA, NP, NT |
+| `s` | SA, SP, ST |
+
+### reversalDef_reversal_guardflag (set)
+
+Read by: reversaldef.reversal.guardflag. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| H | 1 (0x1) |
+| L | 2 (0x2) |
+| A | 4 (0x4) |
+| D | 8 (0x8) |
+| F | 16 (0x10) |
+| P | 32 (0x20) |
+| MNS | 64 (0x40) |
+| PLS | 128 (0x80) |
+
+| Spelling | Stands for |
+|---|---|
+| `M`, `m` | H, L |
+
+### reversalDef_reversal_guardflag_not (set)
+
+Read by: reversaldef.reversal.guardflag.not. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| H | 1 (0x1) |
+| L | 2 (0x2) |
+| A | 4 (0x4) |
+| D | 8 (0x8) |
+| F | 16 (0x10) |
+| P | 32 (0x20) |
+| MNS | 64 (0x40) |
+| PLS | 128 (0x80) |
+
+| Spelling | Stands for |
+|---|---|
+| `M`, `m` | H, L |
+
+### stateTypeSet_movetype (set)
+
+Read by: statetypeset.movetype. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| I | 32768 (0x8000) |
+| H | 65536 (0x10000) |
+| A | 131072 (0x20000) |
+
+### stateTypeSet_physics (set)
+
+Read by: statetypeset.physics. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| S | 1 (0x1) |
+| C | 2 (0x2) |
+| A | 4 (0x4) |
+| N | 16 (0x10) |
+
+### stateTypeSet_statetype (set)
+
+Read by: statetypeset.statetype, statetypeset.value. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| S | 1 (0x1) |
+| C | 2 (0x2) |
+| A | 4 (0x4) |
+| L | 8 (0x8) |
+
+### text_projection (enum)
+
+Read by: modifytext.projection, text.projection. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Orthographic | 0 (0x0) |
+| Perspective | 1 (0x1) |
+| Perspective2 | 2 (0x2) |
+
+### trans_trans (enum)
+
+Read by: trans.trans. The packed value is the parameter's value 2.
+
+| Name | Value |
+|---|---|
+| none | 0 (0x0) |
+| add | 1 (0x1) |
+| sub | 2 (0x2) |
+| subadd | 3 (0x3) |
+| default | 4 (0x4) |
+
+### transformSprite_projection (enum)
+
+Read by: transformsprite.projection. The packed value is the parameter's value 0.
+
+| Name | Value |
+|---|---|
+| Orthographic | 0 (0x0) |
+| Perspective | 1 (0x1) |
+| Perspective2 | 2 (0x2) |
+
