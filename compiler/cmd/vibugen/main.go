@@ -1,0 +1,110 @@
+// vibugen compiles a MUGEN character as IKEMEN GO v1.0.0 does (vibugen/compiler/cns), checks the decode, the IR and
+// the scope, and writes what is asked for. IKEMEN GO's compiler keeps global state, so a run compiles one character.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+
+	"vibugen/compiler/cns"
+)
+
+func main() {
+	outPath := flag.String("out", "", "write the decoded character here as JSON")
+	textPath := flag.String("text", "", "write the decoded states here as text, one s-expression per value")
+	assetDir := flag.String("assets", "", "write the decoded animations, sprites, palettes and sounds into this folder")
+	opcodes := flag.Bool("opcodes", false, "list the opcodes the character uses")
+	mutate := flag.Bool("mutate", false, "check the round trip: break each tree and controller in turn and count what it catches")
+	selfcheck := flag.Bool("selfcheck", false, "check the generated tables and exit")
+	irPath := flag.String("ir", "", "write the character's IR (vibugen/compiler/ir) here as JSON")
+	engineDir := flag.String("engine", "", "the engine's folder: IKEMEN GO looks files up in it and in its data/ (default: the working folder)")
+	configPath := flag.String("config", "", "the configuration the engine runs with, layered over IKEMEN GO's defaults (for the checks, the pin: oracle/config/config.ini)")
+	hashes := flag.String("hashes", "", "a SHA-256 list (oracle/config/release.sha256) every common file in the engine's folder must match")
+	dropStates := flag.String("drop-states", "", "overlay: ZSS entries of [Common] States to remove, comma-separated")
+	stcommon := flag.String("stcommon", "", "overlay: the CNS file that stands in where a character's stcommon lookup ends at a ZSS file")
+	irMutate := flag.Bool("irmutate", false, "check the IR's round trip: change one name, kind or form at a time and count what the bytes catch")
+	flag.Parse()
+	if *selfcheck {
+		cns.SelfCheck(os.Stdout)
+		return
+	}
+	if flag.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "usage: vibugen [-engine folder] -config config.ini [-hashes list] [-drop-states a.zss,...] [-stcommon file.cns] [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>")
+		os.Exit(2)
+	}
+	def := flag.Arg(0)
+	var drop []string
+	for _, d := range strings.Split(*dropStates, ",") {
+		if d = strings.TrimSpace(d); d != "" {
+			drop = append(drop, d)
+		}
+	}
+	eng, err := cns.ReadEngine(*engineDir, *configPath, *hashes, drop, *stcommon)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "config:", err)
+		os.Exit(1)
+	}
+	r, err := cns.Compile(def, eng, *mutate)
+	fmt.Println(eng.Overlay())
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	write := func(path string, b []byte) {
+		if err := os.WriteFile(path, b, 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "write:", err)
+			os.Exit(1)
+		}
+	}
+	if *outPath != "" {
+		write(*outPath, r.JSON)
+	}
+	if *irPath != "" && r.IR != nil {
+		write(*irPath, r.IR)
+	}
+	if *textPath != "" {
+		write(*textPath, []byte(r.Listing()))
+	}
+	if *assetDir != "" {
+		cns.WriteAssets(def, *assetDir, eng)
+	}
+	r.Report(os.Stdout)
+	if *opcodes {
+		cns.WriteOpcodeUse(os.Stdout)
+	}
+	missed := 0
+	if *irMutate {
+		m, err := r.IRMutate(os.Stdout)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		if m > 0 {
+			fmt.Printf("ir mutations missed: %d\n", m)
+			missed += m
+		}
+	}
+	if *mutate {
+		if m := r.MutationReport(os.Stdout); m > 0 {
+			missed += m
+			fmt.Printf("mutations missed: %d\n", m)
+		}
+	}
+	out := 0
+	for _, u := range r.Scope {
+		if u.State == "open" {
+			fmt.Fprintln(os.Stderr, "scope: open, a warning: "+u.String())
+		} else {
+			fmt.Fprintln(os.Stderr, "scope: outside MUGEN 1.1's documentation: "+u.String())
+			out++
+		}
+	}
+	if out > 0 {
+		fmt.Fprintf(os.Stderr, "scope: %d uses outside the scope (docs/scope-table.md)\n", out)
+	}
+	if r.Failed() || missed > 0 || out > 0 {
+		os.Exit(1)
+	}
+}

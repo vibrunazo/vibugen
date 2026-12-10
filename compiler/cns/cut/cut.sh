@@ -7,8 +7,9 @@
 #   1. copies IKEMEN GO's src/ and drops the files that only exist for a window, GPU, audio device or other OS;
 #   2. writes compiler/cns/vg_optable.go from IKEMEN GO's interpreter and compiler (gen/);
 #   3. applies patch.py;
-#   4. adds vibugen's own files (compiler/cns/vg_*.go) and cuts the package down to what they reach (shake/);
-#   5. replaces IKEMEN GO's files in compiler/cns with the cut ones, and builds.
+#   4. renames IKEMEN GO's package main to package cns, adds vibugen's own files (compiler/cns/vg_*.go) and cuts the
+#      package down to what their exported functions reach: the package's API (shake/);
+#   5. replaces IKEMEN GO's files in compiler/cns with the cut ones, and builds the program (compiler/cmd/vibugen).
 # vibugen's vg_*.go files are the source of truth and are never overwritten; step 4 only reads them.
 set -euo pipefail
 export CGO_ENABLED=0 GOEXPERIMENT=arenas GOFLAGS=-mod=mod
@@ -32,19 +33,21 @@ cp -r "$SRC/src" "$WORK/src"
 ( cd "$HERE/gen" && go run . -src "$SRC/src" -optable "$CNS/vg_optable.go" | head -1 )
 gofmt -w "$CNS/vg_optable.go"
 python "$HERE/patch.py" "$WORK/src"
+# compiler/cns is a library: IKEMEN GO's files join vibugen's package
+sed -i 's/^package main$/package cns/' "$WORK"/src/*.go
 for f in "$CNS"/vg_*.go; do
   case "$f" in *_test.go) ;; *) cp "$f" "$WORK/src/" ;; esac
 done
 
 ( cd "$HERE/shake" && go build -o "$WORK/shake.exe" . )
 # -ext: methods kept on every reachable type because they are called through an interface (sort, io, json).
-"$WORK/shake.exe" -dir "$WORK/src" -out "$WORK/out" -roots main -stub "$STUB" -keepfields "$KEEP" \
+"$WORK/shake.exe" -dir "$WORK/src" -out "$WORK/out" -exported '^vg_.*\.go$' -stub "$STUB" -keepfields "$KEEP" \
   -ext Error,String,Read,Write,Close,Seek,Len,Less,Swap,MarshalJSON,UnmarshalJSON > "$WORK/shake.log"
 tail -3 "$WORK/shake.log"
 
 # vibugen's own files must come out of the cut unchanged: a difference means dead code in them
 for f in "$WORK"/out/vg_*.go; do
-  cmp -s "$f" "$CNS/$(basename "$f")" || echo "note: the cut changed $(basename "$f"): vibugen code that main does not reach" >&2
+  cmp -s "$f" "$CNS/$(basename "$f")" || echo "note: the cut changed $(basename "$f"): vibugen code the package's API does not reach" >&2
 done
 
 # replace the previous cut: every .go file in compiler/cns that is not vibugen's own
@@ -67,4 +70,4 @@ for try in 1 2 3 4 5; do
 done
 cd "$CNS/.."
 go mod tidy 2>&1 | grep -v '^go: \(finding\|found\|downloading\)' || true
-go build -o "$WORK/vibugen-cns.exe" ./cns && echo "built $WORK/vibugen-cns.exe"
+go build -o "$WORK/vibugen.exe" ./cmd/vibugen && echo "built $WORK/vibugen.exe"

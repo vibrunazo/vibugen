@@ -1,156 +1,155 @@
-package main
-
-// vibugen-cns: IKEMEN GO's character compiler and asset readers, run with no window, GPU or audio
-// device. It compiles one character, decodes every compiled state into trees, encodes them again and
-// compares the bytes with what IKEMEN GO compiled. IKEMEN GO's compiler keeps global state, so one
-// character per process.
+// Package cns is IKEMEN GO's character compiler and asset readers, cut out of the engine (cut/cut.sh) and run with no
+// window, GPU or audio device, with vibugen's decoder around them. Compile compiles one MUGEN character as IKEMEN GO
+// v1.0.0 does, decodes every compiled state and command into trees, encodes them again and compares the bytes with
+// what IKEMEN GO compiled, lifts the trees to the IR (vibugen/compiler/ir) and lowers that back to the same bytes, and
+// checks the character's own files against the scope (docs/scope-table.md). IKEMEN GO's compiler keeps global state,
+// so a process compiles one character: a second Compile fails, and a program that compiles several characters runs
+// itself once for each (compiler/cmd/vibugen).
+package cns
 
 import (
 	"encoding/json"
-	"flag"
+	"errors"
 	"fmt"
-	"os"
+	"io"
 	"sort"
 	"strings"
+	"sync"
 
 	"vibugen/compiler/ir"
 )
 
 var vgUsed = map[string]int{} // opcode name -> how many times the lifter met it
 
-func main() {
-	outPath := flag.String("out", "", "write the decoded character here as JSON")
-	textPath := flag.String("text", "", "write the decoded states here as text, one s-expression per value")
-	assetDir := flag.String("assets", "", "write the decoded animations, sprites, palettes and sounds into this folder")
-	opcodes := flag.Bool("opcodes", false, "list the opcodes the character uses")
-	mutate := flag.Bool("mutate", false, "check the round trip: break each tree and controller in turn and count what it catches")
-	selfcheck := flag.Bool("selfcheck", false, "check the generated tables and exit")
-	irPath := flag.String("ir", "", "write the character's IR (vibugen/compiler/ir) here as JSON")
-	engineDir := flag.String("engine", "", "the engine's folder: IKEMEN GO looks files up in it and in its data/ (default: the working folder)")
-	configPath := flag.String("config", "", "the configuration the engine runs with, layered over IKEMEN GO's defaults (for the checks, the pin: oracle/config/config.ini)")
-	hashes := flag.String("hashes", "", "a SHA-256 list (oracle/config/release.sha256) every common file in the engine's folder must match")
-	dropStates := flag.String("drop-states", "", "overlay: ZSS entries of [Common] States to remove, comma-separated")
-	stcommon := flag.String("stcommon", "", "overlay: the CNS file that stands in where a character's stcommon lookup ends at a ZSS file")
-	irMutate := flag.Bool("irmutate", false, "check the IR's round trip: change one name, kind or form at a time and count what the bytes catch")
-	flag.Parse()
-	vgInitParams()
-	if *selfcheck {
-		vgSelfCheck()
-		return
-	}
-	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: vibugen-cns [-engine folder] -config config.ini [-hashes list] [-drop-states a.zss,...] [-stcommon file.cns] [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>")
-		os.Exit(2)
-	}
-	def := flag.Arg(0)
-	var drop []string
-	for _, d := range strings.Split(*dropStates, ",") {
-		if d = strings.TrimSpace(d); d != "" {
-			drop = append(drop, d)
-		}
-	}
-	eng, err := vgReadEngine(*engineDir, *configPath, *hashes, drop, *stcommon)
+var vgInitOnce sync.Once
+
+// Engine is the engine's folder and configuration, as IKEMEN GO reads them, that a character is compiled under.
+type Engine struct{ e *vgEngine }
+
+// ReadEngine reads the engine's folder (root; "" is the working folder) and the configuration the engine runs with,
+// layered over IKEMEN GO's defaults. hashes, if given, is a SHA-256 list every common file in the folder must match.
+// drop and stcommon are the run's overlay: ZSS entries of [Common] States to remove, and the CNS file that stands in
+// where a character's stcommon lookup ends at a ZSS file.
+func ReadEngine(root, config, hashes string, drop []string, stcommon string) (*Engine, error) {
+	vgInitOnce.Do(vgInitParams)
+	e, err := vgReadEngine(root, config, hashes, drop, stcommon)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "config:", err)
-		os.Exit(1)
+		return nil, err
 	}
-	r, err := vgRun(def, *mutate, eng)
-	fmt.Println(eng.Overlay())
+	return &Engine{e}, nil
+}
+
+// Overlay describes what the run's overlay changed in the configuration.
+func (e *Engine) Overlay() string { return e.e.Overlay() }
+
+// Result is one character, compiled, decoded and checked.
+type Result struct {
+	JSON  []byte     // the decoded character, as JSON
+	IR    []byte     // the character's IR (vibugen/compiler/ir), as JSON; nil if lifting failed
+	Scope []ScopeUse // each use, in the character's own files, outside MUGEN 1.1's documentation
+	r     *vgResult
+}
+
+var vgCompiled bool
+
+// Compile compiles the character a .def file names with IKEMEN GO's compiler, under the engine, and checks the
+// decode, the IR and the scope. With mutate it also breaks each tree and controller in turn and counts what the round
+// trip catches (MutationReport). Once per process: a second call fails.
+func Compile(def string, eng *Engine, mutate bool) (*Result, error) {
+	if vgCompiled {
+		return nil, errors.New("cns: one compile per process: IKEMEN GO's compiler keeps global state")
+	}
+	vgCompiled = true
+	vgInitOnce.Do(vgInitParams)
+	r, err := vgRun(def, mutate, eng.e)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return nil, err
 	}
-	if *outPath != "" {
-		if err := os.WriteFile(*outPath, r.JSON, 0o644); err != nil {
-			fmt.Fprintln(os.Stderr, "write:", err)
-			os.Exit(1)
-		}
-	}
-	if *irPath != "" && r.IR != nil {
-		if err := os.WriteFile(*irPath, r.IR, 0o644); err != nil {
-			fmt.Fprintln(os.Stderr, "write:", err)
-			os.Exit(1)
-		}
-	}
-	if *textPath != "" {
-		if err := os.WriteFile(*textPath, []byte(vgListing(r.Character)), 0o644); err != nil {
-			fmt.Fprintln(os.Stderr, "write:", err)
-			os.Exit(1)
-		}
-	}
-	if *assetDir != "" {
-		vgAssets(def, *assetDir, eng)
-	}
-	st := r.Stats
-	fmt.Printf("states=%d controllers=%d null=%d exprs=%d text_values=%d unnamed_params=%d index_gaps=%d index_shared=%d commands=%d bytes_compared=%d differences=%d\n",
+	return &Result{JSON: r.JSON, IR: r.IR, Scope: r.Scope, r: r}, nil
+}
+
+// Failed says whether a check of the compile failed: a difference in the decoder's round trip or the IR's, or an IR
+// that could not be made.
+func (r *Result) Failed() bool {
+	return len(r.r.Diffs) > 0 || r.r.IRErr != nil || len(r.r.IRDiffs) > 0
+}
+
+// Listing is the decoded states as text, one s-expression per value, for reading.
+func (r *Result) Listing() string { return vgListing(r.r.Character) }
+
+// Report writes what the compile found: its counts, the round trip's differences (the first 20), and the IR's.
+func (r *Result) Report(w io.Writer) {
+	st := r.r.Stats
+	fmt.Fprintf(w, "states=%d controllers=%d null=%d exprs=%d text_values=%d unnamed_params=%d index_gaps=%d index_shared=%d commands=%d bytes_compared=%d differences=%d\n",
 		st.States, st.Controllers, st.Null, st.Exprs, st.TextValues, st.Unnamed, st.IndexGaps, st.IndexShared,
-		len(r.Character.Commands), r.Compared, len(r.Diffs))
-	for k, d := range r.Diffs {
+		len(r.r.Character.Commands), r.r.Compared, len(r.r.Diffs))
+	for k, d := range r.r.Diffs {
 		if k == 20 {
-			fmt.Printf("  ... %d more\n", len(r.Diffs)-k)
+			fmt.Fprintf(w, "  ... %d more\n", len(r.r.Diffs)-k)
 			break
 		}
-		fmt.Println("  " + d)
+		fmt.Fprintln(w, "  "+d)
 	}
-	if r.IRErr != nil {
-		fmt.Println("ir: " + r.IRErr.Error())
-	} else {
-		fmt.Printf("%s; bytes_compared=%d differences=%d\n", r.IRStats, r.IRCompared, len(r.IRDiffs))
-		for k, d := range r.IRDiffs {
-			if k == 20 {
-				fmt.Printf("  ... %d more\n", len(r.IRDiffs)-k)
-				break
-			}
-			fmt.Println("  ir: " + d)
-		}
+	if r.r.IRErr != nil {
+		fmt.Fprintln(w, "ir: "+r.r.IRErr.Error())
+		return
 	}
-	if *opcodes {
-		var names []string
-		for n := range vgUsed {
-			names = append(names, n)
+	fmt.Fprintf(w, "%s; bytes_compared=%d differences=%d\n", r.r.IRStats, r.r.IRCompared, len(r.r.IRDiffs))
+	for k, d := range r.r.IRDiffs {
+		if k == 20 {
+			fmt.Fprintf(w, "  ... %d more\n", len(r.r.IRDiffs)-k)
+			break
 		}
-		sort.Strings(names)
-		for _, n := range names {
-			fmt.Printf("  %-28s %d\n", n, vgUsed[n])
-		}
+		fmt.Fprintln(w, "  ir: "+d)
 	}
-	missed := 0
-	if *irMutate && r.IRErr == nil {
-		var irc ir.Character
-		if err := json.Unmarshal(r.IR, &irc); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		pool := make([]string, len(r.Character.StringPool))
-		for i, s := range r.Character.StringPool {
-			pool[i] = string(s)
-		}
-		if m := vgPrintIRTally(vgIRMutate(&irc, pool)); m > 0 {
-			fmt.Printf("ir mutations missed: %d\n", m)
-			missed += m
-		}
+}
+
+// MutationReport writes, for a compile made with mutate, what each kind of breakage applied and caught, and returns how
+// many the round trip missed.
+func (r *Result) MutationReport(w io.Writer) (missed int) {
+	if r.r.Tally == nil {
+		return 0
 	}
-	if *mutate {
-		if m := vgPrintTally(r.Tally); m > 0 {
-			missed += m
-			fmt.Printf("mutations missed: %d\n", m)
-		}
+	return vgPrintTally(w, r.r.Tally)
+}
+
+// IRMutate changes one name, kind or form of the IR at a time, writes what the bytes caught, and returns how many
+// changes they missed. With no IR it does nothing.
+func (r *Result) IRMutate(w io.Writer) (missed int, err error) {
+	if r.r.IRErr != nil {
+		return 0, nil
 	}
-	out := 0
-	for _, u := range r.Scope {
-		if u.State == "open" {
-			fmt.Fprintln(os.Stderr, "scope: open, a warning: "+u.String())
-		} else {
-			fmt.Fprintln(os.Stderr, "scope: outside MUGEN 1.1's documentation: "+u.String())
-			out++
-		}
+	var irc ir.Character
+	if err := json.Unmarshal(r.r.IR, &irc); err != nil {
+		return 0, err
 	}
-	if out > 0 {
-		fmt.Fprintf(os.Stderr, "scope: %d uses outside the scope (docs/scope-table.md)\n", out)
+	pool := make([]string, len(r.r.Character.StringPool))
+	for i, s := range r.r.Character.StringPool {
+		pool[i] = string(s)
 	}
-	if len(r.Diffs) > 0 || missed > 0 || r.IRErr != nil || len(r.IRDiffs) > 0 || out > 0 {
-		os.Exit(1)
+	return vgPrintIRTally(w, vgIRMutate(&irc, pool)), nil
+}
+
+// WriteAssets writes the character's decoded animations, sprites, palettes and sounds into a folder, as the engine
+// reads them.
+func WriteAssets(def, dir string, eng *Engine) { vgAssets(def, dir, eng.e) }
+
+// WriteOpcodeUse writes the opcodes the lifter met, with how many times.
+func WriteOpcodeUse(w io.Writer) {
+	var names []string
+	for n := range vgUsed {
+		names = append(names, n)
 	}
+	sort.Strings(names)
+	for _, n := range names {
+		fmt.Fprintf(w, "  %-28s %d\n", n, vgUsed[n])
+	}
+}
+
+// SelfCheck checks the generated tables and writes what it found.
+func SelfCheck(w io.Writer) {
+	vgInitOnce.Do(vgInitParams)
+	vgSelfCheck(w)
 }
 
 // vgResult is one character, decoded and checked.
@@ -168,7 +167,7 @@ type vgResult struct {
 	IRCompared int
 	IRErr      error
 	// The uses outside MUGEN 1.1's documentation in the character's own files (vg_scope.go)
-	Scope []vgScopeUse
+	Scope []ScopeUse
 }
 
 // vgRun compiles one character with IKEMEN GO's compiler, decodes it and checks the decode by encoding
@@ -292,7 +291,7 @@ func vgListing(ch *vgCharacter) string {
 }
 
 // vgSelfCheck looks for ways the generated tables could mislabel something.
-func vgSelfCheck() {
+func vgSelfCheck(w io.Writer) {
 	// a controller type declared from another one must not reuse its parameter ids
 	var types []string
 	for t := range vgBase {
@@ -313,7 +312,7 @@ func vgSelfCheck() {
 				if len(both) > 4 {
 					both = append(both[:4], "...")
 				}
-				fmt.Printf("  %s reuses %d parameter ids of %s: %v\n", t, len(both), b, both)
+				fmt.Fprintf(w, "  %s reuses %d parameter ids of %s: %v\n", t, len(both), b, both)
 				overlaps++
 			}
 		}
@@ -330,9 +329,9 @@ func vgSelfCheck() {
 	vgOpTable() // panics if two opcodes share a name
 	bad := vgCheckFixes()
 	for _, b := range bad {
-		fmt.Println("  no such opcode: " + b)
+		fmt.Fprintln(w, "  no such opcode: "+b)
 	}
-	fmt.Printf("selfcheck: %d derived controller types, %d with reused ids; %d opcodes, %d irregular; %d hand fixes naming no opcode\n",
+	fmt.Fprintf(w, "selfcheck: %d derived controller types, %d with reused ids; %d opcodes, %d irregular; %d hand fixes naming no opcode\n",
 		len(types), overlaps, ops, odd, len(bad))
 }
 

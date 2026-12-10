@@ -25,7 +25,7 @@ python oracle/probes/draw-count.py <out>/p25.trace 12345 140:2,150:2,155:1,164:1
 ## Expected, written before the run
 
 Read in IKEMEN GO's source (bytecode.go `explod`, `modifyExplod`, `gameMakeAnim`; char.go `targetDrop`, `tick`), and
-the fixture decoded (`vibugen-cns -text`: the ModifyExplod's `postype` comes before its `random`):
+the fixture decoded (`vibugen -text`: the ModifyExplod's `postype` comes before its `random`):
 
 1. **A is tick 140.** No draw before it: the `G` lines read 12345 until then.
 2. **Tick 140, 2 draws**: the Explod's random offset, one `RandF` for each value given.

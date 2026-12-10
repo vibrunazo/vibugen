@@ -1,4 +1,4 @@
-package main
+package cns
 
 // Commands in the IR. The command syntax MUGEN 1.1 documents (in the comments of its sample character's command
 // file, the only place it does) is written here in synthetic commands of our own, and the IR must give back what was

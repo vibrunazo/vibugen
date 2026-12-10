@@ -5,7 +5,10 @@
 // Struct fields nobody reads are dropped too, and functions named by -stub keep their signature
 // but lose their body, so what they called is not pulled in.
 //
-//	shake -dir <package dir> -out <dir> -roots main,init -stub 'regexp' -keepfields 'regexp'
+//	shake -dir <package dir> -out <dir> [-roots main,init] [-exported 'file regexp'] -stub 'regexp' -keepfields 'regexp'
+//
+// The roots are the functions -roots names and, for a library, every exported function and method declared in the
+// files -exported matches: what the package offers its importers.
 package main
 
 import (
@@ -49,7 +52,8 @@ var (
 func main() {
 	dir := flag.String("dir", ".", "package directory")
 	out := flag.String("out", "", "output directory")
-	roots := flag.String("roots", "main", "comma-separated root functions")
+	roots := flag.String("roots", "", "comma-separated root functions")
+	exported := flag.String("exported", "", "regexp of file names whose exported functions and methods are roots")
 	stubRe := flag.String("stub", "", "regexp of Type.Method or func names whose bodies are cut")
 	keepRe := flag.String("keepfields", "", "regexp of struct type names whose fields are all kept")
 	ext := flag.String("ext", "Error,String,Read,Write,Close,Seek,Len,Less,Swap", "method names always kept")
@@ -75,7 +79,11 @@ func main() {
 	info, pkg = p.TypesInfo, p.Types
 	fmt.Printf("loaded %d files, %d type errors\n", len(p.Syntax), len(p.Errors))
 
-	var stub, keep *regexp.Regexp
+	var stub, keep, exportedRe *regexp.Regexp
+	var exportedRoots []*node
+	if *exported != "" {
+		exportedRe = regexp.MustCompile(*exported)
+	}
 	if *stubRe != "" {
 		stub = regexp.MustCompile(*stubRe)
 	}
@@ -91,6 +99,9 @@ func main() {
 				n := &node{fn: d, name: funcName(d)}
 				if stub != nil && d.Body != nil && stub.MatchString(n.name) {
 					n.stub = true
+				}
+				if exportedRe != nil && d.Name.IsExported() && exportedRe.MatchString(filepath.Base(fset.Position(d.Pos()).Filename)) {
+					exportedRoots = append(exportedRoots, n)
 				}
 				if o := info.Defs[d.Name]; o != nil {
 					nodeOf[o] = n
@@ -147,7 +158,17 @@ func main() {
 		}
 	}
 
+	for _, n := range exportedRoots {
+		mark(n)
+	}
+	if *exported != "" && len(exportedRoots) == 0 {
+		fmt.Fprintln(os.Stderr, "no exported function in the files", *exported)
+		os.Exit(1)
+	}
 	for _, r := range strings.Split(*roots, ",") {
+		if r == "" {
+			continue
+		}
 		found := false
 		for o, n := range nodeOf {
 			if n.fn != nil && n.name == r {

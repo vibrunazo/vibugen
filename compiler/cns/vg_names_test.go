@@ -1,4 +1,4 @@
-package main
+package cns
 
 // The test of the IR's names: compile every trigger and controller MUGEN 1.1 documents, with each documented argument
 // and parameter, from synthetic source written from vgMugenTrigs and vgMugenParams (the scope table's MUGEN columns),

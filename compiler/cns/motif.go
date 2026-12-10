@@ -1,4 +1,4 @@
-package main
+package cns
 
 import (
 	_ "embed" // Support for go:embed resources

@@ -6,7 +6,7 @@ probes' Bola against Bola matches: single mode, both players human, no explods w
 
 ## Per tick: 8 draws, all Bola's own
 
-Read with the decoder (`compiler/cns`, `vibugen-cns -text` on `chars/bola-v1.1`), in each Bola's turn:
+Read with the decoder (`compiler/cns`, `vibugen -text` on `chars/bola-v1.1`), in each Bola's turn:
 
 | State | Controller | Draws per tick |
 |---|---|---|

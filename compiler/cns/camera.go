@@ -1,4 +1,4 @@
-package main
+package cns
 
 type CameraView int
 

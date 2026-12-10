@@ -1,4 +1,4 @@
-package main
+package cns
 
 // The clean-room fixtures' sprite and sound writer (compiler/fixtures), read back with IKEMEN GO's own readers in the
 // cut: every sprite's size, axis, palette and pixels, every palette's colours, every sound's format and samples.

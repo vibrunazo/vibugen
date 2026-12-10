@@ -1,4 +1,4 @@
-package main
+package cns
 
 import (
 	"fmt"
@@ -16,8 +16,8 @@ import (
 // cut/gen/scope.go. An open key is a warning; a key with no state, or "out", fails the compile. What the engine's
 // configuration adds and the run's stand-in for stcommon are vibugen's to answer for and are not checked.
 
-// vgScopeUse is one use outside MUGEN 1.1's documentation.
-type vgScopeUse struct {
+// ScopeUse is one use outside MUGEN 1.1's documentation.
+type ScopeUse struct {
 	// ctrl:<controller>, param:<controller>.<key>, value:<controller>.<parameter>.<value>, statedef:<key>,
 	// trig:<token>[.<argument>], redirect:<keyword>, cmdkey:<symbol> or cmdset:<key>
 	Key   string
@@ -26,7 +26,7 @@ type vgScopeUse struct {
 	Line  int
 }
 
-func (u vgScopeUse) String() string {
+func (u ScopeUse) String() string {
 	return fmt.Sprintf("%s:%d: %s", u.File, u.Line, u.Key)
 }
 
@@ -52,11 +52,11 @@ func vgScopeState(key string) string {
 
 // vgScopeCheck lists the uses outside the scope in the character's own files, sorted by file and line, without the
 // ones whose state is "in".
-func vgScopeCheck(ch *ir.Character) []vgScopeUse {
-	seen := map[vgScopeUse]bool{}
-	var out []vgScopeUse
+func vgScopeCheck(ch *ir.Character) []ScopeUse {
+	seen := map[ScopeUse]bool{}
+	var out []ScopeUse
 	add := func(key, file string, line int) {
-		u := vgScopeUse{Key: key, State: vgScopeState(key), File: file, Line: line}
+		u := ScopeUse{Key: key, State: vgScopeState(key), File: file, Line: line}
 		if u.State != "in" && !seen[u] {
 			seen[u] = true
 			out = append(out, u)

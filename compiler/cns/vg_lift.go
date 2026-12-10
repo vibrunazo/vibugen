@@ -1,4 +1,4 @@
-package main
+package cns
 
 // vibugen's decoder for IKEMEN GO's expression bytecode: lifts the stack code into trees, and encodes
 // trees back into the same bytes. The trees keep IKEMEN GO's own opcode names.

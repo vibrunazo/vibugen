@@ -1,4 +1,4 @@
-package main
+package cns
 
 // The test of the IR's flag names: every flag value MUGEN 1.1 documents (vgMugenFlagValues, the scope table's "Flag
 // values MUGEN documents"), written as a character writes it, in a controller that stores it in its flag table, goes

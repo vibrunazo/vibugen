@@ -1,4 +1,4 @@
-package main
+package cns
 
 // Writes what IKEMEN GO's asset readers decode: every animation frame with its boxes, every sprite's
 // pixels, every palette and every sound's samples. Carried over from spike S0 unchanged in what it does.

@@ -1,4 +1,4 @@
-package main
+package cns
 
 // The driver's five differences from the engine (plan 4.1), each with a check that fails without the driver's
 // change. The fixtures are in testdata/driver: an engine folder of ours (engine), a working folder that is not the

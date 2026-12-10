@@ -1,4 +1,4 @@
-package main
+package cns
 
 // vibugen's decoder for IKEMEN GO's compiled states: every state, controller, parameter and trigger, in
 // the order IKEMEN GO stores them, and a check that encoding the decoded form gives back the same bytes.

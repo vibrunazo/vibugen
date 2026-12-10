@@ -20,7 +20,7 @@ IKEMEN GO's own compiler, cut out of the engine (`compiler/cns`), compiles a cha
 that bytecode into trees that keep IKEMEN GO's opcode names, and re-encodes them to the same bytes. The round trip has
 zero differences over the eight benchmark characters (plan 4.1).
 
-The IR is what leaves `compiler/cns`: the Go package `vibugen/compiler/ir`, written by `vibugen-cns -ir` as JSON. It
+The IR is what leaves `compiler/cns`: the Go package `vibugen/compiler/ir`, written by `vibugen -ir` as JSON. It
 uses vibugen's node kinds and MUGEN's names. An opcode appears in it only as provenance (`From`), and no pool index or
 packed flag appears at all: a packed flag value is a *Flags* node naming its flags (section 5).
 
@@ -31,7 +31,7 @@ the range's form, the redirect's keyword, the controller's name, the parameter's
 the provenance only where the names cannot tell. Every such read is counted.
 - *Run* over twelve characters, the eight benchmark characters and four synthetic ones (`rt`, `ops`, `fx`, `ord`):
   zero differences, and zero reads of the provenance.
-- A second check changes one thing the IR says at a time, and requires the bytes to change (`vibugen-cns -irmutate`).
+- A second check changes one thing the IR says at a time, and requires the bytes to change (`vibugen -irmutate`).
   It made 239,823 changes over the same twelve characters and caught all of them.
 - `go test` runs both on its test characters, and fails when one trigger's name in the generated table is changed.
 

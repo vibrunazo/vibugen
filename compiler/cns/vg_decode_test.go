@@ -1,8 +1,9 @@
-package main
+package cns
 
 import (
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,10 +15,10 @@ import (
 )
 
 // IKEMEN GO's compiler keeps global state, so each character is compiled in a child process: the test
-// binary runs itself with VG_TEST_DEF set.
+// binary runs itself with VG_TEST_DEF set, and compiles through the package's API (ReadEngine, Compile). With
+// VG_TEST_TWICE it then compiles again, which Compile must refuse.
 func TestMain(m *testing.M) {
 	if def := os.Getenv("VG_TEST_DEF"); def != "" {
-		vgInitParams()
 		// VG_TEST_STRICT: errors the engine tolerates are refused until the driver sets the engine's setting
 		if os.Getenv("VG_TEST_STRICT") != "" {
 			sys.ignoreMostErrors = false
@@ -26,19 +27,27 @@ func TestMain(m *testing.M) {
 		if d := os.Getenv("VG_TEST_DROP"); d != "" {
 			drop = strings.Split(d, ",")
 		}
-		eng, err := vgReadEngine(os.Getenv("VG_TEST_ENGINE"), os.Getenv("VG_TEST_CONFIG"), os.Getenv("VG_TEST_HASHES"),
+		engine, err := ReadEngine(os.Getenv("VG_TEST_ENGINE"), os.Getenv("VG_TEST_CONFIG"), os.Getenv("VG_TEST_HASHES"),
 			drop, os.Getenv("VG_TEST_STCOMMON"))
 		if err != nil {
 			os.Stderr.WriteString(err.Error() + "\n")
 			os.Exit(3)
 		}
-		r, err := vgRun(def, true, eng)
+		res, err := Compile(def, engine, true)
 		if err != nil {
 			os.Stderr.WriteString(err.Error() + "\n")
 			os.Exit(3)
 		}
+		if os.Getenv("VG_TEST_TWICE") != "" {
+			_, err := Compile(def, engine, false)
+			if err == nil || !strings.Contains(err.Error(), "one compile per process") {
+				os.Stderr.WriteString(fmt.Sprintf("a second compile in one process: %v\n", err))
+				os.Exit(4)
+			}
+		}
+		r, eng := res.r, engine.e
 		if dir := os.Getenv("VG_TEST_ASSETS"); dir != "" {
-			vgAssets(def, dir, eng)
+			WriteAssets(def, dir, engine)
 		}
 		c := vgChildOut{Overlay: eng.Overlay(), Character: r.Character, Stats: r.Stats, Diffs: r.Diffs, Compared: r.Compared, Tally: r.Tally,
 			IRDiffs: r.IRDiffs, IRCompared: r.IRCompared, IRStats: r.IRStats, IR: r.IR, Scope: r.Scope}
@@ -60,7 +69,7 @@ func TestMain(m *testing.M) {
 		os.Stdout.Write(out)
 		os.Exit(0)
 	}
-	vgInitParams()
+	vgInitOnce.Do(vgInitParams)
 	os.Exit(m.Run())
 }
 
@@ -77,7 +86,7 @@ type vgChildOut struct {
 	IRStats    *vgLowerStats
 	IRTally    map[string]*vgIRTally
 	IR         json.RawMessage
-	Scope      []vgScopeUse
+	Scope      []ScopeUse
 }
 
 // vgPinEnv is the configuration the checks run under: the oracle's pin (oracle/config/config.ini) over IKEMEN GO's
@@ -460,5 +469,14 @@ func TestSyntheticFixtures(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestCompileOncePerProcess: a second Compile in one process is refused, since IKEMEN GO's compiler keeps global state
+// (the plan's 4.1): the child compiles fx, then must be refused.
+func TestCompileOncePerProcess(t *testing.T) {
+	def := filepath.Join("..", "..", "..", "tests", "synthetic-fixtures", "fx", "fx.def")
+	if _, stderr, err := vgCompileIn(t, "testdata", def, append(vgPinEnv(t), "VG_TEST_TWICE=1")...); err != nil {
+		t.Errorf("%v\n%s", err, stderr)
 	}
 }

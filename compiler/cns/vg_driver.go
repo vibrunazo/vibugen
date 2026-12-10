@@ -1,4 +1,4 @@
-package main
+package cns
 
 // The driver: what IKEMEN GO's engine gives its compiler when it loads a character, given the same way (plan 4.1).
 // The engine's configuration names the common files; the engine's folder is where "" and data/ are looked up; the

@@ -1,4 +1,4 @@
-package main
+package cns
 
 // The check of the IR's round trip: change one thing the IR says at a time (a trigger's name, an operator, a range's
 // form, a redirect's keyword, a parameter's name, a controller's type, a state's letter) and require the lowered bytes
@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"reflect"
 	"sort"
 	"strings"
@@ -317,7 +318,7 @@ func vgIRMutateCommands(cs []ir.Command, count func(string, bool)) {
 	}
 }
 
-func vgPrintIRTally(t map[string]*vgIRTally) (missed int) {
+func vgPrintIRTally(w io.Writer, t map[string]*vgIRTally) (missed int) {
 	var ks []string
 	for k := range t {
 		ks = append(ks, k)
@@ -328,6 +329,6 @@ func vgPrintIRTally(t map[string]*vgIRTally) (missed int) {
 		parts = append(parts, fmt.Sprintf("%s %d/%d", k, t[k].Caught, t[k].Tried))
 		missed += t[k].Tried - t[k].Caught
 	}
-	fmt.Printf("ir mutations caught: %s\n", strings.Join(parts, ", "))
+	fmt.Fprintf(w, "ir mutations caught: %s\n", strings.Join(parts, ", "))
 	return missed
 }

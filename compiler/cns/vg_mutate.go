@@ -1,4 +1,4 @@
-package main
+package cns
 
 // A check of the round trip itself. Each mutation removes or changes one thing the decoder has to keep,
 // in one place at a time, and the round trip must then report a difference. A mutation it does not
@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"sort"
 )
 
@@ -259,14 +260,14 @@ func vgMutate(states map[int32]StateBytecode, pool []string, ch *vgCharacter) ma
 	return m.tally
 }
 
-func vgPrintTally(t map[string]*vgTally) (missed int) {
+func vgPrintTally(w io.Writer, t map[string]*vgTally) (missed int) {
 	var kinds []string
 	for k := range t {
 		kinds = append(kinds, k)
 	}
 	sort.Strings(kinds)
 	for _, k := range kinds {
-		fmt.Printf("  mutation %-28s applied %7d caught %7d\n", k, t[k].Applied, t[k].Caught)
+		fmt.Fprintf(w, "  mutation %-28s applied %7d caught %7d\n", k, t[k].Applied, t[k].Caught)
 		missed += t[k].Applied - t[k].Caught
 	}
 	return missed

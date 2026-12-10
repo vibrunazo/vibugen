@@ -1,4 +1,4 @@
-package main
+package cns
 
 // The IR (vibugen/compiler/ir): the decoder's trees, lifted to vibugen's node kinds and MUGEN's names, and lowered
 // back. The round trip checks the IR: lowering rebuilds each opcode from the IR's names alone and reads the

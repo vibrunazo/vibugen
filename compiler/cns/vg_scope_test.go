@@ -1,4 +1,4 @@
-package main
+package cns
 
 import (
 	"encoding/json"
@@ -37,7 +37,7 @@ func TestScope(t *testing.T) {
 		t.Fatalf("%s: no line %q", file, text)
 		return 0
 	}
-	want := []vgScopeUse{
+	want := []ScopeUse{
 		{"statedef:velset.z", "out", "vgscope.cns", lineOf("vgscope.cns", "velset = 0, 0, 0")},
 		{"value:hitdef.guardflag.d", "out", "vgscope.cns", lineOf("vgscope.cns", "guardflag = MD")},
 		{"value:assertspecial.flag.animfreeze", "out", "vgscope.cns", lineOf("vgscope.cns", "flag2 = animfreeze")},
@@ -63,7 +63,7 @@ func TestScope(t *testing.T) {
 	if !tag {
 		t.Errorf("the configuration's command vg tag was not compiled")
 	}
-	got := map[vgScopeUse]bool{}
+	got := map[ScopeUse]bool{}
 	for _, u := range r.Scope {
 		u.File = filepath.Base(u.File)
 		got[u] = true
@@ -113,7 +113,7 @@ func TestScope(t *testing.T) {
 			t.Errorf("%s: state %q, not in", a.key, s)
 			continue
 		}
-		u := vgScopeUse{a.key, "out", "vgscope.cns", lineOf("vgscope.cns", a.text)}
+		u := ScopeUse{a.key, "out", "vgscope.cns", lineOf("vgscope.cns", a.text)}
 		delete(vgScopeStates, a.key)
 		found := false
 		for _, g := range vgScopeCheck(&ch) {
@@ -134,7 +134,7 @@ func TestScopeStatedefKeys(t *testing.T) {
 		{Key: "type", Line: 2, Kept: true, Read: true}, {Key: "priority", Line: 3, Kept: true, Read: true},
 		{Key: "juggle", Line: 4, Kept: true, Read: true}}}}}
 	got := vgScopeCheck(ch)
-	if len(got) != 1 || got[0] != (vgScopeUse{"statedef:priority", "out", "x.cns", 3}) {
+	if len(got) != 1 || got[0] != (ScopeUse{"statedef:priority", "out", "x.cns", 3}) {
 		t.Errorf("got %v", got)
 	}
 	ch.States[0].Origin = "configuration"
@@ -157,7 +157,7 @@ func TestScopeTrigFlags(t *testing.T) {
 		{Origin: "character", Type: "null", File: "x.cns", Line: 4, Block: ir.Block{Trigger: trig("isasserted", "ex_isassertedglobal", true, "intro")}},
 	}}}}
 	got := vgScopeCheck(ch)
-	want := []vgScopeUse{{"trig:statetype.u", "out", "x.cns", 2}, {"trig:isasserted", "out", "x.cns", 4}}
+	want := []ScopeUse{{"trig:statetype.u", "out", "x.cns", 2}, {"trig:isasserted", "out", "x.cns", 4}}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Errorf("got %v, want %v", got, want)
 	}
