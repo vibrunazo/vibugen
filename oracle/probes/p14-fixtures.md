@@ -145,3 +145,8 @@ The changed runs, against the repeated base run:
 
 So, with probe 3, **a changed input first differs at the tick named in advance through a Pause too**, and a command
 completed inside `endcmdbuftime` stays buffered until the pause ends.
+
+**A blank second definition.** `a` has two definitions here: `ord`'s own, on `a`, and the configuration's, which is
+blank (`data/common.cmd`). In runs a and b `a` shows only on the ticks a press makes it, and never in the base run: the
+blank definition adds nothing. Probe 15 shows the other half, a name with only a blank definition (`menu`) never
+firing. MUGEN has no configuration command file, so there is no difference to record.
