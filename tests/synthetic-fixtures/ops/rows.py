@@ -16,6 +16,10 @@ The reason for each group is beside it. f32() only rounds a number as a float32 
     python rows.py vars           print the -vgvars list
     python rows.py table          print the rows and their expected values as a Markdown table
     python rows.py check TRACE    compare a trace's V lines with the expected values
+    python rows.py check TRACE --p2-localcoord 640
+                                  the same, for P2 the variant ops640.def (localcoord 640): a redirect's term reads
+                                  the target's velocity times its local scale over the caller's (row 226), and cond,
+                                  run from the target, reads it unscaled (row 225)
 """
 import math
 import os
@@ -173,6 +177,12 @@ for expr, v in [
         ('p2dist x', 0.5), ('rootdist x', 0), ('parentdist x', 0)]:
     row(f'({expr} * 0 + 1) / 2', v, group='result type')
 
+# 12. Added for the Godot backend (Milestone 1a, step 3), whose plain form writes an int stored to an fvar as float(i)
+# when the int's range stays within 2^24, and rounds it through a float32 store otherwise. ToF is float32(int), so an
+# int a float32 cannot hold is stored rounded: 2147483647 - 2130706430 is 16777217, stored as 16777216. A store of the
+# int as a double would give 16777217.
+row('var(302) - 2130706430', 16777216, group='int to float')
+
 # Variables read besides the rows: the set-up values and the evaluation rows' assignments.
 EXTRA = [('f300', 16777216), ('f301', f32(0.1)), ('302', 2147483647), ('303', 9), ('304', 0)]
 
@@ -299,7 +309,19 @@ def expected_pair(v):
     return f32(v), 1 if v == 0 else 0
 
 
-def check(path):
+# With ops640.def as P2 (localcoord 640, local scale 0.5): row 226, enemy, vel x, is the enemy's velocity times the
+# enemy's local scale over the caller's (OC_vel_x: c.vel[0] * (c.localscl / oc.localscl), c the enemy, oc the caller):
+# P1 reads P2's 1 as 1 * 0.5 / 1 = 0.5, P2 reads P1's 3 as 3 * 1 / 0.5 = 6. Row 225's cond runs from the enemy (OC_run
+# calls run(c), whose oc is then c), so its factor is 1 and the values stay 1 and 3. No other row reads the enemy's
+# scale. Written before the run, from reading bytecode.go 1894-1895, 2029-2031 and 2365-2366.
+LOCALCOORD_640 = {226: (0.5, 6)}
+
+
+def check(path, overrides=None):
+    rows = list(ROWS)
+    for i, (p1, p2) in (overrides or {}).items():
+        expr, _, _, group = rows[i - FIRST]
+        rows[i - FIRST] = (expr, p1, p2, group)
     state = {}  # (tick, slot) -> state number
     values = {}  # (tick, slot) -> {name: text}
     with open(path) as f:
@@ -319,7 +341,7 @@ def check(path):
     for t in ticks:
         for slot in (0, 1):
             got = values[(t, slot)]
-            for k, r in enumerate(ROWS):
+            for k, r in enumerate(rows):
                 i = FIRST + k
                 want = expected_pair(r[1 + slot])
                 have = (f32(float(got[f'f{i}'])), int(float(got[str(i)])))
@@ -352,6 +374,8 @@ if __name__ == '__main__':
         table()
     elif cmd == 'check' and len(sys.argv) == 3:
         sys.exit(check(sys.argv[2]))
+    elif cmd == 'check' and len(sys.argv) == 5 and sys.argv[3:] == ['--p2-localcoord', '640']:
+        sys.exit(check(sys.argv[2], LOCALCOORD_640))
     else:
         print(__doc__)
         sys.exit(2)

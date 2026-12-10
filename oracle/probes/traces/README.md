@@ -13,7 +13,7 @@ were the observer's later additions only (`L` lines, `freqmul` on `Z` sound line
 | `p7-edge.trace` | `p7-edge.input` | |
 | `p8-base.trace` | `p8-base.input` | |
 | `p11.trace` | `p11.input` | `VG_CHARS=tests/synthetic-fixtures/fx`, `-p1 fx/fx.def -p2 fx/fx.def -vgvars 10,...,46,f30,...,f34` (the list in `p11-disputed.md`) |
-| `p12-ticks139-169.trace` | `p12.input` | `VG_CHARS=tests/synthetic-fixtures/ops`, `-p1 ops/ops.def -p2 ops/ops.def -vgvars` (the list `rows.py vars` writes); ticks 139 to 169 only, pin `20b6a7c5dfbcbdc5` |
+| `p12-ticks139-169.trace` | `p12.input` | `VG_CHARS=tests/synthetic-fixtures/ops`, `-p1 ops/ops.def -p2 ops/ops.def -vgvars` (the list `rows.py vars` writes); ticks 139 to 169 only, pin `cad8c4313d0a4267` |
 
 They are examples of the format, not goldens. Probes 1 to 5 first ran on the release's stage, before the pin had one
 of its own; `rerun-pin.md` reruns every probe under the final pin.
@@ -24,4 +24,4 @@ binary"): the binary's hash, and so the pin, changed; every other line of all fi
 `p12-ticks139-169.trace` is the one golden here: the reference step 3 of Milestone 1a compares the Godot runtime
 against (`compiler/backend-godot`, `TestOpsTrace`). Probe 12's page holds its table, not its trace; this slice is the
 ticks around ops's entry into state 1000 (tick 140) and the 29 after, from a headless run whose `T`, `E`, `P` and `V`
-lines equal stock's (stock pin `a50259eeb43734a9`).
+lines equal stock's (stock pin `965eb07b9dbf75d6`).

@@ -377,6 +377,8 @@ func TestOpsTracePlants(t *testing.T) {
 		{"facing ignored", "vibugen_runtime/core/entity.gd", "Support.f32(vel.x * facing)", "Support.f32(vel.x)", false},
 		{"exp reading the enemy", "chars/ops/states/ops_cns.gd", "exp(e.vel.x)\n\t\te.fvars[213]", "exp(enemy.vel.x)\n\t\te.fvars[213]", false},
 		{"the wrong index", "chars/ops/states/ops_cns.gd", "e.fvars[203] = ", "e.fvars[204] = ", false},
+		{"an int past 2^24 stored as a double", "chars/ops/states/ops_cns.gd",
+			"\tround_f32[0] = wrap_i32[0]\n\te.fvars[254] = round_f32[0]\n", "\te.fvars[254] = float(wrap_i32[0])\n", false},
 		{"a global class name", "chars/ops/states/ops_cns.gd", "static func state_1000(e: Entity,",
 			"static func state_1000(e: VibugenEntity,", false},
 	}

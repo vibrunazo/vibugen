@@ -361,3 +361,40 @@ So, run:
   (rows 241 to 251);
 - `RootDist` and `ParentDist` gave undefined, as expected for a player (rows 252, 253). Their float type is still read
   only.
+
+## Added for Milestone 1a step 3, expected before their run
+
+Two additions, both for the Godot backend's commitments (compiler/backend-godot), read in IKEMEN GO v1.0.0 and written
+before the runs:
+
+1. **Row 254, `var(302) - 2130706430`.** The sum is the int 16777217. Its store to `fvar(254)` reads it with `ToF`,
+   which is `float32(int)`, and a float32 cannot hold 16777217: the store gives **16777216** on both sides, and
+   `var(254) = !e` gives 0. The backend writes an int whose range passes 2^24 through a float32 store
+   (`round_f32`) and a smaller one as `float(i)`; this row would read 16777217 if a large int were stored as a
+   double.
+2. **A second localcoord: `ops640.def`** (the same files, `localcoord = 640, 480`, so a local scale of 0.5) as P2,
+   against `ops` as P1.
+   - Row 226, `enemy, vel x`: `OC_vel_x` pushes `c.vel[0] * (c.localscl / oc.localscl)`, with c the enemy and oc the
+     caller (bytecode.go 2365-2366). P1 reads P2's velocity of 1 as 1 × 0.5 / 1 = **0.5**; P2 reads P1's 3 as
+     3 × 1 / 0.5 = **6**. Against ops they were 1 and 3.
+   - Row 225, `enemy, cond(1, vel x, 0)`: `cond` is wrapped in `OC_run`, which calls `run(c)` with the enemy, and
+     `run` begins `oc := c` (bytecode.go 1894-1895, 2029-2031), so the factor is 1: **1 and 3**, as against ops.
+   - Every other row as against ops: no other row reads the enemy's scale (the left-out rows that read positions and
+     distances multiply them by 0).
+   - `rows.py check TRACE --p2-localcoord 640` holds these values. The Godot side of this variant waits for local
+     scales to be ported.
+
+## Result of the Milestone 1a additions (run 2026-12-12, headless build and stock, identical)
+
+**Every expectation held, on both engines.**
+- ops against ops, 155 rows and 5 set-up variables, P1 and P2, ticks 141 to 169: every row as expected, row 254 at
+  16777216. Pins `cad8c4313d0a4267` (headless) and `965eb07b9dbf75d6` (stock): the fixture's files changed (row 254,
+  and `ops640.def` beside them).
+- ops against ops640: row 226 is 0.5 for P1 and 6 for P2, row 225 is 1 and 3, every other row as against ops. Checked
+  without the variant's values, the same trace differs on row 226 alone (P1 0.5 against 1, P2 6 against 3), so the
+  run tells the two readings apart: a redirect's term scales by the target's local scale over the caller's, and
+  `cond`, run from the target, does not.
+- Stock's `T`, `E`, `P` and `V` lines equal the headless run's, in both matches.
+
+`oracle/probes/traces/p12-ticks139-169.trace` is ticks 139 to 169 of the headless run against ops, the reference of
+step 3's comparison.

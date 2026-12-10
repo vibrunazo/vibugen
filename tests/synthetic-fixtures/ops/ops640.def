@@ -1,0 +1,15 @@
+; Probe 12's ops with a localcoord of 640, written for vibugen: P2 against ops, where a redirect's local-scale factor
+; shows (rows 225 and 226; rows.py check TRACE --p2-localcoord 640). The same files as ops.def.
+[Info]
+name = "ops640"
+displayname = "ops640"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = ops.cmd
+cns = ops.cns
+st = ops.cns
+stcommon = common1.cns
+anim = ops.air

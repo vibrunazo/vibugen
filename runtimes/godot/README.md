@@ -12,10 +12,16 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `vibugen_runtime/core/support.gd` | Go's float32 rounding, int32 wrapping and conversions, written once for every ported function; Go's sine and cosine, ported |
 | `vibugen_runtime/core/value.gd` | IKEMEN GO's `BytecodeValue` and its operators: the generated code's fallback where a value may be undefined or its type is known only at run time |
 | `vibugen_runtime/core/entity.gd`, `world.gd`, `state_runner.gd` | An entity, the world that owns the tick, and the runner of an entity's states |
+| `vibugen_runtime/core/char_data.gd` | A compiled character: its generated state registry and constants |
+| `vibugen_runtime/core/redirect.gd` | The entities a redirect names: `enemy(n)` so far |
+| `vibugen_runtime/core/unported.gd` | Where a run meets a branch of IKEMEN GO's code not ported yet: it stops there, by name |
+| `vibugen_runtime/controllers/state_def.gd` | What a Statedef's parameters do when its state is entered |
 | `vibugen_runtime/LICENCE-IKEMEN-GO.txt`, `LICENCE-Go.txt` | The notices the runtime carries into every game built with it |
+| `harness/char_adapter.gd` | The Char ports' side of the runner: `posUpdate`, `enemy`, `isEnemyOf`, the run order |
+| `harness/trace_run.gd` | Runs a compiled character from a seed in an oracle trace and writes the runtime's own trace (`compiler/backend-godot`, `TestOpsTrace`) |
 | `harness/oracle/` | The oracle, a Go program: IKEMEN GO's functions copied verbatim by line range (with IKEMEN GO's notice beside them), the stubs they reach, the seeded cases, and the bit-for-bit comparison |
 | `harness/runner.gd`, `harness/value_adapter.gd` | Run a port on the oracle's cases in headless Godot and write its results in the oracle's format |
-| `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|math]` |
+| `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|math]` |
 | `harness/mathcheck.gd` | Godot's math functions and the ported Go sine and cosine against Go's, on the 10 million arguments `oracle -math` writes |
 | `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
 | `harness/unscanned.sh`, `harness/load_all.gd` | Every runtime script loaded in a project the editor has never scanned |
@@ -35,6 +41,11 @@ Go (cgo off) and Godot 4.7 (`godot` on `PATH`, or `GODOT`) run them.
   made from its float32 bits (`Support.f32_from_bits`), named after its shortest decimal (`FLOAT_0_1`). GDScript also
   keeps one constant for 0.0 and -0.0 within a function (run), so negative zero is `Support.NEG_ZERO`, computed, never
   a literal.
+- **An int stored as a float.** IKEMEN GO's `ToF` of an int is `float32(int)`. The backend writes `float(i)` where the
+  int's range stays within ±2^24, where every int is exact as a float32 (row 107 of probe 12, `5 / (enemy(1), life)`,
+  at most 5), and otherwise stores the int into `round_f32` first, which rounds it (rows 207 and 254). Row 254,
+  `var(302) - 2130706430`, is 16777217 and stored as 16777216: it fails if a large int is stored as a double (planted
+  in `TestOpsTracePlants`, it reads 16777217).
 - **Arithmetic.** Every float operation of a ported function rounds to float32 and every int operation that can
   overflow wraps to int32, through `support.gd` or inline, as spike S1 settled (`docs/spike-s1.md`).
 - **Licences.** The runtime is a port of IKEMEN GO's code and carries IKEMEN GO's MIT notice; `support.gd`'s sine and
@@ -53,3 +64,7 @@ a result the harness compares, or which field of a case varies it where it can.
 | `BytecodeExp` | the compiled expression | The operators are its methods and read nothing from it |
 | `sys.cgi[pn]` | the character's versions, read by `pow` | Varied: each `pow` case runs with and without the old bit order |
 | `sys.printBytecodeError` | an error message | Prints only; changes no state |
+| `Char` (`stubs_char.go`) | the fields the copied Char functions read and write | Every field the cases vary is set from the case; the rest are zero, which is the domain the runtime ports (no binding, no corner push, no hit offset) |
+| `getStandFriction`, `getCrouchFriction`, `gravity`, `addX`, `addY`, `trackableByCamera` | physics S, C and A, a hit off the ground, a corner push | Outside the cases' domain: each panics, and a case outside the domain (physics S, C, A) expects the port to stop without IKEMEN GO's code being run |
+| `sys.chars`, `sys.charList` | the players and the run order | Set from the case: random lists of entities |
+| `sys.gameWidth`, `sys.supertime`, `sys.xmin`, `sys.xmax` | the screen and a SuperPause | Read only on paths outside the domain (friction, the corner push) |

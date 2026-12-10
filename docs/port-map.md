@@ -47,4 +47,21 @@ BSD licence; checked by `harness/run.sh <work> math`: 0 of 10 million float32 re
 | `core/value.gd` | `cos_`, `sin_`, `tan_`, `acos_`, `asin_`, `atan_` | `BytecodeExp.cos` to `.atan` | bytecode.go 1720-1760 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `floor_`, `ceil_` | `BytecodeExp.floor`, `.ceil` | bytecode.go 1762-1788 | the harness, `ops`: 0 of 811,638 cases differ |
 | `core/value.gd` | `is_float_op` | the type test each operator inlines, `Min` | common.go 68-75 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/entity.gd` | `hit_pause` | `Char.hitPause` | char.go 9281-9283 | not yet: the trace comparison of step 3 |
+| `core/entity.gd` | `hit_pause` | `Char.hitPause` | char.go 9281-9283 | the ops trace (`TestOpsTrace`, ticks 140 to 169) |
+| `core/entity.gd` | `set_facing` | `Char.setFacing` | char.go 8263-8270 | the ops trace (`TestOpsTrace`, ticks 140 to 169) |
+| `core/entity.gd` | `set_pos_x`, `set_pos_y`, `set_pos_z` | `Char.setPosX`, `.setPosY`, `.setPosZ`, with all false | char.go 7467-7507 | the harness, `char`, through posUpdate |
+| `core/entity.gd` | `pos_update` | `Char.posUpdate`; `Char.checkCornerPush` where it gives no push | char.go 9793-9867; 9718-9790 | the harness, `char`: 2,500 cases in physics N, and 500 in S, C and A where the port must stop; the ops trace (`TestOpsTrace`, ticks 140 to 169). In part: binding, a hit off the ground, PosFreeze, a corner push and friction are not ported (physics other than N stops the run) |
+| `core/redirect.gd` | `enemy` | `Char.enemy` | char.go 5100-5120 | the harness, `char`: 3,000 cases; the ops trace (`TestOpsTrace`, ticks 140 to 169) |
+| `core/redirect.gd` | `is_enemy_of` | `Char.isEnemyOf` | char.go 5178-5198 | the harness, `char`: 3,000 cases, and through enemy |
+| `core/world.gd` | `update_run_order` | `CharList.updateRunOrder` | char.go 13322-13374 | the harness, `char`: 3,000 cases; the ops trace (`TestOpsTrace`, ticks 140 to 169) |
+| `core/world.gd` | `action` | `CharList.action` | char.go 13376-13392 | the ops trace (`TestOpsTrace`, ticks 140 to 169). In part: commandUpdate, actionPrepare and actionFinish are not ported (a pause or life 0 stops the run) |
+| `core/world.gd` | `char_update` | `CharList.update`, `Char.update` | char.go 13409-; 12314-12474 | the ops trace (`TestOpsTrace`, ticks 140 to 169). Only oldPos and minus: what the next tick reads in step 3 |
+| `core/world.gd` | `tick` | `System.action` | system.go 2794- | the ops trace (`TestOpsTrace`, ticks 140 to 169). Only the entities' actions and charUpdate (`docs/tick-spec.md` section 2 lists the rest) |
+| `core/state_runner.gd` | `action_run` | `Char.actionRun` | char.go 11922-12192 | the ops trace (`TestOpsTrace`, ticks 140 to 169). In part: the guard flag and hard-coded keys (control stops the run), states 5110 and 140, landing, the animation, the get-hit values, the screen bounds |
+| `core/state_runner.gd` | `change_state` | `Char.changeState`, `Char.changeStateEx` | char.go 6758-6760; 6727-6756 | the ops trace (`TestOpsTrace`, ticks 140 to 169). Without anim and ctrl; the automatic turn stops the run |
+| `core/state_runner.gd` | `state_change_1` | `Char.stateChange1` | char.go 6561-6676 | the ops trace (`TestOpsTrace`, ticks 140 to 169). Another localcoord, a hit pause or a missing state stops the run |
+| `core/state_runner.gd` | `state_change_2` | `Char.stateChange2`; `StateBytecode.init` | char.go 6704-6725; bytecode.go 15527-15556 | the ops trace (`TestOpsTrace`, ticks 140 to 169) |
+| `controllers/state_def.gd` | `clear_hit_count`, `clear_move_hit` | `Char.clearHitCount`, `Char.clearMoveHit` | char.go 4630-4639 | run by the ops trace; nothing they set is traced yet |
+| `controllers/state_def.gd` | `set_ctrl` | `Char.setCtrl` | char.go 4785-4791 | the ops trace (`TestOpsTrace`, ticks 140 to 169) (E's control) |
+| `controllers/state_def.gd` | `change_anim` | `Char.changeAnim`, in part: the number and the first element | char.go 4690-4716 | not checked: the runtime has no animation data, and a step-3 trace does not compare the animation |
+| `controllers/state_def.gd` | `reset_hit_def` | `hitDef.reset` and the guard distances, from `stateDef.Run` | bytecode.go 4902-4911 | not ported: no HitDef exists before hits are ported, and nothing a step-3 trace compares reads one |

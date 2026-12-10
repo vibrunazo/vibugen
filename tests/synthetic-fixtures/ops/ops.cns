@@ -1944,3 +1944,15 @@ type = VarSet
 trigger1 = 1
 v = 253
 value = !((parentdist x * 0 + 1) / 2)
+
+[State 1000, row 254]
+type = VarSet
+trigger1 = 1
+fv = 254
+value = var(302) - 2130706430
+
+[State 1000, row 254 not]
+type = VarSet
+trigger1 = 1
+v = 254
+value = !(var(302) - 2130706430)

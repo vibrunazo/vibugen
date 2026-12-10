@@ -3322,4 +3322,21 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# v = 253
 	# value = !((parentdist x * 0 + 1) / 2)
 	# Left out of this build: the trigger ParentDist x is not ported yet
+
+	# [State 1000, row 254]  ops.cns:1948
+	# type = VarSet
+	# trigger1 = 1
+	# fv = 254
+	# value = var(302) - 2130706430
+	wrap_i32[0] = e.vars.get(302, 0) - 2130706430
+	round_f32[0] = wrap_i32[0]
+	e.fvars[254] = round_f32[0]
+
+	# [State 1000, row 254 not]  ops.cns:1954
+	# type = VarSet
+	# trigger1 = 1
+	# v = 254
+	# value = !(var(302) - 2130706430)
+	wrap_i32[0] = e.vars.get(302, 0) - 2130706430
+	e.vars[254] = int(wrap_i32[0] == 0)
 	return false

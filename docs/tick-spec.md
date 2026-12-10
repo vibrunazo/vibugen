@@ -41,12 +41,20 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    4. **Every character's actions: `charList.action()`** (section 3).
    5. Global palette effects step (`allPalFX`, `bgPalFX`), then screen shake and zoom.
 4. **Every frame:** `charUpdate`. Destroyed characters are removed, on tick frames only; every character runs
-   `update` and `track`; every projectile runs `update` (`projectileUpdate`, system.go 3020).
+   `update` and `track`; every projectile runs `update` (`projectileUpdate`, system.go 3020). [read: char.go
+   12257-12474] For a character that is neither bound nor hit nor KO, `update` only resets per-frame bookkeeping
+   (platform and ground angle, hover, the defence multiplier, the interpolated position it is drawn at) and, on a "tick
+   next frame", sets its old position to its position and lets it act on the next tick; `track` only widens the
+   camera's bounds.
 5. **On a tick frame:** the fight screen steps. It runs after the states and before hit detection, so a combo can end
    on the tick a character leaves move type H.
 6. **On a "tick next frame":**
    1. `globalCollision`: projectiles against projectiles (`tradeDetection`), then for every character, in run
-      order, hits from players, hits from projectiles, and pushing (`collisionDetection`, char.go 14158).
+      order, hits from players, hits from projectiles, and pushing (`collisionDetection`, char.go 14158). Two
+      characters push each other only when their size boxes overlap and their Clsn2 boxes overlap too, unless one
+      asserts `sizepushonly` [read: char.go 14000, `pushDetection`]. So a character whose animation has no Clsn2 box
+      is never pushed: ops's boxes overlap by 4 from tick 167 of probe 12, and its x still moves by exactly its
+      velocity [run].
    2. `globalTick`: the stage, every character's `tick` (char.go 12477: bindings, the get-hit timers), every
       projectile's `tick`, then `matchTime++`.
 7. The camera moves, intros are skipped if asked, the camera's screen position is set, and the x limits are
