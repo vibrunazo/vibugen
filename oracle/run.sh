@@ -14,6 +14,8 @@
 # both sides could get palette 1 or 2 at random (spike S2). Extra flags go to IKEMEN GO and can replace -p1,
 # -p2 or -s. Writes <name>.replay, <name>.trace and <name>.stderr to the out folder.
 # IKEMEN GO rewrites the config file it is given with every setting, so it is always given the run folder's copy.
+# VG_CHARS, when set, names more character folders of this repository (space-separated, relative to its root) to
+# copy into chars/ (the synthetic fixtures); their files go into the pin hash.
 # VG_ENGINE, when set, is another IKEMEN GO executable to run in the release's place (spike S2's headless build); the
 # pin hash then includes its SHA-256.
 # VG_STATES, when set (even to nothing), replaces the pinned [Common] States list for this run (probes 6 and 9);
@@ -37,6 +39,7 @@ done
 rm -rf "$RUN/save" "$RUN/chars" "$RUN/vibugen"
 mkdir -p "$RUN/save" "$RUN/chars" "$RUN/vibugen"
 cp -r "$REPO/chars/bola-v1.1" "$RUN/chars/"
+for c in ${VG_CHARS:-}; do cp -r "$REPO/$c" "$RUN/chars/"; done
 cp "$HERE"/config/*.* "$HERE/driver/trace.lua" "$RUN/vibugen/"
 cp "$HERE/config/stage/oracle.def" "$RUN/stages/vibugen-oracle.def"
 if [ -n "${VG_STATES+set}" ]; then
@@ -48,7 +51,7 @@ if [ -n "${VG_ENGINE:-}" ]; then
   ENGINE=./vg-engine.exe
 fi
 PIN="$( { echo "states ${VG_STATES-stock}"; echo "engine $(sha256sum "$RUN/$ENGINE" | cut -c1-64)"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
-  cd "$REPO" && find chars/bola-v1.1 -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-16 )"
+  cd "$REPO" && find chars/bola-v1.1 ${VG_CHARS:-} -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-16 )"
 
 ( cd "$HERE/driver" && go run ./replay -out "$OUT/$NAME.replay" "$INPUT" )
 cp "$OUT/$NAME.replay" "$RUN/vibugen/"

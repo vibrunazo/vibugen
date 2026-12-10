@@ -1,0 +1,15 @@
+; A synthetic fixture character for the oracle (Milestone 0 step 3b), written for vibugen. No sprites: its one
+; animation's elements name sprite -1,-1, which draws nothing. It walks at a fixed speed in its own state 1000 and
+; stores, every tick, the expressions under test in variables, each as v and !v (fx.cns).
+[Info]
+name = "fx"
+displayname = "fx"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = fx.cmd
+cns = fx.cns
+st = fx.cns
+stcommon = common1.cns
+anim = fx.air

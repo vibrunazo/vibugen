@@ -1,0 +1,4 @@
+# Probe 11 (p11-disputed.md): no input; the fixture moves by itself in state 1000.
+seed 12345
+pmtime 0
+frames 400
