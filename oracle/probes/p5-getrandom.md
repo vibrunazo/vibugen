@@ -1,0 +1,29 @@
+# Probe 5: Lua's getRandom() advances the generator, so it cannot observe it
+
+Three reviewers read `getRandom()` as advancing the generator and returning the new state: script.go 4017-4022 in
+their copy (`l.Push(lua.LNumber(Random()))`), and common.go 30-37 (`Random()` updates `sys.randseed` and returns
+it). The plan needs the generator's state in every trace record, so this decides whether stock Lua can give it.
+
+## Set-up
+
+Probe 2's run (`p1.input`, seed 12345, Bola against Bola), traced with the full tracer. The run with `-vgdraw 100`
+adds one call: after tick 100's line, the tracer calls `getRandom()` once and writes `R 100 <value>`.
+
+From probe 2 (`p2-draws.txt`): P1's and P2's `var(3)` draws are 811 and 815 on tick 100, and 819 and 823 on
+tick 101 (1-based, counted from the fight's `Srand`). So the tracer runs after draw 815 and before draw 819, and
+three draws in between (816 to 818) belong to ticks 100 or 101 in some order.
+
+## Expected, written before the runs
+
+1. **The full tracer draws nothing.** Without `-vgdraw`, the `var(3)` of both players on every tick is what probe
+   2 recorded for seed 12345. That probe's tracer called only `roundTime`, `player`, `stateNo`, `command` and
+   `var`; this one also calls `stateOwner`, `playerIndex`, `projVar`, `getHitVar` and the rest, none of which
+   reads the generator in the source.
+2. **`getRandom()` returns a state of the generator, not a scaled value:** an integer from 1 to 2^31 - 2, equal to
+   the k-th state of seed 12345's stream for one k from 816 to 819.
+3. **It advances the generator:** from tick 101 on, every `var(3)` is the value of the draw one place later than
+   in probe 2 (P1's on tick 101 from draw 820, not 819). Ticks up to 100 are unchanged.
+
+## Result
+
+Not run yet.

@@ -14,8 +14,12 @@
 -- (pauseTime), shaketime its get-hit shake (getHitVar). cmds is 1 or 0 for holdfwd, holdback, a, x, y. varhash
 -- covers var(0..59) and fvar(0..39).
 -- What stock Lua cannot give (the generator's state, all variables, events) waits for the observation patch.
+--
+-- -vgdraw <tick> is for probe 5 only: after that tick's lines the tracer calls getRandom() once and writes
+-- "R tick value". It changes the run: getRandom() advances the generator.
 
 local path = getCommandLineValue('-vgtrace')
+local drawTick = tonumber(getCommandLineValue('-vgdraw') or '')
 local out = nil
 
 local function b(v)
@@ -86,6 +90,9 @@ function vgTrace()
 		if player(p) then
 			projectiles(tick)
 		end
+	end
+	if drawTick ~= nil and tick == drawTick and roundNo() == 1 then
+		out:write('R ' .. tick .. ' ' .. string.format('%d', getRandom()) .. '\n')
 	end
 	out:flush()
 end
