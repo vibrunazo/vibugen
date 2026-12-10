@@ -1,0 +1,360 @@
+# IKEMEN GO's bytecode interpreter: BytecodeExp.run, run_st and run_const, and the stack they share (bytecode.go
+# 1186-1253, 1336-1344, 1894-2971, 4427-4441), for the opcodes step 4 ports; any other opcode stops the run by name.
+# A port of IKEMEN GO's code, under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Each
+# value is a Value (core/value.gd): IKEMEN GO's BytecodeValue and its operators, already checked against IKEMEN GO's.
+
+const Entity = preload("res://vibugen_runtime/core/entity.gd")
+const Value = preload("res://vibugen_runtime/core/value.gd")
+const Support = preload("res://vibugen_runtime/core/support.gd")
+const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
+const Unported = preload("res://vibugen_runtime/core/unported.gd")
+const Op = preload("res://vibugen_runtime/vm/opcodes.gd")
+
+# sys.bcStack: one stack for every expression, nested runs included
+static var stack: Array = []
+# sys.workingState's owner takes pow's old bit order (BytecodeExp.pow's oldVersion)
+static var old_pow := false
+
+
+# BytecodeStack.Push, PushI, PushF and PushB (bytecode.go 1192-1219)
+static func push(v: Value.BV) -> void:
+	stack.append(v)
+
+
+static func push_i(i: int) -> void:
+	stack.append(Value.BV.new(Value.VT_INT, float(i)))
+
+
+# BytecodeFloat: a NaN float is undefined
+static func push_f(f: float) -> void:
+	var v := Value.BV.new(Value.VT_FLOAT, f)
+	if is_nan(f):
+		v.set_undefined()
+	stack.append(v)
+
+
+static func push_b(b: bool) -> void:
+	stack.append(Value.BV.new(Value.VT_BOOL, 1.0 if b else 0.0))
+
+
+static func undefined() -> Value.BV:
+	var v := Value.BV.new()
+	v.set_undefined()
+	return v
+
+
+static func pop() -> Value.BV:
+	return stack.pop_back()
+
+
+static func top() -> Value.BV:
+	return stack[stack.size() - 1]
+
+
+# *top = v: the top's slot takes v's tag and number
+static func set_top(v: Value.BV) -> void:
+	var t := top()
+	t.vtype = v.vtype
+	t.value = v.value
+
+
+# BytecodeExp.JumpToNext (bytecode.go 1342-1344): past the 32-bit length at i and what it covers
+static func _jump_to_next(be: PackedByteArray, i: int) -> int:
+	return i + be.decode_s32(i) + 4
+
+
+# BytecodeExp.evalI, evalF and evalB (bytecode.go 4427-4441)
+static func eval_i(be: PackedByteArray, c: Entity) -> int:
+	return run(be, c).to_i()
+
+
+static func eval_f(be: PackedByteArray, c: Entity) -> float:
+	return run(be, c).to_f()
+
+
+static func eval_b(be: PackedByteArray, c: Entity) -> bool:
+	return run(be, c).to_b()
+
+
+# BytecodeExp.run (bytecode.go 1894-2396). Go's loop is "for i := 1; i <= len(be); i++", the opcode be[i-1]. Every
+# case ends in "c = oc", so a redirect applies to the next opcode only (rdreset, a no-op, uses it up: oracle probe 11);
+# a redirect that holds skips that line with Go's continue, which still runs the loop's i++, as its i += 5 does here.
+static func run(be: PackedByteArray, c: Entity) -> Value.BV:
+	var oc := c
+	var n := be.size()
+	var i := 1
+	while i <= n:
+		var opc := be[i - 1]
+		match opc:
+			Op.OC_jz8, Op.OC_jnz8:
+				if top().to_b() == (opc == Op.OC_jz8):
+					i += 1
+				elif be[i] == 0:
+					i = n
+				else:
+					i += be[i] + 1
+			Op.OC_jmp8:
+				if be[i] == 0:
+					i = n
+				else:
+					i += be[i] + 1
+			Op.OC_jz, Op.OC_jnz:
+				if top().to_b() == (opc == Op.OC_jz):
+					i += 4
+				else:
+					i = _jump_to_next(be, i)
+			Op.OC_jmp:
+				i = _jump_to_next(be, i)
+			Op.OC_enemy:
+				c = Redirect.enemy(c, pop().to_i())
+				if c != null:
+					i += 5 # past the block's length, into the block
+					continue
+				else:
+					push(undefined())
+					i = _jump_to_next(be, i)
+			Op.OC_rdreset:
+				pass
+			Op.OC_run:
+				var l := be.decode_s32(i)
+				push(run(be.slice(i + 4, i + 4 + l), c))
+				i = _jump_to_next(be, i)
+			Op.OC_int8:
+				push_i(be.decode_s8(i))
+				i += 1
+			Op.OC_int:
+				push_i(be.decode_s32(i))
+				i += 4
+			Op.OC_float:
+				push_f(be.decode_float(i))
+				i += 4
+			Op.OC_neg:
+				Value.neg(top())
+			Op.OC_not:
+				Value.bit_not(top())
+			Op.OC_blnot:
+				Value.blnot(top())
+			Op.OC_pow:
+				var v2 := pop()
+				Value.pow_(top(), v2, old_pow)
+			Op.OC_mul:
+				var v2 := pop()
+				Value.mul(top(), v2)
+			Op.OC_div:
+				var v2 := pop()
+				Value.div(top(), v2)
+			Op.OC_mod:
+				var v2 := pop()
+				Value.mod(top(), v2)
+			Op.OC_add:
+				var v2 := pop()
+				Value.add(top(), v2)
+			Op.OC_sub:
+				var v2 := pop()
+				Value.sub(top(), v2)
+			Op.OC_gt:
+				var v2 := pop()
+				Value.gt(top(), v2)
+			Op.OC_ge:
+				var v2 := pop()
+				Value.ge(top(), v2)
+			Op.OC_lt:
+				var v2 := pop()
+				Value.lt(top(), v2)
+			Op.OC_le:
+				var v2 := pop()
+				Value.le(top(), v2)
+			Op.OC_range_ii:
+				var v3 := pop()
+				var v2 := pop()
+				Value.range_check(top(), v2, v3, Value.OC_RANGE_II)
+			Op.OC_range_ie:
+				var v3 := pop()
+				var v2 := pop()
+				Value.range_check(top(), v2, v3, Value.OC_RANGE_IE)
+			Op.OC_range_ei:
+				var v3 := pop()
+				var v2 := pop()
+				Value.range_check(top(), v2, v3, Value.OC_RANGE_EI)
+			Op.OC_range_ee:
+				var v3 := pop()
+				var v2 := pop()
+				Value.range_check(top(), v2, v3, Value.OC_RANGE_EE)
+			Op.OC_eq:
+				var v2 := pop()
+				Value.eq(top(), v2)
+			Op.OC_ne:
+				var v2 := pop()
+				Value.ne(top(), v2)
+			Op.OC_and:
+				var v2 := pop()
+				Value.bit_and(top(), v2)
+			Op.OC_xor:
+				var v2 := pop()
+				Value.bit_xor(top(), v2)
+			Op.OC_or:
+				var v2 := pop()
+				Value.bit_or(top(), v2)
+			Op.OC_bland:
+				var v2 := pop()
+				Value.bland(top(), v2)
+			Op.OC_blxor:
+				var v2 := pop()
+				Value.blxor(top(), v2)
+			Op.OC_blor:
+				var v2 := pop()
+				Value.blor(top(), v2)
+			Op.OC_abs:
+				Value.abs_(top())
+			Op.OC_exp:
+				Value.exp_(top())
+			Op.OC_ln:
+				Value.ln(top())
+			Op.OC_log:
+				var v2 := pop()
+				Value.log_(top(), v2)
+			Op.OC_cos:
+				Value.cos_(top())
+			Op.OC_sin:
+				Value.sin_(top())
+			Op.OC_tan:
+				Value.tan_(top())
+			Op.OC_acos:
+				Value.acos_(top())
+			Op.OC_asin:
+				Value.asin_(top())
+			Op.OC_atan:
+				Value.atan_(top())
+			Op.OC_floor:
+				Value.floor_(top())
+			Op.OC_ceil:
+				Value.ceil_(top())
+			Op.OC_ifelse:
+				var v3 := pop()
+				var v2 := pop()
+				set_top(v2 if top().to_b() else v3)
+			Op.OC_pop:
+				pop()
+			Op.OC_dup:
+				push(top().copy())
+			Op.OC_swap:
+				var a := pop()
+				var b := pop()
+				push(a)
+				push(b)
+			Op.OC_life:
+				push_i(c.life)
+			Op.OC_roundstate:
+				push_i(c.world.round_state)
+			Op.OC_stateno:
+				push_i(c.state_no)
+			Op.OC_teamside:
+				push_i(c.team_side) # IKEMEN GO's teamside + 1, which team_side already is
+			Op.OC_vel_x:
+				push_f(Support.f32(c.vel.x * Support.f32(c.local_scale / oc.local_scale)))
+			Op.OC_var:
+				set_top(var_get(c, top().to_i(), "vars"))
+			Op.OC_sysvar:
+				set_top(var_get(c, top().to_i(), "sysvars"))
+			Op.OC_fvar:
+				set_top(var_get(c, top().to_i(), "fvars"))
+			Op.OC_sysfvar:
+				set_top(var_get(c, top().to_i(), "sysfvars"))
+			Op.OC_st_:
+				i = _run_st(be, c, i)
+			Op.OC_const_:
+				i = _run_const(be, c, i)
+			_:
+				Unported.stop("the opcode %d in BytecodeExp.run" % opc)
+				return undefined()
+		c = oc
+		i += 1
+	return pop()
+
+
+# Char.varGet, fvarGet, sysVarGet and sysFvarGet (char.go 8010-8060): a negative index is undefined, an unset one 0
+static func var_get(c: Entity, i: int, which: String) -> Value.BV:
+	if i < 0:
+		return undefined()
+	var m: Dictionary = c.get(which)
+	if which == "fvars" or which == "sysfvars":
+		var f := Value.BV.new(Value.VT_FLOAT, m.get(i, 0.0))
+		if is_nan(f.value):
+			f.set_undefined() # BytecodeFloat of a stored NaN
+		return f
+	return Value.BV.new(Value.VT_INT, float(m.get(i, 0)))
+
+
+# Char.varSet, varAdd and their kin (char.go 8104-8200): a negative index stores nothing and gives undefined; an int
+# stores its int32, a float its float32, and the value stored is what they give back. An add to an unset variable
+# stores the value itself, not 0 plus it (which would turn -0.0 into 0.0).
+static func var_set(c: Entity, i: int, which: String, v: Value.BV, add: bool) -> Value.BV:
+	if i < 0:
+		return undefined()
+	var m: Dictionary = c.get(which)
+	if which == "fvars" or which == "sysfvars":
+		var f := v.to_f()
+		if add and m.has(i):
+			f = Support.f32(m[i] + f)
+		m[i] = f
+		var out := Value.BV.new(Value.VT_FLOAT, f)
+		if is_nan(f):
+			out.set_undefined()
+		return out
+	var n := v.to_i()
+	if add and m.has(i):
+		n = Support.i32(m[i] + n)
+	m[i] = n
+	return Value.BV.new(Value.VT_INT, float(n))
+
+
+# BytecodeExp.run_st (bytecode.go 2398-2439): the opcode after OC_st_ names the store. Each pops the value, reads the
+# index from the top, and leaves what the store gives back in its place.
+static func _run_st(be: PackedByteArray, c: Entity, i: int) -> int:
+	i += 1
+	var opc := be[i - 1]
+	var which := ""
+	var add := false
+	match opc:
+		Op.OC_st_var:
+			which = "vars"
+		Op.OC_st_fvar:
+			which = "fvars"
+		Op.OC_st_sysvar:
+			which = "sysvars"
+		Op.OC_st_sysfvar:
+			which = "sysfvars"
+		Op.OC_st_varadd:
+			which = "vars"
+			add = true
+		Op.OC_st_fvaradd:
+			which = "fvars"
+			add = true
+		Op.OC_st_sysvaradd:
+			which = "sysvars"
+			add = true
+		Op.OC_st_sysfvaradd:
+			which = "sysfvars"
+			add = true
+		_:
+			Unported.stop("the opcode %d in BytecodeExp.run_st" % opc)
+			return i
+	var val := pop()
+	var vno := top().to_i()
+	set_top(var_set(c, vno, which, val, add))
+	return i
+
+
+# BytecodeExp.run_const (bytecode.go 2441-2971): the opcode after OC_CONST_ names the constant; two of them so far
+static func _run_const(be: PackedByteArray, c: Entity, i: int) -> int:
+	i += 1
+	var opc := be[i - 1]
+	match opc:
+		Op.OC_const_data_life:
+			push_i(c.constants["data.life"])
+		Op.OC_const_data_fall_defence_mul: # 1.0 / data.fall.defence_mul, which the constant already holds
+			push_f(c.constants["data.fall.defence_mul"])
+		_:
+			Unported.stop("the opcode %d in BytecodeExp.run_const" % opc)
+			push(undefined())
+	return i

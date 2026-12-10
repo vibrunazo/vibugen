@@ -2,6 +2,7 @@ package godot
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"math"
 	"os"
@@ -66,8 +67,9 @@ func project(t *testing.T, files map[string][]byte) string {
 	return dir
 }
 
-// runTrace runs the trace runner in the project and gives its trace and what Godot printed.
-func runTrace(t *testing.T, godot, dir string) (string, string) {
+// runTrace runs the trace runner in the project and gives its trace and what Godot printed; with vm, the interpreter
+// runs the character's compiled bytes.
+func runTrace(t *testing.T, godot, dir string, vm bool) (string, string) {
 	t.Helper()
 	oracle, err := filepath.Abs(opsTrace)
 	if err != nil {
@@ -78,8 +80,12 @@ func runTrace(t *testing.T, godot, dir string) (string, string) {
 	// and the timeout ends anything else.
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, godot, "--headless", "--quit-after", "2", "--path", dir, "-s",
-		"harness/trace_run.gd", "--", oracle, "ops", strconv.Itoa(seedTick), strconv.Itoa(lastTick), out)
+	args := []string{"--headless", "--quit-after", "2", "--path", dir, "-s",
+		"harness/trace_run.gd", "--", oracle, "ops", strconv.Itoa(seedTick), strconv.Itoa(lastTick), out}
+	if vm {
+		args = append(args, "vm")
+	}
+	cmd := exec.CommandContext(ctx, godot, args...)
 	log, _ := cmd.CombinedOutput()
 	if ctx.Err() != nil {
 		t.Errorf("the run did not finish in time")
@@ -303,7 +309,40 @@ func (c comparison) String() string {
 	return fmt.Sprintf("compared %s; %d differ", strings.Join(kinds, ", "), len(c.diffs))
 }
 
-// TestOpsTrace: both forms of ops's states, run on the runtime, against probe 12's trace on ticks 140 to 169.
+// vmBytes gives ops's compiled bytes without the controllers skip names ("file:line"), as chars/ops/bytecode.json:
+// the interpreter leaves out what the generated forms leave out.
+func vmBytes(t *testing.T, skip map[string]string) []byte {
+	t.Helper()
+	var ch map[string]any
+	if err := json.Unmarshal(opsBC, &ch); err != nil {
+		t.Fatal(err)
+	}
+	left := 0
+	for _, s := range ch["states"].([]any) {
+		st := s.(map[string]any)
+		var keep []any
+		for _, c := range st["controllers"].([]any) {
+			ct := c.(map[string]any)
+			if _, ok := skip[fmt.Sprintf("%s:%d", ct["file"], int(ct["line"].(float64)))]; ok {
+				left++
+				continue
+			}
+			keep = append(keep, c)
+		}
+		st["controllers"] = keep
+	}
+	if left != len(skip) {
+		t.Fatalf("%d of the %d skipped controllers found in the compiled bytes", left, len(skip))
+	}
+	b, err := json.Marshal(ch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+// TestOpsTrace: ops's states in the three forms, run on the runtime, against probe 12's trace on ticks 140 to 169:
+// the generated plain and fallback forms, and IKEMEN GO's compiled bytes run by the interpreter.
 func TestOpsTrace(t *testing.T) {
 	godot := godotBin(t)
 	ch := ops(t)
@@ -319,14 +358,18 @@ func TestOpsTrace(t *testing.T) {
 	}
 	t.Logf("left out, %d rows, compared nowhere: %s", len(rows), strings.Join(names, ", "))
 	oracle := readOracle(t)
-	for _, fallback := range []bool{false, true} {
-		form := map[bool]string{false: "plain", true: "fallback"}[fallback]
+	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
-			out, err := Emit(ch, "ops", Options{Skip: skip, Fallback: fallback})
+			out, err := Emit(ch, "ops", Options{Skip: skip, Fallback: form == "fallback"})
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, log := runTrace(t, godot, project(t, out.Files))
+			files := out.Files
+			if form == "interpreter" {
+				files = map[string][]byte{"chars/ops/constants.gd": out.Files["chars/ops/constants.gd"],
+					"chars/ops/bytecode.json": vmBytes(t, skip)}
+			}
+			got, log := runTrace(t, godot, project(t, files), form == "interpreter")
 			c := compareTrace(oracle, got, opsLeftOutIndices())
 			t.Logf("%s form: %s", form, c)
 			if c.stop != "" {
@@ -390,13 +433,28 @@ func TestOpsTracePlants(t *testing.T) {
 			"\tround_f32[0] = wrap_i32[0]\n\te.fvars[254] = round_f32[0]\n", "\te.fvars[254] = float(wrap_i32[0])\n", false},
 		{"a global class name", "chars/ops/states/ops_cns.gd", "static func state_1000(e: Entity,",
 			"static func state_1000(e: VibugenEntity,", false},
+		// in the interpreter (vibugen_runtime/vm), which runs ops's compiled bytes
+		{"a redirect kept past its opcode", "vibugen_runtime/vm/exp.gd", "\t\tc = oc\n\t\ti += 1\n", "\t\ti += 1\n", false},
+		{"sub's operands swapped", "vibugen_runtime/vm/exp.gd", "Value.sub(top(), v2)", "Value.sub(v2, top())", false},
+		{"VelSet's x written to y", "vibugen_runtime/vm/controllers.gd", "\t\t\t\tcrun.vel.x = Support.f32(",
+			"\t\t\t\tcrun.vel.y = Support.f32(", false},
+		// (ops stores no fractional sysfvar: reading only type 3's value as an int passes the comparison)
+		{"an fvar's value read as an int", "vibugen_runtime/vm/controllers.gd", "if var_type == 1 or var_type == 3:",
+			"if var_type == 3:", false},
+		{"pow's other bit order", "vibugen_runtime/vm/block.gd", "Exp.old_pow = state[\"old_pow\"]",
+			"Exp.old_pow = not state[\"old_pow\"]", false},
 	}
 	oracle := readOracle(t)
 	for _, p := range plants {
 		t.Run(p.name, func(t *testing.T) {
+			vm := strings.HasPrefix(p.file, "vibugen_runtime/vm/")
 			files := map[string][]byte{}
 			for k, v := range out.Files {
 				files[k] = v
+			}
+			if vm {
+				files = map[string][]byte{"chars/ops/constants.gd": out.Files["chars/ops/constants.gd"],
+					"chars/ops/bytecode.json": vmBytes(t, opsSkip(t, ch))}
 			}
 			var text string
 			if strings.HasPrefix(p.file, "chars/") {
@@ -409,7 +467,7 @@ func TestOpsTracePlants(t *testing.T) {
 				t.Fatalf("%s: the text to change occurs %d times", p.file, n)
 			}
 			files[p.file] = []byte(strings.ReplaceAll(text, p.old, p.new))
-			got, log := runTrace(t, godot, project(t, files))
+			got, log := runTrace(t, godot, project(t, files), vm)
 			c := compareTrace(oracle, got, opsLeftOutIndices())
 			failed := len(c.diffs) > 0 || c.stop != "" || strings.Contains(log, "SCRIPT ERROR")
 			first := ""

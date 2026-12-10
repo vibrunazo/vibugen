@@ -22,15 +22,16 @@ import (
 // character. The engine, configuration and overlay are the cns package's tests' (vgPinEnv).
 var (
 	opsIR  *ir.Character
+	opsBC  []byte // ops's states as IKEMEN GO's compiler emitted them (cns.Result.Bytecode)
 	opsErr error
 )
 
 func TestMain(m *testing.M) {
-	opsIR, opsErr = compile(filepath.Join("..", "..", "tests", "synthetic-fixtures", "ops", "ops.def"))
+	opsIR, opsBC, opsErr = compile(filepath.Join("..", "..", "tests", "synthetic-fixtures", "ops", "ops.def"))
 	os.Exit(m.Run())
 }
 
-func compile(def string) (*ir.Character, error) {
+func compile(def string) (*ir.Character, []byte, error) {
 	abs := func(p string) string {
 		a, err := filepath.Abs(p)
 		if err != nil {
@@ -44,20 +45,20 @@ func compile(def string) (*ir.Character, error) {
 		abs(filepath.Join(cnsData, "driver", "engine", "release.sha256")), []string{"data/system.zss"},
 		abs(filepath.Join(cnsData, "stcommon", "common1.cns")))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	r, err := cns.Compile(abs(def), eng, false)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if r.Failed() {
-		return nil, fmt.Errorf("%s: the compile's checks failed", def)
+		return nil, nil, fmt.Errorf("%s: the compile's checks failed", def)
 	}
 	var ch ir.Character
 	if err := json.Unmarshal(r.IR, &ch); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return &ch, nil
+	return &ch, r.Bytecode, nil
 }
 
 func ops(t *testing.T) *ir.Character {

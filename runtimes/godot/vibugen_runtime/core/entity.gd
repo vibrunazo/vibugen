@@ -37,6 +37,9 @@ var move_type := "I"
 var physics := "N"
 var minus := 0 # which states are running: -4 to -1, 0 for the current state; 3 once the frame lets it act
 var changing_state := false # stchtmp: a state change waits for stateChange2
+# c.ss.sb.ctrlsps: the current state's persistence counters. The interpreter (vm/block.gd) keeps them; the generated
+# form writes persistent 1 only, which needs none. A change of state empties them (stateChange1).
+var persist_counters := []
 
 # Position and motion, in the entity's own units. Vector3 holds 32-bit floats, as IKEMEN GO's [3]float32.
 var pos := Vector3.ZERO

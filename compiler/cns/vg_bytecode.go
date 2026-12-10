@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"sort"
 )
 
@@ -25,6 +26,7 @@ type vgBCCtrl struct {
 	Type     string     `json:"type"`   // IKEMEN GO's Go type for the controller (varSet, velSet, ...), or "null"
 	Params   string     `json:"params"` // base64 of the packed parameter list: id, count, each value's length and bytes
 	ParamOps [][]string `json:"param_ops"`
+	File     string     `json:"file"` // the source file's name, without its folder
 	Line     int        `json:"line"`
 }
 
@@ -42,8 +44,10 @@ type vgBCState struct {
 }
 
 type vgBCChar struct {
-	Pool   []string    `json:"pool"`
-	States []vgBCState `json:"states"`
+	MugenVersion  [2]uint16   `json:"mugenversion"` // with ikemenversion, which bit order pow takes (BytecodeExp.pow)
+	IkemenVersion [3]uint16   `json:"ikemenversion"`
+	Pool          []string    `json:"pool"`
+	States        []vgBCState `json:"states"`
 }
 
 // vgNodeOps lists the operations of a decoded tree, each once, sorted: opcode names, and the lifter's names for the
@@ -103,7 +107,7 @@ func vgBCBlockOf(bl *StateBlock, b vgBlock) vgBCBlock {
 
 // vgBytecode writes the compiled states of the decoded character ch as JSON, from the compiler's states.
 func vgBytecode(states map[int32]StateBytecode, pool []string, ch *vgCharacter) ([]byte, error) {
-	out := vgBCChar{Pool: append([]string{}, pool...)}
+	out := vgBCChar{MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion, Pool: append([]string{}, pool...)}
 	for k := range ch.States {
 		s := &ch.States[k]
 		sb, ok := states[s.No]
@@ -122,7 +126,7 @@ func vgBytecode(states map[int32]StateBytecode, pool []string, ch *vgCharacter) 
 		for j, sc := range sb.block.ctrls {
 			bl := sc.(StateBlock)
 			c := &s.Controllers[j]
-			bc := vgBCCtrl{vgBCBlock: vgBCBlockOf(&bl, c.vgBlock), Type: c.Type, Line: c.Line,
+			bc := vgBCCtrl{vgBCBlock: vgBCBlockOf(&bl, c.vgBlock), Type: c.Type, File: filepath.Base(c.File), Line: c.Line,
 				ParamOps: vgParamOps(c.Params)}
 			if len(bl.ctrls) == 1 {
 				_, raw, _ := vgRaw(bl.ctrls[0])

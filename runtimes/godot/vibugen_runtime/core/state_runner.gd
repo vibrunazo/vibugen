@@ -95,6 +95,7 @@ static func state_change_1(e: Entity, no: int) -> bool:
 	e.prev_state_no = e.state_no
 	e.state_no = maxi(0, no)
 	e.state_time = 0
+	e.persist_counters = [] # make([]int32, n): the interpreter grows it with zeros
 	if 320.0 / e.state_owner.localcoord.x != e.local_scale:
 		Unported.stop("stateChange1: a state owner of another localcoord")
 	if e.hit_pause():

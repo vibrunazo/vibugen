@@ -8,9 +8,9 @@ import (
 	"vibugen/compiler/cns"
 )
 
-// vmControllers are the controllers the interpreter runs, by IKEMEN GO's Go type: their parameter ids go into the
-// table.
-var vmControllers = []string{"stateDef", "varSet", "velSet", "changeState"}
+// vmControllers name the parameter ids of the controllers the interpreter runs by the Go type that declares them:
+// velSet is IKEMEN GO's "type velSet posSet", and reads posSet's.
+var vmControllers = []string{"stateDef", "varSet", "posSet", "changeState"}
 
 // VMTables writes runtimes/godot/vibugen_runtime/vm/opcodes.gd: IKEMEN GO's opcode values and the parameter ids of the
 // controllers the interpreter runs, from the cut compiler's own tables (cns.Opcodes, cns.ParamIDs).
@@ -18,8 +18,8 @@ func VMTables() []byte {
 	var b strings.Builder
 	b.WriteString("# IKEMEN GO's opcode values and the parameter ids of the controllers the interpreter runs, written by\n")
 	b.WriteString("# compiler/backend-godot (VMTables) from the cut compiler's tables. Do not edit: TestVMTables checks it. The\n")
-	b.WriteString("# names and values are IKEMEN GO's (bytecode.go), under its MIT licence (LICENCE-IKEMEN-GO.txt, at the top of\n")
-	b.WriteString("# vibugen_runtime).\n")
+	b.WriteString("# names and values are IKEMEN GO's (bytecode.go), spelt as IKEMEN GO spells them, case included (inputtime_B\n")
+	b.WriteString("# and inputtime_b differ), under its MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).\n")
 	ops := cns.Opcodes()
 	var fams []string
 	for f := range ops {
@@ -32,19 +32,13 @@ func VMTables() []byte {
 			vals = append(vals, int(v))
 		}
 		sort.Ints(vals)
-		prefix := "OC_"
 		if f != "" {
-			prefix = "OC_" + strings.ToUpper(f) + "_"
-			fmt.Fprintf(&b, "\n# The %s family: the byte after OC_%s_.\n", f, strings.ToUpper(f))
+			fmt.Fprintf(&b, "\n# The %s family: the byte after OC_%s_.\n", f, f)
 		} else {
 			b.WriteString("\n# The top level.\n")
 		}
 		for _, v := range vals {
-			name := strings.ToUpper(ops[f][byte(v)])
-			if f != "" {
-				name = strings.TrimPrefix(name, strings.ToUpper(f)+"_")
-			}
-			fmt.Fprintf(&b, "const %s%s := %d\n", prefix, name, v)
+			fmt.Fprintf(&b, "const OC_%s := %d\n", ops[f][byte(v)], v)
 		}
 	}
 	for _, t := range vmControllers {
@@ -56,7 +50,7 @@ func VMTables() []byte {
 		sort.Strings(names)
 		fmt.Fprintf(&b, "\n# %s's parameters.\n", t)
 		for _, n := range names {
-			fmt.Fprintf(&b, "const %s_%s := %d\n", strings.ToUpper(t), strings.ToUpper(n), ids[n])
+			fmt.Fprintf(&b, "const %s_%s := %d\n", t, n, ids[n])
 		}
 	}
 	return []byte(b.String())

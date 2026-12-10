@@ -2,7 +2,10 @@
 # runtime computes as a trace of its own, every float as its 32-bit pattern. Written for vibugen. The comparison reads
 # it beside the oracle's (compiler/backend-godot, TestOpsTrace).
 #
-#   godot --headless --path <project> -s harness/trace_run.gd -- <oracle trace> <character> <seed tick> <last tick> <out>
+#   godot --headless --path <project> -s harness/trace_run.gd -- <oracle trace> <character> <seed tick> <last tick> <out> [vm]
+#
+# With vm, the character's states are IKEMEN GO's compiled form (chars/<character>/bytecode.json), run by the
+# interpreter (vibugen_runtime/vm), not its generated states.
 #
 # The seed is each player's E and W lines at the seed tick: state, state type and move type, position, velocity,
 # life, power, control, facing, hit pause, animation and the variables. The round state of each tick is the oracle's
@@ -15,6 +18,7 @@ const World = preload("res://vibugen_runtime/core/world.gd")
 const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
+const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
 
 
 func _init() -> void:
@@ -24,9 +28,13 @@ func _init() -> void:
 	var seed_tick := int(args[2])
 	var last := int(args[3])
 	var out := FileAccess.open(args[4], FileAccess.WRITE)
-	var index = load("res://chars/%s/states/index.gd" % char_name)
 	var consts = load("res://chars/%s/constants.gd" % char_name)
-	var data := CharData.new(char_name, index.STATES, consts.VALUES, consts.LOCALCOORD)
+	var states: Dictionary
+	if args.size() > 5 and args[5] == "vm":
+		states = CharVM.states_from("res://chars/%s/bytecode.json" % char_name)
+	else:
+		states = load("res://chars/%s/states/index.gd" % char_name).STATES
+	var data := CharData.new(char_name, states, consts.VALUES, consts.LOCALCOORD)
 	var world := World.new()
 	for e_line in ticks[seed_tick]["E"]:
 		world.add_player(_seed(e_line, ticks[seed_tick]["W"], data))
