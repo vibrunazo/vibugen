@@ -3,7 +3,7 @@
 //
 //	oracle -gen <dir>                       write ops.cases, ops.expected, char.cases and char.expected
 //	oracle -compare <expected> <results>    count the lines that differ, by case kind
-//	oracle -math <dir>                      write 10 million seeded float32 arguments and Go's float32 results of
+//	oracle -math <dir>                      write 11 million seeded float32 arguments and Go's float32 results of
 //	                                        math.Sin, Cos, Tan, Atan, Exp and Log for them (harness/mathcheck.gd)
 package main
 
@@ -319,20 +319,30 @@ func check(err error) {
 
 // genMath writes args.bin and one file per function: float32 bits, little-endian. The arguments are what IKEMEN GO
 // passes these functions (a float32 value held as a float64); the results are what it keeps of them (float32). Log is
-// given |x|, as IKEMEN GO gives it only positive values. 8 million in ±10^4, 1 million in ±2π, 1 million in ±10^-3.
+// given |x|, as IKEMEN GO gives it only positive values. 8 million in ±10^4, 1 million in ±2π, 1 million in ±10^-3,
+// and 1 million from 2^29 up to float32's largest, either sign, spread evenly over the exponents: there Go's Sin and
+// Cos reduce the argument another way (trigReduce, reached from 2^29), which support.gd's go_sin and go_cos port. The
+// last million starts with 2^29, the float32 below it, and the largest float32, each with both signs.
 // <name>64.bin holds each float64 result before the rounding.
 func genMath(dir string) {
-	const n = 10000000
+	const n = 11000000
 	r := rand.New(rand.NewSource(20261212))
 	args := make([]float32, n)
+	ends := []float32{1 << 29, math.Nextafter32(1<<29, 0), math.MaxFloat32}
 	for i := range args {
 		switch {
 		case i < 8000000:
 			args[i] = float32(r.Float64()*2e4 - 1e4)
 		case i < 9000000:
 			args[i] = float32((r.Float64()*2 - 1) * 2 * math.Pi)
-		default:
+		case i < 10000000:
 			args[i] = float32((r.Float64()*2 - 1) * 1e-3)
+		case i < 10000000+2*len(ends):
+			k := i - 10000000
+			args[i] = ends[k/2] * float32(1-2*(k%2))
+		default:
+			x := math.Min(math.Exp2(29+r.Float64()*99), math.MaxFloat32)
+			args[i] = float32(x * float64(1-2*r.Intn(2)))
 		}
 	}
 	write := func(name string, f func(float64) float64) {
