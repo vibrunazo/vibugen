@@ -54,5 +54,5 @@ tick 0 (probe 10). Bola's state -3 draw sets `fvar(8)`, not `var(8)`.
   quick match makes none of those choices.
 
 Since run: probe 25 (`p25-engine-draws.md`) reached the explod offsets (Explod, ModifyExplod, GameMakeAnim), TargetDrop
-with `keepone` and the lie-down recovery, and placed each draw by tick with S2's `G` lines: all as read. Still not
-reached: two throws trading on the same tick (`hittableByChar`).
+with `keepone` and the lie-down recovery, and placed each draw by tick with S2's `G` lines: all as read. Probe 26
+(`p26-throw-trade.md`) reached the last, two throws on the same tick (`hittableByChar`): one draw, as read.

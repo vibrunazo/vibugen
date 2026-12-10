@@ -27,6 +27,12 @@ getter's `atktmp` to -1 and lands if the attacker's `atktmp` is already -1, or e
 
 `python oracle/probes/draw-count.py <out>/p26.trace 12345 140:1` checks items 1, 2 and 4's count.
 
-## Result
+## Result (run 2026-12-10, headless and stock)
 
-To be written after the run.
+**All four held.** `G` read 12345 through 139; tick 140 made 1 draw and no other tick made any. On 140 P1 was in
+state 281 (move type A) at x -25 and P2 in 282 (move type H) at 25. Stock and the headless build gave the same `T`, `E`
+and `P` lines.
+
+So the winner of two throws on one tick is the generator's: the first getter in the collision order (P1 here) wins
+when the draw gives 0, which for a compiled character means the draw has to be made at this point of the collision
+pass, in this order, for the same character to win.
