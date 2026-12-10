@@ -1,0 +1,4 @@
+# Probe 18 (p18-clean-hitdef.md): no input; vghit hits by itself.
+seed 12345
+pmtime 0
+frames 260
