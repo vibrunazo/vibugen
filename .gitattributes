@@ -2,3 +2,4 @@
 # compiler/cns again reproduces it byte for byte. chars/ keeps what its author wrote.
 compiler/** text=auto eol=lf
 spikes/** text=auto eol=lf
+oracle/** text=auto eol=lf

@@ -1,0 +1,7 @@
+# Probe 1 (p1-replay.md): which tick does a record land on?
+seed 12345
+pmtime 0
+frames 180
+10-19 p1 R    # P1 holds forward
+40 p1 a       # P1 presses a once
+15-24 p2 L    # P2 holds forward (P2 faces left)
