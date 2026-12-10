@@ -32,6 +32,22 @@ its starting life and leaves the winner's), `defaultConfig.ini` (`Turns.Recovery
 4. **Without `system.zss`**, P1's life stays 500 through round state 4 and into turn 2. Everything else in round 1 up
    to round state 4 is the same as with it.
 
-## Result
+## Result (run 2026-12-10, stock)
 
-To be written after the run.
+**All four held.**
+
+1. Round state 2 began on tick 140; P1's attack hit there, and round state 3 began on tick 142. The timer ran 2 ticks
+   (n = 2), so V = 275.
+2. With `system.zss`: round state 4 began on tick 1042 with P1 at 503, and its life rose by 3 a tick to 775 on tick
+   1133 (92 ticks, the last step 2), then stayed.
+3. Turn 2's first tick: P1 (id 56) at 775; P2's second character (id 58, in the tracer's player 2) at 1000.
+4. Without `system.zss`: P1 stayed at 500 through round state 4 and began turn 2 at 500. Round 1 up to round state 4
+   gave the same `T`, `E` and `P` lines in both runs. Round 2 began on frame 1432 in both, so the recovery fitted
+   within the round's own wait at its end and did not lengthen it here.
+
+**Seen on the way: a written replay covers one fight.** Both traces end on turn 2's first tick (frame 1432 of
+1500): stderr says `Replay synchronization failed: replay sync marker not found from offset 91587`. Each `fight()`
+calls `synchronize()` (system.go ~4018), which looks for a new sync marker with its seed (netplay.go 1143), and a
+Turns team's next character starts a new fight. `oracle/driver/replay` writes one marker, so the oracle stops at the
+end of the first fight. A Turns match traced past its first turn needs the writer to put a marker after the first
+fight's last record, which means knowing where that fight ends (open.md).

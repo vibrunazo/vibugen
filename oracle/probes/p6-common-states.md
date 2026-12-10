@@ -71,7 +71,7 @@ what it could change for a MUGEN character:
 - velocity in six get-hit states, by `xAccel`, which a MUGEN HitDef cannot set: nothing;
 - `keepstate` hit pause, z velocity, map entries: IKEMEN GO's, unreadable by MUGEN triggers;
 - dust: an explod with id -1, which `NumExplod` does not count. It takes an explod slot and shows on screen;
-- **Turns life recovery.** This one matters, read but not run. In Turns mode, or with persistent life, the winner
+- **Turns life recovery.** This one matters, read but not run (run since: probe 23, which held). In Turns mode, or with persistent life, the winner
   recovers life between turns, and `Life` reads it. MUGEN's Turns mode recovers life too, so here `system.zss`
   stands in for MUGEN's own behaviour. If the pin dropped it, the oracle would lose that. The plan names Turns
   among the fighting rules parity is measured in.
