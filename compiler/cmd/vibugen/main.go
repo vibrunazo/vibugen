@@ -3,12 +3,17 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
+	"sort"
 	"strings"
 
+	godot "vibugen/compiler/backend-godot"
 	"vibugen/compiler/cns"
+	"vibugen/compiler/ir"
 )
 
 func main() {
@@ -19,6 +24,8 @@ func main() {
 	mutate := flag.Bool("mutate", false, "check the round trip: break each tree and controller in turn and count what it catches")
 	selfcheck := flag.Bool("selfcheck", false, "check the generated tables and exit")
 	irPath := flag.String("ir", "", "write the character's IR (vibugen/compiler/ir) here as JSON")
+	godotDir := flag.String("godot", "", "write the character's states as GDScript into this Godot project's folder, under chars/<name>/")
+	runtimeDir := flag.String("runtime", "", "with -godot: copy this runtime folder (runtimes/godot/vibugen_runtime) into the project")
 	engineDir := flag.String("engine", "", "the engine's folder: IKEMEN GO looks files up in it and in its data/ (default: the working folder)")
 	configPath := flag.String("config", "", "the configuration the engine runs with, layered over IKEMEN GO's defaults (for the checks, the pin: oracle/config/config.ini)")
 	hashes := flag.String("hashes", "", "a SHA-256 list (oracle/config/release.sha256) every common file in the engine's folder must match")
@@ -31,7 +38,7 @@ func main() {
 		return
 	}
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: vibugen [-engine folder] -config config.ini [-hashes list] [-drop-states a.zss,...] [-stcommon file.cns] [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>")
+		fmt.Fprintln(os.Stderr, "usage: vibugen [-engine folder] -config config.ini [-hashes list] [-drop-states a.zss,...] [-stcommon file.cns] [-out char.json] [-ir char.ir.json] [-godot project [-runtime folder]] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>")
 		os.Exit(2)
 	}
 	def := flag.Arg(0)
@@ -66,6 +73,9 @@ func main() {
 	}
 	if *textPath != "" {
 		write(*textPath, []byte(r.Listing()))
+	}
+	if *godotDir != "" && !writeGodot(def, *engineDir, *godotDir, *runtimeDir, r.IR) {
+		os.Exit(1)
 	}
 	if *assetDir != "" {
 		cns.WriteAssets(def, *assetDir, eng)
@@ -107,4 +117,65 @@ func main() {
 	if r.Failed() || missed > 0 || out > 0 {
 		os.Exit(1)
 	}
+}
+
+// writeGodot writes the character's states as GDScript under the project's chars/<name>/, and copies the runtime
+// into it when runtime names one. Source files are named relative to the character's folder.
+func writeGodot(def, engineDir, project, runtime string, irJSON []byte) bool {
+	fail := func(err error) bool {
+		fmt.Fprintln(os.Stderr, "godot:", err)
+		return false
+	}
+	if irJSON == nil {
+		return fail(fmt.Errorf("no IR to write from"))
+	}
+	var ch ir.Character
+	if err := json.Unmarshal(irJSON, &ch); err != nil {
+		return fail(err)
+	}
+	root, err := filepath.Abs(engineDir)
+	if err != nil {
+		return fail(err)
+	}
+	defDir, err := filepath.Abs(filepath.Dir(def))
+	if err != nil {
+		return fail(err)
+	}
+	name := strings.ToLower(strings.TrimSuffix(filepath.Base(def), filepath.Ext(def)))
+	out, err := godot.Emit(&ch, name, godot.Options{FileName: func(p string) string {
+		if rel, err := filepath.Rel(defDir, filepath.Join(root, p)); err == nil {
+			return filepath.ToSlash(rel)
+		}
+		return filepath.ToSlash(p)
+	}})
+	for _, r := range out.Refusals {
+		fmt.Fprintln(os.Stderr, "godot: no form yet:", r)
+	}
+	if err != nil {
+		return fail(err)
+	}
+	var paths []string
+	for p := range out.Files {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+	for _, p := range paths {
+		dst := filepath.Join(project, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return fail(err)
+		}
+		if err := os.WriteFile(dst, out.Files[p], 0o644); err != nil {
+			return fail(err)
+		}
+	}
+	fmt.Printf("godot: %d files, %d controllers in the plain form, %d in the fallback form\n", len(paths), out.Plain,
+		out.Fallback)
+	if runtime != "" {
+		files, err := godot.CopyRuntime(runtime, filepath.Join(project, "vibugen_runtime"))
+		if err != nil {
+			return fail(err)
+		}
+		fmt.Printf("godot: the runtime, %d files\n", len(files))
+	}
+	return true
 }
