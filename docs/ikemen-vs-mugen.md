@@ -14,3 +14,12 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   with no id. It then changes to state 0 on `!numexplod`, `RoundState != 0` and `!animtime`. By Elecbyte's
   wording it waits until those explods are removed (`removetime = 48`); in IKEMEN GO `!numexplod` is true at once.
   The same applies to IKEMEN GO's own dust (`makeDust`, id -1), which no character can count (probe 6).
+
+## A Pause or SuperPause starts on the next tick
+
+- **MUGEN**, per IKEMEN GO's own comment (system.go, `System.action`, where the pause timers start): the pause starts
+  in the same frame the controller is called, after all characters have run. Elecbyte's documentation does not say
+  when it starts; this is the IKEMEN GO developers' reading of MUGEN, not run here.
+- **IKEMEN GO:** the controller sets a buffer, and the pause starts at the next tick frame, before the characters
+  run. Run: in probe 3 the kamehameha's SuperPause runs on tick 340, and P2's pause time is 32 on tick 341
+  (`docs/tick-spec.md` section 2).

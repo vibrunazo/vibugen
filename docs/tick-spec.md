@@ -205,6 +205,9 @@ headless only, the observer's line kinds and how hit repeats show.
 In `E`, x relative to the camera plus the camera's x is exact where the camera rests on an integer bound
 [run: probe 7], and not shown exact while it moves.
 
+**What to compare.** The Godot runtime's positions are compared with `W`'s world x and y from the headless build.
+`E`'s camera-relative x is used only for the check that a headless trace equals stock's (`oracle/README.md`).
+
 ## What this page does not yet cover
 
 - Inside hit detection: the order of checks between two characters, guard and hit priority, juggling, and what a
