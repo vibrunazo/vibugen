@@ -309,59 +309,6 @@ func vgFightDef(motif string) string {
 	return v
 }
 
-// vgConstants builds the character's constants table (ported from Char.load and Char.initConstants): the engine's
-// defaults, then the configuration's common constant files, then the character's own [Constants].
-func vgConstants(def string, e *vgEngine) (map[string]float32, error) {
-	c := map[string]float32{
-		"default.attack.lifetopowermul": 0.7, "super.attack.lifetopowermul": 0,
-		"default.gethit.lifetopowermul": 0.6, "super.gethit.lifetopowermul": 0.6,
-		"super.targetdefencemul": 1.5, "default.lifetoguardpointsmul": 1.5, "super.lifetoguardpointsmul": -0.33,
-		"default.lifetodizzypointsmul": 1.8, "super.lifetodizzypointsmul": 0,
-		"default.lifetoredlifemul": 0.75, "super.lifetoredlifemul": 0.75,
-		"default.legacygamedistancespec": 0, "default.legacyfallyvelyaccel": 0,
-		"input.pauseonhitpause": 1, "input.fbflipenemydistance": -1,
-	}
-	for _, v := range e.Const {
-		v := v
-		if err := LoadFile(&v, []string{def, sys.motif.Def, sys.fightScreen.def, "", "data/"}, "", func(filename string) error {
-			str, err := LoadText(filename)
-			if err != nil {
-				return err
-			}
-			lines, i := SplitAndTrim(str, "\n"), 0
-			is, _, _ := ReadIniSection(lines, &i)
-			for key, value := range is {
-				c[key] = float32(Atof(value))
-			}
-			return nil
-		}); err != nil {
-			return nil, err
-		}
-	}
-	if cns := decodeShiftJIS(vgFiles(def)["cns"]); cns != "" {
-		if err := LoadFile(&cns, []string{def, "", "data/"}, "", func(filename string) error {
-			str, err := LoadText(filename)
-			if err != nil {
-				return err
-			}
-			lines, i := SplitAndTrim(str, "\n"), 0
-			for i < len(lines) {
-				is, name, _ := ReadIniSection(lines, &i)
-				if name == "constants" {
-					for key, value := range is {
-						c[key] = float32(Atof(value))
-					}
-					return nil // the first [Constants] only
-				}
-			}
-			return nil
-		}); err != nil {
-			return nil, err
-		}
-	}
-	return c, nil
-}
-
 // vgFxFiles is the file each loaded effect pack came from, by prefix.
 var vgFxFiles map[string]string
 
@@ -542,7 +489,7 @@ func vgAirFiles(def string, e *vgEngine) []string {
 
 // vgPrepare sets what the engine sets before it compiles a character, from the engine's folder (vgEnter). It returns
 // the constants table.
-func vgPrepare(def string, e *vgEngine) (map[string]float32, error) {
+func vgPrepare(def string, e *vgEngine, c *Char) (map[string]float32, error) {
 	// the engine's setting: errors that MUGEN characters are known to have are tolerated (system.go)
 	sys.ignoreMostErrors = true
 	sys.motif.Def = vgMotifDef(e.Motif)
@@ -571,5 +518,5 @@ func vgPrepare(def string, e *vgEngine) (map[string]float32, error) {
 	if err := vgLoadFxs(def, e); err != nil {
 		return nil, err
 	}
-	return vgConstants(def, e)
+	return vgLoadConstants(def, c, e)
 }

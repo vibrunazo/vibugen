@@ -181,7 +181,7 @@ func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf("driver: %w", err)
 	}
-	constants, err := vgPrepare(cdef, eng)
+	constants, err := vgPrepare(cdef, eng, sys.chars[pn][0])
 	if err != nil {
 		return nil, fmt.Errorf("driver: %w", err)
 	}
@@ -213,7 +213,7 @@ func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 	r.Character = &back
 	cl := &sys.chars[pn][0].cmd[pn]
 	r.Diffs, r.Compared = vgRoundTrip(states, cl, pool, &back)
-	r.IR, r.IRStats, r.IRDiffs, r.IRCompared, r.IRErr = vgIRRoundTrip(states, cl, pool, &back)
+	r.IR, r.IRStats, r.IRDiffs, r.IRCompared, r.IRErr = vgIRRoundTrip(states, cl, pool, &back, vgIRConstants(sys.chars[pn][0], constants))
 	if r.IRErr == nil {
 		var irc ir.Character
 		if err := json.Unmarshal(r.IR, &irc); err != nil {

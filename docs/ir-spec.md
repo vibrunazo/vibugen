@@ -53,12 +53,25 @@ read. *Run:* all of them pass. It fails when one opcode is given IKEMEN GO's spe
 
 - **Version:** `mugenversion` as written in the `.def`, blank included, and `ikemenversion`. Rules that depend on
   them are listed in section 9.
-- **Constants:** the `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` values and the constants table. vibugen reads
-  these itself, not through IKEMEN GO's compiler (plan 4.1), and builds the table as `Char.load` does: the engine's
-  defaults (`Char.initConstants`), then the configuration's common constant files, then the character's
-  `[Constants]`. Under the pin the common file is the release's `data/common.const`, which sets
-  `Default.LegacyGameDistanceSpec` to 1 (the engine's default is 0) and the `Default.Enable.*` values, among others.
-  The constants are not in the IR yet (section 12).
+- **Constants** (`Constants`): the character's constants as the loaded character holds them. vibugen loads them
+  itself, not through IKEMEN GO's compiler (plan 4.1), as `Char.load` does (`vg_constants.go`, ported): the `.def`'s
+  `[Info]` `localcoord` (320, 240 when it gives none); the engine's defaults (`Char.initConstants`, IKEMEN GO's own,
+  kept by the cut), of which most of the size, movement and some velocity defaults are scaled at load to
+  `localcoord[0] / 320`; the configuration's common constant files; then the first `[Data]`, `[Size]`, `[Velocity]`
+  and `[Movement]` of the cns file as written (`ground.back`, `air.back` and `height` stored negated, run and air
+  jumps defaulting to the jump velocities just read), and its first `[Constants]`. Under the pin the common file is
+  the release's `data/common.const`, which sets `Default.LegacyGameDistanceSpec` to 1 (the engine's default is 0) and
+  the `Default.Enable.*` values, among others. No rule of the character's version changes them (*read*: neither
+  `Char.load` nor `Char.initConstants` reads `mugenver` or `ikemenver`).
+  - `Values`: each value `const(name)` reads from the character, by IKEMEN GO's run code (`BytecodeExp.run_const`,
+    read by gen into `vgCharConsts`: 137 names, "Character constants" in `controller-schema.md`), an int or a float as
+    the opcode pushes it, with `Scaled` where `const()` multiplies it by `(320 / c.localcoord) / oc.localscl`. **The
+    IR holds them without that factor**, as the loaded character holds them, because the factor is the owner's scale
+    over the reader's: 1 when a character reads its own constants, and under a redirect a ratio of two characters'
+    `localcoord` that depends on the game's width. The runtime's `const()` applies it.
+  - `Table`: the constants table, the very map the compiler is given; a `const(name)` with no opcode of its own reads
+    it at run time.
+  - `Localcoord`: as written.
 - **States**, **commands** (IKEMEN GO's compiled steps, with their time, buffer time and step time), **animations**
   (timeline and CLSN boxes), **sprites**, **palettes** and **sounds**, as the decoder carries them (`compiler/cns/README.md`).
 
@@ -469,4 +482,4 @@ Read, not run: everything else in this file, in particular:
 - **IKEMEN GO's MapSet lowers only with provenance.** Its Run type is not one-to-one with its name, so the IR's
   lowering takes it from provenance ("controller run types"). MapSet is IKEMEN GO's own, outside the scope, so this is
   a known exception and not a gap in the IR of a MUGEN character; the `vgscope` fixture uses RedLifeAdd instead.
-- **Constants** are not in the IR: section 2 says how they are built. They are Milestone 1a's.
+- **Constants** are in the IR (section 2). Checked against IKEMEN GO's run: probe 26 (`oracle/probes/p26-constants.md`).

@@ -19,6 +19,29 @@ type Character struct {
 	// The [Command] sections of the command file and of the configuration's common command files, grouped by name in
 	// the order each name first appears, as the compiler's command list holds them.
 	Commands []Command `json:"commands"`
+	// The character's constants, as the loaded character holds them (ir-spec.md section 2).
+	Constants *Constants `json:"constants,omitempty"`
+}
+
+// Constants are a character's constants as IKEMEN GO's Char.load leaves them: the engine's defaults, scaled to the
+// character's localcoord, then the character's own [Data], [Size], [Velocity] and [Movement] as written, and the
+// constants table. const() multiplies a scaled value by the owner's scale over the reader's when it reads it, which
+// depends on the reader and the game's width: the IR does not apply it.
+type Constants struct {
+	Localcoord [2]int32 `json:"localcoord"` // the .def's [Info] localcoord, 320, 240 when it gives none
+	// Each value const(name) reads from the character, without the read-time factor, by name.
+	Values []Constant `json:"values"`
+	// The constants table: the engine's defaults, the configuration's common constant files, then the character's
+	// [Constants]. A const(name) with no opcode of its own reads it, and the compiler is given it.
+	Table map[string]F32 `json:"table"`
+}
+
+// Constant is one value const(name) reads: an int or a float, as the opcode pushes it.
+type Constant struct {
+	Name   string `json:"name"`
+	Int    *int32 `json:"int,omitempty"`
+	Float  *F32   `json:"float,omitempty"`
+	Scaled bool   `json:"scaled,omitempty"` // const() multiplies it by (320 / the owner's localcoord) / the reader's localscl
 }
 
 // Command is one [Command] section as the compiler leaves it: its times after the [Defaults], its buttons after the

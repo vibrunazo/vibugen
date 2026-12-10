@@ -2,6 +2,7 @@ package cns
 
 import (
 	"fmt"
+	"math"
 )
 
 // Flags set by AssertSpecial. They are reset together every frame
@@ -124,6 +125,264 @@ const (
 	Projection_Perspective2
 )
 
+type CharData struct {
+	life        int32
+	power       int32
+	dizzypoints int32
+	guardpoints int32
+	attack      int32
+	defence     int32
+	fall        struct {
+		defence_up  int32
+		defence_mul float32
+	}
+	liedown struct {
+		time int32
+	}
+	airjuggle int32
+	sparkno   int32
+	guard     struct {
+		sparkno int32
+	}
+	hitsound_channel   int32
+	guardsound_channel int32
+	ko                 struct {
+		echo int32
+	}
+	volume            int32
+	intpersistindex   int32
+	floatpersistindex int32
+}
+
+func (cd *CharData) init() {
+	*cd = CharData{}
+	cd.life = 1000
+	cd.power = 3000
+	cd.dizzypoints = 1000
+	cd.guardpoints = 1000
+	cd.attack = 100
+	cd.defence = 100
+	cd.fall.defence_up = 50
+	cd.fall.defence_mul = 1.5
+	cd.liedown.time = 60
+	cd.airjuggle = 15
+	cd.sparkno = 2
+	cd.guard.sparkno = 40
+	cd.hitsound_channel = -1
+	cd.guardsound_channel = -1
+	cd.ko.echo = 0
+	cd.volume = 256
+	cd.intpersistindex = math.MaxInt32
+	cd.floatpersistindex = math.MaxInt32
+}
+
+type CharSize struct {
+	xscale    float32
+	yscale    float32
+	standbox  [4]float32 // Replaces ground.front, ground.back and height
+	crouchbox [4]float32
+	airbox    [4]float32 // Replaces air.front and air.back
+	downbox   [4]float32
+	attack    struct {
+		dist struct {
+			width  [2]float32
+			height [2]float32
+			depth  [2]float32
+		}
+		depth [2]float32
+	}
+	proj struct {
+		attack struct {
+			dist struct {
+				width  [2]float32
+				height [2]float32
+				depth  [2]float32
+			}
+		}
+		doscale int32
+	}
+	head struct {
+		pos [2]float32
+	}
+	mid struct {
+		pos [2]float32
+	}
+	shadowoffset float32
+	draw         struct {
+		offset [2]float32
+	}
+	depth      [2]float32 // Called z.width in Mugen 2000.01.01
+	weight     int32
+	pushfactor float32
+}
+
+func (cs *CharSize) init() {
+	*cs = CharSize{}
+	cs.xscale = 1
+	cs.yscale = 1
+	cs.standbox = [4]float32{-16, -60, 16, 0}
+	cs.crouchbox = [4]float32{-16, -60, 16, 0}
+	cs.airbox = [4]float32{-12, -60, 12, 0}
+	cs.downbox = [4]float32{-16, -60, 16, 0}
+	cs.attack.dist.width = [...]float32{160, 0}
+	cs.attack.dist.height = [...]float32{1000, 1000}
+	cs.attack.dist.depth = [...]float32{4, 4}
+	cs.proj.attack.dist.width = [...]float32{90, 0}
+	cs.proj.attack.dist.height = [...]float32{1000, 1000}
+	cs.proj.attack.dist.depth = [...]float32{10, 10}
+	cs.proj.doscale = 0
+	cs.head.pos = [...]float32{-5, -90}
+	cs.mid.pos = [...]float32{-5, -60}
+	cs.shadowoffset = 0
+	cs.draw.offset = [...]float32{0, 0}
+	cs.depth = [...]float32{3, 3}
+	cs.attack.depth = [...]float32{4, 4}
+	cs.weight = 100
+	cs.pushfactor = 1
+}
+
+type CharVelocity struct {
+	walk struct {
+		fwd  float32
+		back float32
+		up   [3]float32
+		down [3]float32
+	}
+	run struct {
+		fwd  [2]float32
+		back [2]float32
+		up   [3]float32
+		down [3]float32
+	}
+	jump struct {
+		neu  [2]float32
+		back float32
+		fwd  float32
+		up   [3]float32
+		down [3]float32
+	}
+	runjump struct {
+		back [2]float32
+		fwd  [2]float32
+		up   [3]float32
+		down [3]float32
+	}
+	airjump struct {
+		neu  [2]float32
+		back float32
+		fwd  float32
+		up   [3]float32
+		down [3]float32
+	}
+	air struct {
+		gethit struct {
+			groundrecover [2]float32
+			airrecover    struct {
+				mul  [2]float32
+				add  [2]float32
+				back float32
+				fwd  float32
+				up   float32
+				down float32
+			}
+			ko struct {
+				add  [2]float32
+				ymin float32
+			}
+		}
+	}
+	ground struct {
+		gethit struct {
+			ko struct {
+				xmul float32
+				add  [2]float32
+				ymin float32
+			}
+		}
+	}
+}
+
+func (cv *CharVelocity) init() {
+	*cv = CharVelocity{}
+	cv.air.gethit.groundrecover = [...]float32{-0.15, -3.5}
+	cv.air.gethit.airrecover.mul = [...]float32{0.5, 0.2}
+	cv.air.gethit.airrecover.add = [...]float32{0.0, -4.5}
+	cv.air.gethit.airrecover.back = -1.0
+	cv.air.gethit.airrecover.fwd = 0.0
+	cv.air.gethit.airrecover.up = -2.0
+	cv.air.gethit.airrecover.down = 1.5
+	cv.air.gethit.ko.add = [...]float32{-2.5, -2}
+	cv.air.gethit.ko.ymin = -3
+	cv.ground.gethit.ko.xmul = 0.66
+	cv.ground.gethit.ko.add = [...]float32{-2.5, -2}
+	cv.ground.gethit.ko.ymin = -6
+}
+
+type CharMovement struct {
+	airjump struct {
+		num    int32
+		height float32
+	}
+	yaccel float32
+	stand  struct {
+		friction           float32
+		friction_threshold float32
+	}
+	crouch struct {
+		friction           float32
+		friction_threshold float32
+	}
+	air struct {
+		gethit struct {
+			groundlevel   float32
+			groundrecover struct {
+				ground struct {
+					threshold float32
+				}
+				groundlevel float32
+			}
+			airrecover struct {
+				threshold float32
+				yaccel    float32
+			}
+			trip struct {
+				groundlevel float32
+			}
+		}
+	}
+	down struct {
+		bounce struct {
+			offset      [2]float32
+			yaccel      float32
+			groundlevel float32
+		}
+		gethit struct {
+			offset [2]float32
+		}
+		friction_threshold float32
+	}
+}
+
+func (cm *CharMovement) init() {
+	*cm = CharMovement{}
+	cm.yaccel = 0.44
+	cm.stand.friction = 0.85
+	cm.stand.friction_threshold = 2.0
+	cm.crouch.friction = 0.82
+	cm.crouch.friction_threshold = 0.0
+	cm.air.gethit.groundlevel = 25.0
+	cm.air.gethit.groundrecover.ground.threshold = -20.0
+	cm.air.gethit.groundrecover.groundlevel = 10.0
+	cm.air.gethit.airrecover.threshold = -1.0
+	cm.air.gethit.airrecover.yaccel = 0.35
+	cm.air.gethit.trip.groundlevel = 15.0
+	cm.down.bounce.offset = [...]float32{0, 20}
+	cm.down.bounce.yaccel = 0.4
+	cm.down.bounce.groundlevel = 12.0
+	cm.down.gethit.offset = [...]float32{0, 15}
+	cm.down.friction_threshold = 0.05
+}
+
 type Reaction int32
 
 const (
@@ -172,8 +431,15 @@ type CharGlobalInfo struct {
 	snd                     *Snd
 	ikemenver               [3]uint16
 	mugenver                [2]uint16
+	data                    CharData
+	velocity                CharVelocity
+	movement                CharMovement
 	callFuncs               map[string]BytecodeFunction
 	hitPauseToggleFlagCount int32
+	constants               map[string]float32
+	localcoord              [2]int32
+	attackBase              int32
+	defenceBase             int32
 	canMutateStage          bool // Determines if the stage should be included in save states
 }
 
@@ -208,31 +474,36 @@ type CharSystemVar struct {
 }
 
 type Char struct {
-	name        string
-	cmd         []CommandList
-	ss          StateState
-	controller  int
-	playerNo    int // Location in sys.chars[]
-	helperIndex int // Location in sys.chars[][]
-	id          int32
-	helperId    int32
-	parentId    int32
-	keyctrl     [4]bool
-	animNo      int32
-	life        int32
-	power       int32
-	dizzyPoints int32
-	guardPoints int32
-	redLife     int32
-	localcoord  float32 // Char localcoord[0] scaled to game resolution
-	localscl    float32 // Ratio between 320 and the localcoord of the current state
-	mctime      int32
-	targets     []int32
-	pos         [3]float32
-	vel         [3]float32
-	facing      float32
-	cnsvar      map[int32]int32
-	cnsfvar     map[int32]float32
+	name           string
+	cmd            []CommandList
+	ss             StateState
+	controller     int
+	playerNo       int // Location in sys.chars[]
+	helperIndex    int // Location in sys.chars[][]
+	id             int32
+	helperId       int32
+	parentId       int32
+	keyctrl        [4]bool
+	animNo         int32
+	life           int32
+	lifeMax        int32
+	power          int32
+	powerMax       int32
+	dizzyPoints    int32
+	dizzyPointsMax int32
+	guardPoints    int32
+	guardPointsMax int32
+	redLife        int32
+	localcoord     float32 // Char localcoord[0] scaled to game resolution
+	localscl       float32 // Ratio between 320 and the localcoord of the current state
+	size           CharSize
+	mctime         int32
+	targets        []int32
+	pos            [3]float32
+	vel            [3]float32
+	facing         float32
+	cnsvar         map[int32]int32
+	cnsfvar        map[int32]float32
 	CharSystemVar
 	mapArray map[string]float32
 	preserve bool
@@ -255,6 +526,11 @@ func (c *Char) addChild(ch *Char) {
 	c.children = append(c.children, ch)
 }
 */
+
+// Return Char Global Info normally
+func (c *Char) gi() *CharGlobalInfo {
+	return &sys.cgi[c.playerNo]
+}
 
 // Only one place used this
 /*
@@ -311,6 +587,112 @@ func (c *Char) sizeBoxToClsn() [][4]float32 {
 	return [][4]float32{c.sizeBox}
 }
 */
+
+func (c *Char) initConstants() {
+	gi := c.gi()
+	gi.data.init()
+	gi.attackBase = 100
+	gi.defenceBase = 100
+
+	c.size.init()
+	gi.velocity.init()
+	gi.movement.init()
+
+	// Scale defaults to the character's own localcoord
+	coordRatio := float32(c.gi().localcoord[0]) / 320
+
+	if coordRatio != 1 {
+		// Size
+		for i := 0; i < 4; i++ {
+			c.size.standbox[i] *= coordRatio
+			c.size.crouchbox[i] *= coordRatio
+			c.size.airbox[i] *= coordRatio
+			c.size.downbox[i] *= coordRatio
+		}
+		c.size.attack.dist.width[0] *= coordRatio
+		c.size.attack.dist.width[1] *= coordRatio
+		c.size.attack.dist.height[0] *= coordRatio
+		c.size.attack.dist.height[1] *= coordRatio
+		c.size.attack.dist.depth[0] *= coordRatio
+		c.size.attack.dist.depth[1] *= coordRatio
+		c.size.proj.attack.dist.width[0] *= coordRatio
+		c.size.proj.attack.dist.width[1] *= coordRatio
+		c.size.proj.attack.dist.height[0] *= coordRatio
+		c.size.proj.attack.dist.height[1] *= coordRatio
+		c.size.proj.attack.dist.depth[0] *= coordRatio
+		c.size.proj.attack.dist.depth[1] *= coordRatio
+		c.size.head.pos[0] *= coordRatio
+		c.size.head.pos[1] *= coordRatio
+		c.size.mid.pos[0] *= coordRatio
+		c.size.mid.pos[1] *= coordRatio
+		c.size.shadowoffset *= coordRatio
+		c.size.draw.offset[0] *= coordRatio
+		c.size.draw.offset[1] *= coordRatio
+		c.size.depth[0] *= coordRatio
+		c.size.depth[1] *= coordRatio
+		c.size.attack.depth[0] *= coordRatio
+		c.size.attack.depth[1] *= coordRatio
+
+		// Velocity
+		gi.velocity.air.gethit.groundrecover[0] *= coordRatio
+		gi.velocity.air.gethit.groundrecover[1] *= coordRatio
+		gi.velocity.air.gethit.airrecover.add[0] *= coordRatio
+		gi.velocity.air.gethit.airrecover.add[1] *= coordRatio
+		gi.velocity.air.gethit.airrecover.back *= coordRatio
+		gi.velocity.air.gethit.airrecover.fwd *= coordRatio
+		gi.velocity.air.gethit.airrecover.up *= coordRatio
+		gi.velocity.air.gethit.airrecover.down *= coordRatio
+
+		gi.velocity.airjump.neu[0] *= coordRatio
+		gi.velocity.airjump.neu[1] *= coordRatio
+		gi.velocity.airjump.back *= coordRatio
+		gi.velocity.airjump.fwd *= coordRatio
+
+		gi.velocity.air.gethit.ko.add[0] *= coordRatio
+		gi.velocity.air.gethit.ko.add[1] *= coordRatio
+		gi.velocity.air.gethit.ko.ymin *= coordRatio
+		gi.velocity.ground.gethit.ko.add[0] *= coordRatio
+		gi.velocity.ground.gethit.ko.add[1] *= coordRatio
+		gi.velocity.ground.gethit.ko.ymin *= coordRatio
+
+		// Movement
+		gi.movement.airjump.height *= coordRatio
+		gi.movement.yaccel *= coordRatio
+		gi.movement.stand.friction_threshold *= coordRatio
+		gi.movement.crouch.friction_threshold *= coordRatio
+		gi.movement.air.gethit.groundlevel *= coordRatio
+		gi.movement.air.gethit.groundrecover.ground.threshold *= coordRatio
+		gi.movement.air.gethit.groundrecover.groundlevel *= coordRatio
+		gi.movement.air.gethit.airrecover.threshold *= coordRatio
+		gi.movement.air.gethit.airrecover.yaccel *= coordRatio
+		gi.movement.air.gethit.trip.groundlevel *= coordRatio
+		gi.movement.down.bounce.offset[0] *= coordRatio
+		gi.movement.down.bounce.offset[1] *= coordRatio
+		gi.movement.down.bounce.yaccel *= coordRatio
+		gi.movement.down.bounce.groundlevel *= coordRatio
+		gi.movement.down.gethit.offset[0] *= coordRatio
+		gi.movement.down.gethit.offset[1] *= coordRatio
+		gi.movement.down.friction_threshold *= coordRatio
+	}
+
+	// Init the required custom constants with default values
+	gi.constants["default.attack.lifetopowermul"] = 0.7
+	gi.constants["super.attack.lifetopowermul"] = 0
+	gi.constants["default.gethit.lifetopowermul"] = 0.6
+	gi.constants["super.gethit.lifetopowermul"] = 0.6
+	gi.constants["super.targetdefencemul"] = 1.5
+	gi.constants["default.lifetoguardpointsmul"] = 1.5
+	gi.constants["super.lifetoguardpointsmul"] = -0.33
+	gi.constants["default.lifetodizzypointsmul"] = 1.8
+	gi.constants["super.lifetodizzypointsmul"] = 0
+	gi.constants["default.lifetoredlifemul"] = 0.75
+	gi.constants["super.lifetoredlifemul"] = 0.75
+	gi.constants["default.legacygamedistancespec"] = 0
+	gi.constants["default.legacyfallyvelyaccel"] = 0
+	//gi.constants["default.ignoredefeatedenemies"] = 0
+	gi.constants["input.pauseonhitpause"] = 1
+	gi.constants["input.fbflipenemydistance"] = -1
+}
 
 // Remove player from P2 references if it becomes invalid (standby etc)
 // This function was added to selectively update every player's "P2 enemy" list instead of just clearing them,

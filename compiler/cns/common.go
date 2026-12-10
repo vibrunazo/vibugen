@@ -601,6 +601,22 @@ func (is IniSection) ReadI32(name string, out ...*int32) bool {
 	return true
 }
 
+func (is IniSection) ReadF32(name string, out ...*float32) bool {
+	str := is[name]
+	if len(str) == 0 {
+		return false
+	}
+	for i, s := range strings.Split(str, ",") {
+		if i >= len(out) {
+			break
+		}
+		if s = strings.TrimSpace(s); len(s) > 0 {
+			*out[i] = float32(Atof(s))
+		}
+	}
+	return true
+}
+
 func (is IniSection) ReadBool(name string, out ...*bool) bool {
 	str := is[name]
 	if len(str) == 0 {

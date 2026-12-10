@@ -846,11 +846,12 @@ func (l *vgLowerer) character(ch *ir.Character) (*vgCharacter, error) {
 
 // vgIRRoundTrip lifts the decoded character to the IR, writes it as JSON and reads it back, lowers that, and compares
 // the result with the compiled bytes, as the decoder's own round trip does. It returns the IR's JSON.
-func vgIRRoundTrip(states map[int32]StateBytecode, cl *CommandList, pool []string, ch *vgCharacter) ([]byte, *vgLowerStats, []string, int, error) {
+func vgIRRoundTrip(states map[int32]StateBytecode, cl *CommandList, pool []string, ch *vgCharacter, consts *ir.Constants) ([]byte, *vgLowerStats, []string, int, error) {
 	lifted, err := vgLiftCharacter(ch)
 	if err != nil {
 		return nil, nil, nil, 0, fmt.Errorf("lift: %w", err)
 	}
+	lifted.Constants = consts
 	js, err := json.Marshal(lifted)
 	if err != nil {
 		return nil, nil, nil, 0, fmt.Errorf("ir json: %w", err)

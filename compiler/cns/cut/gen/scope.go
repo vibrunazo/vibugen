@@ -231,10 +231,14 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 		}
 	}
 	var md *mugenDocs
+	var names map[string]trigName
+	var ccs []charConst
 	if mugenDir != "" {
 		md = readMugen(mugenDir)
 		splitAssertSpecial(md, specs)
-		checkSharedTrigFlags(nameOpcodes(toks, md, tflags), tflags) // before anything is written
+		names = nameOpcodes(toks, md, tflags)
+		checkSharedTrigFlags(names, tflags) // before anything is written
+		ccs = charConsts(s, names)
 	}
 
 	// the controller schema, as JSON and as Markdown
@@ -254,11 +258,9 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	}, "", " ")
 	write(filepath.Join(dir, "controllers.json"), string(js)+"\n")
 	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md))+flagMarkdown(flags)+flagSpecMarkdown(specs, ctrls)+
-		trigFlagMarkdown(tflags, ct, specs))
+		trigFlagMarkdown(tflags, ct, specs)+charConstsMarkdown(ccs))
 	fmt.Println(coverage(s, ctrls, md))
-	var names map[string]trigName
 	if md != nil {
-		names = nameOpcodes(toks, md, tflags)
 		_, family := scopeStates(md, ctrls)
 		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md, family)+spellingsMarkdown(names, specs))
 	}
@@ -274,7 +276,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	}
 	write(filepath.Join(repo, "docs", "version-rules.md"), versionMarkdown(rules, others))
 	if md != nil {
-		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags, specs, after, cmdKeys(ct), tflags)))
+		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags, specs, after, cmdKeys(ct), tflags, ccs)))
 		if err != nil {
 			panic(err)
 		}
