@@ -224,13 +224,20 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 	}
 	fmt.Fprintf(&b, "static func %s(e: Entity, _owner: CharData) -> bool:\n", fnName("state", st.No))
 	b.WriteString("\tif e.hit_pause():\n\t\treturn false\n")
+	f.writeBody(&b)
+	b.WriteString("\treturn false\n")
+	return b.String(), nil
+}
+
+// writeBody writes a function's declarations, its scratch arrays and redirect targets, and then its lines.
+func (f *fn) writeBody(b *strings.Builder) {
 	if n := f.size[true]; n > 0 {
 		b.WriteString("\t# A store into round_f32 rounds to 32 bits, as IKEMEN GO does after every float operation.\n")
-		fmt.Fprintf(&b, "\tvar round_f32 := PackedFloat32Array(%s)\n", zeros(n, "0.0"))
+		fmt.Fprintf(b, "\tvar round_f32 := PackedFloat32Array(%s)\n", zeros(n, "0.0"))
 	}
 	if n := f.size[false]; n > 0 {
 		b.WriteString("\t# A store into wrap_i32 wraps to 32 bits, as Go's int32 arithmetic does.\n")
-		fmt.Fprintf(&b, "\tvar wrap_i32 := PackedInt32Array(%s)\n", zeros(n, "0"))
+		fmt.Fprintf(b, "\tvar wrap_i32 := PackedInt32Array(%s)\n", zeros(n, "0"))
 	}
 	var targets []string
 	for t := range f.targets {
@@ -238,7 +245,7 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 	}
 	sort.Strings(targets)
 	for _, t := range targets {
-		fmt.Fprintf(&b, "\tvar %s: Entity = null\n", t)
+		fmt.Fprintf(b, "\tvar %s: Entity = null\n", t)
 	}
 	for _, l := range f.w.lines {
 		if l == "" {
@@ -247,8 +254,6 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 			b.WriteString("\t" + l + "\n")
 		}
 	}
-	b.WriteString("\treturn false\n")
-	return b.String(), nil
 }
 
 func zeros(n int, z string) string {
@@ -287,33 +292,14 @@ func (s *stateEmitter) controller(f *fn, c *ir.Controller) (refused string) {
 	if err := checkBlock(c.Block, "the controller"); err != "" {
 		return at + " " + err
 	}
-	try := func(fallback bool) (lines []string, err error) {
-		outer := f.w
-		save := f.snapshot()
-		f.w = &writer{ind: outer.ind}
-		f.leaves = 0
-		defer func() {
-			if r := recover(); r != nil {
-				switch r := r.(type) {
-				case refusal:
-					err = fmt.Errorf("%s %s: %s", at, c.Type, string(r))
-				case error:
-					err = r
-				default:
-					panic(r)
-				}
+	try := func(fallback bool) ([]string, error) {
+		return f.attempt(at+" "+c.Type, func() error {
+			s.body(f, c, fallback)
+			if !fallback && f.leaves > s.opts.MaxPaths {
+				return errFallback
 			}
-			if err != nil {
-				lines = nil
-				f.restore(save)
-			}
-			f.w = outer
-		}()
-		s.body(f, c, fallback)
-		if !fallback && f.leaves > s.opts.MaxPaths {
-			return nil, errFallback
-		}
-		return f.w.lines, nil
+			return nil
+		})
 	}
 	lines, err := try(s.opts.Fallback)
 	if errors.Is(err, errFallback) {

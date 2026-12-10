@@ -1,0 +1,691 @@
+package godot
+
+import (
+	"bufio"
+	"context"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"hash/fnv"
+	"math"
+	"math/rand"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"vibugen/compiler/cns"
+	"vibugen/compiler/ir"
+)
+
+// The four-way expression check of Milestone 1a step 4 (the lifter's second check, plan 4.1): every expression of the
+// committed fixtures and of Bola whose opcodes the interpreter ports, run on each of twenty scenarios of its
+// character by IKEMEN GO's own BytecodeExp.run on the bytes its compiler emitted (oracle/exprs, a second program over
+// the headless cut), by the runtime's interpreter on the same bytes, and by the plain and fallback forms the backend
+// writes from the IR. Each run compares the value's tag and bits and every variable the run stored.
+
+// exprDefs are the characters the check compiles: the committed fixtures and Bola.
+func exprDefs(t *testing.T) []string {
+	t.Helper()
+	defs, err := filepath.Glob(filepath.Join("..", "..", "tests", "synthetic-fixtures", "*", "*.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sort.Strings(defs)
+	return append(defs, filepath.Join("..", "..", "chars", "bola-v1.1", "bola.def"))
+}
+
+// exprsChild compiles one character in a process of its own (IKEMEN GO's compiler keeps global state) and writes its
+// IR and compiled bytes into out, as ir.json and bytecode.json. TestMain calls it when VG_EXPRS_CHILD names a .def.
+func exprsChild(def, out string) int {
+	ch, bc, err := compile(def)
+	if err == nil {
+		var b []byte
+		if b, err = json.Marshal(ch); err == nil {
+			if err = os.WriteFile(filepath.Join(out, "ir.json"), b, 0o644); err == nil {
+				err = os.WriteFile(filepath.Join(out, "bytecode.json"), bc, 0o644)
+			}
+		}
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	return 0
+}
+
+func compileChild(t *testing.T, def string) (*ir.Character, *bcChar, error) {
+	t.Helper()
+	out := t.TempDir()
+	cmd := exec.Command(os.Args[0], "-test.run=^$")
+	cmd.Env = append(os.Environ(), "VG_EXPRS_CHILD="+def, "VG_EXPRS_OUT="+out)
+	if log, err := cmd.CombinedOutput(); err != nil {
+		return nil, nil, fmt.Errorf("%v: %s", err, strings.TrimSpace(string(log)))
+	}
+	var ch ir.Character
+	var bc bcChar
+	for _, r := range []struct {
+		file string
+		v    any
+	}{{"ir.json", &ch}, {"bytecode.json", &bc}} {
+		b, err := os.ReadFile(filepath.Join(out, r.file))
+		if err != nil {
+			return nil, nil, err
+		}
+		if err := json.Unmarshal(b, r.v); err != nil {
+			return nil, nil, err
+		}
+	}
+	return &ch, &bc, nil
+}
+
+// The compiled bytes as cns.Result.Bytecode writes them (compiler/cns/vg_bytecode.go).
+type bcBlock struct {
+	Trigger    string   `json:"trigger"`
+	TriggerOps []string `json:"trigger_ops"`
+}
+
+type bcCtrl struct {
+	bcBlock
+	Type     string     `json:"type"`
+	Params   string     `json:"params"`
+	ParamOps [][]string `json:"param_ops"`
+}
+
+type bcState struct {
+	No          int32      `json:"no"`
+	Statedef    string     `json:"statedef"`
+	StatedefOps [][]string `json:"statedef_ops"`
+	Block       bcBlock    `json:"block"`
+	Controllers []bcCtrl   `json:"controllers"`
+	Origin      string     `json:"origin"`
+}
+
+type bcChar struct {
+	MugenVersion  [2]uint16 `json:"mugenversion"`
+	IkemenVersion [3]uint16 `json:"ikemenversion"`
+	States        []bcState `json:"states"`
+}
+
+// expr is one expression of a character: its bytes as IKEMEN GO compiled them, the IR node they lift to, and the
+// opcode and shape names the lifter read in them.
+type expr struct {
+	key   string
+	bytes []byte
+	node  *ir.Node
+	ops   []string
+}
+
+// unpack reads a packed parameter list as StateControllerBase.run walks it: id, count, each value's length and bytes.
+func unpack(b []byte) (ids []byte, values [][][]byte, err error) {
+	for i := 0; i < len(b); {
+		if i+2 > len(b) {
+			return nil, nil, fmt.Errorf("a parameter list cut short at %d", i)
+		}
+		id, n := b[i], int(b[i+1])
+		i += 2
+		var vs [][]byte
+		for m := 0; m < n; m++ {
+			if i+4 > len(b) {
+				return nil, nil, fmt.Errorf("a value cut short at %d", i)
+			}
+			l := int(int32(binary.LittleEndian.Uint32(b[i:])))
+			i += 4
+			if l < 0 || i+l > len(b) {
+				return nil, nil, fmt.Errorf("a value of length %d at %d", l, i)
+			}
+			vs = append(vs, b[i:i+l])
+			i += l
+		}
+		ids, values = append(ids, id), append(values, vs)
+	}
+	return ids, values, nil
+}
+
+// joinExprs pairs each expression's bytes with its IR node, by position: the state's trigger, its Statedef's
+// values, and each controller's trigger and values. The IR keeps the parameters in the order they are packed (its
+// round trip compares the bytes); a parameter's id is also checked against its name where the controller's id table
+// holds the name (a Projectile's afterimage.time, a CNS key, is not in it).
+func joinExprs(ch *ir.Character, bc *bcChar) ([]expr, error) {
+	var irStates []*ir.State
+	for i := range ch.States {
+		if ch.States[i].Origin == "character" {
+			irStates = append(irStates, &ch.States[i])
+		}
+	}
+	var bcStates []*bcState
+	for i := range bc.States {
+		if bc.States[i].Origin == "character" {
+			bcStates = append(bcStates, &bc.States[i])
+		}
+	}
+	if len(irStates) != len(bcStates) {
+		return nil, fmt.Errorf("%d states in the IR, %d in the bytes", len(irStates), len(bcStates))
+	}
+	var out []expr
+	trigger := func(key, b64 string, ops []string, n *ir.Node) error {
+		if (b64 == "") != (n == nil) {
+			return fmt.Errorf("%s: a trigger in one form only", key)
+		}
+		if n == nil {
+			return nil
+		}
+		b, err := base64.StdEncoding.DecodeString(b64)
+		if err != nil {
+			return err
+		}
+		out = append(out, expr{key, b, n, ops})
+		return nil
+	}
+	params := func(key, goType, b64 string, ops [][]string, ps []ir.Param) error {
+		b, err := base64.StdEncoding.DecodeString(b64)
+		if err != nil {
+			return err
+		}
+		ids, values, err := unpack(b)
+		if err != nil {
+			return fmt.Errorf("%s: %v", key, err)
+		}
+		if len(ids) != len(ps) {
+			return fmt.Errorf("%s: %d parameters in the bytes, %d in the IR", key, len(ids), len(ps))
+		}
+		names := cns.ParamIDs(goType)
+		k := 0
+		for i, p := range ps {
+			if id, ok := names[p.Name]; ok && id != ids[i] {
+				return fmt.Errorf("%s: parameter %d is %q in the IR and id %d in the bytes", key, i, p.Name, ids[i])
+			}
+			if len(values[i]) != len(p.Values) {
+				return fmt.Errorf("%s %s: %d values in the bytes, %d in the IR", key, p.Name, len(values[i]), len(p.Values))
+			}
+			for m, v := range p.Values {
+				if k >= len(ops) {
+					return fmt.Errorf("%s: fewer op lists than values", key)
+				}
+				if v.Expr != nil {
+					out = append(out, expr{fmt.Sprintf("%s %s.%d", key, p.Name, m), values[i][m], v.Expr, ops[k]})
+				}
+				k++
+			}
+		}
+		if k != len(ops) {
+			return fmt.Errorf("%s: %d op lists for %d values", key, len(ops), k)
+		}
+		return nil
+	}
+	for i, st := range irStates {
+		bs := bcStates[i]
+		if st.No != bs.No || len(st.Controllers) != len(bs.Controllers) {
+			return nil, fmt.Errorf("state %d: does not match the bytes' state %d", st.No, bs.No)
+		}
+		key := fmt.Sprintf("state %d", st.No)
+		if err := trigger(key+" trigger", bs.Block.Trigger, bs.Block.TriggerOps, st.Block.Trigger); err != nil {
+			return nil, err
+		}
+		if err := params(key+" statedef", "stateDef", bs.Statedef, bs.StatedefOps, st.Def); err != nil {
+			return nil, err
+		}
+		for j := range st.Controllers {
+			c, bctl := &st.Controllers[j], &bs.Controllers[j]
+			ck := fmt.Sprintf("%s %s:%d", key, filepath.Base(c.File), c.Line)
+			if err := trigger(ck+" trigger", bctl.Trigger, bctl.TriggerOps, c.Trigger); err != nil {
+				return nil, err
+			}
+			if bctl.Type == "null" {
+				continue
+			}
+			if err := params(ck, bctl.Type, bctl.Params, bctl.ParamOps, c.Params); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return out, nil
+}
+
+// portedOps are the lifter's names the interpreter runs: every opcode exp.gd dispatches on, and the shapes the lifter
+// builds out of jumps it ports (jsf8, its hole and nordrun are not ported).
+func portedOps(t *testing.T) map[string]bool {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(runtimeSrc, "vm", "exp.gd"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := map[string]bool{"and_then": true, "or_else": true, "cond": true}
+	for _, s := range regexp.MustCompile(`Op\.OC_(\w+)[,:]`).FindAllStringSubmatch(string(b), -1) {
+		m[s[1]] = true
+	}
+	return m
+}
+
+var literalOps = map[string]bool{"int8": true, "int": true, "int64": true, "float": true}
+
+// varsRead gives the constant indices an expression reads, by map.
+func varsRead(n *ir.Node, out map[string]map[int32]bool) {
+	if n == nil {
+		return
+	}
+	m := map[string]string{"Var": "vars", "FVar": "fvars", "SysVar": "sysvars", "SysFVar": "sysfvars"}[n.Kind]
+	if m != "" && len(n.Kids) == 1 && n.Kids[0].Kind == "Int" {
+		out[m][int32(n.Kids[0].Int)] = true
+	}
+	for _, k := range n.Kids {
+		varsRead(k, out)
+	}
+	varsRead(n.Body, out)
+}
+
+// The scenarios, in IKEMEN GO's terms (oracle/exprs/vg_exprs.go): teamside 0 or 1, floats as their 32 bits.
+type xPlayer struct {
+	Slot       int              `json:"slot"`
+	TeamSide   int              `json:"teamside"`
+	Life       int32            `json:"life"`
+	VelX       uint32           `json:"vel_x"`
+	StateNo    int32            `json:"stateno"`
+	LocalCoord int32            `json:"localcoord"`
+	Vars       map[int32]int32  `json:"vars"`
+	FVars      map[int32]uint32 `json:"fvars"`
+	SysVars    map[int32]int32  `json:"sysvars"`
+	SysFVars   map[int32]uint32 `json:"sysfvars"`
+	DataLife   int32            `json:"data_life"`
+	DefenceMul uint32           `json:"defence_mul"`
+}
+
+type xScenario struct {
+	RoundState int32     `json:"roundstate"`
+	Runner     int       `json:"runner"`
+	Players    []xPlayer `json:"players"`
+}
+
+var (
+	edgeInts   = []int32{0, 1, -1, 2, 7, 100, math.MaxInt32, math.MinInt32, 1<<24 + 1, -(1<<24 + 1)}
+	edgeFloats = []float32{0, float32(math.Copysign(0, -1)), 1, -1, 0.5, -2.25, 3, 1e30, -1e30, 1e-30, 16777216,
+		16777218, 0.1, float32(math.Pi)}
+)
+
+// scenarios makes n scenarios for one character, seeded by its name: the round state, which player runs, 0, 1 or 2
+// enemies (one of them at localcoord 640 in some), and edge or random values for each player's life, velocity, state
+// and the variables the character's expressions read.
+func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
+	h := fnv.New64a()
+	h.Write([]byte(name))
+	r := rand.New(rand.NewSource(int64(h.Sum64())))
+	pickI := func() int32 {
+		if r.Intn(2) == 0 {
+			return edgeInts[r.Intn(len(edgeInts))]
+		}
+		return int32(r.Intn(2001) - 1000)
+	}
+	pickF := func() uint32 {
+		if r.Intn(2) == 0 {
+			return math.Float32bits(edgeFloats[r.Intn(len(edgeFloats))])
+		}
+		return math.Float32bits(float32(r.NormFloat64() * 10))
+	}
+	idx := func(m string) []int32 {
+		var ks []int32
+		for k := range read[m] {
+			ks = append(ks, k)
+		}
+		sort.Slice(ks, func(i, j int) bool { return ks[i] < ks[j] })
+		return ks
+	}
+	var out []xScenario
+	for i := 0; i < n; i++ {
+		s := xScenario{RoundState: int32(i % 5), Runner: (i / 3) % 2}
+		enemies := i % 3
+		// team 0 is slots 0 and 2, team 1 slots 1 and 3; the runner's enemies are the other team's
+		slots := []int{s.Runner}
+		other := []int{1 - s.Runner, 3 - s.Runner}
+		slots = append(slots, other[:enemies]...)
+		if r.Intn(4) == 0 {
+			slots = append(slots, s.Runner+2) // a partner, never an enemy
+		}
+		sort.Ints(slots)
+		for _, slot := range slots {
+			p := xPlayer{Slot: slot, TeamSide: slot % 2, Life: pickI(), VelX: pickF(), StateNo: pickI(), LocalCoord: 320,
+				Vars: map[int32]int32{}, FVars: map[int32]uint32{}, SysVars: map[int32]int32{}, SysFVars: map[int32]uint32{},
+				DataLife: pickI(), DefenceMul: math.Float32bits([]float32{1, 2, 0.5, 1.5}[r.Intn(4)])}
+			if slot%2 != s.Runner%2 && i%4 == 3 {
+				p.LocalCoord = 640
+			}
+			for _, k := range idx("vars") {
+				if r.Intn(5) != 0 {
+					p.Vars[k] = pickI()
+				}
+			}
+			for _, k := range idx("sysvars") {
+				if r.Intn(5) != 0 {
+					p.SysVars[k] = pickI()
+				}
+			}
+			for _, k := range idx("fvars") {
+				if r.Intn(5) != 0 {
+					p.FVars[k] = pickF()
+				}
+			}
+			for _, k := range idx("sysfvars") {
+				if r.Intn(5) != 0 {
+					p.SysFVars[k] = pickF()
+				}
+			}
+			s.Players = append(s.Players, p)
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+type xExpr struct {
+	Key   string `json:"key"`
+	Char  int    `json:"char"`
+	Fn    int    `json:"fn"`
+	Bytes string `json:"bytes"`
+}
+
+type xChar struct {
+	Name          string    `json:"name"`
+	MugenVersion  [2]uint16 `json:"mugenversion"`
+	IkemenVersion [3]uint16 `json:"ikemenversion"`
+}
+
+// readRuns reads a results file: each run's line, by expression and scenario.
+func readRuns(t *testing.T, path string) map[[2]int]string {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	out := map[[2]int]string{}
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 1<<20), 1<<20)
+	for sc.Scan() {
+		var ei, si int
+		l := strings.TrimRight(sc.Text(), "\r")
+		if _, err := fmt.Sscanf(l, "%d %d", &ei, &si); err != nil {
+			t.Fatalf("%s: %q", path, l)
+		}
+		out[[2]int{ei, si}] = strings.SplitN(l, " ", 3)[2]
+	}
+	return out
+}
+
+// sameRun compares two runs' lines: the same tag, bits and stores, except that an undefined value's bits are not
+// compared (IKEMEN GO reads none of them).
+func sameRun(a, b string) bool {
+	if a == b {
+		return true
+	}
+	fa, fb := strings.Fields(a), strings.Fields(b)
+	if len(fa) < 2 || len(fb) < 2 || fa[0] != "4" || fb[0] != "4" {
+		return false
+	}
+	return strings.Join(fa[2:], " ") == strings.Join(fb[2:], " ")
+}
+
+// fourWay is the check's input, made once: the expressions and scenarios as both sides read them, the generated
+// functions, which form each expression took, and IKEMEN GO's runs.
+type fourWay struct {
+	dir, exprsPath, scsPath string
+	files                   map[string][]byte
+	xs                      []xExpr
+	scs                     [][]xScenario
+	forms                   []ExprForm
+	ikemen                  map[[2]int]string
+}
+
+func prepareFourWay(t *testing.T, driver string) *fourWay {
+	t.Helper()
+	ported := portedOps(t)
+	fw := &fourWay{dir: t.TempDir(), files: map[string][]byte{}}
+	var chars []xChar
+	for _, def := range exprDefs(t) {
+		name := strings.TrimSuffix(filepath.Base(def), ".def")
+		ch, bc, err := compileChild(t, def)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		all, err := joinExprs(ch, bc)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		var literal int
+		missing := map[string]int{}
+		var nodes []*ir.Node
+		read := map[string]map[int32]bool{"vars": {}, "fvars": {}, "sysvars": {}, "sysfvars": {}}
+		ci := len(chars)
+		for _, x := range all {
+			lit, ok := true, true
+			for _, op := range x.ops {
+				lit = lit && literalOps[op]
+				if !ported[op] {
+					ok = false
+					missing[op]++
+				}
+			}
+			switch {
+			case lit:
+				literal++
+			case ok:
+				fw.xs = append(fw.xs, xExpr{Key: name + " " + x.key, Char: ci, Fn: len(nodes),
+					Bytes: base64.StdEncoding.EncodeToString(x.bytes)})
+				nodes = append(nodes, x.node)
+				varsRead(x.node, read)
+			}
+		}
+		oldPow := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0 && ch.MugenVersion[0] != 1
+		plain, fs, why, err := ExprFuncs(nodes, oldPow, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fallback, _, _, err := ExprFuncs(nodes, oldPow, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fw.files[fmt.Sprintf("exprs/c%d_plain.gd", ci)] = plain
+		fw.files[fmt.Sprintf("exprs/c%d_fallback.gd", ci)] = fallback
+		fw.forms = append(fw.forms, fs...)
+		count := map[ExprForm]int{}
+		for i, f := range fs {
+			count[f]++
+			if f == ExprRefused {
+				t.Logf("%s: the backend refuses %s: %s", name, fw.xs[len(fw.xs)-len(fs)+i].Key, why[i])
+			}
+		}
+		var miss []string
+		for op, n := range missing {
+			miss = append(miss, fmt.Sprintf("%s %d", op, n))
+		}
+		sort.Strings(miss)
+		t.Logf("%s: %d expressions, %d literals, %d with an opcode not ported (%s), %d checked: plain %d, fallback %d, refused %d",
+			name, len(all), literal, len(all)-literal-len(nodes), strings.Join(miss, ", "), len(nodes),
+			count[ExprPlain], count[ExprFallback], count[ExprRefused])
+		chars = append(chars, xChar{name, bc.MugenVersion, bc.IkemenVersion})
+		fw.scs = append(fw.scs, scenarios(name, read, 20))
+	}
+	write := func(file string, v any) string {
+		b, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := filepath.Join(fw.dir, file)
+		if err := os.WriteFile(p, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	fw.exprsPath = write("exprs.json", map[string]any{"chars": chars, "exprs": fw.xs})
+	fw.scsPath = write("scenarios.json", fw.scs)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	out := filepath.Join(fw.dir, "ikemen.out")
+	if log, err := exec.CommandContext(ctx, driver, fw.exprsPath, fw.scsPath, out).CombinedOutput(); err != nil {
+		t.Fatalf("the driver: %v\n%s", err, log)
+	}
+	fw.ikemen = readRuns(t, out)
+	b, err := os.ReadFile(filepath.Join(harnessSrc, "exprs_run.gd"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fw.files["harness/exprs_run.gd"] = b
+	return fw
+}
+
+// godotArms runs the three Godot arms on files (fw.files, or a planted copy) and gives each arm's differences from
+// IKEMEN GO, leaving out, in the plain and fallback arms, the expressions the backend refuses; and how many runs that
+// leaves out.
+func (fw *fourWay) godotArms(t *testing.T, godot string, files map[string][]byte) (map[string][]string, int) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	out := filepath.Join(t.TempDir(), "godot")
+	log, err := exec.CommandContext(ctx, godot, "--headless", "--quit-after", "2", "--path", project(t, files), "-s",
+		"harness/exprs_run.gd", "--", fw.exprsPath, fw.scsPath, out).CombinedOutput()
+	if err != nil || strings.Contains(string(log), "SCRIPT ERROR") || strings.Contains(string(log), "Parse Error") {
+		return map[string][]string{"godot": {fmt.Sprintf("Godot: %v\n%s", err, tail(string(log), 40))}}, 0
+	}
+	diffs, refused := map[string][]string{}, 0
+	for _, arm := range []string{"interpreter", "plain", "fallback"} {
+		got := readRuns(t, out+"."+arm)
+		for k, want := range fw.ikemen {
+			if arm != "interpreter" && fw.forms[k[0]] == ExprRefused {
+				if arm == "plain" {
+					refused++
+				}
+				continue
+			}
+			if g, ok := got[k]; !ok || !sameRun(want, g) {
+				diffs[arm] = append(diffs[arm], fmt.Sprintf("%s scenario %d: IKEMEN GO %q, %s %q", fw.xs[k[0]].Key, k[1], want, arm, g))
+			}
+		}
+		sort.Strings(diffs[arm])
+	}
+	return diffs, refused
+}
+
+// TestExprsFourWay runs the check, then plants one error at a time in each arm and in the Godot side's set-up of the
+// scenarios, and requires the check to catch each. It needs GODOT and VG_EXPRS_DRIVER, the driver
+// oracle/exprs/build.sh builds.
+func TestExprsFourWay(t *testing.T) {
+	godot := godotBin(t)
+	driver := os.Getenv("VG_EXPRS_DRIVER")
+	if driver == "" {
+		skipOrFail(t, "VG_EXPRS_DRIVER is not set: the check needs the expression driver oracle/exprs/build.sh builds")
+	}
+	fw := prepareFourWay(t, driver)
+	var bad []string
+	for k, l := range fw.ikemen {
+		if strings.HasPrefix(l, "PANIC") || strings.HasPrefix(l, "STACK") {
+			bad = append(bad, fmt.Sprintf("%s scenario %d: %s", fw.xs[k[0]].Key, k[1], l))
+		}
+	}
+	sort.Strings(bad)
+	for i, b := range bad {
+		if i == 10 {
+			t.Errorf("... and %d more", len(bad)-10)
+			break
+		}
+		t.Errorf("IKEMEN GO's run: %s", b)
+	}
+	// how many expressions give one result on every scenario: those the scenarios could not tell apart
+	constant := 0
+	for ei := range fw.xs {
+		first, same := fw.ikemen[[2]int{ei, 0}], true
+		for si := 1; si < len(fw.scs[fw.xs[ei].Char]); si++ {
+			same = same && fw.ikemen[[2]int{ei, si}] == first
+		}
+		if same {
+			constant++
+		}
+	}
+	t.Logf("%d expressions on %d runs; %d of them give one result on every scenario", len(fw.xs), len(fw.ikemen), constant)
+	diffs, refused := fw.godotArms(t, godot, fw.files)
+	t.Logf("left out of the plain and fallback arms: %d runs of the expressions the backend refuses", refused)
+	for _, arm := range []string{"godot", "interpreter", "plain", "fallback"} {
+		if arm != "godot" {
+			t.Logf("%s: %d runs differ", arm, len(diffs[arm]))
+		}
+		for i, d := range diffs[arm] {
+			if i == 15 {
+				t.Errorf("... and %d more", len(diffs[arm])-15)
+				break
+			}
+			t.Error(d)
+		}
+	}
+
+	read := func(p string) string {
+		if b, ok := fw.files[p]; ok {
+			return string(b)
+		}
+		b, err := os.ReadFile(filepath.Join(runtimeSrc, filepath.FromSlash(strings.TrimPrefix(p, "vibugen_runtime/"))))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	plants := []struct {
+		name, arm, glob, old, new string
+	}{
+		{"the interpreter reads IKEMEN GO's raw teamside", "interpreter", "vibugen_runtime/vm/exp.gd",
+			"push_i(c.team_side) #", "push_i(c.team_side - 1) #"},
+		{"the plain form reads life plus 1", "plain", "exprs/c*_plain.gd", "e.life", "(e.life + 1)"},
+		{"the fallback form reads life plus 1", "fallback", "exprs/c*_fallback.gd", "e.life", "(e.life + 1)"},
+		{"the set-up ignores localcoord 640", "interpreter", "harness/exprs_run.gd",
+			`e.local_scale = Support.f32(320.0 / float(int(p["localcoord"])))`, "e.local_scale = 1.0"},
+		{"the set-up reads defence_mul as the trigger's value", "interpreter", "harness/exprs_run.gd",
+			`Support.f32(1.0 / _f32(int(p["defence_mul"])))`, `_f32(int(p["defence_mul"]))`},
+	}
+	for _, p := range plants {
+		t.Run("plant: "+p.name, func(t *testing.T) {
+			files := map[string][]byte{}
+			for k, v := range fw.files {
+				files[k] = v
+			}
+			var paths []string
+			if strings.Contains(p.glob, "*") {
+				for k := range fw.files {
+					if ok, _ := filepath.Match(p.glob, k); ok {
+						paths = append(paths, k)
+					}
+				}
+			} else {
+				paths = []string{p.glob}
+			}
+			n := 0
+			for _, path := range paths {
+				text := read(path)
+				n += strings.Count(text, p.old)
+				files[path] = []byte(strings.ReplaceAll(text, p.old, p.new))
+			}
+			if n == 0 {
+				t.Fatalf("%s: the text to change does not occur", p.glob)
+			}
+			diffs, _ := fw.godotArms(t, godot, files)
+			if len(diffs["godot"]) > 0 {
+				t.Logf("caught: %s", strings.SplitN(diffs["godot"][0], "\n", 2)[0])
+				return
+			}
+			if len(diffs[p.arm]) == 0 {
+				t.Errorf("planted %q, and the %s arm passed", p.name, p.arm)
+				return
+			}
+			t.Logf("caught: %d runs differ in the %s arm; first: %s", len(diffs[p.arm]), p.arm, diffs[p.arm][0])
+		})
+	}
+}
+
+func tail(s string, n int) string {
+	l := strings.Split(s, "\n")
+	if len(l) > n {
+		l = l[len(l)-n:]
+	}
+	return strings.Join(l, "\n")
+}

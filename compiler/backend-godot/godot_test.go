@@ -27,6 +27,9 @@ var (
 )
 
 func TestMain(m *testing.M) {
+	if def := os.Getenv("VG_EXPRS_CHILD"); def != "" { // a child of TestExprsFourWay
+		os.Exit(exprsChild(def, os.Getenv("VG_EXPRS_OUT")))
+	}
 	opsIR, opsBC, opsErr = compile(filepath.Join("..", "..", "tests", "synthetic-fixtures", "ops", "ops.def"))
 	os.Exit(m.Run())
 }

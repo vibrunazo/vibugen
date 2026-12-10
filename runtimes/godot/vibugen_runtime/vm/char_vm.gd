@@ -34,7 +34,7 @@ static func states_from(path: String) -> Dictionary:
 				children.append({"type": c["type"], "params": Controllers.parse_params(_bytes(c["params"]))})
 			ctrls.append(_block(c, children))
 		var no := int(s["no"])
-		var state := {"no": no, "old_pow": old_pow, "block": _block(s["block"], ctrls), "counters": [],
+		var state := {"no": no, "old_pow": old_pow, "block": _block(s["block"], ctrls), "counters": {},
 			"counter_count": int(s["persist_counters"])}
 		var run := Block.run_state.bind(state)
 		if no < 0:

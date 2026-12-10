@@ -12,13 +12,18 @@ const MAX_INT32 := 2147483647
 
 
 # StateBytecode.run (bytecode.go 15558-15571), with the state's persistence counters (ctrlsps). A negative state's
-# counters belong to its compiled state, so every entity that runs it shares them, as in IKEMEN GO, where the state map
-# hands out copies of one StateBytecode that share one slice. The current state's are the entity's (c.ss.sb's copy),
-# which a change of state empties (state_runner.state_change_1): make([]int32, n) is n zeros, and run_state grows the
-# array with zeros to the state's count.
+# counters belong to the player's compiled state (sys.cgi[pn].states): IKEMEN GO compiles a character once per player
+# slot, and the state map hands out copies of one StateBytecode that share one slice, so a player and its helpers
+# share them and another player does not. That is read, not run: ops has persistent 1 only. The current state's are the
+# entity's (c.ss.sb's copy), which a change of state empties (state_runner.state_change_1): make([]int32, n) is n
+# zeros, and run_state grows the array with zeros to the state's count.
 static func run_state(e: Entity, _owner: CharData, state: Dictionary) -> bool:
 	Exp.old_pow = state["old_pow"] # sys.workingState = sb
-	var ps: Array = state["counters"] if state["no"] < 0 else e.persist_counters
+	var ps: Array
+	if state["no"] < 0:
+		ps = state["counters"].get_or_add(e.player_no, [])
+	else:
+		ps = e.persist_counters
 	if ps.size() < state["counter_count"]:
 		var n := ps.size()
 		ps.resize(state["counter_count"])

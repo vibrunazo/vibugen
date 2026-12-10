@@ -239,6 +239,36 @@ func owns(vs ...val) []slot {
 	return out
 }
 
+// attempt writes body's lines into a writer of their own, at the current indentation, and gives them, or the refusal
+// or error that stopped it (at names where), leaving f as it was before.
+func (f *fn) attempt(at string, body func() error) (lines []string, err error) {
+	outer := f.w
+	save := f.snapshot()
+	f.w = &writer{ind: outer.ind}
+	f.leaves = 0
+	defer func() {
+		if r := recover(); r != nil {
+			switch r := r.(type) {
+			case refusal:
+				err = fmt.Errorf("%s: %s", at, string(r))
+			case error:
+				err = r
+			default:
+				panic(r)
+			}
+		}
+		if err != nil {
+			lines = nil
+			f.restore(save)
+		}
+		f.w = outer
+	}()
+	if err := body(); err != nil {
+		return nil, err
+	}
+	return f.w.lines, nil
+}
+
 // split writes "if cond:" with t in its branch and e in the else branch, each from the same scratch state.
 func (f *fn) split(cond string, t, e func()) {
 	save := map[bool][]bool{true: append([]bool(nil), f.used[true]...), false: append([]bool(nil), f.used[false]...)}

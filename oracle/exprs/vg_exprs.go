@@ -1,0 +1,226 @@
+//go:build vgexprs
+
+// The expression driver of Milestone 1a step 4: IKEMEN GO's own BytecodeExp.run on the expressions its compiler
+// emitted, each run from a fresh copy of each scenario. Written for vibugen (MIT No Attribution); the code it calls is
+// IKEMEN GO's, in the headless cut (spikes/s2). build.sh builds it into a copy of the cut as a second program,
+// exprs.exe: init runs the driver and exits before main, so the trace binary, headless.exe, is never rebuilt.
+//
+//	exprs.exe <exprs.json> <scenarios.json> <out>
+//
+// scenarios.json holds each character's scenarios, in the order of exprs.json's characters. Each line of out is one
+// run: the expression's index, the scenario's, the value's tag and its 64 bits, then each
+// variable the run stored, as player slot, map and index = value (a float as its 32 bits).
+
+package main
+
+import (
+	"bufio"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"sort"
+	"strings"
+)
+
+type vgXChar struct {
+	MugenVersion  [2]uint16 `json:"mugenversion"`
+	IkemenVersion [3]uint16 `json:"ikemenversion"`
+}
+
+type vgXExpr struct {
+	Key   string `json:"key"`
+	Char  int    `json:"char"`
+	Bytes string `json:"bytes"`
+}
+
+type vgXFile struct {
+	Chars []vgXChar `json:"chars"`
+	Exprs []vgXExpr `json:"exprs"`
+}
+
+// vgXPlayer is one player of a scenario, in IKEMEN GO's own terms: teamside 0 or 1, floats as their 32 bits.
+type vgXPlayer struct {
+	Slot       int              `json:"slot"`
+	TeamSide   int              `json:"teamside"`
+	Life       int32            `json:"life"`
+	VelX       uint32           `json:"vel_x"`
+	StateNo    int32            `json:"stateno"`
+	LocalCoord int32            `json:"localcoord"`
+	Vars       map[int32]int32  `json:"vars"`
+	FVars      map[int32]uint32 `json:"fvars"`
+	SysVars    map[int32]int32  `json:"sysvars"`
+	SysFVars   map[int32]uint32 `json:"sysfvars"`
+	DataLife   int32            `json:"data_life"`
+	DefenceMul uint32           `json:"defence_mul"` // data.fall.defence_mul as IKEMEN GO holds it
+}
+
+type vgXScenario struct {
+	RoundState int32       `json:"roundstate"`
+	Runner     int         `json:"runner"` // the slot of the player that runs the expression
+	Players    []vgXPlayer `json:"players"`
+}
+
+func init() {
+	if len(os.Args) != 4 {
+		fmt.Fprintln(os.Stderr, "usage: exprs <exprs.json> <scenarios.json> <out>")
+		os.Exit(2)
+	}
+	if err := vgExprs(os.Args[1], os.Args[2], os.Args[3]); err != nil {
+		fmt.Fprintln(os.Stderr, "exprs:", err)
+		os.Exit(1)
+	}
+	os.Exit(0)
+}
+
+func vgExprs(exprsPath, scenariosPath, outPath string) error {
+	var xf vgXFile
+	var scs [][]vgXScenario // by character
+	for _, r := range []struct {
+		path string
+		v    any
+	}{{exprsPath, &xf}, {scenariosPath, &scs}} {
+		b, err := os.ReadFile(r.path)
+		if err != nil {
+			return err
+		}
+		if err := json.Unmarshal(b, r.v); err != nil {
+			return fmt.Errorf("%s: %v", r.path, err)
+		}
+	}
+	f, err := os.Create(outPath)
+	if err != nil {
+		return err
+	}
+	w := bufio.NewWriter(f)
+	sys.ignoreMostErrors = true // an invalid logarithm and the like print nothing
+	for ei, x := range xf.Exprs {
+		raw, err := base64.StdEncoding.DecodeString(x.Bytes)
+		if err != nil {
+			return fmt.Errorf("%s: %v", x.Key, err)
+		}
+		be := make(BytecodeExp, len(raw))
+		for i, op := range raw {
+			be[i] = OpCode(op)
+		}
+		for si := range scs[x.Char] {
+			fmt.Fprintf(w, "%d %d %s\n", ei, si, vgXRun(be, &scs[x.Char][si], xf.Chars[x.Char]))
+		}
+	}
+	if err := w.Flush(); err != nil {
+		return err
+	}
+	return f.Close()
+}
+
+// vgXRun sets the scenario up and runs be as its runner, as StateBlock.Run sets the working character and
+// StateBytecode.run the working state.
+func vgXRun(be BytecodeExp, s *vgXScenario, ch vgXChar) (out string) {
+	runner := vgXSetUp(s, ch)
+	sys.bcStack = sys.bcStack[:0]
+	defer func() {
+		if r := recover(); r != nil {
+			out = "PANIC " + strings.ReplaceAll(fmt.Sprint(r), "\n", " ")
+		}
+	}()
+	v := be.run(runner)
+	if n := len(sys.bcStack); n != 0 {
+		return fmt.Sprintf("STACK %d", n)
+	}
+	return fmt.Sprintf("%d %016x%s", v.vtype, math.Float64bits(v.value), vgXStores(s))
+}
+
+func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
+	for i := range sys.chars {
+		sys.chars[i] = nil
+	}
+	var runner *Char
+	for _, p := range s.Players {
+		c := newChar(p.Slot, 0)
+		c.id = int32(p.Slot)
+		c.teamside = p.TeamSide
+		c.life = p.Life
+		c.vel[0] = math.Float32frombits(p.VelX)
+		c.ss.no = p.StateNo
+		c.localscl = 320 / float32(p.LocalCoord)
+		for k, v := range p.Vars {
+			c.cnsvar[k] = v
+		}
+		for k, v := range p.FVars {
+			c.cnsfvar[k] = math.Float32frombits(v)
+		}
+		for k, v := range p.SysVars {
+			c.cnssysvar[k] = v
+		}
+		for k, v := range p.SysFVars {
+			c.cnssysfvar[k] = math.Float32frombits(v)
+		}
+		gi := &sys.cgi[p.Slot]
+		gi.mugenver, gi.ikemenver = ch.MugenVersion, ch.IkemenVersion
+		gi.data.life = p.DataLife
+		gi.data.fall.defence_mul = math.Float32frombits(p.DefenceMul)
+		sys.chars[p.Slot] = []*Char{c}
+		if p.Slot == s.Runner {
+			runner = c
+		}
+	}
+	// roundState() reads these (system.go 1646-1661)
+	sys.postMatchFlg, sys.finishType, sys.intro = false, FT_NotYet, 0
+	if sys.fightScreen.round == nil { // no fight screen is loaded
+		sys.fightScreen.round = &FightScreenRound{}
+	}
+	sys.fightScreen.round.ctrl_time, sys.fightScreen.round.over_waittime = 30, 45
+	switch s.RoundState {
+	case 0:
+		sys.postMatchFlg = true
+	case 1:
+		sys.intro = 1
+	case 3:
+		sys.intro, sys.finishType = -1, FT_KO
+	case 4:
+		sys.intro, sys.finishType = -100, FT_KO
+	}
+	if got := sys.roundState(); got != s.RoundState {
+		panic(fmt.Sprintf("the scenario's round state %d set up as %d", s.RoundState, got))
+	}
+	sys.workingState = &StateBytecode{playerNo: s.Runner}
+	sys.workingChar = runner
+	return runner
+}
+
+// vgXStores lists the variables whose value differs from the scenario's, in slot, map and index order.
+func vgXStores(s *vgXScenario) string {
+	var b strings.Builder
+	for _, p := range s.Players {
+		c := sys.chars[p.Slot][0]
+		ints := func(name string, now, was map[int32]int32) {
+			for _, k := range vgXKeys(now) {
+				if w, ok := was[k]; !ok || w != now[k] {
+					fmt.Fprintf(&b, " %d.%s[%d]=%d", p.Slot, name, k, now[k])
+				}
+			}
+		}
+		floats := func(name string, now map[int32]float32, was map[int32]uint32) {
+			for _, k := range vgXKeys(now) {
+				if w, ok := was[k]; !ok || w != math.Float32bits(now[k]) {
+					fmt.Fprintf(&b, " %d.%s[%d]=f:%08x", p.Slot, name, k, math.Float32bits(now[k]))
+				}
+			}
+		}
+		ints("vars", c.cnsvar, p.Vars)
+		floats("fvars", c.cnsfvar, p.FVars)
+		ints("sysvars", c.cnssysvar, p.SysVars)
+		floats("sysfvars", c.cnssysfvar, p.SysFVars)
+	}
+	return b.String()
+}
+
+func vgXKeys[V any](m map[int32]V) []int32 {
+	ks := make([]int32, 0, len(m))
+	for k := range m {
+		ks = append(ks, k)
+	}
+	sort.Slice(ks, func(i, j int) bool { return ks[i] < ks[j] })
+	return ks
+}
