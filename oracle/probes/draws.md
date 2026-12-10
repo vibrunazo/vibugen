@@ -53,6 +53,6 @@ tick 0 (probe 10). Bola's state -3 draw sets `fvar(8)`, not `var(8)`.
   palette), a random stage, and the motif's dialogue and victory quotes also draw, outside the fight. A command-line
   quick match makes none of those choices.
 
-What is still to do: a match that reaches the engine's own sites (a simultaneous hit, a lie-down recovery, a
-`random` explod offset), with each draw's position predicted before the run. That needs S2's generator-state
-reading to place each draw directly, rather than through a character's variables.
+Since run: probe 25 (`p25-engine-draws.md`) reached the explod offsets (Explod, ModifyExplod, GameMakeAnim), TargetDrop
+with `keepone` and the lie-down recovery, and placed each draw by tick with S2's `G` lines: all as read. Still not
+reached: two throws trading on the same tick (`hittableByChar`).

@@ -37,6 +37,18 @@ the fixture decoded (`vibugen-cns -text`: the ModifyExplod's `postype` comes bef
 Not reached here: two throws on the same tick (`hittableByChar`, one `Rand(0, 1)` when both throws trade, read),
 the AI's draws (both players are human), and `AssertCommand` with no command (IKEMEN GO's own controller).
 
-## Result
+## Result (run 2026-12-10, headless and stock)
 
-To be written after the run.
+**All ten held** (`p25-check.py`: every tick's count as listed). The page's total was wrong as written: item 10 says
+9 in all, but its own list adds to 8, and the run made 8.
+
+- `G` read 12345 through tick 139; 2 draws on 140, none on 145, 2 on 150, 1 on 155, none on 160 and 162, 1 on 164, and
+  1 on each of 170 and 174; none on any other tick.
+- P1 had one target from 160. P2 was in state 270 from 160, of type L from 161 (on 160 its `E` line still shows type
+  S: the state's type is applied when it first runs, in P2's next turn), with life 990, until 200, and in state 0 on 201.
+- Stock and the headless build gave the same `T`, `E` and `P` lines (260, 520 and 0 lines).
+
+So, for the runtime: each site draws once per value at the point its controller runs (the Explod and GameMakeAnim in
+the owner's turn; TargetDrop with `keepone` and an `excludeid` once, even for one target); a MUGEN character's
+ModifyExplod draws only after a `postype`; and a lying character draws once on each tick a button or direction is
+first pressed, in its `tick()`, while its lie-down time is above 0.
