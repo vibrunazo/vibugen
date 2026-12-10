@@ -86,4 +86,20 @@ ChangeState of another player's state.
 
 ## Results
 
-(after the run)
+Run on 2026-12-10, after the expectations above were committed. The slice the runtime is compared against is
+`traces/p29-ticks139-169.trace`, ticks 139 to 169 of the headless run (pin `e82347bd77f90255`). Both players enter
+state 1000 at tick 140, as in probes 12 and 28.
+
+**IKEMEN GO.** As expected, on both engines.
+- **Stock and the headless build** (stock pin `ed3dec77857f6bd4`) write the same 850 `T`, `E`, `P` and `V` lines.
+- **The model's values**: the oracle's V lines, y velocity and y position equal `p29-model.py`'s on every tick, for both
+  players: 720 values compared, 0 differ. The ChangeState fires on ticks 143, 152 and 161, `var(27)` goes up by 1 a
+  tick, and persistence counts as read.
+
+**The runtime** (`compiler/backend-godot`, `TestBlockProbe`): 44 distinct values a tick; 26 change on the tick the
+character enters its state, and 26 change after it.
+- **The interpreter** equals the oracle on every value: E 600, V 600 and W 714 compared, 0 differ.
+- **The plain and the fallback form** equal it on every value they do not leave out: 30 of the 44, 12 of which change
+  after the entry (E 600, V 180 and W 296 compared in each, 0 differ).
+
+No expectation was wrong.

@@ -1,0 +1,348 @@
+# vibugen trace: T tick frame roundstate roundno gametime camx camy; E per entity; P per projectile
+# varhash covers var(0..59) and fvar(0..39) only: IKEMEN GO's variables have no upper index
+# headless observer: G generator, W world pos and all variables, J projectiles, X explods, F palette effects, Z events
+# a Z hit line is one non-zero result of the engine's hit check: at most one per attacker, target and projectile id
+# per tick; the same three on later ticks may be one hit still in contact; whether it landed shows in the E lines
+# pin e82347bd77f90255
+# seed 12345
+T 139 141 1 1 140 -0 0
+E 139 0 56 1 0 56 0 S I -70 0 0 0 0 2 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+V 139 0 10=0 20=0 21=0 22=0 23=0 24=0 25=0 f26=0 27=0 29=0
+E 139 1 57 2 0 57 0 S I 70 0 0 0 0 2 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+V 139 1 10=0 20=0 21=0 22=0 23=0 24=0 25=0 f26=0 27=0 29=0
+G 12345
+W 56 x -70 y 0 vars {} fvars {} sysvars {} sysfvars {}
+W 57 x 70 y 0 vars {} fvars {} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 140 142 2 1 141 -0 -0.100000001
+E 140 0 56 1 0 56 1000 S I -67 -0.5 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1282961474 0
+V 140 0 10=1 20=0 21=1 22=1 23=1 24=0 25=2 f26=0.25 27=1 29=1
+E 140 1 57 2 0 57 1000 S I 69 -0.5 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1282961474 0
+V 140 1 10=1 20=0 21=1 22=1 23=1 24=0 25=2 f26=0.25 27=1 29=1
+G 12345
+W 56 x -67 y -0.5 vars {10=1,21=1,22=1,23=1,25=2,27=1,29=1} fvars {26=0.25} sysvars {} sysfvars {}
+W 57 x 69 y -0.5 vars {10=1,21=1,22=1,23=1,25=2,27=1,29=1} fvars {26=0.25} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 141 143 2 1 142 -0 0
+E 141 0 56 1 0 56 1000 S I -64 0 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1812827855 0
+V 141 0 10=2 20=0 21=1 22=1 23=1 24=1 25=4 f26=0.5 27=2 29=2
+E 141 1 57 2 0 57 1000 S I 68 0 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1812827855 0
+V 141 1 10=2 20=0 21=1 22=1 23=1 24=1 25=4 f26=0.5 27=2 29=2
+G 12345
+W 56 x -64 y 0 vars {10=2,21=1,22=1,23=1,24=1,25=4,27=2,29=2} fvars {26=0.5} sysvars {} sysfvars {}
+W 57 x 68 y 0 vars {10=2,21=1,22=1,23=1,24=1,25=4,27=2,29=2} fvars {26=0.5} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 142 144 2 1 143 -0 -0.100000001
+E 142 0 56 1 0 56 1000 S I -61 -0.5 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 79214105 0
+V 142 0 10=3 20=1 21=1 22=2 23=1 24=1 25=6 f26=0.75 27=3 29=3
+E 142 1 57 2 0 57 1000 S I 67 -0.5 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 79214105 0
+V 142 1 10=3 20=1 21=1 22=2 23=1 24=1 25=6 f26=0.75 27=3 29=3
+G 12345
+W 56 x -61 y -0.5 vars {10=3,20=1,21=1,22=2,23=1,24=1,25=6,27=3,29=3} fvars {26=0.75} sysvars {} sysfvars {}
+W 57 x 67 y -0.5 vars {10=3,20=1,21=1,22=2,23=1,24=1,25=6,27=3,29=3} fvars {26=0.75} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 143 145 2 1 144 -0 -0.200000003
+E 143 0 56 1 0 56 1000 S I -58 -1 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1112046171 0
+V 143 0 10=5 20=1 21=2 22=3 23=3 24=2 25=10 f26=1.25 27=4 29=5
+E 143 1 57 2 0 57 1000 S I 66 -1 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1112046171 0
+V 143 1 10=5 20=1 21=2 22=3 23=3 24=2 25=10 f26=1.25 27=4 29=5
+G 12345
+W 56 x -58 y -1 vars {10=5,20=1,21=2,22=3,23=3,24=2,25=10,27=4,29=5} fvars {26=1.25} sysvars {} sysfvars {}
+W 57 x 66 y -1 vars {10=5,20=1,21=2,22=3,23=3,24=2,25=10,27=4,29=5} fvars {26=1.25} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 144 146 2 1 145 -0 -0.100000001
+E 144 0 56 1 0 56 1000 S I -55 -0.5 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 69486938 0
+V 144 0 10=6 20=2 21=2 22=3 23=3 24=3 25=12 f26=1.5 27=5 29=6
+E 144 1 57 2 0 57 1000 S I 65 -0.5 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 69486938 0
+V 144 1 10=6 20=2 21=2 22=3 23=3 24=3 25=12 f26=1.5 27=5 29=6
+G 12345
+W 56 x -55 y -0.5 vars {10=6,20=2,21=2,22=3,23=3,24=3,25=12,27=5,29=6} fvars {26=1.5} sysvars {} sysfvars {}
+W 57 x 65 y -0.5 vars {10=6,20=2,21=2,22=3,23=3,24=3,25=12,27=5,29=6} fvars {26=1.5} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 145 147 2 1 146 -0 -0.200000003
+E 145 0 56 1 0 56 1000 S I -52 -1 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 2055782449 0
+V 145 0 10=7 20=2 21=2 22=4 23=3 24=3 25=14 f26=1.75 27=6 29=7
+E 145 1 57 2 0 57 1000 S I 64 -1 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 2055782449 0
+V 145 1 10=7 20=2 21=2 22=4 23=3 24=3 25=14 f26=1.75 27=6 29=7
+G 12345
+W 56 x -52 y -1 vars {10=7,20=2,21=2,22=4,23=3,24=3,25=14,27=6,29=7} fvars {26=1.75} sysvars {} sysfvars {}
+W 57 x 64 y -1 vars {10=7,20=2,21=2,22=4,23=3,24=3,25=14,27=6,29=7} fvars {26=1.75} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 146 148 2 1 147 -0 -0.100000001
+E 146 0 56 1 0 56 1000 S I -49 -0.5 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1477334455 0
+V 146 0 10=8 20=2 21=2 22=4 23=4 24=4 25=16 f26=2 27=7 29=8
+E 146 1 57 2 0 57 1000 S I 63 -0.5 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1477334455 0
+V 146 1 10=8 20=2 21=2 22=4 23=4 24=4 25=16 f26=2 27=7 29=8
+G 12345
+W 56 x -49 y -0.5 vars {10=8,20=2,21=2,22=4,23=4,24=4,25=16,27=7,29=8} fvars {26=2} sysvars {} sysfvars {}
+W 57 x 63 y -0.5 vars {10=8,20=2,21=2,22=4,23=4,24=4,25=16,27=7,29=8} fvars {26=2} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 147 149 2 1 148 -0 -0.200000003
+E 147 0 56 1 0 56 1000 S I -46 -1 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 543508279 0
+V 147 0 10=9 20=3 21=2 22=5 23=4 24=4 25=18 f26=2.25 27=8 29=9
+E 147 1 57 2 0 57 1000 S I 62 -1 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 543508279 0
+V 147 1 10=9 20=3 21=2 22=5 23=4 24=4 25=18 f26=2.25 27=8 29=9
+G 12345
+W 56 x -46 y -1 vars {10=9,20=3,21=2,22=5,23=4,24=4,25=18,27=8,29=9} fvars {26=2.25} sysvars {} sysfvars {}
+W 57 x 62 y -1 vars {10=9,20=3,21=2,22=5,23=4,24=4,25=18,27=8,29=9} fvars {26=2.25} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 148 150 2 1 149 -0 -0.100000001
+E 148 0 56 1 0 56 1000 S I -43 -0.5 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1511879862 0
+V 148 0 10=10 20=3 21=2 22=5 23=4 24=5 25=20 f26=2.5 27=9 29=10
+E 148 1 57 2 0 57 1000 S I 61 -0.5 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1511879862 0
+V 148 1 10=10 20=3 21=2 22=5 23=4 24=5 25=20 f26=2.5 27=9 29=10
+G 12345
+W 56 x -43 y -0.5 vars {10=10,20=3,21=2,22=5,23=4,24=5,25=20,27=9,29=10} fvars {26=2.5} sysvars {} sysfvars {}
+W 57 x 61 y -0.5 vars {10=10,20=3,21=2,22=5,23=4,24=5,25=20,27=9,29=10} fvars {26=2.5} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 149 151 2 1 150 -0 -0.200000003
+E 149 0 56 1 0 56 1000 S I -40 -1 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1374080119 0
+V 149 0 10=11 20=3 21=2 22=6 23=5 24=5 25=22 f26=2.75 27=10 29=11
+E 149 1 57 2 0 57 1000 S I 60 -1 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1374080119 0
+V 149 1 10=11 20=3 21=2 22=6 23=5 24=5 25=22 f26=2.75 27=10 29=11
+G 12345
+W 56 x -40 y -1 vars {10=11,20=3,21=2,22=6,23=5,24=5,25=22,27=10,29=11} fvars {26=2.75} sysvars {} sysfvars {}
+W 57 x 60 y -1 vars {10=11,20=3,21=2,22=6,23=5,24=5,25=22,27=10,29=11} fvars {26=2.75} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 150 152 2 1 151 -0 -0.100000001
+E 150 0 56 1 0 56 1000 S I -37 -0.5 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 833740667 0
+V 150 0 10=12 20=4 21=2 22=6 23=5 24=6 25=24 f26=3 27=11 29=12
+E 150 1 57 2 0 57 1000 S I 59 -0.5 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 833740667 0
+V 150 1 10=12 20=4 21=2 22=6 23=5 24=6 25=24 f26=3 27=11 29=12
+G 12345
+W 56 x -37 y -0.5 vars {10=12,20=4,21=2,22=6,23=5,24=6,25=24,27=11,29=12} fvars {26=3} sysvars {} sysfvars {}
+W 57 x 59 y -0.5 vars {10=12,20=4,21=2,22=6,23=5,24=6,25=24,27=11,29=12} fvars {26=3} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 151 153 2 1 152 -0 -0.200000003
+E 151 0 56 1 0 56 1000 S I -34 -1 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 160532336 0
+V 151 0 10=13 20=4 21=2 22=7 23=5 24=6 25=26 f26=3.25 27=12 29=13
+E 151 1 57 2 0 57 1000 S I 58 -1 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 160532336 0
+V 151 1 10=13 20=4 21=2 22=7 23=5 24=6 25=26 f26=3.25 27=12 29=13
+G 12345
+W 56 x -34 y -1 vars {10=13,20=4,21=2,22=7,23=5,24=6,25=26,27=12,29=13} fvars {26=3.25} sysvars {} sysfvars {}
+W 57 x 58 y -1 vars {10=13,20=4,21=2,22=7,23=5,24=6,25=26,27=12,29=13} fvars {26=3.25} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 152 154 2 1 153 -0 -0.300000012
+E 152 0 56 1 0 56 1000 S I -31 -1.5 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1017602867 0
+V 152 0 10=15 20=5 21=3 22=8 23=7 24=7 25=30 f26=3.75 27=13 29=15
+E 152 1 57 2 0 57 1000 S I 57 -1.5 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1017602867 0
+V 152 1 10=15 20=5 21=3 22=8 23=7 24=7 25=30 f26=3.75 27=13 29=15
+G 12345
+W 56 x -31 y -1.5 vars {10=15,20=5,21=3,22=8,23=7,24=7,25=30,27=13,29=15} fvars {26=3.75} sysvars {} sysfvars {}
+W 57 x 57 y -1.5 vars {10=15,20=5,21=3,22=8,23=7,24=7,25=30,27=13,29=15} fvars {26=3.75} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 153 155 2 1 154 -0 -0.200000003
+E 153 0 56 1 0 56 1000 S I -28 -1 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1461378853 0
+V 153 0 10=16 20=5 21=3 22=8 23=7 24=8 25=32 f26=4 27=14 29=16
+E 153 1 57 2 0 57 1000 S I 56 -1 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1461378853 0
+V 153 1 10=16 20=5 21=3 22=8 23=7 24=8 25=32 f26=4 27=14 29=16
+G 12345
+W 56 x -28 y -1 vars {10=16,20=5,21=3,22=8,23=7,24=8,25=32,27=14,29=16} fvars {26=4} sysvars {} sysfvars {}
+W 57 x 56 y -1 vars {10=16,20=5,21=3,22=8,23=7,24=8,25=32,27=14,29=16} fvars {26=4} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 154 156 2 1 155 -0 -0.300000012
+E 154 0 56 1 0 56 1000 S I -25 -1.5 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 2137100680 0
+V 154 0 10=17 20=5 21=3 22=9 23=7 24=8 25=34 f26=4.25 27=15 29=17
+E 154 1 57 2 0 57 1000 S I 55 -1.5 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 2137100680 0
+V 154 1 10=17 20=5 21=3 22=9 23=7 24=8 25=34 f26=4.25 27=15 29=17
+G 12345
+W 56 x -25 y -1.5 vars {10=17,20=5,21=3,22=9,23=7,24=8,25=34,27=15,29=17} fvars {26=4.25} sysvars {} sysfvars {}
+W 57 x 55 y -1.5 vars {10=17,20=5,21=3,22=9,23=7,24=8,25=34,27=15,29=17} fvars {26=4.25} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 155 157 2 1 156 -0 -0.200000003
+E 155 0 56 1 0 56 1000 S I -22 -1 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1339842866 0
+V 155 0 10=18 20=6 21=3 22=9 23=8 24=9 25=36 f26=4.5 27=16 29=18
+E 155 1 57 2 0 57 1000 S I 54 -1 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1339842866 0
+V 155 1 10=18 20=6 21=3 22=9 23=8 24=9 25=36 f26=4.5 27=16 29=18
+G 12345
+W 56 x -22 y -1 vars {10=18,20=6,21=3,22=9,23=8,24=9,25=36,27=16,29=18} fvars {26=4.5} sysvars {} sysfvars {}
+W 57 x 54 y -1 vars {10=18,20=6,21=3,22=9,23=8,24=9,25=36,27=16,29=18} fvars {26=4.5} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 156 158 2 1 157 -0 -0.300000012
+E 156 0 56 1 0 56 1000 S I -19 -1.5 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 634626924 0
+V 156 0 10=19 20=6 21=3 22=10 23=8 24=9 25=38 f26=4.75 27=17 29=19
+E 156 1 57 2 0 57 1000 S I 53 -1.5 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 634626924 0
+V 156 1 10=19 20=6 21=3 22=10 23=8 24=9 25=38 f26=4.75 27=17 29=19
+G 12345
+W 56 x -19 y -1.5 vars {10=19,20=6,21=3,22=10,23=8,24=9,25=38,27=17,29=19} fvars {26=4.75} sysvars {} sysfvars {}
+W 57 x 53 y -1.5 vars {10=19,20=6,21=3,22=10,23=8,24=9,25=38,27=17,29=19} fvars {26=4.75} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 157 159 2 1 158 -0 -0.200000003
+E 157 0 56 1 0 56 1000 S I -16 -1 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1116511452 0
+V 157 0 10=20 20=6 21=3 22=10 23=8 24=10 25=40 f26=5 27=18 29=20
+E 157 1 57 2 0 57 1000 S I 52 -1 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1116511452 0
+V 157 1 10=20 20=6 21=3 22=10 23=8 24=10 25=40 f26=5 27=18 29=20
+G 12345
+W 56 x -16 y -1 vars {10=20,20=6,21=3,22=10,23=8,24=10,25=40,27=18,29=20} fvars {26=5} sysvars {} sysfvars {}
+W 57 x 52 y -1 vars {10=20,20=6,21=3,22=10,23=8,24=10,25=40,27=18,29=20} fvars {26=5} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 158 160 2 1 159 -0 -0.300000012
+E 158 0 56 1 0 56 1000 S I -13 -1.5 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1269836401 0
+V 158 0 10=21 20=7 21=3 22=11 23=9 24=10 25=42 f26=5.25 27=19 29=21
+E 158 1 57 2 0 57 1000 S I 51 -1.5 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1269836401 0
+V 158 1 10=21 20=7 21=3 22=11 23=9 24=10 25=42 f26=5.25 27=19 29=21
+G 12345
+W 56 x -13 y -1.5 vars {10=21,20=7,21=3,22=11,23=9,24=10,25=42,27=19,29=21} fvars {26=5.25} sysvars {} sysfvars {}
+W 57 x 51 y -1.5 vars {10=21,20=7,21=3,22=11,23=9,24=10,25=42,27=19,29=21} fvars {26=5.25} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 159 161 2 1 160 -0 -0.200000003
+E 159 0 56 1 0 56 1000 S I -10 -1 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 634752143 0
+V 159 0 10=22 20=7 21=3 22=11 23=9 24=11 25=44 f26=5.5 27=20 29=22
+E 159 1 57 2 0 57 1000 S I 50 -1 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 634752143 0
+V 159 1 10=22 20=7 21=3 22=11 23=9 24=11 25=44 f26=5.5 27=20 29=22
+G 12345
+W 56 x -10 y -1 vars {10=22,20=7,21=3,22=11,23=9,24=11,25=44,27=20,29=22} fvars {26=5.5} sysvars {} sysfvars {}
+W 57 x 50 y -1 vars {10=22,20=7,21=3,22=11,23=9,24=11,25=44,27=20,29=22} fvars {26=5.5} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 160 162 2 1 161 -0 -0.300000012
+E 160 0 56 1 0 56 1000 S I -7 -1.5 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 251650981 0
+V 160 0 10=23 20=7 21=3 22=12 23=9 24=11 25=46 f26=5.75 27=21 29=23
+E 160 1 57 2 0 57 1000 S I 49 -1.5 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 251650981 0
+V 160 1 10=23 20=7 21=3 22=12 23=9 24=11 25=46 f26=5.75 27=21 29=23
+G 12345
+W 56 x -7 y -1.5 vars {10=23,20=7,21=3,22=12,23=9,24=11,25=46,27=21,29=23} fvars {26=5.75} sysvars {} sysfvars {}
+W 57 x 49 y -1.5 vars {10=23,20=7,21=3,22=12,23=9,24=11,25=46,27=21,29=23} fvars {26=5.75} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 161 163 2 1 162 -0 -0.400000006
+E 161 0 56 1 0 56 1000 S I -4 -2 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1098921098 0
+V 161 0 10=25 20=8 21=4 22=13 23=11 24=12 25=50 f26=6.25 27=22 29=25
+E 161 1 57 2 0 57 1000 S I 48 -2 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1098921098 0
+V 161 1 10=25 20=8 21=4 22=13 23=11 24=12 25=50 f26=6.25 27=22 29=25
+G 12345
+W 56 x -4 y -2 vars {10=25,20=8,21=4,22=13,23=11,24=12,25=50,27=22,29=25} fvars {26=6.25} sysvars {} sysfvars {}
+W 57 x 48 y -2 vars {10=25,20=8,21=4,22=13,23=11,24=12,25=50,27=22,29=25} fvars {26=6.25} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 162 164 2 1 163 -0 -0.300000012
+E 162 0 56 1 0 56 1000 S I -1 -1.5 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 352144082 0
+V 162 0 10=26 20=8 21=4 22=13 23=11 24=13 25=52 f26=6.5 27=23 29=26
+E 162 1 57 2 0 57 1000 S I 47 -1.5 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 352144082 0
+V 162 1 10=26 20=8 21=4 22=13 23=11 24=13 25=52 f26=6.5 27=23 29=26
+G 12345
+W 56 x -1 y -1.5 vars {10=26,20=8,21=4,22=13,23=11,24=13,25=52,27=23,29=26} fvars {26=6.5} sysvars {} sysfvars {}
+W 57 x 47 y -1.5 vars {10=26,20=8,21=4,22=13,23=11,24=13,25=52,27=23,29=26} fvars {26=6.5} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 163 165 2 1 164 -0 -0.400000006
+E 163 0 56 1 0 56 1000 S I 2 -2 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 2042657376 0
+V 163 0 10=27 20=9 21=4 22=14 23=11 24=13 25=54 f26=6.75 27=24 29=27
+E 163 1 57 2 0 57 1000 S I 46 -2 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 2042657376 0
+V 163 1 10=27 20=9 21=4 22=14 23=11 24=13 25=54 f26=6.75 27=24 29=27
+G 12345
+W 56 x 2 y -2 vars {10=27,20=9,21=4,22=14,23=11,24=13,25=54,27=24,29=27} fvars {26=6.75} sysvars {} sysfvars {}
+W 57 x 46 y -2 vars {10=27,20=9,21=4,22=14,23=11,24=13,25=54,27=24,29=27} fvars {26=6.75} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 164 166 2 1 165 -0 -0.300000012
+E 164 0 56 1 0 56 1000 S I 5 -1.5 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 112981593 0
+V 164 0 10=28 20=9 21=4 22=14 23=12 24=14 25=56 f26=7 27=25 29=28
+E 164 1 57 2 0 57 1000 S I 45 -1.5 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 112981593 0
+V 164 1 10=28 20=9 21=4 22=14 23=12 24=14 25=56 f26=7 27=25 29=28
+G 12345
+W 56 x 5 y -1.5 vars {10=28,20=9,21=4,22=14,23=12,24=14,25=56,27=25,29=28} fvars {26=7} sysvars {} sysfvars {}
+W 57 x 45 y -1.5 vars {10=28,20=9,21=4,22=14,23=12,24=14,25=56,27=25,29=28} fvars {26=7} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 165 167 2 1 166 -0 -0.400000006
+E 165 0 56 1 0 56 1000 S I 8 -2 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 715945155 0
+V 165 0 10=29 20=9 21=4 22=15 23=12 24=14 25=58 f26=7.25 27=26 29=29
+E 165 1 57 2 0 57 1000 S I 44 -2 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 715945155 0
+V 165 1 10=29 20=9 21=4 22=15 23=12 24=14 25=58 f26=7.25 27=26 29=29
+G 12345
+W 56 x 8 y -2 vars {10=29,20=9,21=4,22=15,23=12,24=14,25=58,27=26,29=29} fvars {26=7.25} sysvars {} sysfvars {}
+W 57 x 44 y -2 vars {10=29,20=9,21=4,22=15,23=12,24=14,25=58,27=26,29=29} fvars {26=7.25} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 166 168 2 1 167 -0 -0.300000012
+E 166 0 56 1 0 56 1000 S I 11 -1.5 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 333804150 0
+V 166 0 10=30 20=10 21=4 22=15 23=12 24=15 25=60 f26=7.5 27=27 29=30
+E 166 1 57 2 0 57 1000 S I 43 -1.5 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 333804150 0
+V 166 1 10=30 20=10 21=4 22=15 23=12 24=15 25=60 f26=7.5 27=27 29=30
+G 12345
+W 56 x 11 y -1.5 vars {10=30,20=10,21=4,22=15,23=12,24=15,25=60,27=27,29=30} fvars {26=7.5} sysvars {} sysfvars {}
+W 57 x 43 y -1.5 vars {10=30,20=10,21=4,22=15,23=12,24=15,25=60,27=27,29=30} fvars {26=7.5} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 167 169 2 1 168 -0 -0.400000006
+E 167 0 56 1 0 56 1000 S I 14 -2 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1360955046 0
+V 167 0 10=31 20=10 21=4 22=16 23=13 24=15 25=62 f26=7.75 27=28 29=31
+E 167 1 57 2 0 57 1000 S I 42 -2 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1360955046 0
+V 167 1 10=31 20=10 21=4 22=16 23=13 24=15 25=62 f26=7.75 27=28 29=31
+G 12345
+W 56 x 14 y -2 vars {10=31,20=10,21=4,22=16,23=13,24=15,25=62,27=28,29=31} fvars {26=7.75} sysvars {} sysfvars {}
+W 57 x 42 y -2 vars {10=31,20=10,21=4,22=16,23=13,24=15,25=62,27=28,29=31} fvars {26=7.75} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 168 170 2 1 169 -0 -0.300000012
+E 168 0 56 1 0 56 1000 S I 17 -1.5 3 0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 1915597839 0
+V 168 0 10=32 20=10 21=4 22=16 23=13 24=16 25=64 f26=8 27=29 29=32
+E 168 1 57 2 0 57 1000 S I 41 -1.5 1 0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 1915597839 0
+V 168 1 10=32 20=10 21=4 22=16 23=13 24=16 25=64 f26=8 27=29 29=32
+G 12345
+W 56 x 17 y -1.5 vars {10=32,20=10,21=4,22=16,23=13,24=16,25=64,27=29,29=32} fvars {26=8} sysvars {} sysfvars {}
+W 57 x 41 y -1.5 vars {10=32,20=10,21=4,22=16,23=13,24=16,25=64,27=29,29=32} fvars {26=8} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
+T 169 171 2 1 170 -0 -0.400000006
+E 169 0 56 1 0 56 1000 S I 20 -2 3 -0.5 0 1 1000 0 0 1 0 0 0 0 00000 0 147407263 0
+V 169 0 10=33 20=11 21=4 22=17 23=13 24=16 25=66 f26=8.25 27=30 29=33
+E 169 1 57 2 0 57 1000 S I 40 -2 1 -0.5 0 1 1000 0 0 -1 0 0 0 0 00000 0 147407263 0
+V 169 1 10=33 20=11 21=4 22=17 23=13 24=16 25=66 f26=8.25 27=30 29=33
+G 12345
+W 56 x 20 y -2 vars {10=33,20=11,21=4,22=17,23=13,24=16,25=66,27=30,29=33} fvars {26=8.25} sysvars {} sysfvars {}
+W 57 x 40 y -2 vars {10=33,20=11,21=4,22=17,23=13,24=16,25=66,27=30,29=33} fvars {26=8.25} sysvars {} sysfvars {}
+L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
