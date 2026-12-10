@@ -16,7 +16,7 @@ vibugen's decoder, which turns what the compiler produces into trees and checks 
 | `vg_driver.go` | The driver: what the engine gives the compiler before it compiles a character. Its ported parts keep IKEMEN GO's notice | vibugen's, and IKEMEN GO's MIT licence for the ported parts |
 | `defaultConfig.ini` | IKEMEN GO's built-in configuration, copied by `cut/` | IKEMEN GO's MIT licence |
 | `cut/` | The recipe: `cut.sh`, `patch.py`, the cutting tool `shake/` and the table generator `gen/` | vibugen's |
-| `testdata/` | A synthetic character, `rt`, a stand-in for the common states Bola names, and the driver's fixtures (`driver/`: an engine folder of ours and five characters) | vibugen's |
+| `testdata/` | A synthetic character, `rt`; a stand-in for the common states Bola names (`stcommon/`); the driver's fixtures (`driver/`: an engine folder of ours with synthetic files where the release keeps its common ones, and six characters) | vibugen's |
 
 The package is still `package main`: one program, `vibugen-cns`. IKEMEN GO's compiler keeps global state, so it
 compiles one character per process.
@@ -57,24 +57,58 @@ go build -o vibugen-cns.exe ./cns
 go test -vet=off ./cns    # IKEMEN GO's own code does not pass go vet; vibugen's files do: go vet ./cns 2>&1 | grep vg_
 ```
 
-The driver gives the compiler what the engine gives it. `-engine` is the engine's folder: the compile runs from it,
-as the engine does, so a character's `stcommon` file is looked up beside the character, in that folder, in the
-motif's folder and in its `data/`, before the engine's ZSS fallback, which the frontend refuses. Without `-engine` the
-working folder stands in. `-config` is the configuration the engine runs with, layered over IKEMEN GO's defaults:
-its `[Common]` state, command, constant and effect-pack files, and its motif. Without `-config` there is no
-configuration at all: no common files and no motif. IKEMEN GO's defaults and the oracle's pin both list ZSS common
-states, which the frontend refuses, so a run that names a configuration says which. The constants table (the
-engine's defaults, the common constant files, the character's `[Constants]`), the effect-pack prefixes (the
-configuration's packs, then the character's own) and the error tolerance are always set as the engine sets them.
+The driver gives the compiler what the engine gives it, from the engine's configuration and folder:
+
+- `-config` is the configuration the engine runs with, layered over IKEMEN GO's defaults as the engine layers it. For
+  the checks it is the oracle's pin, `oracle/config/config.ini`. It gives the motif and the `[Common]` state, command,
+  constant, animation and effect-pack files.
+- `-engine` is the engine's folder, for the checks the IKEMEN GO release, read by path. The compile runs from it, as
+  the engine does: `""` and `data/` are its own, and a character's `stcommon` file is looked up beside the character,
+  in that folder, in the motif's folder and in its `data/`, before the engine's ZSS fallback. Without `-engine` the
+  working folder stands in.
+- `-hashes` (for the checks `oracle/config/release.sha256`) checks every common file found in the engine's folder.
+- The constants table (the engine's defaults, the common constant files, the character's `[Constants]`), the
+  effect-pack prefixes (the configuration's packs, then the character's own) and the error tolerance are set as the
+  engine sets them. `-assets` merges the configuration's common animations into the character's, as the engine does.
+
+The frontend compiles CNS only, so a run differs from its configuration exactly where ZSS forces it, by an overlay it
+names, and in nothing else:
+
+- `-drop-states` removes ZSS entries of `[Common] States` by name. It takes nothing but a ZSS entry of the list. Under
+  the pin that is `data/system.zss`.
+- `-stcommon` names the CNS file that stands in where a character's `stcommon` lookup ends at a ZSS file, as it does
+  in the release for `common1.cns` (`data/common1.cns.zss`). It stands in for nothing else. For the benchmark runs it
+  is Elecbyte's `common1.cns`, used locally only; for the committed tests, `testdata/stcommon/common1.cns`; later,
+  vibugen's own common states.
+- Without them a ZSS file is refused, by name: under the pin with no overlay, nothing compiles. Every run prints its
+  overlay first.
 
 ```bash
-vibugen-cns [-engine folder] [-config config.ini] [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>
+vibugen-cns [-engine folder] -config config.ini [-hashes list] [-drop-states a.zss,...] [-stcommon file.cns] \
+    [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>
 vibugen-cns -selfcheck
 ```
 
-What the driver still does not do as the engine does: in a match the effect packs are shared between the players;
-the engine parses a pack's files and drops a pack that fails, where the driver only checks they are found; and the
-configuration is layered by the driver's own reader, not IKEMEN GO's.
+The tests run under the pin too, in an engine folder of ours (`testdata/driver/engine`) that holds synthetic files
+where the release keeps its common ones, with their hash list.
+
+What the driver still does not do as the engine does, and why it cannot matter for a MUGEN character or what would
+show it:
+
+- **The pin's ZSS common states.** The overlay removes `data/system.zss`, and a ZSS `stcommon` is replaced by the named
+  stand-in. What `system.zss` does that a MUGEN character can see (life recovery in Turns, probe 6) is missing until a
+  CNS file of ours does it; a Turns match on the oracle against the same match here would show it.
+- **Effect-pack prefixes shared between the players of a match.** In a match a pack another player loaded is a
+  prefix too. Only a character with its own pack, an IKEMEN GO feature, adds one, and a value changes only if it
+  starts with that prefix followed by a trigger's name. It would show as a prefix that differs between a match on the
+  oracle and the driver's compile.
+- **A pack's files are found, not parsed.** The engine drops a pack whose sprite, animation or sound file fails to
+  parse; the driver keeps its prefix. Under the pin the only common pack is the release's, checked by its hash; a
+  failing pack would show in the engine's log.
+- **The configuration is read by the driver's own reader**, written from `config.go` (first value of a repeated key,
+  keys case-sensitive, a file key replacing the default of the same name) and tested on fixtures here, not run in the
+  engine. A dump of `[Common]` and the motif from the oracle under the pin, compared with the driver's, would show a
+  difference.
 
 It always runs the round trip, and the IR's (lift, JSON, lower, encode: the same bytes from the IR's names alone),
 and exits non-zero on any difference. `-ir` writes the IR. `-irmutate` changes one name, kind or form of the IR at a

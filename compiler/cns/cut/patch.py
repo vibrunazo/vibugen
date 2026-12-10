@@ -73,17 +73,39 @@ def varset_source(s):
     return s
 
 
-# 4. A ZSS state file is refused, naming it: the frontend takes CNS only (vg_driver.go). vgTakeZSS keeps the ZSS
-#    reader reachable, so it stays in the cut.
+# 4. A ZSS state file goes to vgZSS (vg_driver.go): refused, naming it, since the frontend takes CNS only, or, for a
+#    character's stcommon, the CNS stand-in the run's overlay names. vgTakeZSS keeps the ZSS reader reachable, so it
+#    stays in the cut.
 def zss_refusal(s):
     return once(s, '\tif isZss {\n\t\treturn c.stateCompileZSS(states, filename, filetext, constants)\n\t}\n',
-                '\tif isZss {\n\t\tif !vgTakeZSS {\n\t\t\treturn vgRefuseZSS(filename)\n\t\t}\n'
+                '\tif isZss {\n\t\tif !vgTakeZSS {\n\t\t\treturn vgZSS(c, states, filename, negoverride, constants)\n\t\t}\n'
                 '\t\treturn c.stateCompileZSS(states, filename, filetext, constants)\n\t}\n')
+
+
+# 5. The compile of a character's stcommon file is marked, for vgZSS.
+def stcommon_mark(s):
+    return once(s, """	if len(stcommon) > 0 {
+		if err := c.stateCompile(states, stcommon, []string{def, "", sys.motif.Def, "data/"},
+			sys.cgi[pn].ikemenver[0] == 0 && sys.cgi[pn].ikemenver[1] == 0, constants); err != nil {
+			return nil, err
+		}
+	}
+""", """	if len(stcommon) > 0 {
+		vgInStcommon = true
+		err := c.stateCompile(states, stcommon, []string{def, "", sys.motif.Def, "data/"},
+			sys.cgi[pn].ikemenver[0] == 0 && sys.cgi[pn].ikemenver[1] == 0, constants)
+		vgInStcommon = false
+		if err != nil {
+			return nil, err
+		}
+	}
+""")
 
 
 edit('bytecode.go', bytecode_source)
 edit('compiler.go', compiler_source)
 edit('compiler.go', zss_refusal)
+edit('compiler.go', stcommon_mark)
 edit('compiler_functions.go', varset_source)
 
 

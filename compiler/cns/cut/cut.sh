@@ -57,8 +57,13 @@ tr -d '\r' < "$SRC/LICENCE.txt" > "$CNS/LICENCE-IKEMEN-GO.txt"
 # IKEMEN GO's built-in configuration, which the driver layers a configuration over as the engine does (vg_driver.go)
 tr -d '\r' < "$SRC/src/resources/defaultConfig.ini" > "$CNS/defaultConfig.ini"
 
-# shake leaves imports that the cut no longer uses
-( cd "$HERE/shake" && find "$CNS" -maxdepth 1 -name '*.go' ! -name 'vg_*' -exec go run golang.org/x/tools/cmd/goimports -w {} + )
+# shake leaves imports that the cut no longer uses. On Windows another program (a file scanner or a sync client) can
+# hold a file the cut has just written, and goimports cannot rewrite it; the step is idempotent, so it is tried again.
+for try in 1 2 3 4 5; do
+  ( cd "$HERE/shake" && find "$CNS" -maxdepth 1 -name '*.go' ! -name 'vg_*' -exec go run golang.org/x/tools/cmd/goimports -w {} + ) && break
+  [ "$try" = 5 ] && { echo "goimports failed 5 times" >&2; exit 1; }
+  sleep 3
+done
 cd "$CNS/.."
 go mod tidy 2>&1 | grep -v '^go: \(finding\|found\|downloading\)' || true
 go build -o "$WORK/vibugen-cns.exe" ./cns && echo "built $WORK/vibugen-cns.exe"

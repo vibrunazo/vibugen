@@ -33,9 +33,10 @@ func vgDriverRun(t *testing.T, dir, def, config string, env ...string) (*vgChild
 		t.Fatal(err)
 	}
 	env = append(env, "VG_TEST_ENGINE="+filepath.Join(dir, "engine"))
-	if config != "" {
-		env = append(env, "VG_TEST_CONFIG="+filepath.Join(dir, "engine", config))
+	if !filepath.IsAbs(config) {
+		config = filepath.Join(dir, "engine", config)
 	}
+	env = append(env, "VG_TEST_CONFIG="+config)
 	return vgCompileIn(t, filepath.Join(dir, "elsewhere"), filepath.Join(dir, "chars", def), env...)
 }
 
@@ -79,7 +80,7 @@ func TestDriverConstants(t *testing.T) {
 			t.Errorf("no state %d", no)
 		}
 	}
-	vgMustFail(t, vgDrv, "kc/kc.def", "", "StateDef constant not found: vg.common", "")
+	vgMustFail(t, vgDrv, "kc/kc.def", "config-empty.ini", "StateDef constant not found: vg.common", "")
 }
 
 // The common files: the configuration's state and command files are compiled with the character; a ZSS state file
@@ -97,14 +98,20 @@ func TestDriverCommonFiles(t *testing.T) {
 	if !vgHasState(ch, 9100) || !hasCmd(ch, "vgcommon") {
 		t.Errorf("with the configuration: state 9100 %v, command vgcommon %v; want both", vgHasState(ch, 9100), hasCmd(ch, "vgcommon"))
 	}
-	ch = vgMustCompile(t, vgDrv, "pc/pc.def", "")
+	ch = vgMustCompile(t, vgDrv, "pc/pc.def", "config-empty.ini")
 	if vgHasState(ch, 9100) || hasCmd(ch, "vgcommon") {
-		t.Errorf("with no configuration: state 9100 %v, command vgcommon %v; want neither", vgHasState(ch, 9100), hasCmd(ch, "vgcommon"))
+		t.Errorf("with the lists emptied: state 9100 %v, command vgcommon %v; want neither", vgHasState(ch, 9100), hasCmd(ch, "vgcommon"))
 	}
 	vgMustFail(t, vgDrv, "pc/pc.def", "config-zss.ini",
 		"data/vgcommon.zss is a ZSS file: the frontend compiles CNS state files only", "")
 	vgMustFail(t, vgDrv, "pc/pc.def", "config-missing.ini", "data/missing.zss", "is a ZSS file")
-	vgMustFail(t, vgDrv, "zc/zc.def", "", "data/vgonly.cns.zss is a ZSS file", "")
+	// the configuration as IKEMEN GO reads it (config.go; read, not run in the engine): the first value of a repeated
+	// key, and keys that differ in case are two keys
+	if ch := vgMustCompile(t, vgDrv, "pc/pc.def", "config-repeat.ini"); !vgHasState(ch, 9100) {
+		t.Errorf("a repeated States key: the first value is not the one compiled")
+	}
+	vgMustFail(t, vgDrv, "pc/pc.def", "config-case.ini", "data/vgcommon.zss is a ZSS file", "")
+	vgMustFail(t, vgDrv, "zc/zc.def", "config-empty.ini", "data/vgonly.cns.zss is a ZSS file", "")
 }
 
 // The lookup order of stcommon: beside the character, the engine's working folder, the motif's folder, the
@@ -180,14 +187,78 @@ func TestDriverEffectPrefixes(t *testing.T) {
 	if g := strings.Join(got, "; "); !want.MatchString(g) {
 		t.Errorf("prefixes: %s", g)
 	}
-	vgMustFail(t, vgDrv, "fxc/fxc.def", "", "Invalid data: vr101", "")
+	vgMustFail(t, vgDrv, "fxc/fxc.def", "config-empty.ini", "Invalid data: vr101", "")
 }
 
 // The error tolerance: the engine's setting, which tolerates a second [Statedef] of a state in one file by
 // skipping it. The child sets it off first, so only the driver's own setting lets the compile through.
 func TestDriverErrorTolerance(t *testing.T) {
-	ch := vgMustCompile(t, vgDrv, "dup/dup.def", "", "VG_TEST_STRICT=1")
+	ch := vgMustCompile(t, vgDrv, "dup/dup.def", "config-empty.ini", "VG_TEST_STRICT=1")
 	if s := vgStateOf(t, ch, 9500); len(s.Controllers) != 1 {
 		t.Errorf("state 9500 has %d controllers; want the first definition's one", len(s.Controllers))
+	}
+}
+
+// The pin: the oracle's configuration, in an engine folder of ours that holds synthetic files where the release keeps
+// its own. With no overlay its ZSS States entry is refused by name; the overlay removes it, and only a ZSS entry; a
+// character's stcommon that ends at a ZSS file is refused unless the overlay names a CNS stand-in, which is used only
+// there; the common files must match their hashes.
+func TestDriverPin(t *testing.T) {
+	pin, err := filepath.Abs("../../oracle/config/config.ini")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stand, err := filepath.Abs(vgDrv + "/standin/vgstandin.cns")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hashes := func(n string) string {
+		a, err := filepath.Abs(vgDrv + "/engine/" + n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return "VG_TEST_HASHES=" + a
+	}
+	drop := "VG_TEST_DROP=data/system.zss"
+	vgMustFail(t, vgDrv, "pc/pc.def", pin, "data/system.zss is a ZSS file: the frontend compiles CNS state files only", "")
+	// a stand-in stands in for stcommon only, never for a States entry
+	vgMustFail(t, vgDrv, "pc/pc.def", pin, "data/system.zss is a ZSS file", "", "VG_TEST_STCOMMON="+stand)
+	assets := t.TempDir()
+	r, stderr, err := vgDriverRun(t, vgDrv, "pc/pc.def", pin, drop, hashes("release.sha256"), "VG_TEST_ASSETS="+assets)
+	if err != nil {
+		t.Fatalf("pc under the pin, system.zss removed: %v\n%s", err, stderr)
+	}
+	// the configuration's common animations are merged into the character's (pc has none of its own)
+	if b, err := os.ReadFile(filepath.Join(assets, "animations.json")); err != nil || !strings.Contains(string(b), `"no":9990`) {
+		t.Errorf("assets: the common animation 9990 is not there (%v): %.200s", err, b)
+	}
+	if !strings.Contains(r.Overlay, "removed from States data/system.zss") {
+		t.Errorf("the run does not name its overlay: %s", r.Overlay)
+	}
+	found := false
+	for _, c := range r.Character.Commands {
+		found = found || string(c.Name) == "vg common"
+	}
+	if !found {
+		t.Errorf("the pin's common command file gave no command")
+	}
+	vgMustFail(t, vgDrv, "pc/pc.def", pin, "not in the configuration's States", "", "VG_TEST_DROP=data/missing.zss")
+	vgMustFail(t, vgDrv, "pc/pc.def", pin, "not a ZSS file", "", "VG_TEST_DROP=data/common.cmd")
+	vgMustFail(t, vgDrv, "pc/pc.def", pin, "data/common.cmd has SHA-256", "", drop, hashes("release-bad.sha256"))
+	vgMustFail(t, vgDrv, "zc/zc.def", pin, "data/vgonly.cns.zss is a ZSS file", "", drop)
+	r, stderr, err = vgDriverRun(t, vgDrv, "zc/zc.def", pin, drop, "VG_TEST_STCOMMON="+stand)
+	if err != nil {
+		t.Fatalf("zc with a stand-in: %v\n%s", err, stderr)
+	}
+	if !vgHasState(r.Character, 9300) || !strings.Contains(r.Overlay, "stood in for data/vgonly.cns.zss") {
+		t.Errorf("zc with a stand-in: state 9300 %v; overlay %s", vgHasState(r.Character, 9300), r.Overlay)
+	}
+	r, stderr, err = vgDriverRun(t, vgDrv, "stc/stc.def", pin, drop, "VG_TEST_STCOMMON="+stand)
+	if err != nil {
+		t.Fatalf("stc with a stand-in: %v\n%s", err, stderr)
+	}
+	if !vgHasState(r.Character, 9001) || vgHasState(r.Character, 9300) || !strings.Contains(r.Overlay, "not used") {
+		t.Errorf("stc, whose stcommon is found as CNS: state 9001 %v, 9300 %v; overlay %s",
+			vgHasState(r.Character, 9001), vgHasState(r.Character, 9300), r.Overlay)
 	}
 }

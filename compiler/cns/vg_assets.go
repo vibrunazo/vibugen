@@ -62,14 +62,28 @@ func vgFiles(def string) IniSection {
 	return IniSection{}
 }
 
-func vgAssets(def, dir string) {
-	if err := vgWriteAssets(def, dir); err != nil {
+// vgAssets writes the assets from the engine's folder, as the engine reads them, with the configuration's common
+// animations merged into the character's.
+func vgAssets(def, dir string, e *vgEngine) {
+	err := func() error {
+		abs, err := filepath.Abs(dir)
+		if err != nil {
+			return err
+		}
+		cdef, restore, err := vgEnter(def, e)
+		defer restore()
+		if err != nil {
+			return err
+		}
+		return vgWriteAssets(cdef, abs, vgAirFiles(cdef, e))
+	}()
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "assets:", err)
 		os.Exit(1)
 	}
 }
 
-func vgWriteAssets(def, dir string) error {
+func vgWriteAssets(def, dir string, commonAir []string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -88,20 +102,38 @@ func vgWriteAssets(def, dir string) error {
 	if sff == nil {
 		sff = newSff()
 	}
-	if name := files["anim"]; name != "" {
+	if name := files["anim"]; name != "" || len(commonAir) > 0 {
 		at := NewAnimationTable()
-		err := LoadFile(&name, []string{def, "", "data/"}, "", func(filename string) error {
-			str, e := LoadText(filename)
-			if e != nil {
-				return e
+		if name != "" {
+			err := LoadFile(&name, []string{def, "", "data/"}, "", func(filename string) error {
+				str, e := LoadText(filename)
+				if e != nil {
+					return e
+				}
+				lines, i := SplitAndTrim(str, "\n"), 0
+				for at.readAction(sff, &sff.palList, lines, &i, true) != nil {
+				}
+				return nil
+			})
+			if err != nil {
+				return fmt.Errorf("air: %w", err)
 			}
+		}
+		// the common animations, each where the character has none of that number (Char.load)
+		for _, filename := range commonAir {
+			str, err := LoadText(filename)
+			if err != nil {
+				return fmt.Errorf("common air: %w", err)
+			}
+			tmp := NewAnimationTable()
 			lines, i := SplitAndTrim(str, "\n"), 0
-			for at.readAction(sff, &sff.palList, lines, &i, true) != nil {
+			for tmp.readAction(sff, &sff.palList, lines, &i, true) != nil {
 			}
-			return nil
-		})
-		if err != nil {
-			return fmt.Errorf("air: %w", err)
+			for no, a := range tmp.anims {
+				if at.anims[no] == nil {
+					at.anims[no] = a
+				}
+			}
 		}
 		var out []vgAnimOut
 		for no, a := range at.anims {

@@ -27,7 +27,10 @@ func main() {
 	selfcheck := flag.Bool("selfcheck", false, "check the generated tables and exit")
 	irPath := flag.String("ir", "", "write the character's IR (vibugen/compiler/ir) here as JSON")
 	engineDir := flag.String("engine", "", "the engine's folder: IKEMEN GO looks files up in it and in its data/ (default: the working folder)")
-	configPath := flag.String("config", "", "the configuration the engine runs with, layered over IKEMEN GO's defaults")
+	configPath := flag.String("config", "", "the configuration the engine runs with, layered over IKEMEN GO's defaults (for the checks, the pin: oracle/config/config.ini)")
+	hashes := flag.String("hashes", "", "a SHA-256 list (oracle/config/release.sha256) every common file in the engine's folder must match")
+	dropStates := flag.String("drop-states", "", "overlay: ZSS entries of [Common] States to remove, comma-separated")
+	stcommon := flag.String("stcommon", "", "overlay: the CNS file that stands in where a character's stcommon lookup ends at a ZSS file")
 	irMutate := flag.Bool("irmutate", false, "check the IR's round trip: change one name, kind or form at a time and count what the bytes catch")
 	flag.Parse()
 	vgInitParams()
@@ -36,16 +39,23 @@ func main() {
 		return
 	}
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: vibugen-cns [-engine folder] [-config config.ini] [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>")
+		fmt.Fprintln(os.Stderr, "usage: vibugen-cns [-engine folder] -config config.ini [-hashes list] [-drop-states a.zss,...] [-stcommon file.cns] [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>")
 		os.Exit(2)
 	}
 	def := flag.Arg(0)
-	eng, err := vgReadEngine(*engineDir, *configPath)
+	var drop []string
+	for _, d := range strings.Split(*dropStates, ",") {
+		if d = strings.TrimSpace(d); d != "" {
+			drop = append(drop, d)
+		}
+	}
+	eng, err := vgReadEngine(*engineDir, *configPath, *hashes, drop, *stcommon)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "config:", err)
 		os.Exit(1)
 	}
 	r, err := vgRun(def, *mutate, eng)
+	fmt.Println(eng.Overlay())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -69,7 +79,7 @@ func main() {
 		}
 	}
 	if *assetDir != "" {
-		vgAssets(def, *assetDir)
+		vgAssets(def, *assetDir, eng)
 	}
 	st := r.Stats
 	fmt.Printf("states=%d controllers=%d null=%d exprs=%d text_values=%d unnamed_params=%d index_gaps=%d index_shared=%d commands=%d bytes_compared=%d differences=%d\n",
@@ -153,8 +163,12 @@ func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 	pn := 0
 	sys.chars[pn] = []*Char{{}}
 	sys.stringPool[pn] = *NewStringPool()
-	cdef, constants, restore, err := vgPrepare(def, eng)
+	cdef, restore, err := vgEnter(def, eng)
 	defer restore()
+	if err != nil {
+		return nil, fmt.Errorf("driver: %w", err)
+	}
+	constants, err := vgPrepare(cdef, eng)
 	if err != nil {
 		return nil, fmt.Errorf("driver: %w", err)
 	}

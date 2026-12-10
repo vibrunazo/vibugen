@@ -6740,7 +6740,7 @@ func (c *CharCompiler) stateCompile(states map[int32]StateBytecode,
 	// Note that "negoverride" is ignored
 	if isZss {
 		if !vgTakeZSS {
-			return vgRefuseZSS(filename)
+			return vgZSS(c, states, filename, negoverride, constants)
 		}
 		return c.stateCompileZSS(states, filename, filetext, constants)
 	}
@@ -8332,8 +8332,11 @@ func (c *CharCompiler) Compile(pn int, def string, constants map[string]float32)
 	}
 	// Compile states in stcommon state file
 	if len(stcommon) > 0 {
-		if err := c.stateCompile(states, stcommon, []string{def, "", sys.motif.Def, "data/"},
-			sys.cgi[pn].ikemenver[0] == 0 && sys.cgi[pn].ikemenver[1] == 0, constants); err != nil {
+		vgInStcommon = true
+		err := c.stateCompile(states, stcommon, []string{def, "", sys.motif.Def, "data/"},
+			sys.cgi[pn].ikemenver[0] == 0 && sys.cgi[pn].ikemenver[1] == 0, constants)
+		vgInStcommon = false
+		if err != nil {
 			return nil, err
 		}
 	}

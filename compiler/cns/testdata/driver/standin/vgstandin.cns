@@ -1,0 +1,8 @@
+; A synthetic fixture for the driver's checks (vg_driver_test.go), written for vibugen.
+; stands in where a character's stcommon lookup ends at a ZSS file
+[Statedef 9300]
+type = S
+
+[State 9300, 0]
+type = Null
+trigger1 = time = 0

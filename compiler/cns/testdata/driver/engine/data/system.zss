@@ -1,0 +1,2 @@
+# A synthetic ZSS state file, which the frontend refuses. It stands where the release keeps a file of this name.
+[StateDef 9200;]

@@ -91,7 +91,14 @@ func vgCompileCommands(t *testing.T, name, head string, cases []vgCmdCase) []ir.
 	if err := json.Unmarshal(r.IR, &irc); err != nil {
 		t.Fatal(err)
 	}
-	return irc.Commands
+	// the configuration's common command file comes after the character's (vgPinEnv's engine folder holds one)
+	var own []ir.Command
+	for _, c := range irc.Commands {
+		if string(c.Name) != "vg common" {
+			own = append(own, c)
+		}
+	}
+	return own
 }
 
 // vgCheckCommands requires one IR command per case, in order, each as the case expects.

@@ -5,20 +5,22 @@ package main
 // constants table and the effect-pack prefixes are built as the engine builds them before it compiles; the error
 // tolerance is the engine's own setting.
 //
-// The parts marked "ported" follow IKEMEN GO v1.0.0: char.go (Char.load, Char.initConstants), fightscreen.go
-// (loadCommonFightFx, loadFightFx, FightScreen.resolvePath, readMotifFightFromDef) and motif.go
-// (Motif.resolvePath), under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt). defaultConfig.ini is IKEMEN GO's own
-// (src/resources), copied by cut/cut.sh, under the same licence.
+// The configuration is the engine's: IKEMEN GO's defaults with a configuration file over them, for the checks the
+// oracle's pin (oracle/config/config.ini). The frontend compiles CNS only, so it differs from that configuration
+// exactly where ZSS forces it, and only by an overlay the run names: a ZSS entry of [Common] States is removed by
+// name (-drop-states), and when a character's stcommon lookup ends at a ZSS file, a CNS file named for the purpose
+// stands in for it (-stcommon). Without them a ZSS file is refused, by name. Every run says its overlay.
 //
-// What the driver does not do as the engine does:
-//   - In a match the effect packs are shared between the players: a pack the other player loaded is a prefix here
-//     too. The driver compiles one character, with the configuration's packs and its own.
-//   - The engine parses a pack's sprite, animation and sound files and drops a pack that fails to parse; the driver
-//     checks only that they are found.
-//   - The configuration is layered by the driver's own reader, not by IKEMEN GO's (go-ini).
+// The parts marked "ported" follow IKEMEN GO v1.0.0: char.go (Char.load, Char.initConstants), fightscreen.go
+// (loadCommonFightFx, loadFightFx, FightScreen.resolvePath, readMotifFightFromDef), motif.go (Motif.resolvePath) and
+// config.go (the configuration's layering), under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt). defaultConfig.ini
+// is IKEMEN GO's own (src/resources), copied by cut/cut.sh, under the same licence. What the driver still does not do
+// as the engine does is listed in README.md.
 
 import (
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -29,62 +31,118 @@ import (
 //go:embed defaultConfig.ini
 var vgDefaultConfig string
 
-// vgEngine is what the engine's configuration gives the compiler.
+// vgEngine is what the engine's configuration gives the compiler, and the run's overlay on it.
 type vgEngine struct {
 	Root   string // the engine's folder, where "" and data/ are looked up; empty for the working folder
-	Config string // the configuration layered over IKEMEN GO's defaults; empty for none
+	Config string // the configuration file layered over IKEMEN GO's defaults
+	Hashes string // a SHA-256 list every common file in the engine's folder must match; empty for no check
 	Motif  string // [Config] Motif, as configured
-	// [Common], in the engine's order
-	States, Cmd, Const, Fx []string
+	// [Common], in the engine's order, the overlay's removals made
+	States, Cmd, Const, Air, Fx []string
+	// the overlay
+	Dropped  []string // ZSS entries removed from States
+	Stcommon string   // the CNS file that stands in where a character's stcommon lookup ends at a ZSS file
+	// the files given, from the folder the run started in
+	stcommonAbs, hashesAbs string
 }
 
 // vgTakeZSS says whether the compiler takes a ZSS state file. The frontend takes CNS only, so it refuses one; the
 // switch keeps IKEMEN GO's ZSS reader in the cut, for IKEMEN GO's own features later (plan 1.2).
 var vgTakeZSS = false
 
-// vgRefuseZSS is what stateCompile returns for a ZSS file (cut/patch.py, edit 4).
+// vgRefuseZSS is what the compile says of a ZSS file.
 func vgRefuseZSS(file string) error {
 	return fmt.Errorf("%s is a ZSS file: the frontend compiles CNS state files only", file)
 }
 
-var reCommonKey = regexp.MustCompile(`^(states|cmd|const|fx)[0-9]*$`)
+var (
+	vgInStcommon bool   // the compile is in the character's stcommon file (cut/patch.py, edit 5)
+	vgStandIn    string // the stcommon stand-in, as the compile reads it
+	vgStoodInFor string // the ZSS file it stood in for, once it has
+)
 
-// vgIni reads an ini text into section -> key (lower case) -> value, a later value of a key replacing an earlier.
-func vgIni(text string, into map[string]map[string]string) {
+// vgZSS is what stateCompile does with a ZSS file (cut/patch.py, edit 4): where a character's stcommon lookup ended at
+// one and the overlay names a stand-in, it compiles the stand-in as CNS in its place; otherwise it refuses.
+func vgZSS(c *CharCompiler, states map[int32]StateBytecode, filename string, negoverride bool,
+	constants map[string]float32) error {
+	if !vgInStcommon || vgStandIn == "" {
+		return vgRefuseZSS(filename)
+	}
+	text, err := LoadText(vgStandIn)
+	if err != nil {
+		return fmt.Errorf("stcommon stand-in %s: %w", vgStandIn, err)
+	}
+	vgStoodInFor = filename
+	return c.stateCompileCNS(states, vgStandIn, text, negoverride, constants)
+}
+
+var reCommonKey = regexp.MustCompile(`(?i)^(states|cmd|const|air|fx)[0-9]*$`)
+
+// vgIni reads an ini text as IKEMEN GO's configuration reader does (go-ini, as config.go sets it up): keys as
+// written, case and all; the first value of a key repeated in one file; a value cut at an inline comment and
+// stripped of surrounding quotes. Section names are compared without case here.
+func vgIni(text string) map[string]map[string]string {
+	out := map[string]map[string]string{}
 	sec := ""
 	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || line[0] == ';' || line[0] == '#' {
 			continue
 		}
-		if strings.HasPrefix(line, "[") {
-			sec = strings.ToLower(strings.Trim(line, "[] "))
+		if line[0] == '[' {
+			if k := strings.Index(line, "]"); k > 0 {
+				sec = strings.ToLower(strings.TrimSpace(line[1:k]))
+			}
 			continue
 		}
-		if k := strings.Index(line, "="); k > 0 {
-			if into[sec] == nil {
-				into[sec] = map[string]string{}
-			}
-			into[sec][strings.ToLower(strings.TrimSpace(line[:k]))] = strings.TrimSpace(line[k+1:])
+		k := strings.Index(line, "=")
+		if k <= 0 {
+			continue
+		}
+		key, val := strings.TrimSpace(line[:k]), strings.TrimSpace(line[k+1:])
+		if c := strings.IndexAny(val, ";#"); c >= 0 {
+			val = strings.TrimSpace(val[:c])
+		}
+		if len(val) >= 2 && (val[0] == '"' || val[0] == '\'') && val[len(val)-1] == val[0] {
+			val = val[1 : len(val)-1]
+		}
+		if out[sec] == nil {
+			out[sec] = map[string]string{}
+		}
+		if _, dup := out[sec][key]; !dup {
+			out[sec][key] = val
 		}
 	}
+	return out
 }
 
-// vgReadEngine reads the configuration the engine runs with: IKEMEN GO's built-in defaults, with the given file
-// layered over them. With no file the driver gives no configuration at all: no common files and no motif.
-func vgReadEngine(root, config string) (*vgEngine, error) {
-	e := &vgEngine{Root: root, Config: config}
+// vgReadEngine reads the configuration the engine runs with, IKEMEN GO's defaults with the given file over them (a
+// key of the file replaces the default key of the same name), and applies the overlay: each entry of drop must be a
+// ZSS entry of States, and the stand-in a CNS file.
+func vgReadEngine(root, config, hashes string, drop []string, stcommon string) (*vgEngine, error) {
 	if config == "" {
-		return e, nil
+		return nil, fmt.Errorf("no configuration: give the engine's (for the checks, the pin: oracle/config/config.ini)")
 	}
-	ini := map[string]map[string]string{}
-	vgIni(vgDefaultConfig, ini)
 	b, err := os.ReadFile(config)
 	if err != nil {
 		return nil, err
 	}
-	vgIni(string(b), ini)
-	e.Motif = ini["config"]["motif"]
+	ini := vgIni(vgDefaultConfig)
+	for sec, keys := range vgIni(string(b)) {
+		if ini[sec] == nil {
+			ini[sec] = map[string]string{}
+		}
+		for k, v := range keys {
+			ini[sec][k] = v
+		}
+	}
+	e := &vgEngine{Root: root, Config: config, Hashes: hashes, Stcommon: stcommon}
+	// a field is matched without case; the file's value was assigned last
+	for k, v := range ini["config"] {
+		if strings.EqualFold(k, "motif") && (e.Motif == "" || k != "Motif") {
+			e.Motif = v
+		}
+	}
 	common := map[string]string{}
 	for k, v := range ini["common"] {
 		if reCommonKey.MatchString(k) {
@@ -98,18 +156,73 @@ func vgReadEngine(root, config string) (*vgEngine, error) {
 				list = append(list, v)
 			}
 		}
-		switch strings.TrimRight(k, "0123456789") {
+		switch strings.ToLower(strings.TrimRight(k, "0123456789")) {
 		case "states":
 			e.States = append(e.States, list...)
 		case "cmd":
 			e.Cmd = append(e.Cmd, list...)
 		case "const":
 			e.Const = append(e.Const, list...)
+		case "air":
+			e.Air = append(e.Air, list...)
 		case "fx":
 			e.Fx = append(e.Fx, list...)
 		}
 	}
+	for _, d := range drop {
+		if !HasExtension(d, ".zss") {
+			return nil, fmt.Errorf("-drop-states %s: not a ZSS file; the overlay removes ZSS entries only", d)
+		}
+		k := -1
+		for i, v := range e.States {
+			if v == d {
+				k = i
+				break
+			}
+		}
+		if k < 0 {
+			return nil, fmt.Errorf("-drop-states %s: not in the configuration's States %v", d, e.States)
+		}
+		e.States = append(e.States[:k:k], e.States[k+1:]...)
+		e.Dropped = append(e.Dropped, d)
+	}
+	if stcommon != "" {
+		if HasExtension(stcommon, ".zss") {
+			return nil, fmt.Errorf("-stcommon %s: the stand-in must be a CNS file", stcommon)
+		}
+		if e.stcommonAbs, err = filepath.Abs(stcommon); err != nil {
+			return nil, err
+		}
+	}
+	if hashes != "" {
+		if e.hashesAbs, err = filepath.Abs(hashes); err != nil {
+			return nil, err
+		}
+	}
 	return e, nil
+}
+
+// Overlay says what the run differs from its configuration in.
+func (e *vgEngine) Overlay() string {
+	root := e.Root
+	if root == "" {
+		root = "the working folder"
+	}
+	s := fmt.Sprintf("driver: engine %s; configuration %s over IKEMEN GO's defaults; overlay:", root, e.Config)
+	if len(e.Dropped) == 0 && e.Stcommon == "" {
+		return s + " none"
+	}
+	if len(e.Dropped) > 0 {
+		s += " removed from States " + strings.Join(e.Dropped, ", ") + ";"
+	}
+	switch {
+	case e.Stcommon == "":
+	case vgStoodInFor != "":
+		s += fmt.Sprintf(" stcommon %s stood in for %s", e.Stcommon, vgStoodInFor)
+	default:
+		s += fmt.Sprintf(" stcommon stand-in %s, not used", e.Stcommon)
+	}
+	return strings.TrimSuffix(s, ";")
 }
 
 // vgMotifDef finds the motif's definition (ported from Motif.resolvePath).
@@ -318,49 +431,117 @@ func vgLoadFxs(def string, e *vgEngine) error {
 	return nil
 }
 
-// vgPrepare sets what the engine sets before it compiles a character. It returns the definition's path as the
-// compile must see it, the constants table, and a function that restores the working folder.
-func vgPrepare(def string, e *vgEngine) (string, map[string]float32, func(), error) {
+// vgEnter makes the engine's folder the working folder, as the engine runs in it, and gives the definition's path
+// from there: relative, so that no absolute path reaches what the compile records.
+func vgEnter(def string, e *vgEngine) (string, func(), error) {
 	restore := func() {}
-	if e.Root != "" {
-		abs, err := filepath.Abs(def)
-		if err != nil {
-			return "", nil, restore, err
-		}
-		root, err := filepath.Abs(e.Root)
-		if err != nil {
-			return "", nil, restore, err
-		}
-		// relative to the engine's folder, so that no absolute path reaches what the compile records
-		if rel, err := filepath.Rel(root, abs); err == nil {
-			def = filepath.ToSlash(rel)
-		} else {
-			def = filepath.ToSlash(abs)
-		}
-		wd, err := os.Getwd()
-		if err != nil {
-			return "", nil, restore, err
-		}
-		if err := os.Chdir(root); err != nil {
-			return "", nil, restore, err
-		}
-		restore = func() { os.Chdir(wd) }
+	if e.Root == "" {
+		return def, restore, nil
 	}
+	abs, err := filepath.Abs(def)
+	if err != nil {
+		return "", restore, err
+	}
+	root, err := filepath.Abs(e.Root)
+	if err != nil {
+		return "", restore, err
+	}
+	wd, err := os.Getwd()
+	if err != nil {
+		return "", restore, err
+	}
+	if err := os.Chdir(root); err != nil {
+		return "", restore, err
+	}
+	return vgFromRoot(root, abs), func() { os.Chdir(wd) }, nil
+}
+
+func vgFromRoot(root, abs string) string {
+	if rel, err := filepath.Rel(root, abs); err == nil {
+		return filepath.ToSlash(rel)
+	}
+	return filepath.ToSlash(abs)
+}
+
+// vgCheckHashes requires each common file the configuration names, found in the engine's folder, to have the SHA-256
+// the list gives it (lines "<hash> [repo|release] <path>", as oracle/config/release.sha256).
+func vgCheckHashes(def string, e *vgEngine) error {
+	b, err := os.ReadFile(e.hashesAbs)
+	if err != nil {
+		return err
+	}
+	want := map[string]string{}
+	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+		if f := strings.Fields(l); len(f) >= 2 {
+			want[strings.ToLower(f[len(f)-1])] = strings.ToLower(f[0])
+		}
+	}
+	check := func(list []string, dirs []string) error {
+		for _, v := range list {
+			p := filepath.ToSlash(SearchFile(v, dirs))
+			if FileExist(p) == "" || filepath.IsAbs(p) || strings.HasPrefix(p, "../") {
+				continue // not found, or not the engine's: the compile says what it does with it
+			}
+			data, err := os.ReadFile(p)
+			if err != nil {
+				return err
+			}
+			sum := sha256.Sum256(data)
+			h, ok := want[strings.ToLower(p)]
+			if !ok {
+				return fmt.Errorf("%s is not in %s", p, e.Hashes)
+			}
+			if got := hex.EncodeToString(sum[:]); got != h {
+				return fmt.Errorf("%s has SHA-256 %s; %s gives %s", p, got, e.Hashes, h)
+			}
+		}
+		return nil
+	}
+	common := []string{def, sys.motif.Def, sys.fightScreen.def, "", "data/"}
+	for _, l := range [][]string{e.Cmd, e.Const, e.Air} {
+		if err := check(l, common); err != nil {
+			return err
+		}
+	}
+	return check(e.Fx, []string{sys.fightScreen.def, sys.motif.Def, "", "data/"})
+}
+
+// vgAirFiles finds the configuration's common animation files, which the engine merges into a character's
+// animations (Char.load); the assets writer reads them.
+func vgAirFiles(def string, e *vgEngine) []string {
+	var out []string
+	for _, v := range e.Air {
+		if p := SearchFile(v, []string{def, sys.motif.Def, sys.fightScreen.def, "", "data/"}); FileExist(p) != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// vgPrepare sets what the engine sets before it compiles a character, from the engine's folder (vgEnter). It returns
+// the constants table.
+func vgPrepare(def string, e *vgEngine) (map[string]float32, error) {
 	// the engine's setting: errors that MUGEN characters are known to have are tolerated (system.go)
 	sys.ignoreMostErrors = true
 	sys.motif.Def = vgMotifDef(e.Motif)
-	sys.fightScreen.def = ""
-	if e.Config != "" {
-		sys.fightScreen.def = vgFightDef(sys.motif.Def)
-	}
+	sys.fightScreen.def = vgFightDef(sys.motif.Def)
 	sys.cfg.Common.States = map[string][]string{"States": e.States}
 	sys.cfg.Common.Cmd = map[string][]string{"Cmd": e.Cmd}
+	vgStandIn, vgStoodInFor = "", ""
+	if e.stcommonAbs != "" {
+		wd, err := os.Getwd()
+		if err != nil {
+			return nil, err
+		}
+		vgStandIn = vgFromRoot(wd, e.stcommonAbs)
+	}
+	if e.Hashes != "" {
+		if err := vgCheckHashes(def, e); err != nil {
+			return nil, err
+		}
+	}
 	if err := vgLoadFxs(def, e); err != nil {
-		return "", nil, restore, err
+		return nil, err
 	}
-	constants, err := vgConstants(def, e)
-	if err != nil {
-		return "", nil, restore, err
-	}
-	return def, constants, restore, nil
+	return vgConstants(def, e)
 }

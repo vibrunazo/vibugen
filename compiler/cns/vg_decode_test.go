@@ -21,7 +21,12 @@ func TestMain(m *testing.M) {
 		if os.Getenv("VG_TEST_STRICT") != "" {
 			sys.ignoreMostErrors = false
 		}
-		eng, err := vgReadEngine(os.Getenv("VG_TEST_ENGINE"), os.Getenv("VG_TEST_CONFIG"))
+		var drop []string
+		if d := os.Getenv("VG_TEST_DROP"); d != "" {
+			drop = strings.Split(d, ",")
+		}
+		eng, err := vgReadEngine(os.Getenv("VG_TEST_ENGINE"), os.Getenv("VG_TEST_CONFIG"), os.Getenv("VG_TEST_HASHES"),
+			drop, os.Getenv("VG_TEST_STCOMMON"))
 		if err != nil {
 			os.Stderr.WriteString(err.Error() + "\n")
 			os.Exit(3)
@@ -31,7 +36,10 @@ func TestMain(m *testing.M) {
 			os.Stderr.WriteString(err.Error() + "\n")
 			os.Exit(3)
 		}
-		c := vgChildOut{Character: r.Character, Stats: r.Stats, Diffs: r.Diffs, Compared: r.Compared, Tally: r.Tally,
+		if dir := os.Getenv("VG_TEST_ASSETS"); dir != "" {
+			vgAssets(def, dir, eng)
+		}
+		c := vgChildOut{Overlay: eng.Overlay(), Character: r.Character, Stats: r.Stats, Diffs: r.Diffs, Compared: r.Compared, Tally: r.Tally,
 			IRDiffs: r.IRDiffs, IRCompared: r.IRCompared, IRStats: r.IRStats, IR: r.IR}
 		if r.IRErr != nil {
 			c.IRErr = r.IRErr.Error()
@@ -56,6 +64,7 @@ func TestMain(m *testing.M) {
 }
 
 type vgChildOut struct {
+	Overlay    string
 	Character  *vgCharacter
 	Stats      vgStats
 	Diffs      []string
@@ -69,11 +78,28 @@ type vgChildOut struct {
 	IR         json.RawMessage
 }
 
-// vgCompile runs the decoder on one character from testdata, which holds the stand-in data/common1.cns, with
-// no engine configuration.
+// vgPinEnv is the configuration the checks run under: the oracle's pin (oracle/config/config.ini) over IKEMEN GO's
+// defaults, in an engine folder of ours that holds synthetic files where the release keeps its common files, checked
+// by their hashes; and the overlay, which removes the pin's ZSS States entry and names our stand-in for the common
+// states a character's stcommon names.
+func vgPinEnv(t *testing.T) []string {
+	t.Helper()
+	abs := func(p string) string {
+		a, err := filepath.Abs(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	return []string{"VG_TEST_ENGINE=" + abs("testdata/driver/engine"), "VG_TEST_CONFIG=" + abs("../../oracle/config/config.ini"),
+		"VG_TEST_HASHES=" + abs("testdata/driver/engine/release.sha256"), "VG_TEST_DROP=data/system.zss",
+		"VG_TEST_STCOMMON=" + abs("testdata/stcommon/common1.cns")}
+}
+
+// vgCompile runs the decoder on one character under the checks' configuration (vgPinEnv).
 func vgCompile(t *testing.T, def string) *vgChildOut {
 	t.Helper()
-	r, stderr, err := vgCompileIn(t, "testdata", def)
+	r, stderr, err := vgCompileIn(t, "testdata", def, vgPinEnv(t)...)
 	if err != nil {
 		t.Fatalf("%s: %v\n%s", def, err, stderr)
 	}
@@ -81,8 +107,8 @@ func vgCompile(t *testing.T, def string) *vgChildOut {
 }
 
 // vgCompileIn runs the decoder in a child process from the working folder dir, with the environment's
-// VG_TEST_ENGINE, VG_TEST_CONFIG and VG_TEST_STRICT given as key=value pairs, and checks what every compile must
-// hold. A compile that fails returns its error and what it wrote.
+// VG_TEST_ENGINE, VG_TEST_CONFIG, VG_TEST_HASHES, VG_TEST_DROP, VG_TEST_STCOMMON, VG_TEST_STRICT and VG_TEST_ASSETS
+// (a folder to write the assets to) given as key=value pairs, and checks what every compile must hold. A compile that fails returns its error and what it wrote.
 func vgCompileIn(t *testing.T, dir, def string, env ...string) (*vgChildOut, string, error) {
 	t.Helper()
 	exe, err := os.Executable()
@@ -183,8 +209,9 @@ func TestFixtureRT(t *testing.T) {
 			t.Errorf("mutation %q never applied", kind)
 		}
 	}
-	if len(r.Character.Commands) != 1 {
-		t.Errorf("%d commands", len(r.Character.Commands))
+	// the fixture's command, then the one of the configuration's common command file
+	if cs := r.Character.Commands; len(cs) != 2 || string(cs[1].Name) != "vg common" {
+		t.Errorf("%d commands", len(cs))
 	}
 	s := vgStateOf(t, r.Character, 200)
 	if got := vgParamOf(t, s.Def, "ctrl"); got != "(and_then/8 1 (st_var 10 3))" {
