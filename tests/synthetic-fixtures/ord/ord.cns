@@ -390,3 +390,21 @@ type = VarAdd
 trigger1 = command = "vgx"
 v = 54
 value = 1
+
+[State -3, recovery: ord's a+b and the configuration's blank definition]
+type = VarSet
+trigger1 = 1
+v = 55
+value = command = "recovery"
+
+[State -3, recovery count]
+type = VarAdd
+trigger1 = command = "recovery"
+v = 56
+value = 1
+
+[State -3, menu: only the configuration's blank definition]
+type = VarSet
+trigger1 = 1
+v = 57
+value = command = "menu"

@@ -1,0 +1,8 @@
+# Probe 15 (p15-blank-command.md): probe 14's input, and P1 a+b on record 15 for ord's own recovery.
+seed 12345
+pmtime 0
+frames 120
+5 p1 c      # c, blanked in [Remap]
+8 p1 x      # x, which [Remap] reads as y
+11 p1 y     # y
+15 p1 ab    # a and b together: ord's recovery
