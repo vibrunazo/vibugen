@@ -77,8 +77,10 @@ of every trace as `# pin <hash>`.
 
 ## Seen on the way
 
-- The stage changes the draws. With the release's `stages/kfm.def`, one more draw happened before the intros than
-  with vibugen's stage. The same seed then gave P2 a different intro (192 instead of 191). What draws was not
-  identified; that stage's music (`sound/kfm.mid`, which the release does not have) is a candidate. Traces are
-  only comparable on the same stage.
+- **The stage changes the draws, so traces compare only on one stage.** When a stage names music, IKEMEN GO makes
+  one draw from the gameplay generator as the music starts: `Music.tryPlay` keeps a `RandI(0, 0)` call "so existing
+  gameplay RNG sequences" stay as they were (music.go 415-417; read). The release's `stages/kfm.def` names music,
+  and vibugen's stage names none. Run: there is one more draw before the intros on the release's stage, and the
+  same seed gave P2 another intro (192 instead of 191; `oracle/probes/draws.md`). The Godot runtime has to make the
+  same draw when a stage has music.
 - IKEMEN GO rewrites the config file it is given, writing out every setting, so `run.sh` always gives it a copy.

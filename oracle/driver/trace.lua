@@ -15,11 +15,16 @@
 -- covers var(0..59) and fvar(0..39). explods is numExplod(): all of the entity's explods, whatever their id.
 -- What stock Lua cannot give (the generator's state, all variables, events) waits for the observation patch.
 --
+-- -vgvars <i,j,...> adds after each E line a "V tick slot i=value ..." line with those var() values.
 -- -vgdraw <tick> is for probe 5 only: after that tick's lines the tracer calls getRandom() once and writes
 -- "R tick value". It changes the run: getRandom() advances the generator.
 
 local path = getCommandLineValue('-vgtrace')
 local drawTick = tonumber(getCommandLineValue('-vgdraw') or '')
+local vgVars = {}
+for v in string.gmatch(getCommandLineValue('-vgvars') or '', '%d+') do
+	table.insert(vgVars, tonumber(v))
+end
 local out = nil
 
 local function b(v)
@@ -59,6 +64,13 @@ local function entity(tick, slot)
 		f(posX()), f(posY()), f(velX()), f(velY()), anim(), animElemNo(0), life(), power(), b(ctrl()), facing(),
 		hitPauseTime(), pauseTime(), getHitVar('hitshaketime'), numTarget(), cmds, var(3), varHash(), numExplod()}
 	out:write(table.concat(fields, ' ') .. '\n')
+	if #vgVars > 0 then
+		local v = {'V', tick, slot}
+		for _, i in ipairs(vgVars) do
+			table.insert(v, i .. '=' .. var(i))
+		end
+		out:write(table.concat(v, ' ') .. '\n')
+	end
 end
 
 local function projectiles(tick)
