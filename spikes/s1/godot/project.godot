@@ -1,0 +1,6 @@
+; Spike S1's Godot project: the harness runner and the two ports (spikes/s1/README.md).
+config_version=5
+
+[application]
+
+config/name="vibugen spike S1"
