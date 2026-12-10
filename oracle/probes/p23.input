@@ -1,0 +1,4 @@
+# Probe 23 (p23-turns-recovery.md): no input; vghit attacks by itself.
+seed 12345
+pmtime 0
+frames 1500
