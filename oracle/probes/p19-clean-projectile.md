@@ -61,3 +61,7 @@ hitpause, as read, is beyond stock Lua. The headless build's observer lists live
 item 5 is to be checked there, with the PalFX observer work, which rebuilds it.
 
 `python oracle/probes/p19-check.py <out>/p19.trace` checks a trace; it fails items 4 and 5 on stock's trace.
+
+**Open, for a fixture that can show them** (this one fires one projectile, at a target it hits, so it cannot without
+changing what this run is): the tick a projectile cancelled by another stops having `P` lines, and the tick one that
+leaves the screen does. The rule they would test is in `docs/tick-spec.md` section 9.

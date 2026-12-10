@@ -187,7 +187,7 @@ headless only, the observer's line kinds and how hit repeats show.
 |---|---|
 | `T` | tick (`roundTime()`, IKEMEN GO's `tickCount`, from 0 at the round's first tick), frame counter, round state, round number, `gameTime`, camera x, camera y |
 | `E`, one per player and helper in creation order | tick, slot, id, player number, helper (0 or 1), state owner's id, state, state type, move type, x relative to the camera, y, x velocity, y velocity, animation, element, life, power, control, facing, hitpause, pause time, get-hit shake time, number of targets, commands (`holdfwd`, `holdback`, `a`, `x`, `y` as 0 or 1), `var(3)`, a hash of `var(0..59)` and `fvar(0..39)`, number of explods with an id of 0 or more |
-| `P`, one per projectile of P1 and P2 | tick, owner's id, index, projectile id, x, y, x velocity, y velocity, animation, time |
+| `P`, one per active projectile of P1 and P2 | tick, owner's id, index, projectile id, x, y, x velocity, y velocity, animation, time. Only while the projectile is active: stock Lua's `numProj` and `projVar` count active projectiles only (char.go `getMultipleProjs`), so from the tick it hits (and once cancelled or being removed) a projectile has no `P` line, though it may still be in the engine [run: probe 19]. A compiled character's trace follows the same rule |
 | `V`, with `-vgvars` | tick, slot, then `i=value` (`var`) or `fi=value` (`fvar`) for the indices asked |
 
 **Observer lines** (headless only), after them:
@@ -208,11 +208,36 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
 **What to compare.** The Godot runtime's positions are compared with `W`'s world x and y from the headless build.
 `E`'s camera-relative x is used only for the check that a headless trace equals stock's (`oracle/README.md`).
 
+## 10. A hit [run: probes 18 and 19]
+
+- **It lands in the collision pass** (`globalCollision`), after every character's turn and the projectiles' update,
+  on the first tick the attack's box overlaps the target's: a HitDef active from a state's first tick hits on that
+  tick [run: probe 18]; a projectile hits on the tick its update brings its box onto the target [run: probe 19].
+  Boxes that only touch overlap: `clsnOverlap` compares with `<=` [read: system.go 2092; run: probe 19, contact at
+  exactly that distance].
+- **The same tick's `tick()`** (`globalTick`, after the collision) puts the target in move type H and changes it to
+  state 5000 (standing), which runs in its next turn, resets its hitpause to 0, and leaves its shake time at
+  `pausetime[1]`. So the contact tick's trace already shows the target in 5000 [run: probe 18; probe 19 for a
+  projectile].
+- **The attacker's hitpause is `pausetime[0]` + 1**, and the same tick's `tick()` counts it down once: 8 on the
+  contact tick for `pausetime = 8, …`, then down to 0 [run: probe 18, a `mugenversion` 1.0 character]. The + 1
+  (`hpfix`) is for `mugenversion` 1.x and IKEMEN GO characters; a WinMUGEN character's is `pausetime[0]` [read:
+  char.go 13544]. A projectile's hit does not pause its owner [run: probe 19]; the projectile's own hitpause is
+  `pausetime[0]`, 1 less for a WinMUGEN owner [read: char.go 13822].
+- **Damage and power arrive in the next turn.** The target takes its held damage in its turn, being in move type H;
+  both sides' power rises in their turns, by the HitDef's `getpower` and `givepower`, by default the damage times the
+  configuration's `Default.Attack.LifeToPowerMul` (0.7) and `Default.GetHit.LifeToPowerMul` (0.6), as an integer
+  [run: probe 18, +35 and +30 for 50; probe 19, +28 for the projectile's owner and +24 for the target, for 40].
+- **The attacker's state time does not count while it is in hitpause**, so a later `time = n` in its state comes
+  late by the hitpause [run: probe 18, 8 ticks].
+- **The target's shake time counts down in its turns** from the next tick; on the tick its state reads 0, state 5000
+  changes to 5001 (to 5030 with a y velocity or a fall) [run: probes 18 and 19; read: `data/common1.cns.zss` 5000].
+
 ## What this page does not yet cover
 
-- Inside hit detection: the order of checks between two characters, guard and hit priority, juggling, and what a
-  hit does to both sides. To be read before the runtime's hit resolution, with fixtures.
-- Projectile and explod updates in detail, bindings, and `Pause` (as opposed to `SuperPause`) from inside a match
-  (`oracle/probes/open.md`).
+- Inside hit detection: the order of checks between two characters, guard and hit priority, juggling, two hits on
+  one tick. To be read before the runtime's hit resolution, with fixtures.
+- Projectile and explod updates in detail: a projectile cancelled by another, one that leaves the screen, a
+  projectile in its hitpause (probe 19, open); bindings.
 - The camera's movement.
 - Helpers of type player and `keyctrl` beyond the conditions above.

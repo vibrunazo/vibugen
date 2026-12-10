@@ -5,6 +5,8 @@
 --   E tick slot id playerno helper ownerid state stype mtype posx posy velx vely anim elem life power ctrl
 --     facing hitpause pausetime shaketime targets cmds var3 varhash explods
 --   P tick ownerid index projid posx posy velx vely anim time
+--     (only while the projectile is active: numProj counts active projectiles only, so a projectile has no P line
+--     from the tick it hits, nor once cancelled or being removed)
 --
 -- tick is roundTime() (IKEMEN GO's sys.tickCount, 0 at the round's first tick). frame is getFrameCount(): the
 -- frame counter that advances where replay records are read. One E line per player and helper, in IKEMEN GO's
