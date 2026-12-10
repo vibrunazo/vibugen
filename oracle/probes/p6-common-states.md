@@ -80,5 +80,9 @@ So `system.zss` should stay in the pin, and the Godot runtime needs its Turns re
 choice, since no trigger can count it. The other eight files changed nothing in these runs. Dropping them needs
 the same check in the modes they serve, which these runs did not cover.
 
-Not covered: a sliding ground hit (what the probe meant to show; run since: probe 24, which held), Turns mode, the kfm scenarios the plan names.
+Not covered: a sliding ground hit (what the probe meant to show; run since: probe 24, which held), Turns mode (run
+since: probe 23), the kfm scenarios the plan names. Those were run since, locally, on stock with `system.zss` and with
+an empty list, `kfm` against `kfm`, one input each for movement, normals, specials, supers (both), guard (standing and
+crouching), a knockdown with the lying side pressing buttons, and a throw: no `T`, `E`, `P` or `V` line differed. The
+inputs and traces stay local (`AGENTS.md`).
 And the 9-file and 1-file lists could differ in a draw from the generator that only shows in other matches.
