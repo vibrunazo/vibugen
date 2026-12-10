@@ -3,7 +3,7 @@
 # headless observer: G generator, W world pos and all variables, J projectiles, X explods, F palette effects, Z events
 # a Z hit line is one non-zero result of the engine's hit check: at most one per attacker, target and projectile id
 # per tick; the same three on later ticks may be one hit still in contact; whether it landed shows in the E lines
-# pin 211daec473d7a0af
+# pin 9634941b14d9ff67
 # seed 12345
 T 0 2 0 1 1 -0 0
 E 0 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0

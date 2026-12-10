@@ -1,6 +1,6 @@
 # Stored traces
 
-Made by the headless build (spike S2) under the final pin (pin hash `5e5504a906064bba`; `211daec473d7a0af` for
+Made by the headless build (spike S2) under the final pin (pin hash `29a5115b52ede4fc`; `9634941b14d9ff67` for
 `p11.trace`, whose pin covers `fx`'s files), with vibugen's stage, and Bola or the synthetic fixture `fx` only. Each
 header carries the run's seed. Rerun on 2026-12-10 when the tracer began writing the seed: against the traces stored
 before (pin `fc47d8cdc277393b`), every `T`, `E`, `P`, `V`, `G`, `W`, `X` and `F` line was identical; the differences
@@ -16,3 +16,6 @@ were the observer's later additions only (`L` lines, `freqmul` on `Z` sound line
 
 They are examples of the format, not goldens. Probes 1 to 5 first ran on the release's stage, before the pin had one
 of its own; `rerun-pin.md` reruns every probe under the final pin.
+
+Rerun again the same day when the headless binary became reproducible (`spikes/s2/README.md`, "A reproducible
+binary"): the binary's hash, and so the pin, changed; every other line of all five is the same.

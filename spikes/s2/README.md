@@ -33,6 +33,16 @@ orchestrator added: it must also report what stock Lua cannot (`oracle/probes/op
 - It runs through `oracle/run.sh` with `VG_ENGINE=spikes/s2/headless/headless.exe`, on the same pin, entry script,
   tracer and replay as stock.
 
+## A reproducible binary
+
+The pin includes the engine binary's hash (`oracle/run.sh`), so two people building one commit must get one binary.
+`go build` records the folder it ran in and the repository's revision and state, so it is run with `-trimpath` and
+`-buildvcs=false`. Checked on 2026-12-10: built in this checkout and in a fresh clone at another path, with
+different work folders, both give the binary `62b925ec57ee62ac...` (sha256), the pin `29a5115b52ede4fc` for probe 1.
+Before the flags, two builds of one commit gave different pins (`5e5504a906064bba` here, `df54f0a84f2643b3` in the
+reviewing session's build). The binary still depends on the Go toolchain (go1.27.4 here), on GOOS and GOARCH, and on
+the module cache's versions, which `go.sum` fixes.
+
 ## Expected, written before the first comparison
 
 **Criterion 2, on probe 1's scenario** (`p1.input`, vibugen's stage): every trace line after the header is identical
