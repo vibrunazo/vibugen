@@ -10,7 +10,7 @@ Read with the decoder (`compiler/cns`, `vibugen-cns -text` on `chars/bola-v1.1`)
 
 | State | Controller | Draws per tick |
 |---|---|---|
-| -3 | `VarSet` `var(8) = random`, no trigger (`ss.sts:1945`) | 1 |
+| -3 | `VarSet` `fvar(8) = random`, no trigger (`ss.sts:1945`) | 1 |
 | -2 | `VarRandom` `v = 3, range = 100`, no trigger, three times (`ss.sts:274`, `1036`, `1165`) | 3 |
 | -2 | `VarRandom` `v = 4, range = 100` when `time = 2` (`ss.sts:281`), between the first two above | 1, only then |
 
@@ -33,9 +33,9 @@ On tick 1, P1's traced draw is the 15th on the release's stage and the 14th on v
 - the release's stage only: one draw when its music starts. `Music.tryPlay` (music.go 415-417) makes a `RandI(0, 0)`
   call kept "so existing gameplay RNG sequences" do not change. vibugen's stage names no music, so it makes none.
 
-So 2 + 8 + 1 = 11 draws on the release's stage, and 10 on vibugen's, both as run. One thing does not fit yet: on
-tick 0 the trace shows `var(3) = 0` for both players, although tick 0's states drew. The variables may be cleared at
-round start after tick 0's states run; that is unchecked.
+So 2 + 8 + 1 = 11 draws on the release's stage, and 10 on vibugen's, both as run. Tick 0's states draw, then state
+5900 clears the variables and state 190 draws the intro, in each character's turn, which is why `var(3)` reads 0 on
+tick 0 (probe 10). Bola's state -3 draw sets `fvar(8)`, not `var(8)`.
 
 ## Not drawing in these matches
 

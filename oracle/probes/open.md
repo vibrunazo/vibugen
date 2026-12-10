@@ -14,5 +14,4 @@ What the oracle's probes have not settled yet. Each has to be closed, or moved o
 | The generator's state in every record | Stock Lua cannot read it without drawing (probe 5) | S2 |
 | Events (sounds, hits), live projectile and explod ids, global palette effects | Not readable through stock Lua | S2 |
 | The engine's own draw sites | No probe match reached them (`draws.md`): a simultaneous hit, a lie-down recovery, a `random` explod offset, a target drop | A match that reaches them, with S2 placing each draw |
-| `var(3)` reads 0 on tick 0 | Tick 0's states draw, yet the traced variable is 0 (`draws.md`) | Step 2 or S2 |
 | ZSS states the decoder refuses | The oracle runs IKEMEN GO's `common1.cns.zss` and `system.zss`; step 1's decoder accepts only CNS block shapes | Before any trace comparison that enters those states: vibugen's own common states, or a ZSS-aware decoder |
