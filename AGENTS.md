@@ -46,7 +46,8 @@ the specifications exist. There is no Godot output yet; this file is for the age
   lines at v1.0.0.
 - **Generated GDScript is for people to read** (plan 6.2, 7.2): plain operators and full names wherever the result
   provably equals IKEMEN GO's, a helper only where it cannot, the author's own lines in comments above each
-  controller. A generated file reaches the runtime through `preload` constants, not global class names.
+  controller. A generated file names the runtime code it calls through `preload` constants; global class names are kept to
+  the types in signatures and the Inspector. Check in step 3 that this runs in a project the editor has not scanned.
 - **Licences.** vibugen's own code is MIT No Attribution. Code copied or ported from someone else's keeps that
   project's notice beside it: IKEMEN GO's MIT notice, Go's BSD notice, beep's MIT notice. The Godot runtime is
   ported from IKEMEN GO's source, so `LICENCE-IKEMEN-GO.txt` ships inside it. Never commit Elecbyte's files
