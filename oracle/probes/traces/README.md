@@ -1,7 +1,14 @@
-# Example traces
+# Stored traces
 
-Made by the headless build (spike S2) under the final pin, with vibugen's stage and Bola only, and each checked
-against a stock run of the same scenario (`oracle/README.md`); so they may be committed: `p1.trace` from `p1.input`, and
-`p4-entities.trace` from `p4-entities.input` with `-p1.power 3000 -p2.life 1`. They are examples of the format, not
-goldens: the probes' own results were run on the release's stage before the pin had one, and are recorded in their
-pages.
+Made by the headless build (spike S2) under the final pin (pin hash `fc47d8cdc277393b`), with vibugen's stage and
+Bola only. Each one's stock-visible lines were checked against a stock run of the same scenario (`oracle/README.md`).
+
+| Trace | Input | Flags |
+|---|---|---|
+| `p1.trace` | `p1.input` | |
+| `p4-entities.trace` | `p4-entities.input` | `-p1.power 3000 -p2.life 1` |
+| `p7-edge.trace` | `p7-edge.input` | |
+| `p8-base.trace` | `p8-base.input` | |
+
+They are examples of the format, not goldens. Probes 1 to 5 first ran on the release's stage, before the pin had one
+of its own; `rerun-pin.md` reruns every probe under the final pin.
