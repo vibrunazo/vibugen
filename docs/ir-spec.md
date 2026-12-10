@@ -32,7 +32,7 @@ the provenance only where the names cannot tell. Every such read is counted.
 - *Run* over the eight benchmark characters and the three synthetic ones: zero differences, and zero reads of the
   provenance.
 - A second check changes one thing the IR says at a time, and requires the bytes to change (`vibugen-cns -irmutate`).
-  It made about 215,000 changes over the same eleven characters and caught all of them.
+  It made 237,656 changes over the same eleven characters and caught all of them.
 - `go test` runs both on its test characters, and fails when one trigger's name in the generated table is changed.
 
 The round trip shows the IR loses nothing; a name table that is one to one passes it, right or wrong. **The names test**
@@ -115,11 +115,24 @@ are reversed. Each parameter has:
 
 **Packed flags** are named in the IR (section 5). gen reads which value of a parameter each reader packs (its store
 of a variable the reader's switches set, of a flag method's result, or of a flag constant: `vgFlagValues` in
-`vg_names.go`, and `flag_values` in `controllers.json`). Lifting names a packed literal by the one constant equal to it,
-or else by the one-bit constants it is made of; lowering packs the names again, and the round trip checks it. *Run:*
-every packed value of the eleven characters is named, none is left packed, and changing one flag's name changes the
-bytes every time. The names test writes each documented flag parameter and checks that its text comes back as the
-names it stands for (40 of 40).
+`vg_names.go`, and `flag_values` in `controllers.json`), and which constants are that parameter's: where a case stores
+a constant itself (`sc.add(assertSpecial_flag_g, ...GSF_intro...)`), only that parameter takes it, so AssertSpecial's
+one switch gives two specs, the character's flags (`flag`) and the match's (`flag_g`). A spec is a *set* or an *enum*
+by how IKEMEN GO declares its constants: one-bit members (`1 << iota`) make a set, plain values (`iota`, literals) an
+enum. A constant declared as a union of others (`AT_AA = AT_NA | AT_SA | AT_HA`) is a set's spelling, listed apart
+(`scope-table.md`, "Other spellings"), and never a name. gen fails when a spec mixes the two kinds, when a set's member
+is not one bit, when a spelling is not a union of members, or when two names of a spec share a value. Lifting names
+an enum's literal by its one constant and a set's by its members; lowering packs the names again, and the round trip
+checks it. *Run:* every packed value of the eleven characters is named (4,260), none is left packed, and changing
+one flag's name changes the bytes every time.
+
+The round trip cannot see a wrong name that packs to the same bits: until the specs were split, AssertSpecial's two
+parameters shared one table in which each match flag had a character flag of the same value, and `intro` came back as
+`noautoturn` with the bytes intact. Two tests read names from source text through IKEMEN GO's compiler instead. The
+names test writes each documented flag parameter once and checks that its text comes back as the names it stands for
+(41 of 41). `TestMugenFlagValues` writes every value MUGEN documents in every documented flag table (25 tables) and
+checks that each comes back as its name, in its parameter (151 of 151); with the merged table it fails every match
+flag. `TestBola` checks three of Bola's own (`intro`, `roundnotover`, `nomusic`).
 
 **Defaults, evaluation details and flag decoding** are in the controller schema table, not in the IR. Most defaults
 are not in the compiled form at all: the engine's controller code applies them (plan 7.2). The schema's flag tables
@@ -193,7 +206,7 @@ The IR's own kinds. Provenance names IKEMEN GO's opcodes and the lifter's shapes
 | *RunIn* | expression | `run` | Under a redirect: evaluate the whole expression in the target (`cond`) |
 | *CallerArgs* | expression | `nordrun` | Under a redirect: a trigger's arguments, or the right side of `:=`, are evaluated in the caller |
 | *UndefinedGuard* | value, comparison | `jsf8` | If the value is undefined, the comparison is skipped and the result is undefined (`AnimElem` on an element that does not exist) |
-| *Flags* | `Flags`, the names | a packed flag value | A parameter value a reader packs from flags: `attr = S, NA` is *Flags* `S`, `NA`; `animtype = Light` is `Light`; an empty `reversal.attr` is *Flags* with none. The names are IKEMEN GO's constants without their prefix (`ST_S` is `S`, `RA_Light` is `Light`). Lowering packs them again |
+| *Flags* | `Flags`, the names | a packed flag value | A parameter value a reader packs from flags: `attr = S, NA` is *Flags* `S`, `NA`; `animtype = Light` is `Light`; an empty `reversal.attr` is *Flags* with none. The names are IKEMEN GO's constants without their prefix (`ST_S` is `S`, `RA_Light` is `Light`): an enum's value by its one constant, a set's by its one-bit members, never by a spelling (`attr = SCA, AT` is `S`, `C`, `A`, `NT`, `ST`, `HT`). Lowering packs them again |
 | *Hole* | | the lifter's `_` | Inside an *UndefinedGuard*'s comparison: the value it tested |
 | *Discard* | x, y | the lifter's `pop` | x is evaluated and its value dropped, then y (a trigger line that is constant false) |
 
@@ -391,7 +404,7 @@ Read, not run: everything else in this file, in particular:
 
 ## 12. Open
 
-- **Scope decisions.** None is open: the owner accepted the 18 keys `scope-table.md` lists (plan D11), and the
+- **Scope decisions.** None is open: the owner accepted the 16 keys `scope-table.md` lists (plan D11), and the
   eight benchmark characters compile with no use outside the scope. The loud failure on a use outside the scope
   (plan 6.2 item 3) is built (`compiler/cns/vg_scope.go`):
   each use, in the character's own files (origin `character`), of what the IR marks `IkemenOnly`, of a parameter a
@@ -401,10 +414,9 @@ Read, not run: everything else in this file, in particular:
   run's stand-in (`overlay`) are vibugen's to answer for and are not checked; IKEMEN GO's keys in the
   configuration's commands stay marked as IKEMEN GO's in the IR. It also checks flag values against those MUGEN
   documents, `[Statedef]` keys and `velset`'s third value, and the names of constants. Flag values are checked on
-  the names the decoder gives the compiled bits (`vgUnpackFlags`), not on the tokens written, and two kinds of those
-  names are wrong (run): AssertSpecial's global flags come out under the character flag with the same bit (`intro`
-  as `noautoturn`, `timerfreeze` as `animatehitpause`), and a hit attribute of NT, ST and HT alone comes out as `AT`.
-  Not checked: the keys of a command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6)
+  the names the decoder gives the compiled bits (`vgUnpackFlags`), not on the tokens written. That holds because no
+  two names of a flag spec share a value (gen fails otherwise, and a spelling such as `AT` is not a name): an IKEMEN
+  GO-only token cannot decode to one of MUGEN's names. Not checked: the keys of a command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6)
   records `[Command]` sections only and a `[Defaults]` value reaches the IR in each command's times without a line;
   and components beyond MUGEN's in a parameter MUGEN documents (a third `pos` value), except `velset`'s.
 - **IKEMEN GO's MapSet lowers only with provenance.** Its Run type is not one-to-one with its name, so the IR's

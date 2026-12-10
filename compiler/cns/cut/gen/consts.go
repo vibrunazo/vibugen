@@ -150,3 +150,28 @@ func (t *constTable) eval(e ast.Expr, iota int64) (int64, bool) {
 	}
 	return 0, false
 }
+
+// declared says how a constant is declared: "bit" for a shift (1 << iota, 1 << (iota + 6)), the members of a set;
+// "union" for an OR of other constants (AT_AA = AT_NA | AT_SA | AT_HA), a set's spelling for several members; "plain"
+// for anything else (iota, a literal), the values of an enum.
+func (t *constTable) declared(name string) string {
+	sp, ok := t.specs[name]
+	if !ok {
+		return "plain"
+	}
+	kind := "plain"
+	ast.Inspect(sp.expr, func(n ast.Node) bool {
+		if b, ok := n.(*ast.BinaryExpr); ok {
+			switch b.Op {
+			case token.SHL:
+				if kind == "plain" {
+					kind = "bit"
+				}
+			case token.OR:
+				kind = "union"
+			}
+		}
+		return true
+	})
+	return kind
+}

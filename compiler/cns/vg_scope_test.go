@@ -15,9 +15,11 @@ import (
 // a Statedef velset's third value), and on a ReversalDef one of IKEMEN GO's HitDef parameters, which the accepted
 // ReversalDef key does not cover, beside MUGEN's forms the check must leave be (P2Life, VarSet's var(n) = ..., a ~30
 // charge). The configuration's common command file holds a command with IKEMEN GO's button and setting, which must
-// not be reported. Each use is expected at the line that writes it. The fixture also uses 16 of the 18 keys the owner
-// accepted (plan D11), which must not be reported, and each of which the check must give at its line once its state
-// is taken away: a key spelled otherwise than the check spells it, or a line the check no longer reads, fails here.
+// not be reported. Each use is expected at the line that writes it: IKEMEN GO's own AssertSpecial flags in the
+// parameter each is stored in, and MUGEN's own (timerfreeze, intro, NT, ST and HT alone, and the AT spelling) not at
+// all. The fixture also uses each of the 16 keys the owner accepted (plan D11), which must not be reported, and each
+// of which the check must give at its line once its state is taken away: a key spelled otherwise than the check
+// spells it, or a line the check no longer reads, fails here.
 func TestScope(t *testing.T) {
 	dir := filepath.Join("..", "..", "..", "tests", "synthetic-fixtures", "vgscope")
 	r := vgCompile(t, filepath.Join(dir, "vgscope.def"))
@@ -48,6 +50,8 @@ func TestScope(t *testing.T) {
 		{"trig:roundtime", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger2 = roundtime < 0")},
 		{"redirect:stateowner", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger1 = stateowner, time = 4")},
 		{"redirect:p2", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger2 = p2, life < 0")},
+		{"value:assertspecial.flag_g.globalnoko", "out", "vgscope.cns", lineOf("vgscope.cns", "flag = globalnoko")},
+		{"value:assertspecial.flag.animatehitpause", "out", "vgscope.cns", lineOf("vgscope.cns", "flag2 = animatehitpause")},
 	}
 	tag := false
 	for _, c := range r.Character.Commands {
@@ -71,9 +75,8 @@ func TestScope(t *testing.T) {
 		t.Errorf("reported and not expected: %s %s", u.State, u)
 	}
 
-	// 16 of the owner's 18 (docs/scope-table.md, "Decided by the owner, plan D11"); ctrl:reversaldef by one of the
-	// parameters it covers. The other two, value:assertspecial.flag_g.animatehitpause and value:nothitby.attr.at,
-	// are names vgUnpackFlags gives to bits (timerfreeze; NT, ST and HT written alone), not tokens.
+	// The owner's 16 (docs/scope-table.md, "Decided by the owner, plan D11"); ctrl:reversaldef by one of the
+	// parameters it covers.
 	accepted := []struct{ key, text string }{
 		{"param:reversaldef.attr", "attr = S, NT"},
 		{"param:reversaldef.sprpriority", "sprpriority = 3"},

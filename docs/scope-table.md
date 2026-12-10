@@ -599,7 +599,7 @@ Decided from MUGEN 1.1's documentation, which the names alone do not show:
 - `trig:projguarded`: in
 - `trig:projhit`: in
 
-Decided by the owner, plan D11 (18 keys):
+Decided by the owner, plan D11 (16 keys):
 
 - `ctrl:reversaldef`: in; MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.
 - `param:explod.velocity`: in; IKEMEN GO reads `velocity` where MUGEN 1.1 documents `vel` (compiler_functions.go, "vel or velocity"); characters write it.
@@ -615,9 +615,7 @@ Decided by the owner, plan D11 (18 keys):
 - `param:varset.sysvar(n)`: in; `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
 - `param:velmul.z`: in; as VelSet's `z`.
 - `param:velset.z`: in; IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.
-- `value:assertspecial.flag_g.animatehitpause`: in; an AssertSpecial flag IKEMEN GO reads and MUGEN 1.1 does not list; characters write it.
 - `value:hitdef.guardflag.f`: in; `F` in a guardflag, which MUGEN 1.1 documents for hitflag only; IKEMEN GO reads both with one table; characters write it.
-- `value:nothitby.attr.at`: in; `AT` (every throw) in a hit attribute string, which MUGEN 1.1's attr description does not list; IKEMEN GO reads it; characters write it.
 - `value:projectile.hitflag.p`: in; `P` in a hitflag, which MUGEN 1.1 does not list; IKEMEN GO reads it; characters write it.
 
 [Statedef] keys MUGEN documents (13): anim, ctrl, facep2, hitcountpersist, hitdefpersist, juggle, movehitpersist, movetype, physics, poweradd, sprpriority, type, velset. IKEMEN GO v1.0.0's Statedef compiler reads no others; the third value of `velset` is its own.
@@ -627,8 +625,8 @@ Flag values MUGEN documents, matched to IKEMEN GO's names without regard to case
 | Flag table | MUGEN's values |
 |---|---|
 | afterImage_trans | none, add, sub |
-| assertSpecial_flag | intro, invisible, roundnotover, nobardisplay, noBG, noFG, nostandguard, nocrouchguard, noairguard, noautoturn, nojugglecheck, nokosnd, nokoslow, noshadow, globalnoshadow, nomusic, nowalk, timerfreeze, unguardable |
-| assertSpecial_flag_g | intro, invisible, roundnotover, nobardisplay, noBG, noFG, nostandguard, nocrouchguard, noairguard, noautoturn, nojugglecheck, nokosnd, nokoslow, noshadow, globalnoshadow, nomusic, nowalk, timerfreeze, unguardable |
+| assertSpecial_flag | invisible, nostandguard, nocrouchguard, noairguard, noautoturn, nojugglecheck, noshadow, nowalk, unguardable |
+| assertSpecial_flag_g | intro, roundnotover, nobardisplay, noBG, noFG, nokosnd, nokoslow, globalnoshadow, nomusic, timerfreeze |
 | bindToTarget_pos | F, M, H |
 | explod_postype | P1, P2, Front, Back, Left, Right |
 | explod_space | screen, stage |
@@ -667,3 +665,11 @@ IKEMEN GO compiles these spellings of its own to the same opcode as MUGEN's. The
 | GetHitVar(chainid) | gethitvar(hitid) |
 | GetHitVar(recovertime) | gethitvar(down.recovertime) |
 | Time | statetime |
+
+Flag spellings: a word IKEMEN GO's reader takes for several members of a set at once. The IR names the members, never the spelling (a set's value is named by its one-bit members), and the source line shows which was written. A spelling is in scope wherever its members are: it adds no behaviour of its own, and MUGEN 1.1's documentation writes one (NotHitBy: `value = , NA, AP`). 3 spellings.
+
+| Spelling | Stands for | Flag specs |
+|---|---|---|
+| AA | HA, NA, SA | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
+| AP | HP, NP, SP | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
+| AT | HT, NT, ST | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |

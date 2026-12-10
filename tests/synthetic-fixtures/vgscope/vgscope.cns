@@ -123,9 +123,8 @@ trigger2 = const(data.dizzypoints) = 0
 v = 5
 value = 1
 
-; What the owner accepted beyond MUGEN 1.1's documentation (plan D11): one use of 16 of its 18 keys, with the two
-; above (ReversalDef's attr, VelSet's z). None is reported. Not here: AssertSpecial's flag_g animatehitpause and AT in
-; a hit attribute, which are the decoder's names for timerfreeze and for NT, ST, HT written alone.
+; What the owner accepted beyond MUGEN 1.1's documentation (plan D11): one use of each of its 16 keys, with the two
+; above (ReversalDef's attr, VelSet's z). None is reported.
 [State 200, accepted: sprpriority on HitDef, and F in a guardflag]
 type = HitDef
 trigger1 = time = 7
@@ -196,3 +195,27 @@ trigger1 = time = 11
 projanim = 0
 attr = S, NP
 hitflag = MAFP
+
+; Flag values: IKEMEN GO's own flags are reported, in the parameter each is stored in; MUGEN's own, and the AT
+; spelling of NT, ST and HT, are not.
+[State 200, IKEMEN GO's global flag, then its character flag]
+type = AssertSpecial
+trigger1 = time = 12
+flag = globalnoko
+flag2 = animatehitpause
+
+[State 200, MUGEN's global flags]
+type = AssertSpecial
+trigger1 = time = 12
+flag = timerfreeze
+flag2 = intro
+
+[State 200, NT, ST and HT with no state type]
+type = HitBy
+trigger1 = time = 12
+value = , NT,ST,HT
+
+[State 200, the AT spelling]
+type = NotHitBy
+trigger1 = time = 12
+value = SCA, AT

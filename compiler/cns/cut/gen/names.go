@@ -264,9 +264,11 @@ func namesGo(names map[string]trigName, ctrls []ctrl, md *mugenDocs, discr map[s
 	// the packed flag parameters: where the packed value is, and the constants, by the names the IR gives them
 	b.WriteString("type vgFlagConst struct {\n\tname  string\n\tvalue int64\n}\n\n" +
 		"type vgFlagSpec struct {\n\tindex  int // the packed value's position among the parameter's values; from the end when negative\n" +
+		"\tset    bool // a set of one-bit members, named by its members; else an enum, matched whole\n" +
 		"\tconsts []vgFlagConst\n}\n\n" +
 		"// vgFlagValues: a parameter constant whose reader packs flags -> its spec. A name is the constant's without its\n" +
-		"// prefix (ST_S is S), or the whole constant where two would be the same.\nvar vgFlagValues = map[string]vgFlagSpec{\n")
+		"// prefix (ST_S is S), or the whole constant where two would be the same. No two share a value, and a set's\n" +
+		"// spellings for several members (AT_AA) are not names.\nvar vgFlagValues = map[string]vgFlagSpec{\n")
 	var sk []string
 	for k := range specs {
 		sk = append(sk, k)
@@ -280,7 +282,7 @@ func namesGo(names map[string]trigName, ctrls []ctrl, md *mugenDocs, discr map[s
 			collide = collide || short[flagName(c.Name)]
 			short[flagName(c.Name)] = true
 		}
-		fmt.Fprintf(&b, "\t%q: {%d, []vgFlagConst{", k, sp.Index)
+		fmt.Fprintf(&b, "\t%q: {%d, %t, []vgFlagConst{", k, sp.Index, sp.Set)
 		for _, c := range sp.Consts {
 			n := flagName(c.Name)
 			if collide {

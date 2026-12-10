@@ -15,6 +15,9 @@ import (
 type flagCase struct {
 	Text      []string    `json:"text"`
 	Constants []flagConst `json:"constants"`
+	// The parameter each constant is stored in where the case stores it itself (sc.add(assertSpecial_flag_g,
+	// ...GSF_intro...)): one switch can fill two parameters, and each takes only its own constants.
+	stores map[string]string
 }
 
 type flagConst struct {
@@ -98,11 +101,13 @@ func flagTablesIn(s *source, ct *constTable, node ast.Node, depth int, tables ma
 					text = []string{"(any other)"}
 				}
 				var cs []flagConst
+				stores := map[string]string{}
 				for _, b := range cc.Body {
 					cs = append(cs, consts(b)...)
+					storesIn(s, b, stores)
 				}
 				if len(text) > 0 && len(cs) > 0 {
-					cases = append(cases, flagCase{text, cs})
+					cases = append(cases, flagCase{text, cs, stores})
 				}
 			}
 			add(x, cases)
@@ -112,7 +117,7 @@ func flagTablesIn(s *source, ct *constTable, node ast.Node, depth int, tables ma
 				if kv, ok := el.(*ast.KeyValueExpr); ok {
 					if t := strLits([]ast.Expr{kv.Key}); len(t) == 1 {
 						if cs := consts(kv.Value); len(cs) > 0 {
-							cases = append(cases, flagCase{t, cs})
+							cases = append(cases, flagCase{t, cs, nil})
 						}
 					}
 				}
@@ -130,6 +135,28 @@ func flagTablesIn(s *source, ct *constTable, node ast.Node, depth int, tables ma
 		return true
 	})
 	return keys
+}
+
+// storesIn records, for each flag constant inside an sc.add(id, value) in a node, the id it is stored in.
+func storesIn(s *source, n ast.Node, out map[string]string) {
+	ast.Inspect(n, func(x ast.Node) bool {
+		call, ok := x.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || s.text(sel.X) != "sc" || sel.Sel.Name != "add" || len(call.Args) != 2 {
+			return true
+		}
+		id := s.text(call.Args[0])
+		ast.Inspect(call.Args[1], func(y ast.Node) bool {
+			if c, ok := y.(*ast.Ident); ok && reFlagConst.MatchString(c.Name) {
+				out[c.Name] = id
+			}
+			return true
+		})
+		return true
+	})
 }
 
 // attachFlags gives each parameter the keys of its flag tables, and returns the tables.
@@ -347,9 +374,21 @@ func flagStoresWith(s *source, ct *constTable, node ast.Node, env map[string]str
 }
 
 // A flag spec: where a parameter's packed value is, and the constants it is made of, by the names the IR gives them.
+// A set's value is its members combined (OR), each one bit, and is named by its members, never by a spelling; an
+// enum's value is one of its constants, matched whole. Within a spec no two constants share a value.
 type flagSpec struct {
 	Index  int
+	Set    bool
 	Consts []flagConst
+	// A set's spellings: constants the reader accepts for several members at once (AT_AA = AT_NA | AT_SA | AT_HA).
+	// They are not names a value is given.
+	Spellings []flagSpelling `json:",omitempty"`
+}
+
+type flagSpelling struct {
+	Name  string
+	Value int64
+	Of    []string // the members it stands for, by their constants
 }
 
 // flagSpecs gives each parameter constant a flags reader packs its spec, from the param's readers and flag tables.
@@ -390,6 +429,10 @@ func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map
 				for _, k := range p.Flags {
 					for _, cs := range byKey[k].Cases {
 						for _, x := range cs.Constants {
+							// stored by the case itself, in another parameter
+							if to := cs.stores[x.Name]; to != "" && s.params[to] && to != st.ID {
+								continue
+							}
 							seen := false
 							for _, y := range sp.Consts {
 								seen = seen || y.Name == x.Name
@@ -403,10 +446,58 @@ func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map
 			}
 		}
 	}
-	for _, sp := range out {
+	for id, sp := range out {
 		sort.Slice(sp.Consts, func(i, j int) bool { return sp.Consts[i].Name < sp.Consts[j].Name })
+		classify(ct, id, sp)
 	}
 	return out
+}
+
+// classify makes a spec a set or an enum by how IKEMEN GO declares its constants, moves a set's unions to its
+// spellings, and fails when a spec mixes the two kinds, when a set's member is not one bit, when a spelling is not a
+// union of members, or when two names share a value: a value must decode to the one name it was written as.
+func classify(ct *constTable, id string, sp *flagSpec) {
+	kinds := map[string]int{}
+	var members []flagConst
+	for _, c := range sp.Consts {
+		k := ct.declared(c.Name)
+		kinds[k]++
+		if k == "union" {
+			sp.Spellings = append(sp.Spellings, flagSpelling{Name: c.Name, Value: c.Value})
+		} else {
+			members = append(members, c)
+		}
+	}
+	switch {
+	case kinds["bit"] > 0 && kinds["plain"] == 0:
+		sp.Set = true
+	case kinds["bit"] == 0 && kinds["union"] == 0:
+	default:
+		panic(fmt.Sprintf("flag spec %s mixes a set's and an enum's constants: %v", id, kinds))
+	}
+	sp.Consts = members
+	byValue := map[int64]string{}
+	for _, c := range members {
+		if sp.Set && (c.Value <= 0 || c.Value&(c.Value-1) != 0) {
+			panic(fmt.Sprintf("flag spec %s: %s = %d is not one bit", id, c.Name, c.Value))
+		}
+		if o, ok := byValue[c.Value]; ok {
+			panic(fmt.Sprintf("flag spec %s: %s and %s share the value %d", id, o, c.Name, c.Value))
+		}
+		byValue[c.Value] = c.Name
+	}
+	for i, u := range sp.Spellings {
+		var or int64
+		for _, c := range members {
+			if u.Value&c.Value == c.Value {
+				or |= c.Value
+				sp.Spellings[i].Of = append(sp.Spellings[i].Of, c.Name)
+			}
+		}
+		if or != u.Value || len(sp.Spellings[i].Of) < 2 {
+			panic(fmt.Sprintf("flag spec %s: %s = %d is not a union of its members", id, u.Name, u.Value))
+		}
+	}
 }
 
 // flagName is a constant's name in the IR: IKEMEN GO's without its prefix (ST_S is S, RA_Light is Light).

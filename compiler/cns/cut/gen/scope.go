@@ -144,7 +144,6 @@ func readMugen(dir string) *mugenDocs {
 			}
 		}
 	}
-	d.flags["assertSpecial_flag_g"] = d.flags["assertSpecial_flag"]
 	for k, v := range mugenFlagValues {
 		d.flags[k] = v
 	}
@@ -219,6 +218,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	var md *mugenDocs
 	if mugenDir != "" {
 		md = readMugen(mugenDir)
+		splitAssertSpecial(md, specs)
 	}
 
 	// the controller schema, as JSON and as Markdown
@@ -241,7 +241,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	var names map[string]trigName
 	if md != nil {
 		names = nameOpcodes(toks, md)
-		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md)+spellingsMarkdown(names))
+		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md)+spellingsMarkdown(names, specs))
 	}
 	rules := readVersionRules(s, []string{"bytecode.go", "char.go", "system.go", "compiler.go", "compiler_functions.go"})
 	others := map[string]int{}
@@ -435,31 +435,29 @@ type scopeNote struct {
 // covers is the state of each parameter of the covered controller MUGEN documents. The compiler warns on an open key and fails on a use outside the scope
 // (vgScopeStates, generated from these); answering an open decision changes its state here, not the compiler.
 var scopeNotes = map[string]scopeNote{
-	"param:afterimage.ignorehitpause":            {"in", "In scope: `ignorehitpause` is a key every MUGEN controller takes (docs/cns.html). IKEMEN GO's AfterImage also stores it as a parameter of its own.", "", ""},
-	"ctrl:varset":                                {"", "`var(n) = ...` and `fvar(n) = ...` are in scope: MUGEN 1.1 documents them as VarSet's alternate syntax (VarAdd, ParentVarSet and ParentVarAdd likewise). `sysvar(n) = ...` and `sysfvar(n) = ...` in the same form are accepted by the owner (plan D11): not documented, though IKEMEN GO reads them.", "", ""},
-	"ctrl:playsnd":                               {"", "`volume` is in scope: MUGEN 1.1's documentation names it as the key used before version 1.0 RC8, ignored since. IKEMEN GO applies it for every character (`docs/ikemen-vs-mugen.md`).", "", ""},
-	"ctrl:reversaldef":                           {"in", "Accepted by the owner (plan D11): MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.", "hitdef", "D11"},
-	"param:reversaldef.sprpriority":              {"in", "Accepted by the owner (plan D11): as `ctrl:reversaldef`, whose note names it, and `param:hitdef.sprpriority`.", "", "D11"},
-	"param:velset.z":                             {"in", "Accepted by the owner (plan D11): IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.", "", "D11"},
-	"param:velmul.z":                             {"in", "Accepted by the owner (plan D11): as VelSet's `z`.", "", "D11"},
-	"param:varset.sysvar(n)":                     {"in", "Accepted by the owner (plan D11): `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
-	"param:varset.sysfvar(n)":                    {"in", "Accepted by the owner (plan D11): `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
-	"param:varadd.sysvar(n)":                     {"in", "Accepted by the owner (plan D11): `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
-	"param:varadd.sysfvar(n)":                    {"in", "Accepted by the owner (plan D11): `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
-	"param:parentvarset.sysvar(n)":               {"in", "Accepted by the owner (plan D11): `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
-	"param:parentvarset.sysfvar(n)":              {"in", "Accepted by the owner (plan D11): `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
-	"param:parentvaradd.sysvar(n)":               {"in", "Accepted by the owner (plan D11): `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
-	"param:parentvaradd.sysfvar(n)":              {"in", "Accepted by the owner (plan D11): `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
-	"param:explod.velocity":                      {"in", "Accepted by the owner (plan D11): IKEMEN GO reads `velocity` where MUGEN 1.1 documents `vel` (compiler_functions.go, \"vel or velocity\"); characters write it.", "", "D11"},
-	"param:hitdef.sprpriority":                   {"in", "Accepted by the owner (plan D11): IKEMEN GO reads `sprpriority` as `p1sprpriority`, which MUGEN 1.1 documents, when that is not written (as DOS MUGEN spelled it, by IKEMEN GO's comment); characters write it.", "", "D11"},
-	"value:assertspecial.flag_g.animatehitpause": {"in", "Accepted by the owner (plan D11): an AssertSpecial flag IKEMEN GO reads and MUGEN 1.1 does not list; characters write it.", "", "D11"},
-	"value:hitdef.guardflag.f":                   {"in", "Accepted by the owner (plan D11): `F` in a guardflag, which MUGEN 1.1 documents for hitflag only; IKEMEN GO reads both with one table; characters write it.", "", "D11"},
-	"value:nothitby.attr.at":                     {"in", "Accepted by the owner (plan D11): `AT` (every throw) in a hit attribute string, which MUGEN 1.1's attr description does not list; IKEMEN GO reads it; characters write it.", "", "D11"},
-	"value:projectile.hitflag.p":                 {"in", "Accepted by the owner (plan D11): `P` in a hitflag, which MUGEN 1.1 does not list; IKEMEN GO reads it; characters write it.", "", "D11"},
-	"trig:const":                                 {"", "Any other name compiles to a lookup in the character's constants (`expValue`'s default case, `const_constants`): MUGEN's names in the column before have no case of their own and go through that lookup.", "", ""},
-	"trig:projcontact":                           {"in", "In scope. No token of its own: `expValue`'s default case reads `projcontact`, with or without an id after it, and compiles it to `ProjContactTime` (compiler.go, the old-syntax exception).", "", ""},
-	"trig:projguarded":                           {"in", "In scope, as ProjContact: compiled to `ProjGuardedTime`.", "", ""},
-	"trig:projhit":                               {"in", "In scope, as ProjContact: compiled to `ProjHitTime`.", "", ""},
+	"param:afterimage.ignorehitpause": {"in", "In scope: `ignorehitpause` is a key every MUGEN controller takes (docs/cns.html). IKEMEN GO's AfterImage also stores it as a parameter of its own.", "", ""},
+	"ctrl:varset":                     {"", "`var(n) = ...` and `fvar(n) = ...` are in scope: MUGEN 1.1 documents them as VarSet's alternate syntax (VarAdd, ParentVarSet and ParentVarAdd likewise). `sysvar(n) = ...` and `sysfvar(n) = ...` in the same form are accepted by the owner (plan D11): not documented, though IKEMEN GO reads them.", "", ""},
+	"ctrl:playsnd":                    {"", "`volume` is in scope: MUGEN 1.1's documentation names it as the key used before version 1.0 RC8, ignored since. IKEMEN GO applies it for every character (`docs/ikemen-vs-mugen.md`).", "", ""},
+	"ctrl:reversaldef":                {"in", "Accepted by the owner (plan D11): MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.", "hitdef", "D11"},
+	"param:reversaldef.sprpriority":   {"in", "Accepted by the owner (plan D11): as `ctrl:reversaldef`, whose note names it, and `param:hitdef.sprpriority`.", "", "D11"},
+	"param:velset.z":                  {"in", "Accepted by the owner (plan D11): IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.", "", "D11"},
+	"param:velmul.z":                  {"in", "Accepted by the owner (plan D11): as VelSet's `z`.", "", "D11"},
+	"param:varset.sysvar(n)":          {"in", "Accepted by the owner (plan D11): `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
+	"param:varset.sysfvar(n)":         {"in", "Accepted by the owner (plan D11): `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
+	"param:varadd.sysvar(n)":          {"in", "Accepted by the owner (plan D11): `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
+	"param:varadd.sysfvar(n)":         {"in", "Accepted by the owner (plan D11): `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
+	"param:parentvarset.sysvar(n)":    {"in", "Accepted by the owner (plan D11): `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
+	"param:parentvarset.sysfvar(n)":   {"in", "Accepted by the owner (plan D11): `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
+	"param:parentvaradd.sysvar(n)":    {"in", "Accepted by the owner (plan D11): `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
+	"param:parentvaradd.sysfvar(n)":   {"in", "Accepted by the owner (plan D11): `sysfvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.", "", "D11"},
+	"param:explod.velocity":           {"in", "Accepted by the owner (plan D11): IKEMEN GO reads `velocity` where MUGEN 1.1 documents `vel` (compiler_functions.go, \"vel or velocity\"); characters write it.", "", "D11"},
+	"param:hitdef.sprpriority":        {"in", "Accepted by the owner (plan D11): IKEMEN GO reads `sprpriority` as `p1sprpriority`, which MUGEN 1.1 documents, when that is not written (as DOS MUGEN spelled it, by IKEMEN GO's comment); characters write it.", "", "D11"},
+	"value:hitdef.guardflag.f":        {"in", "Accepted by the owner (plan D11): `F` in a guardflag, which MUGEN 1.1 documents for hitflag only; IKEMEN GO reads both with one table; characters write it.", "", "D11"},
+	"value:projectile.hitflag.p":      {"in", "Accepted by the owner (plan D11): `P` in a hitflag, which MUGEN 1.1 does not list; IKEMEN GO reads it; characters write it.", "", "D11"},
+	"trig:const":                      {"", "Any other name compiles to a lookup in the character's constants (`expValue`'s default case, `const_constants`): MUGEN's names in the column before have no case of their own and go through that lookup.", "", ""},
+	"trig:projcontact":                {"in", "In scope. No token of its own: `expValue`'s default case reads `projcontact`, with or without an id after it, and compiles it to `ProjContactTime` (compiler.go, the old-syntax exception).", "", ""},
+	"trig:projguarded":                {"in", "In scope, as ProjContact: compiled to `ProjGuardedTime`.", "", ""},
+	"trig:projhit":                    {"in", "In scope, as ProjContact: compiled to `ProjHitTime`.", "", ""},
 }
 
 // What MUGEN 1.1's documentation says in prose about a controller's parameters (docs/sctrls.html), applied in this
@@ -809,9 +807,31 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 	return b.String()
 }
 
+// splitAssertSpecial gives each AssertSpecial flag MUGEN documents (read into assertSpecial_flag) to the one of IKEMEN
+// GO's two flag parameters whose spec holds it: the character's flags (assertSpecial_flag) or the match's
+// (assertSpecial_flag_g).
+func splitAssertSpecial(md *mugenDocs, specs map[string]*flagSpec) {
+	docs := md.flags["assertSpecial_flag"]
+	delete(md.flags, "assertSpecial_flag")
+	for _, w := range docs {
+		var in []string
+		for _, k := range []string{"assertSpecial_flag", "assertSpecial_flag_g"} {
+			for _, c := range specs[k].Consts {
+				if strings.EqualFold(flagName(c.Name), w) {
+					in = append(in, k)
+				}
+			}
+		}
+		if len(in) != 1 {
+			panic(fmt.Sprintf("AssertSpecial's documented flag %q is in %d of its flag specs", w, len(in)))
+		}
+		md.flags[in[0]] = append(md.flags[in[0]], w)
+	}
+}
+
 // spellingsMarkdown lists the opcodes MUGEN's spelling and one of IKEMEN GO's both compile to: the IR names them by
-// MUGEN's, in scope.
-func spellingsMarkdown(names map[string]trigName) string {
+// MUGEN's, in scope. Then the flag spellings: a word a set's reader takes for several members at once.
+func spellingsMarkdown(names map[string]trigName, specs map[string]*flagSpec) string {
 	var b strings.Builder
 	var ops []string
 	for op := range spellings {
@@ -824,6 +844,31 @@ func spellingsMarkdown(names map[string]trigName) string {
 	for _, op := range ops {
 		n := names[op]
 		fmt.Fprintf(&b, "| %s%s | %s |\n", n.Name, argText(n.Arg), strings.Join(uniq(spellings[op]), ", "))
+	}
+	tables := map[string][]string{} // "<spelling> | <members>" -> the flag specs that take it
+	for k, sp := range specs {
+		for _, u := range sp.Spellings {
+			var of []string
+			for _, c := range u.Of {
+				of = append(of, flagName(c))
+			}
+			row := flagName(u.Name) + " | " + strings.Join(of, ", ")
+			tables[row] = append(tables[row], k)
+		}
+	}
+	var rows []string
+	for r := range tables {
+		rows = append(rows, r)
+	}
+	sort.Strings(rows)
+	fmt.Fprintf(&b, "\nFlag spellings: a word IKEMEN GO's reader takes for several members of a set at once. The IR names "+
+		"the members, never the spelling (a set's value is named by its one-bit members), and the source line shows which "+
+		"was written. A spelling is in scope wherever its members are: it adds no behaviour of its own, and MUGEN 1.1's "+
+		"documentation writes one (NotHitBy: `value = , NA, AP`). %d spellings.\n\n"+
+		"| Spelling | Stands for | Flag specs |\n|---|---|---|\n", len(rows))
+	for _, r := range rows {
+		sort.Strings(tables[r])
+		fmt.Fprintf(&b, "| %s | %s |\n", r, strings.Join(tables[r], ", "))
 	}
 	return b.String()
 }

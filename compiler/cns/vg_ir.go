@@ -239,25 +239,28 @@ func vgFlagIndex(spec vgFlagSpec, n int) int {
 	return k
 }
 
-// vgUnpackFlags names a packed value: the one constant equal to it, or else the one-bit constants it is made of
-// (none, for 0).
+// vgUnpackFlags names a packed value: an enum's by the one constant equal to it, a set's by the one-bit members it is
+// made of, in the order of their bits (none, for 0: reversal.attr written with nothing after it). No two constants of
+// a spec share a value (the generator fails otherwise), so the names are the ones the value was written as.
 func vgUnpackFlags(spec vgFlagSpec, v int64) ([]string, bool) {
-	for _, c := range spec.consts {
-		if c.value == v {
-			return []string{c.name}, true
+	if !spec.set {
+		for _, c := range spec.consts {
+			if c.value == v {
+				return []string{c.name}, true
+			}
 		}
+		return nil, false
 	}
 	bits := append([]vgFlagConst{}, spec.consts...)
 	sort.Slice(bits, func(i, j int) bool { return bits[i].value < bits[j].value })
 	var names []string
 	left := v
 	for _, c := range bits {
-		if c.value > 0 && c.value&(c.value-1) == 0 && left&c.value != 0 {
+		if left&c.value != 0 {
 			names = append(names, c.name)
 			left &^= c.value
 		}
 	}
-	// 0 with no constant of its own is the empty set (reversal.attr written with nothing after it)
 	return names, left == 0
 }
 

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -301,7 +302,9 @@ func TestFixtureRT(t *testing.T) {
 // (its folder holds 3 more, in items.sts, which bola.def does not load); the compiler drops one
 // (trigger1 = 0, especial.sts state 1100), and the stand-in adds one. Nothing is outside the scope: Bola's seven
 // uses beyond MUGEN 1.1's documentation (Explod's velocity, VarSet's sysvar(n) = ..., P in a Projectile's hitflag)
-// are of keys the owner accepted (plan D11).
+// are of keys the owner accepted (plan D11). Its AssertSpecial global flags are named as written, in the match's flag
+// parameter: a name taken from the character flag with the same bit packs to the same bytes, so the round trip
+// cannot see it.
 func TestBola(t *testing.T) {
 	r := vgCompile(t, filepath.Join("..", "..", "..", "chars", "bola-v1.1", "bola.def"))
 	if r.Stats.Null != 27 || r.Stats.Unnamed != 0 {
@@ -309,6 +312,31 @@ func TestBola(t *testing.T) {
 	}
 	for _, u := range r.Scope {
 		t.Errorf("scope: %s %s", u.State, u)
+	}
+	var irc ir.Character
+	if err := json.Unmarshal(r.IR, &irc); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"intro.sts:56": "intro", "win.sts:49": "roundnotover", "win.sts:95": "nomusic"}
+	for _, st := range irc.States {
+		for _, c := range st.Controllers {
+			for _, p := range c.Params {
+				at := strings.ToLower(filepath.Base(c.File)) + ":" + strconv.Itoa(p.Line)
+				n, ok := want[at]
+				if !ok || c.Type != "AssertSpecial" {
+					continue
+				}
+				delete(want, at)
+				if v := p.Values; p.Name != "flag_g" || len(v) != 1 || v[0].Expr == nil || len(v[0].Expr.Flags) != 1 ||
+					v[0].Expr.Flags[0] != n {
+					b, _ := json.Marshal(p)
+					t.Errorf("%s: want %s in flag_g, got %s", at, n, b)
+				}
+			}
+		}
+	}
+	for at := range want {
+		t.Errorf("%s: no AssertSpecial flag there", at)
 	}
 }
 
