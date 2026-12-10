@@ -42774,29 +42774,66 @@
    ],
    "Spellings": [
     {
-     "Name": "AT_AA",
-     "Value": 4672,
+     "Text": [
+      "aa"
+     ],
      "Of": [
       "AT_HA",
       "AT_NA",
       "AT_SA"
-     ]
+     ],
+     "Union": "AT_AA"
     },
     {
-     "Name": "AT_AP",
-     "Value": 18688,
+     "Text": [
+      "ap"
+     ],
      "Of": [
       "AT_HP",
       "AT_NP",
       "AT_SP"
-     ]
+     ],
+     "Union": "AT_AP"
     },
     {
-     "Name": "AT_AT",
-     "Value": 9344,
+     "Text": [
+      "at"
+     ],
      "Of": [
       "AT_HT",
       "AT_NT",
+      "AT_ST"
+     ],
+     "Union": "AT_AT"
+    },
+    {
+     "Text": [
+      "h",
+      "a"
+     ],
+     "Of": [
+      "AT_HA",
+      "AT_HP",
+      "AT_HT"
+     ]
+    },
+    {
+     "Text": [
+      "n"
+     ],
+     "Of": [
+      "AT_NA",
+      "AT_NP",
+      "AT_NT"
+     ]
+    },
+    {
+     "Text": [
+      "s"
+     ],
+     "Of": [
+      "AT_SA",
+      "AT_SP",
       "AT_ST"
      ]
     }
@@ -42891,29 +42928,66 @@
    ],
    "Spellings": [
     {
-     "Name": "AT_AA",
-     "Value": 4672,
+     "Text": [
+      "aa"
+     ],
      "Of": [
       "AT_HA",
       "AT_NA",
       "AT_SA"
-     ]
+     ],
+     "Union": "AT_AA"
     },
     {
-     "Name": "AT_AP",
-     "Value": 18688,
+     "Text": [
+      "ap"
+     ],
      "Of": [
       "AT_HP",
       "AT_NP",
       "AT_SP"
-     ]
+     ],
+     "Union": "AT_AP"
     },
     {
-     "Name": "AT_AT",
-     "Value": 9344,
+     "Text": [
+      "at"
+     ],
      "Of": [
       "AT_HT",
       "AT_NT",
+      "AT_ST"
+     ],
+     "Union": "AT_AT"
+    },
+    {
+     "Text": [
+      "h",
+      "a"
+     ],
+     "Of": [
+      "AT_HA",
+      "AT_HP",
+      "AT_HT"
+     ]
+    },
+    {
+     "Text": [
+      "n"
+     ],
+     "Of": [
+      "AT_NA",
+      "AT_NP",
+      "AT_NT"
+     ]
+    },
+    {
+     "Text": [
+      "s"
+     ],
+     "Of": [
+      "AT_SA",
+      "AT_SP",
       "AT_ST"
      ]
     }
@@ -43056,29 +43130,66 @@
    ],
    "Spellings": [
     {
-     "Name": "AT_AA",
-     "Value": 4672,
+     "Text": [
+      "aa"
+     ],
      "Of": [
       "AT_HA",
       "AT_NA",
       "AT_SA"
-     ]
+     ],
+     "Union": "AT_AA"
     },
     {
-     "Name": "AT_AP",
-     "Value": 18688,
+     "Text": [
+      "ap"
+     ],
      "Of": [
       "AT_HP",
       "AT_NP",
       "AT_SP"
-     ]
+     ],
+     "Union": "AT_AP"
     },
     {
-     "Name": "AT_AT",
-     "Value": 9344,
+     "Text": [
+      "at"
+     ],
      "Of": [
       "AT_HT",
       "AT_NT",
+      "AT_ST"
+     ],
+     "Union": "AT_AT"
+    },
+    {
+     "Text": [
+      "h",
+      "a"
+     ],
+     "Of": [
+      "AT_HA",
+      "AT_HP",
+      "AT_HT"
+     ]
+    },
+    {
+     "Text": [
+      "n"
+     ],
+     "Of": [
+      "AT_NA",
+      "AT_NP",
+      "AT_NT"
+     ]
+    },
+    {
+     "Text": [
+      "s"
+     ],
+     "Of": [
+      "AT_SA",
+      "AT_SP",
       "AT_ST"
      ]
     }
@@ -43172,6 +43283,18 @@
      "name": "HF_PLS",
      "value": 128
     }
+   ],
+   "Spellings": [
+    {
+     "Text": [
+      "M",
+      "m"
+     ],
+     "Of": [
+      "HF_H",
+      "HF_L"
+     ]
+    }
    ]
   },
   "hitDef_hitflag": {
@@ -43209,6 +43332,18 @@
     {
      "name": "HF_PLS",
      "value": 128
+    }
+   ],
+   "Spellings": [
+    {
+     "Text": [
+      "M",
+      "m"
+     ],
+     "Of": [
+      "HF_H",
+      "HF_L"
+     ]
     }
    ]
   },
@@ -43285,29 +43420,66 @@
    ],
    "Spellings": [
     {
-     "Name": "AT_AA",
-     "Value": 4672,
+     "Text": [
+      "aa"
+     ],
      "Of": [
       "AT_HA",
       "AT_NA",
       "AT_SA"
-     ]
+     ],
+     "Union": "AT_AA"
     },
     {
-     "Name": "AT_AP",
-     "Value": 18688,
+     "Text": [
+      "ap"
+     ],
      "Of": [
       "AT_HP",
       "AT_NP",
       "AT_SP"
-     ]
+     ],
+     "Union": "AT_AP"
     },
     {
-     "Name": "AT_AT",
-     "Value": 9344,
+     "Text": [
+      "at"
+     ],
      "Of": [
       "AT_HT",
       "AT_NT",
+      "AT_ST"
+     ],
+     "Union": "AT_AT"
+    },
+    {
+     "Text": [
+      "h",
+      "a"
+     ],
+     "Of": [
+      "AT_HA",
+      "AT_HP",
+      "AT_HT"
+     ]
+    },
+    {
+     "Text": [
+      "n"
+     ],
+     "Of": [
+      "AT_NA",
+      "AT_NP",
+      "AT_NT"
+     ]
+    },
+    {
+     "Text": [
+      "s"
+     ],
+     "Of": [
+      "AT_SA",
+      "AT_SP",
       "AT_ST"
      ]
     }
@@ -43349,6 +43521,18 @@
      "name": "HF_PLS",
      "value": 128
     }
+   ],
+   "Spellings": [
+    {
+     "Text": [
+      "M",
+      "m"
+     ],
+     "Of": [
+      "HF_H",
+      "HF_L"
+     ]
+    }
    ]
   },
   "hitOverride_guardflag_not": {
@@ -43386,6 +43570,18 @@
     {
      "name": "HF_PLS",
      "value": 128
+    }
+   ],
+   "Spellings": [
+    {
+     "Text": [
+      "M",
+      "m"
+     ],
+     "Of": [
+      "HF_H",
+      "HF_L"
+     ]
     }
    ]
   },
@@ -43462,29 +43658,66 @@
    ],
    "Spellings": [
     {
-     "Name": "AT_AA",
-     "Value": 4672,
+     "Text": [
+      "aa"
+     ],
      "Of": [
       "AT_HA",
       "AT_NA",
       "AT_SA"
-     ]
+     ],
+     "Union": "AT_AA"
     },
     {
-     "Name": "AT_AP",
-     "Value": 18688,
+     "Text": [
+      "ap"
+     ],
      "Of": [
       "AT_HP",
       "AT_NP",
       "AT_SP"
-     ]
+     ],
+     "Union": "AT_AP"
     },
     {
-     "Name": "AT_AT",
-     "Value": 9344,
+     "Text": [
+      "at"
+     ],
      "Of": [
       "AT_HT",
       "AT_NT",
+      "AT_ST"
+     ],
+     "Union": "AT_AT"
+    },
+    {
+     "Text": [
+      "h",
+      "a"
+     ],
+     "Of": [
+      "AT_HA",
+      "AT_HP",
+      "AT_HT"
+     ]
+    },
+    {
+     "Text": [
+      "n"
+     ],
+     "Of": [
+      "AT_NA",
+      "AT_NP",
+      "AT_NT"
+     ]
+    },
+    {
+     "Text": [
+      "s"
+     ],
+     "Of": [
+      "AT_SA",
+      "AT_SP",
       "AT_ST"
      ]
     }
@@ -43526,6 +43759,18 @@
      "name": "HF_PLS",
      "value": 128
     }
+   ],
+   "Spellings": [
+    {
+     "Text": [
+      "M",
+      "m"
+     ],
+     "Of": [
+      "HF_H",
+      "HF_L"
+     ]
+    }
    ]
   },
   "modifyReversalDef_reversal_guardflag_not": {
@@ -43563,6 +43808,18 @@
     {
      "name": "HF_PLS",
      "value": 128
+    }
+   ],
+   "Spellings": [
+    {
+     "Text": [
+      "M",
+      "m"
+     ],
+     "Of": [
+      "HF_H",
+      "HF_L"
+     ]
     }
    ]
   },
@@ -43771,29 +44028,66 @@
    ],
    "Spellings": [
     {
-     "Name": "AT_AA",
-     "Value": 4672,
+     "Text": [
+      "aa"
+     ],
      "Of": [
       "AT_HA",
       "AT_NA",
       "AT_SA"
-     ]
+     ],
+     "Union": "AT_AA"
     },
     {
-     "Name": "AT_AP",
-     "Value": 18688,
+     "Text": [
+      "ap"
+     ],
      "Of": [
       "AT_HP",
       "AT_NP",
       "AT_SP"
-     ]
+     ],
+     "Union": "AT_AP"
     },
     {
-     "Name": "AT_AT",
-     "Value": 9344,
+     "Text": [
+      "at"
+     ],
      "Of": [
       "AT_HT",
       "AT_NT",
+      "AT_ST"
+     ],
+     "Union": "AT_AT"
+    },
+    {
+     "Text": [
+      "h",
+      "a"
+     ],
+     "Of": [
+      "AT_HA",
+      "AT_HP",
+      "AT_HT"
+     ]
+    },
+    {
+     "Text": [
+      "n"
+     ],
+     "Of": [
+      "AT_NA",
+      "AT_NP",
+      "AT_NT"
+     ]
+    },
+    {
+     "Text": [
+      "s"
+     ],
+     "Of": [
+      "AT_SA",
+      "AT_SP",
       "AT_ST"
      ]
     }
@@ -43835,6 +44129,18 @@
      "name": "HF_PLS",
      "value": 128
     }
+   ],
+   "Spellings": [
+    {
+     "Text": [
+      "M",
+      "m"
+     ],
+     "Of": [
+      "HF_H",
+      "HF_L"
+     ]
+    }
    ]
   },
   "reversalDef_reversal_guardflag_not": {
@@ -43872,6 +44178,18 @@
     {
      "name": "HF_PLS",
      "value": 128
+    }
+   ],
+   "Spellings": [
+    {
+     "Text": [
+      "M",
+      "m"
+     ],
+     "Of": [
+      "HF_H",
+      "HF_L"
+     ]
     }
    ]
   },

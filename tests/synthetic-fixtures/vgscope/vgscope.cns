@@ -196,8 +196,8 @@ projanim = 0
 attr = S, NP
 hitflag = MAFP
 
-; Flag values: IKEMEN GO's own flags are reported, in the parameter each is stored in; MUGEN's own, and the AT
-; spelling of NT, ST and HT, are not.
+; Flag values: IKEMEN GO's own flags are reported, in the parameter each is stored in; MUGEN's own, and the AA, AT
+; and AP spellings, are not.
 [State 200, IKEMEN GO's global flag, then its character flag]
 type = AssertSpecial
 trigger1 = time = 12
@@ -219,3 +219,13 @@ value = , NT,ST,HT
 type = NotHitBy
 trigger1 = time = 12
 value = SCA, AT
+
+[State 200, MUGEN's own NotHitBy example, with the AP spelling]
+type = NotHitBy
+trigger1 = time = 13
+value = , NA, AP
+
+[State 200, the AA spelling]
+type = HitBy
+trigger1 = time = 13
+value = SCA, AA

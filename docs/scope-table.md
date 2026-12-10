@@ -666,10 +666,14 @@ IKEMEN GO compiles these spellings of its own to the same opcode as MUGEN's. The
 | GetHitVar(recovertime) | gethitvar(down.recovertime) |
 | Time | statetime |
 
-Flag spellings: a word IKEMEN GO's reader takes for several members of a set at once. The IR names the members, never the spelling (a set's value is named by its one-bit members), and the source line shows which was written. A spelling is in scope wherever its members are: it adds no behaviour of its own, and MUGEN 1.1's documentation writes one (NotHitBy: `value = , NA, AP`). 3 spellings.
+Flag spellings: a word IKEMEN GO's reader takes for several members of a set at once, by a union constant (`aa`: AT_AA) or by setting each member (`M`: HF_H and HF_L). The IR names the members, never the spelling, and the source line shows which was written; the scope check sees only the members. `M` is MUGEN's (HitDef's hitflag); `AA`, `AT` and `AP` are in scope wherever their members are (MUGEN 1.1's NotHitBy example writes `value = , NA, AP`); `N`, `S`, `H` and `A` alone as an attack type are IKEMEN GO's own, where MUGEN documents two letters, and are not decided (`ir-spec.md` section 12). 7 spellings.
 
 | Spelling | Stands for | Flag specs |
 |---|---|---|
-| AA | HA, NA, SA | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
-| AP | HP, NP, SP | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
-| AT | HT, NT, ST | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
+| `M`, `m` | H, L | hitDef_guardflag, hitDef_hitflag, hitOverride_guardflag, hitOverride_guardflag_not, modifyReversalDef_reversal_guardflag, modifyReversalDef_reversal_guardflag_not, reversalDef_reversal_guardflag, reversalDef_reversal_guardflag_not |
+| `aa` | HA, NA, SA | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
+| `ap` | HP, NP, SP | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
+| `at` | HT, NT, ST | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
+| `h`, `a` | HA, HP, HT | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
+| `n` | NA, NP, NT | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |
+| `s` | SA, SP, ST | getHitVarSet_attr, hitBy_attr, hitDef_attr, hitOverride_attr, modifyReversalDef_reversal_attr, reversalDef_reversal_attr |

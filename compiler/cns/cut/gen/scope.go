@@ -852,7 +852,7 @@ func spellingsMarkdown(names map[string]trigName, specs map[string]*flagSpec) st
 			for _, c := range u.Of {
 				of = append(of, flagName(c))
 			}
-			row := flagName(u.Name) + " | " + strings.Join(of, ", ")
+			row := "`" + strings.Join(u.Text, "`, `") + "` | " + strings.Join(of, ", ")
 			tables[row] = append(tables[row], k)
 		}
 	}
@@ -861,10 +861,12 @@ func spellingsMarkdown(names map[string]trigName, specs map[string]*flagSpec) st
 		rows = append(rows, r)
 	}
 	sort.Strings(rows)
-	fmt.Fprintf(&b, "\nFlag spellings: a word IKEMEN GO's reader takes for several members of a set at once. The IR names "+
-		"the members, never the spelling (a set's value is named by its one-bit members), and the source line shows which "+
-		"was written. A spelling is in scope wherever its members are: it adds no behaviour of its own, and MUGEN 1.1's "+
-		"documentation writes one (NotHitBy: `value = , NA, AP`). %d spellings.\n\n"+
+	fmt.Fprintf(&b, "\nFlag spellings: a word IKEMEN GO's reader takes for several members of a set at once, by a union "+
+		"constant (`aa`: AT_AA) or by setting each member (`M`: HF_H and HF_L). The IR names the members, never the "+
+		"spelling, and the source line shows which was written; the scope check sees only the members. `M` is MUGEN's "+
+		"(HitDef's hitflag); `AA`, `AT` and `AP` are in scope wherever their members are (MUGEN 1.1's NotHitBy example "+
+		"writes `value = , NA, AP`); `N`, `S`, `H` and `A` alone as an attack type are IKEMEN GO's own, where MUGEN "+
+		"documents two letters, and are not decided (`ir-spec.md` section 12). %d spellings.\n\n"+
 		"| Spelling | Stands for | Flag specs |\n|---|---|---|\n", len(rows))
 	for _, r := range rows {
 		sort.Strings(tables[r])

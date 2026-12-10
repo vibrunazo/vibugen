@@ -16,8 +16,8 @@ import (
 // ReversalDef key does not cover, beside MUGEN's forms the check must leave be (P2Life, VarSet's var(n) = ..., a ~30
 // charge). The configuration's common command file holds a command with IKEMEN GO's button and setting, which must
 // not be reported. Each use is expected at the line that writes it: IKEMEN GO's own AssertSpecial flags in the
-// parameter each is stored in, and MUGEN's own (timerfreeze, intro, NT, ST and HT alone, and the AT spelling) not at
-// all. The fixture also uses each of the 16 keys the owner accepted (plan D11), which must not be reported, and each
+// parameter each is stored in, and MUGEN's own (timerfreeze, intro, NT, ST and HT alone, and the AA, AT and AP
+// spellings) not at all. The fixture also uses each of the 16 keys the owner accepted (plan D11), which must not be reported, and each
 // of which the check must give at its line once its state is taken away: a key spelled otherwise than the check
 // spells it, or a line the check no longer reads, fails here.
 func TestScope(t *testing.T) {

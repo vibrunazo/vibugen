@@ -32,7 +32,7 @@ the provenance only where the names cannot tell. Every such read is counted.
 - *Run* over the eight benchmark characters and the three synthetic ones: zero differences, and zero reads of the
   provenance.
 - A second check changes one thing the IR says at a time, and requires the bytes to change (`vibugen-cns -irmutate`).
-  It made 237,656 changes over the same eleven characters and caught all of them.
+  It made 238,048 changes over the same eleven characters and caught all of them.
 - `go test` runs both on its test characters, and fails when one trigger's name in the generated table is changed.
 
 The round trip shows the IR loses nothing; a name table that is one to one passes it, right or wrong. **The names test**
@@ -123,7 +123,7 @@ enum. A constant declared as a union of others (`AT_AA = AT_NA | AT_SA | AT_HA`)
 (`scope-table.md`, "Other spellings"), and never a name. gen fails when a spec mixes the two kinds, when a set's member
 is not one bit, when a spelling is not a union of members, or when two names of a spec share a value. Lifting names
 an enum's literal by its one constant and a set's by its members; lowering packs the names again, and the round trip
-checks it. *Run:* every packed value of the eleven characters is named (4,260), none is left packed, and changing
+checks it. *Run:* every packed value of the eleven characters is named (4,259), none is left packed, and changing
 one flag's name changes the bytes every time.
 
 The round trip cannot see a wrong name that packs to the same bits: until the specs were split, AssertSpecial's two
@@ -404,7 +404,7 @@ Read, not run: everything else in this file, in particular:
 
 ## 12. Open
 
-- **Scope decisions.** None is open: the owner accepted the 16 keys `scope-table.md` lists (plan D11), and the
+- **Scope decisions.** No key is open: the owner accepted the 16 keys `scope-table.md` lists (plan D11), and the
   eight benchmark characters compile with no use outside the scope. The loud failure on a use outside the scope
   (plan 6.2 item 3) is built (`compiler/cns/vg_scope.go`):
   each use, in the character's own files (origin `character`), of what the IR marks `IkemenOnly`, of a parameter a
@@ -414,11 +414,16 @@ Read, not run: everything else in this file, in particular:
   run's stand-in (`overlay`) are vibugen's to answer for and are not checked; IKEMEN GO's keys in the
   configuration's commands stay marked as IKEMEN GO's in the IR. It also checks flag values against those MUGEN
   documents, `[Statedef]` keys and `velset`'s third value, and the names of constants. Flag values are checked on
-  the names the decoder gives the compiled bits (`vgUnpackFlags`), not on the tokens written. That holds because no
-  two names of a flag spec share a value (gen fails otherwise, and a spelling such as `AT` is not a name): an IKEMEN
-  GO-only token cannot decode to one of MUGEN's names. Not checked: the keys of a command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6)
-  records `[Command]` sections only and a `[Defaults]` value reaches the IR in each command's times without a line;
-  and components beyond MUGEN's in a parameter MUGEN documents (a third `pos` value), except `velset`'s.
+  the names the decoder gives the compiled bits (`vgUnpackFlags`), not on the tokens written. For a word that sets
+  one member that is enough, because no two names of a flag spec share a value (gen fails otherwise): an IKEMEN
+  GO-only flag cannot decode to one of MUGEN's names. A spelling for several members decodes to its members and the
+  check sees only them (`scope-table.md`, "Other spellings"): `M` is MUGEN's, `AA`, `AT` and `AP` are in scope, and
+  `N`, `S`, `H` and `A` alone as an attack type (`attr = S, N`) are IKEMEN GO's own and pass unseen (run). No
+  benchmark character writes them. Whether they are in scope, or the check reads the token, is open. A trigger's hit
+  attribute (`hitdefattr = SCA, AT`) is not named at all: the IR keeps it as the packed number. Not checked: the keys
+  of a command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6) records `[Command]`
+  sections only and a `[Defaults]` value reaches the IR in each command's times without a line; and components beyond
+  MUGEN's in a parameter MUGEN documents (a third `pos` value), except `velset`'s.
 - **IKEMEN GO's MapSet lowers only with provenance.** Its Run type is not one-to-one with its name, so the IR's
   lowering takes it from provenance ("controller run types"). MapSet is IKEMEN GO's own, outside the scope, so this is
   a known exception and not a gap in the IR of a MUGEN character; the `vgscope` fixture uses RedLifeAdd instead.

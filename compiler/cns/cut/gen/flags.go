@@ -380,15 +380,16 @@ type flagSpec struct {
 	Index  int
 	Set    bool
 	Consts []flagConst
-	// A set's spellings: constants the reader accepts for several members at once (AT_AA = AT_NA | AT_SA | AT_HA).
-	// They are not names a value is given.
+	// A set's spellings: the words its reader takes for several members at once, by a union constant (aa: AT_AA =
+	// AT_NA | AT_SA | AT_HA) or by setting each (M: HF_H and HF_L). The IR names the members, never a spelling.
 	Spellings []flagSpelling `json:",omitempty"`
+	cases     []flagCase     // the cases of the parameter's tables, with the constants this spec takes from each
 }
 
 type flagSpelling struct {
-	Name  string
-	Value int64
+	Text  []string // the case's text
 	Of    []string // the members it stands for, by their constants
+	Union string   `json:",omitempty"` // the union constant it sets, if it sets one
 }
 
 // flagSpecs gives each parameter constant a flags reader packs its spec, from the param's readers and flag tables.
@@ -428,11 +429,13 @@ func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map
 				}
 				for _, k := range p.Flags {
 					for _, cs := range byKey[k].Cases {
+						var taken []flagConst
 						for _, x := range cs.Constants {
 							// stored by the case itself, in another parameter
 							if to := cs.stores[x.Name]; to != "" && s.params[to] && to != st.ID {
 								continue
 							}
+							taken = append(taken, x)
 							seen := false
 							for _, y := range sp.Consts {
 								seen = seen || y.Name == x.Name
@@ -440,6 +443,9 @@ func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map
 							if !seen {
 								sp.Consts = append(sp.Consts, x)
 							}
+						}
+						if len(taken) > 0 {
+							sp.cases = append(sp.cases, flagCase{Text: cs.Text, Constants: taken})
 						}
 					}
 				}
@@ -453,17 +459,17 @@ func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map
 	return out
 }
 
-// classify makes a spec a set or an enum by how IKEMEN GO declares its constants, moves a set's unions to its
-// spellings, and fails when a spec mixes the two kinds, when a set's member is not one bit, when a spelling is not a
-// union of members, or when two names share a value: a value must decode to the one name it was written as.
+// classify makes a spec a set or an enum by how IKEMEN GO declares its constants, takes a set's union constants out of
+// its names, lists its spellings, and fails when a spec mixes the two kinds, when a set's member is not one bit, when
+// a union is not of members, or when two names share a value: a value must decode to the one name it was written as.
 func classify(ct *constTable, id string, sp *flagSpec) {
 	kinds := map[string]int{}
-	var members []flagConst
+	var members, unions []flagConst
 	for _, c := range sp.Consts {
 		k := ct.declared(c.Name)
 		kinds[k]++
 		if k == "union" {
-			sp.Spellings = append(sp.Spellings, flagSpelling{Name: c.Name, Value: c.Value})
+			unions = append(unions, c)
 		} else {
 			members = append(members, c)
 		}
@@ -486,18 +492,47 @@ func classify(ct *constTable, id string, sp *flagSpec) {
 		}
 		byValue[c.Value] = c.Name
 	}
-	for i, u := range sp.Spellings {
+	unionOf := map[string][]string{}
+	for _, u := range unions {
 		var or int64
 		for _, c := range members {
 			if u.Value&c.Value == c.Value {
 				or |= c.Value
-				sp.Spellings[i].Of = append(sp.Spellings[i].Of, c.Name)
+				unionOf[u.Name] = append(unionOf[u.Name], c.Name)
 			}
 		}
-		if or != u.Value || len(sp.Spellings[i].Of) < 2 {
+		if or != u.Value || len(unionOf[u.Name]) < 2 {
 			panic(fmt.Sprintf("flag spec %s: %s = %d is not a union of its members", id, u.Name, u.Value))
 		}
 	}
+	if !sp.Set {
+		return
+	}
+	member := map[string]bool{}
+	for _, c := range members {
+		member[c.Name] = true
+	}
+	seen := map[string]bool{}
+	for _, cs := range sp.cases {
+		var of []string
+		union := ""
+		for _, c := range cs.Constants {
+			if u, ok := unionOf[c.Name]; ok {
+				of, union = append(of, u...), c.Name
+			} else if member[c.Name] {
+				of = append(of, c.Name)
+			}
+		}
+		of = uniq(of)
+		sort.Strings(of)
+		if k := strings.Join(cs.Text, ","); len(of) > 1 && !seen[k] {
+			seen[k] = true
+			sp.Spellings = append(sp.Spellings, flagSpelling{Text: cs.Text, Of: of, Union: union})
+		}
+	}
+	sort.Slice(sp.Spellings, func(i, j int) bool {
+		return strings.Join(sp.Spellings[i].Text, ",") < strings.Join(sp.Spellings[j].Text, ",")
+	})
 }
 
 // flagName is a constant's name in the IR: IKEMEN GO's without its prefix (ST_S is S, RA_Light is Light).
