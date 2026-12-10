@@ -23,3 +23,13 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
 - **IKEMEN GO:** the controller sets a buffer, and the pause starts at the next tick frame, before the characters
   run. Run: in probe 3 the kamehameha's SuperPause runs on tick 340, and P2's pause time is 32 on tick 341
   (`docs/tick-spec.md` section 2).
+
+## A comparison with an undefined value is not undefined
+
+- **Elecbyte** (`docs/trigger.html`): a trigger redirected to a destination that does not exist returns bottom.
+  By Elecbyte's rule bottom carries through the expression, so `enemy(1), life = 0` in a two-player match is bottom,
+  and a trigger with it never fires.
+- **IKEMEN GO:** the redirect gives undefined, but `=` (like arithmetic) reads undefined as 0. So
+  `enemy(1), life = 0` is **true**, and `enemy(1), life + 1` is 1. Range checks, `!` and `abs` keep undefined.
+  Run: probe 11 (`oracle/probes/p11-disputed.md`), on stock IKEMEN GO and the headless build. This is the plan's
+  first named difference (6.2).
