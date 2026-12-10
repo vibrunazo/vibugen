@@ -128,9 +128,9 @@ func vgRun(def string, mutate bool) (*vgResult, error) {
 		return nil, fmt.Errorf("json: %w", err)
 	}
 	r.Character = &back
-	r.Diffs, r.Compared = vgRoundTrip(states, &back)
+	r.Diffs, r.Compared = vgRoundTrip(states, pool, &back)
 	if mutate {
-		r.Tally = vgMutate(states, &back)
+		r.Tally = vgMutate(states, pool, &back)
 	}
 	return r, nil
 }

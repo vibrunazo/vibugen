@@ -186,8 +186,15 @@ func (m *vgMutator) tree(root **vgNode) {
 	}
 }
 
-func vgMutate(states map[int32]StateBytecode, ch *vgCharacter) map[string]*vgTally {
+func vgMutate(states map[int32]StateBytecode, pool []string, ch *vgCharacter) map[string]*vgTally {
 	m := &vgMutator{tally: map[string]*vgTally{}, poolN: len(ch.StringPool)}
+	for k := range ch.StringPool {
+		saved := ch.StringPool[k]
+		ch.StringPool[k] = append(append(vgText{}, saved...), ' ')
+		d, _ := vgSamePool(pool, ch)
+		m.count("string pool text", len(d) > 0)
+		ch.StringPool[k] = saved
+	}
 	params := func(ps []vgParam) {
 		for k := range ps {
 			for v := range ps[k].Values {

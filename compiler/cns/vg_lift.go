@@ -37,7 +37,9 @@ type vgNode struct {
 	// The pool text of each str immediate, for reading. Encoding uses Imm.
 	Str  []string  `json:"str,omitempty"`
 	Args []*vgNode `json:"args,omitempty"`
-	// A redirect's body: the code it runs after switching to the other entity (6.2 of the plan).
+	// A redirect's body: the bytes after the redirect opcode and its 32-bit length, which IKEMEN GO
+	// skips when the redirect fails. Which of them run in the other entity is a reading for ir-spec.md
+	// (in IKEMEN GO's run loop the redirect holds for the next opcode only).
 	Body *vgNode `json:"body,omitempty"`
 	// The form of each jump in the shape: "8" (8-bit distance), "end" (8-bit 0: to the end of the
 	// running code) or "32" (32-bit distance). and_then, or_else, jmp and jsf8 have one; cond has two.

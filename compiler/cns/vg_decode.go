@@ -384,7 +384,8 @@ func vgDecodeStates(states map[int32]StateBytecode, pool []string, st *vgStats) 
 // vgRoundTrip encodes the decoded form again and compares it with what IKEMEN GO compiled: each state's
 // fields, its statedef's parameter list, and each block's fields, trigger and parameter list, byte for
 // byte. It returns the differences and how many bytes were compared.
-func vgRoundTrip(states map[int32]StateBytecode, ch *vgCharacter) (diffs []string, compared int) {
+func vgRoundTrip(states map[int32]StateBytecode, pool []string, ch *vgCharacter) (diffs []string, compared int) {
+	diffs, compared = vgSamePool(pool, ch)
 	seen := map[int32]bool{}
 	for k := range ch.States {
 		s := &ch.States[k]
@@ -401,6 +402,20 @@ func vgRoundTrip(states map[int32]StateBytecode, ch *vgCharacter) (diffs []strin
 	for no := range states {
 		if !seen[no] {
 			diffs = append(diffs, fmt.Sprintf("state %d: compiled and not decoded", no))
+		}
+	}
+	return diffs, compared
+}
+
+// vgSamePool compares the decoded string pool with the compiler's: the trees hold only indexes into it.
+func vgSamePool(pool []string, ch *vgCharacter) (diffs []string, compared int) {
+	if len(pool) != len(ch.StringPool) {
+		return []string{fmt.Sprintf("string pool: %d compiled, %d decoded", len(pool), len(ch.StringPool))}, 0
+	}
+	for k, s := range pool {
+		compared += len(s)
+		if string(ch.StringPool[k]) != s {
+			diffs = append(diffs, fmt.Sprintf("string pool %d differs", k))
 		}
 	}
 	return diffs, compared

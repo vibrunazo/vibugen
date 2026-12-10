@@ -111,7 +111,7 @@ func TestFixtureRT(t *testing.T) {
 	// every loss the decoder closes occurs in the fixture, and the round trip catches each one
 	for _, kind := range []string{"jsf8 dropped", "rdreset dropped", "rdreset added", "cond branches swapped",
 		"sub-expression value lost", "dropped value lost", "jmp dropped", "jump form", "constant form",
-		"null controller dropped", "parameters swapped", "persistent index"} {
+		"null controller dropped", "parameters swapped", "persistent index", "string pool text"} {
 		if n := r.Tally[kind]; n == nil || n.Applied == 0 {
 			t.Errorf("mutation %q never applied", kind)
 		}
@@ -202,8 +202,9 @@ func TestFixtureRT(t *testing.T) {
 	}
 }
 
-// Bola, with a stand-in for Elecbyte's common1.cns: its own 34 null controllers in source, one of them
-// dropped by the compiler (trigger1 = 0 in especial.sts state 1100), plus the stand-in's one.
+// Bola, with a stand-in for Elecbyte's common1.cns. The files bola.def names hold 27 null controllers
+// (its folder holds 3 more, in items.sts, which bola.def does not load); the compiler drops one
+// (trigger1 = 0, especial.sts state 1100), and the stand-in adds one.
 func TestBola(t *testing.T) {
 	r := vgCompile(t, filepath.Join("..", "..", "..", "chars", "bola-v1.1", "bola.def"))
 	if r.Stats.Null != 27 || r.Stats.Unnamed != 0 {
