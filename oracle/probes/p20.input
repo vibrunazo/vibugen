@@ -1,0 +1,4 @@
+# Probe 20 (p20-clean-palfx.md): no input; vgpal sets its palette effect by itself.
+seed 12345
+pmtime 0
+frames 200

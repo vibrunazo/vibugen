@@ -1,0 +1,17 @@
+; A clean-room fixture character for the oracle (Milestone 0 step 4, the PalFX fixture), written for vibugen. Its
+; sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common states are IKEMEN GO's
+; own. vgpal.cns says what it does.
+[Info]
+name = "vgpal"
+displayname = "vgpal"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgpal.cmd
+cns = vgpal.cns
+st = vgpal.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgpal.air
+sound = clean.snd
