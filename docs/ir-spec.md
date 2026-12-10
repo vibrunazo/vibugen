@@ -90,6 +90,13 @@ are reversed. Each parameter has:
 - its values, each an expression, or raw text for the parameters IKEMEN GO stores as text;
 - the key it was read from and that key's line. A parameter with no key was stored by the compiler itself, and was not
   written. A `[Statedef]`'s persist flags are such values. This is the *written* bit.
+  - Some readers only set a variable, and their compile function stores it after the reader returns: ReversalDef's
+    `reversal.attr`, and VarSet's value, index and type, which come from `value` and from `v`, `fv`, `sysv` or `sysfv`.
+    gen lists them (`vgStoredAfter`), and the IR takes the key the section wrote.
+  - A reader may read another key and store its value with its own: `trans` reads `alpha`. The parameter names it in
+    `Also`, with its line.
+  - The names test requires every key it writes to be some parameter's key or `Also`, and fails when the list is
+    emptied.
 
 **Source lines.** Each key line of a section is kept with its key, line, text, and two flags:
 - *kept* is false for a repeated key. IKEMEN GO keeps the first one; *run*: a repeated key decodes with the first line's
@@ -327,9 +334,6 @@ Read, not run: everything else in this file, in particular:
 - **Scope decisions** that `scope-table.md` lists as open: keys that MUGEN characters write and MUGEN 1.1 does not
   document.
 - **The loud failure** on a use outside the scope (plan 6.2 item 3), once the open scope decisions are answered.
-- **The written bit of a value stored after its reader.** ReversalDef's `reversal.attr` is read by a reader that only
-  sets a variable; the compile function stores it after the reader returns, so the record has no key and the IR says
-  it was not written. VarSet's stored index, type and value are the same, and are honestly the compiler's own.
 - **Commands** are not in the IR yet: the decoder carries IKEMEN GO's compiled steps, with its key codes.
 - **A fixture for `AnimElemTime` around the loop**, which is 0 or more for one tick past an element's time (probe 11's
   control): step 4.

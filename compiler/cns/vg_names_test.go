@@ -365,12 +365,24 @@ func TestMugenNames(t *testing.T) {
 			t.Errorf("%s: the IR names it %s (IKEMEN GO's only: %v)", k.what, c.Type, c.IkemenOnly)
 			ok = false
 		}
+		written := map[string]bool{}
+		for _, p := range c.Params {
+			written[p.Key] = true
+			for _, a := range p.Also {
+				written[a.Key] = true
+			}
+		}
 		for _, s := range c.Source {
 			if s.Key == "type" || strings.HasPrefix(s.Key, "trigger") || s.Key == "persistent" || s.Key == "ignorehitpause" {
 				continue
 			}
 			if !s.Read || !s.Kept {
 				t.Errorf("%s: key %s (line %d) not read", k.what, s.Key, s.Line)
+				ok = false
+			}
+			// the written bit: some stored parameter names the key
+			if !written[s.Key] {
+				t.Errorf("%s: key %s (line %d) is read, and no parameter says it was written", k.what, s.Key, s.Line)
 				ok = false
 			}
 		}

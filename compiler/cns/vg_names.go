@@ -1192,6 +1192,24 @@ var vgFlagValues = map[string]vgFlagSpec{
 	"transformSprite_projection":               {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
 }
 
+// vgStoredAfter: a parameter constant the compile function stores after the reader that set its value returns
+// -> the keys of such readers. Its record has no key: the IR takes the one the section wrote.
+var vgStoredAfter = map[string][]string{
+	"mapSet_value":              {"value"},
+	"reversalDef_reversal_attr": {"reversal.attr"},
+	"varSet_index":              {"v", "fv", "sysv", "sysfv"},
+	"varSet_value":              {"value"},
+	"varSet_varType":            {"v", "fv", "sysv", "sysfv"},
+}
+
+// vgAlsoKeys: a parameter constant -> the keys its reader reads besides its own (trans: alpha).
+var vgAlsoKeys = map[string][]string{
+	"afterImage_trans":    {"alpha", "afterimage.alpha"},
+	"explod_trans":        {"alpha"},
+	"modifyStageBG_trans": {"alpha"},
+	"trans_trans":         {"alpha"},
+}
+
 // vgMugenTrigs: each trigger MUGEN 1.1 documents -> its documented keyword arguments, if it takes any.
 var vgMugenTrigs = map[string][]string{
 	"Abs":               {},

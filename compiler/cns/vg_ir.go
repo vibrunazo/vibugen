@@ -169,9 +169,19 @@ func vgLiftValues(vs []vgValue, pool []vgText) ([]ir.Value, error) {
 	return out, nil
 }
 
-func vgLiftParams(typ string, ps []vgParam, pool []vgText) ([]ir.Param, error) {
+func vgLiftParams(typ string, ps []vgParam, pool []vgText, src []vgSrcLine) ([]ir.Param, error) {
 	var out []ir.Param
 	for _, p := range ps {
+		// stored after its reader returned: the key is the one the section wrote of those whose readers feed it
+		if p.Key == "" {
+			for _, k := range vgStoredAfter[vgConstOf(typ, p.ID)] {
+				for _, l := range src {
+					if l.Key == k && l.Kept && l.Read && p.Key == "" {
+						p.Key, p.Line = l.Key, l.Line
+					}
+				}
+			}
+		}
 		vs, err := vgLiftValues(p.Values, pool)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Name, err)
@@ -191,7 +201,15 @@ func vgLiftParams(typ string, ps []vgParam, pool []vgText) ([]ir.Param, error) {
 				}
 			}
 		}
-		out = append(out, ir.Param{Name: vgIRParamName(typ, p.ID, p.Name), Values: vs, Key: p.Key, Line: p.Line})
+		ip := ir.Param{Name: vgIRParamName(typ, p.ID, p.Name), Values: vs, Key: p.Key, Line: p.Line}
+		for _, k := range vgAlsoKeys[vgConstOf(typ, p.ID)] {
+			for _, l := range src {
+				if l.Key == k && l.Kept && l.Read {
+					ip.Also = append(ip.Also, ir.KeyLine{Key: l.Key, Line: l.Line})
+				}
+			}
+		}
+		out = append(out, ip)
 	}
 	return out, nil
 }
@@ -336,7 +354,7 @@ func vgLiftCharacter(ch *vgCharacter) (*ir.Character, error) {
 			}
 		}
 		var err error
-		if st.Def, err = vgLiftParams("stateDef", s.Def, ch.StringPool); err != nil {
+		if st.Def, err = vgLiftParams("stateDef", s.Def, ch.StringPool, s.DefSource); err != nil {
 			return nil, fmt.Errorf("state %d statedef: %w", s.No, err)
 		}
 		st.DefSource = vgLiftSource(s.DefSource)
@@ -349,7 +367,7 @@ func vgLiftCharacter(ch *vgCharacter) (*ir.Character, error) {
 			if err != nil {
 				return nil, fmt.Errorf("state %d controller %d: %w", s.No, k, err)
 			}
-			ps, err := vgLiftParams(c.Type, c.Params, ch.StringPool)
+			ps, err := vgLiftParams(c.Type, c.Params, ch.StringPool, c.Source)
 			if err != nil {
 				return nil, fmt.Errorf("state %d controller %d: %w", s.No, k, err)
 			}

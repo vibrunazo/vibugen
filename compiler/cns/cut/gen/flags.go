@@ -413,3 +413,124 @@ func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map
 func flagName(c string) string {
 	return c[strings.Index(c, "_")+1:]
 }
+
+// storedAfter finds the values a compile function stores after a reader returns, from variables the reader set:
+// a stored constant -> the keys whose readers set what it stores (ReversalDef's reversal.attr; VarSet's v, fv, sysv
+// or sysfv for its index). The record of such a value has no key; the IR takes it from here.
+func storedAfter(s *source, ctrls []ctrl) map[string][]string {
+	out := map[string][]string{}
+	for _, c := range ctrls {
+		for i, p := range c.Params {
+			nodes := c.readers[i]
+			if len(nodes) == 0 || p.Name == "" || strings.HasPrefix(p.Name, "?") {
+				continue
+			}
+			// only a reader that stores nothing itself: one that stores, stores its own value
+			stores := false
+			for _, n := range nodes {
+				ast.Inspect(n, func(x ast.Node) bool {
+					if call, ok := x.(*ast.CallExpr); ok {
+						if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+							r := s.text(sel.X)
+							stores = stores || (r == "sc" && sel.Sel.Name == "add") ||
+								(r == "c" && (sel.Sel.Name == "scAdd" || strings.HasPrefix(sel.Sel.Name, "param") ||
+									sel.Sel.Name == "parseHitFlag"))
+						}
+					}
+					return true
+				})
+			}
+			if stores {
+				continue
+			}
+			// the variables the reader sets that live outside it
+			vars := map[string]bool{}
+			local := map[string]bool{}
+			for _, n := range nodes {
+				ast.Inspect(n, func(x ast.Node) bool {
+					if as, ok := x.(*ast.AssignStmt); ok {
+						for _, l := range as.Lhs {
+							if id, ok := l.(*ast.Ident); ok && id.Name != "_" && id.Name != "err" {
+								if as.Tok == token.DEFINE {
+									local[id.Name] = true
+								} else {
+									vars[id.Name] = true
+								}
+							}
+						}
+					}
+					return true
+				})
+			}
+			for v := range local {
+				delete(vars, v)
+			}
+			if len(vars) == 0 {
+				continue
+			}
+			// the function the reader is in, and its stores of those variables outside the reader
+			var fd *ast.FuncDecl
+			for _, f := range s.files {
+				for _, d := range f.Decls {
+					if x, ok := d.(*ast.FuncDecl); ok && x.Pos() <= nodes[0].Pos() && nodes[0].End() <= x.End() {
+						fd = x
+					}
+				}
+			}
+			if fd == nil {
+				continue
+			}
+			inReader := func(n ast.Node) bool {
+				for _, r := range nodes {
+					if r.Pos() <= n.Pos() && n.End() <= r.End() {
+						return true
+					}
+				}
+				return false
+			}
+			uses := func(e ast.Node) bool {
+				found := false
+				ast.Inspect(e, func(x ast.Node) bool {
+					if id, ok := x.(*ast.Ident); ok && vars[id.Name] {
+						found = true
+					}
+					return !found
+				})
+				return found
+			}
+			bind := func(e ast.Expr) string {
+				t := s.text(e)
+				if v, ok := c.envs[i][t]; ok {
+					return v
+				}
+				return t
+			}
+			ast.Inspect(fd.Body, func(x ast.Node) bool {
+				call, ok := x.(*ast.CallExpr)
+				if !ok || inReader(call) {
+					return true
+				}
+				sel, ok := call.Fun.(*ast.SelectorExpr)
+				if !ok {
+					return true
+				}
+				id, args := "", []ast.Expr(nil)
+				switch {
+				case s.text(sel.X) == "sc" && sel.Sel.Name == "add" && len(call.Args) == 2:
+					id, args = bind(call.Args[0]), call.Args[1:]
+				case s.text(sel.X) == "c" && sel.Sel.Name == "scAdd" && len(call.Args) >= 3:
+					id, args = bind(call.Args[1]), call.Args[2:]
+				default:
+					return true
+				}
+				for _, a := range args {
+					if uses(a) && s.params[id] && !contains(out[id], p.Name) {
+						out[id] = append(out[id], p.Name)
+					}
+				}
+				return true
+			})
+		}
+	}
+	return out
+}

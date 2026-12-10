@@ -128,6 +128,17 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	ct := readConsts(s.dir)
 	flags := attachFlags(s, ct, ctrls)
 	specs := flagSpecs(s, ct, ctrls, flags)
+	after := storedAfter(s, ctrls)
+	if os.Getenv("VG_GEN_AFTER") != "" {
+		var ks []string
+		for k := range after {
+			ks = append(ks, k)
+		}
+		sort.Strings(ks)
+		for _, k := range ks {
+			fmt.Printf("stored after its reader: %s <- %s\n", k, strings.Join(after[k], ", "))
+		}
+	}
 	if os.Getenv("VG_GEN_FLAGS") != "" {
 		var ks []string
 		for k := range specs {
@@ -159,6 +170,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 		"controllers":  ctrls,
 		"flag_tables":  flags,
 		"flag_values":  specs, // a parameter constant -> where its packed value is, and its flags with their values
+		"stored_after": after, // a parameter constant stored after its reader returns -> the keys that feed it
 	}, "", " ")
 	write(filepath.Join(dir, "controllers.json"), string(js)+"\n")
 	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md))+flagMarkdown(flags))
@@ -180,7 +192,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	}
 	write(filepath.Join(repo, "docs", "version-rules.md"), versionMarkdown(rules, others))
 	if md != nil {
-		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags, specs)))
+		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags, specs, after)))
 		if err != nil {
 			panic(err)
 		}

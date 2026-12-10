@@ -174,9 +174,9 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | P2MoveType | movetype | bool |  |  |  |
 | Name | const_name | bool |  |  |  |
 | P1Name | const_name | bool |  |  |  |
-| P2Name | const_name, const_p2name | bool |  |  |  |
-| P3Name | const_name, const_p3name | bool |  |  |  |
-| P4Name | const_name, const_p4name | bool |  |  |  |
+| P2Name | const_p2name | bool |  |  |  |
+| P3Name | const_p3name | bool |  |  |  |
+| P4Name | const_p4name | bool |  |  |  |
 | NumEnemy | numenemy | int |  |  |  |
 | NumExplod | numexplod | int, undefined |  |  |  |
 | NumHelper | numhelper | int, undefined |  |  |  |
@@ -598,11 +598,10 @@ Keys outside MUGEN 1.1's documentation that IKEMEN GO compiles and that MUGEN ch
 
 ## Other spellings
 
-IKEMEN GO compiles these spellings of its own to the same opcode as MUGEN's. The IR names the opcode by MUGEN's spelling and keeps it in scope; the source line shows which was written. 6 opcodes.
+IKEMEN GO compiles these spellings of its own to the same opcode as MUGEN's. The IR names the opcode by MUGEN's spelling and keeps it in scope; the source line shows which was written. 5 opcodes.
 
 | MUGEN | IKEMEN GO's other spellings |
 |---|---|
-| Name | p5name, p6name, p7name, p8name |
 | Const(size.attack.dist) | const(size.attack.dist.width.front) |
 | Const(size.proj.attack.dist) | const(size.proj.attack.dist.width.front) |
 | GetHitVar(chainid) | gethitvar(hitid) |

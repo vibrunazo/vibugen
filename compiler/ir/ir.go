@@ -71,6 +71,14 @@ type Param struct {
 	// The key it was read from and the key's line. Empty when the compiler stored the value itself: not written.
 	Key  string `json:"key,omitempty"`
 	Line int    `json:"line,omitempty"`
+	// Other keys its reader read and stored with it (trans: alpha), as the section wrote them.
+	Also []KeyLine `json:"also,omitempty"`
+}
+
+// KeyLine is a key and the line that wrote it.
+type KeyLine struct {
+	Key  string `json:"key"`
+	Line int    `json:"line"`
 }
 
 // Written says whether the source wrote the parameter.

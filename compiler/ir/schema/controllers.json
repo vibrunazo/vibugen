@@ -50,6 +50,9 @@
      },
      "flags": [
       "compiler.go:6427"
+     ],
+     "also": [
+      "alpha"
      ]
     },
     {
@@ -3521,6 +3524,9 @@
      },
      "flags": [
       "compiler.go:6427"
+     ],
+     "also": [
+      "alpha"
      ]
     },
     {
@@ -3808,6 +3814,9 @@
      },
      "flags": [
       "compiler.go:6427"
+     ],
+     "also": [
+      "afterimage.alpha"
      ]
     },
     {
@@ -9643,6 +9652,9 @@
      },
      "flags": [
       "compiler.go:6427"
+     ],
+     "also": [
+      "alpha"
      ]
     },
     {
@@ -9913,6 +9925,9 @@
      },
      "flags": [
       "compiler.go:6427"
+     ],
+     "also": [
+      "afterimage.alpha"
      ]
     },
     {
@@ -15160,6 +15175,9 @@
      },
      "flags": [
       "compiler.go:6427"
+     ],
+     "also": [
+      "afterimage.alpha"
      ]
     },
     {
@@ -19730,6 +19748,9 @@
      },
      "flags": [
       "compiler.go:6427"
+     ],
+     "also": [
+      "alpha"
      ]
     }
    ]
@@ -29827,6 +29848,9 @@
      },
      "flags": [
       "compiler.go:6427"
+     ],
+     "also": [
+      "afterimage.alpha"
      ]
     },
     {
@@ -33757,6 +33781,9 @@
      },
      "flags": [
       "compiler.go:6427"
+     ],
+     "also": [
+      "alpha"
      ]
     },
     {
@@ -44131,5 +44158,28 @@
   }
  },
  "generated_by": "compiler/cns/cut/gen from IKEMEN GO v1.0.0 (compiler.go, compiler_functions.go, bytecode.go)",
- "notice": "IKEMEN GO's names and code text, under its MIT licence (LICENCE-IKEMEN-GO.txt beside this file)"
+ "notice": "IKEMEN GO's names and code text, under its MIT licence (LICENCE-IKEMEN-GO.txt beside this file)",
+ "stored_after": {
+  "mapSet_value": [
+   "value"
+  ],
+  "reversalDef_reversal_attr": [
+   "reversal.attr"
+  ],
+  "varSet_index": [
+   "v",
+   "fv",
+   "sysv",
+   "sysfv"
+  ],
+  "varSet_value": [
+   "value"
+  ],
+  "varSet_varType": [
+   "v",
+   "fv",
+   "sysv",
+   "sysfv"
+  ]
+ }
 }

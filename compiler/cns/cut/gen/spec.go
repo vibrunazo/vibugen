@@ -256,11 +256,17 @@ func readTokens(s *source) []trigUse {
 						}
 						if dispatch {
 							for _, a := range names {
-								if perTok[a] == nil {
-									perTok[a] = map[string]bool{}
-								}
 								for _, b := range cc2.Body {
-									collect(b, perTok[a])
+									collect(b, addTok(perTok, a))
+									// opc = OC_const_p5name: the case's own opcode replaces the default
+									ast.Inspect(b, func(y ast.Node) bool {
+										if as, ok := y.(*ast.AssignStmt); ok && as.Tok == token.ASSIGN && len(as.Lhs) == 1 {
+											if id, ok := as.Lhs[0].(*ast.Ident); ok && opVars[id.Name] != "" {
+												addTok(dropTok, a)[opVars[id.Name]] = true
+											}
+										}
+										return true
+									})
 								}
 							}
 							continue

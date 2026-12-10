@@ -37,6 +37,7 @@ type ctrlParam struct {
 	CompileCond bool     `json:"compile_conditional,omitempty"`
 	Run         *runUse  `json:"run,omitempty"`
 	Flags       []string `json:"flags,omitempty"` // the flag tables its reader uses (flag_tables in the JSON)
+	Also        []string `json:"also,omitempty"`  // keys its reader reads as well, whose values it stores with its own (trans: alpha)
 }
 
 type ctrl struct {
@@ -353,12 +354,18 @@ func (w *walker) call(x *ast.CallExpr, env map[string]ast.Expr, cond bool) bool 
 					}
 					if k := w.str(a, env); !strings.HasPrefix(k, "?") {
 						w.reads[k] = true
+						if k != w.params[len(w.params)-1].Name && !contains(w.params[len(w.params)-1].Also, k) {
+							w.params[len(w.params)-1].Also = append(w.params[len(w.params)-1].Also, k)
+						}
 					}
 				}
 			case *ast.IndexExpr:
 				if id, ok := y.X.(*ast.Ident); ok && id.Name == "is" {
 					if k := w.str(y.Index, env); !strings.HasPrefix(k, "?") {
 						w.reads[k] = true
+						if k != w.params[len(w.params)-1].Name && !contains(w.params[len(w.params)-1].Also, k) {
+							w.params[len(w.params)-1].Also = append(w.params[len(w.params)-1].Also, k)
+						}
 					}
 				}
 			}
