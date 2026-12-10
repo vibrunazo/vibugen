@@ -20,6 +20,9 @@
 # pin hash then includes its SHA-256.
 # VG_STATES, when set (even to nothing), replaces the pinned [Common] States list for this run (probes 6 and 9);
 # the pin hash then includes it.
+# VG_SOUND, when set, runs with sound on (no -nosound), for the freqmul audio test (probe 21) with the headless build's
+# -vgaudio. Without it IKEMEN GO's -nosound is given: main.lua sets the master volume to 0 and Char.playSound returns
+# before a character's sound reaches the mixer (the headless observer still sees each PlaySnd: its hook comes first).
 set -euo pipefail
 command -v go >/dev/null || { echo "go is not on PATH" >&2; exit 1; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -58,7 +61,9 @@ cp "$OUT/$NAME.replay" "$RUN/vibugen/"
 
 cd "$RUN"
 set +e
-timeout 120 "$ENGINE" -config vibugen/config.ini -windowed -nosound -nojoy \
+NOSOUND=-nosound
+[ -n "${VG_SOUND:-}" ] && NOSOUND=
+timeout 120 "$ENGINE" -config vibugen/config.ini -windowed $NOSOUND -nojoy \
   -p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -p1.color 1 -p2.color 2 -s stages/vibugen-oracle.def \
   -vgreplay "vibugen/$NAME.replay" -vgtrace "vibugen/$NAME.trace" -vgpin "$PIN" "$@" > "$OUT/$NAME.stdout" 2> "$OUT/$NAME.stderr"
 code=$?

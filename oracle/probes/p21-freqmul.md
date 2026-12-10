@@ -22,7 +22,7 @@ removes a slow average and adapts a gain), so its output rings after a sound end
 on the mix, and the speaker's file is kept beside it.
 
 ```bash
-VG_ENGINE=spikes/s2/headless/headless.exe VG_CHARS=tests/synthetic-fixtures/vgsnd bash oracle/run.sh <release> \
+VG_SOUND=1 VG_ENGINE=spikes/s2/headless/headless.exe VG_CHARS=tests/synthetic-fixtures/vgsnd bash oracle/run.sh <release> \
   <run folder> oracle/probes/p21.input <out> -p1 vgsnd/vgsnd.def -p2 vgsnd/vgsnd.def -vgaudio <out>/p21.f32
 python oracle/probes/p21-measure.py <out>/p21.trace <out>/p21.f32.mix
 ```
@@ -63,6 +63,53 @@ from the two.
 
 The speaker's file is described, not predicted: the same sounds, filtered by the normalizer, with a tail after each.
 
-## Result
+## Result (run 2026-12-10, the headless build of this commit, sound on)
 
-To be written after the run.
+**Three of seven held exactly; four failed, and the source says why.**
+
+The first run gave no sound of P1's at all: `oracle/run.sh` starts IKEMEN GO with `-nosound`, for which `main.lua` sets
+the master volume to 0 and `Char.playSound` returns before a character's sound reaches the mixer (the observer's
+`Z snd` events still showed each PlaySnd, with its clamped `freqmul`: 5 for 10, 0.00999999978 for 0.001, 1 for none,
+since its hook comes first). Every oracle run so far had no character sounds. `run.sh` now takes `VG_SOUND` to leave
+sound on; with it, this run's `T`, `E`, `P` and `V` lines are identical to the `-nosound` run's, so no game state
+depends on it here.
+
+With sound on (`python oracle/probes/p21-measure.py`):
+
+| `freqmul` | used | samples | predicted | zero crossings | crossings a second | |
+|---|---|---|---|---|---|---|
+| 2 | 2 | 441 | 441 | 17 | 1700 | held |
+| 5 | 5 | 177 | 177 | 17 | 4236 | held |
+| 10 | 5 | 177 | 177 | 17 | 4236 | held: clamped |
+| 1 | 1 | 735 | 882 | 14 | 840 | **failed** |
+| 0.5 | 0.5 | 735 | 1764 | 7 | 420 | **failed** |
+| none | 1 | 735 | 882 | 14 | 840 | **failed** |
+| 0.001 | 0.01 | 735 | 88200 | 0 | 0 | **failed** |
+
+Every sound started on the first sample of its tick's pull, with its 0 first, as item 1 said.
+
+**Why four failed.** Every sound whose resampled length is longer than one pull (735) stops after exactly one pull.
+`SoundChannels.Tick`, which the engine runs once a frame (system.go 1018), resets a channel, clearing its stream,
+when the *source* streamer's position reaches the sound's length (sound.go 1340). beep's resampler reads its source
+512 samples at a time (`resamplerSingleBufferSize`), so a 441-sample sound is read whole on its first pull; on the next
+frame `Tick` finds it read and stops it, however much of its resampled output is still to come. What plays is what the
+speaker pulled in between. Here the observer pulls one tick after each tick, so one tick's worth, 735 samples. In stock
+IKEMEN GO the speaker is SDL's, pulled from its own thread on wall-clock time (`SDLSpeaker.FillAudio`), so how much of
+such a sound plays is not fixed by the ticks: it depends on when the speaker pulls.
+
+So, IKEMEN GO's side, as numbers for Milestone 1:
+- **The clamp** is 0.01 to 5, applied in PlaySnd (run: 10 played as 5, and the `Z` event shows 0.00999999978 for
+  0.001).
+- **Resampling** changes pitch and length together: where a sound is not cut, its length is ceil(441 / ratio) and its
+  zero crossings stay 17 (run: 2, 5 and the clamped 10). Where cut, the crossings a second still match 450 x `freqmul`
+  over what plays (840 and 420 for 1 and 0.5, against 900 and 450, the difference being the span's edges).
+- **A sound is cut once its source has been read**, by the channel's per-frame check, not when its resampled output
+  ends. For a short sound, or a long sound's last 512 source samples, the cut depends on the speaker's pull timing in
+  stock, and is one tick in the headless build. This is the deterministic part Milestone 1's Godot side cannot match
+  sample for sample: what it can match is the clamp, the ratio, and that a slowed sound is cut early.
+
+The speaker's file (`-vgaudio`) has the same sounds through IKEMEN GO's normalizer: filtered, with a tail into the next
+tick (non-zero over samples 1 to 1469 of a 735-sample sound), and a peak of 0.30 where the mix's is 0.73.
+
+Time: within the half day. Most went to finding why the first run was silent (`-nosound`) and why sounds stopped after
+one tick (`SoundChannels.Tick`); the measurement itself is `p21-measure.py`.
