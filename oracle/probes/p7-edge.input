@@ -1,0 +1,7 @@
+# Probe 7 (p7-world-x.md): both players walk left until P1 is held at the left screen edge, with the camera at
+# vibugen's stage's left bound. The fight starts at tick 312 when nothing is pressed before it.
+seed 12345
+pmtime 0
+frames 700
+315-690 p1 L
+315-690 p2 L

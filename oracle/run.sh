@@ -9,7 +9,7 @@
 #   Bola, from this repository;
 #   oracle/config/ and the tracer, in vibugen/;
 #   vibugen's stage, as stages/vibugen-oracle.def.
-# A hash of all of that (the pin) goes into the trace's second line. The match is a command-line quick match, Bola
+# A hash of all of that (the pin) goes into the trace's header, as '# pin <hash>'. The match is a command-line quick match, Bola
 # against Bola on vibugen's stage by default, both human slots. Extra flags go to IKEMEN GO and can replace -p1,
 # -p2 or -s. Writes <name>.replay, <name>.trace and <name>.stderr to the out folder.
 # IKEMEN GO rewrites the config file it is given with every setting, so it is always given the run folder's copy.

@@ -77,6 +77,7 @@ function vgTrace()
 	if out == nil then
 		out = io.open(path, 'w')
 		out:write('# vibugen trace: T tick frame roundstate roundno gametime camx camy; E per entity; P per projectile\n')
+		out:write('# varhash covers var(0..59) and fvar(0..39) only: IKEMEN GO\'s variables have no upper index\n')
 		out:write('# pin ' .. (getCommandLineValue('-vgpin') or 'none') .. '\n')
 	end
 	local tick = roundTime()
