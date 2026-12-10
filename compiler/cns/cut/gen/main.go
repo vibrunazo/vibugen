@@ -1,19 +1,56 @@
-// gen reads IKEMEN GO's bytecode.go and writes the tables the lifter needs:
-// the stack effect of every opcode, read off the interpreter's own switch statements,
-// and the name of every state-controller parameter.
+// gen reads IKEMEN GO's source and writes vibugen's tables from it.
 //
-//	gen <bytecode.go> <out.go> <compiler.go> <compiler_functions.go>
+//	gen -src <IKEMEN GO's src folder> -optable <compiler/cns/vg_optable.go>
+//	gen -src <IKEMEN GO's src folder> -mugen <MUGEN 1.1's docs folder> -spec <repository root> [decoded.json ...]
+//
+// -optable writes the table the lifter needs: the stack effect of every opcode, read off the interpreter's own switch
+// statements, and the name of every state-controller parameter.
+// -spec writes the tables of Milestone 0 step 3c (spec.go, schema.go, scope.go): the controller schema table, as JSON
+// and as Markdown, and the scope table. Characters decoded by vibugen-cns -out, given after the flags, are checked
+// against the tables: every opcode they use has a trigger token or is one of the IR's own node kinds, and every
+// controller parameter they use is in the schema.
 package main
 
 import (
+	"flag"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 )
+
+func main() {
+	src := flag.String("src", "", "IKEMEN GO's src folder")
+	optable := flag.String("optable", "", "write the opcode table here")
+	spec := flag.String("spec", "", "write the step 3c tables under this repository root")
+	mugen := flag.String("mugen", "", "MUGEN 1.1's docs folder, for the scope table")
+	flag.Parse()
+	if *src == "" || (*optable == "") == (*spec == "") {
+		fmt.Fprintln(os.Stderr, "usage: gen -src <IKEMEN GO src> (-optable <out.go> | -mugen <docs> -spec <repo> [decoded.json ...])")
+		os.Exit(2)
+	}
+	if *optable != "" {
+		writeOpTable(filepath.Join(*src, "bytecode.go"), *optable,
+			[]string{filepath.Join(*src, "compiler.go"), filepath.Join(*src, "compiler_functions.go")})
+		return
+	}
+	s := &source{fset: token.NewFileSet(), files: map[string]*ast.File{}}
+	for _, n := range []string{"bytecode.go", "compiler.go", "compiler_functions.go", "char.go"} {
+		f, err := parser.ParseFile(s.fset, filepath.Join(*src, n), nil, parser.ParseComments)
+		if err != nil {
+			panic(err)
+		}
+		s.files[n] = f
+	}
+	s.index()
+	if !writeSpec(s, *mugen, *spec, flag.Args()) {
+		os.Exit(1)
+	}
+}
 
 type eff struct {
 	pops, pushes, tops int
@@ -28,9 +65,9 @@ func (e eff) same(o eff) bool {
 		strings.Join(e.imm, ",") == strings.Join(o.imm, ",")
 }
 
-func main() {
+func writeOpTable(bytecodePath, outPath string, compilerPaths []string) {
 	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, os.Args[1], nil, 0)
+	f, err := parser.ParseFile(fset, bytecodePath, nil, 0)
 	if err != nil {
 		panic(err)
 	}
@@ -56,6 +93,12 @@ func main() {
 				case *ast.ValueSpec:
 					if d.Tok == token.CONST {
 						for _, n := range s.Names {
+							// <type>_last = iota + ... - 1 marks the end of a range of ids and shares the last
+							// parameter's value: it is not a parameter's name (varRangeSet_last, with no value
+							// of its own, is one)
+							if strings.HasSuffix(n.Name, "_last") && len(s.Values) > 0 {
+								continue
+							}
 							consts = append(consts, n.Name)
 						}
 					}
@@ -170,7 +213,7 @@ func main() {
 	sb.WriteString("}\n")
 	// parameters the compiler stores as raw text, not as an expression
 	strs := map[string]string{}
-	for _, path := range os.Args[3:] {
+	for _, path := range compilerPaths {
 		cf, err := parser.ParseFile(fset, path, nil, 0)
 		if err != nil {
 			panic(err)
@@ -254,7 +297,7 @@ func main() {
 		fmt.Fprintf(&sb, "\t%q: %q,\n", k, strs[k])
 	}
 	sb.WriteString("}\n")
-	if err := os.WriteFile(os.Args[2], []byte(sb.String()), 0o644); err != nil {
+	if err := os.WriteFile(outPath, []byte(sb.String()), 0o644); err != nil {
 		panic(err)
 	}
 	fmt.Printf("opcodes: %d in %d families, %d with an irregular stack effect; controller parameters: %d\n",

@@ -1,0 +1,725 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// ---- MUGEN 1.1's documentation: names only ----
+
+type mugenDocs struct {
+	ctrls    map[string]string          // lower-case name -> name as written
+	params   map[string]map[string]bool // controller -> its documented parameters
+	trigs    map[string]string          // lower-case name -> name as written
+	trigArgs map[string]map[string]bool // trigger -> the keyword arguments it lists
+}
+
+var (
+	reH2    = regexp.MustCompile(`(?s)<h2><a[^>]*>([^<]*)</a></h2>`)
+	reParam = regexp.MustCompile(`([A-Za-z][A-Za-z0-9_.]*) = <em>`)
+	reSame  = regexp.MustCompile(`^\s*<p>(?:Same as|Like) ([A-Za-z0-9]+)`)
+	reArg   = regexp.MustCompile(`<li>([A-Za-z][A-Za-z0-9_.]*):`)
+	reWord  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*`)
+	reDt    = regexp.MustCompile(`(?s)<dt>(.*?)</dt>`)
+	reDtKey = regexp.MustCompile(`^\s*([A-Za-z][A-Za-z0-9_.]*)\s*(?:=|\()`)
+	reComp  = regexp.MustCompile(`Arguments:\s*\[component\]\s*([A-Za-z](?:\s*,\s*[A-Za-z])*)`)
+	reTag   = regexp.MustCompile(`<[^>]*>`)
+)
+
+func sections(path string) [][2]string {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	text := string(b)
+	idx := reH2.FindAllStringSubmatchIndex(text, -1)
+	var out [][2]string
+	for i, m := range idx {
+		end := len(text)
+		if i+1 < len(idx) {
+			end = idx[i+1][0]
+		}
+		out = append(out, [2]string{text[m[2]:m[3]], text[m[1]:end]})
+	}
+	return out
+}
+
+func readMugen(dir string) *mugenDocs {
+	d := &mugenDocs{ctrls: map[string]string{}, params: map[string]map[string]bool{}, trigs: map[string]string{},
+		trigArgs: map[string]map[string]bool{}}
+	same := map[string]string{} // "Same as PalFX", "Like ChangeAnim": the parameters are the other controller's
+	for _, sec := range sections(filepath.Join(dir, "sctrls.html")) {
+		name := reWord.FindString(sec[0])
+		if name == "" {
+			continue
+		}
+		k := strings.ToLower(name)
+		d.ctrls[k] = name
+		d.params[k] = map[string]bool{}
+		for _, m := range reParam.FindAllStringSubmatch(sec[1], -1) {
+			d.params[k][strings.ToLower(m[1])] = true
+		}
+		// <dt>size.xscale (float)</dt>, <dt>sinadd = ampl_r, ...</dt>, <dt>value = ... OR value2 = ...</dt>
+		for _, m := range reDt.FindAllStringSubmatch(sec[1], -1) {
+			for _, part := range strings.Split(reTag.ReplaceAllString(m[1], ""), " OR ") {
+				if km := reDtKey.FindStringSubmatch(part); km != nil {
+					d.params[k][strings.ToLower(km[1])] = true
+				}
+			}
+		}
+		if m := reSame.FindStringSubmatch(sec[1]); m != nil {
+			same[k] = strings.ToLower(m[1])
+		}
+	}
+	for k, other := range same {
+		for p := range d.params[other] {
+			d.params[k][p] = true
+		}
+	}
+	for k, inh := range docInherit {
+		for _, p := range inh.params {
+			d.params[k][p] = true
+		}
+		if inh.from != "" {
+			for p := range d.params[inh.from] {
+				d.params[k][p] = true
+			}
+		}
+	}
+	for k, vs := range trigVariants {
+		for _, v := range vs {
+			d.trigs[v] = d.trigs[k] + strings.TrimPrefix(v, k)
+		}
+	}
+	for _, sec := range sections(filepath.Join(dir, "trigger.html")) {
+		name := reWord.FindString(sec[0])
+		if name == "" {
+			continue
+		}
+		k := strings.ToLower(name)
+		d.trigs[k] = name
+		d.trigArgs[k] = map[string]bool{}
+		for _, m := range reArg.FindAllStringSubmatch(sec[1], -1) {
+			d.trigArgs[k][strings.ToLower(m[1])] = true
+		}
+		// "Pos [component]" with "Arguments: [component] X, Y"
+		if m := reComp.FindStringSubmatch(strings.Join(strings.Fields(reTag.ReplaceAllString(sec[1], " ")), " ")); m != nil {
+			for _, a := range strings.Split(m[1], ",") {
+				d.trigArgs[k][strings.ToLower(strings.TrimSpace(a))] = true
+			}
+		}
+	}
+	return d
+}
+
+// ---- writing ----
+
+const ikemenNotice = "IKEMEN GO's names and code text, under its MIT licence"
+
+func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
+	toks := readTokens(s)
+	types := readPushTypes(s)
+	ctrls := readControllers(s)
+	var md *mugenDocs
+	if mugenDir != "" {
+		md = readMugen(mugenDir)
+	}
+
+	// the controller schema, as JSON and as Markdown
+	dir := filepath.Join(repo, "compiler", "ir", "schema")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		panic(err)
+	}
+	copyFile(filepath.Join(repo, "compiler", "cns", "LICENCE-IKEMEN-GO.txt"), filepath.Join(dir, "LICENCE-IKEMEN-GO.txt"))
+	js, _ := json.MarshalIndent(map[string]any{
+		"generated_by": "compiler/cns/cut/gen from IKEMEN GO v1.0.0 (compiler.go, compiler_functions.go, bytecode.go)",
+		"notice":       ikemenNotice + " (LICENCE-IKEMEN-GO.txt beside this file)",
+		"controllers":  ctrls,
+	}, "", " ")
+	write(filepath.Join(dir, "controllers.json"), string(js)+"\n")
+	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md))
+	if md != nil {
+		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md))
+	}
+	ok := true
+	if len(decoded) > 0 {
+		ok = checkDecoded(toks, ctrls, decoded, md)
+	}
+	return ok
+}
+
+func write(path, text string) {
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		panic(err)
+	}
+	fmt.Println("wrote", path)
+}
+
+func copyFile(from, to string) {
+	in, err := os.Open(from)
+	if err != nil {
+		panic(err)
+	}
+	defer in.Close()
+	out, err := os.Create(to)
+	if err != nil {
+		panic(err)
+	}
+	defer out.Close()
+	if _, err := io.Copy(out, in); err != nil {
+		panic(err)
+	}
+}
+
+func vtName(t string) string {
+	return map[string]string{"VT_Int": "int", "VT_Float": "float", "VT_Bool": "bool", "VT_SFalse": "sfalse"}[t]
+}
+
+func absent(p ctrlParam) string {
+	if p.Run == nil {
+		return "no case in Run"
+	}
+	switch p.Run.DefaultKind {
+	case "preamble":
+		return "`" + p.Run.Default + "`"
+	case "reset", "made":
+		return p.Run.DefaultKind + " by `" + p.Run.Default + "`"
+	}
+	return p.Run.DefaultKind
+}
+
+func schemaMarkdown(ctrls []ctrl, md *mugenDocs) string {
+	var b strings.Builder
+	nParams, kinds, cond, compiled := 0, map[string]int{}, 0, 0
+	for _, c := range ctrls {
+		for _, p := range c.Params {
+			nParams++
+			if p.Via == "compiler" {
+				compiled++
+			}
+			if p.Run == nil {
+				kinds["no case in Run"]++
+			} else {
+				kinds[p.Run.DefaultKind]++
+				if p.Run.Conditional {
+					cond++
+				}
+			}
+		}
+	}
+	fmt.Fprintf(&b, "# Controller schema table\n\nGenerated by `compiler/cns/cut/gen` from IKEMEN GO v1.0.0's source (`compiler.go`, "+
+		"`compiler_functions.go`, `bytecode.go`). Do not edit it: change the generator. %s "+
+		"(`compiler/ir/schema/LICENCE-IKEMEN-GO.txt`). The same table as JSON: `compiler/ir/schema/controllers.json`.\n\n", ikemenNotice)
+	b.WriteString("For each controller, in the order IKEMEN GO's compiler lists them:\n" +
+		"- its compile function and Run function, with their lines in IKEMEN GO's source;\n" +
+		"- what the Run function reads before its loop over the parameters (a redirect, for most);\n" +
+		"- each parameter in the order it is stored, which is the order the Run function evaluates it. That is the order " +
+		"of the compile function's calls, not the order in the source file (run: a decode in step 3c).\n\n" +
+		"Columns:\n" +
+		"- **Key**: the key in the source. Empty for a value the compiler stores itself.\n" +
+		"- **Stored as**: IKEMEN GO's parameter constant. **Type**: the value type it is compiled to, and how many values.\n" +
+		"- **Req**: the compiler fails without it.\n" +
+		"- **If absent**: what the Run function has when the key is not written. It reads the Run function's code, not its " +
+		"behaviour:\n" +
+		"  - a value in code: a variable, or a field, the Run function sets before its loop (with the condition, if it has one);\n" +
+		"  - *reset by* or *made by* a call: a field of a struct that a call before the loop resets or makes;\n" +
+		"  - *not applied*: the case acts on the entity, or sets nothing the Run function reads later, so nothing happens;\n" +
+		"  - *before the loop*: the parameter is read before the loop (a redirect);\n" +
+		"  - *unresolved*: the generator cannot follow what the case sets: read the case;\n" +
+		"  - *no case in Run*: the Run function's loop has no case for it (another function may read it).\n" +
+		"- **Cond**: the Run case evaluates the parameter only under a condition.\n" +
+		"- **Cc**: the compile function stores it only under a condition.\n\n")
+	fmt.Fprintf(&b, "%d controllers, %d stored parameters (%d stored by the compiler itself). If absent: %d a value in code, "+
+		"%d reset, %d made, %d not applied, %d before the loop, %d unresolved, %d with no case in Run. %d evaluated only "+
+		"under a condition.\n\n", len(ctrls), nParams, compiled, kinds["preamble"], kinds["reset"], kinds["made"],
+		kinds["not applied"], kinds["before the loop"], kinds["unresolved"], kinds["no case in Run"], cond)
+	for _, c := range ctrls {
+		title := c.Key
+		if md != nil && md.ctrls[c.Key] != "" {
+			title = md.ctrls[c.Key]
+		}
+		fmt.Fprintf(&b, "## %s\n\n`%s`: compiled by `%s`, run by `%s.Run` %s.", title, c.Key, c.Compile, c.Type, c.Run)
+		if len(c.PreLoop) > 0 {
+			fmt.Fprintf(&b, " Read before the loop: `%s`.", strings.Join(c.PreLoop, "`, `"))
+		}
+		if len(c.Before) > 0 {
+			fmt.Fprintf(&b, " Before the loop: `%s`.", strings.Join(c.Before, "`, `"))
+		}
+		if len(c.Unmatched) > 0 {
+			fmt.Fprintf(&b, " Run cases with no compiled parameter: `%s`.", strings.Join(c.Unmatched, "`, `"))
+		}
+		b.WriteString("\n\n")
+		if len(c.Params) == 0 {
+			b.WriteString("No parameters.\n\n")
+			continue
+		}
+		b.WriteString("| # | Key | Stored as | Type | Req | If absent | Cond | Cc | Run case |\n|---|---|---|---|---|---|---|---|---|\n")
+		for i, p := range c.Params {
+			typ := vtName(p.Type)
+			if typ == "" {
+				typ = p.Type
+			}
+			if p.Count > 1 {
+				typ += fmt.Sprintf(" x%d", p.Count)
+			}
+			if len(p.Parsers) > 0 {
+				typ += " (read by " + strings.Join(p.Parsers, ", ") + ")"
+			}
+			line := ""
+			condRun := ""
+			if p.Run != nil {
+				line = p.Run.Line
+				if p.Run.Conditional {
+					condRun = "yes"
+				}
+			}
+			fmt.Fprintf(&b, "| %d | %s | `%s` | %s | %s | %s | %s | %s | %s |\n", i+1, p.Name, strings.Join(p.IDs, "`, `"),
+				typ, yes(p.Required), absent(p), condRun, yes(p.CompileCond), line)
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
+func yes(b bool) string {
+	if b {
+		return "yes"
+	}
+	return ""
+}
+
+// scopeNotes are the decisions the generated scope table cannot make on names alone, with their reasons.
+// Keys: "ctrl:<key>", "param:<controller key>.<parameter key>" or "trig:<MUGEN name, lower case>". A note that
+// starts with "Open" is a decision still to be made; the table lists those apart.
+var scopeNotes = map[string]string{
+	"param:afterimage.ignorehitpause": "In scope: `ignorehitpause` is a key every MUGEN controller takes (docs/cns.html). IKEMEN GO's AfterImage also stores it as a parameter of its own.",
+	"param:playsnd.volume":            "Open: MUGEN 1.1 documents `volumescale`; `volume` is the key of older MUGEN versions (plan 2.1), not in 1.1's documentation. IKEMEN GO reads both.",
+	"param:superpause.movetime":       "Open: not in MUGEN 1.1's documentation of SuperPause (Pause has it). IKEMEN GO reads it.",
+	"param:hitdef.palfx.color":        "Open: MUGEN 1.1 documents `palfx.time`, `palfx.mul` and `palfx.add` for HitDef; IKEMEN GO reads every PalFX key after `palfx.` (also for Projectile).",
+	"param:hitdef.palfx.sinadd":       "Open: as `palfx.color`.",
+	"param:hitdef.palfx.invertall":    "Open: as `palfx.color`.",
+	"ctrl:reversaldef":                "Open: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef (`pausetime`, `sparkno`, `hitsound`, `p1stateno`, `p2stateno`); IKEMEN GO compiles all of HitDef's.",
+	"param:velset.z":                  "Open: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.",
+	"param:velmul.z":                  "Open: as VelSet's `z`.",
+	"trig:projcontact":                "In scope. No token of its own: `expValue`'s default case reads `projcontact`, with or without an id after it, and compiles it to `ProjContactTime` (compiler.go, the old-syntax exception).",
+	"trig:projguarded":                "In scope, as ProjContact: compiled to `ProjGuardedTime`.",
+	"trig:projhit":                    "In scope, as ProjContact: compiled to `ProjHitTime`.",
+}
+
+// What MUGEN 1.1's documentation says in prose about a controller's parameters (docs/sctrls.html).
+var docInherit = map[string]struct {
+	from   string   // all of this controller's parameters
+	params []string // these ones
+}{
+	"projectile":   {from: "hitdef"},                                                                 // "takes all the parameters of the HitDef controller"
+	"reversaldef":  {params: []string{"pausetime", "sparkno", "hitsound", "p1stateno", "p2stateno"}}, // "take the HitDef parameters pausetime, sparkno, hitsound, p1stateno, and p2stateno"
+	"modifyexplod": {from: "explod"},                                                                 // "Syntax is basically the same as Explod"
+}
+
+// Triggers MUGEN 1.1's documentation names by a suffix (docs/trigger.html: Win "can be suffixed with KO, Time, or
+// Perfect", Lose "with KO or Time").
+var trigVariants = map[string][]string{"win": {"winko", "wintime", "winperfect"}, "lose": {"loseko", "losetime"}}
+
+// MUGEN 1.1's redirect keywords (docs/cns.html, "Trigger redirection"). They are tokens of expValue, not triggers.
+var mugenRedirects = map[string]bool{"parent": true, "root": true, "helper": true, "target": true, "partner": true,
+	"enemy": true, "enemynear": true, "playerid": true}
+
+// The redirect opcodes: a token's case may emit one (p2life), but its value is the trigger's.
+var redirectOps = map[string]bool{"player": true, "parent": true, "root": true, "helper": true, "target": true,
+	"partner": true, "enemy": true, "enemynear": true, "playerid": true, "playerindex": true, "p2": true,
+	"stateowner": true, "helperindex": true}
+
+// Values MUGEN 1.1's documentation gives in prose for a trigger compared with a name (docs/trigger.html, TeamMode).
+var trigArgsDoc = map[string][]string{"teammode": {"single", "simul", "turns"}}
+
+// IKEMEN GO's own redirect keywords.
+var ikemenRedirects = map[string]bool{"p2": true, "stateowner": true, "player": true, "playerindex": true, "helperindex": true}
+
+// Tokens of expValue that belong to the expression grammar: a unary operator or a parenthesis (and the empty token).
+var grammarTokens = map[string]bool{"": true, "-": true, "~": true, "!": true, "(": true}
+
+func scopeMarkdown(toks []trigUse, types map[string][]string, ctrls []ctrl, md *mugenDocs) string {
+	var b strings.Builder
+	b.WriteString("# Scope table\n\nGenerated by `compiler/cns/cut/gen` from IKEMEN GO v1.0.0's source and the names in MUGEN 1.1's " +
+		"documentation (`docs/sctrls.html`, `docs/trigger.html`; names only). Do not edit it: change the generator. The " +
+		"decisions it cannot make on names alone are in `scopeNotes` in `compiler/cns/cut/gen/scope.go`, with their reasons. " +
+		ikemenNotice + " (`compiler/ir/schema/LICENCE-IKEMEN-GO.txt`).\n\n" +
+		"Goal 2's scope is what MUGEN 1.1 documents: its controllers, their parameters, and its triggers with their " +
+		"arguments. IKEMEN GO's compiler accepts more. A use of anything this table marks as IKEMEN GO's only is outside " +
+		"the scope (plan 6.2 item 3).\n\n")
+	// controllers
+	inScope := 0
+	var only []string
+	for _, c := range ctrls {
+		if md.ctrls[c.Key] != "" {
+			inScope++
+		} else {
+			only = append(only, c.Key)
+		}
+	}
+	var missing []string
+	for k, n := range md.ctrls {
+		found := false
+		for _, c := range ctrls {
+			if c.Key == k {
+				found = true
+			}
+		}
+		if !found {
+			missing = append(missing, n)
+		}
+	}
+	sort.Strings(missing)
+	fmt.Fprintf(&b, "## Controllers\n\nMUGEN documents %d; IKEMEN GO's compiler knows %d names, %d of them MUGEN's.", len(md.ctrls), len(ctrls), inScope)
+	if len(missing) > 0 {
+		fmt.Fprintf(&b, " Documented by MUGEN and not known to IKEMEN GO: %s.", strings.Join(missing, ", "))
+	}
+	redirectid := 0
+	for _, c := range ctrls {
+		for _, p := range c.Params {
+			if p.Name == "redirectid" {
+				redirectid++
+			}
+		}
+	}
+	fmt.Fprintf(&b, " IKEMEN GO adds `redirectid` to %d controllers; it is IKEMEN GO's only and is left out of the rows below.", redirectid)
+	b.WriteString("\n\n| MUGEN | IKEMEN GO's parameters beyond MUGEN's | MUGEN's parameters IKEMEN GO does not read | Note |\n|---|---|---|---|\n")
+	for _, c := range ctrls {
+		name := md.ctrls[c.Key]
+		if name == "" {
+			continue
+		}
+		read := map[string]bool{}
+		var extra []string
+		for _, k := range c.Reads {
+			read[k] = true
+			if !md.params[c.Key][k] && k != "redirectid" {
+				extra = append(extra, k)
+			}
+		}
+		for _, p := range c.Params {
+			if p.Name == "" || strings.HasPrefix(p.Name, "?") || p.Name == "redirectid" {
+				continue
+			}
+			read[p.Name] = true
+			if !md.params[c.Key][p.Name] && !contains(extra, p.Name) {
+				extra = append(extra, p.Name)
+			}
+		}
+		var unread []string
+		for p := range md.params[c.Key] {
+			if !read[p] {
+				unread = append(unread, p)
+			}
+		}
+		sort.Strings(unread)
+		note := scopeNotes["ctrl:"+c.Key]
+		for _, k := range extra {
+			if n := scopeNotes["param:"+c.Key+"."+k]; n != "" {
+				note = strings.TrimSpace(note + " `" + k + "`: " + n)
+			}
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", name, strings.Join(extra, ", "), strings.Join(unread, ", "), note)
+	}
+	fmt.Fprintf(&b, "\nIKEMEN GO's only (%d): %s.\n\n", len(only), strings.Join(only, ", "))
+
+	// triggers
+	byTok := map[string][]trigUse{}
+	var tokOrder []string
+	for _, t := range toks {
+		if _, ok := byTok[t.Token]; !ok {
+			tokOrder = append(tokOrder, t.Token)
+		}
+		byTok[t.Token] = append(byTok[t.Token], t)
+	}
+	inScope = 0
+	var tonly, rdIn, rdOnly, gram []string
+	for _, t := range tokOrder {
+		switch {
+		case md.trigs[t] != "":
+			inScope++
+		case grammarTokens[t]:
+			if t != "" {
+				gram = append(gram, "`"+t+"`")
+			}
+		case mugenRedirects[t]:
+			rdIn = append(rdIn, "`"+t+"`")
+		case ikemenRedirects[t]:
+			rdOnly = append(rdOnly, "`"+t+"`")
+		default:
+			tonly = append(tonly, "`"+t+"`")
+		}
+	}
+	missing = nil
+	for k, n := range md.trigs {
+		if _, ok := byTok[k]; !ok {
+			missing = append(missing, n)
+		}
+	}
+	sort.Strings(missing)
+	fmt.Fprintf(&b, "## Triggers\n\nMUGEN documents %d; IKEMEN GO's expression parser takes %d tokens, %d of them MUGEN's names.", len(md.trigs), len(tokOrder), inScope)
+	if len(missing) > 0 {
+		fmt.Fprintf(&b, " Documented by MUGEN with no token of that name in `expValue`: %s.", strings.Join(missing, ", "))
+	}
+	b.WriteString("\n\nOpcodes are the trigger's own, without the grammar's and the redirects' (a token whose case calls a " +
+		"shared helper, such as `var`, lists all the helper's opcodes). The result is the type of the value they push, where " +
+		"the interpreter's code names it, directly or in the return statements of the function it pushes from: *top* marks " +
+		"an opcode that changes the value on top of the stack in place (an operator), *?* a push the generator cannot type, " +
+		"and an empty cell a trigger whose value is the grammar's (`IfElse`, `Cond`: the branch taken).\n\n| MUGEN | Opcodes | Result | IKEMEN GO's arguments beyond MUGEN's | MUGEN's arguments with no case | Note |\n|---|---|---|---|---|---|\n")
+	for _, t := range tokOrder {
+		name := md.trigs[t]
+		if name == "" {
+			continue
+		}
+		var ops []string
+		res := map[string]bool{}
+		var extra []string
+		args := map[string]bool{}
+		for _, a := range trigArgsDoc[t] {
+			md.trigArgs[t][a] = true
+		}
+		for _, u := range byTok[t] {
+			if u.Arg != "" {
+				args[strings.ToLower(u.Arg)] = true
+				if !md.trigArgs[t][strings.ToLower(u.Arg)] {
+					extra = append(extra, u.Arg)
+				}
+				for _, o := range u.Ops {
+					for _, k := range types[o] {
+						res[k] = true
+					}
+				}
+				continue
+			}
+			for _, o := range u.Ops {
+				name := strings.TrimPrefix(o, "OC_")
+				if liftShapes[name] || redirectOps[name] {
+					continue // the grammar's or a redirect's, not the trigger's own
+				}
+				ops = append(ops, name)
+				for _, k := range types[o] {
+					res[k] = true
+				}
+			}
+		}
+		var unread []string
+		if len(args) > 0 {
+			for a := range md.trigArgs[t] {
+				if !args[a] {
+					unread = append(unread, a)
+				}
+			}
+			sort.Strings(unread)
+		}
+		opsText := strings.Join(ops, ", ")
+		if len(args) > 0 && len(ops) == 0 {
+			opsText = "one per argument"
+		}
+		if len(opsText) > 80 {
+			opsText = opsText[:77] + "..."
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s |\n", name, opsText, strings.Join(keys(res), ", "),
+			strings.Join(extra, ", "), strings.Join(unread, ", "), scopeNotes["trig:"+t])
+	}
+	for _, k := range []string{"projcontact", "projguarded", "projhit"} {
+		if md.trigs[k] != "" {
+			fmt.Fprintf(&b, "| %s |  |  |  |  | %s |\n", md.trigs[k], scopeNotes["trig:"+k])
+		}
+	}
+	fmt.Fprintf(&b, "\nRedirect keywords, MUGEN's (in scope): %s. IKEMEN GO's only: %s.\n\n", strings.Join(rdIn, ", "), strings.Join(rdOnly, ", "))
+	fmt.Fprintf(&b, "Tokens of the expression grammar, not triggers: %s (`ir-spec.md`).\n\n", strings.Join(gram, ", "))
+	fmt.Fprintf(&b, "Trigger tokens that are IKEMEN GO's only (%d): %s.\n", len(tonly), strings.Join(tonly, ", "))
+	var open []string
+	for k, n := range scopeNotes {
+		if strings.HasPrefix(n, "Open") {
+			open = append(open, "- `"+k+"`: "+strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(n, "Open"), ":")))
+		}
+	}
+	sort.Strings(open)
+	fmt.Fprintf(&b, "\n## Open decisions\n\nKeys outside MUGEN 1.1's documentation that IKEMEN GO compiles and that MUGEN characters write. "+
+		"Until each is decided, the table above counts it as IKEMEN GO's only.\n\n%s\n", strings.Join(open, "\n"))
+	return b.String()
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// ---- checks against decoded characters ----
+
+type dNode struct {
+	Op   string   `json:"op"`
+	Args []*dNode `json:"args"`
+	Body *dNode   `json:"body"`
+}
+
+type dChar struct {
+	States []struct {
+		Def         []dParam `json:"statedef"`
+		Controllers []struct {
+			Type   string   `json:"type"`
+			Params []dParam `json:"params"`
+		} `json:"controllers"`
+	} `json:"states"`
+}
+
+type dParam struct {
+	Name   string `json:"name"`
+	Values []struct {
+		Expr *dNode `json:"expr"`
+	} `json:"values"`
+}
+
+// The IR's own node kinds: the lifter's shapes, literals and the operators of the expression grammar, which come from
+// expValue's callers, not from a trigger token.
+var liftShapes = map[string]bool{"and_then": true, "or_else": true, "cond": true, "jmp": true, "jsf8": true, "_": true,
+	"pop": true, "run": true, "nordrun": true, "rdreset": true, "int8": true, "int": true, "int64": true, "float": true,
+	"neg": true, "not": true, "blnot": true, "pow": true, "mul": true, "div": true, "mod": true, "add": true, "sub": true,
+	"gt": true, "ge": true, "lt": true, "le": true, "eq": true, "ne": true, "and": true, "xor": true, "or": true,
+	"bland": true, "blxor": true, "blor": true, "range_ii": true, "range_ie": true, "range_ei": true, "range_ee": true}
+
+func checkDecoded(toks []trigUse, ctrls []ctrl, paths []string, md *mugenDocs) bool {
+	reached := map[string]bool{}
+	for _, t := range toks {
+		for _, o := range t.Ops {
+			reached[strings.TrimPrefix(o, "OC_")] = true
+		}
+	}
+	// the decoder names a parameter by its Run type and the constant's name after the controller prefix
+	known := map[string]bool{}
+	for _, c := range ctrls {
+		for _, p := range c.Params {
+			for _, id := range p.IDs {
+				if i := strings.Index(id, "_"); i > 0 {
+					known[c.Type+"_"+id[i+1:]] = true
+				}
+			}
+		}
+	}
+	ops := map[string]int{}
+	params := map[string]int{}
+	var walk func(n *dNode)
+	walk = func(n *dNode) {
+		if n == nil {
+			return
+		}
+		op := n.Op
+		if i := strings.Index(op, "/"); i >= 0 {
+			op = op[:i]
+		}
+		ops[op]++
+		for _, a := range n.Args {
+			walk(a)
+		}
+		walk(n.Body)
+	}
+	for _, p := range paths {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			panic(err)
+		}
+		var ch dChar
+		if err := json.Unmarshal(b, &ch); err != nil {
+			panic(err)
+		}
+		for _, st := range ch.States {
+			for _, c := range st.Controllers {
+				for _, pr := range c.Params {
+					params[c.Type+"_"+pr.Name]++
+					for _, v := range pr.Values {
+						walk(v.Expr)
+					}
+				}
+			}
+			for _, pr := range st.Def {
+				for _, v := range pr.Values {
+					walk(v.Expr)
+				}
+			}
+		}
+	}
+	ok := true
+	var missOps, missParams []string
+	for o, n := range ops {
+		if !reached[o] && !liftShapes[o] {
+			missOps = append(missOps, fmt.Sprintf("%s (%d)", o, n))
+		}
+	}
+	for p, n := range params {
+		if !known[p] {
+			missParams = append(missParams, fmt.Sprintf("%s (%d)", p, n))
+		}
+	}
+	sort.Strings(missOps)
+	sort.Strings(missParams)
+	// what the scope table would put outside MUGEN's documentation, though a benchmark character uses it
+	if md != nil {
+		// a decoded name is the Run type and the constant: several keys, or several controllers, can store it
+		keysOf := map[string]map[string]bool{} // decoded name -> "controller.key"
+		for _, c := range ctrls {
+			for _, p := range c.Params {
+				for _, id := range p.IDs {
+					if i := strings.Index(id, "_"); i > 0 && p.Name != "" && !strings.HasPrefix(p.Name, "?") {
+						d := c.Type + "_" + id[i+1:]
+						if keysOf[d] == nil {
+							keysOf[d] = map[string]bool{}
+						}
+						keysOf[d][c.Key+"."+p.Name] = true
+					}
+				}
+			}
+		}
+		var outside []string
+		for p, n := range params {
+			ks := keysOf[p]
+			if len(ks) == 0 {
+				continue // stored by the compiler itself
+			}
+			mugen := false
+			for k := range ks {
+				i := strings.Index(k, ".")
+				ck, key := k[:i], k[i+1:]
+				mugen = mugen || key == "redirectid" || (md.ctrls[ck] != "" && md.params[ck][key])
+			}
+			if !mugen {
+				outside = append(outside, fmt.Sprintf("%s (%d)", strings.Join(keys(ks), " or "), n))
+			}
+		}
+		mugenOp := map[string]bool{}
+		for _, t := range toks {
+			if md.trigs[t.Token] != "" || mugenRedirects[t.Token] || grammarTokens[t.Token] {
+				for _, o := range t.Ops {
+					mugenOp[strings.TrimPrefix(o, "OC_")] = true
+				}
+			}
+		}
+		for o, n := range ops {
+			if reached[o] && !mugenOp[o] && !liftShapes[o] {
+				outside = append(outside, fmt.Sprintf("opcode %s (%d)", o, n))
+			}
+		}
+		sort.Strings(outside)
+		fmt.Printf("  used by these characters and outside MUGEN 1.1's documentation (%d): %s\n", len(outside), strings.Join(outside, ", "))
+	}
+	fmt.Printf("check: %d characters, %d distinct opcodes, %d distinct controller parameters\n", len(paths), len(ops), len(params))
+	if len(missOps) > 0 {
+		ok = false
+		fmt.Printf("  opcodes no trigger token reaches: %s\n", strings.Join(missOps, ", "))
+	}
+	if len(missParams) > 0 {
+		ok = false
+		fmt.Printf("  parameters not in the schema: %s\n", strings.Join(missParams, ", "))
+	}
+	return ok
+}

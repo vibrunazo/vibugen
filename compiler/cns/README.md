@@ -30,6 +30,16 @@ It needs Go on `PATH` and Python 3, and rewrites every non-`vg_` file here, `vg_
 controller remembers the file and line of its `[State]` header, decoded sprite pixels stay in memory, and a linked
 sprite shares its target's pixels. A newer IKEMEN GO means cutting again and reviewing what changed.
 
+The same generator writes the specification tables of Milestone 0 step 3c: `docs/controller-schema.md` with its JSON
+`compiler/ir/schema/controllers.json`, and `docs/scope-table.md`, which also reads the names in MUGEN 1.1's
+documentation. Characters decoded with `-out`, given after the flags, are checked against the tables: every opcode
+they use has a trigger token or is one of the IR's own node kinds, and every controller parameter they use is in the
+schema. The check also lists what they use outside MUGEN 1.1's documentation. From `compiler/cns/cut/gen`:
+
+```bash
+go run . -src <IKEMEN GO source>/src -mugen <MUGEN 1.1>/docs -spec <repository root> [decoded.json ...]
+```
+
 ## Run it
 
 From `compiler/`, with cgo off:

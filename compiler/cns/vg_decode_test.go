@@ -271,6 +271,16 @@ func TestTables(t *testing.T) {
 	if bad := vgCheckFixes(); len(bad) > 0 {
 		t.Errorf("hand fixes naming no opcode: %v", bad)
 	}
+	// IKEMEN GO ends some ranges of parameter ids with <type>_last, which shares the last parameter's value: it must not
+	// name that parameter (AfterImage's ignorehitpause was decoded as "last"). VarRangeSet's last is a parameter.
+	vgInitParams()
+	for typ, ps := range vgParams {
+		for id, name := range ps {
+			if name == "last" && typ != "varRangeSet" {
+				t.Errorf("%s parameter %d is named last", typ, id)
+			}
+		}
+	}
 }
 
 // Shapes the lifter must refuse rather than guess at.

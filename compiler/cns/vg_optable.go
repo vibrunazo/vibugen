@@ -1007,7 +1007,6 @@ func vgInitParams() {
 	vgParams["afterImage"][vgb(int(afterImage_paladd))] = "paladd"
 	vgParams["afterImage"][vgb(int(afterImage_palmul))] = "palmul"
 	vgParams["afterImage"][vgb(int(afterImage_ignorehitpause))] = "ignorehitpause"
-	vgParams["afterImage"][vgb(int(afterImage_last))] = "last"
 	vgParams["afterImage"][vgb(int(afterImage_redirectid))] = "redirectid"
 	vgParams["afterImageTime"] = map[byte]string{}
 	vgParams["afterImageTime"][vgb(int(afterImageTime_time))] = "time"
@@ -1234,7 +1233,6 @@ func vgInitParams() {
 	vgParams["explod"][vgb(int(explod_shader_tex2_anim))] = "shader_tex2_anim"
 	vgParams["explod"][vgb(int(explod_shader_tex2_spr))] = "shader_tex2_spr"
 	vgParams["explod"][vgb(int(explod_shadertime))] = "shadertime"
-	vgParams["explod"][vgb(int(explod_last))] = "last"
 	vgParams["explod"][vgb(int(explod_redirectid))] = "redirectid"
 	vgParams["explodBindTime"] = map[byte]string{}
 	vgParams["explodBindTime"][vgb(int(explodBindTime_id))] = "id"
@@ -1494,7 +1492,6 @@ func vgInitParams() {
 	vgParams["hitDef"][vgb(int(hitDef_crouch_friction))] = "crouch_friction"
 	vgParams["hitDef"][vgb(int(hitDef_keepstate))] = "keepstate"
 	vgParams["hitDef"][vgb(int(hitDef_ignorereversaldef))] = "ignorereversaldef"
-	vgParams["hitDef"][vgb(int(hitDef_last))] = "last"
 	vgParams["hitDef"][vgb(int(hitDef_redirectid))] = "redirectid"
 	vgParams["hitFallDamage"] = map[byte]string{}
 	vgParams["hitFallDamage"][vgb(int(hitFallDamage_))] = ""
@@ -1817,7 +1814,6 @@ func vgInitParams() {
 	vgParams["palFX"][vgb(int(palFX_invertall))] = "invertall"
 	vgParams["palFX"][vgb(int(palFX_invertblend))] = "invertblend"
 	vgParams["palFX"][vgb(int(palFX_hue))] = "hue"
-	vgParams["palFX"][vgb(int(palFX_last))] = "last"
 	vgParams["palFX"][vgb(int(palFX_redirectid))] = "redirectid"
 	vgParams["pause"] = map[byte]string{}
 	vgParams["pause"][vgb(int(pause_time))] = "time"
@@ -1922,7 +1918,6 @@ func vgInitParams() {
 	vgParams["projectile"][vgb(int(projectile_shader_tex2_anim))] = "shader_tex2_anim"
 	vgParams["projectile"][vgb(int(projectile_shader_tex2_spr))] = "shader_tex2_spr"
 	vgParams["projectile"][vgb(int(projectile_shadertime))] = "shadertime"
-	vgParams["projectile"][vgb(int(projectile_last))] = "last"
 	vgParams["projectile"][vgb(int(projectile_redirectid))] = "redirectid"
 	vgParams["redLifeAdd"] = map[byte]string{}
 	vgParams["redLifeAdd"][vgb(int(redLifeAdd_absolute))] = "absolute"
@@ -2149,7 +2144,6 @@ func vgInitParams() {
 	vgParams["text"][vgb(int(text_xshear))] = "xshear"
 	vgParams["text"][vgb(int(text_hidewithbars))] = "hidewithbars"
 	vgParams["text"][vgb(int(text_id))] = "id"
-	vgParams["text"][vgb(int(text_last))] = "last"
 	vgParams["text"][vgb(int(text_redirectid))] = "redirectid"
 	vgParams["trans"] = map[byte]string{}
 	vgParams["trans"][vgb(int(trans_trans))] = "trans"

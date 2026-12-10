@@ -29,7 +29,7 @@ cp -r "$SRC/src" "$WORK/src"
 ( cd "$WORK/src" && rm -f main.go render_gl33.go render_gles32.go render_vk.go font_gl33.go font_gles32.go font_vk.go \
     audio_sdl.go input_sdl.go system_sdl.go video_ffmpeg.go sound_xm.go util_android.go util_darwin.go util_linux.go util_raw.go )
 
-( cd "$HERE/gen" && go run . "$SRC/src/bytecode.go" "$CNS/vg_optable.go" "$SRC/src/compiler.go" "$SRC/src/compiler_functions.go" | head -1 )
+( cd "$HERE/gen" && go run . -src "$SRC/src" -optable "$CNS/vg_optable.go" | head -1 )
 gofmt -w "$CNS/vg_optable.go"
 python "$HERE/patch.py" "$WORK/src"
 for f in "$CNS"/vg_*.go; do
