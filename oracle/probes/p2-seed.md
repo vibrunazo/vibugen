@@ -35,6 +35,27 @@ not traced, and the plan's "the trace carries the generator's state" waits for t
    candidate: if the two intros draw differently, the prediction holds up to the first tick where the branches
    differ.
 
-## Result
+## Result (run 2026-12-10)
 
-Not run yet.
+**1 held.** Two runs with seed 12345 gave byte-identical traces (180 ticks).
+
+**2 held in substance, and my guess at the pattern was wrong.** Every `var(3)` in the seed-12345 run is a draw from
+that seed's stream, but there are 8 draws per tick, not 2. Searching for a constant number of draws per tick
+explained 122 of 178 ticks with 8 draws per tick, P1's draw at index 10 + 8t (0-based) and P2's four draws later.
+Fitting each tick on its own, requiring P1's value and P2's four draws later to match together (a 1 in 10,000 chance
+of a false match), placed every tick. On ticks 2 and 58 there is one more draw between P1's and P2's, and two more
+in the tick. Those are the ticks where both Bolas' states reach time 2: intro state 191 from tick 0, and state 0
+from tick 56. On them Bola's second `VarRandom` (`var(4)`, `trigger1 = time = 2`) draws after its `var(3)`. The
+fitted draws (`p2-draws.txt`, 1-based) reproduce all 179 ticks. Tick 0 shows `var(3) = 0` for both players: no
+draw had been stored by the time the tracer ran. What makes the other 6 draws per tick was not identified: Bola's own
+`random` triggers in states -2 and -3 are candidates, and so is the engine.
+
+**3 held exactly.** `p2-predicted.txt`, the values the fitted draws give seed 54321, was committed before the
+seed-54321 run (commit d6fdb49). The run matched it on all 179 ticks, and it read `seed=54321`. Both intros went to
+state 191 again, so the intro branch was not tested.
+
+So the replay's seed decides every draw these traced fields show, and another seed's results can be predicted.
+What the trace cannot yet carry is the generator's state itself: that needs the observation patch.
+
+One mistake along the way: the first prediction file used 0-based draw indices where `vgrng -draws` counts from 1.
+The self-check (the fitted draws must reproduce the seed-12345 run) caught it before the seed-54321 run.
