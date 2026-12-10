@@ -45,6 +45,13 @@ the run; positions are compared to 1e-3 (the trace's sum of two rounded values).
    to 0 at once. x stays -41.96: no slide, unlike item 3.
 9. **P2** stays in state 0 at world x 70 throughout, from tick 140.
 
-## Result
+## Result (run 2026-12-10, stock IKEMEN GO v1.0.0, pin `3d745cc7a8baccdb`)
 
-To be written after the run.
+**All nine held**, every position and velocity to the float32 value computed before the run (`vely` and y to 1e-4,
+x to 1e-3 as said). P1 had control from tick 140; walked in state 20 on ticks 150 to 169 from -67.6 to -22.0 with
+`velx` 2.04; slid once to -19.96 on tick 170 (`velx` 1.734) and stopped on 171; was in state 40 on ticks 190 to 192
+and in the air from 193 (y -8.4) to 231 (y -1.56), highest -84.4 on 212; landed in state 52 on 232 with y and `vely`
+0, and was in state 0 with control on 234; walked back on 250 to 259 to -41.96 (`velx` -1.87) and stopped on 260 with
+no slide. P2 stood at 70. The camera did not move: the walk stayed inside its bounds.
+
+`p17-check.py` checks a trace against this page: `python oracle/probes/p17-check.py <out>/p17.trace`.
