@@ -27,6 +27,17 @@ Taking `halfWidth` as 160 stage units (the stage's 320 wide localcoord at scale 
 
 If 1 and 2 are off by a constant factor, my assumption about `halfWidth`'s units is wrong, not the exactness.
 
-## Result
+## Result (run 2026-12-10)
 
-Not run yet.
+**All three held.** P1 walked back at 1.8 a tick and reached the edge on tick 412:
+
+- `camx` is exactly -100 from then on, and below -100 on no tick of the run.
+- P1's `posx` is exactly -145 from tick 412, so `posx + camx` is exactly -245, the predicted edge.
+- P2, pushing against P1, rests at `posx` -85, so at -185: P1's position plus the two ground widths of 30.
+
+So world X is exact through Lua where the camera rests on an integer bound: there `pos - cam` cannot round. While the
+camera moves, `cam.Pos` takes non-integer values, and the 32-bit subtraction behind `posX()` can round. This probe
+does not show that it never does. S2, which reads the engine's own state, should trace `pos[0]` directly and settle
+it.
+
+The trace is committed as `traces/p7-edge.trace` (Bola, vibugen's stage).
