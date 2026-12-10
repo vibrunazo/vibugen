@@ -4,8 +4,7 @@
 #   oracle/run.sh <IKEMEN GO release folder> <run folder> <script.input> <out folder> [IKEMEN GO flags...]
 #
 # The release folder is only read. It must match oracle/config/release.sha256, file for file. The run folder gets:
-#   a copy of it, without its save/ and chars/;
-#   IKEMEN GO's own files from oracle/config/data/, over its data/;
+#   a copy of it, without its save/ and chars/ (IKEMEN GO's own data files included, checked by hash like the rest);
 #   Bola, from this repository;
 #   oracle/config/ and the tracer, in vibugen/;
 #   vibugen's stage, as stages/vibugen-oracle.def.
@@ -33,8 +32,6 @@ for f in "$REL"/*; do
 done
 rm -rf "$RUN/save" "$RUN/chars" "$RUN/vibugen"
 mkdir -p "$RUN/save" "$RUN/chars" "$RUN/vibugen"
-cp "$HERE"/config/data/*.* "$RUN/data/"
-rm "$RUN/data/LICENCE-IKEMEN-GO.txt"
 cp -r "$REPO/chars/bola-v1.1" "$RUN/chars/"
 cp "$HERE"/config/*.* "$HERE/driver/trace.lua" "$RUN/vibugen/"
 cp "$HERE/config/stage/oracle.def" "$RUN/stages/vibugen-oracle.def"

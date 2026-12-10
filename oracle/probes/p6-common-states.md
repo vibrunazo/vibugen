@@ -16,7 +16,7 @@ then jumps forward. Three runs differ only in `[Common] States` (`VG_STATES` in 
 `common1.cns.zss` comes in through Bola's `stcommon`, not through this list, and is loaded in all three. The tracer
 now also writes each entity's `numExplod()`. That is what MUGEN's `NumExplod` trigger counts, so a character can see it.
 
-## What the files do (read in `oracle/config/data/`)
+## What the files do (read in IKEMEN GO's `data/` at v1.0.0)
 
 `system.zss` has a `[StateDef -4]` and a `[StateDef +1]`:
 - In get-hit states 5030, 5035, 5040, 5050, 5071 and 5200 it adds `getHitVar(xAccel)` to the x velocity.

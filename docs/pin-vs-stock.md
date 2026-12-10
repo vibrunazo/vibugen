@@ -26,29 +26,32 @@ treat replay input in general was not probed.
 
 ## Files
 
-Every file the pinned run loads is one of three kinds:
+Every file the pinned run loads is one of three kinds. Only the first is in this repository:
 
 1. **vibugen's own**, in this repository:
    - the settings and the entry script (`oracle/config/`);
    - the tracer (`oracle/driver/trace.lua`);
    - the stage (`oracle/config/stage/oracle.def`, sprite-less, run as `stages/vibugen-oracle.def`);
    - the character, Bola (`chars/bola-v1.1`).
-2. **From IKEMEN GO's MIT repository at v1.0.0**, committed in `oracle/config/data/` with IKEMEN GO's licence
-   beside them. They are byte for byte what the release ships, and `run.sh` puts them over the release's `data/`.
+2. **From IKEMEN GO's MIT repository at v1.0.0**, byte for byte what the release ships, and loaded from the release:
    - `common.air`, `common.cmd`, `common.const`;
-   - the nine ZSS files of `[Common] States`;
+   - the ZSS files of `[Common] States`;
    - `common1.cns.zss`, which IKEMEN GO compiles when a character names `stcommon = common1.cns` and no such file
      exists (compiler.go, `stateCompile`; read, not run). Bola names it, so in the oracle Bola runs on IKEMEN GO's
      ZSS rewrite of the common states.
+   They are referred to by path and SHA-256 in `oracle/config/release.sha256` (marked `repo`), not committed.
+   `common1.cns.zss`'s text appears to come from Elecbyte's non-commercial `common1.cns` (plan 7.2), and this
+   repository is public. Copying the others would buy nothing, since the oracle cannot run without the release.
 3. **Present only in the release**, never copied into this repository. They are referred to by path and SHA-256 in
-   `oracle/config/release.sha256` (marked `release`), and `run.sh` refuses a release folder that differs:
+   `oracle/config/release.sha256` (marked `release`):
    - the executable and its libraries;
    - the motif and fight screen (`data/ikemen1/`, `data/fight.def` with its sprites and sounds, `select.def`,
      `system.base.def`);
    - the effect packs (`data/fightfx.*`, `data/common.snd`, `data/gofx/`);
    - the stages and fonts the release adds.
-   They are not in IKEMEN GO's MIT repository and may carry another licence. The manifest also hashes the release's
-   kind-2 files (marked `repo`).
+   They are not in IKEMEN GO's MIT repository and may carry another licence.
+
+`run.sh` refuses a release folder that differs from the manifest in any file.
 
 A hash over all of it (the manifest, `oracle/config/`, the tracer and Bola's files) is written into the second line
 of every trace as `# pin <hash>`.

@@ -3,5 +3,3 @@
 compiler/** text=auto eol=lf
 spikes/** text=auto eol=lf
 oracle/** text=auto eol=lf
-# IKEMEN GO's own files in the oracle's pin keep the bytes IKEMEN GO ships, line endings included.
-oracle/config/data/** -text
