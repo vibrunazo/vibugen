@@ -1,5 +1,7 @@
-# Spike S1's cost benchmark, written for vibugen: the same operator evaluations through the machine port, the hand
-# port, and the hand port with Go's float32 and int32 emulation taken out (plain GDScript numbers), in ns each.
+# Spike S1's cost benchmark, written for vibugen: the same operator evaluations through the machine port, the machine
+# port with the copy of v2 a translated caller makes (Go passes v2 by value, and the operators write v1 through a
+# pointer, so the translator's rule copies it), the hand port, and the hand port with Go's float32 and int32 emulation
+# taken out (plain GDScript numbers), in ns each.
 #
 #   godot --headless --path spikes/s1/godot -s bench.gd
 extends SceneTree
@@ -48,6 +50,10 @@ func _init() -> void:
 			"sub": M.BytecodeExp_sub, "mul": M.BytecodeExp_mul, "div": M.BytecodeExp_div, "gt": M.BytecodeExp_gt,
 			"eq": M.BytecodeExp_eq, "and": M.BytecodeExp_and, "bland": M.BytecodeExp_bland, "neg": M.BytecodeExp_neg,
 			"abs": M.BytecodeExp_abs}, "recv": true},
+		"machine+copy": {"new": func(t, v): return M.BytecodeValue_new(t, v), "ops": {"add": M.BytecodeExp_add,
+			"sub": M.BytecodeExp_sub, "mul": M.BytecodeExp_mul, "div": M.BytecodeExp_div, "gt": M.BytecodeExp_gt,
+			"eq": M.BytecodeExp_eq, "and": M.BytecodeExp_and, "bland": M.BytecodeExp_bland, "neg": M.BytecodeExp_neg,
+			"abs": M.BytecodeExp_abs}, "recv": true, "copy": true},
 		"hand": {"new": func(t, v): return V.BV.new(t, v), "ops": {"add": V.add, "sub": V.sub, "mul": V.mul,
 			"div": V.div, "gt": V.gt, "eq": V.eq, "and": V.bit_and, "bland": V.bland, "neg": V.neg, "abs": V.abs_},
 			"recv": false},
@@ -56,11 +62,11 @@ func _init() -> void:
 			"recv": false},
 	}
 	var be := M.BytecodeExp.new()
-	print("op       machine     hand    plain   (ns an evaluation, best of %d rounds of %d)" % [ROUNDS, N])
-	var totals := {"machine": 0.0, "hand": 0.0, "plain": 0.0}
+	print("op       machine  +copy     hand    plain   (ns an evaluation, best of %d rounds of %d)" % [ROUNDS, N])
+	var totals := {"machine": 0.0, "machine+copy": 0.0, "hand": 0.0, "plain": 0.0}
 	for op in OPS:
 		var line := "%-6s" % op
-		for name in ["machine", "hand", "plain"]:
+		for name in ["machine", "machine+copy", "hand", "plain"]:
 			var port: Dictionary = ports[name]
 			var v1 = port["new"].call(1, 0.0)
 			var v2 = port["new"].call(1, 0.0)
@@ -74,7 +80,9 @@ func _init() -> void:
 					v1.value = va[i]
 					v2.vtype = tb[i]
 					v2.value = vb[i]
-					if port["recv"]:
+					if port.get("copy", false) and not unary:
+						f.call(be, v1, M.BytecodeValue_copy(v2))
+					elif port["recv"]:
 						if unary:
 							f.call(be, v1)
 						else:
@@ -98,7 +106,8 @@ func _init() -> void:
 			totals[name] += ns
 			line += " %8.0f" % ns
 		print(line)
-	print("all    %8.0f %8.0f %8.0f   machine / plain %.2f, hand / plain %.2f, machine / hand %.2f" % [
-		totals["machine"], totals["hand"], totals["plain"], totals["machine"] / totals["plain"],
-		totals["hand"] / totals["plain"], totals["machine"] / totals["hand"]])
+	print("all    %8.0f %8.0f %8.0f %8.0f" % [totals["machine"], totals["machine+copy"], totals["hand"], totals["plain"]])
+	print("machine / hand %.2f, machine+copy / hand %.2f, hand / plain %.2f, machine / plain %.2f" % [
+		totals["machine"] / totals["hand"], totals["machine+copy"] / totals["hand"], totals["hand"] / totals["plain"],
+		totals["machine"] / totals["plain"]])
 	quit()

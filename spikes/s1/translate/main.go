@@ -175,6 +175,7 @@ type funcCtx struct {
 	inSwitch int
 	tmp      int
 	writes   map[types.Object]bool // locals the function writes (fields, elements, pointer methods, address taken)
+	body     *ast.BlockStmt        // the function's body
 	ptrWrite map[types.Type]bool   // struct types the function writes through a pointer
 }
 
@@ -570,6 +571,7 @@ func (t *tr) newFn() *funcCtx {
 func (t *tr) funcBody(fd *ast.FuncDecl, sig *types.Signature, name string) {
 	outer := t.fn
 	t.fn = t.newFn()
+	t.fn.body = fd.Body
 	defer func() { t.fn = outer }()
 	t.scanWrites(fd.Body)
 	var params []string
@@ -1093,6 +1095,10 @@ func (t *tr) rangeStmt(ind int, x *ast.RangeStmt) {
 			elem = u.(*types.Array).Elem()
 		}
 		src := t.expr(x.X)
+		if _, isArr := u.(*types.Array); isArr && x.Value != nil {
+			// Go ranges over a copy of an array
+			src = t.copyOf(src, xt)
+		}
 		t.fn.tmp++
 		coll := fmt.Sprintf("_r%d", t.fn.tmp)
 		t.w(ind, "var "+coll+" = "+src)
@@ -1223,6 +1229,10 @@ func (t *tr) expr(e ast.Expr) string {
 		}
 		if _, isSlice := t.typeOf(x.X).Underlying().(*types.Slice); isSlice {
 			t.met("slices and maps")
+		}
+		if t.kind(t.typeOf(x.X)) == types.String {
+			t.met("strings")
+			return t.refuse(x, "indexing a string", "Go gives a byte, GDScript a character")
 		}
 		return t.expr(x.X) + "[" + t.expr(x.Index) + "]"
 	case *ast.StarExpr:
@@ -1499,6 +1509,12 @@ func (t *tr) conversion(x *ast.CallExpr, to types.Type) string {
 	// the same underlying type, a named type, an interface
 	if _, ok := to.Underlying().(*types.Interface); ok {
 		t.met("interfaces")
+		return a
+	}
+	if !types.Identical(to.Underlying(), from.Underlying()) {
+		// string(i), []byte(s), []rune(s) and the like change the representation
+		t.met("strings")
+		return t.refuse(x, "conversion from "+from.String()+" to "+to.String(), "")
 	}
 	return a
 }
@@ -1693,9 +1709,10 @@ func (t *tr) builtin(x *ast.CallExpr, name string) string {
 }
 
 // math's functions: Godot's where they give Go's results, S's where they do not.
+// Only the ones the harness runs: any other is refused until a case shows Godot's gives Go's results.
 var mathFuncs = map[string]string{"IsNaN": "is_nan", "Abs": "absf", "Pow": "pow", "Exp": "exp", "Log": "log",
-	"Tan": "tan", "Atan": "atan", "Floor": "floor", "Ceil": "ceil", "Sqrt": "sqrt", "Trunc": "S.go_trunc",
-	"Sin": "S.go_sin", "Cos": "S.go_cos", "Asin": "S.go_asin", "Acos": "S.go_acos", "Atan2": "atan2"}
+	"Tan": "tan", "Atan": "atan", "Floor": "floor", "Ceil": "ceil", "Sin": "S.go_sin", "Cos": "S.go_cos",
+	"Asin": "S.go_asin", "Acos": "S.go_acos"}
 
 func (t *tr) pkgCall(x *ast.CallExpr, pkg, name string) string {
 	var args []string
@@ -1836,6 +1853,10 @@ func (t *tr) funcLit(x *ast.FuncLit) string {
 	if bad != "" {
 		return t.refuse(x, "a closure assigning to "+bad, "GDScript's lambdas capture by value")
 	}
+	// a closure reading a local the function around it assigns again: GDScript's lambda would see the old value
+	if stale := t.staleCapture(x, inner); stale != "" {
+		return t.refuse(x, "a closure reading "+stale+", which is assigned again", "GDScript's lambdas capture by value")
+	}
 	var params []string
 	for _, f := range x.Type.Params.List {
 		for _, n := range f.Names {
@@ -1904,4 +1925,77 @@ func (t *tr) precedence(x *ast.BinaryExpr) {
 			t.met("operator precedence differs (parenthesised)")
 		}
 	}
+}
+
+// staleCapture names a local the closure reads that the enclosing function assigns other than where it declares it.
+func (t *tr) staleCapture(x *ast.FuncLit, inner map[types.Object]bool) string {
+	read := map[types.Object]bool{}
+	ast.Inspect(x.Body, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok {
+			if o, ok := t.info.Uses[id].(*types.Var); ok && !inner[o] && o.Parent() != t.pkg.Scope() && !o.IsField() {
+				read[o] = true
+			}
+		}
+		return true
+	})
+	if t.fn == nil || t.fn.body == nil {
+		return ""
+	}
+	// the loops around the closure: an assignment anywhere in one can come after the closure is made
+	var loops []ast.Node
+	var path []ast.Node
+	ast.Inspect(t.fn.body, func(n ast.Node) bool {
+		if n == nil {
+			path = path[:len(path)-1]
+			return true
+		}
+		if n == x {
+			for _, p := range path {
+				switch p.(type) {
+				case *ast.ForStmt, *ast.RangeStmt:
+					loops = append(loops, p)
+				}
+			}
+		}
+		path = append(path, n)
+		return true
+	})
+	inLoop := func(n ast.Node) bool {
+		for _, l := range loops {
+			if n.Pos() >= l.Pos() && n.End() <= l.End() {
+				return true
+			}
+		}
+		return false
+	}
+	name := ""
+	ast.Inspect(t.fn.body, func(n ast.Node) bool {
+		if n == x {
+			return false // the closure's own body
+		}
+		var ids []*ast.Ident
+		switch a := n.(type) {
+		case *ast.AssignStmt:
+			if a.Tok == token.DEFINE {
+				return true
+			}
+			for _, l := range a.Lhs {
+				if id, ok := l.(*ast.Ident); ok {
+					ids = append(ids, id)
+				}
+			}
+		case *ast.IncDecStmt:
+			if id, ok := a.X.(*ast.Ident); ok {
+				ids = append(ids, id)
+			}
+		}
+		for _, id := range ids {
+			// assigned after the closure is made, or in a loop around it: the lambda would keep the old value
+			if read[t.info.Uses[id]] && (n.Pos() > x.End() || inLoop(n)) {
+				name = id.Name
+			}
+		}
+		return true
+	})
+	return name
 }

@@ -105,8 +105,9 @@ translate exactly it refuses, by construct and line. The same input gives the sa
 ### Day 2: the machine port, and the rest
 
 The result, with every number, is `docs/spike-s1.md`. In short: the machine port matched every case on its first run,
-with no edit to its output; run on day 1's first-run support file, it reproduces the hand port's 96,567 mismatches
-exactly, so every first-run error was in the boundary between Go and Godot, written once. Two upstream edits changed 7
+with no edit to its output; run on day 1's first-run support file, its results are byte for byte the hand port's first
+run, so every first-run error was in the boundary between Go and Godot, written once. Two upstream edits changed 7
 lines of the output, in the two functions edited. As first measured it cost 2.01 times the hand port; two general rules
-brought that to 1.18. The unchanged translator on all 147 controller `Run` methods: 48 translate with no refusal, and
-90 of the other 99 are refused only for closures assigning to a local or for embedded struct fields.
+brought that to 1.20, and 1.86 counting the copy of `v2` a translated caller makes. The translator on all 147
+controller `Run` methods: 48 translate with no refusal, and 83 of the other 99 are refused only for closures assigning
+to a local or for embedded struct fields.
