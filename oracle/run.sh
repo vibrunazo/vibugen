@@ -12,6 +12,8 @@
 # against Bola on vibugen's stage by default, both human slots. Extra flags go to IKEMEN GO and can replace -p1,
 # -p2 or -s. Writes <name>.replay, <name>.trace and <name>.stderr to the out folder.
 # IKEMEN GO rewrites the config file it is given with every setting, so it is always given the run folder's copy.
+# VG_ENGINE, when set, is another IKEMEN GO executable to run in the release's place (spike S2's headless build); the
+# pin hash then includes its SHA-256.
 # VG_STATES, when set (even to nothing), replaces the pinned [Common] States list for this run (probes 6 and 9);
 # the pin hash then includes it.
 set -euo pipefail
@@ -38,7 +40,12 @@ cp "$HERE/config/stage/oracle.def" "$RUN/stages/vibugen-oracle.def"
 if [ -n "${VG_STATES+set}" ]; then
   sed -i "s#^States = .*#States = $VG_STATES#" "$RUN/vibugen/config.ini"
 fi
-PIN="$( { echo "states ${VG_STATES-stock}"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
+ENGINE=./Ikemen_GO.exe
+if [ -n "${VG_ENGINE:-}" ]; then
+  cp "$VG_ENGINE" "$RUN/vg-engine.exe"
+  ENGINE=./vg-engine.exe
+fi
+PIN="$( { echo "states ${VG_STATES-stock}"; echo "engine $(sha256sum "$RUN/$ENGINE" | cut -c1-64)"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
   cd "$REPO" && find chars/bola-v1.1 -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-16 )"
 
 ( cd "$HERE/driver" && go run ./replay -out "$OUT/$NAME.replay" "$INPUT" )
@@ -46,7 +53,7 @@ cp "$OUT/$NAME.replay" "$RUN/vibugen/"
 
 cd "$RUN"
 set +e
-timeout 120 ./Ikemen_GO.exe -config vibugen/config.ini -windowed -nosound -nojoy \
+timeout 120 "$ENGINE" -config vibugen/config.ini -windowed -nosound -nojoy \
   -p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -s stages/vibugen-oracle.def \
   -vgreplay "vibugen/$NAME.replay" -vgtrace "vibugen/$NAME.trace" -vgpin "$PIN" "$@" > "$OUT/$NAME.stdout" 2> "$OUT/$NAME.stderr"
 code=$?
