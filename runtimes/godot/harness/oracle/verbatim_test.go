@@ -108,7 +108,7 @@ func ikemenSrc() string {
 func TestVerbatim(t *testing.T) {
 	src := ikemenSrc()
 	if _, err := os.Stat(filepath.Join(src, "bytecode.go")); err != nil {
-		t.Skipf("IKEMEN GO's source is not at %s (VG_IKEMEN_SRC)", src)
+		skipOrFail(t, fmt.Sprintf("IKEMEN GO's source is not at %s (VG_IKEMEN_SRC)", src))
 	}
 	total := 0
 	for _, f := range []string{"ikemen_ops.go", "ikemen_char.go"} {
@@ -145,4 +145,14 @@ func TestVerbatim(t *testing.T) {
 	if len(differences(want, altered)) != 1 {
 		t.Errorf("a planted change to %s %s was not reported as one difference", p.file, p.ranges)
 	}
+}
+
+// skipOrFail skips a check whose input is not here, or fails it under VG_REQUIRE=1: a full local run must not read a
+// check that could not run as a pass.
+func skipOrFail(t *testing.T, why string) {
+	t.Helper()
+	if os.Getenv("VG_REQUIRE") == "1" {
+		t.Fatalf("VG_REQUIRE=1, and this check cannot run: %s", why)
+	}
+	t.Skip(why)
 }

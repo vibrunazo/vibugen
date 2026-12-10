@@ -289,7 +289,7 @@ func godotBin(t *testing.T) string {
 	t.Helper()
 	g := os.Getenv("GODOT")
 	if g == "" {
-		t.Skip("GODOT is not set: the comparison needs a Godot 4.7 console binary")
+		skipOrFail(t, "GODOT is not set: the comparison needs a Godot 4.7 console binary")
 	}
 	return g
 }
@@ -436,7 +436,7 @@ func TestOpsTracePlants(t *testing.T) {
 func TestOpsStoredTrace(t *testing.T) {
 	fresh := os.Getenv("VG_P12_TRACE")
 	if fresh == "" {
-		t.Skip("VG_P12_TRACE: a fresh headless trace of probe 12")
+		skipOrFail(t, "VG_P12_TRACE: a fresh headless trace of probe 12")
 	}
 	b, err := os.ReadFile(fresh)
 	if err != nil {

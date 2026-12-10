@@ -313,7 +313,7 @@ func TestDriverPin(t *testing.T) {
 func TestDriverLayeringAgainstOracle(t *testing.T) {
 	run := os.Getenv("VG_ORACLE_RUN")
 	if run == "" {
-		t.Skip("VG_ORACLE_RUN: an oracle run folder made under the pin by oracle/run.sh")
+		skipOrFail(t, "VG_ORACLE_RUN: an oracle run folder made under the pin by oracle/run.sh")
 	}
 	pin, err := filepath.Abs("../../oracle/config/config.ini")
 	if err != nil {

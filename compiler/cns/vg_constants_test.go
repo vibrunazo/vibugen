@@ -409,7 +409,7 @@ func vgTraceVars(t *testing.T, trace string, slot int) map[string]string {
 func TestConstantsAgainstOracle(t *testing.T) {
 	run, traces := os.Getenv("VG_ORACLE_RUN"), os.Getenv("VG_CONST_TRACES")
 	if run == "" || traces == "" {
-		t.Skip("VG_ORACLE_RUN and VG_CONST_TRACES: probe 27's run folder and traces (oracle/probes/p27-constants.md)")
+		skipOrFail(t, "VG_ORACLE_RUN and VG_CONST_TRACES: probe 27's run folder and traces (oracle/probes/p27-constants.md)")
 	}
 	// the run folder is the engine's, under the pin; the states' stand-in is the tests' own (states do not change
 	// the constants)
@@ -533,4 +533,14 @@ func TestConstAudit(t *testing.T) {
 			t.Errorf("MUGEN's const(%s) is not a character constant", a)
 		}
 	}
+}
+
+// skipOrFail skips a check whose input is not here, or fails it under VG_REQUIRE=1: a full local run must not read a
+// check that could not run as a pass.
+func skipOrFail(t *testing.T, why string) {
+	t.Helper()
+	if os.Getenv("VG_REQUIRE") == "1" {
+		t.Fatalf("VG_REQUIRE=1, and this check cannot run: %s", why)
+	}
+	t.Skip(why)
 }

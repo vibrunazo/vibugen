@@ -246,7 +246,7 @@ func TestFloatLiterals(t *testing.T) {
 	}())
 	godot := os.Getenv("GODOT")
 	if godot == "" {
-		t.Skip("GODOT is not set: the literals were not read back in Godot")
+		skipOrFail(t, "GODOT is not set: the literals were not read back in Godot")
 	}
 	dir := t.TempDir()
 	if _, err := CopyRuntime(filepath.Join("..", "..", "runtimes", "godot", "vibugen_runtime"),
@@ -337,4 +337,14 @@ func TestCopyRuntime(t *testing.T) {
 		}
 	}
 	t.Logf("%d files copied", len(files))
+}
+
+// skipOrFail skips a check whose input is not here, or fails it under VG_REQUIRE=1: a full local run must not read a
+// check that could not run as a pass.
+func skipOrFail(t *testing.T, why string) {
+	t.Helper()
+	if os.Getenv("VG_REQUIRE") == "1" {
+		t.Fatalf("VG_REQUIRE=1, and this check cannot run: %s", why)
+	}
+	t.Skip(why)
 }
