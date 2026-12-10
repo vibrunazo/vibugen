@@ -1,0 +1,7 @@
+; The runtime's own Godot project: the differential harness runs here, and res://vibugen_runtime/ is the runtime
+; itself (runtimes/godot/README.md).
+config_version=5
+
+[application]
+
+config/name="vibugen runtime"

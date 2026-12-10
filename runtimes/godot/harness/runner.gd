@@ -1,10 +1,10 @@
-# Spike S1's runner, written for vibugen: reads the oracle's cases, runs them through one port's adapter and writes
+# The differential harness's runner, written for vibugen (first for spike S1): reads the oracle's cases, runs them through one port's adapter and writes
 # one result line per case, in the oracle's own format, so the oracle compares them bit for bit.
 #
-#   godot --headless --path spikes/s1/godot -s runner.gd -- <adapter.gd> <ops|family> <cases> <results>
+#   godot --headless --path runtimes/godot -s harness/runner.gd -- <adapter.gd> <ops|family> <cases> <results>
 extends SceneTree
 
-const S := preload("res://support.gd")
+const S := preload("res://vibugen_runtime/core/support.gd")
 
 
 func _init() -> void:

@@ -1,5 +1,6 @@
 // Copied verbatim from IKEMEN GO v1.0.0, src/bytecode.go and src/char.go, at the lines named before each part, under
-// IKEMEN GO's MIT licence (spikes/s1/LICENCE-IKEMEN-GO.txt). Spike S1 ports these; the oracle links them as they are.
+// IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, beside this file). The runtime ports these; the oracle links them
+// as they are.
 
 package main
 

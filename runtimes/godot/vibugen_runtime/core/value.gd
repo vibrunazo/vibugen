@@ -1,12 +1,13 @@
 # A port by hand of IKEMEN GO v1.0.0's BytecodeValue and its operators (src/bytecode.go 75-83, 1086-1186, 1346-1788,
-# and Min, Abs, Pow and Btoi from src/common.go), for spike S1. A port of IKEMEN GO's code: under IKEMEN GO's MIT
-# licence (spikes/s1/LICENCE-IKEMEN-GO.txt).
+# and Min, Abs, Pow and Btoi from src/common.go), first written for spike S1. The generated code's fallback where a
+# value may be undefined or its type is known only at run time. A port of IKEMEN GO's code: under IKEMEN GO's MIT
+# licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).
 #
 # Go copies a BytecodeValue when it passes one by value; here v2 and v3 are references that no operator writes, and
 # copy() is used where Go assigns one value to another variable.
 extends RefCounted
 
-const S := preload("res://support.gd")
+const S := preload("res://vibugen_runtime/core/support.gd")
 
 const VT_NONE := 0
 const VT_FLOAT := 1

@@ -2,7 +2,7 @@ package main
 
 // What the copied IKEMEN GO code reaches outside itself, as small as it can be, written for vibugen. Each stub and why
 // it cannot change an output the harness compares, or which case field varies it where it can, is listed in
-// spikes/s1/README.md ("Stubs").
+// runtimes/godot/README.md ("Stubs").
 
 // UndefinedFormatter: ToAny's return for an undefined value (only for printing).
 type UndefinedFormatter struct{}

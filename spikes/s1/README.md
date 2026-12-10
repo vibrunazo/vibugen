@@ -4,6 +4,12 @@ Plan section 11 and the proposal the orchestrator ruled on: take one subsystem o
 expression operators and one controller family, translate it to GDScript by machine, port it by hand, and compare the
 two on correctness (bit for bit against IKEMEN GO's own code), review, upkeep and cost. Two working days.
 
+**Moved on.** Step 3 of Milestone 1a moved the support file (`godot/support.gd`), the hand port of the values
+(`godot/hand/values.gd`), the oracle, the runner, the value side of the adapter, `mathcheck.gd`, `inline.gd` and
+`run.sh` into the runtime and its harness, `runtimes/godot` (its README). What is left here is the spike's record:
+the translator, the machine port, the hand port of the PosSet family, the first-run files and the benchmark. They
+no longer run at the repository's head. **The spike runs as it was at commit 1d460f9**, the last before the move.
+
 ## The subsystem
 
 - **The operators**: IKEMEN GO v1.0.0's `BytecodeValue` and the 34 operators and functions MUGEN documents
@@ -48,22 +54,7 @@ files say so, and so must every file the translator writes. The same would hold 
 
 ## Stubs
 
-Each stub, and why it cannot change a result the harness compares, or which field of a case varies it where it can.
-
-| Stub | Stands for | Why it cannot hide a difference |
-|---|---|---|
-| `UndefinedFormatter` | `ToAny`'s value for an undefined value | Only for printing; nothing here calls `ToAny` |
-| `OpCode`, `OC_range_*` | the range opcodes | `rangeCheck` only compares them by identity; the cases use all four |
-| `BytecodeExp.evalF` | evaluating a parameter's expression | Returns the case's value: the evaluator is outside the subsystem, and the value is varied (signed zeros, NaN, 1/3, 2^31 - 1, random) |
-| `Char` | the fields the family reads and writes | Every field is set from the case and compared after: positions, velocities, facing (±1), `localscl` (five values), ground level, platform y, binding |
-| `isPlayerType`, `enemyNearP2Clear` | the character's kind; the enemy cache | Varied (`playertype`); the clears are counted and compared (`nearclears`) |
-| `sys.cgi[pn]` | the character's versions, read by `pow` | Varied: each `pow` case runs with and without the old bit order |
-| `sys.cam.Pos[0]` | the camera's x, read by PosSet | Varied (`camx`) |
-| `sys.charList.enemyNearChanged` | the flag `setPosX` raises | Compared |
-| `sys.playerID` | whether the bound-to player exists | Varied (`players`, `bindtoid` 0 to 3) |
-| `sys.printBytecodeError` | an error message | Prints only; changes no state |
-| `StateControllerBase.run` | the compiled controller's parameter loop | Runs the case's parameters in the case's order: x, y and z in random subsets and orders |
-| `getRedirectedChar` | `redirectid` | The case picks the character itself, another (with its own `localscl`), or none |
+The stubs table moved with the oracle: `runtimes/godot/README.md`, "Stubs".
 
 ## Go's value semantics
 

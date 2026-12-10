@@ -1,12 +1,12 @@
-# Spike S1's math sample, written for vibugen: Godot's built-in sin, cos, tan, atan, exp and log, and the support
+# The math sample, written for vibugen (first for spike S1): Godot's built-in sin, cos, tan, atan, exp and log, and the support
 # file's Go sine and cosine, against Go's math package on 10 million seeded float32 arguments (oracle -math): how many
 # float64 results differ in their bits, how many still differ once rounded to float32 as IKEMEN GO keeps them, and
 # the cost of each route (the loop that stores a float64 subtracted).
 #
-#   godot --headless --path spikes/s1/godot -s mathcheck.gd -- <folder oracle -math wrote>
+#   godot --headless --path runtimes/godot -s harness/mathcheck.gd -- <folder oracle -math wrote>
 extends SceneTree
 
-const S := preload("res://support.gd")
+const S := preload("res://vibugen_runtime/core/support.gd")
 
 
 func _init() -> void:

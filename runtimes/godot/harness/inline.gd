@@ -1,10 +1,10 @@
-# Spike S1's inline benchmark, written for vibugen: the cost of Go's float32 rounding and int32 wrap in the shape the
-# plan's generated code takes (plain numbers in a tight loop, no value objects), in ns an operation.
+# The inline benchmark, written for vibugen (first for spike S1): the cost of Go's float32 rounding and int32 wrap in
+# the shape the plan's generated code takes (plain numbers in a tight loop, no value objects), in ns an operation.
 #
-#   godot --headless --path spikes/s1/godot -s inline.gd
+#   godot --headless --path runtimes/godot -s harness/inline.gd
 extends SceneTree
 
-const S := preload("res://support.gd")
+const S := preload("res://vibugen_runtime/core/support.gd")
 
 const N := 2000000
 const ROUNDS := 5

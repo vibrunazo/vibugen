@@ -7,6 +7,11 @@ ports and the translator are in `spikes/s1/` (its README has the layout, the stu
 how to run it all). This page is the record the plan asks for; the decision is the owner's. Every number below was
 taken on the translator as committed with this page.
 
+**Moved on.** The support file, the hand port of the values and the harness now live in the runtime, `runtimes/godot`
+(Milestone 1a, step 3), where the operator cases and the math sample were rerun with the same results (0 of 811,638;
+0 float32 differences in 10 million). The rest of `spikes/s1/` no longer runs at the repository's head: **the spike
+runs as it was at commit 1d460f9**, the last before the move.
+
 ## Licences: what a game has to carry
 
 In plain words, for a game shipped with a runtime made either way:
