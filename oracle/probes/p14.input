@@ -1,0 +1,7 @@
+# Probe 14 (p14-fixtures.md): ord against ord; P1 presses c, x and y, for the [Remap] fixture.
+seed 12345
+pmtime 0
+frames 120
+5 p1 c      # c, blanked in [Remap]
+8 p1 x      # x, which [Remap] reads as y
+11 p1 y     # y

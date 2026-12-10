@@ -1,0 +1,19 @@
+; ord's common states, supplied beside it: only the round's first state, which marks that this file was used
+; (var(50) = 7) and goes to the fixture's state 1000.
+[Statedef 5900]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 5900, mark]
+type = VarSet
+trigger1 = 1
+v = 50
+value = 7
+
+[State 5900, into the fixture]
+type = ChangeState
+trigger1 = 1
+value = 1000

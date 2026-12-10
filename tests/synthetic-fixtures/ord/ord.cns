@@ -1,0 +1,392 @@
+; Constants: ordinary values, written for this fixture (as fx's).
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+
+; The first header of the first state file: && with an assignment on its right, short-circuited at compile time.
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 1
+ctrl = 0 && (var(5) := 6)
+velset = 0, 0
+
+[State 1000, own value for the redirects]
+type = VarSet
+trigger1 = time = 0
+v = 20
+value = ifelse(teamside = 1, 10, 20)
+
+[State 1000, the helper that attacks: runs before players]
+type = Helper
+trigger1 = time = 0
+helpertype = normal
+name = "first"
+id = 10
+stateno = 1100
+pos = 0, 0
+postype = p1
+keyctrl = 0
+ownpal = 1
+
+[State 1000, the idle helper: runs after players]
+type = Helper
+trigger1 = time = 0
+helpertype = normal
+name = "last"
+id = 11
+stateno = 1110
+pos = 0, 0
+postype = p1
+keyctrl = 0
+ownpal = 1
+
+[State 1000, && in a trigger, constant left]
+type = Null
+trigger1 = 0 && (var(1) := 2)
+
+[State 1000, && in a trigger, variable left]
+type = Null
+trigger1 = var(59) && (var(11) := 12)
+
+[State 1000, && in a parameter]
+type = VarSet
+trigger1 = 1
+v = 3
+value = 0 && (var(2) := 5)
+
+[State 1000, between trigger lines]
+type = Null
+trigger1 = 0
+trigger1 = var(4) := 9
+
+[State 1000, a repeated parameter]
+type = VarSet
+trigger1 = 1
+v = 30
+value = 111
+value = 222
+
+[State 1000, state time]
+type = VarSet
+trigger1 = 1
+v = 9
+value = time
+
+[State 1000, AnimElemTime(1)]
+type = VarSet
+trigger1 = 1
+v = 40
+value = AnimElemTime(1)
+
+[State 1000, AnimElemTime(2)]
+type = VarSet
+trigger1 = 1
+v = 41
+value = AnimElemTime(2)
+
+[State 1000, AnimElemTime(3)]
+type = VarSet
+trigger1 = 1
+v = 42
+value = AnimElemTime(3)
+
+[State 1000, AnimElemNo(0)]
+type = VarSet
+trigger1 = 1
+v = 43
+value = AnimElemNo(0)
+
+[State 1000, AnimTime]
+type = VarSet
+trigger1 = 1
+v = 44
+value = AnimTime
+
+[State 1000, AnimElem = 2]
+type = VarSet
+trigger1 = 1
+v = 45
+value = AnimElem = 2
+
+[State 1000, AnimElem = 1]
+type = VarSet
+trigger1 = 1
+v = 46
+value = AnimElem = 1
+
+[State 1000, tick counter]
+type = VarSet
+trigger1 = 1
+v = 22
+value = var(22) + 1
+
+[State 1000, helper 10 pos x, it runs before]
+type = VarSet
+trigger1 = 1
+fv = 10
+value = helper(10), pos x
+
+[State 1000, helper 11 pos x, it runs after]
+type = VarSet
+trigger1 = 1
+fv = 11
+value = helper(11), pos x
+
+[State 1000, helper 11, enemy]
+type = VarSet
+trigger1 = 1
+fv = 1
+value = helper(11), enemy, var(20)
+
+[State 1000, enemy, helper 11]
+type = VarSet
+trigger1 = 1
+fv = 2
+value = enemy, helper(11), var(20)
+
+[State 1000, helper 10, parent]
+type = VarSet
+trigger1 = 1
+fv = 3
+value = helper(10), parent, var(20)
+
+; A later header: && with an assignment on its right, both sides evaluated. Entered from state -2 at time 20.
+[Statedef 1001]
+type = S
+movetype = I
+physics = N
+ctrl = 0 && (var(7) := 8)
+
+[State 1001, state time + 100]
+type = VarSet
+trigger1 = 1
+v = 8
+value = time + 100
+
+[State 1001, AnimElemTime(1)]
+type = VarSet
+trigger1 = 1
+v = 40
+value = AnimElemTime(1)
+
+[State 1001, AnimElemTime(2)]
+type = VarSet
+trigger1 = 1
+v = 41
+value = AnimElemTime(2)
+
+[State 1001, AnimElemTime(3)]
+type = VarSet
+trigger1 = 1
+v = 42
+value = AnimElemTime(3)
+
+[State 1001, AnimElemNo(0)]
+type = VarSet
+trigger1 = 1
+v = 43
+value = AnimElemNo(0)
+
+[State 1001, AnimTime]
+type = VarSet
+trigger1 = 1
+v = 44
+value = AnimTime
+
+[State 1001, AnimElem = 2]
+type = VarSet
+trigger1 = 1
+v = 45
+value = AnimElem = 2
+
+[State 1001, AnimElem = 1]
+type = VarSet
+trigger1 = 1
+v = 46
+value = AnimElem = 1
+
+[State 1001, tick counter]
+type = VarSet
+trigger1 = 1
+v = 22
+value = var(22) + 1
+
+[State 1001, helper 10 pos x, it runs before]
+type = VarSet
+trigger1 = 1
+fv = 10
+value = helper(10), pos x
+
+[State 1001, helper 11 pos x, it runs after]
+type = VarSet
+trigger1 = 1
+fv = 11
+value = helper(11), pos x
+
+[State 1001, Pause, P1 only]
+type = Pause
+trigger1 = time = 10 && teamside = 1
+time = 30
+endcmdbuftime = 10
+movetime = 0
+
+; The helper that attacks: move type A runs it before the players.
+[Statedef 1100]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+
+[State 1100, speed]
+type = VelSet
+trigger1 = time = 0
+x = 2
+
+[State 1100, own value: parent + 1]
+type = VarSet
+trigger1 = time = 0
+v = 20
+value = parent, var(20) + 1
+
+[State 1100, own pos x]
+type = VarSet
+trigger1 = 1
+fv = 10
+value = pos x
+
+[State 1100, parent's tick counter]
+type = VarSet
+trigger1 = 1
+v = 22
+value = parent, var(22)
+
+; The idle helper: move type I runs it after the players. It also has a z velocity.
+[Statedef 1110]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 1110, speed]
+type = VelSet
+trigger1 = time = 0
+x = 1
+z = 0.5
+
+[State 1110, own value: parent + 2]
+type = VarSet
+trigger1 = time = 0
+v = 20
+value = parent, var(20) + 2
+
+[State 1110, own pos x]
+type = VarSet
+trigger1 = 1
+fv = 10
+value = pos x
+
+[State 1110, parent's tick counter]
+type = VarSet
+trigger1 = 1
+v = 22
+value = parent, var(22)
+
+[State 1110, vel z]
+type = VarSet
+trigger1 = 1
+fv = 20
+value = vel z
+
+[State 1110, pos z]
+type = VarSet
+trigger1 = 1
+fv = 21
+value = pos z
+
+; A state change from -2: buffered, applied before the current state, which then runs at once.
+[Statedef -2]
+
+[State -2, to 1001]
+type = ChangeState
+trigger1 = stateno = 1000 && time = 20
+value = 1001
+
+; The commands, every tick, whatever the state.
+[Statedef -3]
+
+[State -3, vgc]
+type = VarSet
+trigger1 = 1
+v = 51
+value = command = "vgc"
+
+[State -3, vgc count]
+type = VarAdd
+trigger1 = command = "vgc"
+v = 52
+value = 1
+
+[State -3, vgx]
+type = VarSet
+trigger1 = 1
+v = 53
+value = command = "vgx"
+
+[State -3, vgx count]
+type = VarAdd
+trigger1 = command = "vgx"
+v = 54
+value = 1

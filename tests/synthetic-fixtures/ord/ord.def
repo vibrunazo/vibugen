@@ -1,0 +1,16 @@
+; A synthetic fixture character for the oracle (Milestone 0 step 4, probe 14), written for vibugen. No sprites:
+; its animations' elements name sprite -1,-1, which draws nothing. Its common states are its own, supplied beside it
+; (vgstc.cns): their state 5900 takes it straight into state 1000, so from the round's first tick a state's time is
+; the tick. ord.cns says what each state stores.
+[Info]
+name = "ord"
+displayname = "ord"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = ord.cmd
+cns = ord.cns
+st = ord.cns
+stcommon = vgstc.cns
+anim = ord.air

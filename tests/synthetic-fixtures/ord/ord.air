@@ -1,0 +1,9 @@
+; Action 0: one blank element, held. Action 1: a blank element of 4 ticks, then a loop of two of 3 ticks each.
+[Begin Action 0]
+-1,-1, 0,0, -1
+
+[Begin Action 1]
+-1,-1, 0,0, 4
+Loopstart
+-1,-1, 0,0, 3
+-1,-1, 0,0, 3
