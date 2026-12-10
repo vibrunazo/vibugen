@@ -62,6 +62,12 @@ item 5 is to be checked there, with the PalFX observer work, which rebuilds it.
 
 `python oracle/probes/p19-check.py <out>/p19.trace` checks a trace; it fails items 4 and 5 on stock's trace.
 
+**Item 5 on the headless build** (`spikes/s2`, its observer's `J` lines now list every projectile in the engine's
+list with its state, remaining hitpause and position; the same run's `T`, `E`, `P` and `V` lines are identical to
+stock's): **held**. Tick 161: active, x 48. Tick 162, the contact tick: `hit`, hitpause 5 (6 counted down once in that
+tick's `tick()`), x 52. Ticks 163 to 167: `hit`, hitpause 4 to 0, x 52, frozen. From tick 168, A + 28: no `J` line.
+The prediction as written held; only stock's trace could not show it.
+
 **Open, for a fixture that can show them** (this one fires one projectile, at a target it hits, so it cannot without
 changing what this run is): the tick a projectile cancelled by another stops having `P` lines, and the tick one that
 leaves the screen does. The rule they would test is in `docs/tick-spec.md` section 9.

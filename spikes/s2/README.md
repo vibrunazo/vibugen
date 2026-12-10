@@ -121,3 +121,17 @@ traces did not change in body.
   needs.
 - **A hit as one event.** See above.
 - **Deterministic logs.** stderr still has the engine's own timestamps; the trace has none.
+
+## The observer, extended (Milestone 0 step 4)
+
+For the PalFX and `freqmul` fixtures and probe 19, the observer (`driver/s2_observe.go`) also writes, as new letters
+or new fields at the end of a line, so older traces still parse:
+- `L`, per player and helper: its own palette effect, definition and effective values;
+- at the end of each `J` line: the projectile's state, remaining hitpause and position, for every projectile still in
+  the engine's list, active or not;
+- at the end of a `Z snd` event: its `freqmul`;
+- with `-vgaudio <file>`, the samples IKEMEN GO's own mixer, resampler and normalizer give the speaker, one tick at a
+  time (`docs/tick-spec.md` section 9).
+
+Checked against stock after the change (2026-12-10): probes 1, 14 and 19 give `T`, `E`, `P` and `V` lines identical to
+stock's on the same repository state (595, 1560 and 742 lines).

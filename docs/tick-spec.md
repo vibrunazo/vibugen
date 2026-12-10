@@ -196,10 +196,15 @@ headless only, the observer's line kinds and how hit repeats show.
 |---|---|
 | `G` | the generator's state after the tick, read without drawing |
 | `W`, one per player and helper | id, world x, world y, and the `var`, `fvar`, `sysvar` and `sysfvar` maps, sorted by index |
-| `J`, one per live projectile | player number, projectile id, owner's id |
+| `L`, one per player and helper | id, its own palette effect: `none`, or enabled, time left, the sine periods (`cycle`) and phases (`sintime`), `add`, `mul`, `sinadd`, `color`, `hue`, `invertall`, then the effective values its last step set (`eadd`, `emul`, `ecolor`, `ehue`, `einvertall`) |
+| `J`, one per projectile in the engine's list | player number, projectile id, owner's id, then its state (`active`, `hit`, `cancel`, `removing`), remaining hitpause, x, y: unlike `P`, it shows a projectile after its hit until the engine removes it [run: probe 19] |
 | `X`, one per live explod | player number, explod id (-1 when none was given), owner's id, animation |
 | `F` | the global palette effects (`allPalFX`, `bgPalFX`): enabled, time, colour, add, mul |
-| `Z` | the events since the last tick: a sound (`snd`: owner id, `f` prefix, group and number, channel), or a hit-check result (`hit`: attacker id, target id, `char` or `proj` and the projectile id, result). A hit can repeat on later ticks while contact lasts; the `E` lines show whether it landed |
+| `Z` | the events since the last tick: a sound (`snd`: owner id, prefix, group and number, channel, then `freqmul`), or a hit-check result (`hit`: attacker id, target id, `char` or `proj` and the projectile id, result). A hit can repeat on later ticks while contact lasts; the `E` lines show whether it landed |
+
+**Audio** (headless only, with `-vgaudio <file>`): each tick the observer pulls one tick of samples (the output rate
+over 60: 735 at 44100) from the chain IKEMEN GO hands its speaker, `NewNormalizer(soundMixer)`, and appends them to the
+file as 32-bit float, little-endian, left then right. IKEMEN GO's own mixer and resampler make them.
 
 **Numbers.** Floats have 9 significant digits, enough to give back the 32-bit value. World x is exact in `W`.
 In `E`, x relative to the camera plus the camera's x is exact where the camera rests on an integer bound

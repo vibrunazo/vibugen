@@ -4,11 +4,15 @@
 package main
 
 import (
+	"encoding/binary"
 	"fmt"
+	"math"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/gopxl/beep/v2"
 	lua "github.com/yuin/gopher-lua"
 )
 
@@ -17,7 +21,8 @@ var vgEvents []string
 
 // vgSoundEvent is called first thing in Char.playSound.
 func vgSoundEvent(c *Char, p *PlaySndParams) {
-	vgEvents = append(vgEvents, fmt.Sprintf("snd %d %s%d,%d ch %d", c.id, p.ffx, p.group, p.number, p.channel))
+	vgEvents = append(vgEvents, fmt.Sprintf("snd %d %s%d,%d ch %d freqmul %s", c.id, p.ffx, p.group, p.number, p.channel,
+		vgF(p.freqMul)))
 }
 
 // vgHitEvent is deferred at the top of Char.hitResultCheck: c's attack against getter, and its result.
@@ -60,6 +65,54 @@ func vgMapF(m map[int32]float32) string {
 	return "{" + strings.Join(parts, ",") + "}"
 }
 
+// vgOwnPal writes a character's own palette effect: its definition, then the effective values its last step set.
+func vgOwnPal(p *PalFX) string {
+	if p == nil {
+		return "none"
+	}
+	return fmt.Sprintf("enable %v time %d cycle %v sintime %v add %v mul %v sinadd %v color %s hue %s invertall %v "+
+		"eadd %v emul %v ecolor %s ehue %s einvertall %v", p.enable, p.time, p.cycletime, p.sintime, p.add, p.mul,
+		p.sinadd, vgF(p.color), vgF(p.hue), p.invertall, p.eAdd, p.eMul, vgF(p.eColor), vgF(p.eHue), p.eInvertall)
+}
+
+var vgProjStatus = map[ProjStatus]string{ProjActive: "active", ProjHit: "hit", ProjCancel: "cancel", ProjRem: "removing"}
+
+// The sound the speaker would play: with -vgaudio <file>, each observer call pulls one tick's samples (the output
+// rate over 60) from the same chain IKEMEN GO hands its speaker (system.go: speaker.Play(NewNormalizer(soundMixer))),
+// and appends them to the file as 32-bit float, little-endian, left then right.
+var (
+	vgAudioFile *os.File
+	vgAudioSrc  beep.Streamer
+)
+
+func vgPullAudio() {
+	path := sys.cmdFlags["-vgaudio"]
+	if path == "" {
+		return
+	}
+	if vgAudioFile == nil {
+		f, err := os.Create(path)
+		if err != nil {
+			panic(err)
+		}
+		vgAudioFile, vgAudioSrc = f, NewNormalizer(sys.soundMixer)
+	}
+	buf := make([][2]float64, int(sys.cfg.Sound.SampleRate)/60)
+	n, _ := vgAudioSrc.Stream(buf)
+	out := make([]byte, 8*len(buf))
+	for i := 0; i < len(buf); i++ {
+		var l, r float64
+		if i < n {
+			l, r = buf[i][0], buf[i][1]
+		}
+		binary.LittleEndian.PutUint32(out[8*i:], math.Float32bits(float32(l)))
+		binary.LittleEndian.PutUint32(out[8*i+4:], math.Float32bits(float32(r)))
+	}
+	if _, err := vgAudioFile.Write(out); err != nil {
+		panic(err)
+	}
+}
+
 func vgPal(name string, p *PalFX) string {
 	if p == nil {
 		return name + " none"
@@ -71,7 +124,8 @@ func vgPal(name string, p *PalFX) string {
 //
 //	G <generator state>
 //	W <id> x <world x> y <world y> vars {...} fvars {...} sysvars {...} sysfvars {...}   per player and helper
-//	J <playerno> <id> <owner id>                                                         per live projectile
+//	L <id> <own palette effect>                                                          per player and helper
+//	J <playerno> <id> <owner id> status <s> hitpause <n> x <x> y <y>                      per projectile in the list
 //	X <playerno> <id> <owner id> anim <n>                                                per live explod
 //	F all ... | F bg ...                                                                 global palette effects
 //	Z <event>                                                                            sounds and hits this tick
@@ -85,9 +139,16 @@ func vgObserveLua(l *lua.LState) int {
 		fmt.Fprintf(&sb, "W %d x %s y %s vars %s fvars %s sysvars %s sysfvars %s\n", c.id, vgF(c.pos[0]), vgF(c.pos[1]),
 			vgMapI(c.cnsvar), vgMapF(c.cnsfvar), vgMapI(c.cnssysvar), vgMapF(c.cnssysfvar))
 	}
+	for _, c := range sys.charList.creationOrder {
+		if c == nil || c.csf(CSF_destroy) {
+			continue
+		}
+		fmt.Fprintf(&sb, "L %d %s\n", c.id, vgOwnPal(c.palfx))
+	}
 	for pn := range sys.projs {
 		for _, p := range sys.projs[pn] {
-			fmt.Fprintf(&sb, "J %d %d %d\n", pn, p.id, p.ownerId)
+			fmt.Fprintf(&sb, "J %d %d %d status %s hitpause %d x %s y %s\n", pn, p.id, p.ownerId, vgProjStatus[p.status],
+				p.hitpause, vgF(p.pos[0]), vgF(p.pos[1]))
 		}
 	}
 	for pn := range sys.explods {
@@ -100,6 +161,7 @@ func vgObserveLua(l *lua.LState) int {
 		sb.WriteString("Z " + e + "\n")
 	}
 	vgEvents = vgEvents[:0]
+	vgPullAudio()
 	l.Push(lua.LString(sb.String()))
 	return 1
 }
