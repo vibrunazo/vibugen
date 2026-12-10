@@ -81,6 +81,7 @@ func main() {
 
 	var stub, keep, exportedRe *regexp.Regexp
 	var exportedRoots []*node
+	exportedTypes := map[string]bool{} // a library's exported types keep every field: its importers read them
 	if *exported != "" {
 		exportedRe = regexp.MustCompile(*exported)
 	}
@@ -123,6 +124,9 @@ func main() {
 					case *ast.TypeSpec:
 						n.name = s.Name.Name
 						nodeOf[info.Defs[s.Name]] = n
+						if exportedRe != nil && s.Name.IsExported() && exportedRe.MatchString(filepath.Base(fset.Position(s.Pos()).Filename)) {
+							exportedTypes[s.Name.Name] = true
+						}
 					case *ast.ValueSpec:
 						for _, id := range s.Names {
 							if o := info.Defs[id]; o != nil {
@@ -149,12 +153,9 @@ func main() {
 		})
 	}
 	// structs whose fields are all kept
-	if keep != nil {
-		for v, fl := range fieldAt {
-			_ = fl
-			if owner := ownerName(v); owner != "" && keep.MatchString(owner) {
-				fieldOn[v] = true
-			}
+	for v := range fieldAt {
+		if owner := ownerName(v); owner != "" && (keep != nil && keep.MatchString(owner) || exportedTypes[owner]) {
+			fieldOn[v] = true
 		}
 	}
 
