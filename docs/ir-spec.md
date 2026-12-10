@@ -20,9 +20,20 @@ IKEMEN GO's own compiler, cut out of the engine (`compiler/cns`), compiles a cha
 that bytecode into trees that keep IKEMEN GO's opcode names, and re-encodes them to the same bytes. The round trip has
 zero differences over the eight benchmark characters (plan 4.1).
 
-The IR is what leaves `compiler/cns`. It uses vibugen's node kinds and MUGEN's names. An opcode appears in it only as
-provenance, and no packed flag or pool index appears at all. The lifter still emits the decoder's trees; retargeting it
-to these kinds is frontend work after this step.
+The IR is what leaves `compiler/cns`: the Go package `vibugen/compiler/ir`, written by `vibugen-cns -ir` as JSON. It
+uses vibugen's node kinds and MUGEN's names. An opcode appears in it only as provenance (`From`), and no pool index
+appears at all. A parameter whose reader packs flags still holds its packed value (section 3).
+
+`compiler/cns/vg_ir.go` lifts the decoder's trees to the IR, and lowers the IR back. **The check:** every decode lifts
+the character, writes the IR as JSON and reads it back, lowers it, and encodes the result. The bytes must equal the
+compiled ones. Lowering takes each opcode from the IR's names alone (the trigger's name and argument, the node's kind,
+the range's form, the redirect's keyword, the controller's name, the parameter's name, the state's letters), and reads
+the provenance only where the names cannot tell. Every such read is counted.
+- *Run* over the eight benchmark characters and the three synthetic ones: zero differences, and zero reads of the
+  provenance.
+- A second check changes one thing the IR says at a time, and requires the bytes to change (`vibugen-cns -irmutate`).
+  It made about 215,000 changes over the same eleven characters and caught all of them.
+- `go test` runs both on its test characters, and fails when one trigger's name in the generated table is changed.
 
 ## 2. Character
 
@@ -126,9 +137,9 @@ The IR's own kinds. Provenance names IKEMEN GO's opcodes and the lifter's shapes
 
 | Kind | Children | From | Meaning |
 |---|---|---|---|
-| *Int*, *Float* | | `int8`, `int`, `int64`, `float` | A literal. A constant folded at compile time is also a literal, and may be undefined (a constant divided by 0, read) |
+| *Int*, *Float*, *Undefined* | | `int8`, `int`, `int64`, `float` | A literal. A constant folded at compile time is also a literal, and may be undefined: a NaN float constant lifts to *Undefined* (a constant divided by 0, read). An *Int*'s width is the one IKEMEN GO's `appendValue` picks for its value; a wider one is provenance |
 | *Var*, *FVar*, *SysVar*, *SysFVar* | index | `var`, `fvar`, `sysvar`, `sysfvar` | A variable (section 3) |
-| *Assign* | variable, index, value | `st_var`, `st_fvar`, `st_sysvar`, `st_sysfvar` | `:=`: stores the value and gives it |
+| *Assign* | index, value; `Name` is the variable's kind | `st_var`, `st_fvar`, `st_sysvar`, `st_sysfvar` | `:=`: stores the value and gives it |
 | *Neg*, *BitNot*, *Not* | operand | `neg`, `not`, `blnot` | Unary `-`, `~`, `!` |
 | *Add*, *Sub*, *Mul*, *Div*, *Mod*, *Pow* | left, right | `add` ... `pow` | Arithmetic |
 | *Eq*, *Ne*, *Lt*, *Le*, *Gt*, *Ge* | left, right | `eq` ... `ge` | Comparisons |
@@ -138,12 +149,25 @@ The IR's own kinds. Provenance names IKEMEN GO's opcodes and the lifter's shapes
 | *IfElse* | condition, a, b | `ifelse` | All three are evaluated, then a or b is chosen |
 | *Cond* | condition, a, b | the lifter's `cond` (jumps) | Only the chosen branch is evaluated |
 | *AndThen*, *OrElse* | left, right | the lifter's `and_then`, `or_else` (jumps) | Stop early. The value is the left operand when it decides, else the right one |
-| *Trigger* | the trigger's name, its arguments | the trigger's opcodes | A trigger, by MUGEN's name (`scope-table.md`). Keyword arguments (`GetHitVar(animtype)`, `Pos x`) are part of its name |
-| *Redirect* | target, id (if any), term | `parent` ... `helperindex`, and the body after them | The term in the target. A target that does not exist gives undefined and skips the term (section 7) |
+| *Trigger* | its arguments; `Name`, `Arg`, and the immediates `Text` and `Imm` | the trigger's opcode | A trigger, by MUGEN's name (`scope-table.md`), or IKEMEN GO's token for its own (`IkemenOnly`). A keyword argument (`GetHitVar(animtype)`, `Pos x`) is `Arg`. The math functions are triggers too (*Abs*, *Exp*, ...), as MUGEN documents them. `P2Life` and the like lift as a *Redirect* to `p2` of *Life*, as IKEMEN GO compiles them; the old `AnimElem = n` lifts as *AnimElemTime* under the guard |
+| *Redirect* | the id's arguments; `Body` is the term; `Name` the keyword | `parent` ... `helperindex`, and the body after them | The term in the target. A target that does not exist gives undefined and skips the term (section 7) |
 | *InCaller* | term | `rdreset` at a redirect body's start | Under a redirect: check the target, then evaluate the term in the caller |
 | *RunIn* | expression | `run` | Under a redirect: evaluate the whole expression in the target (`cond`) |
 | *CallerArgs* | expression | `nordrun` | Under a redirect: a trigger's arguments, or the right side of `:=`, are evaluated in the caller |
 | *UndefinedGuard* | value, comparison | `jsf8` | If the value is undefined, the comparison is skipped and the result is undefined (`AnimElem` on an element that does not exist) |
+| *Hole* | | the lifter's `_` | Inside an *UndefinedGuard*'s comparison: the value it tested |
+| *Discard* | x, y | the lifter's `pop` | x is evaluated and its value dropped, then y (a trigger line that is constant false) |
+
+Provenance (`From`) holds what the IR drops: the opcode of a trigger or redirect (for reading only), the form of each
+jump of a shape (`J`), a jump to the end that follows a node (`Jump`), a literal written wider than it needs (`Width`),
+and the NaN of an undefined literal that is not IKEMEN GO's usual one (`Bits`).
+
+**Names in the IR.** A controller is named by MUGEN's name, or IKEMEN GO's for its own. VarSet, VarAdd, ParentVarSet
+and ParentVarAdd share one Run type and are told apart by the `sctrltype` IKEMEN GO stores; IKEMEN GO's MapSet family,
+which no stored value tells apart, keeps its Run type's name. A parameter is named as the schema names it. Where two
+types of a controller's chain have a name for two different ids, the name is qualified by the type that defines it:
+Projectile's `palfx.time` and `afterimage.time`. A state's type, move type and physics are the letters written for
+them (`S`, `I`, `N`, ...).
 
 ## 6. Value model
 
@@ -279,6 +303,10 @@ Read, not run: everything else in this file, in particular:
 
 - **Scope decisions** that `scope-table.md` lists as open: keys that MUGEN characters write and MUGEN 1.1 does not
   document.
-- **The lifter's retarget** to these node kinds, and the loud failure on a use outside the scope (plan 6.2 item 3).
+- **The loud failure** on a use outside the scope (plan 6.2 item 3), once the open scope decisions are answered.
+- **Packed flag parameters** (HitDef's `attr`, `hitflag`, `animtype`, ..., AssertSpecial's flags) still hold IKEMEN
+  GO's packed value in the IR. The schema's flag tables say what each is made of. Naming them in the IR needs to know
+  which value of a parameter each reader packs, which the generator does not read yet.
+- **Commands** are not in the IR yet: the decoder carries IKEMEN GO's compiled steps, with its key codes.
 - **A fixture for `AnimElemTime` around the loop**, which is 0 or more for one tick past an element's time (probe 11's
   control): step 4.

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"go/format"
 	"io"
 	"os"
 	"path/filepath"
@@ -92,11 +93,6 @@ func readMugen(dir string) *mugenDocs {
 			}
 		}
 	}
-	for k, vs := range trigVariants {
-		for _, v := range vs {
-			d.trigs[v] = d.trigs[k] + strings.TrimPrefix(v, k)
-		}
-	}
 	for _, sec := range sections(filepath.Join(dir, "trigger.html")) {
 		name := reWord.FindString(sec[0])
 		if name == "" {
@@ -114,6 +110,9 @@ func readMugen(dir string) *mugenDocs {
 				d.trigArgs[k][strings.ToLower(strings.TrimSpace(a))] = true
 			}
 		}
+	}
+	for k, name := range trigVariants {
+		d.trigs[k] = name
 	}
 	return d
 }
@@ -161,6 +160,13 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 		others[n] = strings.Count(t, "mugenver") + strings.Count(t, "ikemenver")
 	}
 	write(filepath.Join(repo, "docs", "version-rules.md"), versionMarkdown(rules, others))
+	if md != nil {
+		src, err := format.Source([]byte(namesGo(nameOpcodes(toks, md), ctrls, md, ctrlDiscriminators(s, ctrls), flags)))
+		if err != nil {
+			panic(err)
+		}
+		write(filepath.Join(repo, "compiler", "cns", "vg_names.go"), string(src))
+	}
 	ok := true
 	if len(decoded) > 0 {
 		ok = checkDecoded(toks, ctrls, decoded, md)
@@ -349,7 +355,8 @@ var docInherit = []struct {
 
 // Triggers MUGEN 1.1's documentation names by a suffix (docs/trigger.html): Win takes KO, Time and Perfect, Lose takes
 // KO and Time.
-var trigVariants = map[string][]string{"win": {"winko", "wintime", "winperfect"}, "lose": {"loseko", "losetime"}}
+var trigVariants = map[string]string{"winko": "WinKO", "wintime": "WinTime", "winperfect": "WinPerfect",
+	"loseko": "LoseKO", "losetime": "LoseTime"}
 
 // The variable triggers share one reader in expValue, which emits all their opcodes: each keeps its own (by hand).
 var varTokens = map[string]bool{"var": true, "fvar": true, "sysvar": true, "sysfvar": true}

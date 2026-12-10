@@ -1,0 +1,190 @@
+// Package ir is vibugen's intermediate representation of a MUGEN character: what the frontend hands every backend
+// (docs/ir-spec.md). Names are vibugen's and MUGEN's. IKEMEN GO's opcodes, packed values and pool indexes appear
+// only as provenance, in From, where the IR drops something the frontend's check needs to rebuild the bytes.
+package ir
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"math"
+	"unicode/utf8"
+)
+
+// Character is one compiled character.
+type Character struct {
+	Def           string    `json:"def"`
+	MugenVersion  [2]uint16 `json:"mugenversion"`
+	IkemenVersion [3]uint16 `json:"ikemenversion"`
+	States        []State   `json:"states"`
+}
+
+// State is one [Statedef] and its controllers.
+type State struct {
+	No int32 `json:"no"`
+	// The letters written for them: S, C, A, L, U; I, A, H, U; S, C, A, N, U.
+	StateType string `json:"statetype"`
+	MoveType  string `json:"movetype"`
+	Physics   string `json:"physics"`
+	// How many persist counters the state has; each controller indexes one.
+	Counters    int          `json:"persist_counters"`
+	Def         []Param      `json:"statedef"`
+	DefSource   []SourceLine `json:"statedef_source,omitempty"`
+	Block       Block        `json:"block"`
+	Controllers []Controller `json:"controllers"`
+	From        *StateFrom   `json:"from,omitempty"`
+}
+
+// StateFrom is what a state keeps of IKEMEN GO's compiled form: the player slot it was compiled for, its count of
+// local variables (ZSS), and the packed value of a field whose letter is not known.
+type StateFrom struct {
+	PlayerNo   int              `json:"playerno"`
+	NumVars    int32            `json:"numvars,omitempty"`
+	Unlettered map[string]int32 `json:"unlettered,omitempty"`
+}
+
+// Block is what a controller's section, or a state, holds besides its controller.
+type Block struct {
+	Persistent          int32 `json:"persistent"`
+	PersistentIndex     int32 `json:"persistent_index"`
+	IgnoreHitPause      int32 `json:"ignorehitpause"`
+	CtrlsIgnoreHitPause bool  `json:"ctrls_ignorehitpause"`
+	Trigger             *Node `json:"trigger"`
+}
+
+// Controller is one [State] section.
+type Controller struct {
+	Block
+	// The controller's name: MUGEN's for one MUGEN documents, IKEMEN GO's otherwise, "null" for type = null.
+	Type       string       `json:"type"`
+	IkemenOnly bool         `json:"ikemen_only,omitempty"`
+	File       string       `json:"file"`
+	Line       int          `json:"line"`
+	Params     []Param      `json:"params"`
+	Source     []SourceLine `json:"source,omitempty"`
+	From       string       `json:"from,omitempty"` // IKEMEN GO's Run type
+}
+
+// Param is one stored parameter, in stored order: the order its Run function evaluates them.
+type Param struct {
+	Name   string  `json:"name"`
+	Values []Value `json:"values"`
+	// The key it was read from and the key's line. Empty when the compiler stored the value itself: not written.
+	Key  string `json:"key,omitempty"`
+	Line int    `json:"line,omitempty"`
+}
+
+// Written says whether the source wrote the parameter.
+func (p Param) Written() bool { return p.Key != "" }
+
+// Value is an expression, or raw text for the parameters IKEMEN GO stores as text.
+type Value struct {
+	Expr *Node `json:"expr,omitempty"`
+	Text *Text `json:"text,omitempty"`
+}
+
+// SourceLine is one key line of a section.
+type SourceLine struct {
+	Key  string `json:"key"`
+	Line int    `json:"line"`
+	Text Text   `json:"text"`
+	Kept bool   `json:"kept"`
+	Read bool   `json:"read"`
+}
+
+// Node is one node of an expression. Kinds (ir-spec.md section 5):
+//
+//	Int, Float, Undefined                    literals (Int, Float)
+//	Var, FVar, SysVar, SysFVar (index)       a variable
+//	Assign (index, value)                    := on the variable named by Name
+//	Neg, BitNot, Not (x)                     unary -, ~, !
+//	Add, Sub, Mul, Div, Mod, Pow             arithmetic (left, right)
+//	Eq, Ne, Lt, Le, Gt, Ge                   comparisons (left, right)
+//	BitAnd, BitOr, BitXor                    bitwise (left, right)
+//	And, Or, Xor                             logical, both sides evaluated (left, right)
+//	Range (value, low, high)                 Form is [], [), (] or ()
+//	IfElse (c, a, b)                         all three evaluated
+//	Cond (c, a, b)                           only the chosen branch evaluated
+//	AndThen, OrElse (left, right)            stop early; the value is the deciding operand
+//	UndefinedGuard (value, comparison)       an undefined value skips the comparison; Hole is the value inside it
+//	Discard (x, y)                           x is evaluated and dropped, then y
+//	Trigger (arguments)                      Name and Arg; Text and Imm are its immediates
+//	Redirect (id arguments), Body            the term Body in the entity Name names (enemy, helper, ...)
+//	InCaller (x)                             under a redirect: x in the caller, the target still checked
+//	RunIn (x...)                             under a redirect: x entirely in the target
+//	CallerArgs (x...)                        under a redirect: arguments evaluated in the caller
+type Node struct {
+	Kind       string  `json:"kind"`
+	Name       string  `json:"name,omitempty"`
+	Arg        string  `json:"arg,omitempty"`
+	Form       string  `json:"form,omitempty"`
+	Int        int64   `json:"int,omitempty"`
+	Float      F32     `json:"float,omitempty"`
+	Text       []Text  `json:"text,omitempty"`
+	Imm        []int64 `json:"imm,omitempty"`
+	IkemenOnly bool    `json:"ikemen_only,omitempty"`
+	Kids       []*Node `json:"kids,omitempty"`
+	Body       *Node   `json:"body,omitempty"`
+	From       *From   `json:"from,omitempty"`
+}
+
+// From is provenance: the decoder's opcode or shape, and what the IR drops that rebuilding the bytes needs.
+type From struct {
+	Op    string   `json:"op,omitempty"`
+	J     []string `json:"j,omitempty"`     // the forms of a shape's jumps: "8", "end" or "32"
+	Jump  string   `json:"jump,omitempty"`  // a jump to the end follows this node, in this form
+	Width string   `json:"width,omitempty"` // a literal written wider than its value needs: "int" or "int64"
+	Bits  *uint32  `json:"bits,omitempty"`  // an undefined literal's NaN, when it is not IKEMEN GO's usual one
+}
+
+// F32 is a float32 that JSON can hold when it is infinite.
+type F32 float32
+
+func (f F32) MarshalJSON() ([]byte, error) {
+	switch {
+	case math.IsInf(float64(f), 1):
+		return []byte(`"+inf"`), nil
+	case math.IsInf(float64(f), -1):
+		return []byte(`"-inf"`), nil
+	}
+	return json.Marshal(float32(f))
+}
+
+func (f *F32) UnmarshalJSON(b []byte) error {
+	switch string(b) {
+	case `"+inf"`:
+		*f = F32(math.Inf(1))
+		return nil
+	case `"-inf"`:
+		*f = F32(math.Inf(-1))
+		return nil
+	}
+	var v float32
+	err := json.Unmarshal(b, &v)
+	*f = F32(v)
+	return err
+}
+
+// Text is raw bytes from a source file: a string in JSON when it is valid UTF-8, {"base64": ...} otherwise.
+type Text []byte
+
+func (t Text) MarshalJSON() ([]byte, error) {
+	if utf8.Valid(t) {
+		return json.Marshal(string(t))
+	}
+	return json.Marshal(map[string]string{"base64": base64.StdEncoding.EncodeToString(t)})
+}
+
+func (t *Text) UnmarshalJSON(b []byte) error {
+	var s string
+	if err := json.Unmarshal(b, &s); err == nil {
+		*t = Text(s)
+		return nil
+	}
+	var m map[string]string
+	if err := json.Unmarshal(b, &m); err != nil {
+		return err
+	}
+	d, err := base64.StdEncoding.DecodeString(m["base64"])
+	*t = d
+	return err
+}

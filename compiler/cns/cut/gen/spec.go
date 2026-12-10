@@ -189,7 +189,8 @@ func readTokens(s *source) []trigUse {
 		for _, st := range cc.Body {
 			ast.Inspect(st, func(x ast.Node) bool {
 				sw, ok := x.(*ast.SwitchStmt)
-				if ok && isCToken(sw.Tag) {
+				// a nested switch on the token, or on a name read from it (stagevar's svname), with text cases
+				if ok && sw.Tag != nil && (isCToken(sw.Tag) || hasTextCases(sw)) {
 					dispatch := true
 					for _, cl2 := range sw.Body.List {
 						for _, a := range strLits(cl2.(*ast.CaseClause).List) {
@@ -256,6 +257,15 @@ func readTokens(s *source) []trigUse {
 		}
 	}
 	return out
+}
+
+func hasTextCases(sw *ast.SwitchStmt) bool {
+	for _, cl := range sw.Body.List {
+		if len(strLits(cl.(*ast.CaseClause).List)) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func keys(m map[string]bool) []string {

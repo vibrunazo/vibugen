@@ -1,0 +1,601 @@
+package main
+
+// The IR (vibugen/compiler/ir): the decoder's trees, lifted to vibugen's node kinds and MUGEN's names, and lowered
+// back. The round trip checks the IR: lowering rebuilds each opcode from the IR's names alone and reads the
+// provenance only where the names cannot tell (a name two opcodes share, a literal written wider than it needs).
+// Every such use is counted, and the lowered trees must encode to the compiled bytes.
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"sort"
+	"strconv"
+	"strings"
+
+	"vibugen/compiler/ir"
+)
+
+// The decoder's operators and the IR's kinds for them.
+var vgOperatorKinds = map[string]string{
+	"neg": "Neg", "not": "BitNot", "blnot": "Not",
+	"add": "Add", "sub": "Sub", "mul": "Mul", "div": "Div", "mod": "Mod", "pow": "Pow",
+	"eq": "Eq", "ne": "Ne", "lt": "Lt", "le": "Le", "gt": "Gt", "ge": "Ge",
+	"and": "BitAnd", "or": "BitOr", "xor": "BitXor", "bland": "And", "blor": "Or", "blxor": "Xor",
+	"ifelse": "IfElse", "rdreset": "InCaller", "run": "RunIn", "nordrun": "CallerArgs", "pop": "Discard",
+	vgHole: "Hole",
+}
+
+var vgShapeKinds = map[string]string{"and_then": "AndThen", "or_else": "OrElse", "cond": "Cond", "jsf8": "UndefinedGuard"}
+
+var vgRangeForms = map[string]string{"range_ii": "[]", "range_ie": "[)", "range_ei": "(]", "range_ee": "()"}
+
+var vgVarKinds = map[string]string{"var": "Var", "fvar": "FVar", "sysvar": "SysVar", "sysfvar": "SysFVar"}
+
+var vgRedirects = map[string]bool{"player": true, "parent": true, "root": true, "helper": true, "target": true,
+	"partner": true, "enemy": true, "enemynear": true, "playerid": true, "playerindex": true, "p2": true,
+	"stateowner": true, "helperindex": true}
+
+// vgCanonNaN is the NaN IKEMEN GO writes for an undefined constant (appendValue).
+var vgCanonNaN = math.Float32bits(float32(math.NaN()))
+
+// vgIntWidth is the opcode appendValue writes an int constant with.
+func vgIntWidth(v int64) string {
+	switch {
+	case v >= -128 && v <= 127:
+		return "int8"
+	case v >= math.MinInt32 && v <= math.MaxInt32:
+		return "int"
+	}
+	return "int64"
+}
+
+// vgImmKinds lists an opcode's immediates, as the lifter reads them.
+func vgImmKinds(op string) []string {
+	if k, ok := vgKnownOdd[op]; ok {
+		return vgSplit(k)
+	}
+	if k, ok := vgImmFix[op]; ok {
+		return vgSplit(k)
+	}
+	return vgSplit(vgOpTable()[op].eff.imm)
+}
+
+// ---- lifting ----
+
+func vgLiftNode(n *vgNode, pool []vgText) (*ir.Node, error) {
+	if n == nil {
+		return nil, nil
+	}
+	kids := func(ns []*vgNode) ([]*ir.Node, error) {
+		var out []*ir.Node
+		for _, k := range ns {
+			x, err := vgLiftNode(k, pool)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, x)
+		}
+		return out, nil
+	}
+	args, err := kids(n.Args)
+	if err != nil {
+		return nil, err
+	}
+	switch op := n.Op; {
+	case op == "jmp":
+		// a jump to the end after its operand: provenance on the operand
+		if len(args) != 1 || args[0].From != nil && args[0].From.Jump != "" {
+			return nil, fmt.Errorf("a jmp around %d values", len(args))
+		}
+		x := args[0]
+		if x.From == nil {
+			x.From = &ir.From{}
+		}
+		x.From.Jump = n.J[0]
+		return x, nil
+	case op == "int8" || op == "int" || op == "int64":
+		x := &ir.Node{Kind: "Int", Int: n.Imm[0]}
+		if vgIntWidth(n.Imm[0]) != op {
+			x.From = &ir.From{Width: op}
+		}
+		return x, nil
+	case op == "float":
+		bits := uint32(n.Imm[0])
+		f := math.Float32frombits(bits)
+		if f != f {
+			x := &ir.Node{Kind: "Undefined"}
+			if bits != vgCanonNaN {
+				x.From = &ir.From{Bits: &bits}
+			}
+			return x, nil
+		}
+		return &ir.Node{Kind: "Float", Float: ir.F32(f)}, nil
+	case vgShapeKinds[op] != "":
+		return &ir.Node{Kind: vgShapeKinds[op], Kids: args, From: &ir.From{J: n.J}}, nil
+	case vgOperatorKinds[op] != "":
+		return &ir.Node{Kind: vgOperatorKinds[op], Kids: args}, nil
+	case vgRangeForms[op] != "":
+		return &ir.Node{Kind: "Range", Form: vgRangeForms[op], Kids: args}, nil
+	case vgVarKinds[op] != "":
+		return &ir.Node{Kind: vgVarKinds[op], Kids: args}, nil
+	case strings.HasPrefix(op, "st_") && vgVarKinds[op[3:]] != "":
+		return &ir.Node{Kind: "Assign", Name: vgVarKinds[op[3:]], Kids: args}, nil
+	case vgRedirects[op]:
+		body, err := vgLiftNode(n.Body, pool)
+		if err != nil {
+			return nil, err
+		}
+		return &ir.Node{Kind: "Redirect", Name: op, Kids: args, Body: body, From: &ir.From{Op: op}}, nil
+	}
+	// a trigger
+	x := &ir.Node{Kind: "Trigger", Kids: args, From: &ir.From{Op: n.Op}}
+	if t, ok := vgTrigNames[n.Op]; ok {
+		x.Name, x.Arg, x.IkemenOnly = t.name, t.arg, !t.mugen
+	} else {
+		x.Name, x.IkemenOnly = n.Op, true // an opcode no trigger token reaches
+	}
+	for i, k := range vgImmKinds(n.Op) {
+		if i >= len(n.Imm) {
+			return nil, fmt.Errorf("%s: %d immediates", n.Op, len(n.Imm))
+		}
+		if k == "str" {
+			// from the pool, by index: the bytes as compiled (Str is for reading, and JSON may have mangled it)
+			if n.Imm[i] < 0 || int(n.Imm[i]) >= len(pool) {
+				return nil, fmt.Errorf("%s: no pool string %d", n.Op, n.Imm[i])
+			}
+			x.Text = append(x.Text, ir.Text(pool[n.Imm[i]]))
+		} else {
+			x.Imm = append(x.Imm, n.Imm[i])
+		}
+	}
+	return x, nil
+}
+
+func vgLiftValues(vs []vgValue, pool []vgText) ([]ir.Value, error) {
+	var out []ir.Value
+	for _, v := range vs {
+		if v.Text != nil {
+			t := ir.Text(*v.Text)
+			out = append(out, ir.Value{Text: &t})
+			continue
+		}
+		e, err := vgLiftNode(v.Expr, pool)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ir.Value{Expr: e})
+	}
+	return out, nil
+}
+
+func vgLiftParams(typ string, ps []vgParam, pool []vgText) ([]ir.Param, error) {
+	var out []ir.Param
+	for _, p := range ps {
+		vs, err := vgLiftValues(p.Values, pool)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", p.Name, err)
+		}
+		out = append(out, ir.Param{Name: vgIRParamName(typ, p.ID, p.Name), Values: vs, Key: p.Key, Line: p.Line})
+	}
+	return out, nil
+}
+
+// vgIRParamName is the decoder's name, qualified by the type that defines it (palfx.time, afterimage.time) when
+// another type of the controller's chain has the name for another id.
+func vgIRParamName(typ string, id byte, name string) string {
+	def := ""
+	for t := typ; t != ""; t = vgBase[t] {
+		if _, ok := vgParams[t][id]; ok {
+			def = t
+			break
+		}
+	}
+	for t := typ; t != ""; t = vgBase[t] {
+		for oid, n := range vgParams[t] {
+			if n == name && (t != def || oid != id) {
+				return strings.ToLower(def) + "." + name
+			}
+		}
+	}
+	return name
+}
+
+func vgLiftSource(src []vgSrcLine) []ir.SourceLine {
+	var out []ir.SourceLine
+	for _, s := range src {
+		out = append(out, ir.SourceLine{Key: s.Key, Line: s.Line, Text: ir.Text(s.Text), Kept: s.Kept, Read: s.Read})
+	}
+	return out
+}
+
+func vgLiftBlock(b vgBlock, pool []vgText) (ir.Block, error) {
+	t, err := vgLiftNode(b.Trigger, pool)
+	return ir.Block{Persistent: b.Persistent, PersistentIndex: b.PersistentIndex, IgnoreHitPause: b.IgnoreHitPause,
+		CtrlsIgnoreHitPause: b.CtrlsIgnoreHitPause, Trigger: t}, err
+}
+
+// vgCtrlName names a controller from its Run type, and for a Run type several controllers share, from its sctrltype.
+func vgCtrlName(c *vgCtrl) string {
+	if n, ok := vgCtrlNames[c.Type]; ok {
+		return n
+	}
+	if byV, ok := vgCtrlShared[c.Type]; ok {
+		for _, p := range c.Params {
+			if p.Name == "sctrltype" && len(p.Values) == 1 && p.Values[0].Expr != nil {
+				if e := p.Values[0].Expr; strings.HasPrefix(e.Op, "int") && len(e.Imm) == 1 {
+					if n, ok := byV[e.Imm[0]]; ok {
+						return n
+					}
+				}
+			}
+		}
+	}
+	return c.Type // IKEMEN GO's own, told apart by nothing the IR keeps: its Run type
+}
+
+func vgLiftCharacter(ch *vgCharacter) (*ir.Character, error) {
+	out := &ir.Character{Def: ch.Def, MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion}
+	for _, s := range ch.States {
+		st := ir.State{No: s.No, Counters: s.Counters, From: &ir.StateFrom{PlayerNo: s.PlayerNo, NumVars: s.NumVars}}
+		for field, v := range map[string]int32{"statetype": s.StateType, "movetype": s.MoveType, "physics": s.Physics} {
+			l, ok := vgStateLetters[field][int64(v)]
+			if !ok {
+				if st.From.Unlettered == nil {
+					st.From.Unlettered = map[string]int32{}
+				}
+				st.From.Unlettered[field] = v
+			}
+			switch field {
+			case "statetype":
+				st.StateType = l
+			case "movetype":
+				st.MoveType = l
+			case "physics":
+				st.Physics = l
+			}
+		}
+		var err error
+		if st.Def, err = vgLiftParams("stateDef", s.Def, ch.StringPool); err != nil {
+			return nil, fmt.Errorf("state %d statedef: %w", s.No, err)
+		}
+		st.DefSource = vgLiftSource(s.DefSource)
+		if st.Block, err = vgLiftBlock(s.Block, ch.StringPool); err != nil {
+			return nil, fmt.Errorf("state %d: %w", s.No, err)
+		}
+		for k := range s.Controllers {
+			c := &s.Controllers[k]
+			b, err := vgLiftBlock(c.vgBlock, ch.StringPool)
+			if err != nil {
+				return nil, fmt.Errorf("state %d controller %d: %w", s.No, k, err)
+			}
+			ps, err := vgLiftParams(c.Type, c.Params, ch.StringPool)
+			if err != nil {
+				return nil, fmt.Errorf("state %d controller %d: %w", s.No, k, err)
+			}
+			name := vgCtrlName(c)
+			ic := ir.Controller{Block: b, Type: name, File: c.File, Line: c.Line, Params: ps, Source: vgLiftSource(c.Source)}
+			if c.Type != "null" {
+				ic.From = c.Type
+				ic.IkemenOnly = !vgMugenCtrl[name]
+			}
+			st.Controllers = append(st.Controllers, ic)
+		}
+		out.States = append(out.States, st)
+	}
+	return out, nil
+}
+
+// ---- lowering ----
+
+// vgLowerStats counts what lowering took from the provenance instead of the IR's names.
+type vgLowerStats struct {
+	Nodes, Triggers                         int
+	OpByProvenance                          map[string]int // trigger opcodes the name and argument do not tell
+	Widths, Bits, CtrlByRunType, Unlettered int
+}
+
+type vgLowerer struct {
+	pool    map[string]int64
+	trigOps map[string]string // name(arg -> opcode, for names one opcode has
+	ctrlOps map[string]string // controller name -> Run type
+	st      *vgLowerStats
+}
+
+func newVgLowerer(pool []string) *vgLowerer {
+	l := &vgLowerer{pool: map[string]int64{}, trigOps: map[string]string{}, ctrlOps: map[string]string{},
+		st: &vgLowerStats{OpByProvenance: map[string]int{}}}
+	for i, s := range pool {
+		l.pool[s] = int64(i)
+	}
+	for op, t := range vgTrigNames {
+		if !t.shared {
+			l.trigOps[t.name+"("+t.arg] = op
+		}
+	}
+	for typ, n := range vgCtrlNames {
+		l.ctrlOps[n] = typ
+	}
+	for typ, byV := range vgCtrlShared {
+		for _, n := range byV {
+			l.ctrlOps[n] = typ
+		}
+	}
+	return l
+}
+
+var vgKindOps = func() map[string]string {
+	m := map[string]string{}
+	for op, k := range vgOperatorKinds {
+		m[k] = op
+	}
+	for op, k := range vgShapeKinds {
+		m[k] = op
+	}
+	for op, k := range vgVarKinds {
+		m[k] = op
+	}
+	return m
+}()
+
+var vgFormOps = map[string]string{"[]": "range_ii", "[)": "range_ie", "(]": "range_ei", "()": "range_ee"}
+
+func (l *vgLowerer) node(x *ir.Node) (*vgNode, error) {
+	if x == nil {
+		return nil, nil
+	}
+	l.st.Nodes++
+	var args []*vgNode
+	for _, k := range x.Kids {
+		a, err := l.node(k)
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, a)
+	}
+	var n *vgNode
+	switch x.Kind {
+	case "Int":
+		op := vgIntWidth(x.Int)
+		if x.From != nil && x.From.Width != "" {
+			op = x.From.Width
+			l.st.Widths++
+		}
+		n = &vgNode{Op: op, Imm: []int64{x.Int}}
+	case "Float":
+		n = &vgNode{Op: "float", Imm: []int64{int64(math.Float32bits(float32(x.Float)))}}
+	case "Undefined":
+		bits := vgCanonNaN
+		if x.From != nil && x.From.Bits != nil {
+			bits = *x.From.Bits
+			l.st.Bits++
+		}
+		n = &vgNode{Op: "float", Imm: []int64{int64(bits)}}
+	case "Range":
+		n = &vgNode{Op: vgFormOps[x.Form], Args: args}
+	case "Assign":
+		n = &vgNode{Op: "st_" + vgKindOps[x.Name], Args: args}
+	case "Redirect":
+		if !vgRedirects[x.Name] {
+			return nil, fmt.Errorf("no redirect %q", x.Name)
+		}
+		body, err := l.node(x.Body)
+		if err != nil {
+			return nil, err
+		}
+		n = &vgNode{Op: x.Name, Args: args, Body: body}
+	case "Trigger":
+		l.st.Triggers++
+		op, ok := l.trigOps[x.Name+"("+x.Arg]
+		if !ok {
+			if x.From == nil || x.From.Op == "" {
+				return nil, fmt.Errorf("trigger %s(%s): no opcode", x.Name, x.Arg)
+			}
+			op = x.From.Op
+			l.st.OpByProvenance[x.Name+"("+x.Arg+")"]++
+		}
+		n = &vgNode{Op: op, Args: args}
+		ti, ii := 0, 0
+		for _, k := range vgImmKinds(op) {
+			if k == "str" {
+				if ti >= len(x.Text) {
+					return nil, fmt.Errorf("%s: too few texts", op)
+				}
+				idx, ok := l.pool[string(x.Text[ti])]
+				if !ok {
+					return nil, fmt.Errorf("%s: %q is not in the string pool", op, x.Text[ti])
+				}
+				for len(n.Str) < len(n.Imm) {
+					n.Str = append(n.Str, "")
+				}
+				n.Imm = append(n.Imm, idx)
+				n.Str = append(n.Str, string(x.Text[ti]))
+				ti++
+			} else {
+				if ii >= len(x.Imm) {
+					return nil, fmt.Errorf("%s: too few immediates", op)
+				}
+				n.Imm = append(n.Imm, x.Imm[ii])
+				ii++
+			}
+		}
+	default:
+		op, ok := vgKindOps[x.Kind]
+		if !ok {
+			return nil, fmt.Errorf("no node kind %q", x.Kind)
+		}
+		n = &vgNode{Op: op, Args: args}
+		if vgShapeKinds[op] != "" && x.From != nil {
+			n.J = x.From.J
+		}
+	}
+	if x.From != nil && x.From.Jump != "" {
+		n = &vgNode{Op: "jmp", J: []string{x.From.Jump}, Args: []*vgNode{n}}
+	}
+	return n, nil
+}
+
+func (l *vgLowerer) params(typ string, ps []ir.Param) ([]vgParam, error) {
+	var out []vgParam
+	for _, p := range ps {
+		id, ok := vgParamID(typ, p.Name)
+		if !ok {
+			return nil, fmt.Errorf("%s has no parameter %s", typ, p.Name)
+		}
+		vp := vgParam{ID: id, Name: p.Name, Key: p.Key, Line: p.Line}
+		for _, v := range p.Values {
+			if v.Text != nil {
+				t := vgText(*v.Text)
+				vp.Values = append(vp.Values, vgValue{Text: &t})
+				continue
+			}
+			e, err := l.node(v.Expr)
+			if err != nil {
+				return nil, fmt.Errorf("%s.%s: %w", typ, p.Name, err)
+			}
+			vp.Values = append(vp.Values, vgValue{Expr: e})
+		}
+		out = append(out, vp)
+	}
+	return out, nil
+}
+
+// vgParamID is the reverse of vgParamName and vgIRParamName.
+func vgParamID(typ, name string) (byte, bool) {
+	if i := strings.Index(name, "."); i > 0 {
+		for t := typ; t != ""; t = vgBase[t] {
+			if strings.ToLower(t) == name[:i] {
+				for id, n := range vgParams[t] {
+					if n == name[i+1:] {
+						return id, true
+					}
+				}
+			}
+		}
+		return 0, false
+	}
+	for t := typ; t != ""; t = vgBase[t] {
+		var found []byte
+		for id, n := range vgParams[t] {
+			if n == name {
+				found = append(found, id)
+			}
+		}
+		if len(found) == 1 {
+			return found[0], true
+		}
+		if len(found) > 1 {
+			return 0, false
+		}
+	}
+	if strings.HasPrefix(name, "p") {
+		if v, err := strconv.Atoi(name[1:]); err == nil && v >= 0 && v < 256 {
+			return byte(v), true
+		}
+	}
+	return 0, false
+}
+
+func (l *vgLowerer) block(b ir.Block) (vgBlock, error) {
+	t, err := l.node(b.Trigger)
+	return vgBlock{Persistent: b.Persistent, PersistentIndex: b.PersistentIndex, IgnoreHitPause: b.IgnoreHitPause,
+		CtrlsIgnoreHitPause: b.CtrlsIgnoreHitPause, Trigger: t}, err
+}
+
+func (l *vgLowerer) character(ch *ir.Character) (*vgCharacter, error) {
+	out := &vgCharacter{Def: ch.Def, MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion}
+	letter := func(field, l2 string, s *ir.State) (int32, error) {
+		if s.From != nil {
+			if v, ok := s.From.Unlettered[field]; ok {
+				l.st.Unlettered++
+				return v, nil
+			}
+		}
+		for v, x := range vgStateLetters[field] {
+			if x == l2 {
+				return int32(v), nil
+			}
+		}
+		return 0, fmt.Errorf("state %d: no %s %q", s.No, field, l2)
+	}
+	for k := range ch.States {
+		s := &ch.States[k]
+		vs := vgState{No: s.No, Counters: s.Counters}
+		if s.From != nil {
+			vs.PlayerNo, vs.NumVars = s.From.PlayerNo, s.From.NumVars
+		}
+		var err error
+		if vs.StateType, err = letter("statetype", s.StateType, s); err != nil {
+			return nil, err
+		}
+		if vs.MoveType, err = letter("movetype", s.MoveType, s); err != nil {
+			return nil, err
+		}
+		if vs.Physics, err = letter("physics", s.Physics, s); err != nil {
+			return nil, err
+		}
+		if vs.Def, err = l.params("stateDef", s.Def); err != nil {
+			return nil, fmt.Errorf("state %d statedef: %w", s.No, err)
+		}
+		if vs.Block, err = l.block(s.Block); err != nil {
+			return nil, err
+		}
+		for _, c := range s.Controllers {
+			b, err := l.block(c.Block)
+			if err != nil {
+				return nil, err
+			}
+			vc := vgCtrl{vgBlock: b, Type: "null", File: c.File, Line: c.Line}
+			if c.Type != "null" {
+				typ, ok := l.ctrlOps[c.Type]
+				if !ok {
+					typ = c.From // IKEMEN GO's controllers no name tells apart
+					l.st.CtrlByRunType++
+				}
+				vc.Type = typ
+				if vc.Params, err = l.params(typ, c.Params); err != nil {
+					return nil, fmt.Errorf("state %d %s:%d: %w", s.No, c.File, c.Line, err)
+				}
+			}
+			vs.Controllers = append(vs.Controllers, vc)
+		}
+		out.States = append(out.States, vs)
+	}
+	return out, nil
+}
+
+// vgIRRoundTrip lifts the decoded character to the IR, writes it as JSON and reads it back, lowers that, and compares
+// the result with the compiled bytes, as the decoder's own round trip does. It returns the IR's JSON.
+func vgIRRoundTrip(states map[int32]StateBytecode, pool []string, ch *vgCharacter) ([]byte, *vgLowerStats, []string, int, error) {
+	lifted, err := vgLiftCharacter(ch)
+	if err != nil {
+		return nil, nil, nil, 0, fmt.Errorf("lift: %w", err)
+	}
+	js, err := json.Marshal(lifted)
+	if err != nil {
+		return nil, nil, nil, 0, fmt.Errorf("ir json: %w", err)
+	}
+	irc := &ir.Character{}
+	if err := json.Unmarshal(js, irc); err != nil {
+		return nil, nil, nil, 0, fmt.Errorf("ir json: %w", err)
+	}
+	l := newVgLowerer(pool)
+	low, err := l.character(irc)
+	if err != nil {
+		return js, l.st, nil, 0, fmt.Errorf("lower: %w", err)
+	}
+	low.StringPool = ch.StringPool
+	diffs, n := vgRoundTrip(states, pool, low)
+	return js, l.st, diffs, n, nil
+}
+
+func (st *vgLowerStats) String() string {
+	var ops []string
+	for k, n := range st.OpByProvenance {
+		ops = append(ops, fmt.Sprintf("%s %d", k, n))
+	}
+	sort.Strings(ops)
+	return fmt.Sprintf("ir: nodes=%d triggers=%d; from provenance: trigger opcodes %d (%s), literal widths %d, NaN bits %d, "+
+		"controller run types %d, unlettered state fields %d", st.Nodes, st.Triggers, len(ops), strings.Join(ops, ", "),
+		st.Widths, st.Bits, st.CtrlByRunType, st.Unlettered)
+}

@@ -162,8 +162,8 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | P2Life | life | int |  |  |  |
 | LifeMax | lifemax | int |  |  |  |
 | Lose | ex_lose | bool |  |  |  |
-| ko | ex_loseko | bool |  |  |  |
-| time | ex_losetime | bool |  |  |  |
+| LoseKO | ex_loseko | bool |  |  |  |
+| LoseTime | ex_losetime | bool |  |  |  |
 | MatchNo | ex_matchno | int |  |  |  |
 | MatchOver | ex_matchover | bool |  |  |  |
 | MoveContact | movecontact | int |  |  |  |
@@ -207,7 +207,7 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | P2StateNo | stateno | int |  |  |  |
 | StateType | ex_prevstatetype, statetype | bool |  |  |  |
 | P2StateType | ex_prevstatetype, statetype | bool |  |  |  |
-| StageVar | const_stagevar_bound_screenleft, const_stagevar_bound_screenright, const_stag... | bool, float, int |  |  |  |
+| StageVar | one per argument | bool, float, int | bound.screenleft, bound.screenright, camera.autocenter, camera.boundhigh, camera.boundleft, camera.boundlow, camera.boundright, camera.cuthigh, camera.cutlow, camera.floortension, camera.lowestcap, camera.startzoom, camera.tension, camera.tensionhigh, camera.tensionlow, camera.tensionvel, camera.verticalfollow, camera.yscrollspeed, camera.ytension.enable, camera.zoomin, camera.zoomindelay, camera.zoominspeed, camera.zoomout, camera.zoomoutspeed, info.ikemenversion.major, info.ikemenversion.minor, info.ikemenversion.patch, info.mugenversion.major, info.mugenversion.minor, playerinfo.botbound, playerinfo.leftbound, playerinfo.p1facing, playerinfo.p1startx, playerinfo.p1starty, playerinfo.p1startz, playerinfo.p2facing, playerinfo.p2startx, playerinfo.p2starty, playerinfo.p2startz, playerinfo.rightbound, playerinfo.topbound, reflection.color.b, reflection.color.g, reflection.color.r, reflection.fade.range.begin, reflection.fade.range.end, reflection.intensity, reflection.offset.x, reflection.offset.y, reflection.xshear, reflection.ydelta, reflection.yscale, scaling.botscale, scaling.botz, scaling.topscale, scaling.topz, shadow.color.b, shadow.color.g, shadow.color.r, shadow.fade.range.begin, shadow.fade.range.end, shadow.intensity, shadow.offset.x, shadow.offset.y, shadow.xshear, shadow.ydelta, shadow.yscale, stageinfo.autoturn, stageinfo.localcoord.x, stageinfo.localcoord.y, stageinfo.resetbg, stageinfo.xscale, stageinfo.yscale, stageinfo.zoffset, stageinfo.zoffsetlink |  |  |
 | TeamMode | teammode | bool | tag |  |  |
 | TeamSide | teamside | int |  |  |  |
 | TicksPerSecond | ex_tickspersecond | int |  |  |  |
@@ -216,9 +216,9 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | UniqHitCount | uniqhitcount | int |  |  |  |
 | Vel | one per argument | float | z |  |  |
 | Win | ex_win | bool |  |  |  |
-| ko | ex_winko | bool |  |  |  |
-| time | ex_wintime | bool |  |  |  |
-| perfect | ex_winperfect | bool |  |  |  |
+| WinKO | ex_winko | bool |  |  |  |
+| WinTime | ex_wintime | bool |  |  |  |
+| WinPerfect | ex_winperfect | bool |  |  |  |
 | AnimElem | animelemtime | int, undefined |  |  |  |
 | TimeMod | time | int |  |  |  |
 | P2Dist | one per argument | float, undefined | z |  |  |
@@ -484,6 +484,84 @@ The type of each keyword argument of MUGEN's triggers that take one. *MUGEN's* m
 | Pos | z | float |  |
 | ScreenPos | x | float | yes |
 | ScreenPos | y | float | yes |
+| StageVar | bound.screenleft | int |  |
+| StageVar | bound.screenright | int |  |
+| StageVar | camera.autocenter | bool |  |
+| StageVar | camera.boundhigh | int |  |
+| StageVar | camera.boundleft | int |  |
+| StageVar | camera.boundlow | int |  |
+| StageVar | camera.boundright | int |  |
+| StageVar | camera.cuthigh | int |  |
+| StageVar | camera.cutlow | int |  |
+| StageVar | camera.floortension | int |  |
+| StageVar | camera.lowestcap | bool |  |
+| StageVar | camera.startzoom | float |  |
+| StageVar | camera.tension | int |  |
+| StageVar | camera.tensionhigh | int |  |
+| StageVar | camera.tensionlow | int |  |
+| StageVar | camera.tensionvel | float |  |
+| StageVar | camera.verticalfollow | float |  |
+| StageVar | camera.yscrollspeed | float |  |
+| StageVar | camera.ytension.enable | bool |  |
+| StageVar | camera.zoomin | float |  |
+| StageVar | camera.zoomindelay | float |  |
+| StageVar | camera.zoominspeed | float |  |
+| StageVar | camera.zoomout | float |  |
+| StageVar | camera.zoomoutspeed | float |  |
+| StageVar | info.author | bool | yes |
+| StageVar | info.displayname | bool | yes |
+| StageVar | info.ikemenversion.major | int |  |
+| StageVar | info.ikemenversion.minor | int |  |
+| StageVar | info.ikemenversion.patch | int |  |
+| StageVar | info.mugenversion.major | int |  |
+| StageVar | info.mugenversion.minor | int |  |
+| StageVar | info.name | bool | yes |
+| StageVar | playerinfo.botbound | float |  |
+| StageVar | playerinfo.leftbound | float |  |
+| StageVar | playerinfo.p1facing | int |  |
+| StageVar | playerinfo.p1startx | int |  |
+| StageVar | playerinfo.p1starty | int |  |
+| StageVar | playerinfo.p1startz | int |  |
+| StageVar | playerinfo.p2facing | int |  |
+| StageVar | playerinfo.p2startx | int |  |
+| StageVar | playerinfo.p2starty | int |  |
+| StageVar | playerinfo.p2startz | int |  |
+| StageVar | playerinfo.rightbound | float |  |
+| StageVar | playerinfo.topbound | float |  |
+| StageVar | reflection.color.b | int |  |
+| StageVar | reflection.color.g | int |  |
+| StageVar | reflection.color.r | int |  |
+| StageVar | reflection.fade.range.begin | int |  |
+| StageVar | reflection.fade.range.end | int |  |
+| StageVar | reflection.intensity | int |  |
+| StageVar | reflection.offset.x | float |  |
+| StageVar | reflection.offset.y | float |  |
+| StageVar | reflection.xshear | float |  |
+| StageVar | reflection.ydelta | float |  |
+| StageVar | reflection.yscale | float |  |
+| StageVar | scaling.botscale | float |  |
+| StageVar | scaling.botz | float |  |
+| StageVar | scaling.topscale | float |  |
+| StageVar | scaling.topz | float |  |
+| StageVar | shadow.color.b | int |  |
+| StageVar | shadow.color.g | int |  |
+| StageVar | shadow.color.r | int |  |
+| StageVar | shadow.fade.range.begin | int |  |
+| StageVar | shadow.fade.range.end | int |  |
+| StageVar | shadow.intensity | int |  |
+| StageVar | shadow.offset.x | float |  |
+| StageVar | shadow.offset.y | float |  |
+| StageVar | shadow.xshear | float |  |
+| StageVar | shadow.ydelta | float |  |
+| StageVar | shadow.yscale | float |  |
+| StageVar | stageinfo.autoturn | bool |  |
+| StageVar | stageinfo.localcoord.x | int |  |
+| StageVar | stageinfo.localcoord.y | int |  |
+| StageVar | stageinfo.resetbg | bool |  |
+| StageVar | stageinfo.xscale | float |  |
+| StageVar | stageinfo.yscale | float |  |
+| StageVar | stageinfo.zoffset | int |  |
+| StageVar | stageinfo.zoffsetlink | int |  |
 | TeamMode | simul |  | yes |
 | TeamMode | single |  | yes |
 | TeamMode | tag |  |  |

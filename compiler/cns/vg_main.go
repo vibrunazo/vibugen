@@ -12,6 +12,8 @@ import (
 	"os"
 	"sort"
 	"strings"
+
+	"vibugen/compiler/ir"
 )
 
 var vgUsed = map[string]int{} // opcode name -> how many times the lifter met it
@@ -23,6 +25,8 @@ func main() {
 	opcodes := flag.Bool("opcodes", false, "list the opcodes the character uses")
 	mutate := flag.Bool("mutate", false, "check the round trip: break each tree and controller in turn and count what it catches")
 	selfcheck := flag.Bool("selfcheck", false, "check the generated tables and exit")
+	irPath := flag.String("ir", "", "write the character's IR (vibugen/compiler/ir) here as JSON")
+	irMutate := flag.Bool("irmutate", false, "check the IR's round trip: change one name, kind or form at a time and count what the bytes catch")
 	flag.Parse()
 	vgInitParams()
 	if *selfcheck {
@@ -30,7 +34,7 @@ func main() {
 		return
 	}
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: vibugen-cns [-out char.json] [-text char.txt] [-assets dir] [-mutate] <char.def>")
+		fmt.Fprintln(os.Stderr, "usage: vibugen-cns [-out char.json] [-ir char.ir.json] [-text char.txt] [-assets dir] [-mutate] <char.def>")
 		os.Exit(2)
 	}
 	def := flag.Arg(0)
@@ -41,6 +45,12 @@ func main() {
 	}
 	if *outPath != "" {
 		if err := os.WriteFile(*outPath, r.JSON, 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "write:", err)
+			os.Exit(1)
+		}
+	}
+	if *irPath != "" && r.IR != nil {
+		if err := os.WriteFile(*irPath, r.IR, 0o644); err != nil {
 			fmt.Fprintln(os.Stderr, "write:", err)
 			os.Exit(1)
 		}
@@ -65,6 +75,18 @@ func main() {
 		}
 		fmt.Println("  " + d)
 	}
+	if r.IRErr != nil {
+		fmt.Println("ir: " + r.IRErr.Error())
+	} else {
+		fmt.Printf("%s; bytes_compared=%d differences=%d\n", r.IRStats, r.IRCompared, len(r.IRDiffs))
+		for k, d := range r.IRDiffs {
+			if k == 20 {
+				fmt.Printf("  ... %d more\n", len(r.IRDiffs)-k)
+				break
+			}
+			fmt.Println("  ir: " + d)
+		}
+	}
 	if *opcodes {
 		var names []string
 		for n := range vgUsed {
@@ -76,12 +98,28 @@ func main() {
 		}
 	}
 	missed := 0
-	if *mutate {
-		if missed = vgPrintTally(r.Tally); missed > 0 {
-			fmt.Printf("mutations missed: %d\n", missed)
+	if *irMutate && r.IRErr == nil {
+		var irc ir.Character
+		if err := json.Unmarshal(r.IR, &irc); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		pool := make([]string, len(r.Character.StringPool))
+		for i, s := range r.Character.StringPool {
+			pool[i] = string(s)
+		}
+		if m := vgPrintIRTally(vgIRMutate(&irc, pool)); m > 0 {
+			fmt.Printf("ir mutations missed: %d\n", m)
+			missed += m
 		}
 	}
-	if len(r.Diffs) > 0 || missed > 0 {
+	if *mutate {
+		if m := vgPrintTally(r.Tally); m > 0 {
+			missed += m
+			fmt.Printf("mutations missed: %d\n", m)
+		}
+	}
+	if len(r.Diffs) > 0 || missed > 0 || r.IRErr != nil || len(r.IRDiffs) > 0 {
 		os.Exit(1)
 	}
 }
@@ -94,6 +132,12 @@ type vgResult struct {
 	Diffs     []string
 	Compared  int
 	Tally     map[string]*vgTally // with mutate
+	// The IR's round trip: its JSON, what lowering took from provenance, and the differences from the compiled bytes.
+	IR         []byte
+	IRStats    *vgLowerStats
+	IRDiffs    []string
+	IRCompared int
+	IRErr      error
 }
 
 // vgRun compiles one character with IKEMEN GO's compiler, decodes it and checks the decode by encoding
@@ -129,6 +173,7 @@ func vgRun(def string, mutate bool) (*vgResult, error) {
 	}
 	r.Character = &back
 	r.Diffs, r.Compared = vgRoundTrip(states, pool, &back)
+	r.IR, r.IRStats, r.IRDiffs, r.IRCompared, r.IRErr = vgIRRoundTrip(states, pool, &back)
 	if mutate {
 		r.Tally = vgMutate(states, pool, &back)
 	}

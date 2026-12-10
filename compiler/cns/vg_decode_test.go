@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"vibugen/compiler/ir"
 )
 
 // IKEMEN GO's compiler keeps global state, so each character is compiled in a child process: the test
@@ -20,7 +22,23 @@ func TestMain(m *testing.M) {
 			os.Stderr.WriteString(err.Error() + "\n")
 			os.Exit(3)
 		}
-		out, _ := json.Marshal(vgChildOut{Character: r.Character, Stats: r.Stats, Diffs: r.Diffs, Compared: r.Compared, Tally: r.Tally})
+		c := vgChildOut{Character: r.Character, Stats: r.Stats, Diffs: r.Diffs, Compared: r.Compared, Tally: r.Tally,
+			IRDiffs: r.IRDiffs, IRCompared: r.IRCompared, IRStats: r.IRStats}
+		if r.IRErr != nil {
+			c.IRErr = r.IRErr.Error()
+		} else {
+			var irc ir.Character
+			if err := json.Unmarshal(r.IR, &irc); err != nil {
+				os.Stderr.WriteString(err.Error() + "\n")
+				os.Exit(3)
+			}
+			pool := make([]string, len(r.Character.StringPool))
+			for i, x := range r.Character.StringPool {
+				pool[i] = string(x)
+			}
+			c.IRTally = vgIRMutate(&irc, pool)
+		}
+		out, _ := json.Marshal(c)
 		os.Stdout.Write(out)
 		os.Exit(0)
 	}
@@ -29,11 +47,16 @@ func TestMain(m *testing.M) {
 }
 
 type vgChildOut struct {
-	Character *vgCharacter
-	Stats     vgStats
-	Diffs     []string
-	Compared  int
-	Tally     map[string]*vgTally
+	Character  *vgCharacter
+	Stats      vgStats
+	Diffs      []string
+	Compared   int
+	Tally      map[string]*vgTally
+	IRDiffs    []string
+	IRCompared int
+	IRErr      string
+	IRStats    *vgLowerStats
+	IRTally    map[string]*vgIRTally
 }
 
 // vgCompile runs the decoder on one character from testdata, which holds the stand-in data/common1.cns.
@@ -66,6 +89,27 @@ func vgCompile(t *testing.T, def string) *vgChildOut {
 		if n.Caught != n.Applied {
 			t.Errorf("mutation %q: %d of %d caught", kind, n.Caught, n.Applied)
 		}
+	}
+	// the IR: the same bytes from its names alone, and every change to what it says caught
+	if r.IRErr != "" {
+		t.Errorf("ir: %s", r.IRErr)
+	}
+	for _, d := range r.IRDiffs {
+		t.Errorf("ir round trip: %s", d)
+	}
+	if r.IRCompared != r.Compared {
+		t.Errorf("ir compared %d bytes, the decoder %d", r.IRCompared, r.Compared)
+	}
+	if st := r.IRStats; st != nil && (len(st.OpByProvenance) > 0 || st.Widths+st.Bits+st.CtrlByRunType+st.Unlettered > 0) {
+		t.Errorf("ir lowering took from provenance: %s", st)
+	}
+	for kind, n := range r.IRTally {
+		if n.Caught != n.Tried || n.Tried == 0 {
+			t.Errorf("ir mutation %q: %d of %d caught", kind, n.Caught, n.Tried)
+		}
+	}
+	if len(r.IRTally) == 0 && r.IRErr == "" {
+		t.Errorf("no ir mutations tried")
 	}
 	return &r
 }
