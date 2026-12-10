@@ -2143,3 +2143,17 @@ trigger1 = 1
 ignorehitpause = 1
 fv = 1132
 value = enemy, const(vg.own)
+
+[State -2, movement.jump.changeanim.threshold]
+type = VarSet
+trigger1 = 1
+ignorehitpause = 1
+fv = 233
+value = const(movement.jump.changeanim.threshold)
+
+[State -2, enemy, movement.jump.changeanim.threshold]
+type = VarSet
+trigger1 = 1
+ignorehitpause = 1
+fv = 1133
+value = enemy, const(movement.jump.changeanim.threshold)

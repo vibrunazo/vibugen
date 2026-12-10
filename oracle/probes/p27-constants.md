@@ -9,8 +9,8 @@ its enemy.
 
 `tests/synthetic-fixtures/vgconst`, written by `compiler/cns/vg_constants_test.go` (`VG_WRITE_FIXTURE=1 go test -run
 TestConstFixture`; `TestConstFixture` checks the committed files are what it writes). Its `reader.st` holds one
-`[Statedef -2]`: every tick, for each of the 136 character constants of `vgCharConsts` and 17 keys of the constants
-table (the engine's 15 defaults and two of the fixture's own), it stores `const(name)` in `var(100 + k)` for an int and
+`[Statedef -2]`: every tick, for each of the 136 character constants of `vgCharConsts` and 18 names of the constants
+table (the engine's 15 defaults, two of the fixture's own, and `movement.jump.changeanim.threshold`), it stores `const(name)` in `var(100 + k)` for an int and
 `fvar(100 + k)` for a float, and `enemy, const(name)` at `1000 + k`. `vgconst.vars` is the `-vgvars` list of all of
 them. The defs differ in their cns file, their localcoord and their version:
 
@@ -51,6 +51,13 @@ case):
    opcode of its own compiles to a run-time lookup in the owner's table (`OC_const_constants`), so `enemy, const(name)`
    reads the enemy's table.
 
+Added after the first run, when `TestConstAudit` found that MUGEN's `const(movement.jump.changeanim.threshold)` is no
+character constant (read before the second run):
+
+7. **`const(movement.jump.changeanim.threshold)` reads the table, not `[Movement]`:** `Char.load` reads no
+   `jump.changeanim.threshold` and `const()` has no case for it, so `vgconst`, which writes it in `[Movement]`, reads 0
+   (`docs/ikemen-vs-mugen.md`).
+
 ## How it is run
 
 ```bash
@@ -68,11 +75,11 @@ enough for a float32).
 
 ## Result
 
-*Run* on stock IKEMEN GO v1.0.0 under the pin (pin `abaf326a91e4d019`), 70 frames each, every tick recorded: the last
+*Run* on stock IKEMEN GO v1.0.0 under the pin (pin `56b9a4046be1747e`), 70 frames each, every tick recorded: the last
 `V` line of each slot (0 is P1, 1 is P2) compared with the IR of each side compiled under the run folder.
 
-- **Every expectation held: 1,836 of 1,836 values equal, floats bit for bit**: 3 matches, 2 sides, 136 constants and
-  17 table keys, each read by the character itself and by its enemy.
+- **Every expectation held: 1,848 of 1,848 values equal, floats bit for bit**: 3 matches, 2 sides, 136 constants and
+  18 table names, each read by the character itself and by its enemy.
 - 1 and 2: own reads equal the IR exactly, `vgconst-empty640`'s scaled defaults twice `vgconst-empty`'s, written
   values as written (`full.cns`'s `air.back = -.5` reads -0.5, `attack = 101.9` reads 101).
 - 3: `velocity.runjump.fwd.x` and `velocity.airjump.back.x` read `full.cns`'s jump velocities.
@@ -82,6 +89,7 @@ enough for a float32).
 - 6: `vgconst` reads `vg.pin.common` 7 and `default.attack.lifetopowermul` 0.25, every side reads
   `default.legacygamedistancespec` 1 (the release's `common.const`), and a name the table lacks (`vg.own` on the
   empty sides) reads 0, its enemy's table included.
+- 7: `vgconst` reads `movement.jump.changeanim.threshold` 0 though its `[Movement]` writes 5.
 
 Not reached by the fixture: 260 keys the table holds under the pin (of 275 for a character with no `[Constants]`), all
 from the release's `common.const` (IKEMEN GO's own `anim*`, `state*`, `fx*`, `msg*`, `bit*` and `tag*` numbers, and

@@ -24,7 +24,10 @@ var vgConstTableKeys = []string{"default.attack.lifetopowermul", "super.attack.l
 	"default.lifetoguardpointsmul", "super.lifetoguardpointsmul", "default.lifetodizzypointsmul",
 	"super.lifetodizzypointsmul", "default.lifetoredlifemul", "super.lifetoredlifemul",
 	"default.legacygamedistancespec", "default.legacyfallyvelyaccel", "input.pauseonhitpause",
-	"input.fbflipenemydistance", "vg.pin.common", "vg.own"}
+	"input.fbflipenemydistance", "vg.pin.common", "vg.own",
+	// MUGEN documents it as [Movement]'s jump.changeanim.threshold; IKEMEN GO has no field for it, so const() looks it
+	// up in the table
+	"movement.jump.changeanim.threshold"}
 
 // vgConstRow is one value the reader stores every tick: const(name) of the character itself at index Own, and of its
 // enemy at index Enemy, in var() for an int and fvar() for a float.
@@ -142,6 +145,7 @@ down.bounce.yaccel = .41
 down.bounce.groundlevel = 13
 down.friction.threshold = .06
 down.gethit.offset = 2, 3
+jump.changeanim.threshold = 5
 
 [Constants]
 vg.pin.common = 7
@@ -466,4 +470,36 @@ func TestConstantsAgainstOracle(t *testing.T) {
 		}
 	}
 	t.Logf("constants compared with IKEMEN GO's run: %d", checked)
+}
+
+// TestConstAudit: every const() opcode is a character constant (vgCharConsts, from run_const) or one of the kinds
+// listed here, which read something else; and every const() name MUGEN documents is a character constant or a table
+// lookup listed here. A character constant run_const reads in a way charConsts does not take (as TeamMode's flag was
+// missed by the first trigger audit) fails here.
+func TestConstAudit(t *testing.T) {
+	notChar := map[string]string{
+		"const_constants": "the constants table (Constants.Table)", "const_stage_constants": "the stage's",
+		"const_gameoption": "the game's options", "const_motifvar": "the motif's",
+		"const_name": "the character's name, a string", "const_displayname": "the character's name, a string",
+		"const_authorname": "the author's name, a string",
+	}
+	tableOnly := map[string]string{
+		"movement.jump.changeanim.threshold": "no field in IKEMEN GO: const() looks it up in the table (docs/ikemen-vs-mugen.md)",
+	}
+	have := map[string]bool{}
+	for _, c := range vgCharConsts {
+		have[c.name] = true
+	}
+	for op, n := range vgTrigNames {
+		if !strings.HasPrefix(op, "const_") || have[n.arg] || notChar[op] != "" ||
+			strings.HasPrefix(op, "const_stagevar_") || regexp.MustCompile(`^const_p[2-8]name$`).MatchString(op) {
+			continue
+		}
+		t.Errorf("%s (const(%s)) is neither a character constant nor a known other kind", op, n.arg)
+	}
+	for _, a := range vgMugenTrigs["Const"] {
+		if !have[a] && tableOnly[a] == "" {
+			t.Errorf("MUGEN's const(%s) is not a character constant", a)
+		}
+	}
 }

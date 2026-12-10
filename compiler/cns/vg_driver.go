@@ -37,6 +37,8 @@ type vgEngine struct {
 	Config string // the configuration file layered over IKEMEN GO's defaults
 	Hashes string // a SHA-256 list every common file in the engine's folder must match; empty for no check
 	Motif  string // [Config] Motif, as configured
+	// [Config] Language: a cns section named with its prefix ("en.data") is read as the section (Char.load)
+	Language string
 	// [Common], in the engine's order, the overlay's removals made
 	States, Cmd, Const, Air, Fx []string
 	// the overlay
@@ -193,6 +195,9 @@ func vgEngineFrom(ini map[string]map[string]string) *vgEngine {
 	for k, v := range ini["config"] {
 		if strings.EqualFold(k, "motif") && (e.Motif == "" || k != "Motif") {
 			e.Motif = v
+		}
+		if strings.EqualFold(k, "language") && (e.Language == "" || k != "Language") {
+			e.Language = v
 		}
 	}
 	common := map[string]string{}

@@ -403,8 +403,9 @@ the compiler leaves it. The IR holds what the engine reads, and nothing it deriv
   The IKEMEN-only keys, `|` and a charge after `/` are marked `ikemen_only`.
 - **Times:** `time`, `buffer.time` (at least 1) and IKEMEN GO's `steptime` (the time, unless written), and IKEMEN GO's
   settings `autogreater`, `buffer.hitpause`, `buffer.pauseend` and `buffer.shared`. A command that does not write
-  them has the `[Defaults]` section's, or IKEMEN GO's own: 15, 1, the time, and on for all four. The IR does not say
-  which were written: the line patch does not record a command file's keys.
+  them has the `[Defaults]` section's, or IKEMEN GO's own: 15, 1, the time, and on for all four. Which were written
+  is in the command's source lines, and the `[Defaults]` that gave the rest is in the character's `CommandSettings`
+  (section 12).
 
 What the compiler has already done, and the IR shows as done:
 

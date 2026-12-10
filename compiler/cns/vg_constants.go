@@ -63,7 +63,7 @@ func vgLoadConstants(def string, c *Char, e *vgEngine) (map[string]float32, erro
 			return err
 		}
 		lines, lnidx := SplitAndTrim(str, "\n"), 0
-		langPrefix := sys.cfg.Config.Language + "."
+		langPrefix := e.Language + "."
 		for lnidx < len(lines) {
 			is, name, _ := ReadIniSection(lines, &lnidx)
 			// a section's language prefix is dropped, as Char.load drops it

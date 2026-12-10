@@ -334,6 +334,7 @@ func TestDriverLayeringAgainstOracle(t *testing.T) {
 	}{
 		{"Motif", ours.Motif, engine.Motif}, {"States", ours.States, engine.States}, {"Cmd", ours.Cmd, engine.Cmd},
 		{"Const", ours.Const, engine.Const}, {"Air", ours.Air, engine.Air}, {"Fx", ours.Fx, engine.Fx},
+		{"Language", ours.Language, engine.Language},
 	} {
 		if !reflect.DeepEqual(f.got, f.want) {
 			t.Errorf("%s: the driver reads %q, the engine wrote %q", f.name, f.got, f.want)

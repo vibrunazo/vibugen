@@ -70,3 +70,14 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   blank entry is read as no entry, so the button keeps its own mapping and can be pressed. Run in the cut compiler
   (`vg_commands_test.go`, `TestMugenCommandRemap`: `c =` leaves `c` as `c`) and in the engine (probe 14: a command
   on `c`, with `c =` in `[Remap]`, is true on the tick `c` is pressed).
+
+## const(movement.jump.changeanim.threshold) reads the constants table, not [Movement]
+
+- **Elecbyte** (`docs/trigger.html`, Const): `movement.jump.changeanim.threshold` "returns value of the
+  `jump.changeanim.threshold` parameter" of `[Movement]`.
+- **IKEMEN GO:** `Char.load` reads no `jump.changeanim.threshold` and `CharMovement` has no field for it, and
+  `const()` has no case for the name, so it compiles to a lookup in the character's constants table
+  (`OC_const_constants`): 0, unless the configuration's common constant files or the character's `[Constants]` set
+  that name. Read in source (`char.go`, `compiler.go`), and run in probe 27: the fixture `vgconst` writes
+  `jump.changeanim.threshold = 5` in `[Movement]` and reads 0.
+

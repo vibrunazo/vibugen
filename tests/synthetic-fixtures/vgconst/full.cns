@@ -84,6 +84,7 @@ down.bounce.yaccel = .41
 down.bounce.groundlevel = 13
 down.friction.threshold = .06
 down.gethit.offset = 2, 3
+jump.changeanim.threshold = 5
 
 [Constants]
 vg.pin.common = 7

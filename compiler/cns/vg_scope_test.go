@@ -58,6 +58,7 @@ func TestScope(t *testing.T) {
 		{"cmdkey:d", "out", "vgscope.cmd", lineOf("vgscope.cmd", "d = d")},
 		{"cmdkey:w", "out", "vgscope.cmd", lineOf("vgscope.cmd", "y = w")},
 		{"cmdset:steptime", "out", "vgscope.cmd", lineOf("vgscope.cmd", "command.steptime = 2")},
+		{"cmdkey:m", "out", "vgscope.cmd", lineOf("vgscope.cmd", "m = a")},
 	}
 	tag := false
 	for _, c := range r.Character.Commands {
