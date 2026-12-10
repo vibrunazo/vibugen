@@ -92,6 +92,21 @@ func set_pos_x(x: float) -> void:
 		pos.x = x
 
 
+# Char.setPosY (char.go 7485-7491), with all false
+func set_pos_y(y: float) -> void:
+	pos.y = y
+
+
+# Char.setPosZ (char.go 7493-7507), with all false: z is in the enemy-near lists too
+func set_pos_z(z: float) -> void:
+	if pos.z != z:
+		if player_type:
+			world.enemy_near_changed = true
+		else:
+			Unported.stop("setPosZ: a helper's enemy-near list")
+		pos.z = z
+
+
 # Char.posUpdate (char.go 9793-9867), for the entities step 3 runs: unbound, not hit off the ground, without PosFreeze,
 # with no corner push (no MoveHitVar has a corner-push velocity before hits are ported: checkCornerPush gives 0 and
 # 1), and in physics N. Any other physics stops the run.
@@ -99,7 +114,7 @@ func pos_update() -> void:
 	var push_dist := 0.0
 	old_pos = pos # every axis unbound: oldPos and interPos take pos
 	set_pos_x(Support.f32(Support.f32(old_pos.x + Support.f32(vel.x * facing)) + push_dist))
-	pos.y = old_pos.y + vel.y
-	pos.z = old_pos.z + vel.z
+	set_pos_y(Support.f32(old_pos.y + vel.y))
+	set_pos_z(Support.f32(old_pos.z + vel.z))
 	if physics != "N":
 		Unported.stop("posUpdate: physics " + physics)

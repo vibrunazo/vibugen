@@ -26,7 +26,12 @@ type cgiVersions struct {
 }
 
 type System struct {
-	cgi [2]cgiVersions
+	cgi        [2]cgiVersions
+	charList   CharList
+	chars      [][]*Char
+	supertime  int32
+	xmin, xmax float32
+	gameWidth  int32
 }
 
 var sys System

@@ -2,7 +2,7 @@
 # through one port's adapter and writes one result line per case, in the oracle's own format, so the oracle compares
 # them bit for bit.
 #
-#   godot --headless --path runtimes/godot -s harness/runner.gd -- <adapter.gd> ops <cases> <results>
+#   godot --headless --path runtimes/godot -s harness/runner.gd -- <adapter.gd> <ops|char> <cases> <results>
 extends SceneTree
 
 const S := preload("res://vibugen_runtime/core/support.gd")
@@ -17,6 +17,9 @@ func _init() -> void:
 	out.resize(lines.size())
 	var t0 := Time.get_ticks_usec()
 	for i in lines.size():
+		if kind == "char":
+			out[i] = adapter.run_case(JSON.parse_string(lines[i]))
+			continue
 		var f := lines[i].split(" ")
 		var vals := []
 		for k in range(1, f.size() - 1):

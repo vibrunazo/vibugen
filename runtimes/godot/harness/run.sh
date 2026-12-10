@@ -2,9 +2,10 @@
 # The differential harness: IKEMEN GO's own functions write the cases and their results, the runtime's port runs the
 # same cases in headless Godot, and the oracle compares the two bit for bit.
 #
-#   runtimes/godot/harness/run.sh <work folder> [ops|math]
+#   runtimes/godot/harness/run.sh <work folder> [ops|char|math]
 #
-# ops, the default: IKEMEN GO's operators against core/value.gd. math: Godot's math functions and support.gd's Go
+# ops, the default: IKEMEN GO's operators against core/value.gd. char: its Char.posUpdate, Char.enemy,
+# Char.isEnemyOf and CharList.updateRunOrder against the runtime's. math: Godot's math functions and support.gd's Go
 # sine and cosine against Go's math package, on 10 million arguments. Needs Go (cgo off) and Godot 4.7 as `godot` on
 # PATH or in GODOT. Exits non-zero when a result differs.
 set -euo pipefail
@@ -20,11 +21,16 @@ case "$KIND" in
     "$GODOT" --headless --path "$(win "$PROJECT")" -s harness/runner.gd -- res://harness/value_adapter.gd ops \
       "$(win "$WORK/ops.cases")" "$(win "$WORK/ops.results")" < /dev/null 2> "$WORK/ops.log" | grep "cases in"
     "$WORK/oracle" -compare "$(win "$WORK/ops.expected")" "$(win "$WORK/ops.results")" ;;
+  char)
+    "$WORK/oracle" -gen "$(win "$WORK")"
+    "$GODOT" --headless --path "$(win "$PROJECT")" -s harness/runner.gd -- res://harness/char_adapter.gd char \
+      "$(win "$WORK/char.cases")" "$(win "$WORK/char.results")" < /dev/null 2> "$WORK/char.log" | grep "cases in"
+    "$WORK/oracle" -compare "$(win "$WORK/char.expected")" "$(win "$WORK/char.results")" ;;
   math)
     "$WORK/oracle" -math "$(win "$WORK")"
     "$GODOT" --headless --path "$(win "$PROJECT")" -s harness/mathcheck.gd -- "$(win "$WORK")" < /dev/null \
       2> "$WORK/math.log" ;;
   *)
-    echo "kind: ops or math" >&2
+    echo "kind: ops, char or math" >&2
     exit 2 ;;
 esac
