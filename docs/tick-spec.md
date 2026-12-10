@@ -217,7 +217,7 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
 **What to compare.** The Godot runtime's positions are compared with `W`'s world x and y from the headless build.
 `E`'s camera-relative x is used only for the check that a headless trace equals stock's (`oracle/README.md`).
 
-## 10. A hit [run: probes 18 and 19]
+## 10. A hit [run: probes 18, 19 and 22]
 
 - **It lands in the collision pass** (`globalCollision`), after every character's turn and the projectiles' update,
   on the first tick the attack's box overlaps the target's: a HitDef active from a state's first tick hits on that
@@ -233,6 +233,13 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   (`hpfix`) is for `mugenversion` 1.x and IKEMEN GO characters; a WinMUGEN character's is `pausetime[0]` [read:
   char.go 13544]. A projectile's hit does not pause its owner [run: probe 19]; the projectile's own hitpause is
   `pausetime[0]`, 1 less for a WinMUGEN owner [read: char.go 13822].
+- **Two projectiles whose boxes overlap trade** in the same collision pass, on the first tick their `Clsn2` boxes
+  overlap: at equal priority each loses a hit, and one left with none is cancelled, with no hitpause; it has no `P`
+  line from that tick and is out of the engine's list by the next [run: probe 22; read: char.go `tradeDetection`,
+  `cancelHits`].
+- **A projectile leaves at the screen's edge.** One whose x, before its update moves it, is past the screen's edge
+  plus its `edgebound` (40 by default) is removed in that update and is out of the list on the same tick: its last
+  `P` line is the tick before [run: probe 22, x 204 against 160 + 40; read: char.go `Projectile.update`].
 - **Damage and power arrive in the next turn.** The target takes its held damage in its turn, being in move type H;
   both sides' power rises in their turns, by the HitDef's `getpower` and `givepower`, by default the damage times the
   configuration's `Default.Attack.LifeToPowerMul` (0.7) and `Default.GetHit.LifeToPowerMul` (0.6), as an integer
@@ -246,7 +253,7 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
 
 - Inside hit detection: the order of checks between two characters, guard and hit priority, juggling, two hits on
   one tick. To be read before the runtime's hit resolution, with fixtures.
-- Projectile and explod updates in detail: a projectile cancelled by another, one that leaves the screen, a
-  projectile in its hitpause (probe 19, open); bindings.
+- Projectile and explod updates in detail beyond probes 19 and 22: priorities above 1, several hits, `stagebound`
+  and `heightbound`; explod bindings.
 - The camera's movement.
 - Helpers of type player and `keyctrl` beyond the conditions above.

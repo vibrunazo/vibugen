@@ -70,4 +70,5 @@ The prediction as written held; only stock's trace could not show it.
 
 **Open, for a fixture that can show them** (this one fires one projectile, at a target it hits, so it cannot without
 changing what this run is): the tick a projectile cancelled by another stops having `P` lines, and the tick one that
-leaves the screen does. The rule they would test is in `docs/tick-spec.md` section 9.
+leaves the screen does. The rule they would test is in `docs/tick-spec.md` section 9. Settled by probe 22
+(`p22-projectile-trade-edge.md`), which held.

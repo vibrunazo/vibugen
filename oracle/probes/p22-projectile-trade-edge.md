@@ -38,6 +38,19 @@ out of the list (probe 19's hit did the same).
    and no `J` line for it from tick A + 61.
 6. **Nobody is hit**: both players' life stays 1000.
 
-## Result
+## Result (run 2026-12-10, stock and headless)
 
-To be written after the run.
+**All six held.** Stock and the headless build gave the same `T`, `E` and `P` lines (260, 520 and 77 lines); the `J`
+lines are the headless build's.
+
+1. A is tick 140 for both players.
+2. The two projectiles 1 were at x -36 + 4k and 36 - 4k, y -40, from tick 140 to 147.
+3. On tick 148 neither has a `P` line; their `J` lines say `cancel`, hitpause 0, x -4 and 4.
+4. From tick 149 neither has a `J` line.
+5. Projectile 2's last `P` and `J` lines are on tick 200, x 204, y -150 (61 `P` lines); none from tick 201.
+6. Both players' life was 1000 on every tick.
+
+So, for `docs/tick-spec.md`: a projectile cancelled by another is cancelled in the collision pass of the tick its box
+first overlaps the other's, and is out of the engine's list by the next tick's prune; one past the screen's edge plus
+`edgebound` at the start of its update is removed and out of the list in that same tick. Neither has a `P` line from
+the tick its status leaves active.
