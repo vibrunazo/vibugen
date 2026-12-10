@@ -18,10 +18,13 @@ NOOP='^(calculateAnimationData|RollbackSession\.InitP1|RollbackSession\.InitP2|R
 rm -rf "$WORK" && mkdir -p "$WORK"
 cp "$SRC/go.mod" "$SRC/go.sum" "$WORK/"
 cp -r "$SRC/src" "$WORK/src"
-( cd "$WORK/src" && rm -f render_gles32.go font_gles32.go util_android.go util_darwin.go util_linux.go util_raw.go )
+# GOOS picks the platform (windows by default); the other platforms' util files go
+export GOOS="${GOOS:-windows}"
+( cd "$WORK/src" && rm -f render_gles32.go font_gles32.go util_android.go util_raw.go && for u in darwin linux windows; do
+    [ "$u" = "$GOOS" ] || rm -f "util_$u.go"; done )
 python "$HERE/patch.py" "$WORK/src"
 cp "$HERE"/driver/*.go "$WORK/src/"
-( cd "$HERE/shake" && go build -o "$WORK/shake.exe" . )
+( cd "$HERE/shake" && GOOS= go build -o "$WORK/shake.exe" . )
 rm -rf "$OUT" && mkdir -p "$OUT"
 # Lua reads and sets the settings of these files by reflection, so their struct fields stay even when Go never reads them.
 "$WORK/shake.exe" -dir "$WORK/src" -out "$OUT" -roots main -noopfiles "$NOOPFILES" -noop "$NOOP" \
@@ -34,8 +37,9 @@ cp "$SRC/go.mod" "$SRC/go.sum" "$OUT/"
 sed -i 's#^module .*#module vibugen/spikes/s2/headless#' "$OUT/go.mod"
 # SDL stays only as a few type and key names (input_sdl.go, system_sdl.go): a stand-in package declares them
 printf '\nreplace github.com/veandco/go-sdl2 => ../fake/go-sdl2\n' >> "$OUT/go.mod"
-( cd "$HERE/shake" && go run golang.org/x/tools/cmd/goimports -w "$OUT" ) 2>&1 | head -5
+( cd "$HERE/shake" && GOOS= go run golang.org/x/tools/cmd/goimports -w "$OUT" ) 2>&1 | head -5
 cd "$OUT"
 go mod tidy 2>&1 | grep -v '^go: \(finding\|found\|downloading\)' | head -10 || true
-go build -o headless.exe . 2>&1 | head -${ERRS:-40}
-ls -la headless.exe 2>/dev/null || echo "BUILD FAILED"
+BIN=headless; [ "$GOOS" = windows ] && BIN=headless.exe
+go build -o "$BIN" . 2>&1 | head -${ERRS:-40}
+ls -la "$BIN" 2>/dev/null || echo "BUILD FAILED"

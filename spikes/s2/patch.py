@@ -24,4 +24,12 @@ def hook(name, sig, line):
 hook('char.go', 'func (c *Char) playSound(params *PlaySndParams) {', 'vgSoundEvent(c, params)')
 hook('char.go', 'func (c *Char) hitResultCheck(getter *Char, proj *Projectile) (hitResult int32) {',
      'defer func() { vgHitEvent(c, getter, proj, hitResult) }()')
-print('patched: main() calls s2Main(); playSound and hitResultCheck report to the observer')
+# A headless run does not wait for the next frame's time: System.await skips its sleep. frameSkip, which the engine
+# then sets, only skips drawing (anim.go, font.go, script.go).
+p = os.path.join(sys.argv[1], 'system.go')
+s = io.open(p, encoding='utf-8', newline='').read().replace('\r\n', '\n')
+old = '\t\ttime.Sleep(diff)\n'
+assert s.count(old) == 1
+s = s.replace(old, '\t\t// spike S2: no sleep\n')
+io.open(p, 'w', encoding='utf-8', newline='').write(s)
+print('patched: main() calls s2Main(); playSound and hitResultCheck report to the observer; await does not sleep')

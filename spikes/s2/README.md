@@ -96,10 +96,11 @@ On probe 4 (the Flash, then the kamehameha that KOs P2), the observer saw:
 
 ## What S2 does not settle
 
-- **Speed.** The headless build still paces frames to real time (`sys.await`): a 700-frame match takes about as long
-  as on screen. Removing the wait for CI was not tried.
-- **Other platforms.** It is built and run on Windows only. A Linux build means making the cut with `GOOS=linux`,
-  which keeps `util_linux.go` instead of `util_windows.go`; not tried.
+- **Speed, done after the criteria:** `patch.py` now removes the one `time.Sleep` in `System.await`. The engine then
+  sets `frameSkip`, which only skips drawing (anim.go, font.go, script.go). Probes 1 and 4 still give stock's lines.
+  Probe 4's 700 frames take 2.5 s with `run.sh`'s set-up, against 15.9 s for stock.
+- **Other platforms:** `GOOS=linux build.sh` builds a statically linked Linux binary (ELF x86-64), keeping
+  `util_linux.go` instead of `util_windows.go`. Built, not run: there is no Linux here.
 - **Replay as the only input.** Keyboard and joystick are gone, so it plays only replays: that is what the oracle
   needs.
 - **A hit as one event.** See above.
