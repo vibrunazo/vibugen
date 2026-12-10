@@ -1,0 +1,8 @@
+; A second definition of a negative state, in a later file.
+[Statedef -2]
+
+[State -2, second file]
+type = VarSet
+trigger1 = 1
+v = 41
+value = 1

@@ -1,0 +1,11 @@
+; A synthetic character for the decoder's round trip, written for vibugen.
+; Each controller below holds one shape of IKEMEN GO's bytecode that the benchmark characters do not.
+[Info]
+name = "rt"
+displayname = "rt"
+mugenversion = 1.0
+[Files]
+cmd = rt.cmd
+cns = rt.cns
+st = rt.cns
+st1 = rt2.cns

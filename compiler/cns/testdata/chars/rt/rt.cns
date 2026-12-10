@@ -1,0 +1,116 @@
+[Statedef 200]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 1 && (var(10) := 3)
+
+[State 200, null with an assignment]
+type = Null
+trigger1 = (var(1) := 5) || 1
+
+[State 200, the six AnimElem comparisons]
+type = VarSet
+trigger1 = AnimElem = 2
+trigger2 = AnimElem = 2, >= 1
+trigger3 = AnimElem = 2, < 3
+trigger4 = AnimElem = 2, != 0
+trigger5 = AnimElem = 2, > 0
+trigger6 = AnimElem = 2, <= 4
+v = 2
+value = 1
+
+[State 200, redirect reset]
+type = VarSet
+trigger1 = enemy, abs(vel x) > 0
+trigger2 = enemy, ifelse(vel x > 0, 1, 2)
+v = 3
+value = enemy, cond(vel x > 0, 1, 2)
+
+[State 200, two arguments inside a redirect]
+type = VarSet
+trigger1 = root, helper(5, 1), life > 0
+v = 4
+value = root, target(7, 2), var(3)
+
+[State 200, assignments in two parameters]
+type = PosSet
+trigger1 = 1
+x = var(20) := 1
+y = var(21) := 2
+
+[State 200, persistent]
+type = VarAdd
+trigger1 = 1
+persistent = 3
+ignorehitpause = 1
+v = 5
+value = 1
+
+[State 200, ranges]
+type = VarSet
+trigger1 = var(1) = [2, 5]
+trigger2 = var(1) != (2, 5]
+v = 6
+value = var(1) = [2, 5)
+
+[State 200, a trigger group over 254 bytes]
+type = VarSet
+trigger1 = var(1)
+trigger1 = var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(11) + var(12) + var(13) + var(14) + var(15) + var(16) + var(17) + var(18) + var(19) + var(20) + var(21) + var(22) + var(23) + var(24) + var(25) + var(26) + var(27) + var(28) + var(29) + var(30) + var(31) + var(32) + var(33) + var(34) + var(35) + var(36) + var(37) + var(38) + var(39) + var(40) + var(41) + var(42) + var(43) + var(44) + var(45) + var(46) + var(47) + var(48) + var(49) + var(50) + var(51) + var(52) + var(53) + var(54) + var(55) + var(56) + var(57) + var(58) + var(59) + var(60) + var(61) + var(62) + var(63) + var(64) + var(65) + var(66) + var(67) + var(68) + var(69) + var(70) + var(71)
+v = 7
+value = 1
+
+[State 200, cond with long branches]
+type = VarSet
+trigger1 = cond(var(1) > 2, var(3), 4)
+v = 8
+value = cond(var(1), var(2) + var(3) + var(4) + var(5) + var(6) + var(7) + var(8) + var(9) + var(10) + var(11) + var(12) + var(13) + var(14) + var(15) + var(16) + var(17) + var(18) + var(19) + var(20) + var(21) + var(22) + var(23) + var(24) + var(25) + var(26) + var(27) + var(28) + var(29) + var(30) + var(31) + var(32) + var(33) + var(34) + var(35) + var(36) + var(37) + var(38) + var(39) + var(40) + var(41) + var(42) + var(43) + var(44) + var(45) + var(46) + var(47) + var(48) + var(49) + var(50) + var(51) + var(52) + var(53) + var(54) + var(55) + var(56) + var(57) + var(58) + var(59) + var(60) + var(61) + var(62) + var(63) + var(64) + var(65) + var(66) + var(67) + var(68) + var(69) + var(70) + var(71), fvar(2) + fvar(3) + fvar(4) + fvar(5) + fvar(6) + fvar(7) + fvar(8) + fvar(9) + fvar(10) + fvar(11) + fvar(12) + fvar(13) + fvar(14) + fvar(15) + fvar(16) + fvar(17) + fvar(18) + fvar(19) + fvar(20) + fvar(21) + fvar(22) + fvar(23) + fvar(24) + fvar(25) + fvar(26) + fvar(27) + fvar(28) + fvar(29) + fvar(30) + fvar(31) + fvar(32) + fvar(33) + fvar(34) + fvar(35) + fvar(36) + fvar(37) + fvar(38) + fvar(39) + fvar(40) + fvar(41) + fvar(42) + fvar(43) + fvar(44) + fvar(45) + fvar(46) + fvar(47) + fvar(48) + fvar(49) + fvar(50) + fvar(51) + fvar(52) + fvar(53) + fvar(54) + fvar(55) + fvar(56) + fvar(57) + fvar(58) + fvar(59) + fvar(60) + fvar(61) + fvar(62) + fvar(63) + fvar(64) + fvar(65) + fvar(66) + fvar(67) + fvar(68) + fvar(69) + fvar(70) + fvar(71))
+
+[State 200, int64]
+type = AssertSpecial
+trigger1 = IsAsserted(noinput)
+flag = noinput
+
+[State 200, constant-false line]
+type = VarSet
+trigger1 = var(1) := 1
+trigger1 = 0
+trigger2 = var(2)
+v = 9
+value = 1
+
+[State 200, constant-true group]
+type = VarSet
+triggerall = var(1)
+trigger1 = 1
+v = 10
+value = 2
+
+[State 200, never true]
+type = VarSet
+trigger1 = 0
+v = 11
+value = 1
+
+[State 200, persistent 0]
+type = VarSet
+trigger1 = 1
+persistent = 0
+v = 12
+value = 1
+
+[Statedef 201]
+ctrl = 0 && (var(9) := 2)
+
+[State 201, x]
+type = Null
+trigger1 = 1
+
+[Statedef -2]
+
+[State -2, first file]
+type = VarSet
+trigger1 = 1
+v = 40
+value = 1

@@ -1,0 +1,289 @@
+package main
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// IKEMEN GO's compiler keeps global state, so each character is compiled in a child process: the test
+// binary runs itself with VG_TEST_DEF set.
+func TestMain(m *testing.M) {
+	if def := os.Getenv("VG_TEST_DEF"); def != "" {
+		vgInitParams()
+		r, err := vgRun(def, true)
+		if err != nil {
+			os.Stderr.WriteString(err.Error() + "\n")
+			os.Exit(3)
+		}
+		out, _ := json.Marshal(vgChildOut{Character: r.Character, Stats: r.Stats, Diffs: r.Diffs, Compared: r.Compared, Tally: r.Tally})
+		os.Stdout.Write(out)
+		os.Exit(0)
+	}
+	vgInitParams()
+	os.Exit(m.Run())
+}
+
+type vgChildOut struct {
+	Character *vgCharacter
+	Stats     vgStats
+	Diffs     []string
+	Compared  int
+	Tally     map[string]*vgTally
+}
+
+// vgCompile runs the decoder on one character from testdata, which holds the stand-in data/common1.cns.
+func vgCompile(t *testing.T, def string) *vgChildOut {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(exe, "-test.run=^$")
+	cmd.Dir = "testdata"
+	cmd.Env = append(os.Environ(), "VG_TEST_DEF="+def)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("%s: %v\n%s", def, err, stderr.String())
+	}
+	var r vgChildOut
+	if err := json.Unmarshal(out, &r); err != nil {
+		t.Fatalf("%s: %v", def, err)
+	}
+	for _, d := range r.Diffs {
+		t.Errorf("round trip: %s", d)
+	}
+	if r.Compared == 0 {
+		t.Errorf("no bytes compared")
+	}
+	for kind, n := range r.Tally {
+		if n.Caught != n.Applied {
+			t.Errorf("mutation %q: %d of %d caught", kind, n.Caught, n.Applied)
+		}
+	}
+	return &r
+}
+
+func vgStateOf(t *testing.T, ch *vgCharacter, no int32) *vgState {
+	t.Helper()
+	for k := range ch.States {
+		if ch.States[k].No == no {
+			return &ch.States[k]
+		}
+	}
+	t.Fatalf("no state %d", no)
+	return nil
+}
+
+func vgParamOf(t *testing.T, ps []vgParam, name string) string {
+	t.Helper()
+	for _, p := range ps {
+		if p.Name == name {
+			var s []string
+			for _, v := range p.Values {
+				if v.Text != nil {
+					s = append(s, string(*v.Text))
+				} else {
+					s = append(s, v.Expr.String())
+				}
+			}
+			return strings.Join(s, ", ")
+		}
+	}
+	t.Fatalf("no parameter %s", name)
+	return ""
+}
+
+// The fixture holds one controller per shape the benchmark characters lack. The expected trees were
+// written from reading IKEMEN GO's compiler before the fixture was first run.
+func TestFixtureRT(t *testing.T) {
+	r := vgCompile(t, filepath.Join("chars", "rt", "rt.def"))
+	st := r.Stats
+	if st.States != 4 || st.Controllers != 16 || st.Null != 2 || st.IndexGaps != 1 || st.IndexShared != 0 {
+		t.Errorf("stats %+v", st)
+	}
+	// every loss the decoder closes occurs in the fixture, and the round trip catches each one
+	for _, kind := range []string{"jsf8 dropped", "rdreset dropped", "rdreset added", "cond branches swapped",
+		"sub-expression value lost", "dropped value lost", "jmp dropped", "jump form", "constant form",
+		"null controller dropped", "parameters swapped", "persistent index"} {
+		if n := r.Tally[kind]; n == nil || n.Applied == 0 {
+			t.Errorf("mutation %q never applied", kind)
+		}
+	}
+	if len(r.Character.Commands) != 1 {
+		t.Errorf("%d commands", len(r.Character.Commands))
+	}
+	s := vgStateOf(t, r.Character, 200)
+	if got := vgParamOf(t, s.Def, "ctrl"); got != "(and_then/8 1 (st_var 10 3))" {
+		t.Errorf("first statedef header, ctrl = %s", got)
+	}
+	if len(s.Controllers) != 13 {
+		t.Fatalf("state 200 has %d controllers", len(s.Controllers))
+	}
+	c := s.Controllers
+	want := []struct {
+		k       int
+		trigger string
+	}{
+		{0, "(blor (st_var 1 5) 1)"},
+		{1, "(or_else/end (jsf8/8 (animelemtime 2) (eq _ 0)) (or_else/end (jsf8/8 (animelemtime 2) (ge _ 1)) " +
+			"(or_else/end (jsf8/8 (animelemtime 2) (lt _ 3)) (or_else/end (jsf8/8 (animelemtime 2) (ne _ 0)) " +
+			"(or_else/end (jsf8/8 (animelemtime 2) (gt _ 0)) (jsf8/8 (animelemtime 2) (le _ 4)))))))"},
+		{2, "(or_else/end (gt (enemy 0 => (rdreset (abs vel_x))) 0) (enemy 0 => (rdreset (ifelse (gt vel_x 0) 1 2))))"},
+		{3, "(gt (root => (helper (nordrun 5 1) => life)) 0)"},
+		{6, "(or_else/end (range_ii (var 1) 2 5) (blnot (range_ei (var 1) 2 5)))"},
+		{8, "(cond/8/8 (gt (var 1) 2) (var 3) 4)"},
+		{9, "(ex_isassertedchar #68719476736)"},
+		{10, "(or_else/end (pop (st_var 1 1) 0) (var 2))"},
+		{11, "(and_then/end (var 1) (jmp/end 1))"},
+	}
+	for _, w := range want {
+		if got := c[w.k].Trigger.String(); got != w.trigger {
+			t.Errorf("controller %d trigger\n got %s\nwant %s", w.k, got, w.trigger)
+		}
+	}
+	if c[0].Type != "null" {
+		t.Errorf("controller 0 is %s", c[0].Type)
+	}
+	if got := vgParamOf(t, c[2].Params, "value"); got != "(enemy 0 => (run (cond/8/8 (gt vel_x 0) 1 2)))" {
+		t.Errorf("redirect reset value = %s", got)
+	}
+	if got := vgParamOf(t, c[3].Params, "value"); got != "(root => (target (nordrun 7 2) => (var (nordrun 3))))" {
+		t.Errorf("two arguments value = %s", got)
+	}
+	if len(c[4].Params) < 2 || c[4].Params[0].Name != "x" || c[4].Params[1].Name != "y" ||
+		vgParamOf(t, c[4].Params, "x") != "(st_var 20 1)" || vgParamOf(t, c[4].Params, "y") != "(st_var 21 2)" {
+		t.Errorf("PosSet parameters %+v", c[4].Params)
+	}
+	if c[5].Persistent != 3 || c[5].PersistentIndex != 5 || c[5].IgnoreHitPause != -1 || !c[5].CtrlsIgnoreHitPause {
+		t.Errorf("persistent controller %+v", c[5].vgBlock)
+	}
+	if s.Block.IgnoreHitPause != -1 {
+		t.Errorf("state 200 block ignorehitpause %d", s.Block.IgnoreHitPause)
+	}
+	if got := vgParamOf(t, c[6].Params, "value"); got != "(range_ie (var 1) 2 5)" {
+		t.Errorf("range value = %s", got)
+	}
+	if got := c[7].Trigger.String(); !strings.HasPrefix(got, "(and_then/32 (var 1) (add (add ") {
+		t.Errorf("long group trigger = %.60s", got)
+	}
+	if got := vgParamOf(t, c[8].Params, "value"); !strings.HasPrefix(got, "(cond/32/32 (var 1) (add ") {
+		t.Errorf("long cond value = %.60s", got)
+	}
+	if got := vgParamOf(t, c[9].Params, "flag"); got != "68719476736_int64" {
+		t.Errorf("AssertSpecial flag = %s", got)
+	}
+	// the never-true controller took index 12 and was dropped
+	if c[12].Persistent != 2147483647 || c[12].PersistentIndex != 13 {
+		t.Errorf("persistent 0 controller %+v", c[12].vgBlock)
+	}
+
+	s = vgStateOf(t, r.Character, 201)
+	if got := vgParamOf(t, s.Def, "ctrl"); got != "(bland 0 (st_var 9 2))" {
+		t.Errorf("later statedef header, ctrl = %s", got)
+	}
+	if len(s.Controllers) != 1 || s.Controllers[0].Type != "null" || s.Controllers[0].Trigger != nil {
+		t.Errorf("state 201 %+v", s.Controllers)
+	}
+	// a MUGEN character's second definition of a negative state, in a later file, is not kept
+	s = vgStateOf(t, r.Character, -2)
+	if len(s.Controllers) != 1 || vgParamOf(t, s.Controllers[0].Params, "index") != "40" {
+		t.Errorf("state -2 %+v", s.Controllers)
+	}
+	s = vgStateOf(t, r.Character, -1)
+	if len(s.Controllers) != 1 || s.Controllers[0].Trigger.String() != `(and_then/end (command "a") ctrl)` {
+		t.Errorf("state -1 trigger %s", s.Controllers[0].Trigger)
+	}
+}
+
+// Bola, with a stand-in for Elecbyte's common1.cns: its own 34 null controllers in source, one of them
+// dropped by the compiler (trigger1 = 0 in especial.sts state 1100), plus the stand-in's one.
+func TestBola(t *testing.T) {
+	r := vgCompile(t, filepath.Join("..", "..", "..", "chars", "bola-v1.1", "bola.def"))
+	if r.Stats.Null != 27 || r.Stats.Unnamed != 0 {
+		t.Errorf("stats %+v", r.Stats)
+	}
+}
+
+// ---- the lifter on hand-built bytecode
+
+func vgAsm(t *testing.T, parts ...interface{}) []byte {
+	t.Helper()
+	var b []byte
+	for _, p := range parts {
+		switch p := p.(type) {
+		case string:
+			b = append(b, vgOpcode(p))
+		case int:
+			b = append(b, byte(p))
+		case []byte:
+			b = append(b, p...)
+		default:
+			t.Fatalf("asm %T", p)
+		}
+	}
+	return b
+}
+
+func TestLiftShapes(t *testing.T) {
+	i64 := make([]byte, 8)
+	binary.LittleEndian.PutUint64(i64, 1<<40)
+	nan := make([]byte, 4)
+	binary.LittleEndian.PutUint32(nan, 0x7fc00001)
+	cases := []struct {
+		code []byte
+		want string
+	}{
+		{vgAsm(t, "int8", 1, "jz8", 3, "pop", "int8", 2), "(and_then/8 1 2)"},
+		{vgAsm(t, "int8", 1, "jnz8", 0, "pop", "int8", 2), "(or_else/end 1 2)"},
+		{vgAsm(t, "int8", 1, "jz8", 5, "pop", "int8", 2, "jmp8", 3, "pop", "int8", 3), "(cond/8/8 1 2 3)"},
+		{vgAsm(t, "int8", 2, "animelemtime", "jsf8", 3, "int8", 0, "eq"), "(jsf8/8 (animelemtime 2) (eq _ 0))"},
+		{vgAsm(t, "int8", 1, "pop", "int8", 0), "(pop 1 0)"},
+		{vgAsm(t, "int8", 1, "jmp8", 0), "(jmp/end 1)"},
+		{vgAsm(t, "int64", i64), "1099511627776_int64"},
+		{vgAsm(t, "float", nan), "nan_0x7fc00001"},
+		{vgAsm(t, "int8", 0, "enemy", []byte{1, 0, 0, 0}, "vel_x"), "(enemy 0 => vel_x)"},
+	}
+	for _, c := range cases {
+		n, err := vgLift(c.code, nil)
+		if err != nil {
+			t.Errorf("%v: %v", c.code, err)
+			continue
+		}
+		if n.String() != c.want {
+			t.Errorf("%v: got %s, want %s", c.code, n, c.want)
+		}
+		b, err := vgEncode(n)
+		if err != nil || string(b) != string(c.code) {
+			t.Errorf("%s: encoded %v (%v), compiled %v", c.want, b, err, c.code)
+		}
+	}
+}
+
+func TestTables(t *testing.T) {
+	if bad := vgCheckFixes(); len(bad) > 0 {
+		t.Errorf("hand fixes naming no opcode: %v", bad)
+	}
+}
+
+// Shapes the lifter must refuse rather than guess at.
+func TestLiftRefuses(t *testing.T) {
+	for _, code := range [][]byte{
+		vgAsm(t, "int8", 1, "jz8", 2, "int8", 2),                  // a conditional jump with no pop after it
+		vgAsm(t, "int8", 1, "jz8", 9, "pop", "int8", 2),           // a jump past its range
+		vgAsm(t, "int8", 1, "dup", "add"),                         // dup is never emitted
+		vgAsm(t, "int8", 1, "rdreset"),                            // rdreset outside a redirect body's start
+		vgAsm(t, "int8", 1, "int8", 2),                            // two values left
+		vgAsm(t, "int8", 2, "animelemtime", "jsf8", 2, "int8", 0), // what jsf8 skips does not use the value
+	} {
+		if n, err := vgLift(code, nil); err == nil {
+			t.Errorf("%v lifted as %s", code, n)
+		}
+	}
+}

@@ -1,0 +1,18 @@
+; A stand-in for the common states a character names with stcommon, written for vibugen's tests.
+; It is not Elecbyte's common1.cns: it holds only what the tests need.
+[Statedef 0]
+type = S
+physics = S
+sprpriority = 0
+
+[State 0, 1]
+type = ChangeAnim
+trigger1 = Anim != 0
+value = 0
+
+[Statedef 5999]
+type = S
+
+[State 5999, null]
+type = Null
+trigger1 = var(1) := 1

@@ -1,0 +1,221 @@
+package main
+
+// vibugen-cns: IKEMEN GO's character compiler and asset readers, run with no window, GPU or audio
+// device. It compiles one character, decodes every compiled state into trees, encodes them again and
+// compares the bytes with what IKEMEN GO compiled. IKEMEN GO's compiler keeps global state, so one
+// character per process.
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"sort"
+	"strings"
+)
+
+var vgUsed = map[string]int{} // opcode name -> how many times the lifter met it
+
+func main() {
+	outPath := flag.String("out", "", "write the decoded character here as JSON")
+	textPath := flag.String("text", "", "write the decoded states here as text, one s-expression per value")
+	assetDir := flag.String("assets", "", "write the decoded animations, sprites, palettes and sounds into this folder")
+	opcodes := flag.Bool("opcodes", false, "list the opcodes the character uses")
+	mutate := flag.Bool("mutate", false, "check the round trip: break each tree and controller in turn and count what it catches")
+	selfcheck := flag.Bool("selfcheck", false, "check the generated tables and exit")
+	flag.Parse()
+	vgInitParams()
+	if *selfcheck {
+		vgSelfCheck()
+		return
+	}
+	if flag.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "usage: vibugen-cns [-out char.json] [-text char.txt] [-assets dir] [-mutate] <char.def>")
+		os.Exit(2)
+	}
+	def := flag.Arg(0)
+	r, err := vgRun(def, *mutate)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if *outPath != "" {
+		if err := os.WriteFile(*outPath, r.JSON, 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "write:", err)
+			os.Exit(1)
+		}
+	}
+	if *textPath != "" {
+		if err := os.WriteFile(*textPath, []byte(vgListing(r.Character)), 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "write:", err)
+			os.Exit(1)
+		}
+	}
+	if *assetDir != "" {
+		vgAssets(def, *assetDir)
+	}
+	st := r.Stats
+	fmt.Printf("states=%d controllers=%d null=%d exprs=%d text_values=%d unnamed_params=%d index_gaps=%d index_shared=%d commands=%d bytes_compared=%d differences=%d\n",
+		st.States, st.Controllers, st.Null, st.Exprs, st.TextValues, st.Unnamed, st.IndexGaps, st.IndexShared,
+		len(r.Character.Commands), r.Compared, len(r.Diffs))
+	for k, d := range r.Diffs {
+		if k == 20 {
+			fmt.Printf("  ... %d more\n", len(r.Diffs)-k)
+			break
+		}
+		fmt.Println("  " + d)
+	}
+	if *opcodes {
+		var names []string
+		for n := range vgUsed {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		for _, n := range names {
+			fmt.Printf("  %-28s %d\n", n, vgUsed[n])
+		}
+	}
+	missed := 0
+	if *mutate {
+		if missed = vgPrintTally(r.Tally); missed > 0 {
+			fmt.Printf("mutations missed: %d\n", missed)
+		}
+	}
+	if len(r.Diffs) > 0 || missed > 0 {
+		os.Exit(1)
+	}
+}
+
+// vgResult is one character, decoded and checked.
+type vgResult struct {
+	Character *vgCharacter
+	JSON      []byte // the decoded character as written to -out
+	Stats     vgStats
+	Diffs     []string
+	Compared  int
+	Tally     map[string]*vgTally // with mutate
+}
+
+// vgRun compiles one character with IKEMEN GO's compiler, decodes it and checks the decode by encoding
+// it again. The round trip is made from the JSON, so it checks what a later stage reads.
+func vgRun(def string, mutate bool) (*vgResult, error) {
+	pn := 0
+	sys.chars[pn] = []*Char{{}}
+	sys.stringPool[pn] = *NewStringPool()
+	states, err := newCharCompiler().Compile(pn, def, map[string]float32{})
+	if err != nil {
+		return nil, fmt.Errorf("compile: %w", err)
+	}
+	pool := sys.stringPool[pn].List
+	ch := &vgCharacter{Def: def, MugenVersion: sys.cgi[pn].mugenver, IkemenVersion: sys.cgi[pn].ikemenver}
+	for _, s := range pool {
+		ch.StringPool = append(ch.StringPool, vgText(s))
+	}
+	r := &vgResult{}
+	if ch.States, err = vgDecodeStates(states, pool, &r.Stats); err != nil {
+		return nil, fmt.Errorf("decode: %w", err)
+	}
+	if cl := sys.chars[pn][0].cmd; len(cl) > pn {
+		if ch.Commands, err = vgDecodeCommands(&cl[pn]); err != nil {
+			return nil, fmt.Errorf("commands: %w", err)
+		}
+	}
+	if r.JSON, err = json.Marshal(ch); err != nil {
+		return nil, fmt.Errorf("json: %w", err)
+	}
+	var back vgCharacter
+	if err := json.Unmarshal(r.JSON, &back); err != nil {
+		return nil, fmt.Errorf("json: %w", err)
+	}
+	r.Character = &back
+	r.Diffs, r.Compared = vgRoundTrip(states, &back)
+	if mutate {
+		r.Tally = vgMutate(states, &back)
+	}
+	return r, nil
+}
+
+// vgListing writes the decoded states as text, for reading.
+func vgListing(ch *vgCharacter) string {
+	var sb strings.Builder
+	params := func(indent string, ps []vgParam) {
+		for _, p := range ps {
+			sb.WriteString(indent + p.Name + " =")
+			for k, v := range p.Values {
+				if k > 0 {
+					sb.WriteString(",")
+				}
+				if v.Text != nil {
+					sb.WriteString(" " + fmt.Sprintf("%q", string(*v.Text)))
+				} else {
+					sb.WriteString(" " + v.Expr.String())
+				}
+			}
+			sb.WriteString("\n")
+		}
+	}
+	for _, s := range ch.States {
+		fmt.Fprintf(&sb, "[Statedef %d] statetype=%d movetype=%d physics=%d counters=%d ignorehitpause=%d\n",
+			s.No, s.StateType, s.MoveType, s.Physics, s.Counters, s.Block.IgnoreHitPause)
+		params("  ", s.Def)
+		for _, c := range s.Controllers {
+			fmt.Fprintf(&sb, "  [%s] %s:%d index=%d persistent=%d ignorehitpause=%d/%v\n",
+				c.Type, c.File, c.Line, c.PersistentIndex, c.Persistent, c.IgnoreHitPause, c.CtrlsIgnoreHitPause)
+			sb.WriteString("    trigger = " + c.Trigger.String() + "\n")
+			params("    ", c.Params)
+		}
+	}
+	return sb.String()
+}
+
+// vgSelfCheck looks for ways the generated tables could mislabel something.
+func vgSelfCheck() {
+	// a controller type declared from another one must not reuse its parameter ids
+	var types []string
+	for t := range vgBase {
+		types = append(types, t)
+	}
+	sort.Strings(types)
+	overlaps := 0
+	for _, t := range types {
+		for b := vgBase[t]; b != ""; b = vgBase[b] {
+			var both []string
+			for id, n := range vgParams[t] {
+				if bn, ok := vgParams[b][id]; ok {
+					both = append(both, fmt.Sprintf("%d:%s/%s", id, n, bn))
+				}
+			}
+			if len(both) > 0 {
+				sort.Strings(both)
+				if len(both) > 4 {
+					both = append(both[:4], "...")
+				}
+				fmt.Printf("  %s reuses %d parameter ids of %s: %v\n", t, len(both), b, both)
+				overlaps++
+			}
+		}
+	}
+	ops, odd := 0, 0
+	for _, fam := range vgOps {
+		for _, e := range fam {
+			ops++
+			if e.odd {
+				odd++
+			}
+		}
+	}
+	vgOpTable() // panics if two opcodes share a name
+	bad := vgCheckFixes()
+	for _, b := range bad {
+		fmt.Println("  no such opcode: " + b)
+	}
+	fmt.Printf("selfcheck: %d derived controller types, %d with reused ids; %d opcodes, %d irregular; %d hand fixes naming no opcode\n",
+		len(types), overlaps, ops, odd, len(bad))
+}
+
+// chk is defined in IKEMEN GO's main.go, which the cut leaves out.
+func chk(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
