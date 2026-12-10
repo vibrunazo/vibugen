@@ -47,6 +47,14 @@ count and the effective values of that tick's `refresh`.
 5. **The stock-visible lines** (`T`, `E`, `P`) are those of a stock run of the same input: the effect changes nothing a
    trace of stock shows.
 
-## Result
+## Result (run 2026-12-10, the headless build of 87ab814, stock and headless)
 
-To be written after the run.
+**All five held** (`p20-check.py`: 4 checks; item 5 by comparing the run with a stock run of the same input).
+- A was tick 140. P1's `L` line on ticks 140 to 159 was exactly item 2's: `time` 19 down to 0, `sintime` stepping
+  through the period, `eadd` 30 0 -20, 58 14 -20, 70 20 -20, … around the sine, every other value fixed.
+- From tick 160 the effect was not enabled, with `sintime` 4 and `eadd` 58 14 -20 left from tick 159.
+- P2's effect was never enabled.
+- The `T`, `E`, `P` and `V` lines of the headless run and of a stock run of the same input are identical (hash
+  0e30fe81c795 both).
+
+`python oracle/probes/p20-check.py <out>/p20.trace` checks a headless trace against this page.
