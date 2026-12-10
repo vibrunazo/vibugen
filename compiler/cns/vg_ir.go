@@ -149,6 +149,32 @@ func vgLiftNode(n *vgNode, pool []vgText) (*ir.Node, error) {
 			x.Imm = append(x.Imm, n.Imm[i])
 		}
 	}
+	// a packed flag operand: by the names of its flags (vgTrigFlagValues)
+	if tf, ok := vgTrigFlagValues[n.Op]; ok {
+		switch {
+		case !tf.literal && len(x.Imm) == 1:
+			if names, ok := vgUnpackFlags(tf.spec, x.Imm[0]<<tf.shift); ok {
+				x.Flags, x.Imm = names, nil
+				vgFlagCount.TrigNamed++
+			} else {
+				vgFlagCount.TrigLeft++
+			}
+		case tf.literal && len(x.Kids) > 0 && x.Kids[len(x.Kids)-1].Kind == "Int":
+			last := x.Kids[len(x.Kids)-1]
+			v, form := last.Int, ""
+			if v < 0 && tf.not {
+				v, form = ^v, "~"
+			}
+			if names, ok := vgUnpackFlags(tf.spec, v); ok {
+				x.Kids[len(x.Kids)-1] = &ir.Node{Kind: "Flags", Flags: names, Form: form, From: last.From}
+				vgFlagCount.TrigNamed++
+			} else {
+				vgFlagCount.TrigLeft++
+			}
+		default:
+			vgFlagCount.TrigLeft++
+		}
+	}
 	return x, nil
 }
 
@@ -216,7 +242,7 @@ func vgLiftParams(typ string, ps []vgParam, pool []vgText, src []vgSrcLine) ([]i
 
 // vgFlagCount counts, while lifting, the packed flag values named, those left packed (no set of the parameter's flags
 // gives the value), and those that are not a literal.
-var vgFlagCount struct{ Named, Left, NotLiteral int }
+var vgFlagCount struct{ Named, Left, NotLiteral, TrigNamed, TrigLeft int }
 
 // vgConstOf names the parameter constant an id stands for in a controller's chain (hitDef_attr).
 func vgConstOf(typ string, id byte) string {
@@ -498,19 +524,23 @@ type vgLowerer struct {
 	spec    *vgFlagSpec // the flag spec of the parameter value being lowered
 	pool    map[string]int64
 	trigOps map[string]string // name(arg -> opcode, for names one opcode has
-	ctrlOps map[string]string // controller name -> Run type
-	st      *vgLowerStats
+	// name(arg -> the opcodes that share it and pack flags, told apart by the flags (IsAsserted's)
+	trigFlagOps map[string][]string
+	ctrlOps     map[string]string // controller name -> Run type
+	st          *vgLowerStats
 }
 
 func newVgLowerer(pool []string) *vgLowerer {
 	l := &vgLowerer{pool: map[string]int64{}, trigOps: map[string]string{}, ctrlOps: map[string]string{},
-		st: &vgLowerStats{OpByProvenance: map[string]int{}}}
+		trigFlagOps: map[string][]string{}, st: &vgLowerStats{OpByProvenance: map[string]int{}}}
 	for i, s := range pool {
 		l.pool[s] = int64(i)
 	}
 	for op, t := range vgTrigNames {
 		if !t.shared {
 			l.trigOps[t.name+"("+t.arg] = op
+		} else if _, ok := vgTrigFlagValues[op]; ok {
+			l.trigFlagOps[t.name+"("+t.arg] = append(l.trigFlagOps[t.name+"("+t.arg], op)
 		}
 	}
 	for typ, n := range vgCtrlNames {
@@ -545,9 +575,25 @@ func (l *vgLowerer) node(x *ir.Node) (*vgNode, error) {
 		return nil, nil
 	}
 	l.st.Nodes++
+	// a trigger's opcode first: a flag literal in its last argument is lowered with the opcode's spec
+	var trigOp string
+	var byProvenance, hasTF bool
+	var tf vgTrigFlag
+	if x.Kind == "Trigger" {
+		var err error
+		if trigOp, byProvenance, err = l.trigOp(x); err != nil {
+			return nil, err
+		}
+		tf, hasTF = vgTrigFlagValues[trigOp]
+	}
 	var args []*vgNode
-	for _, k := range x.Kids {
+	for i, k := range x.Kids {
+		saved := l.spec
+		if hasTF && tf.literal && i == len(x.Kids)-1 {
+			l.spec = &tf.spec
+		}
 		a, err := l.node(k)
+		l.spec = saved
 		if err != nil {
 			return nil, err
 		}
@@ -562,6 +608,9 @@ func (l *vgLowerer) node(x *ir.Node) (*vgNode, error) {
 		v, err := vgPackFlags(*l.spec, x.Flags)
 		if err != nil {
 			return nil, err
+		}
+		if x.Form == "~" {
+			v = ^v
 		}
 		op := vgIntWidth(v)
 		if x.From != nil && x.From.Width != "" {
@@ -600,12 +649,8 @@ func (l *vgLowerer) node(x *ir.Node) (*vgNode, error) {
 		n = &vgNode{Op: x.Name, Args: args, Body: body}
 	case "Trigger":
 		l.st.Triggers++
-		op, ok := l.trigOps[x.Name+"("+x.Arg]
-		if !ok {
-			if x.From == nil || x.From.Op == "" {
-				return nil, fmt.Errorf("trigger %s(%s): no opcode", x.Name, x.Arg)
-			}
-			op = x.From.Op
+		op := trigOp
+		if byProvenance {
 			l.st.OpByProvenance[x.Name+"("+x.Arg+")"]++
 		}
 		n = &vgNode{Op: op, Args: args}
@@ -625,6 +670,13 @@ func (l *vgLowerer) node(x *ir.Node) (*vgNode, error) {
 				n.Imm = append(n.Imm, idx)
 				n.Str = append(n.Str, vgText(x.Text[ti]))
 				ti++
+			} else if hasTF && !tf.literal && ii >= len(x.Imm) {
+				// the packed flag immediate, from its names
+				v, err := vgPackFlags(tf.spec, x.Flags)
+				if err != nil {
+					return nil, fmt.Errorf("%s: %w", op, err)
+				}
+				n.Imm = append(n.Imm, v>>tf.shift)
 			} else {
 				if ii >= len(x.Imm) {
 					return nil, fmt.Errorf("%s: too few immediates", op)
@@ -823,8 +875,32 @@ func (st *vgLowerStats) String() string {
 		ops = append(ops, fmt.Sprintf("%s %d", k, n))
 	}
 	sort.Strings(ops)
-	return fmt.Sprintf("ir: flags named=%d left packed=%d not literal=%d; nodes=%d triggers=%d; from provenance: trigger opcodes %d (%s), literal widths %d, NaN bits %d, "+
+	return fmt.Sprintf("ir: flags named=%d left packed=%d not literal=%d; trigger flags named=%d left packed=%d; nodes=%d triggers=%d; "+
+		"from provenance: trigger opcodes %d (%s), literal widths %d, NaN bits %d, "+
 		"controller run types %d, unlettered state fields %d", vgFlagCount.Named, vgFlagCount.Left, vgFlagCount.NotLiteral,
+		vgFlagCount.TrigNamed, vgFlagCount.TrigLeft,
 		st.Nodes, st.Triggers, len(ops), strings.Join(ops, ", "),
 		st.Widths, st.Bits, st.CtrlByRunType, st.Unlettered)
+}
+
+// trigOp gives a trigger's opcode: by its name and argument, else, among the opcodes that share them and pack flags,
+// the one whose spec has every flag it names (IsAsserted's character and match flags), else by provenance.
+func (l *vgLowerer) trigOp(x *ir.Node) (op string, byProvenance bool, err error) {
+	key := x.Name + "(" + x.Arg
+	if op, ok := l.trigOps[key]; ok {
+		return op, false, nil
+	}
+	flags := x.Flags
+	if len(flags) == 0 && len(x.Kids) > 0 && x.Kids[len(x.Kids)-1].Kind == "Flags" {
+		flags = x.Kids[len(x.Kids)-1].Flags
+	}
+	for _, op := range l.trigFlagOps[key] {
+		if _, err := vgPackFlags(vgTrigFlagValues[op].spec, flags); err == nil && len(flags) > 0 {
+			return op, false, nil
+		}
+	}
+	if x.From == nil || x.From.Op == "" {
+		return "", false, fmt.Errorf("trigger %s(%s): no opcode", x.Name, x.Arg)
+	}
+	return x.From.Op, true, nil
 }

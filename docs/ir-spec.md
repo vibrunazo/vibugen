@@ -29,10 +29,10 @@ the character, writes the IR as JSON and reads it back, lowers it, and encodes t
 compiled ones. Lowering takes each opcode from the IR's names alone (the trigger's name and argument, the node's kind,
 the range's form, the redirect's keyword, the controller's name, the parameter's name, the state's letters), and reads
 the provenance only where the names cannot tell. Every such read is counted.
-- *Run* over the eight benchmark characters and the three synthetic ones: zero differences, and zero reads of the
-  provenance.
+- *Run* over twelve characters, the eight benchmark characters and four synthetic ones (`rt`, `ops`, `fx`, `ord`):
+  zero differences, and zero reads of the provenance.
 - A second check changes one thing the IR says at a time, and requires the bytes to change (`vibugen-cns -irmutate`).
-  It made 238,048 changes over the same eleven characters and caught all of them.
+  It made 239,820 changes over the same twelve characters and caught all of them.
 - `go test` runs both on its test characters, and fails when one trigger's name in the generated table is changed.
 
 The round trip shows the IR loses nothing; a name table that is one to one passes it, right or wrong. **The names test**
@@ -123,8 +123,24 @@ enum. A constant declared as a union of others (`AT_AA = AT_NA | AT_SA | AT_HA`)
 (`scope-table.md`, "Other spellings"), and never a name. gen fails when a spec mixes the two kinds, when a set's member
 is not one bit, when a spelling is not a union of members, or when two names of a spec share a value. Lifting names
 an enum's literal by its one constant and a set's by its members; lowering packs the names again, and the round trip
-checks it. *Run:* every packed value of the eleven characters is named (4,259), none is left packed, and changing
-one flag's name changes the bytes every time.
+checks it. *Run:* every packed parameter value of the twelve characters is named (4,261), none is left packed, and
+changing one flag's name changes the bytes every time.
+
+**Trigger flags** are named the same way. gen reads expValue's switch on the trigger token: in each case, every
+opcode emitted with an operand and every literal pushed, followed back to flag constants, through a variable the case
+sets, a reader that returns flags as an integer (`trgAttr`, the closure `flagSub`), a shift (MoveType's immediate is
+`MT_x >> 15`) or a complement (ProjVar's `!=` writes `^flags`). Where the opcode is a variable, it is the values the
+inner cases give it together with the guard the emission depends on (`isFlag`). The list is `trigger_flags` in
+`controllers.json` and "Trigger flags" in `controller-schema.md`, with, for each type a controller's flag spec uses,
+the opcodes that pack it or none: 17 opcodes, 14 of them immediates (StateType, MoveType and HitDefAttr among MUGEN's
+triggers; PrevStateType, PrevMoveType, Physics, HitByAttr, ReversalDefAttr, GetHitVar's `attr` and `guardflag`,
+HitDefVar's `hitflag` and `guardflag`, and IsAsserted's two among IKEMEN GO's) and ProjVar's three literals. The IR
+names an immediate in the trigger's `Flags`, and a literal last argument as a *Flags* node; IsAsserted takes no `Arg`
+(it was given the first flag word of its switch), and lowering tells its character and match opcodes apart by which
+spec holds the flags. *Run:* over the twelve characters 1,281 trigger flags are named and none is left packed, the
+round trip has zero differences and zero reads of the provenance, and changing one trigger flag's name changes the
+bytes every time (1,281 of 1,281). `TestMugenTrigFlagValues` writes every value MUGEN documents for StateType,
+P2StateType, MoveType, P2MoveType and HitDefAttr as a trigger and checks that it comes back as its name (26 of 26).
 
 The round trip cannot see a wrong name that packs to the same bits: until the specs were split, AssertSpecial's two
 parameters shared one table in which each match flag had a character flag of the same value, and `intro` came back as
@@ -200,7 +216,7 @@ The IR's own kinds. Provenance names IKEMEN GO's opcodes and the lifter's shapes
 | *IfElse* | condition, a, b | `ifelse` | All three are evaluated, then a or b is chosen |
 | *Cond* | condition, a, b | the lifter's `cond` (jumps) | Only the chosen branch is evaluated |
 | *AndThen*, *OrElse* | left, right | the lifter's `and_then`, `or_else` (jumps) | Stop early. The value is the left operand when it decides, else the right one |
-| *Trigger* | its arguments; `Name`, `Arg`, and the immediates `Text` and `Imm` | the trigger's opcode | A trigger, by MUGEN's name (`scope-table.md`), or IKEMEN GO's token for its own (`IkemenOnly`). An opcode MUGEN's spelling compiles to takes MUGEN's name and is in scope, whatever other spelling compiles to it (`statetime` lifts as *Time*; the scope table lists IKEMEN GO's other spellings). A keyword argument (`GetHitVar(animtype)`, `Pos x`) is `Arg`. The math functions are triggers too (*Abs*, *Exp*, ...), as MUGEN documents them. `P2Life` and the like lift as a *Redirect* to `p2` of *Life*, as IKEMEN GO compiles them; the old `AnimElem = n` lifts as *AnimElemTime* under the guard |
+| *Trigger* | its arguments; `Name`, `Arg`, the immediates `Text` and `Imm`, and `Flags` | the trigger's opcode | A trigger whose operand packs flags names them in `Flags`, not `Imm` (`statetype = S` is *StateType* `S`; IsAsserted's flag is its `Flags`, not an `Arg`), or, where the flags are a literal last argument (ProjVar), names them in a *Flags* node there, of form `~` when complemented: "Packed flags" below. A trigger, by MUGEN's name (`scope-table.md`), or IKEMEN GO's token for its own (`IkemenOnly`). An opcode MUGEN's spelling compiles to takes MUGEN's name and is in scope, whatever other spelling compiles to it (`statetime` lifts as *Time*; the scope table lists IKEMEN GO's other spellings). A keyword argument (`GetHitVar(animtype)`, `Pos x`) is `Arg`. The math functions are triggers too (*Abs*, *Exp*, ...), as MUGEN documents them. `P2Life` and the like lift as a *Redirect* to `p2` of *Life*, as IKEMEN GO compiles them; the old `AnimElem = n` lifts as *AnimElemTime* under the guard |
 | *Redirect* | the id's arguments; `Body` is the term; `Name` the keyword | `parent` ... `helperindex`, and the body after them | The term in the target. A target that does not exist gives undefined and skips the term (section 7) |
 | *InCaller* | term | `rdreset` at a redirect body's start | Under a redirect: check the target, then evaluate the term in the caller |
 | *RunIn* | expression | `run` | Under a redirect: evaluate the whole expression in the target (`cond`) |
@@ -421,8 +437,9 @@ Read, not run: everything else in this file, in particular:
   parameter, and a word that sets any member outside it is reported by that member. A spelling adds no behaviour of
   its own, and reading it is IKEMEN GO's parser being lenient, which vibugen follows by construction (plan 6.2 item
   3). So `M`, `AA`, `AT` and `AP` are in scope, and so are `N`, `S`, `H` and `A` alone as an attack type
-  (`attr = S, N`), IKEMEN GO's own. The check sees only the members, which is all this rule needs. A trigger's hit
-  attribute (`hitdefattr = SCA, AT`) is not named at all: the IR keeps it as the packed number. Not checked: the keys
+  (`attr = S, N`), IKEMEN GO's own. The check sees only the members, which is all this rule needs. A MUGEN
+  trigger's flag value is checked the same way (`trig:<trigger>.<value>` for one MUGEN does not document); IKEMEN GO's
+  parser takes no other for StateType, MoveType or HitDefAttr. Not checked: the keys
   of a command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6) records `[Command]`
   sections only and a `[Defaults]` value reaches the IR in each command's times without a line; and components beyond
   MUGEN's in a parameter MUGEN documents (a third `pos` value), except `velset`'s.

@@ -141,3 +141,23 @@ func TestScopeStatedefKeys(t *testing.T) {
 		t.Errorf("configuration: got %v", got)
 	}
 }
+
+// TestScopeTrigFlags: a MUGEN trigger's flag value beyond those MUGEN documents is reported by the trigger and the
+// value. IKEMEN GO's parser takes only MUGEN's letters for StateType and MoveType and only spellings of documented
+// members for HitDefAttr, so no source reaches this; the check is given the IR directly. IsAsserted, IKEMEN GO's own,
+// is reported by its name alone: its flags are no argument.
+func TestScopeTrigFlags(t *testing.T) {
+	trig := func(name, op string, ikemen bool, flags ...string) *ir.Node {
+		return &ir.Node{Kind: "Trigger", Name: name, IkemenOnly: ikemen, Flags: flags, From: &ir.From{Op: op}}
+	}
+	ch := &ir.Character{States: []ir.State{{Origin: "character", File: "x.cns", Line: 1, Controllers: []ir.Controller{
+		{Origin: "character", Type: "null", File: "x.cns", Line: 2, Block: ir.Block{Trigger: trig("StateType", "statetype", false, "U")}},
+		{Origin: "character", Type: "null", File: "x.cns", Line: 3, Block: ir.Block{Trigger: trig("MoveType", "movetype", false, "A")}},
+		{Origin: "character", Type: "null", File: "x.cns", Line: 4, Block: ir.Block{Trigger: trig("isasserted", "ex_isassertedglobal", true, "intro")}},
+	}}}}
+	got := vgScopeCheck(ch)
+	want := []vgScopeUse{{"trig:statetype.u", "out", "x.cns", 2}, {"trig:isasserted", "out", "x.cns", 4}}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

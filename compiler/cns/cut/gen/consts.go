@@ -21,6 +21,7 @@ type constTable struct {
 type constSpec struct {
 	expr ast.Expr
 	iota int64
+	typ  string // the declared type's name, carried by implicit repetition ("" for an untyped constant)
 }
 
 func readConsts(dir string) *constTable {
@@ -42,14 +43,19 @@ func readConsts(dir string) *constTable {
 				continue
 			}
 			var last []ast.Expr
+			typ := ""
 			for i, sp := range gd.Specs {
 				vs := sp.(*ast.ValueSpec)
 				if len(vs.Values) > 0 {
 					last = vs.Values
+					typ = ""
+					if id, ok := vs.Type.(*ast.Ident); ok {
+						typ = id.Name
+					}
 				}
 				for j, n := range vs.Names {
 					if j < len(last) && n.Name != "_" {
-						t.specs[n.Name] = constSpec{last[j], int64(i)}
+						t.specs[n.Name] = constSpec{last[j], int64(i), typ}
 					}
 				}
 			}
@@ -174,4 +180,26 @@ func (t *constTable) declared(name string) string {
 		return true
 	})
 	return kind
+}
+
+// typeOf gives a constant's declared type: its own, or that of the constants its value is made of (AT_AA =
+// AT_NA | AT_SA | AT_HA is an AttackType).
+func (t *constTable) typeOf(name string) string {
+	sp, ok := t.specs[name]
+	if !ok {
+		return ""
+	}
+	if sp.typ != "" {
+		return sp.typ
+	}
+	typ := ""
+	ast.Inspect(sp.expr, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && id.Name != name && typ == "" {
+			if _, ok := t.specs[id.Name]; ok {
+				typ = t.typeOf(id.Name)
+			}
+		}
+		return typ == ""
+	})
+	return typ
 }

@@ -164,3 +164,190 @@ func TestMugenFlagValues(t *testing.T) {
 	}
 	t.Logf("flag values: %d of %d named as written, in %d tables", ok, len(cases), len(vgMugenFlagValues))
 }
+
+// How each MUGEN trigger whose operand packs flags is written, by its opcode (vgMugenTrigFlagValues), with %s where
+// the value goes. P2StateType and P2MoveType lift as a p2 redirect of StateType and MoveType.
+var vgTrigFlagForms = map[string][]string{
+	"statetype":  {"statetype = %s", "p2statetype = %s"},
+	"movetype":   {"movetype = %s", "p2movetype = %s"},
+	"hitdefattr": {"hitdefattr = %s"},
+}
+
+// TestMugenTrigFlagValues: every value MUGEN documents for StateType, P2StateType, MoveType, P2MoveType and
+// HitDefAttr, written as a trigger, goes through IKEMEN GO's compiler and the decoder and must come back as that
+// name in the trigger's flags, not as a packed immediate. (IKEMEN GO's own flag triggers fail as triggers; the round
+// trip and the mutation check cover them.)
+func TestMugenTrigFlagValues(t *testing.T) {
+	var ops []string
+	for op := range vgMugenTrigFlagValues {
+		ops = append(ops, op)
+		if _, ok := vgTrigFlagForms[op]; !ok {
+			t.Errorf("trigger flag %s has no form in vgTrigFlagForms", op)
+		}
+	}
+	sort.Strings(ops)
+	var b strings.Builder
+	line := 0
+	w := func(s string) {
+		b.WriteString(s + "\n")
+		line++
+	}
+	w("[Statedef 0]")
+	w("type = S")
+	type tcase struct {
+		op, name, src string
+		line          int
+	}
+	var cases []tcase
+	for _, op := range ops {
+		for _, form := range vgTrigFlagForms[op] {
+			for _, n := range vgMugenTrigFlagValues[op] {
+				tok := n
+				if op == "hitdefattr" {
+					tok = vgFlagToken("hitDef_attr", n)
+				}
+				src := "trigger1 = " + fmt.Sprintf(form, tok)
+				w("")
+				w(fmt.Sprintf("[State 0, %s %s]", op, n))
+				cases = append(cases, tcase{op, n, src, line})
+				w("type = VarSet")
+				w(src)
+				w("v = 1")
+				w("value = 1")
+			}
+		}
+	}
+	dir := t.TempDir()
+	files := map[string]string{
+		"trig.def": "[Info]\nname = \"trig\"\nmugenversion = 1.0\n[Files]\ncmd = trig.cmd\ncns = trig.cns\nst = trig.cns\nstcommon = common1.cns\nanim = trig.air\n",
+		"trig.cmd": "[Command]\nname = \"x\"\ncommand = x\ntime = 1\n\n[Statedef -1]\n",
+		"trig.air": "[Begin Action 0]\n-1,-1, 0,0, 10\n",
+		"trig.cns": b.String(),
+	}
+	for n, s := range files {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := vgCompile(t, filepath.Join(dir, "trig.def"))
+	var irc ir.Character
+	if err := json.Unmarshal(r.IR, &irc); err != nil {
+		t.Fatal(err)
+	}
+	byLine := map[int]*ir.Node{}
+	for _, st := range irc.States {
+		for _, c := range st.Controllers {
+			if strings.HasSuffix(c.File, "trig.cns") {
+				byLine[c.Line] = c.Trigger
+			}
+		}
+	}
+	// the trigger node of an opcode under a node, with its flags
+	var find func(x *ir.Node, op string) *ir.Node
+	find = func(x *ir.Node, op string) *ir.Node {
+		if x == nil {
+			return nil
+		}
+		if x.Kind == "Trigger" && x.From != nil && x.From.Op == op {
+			return x
+		}
+		for _, k := range append(x.Kids, x.Body) {
+			if f := find(k, op); f != nil {
+				return f
+			}
+		}
+		return nil
+	}
+	ok := 0
+	for _, c := range cases {
+		n := find(byLine[c.line], c.op)
+		switch {
+		case n == nil:
+			t.Errorf("trig.cns:%d %q: no %s trigger", c.line, c.src, c.op)
+		case len(n.Imm) > 0 || !vgContains(n.Flags, c.name):
+			t.Errorf("trig.cns:%d %q: flags %v, immediates %v, want %s", c.line, c.src, n.Flags, n.Imm, c.name)
+		default:
+			ok++
+		}
+	}
+	t.Logf("trigger flag values: %d of %d named as written", ok, len(cases))
+}
+
+// TestTrigFlagLiterals: ProjVar, IKEMEN GO's, packs its flags in a literal last argument, complemented for !=. No
+// benchmark character uses it, so this is where the literal path runs: each comes back as a Flags node of the
+// trigger's spec (form ~ for the complement), and the compile's round trip holds.
+func TestTrigFlagLiterals(t *testing.T) {
+	cases := []struct {
+		src, form string
+		flags     []string
+	}{
+		{"projvar(1000, 0, attr) = SCA, NA", "", []string{"S", "C", "A", "NA"}},
+		{"projvar(1000, 0, attr) != SCA, NA", "~", []string{"S", "C", "A", "NA"}},
+		{"projvar(1000, 0, hitflag) = MAF", "", []string{"H", "L", "A", "F"}},
+		{"projvar(1000, 0, guardflag) != HA", "~", []string{"H", "A"}},
+	}
+	var b strings.Builder
+	b.WriteString("[Statedef 0]\ntype = S\n")
+	line := 2
+	lines := map[int]int{}
+	for i, c := range cases {
+		b.WriteString(fmt.Sprintf("\n[State 0, %d]\ntype = VarSet\ntrigger1 = %s\nv = 1\nvalue = 1\n", i, c.src))
+		lines[line+2] = i
+		line += 6
+	}
+	dir := t.TempDir()
+	files := map[string]string{
+		"lit.def": "[Info]\nname = \"lit\"\nmugenversion = 1.0\n[Files]\ncmd = lit.cmd\ncns = lit.cns\nst = lit.cns\nstcommon = common1.cns\nanim = lit.air\n",
+		"lit.cmd": "[Command]\nname = \"x\"\ncommand = x\ntime = 1\n\n[Statedef -1]\n",
+		"lit.air": "[Begin Action 0]\n-1,-1, 0,0, 10\n",
+		"lit.cns": b.String(),
+	}
+	for n, s := range files {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := vgCompile(t, filepath.Join(dir, "lit.def"))
+	var irc ir.Character
+	if err := json.Unmarshal(r.IR, &irc); err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, st := range irc.States {
+		for _, c := range st.Controllers {
+			i, ok := lines[c.Line]
+			if !ok || !strings.HasSuffix(c.File, "lit.cns") {
+				continue
+			}
+			seen++
+			var trig *ir.Node
+			var find func(x *ir.Node)
+			find = func(x *ir.Node) {
+				if x == nil || trig != nil {
+					return
+				}
+				if x.Kind == "Trigger" && x.Name == "projvar" {
+					trig = x
+					return
+				}
+				for _, k := range append(x.Kids, x.Body) {
+					find(k)
+				}
+			}
+			find(c.Trigger)
+			want := cases[i]
+			if trig == nil || len(trig.Kids) == 0 {
+				t.Errorf("%q: no projvar trigger", want.src)
+				continue
+			}
+			last := trig.Kids[len(trig.Kids)-1]
+			if last.Kind != "Flags" || last.Form != want.form || strings.Join(last.Flags, " ") != strings.Join(want.flags, " ") {
+				b, _ := json.Marshal(last)
+				t.Errorf("%q: last argument %s, want Flags %v form %q", want.src, b, want.flags, want.form)
+			}
+		}
+	}
+	if seen != len(cases) {
+		t.Errorf("found %d of %d controllers", seen, len(cases))
+	}
+}

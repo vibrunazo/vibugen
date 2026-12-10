@@ -212,6 +212,13 @@ func vgScopeNodes(n *ir.Node, file string, line int, lines []ir.SourceLine, add 
 			key += "." + strings.ToLower(n.Arg) // an argument beyond MUGEN's of a trigger MUGEN documents (Vel z)
 		}
 		add(key, file, vgTokenLine(line, lines, tok, n.Arg))
+	case n.Kind == "Trigger" && !n.IkemenOnly && n.From != nil && vgMugenTrigFlagValues[n.From.Op] != nil:
+		// a flag value of a MUGEN trigger (StateType, MoveType, HitDefAttr) beyond those MUGEN documents
+		for _, f := range n.Flags {
+			if !slices.Contains(vgMugenTrigFlagValues[n.From.Op], f) {
+				add("trig:"+strings.ToLower(n.Name)+"."+strings.ToLower(f), file, vgTokenLine(line, lines, strings.ToLower(n.Name), f))
+			}
+		}
 	case n.Kind == "Trigger" && n.Name == "Const" && n.Arg == "" && len(n.Text) == 1:
 		// a name looked up in the character's constants: in scope only if MUGEN names it
 		if name := strings.ToLower(string(n.Text[0])); !slices.Contains(vgMugenTrigs["Const"], name) {

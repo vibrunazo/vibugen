@@ -4444,3 +4444,45 @@ Read by: transformsprite.projection. The packed value is the parameter's value 0
 | Perspective | 1 (0x1) |
 | Perspective2 | 2 (0x2) |
 
+## Trigger flags
+
+The trigger opcodes whose operand packs flags, found by reading where each case of expValue's switch on the trigger token emits an opcode with an operand or pushes a literal, and following the operand back to flag constants (cut/gen's trigFlags). The IR names the operand from the spec, as it names a controller's packed value (*Flags*): an immediate is shifted left by its shift first; a literal argument is the trigger's last, and a complemented one (`!=` writes `^flags`) is a *Flags* node of form `~`. 17 opcodes.
+
+| Opcode | Case of | Operand | Kind | Shift | Complement | Names | Spellings |
+|---|---|---|---|---|---|---|---|
+| ex2_hitbyattr | hitbyattr | immediate | set (AttackType, StateType) | 0 | false | HA, HP, HT, NA, NP, NT, SA, SP, ST, A, C, S | `aa`: HA NA SA; `ap`: HP NP SP; `at`: HT NT ST; `h`, `a`: HA HP HT; `n`: NA NP NT; `s`: SA SP ST |
+| ex2_projvar_attr | projvar | last argument, a literal | set (AttackType, StateType) | 0 | true | HA, HP, HT, NA, NP, NT, SA, SP, ST, A, C, S | `aa`: HA NA SA; `ap`: HP NP SP; `at`: HT NT ST; `h`, `a`: HA HP HT; `n`: NA NP NT; `s`: SA SP ST |
+| ex2_projvar_guardflag | projvar | last argument, a literal | set (HitFlag) | 0 | true | A, D, F, H, L, MNS, P, PLS | `M`, `m`: H L |
+| ex2_projvar_hitflag | projvar | last argument, a literal | set (HitFlag) | 0 | true | A, D, F, H, L, MNS, P, PLS | `M`, `m`: H L |
+| ex3_hitdefvar_guardflag | hitdefvar | immediate | set (HitFlag) | 0 | false | A, D, F, H, L, MNS, P, PLS | `M`, `m`: H L |
+| ex3_hitdefvar_hitflag | hitdefvar | immediate | set (HitFlag) | 0 | false | A, D, F, H, L, MNS, P, PLS | `M`, `m`: H L |
+| ex_gethitvar_attr | gethitvar | immediate | set (AttackType, StateType) | 0 | false | HA, HP, HT, NA, NP, NT, SA, SP, ST, A, C, S | `aa`: HA NA SA; `ap`: HP NP SP; `at`: HT NT ST; `h`, `a`: HA HP HT; `n`: NA NP NT; `s`: SA SP ST |
+| ex_gethitvar_guardflag | gethitvar | immediate | set (HitFlag) | 0 | false | A, D, F, H, L, MNS, P, PLS | `M`, `m`: H L |
+| ex_isassertedchar | isasserted | immediate | set (AssertSpecialFlag) | 0 | false | animatehitpause, animfreeze, autoguard, drawunder, invisible, noaibuttonjam, noaicheat, noailevel, noairguard, noairjump, noautoturn, nobrake, nocombodisplay, nocornerpush, nocrouch, nocrouchguard, nodestroyself, nodizzypointsdamage, nofacedisplay, nofacep2, nofallcount, nofalldefenceup, nofallhitflag, nofastrecoverfromliedown, nogetupfromliedown, noguardbardisplay, noguarddamage, noguardko, noguardpointsdamage, nohardcodedkeys, nohitdamage, noinput, nointroreset, nojugglecheck, nojump, noko, nokofall, nokovelocity, nolifebaraction, nolifebardisplay, nomakedust, nonamedisplay, nopowerbardisplay, noredlifedamage, noscore, noshadow, nostand, nostandguard, nostunbardisplay, noturntarget, nowalk, nowinicondisplay, postroundinput, projtypecollision, runfirst, runlast, sizepushonly, unguardable |  |
+| ex_isassertedglobal | isasserted | immediate | set (GlobalSpecialFlag) | 0 | false | camerafreeze, globalnoko, globalnoshadow, intro, nobardisplay, nobg, nofg, nokoslow, nokosnd, nomusic, notimedisplay, roundfreeze, roundnotover, roundnotskip, skipfightdisplay, skipkodisplay, skiprounddisplay, skipwindisplay, timerfreeze |  |
+| ex_physics | physics | immediate | set (StateType) | 0 | false | A, C, N, S |  |
+| ex_prevmovetype | movetype, p2movetype, prevmovetype | immediate | set (MoveType) | 15 | false | A, H, I |  |
+| ex_prevstatetype | p2statetype, prevstatetype, statetype | immediate | set (StateType) | 0 | false | A, C, L, S |  |
+| ex_reversaldefattr | reversaldefattr | immediate | set (AttackType, StateType) | 0 | false | HA, HP, HT, NA, NP, NT, SA, SP, ST, A, C, S | `aa`: HA NA SA; `ap`: HP NP SP; `at`: HT NT ST; `h`, `a`: HA HP HT; `n`: NA NP NT; `s`: SA SP ST |
+| hitdefattr | hitdefattr | immediate | set (AttackType, StateType) | 0 | false | HA, HP, HT, NA, NP, NT, SA, SP, ST, A, C, S | `aa`: HA NA SA; `ap`: HP NP SP; `at`: HT NT ST; `h`, `a`: HA HP HT; `n`: NA NP NT; `s`: SA SP ST |
+| movetype | movetype, p2movetype, prevmovetype | immediate | set (MoveType) | 15 | false | A, H, I |  |
+| statetype | p2statetype, prevstatetype, statetype | immediate | set (StateType) | 0 | false | A, C, L, S |  |
+
+By type, for each type a controller's flag spec uses:
+
+- AssertSpecialFlag: ex_isassertedchar
+- AttackType: ex2_hitbyattr, ex2_projvar_attr, ex_gethitvar_attr, ex_reversaldefattr, hitdefattr
+- CameraView: none
+- GlobalSpecialFlag: ex_isassertedglobal
+- HMF: none
+- HitFlag: ex2_projvar_guardflag, ex2_projvar_hitflag, ex3_hitdefvar_guardflag, ex3_hitdefvar_hitflag, ex_gethitvar_guardflag
+- HitType: none
+- InputBits: none
+- MoveType: ex_prevmovetype, movetype
+- PosType: none
+- Projection: none
+- Reaction: none
+- Space: none
+- StateType: ex2_hitbyattr, ex2_projvar_attr, ex_gethitvar_attr, ex_physics, ex_prevstatetype, ex_reversaldefattr, hitdefattr, statetype
+- TradeType: none
+- TransType: none

@@ -11,6 +11,42 @@ type vgTrigName struct {
 // vgCmdKeys: IKEMEN GO's command key code -> the symbol a command writes for it (its CK_ constant's name).
 var vgCmdKeys = []string{"U", "D", "B", "F", "L", "R", "UB", "UF", "DB", "DF", "UL", "UR", "DL", "DR", "N", "a", "b", "c", "x", "y", "z", "s", "d", "w", "m"}
 
+type vgTrigFlag struct {
+	literal bool // the flags are the trigger's last argument, a literal, not its immediate
+	shift   int  // the immediate is the packed value shifted right by this many bits
+	not     bool // the literal can be the complement of the packed value
+	spec    vgFlagSpec
+}
+
+// vgTrigFlagValues: a trigger opcode whose operand packs flags -> how (cut/gen's trigFlags; controller-schema.md,
+// "Trigger flags").
+var vgTrigFlagValues = map[string]vgTrigFlag{
+	"ex2_hitbyattr":           {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}}},
+	"ex2_projvar_attr":        {true, 0, true, vgFlagSpec{0, true, []vgFlagConst{{"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}}},
+	"ex2_projvar_guardflag":   {true, 0, true, vgFlagSpec{0, true, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}}},
+	"ex2_projvar_hitflag":     {true, 0, true, vgFlagSpec{0, true, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}}},
+	"ex3_hitdefvar_guardflag": {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}}},
+	"ex3_hitdefvar_hitflag":   {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}}},
+	"ex_gethitvar_attr":       {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}}},
+	"ex_gethitvar_guardflag":  {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}}},
+	"ex_isassertedchar":       {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"animatehitpause", 1024}, {"animfreeze", 2048}, {"autoguard", 4096}, {"drawunder", 8192}, {"invisible", 1}, {"noaibuttonjam", 16384}, {"noaicheat", 32768}, {"noailevel", 65536}, {"noairguard", 2}, {"noairjump", 131072}, {"noautoturn", 4}, {"nobrake", 262144}, {"nocombodisplay", 524288}, {"nocornerpush", 1048576}, {"nocrouch", 2097152}, {"nocrouchguard", 8}, {"nodestroyself", 144115188075855872}, {"nodizzypointsdamage", 4194304}, {"nofacedisplay", 8388608}, {"nofacep2", 16777216}, {"nofallcount", 33554432}, {"nofalldefenceup", 67108864}, {"nofallhitflag", 134217728}, {"nofastrecoverfromliedown", 268435456}, {"nogetupfromliedown", 536870912}, {"noguardbardisplay", 1073741824}, {"noguarddamage", 2147483648}, {"noguardko", 4294967296}, {"noguardpointsdamage", 8589934592}, {"nohardcodedkeys", 17179869184}, {"nohitdamage", 34359738368}, {"noinput", 68719476736}, {"nointroreset", 137438953472}, {"nojugglecheck", 16}, {"nojump", 274877906944}, {"noko", 32}, {"nokofall", 549755813888}, {"nokovelocity", 1099511627776}, {"nolifebaraction", 2199023255552}, {"nolifebardisplay", 4398046511104}, {"nomakedust", 8796093022208}, {"nonamedisplay", 17592186044416}, {"nopowerbardisplay", 35184372088832}, {"noredlifedamage", 70368744177664}, {"noscore", 140737488355328}, {"noshadow", 64}, {"nostand", 281474976710656}, {"nostandguard", 128}, {"nostunbardisplay", 562949953421312}, {"noturntarget", 1125899906842624}, {"nowalk", 256}, {"nowinicondisplay", 2251799813685248}, {"postroundinput", 4503599627370496}, {"projtypecollision", 9007199254740992}, {"runfirst", 18014398509481984}, {"runlast", 36028797018963968}, {"sizepushonly", 72057594037927936}, {"unguardable", 512}}}},
+	"ex_isassertedglobal":     {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"camerafreeze", 2048}, {"globalnoko", 1}, {"globalnoshadow", 2}, {"intro", 4}, {"nobardisplay", 8}, {"nobg", 16}, {"nofg", 32}, {"nokoslow", 64}, {"nokosnd", 128}, {"nomusic", 256}, {"notimedisplay", 4096}, {"roundfreeze", 8192}, {"roundnotover", 512}, {"roundnotskip", 16384}, {"skipfightdisplay", 32768}, {"skipkodisplay", 65536}, {"skiprounddisplay", 131072}, {"skipwindisplay", 262144}, {"timerfreeze", 1024}}}},
+	"ex_physics":              {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 4}, {"C", 2}, {"N", 16}, {"S", 1}}}},
+	"ex_prevmovetype":         {false, 15, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 131072}, {"H", 65536}, {"I", 32768}}}},
+	"ex_prevstatetype":        {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 4}, {"C", 2}, {"L", 8}, {"S", 1}}}},
+	"ex_reversaldefattr":      {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}}},
+	"hitdefattr":              {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}}},
+	"movetype":                {false, 15, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 131072}, {"H", 65536}, {"I", 32768}}}},
+	"statetype":               {false, 0, false, vgFlagSpec{0, true, []vgFlagConst{{"A", 4}, {"C", 2}, {"L", 8}, {"S", 1}}}},
+}
+
+// vgMugenTrigFlagValues: a MUGEN trigger's flag opcode -> the values MUGEN 1.1 documents for it (docs/trigger.html), by IKEMEN GO's names.
+var vgMugenTrigFlagValues = map[string][]string{
+	"hitdefattr": {"S", "C", "A", "NA", "SA", "HA", "NT", "ST", "HT", "NP", "SP", "HP"},
+	"movetype":   {"I", "A", "H"},
+	"statetype":  {"S", "C", "A", "L"},
+}
+
 // vgTrigNames: opcode -> the trigger it lifts to (ir-spec.md section 5).
 var vgTrigNames = map[string]vgTrigName{
 	"abs":                           {"Abs", "", true, false},
@@ -723,8 +759,8 @@ var vgTrigNames = map[string]vgTrigName{
 	"ex_inputtime_x":                                           {"inputtime", "x", false, false},
 	"ex_inputtime_y":                                           {"inputtime", "y", false, false},
 	"ex_inputtime_z":                                           {"inputtime", "z", false, false},
-	"ex_isassertedchar":                                        {"isasserted", "animatehitpause", false, false},
-	"ex_isassertedglobal":                                      {"isasserted", "camerafreeze", false, false},
+	"ex_isassertedchar":                                        {"isasserted", "", false, true},
+	"ex_isassertedglobal":                                      {"isasserted", "", false, true},
 	"ex_ishometeam":                                            {"IsHomeTeam", "", true, false},
 	"ex_ishost":                                                {"ishost", "", false, false},
 	"ex_jugglepoints":                                          {"jugglepoints", "", false, false},

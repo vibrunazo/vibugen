@@ -150,6 +150,11 @@ func readMugen(dir string) *mugenDocs {
 	return d
 }
 
+// mugenTrigFlags: each MUGEN trigger's flag opcode -> the flag table whose documented values it takes (docs/trigger.html:
+// StateType's and MoveType's letters are the [Statedef]'s, HitDefAttr's string is HitDef's attr).
+var mugenTrigFlags = map[string]string{"statetype": "stateTypeSet_statetype", "movetype": "stateTypeSet_movetype",
+	"hitdefattr": "hitDef_attr"}
+
 // mugenFlagValues: for each flag table of a parameter MUGEN documents, the values its documentation gives (docs/sctrls.html,
 // names only), by IKEMEN GO's name for each: M is H and L; "+" and "-" are PLS and MNS; add1 and addalpha read as add.
 // AssertSpecial's are read from the documentation itself.
@@ -190,6 +195,8 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	ct := readConsts(s.dir)
 	flags := attachFlags(s, ct, ctrls)
 	specs := flagSpecs(s, ct, ctrls, flags)
+	tflags := trigFlags(s, ct, specs)
+	fmt.Print(trigFlagReport(tflags, ct, specs))
 	after := storedAfter(s, ctrls)
 	if os.Getenv("VG_GEN_AFTER") != "" {
 		var ks []string
@@ -228,19 +235,21 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	}
 	copyFile(filepath.Join(repo, "compiler", "cns", "LICENCE-IKEMEN-GO.txt"), filepath.Join(dir, "LICENCE-IKEMEN-GO.txt"))
 	js, _ := json.MarshalIndent(map[string]any{
-		"generated_by": "compiler/cns/cut/gen from IKEMEN GO v1.0.0 (compiler.go, compiler_functions.go, bytecode.go)",
-		"notice":       ikemenNotice + " (LICENCE-IKEMEN-GO.txt beside this file)",
-		"controllers":  ctrls,
-		"flag_tables":  flags,
-		"flag_values":  specs, // a parameter constant -> where its packed value is, and its flags with their values
-		"stored_after": after, // a parameter constant stored after its reader returns -> the keys that feed it
+		"generated_by":  "compiler/cns/cut/gen from IKEMEN GO v1.0.0 (compiler.go, compiler_functions.go, bytecode.go)",
+		"notice":        ikemenNotice + " (LICENCE-IKEMEN-GO.txt beside this file)",
+		"controllers":   ctrls,
+		"flag_tables":   flags,
+		"flag_values":   specs,  // a parameter constant -> where its packed value is, and its flags with their values
+		"trigger_flags": tflags, // a trigger opcode whose operand packs flags -> how, and its spec
+		"stored_after":  after,  // a parameter constant stored after its reader returns -> the keys that feed it
 	}, "", " ")
 	write(filepath.Join(dir, "controllers.json"), string(js)+"\n")
-	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md))+flagMarkdown(flags)+flagSpecMarkdown(specs, ctrls))
+	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md))+flagMarkdown(flags)+flagSpecMarkdown(specs, ctrls)+
+		trigFlagMarkdown(tflags, ct, specs))
 	fmt.Println(coverage(s, ctrls, md))
 	var names map[string]trigName
 	if md != nil {
-		names = nameOpcodes(toks, md)
+		names = nameOpcodes(toks, md, tflags)
 		_, family := scopeStates(md, ctrls)
 		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md, family)+spellingsMarkdown(names, specs))
 	}
@@ -256,7 +265,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	}
 	write(filepath.Join(repo, "docs", "version-rules.md"), versionMarkdown(rules, others))
 	if md != nil {
-		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags, specs, after, cmdKeys(ct))))
+		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags, specs, after, cmdKeys(ct), tflags)))
 		if err != nil {
 			panic(err)
 		}
@@ -772,7 +781,7 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 	sort.Strings(decisions)
 	fmt.Fprintf(&b, "\n## Scope states\n\nA use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is "+
 		"checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, "+
-		"`param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, "+
+		"`param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's or a flag value MUGEN does not document, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, "+
 		"in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN "+
 		"documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file "+
 		"and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in "+

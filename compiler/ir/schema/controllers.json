@@ -44342,5 +44342,1625 @@
    "sysv",
    "sysfv"
   ]
- }
+ },
+ "trigger_flags": [
+  {
+   "Op": "ex2_hitbyattr",
+   "Triggers": [
+    "hitbyattr"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "AttackType",
+    "StateType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "AT_HA",
+      "value": 4096
+     },
+     {
+      "name": "AT_HP",
+      "value": 16384
+     },
+     {
+      "name": "AT_HT",
+      "value": 8192
+     },
+     {
+      "name": "AT_NA",
+      "value": 64
+     },
+     {
+      "name": "AT_NP",
+      "value": 256
+     },
+     {
+      "name": "AT_NT",
+      "value": 128
+     },
+     {
+      "name": "AT_SA",
+      "value": 512
+     },
+     {
+      "name": "AT_SP",
+      "value": 2048
+     },
+     {
+      "name": "AT_ST",
+      "value": 1024
+     },
+     {
+      "name": "ST_A",
+      "value": 4
+     },
+     {
+      "name": "ST_C",
+      "value": 2
+     },
+     {
+      "name": "ST_S",
+      "value": 1
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "aa"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_NA",
+       "AT_SA"
+      ],
+      "Union": "AT_AA"
+     },
+     {
+      "Text": [
+       "ap"
+      ],
+      "Of": [
+       "AT_HP",
+       "AT_NP",
+       "AT_SP"
+      ],
+      "Union": "AT_AP"
+     },
+     {
+      "Text": [
+       "at"
+      ],
+      "Of": [
+       "AT_HT",
+       "AT_NT",
+       "AT_ST"
+      ],
+      "Union": "AT_AT"
+     },
+     {
+      "Text": [
+       "h",
+       "a"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_HP",
+       "AT_HT"
+      ]
+     },
+     {
+      "Text": [
+       "n"
+      ],
+      "Of": [
+       "AT_NA",
+       "AT_NP",
+       "AT_NT"
+      ]
+     },
+     {
+      "Text": [
+       "s"
+      ],
+      "Of": [
+       "AT_SA",
+       "AT_SP",
+       "AT_ST"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:2825"
+   ]
+  },
+  {
+   "Op": "ex2_projvar_attr",
+   "Triggers": [
+    "projvar"
+   ],
+   "Literal": true,
+   "Shift": 0,
+   "Not": true,
+   "Types": [
+    "AttackType",
+    "StateType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "AT_HA",
+      "value": 4096
+     },
+     {
+      "name": "AT_HP",
+      "value": 16384
+     },
+     {
+      "name": "AT_HT",
+      "value": 8192
+     },
+     {
+      "name": "AT_NA",
+      "value": 64
+     },
+     {
+      "name": "AT_NP",
+      "value": 256
+     },
+     {
+      "name": "AT_NT",
+      "value": 128
+     },
+     {
+      "name": "AT_SA",
+      "value": 512
+     },
+     {
+      "name": "AT_SP",
+      "value": 2048
+     },
+     {
+      "name": "AT_ST",
+      "value": 1024
+     },
+     {
+      "name": "ST_A",
+      "value": 4
+     },
+     {
+      "name": "ST_C",
+      "value": 2
+     },
+     {
+      "name": "ST_S",
+      "value": 1
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "aa"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_NA",
+       "AT_SA"
+      ],
+      "Union": "AT_AA"
+     },
+     {
+      "Text": [
+       "ap"
+      ],
+      "Of": [
+       "AT_HP",
+       "AT_NP",
+       "AT_SP"
+      ],
+      "Union": "AT_AP"
+     },
+     {
+      "Text": [
+       "at"
+      ],
+      "Of": [
+       "AT_HT",
+       "AT_NT",
+       "AT_ST"
+      ],
+      "Union": "AT_AT"
+     },
+     {
+      "Text": [
+       "h",
+       "a"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_HP",
+       "AT_HT"
+      ]
+     },
+     {
+      "Text": [
+       "n"
+      ],
+      "Of": [
+       "AT_NA",
+       "AT_NP",
+       "AT_NT"
+      ]
+     },
+     {
+      "Text": [
+       "s"
+      ],
+      "Of": [
+       "AT_SA",
+       "AT_SP",
+       "AT_ST"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:3515",
+    "compiler.go:3517"
+   ]
+  },
+  {
+   "Op": "ex2_projvar_guardflag",
+   "Triggers": [
+    "projvar"
+   ],
+   "Literal": true,
+   "Shift": 0,
+   "Not": true,
+   "Types": [
+    "HitFlag"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "HF_A",
+      "value": 4
+     },
+     {
+      "name": "HF_D",
+      "value": 8
+     },
+     {
+      "name": "HF_F",
+      "value": 16
+     },
+     {
+      "name": "HF_H",
+      "value": 1
+     },
+     {
+      "name": "HF_L",
+      "value": 2
+     },
+     {
+      "name": "HF_MNS",
+      "value": 64
+     },
+     {
+      "name": "HF_P",
+      "value": 32
+     },
+     {
+      "name": "HF_PLS",
+      "value": 128
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "M",
+       "m"
+      ],
+      "Of": [
+       "HF_H",
+       "HF_L"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:3515",
+    "compiler.go:3517"
+   ]
+  },
+  {
+   "Op": "ex2_projvar_hitflag",
+   "Triggers": [
+    "projvar"
+   ],
+   "Literal": true,
+   "Shift": 0,
+   "Not": true,
+   "Types": [
+    "HitFlag"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "HF_A",
+      "value": 4
+     },
+     {
+      "name": "HF_D",
+      "value": 8
+     },
+     {
+      "name": "HF_F",
+      "value": 16
+     },
+     {
+      "name": "HF_H",
+      "value": 1
+     },
+     {
+      "name": "HF_L",
+      "value": 2
+     },
+     {
+      "name": "HF_MNS",
+      "value": 64
+     },
+     {
+      "name": "HF_P",
+      "value": 32
+     },
+     {
+      "name": "HF_PLS",
+      "value": 128
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "M",
+       "m"
+      ],
+      "Of": [
+       "HF_H",
+       "HF_L"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:3515",
+    "compiler.go:3517"
+   ]
+  },
+  {
+   "Op": "ex3_hitdefvar_guardflag",
+   "Triggers": [
+    "hitdefvar"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "HitFlag"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "HF_A",
+      "value": 4
+     },
+     {
+      "name": "HF_D",
+      "value": 8
+     },
+     {
+      "name": "HF_F",
+      "value": 16
+     },
+     {
+      "name": "HF_H",
+      "value": 1
+     },
+     {
+      "name": "HF_L",
+      "value": 2
+     },
+     {
+      "name": "HF_MNS",
+      "value": 64
+     },
+     {
+      "name": "HF_P",
+      "value": 32
+     },
+     {
+      "name": "HF_PLS",
+      "value": 128
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "M",
+       "m"
+      ],
+      "Of": [
+       "HF_H",
+       "HF_L"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:2973"
+   ]
+  },
+  {
+   "Op": "ex3_hitdefvar_hitflag",
+   "Triggers": [
+    "hitdefvar"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "HitFlag"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "HF_A",
+      "value": 4
+     },
+     {
+      "name": "HF_D",
+      "value": 8
+     },
+     {
+      "name": "HF_F",
+      "value": 16
+     },
+     {
+      "name": "HF_H",
+      "value": 1
+     },
+     {
+      "name": "HF_L",
+      "value": 2
+     },
+     {
+      "name": "HF_MNS",
+      "value": 64
+     },
+     {
+      "name": "HF_P",
+      "value": 32
+     },
+     {
+      "name": "HF_PLS",
+      "value": 128
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "M",
+       "m"
+      ],
+      "Of": [
+       "HF_H",
+       "HF_L"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:2973"
+   ]
+  },
+  {
+   "Op": "ex_gethitvar_attr",
+   "Triggers": [
+    "gethitvar"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "AttackType",
+    "StateType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "AT_HA",
+      "value": 4096
+     },
+     {
+      "name": "AT_HP",
+      "value": 16384
+     },
+     {
+      "name": "AT_HT",
+      "value": 8192
+     },
+     {
+      "name": "AT_NA",
+      "value": 64
+     },
+     {
+      "name": "AT_NP",
+      "value": 256
+     },
+     {
+      "name": "AT_NT",
+      "value": 128
+     },
+     {
+      "name": "AT_SA",
+      "value": 512
+     },
+     {
+      "name": "AT_SP",
+      "value": 2048
+     },
+     {
+      "name": "AT_ST",
+      "value": 1024
+     },
+     {
+      "name": "ST_A",
+      "value": 4
+     },
+     {
+      "name": "ST_C",
+      "value": 2
+     },
+     {
+      "name": "ST_S",
+      "value": 1
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "aa"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_NA",
+       "AT_SA"
+      ],
+      "Union": "AT_AA"
+     },
+     {
+      "Text": [
+       "ap"
+      ],
+      "Of": [
+       "AT_HP",
+       "AT_NP",
+       "AT_SP"
+      ],
+      "Union": "AT_AP"
+     },
+     {
+      "Text": [
+       "at"
+      ],
+      "Of": [
+       "AT_HT",
+       "AT_NT",
+       "AT_ST"
+      ],
+      "Union": "AT_AT"
+     },
+     {
+      "Text": [
+       "h",
+       "a"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_HP",
+       "AT_HT"
+      ]
+     },
+     {
+      "Text": [
+       "n"
+      ],
+      "Of": [
+       "AT_NA",
+       "AT_NP",
+       "AT_NT"
+      ]
+     },
+     {
+      "Text": [
+       "s"
+      ],
+      "Of": [
+       "AT_SA",
+       "AT_SP",
+       "AT_ST"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:2752"
+   ]
+  },
+  {
+   "Op": "ex_gethitvar_guardflag",
+   "Triggers": [
+    "gethitvar"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "HitFlag"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "HF_A",
+      "value": 4
+     },
+     {
+      "name": "HF_D",
+      "value": 8
+     },
+     {
+      "name": "HF_F",
+      "value": 16
+     },
+     {
+      "name": "HF_H",
+      "value": 1
+     },
+     {
+      "name": "HF_L",
+      "value": 2
+     },
+     {
+      "name": "HF_MNS",
+      "value": 64
+     },
+     {
+      "name": "HF_P",
+      "value": 32
+     },
+     {
+      "name": "HF_PLS",
+      "value": 128
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "M",
+       "m"
+      ],
+      "Of": [
+       "HF_H",
+       "HF_L"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:2766"
+   ]
+  },
+  {
+   "Op": "ex_isassertedchar",
+   "Triggers": [
+    "isasserted"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "AssertSpecialFlag"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "ASF_animatehitpause",
+      "value": 1024
+     },
+     {
+      "name": "ASF_animfreeze",
+      "value": 2048
+     },
+     {
+      "name": "ASF_autoguard",
+      "value": 4096
+     },
+     {
+      "name": "ASF_drawunder",
+      "value": 8192
+     },
+     {
+      "name": "ASF_invisible",
+      "value": 1
+     },
+     {
+      "name": "ASF_noaibuttonjam",
+      "value": 16384
+     },
+     {
+      "name": "ASF_noaicheat",
+      "value": 32768
+     },
+     {
+      "name": "ASF_noailevel",
+      "value": 65536
+     },
+     {
+      "name": "ASF_noairguard",
+      "value": 2
+     },
+     {
+      "name": "ASF_noairjump",
+      "value": 131072
+     },
+     {
+      "name": "ASF_noautoturn",
+      "value": 4
+     },
+     {
+      "name": "ASF_nobrake",
+      "value": 262144
+     },
+     {
+      "name": "ASF_nocombodisplay",
+      "value": 524288
+     },
+     {
+      "name": "ASF_nocornerpush",
+      "value": 1048576
+     },
+     {
+      "name": "ASF_nocrouch",
+      "value": 2097152
+     },
+     {
+      "name": "ASF_nocrouchguard",
+      "value": 8
+     },
+     {
+      "name": "ASF_nodestroyself",
+      "value": 144115188075855872
+     },
+     {
+      "name": "ASF_nodizzypointsdamage",
+      "value": 4194304
+     },
+     {
+      "name": "ASF_nofacedisplay",
+      "value": 8388608
+     },
+     {
+      "name": "ASF_nofacep2",
+      "value": 16777216
+     },
+     {
+      "name": "ASF_nofallcount",
+      "value": 33554432
+     },
+     {
+      "name": "ASF_nofalldefenceup",
+      "value": 67108864
+     },
+     {
+      "name": "ASF_nofallhitflag",
+      "value": 134217728
+     },
+     {
+      "name": "ASF_nofastrecoverfromliedown",
+      "value": 268435456
+     },
+     {
+      "name": "ASF_nogetupfromliedown",
+      "value": 536870912
+     },
+     {
+      "name": "ASF_noguardbardisplay",
+      "value": 1073741824
+     },
+     {
+      "name": "ASF_noguarddamage",
+      "value": 2147483648
+     },
+     {
+      "name": "ASF_noguardko",
+      "value": 4294967296
+     },
+     {
+      "name": "ASF_noguardpointsdamage",
+      "value": 8589934592
+     },
+     {
+      "name": "ASF_nohardcodedkeys",
+      "value": 17179869184
+     },
+     {
+      "name": "ASF_nohitdamage",
+      "value": 34359738368
+     },
+     {
+      "name": "ASF_noinput",
+      "value": 68719476736
+     },
+     {
+      "name": "ASF_nointroreset",
+      "value": 137438953472
+     },
+     {
+      "name": "ASF_nojugglecheck",
+      "value": 16
+     },
+     {
+      "name": "ASF_nojump",
+      "value": 274877906944
+     },
+     {
+      "name": "ASF_noko",
+      "value": 32
+     },
+     {
+      "name": "ASF_nokofall",
+      "value": 549755813888
+     },
+     {
+      "name": "ASF_nokovelocity",
+      "value": 1099511627776
+     },
+     {
+      "name": "ASF_nolifebaraction",
+      "value": 2199023255552
+     },
+     {
+      "name": "ASF_nolifebardisplay",
+      "value": 4398046511104
+     },
+     {
+      "name": "ASF_nomakedust",
+      "value": 8796093022208
+     },
+     {
+      "name": "ASF_nonamedisplay",
+      "value": 17592186044416
+     },
+     {
+      "name": "ASF_nopowerbardisplay",
+      "value": 35184372088832
+     },
+     {
+      "name": "ASF_noredlifedamage",
+      "value": 70368744177664
+     },
+     {
+      "name": "ASF_noscore",
+      "value": 140737488355328
+     },
+     {
+      "name": "ASF_noshadow",
+      "value": 64
+     },
+     {
+      "name": "ASF_nostand",
+      "value": 281474976710656
+     },
+     {
+      "name": "ASF_nostandguard",
+      "value": 128
+     },
+     {
+      "name": "ASF_nostunbardisplay",
+      "value": 562949953421312
+     },
+     {
+      "name": "ASF_noturntarget",
+      "value": 1125899906842624
+     },
+     {
+      "name": "ASF_nowalk",
+      "value": 256
+     },
+     {
+      "name": "ASF_nowinicondisplay",
+      "value": 2251799813685248
+     },
+     {
+      "name": "ASF_postroundinput",
+      "value": 4503599627370496
+     },
+     {
+      "name": "ASF_projtypecollision",
+      "value": 9007199254740992
+     },
+     {
+      "name": "ASF_runfirst",
+      "value": 18014398509481984
+     },
+     {
+      "name": "ASF_runlast",
+      "value": 36028797018963968
+     },
+     {
+      "name": "ASF_sizepushonly",
+      "value": 72057594037927936
+     },
+     {
+      "name": "ASF_unguardable",
+      "value": 512
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:4728",
+    "compiler.go:4730",
+    "compiler.go:4732",
+    "compiler.go:4734",
+    "compiler.go:4736",
+    "compiler.go:4738",
+    "compiler.go:4740",
+    "compiler.go:4742",
+    "compiler.go:4744",
+    "compiler.go:4746",
+    "compiler.go:4770",
+    "compiler.go:4772",
+    "compiler.go:4774",
+    "compiler.go:4776",
+    "compiler.go:4778",
+    "compiler.go:4780",
+    "compiler.go:4782",
+    "compiler.go:4784",
+    "compiler.go:4786",
+    "compiler.go:4788",
+    "compiler.go:4790",
+    "compiler.go:4792",
+    "compiler.go:4794",
+    "compiler.go:4796",
+    "compiler.go:4798",
+    "compiler.go:4800",
+    "compiler.go:4802",
+    "compiler.go:4804",
+    "compiler.go:4806",
+    "compiler.go:4808",
+    "compiler.go:4810",
+    "compiler.go:4812",
+    "compiler.go:4814",
+    "compiler.go:4816",
+    "compiler.go:4818",
+    "compiler.go:4820",
+    "compiler.go:4822",
+    "compiler.go:4824",
+    "compiler.go:4826",
+    "compiler.go:4828",
+    "compiler.go:4830",
+    "compiler.go:4832",
+    "compiler.go:4834",
+    "compiler.go:4836",
+    "compiler.go:4838",
+    "compiler.go:4840",
+    "compiler.go:4842",
+    "compiler.go:4844",
+    "compiler.go:4846",
+    "compiler.go:4848",
+    "compiler.go:4850",
+    "compiler.go:4852",
+    "compiler.go:4854",
+    "compiler.go:4856",
+    "compiler.go:4858",
+    "compiler.go:4860",
+    "compiler.go:4862",
+    "compiler.go:4864"
+   ]
+  },
+  {
+   "Op": "ex_isassertedglobal",
+   "Triggers": [
+    "isasserted"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "GlobalSpecialFlag"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "GSF_camerafreeze",
+      "value": 2048
+     },
+     {
+      "name": "GSF_globalnoko",
+      "value": 1
+     },
+     {
+      "name": "GSF_globalnoshadow",
+      "value": 2
+     },
+     {
+      "name": "GSF_intro",
+      "value": 4
+     },
+     {
+      "name": "GSF_nobardisplay",
+      "value": 8
+     },
+     {
+      "name": "GSF_nobg",
+      "value": 16
+     },
+     {
+      "name": "GSF_nofg",
+      "value": 32
+     },
+     {
+      "name": "GSF_nokoslow",
+      "value": 64
+     },
+     {
+      "name": "GSF_nokosnd",
+      "value": 128
+     },
+     {
+      "name": "GSF_nomusic",
+      "value": 256
+     },
+     {
+      "name": "GSF_notimedisplay",
+      "value": 4096
+     },
+     {
+      "name": "GSF_roundfreeze",
+      "value": 8192
+     },
+     {
+      "name": "GSF_roundnotover",
+      "value": 512
+     },
+     {
+      "name": "GSF_roundnotskip",
+      "value": 16384
+     },
+     {
+      "name": "GSF_skipfightdisplay",
+      "value": 32768
+     },
+     {
+      "name": "GSF_skipkodisplay",
+      "value": 65536
+     },
+     {
+      "name": "GSF_skiprounddisplay",
+      "value": 131072
+     },
+     {
+      "name": "GSF_skipwindisplay",
+      "value": 262144
+     },
+     {
+      "name": "GSF_timerfreeze",
+      "value": 1024
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:4749",
+    "compiler.go:4751",
+    "compiler.go:4753",
+    "compiler.go:4755",
+    "compiler.go:4757",
+    "compiler.go:4759",
+    "compiler.go:4761",
+    "compiler.go:4763",
+    "compiler.go:4765",
+    "compiler.go:4767",
+    "compiler.go:4867",
+    "compiler.go:4869",
+    "compiler.go:4871",
+    "compiler.go:4873",
+    "compiler.go:4875",
+    "compiler.go:4877",
+    "compiler.go:4879",
+    "compiler.go:4881",
+    "compiler.go:4883"
+   ]
+  },
+  {
+   "Op": "ex_physics",
+   "Triggers": [
+    "physics"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "StateType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "ST_A",
+      "value": 4
+     },
+     {
+      "name": "ST_C",
+      "value": 2
+     },
+     {
+      "name": "ST_N",
+      "value": 16
+     },
+     {
+      "name": "ST_S",
+      "value": 1
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:5062"
+   ]
+  },
+  {
+   "Op": "ex_prevmovetype",
+   "Triggers": [
+    "movetype",
+    "p2movetype",
+    "prevmovetype"
+   ],
+   "Literal": false,
+   "Shift": 15,
+   "Not": false,
+   "Types": [
+    "MoveType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "MT_A",
+      "value": 131072
+     },
+     {
+      "name": "MT_H",
+      "value": 65536
+     },
+     {
+      "name": "MT_I",
+      "value": 32768
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:3063"
+   ]
+  },
+  {
+   "Op": "ex_prevstatetype",
+   "Triggers": [
+    "p2statetype",
+    "prevstatetype",
+    "statetype"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "StateType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "ST_A",
+      "value": 4
+     },
+     {
+      "name": "ST_C",
+      "value": 2
+     },
+     {
+      "name": "ST_L",
+      "value": 8
+     },
+     {
+      "name": "ST_S",
+      "value": 1
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:3673"
+   ]
+  },
+  {
+   "Op": "ex_reversaldefattr",
+   "Triggers": [
+    "reversaldefattr"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "AttackType",
+    "StateType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "AT_HA",
+      "value": 4096
+     },
+     {
+      "name": "AT_HP",
+      "value": 16384
+     },
+     {
+      "name": "AT_HT",
+      "value": 8192
+     },
+     {
+      "name": "AT_NA",
+      "value": 64
+     },
+     {
+      "name": "AT_NP",
+      "value": 256
+     },
+     {
+      "name": "AT_NT",
+      "value": 128
+     },
+     {
+      "name": "AT_SA",
+      "value": 512
+     },
+     {
+      "name": "AT_SP",
+      "value": 2048
+     },
+     {
+      "name": "AT_ST",
+      "value": 1024
+     },
+     {
+      "name": "ST_A",
+      "value": 4
+     },
+     {
+      "name": "ST_C",
+      "value": 2
+     },
+     {
+      "name": "ST_S",
+      "value": 1
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "aa"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_NA",
+       "AT_SA"
+      ],
+      "Union": "AT_AA"
+     },
+     {
+      "Text": [
+       "ap"
+      ],
+      "Of": [
+       "AT_HP",
+       "AT_NP",
+       "AT_SP"
+      ],
+      "Union": "AT_AP"
+     },
+     {
+      "Text": [
+       "at"
+      ],
+      "Of": [
+       "AT_HT",
+       "AT_NT",
+       "AT_ST"
+      ],
+      "Union": "AT_AT"
+     },
+     {
+      "Text": [
+       "h",
+       "a"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_HP",
+       "AT_HT"
+      ]
+     },
+     {
+      "Text": [
+       "n"
+      ],
+      "Of": [
+       "AT_NA",
+       "AT_NP",
+       "AT_NT"
+      ]
+     },
+     {
+      "Text": [
+       "s"
+      ],
+      "Of": [
+       "AT_SA",
+       "AT_SP",
+       "AT_ST"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:3547"
+   ]
+  },
+  {
+   "Op": "hitdefattr",
+   "Triggers": [
+    "hitdefattr"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "AttackType",
+    "StateType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "AT_HA",
+      "value": 4096
+     },
+     {
+      "name": "AT_HP",
+      "value": 16384
+     },
+     {
+      "name": "AT_HT",
+      "value": 8192
+     },
+     {
+      "name": "AT_NA",
+      "value": 64
+     },
+     {
+      "name": "AT_NP",
+      "value": 256
+     },
+     {
+      "name": "AT_NT",
+      "value": 128
+     },
+     {
+      "name": "AT_SA",
+      "value": 512
+     },
+     {
+      "name": "AT_SP",
+      "value": 2048
+     },
+     {
+      "name": "AT_ST",
+      "value": 1024
+     },
+     {
+      "name": "ST_A",
+      "value": 4
+     },
+     {
+      "name": "ST_C",
+      "value": 2
+     },
+     {
+      "name": "ST_S",
+      "value": 1
+     }
+    ],
+    "Spellings": [
+     {
+      "Text": [
+       "aa"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_NA",
+       "AT_SA"
+      ],
+      "Union": "AT_AA"
+     },
+     {
+      "Text": [
+       "ap"
+      ],
+      "Of": [
+       "AT_HP",
+       "AT_NP",
+       "AT_SP"
+      ],
+      "Union": "AT_AP"
+     },
+     {
+      "Text": [
+       "at"
+      ],
+      "Of": [
+       "AT_HT",
+       "AT_NT",
+       "AT_ST"
+      ],
+      "Union": "AT_AT"
+     },
+     {
+      "Text": [
+       "h",
+       "a"
+      ],
+      "Of": [
+       "AT_HA",
+       "AT_HP",
+       "AT_HT"
+      ]
+     },
+     {
+      "Text": [
+       "n"
+      ],
+      "Of": [
+       "AT_NA",
+       "AT_NP",
+       "AT_NT"
+      ]
+     },
+     {
+      "Text": [
+       "s"
+      ],
+      "Of": [
+       "AT_SA",
+       "AT_SP",
+       "AT_ST"
+      ]
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:2836"
+   ]
+  },
+  {
+   "Op": "movetype",
+   "Triggers": [
+    "movetype",
+    "p2movetype",
+    "prevmovetype"
+   ],
+   "Literal": false,
+   "Shift": 15,
+   "Not": false,
+   "Types": [
+    "MoveType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "MT_A",
+      "value": 131072
+     },
+     {
+      "name": "MT_H",
+      "value": 65536
+     },
+     {
+      "name": "MT_I",
+      "value": 32768
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:3068"
+   ]
+  },
+  {
+   "Op": "statetype",
+   "Triggers": [
+    "p2statetype",
+    "prevstatetype",
+    "statetype"
+   ],
+   "Literal": false,
+   "Shift": 0,
+   "Not": false,
+   "Types": [
+    "StateType"
+   ],
+   "Spec": {
+    "Index": 0,
+    "Set": true,
+    "Consts": [
+     {
+      "name": "ST_A",
+      "value": 4
+     },
+     {
+      "name": "ST_C",
+      "value": 2
+     },
+     {
+      "name": "ST_L",
+      "value": 8
+     },
+     {
+      "name": "ST_S",
+      "value": 1
+     }
+    ]
+   },
+   "Where": [
+    "compiler.go:3678"
+   ]
+  }
+ ]
 }

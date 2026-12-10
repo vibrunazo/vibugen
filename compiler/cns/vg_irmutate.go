@@ -120,6 +120,35 @@ func vgIRMutate(irc *ir.Character, pool []string) map[string]*vgIRTally {
 				undo()
 				count(kind, err != nil || got != want)
 			}
+			// a trigger's packed flag operand: another flag of its spec, with another value
+			if x.Kind == "Trigger" {
+				if op, _, err := l.trigOp(x); err == nil {
+					if tf, ok := vgTrigFlagValues[op]; ok {
+						t := x
+						if tf.literal && len(x.Kids) > 0 {
+							t = x.Kids[len(x.Kids)-1]
+						}
+						if len(t.Flags) > 0 {
+							old := t.Flags[0]
+							var ov int64
+							for _, c := range tf.spec.consts {
+								if c.name == old {
+									ov = c.value
+								}
+							}
+							other := ""
+							for _, c := range tf.spec.consts {
+								if c.value != ov && other == "" {
+									other = c.name
+								}
+							}
+							if other != "" {
+								try("trigger flag name", func() { t.Flags[0] = other }, func() { t.Flags[0] = old })
+							}
+						}
+					}
+				}
+			}
 			switch {
 			case x.Kind == "Trigger" && len(names) > 1:
 				n, a := x.Name, x.Arg
