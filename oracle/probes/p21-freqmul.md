@@ -148,6 +148,13 @@ the pulls: 735 at 0.5 and 54,390 at 0.01 for this tone, none at 1 (its last buff
 within one pull). In stock the 735 is whatever SDL's speaker thread pulled between the read and the next frame, so the
 same bound holds with a different, wall-clock, amount.
 
-## The long tone: result
+## The long tone: result (run 2026-12-10, headless, sound on)
 
-To be written after the run.
+**All held, exactly** (`p21-measure.py`: 12 of 12, against `p21-model.py`). The long tone played 22050 samples with 449
+sign changes for 1 and for none; 43365 of 44100 with 442 for 0.5 (cut by 735); 11025 with 449 for 2; and 2,150,610
+of 2,205,000 with 438 for 0.01 (cut by 54,390, 271.95 source samples). The short tone's seven gave the first run's
+numbers again.
+
+So IKEMEN GO's side, for Milestone 1: the clamp (0.01 to 5); the resampling ratio, 22050 over the integer 44100 /
+`freqmul`, with pitch and length changing together; and the cut, within the bound above. The compiled character does
+not copy the cut (`docs/vibugen-vs-ikemen.md`).
