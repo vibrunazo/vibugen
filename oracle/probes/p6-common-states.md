@@ -47,6 +47,38 @@ The other eight:
 3. If 2 holds, `system.zss` changes for a MUGEN character only what its dust spawns: an explod slot and the
    `NumExplod` count. The decision is then whether the Godot runtime makes dust; the plan keeps that as a choice.
 
-## Result
+## Result (run 2026-12-10)
 
-Not run yet.
+**1 held:** S9 and S1 gave identical traces, apart from the pin line.
+
+**2 did not hold as written:** S1 and S0 also gave identical traces, explod counts included. Two reasons:
+
+- **The scenario was not the one intended.** Walking into P2 and pressing `a` started Bola's throw (P1 in 810/811,
+  P2 in 820/821, both standing), so P2 was never hit standing while sliding. P2's explod from tick 478 comes from
+  `common1.cns.zss`'s fall-landing state and is in all three runs. P1 did land in state 52 while moving (ticks 529
+  to 532, x velocity 2.5), which meets `system.zss`'s dust condition.
+- **Dust cannot be counted.** Read after the run: `NumExplod` (and the tracer's `numExplod()`) counts only explods
+  whose id is 0 or more (`Explod.matchId`, char.go). `makeDust` leaves the id at its default of -1. So whether dust
+  was made at tick 529 is invisible to the trace, and to a character.
+
+Two mistakes of mine besides: expectation 2 said Bola reads `NumExplod` only with an id. It does not:
+`intro.sts:189` has `!numexplod`, in intro state 6000. I found that after committing the expectation and before the
+runs. And the scenario did not produce the sliding hit it was written for.
+
+**3, the answer for single matches:** in these runs `system.zss` changed nothing the trace sees. From the source,
+what it could change for a MUGEN character:
+
+- velocity in six get-hit states, by `xAccel`, which a MUGEN HitDef cannot set: nothing;
+- `keepstate` hit pause, z velocity, map entries: IKEMEN GO's, unreadable by MUGEN triggers;
+- dust: an explod with id -1, which `NumExplod` does not count. It takes an explod slot and shows on screen;
+- **Turns life recovery.** This one matters, read but not run. In Turns mode, or with persistent life, the winner
+  recovers life between turns, and `Life` reads it. MUGEN's Turns mode recovers life too, so here `system.zss`
+  stands in for MUGEN's own behaviour. If the pin dropped it, the oracle would lose that. The plan names Turns
+  among the fighting rules parity is measured in.
+
+So `system.zss` should stay in the pin, and the Godot runtime needs its Turns recovery. The dust is the runtime's
+choice, since no trigger can count it. The other eight files changed nothing in these runs. Dropping them needs
+the same check in the modes they serve, which these runs did not cover.
+
+Not covered: a sliding ground hit (what the probe meant to show), Turns mode, the kfm scenarios the plan names.
+And the 9-file and 1-file lists could differ in a draw from the generator that only shows in other matches.
