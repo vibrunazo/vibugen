@@ -1,0 +1,17 @@
+; A clean-room fixture character for the oracle (Milestone 0 step 4, the freqmul audio test), written for vibugen. Its
+; sprites and sounds (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common states are IKEMEN GO's
+; own. vgsnd.cns says what it does.
+[Info]
+name = "vgsnd"
+displayname = "vgsnd"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgsnd.cmd
+cns = vgsnd.cns
+st = vgsnd.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgsnd.air
+sound = clean.snd

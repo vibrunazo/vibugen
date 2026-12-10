@@ -79,11 +79,44 @@ var vgProjStatus = map[ProjStatus]string{ProjActive: "active", ProjHit: "hit", P
 
 // The sound the speaker would play: with -vgaudio <file>, each observer call pulls one tick's samples (the output
 // rate over 60) from the same chain IKEMEN GO hands its speaker (system.go: speaker.Play(NewNormalizer(soundMixer))),
-// and appends them to the file as 32-bit float, little-endian, left then right.
+// and appends them to the file as 32-bit float, little-endian, left then right. The mixer's output, before
+// IKEMEN GO's normalizer (an adaptive filter with memory), goes to <file>.mix the same way: the resampled sounds as
+// the mixer sums them.
 var (
-	vgAudioFile *os.File
-	vgAudioSrc  beep.Streamer
+	vgAudioFile, vgMixFile *os.File
+	vgAudioSrc             beep.Streamer
 )
+
+// vgTee passes the mixer's samples on and keeps a copy of the last ones.
+type vgTee struct {
+	s    beep.Streamer
+	last [][2]float64
+}
+
+func (t *vgTee) Stream(samples [][2]float64) (int, bool) {
+	n, ok := t.s.Stream(samples)
+	t.last = append(t.last[:0], samples[:n]...)
+	return n, ok
+}
+
+func (t *vgTee) Err() error { return nil }
+
+var vgMixTee *vgTee
+
+func vgWriteF32(f *os.File, buf [][2]float64, n int) {
+	out := make([]byte, 8*len(buf))
+	for i := 0; i < len(buf); i++ {
+		var l, r float64
+		if i < n {
+			l, r = buf[i][0], buf[i][1]
+		}
+		binary.LittleEndian.PutUint32(out[8*i:], math.Float32bits(float32(l)))
+		binary.LittleEndian.PutUint32(out[8*i+4:], math.Float32bits(float32(r)))
+	}
+	if _, err := f.Write(out); err != nil {
+		panic(err)
+	}
+}
 
 func vgPullAudio() {
 	path := sys.cmdFlags["-vgaudio"]
@@ -95,22 +128,17 @@ func vgPullAudio() {
 		if err != nil {
 			panic(err)
 		}
-		vgAudioFile, vgAudioSrc = f, NewNormalizer(sys.soundMixer)
+		m, err := os.Create(path + ".mix")
+		if err != nil {
+			panic(err)
+		}
+		vgMixTee = &vgTee{s: sys.soundMixer}
+		vgAudioFile, vgMixFile, vgAudioSrc = f, m, NewNormalizer(vgMixTee)
 	}
 	buf := make([][2]float64, int(sys.cfg.Sound.SampleRate)/60)
 	n, _ := vgAudioSrc.Stream(buf)
-	out := make([]byte, 8*len(buf))
-	for i := 0; i < len(buf); i++ {
-		var l, r float64
-		if i < n {
-			l, r = buf[i][0], buf[i][1]
-		}
-		binary.LittleEndian.PutUint32(out[8*i:], math.Float32bits(float32(l)))
-		binary.LittleEndian.PutUint32(out[8*i+4:], math.Float32bits(float32(r)))
-	}
-	if _, err := vgAudioFile.Write(out); err != nil {
-		panic(err)
-	}
+	vgWriteF32(vgAudioFile, buf, n)
+	vgWriteF32(vgMixFile, vgMixTee.last, len(vgMixTee.last))
 }
 
 func vgPal(name string, p *PalFX) string {
