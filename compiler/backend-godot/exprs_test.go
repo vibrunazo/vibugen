@@ -455,6 +455,7 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 	ported := portedOps(t)
 	fw := &fourWay{dir: t.TempDir(), files: map[string][]byte{}}
 	var chars []xChar
+	census := map[string]int{} // how many checked expressions hold each opcode or shape name
 	for _, def := range exprDefs(t) {
 		name := strings.TrimSuffix(filepath.Base(def), ".def")
 		ch, raw, err := compileChild(t, def)
@@ -493,6 +494,13 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 					Bytes: base64.StdEncoding.EncodeToString(x.bytes)})
 				nodes = append(nodes, x.node)
 				varsRead(x.node, read)
+				seen := map[string]bool{}
+				for _, op := range x.ops {
+					if !seen[op] {
+						seen[op] = true
+						census[op]++
+					}
+				}
 			}
 		}
 		oldPow := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0 && ch.MugenVersion[0] != 1
@@ -525,6 +533,12 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 		chars = append(chars, xChar{name, bc.MugenVersion, bc.IkemenVersion})
 		fw.scs = append(fw.scs, scenarios(name, read, 20))
 	}
+	var names []string
+	for op, n := range census {
+		names = append(names, fmt.Sprintf("%s %d", op, n))
+	}
+	sort.Strings(names)
+	t.Logf("the checked expressions that hold each name: %s", strings.Join(names, ", "))
 	write := func(file string, v any) string {
 		b, err := json.Marshal(v)
 		if err != nil {
