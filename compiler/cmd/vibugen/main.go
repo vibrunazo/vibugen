@@ -24,6 +24,7 @@ func main() {
 	mutate := flag.Bool("mutate", false, "check the round trip: break each tree and controller in turn and count what it catches")
 	selfcheck := flag.Bool("selfcheck", false, "check the generated tables and exit")
 	irPath := flag.String("ir", "", "write the character's IR (vibugen/compiler/ir) here as JSON")
+	bytecodePath := flag.String("bytecode", "", "write the character's states as IKEMEN GO compiled them here as JSON")
 	godotDir := flag.String("godot", "", "write the character's states as GDScript into this Godot project's folder, under chars/<name>/")
 	runtimeDir := flag.String("runtime", "", "with -godot: copy this runtime folder (runtimes/godot/vibugen_runtime) into the project")
 	engineDir := flag.String("engine", "", "the engine's folder: IKEMEN GO looks files up in it and in its data/ (default: the working folder)")
@@ -38,7 +39,7 @@ func main() {
 		return
 	}
 	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: vibugen [-engine folder] -config config.ini [-hashes list] [-drop-states a.zss,...] [-stcommon file.cns] [-out char.json] [-ir char.ir.json] [-godot project [-runtime folder]] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>")
+		fmt.Fprintln(os.Stderr, "usage: vibugen [-engine folder] -config config.ini [-hashes list] [-drop-states a.zss,...] [-stcommon file.cns] [-out char.json] [-ir char.ir.json] [-bytecode char.bytecode.json] [-godot project [-runtime folder]] [-text char.txt] [-assets dir] [-mutate] [-irmutate] [-opcodes] <char.def>")
 		os.Exit(2)
 	}
 	def := flag.Arg(0)
@@ -70,6 +71,9 @@ func main() {
 	}
 	if *irPath != "" && r.IR != nil {
 		write(*irPath, r.IR)
+	}
+	if *bytecodePath != "" {
+		write(*bytecodePath, r.Bytecode)
 	}
 	if *textPath != "" {
 		write(*textPath, []byte(r.Listing()))

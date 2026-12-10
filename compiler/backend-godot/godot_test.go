@@ -348,3 +348,9 @@ func skipOrFail(t *testing.T, why string) {
 	}
 	t.Skip(why)
 }
+
+// TestVMTables: the interpreter's table of opcodes and parameter ids is what the cut compiler's tables give.
+// VG_UPDATE_GOLDEN=1 rewrites it.
+func TestVMTables(t *testing.T) {
+	golden(t, filepath.Join("..", "..", "runtimes", "godot", "vibugen_runtime"), map[string][]byte{"vm/opcodes.gd": VMTables()})
+}

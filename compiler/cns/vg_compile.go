@@ -47,7 +47,10 @@ type Result struct {
 	JSON  []byte     // the decoded character, as JSON
 	IR    []byte     // the character's IR (vibugen/compiler/ir), as JSON; nil if lifting failed
 	Scope []ScopeUse // each use, in the character's own files, outside MUGEN 1.1's documentation
-	r     *vgResult
+	// The compiled states as IKEMEN GO's compiler emitted them, as JSON: each state's block and Statedef, each
+	// controller's trigger and packed parameter list, in base64, with the operations each expression uses
+	Bytecode []byte
+	r        *vgResult
 }
 
 var vgCompiled bool
@@ -65,7 +68,7 @@ func Compile(def string, eng *Engine, mutate bool) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Result{JSON: r.JSON, IR: r.IR, Scope: r.Scope, r: r}, nil
+	return &Result{JSON: r.JSON, IR: r.IR, Scope: r.Scope, Bytecode: r.Bytecode, r: r}, nil
 }
 
 // Failed says whether a check of the compile failed: a difference in the decoder's round trip or the IR's, or an IR
@@ -168,6 +171,8 @@ type vgResult struct {
 	IRErr      error
 	// The uses outside MUGEN 1.1's documentation in the character's own files (vg_scope.go)
 	Scope []ScopeUse
+	// The compiled states as the compiler emitted them (vg_bytecode.go), as JSON
+	Bytecode []byte
 }
 
 // vgRun compiles one character with IKEMEN GO's compiler, decodes it and checks the decode by encoding
@@ -220,6 +225,9 @@ func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 	r.Character = &back
 	cl := &sys.chars[pn][0].cmd[pn]
 	r.Diffs, r.Compared = vgRoundTrip(states, cl, pool, &back)
+	if r.Bytecode, err = vgBytecode(states, pool, &back); err != nil {
+		return nil, err
+	}
 	r.IR, r.IRStats, r.IRDiffs, r.IRCompared, r.IRErr = vgIRRoundTrip(states, cl, pool, &back, vgIRConstants(sys.chars[pn][0], constants))
 	if r.IRErr == nil {
 		var irc ir.Character
