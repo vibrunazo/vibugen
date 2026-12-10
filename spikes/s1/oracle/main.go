@@ -3,6 +3,8 @@
 //
 //	oracle -gen <dir>                       write ops.cases, ops.expected, family.cases, family.expected
 //	oracle -compare <expected> <results>    count the lines that differ, by case kind
+//	oracle -math <dir>                      write 10 million seeded float32 arguments and Go's float32 results of
+//	                                        math.Sin, Cos, Tan, Atan, Exp and Log for them (godot/mathcheck.gd)
 package main
 
 import (
@@ -21,8 +23,11 @@ import (
 func main() {
 	gen := flag.String("gen", "", "write the cases and the expected results into this folder")
 	compare := flag.Bool("compare", false, "compare <expected> with <results>")
+	mathDir := flag.String("math", "", "write the math sample into this folder")
 	flag.Parse()
 	switch {
+	case *mathDir != "":
+		genMath(*mathDir)
 	case *gen != "":
 		genOps(*gen)
 		genFamily(*gen)
@@ -507,4 +512,62 @@ func check(err error) {
 	if err != nil {
 		panic(err)
 	}
+}
+
+// ---- the math sample ----
+
+// genMath writes args.bin and one file per function: float32 bits, little-endian. The arguments are what IKEMEN GO
+// passes these functions (a float32 value held as a float64); the results are what it keeps of them (float32). Log is
+// given |x|, as IKEMEN GO gives it only positive values. 8 million in ±10^4, 1 million in ±2π, 1 million in ±10^-3.
+// <name>64.bin holds each float64 result before the rounding.
+func genMath(dir string) {
+	const n = 10000000
+	r := rand.New(rand.NewSource(20261212))
+	args := make([]float32, n)
+	for i := range args {
+		switch {
+		case i < 8000000:
+			args[i] = float32(r.Float64()*2e4 - 1e4)
+		case i < 9000000:
+			args[i] = float32((r.Float64()*2 - 1) * 2 * math.Pi)
+		default:
+			args[i] = float32((r.Float64()*2 - 1) * 1e-3)
+		}
+	}
+	write := func(name string, f func(float64) float64) {
+		b := make([]byte, 4*n)
+		for i, x := range args {
+			v := math.Float32bits(x)
+			if f != nil {
+				v = math.Float32bits(float32(f(float64(x))))
+			}
+			b[4*i], b[4*i+1], b[4*i+2], b[4*i+3] = byte(v), byte(v>>8), byte(v>>16), byte(v>>24)
+		}
+		check(os.WriteFile(filepath.Join(dir, name+".bin"), b, 0o644))
+	}
+	// and the float64 results before IKEMEN GO rounds them, to see how often the libraries differ underneath
+	write64 := func(name string, f func(float64) float64) {
+		b := make([]byte, 8*n)
+		for i, x := range args {
+			v := math.Float64bits(f(float64(x)))
+			for k := 0; k < 8; k++ {
+				b[8*i+k] = byte(v >> (8 * k))
+			}
+		}
+		check(os.WriteFile(filepath.Join(dir, name+"64.bin"), b, 0o644))
+	}
+	write64("sin", math.Sin)
+	write64("cos", math.Cos)
+	write64("tan", math.Tan)
+	write64("atan", math.Atan)
+	write64("exp", math.Exp)
+	write64("ln", func(x float64) float64 { return math.Log(math.Abs(x)) })
+	write("args", nil)
+	write("sin", math.Sin)
+	write("cos", math.Cos)
+	write("tan", math.Tan)
+	write("atan", math.Atan)
+	write("exp", math.Exp)
+	write("ln", func(x float64) float64 { return math.Log(math.Abs(x)) })
+	fmt.Printf("math: %d arguments\n", n)
 }

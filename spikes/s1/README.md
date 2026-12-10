@@ -30,6 +30,7 @@ two on correctness (bit for bit against IKEMEN GO's own code), review, upkeep an
 | `run.sh` | All of it: `spikes/s1/run.sh <work folder> hand` (or `machine`) |
 | `godot/hand-first/` | The hand port as it first ran, with the support file it ran with (below) |
 | `firstrun.sh` | Both ports on that first-run footing: `spikes/s1/firstrun.sh <work folder>` |
+| `godot/mathcheck.gd` | Godot's math built-ins and the ported Go functions against Go's, on the 10 million arguments `oracle -math <folder>` writes: `godot --headless --path spikes/s1/godot -s mathcheck.gd -- <folder>` |
 
 The cases: 811,700 for the operators (every pair of a table of 47 edge values, int, float, bool, none and undefined,
 for each operator; 20,000 seeded random cases each; for `pow` both bit orders; the same value on both sides of every

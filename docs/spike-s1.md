@@ -7,6 +7,22 @@ ports and the translator are in `spikes/s1/` (its README has the layout, the stu
 how to run it all). This page is the record the plan asks for; the decision is the owner's. Every number below was
 taken on the translator as committed with this page.
 
+## Licences: what a game has to carry
+
+In plain words, for a game shipped with a runtime made either way:
+
+- **A runtime ported from IKEMEN GO's source, by machine or by hand, is a port of IKEMEN GO.** The game has to carry
+  IKEMEN GO's MIT notice: its copyright line and its permission paragraph, in the game's licence or credits file. The
+  MIT licence asks for nothing else: no source to publish, no restriction on selling.
+- **If the runtime keeps the support file's Go sine and cosine** (ported from Go's `math` package), the game also
+  carries Go's BSD notice (copyright, the three conditions and the disclaimer). Using Godot's built-in `sin` and `cos`
+  instead drops it; that choice is below, under "The math functions".
+- vibugen's own code (MIT No Attribution) needs nothing in the game; Godot's own MIT notice is needed by any Godot
+  game anyway. The tools that only ran on the developer's machine (the oracle, the translator, the probes, including
+  the port of beep's resampler in `oracle/probes`) ship nothing.
+- A character's own files (sprites, sounds, its states) are under the character author's terms, whatever the runtime;
+  S1 does not change that.
+
 ## What was compared
 
 - **The subsystem**: IKEMEN GO v1.0.0's `BytecodeValue` and the 34 of its 44 operator functions (`bytecode.go`
@@ -53,6 +69,18 @@ the shared support file or in the translator's table mapping Go's `math` onto it
 right, the translated functions were right the first time. For the plan's risk of porting 12,000 to 28,000 lines by
 hand: the hand port's first run was wrong on 12 % of operator cases, nothing an ordinary test would show, three of the
 four causes only on edge values; plain float32 arithmetic and field writes (the family) were right the first time.
+
+**Where a full runtime meets the four causes again**, so that the support file's rules are listed once:
+
+| Cause | Where the runtime meets it | The rule |
+|---|---|---|
+| An undefined value's NaN bits | Every undefined value: a division or modulus by zero, an invalid logarithm, every trigger or redirect that gives none, every `SetF` of a NaN. As read, a character never sees the bits (a variable keeps `ToI` or `ToF` of it, 0), but a bit-exact comparison of values does | One constant: `S.GO_NAN` wherever Go makes `math.NaN()` |
+| A float converted to an int | Every `int32(...)` of a float in the runtime: `ToI` of every value, `floor`, `ceil`, every controller parameter read as an int from a float expression, positions and times rounded to ints | `S.i32_of` (and `S.i64_of`) for every Go conversion, never GDScript's `int()` alone |
+| A library function's domain | `asin`, `acos`; any other math function whose Godot version treats an argument outside its domain otherwise than Go's | The translator's math table: a function is mapped only once a run shows Godot's gives Go's results, otherwise refused |
+| A library function's algorithm | `sin` and `cos` everywhere: the triggers, angles, rotations, PalFX's sine colour cycle, circular motions | The same table: Godot's or Go's ported function, chosen once (below) |
+
+And for all arithmetic: float32 rounded after each `+ - * /`, int32 wrapped after each `+ - * <<` (the table under
+"Cost" says where it is provably not needed).
 
 **Read, not run**: `i32_of` gives what Go compiles on amd64 (CVTTSD2SL: MinInt32 outside the range). Go on arm64
 converts with saturation, as I read its code generation, so IKEMEN GO itself would give other results there for such
@@ -186,6 +214,39 @@ to a scalar: its defaults are set through `ifierrset(&field, value)`, which a ru
 key; `hitResultCheck` also takes `&getter.pos[0]`, a pointer to an array element, and `append`s to slices other code
 holds.
 
+## The math functions
+
+Godot's built-ins against Go's `math` package, on 10 million seeded float32 arguments (8 million in ±10^4, 1 million
+in ±2π, 1 million small angles in ±10^-3; `ln` given |x|), the arguments a character produces: `oracle -math` and
+`godot/mathcheck.gd`. On Windows 11, x86_64, with the official Godot 4.7.2 Windows build, whose built-ins are the C
+library that build links. Each result compared before and after IKEMEN GO rounds it to float32:
+
+| Function | Route | float64 results differing from Go's | float32 results differing | ns a call |
+|---|---|---|---|---|
+| sin | Godot's built-in | 2,590,674 | **0** | 40 |
+| sin | `S.go_sin`, Go's ported | 0 | 0 | 754 |
+| cos | Godot's built-in | 2,827,472 | **0** | 38 |
+| cos | `S.go_cos`, Go's ported | 0 | 0 | 708 |
+| tan | Godot's built-in | 3,012,527 | **0** | 21 |
+| atan | Godot's built-in | 2,438,492 | **0** | 15 |
+| exp | Godot's built-in | 211,338 | **0** | 15 |
+| ln | Godot's built-in | 191,073 | **0** | 39 |
+
+The two libraries differ underneath on a fifth to a third of calls (by the last bit, as far as the float32 results
+show), and the float32 rounding hid every one of those differences here. It cannot hide them all: a difference shows
+when the double results straddle a float32 rounding boundary, about one in 2^28 of the differing calls (a double's
+53 bits against a float32's 24, either side of the boundary), so of the order of one call in a billion for `sin` and
+`cos` in this range; none in these 10 million. Above 2^29 the two disagree
+outright (day 1: about 30 % of such arguments). The choice, which is the owner's:
+
+- **Godot's built-ins**: about 40 ns a call, no Go notice to carry, and a rare difference left in the trace (the
+  estimate above), plus the large arguments, which the support file can still send to Go's functions (a check of the
+  argument's size per call).
+- **Go's functions, ported**: the same bits as IKEMEN GO on every argument, at 18 times the cost (about 0.7 µs a
+  call), and Go's BSD notice in the game.
+
+`tan`, `atan`, `exp` and `ln` have no Go port in the support file; the same estimate applies to them.
+
 ## Against the proposal's "no" results
 
 | Result that says no | Measured |
@@ -202,5 +263,5 @@ holds.
 - The constructs the generalisation accepted were not run; only the subsystem has a harness.
 - The benchmark covers operators only, on one machine; the plan's Milestone 1a benchmark is the place for the
   runtime as a whole.
-- Go's `math` functions other than sine and cosine matched Godot's on every case run; that is not a proof for all
-  inputs.
+- Godot's math built-ins matched Go's after float32 rounding on every one of 10 million arguments, while differing
+  underneath on up to a third of them: a sample and an estimate, not a proof, and on one platform.
