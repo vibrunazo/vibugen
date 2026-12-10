@@ -52,7 +52,8 @@ find "$CNS" -maxdepth 1 -name '*.go' ! -name 'vg_*' -delete
 for f in "$WORK"/out/*.go; do
   case "$(basename "$f")" in vg_*) ;; *) cp "$f" "$CNS/" ;; esac
 done
-cp "$SRC/LICENCE.txt" "$CNS/LICENCE-IKEMEN-GO.txt"
+# IKEMEN GO ships its licence with CRLF; the repository keeps text under compiler/ as LF
+tr -d '\r' < "$SRC/LICENCE.txt" > "$CNS/LICENCE-IKEMEN-GO.txt"
 
 # shake leaves imports that the cut no longer uses
 ( cd "$HERE/shake" && find "$CNS" -maxdepth 1 -name '*.go' ! -name 'vg_*' -exec go run golang.org/x/tools/cmd/goimports -w {} + )
