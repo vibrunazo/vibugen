@@ -1,0 +1,6 @@
+# Probe 25 (p25-engine-draws.md): vgdraw reaches the engine draw sites by itself; P2 presses a while lying.
+seed 12345
+pmtime 0
+frames 260
+170 p2 a
+174 p2 a

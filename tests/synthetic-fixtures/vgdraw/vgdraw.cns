@@ -1,0 +1,152 @@
+; Constants: ordinary values, written for this fixture (as fx's).
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+
+; P1 only, from the first tick it has control in round state 2, reaches the engine's own random draws one at a time,
+; with nothing else drawing: an Explod with a random offset; a ModifyExplod of it with one, first without a position
+; type and then with one; a GameMakeAnim with one; a hit that puts P2 in a lying custom state, during which P2's
+; presses shorten the lie-down time; and two TargetDrops, the second keeping one target by a draw.
+[Statedef 260]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 260, entered]
+type = VarSet
+trigger1 = time = 0
+v = 59
+value = 1
+
+[State 260, an explod with a random offset]
+type = Explod
+trigger1 = time = 0
+id = 1
+anim = 1000
+postype = p1
+pos = 0, -40
+random = 40, 20
+removetime = -1
+
+[State 260, a random offset with no position type]
+type = ModifyExplod
+trigger1 = time = 5
+id = 1
+random = 10, 10
+
+[State 260, a random offset with a position type]
+type = ModifyExplod
+trigger1 = time = 10
+id = 1
+postype = p1
+pos = 0, -40
+random = 10, 10
+
+[State 260, a game animation with a random offset]
+type = GameMakeAnim
+trigger1 = time = 15
+value = 120
+pos = 0, -40
+random = 30
+
+[State 260, the hit]
+type = HitDef
+trigger1 = time = 20
+id = 7
+attr = S, NA
+damage = 10
+guardflag = MA
+pausetime = 0, 0
+sparkno = -1
+p2stateno = 270
+
+[State 260, drop the other targets]
+type = TargetDrop
+trigger1 = time = 22
+excludeid = 7
+keepone = 0
+
+[State 260, keep one target]
+type = TargetDrop
+trigger1 = time = 24
+excludeid = 7
+keepone = 1
+
+[State 260, back to standing]
+type = ChangeState
+trigger1 = time = 80
+value = 0
+ctrl = 1
+
+; P2, put here by the hit: lying, for 40 ticks.
+[Statedef 270]
+type = L
+movetype = H
+physics = N
+ctrl = 0
+velset = 0, 0
+
+[State 270, up]
+type = SelfState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+[Statedef -2]
+
+[State -2, into the draws, once]
+type = ChangeState
+trigger1 = teamside = 1 && roundstate = 2 && ctrl && var(59) = 0
+value = 260
