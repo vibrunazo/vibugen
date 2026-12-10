@@ -64,7 +64,7 @@ read. *Run:* all of them pass. It fails when one opcode is given IKEMEN GO's spe
   the `Default.Enable.*` values, among others. No rule of the character's version changes them (*read*: neither
   `Char.load` nor `Char.initConstants` reads `mugenver` or `ikemenver`).
   - `Values`: each value `const(name)` reads from the character, by IKEMEN GO's run code (`BytecodeExp.run_const`,
-    read by gen into `vgCharConsts`: 137 names, "Character constants" in `controller-schema.md`), an int or a float as
+    read by gen into `vgCharConsts`: 136 names, "Character constants" in `controller-schema.md`), an int or a float as
     the opcode pushes it, with `Scaled` where `const()` multiplies it by `(320 / c.localcoord) / oc.localscl`. **The
     IR holds them without that factor**, as the loaded character holds them, because the factor is the owner's scale
     over the reader's: 1 when a character reads its own constants, and under a redirect a ratio of two characters'
@@ -482,4 +482,4 @@ Read, not run: everything else in this file, in particular:
 - **IKEMEN GO's MapSet lowers only with provenance.** Its Run type is not one-to-one with its name, so the IR's
   lowering takes it from provenance ("controller run types"). MapSet is IKEMEN GO's own, outside the scope, so this is
   a known exception and not a gap in the IR of a MUGEN character; the `vgscope` fixture uses RedLifeAdd instead.
-- **Constants** are in the IR (section 2). Checked against IKEMEN GO's run: probe 26 (`oracle/probes/p26-constants.md`).
+- **Constants** are in the IR (section 2). Checked against IKEMEN GO's run: probe 27 (`oracle/probes/p27-constants.md`).

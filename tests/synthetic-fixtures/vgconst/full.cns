@@ -1,0 +1,91 @@
+; Every constant key IKEMEN GO's Char.load reads, each with its own value (probe 27).
+[Data]
+life = 1234
+power = 2345
+dizzypoints = 1111
+guardpoints = 1212
+attack = 101.9
+defence = 102
+fall.defence_up = 37
+liedown.time = 61
+airjuggle = 16
+sparkno = 3
+guard.sparkno = 41
+hitsound.channel = 5
+guardsound.channel = 6
+KO.echo = 1
+volume = 20
+IntPersistIndex = 7
+FloatPersistIndex = 9
+
+[Size]
+xscale = 1.25
+yscale = .875
+ground.back = 17.5
+ground.front = 18.25
+air.back = -.5
+air.front = 13
+height = 61.125
+crouch.sizebox = -19, -50, 19, 0
+attack.dist = 161.5
+attack.dist.height = 900, 950
+proj.attack.dist = 91
+proj.attack.dist.depth = 3, 4
+proj.doscale = 1
+head.pos = -6.5, -91.25
+mid.pos = -4, -59.75
+shadowoffset = 3
+draw.offset = 1.5, -2
+depth = 5, 6
+attack.depth = 7.25, 8
+weight = 150
+pushfactor = .6
+
+[Velocity]
+walk.fwd = 2.45
+walk.back = -2.15
+run.fwd = 4.65, .1
+run.back = -4.55, -3.85
+jump.neu = .1, -8.45
+jump.back = -2.6
+jump.fwd = 2.55
+runjump.back = -2.65, -8.15
+airjump.neu = .05, -8.05
+air.gethit.groundrecover = -.16, -3.6
+air.gethit.airrecover.mul = .55, .25
+air.gethit.airrecover.add = .1, -4.4
+air.gethit.airrecover.back = -1.1
+air.gethit.airrecover.fwd = .1
+air.gethit.airrecover.up = -2.1
+air.gethit.airrecover.down = 1.6
+air.gethit.ko.add = -2.6, -2.1
+air.gethit.ko.ymin = -3.1
+ground.gethit.ko.xmul = .67
+ground.gethit.ko.add = -2.4, -1.9
+ground.gethit.ko.ymin = -6.1
+walk.up = 1.123456789, 2, 3
+
+[Movement]
+airjump.num = 2
+airjump.height = 36.5
+yaccel = .45
+stand.friction = .86
+stand.friction.threshold = 2.1
+crouch.friction = .83
+crouch.friction.threshold = .1
+air.gethit.groundlevel = 26
+air.gethit.groundrecover.ground.threshold = -21
+air.gethit.groundrecover.groundlevel = 11
+air.gethit.airrecover.threshold = -1.5
+air.gethit.airrecover.yaccel = .36
+air.gethit.trip.groundlevel = 16
+down.bounce.offset = 1, 21
+down.bounce.yaccel = .41
+down.bounce.groundlevel = 13
+down.friction.threshold = .06
+down.gethit.offset = 2, 3
+
+[Constants]
+vg.pin.common = 7
+default.attack.lifetopowermul = .25
+vg.own = 1.23456789

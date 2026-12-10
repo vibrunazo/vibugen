@@ -1,0 +1,4 @@
+# Probe 27 (p27-constants.md): no input; the fixture stores its constants, and its enemy's, every tick.
+seed 12345
+pmtime 0
+frames 70

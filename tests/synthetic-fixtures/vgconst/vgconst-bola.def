@@ -1,0 +1,15 @@
+; A synthetic fixture for probe 27, written for vibugen: Bola's constants and version.
+[Info]
+name = "vgconst"
+displayname = "vgconst"
+mugenversion = 04,14,2001
+author = "vibugen"
+
+[Files]
+cmd = vgconst.cmd
+cns = bola.cns
+st = reader.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgconst.air
+sound = clean.snd

@@ -455,16 +455,17 @@ func TestAttachRefuses(t *testing.T) {
 // The oracle's synthetic fixture characters (tests/synthetic-fixtures) compile under the checks' configuration with
 // the round trip, the IR's round trip and every mutation caught. ord supplies its own stcommon beside it.
 func TestSyntheticFixtures(t *testing.T) {
-	for _, n := range []string{"ops", "fx", "ord", "vghelper", "vgmove", "vghit", "vgproj", "vgpal", "vgsnd", "vgtrade", "vgdraw", "vgthrow", "vgscope"} {
+	for _, n := range []string{"ops", "fx", "ord", "vghelper", "vgmove", "vghit", "vgproj", "vgpal", "vgsnd", "vgtrade", "vgdraw", "vgthrow", "vgscope", "vgconst"} {
 		t.Run(n, func(t *testing.T) {
 			r := vgCompile(t, filepath.Join("..", "..", "..", "tests", "synthetic-fixtures", n, n+".def"))
 			if len(r.Character.States) == 0 {
 				t.Errorf("no states")
 			}
 			// written for MUGEN 1.1's scope, all but ops (the spike's, which reaches IKEMEN GO's opcodes), ord (probe
-			// 14's, which reads the third axis: the triggers Vel z and Pos z) and vgscope
+			// 14's, which reads the third axis: the triggers Vel z and Pos z), vgscope and vgconst (probe 27's, which
+			// reads IKEMEN GO's own const() names)
 			for _, u := range r.Scope {
-				if n != "ops" && n != "ord" && n != "vgscope" {
+				if n != "ops" && n != "ord" && n != "vgscope" && n != "vgconst" {
 					t.Errorf("scope: %s %s", u.State, u)
 				}
 			}

@@ -1,0 +1,15 @@
+; A synthetic fixture for probe 27, written for vibugen: no key written, localcoord 320, 240, version 1.0.
+[Info]
+name = "vgconst"
+displayname = "vgconst"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgconst.cmd
+cns = empty.cns
+st = reader.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgconst.air
+sound = clean.snd
