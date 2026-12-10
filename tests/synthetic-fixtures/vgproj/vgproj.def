@@ -1,0 +1,17 @@
+; A clean-room fixture character for the oracle (Milestone 0 step 4, the Projectile fixture), written for vibugen.
+; Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common states are IKEMEN
+; GO's own. vgproj.cns says what it does.
+[Info]
+name = "vgproj"
+displayname = "vgproj"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgproj.cmd
+cns = vgproj.cns
+st = vgproj.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgproj.air
+sound = clean.snd

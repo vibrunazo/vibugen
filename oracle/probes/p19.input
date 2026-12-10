@@ -1,0 +1,4 @@
+# Probe 19 (p19-clean-projectile.md): no input; vgproj fires by itself.
+seed 12345
+pmtime 0
+frames 240
