@@ -77,6 +77,11 @@ of every trace as `# pin <hash>`.
 
 ## Seen on the way
 
+- **Palettes are given on the command line.** `run.sh` passes `-p1.color 1 -p2.color 2`. Without them, the same
+  character on both sides gets palette 1 or 2 in no fixed order: main.lua assigns them while walking the flags with
+  `pairs()`. Bola's Flash helper reads `root, palno`, so a stock run's variables changed from one run to the next
+  (spike S2, run). Probes 1 to 10 ran before this pin; their results do not read the palette.
+
 - **The stage changes the draws, so traces compare only on one stage.** When a stage names music, IKEMEN GO makes
   one draw from the gameplay generator as the music starts: `Music.tryPlay` keeps a `RandI(0, 0)` call "so existing
   gameplay RNG sequences" stay as they were (music.go 415-417; read). The release's `stages/kfm.def` names music,

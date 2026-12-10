@@ -94,6 +94,22 @@ On probe 4 (the Flash, then the kamehameha that KOs P2), the observer saw:
 - **world X:** each entity's `pos` directly, so the open question of rounding while the camera moves no longer
   matters for the trace.
 
+## Nondeterminism found on the way, and fixed in the pin
+
+After the sleep was removed, one re-run of probe 4 differed from stock in the Flash helper's variables. The
+generator states were identical. The cause:
+- Bola's state 1212 sets `var(2)` from `root, palno`.
+- The command-line quick match gives the second copy of a character the next free palette. It finds which copy is
+  "second" by walking the command-line flags with Lua's `pairs()`, whose order is not fixed (main.lua,
+  `main.f_commandLine`; read).
+- So with Bola on both sides, P1 got palette 1 in one run and 2 in another. This is stock IKEMEN GO's behaviour, not
+  the headless build's. Stock runs had been identical only because no other probe reads the palette.
+
+`oracle/run.sh` now passes `-p1.color 1 -p2.color 2`. With that, four headless runs of probe 4 were identical in
+full, observer lines included, and two stock runs identical to each other and to the headless ones. All six
+scenarios were run again on both engines with the final build: identical, line for line. The committed example
+traces did not change in body.
+
 ## What S2 does not settle
 
 - **Speed, done after the criteria:** `patch.py` now removes the one `time.Sleep` in `System.await`. The engine then

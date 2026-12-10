@@ -1,6 +1,6 @@
 # vibugen trace: T tick frame roundstate roundno gametime camx camy; E per entity; P per projectile
 # varhash covers var(0..59) and fvar(0..39) only: IKEMEN GO's variables have no upper index
-# pin 14e0dca84fbaefd3
+# pin c8c0efec9055c503
 T 0 2 0 1 1 -0 0
 E 0 0 56 1 0 56 191 S I -70 0 0 0 190 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 E 0 1 57 2 0 57 192 A I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0

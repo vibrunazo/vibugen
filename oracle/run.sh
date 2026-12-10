@@ -9,7 +9,9 @@
 #   oracle/config/ and the tracer, in vibugen/;
 #   vibugen's stage, as stages/vibugen-oracle.def.
 # A hash of all of that (the pin) goes into the trace's header, as '# pin <hash>'. The match is a command-line quick match, Bola
-# against Bola on vibugen's stage by default, both human slots. Extra flags go to IKEMEN GO and can replace -p1,
+# against Bola on vibugen's stage by default, both human slots, palettes 1 and 2. The palettes are given because
+# main.lua assigns them by walking the command-line flags with pairs(), in no fixed order, so the same character on
+# both sides could get palette 1 or 2 at random (spike S2). Extra flags go to IKEMEN GO and can replace -p1,
 # -p2 or -s. Writes <name>.replay, <name>.trace and <name>.stderr to the out folder.
 # IKEMEN GO rewrites the config file it is given with every setting, so it is always given the run folder's copy.
 # VG_ENGINE, when set, is another IKEMEN GO executable to run in the release's place (spike S2's headless build); the
@@ -54,7 +56,7 @@ cp "$OUT/$NAME.replay" "$RUN/vibugen/"
 cd "$RUN"
 set +e
 timeout 120 "$ENGINE" -config vibugen/config.ini -windowed -nosound -nojoy \
-  -p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -s stages/vibugen-oracle.def \
+  -p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -p1.color 1 -p2.color 2 -s stages/vibugen-oracle.def \
   -vgreplay "vibugen/$NAME.replay" -vgtrace "vibugen/$NAME.trace" -vgpin "$PIN" "$@" > "$OUT/$NAME.stdout" 2> "$OUT/$NAME.stderr"
 code=$?
 [ "$code" = 124 ] && echo "IKEMEN GO did not exit within 120 s and was stopped" >&2
