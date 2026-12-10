@@ -60,6 +60,4 @@ active to hit, so the stock trace loses it on the tick it hits. Whether it then 
 hitpause, as read, is beyond stock Lua. The headless build's observer lists live projectiles by id (its `J` lines);
 item 5 is to be checked there, with the PalFX observer work, which rebuilds it.
 
-Not predicted, so not an answer: nothing else.
-
 `python oracle/probes/p19-check.py <out>/p19.trace` checks a trace; it fails items 4 and 5 on stock's trace.
