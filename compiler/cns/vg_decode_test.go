@@ -23,7 +23,7 @@ func TestMain(m *testing.M) {
 			os.Exit(3)
 		}
 		c := vgChildOut{Character: r.Character, Stats: r.Stats, Diffs: r.Diffs, Compared: r.Compared, Tally: r.Tally,
-			IRDiffs: r.IRDiffs, IRCompared: r.IRCompared, IRStats: r.IRStats}
+			IRDiffs: r.IRDiffs, IRCompared: r.IRCompared, IRStats: r.IRStats, IR: r.IR}
 		if r.IRErr != nil {
 			c.IRErr = r.IRErr.Error()
 		} else {
@@ -57,6 +57,7 @@ type vgChildOut struct {
 	IRErr      string
 	IRStats    *vgLowerStats
 	IRTally    map[string]*vgIRTally
+	IR         json.RawMessage
 }
 
 // vgCompile runs the decoder on one character from testdata, which holds the stand-in data/common1.cns.

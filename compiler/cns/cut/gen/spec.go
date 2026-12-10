@@ -185,9 +185,56 @@ func readTokens(s *source) []trigUse {
 		for _, t := range toks {
 			mine[t] = true
 		}
-		perTok := map[string]map[string]bool{} // a nested switch on the case's own tokens: which of them it was
+		perTok := map[string]map[string]bool{}  // a nested switch on the case's own tokens: which of them it was
+		dropTok := map[string]map[string]bool{} // opcodes a token's own branch overrides (opc = OC_ex_selfcommand)
+		addTok := func(m map[string]map[string]bool, t string) map[string]bool {
+			if m[t] == nil {
+				m[t] = map[string]bool{}
+			}
+			return m[t]
+		}
+		// the variables that hold the token (trname := c.token), and those that hold an opcode (opc := OC_command)
+		tokVars := map[string]bool{}
+		opVars := map[string]string{}
 		for _, st := range cc.Body {
 			ast.Inspect(st, func(x ast.Node) bool {
+				if as, ok := x.(*ast.AssignStmt); ok && len(as.Lhs) == 1 && len(as.Rhs) == 1 {
+					if id, ok := as.Lhs[0].(*ast.Ident); ok {
+						if isCToken(as.Rhs[0]) {
+							tokVars[id.Name] = true
+						}
+						if r, ok := as.Rhs[0].(*ast.Ident); ok && isOp(r.Name) && as.Tok == token.DEFINE {
+							opVars[id.Name] = r.Name
+						}
+					}
+				}
+				return true
+			})
+		}
+		for _, st := range cc.Body {
+			ast.Inspect(st, func(x ast.Node) bool {
+				// if c.token == "selfcommand" { ... } else { ... }: the branch is that token's alone, the else the others'
+				if ifs, ok := x.(*ast.IfStmt); ok {
+					if lit := tokenEq(ifs.Cond, tokVars); lit != "" && mine[lit] {
+						collect(ifs.Body, addTok(perTok, lit))
+						ast.Inspect(ifs.Body, func(y ast.Node) bool {
+							if as, ok := y.(*ast.AssignStmt); ok && as.Tok == token.ASSIGN && len(as.Lhs) == 1 {
+								if id, ok := as.Lhs[0].(*ast.Ident); ok && opVars[id.Name] != "" {
+									addTok(dropTok, lit)[opVars[id.Name]] = true
+								}
+							}
+							return true
+						})
+						if ifs.Else != nil {
+							for _, t := range toks {
+								if t != lit {
+									collect(ifs.Else, addTok(perTok, t))
+								}
+							}
+						}
+						return false
+					}
+				}
 				sw, ok := x.(*ast.SwitchStmt)
 				// a nested switch on the token, or on a name read from it (stagevar's svname), with text cases
 				if ok && sw.Tag != nil && (isCToken(sw.Tag) || hasTextCases(sw)) {
@@ -201,7 +248,11 @@ func readTokens(s *source) []trigUse {
 						cc2 := cl2.(*ast.CaseClause)
 						names := strLits(cc2.List)
 						if len(names) == 0 {
-							continue // default: an error
+							// default: an error, or the token's own fallback (const's lookup by name)
+							for _, b := range cc2.Body {
+								collect(b, own)
+							}
+							continue
 						}
 						if dispatch {
 							for _, a := range names {
@@ -245,6 +296,9 @@ func readTokens(s *source) []trigUse {
 			for o := range perTok[t] {
 				ops[o] = true
 			}
+			for o := range dropTok[t] {
+				delete(ops, o)
+			}
 			out = append(out, trigUse{Token: t, Ops: keys(ops), Line: s.pos(cc)})
 			var as []string
 			for a := range args {
@@ -257,6 +311,21 @@ func readTokens(s *source) []trigUse {
 		}
 	}
 	return out
+}
+
+// tokenEq gives the text of a condition c.token == "text", or v == "text" for a variable that holds the token.
+func tokenEq(e ast.Expr, vars map[string]bool) string {
+	be, ok := e.(*ast.BinaryExpr)
+	if !ok || be.Op != token.EQL {
+		return ""
+	}
+	if id, ok := be.X.(*ast.Ident); !isCToken(be.X) && !(ok && vars[id.Name]) {
+		return ""
+	}
+	if t := strLits([]ast.Expr{be.Y}); len(t) == 1 {
+		return t[0]
+	}
+	return ""
 }
 
 func hasTextCases(sw *ast.SwitchStmt) bool {

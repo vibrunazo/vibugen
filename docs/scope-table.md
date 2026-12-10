@@ -17,7 +17,7 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | AngleDraw | xangle, yangle |  |  |
 | AngleMul | xangle, yangle |  |  |
 | AngleSet | xangle, yangle |  |  |
-| AppendToClipboard | params, text |  |  |
+| AppendToClipboard |  |  |  |
 | AssertSpecial | enabled, flag4, flag5, flag6, flag7, flag8 |  |  |
 | AttackDist | width, height, depth |  |  |
 | AttackMulSet | damage, redlife, dizzypoints, guardpoints |  |  |
@@ -35,7 +35,7 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | DisplayToClipboard |  |  |  |
 | EnvColor |  |  |  |
 | EnvShake | mul, dir, diradd, decay |  |  |
-| Explod | afterimage.alpha, alpha, velocity, friction, projection, synclayer, syncparams, syncid, shadertime, shader, shadertex1.anim, shadertex1.spr, shadertex2.anim, shadertex2.spr, under, layerno, reflection, removeonchangestate, hidewithbars, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, window, afterimage.trans, afterimage.time, afterimage.length, afterimage.timegap, afterimage.framegap, afterimage.palcolor, afterimage.palhue, afterimage.palinvertall, afterimage.palinvertblend, afterimage.palbright, afterimage.palcontrast, afterimage.palpostbright, afterimage.paladd, afterimage.palmul, afterimage.ignorehitpause, animplayerno, spriteplayerno, animelem, animelemtime, animfreeze, xshear, focallength, interpolation.time, interpolation.animelem, interpolation.scale, interpolation.angle, interpolation.alpha, interpolation.offset, interpolation.focallength, interpolation.xshear, interpolation.palfx.mul, interpolation.palfx.add, interpolation.palfx.color, interpolation.palfx.hue |  |  |
+| Explod | afterimage.alpha, velocity, friction, projection, synclayer, syncparams, syncid, shadertime, shader, shadertex1.anim, shadertex1.spr, shadertex2.anim, shadertex2.spr, under, layerno, reflection, removeonchangestate, hidewithbars, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, window, afterimage.trans, afterimage.time, afterimage.length, afterimage.timegap, afterimage.framegap, afterimage.palcolor, afterimage.palhue, afterimage.palinvertall, afterimage.palinvertblend, afterimage.palbright, afterimage.palcontrast, afterimage.palpostbright, afterimage.paladd, afterimage.palmul, afterimage.ignorehitpause, animplayerno, spriteplayerno, animelem, animelemtime, animfreeze, xshear, focallength, interpolation.time, interpolation.animelem, interpolation.scale, interpolation.angle, interpolation.alpha, interpolation.offset, interpolation.focallength, interpolation.xshear, interpolation.palfx.mul, interpolation.palfx.add, interpolation.palfx.color, interpolation.palfx.hue |  |  |
 | ExplodBindTime |  |  |  |
 | FallEnvShake |  |  |  |
 | ForceFeedback | lo, hi |  |  |
@@ -53,7 +53,7 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | LifeAdd |  |  |  |
 | LifeSet |  |  |  |
 | MakeDust |  |  |  |
-| ModifyExplod | afterimage.alpha, alpha, index, velocity, friction, projection, synclayer, syncparams, syncid, shadertime, shader, shadertex1.anim, shadertex1.spr, shadertex2.anim, shadertex2.spr, under, layerno, reflection, removeonchangestate, hidewithbars, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, window, afterimage.trans, afterimage.time, afterimage.length, afterimage.timegap, afterimage.framegap, afterimage.palcolor, afterimage.palhue, afterimage.palinvertall, afterimage.palinvertblend, afterimage.palbright, afterimage.palcontrast, afterimage.palpostbright, afterimage.paladd, afterimage.palmul, afterimage.ignorehitpause, animplayerno, spriteplayerno, animelem, animelemtime, animfreeze, xshear, focallength, interpolation.time, interpolation.animelem, interpolation.scale, interpolation.angle, interpolation.alpha, interpolation.offset, interpolation.focallength, interpolation.xshear, interpolation.palfx.mul, interpolation.palfx.add, interpolation.palfx.color, interpolation.palfx.hue, interpolation |  |  |
+| ModifyExplod | afterimage.alpha, index, velocity, friction, projection, synclayer, syncparams, syncid, shadertime, shader, shadertex1.anim, shadertex1.spr, shadertex2.anim, shadertex2.spr, under, layerno, reflection, removeonchangestate, hidewithbars, palfx.time, palfx.color, palfx.hue, palfx.add, palfx.mul, palfx.sinadd, palfx.sinmul, palfx.sincolor, palfx.sinhue, palfx.invertall, palfx.invertblend, window, afterimage.trans, afterimage.time, afterimage.length, afterimage.timegap, afterimage.framegap, afterimage.palcolor, afterimage.palhue, afterimage.palinvertall, afterimage.palinvertblend, afterimage.palbright, afterimage.palcontrast, afterimage.palpostbright, afterimage.paladd, afterimage.palmul, afterimage.ignorehitpause, animplayerno, spriteplayerno, animelem, animelemtime, animfreeze, xshear, focallength, interpolation.time, interpolation.animelem, interpolation.scale, interpolation.angle, interpolation.alpha, interpolation.offset, interpolation.focallength, interpolation.xshear, interpolation.palfx.mul, interpolation.palfx.add, interpolation.palfx.color, interpolation.palfx.hue, interpolation |  |  |
 | MoveHitReset |  |  |  |
 | NotHitBy | attr, playerno, playerid, slot, stack |  |  |
 | Null |  |  |  |
@@ -93,7 +93,7 @@ MUGEN documents 89; IKEMEN GO's compiler knows 159 names, 89 of them MUGEN's. IK
 | VarAdd | sysv, sysfv |  |  |
 | VarRandom |  |  |  |
 | VarRangeSet |  |  |  |
-| VarSet | sysv, sysfv |  |  |
+| VarSet | sysv, sysfv |  | `var(n) = ...` and `fvar(n) = ...` are in scope: MUGEN 1.1 documents them as VarSet's alternate syntax (VarAdd, ParentVarSet and ParentVarAdd likewise). `sysvar(n) = ...` and `sysfvar(n) = ...` in the same form are open: not documented, though IKEMEN GO reads them. |
 | VelAdd | z |  |  |
 | VelMul | z |  | `z`: Open, put to the owner: as VelSet's `z`. |
 | VelSet | z |  | `z`: Open, put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key. |
@@ -131,8 +131,8 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | CameraPos | one per argument | float |  |  |  |
 | CameraZoom | camerazoom | float |  |  |  |
 | CanRecover | canrecover | bool |  |  |  |
-| Command | command, ex_selfcommand | bool |  |  |  |
-| Const | one per argument | float, int | data.dizzypoints, data.fall.defence_up, data.guardpoints, data.guardsound.channel, data.hitsound.channel, data.volume, movement.down.gethit.offset.x, movement.down.gethit.offset.y, size.attack.depth.bottom, size.attack.depth.top, size.attack.dist.depth.bottom, size.attack.dist.depth.top, size.attack.dist.height.bottom, size.attack.dist.height.top, size.attack.dist.width.back, size.attack.dist.width.front, size.depth.bottom, size.depth.top, size.proj.attack.dist.depth.bottom, size.proj.attack.dist.depth.top, size.proj.attack.dist.height.bottom, size.proj.attack.dist.height.top, size.proj.attack.dist.width.back, size.proj.attack.dist.width.front, size.pushfactor, size.weight, velocity.air.gethit.ko.add.x, velocity.air.gethit.ko.add.y, velocity.air.gethit.ko.ymin, velocity.airjump.down.x, velocity.airjump.down.y, velocity.airjump.down.z, velocity.airjump.up.x, velocity.airjump.up.y, velocity.airjump.up.z, velocity.ground.gethit.ko.add.x, velocity.ground.gethit.ko.add.y, velocity.ground.gethit.ko.xmul, velocity.ground.gethit.ko.ymin, velocity.jump.down.x, velocity.jump.down.y, velocity.jump.down.z, velocity.jump.up.x, velocity.jump.up.y, velocity.jump.up.z, velocity.run.down.x, velocity.run.down.y, velocity.run.down.z, velocity.run.up.x, velocity.run.up.y, velocity.run.up.z, velocity.runjump.back.y, velocity.runjump.down.x, velocity.runjump.down.y, velocity.runjump.down.z, velocity.runjump.up.x, velocity.runjump.up.y, velocity.runjump.up.z, velocity.runjump.y, velocity.walk.down.x, velocity.walk.down.y, velocity.walk.down.z, velocity.walk.up.x, velocity.walk.up.y, velocity.walk.up.z | movement.jump.changeanim.threshold | Any other name compiles to a lookup in the character's constants (`expValue`'s default case, `const_constants`): MUGEN's names in the column before have no case of their own and go through that lookup. |
+| Command | command | bool |  |  |  |
+| Const | const_constants | float, int | data.dizzypoints, data.fall.defence_up, data.guardpoints, data.guardsound.channel, data.hitsound.channel, data.volume, movement.down.gethit.offset.x, movement.down.gethit.offset.y, size.attack.depth.bottom, size.attack.depth.top, size.attack.dist.depth.bottom, size.attack.dist.depth.top, size.attack.dist.height.bottom, size.attack.dist.height.top, size.attack.dist.width.back, size.attack.dist.width.front, size.depth.bottom, size.depth.top, size.proj.attack.dist.depth.bottom, size.proj.attack.dist.depth.top, size.proj.attack.dist.height.bottom, size.proj.attack.dist.height.top, size.proj.attack.dist.width.back, size.proj.attack.dist.width.front, size.pushfactor, size.weight, velocity.air.gethit.ko.add.x, velocity.air.gethit.ko.add.y, velocity.air.gethit.ko.ymin, velocity.airjump.down.x, velocity.airjump.down.y, velocity.airjump.down.z, velocity.airjump.up.x, velocity.airjump.up.y, velocity.airjump.up.z, velocity.ground.gethit.ko.add.x, velocity.ground.gethit.ko.add.y, velocity.ground.gethit.ko.xmul, velocity.ground.gethit.ko.ymin, velocity.jump.down.x, velocity.jump.down.y, velocity.jump.down.z, velocity.jump.up.x, velocity.jump.up.y, velocity.jump.up.z, velocity.run.down.x, velocity.run.down.y, velocity.run.down.z, velocity.run.up.x, velocity.run.up.y, velocity.run.up.z, velocity.runjump.back.y, velocity.runjump.down.x, velocity.runjump.down.y, velocity.runjump.down.z, velocity.runjump.up.x, velocity.runjump.up.y, velocity.runjump.up.z, velocity.runjump.y, velocity.walk.down.x, velocity.walk.down.y, velocity.walk.down.z, velocity.walk.up.x, velocity.walk.up.y, velocity.walk.up.z | movement.jump.changeanim.threshold | Any other name compiles to a lookup in the character's constants (`expValue`'s default case, `const_constants`): MUGEN's names in the column before have no case of their own and go through that lookup. |
 | Const240p | ex_const240p | float |  |  |  |
 | Const480p | ex_const480p | float |  |  |  |
 | Const720p | ex_const720p | float |  |  |  |
@@ -170,8 +170,8 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | MoveGuarded | moveguarded | int |  |  |  |
 | MoveHit | movehit | int |  |  |  |
 | MoveReversed | movereversed | int |  |  |  |
-| MoveType | ex_prevmovetype, movetype | bool |  |  |  |
-| P2MoveType | ex_prevmovetype, movetype | bool |  |  |  |
+| MoveType | movetype | bool |  |  |  |
+| P2MoveType | movetype | bool |  |  |  |
 | Name | const_name | bool |  |  |  |
 | P1Name | const_name | bool |  |  |  |
 | P2Name | const_name, const_p2name | bool |  |  |  |
@@ -205,8 +205,8 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | SelfAnimExist | selfanimexist | bool, undefined |  |  |  |
 | StateNo | stateno | int |  |  |  |
 | P2StateNo | stateno | int |  |  |  |
-| StateType | ex_prevstatetype, statetype | bool |  |  |  |
-| P2StateType | ex_prevstatetype, statetype | bool |  |  |  |
+| StateType | statetype | bool |  |  |  |
+| P2StateType | statetype | bool |  |  |  |
 | StageVar | one per argument | bool, float, int | bound.screenleft, bound.screenright, camera.autocenter, camera.boundhigh, camera.boundleft, camera.boundlow, camera.boundright, camera.cuthigh, camera.cutlow, camera.floortension, camera.lowestcap, camera.startzoom, camera.tension, camera.tensionhigh, camera.tensionlow, camera.tensionvel, camera.verticalfollow, camera.yscrollspeed, camera.ytension.enable, camera.zoomin, camera.zoomindelay, camera.zoominspeed, camera.zoomout, camera.zoomoutspeed, info.ikemenversion.major, info.ikemenversion.minor, info.ikemenversion.patch, info.mugenversion.major, info.mugenversion.minor, playerinfo.botbound, playerinfo.leftbound, playerinfo.p1facing, playerinfo.p1startx, playerinfo.p1starty, playerinfo.p1startz, playerinfo.p2facing, playerinfo.p2startx, playerinfo.p2starty, playerinfo.p2startz, playerinfo.rightbound, playerinfo.topbound, reflection.color.b, reflection.color.g, reflection.color.r, reflection.fade.range.begin, reflection.fade.range.end, reflection.intensity, reflection.offset.x, reflection.offset.y, reflection.xshear, reflection.ydelta, reflection.yscale, scaling.botscale, scaling.botz, scaling.topscale, scaling.topz, shadow.color.b, shadow.color.g, shadow.color.r, shadow.fade.range.begin, shadow.fade.range.end, shadow.intensity, shadow.offset.x, shadow.offset.y, shadow.xshear, shadow.ydelta, shadow.yscale, stageinfo.autoturn, stageinfo.localcoord.x, stageinfo.localcoord.y, stageinfo.resetbg, stageinfo.xscale, stageinfo.yscale, stageinfo.zoffset, stageinfo.zoffsetlink |  |  |
 | TeamMode | teammode | bool | tag |  |  |
 | TeamSide | teamside | int |  |  |  |
@@ -595,3 +595,16 @@ Keys outside MUGEN 1.1's documentation that IKEMEN GO compiles and that MUGEN ch
 - `ctrl:reversaldef`: put to the owner: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.
 - `param:velmul.z`: put to the owner: as VelSet's `z`.
 - `param:velset.z`: put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.
+
+## Other spellings
+
+IKEMEN GO compiles these spellings of its own to the same opcode as MUGEN's. The IR names the opcode by MUGEN's spelling and keeps it in scope; the source line shows which was written. 6 opcodes.
+
+| MUGEN | IKEMEN GO's other spellings |
+|---|---|
+| Name | p5name, p6name, p7name, p8name |
+| Const(size.attack.dist) | const(size.attack.dist.width.front) |
+| Const(size.proj.attack.dist) | const(size.proj.attack.dist.width.front) |
+| GetHitVar(chainid) | gethitvar(hitid) |
+| GetHitVar(recovertime) | gethitvar(down.recovertime) |
+| Time | statetime |

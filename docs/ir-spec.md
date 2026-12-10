@@ -35,6 +35,20 @@ the provenance only where the names cannot tell. Every such read is counted.
   It made about 215,000 changes over the same eleven characters and caught all of them.
 - `go test` runs both on its test characters, and fails when one trigger's name in the generated table is changed.
 
+The round trip shows the IR loses nothing; a name table that is one to one passes it, right or wrong. **The names test**
+(`TestMugenNames`) shows the names are right. It compiles synthetic source written from MUGEN 1.1's documented names
+(`vgMugenTrigs` and `vgMugenParams` in `vg_names.go`). That source holds:
+- every trigger, with each documented argument, and each redirect keyword: 262 forms;
+- every controller, with each documented parameter in sections that respect the parameters a controller takes one at a
+  time, and VarSet's alternate syntax: 108 sections;
+- the `[Statedef]`'s 13 documented keys.
+
+It requires the IR to name each trigger by MUGEN's name and not as IKEMEN GO's, each controller likewise, and every key
+read. *Run:* all of them pass. It fails when one opcode is given IKEMEN GO's spelling back. What it cannot cover:
+- forms of a trigger beyond the one it writes (`AnimElem = n, >= v`: probe 11 runs those);
+- the values a parameter takes (the flag tables);
+- what IKEMEN GO compiles that MUGEN does not document. The scope table lists those.
+
 ## 2. Character
 
 - **Version:** `mugenversion` as written in the `.def`, blank included, and `ikemenversion`. Rules that depend on
@@ -149,7 +163,7 @@ The IR's own kinds. Provenance names IKEMEN GO's opcodes and the lifter's shapes
 | *IfElse* | condition, a, b | `ifelse` | All three are evaluated, then a or b is chosen |
 | *Cond* | condition, a, b | the lifter's `cond` (jumps) | Only the chosen branch is evaluated |
 | *AndThen*, *OrElse* | left, right | the lifter's `and_then`, `or_else` (jumps) | Stop early. The value is the left operand when it decides, else the right one |
-| *Trigger* | its arguments; `Name`, `Arg`, and the immediates `Text` and `Imm` | the trigger's opcode | A trigger, by MUGEN's name (`scope-table.md`), or IKEMEN GO's token for its own (`IkemenOnly`). A keyword argument (`GetHitVar(animtype)`, `Pos x`) is `Arg`. The math functions are triggers too (*Abs*, *Exp*, ...), as MUGEN documents them. `P2Life` and the like lift as a *Redirect* to `p2` of *Life*, as IKEMEN GO compiles them; the old `AnimElem = n` lifts as *AnimElemTime* under the guard |
+| *Trigger* | its arguments; `Name`, `Arg`, and the immediates `Text` and `Imm` | the trigger's opcode | A trigger, by MUGEN's name (`scope-table.md`), or IKEMEN GO's token for its own (`IkemenOnly`). An opcode MUGEN's spelling compiles to takes MUGEN's name and is in scope, whatever other spelling compiles to it (`statetime` lifts as *Time*; the scope table lists IKEMEN GO's other spellings). A keyword argument (`GetHitVar(animtype)`, `Pos x`) is `Arg`. The math functions are triggers too (*Abs*, *Exp*, ...), as MUGEN documents them. `P2Life` and the like lift as a *Redirect* to `p2` of *Life*, as IKEMEN GO compiles them; the old `AnimElem = n` lifts as *AnimElemTime* under the guard |
 | *Redirect* | the id's arguments; `Body` is the term; `Name` the keyword | `parent` ... `helperindex`, and the body after them | The term in the target. A target that does not exist gives undefined and skips the term (section 7) |
 | *InCaller* | term | `rdreset` at a redirect body's start | Under a redirect: check the target, then evaluate the term in the caller |
 | *RunIn* | expression | `run` | Under a redirect: evaluate the whole expression in the target (`cond`) |

@@ -23,6 +23,21 @@ type trigName struct {
 
 // nameOpcodes gives every opcode a trigger reaches its name and argument: MUGEN's name when a MUGEN token reaches it,
 // a token whose case compiles to this opcode alone before others, a token named like the opcode before others.
+// spellings: an opcode MUGEN's token names -> IKEMEN GO's other spellings that compile to it (statetime for time).
+var spellings = map[string][]string{}
+
+func argText(a string) string {
+	if a == "" {
+		return ""
+	}
+	return "(" + a + ")"
+}
+
+// mugenSpelling says whether a token, with its argument, is one MUGEN 1.1 documents.
+func mugenSpelling(u trigUse, md *mugenDocs) bool {
+	return md.trigs[u.Token] != "" && (u.Arg == "" || md.trigArgs[u.Token][strings.ToLower(u.Arg)])
+}
+
 func nameOpcodes(toks []trigUse, md *mugenDocs) map[string]trigName {
 	type cand struct {
 		u     trigUse
@@ -43,13 +58,14 @@ func nameOpcodes(toks []trigUse, md *mugenDocs) map[string]trigName {
 	}
 	out := map[string]trigName{}
 	for op, cs := range cands {
+		// MUGEN's spelling first, whatever else compiles to the opcode: then the name closest to the opcode's
 		score := func(c cand) int {
 			s := 0
+			if mugenSpelling(c.u, md) {
+				s += 16
+			}
 			if exactName(op, c.u) {
 				s += 8
-			}
-			if md.trigs[c.u.Token] != "" && (c.u.Arg == "" || md.trigArgs[c.u.Token][strings.ToLower(c.u.Arg)]) {
-				s += 4
 			}
 			if c.alone {
 				s += 2
@@ -68,8 +84,13 @@ func nameOpcodes(toks []trigUse, md *mugenDocs) map[string]trigName {
 		if md.trigs[name] != "" {
 			name = md.trigs[name]
 		}
-		out[op] = trigName{Name: name, Arg: c.u.Arg, Mugen: md.trigs[c.u.Token] != "" &&
-			(c.u.Arg == "" || md.trigArgs[c.u.Token][strings.ToLower(c.u.Arg)])}
+		out[op] = trigName{Name: name, Arg: c.u.Arg, Mugen: mugenSpelling(c.u, md)}
+		// the other spellings that compile to it
+		for _, o := range cs[1:] {
+			if !mugenSpelling(o.u, md) && out[op].Mugen {
+				spellings[op] = append(spellings[op], o.u.Token+argText(o.u.Arg))
+			}
+		}
 	}
 	// a name and argument two opcodes share cannot name the opcode back
 	by := map[string][]string{}
@@ -201,6 +222,46 @@ func namesGo(names map[string]trigName, ctrls []ctrl, md *mugenDocs, discr map[s
 	sort.Strings(mk)
 	for _, k := range mk {
 		fmt.Fprintf(&b, "\t%q: true,\n", k)
+	}
+	b.WriteString("}\n\n")
+	// MUGEN 1.1's documented names, for the test of the IR's names (names only)
+	b.WriteString("// vgMugenTrigs: each trigger MUGEN 1.1 documents -> its documented keyword arguments, if it takes any.\n" +
+		"var vgMugenTrigs = map[string][]string{\n")
+	var tk []string
+	for k := range md.trigs {
+		tk = append(tk, k)
+	}
+	sort.Strings(tk)
+	for _, k := range tk {
+		var as []string
+		for a := range md.trigArgs[k] {
+			as = append(as, a)
+		}
+		sort.Strings(as)
+		fmt.Fprintf(&b, "\t%q: {", md.trigs[k])
+		for _, a := range as {
+			fmt.Fprintf(&b, "%q, ", a)
+		}
+		b.WriteString("},\n")
+	}
+	b.WriteString("}\n\n// vgMugenParams: each controller MUGEN 1.1 documents -> its documented parameters.\n" +
+		"var vgMugenParams = map[string][]string{\n")
+	var ck []string
+	for k := range md.ctrls {
+		ck = append(ck, k)
+	}
+	sort.Strings(ck)
+	for _, k := range ck {
+		var ps []string
+		for p := range md.params[k] {
+			ps = append(ps, p)
+		}
+		sort.Strings(ps)
+		fmt.Fprintf(&b, "\t%q: {", md.ctrls[k])
+		for _, p := range ps {
+			fmt.Fprintf(&b, "%q, ", p)
+		}
+		b.WriteString("},\n")
 	}
 	b.WriteString("}\n\n")
 	// the [Statedef]'s type, movetype and physics: the letter each value stands for

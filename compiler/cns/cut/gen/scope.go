@@ -24,7 +24,7 @@ type mugenDocs struct {
 var (
 	reH2    = regexp.MustCompile(`(?s)<h2><a[^>]*>([^<]*)</a></h2>`)
 	reParam = regexp.MustCompile(`([A-Za-z][A-Za-z0-9_.]*) = <em>`)
-	reSame  = regexp.MustCompile(`^\s*<p>(?:Same as|Like) ([A-Za-z0-9]+)`)
+	reSame  = regexp.MustCompile(`^\s*<p>(?:This is the same as|Same as|Like) ([A-Za-z0-9]+)`)
 	reArg   = regexp.MustCompile(`<li>([A-Za-z][A-Za-z0-9_.]*):`)
 	reWord  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*`)
 	reDt    = regexp.MustCompile(`(?s)<dt>(.*?)</dt>`)
@@ -146,8 +146,10 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	write(filepath.Join(dir, "controllers.json"), string(js)+"\n")
 	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md))+flagMarkdown(flags))
 	fmt.Println(coverage(s, ctrls, md))
+	var names map[string]trigName
 	if md != nil {
-		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md))
+		names = nameOpcodes(toks, md)
+		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md)+spellingsMarkdown(names))
 	}
 	rules := readVersionRules(s, []string{"bytecode.go", "char.go", "system.go", "compiler.go", "compiler_functions.go"})
 	others := map[string]int{}
@@ -161,7 +163,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	}
 	write(filepath.Join(repo, "docs", "version-rules.md"), versionMarkdown(rules, others))
 	if md != nil {
-		src, err := format.Source([]byte(namesGo(nameOpcodes(toks, md), ctrls, md, ctrlDiscriminators(s, ctrls), flags)))
+		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags)))
 		if err != nil {
 			panic(err)
 		}
@@ -327,6 +329,7 @@ func yes(b bool) string {
 // starts with "Open" is a decision still to be made; the table lists those apart.
 var scopeNotes = map[string]string{
 	"param:afterimage.ignorehitpause": "In scope: `ignorehitpause` is a key every MUGEN controller takes (docs/cns.html). IKEMEN GO's AfterImage also stores it as a parameter of its own.",
+	"ctrl:varset":                     "`var(n) = ...` and `fvar(n) = ...` are in scope: MUGEN 1.1 documents them as VarSet's alternate syntax (VarAdd, ParentVarSet and ParentVarAdd likewise). `sysvar(n) = ...` and `sysfvar(n) = ...` in the same form are open: not documented, though IKEMEN GO reads them.",
 	"ctrl:playsnd":                    "`volume` is in scope: MUGEN 1.1's documentation names it as the key used before version 1.0 RC8, ignored since. IKEMEN GO applies it for every character (`docs/ikemen-vs-mugen.md`).",
 	"ctrl:reversaldef":                "Open, put to the owner: MUGEN 1.1 documents five of HitDef's parameters for ReversalDef, and `sparkxy` in its notes. IKEMEN GO compiles and applies all of HitDef's; characters also write `attr`, `getpower`, `numhits`, `p1sprpriority` (or `sprpriority`), `p2sprpriority` and `priority`.",
 	"param:velset.z":                  "Open, put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.",
@@ -346,6 +349,7 @@ var docInherit = []struct {
 	params []string // and these ones
 }{
 	{ctrl: "hitdef", from: "palfx", prefix: "palfx."}, // its palfx keys other than time, mul and add are PalFX's own
+	{ctrl: "explod", params: []string{"alpha"}},       // alpha, with an additive trans, in the prose under trans
 	{ctrl: "projectile", from: "hitdef"},              // every HitDef parameter, besides its own
 	{ctrl: "modifyexplod", from: "explod"},            // its syntax is Explod's
 	{ctrl: "superpause", from: "pause"},               // it takes every optional parameter of Pause
@@ -627,6 +631,25 @@ func scopeMarkdown(toks []trigUse, types map[string][]string, all []ctrl, md *mu
 	sort.Strings(open)
 	fmt.Fprintf(&b, "\n## Open decisions\n\nKeys outside MUGEN 1.1's documentation that IKEMEN GO compiles and that MUGEN characters write. "+
 		"Until each is decided, the table above counts it as IKEMEN GO's only.\n\n%s\n", strings.Join(open, "\n"))
+	return b.String()
+}
+
+// spellingsMarkdown lists the opcodes MUGEN's spelling and one of IKEMEN GO's both compile to: the IR names them by
+// MUGEN's, in scope.
+func spellingsMarkdown(names map[string]trigName) string {
+	var b strings.Builder
+	var ops []string
+	for op := range spellings {
+		ops = append(ops, op)
+	}
+	sort.Strings(ops)
+	fmt.Fprintf(&b, "\n## Other spellings\n\nIKEMEN GO compiles these spellings of its own to the same opcode as MUGEN's. The IR names "+
+		"the opcode by MUGEN's spelling and keeps it in scope; the source line shows which was written. %d opcodes.\n\n"+
+		"| MUGEN | IKEMEN GO's other spellings |\n|---|---|\n", len(ops))
+	for _, op := range ops {
+		n := names[op]
+		fmt.Fprintf(&b, "| %s%s | %s |\n", n.Name, argText(n.Arg), strings.Join(uniq(spellings[op]), ", "))
+	}
 	return b.String()
 }
 
