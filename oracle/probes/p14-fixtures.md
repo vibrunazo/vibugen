@@ -116,7 +116,7 @@ Neither press changes anything else: the held states do not run, and nothing rea
 
 **Every expected answer held**, in the base run, in its repeat with `a` added, and in both changed runs.
 `p14-check.py` checks the base trace against items 1 to 11 (`python oracle/probes/p14-check.py <out>/p14.trace`):
-36 checks, none failed. In short:
+27 checks, none failed. In short:
 1. `stcommon` beside the character is the one used: `var(50) = 7` and state 1000 from tick 0.
 2. `&&` in a controller evaluates both sides (`var(1) = 2`, `var(11) = 12`, `var(2) = 5`); between trigger lines
    it stops (`var(4) = 0`).
