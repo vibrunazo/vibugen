@@ -1,0 +1,273 @@
+# IR specification
+
+Milestone 0 step 3c. What the frontend hands every backend: a character's states, controllers and expressions, in
+vibugen's own terms, with the value model they run under. It is written from IKEMEN GO v1.0.0's source. A rule marked
+*run* was checked on stock IKEMEN GO and the headless build by the probe named. Every other rule was read, not run.
+
+Four generated tables belong to this specification. Each is written by `compiler/cns/cut/gen` from IKEMEN GO's
+source, and none is edited by hand:
+
+| Table | What |
+|---|---|
+| `docs/scope-table.md` | IKEMEN GO's controllers, parameters and triggers against MUGEN 1.1's, with each trigger's opcodes and result type |
+| `docs/controller-schema.md` (as JSON: `compiler/ir/schema/controllers.json`) | Each controller's parameters in stored order, and what its Run function has when one is absent |
+| `docs/version-rules.md` | Every rule that reads a character's `mugenversion` or `ikemenversion`, and whose |
+| `compiler/cns/vg_optable.go` | Each opcode's stack effect and each parameter's name (the decoder's) |
+
+## 1. Where the IR sits
+
+IKEMEN GO's own compiler, cut out of the engine (`compiler/cns`), compiles a character to bytecode. The decoder lifts
+that bytecode into trees that keep IKEMEN GO's opcode names, and re-encodes them to the same bytes. The round trip has
+zero differences over the eight benchmark characters (plan 4.1).
+
+The IR is what leaves `compiler/cns`. It uses vibugen's node kinds and MUGEN's names. An opcode appears in it only as
+provenance, and no packed flag or pool index appears at all. The lifter still emits the decoder's trees; retargeting it
+to these kinds is frontend work after this step.
+
+## 2. Character
+
+- **Version:** `mugenversion` as written in the `.def`, blank included, and `ikemenversion`. Rules that depend on
+  them are listed in section 9.
+- **Constants:** the `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` values and the character's `[Constants]`. vibugen
+  reads these itself, not through IKEMEN GO's compiler (plan 4.1).
+- **States**, **commands** (IKEMEN GO's compiled steps, with their time, buffer time and step time), **animations**
+  (timeline and CLSN boxes), **sprites**, **palettes** and **sounds**, as the decoder carries them (`compiler/cns/README.md`).
+
+## 3. States and controllers
+
+**A state** has:
+- its number, state type, move type and physics;
+- the number of persist counters it has;
+- its `[Statedef]` parameters, as an ordered list of parameters (below);
+- the key lines of its `[Statedef]` section;
+- its controllers, in order.
+
+**A controller** is one `[State]` section:
+
+| Field | What |
+|---|---|
+| `type` | The controller's MUGEN name (`scope-table.md`), or *null* for `type = null`. Provenance: IKEMEN GO's Run type |
+| `file`, `line` | The `[State]` header |
+| `persistent` | As compiled: the key's number up to 128, 1 above 128, `MaxInt32` for 0 or less |
+| `persistent_index` | IKEMEN GO's index of the persist counter it uses. It restarts at each file section of a state merged from several files |
+| `ignorehitpause` | As compiled: -2, or -1 when the key is nonzero (a ChangeState may replace -1 with an index), and the key's flag |
+| `trigger` | One expression: IKEMEN GO folds `triggerall` and the `triggerN` lines into it (section 4) |
+| `params` | The stored parameters, in stored order (below) |
+| `source` | Every key line of the section, in source order (below) |
+
+**Parameters are an ordered list, in stored order,** which is the order the Run function evaluates them. That is the
+order of the compile function's calls, not the order of the source file. *Run:* a ChangeState written with its keys in
+reverse was decoded in the compile function's order, each with its own source line. Each parameter has:
+- its name (the schema's);
+- its values, each an expression, or raw text for the parameters IKEMEN GO stores as text;
+- the key it was read from and that key's line. A parameter with no key was stored by the compiler itself, and was not
+  written. A `[Statedef]`'s persist flags are such values. This is the *written* bit.
+
+**Source lines.** Each key line of a section is kept with its key, line, text, and two flags:
+- *kept* is false for a repeated key. IKEMEN GO keeps the first one; *run*: a repeated key decodes with the first line's
+  value.
+- *read* is false for a key no reader looked up. That is an unknown parameter, or one of the keys every section has
+  (`type`, `persistent`, `ignorehitpause`, the triggers). These are the structured warnings of plan 6.2.
+
+**Defaults, evaluation details and flag decoding** are in the controller schema table, not in the IR. Most defaults
+are not in the compiled form at all: the engine's controller code applies them (plan 7.2).
+
+**Variables are maps.** `var`, `fvar`, `sysvar` and `sysfvar` take any non-negative index, and an unset one reads 0.
+*Run:* probe 12 stored to `var(100)` through `var(304)`.
+
+## 4. Expression grammar
+
+The parser is IKEMEN GO's own. This section is for the runtime's authors. From highest precedence to lowest:
+
+| Level | Operators | IKEMEN GO's function | Groups |
+|---|---|---|---|
+| 1 | unary `-`, `~`, `!`; literals, triggers, parentheses, redirects | `expValue` | right to left |
+| 2 | postfix `!` (CNS only, a MUGEN tolerance) | `expPostNot` | |
+| 3 | `**` | `expPow` | left to right |
+| 4 | `*`, `/`, `%` | `expMldv` | left to right |
+| 5 | `+`, `-` | `expAdsb` | left to right |
+| 6 | `>`, `>=`, `<`, `<=` | `expGrls` | left to right |
+| 7 | `=`, `!=`, and the ranges `= [a,b]` ... `!= (a,b)` | `expEqne`, `expRange` | left to right |
+| 8 | `&` | `expAnd` | left to right |
+| 9 | `^` | `expXor` | left to right |
+| 10 | `\|` | `expOr` | left to right |
+| 11 | `&&` | `expBoolAnd` | left to right |
+| 12 | `^^` | `expBoolXor` | left to right |
+| 13 | `\|\|` | `expBoolOr` | left to right |
+
+This is MUGEN's table (`docs/cns.html`, "Precedence and associativity of operators"). Both group `**` left to right.
+
+- **`:=`** has a variable on its left: `var(n)`, `fvar(n)`, `sysvar(n)` or `sysfvar(n)`. Its right side is one level-7
+  expression. So `var(1) := a = b` stores `a = b`, and `var(1) := a & b` stores `a`, then applies `& b`. Its value is
+  the value stored. It may appear in triggers, in controller parameters and in `[Statedef]` headers.
+- **`-` before a digit** is part of the number: `-1` is a literal.
+- **A range** stands only on the right of `=` or `!=`. `x != [a,b]` compiles to `!` applied to the range check.
+- **`&&`, `||` and `^^` inside one expression** (a trigger line, a parameter) evaluate both sides and give 1 or 0
+  (*run*: probe 12, rows 130 to 135 and 208 to 211). **Between trigger lines** evaluation stops early: the folded
+  trigger is a chain of *AndThen* and *OrElse* (section 5). In ZSS, which a MUGEN character cannot write, `&&` and `||`
+  stop early and give an operand (read). A `[Statedef]` header stops early only before the compiler has seen a
+  controller (plan 6.2, read).
+- **A redirect** is `keyword, term` or `keyword(id), term`, and applies to one term (section 7). IKEMEN GO refuses a
+  unary operator or a parenthesis directly after a redirect, as a compile error (read).
+- **Old-style clauses**, such as `AnimElem = n[, op v]`, `TimeMod = m, n` and `ProjHit<id> = v[, op t]`, are parsed by
+  IKEMEN GO's helpers (`parseOldAnimElemStyle`, `evaluateComparison`) into ordinary nodes and the undefined guard
+  (read; `AnimElem` *run* in probe 11).
+
+## 5. Node kinds
+
+The IR's own kinds. Provenance names IKEMEN GO's opcodes and the lifter's shapes (`vgNode` in
+`compiler/cns/vg_lift.go`). A trigger's opcodes are in `scope-table.md`.
+
+| Kind | Children | From | Meaning |
+|---|---|---|---|
+| *Int*, *Float* | | `int8`, `int`, `int64`, `float` | A literal. A constant folded at compile time is also a literal, and may be undefined (a constant divided by 0, read) |
+| *Var*, *FVar*, *SysVar*, *SysFVar* | index | `var`, `fvar`, `sysvar`, `sysfvar` | A variable (section 3) |
+| *Assign* | variable, index, value | `st_var`, `st_fvar`, `st_sysvar`, `st_sysfvar` | `:=`: stores the value and gives it |
+| *Neg*, *BitNot*, *Not* | operand | `neg`, `not`, `blnot` | Unary `-`, `~`, `!` |
+| *Add*, *Sub*, *Mul*, *Div*, *Mod*, *Pow* | left, right | `add` ... `pow` | Arithmetic |
+| *Eq*, *Ne*, *Lt*, *Le*, *Gt*, *Ge* | left, right | `eq` ... `ge` | Comparisons |
+| *BitAnd*, *BitOr*, *BitXor* | left, right | `and`, `or`, `xor` | Bitwise |
+| *And*, *Or*, *Xor* | left, right | `bland`, `blor`, `blxor` | Logical; both sides are evaluated |
+| *Range* | value, low, high, and the form (`[]`, `[)`, `(]`, `()`) | `range_ii`, `range_ie`, `range_ei`, `range_ee` | A range check |
+| *IfElse* | condition, a, b | `ifelse` | All three are evaluated, then a or b is chosen |
+| *Cond* | condition, a, b | the lifter's `cond` (jumps) | Only the chosen branch is evaluated |
+| *AndThen*, *OrElse* | left, right | the lifter's `and_then`, `or_else` (jumps) | Stop early. The value is the left operand when it decides, else the right one |
+| *Trigger* | the trigger's name, its arguments | the trigger's opcodes | A trigger, by MUGEN's name (`scope-table.md`). Keyword arguments (`GetHitVar(animtype)`, `Pos x`) are part of its name |
+| *Redirect* | target, id (if any), term | `parent` ... `helperindex`, and the body after them | The term in the target. A target that does not exist gives undefined and skips the term (section 7) |
+| *InCaller* | term | `rdreset` at a redirect body's start | Under a redirect: check the target, then evaluate the term in the caller |
+| *RunIn* | expression | `run` | Under a redirect: evaluate the whole expression in the target (`cond`) |
+| *CallerArgs* | expression | `nordrun` | Under a redirect: a trigger's arguments, or the right side of `:=`, are evaluated in the caller |
+| *UndefinedGuard* | value, comparison | `jsf8` | If the value is undefined, the comparison is skipped and the result is undefined (`AnimElem` on an element that does not exist) |
+
+## 6. Value model
+
+**A value** is a tag and a number. The tags are IKEMEN GO's (`VT_` in `bytecode.go`): none 0, float 1, int 2, bool 3,
+undefined 4. An undefined value's number is NaN. *Undefined* is IKEMEN GO's name for what Elecbyte calls bottom, and it
+does not spread as Elecbyte describes (`docs/ikemen-vs-mugen.md`).
+
+**Conversions.** Undefined reads as 0 as an int or a float, and as false as a condition. Storing undefined stores 0
+(`VarSet` reads with `ToI` or `ToF`). Any operation that makes NaN stores undefined (`SetF`).
+
+**Types.** A binary arithmetic or bitwise operation takes the float path when the smaller of its operands' tags is
+float. Otherwise it takes the int path: int, bool and undefined operands give an int. Comparisons and logical operators
+give a bool. `ifelse` and `cond` give the chosen branch with its own tag (*run*: row 198). A trigger's type is in
+`scope-table.md`.
+
+**Width.** Each float operation computes in float32 and keeps a float32, so a chain with no store in between rounds
+as the same sum built through stores (*run*: rows 201 to 203). The trigonometric functions, `exp`, `ln` and `log`
+compute in float64 from the operand's float32 value, then round to float32. Ints are int32 and wrap: `2147483647 + 1`
+is `-2147483648` (*run*: row 207). `/` on two ints truncates towards zero, and `%` keeps the dividend's sign (Go's
+operators, read).
+
+**Each operator with an undefined operand.** *Run* rows are probe 12's (`oracle/probes/p12-operators.md`), with 5 on the
+other side. Probe 11 ran `+`, `=`, a range, `!` and `abs`.
+
+| Operator | Undefined on the left (or only) | Undefined on the right | Result type | Run |
+|---|---|---|---|---|
+| `+`, `-`, `*` | read as 0 | read as 0 | int, or float with a float | rows 100 to 105, 139 |
+| `/` | read as 0 | **undefined** (division by 0) | int for two ints, else float | rows 106, 107, 140 |
+| `%` | read as 0 | **undefined** (modulus by 0) | int | rows 108, 109 |
+| `**` | read as 0: `U ** 5` is 0 | read as 0: `5 ** U` is 1 | int for an int base and an exponent of 0 or more, else float | rows 110, 111, 199, 200 |
+| `=`, `!=`, `<`, `>`, `<=`, `>=` | read as 0 | read as 0 | bool | rows 112 to 123 |
+| `&`, `\|`, `^` | read as 0 | read as 0 | int | rows 124 to 129 |
+| `&&`, `\|\|`, `^^` | read as false | read as false | bool | rows 130 to 135 |
+| unary `-` | read as 0: gives the int 0 | | int, or float for a float | row 136 |
+| `~` | read as 0: gives -1 | | int | row 137 |
+| `!` | **kept** | | bool | row 138 |
+| ranges, with `=` or `!=` | **kept**, in any of the three places | | bool | rows 141 to 164 (controls 165 to 176) |
+| `abs` | **kept** | | the operand's | row 177 |
+| `acos`, `asin`, `atan`, `cos`, `sin`, `tan` | **kept** | | float | rows 178 to 187 |
+| `exp`, `ln` | **kept** (computed on NaN) | | float | rows 178 to 187 |
+| `floor`, `ceil` | **kept** | | int | rows 178 to 187 |
+| `log(a, b)` | **kept** | **kept** | float | rows 188, 189 |
+| `ifelse(c, a, b)` | `c` reads as false: gives `b` | `a` or `b` undefined gives undefined when chosen | the chosen branch's | rows 190 to 192 |
+| `cond(c, a, b)` | as `ifelse` | as `ifelse` | the chosen branch's | rows 193 to 195 |
+
+**Where undefined comes from:**
+- a redirect to a target that does not exist (*run*: probe 11);
+- `/` or `%` by 0 (*run*: rows 107, 109);
+- `ln` or `log` of a number of 0 or less, or any NaN result (read);
+- `AnimElemTime` of an element that does not exist (*run*: probe 11);
+- a helper or target id that is not found (read);
+- a constant divided by 0, folded at compile time (read). A folded `cond` with an undefined condition gives undefined,
+  where the run-time `cond` gives its third argument (IKEMEN GO's own comment, read).
+
+**Evaluation.** `ifelse` evaluates all three arguments, so an assignment in its unused branch runs. `cond` evaluates
+only the branch it takes (*run*: rows 196, 197).
+
+## 7. Redirects
+
+- **A redirect applies to one term.** The term runs in the target. Anything after the term runs in the caller:
+  `enemy(1), life + 1` adds 1 to undefined and gives 1 (*run*: probe 11).
+- **A target that does not exist** gives undefined, and the term is skipped with its side effects (`:=`, `Random`).
+  This holds even when the function inside reads the caller: `enemy(1), abs(vel x)` and `enemy(1), cond(...)` are
+  undefined (*run*: rows 227, 228).
+- **The functions compiled with the reset marker** (*InCaller*) read their arguments in the caller: `abs`, `acos`,
+  `asin`, `atan`, `ceil`, `cos`, `exp`, `floor`, `ln`, `log`, `sin`, `tan` and `ifelse` (*run*: rows 212 to 224).
+  IKEMEN GO's own `max`, `min`, `randomrange`, `round`, `clamp`, `atan2`, `lerp` and `zoomvar` have the marker too
+  (read).
+- **`cond` is the exception** (*RunIn*): its whole body runs in the target, so `enemy, cond(1, vel x, 0)` reads the
+  enemy's velocity (*run*: row 225).
+- **A trigger's arguments, and the right side of a `:=`**, under a redirect run in the caller (*CallerArgs*, read).
+- **Nested redirects chain** from left to right (plan 6.2, read).
+
+## 8. Result types per opcode
+
+The operators' result types are in section 6. Each trigger's type is the *Result* column of `scope-table.md`. It is
+generated from the interpreter's own pushes, followed one level into the function a value is pushed from. *?* marks a
+push the generator cannot type, and *undefined* marks a trigger that can give it.
+
+## 9. Rules that depend on a character's version
+
+`docs/version-rules.md` lists every place IKEMEN GO's character code reads a `mugenversion` or an `ikemenversion`:
+73 at run time and 8 at compile time. **Whose version** each one reads matters as much as the rule:
+
+- **own**: the entity's own player. A helper has its root's.
+- **state owner**: the player whose state the entity runs. That is the thrower's in a custom state.
+- **code owner**: the player whose code is running. It is the entity's own in a negative state and the state owner's
+  otherwise (`stWgi`). IKEMEN GO's comment explains it: the engine version must be checked "in the player that owns the
+  code". 48 of the run-time rules read it.
+- **of** another entity: the same records, read from a redirect's target, the entity hit, the caller before a redirect,
+  or a new helper.
+
+**The compile-time rules** are applied by IKEMEN GO's own compiler, which is vibugen's frontend, so the IR receives
+their result. Among them:
+- a second negative statedef in a later file is compiled and not stored, for a character with no `ikemenversion`;
+- the command backward compatibility;
+- the default source alpha of `trans = sub`.
+
+**The run-time rules** are the runtime's. Among them, all read and none run:
+- the old integer path of `**` for characters with no `ikemenversion` and a `mugenversion` other than 1.x. It walks the
+  exponent's bits in another order: `2 ** 5` gives 64;
+- `Explod`'s `postype` defaults to *None* for a MUGEN 1.1 character;
+- `invertblend` is -2 by default for MUGEN 1.1 characters in HitDef, PalFX, Explod, AfterImage and helpers;
+- distance triggers (`P2BodyDist`, and redirected distances) are truncated to an int when the `mugenversion` is not 1.x;
+- a state's persist counters reset when a hitpause ends after a ChangeState made during it, for characters with no
+  `ikemenversion`.
+
+The table is the list to port. The runtime reads the record the table names for each rule.
+
+## 10. Read and run
+
+Run, on stock IKEMEN GO and the headless build:
+- probe 11: the undefined cases, `AnimElem` on a missing element, the redirect before `abs` and `ifelse`;
+- probe 12: every operator and function with an undefined operand, types and width, the redirect before each MUGEN
+  function.
+
+Run in the decoder: the stored order of parameters, a repeated key, the written bit (step 3c).
+
+Read, not run: everything else in this file, in particular:
+- the ZSS form of `&&`;
+- the `[Statedef]` header's early stop;
+- *CallerArgs*;
+- nested redirects;
+- the old `**` path;
+- every version rule.
+
+## 11. Open
+
+- **Scope decisions** that `scope-table.md` lists as open: keys that MUGEN characters write and MUGEN 1.1 does not
+  document.
+- **The lifter's retarget** to these node kinds, and the loud failure on a use outside the scope (plan 6.2 item 3).
+- **A fixture for `AnimElemTime` around the loop**, which is 0 or more for one tick past an element's time (probe 11's
+  control): step 4.

@@ -147,6 +147,17 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	if md != nil {
 		write(filepath.Join(repo, "docs", "scope-table.md"), scopeMarkdown(toks, types, ctrls, md))
 	}
+	rules := readVersionRules(s, []string{"bytecode.go", "char.go", "system.go", "compiler.go", "compiler_functions.go"})
+	others := map[string]int{}
+	for _, n := range []string{"stage.go", "fightscreen.go", "motif.go", "script.go"} {
+		b, err := os.ReadFile(filepath.Join(s.dir, n))
+		if err != nil {
+			panic(err)
+		}
+		t := strings.ToLower(string(b))
+		others[n] = strings.Count(t, "mugenver") + strings.Count(t, "ikemenver")
+	}
+	write(filepath.Join(repo, "docs", "version-rules.md"), versionMarkdown(rules, others))
 	ok := true
 	if len(decoded) > 0 {
 		ok = checkDecoded(toks, ctrls, decoded, md)

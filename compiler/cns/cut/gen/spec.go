@@ -19,6 +19,7 @@ import (
 )
 
 type source struct {
+	dir    string // IKEMEN GO's src folder
 	fset   *token.FileSet
 	files  map[string]*ast.File // base name -> file
 	base   map[string]string    // a type declared from another (type posAdd posSet) -> that type

@@ -5,8 +5,8 @@
 //
 // -optable writes the table the lifter needs: the stack effect of every opcode, read off the interpreter's own switch
 // statements, and the name of every state-controller parameter.
-// -spec writes the tables of Milestone 0 step 3c (spec.go, schema.go, scope.go): the controller schema table, as JSON
-// and as Markdown, and the scope table. Characters decoded by vibugen-cns -out, given after the flags, are checked
+// -spec writes the tables of Milestone 0 step 3c (spec.go, schema.go, scope.go, version.go): the controller schema
+// table, as JSON and as Markdown, the scope table, and the rules that depend on a character's version. Characters decoded by vibugen-cns -out, given after the flags, are checked
 // against the tables: every opcode they use has a trigger token or is one of the IR's own node kinds, and every
 // controller parameter they use is in the schema.
 package main
@@ -38,8 +38,8 @@ func main() {
 			[]string{filepath.Join(*src, "compiler.go"), filepath.Join(*src, "compiler_functions.go")})
 		return
 	}
-	s := &source{fset: token.NewFileSet(), files: map[string]*ast.File{}}
-	for _, n := range []string{"bytecode.go", "compiler.go", "compiler_functions.go", "char.go"} {
+	s := &source{dir: *src, fset: token.NewFileSet(), files: map[string]*ast.File{}}
+	for _, n := range []string{"bytecode.go", "compiler.go", "compiler_functions.go", "char.go", "system.go"} {
 		f, err := parser.ParseFile(s.fset, filepath.Join(*src, n), nil, parser.ParseComments)
 		if err != nil {
 			panic(err)

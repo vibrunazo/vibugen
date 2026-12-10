@@ -188,7 +188,7 @@ Opcodes are the trigger's own, without the grammar's and the redirects' (a token
 | Pos | one per argument | float | z |  |  |
 | Power | power | int |  |  |  |
 | PowerMax | powermax | int |  |  |  |
-| PlayerIDExist | playeridexist | ? |  |  |  |
+| PlayerIDExist | playeridexist | bool, undefined |  |  |  |
 | PrevStateNo | prevstateno | int |  |  |  |
 | ProjCancelTime | projcanceltime | ? |  |  |  |
 | ProjContactTime | projcontacttime | ? |  |  |  |
