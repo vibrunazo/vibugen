@@ -81,6 +81,8 @@ type vgState struct {
 	// The file and line of the [Statedef] header (the last one, for a negative state that more than one file adds to)
 	File string `json:"file"`
 	Line int    `json:"line"`
+	// The [Statedef] header line, trimmed as IKEMEN GO reads it.
+	Header vgText `json:"header,omitempty"`
 	// The key lines of the [Statedef] section, in source order.
 	DefSource []vgSrcLine `json:"statedef_source,omitempty"`
 	// The block that holds the state's controllers.
@@ -96,6 +98,7 @@ type vgCtrl struct {
 	Type   string    `json:"type"`
 	File   string    `json:"file"`
 	Line   int       `json:"line"`
+	Header vgText    `json:"header,omitempty"` // the [State] header line, trimmed as IKEMEN GO reads it
 	Params []vgParam `json:"params"`
 	// The key lines of the section, triggers included, in source order.
 	Source []vgSrcLine `json:"source,omitempty"`
@@ -312,7 +315,7 @@ func vgZeroExcept(v interface{}, known ...string) error {
 }
 
 var vgBlockFields = []string{"persistent", "persistentIndex", "ignorehitpause", "ctrlsIgnorehitpause", "trigger", "ctrls",
-	"vgFile", "vgLine", "vgKeys", "vgParams"}
+	"vgFile", "vgLine", "vgHeader", "vgKeys", "vgParams"}
 
 func vgDecodeBlock(bl *StateBlock, pool []string, st *vgStats) (vgBlock, error) {
 	if err := vgZeroExcept(*bl, vgBlockFields...); err != nil {
@@ -335,9 +338,10 @@ func vgDecodeBlock(bl *StateBlock, pool []string, st *vgStats) (vgBlock, error) 
 // controller or none; anything else is an error, not a guess.
 func vgDecodeState(no int32, sb *StateBytecode, pool []string, st *vgStats) (vgState, error) {
 	s := vgState{No: no, StateType: int32(sb.stateType), MoveType: int32(sb.moveType), Physics: int32(sb.physics),
-		PlayerNo: sb.playerNo, NumVars: sb.numVars, Counters: len(sb.ctrlsps), File: sb.vgFile, Line: sb.vgLine}
+		PlayerNo: sb.playerNo, NumVars: sb.numVars, Counters: len(sb.ctrlsps), File: sb.vgFile, Line: sb.vgLine,
+		Header: vgText(sb.vgHeader)}
 	if err := vgZeroExcept(*sb, "stateType", "moveType", "physics", "playerNo", "stateDef", "block", "ctrlsps", "numVars",
-		"vgFile", "vgLine", "vgDefKeys", "vgDefParams"); err != nil {
+		"vgFile", "vgLine", "vgHeader", "vgDefKeys", "vgDefParams"); err != nil {
 		return s, err
 	}
 	for _, x := range sb.ctrlsps {
@@ -366,7 +370,7 @@ func vgDecodeState(no int32, sb *StateBytecode, pool []string, st *vgStats) (vgS
 		if err != nil {
 			return s, fmt.Errorf("controller %d: %w", k, err)
 		}
-		c := vgCtrl{vgBlock: b, Type: "null", File: bl.vgFile, Line: bl.vgLine}
+		c := vgCtrl{vgBlock: b, Type: "null", File: bl.vgFile, Line: bl.vgLine, Header: vgText(bl.vgHeader)}
 		switch len(bl.ctrls) {
 		case 0:
 			st.Null++

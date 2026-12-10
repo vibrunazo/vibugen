@@ -326,6 +326,7 @@ func TestBola(t *testing.T) {
 	if err := json.Unmarshal(r.IR, &irc); err != nil {
 		t.Fatal(err)
 	}
+	vgCheckHeaders(t, &irc)
 	want := map[string]string{"intro.sts:56": "intro", "win.sts:49": "roundnotover", "win.sts:95": "nomusic"}
 	for _, st := range irc.States {
 		for _, c := range st.Controllers {
@@ -461,6 +462,11 @@ func TestSyntheticFixtures(t *testing.T) {
 			if len(r.Character.States) == 0 {
 				t.Errorf("no states")
 			}
+			var irc ir.Character
+			if err := json.Unmarshal(r.IR, &irc); err != nil {
+				t.Fatal(err)
+			}
+			vgCheckHeaders(t, &irc)
 			// written for MUGEN 1.1's scope, all but ops (the spike's, which reaches IKEMEN GO's opcodes), ord (probe
 			// 14's, which reads the third axis: the triggers Vel z and Pos z), vgscope and vgconst (probe 27's, which
 			// reads IKEMEN GO's own const() names)
@@ -479,5 +485,60 @@ func TestCompileOncePerProcess(t *testing.T) {
 	def := filepath.Join("..", "..", "..", "tests", "synthetic-fixtures", "fx", "fx.def")
 	if _, stderr, err := vgCompileIn(t, "testdata", def, append(vgPinEnv(t), "VG_TEST_TWICE=1")...); err != nil {
 		t.Errorf("%v\n%s", err, stderr)
+	}
+}
+
+// vgCheckHeaders checks that each state's and controller's header in the IR is its file's line at its line number,
+// trimmed as IKEMEN GO trims every line (SplitAndTrim): the [Statedef] or [State] line the frontend recorded. The IR's file paths are relative to the engine's
+// folder, found here as the one folder they all resolve from.
+func vgCheckHeaders(t *testing.T, ch *ir.Character) {
+	t.Helper()
+	dir := ""
+	for _, d := range []string{"testdata", filepath.Join("testdata", "driver"), filepath.Join("testdata", "driver", "engine")} {
+		all := true
+		for _, st := range ch.States {
+			if _, err := os.Stat(filepath.Join(d, st.File)); err != nil {
+				all = false
+				break
+			}
+		}
+		if all {
+			dir = d
+			break
+		}
+	}
+	if dir == "" {
+		t.Fatalf("no folder all the IR's state files resolve from")
+	}
+	files := map[string][]string{}
+	line := func(f string, n int) string {
+		ls, ok := files[f]
+		if !ok {
+			b, err := os.ReadFile(filepath.Join(dir, f))
+			if err != nil {
+				t.Fatal(err)
+			}
+			ls = strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n")
+			files[f] = ls
+		}
+		if n < 1 || n > len(ls) {
+			return ""
+		}
+		return strings.TrimSpace(ls[n-1])
+	}
+	n := 0
+	for _, st := range ch.States {
+		if got, want := string(st.Header), line(st.File, st.Line); got != want {
+			t.Errorf("state %d (%s:%d): header %q, the file has %q", st.No, st.File, st.Line, got, want)
+		}
+		for _, c := range st.Controllers {
+			if got, want := string(c.Header), line(c.File, c.Line); got != want {
+				t.Errorf("%s:%d: header %q, the file has %q", c.File, c.Line, got, want)
+			}
+			n++
+		}
+	}
+	if n == 0 {
+		t.Errorf("no controller to check")
 	}
 }

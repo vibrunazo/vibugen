@@ -83,6 +83,7 @@ read. *Run:* all of them pass. It fails when one opcode is given IKEMEN GO's spe
   whose the file is, its *origin*: `character` (a file the character's `.def` names: its state files, command file
   and `stcommon`), `configuration` (a common state file the engine's configuration names) or `overlay` (the run's
   stand-in for the character's `stcommon`, `compiler/cns/README.md`);
+- its header line, `[Statedef ...]`, trimmed as IKEMEN GO reads every line (`SplitAndTrim`);
 - the number of persist counters it has;
 - its `[Statedef]` parameters, as an ordered list of parameters (below);
 - the key lines of its `[Statedef]` section;
@@ -94,6 +95,7 @@ read. *Run:* all of them pass. It fails when one opcode is given IKEMEN GO's spe
 |---|---|
 | `type` | The controller's MUGEN name (`scope-table.md`), or *null* for `type = null`. Provenance: IKEMEN GO's Run type |
 | `file`, `line` | The `[State]` header |
+| `header` | The `[State ...]` line, trimmed as IKEMEN GO reads it |
 | `origin` | Whose the file is, as the state's. A negative state can hold controllers of more than one origin |
 | `persistent` | As compiled: the key's number up to 128, 1 above 128, `MaxInt32` for 0 or less |
 | `persistent_index` | IKEMEN GO's index of the persist counter it uses. It restarts at each file section of a state merged from several files |
@@ -119,6 +121,11 @@ are reversed. Each parameter has:
     `Also`, with its line.
   - The names test requires every key it writes to be some parameter's key or `Also`, and fails when the list is
     emptied.
+
+**Header lines.** A state keeps its `[Statedef ...]` line and a controller its `[State ...]` line, trimmed as IKEMEN GO
+reads them: the name the author gave the section, which generated code prints above it. *Run*: every header of Bola
+and of the synthetic fixtures is its file's line at its line number (`vgCheckHeaders`); planted, a header taken from
+the line after fails it.
 
 **Source lines.** Each key line of a section is kept with its key, line, text, and two flags:
 - *kept* is false for a repeated key. IKEMEN GO keeps the first one; *run*: a repeated key decodes with the first line's

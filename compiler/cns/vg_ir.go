@@ -364,8 +364,8 @@ func vgCtrlName(c *vgCtrl) string {
 func vgLiftCharacter(ch *vgCharacter) (*ir.Character, error) {
 	out := &ir.Character{Def: ch.Def, MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion}
 	for _, s := range ch.States {
-		st := ir.State{No: s.No, File: s.File, Line: s.Line, Origin: vgOrigin(s.File), Counters: s.Counters,
-			From: &ir.StateFrom{PlayerNo: s.PlayerNo, NumVars: s.NumVars}}
+		st := ir.State{No: s.No, File: s.File, Line: s.Line, Header: ir.Text(s.Header), Origin: vgOrigin(s.File),
+			Counters: s.Counters, From: &ir.StateFrom{PlayerNo: s.PlayerNo, NumVars: s.NumVars}}
 		for field, v := range map[string]int32{"statetype": s.StateType, "movetype": s.MoveType, "physics": s.Physics} {
 			l, ok := vgStateLetters[field][int64(v)]
 			if !ok {
@@ -402,8 +402,8 @@ func vgLiftCharacter(ch *vgCharacter) (*ir.Character, error) {
 				return nil, fmt.Errorf("state %d controller %d: %w", s.No, k, err)
 			}
 			name := vgCtrlName(c)
-			ic := ir.Controller{Block: b, Type: name, File: c.File, Line: c.Line, Origin: vgOrigin(c.File), Params: ps,
-				Source: vgLiftSource(c.Source)}
+			ic := ir.Controller{Block: b, Type: name, File: c.File, Line: c.Line, Header: ir.Text(c.Header),
+				Origin: vgOrigin(c.File), Params: ps, Source: vgLiftSource(c.Source)}
 			if c.Type != "null" {
 				ic.From = c.Type
 				ic.IkemenOnly = !vgMugenCtrl[name]

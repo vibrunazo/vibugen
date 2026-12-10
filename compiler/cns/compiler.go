@@ -6819,6 +6819,7 @@ func (c *CharCompiler) stateCompileCNS(states map[int32]StateBytecode, filename,
 		}
 		sbc.vgDefKeys, sbc.vgDefParams = vgDK, vgDP
 		sbc.vgFile, sbc.vgLine = c.currentFile, vgDefLine
+		sbc.vgHeader = c.lines[vgDefLine-1]
 		vgSink(nil, nil)
 		sctrl_index_counter := 0
 		// Continue looping through state file lines to define the current state
@@ -6839,6 +6840,7 @@ func (c *CharCompiler) stateCompileCNS(states map[int32]StateBytecode, filename,
 			// Create this sctrl and get its properties
 			c.block = newStateBlock()
 			c.block.vgFile, c.block.vgLine = c.currentFile, c.i
+			c.block.vgHeader = c.lines[c.i-1]
 			vgSink(&c.block.vgKeys, &c.block.vgParams)
 			sc := newStateControllerBase()
 

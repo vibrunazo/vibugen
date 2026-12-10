@@ -124,6 +124,7 @@ type State struct {
 	// configuration) or "overlay" (the run's stand-in for the character's stcommon).
 	File   string `json:"file"`
 	Line   int    `json:"line"`
+	Header Text   `json:"header,omitempty"` // the [Statedef] header line, trimmed as IKEMEN GO reads it
 	Origin string `json:"origin"`
 	// How many persist counters the state has; each controller indexes one.
 	Counters    int          `json:"persist_counters"`
@@ -159,7 +160,8 @@ type Controller struct {
 	IkemenOnly bool         `json:"ikemen_only,omitempty"`
 	File       string       `json:"file"`
 	Line       int          `json:"line"`
-	Origin     string       `json:"origin"` // whose its file is, as State.Origin
+	Header     Text         `json:"header,omitempty"` // the [State] header line, trimmed as IKEMEN GO reads it
+	Origin     string       `json:"origin"`           // whose its file is, as State.Origin
 	Params     []Param      `json:"params"`
 	Source     []SourceLine `json:"source,omitempty"`
 	From       string       `json:"from,omitempty"` // IKEMEN GO's Run type

@@ -38,9 +38,9 @@ def body(s, signature, new_body):
 #    does the same for its [Statedef] section, and remembers the file and line of that header.
 def bytecode_source(s):
     s = once(s, 'type StateBlock struct {\n',
-             'type StateBlock struct {\n\tvgFile   string\n\tvgLine   int\n\tvgKeys   []vgKeyLine\n\tvgParams []vgParamSrc\n')
+             'type StateBlock struct {\n\tvgFile   string\n\tvgLine   int\n\tvgHeader string\n\tvgKeys   []vgKeyLine\n\tvgParams []vgParamSrc\n')
     s = once(s, 'type StateBytecode struct {\n',
-             'type StateBytecode struct {\n\tvgFile      string\n\tvgLine      int\n\tvgDefKeys   []vgKeyLine\n'
+             'type StateBytecode struct {\n\tvgFile      string\n\tvgLine      int\n\tvgHeader    string\n\tvgDefKeys   []vgKeyLine\n'
              '\tvgDefParams []vgParamSrc\n')
     s = once(s, 'func (scb *StateControllerBase) add(paramID byte, exp []BytecodeExp) {\n',
              'func (scb *StateControllerBase) add(paramID byte, exp []BytecodeExp) {\n\tvgRecordParam(paramID)\n')
@@ -50,6 +50,7 @@ def bytecode_source(s):
 def compiler_source(s):
     s = first(s, 'c.block = newStateBlock()\n',
               'c.block = newStateBlock()\n\t\t\tc.block.vgFile, c.block.vgLine = c.currentFile, c.i\n'
+              '\t\t\tc.block.vgHeader = c.lines[c.i-1]\n'
               '\t\t\tvgSink(&c.block.vgKeys, &c.block.vgParams)\n')
     s = once(s, '\t\t// Parse the statedef properties\n\t\tis, err := c.parseSection(nil)\n',
              '\t\t// Parse the statedef properties\n\t\tvgDefLine := c.i\n\t\tvar vgDK []vgKeyLine\n'
@@ -57,6 +58,7 @@ def compiler_source(s):
     s = once(s, '\t\tif err := c.stateDef(is, sbc); err != nil {\n\t\t\treturn errmes(err)\n\t\t}\n',
              '\t\tif err := c.stateDef(is, sbc); err != nil {\n\t\t\treturn errmes(err)\n\t\t}\n'
              '\t\tsbc.vgDefKeys, sbc.vgDefParams = vgDK, vgDP\n\t\tsbc.vgFile, sbc.vgLine = c.currentFile, vgDefLine\n'
+             '\t\tsbc.vgHeader = c.lines[vgDefLine-1]\n'
              '\t\tvgSink(nil, nil)\n')
     s = once(s, '\t\t_, _, isTrigger := parseTriggerNumber(name)\n',
              '\t\t_, _, isTrigger := parseTriggerNumber(name)\n\t\tvgRecordKey(is, name, data, c.i+1, isTrigger)\n')

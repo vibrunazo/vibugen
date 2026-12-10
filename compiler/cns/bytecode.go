@@ -1695,6 +1695,7 @@ func (cf CallFunction) Run(c *Char, _ []int32) (changeState bool) { panic("s0: c
 type StateBlock struct {
 	vgFile   string
 	vgLine   int
+	vgHeader string
 	vgKeys   []vgKeyLine
 	vgParams []vgParamSrc
 	// Basic block fields
@@ -3886,6 +3887,7 @@ func (sc mapReset) Run(c *Char, _ []int32) bool { panic("s0: cut") }
 type StateBytecode struct {
 	vgFile      string
 	vgLine      int
+	vgHeader    string
 	vgDefKeys   []vgKeyLine
 	vgDefParams []vgParamSrc
 	stateType   StateType
