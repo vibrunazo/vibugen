@@ -17,7 +17,7 @@ function vgTrace()
 	end
 	if out == nil then
 		out = io.open(path, 'w')
-		out:write('# tick roundstate roundno gametime, then per player: state holdfwd holdback a\n')
+		out:write('# tick roundstate roundno gametime, then per player: state holdfwd holdback a var3\n')
 	end
 	local f = {roundTime(), roundState(), roundNo(), gameTime()}
 	for p = 1, 2 do
@@ -26,6 +26,7 @@ function vgTrace()
 			table.insert(f, bit(command('holdfwd')))
 			table.insert(f, bit(command('holdback')))
 			table.insert(f, bit(command('a')))
+			table.insert(f, var(3))
 		else
 			table.insert(f, '-')
 		end
