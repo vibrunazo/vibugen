@@ -28,6 +28,13 @@ Go (cgo off) and Godot 4.7 (`godot` on `PATH`, or `GODOT`) run them.
   never through a global class name. Godot learns global class names only from the editor's scan of a project, and a
   compiled character must run in a project the editor has not scanned: `harness/unscanned.sh` checks it. The
   runtime's types keep a `class_name` with the `Vibugen` prefix for people who open the project in the editor.
+- **Floats in generated code.** GDScript 4.7 does not read every decimal float literal exactly. Run: it misreads 2 %
+  of the shortest decimals of k/10, k/100 and k/1000 as float32, and 14 % of random float32 values, by a bit; it reads
+  exactly every integer-valued literal below 10^15 and every exact dyadic decimal, 480,000 of them. So the backend
+  writes a float as a literal only where its shortest decimal is its exact value, and otherwise as a static variable
+  made from its float32 bits (`Support.f32_from_bits`), named after its shortest decimal (`FLOAT_0_1`). GDScript also
+  keeps one constant for 0.0 and -0.0 within a function (run), so negative zero is `Support.NEG_ZERO`, computed, never
+  a literal.
 - **Arithmetic.** Every float operation of a ported function rounds to float32 and every int operation that can
   overflow wraps to int32, through `support.gd` or inline, as spike S1 settled (`docs/spike-s1.md`).
 - **Licences.** The runtime is a port of IKEMEN GO's code and carries IKEMEN GO's MIT notice; `support.gd`'s sine and

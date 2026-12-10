@@ -8,7 +8,16 @@ const I32_MIN := -2147483648
 const I32_MAX := 2147483647
 
 static var _f := PackedFloat32Array([0.0])
+# Negative zero for generated code. GDScript 4.7 keeps one constant for 0.0 and -0.0 within a function (the first it
+# meets; the initialiser of a script's static variables is one function too), so generated code never writes the
+# literal -0.0, and this variable is computed from a variable, not written as a constant.
+static var NEG_ZERO := _negative_zero()
 static var _b := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
+
+
+static func _negative_zero() -> float:
+	var zero := 0.0
+	return -zero
 
 
 # float32(x): round a double to the nearest float32.

@@ -301,6 +301,13 @@ compute in float64 from the operand's float32 value, then round to float32. Ints
 is `-2147483648` (*run*: row 207). `/` on two ints truncates towards zero, and `%` keeps the dividend's sign (Go's
 operators, read).
 
+**Non-finite floats** (*read*, not run). IKEMEN GO turns a NaN into undefined wherever a float value is made: `SetF`
+(bytecode.go 1138) and `BytecodeFloat`. So with operands known only at run time, `inf - inf` or `0 * inf` gives
+undefined, which the next operator reads as 0, where plain float arithmetic gives NaN. The Godot backend's plain form
+(`compiler/backend-godot/lower.go`) is therefore equal to IKEMEN GO's for finite values only. Nothing here is decided:
+a probe with its answers written first is owed (a row that stores +inf, then `inf - inf`, then `(inf - inf) + 1`,
+and a VarAdd that adds infinities), run in both the plain and the fallback form.
+
 **Each operator with an undefined operand.** *Run* rows are probe 12's (`oracle/probes/p12-operators.md`), with 5 on the
 other side. Probe 11 ran `+`, `=`, a range, `!` and `abs`.
 

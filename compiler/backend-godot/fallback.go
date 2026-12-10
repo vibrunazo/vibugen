@@ -1,0 +1,185 @@
+package godot
+
+import (
+	"fmt"
+
+	"vibugen/compiler/cns"
+	"vibugen/compiler/ir"
+)
+
+// The fallback form: each value is a Value (runtimes/godot/vibugen_runtime/core/value.gd, IKEMEN GO's BytecodeValue
+// and its operators, ported and checked against IKEMEN GO's own on 811,638 cases), and each operator is IKEMEN GO's,
+// applied in its order. It is written where the plain form would split the code more than Options.MaxPaths times,
+// or has no form (**, whose int path is a loop); a test writes every controller this way and runs it against the
+// same trace as the plain form.
+
+var fbOps = map[string]string{"Add": "add", "Sub": "sub", "Mul": "mul", "Div": "div", "Mod": "mod", "Eq": "eq",
+	"Ne": "ne", "Lt": "lt", "Le": "le", "Gt": "gt", "Ge": "ge", "BitAnd": "bit_and", "BitOr": "bit_or",
+	"BitXor": "bit_xor", "And": "bland", "Or": "blor", "Xor": "blxor", "Neg": "neg", "BitNot": "bit_not",
+	"Not": "blnot", "Abs": "abs_", "Exp": "exp_", "Ln": "ln", "Log": "log_", "Cos": "cos_", "Sin": "sin_",
+	"Tan": "tan_", "Acos": "acos_", "Asin": "asin_", "Atan": "atan_", "Floor": "floor_", "Ceil": "ceil_"}
+
+var fbRanges = map[string]string{"[]": "OC_RANGE_II", "[)": "OC_RANGE_IE", "(]": "OC_RANGE_EI", "()": "OC_RANGE_EE"}
+
+// fbLocal declares a new Value local holding code and gives its name.
+func (f *fn) fbLocal(code string) string {
+	f.fallbackVars++
+	name := fmt.Sprintf("v%d", f.fallbackVars)
+	f.w.line("var %s := %s", name, code)
+	return name
+}
+
+// fbWrap gives a plain value as a new Value.
+func (f *fn) fbWrap(v val) string {
+	defer f.release(v)
+	switch v.k {
+	case kUndef:
+		n := f.fbLocal("Value.BV.new()")
+		f.w.line("%s.set_undefined()", n)
+		return n
+	case kFloat:
+		return f.fbLocal("Value.BV.new(Value.VT_FLOAT, " + v.code + ")")
+	}
+	typ := map[kind]string{kInt: "VT_INT", kBool: "VT_BOOL"}[v.k]
+	if v.konst != nil { // the number IKEMEN GO holds: an int's or a bool's, as a float64
+		return f.fbLocal(fmt.Sprintf("Value.BV.new(Value.%s, %d.0)", typ, v.konst.ToI()))
+	}
+	return f.fbLocal(fmt.Sprintf("Value.BV.new(Value.%s, float(%s))", typ, v.code))
+}
+
+// fb writes n's statements and gives the name of the Value local holding its value.
+func (f *fn) fb(n *ir.Node, cx ctx) string {
+	switch n.Kind {
+	case "Int", "Float", "Undefined":
+		var out string
+		f.lower(n, cx, func(v val) { out = f.fbWrap(v) })
+		return out
+	case "Var", "FVar", "SysVar", "SysFVar":
+		var out string
+		f.lower(n.Kids[0], cx, func(ix val) { out = f.fbWrap(varRead(n.Kind, cx.ent, constIndex(ix, n.Kind))) })
+		return out
+	case "Assign":
+		if cx.redirected {
+			panic(refusal(":= under a redirect"))
+		}
+		var i int64
+		f.lower(n.Kids[0], cx, func(ix val) { i = constIndex(ix, n.Name) })
+		v := f.fb(n.Kids[1], cx)
+		m, ok := varMaps[n.Name]
+		if !ok {
+			panic(refusal(":= on " + n.Name))
+		}
+		if n.Name == "FVar" || n.Name == "SysFVar" {
+			f.w.line("e.%s[%d] = %s.to_f()", m, i, v)
+			return f.fbLocal(fmt.Sprintf("Value.BV.new(Value.VT_FLOAT, e.%s[%d])", m, i))
+		}
+		f.w.line("e.%s[%d] = %s.to_i()", m, i, v)
+		return f.fbLocal(fmt.Sprintf("Value.BV.new(Value.VT_INT, float(e.%s[%d]))", m, i))
+	case "Neg", "BitNot", "Not":
+		v := f.fb(n.Kids[0], cx)
+		f.w.line("Value.%s(%s)", fbOps[n.Kind], v)
+		return v
+	case "Add", "Sub", "Mul", "Div", "Mod", "Eq", "Ne", "Lt", "Le", "Gt", "Ge", "BitAnd", "BitOr", "BitXor", "And", "Or",
+		"Xor":
+		a := f.fb(n.Kids[0], cx)
+		b := f.fb(n.Kids[1], cx)
+		f.w.line("Value.%s(%s, %s)", fbOps[n.Kind], a, b)
+		return a
+	case "Pow":
+		a := f.fb(n.Kids[0], cx)
+		b := f.fb(n.Kids[1], cx)
+		f.w.line("Value.pow_(%s, %s, %t)", a, b, f.oldPow)
+		return a
+	case "Range":
+		x := f.fb(n.Kids[0], cx)
+		lo := f.fb(n.Kids[1], cx)
+		hi := f.fb(n.Kids[2], cx)
+		op, ok := fbRanges[n.Form]
+		if !ok {
+			panic(refusal("the range form " + n.Form))
+		}
+		f.w.line("Value.range_check(%s, %s, %s, Value.%s)", x, lo, hi, op)
+		return x
+	case "IfElse":
+		c := f.fb(n.Kids[0], cx)
+		a := f.fb(n.Kids[1], cx)
+		b := f.fb(n.Kids[2], cx)
+		return f.fbLocal(fmt.Sprintf("%s if %s.to_b() else %s", a, c, b))
+	case "Cond":
+		c := f.fb(n.Kids[0], cx)
+		out := f.fbLocal("Value.BV.new()")
+		f.w.line("if %s.to_b():", c)
+		f.w.ind++
+		f.w.line("%s = %s", out, f.fb(n.Kids[1], cx))
+		f.w.ind--
+		f.w.line("else:")
+		f.w.ind++
+		f.w.line("%s = %s", out, f.fb(n.Kids[2], cx))
+		f.w.ind--
+		return out
+	case "Trigger":
+		if ar, ok := mathFns[n.Name]; ok {
+			if len(n.Kids) != ar {
+				panic(refusal(fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))))
+			}
+			a := f.fb(n.Kids[0], cx)
+			if ar == 2 {
+				f.w.line("Value.%s(%s, %s)", fbOps[n.Name], a, f.fb(n.Kids[1], cx))
+			} else {
+				f.w.line("Value.%s(%s)", fbOps[n.Name], a)
+			}
+			return a
+		}
+		var out string
+		f.trigger(n, cx, func(v val) { out = f.fbWrap(v) })
+		return out
+	case "Redirect":
+		return f.fbRedirect(n, cx)
+	}
+	panic(refusal("the expression form " + n.Kind))
+}
+
+func (f *fn) fbRedirect(n *ir.Node, cx ctx) string {
+	if cx.redirected {
+		panic(refusal("a redirect inside a redirect"))
+	}
+	if n.Name != "enemy" {
+		panic(refusal("the redirect " + n.Name))
+	}
+	var id *cns.Value
+	f.lower(n.Kids[0], cx, func(v val) { id = v.konst })
+	if id == nil {
+		panic(refusal("enemy(n) with n not a constant"))
+	}
+	local := "enemy"
+	if id.ToI() != 0 {
+		local = fmt.Sprintf("enemy_%d", id.ToI())
+	}
+	f.targets[local] = true
+	f.w.line("%s = Redirect.enemy(%s, %d)", local, cx.ent, id.ToI())
+	out := f.fbLocal("Value.BV.new()")
+	f.w.line("if %s == null:", local)
+	f.w.ind++
+	f.w.line("%s.set_undefined()", out)
+	f.w.ind--
+	f.w.line("else:")
+	f.w.ind++
+	b := n.Body
+	var bcx ctx
+	switch b.Kind {
+	case "InCaller":
+		b, bcx = b.Kids[0], ctx{ent: cx.oc, oc: cx.oc, redirected: true}
+	case "RunIn":
+		if len(b.Kids) != 1 {
+			panic(refusal("a redirected run of more than one expression"))
+		}
+		b, bcx = b.Kids[0], ctx{ent: local, oc: local, redirected: true}
+	case "CallerArgs":
+		panic(refusal("a redirected trigger's arguments"))
+	default:
+		bcx = ctx{ent: local, oc: cx.oc, redirected: true}
+	}
+	f.w.line("%s = %s", out, f.fb(b, bcx))
+	f.w.ind--
+	return out
+}

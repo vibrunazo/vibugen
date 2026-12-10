@@ -1,0 +1,784 @@
+package godot
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+
+	"vibugen/compiler/cns"
+	"vibugen/compiler/ir"
+)
+
+// The plain form of an expression: GDScript operators on plain numbers, exactly where they give IKEMEN GO's result
+// (plan 6.2, 7.2).
+//
+// An expression is lowered in continuation-passing style. Each value has, on each path through the generated code,
+// one IKEMEN GO tag (int, float, bool or undefined) known when the code is written. Where a fact known only at run
+// time decides a tag (whether a redirect finds its target, whether a divisor is 0, which branch an ifelse takes when
+// its branches' tags differ), the code splits with an if, and the rest of the controller is written once in each
+// branch. Past Options.MaxPaths such paths, the controller is written in the fallback form instead (fallback.go).
+//
+// The value model is ir-spec.md section 6. These forms equal IKEMEN GO's for finite values: a float that becomes
+// infinite or NaN is not followed here (the harness stops where one is stored).
+
+// kind is IKEMEN GO's value tag.
+type kind int
+
+const (
+	kNone kind = iota
+	kFloat
+	kInt
+	kBool
+	kUndef
+)
+
+const (
+	minI32 = math.MinInt32
+	maxI32 = math.MaxInt32
+	exactF = 1 << 24 // an int of this size or less is exact as a float32
+)
+
+// GDScript's operator precedence, tightest first: a value's code needs parentheses inside an operator that binds
+// tighter than its own.
+const (
+	pAtom    = iota // a name, a literal of 0 or more, a call, an index
+	pUnary          // -x, ~x
+	pMul            // * / %
+	pAdd            // + -
+	pBitAnd         // &
+	pBitXor         // ^
+	pBitOr          // |
+	pCmp            // == != < <= > >=
+	pNot            // not
+	pAnd            // and
+	pOr             // or
+	pTernary        // a if c else b
+)
+
+// slot is one element of a scratch array: round_f32 rounds what is stored in it to float32, wrap_i32 wraps it to
+// int32.
+type slot struct {
+	f32 bool
+	i   int
+}
+
+func (s slot) String() string {
+	if s.f32 {
+		return fmt.Sprintf("round_f32[%d]", s.i)
+	}
+	return fmt.Sprintf("wrap_i32[%d]", s.i)
+}
+
+// val is an expression's value on one path through the generated code.
+type val struct {
+	k      kind
+	code   string     // GDScript for its number: an int, float or bool expression; "" when undefined
+	konst  *cns.Value // a constant, folded by IKEMEN GO's own operators
+	lo, hi int64      // an int's range; a bool's is 0 to 1
+	prec   int        // the precedence of code's outermost operator
+	owns   []slot     // the scratch slots its code reads, held until the value is used
+	tern   *tern      // an ifelse of two constants: c, then a or b
+}
+
+type tern struct {
+	c    val
+	a, b val
+}
+
+func undef() val { return val{k: kUndef} }
+
+func konst(v cns.Value) val {
+	switch {
+	case v.IsUndefined():
+		return undef()
+	case v.IsFloat():
+		code := floatLit(v.ToF())
+		p := pAtom
+		if strings.HasPrefix(code, "-") {
+			p = pUnary
+		}
+		return val{k: kFloat, code: code, konst: &v, prec: p}
+	case v.IsInt():
+		i := int64(v.ToI())
+		p := pAtom
+		if i < 0 {
+			p = pUnary
+		}
+		return val{k: kInt, code: intLit(i), konst: &v, lo: i, hi: i, prec: p}
+	case v.IsBool():
+		b, code := int64(0), "false"
+		if v.ToB() {
+			b, code = 1, "true"
+		}
+		return val{k: kBool, code: code, konst: &v, lo: b, hi: b}
+	}
+	panic(refusal("a value of type none"))
+}
+
+// in gives v's code as an operand of an operator of precedence p: on its right side, an operator of the same
+// precedence also needs parentheses (GDScript's operators group left to right); comparisons never chain.
+func in(v val, p int, right bool) string {
+	if v.prec > p || right && v.prec == p || p == pCmp && v.prec == pCmp || p == pUnary && v.prec == pUnary {
+		return "(" + v.code + ")"
+	}
+	return v.code
+}
+
+// known gives a condition's value when it is known as the code is written: a constant, or undefined, which IKEMEN GO
+// reads as false.
+func known(c val) (value, ok bool) {
+	switch {
+	case c.konst != nil:
+		return c.konst.ToB(), true
+	case c.k == kUndef:
+		return false, true
+	}
+	return false, false
+}
+
+// refusal is an expression or controller the backend has no form for yet: the build stops and names it.
+type refusal string
+
+// errFallback asks for the controller to be written in the fallback form.
+var errFallback = errors.New("fallback")
+
+// ctx is the entity an expression reads: ent, the one a trigger reads; oc, IKEMEN GO's oc, the one its evaluation
+// started in, which a trigger's local scale is taken against; redirected, under a redirect.
+type ctx struct {
+	ent, oc    string
+	redirected bool
+}
+
+var top = ctx{ent: "e", oc: "e"}
+
+// writer holds generated lines.
+type writer struct {
+	lines []string
+	ind   int
+}
+
+func (w *writer) line(format string, a ...any) {
+	if format == "" {
+		w.lines = append(w.lines, "")
+		return
+	}
+	w.lines = append(w.lines, strings.Repeat("\t", w.ind)+fmt.Sprintf(format, a...))
+}
+
+// fn is the state function being written.
+type fn struct {
+	w            *writer
+	used         map[bool][]bool // scratch slots in use, by kind
+	size         map[bool]int    // scratch slots the function declares, by kind
+	targets      map[string]bool // redirect targets the function declares
+	leaves       int             // paths the current controller ends in
+	oldPow       bool            // the character's pow takes the old bit order
+	fallbackVars int             // fallback locals declared
+}
+
+func newFn(oldPow bool) *fn {
+	return &fn{w: &writer{}, used: map[bool][]bool{true: nil, false: nil}, size: map[bool]int{},
+		targets: map[string]bool{}, oldPow: oldPow}
+}
+
+// fnState is what a failed attempt at a controller must not leave behind.
+type fnState struct {
+	used         map[bool][]bool
+	size         map[bool]int
+	targets      map[string]bool
+	fallbackVars int
+}
+
+func (f *fn) snapshot() fnState {
+	s := fnState{used: map[bool][]bool{}, size: map[bool]int{}, targets: map[string]bool{}, fallbackVars: f.fallbackVars}
+	for k, v := range f.used {
+		s.used[k] = append([]bool(nil), v...)
+	}
+	for k, v := range f.size {
+		s.size[k] = v
+	}
+	for k, v := range f.targets {
+		s.targets[k] = v
+	}
+	return s
+}
+
+func (f *fn) restore(s fnState) {
+	f.used, f.size, f.targets, f.fallbackVars = s.used, s.size, s.targets, s.fallbackVars
+}
+
+func (f *fn) alloc(f32 bool) slot {
+	u := f.used[f32]
+	for i := range u {
+		if !u[i] {
+			u[i] = true
+			return slot{f32, i}
+		}
+	}
+	f.used[f32] = append(u, true)
+	if n := len(f.used[f32]); n > f.size[f32] {
+		f.size[f32] = n
+	}
+	return slot{f32, len(f.used[f32]) - 1}
+}
+
+func (f *fn) release(vs ...val) {
+	for _, v := range vs {
+		for _, s := range v.owns {
+			f.used[s.f32][s.i] = false
+		}
+	}
+}
+
+func owns(vs ...val) []slot {
+	var out []slot
+	for _, v := range vs {
+		out = append(out, v.owns...)
+	}
+	return out
+}
+
+// split writes "if cond:" with t in its branch and e in the else branch, each from the same scratch state.
+func (f *fn) split(cond string, t, e func()) {
+	save := map[bool][]bool{true: append([]bool(nil), f.used[true]...), false: append([]bool(nil), f.used[false]...)}
+	branch := func(b func()) {
+		f.w.ind++
+		n := len(f.w.lines)
+		b()
+		if len(f.w.lines) == n {
+			f.w.line("pass")
+		}
+		f.w.ind--
+		f.used = map[bool][]bool{true: append([]bool(nil), save[true]...), false: append([]bool(nil), save[false]...)}
+	}
+	f.w.line("if %s:", cond)
+	branch(t)
+	f.w.line("else:")
+	branch(e)
+}
+
+// store writes "slot = code" into a new slot and gives the value it holds.
+func (f *fn) store(f32 bool, code string, from ...val) val {
+	f.release(from...)
+	s := f.alloc(f32)
+	f.w.line("%s = %s", s, code)
+	if f32 {
+		return val{k: kFloat, code: s.String(), owns: []slot{s}}
+	}
+	return val{k: kInt, code: s.String(), lo: minI32, hi: maxI32, owns: []slot{s}}
+}
+
+// num gives v's number for a float operation, as IKEMEN GO's ToF reads it: an int that a float32 cannot hold exactly
+// is rounded to one first.
+func (f *fn) num(v val) val {
+	switch {
+	case v.konst != nil:
+		return konst(cns.Float(v.konst.ToF()))
+	case v.k == kFloat:
+		return v
+	case v.k == kInt && v.lo >= -exactF && v.hi <= exactF:
+		return v
+	case v.k == kInt:
+		return f.store(true, v.code, v)
+	case v.k == kBool:
+		return val{k: kFloat, code: "float(" + v.code + ")", owns: v.owns}
+	}
+	return konst(cns.Float(0))
+}
+
+// floatOf gives v as a float-typed GDScript expression, as ToF reads it, for a store written in the very next line:
+// the slots it reads are free again for the line after.
+func (f *fn) floatOf(v val) string {
+	if t := v.tern; t != nil {
+		f.release(v)
+		return f.ternCode(t, konst(cns.Float(t.a.konst.ToF())), konst(cns.Float(t.b.konst.ToF())))
+	}
+	n := f.num(v)
+	f.release(n, v)
+	if n.k == kInt {
+		return "float(" + n.code + ")"
+	}
+	return n.code
+}
+
+// intOf gives v's number as IKEMEN GO's ToI reads it, as an int expression and its range.
+func (f *fn) intOf(v val) val {
+	switch {
+	case v.konst != nil:
+		return konst(cns.Int(v.konst.ToI()))
+	case v.tern != nil && v.k != kInt:
+		a, b := konst(cns.Int(v.tern.a.konst.ToI())), konst(cns.Int(v.tern.b.konst.ToI()))
+		return val{k: kInt, code: f.ternCode(v.tern, a, b), lo: min64(a.lo, b.lo), hi: max64(a.hi, b.hi),
+			prec: pTernary, owns: v.owns}
+	case v.k == kInt:
+		return v
+	case v.k == kBool:
+		return val{k: kInt, code: "int(" + v.code + ")", lo: 0, hi: 1, owns: v.owns}
+	case v.k == kFloat:
+		return val{k: kInt, code: "Support.i32_of(" + v.code + ")", lo: minI32, hi: maxI32, owns: v.owns}
+	}
+	return konst(cns.Int(0))
+}
+
+func (f *fn) ternCode(t *tern, a, b val) string {
+	return in(a, pTernary, false) + " if " + in(t.c, pTernary, false) + " else " + in(b, pTernary, true)
+}
+
+// boolOf gives v as a condition, as IKEMEN GO's ToB reads it.
+func boolOf(v val) val {
+	switch {
+	case v.konst != nil:
+		return konst(cns.Bool(v.konst.ToB()))
+	case v.k == kBool:
+		return v
+	case v.k == kInt:
+		return val{k: kBool, code: in(v, pCmp, false) + " != 0", lo: 0, hi: 1, prec: pCmp, owns: v.owns}
+	case v.k == kFloat:
+		return val{k: kBool, code: in(v, pCmp, false) + " != 0.0", lo: 0, hi: 1, prec: pCmp, owns: v.owns}
+	}
+	return konst(cns.Bool(false))
+}
+
+// lower writes n's statements and calls k with its value, once on each path.
+func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
+	switch n.Kind {
+	case "Int":
+		if n.Int < minI32 || n.Int > maxI32 {
+			panic(refusal(fmt.Sprintf("the int64 literal %d", n.Int)))
+		}
+		k(konst(cns.Int(int32(n.Int))))
+	case "Float":
+		k(konst(cns.Float(float32(n.Float))))
+	case "Undefined":
+		k(undef())
+	case "Var", "FVar", "SysVar", "SysFVar":
+		f.lower(n.Kids[0], cx, func(ix val) {
+			k(varRead(n.Kind, cx.ent, constIndex(ix, n.Kind)))
+		})
+	case "Assign":
+		if cx.redirected {
+			panic(refusal(":= under a redirect"))
+		}
+		f.lower(n.Kids[0], cx, func(ix val) {
+			i := constIndex(ix, n.Name)
+			f.lower(n.Kids[1], cx, func(v val) { k(f.assign(n.Name, i, v)) })
+		})
+	case "Neg", "BitNot", "Not":
+		f.lower(n.Kids[0], cx, func(v val) { f.unary(n.Kind, v, k) })
+	case "Add", "Sub", "Mul", "Div", "Mod", "Eq", "Ne", "Lt", "Le", "Gt", "Ge", "BitAnd", "BitOr", "BitXor", "And", "Or",
+		"Xor":
+		f.lower(n.Kids[0], cx, func(a val) {
+			f.lower(n.Kids[1], cx, func(b val) { f.binary(n.Kind, a, b, k) })
+		})
+	case "Pow":
+		panic(errFallback)
+	case "Range":
+		f.lower(n.Kids[0], cx, func(x val) {
+			f.lower(n.Kids[1], cx, func(lo val) {
+				f.lower(n.Kids[2], cx, func(hi val) { f.rangeCheck(n.Form, x, lo, hi, k) })
+			})
+		})
+	case "IfElse":
+		f.lower(n.Kids[0], cx, func(c val) {
+			f.lower(n.Kids[1], cx, func(a val) {
+				f.lower(n.Kids[2], cx, func(b val) { f.ifElse(c, a, b, k) })
+			})
+		})
+	case "Cond":
+		f.lower(n.Kids[0], cx, func(c val) {
+			if b, ok := known(c); ok {
+				f.release(c)
+				if b {
+					f.lower(n.Kids[1], cx, k)
+				} else {
+					f.lower(n.Kids[2], cx, k)
+				}
+				return
+			}
+			f.release(c)
+			f.split(boolOf(c).code, func() { f.lower(n.Kids[1], cx, k) }, func() { f.lower(n.Kids[2], cx, k) })
+		})
+	case "Trigger":
+		f.trigger(n, cx, k)
+	case "Redirect":
+		f.redirect(n, cx, k)
+	default:
+		panic(refusal("the expression form " + n.Kind))
+	}
+}
+
+func constIndex(ix val, what string) int64 {
+	if ix.konst == nil || ix.konst.ToI() < 0 {
+		panic(refusal(what + " with an index that is not a constant of 0 or more"))
+	}
+	return int64(ix.konst.ToI())
+}
+
+var varMaps = map[string]string{"Var": "vars", "FVar": "fvars", "SysVar": "sysvars", "SysFVar": "sysfvars"}
+
+func varRead(kindName, ent string, i int64) val {
+	m := varMaps[kindName]
+	if kindName == "FVar" || kindName == "SysFVar" {
+		return val{k: kFloat, code: fmt.Sprintf("%s.%s.get(%d, 0.0)", ent, m, i)}
+	}
+	return val{k: kInt, code: fmt.Sprintf("%s.%s.get(%d, 0)", ent, m, i), lo: minI32, hi: maxI32}
+}
+
+// assign writes var(i) := v and gives what IKEMEN GO's varSet returns: the value stored.
+func (f *fn) assign(name string, i int64, v val) val {
+	m, ok := varMaps[name]
+	if !ok {
+		panic(refusal(":= on " + name))
+	}
+	if name == "FVar" || name == "SysFVar" {
+		f.w.line("e.%s[%d] = %s", m, i, f.floatOf(v))
+		return val{k: kFloat, code: fmt.Sprintf("e.%s[%d]", m, i)}
+	}
+	iv := f.intOf(v)
+	f.w.line("e.%s[%d] = %s", m, i, iv.code)
+	f.release(iv, v)
+	return val{k: kInt, code: fmt.Sprintf("e.%s[%d]", m, i), lo: iv.lo, hi: iv.hi}
+}
+
+// asInt0 reads an undefined operand as the int 0: every operator but !, the range checks and the functions does
+// (ir-spec.md section 6; run, probe 12): ToI and ToF give 0, ToB false, and the tag decides the path as an int's.
+func asInt0(v val) val {
+	if v.k == kUndef {
+		return konst(cns.Int(0))
+	}
+	return v
+}
+
+var gdOps = map[string]string{"Add": "+", "Sub": "-", "Mul": "*", "Div": "/", "Mod": "%", "Eq": "==", "Ne": "!=",
+	"Lt": "<", "Le": "<=", "Gt": ">", "Ge": ">=", "BitAnd": "&", "BitOr": "|", "BitXor": "^"}
+
+var opPrec = map[string]int{"Add": pAdd, "Sub": pAdd, "Mul": pMul, "Div": pMul, "Mod": pMul, "Eq": pCmp, "Ne": pCmp,
+	"Lt": pCmp, "Le": pCmp, "Gt": pCmp, "Ge": pCmp, "BitAnd": pBitAnd, "BitOr": pBitOr, "BitXor": pBitXor}
+
+// infix writes x op y with the parentheses GDScript's precedence needs.
+func infix(op string, x, y val) string {
+	p := opPrec[op]
+	return in(x, p, false) + " " + gdOps[op] + " " + in(y, p, true)
+}
+
+func (f *fn) binary(op string, a, b val, k func(val)) {
+	a, b = asInt0(a), asInt0(b)
+	if (op == "Div" && b.konst != nil && b.konst.ToF() == 0) || (op == "Mod" && b.konst != nil && b.konst.ToI() == 0) {
+		f.release(a, b)
+		k(undef())
+		return
+	}
+	if a.konst != nil && b.konst != nil {
+		r, err := cns.Fold(op, *a.konst, *b.konst)
+		if err != nil {
+			panic(refusal(err.Error()))
+		}
+		k(konst(r))
+		return
+	}
+	floatPath := a.k == kFloat || b.k == kFloat
+	switch op {
+	case "Add", "Sub", "Mul":
+		if floatPath {
+			x, y := f.num(a), f.num(b)
+			k(f.store(true, infix(op, x, y), x, y))
+			return
+		}
+		x, y := f.intOf(a), f.intOf(b)
+		lo, hi := arith(op, x, y)
+		f.intResult(infix(op, x, y), opPrec[op], lo, hi, k, x, y)
+	case "Div":
+		f.nonZero(b, false, func() {
+			if floatPath {
+				x, y := f.num(a), f.num(b)
+				k(f.store(true, infix(op, x, y), x, y))
+				return
+			}
+			x, y := f.intOf(a), f.intOf(b)
+			m := max64(-x.lo, x.hi)
+			if y.konst != nil {
+				m /= max64(-y.lo, y.hi)
+			}
+			lo, hi := -m, m
+			if !(x.lo == minI32 && y.lo <= -1 && y.hi >= -1) { // only MinInt32 / -1 overflows
+				lo, hi = max64(lo, minI32), min64(hi, maxI32)
+			}
+			f.intResult(infix(op, x, y), pMul, lo, hi, k, x, y)
+		}, k, a, b)
+	case "Mod":
+		y := f.intOf(b)
+		f.nonZero(y, true, func() {
+			x := f.intOf(a)
+			m := max64(-y.lo, y.hi)
+			lo, hi := -m+1, m-1
+			if x.lo >= 0 {
+				lo = 0
+			}
+			k(val{k: kInt, code: infix(op, x, y), lo: lo, hi: hi, prec: pMul, owns: owns(x, y)})
+		}, k, a, y)
+	case "Eq", "Ne", "Lt", "Le", "Gt", "Ge":
+		var x, y val
+		if floatPath {
+			x, y = f.num(a), f.num(b)
+		} else {
+			x, y = f.intOf(a), f.intOf(b)
+		}
+		k(val{k: kBool, code: infix(op, x, y), lo: 0, hi: 1, prec: pCmp, owns: owns(x, y)})
+	case "BitAnd", "BitOr", "BitXor":
+		x, y := f.intOf(a), f.intOf(b)
+		lo, hi := int64(minI32), int64(maxI32)
+		if op == "BitAnd" {
+			switch {
+			case x.lo >= 0 && y.lo >= 0:
+				lo, hi = 0, min64(x.hi, y.hi)
+			case x.lo >= 0:
+				lo, hi = 0, x.hi
+			case y.lo >= 0:
+				lo, hi = 0, y.hi
+			}
+		}
+		k(val{k: kInt, code: infix(op, x, y), lo: lo, hi: hi, prec: opPrec[op], owns: owns(x, y)})
+	case "And", "Or", "Xor":
+		f.logical(op, boolOf(a), boolOf(b), k)
+	default:
+		panic(refusal("the operator " + op))
+	}
+}
+
+// logical writes &&, || or ^^ on two conditions, both already evaluated: a constant operand decides or drops out.
+func (f *fn) logical(op string, x, y val, k func(val)) {
+	for _, pair := range [][2]val{{x, y}, {y, x}} {
+		c, other := pair[0], pair[1]
+		if c.konst == nil {
+			continue
+		}
+		switch b := c.konst.ToB(); {
+		case op == "And" && !b, op == "Or" && b:
+			f.release(other)
+			k(c)
+		case op == "Xor" && b:
+			f.unary("Not", other, k)
+		default: // true and x, false or x, false xor x: x
+			k(other)
+		}
+		return
+	}
+	switch op {
+	case "And":
+		k(val{k: kBool, code: in(x, pAnd, false) + " and " + in(y, pAnd, true), lo: 0, hi: 1, prec: pAnd,
+			owns: owns(x, y)})
+	case "Or":
+		k(val{k: kBool, code: in(x, pOr, false) + " or " + in(y, pOr, true), lo: 0, hi: 1, prec: pOr, owns: owns(x, y)})
+	default:
+		k(val{k: kBool, code: in(x, pCmp, false) + " != " + in(y, pCmp, true), lo: 0, hi: 1, prec: pCmp,
+			owns: owns(x, y)})
+	}
+}
+
+// nonZero runs then when the divisor y is not 0 as IKEMEN GO tests it (ToF for /, ToI for %: asInt says y is already
+// ToI's), and gives undefined otherwise: a constant decides it as the code is written, anything else at run time.
+func (f *fn) nonZero(y val, asInt bool, then func(), k func(val), operands ...val) {
+	if y.konst != nil {
+		then()
+		return
+	}
+	var zero string
+	switch {
+	case y.k == kFloat && !asInt:
+		zero = in(y, pCmp, false) + " == 0.0"
+	case y.k == kBool:
+		zero = "not " + in(y, pNot, false)
+	default:
+		zero = in(y, pCmp, false) + " == 0"
+	}
+	f.split(zero, func() {
+		f.release(operands...)
+		k(undef())
+	}, then)
+}
+
+func arith(op string, x, y val) (int64, int64) {
+	switch op {
+	case "Add":
+		return x.lo + y.lo, x.hi + y.hi
+	case "Sub":
+		return x.lo - y.hi, x.hi - y.lo
+	}
+	ps := []int64{x.lo * y.lo, x.lo * y.hi, x.hi * y.lo, x.hi * y.hi}
+	lo, hi := ps[0], ps[0]
+	for _, p := range ps[1:] {
+		lo, hi = min64(lo, p), max64(hi, p)
+	}
+	return lo, hi
+}
+
+// intResult gives an int operation's value: the plain expression when its range stays in int32, else a store into
+// wrap_i32, which wraps as Go's int32 arithmetic does.
+func (f *fn) intResult(code string, prec int, lo, hi int64, k func(val), from ...val) {
+	if lo >= minI32 && hi <= maxI32 {
+		k(val{k: kInt, code: code, lo: lo, hi: hi, prec: prec, owns: owns(from...)})
+		return
+	}
+	k(f.store(false, code, from...))
+}
+
+func (f *fn) unary(op string, v val, k func(val)) {
+	if op == "Not" && v.k == kUndef {
+		k(undef()) // ! keeps undefined
+		return
+	}
+	v = asInt0(v)
+	if v.konst != nil {
+		r, err := cns.Fold(op, *v.konst)
+		if err != nil {
+			panic(refusal(err.Error()))
+		}
+		k(konst(r))
+		return
+	}
+	switch op {
+	case "Neg":
+		if v.k == kFloat {
+			k(val{k: kFloat, code: "-" + in(v, pUnary, false), prec: pUnary, owns: v.owns})
+			return
+		}
+		x := f.intOf(v)
+		f.intResult("-"+in(x, pUnary, false), pUnary, -x.hi, -x.lo, k, x)
+	case "BitNot":
+		x := f.intOf(v)
+		k(val{k: kInt, code: "~" + in(x, pUnary, false), lo: ^x.hi, hi: ^x.lo, prec: pUnary, owns: x.owns})
+	case "Not":
+		switch v.k {
+		case kInt:
+			k(val{k: kBool, code: in(v, pCmp, false) + " == 0", lo: 0, hi: 1, prec: pCmp, owns: v.owns})
+		case kFloat:
+			k(val{k: kBool, code: in(v, pCmp, false) + " == 0.0", lo: 0, hi: 1, prec: pCmp, owns: v.owns})
+		default:
+			k(val{k: kBool, code: "not " + in(v, pNot, false), lo: 0, hi: 1, prec: pNot, owns: v.owns})
+		}
+	}
+}
+
+var rangeOps = map[string][2]string{"[]": {"<=", "<="}, "[)": {"<=", "<"}, "(]": {"<", "<="}, "()": {"<", "<"}}
+
+func (f *fn) rangeCheck(form string, x, lo, hi val, k func(val)) {
+	if x.k == kUndef || lo.k == kUndef || hi.k == kUndef {
+		f.release(x, lo, hi)
+		k(undef()) // a range check keeps undefined
+		return
+	}
+	ops, ok := rangeOps[form]
+	if !ok {
+		panic(refusal("the range form " + form))
+	}
+	if x.konst != nil && lo.konst != nil && hi.konst != nil {
+		r, err := cns.Fold("Range"+form, *x.konst, *lo.konst, *hi.konst)
+		if err != nil {
+			panic(refusal(err.Error()))
+		}
+		k(konst(r))
+		return
+	}
+	if x.k == kFloat || lo.k == kFloat || hi.k == kFloat {
+		x, lo, hi = f.num(x), f.num(lo), f.num(hi)
+	} else {
+		x, lo, hi = f.intOf(x), f.intOf(lo), f.intOf(hi)
+	}
+	code := fmt.Sprintf("%s %s %s and %s %s %s", in(lo, pCmp, false), ops[0], in(x, pCmp, true), in(x, pCmp, false),
+		ops[1], in(hi, pCmp, true))
+	k(val{k: kBool, code: code, lo: 0, hi: 1, prec: pAnd, owns: owns(x, lo, hi)})
+}
+
+// ifElse chooses between a and b, both already evaluated, as IKEMEN GO's ifelse does: the branch taken keeps its own
+// tag. Two branches of the same tag are one expression; branches of different tags split the code.
+func (f *fn) ifElse(c, a, b val, k func(val)) {
+	if t, ok := known(c); ok {
+		f.release(c)
+		if t {
+			f.release(b)
+			k(a)
+		} else {
+			f.release(a)
+			k(b)
+		}
+		return
+	}
+	cond := boolOf(c)
+	if a.k != b.k {
+		f.release(c)
+		f.split(cond.code, func() { k(a) }, func() { k(b) })
+		return
+	}
+	if a.k == kUndef {
+		f.release(c)
+		k(undef())
+		return
+	}
+	v := val{k: a.k, code: in(a, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(b, pTernary, true),
+		lo: min64(a.lo, b.lo), hi: max64(a.hi, b.hi), prec: pTernary, owns: owns(a, b, cond)}
+	if a.konst != nil && b.konst != nil {
+		v.tern = &tern{c: cond, a: a, b: b}
+	}
+	k(v)
+}
+
+// redirect evaluates its body in the entity it names: enemy(n) only, in step 3. A target that does not exist makes
+// the whole term undefined and skips it (ir-spec.md section 7).
+func (f *fn) redirect(n *ir.Node, cx ctx, k func(val)) {
+	if cx.redirected {
+		panic(refusal("a redirect inside a redirect"))
+	}
+	if n.Name != "enemy" {
+		panic(refusal("the redirect " + n.Name))
+	}
+	f.lower(n.Kids[0], cx, func(id val) {
+		if id.konst == nil {
+			panic(refusal("enemy(n) with n not a constant"))
+		}
+		local := targetName(id.konst.ToI())
+		f.targets[local] = true
+		f.w.line("%s = Redirect.enemy(%s, %d)", local, cx.ent, id.konst.ToI())
+		f.split(local+" != null", func() { f.redirectBody(n.Body, local, cx, k) }, func() { k(undef()) })
+	})
+}
+
+func targetName(i int32) string {
+	if i == 0 {
+		return "enemy"
+	}
+	return fmt.Sprintf("enemy_%d", i)
+}
+
+// redirectBody lowers a redirect's body: under the reset marker in the caller, its target still checked; cond's run
+// from the target, which is then IKEMEN GO's oc too (OC_run calls run(c), which takes c as its oc); any other term in
+// the target, with oc still the caller.
+func (f *fn) redirectBody(b *ir.Node, local string, cx ctx, k func(val)) {
+	switch b.Kind {
+	case "InCaller":
+		f.lower(b.Kids[0], ctx{ent: cx.oc, oc: cx.oc, redirected: true}, k)
+	case "RunIn":
+		if len(b.Kids) != 1 {
+			panic(refusal("a redirected run of more than one expression"))
+		}
+		f.lower(b.Kids[0], ctx{ent: local, oc: local, redirected: true}, k)
+	case "CallerArgs":
+		panic(refusal("a redirected trigger's arguments"))
+	default:
+		f.lower(b, ctx{ent: local, oc: cx.oc, redirected: true}, k)
+	}
+}
+
+func min64(a, b int64) int64 {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func max64(a, b int64) int64 {
+	if a > b {
+		return a
+	}
+	return b
+}
