@@ -1,0 +1,28 @@
+; A synthetic fixture for probe 27, written for vibugen: [Files] and [en.Files] name different
+; files, and only [en.Info] gives a localcoord.
+[Info]
+name = "vgconst"
+displayname = "vgconst"
+mugenversion = 1.0
+author = "vibugen"
+
+[en.Info]
+localcoord = 640, 480
+
+[Files]
+cmd = vgconst.cmd
+cns = empty.cns
+st = reader.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgconst.air
+sound = clean.snd
+
+[en.Files]
+cmd = vgconst.cmd
+cns = full.cns
+st = langonly.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgconst.air
+sound = clean.snd

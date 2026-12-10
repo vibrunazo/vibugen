@@ -180,6 +180,8 @@ func vgConstFixture(t *testing.T) map[string]string {
 			}
 		}
 	}
+	// var(99): langonly.st's, which no compile should take (vgconst-lang.def)
+	vs = append(vs, "99")
 	vars.WriteString(strings.Join(vs, ","))
 	// Bola's [Data], [Size], [Velocity] and [Movement], as its cns file writes them
 	b, err := os.ReadFile(filepath.Join("..", "..", "chars", "bola-v1.1", "prog", "bola.cns"))
@@ -226,6 +228,16 @@ func vgConstFixture(t *testing.T) map[string]string {
 		"vgconst-empty640.def": def("no key written, localcoord 640, 480, version 1.0", "empty.cns", "640, 480", "1.0"),
 		"vgconst-old.def":      def("no key written, localcoord 320, 240, version 04,14,2001", "empty.cns", "", "04,14,2001"),
 		"vgconst-bola.def":     def("Bola's constants and version", "bola.cns", "", "04,14,2001"),
+		"vgconst-lang.def": "; A synthetic fixture for probe 27, written for vibugen: [Files] and [en.Files] name different\n" +
+			"; files, and only [en.Info] gives a localcoord.\n[Info]\nname = \"vgconst\"\ndisplayname = \"vgconst\"\n" +
+			"mugenversion = 1.0\nauthor = \"vibugen\"\n\n[en.Info]\nlocalcoord = 640, 480\n\n" +
+			"[Files]\ncmd = vgconst.cmd\ncns = empty.cns\nst = reader.st\nstcommon = common1.cns\nsprite = clean.sff\n" +
+			"anim = vgconst.air\nsound = clean.snd\n\n" +
+			"[en.Files]\ncmd = vgconst.cmd\ncns = full.cns\nst = langonly.st\nstcommon = common1.cns\nsprite = clean.sff\n" +
+			"anim = vgconst.air\nsound = clean.snd\n",
+		"langonly.st": "; A synthetic fixture for probe 27, written for vibugen: a state file only [en.Files] names, which\n" +
+			"; IKEMEN GO's compiler does not read. It sets var(99) every tick.\n[Statedef -2]\n\n" +
+			"[State -2, langonly]\ntype = VarSet\ntrigger1 = 1\nignorehitpause = 1\nv = 99\nvalue = 1\n",
 	}
 }
 
@@ -347,6 +359,21 @@ func TestConstantsLoaded(t *testing.T) {
 			t.Errorf("%s: %v under 1.0, %v under 04,14,2001", n, vgConstValue(c), vgConstValue(o))
 		}
 	}
+	// a .def's language sections: Char.load takes [en.Info] and [en.Files], the compiler only the plain [Files]
+	langConsts, lang := at("vgconst-lang.def")
+	if langConsts.Localcoord != [2]int32{640, 480} || vgConstValue(lang["data.life"]) != 1234 {
+		t.Errorf("vgconst-lang: localcoord %v, data.life %v; want [en.Info]'s 640 and [en.Files]' full.cns's 1234",
+			langConsts.Localcoord, vgConstValue(lang["data.life"]))
+	}
+	r, stderr, err := vgCompileIn(t, "testdata", filepath.Join("..", vgConstDir, "vgconst-lang.def"), env...)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	for _, s := range r.Character.States {
+		if strings.HasSuffix(s.File, "langonly.st") {
+			t.Errorf("vgconst-lang: state %d compiled from langonly.st, which only [en.Files] names", s.No)
+		}
+	}
 	if len(e320) != len(vgCharConsts) {
 		t.Errorf("%d constants in the IR, %d in vgCharConsts", len(e320), len(vgCharConsts))
 	}
@@ -400,6 +427,7 @@ func TestConstantsAgainstOracle(t *testing.T) {
 		{"p27a.trace", "vgconst.def", "vgconst-empty.def"},
 		{"p27b.trace", "vgconst-empty640.def", "vgconst-old.def"},
 		{"p27c.trace", "vgconst-bola.def", "vgconst-empty.def"},
+		{"p27d.trace", "vgconst-lang.def", "vgconst-empty.def"},
 	}
 	rows := vgConstRows()
 	checked := 0
@@ -415,6 +443,9 @@ func TestConstantsAgainstOracle(t *testing.T) {
 		for slot := 0; slot <= 1; slot++ { // the trace's slots: 0 is P1, 1 is P2
 			own, enemy := consts[slot], consts[1-slot]
 			vars := vgTraceVars(t, filepath.Join(traces, m.trace), slot)
+			if vars["99"] != "0" {
+				t.Errorf("%s slot %d: var(99) = %s: langonly.st was compiled", m.trace, slot, vars["99"])
+			}
 			byName := map[string]ir.Constant{}
 			for _, c := range own.Values {
 				byName["own "+c.Name] = c

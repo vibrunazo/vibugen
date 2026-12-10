@@ -20,15 +20,9 @@ func vgLoadConstants(def string, c *Char, e *vgEngine) (map[string]float32, erro
 	gi := c.gi()
 	gi.localcoord = [2]int32{320, 240}
 	gi.constants = make(map[string]float32)
-	if str, err := LoadText(def); err == nil {
-		lines, i := SplitAndTrim(str, "\n"), 0
-		for i < len(lines) {
-			if is, name, _ := ReadIniSection(lines, &i); name == "info" {
-				is.ReadI32("localcoord", &gi.localcoord[0], &gi.localcoord[1])
-				break
-			}
-		}
-	}
+	vgDefSections(def, e.Language, "info", func(is IniSection) {
+		is.ReadI32("localcoord", &gi.localcoord[0], &gi.localcoord[1])
+	})
 
 	// Set constants to defaults
 	c.initConstants()
@@ -54,7 +48,7 @@ func vgLoadConstants(def string, c *Char, e *vgEngine) (map[string]float32, erro
 
 	vgConstFile, vgConstSecs = "", nil
 	data, size, velocity, movement, constants := true, true, true, true, true
-	cns := decodeShiftJIS(vgFiles(def)["cns"])
+	cns := decodeShiftJIS(vgFiles(def, e.Language)["cns"])
 	if len(cns) == 0 {
 		return gi.constants, nil
 	}

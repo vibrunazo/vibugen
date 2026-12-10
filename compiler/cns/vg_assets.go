@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
 type vgAnimOut struct {
@@ -46,20 +47,42 @@ func vgWriteJSON(path string, v interface{}) error {
 	return os.WriteFile(path, js, 0o644)
 }
 
-// vgFiles reads the first [Files] section of a .def, with the engine's reader: a repeated key keeps its first
-// value. IKEMEN GO reads it outside its compiler too, in code the cut leaves out.
-func vgFiles(def string) IniSection {
+// vgDefSections calls take, in file order, with each section of a .def named name that the engine takes, as
+// Char.load and loadCharFx take [Info] and [Files]: a section named with the configured language's prefix
+// ("en.files") while no such section has been taken, and a plain one while neither has. Each use applies its own
+// keys over the earlier one's. (IKEMEN GO's compiler reads only the first plain [Files], for the command and state
+// files: CharCompiler.Compile.)
+func vgDefSections(def, lang, name string, take func(is IniSection)) {
 	str, err := LoadText(def)
 	if err != nil {
-		return IniSection{}
+		return
 	}
+	prefix := lang + "."
+	plain, lan := true, true
 	lines, i := SplitAndTrim(str, "\n"), 0
 	for i < len(lines) {
-		if is, name, _ := ReadIniSection(lines, &i); name == "files" {
-			return is
+		is, n, _ := ReadIniSection(lines, &i)
+		isLan := strings.HasPrefix(n, prefix)
+		if isLan {
+			n = n[len(prefix):]
 		}
+		if n != name || !(isLan && lan || !isLan && plain) {
+			continue
+		}
+		if isLan {
+			lan = false
+		}
+		plain = false
+		take(is)
 	}
-	return IniSection{}
+}
+
+// vgFiles is the [Files] Char.load reads the cns, sprite, animation, sound and palette files from: the last section
+// vgDefSections takes, whose keys replace the earlier one's (Char.load assigns each).
+func vgFiles(def, lang string) IniSection {
+	out := IniSection{}
+	vgDefSections(def, lang, "files", func(is IniSection) { out = is })
+	return out
 }
 
 // vgAssets writes the assets from the engine's folder, as the engine reads them, with the configuration's common
@@ -75,7 +98,7 @@ func vgAssets(def, dir string, e *vgEngine) {
 		if err != nil {
 			return err
 		}
-		return vgWriteAssets(cdef, abs, vgAirFiles(cdef, e))
+		return vgWriteAssets(cdef, abs, vgAirFiles(cdef, e), e.Language)
 	}()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "assets:", err)
@@ -83,11 +106,11 @@ func vgAssets(def, dir string, e *vgEngine) {
 	}
 }
 
-func vgWriteAssets(def, dir string, commonAir []string) error {
+func vgWriteAssets(def, dir string, commonAir []string, lang string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	files := vgFiles(def)
+	files := vgFiles(def, lang)
 	var sff *Sff
 	if name := files["sprite"]; name != "" {
 		err := LoadFile(&name, []string{def, "", "data/"}, "", func(filename string) error {

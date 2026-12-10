@@ -389,7 +389,14 @@ func vgLoadFxs(def string, e *vgEngine) error {
 			return err
 		}
 	}
-	for _, v := range strings.Split(vgFiles(def)["fx"], ",") {
+	// each [Files] the engine takes loads its packs (loadCharFx)
+	var fxs []string
+	vgDefSections(def, e.Language, "files", func(is IniSection) {
+		if v, ok := is["fx"]; ok {
+			fxs = append(fxs, strings.Split(v, ",")...)
+		}
+	})
+	for _, v := range fxs {
 		if v = strings.TrimSpace(v); v == "" {
 			continue
 		}

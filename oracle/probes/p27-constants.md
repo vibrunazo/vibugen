@@ -21,9 +21,11 @@ them. The defs differ in their cns file, their localcoord and their version:
 | `vgconst-empty640.def` | `empty.cns` | 640, 480 | 1.0 |
 | `vgconst-old.def` | `empty.cns` | (320, 240) | 04,14,2001 |
 | `vgconst-bola.def` | `bola.cns`: Bola's `[Data]`, `[Size]`, `[Velocity]` and `[Movement]`, copied from its cns file | (320, 240) | 04,14,2001 |
+| `vgconst-lang.def` | `[Files]`: `empty.cns`, `reader.st`; `[en.Files]`: `full.cns`, `langonly.st` | `[en.Info]` only: 640, 480 | 1.0 |
 
-Three matches, each side recording its own constants and its enemy's: a, `vgconst` against `vgconst-empty`; b,
-`vgconst-empty640` against `vgconst-old`; c, `vgconst-bola` against `vgconst-empty`.
+Four matches, each side recording its own constants and its enemy's: a, `vgconst` against `vgconst-empty`; b,
+`vgconst-empty640` against `vgconst-old`; c, `vgconst-bola` against `vgconst-empty`; d, `vgconst-lang` against
+`vgconst-empty`.
 
 ## Expected, written before the run
 
@@ -58,6 +60,17 @@ character constant (read before the second run):
    `jump.changeanim.threshold` and `const()` has no case for it, so `vgconst`, which writes it in `[Movement]`, reads 0
    (`docs/ikemen-vs-mugen.md`).
 
+Added for a `.def`'s language sections, read before their run (`char.go`: `Char.load`'s `info` and `files` cases;
+`compiler.go`: `CharCompiler.Compile`'s):
+
+8. **`[<language>.Files]` and `[<language>.Info]` are taken over the plain ones by `Char.load`, and not by the
+   compiler.** The configured language is `en` (IKEMEN GO's default; the pin does not set it). `vgconst-lang.def`'s
+   `[Files]` names `empty.cns` and `reader.st`, its `[en.Files]` names `full.cns` and `langonly.st`, and its `[en.Info]`
+   gives `localcoord = 640, 480`. So its constants are `full.cns`'s at localcoord 640, as `vgconst`'s, and its enemy
+   reads them through the factor 0.5. `CharCompiler.Compile` reads only the first plain `[Files]` for the command and
+   state files, so its states are `reader.st`'s, and `langonly.st` (which sets `var(99)` to 1 every tick) is not
+   compiled: `var(99)` stays 0.
+
 ## How it is run
 
 ```bash
@@ -65,6 +78,7 @@ VG_CHARS=tests/synthetic-fixtures/vgconst bash oracle/run.sh <release> <run fold
   -p1 vgconst/vgconst.def -p2 vgconst/vgconst-empty.def -vgvars "$(tr -d '\n' < tests/synthetic-fixtures/vgconst/vgconst.vars)"
 # p27b.input: -p1 vgconst/vgconst-empty640.def -p2 vgconst/vgconst-old.def
 # p27c.input: -p1 vgconst/vgconst-bola.def -p2 vgconst/vgconst-empty.def
+# p27d.input: -p1 vgconst/vgconst-lang.def -p2 vgconst/vgconst-empty.def
 cd compiler && VG_ORACLE_RUN=<run folder> VG_CONST_TRACES=<out> go test -vet=off -count=1 -run TestConstantsAgainstOracle -v ./cns
 ```
 
@@ -75,10 +89,10 @@ enough for a float32).
 
 ## Result
 
-*Run* on stock IKEMEN GO v1.0.0 under the pin (pin `56b9a4046be1747e`), 70 frames each, every tick recorded: the last
+*Run* on stock IKEMEN GO v1.0.0 under the pin (pin `6858b517bd873cd7`, four matches), 70 frames each, every tick recorded: the last
 `V` line of each slot (0 is P1, 1 is P2) compared with the IR of each side compiled under the run folder.
 
-- **Every expectation held: 1,848 of 1,848 values equal, floats bit for bit**: 3 matches, 2 sides, 136 constants and
+- **Every expectation held: 2,464 of 2,464 values equal, floats bit for bit**: 4 matches, 2 sides, 136 constants and
   18 table names, each read by the character itself and by its enemy.
 - 1 and 2: own reads equal the IR exactly, `vgconst-empty640`'s scaled defaults twice `vgconst-empty`'s, written
   values as written (`full.cns`'s `air.back = -.5` reads -0.5, `attack = 101.9` reads 101).
@@ -90,6 +104,8 @@ enough for a float32).
   `default.legacygamedistancespec` 1 (the release's `common.const`), and a name the table lacks (`vg.own` on the
   empty sides) reads 0, its enemy's table included.
 - 7: `vgconst` reads `movement.jump.changeanim.threshold` 0 though its `[Movement]` writes 5.
+- 8: `vgconst-lang` reads `full.cns`'s constants at localcoord 640 (`[en.Files]`, `[en.Info]`), its enemy reads them at
+  0.5, and `var(99)` is 0 on both sides: `langonly.st` was not compiled.
 
 Not reached by the fixture: 260 keys the table holds under the pin (of 275 for a character with no `[Constants]`), all
 from the release's `common.const` (IKEMEN GO's own `anim*`, `state*`, `fx*`, `msg*`, `bit*` and `tag*` numbers, and
