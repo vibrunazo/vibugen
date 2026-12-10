@@ -1,7 +1,7 @@
 # One entity the world runs: a player now, helpers later. It holds the fields of IKEMEN GO's Char that the tick reads
-# and writes, named after the triggers that read them. Written for vibugen; hit_pause is a port of IKEMEN GO's
-# Char.hitPause (char.go 9281-9283), under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, at the top of
-# vibugen_runtime).
+# and writes, named after the triggers that read them, and the Char methods ported so far. Written for vibugen; the
+# methods are ports of IKEMEN GO's, each named with its source lines at v1.0.0 (docs/port-map.md), under IKEMEN GO's MIT
+# licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).
 #
 # The runtime names its own scripts through preload constants and never through a global class name, so that it runs
 # in a project the editor has not scanned (harness/unscanned.sh). The class name is for people in the editor.
@@ -9,14 +9,97 @@ class_name VibugenEntity
 extends RefCounted
 
 const World = preload("res://vibugen_runtime/core/world.gd")
+const CharData = preload("res://vibugen_runtime/core/char_data.gd")
+const Support = preload("res://vibugen_runtime/core/support.gd")
+const Unported = preload("res://vibugen_runtime/core/unported.gd")
 
 var world: World
+var char_data: CharData # the character it is (IKEMEN GO's gi())
+var state_owner: CharData # whose states it runs (the player of ss.sb.playerNo)
+var id := 0
+var player_no := 0 # from 0
+var helper_index := 0 # 0 for a player
+var player_type := true # isPlayerType: a player, or a helper of helpertype player
+var team_side := 0 # the TeamSide trigger's value: IKEMEN GO's teamside + 1, so 1 or 2, and 0 for none
+var key_ctrl := true # IKEMEN GO's keyctrl[0]: it runs its state -1
+var disabled := false
+var standby := false
+var run_first := false # AssertSpecial runfirst, cleared by the run order
+var run_last := false
+var pause_bool := false # held by a Pause or SuperPause this tick
+
+# The state (IKEMEN GO's StateState)
 var state_no := 0
+var prev_state_no := 0
+var state_time := 0
+var state_type := "S"
+var move_type := "I"
+var physics := "N"
+var minus := 0 # which states are running: -4 to -1, 0 for the current state; 3 once the frame lets it act
+var changing_state := false # stchtmp: a state change waits for stateChange2
+
+# Position and motion, in the entity's own units. Vector3 holds 32-bit floats, as IKEMEN GO's [3]float32.
+var pos := Vector3.ZERO
+var old_pos := Vector3.ZERO
 var vel := Vector3.ZERO
+var facing := 1.0
+var p1_facing := 0.0
+var local_scale := 1.0
+
+var life := 0
+var power := 0
+var ctrl := false # SCF_ctrl
+var hit_pause_time := 0
+var anim_no := 0 # not stepped yet: no animation data in the runtime
+var anim_elem := 0
+var hit_count := 0
+var unique_hit_count := 0
+var guard_count := 0
+var move_contact_time := 0 # mctime
+var counter_hit := false
+var juggle := 0
+
+# The variables: maps with no upper index, as IKEMEN GO's (an unset one reads 0)
 var vars := {}
 var fvars := {}
-var hit_pause_time := 0
+var sysvars := {}
+var sysfvars := {}
+
+# The character's constants, as const() reads them (char_data's)
+var constants := {}
 
 
+# Char.hitPause (char.go 9281-9283)
 func hit_pause() -> bool:
 	return hit_pause_time > 0
+
+
+# Char.setFacing (char.go 8263-8270)
+func set_facing(f: float) -> void:
+	if f != 0.0:
+		if (facing < 0.0) != (f < 0.0):
+			facing *= -1.0
+			vel.x *= -1.0
+
+
+# Char.setPosX (char.go 7467-7483), with all false: a player's move tells the world its enemy-near lists are stale
+func set_pos_x(x: float) -> void:
+	if pos.x != x:
+		if player_type:
+			world.enemy_near_changed = true
+		else:
+			Unported.stop("setPosX: a helper's enemy-near list")
+		pos.x = x
+
+
+# Char.posUpdate (char.go 9793-9867), for the entities step 3 runs: unbound, not hit off the ground, without PosFreeze,
+# with no corner push (no MoveHitVar has a corner-push velocity before hits are ported: checkCornerPush gives 0 and
+# 1), and in physics N. Any other physics stops the run.
+func pos_update() -> void:
+	var push_dist := 0.0
+	old_pos = pos # every axis unbound: oldPos and interPos take pos
+	set_pos_x(Support.f32(Support.f32(old_pos.x + Support.f32(vel.x * facing)) + push_dist))
+	pos.y = old_pos.y + vel.y
+	pos.z = old_pos.z + vel.z
+	if physics != "N":
+		Unported.stop("posUpdate: physics " + physics)

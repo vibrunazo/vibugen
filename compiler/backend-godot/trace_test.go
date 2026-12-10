@@ -1,0 +1,420 @@
+package godot
+
+import (
+	"context"
+	"fmt"
+	"math"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+// The comparison of step 3 (Milestone 1a): ops's generated states, run on the Godot runtime from tick 139 of probe
+// 12's stored trace, against that trace on ticks 140 to 169, value for value, floats as their 32-bit patterns. Each
+// run assembles a project the editor has never scanned: the runtime as CopyRuntime copies it, the generated character
+// and the harness's trace_run.gd. It needs GODOT, a Godot 4.7 console binary; without it the test skips.
+
+var (
+	opsTrace   = filepath.Join("..", "..", "oracle", "probes", "traces", "p12-ticks139-169.trace")
+	runtimeSrc = filepath.Join("..", "..", "runtimes", "godot", "vibugen_runtime")
+	harnessSrc = filepath.Join("..", "..", "runtimes", "godot", "harness")
+)
+
+const seedTick, lastTick = 139, 169
+
+// project assembles a fresh Godot project holding the runtime, files and the harness's trace runner.
+func project(t *testing.T, files map[string][]byte) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "project.godot"), []byte("config_version=5\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CopyRuntime(runtimeSrc, filepath.Join(dir, "vibugen_runtime")); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(harnessSrc, "trace_run.gd"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := map[string][]byte{"harness/trace_run.gd": b}
+	for p, b := range files {
+		all[p] = b
+	}
+	for p, b := range all {
+		dst := filepath.Join(dir, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dst, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+// runTrace runs the trace runner in the project and gives its trace and what Godot printed.
+func runTrace(t *testing.T, godot, dir string) (string, string) {
+	t.Helper()
+	oracle, err := filepath.Abs(opsTrace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "godot.trace")
+	// A script that does not parse leaves Godot idling after its error: --quit-after ends the run at its first frame,
+	// and the timeout ends anything else.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, godot, "--headless", "--quit-after", "2", "--path", dir, "-s",
+		"harness/trace_run.gd", "--", oracle, "ops", strconv.Itoa(seedTick), strconv.Itoa(lastTick), out)
+	log, _ := cmd.CombinedOutput()
+	if ctx.Err() != nil {
+		t.Errorf("the run did not finish in time")
+	}
+	b, _ := os.ReadFile(out)
+	if _, err := os.Stat(filepath.Join(dir, ".godot")); err == nil {
+		t.Errorf("the run made a .godot folder: the project was scanned")
+	}
+	return string(b), string(log)
+}
+
+// oracleTick is one tick of the oracle's trace, by slot: E's fields, W's fields and V's values.
+type oracleTick struct {
+	e, w map[int][]string
+	v    map[int]map[string]string
+}
+
+func readOracle(t *testing.T) map[int]*oracleTick {
+	t.Helper()
+	b, err := os.ReadFile(opsTrace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ticks := map[int]*oracleTick{}
+	var cur *oracleTick
+	slotOfID := map[string]int{}
+	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+		f := strings.Fields(l)
+		if len(f) == 0 || strings.HasPrefix(f[0], "#") {
+			continue
+		}
+		switch f[0] {
+		case "T":
+			n, _ := strconv.Atoi(f[1])
+			cur = &oracleTick{e: map[int][]string{}, w: map[int][]string{}, v: map[int]map[string]string{}}
+			ticks[n] = cur
+		case "E":
+			slot, _ := strconv.Atoi(f[2])
+			cur.e[slot] = f
+			slotOfID[f[3]] = slot
+		case "W":
+			cur.w[slotOfID[f[1]]] = f
+		case "V":
+			slot, _ := strconv.Atoi(f[2])
+			m := map[string]string{}
+			for _, kv := range f[3:] {
+				p := strings.SplitN(kv, "=", 2)
+				m[p[0]] = p[1]
+			}
+			cur.v[slot] = m
+		}
+	}
+	return ticks
+}
+
+// f32Pattern writes an oracle float (9 significant digits, enough for a float32) as the trace runner writes floats.
+func f32Pattern(s string) string {
+	f, err := strconv.ParseFloat(s, 32)
+	if err != nil {
+		return "unreadable:" + s
+	}
+	return fmt.Sprintf("f:%08x", math.Float32bits(float32(f)))
+}
+
+func kvs(fields []string) map[string]string {
+	m := map[string]string{}
+	for _, kv := range fields {
+		if p := strings.SplitN(kv, "=", 2); len(p) == 2 {
+			m[p[0]] = p[1]
+		}
+	}
+	return m
+}
+
+// parseMap reads a variable map, "{k=v,...}", writing floats as patterns when floats is set.
+func parseMap(s string, floats bool) map[string]string {
+	m := map[string]string{}
+	for _, kv := range strings.Split(strings.Trim(s, "{}"), ",") {
+		if p := strings.SplitN(kv, "=", 2); len(p) == 2 {
+			if floats && !strings.HasPrefix(p[1], "f:") && !strings.HasPrefix(p[1], "notf32:") {
+				p[1] = f32Pattern(p[1])
+			}
+			m[p[0]] = p[1]
+		}
+	}
+	return m
+}
+
+// comparison is what compareTrace found: values compared by line kind, and the differences, in order.
+type comparison struct {
+	compared map[string]int
+	diffs    []string
+	stop     string
+}
+
+// compareTrace compares the runtime's trace with the oracle's on ticks seedTick+1 to lastTick. leftOut are variable
+// indices whose controllers were left out: they are compared nowhere.
+func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool) comparison {
+	c := comparison{compared: map[string]int{}}
+	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
+	type gotTick struct{ e, w, v map[int]map[string]string }
+	ticks := map[int]*gotTick{}
+	for _, l := range strings.Split(got, "\n") {
+		f := strings.Fields(l)
+		if len(f) == 0 {
+			continue
+		}
+		if f[0] == "STOP" {
+			c.stop = strings.Join(f[1:], " ")
+			continue
+		}
+		m := kvs(f[1:])
+		n, _ := strconv.Atoi(m["t"])
+		slot, _ := strconv.Atoi(m["slot"])
+		if ticks[n] == nil {
+			ticks[n] = &gotTick{e: map[int]map[string]string{}, w: map[int]map[string]string{}, v: map[int]map[string]string{}}
+		}
+		switch f[0] {
+		case "E":
+			ticks[n].e[slot] = m
+		case "W":
+			ticks[n].w[slot] = m
+		case "V":
+			ticks[n].v[slot] = m
+		}
+	}
+	eFields := []struct {
+		name  string
+		index int
+		float bool
+	}{{"state", 7, false}, {"statetype", 8, false}, {"movetype", 9, false}, {"vx", 12, true}, {"vy", 13, true},
+		{"life", 16, false}, {"power", 17, false}, {"ctrl", 18, false}, {"facing", 19, true}, {"hitpause", 20, false}}
+	for n := seedTick + 1; n <= lastTick; n++ {
+		o, g := oracle[n], ticks[n]
+		if g == nil {
+			diff("tick %d: missing from the runtime's trace", n)
+			continue
+		}
+		for slot, e := range o.e {
+			ge := g.e[slot]
+			for _, fd := range eFields {
+				want := e[fd.index]
+				if fd.float {
+					want = f32Pattern(want)
+				}
+				c.compared["E"]++
+				if ge[fd.name] != want {
+					diff("tick %d slot %d E %s: oracle %s, runtime %s", n, slot, fd.name, want, ge[fd.name])
+				}
+			}
+			w, gw := o.w[slot], g.w[slot]
+			for _, xy := range [][2]string{{"x", w[3]}, {"y", w[5]}} {
+				c.compared["W"]++
+				if want := f32Pattern(xy[1]); gw[xy[0]] != want {
+					diff("tick %d slot %d W %s: oracle %s, runtime %s", n, slot, xy[0], want, gw[xy[0]])
+				}
+			}
+			for i, name := range []string{"vars", "fvars", "sysvars", "sysfvars"} {
+				floats := strings.HasPrefix(name, "f") || strings.HasPrefix(name, "sysf")
+				om, gm := parseMap(w[7+2*i], floats), parseMap(gw[name], false)
+				keys := map[string]bool{}
+				for k := range om {
+					keys[k] = true
+				}
+				for k := range gm {
+					keys[k] = true
+				}
+				for k := range keys {
+					idx, _ := strconv.Atoi(k)
+					if leftOut[idx] && (name == "vars" || name == "fvars") {
+						continue
+					}
+					c.compared["W"]++
+					if om[k] != gm[k] {
+						diff("tick %d slot %d W %s[%s]: oracle %q, runtime %q", n, slot, name, k, om[k], gm[k])
+					}
+				}
+			}
+			for k, v := range o.v[slot] {
+				idx, _ := strconv.Atoi(strings.TrimPrefix(k, "f"))
+				if leftOut[idx] {
+					continue
+				}
+				want := v
+				if strings.HasPrefix(k, "f") {
+					want = f32Pattern(v)
+				}
+				c.compared["V"]++
+				if g.v[slot][k] != want {
+					diff("tick %d slot %d V %s: oracle %s, runtime %s", n, slot, k, want, g.v[slot][k])
+				}
+			}
+		}
+	}
+	return c
+}
+
+func opsLeftOutIndices() map[int]bool {
+	m := map[int]bool{}
+	for r := range opsLeftOut {
+		m[r] = true
+	}
+	return m
+}
+
+func godotBin(t *testing.T) string {
+	t.Helper()
+	g := os.Getenv("GODOT")
+	if g == "" {
+		t.Skip("GODOT is not set: the comparison needs a Godot 4.7 console binary")
+	}
+	return g
+}
+
+func (c comparison) String() string {
+	var kinds []string
+	for k, n := range c.compared {
+		kinds = append(kinds, fmt.Sprintf("%s %d", k, n))
+	}
+	sort.Strings(kinds)
+	return fmt.Sprintf("compared %s; %d differ", strings.Join(kinds, ", "), len(c.diffs))
+}
+
+// TestOpsTrace: both forms of ops's states, run on the runtime, against probe 12's trace on ticks 140 to 169.
+func TestOpsTrace(t *testing.T) {
+	godot := godotBin(t)
+	ch := ops(t)
+	skip := opsSkip(t, ch)
+	var rows []int
+	for r := range opsLeftOut {
+		rows = append(rows, r)
+	}
+	sort.Ints(rows)
+	var names []string
+	for _, r := range rows {
+		names = append(names, fmt.Sprintf("%d (%s)", r, opsLeftOut[r]))
+	}
+	t.Logf("left out, %d rows, compared nowhere: %s", len(rows), strings.Join(names, ", "))
+	oracle := readOracle(t)
+	for _, fallback := range []bool{false, true} {
+		form := map[bool]string{false: "plain", true: "fallback"}[fallback]
+		t.Run(form, func(t *testing.T) {
+			out, err := Emit(ch, "ops", Options{Skip: skip, Fallback: fallback})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, log := runTrace(t, godot, project(t, out.Files))
+			c := compareTrace(oracle, got, opsLeftOutIndices())
+			t.Logf("%s form: %s", form, c)
+			if c.stop != "" {
+				t.Errorf("the run stopped: %s", c.stop)
+			}
+			for i, d := range c.diffs {
+				if i == 10 {
+					t.Errorf("... and %d more", len(c.diffs)-10)
+					break
+				}
+				t.Error(d)
+			}
+			if strings.Contains(log, "SCRIPT ERROR") || strings.Contains(log, "Parse Error") {
+				t.Errorf("Godot reported errors:\n%s", log)
+			}
+		})
+	}
+}
+
+// TestOpsTracePlants plants one error at a time, each in the runtime or the generated code, and requires the
+// comparison to fail on it: a comparison that passes is not proof until it can fail for the reason it checks.
+func TestOpsTracePlants(t *testing.T) {
+	godot := godotBin(t)
+	ch := ops(t)
+	out, err := Emit(ch, "ops", Options{Skip: opsSkip(t, ch)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func(p string) string {
+		b, err := os.ReadFile(filepath.Join(runtimeSrc, filepath.FromSlash(p)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	cns := string(out.Files["chars/ops/states/ops_cns.gd"])
+	plants := []struct {
+		name, file, old, new string
+		every                bool // change every occurrence, not the only one
+	}{
+		{"P2 runs before P1", "vibugen_runtime/core/world.gd", "return a.id < b.id)", "return a.id > b.id)", false},
+		{"posUpdate before the states", "vibugen_runtime/core/state_runner.gd",
+			"\te.minus = -4\n\t_run_negative(e, -4)\n", "\te.pos_update()\n\te.minus = -4\n\t_run_negative(e, -4)\n", false},
+		{"state -1 after the current state", "vibugen_runtime/core/state_runner.gd",
+			"\t\te.minus = -1\n\t\tif e.state_owner == e.char_data and e.key_ctrl:\n\t\t\t_run_negative(e, -1)\n" +
+				"\t\tstate_change_2(e)\n\t\te.minus = 0\n\t\t_run_current(e)\n",
+			"\t\te.minus = 0\n\t\t_run_current(e)\n\t\te.minus = -1\n" +
+				"\t\tif e.state_owner == e.char_data and e.key_ctrl:\n\t\t\t_run_negative(e, -1)\n\t\tstate_change_2(e)\n", false},
+		// row 196 and its ! twin both assign var(303) in their ifelse's unused branch: a lazy ifelse skips both
+		{"a lazy ifelse", "chars/ops/states/ops_cns.gd", "\te.vars[303] = 9\n", "", true},
+		{"rounding only at the store", "chars/ops/states/ops_cns.gd",
+			"\tround_f32[0] = e.fvars.get(300, 0.0) + 1.0\n\tround_f32[0] = round_f32[0] + 1.0\n\te.fvars[201] = round_f32[0]\n",
+			"\te.fvars[201] = e.fvars.get(300, 0.0) + 1.0 + 1.0\n", false},
+		{"no int32 wrap", "chars/ops/states/ops_cns.gd",
+			"\twrap_i32[0] = e.vars.get(302, 0) + 1\n\tround_f32[0] = wrap_i32[0] / 2\n",
+			"\tround_f32[0] = (e.vars.get(302, 0) + 1) / 2\n", false},
+		{"facing ignored", "vibugen_runtime/core/entity.gd", "Support.f32(vel.x * facing)", "Support.f32(vel.x)", false},
+		{"exp reading the enemy", "chars/ops/states/ops_cns.gd", "exp(e.vel.x)\n\t\te.fvars[213]", "exp(enemy.vel.x)\n\t\te.fvars[213]", false},
+		{"the wrong index", "chars/ops/states/ops_cns.gd", "e.fvars[203] = ", "e.fvars[204] = ", false},
+		{"a global class name", "chars/ops/states/ops_cns.gd", "static func state_1000(e: Entity,",
+			"static func state_1000(e: VibugenEntity,", false},
+	}
+	oracle := readOracle(t)
+	for _, p := range plants {
+		t.Run(p.name, func(t *testing.T) {
+			files := map[string][]byte{}
+			for k, v := range out.Files {
+				files[k] = v
+			}
+			var text string
+			if strings.HasPrefix(p.file, "chars/") {
+				text = cns
+			} else {
+				text = read(strings.TrimPrefix(p.file, "vibugen_runtime/"))
+			}
+			n := strings.Count(text, p.old)
+			if n == 0 || n > 1 && !p.every {
+				t.Fatalf("%s: the text to change occurs %d times", p.file, n)
+			}
+			files[p.file] = []byte(strings.ReplaceAll(text, p.old, p.new))
+			got, log := runTrace(t, godot, project(t, files))
+			c := compareTrace(oracle, got, opsLeftOutIndices())
+			failed := len(c.diffs) > 0 || c.stop != "" || strings.Contains(log, "SCRIPT ERROR")
+			first := ""
+			switch {
+			case c.stop != "":
+				first = "STOP " + c.stop
+			case strings.Contains(log, "SCRIPT ERROR"):
+				first = strings.SplitN(log[strings.Index(log, "SCRIPT ERROR"):], "\n", 2)[0]
+			case len(c.diffs) > 0:
+				first = c.diffs[0]
+			}
+			if !failed {
+				t.Errorf("planted %q, and the comparison passed", p.name)
+				return
+			}
+			t.Logf("caught: %d differ; first: %s", len(c.diffs), first)
+		})
+	}
+}

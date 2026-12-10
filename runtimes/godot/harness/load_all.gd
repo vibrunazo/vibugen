@@ -5,7 +5,7 @@ extends SceneTree
 
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const World = preload("res://vibugen_runtime/core/world.gd")
-const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
+const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 
 
 func _init() -> void:
@@ -17,10 +17,14 @@ func _init() -> void:
 			failed += 1
 	var w := World.new()
 	var e := Entity.new()
-	e.world = w
-	w.players.append(e)
-	w.round_state = 2
-	var typed_ok := StateRunner.in_round_state(w.players[0], 2) and not e.hit_pause()
+	var f := Entity.new()
+	e.team_side = 1
+	f.team_side = 2
+	f.id = 1
+	w.add_player(f)
+	w.add_player(e)
+	w.update_run_order()
+	var typed_ok := Redirect.enemy(e, 0) == f and Redirect.enemy(f, 0) == e and w.run_order[0] == e and not e.hit_pause()
 	if not typed_ok:
 		print("a typed use across entity, world and state_runner failed")
 		failed += 1
