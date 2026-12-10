@@ -42,6 +42,16 @@ Variables, read on a tick after both fx are in state 1000:
 | `fvar(33)` | `enemy, ifelse(1, vel x, 0)` |
 | `fvar(34)` | control: `ifelse(1, vel x, 0)` |
 
+The command, from the repository's root, with Go on `PATH` and `<release>` the IKEMEN GO v1.0.0 release folder (stock:
+leave out `VG_ENGINE`):
+
+```bash
+VG_CHARS=tests/synthetic-fixtures/fx VG_ENGINE=spikes/s2/headless/headless.exe \
+  bash oracle/run.sh <release> <run folder> oracle/probes/p11.input <out folder> \
+  -p1 fx/fx.def -p2 fx/fx.def \
+  -vgvars 10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,40,41,42,43,44,45,46,f30,f31,f32,f33,f34
+```
+
 ## Expected, written before the run
 
 All read in IKEMEN GO's source at v1.0.0 (bytecode.go):
