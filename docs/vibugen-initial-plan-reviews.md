@@ -624,4 +624,7 @@ Settled by this session while folding, each a proposal the user can change:
   uses (7.4 item 8, Milestone 1a). The user asked whether the whole runtime is needed by every character; the
   benchmark characters use 32 to 66 of the 89 controller types. No review raised it. How Godot loads scripts is
   inferred, and the saving is measured in Milestone 1a.
+- **Corrected on 2026-12-10 by the first step of Milestone 0:** Bola has 27 null controllers in the files it loads, not the
+  30 of 2.2, which counted a file its `.def` never names. The plan (v0.5) also takes that step's result and its two
+  further losses into 4.1.
 - **Not folded, left as open rows in 13:** whether `system.zss` stays, the two disputed readings, the cap on `RemapPal`, AfterImage's evaluator.

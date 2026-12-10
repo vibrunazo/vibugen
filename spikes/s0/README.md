@@ -67,7 +67,7 @@ Found by reading the spike against IKEMEN GO's source, after it was run:
 
 - **Null controllers.** IKEMEN GO keeps a `type = null` controller's block and trigger but leaves the controller out
   of the block's list, and the dump walks that list. Their triggers, where `:=` side effects often live, are never
-  lifted. Bola has 30 in its source and none in its dump, so the controller and expression counts above are short.
+  lifted. Bola has 27 in the files it loads and none in its dump, so the controller and expression counts above are short.
 - **The undefined guard (`jsf8`).** The lifter skips it. In IKEMEN GO it leaves an `AnimElem` comparison undefined
   when the animation has no such element; the tree compares anyway.
 - **The redirect reset (`rdreset`).** The lifter drops it. In IKEMEN GO a redirect applies to the next opcode only,
