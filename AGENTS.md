@@ -1,8 +1,9 @@
 # Working on vibugen
 
 vibugen compiles M.U.G.E.N characters into native Godot 4 scenes, resources and GDScript. A compiled character must
-behave in a fighting game exactly as it does in IKEMEN GO v1.0.0. Milestone 0 is done: the frontend, the oracle and
-the specifications exist. There is no Godot output yet; this file is for the agent that builds it.
+behave in a fighting game exactly as it does in IKEMEN GO v1.0.0. Milestone 0 is done, and Milestone 1a has its
+first result: a test character's generated GDScript matches IKEMEN GO tick for tick. This file is for the agent that
+builds the rest.
 
 ## Read first
 
@@ -37,7 +38,14 @@ the specifications exist. There is no Godot output yet; this file is for the age
   "read" and "run" apart, and mark them apart in the specifications.
 - **A check that passes is not proof.** Prefer a check that could fail for the reason you care about: a byte round
   trip, a comparison against IKEMEN GO's own output, a fixture built to break the thing, an error planted to see
-  the check catch it.
+  the check catch it. A byte round trip cannot see a wrong name with the right bits; a trace cannot see code the
+  fixture never runs.
+- **A check that skips is not a pass.** A test that needs Godot, the oracle or a folder beside the repository skips
+  when it is missing, and `go test` still prints `ok`. Each report's final run turns skips into failures and says
+  so.
+- **Say what no test catches.** After new runtime code, run the statement-deletion sweep
+  (`runtimes/godot/harness/sweep.py`) and mark every row of `docs/port-map.md` whose lines survive it "unchecked",
+  until a fixture reads what they do. Report counts as distinct values that change, not as lines compared.
 - **Stock IKEMEN GO is the reference; the headless build is the instrument.** After any change to the headless
   build, check it against stock on the trace lines both write.
 - **The runtime is ported by hand, function by function** (plan 7.4, D10). Every ported function is checked against
@@ -58,8 +66,10 @@ the specifications exist. There is no Godot output yet; this file is for the age
   line by line.
 - **The repository is public.** No absolute local paths, no names, no e-mail addresses, in files or in commit
   messages. Commit with the identity this repository is already configured with.
-- **Git.** Work on a branch per step, cut from `main`. Commit small and often, and only when the tests pass. Push
-  and merge only when the owner asks.
+- **Git.** Work on `main`, with no step branches: this is a solo project with one coding session at a time. Commit
+  small and often, and only when the tests pass. Never push: the orchestrator pushes `main` up to the commit it
+  has reviewed, after each stop, which the owner has approved as a standing rule. Never rewrite a commit; fix
+  forward.
 - **Cost.** Run cheap numeric checks first and read large files only where a check points. Search IKEMEN GO's two
   15,000-line files; don't read them whole. No sub-agents unless the owner asks.
 - **Replace, don't layer.** No compatibility shims or forwarding scripts for code that has no users yet.
@@ -84,20 +94,15 @@ Milestone 0's result is in section 11 of the plan, and so is Milestone 1's gate.
 runner and the command matcher on a synthetic character. Work in this order, and stop for review after each step.
 Before a step that is more than a day's work, send the orchestrator a short proposal first.
 
-1. **The scope decision as data.** The owner accepted the 18 open entries of `docs/scope-table.md` (plan D11).
-   Change their state in the generator, regenerate the tables, and make the scope fixture and Bola show it: Bola
-   compiles with no scope warning.
-2. **Finish the frontend.** `compiler/cns` as an importable package and the `vibugen` program around it as one
-   binary; the character's constants in the IR, merged with the configuration's as the engine merges them; the
-   scope check for `[Defaults]` and `[Remap]`.
-3. **The runtime's first thread, checked against the oracle.** Move spike S1's support file and harness to where
-   the runtime will live. Then take the `ops` fixture from its IR to generated GDScript, run it in headless Godot
-   under a world-owned tick, and compare with what probe 12 recorded in IKEMEN GO, row for row. This is the first
-   time a tree's meaning is checked and not only its bytes. Show the orchestrator one generated state before
-   generating the rest: the owner reads generated code as a review point.
-4. **The other arm of the benchmark.** Port IKEMEN GO's bytecode interpreter to GDScript, run the same states both
-   ways, and compare each with the other and with IKEMEN GO's own interpreter (the lifter's second check, plan
-   4.1). State the speed budget before measuring (plan 7.2).
+1. **The scope decision as data.** Done: 16 keys by name and 6 by family (plan D11, 6.2 item 3).
+2. **Finish the frontend.** Done: flag names, trigger flags, the constants in the IR, one `vibugen` program, the
+   scope check for `[Defaults]` and `[Remap]` (plan 4.1).
+3. **The runtime's first thread, checked against the oracle.** Done: the `ops` fixture's generated states equal
+   IKEMEN GO on ticks 140 to 169. The plan's section 11 says exactly what that covers and what it does not.
+4. **The other arm of the benchmark.** In progress. Port IKEMEN GO's bytecode interpreter to GDScript, run the same
+   states three ways (plain, fallback, interpreter), and compare each with the others and with IKEMEN GO's own
+   interpreter (the lifter's second check, plan 4.1). The speed budget is in plan 7.2 and was set before any
+   timing. The non-finite probe (plan 6.2) is owed before the timings are reported.
 5. **The command matcher**, ported from IKEMEN GO's, against the command probes' inputs.
 6. **The asset pipeline and the shader**: index atlases, the palette bank, the emitted `.import` files,
    `palette_palfx.gdshader`, and the golden-image test against an IKEMEN GO screenshot.

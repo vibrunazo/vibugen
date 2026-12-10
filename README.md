@@ -8,14 +8,16 @@ A compiled character is meant to behave in a fighting game exactly as it does in
 [IKEMEN GO](https://github.com/ikemen-engine/Ikemen-GO), and to be adaptable to other genres such as platformers
 and beat 'em ups. Unreal Engine output is planned for later.
 
-## Status: the compiler's front half works; there is no Godot output yet
+## Status: the compiler's front half works, and a first test character runs in Godot
 
-The first milestone is done. What is here:
+The first milestone is done, and the second has its first result: a small test character's generated GDScript
+matches IKEMEN GO tick for tick. No real character compiles to Godot yet. What is here:
 
 | Path | What |
 |---|---|
 | [docs/vibugen-initial-plan.md](docs/vibugen-initial-plan.md) | The architecture and implementation plan, with the first milestone's results |
 | [compiler](compiler/cns/README.md) | The frontend: IKEMEN GO's own character compiler, cut out of the engine, and a decoder that turns what it compiles into vibugen's intermediate form |
+| [runtimes/godot](runtimes/godot/README.md) | The start of the Godot runtime, with the checks that compare it against IKEMEN GO's own code |
 | [oracle](oracle/README.md) | How IKEMEN GO is run from scripted inputs to record, tick by tick, what a character does |
 | [docs/ir-spec.md](docs/ir-spec.md), [docs/tick-spec.md](docs/tick-spec.md) | The intermediate form, and the order in which IKEMEN GO does things each tick |
 | [tests/synthetic-fixtures](tests/synthetic-fixtures) | Small test characters made for this project |
