@@ -8,6 +8,9 @@ samples, after the trace) and then SoundChannels.Tick stops the channel if its s
 they change sign.
 
     python oracle/probes/p21-model.py
+
+The resampler is ported from beep (github.com/gopxl/beep, v2, resample.go), which IKEMEN GO v1.0.0 uses, under beep's
+MIT licence: see LICENCE-beep.txt beside this file.
 """
 import math
 import struct

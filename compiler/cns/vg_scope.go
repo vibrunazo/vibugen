@@ -39,15 +39,10 @@ var vgP2Comma = regexp.MustCompile(`(?i)\bp2\s*,`)
 // vgIkemenRedirects: the redirect opcodes only IKEMEN GO's keywords compile to (docs/scope-table.md, Triggers).
 var vgIkemenRedirects = map[string]bool{"stateowner": true, "player": true, "playerindex": true, "helperindex": true}
 
-// vgScopeState gives a key's state: its own, or for a parameter, its controller's; none is "out".
-func vgScopeState(key, ctrl string) string {
+// vgScopeState gives a key's state; a key with none is "out".
+func vgScopeState(key string) string {
 	if s, ok := vgScopeStates[key]; ok {
 		return s
-	}
-	if ctrl != "" {
-		if s, ok := vgScopeStates["ctrl:"+ctrl]; ok {
-			return s
-		}
 	}
 	return "out"
 }
@@ -57,8 +52,8 @@ func vgScopeState(key, ctrl string) string {
 func vgScopeCheck(ch *ir.Character) []vgScopeUse {
 	seen := map[vgScopeUse]bool{}
 	var out []vgScopeUse
-	add := func(key, ctrl, file string, line int) {
-		u := vgScopeUse{Key: key, State: vgScopeState(key, ctrl), File: file, Line: line}
+	add := func(key, file string, line int) {
+		u := vgScopeUse{Key: key, State: vgScopeState(key), File: file, Line: line}
 		if u.State != "in" && !seen[u] {
 			seen[u] = true
 			out = append(out, u)
@@ -79,7 +74,7 @@ func vgScopeCheck(ch *ir.Character) []vgScopeUse {
 			}
 			ctrl := strings.ToLower(c.Type)
 			if c.IkemenOnly {
-				add("ctrl:"+ctrl, "", c.File, c.Line)
+				add("ctrl:"+ctrl, c.File, c.Line)
 			} else if c.Type != "null" {
 				documented := map[string]bool{}
 				for _, p := range vgMugenParams[c.Type] {
@@ -92,12 +87,12 @@ func vgScopeCheck(ch *ir.Character) []vgScopeUse {
 					}
 					if m := vgVarForms.FindStringSubmatch(k); m != nil && vgVarCtrls[c.Type] {
 						if m[1] == "sysvar" || m[1] == "sysfvar" {
-							add("param:"+ctrl+"."+m[1]+"(n)", ctrl, c.File, sl.Line)
+							add("param:"+ctrl+"."+m[1]+"(n)", c.File, sl.Line)
 						}
 						continue
 					}
 					if sl.Read {
-						add("param:"+ctrl+"."+k, ctrl, c.File, sl.Line)
+						add("param:"+ctrl+"."+k, c.File, sl.Line)
 					}
 				}
 			}
@@ -119,19 +114,19 @@ func vgScopeCheck(ch *ir.Character) []vgScopeUse {
 			case k == "command":
 				line = sl.Line
 			case sl.Read && k != "name" && k != "time" && k != "buffer.time":
-				add("cmdset:"+k, "", c.File, sl.Line)
+				add("cmdset:"+k, c.File, sl.Line)
 			}
 		}
 		for _, s := range c.Steps {
 			if s.Or {
-				add("cmdkey:|", "", c.File, line)
+				add("cmdkey:|", c.File, line)
 			}
 			for _, k := range s.Keys {
 				switch {
 				case !vgMugenCmdKeys[k.Key]:
-					add("cmdkey:"+k.Key, "", c.File, line)
+					add("cmdkey:"+k.Key, c.File, line)
 				case k.IkemenOnly:
-					add("cmdkey:/time", "", c.File, line)
+					add("cmdkey:/time", c.File, line)
 				}
 			}
 		}
@@ -157,7 +152,7 @@ func vgLineOf(line, fallback int) int {
 
 // vgScopeNodes adds the IKEMEN GO-only triggers and redirects of an expression, at the first of the given source
 // lines (a trigger block's trigger lines, or a parameter's line) that writes the token, else at the given line.
-func vgScopeNodes(n *ir.Node, file string, line int, lines []ir.SourceLine, add func(key, ctrl, file string, line int)) {
+func vgScopeNodes(n *ir.Node, file string, line int, lines []ir.SourceLine, add func(key, file string, line int)) {
 	if n == nil {
 		return
 	}
@@ -167,13 +162,13 @@ func vgScopeNodes(n *ir.Node, file string, line int, lines []ir.SourceLine, add 
 		if n.Arg != "" {
 			key += "." + strings.ToLower(n.Arg) // an argument beyond MUGEN's of a trigger MUGEN documents (Vel z)
 		}
-		add(key, "", file, vgTokenLine(tok, line, lines))
+		add(key, file, vgTokenLine(tok, line, lines))
 	case n.Kind == "Redirect" && vgIkemenRedirects[n.Name]:
-		add("redirect:"+n.Name, "", file, vgTokenLine(n.Name, line, lines))
+		add("redirect:"+n.Name, file, vgTokenLine(n.Name, line, lines))
 	case n.Kind == "Redirect" && n.Name == "p2":
 		for _, sl := range lines {
 			if vgP2Comma.Match(sl.Text) {
-				add("redirect:p2", "", file, sl.Line)
+				add("redirect:p2", file, sl.Line)
 			}
 		}
 	}

@@ -9,10 +9,11 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 
 - **IKEMEN GO** stops a playing sound at the first frame after its source has been read to its end
   (`SoundChannels.Tick`, sound.go 1340), and its resampler reads the source a 512-sample buffer ahead of what it has
-  output. So a sound slowed by `freqmul` can lose up to 513 source samples of its end, less what the speaker pulled
-  before that frame: nothing at `freqmul` 1.4 and above, up to 30 ms at 0.5, up to 2.3 s at 0.01. How much is lost
-  depends on when the speaker pulls, which in stock is SDL's audio thread on wall-clock time [run: probe 21, on the
-  headless build, where the pull is fixed at one tick; read: sound.go, system.go, beep's resample.go].
+  output. So any sound, at any `freqmul`, can lose up to 513 source samples of its end: up to 23 ms of a 22050 Hz
+  sound at `freqmul` 1, 1026 / `freqmul` output samples in general (2.3 s at 0.01). How much is lost depends on where
+  the sound's last buffer falls against the speaker's pulls, which in stock are SDL's audio thread's, on wall-clock
+  time [run: probe 21 on the headless build, where the pull is one tick, 12 of 12 as modelled; the bound from the model
+  over other lengths, not run; read: sound.go, system.go, beep's resample.go].
 - **vibugen** plays each sound to its resampled end, with IKEMEN GO's clamp (0.01 to 5) and its ratio.
 - **Why not match it:** the amount IKEMEN GO cuts is not determined by the match, only by the audio thread's timing, so
   there is no value to match: two stock runs of the same replay can differ in it. Nothing a character can read depends

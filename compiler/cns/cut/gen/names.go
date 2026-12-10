@@ -359,15 +359,29 @@ func namesGo(names map[string]trigName, ctrls []ctrl, md *mugenDocs, discr map[s
 	b.WriteString("}\n\n// vgScopeStates: a key outside MUGEN 1.1's documentation -> its state, \"in\", \"out\" or \"open\" " +
 		"(scopeNotes in cut/gen/scope.go; docs/scope-table.md). A key with none is outside the scope.\n" +
 		"var vgScopeStates = map[string]string{\n")
-	var states []string
+	states := map[string]string{}
 	for k, n := range scopeNotes {
-		if n.state != "" {
-			states = append(states, k)
+		if n.state == "" {
+			continue
+		}
+		if n.covers == "" {
+			states[k] = n.state
+			continue
+		}
+		c := strings.TrimPrefix(k, "ctrl:")
+		for p := range md.params[n.covers] {
+			if !md.params[c][p] {
+				states["param:"+c+"."+p] = n.state
+			}
 		}
 	}
-	sort.Strings(states)
-	for _, k := range states {
-		fmt.Fprintf(&b, "\t%q: %q,\n", k, scopeNotes[k].state)
+	var stateKeys []string
+	for k := range states {
+		stateKeys = append(stateKeys, k)
+	}
+	sort.Strings(stateKeys)
+	for _, k := range stateKeys {
+		fmt.Fprintf(&b, "\t%q: %q,\n", k, states[k])
 	}
 	b.WriteString("}\n\n// vgMugenParams: each controller MUGEN 1.1 documents -> its documented parameters.\n" +
 		"var vgMugenParams = map[string][]string{\n")

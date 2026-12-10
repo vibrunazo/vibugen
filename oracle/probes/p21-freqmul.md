@@ -155,6 +155,17 @@ sign changes for 1 and for none; 43365 of 44100 with 442 for 0.5 (cut by 735); 1
 of 2,205,000 with 438 for 0.01 (cut by 54,390, 271.95 source samples). The short tone's seven gave the first run's
 numbers again.
 
+**The rule written before the run is wrong, though every number held.** It subtracts one pull (735 x ratio source
+samples) from the 513 the resampler can hold, as if the pull that reads the last buffer always ran on after the read.
+It need not: the channel stops after the pull in which the last buffer is first read, and that read can come at any
+point of the pull, so up to the whole buffer can be left unplayed whatever the ratio. The model shows it for tones of
+other lengths [model, not run]: 1000 samples lose 265 source samples at `freqmul` 2 and at 1; 1500 lose 30 at 2 and
+397.5 at 1; 11100 lose 75 at 5, 2 and 1. The long tone came out whole at 1 and 2 only because its 11025 samples end
+where a pull does. The rule, corrected: **a sound can lose up to 513 source samples of its end at any `freqmul`** (512
+read ahead, and the window's one), which is up to 1026 / `freqmul` output samples: 23 ms of a 22050 Hz sound at 1,
+4.7 ms at 5, 2.3 s at 0.01. How much a given sound loses depends on where its last buffer falls against the pulls; in
+stock, against SDL's audio thread.
+
 So IKEMEN GO's side, for Milestone 1: the clamp (0.01 to 5); the resampling ratio, 22050 over the integer 44100 /
-`freqmul`, with pitch and length changing together; and the cut, within the bound above. The compiled character does
-not copy the cut (`docs/vibugen-vs-ikemen.md`).
+`freqmul`, with pitch and length changing together; and the cut, within the corrected bound. The compiled character
+does not copy the cut (`docs/vibugen-vs-ikemen.md`).

@@ -8,7 +8,8 @@ import (
 )
 
 // TestScope compiles vgscope, which uses one of each thing outside MUGEN 1.1's documentation the scope check knows
-// (an IKEMEN GO controller, parameter, trigger, redirect, command key and command setting) and one open key, beside
+// (an IKEMEN GO controller, parameter, trigger, redirect, command key and command setting), two open keys, and on a
+// ReversalDef one of IKEMEN GO's HitDef parameters, which the open ReversalDef decision does not cover, beside
 // MUGEN's forms the check must leave be (P2Life, VarSet's var(n) = ..., a ~30 charge). The configuration's common
 // command file holds a command with IKEMEN GO's button and setting, which must not be reported. Each use is expected
 // at the line that writes it.
@@ -33,6 +34,8 @@ func TestScope(t *testing.T) {
 		{"cmdset:buffer.hitpause", "out", "vgscope.cmd", lineOf("vgscope.cmd", "buffer.hitpause = 0")},
 		{"ctrl:redlifeadd", "out", "vgscope.cns", lineOf("vgscope.cns", "[State 200, an IKEMEN GO controller]")},
 		{"param:hitdef.redlife", "out", "vgscope.cns", lineOf("vgscope.cns", "redlife = 10")},
+		{"param:reversaldef.attr", "open", "vgscope.cns", lineOf("vgscope.cns", "attr = S, NT")},
+		{"param:reversaldef.redlife", "out", "vgscope.cns", lineOf("vgscope.cns", "redlife = 20")},
 		{"param:velset.z", "open", "vgscope.cns", lineOf("vgscope.cns", "z = 0")},
 		{"trig:roundtime", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger2 = roundtime < 0")},
 		{"redirect:stateowner", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger1 = stateowner, time = 4")},

@@ -70,6 +70,13 @@ trigger1 = time = 1
 attr = S, NA
 redlife = 10
 
+[State 200, on MUGEN's ReversalDef: one of HitDef's parameters, still open, and one of IKEMEN GO's, outside]
+type = ReversalDef
+trigger1 = time = 1
+reversal.attr = SCA, AA
+attr = S, NT
+redlife = 20
+
 [State 200, a parameter still open: VelSet's z]
 type = VelSet
 trigger1 = time = 2

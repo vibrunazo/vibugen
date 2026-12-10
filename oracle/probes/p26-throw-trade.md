@@ -48,6 +48,7 @@ pass, in this order, for the same character to win.
 
 `python oracle/probes/draw-count.py <out>/p26b.trace 100000 140:1`.
 
-## The other outcome: result
+## The other outcome: result (run 2026-12-10, headless and stock)
 
-To be written after the run.
+**Held.** One draw, on tick 140; on 140 P2 was in 281 (move type A) and P1 in 282 (move type H). Stock and the headless
+build gave the same `T`, `E` and `P` lines. So both branches of the trade ran: the draw decides which throw lands.
