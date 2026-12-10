@@ -590,7 +590,7 @@ Trigger tokens that are IKEMEN GO's only (156): `analog`, `bgmvar`, `botboundbod
 
 ## Scope states
 
-A use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, `param:<controller>.<parameter>`, `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer changes a state there.
+A use, in a character's own files, of anything the tables above mark as IKEMEN GO's only is checked when the character is compiled (`compiler/cns/vg_scope.go`). Its key is `ctrl:<controller>`, `param:<controller>.<parameter>`, `value:<controller>.<parameter>.<value>` (a flag value beyond those MUGEN documents, by IKEMEN GO's name for it), `statedef:<key>` (`statedef:velset.z` for its third value), `trig:<trigger>` (`trig:<trigger>.<argument>` for an argument beyond MUGEN's, and `trig:const.<name>` for a constant MUGEN does not name), `redirect:<keyword>`, `cmdkey:<symbol>` or `cmdset:<key>`, in lower case but for command symbols; `ctrl:reversaldef` stands for each of HitDef's parameters MUGEN documents, on a ReversalDef. A key with no state is outside the scope, and the compile fails, naming the file and line; an open key is reported the same way, as a warning. What a configuration or the run's stand-in adds is not checked. The states are data (`scopeNotes` in `compiler/cns/cut/gen/scope.go`): an answer changes a state there.
 
 Decided:
 
@@ -598,6 +598,38 @@ Decided:
 - `trig:projcontact`: in
 - `trig:projguarded`: in
 - `trig:projhit`: in
+
+[Statedef] keys MUGEN documents (13): anim, ctrl, facep2, hitcountpersist, hitdefpersist, juggle, movehitpersist, movetype, physics, poweradd, sprpriority, type, velset. IKEMEN GO v1.0.0's Statedef compiler reads no others; the third value of `velset` is its own.
+
+Flag values MUGEN documents, matched to IKEMEN GO's names without regard to case (M is H and L; `+` and `-` are PLS and MNS; `add1` and `addalpha` read as add). A parameter whose flag table is not listed is IKEMEN GO's own.
+
+| Flag table | MUGEN's values |
+|---|---|
+| afterImage_trans | none, add, sub |
+| assertSpecial_flag | intro, invisible, roundnotover, nobardisplay, noBG, noFG, nostandguard, nocrouchguard, noairguard, noautoturn, nojugglecheck, nokosnd, nokoslow, noshadow, globalnoshadow, nomusic, nowalk, timerfreeze, unguardable |
+| assertSpecial_flag_g | intro, invisible, roundnotover, nobardisplay, noBG, noFG, nostandguard, nocrouchguard, noairguard, noautoturn, nojugglecheck, nokosnd, nokoslow, noshadow, globalnoshadow, nomusic, nowalk, timerfreeze, unguardable |
+| bindToTarget_pos | F, M, H |
+| explod_postype | P1, P2, Front, Back, Left, Right |
+| explod_space | screen, stage |
+| explod_trans | default, none, add, sub |
+| helper_postype | P1, P2, Front, Back, Left, Right |
+| hitBy_attr | S, C, A, NA, SA, HA, NT, ST, HT, NP, SP, HP |
+| hitDef_air_animtype | Light, Medium, Hard, Back, Up, Diagup |
+| hitDef_air_type | High, Low, Trip, None |
+| hitDef_animtype | Light, Medium, Hard, Back, Up, Diagup |
+| hitDef_attr | S, C, A, NA, SA, HA, NT, ST, HT, NP, SP, HP |
+| hitDef_fall_animtype | Light, Medium, Hard, Back, Up, Diagup |
+| hitDef_ground_type | High, Low, Trip, None |
+| hitDef_guardflag | H, L, A |
+| hitDef_hitflag | H, L, A, F, D, PLS, MNS |
+| hitDef_priority | Hit, Miss, Dodge |
+| hitOverride_attr | S, C, A, NA, SA, HA, NT, ST, HT, NP, SP, HP |
+| projectile_postype | P1, P2, Front, Back, Left, Right |
+| reversalDef_reversal_attr | S, C, A, NA, SA, HA, NT, ST, HT, NP, SP, HP |
+| stateTypeSet_movetype | I, A, H |
+| stateTypeSet_physics | S, C, A, N |
+| stateTypeSet_statetype | S, C, A, L |
+| trans_trans | default, none, add, sub |
 
 ## Open decisions
 
@@ -617,6 +649,10 @@ Keys outside MUGEN 1.1's documentation that IKEMEN GO compiles and that MUGEN ch
 - `param:varset.sysvar(n)`: put to the owner: `sysvar(n) = ...`, VarSet's alternate syntax with a system variable (VarSet's note): not documented, though IKEMEN GO reads it.
 - `param:velmul.z`: put to the owner: as VelSet's `z`.
 - `param:velset.z`: put to the owner: IKEMEN GO's third axis, not in MUGEN 1.1's documentation; MUGEN ignores an unknown key.
+- `value:assertspecial.flag_g.animatehitpause`: put to the owner: an AssertSpecial flag IKEMEN GO reads and MUGEN 1.1 does not list; characters write it.
+- `value:hitdef.guardflag.f`: put to the owner: `F` in a guardflag, which MUGEN 1.1 documents for hitflag only; IKEMEN GO reads both with one table; characters write it.
+- `value:nothitby.attr.at`: put to the owner: `AT` (every throw) in a hit attribute string, which MUGEN 1.1's attr description does not list; IKEMEN GO reads it; characters write it.
+- `value:projectile.hitflag.p`: put to the owner: `P` in a hitflag, which MUGEN 1.1 does not list; IKEMEN GO reads it; characters write it.
 
 ## Other spellings
 

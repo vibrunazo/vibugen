@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -17,7 +18,9 @@ import (
 
 // vgScopeUse is one use outside MUGEN 1.1's documentation.
 type vgScopeUse struct {
-	Key   string // ctrl:<controller>, param:<controller>.<key>, trig:<token>[.<argument>], redirect:<keyword>, cmdkey:<symbol>, cmdset:<key>
+	// ctrl:<controller>, param:<controller>.<key>, value:<controller>.<parameter>.<value>, statedef:<key>,
+	// trig:<token>[.<argument>], redirect:<keyword>, cmdkey:<symbol> or cmdset:<key>
+	Key   string
 	State string // "open" or "out"
 	File  string
 	Line  int
@@ -61,6 +64,16 @@ func vgScopeCheck(ch *ir.Character) []vgScopeUse {
 	}
 	for _, st := range ch.States {
 		if st.Origin == "character" {
+			for _, sl := range st.DefSource {
+				if k := strings.ToLower(sl.Key); sl.Kept && sl.Read && !vgMugenStatedef[k] {
+					add("statedef:"+k, st.File, sl.Line)
+				}
+			}
+			for _, p := range st.Def {
+				if p.Name == "velset" && len(p.Values) > 2 { // IKEMEN GO's third axis
+					add("statedef:velset.z", st.File, vgLineOf(p.Line, st.Line))
+				}
+			}
 			for _, p := range st.Def {
 				for _, v := range p.Values {
 					vgScopeNodes(v.Expr, st.File, vgLineOf(p.Line, st.Line), vgLinesAt(p.Line, st.DefSource), add)
@@ -93,6 +106,22 @@ func vgScopeCheck(ch *ir.Character) []vgScopeUse {
 					}
 					if sl.Read {
 						add("param:"+ctrl+"."+k, c.File, sl.Line)
+					}
+				}
+				for _, p := range c.Params {
+					docs, ok := vgMugenFlagValues[vgFlagTable(c.From, p.Name)]
+					if !ok {
+						continue
+					}
+					for _, v := range p.Values {
+						if v.Expr == nil || v.Expr.Kind != "Flags" {
+							continue
+						}
+						for _, f := range v.Expr.Flags {
+							if !slices.Contains(docs, f) {
+								add("value:"+ctrl+"."+strings.ToLower(p.Name)+"."+strings.ToLower(f), c.File, vgLineOf(p.Line, c.Line))
+							}
+						}
 					}
 				}
 			}
@@ -140,6 +169,26 @@ func vgScopeCheck(ch *ir.Character) []vgScopeUse {
 	return out
 }
 
+// vgFlagTable names the flag table (vgFlagValues) of a parameter of a controller whose Run type is runType, by the
+// parameter's IR name: its constant's, or "<type>.<constant>" where two of the type's chain share it.
+func vgFlagTable(runType, name string) string {
+	def := ""
+	if i := strings.LastIndex(name, "."); i >= 0 {
+		def, name = name[:i], name[i+1:]
+	}
+	for t := runType; t != ""; t = vgBase[t] {
+		if def != "" && strings.ToLower(t) != def {
+			continue
+		}
+		for _, n := range vgParams[t] {
+			if n == name {
+				return t + "_" + name
+			}
+		}
+	}
+	return ""
+}
+
 // vgVarCtrls: the controllers that take VarSet's alternate syntax.
 var vgVarCtrls = map[string]bool{"VarSet": true, "VarAdd": true, "ParentVarSet": true, "ParentVarAdd": true}
 
@@ -162,9 +211,14 @@ func vgScopeNodes(n *ir.Node, file string, line int, lines []ir.SourceLine, add 
 		if n.Arg != "" {
 			key += "." + strings.ToLower(n.Arg) // an argument beyond MUGEN's of a trigger MUGEN documents (Vel z)
 		}
-		add(key, file, vgTokenLine(tok, line, lines))
+		add(key, file, vgTokenLine(line, lines, tok, n.Arg))
+	case n.Kind == "Trigger" && n.Name == "Const" && n.Arg == "" && len(n.Text) == 1:
+		// a name looked up in the character's constants: in scope only if MUGEN names it
+		if name := strings.ToLower(string(n.Text[0])); !slices.Contains(vgMugenTrigs["Const"], name) {
+			add("trig:const."+name, file, vgTokenLine(line, lines, "const", name))
+		}
 	case n.Kind == "Redirect" && vgIkemenRedirects[n.Name]:
-		add("redirect:"+n.Name, file, vgTokenLine(n.Name, line, lines))
+		add("redirect:"+n.Name, file, vgTokenLine(line, lines, n.Name))
 	case n.Kind == "Redirect" && n.Name == "p2":
 		for _, sl := range lines {
 			if vgP2Comma.Match(sl.Text) {
@@ -198,12 +252,22 @@ func vgLinesAt(line int, src []ir.SourceLine) []ir.SourceLine {
 	return out
 }
 
-func vgTokenLine(tok string, line int, lines []ir.SourceLine) int {
-	re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(tok) + `\b`)
-	for _, sl := range lines {
-		if re.Match(sl.Text) {
-			return sl.Line
+// vgTokenLine: the first of the lines that writes each of the words (an empty word is skipped), else the given line.
+func vgTokenLine(line int, lines []ir.SourceLine, words ...string) int {
+	var res []*regexp.Regexp
+	for _, w := range words {
+		if w != "" {
+			res = append(res, regexp.MustCompile(`(?i)\b`+regexp.QuoteMeta(w)+`\b`))
 		}
+	}
+next:
+	for _, sl := range lines {
+		for _, re := range res {
+			if !re.Match(sl.Text) {
+				continue next
+			}
+		}
+		return sl.Line
 	}
 	return line
 }

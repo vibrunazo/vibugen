@@ -10,6 +10,16 @@ headless build (for `G`) and on stock. On their first tick with control in round
 280, move to 25 from the centre on their own sides (50 apart, so no push), and throw (`attr = S, NT`, no hitpause,
 `p1stateno` 281, `p2stateno` 282), each throw's box reaching the other.
 
+```bash
+VG_ENGINE=spikes/s2/headless/headless.exe VG_CHARS=tests/synthetic-fixtures/vgthrow bash oracle/run.sh <release> \
+  <run folder> oracle/probes/p26.input <out> -p1 vgthrow/vgthrow.def -p2 vgthrow/vgthrow.def
+VG_CHARS=tests/synthetic-fixtures/vgthrow bash oracle/run.sh <release> <run folder> oracle/probes/p26.input <out stock> \
+  -p1 vgthrow/vgthrow.def -p2 vgthrow/vgthrow.def
+python oracle/probes/draw-count.py <out>/p26.trace 12345 140:1
+```
+
+`p26b.input` (seed 100000) runs the same way.
+
 ## Expected, written before the run
 
 Read in IKEMEN GO's source: char.go `collisionDetection` (the getters in order of HitDef, then id: P1 first),

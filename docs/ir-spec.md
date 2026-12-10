@@ -398,5 +398,12 @@ Read, not run: everything else in this file, in particular:
   MUGEN's, gets a key whose state is data (`scope-table.md`, "Scope states"). An open key is a warning with file
   and line; a key with no state fails the compile. What the configuration adds (origin `configuration`) and the
   run's stand-in (`overlay`) are vibugen's to answer for and are not checked; IKEMEN GO's keys in the
-  configuration's commands stay marked as IKEMEN GO's in the IR.
+  configuration's commands stay marked as IKEMEN GO's in the IR. It also checks flag values against those MUGEN
+  documents, `[Statedef]` keys and `velset`'s third value, and the names of constants. Not checked: the keys of a
+  command file's `[Defaults]` and `[Remap]` sections, since the command patch (edit 6) records `[Command]` sections
+  only and a `[Defaults]` value reaches the IR in each command's times without a line; and components beyond MUGEN's
+  in a parameter MUGEN documents (a third `pos` value), except `velset`'s.
+- **IKEMEN GO's MapSet lowers only with provenance.** Its Run type is not one-to-one with its name, so the IR's
+  lowering takes it from provenance ("controller run types"). MapSet is IKEMEN GO's own, outside the scope, so this is
+  a known exception and not a gap in the IR of a MUGEN character; the `vgscope` fixture uses RedLifeAdd instead.
 - **Constants** are not in the IR: section 2 says how they are built. They are Milestone 1a's.

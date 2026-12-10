@@ -383,6 +383,53 @@ func namesGo(names map[string]trigName, ctrls []ctrl, md *mugenDocs, discr map[s
 	for _, k := range stateKeys {
 		fmt.Fprintf(&b, "\t%q: %q,\n", k, states[k])
 	}
+	// the [Statedef] keys and the flag values MUGEN documents, for the scope check
+	var sd []string
+	for k := range md.statedef {
+		sd = append(sd, k)
+	}
+	sort.Strings(sd)
+	if len(sd) != 13 {
+		panic(fmt.Sprintf("docs/cns.html: %d [Statedef] keys, not 13: %v", len(sd), sd))
+	}
+	b.WriteString("}\n\n// vgMugenStatedef: the [Statedef] keys MUGEN 1.1 documents.\nvar vgMugenStatedef = map[string]bool{\n")
+	for _, k := range sd {
+		fmt.Fprintf(&b, "\t%q: true,\n", k)
+	}
+	b.WriteString("}\n\n// vgMugenFlagValues: a flag table (vgFlagValues) of a parameter MUGEN 1.1 documents -> the values it documents, " +
+		"by IKEMEN GO's names.\nvar vgMugenFlagValues = map[string][]string{\n")
+	var fk []string
+	for k := range md.flags {
+		fk = append(fk, k)
+	}
+	sort.Strings(fk)
+	for _, k := range fk {
+		sp, ok := specs[k]
+		if !ok {
+			panic("no flag table " + k)
+		}
+		names, short, collide := map[string]string{}, map[string]bool{}, false
+		for _, c := range sp.Consts {
+			collide = collide || short[flagName(c.Name)]
+			short[flagName(c.Name)] = true
+		}
+		for _, c := range sp.Consts {
+			n := flagName(c.Name)
+			if collide {
+				n = c.Name
+			}
+			names[strings.ToLower(n)] = n
+		}
+		fmt.Fprintf(&b, "\t%q: {", k)
+		for _, v := range md.flags[k] {
+			n, ok := names[strings.ToLower(v)]
+			if !ok {
+				panic(fmt.Sprintf("flag table %s: MUGEN's value %q is not one of IKEMEN GO's %v", k, v, names))
+			}
+			fmt.Fprintf(&b, "%q, ", n)
+		}
+		b.WriteString("},\n")
+	}
 	b.WriteString("}\n\n// vgMugenParams: each controller MUGEN 1.1 documents -> its documented parameters.\n" +
 		"var vgMugenParams = map[string][]string{\n")
 	var ck []string

@@ -10,6 +10,13 @@ Probe 18's run (`tests/synthetic-fixtures/vghit` against itself, no input, `p18.
 pinned and with no common states (`VG_STATES=`). P1's HitDef hits P2 on tick 140 with `ground.velocity` -3,
 `ground.slidetime` 6, `ground.hittime` 10, `pausetime` 8, 10.
 
+```bash
+VG_ENGINE=spikes/s2/headless/headless.exe VG_CHARS=tests/synthetic-fixtures/vghit bash oracle/run.sh <release> \
+  <run folder> oracle/probes/p18.input <out> -p1 vghit/vghit.def -p2 vghit/vghit.def
+VG_STATES= VG_ENGINE=spikes/s2/headless/headless.exe VG_CHARS=tests/synthetic-fixtures/vghit bash oracle/run.sh \
+  <release> <run folder> oracle/probes/p18.input <out without> -p1 vghit/vghit.def -p2 vghit/vghit.def
+```
+
 ## Expected, written before the run
 
 Read in IKEMEN GO's source: `data/system.zss` state +1 (dust when the character is in move type H, standing or

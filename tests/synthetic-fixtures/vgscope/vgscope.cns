@@ -58,6 +58,7 @@ type = S
 movetype = I
 physics = S
 anim = 0
+velset = 0, 0, 0
 
 [State 200, an IKEMEN GO controller]
 type = RedLifeAdd
@@ -68,6 +69,7 @@ value = 10
 type = HitDef
 trigger1 = time = 1
 attr = S, NA
+guardflag = MD
 redlife = 10
 
 [State 200, on MUGEN's ReversalDef: one of HitDef's parameters, still open, and one of IKEMEN GO's, outside]
@@ -107,3 +109,16 @@ value = 1
 type = VarSet
 trigger1 = time = 5
 var(4) = 1
+
+[State 200, MUGEN's AssertSpecial flag, then one of IKEMEN GO's]
+type = AssertSpecial
+trigger1 = time = 6
+flag = noautoturn
+flag2 = animfreeze
+
+[State 200, a constant MUGEN does not name, and one IKEMEN GO adds]
+type = VarSet
+trigger1 = const(vg.custom) = 0
+trigger2 = const(data.dizzypoints) = 0
+v = 5
+value = 1

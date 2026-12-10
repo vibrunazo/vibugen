@@ -1446,6 +1446,56 @@ var vgScopeStates = map[string]string{
 	"trig:projcontact":                             "in",
 	"trig:projguarded":                             "in",
 	"trig:projhit":                                 "in",
+	"value:assertspecial.flag_g.animatehitpause":   "open",
+	"value:hitdef.guardflag.f":                     "open",
+	"value:nothitby.attr.at":                       "open",
+	"value:projectile.hitflag.p":                   "open",
+}
+
+// vgMugenStatedef: the [Statedef] keys MUGEN 1.1 documents.
+var vgMugenStatedef = map[string]bool{
+	"anim":            true,
+	"ctrl":            true,
+	"facep2":          true,
+	"hitcountpersist": true,
+	"hitdefpersist":   true,
+	"juggle":          true,
+	"movehitpersist":  true,
+	"movetype":        true,
+	"physics":         true,
+	"poweradd":        true,
+	"sprpriority":     true,
+	"type":            true,
+	"velset":          true,
+}
+
+// vgMugenFlagValues: a flag table (vgFlagValues) of a parameter MUGEN 1.1 documents -> the values it documents, by IKEMEN GO's names.
+var vgMugenFlagValues = map[string][]string{
+	"afterImage_trans":          {"none", "add", "sub"},
+	"assertSpecial_flag":        {"intro", "invisible", "roundnotover", "nobardisplay", "nobg", "nofg", "nostandguard", "nocrouchguard", "noairguard", "noautoturn", "nojugglecheck", "nokosnd", "nokoslow", "noshadow", "globalnoshadow", "nomusic", "nowalk", "timerfreeze", "unguardable"},
+	"assertSpecial_flag_g":      {"intro", "invisible", "roundnotover", "nobardisplay", "nobg", "nofg", "nostandguard", "nocrouchguard", "noairguard", "noautoturn", "nojugglecheck", "nokosnd", "nokoslow", "noshadow", "globalnoshadow", "nomusic", "nowalk", "timerfreeze", "unguardable"},
+	"bindToTarget_pos":          {"F", "M", "H"},
+	"explod_postype":            {"P1", "P2", "Front", "Back", "Left", "Right"},
+	"explod_space":              {"screen", "stage"},
+	"explod_trans":              {"default", "none", "add", "sub"},
+	"helper_postype":            {"P1", "P2", "Front", "Back", "Left", "Right"},
+	"hitBy_attr":                {"S", "C", "A", "NA", "SA", "HA", "NT", "ST", "HT", "NP", "SP", "HP"},
+	"hitDef_air_animtype":       {"Light", "Medium", "Hard", "Back", "Up", "Diagup"},
+	"hitDef_air_type":           {"High", "Low", "Trip", "None"},
+	"hitDef_animtype":           {"Light", "Medium", "Hard", "Back", "Up", "Diagup"},
+	"hitDef_attr":               {"S", "C", "A", "NA", "SA", "HA", "NT", "ST", "HT", "NP", "SP", "HP"},
+	"hitDef_fall_animtype":      {"Light", "Medium", "Hard", "Back", "Up", "Diagup"},
+	"hitDef_ground_type":        {"High", "Low", "Trip", "None"},
+	"hitDef_guardflag":          {"H", "L", "A"},
+	"hitDef_hitflag":            {"H", "L", "A", "F", "D", "PLS", "MNS"},
+	"hitDef_priority":           {"Hit", "Miss", "Dodge"},
+	"hitOverride_attr":          {"S", "C", "A", "NA", "SA", "HA", "NT", "ST", "HT", "NP", "SP", "HP"},
+	"projectile_postype":        {"P1", "P2", "Front", "Back", "Left", "Right"},
+	"reversalDef_reversal_attr": {"S", "C", "A", "NA", "SA", "HA", "NT", "ST", "HT", "NP", "SP", "HP"},
+	"stateTypeSet_movetype":     {"I", "A", "H"},
+	"stateTypeSet_physics":      {"S", "C", "A", "N"},
+	"stateTypeSet_statetype":    {"S", "C", "A", "L"},
+	"trans_trans":               {"default", "none", "add", "sub"},
 }
 
 // vgMugenParams: each controller MUGEN 1.1 documents -> its documented parameters.

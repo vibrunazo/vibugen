@@ -14,6 +14,14 @@ draws by itself, so every draw is the engine's. On its first tick with control i
 hitpause) whose `p2stateno` puts P2 in state 270, lying (type L) for 40 ticks; 22, a TargetDrop with `excludeid = 7`
 and `keepone = 0`; 24, the same with `keepone = 1`. P2 presses `a` on ticks 170 and 174.
 
+```bash
+VG_ENGINE=spikes/s2/headless/headless.exe VG_CHARS=tests/synthetic-fixtures/vgdraw bash oracle/run.sh <release> \
+  <run folder> oracle/probes/p25.input <out> -p1 vgdraw/vgdraw.def -p2 vgdraw/vgdraw.def
+VG_CHARS=tests/synthetic-fixtures/vgdraw bash oracle/run.sh <release> <run folder> oracle/probes/p25.input <out stock> \
+  -p1 vgdraw/vgdraw.def -p2 vgdraw/vgdraw.def
+python oracle/probes/draw-count.py <out>/p25.trace 12345 140:2,150:2,155:1,164:1,170:1,174:1
+```
+
 ## Expected, written before the run
 
 Read in IKEMEN GO's source (bytecode.go `explod`, `modifyExplod`, `gameMakeAnim`; char.go `targetDrop`, `tick`), and

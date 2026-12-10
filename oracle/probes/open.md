@@ -5,7 +5,6 @@ What the oracle's probes have not settled yet. Each has to be closed, or moved o
 
 | Item | Why it is open | Where it goes |
 |---|---|---|
-| A Pause, crossed by a changed input | Bola's only Pause needs its anti-combo counter (`var(26)`), which a scripted match does not reach simply | A synthetic fixture (step 4) |
 | World X while the camera moves | Probe 7 showed it exact where the camera rests on an integer bound | Settled by S2: its observer writes `pos` directly (`W` lines) |
 | A Turns match past its first turn | Probe 23 ran the life recovery (held, with and without `system.zss`), but the trace stops when the next character comes in: the replay writer writes one sync marker, and each fight reads its own | The replay writer, once a fixture needs a second turn |
 | All of a character's variables; the generator's state; events; live projectile and explod ids; global palette effects | Stock Lua cannot read them (probe 5 for the generator) | Settled by S2 on Windows (`spikes/s2/README.md`). Open there: a hit as one event (the trace's header says how repeats show) |
