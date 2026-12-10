@@ -1,0 +1,215 @@
+# The tick: IKEMEN GO v1.0.0's order of work, and the trace that observes it
+
+This is the order in which IKEMEN GO v1.0.0 runs a match, for the Godot runtime to reproduce (plan 7.1). It was read
+in IKEMEN GO's source and checked by the oracle's probes (`oracle/probes/`). Every statement is marked:
+
+- **[read: file:line]**: read in the source at v1.0.0, not run;
+- **[run: probe N]**: shown by a run under the pin (`docs/pin-vs-stock.md`), on stock IKEMEN GO and spike S2's
+  headless build;
+- **[run, against expectation]**: a run that did not come out as read.
+
+Line numbers are approximate starts of the functions named.
+
+## 1. Frames and ticks
+
+A **frame** is one pass of the fight loop. A **tick** is one step of game logic. At game speed 1 every frame runs
+exactly one tick; during the KO slowdown some frames run none. [read: system.go 2626 `addFrameTime`, 2598
+`tickFrame`] [run: probe 3]
+
+One frame, in order [read: system.go 4100-4215, the fight loop]:
+1. `action()`: the tick, if this frame runs one (section 2).
+2. `uiAction()`: the motif, then the `[Common] Lua` lines; the tracer runs here (section 7).
+3. `addFrameTime()`: advances the tick counter.
+4. Drawing.
+5. `update()`: advances the frame counter and, when a replay is playing, reads the next input record (section 6).
+
+## 2. The tick: `System.action()` [read: system.go 2794]
+
+Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu). In order:
+
+1. **Round state** (`stepRoundState`): intro, fight, KO and win timers. It runs before the characters, so a
+   character sees the round state change on the tick it changes.
+2. **The stage** (`stage.action`).
+3. **Only on a tick frame:**
+   1. The x and z limits for characters (`xmin`, `xmax`, from the camera and the stage's `screenleft` and
+      `screenright`).
+   2. Pause timers. `supertime` counts down, or else `pausetime`. Then a SuperPause or Pause buffered during the
+      previous tick starts (`supertimebuffer`, `pausetimebuffer`). So a pause starts on the tick after the
+      controller that called it [run: probe 3: the kamehameha's SuperPause runs on tick 340, and P2's pause time is
+      32 on tick 341]. IKEMEN GO's own comment says MUGEN starts it in the same frame, after all characters have run.
+   3. Global special flags reset, except `nokoslow` and `timerfreeze` during a pause.
+   4. **Every character's actions: `charList.action()`** (section 3).
+   5. Global palette effects step (`allPalFX`, `bgPalFX`), then screen shake and zoom.
+4. **Every frame:** `charUpdate`. Destroyed characters are removed, on tick frames only; every character runs
+   `update` and `track`; every projectile runs `update` (`projectileUpdate`, system.go 3020).
+5. **On a tick frame:** the fight screen steps. It runs after the states and before hit detection, so a combo can end
+   on the tick a character leaves move type H.
+6. **On a "tick next frame":**
+   1. `globalCollision`: projectiles against projectiles (`tradeDetection`), then for every character, in run
+      order, hits from players, hits from projectiles, and pushing (`collisionDetection`, char.go 14158).
+   2. `globalTick`: the stage, every character's `tick` (char.go 12477: bindings, the get-hit timers), every
+      projectile's `tick`, then `matchTime++`.
+7. The camera moves, intros are skipped if asked, the camera's screen position is set, and the x limits are
+   recomputed from it.
+8. **Every character is clamped to the screen edges** (`xScreenBound`). A character's x is held within the screen
+   limits, widened by its `Width` edge when one is set, and within the stage's bounds. [read: char.go 10031]
+   [run: probe 7: held exactly at -100 - 160 + 15 = -245 on vibugen's stage]
+9. **Explods update**, after hit detection, since hit sparks are explods.
+10. Game speed for the next frame, including the KO slowdown (section 6).
+
+## 3. Every character's actions: `CharList.action()` [read: char.go 13376]
+
+1. **The run order is sorted** (`updateRunOrder`). By priority, highest first:
+   - `AssertSpecial runfirst`: 100;
+   - any entity in move type A: 5;
+   - idle players (move type I): 4;
+   - other players: 3;
+   - idle helpers: 2;
+   - other helpers: 1;
+   - `runlast`: -100.
+   Ties go by lower entity id. The `runfirst` and `runlast` flags are then cleared. [read: char.go 13321-13375]
+2. **Commands are updated** for every character, players first and each player's helpers with it
+   (`commandUpdate`). That includes characters held by a pause: a pause changes only the buffering. [read: char.go
+   13236] [run: probes 3 and 8, a press lands on its own tick inside a SuperPause, a hit shake and a hitpause]
+3. **Every character prepares** (`actionPrepare`, char.go 11717):
+   - whether it is held by a pause (`pauseBool`);
+   - for players with control, the hard-coded keys: start guarding (120), jump (40), air jump (45), crouch (10),
+     and the rest.
+4. **Every character takes its turn** (`actionRun`, section 4), in run order. The loop is by index, so a helper
+   created during this tick, appended to the order, takes its turn in the same tick.
+5. **Every character finishes** (`actionFinish`, char.go 12194):
+   - its own palette effect steps;
+   - the KO check. A character with life 0 plays the KO sound (group 11), loses control, gets the KO flag, and in
+     move type other than H goes to state 5030.
+
+## 4. One entity's turn: `Char.actionRun()` [read: char.go 11922]
+
+1. **State -4**, always. Under the pin it holds `system.zss`'s -4:
+   - in get-hit states 5030, 5035, 5040, 5050, 5071 and 5200, x velocity gets `getHitVar(xAccel)`, which a MUGEN
+     HitDef leaves at 0;
+   - IKEMEN GO's `keepstate` hit pause.
+   [read: data/system.zss]
+2. Unless held by a pause:
+   1. **State -3**, if the entity runs its own states and is a player-type entity (or has `keyctrl` 2).
+   2. **State -2**, if it is a player-type entity (or has `keyctrl` 1).
+   3. **State -1**, if it runs its own states and has `keyctrl` 0.
+   4. **A buffered state change**, from a `ChangeState` in -3, -2 or -1, is applied.
+   5. **The current state** runs. A `ChangeState` there runs the new state at once, in the same turn.
+      [run: probe 10: 5900 changes to 190, and 190's change to 191 happens on the same tick]
+3. **The guard flag** is set when the entity could guard (control or state 52, move type I, or already guarding; the
+   back key held or auto-guard; a state type it may guard in). A player with control in guard distance then goes to
+   state 120.
+4. **State +1**, always. It is stored as state -10, and under the pin holds `system.zss`'s +1: z hit velocity, dust,
+   two map entries, Turns life recovery. [read: char.go 11975; data/system.zss] [run: probe 6, the dust shows as
+   explods, animation 120, id -1]
+5. A state change buffered by +1 is applied, and the new state runs.
+6. Unless in hitpause, widths and heights go back to the constants', unless a `Width` or `Height` controller holds
+   them.
+7. Unless held by a pause and unless in hitpause:
+   1. the hard-coded transitions: state 5110 to 5120 when lie-down time is over; state 140 to 0, 11 or 51 when its
+      animation ends;
+   2. **the position update** (`posUpdate`): position plus velocity;
+   3. an airborne entity in physics A, falling and at or below the ground, goes to state 52 (except in state 105);
+   4. facing is applied, and the state's time counts up.
+8. The animation steps, unless in hitpause (or with `animatehitpause`).
+9. Damage held in the get-hit values is applied.
+
+So a later entity in the run order sees an earlier one's new position and state on the same tick.
+
+## 5. The first tick of a round [run: probe 10]
+
+Each character starts round 1 in common state 5900. In each character's turn on tick 0:
+1. its negative states run, and draw (Bola: four draws);
+2. state 5900 sets every variable to 0 (`roundsExisted = 0`: `varRangeSet` on `var` and `fvar`);
+3. 5900 changes to 190, which runs at once and draws once for the intro (Bola: `191 + floor(random * .002)`).
+
+So the variables read 0 at the end of tick 0, although the states that set them have run. The runtime must clear
+them after the negative states of that tick, not before the tick. [read: data/common1.cns.zss, state 5900]
+
+## 6. Input: replay records and ticks [run: probes 1, 3, 8]
+
+- A replay's seed is read when the fight starts (`synchronize` in `runMatch`), with the first record. [run: probe 1]
+- Each frame's `update()` reads one record: one per controller, 8 bytes each. It reads it only when the previous
+  frame's game speed was above 0 (`oldNextAddTime`). [read: netplay.go 1162]
+- **A tick uses the record of the frame it runs in.** With the trace's frame counter (`getFrameCount`), the record
+  is the frame counter minus 2 under this pin: tick 0 runs in frame 2 with record 0. [run: probes 1 and 3]
+- **At game speed 1, record k is the input of tick k**, through SuperPauses, hit shakes and hitpauses.
+  [run: probes 1, 3 and 8]
+- **In the KO slowdown, a record read in a frame that runs no tick is lost**: commands update only in a tick (section
+  3 step 2), and the next frame's record replaces it. [run: probe 3, run d] A replay writer must place inputs in the
+  slowdown on frames that run a tick, using the trace's frame-to-tick map.
+- The slowdown starts two ticks after the KO's round-state change, and spreads ticks over 4 frames, then 3, then
+  fewer as it fades (`fightScreen.round.slow_speed`, `slow_fadetime`). [run: probe 3; read: system.go 2930]
+
+## 7. Where the trace is taken [read: system.go 2981 `uiAction`]
+
+The tracer runs from `[Common] Lua1` in `uiAction()`. That is after the frame's `action()`, so after the states,
+collision, the camera, the screen bounds and the explods, and before `addFrameTime`. So a trace line shows the
+state at the end of its tick. `uiAction` runs on tick frames only (and in a debug pause or motif menus, which the
+pinned quick match does not open), so there is one `T` line per tick.
+[run, as an observation: a projectile's first trace line and its target's get-hit state appear on the same tick in
+probe 4]
+
+## 8. Random draws [run: probes 2, 5, 10; `oracle/probes/draws.md`]
+
+There is one generator. `Random()` is the minimal standard generator (`seed = 16807 * seed mod (2^31 - 1)`,
+Schrage's method), and `Rand(min, max) = min + Random() / (IMax / (max - min + 1) + 1)` [read: common.go 30-50]. The
+replay's seed is set with `Srand` when the fight starts [run: probe 1]. Nothing else sets it [read].
+
+The draws, and when they fire:
+
+| Site | When | Status |
+|---|---|---|
+| `random` trigger (`Rand(0, 999)`), `VarRandom` (`RandI`), the `random` function | when the controller or expression runs, in the entity's turn | run: probes 2, 5, 10 |
+| A stage's music starting (`Music.tryPlay`, `RandI(0, 0)`) | once, before the intros, only if the stage names music | run: one more draw on the release's stage |
+| `Explod`, `ModifyExplod`, `GameMakeAnim` random offsets (`RandF`) | when the controller runs | read: bytecode.go 6256, 6739, 7244 |
+| Simultaneous hits (`hittableByChar`, `Rand(0, 1)`) | in hit detection, when both hit each other | read: char.go 10780 |
+| Keeping one target (`targetDrop`, `keepone`) | when targets are dropped | read: char.go 8622 |
+| Lie-down recovery from presses (`RandI`) | in the character's `tick`, while lying down | read: char.go 12668 |
+| `AssertCommand`'s random command | when the controller runs | read: char.go 5393 |
+| AI cheat and AI input (`commandUpdate`, `AiInput.Update`) | each tick, for AI-controlled players only | read: char.go 13249, input.go 1893 |
+| Select screen, random stage, motif dialogue and victory quotes | outside the fight | read: system.go 5701, 6438; motif.go |
+
+In the probes' Bola against Bola matches every draw is a Bola draw: four per Bola per tick, plus one when a state
+reaches time 2. The engine's own sites were not reached. `getRandom()` in Lua draws and returns the new state.
+[run: probe 5] Spike S2's observer reads the state without drawing. [run: S2]
+
+## 9. The trace
+
+One file per run, written by `oracle/driver/trace.lua`; the headless build adds the observer's lines.
+
+**Header lines**, starting with `#`: the format, the variable hash's range, the pin hash (`# pin <16 hex>`), and,
+headless only, the observer's line kinds and how hit repeats show.
+
+**Stock-visible lines**, once per tick, in this order:
+
+| Line | Fields |
+|---|---|
+| `T` | tick (`roundTime()`, IKEMEN GO's `tickCount`, from 0 at the round's first tick), frame counter, round state, round number, `gameTime`, camera x, camera y |
+| `E`, one per player and helper in creation order | tick, slot, id, player number, helper (0 or 1), state owner's id, state, state type, move type, x relative to the camera, y, x velocity, y velocity, animation, element, life, power, control, facing, hitpause, pause time, get-hit shake time, number of targets, commands (`holdfwd`, `holdback`, `a`, `x`, `y` as 0 or 1), `var(3)`, a hash of `var(0..59)` and `fvar(0..39)`, number of explods with an id of 0 or more |
+| `P`, one per projectile of P1 and P2 | tick, owner's id, index, projectile id, x, y, x velocity, y velocity, animation, time |
+| `V`, with `-vgvars` | tick, slot, then `i=value` (`var`) or `fi=value` (`fvar`) for the indices asked |
+
+**Observer lines** (headless only), after them:
+
+| Line | Fields |
+|---|---|
+| `G` | the generator's state after the tick, read without drawing |
+| `W`, one per player and helper | id, world x, world y, and the `var`, `fvar`, `sysvar` and `sysfvar` maps, sorted by index |
+| `J`, one per live projectile | player number, projectile id, owner's id |
+| `X`, one per live explod | player number, explod id (-1 when none was given), owner's id, animation |
+| `F` | the global palette effects (`allPalFX`, `bgPalFX`): enabled, time, colour, add, mul |
+| `Z` | the events since the last tick: a sound (`snd`: owner id, `f` prefix, group and number, channel), or a hit-check result (`hit`: attacker id, target id, `char` or `proj` and the projectile id, result). A hit can repeat on later ticks while contact lasts; the `E` lines show whether it landed |
+
+**Numbers.** Floats have 9 significant digits, enough to give back the 32-bit value. World x is exact in `W`.
+In `E`, x relative to the camera plus the camera's x is exact where the camera rests on an integer bound
+[run: probe 7], and not shown exact while it moves.
+
+## What this page does not yet cover
+
+- Inside hit detection: the order of checks between two characters, guard and hit priority, juggling, and what a
+  hit does to both sides. To be read before the runtime's hit resolution, with fixtures.
+- Projectile and explod updates in detail, bindings, and `Pause` (as opposed to `SuperPause`) from inside a match
+  (`oracle/probes/open.md`).
+- The camera's movement.
+- Helpers of type player and `keyctrl` beyond the conditions above.
