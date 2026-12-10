@@ -21,9 +21,18 @@ import (
 
 var (
 	opsTrace   = filepath.Join("..", "..", "oracle", "probes", "traces", "p12-ticks139-169.trace")
-	runtimeSrc = filepath.Join("..", "..", "runtimes", "godot", "vibugen_runtime")
+	runtimeSrc = runtimeFolder()
 	harnessSrc = filepath.Join("..", "..", "runtimes", "godot", "harness")
 )
+
+// runtimeFolder is the runtime the comparison copies: VG_RUNTIME_SRC when set (runtimes/godot/harness/sweep.py runs
+// the comparison on altered copies), else the repository's.
+func runtimeFolder() string {
+	if s := os.Getenv("VG_RUNTIME_SRC"); s != "" {
+		return s
+	}
+	return filepath.Join("..", "..", "runtimes", "godot", "vibugen_runtime")
+}
 
 const seedTick, lastTick = 139, 169
 
