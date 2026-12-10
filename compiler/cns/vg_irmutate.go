@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -216,7 +217,75 @@ func vgIRMutate(irc *ir.Character, pool []string) map[string]*vgIRTally {
 			}
 		}
 	}
+	vgIRMutateCommands(irc.Commands, count)
 	return tally
+}
+
+// vgIRMutateCommands changes one thing a command says at a time (its name, a time or setting, a step's ">" or "|",
+// a step left out, a key's symbol or modifier or charge time) and requires the rebuilt command list to change.
+func vgIRMutateCommands(cs []ir.Command, count func(string, bool)) {
+	build := func() (*CommandList, bool) {
+		low, err := vgLowerCommands(cs)
+		if err != nil {
+			return nil, false
+		}
+		b := &CommandList{Names: map[string]int{}}
+		for _, vc := range low {
+			b.Add(vgBuildCommand(vc))
+		}
+		return b, true
+	}
+	want, ok := build()
+	if !ok {
+		count("command lowering failed", false)
+		return
+	}
+	try := func(kind string, apply, undo func()) {
+		apply()
+		got, ok := build()
+		undo()
+		count(kind, !ok || !reflect.DeepEqual(got.Names, want.Names) || !reflect.DeepEqual(got.Commands, want.Commands))
+	}
+	flip := func(b *bool) (func(), func()) { return func() { *b = !*b }, func() { *b = !*b } }
+	bump := func(v *int32) (func(), func()) { return func() { *v++ }, func() { *v-- } }
+	for ci := range cs {
+		c := &cs[ci]
+		name := c.Name
+		try("command name", func() { c.Name = append(append(ir.Text{}, name...), '_') }, func() { c.Name = name })
+		for _, v := range []*int32{&c.Time, &c.BufferTime, &c.StepTime} {
+			a, u := bump(v)
+			try("command time", a, u)
+		}
+		for _, v := range []*bool{&c.AutoGreater, &c.BufferHitpause, &c.BufferPauseEnd, &c.BufferShared} {
+			a, u := flip(v)
+			try("command setting", a, u)
+		}
+		steps := c.Steps
+		for si := range steps {
+			s := &c.Steps[si]
+			a, u := flip(&s.Greater)
+			try("step >", a, u)
+			a, u = flip(&s.Or)
+			try("step |", a, u)
+			try("step left out", func() { c.Steps = append(append([]ir.CommandStep{}, steps[:si]...), steps[si+1:]...) },
+				func() { c.Steps = steps })
+			for ki := range s.Keys {
+				k := &s.Keys[ki]
+				key := k.Key
+				other := vgCmdKeys[0]
+				if other == key {
+					other = vgCmdKeys[1]
+				}
+				try("key symbol", func() { k.Key = other }, func() { k.Key = key })
+				for kind, v := range map[string]*bool{"key /": &k.Hold, "key ~": &k.Release, "key $": &k.FourWay} {
+					a, u := flip(v)
+					try(kind, a, u)
+				}
+				a, u := bump(&k.Charge)
+				try("key charge", a, u)
+			}
+		}
+	}
 }
 
 func vgPrintIRTally(t map[string]*vgIRTally) (missed int) {

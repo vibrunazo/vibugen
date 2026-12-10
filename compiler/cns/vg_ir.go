@@ -381,7 +381,102 @@ func vgLiftCharacter(ch *vgCharacter) (*ir.Character, error) {
 		}
 		out.States = append(out.States, st)
 	}
+	var err error
+	if out.Commands, err = vgLiftCommands(ch.Commands); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// vgMugenCmdKeys: the keys MUGEN 1.1 documents for a command, the eight directions and six buttons of the command
+// syntax, and s, which its [Remap] names. MUGEN 1.1 documents the command syntax only in the comments of the command
+// file of its sample character; this list is copied from there by hand, and nothing is generated from that file.
+var vgMugenCmdKeys = map[string]bool{
+	"U": true, "D": true, "B": true, "F": true, "UB": true, "UF": true, "DB": true, "DF": true,
+	"a": true, "b": true, "c": true, "x": true, "y": true, "z": true, "s": true,
+}
+
+// vgLiftCommands names each command's keys. A charge time after "/" (MUGEN documents it after "~") and "|" are
+// IKEMEN GO's.
+func vgLiftCommands(cs []vgCommand) ([]ir.Command, error) {
+	var out []ir.Command
+	for _, c := range cs {
+		ic := ir.Command{Name: ir.Text(c.Name), Time: c.Time, BufferTime: c.BufferTime, StepTime: c.StepTime,
+			AutoGreater: c.AutoGreater, BufferHitpause: c.BufferHitpause, BufferPauseEnd: c.BufferPauseEnd,
+			BufferShared: c.BufferShared}
+		for _, s := range c.Steps {
+			is := ir.CommandStep{Greater: s.Greater, Or: s.OrLogic, IkemenOnly: s.OrLogic}
+			for _, k := range s.Keys {
+				if int(k.Key) >= len(vgCmdKeys) {
+					return nil, fmt.Errorf("command %q: key code %d has no symbol", c.Name, k.Key)
+				}
+				name := vgCmdKeys[k.Key]
+				is.Keys = append(is.Keys, ir.CommandKey{Key: name, Hold: k.Slash, Release: k.Tilde, FourWay: k.Dollar,
+					Charge: k.ChargeTime, IkemenOnly: !vgMugenCmdKeys[name] || (k.Slash && !k.Tilde && k.ChargeTime != 0)})
+			}
+			ic.Steps = append(ic.Steps, is)
+		}
+		out = append(out, ic)
+	}
+	return out, nil
+}
+
+// vgLowerCommands writes each command as the IR says it, and the order its steps are evaluated in, which the
+// compiler derives from the steps.
+func vgLowerCommands(cs []ir.Command) ([]vgCommand, error) {
+	code := map[string]byte{}
+	for k, n := range vgCmdKeys {
+		code[n] = byte(k)
+	}
+	var out []vgCommand
+	for _, c := range cs {
+		vc := vgCommand{Name: vgText(c.Name), Time: c.Time, BufferTime: c.BufferTime, StepTime: c.StepTime,
+			AutoGreater: c.AutoGreater, BufferHitpause: c.BufferHitpause, BufferPauseEnd: c.BufferPauseEnd,
+			BufferShared: c.BufferShared}
+		var steps []CommandStep
+		for _, s := range c.Steps {
+			vs := vgCmdStep{Greater: s.Greater, OrLogic: s.Or}
+			var ks []CommandStepKey
+			for _, k := range s.Keys {
+				kc, ok := code[k.Key]
+				if !ok {
+					return nil, fmt.Errorf("command %q: no key %q", c.Name, k.Key)
+				}
+				vs.Keys = append(vs.Keys, vgCmdKey{Key: kc, Slash: k.Hold, Tilde: k.Release, Dollar: k.FourWay, ChargeTime: k.Charge})
+				ks = append(ks, CommandStepKey{key: CommandKey(kc), slash: k.Hold, tilde: k.Release, dollar: k.FourWay, chargetime: k.Charge})
+			}
+			vc.Steps = append(vc.Steps, vs)
+			steps = append(steps, CommandStep{keys: ks, greater: s.Greater, orLogic: s.Or})
+		}
+		vc.LoopOrder = vgLoopOrder(steps)
+		out = append(out, vc)
+	}
+	return out, nil
+}
+
+// vgLoopOrder is the order IKEMEN GO evaluates a command's steps in (ported from Command.ReadCommandSymbols, under
+// IKEMEN GO's MIT licence, LICENCE-IKEMEN-GO.txt): backwards, except that a run of steps each of which goes from a
+// direction to a button runs forwards. The compiler derives it before a MUGEN character's compatibility rewrite,
+// which only spreads a step's "/" to all its keys; IsDirToButton reads "/" only as whether the later step holds any
+// key, which the spread does not change, so the order from the final steps is the same.
+func vgLoopOrder(steps []CommandStep) []int {
+	var order []int
+	for i := len(steps) - 1; i >= 0; {
+		if i > 0 && steps[i-1].IsDirToButton(steps[i]) {
+			start, end := i-1, i
+			for start > 0 && steps[start-1].IsDirToButton(steps[start]) {
+				start--
+			}
+			for j := start; j <= end; j++ {
+				order = append(order, j)
+			}
+			i = start - 1
+		} else {
+			order = append(order, i)
+			i--
+		}
+	}
+	return order
 }
 
 // ---- lowering ----
@@ -684,12 +779,16 @@ func (l *vgLowerer) character(ch *ir.Character) (*vgCharacter, error) {
 		}
 		out.States = append(out.States, vs)
 	}
+	var err error
+	if out.Commands, err = vgLowerCommands(ch.Commands); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
 // vgIRRoundTrip lifts the decoded character to the IR, writes it as JSON and reads it back, lowers that, and compares
 // the result with the compiled bytes, as the decoder's own round trip does. It returns the IR's JSON.
-func vgIRRoundTrip(states map[int32]StateBytecode, pool []string, ch *vgCharacter) ([]byte, *vgLowerStats, []string, int, error) {
+func vgIRRoundTrip(states map[int32]StateBytecode, cl *CommandList, pool []string, ch *vgCharacter) ([]byte, *vgLowerStats, []string, int, error) {
 	lifted, err := vgLiftCharacter(ch)
 	if err != nil {
 		return nil, nil, nil, 0, fmt.Errorf("lift: %w", err)
@@ -708,7 +807,7 @@ func vgIRRoundTrip(states map[int32]StateBytecode, pool []string, ch *vgCharacte
 		return js, l.st, nil, 0, fmt.Errorf("lower: %w", err)
 	}
 	low.StringPool = ch.StringPool
-	diffs, n := vgRoundTrip(states, pool, low)
+	diffs, n := vgRoundTrip(states, cl, pool, low)
 	return js, l.st, diffs, n, nil
 }
 

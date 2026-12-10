@@ -61,3 +61,11 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   version rule here is the WinMUGEN loop bug: with no `ikemenversion` and no `volumescale`, a looping sound plays at
   volume 100 (`docs/version-rules.md`). So a MUGEN 1.1 character that writes `volume` sounds louder or quieter in IKEMEN
   GO than in MUGEN. Read in source, not run; a trace cannot hear it.
+
+## A blank `[Remap]` entry leaves the button as it was
+
+- **Elecbyte** (the command-file documentation in the comments of MUGEN 1.1's sample character, its only place): a
+  `[Remap]` entry left blank makes that button impossible to press.
+- **IKEMEN GO:** the compiler maps a button only when the entry names one (`compiler.go`, the `[Remap]` reading); a
+  blank entry is read as no entry, so the button keeps its own mapping and can be pressed. Run in the cut compiler
+  (`vg_commands_test.go`, `TestMugenCommandRemap`: `c =` leaves `c` as `c`); not run in the engine.

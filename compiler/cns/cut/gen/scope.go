@@ -192,7 +192,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	}
 	write(filepath.Join(repo, "docs", "version-rules.md"), versionMarkdown(rules, others))
 	if md != nil {
-		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags, specs, after)))
+		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags, specs, after, cmdKeys(ct))))
 		if err != nil {
 			panic(err)
 		}

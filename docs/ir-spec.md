@@ -312,7 +312,47 @@ their result. Among them:
 
 The table is the list to port. The runtime reads the record the table names for each rule.
 
-## 10. Read and run
+## 10. Commands
+
+A command is one `[Command]` section of the command file, or of a common command file the configuration names, as
+the compiler leaves it. The IR holds what the engine reads, and nothing it derives:
+
+- **Name.** Commands that share a name are one command with several ways to do it. The IR groups them by name, in the
+  order each name first appears, as the compiler's command list does; the `command` trigger names a command by its
+  text, so the order moves no bytes.
+- **Steps**, each a list of keys pressed together (`+`) or, IKEMEN GO's, any one of them (`|`, `or`), and `>`
+  (`greater`): nothing else pressed or released since the step before. An empty command has no steps. A step can be
+  left without keys by a symbol the compiler tolerated in a MUGEN character (`a,,b`, `a+b|c`, an unknown letter).
+- **Keys**, by the symbol a command writes: the directions `U`, `D`, `B`, `F`, `UB`, `UF`, `DB`, `DF` and the buttons
+  `a`, `b`, `c`, `x`, `y`, `z`, `s`, which MUGEN documents, and IKEMEN GO's own `L`, `R`, `UL`, `UR`, `DL`, `DR`, `N`,
+  `d`, `w`, `m`. The table of symbols is generated from IKEMEN GO's key constants (`vgCmdKeys`). Each key carries
+  `hold` (`/`), `release` (`~`), `four_way` (`$`) and `charge`, the ticks given after `~`, or, IKEMEN GO's, after `/`.
+  The IKEMEN-only keys, `|` and a charge after `/` are marked `ikemen_only`.
+- **Times:** `time`, `buffer.time` (at least 1) and IKEMEN GO's `steptime` (the time, unless written), and IKEMEN GO's
+  settings `autogreater`, `buffer.hitpause`, `buffer.pauseend` and `buffer.shared`. A command that does not write
+  them has the `[Defaults]` section's, or IKEMEN GO's own: 15, 1, the time, and on for all four. The IR does not say
+  which were written: the line patch does not record a command file's keys.
+
+What the compiler has already done, and the IR shows as done:
+
+- a button is the one `[Remap]` maps it to. A blank `[Remap]` entry leaves the button as it was
+  (`docs/ikemen-vs-mugen.md`);
+- with `autogreater` on, a repeated single direction is expanded: `F, F` is `F, >~F, >F`, as MUGEN documents;
+- `$` is dropped from a button;
+- for a MUGEN character, a step's `/` is spread to every key of the step (`/x+y` is `/x+/y`), and a command that only
+  holds keys has `buffer.time` 1, as MUGEN documents.
+
+Not carried: the order the engine evaluates a command's steps in, which lowering derives from the steps as the
+compiler does (backwards, except a run of steps that each go from a direction to a button); and the command list's
+defaults, which nothing but the compiler reads.
+
+**Checks.** The decoder rebuilds IKEMEN GO's command list from its commands and compares it whole with the compiled
+one; the IR's commands are lowered, rebuilt and compared the same way. The mutation check changes one name, time,
+setting, `>`, `|`, step, key symbol, modifier or charge time at a time, and requires the rebuilt list to change.
+`vg_commands_test.go` writes the documented syntax, every key, a `[Remap]`, the tolerated errors and IKEMEN GO's own
+forms in synthetic command files, and requires the IR to give back what was written, in the same syntax.
+
+## 11. Read and run
 
 Run, on stock IKEMEN GO and the headless build:
 - probe 11: the undefined cases, `AnimElem` on a missing element, the redirect before `abs` and `ifelse`;
@@ -329,7 +369,7 @@ Read, not run: everything else in this file, in particular:
 - the old `**` path;
 - every version rule.
 
-## 11. Open
+## 12. Open
 
 - **Scope decisions** that `scope-table.md` lists as open: keys that MUGEN characters write and MUGEN 1.1 does not
   document.

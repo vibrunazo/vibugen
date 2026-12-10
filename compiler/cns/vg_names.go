@@ -8,6 +8,9 @@ type vgTrigName struct {
 	mugen, shared bool
 }
 
+// vgCmdKeys: IKEMEN GO's command key code -> the symbol a command writes for it (its CK_ constant's name).
+var vgCmdKeys = []string{"U", "D", "B", "F", "L", "R", "UB", "UF", "DB", "DF", "UL", "UR", "DL", "DR", "N", "a", "b", "c", "x", "y", "z", "s", "d", "w", "m"}
+
 // vgTrigNames: opcode -> the trigger it lifts to (ir-spec.md section 5).
 var vgTrigNames = map[string]vgTrigName{
 	"abs":                           {"Abs", "", true, false},

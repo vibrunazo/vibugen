@@ -16,6 +16,47 @@ type Character struct {
 	MugenVersion  [2]uint16 `json:"mugenversion"`
 	IkemenVersion [3]uint16 `json:"ikemenversion"`
 	States        []State   `json:"states"`
+	// The [Command] sections of the command file and of the configuration's common command files, grouped by name in
+	// the order each name first appears, as the compiler's command list holds them.
+	Commands []Command `json:"commands"`
+}
+
+// Command is one [Command] section as the compiler leaves it: its times after the [Defaults], its buttons after the
+// [Remap], its repeated directions expanded and, for a MUGEN character, IKEMEN GO's compatibility rewrite applied
+// (ir-spec.md section 10). Commands that share a name are one command with several ways to do it.
+type Command struct {
+	Name Text `json:"name"`
+	// None for an empty command
+	Steps      []CommandStep `json:"steps,omitempty"`
+	Time       int32         `json:"time"`
+	BufferTime int32         `json:"buffer.time"`
+	// IKEMEN GO's own settings; a command that does not write them has the [Defaults]' or IKEMEN GO's
+	StepTime       int32 `json:"steptime"`
+	AutoGreater    bool  `json:"autogreater"`
+	BufferHitpause bool  `json:"buffer.hitpause"`
+	BufferPauseEnd bool  `json:"buffer.pauseend"`
+	BufferShared   bool  `json:"buffer.shared"`
+}
+
+// CommandStep is one comma-separated part of a command: keys pressed together ("+"), or any one of them ("|", IKEMEN
+// GO's). A step can be left without keys by a symbol the compiler tolerated.
+type CommandStep struct {
+	Keys       []CommandKey `json:"keys,omitempty"`
+	Greater    bool         `json:"greater,omitempty"` // ">": nothing else pressed or released since the step before
+	Or         bool         `json:"or,omitempty"`
+	IkemenOnly bool         `json:"ikemen_only,omitempty"`
+}
+
+// CommandKey is one symbol of a step: a direction (U, D, B, F, UB, UF, DB, DF) or a button (a, b, c, x, y, z, s), or
+// one of IKEMEN GO's own (L, R, UL, UR, DL, DR, N; d, w, m).
+type CommandKey struct {
+	Key     string `json:"key"`
+	Hold    bool   `json:"hold,omitempty"`     // "/"
+	Release bool   `json:"release,omitempty"`  // "~"
+	FourWay bool   `json:"four_way,omitempty"` // "$"
+	// The ticks a key must be held before it is released: "~30a". IKEMEN GO also reads a time after "/".
+	Charge     int32 `json:"charge,omitempty"`
+	IkemenOnly bool  `json:"ikemen_only,omitempty"`
 }
 
 // State is one [Statedef] and its controllers.

@@ -411,6 +411,53 @@ func vgDecodeCommands(cl *CommandList) ([]vgCommand, error) {
 	return out, nil
 }
 
+// vgBuildCommand writes a decoded command back as IKEMEN GO's Command, as the compiler leaves it.
+func vgBuildCommand(vc vgCommand) Command {
+	c := Command{name: string(vc.Name), maxtime: vc.Time, maxbuftime: vc.BufferTime, maxsteptime: vc.StepTime,
+		autogreater: vc.AutoGreater, buffer_hitpause: vc.BufferHitpause, buffer_pauseend: vc.BufferPauseEnd,
+		buffer_shared: vc.BufferShared, loopOrder: vc.LoopOrder}
+	for _, s := range vc.Steps {
+		cs := CommandStep{greater: s.Greater, orLogic: s.OrLogic}
+		for _, k := range s.Keys {
+			cs.keys = append(cs.keys, CommandStepKey{key: CommandKey(k.Key), slash: k.Slash, tilde: k.Tilde, dollar: k.Dollar, chargetime: k.ChargeTime})
+		}
+		c.steps = append(c.steps, cs)
+	}
+	// an empty command returns before its trackers are made
+	if c.steps != nil {
+		c.completed, c.stepTimers = make([]bool, len(c.steps)), make([]int32, len(c.steps))
+	}
+	return c
+}
+
+// vgRoundTripCommands rebuilds the command list from the decoded commands, grouped by name as the compiler groups
+// them, and compares it whole with the compiled one.
+func vgRoundTripCommands(cl *CommandList, cmds []vgCommand) (diffs []string) {
+	b := &CommandList{Names: map[string]int{}}
+	for _, vc := range cmds {
+		b.Add(vgBuildCommand(vc))
+	}
+	if !reflect.DeepEqual(b.Names, cl.Names) {
+		diffs = append(diffs, fmt.Sprintf("commands: names %v, compiled %v", b.Names, cl.Names))
+	}
+	if len(b.Commands) != len(cl.Commands) {
+		return append(diffs, fmt.Sprintf("commands: %d names, compiled %d", len(b.Commands), len(cl.Commands)))
+	}
+	for i := range cl.Commands {
+		if len(b.Commands[i]) != len(cl.Commands[i]) {
+			diffs = append(diffs, fmt.Sprintf("command %d: %d ways, compiled %d", i, len(b.Commands[i]), len(cl.Commands[i])))
+			continue
+		}
+		for j := range cl.Commands[i] {
+			if !reflect.DeepEqual(b.Commands[i][j], cl.Commands[i][j]) {
+				diffs = append(diffs, fmt.Sprintf("command %q (way %d): %+v, compiled %+v", cl.Commands[i][j].name, j,
+					b.Commands[i][j], cl.Commands[i][j]))
+			}
+		}
+	}
+	return diffs
+}
+
 // vgDecodeStates reads every compiled state, in state number order.
 func vgDecodeStates(states map[int32]StateBytecode, pool []string, st *vgStats) ([]vgState, error) {
 	var nos []int
@@ -433,9 +480,10 @@ func vgDecodeStates(states map[int32]StateBytecode, pool []string, st *vgStats) 
 
 // vgRoundTrip encodes the decoded form again and compares it with what IKEMEN GO compiled: each state's
 // fields, its statedef's parameter list, and each block's fields, trigger and parameter list, byte for
-// byte. It returns the differences and how many bytes were compared.
-func vgRoundTrip(states map[int32]StateBytecode, pool []string, ch *vgCharacter) (diffs []string, compared int) {
+// byte; and the command list, rebuilt whole. It returns the differences and how many bytes were compared.
+func vgRoundTrip(states map[int32]StateBytecode, cl *CommandList, pool []string, ch *vgCharacter) (diffs []string, compared int) {
 	diffs, compared = vgSamePool(pool, ch)
+	diffs = append(diffs, vgRoundTripCommands(cl, ch.Commands)...)
 	seen := map[int32]bool{}
 	for k := range ch.States {
 		s := &ch.States[k]
