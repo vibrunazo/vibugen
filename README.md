@@ -15,7 +15,7 @@ There is no compiler yet. What is here:
 | Path | What |
 |---|---|
 | [docs/vibugen-initial-plan.md](docs/vibugen-initial-plan.md) | The architecture and implementation plan |
-| [docs/vibugen-initial-plan-reviews.md](docs/vibugen-initial-plan-reviews.md) | The record of the plan's reviews by several AI models; the review files are beside it |
+| [docs/vibugen-initial-plan-reviews.md](docs/vibugen-initial-plan-reviews.md) | The record of the plan's reviews by several AI models; the reviews themselves are in the git history |
 | [spikes/s0](spikes/s0/README.md) | An experiment showing that IKEMEN GO's own character compiler can run on its own, with no window or GPU |
 | [chars/bola-v1.1](chars/bola-v1.1) | A MUGEN character by this project's author, used as a test case |
 

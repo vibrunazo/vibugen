@@ -4,9 +4,11 @@ This file is the history of `docs/vibugen-initial-plan.md`: what each round of r
 and why. It is not needed to carry out the plan. Section numbers such as 6.3 refer to the plan; D1 to D5 are the
 decisions of its section 13; M0 to M6 are the milestones of its section 11.
 
-The review files in `docs/` are overwritten by each round. Round one reviewed the plan at commit `a0313e5`. Round
-one's review files, this record and the revised plan (v0.2) went into git together in the commit after it, so
-round one's texts stay readable there once a later round overwrites the files. In section 1, the tables of 1.1 to 1.9 cite the plan as reviewed; 1.11 cites it as revised, where
+The review files themselves are not kept in the working tree. They were removed on 2026-12-10 so that nobody
+takes them for current instructions, and they are in git. Round one's nine reviews are at commit `b33ba7e`, which
+reviewed the plan at `a0313e5`. Round two's seven are at commit `294b93a`, which reviewed the plan at `5174aba`;
+the Carbon and Neon files there still hold round one's text. Read one with
+`git show 294b93a:docs/claude-opus-5.5-review.md`. A new round writes its review files into `docs/` again. In section 1, the tables of 1.1 to 1.9 cite the plan as reviewed; 1.11 cites it as revised, where
 section 13 holds D1 to D9.
 
 ---
@@ -17,7 +19,7 @@ section 13 holds D1 to D9.
 recommendations on the language and on decision 3 (1.10). The tables of 1.3 to 1.9 are kept as they were proposed;
 1.11 says where each went in the plan and which rows the answers changed.
 
-Nine reviews of the plan at commit `a0313e5` are in `docs/`:
+Nine reviews of the plan at commit `a0313e5` were written to `docs/` (now in git: see the top of this file):
 
 | Review | From | Note |
 |---|---|---|
