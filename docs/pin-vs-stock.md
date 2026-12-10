@@ -36,6 +36,21 @@ header. Their inputs press no opposing directions, and the replay's buttons reac
 `ButtonAssist` was pinned too. So `ButtonAssist` and `SOCDResolution` made no difference there, and how they
 treat replay input in general was not probed.
 
+## Command line (`oracle/run.sh`)
+
+| Flag | Why |
+|---|---|
+| `-windowed`, `-nojoy` | No full screen, no joystick: only the replay drives the players |
+| `-nosound` | See below |
+| `-p1`, `-p2`, `-p1.color 1`, `-p2.color 2`, `-s` | The match: the characters, their palettes (below), vibugen's stage |
+
+**`-nosound`.** IKEMEN GO's `main.lua` sets the master volume to 0 for it, and `Char.playSound` returns before a
+character's sound reaches the mixer (char.go 6409), so in a pinned run no character's sound plays. The oracle says
+which PlaySnd ran and with what parameters (the headless observer's `Z snd` events, whose hook comes before that
+return), and nothing about what was heard. It changes nothing else a trace shows: with sound on (`VG_SOUND=1`) probes 1,
+4 and 21 on the headless build gave the same `T`, `E`, `P`, `V`, `G` and `Z` lines, the generator's stream included, as
+with `-nosound` [run]. The pin keeps `-nosound`; the `freqmul` audio test (probe 21) is the one run made with sound on.
+
 ## Files
 
 Every file the pinned run loads is one of three kinds. Only the first is in this repository:

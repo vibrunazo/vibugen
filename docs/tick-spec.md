@@ -174,6 +174,10 @@ In the probes' Bola against Bola matches every draw is a Bola draw: four per Bol
 reaches time 2. The engine's own sites were not reached. `getRandom()` in Lua draws and returns the new state.
 [run: probe 5] Spike S2's observer reads the state without drawing. [run: S2]
 
+**Sound does not draw.** Probes 1, 4 and 21 on the headless build give the same generator states (`G` lines) with
+sound on as with the pin's `-nosound`, Bola's 30 sounds in probe 4 included [run]. The pin runs with `-nosound`
+(`docs/pin-vs-stock.md`).
+
 ## 9. The trace
 
 One file per run, written by `oracle/driver/trace.lua`; the headless build adds the observer's lines.
