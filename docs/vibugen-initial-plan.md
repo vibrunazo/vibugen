@@ -429,7 +429,7 @@ res://
 │   ├── VibugenWorld.tscn             # The world node a level instances once (7.4)
 │   ├── LICENCE-IKEMEN-GO.txt         # The runtime is ported from IKEMEN GO's source; its MIT notice ships with every game
 │   ├── core/...
-│   ├── controllers/...
+│   ├── controllers/...               # One script per controller type; a character loads only the ones it uses (7.4)
 │   ├── collision/...
 │   ├── rendering/palette_palfx.gdshader
 │   ├── audio/...
@@ -489,6 +489,7 @@ Bola (CharacterBody2D)  [script: bola.gd -> VibugenCharacter]
 5. **Runtime versions.** Each character records the runtime version it was generated for. `compile` refuses to replace a runtime that existing characters do not match, and offers to re-emit them.
 6. `vibugen init-godot` stays optional. It can add a `VibugenWorld` to a scene for the user. It never edits `project.godot`.
 7. **`--runtime-mode bundled` is deferred past Milestone 4.** Two copies of the runtime in one project are two worlds and two sets of script classes, so their characters could not interact. If it returns, it is documented as "this character is alone in its world".
+8. **A character loads only the controllers it uses.** Each controller type is its own script in `controllers/`. The compiler knows which types a character's states and its common states call, and writes that list into the character. The character loads exactly those scripts when it enters the scene, not on first use, so nothing is loaded in the middle of a match. Of the 89 controller types, Bola uses 58, `kfm` 44 and `apelao` 32. The runtime stays one shared folder, and the core (tick, hit resolution, command matcher, expression rules) is always loaded. How Godot loads and caches scripts is inferred here, and the saving in load time is measured in Milestone 1a.
 
 **How big the runtime is.** What has to be carried over from IKEMEN GO for MUGEN-format characters, counted in its source at v1.0.0:
 
@@ -642,7 +643,7 @@ The stored fighting traces are rerun as part of every gate from Milestone 2 on, 
 ### Milestone 1 — Vertical Slice in Four Gated Steps (Fighting Profile)
 `kfm` with the common states uses 46 of the 89 controller types and every engine system, so this milestone is most of the runtime. It is split so that a failure can be placed. Each step has its own traces, stored and run in CI for the project's own character and Bola, and run locally for `kfm`.
 
-- **1a. Expressions, the state runner and the command matcher**, on a synthetic character with no opponent. This step also builds the asset pipeline (atlas and palette-bank baker with emitted `.import` files, `palette_palfx.gdshader`), the IR, the Godot backend emitting a scene, resources and static state functions, the world-owned tick, and the first version of the project's own character (sprites and sounds licensed for shipped games). It runs the benchmark of 7.2 against a budget stated before measuring, and the golden-image test, whose reference is an IKEMEN GO screenshot and not Godot's own render.
+- **1a. Expressions, the state runner and the command matcher**, on a synthetic character with no opponent. This step also builds the asset pipeline (atlas and palette-bank baker with emitted `.import` files, `palette_palfx.gdshader`), the IR, the Godot backend emitting a scene, resources and static state functions, the world-owned tick, and the first version of the project's own character (sprites and sounds licensed for shipped games). It runs the benchmark of 7.2 against a budget stated before measuring, measures script load time with a character loading only the controllers it uses (7.4), and the golden-image test, whose reference is an IKEMEN GO screenshot and not Godot's own render.
 - **1b. Movement, the camera and bounds, round flow.** The camera, the stage values the oracle's stage sets, and the round state machine are ported as numbers and logic only, with no backgrounds. The engine's constants are read. The first common states are written: stand, walk, jump, land.
 - **1c. Hit resolution, guard and get-hit.** `HitDef`, guard, the get-hit and lie-down common states, the first FightFX pack, and the ours-against-stock comparison for those states (6.3).
 - **1d. Targets, throws, pauses and effects.** `TargetBind`/`TargetState`, `SuperPause`/`Pause`, `Explod`, `AfterImage`, `PalFX`; then `kfm` against `kfm` and `kfm` against `kfm720`.

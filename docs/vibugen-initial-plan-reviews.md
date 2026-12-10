@@ -618,4 +618,8 @@ Settled by this session while folding, each a proposal the user can change:
 - **An unknown controller type** now ends the compile and `--permissive` is gone, because IKEMEN GO has no behaviour for it. A use outside goal 2's scope fails the compile unless a flag turns it into a node that raises; the flag has no name yet.
 - **A scenario starts at round start** on both sides (6.3). Fable argued for it; it replaces round one's "a normalised point".
 - **The `Cond` note for `ikemen-vs-mugen.md`** stays, on IKEMEN GO's own source comment.
+- **Added on 2026-12-10 at the user's request, after the fold:** a character loads only the controller scripts it
+  uses (7.4 item 8, Milestone 1a). The user asked whether the whole runtime is needed by every character; the
+  benchmark characters use 32 to 66 of the 89 controller types. No review raised it. How Godot loads scripts is
+  inferred, and the saving is measured in Milestone 1a.
 - **Not folded, left as open rows in 13:** whether `system.zss` stays, the two disputed readings, the cap on `RemapPal`, AfterImage's evaluator.
