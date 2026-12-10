@@ -56,7 +56,11 @@ fi
 PIN="$( { echo "states ${VG_STATES-stock}"; echo "engine $(sha256sum "$RUN/$ENGINE" | cut -c1-64)"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
   cd "$REPO" && find chars/bola-v1.1 ${VG_CHARS:-} -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-16 )"
 
-( cd "$HERE/driver" && go run ./replay -out "$OUT/$NAME.replay" "$INPUT" )
+# the replay tool reports the seed it wrote: the trace's header carries it (-vgseed)
+WROTE="$( cd "$HERE/driver" && go run ./replay -out "$OUT/$NAME.replay" "$INPUT" )"
+echo "$WROTE"
+SEED="$(echo "$WROTE" | sed -n 's/.*: seed \(-\{0,1\}[0-9][0-9]*\), .*/\1/p')"
+[ -n "$SEED" ] || { echo "the replay tool did not report a seed" >&2; exit 1; }
 cp "$OUT/$NAME.replay" "$RUN/vibugen/"
 
 cd "$RUN"
@@ -65,7 +69,7 @@ NOSOUND=-nosound
 [ -n "${VG_SOUND:-}" ] && NOSOUND=
 timeout 120 "$ENGINE" -config vibugen/config.ini -windowed $NOSOUND -nojoy \
   -p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -p1.color 1 -p2.color 2 -s stages/vibugen-oracle.def \
-  -vgreplay "vibugen/$NAME.replay" -vgtrace "vibugen/$NAME.trace" -vgpin "$PIN" "$@" > "$OUT/$NAME.stdout" 2> "$OUT/$NAME.stderr"
+  -vgreplay "vibugen/$NAME.replay" -vgtrace "vibugen/$NAME.trace" -vgpin "$PIN" -vgseed "$SEED" "$@" > "$OUT/$NAME.stdout" 2> "$OUT/$NAME.stderr"
 code=$?
 [ "$code" = 124 ] && echo "IKEMEN GO did not exit within 120 s and was stopped" >&2
 set -e

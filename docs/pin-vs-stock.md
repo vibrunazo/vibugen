@@ -80,8 +80,10 @@ Every file the pinned run loads is one of three kinds. Only the first is in this
 
 `run.sh` refuses a release folder that differs from the manifest in any file.
 
-A hash over all of it (the manifest, `oracle/config/`, the tracer and Bola's files) is written into the second line
-of every trace as `# pin <hash>`.
+A hash over all of it (the manifest, `oracle/config/`, the tracer and Bola's files) is written into the header of
+every trace as `# pin <hash>`, and the run's seed beside it as `# seed <n>` (from the replay tool, through `run.sh`'s
+`-vgseed`). The seed line changed the tracer, and so the pin: probe 1 on stock gave `4334a7440728deed` before it and
+`3f6945ad66a08a9d` after, with the same `T`, `E`, `P` and `V` lines.
 
 ## What the pin does not yet replace
 

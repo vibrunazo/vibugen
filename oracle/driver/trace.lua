@@ -103,6 +103,7 @@ function vgTrace()
 			out:write('# per tick; the same three on later ticks may be one hit still in contact; whether it landed shows in the E lines\n')
 		end
 		out:write('# pin ' .. (getCommandLineValue('-vgpin') or 'none') .. '\n')
+		out:write('# seed ' .. (getCommandLineValue('-vgseed') or 'none') .. '\n')
 	end
 	local tick = roundTime()
 	out:write(table.concat({'T', tick, getFrameCount(), roundState(), roundNo(), gameTime(),

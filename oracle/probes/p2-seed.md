@@ -59,3 +59,15 @@ What the trace cannot yet carry is the generator's state itself: that needs the 
 
 One mistake along the way: the first prediction file used 0-based draw indices where `vgrng -draws` counts from 1.
 The self-check (the fitted draws must reproduce the seed-12345 run) caught it before the seed-54321 run.
+
+## The seed in the trace's header (run 2026-12-10, stock and headless)
+
+The gate asks that the trace carry the seed. `run.sh` now passes the seed the replay tool reports, and the tracer
+writes it as `# seed <n>` under the pin. Rerun under the pin (`rerun-pin.md`: the second seed is 54328 there):
+
+- Seed 12345, twice on stock: identical in full, header included (`# seed 12345`). On stock and on the headless
+  build, every `T`, `E`, `P` and `V` line is the stored `traces/p1.trace`'s.
+- Seed 54328, on stock and headless: `# seed 54328` in the header; both players' `var(3)` match
+  `p2-predicted-pin.txt` on all 179 ticks, and on the headless build so does the generator's state (`G`). `var(3)`
+  differs from the seed-12345 run's on 179 of 180 ticks.
+

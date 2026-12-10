@@ -1,7 +1,10 @@
 # Stored traces
 
-Made by the headless build (spike S2) under the final pin (pin hash `fc47d8cdc277393b`), with vibugen's stage, and
-Bola or the synthetic fixture `fx` only. Each one's stock-visible lines were checked against a stock run of the same scenario (`oracle/README.md`).
+Made by the headless build (spike S2) under the final pin (pin hash `5e5504a906064bba`; `211daec473d7a0af` for
+`p11.trace`, whose pin covers `fx`'s files), with vibugen's stage, and Bola or the synthetic fixture `fx` only. Each
+header carries the run's seed. Rerun on 2026-12-10 when the tracer began writing the seed: against the traces stored
+before (pin `fc47d8cdc277393b`), every `T`, `E`, `P`, `V`, `G`, `W`, `X` and `F` line was identical; the differences
+were the observer's later additions only (`L` lines, `freqmul` on `Z` sound lines, the state fields of `J` lines). Each one's stock-visible lines were checked against a stock run of the same scenario (`oracle/README.md`).
 
 | Trace | Input | Flags |
 |---|---|---|

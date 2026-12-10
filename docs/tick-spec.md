@@ -182,8 +182,9 @@ sound on as with the pin's `-nosound`, Bola's 30 sounds in probe 4 included [run
 
 One file per run, written by `oracle/driver/trace.lua`; the headless build adds the observer's lines.
 
-**Header lines**, starting with `#`: the format, the variable hash's range, the pin hash (`# pin <16 hex>`), and,
-headless only, the observer's line kinds and how hit repeats show.
+**Header lines**, starting with `#`: the format, the variable hash's range, the pin hash (`# pin <16 hex>`), the
+run's seed (`# seed <int32>`, the one the replay carries, which `run.sh` takes from the replay tool), and, headless
+only, the observer's line kinds and how hit repeats show.
 
 **Stock-visible lines**, once per tick, in this order:
 
