@@ -18,6 +18,18 @@ so the pinned file holds only what the pin sets.
 | `[Config]` | `AfterImageMax`, `ExplodMax`, `HelperMax`, `ProjectileMax` | 512, 512, 56, 256 | the same | The engine's caps, which the Godot runtime must share |
 | `[Config]` | `System` | `external/script/main.lua` | `vibugen/entry.lua` | Opens the replay, then runs IKEMEN GO's own `main.lua` unchanged |
 | `[Common]` | `Lua1` | (none) | `vgTrace()` | The tracer; the stock `Lua = loop()` stays |
+| `[Common]` | `States` | nine ZSS files | `data/system.zss` | See below |
+
+**The common states.** Stock loads nine of IKEMEN GO's ZSS files into every character. The pin loads only
+`system.zss`: its Turns life recovery is MUGEN's behaviour, which a character's `Life` reads (read, probe 6). The
+other eight, which the pin turns off, are:
+- `dizzy.zss` and `guardbreak.zss`, whose states the engine enters only with the Dizzy and GuardBreak options on
+  (both off by stock);
+- `action.zss` (life bar messages) and `score.zss` (IKEMEN GO's score), which only show on screen;
+- `training.zss`, `tag.zss` and `demo.zss`, which act only in their modes;
+- `functions.zss`, called only by the others.
+Run: a throw (probe 6), a long blocked string and a long combo (probe 9) gave identical traces under the stock nine
+and under `system.zss` alone. A user who turns Dizzy or GuardBreak on in their own install will see differences.
 
 Run: probes 1 and 3, repeated with the first three settings pinned, gave the same traces line for line, except the
 header. Their inputs press no opposing directions, and the replay's buttons reached the tick they were on before
@@ -58,8 +70,8 @@ of every trace as `# pin <hash>`.
 
 ## What the pin does not yet replace
 
-- **Common states:** the stock `[Common] States` list, `system.zss` included (whether it can go is probe 6), and
-  IKEMEN GO's `common1.cns.zss`. The plan's own common states (7.2) do not exist yet.
+- **Common states:** IKEMEN GO's `system.zss` and `common1.cns.zss`. The plan's own common states (7.2) do not exist
+  yet.
 - **FightFX and sounds:** the release's. The plan's own pack needs the SFF and SND writer.
 - **The motif and fight screen:** the release's `data/ikemen1/` and `data/fight.def`.
 

@@ -30,6 +30,11 @@ Each runs twice: under the pin, and with `VG_STATES` set to the stock list of ni
 
 Any difference is something the pin turns off, and goes into `docs/pin-vs-stock.md`.
 
-## Result
+## Result (run 2026-12-10)
 
-Not run yet.
+**Held: both scenarios gave identical traces under the two lists**, apart from the pin line. Under the pin, P2
+guarded 8 punches in the blocked string and took 9 hits in the combo, as in the exploration runs.
+
+So with probes 6 and 9, the eight files the pin leaves out changed nothing a trace sees in a throw, a blocked string
+or a combo. Their behaviour needs IKEMEN GO's own options (Dizzy, GuardBreak) or modes (training, tag, demo), or it
+only shows on screen (life bar messages, score). `docs/pin-vs-stock.md` lists them as what the pin turns off.
