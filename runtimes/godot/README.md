@@ -16,7 +16,7 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `harness/runner.gd`, `harness/value_adapter.gd` | Run a port on the oracle's cases in headless Godot and write its results in the oracle's format |
 | `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|math]` |
 | `harness/mathcheck.gd` | Godot's math functions and the ported Go sine and cosine against Go's, on the 10 million arguments `oracle -math` writes |
-| `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take |
+| `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
 
 Go (cgo off) and Godot 4.7 (`godot` on `PATH`, or `GODOT`) run them.
 
