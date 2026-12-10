@@ -66,8 +66,8 @@ builds the rest.
   line by line.
 - **The repository is public.** No absolute local paths, no names, no e-mail addresses, in files or in commit
   messages. Commit with the identity this repository is already configured with.
-- **Git.** Work on `main`, with no step branches: this is a solo project with one coding session at a time. Commit
-  small and often, and only when the tests pass. Never push: the orchestrator pushes `main` up to the commit it
+- **Git.** Work on `master`, with no step branches: this is a solo project with one coding session at a time. Commit
+  small and often, and only when the tests pass. Never push: the orchestrator pushes `master` up to the commit it
   has reviewed, after each stop, which the owner has approved as a standing rule. Never rewrite a commit; fix
   forward.
 - **Cost.** Run cheap numeric checks first and read large files only where a check points. Search IKEMEN GO's two
