@@ -42,6 +42,25 @@ whether or not the frame runs a tick. Each changed run is the base run plus one 
 
 The base run, repeated, is identical to itself.
 
-## Result
+## Result (run 2026-12-10)
 
-Not run yet.
+**All four held, and the repeated base run was identical to the first.** The first trace line that differs from the
+base run:
+
+| Run | First difference | Field |
+|---|---|---|
+| a | tick 360, P2 | `cmds` `00000` to `00100` (`a`) |
+| b | tick 383, P2 | `cmds` `00000` to `00100` |
+| c | tick 390, P1 | `cmds` `00000` to `00100` |
+| d | none | the whole trace is identical to the base run |
+
+So, for this pinned set-up:
+- **Through a SuperPause and a hit, record k is the input of tick k**, as in probe 1. A character held by a
+  SuperPause still sees its commands on the tick they arrive.
+- **In the KO slowdown, the engine reads a record every frame.** A tick uses the record of the frame it runs in:
+  its frame counter minus 2.
+- **A record read in a frame that runs no tick is lost.** To press something during the slowdown, a replay writer
+  must put it on a frame that runs a tick. That needs the frame-to-tick map, which the trace's `T` lines give.
+
+What this probe does not cover: a hitpause of the attacker. The kamehameha's `pausetime = 0,10` gives P1 no
+hitpause, so only the defender's shake was crossed. A Pause (as opposed to a SuperPause) is not covered either.
