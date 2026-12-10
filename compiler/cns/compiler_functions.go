@@ -2814,6 +2814,7 @@ func (c *CharCompiler) varSetSub(is IniSection, sc *StateControllerBase, scType 
 		}
 
 		data := is[name]
+		vgOldKey := vgReadKey(name)
 
 		sc.add(varSet_index, sc.beToExp(index))
 		sc.add(varSet_varType, sc.iToExp(varType))
@@ -2823,6 +2824,7 @@ func (c *CharCompiler) varSetSub(is IniSection, sc *StateControllerBase, scType 
 			return err
 		}
 
+		vgCurKey = vgOldKey
 		delete(is, name)
 		handled = true
 	}

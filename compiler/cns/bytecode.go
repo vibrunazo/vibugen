@@ -1693,8 +1693,10 @@ type CallFunction struct {
 func (cf CallFunction) Run(c *Char, _ []int32) (changeState bool) { panic("s0: cut") }
 
 type StateBlock struct {
-	vgFile string
-	vgLine int
+	vgFile   string
+	vgLine   int
+	vgKeys   []vgKeyLine
+	vgParams []vgParamSrc
 	// Basic block fields
 	persistent          int32
 	persistentIndex     int32
@@ -1766,6 +1768,7 @@ func (StateControllerBase) i64ToExp(i ...int64) (exp []BytecodeExp) {
 }
 
 func (scb *StateControllerBase) add(paramID byte, exp []BytecodeExp) {
+	vgRecordParam(paramID)
 	*scb = append(*scb, paramID, byte(len(exp)))
 	for _, e := range exp {
 		l := int32(len(e))
@@ -3881,14 +3884,16 @@ func (sc mapReset) Run(c *Char, _ []int32) bool { panic("s0: cut") }
 
 // StateDef data struct
 type StateBytecode struct {
-	stateType StateType
-	moveType  MoveType
-	physics   StateType
-	playerNo  int
-	stateDef  stateDef
-	block     StateBlock
-	ctrlsps   []int32
-	numVars   int32
+	vgDefKeys   []vgKeyLine
+	vgDefParams []vgParamSrc
+	stateType   StateType
+	moveType    MoveType
+	physics     StateType
+	playerNo    int
+	stateDef    stateDef
+	block       StateBlock
+	ctrlsps     []int32
+	numVars     int32
 }
 
 // StateDef bytecode creation function

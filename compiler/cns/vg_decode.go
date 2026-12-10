@@ -67,6 +67,8 @@ type vgState struct {
 	// How many persist counters the state has (IKEMEN GO's ctrlsps); each controller indexes one.
 	Counters int       `json:"persist_counters"`
 	Def      []vgParam `json:"statedef"`
+	// The key lines of the [Statedef] section, in source order.
+	DefSource []vgSrcLine `json:"statedef_source,omitempty"`
 	// The block that holds the state's controllers.
 	Block       vgBlock  `json:"block"`
 	Controllers []vgCtrl `json:"controllers"`
@@ -81,6 +83,8 @@ type vgCtrl struct {
 	File   string    `json:"file"`
 	Line   int       `json:"line"`
 	Params []vgParam `json:"params"`
+	// The key lines of the section, triggers included, in source order.
+	Source []vgSrcLine `json:"source,omitempty"`
 }
 
 // vgParam is one stored parameter, in the order IKEMEN GO stores and runs them.
@@ -88,6 +92,44 @@ type vgParam struct {
 	ID     byte      `json:"id"`
 	Name   string    `json:"name"`
 	Values []vgValue `json:"values"`
+	// The key it was read from, and that key's line: written in the source. Empty for a value the compiler stores
+	// itself.
+	Key  string `json:"key,omitempty"`
+	Line int    `json:"line,omitempty"`
+}
+
+// vgSrcLine is one key line of a section.
+type vgSrcLine struct {
+	Key  string `json:"key"`
+	Line int    `json:"line"`
+	Text vgText `json:"text"`
+	// Kept is false for a repeated key (IKEMEN GO keeps the first). Read is false for a key no reader looked up: an
+	// unknown parameter, or one of the keys every section has (type, persistent, ignorehitpause, triggers).
+	Kept bool `json:"kept"`
+	Read bool `json:"read"`
+}
+
+// vgAttach gives each stored parameter the key it was read from. The compiler recorded one entry per parameter it
+// stored, in the same order: any other count or id is an error.
+func vgAttach(ps []vgParam, srcs []vgParamSrc, keys []vgKeyLine) ([]vgSrcLine, error) {
+	if len(srcs) != len(ps) {
+		return nil, fmt.Errorf("%d parameters stored and %d recorded", len(ps), len(srcs))
+	}
+	line := map[string]int{}
+	var out []vgSrcLine
+	for _, k := range keys {
+		out = append(out, vgSrcLine{Key: k.name, Line: k.line, Text: vgText(k.text), Kept: k.kept, Read: k.read})
+		if k.kept && line[k.name] == 0 {
+			line[k.name] = k.line
+		}
+	}
+	for i := range ps {
+		if srcs[i].id != ps[i].ID {
+			return nil, fmt.Errorf("parameter %d: id %d stored, %d recorded", i, ps[i].ID, srcs[i].id)
+		}
+		ps[i].Key, ps[i].Line = srcs[i].key, line[srcs[i].key]
+	}
+	return out, nil
 }
 
 // vgValue is an expression, or raw text for the parameters IKEMEN GO stores as text.
@@ -251,7 +293,8 @@ func vgZeroExcept(v interface{}, known ...string) error {
 	return nil
 }
 
-var vgBlockFields = []string{"persistent", "persistentIndex", "ignorehitpause", "ctrlsIgnorehitpause", "trigger", "ctrls", "vgFile", "vgLine"}
+var vgBlockFields = []string{"persistent", "persistentIndex", "ignorehitpause", "ctrlsIgnorehitpause", "trigger", "ctrls",
+	"vgFile", "vgLine", "vgKeys", "vgParams"}
 
 func vgDecodeBlock(bl *StateBlock, pool []string, st *vgStats) (vgBlock, error) {
 	if err := vgZeroExcept(*bl, vgBlockFields...); err != nil {
@@ -275,7 +318,8 @@ func vgDecodeBlock(bl *StateBlock, pool []string, st *vgStats) (vgBlock, error) 
 func vgDecodeState(no int32, sb *StateBytecode, pool []string, st *vgStats) (vgState, error) {
 	s := vgState{No: no, StateType: int32(sb.stateType), MoveType: int32(sb.moveType), Physics: int32(sb.physics),
 		PlayerNo: sb.playerNo, NumVars: sb.numVars, Counters: len(sb.ctrlsps)}
-	if err := vgZeroExcept(*sb, "stateType", "moveType", "physics", "playerNo", "stateDef", "block", "ctrlsps", "numVars"); err != nil {
+	if err := vgZeroExcept(*sb, "stateType", "moveType", "physics", "playerNo", "stateDef", "block", "ctrlsps", "numVars",
+		"vgDefKeys", "vgDefParams"); err != nil {
 		return s, err
 	}
 	for _, x := range sb.ctrlsps {
@@ -287,6 +331,9 @@ func vgDecodeState(no int32, sb *StateBytecode, pool []string, st *vgStats) (vgS
 	var err error
 	if s.Def, err = vgDecodeParams("stateDef", def, pool, st); err != nil {
 		return s, err
+	}
+	if s.DefSource, err = vgAttach(s.Def, sb.vgDefParams, sb.vgDefKeys); err != nil {
+		return s, fmt.Errorf("statedef: %w", err)
 	}
 	if s.Block, err = vgDecodeBlock(&sb.block, pool, st); err != nil {
 		return s, err
@@ -316,6 +363,9 @@ func vgDecodeState(no int32, sb *StateBytecode, pool []string, st *vgStats) (vgS
 			}
 		default:
 			return s, fmt.Errorf("controller %d: a block holding %d controllers", k, len(bl.ctrls))
+		}
+		if c.Source, err = vgAttach(c.Params, bl.vgParams, bl.vgKeys); err != nil {
+			return s, fmt.Errorf("controller %d (%s:%d): %w", k, c.File, c.Line, err)
 		}
 		used[c.PersistentIndex]++
 		s.Controllers = append(s.Controllers, c)

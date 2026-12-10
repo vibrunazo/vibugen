@@ -151,17 +151,47 @@ func vgListing(ch *vgCharacter) string {
 					sb.WriteString(" " + v.Expr.String())
 				}
 			}
+			if p.Key != "" {
+				fmt.Fprintf(&sb, "  ; %s, line %d", p.Key, p.Line)
+			} else {
+				sb.WriteString("  ; stored by the compiler")
+			}
 			sb.WriteString("\n")
+		}
+	}
+	// the source's trigger lines, and its keys that were repeated or that nothing read
+	source := func(indent string, src []vgSrcLine) {
+		var trig, rep, unread []string
+		for _, k := range src {
+			at := fmt.Sprintf("%s (line %d)", k.Key, k.Line)
+			switch {
+			case strings.HasPrefix(k.Key, "trigger"):
+				trig = append(trig, at)
+			case !k.Kept:
+				rep = append(rep, at)
+			case !k.Read && k.Key != "type" && k.Key != "persistent" && k.Key != "ignorehitpause":
+				unread = append(unread, at)
+			}
+		}
+		for _, l := range []struct {
+			what  string
+			lines []string
+		}{{"trigger lines", trig}, {"repeated, not kept", rep}, {"not read", unread}} {
+			if len(l.lines) > 0 {
+				sb.WriteString(indent + "; " + l.what + ": " + strings.Join(l.lines, ", ") + "\n")
+			}
 		}
 	}
 	for _, s := range ch.States {
 		fmt.Fprintf(&sb, "[Statedef %d] statetype=%d movetype=%d physics=%d counters=%d ignorehitpause=%d\n",
 			s.No, s.StateType, s.MoveType, s.Physics, s.Counters, s.Block.IgnoreHitPause)
 		params("  ", s.Def)
+		source("  ", s.DefSource)
 		for _, c := range s.Controllers {
 			fmt.Fprintf(&sb, "  [%s] %s:%d index=%d persistent=%d ignorehitpause=%d/%v\n",
 				c.Type, c.File, c.Line, c.PersistentIndex, c.Persistent, c.IgnoreHitPause, c.CtrlsIgnoreHitPause)
 			sb.WriteString("    trigger = " + c.Trigger.String() + "\n")
+			source("    ", c.Source)
 			params("    ", c.Params)
 		}
 	}

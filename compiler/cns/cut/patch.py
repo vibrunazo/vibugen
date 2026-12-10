@@ -1,4 +1,4 @@
-"""The three edits made to IKEMEN GO's source before it is cut down. Each must match exactly once.
+"""The edits made to IKEMEN GO's source before it is cut down. Each must match exactly once.
 
   patch.py <work>/src
 """
@@ -34,10 +34,48 @@ def body(s, signature, new_body):
 
 
 # 1. Every controller remembers the file and line of its [State ...] header.
-edit('bytecode.go', lambda s: once(s, 'type StateBlock struct {\n',
-                                   'type StateBlock struct {\n\tvgFile string\n\tvgLine int\n'))
-edit('compiler.go', lambda s: first(s, 'c.block = newStateBlock()\n',
-                                    'c.block = newStateBlock()\n\t\t\tc.block.vgFile, c.block.vgLine = c.currentFile, c.i\n'))
+# 3. ... and every key line of its section, and the key each stored parameter was read from (vg_source.go); a state
+#    does the same for its [Statedef] section.
+def bytecode_source(s):
+    s = once(s, 'type StateBlock struct {\n',
+             'type StateBlock struct {\n\tvgFile   string\n\tvgLine   int\n\tvgKeys   []vgKeyLine\n\tvgParams []vgParamSrc\n')
+    s = once(s, 'type StateBytecode struct {\n',
+             'type StateBytecode struct {\n\tvgDefKeys   []vgKeyLine\n\tvgDefParams []vgParamSrc\n')
+    s = once(s, 'func (scb *StateControllerBase) add(paramID byte, exp []BytecodeExp) {\n',
+             'func (scb *StateControllerBase) add(paramID byte, exp []BytecodeExp) {\n\tvgRecordParam(paramID)\n')
+    return s
+
+
+def compiler_source(s):
+    s = first(s, 'c.block = newStateBlock()\n',
+              'c.block = newStateBlock()\n\t\t\tc.block.vgFile, c.block.vgLine = c.currentFile, c.i\n'
+              '\t\t\tvgSink(&c.block.vgKeys, &c.block.vgParams)\n')
+    s = once(s, '\t\t// Parse the statedef properties\n\t\tis, err := c.parseSection(nil)\n',
+             '\t\t// Parse the statedef properties\n\t\tvar vgDK []vgKeyLine\n\t\tvar vgDP []vgParamSrc\n'
+             '\t\tvgSink(&vgDK, &vgDP)\n\t\tis, err := c.parseSection(nil)\n')
+    s = once(s, '\t\tif err := c.stateDef(is, sbc); err != nil {\n\t\t\treturn errmes(err)\n\t\t}\n',
+             '\t\tif err := c.stateDef(is, sbc); err != nil {\n\t\t\treturn errmes(err)\n\t\t}\n'
+             '\t\tsbc.vgDefKeys, sbc.vgDefParams = vgDK, vgDP\n\t\tvgSink(nil, nil)\n')
+    s = once(s, '\t\t_, _, isTrigger := parseTriggerNumber(name)\n',
+             '\t\t_, _, isTrigger := parseTriggerNumber(name)\n\t\tvgRecordKey(is, name, data, c.i+1, isTrigger)\n')
+    s = once(s, '\tdata, ok := is[name]\n\tif ok {\n\t\tif err := f(data); err != nil {\n',
+             '\tdata, ok := is[name]\n\tif ok {\n\t\tvgOld := vgReadKey(name)\n\t\terr := f(data)\n'
+             '\t\tvgCurKey = vgOld\n\t\tif err != nil {\n')
+    return s
+
+
+# VarSet's var(n) = value syntax reads its key straight from the section, not through stateParam
+def varset_source(s):
+    s = once(s, '\t\tdata := is[name]\n\n\t\tsc.add(varSet_index, sc.beToExp(index))\n',
+             '\t\tdata := is[name]\n\t\tvgOldKey := vgReadKey(name)\n\n\t\tsc.add(varSet_index, sc.beToExp(index))\n')
+    s = once(s, '\t\tdelete(is, name)\n\t\thandled = true\n',
+             '\t\tvgCurKey = vgOldKey\n\t\tdelete(is, name)\n\t\thandled = true\n')
+    return s
+
+
+edit('bytecode.go', bytecode_source)
+edit('compiler.go', compiler_source)
+edit('compiler_functions.go', varset_source)
 
 
 # 2. Decoded sprite pixels stay on the sprite instead of going to a GPU texture.
@@ -53,4 +91,4 @@ def sprites(s):
 
 
 edit('image.go', sprites)
-print('patched: StateBlock file and line, Sprite pixels')
+print('patched: StateBlock file and line, source lines, Sprite pixels')

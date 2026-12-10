@@ -26,9 +26,11 @@ bash compiler/cns/cut/cut.sh <IKEMEN GO source at v1.0.0> <scratch folder>
 ```
 
 It needs Go on `PATH` and Python 3, and rewrites every non-`vg_` file here, `vg_optable.go` and
-`LICENCE-IKEMEN-GO.txt`. The same source gives the same bytes. `patch.py` makes three edits before the cut: a
-controller remembers the file and line of its `[State]` header, decoded sprite pixels stay in memory, and a linked
-sprite shares its target's pixels. A newer IKEMEN GO means cutting again and reviewing what changed.
+`LICENCE-IKEMEN-GO.txt`. The same source gives the same bytes. `patch.py` edits IKEMEN GO's source before the cut:
+- a controller remembers the file and line of its `[State]` header;
+- a controller, and a state for its `[Statedef]`, records every key line of its section, and the key each stored
+  parameter was read from (`vg_source.go`);
+- decoded sprite pixels stay in memory, and a linked sprite shares its target's pixels. A newer IKEMEN GO means cutting again and reviewing what changed.
 
 The same generator writes the specification tables of Milestone 0 step 3c: `docs/controller-schema.md` with its JSON
 `compiler/ir/schema/controllers.json`, and `docs/scope-table.md`, which also reads the names in MUGEN 1.1's
@@ -64,10 +66,16 @@ It always runs the round trip and exits non-zero on any difference. `-out` write
 
 Everything IKEMEN GO stores for a CNS character's states, in its order:
 
-- **States:** state type, move type, physics, the number of persist counters, the statedef's parameters.
+- **States:** state type, move type, physics, the number of persist counters, the statedef's parameters and its key
+  lines.
 - **Controllers:** each `[State]` section is IKEMEN GO's `StateBlock` holding one controller, or none for
   `type = null`. The decoder keeps both kinds, with persistent, the persistent index, ignorehitpause, the trigger, the
   file and line, and the parameters as an ordered list. A parameter that IKEMEN GO stores as text stays as raw bytes.
+- **Source lines:** each key line of the section in source order (key, line, text), with whether IKEMEN GO kept it (it
+  keeps the first of a repeated key) and whether a reader looked it up (an unknown parameter is not). Each stored
+  parameter names the key it was read from and that key's line, so a parameter with no key was stored by the compiler
+  itself: the bit the IR needs for a parameter written or not. Records and stored parameters must match one for one,
+  by id, or the decode fails.
 - **Expressions** are trees that keep IKEMEN GO's opcode names. The shapes the lifter builds from several opcodes
   (`and_then`, `or_else`, `cond`, `jsf8`, `rdreset`, `pop`, `jmp`, `run`, `nordrun`) are described on `vgNode` in
   `vg_lift.go`. A tree stores no lengths and no jump distances, only each jump's form, so encoding it computes them

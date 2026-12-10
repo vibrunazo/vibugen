@@ -5989,6 +5989,7 @@ func (c *CharCompiler) parseSection(sctrl func(name, data string) error) (IniSec
 
 		// Check if this line is a trigger
 		_, _, isTrigger := parseTriggerNumber(name)
+		vgRecordKey(is, name, data, c.i+1, isTrigger)
 
 		// Reject empty triggers
 		if isTrigger && len(data) == 0 {
@@ -6057,7 +6058,10 @@ func (c *CharCompiler) stateSec(is IniSection, f func() error) error {
 func (c *CharCompiler) stateParam(is IniSection, name string, mandatory bool, f func(string) error) error {
 	data, ok := is[name]
 	if ok {
-		if err := f(data); err != nil {
+		vgOld := vgReadKey(name)
+		err := f(data)
+		vgCurKey = vgOld
+		if err != nil {
 			return Error(data + "\n" + name + ": " + err.Error())
 		}
 		delete(is, name)
@@ -6794,6 +6798,9 @@ func (c *CharCompiler) stateCompileCNS(states map[int32]StateBytecode, filename,
 
 		c.i++
 		// Parse the statedef properties
+		var vgDK []vgKeyLine
+		var vgDP []vgParamSrc
+		vgSink(&vgDK, &vgDP)
 		is, err := c.parseSection(nil)
 		if err != nil {
 			return errmes(err)
@@ -6806,6 +6813,8 @@ func (c *CharCompiler) stateCompileCNS(states map[int32]StateBytecode, filename,
 		if err := c.stateDef(is, sbc); err != nil {
 			return errmes(err)
 		}
+		sbc.vgDefKeys, sbc.vgDefParams = vgDK, vgDP
+		vgSink(nil, nil)
 		sctrl_index_counter := 0
 		// Continue looping through state file lines to define the current state
 		for c.i++; c.i < len(c.lines); c.i++ {
@@ -6825,6 +6834,7 @@ func (c *CharCompiler) stateCompileCNS(states map[int32]StateBytecode, filename,
 			// Create this sctrl and get its properties
 			c.block = newStateBlock()
 			c.block.vgFile, c.block.vgLine = c.currentFile, c.i
+			vgSink(&c.block.vgKeys, &c.block.vgParams)
 			sc := newStateControllerBase()
 
 			var scf scFunc
