@@ -84,6 +84,34 @@ My prediction is **A**, from the run loop. The controls should read: own `abs(ve
 
 Both engines should agree: the headless trace's `V` lines equal stock's.
 
-## Result
+## Result (run 2026-12-10, headless build and stock, identical)
 
-Not run yet.
+The fixture loaded with no sprite file and entered state 1000 on tick 140. Read on tick 160, the same for P1 and P2
+except where noted. Stock's `T`, `E`, `P` and `V` lines equal the headless run's.
+
+**Every prediction held.**
+
+| Expression | `v`, `!v` | Reading |
+|---|---|---|
+| `enemy(1), life + 1` | 1, 0 | undefined read as 0, plus 1 |
+| `enemy(1), life = [0,10]` | 0, 0 | undefined |
+| `!(enemy(1), life)` | 0, 0 | undefined |
+| `enemy(1), life = 0` | 1, 0 | **true**: IKEMEN GO differs from Elecbyte's rule, where it is false |
+| control `enemy(0), life + 1` | 1001, 0 | as expected |
+| `AnimElem = 5, =` / `!=` / `<` / `>` / `<=` / `>=` `0` | 0, 0 for all six | **all undefined**: the comparison is skipped |
+
+**The redirect: reading A, the caller.** P1, moving at 3, reads `enemy, abs(vel x)` = 3 and
+`enemy, ifelse(1, vel x, 0)` = 3. P2, moving at 1, reads 1 and 1. The controls read as expected: own `abs(vel x)` 3
+and 1, `enemy, vel x` 1 and 3, own `ifelse` 3 and 1. So for the functions IKEMEN GO compiles with `rdreset`, the
+redirect does not reach the function's operands, which are evaluated in the caller.
+
+**One control did not come out as I wrote:** `AnimElem = 2, >= 0` alternates 11 ticks true and 9 false, not 10 and
+10. Element 2's time stays 0 or more on one more tick than its 10 ticks: around the loop back to element 1, as the
+animation steps before the states run. This is not one of the disputed readings, and was not looked into further.
+The runtime's `AnimElemTime` has to match it, and a fixture of its own belongs in step 4.
+
+What follows for the IR (step 3c):
+- An `AnimElem` comparison on a missing element is undefined, not false. The undefined guard is a node kind.
+- `!`, range checks and `abs` keep undefined. Arithmetic and `=` read it as 0.
+- A redirect before `abs` or `ifelse` reads the caller.
+These are run, for these cases.

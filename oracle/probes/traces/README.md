@@ -1,7 +1,7 @@
 # Stored traces
 
-Made by the headless build (spike S2) under the final pin (pin hash `fc47d8cdc277393b`), with vibugen's stage and
-Bola only. Each one's stock-visible lines were checked against a stock run of the same scenario (`oracle/README.md`).
+Made by the headless build (spike S2) under the final pin (pin hash `fc47d8cdc277393b`), with vibugen's stage, and
+Bola or the synthetic fixture `fx` only. Each one's stock-visible lines were checked against a stock run of the same scenario (`oracle/README.md`).
 
 | Trace | Input | Flags |
 |---|---|---|
@@ -9,6 +9,7 @@ Bola only. Each one's stock-visible lines were checked against a stock run of th
 | `p4-entities.trace` | `p4-entities.input` | `-p1.power 3000 -p2.life 1` |
 | `p7-edge.trace` | `p7-edge.input` | |
 | `p8-base.trace` | `p8-base.input` | |
+| `p11.trace` | `p11.input` | `VG_CHARS=tests/synthetic-fixtures/fx`, `-p1 fx/fx.def -p2 fx/fx.def -vgvars 10,...,46,f30,...,f34` (the list in `p11-disputed.md`) |
 
 They are examples of the format, not goldens. Probes 1 to 5 first ran on the release's stage, before the pin had one
 of its own; `rerun-pin.md` reruns every probe under the final pin.
