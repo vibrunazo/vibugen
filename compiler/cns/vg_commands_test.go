@@ -124,10 +124,10 @@ func vgCompileCommands(t *testing.T, name, head string, cases []vgCmdCase) []ir.
 	}
 	var own []ir.Command
 	for _, c := range irc.Commands {
-		if string(c.Name) == "vg common" {
-			if !strings.HasSuffix(c.File, "data/common.cmd") || c.Line != 3 || c.Origin != "configuration" ||
-				fmt.Sprint(source(c)) != fmt.Sprint([]keyAt{{"name", 4}, {"command", 5}, {"time", 6}}) {
-				t.Errorf("the configuration's command: %s line %d, %s, keys %v", c.File, c.Line, c.Origin, source(c))
+		if c.Origin == "configuration" {
+			if string(c.Name) == "vg common" && (!strings.HasSuffix(c.File, "data/common.cmd") || c.Line != 3 ||
+				fmt.Sprint(source(c)) != fmt.Sprint([]keyAt{{"name", 4}, {"command", 5}, {"time", 6}})) {
+				t.Errorf("the configuration's command: %s line %d, keys %v", c.File, c.Line, source(c))
 			}
 			continue
 		}

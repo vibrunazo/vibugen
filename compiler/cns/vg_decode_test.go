@@ -209,8 +209,8 @@ func TestFixtureRT(t *testing.T) {
 			t.Errorf("mutation %q never applied", kind)
 		}
 	}
-	// the fixture's command, then the one of the configuration's common command file
-	if cs := r.Character.Commands; len(cs) != 2 || string(cs[1].Name) != "vg common" {
+	// the fixture's command, then the three of the configuration's common command file
+	if cs := r.Character.Commands; len(cs) != 4 || string(cs[1].Name) != "vg common" {
 		t.Errorf("%d commands", len(cs))
 	}
 	s := vgStateOf(t, r.Character, 200)

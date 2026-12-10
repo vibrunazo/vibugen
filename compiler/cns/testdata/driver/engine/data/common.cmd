@@ -4,3 +4,14 @@
 name = "vg common"
 command = /F
 time = 1
+
+; blank, as the release defines these names: they then exist for the command trigger (probe 15)
+[Command]
+name = "recovery"
+command =
+time = 1
+
+[Command]
+name = "menu"
+command =
+time = 1
