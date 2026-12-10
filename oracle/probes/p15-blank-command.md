@@ -35,6 +35,17 @@ So a blank definition never matches, and adds nothing to the other:
 3. Both: `var(57)` (`menu`, blank only) 0 throughout.
 4. Everything probe 14 checks still holds (`p14-check.py` on this trace): the reads added here change nothing else.
 
-## Result
+## Result (run 2026-12-10, stock IKEMEN GO v1.0.0, pin `df699ddbe518b4cf`)
 
-To be written after the run.
+**All four held.** P1's `recovery` is true on tick 15 only, and its count is 1 from tick 15; P2's never; `menu` never,
+for either, over ticks 0 to 119. `p14-check.py` on this trace: 27 checks, none failed.
+
+So a blank definition never matches. Of the 18 commands `data/common.cmd` adds, 16 are blank: all 12 that share a name
+with a character's command (`recovery`, `holdfwd`, `holdback`, `holdup`, `holddown`, `x`, `y`, `z`, `a`, `b`, `c`,
+`start`) and `d`, `w`, `m`, `menu`. They change no command a character defines. Only `TagShiftBack` (on `d`) and
+`TagShiftFwd` (on `w`) have keys, IKEMEN GO's own, under names a MUGEN character does not use.
+
+What the blank ones do change is what compiles: the compiler refuses a `command` trigger naming a command that does
+not exist ("Command doesn't exist"), and under the pin these 16 names always exist. A character that reads
+`command = "holdfwd"` without defining it compiles under the pin, and the trigger is always false. Read in
+compiler.go, not run here.
