@@ -36,3 +36,18 @@ and `P` lines.
 So the winner of two throws on one tick is the generator's: the first getter in the collision order (P1 here) wins
 when the draw gives 0, which for a compiled character means the draw has to be made at this point of the collision
 pass, in this order, for the same character to win.
+
+## The other outcome: written before its run
+
+`p26b.input` is the same with seed 100000, whose first draw is 1680700000, 2^30 or more, so `Rand(0, 1)` gives 1.
+
+5. **Tick 140, 1 draw**, and P2's throw lands: P1, checked first, is hittable by P2's throw. Then P2 is checked
+   against P1's throw: P2 has P1 as a target of its HitDef, so `hittableByChar` returns at once, without a draw, and
+   `hitResultCheck` refuses P1's throw because P1 has been hit (`p1stateno` with the attacker hit). On tick 140 P2 is
+   in 281 and P1 in 282, move type H. No other draw: `G` reads 100000 through 139.
+
+`python oracle/probes/draw-count.py <out>/p26b.trace 100000 140:1`.
+
+## The other outcome: result
+
+To be written after the run.
