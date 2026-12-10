@@ -27,6 +27,14 @@ buffering): record k is the input of tick k throughout, because no frame here ru
 
 The base run, repeated, is identical to itself.
 
-## Result
+## Result (run 2026-12-10)
 
-Not run yet.
+**All three held, and the repeated base run was identical to the first.** Each run first differs from the base run
+on the predicted tick, in the `a` bit of the predicted player's `cmds`:
+- a: tick 353, P1, `00000` to `00100`;
+- b: tick 351, P2, `10000` to `10100` (P2 is still holding forward);
+- c: tick 362, P1, `00000` to `00100`.
+
+With probe 3, a changed input lands on its own tick through a SuperPause, a defender's hit shake, an attacker's own
+hitpause and the KO slowdown (where a tick uses the record of its own frame). The base trace is committed as
+`traces/p8-base.trace`.
