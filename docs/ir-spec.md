@@ -138,7 +138,24 @@ an enum, among MUGEN's triggers; PrevStateType, PrevMoveType, Physics, HitByAttr
 HitDefVar's `hitflag` and `guardflag`, and IsAsserted's two among IKEMEN GO's) and ProjVar's three literals. The IR
 names an immediate in the trigger's `Flags`, and a literal last argument as a *Flags* node; IsAsserted takes no `Arg`
 (it was given the first flag word of its switch), and lowering tells its character and match opcodes apart by which
-spec holds the flags. *Run:* over the twelve characters 1,284 trigger flags are named and none is left packed, the
+spec holds the flags; gen fails if a name is in two specs one trigger name covers, or in two specs one parameter's
+reader fills (AssertSpecial's `flag` and `flag_g`, all 76 names).
+
+What a trigger's *Flags* mean, as IKEMEN GO's run code tests them (*read*: `bytecode.go`, `char.go`):
+
+| Trigger (opcode) | True when |
+|---|---|
+| StateType, P2StateType (`statetype`); PrevStateType, Physics | the state type (or the previous one, or the physics) equals the one letter: an enum test on one member |
+| MoveType, P2MoveType (`movetype`); PrevMoveType | the move type equals the one letter (`moveType == imm << 15`) |
+| HitDefAttr (`hitdefattr`) | the move type is A, and the current HitDef's `attr`, masked by the flags, keeps at least one state-type member (S, C, A) *and* at least one attack member (NA ... HP): not any one member of the list |
+| ReversalDefAttr; GetHitVar(attr) | the same two-part test, on the ReversalDef's `reversal.attr`, or on the attr of the hit received |
+| HitByAttr | the character can be hit by those attributes, by its HitBy and NotHitBy slots |
+| TeamMode (`teammode`) | the team mode equals the one value (an enum; with no team side, Single) |
+| IsAsserted | the one flag is asserted, a character flag or a match flag |
+| GetHitVar(guardflag); HitDefVar(hitflag), HitDefVar(guardflag) | the flags share at least one member with the stored ones |
+| ProjVar(attr, hitflag, guardflag) | as ProjVar compares its literal (IKEMEN GO's, outside the scope) |
+
+*Run:* over the twelve characters 1,284 trigger flags are named and none is left packed, the
 round trip has zero differences and zero reads of the provenance, and changing one trigger flag's name changes the
 bytes every time (1,284 of 1,284). `TestMugenTrigFlagValues` writes every value MUGEN documents for StateType,
 P2StateType, MoveType, P2MoveType, HitDefAttr and TeamMode as a trigger and checks that it comes back as its name (29
@@ -227,6 +244,7 @@ The IR's own kinds. Provenance names IKEMEN GO's opcodes and the lifter's shapes
 | *CallerArgs* | expression | `nordrun` | Under a redirect: a trigger's arguments, or the right side of `:=`, are evaluated in the caller |
 | *UndefinedGuard* | value, comparison | `jsf8` | If the value is undefined, the comparison is skipped and the result is undefined (`AnimElem` on an element that does not exist) |
 | *Flags* | `Flags`, the names | a packed flag value | A parameter value a reader packs from flags: `attr = S, NA` is *Flags* `S`, `NA`; `animtype = Light` is `Light`; an empty `reversal.attr` is *Flags* with none. The names are IKEMEN GO's constants without their prefix (`ST_S` is `S`, `RA_Light` is `Light`): an enum's value by its one constant, a set's by its one-bit members, never by a spelling (`attr = SCA, AT` is `S`, `C`, `A`, `NT`, `ST`, `HT`). Lowering packs them again |
+| *Flags*, form `~` | the names | a packed flag value, complemented | Only as ProjVar's literal last argument, where `!=` compiles the complement of the flags written (`^flags`). The names are the set as written, not its complement; the form says the value is its complement. ProjVar is IKEMEN GO's, outside the scope, so no backend reads it: the form keeps the IR lossless |
 | *Hole* | | the lifter's `_` | Inside an *UndefinedGuard*'s comparison: the value it tested |
 | *Discard* | x, y | the lifter's `pop` | x is evaluated and its value dropped, then y (a trigger line that is constant false) |
 

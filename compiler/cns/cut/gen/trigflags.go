@@ -413,6 +413,25 @@ func trigFlags(s *source, ct *constTable, specs map[string]*flagSpec) []*trigFla
 	return out
 }
 
+// checkSharedTrigFlags fails when two trigger flag opcodes that lift to one name and argument (IsAsserted's character
+// and match flags) share a flag name: lowering picks the opcode by which spec holds the name.
+func checkSharedTrigFlags(names map[string]trigName, tfs []*trigFlag) {
+	by := map[string][]string{}
+	specs := map[string]*flagSpec{}
+	for _, tf := range tfs {
+		specs[tf.Op] = tf.Spec
+		if n, ok := names[tf.Op]; ok {
+			by[n.Name+"("+n.Arg] = append(by[n.Name+"("+n.Arg], tf.Op)
+		}
+	}
+	for k, ops := range by {
+		if len(ops) > 1 {
+			sort.Strings(ops)
+			disjointNames("trigger "+k+")", ops, func(op string) *flagSpec { return specs[op] })
+		}
+	}
+}
+
 func caseTexts(cc *ast.CaseClause) []string {
 	var text []string
 	for _, e := range cc.List {

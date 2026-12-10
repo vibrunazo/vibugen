@@ -456,6 +456,7 @@ func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map
 		byKey[t.Where[strings.LastIndex(t.Where, " ")+1:]] = t
 	}
 	out := map[string]*flagSpec{}
+	filled := map[string][]string{} // a parameter -> the specs its reader fills
 	for _, c := range ctrls {
 		for i, p := range c.Params {
 			if len(p.Flags) == 0 {
@@ -476,6 +477,9 @@ func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map
 				}
 			}
 			for _, st := range stores {
+				if k := c.Key + "." + p.Name; !contains(filled[k], st.ID) {
+					filled[k] = append(filled[k], st.ID)
+				}
 				sp := out[st.ID]
 				if sp == nil {
 					sp = &flagSpec{Index: st.Index}
@@ -513,7 +517,27 @@ func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map
 		sort.Slice(sp.Consts, func(i, j int) bool { return sp.Consts[i].Name < sp.Consts[j].Name })
 		classify(ct, id, sp)
 	}
+	// one reader filling two specs (AssertSpecial's flag and flag_g) must not give a name to both: the name would not
+	// say which parameter the value is stored in
+	for k, ids := range filled {
+		sort.Strings(ids)
+		disjointNames("parameter "+k, ids, func(id string) *flagSpec { return out[id] })
+	}
 	return out
+}
+
+// disjointNames fails when two of the specs share a flag name.
+func disjointNames(what string, ids []string, spec func(string) *flagSpec) {
+	in := map[string]string{}
+	for _, id := range ids {
+		for _, c := range spec(id).Consts {
+			n := strings.ToLower(flagName(c.Name))
+			if o, ok := in[n]; ok && o != id {
+				panic(fmt.Sprintf("%s: the flag name %s is in both %s and %s", what, flagName(c.Name), o, id))
+			}
+			in[n] = id
+		}
+	}
 }
 
 // classify makes a spec a set or an enum by how IKEMEN GO declares its constants, takes a set's union constants out of

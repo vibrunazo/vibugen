@@ -234,6 +234,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	if mugenDir != "" {
 		md = readMugen(mugenDir)
 		splitAssertSpecial(md, specs)
+		checkSharedTrigFlags(nameOpcodes(toks, md, tflags), tflags) // before anything is written
 	}
 
 	// the controller schema, as JSON and as Markdown
