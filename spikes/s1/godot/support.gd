@@ -233,3 +233,56 @@ static func f32_hex(f: float) -> String:
 
 static func f32_from_hex(h: String) -> float:
 	return f32_from_bits(h.hex_to_int())
+
+
+# ---- what the translator's output calls (spikes/s1/translate) ----
+
+# x << n for Go's sized ints: 0 once n reaches the width (the caller wraps the result).
+static func shl(x: int, n: int, width: int) -> int:
+	if n >= width:
+		return 0
+	return x << n
+
+
+# x >> n: past the width Go gives the sign (or 0 for an unsigned value, held non-negative).
+static func shr(x: int, n: int, width: int) -> int:
+	return x >> mini(n, 63)
+
+
+# x >> n for a uint64 held in an int.
+static func lsr64(x: int, n: int) -> int:
+	return _lsr(x, n)
+
+
+# int64(f) as Go compiles it on amd64 (CVTTSD2SQ): MinInt64 for NaN or a value outside int64.
+static func i64_of(f: float) -> int:
+	if is_nan(f) or f >= 9223372036854775808.0 or f < -9223372036854775808.0:
+		return -9223372036854775807 - 1
+	return int(f)
+
+
+static func i16(x: int) -> int:
+	return ((x + 0x8000) & 0xFFFF) - 0x8000
+
+
+static func i8(x: int) -> int:
+	return ((x + 0x80) & 0xFF) - 0x80
+
+
+# math.Asin and math.Acos: NaN outside [-1, 1], where Godot's clamp the argument.
+static func go_asin(x: float) -> float:
+	return asin(x) if absf(x) <= 1.0 else GO_NAN
+
+
+static func go_acos(x: float) -> float:
+	return acos(x) if absf(x) <= 1.0 else GO_NAN
+
+
+# Where the translator refused a construct: the output says so where it is reached.
+static func refused(what: String) -> Variant:
+	push_error("refused by the translator: " + what)
+	return null
+
+
+static func go_panic(v: Variant) -> void:
+	push_error("panic: " + str(v))

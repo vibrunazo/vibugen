@@ -1,0 +1,3 @@
+# Translated by spikes/s1/translate (do not edit: change the translator) from IKEMEN GO v1.0.0's src/bytecode.go,
+# src/common.go and src/char.go, as copied into spikes/s1/oracle, and from the oracle's stubs. A port of IKEMEN GO's
+# code: under IKEMEN GO's MIT licence (spikes/s1/LICENCE-IKEMEN-GO.txt).

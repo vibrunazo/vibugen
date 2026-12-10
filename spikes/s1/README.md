@@ -22,8 +22,12 @@ two on correctness (bit for bit against IKEMEN GO's own code), review, upkeep an
 | `oracle/main.go` | Writes seeded cases and the results IKEMEN GO's code gives for them; compares a port's results, bit for bit |
 | `godot/support.gd` | Go's int32 and float32 arithmetic in GDScript, written once and shared by both ports; and Go's `math.Sin` and `math.Cos`, ported |
 | `godot/hand/` | The hand port, and its adapter for the runner |
+| `translate/` | The translator (below); `translate/header.txt` heads every file it writes |
+| `godot/machine/ikemen.gd` | The translator's output for the subsystem, never edited by hand; `godot/machine/adapter.gd` is harness |
+| `port-map.md` | Each translated function and its Go source span, written by the translator |
+| `godot/bench.gd` | The cost benchmark: machine, hand, and plain GDScript numbers |
 | `godot/runner.gd` | Reads the cases, runs one port, writes its results in the oracle's format, times the run |
-| `run.sh` | All of it: `spikes/s1/run.sh <work folder> hand` |
+| `run.sh` | All of it: `spikes/s1/run.sh <work folder> hand` (or `machine`) |
 
 The cases: 811,700 for the operators (every pair of a table of 47 edge values, int, float, bool, none and undefined,
 for each operator; 20,000 seeded random cases each; for `pow` both bit orders; the same value on both sides of every
@@ -82,3 +86,27 @@ family and copy cases.** By cause:
 After the fixes (five functions and `i32_of`; Go's sine and cosine added to the support file): **0 of 811,638 and 0
 of 12,000**. Left out: 62 cases on which IKEMEN GO's own code panics (`div` of a none-typed value by a float
 between -1 and 1: the int path truncates the divisor to 0); GDScript reports a division by zero on them.
+
+### The translator
+
+```bash
+cd spikes/s1/translate && go build -o translate .
+./translate -dir ../oracle -files ikemen_ops.go,ikemen_family.go,stubs.go -out ../godot/machine/ikemen.gd \
+  -header header.txt -portmap ../port-map.md [-report report.md]
+./translate -dir <a package> -funcs T.M,F,... -out <file.gd> -report report.md    # a selection, for the counts
+```
+
+Its rules are in the comment at the head of `translate/main.go`: a struct is an inner class and every function a
+static function of the module (`T_M` for a method); Go's copies are made where Go makes them, except where they cannot
+be told apart; sized ints wrap and float32 rounds after each operation; Go's `math` maps onto Godot's where the two
+agree and onto `support.gd` where they do not; every nested binary expression is parenthesised; what it cannot
+translate exactly it refuses, by construct and line. The same input gives the same bytes.
+
+### Day 2: the machine port, and the rest
+
+The result, with every number, is `docs/spike-s1.md`. In short: the machine port matched every case on its first run,
+with no edit to its output; run on day 1's first-run support file, it reproduces the hand port's 96,567 mismatches
+exactly, so every first-run error was in the boundary between Go and Godot, written once. Two upstream edits changed 7
+lines of the output, in the two functions edited. As first measured it cost 2.01 times the hand port; two general rules
+brought that to 1.18. The unchanged translator on all 147 controller `Run` methods: 48 translate with no refusal, and
+90 of the other 99 are refused only for closures assigning to a local or for embedded struct fields.
