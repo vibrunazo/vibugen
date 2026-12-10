@@ -73,6 +73,34 @@ from two hooks `patch.py` adds).
    So `G` should be 1683198519, 73248040 and 1352033326, the states after those draws in `oracle/driver/rng`'s
    port.
 
-## Result, criterion 3
+## Result, criterion 3 (run 2026-12-10)
 
-Not run yet.
+**Both expectations held, and the observer reports all five things stock Lua cannot.**
+
+1. With the observer on, probe 1's and probe 4's `T`, `E`, `P` and `V` lines still equal stock's.
+2. `G` on ticks 0, 1 and 2 of probe 1 was 1683198519, 73248040 and 1352033326, exactly the predicted states. The
+   generator's state is read from `sys.randseed`, with no draw, and it sits where `draws.md` puts it.
+
+On probe 4 (the Flash, then the kamehameha that KOs P2), the observer saw:
+- **events:** 30 sounds, with group, number, the `f` prefix for FightFX and channel. It also saw 48 non-zero
+  results of `hitResultCheck`, with attacker, target and projectile id: the Flash's projectile 1210 on tick 337,
+  and the kamehameha's 7000 on ticks 460 and 461. These are results of the engine's hit checks, which can run more
+  than once for one hit; telling hits apart is the next step if the runtime needs it.
+- **live ids:** projectiles 1210 and 7000, and every explod with id, owner and animation. Among them is IKEMEN GO's
+  dust (id -1, animation 120), which no trigger and no stock Lua call could count (probe 6).
+- **all variables:** each player's and helper's `var`, `fvar`, `sysvar` and `sysfvar` maps, whatever their indices
+  (Bola's fall inside the 0 to 59 the stock trace hashes; a character's need not).
+- **palette effects:** `allPalFX` and `bgPalFX`. The SuperPause's flash shows as `all enable true add [300 300 300]`.
+- **world X:** each entity's `pos` directly, so the open question of rounding while the camera moves no longer
+  matters for the trace.
+
+## What S2 does not settle
+
+- **Speed.** The headless build still paces frames to real time (`sys.await`): a 700-frame match takes about as long
+  as on screen. Removing the wait for CI was not tried.
+- **Other platforms.** It is built and run on Windows only. A Linux build means making the cut with `GOOS=linux`,
+  which keeps `util_linux.go` instead of `util_windows.go`; not tried.
+- **Replay as the only input.** Keyboard and joystick are gone, so it plays only replays: that is what the oracle
+  needs.
+- **A hit as one event.** See above.
+- **Deterministic logs.** stderr still has the engine's own timestamps; the trace has none.
