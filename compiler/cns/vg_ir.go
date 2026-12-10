@@ -176,9 +176,89 @@ func vgLiftParams(typ string, ps []vgParam, pool []vgText) ([]ir.Param, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Name, err)
 		}
+		// a packed flag value: by the names of its flags
+		if spec, ok := vgFlagValues[vgConstOf(typ, p.ID)]; ok {
+			k := vgFlagIndex(spec, len(vs))
+			switch {
+			case k < 0 || vs[k].Expr == nil || vs[k].Expr.Kind != "Int":
+				vgFlagCount.NotLiteral++
+			default:
+				if names, ok := vgUnpackFlags(spec, vs[k].Expr.Int); ok {
+					vs[k].Expr = &ir.Node{Kind: "Flags", Flags: names, From: vs[k].Expr.From}
+					vgFlagCount.Named++
+				} else {
+					vgFlagCount.Left++
+				}
+			}
+		}
 		out = append(out, ir.Param{Name: vgIRParamName(typ, p.ID, p.Name), Values: vs, Key: p.Key, Line: p.Line})
 	}
 	return out, nil
+}
+
+// vgFlagCount counts, while lifting, the packed flag values named, those left packed (no set of the parameter's flags
+// gives the value), and those that are not a literal.
+var vgFlagCount struct{ Named, Left, NotLiteral int }
+
+// vgConstOf names the parameter constant an id stands for in a controller's chain (hitDef_attr).
+func vgConstOf(typ string, id byte) string {
+	for t := typ; t != ""; t = vgBase[t] {
+		if n, ok := vgParams[t][id]; ok {
+			return t + "_" + n
+		}
+	}
+	return ""
+}
+
+func vgFlagIndex(spec vgFlagSpec, n int) int {
+	k := spec.index
+	if k < 0 {
+		k += n
+	}
+	if k < 0 || k >= n {
+		return -1
+	}
+	return k
+}
+
+// vgUnpackFlags names a packed value: the one constant equal to it, or else the one-bit constants it is made of
+// (none, for 0).
+func vgUnpackFlags(spec vgFlagSpec, v int64) ([]string, bool) {
+	for _, c := range spec.consts {
+		if c.value == v {
+			return []string{c.name}, true
+		}
+	}
+	bits := append([]vgFlagConst{}, spec.consts...)
+	sort.Slice(bits, func(i, j int) bool { return bits[i].value < bits[j].value })
+	var names []string
+	left := v
+	for _, c := range bits {
+		if c.value > 0 && c.value&(c.value-1) == 0 && left&c.value != 0 {
+			names = append(names, c.name)
+			left &^= c.value
+		}
+	}
+	// 0 with no constant of its own is the empty set (reversal.attr written with nothing after it)
+	return names, left == 0
+}
+
+// vgPackFlags is the reverse of vgUnpackFlags.
+func vgPackFlags(spec vgFlagSpec, names []string) (int64, error) {
+	var v int64
+	for _, n := range names {
+		found := false
+		for _, c := range spec.consts {
+			if c.name == n {
+				v |= c.value
+				found = true
+			}
+		}
+		if !found {
+			return 0, fmt.Errorf("no flag %s", n)
+		}
+	}
+	return v, nil
 }
 
 // vgIRParamName is the decoder's name, qualified by the type that defines it (palfx.time, afterimage.time) when
@@ -296,6 +376,7 @@ type vgLowerStats struct {
 }
 
 type vgLowerer struct {
+	spec    *vgFlagSpec // the flag spec of the parameter value being lowered
 	pool    map[string]int64
 	trigOps map[string]string // name(arg -> opcode, for names one opcode has
 	ctrlOps map[string]string // controller name -> Run type
@@ -355,6 +436,20 @@ func (l *vgLowerer) node(x *ir.Node) (*vgNode, error) {
 	}
 	var n *vgNode
 	switch x.Kind {
+	case "Flags":
+		if l.spec == nil {
+			return nil, fmt.Errorf("flags %v outside a flag parameter", x.Flags)
+		}
+		v, err := vgPackFlags(*l.spec, x.Flags)
+		if err != nil {
+			return nil, err
+		}
+		op := vgIntWidth(v)
+		if x.From != nil && x.From.Width != "" {
+			op = x.From.Width
+			l.st.Widths++
+		}
+		n = &vgNode{Op: op, Imm: []int64{v}}
 	case "Int":
 		op := vgIntWidth(x.Int)
 		if x.From != nil && x.From.Width != "" {
@@ -443,13 +538,23 @@ func (l *vgLowerer) params(typ string, ps []ir.Param) ([]vgParam, error) {
 			return nil, fmt.Errorf("%s has no parameter %s", typ, p.Name)
 		}
 		vp := vgParam{ID: id, Name: p.Name, Key: p.Key, Line: p.Line}
-		for _, v := range p.Values {
+		spec, flagged := vgFlagValues[vgConstOf(typ, id)]
+		flagAt := -1
+		if flagged {
+			flagAt = vgFlagIndex(spec, len(p.Values))
+		}
+		for k, v := range p.Values {
+			l.spec = nil
+			if k == flagAt {
+				l.spec = &spec
+			}
 			if v.Text != nil {
 				t := vgText(*v.Text)
 				vp.Values = append(vp.Values, vgValue{Text: &t})
 				continue
 			}
 			e, err := l.node(v.Expr)
+			l.spec = nil
 			if err != nil {
 				return nil, fmt.Errorf("%s.%s: %w", typ, p.Name, err)
 			}
@@ -595,7 +700,8 @@ func (st *vgLowerStats) String() string {
 		ops = append(ops, fmt.Sprintf("%s %d", k, n))
 	}
 	sort.Strings(ops)
-	return fmt.Sprintf("ir: nodes=%d triggers=%d; from provenance: trigger opcodes %d (%s), literal widths %d, NaN bits %d, "+
-		"controller run types %d, unlettered state fields %d", st.Nodes, st.Triggers, len(ops), strings.Join(ops, ", "),
+	return fmt.Sprintf("ir: flags named=%d left packed=%d not literal=%d; nodes=%d triggers=%d; from provenance: trigger opcodes %d (%s), literal widths %d, NaN bits %d, "+
+		"controller run types %d, unlettered state fields %d", vgFlagCount.Named, vgFlagCount.Left, vgFlagCount.NotLiteral,
+		st.Nodes, st.Triggers, len(ops), strings.Join(ops, ", "),
 		st.Widths, st.Bits, st.CtrlByRunType, st.Unlettered)
 }

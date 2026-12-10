@@ -21,8 +21,8 @@ that bytecode into trees that keep IKEMEN GO's opcode names, and re-encodes them
 zero differences over the eight benchmark characters (plan 4.1).
 
 The IR is what leaves `compiler/cns`: the Go package `vibugen/compiler/ir`, written by `vibugen-cns -ir` as JSON. It
-uses vibugen's node kinds and MUGEN's names. An opcode appears in it only as provenance (`From`), and no pool index
-appears at all. A parameter whose reader packs flags still holds its packed value (section 3).
+uses vibugen's node kinds and MUGEN's names. An opcode appears in it only as provenance (`From`), and no pool index or
+packed flag appears at all: a packed flag value is a *Flags* node naming its flags (section 5).
 
 `compiler/cns/vg_ir.go` lifts the decoder's trees to the IR, and lowers the IR back. **The check:** every decode lifts
 the character, writes the IR as JSON and reads it back, lowers it, and encodes the result. The bytes must equal the
@@ -97,6 +97,14 @@ are reversed. Each parameter has:
 - *read* is false for a key no reader looked up. That is an unknown parameter, or one of the keys every section has
   (`type`, `persistent`, `ignorehitpause`, the triggers). These are the structured warnings of plan 6.2.
 
+**Packed flags** are named in the IR (section 5). gen reads which value of a parameter each reader packs (its store
+of a variable the reader's switches set, of a flag method's result, or of a flag constant: `vgFlagValues` in
+`vg_names.go`, and `flag_values` in `controllers.json`). Lifting names a packed literal by the one constant equal to it,
+or else by the one-bit constants it is made of; lowering packs the names again, and the round trip checks it. *Run:*
+every packed value of the eleven characters is named, none is left packed, and changing one flag's name changes the
+bytes every time. The names test writes each documented flag parameter and checks that its text comes back as the
+names it stands for (40 of 40).
+
 **Defaults, evaluation details and flag decoding** are in the controller schema table, not in the IR. Most defaults
 are not in the compiled form at all: the engine's controller code applies them (plan 7.2). The schema's flag tables
 give, for each reader that packs a parameter's text (`attr`, `hitflag` and `guardflag`, `animtype`, `ground.type`,
@@ -169,6 +177,7 @@ The IR's own kinds. Provenance names IKEMEN GO's opcodes and the lifter's shapes
 | *RunIn* | expression | `run` | Under a redirect: evaluate the whole expression in the target (`cond`) |
 | *CallerArgs* | expression | `nordrun` | Under a redirect: a trigger's arguments, or the right side of `:=`, are evaluated in the caller |
 | *UndefinedGuard* | value, comparison | `jsf8` | If the value is undefined, the comparison is skipped and the result is undefined (`AnimElem` on an element that does not exist) |
+| *Flags* | `Flags`, the names | a packed flag value | A parameter value a reader packs from flags: `attr = S, NA` is *Flags* `S`, `NA`; `animtype = Light` is `Light`; an empty `reversal.attr` is *Flags* with none. The names are IKEMEN GO's constants without their prefix (`ST_S` is `S`, `RA_Light` is `Light`). Lowering packs them again |
 | *Hole* | | the lifter's `_` | Inside an *UndefinedGuard*'s comparison: the value it tested |
 | *Discard* | x, y | the lifter's `pop` | x is evaluated and its value dropped, then y (a trigger line that is constant false) |
 
@@ -318,9 +327,9 @@ Read, not run: everything else in this file, in particular:
 - **Scope decisions** that `scope-table.md` lists as open: keys that MUGEN characters write and MUGEN 1.1 does not
   document.
 - **The loud failure** on a use outside the scope (plan 6.2 item 3), once the open scope decisions are answered.
-- **Packed flag parameters** (HitDef's `attr`, `hitflag`, `animtype`, ..., AssertSpecial's flags) still hold IKEMEN
-  GO's packed value in the IR. The schema's flag tables say what each is made of. Naming them in the IR needs to know
-  which value of a parameter each reader packs, which the generator does not read yet.
+- **The written bit of a value stored after its reader.** ReversalDef's `reversal.attr` is read by a reader that only
+  sets a variable; the compile function stores it after the reader returns, so the record has no key and the IR says
+  it was not written. VarSet's stored index, type and value are the same, and are honestly the compiler's own.
 - **Commands** are not in the IR yet: the decoder carries IKEMEN GO's compiled steps, with its key codes.
 - **A fixture for `AnimElemTime` around the loop**, which is 0 or more for one tick past an element's time (probe 11's
   control): step 4.

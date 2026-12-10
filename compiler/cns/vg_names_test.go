@@ -68,11 +68,20 @@ var vgParamForms = map[string]string{
 	"physics": "N", "flag": "nowalk", "flag2": "nowalk", "flag3": "nowalk", "range": "0, 10",
 }
 
+// The flags each written flag text must come back as: the IR's names for what the reader packs.
+var vgFlagExpect = map[string][]string{
+	"attr": {"S", "NA"}, "reversal.attr": {"S", "NA"}, "value2": {"S", "NA"}, "hitflag": {"H", "L", "A", "F"},
+	"guardflag": {"H", "L", "A"}, "animtype": {"Light"}, "air.animtype": {"Light"}, "fall.animtype": {"Light"},
+	"ground.type": {"High"}, "air.type": {"High"}, "postype": {"P1"}, "trans": {"add"}, "space": {"screen"},
+	"priority": {"Hit"}, "statetype": {"S"}, "movetype": {"I"}, "physics": {"N"}, "flag": {"nowalk"},
+	"flag2": {"nowalk"}, "flag3": {"nowalk"},
+}
+
 // Values a controller's parameter takes there, where its name means something else elsewhere.
 var vgCtrlParamForms = map[string]map[string]string{
 	"HitBy": {"value": "S, NA"}, "NotHitBy": {"value": "S, NA"}, "HitOverride": {"attr": "S, NA"},
 	"EnvColor": {"value": "255, 255, 255"}, "Width": {"value": "1, 1"}, "PlaySnd": {"value": "1, 0"},
-	"HitFallSet": {"value": "1"}, "TargetBind": {"pos": "0, 0"}, "BindToTarget": {"pos": "0, 0"},
+	"HitFallSet": {"value": "1"}, "TargetBind": {"pos": "0, 0"}, "BindToTarget": {"pos": "0, 0, Foot"},
 }
 
 // Groups of parameters a controller takes one at a time: each group goes in a section of its own.
@@ -369,6 +378,49 @@ func TestMugenNames(t *testing.T) {
 			ctrlOK++
 		}
 	}
+	// packed flags: each written flag text comes back as the names it stands for
+	flagsOK, flagsTried := 0, 0
+	for _, k := range cases {
+		c := byLine[k.line]
+		if c == nil || !strings.HasPrefix(k.what, "controller") {
+			continue
+		}
+		for _, p := range c.Params {
+			want, ok := vgFlagExpect[p.Key]
+			if c.Type == "BindToTarget" && p.Key == "pos" {
+				want, ok = []string{"F"}, true
+			}
+			if (c.Type == "HitBy" || c.Type == "NotHitBy") && p.Key == "value" {
+				want, ok = []string{"S", "NA"}, true
+			}
+			if !ok {
+				continue
+			}
+			var got *ir.Node
+			for _, v := range p.Values {
+				if v.Expr != nil && v.Expr.Kind == "Flags" {
+					got = v.Expr
+				}
+			}
+			if got == nil {
+				continue // a key this controller stores without flags (StateTypeSet's value)
+			}
+			flagsTried++
+			g := append([]string{}, got.Flags...)
+			w := append([]string{}, want...)
+			sort.Strings(g)
+			sort.Strings(w)
+			if strings.Join(g, ",") != strings.Join(w, ",") {
+				t.Errorf("%s %s = %s: flags %v, want %v", c.Type, p.Key, k.src, got.Flags, want)
+			} else {
+				flagsOK++
+			}
+		}
+	}
+	// every flag key the source wrote was decoded somewhere
+	if flagsTried < 40 {
+		t.Errorf("only %d flag values decoded", flagsTried)
+	}
 	// the [Statedef]: every documented key read
 	sdOK := 0
 	for _, st := range irc.States {
@@ -388,5 +440,6 @@ func TestMugenNames(t *testing.T) {
 		}
 	}
 	t.Logf("triggers, arguments and redirects: %d of %d named as MUGEN's; controller sections: %d of %d named, every "+
-		"key read; [Statedef] keys: %d of %d read", trigOK, trig, ctrlOK, ctrl, sdOK, len(vgStatedefForms))
+		"key read; [Statedef] keys: %d of %d read; flag values: %d of %d named as written", trigOK, trig, ctrlOK, ctrl,
+		sdOK, len(vgStatedefForms), flagsOK, flagsTried)
 }

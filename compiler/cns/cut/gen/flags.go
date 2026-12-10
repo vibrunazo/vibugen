@@ -179,3 +179,237 @@ func flagMarkdown(tables []*flagTable) string {
 	}
 	return b.String()
 }
+
+// A flag store: a parameter constant and the position of the value its reader packs from flags (from the end of the
+// values when negative: append(exprs, sc.iToExp(flags)...)).
+type flagStore struct {
+	ID    string
+	Index int
+}
+
+// flagStoresIn finds each sc.add in a reader, and in the compiler methods it calls, whose value packs a flag: a
+// variable the reader's switches set or a flag method returns, or a flag constant itself.
+func flagStoresIn(s *source, ct *constTable, node ast.Node, env map[string]string, depth int) []flagStore {
+	return flagStoresWith(s, ct, node, env, depth, flagVarsIn(s, ct, node), false)
+}
+
+// flagVarsIn gives the variables a node sets from flags: from a flag constant, or from a method whose switches set them.
+func flagVarsIn(s *source, ct *constTable, node ast.Node) map[string]bool {
+	isFlagConst := func(n string) bool {
+		_, ok := ct.value(n)
+		return reFlagConst.MatchString(n) && ok
+	}
+	flagVars := map[string]bool{}
+	ast.Inspect(node, func(x ast.Node) bool {
+		as, ok := x.(*ast.AssignStmt)
+		if !ok {
+			return true
+		}
+		fromFlags := false
+		for _, r := range as.Rhs {
+			ast.Inspect(r, func(y ast.Node) bool {
+				switch y := y.(type) {
+				case *ast.Ident:
+					fromFlags = fromFlags || isFlagConst(y.Name)
+				case *ast.CallExpr:
+					// attr, err := c.attr(data, true): a method whose switches set flags
+					if sel, ok := y.Fun.(*ast.SelectorExpr); ok && s.text(sel.X) == "c" {
+						if fd := s.method("CharCompiler", sel.Sel.Name); fd != nil {
+							tables := map[string]*flagTable{}
+							fromFlags = fromFlags || len(flagTablesIn(s, ct, fd.Body, 1, tables)) > 0
+						}
+					}
+				}
+				return true
+			})
+		}
+		if fromFlags {
+			for _, l := range as.Lhs {
+				if id, ok := l.(*ast.Ident); ok {
+					flagVars[id.Name] = true
+				}
+			}
+		}
+		return true
+	})
+	return flagVars
+}
+
+// flagStoresWith finds the stores of flagVars (and of flag constants) in a node.
+// With onlyVars, only stores of flagVars count, and called methods are not read (a compile function's own stores).
+func flagStoresWith(s *source, ct *constTable, node ast.Node, env map[string]string, depth int, flagVars map[string]bool,
+	onlyVars bool) []flagStore {
+	isFlagConst := func(n string) bool {
+		_, ok := ct.value(n)
+		return reFlagConst.MatchString(n) && ok
+	}
+	isFlag := func(e ast.Expr) bool {
+		for {
+			c, ok := e.(*ast.CallExpr) // int32(x), int64(x)
+			if !ok || len(c.Args) != 1 {
+				break
+			}
+			if id, ok := c.Fun.(*ast.Ident); !ok || (id.Name != "int32" && id.Name != "int64" && id.Name != "int") {
+				break
+			}
+			e = c.Args[0]
+		}
+		id, ok := e.(*ast.Ident)
+		return ok && (flagVars[id.Name] || !onlyVars && isFlagConst(id.Name))
+	}
+	toExpArgs := func(e ast.Expr) []ast.Expr {
+		if c, ok := e.(*ast.CallExpr); ok {
+			if sel, ok := c.Fun.(*ast.SelectorExpr); ok && (sel.Sel.Name == "iToExp" || sel.Sel.Name == "i64ToExp") {
+				return c.Args
+			}
+		}
+		return nil
+	}
+	bindID := func(e ast.Expr) string {
+		t := s.text(e)
+		if v, ok := env[t]; ok {
+			return v
+		}
+		return t
+	}
+	var out []flagStore
+	ast.Inspect(node, func(x ast.Node) bool {
+		call, ok := x.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		switch {
+		case s.text(sel.X) == "sc" && sel.Sel.Name == "add" && len(call.Args) == 2:
+			id := bindID(call.Args[0])
+			val := call.Args[1]
+			if args := toExpArgs(val); args != nil {
+				for i, a := range args {
+					if isFlag(a) {
+						out = append(out, flagStore{id, i})
+					}
+				}
+			}
+			// append(prefix, sc.iToExp(flags)...)
+			if c, ok := val.(*ast.CallExpr); ok {
+				if f, ok := c.Fun.(*ast.Ident); ok && f.Name == "append" && len(c.Args) == 2 {
+					if args := toExpArgs(c.Args[1]); args != nil {
+						for i, a := range args {
+							if isFlag(a) {
+								out = append(out, flagStore{id, i - len(args)})
+							}
+						}
+					}
+				}
+			}
+			// exp[k] = sc.iToExp(flags)[0], then sc.add(id, exp)
+			if v, ok := val.(*ast.Ident); ok {
+				ast.Inspect(node, func(y ast.Node) bool {
+					as, ok := y.(*ast.AssignStmt)
+					if !ok || len(as.Lhs) != 1 || len(as.Rhs) != 1 {
+						return true
+					}
+					ix, ok := as.Lhs[0].(*ast.IndexExpr)
+					if !ok || s.text(ix.X) != v.Name {
+						return true
+					}
+					k, err := strconv.Atoi(s.text(ix.Index))
+					if r, ok := as.Rhs[0].(*ast.IndexExpr); ok && err == nil {
+						if args := toExpArgs(r.X); len(args) == 1 && isFlag(args[0]) {
+							out = append(out, flagStore{id, k})
+						}
+					}
+					return true
+				})
+			}
+		case s.text(sel.X) == "c" && depth < 2 && !onlyVars && !notFlagReaders[sel.Sel.Name]:
+			// c.parseHitFlag(sc, hitDef_hitflag, data): the method's own sc.add, its id bound to the call's
+			if fd := s.method("CharCompiler", sel.Sel.Name); fd != nil {
+				env2 := map[string]string{}
+				i := 0
+				for _, f := range fd.Type.Params.List {
+					for _, n := range f.Names {
+						if i < len(call.Args) {
+							env2[n.Name] = bindID(call.Args[i])
+						}
+						i++
+					}
+				}
+				out = append(out, flagStoresIn(s, ct, fd.Body, env2, depth+1)...)
+			}
+		}
+		return true
+	})
+	return out
+}
+
+// A flag spec: where a parameter's packed value is, and the constants it is made of, by the names the IR gives them.
+type flagSpec struct {
+	Index  int
+	Consts []flagConst
+}
+
+// flagSpecs gives each parameter constant a flags reader packs its spec, from the param's readers and flag tables.
+func flagSpecs(s *source, ct *constTable, ctrls []ctrl, tables []*flagTable) map[string]*flagSpec {
+	byKey := map[string]*flagTable{}
+	for _, t := range tables {
+		byKey[t.Where[strings.LastIndex(t.Where, " ")+1:]] = t
+	}
+	out := map[string]*flagSpec{}
+	for _, c := range ctrls {
+		for i, p := range c.Params {
+			if len(p.Flags) == 0 {
+				continue
+			}
+			var stores []flagStore
+			vars := map[string]bool{}
+			for _, n := range c.readers[i] {
+				stores = append(stores, flagStoresIn(s, ct, n, c.envs[i], 0)...)
+				for v := range flagVarsIn(s, ct, n) {
+					vars[v] = true
+				}
+			}
+			// the reader only sets a variable; the compile function stores it after (ReversalDef's reversal.attr)
+			if len(stores) == 0 && len(vars) > 0 {
+				if fd := s.method("CharCompiler", strings.SplitN(c.Compile, " ", 2)[0]); fd != nil {
+					stores = flagStoresWith(s, ct, fd.Body, c.envs[i], 0, vars, true)
+				}
+			}
+			for _, st := range stores {
+				sp := out[st.ID]
+				if sp == nil {
+					sp = &flagSpec{Index: st.Index}
+					out[st.ID] = sp
+				}
+				if sp.Index != st.Index {
+					panic(fmt.Sprintf("%s: flags at value %d and %d", st.ID, sp.Index, st.Index))
+				}
+				for _, k := range p.Flags {
+					for _, cs := range byKey[k].Cases {
+						for _, x := range cs.Constants {
+							seen := false
+							for _, y := range sp.Consts {
+								seen = seen || y.Name == x.Name
+							}
+							if !seen {
+								sp.Consts = append(sp.Consts, x)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	for _, sp := range out {
+		sort.Slice(sp.Consts, func(i, j int) bool { return sp.Consts[i].Name < sp.Consts[j].Name })
+	}
+	return out
+}
+
+// flagName is a constant's name in the IR: IKEMEN GO's without its prefix (ST_S is S, RA_Light is Light).
+func flagName(c string) string {
+	return c[strings.Index(c, "_")+1:]
+}

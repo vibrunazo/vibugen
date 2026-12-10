@@ -94,6 +94,7 @@ type SourceLine struct {
 // Node is one node of an expression. Kinds (ir-spec.md section 5):
 //
 //	Int, Float, Undefined                    literals (Int, Float)
+//	Flags                                    a packed flag value, by the names of what it is made of (Flags)
 //	Var, FVar, SysVar, SysFVar (index)       a variable
 //	Assign (index, value)                    := on the variable named by Name
 //	Neg, BitNot, Not (x)                     unary -, ~, !
@@ -113,18 +114,19 @@ type SourceLine struct {
 //	RunIn (x...)                             under a redirect: x entirely in the target
 //	CallerArgs (x...)                        under a redirect: arguments evaluated in the caller
 type Node struct {
-	Kind       string  `json:"kind"`
-	Name       string  `json:"name,omitempty"`
-	Arg        string  `json:"arg,omitempty"`
-	Form       string  `json:"form,omitempty"`
-	Int        int64   `json:"int,omitempty"`
-	Float      F32     `json:"float,omitempty"`
-	Text       []Text  `json:"text,omitempty"`
-	Imm        []int64 `json:"imm,omitempty"`
-	IkemenOnly bool    `json:"ikemen_only,omitempty"`
-	Kids       []*Node `json:"kids,omitempty"`
-	Body       *Node   `json:"body,omitempty"`
-	From       *From   `json:"from,omitempty"`
+	Kind       string   `json:"kind"`
+	Name       string   `json:"name,omitempty"`
+	Arg        string   `json:"arg,omitempty"`
+	Form       string   `json:"form,omitempty"`
+	Int        int64    `json:"int,omitempty"`
+	Float      F32      `json:"float,omitempty"`
+	Text       []Text   `json:"text,omitempty"`
+	Flags      []string `json:"flags,omitempty"`
+	Imm        []int64  `json:"imm,omitempty"`
+	IkemenOnly bool     `json:"ikemen_only,omitempty"`
+	Kids       []*Node  `json:"kids,omitempty"`
+	Body       *Node    `json:"body,omitempty"`
+	From       *From    `json:"from,omitempty"`
 }
 
 // From is provenance: the decoder's opcode or shape, and what the IR drops that rebuilding the bytes needs.

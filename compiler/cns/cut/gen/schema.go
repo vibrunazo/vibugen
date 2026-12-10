@@ -50,6 +50,7 @@ type ctrl struct {
 	Params    []ctrlParam        `json:"params"`
 	Unmatched []string           `json:"run_cases_without_a_parameter,omitempty"`
 	readers   map[int][]ast.Node // parameter index -> its reader and the closures it calls, for the flag tables
+	envs      map[int]map[string]string
 }
 
 func readControllers(s *source) []ctrl {
@@ -89,7 +90,7 @@ func readControllers(s *source) []ctrl {
 		w := newWalker(s)
 		w.stmts(fd.Body.List, map[string]ast.Expr{}, false)
 		c.Params = w.params
-		c.readers = w.readers
+		c.readers, c.envs = w.readers, w.envs
 		for k := range w.reads {
 			found := false
 			for _, p := range c.Params {
@@ -108,7 +109,7 @@ func readControllers(s *source) []ctrl {
 	c := ctrl{Key: "statedef", Compile: "stateDef " + s.pos(fd), Type: "stateDef"}
 	w := newWalker(s)
 	w.stmts(fd.Body.List, map[string]ast.Expr{}, false)
-	c.Params, c.readers = w.params, w.readers
+	c.Params, c.readers, c.envs = w.params, w.readers, w.envs
 	readRun(s, &c)
 	out = append(out, c)
 	return out
@@ -117,14 +118,16 @@ func readControllers(s *source) []ctrl {
 type walker struct {
 	s       *source
 	params  []ctrlParam
-	reads   map[string]bool         // keys looked up in the section: is["alpha"], or a stateParam inside another's reader
-	locals  map[string]*ast.FuncLit // a compile function's own closures (AssertSpecial's flag reader): run when called
-	readers map[int][]ast.Node      // parameter index -> the function that reads its text, and the closures it calls
+	reads   map[string]bool           // keys looked up in the section: is["alpha"], or a stateParam inside another's reader
+	locals  map[string]*ast.FuncLit   // a compile function's own closures (AssertSpecial's flag reader): run when called
+	readers map[int][]ast.Node        // parameter index -> the function that reads its text, and the closures it calls
+	envs    map[int]map[string]string // parameter index -> what a helper's parameters are bound to where it reads
 	depth   int
 }
 
 func newWalker(s *source) *walker {
-	return &walker{s: s, reads: map[string]bool{}, locals: map[string]*ast.FuncLit{}, readers: map[int][]ast.Node{}}
+	return &walker{s: s, reads: map[string]bool{}, locals: map[string]*ast.FuncLit{}, readers: map[int][]ast.Node{},
+		envs: map[int]map[string]string{}}
 }
 
 // expand gives a reader and the bodies of the compile function's closures it calls (one level).
@@ -298,6 +301,11 @@ func (w *walker) call(x *ast.CallExpr, env map[string]ast.Expr, cond bool) bool 
 		}
 		nodes := w.expand(reader, env)
 		w.readers[len(w.params)] = nodes
+		bound := map[string]string{}
+		for k := range env {
+			bound[k] = w.id(env[k], nil)
+		}
+		w.envs[len(w.params)] = bound
 		parsers := map[string]bool{}
 		inspectAll(nodes, func(y ast.Node) bool {
 			c, ok := y.(*ast.CallExpr)

@@ -1132,6 +1132,66 @@ var vgMugenCtrl = map[string]bool{
 	"Width":              true,
 }
 
+type vgFlagConst struct {
+	name  string
+	value int64
+}
+
+type vgFlagSpec struct {
+	index  int // the packed value's position among the parameter's values; from the end when negative
+	consts []vgFlagConst
+}
+
+// vgFlagValues: a parameter constant whose reader packs flags -> its spec. A name is the constant's without its
+// prefix (ST_S is S), or the whole constant where two would be the same.
+var vgFlagValues = map[string]vgFlagSpec{
+	"afterImage_trans":                         {2, []vgFlagConst{{"add", 1}, {"default", 4}, {"none", 0}, {"sub", 2}, {"subadd", 3}}},
+	"assertInput_flag":                         {0, []vgFlagConst{{"A", 16}, {"B", 32}, {"C", 64}, {"D", 2048}, {"M", 8192}, {"PD", 2}, {"PL", 4}, {"PR", 8}, {"PU", 1}, {"S", 1024}, {"W", 4096}, {"X", 128}, {"Y", 256}, {"Z", 512}}},
+	"assertSpecial_flag":                       {0, []vgFlagConst{{"animatehitpause", 1024}, {"animfreeze", 2048}, {"autoguard", 4096}, {"drawunder", 8192}, {"invisible", 1}, {"noaibuttonjam", 16384}, {"noaicheat", 32768}, {"noailevel", 65536}, {"noairguard", 2}, {"noairjump", 131072}, {"noautoturn", 4}, {"nobrake", 262144}, {"nocombodisplay", 524288}, {"nocornerpush", 1048576}, {"nocrouch", 2097152}, {"nocrouchguard", 8}, {"nodestroyself", 144115188075855872}, {"nodizzypointsdamage", 4194304}, {"nofacedisplay", 8388608}, {"nofacep2", 16777216}, {"nofallcount", 33554432}, {"nofalldefenceup", 67108864}, {"nofallhitflag", 134217728}, {"nofastrecoverfromliedown", 268435456}, {"nogetupfromliedown", 536870912}, {"noguardbardisplay", 1073741824}, {"noguarddamage", 2147483648}, {"noguardko", 4294967296}, {"noguardpointsdamage", 8589934592}, {"nohardcodedkeys", 17179869184}, {"nohitdamage", 34359738368}, {"noinput", 68719476736}, {"nointroreset", 137438953472}, {"nojugglecheck", 16}, {"nojump", 274877906944}, {"nokofall", 549755813888}, {"nokovelocity", 1099511627776}, {"nolifebaraction", 2199023255552}, {"nolifebardisplay", 4398046511104}, {"nomakedust", 8796093022208}, {"nonamedisplay", 17592186044416}, {"nopowerbardisplay", 35184372088832}, {"noredlifedamage", 70368744177664}, {"noscore", 140737488355328}, {"noshadow", 64}, {"nostand", 281474976710656}, {"nostandguard", 128}, {"nostunbardisplay", 562949953421312}, {"noturntarget", 1125899906842624}, {"nowalk", 256}, {"nowinicondisplay", 2251799813685248}, {"postroundinput", 4503599627370496}, {"projtypecollision", 9007199254740992}, {"runfirst", 18014398509481984}, {"runlast", 36028797018963968}, {"sizepushonly", 72057594037927936}, {"unguardable", 512}, {"camerafreeze", 2048}, {"globalnoko", 1}, {"globalnoshadow", 2}, {"intro", 4}, {"nobardisplay", 8}, {"nobg", 16}, {"nofg", 32}, {"nokoslow", 64}, {"nokosnd", 128}, {"nomusic", 256}, {"notimedisplay", 4096}, {"roundfreeze", 8192}, {"roundnotover", 512}, {"roundnotskip", 16384}, {"skipfightdisplay", 32768}, {"skipkodisplay", 65536}, {"skiprounddisplay", 131072}, {"skipwindisplay", 262144}, {"timerfreeze", 1024}}},
+	"assertSpecial_flag_g":                     {0, []vgFlagConst{{"animatehitpause", 1024}, {"animfreeze", 2048}, {"autoguard", 4096}, {"drawunder", 8192}, {"invisible", 1}, {"noaibuttonjam", 16384}, {"noaicheat", 32768}, {"noailevel", 65536}, {"noairguard", 2}, {"noairjump", 131072}, {"noautoturn", 4}, {"nobrake", 262144}, {"nocombodisplay", 524288}, {"nocornerpush", 1048576}, {"nocrouch", 2097152}, {"nocrouchguard", 8}, {"nodestroyself", 144115188075855872}, {"nodizzypointsdamage", 4194304}, {"nofacedisplay", 8388608}, {"nofacep2", 16777216}, {"nofallcount", 33554432}, {"nofalldefenceup", 67108864}, {"nofallhitflag", 134217728}, {"nofastrecoverfromliedown", 268435456}, {"nogetupfromliedown", 536870912}, {"noguardbardisplay", 1073741824}, {"noguarddamage", 2147483648}, {"noguardko", 4294967296}, {"noguardpointsdamage", 8589934592}, {"nohardcodedkeys", 17179869184}, {"nohitdamage", 34359738368}, {"noinput", 68719476736}, {"nointroreset", 137438953472}, {"nojugglecheck", 16}, {"nojump", 274877906944}, {"nokofall", 549755813888}, {"nokovelocity", 1099511627776}, {"nolifebaraction", 2199023255552}, {"nolifebardisplay", 4398046511104}, {"nomakedust", 8796093022208}, {"nonamedisplay", 17592186044416}, {"nopowerbardisplay", 35184372088832}, {"noredlifedamage", 70368744177664}, {"noscore", 140737488355328}, {"noshadow", 64}, {"nostand", 281474976710656}, {"nostandguard", 128}, {"nostunbardisplay", 562949953421312}, {"noturntarget", 1125899906842624}, {"nowalk", 256}, {"nowinicondisplay", 2251799813685248}, {"postroundinput", 4503599627370496}, {"projtypecollision", 9007199254740992}, {"runfirst", 18014398509481984}, {"runlast", 36028797018963968}, {"sizepushonly", 72057594037927936}, {"unguardable", 512}, {"camerafreeze", 2048}, {"globalnoko", 1}, {"globalnoshadow", 2}, {"intro", 4}, {"nobardisplay", 8}, {"nobg", 16}, {"nofg", 32}, {"nokoslow", 64}, {"nokosnd", 128}, {"nomusic", 256}, {"notimedisplay", 4096}, {"roundfreeze", 8192}, {"roundnotover", 512}, {"roundnotskip", 16384}, {"skipfightdisplay", 32768}, {"skipkodisplay", 65536}, {"skiprounddisplay", 131072}, {"skipwindisplay", 262144}, {"timerfreeze", 1024}}},
+	"bindToTarget_pos":                         {-1, []vgFlagConst{{"F", 2}, {"H", 0}, {"M", 1}}},
+	"cameraCtrl_view":                          {0, []vgFlagConst{{"Fighting_View", 0}, {"Follow_View", 1}, {"Free_View", 2}}},
+	"explod_postype":                           {0, []vgFlagConst{{"Back", 3}, {"Front", 2}, {"Left", 4}, {"None", 6}, {"P1", 0}, {"P2", 1}, {"Right", 5}}},
+	"explod_projection":                        {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
+	"explod_space":                             {0, []vgFlagConst{{"screen", 2}, {"stage", 1}}},
+	"explod_trans":                             {2, []vgFlagConst{{"add", 1}, {"default", 4}, {"none", 0}, {"sub", 2}, {"subadd", 3}}},
+	"getHitVarSet_attr":                        {0, []vgFlagConst{{"AA", 4672}, {"AP", 18688}, {"AT", 9344}, {"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}},
+	"helper_postype":                           {0, []vgFlagConst{{"Back", 3}, {"Front", 2}, {"Left", 4}, {"None", 6}, {"P1", 0}, {"P2", 1}, {"Right", 5}}},
+	"hitBy_attr":                               {0, []vgFlagConst{{"AA", 4672}, {"AP", 18688}, {"AT", 9344}, {"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}},
+	"hitDef_air_animtype":                      {0, []vgFlagConst{{"Back", 3}, {"Diagup", 5}, {"Hard", 2}, {"Light", 0}, {"Medium", 1}, {"Up", 4}}},
+	"hitDef_air_type":                          {0, []vgFlagConst{{"High", 1}, {"Low", 2}, {"None", 0}, {"Trip", 3}}},
+	"hitDef_animtype":                          {0, []vgFlagConst{{"Back", 3}, {"Diagup", 5}, {"Hard", 2}, {"Light", 0}, {"Medium", 1}, {"Up", 4}}},
+	"hitDef_attr":                              {0, []vgFlagConst{{"AA", 4672}, {"AP", 18688}, {"AT", 9344}, {"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}},
+	"hitDef_fall_animtype":                     {0, []vgFlagConst{{"Back", 3}, {"Diagup", 5}, {"Hard", 2}, {"Light", 0}, {"Medium", 1}, {"Up", 4}}},
+	"hitDef_ground_type":                       {0, []vgFlagConst{{"High", 1}, {"Low", 2}, {"None", 0}, {"Trip", 3}}},
+	"hitDef_guardflag":                         {0, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}},
+	"hitDef_hitflag":                           {0, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}},
+	"hitDef_priority":                          {-1, []vgFlagConst{{"Dodge", 2}, {"Hit", 0}, {"Miss", 1}}},
+	"hitOverride_attr":                         {0, []vgFlagConst{{"AA", 4672}, {"AP", 18688}, {"AT", 9344}, {"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}},
+	"hitOverride_guardflag":                    {0, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}},
+	"hitOverride_guardflag_not":                {0, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}},
+	"modifyReflection_projection":              {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
+	"modifyReversalDef_reversal_attr":          {0, []vgFlagConst{{"AA", 4672}, {"AP", 18688}, {"AT", 9344}, {"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}},
+	"modifyReversalDef_reversal_guardflag":     {0, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}},
+	"modifyReversalDef_reversal_guardflag_not": {0, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}},
+	"modifyShadow_projection":                  {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
+	"modifyStageBG_projection":                 {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
+	"modifyStageBG_trans":                      {2, []vgFlagConst{{"add", 1}, {"default", 4}, {"none", 0}, {"sub", 2}, {"subadd", 3}}},
+	"modifyStageVar_reflection_projection":     {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
+	"modifyStageVar_shadow_projection":         {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
+	"projectile_postype":                       {0, []vgFlagConst{{"Back", 3}, {"Front", 2}, {"Left", 4}, {"None", 6}, {"P1", 0}, {"P2", 1}, {"Right", 5}}},
+	"projectile_projprojection":                {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
+	"reversalDef_reversal_attr":                {0, []vgFlagConst{{"AA", 4672}, {"AP", 18688}, {"AT", 9344}, {"HA", 4096}, {"HP", 16384}, {"HT", 8192}, {"NA", 64}, {"NP", 256}, {"NT", 128}, {"SA", 512}, {"SP", 2048}, {"ST", 1024}, {"A", 4}, {"C", 2}, {"S", 1}}},
+	"reversalDef_reversal_guardflag":           {0, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}},
+	"reversalDef_reversal_guardflag_not":       {0, []vgFlagConst{{"A", 4}, {"D", 8}, {"F", 16}, {"H", 1}, {"L", 2}, {"MNS", 64}, {"P", 32}, {"PLS", 128}}},
+	"stateTypeSet_movetype":                    {0, []vgFlagConst{{"A", 131072}, {"H", 65536}, {"I", 32768}}},
+	"stateTypeSet_physics":                     {0, []vgFlagConst{{"A", 4}, {"C", 2}, {"N", 16}, {"S", 1}}},
+	"stateTypeSet_statetype":                   {0, []vgFlagConst{{"A", 4}, {"C", 2}, {"L", 8}, {"S", 1}}},
+	"text_projection":                          {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
+	"trans_trans":                              {2, []vgFlagConst{{"add", 1}, {"default", 4}, {"none", 0}, {"sub", 2}, {"subadd", 3}}},
+	"transformSprite_projection":               {0, []vgFlagConst{{"Orthographic", 0}, {"Perspective", 1}, {"Perspective2", 2}}},
+}
+
 // vgMugenTrigs: each trigger MUGEN 1.1 documents -> its documented keyword arguments, if it takes any.
 var vgMugenTrigs = map[string][]string{
 	"Abs":               {},

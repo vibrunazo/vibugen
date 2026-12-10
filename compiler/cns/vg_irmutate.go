@@ -63,30 +63,46 @@ func vgIRMutate(irc *ir.Character, pool []string) map[string]*vgIRTally {
 		}
 		return "", ""
 	}
-	exprs := func(fn func(*ir.Node)) {
-		for si := range irc.States {
-			s := &irc.States[si]
-			fn(s.Block.Trigger)
-			for _, p := range s.Def {
-				for _, v := range p.Values {
-					fn(v.Expr)
-				}
+	// each expression, with the flag spec of the parameter value it is, if it is a packed flag value
+	params := func(typ string, ps []ir.Param, fn func(*ir.Node, *vgFlagSpec)) {
+		for _, p := range ps {
+			id, _ := vgParamID(typ, p.Name)
+			spec, ok := vgFlagValues[vgConstOf(typ, id)]
+			at := -1
+			if ok {
+				at = vgFlagIndex(spec, len(p.Values))
 			}
-			for ci := range s.Controllers {
-				c := &s.Controllers[ci]
-				fn(c.Trigger)
-				for _, p := range c.Params {
-					for _, v := range p.Values {
-						fn(v.Expr)
-					}
+			for k, v := range p.Values {
+				if k == at {
+					fn(v.Expr, &spec)
+				} else {
+					fn(v.Expr, nil)
 				}
 			}
 		}
 	}
-	exprs(func(root *ir.Node) {
+	exprs := func(fn func(*ir.Node, *vgFlagSpec)) {
+		for si := range irc.States {
+			s := &irc.States[si]
+			fn(s.Block.Trigger, nil)
+			params("stateDef", s.Def, fn)
+			for ci := range s.Controllers {
+				c := &s.Controllers[ci]
+				fn(c.Trigger, nil)
+				typ, ok := l.ctrlOps[c.Type]
+				if !ok {
+					typ = c.From
+				}
+				params(typ, c.Params, fn)
+			}
+		}
+	}
+	exprs(func(root *ir.Node, spec *vgFlagSpec) {
 		if root == nil {
 			return
 		}
+		l.spec = spec
+		defer func() { l.spec = nil }()
 		want, err := encode(root)
 		if err != nil {
 			count("lowering failed", false)
@@ -124,6 +140,24 @@ func vgIRMutate(irc *ir.Character, pool []string) map[string]*vgIRTally {
 			case x.Kind == "Int":
 				v := x.Int
 				try("literal", func() { x.Int = v + 1 }, func() { x.Int = v })
+			case x.Kind == "Flags" && spec != nil && len(x.Flags) > 0:
+				// another flag of the parameter's, with another value
+				old := x.Flags[0]
+				var ov int64
+				for _, c := range spec.consts {
+					if c.name == old {
+						ov = c.value
+					}
+				}
+				other := ""
+				for _, c := range spec.consts {
+					if c.value != ov && other == "" {
+						other = c.name
+					}
+				}
+				if other != "" {
+					try("flag name", func() { x.Flags[0] = other }, func() { x.Flags[0] = old })
+				}
 			case vgKindSwaps[x.Kind] != "":
 				k := x.Kind
 				try("kind "+k, func() { x.Kind = vgKindSwaps[k] }, func() { x.Kind = k })

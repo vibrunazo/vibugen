@@ -42159,6 +42159,1977 @@
    ]
   }
  ],
+ "flag_values": {
+  "afterImage_trans": {
+   "Index": 2,
+   "Consts": [
+    {
+     "name": "TT_add",
+     "value": 1
+    },
+    {
+     "name": "TT_default",
+     "value": 4
+    },
+    {
+     "name": "TT_none",
+     "value": 0
+    },
+    {
+     "name": "TT_sub",
+     "value": 2
+    },
+    {
+     "name": "TT_subadd",
+     "value": 3
+    }
+   ]
+  },
+  "assertInput_flag": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "IB_A",
+     "value": 16
+    },
+    {
+     "name": "IB_B",
+     "value": 32
+    },
+    {
+     "name": "IB_C",
+     "value": 64
+    },
+    {
+     "name": "IB_D",
+     "value": 2048
+    },
+    {
+     "name": "IB_M",
+     "value": 8192
+    },
+    {
+     "name": "IB_PD",
+     "value": 2
+    },
+    {
+     "name": "IB_PL",
+     "value": 4
+    },
+    {
+     "name": "IB_PR",
+     "value": 8
+    },
+    {
+     "name": "IB_PU",
+     "value": 1
+    },
+    {
+     "name": "IB_S",
+     "value": 1024
+    },
+    {
+     "name": "IB_W",
+     "value": 4096
+    },
+    {
+     "name": "IB_X",
+     "value": 128
+    },
+    {
+     "name": "IB_Y",
+     "value": 256
+    },
+    {
+     "name": "IB_Z",
+     "value": 512
+    }
+   ]
+  },
+  "assertSpecial_flag": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "ASF_animatehitpause",
+     "value": 1024
+    },
+    {
+     "name": "ASF_animfreeze",
+     "value": 2048
+    },
+    {
+     "name": "ASF_autoguard",
+     "value": 4096
+    },
+    {
+     "name": "ASF_drawunder",
+     "value": 8192
+    },
+    {
+     "name": "ASF_invisible",
+     "value": 1
+    },
+    {
+     "name": "ASF_noaibuttonjam",
+     "value": 16384
+    },
+    {
+     "name": "ASF_noaicheat",
+     "value": 32768
+    },
+    {
+     "name": "ASF_noailevel",
+     "value": 65536
+    },
+    {
+     "name": "ASF_noairguard",
+     "value": 2
+    },
+    {
+     "name": "ASF_noairjump",
+     "value": 131072
+    },
+    {
+     "name": "ASF_noautoturn",
+     "value": 4
+    },
+    {
+     "name": "ASF_nobrake",
+     "value": 262144
+    },
+    {
+     "name": "ASF_nocombodisplay",
+     "value": 524288
+    },
+    {
+     "name": "ASF_nocornerpush",
+     "value": 1048576
+    },
+    {
+     "name": "ASF_nocrouch",
+     "value": 2097152
+    },
+    {
+     "name": "ASF_nocrouchguard",
+     "value": 8
+    },
+    {
+     "name": "ASF_nodestroyself",
+     "value": 144115188075855872
+    },
+    {
+     "name": "ASF_nodizzypointsdamage",
+     "value": 4194304
+    },
+    {
+     "name": "ASF_nofacedisplay",
+     "value": 8388608
+    },
+    {
+     "name": "ASF_nofacep2",
+     "value": 16777216
+    },
+    {
+     "name": "ASF_nofallcount",
+     "value": 33554432
+    },
+    {
+     "name": "ASF_nofalldefenceup",
+     "value": 67108864
+    },
+    {
+     "name": "ASF_nofallhitflag",
+     "value": 134217728
+    },
+    {
+     "name": "ASF_nofastrecoverfromliedown",
+     "value": 268435456
+    },
+    {
+     "name": "ASF_nogetupfromliedown",
+     "value": 536870912
+    },
+    {
+     "name": "ASF_noguardbardisplay",
+     "value": 1073741824
+    },
+    {
+     "name": "ASF_noguarddamage",
+     "value": 2147483648
+    },
+    {
+     "name": "ASF_noguardko",
+     "value": 4294967296
+    },
+    {
+     "name": "ASF_noguardpointsdamage",
+     "value": 8589934592
+    },
+    {
+     "name": "ASF_nohardcodedkeys",
+     "value": 17179869184
+    },
+    {
+     "name": "ASF_nohitdamage",
+     "value": 34359738368
+    },
+    {
+     "name": "ASF_noinput",
+     "value": 68719476736
+    },
+    {
+     "name": "ASF_nointroreset",
+     "value": 137438953472
+    },
+    {
+     "name": "ASF_nojugglecheck",
+     "value": 16
+    },
+    {
+     "name": "ASF_nojump",
+     "value": 274877906944
+    },
+    {
+     "name": "ASF_nokofall",
+     "value": 549755813888
+    },
+    {
+     "name": "ASF_nokovelocity",
+     "value": 1099511627776
+    },
+    {
+     "name": "ASF_nolifebaraction",
+     "value": 2199023255552
+    },
+    {
+     "name": "ASF_nolifebardisplay",
+     "value": 4398046511104
+    },
+    {
+     "name": "ASF_nomakedust",
+     "value": 8796093022208
+    },
+    {
+     "name": "ASF_nonamedisplay",
+     "value": 17592186044416
+    },
+    {
+     "name": "ASF_nopowerbardisplay",
+     "value": 35184372088832
+    },
+    {
+     "name": "ASF_noredlifedamage",
+     "value": 70368744177664
+    },
+    {
+     "name": "ASF_noscore",
+     "value": 140737488355328
+    },
+    {
+     "name": "ASF_noshadow",
+     "value": 64
+    },
+    {
+     "name": "ASF_nostand",
+     "value": 281474976710656
+    },
+    {
+     "name": "ASF_nostandguard",
+     "value": 128
+    },
+    {
+     "name": "ASF_nostunbardisplay",
+     "value": 562949953421312
+    },
+    {
+     "name": "ASF_noturntarget",
+     "value": 1125899906842624
+    },
+    {
+     "name": "ASF_nowalk",
+     "value": 256
+    },
+    {
+     "name": "ASF_nowinicondisplay",
+     "value": 2251799813685248
+    },
+    {
+     "name": "ASF_postroundinput",
+     "value": 4503599627370496
+    },
+    {
+     "name": "ASF_projtypecollision",
+     "value": 9007199254740992
+    },
+    {
+     "name": "ASF_runfirst",
+     "value": 18014398509481984
+    },
+    {
+     "name": "ASF_runlast",
+     "value": 36028797018963968
+    },
+    {
+     "name": "ASF_sizepushonly",
+     "value": 72057594037927936
+    },
+    {
+     "name": "ASF_unguardable",
+     "value": 512
+    },
+    {
+     "name": "GSF_camerafreeze",
+     "value": 2048
+    },
+    {
+     "name": "GSF_globalnoko",
+     "value": 1
+    },
+    {
+     "name": "GSF_globalnoshadow",
+     "value": 2
+    },
+    {
+     "name": "GSF_intro",
+     "value": 4
+    },
+    {
+     "name": "GSF_nobardisplay",
+     "value": 8
+    },
+    {
+     "name": "GSF_nobg",
+     "value": 16
+    },
+    {
+     "name": "GSF_nofg",
+     "value": 32
+    },
+    {
+     "name": "GSF_nokoslow",
+     "value": 64
+    },
+    {
+     "name": "GSF_nokosnd",
+     "value": 128
+    },
+    {
+     "name": "GSF_nomusic",
+     "value": 256
+    },
+    {
+     "name": "GSF_notimedisplay",
+     "value": 4096
+    },
+    {
+     "name": "GSF_roundfreeze",
+     "value": 8192
+    },
+    {
+     "name": "GSF_roundnotover",
+     "value": 512
+    },
+    {
+     "name": "GSF_roundnotskip",
+     "value": 16384
+    },
+    {
+     "name": "GSF_skipfightdisplay",
+     "value": 32768
+    },
+    {
+     "name": "GSF_skipkodisplay",
+     "value": 65536
+    },
+    {
+     "name": "GSF_skiprounddisplay",
+     "value": 131072
+    },
+    {
+     "name": "GSF_skipwindisplay",
+     "value": 262144
+    },
+    {
+     "name": "GSF_timerfreeze",
+     "value": 1024
+    }
+   ]
+  },
+  "assertSpecial_flag_g": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "ASF_animatehitpause",
+     "value": 1024
+    },
+    {
+     "name": "ASF_animfreeze",
+     "value": 2048
+    },
+    {
+     "name": "ASF_autoguard",
+     "value": 4096
+    },
+    {
+     "name": "ASF_drawunder",
+     "value": 8192
+    },
+    {
+     "name": "ASF_invisible",
+     "value": 1
+    },
+    {
+     "name": "ASF_noaibuttonjam",
+     "value": 16384
+    },
+    {
+     "name": "ASF_noaicheat",
+     "value": 32768
+    },
+    {
+     "name": "ASF_noailevel",
+     "value": 65536
+    },
+    {
+     "name": "ASF_noairguard",
+     "value": 2
+    },
+    {
+     "name": "ASF_noairjump",
+     "value": 131072
+    },
+    {
+     "name": "ASF_noautoturn",
+     "value": 4
+    },
+    {
+     "name": "ASF_nobrake",
+     "value": 262144
+    },
+    {
+     "name": "ASF_nocombodisplay",
+     "value": 524288
+    },
+    {
+     "name": "ASF_nocornerpush",
+     "value": 1048576
+    },
+    {
+     "name": "ASF_nocrouch",
+     "value": 2097152
+    },
+    {
+     "name": "ASF_nocrouchguard",
+     "value": 8
+    },
+    {
+     "name": "ASF_nodestroyself",
+     "value": 144115188075855872
+    },
+    {
+     "name": "ASF_nodizzypointsdamage",
+     "value": 4194304
+    },
+    {
+     "name": "ASF_nofacedisplay",
+     "value": 8388608
+    },
+    {
+     "name": "ASF_nofacep2",
+     "value": 16777216
+    },
+    {
+     "name": "ASF_nofallcount",
+     "value": 33554432
+    },
+    {
+     "name": "ASF_nofalldefenceup",
+     "value": 67108864
+    },
+    {
+     "name": "ASF_nofallhitflag",
+     "value": 134217728
+    },
+    {
+     "name": "ASF_nofastrecoverfromliedown",
+     "value": 268435456
+    },
+    {
+     "name": "ASF_nogetupfromliedown",
+     "value": 536870912
+    },
+    {
+     "name": "ASF_noguardbardisplay",
+     "value": 1073741824
+    },
+    {
+     "name": "ASF_noguarddamage",
+     "value": 2147483648
+    },
+    {
+     "name": "ASF_noguardko",
+     "value": 4294967296
+    },
+    {
+     "name": "ASF_noguardpointsdamage",
+     "value": 8589934592
+    },
+    {
+     "name": "ASF_nohardcodedkeys",
+     "value": 17179869184
+    },
+    {
+     "name": "ASF_nohitdamage",
+     "value": 34359738368
+    },
+    {
+     "name": "ASF_noinput",
+     "value": 68719476736
+    },
+    {
+     "name": "ASF_nointroreset",
+     "value": 137438953472
+    },
+    {
+     "name": "ASF_nojugglecheck",
+     "value": 16
+    },
+    {
+     "name": "ASF_nojump",
+     "value": 274877906944
+    },
+    {
+     "name": "ASF_nokofall",
+     "value": 549755813888
+    },
+    {
+     "name": "ASF_nokovelocity",
+     "value": 1099511627776
+    },
+    {
+     "name": "ASF_nolifebaraction",
+     "value": 2199023255552
+    },
+    {
+     "name": "ASF_nolifebardisplay",
+     "value": 4398046511104
+    },
+    {
+     "name": "ASF_nomakedust",
+     "value": 8796093022208
+    },
+    {
+     "name": "ASF_nonamedisplay",
+     "value": 17592186044416
+    },
+    {
+     "name": "ASF_nopowerbardisplay",
+     "value": 35184372088832
+    },
+    {
+     "name": "ASF_noredlifedamage",
+     "value": 70368744177664
+    },
+    {
+     "name": "ASF_noscore",
+     "value": 140737488355328
+    },
+    {
+     "name": "ASF_noshadow",
+     "value": 64
+    },
+    {
+     "name": "ASF_nostand",
+     "value": 281474976710656
+    },
+    {
+     "name": "ASF_nostandguard",
+     "value": 128
+    },
+    {
+     "name": "ASF_nostunbardisplay",
+     "value": 562949953421312
+    },
+    {
+     "name": "ASF_noturntarget",
+     "value": 1125899906842624
+    },
+    {
+     "name": "ASF_nowalk",
+     "value": 256
+    },
+    {
+     "name": "ASF_nowinicondisplay",
+     "value": 2251799813685248
+    },
+    {
+     "name": "ASF_postroundinput",
+     "value": 4503599627370496
+    },
+    {
+     "name": "ASF_projtypecollision",
+     "value": 9007199254740992
+    },
+    {
+     "name": "ASF_runfirst",
+     "value": 18014398509481984
+    },
+    {
+     "name": "ASF_runlast",
+     "value": 36028797018963968
+    },
+    {
+     "name": "ASF_sizepushonly",
+     "value": 72057594037927936
+    },
+    {
+     "name": "ASF_unguardable",
+     "value": 512
+    },
+    {
+     "name": "GSF_camerafreeze",
+     "value": 2048
+    },
+    {
+     "name": "GSF_globalnoko",
+     "value": 1
+    },
+    {
+     "name": "GSF_globalnoshadow",
+     "value": 2
+    },
+    {
+     "name": "GSF_intro",
+     "value": 4
+    },
+    {
+     "name": "GSF_nobardisplay",
+     "value": 8
+    },
+    {
+     "name": "GSF_nobg",
+     "value": 16
+    },
+    {
+     "name": "GSF_nofg",
+     "value": 32
+    },
+    {
+     "name": "GSF_nokoslow",
+     "value": 64
+    },
+    {
+     "name": "GSF_nokosnd",
+     "value": 128
+    },
+    {
+     "name": "GSF_nomusic",
+     "value": 256
+    },
+    {
+     "name": "GSF_notimedisplay",
+     "value": 4096
+    },
+    {
+     "name": "GSF_roundfreeze",
+     "value": 8192
+    },
+    {
+     "name": "GSF_roundnotover",
+     "value": 512
+    },
+    {
+     "name": "GSF_roundnotskip",
+     "value": 16384
+    },
+    {
+     "name": "GSF_skipfightdisplay",
+     "value": 32768
+    },
+    {
+     "name": "GSF_skipkodisplay",
+     "value": 65536
+    },
+    {
+     "name": "GSF_skiprounddisplay",
+     "value": 131072
+    },
+    {
+     "name": "GSF_skipwindisplay",
+     "value": 262144
+    },
+    {
+     "name": "GSF_timerfreeze",
+     "value": 1024
+    }
+   ]
+  },
+  "bindToTarget_pos": {
+   "Index": -1,
+   "Consts": [
+    {
+     "name": "HMF_F",
+     "value": 2
+    },
+    {
+     "name": "HMF_H",
+     "value": 0
+    },
+    {
+     "name": "HMF_M",
+     "value": 1
+    }
+   ]
+  },
+  "cameraCtrl_view": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Fighting_View",
+     "value": 0
+    },
+    {
+     "name": "Follow_View",
+     "value": 1
+    },
+    {
+     "name": "Free_View",
+     "value": 2
+    }
+   ]
+  },
+  "explod_postype": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "PT_Back",
+     "value": 3
+    },
+    {
+     "name": "PT_Front",
+     "value": 2
+    },
+    {
+     "name": "PT_Left",
+     "value": 4
+    },
+    {
+     "name": "PT_None",
+     "value": 6
+    },
+    {
+     "name": "PT_P1",
+     "value": 0
+    },
+    {
+     "name": "PT_P2",
+     "value": 1
+    },
+    {
+     "name": "PT_Right",
+     "value": 5
+    }
+   ]
+  },
+  "explod_projection": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Projection_Orthographic",
+     "value": 0
+    },
+    {
+     "name": "Projection_Perspective",
+     "value": 1
+    },
+    {
+     "name": "Projection_Perspective2",
+     "value": 2
+    }
+   ]
+  },
+  "explod_space": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Space_screen",
+     "value": 2
+    },
+    {
+     "name": "Space_stage",
+     "value": 1
+    }
+   ]
+  },
+  "explod_trans": {
+   "Index": 2,
+   "Consts": [
+    {
+     "name": "TT_add",
+     "value": 1
+    },
+    {
+     "name": "TT_default",
+     "value": 4
+    },
+    {
+     "name": "TT_none",
+     "value": 0
+    },
+    {
+     "name": "TT_sub",
+     "value": 2
+    },
+    {
+     "name": "TT_subadd",
+     "value": 3
+    }
+   ]
+  },
+  "getHitVarSet_attr": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "AT_AA",
+     "value": 4672
+    },
+    {
+     "name": "AT_AP",
+     "value": 18688
+    },
+    {
+     "name": "AT_AT",
+     "value": 9344
+    },
+    {
+     "name": "AT_HA",
+     "value": 4096
+    },
+    {
+     "name": "AT_HP",
+     "value": 16384
+    },
+    {
+     "name": "AT_HT",
+     "value": 8192
+    },
+    {
+     "name": "AT_NA",
+     "value": 64
+    },
+    {
+     "name": "AT_NP",
+     "value": 256
+    },
+    {
+     "name": "AT_NT",
+     "value": 128
+    },
+    {
+     "name": "AT_SA",
+     "value": 512
+    },
+    {
+     "name": "AT_SP",
+     "value": 2048
+    },
+    {
+     "name": "AT_ST",
+     "value": 1024
+    },
+    {
+     "name": "ST_A",
+     "value": 4
+    },
+    {
+     "name": "ST_C",
+     "value": 2
+    },
+    {
+     "name": "ST_S",
+     "value": 1
+    }
+   ]
+  },
+  "helper_postype": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "PT_Back",
+     "value": 3
+    },
+    {
+     "name": "PT_Front",
+     "value": 2
+    },
+    {
+     "name": "PT_Left",
+     "value": 4
+    },
+    {
+     "name": "PT_None",
+     "value": 6
+    },
+    {
+     "name": "PT_P1",
+     "value": 0
+    },
+    {
+     "name": "PT_P2",
+     "value": 1
+    },
+    {
+     "name": "PT_Right",
+     "value": 5
+    }
+   ]
+  },
+  "hitBy_attr": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "AT_AA",
+     "value": 4672
+    },
+    {
+     "name": "AT_AP",
+     "value": 18688
+    },
+    {
+     "name": "AT_AT",
+     "value": 9344
+    },
+    {
+     "name": "AT_HA",
+     "value": 4096
+    },
+    {
+     "name": "AT_HP",
+     "value": 16384
+    },
+    {
+     "name": "AT_HT",
+     "value": 8192
+    },
+    {
+     "name": "AT_NA",
+     "value": 64
+    },
+    {
+     "name": "AT_NP",
+     "value": 256
+    },
+    {
+     "name": "AT_NT",
+     "value": 128
+    },
+    {
+     "name": "AT_SA",
+     "value": 512
+    },
+    {
+     "name": "AT_SP",
+     "value": 2048
+    },
+    {
+     "name": "AT_ST",
+     "value": 1024
+    },
+    {
+     "name": "ST_A",
+     "value": 4
+    },
+    {
+     "name": "ST_C",
+     "value": 2
+    },
+    {
+     "name": "ST_S",
+     "value": 1
+    }
+   ]
+  },
+  "hitDef_air_animtype": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "RA_Back",
+     "value": 3
+    },
+    {
+     "name": "RA_Diagup",
+     "value": 5
+    },
+    {
+     "name": "RA_Hard",
+     "value": 2
+    },
+    {
+     "name": "RA_Light",
+     "value": 0
+    },
+    {
+     "name": "RA_Medium",
+     "value": 1
+    },
+    {
+     "name": "RA_Up",
+     "value": 4
+    }
+   ]
+  },
+  "hitDef_air_type": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HT_High",
+     "value": 1
+    },
+    {
+     "name": "HT_Low",
+     "value": 2
+    },
+    {
+     "name": "HT_None",
+     "value": 0
+    },
+    {
+     "name": "HT_Trip",
+     "value": 3
+    }
+   ]
+  },
+  "hitDef_animtype": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "RA_Back",
+     "value": 3
+    },
+    {
+     "name": "RA_Diagup",
+     "value": 5
+    },
+    {
+     "name": "RA_Hard",
+     "value": 2
+    },
+    {
+     "name": "RA_Light",
+     "value": 0
+    },
+    {
+     "name": "RA_Medium",
+     "value": 1
+    },
+    {
+     "name": "RA_Up",
+     "value": 4
+    }
+   ]
+  },
+  "hitDef_attr": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "AT_AA",
+     "value": 4672
+    },
+    {
+     "name": "AT_AP",
+     "value": 18688
+    },
+    {
+     "name": "AT_AT",
+     "value": 9344
+    },
+    {
+     "name": "AT_HA",
+     "value": 4096
+    },
+    {
+     "name": "AT_HP",
+     "value": 16384
+    },
+    {
+     "name": "AT_HT",
+     "value": 8192
+    },
+    {
+     "name": "AT_NA",
+     "value": 64
+    },
+    {
+     "name": "AT_NP",
+     "value": 256
+    },
+    {
+     "name": "AT_NT",
+     "value": 128
+    },
+    {
+     "name": "AT_SA",
+     "value": 512
+    },
+    {
+     "name": "AT_SP",
+     "value": 2048
+    },
+    {
+     "name": "AT_ST",
+     "value": 1024
+    },
+    {
+     "name": "ST_A",
+     "value": 4
+    },
+    {
+     "name": "ST_C",
+     "value": 2
+    },
+    {
+     "name": "ST_S",
+     "value": 1
+    }
+   ]
+  },
+  "hitDef_fall_animtype": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "RA_Back",
+     "value": 3
+    },
+    {
+     "name": "RA_Diagup",
+     "value": 5
+    },
+    {
+     "name": "RA_Hard",
+     "value": 2
+    },
+    {
+     "name": "RA_Light",
+     "value": 0
+    },
+    {
+     "name": "RA_Medium",
+     "value": 1
+    },
+    {
+     "name": "RA_Up",
+     "value": 4
+    }
+   ]
+  },
+  "hitDef_ground_type": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HT_High",
+     "value": 1
+    },
+    {
+     "name": "HT_Low",
+     "value": 2
+    },
+    {
+     "name": "HT_None",
+     "value": 0
+    },
+    {
+     "name": "HT_Trip",
+     "value": 3
+    }
+   ]
+  },
+  "hitDef_guardflag": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HF_A",
+     "value": 4
+    },
+    {
+     "name": "HF_D",
+     "value": 8
+    },
+    {
+     "name": "HF_F",
+     "value": 16
+    },
+    {
+     "name": "HF_H",
+     "value": 1
+    },
+    {
+     "name": "HF_L",
+     "value": 2
+    },
+    {
+     "name": "HF_MNS",
+     "value": 64
+    },
+    {
+     "name": "HF_P",
+     "value": 32
+    },
+    {
+     "name": "HF_PLS",
+     "value": 128
+    }
+   ]
+  },
+  "hitDef_hitflag": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HF_A",
+     "value": 4
+    },
+    {
+     "name": "HF_D",
+     "value": 8
+    },
+    {
+     "name": "HF_F",
+     "value": 16
+    },
+    {
+     "name": "HF_H",
+     "value": 1
+    },
+    {
+     "name": "HF_L",
+     "value": 2
+    },
+    {
+     "name": "HF_MNS",
+     "value": 64
+    },
+    {
+     "name": "HF_P",
+     "value": 32
+    },
+    {
+     "name": "HF_PLS",
+     "value": 128
+    }
+   ]
+  },
+  "hitDef_priority": {
+   "Index": -1,
+   "Consts": [
+    {
+     "name": "TT_Dodge",
+     "value": 2
+    },
+    {
+     "name": "TT_Hit",
+     "value": 0
+    },
+    {
+     "name": "TT_Miss",
+     "value": 1
+    }
+   ]
+  },
+  "hitOverride_attr": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "AT_AA",
+     "value": 4672
+    },
+    {
+     "name": "AT_AP",
+     "value": 18688
+    },
+    {
+     "name": "AT_AT",
+     "value": 9344
+    },
+    {
+     "name": "AT_HA",
+     "value": 4096
+    },
+    {
+     "name": "AT_HP",
+     "value": 16384
+    },
+    {
+     "name": "AT_HT",
+     "value": 8192
+    },
+    {
+     "name": "AT_NA",
+     "value": 64
+    },
+    {
+     "name": "AT_NP",
+     "value": 256
+    },
+    {
+     "name": "AT_NT",
+     "value": 128
+    },
+    {
+     "name": "AT_SA",
+     "value": 512
+    },
+    {
+     "name": "AT_SP",
+     "value": 2048
+    },
+    {
+     "name": "AT_ST",
+     "value": 1024
+    },
+    {
+     "name": "ST_A",
+     "value": 4
+    },
+    {
+     "name": "ST_C",
+     "value": 2
+    },
+    {
+     "name": "ST_S",
+     "value": 1
+    }
+   ]
+  },
+  "hitOverride_guardflag": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HF_A",
+     "value": 4
+    },
+    {
+     "name": "HF_D",
+     "value": 8
+    },
+    {
+     "name": "HF_F",
+     "value": 16
+    },
+    {
+     "name": "HF_H",
+     "value": 1
+    },
+    {
+     "name": "HF_L",
+     "value": 2
+    },
+    {
+     "name": "HF_MNS",
+     "value": 64
+    },
+    {
+     "name": "HF_P",
+     "value": 32
+    },
+    {
+     "name": "HF_PLS",
+     "value": 128
+    }
+   ]
+  },
+  "hitOverride_guardflag_not": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HF_A",
+     "value": 4
+    },
+    {
+     "name": "HF_D",
+     "value": 8
+    },
+    {
+     "name": "HF_F",
+     "value": 16
+    },
+    {
+     "name": "HF_H",
+     "value": 1
+    },
+    {
+     "name": "HF_L",
+     "value": 2
+    },
+    {
+     "name": "HF_MNS",
+     "value": 64
+    },
+    {
+     "name": "HF_P",
+     "value": 32
+    },
+    {
+     "name": "HF_PLS",
+     "value": 128
+    }
+   ]
+  },
+  "modifyReflection_projection": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Projection_Orthographic",
+     "value": 0
+    },
+    {
+     "name": "Projection_Perspective",
+     "value": 1
+    },
+    {
+     "name": "Projection_Perspective2",
+     "value": 2
+    }
+   ]
+  },
+  "modifyReversalDef_reversal_attr": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "AT_AA",
+     "value": 4672
+    },
+    {
+     "name": "AT_AP",
+     "value": 18688
+    },
+    {
+     "name": "AT_AT",
+     "value": 9344
+    },
+    {
+     "name": "AT_HA",
+     "value": 4096
+    },
+    {
+     "name": "AT_HP",
+     "value": 16384
+    },
+    {
+     "name": "AT_HT",
+     "value": 8192
+    },
+    {
+     "name": "AT_NA",
+     "value": 64
+    },
+    {
+     "name": "AT_NP",
+     "value": 256
+    },
+    {
+     "name": "AT_NT",
+     "value": 128
+    },
+    {
+     "name": "AT_SA",
+     "value": 512
+    },
+    {
+     "name": "AT_SP",
+     "value": 2048
+    },
+    {
+     "name": "AT_ST",
+     "value": 1024
+    },
+    {
+     "name": "ST_A",
+     "value": 4
+    },
+    {
+     "name": "ST_C",
+     "value": 2
+    },
+    {
+     "name": "ST_S",
+     "value": 1
+    }
+   ]
+  },
+  "modifyReversalDef_reversal_guardflag": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HF_A",
+     "value": 4
+    },
+    {
+     "name": "HF_D",
+     "value": 8
+    },
+    {
+     "name": "HF_F",
+     "value": 16
+    },
+    {
+     "name": "HF_H",
+     "value": 1
+    },
+    {
+     "name": "HF_L",
+     "value": 2
+    },
+    {
+     "name": "HF_MNS",
+     "value": 64
+    },
+    {
+     "name": "HF_P",
+     "value": 32
+    },
+    {
+     "name": "HF_PLS",
+     "value": 128
+    }
+   ]
+  },
+  "modifyReversalDef_reversal_guardflag_not": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HF_A",
+     "value": 4
+    },
+    {
+     "name": "HF_D",
+     "value": 8
+    },
+    {
+     "name": "HF_F",
+     "value": 16
+    },
+    {
+     "name": "HF_H",
+     "value": 1
+    },
+    {
+     "name": "HF_L",
+     "value": 2
+    },
+    {
+     "name": "HF_MNS",
+     "value": 64
+    },
+    {
+     "name": "HF_P",
+     "value": 32
+    },
+    {
+     "name": "HF_PLS",
+     "value": 128
+    }
+   ]
+  },
+  "modifyShadow_projection": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Projection_Orthographic",
+     "value": 0
+    },
+    {
+     "name": "Projection_Perspective",
+     "value": 1
+    },
+    {
+     "name": "Projection_Perspective2",
+     "value": 2
+    }
+   ]
+  },
+  "modifyStageBG_projection": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Projection_Orthographic",
+     "value": 0
+    },
+    {
+     "name": "Projection_Perspective",
+     "value": 1
+    },
+    {
+     "name": "Projection_Perspective2",
+     "value": 2
+    }
+   ]
+  },
+  "modifyStageBG_trans": {
+   "Index": 2,
+   "Consts": [
+    {
+     "name": "TT_add",
+     "value": 1
+    },
+    {
+     "name": "TT_default",
+     "value": 4
+    },
+    {
+     "name": "TT_none",
+     "value": 0
+    },
+    {
+     "name": "TT_sub",
+     "value": 2
+    },
+    {
+     "name": "TT_subadd",
+     "value": 3
+    }
+   ]
+  },
+  "modifyStageVar_reflection_projection": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Projection_Orthographic",
+     "value": 0
+    },
+    {
+     "name": "Projection_Perspective",
+     "value": 1
+    },
+    {
+     "name": "Projection_Perspective2",
+     "value": 2
+    }
+   ]
+  },
+  "modifyStageVar_shadow_projection": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Projection_Orthographic",
+     "value": 0
+    },
+    {
+     "name": "Projection_Perspective",
+     "value": 1
+    },
+    {
+     "name": "Projection_Perspective2",
+     "value": 2
+    }
+   ]
+  },
+  "projectile_postype": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "PT_Back",
+     "value": 3
+    },
+    {
+     "name": "PT_Front",
+     "value": 2
+    },
+    {
+     "name": "PT_Left",
+     "value": 4
+    },
+    {
+     "name": "PT_None",
+     "value": 6
+    },
+    {
+     "name": "PT_P1",
+     "value": 0
+    },
+    {
+     "name": "PT_P2",
+     "value": 1
+    },
+    {
+     "name": "PT_Right",
+     "value": 5
+    }
+   ]
+  },
+  "projectile_projprojection": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Projection_Orthographic",
+     "value": 0
+    },
+    {
+     "name": "Projection_Perspective",
+     "value": 1
+    },
+    {
+     "name": "Projection_Perspective2",
+     "value": 2
+    }
+   ]
+  },
+  "reversalDef_reversal_attr": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "AT_AA",
+     "value": 4672
+    },
+    {
+     "name": "AT_AP",
+     "value": 18688
+    },
+    {
+     "name": "AT_AT",
+     "value": 9344
+    },
+    {
+     "name": "AT_HA",
+     "value": 4096
+    },
+    {
+     "name": "AT_HP",
+     "value": 16384
+    },
+    {
+     "name": "AT_HT",
+     "value": 8192
+    },
+    {
+     "name": "AT_NA",
+     "value": 64
+    },
+    {
+     "name": "AT_NP",
+     "value": 256
+    },
+    {
+     "name": "AT_NT",
+     "value": 128
+    },
+    {
+     "name": "AT_SA",
+     "value": 512
+    },
+    {
+     "name": "AT_SP",
+     "value": 2048
+    },
+    {
+     "name": "AT_ST",
+     "value": 1024
+    },
+    {
+     "name": "ST_A",
+     "value": 4
+    },
+    {
+     "name": "ST_C",
+     "value": 2
+    },
+    {
+     "name": "ST_S",
+     "value": 1
+    }
+   ]
+  },
+  "reversalDef_reversal_guardflag": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HF_A",
+     "value": 4
+    },
+    {
+     "name": "HF_D",
+     "value": 8
+    },
+    {
+     "name": "HF_F",
+     "value": 16
+    },
+    {
+     "name": "HF_H",
+     "value": 1
+    },
+    {
+     "name": "HF_L",
+     "value": 2
+    },
+    {
+     "name": "HF_MNS",
+     "value": 64
+    },
+    {
+     "name": "HF_P",
+     "value": 32
+    },
+    {
+     "name": "HF_PLS",
+     "value": 128
+    }
+   ]
+  },
+  "reversalDef_reversal_guardflag_not": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "HF_A",
+     "value": 4
+    },
+    {
+     "name": "HF_D",
+     "value": 8
+    },
+    {
+     "name": "HF_F",
+     "value": 16
+    },
+    {
+     "name": "HF_H",
+     "value": 1
+    },
+    {
+     "name": "HF_L",
+     "value": 2
+    },
+    {
+     "name": "HF_MNS",
+     "value": 64
+    },
+    {
+     "name": "HF_P",
+     "value": 32
+    },
+    {
+     "name": "HF_PLS",
+     "value": 128
+    }
+   ]
+  },
+  "stateTypeSet_movetype": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "MT_A",
+     "value": 131072
+    },
+    {
+     "name": "MT_H",
+     "value": 65536
+    },
+    {
+     "name": "MT_I",
+     "value": 32768
+    }
+   ]
+  },
+  "stateTypeSet_physics": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "ST_A",
+     "value": 4
+    },
+    {
+     "name": "ST_C",
+     "value": 2
+    },
+    {
+     "name": "ST_N",
+     "value": 16
+    },
+    {
+     "name": "ST_S",
+     "value": 1
+    }
+   ]
+  },
+  "stateTypeSet_statetype": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "ST_A",
+     "value": 4
+    },
+    {
+     "name": "ST_C",
+     "value": 2
+    },
+    {
+     "name": "ST_L",
+     "value": 8
+    },
+    {
+     "name": "ST_S",
+     "value": 1
+    }
+   ]
+  },
+  "text_projection": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Projection_Orthographic",
+     "value": 0
+    },
+    {
+     "name": "Projection_Perspective",
+     "value": 1
+    },
+    {
+     "name": "Projection_Perspective2",
+     "value": 2
+    }
+   ]
+  },
+  "trans_trans": {
+   "Index": 2,
+   "Consts": [
+    {
+     "name": "TT_add",
+     "value": 1
+    },
+    {
+     "name": "TT_default",
+     "value": 4
+    },
+    {
+     "name": "TT_none",
+     "value": 0
+    },
+    {
+     "name": "TT_sub",
+     "value": 2
+    },
+    {
+     "name": "TT_subadd",
+     "value": 3
+    }
+   ]
+  },
+  "transformSprite_projection": {
+   "Index": 0,
+   "Consts": [
+    {
+     "name": "Projection_Orthographic",
+     "value": 0
+    },
+    {
+     "name": "Projection_Perspective",
+     "value": 1
+    },
+    {
+     "name": "Projection_Perspective2",
+     "value": 2
+    }
+   ]
+  }
+ },
  "generated_by": "compiler/cns/cut/gen from IKEMEN GO v1.0.0 (compiler.go, compiler_functions.go, bytecode.go)",
  "notice": "IKEMEN GO's names and code text, under its MIT licence (LICENCE-IKEMEN-GO.txt beside this file)"
 }

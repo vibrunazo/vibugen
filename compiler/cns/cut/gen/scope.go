@@ -125,7 +125,23 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	toks := readTokens(s)
 	types := readPushTypes(s)
 	ctrls := readControllers(s)
-	flags := attachFlags(s, readConsts(s.dir), ctrls)
+	ct := readConsts(s.dir)
+	flags := attachFlags(s, ct, ctrls)
+	specs := flagSpecs(s, ct, ctrls, flags)
+	if os.Getenv("VG_GEN_FLAGS") != "" {
+		var ks []string
+		for k := range specs {
+			ks = append(ks, k)
+		}
+		sort.Strings(ks)
+		for _, k := range ks {
+			var ns []string
+			for _, c := range specs[k].Consts {
+				ns = append(ns, flagName(c.Name))
+			}
+			fmt.Printf("flags %s value %d: %s\n", k, specs[k].Index, strings.Join(ns, " "))
+		}
+	}
 	var md *mugenDocs
 	if mugenDir != "" {
 		md = readMugen(mugenDir)
@@ -142,6 +158,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 		"notice":       ikemenNotice + " (LICENCE-IKEMEN-GO.txt beside this file)",
 		"controllers":  ctrls,
 		"flag_tables":  flags,
+		"flag_values":  specs, // a parameter constant -> where its packed value is, and its flags with their values
 	}, "", " ")
 	write(filepath.Join(dir, "controllers.json"), string(js)+"\n")
 	write(filepath.Join(repo, "docs", "controller-schema.md"), schemaMarkdown(ctrls, md, coverage(s, ctrls, md))+flagMarkdown(flags))
@@ -163,7 +180,7 @@ func writeSpec(s *source, mugenDir, repo string, decoded []string) bool {
 	}
 	write(filepath.Join(repo, "docs", "version-rules.md"), versionMarkdown(rules, others))
 	if md != nil {
-		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags)))
+		src, err := format.Source([]byte(namesGo(names, ctrls, md, ctrlDiscriminators(s, ctrls), flags, specs)))
 		if err != nil {
 			panic(err)
 		}
