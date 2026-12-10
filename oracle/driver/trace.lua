@@ -95,6 +95,11 @@ function vgTrace()
 		out = io.open(path, 'w')
 		out:write('# vibugen trace: T tick frame roundstate roundno gametime camx camy; E per entity; P per projectile\n')
 		out:write('# varhash covers var(0..59) and fvar(0..39) only: IKEMEN GO\'s variables have no upper index\n')
+		if vgObserve ~= nil then
+			out:write('# headless observer: G generator, W world pos and all variables, J projectiles, X explods, F palette effects, Z events\n')
+			out:write('# a Z hit line is one non-zero result of the engine\'s hit check: at most one per attacker, target and projectile id\n')
+			out:write('# per tick; the same three on later ticks may be one hit still in contact; whether it landed shows in the E lines\n')
+		end
 		out:write('# pin ' .. (getCommandLineValue('-vgpin') or 'none') .. '\n')
 	end
 	local tick = roundTime()
