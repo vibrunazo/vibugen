@@ -62,7 +62,7 @@ The cut needs Go, with cgo off and the `arenas` experiment on; `spikes/s0/build.
 
 The gate is in section 11 of the plan. Work in this order, and stop for review after each step.
 
-1. **The frontend's decoder.** Start `compiler/` as a Go module from `spikes/s0`. Close the five losses the plan's
+1. **The frontend's decoder.** Done and merged; the plan's 4.1 has the result. It was: start `compiler/` as a Go module from `spikes/s0`. Close the five losses the plan's
    4.1 lists (null controllers, the undefined guard, the redirect reset, parameter order, the persistent index),
    then make the decoder re-encode every tree and compare bytes over the eight benchmark characters. Zero
    differences, with null controllers counted, is the first gate item and the cheapest. This step is the lossless

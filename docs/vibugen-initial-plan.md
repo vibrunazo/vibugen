@@ -1,6 +1,6 @@
 # vibugen — Initial Architecture & Implementation Plan
 
-> **Document Status:** Standalone Architecture & Planning Proposal (v0.4, revised 2026-12-09 after two review rounds and spike S0; the history of what changed and why is in `vibugen-initial-plan-reviews.md`, which is not needed to carry out this plan)  
+> **Document Status:** Standalone Architecture & Planning Proposal (v0.5, revised 2026-12-10 after two review rounds, spike S0 and the first step of Milestone 0; the history of what changed and why is in `vibugen-initial-plan-reviews.md`, which is not needed to carry out this plan)  
 > **Target Audience:** Human engineers and autonomous AI agents evaluating, refining, and executing the implementation of `vibugen`.  
 > **Context Requirement:** None. This document is self-contained and assumes no prior conversation history.
 
@@ -168,11 +168,13 @@ With IKEMEN GO as the parity target, the language question was how much of IKEME
 | Criterion | Result |
 |---|---|
 | 1. Builds and runs with no window, no GPU and no audio device | Held. Built with cgo disabled on a machine with no C compiler: a 7 MB executable, run from a terminal |
-| 2. Writes out every state, every controller with its parameters, every expression, and the decoded animation, command, sprite and sound data | Held for what was dumped, across eight benchmark characters (`kfm`, `kfm720`, Bola, Candy Vegetto, `apelao`, `cvsguile`, `cvsgouki`, `Axel`): 1,235 states, 11,400 controllers, 67,584 expressions, 680 commands, 1,828 animations with their boxes, 4,384 sprites with decoded pixels, 303 sounds. **Left out:** `type = null` controllers and their triggers (Bola has 30 of them), the order of a controller's parameters, each controller's persistent index, and a command's buffer and step times |
+| 2. Writes out every state, every controller with its parameters, every expression, and the decoded animation, command, sprite and sound data | Held for what was dumped, across eight benchmark characters (`kfm`, `kfm720`, Bola, Candy Vegetto, `apelao`, `cvsguile`, `cvsgouki`, `Axel`): 1,235 states, 11,400 controllers, 67,584 expressions, 680 commands, 1,828 animations with their boxes, 4,384 sprites with decoded pixels, 303 sounds. **Left out:** `type = null` controllers and their triggers (Bola has 27 in the files it loads), the order of a controller's parameters, each controller's persistent index, and a command's buffer and step times |
 | 3. Each expression as a tree, with the source file and line of every controller | Every dumped expression was lifted into a tree, and every dumped controller carries the file and line of its `[State ...]` header. **Two opcodes are dropped and change meaning:** the guard that keeps an `AnimElem` comparison undefined when the element does not exist, and the marker that ends a redirect before the operands of `abs`, `ifelse` and similar functions. A check that every expression reduces to one value cannot see either |
 | 4. A stated list of copied files that build without the renderers | Held. 18 files and 25,244 lines of IKEMEN GO's, with three small patches and two third-party modules (WAV decoding and Shift-JIS text) |
 
 **The decision stands.** Every one of these losses is in `vibugen`'s driver and lifter, not in what IKEMEN GO's compiler emits: the null controller's block is still in the compiled state, both opcodes are in the bytecode, the parameters are stored in order, and the index is a field of the block.
+
+**Milestone 0's first step has since closed them.** `compiler/cns` holds the cut and a decoder that turns IKEMEN GO's compiled states into trees and back. Over the eight characters it carries 11,526 controllers, 126 of them null, and re-encodes 833,091 bytes with no difference. A second check breaks one thing at a time, about 260,000 breakages in all, among them both dropped opcodes, swapped parameters and dropped null controllers, and every one is caught. (Run by the implementing session on all eight; three were rerun in review.) The step also found two losses the review had not: the stray pop of a constant-false trigger line and the jump that ends a constant-true trigger group. What this proves is that the trees hold every byte. It does not prove they mean the right thing: stack effects are checked only by balance until the trees are evaluated against IKEMEN GO's interpreter. The eight characters contain no redirect reset, no `cond`, no 32-bit jump and no two-value sub-expression, so those shapes rest on a synthetic fixture alone.
 
 How it was done, since it is what `compiler/` starts from:
 
@@ -183,12 +185,12 @@ What is IKEMEN GO's code and what is not: states, expressions, commands, animati
 
 What Milestone 0 has to close before the frontend can be trusted:
 
-- **The five losses above**, with the lifter targeting the IR grammar of `ir-spec.md` (3.1) and not IKEMEN GO's opcode names.
-- **Two checks of the lifter.** The decoder re-encodes every tree and the bytes must match the original, with null controllers counted. Later, once something can run them, the trees are evaluated against IKEMEN GO's own interpreter on cases built to break them.
+- **The five losses above**: closed in step 1 for the lossless decode, which keeps IKEMEN GO's opcode names. Still to do: the lifter targeting the IR grammar of `ir-spec.md` (3.1).
+- **Two checks of the lifter.** The decoder re-encodes every tree and the bytes must match the original, with null controllers counted; this one is done. Later, once something can run them, the trees are evaluated against IKEMEN GO's own interpreter on cases built to break them.
 - **The driver gives the compiler what the engine gives it.** Today it differs in five ways: an empty constants table, no common command or state files from the configuration, `data/` looked up in the working folder, an empty list of effect-pack prefixes, and an error-tolerance switch inherited from a default instead of set.
 - **Source lines.** The patch that records a controller's file and line also records the line and text of each trigger and each parameter, so generated code can show the author's own lines.
 - **Scope.** IKEMEN GO's compiler accepts what only IKEMEN GO has. A scope table and a loud failure keep goal 2's promise bounded (6.2 item 3).
-- The compiler writes global state, so one compile per process. It has been built and run on Windows only.
+- The compiler writes global state, so one compile per process. For now `compiler/cns` is its own program, `vibugen-cns`, which writes the decoded character as JSON. It has to become an importable package before the CLI exists in Milestone 1a, because the tool is one binary: the rename belongs in the cut recipe, and the binary re-runs itself per character. It has been built and run on Windows, and cross-compiled, not run, for Linux and macOS.
 
 Rust stays the answer to a different question: a frontend written from scratch. TypeScript and Python were rejected earlier: both need a runtime installed, and both are slow at pixel and palette work without native extensions.
 
@@ -221,7 +223,7 @@ vibugen/
 │   └── multi-engine-roadmap.md        # UE 5.9 PaperZD & UE6 Verse sketches (not binding)
 ├── compiler/                          # One Go module (4.1). A few packages at first; split when a second backend needs it
 │   ├── formats/                       # SFFv1/v2, PCX, ACT, AIR, SND, FNT, DEF, legacy encodings, case-insensitive VFS
-│   ├── cns/                           # IKEMEN GO's compiler, cut out of the engine and committed as ordinary Go, and the lifter that turns its bytecode into the IR
+│   ├── cns/                           # IKEMEN GO's compiler, cut out of the engine and committed as ordinary Go, and the lifter that turns its bytecode into the IR (its own program, `vibugen-cns`, until Milestone 1a)
 │   ├── ir/                            # Engine-neutral IR (CharacterIR, StageIR, ExprIR, CtrlOp) and the generated controller schema table
 │   ├── assets/                        # Indexed atlas packer, palette bank, audio, Godot .import files
 │   ├── analyzer/                      # Dependency scan, move classifier, frame data, AI detector, .vibugen.json manifest
@@ -288,6 +290,7 @@ Testing real vintage MUGEN characters (such as 2001–2004 DOS/WinMUGEN characte
    - Duplicate keys in a single controller block (Bola's state 3000 has `movetime = 32` followed by `movetime = 0`). IKEMEN GO's compiler keeps the first value and warns; the second never reaches the compiled form. Duplicate states, sprite keys and action IDs keep the first, as IKEMEN GO's log reports.
    - Typo and unknown controller parameters (in Bola: `lenght = 1`, `qsgivepower = 0`, `type = Sn`).
    - Duplicate sprite keys in `.sff` and duplicate action IDs in `.air`.
+   - A second definition of a negative state, such as another `[Statedef -2]` in a later state file, is compiled and then not stored: the first definition is the one that runs (seen in the decoder's test character, on the compile side).
    - An unknown **parameter** is a warning and is ignored, which is what IKEMEN GO does. IKEMEN GO reports these only as text, so structured warnings need a patch at its reporting sites. An unknown controller **type** ends the compile, as it does in IKEMEN GO: there is no permissive mode for it, because there is no reference behaviour to be permissive about. Everything ignored is listed in the compile report and the manifest. `--strict` turns the warnings into errors for character authors who want to clean up.
    - **Scope is enforced, not only reported.** IKEMEN GO's compiler accepts what only IKEMEN GO has: its table holds 159 controller names where MUGEN documents 89, and it adds parameters to MUGEN's own controllers. `docs/scope-table.md` maps IKEMEN GO's controllers, triggers and parameters onto the 89 and 127. The check is made at the token, because the compiled form no longer shows it (`AnimElem` arrives as another opcode). A use outside the scope fails the compile, or with a flag becomes a node that raises at run time, so the difference is loud and local.
 4. **Tricky CNS Expression Semantics:**
@@ -625,6 +628,7 @@ The stored fighting traces are rerun as part of every gate from Milestone 2 on, 
 
 ### Milestone 0 — Oracle, Frontend & Specifications
 - **Spike S0, the language (4.1): done.** The compiler is Go, on IKEMEN GO's own compiler.
+- **Step 1, the decoder: done.** `compiler/cns` re-encodes all eight benchmark characters with zero differences, null controllers counted (4.1).
 - **The frontend.** Start `compiler/` as a Go module from `spikes/s0`, and close what 4.1 lists: the five losses, the lifter targeting the IR grammar, the decoder's byte round trip, the driver's five differences from the engine, the patch that records trigger and parameter lines, the scope table with its loud failure.
 - **The oracle (6.3).** Build the pinned folder. Write a replay file from an input script and play it on stock IKEMEN GO from an entry script of our own. Write the Lua tracer and the observation patch. Run the `kfm` scenarios with `system.zss` and without it.
 - **The specifications, written from IKEMEN GO's source before any runtime:** `ir-spec.md` (the IR grammar, the value-model table with a row per operator, the result type per opcode, and the table of `mugenversion`-dependent rules, each saying whose version it reads), `tick-spec.md` (7.1), `scope-table.md`, and the generated controller schema table.
@@ -643,7 +647,7 @@ The stored fighting traces are rerun as part of every gate from Milestone 2 on, 
 ### Milestone 1 — Vertical Slice in Four Gated Steps (Fighting Profile)
 `kfm` with the common states uses 46 of the 89 controller types and every engine system, so this milestone is most of the runtime. It is split so that a failure can be placed. Each step has its own traces, stored and run in CI for the project's own character and Bola, and run locally for `kfm`.
 
-- **1a. Expressions, the state runner and the command matcher**, on a synthetic character with no opponent. This step also builds the asset pipeline (atlas and palette-bank baker with emitted `.import` files, `palette_palfx.gdshader`), the IR, the Godot backend emitting a scene, resources and static state functions, the world-owned tick, and the first version of the project's own character (sprites and sounds licensed for shipped games). It runs the benchmark of 7.2 against a budget stated before measuring, measures script load time with a character loading only the controllers it uses (7.4), and the golden-image test, whose reference is an IKEMEN GO screenshot and not Godot's own render.
+- **1a. Expressions, the state runner and the command matcher**, on a synthetic character with no opponent. This step also builds the asset pipeline (atlas and palette-bank baker with emitted `.import` files, `palette_palfx.gdshader`), the IR, the Godot backend emitting a scene, resources and static state functions, the world-owned tick, and the first version of the project's own character (sprites and sounds licensed for shipped games). It runs the benchmark of 7.2 against a budget stated before measuring, measures script load time with a character loading only the controllers it uses (7.4), and the golden-image test, whose reference is an IKEMEN GO screenshot and not Godot's own render. `compiler/cns` becomes an importable package here, and the CLI is built around it as one binary.
 - **1b. Movement, the camera and bounds, round flow.** The camera, the stage values the oracle's stage sets, and the round state machine are ported as numbers and logic only, with no backgrounds. The engine's constants are read. The first common states are written: stand, walk, jump, land.
 - **1c. Hit resolution, guard and get-hit.** `HitDef`, guard, the get-hit and lie-down common states, the first FightFX pack, and the ours-against-stock comparison for those states (6.3).
 - **1d. Targets, throws, pauses and effects.** `TargetBind`/`TargetState`, `SuperPause`/`Pause`, `Explod`, `AfterImage`, `PalFX`; then `kfm` against `kfm` and `kfm` against `kfm720`.
