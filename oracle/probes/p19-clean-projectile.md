@@ -40,6 +40,26 @@ x; the camera does not move (nobody walks).
 7. **P2's shake time** is 8 - k on tick A + 22 + k, and P2 is in state 5001 from A + 31 (the tick after it reads 0).
 8. **P1** has no hitpause throughout, and is in state 0 with control on tick A + 40: its state's time is not held.
 
-## Result
+## Result (run 2026-12-10, stock IKEMEN GO v1.0.0, pin `db9ce63576cfbb4c`)
 
-To be written after the run.
+**Two expectations failed, both on what the stock trace can see of a projectile after its hit; everything about the
+hit itself held** (`p19-check.py`: 6 of 8 checks).
+
+Held:
+- A was tick 140. The projectile's `P` line was x = -36 + 4k, y -40, on ticks 140 to 161.
+- The hit landed on tick 162, A + 22, as computed from the boxes: P2 in state 5000, move type H, shake time 8, life
+  1000; P1 with no hitpause.
+- On 163 P2's life was 960, its power 24 and P1's 28. P2's shake time ran 8 to 0, and it was in 5001 from 171. P1 was
+  in state 0 with control on 180, A + 40, never in hitpause.
+
+**Failed: items 4 and 5, "the projectile at 52 on A + 22, frozen there to A + 27, gone from A + 28".** The trace has
+no `P` line from tick 162: the last one is on 161, at 48. The reason is the observer, not (as far as this run can tell)
+the engine: the tracer lists projectiles with Lua's `numProj` and `projVar`, and IKEMEN GO's `numProj` counts only
+active ones (char.go `getMultipleProjs`, `p.isActive()`). The projectile's `tick()` on the contact tick turns it from
+active to hit, so the stock trace loses it on the tick it hits. Whether it then stays frozen at 52 for its 6 ticks of
+hitpause, as read, is beyond stock Lua. The headless build's observer lists live projectiles by id (its `J` lines);
+item 5 is to be checked there, with the PalFX observer work, which rebuilds it.
+
+Not predicted, so not an answer: nothing else.
+
+`python oracle/probes/p19-check.py <out>/p19.trace` checks a trace; it fails items 4 and 5 on stock's trace.
