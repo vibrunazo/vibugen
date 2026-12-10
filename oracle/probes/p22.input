@@ -1,0 +1,4 @@
+# Probe 22 (p22-projectile-trade-edge.md): no input; vgtrade fires by itself.
+seed 12345
+pmtime 0
+frames 260

@@ -412,7 +412,7 @@ func TestAttachRefuses(t *testing.T) {
 // The oracle's synthetic fixture characters (tests/synthetic-fixtures) compile under the checks' configuration with
 // the round trip, the IR's round trip and every mutation caught. ord supplies its own stcommon beside it.
 func TestSyntheticFixtures(t *testing.T) {
-	for _, n := range []string{"ops", "fx", "ord", "vghelper", "vgmove", "vghit", "vgproj", "vgpal", "vgsnd"} {
+	for _, n := range []string{"ops", "fx", "ord", "vghelper", "vgmove", "vghit", "vgproj", "vgpal", "vgsnd", "vgtrade"} {
 		t.Run(n, func(t *testing.T) {
 			r := vgCompile(t, filepath.Join("..", "..", "..", "tests", "synthetic-fixtures", n, n+".def"))
 			if len(r.Character.States) == 0 {

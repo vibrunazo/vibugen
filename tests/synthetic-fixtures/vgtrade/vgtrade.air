@@ -1,0 +1,74 @@
+; standing
+[Begin Action 0]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; turning
+[Begin Action 5]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 1
+
+; walking forward
+[Begin Action 20]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; walking back
+[Begin Action 21]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; throwing: no hit box of its own
+[Begin Action 210]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+200,0, 0,0, -1
+
+; the projectile: its hit box is its 12x12 disc
+[Begin Action 1000]
+Clsn1: 1
+ Clsn1[0] = -6, -6, 6, 6
+Clsn2Default: 1
+ Clsn2[0] = -6, -6, 6, 6
+1000,0, 0,0, -1
+
+; standing get-hit, high, light (shaking)
+[Begin Action 5000]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; standing get-hit, high, medium
+[Begin Action 5001]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; standing get-hit, high, hard
+[Begin Action 5002]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; standing recover, high, light
+[Begin Action 5005]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; standing recover, high, medium
+[Begin Action 5006]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; standing recover, high, hard
+[Begin Action 5007]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
