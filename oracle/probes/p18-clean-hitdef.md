@@ -43,6 +43,19 @@ gives 0.7 for the attacker's power per damage and 0.6 for the target's.
 9. **The hit sound** is P1's own sound 0,0: stock plays it from `clean.snd`; the trace does not hear it, and stderr
    has nothing about the file.
 
-## Result
+## Result (run 2026-12-10, stock IKEMEN GO v1.0.0, pin `72a1d168bc839d11`)
 
-To be written after the run.
+**All nine held** (`p18-check.py`, 7 checks; item 2 is what item 3 shows, and item 9 is stderr's 10 lines, none
+about the files).
+- A was tick 140, and the hit landed on it: P1 hitpause 8 and one target; P2 in state 5000, move type H, hitpause 0,
+  shake time 10, life 1000.
+- On 141 P2's life was 950, P1's power 35 and P2's 30.
+- P1's hitpause ran 8 to 0 (0 on 148); P2's shake time 10 to 0 (0 on 150); P2 was in 5001 from 151; P1 was back in
+  state 0 with control on 178, eight ticks late, as its state's time stood still through the hitpause.
+
+Seen and not predicted: in 5001 P2 is knocked back 3 on 151, then 2.55 and 2.1675 (stand friction on the -3 velocity),
+and is in state 0 from 162. `python oracle/probes/p18-check.py <out>/p18.trace` checks a trace against this page.
+
+This is what `tick-spec.md` did not cover: **a hit lands in the collision pass after every character's turn; the
+same tick's `tick()` changes the target's state and move type and counts the attacker's hitpause down once; the
+damage and the power come in the next turn.** For `tick-spec.md`, when the orchestrator agrees.
