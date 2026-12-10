@@ -1,4 +1,5 @@
-"""The one edit made to IKEMEN GO's source before the S2 cut: main() starts the headless driver.
+"""The edits made to IKEMEN GO's source before the S2 cut. main() starts the headless driver, and two hooks report
+events to the observer (driver/s2_observe.go) without changing what the engine does.
 
   patch.py <work>/src
 """
@@ -10,4 +11,17 @@ old = 'func main() {\n\trealMain()\n}'
 assert s.replace('\r\n', '\n').count(old) == 1
 s = s.replace('\r\n', '\n').replace(old, 'func main() {\n\ts2Main()\n}')
 io.open(p, 'w', encoding='utf-8', newline='').write(s)
-print('patched: main() calls s2Main()')
+
+
+def hook(name, sig, line):
+    p = os.path.join(sys.argv[1], name)
+    s = io.open(p, encoding='utf-8', newline='').read().replace('\r\n', '\n')
+    assert s.count(sig) == 1, sig
+    s = s.replace(sig, sig + '\n\t' + line)
+    io.open(p, 'w', encoding='utf-8', newline='').write(s)
+
+
+hook('char.go', 'func (c *Char) playSound(params *PlaySndParams) {', 'vgSoundEvent(c, params)')
+hook('char.go', 'func (c *Char) hitResultCheck(getter *Char, proj *Projectile) (hitResult int32) {',
+     'defer func() { vgHitEvent(c, getter, proj, hitResult) }()')
+print('patched: main() calls s2Main(); playSound and hitResultCheck report to the observer')

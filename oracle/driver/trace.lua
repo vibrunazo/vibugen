@@ -110,6 +110,10 @@ function vgTrace()
 			projectiles(tick)
 		end
 	end
+	-- spike S2's headless build adds an observer; stock IKEMEN GO has none, so its traces are unchanged
+	if vgObserve ~= nil then
+		out:write(vgObserve())
+	end
 	if drawTick ~= nil and tick == drawTick and roundNo() == 1 then
 		out:write('R ' .. tick .. ' ' .. string.format('%d', getRandom()) .. '\n')
 	end

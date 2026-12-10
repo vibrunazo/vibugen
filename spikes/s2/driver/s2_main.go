@@ -92,6 +92,7 @@ func s2Init(s *System, w, h int32) *lua.LState {
 	s.whitePalTex = gfx.newPaletteTexture()
 	s.whitePalTex.SetData(Pal32ToBytes(whitepal))
 	systemScriptInit(l)
+	l.SetGlobal("vgObserve", l.NewFunction(vgObserveLua))
 	s.shortcutScripts = make(map[ShortcutKey]*ShortcutScript)
 	s.shaderRefCount = make(map[string]int)
 	return l
