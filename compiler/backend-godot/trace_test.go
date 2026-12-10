@@ -420,3 +420,39 @@ func TestOpsTracePlants(t *testing.T) {
 		})
 	}
 }
+
+// TestOpsStoredTrace: the stored slice is what the oracle gives now. VG_P12_TRACE names a fresh headless trace of
+// probe 12 (the command is in oracle/probes/p12-operators.md); its ticks 139 to 169, header included, must equal the
+// stored slice byte for byte, so a changed pin, fixture or engine shows here before the comparison trusts the slice.
+func TestOpsStoredTrace(t *testing.T) {
+	fresh := os.Getenv("VG_P12_TRACE")
+	if fresh == "" {
+		t.Skip("VG_P12_TRACE: a fresh headless trace of probe 12")
+	}
+	b, err := os.ReadFile(fresh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var slice strings.Builder
+	tick := -1
+	for _, l := range strings.SplitAfter(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+		if strings.HasPrefix(l, "#") {
+			slice.WriteString(l)
+			continue
+		}
+		if f := strings.Fields(l); len(f) > 1 && f[0] == "T" {
+			tick, _ = strconv.Atoi(f[1])
+		}
+		if tick >= seedTick && tick <= lastTick {
+			slice.WriteString(l)
+		}
+	}
+	stored, err := os.ReadFile(opsTrace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slice.String() != strings.ReplaceAll(string(stored), "\r\n", "\n") {
+		t.Errorf("ticks %d to %d of %s differ from the stored %s: rerun the probe and store the slice again",
+			seedTick, lastTick, fresh, opsTrace)
+	}
+}

@@ -24,4 +24,5 @@ binary"): the binary's hash, and so the pin, changed; every other line of all fi
 `p12-ticks139-169.trace` is the one golden here: the reference step 3 of Milestone 1a compares the Godot runtime
 against (`compiler/backend-godot`, `TestOpsTrace`). Probe 12's page holds its table, not its trace; this slice is the
 ticks around ops's entry into state 1000 (tick 140) and the 29 after, from a headless run whose `T`, `E`, `P` and `V`
-lines equal stock's (stock pin `965eb07b9dbf75d6`).
+lines equal stock's (stock pin `965eb07b9dbf75d6`). `TestOpsStoredTrace`, given a fresh headless trace in `VG_P12_TRACE`, checks
+that the slice is still what the oracle gives, header and pin included.
