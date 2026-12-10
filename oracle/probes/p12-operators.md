@@ -346,3 +346,18 @@ The decoder shows all 25 rows compiled to trees that run, none folded.
 | 251 | result type | `(p2dist x * 0 + 1) / 2` | 0.5 |  |
 | 252 | result type | `(rootdist x * 0 + 1) / 2` | 0 |  |
 | 253 | result type | `(parentdist x * 0 + 1) / 2` | 0 |  |
+
+## Result of the added rows (run 2026-12-11, headless build and stock, identical)
+
+**Every row held: 154 rows and 5 set-up variables, for P1 and P2, on all 29 ticks**, on both engines. Stock's `T`, `E`,
+`P` and `V` lines equal the headless run's. The pins were `91583fc93b711259` (headless) and `1ddf6f7594c8bdef` (stock).
+They differ from the first run's for two reasons: the fixture has more rows, and it is now LF in every checkout
+(`.gitattributes`), where the first run hashed CRLF copies.
+
+So, run:
+- `&`, `|` and `^` take the int path even with a float operand (rows 229, 230);
+- each trigger the generator could not type at first has the type `scope-table.md` gives it (rows 231 to 240);
+- each argument type of `Const`, `GetHitVar` and the positions, velocities and distances has the type the table gives
+  (rows 241 to 251);
+- `RootDist` and `ParentDist` gave undefined, as expected for a player (rows 252, 253). Their float type is still read
+  only.
