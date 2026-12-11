@@ -18,7 +18,9 @@ A project can pin an engine version (godot_kit.toml [engine] version). When
 the resolved binary reports another version, a sibling binary of the pinned
 version (Godot_v<version>-stable_*) is used if one is installed next to it;
 otherwise the command stops instead of running, or importing, the project
-with the wrong engine.
+with the wrong engine. What a binary's `--version` printed is remembered per
+binary (its path, size and modification time) in a per-user cache folder, so
+a sweep of many runs launches the engine for the check once.
 
 Prove the runners after changing this module: kit.py check-runners.
 """
@@ -26,12 +28,14 @@ Prove the runners after changing this module: kit.py check-runners.
 from __future__ import annotations
 
 import ctypes
+import hashlib
 import os
 import re
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from dataclasses import dataclass
@@ -103,10 +107,22 @@ def resolve_godot(project: Project) -> str:
 
 
 def engine_version(binary: str) -> str:
-    """What `binary --version` prints, e.g. "4.7.2.stable.official.abc123" ("" if it fails)."""
+    """What `binary --version` prints, e.g. "4.7.2.stable.official.abc123" ("" if it fails).
+
+    The answer is remembered for this binary as it is now (path, size and
+    modification time), so the engine is launched for it once, not once per
+    run. Only an answer that holds a version number is remembered: a failed or
+    timed-out launch is asked again next time."""
+    entry = _version_entry(binary)
+    remembered = _read_version(entry)
+    if remembered:
+        return remembered
     result = run_watched([binary, "--version"], _VERSION_TIMEOUT, Path.cwd())
     lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
-    return lines[-1] if lines else ""
+    reported = lines[-1] if lines else ""
+    if _numeric_parts(reported):
+        _write_version(entry, reported)
+    return reported
 
 
 def version_matches(reported: str, pinned: str) -> bool:
@@ -432,6 +448,52 @@ def _pinned_binary(binary: str, pinned: str) -> str:
         f"{reported or 'an unknown version'}, and no Godot_v{pinned}-stable binary sits next to it. "
         "Set GODOT_BIN to the pinned engine."
     )
+
+
+def _version_cache_dir() -> Path:
+    """Per-user, so no other account can plant an answer: the temp folder on
+    Windows, $XDG_CACHE_HOME (else ~/.cache) elsewhere."""
+    if os.name == "nt":
+        return Path(tempfile.gettempdir()) / "godot-agent-kit" / "versions"
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "godot-agent-kit" / "versions"
+
+
+def _version_entry(binary: str) -> Optional[Path]:
+    """The cache file for binary as it is now, or None when it cannot be read."""
+    try:
+        real = os.path.realpath(binary)
+        info = os.stat(real)
+        key = f"{os.path.normcase(real)}|{info.st_size}|{info.st_mtime_ns}"
+        return _version_cache_dir() / hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def _read_version(entry: Optional[Path]) -> str:
+    """The remembered answer, or "" (a miss) for anything that is not a version."""
+    if entry is None:
+        return ""
+    try:
+        text = entry.read_text(encoding="utf-8").strip()
+    except (OSError, ValueError):
+        return ""
+    return text if "\n" not in text and _numeric_parts(text) else ""
+
+
+def _write_version(entry: Optional[Path], reported: str) -> None:
+    """Remembers an answer; best effort (parallel runs may race, and lose nothing)."""
+    if entry is None:
+        return
+    scratch = entry.with_name(f"{entry.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        scratch.write_text(reported, encoding="utf-8")
+        os.replace(scratch, entry)
+    except OSError:
+        try:
+            scratch.unlink()
+        except OSError:
+            pass
 
 
 def _numeric_parts(version: str) -> list[int]:

@@ -173,7 +173,7 @@ Unknown keys and wrong types are errors.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `engine.version` | `""` | Pinned engine (`"4.7.1"` or `"4.7"`). With another version on PATH, the kit uses `Godot_v<version>-stable*` from the same folder, else stops. |
+| `engine.version` | `""` | Pinned engine (`"4.7.1"` or `"4.7"`). With another version on PATH, the kit uses `Godot_v<version>-stable*` from the same folder, else stops. The check's `godot --version` is remembered per binary (path, size, modification time) in a per-user cache, so it launches once, not once per run. |
 | `engine.auto_import` | `true` | Run a headless editor import before `test`, `scratch` and `capture` when needed; `false` never does (like `--no-import`). |
 | `test.dir` | `"test"` | Suites are `<dir>/test_*.tscn`; `<dir>` should hold a `.gdignore`. |
 | `test.timeout`, `test.fps` | `10`, `60` | Wall-clock seconds per run; fixed render rate. |
