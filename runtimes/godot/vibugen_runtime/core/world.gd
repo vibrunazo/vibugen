@@ -10,6 +10,8 @@ const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 
 var players: Array[Entity] = [] # IKEMEN GO's sys.chars[i][0], in player order
+var helpers := {} # IKEMEN GO's sys.chars[i][1:], each player's helpers by player number; no controller adds one yet
+var projectiles := {} # IKEMEN GO's sys.projs[i], each player's projectiles by player number; none is added yet
 var run_order: Array[Entity] = [] # CharList.runOrder
 var round_state := 0 # set by whoever runs the round: the round state's own steps are not ported yet
 var enemy_near_changed := false
@@ -33,6 +35,8 @@ func add_player(e: Entity) -> void:
 	e.world = self
 	players.append(e)
 	run_order.append(e)
+	helpers[e.player_no] = []
+	projectiles[e.player_no] = []
 
 
 # One tick of System.action (system.go 2794), the steps step 3 runs: every entity's actions (CharList.action), then

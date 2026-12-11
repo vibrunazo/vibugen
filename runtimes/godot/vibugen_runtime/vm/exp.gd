@@ -250,6 +250,24 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_i(c.world.round_state)
 			Op.OC_stateno:
 				push_i(c.state_no)
+			Op.OC_time: # bytecode.go 2359-2360
+				push_i(c.state_time)
+			Op.OC_ishelper: # bytecode.go 2266-2269: the index, then the id, each by ToI
+				var index := pop().to_i()
+				var id := pop().to_i()
+				push_b(c.is_helper(id, index))
+			Op.OC_numhelper, Op.OC_numtarget, Op.OC_numprojid: # bytecode.go 2291-2300: *Top(), undefined kept
+				if not top().is_undefined():
+					var asked := top().to_i()
+					var count: int
+					match opc:
+						Op.OC_numhelper:
+							count = c.num_helper(asked)
+						Op.OC_numtarget:
+							count = c.num_target(asked)
+						_:
+							count = c.num_proj_id(asked)
+					set_top(Value.BV.new(Value.VT_INT, float(count)))
 			Op.OC_command:
 				# OC_command (bytecode.go 2194-2213): the name, from the string pool of the state's owner, which is the
 				# entity's own (Entity.command stops in another's)
@@ -276,7 +294,7 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 			Op.OC_st_:
 				i = _run_st(be, c, i)
 			Op.OC_const_:
-				i = _run_const(be, c, i)
+				i = _run_const(be, c, oc, i)
 			_:
 				Unported.reached("the opcode %d in BytecodeExp.run" % opc)
 				return undefined()
@@ -345,8 +363,9 @@ static func _run_st(be: PackedByteArray, c: Entity, i: int) -> int:
 	return i
 
 
-# BytecodeExp.run_const (bytecode.go 2441-2971): the opcode after OC_CONST_ names the constant; two of them so far
-static func _run_const(be: PackedByteArray, c: Entity, i: int) -> int:
+# BytecodeExp.run_const (bytecode.go 2441-2971): the opcode after OC_CONST_ names the constant; data.life,
+# data.fall.defence_mul and the velocities a character reaches so far
+static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 	i += 1
 	var opc := be[i - 1]
 	match opc:
@@ -354,7 +373,33 @@ static func _run_const(be: PackedByteArray, c: Entity, i: int) -> int:
 			push_i(c.constants["data.life"])
 		Op.OC_const_data_fall_defence_mul: # 1.0 / data.fall.defence_mul, which the constant already holds
 			push_f(c.constants["data.fall.defence_mul"])
+		Op.OC_const_velocity_walk_fwd_x:
+			push_f(_velocity(c, oc, "velocity.walk.fwd.x"))
+		Op.OC_const_velocity_walk_back_x:
+			push_f(_velocity(c, oc, "velocity.walk.back.x"))
+		Op.OC_const_velocity_run_fwd_x:
+			push_f(_velocity(c, oc, "velocity.run.fwd.x"))
+		Op.OC_const_velocity_run_back_x:
+			push_f(_velocity(c, oc, "velocity.run.back.x"))
+		Op.OC_const_velocity_run_back_y:
+			push_f(_velocity(c, oc, "velocity.run.back.y"))
+		Op.OC_const_velocity_runjump_fwd_x:
+			push_f(_velocity(c, oc, "velocity.runjump.fwd.x"))
+		Op.OC_const_velocity_jump_neu_x:
+			push_f(_velocity(c, oc, "velocity.jump.neu.x"))
+		Op.OC_const_velocity_jump_fwd_x:
+			push_f(_velocity(c, oc, "velocity.jump.fwd.x"))
+		Op.OC_const_velocity_jump_back_x:
+			push_f(_velocity(c, oc, "velocity.jump.back.x"))
+		Op.OC_const_velocity_jump_y:
+			push_f(_velocity(c, oc, "velocity.jump.y"))
 		_:
 			Unported.reached("the opcode %d in BytecodeExp.run_const" % opc)
 			push(undefined())
 	return i
+
+
+# A velocity constant (bytecode.go 2603-2680): gi().velocity's field times (320 / c.localcoord) / oc.localscl, where
+# 320 / c.localcoord is c's local scale as the runtime computes it for every entity, each step rounded to float32
+static func _velocity(c: Entity, oc: Entity, key: String) -> float:
+	return Support.f32(c.constants[key] * Support.f32(c.local_scale / oc.local_scale))

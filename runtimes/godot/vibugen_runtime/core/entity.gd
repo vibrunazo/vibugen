@@ -65,6 +65,7 @@ var guard_count := 0
 var move_contact_time := 0 # mctime
 var counter_hit := false
 var juggle := 0
+var targets := PackedInt32Array() # IKEMEN GO's c.targets: the ids of the entities it holds as targets; no HitDef adds one yet
 
 # The variables: maps with no upper index, as IKEMEN GO's (an unset one reads 0)
 var vars := {}
@@ -149,3 +150,41 @@ func command(n: String) -> bool:
 	if not key_ctrl:
 		return false
 	return commands.get_state(n)
+
+
+# Char.isHelper (char.go 5513-5545): whether the entity is a helper, of the id and index asked (MinInt32 for any). A
+# player is none. Every entity is a player until the Helper controller is ported, so a helper's id and index are a
+# branch not ported.
+func is_helper(id: int, idx: int) -> bool:
+	if helper_index == 0:
+		return false
+	Unported.reached("isHelper: a helper's id %d and index %d" % [id, idx])
+	return false
+
+
+# Char.numHelper (char.go 5919-5933): how many helpers of the entity's player, of the id asked (0 or less for any), are
+# not being destroyed. The player's helpers are the world's list (World.helpers); no controller adds one yet, so a
+# helper in it is a branch not ported, and the count is the empty list's.
+func num_helper(id: int) -> int:
+	var helpers: Array = world.helpers[player_no]
+	if not helpers.is_empty():
+		Unported.reached("numHelper(%d): a player's helpers" % id)
+	return helpers.size()
+
+
+# Char.numTarget (char.go 5968-5983): how many of the entity's targets were hit by the hit id asked (less than 0 for
+# any). No HitDef adds a target yet, so a target is a branch not ported, and the count is the empty list's.
+func num_target(id: int) -> int:
+	if not targets.is_empty():
+		Unported.reached("numTarget(%d): an entity's targets" % id)
+	return targets.size()
+
+
+# Char.numProjID (char.go 5950-5966): how many of the player's projectiles have the id asked (a negative one is 0,
+# with a warning on IKEMEN GO's console). The player's projectiles are the world's list (World.projectiles); no
+# Projectile controller adds one yet, so a projectile in it is a branch not ported, and the count is the empty list's.
+func num_proj_id(id: int) -> int:
+	var projs: Array = world.projectiles[player_no]
+	if not projs.is_empty():
+		Unported.reached("numProjID(%d): a player's projectiles" % maxi(id, 0))
+	return projs.size()

@@ -118,6 +118,11 @@ def swaps():
     add('interpreter', CTRL, 'VarSet: var and sysvar swapped', (vs, '["sysvars", "fvars", "vars", "sysfvars"][var_type]'))
     add('interpreter', CTRL, 'VarSet: fvar and sysfvar swapped', (vs, '["vars", "sysfvars", "sysvars", "fvars"][var_type]'))
 
+    # the interpreter's triggers of step 7: Time and the velocity constants (exp.gd)
+    add('interpreter', EXP, 'Time read as the state number', ('push_i(c.state_time)', 'push_i(c.state_no)'))
+    add('interpreter', EXP, 'velocity.walk.fwd.x read as walk.back.x',
+        ('push_f(_velocity(c, oc, "velocity.walk.fwd.x"))', 'push_f(_velocity(c, oc, "velocity.walk.back.x"))'))
+
     # the plain form: lower.go
     gd_swaps = [('Add', '-'), ('Sub', '+'), ('Mul', '/'), ('Div', '*'), ('Mod', '/'), ('Eq', '!='), ('Ne', '=='),
                 ('Lt', '<='), ('Le', '<'), ('Gt', '>='), ('Ge', '>'), ('Lt', '>'), ('Gt', '<'), ('Le', '>='),
@@ -162,6 +167,10 @@ def swaps():
     add('plain', LOWER, "and_then: the deciding int as 1", ('decided = konst(cns.Int(0))', 'decided = konst(cns.Int(1))'))
     add('plain', LOWER, "or_else: the deciding operand's truth as false", ('\t\t\tdecided.truth = 1\n', '\t\t\tdecided.truth = -1\n'))
     add('plain', LOWER, "and_then: the deciding operand's truth as true", ('decided.truth = -1', 'decided.truth = 1'))
+
+    # the plain form's triggers of step 7: Time and the velocity constants (triggers.go)
+    add('plain', TRIGGERS, 'Time read as the state number', ('return e + ".state_time"', 'return e + ".state_no"'))
+    add('plain', TRIGGERS, 'the velocity constants unscaled', ('trig{k: kFloat, scaled: true,', 'trig{k: kFloat, scaled: false,'))
 
     # the plain form's math functions: triggers.go's mathFn
     trig = '"Sin": "sin", "Cos": "cos", "Tan": "tan", "Atan": "atan", "Acos": "acos", "Asin": "asin"'

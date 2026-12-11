@@ -293,18 +293,20 @@ func varsRead(n *ir.Node, out map[string]map[int32]bool) {
 
 // The scenarios, in IKEMEN GO's terms (oracle/exprs/vg_exprs.go): teamside 0 or 1, floats as their 32 bits.
 type xPlayer struct {
-	Slot       int              `json:"slot"`
-	TeamSide   int              `json:"teamside"`
-	Life       int32            `json:"life"`
-	VelX       uint32           `json:"vel_x"`
-	StateNo    int32            `json:"stateno"`
-	LocalCoord int32            `json:"localcoord"`
-	Vars       map[int32]int32  `json:"vars"`
-	FVars      map[int32]uint32 `json:"fvars"`
-	SysVars    map[int32]int32  `json:"sysvars"`
-	SysFVars   map[int32]uint32 `json:"sysfvars"`
-	DataLife   int32            `json:"data_life"`
-	DefenceMul uint32           `json:"defence_mul"`
+	Slot       int               `json:"slot"`
+	TeamSide   int               `json:"teamside"`
+	Life       int32             `json:"life"`
+	VelX       uint32            `json:"vel_x"`
+	StateNo    int32             `json:"stateno"`
+	LocalCoord int32             `json:"localcoord"`
+	Vars       map[int32]int32   `json:"vars"`
+	FVars      map[int32]uint32  `json:"fvars"`
+	SysVars    map[int32]int32   `json:"sysvars"`
+	SysFVars   map[int32]uint32  `json:"sysfvars"`
+	DataLife   int32             `json:"data_life"`
+	DefenceMul uint32            `json:"defence_mul"`
+	Time       int32             `json:"time"`
+	Velocity   map[string]uint32 `json:"velocity"` // the velocity constants the backend ports (velocityConsts)
 }
 
 type xScenario struct {
@@ -321,7 +323,8 @@ var (
 
 // scenarios makes n scenarios for one character, seeded by its name: the round state, which player runs, 0, 1 or 2
 // enemies (one of them at localcoord 640 in some), and edge or random values for each player's life, velocity, state
-// and the variables the character's expressions read. Three are not left to chance: in scenario 5 every float is
+// and the variables the character's expressions read, the time in the state and the velocity constants. Three are not
+// left to chance: in scenario 5 every float is
 // 1000 (exp overflows), in scenario 6 every number is 0 and every float -0.0 (divisors of 0), and in scenario 7 the
 // ints are the int32 limits.
 func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
@@ -373,7 +376,11 @@ func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 		for _, slot := range slots {
 			p := xPlayer{Slot: slot, TeamSide: slot % 2, Life: pickI(), VelX: pickF(), StateNo: pickI(), LocalCoord: 320,
 				Vars: map[int32]int32{}, FVars: map[int32]uint32{}, SysVars: map[int32]int32{}, SysFVars: map[int32]uint32{},
-				DataLife: pickI(), DefenceMul: math.Float32bits([]float32{1, 2, 0.5, 1.5}[r.Intn(4)])}
+				DataLife: pickI(), DefenceMul: math.Float32bits([]float32{1, 2, 0.5, 1.5}[r.Intn(4)]), Time: pickI(),
+				Velocity: map[string]uint32{}}
+			for _, name := range velocityConsts {
+				p.Velocity[name] = pickF()
+			}
 			if slot%2 != s.Runner%2 && i%4 == 3 {
 				p.LocalCoord = 640
 			}
@@ -793,6 +800,14 @@ func TestExprsFourWay(t *testing.T) {
 			`e.local_scale = Support.f32(320.0 / float(int(p["localcoord"])))`, "e.local_scale = 1.0"},
 		{"the set-up reads defence_mul as the trigger's value", "interpreter", "harness/exprs_run.gd",
 			`Support.f32(1.0 / _f32(int(p["defence_mul"])))`, `_f32(int(p["defence_mul"]))`},
+		{"the set-up's state time off by one", "interpreter", "harness/exprs_run.gd",
+			`e.state_time = int(p["time"])`, `e.state_time = int(p["time"]) + 1`},
+		{"the set-up gives every velocity walk.fwd's", "interpreter", "harness/exprs_run.gd",
+			`e.constants[k] = _f32(int(p["velocity"][k]))`, `e.constants[k] = _f32(int(p["velocity"]["velocity.walk.fwd.x"]))`},
+		{"the plain form reads walk.back for walk.fwd", "plain", "exprs/c*_plain.gd",
+			`.constants["velocity.walk.fwd.x"]`, `.constants["velocity.walk.back.x"]`},
+		{"the interpreter's velocities unscaled", "interpreter", "vibugen_runtime/vm/exp.gd",
+			"Support.f32(c.local_scale / oc.local_scale)", "1.0"},
 	}
 	for _, p := range plants {
 		t.Run("plant: "+p.name, func(t *testing.T) {

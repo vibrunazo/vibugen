@@ -91,6 +91,8 @@ func _bits64(f: float) -> String:
 func _set_up(world: World, sc: Dictionary) -> Entity:
 	world.players.clear()
 	world.run_order.clear()
+	world.helpers.clear()
+	world.projectiles.clear()
 	world.round_state = int(sc["roundstate"])
 	var runner: Entity = null
 	for p in sc["players"]:
@@ -102,6 +104,7 @@ func _set_up(world: World, sc: Dictionary) -> Entity:
 		e.life = int(p["life"])
 		e.vel.x = _f32(int(p["vel_x"]))
 		e.state_no = int(p["stateno"])
+		e.state_time = int(p["time"])
 		e.local_scale = Support.f32(320.0 / float(int(p["localcoord"])))
 		for k in p["vars"]:
 			e.vars[int(k)] = int(p["vars"][k])
@@ -113,7 +116,9 @@ func _set_up(world: World, sc: Dictionary) -> Entity:
 			e.sysfvars[int(k)] = _f32(int(p["sysfvars"][k]))
 		e.constants = {"data.life": int(p["data_life"]),
 			"data.fall.defence_mul": Support.f32(1.0 / _f32(int(p["defence_mul"])))}
-		world.players.append(e)
+		for k in p["velocity"]:
+			e.constants[k] = _f32(int(p["velocity"][k]))
+		world.add_player(e)
 		if int(p["slot"]) == int(sc["runner"]):
 			runner = e
 	return runner

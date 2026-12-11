@@ -4,6 +4,7 @@ package godot
 
 import (
 	"fmt"
+	"strings"
 
 	"vibugen/compiler/cns"
 	"vibugen/compiler/ir"
@@ -30,6 +31,43 @@ var trigs = map[string]trig{
 		read: func(e string) string { return e + `.constants["data.life"]` }},
 	"Const data.fall.defence_mul": {k: kFloat,
 		read: func(e string) string { return e + `.constants["data.fall.defence_mul"]` }},
+	// OC_time (bytecode.go 2359-2360): the time in the current state, ss.time
+	"Time": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".state_time" }},
+}
+
+// velocityConsts are the velocity constants a character reaches (Bola's), each IKEMEN GO's
+// gi().velocity field times (320 / c.localcoord) / oc.localscl (bytecode.go 2603-2680), read from the constants the
+// character loads under IKEMEN GO's own names (velocity.jump.y is jump.neu's y). Three of IKEMEN GO's 65 velocity
+// constants are multipliers it does not scale; none of them is here.
+var velocityConsts = []string{"velocity.walk.fwd.x", "velocity.walk.back.x", "velocity.run.fwd.x", "velocity.run.back.x",
+	"velocity.run.back.y", "velocity.runjump.fwd.x", "velocity.jump.neu.x", "velocity.jump.fwd.x", "velocity.jump.back.x",
+	"velocity.jump.y"}
+
+func init() {
+	for _, name := range velocityConsts {
+		name := name
+		trigs["Const "+name] = trig{k: kFloat, scaled: true,
+			read: func(e string) string { return e + `.constants["` + name + `"]` }}
+	}
+}
+
+// argTrig is a trigger that takes arguments: how many, its tag, the entity's method that answers it, and whether an
+// undefined first argument makes it undefined (IKEMEN GO's numHelper, numTarget and numProjID return
+// BytecodeUndefined for one; isHelper reads its two with ToI, which gives 0).
+type argTrig struct {
+	n      int
+	k      kind
+	method string
+	undef  bool
+}
+
+// argTrigs are the triggers with arguments that are ported, by the IR's Name; the runtime's methods are ports of
+// IKEMEN GO's (vibugen_runtime/core/entity.gd).
+var argTrigs = map[string]argTrig{
+	"IsHelper":  {n: 2, k: kBool, method: "is_helper"},
+	"NumHelper": {n: 1, k: kInt, method: "num_helper", undef: true},
+	"NumTarget": {n: 1, k: kInt, method: "num_target", undef: true},
+	"NumProjID": {n: 1, k: kInt, method: "num_proj_id", undef: true},
 }
 
 // mathFns are MUGEN's functions, which the IR writes as triggers with their arguments as kids.
@@ -68,6 +106,10 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		k(val{k: kBool, code: fmt.Sprintf("%s.command(%s)", cx.ent, textLit(n.Text[0])), lo: 0, hi: 1})
 		return
 	}
+	if a, ok := argTrigs[n.Name]; ok {
+		f.argTrigger(n, a, cx, k)
+		return
+	}
 	t, ok := trigs[trigKey(n)]
 	if !ok || len(n.Kids) != 0 {
 		panic(refusal("the trigger " + trigKey(n) + ", not ported yet"))
@@ -84,6 +126,42 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		return
 	}
 	k(val{k: t.k, code: code, lo: t.lo, hi: t.hi})
+}
+
+// argTrigger writes a trigger with arguments: each argument run in order, as IKEMEN GO's bytecode pushes them, then the
+// entity's method on their ToI.
+func (f *fn) argTrigger(n *ir.Node, a argTrig, cx ctx, k func(val)) {
+	if len(n.Kids) != a.n {
+		panic(refusal(fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))))
+	}
+	var args []val
+	var next func(i int)
+	next = func(i int) {
+		if i < a.n {
+			f.lower(n.Kids[i], cx, func(v val) {
+				args = append(args, v)
+				next(i + 1)
+				args = args[:len(args)-1]
+			})
+			return
+		}
+		if a.undef && args[0].k == kUndef {
+			f.release(args...)
+			k(undef())
+			return
+		}
+		var codes []string
+		for _, v := range args {
+			codes = append(codes, f.intOf(v).code)
+		}
+		v := val{k: a.k, code: fmt.Sprintf("%s.%s(%s)", cx.ent, a.method, strings.Join(codes, ", ")), lo: 0, hi: 1,
+			owns: owns(args...)}
+		if a.k == kInt {
+			v.lo, v.hi = 0, maxI32
+		}
+		k(v)
+	}
+	next(0)
 }
 
 // double gives what IKEMEN GO's math functions compute on: the value's number as a float64 (an int's is exact).

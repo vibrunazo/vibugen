@@ -343,6 +343,15 @@ func TestTriggerTypes(t *testing.T) {
 			t.Errorf("%s: scope-table.md gives %q, the backend %s", key, r, names[tr.k])
 		}
 	}
+	for key, a := range argTrigs {
+		want := map[kind]string{kInt: "int", kBool: "bool"}[a.k]
+		if a.undef {
+			want += ", undefined"
+		}
+		if r := result[key]; r != want {
+			t.Errorf("%s: scope-table.md gives %q, the backend %q", key, r, want)
+		}
+	}
 }
 
 // TestCopyRuntime: the runtime copied into a project is the same bytes, file for file.

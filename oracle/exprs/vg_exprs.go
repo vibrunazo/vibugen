@@ -54,6 +54,9 @@ type vgXPlayer struct {
 	SysFVars   map[int32]uint32 `json:"sysfvars"`
 	DataLife   int32            `json:"data_life"`
 	DefenceMul uint32           `json:"defence_mul"` // data.fall.defence_mul as IKEMEN GO holds it
+	Time       int32            `json:"time"`        // the time in the current state, ss.time
+	// the velocity constants, each under its const() name, as the bits of the gi().velocity field it reads
+	Velocity map[string]uint32 `json:"velocity"`
 }
 
 type vgXScenario struct {
@@ -144,6 +147,8 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		c.vel[0] = math.Float32frombits(p.VelX)
 		c.ss.no = p.StateNo
 		c.localscl = 320 / float32(p.LocalCoord)
+		c.localcoord = float32(p.LocalCoord)
+		c.ss.time = p.Time
 		for k, v := range p.Vars {
 			c.cnsvar[k] = v
 		}
@@ -160,6 +165,33 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		gi.mugenver, gi.ikemenver = ch.MugenVersion, ch.IkemenVersion
 		gi.data.life = p.DataLife
 		gi.data.fall.defence_mul = math.Float32frombits(p.DefenceMul)
+		for name, bits := range p.Velocity {
+			v := math.Float32frombits(bits)
+			switch name {
+			case "velocity.walk.fwd.x":
+				gi.velocity.walk.fwd = v
+			case "velocity.walk.back.x":
+				gi.velocity.walk.back = v
+			case "velocity.run.fwd.x":
+				gi.velocity.run.fwd[0] = v
+			case "velocity.run.back.x":
+				gi.velocity.run.back[0] = v
+			case "velocity.run.back.y":
+				gi.velocity.run.back[1] = v
+			case "velocity.runjump.fwd.x":
+				gi.velocity.runjump.fwd[0] = v
+			case "velocity.jump.neu.x":
+				gi.velocity.jump.neu[0] = v
+			case "velocity.jump.fwd.x":
+				gi.velocity.jump.fwd = v
+			case "velocity.jump.back.x":
+				gi.velocity.jump.back = v
+			case "velocity.jump.y":
+				gi.velocity.jump.neu[1] = v
+			default:
+				panic("vg_exprs: no velocity " + name)
+			}
+		}
 		sys.chars[p.Slot] = []*Char{c}
 		if p.Slot == s.Runner {
 			runner = c
