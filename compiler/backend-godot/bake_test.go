@@ -15,9 +15,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"vibugen/compiler/cns"
@@ -119,22 +121,29 @@ type decodedAssets struct {
 
 func readDecoded(t *testing.T, dir string) *decodedAssets {
 	t.Helper()
+	d, err := decodedFrom(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// decodedFrom reads what the -assets writer wrote into dir.
+func decodedFrom(dir string) (*decodedAssets, error) {
 	d := &decodedAssets{}
 	for name, v := range map[string]interface{}{"sprites.json": &d.sprites, "palettes.json": &d.palettes,
 		"palette_table.json": &d.table} {
 		b, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 		if err := json.Unmarshal(b, v); err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 	}
 	var err error
-	if d.bin, err = os.ReadFile(filepath.Join(dir, "sprites.bin")); err != nil {
-		t.Fatal(err)
-	}
-	return d
+	d.bin, err = os.ReadFile(filepath.Join(dir, "sprites.bin"))
+	return d, err
 }
 
 // roundTrip compares what the baker wrote for a character with what the cut decoded, and gives the differences.
@@ -353,8 +362,8 @@ func TestBakeRoundTrip(t *testing.T) {
 
 // TestBakeBenchmarkChars: the round trip of TestBakeRoundTrip over the benchmark characters beside the repository
 // (MUGEN 1.1's and the community's: local use only, never committed, never named), which reports counts only, and
-// fails on any difference. Each character's decode runs here; the -assets writer's, which ends its process on an error,
-// runs in a child.
+// fails on any difference. Each character bakes in a child of its own (bakeOneChild), several at once: the cut's decode
+// keeps global state, and the -assets writer, which ends its process on an error, runs in a child of that child.
 func TestBakeBenchmarkChars(t *testing.T) {
 	var defs []string
 	for _, pat := range []string{"../../../engines/mugen-1.1b1/mugen-1.1b1/chars/*/*.def",
@@ -365,7 +374,27 @@ func TestBakeBenchmarkChars(t *testing.T) {
 	if len(defs) == 0 {
 		skipOrFail(t, "no benchmark characters beside the repository")
 	}
-	eng := testEngine(t)
+	records := make([]bakeRecord, len(defs))
+	dirs := make([]string, len(defs))
+	for i := range defs {
+		dirs[i] = t.TempDir()
+	}
+	work := make(chan int)
+	var wg sync.WaitGroup
+	for w := 0; w < min(runtime.NumCPU(), 12); w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range work {
+				records[i] = bakeOne(defs[i], dirs[i])
+			}
+		}()
+	}
+	for i := range defs {
+		work <- i
+	}
+	close(work)
+	wg.Wait()
 	var n struct {
 		defs, noSprites, decodeFailed, writeFailed, chars, differs, v1, v2, refused int
 		sprites, kinds                                                              [4]int
@@ -373,66 +402,51 @@ func TestBakeBenchmarkChars(t *testing.T) {
 	}
 	n.defs = len(defs)
 	stops := map[string]int{}
-	for i, def := range defs {
-		var a *cns.Assets
-		err := func() (err error) {
-			defer func() {
-				if r := recover(); r != nil {
-					err = fmt.Errorf("panic: %v", r)
-				}
-			}()
-			a, err = cns.DecodeAssets(def, eng)
-			return err
-		}()
-		if err != nil {
+	for i, r := range records {
+		if r.Decode != "" {
 			n.decodeFailed++
-			t.Logf("character %d: the decode failed%s", i, map[bool]string{true: ": " + err.Error()}[os.Getenv("VG_NAME_FAILURES") != ""])
+			t.Logf("character %d: the decode failed%s", i, map[bool]string{true: ": " + r.Decode}[os.Getenv("VG_NAME_FAILURES") != ""])
 			continue
 		}
-		if len(a.Sprites) == 0 {
+		if r.NoSprites {
 			n.noSprites++
 			continue
 		}
-		out, err := EmitAssets(a, "c")
-		if errors.Is(err, ErrRefused) { // baked whole; what it draws with is refused (unportedAnims)
+		if r.Refused { // baked whole; what it draws with is refused (unportedAnims)
 			n.refused++
-			err = nil
 		}
-		if err != nil {
+		if r.Baker != "" {
 			n.differs++
-			t.Errorf("character %d: the baker: %v", i, err)
+			t.Errorf("character %d: the baker: %s", i, r.Baker)
 			continue
 		}
-		dir := t.TempDir()
-		cmd := exec.Command(os.Args[0], "-test.run=^$")
-		cmd.Env = append(os.Environ(), "VG_ASSETS_CHILD="+def, "VG_ASSETS_OUT="+dir)
-		if err := cmd.Run(); err != nil {
+		if !r.Wrote {
 			n.writeFailed++
 			continue
 		}
 		n.chars++
-		if bad := roundTrip("c", out.Files, readDecoded(t, dir)); len(bad) > 0 {
+		if r.NBad > 0 {
 			n.differs++
-			t.Errorf("character %d: %d differences, the first: %s", i, len(bad), bad[0])
+			t.Errorf("character %d: %d differences, the first: %s", i, r.NBad, r.Bad)
 		}
-		if a.SffVersion == 1 {
+		if r.V1 {
 			n.v1++
 		} else {
 			n.v2++
 		}
-		for _, k := range tresArrays(string(out.Files["chars/c/data/sprites.tres"]))["kinds"] {
-			n.kinds[k]++
+		for k := range r.Kinds {
+			n.kinds[k] += r.Kinds[k]
 		}
-		n.atlases += len(out.Atlases)
-		n.mostAtlases = max(n.mostAtlases, len(out.Atlases))
-		for _, at := range out.Atlases {
+		n.atlases += len(r.Atlases)
+		n.mostAtlases = max(n.mostAtlases, len(r.Atlases))
+		for _, at := range r.Atlases {
 			if at[0] > 2048 || at[1] > 2048 {
 				n.oversize++
 			}
 		}
-		n.palettes += len(a.Palettes)
-		n.mostPalettes = max(n.mostPalettes, len(a.Palettes))
-		for k, v := range out.Stops {
+		n.palettes += r.Palettes
+		n.mostPalettes = max(n.mostPalettes, r.Palettes)
+		for k, v := range r.Stops {
 			stops[k] += v
 		}
 	}
@@ -442,4 +456,105 @@ func TestBakeBenchmarkChars(t *testing.T) {
 	t.Logf("sprites: indexed %d, no pixels %d, true colour %d, own palette %d; atlases %d (at most %d for one, %d "+
 		"oversize); palettes %d (at most %d for one); not baked: %v", n.kinds[0], n.kinds[1], n.kinds[2], n.kinds[3],
 		n.atlases, n.mostAtlases, n.oversize, n.palettes, n.mostPalettes, stops)
+}
+
+// bakeRecord is what one benchmark character's bake gave (bakeOneChild): the decode's or the baker's error, whether it
+// has sprites, whether the -assets writer finished, the round trip's differences, and the counts the test sums.
+type bakeRecord struct {
+	Decode, Baker  string
+	NoSprites      bool
+	Refused, Wrote bool
+	Bad            string // the round trip's first difference
+	NBad           int
+	V1             bool
+	Kinds          [4]int
+	Atlases        [][2]int
+	Palettes       int
+	Stops          map[string]int
+}
+
+// bakeOne bakes def in a child of its own, with dir its work folder, and gives the child's record.
+func bakeOne(def, dir string) bakeRecord {
+	cmd := exec.Command(os.Args[0], "-test.run=^$")
+	cmd.Env = append(os.Environ(), "VG_BAKE_ONE="+def, "VG_BAKE_OUT="+dir)
+	out, err := cmd.CombinedOutput()
+	var r bakeRecord
+	b, rerr := os.ReadFile(filepath.Join(dir, "record.json"))
+	if rerr != nil || json.Unmarshal(b, &r) != nil {
+		r = bakeRecord{Decode: fmt.Sprintf("the child wrote no record (%v): %s", err, tail(string(out), 5))}
+	}
+	return r
+}
+
+// bakeOneChild is one benchmark character's bake, in a process of its own (TestMain runs it when VG_BAKE_ONE names a
+// .def): the decode, the baker, the -assets writer in a child of its own, and the round trip, into out/record.json.
+func bakeOneChild(def, out string) int {
+	r := bakeRecord{}
+	defer func() {
+		b, err := json.Marshal(r)
+		if err == nil {
+			err = os.WriteFile(filepath.Join(out, "record.json"), b, 0o644)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+	}()
+	eng, err := engineForAssets()
+	if err != nil {
+		r.Decode = err.Error()
+		return 0
+	}
+	var a *cns.Assets
+	err = func() (err error) {
+		defer func() {
+			if p := recover(); p != nil {
+				err = fmt.Errorf("panic: %v", p)
+			}
+		}()
+		a, err = cns.DecodeAssets(def, eng)
+		return err
+	}()
+	if err != nil {
+		r.Decode = err.Error()
+		return 0
+	}
+	if len(a.Sprites) == 0 {
+		r.NoSprites = true
+		return 0
+	}
+	baked, err := EmitAssets(a, "c")
+	if errors.Is(err, ErrRefused) { // baked whole; what it draws with is refused (unportedAnims)
+		r.Refused, err = true, nil
+	}
+	if err != nil {
+		r.Baker = err.Error()
+		return 0
+	}
+	dir := filepath.Join(out, "assets")
+	cmd := exec.Command(os.Args[0], "-test.run=^$")
+	var env []string // the writer's child, which must not bake again: without this child's own variables
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "VG_BAKE_ONE=") && !strings.HasPrefix(kv, "VG_BAKE_OUT=") {
+			env = append(env, kv)
+		}
+	}
+	cmd.Env = append(env, "VG_ASSETS_CHILD="+def, "VG_ASSETS_OUT="+dir)
+	if err := cmd.Run(); err != nil {
+		return 0
+	}
+	r.Wrote = true
+	d, err := decodedFrom(dir)
+	if err != nil {
+		r.Bad, r.NBad = err.Error(), 1
+		return 0
+	}
+	if bad := roundTrip("c", baked.Files, d); len(bad) > 0 {
+		r.Bad, r.NBad = bad[0], len(bad)
+	}
+	r.V1 = a.SffVersion == 1
+	for _, k := range tresArrays(string(baked.Files["chars/c/data/sprites.tres"]))["kinds"] {
+		r.Kinds[k]++
+	}
+	r.Atlases, r.Palettes, r.Stops = baked.Atlases, len(a.Palettes), baked.Stops
+	return 0
 }

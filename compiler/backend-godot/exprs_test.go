@@ -789,9 +789,10 @@ func TestExprsFourWay(t *testing.T) {
 		}
 		return string(b)
 	}
-	plants := []struct {
+	type plant struct {
 		name, arm, glob, old, new string
-	}{
+	}
+	plants := []plant{
 		{"the interpreter reads IKEMEN GO's raw teamside", "interpreter", "vibugen_runtime/vm/exp.gd",
 			"push_i(c.team_side) #", "push_i(c.team_side - 1) #"},
 		{"the plain form reads life plus 1", "plain", "exprs/c*_plain.gd", "e.life", "(e.life + 1)"},
@@ -809,41 +810,102 @@ func TestExprsFourWay(t *testing.T) {
 		{"the interpreter's velocities unscaled", "interpreter", "vibugen_runtime/vm/exp.gd",
 			"Support.f32(c.local_scale / oc.local_scale)", "1.0"},
 	}
+	// The plants share Godot launches. A launch holds at most one plant in each arm's own files, so each arm's
+	// differences are its own plant's, and an arm with no plant in the launch must not differ; a plant in the
+	// scenarios' set-up (harness/exprs_run.gd) changes every arm and has a launch of its own. VG_PLANTS_ALONE=1 gives
+	// every plant a launch of its own, and checks that the arms it does not touch pass beside it.
+	setUp := func(p plant) bool { return strings.HasPrefix(p.glob, "harness/") }
+	alone := os.Getenv("VG_PLANTS_ALONE") != ""
+	var launches [][]plant
 	for _, p := range plants {
-		t.Run("plant: "+p.name, func(t *testing.T) {
+		placed := false
+		for i, l := range launches {
+			if alone || setUp(p) {
+				break
+			}
+			if setUp(l[0]) {
+				continue
+			}
+			free := true
+			for _, q := range l {
+				free = free && q.arm != p.arm
+			}
+			if free {
+				launches[i], placed = append(l, p), true
+				break
+			}
+		}
+		if !placed {
+			launches = append(launches, []plant{p})
+		}
+	}
+	for _, l := range launches {
+		var names []string
+		for _, p := range l {
+			names = append(names, p.name)
+		}
+		t.Run("plants: "+strings.Join(names, "; "), func(t *testing.T) {
 			files := map[string][]byte{}
 			for k, v := range fw.files {
 				files[k] = v
 			}
-			var paths []string
-			if strings.Contains(p.glob, "*") {
-				for k := range fw.files {
-					if ok, _ := filepath.Match(p.glob, k); ok {
-						paths = append(paths, k)
+			for _, p := range l {
+				var paths []string
+				if strings.Contains(p.glob, "*") {
+					for k := range fw.files {
+						if ok, _ := filepath.Match(p.glob, k); ok {
+							paths = append(paths, k)
+						}
 					}
+				} else {
+					paths = []string{p.glob}
 				}
-			} else {
-				paths = []string{p.glob}
-			}
-			n := 0
-			for _, path := range paths {
-				text := read(path)
-				n += strings.Count(text, p.old)
-				files[path] = []byte(strings.ReplaceAll(text, p.old, p.new))
-			}
-			if n == 0 {
-				t.Fatalf("%s: the text to change does not occur", p.glob)
+				n := 0
+				for _, path := range paths {
+					text := read(path)
+					if b, ok := files[path]; ok {
+						text = string(b)
+					}
+					n += strings.Count(text, p.old)
+					files[path] = []byte(strings.ReplaceAll(text, p.old, p.new))
+				}
+				if n == 0 {
+					t.Fatalf("%s: the text to change does not occur", p.glob)
+				}
 			}
 			diffs, _, _, _ := fw.godotArms(t, files)
 			if len(diffs["godot"]) > 0 {
+				if len(l) > 1 { // which plant broke Godot cannot be told: each must be run alone
+					t.Errorf("Godot failed on a launch of %d plants (run them with VG_PLANTS_ALONE=1): %s", len(l),
+						strings.SplitN(diffs["godot"][0], "\n", 2)[0])
+					return
+				}
 				t.Logf("caught: %s", strings.SplitN(diffs["godot"][0], "\n", 2)[0])
 				return
 			}
-			if len(diffs[p.arm]) == 0 {
-				t.Errorf("planted %q, and the %s arm passed", p.name, p.arm)
+			planted := map[string]bool{}
+			for _, p := range l {
+				planted[p.arm] = true
+				if len(diffs[p.arm]) == 0 {
+					t.Errorf("planted %q, and the %s arm passed", p.name, p.arm)
+					continue
+				}
+				t.Logf("caught %q: %d runs differ in the %s arm; first: %s", p.name, len(diffs[p.arm]), p.arm,
+					diffs[p.arm][0])
+			}
+			if setUp(l[0]) {
 				return
 			}
-			t.Logf("caught: %d runs differ in the %s arm; first: %s", len(diffs[p.arm]), p.arm, diffs[p.arm][0])
+			for _, arm := range []string{"interpreter", "plain", "fallback"} {
+				if !planted[arm] {
+					if len(diffs[arm]) > 0 {
+						t.Errorf("the %s arm, with no plant in this launch, differs on %d runs; first: %s", arm,
+							len(diffs[arm]), diffs[arm][0])
+					} else {
+						t.Logf("the %s arm, with no plant in this launch, passes", arm)
+					}
+				}
+			}
 		})
 	}
 }
