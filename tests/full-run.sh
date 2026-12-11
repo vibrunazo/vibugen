@@ -17,7 +17,9 @@
 # then runs the compiler's tests (probes 32 and 33's golden images among them, which need a display and a GPU renderer), the
 # harness's oracle tests (VG_IKEMEN_SRC), the harness's six kinds of cases, the
 # load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, and the cut's
-# reproduction, and checks that the trace binary is still the one every pin names.
+# reproduction, and checks that the trace binary is still the one every pin names. It may run on a tree with
+# uncommitted changes in compiler/cns or tests/synthetic-fixtures, so as to run before the commit: the cut and the
+# fixtures' writers must then leave those changes as they found them, and the last line says the tree held some.
 set -euo pipefail
 export CGO_ENABLED=0 GOEXPERIMENT=arenas VG_REQUIRE=1
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,6 +31,13 @@ export TMP="$(win "$WORK/tmp")" TEMP="$(win "$WORK/tmp")" TMPDIR="$WORK/tmp"
 KIT=runtimes/godot/addons/godot_kit/kit.py
 cd "$REPO"
 step() { printf '\n== %s\n' "$*"; }
+# what is uncommitted where the cut and the fixtures' writers write, each file with its contents' hash
+uncommitted() {
+  git status --porcelain --untracked-files=all compiler/cns tests/synthetic-fixtures | while read -r st path; do
+    if [ -f "$path" ]; then echo "$st $path $(sha256sum < "$path" | cut -c1-16)"; else echo "$st $path"; fi
+  done
+}
+before="$(uncommitted)"
 
 step "the trace binary"
 hash="$(sha256sum spikes/s2/headless/headless.exe | cut -c1-16)"
@@ -96,8 +105,8 @@ python "$KIT" lint --project runtimes/godot
 
 step "the cut"
 bash compiler/cns/cut/cut.sh "$SRC" "$WORK/cut" | tail -3
-if [ -n "$(git status --porcelain compiler/cns tests/synthetic-fixtures)" ]; then
-  git status --short compiler/cns tests/synthetic-fixtures
+if [ "$(uncommitted)" != "$before" ]; then
+  diff <(echo "$before") <(uncommitted) || true
   echo "the cut or a fixture's writer changed files in the repository" >&2
   exit 1
 fi
@@ -105,4 +114,9 @@ fi
 step "Godot processes left"
 python "$KIT" leftovers --needle="$(win "$WORK")"
 
-step "done: every check ran, under VG_REQUIRE=1"
+if [ -n "$before" ]; then
+  step "done: every check ran, under VG_REQUIRE=1, on a tree with uncommitted changes in compiler/cns or" \
+    "tests/synthetic-fixtures, which the cut and the fixtures' writers left as they were: $(echo "$before" | wc -l) files"
+else
+  step "done: every check ran, under VG_REQUIRE=1"
+fi
