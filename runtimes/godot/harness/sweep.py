@@ -12,6 +12,9 @@ first, and stops at the first that catches it:
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
   ops: the harness's operator cases (run.sh <work> ops).
 A mutant none catches is a line nothing checks yet.
+A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
+error, not a catch: the mutant runs once more, and one that errs twice is reported as not judged and fails the run. A
+hang the kit's timeout ends is a catch, named with (timeout).
 
     python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>]
 
@@ -152,6 +155,22 @@ def leftovers(work):
         sys.exit('Godot processes left after the run:\n' + out)
 
 
+# Lines that say the harness itself failed, not a check: a run that prints one is an error, never a catch.
+HARNESS_FAILED = re.compile(r'the kit did not (start|run)|kit\.py leftovers:|is not set|no Python for the kit')
+
+
+def verdict(code, out):
+    """A test binary's run: 'pass'; 'fail', a check failed; 'timeout', it hung; or 'error', the harness failed (a
+    harness line, or a test that skipped instead of running)."""
+    if code == 'timeout':
+        return 'timeout'
+    if HARNESS_FAILED.search(out):
+        return 'error'
+    if code != 0:
+        return 'fail'
+    return 'error' if 'SKIP' in out else 'pass'
+
+
 def run(cmd, cwd, env=None):
     try:
         p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT)
@@ -179,14 +198,19 @@ def main():
         code, _ = run([sys.executable, KIT, 'scratch', 'harness/runner.gd', '--project', os.path.join(slot, 'rt'),
                        '--no-import', '--strict', '--follow-parent', '--timeout', '120', '--', adapter, kind,
                        os.path.join(work, kind + '.cases'), res, 'vg-work=' + slot], work, slot_env(env, slot))
-        return code == 'timeout' or not os.path.exists(res) or \
-            run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)[0] != 0
+        if code in ('timeout', 124):
+            return 'timeout'
+        if code == 3:
+            return 'fail'  # a script error
+        if code == 2 or not os.path.exists(res):
+            return 'error'  # the kit never ran Godot, or Godot wrote nothing
+        return 'fail' if run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)[0] != 0 else 'pass'
 
     def test_caught(slot, pattern):
         tenv = slot_env(dict(env, VG_RUNTIME_SRC=os.path.join(slot, 'rt', 'vibugen_runtime')), slot)
         code, out = run([test, '-test.run', pattern, '-test.count', '1'], os.path.join(REPO, 'compiler', 'backend-godot'),
                         tenv)
-        return code != 0 or 'SKIP' in out
+        return verdict(code, out)
 
     checks = [('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe)$')),
               ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
@@ -194,11 +218,15 @@ def main():
               ('ops', lambda s: harness(s, 'ops', 'res://harness/value_adapter.gd'))]
 
     def check(slot, all_checks=False):
-        """The first check that catches the slot's runtime copy, or every one that does with all_checks."""
+        """The first check that catches the slot's runtime copy, or every one that does with all_checks, each named
+        with (timeout) when it caught a hang; None when one could not run (the harness failed)."""
         caught = []
         for name, c in checks:
-            if c(slot):
-                caught.append(name)
+            v = c(slot)
+            if v == 'error':
+                return None
+            if v != 'pass':
+                caught.append(name + (' (timeout)' if v == 'timeout' else ''))
                 if not all_checks:
                     break
         return caught
@@ -214,7 +242,7 @@ def main():
         return check(slot, all_checks=True)
 
     with concurrent.futures.ThreadPoolExecutor(jobs()) as pool:  # in every slot, so each slot's set-up is checked too
-        if any(pool.map(baseline, [os.path.join(work, f'w{k}') for k in range(jobs())])):
+        if any(c is None or c for c in pool.map(baseline, [os.path.join(work, f'w{k}') for k in range(jobs())])):
             sys.exit('the unaltered runtime does not pass every check')
     only = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--only']
     todo = [(f, n, old, new) for f in FILES if not only or any(o in f for o in only)
@@ -228,7 +256,10 @@ def main():
         assert lines[n - 1] == old
         lines[n - 1] = new
         open(p, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
-        by = ', '.join(check(slot)) or 'nothing'
+        caught = check(slot)
+        if caught is None:  # the harness failed, not a check: once more
+            caught = check(slot)
+        by = 'error: the harness failed twice' if caught is None else ', '.join(caught) or 'nothing'
         say(f'{f}:{n} {by}')
         return by
 
@@ -240,10 +271,14 @@ def main():
     first = {}
     for by in catchers:
         first[by] = first.get(by, 0) + 1
-    print(f'{len(rows)} mutants, {len(rows) - len(missed)} caught, {len(missed)} caught by nothing; first caught by: '
-          + ', '.join(f'{k} {n}' for k, n in sorted(first.items())))
+    errors = sum(1 for by in catchers if by.startswith('error'))
+    print(f'{len(rows)} mutants, {len(rows) - len(missed) - errors} caught, {len(missed)} caught by nothing, {errors} not '
+          'judged (the harness failed); first caught by: ' + ', '.join(f'{k} {n}' for k, n in sorted(first.items())))
     for m in missed:
         print('  ' + m)
+    errors = [f'{f}:{n}' for (f, n, _, _), by in zip(todo, catchers) if by.startswith('error')]
+    if errors:
+        sys.exit(f'{len(errors)} mutants not judged, the harness failed twice on each: ' + ', '.join(errors))
     leftovers(work)
 
 
