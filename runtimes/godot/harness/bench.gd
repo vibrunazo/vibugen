@@ -1,8 +1,10 @@
 # The benchmark of plan 7.2 (docs/benchmark.md), written for vibugen. A character's players from a seed in an oracle
 # trace run to the trace's last tick, written as trace_run.gd writes them, so the comparison checks the work the
 # clock then times. Then warm ticks and timed ticks follow, with the last traced tick's round state, and the run
-# prints one line: BENCH ticks=<timed ticks> usec=<their wall-clock microseconds> hash=<the end state's>. Every form
-# must reach the same end state. A stop, a non-finite store or a player leaving its state voids the timing (exit 1).
+# prints one line: BENCH ticks=<timed ticks> usec=<their wall-clock microseconds> warm=<the state's hash after the
+# warm ticks> hash=<the end state's>. The forms that run the same controllers must reach the same state after the warm
+# ticks, and a form the same end state in every build. A stop, a non-finite store or a player leaving its state voids
+# the timing (exit 1).
 #
 #   python runtimes/godot/addons/godot_kit/kit.py scratch harness/bench.gd --project <project> \
 #     --config runtimes/godot/godot_kit.toml --no-import --strict --fps 0 \
@@ -35,6 +37,7 @@ func _initialize() -> void:
 		states.append(e.state_no)
 	for i in warm:
 		world.tick()
+	var after_warm := _end_state(world).md5_text()
 	var t0 := Time.get_ticks_usec()
 	for i in timed:
 		world.tick()
@@ -50,7 +53,7 @@ func _initialize() -> void:
 		world.free()
 		quit(1)
 		return
-	print("BENCH ticks=%d usec=%d hash=%s" % [timed, usec, _end_state(world).md5_text()])
+	print("BENCH ticks=%d usec=%d warm=%s hash=%s" % [timed, usec, after_warm, _end_state(world).md5_text()])
 	world.free()
 	quit(0)
 

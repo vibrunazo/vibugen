@@ -20,17 +20,24 @@ import (
 // without it the test skips on purpose, even under VG_REQUIRE, since it checks nothing the other tests do not. Each
 // run is a fresh Godot through the kit with --fps 0, started only once kit.py leftovers finds no headless Godot on
 // the machine (it waits for other sessions' to end). Each run first writes ticks 140 to 169, which must equal the
-// probe's trace (not for a baseline, whose state does nothing); then it discards warm ticks and times its ticks; the
-// forms that run the same controllers must end in the same state. Rounds interleave every state and form, so drift
-// on the machine falls on all; two counts of timed ticks must give the same time a tick. VG_BENCH_OUT names a file
-// the table is written to.
+// probe's trace (not for a baseline, whose state does nothing); then it discards warm ticks and times its ticks. The
+// forms that run the same controllers must reach the same state after the warm ticks, and each form the same end
+// state in every round. Rounds interleave every state and form, so drift on the machine falls on all; each state and
+// form has a short and a long count of timed ticks (about 2 s and 6 s), which must give the same time a tick.
+// VG_BENCH_OUT names a file the table is written to.
 func TestOpsBench(t *testing.T) {
 	if os.Getenv("VG_BENCH") == "" {
 		t.Skip("VG_BENCH is not set: the benchmark runs only when asked")
 	}
 	needGodot(t)
 	const reps, warm = 5, 300
-	counts := []int{2000, 6000}
+	// timed ticks, short and long, so that they last about 2 s and 6 s on the editor build (docs/benchmark.md)
+	counts := map[string]map[string][2]int{
+		"ops":               {"plain": {4000, 12000}, "fallback": {600, 1800}, "interpreter": {120, 360}},
+		"vgblock":           {"plain": {100000, 300000}, "fallback": {20000, 60000}, "interpreter": {3000, 9000}},
+		"ops, baseline":     {"plain": {120000, 360000}, "fallback": {70000, 210000}, "interpreter": {24000, 72000}},
+		"vgblock, baseline": {"plain": {120000, 360000}, "fallback": {70000, 210000}, "interpreter": {24000, 72000}},
+	}
 	forms := []string{"plain", "fallback", "interpreter"}
 
 	type state struct {
@@ -104,14 +111,15 @@ func TestOpsBench(t *testing.T) {
 		}
 	}
 
-	bench := regexp.MustCompile(`BENCH ticks=(\d+) usec=(\d+) hash=([0-9a-f]+)`)
-	usPerTick := map[string]map[int][]float64{} // by "state/form"
-	hashes := map[string]map[string]bool{}      // by "state/group/count": the end states seen
+	bench := regexp.MustCompile(`BENCH ticks=(\d+) usec=(\d+) warm=([0-9a-f]+) hash=([0-9a-f]+)`)
+	usPerTick := map[string]map[int][]float64{} // by "state/form", then by short (0) and long (1)
+	hashes := map[string]map[string]bool{}      // the states seen: after the warm ticks by group, at the end by form
 	oracles := map[string]map[int]*oracleTick{}
 	for rep := 0; rep < reps; rep++ {
-		for _, n := range counts {
+		for length := 0; length < 2; length++ {
 			for _, s := range states {
 				for _, form := range forms {
+					n := counts[s.name][form][length]
 					quiet(t)
 					trace, err := filepath.Abs(s.trace)
 					if err != nil {
@@ -146,16 +154,20 @@ func TestOpsBench(t *testing.T) {
 					if usPerTick[k] == nil {
 						usPerTick[k] = map[int][]float64{}
 					}
-					usPerTick[k][n] = append(usPerTick[k][n], usec/float64(n))
+					usPerTick[k][length] = append(usPerTick[k][length], usec/float64(n))
 					group := "all forms"
 					if s.name == "vgblock" {
 						group = map[bool]string{true: "interpreter", false: "plain and fallback"}[form == "interpreter"]
 					}
-					h := fmt.Sprintf("%s, %s, %d ticks", s.name, group, n)
-					if hashes[h] == nil {
-						hashes[h] = map[string]bool{}
+					for h, v := range map[string]string{
+						fmt.Sprintf("%s, %s, after the warm ticks", s.name, group):   m[3],
+						fmt.Sprintf("%s, %s, after %d timed ticks", s.name, form, n): m[4],
+					} {
+						if hashes[h] == nil {
+							hashes[h] = map[string]bool{}
+						}
+						hashes[h][v] = true
 					}
-					hashes[h][m[3]] = true
 					t.Logf("round %d, %s, %s, %d ticks: %.1f µs a tick", rep, s.name, form, n, usec/float64(n))
 				}
 			}
@@ -174,21 +186,22 @@ func TestOpsBench(t *testing.T) {
 		for _, form := range forms {
 			k := s.name + "/" + form
 			var meds []float64
-			for _, n := range counts {
-				v := append([]float64(nil), usPerTick[k][n]...)
+			for length := 0; length < 2; length++ {
+				n := counts[s.name][form][length]
+				v := append([]float64(nil), usPerTick[k][length]...)
 				sort.Float64s(v)
 				med := median(v)
 				meds = append(meds, med)
 				net := "–"
 				if !s.baseline {
-					net = fmt.Sprintf("%.4f", (med-median(usPerTick[s.name+", baseline/"+form][n]))/1000)
+					net = fmt.Sprintf("%.4f", (med-median(usPerTick[s.name+", baseline/"+form][length]))/1000)
 				}
 				fmt.Fprintf(&table, "| %s | %s | %d | %.4f, %.4f, %.4f | %s |\n", s.name, form, n, v[0]/1000, med/1000,
 					v[len(v)-1]/1000, net)
 			}
 			if d := math.Abs(meds[0]-meds[1]) / meds[1]; d > 0.15 {
 				t.Errorf("%s, %s: %d and %d timed ticks give medians %.1f and %.1f µs a tick (%.0f%% apart)", s.name,
-					form, counts[0], counts[1], meds[0], meds[1], 100*d)
+					form, counts[s.name][form][0], counts[s.name][form][1], meds[0], meds[1], 100*d)
 			}
 		}
 	}
@@ -197,8 +210,7 @@ func TestOpsBench(t *testing.T) {
 			t.Errorf("%s: the forms end in %d different states", h, len(seen))
 		}
 	}
-	t.Logf("%d rounds, %d warm ticks discarded, timed ticks %v; every traced tick equal to its probe's\n%s", reps, warm,
-		counts, table.String())
+	t.Logf("%d rounds, %d warm ticks discarded; every traced tick equal to its probe's\n%s", reps, warm, table.String())
 	if p := os.Getenv("VG_BENCH_OUT"); p != "" {
 		if err := os.WriteFile(p, []byte(table.String()), 0o644); err != nil {
 			t.Fatal(err)
