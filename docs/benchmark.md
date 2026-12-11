@@ -54,6 +54,11 @@ Generated code stays unless it misses the budget and the interpreter meets it (p
    through `round_f32`, the fallback form and the interpreter through `core/value.gd`. What rounding alone costs per
    operation is `harness/inline.gd`'s measurement (spike S1), not separated in these timings.
 7. **Web** needs a web export of the bench project; how it is started under the kit's rule is open.
+8. **The binary.** The kit runs Godot's editor build (`Godot_v4.7.2-stable_win64.exe`), not the release export
+   template a shipped game runs (`windows_release_x86_64.exe`, installed beside the web templates). GDScript's speed
+   can differ between the two: the editor build keeps the debug checks the release template leaves out. The desktop
+   timings below name the binary they ran on, and whether one meets the budget waits until the shipped kind has run.
+   A desktop export is a Godot launch like the web one, and waits for the same ruling.
 
 ## Timings
 
