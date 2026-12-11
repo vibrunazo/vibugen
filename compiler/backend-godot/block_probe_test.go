@@ -3,22 +3,21 @@
 package godot
 
 import (
-	"fmt"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
 // Probe 29 (oracle/probes/p29-blocks.md) on the runtime: the fixture vgblock's state has a trigger that is false on
 // some ticks and guards a traced value, persistent 0, 2, 3 and 200, persistence under a trigger that is false every
 // other tick, an int and a float VarAdd, a ChangeState into the state that is running with a controller after it, and
-// VelSet's y. Each form runs from tick 139 of the probe's stored headless trace. The generated forms refuse the rows
-// whose header says "interpreter only" (persistence other than 1, VarAdd): they leave those rows out, and the rows'
-// variables out of the comparison. The interpreter runs every row, and nothing is left out of its comparison.
+// VelSet's y. Each form runs from tick 139 of the probe's stored headless trace, every row, and nothing is left out of
+// any form's comparison: the rows whose header says "interpreter only" (persistence other than 1, VarAdd) were left
+// out of the generated forms until Milestone 1b's step 1 ported them.
 
 var p29Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p29-ticks139-169.trace")
 
 // p29InterpreterOnly are the variables the rows marked "interpreter only" write: var(21) to var(25), fvar(26), var(29).
+// The benchmark's block state still leaves them out of the generated forms (bench_test.go), as its timings were taken.
 var p29InterpreterOnly = map[int]bool{21: true, 22: true, 23: true, 24: true, 25: true, 26: true, 29: true}
 
 func TestBlockProbe(t *testing.T) {
@@ -27,25 +26,14 @@ func TestBlockProbe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	skip := map[string]string{}
-	for _, st := range ch.States {
-		for _, c := range st.Controllers {
-			if strings.Contains(string(c.Header), "interpreter only") {
-				skip[fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)] = "persistence other than 1, or VarAdd"
-			}
-		}
-	}
-	if len(skip) != len(p29InterpreterOnly) {
-		t.Fatalf("%d rows marked interpreter only, not %d", len(skip), len(p29InterpreterOnly))
-	}
 	oracle := readOracle(t, p29Trace)
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
 			var files map[string][]byte
 			var opts []string
-			leftOut := p29InterpreterOnly
+			var leftOut map[int]bool
 			if form == "interpreter" {
-				out, err := Emit(ch, "vgblock", Options{Skip: skip})
+				out, err := Emit(ch, "vgblock", Options{})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -53,7 +41,7 @@ func TestBlockProbe(t *testing.T) {
 					"chars/vgblock/bytecode.json": bc}
 				opts, leftOut = []string{"vm"}, nil
 			} else {
-				out, err := Emit(ch, "vgblock", Options{Skip: skip, Fallback: form == "fallback"})
+				out, err := Emit(ch, "vgblock", Options{Fallback: form == "fallback"})
 				if err != nil {
 					t.Fatal(err)
 				}

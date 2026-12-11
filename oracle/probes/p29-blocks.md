@@ -124,3 +124,8 @@ counters are the entity's, emptied by a change of state, and a negative state's 
   form writes as each controller's own test of the hit pause in a state whose block ignores it; 1c's first hit probe
   is to exercise it. A counter that keeps counting down for 2^31 runs, which would wrap in IKEMEN GO's int32 and is
   not written so here: no character runs a block that often.
+
+**Result (2026-12-11).** As expected: the plain and the fallback form each run every row and equal the stored slice on
+every value, E 600, V 600 and W 714 compared in each, 0 differ, as the interpreter does. Planted (swap check), each
+caught by this test: the counter set to one more than the persistence, persistent 0's counter set to 0, and each
+VarAdd's sum written as a difference.

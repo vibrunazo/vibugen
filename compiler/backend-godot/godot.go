@@ -19,6 +19,7 @@ import (
 	"path"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"vibugen/compiler/ir"
@@ -205,10 +206,11 @@ func fnName(prefix string, no int32) string {
 
 // stateEmitter writes one state.
 type stateEmitter struct {
-	opts   *Options
-	out    *Output
-	src    string
-	oldPow bool
+	opts      *Options
+	out       *Output
+	src       string
+	oldPow    bool
+	ignoresHP bool // the state's block runs in a hit pause: each controller's block tests it for itself
 }
 
 // state writes a state's entry function (for a state of 0 or more) and its run function, or an error naming each
@@ -227,6 +229,13 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 		b.WriteString(text)
 	}
 	f := newFn(s.oldPow)
+	s.ignoresHP = st.Block.IgnoreHitPause >= -1
+	counters := int32(0) // the persistence counters the state's blocks use
+	for _, c := range st.Controllers {
+		if c.Persistent != 1 && c.PersistentIndex+1 > counters {
+			counters = c.PersistentIndex + 1
+		}
+	}
 	for i := range st.Controllers {
 		if err := s.controller(f, &st.Controllers[i]); err != "" {
 			refusals = append(refusals, err)
@@ -239,8 +248,20 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 	if st.No < 0 {
 		fmt.Fprintf(&b, "# %s  %s:%d\n", st.Header, s.src, st.Line)
 	}
-	fmt.Fprintf(&b, "static func %s(e: Entity, _owner: CharData) -> bool:\n", fnName("state", st.No))
-	b.WriteString("\tif e.hit_pause():\n\t\treturn false\n")
+	owner := "_owner"
+	if counters > 0 && st.No < 0 {
+		owner = "owner"
+	}
+	fmt.Fprintf(&b, "static func %s(e: Entity, %s: CharData) -> bool:\n", fnName("state", st.No), owner)
+	if !s.ignoresHP { // StateBytecode.run: the state's block is skipped in a hit pause
+		b.WriteString("\tif e.hit_pause():\n\t\treturn false\n")
+	}
+	switch { // the blocks' persistence counters: the state's own, emptied by a change of state; a negative state's, its player's
+	case counters > 0 && st.No < 0:
+		fmt.Fprintf(&b, "\tvar counters := StateRunner.negative_counters(e, owner, %d, %d)\n", st.No, counters)
+	case counters > 0:
+		fmt.Fprintf(&b, "\tvar counters := StateRunner.counters(e, %d)\n", counters)
+	}
 	f.writeBody(&b)
 	b.WriteString("\treturn false\n")
 	return b.String(), nil
@@ -279,10 +300,14 @@ func zeros(n int, z string) string {
 
 // checkBlock accepts the block form step 3 writes: each controller runs every time its triggers hold (persistent 1)
 // and none runs during a hit pause (ignorehitpause -2 for every controller and the state).
+// checkBlock is why the backend cannot write a block's persistence, or "": a state's own block of persistence other
+// than 1 (MUGEN's CNS writes none), or a controller of persistence other than 1 with no counter of its own.
 func checkBlock(b ir.Block, what string) string {
-	if b.Persistent != 1 || b.IgnoreHitPause != -2 || b.CtrlsIgnoreHitPause {
-		return fmt.Sprintf("%s: persistent %d, ignorehitpause %d: only persistent 1 without ignorehitpause is written yet",
-			what, b.Persistent, b.IgnoreHitPause)
+	switch {
+	case what == "the state" && b.Persistent != 1:
+		return fmt.Sprintf("%s: persistent %d: a state's own persistence other than 1 is not written yet", what, b.Persistent)
+	case b.Persistent != 1 && b.PersistentIndex < 0:
+		return fmt.Sprintf("%s: persistent %d with no counter of its own", what, b.Persistent)
 	}
 	return ""
 }
@@ -345,9 +370,51 @@ func (s *stateEmitter) controller(f *fn, c *ir.Controller) (refused string) {
 	return ""
 }
 
-// body writes a controller's triggers and its action.
+// persistence says what a block's persistence means, for the comment beside its counter.
+func persistence(p int32) string {
+	if p == maxI32 {
+		return "persistent 0: once in each entry into the state"
+	}
+	return fmt.Sprintf("persistent %d: every %d runs of the block", p, p)
+}
+
+// body writes a controller's block as StateBlock.Run runs it (bytecode.go 4575-4732): in a state whose block runs in a
+// hit pause, the block's own test of it; its persistence counter, counted down before its triggers; its triggers;
+// its controller, skipped in a hit pause unless the block's controllers ignore it; and the counter set to the
+// persistence after the controller, unless the controller stopped the state.
 func (s *stateEmitter) body(f *fn, c *ir.Controller, fallback bool) {
-	act := func() { s.action(f, c, fallback) }
+	if s.ignoresHP && c.IgnoreHitPause < -1 {
+		f.w.line("if not e.hit_pause():")
+		f.w.ind++
+		defer func() { f.w.ind-- }()
+	}
+	if c.Persistent != 1 {
+		f.w.line("if StateRunner.persist(counters, %d):  # %s", c.PersistentIndex, persistence(c.Persistent))
+		f.w.ind++
+		defer func() { f.w.ind-- }()
+	}
+	act := func() {
+		guard := s.ignoresHP && !c.CtrlsIgnoreHitPause
+		if guard {
+			f.w.line("if not e.hit_pause():")
+			f.w.ind++
+		}
+		n := len(f.w.lines)
+		s.action(f, c, fallback)
+		if guard {
+			if len(f.w.lines) == n {
+				f.w.line("pass")
+			}
+			f.w.ind--
+		}
+		if c.Persistent != 1 && (guard || c.Type != "ChangeState") { // a ChangeState that ran returned: no reset
+			value := strconv.Itoa(int(c.Persistent))
+			if c.Persistent == maxI32 {
+				value = "StateRunner.MAX_INT32"
+			}
+			f.w.line("counters[%d] = %s", c.PersistentIndex, value)
+		}
+	}
 	if c.Trigger == nil {
 		act()
 		return
@@ -411,6 +478,7 @@ func (f *fn) value(n *ir.Node, fallback bool, k func(v val, fbName string)) {
 // actionParams are the controller types the backend writes, each with the parameters it writes. null is IKEMEN GO's
 // controller that does nothing: its triggers run, and then nothing.
 var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType": true, "value": true, "sctrltype": true},
+	"VarAdd": {"index": true, "varType": true, "value": true, "sctrltype": true},
 	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true}, "null": {}}
 
 // actionRefusal is why the backend cannot write a controller's type or one of its parameters, or "".
@@ -433,24 +501,35 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		panic(refusal(why))
 	}
 	switch c.Type {
-	case "VarSet":
+	case "VarSet", "VarAdd":
+		// varSet.Run (bytecode.go 9626-9656) and Char.cnsVarSet: sctrltype 0 sets, 1 adds (VarAdd), and 2 to 5 set or
+		// add a parent's or a root's variable, which needs helpers
 		i, typ, sc := constParam(c, "index"), constParam(c, "varType"), constParam(c, "sctrltype")
-		if sc != 0 {
-			panic(refusal("VarAdd, or a VarSet of the parent's or the root's variable"))
+		if sc > 1 || sc < 0 {
+			panic(refusal("a VarSet or VarAdd of the parent's or the root's variable"))
 		}
 		m := []string{"vars", "fvars", "sysvars", "sysfvars"}[typ]
 		p := param(c, "value")
 		f.value(p.Values[0].Expr, fallback, func(v val, fb string) {
 			f.leaves++
+			var value string
 			switch {
 			case fb != "" && typ%2 == 1:
-				f.w.line("e.%s[%d] = %s.to_f()", m, i, fb)
+				value = fb + ".to_f()"
 			case fb != "":
-				f.w.line("e.%s[%d] = %s.to_i()", m, i, fb)
+				value = fb + ".to_i()"
 			case typ%2 == 1:
-				f.w.line("e.%s[%d] = %s", m, i, f.floatOf(v))
+				value = f.floatOf(v)
 			default:
-				f.w.line("e.%s[%d] = %s", m, i, f.intOf(v).code)
+				value = f.intOf(v).code
+			}
+			switch {
+			case sc == 1 && typ%2 == 1: // Exp.var_set's add: the sum rounded to float32
+				f.w.line("e.%s[%d] = Support.f32(e.%s.get(%d, 0.0) + %s)", m, i, m, i, value)
+			case sc == 1: // the sum wrapped to int32
+				f.w.line("e.%s[%d] = Support.i32(e.%s.get(%d, 0) + %s)", m, i, m, i, value)
+			default:
+				f.w.line("e.%s[%d] = %s", m, i, value)
 			}
 			f.release(v)
 		})

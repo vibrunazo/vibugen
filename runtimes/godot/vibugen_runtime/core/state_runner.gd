@@ -8,7 +8,40 @@ const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 
 const MAX_LOOP := 2500 # bytecode.go 15
+const MAX_INT32 := 2147483647
 static var change_state_nest := 0 # sys.changeStateNest
+
+
+# StateBlock.Run's persistence (bytecode.go 4602-4610, 4728-4730), for a block of the generated forms: its counter
+# counts down first, unless it holds MaxInt32 (persistent 0, once each entry into the state), and the block may run once
+# it is at 0 or less. The block's controller sets the counter to its persistence after it ran (the generated code).
+# IKEMEN GO's counter is an int32 that would wrap after 2^31 runs of a block whose trigger stays false; this one does
+# not.
+static func persist(counters: Array, i: int) -> bool:
+	if counters[i] != MAX_INT32:
+		counters[i] -= 1
+	return counters[i] <= 0
+
+
+# The current state's persistence counters (c.ss.sb's ctrlsps), grown with zeros to n: a change of state empties them
+# (state_change_1).
+static func counters(e: Entity, n: int) -> Array:
+	return _grown(e.persist_counters, n)
+
+
+# A negative state's persistence counters: its player's, kept in the character's data, as the interpreter keeps them.
+static func negative_counters(e: Entity, owner: CharData, no: int, n: int) -> Array:
+	var by_player: Dictionary = owner.counters.get_or_add(no, {})
+	return _grown(by_player.get_or_add(e.player_no, []), n)
+
+
+static func _grown(a: Array, n: int) -> Array:
+	var k := a.size()
+	if k < n:
+		a.resize(n)
+		for i in range(k, n):
+			a[i] = 0
+	return a
 
 
 # Runs one of the entity's own negative states, if its character has it (c.gi().states[no]).

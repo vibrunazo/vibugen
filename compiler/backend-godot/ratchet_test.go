@@ -18,7 +18,7 @@ import (
 )
 
 // persistenceKey stands for checkBlock's refusal, which carries the numbers it found.
-const persistenceKey = "persistent other than 1, or ignorehitpause: only persistent 1 without ignorehitpause is written yet"
+const persistenceKey = "persistence the backend cannot write: a state's own other than 1, or a controller's with no counter"
 
 // censusReasons gives, for each unit of a character's own states (a controller, "file:line", or a state's own entry,
 // "file:line the Statedef" or "the state"; Emit writes no other state), every reason the backend has no form for it: what the character writes, dead

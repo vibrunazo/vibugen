@@ -189,6 +189,14 @@ def swaps():
     # both generated forms: the variable families
     for ir, m in (('Var', 'vars'), ('FVar', 'fvars'), ('SysVar', 'sysvars'), ('SysFVar', 'sysfvars')):
         add('plain+fallback', LOWER, f'{ir} mapped to {family[m]}', (f'"{ir}": "{m}"', f'"{ir}": "{family[m]}"'))
+    # both generated forms: persistence and VarAdd (godot.go, 1b step 1)
+    add('plain+fallback', GODOT_GO, 'persistence: the counter set to one more than the persistence',
+        ('value := strconv.Itoa(int(c.Persistent))', 'value := strconv.Itoa(int(c.Persistent) + 1)'))
+    add('plain+fallback', GODOT_GO, 'persistent 0: the counter set to 0, not MaxInt32', ('value = "StateRunner.MAX_INT32"', 'value = "0"'))
+    add('plain+fallback', GODOT_GO, 'VarAdd of an int: the sum written as a difference',
+        ('Support.i32(e.%s.get(%d, 0) + %s)', 'Support.i32(e.%s.get(%d, 0) - %s)'))
+    add('plain+fallback', GODOT_GO, 'VarAdd of a float: the sum written as a difference',
+        ('Support.f32(e.%s.get(%d, 0.0) + %s)', 'Support.f32(e.%s.get(%d, 0.0) - %s)'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
