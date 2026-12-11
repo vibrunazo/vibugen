@@ -63,3 +63,24 @@ A trace of the run without shots gave the positions, actions and elements:
 
 0 in every channel of every pixel of the band, IKEMEN GO's against the prediction, and Godot's against IKEMEN GO's
 under both renderers: the band has no blended pixel, and probe 32 found opaque pixels exact everywhere.
+
+## Result, IKEMEN GO against the prediction (run 2026-12-11, stock IKEMEN GO v1.0.0)
+
+**First, the prediction was wrong on the fill, by a fault of its script.** p32-predict.py carried vggold's fill (64,
+96, 128) as a constant, and Bola's stage fills with (40, 72, 56): every fill pixel of the band was 72 off on every
+tick, while every sprite pixel was exact. The fill is now the script's `--fill`, the stage's `bgclearcolor`; probe
+32's prediction, run again, is still exact.
+
+**Then every expectation held, every pixel exact.** The committed band (`p33/gold-N.png`, screen rows 280 to 639 of
+the fight area, from the shot asked for on N + 1) and the run's trace (`p33/p33.trace`):
+
+1. **Held.** The 1,890 `T` and `E` lines equal the run's without shots.
+2. **Held.** The placements: every sprite pixel where the table puts it, P2 mirrored by its facing.
+3. **Held.** P1 in `bola1.act`, P2 in `preto.act`: the SFF v1 remap at the round's start.
+4. **Held, exactly.** `p32-check.py --exact --rows 280-639`, all 13 ticks: the fill (263,151 to 284,409 pixels a
+   tick) and the opaque pixels (61,191 to 82,449, 191 to 202 colour pairs a tick) differ by 0.
+5. **Held.** The band holds nothing of the fight screen: every pixel of it is the prediction's.
+
+The comparison can fail. Planted in the prediction, each against the shots, failing all 13 ticks:
+- the round's remap left out, so sprites draw the SFF's own palette;
+- the players' palettes swapped.

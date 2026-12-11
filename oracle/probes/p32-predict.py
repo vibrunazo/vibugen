@@ -2,7 +2,9 @@
 """Probe 32's prediction (p32-golden.md), written for vibugen: the fight area (columns 160 to 1119) IKEMEN GO draws
 on a traced tick, computed from what is read in its source, before any shot is taken.
 
-    p32-predict.py <assets folder (vibugen -assets)> <trace> <ticks, comma-separated> <out folder>
+    p32-predict.py <assets folder (vibugen -assets)> <trace> <ticks, comma-separated> <out folder> [--fill r,g,b]
+
+--fill is the stage's bgclearcolor (vggold's stage's, 64,96,128, when left out).
 
 For each tick N it writes <out>/predict-N.png (960x720, RGB), <out>/regions-N.png (0 the fill, 1 a pixel only
 opaque draws touched, 2 a pixel a blended draw touched) and <out>/draws-N.json, the draws in order as the Godot side
@@ -30,7 +32,7 @@ import json, os, sys
 import numpy as np
 from PIL import Image
 
-FILL = (64, 96, 128)
+FILL = (64, 96, 128)  # vggold's stage; --fill gives another stage's
 TT_NONE, TT_ADD, TT_SUB = 0, 1, 2
 
 
@@ -126,12 +128,12 @@ def blend(dst, rgb, a, p):
     return np.floor(np.clip(r, 0, 1) * 255 + 0.5), clamped
 
 
-def predict(assets, trace, tick):
+def predict(assets, trace, tick, fill=FILL):
     anims, sprites, bin_, pals, table, pt = load(assets)
     t, es = trace_tick(trace, tick)
     camx, camy = float(t[6]), float(t[7])
     img = np.zeros((720, 1280, 3))
-    img[:, 160:1120] = FILL
+    img[:, 160:1120] = fill
     regions = np.zeros((720, 1280), np.uint8)
     stats, draws = {}, []
     for e in sorted(es, key=lambda e: int(e[4])):  # P1, then P2
@@ -181,9 +183,10 @@ def predict(assets, trace, tick):
 
 def main():
     assets, trace, ticks, out = sys.argv[1], sys.argv[2], [int(t) for t in sys.argv[3].split(',')], sys.argv[4]
+    fill = tuple(int(c) for c in sys.argv[sys.argv.index('--fill') + 1].split(',')) if '--fill' in sys.argv else FILL
     os.makedirs(out, exist_ok=True)
     for t in ticks:
-        img, reg, stats, draws = predict(assets, trace, t)
+        img, reg, stats, draws = predict(assets, trace, t, fill)
         Image.fromarray(img).save(os.path.join(out, f'predict-{t}.png'))
         json.dump({'draws': draws}, open(os.path.join(out, f'draws-{t}.json'), 'w'))
         Image.fromarray(reg).save(os.path.join(out, f'regions-{t}.png'))
