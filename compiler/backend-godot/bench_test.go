@@ -2,11 +2,9 @@ package godot
 
 import (
 	"fmt"
-	"math"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -31,87 +29,17 @@ func TestOpsBench(t *testing.T) {
 	}
 	needGodot(t)
 	const reps, warm = 5, 300
-	// timed ticks, short and long, so that they last about 2 s and 6 s on the editor build (docs/benchmark.md)
-	counts := map[string]map[string][2]int{
-		"ops":               {"plain": {4000, 12000}, "fallback": {600, 1800}, "interpreter": {120, 360}},
-		"vgblock":           {"plain": {100000, 300000}, "fallback": {20000, 60000}, "interpreter": {3000, 9000}},
-		"ops, baseline":     {"plain": {120000, 360000}, "fallback": {70000, 210000}, "interpreter": {24000, 72000}},
-		"vgblock, baseline": {"plain": {120000, 360000}, "fallback": {70000, 210000}, "interpreter": {24000, 72000}},
-	}
-	forms := []string{"plain", "fallback", "interpreter"}
-
-	type state struct {
-		name, char, trace string
-		baseline          bool
-		ch                *ir.Character
-		bc                []byte
-		skip              map[string]map[string]string // by form: the controllers left out, "file:line"
-		leftOut           map[string]map[int]bool      // by form: the rows the comparison leaves out
-		dirs              map[string]string
-	}
-	key := func(c ir.Controller) string { return fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line) }
-	state1000 := func(ch *ir.Character) []ir.Controller {
-		for _, st := range ch.States {
-			if st.No == 1000 {
-				return st.Controllers
-			}
-		}
-		t.Fatal("no state 1000")
-		return nil
-	}
-	everything := func(ch *ir.Character) map[string]string {
-		m := map[string]string{}
-		for _, c := range state1000(ch) {
-			m[key(c)] = "the baseline: state 1000 empty"
-		}
-		return m
-	}
-	opsCh := ops(t)
-	opsSk := opsSkip(t, opsCh)
-	blockCh, blockBC, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgblock", "vgblock.def"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	blockSk := map[string]string{}
-	for _, c := range state1000(blockCh) {
-		if strings.Contains(string(c.Header), "interpreter only") {
-			blockSk[key(c)] = "persistence other than 1, or VarAdd"
-		}
-	}
-	states := []*state{
-		{name: "ops", char: "ops", trace: opsTrace, ch: opsCh, bc: opsBC,
-			skip:    map[string]map[string]string{"plain": opsSk, "fallback": opsSk, "interpreter": opsSk},
-			leftOut: map[string]map[int]bool{"plain": opsLeftOutIndices(), "fallback": opsLeftOutIndices(), "interpreter": opsLeftOutIndices()}},
-		{name: "vgblock", char: "vgblock", trace: p29Trace, ch: blockCh, bc: blockBC,
-			skip:    map[string]map[string]string{"plain": blockSk, "fallback": blockSk, "interpreter": {}},
-			leftOut: map[string]map[int]bool{"plain": p29InterpreterOnly, "fallback": p29InterpreterOnly}},
-		{name: "ops, baseline", char: "ops", trace: opsTrace, baseline: true, ch: opsCh, bc: opsBC},
-		{name: "vgblock, baseline", char: "vgblock", trace: p29Trace, baseline: true, ch: blockCh, bc: blockBC},
-	}
+	forms := benchForms
+	states := benchStates(t)
 	for _, s := range states {
-		if s.baseline {
-			all := everything(s.ch)
-			s.skip = map[string]map[string]string{"plain": all, "fallback": all, "interpreter": all}
-		}
 		s.dirs = map[string]string{}
 		for _, form := range forms {
-			// the interpreter takes only constants.gd from Emit, which needs what the backend refuses left out
-			out, err := Emit(s.ch, s.char, Options{Skip: s.skip[map[bool]string{true: "plain", false: form}[form == "interpreter"]],
-				Fallback: form == "fallback"})
-			if err != nil {
-				t.Fatal(err)
-			}
-			files := out.Files
-			if form == "interpreter" {
-				files = map[string][]byte{"chars/" + s.char + "/constants.gd": out.Files["chars/"+s.char+"/constants.gd"],
-					"chars/" + s.char + "/bytecode.json": withoutControllers(t, s.bc, s.skip[form])}
-			}
-			s.dirs[form] = project(t, files)
-			t.Logf("%s, %s: state 1000 holds %d controllers", s.name, form, len(state1000(s.ch))-len(s.skip[form]))
+			s.dirs[form] = project(t, s.files(t, form, s.char))
+			t.Logf("%s, %s: state 1000 holds %d controllers", s.name, form, s.held(form))
 		}
 	}
 
-	bench := regexp.MustCompile(`BENCH ticks=(\d+) usec=(\d+) warm=([0-9a-f]+) hash=([0-9a-f]+)`)
+	bench := regexp.MustCompile(benchLine)
 	usPerTick := map[string]map[int][]float64{} // by "state/form", then by short (0) and long (1)
 	hashes := map[string]map[string]bool{}      // the states seen: after the warm ticks by group, at the end by form
 	oracles := map[string]map[int]*oracleTick{}
@@ -119,7 +47,7 @@ func TestOpsBench(t *testing.T) {
 		for length := 0; length < 2; length++ {
 			for _, s := range states {
 				for _, form := range forms {
-					n := counts[s.name][form][length]
+					n := s.counts[form][length]
 					quiet(t)
 					trace, err := filepath.Abs(s.trace)
 					if err != nil {
@@ -160,8 +88,8 @@ func TestOpsBench(t *testing.T) {
 						group = map[bool]string{true: "interpreter", false: "plain and fallback"}[form == "interpreter"]
 					}
 					for h, v := range map[string]string{
-						fmt.Sprintf("%s, %s, after the warm ticks", s.name, group):   m[3],
-						fmt.Sprintf("%s, %s, after %d timed ticks", s.name, form, n): m[4],
+						fmt.Sprintf("%s, %s, after the warm ticks", s.name, group):   m[4],
+						fmt.Sprintf("%s, %s, after %d timed ticks", s.name, form, n): m[5],
 					} {
 						if hashes[h] == nil {
 							hashes[h] = map[string]bool{}
@@ -174,49 +102,117 @@ func TestOpsBench(t *testing.T) {
 		}
 	}
 
-	median := func(v []float64) float64 {
-		v = append([]float64(nil), v...)
-		sort.Float64s(v)
-		return v[len(v)/2]
-	}
-	var table strings.Builder
-	table.WriteString("| State | Form | Timed ticks | ms a tick: min, median, max | Less the baseline's median, ms |\n" +
-		"|---|---|---|---|---|\n")
-	for _, s := range states {
-		for _, form := range forms {
-			k := s.name + "/" + form
-			var meds []float64
-			for length := 0; length < 2; length++ {
-				n := counts[s.name][form][length]
-				v := append([]float64(nil), usPerTick[k][length]...)
-				sort.Float64s(v)
-				med := median(v)
-				meds = append(meds, med)
-				net := "–"
-				if !s.baseline {
-					net = fmt.Sprintf("%.4f", (med-median(usPerTick[s.name+", baseline/"+form][length]))/1000)
-				}
-				fmt.Fprintf(&table, "| %s | %s | %d | %.4f, %.4f, %.4f | %s |\n", s.name, form, n, v[0]/1000, med/1000,
-					v[len(v)-1]/1000, net)
-			}
-			if d := math.Abs(meds[0]-meds[1]) / meds[1]; d > 0.15 {
-				t.Errorf("%s, %s: %d and %d timed ticks give medians %.1f and %.1f µs a tick (%.0f%% apart)", s.name,
-					form, counts[s.name][form][0], counts[s.name][form][1], meds[0], meds[1], 100*d)
-			}
-		}
-	}
+	table := benchTable(t, states, usPerTick)
 	for h, seen := range hashes {
 		if len(seen) != 1 {
 			t.Errorf("%s: the forms end in %d different states", h, len(seen))
 		}
 	}
-	t.Logf("%d rounds, %d warm ticks discarded; every traced tick equal to its probe's\n%s", reps, warm, table.String())
+	t.Logf("%d rounds, %d warm ticks discarded; every traced tick equal to its probe's\n%s", reps, warm, table)
 	if p := os.Getenv("VG_BENCH_OUT"); p != "" {
-		if err := os.WriteFile(p, []byte(table.String()), 0o644); err != nil {
+		if err := os.WriteFile(p, []byte(table), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
+
+var benchForms = []string{"plain", "fallback", "interpreter"}
+
+// benchState is one state the benchmark times (docs/benchmark.md): ops's or vgblock's state 1000, or one of them
+// emptied as its baseline.
+type benchState struct {
+	name, char, trace string
+	baseline          bool
+	ch                *ir.Character
+	bc                []byte
+	skip              map[string]map[string]string // by form: the controllers left out, "file:line"
+	leftOut           map[string]map[int]bool      // by form: the rows the comparison leaves out
+	counts            map[string][2]int            // by form: timed ticks, short and long, about 2 s and 6 s
+	in1000            int                          // the controllers state 1000 holds before any is left out
+	dirs              map[string]string            // by form: the editor build's project
+}
+
+// benchStates gives the four states, with the timed ticks set on the editor build (docs/benchmark.md).
+func benchStates(t *testing.T) []*benchState {
+	t.Helper()
+	key := func(c ir.Controller) string { return fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line) }
+	state1000 := func(ch *ir.Character) []ir.Controller {
+		for _, st := range ch.States {
+			if st.No == 1000 {
+				return st.Controllers
+			}
+		}
+		t.Fatal("no state 1000")
+		return nil
+	}
+	everything := func(ch *ir.Character) map[string]string {
+		m := map[string]string{}
+		for _, c := range state1000(ch) {
+			m[key(c)] = "the baseline: state 1000 empty"
+		}
+		return m
+	}
+	opsCh := ops(t)
+	opsSk := opsSkip(t, opsCh)
+	blockCh, blockBC, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgblock", "vgblock.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	blockSk := map[string]string{}
+	for _, c := range state1000(blockCh) {
+		if strings.Contains(string(c.Header), "interpreter only") {
+			blockSk[key(c)] = "persistence other than 1, or VarAdd"
+		}
+	}
+	baseCounts := map[string][2]int{"plain": {120000, 360000}, "fallback": {70000, 210000}, "interpreter": {24000, 72000}}
+	states := []*benchState{
+		{name: "ops", char: "ops", trace: opsTrace, ch: opsCh, bc: opsBC,
+			skip:    map[string]map[string]string{"plain": opsSk, "fallback": opsSk, "interpreter": opsSk},
+			leftOut: map[string]map[int]bool{"plain": opsLeftOutIndices(), "fallback": opsLeftOutIndices(), "interpreter": opsLeftOutIndices()},
+			counts:  map[string][2]int{"plain": {4000, 12000}, "fallback": {600, 1800}, "interpreter": {120, 360}}},
+		{name: "vgblock", char: "vgblock", trace: p29Trace, ch: blockCh, bc: blockBC,
+			skip:    map[string]map[string]string{"plain": blockSk, "fallback": blockSk, "interpreter": {}},
+			leftOut: map[string]map[int]bool{"plain": p29InterpreterOnly, "fallback": p29InterpreterOnly},
+			counts:  map[string][2]int{"plain": {100000, 300000}, "fallback": {20000, 60000}, "interpreter": {3000, 9000}}},
+		{name: "ops, baseline", char: "ops", trace: opsTrace, baseline: true, ch: opsCh, bc: opsBC, counts: baseCounts},
+		{name: "vgblock, baseline", char: "vgblock", trace: p29Trace, baseline: true, ch: blockCh, bc: blockBC,
+			counts: baseCounts},
+	}
+	for _, s := range states {
+		s.in1000 = len(state1000(s.ch))
+		if s.baseline {
+			all := everything(s.ch)
+			s.skip = map[string]map[string]string{"plain": all, "fallback": all, "interpreter": all}
+		}
+	}
+	return states
+}
+
+// files gives a form's character files, as the character as (under chars/<as>/). The interpreter takes only
+// constants.gd from Emit, which needs what the backend refuses left out.
+func (s *benchState) files(t *testing.T, form, as string) map[string][]byte {
+	t.Helper()
+	emitSkip := s.skip[form]
+	if form == "interpreter" {
+		emitSkip = s.skip["plain"]
+	}
+	out, err := Emit(s.ch, as, Options{Skip: emitSkip, Fallback: form == "fallback"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if form != "interpreter" {
+		return out.Files
+	}
+	return map[string][]byte{"chars/" + as + "/constants.gd": out.Files["chars/"+as+"/constants.gd"],
+		"chars/" + as + "/bytecode.json": withoutControllers(t, s.bc, s.skip[form])}
+}
+
+// held gives how many controllers the form's state 1000 holds.
+func (s *benchState) held(form string) int { return s.in1000 - len(s.skip[form]) }
+
+// benchLine is TraceLib.bench's line: the timed ticks, their microseconds, and the hashes of the traced ticks, of the
+// state after the warm ticks and of the end state.
+const benchLine = `BENCH ticks=(\d+) usec=(\d+) traced=([0-9a-f]+) warm=([0-9a-f]+) hash=([0-9a-f]+)`
 
 // quiet waits until kit.py leftovers finds no headless Godot on the machine, other sessions' included, so that no
 // timing run starts beside one; it gives up after 15 minutes.

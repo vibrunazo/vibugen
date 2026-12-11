@@ -28,6 +28,7 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|math]` |
 | `harness/mathcheck.gd` | Godot's math functions against Go's, on the 11 million arguments `oracle -math` writes: exits 1 when a float32 result differs on the ten million ordinary ones, and measures the million from 2^29 up |
 | `harness/trace_lib.gd` | The trace runner's parts, shared with the bench: an oracle trace read by tick, a world seeded from it, ticks run and written |
+| `harness/bench_main.gd`, `bench_main.tscn` | The export bench's main scene: `TraceLib.bench` in an exported build, its arguments from the command line or, on the web, the page's query; driven by `TestExportBench` under `VG_BENCH_EXPORT=1` |
 | `harness/bench.gd` | The benchmark of plan 7.2 (`docs/benchmark.md`): traced ticks first, then warm ticks, then timed ticks; driven by `compiler/backend-godot`'s `TestOpsBench` under `VG_BENCH=1` |
 | `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
 | `harness/unscanned.sh`, `harness/load_all.gd` | Every runtime script loaded in a project the editor has never scanned |

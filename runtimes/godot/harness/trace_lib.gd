@@ -44,6 +44,61 @@ static func run_traced(world: World, ticks: Dictionary, from: int, last: int, ou
 	return ""
 
 
+# The benchmark's run (docs/benchmark.md), for harness/bench.gd and the export bench's main scene: the traced ticks
+# from the seed to last, written to out_path (so the comparison checks the work the clock then times), then warm
+# ticks, then timed ticks, all with the last traced tick's round state. Gives the line to print: "BENCH
+# ticks=<timed ticks> usec=<their wall-clock microseconds> traced=<the md5 of what was written> warm=<the state's hash
+# after the warm ticks> hash=<the end state's>", or "BENCH void: <why>" when the runtime stopped, stored a non-finite
+# float or a player left its state.
+static func bench(trace_path: String, char_name: String, seed_tick: int, last: int, out_path: String, warm: int,
+		timed: int, vm: bool) -> String:
+	var ticks := read_trace(trace_path)
+	var world := world_from(ticks, char_name, seed_tick, vm)
+	var out := FileAccess.open(out_path, FileAccess.WRITE)
+	var stop := run_traced(world, ticks, seed_tick, last, out, true)
+	if stop != "":
+		out.store_line(stop)
+	out.close()
+	if stop != "":
+		world.free()
+		return "BENCH void: " + stop
+	var states := []
+	for e in world.players:
+		states.append(e.state_no)
+	for i in warm:
+		world.tick()
+	var after_warm := state_hash(world)
+	var t0 := Time.get_ticks_usec()
+	for i in timed:
+		world.tick()
+	var usec := Time.get_ticks_usec() - t0
+	var why := Unported.reason
+	if why == "":
+		why = non_finite(world)
+	for i in world.players.size():
+		if why == "" and world.players[i].state_no != states[i]:
+			why = "player %d left state %d for %d" % [i, states[i], world.players[i].state_no]
+	var line := "BENCH void: " + why
+	if why == "":
+		line = "BENCH ticks=%d usec=%d traced=%s warm=%s hash=%s" % [timed, usec, FileAccess.get_md5(out_path), after_warm,
+			state_hash(world)]
+	world.free()
+	return line
+
+
+# The md5 of each player's state, position, velocity and variables, every float as its bits.
+static func state_hash(world: World) -> String:
+	var parts := []
+	for e in world.players:
+		parts.append("%d %s %s %s %s" % [e.state_no, bits(e.pos.x), bits(e.pos.y), bits(e.vel.x), bits(e.vel.y)])
+		for m in [e.vars, e.fvars, e.sysvars, e.sysfvars]:
+			var keys: Array = m.keys()
+			keys.sort()
+			for k in keys:
+				parts.append("%d=%s" % [k, bits(m[k]) if m[k] is float else str(m[k])])
+	return " ".join(parts).md5_text()
+
+
 # The trace's lines by tick: "T" its T line, "E", "W" and "V" lists of theirs, each split into fields.
 static func read_trace(path: String) -> Dictionary:
 	var ticks := {}
