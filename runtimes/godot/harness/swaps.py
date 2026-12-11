@@ -120,6 +120,7 @@ def swaps():
 
     # the interpreter's triggers of step 7: Time and the velocity constants (exp.gd)
     add('interpreter', EXP, 'Time read as the state number', ('push_i(c.state_time)', 'push_i(c.state_no)'))
+    add('interpreter', EXP, "the counts of an undefined id as the count's", ('\t\t\t\tif not top().is_undefined():\n\t\t\t\t\tvar asked', '\t\t\t\tif true:\n\t\t\t\t\tvar asked'))
     add('interpreter', EXP, 'velocity.walk.fwd.x read as walk.back.x',
         ('push_f(_velocity(c, oc, "velocity.walk.fwd.x"))', 'push_f(_velocity(c, oc, "velocity.walk.back.x"))'))
 
@@ -171,6 +172,7 @@ def swaps():
     # the plain form's triggers of step 7: Time and the velocity constants (triggers.go)
     add('plain', TRIGGERS, 'Time read as the state number', ('return e + ".state_time"', 'return e + ".state_no"'))
     add('plain', TRIGGERS, 'the velocity constants unscaled', ('trig{k: kFloat, scaled: true,', 'trig{k: kFloat, scaled: false,'))
+    add('plain', TRIGGERS, "NumHelper of an undefined id as the count's", ('method: "num_helper", undef: true}', 'method: "num_helper", undef: false}'))
 
     # the plain form's math functions: triggers.go's mathFn
     trig = '"Sin": "sin", "Cos": "cos", "Tan": "tan", "Atan": "atan", "Acos": "acos", "Asin": "asin"'

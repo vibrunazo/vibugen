@@ -14,6 +14,8 @@
 #   oracle/run.sh's screenshot pairing, with a stand-in engine (tests/run-sh-shots.sh);
 #   fresh headless runs of probes 15 and 30, whose slices must equal the stored ones (and probe 30's read the expected
 #   commands);
+#   probe 34's two predictions, made again from IKEMEN GO's own matcher, which must equal the committed ones, and its
+#   stored run checked against them;
 # then runs the compiler's tests (probes 32 and 33's golden images among them, which need a display and a GPU renderer), the
 # harness's oracle tests (VG_IKEMEN_SRC), the harness's six kinds of cases, the
 # load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, and the cut's
@@ -77,6 +79,17 @@ python oracle/probes/p30-check.py "$WORK/out30/p30-tev.trace" | tail -1
 
 step "oracle/run.sh's screenshot pairing (a stand-in engine)"
 bash tests/run-sh-shots.sh "$REL" "$WORK/runsh"
+
+step "probe 34: Bola's predictions made again, and its stored run checked"
+# both prediction files from IKEMEN GO's own matcher (header lines aside), and the stored overlay against the one made
+# with the run's facing; the run itself, with the overlay and without, is stock's and made by hand (p34-bola-commands.md),
+# so here the stored trace stands for both and the T, E and V comparison is with itself
+( cd runtimes/godot/harness/oracle && go build -o "$WORK/oracle.exe" . )
+"$WORK/oracle.exe" -cmdprobe -all -preframes 2 chars/bola-v1.1/PROG/bola.cmd "$REL/data/common.cmd" \
+  oracle/probes/p34.input | tail -n +2 | diff - <(tail -n +2 oracle/probes/p34-expected.txt)
+"$WORK/oracle.exe" -cmdprobe -all -preframes 2 -facing oracle/probes/p34/p34.trace chars/bola-v1.1/PROG/bola.cmd \
+  "$REL/data/common.cmd" oracle/probes/p34.input | tail -n +2 | diff - <(tail -n +2 oracle/probes/p34-expected-facing.txt)
+python oracle/probes/p34-check.py oracle/probes/p34/p34.trace oracle/probes/p34/p34.cmds oracle/probes/p34/p34.trace
 
 step "probe 15, headless: the stored slice"
 rm -rf "$WORK/run15" "$WORK/out15"

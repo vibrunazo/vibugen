@@ -104,8 +104,8 @@ func TestLogicForms(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v %v", form, err, out.Refusals)
 		}
-		if form == "plain" && (out.Plain != 9 || out.Fallback != 0) {
-			t.Errorf("plain: %d controllers in the plain form, %d in the fallback form, not 9 and 0", out.Plain, out.Fallback)
+		if form == "plain" && (out.Plain != 12 || out.Fallback != 0) {
+			t.Errorf("plain: %d controllers in the plain form, %d in the fallback form, not 12 and 0", out.Plain, out.Fallback)
 		}
 		files := out.Files
 		var args []string

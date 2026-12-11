@@ -135,6 +135,26 @@ trigger1 = var(2)
 v = 28
 value = 1
 
+; Counts asked of an id that is undefined where its divisor is 0: IKEMEN GO's numHelper, numTarget and numProjID give
+; undefined then, not 0. Not and_then's, but this fixture's four-way rows are where the step that ported them checks it.
+[State 1000, numhelper of an undefined id]
+type = VarSet
+trigger1 = 1
+v = 29
+value = numhelper(var(30) / var(31))
+
+[State 1000, numtarget of an undefined id]
+type = VarSet
+trigger1 = 1
+v = 29
+value = numtarget(var(30) / var(31))
+
+[State 1000, numprojid of an undefined id]
+type = VarSet
+trigger1 = 1
+v = 29
+value = numprojid(var(30) / var(31))
+
 ; After a controller: a [Statedef]'s && no longer stops early (expected And in the IR, both sides run, 1 or 0).
 [Statedef 1001]
 type = S

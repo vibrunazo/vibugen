@@ -400,3 +400,27 @@ func TestStatedefVelsetScratch(t *testing.T) {
 		t.Fatalf("velset = var(14), 0: %v, not the scratch refusal", err)
 	}
 }
+
+// TestParameterlessType: a controller of a type the backend does not write, with no parameters at all, under a trigger
+// that does not fold, is refused by its type, not written as an empty branch (before step 7's item 4 it was: Bola had
+// 5 DestroySelf and 1 MakeDust so). null, which does nothing, with no parameters, is written.
+func TestParameterlessType(t *testing.T) {
+	trig := &ir.Node{Kind: "Eq", Kids: []*ir.Node{{Kind: "Var", Kids: []*ir.Node{{Kind: "Int", Int: 0}}}, {Kind: "Int", Int: 1}}}
+	for _, c := range []struct {
+		typ  string
+		want string
+	}{{"DestroySelf", "the controller DestroySelf, not ported yet"}, {"null", ""}} {
+		st := &ir.State{No: 1000, Line: 1, Block: ir.Block{Persistent: 1, IgnoreHitPause: -2}, Controllers: []ir.Controller{{Type: c.typ, Line: 2,
+			Block: ir.Block{Persistent: 1, IgnoreHitPause: -2, Trigger: trig}}}}
+		e := &stateEmitter{opts: &Options{MaxPaths: 4}, out: &Output{Files: map[string][]byte{}}, src: "x.cns"}
+		text, err := e.state(st)
+		switch {
+		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Errorf("%s with no parameters: %v, not %q", c.typ, err, c.want)
+		case c.want == "" && err != nil:
+			t.Errorf("%s with no parameters: refused, %v", c.typ, err)
+		case c.want == "" && !strings.Contains(text, "if e.vars.get(0, 0) == 1:"):
+			t.Errorf("%s with no parameters: its trigger is not written:\n%s", c.typ, text)
+		}
+	}
+}

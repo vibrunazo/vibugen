@@ -4,6 +4,7 @@ package godot
 
 import (
 	"fmt"
+	"strings"
 
 	"vibugen/compiler/cns"
 	"vibugen/compiler/ir"
@@ -139,6 +140,26 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 				f.w.line("Value.%s(%s)", fbOps[n.Name], a)
 			}
 			return a
+		}
+		if a, ok := argTrigs[n.Name]; ok { // argTrigger's: each argument run in order, then the method on their ToI
+			if why := trigRefusal(n, cx.ent != cx.oc); why != "" {
+				panic(refusal(why))
+			}
+			var ints []string
+			for _, k := range n.Kids {
+				ints = append(ints, f.fb(k, cx)+".to_i()")
+			}
+			call := fmt.Sprintf("Value.BV.new(Value.%s, float(%s.%s(%s)))", map[kind]string{kInt: "VT_INT", kBool: "VT_BOOL"}[a.k],
+				cx.ent, a.method, strings.Join(ints, ", "))
+			if !a.undef {
+				return f.fbLocal(call)
+			}
+			out := f.fbLocal("Value.BV.new()") // an undefined id: undefined, the count not asked
+			f.w.line("if %s.is_undefined():", strings.TrimSuffix(ints[0], ".to_i()"))
+			f.w.line("\t%s.set_undefined()", out)
+			f.w.line("else:")
+			f.w.line("\t%s = %s", out, call)
+			return out
 		}
 		var out string
 		f.trigger(n, cx, func(v val) { out = f.fbWrap(v) })
