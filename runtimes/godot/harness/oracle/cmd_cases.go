@@ -96,7 +96,8 @@ var cmdTemplates = []string{
 	"D, %b", "~D, %b", ">~F, >F", "D, DF, F", "$D, $U", "~$D, $U, %b", "DF", "$DB", "/$F", "/F", "~F", "F",
 	"B, F, %b", "~D, DF, F, %b+%b", "~F, F, %b", "F, D, DF, %b", "~D, ~DF, ~F, %b", "~D, DF, >F, %b",
 	"~D, DF, F, >%b", "%b, %b, F, %b, %b", "/F+%b", "/%b+%b", "~$DF, %b", "~$UB, %b", "$F, %b", "/$DB, F",
-	"~%nD, ~U, %b", "~%nB, ~F", "D+%b", "~D+%b, F", "/D, /DF, F",
+	"~%nD, ~U, %b", "~%nB, ~F", "D+%b", "~D+%b, F", "/D, /DF, F", "~%n$DB, F, %b", "~%n$UF, DB", "~%n$DF, %b",
+	"~%n$UB, F, %b",
 }
 
 // Definitions IKEMEN GO compiles with an error, which a MUGEN character's compile ignores (compiler.go 8323-8330):
@@ -448,7 +449,7 @@ func (s *solver) solve(r *rand.Rand) bool {
 	i := 0
 	for i < len(s.cmd.steps) {
 		st := s.cmd.steps[i]
-		press, rel, pb, rb, charge, conflicts := 0, 0, 0, 0, int32(0), 0
+		press, rel, pb, rb, charge, conflicts, held := 0, 0, 0, 0, int32(0), 0, 0
 		for _, k := range st.keys {
 			if k.tilde {
 				rel |= keyDirs(k.key)
@@ -457,6 +458,9 @@ func (s *solver) solve(r *rand.Rand) bool {
 				if k.chargetime > 1 && !k.dollar && keyDirs(k.key) != 0 {
 					conflicts = (rU | rD | rB | rF) &^ keyDirs(k.key)
 				}
+				if k.dollar && keyDirs(k.key)&(rU|rD) != 0 && keyDirs(k.key)&(rB|rF) != 0 {
+					held |= keyDirs(k.key) // "~$" on a diagonal: it reads 1 too while the diagonal stays held
+				}
 			} else {
 				press |= keyDirs(k.key)
 				pb |= keyButton(k.key)
@@ -464,6 +468,17 @@ func (s *solver) solve(r *rand.Rand) bool {
 		}
 		cands := [][2]int{}
 		btns := (s.btns | pb) &^ rb
+		if held != 0 && r.Intn(3) > 0 { // the diagonal held, and a direction it does not hold pressed
+			var others []int
+			for _, d := range []int{rU, rD, rB, rF} {
+				if held&d == 0 {
+					others = append(others, d)
+				}
+			}
+			if len(others) > 0 {
+				cands = append(cands, [2]int{held | pick(r, others), btns})
+			}
+		}
 		if press != 0 {
 			cands = append(cands, [2]int{press, btns})
 		} else if rel != 0 {
@@ -503,7 +518,8 @@ func (s *solver) solve(r *rand.Rand) bool {
 				if hold == 0 {
 					hold = press
 				}
-				for t := int32(0); t <= Max(1, charge); t++ {
+				// as long as the charge, or a tick shorter or longer
+				for t, n := int32(0), Max(1, Max(1, charge)+int32(r.Intn(3))-1); t < n; t++ {
 					s.commit(hold, s.btns|rb)
 				}
 			}
@@ -523,7 +539,7 @@ func perturb(r *rand.Rand, ticks []int, stepTicks []int, defs []cmdDef) ([]int, 
 		return t, "none"
 	}
 	at := func() int { return r.Intn(len(t)) }
-	switch r.Intn(11) {
+	switch r.Intn(12) {
 	case 0: // a window's edge: repeat the input before a step for as many ticks as put the next step one tick
 		// either side of the command's time, or a few
 		if len(stepTicks) < 2 {
@@ -584,6 +600,16 @@ func perturb(r *rand.Rand, ticks []int, stepTicks []int, defs []cmdDef) ([]int, 
 	case 8: // a tick with no input: the buffer is reset
 		t[at()] |= inReset
 		return t, "reset"
+	case 10: // a direction that conflicts with a diagonal held, added for a tick or two
+		for i, p := 0, at(); i < len(t)-p; i++ {
+			if v, h := t[p+i]&(inU|inD) != 0, t[p+i]&(inL|inR) != 0; v && h {
+				for k := p + i; k < len(t) && k < p+i+1+r.Intn(2); k++ {
+					t[k] |= pick(r, []int{inU, inD, inL, inR})
+				}
+				return t, "diagconflict"
+			}
+		}
+		return t, "none"
 	case 9: // noise
 		for i := range t {
 			if r.Intn(30) == 0 {
@@ -728,14 +754,18 @@ func genCmd(dir string) {
 		n++
 	}
 	// what the scope refuses, where the first tick reaches it: the port stops
-	// (the stick held at F, or at D and F for "/2DF", with a and x: a charge after "/" reaches StateCharge)
+	// (the stick held at F, or at D and F for "/2DF", with a and x: a charge after "/" reaches StateCharge; and F
+	// alone for "F, >x+L", where the ">" check meets L)
 	stops := []string{"N", "$N", "~N", "~$N", "L", "R", "UL", "UR", "DL", "DR", "~L", "$R", "/30F", "/5$F", "/10a",
-		"F|x", "a|b", "/2DF"}
+		"F|x", "a|b", "/2DF", "F, >x+L"}
 	nstop := 0
 	for _, src := range stops {
 		hold := inR | inButtons | inButtons<<3
-		if src == "/2DF" {
+		switch src {
+		case "/2DF":
 			hold |= inD
+		case "F, >x+L": // F alone: x not pressed fails the step before L is read, and the ">" check meets L
+			hold = inR
 		}
 		for k := 0; k < 4; k++ {
 			d := cmdDef{name: "t", src: src + pick(r, []string{"", ", x", ", F, a"}), legacy: r.Intn(2) == 0}

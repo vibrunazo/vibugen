@@ -17,22 +17,25 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `vibugen_runtime/core/unported.gd` | Where a run meets a branch of IKEMEN GO's code not ported yet: it stops there, by name |
 | `vibugen_runtime/controllers/state_def.gd` | What a Statedef's parameters do when its state is entered |
 | `vibugen_runtime/vm/exp.gd`, `block.gd`, `controllers.gd` | IKEMEN GO's bytecode interpreter, ported: an expression's run, a state's blocks, and the controllers it runs so far, on the bytes IKEMEN GO's compiler emitted (plan 4.1's second check, and the benchmark's third arm) |
+| `vibugen_runtime/input/input_buffer.gd`, `input_reader.gd` | A character's input buffer: how long each key has been held or not, what a command step's key reads from that, and SOCD resolution |
+| `vibugen_runtime/input/command.gd`, `command_key.gd`, `command_list.gd` | A compiled command, its keys and its progress through its steps, and a character's commands with their input update |
 | `vibugen_runtime/vm/opcodes.gd` | IKEMEN GO's opcode values and parameter ids, generated from the cut compiler's tables (`compiler/backend-godot`, `VMTables`) |
 | `vibugen_runtime/vm/char_vm.gd` | A character's compiled bytes (`chars/<name>/bytecode.json`) read into the same registry the generated states give |
 | `vibugen_runtime/LICENCE-IKEMEN-GO.txt` | The notice the runtime carries into every game built with it |
 | `harness/char_adapter.gd` | The Char ports' side of the runner: `posUpdate`, `enemy`, `isEnemyOf`, the run order |
+| `harness/cmd_adapter.gd` | The command matcher's side of the runner: a case's commands and input stream, tick by tick, and the matcher's whole state after each tick |
 | `harness/trace_run.gd` | Runs a compiled character from a seed in an oracle trace and writes the runtime's own trace (`compiler/backend-godot`, `TestOpsTrace`, `TestNonFiniteProbe`); `vm` runs the interpreter on the character's compiled bytes |
 | `harness/exprs_run.gd` | The Godot arms of the four-way expression check (`compiler/backend-godot`, `TestExprsFourWay`): the interpreter, the plain form and the fallback form on the same expressions and scenarios as IKEMEN GO's own run (`oracle/exprs`) |
 | `harness/oracle/` | The oracle, a Go program: IKEMEN GO's functions copied verbatim by line range (with IKEMEN GO's notice beside them), the stubs they reach, the seeded cases, and the bit-for-bit comparison |
 | `harness/runner.gd`, `harness/value_adapter.gd` | Run a port on the oracle's cases in headless Godot and write its results in the oracle's format |
-| `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|math]` |
+| `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|cmd\|math]` |
 | `harness/mathcheck.gd` | Godot's math functions against Go's, on the 11 million arguments `oracle -math` writes: exits 1 when a float32 result differs on the ten million ordinary ones, and measures the million from 2^29 up |
 | `harness/trace_lib.gd` | The trace runner's parts, shared with the bench: an oracle trace read by tick, a world seeded from it, ticks run and written |
 | `harness/bench_main.gd`, `bench_main.tscn` | The export bench's main scene: `TraceLib.bench` in an exported build, its arguments from the command line or, on the web, the page's query; driven by `TestExportBench` under `VG_BENCH_EXPORT=1` |
 | `harness/bench.gd` | The benchmark of plan 7.2 (`docs/benchmark.md`): traced ticks first, then warm ticks, then timed ticks; driven by `compiler/backend-godot`'s `TestOpsBench` under `VG_BENCH=1` |
 | `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
 | `harness/unscanned.sh`, `harness/load_all.gd` | Every runtime script loaded in a project the editor has never scanned |
-| `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the trace tests, the Char cases, the four-way check and the operator cases, cheapest first (its last run is in `docs/port-map.md`); `--jobs n` runs n mutants at once, each in a slot folder of its own |
+| `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the trace tests, the Char cases, the command cases, the four-way check and the operator cases, cheapest first (the command cases first for the matcher's files) (its last run is in `docs/port-map.md`); `--jobs n` runs n mutants at once, each in a slot folder of its own |
 | `harness/swaps.py` | The swap check: each operator, range bound, variable family and branch rewired to a sibling, in each form (the interpreter, `lower.go`, `fallback.go`), against the trace tests and the four-way check; `--jobs n` as the sweep's |
 
 Go (cgo off), Python, and the Godot 4.7.2 engine as `GODOT_BIN` run them. Godot runs only through the owner's kit,
@@ -80,4 +83,7 @@ a result the harness compares, or which field of a case varies it where it can.
 | `Char` (`stubs_char.go`) | the fields the copied Char functions read and write | Every field the cases vary is set from the case; the rest are zero, which is the domain the runtime ports (no binding, no corner push, no hit offset) |
 | `getStandFriction`, `getCrouchFriction`, `gravity`, `addX`, `addY`, `trackableByCamera` | physics S, C and A, a hit off the ground, a corner push | Outside the cases' domain: each panics, and a case outside the domain (physics S, C, A) expects the port to stop without IKEMEN GO's code being run |
 | `sys.chars`, `sys.charList` | the players and the run order | Set from the case: random lists of entities |
+| `Error` (`stubs_cmd.go`) | the error a malformed command definition gives | A MUGEN character's compile ignores it and keeps the steps already made (compiler.go 8323-8330), and so do the cases, which include malformed definitions |
+| `LogMessage`, `sys.appendToConsole`, `sys.cgi[pn].name` | where `ApplyBackwardCompatibility` writes its warnings | Print only; change no state |
+| `sys.cfg.Input.SOCDResolution` | the game's SOCD setting | Varied: each command case sets it, 0 to 4 |
 | `sys.gameWidth`, `sys.supertime`, `sys.xmin`, `sys.xmax` | the screen and a SuperPause | Read only on paths outside the domain (friction, the corner push) |

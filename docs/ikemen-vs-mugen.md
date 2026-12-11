@@ -81,3 +81,20 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   that name. Read in source (`char.go`, `compiler.go`), and run in probe 27: the fixture `vgconst` writes
   `jump.changeanim.threshold = 5` in `[Movement]` and reads 0.
 
+
+## `>` counts the release of a diagonal that the move itself makes
+
+- **Elecbyte** (the comments of the command file of MUGEN 1.1's sample character, its only documentation of the
+  command syntax): `>` means no other key is pressed or released between the previous symbol and this one.
+- **IKEMEN GO:** `GreaterCheckFail` fails a `>` step on any press or release this tick that the step does not name,
+  and moving the stick from DF to F is both F's press and DF's release. So `~D, DF, >F, c` never completes: the tick
+  that presses F for `>F` releases DF, which `>F` does not name. And `~D, DF, F, >c` never completes: `Command.Step`
+  reads F and `>c` in the same tick, forward (a direction then a button, `IsDirToButton`; IKEMEN GO's order for both
+  definitions is steps 2, 3, 0, 1), so on the tick F completes, `>c`'s check sees DF's release and undoes F. Run on
+  IKEMEN GO's own `InputBuffer` and `Command.Step` (the harness's oracle), on five streams each (D, D, DF, F, then c,
+  with DF held two ticks, F held two ticks, a neutral tick before F, or c pressed with F): neither completes on any,
+  and `~D, DF, F, c` completes on all five. Read in source: why; run: the order of the steps.
+- **Where it shows:** a character whose command puts `>` on the step after a diagonal, or on a button after a motion
+  that ends by leaving a diagonal. Of the random cases' definitions (`harness/oracle/cmd_cases.go`), 2,418 with a `>`
+  step are ones their stream builder could not complete on IKEMEN GO's matcher; that count holds this difference
+  and any other reason a `>` step fails, not this one alone.

@@ -11,7 +11,7 @@
 #   the expression driver (oracle/exprs/build.sh), for TestExprsFourWay;
 #   a fresh headless run of probe 12 (VG_P12_TRACE), for TestOpsStoredTrace;
 #   probe 27's four stock runs (VG_ORACLE_RUN, VG_CONST_TRACES), for the cns package's oracle tests;
-# then runs the compiler's tests, the harness's oracle tests (VG_IKEMEN_SRC), the harness's three kinds of cases, the
+# then runs the compiler's tests, the harness's oracle tests (VG_IKEMEN_SRC), the harness's four kinds of cases, the
 # load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, and the cut's
 # reproduction, and checks that the trace binary is still the one every pin names.
 set -euo pipefail
@@ -60,7 +60,7 @@ step "the harness's oracle tests"
 ( cd runtimes/godot/harness/oracle && VG_IKEMEN_SRC="$SRC/src" go test -count=1 ./... )
 
 step "the harness's cases"
-for kind in ops char math; do
+for kind in ops char cmd math; do
   bash runtimes/godot/harness/run.sh "$WORK/harness" "$kind"
 done
 

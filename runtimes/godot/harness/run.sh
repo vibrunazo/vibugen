@@ -2,10 +2,12 @@
 # The differential harness: IKEMEN GO's own functions write the cases and their results, the runtime's port runs the
 # same cases in headless Godot, and the oracle compares the two bit for bit.
 #
-#   runtimes/godot/harness/run.sh <work folder> [ops|char|math]
+#   runtimes/godot/harness/run.sh <work folder> [ops|char|cmd|math]
 #
 # ops, the default: IKEMEN GO's operators against core/value.gd. char: its Char.posUpdate, Char.enemy,
-# Char.isEnemyOf and CharList.updateRunOrder against the runtime's. math: Godot's math functions against Go's math
+# Char.isEnemyOf and CharList.updateRunOrder against the runtime's. cmd: its input buffer and command matcher, on random
+# command definitions and input streams, against input/; the whole matcher state is compared after every tick.
+# math: Godot's math functions against Go's math
 # package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off),
 # Python, and GODOT_BIN, the Godot 4.7.2 engine; Godot runs through the owner's kit (addons/godot_kit), which ends a
 # run at a script error (exit 3) or its timeout (124). Exits non-zero when a result differs.
@@ -33,10 +35,15 @@ case "$KIND" in
     godot harness/runner.gd 120 res://harness/char_adapter.gd char "$(win "$WORK/char.cases")" \
       "$(win "$WORK/char.results")" 2> "$WORK/char.log" | grep "cases in"
     "$WORK/oracle" -compare "$(win "$WORK/char.expected")" "$(win "$WORK/char.results")" ;;
+  cmd)
+    "$WORK/oracle" -gen "$(win "$WORK")"
+    godot harness/runner.gd 300 res://harness/cmd_adapter.gd cmd "$(win "$WORK/cmd.cases")" \
+      "$(win "$WORK/cmd.results")" 2> "$WORK/cmd.log" | grep "cases in"
+    "$WORK/oracle" -compare "$(win "$WORK/cmd.expected")" "$(win "$WORK/cmd.results")" ;;
   math)
     "$WORK/oracle" -math "$(win "$WORK")"
     godot harness/mathcheck.gd 600 "$(win "$WORK")" 2> "$WORK/math.log" ;;
   *)
-    echo "kind: ops, char or math" >&2
+    echo "kind: ops, char, cmd or math" >&2
     exit 2 ;;
 esac

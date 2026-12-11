@@ -9,6 +9,7 @@ first, and stops at the first that catches it:
   trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms), probe 28 (TestNonFiniteProbe) and
     probe 29 (TestBlockProbe);
   char: the harness's Char cases (run.sh <work> char);
+  cmd: the harness's command matcher cases (run.sh <work> cmd), first for a file in vibugen_runtime/input;
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
   ops: the harness's operator cases (run.sh <work> ops).
 A mutant none catches is a line nothing checks yet.
@@ -214,14 +215,17 @@ def main():
 
     checks = [('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe)$')),
               ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
+              ('cmd', lambda s: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
               ('fourway', lambda s: test_caught(s, '^TestExprsFourWay$/none')),
               ('ops', lambda s: harness(s, 'ops', 'res://harness/value_adapter.gd'))]
 
-    def check(slot, all_checks=False):
+    def check(slot, all_checks=False, path=''):
         """The first check that catches the slot's runtime copy, or every one that does with all_checks, each named
-        with (timeout) when it caught a hang; None when one could not run (the harness failed)."""
+        with (timeout) when it caught a hang; None when one could not run (the harness failed). The command matcher's
+        files run the command cases first: nothing else loads them."""
         caught = []
-        for name, c in checks:
+        order = sorted(checks, key=lambda c: c[0] != 'cmd') if '/input/' in path else checks
+        for name, c in order:
             v = c(slot)
             if v == 'error':
                 return None
@@ -256,9 +260,9 @@ def main():
         assert lines[n - 1] == old
         lines[n - 1] = new
         open(p, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
-        caught = check(slot)
+        caught = check(slot, path=f)
         if caught is None:  # the harness failed, not a check: once more
-            caught = check(slot)
+            caught = check(slot, path=f)
         by = 'error: the harness failed twice' if caught is None else ', '.join(caught) or 'nothing'
         say(f'{f}:{n} {by}')
         return by

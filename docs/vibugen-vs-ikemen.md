@@ -81,3 +81,28 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **A release build reports no script error at all**: it checks no GDScript at run time, so an index out of bounds
   passes silently and a call on null crashes the process [run, the same exports; read: the kit's README]. The stop by
   name must never rely on a script error. What a game should do at a branch not ported is not decided.
+
+## Command keys beyond MUGEN's
+
+- **IKEMEN GO** reads, in a command, L, R and their diagonals (left and right on the pad, whatever the facing), N (no
+  direction), `|` (any one of a step's keys), a charge after `/` (a key held that long), and the buttons d, w and m
+  beside MUGEN's seven (`InputBuffer.State`, `.StateCharge`, `Command.Step`, input.go 763-1788, 2435-2601).
+- **vibugen** ports all ten buttons, d, w and m included. The scope refuses them in a character's own commands, but not
+  in the configuration's (IKEMEN GO's `data/common.cmd` defines commands on d and w), and a button no one presses still
+  has a counter: a release of it reads 1 on the first tick after a reset [run: the harness's command cases]. L, R, their
+  diagonals, N, `|` and a charge after `/` stop the run by name (`Unported.stop`) [run: the 76 command cases that stop].
+- **Why not match it:** the scope refuses all of them in a character's own commands (`cmdkey:` in
+  `docs/scope-table.md`), so no compiled character has one, and the configuration's commands use none of them [read:
+  `data/common.cmd` of the release].
+
+## A key held, or not held, for 2^31 ticks
+
+- **IKEMEN GO** counts each key's ticks held or not held in an int32 (`InputBuffer`, input.go 673-761), which wraps
+  after 2^31 ticks with no change, and `State` and `StateCharge` negate those counts.
+- **vibugen** counts the four directions and "no direction" in GDScript's 64-bit int, which does not wrap; the ten
+  buttons' counts are in a `PackedInt32Array`, which wraps on a store as Go's int32 does [read].
+- **Why not match it** (proposed to the orchestrator, not yet ruled; `runtimes/godot/README.md` says every int
+  operation that can overflow wraps): 2^31 ticks at 60 a second is 414 days with no key changing; no round lasts that
+  [read]. The one wrap a character reaches, `StateCharge` negating the MinInt32 that `ignoreRecent` gives a direction
+  pressed this tick, is ported (`input_buffer.gd`, `_charge`) [run: 402 of the harness's command cases fail without
+  it].

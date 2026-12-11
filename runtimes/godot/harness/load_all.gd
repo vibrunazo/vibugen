@@ -6,6 +6,10 @@ extends SceneTree
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const World = preload("res://vibugen_runtime/core/world.gd")
 const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
+const CommandKey = preload("res://vibugen_runtime/input/command_key.gd")
+const Command = preload("res://vibugen_runtime/input/command.gd")
+const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
+const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 
 
 func _initialize() -> void:
@@ -29,6 +33,18 @@ func _initialize() -> void:
 		print("a typed use across entity, world and state_runner failed")
 		failed += 1
 	w.free()
+	# the input scripts' types: a command "a", pressed on the first tick
+	var s := Command.Step.new()
+	s.keys.append(CommandKey.new(CommandKey.A, false, false, false, 0))
+	var steps: Array[Command.Step] = [s]
+	var cl := CommandList.new(InputBuffer.new())
+	cl.add(Command.new("a", steps, PackedInt32Array([0]), 15, 15, 1))
+	cl.input_update(1 << CommandList.HELD_BUTTONS_SHIFT, false)
+	cl.step()
+	if not cl.get_state("a"):
+		print("a typed use across the input scripts failed")
+		typed_ok = false
+		failed += 1
 	var scanned := DirAccess.dir_exists_absolute("res://.godot")
 	print("%d scripts loaded, %d failed; typed uses across the cycle: %s; .godot folder present: %s" % [
 		paths.size(), failed, "ok" if typed_ok else "FAILED", scanned])

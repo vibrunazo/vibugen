@@ -3,7 +3,7 @@
 # them bit for bit.
 #
 #   python runtimes/godot/addons/godot_kit/kit.py scratch harness/runner.gd --project runtimes/godot --strict \
-#     -- <adapter.gd> <ops|char> <cases> <results>
+#     -- <adapter.gd> <ops|char|cmd> <cases> <results>
 extends SceneTree
 
 const S := preload("res://vibugen_runtime/core/support.gd")
@@ -18,7 +18,7 @@ func _initialize() -> void:
 	out.resize(lines.size())
 	var t0 := Time.get_ticks_usec()
 	for i in lines.size():
-		if kind == "char":
+		if kind != "ops":
 			out[i] = adapter.run_case(JSON.parse_string(lines[i]))
 			continue
 		var f := lines[i].split(" ")
