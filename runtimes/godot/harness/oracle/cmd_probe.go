@@ -129,7 +129,30 @@ func readScript(path string) [][8]int {
 	return frames
 }
 
-func cmdProbe(charCmd, commonCmd, script string, preframes int, all bool) {
+// traceFacing gives, by tick, each player's facing at the end of that tick, from a trace's E lines (slots 0 and 1, no
+// helper): the engine's own, turns included.
+func traceFacing(path string) map[int][2]float64 {
+	b, err := os.ReadFile(path)
+	check(err)
+	out := map[int][2]float64{}
+	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+		f := strings.Fields(l)
+		if len(f) < 20 || f[0] != "E" || f[5] != "0" {
+			continue
+		}
+		tick, _ := strconv.Atoi(f[1])
+		slot, _ := strconv.Atoi(f[2])
+		facing, _ := strconv.ParseFloat(f[19], 64)
+		if slot < 2 {
+			v := out[tick]
+			v[slot] = facing
+			out[tick] = v
+		}
+	}
+	return out
+}
+
+func cmdProbe(charCmd, commonCmd, script string, preframes int, all bool, facingTrace string) {
 	defs, vars := readCmdFile(charCmd)
 	common, _ := readCmdFile(commonCmd)
 	defs = append(defs, common...)
@@ -164,9 +187,19 @@ func cmdProbe(charCmd, commonCmd, script string, preframes int, all bool) {
 			}
 			cmdTick(cl, in)
 		}
+		var facing map[int][2]float64
+		if facingTrace != "" {
+			facing = traceFacing(facingTrace)
+		}
 		for t, f := range frames {
 			in := f[p]
-			if p == 1 { // P2 faces left: back and forward are R and L
+			if facing != nil { // each tick's facing as the engine had it at the tick's end
+				if fc, ok := facing[t]; ok && fc[p] < 0 {
+					in |= inFlip
+				} else if !ok && p == 1 {
+					in |= inFlip
+				}
+			} else if p == 1 { // P2 faces left: back and forward are R and L
 				in |= inFlip
 			}
 			cmdTick(cl, in)

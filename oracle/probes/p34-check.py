@@ -5,11 +5,15 @@
 
 Requires:
   - the run with the command overlay (VG_CMDS) to write the same T, E and V lines as the run without it;
-  - on every tick of the overlay's C lines, P1's bit for each name in p34-names.txt to equal p34-expected.txt (IKEMEN
-    GO's own matcher, oracle -cmdprobe -all), and P2's to be 0 (it presses nothing, and its commands are vgcmd's);
+  - on every tick of the overlay's C lines, P1's bit for each name in p34-names.txt to equal p34-expected-facing.txt
+    (IKEMEN GO's own matcher, oracle -cmdprobe -all, with each tick's facing from the run's E lines), and P2's to be 0
+    (it presses nothing, and its commands are vgcmd's);
   - the tracer's own cmds field (holdfwd, holdback, a, x, y through the same command()) to agree with the overlay's
     bits for those names;
-  - P1 never in a hit pause or a pause, nor facing left: the prediction models neither.
+  - P1 never in a hit pause or a pause, which the prediction does not model.
+It also reports where the prediction made before the run (p34-expected.txt, P1 facing right throughout) differs from
+the overlay, and requires each such tick to fall where P1 faced left, or within 40 ticks after (a command's time and
+buffer are shorter).
 Prints what it compared and exits 1 on any difference.
 """
 import os
@@ -23,10 +27,10 @@ def lines(path):
     return [l.rstrip('\n') for l in open(path, encoding='utf-8') if not l.startswith('#')]
 
 
-def expected():
+def expected(name):
     """By player and name, the set of ticks on which the command reads 1."""
     out = {}
-    for l in open(os.path.join(HERE, 'p34-expected.txt'), encoding='utf-8'):
+    for l in open(os.path.join(HERE, name), encoding='utf-8'):
         m = re.match(r'p(\d) command "(.*)":(.*)', l)
         if not m:
             continue
@@ -50,13 +54,13 @@ def main():
                    f'difference at line {n + 1}')
     print(f'T, E and V lines: {len(a)} with the overlay, {len(b)} without; equal: {a == b}')
     names = [n.strip() for n in open(os.path.join(HERE, 'p34-names.txt'), encoding='utf-8') if n.strip()]
-    exp = expected()
+    exp, before = expected('p34-expected-facing.txt'), expected('p34-expected.txt')
     e_lines = {}
     for l in a:
         f = l.split(' ')
         if f[0] == 'E' and f[5] == '0':  # a player, not a helper
             e_lines[(int(f[1]), int(f[4]))] = f
-    compared, differ, odd = 0, {}, []
+    compared, differ, odd, prerun, left = 0, {}, [], {}, set()
     five = ['holdfwd', 'holdback', 'a', 'x', 'y']
     for l in lines(cmds):
         f = l.split(' ')
@@ -65,13 +69,17 @@ def main():
             bad.append(f'tick {tick} player {player}: {len(bits)} bits for {len(names)} names')
             continue
         e = e_lines.get((tick, player))
-        if e is not None and player == 1 and (e[20] != '0' or e[21] != '0' or e[19] != '1'):
-            odd.append(f'tick {tick}: hitpause {e[20]}, pausetime {e[21]}, facing {e[19]}')
+        if e is not None and player == 1 and (e[20] != '0' or e[21] != '0'):
+            odd.append(f'tick {tick}: hitpause {e[20]}, pausetime {e[21]}')
+        if e is not None and player == 1 and e[19] != '1':
+            left.add(tick)
         for i, n in enumerate(names):
             want = '1' if player == 1 and tick in exp.get((1, n), set()) else '0'
             compared += 1
             if bits[i] != want:
                 differ.setdefault((player, n), []).append(tick)
+            if bits[i] != ('1' if player == 1 and tick in before.get((1, n), set()) else '0'):
+                prerun.setdefault(n, []).append(tick)
         if e is not None:
             for k, n in enumerate(five):
                 if n in names and e[24][k] != bits[names.index(n)]:
@@ -82,6 +90,13 @@ def main():
         bad.append(f'p{p} {n!r}: {len(ts)} ticks differ, from tick {ts[0]}')
     if odd:
         bad.append(f'{len(odd)} ticks the prediction does not model, the first: {odd[0]}')
+    near = {t + k for t in left for k in range(41)}
+    away = sorted({t for ts in prerun.values() for t in ts if t not in near})
+    print(f'the prediction made before the run (P1 facing right throughout): {len(prerun)} names differ from the '
+          f'overlay, on {len({t for ts in prerun.values() for t in ts})} ticks; P1 faced left on {len(left)} ticks; '
+          f'differing ticks not in or within 40 after those: {len(away)}')
+    if away:
+        bad.append(f'the prediction made before the run differs away from a turn, from tick {away[0]}')
     for x in bad:
         print('DIFFERS: ' + x)
     sys.exit(1 if bad else 0)

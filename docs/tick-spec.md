@@ -54,7 +54,10 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
       characters push each other only when their size boxes overlap and their Clsn2 boxes overlap too, unless one
       asserts `sizepushonly` [read: char.go 14000, `pushDetection`]. So a character whose animation has no Clsn2 box
       is never pushed: ops's boxes overlap by 4 from tick 167 of probe 12, and its x still moves by exactly its
-      velocity [run].
+      velocity [run]. A `PosAdd` sets the position outright: Bola's state 1000 moves it 48 pixels every 4 ticks, past
+      a character standing still with no Clsn2 box, and the automatic turn in the next `commandUpdate` turns it
+      [run: probe 34, ticks 732 to 785]. That a step that long clears a character with boxes too, since pushing only
+      parts boxes that overlap after it, is read, not run.
    2. `globalTick`: the stage, every character's `tick` (char.go 12477: bindings, the get-hit timers), every
       projectile's `tick`, then `matchTime++`.
 7. The camera moves, intros are skipped if asked, the camera's screen position is set, and the x limits are

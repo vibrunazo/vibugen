@@ -32,6 +32,8 @@ A='-p1 bola-v1.1/bola.def -p2 vgcmd/vgcmd.def -p1.color 1 -p2.color 1 -s chars/v
 env "$V" VG_CMDS=oracle/probes/p34-names.txt bash oracle/run.sh <release> <run> oracle/probes/p34.input <out> $A
 env "$V" bash oracle/run.sh <release> <run2> oracle/probes/p34.input <out2> $A
 python oracle/probes/p34-check.py <out>/p34.trace <out>/p34.cmds <out2>/p34.trace
+oracle -cmdprobe -all -preframes 2 -facing <out>/p34.trace chars/bola-v1.1/PROG/bola.cmd <release>/data/common.cmd \
+  oracle/probes/p34.input > oracle/probes/p34-expected-facing.txt   # after the run (below)
 ```
 
 The command overlay (`oracle/driver/cmds.lua`, `VG_CMDS`) enters only that run's copy of the configuration, like the
@@ -55,10 +57,46 @@ holds (9 of 11), the four diagonals (22 of 22) and `$` (6 of 6); Bola has no cha
 2. Before tick 312 the round is in its intro; `inputWait` resets the buffers each frame then (char.go 13279-13284). The
    replay presses nothing before frame 400, so the reset changes nothing the prediction holds.
 3. P1 is never in a hit pause or a pause (P2 has no box to hit; a super's pause needs power, and P1's starts at 0) and
-   never faces left (nothing crosses). The checker counts any tick that breaks this; 0 is expected.
+   never faces left (nothing crosses). The checker counts any tick that breaks this; 0 is expected. *(Wrong, the run
+   found: below.)*
 4. A player's key control is true throughout (char.go 3518); with it false, `command()` would read 0 whatever the buffer
    held.
 
 **The run, then:** the overlay's P1 bits equal the prediction for all 105 names on every tick; P2's are all 0; the
 tracer's own five names agree with the overlay; and the run with the overlay writes the same T, E and V lines as the
 run without it.
+
+## Run (2026-12-11), stock IKEMEN GO v1.0.0
+
+**The prediction made before the run failed**, on 17 of P1's names (the QCF and QCB family, HCB_b, kamehameha xy,
+holdfwd, holdback) on 27 ticks, all of them in the 340 ticks P1 faced left (785 to 834 and 901 to 1190) or just after.
+Bola's state 1000 is a dash by `PosAdd`, 48 pixels every 4 ticks, which carried P1 from x -87 to 105, past P2 at 70,
+and IKEMEN GO's automatic turn then turned P1, so back and forward swapped. Item 3 above was read, and wrong. P2 has no
+Clsn2 box, so nothing pushes it (tick-spec section 2); that a 48-pixel step would also clear a P2 with boxes is read,
+not run. No tick had a hit pause or a pause.
+
+**What was added after the run.** `oracle -cmdprobe` gained `-facing <trace>`: each tick's facing for each player
+from a trace's E lines, so the matcher takes the engine's own turns. That facing is the one at the tick's end, while
+the command update reads the facing it has at its own point in the tick, after the automatic turn (char.go 13258-13270)
+and before the states run. In this run P1's facing changed on ticks 785, 835, 901 and 1191, and the matcher took each
+new facing on the tick the E line first shows it. That the two agree on every tick is a result of this run, not a
+rule: a turn made later in a tick than the command update (a `Turn` controller in a state) shows on that tick's E line
+a tick before the command update reads it, and a later probe that meets one would differ by a tick there. With stock's own
+run (`p34/p34.trace`), IKEMEN GO's own matcher (`p34-expected-facing.txt`, made after the run and named so) equals the
+overlay on every name, both players, every tick: 520,800 command states, 0 differ. Under the run's facing 43 of
+Bola's 99 names read 1 at least once (47 with P1 facing right throughout).
+
+**Also run:**
+- The overlay changes nothing it should not: the run with it and the run without it write the same 7,460 T, E and V
+  lines; the tracer's five names agree with the overlay on every tick.
+- `p34-check.py` passes on the stored run (`p34/p34.trace`, `p34/p34.cmds`), and reports the pre-run prediction's 17
+  names, every differing tick in or within 40 ticks after a left-facing one. Planted, one bit of the overlay flipped:
+  it fails.
+- `TestBolaCommandProbe` runs Bola's commands, as the backend writes them, through the runtime's matcher on the same
+  keys: with P1 facing right throughout against `p34-expected.txt`, and with the run's facing against
+  `p34-expected-facing.txt`. Each case: 99 names, both players, 2,480 ticks, 0 differ. Planted, each caught: P1's
+  facing flipped in the probe (30 names differ), the runtime's `>` check skipped (1 name).
+
+**What this leaves unchecked:** the runtime's command update in a world, with Bola: the automatic turn, the buffers'
+reset before the round, and the buffering through a hit pause or a pause, which this run did not reach. Bola's 50 `ia`
+commands (the AI's cheat) and its two on the start button never complete here.
