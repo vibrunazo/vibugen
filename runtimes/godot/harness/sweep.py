@@ -13,19 +13,24 @@ first, and stops at the first that catches it:
   ops: the harness's operator cases (run.sh <work> ops).
 A mutant none catches is a line nothing checks yet.
 
-    python runtimes/godot/harness/sweep.py <work folder> [--only <text>]
+    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>]
 
---only sweeps the files whose path holds the text, given more than once for several.
+--only sweeps the files whose path holds the text, given more than once for several. --jobs runs n mutants at once,
+each in a slot folder of its own (<work>/w0, w1, ...): its runtime copy, its results, its temporary folder and its
+Godot user folder. The table is the same for any n.
 
 Needs Go (cgo off, GOEXPERIMENT=arenas for the compiler), GODOT, a Godot 4.7 console binary, and VG_EXPRS_DRIVER, the
 expression driver oracle/exprs/build.sh builds. Slow: up to twenty seconds a mutant. It writes <work>/sweep.md, one
 row per mutant, and prints the ones nothing caught.
 """
+import concurrent.futures
 import os
+import queue
 import re
 import shutil
 import subprocess
 import sys
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GODOT_ROOT = os.path.dirname(HERE)
@@ -97,6 +102,46 @@ def returned(ret, x):
     return 'return null' if x != 'null' else None
 
 
+def jobs():
+    """The --jobs count: how many mutants run at once."""
+    return int(sys.argv[sys.argv.index('--jobs') + 1]) if '--jobs' in sys.argv else 1
+
+
+def slot_env(env, slot):
+    """env with the slot's own temporary folder (Go's t.TempDir, so each test project) and Godot user folder (Godot
+    writes its log there, by project name, and every test project has the same name)."""
+    tmp, data = os.path.join(slot, 'tmp'), os.path.join(slot, 'appdata')
+    os.makedirs(tmp, exist_ok=True)
+    os.makedirs(data, exist_ok=True)
+    return dict(env, TMP=tmp, TEMP=tmp, TMPDIR=tmp, APPDATA=data, XDG_DATA_HOME=data)
+
+
+def in_slots(work, items, n, do):
+    """do(slot folder, item) for each item, n at a time, each call in a slot folder no running call shares. Gives the
+    results in the items' order."""
+    free = queue.Queue()
+    for k in range(n):
+        free.put(os.path.join(work, f'w{k}'))
+
+    def one(item):
+        slot = free.get()
+        try:
+            return do(slot, item)
+        finally:
+            free.put(slot)
+    with concurrent.futures.ThreadPoolExecutor(n) as pool:
+        return list(pool.map(one, items))
+
+
+_said = threading.Lock()
+
+
+def say(line):
+    """Print one line whole, whichever thread prints it."""
+    with _said:
+        print(line, flush=True)
+
+
 def run(cmd, cwd, env=None):
     try:
         p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT)
@@ -116,64 +161,70 @@ def main():
     assert run(['go', 'build', '-o', oracle, '.'], os.path.join(HERE, 'oracle'), env)[0] == 0
     assert run([oracle, '-gen', work], work)[0] == 0
     assert run(['go', 'test', '-c', '-o', test, './backend-godot'], os.path.join(REPO, 'compiler'), env)[0] == 0
-    rt = os.path.join(work, 'rt')
-    tenv = dict(env, VG_RUNTIME_SRC=os.path.join(rt, 'vibugen_runtime'))
 
-    def harness(kind, adapter):
-        res = os.path.join(work, kind + '.results')
+    def harness(slot, kind, adapter):
+        res = os.path.join(slot, kind + '.results')
         if os.path.exists(res):
             os.remove(res)
-        code, _ = run([godot, '--headless', '--quit-after', '2', '--path', rt, '-s', 'harness/runner.gd', '--',
-                       adapter, kind, os.path.join(work, kind + '.cases'), res], work)
+        code, _ = run([godot, '--headless', '--quit-after', '2', '--path', os.path.join(slot, 'rt'), '-s',
+                       'harness/runner.gd', '--', adapter, kind, os.path.join(work, kind + '.cases'), res], work,
+                      slot_env(env, slot))
         return code == 'timeout' or not os.path.exists(res) or \
             run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)[0] != 0
 
-    def test_caught(pattern):
+    def test_caught(slot, pattern):
+        tenv = slot_env(dict(env, VG_RUNTIME_SRC=os.path.join(slot, 'rt', 'vibugen_runtime')), slot)
         code, out = run([test, '-test.run', pattern, '-test.count', '1'], os.path.join(REPO, 'compiler', 'backend-godot'),
                         tenv)
         return code != 0 or 'SKIP' in out
 
-    checks = [('trace', lambda: test_caught('^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe)$')),
-              ('char', lambda: harness('char', 'res://harness/char_adapter.gd')),
-              ('fourway', lambda: test_caught('^TestExprsFourWay$/none')),
-              ('ops', lambda: harness('ops', 'res://harness/value_adapter.gd'))]
+    checks = [('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe)$')),
+              ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
+              ('fourway', lambda s: test_caught(s, '^TestExprsFourWay$/none')),
+              ('ops', lambda s: harness(s, 'ops', 'res://harness/value_adapter.gd'))]
 
-    def check(label, all_checks=False):
-        """The first check that catches the runtime copy in rt, or every one that does with all_checks."""
+    def check(slot, all_checks=False):
+        """The first check that catches the slot's runtime copy, or every one that does with all_checks."""
         caught = []
         for name, c in checks:
-            if c():
+            if c(slot):
                 caught.append(name)
                 if not all_checks:
                     break
         return caught
 
-    def fresh():
+    def fresh(slot):
+        rt = os.path.join(slot, 'rt')
         if os.path.exists(rt):
             shutil.rmtree(rt)
         shutil.copytree(GODOT_ROOT, rt, ignore=shutil.ignore_patterns('.godot', 'oracle'))
 
-    fresh()
-    if check('baseline', all_checks=True):
-        sys.exit('the unaltered runtime does not pass every check')
-    rows, missed, catchers = [], [], []
+    def baseline(slot):
+        fresh(slot)
+        return check(slot, all_checks=True)
+
+    with concurrent.futures.ThreadPoolExecutor(jobs()) as pool:  # in every slot, so each slot's set-up is checked too
+        if any(pool.map(baseline, [os.path.join(work, f'w{k}') for k in range(jobs())])):
+            sys.exit('the unaltered runtime does not pass every check')
     only = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--only']
-    for f in FILES:
-        if only and not any(o in f for o in only):
-            continue
-        for n, old, new in mutants(os.path.join(GODOT_ROOT, f)):
-            fresh()
-            p = os.path.join(rt, f)
-            lines = open(p, encoding='utf-8').read().split('\n')
-            assert lines[n - 1] == old
-            lines[n - 1] = new
-            open(p, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
-            by = ', '.join(check(f'{f}:{n}')) or 'nothing'
-            rows.append(f'| `{f}:{n}` | `{old.strip()}` | `{new.strip()}` | {by} |')
-            catchers.append(by)
-            if by == 'nothing':
-                missed.append(f'{f}:{n}  {old.strip()}')
-            print(f'{f}:{n} {by}', flush=True)
+    todo = [(f, n, old, new) for f in FILES if not only or any(o in f for o in only)
+            for n, old, new in mutants(os.path.join(GODOT_ROOT, f))]
+
+    def one(slot, m):
+        f, n, old, new = m
+        fresh(slot)
+        p = os.path.join(slot, 'rt', f)
+        lines = open(p, encoding='utf-8').read().split('\n')
+        assert lines[n - 1] == old
+        lines[n - 1] = new
+        open(p, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
+        by = ', '.join(check(slot)) or 'nothing'
+        say(f'{f}:{n} {by}')
+        return by
+
+    catchers = in_slots(work, todo, jobs(), one)
+    rows = [f'| `{f}:{n}` | `{old.strip()}` | `{new.strip()}` | {by} |' for (f, n, old, new), by in zip(todo, catchers)]
+    missed = [f'{f}:{n}  {old.strip()}' for (f, n, old, _), by in zip(todo, catchers) if by == 'nothing']
     with open(os.path.join(work, 'sweep.md'), 'w', encoding='utf-8', newline='\n') as w:
         w.write('| Line | Original | Mutant | Caught by |\n|---|---|---|---|\n' + '\n'.join(rows) + '\n')
     first = {}

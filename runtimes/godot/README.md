@@ -29,8 +29,8 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `harness/mathcheck.gd` | Godot's math functions and the ported Go sine and cosine against Go's, on the 11 million arguments `oracle -math` writes; exits 1 when the ported ones differ |
 | `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
 | `harness/unscanned.sh`, `harness/load_all.gd` | Every runtime script loaded in a project the editor has never scanned |
-| `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the trace tests, the Char cases, the four-way check and the operator cases, cheapest first (its last run is in `docs/port-map.md`) |
-| `harness/swaps.py` | The swap check: each operator, range bound, variable family and branch rewired to a sibling, in each form (the interpreter, `lower.go`, `fallback.go`), against the trace tests and the four-way check |
+| `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the trace tests, the Char cases, the four-way check and the operator cases, cheapest first (its last run is in `docs/port-map.md`); `--jobs n` runs n mutants at once, each in a slot folder of its own |
+| `harness/swaps.py` | The swap check: each operator, range bound, variable family and branch rewired to a sibling, in each form (the interpreter, `lower.go`, `fallback.go`), against the trace tests and the four-way check; `--jobs n` as the sweep's |
 
 Go (cgo off) and Godot 4.7 (`godot` on `PATH`, or `GODOT`) run them.
 

@@ -12,20 +12,22 @@ Each swap must fail a check of behaviour, cheapest first: the trace tests (TestO
 TestNonFiniteProbe and TestBlockProbe), then the four-way expression check (TestExprsFourWay, without its plants). TestOpsGolden, which
 compares text, is not run. A swap that no check fails is wiring nothing checks.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>]
 
 --list only checks that every swap applies, and prints the count. --only runs the swaps whose "form: label" holds the
-text. Needs Go (cgo off, GOEXPERIMENT=arenas), GODOT, a
+text. --jobs runs n swaps at once, each in a slot folder of its own (<work>/w0, w1, ...): its runtime copy, its copy of
+compiler/ and test binary, its temporary folder and its Godot user folder. The table is the same for any n. Needs Go (cgo off, GOEXPERIMENT=arenas), GODOT, a
 Godot 4.7 console binary, and VG_EXPRS_DRIVER, the expression driver oracle/exprs/build.sh builds. A swap in Go builds
 the backend's tests again from a copy of compiler/; the copy's tests run in the repository's own folder. Writes
 <work>/swaps.md, one row per swap, and prints the ones no check failed.
 """
+import concurrent.futures
 import os
 import re
 import shutil
 import sys
 
-from sweep import GODOT_ROOT, REPO, run
+from sweep import GODOT_ROOT, REPO, in_slots, jobs, run, say, slot_env
 
 EXP = 'runtimes/godot/vibugen_runtime/vm/exp.gd'
 CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
@@ -174,25 +176,24 @@ def main():
 
     env = dict(os.environ, CGO_ENABLED='0', GOEXPERIMENT='arenas', VG_REQUIRE='1')
     exe = '.exe' if os.name == 'nt' else ''
-    rt = os.path.join(work, 'rt')
-    src = os.path.join(work, 'compiler')
     base = os.path.join(work, 'base.test' + exe)
-    mut = os.path.join(work, 'mut.test' + exe)
     tests_dir = os.path.join(REPO, 'compiler', 'backend-godot')
 
-    def fresh_rt():
+    def fresh_rt(slot):
+        rt = os.path.join(slot, 'rt')
         if os.path.exists(rt):
             shutil.rmtree(rt)
         shutil.copytree(GODOT_ROOT, rt, ignore=shutil.ignore_patterns('.godot', 'oracle'))
+        return rt
 
-    def build(out):
+    def build(src, out):
         code, log = run(['go', 'test', '-c', '-o', out, './backend-godot'], src, env)
         if code != 0:
             raise RuntimeError('the backend tests did not build:\n' + log)
 
-    def check(binary, pattern):
-        code, out = run([binary, '-test.run', pattern, '-test.count', '1'], tests_dir,
-                        dict(env, VG_RUNTIME_SRC=os.path.join(rt, 'vibugen_runtime')))
+    def check(slot, binary, pattern):
+        tenv = slot_env(dict(env, VG_RUNTIME_SRC=os.path.join(slot, 'rt', 'vibugen_runtime')), slot)
+        code, out = run([binary, '-test.run', pattern, '-test.count', '1'], tests_dir, tenv)
         if code == 'timeout':
             return 'timeout', ''
         if code != 0 or 'SKIP' in out:
@@ -204,53 +205,68 @@ def main():
 
     checks = [('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe)$'), ('fourway', '^TestExprsFourWay$/none')]
 
-    def caught_by(binary):
+    def caught_by(slot, binary):
         for name, pattern in checks:
-            verdict, first = check(binary, pattern)
+            verdict, first = check(slot, binary, pattern)
             if verdict != 'pass':
                 return (name if verdict == 'fail' else name + ' (timeout)'), first
         return 'nothing', ''
 
-    if os.path.exists(src):
-        shutil.rmtree(src)
-    shutil.copytree(os.path.join(REPO, 'compiler'), src, ignore=shutil.ignore_patterns('*.exe', 'testdata'))
-    fresh_rt()
-    build(base)
-    for name, pattern in checks:  # the unaltered code passes, built from the copy as each Go swap is
-        if check(base, pattern)[0] != 'pass':
-            sys.exit(f'the unaltered code fails {name}')
-    rows, missed, by_of = [], [], {}
-    for form, path, label, pairs in all_swaps:
+    def copy_compiler(slot):
+        """The slot's copy of compiler/, from which its Go swaps build."""
+        src = os.path.join(slot, 'compiler')
+        if os.path.exists(src):
+            shutil.rmtree(src)
+        shutil.copytree(os.path.join(REPO, 'compiler'), src, ignore=shutil.ignore_patterns('*.exe', 'testdata'))
+        return src
+
+    def failing(slot):
+        """The checks the unaltered binary fails on the slot's fresh runtime copy: none, or the slot is not sound."""
+        fresh_rt(slot)
+        return [name for name, pattern in checks if check(slot, base, pattern)[0] != 'pass']
+
+    slots = [os.path.join(work, f'w{k}') for k in range(jobs())]
+    for slot in slots:
+        copy_compiler(slot)
+    build(os.path.join(slots[0], 'compiler'), base)  # from a copy, as each Go swap's binary is
+    with concurrent.futures.ThreadPoolExecutor(len(slots)) as pool:
+        for slot, failed in zip(slots, pool.map(failing, slots)):
+            if failed:
+                sys.exit(f'the unaltered code fails {", ".join(failed)} in {slot}')
+
+    def one(slot, swap):
+        form, path, label, pairs = swap
+        rt = fresh_rt(slot)
         if path.startswith('runtimes/'):
-            fresh_rt()
             p = os.path.join(rt, os.path.relpath(path, 'runtimes/godot'))
             text = apply(open(p, encoding='utf-8').read(), pairs)
             open(p, 'w', encoding='utf-8', newline='\n').write(text)
-            by, first = caught_by(base)
+            by, first = caught_by(slot, base)
         else:
-            fresh_rt()
-            p = os.path.join(src, os.path.relpath(path, 'compiler'))
+            mut = os.path.join(slot, 'mut.test' + exe)
+            p = os.path.join(slot, 'compiler', os.path.relpath(path, 'compiler'))
             original = open(p, encoding='utf-8').read()
             text = apply(original, pairs)
             open(p, 'w', encoding='utf-8', newline='\n').write(text)
             try:
-                build(mut)
+                build(os.path.join(slot, 'compiler'), mut)
             finally:
                 open(p, 'w', encoding='utf-8', newline='\n').write(original)
-            by, first = caught_by(mut)
-        rows.append(f'| {form} | `{os.path.basename(path)}` | {label.replace("|", "&#124;")} | {by} | '
-                    f'{first.replace("|", "&#124;")} |')
-        by_of[rows[-1]] = by
-        if by == 'nothing':
-            missed.append(f'{form}: {label}')
-        print(f'{form}: {label}: {by}', flush=True)
+            by, first = caught_by(slot, mut)
+        say(f'{form}: {label}: {by}')
+        return by, first
+
+    results = in_slots(work, all_swaps, jobs(), one)
+    rows = [f'| {form} | `{os.path.basename(path)}` | {label.replace("|", "&#124;")} | {by} | '
+            f'{first.replace("|", "&#124;")} |' for (form, path, label, _), (by, first) in zip(all_swaps, results)]
+    missed = [f'{form}: {label}' for (form, _, label, _), (by, _) in zip(all_swaps, results) if by == 'nothing']
     with open(os.path.join(work, 'swaps.md'), 'w', encoding='utf-8', newline='\n') as w:
         w.write('| Form | File | Swap | Failed by | First failing line |\n|---|---|---|---|---|\n' + '\n'.join(rows) + '\n')
     by_form = {}
-    for (form, _, _, _), r in zip(all_swaps, rows):
+    for (form, _, _, _), (by, _) in zip(all_swaps, results):
         t = by_form.setdefault(form, [0, 0])
         t[0] += 1
-        t[1] += by_of[r] == 'nothing'
+        t[1] += by == 'nothing'
     print(f'{len(rows)} swaps, {len(missed)} that no check fails; by form: '
           + ', '.join(f'{f} {n - m} of {n} fail a check' for f, (n, m) in by_form.items()))
     for m in missed:
