@@ -2,7 +2,8 @@
 """Self-test for godot-agent-kit. Run it after any change to the kit:
 
     python selftest/run_selftest.py             # lint rules + every command on a sample project
-    python selftest/run_selftest.py --capture   # also capture (needs a display, a GPU and ffmpeg)
+    python selftest/run_selftest.py --capture   # also capture (needs a display, a GPU and ffmpeg; Forward+
+                                                #   and Compatibility for the several-shots check)
     python selftest/run_selftest.py --keep      # keep the temp project for inspection
 
 The lint rules are checked in-process against small generated projects: every
@@ -265,6 +266,13 @@ def check_godot_commands(results: Results, project: Path) -> None:
     results.expect(code == 2 and "MUST inherit" in output, "a script that cannot run with -s is refused (exit 2: it never ran)")
     code, output = kit(project, "capture", "test", "test/test_mover.tscn", "--", "--x")
     results.expect(code == 2 and "only `scratch`, `run-export` and `capture scene`" in output, "`capture test` refuses arguments after --")
+    frames = "cases/capture_frames.tscn"
+    code, output = kit(project, "capture", "scene", frames, "--at", "0.3", "--at", "0.5", "--output", "movies/one.png")
+    results.expect(code == 2 and "1 --output for 2 --at" in output, "a repeated --at needs one --output each (exit 2)")
+    code, output = kit(project, "capture", "scene", frames, "--at", "0.3", "--output", "movies/a.png", "--at", "0.5", "--output", "movies/./a.png")
+    results.expect(code == 2 and "same file" in output, "two --at may not write the same file (exit 2)")
+    code, output = kit(project, "capture", "scene", frames, "--sheet", "2", "--at", "0.3", "--output", "movies/a.png", "--at", "0.5", "--output", "movies/b.png")
+    results.expect(code == 2 and "screenshots only" in output, "a repeated --at refuses --sheet (exit 2)")
 
     print("kit.py check-runners", flush=True)
     code, output = kit(project, "check-runners", timeout=600)
@@ -705,6 +713,63 @@ def check_capture(results: Results, project: Path) -> None:
     code, output = kit(project, "capture", "test", "test/test_mover.tscn", "--duration", "1")
     video = project / "movies" / "test_mover.mp4"
     results.expect(code == 0 and video.is_file() and video.stat().st_size > 1000, "a test recording as MP4" + ("" if code == 0 else "\n" + output[-2000:]))
+    _check_several_shots(results, project)
+
+
+# Game seconds of the shots compared: two adjacent frames ((F - 0.5) / 60 picks
+# frame F exactly), 0.5 s (summed 1/60 steps fall short of it: frame 31) and 0.75 s.
+SHOT_TIMES = ["0.325", "0.341667", "0.5", "0.75"]
+# What Godot's start-up banner says for each renderer the selftest sets.
+RENDERER_BANNERS = {"gl_compatibility": " - Compatibility - ", "forward_plus": " - Forward+ - "}
+
+
+def _check_several_shots(results: Results, project: Path) -> None:
+    """Several --at in one launch save the same bytes as one launch per --at,
+    on both renderers; a shot that cannot be written fails the run by name."""
+    settings = project / "project.godot"
+    original = settings.read_text(encoding="utf-8")
+    common = ["capture", "scene", "cases/capture_frames.tscn", "--scene-camera", "--full-res"]
+    try:
+        for method, banner in RENDERER_BANNERS.items():
+            settings.write_text(original.replace('renderer/rendering_method="gl_compatibility"', f'renderer/rendering_method="{method}"'),
+                                encoding="utf-8", newline="\n")
+            several: list[str] = []
+            for at in SHOT_TIMES:
+                several += ["--at", at, "--output", f"movies/{method}_several_{at}.png"]
+            code, output = kit(project, *common, "--verbose", *several)
+            if banner not in output:
+                if method == "gl_compatibility":
+                    results.expect(False, f"{method}: Godot's banner names the renderer\n{output[-2000:]}")
+                else:
+                    results.skip(f"{method}: Godot did not start this renderer (no '{banner.strip(' -')}' banner)")
+                continue
+            if not results.expect(code == 0 and output.count("Screenshot captured at") == len(SHOT_TIMES),
+                                  f"{method}: {len(SHOT_TIMES)} screenshots in one launch" + ("" if code == 0 else "\n" + output[-2000:])):
+                continue
+            mismatched: list[str] = []
+            for at in SHOT_TIMES:
+                code, output = kit(project, *common, "--at", at, "--output", f"movies/{method}_single_{at}.png")
+                single = project / "movies" / f"{method}_single_{at}.png"
+                several_file = project / "movies" / f"{method}_several_{at}.png"
+                if code != 0 or not single.is_file() or single.read_bytes() != several_file.read_bytes():
+                    mismatched.append(at)
+            results.expect(not mismatched, f"{method}: each matches a single-shot launch byte for byte (differs: {mismatched or 'none'})")
+            shots = {(project / "movies" / f"{method}_several_{at}.png").read_bytes() for at in SHOT_TIMES}
+            results.expect(len(shots) == len(SHOT_TIMES), f"{method}: the {len(SHOT_TIMES)} frames all differ (adjacent ones too)")
+    finally:
+        settings.write_text(original, encoding="utf-8", newline="\n")
+    blocked = project / "movies" / "blocked.png"
+    blocked.mkdir(parents=True, exist_ok=True)
+    written = project / "movies" / "beside_blocked.png"
+    code, output = kit(project, *common, "--at", "0.3", "--output", "movies/beside_blocked.png", "--at", "0.5", "--output", "movies/blocked.png")
+    results.expect(code == 1 and "not written: movies/blocked.png" in output and written.is_file(),
+                   "a screenshot that cannot be written fails the run by name; the others are still saved" + ("" if code == 1 else "\n" + output[-2000:]))
+    stale = project / "movies" / "stale.png"
+    stale.write_bytes(b"left by an earlier capture")
+    code, output = kit(project, "capture", "scene", "cases/no_such_scene.tscn", "--at", "0.3", "--output", "movies/fresh.png",
+                       "--at", "0.5", "--output", "movies/stale.png")
+    results.expect(code == 1 and "2 of 2 screenshot(s) not written" in output and "movies/stale.png" in output,
+                   "a file an earlier capture left does not pass for a new screenshot" + ("" if code == 1 else "\n" + output[-2000:]))
 
 
 def _not_blank(image_path: Path) -> bool:

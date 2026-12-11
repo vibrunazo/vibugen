@@ -99,7 +99,7 @@ Run from the game's project root (`--help` on any command shows every option):
 | `kit.py export PRESET OUTPUT [--mode release\|debug\|pack] [--timeout N] [--follow-parent]` | exports the project with any preset in its `export_presets.cfg`, under the watchdog, and checks the export really happened (see below) |
 | `kit.py run-export game.exe [--timeout N] [--strict] [--follow-parent] [-- args]` | runs an exported game (its release or debug template, as shipped) headless under the watchdog; scratch's exit codes |
 | `kit.py import [--verbose]` | a headless editor import: new assets, Godot's file/UID caches after moves outside the editor, the class cache (`test`, `scratch` and `capture` import new assets themselves) |
-| `kit.py capture scene scene.tscn [--scene-camera] [--at S] [--sheet N] [--video] [--full-res] [-- args]` | screenshots, contact sheets, video; arguments after `--` go to the scene (see below) |
+| `kit.py capture scene scene.tscn [--scene-camera] [--at S] [--sheet N] [--video] [--full-res] [-- args]` | screenshots, contact sheets, video; `--at S --output PATH` repeated takes several screenshots in one launch; arguments after `--` go to the scene (see below) |
 | `kit.py capture test test/test_x.tscn` | an MP4 of a suite as it runs |
 | `kit.py check-runners` | proves the runners time out, clean up, die with a killed kit, end with a killed caller (`--follow-parent`) and catch script errors |
 | `kit.py leftovers [--needle TEXT] [--exe NAME] [--reap]` | lists headless Godot processes (and, with `--exe`, exported games of that name) still running (exit 1 if any); kills them only with `--reap`, which needs a needle |
@@ -171,6 +171,17 @@ Keep a script's own codes clear of 2, 3 and 124.
 - `capture --full-res` saves frames at the root viewport's own size,
   unscaled (screenshots are 768 px wide otherwise): with stretch mode
   `viewport` that is the project's base size, otherwise the window's.
+- `capture scene` advances game time 1/60 s per frame. A screenshot is taken
+  on frame F, the first whose game time, summed step by step, reaches its
+  `--at` (never before frame 15: the scene settles first), and it shows the
+  scene as F - 1 steps left it (the viewport holds the frame drawn before).
+  Sums fall a hair short of round times (`--at 0.5` lands on frame 31, not
+  30), so aim between frames: `--at` (F - 0.5) / 60 takes frame F, and the
+  log names each screenshot's frame. Several `--at`, each with
+  its own `--output` in the same order, take the same frames in one launch,
+  with the same bytes as one launch per screenshot (the selftest compares
+  them under Forward+ and Compatibility). The run exits 1 and names every
+  screenshot that was not written.
 
 **What dies with what.** The watchdog kills the whole process tree at
 `--timeout` on every platform. Beyond that:

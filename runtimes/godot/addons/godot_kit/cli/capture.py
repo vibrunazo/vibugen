@@ -4,6 +4,8 @@
     kit.py capture scene <scene.tscn> --preset all  every preset angle
     kit.py capture scene <scene.tscn> --scene-camera --at 3
                                                     what the scene's own camera shows after 3 s
+    kit.py capture scene <scene.tscn> --at 0.5 --output a.png --at 1 --output b.png
+                                                    several screenshots in one launch
     kit.py capture scene <scene.tscn> --sheet 6 --duration 4
                                                     6 frames over 4 s tiled into one image
     kit.py capture scene <scene.tscn> --video --duration 4
@@ -14,6 +16,11 @@
 Output lands in capture.output_dir (movies/ by default, git-ignored).
 Screenshots are saved 768 px wide by default to keep them cheap to look at
 (the frame still renders at full resolution); --full-res keeps every pixel.
+Game time advances 1/60 s per frame, and a screenshot is the first frame
+whose summed game time reaches its --at (to take frame F, pass (F - 0.5) / 60).
+Repeating --at, each with its own --output in the same order, takes the same
+frames, with the same pixels, as one launch per screenshot would. The exit
+code is 1 when any of them was not written, and the missing ones are named.
 Captures need a display and a GPU renderer: they cannot run --headless.
 
 Arguments after `--` are forwarded to the captured scene: it finds them in
@@ -55,7 +62,8 @@ def add_parser(subparsers: argparse._SubParsersAction, parents: list[argparse.Ar
     scene.add_argument("scene", help="Scene to capture (e.g. maps/arena/arena.tscn)")
     scene.add_argument("--preset", choices=PRESETS, default="isometric", help="Camera preset angle")
     scene.add_argument("--scene-camera", action="store_true", help="Keep the scene's own current camera instead of a preset")
-    scene.add_argument("--at", type=float, default=0.25, help="Game seconds to run before the screenshot (default 0.25)")
+    scene.add_argument("--at", type=float, action="append",
+                       help="Game seconds to run before the screenshot (default 0.25); repeat it for several screenshots in one launch")
     scene.add_argument("--sheet", type=int, help="Contact sheet of N frames spread over --duration instead of one screenshot")
     scene.add_argument("--cam-pos", help="Camera position X,Y,Z")
     scene.add_argument("--cam-target", help="Camera look-at target X,Y,Z")
@@ -78,7 +86,11 @@ def _add_common(parser: argparse.ArgumentParser, video: bool) -> None:
     parser.add_argument("--duration", type=float, help="Seconds to record (video, sheet, test)")
     parser.add_argument("--debug-collisions", action="store_true", help="Draw collision shapes")
     parser.add_argument("--show-ui", action="store_true", help="Keep capture.hide_paths and the capture_hidden group visible")
-    parser.add_argument("--output", help="Output file (default: <output_dir>/<scene>_<mode>.png/.mp4)")
+    if video:
+        parser.add_argument("--output", action="append",
+                            help="Output file (default: <output_dir>/<scene>_<mode>.png/.mp4); one per --at when --at is repeated")
+    else:
+        parser.add_argument("--output", help="Output file (default: <output_dir>/<test>.mp4)")
     parser.add_argument("--keep-avi", action="store_true", help="Keep the intermediate AVI")
     parser.add_argument("--gif", action="store_true", help="Also write an animated GIF")
     parser.add_argument("--full-res", action="store_true", help="Save screenshots at full resolution (default 768 px wide)")
@@ -93,7 +105,7 @@ def run(args: argparse.Namespace, project: Project) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     # Captures are not game assets: a .gdignore keeps Godot from importing them.
     (output_dir / ".gdignore").touch()
-    return _capture_scene(args, project, output_dir) if args.mode == "scene" else _capture_test(args, project, output_dir)
+    return _capture_scene(args, project, output_dir) if args.mode == "scene" else _capture_test(args, project, output_dir, args.output)
 
 
 def _common_user_args(args: argparse.Namespace, project: Project, output_dir: Path) -> list[str]:
@@ -108,7 +120,22 @@ def _common_user_args(args: argparse.Namespace, project: Project, output_dir: Pa
 
 
 def _capture_scene(args: argparse.Namespace, project: Project, output_dir: Path) -> int:
-    user_args = [f"--scene={args.scene}", f"--preset={args.preset}", f"--at={args.at}"] + _common_user_args(args, project, output_dir)
+    times: list[float] = args.at or [0.25]
+    outputs: list[str] = args.output or []
+    single = not (args.video or args.sheet or (args.preset == "all" and not args.scene_camera))
+    if len(times) > 1 and not single:
+        print("[capture] ERROR: a repeated --at takes screenshots only (not --video, --sheet or --preset all).", flush=True)
+        return 2
+    if (len(times) > 1 or len(outputs) > 1) and len(outputs) != len(times):
+        print(f"[capture] ERROR: {len(outputs)} --output for {len(times)} --at: give one --output per --at, in the same order.", flush=True)
+        return 2
+    files = [_output_file(project, output) for output in outputs]
+    known = [os.path.normcase(str(path)) for path in files if path is not None]
+    if len(set(known)) < len(known):
+        print("[capture] ERROR: two --output name the same file: one screenshot would overwrite the other.", flush=True)
+        return 2
+    user_args = [f"--scene={args.scene}", f"--preset={args.preset}", *[f"--at={at}" for at in times]]
+    user_args += _common_user_args(args, project, output_dir)
     options = {"--cam-pos": args.cam_pos, "--cam-target": args.cam_target, "--target-node": args.target_node,
                "--cam-fov": args.cam_fov, "--cam-dist": args.cam_dist, "--cam-height": args.cam_height, "--cam-size": args.cam_size}
     user_args += [f"{key}={value}" for key, value in options.items() if value is not None]
@@ -116,31 +143,60 @@ def _capture_scene(args: argparse.Namespace, project: Project, output_dir: Path)
     name = Path(args.scene).stem
     if args.video:
         view = "scene" if args.scene_camera else args.preset
-        return _record(args, project, SCENE_CAPTURER, user_args, output_dir / f"{name}_{view}.mp4", args.duration or 3.0)
+        return _record(args, project, SCENE_CAPTURER, user_args, output_dir / f"{name}_{view}.mp4", args.duration or 3.0,
+                       outputs[0] if outputs else None)
+    user_args += [f"--output={output}" for output in outputs]
     if args.sheet:
         user_args += [f"--sheet={args.sheet}", f"--duration={args.duration or 3.0}"]
-        if args.output:
-            user_args.append(f"--output={args.output}")
         # Frames advance a fixed 1/60 s of game time each, so --at and sheet times are exact.
         timeout = project.config["capture"]["screenshot_timeout"] + int(args.duration or 3.0)
         return _report(_launch(project, ["--fixed-fps", "60"], user_args, SCENE_CAPTURER, timeout, args), "Contact sheet")
-    if args.output:
-        user_args.append(f"--output={args.output}")
-    timeout = project.config["capture"]["screenshot_timeout"] + int(args.at)
-    return _report(_launch(project, ["--fixed-fps", "60"], user_args, SCENE_CAPTURER, timeout, args), "Screenshot")
+    # The capturer names a screenshot it could not save; a file left by an
+    # earlier capture must not pass for this one either.
+    files = [path for path in files if path is not None] if single else []
+    before = {path: _stamp(path) for path in files}
+    timeout = project.config["capture"]["screenshot_timeout"] + int(max(times))
+    code = _launch(project, ["--fixed-fps", "60"], user_args, SCENE_CAPTURER, timeout, args)
+    unwritten = [path for path in files if _stamp(path) is None or _stamp(path) == before[path]]
+    if unwritten:
+        root = project.root.resolve()
+        names = [path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path) for path in unwritten]
+        print(f"[capture] ERROR: {len(unwritten)} of {len(files)} screenshot(s) not written: {', '.join(names)}", flush=True)
+        code = code or 1
+    return _report(code, "Screenshot" if len(times) == 1 else f"{len(times)} screenshots")
 
 
-def _capture_test(args: argparse.Namespace, project: Project, output_dir: Path) -> int:
+def _output_file(project: Project, output: str) -> Optional[Path]:
+    """Where Godot writes output (relative paths are from the project root),
+    or None for a user:// path."""
+    if output.startswith("user://"):
+        return None
+    if output.startswith("res://"):
+        output = output.removeprefix("res://")
+    return (project.root / output).resolve()
+
+
+def _stamp(path: Path) -> Optional[tuple[int, int]]:
+    """The file's (mtime_ns, size), or None when it does not exist."""
+    try:
+        info = path.stat()
+    except OSError:
+        return None
+    return info.st_mtime_ns, info.st_size
+
+
+def _capture_test(args: argparse.Namespace, project: Project, output_dir: Path, output: Optional[str]) -> int:
     user_args = [f"--test={args.test}", *project.config["test"]["user_args"]] + _common_user_args(args, project, output_dir)
     track = project.config["capture"]["track_type"]
     if track:
         user_args.append(f"--track-type={track}")
-    return _record(args, project, TEST_CAPTURER, user_args, output_dir / f"{Path(args.test).stem}.mp4", args.duration or 5.0)
+    return _record(args, project, TEST_CAPTURER, user_args, output_dir / f"{Path(args.test).stem}.mp4", args.duration or 5.0, output)
 
 
-def _record(args: argparse.Namespace, project: Project, capturer: str, user_args: list[str], default_mp4: Path, duration: float) -> int:
+def _record(args: argparse.Namespace, project: Project, capturer: str, user_args: list[str], default_mp4: Path, duration: float,
+            output: Optional[str]) -> int:
     # Absolute paths, so Godot's movie writer and ffmpeg agree on them.
-    mp4 = (project.root / args.output) if args.output else default_mp4
+    mp4 = (project.root / output) if output else default_mp4
     if mp4.suffix != ".mp4":
         mp4 = mp4.with_suffix(".mp4")
     mp4.parent.mkdir(parents=True, exist_ok=True)

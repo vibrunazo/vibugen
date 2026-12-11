@@ -14,6 +14,7 @@ Pick the cheapest capture that shows what you need:
 |---|---|
 | A scene's layout | `python {{KIT}}/kit.py capture scene <scene.tscn> [--preset all]` |
 | What the game camera shows after N seconds | `python {{KIT}}/kit.py capture scene <scene.tscn> --scene-camera --at N` |
+| Several exact moments, one file each | `python {{KIT}}/kit.py capture scene <scene.tscn> --scene-camera --at 0.5 --output {{OUTPUT_DIR}}/a.png --at 1 --output {{OUTPUT_DIR}}/b.png` (one launch) |
 | A motion as one picture | `python {{KIT}}/kit.py capture scene <scene.tscn> --scene-camera --sheet 6 --duration 3` |
 | A video | `python {{KIT}}/kit.py capture scene <scene.tscn> --video --duration 4` |
 | A test suite as it runs | `python {{KIT}}/kit.py capture test {{TEST_DIR}}/test_<name>.tscn` |
