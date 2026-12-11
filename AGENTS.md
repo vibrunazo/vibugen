@@ -52,6 +52,19 @@ builds the rest.
   IKEMEN GO's own function with the differential harness, uses the shared support file for 32-bit rounding,
   wrapping and conversions, and gets its row in `docs/port-map.md`: the IKEMEN GO function it came from and its
   lines at v1.0.0.
+- **Port only what a character can reach** (the owner's change to D10, 2026-12-10). Where a Godot built-in
+  differs from IKEMEN GO's, write a replacement only when a real character can reach the difference: a benchmark
+  character does, or an ordinary one plausibly would. Otherwise use the built-in and record the difference in
+  `docs/vibugen-vs-ikemen.md`: what differs, for which inputs, how it was measured, why no character reaches it.
+  Propose each case to the orchestrator with the evidence; a doubtful one is the owner's.
+- **Every Godot launch goes through the owner's kit**, vendored at `runtimes/godot/addons/godot_kit` by
+  `git subtree add --squash` (never without `--squash`: the kit's own history must not enter this repository).
+  Its runner kills the whole process tree, ends a run at the first script error, and takes Godot down when its
+  caller dies. No launch of Godot by any other route, and no timing run while `kit.py leftovers` finds a
+  process. Never change the kit here: ask the orchestrator, who passes it to the kit's own session.
+- **A check that proves a check.** A sweep or a swap check counts only what fails a check of behaviour; a
+  comparison of generated text does not count. Every operator, bound or table entry a form dispatches on joins
+  the swap check when it is ported.
 - **Generated GDScript is for people to read** (plan 6.2, 7.2): plain operators and full names wherever the result
   provably equals IKEMEN GO's, a helper only where it cannot, the author's own lines in comments above each
   controller. A generated file names the runtime code it calls through `preload` constants; global class names are kept to
