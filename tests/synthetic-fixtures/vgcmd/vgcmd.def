@@ -1,0 +1,15 @@
+; A synthetic fixture character for the oracle (Milestone 1a step 5, probe 30: oracle/probes/p30-commands.md), written
+; for vibugen. Its commands are the matcher's cases; its state -1 stores each one's state every tick. It stands still
+; with no control. No sprites: its one animation's elements name sprite -1,-1.
+[Info]
+name = "vgcmd"
+displayname = "vgcmd"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgcmd.cmd
+cns = vgcmd.cns
+st = vgcmd.cns
+stcommon = common1.cns
+anim = vgcmd.air

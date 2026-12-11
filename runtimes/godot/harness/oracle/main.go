@@ -4,6 +4,7 @@
 //	oracle -gen <dir>                       write ops.cases, ops.expected, char.cases, char.expected, cmd.cases
 //	                                        and cmd.expected
 //	oracle -compare <expected> <results>    count the lines that differ, by case kind
+//	oracle -cmdprobe <cmd> <common.cmd> <script>  predict a command probe's variables (cmd_probe.go)
 //	oracle -math <dir>                      write 11 million seeded float32 arguments and Go's float32 results of
 //	                                        math.Sin, Cos, Tan, Atan, Exp and Log for them (harness/mathcheck.gd)
 package main
@@ -25,8 +26,11 @@ func main() {
 	gen := flag.String("gen", "", "write the cases and the expected results into this folder")
 	compare := flag.Bool("compare", false, "compare <expected> with <results>")
 	mathDir := flag.String("math", "", "write the math sample into this folder")
+	cmdprobe := flag.Bool("cmdprobe", false, "predict a command probe: <character.cmd> <configuration's common.cmd> <script.input>")
 	flag.Parse()
 	switch {
+	case *cmdprobe && flag.NArg() == 3:
+		cmdProbe(flag.Arg(0), flag.Arg(1), flag.Arg(2))
 	case *mathDir != "":
 		genMath(*mathDir)
 	case *gen != "":

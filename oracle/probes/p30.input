@@ -1,0 +1,76 @@
+# Probe 30 (p30-commands.md): the command matcher's cases on vgcmd. Nothing is pressed before frame 150; the round
+# starts on tick 140. P1 faces right (forward is R), P2 left (forward is L).
+seed 12345
+pmtime 0
+frames 1200
+150 p1 x            # x
+180-208 p1 a        # a held 29 ticks: ~30a one tick short
+240-269 p1 a        # a held 30 ticks: ~30a on time
+300-304 p1 R        # /F
+300-304 p2 L
+330-358 p1 L        # ~30B, F, a with back held 29 ticks
+359 p1 R
+360 p1 a
+390-419 p1 L        # ~30B, F, a with back held 30 ticks
+420 p1 R
+421 p1 a
+390-419 p2 R
+420 p2 L
+421 p2 a
+450-452 p1 D        # ~D, DF, F, x in time 10: x on the window's last tick
+453 p1 DR
+454-463 p1 R
+463 p1 x
+450-452 p2 D
+453 p2 DL
+454-463 p2 L
+463 p2 x
+500-502 p1 D        # the same, x a tick after the window
+503 p1 DR
+504-514 p1 R
+514 p1 x
+550 p1 D            # ~D, DF, F, a with the time at its default
+551 p1 DR
+552 p1 R
+553 p1 a
+600 p1 D            # ~D, DF, >F, c; ~D, DF, F, >c; ~D, DF, F, c
+601 p1 DR
+602 p1 R
+603 p1 c
+650-652 p1 a        # a, >b with nothing between
+652 p1 b
+680-682 p1 y        # y, >z with x between; y, z
+681 p1 x
+682 p1 z
+720-724 p1 DL       # $D and D with DB held, then D alone
+725-726 p1 D
+760-764 p1 DR       # $F and F with DF held
+800 p1 ab           # a+b together
+830 p1 a            # a, then b a tick later
+831 p1 b
+860 p1 z            # z with buffer.time 1 and 5
+900 p1 R            # F, F
+902 p1 R
+900 p2 L
+902 p2 L
+930 p1 R            # F, x, F
+931 p1 x
+932 p1 R
+960 p1 LR           # back and forward together
+960 p2 LR
+1000 p1 bc          # "twice", its first way
+1030 p1 D           # "twice", its second way
+1031 p1 DR
+1032 p1 R
+1033 p1 y
+1060 p1 D           # "twice": the first way completes in the middle of the second
+1061 p1 DR
+1062 p1 R
+1063 p1 bc
+1064 p1 y
+1100-1110 p1 b      # ~D, DF, F, b with b held from before
+1101 p1 D
+1102 p1 DR
+1103 p1 R
+1150 p1 z           # buffer.time 5, completed again while its buffer counts
+1153 p1 z

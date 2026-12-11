@@ -1,0 +1,51 @@
+# oracle -cmdprobe tests/synthetic-fixtures/vgcmd/vgcmd.cmd <release>/data/common.cmd oracle/probes/p30.input: 44 commands (26 of the character's), 1200 frames; the ticks on which each variable reads 1, from IKEMEN GO's own matcher (p30-commands.md)
+p1 var(1) x: 150 463 514 681 931
+p1 var(2) rel_a: 0 209 270 361 422 554 653 801 831
+p1 var(3) ch30a: 270
+p1 var(4) holdF: 300-304 359 420 454-463 504-514 552 602 900 902 930 932 1032 1062 1103
+p1 var(5) chB_F_a: 421
+p1 var(6) qcfx10: 463
+p1 var(7) qcfa: 553
+p1 var(8) gtF: never
+p1 var(9) gtc: never
+p1 var(10) qcfc: 603 1063
+p1 var(11) gtkept: 652
+p1 var(12) gtbroken: never
+p1 var(13) nogt: 682
+p1 var(14) dollarD: 450 453 500 503 550-551 600-601 720 725 760 1030-1031 1060-1061 1101-1102
+p1 var(15) plainD: 450 500 550 600 725 1030 1060 1101
+p1 var(16) dollarF: 300 359 420 453-454 503-504 551-552 601-602 760 900 902 930 932 960 1031-1032 1061-1062 1102-1103
+p1 var(17) plainF: 300 359 420 454 504 552 602 900 902 930 932 1032 1062 1103
+p1 var(18) ab: 800
+p1 var(19) buf1: 682 860 1150 1153
+p1 var(20) buf5: 682-686 860-864 1150-1157
+p1 var(21) FF: 902
+p1 var(22) FxF: 932
+p1 var(23) socdBF: 960
+p1 var(24) twice: 1000 1033 1063
+p1 var(25) heldb: 1063
+p2 var(1) x: 463
+p2 var(2) rel_a: 0 422
+p2 var(3) ch30a: never
+p2 var(4) holdF: 300-304 420 454-463 900 902
+p2 var(5) chB_F_a: 421
+p2 var(6) qcfx10: 463
+p2 var(7) qcfa: never
+p2 var(8) gtF: never
+p2 var(9) gtc: never
+p2 var(10) qcfc: never
+p2 var(11) gtkept: never
+p2 var(12) gtbroken: never
+p2 var(13) nogt: never
+p2 var(14) dollarD: 450 453
+p2 var(15) plainD: 450
+p2 var(16) dollarF: 300 420 453-454 900 902 960
+p2 var(17) plainF: 300 420 454 900 902
+p2 var(18) ab: never
+p2 var(19) buf1: never
+p2 var(20) buf5: never
+p2 var(21) FF: 902
+p2 var(22) FxF: never
+p2 var(23) socdBF: 960
+p2 var(24) twice: never
+p2 var(25) heldb: never
