@@ -129,7 +129,7 @@ trigger2 = const(data.dizzypoints) = 0
 v = 5
 value = 1
 
-; What the owner accepted beyond MUGEN 1.1's documentation (plan D11): one use of each of its 16 keys, with the two
+; What the owner accepted beyond MUGEN 1.1's documentation (plan D11): one use of each of its 17 keys, with the two
 ; above (ReversalDef's attr, VelSet's z). None is reported.
 [State 200, accepted: sprpriority on HitDef, and F in a guardflag]
 type = HitDef
@@ -195,6 +195,12 @@ trigger1 = time = 9
 anim = 0
 velocity = 1, 0
 
+[State 200, accepted: Explod's under]
+type = Explod
+trigger1 = time = 9
+anim = 0
+under = 1
+
 [State 200, accepted: P in a hitflag]
 type = Projectile
 trigger1 = time = 11
@@ -253,6 +259,12 @@ type = ModifyExplod
 trigger1 = time = 14
 id = 1
 velocity = 2, 0
+
+[State 200, by family: ModifyExplod's under]
+type = ModifyExplod
+trigger1 = time = 14
+id = 1
+under = 0
 
 [State 200, by family: P in HitDef's hitflag]
 type = HitDef

@@ -17,7 +17,7 @@ import (
 // charge). The configuration's common command file holds a command with IKEMEN GO's button and setting, which must
 // not be reported. Each use is expected at the line that writes it: IKEMEN GO's own AssertSpecial flags in the
 // parameter each is stored in, and MUGEN's own (timerfreeze, intro, NT, ST and HT alone, and the AA, AT and AP
-// spellings) not at all. The fixture also uses each of the 16 keys the owner accepted (plan D11) and one of each
+// spellings) not at all. The fixture also uses each of the 17 keys the owner accepted (plan D11) and one of each
 // relation by which keys are accepted with them by family, none of which may be reported, and each of which the check
 // must give at its line once its state is taken away: a key spelled otherwise than the check spells it, or a line the
 // check no longer reads, fails here. VelAdd's z, which no family reaches, is reported.
@@ -84,7 +84,7 @@ func TestScope(t *testing.T) {
 		t.Errorf("reported and not expected: %s %s", u.State, u)
 	}
 
-	// The owner's 16 (docs/scope-table.md, "Decided by the owner, plan D11"), ctrl:reversaldef by one of the
+	// The owner's 17 (docs/scope-table.md, "Decided by the owner, plan D11"), ctrl:reversaldef by one of the
 	// parameters it covers; then the keys accepted with them by family ("Accepted by family"), one of each relation.
 	accepted := []struct{ key, text string }{
 		{"param:reversaldef.attr", "attr = S, NT"},
@@ -100,11 +100,13 @@ func TestScope(t *testing.T) {
 		{"param:parentvaradd.sysvar(n)", "sysvar(3) = 1"},
 		{"param:parentvaradd.sysfvar(n)", "sysfvar(3) = 1.0"},
 		{"param:explod.velocity", "velocity = 1, 0"},
+		{"param:explod.under", "under = 1"},
 		{"param:hitdef.sprpriority", "sprpriority = 2"},
 		{"value:hitdef.guardflag.f", "guardflag = HF"},
 		{"value:projectile.hitflag.p", "hitflag = MAFP"},
 		{"param:projectile.sprpriority", "sprpriority = 4"},
 		{"param:modifyexplod.velocity", "velocity = 2, 0"},
+		{"param:modifyexplod.under", "under = 0"},
 		{"value:projectile.guardflag.f", "guardflag = HAF"},
 		{"value:hitdef.hitflag.p", "hitflag = HAP"},
 		{"value:reversaldef.hitflag.p", "hitflag = LP"},

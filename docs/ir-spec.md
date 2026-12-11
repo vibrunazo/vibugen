@@ -470,7 +470,7 @@ Read, not run: everything else in this file, in particular:
 
 ## 12. Open
 
-- **Scope decisions.** No key is open: the owner accepted the 16 keys `scope-table.md` lists (plan D11), and the
+- **Scope decisions.** No key is open: the owner accepted the 17 keys `scope-table.md` lists (plan D11), and the
   eight benchmark characters compile with no use outside the scope. The loud failure on a use outside the scope
   (plan 6.2 item 3) is built (`compiler/cns/vg_scope.go`):
   each use, in the character's own files (origin `character`), of what the IR marks `IkemenOnly`, of a parameter a
