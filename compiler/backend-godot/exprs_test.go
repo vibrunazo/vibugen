@@ -81,9 +81,7 @@ func compileChild(t *testing.T, def string) (*ir.Character, []byte, error) {
 func compileChildDecoded(t *testing.T, def string) (*ir.Character, []byte, []byte, error) {
 	t.Helper()
 	out := t.TempDir()
-	cmd := exec.Command(os.Args[0], "-test.run=^$")
-	cmd.Env = append(os.Environ(), "VG_EXPRS_CHILD="+def, "VG_EXPRS_OUT="+out)
-	if log, err := cmd.CombinedOutput(); err != nil {
+	if log, err := childCmd("^$", "VG_EXPRS_CHILD="+def, "VG_EXPRS_OUT="+out).CombinedOutput(); err != nil {
 		return nil, nil, nil, fmt.Errorf("%v: %s", err, strings.TrimSpace(string(log)))
 	}
 	var ch ir.Character

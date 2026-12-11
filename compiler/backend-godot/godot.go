@@ -230,14 +230,13 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 	}
 	f := newFn(s.oldPow)
 	s.ignoresHP = st.Block.IgnoreHitPause >= -1
-	counters := int32(0) // the persistence counters the state's blocks use
+	// the persistence counters the state's blocks use: none in a negative state, whose controllers IKEMEN GO's compiler
+	// (the frontend's cut) stores with persistence 1, as it reads persistent only in a state numbered 0 or more
+	counters := int32(0)
 	for _, c := range st.Controllers {
 		if c.Persistent != 1 && c.PersistentIndex+1 > counters {
 			counters = c.PersistentIndex + 1
 		}
-	}
-	if counters > 0 && st.No < 0 { // IKEMEN GO's compiler reads persistent only in a state numbered 0 or more
-		return "", fmt.Errorf("%s:%d persistence in a negative state, which IKEMEN GO's compiler never stores", s.src, st.Line)
 	}
 	for i := range st.Controllers {
 		if err := s.controller(f, &st.Controllers[i]); err != "" {

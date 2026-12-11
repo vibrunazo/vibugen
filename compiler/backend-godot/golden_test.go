@@ -47,8 +47,8 @@ var goldenProbes = []goldenProbe{
 // shaders from the prediction's draw list, all the ticks of both probes captured at 1280x720 in one launch of the kit's
 // capture for each renderer (each on the frame the log names), and compared with IKEMEN GO's committed shots
 // (p32-check.py), each renderer against its own measured bar: Compatibility, the pages' tolerance (0 for the fill and
-// opaque pixels, 1 a channel for blended ones); Forward+, exact. IKEMEN GO's shot is the reference for both. The last
-// shot, captured again alone, must be the same file byte for byte. Needs a display and a GPU renderer (the kit's
+// opaque pixels, 1 a channel for blended ones); Forward+, exact. IKEMEN GO's shot is the reference for both. A shot in
+// the middle and the last, each captured again alone, must be the same files byte for byte. Needs a display and a GPU renderer (the kit's
 // capture), and Python's numpy and Pillow.
 func TestGoldenImage(t *testing.T) {
 	needGodot(t)
@@ -187,18 +187,22 @@ func TestGoldenImage(t *testing.T) {
 			if strings.Join(got, ",") != strings.Join(frames, ",") {
 				t.Fatalf("the shots' frames %v, not the frames asked for %v", got, frames)
 			}
-			// the cross-check: the last shot, after every other, captured again alone, must be the same file
-			last := len(specs) - 1
-			writeShots(specs[last:])
-			single := filepath.Join(shots, "single.png")
-			if out, err := exec.Command(python(t), kitPy, "capture", "scene", "harness/golden.tscn", "--project", dir,
-				"--scene-camera", "--at", "0.1", "--full-res", "--output", single).CombinedOutput(); err != nil {
-				t.Fatalf("kit.py capture of one shot: %v\n%s", err, tail(string(out), 20))
-			}
-			a, err1 := os.ReadFile(single)
-			b, err2 := os.ReadFile(outs[last])
-			if err1 != nil || err2 != nil || !bytes.Equal(a, b) {
-				t.Fatalf("the last shot alone differs from the same shot among %d (%v, %v)", len(specs), err1, err2)
+			// the cross-checks: a shot in the middle (12, the second of probe 33's) and the last, each captured again
+			// alone, must be the same files: the last proves the end of the sequence, the middle one a switch skipped
+			// or repeated midway that the end resynchronises, which IKEMEN GO's comparison would miss where two
+			// neighbouring ticks draw the same pixels
+			for _, k := range []int{len(specs) / 2, len(specs) - 1} {
+				writeShots(specs[k : k+1])
+				single := filepath.Join(shots, fmt.Sprintf("single-%d.png", k))
+				if out, err := exec.Command(python(t), kitPy, "capture", "scene", "harness/golden.tscn", "--project", dir,
+					"--scene-camera", "--at", "0.1", "--full-res", "--output", single).CombinedOutput(); err != nil {
+					t.Fatalf("kit.py capture of shot %d alone: %v\n%s", k, err, tail(string(out), 20))
+				}
+				a, err1 := os.ReadFile(single)
+				b, err2 := os.ReadFile(outs[k])
+				if err1 != nil || err2 != nil || !bytes.Equal(a, b) {
+					t.Fatalf("shot %d alone differs from the same shot among %d (%v, %v)", k, len(specs), err1, err2)
+				}
 			}
 			for _, g := range goldenProbes {
 				extra := []string{"--diff", filepath.Join(shots, g.probe+"-diff")}

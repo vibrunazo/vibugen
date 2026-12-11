@@ -182,8 +182,10 @@ Run on 2026-12-11, after the expectations above were committed (48627d5).
   reads `persistent` only in a state numbered 0 or more (`compiler.go` 6893, `if c.stateNo >= 0`): in a negative
   state every controller keeps persistence 1. vibugen's IR already says so (the frontend is that compiler's cut), so
   the generated forms never wrote a counter there, and step 1's `negative_counters` was code no character reaches; it
-  is removed, and the backend refuses persistence in a negative state by name should an IR ever hold one. Elecbyte's
-  documentation describes `persistent` without excepting negative states: `docs/ikemen-vs-mugen.md`.
+  is removed. (A refusal of persistence in a negative state, added in the backend with it, could fire for no CNS
+  input, since the frontend stores 1, and was removed as dead too.) Elecbyte's documentation describes `persistent`
+  without excepting negative states: `docs/ikemen-vs-mugen.md`. Bola writes `persistent` in no negative state; of the
+  fixtures, only vganim's two rows do.
 
 The model (`p35-model.py`) now carries both corrections, each marked "after the run".
 
@@ -266,4 +268,7 @@ tell: both read the same from state -3, and no row reads another player's clock.
   after them (the seek's call, its loop, its step past an element and its second pass among the newly caught). The
   unknown clock's stop, its two lines swept again once `TestAnimSeedStop` joined the trace tests, is caught too: 108 of
   171. That test seeds a world mid-animation (tick 150) and requires the run to stop on the first read of the clock, in
-  each form. The swap check's two SelfAnimExist swaps now fail too.
+  each form. Of the 63 that survive, 17 are equivalent by reading (they cannot change behaviour given their callers:
+  IKEMEN GO's own double clamps, the seek's repeated last steps, a branch only an undefined trigger reaches) and 46 are
+  unchecked (stops nothing reaches, an action with no elements, the halt's checks, the interpreter's stops for
+  parameters not ported); `docs/port-map.md` names each. The swap check's two SelfAnimExist swaps now fail too.

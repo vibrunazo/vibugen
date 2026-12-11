@@ -176,8 +176,7 @@ func TestKitCallerKilled(t *testing.T) {
 		name := map[bool]string{false: "without --follow-parent", true: "with --follow-parent"}[follow]
 		t.Run(name, func(t *testing.T) {
 			dir, tag := kitProject(t, neverQuits)
-			child := exec.Command(os.Args[0], "-test.run=^TestKitCallerKilled$")
-			child.Env = append(os.Environ(), "VG_KIT_CHILD="+dir, "VG_KIT_TAG="+tag,
+			child := childCmd("^TestKitCallerKilled$", "VG_KIT_CHILD="+dir, "VG_KIT_TAG="+tag,
 				"VG_KIT_FOLLOW="+map[bool]string{false: "0", true: "1"}[follow])
 			if err := child.Start(); err != nil {
 				t.Fatal(err)

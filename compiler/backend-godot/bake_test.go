@@ -11,8 +11,8 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -515,21 +515,51 @@ type bakeRecord struct {
 	Stops          map[string]int
 }
 
-// bakeOne bakes def in a child of its own, with dir its work folder, and gives the child's record.
+// bakeOne bakes def with dir its work folder: the bake in a child (bakeOneChild), then, where it baked, the cut's
+// -assets writer in a second child, and the round trip here, between the two children's files.
 func bakeOne(def, dir string) bakeRecord {
-	cmd := exec.Command(os.Args[0], "-test.run=^$")
-	cmd.Env = append(os.Environ(), "VG_BAKE_ONE="+def, "VG_BAKE_OUT="+dir)
-	out, err := cmd.CombinedOutput()
+	out, err := childCmd("^$", "VG_BAKE_ONE="+def, "VG_BAKE_OUT="+dir).CombinedOutput()
 	var r bakeRecord
 	b, rerr := os.ReadFile(filepath.Join(dir, "record.json"))
 	if rerr != nil || json.Unmarshal(b, &r) != nil {
-		r = bakeRecord{Decode: fmt.Sprintf("the child wrote no record (%v): %s", err, tail(string(out), 5))}
+		return bakeRecord{Decode: fmt.Sprintf("the child wrote no record (%v): %s", err, tail(string(out), 5))}
+	}
+	if r.Decode != "" || r.NoSprites || r.Baker != "" {
+		return r
+	}
+	assets := filepath.Join(dir, "assets")
+	if childCmd("^$", "VG_ASSETS_CHILD="+def, "VG_ASSETS_OUT="+assets).Run() != nil {
+		return r
+	}
+	r.Wrote = true
+	files := map[string][]byte{}
+	baked := filepath.Join(dir, "baked")
+	err = filepath.WalkDir(baked, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(baked, p)
+		if err == nil {
+			files[filepath.ToSlash(rel)], err = os.ReadFile(p)
+		}
+		return err
+	})
+	d, derr := decodedFrom(assets)
+	switch {
+	case err != nil:
+		r.Bad, r.NBad = err.Error(), 1
+	case derr != nil:
+		r.Bad, r.NBad = derr.Error(), 1
+	default:
+		if bad := roundTrip("c", files, d); len(bad) > 0 {
+			r.Bad, r.NBad = bad[0], len(bad)
+		}
 	}
 	return r
 }
 
 // bakeOneChild is one benchmark character's bake, in a process of its own (TestMain runs it when VG_BAKE_ONE names a
-// .def): the decode, the baker, the -assets writer in a child of its own, and the round trip, into out/record.json.
+// .def): the decode and the baker, the baked files written under out/baked, and its record, out/record.json.
 func bakeOneChild(def, out string) int {
 	r := bakeRecord{}
 	defer func() {
@@ -572,26 +602,16 @@ func bakeOneChild(def, out string) int {
 		r.Baker = err.Error()
 		return 0
 	}
-	dir := filepath.Join(out, "assets")
-	cmd := exec.Command(os.Args[0], "-test.run=^$")
-	var env []string // the writer's child, which must not bake again: without this child's own variables
-	for _, kv := range os.Environ() {
-		if !strings.HasPrefix(kv, "VG_BAKE_ONE=") && !strings.HasPrefix(kv, "VG_BAKE_OUT=") {
-			env = append(env, kv)
+	for p, b := range baked.Files {
+		path := filepath.Join(out, "baked", filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			r.Baker = err.Error()
+			return 0
 		}
-	}
-	cmd.Env = append(env, "VG_ASSETS_CHILD="+def, "VG_ASSETS_OUT="+dir)
-	if err := cmd.Run(); err != nil {
-		return 0
-	}
-	r.Wrote = true
-	d, err := decodedFrom(dir)
-	if err != nil {
-		r.Bad, r.NBad = err.Error(), 1
-		return 0
-	}
-	if bad := roundTrip("c", baked.Files, d); len(bad) > 0 {
-		r.Bad, r.NBad = bad[0], len(bad)
+		if err := os.WriteFile(path, b, 0o644); err != nil {
+			r.Baker = err.Error()
+			return 0
+		}
 	}
 	r.V1 = a.SffVersion == 1
 	for _, k := range tresArrays(string(baked.Files["chars/c/data/sprites.tres"]))["kinds"] {
@@ -599,4 +619,14 @@ func bakeOneChild(def, out string) int {
 	}
 	r.Atlases, r.Palettes, r.Stops = baked.Atlases, len(a.Palettes), baked.Stops
 	return 0
+}
+
+// TestChildStartsNoChild: a child of these tests that tries to start a child of its own is refused before it starts
+// one (childCmd), whatever work it was given.
+func TestChildStartsNoChild(t *testing.T) {
+	out, err := childCmd("^$", "VG_CHILD_TRIES_CHILD=1").CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "may not start a child of its own") {
+		t.Fatalf("the child started a child of its own, or failed otherwise (%v):\n%s", err, tail(string(out), 10))
+	}
+	t.Logf("refused: %s", strings.SplitN(strings.TrimSpace(string(out)), "\n", 2)[0])
 }

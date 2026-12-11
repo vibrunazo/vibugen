@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -30,15 +31,40 @@ var (
 	opsErr error
 )
 
+// testChild is the variable every child of this package's tests carries (childCmd). A child runs the one piece of
+// work its other variables name and nothing else, and refuses to start a child of its own: no test can make children
+// recurse (TestChildStartsNoChild). The kit's own test is the one child that runs a test, which starts Godot, not a
+// child of this binary.
+const testChild = "VG_TEST_CHILD"
+
+// childCmd is this test binary as a child, running the tests run names (a -test.run pattern, "^$" for none) with env
+// added to its environment. A child that calls it panics: a child of the tests starts no child.
+func childCmd(run string, env ...string) *exec.Cmd {
+	if os.Getenv(testChild) != "" {
+		panic("a child of the backend's tests may not start a child of its own: " + strings.Join(env, " "))
+	}
+	cmd := exec.Command(os.Args[0], "-test.run="+run)
+	cmd.Env = append(append(os.Environ(), testChild+"=1"), env...)
+	return cmd
+}
+
 func TestMain(m *testing.M) {
-	if def := os.Getenv("VG_EXPRS_CHILD"); def != "" { // a child of TestExprsFourWay
-		os.Exit(exprsChild(def, os.Getenv("VG_EXPRS_OUT")))
-	}
-	if def := os.Getenv("VG_ASSETS_CHILD"); def != "" { // a child of TestBakeBenchmarkChars' bakeOneChild
-		os.Exit(assetsChild(def, os.Getenv("VG_ASSETS_OUT")))
-	}
-	if def := os.Getenv("VG_BAKE_ONE"); def != "" { // a child of TestBakeBenchmarkChars
-		os.Exit(bakeOneChild(def, os.Getenv("VG_BAKE_OUT")))
+	if os.Getenv(testChild) != "" {
+		switch {
+		case os.Getenv("VG_EXPRS_CHILD") != "": // a compile, for compileChild
+			os.Exit(exprsChild(os.Getenv("VG_EXPRS_CHILD"), os.Getenv("VG_EXPRS_OUT")))
+		case os.Getenv("VG_BAKE_ONE") != "": // a benchmark character's bake, for TestBakeBenchmarkChars
+			os.Exit(bakeOneChild(os.Getenv("VG_BAKE_ONE"), os.Getenv("VG_BAKE_OUT")))
+		case os.Getenv("VG_ASSETS_CHILD") != "": // the cut's -assets writer, for TestBakeBenchmarkChars
+			os.Exit(assetsChild(os.Getenv("VG_ASSETS_CHILD"), os.Getenv("VG_ASSETS_OUT")))
+		case os.Getenv("VG_CHILD_TRIES_CHILD") != "": // TestChildStartsNoChild's child: it tries to start one
+			_ = childCmd("^$").Run()
+			os.Exit(0)
+		case os.Getenv("VG_KIT_CHILD") != "": // TestKitCallerKilled's child runs that test, below
+		default:
+			fmt.Fprintln(os.Stderr, "a child of the backend's tests with no work named")
+			os.Exit(2)
+		}
 	}
 	opsIR, opsBC, _, opsErr = compile(filepath.Join("..", "..", "tests", "synthetic-fixtures", "ops", "ops.def"))
 	if opsErr == nil {
