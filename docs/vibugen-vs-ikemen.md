@@ -112,11 +112,16 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   none by more; its one-pass blends and its other two-pass frames are exact. Under Forward+ (Vulkan 1.4, the same GPU)
   every pixel is exact. Godot's blends alone, flat colours over the fill against the GL formulas: Compatibility 35 of
   168 cases by 1, Forward+ 0 [run].
-- **Why not match it, or what to decide:** the difference is in Godot's own drawing, not in a ported function: the
-  passes, blends and alphas are IKEMEN GO's to the bit (the blend cases). A real character reaches it: any AddAlpha or
-  Add1 frame. The choice is the orchestrator's, the owner's if doubtful: accept one level in blended pixels under
-  Compatibility (probe 32's tolerance), or make Forward+ the reference renderer for the golden images. Measured on one
-  machine only.
+- **Why not match it:** the difference is in Godot's own drawing, not in a ported function: the passes, blends and
+  alphas are IKEMEN GO's to the bit (the blend cases). Flat colours, one variable at a time [run]: a half-float 2D
+  target (`rendering/viewport/hdr_2d`) makes it worse (1 off in most cases), premultiplying in the shader
+  (`blend_premul_alpha`) does no better, and Godot's ANGLE driver on Direct3D 11 is still 1 off in 26 of 168 cases;
+  the squares are uniform, so nothing dithers; and no wider target, rounded at the end, gives Compatibility's values.
+  So it is not a project setting among these, nor the GL driver: it stays as Godot's Compatibility renderer draws, with
+  no workaround. A real character reaches it (any AddAlpha or Add1 frame), and web exports run Compatibility.
+  Decided (the orchestrator, 2026-12-11): both renderers stay in the golden test, each against IKEMEN GO's shot and its
+  own measured bar: Compatibility at most one level in blended pixels and none elsewhere, Forward+ exact. Measured on
+  one machine only.
 
 ## Command keys beyond MUGEN's
 

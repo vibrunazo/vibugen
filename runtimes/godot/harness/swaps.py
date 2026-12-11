@@ -282,18 +282,25 @@ def main():
         return src
 
     def failing(slot):
-        """The checks the unaltered binary fails on the slot's fresh runtime copy: none, or the slot is not sound."""
+        """The checks the unaltered binary does not pass on the slot's fresh runtime copy, each with its verdict:
+        none, or the slot is not sound."""
         fresh_rt(slot)
-        return [name for name, pattern in checks if check(slot, base, pattern)[0] != 'pass']  # an error included
+        return [(name, v) for name, pattern in checks for v in [check(slot, base, pattern)[0]] if v != 'pass']
 
     slots = [os.path.join(work, f'w{k}') for k in range(jobs())]
     for slot in slots:
         copy_compiler(slot)
     build(os.path.join(slots[0], 'compiler'), base)  # from a copy, as each Go swap's binary is
+    no_golden = False
     with concurrent.futures.ThreadPoolExecutor(len(slots)) as pool:
         for slot, failed in zip(slots, pool.map(failing, slots)):
-            if failed:
-                sys.exit(f'the unaltered code fails {", ".join(failed)} in {slot}')
+            if failed == [('golden', 'error')]:  # no display or GPU renderer here: the golden image cannot run
+                no_golden = True
+            elif failed:
+                sys.exit(f'the unaltered code fails {", ".join(n for n, _ in failed)} in {slot}')
+    if no_golden:
+        checks[:] = [c for c in checks if c[0] != 'golden']
+        say('the golden image cannot run here (no display or GPU renderer): what only it can fail is not judged')
 
     def one(slot, swap):
         form, path, label, pairs = swap
@@ -319,6 +326,8 @@ def main():
             by, first = caught_by(slot, binary)
         if by is None:
             by = 'error: the harness failed twice'
+        if by == 'nothing' and no_golden:
+            by = 'error: not judged, only the golden image could fail it, and it needs a display and a GPU'
         say(f'{form}: {label}: {by}')
         return by, first
 
@@ -341,7 +350,8 @@ def main():
         print('  ' + m)
     errors = [f'{form}: {label}' for (form, _, label, _), (by, _) in zip(all_swaps, results) if by.startswith('error')]
     if errors:
-        sys.exit(f'{len(errors)} swaps not judged, the harness failed twice on each: ' + '; '.join(errors))
+        sys.exit(f'{len(errors)} swaps not judged (the harness failed twice, or only the golden image, which cannot run '
+                 f'here, could fail them): ' + '; '.join(errors))
     leftovers(work)
 
 

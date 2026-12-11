@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Probe 32's comparisons (p32-golden.md), written for vibugen.
 
-    p32-check.py <expected folder> <expected name> <got folder> <got name> <regions folder> <ticks> [--diff <folder>]
+    p32-check.py <expected folder> <expected name> <got folder> <got name> <regions folder> <ticks> [--exact]
+        [--diff <folder>]
 
 For each tick N, compares <got folder>/<got name with N> with <expected folder>/<expected name with N> (in each name,
 {N} is the tick and {N1} the tick + 1, the shot asked for to show tick N), both cropped to the fight area if they are
@@ -10,7 +11,8 @@ only opaque draws wrote (1), pixels a blended draw wrote (2). It prints, per tic
 by 0, by 1 and by more in their largest channel, the largest difference, and how many distinct colour pairs
 (expected, got) the region holds and how many of those differ (a sprite pixel is a 3x3 block, and the art has few
 colours, so many pixels are few values), and fails when a region goes past the
-tolerance: 0 for the fill and opaque pixels, 1 for blended ones. --diff writes a difference image of each tick that
+tolerance: 0 for the fill and opaque pixels, 1 for blended ones; with --exact, 0 for every region (Forward+'s bar).
+--diff writes a difference image of each tick that
 fails, the differing pixels white.
 """
 import os, sys
@@ -32,6 +34,7 @@ def crop(path):
 def main():
     exp_dir, exp_name, got_dir, got_name, reg_dir, ticks = sys.argv[1:7]
     diff_dir = sys.argv[sys.argv.index('--diff') + 1] if '--diff' in sys.argv else None
+    tolerance = {0: 0, 1: 0, 2: 0} if '--exact' in sys.argv else TOLERANCE
     failed = 0
     for n in [int(t) for t in ticks.split(',')]:
         names = {'N': n, 'N1': n + 1}
@@ -45,7 +48,7 @@ def main():
             if not m.any():
                 continue
             dr = d[m]
-            over = int((dr > TOLERANCE[r]).sum())
+            over = int((dr > tolerance[r]).sum())
             bad |= over > 0
             pairs = np.unique(np.concatenate([e[m], g[m]], axis=1), axis=0)
             differing = int((np.abs(pairs[:, :3] - pairs[:, 3:]).max(axis=1) > 0).sum())

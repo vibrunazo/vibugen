@@ -137,7 +137,9 @@ to 10. The off-by-1 pixels are 3 of tick 165's 10 pairs and 7 of tick 195's 10.
 The device: Compatibility ran on OpenGL 3.3 itself (NVIDIA 616.92, GeForce RTX 5060 Ti, the GPU IKEMEN GO ran on),
 Forward+ on Vulkan 1.4 on the same GPU. These numbers are one machine's.
 
-**Forward+ (measured, not judged): exact.** Every pixel of every tick differs by 0, the two-pass modes included, as
+**Forward+: exact.** Measured first, and judged now (the orchestrator's ruling): the test holds Forward+ to 0 in every
+region (`p32-check.py --exact`, which a blended pixel one level off fails) and Compatibility to the tolerance above;
+IKEMEN GO's shot is the reference for both. Every pixel of every tick differs by 0, the two-pass modes included, as
 the flat colours measured before this page predicted (Forward+ 0 of 168, Compatibility 35 of 168 by 1).
 
 The comparison can fail (`runtimes/godot/harness/golden_plants.py`, each plant on a copy of the runtime or the
