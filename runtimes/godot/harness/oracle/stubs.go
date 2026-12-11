@@ -34,6 +34,7 @@ type System struct {
 	xmin, xmax float32
 	gameWidth  int32
 	cfg        struct{ Input struct{ SOCDResolution int } } // each command case sets it, 0 to 4
+	brightness float32                                      // each blend case sets it
 }
 
 var sys System

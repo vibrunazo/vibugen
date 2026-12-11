@@ -1,6 +1,6 @@
 package main
 
-// "Copied verbatim" as a check: each part of ikemen_ops.go, ikemen_char.go and ikemen_cmd.go, the lines between one "// <file> <lines>"
+// "Copied verbatim" as a check: each part of ikemen_ops.go, ikemen_char.go, ikemen_cmd.go and ikemen_blend.go, the lines between one "// <file> <lines>"
 // marker and the next, must be the lines it cites from IKEMEN GO's source at v1.0.0, unchanged. Written for vibugen.
 //
 //	VG_IKEMEN_SRC=<ikemen-go-src/src> go test -run Verbatim -v
@@ -111,7 +111,7 @@ func TestVerbatim(t *testing.T) {
 		skipOrFail(t, fmt.Sprintf("IKEMEN GO's source is not at %s (VG_IKEMEN_SRC)", src))
 	}
 	total := 0
-	for _, f := range []string{"ikemen_ops.go", "ikemen_char.go", "ikemen_cmd.go"} {
+	for _, f := range []string{"ikemen_ops.go", "ikemen_char.go", "ikemen_cmd.go", "ikemen_blend.go"} {
 		ps, err := parts(f)
 		if err != nil {
 			t.Fatal(err)

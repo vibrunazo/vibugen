@@ -24,8 +24,17 @@ import (
 var (
 	opsTrace   = filepath.Join("..", "..", "oracle", "probes", "traces", "p12-ticks139-169.trace")
 	runtimeSrc = runtimeFolder()
-	harnessSrc = filepath.Join("..", "..", "runtimes", "godot", "harness")
+	harnessSrc = harnessFolder()
 )
+
+// harnessFolder is the harness the tests copy from: VG_HARNESS_SRC when set (runtimes/godot/harness/golden_plants.py
+// runs the golden image on a planted copy), else the repository's.
+func harnessFolder() string {
+	if s := os.Getenv("VG_HARNESS_SRC"); s != "" {
+		return s
+	}
+	return filepath.Join("..", "..", "runtimes", "godot", "harness")
+}
 
 // runtimeFolder is the runtime the comparison copies: VG_RUNTIME_SRC when set (runtimes/godot/harness/sweep.py runs
 // the comparison on altered copies), else the repository's.
@@ -49,7 +58,8 @@ func project(t *testing.T, files map[string][]byte) string {
 		t.Fatal(err)
 	}
 	all := map[string][]byte{}
-	for _, name := range []string{"trace_run.gd", "trace_lib.gd", "bench.gd", "cmd_trace.gd"} {
+	for _, name := range []string{"trace_run.gd", "trace_lib.gd", "bench.gd", "cmd_trace.gd", "runner.gd",
+		"blend_adapter.gd"} {
 		b, err := os.ReadFile(filepath.Join(harnessSrc, name))
 		if err != nil {
 			t.Fatal(err)

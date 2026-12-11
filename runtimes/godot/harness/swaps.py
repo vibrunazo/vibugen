@@ -10,10 +10,13 @@ of an ifelse or a cond. The places:
   fallback: compiler/backend-godot/fallback.go (fbOps, fbRanges, ifelse, cond);
   plain+fallback: lower.go's varMaps, godot.go's VarSet and triggers.go's Command, which both forms use; and the
     interpreter's OC_command: the Command trigger negated;
-  all three: commands.go's key codes, in the command data every form reads.
-Each swap must fail a check of behaviour, cheapest first: the trace tests (TestOpsTrace in its three forms,
+  all three: commands.go's key codes, in the command data every form reads;
+  rendering: rendering/blend.gd's passes, their alphas and bounds, which every draw goes through.
+Each swap must fail a check of behaviour, cheapest first (the golden image, which needs a display and a GPU
+renderer, last): the blend cases (TestBlendCases), the trace tests (TestOpsTrace in its three forms,
 TestNonFiniteProbe, TestBlockProbe and TestCommandProbe), then the four-way expression check (TestExprsFourWay,
-without its plants). TestOpsGolden, which compares text, is not run. A swap that no check fails is wiring nothing checks.
+without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
+which compares text, is not run. A swap that no check fails is wiring nothing checks.
 A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
 error, not a catch: the swap runs once more, and one that errs twice is reported as not judged and fails the run. A
 hang the kit's timeout ends is a catch, named with (timeout).
@@ -44,6 +47,7 @@ FALLBACK = 'compiler/backend-godot/fallback.go'
 GODOT_GO = 'compiler/backend-godot/godot.go'
 TRIGGERS = 'compiler/backend-godot/triggers.go'
 COMMANDS = 'compiler/backend-godot/commands.go'
+BLEND = 'runtimes/godot/vibugen_runtime/rendering/blend.gd'
 
 CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
        ('ge', 'le'), ('le', 'ge')]
@@ -157,6 +161,27 @@ def swaps():
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
+    # the blending every draw goes through: rendering/blend.gd, each pass's blend, alpha and bound
+    add('rendering', BLEND, 'sub at full alpha: subtract as add', ('out.append([PASS_SUB, 1.0])', 'out.append([PASS_ADD, 1.0])'))
+    add('rendering', BLEND, 'sub with alpha: subtract as add', ('out.append([PASS_SUB, src])', 'out.append([PASS_ADD, src])'))
+    add('rendering', BLEND, 'opaque: drawn over as added', ('out.append([PASS_MIX, 1.0])', 'out.append([PASS_ADD, 1.0])'))
+    add('rendering', BLEND, 'add at full alpha: added as drawn over', ('\t\tout.append([PASS_ADD, 1.0])', '\t\tout.append([PASS_MIX, 1.0])'))
+    add('rendering', BLEND, 'add with alpha: added as drawn over', ('out.append([PASS_ADD, src])', 'out.append([PASS_MIX, src])'))
+    add('rendering', BLEND, 'sub: the darkening by dst, not 1 - dst', ('\n\t\t\tout.append([PASS_DIM, Support.f32(1.0 - dst)])',
+                                                                    '\n\t\t\tout.append([PASS_DIM, dst])'))
+    add('rendering', BLEND, 'add: the darkening by dst, not 1 - dst', ('\n\t\tout.append([PASS_DIM, Support.f32(1.0 - dst)])',
+                                                                    '\n\t\tout.append([PASS_DIM, dst])'))
+    add('rendering', BLEND, 'src + dst = 255, not 256', ('if sa + da == 256:', 'if sa + da == 255:'))
+    add('rendering', BLEND, 'none\'s dst kept, add\'s dropped', ('if mode == TT_NONE:\n\t\tdst = 0.0', 'if mode == TT_ADD:\n\t\tdst = 0.0'))
+    add('rendering', BLEND, 'a default draw takes none, not its frame\'s mode', ('\t\tmode = cur\n', '\t\tmode = TT_NONE\n'))
+    add('rendering', BLEND, 'src clamped to 256', ('clampi(sa, 0, 255)', 'clampi(sa, 0, 256)'))
+    # each pass's shader: SHADER_OF, which only the golden image reads
+    mix, addsh, sub = ('preload("res://vibugen_runtime/rendering/palette_palfx_%s.gdshader")' % m for m in ('mix', 'add', 'sub'))
+    add('rendering', BLEND, 'the add pass drawn with the mix shader', (f'PASS_ADD: {addsh}', f'PASS_ADD: {mix}'))
+    add('rendering', BLEND, 'the subtract pass drawn with the add shader', (f'PASS_SUB: {sub}', f'PASS_SUB: {addsh}'))
+    add('rendering', BLEND, 'the darkening pass drawn with the add shader', (f'PASS_DIM: {mix}', f'PASS_DIM: {addsh}'))
+    add('rendering', BLEND, 'the opaque pass drawn with the add shader', (f'PASS_MIX: {mix}', f'PASS_MIX: {addsh}'))
+
     # the command data all three forms read: each key written as its neighbour's code (U as D, B as F, a as N, ...)
     add('all three', COMMANDS, 'command keys: each written as its neighbour', ('\t\tkeyNum[k] = i\n', '\t\tkeyNum[k] = i ^ 1\n'))
     add('plain+fallback', TRIGGERS, 'Command negated', ('fmt.Sprintf("%s.command(%s)", cx.ent, textLit(n.Text[0]))',
@@ -233,8 +258,10 @@ def main():
             next((l.strip() for l in lines if 'FAIL' in l), '')
         return v, first[:140]
 
-    checks = [('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe)$'),
-              ('fourway', '^TestExprsFourWay$/none')]
+    checks = [('blend', '^TestBlendCases$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe)$'),
+              ('fourway', '^TestExprsFourWay$/none'),
+              ('golden', '^TestGoldenImage$/^gl_compatibility$')]
 
     def caught_by(slot, binary):
         """The first check the binary fails, named with (timeout) for a hang; None when one could not run."""

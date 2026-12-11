@@ -445,8 +445,8 @@ func TestBakeImport(t *testing.T) {
 	for _, c := range changed {
 		t.Errorf("the import changed what was written, or added to it: %s", c)
 	}
-	t.Logf("%d files written, %d textures read back, %d sprite sets loaded; the import changed and added nothing",
-		len(files), len(want), len(sets))
+	t.Logf("%d files written, %d textures read back, %d sprite sets loaded; the import changed or added %d",
+		len(files), len(want), len(sets), len(changed))
 	for _, r := range read {
 		t.Errorf("read back: %s", r)
 	}

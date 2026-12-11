@@ -206,8 +206,11 @@ func resUID(res string) int64 {
 // files), so vibugen writes them all, and an import of a generated project adds nothing.
 func uidFile(res string) []byte { return []byte(uidText(resUID(res)) + "\n") }
 
-// needsUID says whether Godot keeps a uid file beside a file of the project: a script or a shader.
-func needsUID(p string) bool { return strings.HasSuffix(p, ".gd") || strings.HasSuffix(p, ".gdshader") }
+// needsUID says whether Godot keeps a uid file beside a file of the project: a script, a shader or a shader include
+// (TestBakeImport found the include's).
+func needsUID(p string) bool {
+	return strings.HasSuffix(p, ".gd") || strings.HasSuffix(p, ".gdshader") || strings.HasSuffix(p, ".gdshaderinc")
+}
 
 // textureImport is the .import file for a PNG at a res:// path, as Godot 4.7.2 writes it with vibugen's settings, so an
 // import leaves it as it is: lossless storage (compress/mode=0), no mipmaps, no colour written into transparent

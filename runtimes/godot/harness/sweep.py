@@ -6,6 +6,9 @@ becomes pass, an if, elif or while condition becomes false, a bool field's defau
 changes, and a return's value changes as its function's type allows (a bool is negated, a number gets 1 added, an
 object becomes null, a bare return becomes pass). Each mutant runs against the checks that cover the runtime, cheapest
 first, and stops at the first that catches it:
+  blend: the harness's blend cases as a test (TestBlendCases), against rendering/blend.gd;
+  golden: probe 32's golden image under the Compatibility renderer (TestGoldenImage), last, for the files of
+    vibugen_runtime/rendering only (it needs a display and a GPU renderer);
   trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms), probe 28 (TestNonFiniteProbe),
     probe 29 (TestBlockProbe) and probe 30 (TestCommandProbe);
   char: the harness's Char cases (run.sh <work> char);
@@ -30,6 +33,7 @@ Slow: up to twenty seconds a mutant. It writes <work>/sweep.md, one row per muta
 caught, and fails if kit.py leftovers then finds a Godot that names the work folder.
 """
 import concurrent.futures
+import site
 import os
 import queue
 import re
@@ -116,11 +120,13 @@ def jobs():
 
 def slot_env(env, slot):
     """env with the slot's own temporary folder (Go's t.TempDir, so each test project) and Godot user folder (Godot
-    writes its log there, by project name, and every test project has the same name)."""
+    writes its log there, by project name, and every test project has the same name). Python's user packages stay
+    where they are (PYTHONUSERBASE): on Windows they sit under APPDATA, and the golden image's scripts need numpy."""
     tmp, data = os.path.join(slot, 'tmp'), os.path.join(slot, 'appdata')
     os.makedirs(tmp, exist_ok=True)
     os.makedirs(data, exist_ok=True)
-    return dict(env, TMP=tmp, TEMP=tmp, TMPDIR=tmp, APPDATA=data, XDG_DATA_HOME=data)
+    return dict(env, TMP=tmp, TEMP=tmp, TMPDIR=tmp, APPDATA=data, XDG_DATA_HOME=data,
+                PYTHONUSERBASE=env.get('PYTHONUSERBASE') or site.getuserbase())
 
 
 def in_slots(work, items, n, do):
@@ -214,7 +220,8 @@ def main():
                         tenv)
         return verdict(code, out)
 
-    checks = [('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe)$')),
+    checks = [('blend', lambda s: test_caught(s, '^TestBlendCases$')),
+              ('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe)$')),
               ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cmd', lambda s: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
               ('fourway', lambda s: test_caught(s, '^TestExprsFourWay$/none')),
@@ -226,6 +233,8 @@ def main():
         files run the command cases first: nothing else loads them."""
         caught = []
         order = sorted(checks, key=lambda c: c[0] != 'cmd') if '/input/' in path else checks
+        if '/rendering/' in path:  # the drawing's own files: the golden image last, as it costs most
+            order = order + [('golden', lambda s: test_caught(s, '^TestGoldenImage$/^gl_compatibility$'))]
         for name, c in order:
             v = c(slot)
             if v == 'error':
