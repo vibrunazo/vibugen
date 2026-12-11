@@ -184,4 +184,6 @@ probe 29 among the sweep's and the swap check's trace tests": 147 swaps (interpr
 failed, the sense of the interpreter's 32-bit `OC_jz`: in a CNS state `&&` and `||` compile to `bland` and `blor`, with no
 jump, and only a trigger line or a `cond` branch longer than 254 bytes gets a 32-bit jump. `vgexpr` has both. Two jumps
 cannot be reached from a CNS file and stay unchecked: a 32-bit `OC_jnz`, which only ZSS emits, and `OC_jmp8` to the end,
-which IKEMEN GO's compiler emits only as a trigger's last opcode, where jumping and not jumping are the same.
+which IKEMEN GO's compiler emits only as a trigger's last opcode, where jumping and not jumping are the same. The
+Command trigger's negation joined with probe 30, the trace tests now including `TestCommandProbe`: in both generated
+forms (`triggers.go`) and in the interpreter (`OC_command`), each fails the trace tests, 161 swaps in all.

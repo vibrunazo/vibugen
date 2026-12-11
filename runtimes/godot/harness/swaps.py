@@ -8,10 +8,11 @@ of an ifelse or a cond. The places:
   plain: compiler/backend-godot/lower.go (gdOps, rangeOps, the logical and unary writers, ifelse, cond) and
     triggers.go's mathFn (the math functions);
   fallback: compiler/backend-godot/fallback.go (fbOps, fbRanges, ifelse, cond);
-  plain+fallback: lower.go's varMaps and godot.go's VarSet, which both forms use.
+  plain+fallback: lower.go's varMaps, godot.go's VarSet and triggers.go's Command, which both forms use; and the
+    interpreter's OC_command: the Command trigger negated.
 Each swap must fail a check of behaviour, cheapest first: the trace tests (TestOpsTrace in its three forms,
-TestNonFiniteProbe and TestBlockProbe), then the four-way expression check (TestExprsFourWay, without its plants). TestOpsGolden, which
-compares text, is not run. A swap that no check fails is wiring nothing checks.
+TestNonFiniteProbe, TestBlockProbe and TestCommandProbe), then the four-way expression check (TestExprsFourWay,
+without its plants). TestOpsGolden, which compares text, is not run. A swap that no check fails is wiring nothing checks.
 A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
 error, not a catch: the swap runs once more, and one that errs twice is reported as not judged and fails the run. A
 hang the kit's timeout ends is a catch, named with (timeout).
@@ -83,6 +84,8 @@ def swaps():
     for a, b in CMP + ARITH + BITS + LOGIC:
         add('interpreter', EXP, f'OC {a} calls {b}', (f'Value.{a}(top(), v2)', f'Value.{b}(top(), v2)'))
     add('interpreter', EXP, 'OC pow calls mul', ('Value.pow_(top(), v2, old_pow)', 'Value.mul(top(), v2)'))
+    add('interpreter', EXP, 'OC command negated', ('push_b(c.command(oc.state_owner.pool[be.decode_s32(i)]))',
+                                                   'push_b(not c.command(oc.state_owner.pool[be.decode_s32(i)]))'))
     for a, b in UNARY:
         add('interpreter', EXP, f'OC {a} calls {b}', (f'Value.{a}(top())', f'Value.{b}(top())'))
     for form in RANGES:
@@ -152,6 +155,8 @@ def swaps():
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
+    add('plain+fallback', TRIGGERS, 'Command negated', ('fmt.Sprintf("%s.command(%s)", cx.ent, textLit(n.Text[0]))',
+                                                       'fmt.Sprintf("not %s.command(%s)", cx.ent, textLit(n.Text[0]))'))
 
     # the fallback form: fallback.go
     for a, b in CMP + ARITH + BITS + LOGIC + UNARY:
@@ -224,7 +229,8 @@ def main():
             next((l.strip() for l in lines if 'FAIL' in l), '')
         return v, first[:140]
 
-    checks = [('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe)$'), ('fourway', '^TestExprsFourWay$/none')]
+    checks = [('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe)$'),
+              ('fourway', '^TestExprsFourWay$/none')]
 
     def caught_by(slot, binary):
         """The first check the binary fails, named with (timeout) for a hang; None when one could not run."""
