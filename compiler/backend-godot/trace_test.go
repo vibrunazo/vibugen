@@ -36,7 +36,7 @@ func runtimeFolder() string {
 
 const seedTick, lastTick = 139, 169
 
-// project assembles a fresh Godot project holding the runtime, files and the harness's trace runner.
+// project assembles a fresh Godot project holding the runtime, files, and the harness's trace runner and bench.
 func project(t *testing.T, files map[string][]byte) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -46,11 +46,14 @@ func project(t *testing.T, files map[string][]byte) string {
 	if _, err := CopyRuntime(runtimeSrc, filepath.Join(dir, "vibugen_runtime")); err != nil {
 		t.Fatal(err)
 	}
-	b, err := os.ReadFile(filepath.Join(harnessSrc, "trace_run.gd"))
-	if err != nil {
-		t.Fatal(err)
+	all := map[string][]byte{}
+	for _, name := range []string{"trace_run.gd", "trace_lib.gd", "bench.gd"} {
+		b, err := os.ReadFile(filepath.Join(harnessSrc, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		all["harness/"+name] = b
 	}
-	all := map[string][]byte{"harness/trace_run.gd": b}
 	for p, b := range files {
 		all[p] = b
 	}
@@ -308,8 +311,15 @@ func (c comparison) String() string {
 // the interpreter leaves out what the generated forms leave out.
 func vmBytes(t *testing.T, skip map[string]string) []byte {
 	t.Helper()
+	return withoutControllers(t, opsBC, skip)
+}
+
+// withoutControllers gives compiled bytes (cns.Result.Bytecode's JSON) without the controllers skip names by
+// "file:line"; every one it names must be found.
+func withoutControllers(t *testing.T, bc []byte, skip map[string]string) []byte {
+	t.Helper()
 	var ch map[string]any
-	if err := json.Unmarshal(opsBC, &ch); err != nil {
+	if err := json.Unmarshal(bc, &ch); err != nil {
 		t.Fatal(err)
 	}
 	left := 0
@@ -327,7 +337,7 @@ func vmBytes(t *testing.T, skip map[string]string) []byte {
 		st["controllers"] = keep
 	}
 	if left != len(skip) {
-		t.Fatalf("%d of the %d skipped controllers found in the compiled bytes", left, len(skip))
+		t.Fatalf("%d of the %d controllers to leave out found in the compiled bytes", left, len(skip))
 	}
 	b, err := json.Marshal(ch)
 	if err != nil {
@@ -444,6 +454,20 @@ func TestOpsTracePlants(t *testing.T) {
 			"Exp.old_pow = not state[\"old_pow\"]", false},
 	}
 	oracle := readOracle(t, opsTrace)
+	// unplanted first, in both kinds of project: a catch counts only if the same run passes without the plant (a
+	// harness that does not parse would fail every plant)
+	for _, vm := range []bool{false, true} {
+		files, opts := out.Files, []string(nil)
+		if vm {
+			files = map[string][]byte{"chars/ops/constants.gd": out.Files["chars/ops/constants.gd"],
+				"chars/ops/bytecode.json": vmBytes(t, opsSkip(t, ch))}
+			opts = []string{"vm"}
+		}
+		got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", opts...)
+		if c := compareTrace(oracle, got, opsLeftOutIndices()); len(c.diffs) > 0 || c.stop != "" || scriptError {
+			t.Fatalf("unplanted (vm %v), the comparison fails: %s\n%s", vm, c, tail(log, 20))
+		}
+	}
 	for _, p := range plants {
 		t.Run(p.name, func(t *testing.T) {
 			vm := strings.HasPrefix(p.file, "vibugen_runtime/vm/")

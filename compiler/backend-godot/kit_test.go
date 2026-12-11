@@ -67,10 +67,16 @@ func python(t *testing.T) string {
 // scanned stays so.
 func runGodot(t *testing.T, dir, script string, timeout time.Duration, args ...string) (string, int) {
 	t.Helper()
+	return runGodotWith(t, dir, script, timeout, nil, args...)
+}
+
+// runGodotWith is runGodot with more of the kit's own flags, such as --fps 0 for a timing run.
+func runGodotWith(t *testing.T, dir, script string, timeout time.Duration, kitFlags []string, args ...string) (string, int) {
+	t.Helper()
 	needGodot(t)
-	cmd := exec.Command(python(t), append(append([]string{kitPy, "scratch", script, "--project", dir, "--config",
-		kitConfig, "--no-import", "--strict", "--follow-parent", "--timeout", strconv.Itoa(int(timeout.Seconds())), "--"},
-		args...), "vg-project="+dir)...)
+	flags := append([]string{kitPy, "scratch", script, "--project", dir, "--config", kitConfig, "--no-import", "--strict",
+		"--follow-parent", "--timeout", strconv.Itoa(int(timeout.Seconds()))}, kitFlags...)
+	cmd := exec.Command(python(t), append(append(append(flags, "--"), args...), "vg-project="+dir)...)
 	out, err := cmd.CombinedOutput()
 	code := 0
 	var exit *exec.ExitError
