@@ -90,6 +90,21 @@ Generated code stays unless it misses the budget and the interpreter meets it (p
 
 ## Timings
 
+### How the exported builds are timed (written before their timing)
+
+A project made for the bench holds every state and form at once (`chars/<state>_<form>`, its main scene
+`harness/bench_main.tscn`, which runs `TraceLib.bench` as `bench.gd` does), exported through the kit
+(`kit.py export`) as a desktop release, a desktop debug and a web build (`TestExportBench`, under
+`VG_BENCH_EXPORT=1`). A release build checks no GDScript at run time and reports no script error, so the work it
+does is checked by hashes: the editor build runs each state, form and count once and gives the hashes of the traced
+ticks (equal to the probes' traces in the editor build's own runs above), of the state after the warm ticks, and of
+the end state. The debug export runs each once under `--strict` and must exit 0 with those hashes. The release export
+(`kit.py run-export`) is then timed as the editor build was: five rounds, the same counts of timed ticks (so that the
+hashes can be compared; its runs are shorter where it is faster), interleaved, every run with the editor build's
+hashes, each started only once `kit.py leftovers` finds no headless Godot and, with `--exe`, no bench game on the
+machine. The web build is timed in the built-in browser pane, from a driver page that runs each run in a fresh frame
+of the export and collects its line; its hashes must be the editor build's too.
+
 ### The editor build, 2026-12-11
 
 `Godot_v4.7.2-stable_win64.exe`, the editor build the kit runs, not the release template a game ships with, so
