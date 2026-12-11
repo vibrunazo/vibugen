@@ -1,11 +1,14 @@
-## Captures any 3D scene for `kit.py capture scene`: one screenshot, every
-## preset angle, a contact sheet of frames over time, or (with Godot's
-## --write-movie) a video. Run by kit.py with user arguments after `--`.
+## Captures any 3D scene for `kit.py capture scene`: one screenshot, several
+## screenshots at given times (--at=S and --output=PATH repeated, paired in
+## order), every preset angle, a contact sheet of frames over time, or (with
+## Godot's --write-movie) a video. Run by kit.py with user arguments after `--`.
 ##
 ## The camera is a preset framing the scene's visual bounds, a custom position,
 ## or the scene's own current camera (--scene-camera). Game time advances a
 ## fixed step per frame (kit.py runs it with --fixed-fps or --write-movie), so
-## --at and sheet times are exact game seconds.
+## --at and sheet times are game seconds, summed step by step: a screenshot is
+## the first frame whose summed time reaches its --at, whether it is the run's
+## only one or not.
 ##
 ## Projects hide HUDs and fades with capture.hide_paths (node paths such as
 ## /root/UI) or by adding nodes to the "capture_hidden" group. Presets frame the
@@ -24,12 +27,20 @@ const PRESETS: Array[String] = ["isometric", "top_down", "front", "side", "overv
 const SCENE_ARGS: String = "--scene-args"
 
 var _options: Dictionary = {
-	"scene": "", "preset": "isometric", "at": 0.25, "sheet": 0, "duration": 3.0,
-	"output": "", "output_dir": "movies", "cam_fov": 50.0, "cam_dist": 1.0, "cam_height": 0.0,
+	"scene": "", "preset": "isometric", "sheet": 0, "duration": 3.0,
+	"output_dir": "movies", "cam_fov": 50.0, "cam_dist": 1.0, "cam_height": 0.0,
 	"cam_size": 30.0, "target_node": "", "video": false, "hide_ui": false, "freeze": false,
 	"scene_camera": false, "ortho": false, "debug_collisions": false,
 }
 var _hide_paths: Array[String] = []
+## Game seconds of each screenshot (--at, repeatable; 0.25 when none is given).
+var _shot_times: Array[float] = []
+## Explicit output paths (--output, repeatable), paired in order with _shot_times.
+var _outputs: Array[String] = []
+## Screenshots still to take, earliest first: {"at": float, "path": String}.
+var _shots: Array[Dictionary] = []
+## Paths of screenshots that could not be saved.
+var _unsaved: Array[String] = []
 var _custom_pos: Variant = null
 var _custom_target: Variant = null
 var _scene: Node = null
@@ -41,6 +52,8 @@ var _elapsed: float = 0.0
 var _sheet_frames: Array[Image] = []
 var _preset_index: int = 0
 var _done: bool = false
+## How many screenshots the run takes.
+var _planned: int = 0
 
 
 func _ready() -> void:
@@ -67,13 +80,52 @@ func _process(delta: float) -> void:
 		_step_sheet()
 	elif _options["preset"] == "all" and not _options["scene_camera"]:
 		_step_all_presets()
-	elif _frame >= SETTLE_FRAMES and _elapsed >= float(_options["at"]):
-		_save(_output_path(_options["preset"] if not _options["scene_camera"] else "scene"))
-		_finish_when(true, "Screenshot captured at %.2f s" % _elapsed)
+	elif _frame >= SETTLE_FRAMES:
+		_step_shots()
 
 
 func _physics_process(_delta: float) -> void:
 	_hide_ui()
+
+
+## Saves every screenshot whose time has come (one readback serves those due
+## on the same frame) and quits once all are taken, with 1 when any could not
+## be saved.
+func _step_shots() -> void:
+	if _planned == 0:
+		_plan_shots()
+	var image: Image = null
+	while not _shots.is_empty() and _elapsed >= float(_shots[0]["at"]):
+		var shot: Dictionary = _shots.pop_front()
+		if image == null:
+			image = CaptureImage.grab(get_viewport())
+		# save() shrinks the image it is given: each shot gets its own copy.
+		var copy: Image = image.duplicate() as Image if image != null else null
+		if CaptureImage.save(copy, shot["path"], "SceneCapturer"):
+			print("[SceneCapturer] Screenshot captured at %.2f s (frame %d)." % [_elapsed, _frame])
+		else:
+			_unsaved.append(shot["path"])
+	if _shots.is_empty() and not _done:
+		if _unsaved.is_empty():
+			_finish_when(true, "%d screenshot(s) taken" % _planned)
+		else:
+			printerr("[SceneCapturer] ERROR: %d screenshot(s) not written: %s" % [_unsaved.size(), ", ".join(_unsaved)])
+			_finish_when(true, "Screenshots incomplete", 1)
+
+
+## Pairs each --at with its --output (kit.py gives one per --at when there
+## are several) once the camera is known: without --output, the default name
+## follows the view, and a missing scene camera falls back to the preset.
+func _plan_shots() -> void:
+	var times: Array[float] = _shot_times.duplicate()
+	if times.is_empty():
+		times.append(0.25)
+	var view: String = String(_options["preset"]) if not _options["scene_camera"] else "scene"
+	for index: int in times.size():
+		var path: String = _outputs[index] if index < _outputs.size() else _output_path(view)
+		_shots.append({"at": times[index], "path": path})
+	_shots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
+	_planned = _shots.size()
 
 
 func _step_sheet() -> void:
@@ -99,11 +151,11 @@ func _step_all_presets() -> void:
 		_preset_index += 1
 
 
-func _finish_when(condition: bool, message: String) -> void:
+func _finish_when(condition: bool, message: String, code: int = 0) -> void:
 	if condition and not _done:
 		_done = true
 		print("[SceneCapturer] %s." % message)
-		get_tree().quit(0)
+		get_tree().quit(code)
 
 
 func _parse_arguments() -> void:
@@ -123,11 +175,15 @@ func _parse_arguments() -> void:
 				_custom_pos = _parse_vector(value)
 			"cam_target":
 				_custom_target = _parse_vector(value)
-			"at", "duration", "cam_fov", "cam_dist", "cam_height", "cam_size":
+			"at":
+				_shot_times.append(value.to_float())
+			"output":
+				_outputs.append(value.strip_edges())
+			"duration", "cam_fov", "cam_dist", "cam_height", "cam_size":
 				_options[key] = value.to_float()
 			"sheet":
 				_options[key] = value.to_int()
-			"scene", "preset", "output", "output_dir", "target_node":
+			"scene", "preset", "output_dir", "target_node":
 				_options[key] = value.strip_edges()
 	var scene_path: String = _options["scene"]
 	if not scene_path.begins_with("res://") and not scene_path.begins_with("uid://"):
@@ -248,10 +304,10 @@ func _hide_ui() -> void:
 			node.set("visible", false)
 
 
+## The default path for suffix, or the first --output for a sheet.
 func _output_path(suffix: String) -> String:
-	var explicit: String = _options["output"]
-	if not explicit.is_empty() and _options["preset"] != "all":
-		return explicit
+	if suffix == "sheet" and not _outputs.is_empty():
+		return _outputs[0]
 	var scene_name: String = String(_options["scene"]).get_file().get_basename()
 	return "%s/%s_%s.png" % [_options["output_dir"], scene_name, suffix]
 
