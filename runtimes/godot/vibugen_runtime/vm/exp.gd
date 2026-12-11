@@ -253,8 +253,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 			Op.OC_command:
 				# OC_command (bytecode.go 2194-2213): the name, from the string pool of the state's owner, which is the
 				# entity's own (Entity.command stops in another's)
-				if c.commands == null: # IKEMEN GO's c.cmd == nil: false
-					push_b(false)
+				if c.commands == null:
+					push_b(false) # IKEMEN GO's c.cmd == nil
 				elif c != oc:
 					Unported.stop("the trigger Command under a redirect")
 					return undefined()

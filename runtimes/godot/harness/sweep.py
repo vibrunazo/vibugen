@@ -19,7 +19,8 @@ hang the kit's timeout ends is a catch, named with (timeout).
 
     python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>]
 
---only sweeps the files whose path holds the text, given more than once for several. --jobs runs n mutants at once,
+--only sweeps the files whose path holds the text, given more than once for several; <text>:<first>-<last> sweeps
+only those lines of them. --jobs runs n mutants at once,
 each in a slot folder of its own (<work>/w0, w1, ...): its runtime copy, its results, its temporary folder and its
 Godot user folder. The table is the same for any n.
 
@@ -249,8 +250,18 @@ def main():
         if any(c is None or c for c in pool.map(baseline, [os.path.join(work, f'w{k}') for k in range(jobs())])):
             sys.exit('the unaltered runtime does not pass every check')
     only = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--only']
-    todo = [(f, n, old, new) for f in FILES if not only or any(o in f for o in only)
-            for n, old, new in mutants(os.path.join(GODOT_ROOT, f))]
+
+    def wanted(f, n):
+        for o in only:
+            text, _, lines = o.partition(':')
+            if text in f:
+                if not lines:
+                    return True
+                first, _, last = lines.partition('-')
+                if int(first) <= n <= int(last or first):
+                    return True
+        return not only
+    todo = [(f, n, old, new) for f in FILES for n, old, new in mutants(os.path.join(GODOT_ROOT, f)) if wanted(f, n)]
 
     def one(slot, m):
         f, n, old, new = m
