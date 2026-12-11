@@ -40,8 +40,19 @@ Generated code stays unless it misses the budget and the interpreter meets it (p
   ops and for vgblock): the tick's own cost, which the per-controller figures subtract.
 - **How.** A bench script runs the traced ticks 140 to 169 (each run's are compared with probe 12's or probe 29's
   trace, so the forms are known to do the checked work), then 300 warm ticks, which are discarded, then K timed ticks
-  with the wall clock read around them. K is 2,000 and 6,000; each must give the same time a tick within 15%, or the
-  timing is void (set-up on the clock, or work that is not steady). Every form of a state must end in the same state
+  with the wall clock read around them. K is set for each state and form so that its timed ticks last about 2 s and
+  about 6 s: the two must give the same time a tick within 15%, or the timing is void (set-up on the clock, work that
+  is not steady, or a run too short to stand above the machine's noise). A first run with K = 2,000 and 6,000 for
+  every state showed the last: ops's figures agreed, but vgblock's and the baselines', whose ticks take 12 to 20 µs,
+  so that 2,000 of them last 30 ms, were 21 to 31% apart, though their minima agreed; that run is void for them. The
+  K below come from that run's medians, on the editor build:
+
+  | State | Plain | Fallback | Interpreter |
+  |---|---|---|---|
+  | ops | 4,000 and 12,000 | 600 and 1,800 | 120 and 360 |
+  | vgblock | 100,000 and 300,000 | 20,000 and 60,000 | 3,000 and 9,000 |
+  | ops, baseline | 120,000 and 360,000 | 70,000 and 210,000 | 24,000 and 72,000 |
+  | vgblock, baseline | 120,000 and 360,000 | 70,000 and 210,000 | 24,000 and 72,000 | Every form of a state must end in the same state
   after the timed ticks (the plain and fallback forms of vgblock with each other). R = 5 rounds, each running every
   state and form once for each K, in turn, so drift on the machine falls on all of them; each run is a fresh Godot
   process started through the owner's kit (`kit.py scratch --fps 0`). The page gives the minimum, median and maximum
