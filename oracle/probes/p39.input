@@ -1,0 +1,8 @@
+# Probe 39 (p39-phys.md): P1 walks right past P2 and turns, walks back, stops, crouches, jumps and air-jumps.
+seed 12345
+pmtime 0
+frames 420
+150-229 p1 R   # right: forward, then back once P1 has turned
+250-269 p1 D   # down: crouch
+290 p1 U       # up: a jump
+298 p1 U       # up again, in the air: the air jump

@@ -1,0 +1,40 @@
+; vgphys's actions, all blank (sprite -1,-1), with no collision boxes. Times are in ticks.
+; standing
+[Begin Action 0]
+-1,-1, 0,0, -1
+
+; turning standing
+[Begin Action 5]
+-1,-1, 0,0, 1
+
+; turning crouching
+[Begin Action 6]
+-1,-1, 0,0, 1
+
+; stand to crouch
+[Begin Action 10]
+-1,-1, 0,0, 2
+
+; crouching
+[Begin Action 11]
+-1,-1, 0,0, -1
+
+; crouch to stand
+[Begin Action 12]
+-1,-1, 0,0, 2
+
+; walking
+[Begin Action 20]
+-1,-1, 0,0, -1
+
+; jump start
+[Begin Action 40]
+-1,-1, 0,0, 3
+
+; in the air
+[Begin Action 41]
+-1,-1, 0,0, -1
+
+; landing
+[Begin Action 47]
+-1,-1, 0,0, 2

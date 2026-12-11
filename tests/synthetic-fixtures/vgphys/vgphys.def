@@ -1,0 +1,16 @@
+; A synthetic fixture character for the oracle (Milestone 1b step 3, probe 39: oracle/probes/p39-phys.md), written
+; for vibugen. It walks, turns, crouches, jumps and lands through the engine's own keys and physics, in states of its
+; own numbered as the common states the keys go to. No sprites: every element names sprite -1,-1, and no element has
+; a collision box, so the two players walk through each other and nothing pushes them.
+[Info]
+name = "vgphys"
+displayname = "vgphys"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgphys.cmd
+cns = vgphys.cns
+st = vgphys.cns
+stcommon = common1.cns
+anim = vgphys.air

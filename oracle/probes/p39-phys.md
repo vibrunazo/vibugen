@@ -1,0 +1,175 @@
+# Probe 39: the movement mechanics, in IKEMEN GO and in the runtime's three forms
+
+Milestone 1b step 3, reordered (the turn and P2 moved in from step 5). No traced fixture so far gives a player control,
+lets the engine's own keys change its state, or moves it under physics S, C or A: the runtime stops by name on each
+(`actionRun`'s guard flag and keys, `commandUpdate`'s automatic turn, `posUpdate`'s physics). This probe makes them
+happen and records what IKEMEN GO does, in two parts, each one commit:
+- **Part 1, the movement mechanics.** The automatic turn and P2 (`CharList.enemyNear` through one candidates
+  function, `Char.p2`, `rdDistX`, `shouldFaceP2`, `autoTurn`, and the turn in `changeStateEx`); the guard flag; the
+  hard-coded keys (`actionPrepare`); `posUpdate`'s physics S, C and A and the landing into state 52; and PosSet, which
+  the landing's state uses.
+- **Part 2 ("3b").** The triggers Pos x and y, Vel y, P2Dist x and y, P2BodyDist x and y, the size constants, StateType,
+  MoveType, Ctrl, PrevStateNo, Power, Facing, ID, GameTime, P2StateType, P2MoveType, P2StateNo and the enemynear
+  redirect; the controllers PosAdd, VelAdd, VelMul, CtrlSet, StateTypeSet, Turn, PowerAdd, PowerSet, Gravity,
+  PosFreeze and SelfState; the Statedef's `poweradd` and `facep2`; ChangeState's and SelfState's `ctrl`.
+
+Left out, each named: PlayerPush, Width and SprPriority (and the Statedef's `sprpriority`), whose effects show only
+once push, the screen bounds and drawing order are ported (step 6); the Statedef's `juggle`, which only hits read (1c);
+Random, until the generator is checked (plan 1b, ruling 3); the input buffers' reset after the round (`inputWait`, step
+7); the guard start (state 120), which needs an attack in guard distance (1c).
+
+## Set-up
+
+`tests/synthetic-fixtures/vgphys` is a character of vibugen's with no sprite file and no collision box: the two players
+walk through each other, and nothing pushes them. Its constants are vgmove's (walk 2.4 forward and -2.2 back, jump
+-8.4, air jump -8.1 at a height of 35 or more, one air jump, yaccel 0.44, stand friction 0.85, crouch friction 0.82;
+size ground back 15 and front 16, air back and front 12, height 60). Its movement states are its own, minimal,
+numbered as the states the engine's keys and landing go to; they are a fixture's, not a draft of vibugen's common
+states (step 4):
+
+| State | Type, physics | Anim | Ctrl | What its rows do |
+|---|---|---|---|---|
+| 0 | S, S | 0 | 1 | back to anim 0 after a turn (`anim = 5 && animtime = 0`) |
+| 20 | S, S | 20 | 1 | VelSet x walk.fwd while `holdfwd`, walk.back while `holdback`; anim 20 after a turn |
+| 10 | C, C | 10 (2 ticks) | 0 | a slide: VelSet x = 3 at time 0; to 11 at `animtime = 0` |
+| 11 | C, C | 11 | 1 | nothing |
+| 12 | S, S | 12 (2 ticks) | 0 | to 0 at `animtime = 0` |
+| 40 | S, S | 40 (3 ticks) | 0 | at `animtime = 0`: VelSet (0, jump.y), to 50 |
+| 45 | A, A | 41 | 0 | at time 0: VelSet y = -8.1, to 50 |
+| 50 | A, A | 41 | 1 | nothing |
+| 52 | S, S | 47 (2 ticks) | 0 | at time 0: VelSet y = 0, PosSet y = 0; to 0 at `animtime = 0` |
+| 1000 | S, N | 0 | | the set-up: var(0) = 1, to 0 (entered from state -1 at round state 2, once) |
+| 2000 | S, N | 0 | | part 2: one controller at each of its times (below) |
+| 2001 | S, S | 0 | | part 2: `poweradd = 100`, `facep2 = 1`; to 0 with ctrl 1 at time 10 |
+
+Its other actions: 5 and 6 (the turn, 1 tick). State -3 records, each tick from tick 141, `command = "holdfwd"` in
+var(44) and `command = "holdback"` in var(45) (part 1), and part 2's triggers in fvar(20) to fvar(29) and var(30) to
+var(43). State -2 counts the ticks from the set-up in var(1); at var(1) = 220 (tick 360) state -1 sends P1 only into
+state 2000 with ChangeState's `ctrl = 0`.
+
+`p39.input`: P1 holds right (`R`) on ticks 150 to 229, down (`D`) on 250 to 269, and presses up (`U`) on 290 and on 298.
+P2 has no input. The command, from the repository's root (stock: leave out `VG_ENGINE`):
+
+```bash
+VG_CHARS=tests/synthetic-fixtures/vgphys VG_ENGINE=spikes/s2/headless/headless.exe \
+  bash oracle/run.sh <release> <run folder> oracle/probes/p39.input <out folder> \
+  -p1 vgphys/vgphys.def -p2 vgphys/vgphys.def \
+  -vgvars "f20,f21,f22,f23,f24,f25,f26,f27,f28,f29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45"
+```
+
+## Expected, written before the run
+
+Read in IKEMEN GO's source at v1.0.0, `char.go`: `CharList.commandUpdate` 13236-13319, `autoTurn` 6490-6504,
+`updateFBFlip` 6508-6531, `shouldFaceP2` 6534-6559, `p2` 5136-5146, `CharList.enemyNear` 14247-14340, `isEnemyOf`
+5178-, `rdDistX` 9089-9101, `distX` 8977-8995, `bodyDistX` 9021-9050, `bodyDistY` 9052-9071, `sizeToBox` 10185-10200,
+`getClsn` 10211-, the size boxes' reading 4060-4078, `actionPrepare` 11717-11835, `actionRun` 11922-12192 (the guard
+flag 11959-11967, the sizes 12010-12026, the landing 12037-12041), `posUpdate` 9793-9867, `gravity` 9699-9701, the
+frictions 9703-9715, `changeStateEx` 6727-6756, `addX` 7509-7511, `setPower` 8796-8806, `powerAdd` 8809-8816;
+`bytecode.go`: `posAdd.Run` 5822-, `velMul.Run` 5906-, `turn.Run` 9665-9679, `powerSet.Run` 10162-, `posFreeze.Run`
+10271-10287, `stateDef.Run` 4891-4942; `system.go`: `gameTime` 1806-1818, `globalTick` 3180-3191; `input.go`'s
+InputBuffer (counts). The model (`p39-model.py`, beside this page) runs this reading tick by tick, in float32 rounded
+after each operation, and gives every value below.
+
+**Part 1.**
+1. **The set-up (tick 140).** Both players enter state 1000 from state -1 (its Statedef's anim sets the clock), then
+   state 0 at once, with control.
+2. **Walking (150).** The hard-coded walk key (`Fb > 0` with control in a standing state) changes P1 to state 20 in
+   `actionPrepare`; state 20 runs in that tick's turn: VelSet 2.4, the position moves by it, stand friction makes the
+   velocity 2.04. World x on tick 150 + k is -70 + 2.4 (k + 1), in float32.
+3. **The turn (209).** After tick 208 P1 is at x 71.6, past P2 at 70. In tick 209's `commandUpdate`, before its input,
+   P1 (state 20, control) turns: `shouldFaceP2` finds P2, the one enemy, `rdDistX` = 1 x (70 - 71.6) < 0, so
+   `autoTurn` changes its anim to 5 (standing) and flips its facing and its x velocity. `updateFBFlip` then makes back
+   the right key, so the input update reads R as back: **`holdfwd` reads 0 and `holdback` 1 from tick 209** (they read
+   1 and 0 on ticks 150 to 208). P2 turns in the same `commandUpdate`: facing -1, `rdDistX` = -1 x (71.6 - 70) < 0. On
+   tick 209: P1 state 20, anim 5, facing -1, x 73.8 (state 20's VelSet back, -2.2, moved along facing -1), x velocity
+   -1.87; P2 state 0, anim 5, facing 1. On tick 210 each is back on its own anim (P1 20, P2 0): anim 5's one tick is
+   over (`animtime = 0`).
+4. **Walking back and the brake (209 to 233).** Still in state 20 (the walk key holds: `Fb > 0` is false, `Bb > 0`
+   true), P1 moves on at 2.2 a tick, backing away. On 230, nothing held, the brake changes it to state 0, which has no
+   VelSet: stand friction slows it (x velocity -1.5895 on 230, -1.1484 on 232) until it is under 1 in size, where
+   `posUpdate` sets it to 0 (tick 233: the threshold is 1 / `originLs`, `originLs` being the local scale times 320 over
+   the game's width, 320 for this stage's 4:3: read, not run).
+5. **Crouching (250 to 272).** The down key sets x velocity 0 and changes P1 to state 10, whose slide sets 3: crouch
+   friction slows it (2.46 on 250, never set to 0: physics C has no threshold). Anim 10's two ticks over, state 11 on
+   252. On 270, down released, the key changes P1 to state 12, and on 272 to state 0.
+6. **The jump and the air jump (290 to 341).** Up changes P1 to state 40 on 290; on 293 (`animtime = 0`) state 40 sets
+   (0, -8.4) and changes to 50, which runs at once: y -8.4, y velocity -7.96 after gravity. On 298 up is pressed again
+   (`Ub = 1`), with y -37.6, at or above the air jump's height: the air jump key changes P1 to state 45, which sets y
+   velocity -8.1 and changes to 50: y -45.7. On tick 339 y passes the ground (1.04) with the velocity downward: after
+   `posUpdate` the engine changes P1 to state 52, which runs at once (`minus` is 0 there): y 0, y velocity 0. On 341,
+   state 0.
+7. **The guard flag** is set on each tick P1 holds back with control in a standing state (209 to 229); with no enemy
+   attacking, `inguarddist` is false and nothing goes to state 120. Nothing in this trace shows the flag: read only.
+8. **P2 stands** in state 0 throughout, turning once (209).
+
+| Tick | P | State | Type | Anim | Facing | Ctrl | x | y | vel x | vel y | holdfwd | holdback |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 150 | P1 | 20 | S | 20 | 1 | 1 | -67.5999985 | 0 | 2.0400002 | 0 | 1 | 0 |
+| 208 | P1 | 20 | S | 20 | 1 | 1 | 71.6000366 | 0 | 2.0400002 | 0 | 1 | 0 |
+| 209 | P1 | 20 | S | 5 | -1 | 1 | 73.8000336 | 0 | -1.87000012 | 0 | 0 | 1 |
+| 209 | P2 | 0 | S | 5 | 1 | 1 | 70 | 0 | 0 | 0 | 0 | 0 |
+| 210 | P1 | 20 | S | 20 | -1 | 1 | 76.0000305 | 0 | -1.87000012 | 0 | 0 | 1 |
+| 210 | P2 | 0 | S | 0 | 1 | 1 | 70 | 0 | 0 | 0 | 0 | 0 |
+| 230 | P1 | 0 | S | 0 | -1 | 1 | 119.669975 | 0 | -1.58950019 | 0 | 0 | 0 |
+| 232 | P1 | 0 | S | 0 | -1 | 1 | 122.61055 | 0 | -1.1484139 | 0 | 0 | 0 |
+| 233 | P1 | 0 | S | 0 | -1 | 1 | 123.758965 | 0 | 0 | 0 | 0 | 0 |
+| 250 | P1 | 10 | C | 10 | -1 | 0 | 120.758965 | 0 | 2.46000004 | 0 | 0 | 0 |
+| 252 | P1 | 11 | C | 11 | -1 | 1 | 116.281769 | 0 | 1.65410399 | 0 | 0 | 0 |
+| 270 | P1 | 12 | S | 12 | -1 | 0 | 107.350479 | 0 | 0 | 0 | 0 | 0 |
+| 272 | P1 | 0 | S | 0 | -1 | 1 | 107.350479 | 0 | 0 | 0 | 0 | 0 |
+| 290 | P1 | 40 | S | 40 | -1 | 0 | 107.350479 | 0 | 0 | 0 | 0 | 0 |
+| 293 | P1 | 50 | A | 41 | -1 | 1 | 107.350479 | -8.39999962 | 0 | -7.95999956 | 0 | 0 |
+| 297 | P1 | 50 | A | 41 | -1 | 1 | 107.350479 | -37.5999985 | 0 | -6.19999933 | 0 | 0 |
+| 298 | P1 | 50 | A | 41 | -1 | 1 | 107.350479 | -45.6999969 | 0 | -7.66000032 | 0 | 0 |
+| 338 | P1 | 50 | A | 41 | -1 | 1 | 107.350479 | -8.89997482 | 0 | 9.93999958 | 0 | 0 |
+| 339 | P1 | 52 | S | 47 | -1 | 0 | 107.350479 | 0 | 0 | 0 | 0 | 0 |
+| 341 | P1 | 0 | S | 0 | -1 | 1 | 107.350479 | 0 | 0 | 0 | 0 | 0 |
+
+**Part 2** (P1 from tick 360; state 2000's time t is tick 360 + t; each record is read in state -3, so it shows the tick
+before's work):
+- t 0: PosAdd x 10 moves P1 10 along its facing (`addX`: x -10), VelAdd x 1; physics N, so x moves 1 a tick backward
+  along facing -1. t 3: VelMul x 0.5. t 6: CtrlSet 1; t 8: CtrlSet 0 (Ctrl reads 1 on ticks 367 and 368).
+- t 9: StateTypeSet A, A: StateType reads A and MoveType A from 370; the size box is the air box from then on, so
+  P2BodyDist x changes (-10.6495 to -7.1495).
+- t 12: Turn: facing 1 and x velocity -0.5, so P1 keeps moving left; Facing reads 1 from 373; P2Dist x, `rdDistX`,
+  changes sign (P2 now behind).
+- t 15: PowerAdd 500, t 18: PowerSet 1200 (Power reads 500 from 376, 1200 from 379; both within 0 and the power max,
+  3000).
+- t 21: Gravity adds yaccel to y velocity (0.44); physics N adds no more, so y moves 0.44 a tick until t 24 sets y
+  velocity and y back to 0 (Pos y reads 0.88 on 382).
+- t 27 to 29: PosFreeze holds x (82.3504791 on 386 to 389); its flag clears in each tick's `actionPrepare`.
+- t 33 (tick 393): SelfState 2001 with ctrl 1. State 2001's Statedef adds 100 power (1300) and, P2 being behind, turns
+  P1 to face it (`facep2`: facing -1, the velocity flipped, then stopped by stand friction). PrevStateNo reads 2000
+  from 394. On t 10 of 2001 (tick 403) ChangeState 0 with ctrl 1 (PrevStateNo 2001 from 404).
+- On every tick from 141: ID 56 (P1), GameTime the tick (`matchTime`, counted in `globalTick` at the end of each tick:
+  the stored traces' T lines give 140 after tick 139), the size constants 1, 16 and 60, P2StateType S, P2MoveType I,
+  P2StateNo and enemynear's state P2's (0), P2Dist y P1's height above P2.
+
+| Tick | State | Type | Ctrl | Facing | x | y | vel x | Power | S C A | MoveType I | Ctrl rec | PrevStateNo | Power rec | Facing rec | P2Dist x | P2BodyDist x |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 361 | 2000 | S | 0 | -1 | 95.3504791 | 0 | 1 | 0 | 1 0 0 | 1 | 0 | 0 | 0 | -1 | 26.3504791 | -5.64952087 |
+| 367 | 2000 | S | 1 | -1 | 91.8504791 | 0 | 0.5 | 0 | 1 0 0 | 1 | 1 | 0 | 0 | -1 | 22.3504791 | -9.64952087 |
+| 370 | 2000 | A | 0 | -1 | 90.3504791 | 0 | 0.5 | 0 | 0 0 1 | 0 | 0 | 0 | 0 | -1 | 20.8504791 | -7.14952087 |
+| 373 | 2000 | A | 0 | 1 | 88.8504791 | 0 | -0.5 | 0 | 0 0 1 | 0 | 0 | 0 | 0 | 1 | -19.3504791 | -15.3504791 |
+| 376 | 2000 | A | 0 | 1 | 87.3504791 | 0 | -0.5 | 500 | 0 0 1 | 0 | 0 | 0 | 500 | 1 | -17.8504791 | -13.8504791 |
+| 379 | 2000 | A | 0 | 1 | 85.8504791 | 0 | -0.5 | 1200 | 0 0 1 | 0 | 0 | 0 | 1200 | 1 | -16.3504791 | -12.3504791 |
+| 382 | 2000 | A | 0 | 1 | 84.3504791 | 0.879999995 | -0.5 | 1200 | 0 0 1 | 0 | 0 | 0 | 1200 | 1 | -14.8504791 | -10.8504791 |
+| 389 | 2000 | A | 0 | 1 | 82.3504791 | 0 | -0.5 | 1200 | 0 0 1 | 0 | 0 | 0 | 1200 | 1 | -12.3504791 | -8.35047913 |
+| 393 | 2001 | S | 1 | -1 | 80.3504791 | 0 | 0 | 1300 | 0 0 1 | 0 | 0 | 0 | 1200 | 1 | -10.8504791 | -6.85047913 |
+| 394 | 2001 | S | 1 | -1 | 80.3504791 | 0 | 0 | 1300 | 1 0 0 | 1 | 1 | 2000 | 1300 | -1 | 10.3504791 | -21.6495209 |
+| 404 | 0 | S | 1 | -1 | 80.3504791 | 0 | 0 | 1300 | 1 0 0 | 1 | 1 | 2001 | 1300 | -1 | 10.3504791 | -21.6495209 |
+
+The rows not shown follow the model; the runtime test compares every tick.
+
+**Both engines** should write the same `T`, `E`, `P` and `V` lines.
+
+**The runtime.** Each form, run from tick 139 of the stored slice with the replay's keys:
+- part 1's commit should equal the slice on ticks 140 to 359, every value but part 2's records (var(30) to var(43),
+  fvar(20) to fvar(29)), which its comparison leaves out with their rows (and state -1's change into 2000, and states
+  2000 and 2001, whose controllers and Statedef parameters part 2 ports);
+- part 2's commit should equal it on ticks 140 to 419, every value.
+
+**Read only, not run here:** the guard start (state 120) and `inguarddist`, which need an attack; the turn's tie
+breaker on z (z is off: `zmin` equals `zmax`); `enemyNear` among several enemies (the 30 added behind changes only their
+order); the automatic turn in state 11 and in 52 at `animtime = 0` (P1 is never behind P2 there); the walk key with
+back and forward both held, and `prevNoStandGuard`; the turn in a pause.

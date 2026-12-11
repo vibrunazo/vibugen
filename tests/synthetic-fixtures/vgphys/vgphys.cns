@@ -1,0 +1,471 @@
+; vgphys's states, written for vibugen. Constants: the same as vgmove's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; State -3 records, each tick from the set-up on, what the commands read after the tick's input (the first part's),
+; and what the triggers of step 3's second part read ("3b": the first part's comparison leaves those rows out), before
+; anything in the tick's turn changes them.
+[Statedef -3]
+
+[State -3, holdfwd]
+type = VarSet
+trigger1 = var(0) = 1
+v = 44
+value = command = "holdfwd"
+
+[State -3, holdback]
+type = VarSet
+trigger1 = var(0) = 1
+v = 45
+value = command = "holdback"
+
+[State -3, Pos x, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 20
+value = pos x
+
+[State -3, Pos y, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 21
+value = pos y
+
+[State -3, Vel y, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 22
+value = vel y
+
+[State -3, P2Dist x, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 23
+value = p2dist x
+
+[State -3, P2Dist y, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 24
+value = p2dist y
+
+[State -3, P2BodyDist x, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 25
+value = p2bodydist x
+
+[State -3, P2BodyDist y, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 26
+value = p2bodydist y
+
+[State -3, size.xscale, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 27
+value = const(size.xscale)
+
+[State -3, size.ground.front, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 28
+value = const(size.ground.front)
+
+[State -3, size.height, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+fv = 29
+value = const(size.height)
+
+[State -3, StateType = S, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 30
+value = statetype = S
+
+[State -3, StateType = C, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 31
+value = statetype = C
+
+[State -3, StateType = A, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 32
+value = statetype = A
+
+[State -3, MoveType = I, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 33
+value = movetype = I
+
+[State -3, Ctrl, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 34
+value = ctrl
+
+[State -3, PrevStateNo, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 35
+value = prevstateno
+
+[State -3, Power, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 36
+value = power
+
+[State -3, Facing, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 37
+value = facing
+
+[State -3, ID, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 38
+value = id
+
+[State -3, GameTime, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 39
+value = gametime
+
+[State -3, P2StateType = S, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 40
+value = p2statetype = S
+
+[State -3, P2MoveType = I, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 41
+value = p2movetype = I
+
+[State -3, P2StateNo, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 42
+value = p2stateno
+
+[State -3, enemynear's state, 3b]
+type = VarSet
+trigger1 = var(0) = 1
+v = 43
+value = enemynear, stateno
+
+; State -2 counts the ticks from the set-up, for state -1's change into the controllers' state.
+[Statedef -2]
+
+[State -2, the count]
+type = VarAdd
+trigger1 = var(0) = 1
+v = 1
+value = 1
+
+; The set-up state, entered at round state 2: its anim sets the clock, then it goes to standing.
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1000, set up]
+type = VarSet
+trigger1 = 1
+v = 0
+value = 1
+
+[State 1000, to standing]
+type = ChangeState
+trigger1 = 1
+value = 0
+
+; The movement states below are the fixture's own, minimal, numbered as the states the engine's keys and landing go
+; to: they are not a draft of vibugen's common states, which are written against IKEMEN GO's behaviour and compared
+; with stock (Milestone 1b step 4). Each does only what probe 39 traces.
+[Statedef 0]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 1
+
+[State 0, standing again after a turn]
+type = ChangeAnim
+trigger1 = anim = 5 && animtime = 0
+value = 0
+
+[Statedef 20]
+type = S
+movetype = I
+physics = S
+anim = 20
+ctrl = 1
+
+[State 20, forward]
+type = VelSet
+trigger1 = command = "holdfwd"
+x = const(velocity.walk.fwd.x)
+
+[State 20, back]
+type = VelSet
+trigger1 = command = "holdback"
+x = const(velocity.walk.back.x)
+
+[State 20, walking again after a turn]
+type = ChangeAnim
+trigger1 = anim = 5 && animtime = 0
+value = 20
+
+; A slide on the way down, which crouch friction slows
+[Statedef 10]
+type = C
+movetype = I
+physics = C
+anim = 10
+ctrl = 0
+
+[State 10, the slide]
+type = VelSet
+trigger1 = time = 0
+x = 3
+
+[State 10, crouched]
+type = ChangeState
+trigger1 = animtime = 0
+value = 11
+
+[Statedef 11]
+type = C
+movetype = I
+physics = C
+anim = 11
+ctrl = 1
+
+[Statedef 12]
+type = S
+movetype = I
+physics = S
+anim = 12
+ctrl = 0
+
+[State 12, standing]
+type = ChangeState
+trigger1 = animtime = 0
+value = 0
+
+[Statedef 40]
+type = S
+movetype = I
+physics = S
+anim = 40
+ctrl = 0
+
+[State 40, off the ground]
+type = VelSet
+trigger1 = animtime = 0
+x = 0
+y = const(velocity.jump.y)
+
+[State 40, in the air]
+type = ChangeState
+trigger1 = animtime = 0
+value = 50
+
+[Statedef 45]
+type = A
+movetype = I
+physics = A
+anim = 41
+ctrl = 0
+
+[State 45, up again]
+type = VelSet
+trigger1 = time = 0
+y = -8.1
+
+[State 45, in the air]
+type = ChangeState
+trigger1 = time = 0
+value = 50
+
+[Statedef 50]
+type = A
+movetype = I
+physics = A
+anim = 41
+ctrl = 1
+
+[Statedef 52]
+type = S
+movetype = I
+physics = S
+anim = 47
+ctrl = 0
+
+[State 52, on the ground]
+type = VelSet
+trigger1 = time = 0
+y = 0
+
+[State 52, at the ground]
+type = PosSet
+trigger1 = time = 0
+y = 0
+
+[State 52, standing]
+type = ChangeState
+trigger1 = animtime = 0
+value = 0
+
+; The controllers' state, step 3's second part ("3b", with its Statedef), entered from state -1 with ctrl 0 on tick
+; 360. Each row acts at one time and leaves what it did for the trace to show.
+[Statedef 2000]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 2000, PosAdd, 3b]
+type = PosAdd
+trigger1 = time = 0
+x = 10
+
+[State 2000, VelAdd, 3b]
+type = VelAdd
+trigger1 = time = 0
+x = 1
+
+[State 2000, VelMul, 3b]
+type = VelMul
+trigger1 = time = 3
+x = 0.5
+
+[State 2000, CtrlSet 1, 3b]
+type = CtrlSet
+trigger1 = time = 6
+value = 1
+
+[State 2000, CtrlSet 0, 3b]
+type = CtrlSet
+trigger1 = time = 8
+value = 0
+
+[State 2000, StateTypeSet, 3b]
+type = StateTypeSet
+trigger1 = time = 9
+statetype = A
+movetype = A
+
+[State 2000, Turn, 3b]
+type = Turn
+trigger1 = time = 12
+
+[State 2000, PowerAdd, 3b]
+type = PowerAdd
+trigger1 = time = 15
+value = 500
+
+[State 2000, PowerSet, 3b]
+type = PowerSet
+trigger1 = time = 18
+value = 1200
+
+[State 2000, Gravity, 3b]
+type = Gravity
+trigger1 = time = 21
+
+[State 2000, back up, 3b]
+type = VelSet
+trigger1 = time = 24
+y = 0
+
+[State 2000, back on the ground, 3b]
+type = PosSet
+trigger1 = time = 24
+y = 0
+
+[State 2000, PosFreeze, 3b]
+type = PosFreeze
+trigger1 = time >= 27 && time <= 29
+value = 1
+
+[State 2000, SelfState, 3b]
+type = SelfState
+trigger1 = time = 33
+value = 2001
+ctrl = 1
+
+; Entered with SelfState's ctrl 1: its Statedef adds power and turns it to face P2, which is then behind it
+[Statedef 2001]
+type = S
+movetype = I
+physics = S
+anim = 0
+poweradd = 100
+facep2 = 1
+
+[State 2001, standing, 3b]
+type = ChangeState
+trigger1 = time = 10
+value = 0
+ctrl = 1
