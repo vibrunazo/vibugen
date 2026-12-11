@@ -68,7 +68,9 @@ builds the rest.
 - **Generated GDScript is for people to read** (plan 6.2, 7.2): plain operators and full names wherever the result
   provably equals IKEMEN GO's, a helper only where it cannot, the author's own lines in comments above each
   controller. A generated file names the runtime code it calls through `preload` constants; global class names are kept to
-  the types in signatures and the Inspector. Check in step 3 that this runs in a project the editor has not scanned.
+  the types in signatures and the Inspector. Scripts and the trace tests run in a project the
+  editor has not scanned, and a run that makes `.godot` there fails. Only the asset tests import, through the kit, into
+  a temporary project of their own: textures need it. An import must rewrite nothing the backend wrote.
 - **Licences.** vibugen's own code is MIT No Attribution. Code copied or ported from someone else's keeps that
   project's notice beside it: IKEMEN GO's MIT notice, Go's BSD notice, beep's MIT notice. The Godot runtime is
   ported from IKEMEN GO's source, so `LICENCE-IKEMEN-GO.txt` ships inside it. Never commit Elecbyte's files
