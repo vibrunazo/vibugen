@@ -98,12 +98,6 @@ func (pl *PaletteList) ResetRemap() {
 	}
 }
 
-func (pl *PaletteList) GetPalMap() []int {
-	pm := make([]int, len(pl.paletteMap))
-	copy(pm, pl.paletteMap)
-	return pm
-}
-
 func NewTextureFromPalette(pal []uint32) Texture {
 	return nil
 }

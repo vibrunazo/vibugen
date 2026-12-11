@@ -149,7 +149,15 @@ func importCheck(t *testing.T, files, want map[string][]byte, sets ...spriteSetW
 	}
 	s.WriteString("]\n\nconst SETS := [\n")
 	for _, w := range sets {
-		fmt.Fprintf(&s, "\t[%q, [%s], %d],\n", w.path, quoteAll(w.textures), w.sprites)
+		var fields, dups []string
+		for _, name := range sortedKeys(w.arrays) {
+			fields = append(fields, fmt.Sprintf("[%q, [%s]]", name, joinInts(w.arrays[name])))
+		}
+		for _, k := range sortedIntKeys(w.duplicates) {
+			dups = append(dups, fmt.Sprintf("%d: [%s]", k, joinInts(w.duplicates[k])))
+		}
+		fmt.Fprintf(&s, "\t[%q, [%s], %d, [%s], {%s}, %d],\n", w.path, quoteAll(w.textures), w.sprites,
+			strings.Join(fields, ", "), strings.Join(dups, ", "), w.sffVersion)
 	}
 	s.WriteString(`]
 
@@ -183,6 +191,17 @@ func _initialize() -> void:
 			print("read: ", s[0], " script ", set.get_script().resource_path)
 		elif texs != s[1] or set.groups.size() != s[2]:
 			print("read: ", s[0], " textures ", texs, ", ", set.groups.size(), " sprites")
+		for f: Array in s[3]:
+			if Array(set.get(f[0])) != f[1]:
+				print("read: ", s[0], " ", f[0], " differs")
+		var dup: Dictionary = set.duplicates
+		if dup.size() != s[4].size():
+			print("read: ", s[0], " duplicates ", dup)
+		for k: int in s[4]:
+			if not dup.has(k) or Array(dup[k]) != s[4][k]:
+				print("read: ", s[0], " duplicates of ", k, " differ")
+		if set.sff_version != s[5]:
+			print("read: ", s[0], " sff_version ", set.sff_version)
 	print("readback done")
 	quit()
 `)
@@ -245,12 +264,87 @@ func TestTextureImport(t *testing.T) {
 	}
 }
 
-// spriteSetWant is what a sprite set the baker wrote must load as: its textures' paths (the atlases, then the bank)
-// and its sprite count.
+// spriteSetWant is what a sprite set the baker wrote must load as: its textures' paths (the atlases, then the bank),
+// its sprite count, every packed array as the file holds it, its duplicates and its SFF version.
 type spriteSetWant struct {
-	path     string
-	textures []string
-	sprites  int
+	path       string
+	textures   []string
+	sprites    int
+	arrays     map[string][]int
+	duplicates map[int][]int
+	sffVersion int
+}
+
+// setWant is what the sprite set EmitAssets wrote for name must load as.
+func setWant(name string, a *cns.Assets, out *AssetOutput) spriteSetWant {
+	w := spriteSetWant{path: "res://chars/" + name + "/data/sprites.tres", sprites: len(a.Sprites),
+		arrays: tresArrays(string(out.Files["chars/"+name+"/data/sprites.tres"])), duplicates: a.Duplicates,
+		sffVersion: int(a.SffVersion)}
+	for i := range out.Atlases {
+		w.textures = append(w.textures, fmt.Sprintf("res://chars/%s/assets/sprites/atlas_%d.png", name, i))
+	}
+	bank := ""
+	if len(a.Palettes) > 0 {
+		bank = "res://chars/" + name + "/assets/palette_bank.png"
+	}
+	w.textures = append(w.textures, bank)
+	return w
+}
+
+// pngWants adds to want, by res:// path, the pixels of every PNG in files: L8 bytes for an atlas, RGBA8 for a bank.
+func pngWants(t *testing.T, files, want map[string][]byte) {
+	t.Helper()
+	for p, b := range files {
+		if !strings.HasSuffix(p, ".png") {
+			continue
+		}
+		im, err := png.Decode(bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch im := im.(type) {
+		case *image.Gray:
+			want["res://"+p] = im.Pix
+		case *image.NRGBA:
+			want["res://"+p] = im.Pix
+		default:
+			t.Fatalf("%s: a %T", p, im)
+		}
+	}
+}
+
+// withRuntime adds the runtime's files to a project's files.
+func withRuntime(t *testing.T, files map[string][]byte) {
+	t.Helper()
+	rt := t.TempDir()
+	if _, err := CopyRuntime(runtimeSrc, rt); err != nil {
+		t.Fatal(err)
+	}
+	filepath.WalkDir(rt, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			b, _ := os.ReadFile(p)
+			files["vibugen_runtime/"+filepath.ToSlash(strings.TrimPrefix(p, rt+string(filepath.Separator)))] = b
+		}
+		return nil
+	})
+}
+
+func sortedKeys(m map[string][]int) []string {
+	var k []string
+	for x := range m {
+		k = append(k, x)
+	}
+	sort.Strings(k)
+	return k
+}
+
+func sortedIntKeys(m map[int][]int) []int {
+	var k []int
+	for x := range m {
+		k = append(k, x)
+	}
+	sort.Ints(k)
+	return k
 }
 
 func quoteAll(v []string) string {
@@ -322,41 +416,13 @@ func TestBakeImport(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		set := spriteSetWant{path: "res://chars/" + name + "/data/sprites.tres", sprites: len(a.Sprites)}
 		for p, b := range out.Files {
 			files[p] = b
-			if !strings.HasSuffix(p, ".png") {
-				continue
-			}
-			im, err := png.Decode(bytes.NewReader(b))
-			if err != nil {
-				t.Fatal(err)
-			}
-			switch im := im.(type) {
-			case *image.Gray:
-				want["res://"+p] = im.Pix
-			case *image.NRGBA:
-				want["res://"+p] = im.Pix
-			default:
-				t.Fatalf("%s: a %T", p, im)
-			}
 		}
-		for i := range out.Atlases {
-			set.textures = append(set.textures, fmt.Sprintf("res://chars/%s/assets/sprites/atlas_%d.png", name, i))
-		}
-		sets = append(sets, spriteSetWant{set.path, append(set.textures, "res://chars/"+name+"/assets/palette_bank.png"), set.sprites})
+		pngWants(t, out.Files, want)
+		sets = append(sets, setWant(name, a, out))
 	}
-	rt := t.TempDir()
-	if _, err := CopyRuntime(runtimeSrc, rt); err != nil {
-		t.Fatal(err)
-	}
-	filepath.WalkDir(rt, func(p string, d os.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			b, _ := os.ReadFile(p)
-			files["vibugen_runtime/"+filepath.ToSlash(strings.TrimPrefix(p, rt+string(filepath.Separator)))] = b
-		}
-		return nil
-	})
+	withRuntime(t, files)
 	uids := map[int64]string{}
 	for p := range want {
 		if o, ok := uids[resUID(p)]; ok {
@@ -376,5 +442,75 @@ func TestBakeImport(t *testing.T) {
 	t.Logf("%d textures read back, %d sprite sets loaded; the import added %d .gd.uid files", len(want), len(sets), added)
 	for _, r := range read {
 		t.Errorf("read back: %s", r)
+	}
+}
+
+// TestSpriteSetFields: a sprite set made from decoded assets built by hand, with a record of each kind (an indexed
+// sprite, the same pixels again, one with no pixels, a true-colour one, one with a palette of its own), a short and a
+// long palette, and a duplicate: what EmitAssets writes for each, and that Godot reads every field of it as written.
+// A sprite whose pixels are not its size is refused.
+func TestSpriteSetFields(t *testing.T) {
+	px := []byte{1, 2, 3, 4, 5, 6}
+	a := &cns.Assets{
+		Sprites: []cns.AssetSprite{
+			{Group: 0, Number: 0, Size: [2]uint16{3, 2}, Axis: [2]int16{1, -2}, Palette: 1, Depth: 8, Pix: px},
+			{Group: 0, Number: 1, Depth: 8},
+			{Group: 5, Number: 0, Size: [2]uint16{2, 2}, Axis: [2]int16{4, 5}, Depth: 32, Pix: make([]byte, 16)},
+			{Group: 5, Number: 1, Size: [2]uint16{2, 1}, Depth: 8, Pix: []byte{7, 8}, OwnPalette: true},
+			{Group: 9, Number: 0, Size: [2]uint16{3, 2}, Axis: [2]int16{-7, 9}, Palette: 2, Depth: 8, Pix: px},
+		},
+		Palettes: [][]uint32{{0x00ff0000, 0xff00ff00}, make([]uint32, 256), {0xff0000ff}},
+		PaletteTable: cns.PaletteTable{Table: [][3]int{{1, 1, 0}, {1, 2, 1}, {2, 0, 2}},
+			Duplicates: map[int][]int{0: {2}}, Exists: []bool{true, true, false}, SffVersion: 2},
+	}
+	out, err := EmitAssets(a, "hand")
+	if err != nil {
+		t.Fatal(err)
+	}
+	arr := tresArrays(string(out.Files["chars/hand/data/sprites.tres"]))
+	r := arr["rects"]
+	for _, c := range []struct {
+		name string
+		got  interface{}
+		want interface{}
+	}{
+		{"kinds", arr["kinds"], []int{kindIndexed, kindEmpty, kindTrueColour, kindOwnPalette, kindIndexed}},
+		{"atlas_of", arr["atlas_of"], []int{0, -1, -1, -1, 0}},
+		{"the same pixels' rectangles", r[16:20], r[0:4]},
+		{"the others' rectangles", r[4:16], make([]int, 12)},
+		{"axes", arr["axes"], []int{1, -2, 0, 0, 4, 5, 0, 0, -7, 9}},
+		{"palettes", arr["palettes"], []int{1, 0, 0, 0, 2}},
+		{"palette_lengths", arr["palette_lengths"], []int{2, 256, 1}},
+		{"palette_table", arr["palette_table"], []int{1, 1, 0, 1, 2, 1, 2, 0, 2}},
+		{"palette_exists", arr["palette_exists"], []int{1, 1, 0}},
+		{"stops", len(out.Stops), 2},
+	} {
+		if fmt.Sprint(c.got) != fmt.Sprint(c.want) {
+			t.Errorf("%s: %v, not %v", c.name, c.got, c.want)
+		}
+	}
+	files := map[string][]byte{"project.godot": []byte("config_version=5\n")}
+	for p, b := range out.Files {
+		files[p] = b
+	}
+	withRuntime(t, files)
+	want := map[string][]byte{}
+	pngWants(t, out.Files, want)
+	// the same set again, expected wrongly in three fields: the readback must name those three and nothing else
+	planted := setWant("hand", a, out)
+	planted.arrays = map[string][]int{"axes": append([]int{2}, planted.arrays["axes"][1:]...)}
+	planted.duplicates = map[int][]int{0: {1}}
+	planted.sffVersion = 1
+	_, read := importCheck(t, files, want, setWant("hand", a, out), planted)
+	var caught []string
+	for _, r := range read {
+		caught = append(caught, strings.TrimPrefix(r, "res://chars/hand/data/sprites.tres "))
+	}
+	if fmt.Sprint(caught) != "[axes differs duplicates of 0 differ sff_version 2]" {
+		t.Errorf("read back: %q, not the three planted differences alone", caught)
+	}
+	a.Sprites[0].Pix = px[:5]
+	if _, err := EmitAssets(a, "hand"); err == nil || !strings.Contains(err.Error(), "5 bytes of pixels for 3x2") {
+		t.Errorf("a sprite whose pixels are not its size: %v", err)
 	}
 }

@@ -16,7 +16,7 @@ const KIND_OWN_PALETTE := 3 # indices with a palette of the sprite's own, not th
 @export var palette_bank: Texture2D
 
 ## Each sprite, in group, then number, order: its group and number, kind, atlas, rectangle in it (x, y, width, height,
-## inside the gutter), axis (x, y) and palette (a row of the bank, through palette_map).
+## inside the gutter), axis (x, y) and palette (a row of the bank, as a match's remaps leave it: none at its start).
 @export var groups := PackedInt32Array()
 @export var numbers := PackedInt32Array()
 @export var kinds := PackedByteArray()
@@ -29,8 +29,6 @@ const KIND_OWN_PALETTE := 3 # indices with a palette of the sprite's own, not th
 @export var palette_lengths := PackedInt32Array()
 ## The group and number each palette is known by (group, number, row), as RemapPal and the palette number name them.
 @export var palette_table := PackedInt32Array()
-## The row each row is drawn as, as loading leaves it.
-@export var palette_map := PackedInt32Array()
 ## SFF v2: a row and the rows that hold the same palette, which RemapPal remaps with it.
 @export var duplicates := {}
 ## Palette number n+1: 1 when the character has it.

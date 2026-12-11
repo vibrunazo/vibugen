@@ -504,6 +504,10 @@ func vgCmdSteps(name string, ss []ir.CommandStep) ([]vgCmdStep, []CommandStep, e
 	return out, steps, nil
 }
 
+// CommandKeys are the names the IR gives command keys, in the order of IKEMEN GO's codes for them (its CK_
+// constants, from which vgCmdKeys is generated): a key's code is its place here.
+func CommandKeys() []string { return append([]string(nil), vgCmdKeys...) }
+
 // LoopOrder is the order IKEMEN GO's Command.Step reads a command's steps in, from the IR's steps, by IKEMEN GO's own
 // CommandStep.IsDirToButton and the loop of Command.ReadCommandSymbols (vgLoopOrder), for the backend.
 // TestLoopOrderOfCompiled holds it to the order IKEMEN GO's compiler computed, before a MUGEN character's

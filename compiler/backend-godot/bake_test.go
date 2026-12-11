@@ -2,6 +2,7 @@ package godot
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -11,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -253,7 +255,7 @@ func roundTrip(name string, files map[string][]byte, d *decodedAssets) []string 
 	for _, c := range []struct {
 		name string
 		want []int
-	}{{"palette_table", table}, {"palette_map", d.table.Map}, {"palette_exists", exists}} {
+	}{{"palette_table", table}, {"palette_exists", exists}} {
 		if fmt.Sprint(arr[c.name]) != fmt.Sprint(c.want) {
 			errf("%s differs", c.name)
 		}
@@ -267,12 +269,21 @@ func roundTrip(name string, files map[string][]byte, d *decodedAssets) []string 
 // the palette table. Then three planted errors, each of which it must report.
 func TestBakeRoundTrip(t *testing.T) {
 	eng := testEngine(t)
+	chars, distinct := 0, map[string]int{} // the sprites' and palettes' bytes -> sprites
 	for _, def := range bakeChars(t) {
 		name := strings.ToLower(strings.TrimSuffix(filepath.Base(def), ".def"))
 		a, err := cns.DecodeAssets(def, eng)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
+		chars++
+		h := sha256.New()
+		for _, s := range a.Sprites {
+			fmt.Fprint(h, s.Group, s.Number, s.Size, s.Axis, s.Palette, s.Depth, len(s.Pix))
+			h.Write(s.Pix)
+		}
+		fmt.Fprint(h, a.Palettes, a.Table)
+		distinct[string(h.Sum(nil))] = len(a.Sprites)
 		out, err := EmitAssets(a, name)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
@@ -287,6 +298,15 @@ func TestBakeRoundTrip(t *testing.T) {
 		if name != "bola" {
 			continue
 		}
+		defer func() {
+			var sizes []int
+			for _, n := range distinct {
+				sizes = append(sizes, n)
+			}
+			sort.Ints(sizes)
+			t.Logf("%d characters compared; their sprites and palettes are %d distinct sets, of %v sprites", chars,
+				len(distinct), sizes)
+		}()
 		base := "chars/bola/"
 		plants := map[string]func(f map[string][]byte){
 			"an atlas index +1": func(f map[string][]byte) {

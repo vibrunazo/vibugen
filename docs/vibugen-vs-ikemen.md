@@ -97,8 +97,8 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   the shader is to sample indices nearest), or a shader that moves coordinates (IKEMEN GO's sprite shader samples where
   it is drawn). Bilinear filtering of a true-colour sprite reads half a texel around it, inside a gutter too, when
   those are baked.
-- **Checked** [run]: every sprite's pixels and gutter against IKEMEN GO's decode, on 21 committed characters
-  (`TestBakeRoundTrip`) and 91 local ones (`TestBakeBenchmarkChars`), 0 differ. What a draw samples is checked by the
+- **Checked** [run]: every sprite's pixels and gutter against IKEMEN GO's decode, on 18 committed characters whose
+  sprites are 2 distinct sets (`TestBakeRoundTrip`) and 91 local ones (`TestBakeBenchmarkChars`), 0 differ. What a draw samples is checked by the
   golden image, not yet.
 
 ## Command keys beyond MUGEN's

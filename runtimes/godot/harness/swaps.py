@@ -9,7 +9,8 @@ of an ifelse or a cond. The places:
     triggers.go's mathFn (the math functions);
   fallback: compiler/backend-godot/fallback.go (fbOps, fbRanges, ifelse, cond);
   plain+fallback: lower.go's varMaps, godot.go's VarSet and triggers.go's Command, which both forms use; and the
-    interpreter's OC_command: the Command trigger negated.
+    interpreter's OC_command: the Command trigger negated;
+  all three: commands.go's key codes, in the command data every form reads.
 Each swap must fail a check of behaviour, cheapest first: the trace tests (TestOpsTrace in its three forms,
 TestNonFiniteProbe, TestBlockProbe and TestCommandProbe), then the four-way expression check (TestExprsFourWay,
 without its plants). TestOpsGolden, which compares text, is not run. A swap that no check fails is wiring nothing checks.
@@ -42,6 +43,7 @@ LOWER = 'compiler/backend-godot/lower.go'
 FALLBACK = 'compiler/backend-godot/fallback.go'
 GODOT_GO = 'compiler/backend-godot/godot.go'
 TRIGGERS = 'compiler/backend-godot/triggers.go'
+COMMANDS = 'compiler/backend-godot/commands.go'
 
 CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
        ('ge', 'le'), ('le', 'ge')]
@@ -155,6 +157,8 @@ def swaps():
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
+    # the command data all three forms read: each key written as its neighbour's code (U as D, B as F, a as N, ...)
+    add('all three', COMMANDS, 'command keys: each written as its neighbour', ('\t\tkeyNum[k] = i\n', '\t\tkeyNum[k] = i ^ 1\n'))
     add('plain+fallback', TRIGGERS, 'Command negated', ('fmt.Sprintf("%s.command(%s)", cx.ent, textLit(n.Text[0]))',
                                                        'fmt.Sprintf("not %s.command(%s)", cx.ent, textLit(n.Text[0]))'))
 

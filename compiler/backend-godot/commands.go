@@ -8,18 +8,16 @@ import (
 	"vibugen/compiler/ir"
 )
 
-// cmdKeys are the keys the IR writes, in the order of IKEMEN GO's CommandKey, whose numbers the runtime's constants
-// keep (vibugen_runtime/input/command_key.gd): a key's number is its place here.
-var cmdKeys = []string{"U", "D", "B", "F", "L", "R", "UB", "UF", "DB", "DF", "UL", "UR", "DL", "DR", "N",
-	"a", "b", "c", "x", "y", "z", "s", "d", "w", "m"}
-
 // commandsFile writes the character's commands as the resource the runtime reads (input/command_set.gd, whose rows
 // CommandList.add_rows takes): every command of its command file and of the configuration's common command files,
 // in the order IKEMEN GO's command list holds them, each with the order Command.Step reads its steps in, as IKEMEN GO's
 // own code gives it (cns.LoopOrder), and the author's lines above it as comments.
 func commandsFile(name string, cs []ir.Command, fileName func(string) string) ([]byte, error) {
+	// a key is written as IKEMEN GO's code for it, whose numbers the runtime's constants keep
+	// (vibugen_runtime/input/command_key.gd)
+	keys := cns.CommandKeys()
 	keyNum := map[string]int{}
-	for i, k := range cmdKeys {
+	for i, k := range keys {
 		keyNum[k] = i
 	}
 	var rows []string
@@ -67,7 +65,7 @@ func commandsFile(name string, cs []ir.Command, fileName func(string) string) ([
 	b.WriteString("; Each command: its name, time, steptime, buffer.time, the order Command.Step reads its steps in, and its\n")
 	b.WriteString("; steps. Each step: \">\", \"|\" and its keys; each key: the key (input/command_key.gd: ")
 	var names []string
-	for i, k := range cmdKeys {
+	for i, k := range keys {
 		names = append(names, fmt.Sprintf("%s %d", k, i))
 	}
 	b.WriteString(strings.Join(names, ", ") + "), \"/\", \"~\", \"$\" and its charge.\n")

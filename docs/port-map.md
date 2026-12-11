@@ -113,12 +113,15 @@ Nothing of IKEMEN GO's sprite and palette decoding is ported: the baker (`compil
 `compiler/backend-godot/assets.go`) reads a character through IKEMEN GO's own readers in the cut, `loadSff` and its
 sprite readers, and `Char.loadPalettes` with `readActPalette`, its palette textures patched out (`cut/patch.py`).
 What `Char.load` sets up for `loadPalettes` is set up by hand (`compiler/cns/vg_assets.go`, `vgPalettes`: the .def's
-palette files and `[Palette Keymap]`, the list copied from the SFF's; char.go 3163-3172, 3863-3901, 4271-4285) and is
-checked only through the palettes it leads to. `TestBakeRoundTrip` compares what the baker writes with the cut's
-`-assets` decode on 21 committed characters (20 synthetic, SFF v2; Bola, SFF v1 with 12 `.act` files), and
-`TestBakeBenchmarkChars` on the local benchmark characters (91 baked, 0 differ). Branches of `loadPalettes` no
-committed character reaches, so **unchecked**: an SFF v2 character's `.act` files (over a palette of the SFF's, or
-after them), an SFF v1 character whose first palette file is not `pal1` (palette 0 remapped to it), a palette file
+palette files and `[Palette Keymap]`, the list copied from the SFF's; char.go 3163-3172, 3863-3901, 4271-4285). That
+set-up is read, and run only against answers written before the run (vggold: 2 palettes of 16 colours, 1,1 and 1,2;
+Bola: its SFF's 2 and its 12 `.act` files after them): both sides of the round trips below go through it, so they
+cannot check it. `TestBakeRoundTrip` compares what the baker writes with the cut's `-assets` decode on 18 committed
+characters, whose sprites and palettes are 2 distinct sets (the synthetic fixtures' 4 sprites, SFF v2; Bola's 277,
+SFF v1 with 12 `.act` files), and `TestBakeBenchmarkChars` on the local benchmark characters (91 baked, 0 differ).
+Branches of `loadPalettes` no committed character reaches, so **unchecked**: an SFF v2 character's `.act` files (over a
+palette of the SFF's, or after them), an SFF v1 character whose first palette file is not `pal1` (its remap of
+palette 0 is reset at the round's start before anything is drawn, so only its table entries remain), a palette file
 named but missing, and the keymap. `rendering/sprite_set.gd` holds what the baker writes and ports nothing.
 
 **Not baked yet, a stop by name when drawn:** true-colour sprites (SFF v2 PNG of 24 or 32 bits, `Sprite.coldepth` above

@@ -135,7 +135,6 @@ func EmitAssets(a *cns.Assets, name string) (*AssetOutput, error) {
 	}
 	packedLine(&b, "palette_lengths", "PackedInt32Array", lengths)
 	packedLine(&b, "palette_table", "PackedInt32Array", table)
-	packedLine(&b, "palette_map", "PackedInt32Array", a.Map)
 	var rows []int
 	for r := range a.Duplicates {
 		rows = append(rows, r)
