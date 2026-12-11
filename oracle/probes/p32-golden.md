@@ -117,7 +117,10 @@ the comparison from the committed files.
 vggold baked by the baker (`EmitAssets`: one 128x66 index atlas, the 2-row palette bank, `.import` files written,
 imported by the kit), each tick drawn by `harness/golden.gd` from the prediction's draw list with the runtime's
 `rendering/blend.gd` (its passes and materials) and `palette_palfx_*.gdshader`, captured at 1280x720
-(`kit.py capture scene --full-res`), the fight area compared with IKEMEN GO's committed shots (`p32-check.py`):
+(`kit.py capture scene --full-res`), the fight area compared with IKEMEN GO's committed shots (`p32-check.py`). (Since
+the kit's several shots in one launch, `TestGoldenImage` takes every tick of probes 32 and 33 in one launch for each
+renderer, each shot on its own frame, and requires the last shot, captured again alone, to be the same file byte for
+byte; the results below are unchanged by it.)
 
 **Compatibility renderer (judged): within the tolerance on all 11 ticks.** The fill and the opaque pixels differ by
 0 on every tick. Blended pixels differ by 0 on 9 of the 11 ticks, and by at most 1 on the two of the two-pass modes:

@@ -3,14 +3,18 @@
 package godot
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"vibugen/compiler/cns"
 )
@@ -22,6 +26,9 @@ type goldenProbe struct {
 	fill                    [3]int
 	rows                    string
 }
+
+// goldenBase and goldenEvery place the shots of one launch on golden.gd's frames (harness/golden.gd).
+const goldenBase, goldenEvery = 20, 8
 
 var goldenProbes = []goldenProbe{
 	// probe 32 (oracle/probes/p32-golden.md): vggold's golden state, one tick in the middle of each of its ten
@@ -37,10 +44,12 @@ var goldenProbes = []goldenProbe{
 // TestGoldenImage: probes 32 and 33's golden images. For each, the prediction (p32-predict.py) is compared with IKEMEN
 // GO's committed shots first, and must be exact. Then the characters' sprites and palettes are baked (EmitAssets)
 // into one project, each tick of a committed stock trace is drawn by harness/golden.gd with the runtime's blending and
-// shaders from the prediction's draw list, captured through the kit at 1280x720, and compared with IKEMEN GO's
-// committed shots (p32-check.py), each renderer against its own measured bar: Compatibility, the pages' tolerance (0
-// for the fill and opaque pixels, 1 a channel for blended ones); Forward+, exact. IKEMEN GO's shot is the reference
-// for both. Needs a display and a GPU renderer (the kit's capture), and Python's numpy and Pillow.
+// shaders from the prediction's draw list, all the ticks of both probes captured at 1280x720 in one launch of the kit's
+// capture for each renderer (each on the frame the log names), and compared with IKEMEN GO's committed shots
+// (p32-check.py), each renderer against its own measured bar: Compatibility, the pages' tolerance (0 for the fill and
+// opaque pixels, 1 a channel for blended ones); Forward+, exact. IKEMEN GO's shot is the reference for both. The last
+// shot, captured again alone, must be the same file byte for byte. Needs a display and a GPU renderer (the kit's
+// capture), and Python's numpy and Pillow.
 func TestGoldenImage(t *testing.T) {
 	needGodot(t)
 	if err := exec.Command(python(t), "-c", "import numpy, PIL").Run(); err != nil {
@@ -126,6 +135,12 @@ func TestGoldenImage(t *testing.T) {
 				skipOrFail(t, "the kit did not run a capture of an empty scene (it needs a display and a GPU renderer): "+
 					tail(string(out), 5))
 			}
+			// Every tick of both probes in one launch of the kit's capture: golden.gd shows shot k on its frames
+			// goldenBase + goldenEvery * k on, and each shot is taken in the middle of its window, so a frame of
+			// difference between the scene's count and the capturer's cannot take the wrong tick. The log must name
+			// the frame each shot was asked for.
+			var specs []map[string]interface{}
+			var outs []string
 			for _, g := range goldenProbes {
 				for _, n := range strings.Split(g.ticks, ",") {
 					b, err := os.ReadFile(filepath.Join(pred[g.probe], "draws-"+n+".json"))
@@ -138,18 +153,54 @@ func TestGoldenImage(t *testing.T) {
 					}
 					spec["set"] = "res://chars/" + g.char + "/data/sprites.tres"
 					spec["fill"] = g.fill
-					b, err = json.Marshal(spec)
-					if err != nil {
-						t.Fatal(err)
-					}
-					writeFile(t, filepath.Join(dir, "golden", "draws.json"), b)
-					out, err := exec.Command(python(t), kitPy, "capture", "scene", "harness/golden.tscn", "--project", dir,
-						"--scene-camera", "--at", "0.1", "--full-res", "--output",
-						filepath.Join(shots, g.probe+"-godot-"+n+".png")).CombinedOutput()
-					if err != nil {
-						t.Fatalf("%s, tick %s: kit.py capture: %v\n%s", g.probe, n, err, tail(string(out), 20))
-					}
+					specs = append(specs, spec)
+					outs = append(outs, filepath.Join(shots, g.probe+"-godot-"+n+".png"))
 				}
+			}
+			writeShots := func(s []map[string]interface{}) {
+				b, err := json.Marshal(map[string]interface{}{"base": goldenBase, "every": goldenEvery, "shots": s})
+				if err != nil {
+					t.Fatal(err)
+				}
+				writeFile(t, filepath.Join(dir, "golden", "shots.json"), b)
+			}
+			writeShots(specs)
+			args := []string{kitPy, "capture", "scene", "harness/golden.tscn", "--project", dir, "--scene-camera",
+				"--full-res"}
+			var frames []string
+			for k := range specs {
+				f := goldenBase + goldenEvery*k + goldenEvery/2
+				frames = append(frames, strconv.Itoa(f))
+				args = append(args, "--at", strconv.FormatFloat((float64(f)-0.5)/60, 'f', 6, 64), "--output", outs[k])
+			}
+			start := time.Now()
+			out, err := exec.Command(python(t), args...).CombinedOutput()
+			if err != nil {
+				t.Fatalf("kit.py capture of %d shots: %v\n%s", len(specs), err, tail(string(out), 20))
+			}
+			t.Logf("%d shots in one launch: %.1f s", len(specs), time.Since(start).Seconds())
+			var got []string
+			shotLine := regexp.MustCompile(`Screenshot captured at [0-9.]+ s \(frame (\d+)\)`)
+			for _, m := range shotLine.FindAllStringSubmatch(string(out), -1) {
+				got = append(got, m[1])
+			}
+			if strings.Join(got, ",") != strings.Join(frames, ",") {
+				t.Fatalf("the shots' frames %v, not the frames asked for %v", got, frames)
+			}
+			// the cross-check: the last shot, after every other, captured again alone, must be the same file
+			last := len(specs) - 1
+			writeShots(specs[last:])
+			single := filepath.Join(shots, "single.png")
+			if out, err := exec.Command(python(t), kitPy, "capture", "scene", "harness/golden.tscn", "--project", dir,
+				"--scene-camera", "--at", "0.1", "--full-res", "--output", single).CombinedOutput(); err != nil {
+				t.Fatalf("kit.py capture of one shot: %v\n%s", err, tail(string(out), 20))
+			}
+			a, err1 := os.ReadFile(single)
+			b, err2 := os.ReadFile(outs[last])
+			if err1 != nil || err2 != nil || !bytes.Equal(a, b) {
+				t.Fatalf("the last shot alone differs from the same shot among %d (%v, %v)", len(specs), err1, err2)
+			}
+			for _, g := range goldenProbes {
 				extra := []string{"--diff", filepath.Join(shots, g.probe+"-diff")}
 				if renderer == "forward_plus" {
 					extra = append(extra, "--exact")
