@@ -28,6 +28,7 @@ func main() {
 	mathDir := flag.String("math", "", "write the math sample into this folder")
 	cmdprobe := flag.Bool("cmdprobe", false, "predict a command probe: <character.cmd> <configuration's common.cmd> <script.input>")
 	preframes := flag.Int("preframes", 0, "with -cmdprobe: the engine's frames with no key before the trace's tick 0")
+	all := flag.Bool("all", false, "with -cmdprobe: also the ticks on which each command, by name, reads 1")
 	keycodes := flag.Bool("keycodes", false, "print the code IKEMEN GO's parser gives each key symbol given")
 	blendDir := flag.String("blend", "", "write the blend cases and the expected results alone into this folder")
 	palfxDir := flag.String("palfx", "", "write the palette-effect cases and the expected results alone into this folder")
@@ -40,7 +41,7 @@ func main() {
 	case *palfxDir != "":
 		genPalfx(*palfxDir)
 	case *cmdprobe && flag.NArg() == 3:
-		cmdProbe(flag.Arg(0), flag.Arg(1), flag.Arg(2), *preframes)
+		cmdProbe(flag.Arg(0), flag.Arg(1), flag.Arg(2), *preframes, *all)
 	case *mathDir != "":
 		genMath(*mathDir)
 	case *gen != "":

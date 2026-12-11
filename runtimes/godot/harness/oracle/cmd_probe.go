@@ -11,7 +11,10 @@ package main
 // engine's run from the matcher's functions alone: what else the engine does between the replay and the trigger (the
 // round's reset, the facing, the order of a tick) is what the probe checks.
 //
-//	oracle -cmdprobe [-preframes n] <character.cmd> <configuration's common.cmd> <script.input>
+//	oracle -cmdprobe [-preframes n] [-all] <character.cmd> <configuration's common.cmd> <script.input>
+//
+// With -all it also writes, for each player and each command name (the character's first, then the configuration's),
+// the ticks on which it reads 1.
 
 import (
 	"bufio"
@@ -126,7 +129,7 @@ func readScript(path string) [][8]int {
 	return frames
 }
 
-func cmdProbe(charCmd, commonCmd, script string, preframes int) {
+func cmdProbe(charCmd, commonCmd, script string, preframes int, all bool) {
 	defs, vars := readCmdFile(charCmd)
 	common, _ := readCmdFile(commonCmd)
 	defs = append(defs, common...)
@@ -137,6 +140,14 @@ func cmdProbe(charCmd, commonCmd, script string, preframes int) {
 		ns = append(ns, n)
 	}
 	sort.Ints(ns)
+	var names []string // with all, every command's name, the character's first, each once
+	seen := map[string]bool{}
+	for _, d := range defs {
+		if all && !seen[d.name] {
+			seen[d.name] = true
+			names = append(names, d.name)
+		}
+	}
 	fmt.Printf("# oracle -cmdprobe: %d commands (%d of the character's), %d frames after %d with no key; ticks on which "+
 		"each variable reads 1\n", len(defs), len(defs)-len(common), len(frames), preframes)
 	for p := 0; p < 2; p++ {
@@ -145,6 +156,7 @@ func cmdProbe(charCmd, commonCmd, script string, preframes int) {
 			cl.Add(compileCmd(d))
 		}
 		on := map[int][]int{}
+		onName := map[string][]int{}
 		for t := 0; t < preframes; t++ {
 			in := 0
 			if p == 1 {
@@ -163,9 +175,17 @@ func cmdProbe(charCmd, commonCmd, script string, preframes int) {
 					on[n] = append(on[n], t)
 				}
 			}
+			for _, name := range names {
+				if cl.GetState(name) {
+					onName[name] = append(onName[name], t)
+				}
+			}
 		}
 		for _, n := range ns {
 			fmt.Printf("p%d var(%d) %s:%s\n", p+1, n, vars[n], tickRanges(on[n]))
+		}
+		for _, name := range names {
+			fmt.Printf("p%d command %q:%s\n", p+1, name, tickRanges(onName[name]))
 		}
 	}
 }

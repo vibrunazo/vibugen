@@ -26,6 +26,11 @@
 # configuration: IKEMEN GO saves the frame after each of those ticks, copied to the out folder as
 # <name>-shot-<tick>.png, and the run fails if any is lost. The pin hash then includes VG_SHOT and the hook's SHA-256. The hook reads nothing of the
 # match and calls only screenshot() (oracle/probes/p31-calibration.md checks that the trace's lines are the same).
+# VG_CMDS, when set to a file of command names (one per line), adds the command overlay (driver/cmds.lua) to this
+# run's copy of the configuration: each tick it writes which of those names read true for each player through Lua's
+# command(), the same Char.command the trigger asks, to <name>.cmds in the out folder. The pin hash then includes the
+# names file's and the overlay's SHA-256. The overlay only reads (oracle/probes/p34-bola-commands.md checks that the
+# trace's lines are the same).
 # VG_SOUND, when set, runs with sound on (no -nosound), for the freqmul audio test (probe 21) with the headless build's
 # -vgaudio. Without it IKEMEN GO's -nosound is given: main.lua sets the master volume to 0 and Char.playSound returns
 # before a character's sound reaches the mixer (the headless observer still sees each PlaySnd: its hook comes first).
@@ -66,12 +71,24 @@ if [ -n "${VG_SHOT:-}" ]; then
   SHOT="shot $VG_SHOT $(sha256sum "$HERE/driver/shot.lua" | cut -c1-64)"
   SHOTFLAGS=(-vgshot "$VG_SHOT")
 fi
+CMDS=""
+CMDSFLAGS=()
+if [ -n "${VG_CMDS:-}" ]; then
+  cp "$HERE/driver/cmds.lua" "$RUN/vibugen/"
+  cp "$VG_CMDS" "$RUN/vibugen/cmdnames.txt"
+  sed -i "s#^dofile('vibugen/trace.lua')#dofile('vibugen/trace.lua')\ndofile('vibugen/cmds.lua')#" "$RUN/vibugen/entry.lua"
+  sed -i "s#^Lua1 = vgTrace()#Lua1 = vgTrace()\nLua3 = vgCmds()#" "$RUN/vibugen/config.ini"
+  grep -q "^dofile('vibugen/cmds.lua')" "$RUN/vibugen/entry.lua" && grep -q '^Lua3 = vgCmds()' "$RUN/vibugen/config.ini" \
+    || { echo "the command overlay could not be added" >&2; exit 1; }
+  CMDS="cmds $(sha256sum "$VG_CMDS" | cut -c1-64) $(sha256sum "$HERE/driver/cmds.lua" | cut -c1-64)"
+  CMDSFLAGS=(-vgcmds vibugen/cmdnames.txt)
+fi
 ENGINE=./Ikemen_GO.exe
 if [ -n "${VG_ENGINE:-}" ]; then
   cp "$VG_ENGINE" "$RUN/vg-engine.exe"
   ENGINE=./vg-engine.exe
 fi
-PIN="$( { echo "states ${VG_STATES-stock}"; [ -z "$SHOT" ] || echo "$SHOT"; echo "engine $(sha256sum "$RUN/$ENGINE" | cut -c1-64)"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
+PIN="$( { echo "states ${VG_STATES-stock}"; [ -z "$SHOT" ] || echo "$SHOT"; [ -z "$CMDS" ] || echo "$CMDS"; echo "engine $(sha256sum "$RUN/$ENGINE" | cut -c1-64)"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
   cd "$REPO" && find chars/bola-v1.1 ${VG_CHARS:-} -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-16 )"
 
 # the replay tool reports the seed it wrote: the trace's header carries it (-vgseed)
@@ -87,12 +104,15 @@ NOSOUND=-nosound
 [ -n "${VG_SOUND:-}" ] && NOSOUND=
 timeout 120 "$ENGINE" -config vibugen/config.ini -windowed $NOSOUND -nojoy \
   -p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -p1.color 1 -p2.color 2 -s stages/vibugen-oracle.def \
-  -vgreplay "vibugen/$NAME.replay" -vgtrace "vibugen/$NAME.trace" -vgpin "$PIN" -vgseed "$SEED" "${SHOTFLAGS[@]}" "$@" \
+  -vgreplay "vibugen/$NAME.replay" -vgtrace "vibugen/$NAME.trace" -vgpin "$PIN" -vgseed "$SEED" "${SHOTFLAGS[@]}" "${CMDSFLAGS[@]}" "$@" \
   > "$OUT/$NAME.stdout" 2> "$OUT/$NAME.stderr"
 code=$?
 [ "$code" = 124 ] && echo "IKEMEN GO did not exit within 120 s and was stopped" >&2
 set -e
 cp "vibugen/$NAME.trace" "$OUT/" 2>/dev/null || echo "no trace written" >&2
+if [ -n "$CMDS" ]; then
+  cp "vibugen/$NAME.trace.cmds" "$OUT/$NAME.cmds" 2>/dev/null || { echo "the command overlay wrote nothing" >&2; exit 1; }
+fi
 if [ -n "$SHOT" ]; then
   shots=( $(ls ./*[0-9][0-9][0-9].png 2>/dev/null | sort) )
   ticks=( $(echo "$VG_SHOT" | tr ',' '\n' | sort -n) )

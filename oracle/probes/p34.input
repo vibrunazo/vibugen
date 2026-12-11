@@ -1,0 +1,202 @@
+# Probe 34 (p34-bola-commands.md): P1 performs each of its commands once, from frame 400; P2 presses nothing. Written by p34-gen.py.
+# No window: ia, ia2, ia3, ia4, ia5, ia6, ia7, ia8, ia9, ia10, ia11, ia12, ia13, ia14, ia15, ia16, ia17, ia18, ia19, ia20, ia21, ia22, ia23, ia24, ia25, ia26, ia27, ia28, ia29, ia30, ia31, ia32, ia33, ia34, ia35, ia36, ia37, ia38, ia39, ia40, ia41, ia42, ia43, ia44, ia45, ia46, ia47, ia48, ia49, ia50, holdstart, start, recovery, holdfwd, holdback, holdup, holddown, x, y, z, a, b, c, start, d, w, m, menu
+seed 12345
+pmtime 0
+frames 2480
+# kamehameha xy: /B,x+y
+401 p1 xy
+400-401 p1 L
+# kamehameha x: ~D,DB,B,D,DB,B,x
+440-441 p1 D
+443 p1 DL
+445 p1 L
+446 p1 D
+448 p1 DL
+450 p1 L
+451 p1 x
+# kamehameha y: ~D,DB,B,D,DB,B,y
+480-481 p1 D
+483 p1 DL
+485 p1 L
+486 p1 D
+488 p1 DL
+490 p1 L
+491 p1 y
+# 2QCB a: ~D,DB,B,D,DB,B,a
+520-521 p1 D
+523 p1 DL
+525 p1 L
+526 p1 D
+528 p1 DL
+530 p1 L
+531 p1 a
+# 2QCB b: ~D,DB,B,D,DB,B,b
+560-561 p1 D
+563 p1 DL
+565 p1 L
+566 p1 D
+568 p1 DL
+570 p1 L
+571 p1 b
+# QCB ab: ~D,DB,B,a+b
+600-601 p1 D
+603 p1 DL
+605 p1 L
+606 p1 ab
+# QCF ab: ~D,DF,F,a+b
+640-641 p1 D
+643 p1 DR
+645 p1 R
+646 p1 ab
+# ab: a+b
+680 p1 ab
+# HCF_x: ~B,DB,D, DF, F, x
+720-721 p1 L
+723 p1 DL
+725 p1 D
+727 p1 DR
+729 p1 R
+730 p1 x
+# HCB_a: ~F,DF,D, DB, B, a
+760-761 p1 R
+763 p1 DR
+765 p1 D
+767 p1 DL
+769 p1 L
+770 p1 a
+# HCB_b: ~F,DF,D, DB, B, b
+800-801 p1 R
+803 p1 DR
+805 p1 D
+807 p1 DL
+809 p1 L
+810 p1 b
+# QCF_x: ~D, DF, F, x
+840-841 p1 D
+843 p1 DR
+845 p1 R
+846 p1 x
+# QCF_y: ~D, DF, F, y
+880-881 p1 D
+883 p1 DR
+885 p1 R
+886 p1 y
+# QCF_z: ~D, DF, F, z
+920-921 p1 D
+923 p1 DR
+925 p1 R
+926 p1 z
+# QCF_a: ~D, DF, F, a
+960-961 p1 D
+963 p1 DR
+965 p1 R
+966 p1 a
+# QCF_b: ~D, DF, F, b
+1000-1001 p1 D
+1003 p1 DR
+1005 p1 R
+1006 p1 b
+# QCF_c: ~D, DF, F, c
+1040-1041 p1 D
+1043 p1 DR
+1045 p1 R
+1046 p1 c
+# QCF_xy: ~D, DF, F, x+y
+1080-1081 p1 D
+1083 p1 DR
+1085 p1 R
+1086 p1 xy
+# QCB_a: ~D, DB, B, a
+1120-1121 p1 D
+1123 p1 DL
+1125 p1 L
+1126 p1 a
+# QCB_b: ~D, DB, B, b
+1160-1161 p1 D
+1163 p1 DL
+1165 p1 L
+1166 p1 b
+# QCB_c: ~D, DB, B, c
+1200-1201 p1 D
+1203 p1 DL
+1205 p1 L
+1206 p1 c
+# QCB_x: ~D, DB, B, x
+1240-1241 p1 D
+1243 p1 DL
+1245 p1 L
+1246 p1 x
+# QCB_y: ~D, DB, B, y
+1280-1281 p1 D
+1283 p1 DL
+1285 p1 L
+1286 p1 y
+# QCB_z: ~D, DB, B, z
+1320-1321 p1 D
+1323 p1 DL
+1325 p1 L
+1326 p1 z
+# FF_ab: F, F, a+b
+1360 p1 R
+1362 p1 R
+1363 p1 ab
+# FF_a: F, F, a
+1400 p1 R
+1402 p1 R
+1403 p1 a
+# FF_b: F, F, b
+1440 p1 R
+1442 p1 R
+1443 p1 b
+# xy: x+y
+1480 p1 xy
+# FF: F, F
+1520 p1 R
+1522 p1 R
+# BB: B, B
+1560 p1 L
+1562 p1 L
+# recovery: x+y
+1600 p1 xy
+# xy: x+y
+1640 p1 xy
+# ab: a+b
+1680 p1 ab
+# xa: x+a
+1720 p1 xa
+# yb: y+b
+1760 p1 yb
+# down_a: /$D,a
+1801 p1 a
+1800-1801 p1 D
+# down_b: /$D,b
+1841 p1 b
+1840-1841 p1 D
+# a: a
+1880 p1 a
+# b: b
+1920 p1 b
+# c: c
+1960 p1 c
+# x: x
+2000 p1 x
+# y: y
+2040 p1 y
+# z: z
+2080 p1 z
+# holdy: /y
+2120-2121 p1 y
+# holdb: /b
+2160-2161 p1 b
+# holdfwd: /$F
+2200-2201 p1 R
+# holdback: /$B
+2240-2241 p1 L
+# holdup: /$U
+2280-2281 p1 U
+# holddown: /$D
+2320-2321 p1 D
+# TagShiftBack: d
+2360 p1 d
+# TagShiftFwd: w
+2400 p1 w
