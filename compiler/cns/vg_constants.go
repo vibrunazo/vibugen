@@ -20,7 +20,7 @@ func vgLoadConstants(def string, c *Char, e *vgEngine) (map[string]float32, erro
 	gi := c.gi()
 	gi.localcoord = [2]int32{320, 240}
 	gi.constants = make(map[string]float32)
-	vgDefSections(def, e.Language, "info", func(is IniSection) {
+	vgDefSections(def, e.Language, "info", nil, func(is IniSection) {
 		is.ReadI32("localcoord", &gi.localcoord[0], &gi.localcoord[1])
 	})
 

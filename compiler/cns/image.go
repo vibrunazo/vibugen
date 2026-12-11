@@ -19,6 +19,20 @@ const (
 	TT_default
 )
 
+type Palette struct {
+	palList PaletteList
+}
+
+func newPaldata() (p *Palette) {
+	p = &Palette{}
+	p.palList.init()
+	// Pre-allocation creates false positives when checking if a palette exists
+	//for i := uint16(1); i <= uint16(sys.cfg.Config.PaletteMax); i++ {
+	//	p.palList.PalTable[[...]uint16{1, i}], _ = p.palList.NewPal()
+	//}
+	return
+}
+
 type PaletteList struct {
 	palettes      [][]uint32        // The actual (unordered) palettes
 	paletteMap    []int             // Logical index to actual index mapping. For remapping
@@ -72,6 +86,74 @@ func (pl *PaletteList) Get(i int) []uint32 {
 		i = 0
 	}
 	return pl.palettes[pl.paletteMap[i]]
+}
+
+func (pl *PaletteList) Remap(source int, destination int) {
+	pl.paletteMap[source] = destination
+}
+
+func (pl *PaletteList) ResetRemap() {
+	for i := range pl.paletteMap {
+		pl.paletteMap[i] = i
+	}
+}
+
+func (pl *PaletteList) GetPalMap() []int {
+	pm := make([]int, len(pl.paletteMap))
+	copy(pm, pl.paletteMap)
+	return pm
+}
+
+func NewTextureFromPalette(pal []uint32) Texture {
+	return nil
+}
+
+func readActPalette(filename string) ([]uint32, error) {
+	f, err := OpenFile(filename)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		chk(f.Close())
+	}()
+
+	// Standard size is 256 colors * 3 bytes = 768 bytes
+	const actSize = 768
+	data := make([]byte, actSize)
+
+	// Read as much as possible
+	// If file is smaller, we just process what we got
+	n, err := io.ReadFull(f, data)
+	if err != nil && err != io.ErrUnexpectedEOF && err != io.EOF {
+		return nil, err
+	}
+
+	// Always return a 256-color palette
+	pal := make([]uint32, 256)
+
+	// Process bytes sequentially, but assign them in reverse order
+	count := n / 3
+	for i := 0; i < count; i++ {
+		offset := i * 3
+		r := data[offset]
+		g := data[offset+1]
+		b := data[offset+2]
+
+		// Calculate reverse index
+		destIdx := 255 - i
+		if destIdx < 0 {
+			break
+		}
+
+		var alpha byte = 255
+		if destIdx == 0 {
+			alpha = 0 // Index 0 is transparent
+		}
+
+		pal[destIdx] = uint32(alpha)<<24 | uint32(b)<<16 | uint32(g)<<8 | uint32(r)
+	}
+
+	return pal, nil
 }
 
 type Sprite struct {

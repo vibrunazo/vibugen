@@ -425,10 +425,21 @@ type aimgImage struct {
 }
 */
 
+type PalInfo struct {
+	keyMap     int32
+	filename   string
+	exists     bool
+	selectable bool
+}
+
 type CharGlobalInfo struct {
+	def                     string
 	name                    string
 	sff                     *Sff
+	palettedata             *Palette
 	snd                     *Snd
+	palInfo                 map[int]PalInfo
+	palno                   int32
 	ikemenver               [3]uint16
 	mugenver                [2]uint16
 	data                    CharData
@@ -437,6 +448,7 @@ type CharGlobalInfo struct {
 	callFuncs               map[string]BytecodeFunction
 	hitPauseToggleFlagCount int32
 	constants               map[string]float32
+	remappedpal             [2]int32
 	localcoord              [2]int32
 	attackBase              int32
 	defenceBase             int32
@@ -530,6 +542,179 @@ func (c *Char) addChild(ch *Char) {
 // Return Char Global Info normally
 func (c *Char) gi() *CharGlobalInfo {
 	return &sys.cgi[c.playerNo]
+}
+
+// Loads all of the character's palettes. Selectable or not
+func (c *Char) loadPalettes() {
+	gi := c.gi()
+	maxPal := sys.cfg.Config.PaletteMax
+
+	readAct := func(palPtr *PalInfo) ([]uint32, bool) {
+		var pl []uint32
+		var success bool
+		LoadFile(&palPtr.filename, []string{gi.def, "", "data/"}, "", func(file string) error {
+			var err error
+			pl, err = readActPalette(file)
+			if err == nil {
+				success = true
+			}
+			return err
+		})
+		return pl, success
+	}
+
+	if gi.sff.header.Version[0] == 1 {
+		// SFFv1 logic
+		gi.palettedata.palList.ResetRemap()
+		tmp := 0
+
+		// Append ACT palettes instead of overwriting
+		for i := 0; i < maxPal; i++ {
+			pal := gi.palInfo[i]
+			if pl, ok := readAct(&pal); ok {
+				targetIdx := len(gi.palettedata.palList.palettes)
+
+				// Allocate space if necessary
+				gi.palettedata.palList.SetSource(targetIdx, pl)
+				gi.palettedata.palList.PalTable[[2]uint16{1, uint16(i + 1)}] = targetIdx
+				gi.palettedata.palList.numcols[[2]uint16{1, uint16(i + 1)}] = 256 // ACT files are always 256 colors
+
+				// Redirect index 0 without destroying the unique SFFv1 palette at physical index 0
+				if tmp == 0 && i > 0 {
+					gi.palettedata.palList.Remap(0, targetIdx)
+				}
+				pal.exists = true
+
+				gi.palettedata.palList.PalTex[targetIdx] = NewTextureFromPalette(pl)
+				tmp = i + 1
+			} else {
+				// If the ACT file doesn't exist, mark it as invalid
+				pal.exists = false
+				// Clean up the PalTable mapping so the engine doesn't try to use a ghost palette
+				if i > 0 {
+					delete(gi.palettedata.palList.PalTable, [...]uint16{1, uint16(i + 1)})
+				}
+			}
+			gi.palInfo[i] = pal
+		}
+
+		if tmp > 0 {
+			// Ensure [1, 1] exists so RemapPal can use the SFFv1 base palette as source.
+			if _, ok := gi.palettedata.palList.PalTable[[...]uint16{1, 1}]; !ok {
+				gi.palettedata.palList.PalTable[[...]uint16{1, 1}] = 0
+			}
+		} else {
+			// If no ACT files were successfully loaded, remove the default [1, 1] mapping.
+			delete(gi.palettedata.palList.PalTable, [...]uint16{1, 1})
+		}
+	} else {
+		// SFFv2 logic
+		numPals := int(gi.sff.header.NumberOfPalettes)
+
+		// Ensure textures are ready for all internal SFFv2 palettes
+		for i := 0; i < numPals; i++ {
+			if pData := gi.sff.palList.Get(i); pData != nil {
+				// SetSource ensures allocation exists
+				gi.palettedata.palList.SetSource(i, pData)
+				gi.palettedata.palList.PalTex[i] = NewTextureFromPalette(pData)
+			}
+		}
+
+		// Copy duplicate palette mappings from the SFFv2.
+		plist := &gi.palettedata.palList
+		plist.duplicatePals = make(map[int][]int)
+
+		for physical, duplicates := range gi.sff.palList.duplicatePals {
+			plist.duplicatePals[physical] = append([]int(nil), duplicates...)
+		}
+
+		// Overwrite SFF palettes with ACT palettes
+		for i := 0; i < maxPal; i++ {
+			pal := gi.palInfo[i]
+			pIdx, existsInSff := gi.palettedata.palList.PalTable[[...]uint16{1, uint16(i + 1)}]
+
+			if pl, ok := readAct(&pal); ok {
+				// Determine index where ACT file should go
+				var targetIdx int
+				if existsInSff && pIdx >= 0 {
+					// Overwrite existing SFFv2 slot with ACT data
+					targetIdx = pIdx
+				} else {
+					// Add a new slot
+					targetIdx = len(gi.palettedata.palList.palettes)
+				}
+
+				// Assign the new palette
+				gi.palettedata.palList.SetSource(targetIdx, pl)
+				gi.palettedata.palList.PalTex[targetIdx] = NewTextureFromPalette(pl)
+				gi.palettedata.palList.PalTable[[2]uint16{1, uint16(i + 1)}] = targetIdx
+				gi.palettedata.palList.numcols[[2]uint16{1, uint16(i + 1)}] = 256 // ACT files are always 256 colors
+
+				pal.exists = true
+			} else {
+				// If no external ACT file is found, fallback to whether the palette natively exists inside the SFF
+				pal.exists = existsInSff
+			}
+			gi.palInfo[i] = pal
+		}
+	}
+
+	// Resets selectable
+	for k, pal := range gi.palInfo {
+		pal.selectable = false
+		gi.palInfo[k] = pal
+	}
+
+	// Fill selectable based on keymap
+	for i := 0; i < maxPal; i++ {
+		pal := gi.palInfo[i]
+		startj := int(pal.keyMap)
+		if p, ok := gi.palInfo[startj]; !ok || !p.exists {
+			continue
+		}
+		j := startj
+		for {
+			if p, ok := gi.palInfo[j]; ok && p.exists {
+				p.selectable = true
+				gi.palInfo[j] = p
+				break
+			}
+			j++
+			if j >= maxPal {
+				j = 0
+			}
+			if j == startj {
+				break
+			}
+		}
+	}
+
+	// Validate palno
+	palIdx := gi.palno - 1
+	if palIdx < 0 {
+		palIdx = 0
+	}
+
+	// If the requested palette doesn't exist, roll over to the first available one
+	if p, ok := gi.palInfo[int(palIdx)]; !ok || !p.exists {
+		found := false
+		for i := 0; i < maxPal; i++ {
+			if p, ok := gi.palInfo[i]; ok && p.exists {
+				gi.palno = int32(i + 1)
+				found = true
+				break
+			}
+		}
+		// If no palettes are valid, force a fallback to palette 1
+		if !found {
+			gi.palno = 1
+			gi.palInfo[0] = PalInfo{exists: true, selectable: true}
+		}
+	}
+
+	// Update RemapPal to selected palette
+	// TODO: Confirm if this is true for all characters in Mugen. Defaulting to color 1 would be useless, regardless
+	gi.remappedpal = [2]int32{1, gi.palno}
 }
 
 // Only one place used this

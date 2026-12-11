@@ -144,8 +144,10 @@ def sprites(s):
     # a linked sprite shares the pixels of the sprite it points at
     s = once(s, '\tsys.mainThreadTask <- func() {\n\t\ts.Tex = src.Tex\n\t}\n',
              '\ts.vgPix, s.vgDepth = src.vgPix, src.vgDepth\n')
+    # a palette stays data: Char.loadPalettes makes a GPU texture of each palette it loads
+    s = body(s, 'func NewTextureFromPalette(pal []uint32) Texture {', '\treturn nil')
     return s
 
 
 edit('image.go', sprites)
-print('patched: StateBlock file and line, source lines, Sprite pixels')
+print('patched: StateBlock file and line, source lines, Sprite pixels, palette textures')

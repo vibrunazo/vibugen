@@ -39,6 +39,8 @@ type vgEngine struct {
 	Motif  string // [Config] Motif, as configured
 	// [Config] Language: a cns section named with its prefix ("en.data") is read as the section (Char.load)
 	Language string
+	// [Config] PaletteMax: how many of a .def's palette files (pal1 and on) the engine reads (Char.load)
+	PaletteMax int
 	// [Common], in the engine's order, the overlay's removals made
 	States, Cmd, Const, Air, Fx []string
 	// the overlay
@@ -198,6 +200,9 @@ func vgEngineFrom(ini map[string]map[string]string) *vgEngine {
 		}
 		if strings.EqualFold(k, "language") && (e.Language == "" || k != "Language") {
 			e.Language = v
+		}
+		if strings.EqualFold(k, "palettemax") && (e.PaletteMax == 0 || k != "PaletteMax") {
+			e.PaletteMax = int(Atoi(v))
 		}
 	}
 	common := map[string]string{}
@@ -391,7 +396,7 @@ func vgLoadFxs(def string, e *vgEngine) error {
 	}
 	// each [Files] the engine takes loads its packs (loadCharFx)
 	var fxs []string
-	vgDefSections(def, e.Language, "files", func(is IniSection) {
+	vgDefSections(def, e.Language, "files", nil, func(is IniSection) {
 		if v, ok := is["fx"]; ok {
 			fxs = append(fxs, strings.Split(v, ",")...)
 		}

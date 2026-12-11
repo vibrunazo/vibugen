@@ -29,6 +29,20 @@ type vgSpriteOut struct {
 	BinLen    int       `json:"bin_len"`
 }
 
+// vgPalTableOut is what a draw needs besides the palettes themselves (palettes.json, each as long as the character's
+// file makes it): the group and number each palette is known by (PaletteList.PalTable; RemapPal and the palette
+// number go through it), the list's palette map as loading leaves it (an SFF v1 character with a palette file but no
+// pal1 draws palette 0 as the first file's: Char.loadPalettes), the SFF v2 palettes that are another one's data
+// (RemapPal remaps them together), which palette numbers the character has, and the SFF's version (at a match's
+// start, v1 remaps 1,1 to the chosen palette with sprites 0,0's and 9000,0's palettes: system.go 2528).
+type vgPalTableOut struct {
+	Table      [][3]int      `json:"table"` // group, number, palette
+	Map        []int         `json:"map"`
+	Duplicates map[int][]int `json:"duplicates"`
+	Exists     []bool        `json:"exists"` // palette number n+1
+	SffVersion byte          `json:"sff_version"`
+}
+
 type vgSoundOut struct {
 	Group       int32 `json:"group"`
 	Number      int32 `json:"number"`
@@ -51,8 +65,9 @@ func vgWriteJSON(path string, v interface{}) error {
 // Char.load and loadCharFx take [Info] and [Files]: a section named with the configured language's prefix
 // ("en.files") while no such section has been taken, and a plain one while neither has. Each use applies its own
 // keys over the earlier one's. (IKEMEN GO's compiler reads only the first plain [Files], for the command and state
-// files: CharCompiler.Compile.)
-func vgDefSections(def, lang, name string, take func(is IniSection)) {
+// files: CharCompiler.Compile.) sub, when not nil, takes only the sections whose subname (what follows the first word,
+// as ReadIniSection splits it) it accepts, as Char.load takes only a [Palette Keymap] of the "palette " sections.
+func vgDefSections(def, lang, name string, sub func(string) bool, take func(is IniSection)) {
 	str, err := LoadText(def)
 	if err != nil {
 		return
@@ -61,12 +76,12 @@ func vgDefSections(def, lang, name string, take func(is IniSection)) {
 	plain, lan := true, true
 	lines, i := SplitAndTrim(str, "\n"), 0
 	for i < len(lines) {
-		is, n, _ := ReadIniSection(lines, &i)
+		is, n, s := ReadIniSection(lines, &i)
 		isLan := strings.HasPrefix(n, prefix)
 		if isLan {
 			n = n[len(prefix):]
 		}
-		if n != name || !(isLan && lan || !isLan && plain) {
+		if n != name || sub != nil && !sub(s) || !(isLan && lan || !isLan && plain) {
 			continue
 		}
 		if isLan {
@@ -81,8 +96,66 @@ func vgDefSections(def, lang, name string, take func(is IniSection)) {
 // vgDefSections takes, whose keys replace the earlier one's (Char.load assigns each).
 func vgFiles(def, lang string) IniSection {
 	out := IniSection{}
-	vgDefSections(def, lang, "files", func(is IniSection) { out = is })
+	vgDefSections(def, lang, "files", nil, func(is IniSection) { out = is })
 	return out
+}
+
+// vgPalettes is a character's palette list as a match draws from it: the SFF's palettes with the .def's palette files
+// (pal1 and on) laid over them by IKEMEN GO's own Char.loadPalettes, which the engine runs when a character joins a
+// match (script.go 3108). What that function reads is set up here as Char.load sets it up: the palette files and the
+// keymap from the .def (char.go 3163-3172, 3863-3901) and the list copied from the SFF's (char.go 4271-4285). It runs on
+// player slot 0's global info, put back after. exists says, for palette n+1, whether the character has it, as the
+// match's palette number is checked against (char.go 4530-4551).
+func vgPalettes(def, lang string, sff *Sff, paletteMax int) (PaletteList, []bool) {
+	saved, savedMax := sys.cgi[0], sys.cfg.Config.PaletteMax
+	defer func() { sys.cgi[0], sys.cfg.Config.PaletteMax = saved, savedMax }()
+	sys.cfg.Config.PaletteMax = paletteMax
+	gi := &sys.cgi[0]
+	*gi = CharGlobalInfo{def: def, sff: sff, palInfo: make(map[int]PalInfo, paletteMax), palno: 1}
+	for i := 0; i < paletteMax; i++ {
+		gi.palInfo[i] = PalInfo{keyMap: int32(i)}
+	}
+	vgDefSections(def, lang, "files", nil, func(is IniSection) {
+		for i := 0; i < paletteMax; i++ {
+			pal := gi.palInfo[i]
+			pal.filename = decodeShiftJIS(is[fmt.Sprintf("pal%v", i+1)])
+			gi.palInfo[i] = pal
+		}
+	})
+	keymap := func(sub string) bool { return len(sub) >= 6 && strings.ToLower(sub[:6]) == "keymap" }
+	vgDefSections(def, lang, "palette ", keymap, func(is IniSection) {
+		for i, v := range [12]string{"a", "b", "c", "x", "y", "z", "a2", "b2", "c2", "x2", "y2", "z2"} {
+			var i32 int32
+			if is.ReadI32(v, &i32) {
+				if i32 < 1 || int(i32) > paletteMax {
+					i32 = 1
+				}
+				pal := gi.palInfo[i]
+				pal.keyMap = i32 - 1
+				gi.palInfo[i] = pal
+			}
+		}
+	})
+	gi.palettedata = newPaldata()
+	gi.palettedata.palList = PaletteList{
+		palettes:   append([][]uint32{}, sff.palList.palettes...),
+		paletteMap: append([]int{}, sff.palList.paletteMap...),
+		PalTable:   make(map[[2]uint16]int),
+		numcols:    make(map[[2]uint16]int),
+		PalTex:     append([]Texture{}, sff.palList.PalTex...),
+	}
+	for key, value := range sff.palList.PalTable {
+		gi.palettedata.palList.PalTable[key] = value
+	}
+	for key, value := range sff.palList.numcols {
+		gi.palettedata.palList.numcols[key] = value
+	}
+	(&Char{}).loadPalettes()
+	exists := make([]bool, paletteMax)
+	for i := range exists {
+		exists[i] = gi.palInfo[i].exists
+	}
+	return gi.palettedata.palList, exists
 }
 
 // vgAssets writes the assets from the engine's folder, as the engine reads them, with the configuration's common
@@ -98,7 +171,7 @@ func vgAssets(def, dir string, e *vgEngine) {
 		if err != nil {
 			return err
 		}
-		return vgWriteAssets(cdef, abs, vgAirFiles(cdef, e), e.Language)
+		return vgWriteAssets(cdef, abs, vgAirFiles(cdef, e), e.Language, e.PaletteMax)
 	}()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "assets:", err)
@@ -106,7 +179,7 @@ func vgAssets(def, dir string, e *vgEngine) {
 	}
 }
 
-func vgWriteAssets(def, dir string, commonAir []string, lang string) error {
+func vgWriteAssets(def, dir string, commonAir []string, lang string, paletteMax int) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -191,7 +264,21 @@ func vgWriteAssets(def, dir string, commonAir []string, lang string) error {
 	if err := vgWriteJSON(filepath.Join(dir, "sprites.json"), sprites); err != nil {
 		return err
 	}
-	if err := vgWriteJSON(filepath.Join(dir, "palettes.json"), sff.palList.palettes); err != nil {
+	pl, exists := vgPalettes(def, lang, sff, paletteMax)
+	if err := vgWriteJSON(filepath.Join(dir, "palettes.json"), pl.palettes); err != nil {
+		return err
+	}
+	pt := vgPalTableOut{Map: pl.GetPalMap(), Duplicates: pl.duplicatePals, Exists: exists, SffVersion: sff.header.Version[0]}
+	for k, v := range pl.PalTable {
+		pt.Table = append(pt.Table, [3]int{int(k[0]), int(k[1]), v})
+	}
+	sort.Slice(pt.Table, func(a, b int) bool {
+		if pt.Table[a][0] != pt.Table[b][0] {
+			return pt.Table[a][0] < pt.Table[b][0]
+		}
+		return pt.Table[a][1] < pt.Table[b][1]
+	})
+	if err := vgWriteJSON(filepath.Join(dir, "palette_table.json"), pt); err != nil {
 		return err
 	}
 	if name := files["sound"]; name != "" {
