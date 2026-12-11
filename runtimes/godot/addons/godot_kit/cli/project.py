@@ -44,6 +44,10 @@ DEFAULTS: dict[str, Any] = {
         "timeout": 15,
         "fps": 60,
     },
+    "export": {
+        # Seconds an export may take, its scan and import included.
+        "timeout": 300,
+    },
     "lint": {
         # Folders holding game code (posix, trailing slash): "characters/".
         "production_dirs": [],

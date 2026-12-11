@@ -8,15 +8,17 @@ Commands:
     lint           run the project lint (no Godot needed)
     capture        screenshots, contact sheets and videos (needs a display)
     import         import new assets and refresh Godot's caches (headless editor)
+    export         export the project with one of its presets under a watchdog
+    run-export     run an exported game headless under a watchdog
     check-runners  prove the runners time out, clean up and catch script errors
     leftovers      list headless Godot processes still running (--reap kills them)
     init           scaffold AGENTS.md, skills, test folder and config
 
 Every command takes --project (default: the folder holding project.godot at or
 above the working directory) and --config (default: <project>/godot_kit.toml);
-`leftovers` needs no project.
-Arguments after a bare -- are forwarded to `scratch` scripts and to the scene
-`capture scene` captures.
+`leftovers` and `run-export` need no project.
+Arguments after a bare -- are forwarded to `scratch` scripts, `run-export`
+games and the scene `capture scene` captures.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import capture, check_runners, importer, init, leftovers, lint, scratch, tests
+from . import capture, check_runners, exporter, importer, init, leftovers, lint, run_export, scratch, tests
 from .godot_env import resolve_godot
 from .project import ConfigError, load_project
 
@@ -34,12 +36,14 @@ COMMANDS = {
     "lint": lint,
     "capture": capture,
     "import": importer,
+    "export": exporter,
+    "run-export": run_export,
     "check-runners": check_runners,
     "leftovers": leftovers,
     "init": init,
 }
-LAUNCHES_GODOT = {"test", "scratch", "capture", "import", "check-runners"}
-NEEDS_NO_PROJECT = {"leftovers"}
+LAUNCHES_GODOT = {"test", "scratch", "capture", "import", "export", "check-runners"}
+NEEDS_NO_PROJECT = {"leftovers", "run-export"}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -60,10 +64,10 @@ def run(argv: list[str]) -> int:
         argv, forwarded = argv[:split], argv[split + 1:]
     args = build_parser().parse_args(argv)
     args.forwarded = forwarded
-    takes_forwarded = args.command == "scratch" or (args.command == "capture" and args.mode == "scene")
+    takes_forwarded = args.command in ("scratch", "run-export") or (args.command == "capture" and args.mode == "scene")
     if forwarded and not takes_forwarded:
         command = f"{args.command} {args.mode}" if args.command == "capture" else args.command
-        print(f"error: only `scratch` and `capture scene` take arguments after --, `{command}` got {' '.join(forwarded)}", file=sys.stderr)
+        print(f"error: only `scratch`, `run-export` and `capture scene` take arguments after --, `{command}` got {' '.join(forwarded)}", file=sys.stderr)
         return 2
     try:
         if args.command in NEEDS_NO_PROJECT:
