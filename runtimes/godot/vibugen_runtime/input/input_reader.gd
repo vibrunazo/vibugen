@@ -3,9 +3,10 @@
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).
 extends RefCounted
 
-# IKEMEN GO's Input.SOCDResolution, a setting of the game, not of a character: 0 keeps both directions, 1 the one
-# held last, 2 up and forward, 3 the one held first, anything else neither. IKEMEN GO's own default is 4; the
-# configuration the oracle runs with sets 0. Which one vibugen ships with is not decided yet.
+# IKEMEN GO's Input.SOCDResolution, a setting of the game, not of a character, which a game sets here
+# (InputReader.method = 4) before its first tick: 0 keeps both directions, 1 the one held last, 2 up and forward, 3
+# the one held first, anything else neither. IKEMEN GO's own default is 4; the configuration the oracle runs with sets
+# 0, and the oracle's runs keep 0. Which one vibugen ships with is the owner's to decide.
 static var method := 0
 
 var socd_allow: Array[bool] = [false, false, false, false] # up, down, back, forward

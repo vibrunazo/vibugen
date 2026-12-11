@@ -36,6 +36,7 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
 | `harness/unscanned.sh`, `harness/load_all.gd` | Every runtime script loaded in a project the editor has never scanned |
 | `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the trace tests, the Char cases, the command cases, the four-way check and the operator cases, cheapest first (the command cases first for the matcher's files) (its last run is in `docs/port-map.md`); `--jobs n` runs n mutants at once, each in a slot folder of its own |
+| `harness/cmd_plants.py` | The command matcher's plants: a bound, an operand, a sibling counter or a table entry changed, each against the command cases; the equivalent ones say why, and fail the run if caught |
 | `harness/swaps.py` | The swap check: each operator, range bound, variable family and branch rewired to a sibling, in each form (the interpreter, `lower.go`, `fallback.go`), against the trace tests and the four-way check; `--jobs n` as the sweep's |
 
 Go (cgo off), Python, and the Godot 4.7.2 engine as `GODOT_BIN` run them. Godot runs only through the owner's kit,
@@ -64,7 +65,10 @@ that contradict vibugen's own: `hardcoded-load`, `long-function` and `missing-re
   `var(302) - 2130706430`, is 16777217 and stored as 16777216: it fails if a large int is stored as a double (planted
   in `TestOpsTracePlants`, it reads 16777217).
 - **Arithmetic.** Every float operation of a ported function rounds to float32 and every int operation that can
-  overflow wraps to int32, through `support.gd` or inline, as spike S1 settled (`docs/spike-s1.md`).
+  overflow wraps to int32, through `support.gd` or inline, as spike S1 settled (`docs/spike-s1.md`). One exception,
+  accepted under the owner's rule that only what a character can reach is matched: the input buffer counts its
+  directions' ticks in a 64-bit int, which IKEMEN GO's int32 would wrap only after 2^31 ticks with no change, 414 days
+  (`docs/vibugen-vs-ikemen.md`).
 - **Licences.** The runtime is a port of IKEMEN GO's code and carries IKEMEN GO's MIT notice. The oracle's copied code carries IKEMEN GO's notice beside it.
   The rest, the harness's own code included, is vibugen's.
 

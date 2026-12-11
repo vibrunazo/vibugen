@@ -101,8 +101,8 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   after 2^31 ticks with no change, and `State` and `StateCharge` negate those counts.
 - **vibugen** counts the four directions and "no direction" in GDScript's 64-bit int, which does not wrap; the ten
   buttons' counts are in a `PackedInt32Array`, which wraps on a store as Go's int32 does [read].
-- **Why not match it** (proposed to the orchestrator, not yet ruled; `runtimes/godot/README.md` says every int
-  operation that can overflow wraps): 2^31 ticks at 60 a second is 414 days with no key changing; no round lasts that
+- **Why not match it** (accepted by the orchestrator under the owner's rule, 2026-12-11; the exception is named in
+  `runtimes/godot/README.md`'s Arithmetic rule): 2^31 ticks at 60 a second is 414 days with no key changing; no round lasts that
   [read]. The one wrap a character reaches, `StateCharge` negating the MinInt32 that `ignoreRecent` gives a direction
   pressed this tick, is ported (`input_buffer.gd`, `_charge`) [run: 402 of the harness's command cases fail without
   it].

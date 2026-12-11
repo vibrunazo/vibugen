@@ -85,7 +85,8 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
 ## `>` counts the release of a diagonal that the move itself makes
 
 - **Elecbyte** (the comments of the command file of MUGEN 1.1's sample character, its only documentation of the
-  command syntax): `>` means no other key is pressed or released between the previous symbol and this one.
+  command syntax): `>` means no other key is pressed or released between the previous symbol and this one. Read
+  only: MUGEN itself is not run, so what MUGEN does with these definitions is not known here.
 - **IKEMEN GO:** `GreaterCheckFail` fails a `>` step on any press or release this tick that the step does not name,
   and moving the stick from DF to F is both F's press and DF's release. So `~D, DF, >F, c` never completes: the tick
   that presses F for `>F` releases DF, which `>F` does not name. And `~D, DF, F, >c` never completes: `Command.Step`
