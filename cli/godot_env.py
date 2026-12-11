@@ -353,16 +353,30 @@ class GodotProcess:
     windows: bool
 
 
-def headless_godot_processes(needle: str = "") -> list[GodotProcess]:
+def headless_godot_processes(needle: str = "", executables: tuple[str, ...] = ()) -> list[GodotProcess]:
     """Running Godot processes whose command line holds --headless (an open
     editor has none) and needle, when given. The needle is plain text, matched
     with / and \\ alike and, for Windows processes, ignoring case.
 
+    A process is Godot when its executable's name starts with "godot" (any
+    case), or is one of executables: file names like "game.exe" (exported
+    games, which run-export starts and which are not named Godot).
+
     The kit runs Godot with `--path .`, so a project's path is not on its
     command line: a needle matches the script or scene path, or an argument
     forwarded after `--` (tag runs that way to find them again)."""
-    found = _posix_godot_processes() + _windows_godot_processes()
+    names = tuple(executable_name(name) for name in executables)
+    found = _posix_godot_processes(names) + _windows_godot_processes(names)
     return [p for p in found if "--headless" in p.command_line and _holds(p, needle)]
+
+
+def executable_name(name: str) -> str:
+    """The file name a process list shows for an executable path or name.
+    Raises ValueError for one that cannot be matched safely (a quote)."""
+    base = re.split(r"[\\/]", name.strip())[-1]
+    if not base or any(char in base for char in "'\"`"):
+        raise ValueError(f"not an executable name: {name!r}")
+    return base
 
 
 def kill_godot_processes(processes: list[GodotProcess]) -> None:
@@ -805,9 +819,10 @@ def _holds(process: GodotProcess, needle: str) -> bool:
     return wanted in line
 
 
-def _posix_godot_processes() -> list[GodotProcess]:
-    """Godot processes of this Linux or macOS machine (not Windows ones seen
-    through WSL interop: _windows_godot_processes() lists those)."""
+def _posix_godot_processes(names: tuple[str, ...] = ()) -> list[GodotProcess]:
+    """Godot processes, and those named in names, of this Linux or macOS
+    machine (not Windows ones seen through WSL interop:
+    _windows_godot_processes() lists those)."""
     if os.name != "posix":
         return []
     try:
@@ -821,18 +836,34 @@ def _posix_godot_processes() -> list[GodotProcess]:
         if len(parts) < 3 or not parts[0].isdigit() or not parts[1].isdigit():
             continue
         pid, parent, command_line = int(parts[0]), int(parts[1]), parts[2]
-        if pid != os.getpid() and "godot" in Path(command_line.split()[0]).name.lower():
+        programs = {Path(command_line.split()[0]).name, _proc_exe_name(pid)} - {""}
+        if pid != os.getpid() and (any("godot" in name.lower() for name in programs) or programs & set(names)):
             found.append(GodotProcess(pid, parent, command_line, windows=False))
     return found
 
 
-def _windows_godot_processes() -> list[GodotProcess]:
-    """Godot processes of Windows, native or through WSL interop."""
+def _proc_exe_name(pid: int) -> str:
+    """The file name of the executable a Linux process runs ("" elsewhere, or
+    when unreadable). ps prints a command line unquoted, so its first word is
+    only part of a path that holds a space."""
+    try:
+        return Path(os.readlink(f"/proc/{pid}/exe")).name
+    except OSError:
+        return ""
+
+
+def _windows_godot_processes(names: tuple[str, ...] = ()) -> list[GodotProcess]:
+    """Godot processes, and those named in names (any case, ".exe" implied),
+    of Windows, native or through WSL interop."""
     powershell = _powershell()
     if powershell is None:
         return []
+    wanted = [name if name.lower().endswith(".exe") else name + ".exe" for name in names]
+    # A WQL literal goes in '', doubled again inside the PowerShell literal;
+    # executable_name() lets no quote through. = ignores case.
+    condition = " OR ".join(["Name LIKE ''godot%''"] + [f"Name = ''{name}''" for name in wanted])
     script = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
-              "Get-CimInstance Win32_Process -Filter 'Name LIKE ''godot%''' | "
+              f"Get-CimInstance Win32_Process -Filter '{condition}' | "
               "ForEach-Object { ($_.ProcessId, $_.ParentProcessId, $_.CommandLine) -join [char]9 }")
     try:
         listing = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", script],

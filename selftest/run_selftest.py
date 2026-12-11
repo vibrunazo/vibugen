@@ -13,14 +13,17 @@ addons/godot_kit/, and every command runs against it as an agent would run it:
 init, lint, test (suites, fps_matrix, and cases that must fail), scratch,
 check-runners and an engine pin mismatch. Last, this repository's kit.py runs
 `scratch` and `leftovers` on a bare project that does not vendor the kit (no
-godot_kit.toml, never scanned by the editor). Needs Godot (GODOT_BIN or
-`godot` on PATH); takes about two minutes.
+godot_kit.toml, never scanned by the editor), `export` on never-scanned
+projects, and `run-export` on a desktop export of one (a Web or desktop
+export is skipped, loudly, when Godot has no templates for it). Needs Godot
+(GODOT_BIN or `godot` on PATH); takes about three minutes.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import platform
 import shutil
 import struct
 import subprocess
@@ -103,6 +106,16 @@ NEGATIVE_FILES = {
 class Results:
     def __init__(self) -> None:
         self.failures: list[str] = []
+        self.skips: list[str] = []
+        self.notes: list[str] = []
+
+    def skip(self, message: str) -> None:
+        print(f"  SKIP {message}", flush=True)
+        self.skips.append(message)
+
+    def note(self, message: str) -> None:
+        print(f"  NOTE {message}", flush=True)
+        self.notes.append(message)
 
     def expect(self, condition: bool, message: str) -> bool:
         print(f"  {'ok  ' if condition else 'FAIL'} {message}", flush=True)
@@ -251,7 +264,7 @@ def check_godot_commands(results: Results, project: Path) -> None:
     code, output = kit(project, "scratch", "cases/scratch_extends_node.gd")
     results.expect(code == 2 and "MUST inherit" in output, "a script that cannot run with -s is refused (exit 2: it never ran)")
     code, output = kit(project, "capture", "test", "test/test_mover.tscn", "--", "--x")
-    results.expect(code == 2 and "only `scratch` and `capture scene`" in output, "`capture test` refuses arguments after --")
+    results.expect(code == 2 and "only `scratch`, `run-export` and `capture scene`" in output, "`capture test` refuses arguments after --")
 
     print("kit.py check-runners", flush=True)
     code, output = kit(project, "check-runners", timeout=600)
@@ -309,6 +322,118 @@ OUTSIDE_FILES = {
     "abort_init.gd": "extends SceneTree\n\n\nfunc _init() -> void:\n\tvar missing: Node = null\n\tprint(missing.name)\n\tquit(0)\n",
 }
 FORWARDED = ["--level=x", "two words", '--quote="q"', "été", "--path=elsewhere"]
+
+# Export presets: "Pack" has no options section (Godot then prints harmless
+# ERROR lines), "Missing template" names custom templates that do not exist.
+EXPORT_PRESETS = """[preset.0]
+
+name="Web"
+platform="Web"
+runnable=true
+export_filter="all_resources"
+include_filter=""
+exclude_filter=""
+export_path=""
+
+[preset.0.options]
+
+variant/thread_support=false
+
+[preset.1]
+
+name="Pack"
+platform="Web"
+runnable=false
+export_filter="all_resources"
+include_filter=""
+exclude_filter=""
+export_path=""
+
+[preset.2]
+
+name="Missing template"
+platform="Web"
+runnable=false
+export_filter="all_resources"
+include_filter=""
+exclude_filter=""
+export_path=""
+
+[preset.2.options]
+
+custom_template/debug="res://no_such_template.zip"
+custom_template/release="res://no_such_template.zip"
+"""
+# A never-scanned game: a new asset and a class_name the export must import
+# and register itself. Run from its pack, it prints the texture's width.
+EXPORT_GAME_FILES = {
+    "project.godot": 'config_version=5\n\n[application]\n\nrun/main_scene="res://main.tscn"\n',
+    "thing.gd": "## A sprite with a global class.\nclass_name KitExportThing\nextends Sprite2D\n",
+    "main.gd": (
+        "## Proves the export holds the class and the imported texture. Then, for\n"
+        "## run-export: prints its arguments, errs with --error, never quits with\n"
+        "## --hang, else quits with --code=N (default 0).\nextends Node\n\n\n"
+        "func _ready() -> void:\n\tvar thing: KitExportThing = KitExportThing.new()\n"
+        '\tthing.texture = preload("res://dot.png")\n\tadd_child(thing)\n'
+        '\tprint("EXPORT_RAN width=%d" % thing.texture.get_width())\n'
+        "\tvar args: PackedStringArray = OS.get_cmdline_user_args()\n"
+        '\tfor arg: String in args:\n\t\tprint("ARG[%s]" % arg)\n'
+        '\tprinterr("TO_STDERR")\n'
+        '\tif "--hang" in args:\n\t\treturn\n'
+        '\tif "--error" in args:\n\t\tvar empty: Array = []\n\t\tprint(empty[3])\n'
+        "\tvar code: int = 0\n"
+        '\tfor arg: String in args:\n\t\tif arg.begins_with("--code="):\n\t\t\tcode = int(arg.substr(7))\n'
+        "\tget_tree().quit(code)\n"
+    ),
+    "main.tscn": '[gd_scene format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n\n[node name="Main" type="Node"]\nscript = ExtResource("1")\n',
+    "export_presets.cfg": EXPORT_PRESETS,
+}
+# The host's desktop preset and binary name: (platform, file) by sys.platform.
+DESKTOP_TARGETS = {"win32": ("Windows Desktop", "game.exe"), "linux": ("Linux", "game.x86_64")}
+DESKTOP_PRESET = """
+[preset.3]
+
+name="Desktop"
+platform="{platform}"
+runnable=true
+export_filter="all_resources"
+include_filter=""
+exclude_filter=""
+export_path=""
+
+[preset.3.options]
+
+binary_format/embed_pck=false
+"""
+
+
+def desktop_target() -> tuple[str, str] | None:
+    """(preset platform, binary name) for this machine, or None where the
+    selftest has no desktop export (macOS, not x86_64)."""
+    if platform.machine().lower() not in ("x86_64", "amd64"):
+        return None
+    return DESKTOP_TARGETS.get(sys.platform)
+
+
+def export_game_files() -> dict[str, str]:
+    target = desktop_target()
+    desktop = DESKTOP_PRESET.format(platform=target[0]) if target else ""
+    return {**EXPORT_GAME_FILES, "export_presets.cfg": EXPORT_PRESETS + desktop}
+
+
+# Godot exits 0 from this export (and writes it): the autoload does not parse.
+EXPORT_BROKEN_FILES = {
+    "project.godot": 'config_version=5\n\n[autoload]\n\nBroken="*res://broken.gd"\n',
+    "broken.gd": "## Does not parse.\nextends Node\n\n\nfunc _ready() -> void:\n\tvar x: int = \n",
+    "export_presets.cfg": EXPORT_PRESETS,
+}
+# An editor plugin that never returns: the export hangs until the watchdog.
+EXPORT_HANG_FILES = {
+    "project.godot": 'config_version=5\n\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/hang/plugin.cfg")\n',
+    "addons/hang/plugin.cfg": '[plugin]\n\nname="hang"\ndescription=""\nauthor=""\nversion="1"\nscript="plugin.gd"\n',
+    "addons/hang/plugin.gd": "@tool\nextends EditorPlugin\n\n\nfunc _enter_tree() -> void:\n\twhile true:\n\t\tpass\n",
+    "export_presets.cfg": EXPORT_PRESETS,
+}
 
 
 def kit_here(cwd: Path, *args: str, timeout: float = 120, godot_bin: str | None = None) -> tuple[int, str, str]:
@@ -415,6 +540,148 @@ def _check_leftovers_command(results: Results, tmp: Path, bare: Path, hang: Path
         kit_here(tmp, "leftovers", "--needle", tag, "--reap")
 
 
+def check_export(results: Results, tmp: Path) -> None:
+    print("kit.py export on never-scanned projects", flush=True)
+    game, broken, hang, bare = tmp / "export_game", tmp / "export_broken", tmp / "export_hang", tmp / "export_bare"
+    for root, files in ((game, export_game_files()), (broken, EXPORT_BROKEN_FILES), (hang, EXPORT_HANG_FILES),
+                        (bare, {"project.godot": "config_version=5\n"})):
+        write_tree(root, files)
+    write_png(game / "dot.png")
+    out = tmp / f"kit-export-{os.getpid()}"
+    code, o, e = kit_here(tmp, "export", "--project", str(game), "Nope", str(out / "nope.pck"), "--mode", "pack")
+    results.expect(code == 2 and '"Web", "Pack", "Missing template"' in e and not (game / ".godot").exists(),
+                   f"an unknown preset exits 2, lists the presets, and Godot never starts (exit {code})")
+    code, o, e = kit_here(tmp, "export", "--project", str(bare), "Web", str(out / "bare.pck"), "--mode", "pack")
+    results.expect(code == 2 and "export_presets.cfg" in e and not (bare / ".godot").exists(),
+                   f"a project without export_presets.cfg exits 2 (exit {code})")
+
+    pack = out / "pack" / "game.pck"
+    code, o, e = kit_here(tmp, "export", "--project", str(game), "Pack", str(pack), "--mode", "pack")
+    if code == 1 and "Godot crashed" in e:
+        crash = next(line.strip() for line in e.splitlines() if "Godot crashed" in line)
+        results.note(f"Godot crashed as the export ended ({crash}), as it does on the first editor run after another "
+                     "engine version ran one; the export was retried once on a new copy")
+        game = tmp / "export_game_retry"
+        write_tree(game, export_game_files())
+        write_png(game / "dot.png")
+        code, o, e = kit_here(tmp, "export", "--project", str(game), "Pack", str(pack), "--mode", "pack")
+    results.expect(code == 0 and pack.is_file() and pack.stat().st_size > 0,
+                   f"a pack export of a never-scanned project passes, into a folder it creates, despite Godot's harmless ERROR lines (exit {code})"
+                   + ("" if code == 0 else "\n" + o[-1500:] + e[-1500:]))
+    if code == 0:
+        engine = godot_env.resolve_godot(load_project(str(game), None))
+        ran = godot_env.run_watched([engine, "--headless", "--main-pack", str(pack)], 30, tmp)
+        results.expect(ran.returncode == 0 and "EXPORT_RAN width=1" in ran.stdout,
+                       "the pack runs, with the class and the asset the export imported itself" + ("" if ran.returncode == 0 else "\n" + ran.output[-1500:]))
+    code, o, e = kit_here(tmp, "export", "--project", str(game), "Pack", str(pack), "--mode", "pack")
+    results.expect(code == 0, f"exporting again over the same file passes (exit {code})")
+
+    web = out / "web" / "index.html"
+    code, o, e = kit_here(tmp, "export", "--project", str(game), "Web", str(web))
+    missing = [line.strip() for line in (o + e).splitlines() if line.strip().endswith((".zip", ".x86_64", ".exe")) and "export_templates" in line]
+    if code == 1 and "No export template found" in o + e:
+        results.skip(f"the Web release export: this engine has no Web export templates installed (Godot looked for {', '.join(missing) or 'them'})")
+    else:
+        results.expect(code == 0 and web.is_file() and web.stat().st_size > 0 and (out / "web" / "index.wasm").is_file(),
+                       f"a Web release export writes index.html and its files (exit {code})" + ("" if code == 0 else "\n" + o[-1500:] + e[-1500:]))
+
+    stale = out / "stale" / "index.html"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("from an earlier export\n", encoding="utf-8")
+    code, o, e = kit_here(tmp, "export", "--project", str(game), "Missing template", str(stale))
+    results.expect(code == 1 and "Cannot export project" in e and "earlier export left" in e,
+                   f"a missing template fails the export, and an older output at its path does not pass it (exit {code})")
+    broken_pack = out / "broken" / "game.pck"
+    code, o, e = kit_here(tmp, "export", "--project", str(broken), "Pack", str(broken_pack), "--mode", "pack")
+    results.expect(code == 1 and "script error: SCRIPT ERROR" in e and "Godot exited" not in e and broken_pack.is_file(),
+                   f"a script error fails an export Godot itself passed (exit 0, output written) (exit {code})")
+
+    started = time.time()
+    code, o, e = kit_here(tmp, "export", "--project", str(hang), "Pack", str(out / "hang" / "game.pck"), "--mode", "pack", "--timeout", "8")
+    results.expect(code == 124 and time.time() - started < 40, f"a hung export exits 124 at --timeout (exit {code})")
+    _check_run_export(results, tmp, game, out)
+    target = desktop_target()
+    code, o, e = kit_here(tmp, "leftovers", f"--needle={out.name}", *(["--exe", target[1]] if target else []))
+    results.expect(code == 0, "and no export or exported game is left behind" + ("" if code == 0 else "\n" + o))
+
+
+def _check_run_export(results: Results, tmp: Path, game: Path, out: Path) -> None:
+    print("kit.py run-export on a desktop export", flush=True)
+    code, o, e = kit_here(tmp, "run-export", str(out / "no_such_game.exe"))
+    results.expect(code == 2, f"a binary that does not exist exits 2 (exit {code})")
+    target = desktop_target()
+    if target is None:
+        results.skip(f"the desktop export and run-export: the selftest has no desktop preset for {sys.platform} on {platform.machine()}")
+        return
+    name = target[1]
+    release = out / "desktop" / name
+    code, o, e = kit_here(tmp, "export", "--project", str(game), "Desktop", str(release))
+    if code == 1 and "No export template found" in o + e:
+        missing = [line.strip() for line in (o + e).splitlines() if "export_templates" in line]
+        results.skip(f"the desktop export and run-export: this engine has no {target[0]} export templates installed "
+                     f"(Godot looked for {', '.join(missing) or 'them'})")
+        return
+    results.expect(code == 0 and release.is_file(), f"a desktop release export writes {name} (exit {code})"
+                   + ("" if code == 0 else "\n" + o[-1500:] + e[-1500:]))
+    if code != 0:
+        return
+    forwarded = ["--code=7", "two words", "été"]
+    code, o, e = kit_here(tmp, "run-export", str(release), "--", *forwarded)
+    got = [line[4:-1] for line in o.splitlines() if line.startswith("ARG[")]
+    results.expect(code == 7 and "EXPORT_RAN width=1" in o and got == forwarded and "TO_STDERR" in e and "TO_STDERR" not in o,
+                   f"run-export runs the release build with the arguments after --, its own exit code, stdout and stderr apart (exit {code}, {got})"
+                   + ("" if code == 7 else "\n" + o[-1500:] + e[-1500:]))
+    tag = f"kit-run-export={os.getpid()}"
+    started = time.time()
+    code, o, e = kit_here(tmp, "run-export", str(release), "--timeout", "3", "--", "--hang", tag)
+    results.expect(code == 124 and time.time() - started < 20, f"a game that never quits exits 124 (exit {code})")
+    _check_exported_game_dies_with_kit(results, tmp, release, tag)
+
+    debug = out / "desktop_debug" / name
+    code, o, e = kit_here(tmp, "export", "--project", str(game), "Desktop", str(debug), "--mode", "debug")
+    results.expect(code == 0 and debug.is_file(), f"a desktop debug export writes {name} (exit {code})")
+    if code != 0:
+        return
+    wrapper = debug.with_name(f"{debug.stem}.console{debug.suffix}")
+    started = time.time()
+    code, o, e = kit_here(tmp, "run-export", str(wrapper if wrapper.is_file() else debug), "--strict", "--timeout", "60", "--", "--error")
+    elapsed = time.time() - started
+    header = next((line for line in o.splitlines() if line.startswith("[run-export]")), "")
+    results.expect(code == 3 and "SCRIPT ERROR" in e and elapsed < 15 and header.endswith(name),
+                   f"--strict ends a debug build at its script error (exit {code}, {elapsed:.1f}s of a 60 s timeout)"
+                   + (", run as the game, not its console wrapper" if wrapper.is_file() else "")
+                   + ("" if code == 3 else "\n" + o[-1500:] + e[-1500:]))
+
+
+def _check_exported_game_dies_with_kit(results: Results, tmp: Path, binary: Path, tag: str) -> None:
+    """leftovers finds a running exported game by name and tag, and a killed kit takes it along."""
+    name = binary.name
+    command = [sys.executable, str(KIT / "kit.py"), "run-export", str(binary), "--timeout", "60", "--", "--hang", tag]
+    run = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.time() + 20
+        code, o, e = kit_here(tmp, "leftovers", "--exe", name, f"--needle={tag}")
+        while code != 1 and time.time() < deadline:
+            time.sleep(0.5)
+            code, o, e = kit_here(tmp, "leftovers", "--exe", name, f"--needle={tag}")
+        results.expect(code == 1 and o.count("pid ") == 1, f"leftovers --exe {name} finds the running game by its tag")
+        code, o, e = kit_here(tmp, "leftovers", f"--needle={tag}")
+        results.expect(code == 0, "without --exe it is not listed: it is not named Godot")
+        run.kill()
+        run.wait(timeout=30)
+        deadline = time.time() + 5
+        code, o, e = kit_here(tmp, "leftovers", "--exe", name, f"--needle={tag}")
+        while code != 0 and time.time() < deadline:
+            time.sleep(0.25)
+            code, o, e = kit_here(tmp, "leftovers", "--exe", name, f"--needle={tag}")
+        results.expect(code == 0, "a killed kit takes the game with it")
+    finally:
+        if run.poll() is None:
+            run.kill()
+            run.wait(timeout=30)
+        kit_here(tmp, "leftovers", "--exe", name, f"--needle={tag}", "--reap")
+
+
 def check_capture(results: Results, project: Path) -> None:
     print("kit.py capture (display, GPU and ffmpeg)", flush=True)
     code, output = kit(project, "capture", "scene", "game/main.tscn", "--scene-camera", "--at", "1")
@@ -470,6 +737,7 @@ def main() -> int:
         check_godot_commands(results, project)
         check_import(results, project)
         check_bare_project(results, tmp)
+        check_export(results, tmp)
         if args.capture:
             check_capture(results, project)
     finally:
@@ -480,6 +748,10 @@ def main() -> int:
     print(f"\n[selftest] {'all checks passed' if not results.failures else f'{len(results.failures)} check(s) failed:'}", flush=True)
     for failure in results.failures:
         print(f"  - {failure.splitlines()[0]}", flush=True)
+    for skipped in results.skips:
+        print(f"  skipped: {skipped}", flush=True)
+    for note in results.notes:
+        print(f"  note: {note}", flush=True)
     return 1 if results.failures else 0
 
 

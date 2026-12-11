@@ -3,6 +3,7 @@
     kit.py leftovers                        every headless Godot on the machine
     kit.py leftovers --needle TEXT          those whose command line holds TEXT
     kit.py leftovers --needle TEXT --reap   ... and kills them
+    kit.py leftovers --exe game.exe         Godot and exported games named game.exe
 
 Exit code 0 when none is running, 1 when any is (each printed with its pid,
 its parent's pid and its command line), 2 on a usage error. Needs no project.
@@ -15,6 +16,12 @@ forwarded after `--`. Tag runs that way (`kit.py scratch probe.gd -- run=<id>`)
 to find them again; a needle that starts with a dash goes as --needle=TEXT.
 / and \\ match alike; Windows command lines ignore case.
 
+A process counts as Godot when its executable's name starts with "godot". An
+exported game has its own name: --exe NAME (a file name or a path to the
+binary; repeatable; on Windows ".exe" is implied and case ignored) lists
+processes of that name too. `run-export` always starts one with --headless,
+and its arguments after `--` are on its command line, so tag it there.
+
 An editor (no --headless) is never listed. Runs the kit starts die with the
 kit on Windows and Linux, so a leftover there means a launcher that bypassed
 the kit; on macOS, or through WSL interop, a killed kit can leave one.
@@ -26,7 +33,7 @@ import argparse
 import sys
 from typing import Optional
 
-from .godot_env import headless_godot_processes, kill_godot_processes
+from .godot_env import executable_name, headless_godot_processes, kill_godot_processes
 from .project import Project
 
 
@@ -34,6 +41,8 @@ def add_parser(subparsers: argparse._SubParsersAction, parents: list[argparse.Ar
     parser = subparsers.add_parser("leftovers", parents=parents, help="List headless Godot processes still running (--reap kills them)",
                                    description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--needle", default="", help="Only processes whose command line holds this text")
+    parser.add_argument("--exe", action="append", default=[], metavar="NAME",
+                        help="Also list processes of this executable (an exported game, e.g. game.exe); repeatable")
     parser.add_argument("--reap", action="store_true", help="Kill the processes found (needs --needle)")
 
 
@@ -41,8 +50,13 @@ def run(args: argparse.Namespace, project: Optional[Project]) -> int:
     if args.reap and not args.needle:
         print("error: --reap needs --needle: killing every headless Godot would take other sessions' live runs.", file=sys.stderr)
         return 2
+    try:
+        executables = tuple(executable_name(name) for name in args.exe)
+    except ValueError as error:
+        print(f"error: --exe: {error}", file=sys.stderr)
+        return 2
     scope = f" whose command line holds '{args.needle}'" if args.needle else ""
-    found = headless_godot_processes(args.needle)
+    found = headless_godot_processes(args.needle, executables)
     if not found:
         print(f"[leftovers] no headless Godot process{scope}.", flush=True)
         return 0
@@ -51,6 +65,6 @@ def run(args: argparse.Namespace, project: Optional[Project]) -> int:
         print(f"  pid {process.pid} (parent {process.parent_pid}): {process.command_line}", flush=True)
     if args.reap:
         kill_godot_processes(found)
-        gone = {p.pid for p in found} - {p.pid for p in headless_godot_processes(args.needle)}
+        gone = {p.pid for p in found} - {p.pid for p in headless_godot_processes(args.needle, executables)}
         print(f"[leftovers] reaped {len(gone)} of {len(found)}.", flush=True)
     return 1

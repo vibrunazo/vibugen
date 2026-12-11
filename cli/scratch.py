@@ -46,7 +46,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .godot_env import ensure_imported, find_script_errors, follow_parent, is_script_error, run_godot
+from .godot_env import RunResult, ensure_imported, find_script_errors, follow_parent, is_script_error, run_godot
 from .project import Project
 
 # The script never ran: engine, configuration, a refused script, a failed import.
@@ -108,10 +108,16 @@ def run(args: argparse.Namespace, project: Project) -> int:
         on_stderr=lambda line: print(line, end="", file=sys.stderr, flush=True),
         stop_when=is_script_error if args.strict else None,
     )
+    return verdict(result, timeout, args.strict)
+
+
+def verdict(result: RunResult, timeout: int, strict: bool) -> int:
+    """The exit code of a watched run that was meant to quit by itself: its
+    own code, SCRIPT_ERRORS with strict after a script error, TIMED_OUT."""
     if result.timed_out:
         print(f"ERROR: Godot timed out after {timeout} seconds and was killed.", file=sys.stderr)
         return TIMED_OUT
-    errors = find_script_errors(result.output) if args.strict else []
+    errors = find_script_errors(result.output) if strict else []
     if errors:
         ended = "the run was ended there" if result.stopped else f"Godot exited {result.returncode}"
         print(f"ERROR: --strict: Godot printed a script error ({ended}):\n" + "\n".join(errors), file=sys.stderr)

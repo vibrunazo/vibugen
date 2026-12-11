@@ -96,21 +96,24 @@ Run from the game's project root (`--help` on any command shows every option):
 | `kit.py test [suite.tscn ...] [--fps N] [--verbose] [--no-import]` | lint, then each suite in its own headless Godot under a watchdog |
 | `kit.py scratch script.gd [--timeout N] [--fps N] [--no-import] [--strict] [--follow-parent] [-- args]` | a throwaway `-s` script (`extends SceneTree`, work in `_initialize()`, `quit()`) |
 | `kit.py lint` | the project lint, no Godot needed |
+| `kit.py export PRESET OUTPUT [--mode release\|debug\|pack] [--timeout N] [--follow-parent]` | exports the project with any preset in its `export_presets.cfg`, under the watchdog, and checks the export really happened (see below) |
+| `kit.py run-export game.exe [--timeout N] [--strict] [--follow-parent] [-- args]` | runs an exported game (its release or debug template, as shipped) headless under the watchdog; scratch's exit codes |
 | `kit.py import [--verbose]` | a headless editor import: new assets, Godot's file/UID caches after moves outside the editor, the class cache (`test`, `scratch` and `capture` import new assets themselves) |
 | `kit.py capture scene scene.tscn [--scene-camera] [--at S] [--sheet N] [--video] [--full-res] [-- args]` | screenshots, contact sheets, video; arguments after `--` go to the scene (see below) |
 | `kit.py capture test test/test_x.tscn` | an MP4 of a suite as it runs |
 | `kit.py check-runners` | proves the runners time out, clean up, die with a killed kit, end with a killed caller (`--follow-parent`) and catch script errors |
-| `kit.py leftovers [--needle TEXT] [--reap]` | lists headless Godot processes still running (exit 1 if any); kills them only with `--reap`, which needs a needle |
+| `kit.py leftovers [--needle TEXT] [--exe NAME] [--reap]` | lists headless Godot processes (and, with `--exe`, exported games of that name) still running (exit 1 if any); kills them only with `--reap`, which needs a needle |
 | `kit.py init [--dry-run]` | scaffolds the game files above |
 
-Every command takes `--project` and `--config` (`leftovers` needs no
-project). Exit codes: 0 success, 1 failure, 2 configuration or engine error,
-124 timeout. `scratch` passes on its script's own `quit()` code instead:
+Every command takes `--project` and `--config` (`leftovers` and `run-export`
+need no project). Exit codes: 0 success, 1 failure, 2 configuration or engine
+error, 124 timeout. `scratch` and `run-export` pass on the script's or game's
+own `quit()` code instead:
 
-| `scratch` exit | Means |
+| `scratch`, `run-export` exit | Means |
 |---|---|
-| the script's own | the script ran and called `quit(code)` |
-| 2 | the script never ran: no engine, a bad configuration, a script that cannot run with `-s`, a failed import |
+| the script's own | the script (or game) ran and called `quit(code)` |
+| 2 | it never ran: no engine, a bad configuration, a script that cannot run with `-s`, a failed import, no such binary |
 | 3 | `--strict`: Godot printed a script error, and the run was ended there |
 | 124 | the watchdog killed the run at `--timeout` |
 
@@ -131,6 +134,40 @@ Keep a script's own codes clear of 2, 3 and 124.
   launcher (`py.exe`, a venv's `python.exe`) that process is the launcher. It
   is opt-in: a kit started by a launcher that exits at once would end its own
   run.
+- `export` runs `godot --export-<mode>`. A relative output path is relative
+  to the project, and its folder is created. Godot can exit 0 from an export
+  that failed or is broken (a broken autoload, an editor plugin that errs),
+  so it fails (exit 1, reasons printed) when Godot exits non-zero, prints an
+  export error or a script error, or leaves the output missing, empty or not
+  rewritten (an older file from an earlier export never passes). Exit 2 means
+  it never ran: no `export_presets.cfg` or no such preset (checked before
+  Godot starts). `--mode pack` writes the `.pck`/`.zip` alone and needs no
+  export templates.
+  - An export runs the editor, which scans and imports the project itself
+    (new assets, the class cache): there is no `--no-import`. Export from a
+    copy when a project must stay unscanned, and export outside the project
+    (or into a folder holding a `.gdignore`): an output left inside it is
+    scanned and packed into the next export.
+  - A parse error in a script nothing loads while exporting goes unseen: the
+    export does not compile every script.
+  - Godot 4.7 crashes (`0xC0000005`) as an editor run ends when the editor
+    run before it on the machine was another engine version (4.7.1 after
+    4.7.2, or back), after writing its output. The kit fails such an export
+    ("Godot crashed"): export again. An import that crashes so is judged by
+    what it left (assets imported, the class cache), and game runs (`test`,
+    `scratch`) never crash so.
+- `run-export` runs a binary a desktop export wrote, on its export template
+  as a shipped game runs, not on the editor build: with `--headless`, the
+  arguments after `--` as user arguments, in its own folder (where its
+  `.pck` is; relative paths among the arguments resolve there, while the
+  binary's own path is relative to the working directory), with scratch's
+  protections and exit codes, and `--timeout` 60 s by default. Its first
+  output line is the kit's `[run-export] <binary>`. A debug export's console
+  wrapper (`game.console.exe`) is replaced by the game beside it. The game
+  must quit by itself. A release template does not check GDScript at run
+  time: an index out of bounds passes silently and a call on null crashes
+  the process (run-export names the crash on stderr and passes its code
+  on), so `--strict` sees run-time script errors only in a debug export.
 - `capture --full-res` saves frames at the root viewport's own size,
   unscaled (screenshots are 768 px wide otherwise): with stretch mode
   `viewport` that is the project's base size, otherwise the window's.
@@ -146,10 +183,13 @@ Keep a script's own codes clear of 2, 3 and 124.
 `leftovers` finds what is left. The kit runs Godot with `--path .`, so the
 project's path is not on its command line: tag a run with an argument after
 `--` (`kit.py scratch probe.gd -- run=<id>`) and pass that tag as the needle
-(`--needle=TEXT` when it starts with a dash). Kill only your own runs: other
+(`--needle=TEXT` when it starts with a dash). An export's command line holds
+its output path: a needle naming the output folder finds it. An exported game
+is not named Godot: `--exe game.exe` lists processes of that name too
+(`kit.py leftovers --exe game.exe --needle run=<id>`, tagged after `--`). Kill only your own runs: other
 sessions on the machine run headless Godot too.
 
-**Without vendoring.** `scratch`, `import` and `leftovers` run any Godot
+**Without vendoring.** `scratch`, `export`, `run-export`, `import` and `leftovers` run any Godot
 project from a kit kept elsewhere (`--project <dir>`, no `godot_kit.toml`
 needed); `test`, `capture` and `check-runners` run the kit's own GDScript, so
 they need it at `addons/godot_kit/`. A relative script path is relative to
@@ -179,6 +219,7 @@ Unknown keys and wrong types are errors.
 | `test.timeout`, `test.fps` | `10`, `60` | Wall-clock seconds per run; fixed render rate. |
 | `test.user_args` | `[]` | User arguments every suite run gets, e.g. `["--save-path=user://test_save.dat"]` so tests never touch the real save. |
 | `scratch.timeout`, `scratch.fps` | `15`, `60` | The same for scratch scripts. |
+| `export.timeout` | `300` | Seconds an export may take, its scan and import included. |
 | `lint.production_dirs` | `[]` | Folders of game code (`"characters/"`); production rules only look there. |
 | `lint.function_line_limit` | `40` | Longest production function. |
 | `lint.test_function_line_limit` | `60` | Longest function in the test folder. |

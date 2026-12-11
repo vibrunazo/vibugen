@@ -34,6 +34,12 @@ prints the error and idles forever. `--quit-after` does not help.
     `get()`/`call()` instead.
   - `python {{KIT}}/kit.py capture <scene|test> ...` captures screenshots,
     contact sheets and video into `{{OUTPUT_DIR}}/`.
+  - `python {{KIT}}/kit.py export <preset> <output> [--mode debug|pack]`
+    exports with a preset from `export_presets.cfg` and fails when the export
+    did not really happen (Godot can exit 0 from a broken one). Export outside
+    the project. `python {{KIT}}/kit.py run-export <binary> [-- args]` runs
+    a desktop export headless under the watchdog, as shipped (it must quit
+    by itself).
 - The kit fast-forwards: frames run back to back (`--fixed-fps`, 60 by
   default), so game time is cheap and the simulation is the same as in real
   time. `--fps N` emulates an N fps device; `scratch --fps 0` paces to
