@@ -1,0 +1,15 @@
+; A synthetic fixture character, written for vibugen: what the world does when the runtime reaches a branch it
+; has not ported (core/world.gd, the halt; compiler/backend-godot/halt_test.go). Not run in IKEMEN GO: physics S
+; is ordinary there, and the halt is vibugen's own. No sprites: its one animation's elements name sprite -1,-1.
+[Info]
+name = "vghalt"
+displayname = "vghalt"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vghalt.cmd
+cns = vghalt.cns
+st = vghalt.cns
+stcommon = common1.cns
+anim = vghalt.air

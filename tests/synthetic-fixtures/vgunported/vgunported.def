@@ -1,0 +1,15 @@
+; A synthetic fixture character, written for vibugen, that must not compile: each construct it writes is one the
+; runtime stops on and has not ported (core/unported.gd, Unported.written), which the compiler refuses by its id
+; (compiler/backend-godot/unported.go, TestUnportedRefusals). Not run in IKEMEN GO. No sprites.
+[Info]
+name = "vgunported"
+displayname = "vgunported"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgunported.cmd
+cns = vgunported.cns
+st = vgunported.cns
+stcommon = common1.cns
+anim = vgunported.air

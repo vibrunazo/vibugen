@@ -1,0 +1,5 @@
+; Two blank elements of 10 ticks each, looping; the second blends SubAdd (IKEMEN GO's "sa"), which the runtime's
+; blending stops on.
+[Begin Action 0]
+-1,-1, 0,0, 10
+-1,-1, 0,0, 10, , SA

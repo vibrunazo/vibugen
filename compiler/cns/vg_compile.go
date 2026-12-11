@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -147,7 +148,18 @@ func DecodeAssets(def string, eng *Engine) (*Assets, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, a, err := vgSprites(cdef, eng.e.Language, eng.e.PaletteMax)
+	sff, a, err := vgSprites(cdef, eng.e.Language, eng.e.PaletteMax)
+	if err != nil {
+		return nil, err
+	}
+	anims, _, err := vgAnims(cdef, vgFiles(cdef, eng.e.Language), sff, vgAirFiles(cdef, eng.e))
+	for _, an := range anims {
+		file := an.file
+		if rel, err := filepath.Rel(filepath.Dir(cdef), file); err == nil {
+			file = rel
+		}
+		a.Anims = append(a.Anims, AssetAnim{No: an.No, Frames: an.Frames, File: filepath.ToSlash(file), Common: an.common})
+	}
 	return a, err
 }
 

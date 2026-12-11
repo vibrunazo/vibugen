@@ -18,6 +18,18 @@ type vgAnimOut struct {
 	No        int32       `json:"no"`
 	Loopstart int32       `json:"loopstart"`
 	Frames    []AnimFrame `json:"frames"`
+	file      string      // the file it was read from
+	common    bool        // the configuration's, not the character's
+}
+
+// AssetAnim is one animation as IKEMEN GO's reader decodes it: its action number and its frames, the character's own
+// or, where it has none of that number, the configuration's common one (Common), and the file it was read from, as a
+// slash path from the character's folder.
+type AssetAnim struct {
+	No     int32
+	Frames []AnimFrame
+	File   string
+	Common bool
 }
 
 type vgSpriteOut struct {
@@ -37,6 +49,7 @@ type Assets struct {
 	Sprites  []AssetSprite // in group, then number, order
 	Palettes [][]uint32    // the palette list a match draws from, each as long as the character's file makes it
 	PaletteTable
+	Anims []AssetAnim // in number order (DecodeAssets; vgSprites leaves them out)
 }
 
 // AssetSprite is one sprite as decoded.
@@ -203,6 +216,61 @@ func vgAssets(def, dir string, e *vgEngine) {
 	}
 }
 
+// vgAnims reads the character's animations as IKEMEN GO's Char.load does: its own AIR file, then each of the
+// configuration's common animations where the character has none of that number; in number order. read is false when
+// there is neither.
+func vgAnims(def string, files map[string]string, sff *Sff, commonAir []string) (out []vgAnimOut, read bool, err error) {
+	name := files["anim"]
+	if name == "" && len(commonAir) == 0 {
+		return nil, false, nil
+	}
+	at := NewAnimationTable()
+	from := map[int32]string{} // the configuration's, by number; the character's own are all from charFile
+	charFile := ""
+	if name != "" {
+		err := LoadFile(&name, []string{def, "", "data/"}, "", func(filename string) error {
+			charFile = filename
+			str, e := LoadText(filename)
+			if e != nil {
+				return e
+			}
+			lines, i := SplitAndTrim(str, "\n"), 0
+			for at.readAction(sff, &sff.palList, lines, &i, true) != nil {
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, false, fmt.Errorf("air: %w", err)
+		}
+	}
+	// the common animations, each where the character has none of that number (Char.load)
+	for _, filename := range commonAir {
+		str, err := LoadText(filename)
+		if err != nil {
+			return nil, false, fmt.Errorf("common air: %w", err)
+		}
+		tmp := NewAnimationTable()
+		lines, i := SplitAndTrim(str, "\n"), 0
+		for tmp.readAction(sff, &sff.palList, lines, &i, true) != nil {
+		}
+		for no, a := range tmp.anims {
+			if at.anims[no] == nil {
+				at.anims[no] = a
+				from[no] = filename
+			}
+		}
+	}
+	for no, a := range at.anims {
+		file, common := from[no]
+		if !common {
+			file = charFile
+		}
+		out = append(out, vgAnimOut{No: no, Loopstart: a.loopstart, Frames: a.frames, file: file, common: common})
+	}
+	sort.Slice(out, func(a, b int) bool { return out[a].No < out[b].No })
+	return out, true, nil
+}
+
 // vgSprites decodes the character's sprites and palettes (vgPalettes), from the engine's folder.
 func vgSprites(def, lang string, paletteMax int) (*Sff, *Assets, error) {
 	files := vgFiles(def, lang)
@@ -261,44 +329,9 @@ func vgWriteAssets(def, dir string, commonAir []string, lang string, paletteMax 
 	if err != nil {
 		return err
 	}
-	if name := files["anim"]; name != "" || len(commonAir) > 0 {
-		at := NewAnimationTable()
-		if name != "" {
-			err := LoadFile(&name, []string{def, "", "data/"}, "", func(filename string) error {
-				str, e := LoadText(filename)
-				if e != nil {
-					return e
-				}
-				lines, i := SplitAndTrim(str, "\n"), 0
-				for at.readAction(sff, &sff.palList, lines, &i, true) != nil {
-				}
-				return nil
-			})
-			if err != nil {
-				return fmt.Errorf("air: %w", err)
-			}
-		}
-		// the common animations, each where the character has none of that number (Char.load)
-		for _, filename := range commonAir {
-			str, err := LoadText(filename)
-			if err != nil {
-				return fmt.Errorf("common air: %w", err)
-			}
-			tmp := NewAnimationTable()
-			lines, i := SplitAndTrim(str, "\n"), 0
-			for tmp.readAction(sff, &sff.palList, lines, &i, true) != nil {
-			}
-			for no, a := range tmp.anims {
-				if at.anims[no] == nil {
-					at.anims[no] = a
-				}
-			}
-		}
-		var out []vgAnimOut
-		for no, a := range at.anims {
-			out = append(out, vgAnimOut{No: no, Loopstart: a.loopstart, Frames: a.frames})
-		}
-		sort.Slice(out, func(a, b int) bool { return out[a].No < out[b].No })
+	if out, read, err := vgAnims(def, files, sff, commonAir); err != nil {
+		return err
+	} else if read {
 		if err := vgWriteJSON(filepath.Join(dir, "animations.json"), out); err != nil {
 			return err
 		}
