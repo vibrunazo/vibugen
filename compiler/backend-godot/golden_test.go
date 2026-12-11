@@ -27,6 +27,9 @@ const goldenTicks = "145,150,155,165,175,185,195,205,215,225,235"
 // a GPU renderer (the kit's capture).
 func TestGoldenImage(t *testing.T) {
 	needGodot(t)
+	if err := exec.Command(python(t), "-c", "import numpy, PIL").Run(); err != nil {
+		skipOrFail(t, "the prediction and the comparison need Python's numpy and Pillow: "+err.Error())
+	}
 	probes := filepath.Join("..", "..", "oracle", "probes")
 	eng := testEngine(t)
 	def := filepath.Join("..", "..", "tests", "synthetic-fixtures", "vggold", "vggold.def")

@@ -101,6 +101,23 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   sprites are 2 distinct sets (`TestBakeRoundTrip`) and 91 local ones (`TestBakeBenchmarkChars`), 0 differ. What a draw samples:
   probe 32's golden image, unscaled and unrotated only (`oracle/probes/p32-golden.md`).
 
+## Godot's Compatibility renderer blends two-pass sprites one level off
+
+- **IKEMEN GO** draws an AddAlpha or Add1 frame (and a subtraction with alpha) in two passes on OpenGL 3.3, a
+  darkening (Zero, OneMinusSrcAlpha) then an add, each into the 8-bit screen (`renderWithBlending`, render.go 770-940).
+- **vibugen** draws the same two passes with the same blends (`rendering/blend.gd`; the darkening is the mix blend
+  with colour 0). Under Godot's Compatibility renderer, on OpenGL 3.3 itself (NVIDIA 616.92, GeForce RTX 5060 Ti, the
+  GPU IKEMEN GO ran on), some of those pixels come out one level off IKEMEN GO's: probe 32, A1 at tick 165, 4,473 of
+  16,704 blended pixels (3 of its 10 colour pairs) by 1, and AS200D60 at tick 195, 14,094 of 16,704 (7 of 10 pairs) by 1,
+  none by more; its one-pass blends and its other two-pass frames are exact. Under Forward+ (Vulkan 1.4, the same GPU)
+  every pixel is exact. Godot's blends alone, flat colours over the fill against the GL formulas: Compatibility 35 of
+  168 cases by 1, Forward+ 0 [run].
+- **Why not match it, or what to decide:** the difference is in Godot's own drawing, not in a ported function: the
+  passes, blends and alphas are IKEMEN GO's to the bit (the blend cases). A real character reaches it: any AddAlpha or
+  Add1 frame. The choice is the orchestrator's, the owner's if doubtful: accept one level in blended pixels under
+  Compatibility (probe 32's tolerance), or make Forward+ the reference renderer for the golden images. Measured on one
+  machine only.
+
 ## Command keys beyond MUGEN's
 
 - **IKEMEN GO** reads, in a command, L, R and their diagonals (left and right on the pad, whatever the facing), N (no

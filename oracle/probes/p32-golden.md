@@ -130,6 +130,13 @@ imported by the kit), each tick drawn by `harness/golden.gd` from the prediction
 The other blended ticks (A at 150, 155 and 225, S at 175, AS128D128 at 185, AS64D192 at 235: one pass, or two with a
 darkening the GPU rounds as IKEMEN GO's does) are exact.
 
+In distinct values: each sprite pixel is a 3x3 block and the art draws 7 colours of a palette (indices 0 to 6), so a
+tick's regions hold few colour pairs (IKEMEN GO's, Godot's): the fill 1, the opaque pixels 3 to 7, the blended ones 2
+to 10. The off-by-1 pixels are 3 of tick 165's 10 pairs and 7 of tick 195's 10.
+
+The device: Compatibility ran on OpenGL 3.3 itself (NVIDIA 616.92, GeForce RTX 5060 Ti, the GPU IKEMEN GO ran on),
+Forward+ on Vulkan 1.4 on the same GPU. These numbers are one machine's.
+
 **Forward+ (measured, not judged): exact.** Every pixel of every tick differs by 0, the two-pass modes included, as
 the flat colours measured before this page predicted (Forward+ 0 of 168, Compatibility 35 of 168 by 1).
 
@@ -157,5 +164,10 @@ blend cases first.
 - SubAdd and IKEMEN GO's partial subtraction (`SS`, an IKEMEN GO syntax) draw nothing here: SubAdd stops by name; the
   partial subtraction is ported and checked by the blend cases only.
 - True-colour sprites: not baked.
+
+**Probe 31's run without keys is unchanged** by vggold's new state [run]: its 900 `T` and `E` lines with vggold as it
+was before this probe (commit d182ab9's parent) and as it is now are equal.
+
+The palette lookup is checked for entries 0 to 6 only, the ones vggold's art draws: entries 7 to 255 wait for Bola.
 
 Next, after this stop: Bola's golden image (SFF v1, its `.act` palettes), and `getFinalPalFx` through the harness.

@@ -7,7 +7,9 @@ For each tick N, compares <got folder>/<got name with N> with <expected folder>/
 {N} is the tick and {N1} the tick + 1, the shot asked for to show tick N), both cropped to the fight area if they are
 the whole 1280-wide screen, in the regions of <regions folder>/regions-N.png (p32-predict.py): the fill (0), pixels
 only opaque draws wrote (1), pixels a blended draw wrote (2). It prints, per tick and region, how many pixels differ
-by 0, by 1 and by more in their largest channel, and the largest difference, and fails when a region goes past the
+by 0, by 1 and by more in their largest channel, the largest difference, and how many distinct colour pairs
+(expected, got) the region holds and how many of those differ (a sprite pixel is a 3x3 block, and the art has few
+colours, so many pixels are few values), and fails when a region goes past the
 tolerance: 0 for the fill and opaque pixels, 1 for blended ones. --diff writes a difference image of each tick that
 fails, the differing pixels white.
 """
@@ -45,8 +47,11 @@ def main():
             dr = d[m]
             over = int((dr > TOLERANCE[r]).sum())
             bad |= over > 0
+            pairs = np.unique(np.concatenate([e[m], g[m]], axis=1), axis=0)
+            differing = int((np.abs(pairs[:, :3] - pairs[:, 3:]).max(axis=1) > 0).sum())
             row.append(f'{NAMES[r]} {int(m.sum())}: 0 {int((dr == 0).sum())}, 1 {int((dr == 1).sum())}, '
-                       f'more {int((dr > 1).sum())}, largest {int(dr.max())}' + (f' FAILS ({over})' if over else ''))
+                       f'more {int((dr > 1).sum())}, largest {int(dr.max())}, pairs {len(pairs)} ({differing} differ)' +
+                       (f' FAILS ({over})' if over else ''))
         print(f'tick {n}: ' + '; '.join(row))
         if bad:
             failed += 1

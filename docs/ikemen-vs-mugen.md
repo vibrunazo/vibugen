@@ -101,3 +101,17 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   that ends by leaving a diagonal. Of the random cases' definitions (`harness/oracle/cmd_cases.go`), 2,418 with a `>`
   step are ones their stream builder could not complete on IKEMEN GO's matcher; that count holds this difference
   and any other reason a `>` step fails, not this one alone.
+
+## Transparency alphas are out of 255, not 256
+
+- **Elecbyte** (`docs/air.html`, the AIR frame's transparency; `docs/sctrls.html`, Trans): source and destination
+  alphas "range from 0 (low) to 256 (high)"; AS256D256 is A, AS256D128 is A1, and AS128D128 mixes "50% source with 50%
+  dest". Read only: MUGEN itself is not run.
+- **IKEMEN GO:** the renderer takes alphas from 0 to 255 (`Animation.alphaToBlend`, anim.go 852-866, its own comment
+  says so): a source and destination that add up to 256 become destination 255 - source, so AS128D128 is 128 and 127
+  out of 255; 256 is clamped to 255; and `renderWithBlending` divides by 255 (render.go 788-789). A plain A is parsed as
+  255 and 255, A1 as 255 and 128 (anim.go 132-160). Read in source; the blend cases run the two functions as they are
+  (`harness/oracle/ikemen_blend.go`), and probe 32's shots equal a prediction made from them (`oracle/probes/p32-golden.md`).
+- **Where it shows:** a weight of n/255 against MUGEN's n/256 moves a blended channel by at most one level; probe 32's
+  AS128D128 frame gives the same pixels with destination 127 or 128, so that run cannot tell the two apart.
+
