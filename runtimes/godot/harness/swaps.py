@@ -11,9 +11,10 @@ of an ifelse or a cond. The places:
   plain+fallback: lower.go's varMaps, godot.go's VarSet and triggers.go's Command, which both forms use; and the
     interpreter's OC_command: the Command trigger negated;
   all three: commands.go's key codes, in the command data every form reads;
-  rendering: rendering/blend.gd's passes, their alphas and bounds, which every draw goes through.
+  rendering: rendering/blend.gd's passes, their alphas and bounds, which every draw goes through, and
+    rendering/palfx.gd's bounds, divisors, operators and branches.
 Each swap must fail a check of behaviour, cheapest first (the golden image, which needs a display and a GPU
-renderer, last): the blend cases (TestBlendCases), the trace tests (TestOpsTrace in its three forms,
+renderer, last): the blend and palette-effect cases (TestBlendCases, TestPalfxCases), the trace tests (TestOpsTrace in its three forms,
 TestNonFiniteProbe, TestBlockProbe and TestCommandProbe), then the four-way expression check (TestExprsFourWay,
 without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
@@ -48,6 +49,7 @@ GODOT_GO = 'compiler/backend-godot/godot.go'
 TRIGGERS = 'compiler/backend-godot/triggers.go'
 COMMANDS = 'compiler/backend-godot/commands.go'
 BLEND = 'runtimes/godot/vibugen_runtime/rendering/blend.gd'
+PALFX = 'runtimes/godot/vibugen_runtime/rendering/palfx.gd'
 
 CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
        ('ge', 'le'), ('le', 'ge')]
@@ -175,6 +177,19 @@ def swaps():
     add('rendering', BLEND, 'none\'s dst kept, add\'s dropped', ('if mode == TT_NONE:\n\t\tdst = 0.0', 'if mode == TT_ADD:\n\t\tdst = 0.0'))
     add('rendering', BLEND, 'a default draw takes none, not its frame\'s mode', ('\t\tmode = cur\n', '\t\tmode = TT_NONE\n'))
     add('rendering', BLEND, 'src clamped to 256', ('clampi(sa, 0, 255)', 'clampi(sa, 0, 256)'))
+    # the palette effects the shader takes: rendering/palfx.gd's bounds, divisors, operators and branches
+    add('rendering', PALFX, 'PalFX add over 256, not 255', ('Support.f32(float(p.e_add[i])) / 255.0', 'Support.f32(float(p.e_add[i])) / 256.0'))
+    add('rendering', PALFX, 'PalFX negative mult over 256, not 512', (') / 512.0)', ') / 256.0)'))
+    add('rendering', PALFX, 'PalFX mult over 255, not 256', ('Support.f32(float(p.e_mul[i])) / 256.0', 'Support.f32(float(p.e_mul[i])) / 255.0'))
+    add('rendering', PALFX, 'PalFX gray as the colour, not one less it', ('"gray": Support.f32(1.0 - p.e_color)', '"gray": p.e_color'))
+    add('rendering', PALFX, 'PalFX negative math without its allow flag', ('mode == TT_SUB and p.e_allow_neg', 'mode == TT_SUB'))
+    add('rendering', PALFX, 'PalFX AllPalFX on a subtraction: or, not and', ('if mode == TT_SUB and all.enable:', 'if mode == TT_SUB or all.enable:'))
+    add('rendering', PALFX, 'PalFX stacked add on a subtraction without its absolute value', ('e_add[i] - absi(a)', 'e_add[i] - a'))
+    add('rendering', PALFX, 'PalFX stacked mult over 255, not 256', ('* pfx.e_mul[i]) / 256', '* pfx.e_mul[i]) / 255'))
+    add('rendering', PALFX, 'PalFX invertall stacked as equal, not different', ('e_invertall = e_invertall != pfx.e_invertall', 'e_invertall = e_invertall == pfx.e_invertall'))
+    add('rendering', PALFX, 'PalFX the alpha test: both, not either', ('(alpha[0] != 0 or alpha[1] != 0)', '(alpha[0] != 0 and alpha[1] != 0)'))
+    add('rendering', PALFX, 'PalFX clear: mul 255, not 256', ('mul = PackedInt32Array([256, 256, 256])', 'mul = PackedInt32Array([255, 255, 255])'))
+
     # each pass's shader: SHADER_OF, which only the golden image reads
     mix, addsh, sub = ('preload("res://vibugen_runtime/rendering/palette_palfx_%s.gdshader")' % m for m in ('mix', 'add', 'sub'))
     add('rendering', BLEND, 'the add pass drawn with the mix shader', (f'PASS_ADD: {addsh}', f'PASS_ADD: {mix}'))
@@ -258,7 +273,7 @@ def main():
             next((l.strip() for l in lines if 'FAIL' in l), '')
         return v, first[:140]
 
-    checks = [('blend', '^TestBlendCases$'),
+    checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
               ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$')]

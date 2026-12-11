@@ -6,7 +6,8 @@ becomes pass, an if, elif or while condition becomes false, a bool field's defau
 changes, and a return's value changes as its function's type allows (a bool is negated, a number gets 1 added, an
 object becomes null, a bare return becomes pass). Each mutant runs against the checks that cover the runtime, cheapest
 first, and stops at the first that catches it:
-  blend: the harness's blend cases as a test (TestBlendCases), against rendering/blend.gd;
+  blend: the harness's blend and palette-effect cases as tests (TestBlendCases, TestPalfxCases), against
+    rendering/blend.gd and rendering/palfx.gd;
   golden: probe 32's golden image under the Compatibility renderer (TestGoldenImage), last, for the files of
     vibugen_runtime/rendering only (it needs a display and a GPU renderer);
   trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms), probe 28 (TestNonFiniteProbe),
@@ -220,7 +221,7 @@ def main():
                         tenv)
         return verdict(code, out)
 
-    checks = [('blend', lambda s: test_caught(s, '^TestBlendCases$')),
+    checks = [('blend', lambda s: test_caught(s, '^(TestBlendCases|TestPalfxCases)$')),
               ('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe)$')),
               ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cmd', lambda s: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),

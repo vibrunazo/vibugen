@@ -2,12 +2,13 @@
 # The differential harness: IKEMEN GO's own functions write the cases and their results, the runtime's port runs the
 # same cases in headless Godot, and the oracle compares the two bit for bit.
 #
-#   runtimes/godot/harness/run.sh <work folder> [ops|char|cmd|blend|math]
+#   runtimes/godot/harness/run.sh <work folder> [ops|char|cmd|blend|palfx|math]
 #
 # ops, the default: IKEMEN GO's operators against core/value.gd. char: its Char.posUpdate, Char.enemy,
 # Char.isEnemyOf and CharList.updateRunOrder against the runtime's. cmd: its input buffer and command matcher, on random
 # command definitions and input streams, against input/; the whole matcher state is compared after every tick. blend:
-# its Animation.alphaToBlend and renderWithBlending on random draw transparencies, against rendering/blend.gd.
+# its Animation.alphaToBlend and renderWithBlending on random draw transparencies, against rendering/blend.gd. palfx:
+# its PalFX.getFinalPalFx, getSynFx and synthesize on random palette effects, against rendering/palfx.gd.
 # math: Godot's math functions against Go's math
 # package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off),
 # Python, and GODOT_BIN, the Godot 4.7.2 engine; Godot runs through the owner's kit (addons/godot_kit), which ends a
@@ -46,10 +47,15 @@ case "$KIND" in
     godot harness/runner.gd 120 res://harness/blend_adapter.gd blend "$(win "$WORK/blend.cases")" \
       "$(win "$WORK/blend.results")" 2> "$WORK/blend.log" | grep "cases in"
     "$WORK/oracle" -compare "$(win "$WORK/blend.expected")" "$(win "$WORK/blend.results")" ;;
+  palfx)
+    "$WORK/oracle" -gen "$(win "$WORK")"
+    godot harness/runner.gd 120 res://harness/palfx_adapter.gd palfx "$(win "$WORK/palfx.cases")" \
+      "$(win "$WORK/palfx.results")" 2> "$WORK/palfx.log" | grep "cases in"
+    "$WORK/oracle" -compare "$(win "$WORK/palfx.expected")" "$(win "$WORK/palfx.results")" ;;
   math)
     "$WORK/oracle" -math "$(win "$WORK")"
     godot harness/mathcheck.gd 600 "$(win "$WORK")" 2> "$WORK/math.log" ;;
   *)
-    echo "kind: ops, char, cmd, blend or math" >&2
+    echo "kind: ops, char, cmd, blend, palfx or math" >&2
     exit 2 ;;
 esac

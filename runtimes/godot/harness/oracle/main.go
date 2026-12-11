@@ -30,12 +30,15 @@ func main() {
 	preframes := flag.Int("preframes", 0, "with -cmdprobe: the engine's frames with no key before the trace's tick 0")
 	keycodes := flag.Bool("keycodes", false, "print the code IKEMEN GO's parser gives each key symbol given")
 	blendDir := flag.String("blend", "", "write the blend cases and the expected results alone into this folder")
+	palfxDir := flag.String("palfx", "", "write the palette-effect cases and the expected results alone into this folder")
 	flag.Parse()
 	switch {
 	case *keycodes:
 		keyCodes(flag.Args())
 	case *blendDir != "":
 		genBlend(*blendDir)
+	case *palfxDir != "":
+		genPalfx(*palfxDir)
 	case *cmdprobe && flag.NArg() == 3:
 		cmdProbe(flag.Arg(0), flag.Arg(1), flag.Arg(2), *preframes)
 	case *mathDir != "":
@@ -45,6 +48,7 @@ func main() {
 		genChar(*gen)
 		genCmd(*gen)
 		genBlend(*gen)
+		genPalfx(*gen)
 	case *compare && flag.NArg() == 2:
 		os.Exit(compareFiles(flag.Arg(0), flag.Arg(1)))
 	default:

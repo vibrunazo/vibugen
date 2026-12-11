@@ -72,11 +72,11 @@ def main():
         tenv = dict(env, VG_RUNTIME_SRC=os.path.join(slot, 'vibugen_runtime'), VG_HARNESS_SRC=os.path.join(slot, 'harness'))
         code, out = run([test, '-test.run', '^TestGoldenImage$/^gl_compatibility$', '-test.count', '1', '-test.v'],
                         os.path.join(REPO, 'compiler', 'backend-godot'), tenv)
-        past = re.search(r'(\d+) ticks past the tolerance', out)
-        if code == 0 and past and past.group(1) == '0':
-            return 'not caught', 0
-        if code != 0 and past and past.group(1) != '0':
-            return 'caught', int(past.group(1))
+        past = [int(n) for n in re.findall(r'(\d+) ticks past the tolerance', out)]  # one a probe, in order
+        if code == 0 and len(past) == 2 and sum(past) == 0:
+            return 'not caught', past
+        if code != 0 and len(past) == 2 and sum(past) > 0:
+            return 'caught', past
         return 'error', out[-2000:]
 
     verdict, n = golden('unaltered', None)
@@ -91,7 +91,7 @@ def main():
             failed = True
         elif verdict == 'caught':
             caught += 1
-            print(f'{label}: caught, {n} ticks past the tolerance')
+            print(f'{label}: caught, ticks past the tolerance: vggold {n[0]} of 11, Bola {n[1]} of 13')
         else:
             print(f'{label}: NOT CAUGHT')
             failed = True

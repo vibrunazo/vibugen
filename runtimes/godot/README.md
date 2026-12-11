@@ -26,6 +26,7 @@ uids in projects with other files. No uid file is committed here.
 | `vibugen_runtime/input/input_buffer.gd`, `input_reader.gd` | A character's input buffer: how long each key has been held or not, what a command step's key reads from that, and SOCD resolution |
 | `vibugen_runtime/input/command.gd`, `command_key.gd`, `command_list.gd`, `command_set.gd` | A compiled command, its keys and its progress through its steps, and a character's commands with their input update, read from the resource the backend writes (`chars/<name>/data/commands.tres`, `input/command_set.gd`) |
 | `vibugen_runtime/rendering/blend.gd` | How a sprite is laid over what is drawn: IKEMEN GO's `alphaToBlend` and `renderWithBlending` for an indexed sprite with no PalFX, as passes, and each pass's material |
+| `vibugen_runtime/rendering/palfx.gd` | A sprite's palette effects as the shader takes them: IKEMEN GO's `getFinalPalFx`, with `getSynFx` and `synthesize`, which stack the AllPalFX on a character's PalFX |
 | `vibugen_runtime/rendering/palette_palfx.gdshaderinc`, `palette_palfx_mix.gdshader`, `_add`, `_sub` | IKEMEN GO's sprite shader for an indexed sprite (the palette lookup, PalFX, the tint), with each blend a pass needs |
 | `vibugen_runtime/rendering/sprite_set.gd` | A character's sprites and the palettes a match draws them with, as the baker writes them (`chars/<name>/data/sprites.tres`, beside the index atlases and the palette bank in `chars/<name>/assets/`, each with the `.import` file vibugen writes) |
 | `vibugen_runtime/vm/opcodes.gd` | IKEMEN GO's opcode values and parameter ids, generated from the cut compiler's tables (`compiler/backend-godot`, `VMTables`) |
@@ -39,8 +40,9 @@ uids in projects with other files. No uid file is committed here.
 | `harness/oracle/` | The oracle, a Go program: IKEMEN GO's functions copied verbatim by line range (with IKEMEN GO's notice beside them), the stubs they reach, the seeded cases, and the bit-for-bit comparison |
 | `harness/runner.gd`, `harness/value_adapter.gd` | Run a port on the oracle's cases in headless Godot and write its results in the oracle's format |
 | `harness/blend_adapter.gd` | The blending's side of the runner: a draw's transparency through `Blend.alpha_to_blend` and `Blend.passes` |
-| `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|cmd\|blend\|math]` |
-| `harness/golden.gd`, `golden.tscn` | Probe 32's Godot side: one tick of vggold's golden scene from the prediction's draw list, each pass a sprite node with `Blend.material_for`, captured by `TestGoldenImage` |
+| `harness/palfx_adapter.gd` | The palette effects' side of the runner: a character's PalFX and the AllPalFX through `PalFX.get_final`, and the character's PalFX after it |
+| `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|cmd\|blend\|palfx\|math]` |
+| `harness/golden.gd`, `golden.tscn` | Probes 32 and 33's Godot side: one tick of a golden scene (vggold's, Bola's) from the prediction's draw list, each pass a sprite node with `Blend.material_for`, captured by `TestGoldenImage` |
 | `harness/golden_plants.py` | The golden image's plants: the shader's lookup, entry 0's alpha, a pass's alpha, the darkening, the pass materials, a palette row, an atlas rectangle, a flip, each against `TestGoldenImage` under the Compatibility renderer |
 | `harness/mathcheck.gd` | Godot's math functions against Go's, on the 11 million arguments `oracle -math` writes: exits 1 when a float32 result differs on the ten million ordinary ones, and measures the million from 2^29 up |
 | `harness/trace_lib.gd` | The trace runner's parts, shared with the bench: an oracle trace read by tick, a world seeded from it, ticks run and written |
@@ -105,5 +107,6 @@ a result the harness compares, or which field of a case varies it where it can.
 | `sys.cfg.Input.SOCDResolution` | the game's SOCD setting | Varied: each command case sets it, 0 to 4 |
 | `sys.gameWidth`, `sys.supertime`, `sys.xmin`, `sys.xmax` | the screen and a SuperPause | Read only on paths outside the domain (friction, the corner push) |
 | `Animation` (`stubs_blend.go`) | the fields `alphaToBlend` reads: the draw's and the frame's mode, the draw's alphas and the frame's interpolated ones | Every one is set from the case |
+| `sys.allPalFX` | the screen's AllPalFX, which `getSynFx` stacks on a character's PalFX | Varied: each palette-effect case sets every field the copied functions read, on or off |
 | `sys.brightness` | the screen's brightness, which a SuperPause or a fade lowers | Varied: a third of the blend cases set it, to 0, 0.3, 0.5, 0.7, 1.5 or a random value up to 1.2 |
 | `gfx.SetUniformF` | the shader's gray, which `renderWithBlending` sets between SubAdd's two passes | Only SubAdd calls it, and a SubAdd case's result is the runtime's stop |

@@ -3,6 +3,7 @@
 package godot
 
 import (
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
@@ -14,18 +15,32 @@ import (
 	"vibugen/compiler/cns"
 )
 
-// goldenTicks are probe 32's (oracle/probes/p32-golden.md): one in the middle of each of the golden state's ten
-// elements, and 150, the first tick of the second.
-const goldenTicks = "145,150,155,165,175,185,195,205,215,225,235"
+// goldenProbe is one golden image: its character, the ticks of its committed stock trace and shots, its stage's
+// fill, and the band of screen rows compared ("" for the whole fight area).
+type goldenProbe struct {
+	probe, def, char, ticks string
+	fill                    [3]int
+	rows                    string
+}
 
-// TestGoldenImage: probe 32's golden image. The prediction (p32-predict.py) is compared with IKEMEN GO's committed
-// shots first, and must hold within the tolerance. Then vggold's sprites and palettes are baked (EmitAssets), each tick of the
-// committed stock trace is drawn by harness/golden.gd with the runtime's blending and shaders from the prediction's
-// draw list (p32-predict.py), captured through the kit at 1280x720, and compared with IKEMEN GO's committed shots in
-// the fight area (p32-check.py), each renderer against its own measured bar: Compatibility, the page's tolerance (0
+var goldenProbes = []goldenProbe{
+	// probe 32 (oracle/probes/p32-golden.md): vggold's golden state, one tick in the middle of each of its ten
+	// elements, and 150, the first tick of the second
+	{"p32", filepath.Join("..", "..", "tests", "synthetic-fixtures", "vggold", "vggold.def"), "vggold",
+		"145,150,155,165,175,185,195,205,215,225,235", [3]int{64, 96, 128}, ""},
+	// probe 33 (oracle/probes/p33-bola-golden.md): Bola against Bola, its intro and its standing frames, in the band
+	// that keeps the fight screen out
+	{"p33", filepath.Join("..", "..", "chars", "bola-v1.1", "bola.def"), "bola",
+		"155,165,175,185,195,320,327,334,341,348,355,362,369", [3]int{40, 72, 56}, "280-639"},
+}
+
+// TestGoldenImage: probes 32 and 33's golden images. For each, the prediction (p32-predict.py) is compared with IKEMEN
+// GO's committed shots first, and must be exact. Then the characters' sprites and palettes are baked (EmitAssets)
+// into one project, each tick of a committed stock trace is drawn by harness/golden.gd with the runtime's blending and
+// shaders from the prediction's draw list, captured through the kit at 1280x720, and compared with IKEMEN GO's
+// committed shots (p32-check.py), each renderer against its own measured bar: Compatibility, the pages' tolerance (0
 // for the fill and opaque pixels, 1 a channel for blended ones); Forward+, exact. IKEMEN GO's shot is the reference
-// for both. Needs a display and
-// a GPU renderer (the kit's capture).
+// for both. Needs a display and a GPU renderer (the kit's capture), and Python's numpy and Pillow.
 func TestGoldenImage(t *testing.T) {
 	needGodot(t)
 	if err := exec.Command(python(t), "-c", "import numpy, PIL").Run(); err != nil {
@@ -33,26 +48,35 @@ func TestGoldenImage(t *testing.T) {
 	}
 	probes := filepath.Join("..", "..", "oracle", "probes")
 	eng := testEngine(t)
-	def := filepath.Join("..", "..", "tests", "synthetic-fixtures", "vggold", "vggold.def")
-	a, err := cns.DecodeAssets(def, eng)
-	if err != nil {
-		t.Fatal(err)
-	}
-	baked, err := EmitAssets(a, "vggold")
-	if err != nil {
-		t.Fatal(err)
-	}
 	work := t.TempDir()
-	assets, pred := filepath.Join(work, "assets"), filepath.Join(work, "prediction")
-	cns.WriteAssets(def, assets, eng)
-	if out, err := exec.Command(python(t), filepath.Join(probes, "p32-predict.py"), assets,
-		filepath.Join(probes, "p32", "p32.trace"), goldenTicks, pred).CombinedOutput(); err != nil {
-		t.Fatalf("p32-predict.py: %v\n%s", err, out)
-	}
-	// the prediction against IKEMEN GO's shots: what was read of IKEMEN GO, placement and blending, still holds
-	if out, err := exec.Command(python(t), filepath.Join(probes, "p32-check.py"), pred, "predict-{N}.png",
-		filepath.Join(probes, "p32"), "gold-{N}.png", pred, goldenTicks).CombinedOutput(); err != nil {
-		t.Fatalf("the prediction against IKEMEN GO's shots: %v\n%s", err, out)
+	baked := map[string][]byte{}
+	pred := map[string]string{}
+	for _, g := range goldenProbes {
+		a, err := cns.DecodeAssets(g.def, eng)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := EmitAssets(a, g.char)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for p, b := range out.Files {
+			baked[p] = b
+		}
+		assets := filepath.Join(work, g.probe+"-assets")
+		pred[g.probe] = filepath.Join(work, g.probe+"-prediction")
+		cns.WriteAssets(g.def, assets, eng)
+		fill := fmt.Sprintf("%d,%d,%d", g.fill[0], g.fill[1], g.fill[2])
+		if out, err := exec.Command(python(t), filepath.Join(probes, "p32-predict.py"), assets,
+			filepath.Join(probes, g.probe, g.probe+".trace"), g.ticks, pred[g.probe], "--fill", fill).CombinedOutput(); err != nil {
+			t.Fatalf("%s: p32-predict.py: %v\n%s", g.probe, err, out)
+		}
+		// the prediction against IKEMEN GO's shots: what was read of IKEMEN GO, placement, palettes and blending,
+		// still holds
+		if out, err := exec.Command(python(t), check(g, filepath.Join(probes, g.probe), "gold-{N}.png", pred[g.probe],
+			"predict-{N}.png", pred[g.probe], "--exact")...).CombinedOutput(); err != nil {
+			t.Fatalf("%s: the prediction against IKEMEN GO's shots: %v\n%s", g.probe, err, out)
+		}
 	}
 	kit := filepath.Join("..", "..", "runtimes", "godot", "addons", "godot_kit")
 	for _, renderer := range []string{"gl_compatibility", "forward_plus"} {
@@ -61,7 +85,7 @@ func TestGoldenImage(t *testing.T) {
 			files := map[string][]byte{"project.godot": []byte(fmt.Sprintf("config_version=5\n\n[display]\n\n"+
 				"window/size/viewport_width=1280\nwindow/size/viewport_height=720\nwindow/stretch/mode=\"disabled\"\n\n"+
 				"[rendering]\n\nrenderer/rendering_method=%q\nrenderer/rendering_method.mobile=%q\n", renderer, renderer))}
-			for p, b := range baked.Files {
+			for p, b := range baked {
 				files[p] = b
 			}
 			withRuntime(t, files)
@@ -102,29 +126,51 @@ func TestGoldenImage(t *testing.T) {
 				skipOrFail(t, "the kit did not run a capture of an empty scene (it needs a display and a GPU renderer): "+
 					tail(string(out), 5))
 			}
-			for _, n := range strings.Split(goldenTicks, ",") {
-				draws, err := os.ReadFile(filepath.Join(pred, "draws-"+n+".json"))
-				if err != nil {
-					t.Fatal(err)
+			for _, g := range goldenProbes {
+				for _, n := range strings.Split(g.ticks, ",") {
+					b, err := os.ReadFile(filepath.Join(pred[g.probe], "draws-"+n+".json"))
+					if err != nil {
+						t.Fatal(err)
+					}
+					var spec map[string]interface{}
+					if err := json.Unmarshal(b, &spec); err != nil {
+						t.Fatal(err)
+					}
+					spec["set"] = "res://chars/" + g.char + "/data/sprites.tres"
+					spec["fill"] = g.fill
+					b, err = json.Marshal(spec)
+					if err != nil {
+						t.Fatal(err)
+					}
+					writeFile(t, filepath.Join(dir, "golden", "draws.json"), b)
+					out, err := exec.Command(python(t), kitPy, "capture", "scene", "harness/golden.tscn", "--project", dir,
+						"--scene-camera", "--at", "0.1", "--full-res", "--output",
+						filepath.Join(shots, g.probe+"-godot-"+n+".png")).CombinedOutput()
+					if err != nil {
+						t.Fatalf("%s, tick %s: kit.py capture: %v\n%s", g.probe, n, err, tail(string(out), 20))
+					}
 				}
-				writeFile(t, filepath.Join(dir, "golden", "draws.json"), draws)
-				out, err := exec.Command(python(t), kitPy, "capture", "scene", "harness/golden.tscn", "--project", dir,
-					"--scene-camera", "--at", "0.1", "--full-res", "--output",
-					filepath.Join(shots, "godot-"+n+".png")).CombinedOutput()
-				if err != nil {
-					t.Fatalf("tick %s: kit.py capture: %v\n%s", n, err, tail(string(out), 20))
+				extra := []string{"--diff", filepath.Join(shots, g.probe+"-diff")}
+				if renderer == "forward_plus" {
+					extra = append(extra, "--exact")
 				}
-			}
-			args := []string{filepath.Join(probes, "p32-check.py"), filepath.Join(probes, "p32"), "gold-{N}.png", shots,
-				"godot-{N}.png", pred, goldenTicks, "--diff", filepath.Join(shots, "diff")}
-			if renderer == "forward_plus" {
-				args = append(args, "--exact")
-			}
-			out, err := exec.Command(python(t), args...).CombinedOutput()
-			t.Logf("%s against IKEMEN GO's shots:\n%s", renderer, out)
-			if err != nil {
-				t.Errorf("past %s's bar (difference images in %s)", renderer, filepath.Join(shots, "diff"))
+				out, err := exec.Command(python(t), check(g, filepath.Join(probes, g.probe), "gold-{N}.png", shots,
+					g.probe+"-godot-{N}.png", pred[g.probe], extra...)...).CombinedOutput()
+				t.Logf("%s, %s against IKEMEN GO's shots:\n%s", g.probe, renderer, out)
+				if err != nil {
+					t.Errorf("%s: past %s's bar (difference images in %s)", g.probe, renderer, filepath.Join(shots, g.probe+"-diff"))
+				}
 			}
 		})
 	}
+}
+
+// check is p32-check.py's command line for a probe: expected, got and regions, its ticks and its band.
+func check(g goldenProbe, expDir, expName, gotDir, gotName, regions string, extra ...string) []string {
+	args := []string{filepath.Join("..", "..", "oracle", "probes", "p32-check.py"), expDir, expName, gotDir, gotName,
+		regions, g.ticks}
+	if g.rows != "" {
+		args = append(args, "--rows", g.rows)
+	}
+	return append(args, extra...)
 }

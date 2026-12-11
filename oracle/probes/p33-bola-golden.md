@@ -84,3 +84,25 @@ the fight area, from the shot asked for on N + 1) and the run's trace (`p33/p33.
 The comparison can fail. Planted in the prediction, each against the shots, failing all 13 ticks:
 - the round's remap left out, so sprites draw the SFF's own palette;
 - the players' palettes swapped.
+
+## Result, Godot against IKEMEN GO (run 2026-12-11, Godot 4.7.2, `TestGoldenImage`)
+
+Bola baked by the baker (one 2048x1270 index atlas; the 14-row palette bank: its SFF's 2 palettes and its 12 `.act`
+files), each tick drawn by `harness/golden.gd` from the prediction's draw list (the bank's row 2 for P1, 3 for P2),
+captured at 1280x720, the band compared with IKEMEN GO's committed shots:
+
+- **Compatibility and Forward+: exact.** All 13 ticks, every pixel of the band, in both renderers: the fill and the
+  opaque pixels (191 to 202 colour pairs a tick) differ by 0. With no blended pixel, Compatibility's one level of
+  probe 32 does not arise.
+- The palette lookup is now checked on 189 of the 256 entries, 188 of them above vggold's 6, and an SFF v1
+  character's palettes through the baker: the `.act` files laid over the SFF's, and the round's remap of sprite
+  0,0's palette, which the prediction (the draw list) takes, not the runtime: `RemapPal` is not ported yet.
+
+The Godot comparison can fail on Bola too (`golden_plants.py`, Compatibility; ticks past the tolerance, vggold's of 11
+then Bola's of 13):
+- the palette lookup one entry on: 11, 13;
+- entry 0 opaque: 7, 13;
+- the palette rows swapped: 11, 13;
+- the atlas rectangle one texel right: 11, 13;
+- the pass's alpha left out, the darkening off, add drawn as mix, subtract drawn as add, the vertical flip left out:
+  vggold's ticks only (4, 4, 7, 1, 2), since no frame of Bola's here blends or flips vertically.

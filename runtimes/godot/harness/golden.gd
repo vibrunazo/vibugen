@@ -1,17 +1,18 @@
-# Probe 32's Godot side (oracle/probes/p32-golden.md), written for vibugen: one tick of vggold's golden scene, drawn as
-# the runtime draws a sprite. golden/draws.json (p32-predict.py's draws for the tick) gives each draw in order: the
-# sprite, its top-left on the 1280x720 screen, its flips, its palette row and its frame's transparency. Each draw is
-# the baked sprite set's (chars/vggold/data/sprites.tres): its atlas rectangle, drawn at scale 3, in one sprite node a
+# The Godot side of probes 32 and 33 (oracle/probes/p32-golden.md, p33-bola-golden.md), written for vibugen: one tick
+# of a golden scene, drawn as the runtime draws a sprite. golden/draws.json (p32-predict.py's draws for the tick, with
+# the character's sprite set and the stage's fill added by TestGoldenImage) gives each draw in order: the sprite, its
+# top-left on the 1280x720 screen, its flips, its palette row and its frame's transparency. Each draw is the baked
+# sprite set's (chars/<name>/data/sprites.tres): its atlas rectangle, drawn at scale 3, in one sprite node a
 # pass of rendering/blend.gd's, each with the material Blend.material_for gives it. The black screen and the stage's fill are
 # drawn first. Placement is the harness's, from the prediction, which IKEMEN GO's shots confirm; the passes, the
 # shaders and the baked textures are the runtime's and the baker's. Sprite nodes only: the kit's capture hides UI.
 extends Node2D
 
 const Blend := preload("res://vibugen_runtime/rendering/blend.gd")
-const FILL := Color8(64, 96, 128)
 
 
 func _ready() -> void:
+	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://golden/draws.json"))
 	RenderingServer.set_default_clear_color(Color.BLACK)
 	var white := Image.create(1, 1, false, Image.FORMAT_RGBA8)
 	white.set_pixel(0, 0, Color.WHITE)
@@ -20,10 +21,9 @@ func _ready() -> void:
 	fill.centered = false
 	fill.position = Vector2(160, 0)
 	fill.scale = Vector2(960, 720)
-	fill.modulate = FILL
+	fill.modulate = Color8(int(spec["fill"][0]), int(spec["fill"][1]), int(spec["fill"][2]))
 	add_child(fill)
-	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://golden/draws.json"))
-	var sprite_set: Resource = load("res://chars/vggold/data/sprites.tres")
+	var sprite_set: Resource = load(spec["set"])
 	for d: Dictionary in spec["draws"]:
 		var i := _index(sprite_set, int(d["group"]), int(d["number"]))
 		var b: Array = Blend.alpha_to_blend(int(d["trans"]), int(d["trans"]), int(d["src"]), int(d["dst"]),

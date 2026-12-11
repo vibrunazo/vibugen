@@ -59,7 +59,7 @@ func project(t *testing.T, files map[string][]byte) string {
 	}
 	all := map[string][]byte{}
 	for _, name := range []string{"trace_run.gd", "trace_lib.gd", "bench.gd", "cmd_trace.gd", "runner.gd",
-		"blend_adapter.gd"} {
+		"blend_adapter.gd", "palfx_adapter.gd"} {
 		b, err := os.ReadFile(filepath.Join(harnessSrc, name))
 		if err != nil {
 			t.Fatal(err)
