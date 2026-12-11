@@ -1,7 +1,8 @@
 // The harness's oracle, written for vibugen (first for spike S1): it writes seeded cases for IKEMEN GO's operators,
 // the results the copied IKEMEN GO code gives for them, and compares a port's results with those, bit for bit.
 //
-//	oracle -gen <dir>                       write ops.cases, ops.expected, char.cases and char.expected
+//	oracle -gen <dir>                       write ops.cases, ops.expected, char.cases, char.expected, cmd.cases
+//	                                        and cmd.expected
 //	oracle -compare <expected> <results>    count the lines that differ, by case kind
 //	oracle -math <dir>                      write 11 million seeded float32 arguments and Go's float32 results of
 //	                                        math.Sin, Cos, Tan, Atan, Exp and Log for them (harness/mathcheck.gd)
@@ -31,6 +32,7 @@ func main() {
 	case *gen != "":
 		genOps(*gen)
 		genChar(*gen)
+		genCmd(*gen)
 	case *compare && flag.NArg() == 2:
 		os.Exit(compareFiles(flag.Arg(0), flag.Arg(1)))
 	default:

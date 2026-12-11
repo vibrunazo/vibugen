@@ -23,6 +23,7 @@ type BytecodeExp struct{}
 type cgiVersions struct {
 	ikemenver [3]uint16
 	mugenver  [2]uint16
+	name      string // only Command.ApplyBackwardCompatibility's printed warning reads it
 }
 
 type System struct {
@@ -32,6 +33,7 @@ type System struct {
 	supertime  int32
 	xmin, xmax float32
 	gameWidth  int32
+	cfg        struct{ Input struct{ SOCDResolution int } } // each command case sets it, 0 to 4
 }
 
 var sys System
