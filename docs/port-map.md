@@ -9,45 +9,45 @@ the differential harness (`runtimes/godot/harness`), or by a trace where the har
 
 Not IKEMEN GO's functions, but the Go semantics every ported function relies on: float32 rounding (`f32`), int32
 wrapping (`i32`), Go's `int32(f)` conversion on amd64 (`i32_of`), and the bit and hex helpers the harness reads and
-writes with. Checked through every operator case below. `go_sin` and `go_cos` are a port of Go's `math.Sin` and
-`math.Cos` (`src/math/sin.go`, `trig_reduce.go`, and `math/bits`' `Mul64`, `Add64` and `LeadingZeros64`), under Go's
-BSD licence; checked by `harness/run.sh <work> math`: on 11 million arguments, 0 float64 and 0 float32 results differ
-from Go's. One million of them run from 2^29 to float32's largest, where both reduce the argument with `_trig_reduce`;
-an octant off by one there, planted, gives 999,998 differences in each. The check exits 1 when a result differs.
+writes with. Checked through every operator case below. The math functions are Godot's built-ins, not ported (plan
+7.4, "Math functions"): `harness/run.sh <work> math` compares `sin`, `cos`, `tan`, `atan`, `exp` and `log` with Go's
+on 11 million arguments. On the ten million ordinary ones 0 float32 results differ, and a difference fails the check
+(a cosine planted wrong on one argument: exit 1). On the million from 2^29 up it measures and does not fail: `sin`
+differs on 844,982 and `cos` on 845,048, the others on none (`docs/vibugen-vs-ikemen.md`).
 
 ## IKEMEN GO's functions
 
 | File | Runtime function | IKEMEN GO function | Lines at v1.0.0 | Checked by |
 |---|---|---|---|---|
-| `core/value.gd` | the value types `VT_NONE` to `VT_UNDEFINED` | `ValueType` | bytecode.go 75-83 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV` | `BytecodeValue` | bytecode.go 1086-1089 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV.is_undefined` | `BytecodeValue.IsUndefined` | bytecode.go 1095-1097 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV.to_f` | `BytecodeValue.ToF` | bytecode.go 1099-1105 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV.to_i` | `BytecodeValue.ToI` | bytecode.go 1107-1112 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV.to_b` | `BytecodeValue.ToB` | bytecode.go 1121-1126 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV.set_f` | `BytecodeValue.SetF` | bytecode.go 1138-1144 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV.set_i` | `BytecodeValue.SetI` | bytecode.go 1146-1148 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV.set_b` | `BytecodeValue.SetB`; `Btoi` | bytecode.go 1154-1157; common.go 356-361 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `BV.set_undefined` | `BytecodeUndefined` | bytecode.go 1163-1165 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `neg` | `BytecodeExp.neg` | bytecode.go 1346-1355 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `bit_not` | `BytecodeExp.not` | bytecode.go 1359-1366 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `blnot` | `BytecodeExp.blnot` | bytecode.go 1368-1377 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `pow_` | `BytecodeExp.pow`; `Pow` | bytecode.go 1384-1420; common.go 128-130 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `mul` | `BytecodeExp.mul` | bytecode.go 1422-1432 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `div` | `BytecodeExp.div` | bytecode.go 1434-1450 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `mod` | `BytecodeExp.mod` | bytecode.go 1452-1463 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `add` | `BytecodeExp.add` | bytecode.go 1465-1475 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `sub` | `BytecodeExp.sub` | bytecode.go 1477-1487 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `gt`, `ge`, `lt`, `le` | `BytecodeExp.gt`, `.ge`, `.lt`, `.le` | bytecode.go 1489-1535 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `range_check` | `BytecodeExp.rangeCheck` | bytecode.go 1538-1582 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `eq`, `ne` | `BytecodeExp.eq`, `.ne` | bytecode.go 1584-1606 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `bit_and`, `bit_xor`, `bit_or` | `BytecodeExp.and`, `.xor`, `.or` | bytecode.go 1608-1642 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `bland`, `blxor`, `blor` | `BytecodeExp.bland`, `.blxor`, `.blor` | bytecode.go 1644-1675 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `abs_` | `BytecodeExp.abs`; `Abs` | bytecode.go 1677-1686; common.go 121-126 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `exp_`, `ln`, `log_` | `BytecodeExp.exp`, `.ln`, `.log` | bytecode.go 1688-1718 | the harness, `ops`: 0 of 811,638 cases differ |
-| `core/value.gd` | `cos_`, `sin_`, `tan_`, `acos_`, `asin_`, `atan_` | `BytecodeExp.cos` to `.atan` | bytecode.go 1720-1760 | the harness, `ops`: 0 of 811,638 cases differ. **Equivalent** (sweep), read: the undefined guards. An undefined value holds NaN, which each function turns back into undefined; they would differ only on a float holding NaN, which no route makes |
-| `core/value.gd` | `floor_`, `ceil_` | `BytecodeExp.floor`, `.ceil` | bytecode.go 1762-1788 | the harness, `ops`: 0 of 811,638 cases differ. **Equivalent** (sweep), read: the undefined guard and the NaN check after it, as for `cos_` |
-| `core/value.gd` | `is_float_op` | the type test each operator inlines, `Min` | common.go 68-75 | the harness, `ops`: 0 of 811,638 cases differ |
+| `core/value.gd` | the value types `VT_NONE` to `VT_UNDEFINED` | `ValueType` | bytecode.go 75-83 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `BV` | `BytecodeValue` | bytecode.go 1086-1089 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `BV.is_undefined` | `BytecodeValue.IsUndefined` | bytecode.go 1095-1097 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `BV.to_f` | `BytecodeValue.ToF` | bytecode.go 1099-1105 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `BV.to_i` | `BytecodeValue.ToI` | bytecode.go 1107-1112 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `BV.to_b` | `BytecodeValue.ToB` | bytecode.go 1121-1126 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `BV.set_f` | `BytecodeValue.SetF` | bytecode.go 1138-1144 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `BV.set_i` | `BytecodeValue.SetI` | bytecode.go 1146-1148 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `BV.set_b` | `BytecodeValue.SetB`; `Btoi` | bytecode.go 1154-1157; common.go 356-361 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `BV.set_undefined` | `BytecodeUndefined` | bytecode.go 1163-1165 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `neg` | `BytecodeExp.neg` | bytecode.go 1346-1355 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `bit_not` | `BytecodeExp.not` | bytecode.go 1359-1366 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `blnot` | `BytecodeExp.blnot` | bytecode.go 1368-1377 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `pow_` | `BytecodeExp.pow`; `Pow` | bytecode.go 1384-1420; common.go 128-130 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `mul` | `BytecodeExp.mul` | bytecode.go 1422-1432 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `div` | `BytecodeExp.div` | bytecode.go 1434-1450 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `mod` | `BytecodeExp.mod` | bytecode.go 1452-1463 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `add` | `BytecodeExp.add` | bytecode.go 1465-1475 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `sub` | `BytecodeExp.sub` | bytecode.go 1477-1487 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `gt`, `ge`, `lt`, `le` | `BytecodeExp.gt`, `.ge`, `.lt`, `.le` | bytecode.go 1489-1535 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `range_check` | `BytecodeExp.rangeCheck` | bytecode.go 1538-1582 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `eq`, `ne` | `BytecodeExp.eq`, `.ne` | bytecode.go 1584-1606 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `bit_and`, `bit_xor`, `bit_or` | `BytecodeExp.and`, `.xor`, `.or` | bytecode.go 1608-1642 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `bland`, `blxor`, `blor` | `BytecodeExp.bland`, `.blxor`, `.blor` | bytecode.go 1644-1675 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `abs_` | `BytecodeExp.abs`; `Abs` | bytecode.go 1677-1686; common.go 121-126 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `exp_`, `ln`, `log_` | `BytecodeExp.exp`, `.ln`, `.log` | bytecode.go 1688-1718 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `cos_`, `sin_`, `tan_`, `acos_`, `asin_`, `atan_` | `BytecodeExp.cos` to `.atan` | bytecode.go 1720-1760 | the harness, `ops`: 0 of 807,206 cases differ; the 4,432 `sin` and `cos` cases from 2^29 up are left out, where Godot's differ (`docs/vibugen-vs-ikemen.md`). **Equivalent** (sweep), read: the undefined guards. An undefined value holds NaN, which each function turns back into undefined; they would differ only on a float holding NaN, which no route makes |
+| `core/value.gd` | `floor_`, `ceil_` | `BytecodeExp.floor`, `.ceil` | bytecode.go 1762-1788 | the harness, `ops`: 0 of 807,206 cases differ. **Equivalent** (sweep), read: the undefined guard and the NaN check after it, as for `cos_` |
+| `core/value.gd` | `is_float_op` | the type test each operator inlines, `Min` | common.go 68-75 | the harness, `ops`: 0 of 807,206 cases differ |
 | `core/entity.gd` | `hit_pause` | `Char.hitPause` | char.go 9281-9283 | the ops trace (`TestOpsTrace`, ticks 140 to 169) |
 | `core/entity.gd` | `set_facing` | `Char.setFacing` | char.go 8263-8270 | the ops trace (`TestOpsTrace`, ticks 140 to 169). **Unchecked** (sweep): no line; facing never flips in ops (p1facing is always 0) |
 | `core/entity.gd` | `set_pos_x`, `set_pos_y`, `set_pos_z` | `Char.setPosX`, `.setPosY`, `.setPosZ`, with all false | char.go 7467-7507 | the harness, `char`, through posUpdate. **Unchecked** (sweep): the stops for a helper's enemy-near list |
@@ -107,8 +107,8 @@ math check nor `TestFloatLiterals`: `Support.NEG_ZERO` made 1.0, which the sweep
 
 The 259 are stops for branches not ported, with their conditions; field defaults the seed overwrites or nothing reads;
 equivalent mutants (the run order's keys plus 1 keep their order, Go's NaN plus 1 is NaN, the undefined guards above);
-the reduction `go_sin` and `go_cos` use for |x| at least 2^29 (`_trig_reduce` and its 64-bit helpers), which no check
-reaches, the math check's arguments staying within ±1e4; and logic no fixture exercises, which the rows above name as
+the reduction `go_sin` and `go_cos` used for |x| at least 2^29 (`_trig_reduce` and its 64-bit helpers, since removed: the
+runtime uses Godot's `sin` and `cos`), which no check reached, the math check's arguments staying within ±1e4; and logic no fixture exercises, which the rows above name as
 "unchecked". Caught by nothing, by file: `state_runner.gd` 67 of 82, `exp.gd` 41 of 145, `controllers.gd` 40 of 61,
 `entity.gd` 30 of 53, `value.gd` 22 of 136, `block.gd` 21 of 30, `support.gd` 13 of 79, `world.gd` 10 of 29,
 `state_def.gd` 8 of 8, `char_vm.gd` 3 of 8, `char_data.gd` 2 of 4, `redirect.gd` 1 of 12, `unported.gd` 1 of 3. The most
@@ -122,6 +122,13 @@ probe 29 reaches (`state_def.gd`, `state_runner.gd`, `block.gd`, `controllers.gd
 `controllers.gd` 37 of 61, `exp.gd` 20 of 137, `block.gd` 12 of 30, `state_def.gd` 8 of 8. Of the 177 the run above
 left in these files, 30 are caught now (by probe 29 and `vgexpr`), 8 went with the code they changed (the lines of
 the four add stores, and `push_b`), and none is new. The rows above say which.
+
+Run again over `support.gd` and `value.gd` once the runtime used Godot's `sin` and `cos` (8 at once, `--jobs 8`): 157
+mutants, 133 caught, 24 caught by nothing: `support.gd` 3 of 22 (was 13 of 79: ten went with the reduction), `value.gd`
+21 of 135 (was 22 of 136: `BV.is_none` went). Two of `support.gd`'s are new and equivalent: `f64_from_bits` and
+`f64_bits` with 1 added, which the sine and cosine constants read before; now only `GO_NAN`, a NaN that adding 1 keeps,
+and the harness, which compares both sides through it, read them. The third is `NEG_ZERO`, which `TestFloatLiterals`
+catches and the sweep does not run.
 
 A swap check (`runtimes/godot/harness/swaps.py`) asks the sweep's question of the wiring: is each operator joined to
 the right function, in each form? Each swap rewires one thing to a sibling: in the interpreter, an entry of `exp.gd`'s

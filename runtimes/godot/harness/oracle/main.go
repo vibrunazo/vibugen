@@ -204,7 +204,13 @@ func genOps(dir string) {
 		}
 		parts = append(parts, fmt.Sprint(extra))
 		fmt.Fprintln(cw, strings.Join(parts, " "))
-		fmt.Fprintln(ew, runOp(op, vs, extra))
+		if (op == "sin" || op == "cos") && math.Abs(vs[0].value) >= 1<<29 && !math.IsInf(vs[0].value, 0) {
+			// vibugen uses Godot's sin and cos, which differ from Go's from 2^29 up (docs/vibugen-vs-ikemen.md;
+			// harness/mathcheck.gd measures by how much): left out
+			fmt.Fprintln(ew, "far")
+		} else {
+			fmt.Fprintln(ew, runOp(op, vs, extra))
+		}
 		n++
 	}
 	edges := edgeValues()
@@ -275,10 +281,14 @@ func compareFiles(expected, got string) int {
 	bad := map[string]int{}
 	first := map[string]int{}
 	total := map[string]int{}
-	panics := 0
+	panics, far := 0, 0
 	for i := range e {
 		if e[i] == "panic" { // IKEMEN GO's own code panics on the case: no result to compare
 			panics++
+			continue
+		}
+		if e[i] == "far" { // sin or cos from 2^29 up, where vibugen uses Godot's own
+			far++
 			continue
 		}
 		total[kinds[i]]++
@@ -302,7 +312,8 @@ func compareFiles(expected, got string) int {
 			fmt.Printf("%-8s %6d of %6d differ; first, case %d: expected %s got %s\n", k, bad[k], total[k], i+1, e[i], g[i])
 		}
 	}
-	fmt.Printf("%d of %d differ (%d cases left out: IKEMEN GO's code panics on them)\n", n, len(e)-panics, panics)
+	fmt.Printf("%d of %d differ (left out: %d cases IKEMEN GO's code panics on, and %d of sin or cos from 2^29 up, where "+
+		"vibugen uses Godot's)\n", n, len(e)-panics-far, panics, far)
 	if n > 0 {
 		return 1
 	}
@@ -321,8 +332,8 @@ func check(err error) {
 // passes these functions (a float32 value held as a float64); the results are what it keeps of them (float32). Log is
 // given |x|, as IKEMEN GO gives it only positive values. 8 million in ±10^4, 1 million in ±2π, 1 million in ±10^-3,
 // and 1 million from 2^29 up to float32's largest, either sign, spread evenly over the exponents: there Go's Sin and
-// Cos reduce the argument another way (trigReduce, reached from 2^29), which support.gd's go_sin and go_cos port. The
-// last million starts with 2^29, the float32 below it, and the largest float32, each with both signs.
+// Cos reduce the argument another way (trigReduce, reached from 2^29), and Godot's differ (mathcheck.gd measures by how
+// much). The last million starts with 2^29, the float32 below it, and the largest float32, each with both signs.
 // <name>64.bin holds each float64 result before the rounding.
 func genMath(dir string) {
 	const n = 11000000

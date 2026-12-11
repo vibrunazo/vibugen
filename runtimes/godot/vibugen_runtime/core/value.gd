@@ -265,13 +265,13 @@ static func log_(v1: BV, v2: BV) -> void:
 static func cos_(v1: BV) -> void:
 	if v1.is_undefined():
 		return
-	v1.set_f(S.f32(S.go_cos(v1.value)))  # fix 2: Go's own cosine
+	v1.set_f(S.f32(cos(v1.value)))
 
 
 static func sin_(v1: BV) -> void:
 	if v1.is_undefined():
 		return
-	v1.set_f(S.f32(S.go_sin(v1.value)))  # fix 3: Go's own sine
+	v1.set_f(S.f32(sin(v1.value)))
 
 
 static func tan_(v1: BV) -> void:

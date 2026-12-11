@@ -1890,7 +1890,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = cos((enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		round_f32[0] = Support.go_cos(enemy_1.life)
+		round_f32[0] = cos(enemy_1.life)
 		e.fvars[182] = round_f32[0]
 	else:
 		e.fvars[182] = 0.0
@@ -1902,7 +1902,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(cos((enemy(1), life)))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		round_f32[0] = Support.go_cos(enemy_1.life)
+		round_f32[0] = cos(enemy_1.life)
 		e.vars[182] = int(round_f32[0] == 0.0)
 	else:
 		e.vars[182] = 0
@@ -1991,7 +1991,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = sin((enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		round_f32[0] = Support.go_sin(enemy_1.life)
+		round_f32[0] = sin(enemy_1.life)
 		e.fvars[186] = round_f32[0]
 	else:
 		e.fvars[186] = 0.0
@@ -2003,7 +2003,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(sin((enemy(1), life)))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		round_f32[0] = Support.go_sin(enemy_1.life)
+		round_f32[0] = sin(enemy_1.life)
 		e.vars[186] = int(round_f32[0] == 0.0)
 	else:
 		e.vars[186] = 0
@@ -2596,7 +2596,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = enemy, cos(vel x)
 	enemy = Redirect.enemy(e, 0)
 	if enemy != null:
-		round_f32[0] = Support.go_cos(e.vel.x)
+		round_f32[0] = cos(e.vel.x)
 		e.fvars[215] = round_f32[0]
 	else:
 		e.fvars[215] = 0.0
@@ -2608,7 +2608,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(enemy, cos(vel x))
 	enemy = Redirect.enemy(e, 0)
 	if enemy != null:
-		round_f32[0] = Support.go_cos(e.vel.x)
+		round_f32[0] = cos(e.vel.x)
 		e.vars[215] = int(round_f32[0] == 0.0)
 	else:
 		e.vars[215] = 0
@@ -2620,7 +2620,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = enemy, sin(vel x)
 	enemy = Redirect.enemy(e, 0)
 	if enemy != null:
-		round_f32[0] = Support.go_sin(e.vel.x)
+		round_f32[0] = sin(e.vel.x)
 		e.fvars[216] = round_f32[0]
 	else:
 		e.fvars[216] = 0.0
@@ -2632,7 +2632,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(enemy, sin(vel x))
 	enemy = Redirect.enemy(e, 0)
 	if enemy != null:
-		round_f32[0] = Support.go_sin(e.vel.x)
+		round_f32[0] = sin(e.vel.x)
 		e.vars[216] = int(round_f32[0] == 0.0)
 	else:
 		e.vars[216] = 0

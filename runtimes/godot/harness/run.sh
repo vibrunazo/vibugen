@@ -5,8 +5,8 @@
 #   runtimes/godot/harness/run.sh <work folder> [ops|char|math]
 #
 # ops, the default: IKEMEN GO's operators against core/value.gd. char: its Char.posUpdate, Char.enemy,
-# Char.isEnemyOf and CharList.updateRunOrder against the runtime's. math: Godot's math functions and support.gd's Go
-# sine and cosine against Go's math package, on 11 million arguments. Needs Go (cgo off) and Godot 4.7 as `godot` on
+# Char.isEnemyOf and CharList.updateRunOrder against the runtime's. math: Godot's math functions against Go's math
+# package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off) and Godot 4.7 as `godot` on
 # PATH or in GODOT. Exits non-zero when a result differs.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
