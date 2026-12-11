@@ -85,7 +85,7 @@ Generated code stays unless it misses the budget and the interpreter meets it (p
 8. **The binary.** The kit runs Godot's editor build (`Godot_v4.7.2-stable_win64.exe`), not the release export
    template a shipped game runs (`windows_release_x86_64.exe`, installed beside the web templates). GDScript's speed
    can differ between the two: the editor build keeps the debug checks the release template leaves out. The desktop
-   timings below name the binary they ran on, and whether one meets the budget waits until the shipped kind has run.
+   timings below name the binary they ran on, and only the exported builds' are held against the budget.
    A desktop export is a Godot launch like the web one, and waits for the same ruling.
 
 ## Timings
@@ -156,3 +156,74 @@ forms differ by far more than that.
 Each pair is the short count's and the long count's. Ops's fallback figures subtract the void fallback baseline, about 1% of them. On ops the fallback form costs about five times the plain form,
 and the interpreter about thirty times. The plain form's vgblock figure is void: its controllers cost so little that
 the tick's own 15 µs is most of what is timed.
+
+### The exported builds, 2026-12-11
+
+The desktop release and debug exports (`windows_release_x86_64.exe`, `windows_debug_x86_64.exe`, Godot 4.7.2's own
+templates) and the web export (`web_nothreads_release.zip`) were made through `kit.py export` from the project made for
+the bench (`TestExportBench`). The debug export ran each state, form and count once under `--strict`: every run exit
+0, with the editor build's three hashes. The release export was timed in five rounds as the editor build was (120
+runs through `kit.py run-export`, every one with the editor build's hashes, `kit.py leftovers` empty of Godot and of
+bench games before each). The web export was timed in the built-in browser pane, the Claude app's Chromium
+(`Chrome/156.0.8078.129`, app 18.57950.2): the pane was hidden in the app, but the page reported
+`document.visibilityState` visible and `document.hidden` false, so the browser's background throttling did not apply,
+and the page did not have focus. Its driver page ran the same 120 runs, each in a fresh frame of the export, one after
+another; every one printed the editor build's hashes. Milliseconds a tick, minimum, **median** and maximum over the
+five rounds:
+
+| State | Form | Timed ticks | Editor build | Release export | Web | Release ÷ editor |
+|---|---|---|---|---|---|---|
+| ops | plain | 4,000 | 0.4675, **0.6144**, 0.6375 | 0.4261, **0.5352**, 0.5710 | 0.5663, **0.6287**, 1.4210 (void) | 0.87 |
+| ops | plain | 12,000 | 0.5762, **0.5895**, 0.6512 | 0.4271, **0.4774**, 0.5562 | 0.6125, **0.7983**, 1.1932 (void) | 0.81 |
+| ops | fallback | 600 | 2.6199, **3.4554**, 3.9886 | 2.3373, **2.8474**, 2.9543 (void) | 2.3197, **2.6502**, 3.7490 (void) | 0.82 |
+| ops | fallback | 1,800 | 2.9204, **3.1599**, 3.4823 | 1.9579, **2.1796**, 3.0868 (void) | 2.7193, **3.4121**, 4.5592 (void) | 0.69 |
+| ops | interpreter | 120 | 17.5740, **18.8356**, 22.2619 | 14.6835, **19.9166**, 20.8669 | 23.7658, **24.8200**, 36.6208 | 1.06 |
+| ops | interpreter | 360 | 14.9509, **17.4260**, 22.1219 | 15.1764, **18.4645**, 20.6055 | 24.9556, **28.9008**, 34.9928 | 1.06 |
+| vgblock | plain | 100,000 | 0.0193, **0.0197**, 0.0223 (void) | 0.0144, **0.0165**, 0.0184 | 0.0205, **0.0244**, 0.0477 (void) | 0.84 |
+| vgblock | plain | 300,000 | 0.0146, **0.0172**, 0.0193 (void) | 0.0144, **0.0162**, 0.0164 | 0.0206, **0.0289**, 0.0407 (void) | 0.94 |
+| vgblock | fallback | 20,000 | 0.1019, **0.1123**, 0.1317 | 0.0824, **0.0875**, 0.0966 | 0.0970, **0.1547**, 0.2257 (void) | 0.78 |
+| vgblock | fallback | 60,000 | 0.0882, **0.1087**, 0.1232 | 0.0819, **0.0894**, 0.0914 | 0.0865, **0.1061**, 0.1477 (void) | 0.82 |
+| vgblock | interpreter | 3,000 | 0.6790, **0.7631**, 0.8731 | 0.6054, **0.7661**, 0.8179 | 1.0068, **1.1472**, 1.4528 | 1.00 |
+| vgblock | interpreter | 9,000 | 0.5902, **0.7251**, 0.7872 | 0.6753, **0.7032**, 0.7913 | 0.8403, **1.1147**, 1.5901 | 0.97 |
+| ops, baseline | plain | 120,000 | 0.0119, **0.0132**, 0.0178 | 0.0102, **0.0129**, 0.0145 | 0.0181, **0.0188**, 0.0251 | 0.98 |
+| ops, baseline | plain | 360,000 | 0.0118, **0.0145**, 0.0149 | 0.0115, **0.0131**, 0.0147 | 0.0149, **0.0179**, 0.0204 | 0.90 |
+| ops, baseline | fallback | 70,000 | 0.0257, **0.0325**, 0.0359 (void) | 0.0192, **0.0269**, 0.0278 | 0.0267, **0.0415**, 0.0535 (void) | 0.83 |
+| ops, baseline | fallback | 210,000 | 0.0241, **0.0267**, 0.0311 (void) | 0.0222, **0.0259**, 0.0285 | 0.0215, **0.0339**, 0.0537 (void) | 0.97 |
+| ops, baseline | interpreter | 24,000 | 0.0624, **0.0729**, 0.0799 | 0.0544, **0.0663**, 0.0735 | 0.0855, **0.1524**, 0.1633 (void) | 0.91 |
+| ops, baseline | interpreter | 72,000 | 0.0640, **0.0673**, 0.0793 | 0.0599, **0.0673**, 0.0815 | 0.0759, **0.1181**, 0.1799 (void) | 1.00 |
+| vgblock, baseline | plain | 120,000 | 0.0118, **0.0146**, 0.0158 | 0.0106, **0.0134**, 0.0140 | 0.0139, **0.0159**, 0.0404 | 0.92 |
+| vgblock, baseline | plain | 360,000 | 0.0121, **0.0148**, 0.0161 | 0.0138, **0.0141**, 0.0143 | 0.0133, **0.0174**, 0.0228 | 0.95 |
+| vgblock, baseline | fallback | 70,000 | 0.0239, **0.0264**, 0.0350 | 0.0197, **0.0251**, 0.0277 | 0.0284, **0.0322**, 0.0449 | 0.95 |
+| vgblock, baseline | fallback | 210,000 | 0.0271, **0.0273**, 0.0319 | 0.0228, **0.0255**, 0.0279 | 0.0219, **0.0308**, 0.0479 | 0.93 |
+| vgblock, baseline | interpreter | 24,000 | 0.0583, **0.0780**, 0.0939 | 0.0573, **0.0699**, 0.0790 | 0.0992, **0.1122**, 0.1492 | 0.90 |
+| vgblock, baseline | interpreter | 72,000 | 0.0572, **0.0680**, 0.0750 | 0.0647, **0.0674**, 0.0728 | 0.0750, **0.1163**, 0.1379 | 0.99 |
+
+Void cells are by the 15% rule, each verdict taken at full precision. The web build is noisier than the desktop: 12
+of its 24 cells are void, and a tick's time in one cell ranged up to 2.5 times its minimum.
+
+**Per controller**, the median less the baseline's median (short count, long count):
+
+| State | Build | Plain | Fallback | Interpreter |
+|---|---|---|---|---|
+| ops, a controller run (568 a tick) | editor | 1.06 and 1.01 µs | 6.03 and 5.52 µs | 33.0 and 30.6 µs |
+| | release | 0.92 and 0.82 µs | 4.97 and 3.79 µs (void) | 35.0 and 32.4 µs |
+| | web | 1.07 and 1.37 µs (void) | 4.59 and 5.95 µs (void) | 43.4 and 50.7 µs |
+| vgblock, a controller run (9.63 a tick; the interpreter 19.63) | editor | void | 8.9 and 8.5 µs | 34.9 and 33.5 µs |
+| | release | 0.32 and 0.22 µs | 6.5 and 6.6 µs | 35.5 and 32.4 µs |
+| | web | void | void | 52.7 and 50.9 µs |
+
+**Against the budget** (1.10 µs a controller on desktop, 2.21 µs on web), on this fixture and its caveats only: the
+plain form is under it on the desktop release (0.82 and 0.92 µs for ops) and, though its cells are void, on the web
+(1.07 and 1.37 µs). The interpreter is about thirty times over it on the desktop and about twenty times over on the
+web. The fallback form is three to five times over on the desktop. By plan 7.2's rule, generated code stays unless it
+misses the budget and the interpreter meets it; here the plain form meets it and the interpreter misses it by far. D2
+is still step 1b's to decide, with helpers and a real character.
+
+**Between the builds**, the release template runs the generated forms in 0.7 to 0.95 of the editor build's time, the
+cost of the GDScript checks the editor build keeps; the interpreter takes the same time in both. The web build's
+medians are 1.0 to 1.6 times the release's.
+
+**A release build reports no script error.** It checks no GDScript at run time: in the debug export, an argument read
+out of bounds stopped with a script error, while the release export went on past it and exited 120 later. So the
+release timings are trusted through the debug export's run under `--strict` and the hashes. What `Unported.stop` does
+in a shipped build is in `docs/vibugen-vs-ikemen.md`.

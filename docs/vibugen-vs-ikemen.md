@@ -69,3 +69,15 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **vibugen** prints GDScript's division-by-zero error and carries on. No case of it is compared: there is no IKEMEN GO
   behaviour to match, so it gets no code of its own (the orchestrator's ruling under plan D10), and the oracle writes no
   such case, printing the count on every run (`docs/port-map.md`, `div`).
+
+## A branch the runtime has not ported, in a shipped build
+
+- **IKEMEN GO** runs the branch.
+- **vibugen**'s runtime calls `Unported.stop` there, which records the branch in `Unported.reason` and pushes an error
+  ("ERROR: vibugen: not ported yet: ..."), then returns, so the game goes on. In a release export the error is still
+  printed, without its backtrace, and the run goes on to its end [run: a release and a debug export of the bench
+  project, 2026-12-11, `docs/benchmark.md`]. Only a caller that reads `Unported.reason` stops: the trace runner and the
+  bench do, after each tick; nothing in a game does yet.
+- **A release build reports no script error at all**: it checks no GDScript at run time, so an index out of bounds
+  passes silently and a call on null crashes the process [run, the same exports; read: the kit's README]. The stop by
+  name must never rely on a script error. What a game should do at a branch not ported is not decided.
