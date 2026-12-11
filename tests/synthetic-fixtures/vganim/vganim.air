@@ -1,0 +1,32 @@
+; vganim's actions, all blank (sprite -1,-1). Times are in ticks.
+; Action 0, the standing animation the common states use: two elements of 10 ticks, looping.
+[Begin Action 0]
+-1,-1, 0,0, 10
+-1,-1, 0,0, 10
+
+; Action 10: four elements of 3, 2, 4 and 1 ticks, looping back to the third.
+[Begin Action 10]
+-1,-1, 0,0, 3
+-1,-1, 0,0, 2
+Loopstart
+-1,-1, 0,0, 4
+-1,-1, 0,0, 1
+
+; Action 11: 2 ticks, 0 ticks, 3 ticks, then a last element of -1 ticks: it holds there.
+[Begin Action 11]
+-1,-1, 0,0, 2
+-1,-1, 0,0, 0
+-1,-1, 0,0, 3
+-1,-1, 0,0, -1
+
+; Action 12: an element of -1 ticks that is not the last, between elements of 2 and 3 ticks.
+[Begin Action 12]
+-1,-1, 0,0, 2
+-1,-1, 0,0, -1
+-1,-1, 0,0, 3
+
+; Action 13: 3 ticks, 2 ticks, then a last element of 0 ticks, looping.
+[Begin Action 13]
+-1,-1, 0,0, 3
+-1,-1, 0,0, 2
+-1,-1, 0,0, 0

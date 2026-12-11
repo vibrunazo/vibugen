@@ -1,0 +1,271 @@
+; vganim's states, written for vibugen. Constants: the same as vgblock's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; The fixture state. Each tick: var(10) counts the state's runs; P1 (team side 1) moves forward at 3 a tick and P2
+; at 1, as in ops; the y velocity alternates so that the position stays at or above the ground. The rows marked
+; State -3 records the animation clock each tick, before anything in the tick can change it: so as the previous tick's
+; step left it. Each row holds once the player is in a fixture state, from the tick after it enters one.
+[Statedef -3]
+
+[State -3, AnimTime]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 20
+value = AnimTime
+
+[State -3, AnimElemNo(0)]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 21
+value = AnimElemNo(0)
+
+[State -3, AnimElemTime(1)]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 22
+value = AnimElemTime(1)
+
+[State -3, AnimElemTime(2)]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 23
+value = AnimElemTime(2)
+
+[State -3, AnimElemTime(4)]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 24
+value = AnimElemTime(4)
+
+[State -3, AnimElem = 2]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 25
+value = AnimElem = 2
+
+[State -3, AnimElem = 2, >= 0]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 26
+value = AnimElem = 2, >= 0
+
+[State -3, AnimElem = 9: a missing element]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 27
+value = AnimElem = 9
+
+[State -3, not AnimElem = 9]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 28
+value = !(AnimElem = 9)
+
+[State -3, AnimElemNo(-2)]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 29
+value = AnimElemNo(-2)
+
+[State -3, AnimElemNo(3)]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 30
+value = AnimElemNo(3)
+
+[State -3, AnimElemNo(-100): before the animation began]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 31
+value = AnimElemNo(-100)
+
+[State -3, Anim]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 32
+value = Anim
+
+[State -3, SelfAnimExist(13)]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 33
+value = SelfAnimExist(13)
+
+[State -3, SelfAnimExist(999)]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 34
+value = SelfAnimExist(999)
+
+; State -2: persistence in a negative state, whose counters are the player's and are never reset by a change of
+; state. Each counter counts down from the round's first tick, whatever the trigger; from the first tick the trigger
+; holds, persistent 3 runs every third tick and persistent 0 once.
+[Statedef -2]
+
+[State -2, persistent 3]
+type = VarAdd
+trigger1 = stateno >= 1000
+persistent = 3
+v = 40
+value = 1
+
+[State -2, persistent 0]
+type = VarAdd
+trigger1 = stateno >= 1000
+persistent = 0
+v = 41
+value = 1
+
+; The fixture state, entered at round state 2 (state -1). P1 (team side 1) begins in action 10, P2 in action 11; the
+; rows change the animation at set times, and the last three record the clock after them, before the tick's step.
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = ifelse(teamside = 1, 10, 11)
+ctrl = 0
+velset = 0, 0
+
+[State 1000, the -1 element and the 0 last element]
+type = ChangeAnim
+trigger1 = time = 14
+value = ifelse(teamside = 1, 12, 13)
+
+[State 1000, elem]
+type = ChangeAnim
+trigger1 = time = 24
+value = 10
+elem = 3
+
+[State 1000, elem and elemtime]
+type = ChangeAnim
+trigger1 = time = 30
+value = 10
+elem = 2
+elemtime = 1
+
+[State 1000, an elem past the last]
+type = ChangeAnim
+trigger1 = time = 34
+value = 11
+elem = 7
+
+[State 1000, a missing action]
+type = ChangeAnim
+trigger1 = time = 38
+value = 999
+
+[State 1000, elem on an element of 0 ticks]
+type = ChangeAnim
+trigger1 = time = 41
+value = 11
+elem = 2
+
+[State 1000, AnimElemNo(0) after]
+type = VarSet
+trigger1 = 1
+v = 37
+value = AnimElemNo(0)
+
+[State 1000, AnimTime after]
+type = VarSet
+trigger1 = 1
+v = 38
+value = AnimTime
+
+[State 1000, AnimElemTime(1) after]
+type = VarSet
+trigger1 = 1
+v = 39
+value = AnimElemTime(1)
+
+[State 1000, ChangeState's anim]
+type = ChangeState
+trigger1 = time = 46
+value = 1001
+anim = 13
+
+; Entered from state 1000 with ChangeState's anim 13: its Statedef names no anim, so 13 stays. Then a change into
+; action 10, and into action 10 again, which starts it over.
+[Statedef 1001]
+type = S
+movetype = I
+physics = N
+
+[State 1001, action 10]
+type = ChangeAnim
+trigger1 = time = 10
+value = 10
+
+[State 1001, action 10 again]
+type = ChangeAnim
+trigger1 = time = 20
+value = 10
+
+[State 1001, AnimElemNo(0) after]
+type = VarSet
+trigger1 = 1
+v = 37
+value = AnimElemNo(0)
+
+[State 1001, AnimTime after]
+type = VarSet
+trigger1 = 1
+v = 38
+value = AnimTime
+
+[State 1001, AnimElemTime(1) after]
+type = VarSet
+trigger1 = 1
+v = 39
+value = AnimElemTime(1)
