@@ -164,6 +164,7 @@ func TestOpsGolden(t *testing.T) {
 	}
 	t.Logf("plain form: %d controllers; fallback form: %d", out.Plain, out.Fallback)
 	golden(t, filepath.Join("testdata", "ops"), out.Files)
+	noStale(t, filepath.Join("testdata", "ops"), out.Files)
 	fb, err := Emit(ch, "ops", Options{Skip: skip, Fallback: true})
 	if err != nil {
 		t.Fatalf("Emit, fallback: %v\n%s", err, strings.Join(fb.Refusals, "\n"))
@@ -209,6 +210,27 @@ func golden(t *testing.T, dir string, files map[string][]byte) {
 			t.Errorf("%s differs from its golden file %s", p, g)
 		}
 	}
+}
+
+// noStale fails on a file in dir, a folder of golden files only, that files does not hold: a golden file the backend
+// no longer writes. VG_UPDATE_GOLDEN=1 removes it.
+func noStale(t *testing.T, dir string, files map[string][]byte) {
+	t.Helper()
+	update := os.Getenv("VG_UPDATE_GOLDEN") == "1"
+	filepath.WalkDir(dir, func(g string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(dir, g)
+		if _, ok := files[filepath.ToSlash(rel)]; ok {
+			return nil
+		}
+		if update {
+			return os.Remove(g)
+		}
+		t.Errorf("%s: a golden file the backend no longer writes (VG_UPDATE_GOLDEN=1 removes it)", g)
+		return nil
+	})
 }
 
 // TestFloatLiterals: a folded float is written so that GDScript reads back exactly the float32 IKEMEN GO's fold
