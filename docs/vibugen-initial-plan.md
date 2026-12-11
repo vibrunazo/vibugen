@@ -446,7 +446,6 @@ res://
 │   ├── version.txt                   # Runtime version; each character records the one it was generated for (7.4)
 │   ├── VibugenWorld.tscn             # The world node a level instances once (7.4)
 │   ├── LICENCE-IKEMEN-GO.txt         # The runtime is ported from IKEMEN GO's source; its MIT notice ships with every game
-│   ├── LICENCE-Go.txt                # Go's BSD notice, for the ported sin and cos (7.4)
 │   ├── core/...
 │   ├── controllers/...               # One script per controller type; a character loads only the ones it uses (7.4)
 │   ├── collision/...
@@ -770,7 +769,7 @@ Future agents and maintainers should explicitly account for these non-obvious pi
 11. **Random Numbers:** `Random` is a trigger, and the engine draws from the same generator outside triggers as well. A trace only compares with the oracle when the seed is the same and every draw is made at the same point of the tick. The seed comes from the replay file, both players are scripted, and the generator's state is on every tick of the headless build's trace (6.3).
 12. **The Target Is a Pinned Version:** Parity is with IKEMEN GO v1.0.0 under the pinned configuration. A newer IKEMEN GO release is adopted on purpose, by regenerating the traces and reviewing every change, never by drift.
 13. **Things Read but Not Yet Run:** Milestone 0 ran what 6.2, 6.3 and 7.1 had only read, and settled the five readings that were disputed or open (section 13). The specifications mark each statement as read or run, and `tick-spec.md` ends with what is still only read: the inside of hit detection above all. Everything this plan says about how Godot behaves (import of index textures, physics at other tick rates, blend modes) is inferred and has a named check in Milestone 1. The cost of 32-bit rounding is measured per operation (6.2) and not yet for a whole character.
-14. **IKEMEN GO's Licence Notice Ships in Games:** The compiler is built from IKEMEN GO's code and the runtime is ported from it, both under MIT. The notice goes into `res://vibugen_runtime/` and stays there in every game built with `vibugen` (7.3). Go's BSD notice goes with it, for the ported `sin` and `cos` (7.4). So the runtime cannot be offered without attribution, whatever licence `vibugen`'s own code has.
+14. **IKEMEN GO's Licence Notice Ships in Games:** The compiler is built from IKEMEN GO's code and the runtime is ported from it, both under MIT. The notice goes into `res://vibugen_runtime/` and stays there in every game built with `vibugen` (7.3). Nothing in the runtime is ported from Go's own source since the port of its `sin` and `cos` was removed (7.4), so Go's BSD notice does not ship; it returns with any later port from Go. So the runtime cannot be offered without attribution, whatever licence `vibugen`'s own code has.
 15. **The Runtime Is the Project:** It is estimated at 12,000 to 28,000 lines of GDScript (7.4), it is ported again for every engine, and a newer IKEMEN GO changes code that was ported by hand. The port map and spike S1's harness exist because of this (7.4).
 
 ---
