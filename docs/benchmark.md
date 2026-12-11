@@ -107,16 +107,16 @@ warm ticks, and each form reached the same end state in every round.
 | ops | fallback | 1800 | 2.9204, 3.1599, 3.4823 | 3.1331 |
 | ops | interpreter | 120 | 17.5740, 18.8356, 22.2619 | 18.7627 |
 | ops | interpreter | 360 | 14.9509, 17.4260, 22.1219 | 17.3587 |
-| vgblock | plain | 100000 | 0.0193, 0.0197, 0.0223 | 0.0052 (void: the two counts 15% and 22% apart) |
-| vgblock | plain | 300000 | 0.0146, 0.0172, 0.0193 | 0.0023 (void: the two counts 15% and 22% apart) |
+| vgblock | plain | 100000 | 0.0193, 0.0197, 0.0223 | 0.0052 (void: the two counts 15% apart) |
+| vgblock | plain | 300000 | 0.0146, 0.0172, 0.0193 | 0.0023 (void: the two counts 15% apart) |
 | vgblock | fallback | 20000 | 0.1019, 0.1123, 0.1317 | 0.0859 |
 | vgblock | fallback | 60000 | 0.0882, 0.1087, 0.1232 | 0.0814 |
 | vgblock | interpreter | 3000 | 0.6790, 0.7631, 0.8731 | 0.6852 |
 | vgblock | interpreter | 9000 | 0.5902, 0.7251, 0.7872 | 0.6571 |
 | ops, baseline | plain | 120000 | 0.0119, 0.0132, 0.0178 | – |
 | ops, baseline | plain | 360000 | 0.0118, 0.0145, 0.0149 | – |
-| ops, baseline | fallback | 70000 | 0.0257, 0.0325, 0.0359 | – (void: the two counts 15% and 22% apart) |
-| ops, baseline | fallback | 210000 | 0.0241, 0.0267, 0.0311 | – (void: the two counts 15% and 22% apart) |
+| ops, baseline | fallback | 70000 | 0.0257, 0.0325, 0.0359 | – (void: the two counts 22% apart) |
+| ops, baseline | fallback | 210000 | 0.0241, 0.0267, 0.0311 | – (void: the two counts 22% apart) |
 | ops, baseline | interpreter | 24000 | 0.0624, 0.0729, 0.0799 | – |
 | ops, baseline | interpreter | 72000 | 0.0640, 0.0673, 0.0793 | – |
 | vgblock, baseline | plain | 120000 | 0.0118, 0.0146, 0.0158 | – |
@@ -138,6 +138,6 @@ forms differ by far more than that.
 | vgblock, a controller run (plain and fallback 9.63 a tick, the interpreter 19.63) | void | 8.9 and 8.5 µs | 34.9 and 33.5 µs |
 | vgblock, a controller visited (13.11 a tick, 28.66) | void | 6.6 and 6.2 µs | 23.9 and 22.9 µs |
 
-Each pair is the short count's and the long count's. On ops the fallback form costs about five times the plain form,
+Each pair is the short count's and the long count's. Ops's fallback figures subtract the void fallback baseline, about 1% of them. On ops the fallback form costs about five times the plain form,
 and the interpreter about thirty times. The plain form's vgblock figure is void: its controllers cost so little that
 the tick's own 15 µs is most of what is timed.
