@@ -77,3 +77,34 @@ velset = 0, 0
 type = VelSet
 trigger1 = 1
 x = ifelse(teamside = 1, 1, 0)
+
+; The golden state (probe 32: oracle/probes/p32-golden.md), entered while y is held: the players overlap, P1 standing
+; (its sprite drawn opaque) and P2 above it, in the frames of action 1100, which step through the blend modes and the
+; flips; nothing moves them apart.
+[Statedef 1100]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 1100, P2's frames]
+type = ChangeAnim
+trigger1 = time = 0 && teamside = 2
+value = 1100
+
+[State 1100, overlap]
+type = PosSet
+trigger1 = 1
+x = ifelse(teamside = 1, -8, 8)
+
+[State 1100, no push]
+type = PlayerPush
+trigger1 = 1
+value = 0
+
+[State 1100, P2 above]
+type = SprPriority
+trigger1 = 1
+value = ifelse(teamside = 2, 1, 0)

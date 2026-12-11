@@ -1,0 +1,7 @@
+# Probe 32 (p32-golden.md): vggold with y held by both players throughout, so that once the round starts both enter
+# the golden state: P1 stands, P2 overlaps it in action 1100's frames.
+seed 12345
+pmtime 0
+frames 300
+0-299 p1 y
+0-299 p2 y

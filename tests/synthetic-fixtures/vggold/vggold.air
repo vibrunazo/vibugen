@@ -3,3 +3,18 @@
 Clsn2Default: 1
  Clsn2[0] = -12, -64, 12, 0
 0,0, 0,0, -1
+
+; The golden state's frames (P2's, probe 32), ten ticks each: the attack sprite 200,0 opaque, then in each blend mode
+; an AIR frame gives (A: add; A1: add with half the destination; S: subtract; AS128D128 and AS200D60: add with source
+; and destination alphas), then flipped with an offset (H; V; HV with add), and the disc 1000,0 with alphas.
+[Begin Action 1100]
+200,0, 0,0, 10
+200,0, 0,0, 10, , A
+200,0, 0,0, 10, , A1
+200,0, 0,0, 10, , S
+200,0, 0,0, 10, , AS128D128
+200,0, 0,0, 10, , AS200D60
+200,0, 5,-10, 10, H
+200,0, -3,4, 10, V
+200,0, 0,0, 10, HV, A
+1000,0, 20,-30, 10, , AS64D192

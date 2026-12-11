@@ -1,0 +1,87 @@
+# Probe 32: vggold's golden image
+
+Milestone 1a step 6's golden image, the first of two (Bola's is the second). IKEMEN GO v1.0.0, stock (the headless
+build draws nothing), draws vggold's golden state; its screenshots, cropped to the fight area (columns 160 to 1119 of
+1280, probe 31), are compared first with a prediction computed from IKEMEN GO's source, then with what vibugen's Godot
+runtime draws from the same trace. The comparison against the prediction separates a misreading of IKEMEN GO from a
+difference of Godot's.
+
+## The run
+
+vggold with y held by both players (`p32.input`): from tick 140, when the round starts, both are in state 1100. P1
+stands at x -8 facing right (sprite 0,0, opaque, palette 1,1); P2 stands at x 8 facing left, drawn over P1 (sprite
+priority 1 against 0), in action 1100, whose ten frames of ten ticks each step through the blend modes an AIR frame
+can give (none; A; A1; S; AS128D128; AS200D60), the flips with offsets (H; V; HV with A) and the disc with AS64D192,
+in palette 1,2. The camera stays at 0, 0. The stage is vggold's own: no element, the fill (64, 96, 128).
+
+```bash
+V='VG_CHARS=tests/synthetic-fixtures/vggold'
+T=146,151,156,166,176,186,196,206,216,226,236
+env $V VG_SHOT=$T bash oracle/run.sh <release> <run> oracle/probes/p32.input <out> -p1 vggold/vggold.def -p2 vggold/vggold.def -s chars/vggold/stage.def
+python oracle/probes/p32-predict.py <vggold's -assets folder> <out>/p32.trace 145,150,155,165,175,185,195,205,215,225,235 <prediction folder>
+```
+
+The image of tick N is the shot asked for on tick N + 1 (probe 31). Ticks 145, 155, ..., 235 are one in the middle of
+each of the ten elements (145 is the first tick whose shot holds nothing of the round's announcement); tick 150 is
+the first tick of element 2, a measurement of which element a shot shows at a boundary.
+
+## Expectations, written before the shots (2026-12-11)
+
+From IKEMEN GO's source [read] and probe 31 [run]; the prediction script, `p32-predict.py`, says where each comes from.
+A trace of the run without shots (the same command without `VG_SHOT`) gave the positions, actions and elements:
+
+1. The run's `T` and `E` lines equal those of the run without shots (as in probe 31).
+2. **Placement**, in the crop's columns (0 to 959) and the screen's rows: P1's body at columns 420 to 491, rows 411
+   to 602, on every tick. P2's attack sprite (64x64, axis 12,63), mirrored by its facing, at columns 348 to 539, rows
+   411 to 602, on ticks 145 to 195. A flip mirrors a sprite about its axis point, a pixel edge, not a pixel's centre;
+   the AIR offset is mirrored with it. So element 7 (H, offset 5,-10) is P2 unmirrored at columns 453 to 644, rows 381
+   to 572; element 8 (V, offset -3,4) mirrored both ways at columns 357 to 548 from row 609 down, past the screen's
+   foot; element 9 (HV, A) mirrored vertically only, at columns 468 to 659 from row 597 down; element 10, the disc
+   (12x12, axis 6,6, offset 20,-30), mirrored at columns 426 to 461, rows 492 to 527.
+3. **Draw order**: P2 over P1.
+4. **The element at a boundary**: tick 150's shot shows element 2, the element the trace gives for tick 150 (read:
+   the animation's update sets the drawn element to the current one before the draw). Least sure of the ten.
+5. **Colours**: every pixel as `p32-predict.py` computes it: the palette's colour, each pass blended in as the GL
+   blend IKEMEN GO sets for it (renderWithBlending, for an indexed sprite, PalFX neutral), rounded to the nearest
+   1/255 after each pass. Palette entry 0 is transparent.
+
+The prediction's regions, by tick: the fill, pixels only opaque draws wrote, pixels a blended draw wrote:
+
+| Tick | Element | Opaque | Blended | Blended pixels by mode, and how many of them have no channel clamped at 0 or 255 |
+|---|---|---|---|---|
+| 145 | 1, none | 24,768 | 0 | |
+| 150 | 2, A | 8,064 | 16,704 | add: 2,880 not clamped |
+| 155 | 2, A | 8,064 | 16,704 | add: 2,880 |
+| 165 | 3, A1 | 8,064 | 16,704 | add 255/128: 2,934 |
+| 175 | 4, S | 8,064 | 16,704 | sub: 2,160 |
+| 185 | 5, AS128D128 | 8,064 | 16,704 | add 128/127: all 16,704 |
+| 195 | 6, AS200D60 | 8,064 | 16,704 | add 200/60: all 16,704 |
+| 205 | 7, H | 24,210 | 0 | |
+| 215 | 8, V | 22,176 | 0 | |
+| 225 | 9, HV A | 13,680 | 10,656 | add: 1,395 |
+| 235 | 10, AS64D192 | 12,816 | 1,008 | add 64/192: all 1,008 |
+
+A clamped channel cannot show an error in a blend's factors; each mode keeps at least 1,008 pixels that can.
+
+## The tolerance, stated before measuring
+
+Per channel, in each region of the crop:
+
+- **The fill and opaque pixels: 0.** IKEMEN GO's against the prediction, and Godot's against IKEMEN GO's. Probe 31
+  found IKEMEN GO's opaque pixels exactly the palette's colours and the Godot capture exact.
+- **Blended pixels: at most 1.** Each pass ends in the 8-bit framebuffer, and a GPU's blend may round its last bit
+  otherwise than to nearest. Measured in Godot alone before this page [run]: flat colours through each blend (mix,
+  add, reverse subtract, and mix with colour 0 for the darkening pass), 42 cases a blend over the fill, against the
+  formulas rounded to nearest: Forward+ 0 of 168 differ; Compatibility 35 of 168 by 1 in a channel, none by more.
+- **Anything more fails.** The report gives, per tick and region, how many pixels differ by 0, by 1 and by more, and
+  the largest difference; a difference image only where those flag something.
+
+The Godot side runs under the Compatibility renderer, OpenGL 3 as IKEMEN GO's is, first; Forward+ is measured beside
+it and reported, not judged.
+
+**What the tolerance hides.** A difference of 1 in a blended pixel can be an error the tolerance accepts: IKEMEN GO's
+`src + dst = 256` adjustment (AS128D128's destination 127, not 128) moves a channel by at most 1, and so would an alpha
+off by one in 255. Both are unchecked here.
+
+**What needs what.** The shots need stock IKEMEN GO and a display; the Godot capture needs a GPU renderer (the kit's
+`capture`). The committed shots and trace let the comparison run without IKEMEN GO; it still needs the GPU.
