@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -39,7 +40,47 @@ func TestMain(m *testing.M) {
 		os.Exit(bakeOneChild(def, os.Getenv("VG_BAKE_OUT")))
 	}
 	opsIR, opsBC, _, opsErr = compile(filepath.Join("..", "..", "tests", "synthetic-fixtures", "ops", "ops.def"))
+	if opsErr == nil {
+		var anims []byte
+		if anims, opsErr = bakeAnimations(filepath.Join("..", "..", "tests", "synthetic-fixtures", "ops", "ops.def")); anims != nil {
+			bakedAnimations["ops"] = anims
+		}
+	}
 	os.Exit(m.Run())
+}
+
+// bakedAnimations are the characters' animations as the baker writes them (EmitAnimations), by character name: a
+// compile's child bakes them beside its IR (exprsChild), and project adds them to a project that holds the character,
+// as the vibugen program writes them beside its code.
+var (
+	bakedAnimations   = map[string][]byte{}
+	bakedAnimationsMu sync.Mutex
+)
+
+// bakeAnimations decodes def's animations as the program does (cns.DecodeAssets) and bakes them, or gives nil for a
+// character with none.
+func bakeAnimations(def string) ([]byte, error) {
+	eng, err := engineForAssets()
+	if err != nil {
+		return nil, err
+	}
+	abs, err := filepath.Abs(def)
+	if err != nil {
+		return nil, err
+	}
+	a, err := cns.DecodeAssets(abs, eng)
+	if err != nil {
+		return nil, err
+	}
+	if len(a.Anims) == 0 {
+		return nil, nil
+	}
+	return EmitAnimations(a.Anims, charName(def)), nil
+}
+
+// charName is the name the program gives a character: its .def's name, lower case.
+func charName(def string) string {
+	return strings.ToLower(strings.TrimSuffix(filepath.Base(def), filepath.Ext(def)))
 }
 
 // compile compiles def and gives its IR, its compiled bytes (cns.Result.Bytecode) and the decoded character
@@ -348,7 +389,7 @@ func TestTriggerTypes(t *testing.T) {
 	}
 	for key, a := range argTrigs {
 		want := map[kind]string{kInt: "int", kBool: "bool"}[a.k]
-		if a.undef {
+		if a.undef || a.defined != "" { // undefined for an undefined argument, or where the entity's method says
 			want += ", undefined"
 		}
 		if r := result[key]; r != want {

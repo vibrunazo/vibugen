@@ -1,0 +1,29 @@
+# A character's animations as IKEMEN GO's reader decodes them (anim.go, ReadAnimation): each action's element times,
+# its loop start, and the total, loop and pre-loop times the reader computes from them. The baker writes it
+# (chars/<name>/data/animations.tres, compiler/backend-godot/assets.go); the clock that steps an action is
+# anim_clock.gd. Written for vibugen.
+class_name VibugenAnimSet
+extends Resource
+
+## Each action's number, in number order.
+@export var numbers := PackedInt32Array()
+## Where each action's elements begin in times, and one more entry: where the last action's end.
+@export var first := PackedInt32Array()
+## Every element's time in ticks, action after action: -1 holds for ever, 0 or less is passed over.
+@export var times := PackedInt32Array()
+## Each action's loop start: the element it goes back to after its last.
+@export var loop_starts := PackedInt32Array()
+## Each action's total time (-1 when its last element holds for ever), loop time and pre-loop time.
+@export var total_times := PackedInt32Array()
+@export var loop_times := PackedInt32Array()
+@export var pre_loop_times := PackedInt32Array()
+
+var _index := {}
+
+
+# The index of action no in the arrays, or -1 if the character has no such action.
+func index_of(no: int) -> int:
+	if _index.is_empty():
+		for i in numbers.size():
+			_index[numbers[i]] = i
+	return _index.get(no, -1)

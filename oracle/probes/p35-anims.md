@@ -65,7 +65,7 @@ leave out `VG_ENGINE`):
 ```bash
 VG_CHARS=tests/synthetic-fixtures/vganim VG_ENGINE=spikes/s2/headless/headless.exe \
   bash oracle/run.sh <release> <run folder> oracle/probes/p35.input <out folder> \
-  -p1 vganim/vganim.def -p2 vganim/vganim.def -vgvars "20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,37,38,39,40,41"
+  -p1 vganim/vganim.def -p2 vganim/vganim.def -vgvars "20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,37,38,39,40,41"
 ```
 
 ## Expected, written before the run
@@ -204,7 +204,8 @@ the rerun differs from it on ticks 170 to 173 only, as the row's change says, an
   element giving element 1, a missing action changing nothing, ChangeState's `anim` kept by a Statedef without one, and
   a change into the running action starting it over.
 
-The slice the runtime is compared against is `traces/p35-ticks139-219.trace`, ticks 139 to 219 of the headless run.
+The slice was then `traces/p35-ticks139-219.trace`, ticks 139 to 219 of the headless run; the additions below replaced
+it with the rerun's, ticks 139 to 239.
 
 **The runtime** (`compiler/backend-godot`, `TestAnimProbe`): 64 `E` and `V` values a tick; 10 change on the tick the
 players enter their state, and 38 change after it (19 for each player: the animation, the element, the state and 16
@@ -249,3 +250,20 @@ tick, state -3 would read the clock after that tick's step, and every `var(20)` 
 Whether the step is in `globalTick`, after every entity's turn, or at the end of each entity's own turn, vganim cannot
 tell: both read the same from state -3, and no row reads another player's clock. That stays read (`char.go`
 12477-12495 and `system.go` 3180-3191), not run.
+
+**Result of the additions (2026-12-11).** As expected, every value.
+- **Stock and the headless build** (pins `efc7c89986a484da` headless, `5a50a6fc2f691ef7` stock) write the same 1,200
+  `T`, `E`, `P` and `V` lines.
+- **The model**: the headless trace equals it on ticks 140 to 239, both players, 4,600 values compared, 0 differ. So
+  action 14's loop shows its element of 0 ticks to the triggers on the loop ticks (217, 220, ...) and never in the
+  trace; ChangeAnim onto it reads `AnimElemNo(0) = 3` at once (tick 222), where action 11's same change read 2;
+  ChangeAnim onto action 13's last element stays there until the tick's step (`var(37) = 3`, `var(38) = 0` on tick 230);
+  and `SelfAnimExist(1 / 0)` is undefined.
+- **The runtime** (`TestAnimProbe`), against `traces/p35-ticks139-239.trace`: 66 `E` and `V` values a tick; 10 change on
+  the entry tick and 38 after it; the 5 undefined readings hold 0. The plain, the fallback and the interpreter form
+  each equal the slice on every value: E 2,400, V 4,200 and W 4,564 compared in each, 0 differ.
+- **The seek now fails a check**: the sweep of the clock's lines, before the additions 99 of 171 mutants caught, is 106
+  after them (the seek's call, its loop, its step past an element and its second pass among the newly caught). The
+  unknown clock's stop, its two lines swept again once `TestAnimSeedStop` joined the trace tests, is caught too: 108 of
+  171. That test seeds a world mid-animation (tick 150) and requires the run to stop on the first read of the clock, in
+  each form. The swap check's two SelfAnimExist swaps now fail too.

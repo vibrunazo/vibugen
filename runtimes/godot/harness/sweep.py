@@ -11,8 +11,8 @@ first, and stops at the first that catches it:
   golden: probe 32's golden image under the Compatibility renderer (TestGoldenImage), last, for the files of
     vibugen_runtime/rendering only (it needs a display and a GPU renderer);
   trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms), probe 28 (TestNonFiniteProbe),
-    probe 29 (TestBlockProbe), probe 30 (TestCommandProbe) and the early stops of vglogic's controllers
-    (TestLogicForms);
+    probe 29 (TestBlockProbe), probe 30 (TestCommandProbe), probe 35 (TestAnimProbe, and TestAnimSeedStop's stop for a
+    seeded clock) and the early stops of vglogic's controllers (TestLogicForms);
   char: the harness's Char cases (run.sh <work> char);
   cmd: the harness's command matcher cases (run.sh <work> cmd), first for a file in vibugen_runtime/input;
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
@@ -228,7 +228,7 @@ def main():
         return verdict(code, out)
 
     checks = [('blend', lambda s: test_caught(s, '^(TestBlendCases|TestPalfxCases)$')),
-              ('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestLogicForms)$')),
+              ('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestLogicForms)$')),
               ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cmd', lambda s: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
               ('fourway', lambda s: test_caught(s, '^TestExprsFourWay$/none')),

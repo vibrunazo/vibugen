@@ -39,11 +39,12 @@ func add_player(e: Entity) -> void:
 	projectiles[e.player_no] = []
 
 
-# One tick of System.action (system.go 2794), the steps step 3 runs: every entity's actions (CharList.action), then
-# the per-frame update (charUpdate). The rest of the tick is not ported yet: the round state's own steps, pauses,
-# palette effects, collision, the camera, screen bounds and explods (docs/tick-spec.md section 2). A halted world runs
-# none, and a tick that reaches a branch not ported ends at the next check: the rest of that entity's turn runs, the
-# rest of the tick does not.
+# One tick of System.action (system.go 2794), the steps ported: every entity's actions (CharList.action), the
+# per-frame update (charUpdate), then the next frame's tick (globalTick, 3180-3191), as tickNextFrame holds at normal
+# speed. The rest of the tick is not ported yet: the round state's own steps, pauses, palette effects, collision
+# (globalCollision, before globalTick), the camera, screen bounds and explods (docs/tick-spec.md section 2). A halted
+# world runs none, and a tick that reaches a branch not ported ends at the next check: the rest of that entity's turn
+# runs, the rest of the tick does not.
 func tick() -> void:
 	if halt_reason != "":
 		return
@@ -53,6 +54,9 @@ func tick() -> void:
 	if action():
 		return
 	char_update()
+	if check_halt():
+		return
+	global_tick()
 	check_halt()
 
 
@@ -132,6 +136,15 @@ func char_update() -> void:
 	for e in players:
 		e.old_pos = e.pos
 		e.minus = 3
+
+
+# System.globalTick (system.go 3180-3191), its part for the players: CharList.tick (char.go 14216-14220), each entity's
+# tick in the run order. The stage's tick, projectiles' ticks and the match time are not ported yet.
+func global_tick() -> void:
+	for e in run_order:
+		Unported.acting = e
+		e.tick()
+	Unported.acting = null
 
 
 # CharList.updateRunOrder (char.go 13322-13374)

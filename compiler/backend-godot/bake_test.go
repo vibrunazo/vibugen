@@ -117,6 +117,10 @@ type decodedAssets struct {
 	bin      []byte
 	palettes [][]uint32
 	table    cns.PaletteTable
+	anims    []struct { // animations.json, which the writer leaves out for a character with no animation file
+		No, Loopstart, Totaltime, Looptime, Prelooptime int
+		Frames                                          []struct{ Time int }
+	}
 }
 
 func readDecoded(t *testing.T, dir string) *decodedAssets {
@@ -141,6 +145,11 @@ func decodedFrom(dir string) (*decodedAssets, error) {
 			return nil, err
 		}
 	}
+	if b, err := os.ReadFile(filepath.Join(dir, "animations.json")); err == nil {
+		if err := json.Unmarshal(b, &d.anims); err != nil {
+			return nil, err
+		}
+	}
 	var err error
 	d.bin, err = os.ReadFile(filepath.Join(dir, "sprites.bin"))
 	return d, err
@@ -151,6 +160,27 @@ func roundTrip(name string, files map[string][]byte, d *decodedAssets) []string 
 	var bad []string
 	errf := func(f string, a ...interface{}) { bad = append(bad, fmt.Sprintf(f, a...)) }
 	base := "chars/" + name + "/"
+	// the animations (data/animations.tres): each action's number, its elements' times, its loop start and the
+	// reader's three times, against the writer's animations.json
+	an := tresArrays(string(files[base+"data/animations.tres"]))
+	if len(an["numbers"]) != len(d.anims) {
+		errf("%d actions in animations.tres, %d decoded", len(an["numbers"]), len(d.anims))
+	} else {
+		for i, a := range d.anims {
+			got := []int{an["numbers"][i], an["loop_starts"][i], an["total_times"][i], an["loop_times"][i],
+				an["pre_loop_times"][i], an["first"][i+1] - an["first"][i]}
+			want := []int{a.No, a.Loopstart, a.Totaltime, a.Looptime, a.Prelooptime, len(a.Frames)}
+			if fmt.Sprint(got) != fmt.Sprint(want) {
+				errf("action %d: number, loop start, times and elements %v, decoded %v", a.No, got, want)
+				continue
+			}
+			for j, f := range a.Frames {
+				if t := an["times"][an["first"][i]+j]; t != f.Time {
+					errf("action %d, element %d: time %d, decoded %d", a.No, j+1, t, f.Time)
+				}
+			}
+		}
+	}
 	arr := tresArrays(string(files[base+"data/sprites.tres"]))
 	if len(arr["groups"]) != len(d.sprites) {
 		return []string{fmt.Sprintf("%d sprites in the set, %d decoded", len(arr["groups"]), len(d.sprites))}
@@ -340,6 +370,18 @@ func TestBakeRoundTrip(t *testing.T) {
 				m := regexp.MustCompile(`(?m)^rects = PackedInt32Array\((\d+), `).FindStringSubmatchIndex(s)
 				n, _ := strconv.Atoi(s[m[2]:m[3]])
 				f[base+"data/sprites.tres"] = []byte(s[:m[2]] + strconv.Itoa(n+1) + s[m[3]:])
+			},
+			"an element's time one more": func(f map[string][]byte) {
+				s := string(f[base+"data/animations.tres"])
+				m := regexp.MustCompile(`(?m)^times = PackedInt32Array\((-?\d+)`).FindStringSubmatchIndex(s)
+				n, _ := strconv.Atoi(s[m[2]:m[3]])
+				f[base+"data/animations.tres"] = []byte(s[:m[2]] + strconv.Itoa(n+1) + s[m[3]:])
+			},
+			"a loop start one more": func(f map[string][]byte) {
+				s := string(f[base+"data/animations.tres"])
+				m := regexp.MustCompile(`(?m)^loop_starts = PackedInt32Array\((-?\d+)`).FindStringSubmatchIndex(s)
+				n, _ := strconv.Atoi(s[m[2]:m[3]])
+				f[base+"data/animations.tres"] = []byte(s[:m[2]] + strconv.Itoa(n+1) + s[m[3]:])
 			},
 			"two palette rows swapped": func(f map[string][]byte) {
 				p := append([][]uint32{}, a.Palettes...)

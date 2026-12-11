@@ -16,8 +16,9 @@ were the observer's later additions only (`L` lines, `freqmul` on `Z` sound line
 | `p12-ticks139-169.trace` | `p12.input` | `VG_CHARS=tests/synthetic-fixtures/ops`, `-p1 ops/ops.def -p2 ops/ops.def -vgvars` (the list `rows.py vars` writes); ticks 139 to 169 only, pin `71a3365103c33091` |
 | `p28-ticks139-169.trace` | `p28.input` | `VG_CHARS=tests/synthetic-fixtures/vgnan`, `-p1 vgnan/vgnan.def -p2 vgnan/vgnan.def -vgvars 10,f10,11,f11,12,f12,f13,14,f14`; ticks 139 to 169 only, pin `9fd438e390cc2f6f` |
 | `p15-tev.trace` | `p15.input` | `VG_CHARS=tests/synthetic-fixtures/ord`, `-p1 ord/ord.def -p2 ord/ord.def -vgvars` (the list in `p15-blank-command.md`); every tick's `T`, `E` and `V` lines and tick 0's `W` lines only (`tev-slice.py`), pin `e433304e634ce67c` |
-| `p30-tev.trace` | `p30.input` | `VG_CHARS=tests/synthetic-fixtures/vgcmd`, `-p1 vgcmd/vgcmd.def -p2 vgcmd/vgcmd.def -vgvars 1,...,25`; every tick's `T`, `E` and `V` lines and tick 140's `W` lines only (`tev-slice.py`), pin `7a193838568afd95` |
+| `p30-tev.trace` | `p30.input` | `VG_CHARS=tests/synthetic-fixtures/vgcmd`, `-p1 vgcmd/vgcmd.def -p2 vgcmd/vgcmd.def -vgvars 1,...,25`; every tick's `T`, `E` and `V` lines and tick 139's `W` lines only (`tev-slice.py`), pin `7a193838568afd95` |
 | `p29-ticks139-169.trace` | `p29.input` | `VG_CHARS=tests/synthetic-fixtures/vgblock`, `-p1 vgblock/vgblock.def -p2 vgblock/vgblock.def -vgvars 10,20,21,22,23,24,25,f26,27,29`; ticks 139 to 169 only, pin `10d08c9850181005` |
+| `p35-ticks139-239.trace` | `p35.input` | `VG_CHARS=tests/synthetic-fixtures/vganim`, `-p1 vganim/vganim.def -p2 vganim/vganim.def -vgvars 20,...,35,37,38,39,40,41` (the list in `p35-anims.md`); ticks 139 to 239 only, pin `efc7c89986a484da` |
 
 They are examples of the format, not goldens. Probes 1 to 5 first ran on the release's stage, before the pin had one
 of its own; `rerun-pin.md` reruns every probe under the final pin.
@@ -44,9 +45,15 @@ the same, and each scenario's stock run (stock pins `a1ac07288a2e3974` for the f
 (`62b925ec57ee62ac`).
 
 `p30-tev.trace` is probe 30's slice of a headless run whose `T`, `E` and `V` lines equal stock's (stock pin
-`4039b877ca032513`): `TestCommandProbe` compares the runtime's three forms against it from tick 140, rebuilding each
+`4039b877ca032513`): `TestCommandProbe` compares the runtime's three forms against it from tick 139, rebuilding each
 player's commands from the trace's first tick, and the full run (`tests/full-run.sh`) requires a fresh run's slice to
-equal it.
+equal it. Until Milestone 1b step 2 the seed was tick 140 and the slice kept tick 140's `W` lines: the trace does not
+hold the animation clock, so the seed moved to the tick before the players enter state 1000, whose change of animation
+sets it; the slice's `W` lines moved with it, and every other line is the same.
+
+`p35-ticks139-239.trace` is probe 35's slice, made the same way (stock pin `5a50a6fc2f691ef7`, the same 1,200 `T`, `E`,
+`P` and `V` lines): `TestAnimProbe` compares the runtime's three forms against it, the `E` lines' animation and element
+included.
 
 `p15-tev.trace` is probe 15's slice of a headless run whose `T`, `E` and `V` lines equal stock's (stock pin
 `aa9fff18a3bfce34`): `TestBlankCommandProbe` runs ord's commands, and nothing else of it, through the runtime's commandUpdate on

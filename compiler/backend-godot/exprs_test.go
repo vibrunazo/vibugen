@@ -57,6 +57,12 @@ func exprsChild(def, out string) int {
 			}
 		}
 	}
+	if err == nil {
+		var anims []byte
+		if anims, err = bakeAnimations(def); err == nil && anims != nil {
+			err = os.WriteFile(filepath.Join(out, "animations.tres"), anims, 0o644)
+		}
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -93,6 +99,11 @@ func compileChildDecoded(t *testing.T, def string) (*ir.Character, []byte, []byt
 		return nil, nil, nil, err
 	}
 	decoded, err := os.ReadFile(filepath.Join(out, "decoded.json"))
+	if anims, e := os.ReadFile(filepath.Join(out, "animations.tres")); e == nil {
+		bakedAnimationsMu.Lock()
+		bakedAnimations[charName(def)] = anims
+		bakedAnimationsMu.Unlock()
+	}
 	return &ch, bc, decoded, err
 }
 

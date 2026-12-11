@@ -158,7 +158,8 @@ func DecodeAssets(def string, eng *Engine) (*Assets, error) {
 		if rel, err := filepath.Rel(filepath.Dir(cdef), file); err == nil {
 			file = rel
 		}
-		a.Anims = append(a.Anims, AssetAnim{No: an.No, Frames: an.Frames, File: filepath.ToSlash(file), Common: an.common})
+		a.Anims = append(a.Anims, AssetAnim{No: an.No, Frames: an.Frames, File: filepath.ToSlash(file), Common: an.common,
+			Loopstart: an.Loopstart, Totaltime: an.Totaltime, Looptime: an.Looptime, Prelooptime: an.Prelooptime})
 	}
 	return a, err
 }

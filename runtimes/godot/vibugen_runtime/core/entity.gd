@@ -10,6 +10,7 @@ extends RefCounted
 
 const World = preload("res://vibugen_runtime/core/world.gd")
 const CharData = preload("res://vibugen_runtime/core/char_data.gd")
+const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
@@ -57,8 +58,8 @@ var life := 0
 var power := 0
 var ctrl := false # SCF_ctrl
 var hit_pause_time := 0
-var anim_no := 0 # not stepped yet: no animation data in the runtime
-var anim_elem := 0
+var anim_no := 0 # animNo: the action in use, which a change into one the character does not have leaves
+var anim: AnimClock = null # its clock (anim); null before any
 var hit_count := 0
 var unique_hit_count := 0
 var guard_count := 0
@@ -126,6 +127,77 @@ func pos_update() -> void:
 	set_pos_z(Support.f32(old_pos.z + vel.z))
 	if physics != "N":
 		Unported.reached("posUpdate: physics " + physics)
+
+
+# Char.changeAnim (char.go 4690-4716) and Char.changeAnimEx (char.go 4648-4688), for the character's own actions with
+# no animplayerno or spriteplayerno: a negative number other than -2 is action 0; an action the character does not
+# have changes nothing. IKEMEN GO's -2, an empty animation, is not ported.
+func change_anim(no: int) -> void:
+	if no < 0 and no != -2:
+		no = 0
+	if no == -2:
+		Unported.reached("ChangeAnim to -2, IKEMEN GO's empty animation")
+		return
+	var index := char_data.anims.index_of(no) if char_data.anims != null else -1
+	if index < 0:
+		return
+	anim = AnimClock.new(char_data.anims, index)
+	anim_no = no
+
+
+# Char.setAnimElem (char.go 4727-4753), with element time 0 (ChangeAnim's elemtime is IKEMEN GO's only, outside the
+# scope): an element out of range is element 1
+func set_anim_elem(elem: int) -> void:
+	if anim == null:
+		return
+	if elem < 1 or elem > anim.count:
+		elem = 1
+	anim.set_elem(elem)
+
+
+# Char.animTime (char.go 5276-5281)
+func anim_time() -> int:
+	return anim.anim_time() if anim != null else 0
+
+
+# Char.animElemNo (char.go 5238-5243): defined for a time no earlier than the animation's start
+func anim_elem_no_defined(time: int) -> bool:
+	if anim != null:
+		anim._check()
+	return anim != null and time >= -anim.cur_time
+
+
+func anim_elem_no(time: int) -> int:
+	return anim.elem_no(time)
+
+
+# Char.animElemTime (char.go 5245-5250): defined for an element the animation has
+func anim_elem_time_defined(elem: int) -> bool:
+	return elem >= 1 and anim != null and elem <= anim.count
+
+
+func anim_elem_time(elem: int) -> int:
+	return anim.elem_time(elem)
+
+
+# Char.selfAnimExist (char.go 5269-5274), for a defined number: whether the character has the action
+func self_anim_exist(no: int) -> bool:
+	return char_data.anims != null and char_data.anims.index_of(no) >= 0
+
+
+# Char.tick (char.go 12477-12671), its first part: the animation's step. Not ported: acttmp (a pause's move time,
+# from actionPrepare, which stops on a pause), AssertSpecial's animatehitpause and animfreeze (their flags are not
+# ported), Char.updateCurFrame (its frame is read by collisions, not ported) and the rest of the tick: binds, the
+# change into a get-hit state, HitOverride, and fast recovery, none of which happen before hits; the hit pause's
+# count down stops the run.
+func tick() -> void:
+	if disabled:
+		return
+	if not pause_bool and not hit_pause():
+		if anim != null:
+			anim.action()
+	if hit_pause_time > 0:
+		Unported.reached("Char.tick: the hit pause's count down")
 
 
 # Char.updateFBFlip (char.go 6508-6531): back is right while the entity faces left. With the constant

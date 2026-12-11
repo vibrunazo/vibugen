@@ -6,6 +6,7 @@ extends RefCounted
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const World = preload("res://vibugen_runtime/core/world.gd")
 const CharData = preload("res://vibugen_runtime/core/char_data.gd")
+const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
@@ -27,6 +28,9 @@ static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm:
 		states = load("res://chars/%s/states/index.gd" % char_name).STATES
 	var data := CharData.new(char_name, states, consts.VALUES, consts.LOCALCOORD)
 	data.table = consts.TABLE
+	var anims := "res://chars/%s/data/animations.tres" % char_name
+	if ResourceLoader.exists(anims):
+		data.anims = load(anims)
 	if vm:
 		data.pool = CharVM.pool_from("res://chars/%s/bytecode.json" % char_name)
 	var world := World.new()
@@ -203,7 +207,9 @@ static func seed_player(f: PackedStringArray, w_lines: Array, data: CharData) ->
 	e.physics = known[2] if known.size() == 5 else "U" # a common state's physics is not in the registry
 	e.vel = Vector3(f32_of(f[12]), f32_of(f[13]), 0.0)
 	e.anim_no = int(f[14])
-	e.anim_elem = int(f[15])
+	if data.anims != null and data.anims.index_of(e.anim_no) >= 0:
+		e.anim = AnimClock.new(data.anims, data.anims.index_of(e.anim_no))
+		e.anim.known = false # the trace holds the action, not its clock
 	e.life = int(f[16])
 	e.power = int(f[17])
 	e.ctrl = f[18] == "1"
@@ -241,13 +247,19 @@ static func bits(x: float) -> String:
 	return "f:%08x" % Support.f32_bits(x)
 
 
+# The trace's element field: the tracer's animElemNo(0) is IKEMEN GO's Lua function, which asks for the character's
+# animElemNo(-1) (script.go 8015-8018, "animations step before scripts run"), undefined written as 0 (probe 35)
+static func elem(e: Entity) -> int:
+	return e.anim_elem_no(-1) if e.anim_elem_no_defined(-1) else 0
+
+
 static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array) -> void:
 	out.store_line("T %d" % t)
 	for slot in world.players.size():
 		var e: Entity = world.players[slot]
-		out.store_line("E t=%d slot=%d id=%d state=%d statetype=%s movetype=%s vx=%s vy=%s life=%d power=%d ctrl=%d facing=%s hitpause=%d" % [
-			t, slot, e.id, e.state_no, e.state_type, e.move_type, bits(e.vel.x), bits(e.vel.y), e.life, e.power,
-			int(e.ctrl), bits(e.facing), e.hit_pause_time])
+		out.store_line("E t=%d slot=%d id=%d state=%d statetype=%s movetype=%s vx=%s vy=%s anim=%d elem=%d life=%d power=%d ctrl=%d facing=%s hitpause=%d" % [
+			t, slot, e.id, e.state_no, e.state_type, e.move_type, bits(e.vel.x), bits(e.vel.y), e.anim_no, elem(e),
+			e.life, e.power, int(e.ctrl), bits(e.facing), e.hit_pause_time])
 		var maps := []
 		for m in [e.vars, e.fvars, e.sysvars, e.sysfvars]:
 			var keys: Array = m.keys()

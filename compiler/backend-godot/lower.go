@@ -181,6 +181,8 @@ type fn struct {
 	splits       int             // the splits the code being written is inside
 	oldPow       bool            // the character's pow takes the old bit order
 	fallbackVars int             // fallback locals declared
+	holes        []val           // the values the UndefinedGuards being written tested, innermost last
+	fbHoles      []string        // the fallback form's
 }
 
 func newFn(oldPow bool) *fn {
@@ -383,7 +385,8 @@ var loweredKinds = map[string]bool{"Int": true, "Float": true, "Undefined": true
 	"SysVar": true, "SysFVar": true, "Assign": true, "Neg": true, "BitNot": true, "Not": true, "Add": true, "Sub": true,
 	"Mul": true, "Div": true, "Mod": true, "Eq": true, "Ne": true, "Lt": true, "Le": true, "Gt": true, "Ge": true,
 	"BitAnd": true, "BitOr": true, "BitXor": true, "And": true, "Or": true, "Xor": true, "Pow": true, "Range": true,
-	"IfElse": true, "Cond": true, "AndThen": true, "OrElse": true, "Trigger": true, "Redirect": true}
+	"IfElse": true, "Cond": true, "AndThen": true, "OrElse": true, "Trigger": true, "Redirect": true,
+	"UndefinedGuard": true, "Hole": true}
 
 // lower writes n's statements and calls k with its value, once on each path.
 func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
@@ -453,6 +456,23 @@ func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
 		f.trigger(n, cx, k)
 	case "Redirect":
 		f.redirect(n, cx, k)
+	case "UndefinedGuard":
+		// jsf8 (bytecode.go): an undefined value skips the comparison and is the result. On each path the value's
+		// tag is known as the code is written, so the guard is written away: undefined, or the comparison of it.
+		f.lower(n.Kids[0], cx, func(v val) {
+			if v.k == kUndef {
+				k(v)
+				return
+			}
+			f.holes = append(f.holes, v)
+			defer func() { f.holes = f.holes[:len(f.holes)-1] }()
+			f.lower(n.Kids[1], cx, k)
+		})
+	case "Hole":
+		if len(f.holes) == 0 {
+			panic(refusal("a Hole outside an UndefinedGuard"))
+		}
+		k(f.holes[len(f.holes)-1])
 	default:
 		panic(refusal("the expression form " + n.Kind))
 	}

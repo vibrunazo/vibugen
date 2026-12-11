@@ -24,18 +24,10 @@ static func persist(counters: Array, i: int) -> bool:
 
 
 # The current state's persistence counters (c.ss.sb's ctrlsps), grown with zeros to n: a change of state empties them
-# (state_change_1).
+# (state_change_1). A negative state needs none: IKEMEN GO's compiler reads persistent only in a state numbered 0 or
+# more (compiler.go 6893), so every controller of a negative state has persistence 1.
 static func counters(e: Entity, n: int) -> Array:
-	return _grown(e.persist_counters, n)
-
-
-# A negative state's persistence counters: its player's, kept in the character's data, as the interpreter keeps them.
-static func negative_counters(e: Entity, owner: CharData, no: int, n: int) -> Array:
-	var by_player: Dictionary = owner.counters.get_or_add(no, {})
-	return _grown(by_player.get_or_add(e.player_no, []), n)
-
-
-static func _grown(a: Array, n: int) -> Array:
+	var a := e.persist_counters
 	var k := a.size()
 	if k < n:
 		a.resize(n)
@@ -62,8 +54,9 @@ static func _run_current(e: Entity) -> bool:
 
 
 # Char.actionRun (char.go 11922-12192). Not ported yet: the guard flag and the hard-coded keys, which need commands;
-# state 5110's and 140's own transitions; landing in physics A; the animation's step; the get-hit values; the screen
-# and depth bounds. A tick that would reach one stops the run.
+# state 5110's and 140's own transitions; landing in physics A; the animation frame it commits for hit detection
+# (updateCurFrame), which collisions read; the get-hit values; the screen and depth bounds. A tick that would reach one
+# stops the run.
 static func action_run(e: Entity) -> void:
 	if e.minus != 3 or e.disabled:
 		return
@@ -105,11 +98,13 @@ static func action_run(e: Entity) -> void:
 	e.minus = 1
 
 
-# Char.changeState (char.go 6758-6760) and Char.changeStateEx (char.go 6727-6756), with no anim and no ctrl given:
-# ChangeState's other parameters are refused by the backend until they are ported.
-static func change_state(e: Entity, no: int) -> void:
+# Char.changeState (char.go 6758-6760) and Char.changeStateEx (char.go 6727-6756), with no ctrl given: anim -1 changes
+# no animation. ChangeState's ctrl is refused by the backend until it is ported.
+static func change_state(e: Entity, no: int, anim := -1) -> void:
 	if e.minus <= 0 and e.ctrl and e.world.round_state <= 2 and (e.state_type == "S" or e.state_type == "C"):
 		Unported.reached("changeStateEx: the automatic turn")
+	if anim != -1:
+		e.change_anim(anim)
 	if state_change_1(e, no) and change_state_nest == 0 and e.minus == 0:
 		while e.changing_state and change_state_nest < MAX_LOOP:
 			state_change_2(e)

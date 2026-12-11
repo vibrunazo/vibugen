@@ -100,6 +100,13 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 					i = n
 				else:
 					i += be[i] + 1
+			Op.OC_jsf8: # bytecode.go 1899-1908: an undefined top skips what follows, and stays the result
+				if not top().is_undefined():
+					i += 1
+				elif be[i] == 0:
+					i = n
+				else:
+					i += be[i] + 1
 			Op.OC_jz, Op.OC_jnz:
 				if top().to_b() == (opc == Op.OC_jz):
 					i += 4
@@ -252,6 +259,20 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_i(c.state_no)
 			Op.OC_time: # bytecode.go 2359-2360
 				push_i(c.state_time)
+			Op.OC_anim: # bytecode.go 2168-2169
+				push_i(c.anim_no)
+			Op.OC_animtime: # bytecode.go 2176-2177
+				push_i(c.anim_time())
+			Op.OC_animelemno: # bytecode.go 2170-2171: the time by ToI
+				var at := top().to_i()
+				set_top(Value.BV.new(Value.VT_INT, float(c.anim_elem_no(at))) if c.anim_elem_no_defined(at) else undefined())
+			Op.OC_animelemtime: # bytecode.go 2172-2173: the element by ToI
+				var elem := top().to_i()
+				set_top(Value.BV.new(Value.VT_INT, float(c.anim_elem_time(elem))) if c.anim_elem_time_defined(elem)
+						else undefined())
+			Op.OC_selfanimexist: # bytecode.go 2343-2344: undefined kept
+				if not top().is_undefined():
+					set_top(Value.BV.new(Value.VT_BOOL, float(c.self_anim_exist(top().to_i()))))
 			Op.OC_ishelper: # bytecode.go 2266-2269: the index, then the id, each by ToI
 				var index := pop().to_i()
 				var id := pop().to_i()

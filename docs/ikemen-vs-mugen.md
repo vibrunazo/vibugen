@@ -115,3 +115,16 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
 - **Where it shows:** a weight of n/255 against MUGEN's n/256 moves a blended channel by at most one level; probe 32's
   AS128D128 frame gives the same pixels with destination 127 or 128, so that run cannot tell the two apart.
 
+
+## A negative state's controllers have no persistence
+
+- **Elecbyte** (`docs/cns.html`, "Trigger Persistency"): `persistent` is described for state controllers with no
+  exception for states -3, -2 and -1: 0 activates the controller once "during that state", until P1 leaves it; 2 or
+  more, once every that many times the trigger is true. The documentation does not say what "that state" means for a
+  negative state, which runs every tick and is never left. Read only: MUGEN itself is not run.
+- **IKEMEN GO:** its compiler reads `persistent` only in a state numbered 0 or more (`compiler.go` 6893-6904, `if
+  c.stateNo >= 0`): in a negative state every controller keeps persistence 1, and runs every tick its trigger holds.
+  Run: probe 35 (`oracle/probes/p35-anims.md`), whose state -2 has a VarAdd with `persistent = 3` and one with
+  `persistent = 0`; both add on every tick, on stock and on the headless build.
+- **Where it shows:** a character that counts on `persistent` in state -1, -2 or -3 (an effect meant to fire once, or
+  every few ticks) fires every tick in IKEMEN GO, and so in vibugen.

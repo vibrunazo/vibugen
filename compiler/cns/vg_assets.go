@@ -15,21 +15,27 @@ import (
 )
 
 type vgAnimOut struct {
-	No        int32       `json:"no"`
-	Loopstart int32       `json:"loopstart"`
-	Frames    []AnimFrame `json:"frames"`
-	file      string      // the file it was read from
-	common    bool        // the configuration's, not the character's
+	No          int32       `json:"no"`
+	Loopstart   int32       `json:"loopstart"`
+	Totaltime   int32       `json:"totaltime"`
+	Looptime    int32       `json:"looptime"`
+	Prelooptime int32       `json:"prelooptime"`
+	Frames      []AnimFrame `json:"frames"`
+	file        string      // the file it was read from
+	common      bool        // the configuration's, not the character's
 }
 
 // AssetAnim is one animation as IKEMEN GO's reader decodes it: its action number and its frames, the character's own
 // or, where it has none of that number, the configuration's common one (Common), and the file it was read from, as a
-// slash path from the character's folder.
+// slash path from the character's folder. Loopstart and the three times are the reader's (ReadAnimation): the element
+// a loop goes back to, the total time (-1 when the last element holds for ever), the loop's time and the time before
+// it.
 type AssetAnim struct {
-	No     int32
-	Frames []AnimFrame
-	File   string
-	Common bool
+	No                                          int32
+	Frames                                      []AnimFrame
+	File                                        string
+	Common                                      bool
+	Loopstart, Totaltime, Looptime, Prelooptime int32
 }
 
 type vgSpriteOut struct {
@@ -265,7 +271,8 @@ func vgAnims(def string, files map[string]string, sff *Sff, commonAir []string) 
 		if !common {
 			file = charFile
 		}
-		out = append(out, vgAnimOut{No: no, Loopstart: a.loopstart, Frames: a.frames, file: file, common: common})
+		out = append(out, vgAnimOut{No: no, Loopstart: a.loopstart, Totaltime: a.totaltime, Looptime: a.looptime,
+			Prelooptime: a.prelooptime, Frames: a.frames, file: file, common: common})
 	}
 	sort.Slice(out, func(a, b int) bool { return out[a].No < out[b].No })
 	return out, true, nil

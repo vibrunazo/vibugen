@@ -6,34 +6,29 @@ A count is the units (controllers, and states' entries) that hold the reason, in
 branches included; the first-reason column is what the build reports, for reading, not held.
 
 - Bola's own states: 77; with no reason in their entry or any of their controllers: 0
-- controllers: 859; with no reason: 231
-- units the build refuses: 688
+- controllers: 859; with no reason: 277
+- units the build refuses: 642
 
 | Every | First | Reason |
 |---|---|---|
 | 117 | 57 | the trigger Pos y, not ported yet |
 | 92 | 0 | the expression form Flags |
-| 82 | 18 | the trigger StateType, not ported yet |
+| 82 | 21 | the trigger StateType, not ported yet |
 | 80 | 6 | the trigger Ctrl, not ported yet |
-| 63 | 22 | the controller PlaySnd, not ported yet |
-| 55 | 42 | the trigger AnimTime, not ported yet |
+| 63 | 34 | the controller PlaySnd, not ported yet |
 | 54 | 54 | the Statedef parameter sprpriority, not ported yet |
-| 47 | 15 | the trigger Anim, not ported yet |
-| 46 | 3 | the trigger MoveContact, not ported yet |
-| 44 | 18 | the controller ChangeAnim, not ported yet |
+| 46 | 4 | the trigger MoveContact, not ported yet |
 | 44 | 2 | the redirect p2 |
 | 43 | 6 | the Statedef parameter poweradd, not ported yet |
 | 42 | 15 | the redirect enemynear |
-| 42 | 11 | the trigger AnimElemTime, not ported yet |
-| 39 | 8 | the trigger MoveType, not ported yet |
+| 39 | 9 | the trigger MoveType, not ported yet |
 | 38 | 18 | the trigger P2BodyDist x, not ported yet |
-| 37 | 19 | the trigger AnimElemNo, not ported yet |
-| 37 | 5 | the trigger Const size.xscale, not ported yet |
+| 37 | 6 | the trigger Const size.xscale, not ported yet |
 | 35 | 0 | the Statedef parameter juggle, not ported yet |
-| 32 | 4 | ChangeState's parameter ctrl, not ported yet |
+| 32 | 27 | ChangeState's parameter ctrl, not ported yet |
 | 30 | 0 | the expression form CallerArgs |
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
-| 29 | 17 | the controller HitDef, not ported yet |
+| 29 | 25 | the controller HitDef, not ported yet |
 | 29 | 0 | the trigger MoveGuarded, not ported yet |
 | 29 | 17 | the trigger Power, not ported yet |
 | 27 | 17 | the redirect parent |
@@ -41,38 +36,36 @@ branches included; the first-reason column is what the build reports, for readin
 | 24 | 14 | the redirect target |
 | 22 | 22 | the controller AssertSpecial, not ported yet |
 | 21 | 0 | the trigger Const size.yscale, not ported yet |
-| 21 | 18 | the trigger PrevStateNo, not ported yet |
+| 21 | 19 | the trigger PrevStateNo, not ported yet |
 | 19 | 16 | the trigger MoveHit, not ported yet |
 | 18 | 10 | the controller PosSet, not ported yet |
-| 18 | 0 | the expression form Hole |
-| 18 | 17 | the expression form UndefinedGuard |
 | 16 | 15 | the controller NotHitBy, not ported yet |
 | 15 | 5 | the trigger P2Dist x, not ported yet |
-| 14 | 12 | the controller PalFX, not ported yet |
-| 13 | 5 | the controller DestroySelf, not ported yet |
+| 14 | 14 | the controller PalFX, not ported yet |
+| 13 | 8 | the controller DestroySelf, not ported yet |
 | 13 | 0 | the trigger NumProj, not ported yet |
 | 12 | 2 | the trigger Vel y, not ported yet |
 | 10 | 5 | the controller Explod, not ported yet |
 | 10 | 8 | the controller Helper, not ported yet |
-| 9 | 4 | the controller EnvShake, not ported yet |
+| 9 | 5 | the controller EnvShake, not ported yet |
 | 9 | 8 | the controller SuperPause, not ported yet |
 | 9 | 9 | the redirect helper |
 | 9 | 6 | the trigger Facing, not ported yet |
 | 9 | 0 | the trigger ID, not ported yet |
-| 8 | 5 | the controller AfterImage, not ported yet |
+| 8 | 7 | the controller AfterImage, not ported yet |
 | 8 | 8 | the controller ChangeAnim2, not ported yet |
 | 8 | 8 | the controller ScreenBound, not ported yet |
-| 8 | 3 | the controller SelfState, not ported yet |
+| 8 | 4 | the controller SelfState, not ported yet |
 | 8 | 2 | the trigger Pos x, not ported yet |
-| 7 | 4 | the controller PosAdd, not ported yet |
-| 6 | 2 | the controller LifeAdd, not ported yet |
+| 7 | 5 | the controller PosAdd, not ported yet |
+| 6 | 3 | the controller LifeAdd, not ported yet |
 | 6 | 5 | the controller VarRandom, not ported yet |
 | 6 | 0 | the trigger GetHitVar fall.damage, not ported yet |
 | 6 | 0 | the trigger GetHitVar hitcount, not ported yet |
 | 6 | 5 | the trigger Random, not ported yet |
 | 5 | 0 | the Statedef parameter facep2, not ported yet |
-| 5 | 4 | the controller BGPalFX, not ported yet |
-| 5 | 1 | the controller CtrlSet, not ported yet |
+| 5 | 5 | the controller BGPalFX, not ported yet |
+| 5 | 5 | the controller CtrlSet, not ported yet |
 | 5 | 5 | the controller TargetDrop, not ported yet |
 | 5 | 2 | the controller VelAdd, not ported yet |
 | 5 | 4 | the redirect root |
@@ -80,16 +73,15 @@ branches included; the first-reason column is what the build reports, for readin
 | 5 | 3 | the trigger PalNo, not ported yet |
 | 5 | 0 | the trigger ProjContactTime, not ported yet |
 | 5 | 5 | the trigger ProjHitTime, not ported yet |
-| 4 | 3 | the controller MakeDust, not ported yet |
+| 4 | 4 | the controller MakeDust, not ported yet |
 | 4 | 4 | the controller PlayerPush, not ported yet |
-| 4 | 0 | the controller PowerAdd, not ported yet |
-| 4 | 0 | the controller Projectile, not ported yet |
+| 4 | 2 | the controller PowerAdd, not ported yet |
+| 4 | 3 | the controller Projectile, not ported yet |
 | 4 | 3 | the controller VelMul, not ported yet |
 | 4 | 0 | the trigger Command under a redirect, not ported yet |
 | 4 | 0 | the trigger P2BodyDist y, not ported yet |
 | 4 | 3 | the trigger P2Name, not ported yet |
-| 4 | 0 | the trigger SelfAnimExist, not ported yet |
-| 3 | 1 | the controller AllPalFX, not ported yet |
+| 3 | 2 | the controller AllPalFX, not ported yet |
 | 3 | 3 | the controller BindToParent, not ported yet |
 | 3 | 3 | the redirect playerid |
 | 3 | 0 | the trigger AuthorName, not ported yet |
@@ -99,12 +91,12 @@ branches included; the first-reason column is what the build reports, for readin
 | 3 | 0 | the trigger GetHitVar recovertime, not ported yet |
 | 3 | 0 | the trigger HitCount, not ported yet |
 | 3 | 2 | the trigger MatchOver, not ported yet |
-| 3 | 1 | the trigger ProjGuardedTime, not ported yet |
+| 3 | 2 | the trigger ProjGuardedTime, not ported yet |
 | 2 | 2 | the controller Offset, not ported yet |
 | 2 | 2 | the controller Pause, not ported yet |
 | 2 | 0 | the controller RemoveExplod, not ported yet |
 | 2 | 2 | the controller Turn, not ported yet |
-| 2 | 0 | the controller Width, not ported yet |
+| 2 | 1 | the controller Width, not ported yet |
 | 2 | 0 | the trigger Const size.head.pos.y, not ported yet |
 | 2 | 2 | the trigger GameTime, not ported yet |
 | 2 | 1 | the trigger GetHitVar damage, not ported yet |
@@ -122,7 +114,7 @@ branches included; the first-reason column is what the build reports, for readin
 | 1 | 1 | the controller PosFreeze, not ported yet |
 | 1 | 0 | the controller PowerSet, not ported yet |
 | 1 | 1 | the controller SprPriority, not ported yet |
-| 1 | 0 | the controller StateTypeSet, not ported yet |
+| 1 | 1 | the controller StateTypeSet, not ported yet |
 | 1 | 0 | the trigger Const size.ground.front, not ported yet |
 | 1 | 0 | the trigger Const size.head.pos.x, not ported yet |
 | 1 | 0 | the trigger GetHitVar hittime, not ported yet |

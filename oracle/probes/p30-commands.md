@@ -105,7 +105,9 @@ the record the replay gives tick t is record t (every case above landed on its t
 two or three such updates give the same table, so the count is read, not shown (`docs/tick-spec.md`).
 
 **Headless:** its 6,000 `T`, `E` and `V` lines equal stock's. `traces/p30-tev.trace` is its slice (`tev-slice.py`, with tick 140): the
-header, every tick's `T`, `E` and `V` lines and tick 140's `W` lines; `p30-check.py` passes on it.
+header, every tick's `T`, `E` and `V` lines and tick 140's `W` lines; `p30-check.py` passes on it. (Since Milestone 1b
+step 2 the slice keeps tick 139's `W` lines instead, and the runtime's comparison starts from tick 139:
+`traces/README.md`.)
 
 **The runtime:** `TestCommandProbe`, ticks 141 to 1199, both players: 21,180 `E` fields and 52,950 `V` values compared
 in each of the plain form, the fallback form and the interpreter, 0 differ. The data's order of each of the 30

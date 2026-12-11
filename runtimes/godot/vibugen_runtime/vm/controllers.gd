@@ -49,6 +49,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _vel_set(ctrl["params"], c)
 		"changeState":
 			return _change_state(ctrl["params"], c)
+		"changeAnim":
+			return _change_anim(ctrl["params"], c)
 		_:
 			Unported.reached("the controller %s" % ctrl["type"])
 	return false
@@ -105,23 +107,54 @@ static func _vel_set(params: Array, c: Entity) -> bool:
 	return false
 
 
-# changeState.Run (bytecode.go 5196-5222): ChangeState's anim, ctrl and readplayerid are not ported yet
+# changeState.Run (bytecode.go 5196-5222): ChangeState's ctrl and readplayerid are not ported yet, nor an anim from
+# a common file
 static func _change_state(params: Array, c: Entity) -> bool:
 	var crun := _redirected(c, params, Op.changeState_redirectid, "ChangeState")
 	if crun == null:
 		return false
 	var stop := crun.id == c.id
 	var v := -1
+	var a := -1
 	for p in params:
 		match p[0]:
 			Op.changeState_value:
 				v = Exp.eval_i(p[1][0], c)
+			Op.changeState_anim:
+				a = Exp.eval_i(p[1][1], c)
+				if p[1][0].get_string_from_utf8() != "":
+					Unported.reached("ChangeState's anim from a common file")
 			Op.changeState_continue:
 				stop = not Exp.eval_b(p[1][0], c)
 			_:
 				Unported.reached("ChangeState's parameter %d" % p[0])
-	StateRunner.change_state(crun, v)
+	StateRunner.change_state(crun, v, a)
 	return stop
+
+
+# changeAnim.Run (bytecode.go 5480-5524): elem comes before value, which changes the animation and then, if elem was
+# given, sets the element. Not ported: elemtime (IKEMEN GO's only, outside the scope), animplayerno, spriteplayerno,
+# readplayerid, and an anim from a common file.
+static func _change_anim(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.changeAnim_redirectid, "ChangeAnim")
+	if crun == null:
+		return false
+	var elem := 0
+	var setelem := false
+	for p in params:
+		match p[0]:
+			Op.changeAnim_elem:
+				elem = Exp.eval_i(p[1][0], c)
+				setelem = true
+			Op.changeAnim_value:
+				if p[1][0].get_string_from_utf8() != "":
+					Unported.reached("ChangeAnim's anim from a common file")
+				crun.change_anim(Exp.eval_i(p[1][1], c))
+				if setelem:
+					crun.set_anim_elem(elem)
+			_:
+				Unported.reached("ChangeAnim's parameter %d" % p[0])
+	return false
 
 
 # stateDef.Run (bytecode.go 4891-4942), from StateBytecode.init, which sets sys.workingState first: the Statedef's

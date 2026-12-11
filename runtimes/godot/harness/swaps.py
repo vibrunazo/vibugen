@@ -15,7 +15,7 @@ of an ifelse or a cond. The places:
     rendering/palfx.gd's bounds, divisors, operators and branches.
 Each swap must fail a check of behaviour, cheapest first (the golden image, which needs a display and a GPU
 renderer, last): the blend and palette-effect cases (TestBlendCases, TestPalfxCases), the trace tests (TestOpsTrace in its three forms,
-TestNonFiniteProbe, TestBlockProbe and TestCommandProbe) with the controller-level check of the early stops
+TestNonFiniteProbe, TestBlockProbe, TestCommandProbe, TestAnimProbe and TestAnimSeedStop) with the controller-level check of the early stops
 (TestLogicForms), then the four-way expression check (TestExprsFourWay,
 without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
@@ -51,6 +51,7 @@ TRIGGERS = 'compiler/backend-godot/triggers.go'
 COMMANDS = 'compiler/backend-godot/commands.go'
 BLEND = 'runtimes/godot/vibugen_runtime/rendering/blend.gd'
 PALFX = 'runtimes/godot/vibugen_runtime/rendering/palfx.gd'
+CLOCK = 'runtimes/godot/vibugen_runtime/core/anim_clock.gd'
 
 CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
        ('ge', 'le'), ('le', 'ge')]
@@ -197,6 +198,51 @@ def swaps():
         ('Support.i32(e.%s.get(%d, 0) + %s)', 'Support.i32(e.%s.get(%d, 0) - %s)'))
     add('plain+fallback', GODOT_GO, 'VarAdd of a float: the sum written as a difference',
         ('Support.f32(e.%s.get(%d, 0.0) + %s)', 'Support.f32(e.%s.get(%d, 0.0) - %s)'))
+    # the animation clock (1b step 2): what each form dispatches on, and the clock all three share
+    add('plain', TRIGGERS, 'clock: Anim read as the state number', ('return e + ".anim_no"', 'return e + ".state_no"'))
+    add('plain', TRIGGERS, 'clock: AnimTime read as the state time', ('return e + ".anim_time()"', 'return e + ".state_time"'))
+    add('plain+fallback', TRIGGERS, 'clock: AnimElemNo answered by AnimElemTime',
+        ('method: "anim_elem_no", defined:', 'method: "anim_elem_time", defined:'))
+    add('plain+fallback', TRIGGERS, 'clock: AnimElemTime answered by AnimElemNo',
+        ('method: "anim_elem_time", defined:', 'method: "anim_elem_no", defined:'))
+    add('plain+fallback', TRIGGERS, 'clock: AnimElemNo defined where AnimElemTime is',
+        ('defined: "anim_elem_no_defined"', 'defined: "anim_elem_time_defined"'))
+    add('plain+fallback', TRIGGERS, 'clock: AnimElemTime defined where AnimElemNo is',
+        ('defined: "anim_elem_time_defined"', 'defined: "anim_elem_no_defined"'))
+    # (an argument trigger's range only steers the plain form's overflow and ln/log choices: no character reaches them
+    # with AnimElemTime, and a swap of its bound fails no check)
+    add('plain+fallback', TRIGGERS, 'clock: SelfAnimExist of an undefined number as its answer for 0',
+        ('method: "self_anim_exist", undef: true}', 'method: "self_anim_exist", undef: false}'))
+    add('plain', LOWER, 'clock: UndefinedGuard: an undefined value compared',
+        ('\t\t\tif v.k == kUndef {\n\t\t\t\tk(v)\n\t\t\t\treturn\n\t\t\t}\n\t\t\tf.holes', '\t\t\tf.holes'))
+    add('fallback', FALLBACK, 'clock: UndefinedGuard: an undefined value compared',
+        ('f.w.line("if not %s.is_undefined():", v)', 'f.w.line("if %s != null:", v)'))
+    add('plain+fallback', GODOT_GO, 'clock: ChangeAnim: the element not set', ('f.w.line("e.set_anim_elem(%s)", elem)',
+                                                                        'f.w.line("pass # %s", elem)'))
+    add('plain+fallback', GODOT_GO, 'clock: ChangeAnim: the element one more', ('"e.set_anim_elem(%s)"', '"e.set_anim_elem(%s + 1)"'))
+    add('plain+fallback', GODOT_GO, "clock: ChangeState's anim not given", ('"StateRunner.change_state(e, %s, %s)", no, anim',
+                                                                     '"StateRunner.change_state(e, %s) # %s", no, anim'))
+    add('interpreter', EXP, 'clock: OC anim as the state number', ('push_i(c.anim_no)', 'push_i(c.state_no)'))
+    add('interpreter', EXP, 'clock: OC animtime as the state time', ('push_i(c.anim_time())', 'push_i(c.state_time)'))
+    add('interpreter', EXP, 'clock: OC animelemno answered by animelemtime', ('float(c.anim_elem_no(at))', 'float(c.anim_elem_time(at))'))
+    add('interpreter', EXP, 'clock: OC animelemtime answered by animelemno', ('float(c.anim_elem_time(elem))', 'float(c.anim_elem_no(elem))'))
+    add('interpreter', EXP, 'clock: OC animelemno defined where animelemtime is', ('if c.anim_elem_no_defined(at)', 'if c.anim_elem_time_defined(at)'))
+    add('interpreter', EXP, 'clock: OC selfanimexist of an undefined number answered',
+        ('\t\t\t\tif not top().is_undefined():\n\t\t\t\t\tset_top(Value.BV.new(Value.VT_BOOL',
+         '\t\t\t\tif true:\n\t\t\t\t\tset_top(Value.BV.new(Value.VT_BOOL'))
+    add('interpreter', EXP, 'clock: OC jsf8 never skips', ('stays the result\n\t\t\t\tif not top().is_undefined():',
+                                                  'stays the result\n\t\t\t\tif true:'))
+    add('interpreter', CTRL, 'clock: ChangeAnim: the element not set', ('\t\t\t\t\tcrun.set_anim_elem(elem)', '\t\t\t\t\tpass'))
+    add('interpreter', CTRL, "clock: ChangeState's anim not given", ('StateRunner.change_state(crun, v, a)', 'StateRunner.change_state(crun, v)'))
+    add('all three', CLOCK, 'clock: the loop at the total: past it, not at it', ('\t\tif cur_time >= total_time:\n\t\t\tcur_elem_time = 0',
+                                                                           '\t\tif cur_time > total_time:\n\t\t\tcur_elem_time = 0'))
+    add('all three', CLOCK, 'clock: an element left past its time, not at it', ('if cur_elem_time >= _time(cur_elem):', 'if cur_elem_time > _time(cur_elem):'))
+    add('all three', CLOCK, 'clock: the time set back by the total, not the loop', ('cur_time = total_time - loop_time', 'cur_time = total_time - total_time'))
+    add('all three', CLOCK, 'clock: AnimElemNo back through the loop from the first element, not the loop start',
+        ('if i < 0 or (cur_elem >= loop_start and i < loop_start):', 'if i < 0:'))
+    add('all three', CLOCK, 'clock: AnimElemTime counts the element itself', ('for i in maxi(0, elem) - 1:', 'for i in maxi(0, elem):'))
+    add('all three', CLOCK, 'clock: a last element of -1 ticks not held', ('if total_time != -1 or cur_elem < count - 1:', 'if true:'))
+    add('all three', CLOCK, 'clock: elements of 0 ticks not passed over', ('\tif _time(cur_elem) <= 0:\n\t\t_next()', '\tif _time(cur_elem) < 0:\n\t\t_next()'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -314,7 +360,7 @@ def main():
         return v, first[:140]
 
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestLogicForms)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestLogicForms)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$')]
 

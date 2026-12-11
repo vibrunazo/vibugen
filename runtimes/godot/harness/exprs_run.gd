@@ -12,6 +12,7 @@ extends SceneTree
 
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const World = preload("res://vibugen_runtime/core/world.gd")
+const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Exp = preload("res://vibugen_runtime/vm/exp.gd")
@@ -98,6 +99,8 @@ func _set_up(world: World, sc: Dictionary) -> Entity:
 	for p in sc["players"]:
 		var e := Entity.new()
 		e.world = world
+		# vg_exprs.go's newChar: no animation (anim nil, animNo 0) and an empty animation table
+		e.char_data = CharData.new("scenario", {}, {}, Vector2i(320, 240))
 		e.id = int(p["slot"])
 		e.player_no = int(p["slot"])
 		e.team_side = int(p["teamside"]) + 1

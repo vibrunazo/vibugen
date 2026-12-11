@@ -68,6 +68,13 @@ func project(t *testing.T, files map[string][]byte) string {
 	}
 	for p, b := range files {
 		all[p] = b
+		if name, ok := strings.CutSuffix(strings.TrimPrefix(p, "chars/"), "/constants.gd"); ok && strings.HasPrefix(p, "chars/") {
+			bakedAnimationsMu.Lock()
+			if anims := bakedAnimations[name]; anims != nil {
+				all["chars/"+name+"/data/animations.tres"] = anims
+			}
+			bakedAnimationsMu.Unlock()
+		}
 	}
 	for p, b := range all {
 		dst := filepath.Join(dir, filepath.FromSlash(p))
@@ -236,7 +243,8 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 		index int
 		float bool
 	}{{"state", 7, false}, {"statetype", 8, false}, {"movetype", 9, false}, {"vx", 12, true}, {"vy", 13, true},
-		{"life", 16, false}, {"power", 17, false}, {"ctrl", 18, false}, {"facing", 19, true}, {"hitpause", 20, false}}
+		{"anim", 14, false}, {"elem", 15, false}, {"life", 16, false}, {"power", 17, false}, {"ctrl", 18, false},
+		{"facing", 19, true}, {"hitpause", 20, false}}
 	for n := seed + 1; n <= last; n++ {
 		o, g := oracle[n], ticks[n]
 		if g == nil {

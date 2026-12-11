@@ -23,13 +23,15 @@ import (
 // Probe 30 (oracle/probes/p30-commands.md) on the runtime: the fixture vgcmd's 26 commands, each a case of the
 // command matcher, which its state -1 reads into var(1) to var(25) every tick. The probe's replay is written by
 // oracle/driver/replay from p30.input, as the engine read it, and its bytes are decoded into each tick's keys. Each
-// form runs the stored trace's players from tick 140, the round's first in their state, to 1199, holding those keys,
-// with their commands rebuilt from the round's reset (TraceLib._replay_commands), and every V and E line of both
-// players is compared. The order the command data gives each command's steps is compared with the compiled one's.
+// form runs the stored trace's players from tick 139, the tick before they enter their state, to 1199, holding those
+// keys, with their commands rebuilt from the round's reset (TraceLib._replay_commands), and every V and E line of both
+// players is compared, the animation and the element included. Until Milestone 1b step 2 the seed was tick 140: the
+// trace does not hold the animation clock, which the entry's change of animation on tick 140 sets. The stored slice
+// moved its W lines (positions and variables, the seed's) from tick 140 to 139 with it; every other line is the same. The order the command data gives each command's steps is compared with the compiled one's.
 
 var p30Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p30-tev.trace")
 
-const p30Seed, p30Last = 140, 1199
+const p30Seed, p30Last = 139, 1199
 
 func TestCommandProbe(t *testing.T) {
 	needGodot(t)

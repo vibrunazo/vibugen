@@ -33,6 +33,10 @@ var trigs = map[string]trig{
 		read: func(e string) string { return e + `.constants["data.fall.defence_mul"]` }},
 	// OC_time (bytecode.go 2359-2360): the time in the current state, ss.time
 	"Time": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".state_time" }},
+	// OC_anim (bytecode.go 2168-2169): the action in use, animNo
+	"Anim": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".anim_no" }},
+	// OC_animtime (bytecode.go 2176-2177): Char.animTime, the animation's time minus its total
+	"AnimTime": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".anim_time()" }},
 }
 
 // velocityConsts are the velocity constants a character reaches (Bola's), each IKEMEN GO's
@@ -51,23 +55,33 @@ func init() {
 	}
 }
 
-// argTrig is a trigger that takes arguments: how many, its tag, the entity's method that answers it, and whether an
-// undefined first argument makes it undefined (IKEMEN GO's numHelper, numTarget and numProjID return
-// BytecodeUndefined for one; isHelper reads its two with ToI, which gives 0).
+// argTrig is a trigger that takes arguments: how many, its tag and an int's range, the entity's method that answers it,
+// whether an undefined first argument makes it undefined (IKEMEN GO's numHelper, numTarget, numProjID and
+// selfAnimExist return BytecodeUndefined for one; isHelper reads its two with ToI, which gives 0), and the entity's
+// method that tells, for the argument's ToI, whether the value is defined, where that depends on the argument and the
+// entity (animElemNo and animElemTime).
 type argTrig struct {
-	n      int
-	k      kind
-	method string
-	undef  bool
+	n       int
+	k       kind
+	lo, hi  int64
+	method  string
+	undef   bool
+	defined string
 }
 
 // argTrigs are the triggers with arguments that are ported, by the IR's Name; the runtime's methods are ports of
 // IKEMEN GO's (vibugen_runtime/core/entity.gd).
 var argTrigs = map[string]argTrig{
-	"IsHelper":  {n: 2, k: kBool, method: "is_helper"},
-	"NumHelper": {n: 1, k: kInt, method: "num_helper", undef: true},
-	"NumTarget": {n: 1, k: kInt, method: "num_target", undef: true},
-	"NumProjID": {n: 1, k: kInt, method: "num_proj_id", undef: true},
+	"IsHelper":  {n: 2, k: kBool, lo: 0, hi: 1, method: "is_helper"},
+	"NumHelper": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_helper", undef: true},
+	"NumTarget": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_target", undef: true},
+	"NumProjID": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_proj_id", undef: true},
+	// OC_animelemno and OC_animelemtime (bytecode.go 2170-2173): the argument by ToI, then Char.animElemNo, undefined
+	// for a time before the animation's start, and Char.animElemTime, undefined for an element it does not have
+	"AnimElemNo":   {n: 1, k: kInt, lo: 0, hi: maxI32, method: "anim_elem_no", defined: "anim_elem_no_defined"},
+	"AnimElemTime": {n: 1, k: kInt, lo: minI32, hi: maxI32, method: "anim_elem_time", defined: "anim_elem_time_defined"},
+	// OC_selfanimexist (bytecode.go 2343-2344): Char.selfAnimExist, undefined for an undefined number
+	"SelfAnimExist": {n: 1, k: kBool, lo: 0, hi: 1, method: "self_anim_exist", undef: true},
 }
 
 // mathFns are MUGEN's functions, which the IR writes as triggers with their arguments as kids.
@@ -172,12 +186,20 @@ func (f *fn) argTrigger(n *ir.Node, a argTrig, cx ctx, k func(val)) {
 		for _, v := range args {
 			codes = append(codes, f.intOf(v).code)
 		}
-		v := val{k: a.k, code: fmt.Sprintf("%s.%s(%s)", cx.ent, a.method, strings.Join(codes, ", ")), lo: 0, hi: 1,
-			owns: owns(args...)}
-		if a.k == kInt {
-			v.lo, v.hi = 0, maxI32
+		if a.defined != "" && args[0].konst == nil { // read twice below: a value of its own first
+			s := f.store(false, codes[0], args...)
+			args, codes = []val{s}, []string{s.code}
 		}
-		k(v)
+		v := val{k: a.k, code: fmt.Sprintf("%s.%s(%s)", cx.ent, a.method, strings.Join(codes, ", ")), lo: a.lo, hi: a.hi,
+			owns: owns(args...)}
+		if a.defined == "" {
+			k(v)
+			return
+		}
+		f.split(fmt.Sprintf("not %s.%s(%s)", cx.ent, a.defined, codes[0]), func() {
+			f.release(args...)
+			k(undef())
+		}, func() { k(v) })
 	}
 	next(0)
 }

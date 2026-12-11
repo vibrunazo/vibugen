@@ -12,7 +12,7 @@ import (
 
 // vmControllers name the parameter ids of the controllers the interpreter runs by the Go type that declares them:
 // velSet is IKEMEN GO's "type velSet posSet", and reads posSet's.
-var vmControllers = []string{"stateDef", "varSet", "posSet", "changeState"}
+var vmControllers = []string{"stateDef", "varSet", "posSet", "changeState", "changeAnim"}
 
 // VMTables writes runtimes/godot/vibugen_runtime/vm/opcodes.gd: IKEMEN GO's opcode values and the parameter ids of the
 // controllers the interpreter runs, from the cut compiler's own tables (cns.Opcodes, cns.ParamIDs).

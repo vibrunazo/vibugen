@@ -1003,3 +1003,12 @@ const changeState_ctrl := 1
 const changeState_readplayerid := 4
 const changeState_redirectid := 5
 const changeState_value := 0
+
+# changeAnim's parameters.
+const changeAnim_animplayerno := 3
+const changeAnim_elem := 0
+const changeAnim_elemtime := 1
+const changeAnim_readplayerid := 5
+const changeAnim_redirectid := 6
+const changeAnim_spriteplayerno := 4
+const changeAnim_value := 2

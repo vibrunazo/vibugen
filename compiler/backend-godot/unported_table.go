@@ -29,4 +29,4 @@ var unportedStops = []unportedStop{
 // unportedReached is how many kind-2 stops the runtime holds: branches the engine reaches by the game's state,
 // where the world halts (core/world.gd). The interpreter's (vm/) are among them by decision, not by oversight: it
 // is a benchmark instrument, not a form a game gets (scanUnported).
-const unportedReached = 35
+const unportedReached = 42

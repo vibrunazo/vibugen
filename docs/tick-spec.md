@@ -58,8 +58,10 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
       a character standing still with no Clsn2 box, and the automatic turn in the next `commandUpdate` turns it
       [run: probe 34, ticks 732 to 785]. That a step that long clears a character with boxes too, since pushing only
       parts boxes that overlap after it, is read, not run.
-   2. `globalTick`: the stage, every character's `tick` (char.go 12477: bindings, the get-hit timers), every
-      projectile's `tick`, then `matchTime++`.
+   2. `globalTick`: the stage, every character's `tick` in the run order (char.go 12477: first the animation's step,
+      unless held by a pause or in hitpause without `animatehitpause`; then bindings, the get-hit timers), every
+      projectile's `tick`, then `matchTime++`. So a trigger reads the clock the previous tick's step left, and the
+      trace (section 7) shows it after this tick's step. [run: probe 35]
 7. The camera moves, intros are skipped if asked, the camera's screen position is set, and the x limits are
    recomputed from it.
 8. **Every character is clamped to the screen edges** (`xScreenBound`). A character's x is held within the screen
@@ -124,7 +126,9 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    2. **the position update** (`posUpdate`): position plus velocity;
    3. an airborne entity in physics A, falling and at or below the ground, goes to state 52 (except in state 105);
    4. facing is applied, and the state's time counts up.
-8. The animation steps, unless in hitpause (or with `animatehitpause`).
+8. The animation frame is committed for hit detection (`updateCurFrame`), unless in hitpause (or with
+   `animatehitpause`). The animation itself steps later, in `globalTick` (section 2, 6.2), after every entity's turn
+   and the collisions. [read: char.go 12051-12054, 12477-12495; corrected after probe 35, Milestone 1b step 2]
 9. Damage held in the get-hit values is applied.
 
 So a later entity in the run order sees an earlier one's new position and state on the same tick.
@@ -234,6 +238,14 @@ only, the observer's line kinds and how hit repeats show.
 **Audio** (headless only, with `-vgaudio <file>`): each tick the observer pulls one tick of samples (the output rate
 over 60: 735 at 44100) from the chain IKEMEN GO hands its speaker, `NewNormalizer(soundMixer)`, and appends them to the
 file as 32-bit float, little-endian, left then right. IKEMEN GO's own mixer and resampler make them.
+
+**The element field is the element one tick back.** The tracer calls stock Lua's `animElemNo(0)`, and IKEMEN GO's Lua
+function asks the character for `animElemNo(-1)` (`script.go` 8015-8018, "because animations step before scripts
+run"); its `animElemTime` subtracts 1 likewise. The trace is taken after the tick's step (section 7), so `E`'s element
+is the element the clock was on one tick before, looked up backwards from where it is: across a loop it wraps to the
+loop's last element, and it is 0 where that look back is undefined (before the animation's first tick). [run: probe
+35, where the triggers' own `AnimElemNo(0)`, read in state -3, and the element field differ on the ticks a loop
+crosses] The runtime's trace writes the same (`harness/trace_lib.gd`).
 
 **Numbers.** Floats have 9 significant digits, enough to give back the 32-bit value. World x is exact in `W`.
 In `E`, x relative to the camera plus the camera's x is exact where the camera rests on an integer bound

@@ -151,6 +151,14 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 			}
 			call := fmt.Sprintf("Value.BV.new(Value.%s, float(%s.%s(%s)))", map[kind]string{kInt: "VT_INT", kBool: "VT_BOOL"}[a.k],
 				cx.ent, a.method, strings.Join(ints, ", "))
+			if a.defined != "" { // undefined where the entity's method says so, for the argument's ToI
+				out := f.fbLocal("Value.BV.new()")
+				f.w.line("if not %s.%s(%s):", cx.ent, a.defined, ints[0])
+				f.w.line("\t%s.set_undefined()", out)
+				f.w.line("else:")
+				f.w.line("\t%s = %s", out, call)
+				return out
+			}
 			if !a.undef {
 				return f.fbLocal(call)
 			}
@@ -166,6 +174,20 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 		return out
 	case "Redirect":
 		return f.fbRedirect(n, cx)
+	case "UndefinedGuard": // jsf8 (bytecode.go): an undefined value skips the comparison and stays the result
+		v := f.fbLocal(f.fb(n.Kids[0], cx))
+		f.w.line("if not %s.is_undefined():", v)
+		f.w.ind++
+		f.fbHoles = append(f.fbHoles, v)
+		f.w.line("%s = %s", v, f.fb(n.Kids[1], cx))
+		f.fbHoles = f.fbHoles[:len(f.fbHoles)-1]
+		f.w.ind--
+		return v
+	case "Hole":
+		if len(f.fbHoles) == 0 {
+			panic(refusal("a Hole outside an UndefinedGuard"))
+		}
+		return f.fbLocal(f.fbHoles[len(f.fbHoles)-1])
 	}
 	panic(refusal("the expression form " + n.Kind))
 }

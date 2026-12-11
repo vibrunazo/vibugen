@@ -73,7 +73,7 @@ rm -rf "$WORK/run30" "$WORK/out30"
 VG_CHARS=tests/synthetic-fixtures/vgcmd VG_ENGINE=spikes/s2/headless/headless.exe \
   bash oracle/run.sh "$REL" "$WORK/run30" oracle/probes/p30.input "$WORK/out30" \
   -p1 vgcmd/vgcmd.def -p2 vgcmd/vgcmd.def -vgvars 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25
-python oracle/probes/tev-slice.py "$WORK/out30/p30.trace" "$WORK/out30/p30-tev.trace" 140
+python oracle/probes/tev-slice.py "$WORK/out30/p30.trace" "$WORK/out30/p30-tev.trace" 139
 cmp "$WORK/out30/p30-tev.trace" oracle/probes/traces/p30-tev.trace
 python oracle/probes/p30-check.py "$WORK/out30/p30-tev.trace" | tail -1
 

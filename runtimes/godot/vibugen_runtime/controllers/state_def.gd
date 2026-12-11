@@ -25,11 +25,9 @@ static func reset_hit_def(_e: Entity) -> void:
 	pass
 
 
-# anim: Char.changeAnim, in part: the animation's number and its first element. The runtime has no animation data yet,
-# so nothing is looked up and nothing steps; a step-3 trace does not compare the animation.
+# anim: Char.changeAnim (Entity.change_anim)
 static func change_anim(e: Entity, anim_no: int) -> void:
-	e.anim_no = anim_no
-	e.anim_elem = 1
+	e.change_anim(anim_no)
 
 
 # ctrl: Char.setCtrl (char.go 4785-4791)

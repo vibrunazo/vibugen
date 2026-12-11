@@ -236,6 +236,9 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 			counters = c.PersistentIndex + 1
 		}
 	}
+	if counters > 0 && st.No < 0 { // IKEMEN GO's compiler reads persistent only in a state numbered 0 or more
+		return "", fmt.Errorf("%s:%d persistence in a negative state, which IKEMEN GO's compiler never stores", s.src, st.Line)
+	}
 	for i := range st.Controllers {
 		if err := s.controller(f, &st.Controllers[i]); err != "" {
 			refusals = append(refusals, err)
@@ -248,18 +251,11 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 	if st.No < 0 {
 		fmt.Fprintf(&b, "# %s  %s:%d\n", st.Header, s.src, st.Line)
 	}
-	owner := "_owner"
-	if counters > 0 && st.No < 0 {
-		owner = "owner"
-	}
-	fmt.Fprintf(&b, "static func %s(e: Entity, %s: CharData) -> bool:\n", fnName("state", st.No), owner)
+	fmt.Fprintf(&b, "static func %s(e: Entity, _owner: CharData) -> bool:\n", fnName("state", st.No))
 	if !s.ignoresHP { // StateBytecode.run: the state's block is skipped in a hit pause
 		b.WriteString("\tif e.hit_pause():\n\t\treturn false\n")
 	}
-	switch { // the blocks' persistence counters: the state's own, emptied by a change of state; a negative state's, its player's
-	case counters > 0 && st.No < 0:
-		fmt.Fprintf(&b, "\tvar counters := StateRunner.negative_counters(e, owner, %d, %d)\n", st.No, counters)
-	case counters > 0:
+	if counters > 0 { // the blocks' persistence counters: the state's own, emptied by a change of state
 		fmt.Fprintf(&b, "\tvar counters := StateRunner.counters(e, %d)\n", counters)
 	}
 	f.writeBody(&b)
@@ -479,7 +475,8 @@ func (f *fn) value(n *ir.Node, fallback bool, k func(v val, fbName string)) {
 // controller that does nothing: its triggers run, and then nothing.
 var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType": true, "value": true, "sctrltype": true},
 	"VarAdd": {"index": true, "varType": true, "value": true, "sctrltype": true},
-	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true}, "null": {}}
+	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true, "anim": true}, "null": {},
+	"ChangeAnim": {"elem": true, "value": true}}
 
 // actionRefusal is why the backend cannot write a controller's type or one of its parameters, or "".
 func actionRefusal(c *ir.Controller) string {
@@ -559,17 +556,78 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		}
 		next(0)
 	case "ChangeState":
+		// changeState.Run (bytecode.go 5196-5222): value, then anim, each evaluated, then Char.changeState
 		f.value(param(c, "value").Values[0].Expr, fallback, func(v val, fb string) {
-			f.leaves++
-			if fb != "" {
-				f.w.line("StateRunner.change_state(e, %s.to_i())", fb)
-			} else {
-				f.w.line("StateRunner.change_state(e, %s)", f.intOf(v).code)
-				f.release(v)
+			no := fb + ".to_i()"
+			if fb == "" {
+				no = f.intOf(v).code
 			}
-			f.w.line("return true")
+			a := param(c, "anim")
+			if a == nil {
+				f.leaves++
+				f.w.line("StateRunner.change_state(e, %s)", no)
+				f.release(v)
+				f.w.line("return true")
+				return
+			}
+			if fb == "" && v.konst == nil { // value is read after anim is evaluated: a value of its own first
+				s := f.store(false, no, v)
+				v, no = s, s.code
+			}
+			f.value(animExpr(a, "ChangeState's anim"), fallback, func(x val, fbA string) {
+				f.leaves++
+				anim := fbA + ".to_i()"
+				if fbA == "" {
+					anim = f.intOf(x).code
+				}
+				f.w.line("StateRunner.change_state(e, %s, %s)", no, anim)
+				f.release(v, x)
+				f.w.line("return true")
+			})
+		})
+	case "ChangeAnim":
+		// changeAnim.Run (bytecode.go 5480-5524): elem, if given, then value, which changes the animation
+		// (Char.changeAnim) and then, if elem was given, sets the element (Char.setAnimElem). elemtime is IKEMEN GO's
+		// only, outside the scope (scope-table.md).
+		change := func(elem string, held ...val) {
+			f.value(animExpr(param(c, "value"), "ChangeAnim's value"), fallback, func(x val, fb string) {
+				f.leaves++
+				anim := fb + ".to_i()"
+				if fb == "" {
+					anim = f.intOf(x).code
+				}
+				f.w.line("e.change_anim(%s)", anim)
+				if elem != "" {
+					f.w.line("e.set_anim_elem(%s)", elem)
+				}
+				f.release(append(held, x)...)
+			})
+		}
+		p := param(c, "elem")
+		if p == nil {
+			change("")
+			return
+		}
+		f.value(p.Values[0].Expr, fallback, func(v val, fb string) {
+			switch {
+			case fb != "":
+				change(f.fbLocal(fb + ".to_i()"))
+			case v.konst != nil:
+				change(f.intOf(v).code)
+			default: // read after value is evaluated: a value of its own first
+				s := f.store(false, f.intOf(v).code, v)
+				change(s.code, s)
+			}
 		})
 	}
+}
+
+// animExpr gives an anim parameter's number, refusing an anim from a common file (an F or S prefix).
+func animExpr(p *ir.Param, what string) *ir.Node {
+	if len(p.Values) != 2 || p.Values[0].Text == nil || len(*p.Values[0].Text) != 0 {
+		panic(refusal(what + " from a common file (F prefix)"))
+	}
+	return p.Values[1].Expr
 }
 
 // enter writes a state's entry: its Statedef's parameters, in the order IKEMEN GO's stateDef.Run applies them. The
