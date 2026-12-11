@@ -6,7 +6,8 @@
     python selftest/run_selftest.py --keep      # keep the temp project for inspection
 
 The lint rules are checked in-process against small generated projects: every
-rule must fire on its positive case and stay silent on the negative one. Then
+rule must fire on its positive case and stay silent on the negative one, and
+so is the remembered `godot --version` (with a stand-in engine). Then
 sample_project/ is copied to a temp folder, the kit is vendored into it at
 addons/godot_kit/, and every command runs against it as an agent would run it:
 init, lint, test (suites, fps_matrix, and cases that must fail), scratch,
@@ -34,7 +35,7 @@ KIT = HERE.parent
 sys.path.insert(0, str(KIT))
 sys.dont_write_bytecode = True
 
-from cli import lint  # noqa: E402
+from cli import godot_env, lint  # noqa: E402
 from cli.project import ConfigError, load_project  # noqa: E402
 
 # Files every generated lint project starts with.
@@ -148,6 +149,48 @@ def check_lint_rules(results: Results) -> None:
             results.expect(True, f"{label} in godot_kit.toml is an error")
 
 
+def check_version_cache(results: Results) -> None:
+    """engine_version() with launches counted and the cache in a temp folder."""
+    print("remembered engine versions", flush=True)
+    launches: list[list[str]] = []
+    answer = {"stdout": "4.7.2.stable.official.abc\n"}
+
+    def fake_run(cmd: list[str], *args: object, **kwargs: object) -> godot_env.RunResult:
+        launches.append(cmd)
+        return godot_env.RunResult(cmd, 0, answer["stdout"], "", 0.0)
+
+    real_run, real_dir = godot_env.run_watched, godot_env._version_cache_dir
+    with tempfile.TemporaryDirectory(prefix="kit_versions_") as tmp:
+        root = Path(tmp)
+        engine = root / "Godot_stand_in.exe"
+        engine.write_bytes(b"engine")
+        godot_env.run_watched, godot_env._version_cache_dir = fake_run, lambda: root / "cache"
+        try:
+            first, second = godot_env.engine_version(str(engine)), godot_env.engine_version(str(engine))
+            results.expect(first == second == "4.7.2.stable.official.abc" and len(launches) == 1,
+                           f"the second check launches nothing ({len(launches)} launches)")
+            stat = engine.stat()
+            os.utime(engine, ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))
+            godot_env.engine_version(str(engine))
+            results.expect(len(launches) == 2, "a new modification time launches again")
+            engine.write_bytes(b"engine, rebuilt")
+            os.utime(engine, ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))
+            godot_env.engine_version(str(engine))
+            results.expect(len(launches) == 3, "so does a new size")
+            entry = godot_env._version_entry(str(engine))
+            assert entry is not None
+            entry.write_text("not a version", encoding="utf-8")
+            results.expect(godot_env.engine_version(str(engine)).startswith("4.7.2") and len(launches) == 4,
+                           "an entry that is not a version is asked again")
+            failing = root / "Godot_failing.exe"
+            failing.write_bytes(b"broken")
+            answer["stdout"] = ""
+            results.expect(godot_env.engine_version(str(failing)) == "" and godot_env.engine_version(str(failing)) == ""
+                           and len(launches) == 6, "a failed check is never remembered")
+        finally:
+            godot_env.run_watched, godot_env._version_cache_dir = real_run, real_dir
+
+
 def build_sample(tmp: Path) -> Path:
     project = tmp / "project"
     shutil.copytree(HERE / "sample_project", project)
@@ -219,6 +262,8 @@ def check_godot_commands(results: Results, project: Path) -> None:
     pinned.write_text('[engine]\nversion = "0.0.1"\n', encoding="utf-8")
     code, output = kit(project, "test", "--no-lint", "--config", str(pinned))
     results.expect(code == 2 and "pins Godot 0.0.1" in output, "a pinned version that is not installed stops the run")
+    code, output = kit(project, "test", "--no-lint", "--config", str(pinned))
+    results.expect(code == 2 and "pins Godot 0.0.1" in output, "and still does when the engine's version is remembered")
 
 
 def write_png(path: Path) -> None:
@@ -417,6 +462,7 @@ def main() -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
     results = Results()
     check_lint_rules(results)
+    check_version_cache(results)
     tmp = Path(tempfile.mkdtemp(prefix="godot_kit_selftest_"))
     try:
         project = build_sample(tmp)
