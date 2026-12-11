@@ -124,6 +124,14 @@ palette of the SFF's, or after them), an SFF v1 character whose first palette fi
 palette 0 is reset at the round's start before anything is drawn, so only its table entries remain), a palette file
 named but missing, and the keymap. `rendering/sprite_set.gd` holds what the baker writes and ports nothing.
 
+**The palette map is not baked** [read; to run when `RemapPal` is ported]: `Char.loadPalettes` runs when a character
+joins the match (script.go 3108), and `runMatch` then calls `resetRound` (system.go 4048), whose `ResetRemap` for a
+character's first round (system.go 2528) undoes any remap the loader made before anything is drawn; for SFF v1 it then
+remaps 1,1 to the chosen palette with sprites 0,0's and 9000,0's palettes, which the runtime is to do from the
+palette table and the SFF's version. The selected palette of an SFF v2 character reaches the draw through the common
+states' state 5900 (`remapPal{source: 1, 1; dest: 1, palNo}`, IKEMEN GO's `data/common1.cns.zss`), which vibugen's own
+common states will have to do as well.
+
 **Not baked yet, a stop by name when drawn:** true-colour sprites (SFF v2 PNG of 24 or 32 bits, `Sprite.coldepth` above
 8, which IKEMEN GO draws with no palette and, by default, bilinear filtering: `RGBSpriteBilinearFilter`). The sprite set
 records them as `KIND_TRUE_COLOUR`; the draw, not written yet, is to stop on one by name. No local benchmark character

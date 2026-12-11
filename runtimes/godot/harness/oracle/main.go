@@ -28,8 +28,11 @@ func main() {
 	mathDir := flag.String("math", "", "write the math sample into this folder")
 	cmdprobe := flag.Bool("cmdprobe", false, "predict a command probe: <character.cmd> <configuration's common.cmd> <script.input>")
 	preframes := flag.Int("preframes", 0, "with -cmdprobe: the engine's frames with no key before the trace's tick 0")
+	keycodes := flag.Bool("keycodes", false, "print the code IKEMEN GO's parser gives each key symbol given")
 	flag.Parse()
 	switch {
+	case *keycodes:
+		keyCodes(flag.Args())
 	case *cmdprobe && flag.NArg() == 3:
 		cmdProbe(flag.Arg(0), flag.Arg(1), flag.Arg(2), *preframes)
 	case *mathDir != "":
