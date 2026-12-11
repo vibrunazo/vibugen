@@ -107,3 +107,20 @@ No expectation was wrong.
 Rerun on 2026-12-10 under the release list that no longer names the roster, the screenpack's own files, the stages and
 the videos (`oracle/README.md`): every line of the stored slice but its pin is the same; pins `10d08c9850181005` (headless) and
 `81fd05303fdbc61f` (stock), whose `T`, `E`, `P` and `V` lines are the same as the headless run's.
+
+## Milestone 1b, step 1: the generated forms run every row (expected, written before the run)
+
+Persistence other than 1, `ignorehitpause` and `VarAdd` are ported into the plain and fallback forms
+(`compiler/backend-godot`), as the interpreter has them: the block's counter counts down before its trigger is
+tested, unless it holds MaxInt32 (persistent 0), the block runs once it is at 0 or less, and the counter takes the
+persistence after the controller ran and not when the controller stopped the state (a ChangeState); a state's
+counters are the entity's, emptied by a change of state, and a negative state's are its player's. So
+`TestBlockProbe` leaves no row out of any form.
+
+- **Expected:** the plain and the fallback form each equal the stored slice (`traces/p29-ticks139-169.trace`) on every
+  value, as the interpreter does: all 44 distinct values a tick, E 600, V 600 and W 714 compared, 0 differ. No new
+  oracle run: the slice is the one stored on 2026-12-10, and vgblock is unchanged.
+- **Still read only, not run:** `ignorehitpause` in a hit pause (vgblock never enters one: no hit), which the plain
+  form writes as each controller's own test of the hit pause in a state whose block ignores it; 1c's first hit probe
+  is to exercise it. A counter that keeps counting down for 2^31 runs, which would wrap in IKEMEN GO's int32 and is
+  not written so here: no character runs a block that often.
