@@ -29,13 +29,34 @@ type vgSpriteOut struct {
 	BinLen    int       `json:"bin_len"`
 }
 
-// vgPalTableOut is what a draw needs besides the palettes themselves (palettes.json, each as long as the character's
-// file makes it): the group and number each palette is known by (PaletteList.PalTable; RemapPal and the palette
-// number go through it), the list's palette map as loading leaves it (an SFF v1 character with a palette file but no
-// pal1 draws palette 0 as the first file's: Char.loadPalettes), the SFF v2 palettes that are another one's data
-// (RemapPal remaps them together), which palette numbers the character has, and the SFF's version (at a match's
-// start, v1 remaps 1,1 to the chosen palette with sprites 0,0's and 9000,0's palettes: system.go 2528).
-type vgPalTableOut struct {
+// Assets is what IKEMEN GO's readers decode of a character's sprites, with the palettes a match draws them with: what
+// the baker takes (compiler/assets, compiler/backend-godot). Written for vibugen.
+type Assets struct {
+	Sprites  []AssetSprite // in group, then number, order
+	Palettes [][]uint32    // the palette list a match draws from, each as long as the character's file makes it
+	PaletteTable
+}
+
+// AssetSprite is one sprite as decoded.
+type AssetSprite struct {
+	Group, Number uint16
+	Size          [2]uint16
+	Axis          [2]int16
+	Palette       int    // its palette, an index into Assets.Palettes through the map (Sprite.palidx)
+	Depth         int32  // bits a pixel of Pix: 8 is palette indices, more is true colour
+	Pix           []byte // shared with the sprite it is linked to, if it is
+	// it draws with a palette of its own, not the list's (Sprite.GetPal's first branch); in the cut's readers only a
+	// true-colour sprite does
+	OwnPalette bool
+}
+
+// PaletteTable is what a draw needs besides the palettes themselves: the group and number each palette is known by
+// (PaletteList.PalTable; RemapPal and the palette number go through it), the list's palette map as loading leaves
+// it (an SFF v1 character with a palette file but no pal1 draws palette 0 as the first file's: Char.loadPalettes),
+// the SFF v2 palettes that are another one's data (RemapPal remaps them together), which palette numbers the
+// character has, and the SFF's version (at a match's start, v1 remaps 1,1 to the chosen palette with sprites 0,0's
+// and 9000,0's palettes: system.go 2528).
+type PaletteTable struct {
 	Table      [][3]int      `json:"table"` // group, number, palette
 	Map        []int         `json:"map"`
 	Duplicates map[int][]int `json:"duplicates"`
@@ -179,10 +200,8 @@ func vgAssets(def, dir string, e *vgEngine) {
 	}
 }
 
-func vgWriteAssets(def, dir string, commonAir []string, lang string, paletteMax int) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
+// vgSprites decodes the character's sprites and palettes (vgPalettes), from the engine's folder.
+func vgSprites(def, lang string, paletteMax int) (*Sff, *Assets, error) {
 	files := vgFiles(def, lang)
 	var sff *Sff
 	if name := files["sprite"]; name != "" {
@@ -192,11 +211,52 @@ func vgWriteAssets(def, dir string, commonAir []string, lang string, paletteMax 
 			return e
 		})
 		if err != nil {
-			return fmt.Errorf("sff: %w", err)
+			return nil, nil, fmt.Errorf("sff: %w", err)
 		}
 	}
 	if sff == nil {
 		sff = newSff()
+	}
+	var keys [][2]uint16
+	for k := range sff.sprites {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(a, b int) bool {
+		if keys[a][0] != keys[b][0] {
+			return keys[a][0] < keys[b][0]
+		}
+		return keys[a][1] < keys[b][1]
+	})
+	a := &Assets{}
+	for _, k := range keys {
+		s := sff.sprites[k]
+		a.Sprites = append(a.Sprites, AssetSprite{Group: s.Group, Number: s.Number, Size: s.Size, Axis: s.Offset,
+			Palette: s.palidx, Depth: s.vgDepth, Pix: s.vgPix, OwnPalette: len(s.Pal) > 0})
+	}
+	pl, exists := vgPalettes(def, lang, sff, paletteMax)
+	a.Palettes = pl.palettes
+	a.PaletteTable = PaletteTable{Map: pl.GetPalMap(), Duplicates: pl.duplicatePals, Exists: exists,
+		SffVersion: sff.header.Version[0]}
+	for k, v := range pl.PalTable {
+		a.Table = append(a.Table, [3]int{int(k[0]), int(k[1]), v})
+	}
+	sort.Slice(a.Table, func(i, j int) bool {
+		if a.Table[i][0] != a.Table[j][0] {
+			return a.Table[i][0] < a.Table[j][0]
+		}
+		return a.Table[i][1] < a.Table[j][1]
+	})
+	return sff, a, nil
+}
+
+func vgWriteAssets(def, dir string, commonAir []string, lang string, paletteMax int) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	files := vgFiles(def, lang)
+	sff, a, err := vgSprites(def, lang, paletteMax)
+	if err != nil {
+		return err
 	}
 	if name := files["anim"]; name != "" || len(commonAir) > 0 {
 		at := NewAnimationTable()
@@ -240,23 +300,12 @@ func vgWriteAssets(def, dir string, commonAir []string, lang string, paletteMax 
 			return err
 		}
 	}
-	var keys [][2]uint16
-	for k := range sff.sprites {
-		keys = append(keys, k)
-	}
-	sort.Slice(keys, func(a, b int) bool {
-		if keys[a][0] != keys[b][0] {
-			return keys[a][0] < keys[b][0]
-		}
-		return keys[a][1] < keys[b][1]
-	})
 	var bin []byte
 	var sprites []vgSpriteOut
-	for _, k := range keys {
-		s := sff.sprites[k]
-		sprites = append(sprites, vgSpriteOut{Group: s.Group, Number: s.Number, Size: s.Size, Axis: s.Offset,
-			PalIdx: s.palidx, Depth: s.vgDepth, BinOffset: len(bin), BinLen: len(s.vgPix)})
-		bin = append(bin, s.vgPix...)
+	for _, s := range a.Sprites {
+		sprites = append(sprites, vgSpriteOut{Group: s.Group, Number: s.Number, Size: s.Size, Axis: s.Axis,
+			PalIdx: s.Palette, Depth: s.Depth, BinOffset: len(bin), BinLen: len(s.Pix)})
+		bin = append(bin, s.Pix...)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "sprites.bin"), bin, 0o644); err != nil {
 		return err
@@ -264,21 +313,10 @@ func vgWriteAssets(def, dir string, commonAir []string, lang string, paletteMax 
 	if err := vgWriteJSON(filepath.Join(dir, "sprites.json"), sprites); err != nil {
 		return err
 	}
-	pl, exists := vgPalettes(def, lang, sff, paletteMax)
-	if err := vgWriteJSON(filepath.Join(dir, "palettes.json"), pl.palettes); err != nil {
+	if err := vgWriteJSON(filepath.Join(dir, "palettes.json"), a.Palettes); err != nil {
 		return err
 	}
-	pt := vgPalTableOut{Map: pl.GetPalMap(), Duplicates: pl.duplicatePals, Exists: exists, SffVersion: sff.header.Version[0]}
-	for k, v := range pl.PalTable {
-		pt.Table = append(pt.Table, [3]int{int(k[0]), int(k[1]), v})
-	}
-	sort.Slice(pt.Table, func(a, b int) bool {
-		if pt.Table[a][0] != pt.Table[b][0] {
-			return pt.Table[a][0] < pt.Table[b][0]
-		}
-		return pt.Table[a][1] < pt.Table[b][1]
-	})
-	if err := vgWriteJSON(filepath.Join(dir, "palette_table.json"), pt); err != nil {
+	if err := vgWriteJSON(filepath.Join(dir, "palette_table.json"), a.PaletteTable); err != nil {
 		return err
 	}
 	if name := files["sound"]; name != "" {

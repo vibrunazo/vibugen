@@ -137,6 +137,18 @@ func (r *Result) IRMutate(w io.Writer) (missed int, err error) {
 // reads them.
 func WriteAssets(def, dir string, eng *Engine) { vgAssets(def, dir, eng.e) }
 
+// DecodeAssets decodes the character's sprites, and the palettes a match draws them with, as the engine reads them
+// from its folder. Unlike Compile it keeps no state, so a process may call it for any number of characters.
+func DecodeAssets(def string, eng *Engine) (*Assets, error) {
+	cdef, restore, err := vgEnter(def, eng.e)
+	defer restore()
+	if err != nil {
+		return nil, err
+	}
+	_, a, err := vgSprites(cdef, eng.e.Language, eng.e.PaletteMax)
+	return a, err
+}
+
 // WriteOpcodeUse writes the opcodes the lifter met, with how many times.
 func WriteOpcodeUse(w io.Writer) {
 	var names []string
