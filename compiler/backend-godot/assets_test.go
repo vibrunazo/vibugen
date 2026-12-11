@@ -11,6 +11,12 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"image"
+	"image/png"
+
+	"vibugen/compiler/cns"
+	"vibugen/compiler/ir"
 )
 
 // TestUIDText: vibugen's uid text for 300 path-hashed ids and the edge ids is Godot's own (ResourceUID.id_to_text), and
@@ -87,7 +93,7 @@ func resFile(res string) string { return strings.TrimPrefix(res, "res://") }
 // importCheck writes files into a project the editor never scanned, imports it (kit.py import), and gives what differs
 // from what was written outside .godot, then what a run reads back: each texture's image against want (its format and
 // bytes, the hidden colours included) and each path's uid against the one vibugen gives it.
-func importCheck(t *testing.T, files, want map[string][]byte) (changed, read []string) {
+func importCheck(t *testing.T, files, want map[string][]byte, sets ...spriteSetWant) (changed, read []string) {
 	t.Helper()
 	needGodot(t)
 	dir := t.TempDir()
@@ -141,6 +147,10 @@ func importCheck(t *testing.T, files, want map[string][]byte) (changed, read []s
 	for _, p := range paths {
 		fmt.Fprintf(&s, "\t[%q, %d, %q],\n", p, resUID(p), hex.EncodeToString(want[p]))
 	}
+	s.WriteString("]\n\nconst SETS := [\n")
+	for _, w := range sets {
+		fmt.Fprintf(&s, "\t[%q, [%s], %d],\n", w.path, quoteAll(w.textures), w.sprites)
+	}
 	s.WriteString(`]
 
 
@@ -163,6 +173,16 @@ func _initialize() -> void:
 			print("read: ", w[0], " uid ", ResourceLoader.get_resource_uid(w[0]), ", not ", w[1])
 		elif not ResourceUID.has_id(w[1]) or ResourceUID.get_id_path(w[1]) != w[0]:
 			print("read: ", w[0], " uid ", w[1], " does not lead back to it")
+	for s: Array in SETS:
+		var set: Resource = load(s[0])
+		var texs: Array = []
+		for a: Texture2D in set.atlases:
+			texs.append(a.resource_path)
+		texs.append(set.palette_bank.resource_path if set.palette_bank != null else "")
+		if set.get_script().resource_path != "res://vibugen_runtime/rendering/sprite_set.gd":
+			print("read: ", s[0], " script ", set.get_script().resource_path)
+		elif texs != s[1] or set.groups.size() != s[2]:
+			print("read: ", s[0], " textures ", texs, ", ", set.groups.size(), " sprites")
 	print("readback done")
 	quit()
 `)
@@ -222,5 +242,139 @@ func TestTextureImport(t *testing.T) {
 				t.Errorf("the readback did not see it")
 			}
 		})
+	}
+}
+
+// spriteSetWant is what a sprite set the baker wrote must load as: its textures' paths (the atlases, then the bank)
+// and its sprite count.
+type spriteSetWant struct {
+	path     string
+	textures []string
+	sprites  int
+}
+
+func quoteAll(v []string) string {
+	q := make([]string, len(v))
+	for i, x := range v {
+		q[i] = fmt.Sprintf("%q", x)
+	}
+	return strings.Join(q, ", ")
+}
+
+// TestTresStrings: a text written by tresLit into a resource and by textLit into a script reads as the same string
+// in Godot: quotes, backslashes, control characters, characters beyond ASCII and bytes that are not UTF-8.
+func TestTresStrings(t *testing.T) {
+	needGodot(t)
+	texts := []ir.Text{ir.Text("plain"), ir.Text("a\"b\\c"), ir.Text("tab\tnl\x01\x7f"), ir.Text("caf\xc3\xa9 \xe6\x97\xa5"),
+		ir.Text("sj\x82\xa0\x93\xfa"), ir.Text("\xff\x80"), ir.Text("")}
+	var gd, tres strings.Builder
+	gd.WriteString("extends RefCounted\n\nconst TEXTS := [\n")
+	tres.WriteString("[gd_resource type=\"Resource\" format=3]\n\n[ext_resource type=\"Script\" path=\"res://holder.gd\" id=\"1\"]\n\n[resource]\nscript = ExtResource(\"1\")\nrows = [")
+	for i, x := range texts {
+		gd.WriteString("\t" + textLit(x) + ",\n")
+		if i > 0 {
+			tres.WriteString(", ")
+		}
+		tres.WriteString(tresLit(x))
+	}
+	gd.WriteString("]\n")
+	tres.WriteString("]\n")
+	dir, tag := kitProject(t, `extends SceneTree
+
+
+func _initialize() -> void:
+	var want: Array = load("res://texts.gd").TEXTS
+	var got: Array = load("res://texts.tres").rows
+	var bad := 0
+	for i in want.size():
+		if got[i] != want[i]:
+			bad += 1
+			print("differs: ", i, " ", want[i].to_utf8_buffer(), " ", got[i].to_utf8_buffer())
+	print("texts: ", want.size(), ", ", got.size(), " read; differing: ", bad)
+	quit(1 if bad > 0 or got.size() != want.size() else 0)
+`)
+	writeFile(t, filepath.Join(dir, "texts.gd"), []byte(gd.String()))
+	writeFile(t, filepath.Join(dir, "texts.tres"), []byte(tres.String()))
+	writeFile(t, filepath.Join(dir, "holder.gd"), []byte("extends Resource\n\n@export var rows: Array = []\n"))
+	out, code := runGodot(t, dir, "probe.gd", 60*time.Second, tag)
+	if code != 0 || !strings.Contains(out, fmt.Sprintf("texts: %d, %d read; differing: 0", len(texts), len(texts))) {
+		t.Fatalf("exit %d:\n%s", code, tail(out, 20))
+	}
+}
+
+// TestBakeImport: vggold and Bola, baked into one project with the runtime, imported from no .godot: nothing written
+// is rewritten (Godot adds a .gd.uid beside each script), every atlas and bank reads back as the bytes the PNG holds,
+// each under its path's uid (two characters, no uid shared), and each sprite set loads with its textures.
+func TestBakeImport(t *testing.T) {
+	needGodot(t)
+	eng := testEngine(t)
+	files := map[string][]byte{"project.godot": []byte("config_version=5\n")}
+	want := map[string][]byte{}
+	var sets []spriteSetWant
+	for _, def := range []string{filepath.Join("..", "..", "tests", "synthetic-fixtures", "vggold", "vggold.def"),
+		filepath.Join("..", "..", "chars", "bola-v1.1", "bola.def")} {
+		name := strings.TrimSuffix(filepath.Base(def), ".def")
+		a, err := cns.DecodeAssets(def, eng)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := EmitAssets(a, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		set := spriteSetWant{path: "res://chars/" + name + "/data/sprites.tres", sprites: len(a.Sprites)}
+		for p, b := range out.Files {
+			files[p] = b
+			if !strings.HasSuffix(p, ".png") {
+				continue
+			}
+			im, err := png.Decode(bytes.NewReader(b))
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch im := im.(type) {
+			case *image.Gray:
+				want["res://"+p] = im.Pix
+			case *image.NRGBA:
+				want["res://"+p] = im.Pix
+			default:
+				t.Fatalf("%s: a %T", p, im)
+			}
+		}
+		for i := range out.Atlases {
+			set.textures = append(set.textures, fmt.Sprintf("res://chars/%s/assets/sprites/atlas_%d.png", name, i))
+		}
+		sets = append(sets, spriteSetWant{set.path, append(set.textures, "res://chars/"+name+"/assets/palette_bank.png"), set.sprites})
+	}
+	rt := t.TempDir()
+	if _, err := CopyRuntime(runtimeSrc, rt); err != nil {
+		t.Fatal(err)
+	}
+	filepath.WalkDir(rt, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			b, _ := os.ReadFile(p)
+			files["vibugen_runtime/"+filepath.ToSlash(strings.TrimPrefix(p, rt+string(filepath.Separator)))] = b
+		}
+		return nil
+	})
+	uids := map[int64]string{}
+	for p := range want {
+		if o, ok := uids[resUID(p)]; ok {
+			t.Errorf("%s and %s share a uid", p, o)
+		}
+		uids[resUID(p)] = p
+	}
+	changed, read := importCheck(t, files, want, sets...)
+	added := 0
+	for _, c := range changed {
+		if strings.HasPrefix(c, "added ") && strings.HasSuffix(c, ".gd.uid") {
+			added++
+			continue
+		}
+		t.Errorf("the import changed what was written: %s", c)
+	}
+	t.Logf("%d textures read back, %d sprite sets loaded; the import added %d .gd.uid files", len(want), len(sets), added)
+	for _, r := range read {
+		t.Errorf("read back: %s", r)
 	}
 }

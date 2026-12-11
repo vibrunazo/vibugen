@@ -152,7 +152,7 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 	if err != nil {
 		return out, err
 	}
-	out.Files["chars/"+name+"/commands.gd"] = cmds
+	out.Files["chars/"+name+"/data/commands.tres"] = cmds
 	if ch.Constants != nil {
 		text, err := constantsFile(name, ch.Constants)
 		if err != nil {

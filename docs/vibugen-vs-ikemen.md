@@ -82,6 +82,25 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   passes silently and a call on null crashes the process [run, the same exports; read: the kit's README]. The stop by
   name must never rely on a script error. What a game should do at a branch not ported is not decided.
 
+## Sprites in atlases
+
+- **IKEMEN GO** gives each sprite a texture of its own: an indexed sprite's indices sampled nearest, clamped at its
+  edges (`Sprite.SetPxl`, image.go 875: no filter; `Texture_GL33.SetData`, render_gl33.go 283-308: `NEAREST`,
+  `CLAMP_TO_EDGE`).
+- **vibugen** packs a character's indexed sprites into atlases of at most 2048 texels a side, each sprite inside a
+  1-texel gutter that repeats its edge, and stores sprites with the same pixels once (`compiler/assets`, `Pack`).
+- **Why the samples are the same** [read]: a draw interpolates the texture coordinates across the sprite's quad, so a
+  fragment samples inside the sprite's rectangle; on its far edges (a coordinate of exactly x + width, which nearest
+  sampling takes to the next texel); or, by rounding, just outside. That is one texel at most, which the gutter holds
+  as the edge, as clamping would. Scaling and rotating the quad keep the coordinates inside it, so they change none of
+  this. What would read further than the gutter: mipmaps (off: the emitted `.import` files), filtering an index (never:
+  the shader is to sample indices nearest), or a shader that moves coordinates (IKEMEN GO's sprite shader samples where
+  it is drawn). Bilinear filtering of a true-colour sprite reads half a texel around it, inside a gutter too, when
+  those are baked.
+- **Checked** [run]: every sprite's pixels and gutter against IKEMEN GO's decode, on 21 committed characters
+  (`TestBakeRoundTrip`) and 91 local ones (`TestBakeBenchmarkChars`), 0 differ. What a draw samples is checked by the
+  golden image, not yet.
+
 ## Command keys beyond MUGEN's
 
 - **IKEMEN GO** reads, in a command, L, R and their diagonals (left and right on the pad, whatever the facing), N (no

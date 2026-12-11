@@ -31,7 +31,7 @@ static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm:
 	for e_line in ticks[seed_tick]["E"]:
 		world.add_player(seed_player(e_line, ticks[seed_tick]["W"], data))
 	if not inputs.is_empty():
-		data.commands = load("res://chars/%s/commands.gd" % char_name).COMMANDS
+		data.commands = load("res://chars/%s/data/commands.tres" % char_name).commands
 		for e in world.players:
 			e.commands = CommandList.new(InputBuffer.new())
 			e.commands.add_rows(data.commands)

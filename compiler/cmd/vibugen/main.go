@@ -78,7 +78,7 @@ func main() {
 	if *textPath != "" {
 		write(*textPath, []byte(r.Listing()))
 	}
-	if *godotDir != "" && !writeGodot(def, *engineDir, *godotDir, *runtimeDir, r.IR) {
+	if *godotDir != "" && !writeGodot(def, eng, *engineDir, *godotDir, *runtimeDir, r.IR) {
 		os.Exit(1)
 	}
 	if *assetDir != "" {
@@ -125,7 +125,7 @@ func main() {
 
 // writeGodot writes the character's states as GDScript under the project's chars/<name>/, and copies the runtime
 // into it when runtime names one. Source files are named relative to the character's folder.
-func writeGodot(def, engineDir, project, runtime string, irJSON []byte) bool {
+func writeGodot(def string, eng *cns.Engine, engineDir, project, runtime string, irJSON []byte) bool {
 	fail := func(err error) bool {
 		fmt.Fprintln(os.Stderr, "godot:", err)
 		return false
@@ -158,6 +158,20 @@ func writeGodot(def, engineDir, project, runtime string, irJSON []byte) bool {
 	if err != nil {
 		return fail(err)
 	}
+	a, err := cns.DecodeAssets(def, eng)
+	if err != nil {
+		return fail(err)
+	}
+	baked, err := godot.EmitAssets(a, name)
+	if err != nil {
+		return fail(err)
+	}
+	for p, b := range baked.Files {
+		out.Files[p] = b
+	}
+	for what, n := range baked.Stops {
+		fmt.Fprintf(os.Stderr, "godot: not baked, a stop when drawn: %d %s\n", n, what)
+	}
 	var paths []string
 	for p := range out.Files {
 		paths = append(paths, p)
@@ -172,8 +186,8 @@ func writeGodot(def, engineDir, project, runtime string, irJSON []byte) bool {
 			return fail(err)
 		}
 	}
-	fmt.Printf("godot: %d files, %d controllers in the plain form, %d in the fallback form\n", len(paths), out.Plain,
-		out.Fallback)
+	fmt.Printf("godot: %d files, %d controllers in the plain form, %d in the fallback form; %d sprites in %d atlases, %d palettes\n",
+		len(paths), out.Plain, out.Fallback, len(a.Sprites), len(baked.Atlases), len(a.Palettes))
 	if runtime != "" {
 		files, err := godot.CopyRuntime(runtime, filepath.Join(project, "vibugen_runtime"))
 		if err != nil {

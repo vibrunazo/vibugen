@@ -36,7 +36,7 @@ func input_update(held: int, fb_flip: bool) -> void:
 	buffer.update_input_time(v[0], v[1], v[2], v[3], (held >> HELD_BUTTONS_SHIFT) & 0x3ff)
 
 
-# Adds a character's commands from its command data (chars/<name>/commands.gd, which the backend writes), in order:
+# Adds a character's commands from its command data (chars/<name>/data/commands.tres, which the backend writes), in order:
 # each row [name, time, steptime, buffer.time, the order Step reads its steps in, its steps], each step [">", "|", its
 # keys], and each key [key, "/", "~", "$", charge].
 func add_rows(rows: Array) -> void:

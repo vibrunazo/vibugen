@@ -18,7 +18,8 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `vibugen_runtime/controllers/state_def.gd` | What a Statedef's parameters do when its state is entered |
 | `vibugen_runtime/vm/exp.gd`, `block.gd`, `controllers.gd` | IKEMEN GO's bytecode interpreter, ported: an expression's run, a state's blocks, and the controllers it runs so far, on the bytes IKEMEN GO's compiler emitted (plan 4.1's second check, and the benchmark's third arm) |
 | `vibugen_runtime/input/input_buffer.gd`, `input_reader.gd` | A character's input buffer: how long each key has been held or not, what a command step's key reads from that, and SOCD resolution |
-| `vibugen_runtime/input/command.gd`, `command_key.gd`, `command_list.gd` | A compiled command, its keys and its progress through its steps, and a character's commands with their input update, read from the data the backend writes (`chars/<name>/commands.gd`) |
+| `vibugen_runtime/input/command.gd`, `command_key.gd`, `command_list.gd`, `command_set.gd` | A compiled command, its keys and its progress through its steps, and a character's commands with their input update, read from the resource the backend writes (`chars/<name>/data/commands.tres`, `input/command_set.gd`) |
+| `vibugen_runtime/rendering/sprite_set.gd` | A character's sprites and the palettes a match draws them with, as the baker writes them (`chars/<name>/data/sprites.tres`, beside the index atlases and the palette bank in `chars/<name>/assets/`, each with the `.import` file vibugen writes) |
 | `vibugen_runtime/vm/opcodes.gd` | IKEMEN GO's opcode values and parameter ids, generated from the cut compiler's tables (`compiler/backend-godot`, `VMTables`) |
 | `vibugen_runtime/vm/char_vm.gd` | A character's compiled bytes (`chars/<name>/bytecode.json`) read into the same registry the generated states give |
 | `vibugen_runtime/LICENCE-IKEMEN-GO.txt` | The notice the runtime carries into every game built with it |

@@ -1,6 +1,6 @@
 # A compiled character, as the runtime reads it: its states, by number, from the generated registry
 # (chars/<name>/states/index.gd), its constants (chars/<name>/constants.gd) and its commands
-# (chars/<name>/commands.gd). Written for vibugen.
+# (chars/<name>/data/commands.tres). Written for vibugen.
 class_name VibugenCharData
 extends RefCounted
 

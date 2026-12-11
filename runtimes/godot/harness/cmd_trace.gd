@@ -25,7 +25,7 @@ func _initialize() -> void:
 	var consts = load("res://chars/%s/constants.gd" % args[1])
 	var data := CharData.new(args[1], {}, consts.VALUES, consts.LOCALCOORD)
 	data.table = consts.TABLE
-	data.commands = load("res://chars/%s/commands.gd" % args[1]).COMMANDS
+	data.commands = load("res://chars/%s/data/commands.tres" % args[1]).commands
 	var order: Array = ticks.keys()
 	order.sort()
 	var world := World.new()

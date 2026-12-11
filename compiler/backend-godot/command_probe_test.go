@@ -78,7 +78,7 @@ func TestCommandProbe(t *testing.T) {
 			opts := []string{"inputs=" + inputs}
 			if form == "interpreter" {
 				files = map[string][]byte{"chars/vgcmd/constants.gd": out.Files["chars/vgcmd/constants.gd"],
-					"chars/vgcmd/commands.gd": out.Files["chars/vgcmd/commands.gd"], "chars/vgcmd/bytecode.json": bc}
+					"chars/vgcmd/data/commands.tres": out.Files["chars/vgcmd/data/commands.tres"], "chars/vgcmd/bytecode.json": bc}
 				opts = append(opts, "vm")
 			}
 			got, log, scriptError := runTrace(t, project(t, files), p30Trace, "vgcmd", p30Seed, p30Last, opts...)
@@ -211,7 +211,7 @@ func TestBlankCommandProbe(t *testing.T) {
 	}
 	out, _ := Emit(ch, "ord", Options{}) // refuses states it cannot write yet; the data and constants are written
 	files := map[string][]byte{}
-	for _, p := range []string{"chars/ord/commands.gd", "chars/ord/constants.gd"} {
+	for _, p := range []string{"chars/ord/data/commands.tres", "chars/ord/constants.gd"} {
 		if out.Files[p] == nil {
 			t.Fatalf("Emit wrote no %s", p)
 		}

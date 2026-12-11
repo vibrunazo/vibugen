@@ -114,12 +114,21 @@ func intLit(i int64) string { return strconv.FormatInt(i, 10) }
 // textLit is a GDScript string literal of a text's bytes: UTF-8 as it is, with quotes, backslashes and control
 // characters escaped, and a byte that is not part of UTF-8 as the code point of its value (\u00XX), so a name the
 // generated code reads and the name the data holds are written the same way.
-func textLit(t ir.Text) string {
+func textLit(t ir.Text) string { return quoted(t, false) }
+
+// tresLit is the same string in a Godot text resource (.tres), whose reader takes \u00XX above \u007f as a byte of
+// UTF-8, not as a code point (Godot 4.7.2 reads "\u00e9" as U+FFFD): there a byte that is not part of UTF-8 is written
+// as the code point of its value itself, so the resource holds the string textLit's literal makes.
+func tresLit(t ir.Text) string { return quoted(t, true) }
+
+func quoted(t ir.Text, tres bool) string {
 	var b strings.Builder
 	b.WriteByte('"')
 	for i := 0; i < len(t); {
 		r, size := utf8.DecodeRune(t[i:])
 		switch {
+		case r == utf8.RuneError && size <= 1 && tres:
+			b.WriteRune(rune(t[i]))
 		case r == utf8.RuneError && size <= 1:
 			fmt.Fprintf(&b, "\\u%04x", t[i])
 		case r == '"' || r == '\\':

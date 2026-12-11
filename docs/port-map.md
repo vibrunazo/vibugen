@@ -86,7 +86,7 @@ differs on 844,982 and `cos` on 845,048, the others on none (`docs/vibugen-vs-ik
 | `core/world.gd` | `command_update` | `CharList.commandUpdate`, for the players: the input update, then Step. A pause, the automatic turn, the buffers' reset after the round (inputWait) and buffering through a hitpause stop the run; the AI and helpers' own commands are not ported | char.go 13236-13319 | probe 15 (`TestBlankCommandProbe`): ord's recovery on a+b and the configuration's blank recovery and menu, alone through `command_update`, ticks 0 to 119, 720 values, 0 differ; probe 30 (`TestCommandProbe`): ticks 141 to 1199 of both players, 21,180 `E` fields and 52,950 `V` values in each of the three forms, 0 differ; planted: without `Step`, 189 differ. **Unchecked** (sweep): a disabled player's skip, and the stops (a pause, the automatic turn, the buffers' reset after the round, buffering through a hitpause), which no fixture reaches |
 | `core/entity.gd` | `update_fb_flip` | `Char.updateFBFlip`, by the facing; `input.fbflipenemydistance` at 0 or more stops the run | char.go 6508-6531 | probe 30 (`TestCommandProbe`): ticks 141 to 1199 of both players, 21,180 `E` fields and 52,950 `V` values in each of the three forms, 0 differ: P2 faces left; planted: the swap ignored, 64 differ. **Unchecked** (sweep): the stop for `input.fbflipenemydistance` at 0 or more, which no configuration here sets |
 | `core/entity.gd` | `command`; `vm/exp.gd`'s `OC_command` case | `Char.command` and `BytecodeExp.run`'s `OC_command`, in the entity's own state: false with no commands (IKEMEN GO's `c.cmd == nil`); a redirect, and another player's state, stop the run; the AI's cheat is not ported | char.go 5343-5376; bytecode.go 2194-2213 | the four-way check (`TestExprsFourWay`): the expressions with `command`, on scenarios whose characters have no commands, as IKEMEN GO's driver's (`newChar`); probe 30 (`TestCommandProbe`): ticks 141 to 1199 of both players, 21,180 `E` fields and 52,950 `V` values in each of the three forms, 0 differ. **Unchecked** (sweep): the stops for a redirect and for another player's state, and the `keyctrl` test (every entity is a player's) |
-| `input/command_list.gd` | `add_rows`, `command_of` | none: a character's command data (`chars/<name>/commands.gd`), which the backend writes, read into commands | | the harness, `cmd`: the cases' commands are given as such rows; probe 30 (`TestCommandProbe`): ticks 141 to 1199 of both players, 21,180 `E` fields and 52,950 `V` values in each of the three forms, 0 differ, from the backend's data |
+| `input/command_list.gd` | `add_rows`, `command_of` | none: a character's command data (`chars/<name>/data/commands.tres`, `input/command_set.gd`), which the backend writes, read into commands | | the harness, `cmd`: the cases' commands are given as such rows; probe 30 (`TestCommandProbe`): ticks 141 to 1199 of both players, 21,180 `E` fields and 52,950 `V` values in each of the three forms, 0 differ, from the backend's data |
 | `input/input_reader.gd` | `reset`, `socd_resolution`, `_resolve` | `InputReader.Reset`, `.SocdResolution` (its `resolveUD` and `resolveBF`, one function here) | input.go 436-438; 497-631 | the harness, `cmd`: 20,000 cases, 0 differ, each with one SOCD method: 0 in 12,117, and 1 to 4 in about 2,000 each. Planted (`harness/cmd_plants.py`): methods 1 and 3 swapped, 643 cases fail |
 | `input/input_buffer.gd` | `reset` | `InputBuffer.Reset` | input.go 687-693 | the harness, `cmd`: 20,000 cases, 0 differ: 1,629 have a tick with no input, which resets the buffer |
 | `input/input_buffer.gd` | `update_input_time`, `_advance` | `InputBuffer.updateInputTime`, without L and R (they are B and F by the facing, and only keys the scope refuses read them) | input.go 696-759 | the harness, `cmd`: 20,000 cases, 0 differ: every counter and its previous value are compared after every tick. **Equivalent** (sweep), read: the previous values' defaults, which the first update sets before anything reads them |
@@ -106,6 +106,26 @@ is written by `compiler/backend-godot` (`VMTables`) from the cut compiler's own 
 equal to them. Each of its 981 names occurs in `bytecode.go` as IKEMEN GO spells it, case included; that was checked
 once, by search, when the table was made. `vm/char_vm.gd`, which reads a character's compiled bytes into the
 registry, is vibugen's own.
+
+## Sprites and palettes
+
+Nothing of IKEMEN GO's sprite and palette decoding is ported: the baker (`compiler/assets`,
+`compiler/backend-godot/assets.go`) reads a character through IKEMEN GO's own readers in the cut, `loadSff` and its
+sprite readers, and `Char.loadPalettes` with `readActPalette`, its palette textures patched out (`cut/patch.py`).
+What `Char.load` sets up for `loadPalettes` is set up by hand (`compiler/cns/vg_assets.go`, `vgPalettes`: the .def's
+palette files and `[Palette Keymap]`, the list copied from the SFF's; char.go 3163-3172, 3863-3901, 4271-4285) and is
+checked only through the palettes it leads to. `TestBakeRoundTrip` compares what the baker writes with the cut's
+`-assets` decode on 21 committed characters (20 synthetic, SFF v2; Bola, SFF v1 with 12 `.act` files), and
+`TestBakeBenchmarkChars` on the local benchmark characters (91 baked, 0 differ). Branches of `loadPalettes` no
+committed character reaches, so **unchecked**: an SFF v2 character's `.act` files (over a palette of the SFF's, or
+after them), an SFF v1 character whose first palette file is not `pal1` (palette 0 remapped to it), a palette file
+named but missing, and the keymap. `rendering/sprite_set.gd` holds what the baker writes and ports nothing.
+
+**Not baked yet, a stop by name when drawn:** true-colour sprites (SFF v2 PNG of 24 or 32 bits, `Sprite.coldepth` above
+8, which IKEMEN GO draws with no palette and, by default, bilinear filtering: `RGBSpriteBilinearFilter`). The sprite set
+records them as `KIND_TRUE_COLOUR`; the draw, not written yet, is to stop on one by name. No local benchmark character
+has one (99,124 sprites). An indexed sprite with a palette of its own (`Sprite.GetPal`'s first branch) is recorded and
+stopped on the same way; in the cut's readers only a true-colour sprite has one.
 
 ## What no test catches yet
 
