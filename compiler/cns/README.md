@@ -25,6 +25,29 @@ The package is `vibugen/compiler/cns`, a library; the program around it is `comp
 compiler keeps global state, so a process compiles one character: a second `Compile` is refused, and the program (and
 the tests, which run the test binary again for each character) compiles one character per run.
 
+## Loop variables: go 1.20's semantics
+
+`compiler/go.mod` says go 1.20, as IKEMEN GO's own does, so that IKEMEN GO's files keep the meaning they have in
+the engine: a `for` loop's variable is one variable for every iteration, not a new one in each (go 1.22's change).
+The same holds for vibugen's own code in this module (`vg_*.go`, and `backend-godot`, `fixtures`, `ir` and `cmd`),
+whose author may expect the newer meaning: `fixtures/art.go` gave every palette the last one's colours that way,
+found by probe 31. `cut/gen` and `cut/shake` are modules of their own at go 1.27.
+
+What changes meaning is listed by the compiler, from `compiler/`:
+
+    CGO_ENABLED=0 GOEXPERIMENT=arenas,loopvar go test -count=1 -run '^$' -gcflags=-d=loopvar=2 ./...
+
+Its label "stack-allocated" or "heap-allocated" does not say whether a loop's results change: a closure kept past
+its iteration, closures kept in a local slice, and a `defer` each give different results under the two meanings and
+are each listed as "stack-allocated" (a five-loop test, run with go 1.27.4). Each listed loop of vibugen's is read
+instead. On 2026-12-11 the listing had 215 lines: 202 in IKEMEN GO's files, left as they are, and 13 variables in 12
+loops of vibugen's (3 in its code: `backend-godot/godot.go`'s velocity loop, `backend-godot/exprs.go`'s expression
+loop, `vg_irmutate.go`'s step loop; 9 in its tests). In none does anything use the variable after its iteration:
+their closures run inside it (the continuation-passing lowering calls each one before it returns, `try` runs its
+`apply` and `undo` at once, and `t.Run` without `t.Parallel` returns when its function does), and none takes the
+variable's address, defers or starts a goroutine. So none depends on the old meaning and none was changed.
+`oracle/driver` (go 1.21) lists one loop, `replay/main.go`'s line counter, which only its iteration uses.
+
 ## Cut it again
 
 Never edit IKEMEN GO's files here by hand. Change `cut/patch.py` or `vg_*.go` and cut again:
