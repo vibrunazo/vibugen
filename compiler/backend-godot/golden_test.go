@@ -18,7 +18,8 @@ import (
 // elements, and 150, the first tick of the second.
 const goldenTicks = "145,150,155,165,175,185,195,205,215,225,235"
 
-// TestGoldenImage: probe 32's golden image. vggold's sprites and palettes are baked (EmitAssets), each tick of the
+// TestGoldenImage: probe 32's golden image. The prediction (p32-predict.py) is compared with IKEMEN GO's committed
+// shots first, and must hold within the tolerance. Then vggold's sprites and palettes are baked (EmitAssets), each tick of the
 // committed stock trace is drawn by harness/golden.gd with the runtime's blending and shaders from the prediction's
 // draw list (p32-predict.py), captured through the kit at 1280x720, and compared with IKEMEN GO's committed shots in
 // the fight area (p32-check.py): under the Compatibility renderer, against the page's tolerance (0 for the fill and
@@ -43,6 +44,11 @@ func TestGoldenImage(t *testing.T) {
 	if out, err := exec.Command(python(t), filepath.Join(probes, "p32-predict.py"), assets,
 		filepath.Join(probes, "p32", "p32.trace"), goldenTicks, pred).CombinedOutput(); err != nil {
 		t.Fatalf("p32-predict.py: %v\n%s", err, out)
+	}
+	// the prediction against IKEMEN GO's shots: what was read of IKEMEN GO, placement and blending, still holds
+	if out, err := exec.Command(python(t), filepath.Join(probes, "p32-check.py"), pred, "predict-{N}.png",
+		filepath.Join(probes, "p32"), "gold-{N}.png", pred, goldenTicks).CombinedOutput(); err != nil {
+		t.Fatalf("the prediction against IKEMEN GO's shots: %v\n%s", err, out)
 	}
 	kit := filepath.Join("..", "..", "runtimes", "godot", "addons", "godot_kit")
 	for _, renderer := range []string{"gl_compatibility", "forward_plus"} {

@@ -14,7 +14,8 @@
 #   oracle/run.sh's screenshot pairing, with a stand-in engine (tests/run-sh-shots.sh);
 #   fresh headless runs of probes 15 and 30, whose slices must equal the stored ones (and probe 30's read the expected
 #   commands);
-# then runs the compiler's tests, the harness's oracle tests (VG_IKEMEN_SRC), the harness's four kinds of cases, the
+# then runs the compiler's tests (probe 32's golden image among them, which needs a display and a GPU renderer), the
+# harness's oracle tests (VG_IKEMEN_SRC), the harness's five kinds of cases, the
 # load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, and the cut's
 # reproduction, and checks that the trace binary is still the one every pin names.
 set -euo pipefail
@@ -83,7 +84,7 @@ step "the harness's oracle tests"
 ( cd runtimes/godot/harness/oracle && VG_IKEMEN_SRC="$SRC/src" go test -count=1 ./... )
 
 step "the harness's cases"
-for kind in ops char cmd math; do
+for kind in ops char cmd blend math; do
   bash runtimes/godot/harness/run.sh "$WORK/harness" "$kind"
 done
 
