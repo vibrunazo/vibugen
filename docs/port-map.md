@@ -130,6 +130,12 @@ mutants, 133 caught, 24 caught by nothing: `support.gd` 3 of 22 (was 13 of 79: t
 and the harness, which compares both sides through it, read them. The third is `NEG_ZERO`, which `TestFloatLiterals`
 catches and the sweep does not run.
 
+Every verdict above was judged again on 2026-12-11 under the rule that a check which could not run (the kit did not
+start or run Godot, a test skipped, a harness run wrote nothing) is an error, not a catch (`sweep.py`): 584 mutants,
+every file of the runtime as it now stands (the seven files swept last, 475, and `entity.gd`, `world.gd`,
+`redirect.gd`, `char_vm.gd`, `char_data.gd` and `unported.gd`, 109). None changed and none was left unjudged; four of
+the catches are hangs the kit's timeout ends (`value.gd` 103 and 114, `exp.gd` 267, `world.gd` 43).
+
 A swap check (`runtimes/godot/harness/swaps.py`) asks the sweep's question of the wiring: is each operator joined to
 the right function, in each form? Each swap rewires one thing to a sibling: in the interpreter, an entry of `exp.gd`'s
 dispatch (a comparison, an arithmetic or bitwise operator, a logical operator, a unary one, `pow`, the range bounds,
