@@ -561,6 +561,13 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 		litCount := emit(ci+1, litNodes)
 		chars = append(chars, xChar{name + " literals", bc.MugenVersion, bc.IkemenVersion})
 		fw.scs = append(fw.scs, scenarios(name+" literals", read, 1))
+		// vglogic exists for and_then and or_else: none of its expressions may go unchecked, or be checked only in the
+		// fallback form, or the plain form's early stops would pass unseen
+		if n := len(all) - literal - len(nodes); name == "vglogic" && (n != 0 || count[ExprRefused] != 0 ||
+			count[ExprFallback] != 0) {
+			t.Errorf("vglogic: %d expressions with an opcode not ported, %d refused, %d in the fallback form: each must be "+
+				"checked in the plain form", n, count[ExprRefused], count[ExprFallback])
+		}
 		var miss []string
 		for op, n := range missing {
 			miss = append(miss, fmt.Sprintf("%s %d", op, n))

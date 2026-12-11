@@ -1,0 +1,15 @@
+; A synthetic fixture character, written for vibugen: IKEMEN GO's and_then and or_else, the early stops of a folded
+; trigger and of a first [Statedef]'s && and ||, over every kind of operand, for the four-way expression check
+; (compiler/backend-godot, TestExprsFourWay) and the backend's forms of them. Not run in IKEMEN GO as a character.
+[Info]
+name = "vglogic"
+displayname = "vglogic"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vglogic.cmd
+cns = vglogic.cns
+st = vglogic.cns
+stcommon = common1.cns
+anim = vglogic.air

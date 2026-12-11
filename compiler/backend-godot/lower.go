@@ -81,6 +81,7 @@ type val struct {
 	prec   int        // the precedence of code's outermost operator
 	owns   []slot     // the scratch slots its code reads, held until the value is used
 	tern   *tern      // an ifelse of two constants: c, then a or b
+	truth  int8       // its truth where the path knows it and not its number: 1 true, -1 false, 0 not known
 }
 
 type tern struct {
@@ -135,6 +136,8 @@ func known(c val) (value, ok bool) {
 		return c.konst.ToB(), true
 	case c.k == kUndef:
 		return false, true
+	case c.truth != 0:
+		return c.truth > 0, true
 	}
 	return false, false
 }
@@ -175,6 +178,7 @@ type fn struct {
 	size         map[bool]int    // scratch slots the function declares, by kind
 	targets      map[string]bool // redirect targets the function declares
 	leaves       int             // paths the current controller ends in
+	splits       int             // the splits the code being written is inside
 	oldPow       bool            // the character's pow takes the old bit order
 	fallbackVars int             // fallback locals declared
 }
@@ -276,6 +280,8 @@ func (f *fn) split(cond string, t, e func()) {
 	save := map[bool][]bool{true: append([]bool(nil), f.used[true]...), false: append([]bool(nil), f.used[false]...)}
 	branch := func(b func()) {
 		f.w.ind++
+		f.splits++
+		defer func() { f.splits-- }()
 		n := len(f.w.lines)
 		b()
 		if len(f.w.lines) == n {
@@ -431,6 +437,8 @@ func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
 			f.release(c)
 			f.split(boolOf(c).code, func() { f.lower(n.Kids[1], cx, k) }, func() { f.lower(n.Kids[2], cx, k) })
 		})
+	case "AndThen", "OrElse":
+		f.shortCircuit(n, cx, k)
 	case "Trigger":
 		f.trigger(n, cx, k)
 	case "Redirect":
@@ -438,6 +446,89 @@ func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
 	default:
 		panic(refusal("the expression form " + n.Kind))
 	}
+}
+
+// shortCircuit writes IKEMEN GO's and_then and or_else, the jz and jnz its compiler emits between the lines of a
+// folded trigger (ir-spec section 5): the left operand c decides when it is false (AndThen) or true (OrElse), and is
+// then the value, the right operand r not run; otherwise r is run and is the value. Two bools, the right one a single
+// expression with no statement of its own, are GDScript's and and or, which stop early alike and give the same bool;
+// anything else splits the paths, as a cond does, and on the path where c decides, c's value is the constant it must
+// be where its kind gives one (an int's 0, a bool), and c itself otherwise (a float's zero keeps its sign).
+func (f *fn) shortCircuit(n *ir.Node, cx ctx, k func(val)) {
+	orElse := n.Kind == "OrElse"
+	f.lower(n.Kids[0], cx, func(c val) {
+		if b, ok := known(c); ok {
+			if b == orElse {
+				k(c)
+			} else {
+				f.release(c)
+				f.lower(n.Kids[1], cx, k)
+			}
+			return
+		}
+		if c.k == kBool {
+			if r, ok := f.pure(n.Kids[1], cx); ok && r.k == kBool {
+				if orElse {
+					k(val{k: kBool, code: in(c, pOr, false) + " or " + in(r, pOr, true), lo: 0, hi: 1, prec: pOr,
+						owns: owns(c, r)})
+				} else {
+					k(val{k: kBool, code: in(c, pAnd, false) + " and " + in(r, pAnd, true), lo: 0, hi: 1, prec: pAnd,
+						owns: owns(c, r)})
+				}
+				return
+			} else if ok {
+				f.release(r)
+			}
+		}
+		decided := c
+		switch {
+		case c.k == kBool:
+			decided = konst(cns.Bool(orElse))
+		case c.k == kInt && !orElse:
+			decided = konst(cns.Int(0))
+		case orElse:
+			decided.truth = 1
+		default:
+			decided.truth = -1
+		}
+		goOn := func() {
+			f.release(c)
+			f.lower(n.Kids[1], cx, k)
+		}
+		stop := func() {
+			if decided.konst != nil {
+				f.release(c)
+			}
+			k(decided)
+		}
+		if orElse {
+			f.split(boolOf(c).code, stop, goOn)
+		} else {
+			f.split(boolOf(c).code, goOn, stop)
+		}
+		f.release(c) // split gives back the slots as they were before it, c's still held
+	})
+}
+
+// pure lowers n alone and gives its value, if it is one expression that writes no statement of its own and takes one
+// path; otherwise ok is false and f is as it was.
+func (f *fn) pure(n *ir.Node, cx ctx) (v val, ok bool) {
+	outer, save := f.w, f.snapshot()
+	f.w = &writer{ind: outer.ind}
+	defer func() {
+		written := len(f.w.lines)
+		f.w = outer
+		if !ok || written != 0 {
+			ok = false
+			f.restore(save)
+		}
+	}()
+	var got []val
+	f.lower(n, cx, func(x val) { got = append(got, x) })
+	if len(got) != 1 {
+		return val{}, false
+	}
+	return got[0], true
 }
 
 func constIndex(ix val, what string) int64 {

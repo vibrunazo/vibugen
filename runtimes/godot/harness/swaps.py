@@ -15,7 +15,8 @@ of an ifelse or a cond. The places:
     rendering/palfx.gd's bounds, divisors, operators and branches.
 Each swap must fail a check of behaviour, cheapest first (the golden image, which needs a display and a GPU
 renderer, last): the blend and palette-effect cases (TestBlendCases, TestPalfxCases), the trace tests (TestOpsTrace in its three forms,
-TestNonFiniteProbe, TestBlockProbe and TestCommandProbe), then the four-way expression check (TestExprsFourWay,
+TestNonFiniteProbe, TestBlockProbe and TestCommandProbe) with the controller-level check of the early stops
+(TestLogicForms), then the four-way expression check (TestExprsFourWay,
 without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
 A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
@@ -145,6 +146,23 @@ def swaps():
         ('func() { f.lower(n.Kids[1], cx, k) }, func() { f.lower(n.Kids[2], cx, k) })',
          'func() { f.lower(n.Kids[2], cx, k) }, func() { f.lower(n.Kids[1], cx, k) })'))
 
+    # the plain form's early stops, and_then and or_else (lower.go's shortCircuit)
+    add('plain', LOWER, 'and_then read as or_else', ('orElse := n.Kind == "OrElse"', 'orElse := n.Kind != "OrElse"'))
+    add('plain', LOWER, 'and_then of two bools written as or',
+        ('in(c, pAnd, false) + " and " + in(r, pAnd, true)', 'in(c, pAnd, false) + " or " + in(r, pAnd, true)'))
+    add('plain', LOWER, 'or_else of two bools written as and',
+        ('in(c, pOr, false) + " or " + in(r, pOr, true)', 'in(c, pOr, false) + " and " + in(r, pOr, true)'))
+    add('plain', LOWER, 'and_then of two bools: its right side unparenthesised',
+        ('" and " + in(r, pAnd, true)', '" and " + r.code'))
+    add('plain', LOWER, 'and_then: the right side on the path where the left decides',
+        ('f.split(boolOf(c).code, goOn, stop)', 'f.split(boolOf(c).code, stop, goOn)'))
+    add('plain', LOWER, 'or_else: the right side on the path where the left decides',
+        ('f.split(boolOf(c).code, stop, goOn)', 'f.split(boolOf(c).code, goOn, stop)'))
+    add('plain', LOWER, 'the deciding bool negated', ('decided = konst(cns.Bool(orElse))', 'decided = konst(cns.Bool(!orElse))'))
+    add('plain', LOWER, "and_then: the deciding int as 1", ('decided = konst(cns.Int(0))', 'decided = konst(cns.Int(1))'))
+    add('plain', LOWER, "or_else: the deciding operand's truth as false", ('\t\t\tdecided.truth = 1\n', '\t\t\tdecided.truth = -1\n'))
+    add('plain', LOWER, "and_then: the deciding operand's truth as true", ('decided.truth = -1', 'decided.truth = 1'))
+
     # the plain form's math functions: triggers.go's mathFn
     trig = '"Sin": "sin", "Cos": "cos", "Tan": "tan", "Atan": "atan", "Acos": "acos", "Asin": "asin"'
     for ir, to in (('Sin', 'cos'), ('Cos', 'sin'), ('Tan', 'atan'), ('Atan', 'tan'), ('Acos', 'asin'), ('Asin', 'acos')):
@@ -211,6 +229,9 @@ def swaps():
         for to in flips(form):
             add('fallback', FALLBACK, f'range {form} as {to}', (f'"{key}": "OC_RANGE_{form}"', f'"{key}": "OC_RANGE_{to}"'))
     add('fallback', FALLBACK, 'ifelse branches swapped', ('"%s if %s.to_b() else %s", a, c, b', '"%s if %s.to_b() else %s", b, c, a'))
+    add('fallback', FALLBACK, 'and_then read as or_else', ('[n.Kind == "OrElse"]', '[n.Kind != "OrElse"]'))
+    add('fallback', FALLBACK, 'the right side on the path where the left decides',
+        ('f.w.line("if %s%s.to_b():", goOn, v)', 'f.w.line("if not %s%s.to_b():", goOn, v)'))
     add('fallback', FALLBACK, 'cond branches swapped', ('out, f.fb(n.Kids[1], cx))', 'out, f.fb(n.Kids[@], cx))'),
         ('out, f.fb(n.Kids[2], cx))', 'out, f.fb(n.Kids[1], cx))'), ('out, f.fb(n.Kids[@], cx))', 'out, f.fb(n.Kids[2], cx))'))
     return out
@@ -274,7 +295,7 @@ def main():
         return v, first[:140]
 
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestLogicForms)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$')]
 

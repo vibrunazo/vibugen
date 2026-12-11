@@ -366,6 +366,9 @@ func (s *stateEmitter) body(f *fn, c *ir.Controller, fallback bool) {
 		switch {
 		case ok && b:
 			act()
+		case ok && f.splits > 0:
+			f.leaves++
+			f.w.line("pass  # its triggers are false on this path")
 		case ok:
 			f.leaves++
 			f.w.line("pass  # its triggers are always false")

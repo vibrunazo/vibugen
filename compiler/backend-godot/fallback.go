@@ -119,6 +119,14 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 		f.w.line("%s = %s", out, f.fb(n.Kids[2], cx))
 		f.w.ind--
 		return out
+	case "AndThen", "OrElse": // shortCircuit's: the left operand, unless it does not decide; then the right one
+		v := f.fbLocal(f.fb(n.Kids[0], cx))
+		goOn := map[bool]string{false: "", true: "not "}[n.Kind == "OrElse"]
+		f.w.line("if %s%s.to_b():", goOn, v)
+		f.w.ind++
+		f.w.line("%s = %s", v, f.fb(n.Kids[1], cx))
+		f.w.ind--
+		return v
 	case "Trigger":
 		if ar, ok := mathFns[n.Name]; ok {
 			if len(n.Kids) != ar {

@@ -251,4 +251,9 @@ jump, and only a trigger line or a `cond` branch longer than 254 bytes gets a 32
 cannot be reached from a CNS file and stay unchecked: a 32-bit `OC_jnz`, which only ZSS emits, and `OC_jmp8` to the end,
 which IKEMEN GO's compiler emits only as a trigger's last opcode, where jumping and not jumping are the same. The
 Command trigger's negation joined with probe 30, the trace tests now including `TestCommandProbe`: in both generated
-forms (`triggers.go`) and in the interpreter (`OC_command`), each fails the trace tests, 161 swaps in all.
+forms (`triggers.go`) and in the interpreter (`OC_command`), each fails the trace tests, 161 swaps in all. The early
+stops of a folded trigger, `and_then` and `or_else`, joined in step 7 of Milestone 1a, with the fixture `vglogic` and
+`TestLogicForms`, which runs its controllers tick by tick in the three forms: in the plain form (`lower.go`'s
+`shortCircuit`), which form is read, `and` and `or` for two bools, the parentheses of the right side, the branch the
+right side runs on, the constant and the truth the deciding operand takes; in the fallback form, which form is read and
+the sense of its test. Each of the 12 fails `TestLogicForms`; 200 swaps in all.

@@ -230,8 +230,10 @@ This is MUGEN's table (`docs/cns.html`, "Precedence and associativity of operato
 - **`&&`, `||` and `^^` inside one expression** (a trigger line, a parameter) evaluate both sides and give 1 or 0
   (*run*: probe 12, rows 130 to 135 and 208 to 211). **Between trigger lines** evaluation stops early: the folded
   trigger is a chain of *AndThen* and *OrElse* (section 5). In ZSS, which a MUGEN character cannot write, `&&` and `||`
-  stop early and give an operand (read). A `[Statedef]` header stops early only before the compiler has seen a
-  controller (plan 6.2, read).
+  stop early and give an operand (read). A `[Statedef]` header stops early, and gives an operand, only before the
+  compiler has seen a controller (plan 6.2; *run*: the fixture `vglogic`, whose first `[Statedef]` gives *AndThen* and
+  *OrElse* and whose second, after the controllers, *And*, and whose expressions the four-way check runs through IKEMEN
+  GO's own interpreter).
 - **A redirect** is `keyword, term` or `keyword(id), term`, and applies to one term (section 7). IKEMEN GO refuses a
   unary operator or a parenthesis directly after a redirect, as a compile error (read).
 - **Old-style clauses**, such as `AnimElem = n[, op v]`, `TimeMod = m, n` and `ProjHit<id> = v[, op t]`, are parsed by
