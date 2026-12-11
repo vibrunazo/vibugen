@@ -1,0 +1,5 @@
+# Probe 33 (p33-bola-golden.md): Bola against Bola, nothing pressed: both stand in their own animation from the round's
+# start, P1 in palette 1 (pal/bola1.act), P2 in palette 2 (pal/preto.act).
+seed 12345
+pmtime 0
+frames 600

@@ -16,8 +16,10 @@ What it takes from IKEMEN GO v1.0.0 [read]:
   600 + 3 * (y + V * yoffset) down, x and y the entity's position less the camera's; a sprite pixel is a 3x3 block;
   unflipped (facing * H > 0) column c covers 640... + 3 * (c - axis x) onward, flipped it covers + 3 * (axis x - c - 1)
   onward, so a flip mirrors the sprite about its axis point; rows the same with V;
-- the palette: SFF v2 palette 1,1 is row 0 and 1,2 row 1, and a player given palette 2 draws row 1 (state 5900's
-  RemapPal 1,1 to 1,palno); entry 0's alpha is 0;
+- the palette: a sprite draws the row its own palette is remapped to as the round starts: palette 1,1 to 1,palno
+  (resetRound, system.go 2528, for SFF v1; state 5900's RemapPal 1,1 to 1,palno, for both), with an SFF v2
+  palette's duplicates, and for SFF v1 the palettes of sprites 0,0 and 9000,0 as well (Char.remapPal, char.go
+  9377-9467); P1 has palette 1, P2 palette 2 (oracle/run.sh); entry 0's alpha is as the decode gives it;
 - blending (anim.go alphaToBlend 831-871, render.go renderWithBlending 770-939, sprite.frag.glsl 65-131, with PalFX
   neutral): an AIR frame's transparency gives a mode and source and destination alphas out of 255 (src + dst = 256
   becomes dst = 255 - src), then one or two passes, each a GL blend of the shader's colour (the palette's RGB, its
@@ -37,8 +39,25 @@ def load(assets):
     sprites = {(s['group'], s['number']): s for s in json.load(open(os.path.join(assets, 'sprites.json')))}
     bin_ = open(os.path.join(assets, 'sprites.bin'), 'rb').read()
     pals = json.load(open(os.path.join(assets, 'palettes.json')))
-    table = {(g, n): r for g, n, r in json.load(open(os.path.join(assets, 'palette_table.json')))['table']}
-    return anims, sprites, bin_, pals, table
+    pt = json.load(open(os.path.join(assets, 'palette_table.json')))
+    table = {(g, n): r for g, n, r in pt['table']}
+    return anims, sprites, bin_, pals, table, pt
+
+
+def remap_for(palno, sprites, pals, table, pt):
+    """Each palette's row as the round starts for a player given palno (Char.remapPal from 1,1 to 1,palno)."""
+    remap = list(range(len(pals)))
+    si, di = table.get((1, 1)), table.get((1, palno))
+    if si is None or di is None:
+        return remap
+    remap[si] = di
+    for dup in (pt.get('duplicates') or {}).get(str(si), []):
+        remap[dup] = di
+    if pt['sff_version'] == 1:
+        for key in ((0, 0), (9000, 0)):
+            if key in sprites:
+                remap[sprites[key]['palidx']] = di
+    return remap
 
 
 def trace_tick(path, tick):
@@ -108,7 +127,7 @@ def blend(dst, rgb, a, p):
 
 
 def predict(assets, trace, tick):
-    anims, sprites, bin_, pals, table = load(assets)
+    anims, sprites, bin_, pals, table, pt = load(assets)
     t, es = trace_tick(trace, tick)
     camx, camy = float(t[6]), float(t[7])
     img = np.zeros((720, 1280, 3))
@@ -122,7 +141,8 @@ def predict(assets, trace, tick):
         w, h = spr['size']
         axx, axy = spr['axis']
         pix = np.frombuffer(bin_, np.uint8, w * h, spr['bin_offset']).reshape(h, w)
-        pal = np.array([[c & 255, c >> 8 & 255, c >> 16 & 255, c >> 24 & 255] for c in pals[table[(1, pn)]]] +
+        row = remap_for(pn, sprites, pals, table, pt)[spr['palidx']]
+        pal = np.array([[c & 255, c >> 8 & 255, c >> 16 & 255, c >> 24 & 255] for c in pals[row]] +
                        [[0, 0, 0, 0]] * 256, float)[:256]
         xs, ys = facing * fr['Hscale'], fr['Vscale']
         ax = 640 + 3 * (x - camx + xs * fr['Xoffset'])
@@ -134,7 +154,7 @@ def predict(assets, trace, tick):
         big = np.repeat(np.repeat(rgba, 3, 0), 3, 1)
         X0, Y0 = int(cols.min()), int(rows.min())
         draws.append({'group': fr['Group'], 'number': fr['Number'], 'x': X0, 'y': Y0, 'flip_h': bool(xs < 0),
-                      'flip_v': bool(ys < 0), 'row': table[(1, pn)], 'trans': fr['TransType'], 'src': fr['SrcAlpha'],
+                      'flip_v': bool(ys < 0), 'row': row, 'trans': fr['TransType'], 'src': fr['SrcAlpha'],
                       'dst': fr['DstAlpha']})
         if xs < 0:
             big = big[:, ::-1]
