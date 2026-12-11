@@ -29,21 +29,36 @@ Generated code stays unless it misses the budget and the interpreter meets it (p
   state, and the position update. **568 controllers a tick.**
 - **The three arms**, as in the four-way check: the plain form, the fallback form, and the interpreter running IKEMEN
   GO's compiled bytes of the same states.
-- **How.** A bench script runs K ticks after the seed and reads the wall clock around them; each arm runs R times,
-  each in a fresh Godot process started through the owner's kit (`kit.py scratch --fps 0`), and the page reports the
-  minimum and the median. No timing run starts while `kit.py leftovers` finds any headless Godot on the machine, and
-  the count is given with the timings. The tests that drive it run only when asked (`VG_BENCH=1`), never in an
-  ordinary test run.
-- **Per controller** is the tick's time divided by 568. The tick's own overhead (run order, state runner, position
-  update, state -1) is charged to the controllers, so it is an upper bound on a controller's cost in this setting.
+- **A second state, reported apart: probe 29's `vgblock`, state 1000.** Thirteen controllers: a false trigger, four
+  persistent blocks, two VarAdds and a ChangeState into the state itself every tenth run, which stops the block and
+  runs the state again at once. The backend refuses persistence other than 1 and VarAdd, so the plain and fallback
+  forms run 6 of the 13 and the interpreter all 13. A tick, for a player, by probe 29's model
+  (`oracle/probes/p29-model.py`, its rules with a count added) over the timed ticks: the state runs 1.11 times; the
+  interpreter visits 14.33 controllers and runs 9.81, the plain and fallback forms visit 6.56 and run 4.81. Two
+  players, as for ops.
+- **The baseline.** The same world and loop with state 1000 empty (every controller of it left out, in each form, for
+  ops and for vgblock): the tick's own cost, which the per-controller figures subtract.
+- **How.** A bench script runs the traced ticks 140 to 169 (each run's are compared with probe 12's or probe 29's
+  trace, so the forms are known to do the checked work), then 300 warm ticks, which are discarded, then K timed ticks
+  with the wall clock read around them. K is 2,000 and 6,000; each must give the same time a tick within 15%, or the
+  timing is void (set-up on the clock, or work that is not steady). Every form of a state must end in the same state
+  after the timed ticks (the plain and fallback forms of vgblock with each other). R = 5 rounds, each running every
+  state and form once for each K, in turn, so drift on the machine falls on all of them; each run is a fresh Godot
+  process started through the owner's kit (`kit.py scratch --fps 0`). The page gives the minimum, median and maximum
+  over the five. No timing run starts while `kit.py leftovers` finds any headless Godot on the machine, other
+  sessions' included: it waits for them, and says how long. Nothing else of this session runs meanwhile. The test
+  that drives it runs only when asked (`VG_BENCH=1`), never in an ordinary test run.
+- **Per controller** is the median tick's time less the baseline's median, divided by the controllers a tick: 568 run
+  for ops; for vgblock, divided both by those run and by those visited. State -1's one controller a player, visited
+  with a false trigger, stays in both the state's and the baseline's ticks.
 - **The machine.** AMD Ryzen 9 9900X (12 cores, 24 threads), 62 GB, Windows 11 Pro; Godot 4.7.2 official. Wall-clock
   timings on a desktop that other programs share.
 
 ## Caveats
 
-1. **Every trigger is true and trivial.** A real character's controllers mostly do not run on a given tick, and when
-   they do, their trigger lines are longer than `1`. This measures the cost of a controller that always runs and does
-   one VarSet; it says nothing of the cost of a false trigger.
+1. **In ops every trigger is true and trivial.** A real character's controllers mostly do not run on a given tick, and
+   when they do, their trigger lines are longer than `1`. Ops measures the cost of a controller that always runs and
+   does one VarSet. Vgblock adds false triggers, persistence and a ChangeState, but on thirteen controllers.
 2. **One kind of controller.** The fixture's controllers are VarSets of expressions. A real character spends its
    ticks in ChangeState, HitDef, PlaySnd and the rest, none of which is ported yet.
 3. **Two players, no helpers, one instance.** The budget is for six players and twenty helpers; helpers, several
@@ -53,7 +68,9 @@ Generated code stays unless it misses the budget and the interpreter meets it (p
 6. **32-bit rounding is included**, as the forms do it: the plain form rounds after every float operation inline or
    through `round_f32`, the fallback form and the interpreter through `core/value.gd`. What rounding alone costs per
    operation is `harness/inline.gd`'s measurement (spike S1), not separated in these timings.
-7. **Web** needs a web export of the bench project; how it is started under the kit's rule is open.
+7. **Web** needs a web export of the bench project. It is made through the kit's export command when the kit has one,
+   from a copy of the project made for the bench (an export scans the project), and opened in the built-in browser
+   pane, whose browser and version the page will name.
 8. **The binary.** The kit runs Godot's editor build (`Godot_v4.7.2-stable_win64.exe`), not the release export
    template a shipped game runs (`windows_release_x86_64.exe`, installed beside the web templates). GDScript's speed
    can differ between the two: the editor build keeps the debug checks the release template leaves out. The desktop
