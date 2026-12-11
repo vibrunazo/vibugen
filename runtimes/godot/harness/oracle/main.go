@@ -208,6 +208,11 @@ func genOps(dir string) {
 			// harness/mathcheck.gd measures by how much): run, and left out of the comparison
 			result = "far"
 		}
+		if (op == "asin" || op == "acos") && math.Abs(vs[0].value) > 1 {
+			// and Godot's asin and acos, which clamp an argument outside [-1, 1] where IKEMEN GO's result is
+			// undefined (docs/vibugen-vs-ikemen.md): run, and left out of the comparison
+			result = "domain"
+		}
 		parts := []string{op}
 		for _, v := range vs {
 			parts = append(parts, encV(v))
@@ -285,10 +290,14 @@ func compareFiles(expected, got string) int {
 	bad := map[string]int{}
 	first := map[string]int{}
 	total := map[string]int{}
-	far := 0
+	far, domain := 0, 0
 	for i := range e {
 		if e[i] == "far" { // sin or cos from 2^29 up, where vibugen uses Godot's own
 			far++
+			continue
+		}
+		if e[i] == "domain" { // asin or acos outside [-1, 1], where vibugen uses Godot's own
+			domain++
 			continue
 		}
 		total[kinds[i]]++
@@ -312,8 +321,8 @@ func compareFiles(expected, got string) int {
 			fmt.Printf("%-8s %6d of %6d differ; first, case %d: expected %s got %s\n", k, bad[k], total[k], i+1, e[i], g[i])
 		}
 	}
-	fmt.Printf("%d of %d differ (and %d of sin or cos from 2^29 up left out, where vibugen uses Godot's)\n", n,
-		len(e)-far, far)
+	fmt.Printf("%d of %d differ (left out, where vibugen uses Godot's: %d of sin or cos from 2^29 up, %d of asin or acos "+
+		"outside [-1, 1])\n", n, len(e)-far-domain, far, domain)
 	if n > 0 {
 		return 1
 	}

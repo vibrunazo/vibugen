@@ -283,15 +283,13 @@ static func tan_(v1: BV) -> void:
 static func acos_(v1: BV) -> void:
 	if v1.is_undefined():
 		return
-	# fix 4: Godot's acos clamps its argument to [-1, 1]; Go's gives NaN outside it
-	v1.set_f(S.f32(acos(v1.value)) if absf(v1.value) <= 1.0 else NAN)
+	v1.set_f(S.f32(acos(v1.value)))
 
 
 static func asin_(v1: BV) -> void:
 	if v1.is_undefined():
 		return
-	# fix 5: as acos
-	v1.set_f(S.f32(asin(v1.value)) if absf(v1.value) <= 1.0 else NAN)
+	v1.set_f(S.f32(asin(v1.value)))
 
 
 static func atan_(v1: BV) -> void:

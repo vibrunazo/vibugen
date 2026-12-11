@@ -5,7 +5,8 @@ Each swap rewires one thing to a sibling, in one form: an operator to its neighb
 range's bound from inclusive to exclusive or back, a variable family to another (var to sysvar), or the two branches
 of an ifelse or a cond. The places:
   interpreter: runtimes/godot/vibugen_runtime/vm/exp.gd's dispatch, and vm/controllers.gd's VarSet;
-  plain: compiler/backend-godot/lower.go (gdOps, rangeOps, the logical and unary writers, ifelse, cond);
+  plain: compiler/backend-godot/lower.go (gdOps, rangeOps, the logical and unary writers, ifelse, cond) and
+    triggers.go's mathFn (the math functions);
   fallback: compiler/backend-godot/fallback.go (fbOps, fbRanges, ifelse, cond);
   plain+fallback: lower.go's varMaps and godot.go's VarSet, which both forms use.
 Each swap must fail a check of behaviour, cheapest first: the trace tests (TestOpsTrace in its three forms,
@@ -36,6 +37,7 @@ CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
 LOWER = 'compiler/backend-godot/lower.go'
 FALLBACK = 'compiler/backend-godot/fallback.go'
 GODOT_GO = 'compiler/backend-godot/godot.go'
+TRIGGERS = 'compiler/backend-godot/triggers.go'
 
 CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
        ('ge', 'le'), ('le', 'ge')]
@@ -128,6 +130,18 @@ def swaps():
     add('plain', LOWER, 'cond branches swapped',
         ('func() { f.lower(n.Kids[1], cx, k) }, func() { f.lower(n.Kids[2], cx, k) })',
          'func() { f.lower(n.Kids[2], cx, k) }, func() { f.lower(n.Kids[1], cx, k) })'))
+
+    # the plain form's math functions: triggers.go's mathFn
+    trig = '"Sin": "sin", "Cos": "cos", "Tan": "tan", "Atan": "atan", "Acos": "acos", "Asin": "asin"'
+    for ir, to in (('Sin', 'cos'), ('Cos', 'sin'), ('Tan', 'atan'), ('Atan', 'tan'), ('Acos', 'asin'), ('Asin', 'acos')):
+        add('plain', TRIGGERS, f'{ir} written as {to}', (trig, trig.replace(f'"{ir}": "{ir.lower()}"', f'"{ir}": "{to}"')))
+    add('plain', TRIGGERS, 'Exp written as log', ('k(f.store(true, "exp("+x.code+")", x))', 'k(f.store(true, "log("+x.code+")", x))'))
+    add('plain', TRIGGERS, 'Ln written as exp', ('func() { k(f.store(true, "log("+x.code+")", x)) }, k)',
+                                                 'func() { k(f.store(true, "exp("+x.code+")", x)) }, k)'))
+    add('plain', TRIGGERS, 'Log with its operands swapped', ('"log("+y.code+") / log("+x.code+")"', '"log("+x.code+") / log("+y.code+")"'))
+    add('plain', TRIGGERS, 'Floor written as ceil', ('{"Floor": "floor", "Ceil": "ceil"}', '{"Floor": "ceil", "Ceil": "ceil"}'))
+    add('plain', TRIGGERS, 'Ceil written as floor', ('{"Floor": "floor", "Ceil": "ceil"}', '{"Floor": "floor", "Ceil": "floor"}'))
+    add('plain', TRIGGERS, 'float Abs dropped', ('code: "absf(" + a.code + ")"', 'code: "(" + a.code + ")"'))
 
     # both generated forms: the variable families
     for ir, m in (('Var', 'vars'), ('FVar', 'fvars'), ('SysVar', 'sysvars'), ('SysFVar', 'sysfvars')):

@@ -445,6 +445,7 @@ type fourWay struct {
 	dir, exprsPath, scsPath string
 	files                   map[string][]byte
 	xs                      []xExpr
+	trig                    []bool // the expression applies asin or acos (docs/vibugen-vs-ikemen.md)
 	scs                     [][]xScenario
 	forms                   []ExprForm
 	ikemen                  map[[2]int]string
@@ -476,6 +477,7 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 		missing := map[string]int{}
 		var nodes, litNodes []*ir.Node
 		var litXs []xExpr
+		var litTrig []bool
 		litSeen := map[string]bool{}
 		read := map[string]map[int32]bool{"vars": {}, "fvars": {}, "sysvars": {}, "sysfvars": {}}
 		ci := len(chars)
@@ -495,10 +497,12 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 				if !litSeen[b64] {
 					litSeen[b64] = true
 					litXs = append(litXs, xExpr{Key: name + " " + x.key, Char: ci + 1, Fn: len(litNodes), Bytes: b64})
+					litTrig = append(litTrig, appliesArcSine(x.ops))
 					litNodes = append(litNodes, x.node)
 				}
 			case ok:
 				fw.xs = append(fw.xs, xExpr{Key: name + " " + x.key, Char: ci, Fn: len(nodes), Bytes: b64})
+				fw.trig = append(fw.trig, appliesArcSine(x.ops))
 				nodes = append(nodes, x.node)
 				varsRead(x.node, read)
 				seen := map[string]bool{}
@@ -538,6 +542,7 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 		chars = append(chars, xChar{name, bc.MugenVersion, bc.IkemenVersion})
 		fw.scs = append(fw.scs, scenarios(name, read, 20))
 		fw.xs = append(fw.xs, litXs...)
+		fw.trig = append(fw.trig, litTrig...)
 		litCount := emit(ci+1, litNodes)
 		chars = append(chars, xChar{name + " literals", bc.MugenVersion, bc.IkemenVersion})
 		fw.scs = append(fw.scs, scenarios(name+" literals", read, 1))
@@ -586,18 +591,32 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 	return fw
 }
 
+// appliesArcSine tells whether an expression's opcodes hold asin or acos.
+func appliesArcSine(ops []string) bool {
+	for _, op := range ops {
+		if op == "asin" || op == "acos" {
+			return true
+		}
+	}
+	return false
+}
+
 // godotArms runs the three Godot arms on files (fw.files, or a planted copy) and gives each arm's differences from
 // IKEMEN GO, leaving out, in the plain and fallback arms, the expressions the backend refuses; how many runs that
-// leaves out; and the plain form's differences on vgnan, the fixture made to give NaN, which the plain form does not
-// follow (lower.go; probe 28): those are counted, not failed.
-func (fw *fourWay) godotArms(t *testing.T, files map[string][]byte) (map[string][]string, int, []string) {
+// leaves out; the plain form's differences on vgnan, the fixture made to give NaN, which the plain form does not
+// follow (lower.go; probe 28); and how many runs are left out because asin or acos had an argument outside [-1, 1]:
+// a run of an expression that applies one, where IKEMEN GO's result is undefined and an arm's is not (Godot's
+// clamps the argument; docs/vibugen-vs-ikemen.md). Those two are counted, not failed; on the last, the arms must
+// still agree with each other.
+func (fw *fourWay) godotArms(t *testing.T, files map[string][]byte) (map[string][]string, int, []string, int) {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "godot")
 	log, code := runGodot(t, project(t, files), "harness/exprs_run.gd", 5*time.Minute, fw.exprsPath, fw.scsPath, out)
 	if code != 0 { // a script error (the kit's 3), a timeout (124) or the script's own failure
-		return map[string][]string{"godot": {fmt.Sprintf("Godot: exit %d\n%s", code, tail(log, 40))}}, 0, nil
+		return map[string][]string{"godot": {fmt.Sprintf("Godot: exit %d\n%s", code, tail(log, 40))}}, 0, nil, 0
 	}
 	diffs, refused, plainNaN := map[string][]string{}, 0, []string(nil)
+	outside := map[[2]int]map[string]string{} // by run, each arm's result where asin or acos left [-1, 1]
 	for _, arm := range []string{"interpreter", "plain", "fallback"} {
 		got := readRuns(t, out+"."+arm)
 		for k, want := range fw.ikemen {
@@ -613,13 +632,34 @@ func (fw *fourWay) godotArms(t *testing.T, files map[string][]byte) (map[string]
 						fw.xs[k[0]].Key, k[1], want, g, map[bool]string{true: "not finite", false: "finite"}[nonFinite(g)]))
 					continue
 				}
+				if ok && fw.trig[k[0]] && strings.HasPrefix(want, "4 ") && !strings.HasPrefix(g, "4 ") {
+					if outside[k] == nil {
+						outside[k] = map[string]string{}
+					}
+					outside[k][arm] = g
+					continue
+				}
 				diffs[arm] = append(diffs[arm], fmt.Sprintf("%s scenario %d: IKEMEN GO %q, %s %q", fw.xs[k[0]].Key, k[1], want, arm, g))
 			}
 		}
+	}
+	for k, byArm := range outside {
+		arms := []string{"interpreter", "plain", "fallback"}
+		if fw.forms[k[0]] == ExprRefused {
+			arms = arms[:1]
+		}
+		for _, arm := range arms {
+			if g, ok := byArm[arm]; !ok || g != byArm["interpreter"] {
+				diffs[arm] = append(diffs[arm], fmt.Sprintf("%s scenario %d: asin or acos outside [-1, 1], and the "+
+					"arms disagree: %v", fw.xs[k[0]].Key, k[1], byArm))
+			}
+		}
+	}
+	for arm := range diffs {
 		sort.Strings(diffs[arm])
 	}
 	sort.Strings(plainNaN)
-	return diffs, refused, plainNaN
+	return diffs, refused, plainNaN, len(outside)
 }
 
 // nonFinite tells whether a run's line holds a float that is not finite: a float result's 64 bits, or a stored
@@ -689,8 +729,10 @@ func TestExprsFourWay(t *testing.T) {
 	t.Logf("%d expressions on %d runs, %d distinct results; %d expressions give more than one, %d one result on "+
 		"every scenario; and %d distinct literals, run once each", len(fw.xs)-literals, len(fw.ikemen)-literals,
 		distinct, len(fw.xs)-literals-constant, constant, literals)
-	diffs, refused, plainNaN := fw.godotArms(t, fw.files)
+	diffs, refused, plainNaN, outside := fw.godotArms(t, fw.files)
 	t.Logf("left out of the plain and fallback arms: %d runs of the expressions the backend refuses", refused)
+	t.Logf("left out of every arm: %d runs where asin or acos had an argument outside [-1, 1] (IKEMEN GO undefined, "+
+		"Godot's clamped; the arms agree)", outside)
 	t.Logf("the plain form differs on %d runs of vgnan, the fixture made to give NaN:", len(plainNaN))
 	for _, d := range plainNaN {
 		t.Log("  " + d)
@@ -755,7 +797,7 @@ func TestExprsFourWay(t *testing.T) {
 			if n == 0 {
 				t.Fatalf("%s: the text to change does not occur", p.glob)
 			}
-			diffs, _, _ := fw.godotArms(t, files)
+			diffs, _, _, _ := fw.godotArms(t, files)
 			if len(diffs["godot"]) > 0 {
 				t.Logf("caught: %s", strings.SplitN(diffs["godot"][0], "\n", 2)[0])
 				return

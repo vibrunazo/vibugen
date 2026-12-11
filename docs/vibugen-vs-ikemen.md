@@ -43,3 +43,29 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   search of their CNS files]: the fastest of those on time grows by under 7 a tick and needs 80 million ticks, 15
   days at 60 a second, to reach 2^29, and those on a variable need it to hold over 1.7 billion. Matching it would mean porting Go's reduction (about 160 lines of 64-bit arithmetic) for arguments no
   fight produces (the owner's rule, plan D10).
+
+## Arcsine and arccosine outside [-1, 1]
+
+- **IKEMEN GO** computes `asin` and `acos` with Go's `math.Asin` and `math.Acos`, which give NaN outside [-1, 1], and
+  a NaN result is undefined (`BytecodeExp.acos`, `.asin`, bytecode.go 1741-1753; `BytecodeValue.SetF`, 1138-1144). So
+  `acos(2)` is undefined, and so is anything computed from it [read].
+- **vibugen** calls Godot's built-in `asin` and `acos` for every argument, rounded to float32. Godot clamps the
+  argument to [-1, 1]: above 1, `acos` gives 0 and `asin` π/2; below -1, π and -π/2; infinities alike [run: the
+  harness's operator cases, 29,612 `asin` and `acos` cases outside [-1, 1], each one of those four values against
+  IKEMEN GO's undefined; the four-way expression check, 76 runs of the `acos` and `asin` rows of `ops` and `ops640`].
+  Inside [-1, 1] nothing differs: 10,488 operator cases, and the four-way check's other runs of those rows, 0 differ.
+  The harness leaves the cases outside the domain out of its comparison and prints their count on every run; the
+  four-way check leaves out a run of an expression that applies `asin` or `acos` when IKEMEN GO's result is undefined
+  and vibugen's is not, counts it, and still requires the three forms to agree on it.
+- **Why not match it:** no character uses them. A census of 22 characters' own states, the benchmark characters among
+  them, found no `asin` or `acos` at all (nor `tan`, `ln`, `log` or `exp`) [read: the owner's census, made from
+  third-party characters and not kept in this repository]. The owner dropped the branch on that evidence (plan D10).
+
+## Division of a none-typed value by a float between -1 and 1
+
+- **IKEMEN GO** panics: `div` takes the int path when its left operand is none-typed (not undefined: `IsUndefined` is
+  false for it), and the float divisor truncates to 0 (`BytecodeExp.div`, bytecode.go 1434-1450) [run: 62 of the harness's
+  operator cases].
+- **vibugen** prints GDScript's division-by-zero error and carries on. No case of it is compared: there is no IKEMEN GO
+  behaviour to match, so it gets no code of its own (the orchestrator's ruling under plan D10), and the oracle writes no
+  such case, printing the count on every run (`docs/port-map.md`, `div`).

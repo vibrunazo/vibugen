@@ -83,10 +83,11 @@ func double(v val) val {
 
 // mathFn writes one of MUGEN's functions as IKEMEN GO's interpreter computes it (bytecode.go, abs to ceil): an
 // undefined operand gives undefined, the trigonometric functions, exp, ln and log compute in float64 from the
-// operand's number and round once to float32, a result that is NaN (acos or asin out of [-1, 1]; ln or log of 0 or
-// less) is undefined, floor and ceil give an int through Go's int32 conversion and leave an int or a bool as it is.
-// sin, cos, tan, atan, exp and log are Godot's, which gave Go's float32 results on 10 million arguments (plan 7.4,
-// "Math functions"; docs/vibugen-vs-ikemen.md says where they do not).
+// operand's number and round once to float32, ln or log of 0 or less is undefined, floor and ceil give an int through
+// Go's int32 conversion and leave an int or a bool as it is. The math functions are Godot's, which gave Go's float32
+// results on 10 million arguments (plan 7.4, "Math functions"); docs/vibugen-vs-ikemen.md says where they do not:
+// sin and cos from 2^29 up, and asin and acos outside [-1, 1], where IKEMEN GO's result is undefined and Godot's
+// clamps the argument.
 func (f *fn) mathFn(name string, a, b val, k func(val)) {
 	if a.k == kUndef || (name == "Log" && b.k == kUndef) {
 		f.release(a, b)
@@ -122,14 +123,9 @@ func (f *fn) mathFn(name string, a, b val, k func(val)) {
 		}
 	case "Exp":
 		k(f.store(true, "exp("+x.code+")", x))
-	case "Sin", "Cos", "Tan", "Atan":
-		k(f.store(true, map[string]string{"Sin": "sin", "Cos": "cos", "Tan": "tan", "Atan": "atan"}[name]+"("+x.code+")", x))
-	case "Acos", "Asin":
-		fnName := map[string]string{"Acos": "acos", "Asin": "asin"}[name]
-		f.split("absf("+x.code+") > 1.0", func() {
-			f.release(x)
-			k(undef())
-		}, func() { k(f.store(true, fnName+"("+x.code+")", x)) })
+	case "Sin", "Cos", "Tan", "Atan", "Acos", "Asin":
+		fnName := map[string]string{"Sin": "sin", "Cos": "cos", "Tan": "tan", "Atan": "atan", "Acos": "acos", "Asin": "asin"}[name]
+		k(f.store(true, fnName+"("+x.code+")", x))
 	case "Ln":
 		f.positive([]val{x}, func() { k(f.store(true, "log("+x.code+")", x)) }, k)
 	case "Log":

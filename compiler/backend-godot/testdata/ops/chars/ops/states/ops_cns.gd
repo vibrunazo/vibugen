@@ -1783,11 +1783,8 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = acos((enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		if absf(enemy_1.life) > 1.0:
-			e.fvars[178] = 0.0
-		else:
-			round_f32[0] = acos(enemy_1.life)
-			e.fvars[178] = round_f32[0]
+		round_f32[0] = acos(enemy_1.life)
+		e.fvars[178] = round_f32[0]
 	else:
 		e.fvars[178] = 0.0
 
@@ -1798,11 +1795,8 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(acos((enemy(1), life)))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		if absf(enemy_1.life) > 1.0:
-			e.vars[178] = 0
-		else:
-			round_f32[0] = acos(enemy_1.life)
-			e.vars[178] = int(round_f32[0] == 0.0)
+		round_f32[0] = acos(enemy_1.life)
+		e.vars[178] = int(round_f32[0] == 0.0)
 	else:
 		e.vars[178] = 0
 
@@ -1813,11 +1807,8 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = asin((enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		if absf(enemy_1.life) > 1.0:
-			e.fvars[179] = 0.0
-		else:
-			round_f32[0] = asin(enemy_1.life)
-			e.fvars[179] = round_f32[0]
+		round_f32[0] = asin(enemy_1.life)
+		e.fvars[179] = round_f32[0]
 	else:
 		e.fvars[179] = 0.0
 
@@ -1828,11 +1819,8 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(asin((enemy(1), life)))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		if absf(enemy_1.life) > 1.0:
-			e.vars[179] = 0
-		else:
-			round_f32[0] = asin(enemy_1.life)
-			e.vars[179] = int(round_f32[0] == 0.0)
+		round_f32[0] = asin(enemy_1.life)
+		e.vars[179] = int(round_f32[0] == 0.0)
 	else:
 		e.vars[179] = 0
 
@@ -2669,11 +2657,8 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	enemy = Redirect.enemy(e, 0)
 	if enemy != null:
 		round_f32[0] = e.vel.x / 4.0
-		if absf(round_f32[0]) > 1.0:
-			e.fvars[218] = 0.0
-		else:
-			round_f32[0] = acos(round_f32[0])
-			e.fvars[218] = round_f32[0]
+		round_f32[0] = acos(round_f32[0])
+		e.fvars[218] = round_f32[0]
 	else:
 		e.fvars[218] = 0.0
 
@@ -2685,11 +2670,8 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	enemy = Redirect.enemy(e, 0)
 	if enemy != null:
 		round_f32[0] = e.vel.x / 4.0
-		if absf(round_f32[0]) > 1.0:
-			e.vars[218] = 0
-		else:
-			round_f32[0] = acos(round_f32[0])
-			e.vars[218] = int(round_f32[0] == 0.0)
+		round_f32[0] = acos(round_f32[0])
+		e.vars[218] = int(round_f32[0] == 0.0)
 	else:
 		e.vars[218] = 0
 
@@ -2701,11 +2683,8 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	enemy = Redirect.enemy(e, 0)
 	if enemy != null:
 		round_f32[0] = e.vel.x / 4.0
-		if absf(round_f32[0]) > 1.0:
-			e.fvars[219] = 0.0
-		else:
-			round_f32[0] = asin(round_f32[0])
-			e.fvars[219] = round_f32[0]
+		round_f32[0] = asin(round_f32[0])
+		e.fvars[219] = round_f32[0]
 	else:
 		e.fvars[219] = 0.0
 
@@ -2717,11 +2696,8 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	enemy = Redirect.enemy(e, 0)
 	if enemy != null:
 		round_f32[0] = e.vel.x / 4.0
-		if absf(round_f32[0]) > 1.0:
-			e.vars[219] = 0
-		else:
-			round_f32[0] = asin(round_f32[0])
-			e.vars[219] = int(round_f32[0] == 0.0)
+		round_f32[0] = asin(round_f32[0])
+		e.vars[219] = int(round_f32[0] == 0.0)
 	else:
 		e.vars[219] = 0
 
