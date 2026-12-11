@@ -35,7 +35,7 @@ func _initialize() -> void:
 	w.free()
 	# the input scripts' types: a command "a", pressed on the first tick
 	var s := Command.Step.new()
-	s.keys.append(CommandKey.new(CommandKey.A, false, false, false, 0))
+	s.keys.append(CommandKey.new(CommandKey.BUTTON_A, false, false, false, 0))
 	var steps: Array[Command.Step] = [s]
 	var cl := CommandList.new(InputBuffer.new())
 	cl.add(Command.new("a", steps, PackedInt32Array([0]), 15, 15, 1))

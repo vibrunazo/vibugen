@@ -25,6 +25,12 @@ static func push_i(i: int) -> void:
 	stack.append(Value.BV.new(Value.VT_INT, float(i)))
 
 
+static func push_b(b: bool) -> void:
+	var v := Value.BV.new(Value.VT_BOOL, 0.0)
+	v.set_b(b)
+	stack.append(v)
+
+
 # BytecodeFloat: a NaN float is undefined
 static func push_f(f: float) -> void:
 	var v := Value.BV.new(Value.VT_FLOAT, f)
@@ -244,6 +250,17 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_i(c.world.round_state)
 			Op.OC_stateno:
 				push_i(c.state_no)
+			Op.OC_command:
+				# OC_command (bytecode.go 2194-2213): the name, from the string pool of the state's owner, which is the
+				# entity's own (Entity.command stops in another's)
+				if c.commands == null: # IKEMEN GO's c.cmd == nil: false
+					push_b(false)
+				elif c != oc:
+					Unported.stop("the trigger Command under a redirect")
+					return undefined()
+				else:
+					push_b(c.command(oc.state_owner.pool[be.decode_s32(i)]))
+				i += 4
 			Op.OC_teamside:
 				push_i(c.team_side) # IKEMEN GO's teamside + 1, which team_side already is
 			Op.OC_vel_x:

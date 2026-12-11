@@ -463,34 +463,57 @@ func vgLiftCommands(cs []vgCommand) ([]ir.Command, error) {
 // vgLowerCommands writes each command as the IR says it, and the order its steps are evaluated in, which the
 // compiler derives from the steps.
 func vgLowerCommands(cs []ir.Command) ([]vgCommand, error) {
-	code := map[string]byte{}
-	for k, n := range vgCmdKeys {
-		code[n] = byte(k)
-	}
 	var out []vgCommand
 	for _, c := range cs {
 		vc := vgCommand{Name: vgText(c.Name), Time: c.Time, BufferTime: c.BufferTime, StepTime: c.StepTime,
 			AutoGreater: c.AutoGreater, BufferHitpause: c.BufferHitpause, BufferPauseEnd: c.BufferPauseEnd,
 			BufferShared: c.BufferShared}
-		var steps []CommandStep
-		for _, s := range c.Steps {
-			vs := vgCmdStep{Greater: s.Greater, OrLogic: s.Or}
-			var ks []CommandStepKey
-			for _, k := range s.Keys {
-				kc, ok := code[k.Key]
-				if !ok {
-					return nil, fmt.Errorf("command %q: no key %q", c.Name, k.Key)
-				}
-				vs.Keys = append(vs.Keys, vgCmdKey{Key: kc, Slash: k.Hold, Tilde: k.Release, Dollar: k.FourWay, ChargeTime: k.Charge})
-				ks = append(ks, CommandStepKey{key: CommandKey(kc), slash: k.Hold, tilde: k.Release, dollar: k.FourWay, chargetime: k.Charge})
-			}
-			vc.Steps = append(vc.Steps, vs)
-			steps = append(steps, CommandStep{keys: ks, greater: s.Greater, orLogic: s.Or})
+		vs, steps, err := vgCmdSteps(string(c.Name), c.Steps)
+		if err != nil {
+			return nil, err
 		}
+		vc.Steps = vs
 		vc.LoopOrder = vgLoopOrder(steps)
 		out = append(out, vc)
 	}
 	return out, nil
+}
+
+// vgCmdSteps gives the IR's steps of a command as the decoder writes them and as IKEMEN GO's Command holds them.
+func vgCmdSteps(name string, ss []ir.CommandStep) ([]vgCmdStep, []CommandStep, error) {
+	code := map[string]byte{}
+	for k, n := range vgCmdKeys {
+		code[n] = byte(k)
+	}
+	var out []vgCmdStep
+	var steps []CommandStep
+	for _, s := range ss {
+		vs := vgCmdStep{Greater: s.Greater, OrLogic: s.Or}
+		var ks []CommandStepKey
+		for _, k := range s.Keys {
+			kc, ok := code[k.Key]
+			if !ok {
+				return nil, nil, fmt.Errorf("command %q: no key %q", name, k.Key)
+			}
+			vs.Keys = append(vs.Keys, vgCmdKey{Key: kc, Slash: k.Hold, Tilde: k.Release, Dollar: k.FourWay, ChargeTime: k.Charge})
+			ks = append(ks, CommandStepKey{key: CommandKey(kc), slash: k.Hold, tilde: k.Release, dollar: k.FourWay, chargetime: k.Charge})
+		}
+		out = append(out, vs)
+		steps = append(steps, CommandStep{keys: ks, greater: s.Greater, orLogic: s.Or})
+	}
+	return out, steps, nil
+}
+
+// LoopOrder is the order IKEMEN GO's Command.Step reads a command's steps in, from the IR's steps, by IKEMEN GO's own
+// CommandStep.IsDirToButton and the loop of Command.ReadCommandSymbols (vgLoopOrder), for the backend.
+// TestLoopOrderOfCompiled holds it to the order IKEMEN GO's compiler computed, before a MUGEN character's
+// compatibility rewrite.
+func LoopOrder(c ir.Command) ([]int, error) {
+	_, steps, err := vgCmdSteps(string(c.Name), c.Steps)
+	if err != nil {
+		return nil, err
+	}
+	return vgLoopOrder(steps), nil
 }
 
 // vgLoopOrder is the order IKEMEN GO evaluates a command's steps in (ported from Command.ReadCommandSymbols, under

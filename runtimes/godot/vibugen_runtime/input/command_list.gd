@@ -7,6 +7,7 @@
 extends RefCounted
 
 const Command := preload("res://vibugen_runtime/input/command.gd")
+const CommandKey := preload("res://vibugen_runtime/input/command_key.gd")
 const InputBuffer := preload("res://vibugen_runtime/input/input_buffer.gd")
 
 # A tick's input as input_update takes it: up, down, left and right as held on the pad, then the ten buttons.
@@ -33,6 +34,29 @@ func input_update(held: int, fb_flip: bool) -> void:
 	var f := left if fb_flip else right
 	var v := buffer.reader.socd_resolution(held & HELD_U != 0, held & HELD_D != 0, b, f)
 	buffer.update_input_time(v[0], v[1], v[2], v[3], (held >> HELD_BUTTONS_SHIFT) & 0x3ff)
+
+
+# Adds a character's commands from its command data (chars/<name>/commands.gd, which the backend writes), in order:
+# each row [name, time, steptime, buffer.time, the order Step reads its steps in, its steps], each step [">", "|", its
+# keys], and each key [key, "/", "~", "$", charge].
+func add_rows(rows: Array) -> void:
+	for row: Array in rows:
+		add(command_of(row))
+
+
+static func command_of(row: Array) -> Command:
+	var steps: Array[Command.Step] = []
+	for sr: Array in row[5]:
+		var s := Command.Step.new()
+		s.greater = sr[0]
+		s.or_logic = sr[1]
+		for kr: Array in sr[2]:
+			s.keys.append(CommandKey.new(int(kr[0]), kr[1], kr[2], kr[3], int(kr[4])))
+		steps.append(s)
+	var order := PackedInt32Array()
+	for i in row[4]:
+		order.append(int(i))
+	return Command.new(row[0], steps, order, int(row[1]), int(row[2]), int(row[3]))
 
 
 func add(c: Command) -> void:

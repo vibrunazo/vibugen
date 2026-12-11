@@ -18,7 +18,16 @@ const UR := 11
 const DL := 12
 const DR := 13
 const N := 14
-const A := 15 # the ten buttons, a b c x y z s d w m, are A to A + 9
+const BUTTON_A := 15 # the ten buttons, in IKEMEN GO's order
+const BUTTON_B := 16
+const BUTTON_C := 17
+const BUTTON_X := 18
+const BUTTON_Y := 19
+const BUTTON_Z := 20
+const BUTTON_S := 21
+const BUTTON_D := 22
+const BUTTON_W := 23
+const BUTTON_M := 24
 
 var key := 0
 var slash := false # "/": held

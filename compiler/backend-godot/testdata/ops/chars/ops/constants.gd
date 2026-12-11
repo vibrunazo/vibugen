@@ -8,13 +8,17 @@ static var FLOAT_0_2 := Support.f32_from_bits(0x3e4ccccd)
 static var FLOAT_0_35 := Support.f32_from_bits(0x3eb33333)
 static var FLOAT_0_4 := Support.f32_from_bits(0x3ecccccd)
 static var FLOAT_0_44 := Support.f32_from_bits(0x3ee147ae)
+static var FLOAT_0_6 := Support.f32_from_bits(0x3f19999a)
 static var FLOAT_0_66 := Support.f32_from_bits(0x3f28f5c3)
 static var FLOAT_0_6666667 := Support.f32_from_bits(0x3f2aaaab)
+static var FLOAT_0_7 := Support.f32_from_bits(0x3f333333)
 static var FLOAT_0_82 := Support.f32_from_bits(0x3f51eb85)
 static var FLOAT_0_85 := Support.f32_from_bits(0x3f59999a)
+static var FLOAT_1_8 := Support.f32_from_bits(0x3fe66666)
 static var FLOAT_2_4 := Support.f32_from_bits(0x4019999a)
 static var FLOAT_4_6 := Support.f32_from_bits(0x40933333)
 static var FLOAT_MINUS_0_15 := Support.f32_from_bits(0xbe19999a)
+static var FLOAT_MINUS_0_33 := Support.f32_from_bits(0xbea8f5c3)
 static var FLOAT_MINUS_2_2 := Support.f32_from_bits(0xc00ccccd)
 static var FLOAT_MINUS_2_55 := Support.f32_from_bits(0xc0233333)
 static var FLOAT_MINUS_3_8 := Support.f32_from_bits(0xc0733333)
@@ -272,3 +276,24 @@ const SCALED := [
 	"velocity.walk.up.y",
 	"velocity.walk.up.z",
 ]
+
+# The constants table, by name: the engine's defaults, the configuration's common constant files, then the
+# character's [Constants].
+static var TABLE := {
+	"default.attack.lifetopowermul": FLOAT_0_7,
+	"default.gethit.lifetopowermul": FLOAT_0_6,
+	"default.legacyfallyvelyaccel": 0.0,
+	"default.legacygamedistancespec": 0.0,
+	"default.lifetodizzypointsmul": FLOAT_1_8,
+	"default.lifetoguardpointsmul": 1.5,
+	"default.lifetoredlifemul": 0.75,
+	"input.fbflipenemydistance": -1.0,
+	"input.pauseonhitpause": 1.0,
+	"super.attack.lifetopowermul": 0.0,
+	"super.gethit.lifetopowermul": FLOAT_0_6,
+	"super.lifetodizzypointsmul": 0.0,
+	"super.lifetoguardpointsmul": FLOAT_MINUS_0_33,
+	"super.lifetoredlifemul": 0.75,
+	"super.targetdefencemul": 1.5,
+	"vg.pin.common": 5.0,
+}

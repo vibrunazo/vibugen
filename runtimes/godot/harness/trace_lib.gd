@@ -9,11 +9,14 @@ const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
+const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
+const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 
 
 # The world of the character's players at the seed tick: its generated states, or with vm its compiled bytes run by
-# the interpreter (vibugen_runtime/vm).
-static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm: bool) -> World:
+# the interpreter (vibugen_runtime/vm). Given the replay's inputs (read_inputs), each player gets its commands, as they
+# stand at the seed tick (_replay_commands); without them, none.
+static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm: bool, inputs := {}) -> World:
 	var consts = load("res://chars/%s/constants.gd" % char_name)
 	var states: Dictionary
 	if vm:
@@ -21,19 +24,68 @@ static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm:
 	else:
 		states = load("res://chars/%s/states/index.gd" % char_name).STATES
 	var data := CharData.new(char_name, states, consts.VALUES, consts.LOCALCOORD)
+	data.table = consts.TABLE
+	if vm:
+		data.pool = CharVM.pool_from("res://chars/%s/bytecode.json" % char_name)
 	var world := World.new()
 	for e_line in ticks[seed_tick]["E"]:
 		world.add_player(seed_player(e_line, ticks[seed_tick]["W"], data))
+	if not inputs.is_empty():
+		data.commands = load("res://chars/%s/commands.gd" % char_name).COMMANDS
+		for e in world.players:
+			e.commands = CommandList.new(InputBuffer.new())
+			e.commands.add_rows(data.commands)
+			_replay_commands(e, ticks, inputs, seed_tick)
 	return world
+
+
+# A player's commands at the seed tick: IKEMEN GO resets them before the round's first tick (system.go 2525), and from
+# tick 0 commandUpdate gives each tick's input to the input update and Step, with back and forward by the facing the
+# tick starts with, the previous tick's E line's. It stops where those ticks hold what it does not replay: a turn, a
+# hit pause, or the round's end.
+static func _replay_commands(e: Entity, ticks: Dictionary, inputs: Dictionary, seed_tick: int) -> void:
+	var facing := 0.0
+	for t in range(0, seed_tick + 1):
+		var line := _e_line(ticks[t], e.id)
+		if t > 0 and f32_of(line[19]) != facing:
+			Unported.stop("the replayed ticks: player %d turns on tick %d" % [e.id, t])
+		if int(line[20]) > 0 or int(ticks[t]["T"][3]) > 2:
+			Unported.stop("the replayed ticks: a hit pause or the round's end on tick %d" % t)
+		if t == 0:
+			facing = f32_of(line[19])
+		e.commands.input_update(inputs[t][e.player_no], facing < 0)
+		e.commands.step()
+
+
+static func _e_line(tick: Dictionary, id: int) -> PackedStringArray:
+	for f in tick["E"]:
+		if int(f[3]) == id:
+			return f
+	return PackedStringArray()
+
+
+# The replay's keys by tick: each line "<tick> <controller 1> .. <controller 8>", each controller's keys as IKEMEN GO's
+# input bits (U, D, L, R, then the buttons a to m), which are CommandList.input_update's.
+static func read_inputs(path: String) -> Dictionary:
+	var out := {}
+	for l in FileAccess.get_file_as_string(path).split("\n", false):
+		var f := l.strip_edges().split(" ")
+		var keys := []
+		for k in range(1, f.size()):
+			keys.append(int(f[k]))
+		out[int(f[0])] = keys
+	return out
 
 
 # Runs the ticks after from up to last, each with the oracle's round state, and writes each to out. Gives the stop
 # line, "STOP <tick> <why>", where the runtime reaches a branch it has not ported or, with check_non_finite, stores a
 # non-finite float; "" when it ran them all.
 static func run_traced(world: World, ticks: Dictionary, from: int, last: int, out: FileAccess,
-		check_non_finite: bool) -> String:
+		check_non_finite: bool, inputs := {}) -> String:
 	for t in range(from + 1, last + 1):
 		world.round_state = int(ticks[t]["T"][3])
+		for e in world.players:
+			e.input_held = inputs[t][e.player_no] if inputs.has(t) else 0
 		world.tick()
 		var why := Unported.reason
 		if why == "" and check_non_finite:

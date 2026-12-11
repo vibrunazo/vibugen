@@ -14,8 +14,9 @@ const Unported := preload("res://vibugen_runtime/core/unported.gd")
 
 # The keys GreaterCheckFail reads, in its order: U and D, then B, F and the diagonals, then the buttons.
 const _GREATER_KEYS: Array[int] = [CommandKey.U, CommandKey.D, CommandKey.B, CommandKey.F, CommandKey.UF,
-	CommandKey.UB, CommandKey.DF, CommandKey.DB, CommandKey.A, CommandKey.A + 1, CommandKey.A + 2, CommandKey.A + 3,
-	CommandKey.A + 4, CommandKey.A + 5, CommandKey.A + 6, CommandKey.A + 7, CommandKey.A + 8, CommandKey.A + 9]
+	CommandKey.UB, CommandKey.DF, CommandKey.DB, CommandKey.BUTTON_A, CommandKey.BUTTON_B, CommandKey.BUTTON_C,
+	CommandKey.BUTTON_X, CommandKey.BUTTON_Y, CommandKey.BUTTON_Z, CommandKey.BUTTON_S, CommandKey.BUTTON_D,
+	CommandKey.BUTTON_W, CommandKey.BUTTON_M]
 
 
 class Step:

@@ -16,6 +16,12 @@ static func _block(b: Dictionary, children: Array) -> Dictionary:
 		"trigger": _bytes(b.get("trigger", "")), "children": children}
 
 
+# The compiled bytes' string pool, which OC_command reads a command's name from.
+static func pool_from(path: String) -> PackedStringArray:
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return PackedStringArray(j.get("pool", []))
+
+
 # The registry: state number -> [state type, move type, physics, enter, run]; a negative state -> [run]. Only the
 # character's own states: the common states come with vibugen's own.
 static func states_from(path: String) -> Dictionary:

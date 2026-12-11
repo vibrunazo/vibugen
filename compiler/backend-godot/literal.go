@@ -8,6 +8,9 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
+
+	"vibugen/compiler/ir"
 )
 
 // floatLit writes a float32 so that GDScript holds exactly that value as its double.
@@ -107,3 +110,28 @@ func floatVars(text string) (string, error) {
 }
 
 func intLit(i int64) string { return strconv.FormatInt(i, 10) }
+
+// textLit is a GDScript string literal of a text's bytes: UTF-8 as it is, with quotes, backslashes and control
+// characters escaped, and a byte that is not part of UTF-8 as the code point of its value (\u00XX), so a name the
+// generated code reads and the name the data holds are written the same way.
+func textLit(t ir.Text) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := 0; i < len(t); {
+		r, size := utf8.DecodeRune(t[i:])
+		switch {
+		case r == utf8.RuneError && size <= 1:
+			fmt.Fprintf(&b, "\\u%04x", t[i])
+		case r == '"' || r == '\\':
+			b.WriteByte('\\')
+			b.WriteRune(r)
+		case r < 0x20 || r == 0x7f:
+			fmt.Fprintf(&b, "\\u%04x", r)
+		default:
+			b.WriteRune(r)
+		}
+		i += size
+	}
+	b.WriteByte('"')
+	return b.String()
+}

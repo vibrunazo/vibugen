@@ -32,7 +32,7 @@ func tick() -> void:
 # CharList.action (char.go 13376-13392)
 func action() -> void:
 	update_run_order()
-	# commandUpdate: not ported yet (the command matcher, step 5).
+	command_update()
 	# actionPrepare: not ported yet; no entity is held by a pause.
 	for e in run_order:
 		if e.pause_bool:
@@ -45,6 +45,28 @@ func action() -> void:
 	for e in run_order:
 		if e.life <= 0:
 			Unported.stop("actionFinish: the KO check")
+
+
+# CharList.commandUpdate (char.go 13236-13319), for the players: the keys each holds this tick, read by its commands.
+# Not ported: the AI (its input and its cheat), helpers' own commands, and what stops the run here: a pause, the
+# automatic turn, the buffers' reset after the round (inputWait), and buffering through a hitpause.
+func command_update() -> void:
+	for e in players:
+		if e.disabled:
+			continue
+		if e.pause_bool:
+			Unported.stop("commandUpdate: a pause")
+		if e.helper_index == 0 and (e.ctrl or round_state > 2) and e.state_no in [0, 11, 20, 52]:
+			Unported.stop("commandUpdate: the automatic turn")
+		e.update_fb_flip()
+		if e.commands == null:
+			continue
+		e.commands.input_update(e.input_held, e.fb_flip)
+		if round_state > 2:
+			Unported.stop("commandUpdate: the buffers' reset after the round (inputWait)")
+		if e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0:
+			Unported.stop("commandUpdate: command buffering in a hitpause")
+		e.commands.step()
 
 
 # The part of CharList.update (char.go 13409) and Char.update (char.go 12314-12474) that the next tick reads: on each

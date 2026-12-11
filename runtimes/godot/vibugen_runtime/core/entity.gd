@@ -12,6 +12,7 @@ const World = preload("res://vibugen_runtime/core/world.gd")
 const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
+const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 
 var world: World
 var char_data: CharData # the character it is (IKEMEN GO's gi())
@@ -27,6 +28,9 @@ var standby := false
 var run_first := false # AssertSpecial runfirst, cleared by the run order
 var run_last := false
 var pause_bool := false # held by a Pause or SuperPause this tick
+var commands: CommandList # its commands and their input buffer (IKEMEN GO's cmd); none where no input is given
+var input_held := 0 # its keys this tick, as CommandList.input_update takes them, set by whoever runs the tick
+var fb_flip := false # back and forward swapped (fbFlip)
 
 # The state (IKEMEN GO's StateState)
 var state_no := 0
@@ -121,3 +125,27 @@ func pos_update() -> void:
 	set_pos_z(Support.f32(old_pos.z + vel.z))
 	if physics != "N":
 		Unported.stop("posUpdate: physics " + physics)
+
+
+# Char.updateFBFlip (char.go 6508-6531): back is right while the entity faces left. With the constant
+# input.fbflipenemydistance at 0 or more IKEMEN GO decides by the distance to P2 instead, which is not ported.
+func update_fb_flip() -> void:
+	var setting: float = char_data.table.get("input.fbflipenemydistance", 0.0)
+	fb_flip = facing < 0
+	if setting >= 0:
+		Unported.stop("updateFBFlip: input.fbflipenemydistance %s, the distance to P2" % setting)
+
+
+# The command trigger (OC_command, bytecode.go 2194-2213, and Char.command, char.go 5343-5376), in the entity's own
+# state: whether one of the commands of that name is buffered; false for an entity with no commands, as IKEMEN GO's
+# c.cmd == nil (a run given no input has none). The AI's cheat is not ported: every entity is a player's, and none is
+# the AI's.
+func command(n: String) -> bool:
+	if commands == null:
+		return false
+	if state_owner != char_data:
+		Unported.stop("the trigger Command in another player's state")
+		return false
+	if not key_ctrl:
+		return false
+	return commands.get_state(n)

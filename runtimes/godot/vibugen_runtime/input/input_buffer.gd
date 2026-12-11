@@ -189,8 +189,8 @@ func state(key: int, tilde: bool, dollar: bool) -> int:
 						return -mini(d_buf, f_buf)
 					return mini(absi(u_buf), absi(b_buf))
 	# a button: its time held, or released, its time not held once it is not held or was held a tick before
-	if key >= CommandKey.A:
-		var i := key - CommandKey.A
+	if key >= CommandKey.BUTTON_A:
+		var i := key - CommandKey.BUTTON_A
 		if not tilde:
 			return button_buf[i]
 		if button_buf[i] < 0 or button_prev[i] > 0:
@@ -242,8 +242,8 @@ func state_charge(key: int, tilde: bool, dollar: bool) -> int:
 				return _charge(maxi(_recent(u_buf), _recent(f_buf)), mini(d_prev, b_prev))
 			CommandKey.DF:
 				return _charge(maxi(_recent(u_buf), _recent(b_buf)), mini(d_prev, f_prev))
-	if key >= CommandKey.A:
-		return button_prev[key - CommandKey.A]
+	if key >= CommandKey.BUTTON_A:
+		return button_prev[key - CommandKey.BUTTON_A]
 	return 0
 
 

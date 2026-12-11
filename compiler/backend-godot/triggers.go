@@ -55,6 +55,17 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		})
 		return
 	}
+	if n.Name == "Command" {
+		// Char.command through OC_command (bytecode.go 2194-2213): the entity's own command of that name, buffered
+		if len(n.Text) != 1 || len(n.Kids) != 0 {
+			panic(refusal("a command trigger without one name"))
+		}
+		if cx.ent != cx.oc {
+			panic(refusal("the trigger Command under a redirect, not ported yet"))
+		}
+		k(val{k: kBool, code: fmt.Sprintf("%s.command(%s)", cx.ent, textLit(n.Text[0])), lo: 0, hi: 1})
+		return
+	}
 	t, ok := trigs[trigKey(n)]
 	if !ok || len(n.Kids) != 0 {
 		panic(refusal("the trigger " + trigKey(n) + ", not ported yet"))

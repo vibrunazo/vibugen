@@ -1,11 +1,11 @@
 # The command matcher's side of runner.gd, written for vibugen: builds the runtime's commands from a case the oracle
-# wrote (oracle/cmd_cases.go), runs its input stream tick by tick, and writes the matcher's state after every tick as
-# the oracle writes IKEMEN GO's (cmdState), as a digest, or whole when VG_CMD_FULL is set. Harness code, not part of
-# the runtime: the order of a tick (the input update, then BufReset on a tick with no input, else Step) is
-# CharList.commandUpdate's (char.go 13277-13312), which is not ported yet, and mirrors the oracle's cmdTick.
+# wrote (oracle/cmd_cases.go), in the rows the backend writes (CommandList.add_rows), runs its input stream tick by
+# tick, and writes the matcher's state after every tick as the oracle writes IKEMEN GO's (cmdState), as a digest, or
+# whole when VG_CMD_FULL is set. Harness code, not part of the runtime: the order of a tick (the input update, then
+# BufReset on a tick with no input, else Step) mirrors the oracle's cmdTick, from CharList.commandUpdate (char.go
+# 13277-13312).
 extends RefCounted
 
-const CommandKey := preload("res://vibugen_runtime/input/command_key.gd")
 const InputReader := preload("res://vibugen_runtime/input/input_reader.gd")
 const InputBuffer := preload("res://vibugen_runtime/input/input_buffer.gd")
 const Command := preload("res://vibugen_runtime/input/command.gd")
@@ -18,21 +18,6 @@ const RESET := 1 << 15
 var full := OS.get_environment("VG_CMD_FULL") != ""
 
 
-static func _command(j: Dictionary) -> Command:
-	var steps: Array[Command.Step] = []
-	for sj: Dictionary in j["steps"]:
-		var s := Command.Step.new()
-		s.greater = sj.get("greater", false)
-		s.or_logic = sj.get("or", false)
-		for kj: Array in sj["keys"]:
-			s.keys.append(CommandKey.new(int(kj[0]), kj[1] != 0, kj[2] != 0, kj[3] != 0, int(kj[4])))
-		steps.append(s)
-	var order := PackedInt32Array()
-	for i in j["order"]:
-		order.append(int(i))
-	return Command.new(j["name"], steps, order, int(j["time"]), int(j["steptime"]), int(j["buftime"]))
-
-
 static func _bit(v: bool) -> String:
 	return "1" if v else "0"
 
@@ -40,8 +25,7 @@ static func _bit(v: bool) -> String:
 func run_case(k: Dictionary) -> String:
 	InputReader.method = int(k["socd"])
 	var cl := CommandList.new(InputBuffer.new())
-	for j: Dictionary in k["cmds"]:
-		cl.add(_command(j))
+	cl.add_rows(k["cmds"])
 	var names := PackedStringArray()
 	names.resize(cl.commands.size())
 	for n: String in cl.names:

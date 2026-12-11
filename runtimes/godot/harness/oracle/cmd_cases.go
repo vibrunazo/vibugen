@@ -45,19 +45,30 @@ const (
 )
 
 type cmdStepJ struct {
-	Greater bool       `json:"greater,omitempty"`
-	Or      bool       `json:"or,omitempty"`
-	Keys    [][5]int32 `json:"keys"` // key, slash, tilde, dollar, chargetime
+	Greater, Or bool
+	Keys        [][5]int32 // key, slash, tilde, dollar, chargetime
 }
 
+// cmdJ is a compiled command, written as a row of the backend's command data (CommandList.add_rows): [name, time,
+// steptime, buffer.time, the order Step reads its steps in, its steps, and the definition, for reading the cases
+// only]; each step [">", "|", its keys], each key [key, "/", "~", "$", charge].
 type cmdJ struct {
-	Name     string     `json:"name"`
-	Src      string     `json:"src"` // for reading the cases only
-	Time     int32      `json:"time"`
-	StepTime int32      `json:"steptime"`
-	BufTime  int32      `json:"buftime"`
-	Order    []int      `json:"order"`
-	Steps    []cmdStepJ `json:"steps"`
+	Name, Src               string
+	Time, StepTime, BufTime int32
+	Order                   []int
+	Steps                   []cmdStepJ
+}
+
+func (j cmdJ) MarshalJSON() ([]byte, error) {
+	steps := []any{}
+	for _, s := range j.Steps {
+		keys := []any{}
+		for _, k := range s.Keys {
+			keys = append(keys, []any{k[0], k[1] != 0, k[2] != 0, k[3] != 0, k[4]})
+		}
+		steps = append(steps, []any{s.Greater, s.Or, keys})
+	}
+	return json.Marshal([]any{j.Name, j.Time, j.StepTime, j.BufTime, j.Order, steps, j.Src})
 }
 
 type cmdCaseJ struct {

@@ -430,8 +430,9 @@ What the compiler has already done, and the IR shows as done:
 - for a MUGEN character, a step's `/` is spread to every key of the step (`/x+y` is `/x+/y`), and a command that only
   holds keys has `buffer.time` 1, as MUGEN documents.
 
-Not carried: the order the engine evaluates a command's steps in, which lowering derives from the steps as the
-compiler does (backwards, except a run of steps that each go from a direction to a button); and the command list's
+Not carried: the order the engine evaluates a command's steps in, which lowering and the Godot backend derive from the
+steps as the compiler does (backwards, except a run of steps that each go from a direction to a button; `cns.LoopOrder`,
+which `TestLoopOrderOfCompiled` holds to the compiled command's own on 20,000 random definitions); and the command list's
 defaults, which nothing but the compiler reads.
 
 **Where each comes from.** A command has the file and line of its `[Command]` header, the key lines of its section
