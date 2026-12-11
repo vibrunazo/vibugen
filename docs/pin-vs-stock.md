@@ -79,13 +79,16 @@ Every file the pinned run loads is one of three kinds. Only the first is in this
 3. **Present only in the release**, never copied into this repository. They are referred to by path and SHA-256 in
    `oracle/config/release.sha256` (marked `release`):
    - the executable and its libraries;
-   - the motif and fight screen (`data/ikemen1/`, `data/fight.def` with its sprites and sounds, `select.def`,
-     `system.base.def`);
+   - the fight screen (`data/fight.def` with its sprites, sounds and fonts, some of them in `data/ikemen1/fonts/`,
+     and `system.base.def`);
    - the effect packs (`data/fightfx.*`, `data/common.snd`, `data/gofx/`);
-   - the stages and fonts the release adds.
+   - the fonts the release adds.
+   The roster (`select.def`), the screenpack's own files (`data/ikemen1/system.def`, `system.sff`, `logo.def`,
+   `credits.def`), the stages and the videos are not listed: the oracle's match never reads them, so they are free to
+   change (`oracle/README.md`, "What the fingerprint covers").
    They are not in IKEMEN GO's MIT repository and may carry another licence.
 
-`run.sh` refuses a release folder that differs from the manifest in any file.
+`run.sh` refuses a release folder that differs from the manifest in any file the manifest lists.
 
 A hash over all of it (the manifest, `oracle/config/`, the tracer and Bola's files) is written into the header of
 every trace as `# pin <hash>`, and the run's seed beside it as `# seed <n>` (from the replay tool, through `run.sh`'s

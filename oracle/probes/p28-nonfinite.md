@@ -120,3 +120,7 @@ expressions on twenty scenarios, one of them with every float at 1000):
   plain form's is the bool false: `not (NaN != 0.0)`.
 - A VarSet stores 0 either way, which is why the trace above agrees on `var(11)`.
 - A second `!` would tell them apart: false for IKEMEN GO, true for the plain form. That is read, not run.
+
+Rerun on 2026-12-10 under the release list that no longer names the roster, the screenpack's own files, the stages and
+the videos (`oracle/README.md`): every line of the stored slice but its pin is the same; pins `9fd438e390cc2f6f` (headless) and
+`073abcf853a18729` (stock), whose `T`, `E`, `P` and `V` lines are the same as the headless run's.

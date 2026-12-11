@@ -3,7 +3,9 @@
 #
 #   oracle/run.sh <IKEMEN GO release folder> <run folder> <script.input> <out folder> [IKEMEN GO flags...]
 #
-# The release folder is only read. It must match oracle/config/release.sha256, file for file. The run folder gets:
+# The release folder is only read. Every file oracle/config/release.sha256 lists must match it; what the list leaves out
+# (the roster, the screenpack's own files, the stages, the videos; oracle/README.md) is free to change. The run folder
+# gets:
 #   a copy of it, without its save/ and chars/ (IKEMEN GO's own data files included, checked by hash like the rest);
 #   Bola, from this repository;
 #   oracle/config/ and the tracer, in vibugen/;

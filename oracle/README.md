@@ -5,7 +5,7 @@ character's behaviour is compared with these traces (plan 6.3).
 
 | Path | What |
 |---|---|
-| `config/` | The pin: `config.ini` (only what differs from stock), the entry script, `release.sha256` (every release file by path and hash), and vibugen's stage |
+| `config/` | The pin: `config.ini` (only what differs from stock), the entry script, `release.sha256` (the release files a match can read, by path and hash), and vibugen's stage |
 | `driver/replay` | Writes a replay file from an input script |
 | `driver/rng` | IKEMEN GO's random number generator, ported, to predict draws |
 | `driver/trace.lua` | The tracer, run once per tick from `[Common] Lua1` |
@@ -14,6 +14,25 @@ character's behaviour is compared with these traces (plan 6.3).
 | `probes/traces/` | Stored traces |
 
 `docs/pin-vs-stock.md` lists what the pin changes against a stock install.
+
+## What the fingerprint covers
+
+The pin hash covers what can change a match: the engine, `config/` (the release list included), the tracer, and the
+characters copied in. The release list names every release file a quick match from the command line can read: the
+executable and its libraries, `data/` (IKEMEN GO's ZSS and common files, the fight screen and its fonts, the effect
+packs), `external/` (`main.lua` sets the match up) and `font/`. `run.sh` refuses a release folder whose listed files
+differ, and copies the rest as they are.
+
+It leaves out what the oracle's match never reads, so these are free to change without touching a pin: the roster
+(`data/select.def`), the screenpack's own files (`data/ikemen1/system.def`, `system.sff`, `logo.def`, `credits.def`;
+the fight screen's fonts beside them stay listed), the release's stages (the oracle runs on its own,
+`config/stage/oracle.def`, which loads no release file), the videos, `README.md`, and `chars/`. `main.lua` runs the
+command-line match and exits before it loads the screenpack or the roster (`main.f_commandLine`, then `os.exit()`, above
+`loadMotif()` and the roster's parse; read). Run on probe 12, headless and stock: a roster with twelve more characters,
+five more stages and entries for the match's own characters (`ai=8, rounds=1, time=10`), and a copy whose roster,
+screenpack files and videos were text that is neither, each gave a trace equal line for line to the release's. Even
+with `-loadmotif`, which does load them, the roster changed nothing: the command-line match builds its own entries
+(stock; the headless build cannot run `-loadmotif`).
 
 ## Stock is the reference; the headless build is the instrument
 

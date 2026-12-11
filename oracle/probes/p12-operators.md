@@ -398,3 +398,7 @@ before the runs:
 
 `oracle/probes/traces/p12-ticks139-169.trace` is ticks 139 to 169 of the headless run against ops, the reference of
 step 3's comparison.
+
+Rerun on 2026-12-10 under the release list that no longer names the roster, the screenpack's own files, the stages and
+the videos (`oracle/README.md`): every line of the stored slice but its pin is the same; pins `71a3365103c33091` (headless) and
+`d2573053a6744fdd` (stock), whose `T`, `E`, `P` and `V` lines are the same as the headless run's.

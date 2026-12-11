@@ -103,3 +103,7 @@ character enters its state, and 26 change after it.
   after the entry (E 600, V 180 and W 296 compared in each, 0 differ).
 
 No expectation was wrong.
+
+Rerun on 2026-12-10 under the release list that no longer names the roster, the screenpack's own files, the stages and
+the videos (`oracle/README.md`): every line of the stored slice but its pin is the same; pins `10d08c9850181005` (headless) and
+`81fd05303fdbc61f` (stock), whose `T`, `E`, `P` and `V` lines are the same as the headless run's.
