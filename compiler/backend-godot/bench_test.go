@@ -88,7 +88,9 @@ func TestOpsBench(t *testing.T) {
 		}
 		s.dirs = map[string]string{}
 		for _, form := range forms {
-			out, err := Emit(s.ch, s.char, Options{Skip: s.skip[form], Fallback: form == "fallback"})
+			// the interpreter takes only constants.gd from Emit, which needs what the backend refuses left out
+			out, err := Emit(s.ch, s.char, Options{Skip: s.skip[map[bool]string{true: "plain", false: form}[form == "interpreter"]],
+				Fallback: form == "fallback"})
 			if err != nil {
 				t.Fatal(err)
 			}
