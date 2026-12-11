@@ -1,12 +1,10 @@
 package godot
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -18,7 +16,8 @@ import (
 // The comparison of step 3 (Milestone 1a): ops's generated states, run on the Godot runtime from tick 139 of probe
 // 12's stored trace, against that trace on ticks 140 to 169, value for value, floats as their 32-bit patterns. Each
 // run assembles a project the editor has never scanned: the runtime as CopyRuntime copies it, the generated character
-// and the harness's trace_run.gd. It needs GODOT, a Godot 4.7 console binary; without it the test skips.
+// and the harness's trace_run.gd. Godot runs through the kit (kit_test.go): it needs GODOT_BIN and Python; without
+// them the test skips.
 
 var (
 	opsTrace   = filepath.Join("..", "..", "oracle", "probes", "traces", "p12-ticks139-169.trace")
@@ -68,31 +67,25 @@ func project(t *testing.T, files map[string][]byte) string {
 }
 
 // runTrace runs the trace runner in the project on the character name from the oracle trace's seed tick, and gives
-// its trace and what Godot printed. options go to the runner: vm (the interpreter runs the character's compiled
-// bytes), nonfinite (a non-finite store is not a stop).
-func runTrace(t *testing.T, godot, dir, trace, name string, options ...string) (string, string) {
+// its trace, what Godot printed, and whether it printed a script error (the kit ends the run there). options go to
+// the runner: vm (the interpreter runs the character's compiled bytes), nonfinite (a non-finite store is not a stop).
+func runTrace(t *testing.T, dir, trace, name string, options ...string) (string, string, bool) {
 	t.Helper()
 	oracle, err := filepath.Abs(trace)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out := filepath.Join(dir, "godot.trace")
-	// A script that does not parse leaves Godot idling after its error: --quit-after ends the run at its first frame,
-	// and the timeout ends anything else.
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	args := append([]string{"--headless", "--quit-after", "2", "--path", dir, "-s",
-		"harness/trace_run.gd", "--", oracle, name, strconv.Itoa(seedTick), strconv.Itoa(lastTick), out}, options...)
-	cmd := exec.CommandContext(ctx, godot, args...)
-	log, _ := cmd.CombinedOutput()
-	if ctx.Err() != nil {
+	log, code := runGodot(t, dir, "harness/trace_run.gd", time.Minute,
+		append([]string{oracle, name, strconv.Itoa(seedTick), strconv.Itoa(lastTick), out}, options...)...)
+	if code == kitTimedOut {
 		t.Errorf("the run did not finish in time")
 	}
 	b, _ := os.ReadFile(out)
 	if _, err := os.Stat(filepath.Join(dir, ".godot")); err == nil {
 		t.Errorf("the run made a .godot folder: the project was scanned")
 	}
-	return string(b), string(log)
+	return string(b), log, code == kitScriptError
 }
 
 // oracleTick is one tick of the oracle's trace, by slot: E's fields, W's fields and V's values.
@@ -302,15 +295,6 @@ func opsLeftOutIndices() map[int]bool {
 	return m
 }
 
-func godotBin(t *testing.T) string {
-	t.Helper()
-	g := os.Getenv("GODOT")
-	if g == "" {
-		skipOrFail(t, "GODOT is not set: the comparison needs a Godot 4.7 console binary")
-	}
-	return g
-}
-
 func (c comparison) String() string {
 	var kinds []string
 	for k, n := range c.compared {
@@ -355,7 +339,7 @@ func vmBytes(t *testing.T, skip map[string]string) []byte {
 // TestOpsTrace: ops's states in the three forms, run on the runtime, against probe 12's trace on ticks 140 to 169:
 // the generated plain and fallback forms, and IKEMEN GO's compiled bytes run by the interpreter.
 func TestOpsTrace(t *testing.T) {
-	godot := godotBin(t)
+	needGodot(t)
 	ch := ops(t)
 	skip := opsSkip(t, ch)
 	var rows []int
@@ -384,7 +368,7 @@ func TestOpsTrace(t *testing.T) {
 			if form == "interpreter" {
 				opts = []string{"vm"}
 			}
-			got, log := runTrace(t, godot, project(t, files), opsTrace, "ops", opts...)
+			got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", opts...)
 			c := compareTrace(oracle, got, opsLeftOutIndices())
 			t.Logf("%s form: %s", form, c)
 			if c.stop != "" {
@@ -397,7 +381,7 @@ func TestOpsTrace(t *testing.T) {
 				}
 				t.Error(d)
 			}
-			if strings.Contains(log, "SCRIPT ERROR") || strings.Contains(log, "Parse Error") {
+			if scriptError {
 				t.Errorf("Godot reported errors:\n%s", log)
 			}
 		})
@@ -407,7 +391,7 @@ func TestOpsTrace(t *testing.T) {
 // TestOpsTracePlants plants one error at a time, each in the runtime or the generated code, and requires the
 // comparison to fail on it: a comparison that passes is not proof until it can fail for the reason it checks.
 func TestOpsTracePlants(t *testing.T) {
-	godot := godotBin(t)
+	needGodot(t)
 	ch := ops(t)
 	out, err := Emit(ch, "ops", Options{Skip: opsSkip(t, ch)})
 	if err != nil {
@@ -486,15 +470,20 @@ func TestOpsTracePlants(t *testing.T) {
 			if vm {
 				opts = []string{"vm"}
 			}
-			got, log := runTrace(t, godot, project(t, files), opsTrace, "ops", opts...)
+			got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", opts...)
 			c := compareTrace(oracle, got, opsLeftOutIndices())
-			failed := len(c.diffs) > 0 || c.stop != "" || strings.Contains(log, "SCRIPT ERROR")
+			failed := len(c.diffs) > 0 || c.stop != "" || scriptError
 			first := ""
 			switch {
 			case c.stop != "":
 				first = "STOP " + c.stop
-			case strings.Contains(log, "SCRIPT ERROR"):
-				first = strings.SplitN(log[strings.Index(log, "SCRIPT ERROR"):], "\n", 2)[0]
+			case scriptError: // the error's own line, for the log
+				for _, l := range strings.Split(log, "\n") {
+					if strings.Contains(l, "SCRIPT ERROR") || strings.Contains(l, "Parse Error") {
+						first = strings.TrimSpace(l)
+						break
+					}
+				}
 			case len(c.diffs) > 0:
 				first = c.diffs[0]
 			}

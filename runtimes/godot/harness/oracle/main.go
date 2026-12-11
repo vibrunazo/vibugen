@@ -99,7 +99,7 @@ var binary = []string{"pow", "mul", "div", "mod", "add", "sub", "gt", "ge", "lt"
 	"bland", "blxor", "blor", "log"}
 var ranges = []OpCode{OC_range_ii, OC_range_ie, OC_range_ei, OC_range_ee}
 
-// runOp applies one case, as the interpreter would; a panic is a result of its own.
+// runOp applies one case, as the interpreter would; a panic gives "panic".
 func runOp(op string, vs []BytecodeValue, extra int) (out string) {
 	defer func() {
 		if recover() != nil {
@@ -196,21 +196,25 @@ func genOps(dir string) {
 	exp, err := os.Create(filepath.Join(dir, "ops.expected"))
 	check(err)
 	cw, ew := bufio.NewWriter(cases), bufio.NewWriter(exp)
-	n := 0
+	n, panics := 0, 0
 	emit := func(op string, vs []BytecodeValue, extra int) {
+		result := runOp(op, vs, extra)
+		if result == "panic" { // IKEMEN GO's own code panics on the case: no result, so no case
+			panics++
+			return
+		}
+		if (op == "sin" || op == "cos") && math.Abs(vs[0].value) >= 1<<29 && !math.IsInf(vs[0].value, 0) {
+			// vibugen uses Godot's sin and cos, which differ from Go's from 2^29 up (docs/vibugen-vs-ikemen.md;
+			// harness/mathcheck.gd measures by how much): run, and left out of the comparison
+			result = "far"
+		}
 		parts := []string{op}
 		for _, v := range vs {
 			parts = append(parts, encV(v))
 		}
 		parts = append(parts, fmt.Sprint(extra))
 		fmt.Fprintln(cw, strings.Join(parts, " "))
-		if (op == "sin" || op == "cos") && math.Abs(vs[0].value) >= 1<<29 && !math.IsInf(vs[0].value, 0) {
-			// vibugen uses Godot's sin and cos, which differ from Go's from 2^29 up (docs/vibugen-vs-ikemen.md;
-			// harness/mathcheck.gd measures by how much): left out
-			fmt.Fprintln(ew, "far")
-		} else {
-			fmt.Fprintln(ew, runOp(op, vs, extra))
-		}
+		fmt.Fprintln(ew, result)
 		n++
 	}
 	edges := edgeValues()
@@ -251,7 +255,7 @@ func genOps(dir string) {
 	check(ew.Flush())
 	check(cases.Close())
 	check(exp.Close())
-	fmt.Printf("ops: %d cases\n", n)
+	fmt.Printf("ops: %d cases, and %d left out: IKEMEN GO's own code panics on them\n", n, panics)
 }
 
 // ---- comparing ----
@@ -281,12 +285,8 @@ func compareFiles(expected, got string) int {
 	bad := map[string]int{}
 	first := map[string]int{}
 	total := map[string]int{}
-	panics, far := 0, 0
+	far := 0
 	for i := range e {
-		if e[i] == "panic" { // IKEMEN GO's own code panics on the case: no result to compare
-			panics++
-			continue
-		}
 		if e[i] == "far" { // sin or cos from 2^29 up, where vibugen uses Godot's own
 			far++
 			continue
@@ -312,8 +312,8 @@ func compareFiles(expected, got string) int {
 			fmt.Printf("%-8s %6d of %6d differ; first, case %d: expected %s got %s\n", k, bad[k], total[k], i+1, e[i], g[i])
 		}
 	}
-	fmt.Printf("%d of %d differ (left out: %d cases IKEMEN GO's code panics on, and %d of sin or cos from 2^29 up, where "+
-		"vibugen uses Godot's)\n", n, len(e)-panics-far, panics, far)
+	fmt.Printf("%d of %d differ (and %d of sin or cos from 2^29 up left out, where vibugen uses Godot's)\n", n,
+		len(e)-far, far)
 	if n > 0 {
 		return 1
 	}

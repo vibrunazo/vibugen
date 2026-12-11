@@ -34,7 +34,7 @@ differs on 844,982 and `cos` on 845,048, the others on none (`docs/vibugen-vs-ik
 | `core/value.gd` | `blnot` | `BytecodeExp.blnot` | bytecode.go 1368-1377 | the harness, `ops`: 0 of 807,206 cases differ |
 | `core/value.gd` | `pow_` | `BytecodeExp.pow`; `Pow` | bytecode.go 1384-1420; common.go 128-130 | the harness, `ops`: 0 of 807,206 cases differ |
 | `core/value.gd` | `mul` | `BytecodeExp.mul` | bytecode.go 1422-1432 | the harness, `ops`: 0 of 807,206 cases differ |
-| `core/value.gd` | `div` | `BytecodeExp.div` | bytecode.go 1434-1450 | the harness, `ops`: 0 of 807,206 cases differ |
+| `core/value.gd` | `div` | `BytecodeExp.div` | bytecode.go 1434-1450 | the harness, `ops`: 0 of 807,206 cases differ. Not run: the 62 cases on which IKEMEN GO's own `div` panics (a none-typed value divided by a float between -1 and 1 takes the int path and divides by 0; `docs/spike-s1.md`). There the runtime's GDScript prints a division-by-zero script error and carries on, which the kit's `--strict` makes a failed run, so the oracle writes no such case |
 | `core/value.gd` | `mod` | `BytecodeExp.mod` | bytecode.go 1452-1463 | the harness, `ops`: 0 of 807,206 cases differ |
 | `core/value.gd` | `add` | `BytecodeExp.add` | bytecode.go 1465-1475 | the harness, `ops`: 0 of 807,206 cases differ |
 | `core/value.gd` | `sub` | `BytecodeExp.sub` | bytecode.go 1477-1487 | the harness, `ops`: 0 of 807,206 cases differ |

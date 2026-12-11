@@ -6,30 +6,36 @@
 #
 # ops, the default: IKEMEN GO's operators against core/value.gd. char: its Char.posUpdate, Char.enemy,
 # Char.isEnemyOf and CharList.updateRunOrder against the runtime's. math: Godot's math functions against Go's math
-# package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off) and Godot 4.7 as `godot` on
-# PATH or in GODOT. Exits non-zero when a result differs.
+# package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off),
+# Python, and GODOT_BIN, the Godot 4.7.2 engine; Godot runs through the owner's kit (addons/godot_kit), which ends a
+# run at a script error (exit 3) or its timeout (124). Exits non-zero when a result differs.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROJECT="$(dirname "$HERE")"
 WORK="$(mkdir -p "$1" && cd "$1" && pwd)"; KIND="${2:-ops}"
-GODOT="${GODOT:-godot}"
 win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
+# godot <script> <timeout> <args>: the script in this project, through the kit, tagged with the work folder so that
+# kit.py leftovers --needle <work folder> finds the run
+godot() {
+  local script="$1" timeout="$2"; shift 2
+  python "$(win "$PROJECT/addons/godot_kit/kit.py")" scratch "$script" --project "$(win "$PROJECT")" --no-import \
+    --strict --follow-parent --timeout "$timeout" -- "$@" "vg-work=$(win "$WORK")" < /dev/null
+}
 ( cd "$HERE/oracle" && CGO_ENABLED=0 go build -o "$WORK/oracle" . )
 case "$KIND" in
   ops)
     "$WORK/oracle" -gen "$(win "$WORK")"
-    "$GODOT" --headless --path "$(win "$PROJECT")" -s harness/runner.gd -- res://harness/value_adapter.gd ops \
-      "$(win "$WORK/ops.cases")" "$(win "$WORK/ops.results")" < /dev/null 2> "$WORK/ops.log" | grep "cases in"
+    godot harness/runner.gd 120 res://harness/value_adapter.gd ops "$(win "$WORK/ops.cases")" \
+      "$(win "$WORK/ops.results")" 2> "$WORK/ops.log" | grep "cases in"
     "$WORK/oracle" -compare "$(win "$WORK/ops.expected")" "$(win "$WORK/ops.results")" ;;
   char)
     "$WORK/oracle" -gen "$(win "$WORK")"
-    "$GODOT" --headless --path "$(win "$PROJECT")" -s harness/runner.gd -- res://harness/char_adapter.gd char \
-      "$(win "$WORK/char.cases")" "$(win "$WORK/char.results")" < /dev/null 2> "$WORK/char.log" | grep "cases in"
+    godot harness/runner.gd 120 res://harness/char_adapter.gd char "$(win "$WORK/char.cases")" \
+      "$(win "$WORK/char.results")" 2> "$WORK/char.log" | grep "cases in"
     "$WORK/oracle" -compare "$(win "$WORK/char.expected")" "$(win "$WORK/char.results")" ;;
   math)
     "$WORK/oracle" -math "$(win "$WORK")"
-    "$GODOT" --headless --path "$(win "$PROJECT")" -s harness/mathcheck.gd -- "$(win "$WORK")" < /dev/null \
-      2> "$WORK/math.log" ;;
+    godot harness/mathcheck.gd 600 "$(win "$WORK")" 2> "$WORK/math.log" ;;
   *)
     echo "kind: ops, char or math" >&2
     exit 2 ;;

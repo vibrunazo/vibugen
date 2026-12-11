@@ -6,14 +6,15 @@
 # million from 2^29 up are measured and do not fail: there Go reduces the argument another way, and no character
 # reaches it (docs/vibugen-vs-ikemen.md). Two NaNs count as equal: every use makes a NaN undefined.
 #
-#   godot --headless --path runtimes/godot -s harness/mathcheck.gd -- <folder oracle -math wrote>
+#   python runtimes/godot/addons/godot_kit/kit.py scratch harness/mathcheck.gd --project runtimes/godot --strict \
+#     --timeout 600 -- <folder oracle -math wrote>
 extends SceneTree
 
 const S := preload("res://vibugen_runtime/core/support.gd")
 const ORDINARY := 10000000 # oracle -math writes the ordinary arguments first, then the million from 2^29 up
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var dir: String = OS.get_cmdline_user_args()[0]
 	var a := FileAccess.get_file_as_bytes(dir.path_join("args.bin")).to_float32_array()
 	var n := a.size()
@@ -68,8 +69,9 @@ func _init() -> void:
 		ordinary_lines.append("%-9s %9d %7d %18d %10.0f  %s" % [fn, differ64, o["differ"], o["far"], ns, o["first"]])
 		far_lines.append("%-9s %7d %9d %7d %14d  %s" % [fn, f["differ"], f["differ"] - f["far"], f["far"], f["ulps"],
 			f["largest"]])
-	print("%d arguments: %d ordinary (8M in ±1e4, 1M in ±2π, 1M in ±1e-3), %d from ±2^29 to the largest float32; Godot %s, %s %s"
-		% [n, ORDINARY, n - ORDINARY, Engine.get_version_info()["string"], OS.get_name(), Engine.get_architecture_name()])
+	print("%d arguments: %d ordinary (8M in ±1e4, 1M in ±2π, 1M in ±1e-3), %d from ±2^29 to the largest float32;" % [n,
+		ORDINARY, n - ORDINARY] + " Godot %s, %s %s" % [Engine.get_version_info()["string"], OS.get_name(),
+		Engine.get_architecture_name()])
 	print("The ordinary arguments: a float32 difference fails the check")
 	print("function    float64  float32  by more than 1 ulp  ns a call  first float32 difference (x: Go, Godot)")
 	for l in ordinary_lines:

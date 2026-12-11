@@ -29,7 +29,7 @@ var p28Expected = map[string][]string{
 var diffKey = regexp.MustCompile(`^tick \d+ slot \d+ ((?:[EWV]) [^:]+):`)
 
 func TestNonFiniteProbe(t *testing.T) {
-	godot := godotBin(t)
+	needGodot(t)
 	ch, bc, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgnan", "vgnan.def"))
 	if err != nil {
 		t.Fatal(err)
@@ -58,18 +58,18 @@ func TestNonFiniteProbe(t *testing.T) {
 					"chars/vgnan/bytecode.json": bc}
 				opts = []string{"vm"}
 			}
-			got, _ := runTrace(t, godot, project(t, files), p28Trace, "vgnan", opts...)
+			got, _, _ := runTrace(t, project(t, files), p28Trace, "vgnan", opts...)
 			c := compareTrace(oracle, got, nil)
 			const wantStop = "140 a non-finite float stored to fvars[10] of entity 56"
 			if c.stop != wantStop {
 				t.Errorf("with the check on: stopped at %q, not %q", c.stop, wantStop)
 			}
-			got, log := runTrace(t, godot, project(t, files), p28Trace, "vgnan", append(opts, "nonfinite")...)
+			got, log, scriptError := runTrace(t, project(t, files), p28Trace, "vgnan", append(opts, "nonfinite")...)
 			c = compareTrace(oracle, got, nil)
 			if c.stop != "" {
 				t.Errorf("with the check off, the run stopped: %s", c.stop)
 			}
-			if strings.Contains(log, "SCRIPT ERROR") || strings.Contains(log, "Parse Error") {
+			if scriptError {
 				t.Errorf("Godot reported errors:\n%s", log)
 			}
 			count := map[string]int{}

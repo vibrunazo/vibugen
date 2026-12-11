@@ -4,18 +4,25 @@
 #
 #   tests/full-run.sh <IKEMEN GO v1.0.0 release folder> <IKEMEN GO source at v1.0.0> <scratch folder>
 #
-# Needs Go on PATH, Python, Git Bash's tools, and GODOT, a Godot 4.7 console binary. In the scratch folder it makes:
+# Needs Go on PATH, Python, Git Bash's tools, and GODOT_BIN, the Godot 4.7.2 engine, which runs only through the
+# owner's kit (runtimes/godot/addons/godot_kit). The tests' temporary folders go in the scratch folder, so every Godot
+# run names it, and the run fails if kit.py leftovers finds one still running at the end. In the scratch folder it
+# makes:
 #   the expression driver (oracle/exprs/build.sh), for TestExprsFourWay;
 #   a fresh headless run of probe 12 (VG_P12_TRACE), for TestOpsStoredTrace;
 #   probe 27's four stock runs (VG_ORACLE_RUN, VG_CONST_TRACES), for the cns package's oracle tests;
 # then runs the compiler's tests, the harness's oracle tests (VG_IKEMEN_SRC), the harness's three kinds of cases, the
-# load of every runtime script in a project the editor never scanned, and the cut's reproduction, and checks that the
-# trace binary is still the one every pin names.
+# load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, and the cut's
+# reproduction, and checks that the trace binary is still the one every pin names.
 set -euo pipefail
 export CGO_ENABLED=0 GOEXPERIMENT=arenas VG_REQUIRE=1
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 REL="$(cd "$1" && pwd)"; SRC="$(cd "$2" && pwd)"; WORK="$(mkdir -p "$3" && cd "$3" && pwd)"
-: "${GODOT:?GODOT must name a Godot 4.7 console binary}"
+: "${GODOT_BIN:?GODOT_BIN must name the Godot 4.7.2 engine}"
+win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
+mkdir -p "$WORK/tmp"
+export TMP="$(win "$WORK/tmp")" TEMP="$(win "$WORK/tmp")" TMPDIR="$WORK/tmp"
+KIT=runtimes/godot/addons/godot_kit/kit.py
 cd "$REPO"
 step() { printf '\n== %s\n' "$*"; }
 
@@ -60,6 +67,9 @@ done
 step "the runtime in a project the editor never scanned"
 bash runtimes/godot/harness/unscanned.sh "$WORK/unscanned"
 
+step "the kit's lint of the runtime"
+python "$KIT" lint --project runtimes/godot
+
 step "the cut"
 bash compiler/cns/cut/cut.sh "$SRC" "$WORK/cut" | tail -3
 if [ -n "$(git status --porcelain compiler/cns tests/synthetic-fixtures)" ]; then
@@ -67,5 +77,8 @@ if [ -n "$(git status --porcelain compiler/cns tests/synthetic-fixtures)" ]; the
   echo "the cut or a fixture's writer changed files in the repository" >&2
   exit 1
 fi
+
+step "Godot processes left"
+python "$KIT" leftovers --needle="$(win "$WORK")"
 
 step "done: every check ran, under VG_REQUIRE=1"

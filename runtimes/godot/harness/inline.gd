@@ -3,7 +3,8 @@
 # First it checks that a store into a PackedInt32Array wraps as Go's int32 arithmetic does, on edge cases and on
 # every random pair, for +, - and *; it exits with 1 if one does not.
 #
-#   godot --headless --path runtimes/godot -s harness/inline.gd
+#   python runtimes/godot/addons/godot_kit/kit.py scratch harness/inline.gd --project runtimes/godot --strict --fps 0 \
+#     --timeout 600
 extends SceneTree
 
 const S := preload("res://vibugen_runtime/core/support.gd")
@@ -12,7 +13,7 @@ const N := 2000000
 const ROUNDS := 5
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261213
 	var fa := PackedFloat64Array()

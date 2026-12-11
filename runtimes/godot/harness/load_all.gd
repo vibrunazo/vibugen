@@ -8,7 +8,7 @@ const World = preload("res://vibugen_runtime/core/world.gd")
 const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var failed := 0
 	var paths := _scripts("res://vibugen_runtime")
 	for p in paths:

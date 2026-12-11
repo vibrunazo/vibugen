@@ -32,7 +32,12 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the trace tests, the Char cases, the four-way check and the operator cases, cheapest first (its last run is in `docs/port-map.md`); `--jobs n` runs n mutants at once, each in a slot folder of its own |
 | `harness/swaps.py` | The swap check: each operator, range bound, variable family and branch rewired to a sibling, in each form (the interpreter, `lower.go`, `fallback.go`), against the trace tests and the four-way check; `--jobs n` as the sweep's |
 
-Go (cgo off) and Godot 4.7 (`godot` on `PATH`, or `GODOT`) run them.
+Go (cgo off), Python, and the Godot 4.7.2 engine as `GODOT_BIN` run them. Godot runs only through the owner's kit,
+vendored at `addons/godot_kit` (`git subtree add --squash`; never changed here): its `scratch` runner kills the whole
+process tree at its timeout, ends a run at the first script error (`--strict`, exit 3), and takes Godot down when the
+process that started it dies (`--follow-parent`); `kit.py leftovers --needle <folder>` lists what is left.
+`godot_kit.toml` pins the engine, never imports (the projects here stay unscanned), and turns off the three lint rules
+that contradict vibugen's own: `hardcoded-load`, `long-function` and `missing-reference`.
 
 ## Rules
 

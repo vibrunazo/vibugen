@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"vibugen/compiler/cns"
 	"vibugen/compiler/ir"
@@ -208,14 +208,14 @@ func golden(t *testing.T, dir string, files map[string][]byte) {
 
 // TestFloatLiterals: a folded float is written so that GDScript reads back exactly the float32 IKEMEN GO's fold
 // gave. All the literals sit in one function, 0.0 and negative zero among them (GDScript keeps one constant for 0.0
-// and -0.0 in a function), and each one's double bits are compared in Godot when GODOT names a Godot 4.7 console
-// binary, in a project with the runtime copied in.
+// and -0.0 in a function), and each one's double bits are compared in Godot (through the kit, kit_test.go), in a
+// project with the runtime copied in.
 func TestFloatLiterals(t *testing.T) {
 	vals := []float32{0.1, 1e-45, 16777217, 0.2, 0.3, 1.0 / 3, 3.4028235e38, -2.5, 5.6, 1e-4, 9.99999e15, 1e16,
 		float32(math.Copysign(0, -1)), 0, 1e-38, 1.17549435e-38, float32(math.Inf(1)), float32(math.Inf(-1)), 0.0009765625,
 		1024.75, -16777216, 9.100000381469727, -0.1, 7e14, 2e15, 1.5e-30}
 	var body strings.Builder
-	body.WriteString("func _init() -> void:\n\tfor x in [")
+	body.WriteString("func _initialize() -> void:\n\tfor x in [")
 	for i, v := range vals {
 		lit := floatLit(v)
 		switch {
@@ -248,10 +248,7 @@ func TestFloatLiterals(t *testing.T) {
 		}
 		return
 	}())
-	godot := os.Getenv("GODOT")
-	if godot == "" {
-		skipOrFail(t, "GODOT is not set: the literals were not read back in Godot")
-	}
+	needGodot(t)
 	dir := t.TempDir()
 	if _, err := CopyRuntime(filepath.Join("..", "..", "runtimes", "godot", "vibugen_runtime"),
 		filepath.Join(dir, "vibugen_runtime")); err != nil {
@@ -263,9 +260,9 @@ func TestFloatLiterals(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "lits.gd"), []byte(gd.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	b, err := exec.Command(godot, "--headless", "--path", dir, "-s", "lits.gd").CombinedOutput()
-	if err != nil {
-		t.Fatalf("godot: %v\n%s", err, b)
+	b, code := runGodot(t, dir, "lits.gd", time.Minute)
+	if code != 0 {
+		t.Fatalf("godot: exit %d\n%s", code, b)
 	}
 	var got []string
 	for _, l := range strings.Split(string(b), "\n") {

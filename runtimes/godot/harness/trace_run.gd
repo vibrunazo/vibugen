@@ -2,7 +2,9 @@
 # runtime computes as a trace of its own, every float as its 32-bit pattern. Written for vibugen. The comparison reads
 # it beside the oracle's (compiler/backend-godot, TestOpsTrace).
 #
-#   godot --headless --path <project> -s harness/trace_run.gd -- <oracle trace> <character> <seed tick> <last tick> <out> [vm] [nonfinite]
+#   python runtimes/godot/addons/godot_kit/kit.py scratch harness/trace_run.gd --project <project> \
+#     --config runtimes/godot/godot_kit.toml --no-import --strict \
+#     -- <oracle trace> <character> <seed tick> <last tick> <out> [vm] [nonfinite]
 #
 # With vm, the character's states are IKEMEN GO's compiled form (chars/<character>/bytecode.json), run by the
 # interpreter (vibugen_runtime/vm), not its generated states. With nonfinite, a non-finite float stored is not a stop
@@ -22,7 +24,7 @@ const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var ticks := _read_trace(args[0])
 	var char_name := args[1]

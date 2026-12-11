@@ -20,7 +20,7 @@ var p29Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p29-tick
 var p29InterpreterOnly = map[int]bool{21: true, 22: true, 23: true, 24: true, 25: true, 26: true, 29: true}
 
 func TestBlockProbe(t *testing.T) {
-	godot := godotBin(t)
+	needGodot(t)
 	ch, bc, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgblock", "vgblock.def"))
 	if err != nil {
 		t.Fatal(err)
@@ -57,12 +57,12 @@ func TestBlockProbe(t *testing.T) {
 				}
 				files = out.Files
 			}
-			got, log := runTrace(t, godot, project(t, files), p29Trace, "vgblock", opts...)
+			got, log, scriptError := runTrace(t, project(t, files), p29Trace, "vgblock", opts...)
 			c := compareTrace(oracle, got, leftOut)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
 			}
-			if strings.Contains(log, "SCRIPT ERROR") || strings.Contains(log, "Parse Error") {
+			if scriptError {
 				t.Errorf("Godot reported errors:\n%s", log)
 			}
 			t.Logf("%s form: %s", form, c)

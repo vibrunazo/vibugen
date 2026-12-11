@@ -15,11 +15,13 @@ compares text, is not run. A swap that no check fails is wiring nothing checks.
     python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>]
 
 --list only checks that every swap applies, and prints the count. --only runs the swaps whose "form: label" holds the
-text. --jobs runs n swaps at once, each in a slot folder of its own (<work>/w0, w1, ...): its runtime copy, its copy of
-compiler/ and test binary, its temporary folder and its Godot user folder. The table is the same for any n. Needs Go (cgo off, GOEXPERIMENT=arenas), GODOT, a
-Godot 4.7 console binary, and VG_EXPRS_DRIVER, the expression driver oracle/exprs/build.sh builds. A swap in Go builds
-the backend's tests again from a copy of compiler/; the copy's tests run in the repository's own folder. Writes
-<work>/swaps.md, one row per swap, and prints the ones no check failed.
+text. --jobs runs n swaps at once, each in a slot folder of its own (<work>/w0, w1, ...): its runtime copy, its copy
+of compiler/ and test binary, its temporary folder and its Godot user folder. The table is the same for any n. Needs
+Go (cgo off, GOEXPERIMENT=arenas), Python, GODOT_BIN, the Godot 4.7.2 engine, which the tests run through the owner's
+kit, and VG_EXPRS_DRIVER, the expression driver oracle/exprs/build.sh builds. A swap in Go builds the backend's tests
+again from a copy of compiler/; the copy's tests run in the repository's own folder. Writes <work>/swaps.md, one row
+per swap, prints the ones no check failed, and fails if kit.py leftovers then finds a Godot that names the work
+folder.
 """
 import concurrent.futures
 import os
@@ -27,7 +29,7 @@ import re
 import shutil
 import sys
 
-from sweep import GODOT_ROOT, REPO, in_slots, jobs, run, say, slot_env
+from sweep import GODOT_ROOT, REPO, in_slots, jobs, leftovers, run, say, slot_env
 
 EXP = 'runtimes/godot/vibugen_runtime/vm/exp.gd'
 CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
@@ -271,6 +273,7 @@ def main():
           + ', '.join(f'{f} {n - m} of {n} fail a check' for f, (n, m) in by_form.items()))
     for m in missed:
         print('  ' + m)
+    leftovers(work)
 
 
 if __name__ == '__main__':

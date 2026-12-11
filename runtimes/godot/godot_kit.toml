@@ -1,0 +1,13 @@
+# The owner's Godot kit (addons/godot_kit), as vibugen uses it: every Godot launch goes through its scratch runner, and
+# `kit.py lint` checks the runtime. The tests pass this file to the kit (--config) for their own temporary projects.
+[engine]
+version = "4.7.2"
+auto_import = false # the harness's and the tests' projects are never scanned (plan 6.2, 7.2)
+
+[lint]
+production_dirs = ["vibugen_runtime/"]
+disable = [
+    "hardcoded-load", # vibugen names the runtime code it calls through preload constants (AGENTS.md)
+    "long-function", # a ported function keeps IKEMEN GO's shape, one function for one of its functions (plan 7.4)
+    "missing-reference", # vibugen's documents name files from the repository's root, not from this project's
+]

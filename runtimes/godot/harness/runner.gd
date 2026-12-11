@@ -2,13 +2,14 @@
 # through one port's adapter and writes one result line per case, in the oracle's own format, so the oracle compares
 # them bit for bit.
 #
-#   godot --headless --path runtimes/godot -s harness/runner.gd -- <adapter.gd> <ops|char> <cases> <results>
+#   python runtimes/godot/addons/godot_kit/kit.py scratch harness/runner.gd --project runtimes/godot --strict \
+#     -- <adapter.gd> <ops|char> <cases> <results>
 extends SceneTree
 
 const S := preload("res://vibugen_runtime/core/support.gd")
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var adapter = load(args[0]).new()
 	var kind := args[1]

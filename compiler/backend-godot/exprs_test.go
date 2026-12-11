@@ -590,15 +590,12 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 // IKEMEN GO, leaving out, in the plain and fallback arms, the expressions the backend refuses; how many runs that
 // leaves out; and the plain form's differences on vgnan, the fixture made to give NaN, which the plain form does not
 // follow (lower.go; probe 28): those are counted, not failed.
-func (fw *fourWay) godotArms(t *testing.T, godot string, files map[string][]byte) (map[string][]string, int, []string) {
+func (fw *fourWay) godotArms(t *testing.T, files map[string][]byte) (map[string][]string, int, []string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
 	out := filepath.Join(t.TempDir(), "godot")
-	log, err := exec.CommandContext(ctx, godot, "--headless", "--quit-after", "2", "--path", project(t, files), "-s",
-		"harness/exprs_run.gd", "--", fw.exprsPath, fw.scsPath, out).CombinedOutput()
-	if err != nil || strings.Contains(string(log), "SCRIPT ERROR") || strings.Contains(string(log), "Parse Error") {
-		return map[string][]string{"godot": {fmt.Sprintf("Godot: %v\n%s", err, tail(string(log), 40))}}, 0, nil
+	log, code := runGodot(t, project(t, files), "harness/exprs_run.gd", 5*time.Minute, fw.exprsPath, fw.scsPath, out)
+	if code != 0 { // a script error (the kit's 3), a timeout (124) or the script's own failure
+		return map[string][]string{"godot": {fmt.Sprintf("Godot: exit %d\n%s", code, tail(log, 40))}}, 0, nil
 	}
 	diffs, refused, plainNaN := map[string][]string{}, 0, []string(nil)
 	for _, arm := range []string{"interpreter", "plain", "fallback"} {
@@ -648,10 +645,10 @@ func nonFinite(line string) bool {
 }
 
 // TestExprsFourWay runs the check, then plants one error at a time in each arm and in the Godot side's set-up of the
-// scenarios, and requires the check to catch each. It needs GODOT and VG_EXPRS_DRIVER, the driver
-// oracle/exprs/build.sh builds.
+// scenarios, and requires the check to catch each. It needs GODOT_BIN and Python (kit_test.go) and VG_EXPRS_DRIVER,
+// the driver oracle/exprs/build.sh builds.
 func TestExprsFourWay(t *testing.T) {
-	godot := godotBin(t)
+	needGodot(t)
 	driver := os.Getenv("VG_EXPRS_DRIVER")
 	if driver == "" {
 		skipOrFail(t, "VG_EXPRS_DRIVER is not set: the check needs the expression driver oracle/exprs/build.sh builds")
@@ -692,7 +689,7 @@ func TestExprsFourWay(t *testing.T) {
 	t.Logf("%d expressions on %d runs, %d distinct results; %d expressions give more than one, %d one result on "+
 		"every scenario; and %d distinct literals, run once each", len(fw.xs)-literals, len(fw.ikemen)-literals,
 		distinct, len(fw.xs)-literals-constant, constant, literals)
-	diffs, refused, plainNaN := fw.godotArms(t, godot, fw.files)
+	diffs, refused, plainNaN := fw.godotArms(t, fw.files)
 	t.Logf("left out of the plain and fallback arms: %d runs of the expressions the backend refuses", refused)
 	t.Logf("the plain form differs on %d runs of vgnan, the fixture made to give NaN:", len(plainNaN))
 	for _, d := range plainNaN {
@@ -758,7 +755,7 @@ func TestExprsFourWay(t *testing.T) {
 			if n == 0 {
 				t.Fatalf("%s: the text to change does not occur", p.glob)
 			}
-			diffs, _, _ := fw.godotArms(t, godot, files)
+			diffs, _, _ := fw.godotArms(t, files)
 			if len(diffs["godot"]) > 0 {
 				t.Logf("caught: %s", strings.SplitN(diffs["godot"][0], "\n", 2)[0])
 				return

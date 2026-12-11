@@ -19,9 +19,10 @@ A mutant none catches is a line nothing checks yet.
 each in a slot folder of its own (<work>/w0, w1, ...): its runtime copy, its results, its temporary folder and its
 Godot user folder. The table is the same for any n.
 
-Needs Go (cgo off, GOEXPERIMENT=arenas for the compiler), GODOT, a Godot 4.7 console binary, and VG_EXPRS_DRIVER, the
-expression driver oracle/exprs/build.sh builds. Slow: up to twenty seconds a mutant. It writes <work>/sweep.md, one
-row per mutant, and prints the ones nothing caught.
+Needs Go (cgo off, GOEXPERIMENT=arenas for the compiler), Python, GODOT_BIN, the Godot 4.7.2 engine, which runs only
+through the owner's kit (addons/godot_kit), and VG_EXPRS_DRIVER, the expression driver oracle/exprs/build.sh builds.
+Slow: up to twenty seconds a mutant. It writes <work>/sweep.md, one row per mutant, prints the ones nothing
+caught, and fails if kit.py leftovers then finds a Godot that names the work folder.
 """
 import concurrent.futures
 import os
@@ -35,6 +36,7 @@ import threading
 HERE = os.path.dirname(os.path.abspath(__file__))
 GODOT_ROOT = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(GODOT_ROOT))
+KIT = os.path.join(GODOT_ROOT, 'addons', 'godot_kit', 'kit.py')
 FILES = sorted(os.path.relpath(os.path.join(d, f), GODOT_ROOT).replace(os.sep, '/')
                for d, _, fs in os.walk(os.path.join(GODOT_ROOT, 'vibugen_runtime')) for f in fs
                if f.endswith('.gd') and f != 'opcodes.gd')
@@ -142,6 +144,14 @@ def say(line):
         print(line, flush=True)
 
 
+def leftovers(work):
+    """Exits with 1 when a headless Godot whose command line names the work folder still runs (kit.py leftovers):
+    every run here tags its Godot with a path inside it."""
+    code, out = run([sys.executable, KIT, 'leftovers', '--needle=' + work], work)
+    if code != 0:
+        sys.exit('Godot processes left after the run:\n' + out)
+
+
 def run(cmd, cwd, env=None):
     try:
         p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT)
@@ -153,7 +163,7 @@ def run(cmd, cwd, env=None):
 def main():
     work = os.path.abspath(sys.argv[1])
     os.makedirs(work, exist_ok=True)
-    godot = os.environ['GODOT']
+    assert os.environ.get('GODOT_BIN'), 'GODOT_BIN must name the Godot 4.7.2 engine'
     env = dict(os.environ, CGO_ENABLED='0', GOEXPERIMENT='arenas')
     exe = '.exe' if os.name == 'nt' else ''
     oracle = os.path.join(work, 'oracle' + exe)
@@ -166,9 +176,9 @@ def main():
         res = os.path.join(slot, kind + '.results')
         if os.path.exists(res):
             os.remove(res)
-        code, _ = run([godot, '--headless', '--quit-after', '2', '--path', os.path.join(slot, 'rt'), '-s',
-                       'harness/runner.gd', '--', adapter, kind, os.path.join(work, kind + '.cases'), res], work,
-                      slot_env(env, slot))
+        code, _ = run([sys.executable, KIT, 'scratch', 'harness/runner.gd', '--project', os.path.join(slot, 'rt'),
+                       '--no-import', '--strict', '--follow-parent', '--timeout', '120', '--', adapter, kind,
+                       os.path.join(work, kind + '.cases'), res, 'vg-work=' + slot], work, slot_env(env, slot))
         return code == 'timeout' or not os.path.exists(res) or \
             run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)[0] != 0
 
@@ -234,6 +244,7 @@ def main():
           + ', '.join(f'{k} {n}' for k, n in sorted(first.items())))
     for m in missed:
         print('  ' + m)
+    leftovers(work)
 
 
 if __name__ == '__main__':

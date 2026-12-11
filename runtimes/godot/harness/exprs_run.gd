@@ -2,7 +2,8 @@
 # scenarios, run by the interpreter on IKEMEN GO's compiled bytes and by the generated plain and fallback functions
 # (exprs/c<char>_plain.gd, exprs/c<char>_fallback.gd, from compiler/backend-godot's ExprFuncs). Written for vibugen.
 #
-#   godot --headless --path <project> -s harness/exprs_run.gd -- <exprs.json> <scenarios.json> <out>
+#   python runtimes/godot/addons/godot_kit/kit.py scratch harness/exprs_run.gd --project <project> \
+#     --config runtimes/godot/godot_kit.toml --no-import --strict -- <exprs.json> <scenarios.json> <out>
 #
 # It writes <out>.interpreter, <out>.plain and <out>.fallback, a line a run, as oracle/exprs/vg_exprs.go writes
 # IKEMEN GO's: the expression's index, the scenario's, the value's tag and its 64 bits, then each variable the run
@@ -16,7 +17,7 @@ const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Exp = preload("res://vibugen_runtime/vm/exp.gd")
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var xf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[0]))
 	var scs: Array = JSON.parse_string(FileAccess.get_file_as_string(args[1]))

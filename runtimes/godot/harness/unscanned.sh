@@ -5,15 +5,17 @@
 #
 #   runtimes/godot/harness/unscanned.sh <work folder>
 #
-# Needs Godot 4.7 as `godot` on PATH or in GODOT.
+# Needs Python and GODOT_BIN, the Godot 4.7.2 engine; Godot runs through the owner's kit (addons/godot_kit), never
+# importing, so the project stays unscanned.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mkdir -p "$1" && cd "$1" && pwd)/unscanned"
-GODOT="${GODOT:-godot}"
 win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 rm -rf "$WORK"
 mkdir -p "$WORK/harness"
 cp -r "$(dirname "$HERE")/vibugen_runtime" "$WORK/"
 cp "$HERE/load_all.gd" "$WORK/harness/"
 printf 'config_version=5\n\n[application]\n\nconfig/name="unscanned"\n' > "$WORK/project.godot"
-"$GODOT" --headless --path "$(win "$WORK")" -s harness/load_all.gd < /dev/null 2>&1 | grep -v "^Godot Engine\|^$"
+python "$(win "$(dirname "$HERE")/addons/godot_kit/kit.py")" scratch harness/load_all.gd --project "$(win "$WORK")" \
+  --config "$(win "$(dirname "$HERE")/godot_kit.toml")" --no-import --strict --follow-parent --timeout 60 \
+  -- "vg-work=$(win "$WORK")" < /dev/null 2>&1 | grep -v "^Godot Engine\|^$"
