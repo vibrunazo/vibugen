@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"vibugen/compiler/cns"
+	"vibugen/compiler/fixtures"
 	"vibugen/compiler/ir"
 )
 
@@ -107,6 +108,13 @@ func compile(def string) (*ir.Character, []byte, []byte, error) {
 	}
 	if r.Failed() {
 		return nil, nil, nil, fmt.Errorf("%s: the compile's checks failed", def)
+	}
+	// a use outside the scope fails the compile, as the vibugen program fails it, but where compiler/fixtures lists it
+	for _, u := range r.Scope {
+		if u.State == "out" && !fixtures.ScopeAllows(filepath.Base(def), u.Key) {
+			return nil, nil, nil, fmt.Errorf("%s: %s is outside the scope (docs/scope-table.md), and compiler/fixtures' "+
+				"ScopeAllowed does not list it for this fixture", def, u)
+		}
 	}
 	var ch ir.Character
 	if err := json.Unmarshal(r.IR, &ch); err != nil {

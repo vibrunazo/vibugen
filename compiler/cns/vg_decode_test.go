@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"vibugen/compiler/fixtures"
 	"vibugen/compiler/ir"
 )
 
@@ -455,12 +456,24 @@ func TestAttachRefuses(t *testing.T) {
 	}
 }
 
-// The oracle's synthetic fixture characters (tests/synthetic-fixtures) compile under the checks' configuration with
-// the round trip, the IR's round trip and every mutation caught. ord supplies its own stcommon beside it.
+// The oracle's synthetic fixture characters (tests/synthetic-fixtures), every .def of each folder, compile under the
+// checks' configuration with the round trip, the IR's round trip and every mutation caught. ord supplies its own
+// stcommon beside it. Each uses nothing outside the scope but the keys compiler/fixtures' ScopeAllowed lists for it,
+// and uses each exact key listed, so the list holds what the fixtures use.
 func TestSyntheticFixtures(t *testing.T) {
-	for _, n := range []string{"ops", "fx", "ord", "vghelper", "vgmove", "vghit", "vgproj", "vgpal", "vgsnd", "vgtrade", "vgdraw", "vgthrow", "vgscope", "vgconst", "vgnan", "vgexpr", "vgblock"} {
-		t.Run(n, func(t *testing.T) {
-			r := vgCompile(t, filepath.Join("..", "..", "..", "tests", "synthetic-fixtures", n, n+".def"))
+	defs, err := filepath.Glob(filepath.Join("..", "..", "tests", "synthetic-fixtures", "*", "*.def"))
+	if err != nil || len(defs) == 0 {
+		t.Fatalf("no fixtures (%v)", err)
+	}
+	listed := map[string]bool{}
+	for _, def := range defs {
+		name := filepath.Base(def)
+		if name == "stage.def" { // the oracle's stage (tests/synthetic-fixtures/stage), not a character
+			continue
+		}
+		listed[name] = true
+		t.Run(name, func(t *testing.T) {
+			r := vgCompile(t, filepath.Join("..", def))
 			if len(r.Character.States) == 0 {
 				t.Errorf("no states")
 			}
@@ -469,15 +482,27 @@ func TestSyntheticFixtures(t *testing.T) {
 				t.Fatal(err)
 			}
 			vgCheckHeaders(t, &irc)
-			// written for MUGEN 1.1's scope, all but ops (the spike's, which reaches IKEMEN GO's opcodes), ord (probe
-			// 14's, which reads the third axis: the triggers Vel z and Pos z), vgscope and vgconst (probe 27's, which
-			// reads IKEMEN GO's own const() names)
+			used := map[string]bool{}
 			for _, u := range r.Scope {
-				if n != "ops" && n != "ord" && n != "vgscope" && n != "vgconst" {
-					t.Errorf("scope: %s %s", u.State, u)
+				if u.State != "out" {
+					continue
+				}
+				used[u.Key] = true
+				if !fixtures.ScopeAllows(name, u.Key) {
+					t.Errorf("scope: %s is outside the scope, and compiler/fixtures' ScopeAllowed does not list it", u)
+				}
+			}
+			for _, k := range fixtures.ScopeAllowed[name] {
+				if !strings.HasSuffix(k, "*") && !used[k] {
+					t.Errorf("scope: ScopeAllowed lists %s, which this fixture no longer uses", k)
 				}
 			}
 		})
+	}
+	for name := range fixtures.ScopeAllowed {
+		if !listed[name] {
+			t.Errorf("ScopeAllowed lists %s, which is no fixture", name)
+		}
 	}
 }
 
