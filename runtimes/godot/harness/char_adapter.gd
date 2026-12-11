@@ -8,6 +8,8 @@ const Entity := preload("res://vibugen_runtime/core/entity.gd")
 const World := preload("res://vibugen_runtime/core/world.gd")
 const Redirect := preload("res://vibugen_runtime/core/redirect.gd")
 const Unported := preload("res://vibugen_runtime/core/unported.gd")
+const CharData := preload("res://vibugen_runtime/core/char_data.gd")
+const AnimSet := preload("res://vibugen_runtime/core/anim_set.gd")
 
 
 func _entity(j: Dictionary) -> Entity:
@@ -21,6 +23,10 @@ func _entity(j: Dictionary) -> Entity:
 	e.player_type = e.helper_index == 0
 	e.run_first = j.get("first", false)
 	e.run_last = j.get("last", false)
+	if j.has("x"):
+		e.pos.x = S.f32_from_hex(j["x"])
+		e.local_scale = S.f32_from_hex(j["localscl"])
+		e.facing = S.f32_from_hex(j["facing"])
 	return e
 
 
@@ -35,6 +41,11 @@ func run_case(k: Dictionary) -> String:
 		"posupdate":
 			var e := Entity.new()
 			w.add_player(e)
+			w.game_width = float(k["width"])
+			e.char_data = CharData.new("case", {}, {"movement.stand.friction": S.f32_from_hex(k["stand"]),
+				"movement.crouch.friction": S.f32_from_hex(k["crouch"]), "movement.yaccel": S.f32_from_hex(k["yaccel"])},
+				Vector2i(int(k["coord"]), int(k["coord"]) * 3 / 4))
+			e.move_type = k["move"]
 			e.physics = k["physics"]
 			e.facing = S.f32_from_hex(k["facing"])
 			e.local_scale = S.f32_from_hex(k["localscl"])
@@ -55,6 +66,70 @@ func run_case(k: Dictionary) -> String:
 				w.add_player(e)
 			var got := Redirect.enemy(es[int(k["c"])], int(k["n"]))
 			out = "enemy=%d" % es.find(got) if got != null else "enemy=-1"
+		"near":
+			var es: Array[Entity] = []
+			for j in k["chars"]:
+				var e := _entity(j)
+				es.append(e)
+				w.add_player(e)
+			var c := es[int(k["c"])]
+			c.state_owner = CharData.new("case", {}, {}, Vector2i(320, 240))
+			c.state_owner.mugen_version = [int(k["mugen"][0]), int(k["mugen"][1])]
+			c.state_owner.ikemen_version = [int(k["ikemen"][0]), int(k["ikemen"][1]), int(k["ikemen"][2])]
+			c.p2_enemy_backup = int(k.get("backup", 0))
+			w.enemy_near_changed = true
+			var first := w.enemy_near(c, int(k["n1"]), k.get("p2list", false))
+			for i in es.size():
+				if k["chars"][i].has("x2"):
+					es[i].pos.x = S.f32_from_hex(k["chars"][i]["x2"])
+			if k.get("changed", false): # otherwise the flag is as the first call left it
+				w.enemy_near_changed = true
+			var near := w.enemy_near(c, int(k["n"]), k.get("p2list", false))
+			var face := c.should_face_p2()
+			var rd := c.rd_dist_x(es[int(k.get("target", 0))], c)
+			# actions 0, 5 and 6, one tick each, for the turn's animation
+			var anims := AnimSet.new()
+			anims.numbers = PackedInt32Array([0, 5, 6])
+			anims.first = PackedInt32Array([0, 1, 2, 3])
+			anims.times = PackedInt32Array([1, 1, 1])
+			anims.loop_starts = PackedInt32Array([0, 0, 0])
+			anims.total_times = PackedInt32Array([1, 1, 1])
+			anims.loop_times = PackedInt32Array([1, 1, 1])
+			anims.pre_loop_times = PackedInt32Array([0, 0, 0])
+			c.char_data = c.state_owner
+			c.char_data.anims = anims
+			c.state_type = k["type"]
+			c.anim_no = int(k.get("anim", 0))
+			c.vel.x = S.f32_from_hex(k["vel"][0])
+			c.auto_turn()
+			out = "first=%d near=%d face=%s rd=%s backup=%d anim=%d facing=%s velx=%s" % [
+				es.find(first) if first != null else -1, es.find(near) if near != null else -1,
+				"true" if face else "false", S.f32_hex(rd), c.p2_enemy_backup, c.anim_no, S.f32_hex(c.facing),
+				S.f32_hex(c.vel.x)]
+		"setpos":
+			var e := Entity.new()
+			w.add_player(e)
+			e.helper_index = int(k.get("helper", 0))
+			e.player_type = e.helper_index == 0
+			e.pos = Vector3(S.f32_from_hex(k["pos"][0]), S.f32_from_hex(k["pos"][1]), S.f32_from_hex(k["pos"][2]))
+			e.old_pos = Vector3(S.f32_from_hex(k["old"][0]), S.f32_from_hex(k["old"][1]), S.f32_from_hex(k["old"][2]))
+			e.p2_enemy_list = [1, 2] as Array[int]
+			e.enemy_near_list = [3] as Array[int]
+			w.enemy_near_changed = false
+			var v := S.f32_from_hex(k["value"])
+			match int(k.get("axis", 0)):
+				0:
+					e.set_pos_x(v, k.get("all", false))
+				1:
+					e.set_pos_y(v, k.get("all", false))
+				2:
+					e.set_pos_z(v, k.get("all", false))
+			out = "pos=%s old=%s near=%s lists=%d,%d" % [_f3(e.pos), _f3(e.old_pos),
+				"true" if w.enemy_near_changed else "false", e.p2_enemy_list.size(), e.enemy_near_list.size()]
+		"guardstate":
+			var e := Entity.new()
+			e.state_no = int(k.get("state", 0))
+			out = "guard=%s" % ("true" if e.in_guard_state() else "false")
 		"isenemy":
 			out = "enemy=%s" % ("true" if Redirect.is_enemy_of(_entity(k["chars"][0]), _entity(k["chars"][1])) else "false")
 		"runorder":

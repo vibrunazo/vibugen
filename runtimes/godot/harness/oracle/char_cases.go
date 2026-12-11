@@ -1,9 +1,11 @@
 package main
 
-// Cases for the runtime's ports of IKEMEN GO's Char functions, written for vibugen: Char.posUpdate, Char.enemy,
-// Char.isEnemyOf and CharList.updateRunOrder (ikemen_char.go, copied verbatim). Each case is a JSON line; the expected
-// result is a text line the runtime's adapter (harness/char_adapter.gd) writes the same way. A posUpdate case outside
-// the port's domain (physics S, C or A) expects "stop": the port stops the run there, and IKEMEN GO's code is not run.
+// Cases for the runtime's ports of IKEMEN GO's Char functions, written for vibugen: Char.posUpdate with its physics,
+// Char.enemy, Char.isEnemyOf, CharList.updateRunOrder, and CharList.enemyNear with Char.p2, shouldFaceP2, distX and
+// rdDistX (ikemen_char.go, copied verbatim). Each case is a JSON line; the expected result is a text line the
+// runtime's adapter (harness/char_adapter.gd) writes the same way. A posUpdate case outside the port's domain (a
+// get-hit's friction: move type H in physics S or C) expects "stop": the port stops the run there, and IKEMEN GO's
+// code is not run.
 
 import (
 	"bufio"
@@ -25,6 +27,11 @@ type jsonChar struct {
 	Helper   int32  `json:"helper"`
 	First    bool   `json:"first"`
 	Last     bool   `json:"last"`
+	// the near cases': x, x after the first call, local scale and facing (float32 bits)
+	X        string `json:"x,omitempty"`
+	X2       string `json:"x2,omitempty"`
+	Localscl string `json:"localscl,omitempty"`
+	Facing   string `json:"facing,omitempty"`
 }
 
 type charCase struct {
@@ -34,9 +41,30 @@ type charCase struct {
 	Facing   string     `json:"facing,omitempty"`
 	Localscl string     `json:"localscl,omitempty"`
 	Physics  string     `json:"physics,omitempty"`
+	Move     string     `json:"move,omitempty"`   // posUpdate: the move type, I, H or A
+	Stand    string     `json:"stand,omitempty"`  // posUpdate: movement.stand.friction, crouch.friction, yaccel
+	Crouch   string     `json:"crouch,omitempty"` // (float32 bits)
+	Yaccel   string     `json:"yaccel,omitempty"`
+	Coord    int        `json:"coord,omitempty"` // posUpdate: the character's localcoord width
+	Width    int        `json:"width,omitempty"` // posUpdate: sys.gameWidth
 	Chars    []jsonChar `json:"chars,omitempty"`
 	C        int        `json:"c"`
 	N        int32      `json:"n"`
+	P2list   bool       `json:"p2list,omitempty"`  // near: which list
+	N1       int32      `json:"n1"`                // near: the first call's n, before the move
+	Changed  bool       `json:"changed,omitempty"` // near: whether the move is flagged (enemyNearChanged)
+	Backup   int32      `json:"backup,omitempty"`  // near: c's p2EnemyBackup
+	Target   int        `json:"target,omitempty"`  // near: whose rdDistX c reads
+	Mugen    [2]uint16  `json:"mugen"`             // near: c's mugenversion and ikemenversion
+	Ikemen   [3]uint16  `json:"ikemen"`
+	Type     string     `json:"type,omitempty"` // near: c's state type, S, C or A, and action, before autoTurn
+	Anim     int32      `json:"anim,omitempty"`
+	Axis     int        `json:"axis,omitempty"`  // setpos: 0, 1 or 2, the value, whether all, the old position, a helper
+	Value    string     `json:"value,omitempty"` // (float32 bits)
+	All      bool       `json:"all,omitempty"`
+	Old      [3]string  `json:"old,omitempty"`
+	Helper   int32      `json:"helper,omitempty"`
+	State    int32      `json:"state,omitempty"` // guardstate: the state number
 }
 
 var posFloats = []float32{0, float32(math.Copysign(0, -1)), 1, -1, 0.5, 3, -3, 2.4, -2.2, 160, -245, 1e-7, 0.1, 1.0 / 3,
@@ -64,6 +92,9 @@ func (j jsonChar) char() *Char {
 	if j.Last {
 		c.asfFlags |= ASF_runlast
 	}
+	if j.X != "" {
+		c.pos[0], c.localscl, c.facing = decF(j.X), decF(j.Localscl), decF(j.Facing)
+	}
 	return c
 }
 
@@ -81,16 +112,20 @@ func randChars(r *rand.Rand, n int) []jsonChar {
 func runCharCase(k charCase) string {
 	switch k.Kind {
 	case "posupdate":
-		if k.Physics != "N" {
+		if k.Move == "H" && (k.Physics == "S" || k.Physics == "C") {
 			return "stop"
 		}
-		c := &Char{localcoord: 320, facing: decF(k.Facing), localscl: decF(k.Localscl)}
+		c := &Char{localcoord: float32(k.Coord), facing: decF(k.Facing), localscl: decF(k.Localscl)}
 		for i := 0; i < 3; i++ {
 			c.pos[i], c.vel[i] = decF(k.Pos[i]), decF(k.Vel[i])
 		}
-		c.ss.physics = ST_N
+		c.ss.physics = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A, "N": ST_N}[k.Physics]
+		c.ss.moveType = map[string]MoveType{"I": MT_I, "H": MT_H, "A": MT_A}[k.Move]
+		c.global.movement.stand.friction = decF(k.Stand)
+		c.global.movement.crouch.friction = decF(k.Crouch)
+		c.global.movement.yaccel = decF(k.Yaccel)
 		sys.charList.enemyNearChanged = false
-		sys.gameWidth = 1280
+		sys.gameWidth = int32(k.Width)
 		c.posUpdate()
 		return fmt.Sprintf("pos=%s old=%s vel=%s near=%t", f3s(c.pos), f3s(c.oldPos), f3s(c.vel),
 			sys.charList.enemyNearChanged)
@@ -109,6 +144,66 @@ func runCharCase(k charCase) string {
 			}
 		}
 		return "enemy=-1"
+	case "near":
+		sys.charList.runOrder, sys.charList.idMap = nil, map[int32]*Char{}
+		var cs []*Char
+		for _, j := range k.Chars {
+			ch := j.char()
+			cs = append(cs, ch)
+			sys.charList.runOrder = append(sys.charList.runOrder, ch)
+			sys.charList.idMap[ch.id] = ch
+		}
+		c := cs[k.C]
+		c.global.mugenver, c.global.ikemenver, c.p2EnemyBackup = k.Mugen, k.Ikemen, k.Backup
+		sys.charList.enemyNearChanged = true
+		first := sys.charList.enemyNear(c, k.N1, k.P2list)
+		for i, j := range k.Chars {
+			if j.X2 != "" {
+				cs[i].pos[0] = decF(j.X2)
+			}
+		}
+		if k.Changed { // otherwise the flag is as the first call left it: a move or a turn that sets no flag
+			sys.charList.enemyNearChanged = true
+		}
+		near := sys.charList.enemyNear(c, k.N, k.P2list)
+		face := c.shouldFaceP2()
+		rd := c.rdDistX(cs[k.Target], c).ToF()
+		at := func(e *Char) int {
+			for i, ch := range cs {
+				if ch == e {
+					return i
+				}
+			}
+			return -1
+		}
+		c.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A}[k.Type]
+		c.animNo, c.vel[0] = k.Anim, decF(k.Vel[0])
+		sys.stage.autoturn = true
+		c.autoTurn()
+		return fmt.Sprintf("first=%d near=%d face=%t rd=%s backup=%d anim=%d facing=%s velx=%s", at(first), at(near),
+			face, encF(rd), c.p2EnemyBackup, c.animNo, encF(c.facing), encF(c.vel[0]))
+	case "setpos":
+		c := &Char{helperIndex: k.Helper}
+		for i := 0; i < 3; i++ {
+			c.pos[i], c.oldPos[i] = decF(k.Pos[i]), decF(k.Old[i])
+		}
+		c.p2EnemyList, c.enemyNearList = []int32{1, 2}, []int32{3}
+		sys.charList.enemyNearChanged = false
+		v := decF(k.Value)
+		switch k.Axis {
+		case 0:
+			c.setPosX(v, k.All)
+		case 1:
+			c.setPosY(v, k.All)
+		case 2:
+			c.setPosZ(v, k.All)
+		}
+		return fmt.Sprintf("pos=%s old=%s near=%t lists=%d,%d", f3s(c.pos), f3s(c.oldPos),
+			sys.charList.enemyNearChanged, len(c.p2EnemyList), len(c.enemyNearList))
+	case "guardstate":
+		c := &Char{}
+		c.ss.no = k.State
+		return fmt.Sprintf("guard=%t", c.inGuardState())
 	case "isenemy":
 		return fmt.Sprintf("enemy=%t", k.Chars[0].char().isEnemyOf(k.Chars[1].char()))
 	case "runorder":
@@ -154,8 +249,11 @@ func genChar(dir string) {
 	n := 0
 	for i := 0; i < 3000; i++ {
 		k := charCase{Kind: "posupdate", Facing: encF([]float32{1, -1}[r.Intn(2)]),
-			Localscl: encF([]float32{1, 0.5, 2, 0.25, 4}[r.Intn(5)]), Physics: "N"}
-		if i%6 == 5 {
+			Localscl: encF([]float32{1, 0.5, 2, 0.25, 4}[r.Intn(5)]), Physics: "N",
+			Move: []string{"I", "H", "A"}[r.Intn(3)], Stand: encF(randConst(r, 0.85)), Crouch: encF(randConst(r, 0.82)),
+			Yaccel: encF(randConst(r, 0.44)), Coord: []int{320, 640, 1280, 427, 240}[r.Intn(5)],
+			Width: []int{320, 640, 1280, 427}[r.Intn(4)]}
+		if i%2 == 1 {
 			k.Physics = []string{"S", "C", "A"}[r.Intn(3)]
 		}
 		for j := 0; j < 3; j++ {
@@ -171,9 +269,70 @@ func genChar(dir string) {
 		emit(charCase{Kind: "runorder", Chars: randChars(r, 1+r.Intn(8))})
 		n += 3
 	}
+	// enemyNear: positions finite and within a stage's reach, often equal, 30 apart or under 0.0001 apart, so that ties
+	// (broken by id), the 30 an enemy behind counts on the P2 list and distX's snap to 0 all happen. Each case calls it
+	// twice, with a move between, flagged or not, so that the lists kept from the first call are read or rebuilt.
+	xs := []float32{0, 10, -10, 15, -15, 30, -30, 40, -40, 160, -160, 0.5, -0.5, 2.75, -2.75, 0.00005, -0.00003,
+		10.00005}
+	for i := 0; i < 3000; i++ {
+		cs := randChars(r, 2+r.Intn(7))
+		for j := range cs {
+			x := xs[r.Intn(len(xs))]
+			if r.Intn(3) == 0 {
+				x = float32(r.NormFloat64() * 300)
+			}
+			cs[j].X, cs[j].Localscl = encF(x), encF([]float32{1, 1, 0.5, 2}[r.Intn(4)])
+			cs[j].Facing = encF([]float32{1, -1}[r.Intn(2)])
+			if r.Intn(2) == 0 {
+				cs[j].X2 = encF(xs[r.Intn(len(xs))])
+			}
+			if r.Intn(5) > 0 { // mostly players on two teams, so that most cases have enemies to sort
+				cs[j].TeamSide, cs[j].Helper = r.Intn(2), 0
+			}
+		}
+		k := charCase{Kind: "near", Chars: cs, C: r.Intn(len(cs)), N: []int32{-1, 0, 0, 0, 1, 1, 2, 3}[r.Intn(8)],
+			P2list: r.Intn(2) == 0, N1: []int32{-1, 0, 1, 2, 3}[r.Intn(5)], Changed: r.Intn(2) == 0,
+			Backup: -1, Target: r.Intn(len(cs)),
+			Mugen:  [][2]uint16{{1, 0}, {1, 1}, {0, 0}, {2, 0}}[r.Intn(4)],
+			Ikemen: [][3]uint16{{0, 0, 0}, {0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}}[r.Intn(5)]}
+		if r.Intn(2) == 0 {
+			k.Backup = cs[r.Intn(len(cs))].ID
+		}
+		k.Type, k.Anim = []string{"S", "C", "A"}[r.Intn(3)], []int32{0, 5, 6}[r.Intn(3)]
+		k.Vel[0] = encF(randPosFloat(r))
+		emit(k)
+		n++
+	}
+	for i := 0; i < 2000; i++ {
+		k := charCase{Kind: "setpos", Axis: r.Intn(3), All: r.Intn(2) == 0, Helper: int32(r.Intn(2))}
+		for j := 0; j < 3; j++ {
+			k.Pos[j], k.Old[j] = encF(randPosFloat(r)), encF(randPosFloat(r))
+		}
+		k.Value = encF(randPosFloat(r))
+		if r.Intn(3) == 0 {
+			k.Value = k.Pos[k.Axis]
+		}
+		emit(k)
+		n++
+	}
+	for st := int32(-2); st <= 200; st++ {
+		emit(charCase{Kind: "guardstate", State: st})
+		n++
+	}
 	check(cw.Flush())
 	check(ew.Flush())
 	check(cases.Close())
 	check(exp.Close())
 	fmt.Printf("char: %d cases\n", n)
+}
+
+// randConst: a movement constant, usually the common one, else one of the edge values or a random one.
+func randConst(r *rand.Rand, common float32) float32 {
+	switch r.Intn(4) {
+	case 0, 1:
+		return common
+	case 2:
+		return []float32{0, 1, -1, 0.5, 1.25, 2, -0.44, 1e-7, 100}[r.Intn(9)]
+	}
+	return float32(r.NormFloat64())
 }

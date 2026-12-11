@@ -74,9 +74,11 @@ trigger1 = var(0) = 3
 value = 1001
 
 ; Moves at 2 a tick, from the tick it is entered: the halted tick moves the player once, and nothing after it does.
+; Move type H in physics S reads a get-hit's stand friction, which the runtime has not ported (hits are 1c's): the
+; branch the world halts on. (Until Milestone 1b step 3 it was physics S itself, ported there.)
 [Statedef 1001]
 type = S
-movetype = I
+movetype = H
 physics = S
 anim = 0
 ctrl = 0

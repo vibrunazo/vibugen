@@ -31,7 +31,8 @@ type Options struct {
 	// character's folder. The default is the path's last element.
 	FileName func(irPath string) string
 	// Skip leaves controllers out, by "file:line" of their header as FileName gives it, with the reason printed in
-	// their place: for a comparison that leaves out what is not ported yet. A real build skips nothing.
+	// their place, and a Statedef's parameters, by its header's: for a comparison that leaves out what is not ported
+	// yet. A real build skips nothing.
 	Skip map[string]string
 	// Fallback writes every controller in the fallback form.
 	Fallback bool
@@ -158,7 +159,7 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 	out.Refusals = append(out.Refusals, unportedCommands(ch.Commands, opts.FileName)...)
 	out.Files["chars/"+name+"/data/commands.tres"] = cmds
 	if ch.Constants != nil {
-		text, err := constantsFile(name, ch.Constants)
+		text, err := constantsFile(name, ch.Constants, ch.MugenVersion, ch.IkemenVersion)
 		if err != nil {
 			return out, err
 		}
@@ -475,7 +476,7 @@ func (f *fn) value(n *ir.Node, fallback bool, k func(v val, fbName string)) {
 var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType": true, "value": true, "sctrltype": true},
 	"VarAdd": {"index": true, "varType": true, "value": true, "sctrltype": true},
 	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true, "anim": true}, "null": {},
-	"ChangeAnim": {"elem": true, "value": true}}
+	"ChangeAnim": {"elem": true, "value": true}, "PosSet": {"y": true, "z": true}}
 
 // actionRefusal is why the backend cannot write a controller's type or one of its parameters, or "".
 func actionRefusal(c *ir.Controller) string {
@@ -584,6 +585,32 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				f.w.line("return true")
 			})
 		})
+	case "PosSet":
+		// posSet.Run (bytecode.go 5786-5816): y from the ground (no ground level, no platform: 0) and z, each with the
+		// old position too; x is the camera's position plus the value, refused until the camera is ported (step 6)
+		var axes []string
+		for _, a := range []string{"y", "z"} {
+			if param(c, a) != nil {
+				axes = append(axes, a)
+			}
+		}
+		var next func(int)
+		next = func(i int) {
+			if i == len(axes) {
+				f.leaves++
+				return
+			}
+			f.value(param(c, axes[i]).Values[0].Expr, fallback, func(v val, fb string) {
+				if fb != "" {
+					f.w.line("e.set_pos_%s(%s.to_f(), true)", axes[i], fb)
+				} else {
+					f.w.line("e.set_pos_%s(%s, true)", axes[i], f.floatOf(v))
+					f.release(v)
+				}
+				next(i + 1)
+			})
+		}
+		next(0)
 	case "ChangeAnim":
 		// changeAnim.Run (bytecode.go 5480-5524): elem, if given, then value, which changes the animation
 		// (Char.changeAnim) and then, if elem was given, sets the element (Char.setAnimElem). elemtime is IKEMEN GO's
@@ -642,6 +669,11 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 			err = fmt.Errorf("%s:%d the Statedef: %s", s.src, st.Line, string(re))
 		}
 	}()
+	if why, ok := s.opts.Skip[fmt.Sprintf("%s:%d", s.src, st.Line)]; ok { // its parameters left out, as a controller is
+		s.out.Skipped = append(s.out.Skipped, fmt.Sprintf("%s:%d", s.src, st.Line))
+		return fmt.Sprintf("\n\nstatic func %s(_e: Entity) -> void:\n\t# The Statedef's parameters, left out of this build: %s\n"+
+			"\tpass\n", fnName("enter", st.No), why), nil
+	}
 	var defaults []string
 	for _, p := range st.Def {
 		if !p.Written() && len(p.Values) == 1 && p.Values[0].Expr != nil && p.Values[0].Expr.Kind == "Int" &&
@@ -717,7 +749,7 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 // constantsFile writes the character's constants, as IKEMEN GO loads them (ir-spec.md section 2): before the scale
 // const() applies to the ones it marks; and its constants table, which the runtime reads where IKEMEN GO's own code
 // does (gi().constants).
-func constantsFile(name string, c *ir.Constants) ([]byte, error) {
+func constantsFile(name string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint16) ([]byte, error) {
 	var vals, scaled, table strings.Builder
 	for _, v := range c.Values {
 		switch {
@@ -754,6 +786,9 @@ func constantsFile(name string, c *ir.Constants) ([]byte, error) {
 		b.WriteString("\n" + floats)
 	}
 	fmt.Fprintf(&b, "\nconst LOCALCOORD := Vector2i(%d, %d)\n", c.Localcoord[0], c.Localcoord[1])
+	b.WriteString("\n# The .def's mugenversion and ikemenversion, as IKEMEN GO's loader reads them (gi().mugenver, ikemenver).\n")
+	fmt.Fprintf(&b, "const MUGEN_VERSION := [%d, %d]\nconst IKEMEN_VERSION := [%d, %d, %d]\n", mugen[0], mugen[1],
+		ikemen[0], ikemen[1], ikemen[2])
 	b.WriteString("\nstatic var VALUES := {\n" + vals.String() + "}\n")
 	b.WriteString("\n# The constants const() multiplies by (320 / the owner's localcoord) / the reader's local scale.\n")
 	b.WriteString("const SCALED := [\n" + scaled.String() + "]\n")

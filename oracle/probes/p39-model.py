@@ -6,7 +6,7 @@ updateFBFlip, then the input update), autoTurn 6490-6504, shouldFaceP2 6534-6559
 11922-12192 (the guard flag 11959-11967, the landing 12037-12041), posUpdate 9793-9867, gravity 9699-9701,
 getStandFriction 9703-9708, getCrouchFriction 9710-9715, changeStateEx 6727-6756; input.go's InputBuffer (counts);
 anim.go as probe 35 read it. Floats are float32, rounded after each operation, as Go rounds them. Written before the
-run; the oracle's trace is compared with it after.
+run (commit 1edf705); corrected after it in two places, each marked "after the run": Pos x and P2BodyDist y.
 
     python p39-model.py            the table of every tick, both players
     python p39-model.py --check T  compare with a trace's E and W lines (exit 1 on a difference)
@@ -252,6 +252,8 @@ class World:
         """state -3's rows, read before anything in the turn changes them"""
         e = [q for q in self.players if q is not p][0]  # p2 and enemynear: the one enemy
         r = p.rec
+        # Pos x: after the run, the position minus the camera's x (bytecode.go 2308); the camera is not modelled, so
+        # this is world x, and check() subtracts the trace's camx
         r['f20'], r['f21'], r['f22'] = p.x, p.y, p.vy
         r['f23'] = f32(p.facing * f32(e.x - p.x))  # P2Dist x: rdDistX
         r['f24'] = f32(e.y - p.y)  # P2Dist y
@@ -263,9 +265,9 @@ class World:
         else:
             ow = f32(ob[0] * e.facing)
         r['f25'] = f32(p.facing * f32(f32(dist - cw) + ow))  # P2BodyDist x
-        ctop, cbot = f32(p.y + cb[1]), f32(p.y + cb[3])
-        otop, obot = f32(e.y + ob[1]), f32(e.y + ob[3])
-        r['f26'] = f32(otop - cbot) if cbot < otop else (f32(obot - ctop) if ctop > obot else f32(0))  # P2BodyDist y
+        # P2BodyDist y: after the run, for a character without ikemenversion it is P2Dist y (p2BodyDistY, char.go
+        # 9137-9145: "In Mugen, P2BodyDist Y simply does the same as P2Dist Y"), not bodyDistY
+        r['f26'] = r['f24']
         r['f27'], r['f28'], r['f29'] = f32(1), f32(16), f32(60)  # const(size.xscale), (size.ground.front), (height)
         r['30'], r['31'], r['32'] = int(p.stype == 'S'), int(p.stype == 'C'), int(p.stype == 'A')
         r['33'], r['34'], r['35'], r['36'] = int(p.mtype == 'I'), p.ctrl, p.prev, p.power
@@ -387,16 +389,21 @@ LAST = 419
 
 def check(trace):
     rows = run()
-    got, t = {}, None
+    got, t, cam = {}, None, {}
     for line in open(trace):
         f = line.split()
         if not f:
             continue
         if f[0] == 'T':
             t = int(f[1])
+            cam[t] = f32(float(f[6]))
         elif f[0] == 'E' and (int(f[1]), int(f[2])) in rows:
             got.setdefault((int(f[1]), int(f[2])), {}).update(state=int(f[7]), stype=f[8], vx=f32(float(f[12])),
                 vy=f32(float(f[13])), anim=int(f[14]), elem=int(f[15]), ctrl=int(f[18]), facing=int(float(f[19])))
+        elif f[0] == 'V' and (int(f[1]), int(f[2])) in rows:
+            for kv in f[3:]:
+                k, v = kv.split('=')
+                got.setdefault((int(f[1]), int(f[2])), {})['rec:' + k] = f32(float(v)) if k.startswith('f') else int(v)
         elif f[0] == 'W' and t is not None:
             for slot in (0, 1):
                 if (t, slot) in rows and f[1] == str(56 + slot):
@@ -404,12 +411,19 @@ def check(trace):
     compared = differ = 0
     for key in sorted(rows):
         want, g = rows[key], got.get(key, {})
-        for k in ('state', 'stype', 'vx', 'vy', 'anim', 'elem', 'ctrl', 'facing', 'x', 'y'):
+        values = {k: want[k] for k in ('state', 'stype', 'vx', 'vy', 'anim', 'elem', 'ctrl', 'facing', 'x', 'y')}
+        values['power'] = want['power']
+        if key[0] > 140:  # state -3 records from the tick after the set-up
+            values.update({'rec:' + k: v for k, v in want['rec'].items()})
+            values['rec:f20'] = f32(want['rec']['f20'] - cam[key[0] - 1])  # read before the tick's camera move
+        for k, w in values.items():
+            if k == 'power':
+                continue  # the E line's power is compared through var(36), Power, which records it
             compared += 1
-            if g.get(k) != want[k]:
+            if g.get(k) != w:
                 differ += 1
                 if differ <= 40:
-                    print('tick %d slot %d %s: model %r, trace %r' % (key[0], key[1], k, want[k], g.get(k)))
+                    print('tick %d slot %d %s: model %r, trace %r' % (key[0], key[1], k, w, g.get(k)))
     print('%d values compared, %d differ' % (compared, differ))
     return differ == 0
 

@@ -32,6 +32,8 @@ type System struct {
 	chars      [][]*Char
 	supertime  int32
 	xmin, xmax float32
+	zmin, zmax float32
+	stage      struct{ autoturn bool } // the near cases set it on: vibugen's stage writes autoturn
 	gameWidth  int32
 	cfg        struct{ Input struct{ SOCDResolution int } } // each command case sets it, 0 to 4
 	brightness float32                                      // each blend case sets it

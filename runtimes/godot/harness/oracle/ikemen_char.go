@@ -1,5 +1,6 @@
-// Copied verbatim from IKEMEN GO v1.0.0, src/char.go, at the lines named before each part, under IKEMEN GO's MIT
-// licence (LICENCE-IKEMEN-GO.txt, beside this file). The runtime ports these; the oracle links them as they are.
+// Copied verbatim from IKEMEN GO v1.0.0, src/char.go and src/system.go, at the lines named before each part, under
+// IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, beside this file). The runtime ports these; the oracle links them as
+// they are.
 
 package main
 
@@ -310,4 +311,266 @@ func (cl *CharList) updateRunOrder() {
 	for _, c := range cl.runOrder {
 		c.unsetASF(ASF_runfirst | ASF_runlast)
 	}
+}
+
+// char.go 3613-3616: Char.enemyNearP2Clear
+func (c *Char) enemyNearP2Clear() {
+	c.enemyNearList = c.enemyNearList[:0]
+	c.p2EnemyList = c.p2EnemyList[:0]
+}
+
+// char.go 5136-5146: Char.p2
+func (c *Char) p2() *Char {
+	p := sys.charList.enemyNear(c, 0, true)
+
+	// Cache the last valid P2 enemy ID
+	// Mugen seems to do this for the sake of auto turning before win poses
+	if p != nil {
+		c.p2EnemyBackup = p.id
+	}
+
+	return p
+}
+
+// char.go 6534-6559: Char.shouldFaceP2
+func (c *Char) shouldFaceP2() bool {
+	// Face P2 normally
+	e := c.p2()
+
+	// If P2 was not found, fall back to the last valid one
+	// Maybe this should only happen during win poses?
+	if e == nil {
+		e = sys.playerID(c.p2EnemyBackup)
+	}
+
+	if e != nil && !e.asf(ASF_noturntarget) {
+		distX := c.rdDistX(e, c).ToF()
+		if sys.zEnabled() {
+			// Use a z position tie breaker when the x positions are the same
+			if distX < 0 ||
+				distX == 0 && (c.rdDistZ(e, c).ToF() < 0) == (c.pos[0]*c.facing > 0) {
+				return true
+			}
+		} else {
+			if distX < 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// char.go 8977-8998: Char.distX
+func (c *Char) distX(opp *Char, oc *Char) float32 {
+	cpos := c.pos[0] * c.localscl
+	opos := opp.pos[0] * opp.localscl
+	// Update distance while bound. Mugen chars only
+	if c.stWgi().ikemenver[0] == 0 && c.stWgi().ikemenver[1] == 0 {
+		if c.bindToId > 0 && !math.IsNaN(float64(c.bindPos[0])) {
+			if bt := sys.playerID(c.bindToId); bt != nil {
+				f := bt.facing
+				// We only need to correct for target binds (and snaps)
+				if Abs(c.bindFacing) == 2 {
+					f = c.bindFacing / 2
+				}
+				cpos = bt.pos[0]*bt.localscl + f*(c.bindPos[0]+c.bindPosAdd[0])*c.localscl
+			}
+		}
+	}
+	dist := (opos - cpos) / oc.localscl
+	if Abs(dist) < 0.0001 {
+		dist = 0
+	}
+	return dist
+}
+
+// char.go 9089-9101: Char.rdDistX
+func (c *Char) rdDistX(rd *Char, oc *Char) BytecodeValue {
+	if rd == nil {
+		return BytecodeUndefined()
+	}
+	dist := c.facing * c.distX(rd, oc)
+
+	// Before Mugen 1.0, rounding down to the nearest whole number was performed.
+	if c.stWgi().ikemenver[0] == 0 && c.stWgi().ikemenver[1] == 0 && c.stWgi().mugenver[0] != 1 {
+		dist = float32(int32(dist))
+	}
+
+	return BytecodeFloat(dist)
+}
+
+// char.go 9699-9701: Char.gravity
+func (c *Char) gravity() {
+	c.vel[1] += c.gi().movement.yaccel * ((320 / c.localcoord) / c.localscl)
+}
+
+// char.go 9703-9708: Char.getStandFriction
+func (c *Char) getStandFriction() float32 {
+	if c.ss.moveType == MT_H && !math.IsNaN(float64(c.ghv.standfriction)) {
+		return c.ghv.standfriction
+	}
+	return c.gi().movement.stand.friction
+}
+
+// char.go 9710-9715: Char.getCrouchFriction
+func (c *Char) getCrouchFriction() float32 {
+	if c.ss.moveType == MT_H && !math.IsNaN(float64(c.ghv.standfriction)) {
+		return c.ghv.crouchfriction
+	}
+	return c.gi().movement.crouch.friction
+}
+
+// char.go 14247-14340: CharList.enemyNear
+func (cl *CharList) enemyNear(c *Char, n int32, p2list bool) *Char {
+	// Invalid index
+	if n < 0 {
+		return nil
+	}
+
+	// Clear every player's lists if something changed
+	if cl.enemyNearChanged {
+		for _, char := range cl.runOrder {
+			char.enemyNearP2Clear()
+		}
+		cl.enemyNearChanged = false
+	}
+
+	// Select EnemyNear or P2 cache
+	var cache *[]int32
+	if p2list { // List for P2 redirects as well as P4, P6 and P8 triggers
+		cache = &c.p2EnemyList
+	} else {
+		cache = &c.enemyNearList
+	}
+
+	// If we already have the Nth enemy cached, then return it via ID lookup
+	if int(n) < len(*cache) {
+		return sys.playerID((*cache)[n])
+	}
+
+	// Local struct for sorting
+	type enemyDist struct {
+		id   int32
+		dist float32
+	}
+	pairs := make([]enemyDist, 0, MaxPlayerNo)
+
+	// Gather all valid enemies and calculate distances
+	for _, e := range cl.runOrder {
+		if e.isPlayerType() && c.isEnemyOf(e) {
+			valid := false
+			// P2 checks for alive enemies even if they are player type helpers
+			// Checking for e.alive() here would be a bit more practical, but less consistent with Mugen and the rest of our code
+			if p2list && !e.scf(SCF_standby) && !e.scf(SCF_over_ko) {
+				valid = true
+			}
+			// EnemyNear checks for dead or alive root players
+			if !p2list && e.helperIndex == 0 {
+				valid = true
+			}
+
+			if valid {
+				// Factor x distance first
+				distX := c.distX(e, c) * c.facing
+				dist := distX
+				// If an enemy is behind the player, an extra distance buffer is added for the "P2" list
+				if p2list && distX < 0 {
+					dist -= 30.0
+				}
+				// Factor z distance if applicable
+				if sys.zEnabled() {
+					distZ := c.distZ(e, c) * 4.0
+					if p2list {
+						distZ *= 4.0
+					}
+					dist = float32(math.Hypot(float64(distX), float64(distZ)))
+				}
+				// Append this enemy and their distance
+				pairs = append(pairs, enemyDist{id: e.id, dist: dist})
+			}
+		}
+	}
+
+	// Sort enemies by shortest absolute distance
+	sort.Slice(pairs, func(i, j int) bool {
+		di, dj := Abs(pairs[i].dist), Abs(pairs[j].dist)
+		if di != dj {
+			return di < dj
+		}
+		// Use player ID as tiebreaker (replaces sort.SliceStable)
+		return pairs[i].id < pairs[j].id
+	})
+
+	// Rebuild the cache
+	*cache = (*cache)[:0]
+	for _, p := range pairs {
+		*cache = append(*cache, p.id)
+	}
+
+	// Bounds check
+	if int(n) >= len(*cache) {
+		return nil
+	}
+
+	// Return Nth enemy
+	return sys.playerID((*cache)[n])
+}
+
+// system.go 1646-1664: System.playerID
+func (s *System) playerID(id int32) *Char {
+	if id < 0 {
+		return nil
+	}
+
+	// Invalid ID
+	c, ok := s.charList.idMap[id]
+	if !ok {
+		return nil
+	}
+
+	// Mugen skips destroyed helpers and disabled players here
+	// Note: This will also make them be skipped in the engine's internal ID lookups
+	if c.csf(CSF_destroy) || c.scf(SCF_disabled) {
+		return nil
+	}
+
+	return c
+}
+
+// system.go 2062-2064: System.zEnabled
+func (s *System) zEnabled() bool {
+	return s.zmin != s.zmax
+}
+
+// char.go 6490-6504: Char.autoTurn
+func (c *Char) autoTurn() {
+	if c.helperIndex == 0 && !c.asf(ASF_noautoturn) && sys.stage.autoturn && c.shouldFaceP2() {
+		switch c.ss.stateType {
+		case ST_S:
+			if c.animNo != 5 {
+				c.changeAnim(5, c.playerNo, -1, "")
+			}
+		case ST_C:
+			if c.animNo != 6 {
+				c.changeAnim(6, c.playerNo, -1, "")
+			}
+		}
+		c.setFacing(-c.facing)
+	}
+}
+
+// char.go 8263-8270: Char.setFacing
+func (c *Char) setFacing(f float32) {
+	if f != 0 {
+		if (c.facing < 0) != (f < 0) {
+			c.facing *= -1
+			c.vel[0] *= -1
+		}
+	}
+}
+
+// char.go 9694-9697: Char.inGuardState
+func (c *Char) inGuardState() bool {
+	return c.ss.no == 120 || (c.ss.no >= 130 && c.ss.no <= 132) ||
+		c.ss.no == 140 || (c.ss.no >= 150 && c.ss.no <= 155)
 }

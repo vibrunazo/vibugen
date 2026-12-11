@@ -86,10 +86,21 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    13236] [run: probes 3 and 8, a press lands on its own tick inside a SuperPause, a hit shake and a hitpause; probe
    30, the matcher's state after every tick, read by state -1 in the same tick, equals IKEMEN GO's own matcher's on
    the replay's keys]
-3. **Every character prepares** (`actionPrepare`, char.go 11717):
+   Before the keys are read, a player with control (or any player once the round is over) in state 0, 11 or 20, or
+   in state 52 at the end of its animation, turns to face P2 when P2 is behind it (`autoTurn`: animation 5 standing,
+   6 crouching, then the facing and x velocity flip); the facing the keys are read with (`updateFBFlip`) comes after
+   it, so `holdfwd` and `holdback` swap on the tick of the turn. P2 is the nearest enemy by x distance, a pre-1.0
+   character's distance truncated, one behind counted 30 further (`enemyNear` with `p2list`). [read: char.go
+   13236-13320, 6490-6559, 9089-9101, 14247-14340; run: probe 39, both players turn on tick 209 with right held, and the keys swap
+   on it]
+3. **Every character prepares** (`actionPrepare`, char.go 11717): (`actionPrepare`, char.go 11717):
    - whether it is held by a pause (`pauseBool`);
-   - for players with control, the hard-coded keys: start guarding (120), jump (40), air jump (45), crouch (10),
-     and the rest.
+   - for players with control, the hard-coded keys, the first that applies: start guarding (120); jump (40, standing,
+     up held, not in 40); air jump (45, airborne, up just pressed, at or above `airjump.height`, jumps left); crouch
+     (10, standing, down held; x velocity 0 unless in state 100); stand (12, crouching, down not held); walk (20,
+     standing, forward held or back held, not both). Then the brake: in state 20 with both or neither held, to 0. The
+     air-jump count resets whenever the player is not airborne. [read: char.go 11740-11786; run: probe 39, the walk,
+     the brake, the crouch, the stand, the jump and the air jump on the ticks the page wrote down]
 4. **Every character takes its turn** (`actionRun`, section 4), in run order. The loop is by index, so a helper
    created during this tick, appended to the order, takes its turn in the same tick.
 5. **Every character finishes** (`actionFinish`, char.go 12194):
@@ -113,7 +124,8 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
       [run: probe 10: 5900 changes to 190, and 190's change to 191 happens on the same tick]
 3. **The guard flag** is set when the entity could guard (control or state 52, move type I, or already guarding; the
    back key held or auto-guard; a state type it may guard in). A player with control in guard distance then goes to
-   state 120.
+   state 120. [read: char.go 11959-11978; run: probe 39 with no attack on either side, so never in guard distance:
+   the start of a guard is a reached stop in the runtime until 1c]
 4. **State +1**, always. It is stored as state -10, and under the pin holds `system.zss`'s +1: z hit velocity, dust,
    two map entries, Turns life recovery. [read: char.go 11975; data/system.zss] [run: probe 6, the dust shows as
    explods, animation 120, id -1]
@@ -123,8 +135,11 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
 7. Unless held by a pause and unless in hitpause:
    1. the hard-coded transitions: state 5110 to 5120 when lie-down time is over; state 140 to 0, 11 or 51 when its
       animation ends;
-   2. **the position update** (`posUpdate`): position plus velocity;
-   3. an airborne entity in physics A, falling and at or below the ground, goes to state 52 (except in state 105);
+   2. **the position update** (`posUpdate`): position plus velocity, then physics: S applies stand friction and stops
+      under 1/`originLs` (1 under the pin's 320 width), C applies crouch friction with no stop, A adds `yaccel`;
+   3. an airborne entity in physics A, falling and at or below the ground, goes to state 52 (except in state 105),
+      and state 52 runs at once, in the same turn; [read: char.go 9793-9867, 12029-12036; run: probe 39, stand
+      friction stops P1 on tick 233, crouch friction never stops the slide, the landing on tick 339]
    4. facing is applied, and the state's time counts up.
 8. The animation frame is committed for hit detection (`updateCurFrame`), unless in hitpause (or with
    `animatehitpause`). The animation itself steps later, in `globalTick` (section 2, 6.2), after every entity's turn

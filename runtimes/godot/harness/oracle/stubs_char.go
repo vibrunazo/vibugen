@@ -30,6 +30,7 @@ type SystemCharFlag uint32
 const (
 	SCF_disabled SystemCharFlag = 1 << iota
 	SCF_standby
+	SCF_over_ko
 )
 
 type CharSpecialFlag uint32
@@ -37,6 +38,7 @@ type CharSpecialFlag uint32
 const (
 	CSF_posfreeze CharSpecialFlag = 1 << iota
 	CSF_screenbound
+	CSF_destroy
 )
 
 type AssertSpecialFlag uint64
@@ -45,12 +47,18 @@ const (
 	ASF_runfirst AssertSpecialFlag = 1 << iota
 	ASF_runlast
 	ASF_nocornerpush
+	ASF_noturntarget
+	ASF_noautoturn
 )
 
 type charGlobal struct {
 	ikemenver [3]uint16
+	mugenver  [2]uint16
 	movement  struct {
-		down struct {
+		yaccel float32
+		stand  struct{ friction float32 }
+		crouch struct{ friction float32 }
+		down   struct {
 			gethit struct{ offset [2]float32 }
 		}
 	}
@@ -61,12 +69,16 @@ type Char struct {
 	id, helperIndex, helperType int32
 	teamside                    int
 	ss                          struct {
+		no                 int32
 		moveType           MoveType
 		stateType, physics StateType
 	}
-	mhv struct{ cornerpush_veloff float32 }
-	ghv struct {
+	animNo   int32
+	playerNo int
+	mhv      struct{ cornerpush_veloff float32 }
+	ghv      struct {
 		playerid, projid, hitshaketime int32
+		standfriction, crouchfriction  float32
 	}
 	bindTime                                   int32
 	bindPos, bindPosAdd, pos, oldPos, interPos [3]float32
@@ -76,7 +88,9 @@ type Char struct {
 	scfFlags                                   SystemCharFlag
 	csfFlags                                   CharSpecialFlag
 	asfFlags                                   AssertSpecialFlag
-	nearClears                                 int // enemyNearP2Clear calls
+	enemyNearList, p2EnemyList                 []int32
+	p2EnemyBackup, bindToId                    int32
+	bindFacing                                 float32
 	global                                     charGlobal
 }
 
@@ -85,20 +99,28 @@ func (c *Char) csf(f CharSpecialFlag) bool   { return c.csfFlags&f != 0 }
 func (c *Char) asf(f AssertSpecialFlag) bool { return c.asfFlags&f != 0 }
 func (c *Char) unsetASF(f AssertSpecialFlag) { c.asfFlags &^= f }
 func (c *Char) warn() string                 { return "" }
-func (c *Char) enemyNearP2Clear()            { c.nearClears++ }
 func (c *Char) gi() *charGlobal              { return &c.global }
 func (c *Char) stWgi() *charGlobal           { return &c.global }
 
-func (c *Char) getStandFriction() float32  { panic("outside the cases' domain: physics S") }
-func (c *Char) getCrouchFriction() float32 { panic("outside the cases' domain: physics C") }
-func (c *Char) gravity()                   { panic("outside the cases' domain: physics A") }
-func (c *Char) addX(float32)               { panic("outside the cases' domain: hit off the ground") }
-func (c *Char) addY(float32)               { panic("outside the cases' domain: hit off the ground") }
-func (c *Char) trackableByCamera() bool    { panic("outside the cases' domain: a corner push") }
+func (c *Char) addX(float32)            { panic("outside the cases' domain: hit off the ground") }
+func (c *Char) addY(float32)            { panic("outside the cases' domain: hit off the ground") }
+func (c *Char) trackableByCamera() bool { panic("outside the cases' domain: a corner push") }
+
+// changeAnim: the cases give the character actions 5 and 6, which autoTurn changes to, so the change only sets the
+// number (the runtime's change_anim does the same for an action that exists)
+func (c *Char) changeAnim(n int32, _ int, _ int32, _ string) { c.animNo = n }
+
+func (c *Char) distZ(*Char, *Char) float32         { panic("outside the cases' domain: z") }
+func (c *Char) rdDistZ(*Char, *Char) BytecodeValue { panic("outside the cases' domain: z") }
 
 type CharList struct {
 	runOrder         []*Char
 	enemyNearChanged bool
+	idMap            map[int32]*Char
 }
 
 func (s *System) appendToConsole(string) {}
+
+// MaxPlayerNo (system.go 28-32: MaxSimul 4, MaxAttachedChar 4): only the capacity enemyNear gives its list, which
+// changes no result.
+const MaxPlayerNo = 4*2 + 4

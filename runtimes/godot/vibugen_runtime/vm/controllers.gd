@@ -47,6 +47,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _var_set(ctrl["params"], c)
 		"velSet":
 			return _vel_set(ctrl["params"], c)
+		"posSet":
+			return _pos_set(ctrl["params"], c)
 		"changeState":
 			return _change_state(ctrl["params"], c)
 		"changeAnim":
@@ -104,6 +106,25 @@ static func _vel_set(params: Array, c: Entity) -> bool:
 				crun.vel.y = Support.f32(Exp.eval_f(p[1][0], c) * redirscale)
 			Op.posSet_z:
 				crun.vel.z = Support.f32(Exp.eval_f(p[1][0], c) * redirscale)
+	return false
+
+
+# posSet.Run (bytecode.go 5786-5816): y from the ground (no ground level, no platform: 0) and z, each with the old
+# position too (setPosY, setPosZ with all). x is the camera's position plus the value, and the camera is not ported
+# yet (step 6): it stops the run.
+static func _pos_set(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.posSet_redirectid, "PosSet")
+	if crun == null:
+		return false
+	var redirscale := Support.f32(c.local_scale / crun.local_scale)
+	for p in params:
+		match p[0]:
+			Op.posSet_x:
+				Unported.reached("PosSet's x, from the camera's position (the camera is not ported yet)")
+			Op.posSet_y:
+				crun.set_pos_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)
+			Op.posSet_z:
+				crun.set_pos_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)
 	return false
 
 

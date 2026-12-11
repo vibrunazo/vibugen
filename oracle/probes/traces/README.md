@@ -19,6 +19,7 @@ were the observer's later additions only (`L` lines, `freqmul` on `Z` sound line
 | `p30-tev.trace` | `p30.input` | `VG_CHARS=tests/synthetic-fixtures/vgcmd`, `-p1 vgcmd/vgcmd.def -p2 vgcmd/vgcmd.def -vgvars 1,...,25`; every tick's `T`, `E` and `V` lines and tick 139's `W` lines only (`tev-slice.py`), pin `7a193838568afd95` |
 | `p29-ticks139-169.trace` | `p29.input` | `VG_CHARS=tests/synthetic-fixtures/vgblock`, `-p1 vgblock/vgblock.def -p2 vgblock/vgblock.def -vgvars 10,20,21,22,23,24,25,f26,27,29`; ticks 139 to 169 only, pin `10d08c9850181005` |
 | `p35-ticks139-239.trace` | `p35.input` | `VG_CHARS=tests/synthetic-fixtures/vganim`, `-p1 vganim/vganim.def -p2 vganim/vganim.def -vgvars 20,...,35,37,38,39,40,41` (the list in `p35-anims.md`); ticks 139 to 239 only, pin `efc7c89986a484da` |
+| `p39-tev.trace` | `p39.input` | `VG_CHARS=tests/synthetic-fixtures/vgphys`, `-p1 vgphys/vgphys.def -p2 vgphys/vgphys.def -vgvars f20,...,f29,30,...,45` (the list in `p39-phys.md`); every tick's `T`, `E` and `V` lines to tick 419, and every line of ticks 139 to 419, pin `8f54e35f07849694` |
 
 They are examples of the format, not goldens. Probes 1 to 5 first ran on the release's stage, before the pin had one
 of its own; `rerun-pin.md` reruns every probe under the final pin.
@@ -58,3 +59,8 @@ included.
 `p15-tev.trace` is probe 15's slice of a headless run whose `T`, `E` and `V` lines equal stock's (stock pin
 `aa9fff18a3bfce34`): `TestBlankCommandProbe` runs ord's commands, and nothing else of it, through the runtime's commandUpdate on
 it (`harness/cmd_trace.gd`), and the full run requires a fresh run's slice to equal it.
+
+`p39-tev.trace` is probe 39's slice of a headless run whose `T`, `E`, `P` and `V` lines equal stock's (stock pin
+`bc1fe49a1fd4a837`): every tick's `T`, `E` and `V` lines, which the replay of the keys reads from the round's first
+tick (`TraceLib._replay_commands`), and every line of ticks 139 to 419. `TestPhysProbe` compares the runtime's three
+forms against it from tick 139 with the replay's keys.

@@ -14,6 +14,19 @@ var table := {} # IKEMEN GO's constants table: the engine's defaults and the con
 var commands := [] # its commands' rows, as CommandList.add_rows reads them
 var pool := PackedStringArray() # the compiled bytes' string pool, which the interpreter reads names from
 var anims: AnimSet = null # its animations, null for a character with no animation file
+var mugen_version := [1, 0] # the .def's mugenversion (gi().mugenver): [0, 0] for a character written before MUGEN 1.0
+var ikemen_version := [0, 0, 0] # its ikemenversion (gi().ikemenver), [0, 0, 0] for a MUGEN character
+
+
+# Whether the character is a MUGEN character written before MUGEN 1.0 (IKEMEN GO's ikemenver 0.0 and mugenver[0] not
+# 1): distances it reads are truncated to whole numbers (rdDistX).
+func before_mugen_1() -> bool:
+	return ikemen_version[0] == 0 and ikemen_version[1] == 0 and mugen_version[0] != 1
+
+
+# Whether the character is a MUGEN character, not an IKEMEN GO one (ikemenver 0.0).
+func mugen_character() -> bool:
+	return ikemen_version[0] == 0 and ikemen_version[1] == 0
 
 
 func _init(char_name: String, state_table: Dictionary, constant_table: Dictionary, coord: Vector2i) -> void:

@@ -67,6 +67,15 @@ var move_contact_time := 0 # mctime
 var counter_hit := false
 var juggle := 0
 var targets := PackedInt32Array() # IKEMEN GO's c.targets: the ids of the entities it holds as targets; no HitDef adds one yet
+var p2_enemy_list: Array[int] = [] # p2EnemyList: the enemies by distance for P2, cached until the world marks it stale
+var enemy_near_list: Array[int] = [] # enemyNearList: the same for enemynear
+var p2_enemy_backup := 0 # p2EnemyBackup: the id of the last P2 found; 0, as IKEMEN GO's starts, is no entity's id
+var air_jump_count := 0 # airJumpCount
+var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
+# inguarddist: set by hit detection when an enemy in move type A (or a projectile) has it in guard distance. Hit
+# detection is not ported (1c): an entity in move type A stops the run there (World.global_collision), and the build
+# refuses Projectile, so it stays false
+var in_guard_dist := false
 
 # The variables: maps with no upper index, as IKEMEN GO's (an unset one reads 0)
 var vars := {}
@@ -91,42 +100,144 @@ func set_facing(f: float) -> void:
 			vel.x *= -1.0
 
 
-# Char.setPosX (char.go 7467-7483), with all false: a player's move tells the world its enemy-near lists are stale
-func set_pos_x(x: float) -> void:
+# Char.setPosX (char.go 7467-7483): a player's move tells the world its enemy-near lists are stale, a helper's
+# empties its own; with all, the old position takes the new one too
+func set_pos_x(x: float, all := false) -> void:
 	if pos.x != x:
 		if player_type:
 			world.enemy_near_changed = true
 		else:
-			Unported.reached("setPosX: a helper's enemy-near list")
+			enemy_near_clear()
 		pos.x = x
+	if all:
+		old_pos.x = x
 
 
-# Char.setPosY (char.go 7485-7491), with all false
-func set_pos_y(y: float) -> void:
+# Char.setPosY (char.go 7485-7491)
+func set_pos_y(y: float, all := false) -> void:
 	pos.y = y
+	if all:
+		old_pos.y = y
 
 
-# Char.setPosZ (char.go 7493-7507), with all false: z is in the enemy-near lists too
-func set_pos_z(z: float) -> void:
+# Char.setPosZ (char.go 7493-7507): z is in the enemy-near lists too
+func set_pos_z(z: float, all := false) -> void:
 	if pos.z != z:
 		if player_type:
 			world.enemy_near_changed = true
 		else:
-			Unported.reached("setPosZ: a helper's enemy-near list")
+			enemy_near_clear()
 		pos.z = z
+	if all:
+		old_pos.z = z
 
 
-# Char.posUpdate (char.go 9793-9867), for the entities step 3 runs: unbound, not hit off the ground, without PosFreeze,
-# with no corner push (no MoveHitVar has a corner-push velocity before hits are ported: checkCornerPush gives 0 and
-# 1), and in physics N. Any other physics stops the run.
+# Char.enemyNearP2Clear (char.go 3613-3616)
+func enemy_near_clear() -> void:
+	p2_enemy_list.clear()
+	enemy_near_list.clear()
+
+
+# Char.distX (char.go 8977-8998), unbound (no bind is ported): opp's x minus this one's, in oc's local scale, 0 within
+# 0.0001
+func dist_x(opp, oc) -> float:
+	var cpos := Support.f32(pos.x * local_scale)
+	var opos := Support.f32(opp.pos.x * opp.local_scale)
+	var dist := Support.f32(Support.f32(opos - cpos) / oc.local_scale)
+	if absf(dist) < Support.f32(0.0001):
+		dist = 0.0
+	return dist
+
+
+# Char.rdDistX (char.go 9089-9101), for an entity that exists: the distance along the facing, truncated to a whole
+# number for a character written before MUGEN 1.0
+func rd_dist_x(rd, oc) -> float:
+	var dist := Support.f32(facing * dist_x(rd, oc))
+	if state_owner.before_mugen_1():
+		dist = float(Support.i32_of(dist))
+	return dist
+
+
+# Char.p2 (char.go 5136-5146): the nearest enemy, kept as the last P2 found
+func p2():
+	var p = world.enemy_near(self, 0, true)
+	if p != null:
+		p2_enemy_backup = p.id
+	return p
+
+
+# Char.shouldFaceP2 (char.go 6534-6559): P2, or the last one found, is behind. z is off (the stage's zmin equals its
+# zmax), so its tie breaker on z is not ported; AssertSpecial's noturntarget is not ported (its flag is never set).
+func should_face_p2() -> bool:
+	var e = p2()
+	if e == null:
+		e = world.player_by_id(p2_enemy_backup)
+	return e != null and rd_dist_x(e, self) < 0
+
+
+# Char.autoTurn (char.go 6490-6504): a player whose P2 is behind turns, with the turning animation standing or
+# crouching. The stage's autoturn is on (vibugen's stage writes it); AssertSpecial's noautoturn is not ported.
+func auto_turn() -> void:
+	if helper_index == 0 and should_face_p2():
+		if state_type == "S" and anim_no != 5:
+			change_anim(5)
+		elif state_type == "C" and anim_no != 6:
+			change_anim(6)
+		set_facing(-facing)
+
+
+# Char.inGuardState (char.go 9694-9697)
+func in_guard_state() -> bool:
+	return state_no == 120 or (state_no >= 130 and state_no <= 132) or state_no == 140 or \
+			(state_no >= 150 and state_no <= 155)
+
+
+# Char.posUpdate (char.go 9793-9867), for an entity unbound, not hit off the ground, without PosFreeze, and with no
+# corner push (no MoveHitVar has a corner-push velocity before hits are ported: checkCornerPush gives 0 and 1): the
+# position moves by the velocity, then physics S and C slow it by their friction (S stops it under 1 / originLs) and A
+# adds gravity.
 func pos_update() -> void:
 	var push_dist := 0.0
 	old_pos = pos # every axis unbound: oldPos and interPos take pos
 	set_pos_x(Support.f32(Support.f32(old_pos.x + Support.f32(vel.x * facing)) + push_dist))
 	set_pos_y(Support.f32(old_pos.y + vel.y))
 	set_pos_z(Support.f32(old_pos.z + vel.z))
-	if physics != "N":
-		Unported.reached("posUpdate: physics " + physics)
+	var origin_ls := Support.f32(local_scale * Support.f32(320.0 / world.game_width))
+	match physics:
+		"S":
+			var friction := stand_friction()
+			vel.x = Support.f32(vel.x * friction)
+			if absf(vel.x) < Support.f32(1.0 / origin_ls):
+				vel.x = 0.0
+			vel.z = Support.f32(vel.z * friction)
+			if absf(vel.z) < Support.f32(1.0 / origin_ls):
+				vel.z = 0.0
+		"C":
+			var friction := crouch_friction()
+			vel.x = Support.f32(vel.x * friction)
+			vel.z = Support.f32(vel.z * friction)
+		"A":
+			gravity()
+
+
+# Char.getStandFriction and getCrouchFriction (char.go 9703-9715): the character's, but a get-hit friction in move
+# type H, which needs hits (1c)
+func stand_friction() -> float:
+	if move_type == "H":
+		Unported.reached("posUpdate: a get-hit's stand friction")
+	return char_data.constants["movement.stand.friction"]
+
+
+func crouch_friction() -> float:
+	if move_type == "H":
+		Unported.reached("posUpdate: a get-hit's crouch friction")
+	return char_data.constants["movement.crouch.friction"]
+
+
+# Char.gravity (char.go 9699-9701)
+func gravity() -> void:
+	var scale := Support.f32(Support.f32(320.0 / float(char_data.localcoord.x)) / local_scale)
+	vel.y = Support.f32(vel.y + Support.f32(char_data.constants["movement.yaccel"] * scale))
 
 
 # Char.changeAnim (char.go 4690-4716) and Char.changeAnimEx (char.go 4648-4688), for the character's own actions with

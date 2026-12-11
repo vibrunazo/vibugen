@@ -8,13 +8,18 @@ extends Node
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
+const Support = preload("res://vibugen_runtime/core/support.gd")
+const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 
 var players: Array[Entity] = [] # IKEMEN GO's sys.chars[i][0], in player order
 var helpers := {} # IKEMEN GO's sys.chars[i][1:], each player's helpers by player number; no controller adds one yet
 var projectiles := {} # IKEMEN GO's sys.projs[i], each player's projectiles by player number; none is added yet
 var run_order: Array[Entity] = [] # CharList.runOrder
 var round_state := 0 # set by whoever runs the round: the round state's own steps are not ported yet
-var enemy_near_changed := false
+var enemy_near_changed := false # CharList.enemyNearChanged: a player moved, so every entity's enemy lists are stale
+# sys.gameWidth: the game's width, 240 times the fight's aspect, which under the pin is the stage's 4:3 (vibugen's
+# stage, localcoord 320, 240: getFightAspect, system.go 585-603); read, and run on probe 39's stand friction
+var game_width := 320.0
 
 ## Emitted once, on the tick the world halts: where the runtime reached a branch it has not ported (core/unported.gd),
 ## with why and the world's tick it came on. The world runs no tick after it; a game may show the reason.
@@ -40,10 +45,10 @@ func add_player(e: Entity) -> void:
 
 
 # One tick of System.action (system.go 2794), the steps ported: every entity's actions (CharList.action), the
-# per-frame update (charUpdate), then the next frame's tick (globalTick, 3180-3191), as tickNextFrame holds at normal
-# speed. The rest of the tick is not ported yet: the round state's own steps, pauses, palette effects, collision
-# (globalCollision, before globalTick), the camera, screen bounds and explods (docs/tick-spec.md section 2). A halted
-# world runs none, and a tick that reaches a branch not ported ends at the next check: the rest of that entity's turn
+# per-frame update (charUpdate), collision while nothing attacks (globalCollision), then the next frame's tick
+# (globalTick, 3180-3191), as tickNextFrame holds at normal speed. The rest of the tick is not ported yet: the round
+# state's own steps, pauses, palette effects, the camera, screen bounds and explods (docs/tick-spec.md section 2). A
+# halted world runs none, and a tick that reaches a branch not ported ends at the next check: the rest of that entity's turn
 # runs, the rest of the tick does not.
 func tick() -> void:
 	if halt_reason != "":
@@ -54,6 +59,9 @@ func tick() -> void:
 	if action():
 		return
 	char_update()
+	if check_halt():
+		return
+	global_collision()
 	if check_halt():
 		return
 	global_tick()
@@ -75,17 +83,32 @@ func check_halt() -> bool:
 	return true
 
 
+# System.globalCollision (system.go 2677-2685), as far as a build can reach it: no projectile exists (the build refuses
+# Projectile), and hit detection (CharList.collisionDetection) has nothing to do while no entity attacks. An entity in
+# move type A attacks even with no HitDef active: IKEMEN GO's hit detection then puts an enemy within its hitdef's guard
+# distance in guard distance (inguarddist, char.go 13451-13486), which the hard-coded keys and the guard flag read.
+# Neither is ported (1c), so an entity in move type A stops the run here, where IKEMEN GO would detect.
+func global_collision() -> void:
+	for e in run_order:
+		if e.move_type == "A" and not e.standby and not e.disabled:
+			Unported.acting = e
+			Unported.reached("hit detection: an entity in move type A, which may put an enemy in guard distance (1c)")
+			Unported.acting = null
+			return
+
+
 # CharList.action (char.go 13376-13392). Whether the world halted in it.
 func action() -> bool:
 	update_run_order()
 	command_update()
 	if check_halt():
 		return true
-	# actionPrepare: not ported yet; no entity is held by a pause.
 	for e in run_order:
+		Unported.acting = e
 		if e.pause_bool:
-			Unported.acting = e
 			Unported.reached("actionPrepare: a pause")
+		StateRunner.action_prepare(e)
+	Unported.acting = null
 	if check_halt():
 		return true
 	var i := 0
@@ -115,8 +138,10 @@ func command_update() -> void:
 		Unported.acting = e
 		if e.pause_bool:
 			Unported.reached("commandUpdate: a pause")
-		if e.helper_index == 0 and (e.ctrl or round_state > 2) and e.state_no in [0, 11, 20, 52]:
-			Unported.reached("commandUpdate: the automatic turn")
+		# the automatic turn: in state 52 only on its animation's last tick, for a MUGEN character
+		if e.helper_index == 0 and (e.ctrl or round_state > 2) and (e.state_no in [0, 11, 20] or e.state_no == 52 and
+				(e.anim_time() == 0 or not e.state_owner.mugen_character())):
+			e.auto_turn()
 		e.update_fb_flip()
 		if e.commands == null:
 			continue
@@ -145,6 +170,61 @@ func global_tick() -> void:
 		Unported.acting = e
 		e.tick()
 	Unported.acting = null
+
+
+# CharList.enemyNear (char.go 14247-14340): the n-th nearest enemy of c, or null. With p2list, the list P2 and its
+# triggers read, where an enemy behind counts 30 farther; without, enemynear's. Each entity's list is kept until a
+# player moves (enemy_near_changed). z is off (the stage's zmin equals its zmax), so its distance is not ported.
+func enemy_near(c: Entity, n: int, p2list: bool) -> Entity:
+	if n < 0:
+		return null
+	if enemy_near_changed:
+		for e in run_order:
+			e.enemy_near_clear()
+		enemy_near_changed = false
+	var cache: Array[int] = c.p2_enemy_list if p2list else c.enemy_near_list
+	if n < cache.size():
+		return player_by_id(cache[n])
+	var pairs := []
+	for e in candidates(c, p2list):
+		var dist_x := Support.f32(c.dist_x(e, c) * c.facing)
+		var dist := dist_x
+		if p2list and dist_x < 0:
+			dist = Support.f32(dist - 30.0)
+		pairs.append([e.id, dist])
+	pairs.sort_custom(func(a: Array, b: Array) -> bool:
+		if absf(a[1]) != absf(b[1]):
+			return absf(a[1]) < absf(b[1])
+		return a[0] < b[0])
+	cache.clear()
+	for p in pairs:
+		cache.append(p[0])
+	if n >= cache.size():
+		return null
+	return player_by_id(cache[n])
+
+
+# The one candidates function (the damage contract's question): the entities c may take as an enemy, from
+# CharList.enemyNear's loop: player-type entities that are c's enemies, for P2 those not in standby nor KO'd and out
+# (SCF_over_ko: not ported, round flow sets it, step 7), for enemynear the players
+func candidates(c: Entity, p2list: bool) -> Array[Entity]:
+	var out: Array[Entity] = []
+	for e in run_order:
+		if e.player_type and Redirect.is_enemy_of(c, e):
+			if p2list and not e.standby or not p2list and e.helper_index == 0:
+				out.append(e)
+	return out
+
+
+# System.playerID (system.go 1646-1664): the player or helper with that id, or null; null too for a disabled one (and
+# for one being destroyed, which nothing does yet: no controller destroys a helper)
+func player_by_id(id: int) -> Entity:
+	if id < 0:
+		return null
+	for e in run_order:
+		if e.id == id:
+			return null if e.disabled else e
+	return null
 
 
 # CharList.updateRunOrder (char.go 13322-13374)

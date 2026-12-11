@@ -53,10 +53,49 @@ static func _run_current(e: Entity) -> bool:
 	return entry[4].call(e, e.state_owner)
 
 
-# Char.actionRun (char.go 11922-12192). Not ported yet: the guard flag and the hard-coded keys, which need commands;
-# state 5110's and 140's own transitions; landing in physics A; the animation frame it commits for hit detection
-# (updateCurFrame), which collisions read; the get-hit values; the screen and depth bounds. A tick that would reach one
-# stops the run.
+# Char.actionPrepare (char.go 11717-11835), for an entity a pause does not hold (the world stops on a pause): the
+# hard-coded keys, then the air jumps' count. Not ported: AssertSpecial's flags that switch keys off (never set), the
+# AI's keys, and the rest of actionPrepare (the per-tick flags, the HitBy, HitOverride and shader timers, the pause
+# move times), which no ported controller sets yet.
+static func action_prepare(e: Entity) -> void:
+	if e.minus != 3 or e.disabled:
+		return
+	if e.key_ctrl and e.commands != null and e.helper_index == 0:
+		var b := e.commands.buffer
+		if e.ctrl:
+			if e.guard_flag and e.in_guard_dist and not e.in_guard_state() and e.state_type != "L" and b.b_buf > 0:
+				Unported.reached("actionPrepare: the guard start (state 120), which needs an attack in guard distance")
+			elif e.state_type == "S" and b.u_buf > 0:
+				if e.world.round_state > 2:
+					Unported.reached("actionPrepare: the jump key after the round (round flow)")
+				if e.state_no != 40:
+					change_state(e, 40)
+			elif e.state_type == "A" and b.u_buf == 1 and \
+					e.pos.y <= -float(e.char_data.constants["movement.airjump.height"]) and \
+					e.air_jump_count < int(e.char_data.constants["movement.airjump.num"]):
+				if e.state_no != 45 or e.state_time > 0:
+					e.air_jump_count += 1
+					change_state(e, 45)
+			elif e.state_type == "S" and b.d_buf > 0:
+				if e.state_no != 10:
+					if e.state_no != 100:
+						e.vel.x = 0.0
+					change_state(e, 10)
+			elif e.state_type == "C" and b.d_buf <= 0:
+				if e.state_no != 12:
+					change_state(e, 12)
+			elif e.state_type == "S" and ((b.f_buf > 0) != (not e.in_guard_dist and b.b_buf > 0)):
+				if e.state_no != 20: # prevNoStandGuard is AssertSpecial's nostandguard, never set
+					change_state(e, 20)
+		if e.state_no == 20 and (b.b_buf > 0) == (b.f_buf > 0):
+			change_state(e, 0)
+	if e.state_type != "A":
+		e.air_jump_count = 0
+
+
+# Char.actionRun (char.go 11922-12192). Not ported yet: state 5110's and 140's own transitions; the animation frame it
+# commits for hit detection (updateCurFrame), which collisions read; the get-hit values; the screen and depth bounds. A
+# tick that would reach one stops the run.
 static func action_run(e: Entity) -> void:
 	if e.minus != 3 or e.disabled:
 		return
@@ -75,8 +114,15 @@ static func action_run(e: Entity) -> void:
 		state_change_2(e)
 		e.minus = 0
 		_run_current(e)
-	if e.ctrl:
-		Unported.reached("actionRun: the guard flag and the hard-coded keys, which need commands")
+	# the guard flag (char.go 11959-11967): with control (or in state 52) and move type I, or guarding, back held, in a
+	# state type that may guard (AssertSpecial's autoguard and no-guard flags are not ported: never set)
+	e.guard_flag = false
+	if ((e.ctrl or e.state_no == 52) and e.move_type == "I" or e.in_guard_state()) and e.commands != null and \
+			e.commands.buffer.b_buf > 0 and e.state_type in ["S", "C", "A"]:
+		e.guard_flag = true
+	if not e.pause_bool and e.key_ctrl and e.commands != null and e.ctrl and e.helper_index == 0:
+		if e.in_guard_dist and e.guard_flag and not e.in_guard_state() and e.commands.buffer.b_buf > 0:
+			Unported.reached("actionRun: the guard start (state 120), which needs an attack in guard distance")
 	e.minus = -4
 	_run_negative(e, -10)
 	e.minus = 0
@@ -88,8 +134,9 @@ static func action_run(e: Entity) -> void:
 			if e.state_no == 5110 or e.state_no == 140:
 				Unported.reached("actionRun: state %d's own transitions" % e.state_no)
 			e.pos_update()
-			if e.physics == "A":
-				Unported.reached("actionRun: landing in physics A")
+			# the landing (char.go 12031-12036): falling at or past the ground (no ground level, no platform: 0)
+			if e.physics == "A" and e.vel.y > 0 and e.pos.y >= 0 and e.state_no != 105:
+				change_state(e, 52)
 			e.set_facing(e.p1_facing)
 			e.p1_facing = 0.0
 			e.state_time += 1
@@ -99,10 +146,12 @@ static func action_run(e: Entity) -> void:
 
 
 # Char.changeState (char.go 6758-6760) and Char.changeStateEx (char.go 6727-6756), with no ctrl given: anim -1 changes
-# no animation. ChangeState's ctrl is refused by the backend until it is ported.
+# no animation. ChangeState's ctrl is refused by the backend until it is ported. A MUGEN character with control,
+# standing or crouching, turns to face P2 first (AssertSpecial's nofacep2 is not ported).
 static func change_state(e: Entity, no: int, anim := -1) -> void:
-	if e.minus <= 0 and e.ctrl and e.world.round_state <= 2 and (e.state_type == "S" or e.state_type == "C"):
-		Unported.reached("changeStateEx: the automatic turn")
+	if e.minus <= 0 and e.ctrl and e.world.round_state <= 2 and e.state_owner.mugen_character() and \
+			(e.state_type == "S" or e.state_type == "C"):
+		e.auto_turn()
 	if anim != -1:
 		e.change_anim(anim)
 	if state_change_1(e, no) and change_state_nest == 0 and e.minus == 0:

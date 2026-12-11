@@ -91,8 +91,8 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
     command and animation files (the release's and the stand-in engine's), or any of the 101 benchmark characters that
     reach the backend [run, counted locally].
   - **What the engine reaches by the game's state** (`Unported.reached`): the world halts. It records why, with the
-    entity that was acting when the branch was reached if one was ("posUpdate: physics S (entity 56, player 1, state
-    1001)"), and the tick (`World.halt_reason`, `halt_tick`); emits `halted` once; drops the rest of that tick (the
+    entity that was acting when the branch was reached if one was ("posUpdate: a get-hit's stand friction (entity 56,
+    player 1, state 1001)"), and the tick (`World.halt_reason`, `halt_tick`); emits `halted` once; drops the rest of that tick (the
     entity's part that reached the branch runs to its end, nothing after it does); and runs no tick after it. A game
     may show the reason. The trace runner, the command trace and the bench stop on the same halt [run: `TestHalt`, the
     fixture `vghalt` in a release and a debug export, which halt on the tick written down before the first run, with

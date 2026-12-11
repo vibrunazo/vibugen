@@ -27,6 +27,10 @@ static var FLOAT_MINUS_8_4 := Support.f32_from_bits(0xc1066666)
 
 const LOCALCOORD := Vector2i(320, 240)
 
+# The .def's mugenversion and ikemenversion, as IKEMEN GO's loader reads them (gi().mugenver, ikemenver).
+const MUGEN_VERSION := [1, 0]
+const IKEMEN_VERSION := [0, 0, 0]
+
 static var VALUES := {
 	"data.airjuggle": 15,
 	"data.attack": 100,

@@ -173,3 +173,47 @@ The rows not shown follow the model; the runtime test compares every tick.
 breaker on z (z is off: `zmin` equals `zmax`); `enemyNear` among several enemies (the 30 added behind changes only their
 order); the automatic turn in state 11 and in 52 at `animtime = 0` (P1 is never behind P2 there); the walk key with
 back and forward both held, and `prevNoStandGuard`; the turn in a pause.
+
+## Results
+
+Run on 2026-12-11, after the expectations above were committed (1edf705).
+
+**Two expectations were wrong**, both of part 2, both in what the page read:
+- **Pos x is relative to the camera.** `OC_pos_x` gives the position minus the camera's x (`bytecode.go` 2308), and the
+  camera follows P1 from tick 226. The camera is step 6's port, so part 2 leaves Pos x out of its comparison until
+  then. The model now checks that record against world x minus the trace's camera x; PosSet's x reads the camera
+  too (`posSet.Run`, 5797), which is why the first commit ports PosSet's y and z only.
+- **P2BodyDist y is P2Dist y** for a character without `ikemenversion` (`p2BodyDistY`, `char.go` 9137-9145: "In Mugen,
+  P2BodyDist Y simply does the same as P2Dist Y"). The page read `bodyDistY`, which only an IKEMEN GO character
+  reaches. Elecbyte's documentation says the same ("the difference in the heights of the players' Y-axes").
+
+The model (`p39-model.py`) now carries both corrections, each marked "after the run".
+
+**IKEMEN GO.** Every other value as expected:
+- **Stock and the headless build** (pins `8f54e35f07849694` headless, `bc1fe49a1fd4a837` stock) write the same 2,100
+  `T`, `E`, `P` and `V` lines.
+- **The model**: the headless trace's `E` and `W` values (state, type, velocities, animation, element, control,
+  facing, position) and its 26 `V` values per player equal the model's on every tick from 140 to 419: 20,108 values
+  compared, 0 differ. The turn comes on tick 209 for both players, `holdfwd` and `holdback` swap on it with right still
+  held, stand friction stops P1 on 233 (so the game width under the pin is 320, as read), crouch friction never stops
+  the slide, the air jump comes on 298 and the landing on 339 with state 52 run at once.
+
+The slice the runtime is compared against is `traces/p39-tev.trace`: every tick's `T`, `E` and `V` lines, which the
+replay of the keys needs from tick 0, and from tick 139 on every line.
+
+**The runtime, part 1** (`compiler/backend-godot`, `TestPhysProbe`, the first commit of step 3): run from tick 139 with
+the replay's keys, part 2's 42 rows and Statedefs left out, and its variables. The plain, the fallback and the
+interpreter form each equal the slice on every value they compare on ticks 140 to 359: E 5,280, V 880 and W 2,634
+compared in each, 0 differ.
+
+Planted, each caught by this comparison in every form it reaches (`runtimes/godot/harness/swaps.py`, labels
+`phys:`): PosSet y written as z (plain and fallback; the interpreter's own), the turn when P2 is ahead, the turn after
+the facing the keys read, the brake while walking, the jump on a release, the air jump from 100 up, crouch to stand
+with down held, stand friction where crouch friction is, the stand friction's stop at 2, gravity upward, the landing
+while rising: 12 of 12.
+
+The guard flag is ported as read and never set in a way the trace shows: no state here is move type A, so no enemy is
+ever in guard distance (`inguarddist`). Hit detection, which would set it, is not ported (1c): an entity in move type
+A stops the run where IKEMEN GO detects hits. `TestAttackStop` checks that stop on this trace, with state 40 made
+move type A for the test: written down before its run, the run stops on tick 290, P1 acting, in the plain and the
+fallback form; it did.

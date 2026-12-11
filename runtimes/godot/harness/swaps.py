@@ -52,6 +52,9 @@ COMMANDS = 'compiler/backend-godot/commands.go'
 BLEND = 'runtimes/godot/vibugen_runtime/rendering/blend.gd'
 PALFX = 'runtimes/godot/vibugen_runtime/rendering/palfx.gd'
 CLOCK = 'runtimes/godot/vibugen_runtime/core/anim_clock.gd'
+ENTITY = 'runtimes/godot/vibugen_runtime/core/entity.gd'
+WORLD = 'runtimes/godot/vibugen_runtime/core/world.gd'
+RUNNER = 'runtimes/godot/vibugen_runtime/core/state_runner.gd'
 
 CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
        ('ge', 'le'), ('le', 'ge')]
@@ -243,6 +246,21 @@ def swaps():
     add('all three', CLOCK, 'clock: AnimElemTime counts the element itself', ('for i in maxi(0, elem) - 1:', 'for i in maxi(0, elem):'))
     add('all three', CLOCK, 'clock: a last element of -1 ticks not held', ('if total_time != -1 or cur_elem < count - 1:', 'if true:'))
     add('all three', CLOCK, 'clock: elements of 0 ticks not passed over', ('\tif _time(cur_elem) <= 0:\n\t\t_next()', '\tif _time(cur_elem) < 0:\n\t\t_next()'))
+    # the movement mechanics (1b step 3, part 1, labelled "phys:"): PosSet's axes, and each part's decisions
+    add('plain+fallback', GODOT_GO, 'phys: PosSet y written as z', ('for _, a := range []string{"y", "z"} {\n\t\t\tif param(c, a) != nil {\n\t\t\t\taxes = append(axes, a)',
+                                                                    'for _, a := range []string{"y", "z"} {\n\t\t\tif param(c, a) != nil {\n\t\t\t\taxes = append(axes, map[string]string{"y": "z", "z": "y"}[a])'))
+    add('interpreter', CTRL, 'phys: PosSet y as z', ('crun.set_pos_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)',
+                                                     'crun.set_pos_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)'))
+    add('all three', ENTITY, 'phys: the turn when P2 is ahead, not behind', ('return e != null and rd_dist_x(e, self) < 0', 'return e != null and rd_dist_x(e, self) > 0'))
+    add('all three', WORLD, 'phys: the turn after the facing read for the keys', ('\t\t\te.auto_turn()\n\t\te.update_fb_flip()', '\t\t\tpass\n\t\te.update_fb_flip()\n\t\tif e.helper_index == 0 and e.ctrl and e.state_no in [0, 11, 20]:\n\t\t\te.auto_turn()'))
+    add('all three', RUNNER, 'phys: the brake while walking, not when both or neither held', ('if e.state_no == 20 and (b.b_buf > 0) == (b.f_buf > 0):', 'if e.state_no == 20 and (b.b_buf > 0) != (b.f_buf > 0):'))
+    add('all three', RUNNER, 'phys: the jump key on a release', ('elif e.state_type == "S" and b.u_buf > 0:', 'elif e.state_type == "S" and b.u_buf < 0:'))
+    add('all three', RUNNER, 'phys: the air jump only from 100 up', ('e.pos.y <= -float(e.char_data.constants["movement.airjump.height"])', 'e.pos.y <= -100.0'))
+    add('all three', RUNNER, 'phys: crouch to stand while down is held', ('elif e.state_type == "C" and b.d_buf <= 0:', 'elif e.state_type == "C" and b.d_buf > 0:'))
+    add('all three', ENTITY, 'phys: stand friction where crouch friction is', ('return char_data.constants["movement.stand.friction"]', 'return char_data.constants["movement.crouch.friction"]'))
+    add('all three', ENTITY, 'phys: the stand friction stop at 2, not 1', ('if absf(vel.x) < Support.f32(1.0 / origin_ls):', 'if absf(vel.x) < Support.f32(2.0 / origin_ls):'))
+    add('all three', ENTITY, 'phys: gravity upward', ('vel.y = Support.f32(vel.y + Support.f32(char_data.constants["movement.yaccel"] * scale))', 'vel.y = Support.f32(vel.y - Support.f32(char_data.constants["movement.yaccel"] * scale))'))
+    add('all three', RUNNER, 'phys: the landing while rising', ('if e.physics == "A" and e.vel.y > 0 and e.pos.y >= 0', 'if e.physics == "A" and e.vel.y < 0 and e.pos.y >= 0'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -360,7 +378,7 @@ def main():
         return v, first[:140]
 
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestLogicForms)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestAttackStop|TestLogicForms)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$')]
 

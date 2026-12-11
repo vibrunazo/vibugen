@@ -28,6 +28,8 @@ static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm:
 		states = load("res://chars/%s/states/index.gd" % char_name).STATES
 	var data := CharData.new(char_name, states, consts.VALUES, consts.LOCALCOORD)
 	data.table = consts.TABLE
+	data.mugen_version = consts.MUGEN_VERSION
+	data.ikemen_version = consts.IKEMEN_VERSION
 	var anims := "res://chars/%s/data/animations.tres" % char_name
 	if ResourceLoader.exists(anims):
 		data.anims = load(anims)
