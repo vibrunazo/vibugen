@@ -9,8 +9,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"vibugen/compiler/cns"
 )
@@ -63,7 +66,7 @@ func TestCommandProbe(t *testing.T) {
 	}
 	t.Logf("%d commands: each one's order equals the compiled one's; %d are not simply backwards", len(ch.Commands),
 		notBackwards)
-	inputs := p30Inputs(t)
+	inputs := replayKeys(t, "p30.input")
 	oracle := readOracle(t, p30Trace)
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
@@ -98,9 +101,9 @@ func TestCommandProbe(t *testing.T) {
 	}
 }
 
-// p30Inputs writes the probe's replay with oracle/driver/replay, as oracle/run.sh does, decodes its frames into each
+// replayKeys writes a probe's replay with oracle/driver/replay, as oracle/run.sh does, decodes its frames into each
 // tick's keys, and writes them as TraceLib.read_inputs reads them: "<tick> <controller 1> .. <controller 8>".
-func p30Inputs(t *testing.T) string {
+func replayKeys(t *testing.T, input string) string {
 	t.Helper()
 	dir := t.TempDir()
 	tool := filepath.Join(dir, "vgreplay")
@@ -113,11 +116,11 @@ func p30Inputs(t *testing.T) string {
 	if log, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("building the replay writer: %v\n%s", err, log)
 	}
-	script, err := filepath.Abs(filepath.Join("..", "..", "oracle", "probes", "p30.input"))
+	script, err := filepath.Abs(filepath.Join("..", "..", "oracle", "probes", input))
 	if err != nil {
 		t.Fatal(err)
 	}
-	replay := filepath.Join(dir, "p30.replay")
+	replay := filepath.Join(dir, "probe.replay")
 	if log, err := exec.Command(tool, "-out", replay, script).CombinedOutput(); err != nil {
 		t.Fatalf("writing the replay: %v\n%s", err, log)
 	}
@@ -137,7 +140,7 @@ func p30Inputs(t *testing.T) string {
 		}
 		w.WriteString("\n")
 	}
-	path := filepath.Join(dir, "p30.keys")
+	path := filepath.Join(dir, "probe.keys")
 	if err := os.WriteFile(path, []byte(w.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -190,4 +193,98 @@ func replayFrames(b []byte) ([][8]uint16, error) {
 		frames = append(frames, f)
 	}
 	return frames, nil
+}
+
+var p15Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p15-tev.trace")
+
+// Probe 15 (oracle/probes/p15-blank-command.md) on the runtime: ord's recovery on a+b, and the configuration's blank
+// recovery and menu, which never match. ord's states do not run in the runtime yet (the backend refuses some of its
+// triggers, and it acts from its intro), so only its commands run (harness/cmd_trace.gd): the runtime's commandUpdate
+// on the probe's replay, the players' facing, state and control taken from the trace. ord's state -3 stores
+// var(55) = command = "recovery" and var(57) = command = "menu" every tick, and var(56) counts the ticks recovery was
+// true: each is compared on every tick of both players.
+func TestBlankCommandProbe(t *testing.T) {
+	needGodot(t)
+	ch, _, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "ord", "ord.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := Emit(ch, "ord", Options{}) // refuses states it cannot write yet; the data and constants are written
+	files := map[string][]byte{}
+	for _, p := range []string{"chars/ord/commands.gd", "chars/ord/constants.gd"} {
+		if out.Files[p] == nil {
+			t.Fatalf("Emit wrote no %s", p)
+		}
+		files[p] = out.Files[p]
+	}
+	keys := replayKeys(t, "p15.input")
+	trace, err := filepath.Abs(p15Trace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := project(t, files)
+	res := filepath.Join(dir, "commands.trace")
+	log, code := runGodot(t, dir, "harness/cmd_trace.gd", time.Minute, trace, "ord", keys, res, "recovery", "menu")
+	if code != 0 {
+		t.Fatalf("Godot: exit %d\n%s", code, log)
+	}
+	b, err := os.ReadFile(res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[[2]int]map[string]string{} // (tick, id) -> name -> 0 or 1
+	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+		f := strings.Fields(l)
+		if len(f) == 0 {
+			continue
+		}
+		if f[0] != "C" {
+			t.Fatalf("the run: %s", l)
+		}
+		m := kvs(f[1:])
+		n, _ := strconv.Atoi(m["t"])
+		id, _ := strconv.Atoi(m["id"])
+		got[[2]int{n, id}] = m
+	}
+	oracle := readOracle(t, p15Trace)
+	var ticks []int
+	for n := range oracle {
+		ticks = append(ticks, n)
+	}
+	sort.Ints(ticks)
+	compared, diffs, recovery := 0, 0, 0
+	count := map[int]int{}
+	for _, n := range ticks {
+		for slot, e := range oracle[n].e {
+			if e[5] != "0" { // a helper: its commands are its player's
+				continue
+			}
+			id, _ := strconv.Atoi(e[3])
+			g := got[[2]int{n, id}]
+			if g == nil {
+				t.Errorf("tick %d: no line for player %d", n, id)
+				diffs++
+				continue
+			}
+			if g["recovery"] == "1" {
+				count[id]++
+				recovery++
+			}
+			v := oracle[n].v[slot]
+			for _, c := range [][2]string{{"55", g["recovery"]}, {"57", g["menu"]}, {"56", strconv.Itoa(count[id])}} {
+				compared++
+				if v[c[0]] != c[1] {
+					diffs++
+					if diffs <= 15 {
+						t.Errorf("tick %d player %d var(%s): oracle %s, runtime %s", n, id, c[0], v[c[0]], c[1])
+					}
+				}
+			}
+		}
+	}
+	t.Logf("ticks %d to %d, both players: %d values compared (var(55), var(56), var(57)), %d differ; recovery true on "+
+		"%d player ticks", ticks[0], ticks[len(ticks)-1], compared, diffs, recovery)
+	if recovery == 0 {
+		t.Error("recovery is never true: the comparison cannot see a command that matches")
+	}
 }

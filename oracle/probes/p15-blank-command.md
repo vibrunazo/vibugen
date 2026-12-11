@@ -53,3 +53,15 @@ That refusal has been run, by accident: `TestSyntheticFixtures` compiles `ord` u
 folder of ours, whose `common.cmd` at first defined only `vg common`. From f450ee4 the compile of `ord` failed with
 "ord.cns:412: Command doesn't exist: menu", until bac6ac3 gave that file a blank `menu` (and `recovery`) as the
 release has.
+
+## The runtime (run 2026-12-11: stock pin `aa9fff18a3bfce34`, headless `e433304e634ce67c`)
+
+The headless run's 1,560 `T`, `E` and `V` lines equal stock's; `traces/p15-tev.trace` is its slice (`tev-slice.py`,
+with tick 0's `W` lines). ord's states do not run in the runtime yet (the backend refuses some of its triggers, and it
+acts from its intro), so `TestBlankCommandProbe` runs its commands alone (`runtimes/godot/harness/cmd_trace.gd`): the
+runtime's `commandUpdate` on the probe's replay, each tick's facing, state and control taken from the trace, the
+command data the backend writes, which holds ord's recovery and the configuration's blank recovery and menu (from the tests' engine folder's `common.cmd`, which has a blank recovery and menu as the release's
+`data/common.cmd` does). Ticks 0 to 119, both players: var(55),
+var(56) and var(57), 720 values, 0 differ; recovery is true on P1's tick 15 only. Planted: a blank command buffered,
+719 differ; the keys a tick late, 3 differ.
+

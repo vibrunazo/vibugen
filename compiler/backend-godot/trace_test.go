@@ -47,7 +47,7 @@ func project(t *testing.T, files map[string][]byte) string {
 		t.Fatal(err)
 	}
 	all := map[string][]byte{}
-	for _, name := range []string{"trace_run.gd", "trace_lib.gd", "bench.gd"} {
+	for _, name := range []string{"trace_run.gd", "trace_lib.gd", "bench.gd", "cmd_trace.gd"} {
 		b, err := os.ReadFile(filepath.Join(harnessSrc, name))
 		if err != nil {
 			t.Fatal(err)

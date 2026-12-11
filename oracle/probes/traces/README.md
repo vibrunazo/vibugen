@@ -15,7 +15,8 @@ were the observer's later additions only (`L` lines, `freqmul` on `Z` sound line
 | `p11.trace` | `p11.input` | `VG_CHARS=tests/synthetic-fixtures/fx`, `-p1 fx/fx.def -p2 fx/fx.def -vgvars 10,...,46,f30,...,f34` (the list in `p11-disputed.md`) |
 | `p12-ticks139-169.trace` | `p12.input` | `VG_CHARS=tests/synthetic-fixtures/ops`, `-p1 ops/ops.def -p2 ops/ops.def -vgvars` (the list `rows.py vars` writes); ticks 139 to 169 only, pin `71a3365103c33091` |
 | `p28-ticks139-169.trace` | `p28.input` | `VG_CHARS=tests/synthetic-fixtures/vgnan`, `-p1 vgnan/vgnan.def -p2 vgnan/vgnan.def -vgvars 10,f10,11,f11,12,f12,f13,14,f14`; ticks 139 to 169 only, pin `9fd438e390cc2f6f` |
-| `p30-tev.trace` | `p30.input` | `VG_CHARS=tests/synthetic-fixtures/vgcmd`, `-p1 vgcmd/vgcmd.def -p2 vgcmd/vgcmd.def -vgvars 1,...,25`; every tick's `T`, `E` and `V` lines and tick 140's `W` lines only (`p30-slice.py`), pin `7a193838568afd95` |
+| `p15-tev.trace` | `p15.input` | `VG_CHARS=tests/synthetic-fixtures/ord`, `-p1 ord/ord.def -p2 ord/ord.def -vgvars` (the list in `p15-blank-command.md`); every tick's `T`, `E` and `V` lines and tick 0's `W` lines only (`tev-slice.py`), pin `e433304e634ce67c` |
+| `p30-tev.trace` | `p30.input` | `VG_CHARS=tests/synthetic-fixtures/vgcmd`, `-p1 vgcmd/vgcmd.def -p2 vgcmd/vgcmd.def -vgvars 1,...,25`; every tick's `T`, `E` and `V` lines and tick 140's `W` lines only (`tev-slice.py`), pin `7a193838568afd95` |
 | `p29-ticks139-169.trace` | `p29.input` | `VG_CHARS=tests/synthetic-fixtures/vgblock`, `-p1 vgblock/vgblock.def -p2 vgblock/vgblock.def -vgvars 10,20,21,22,23,24,25,f26,27,29`; ticks 139 to 169 only, pin `10d08c9850181005` |
 
 They are examples of the format, not goldens. Probes 1 to 5 first ran on the release's stage, before the pin had one
@@ -46,3 +47,7 @@ the same, and each scenario's stock run (stock pins `a1ac07288a2e3974` for the f
 `4039b877ca032513`): `TestCommandProbe` compares the runtime's three forms against it from tick 140, rebuilding each
 player's commands from the trace's first tick, and the full run (`tests/full-run.sh`) requires a fresh run's slice to
 equal it.
+
+`p15-tev.trace` is probe 15's slice of a headless run whose `T`, `E` and `V` lines equal stock's (stock pin
+`aa9fff18a3bfce34`): `TestBlankCommandProbe` runs ord's commands, and nothing else of it, through the runtime's commandUpdate on
+it (`harness/cmd_trace.gd`), and the full run requires a fresh run's slice to equal it.

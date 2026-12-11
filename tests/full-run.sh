@@ -11,7 +11,8 @@
 #   the expression driver (oracle/exprs/build.sh), for TestExprsFourWay;
 #   a fresh headless run of probe 12 (VG_P12_TRACE), for TestOpsStoredTrace;
 #   probe 27's four stock runs (VG_ORACLE_RUN, VG_CONST_TRACES), for the cns package's oracle tests;
-#   a fresh headless run of probe 30, whose slice must equal the stored one and read the expected commands;
+#   fresh headless runs of probes 15 and 30, whose slices must equal the stored ones (and probe 30's read the expected
+#   commands);
 # then runs the compiler's tests, the harness's oracle tests (VG_IKEMEN_SRC), the harness's four kinds of cases, the
 # load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, and the cut's
 # reproduction, and checks that the trace binary is still the one every pin names.
@@ -59,9 +60,17 @@ rm -rf "$WORK/run30" "$WORK/out30"
 VG_CHARS=tests/synthetic-fixtures/vgcmd VG_ENGINE=spikes/s2/headless/headless.exe \
   bash oracle/run.sh "$REL" "$WORK/run30" oracle/probes/p30.input "$WORK/out30" \
   -p1 vgcmd/vgcmd.def -p2 vgcmd/vgcmd.def -vgvars 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25
-python oracle/probes/p30-slice.py "$WORK/out30/p30.trace" "$WORK/out30/p30-tev.trace"
+python oracle/probes/tev-slice.py "$WORK/out30/p30.trace" "$WORK/out30/p30-tev.trace" 140
 cmp "$WORK/out30/p30-tev.trace" oracle/probes/traces/p30-tev.trace
 python oracle/probes/p30-check.py "$WORK/out30/p30-tev.trace" | tail -1
+
+step "probe 15, headless: the stored slice"
+rm -rf "$WORK/run15" "$WORK/out15"
+VG_CHARS=tests/synthetic-fixtures/ord VG_ENGINE=spikes/s2/headless/headless.exe \
+  bash oracle/run.sh "$REL" "$WORK/run15" oracle/probes/p15.input "$WORK/out15" \
+  -p1 ord/ord.def -p2 ord/ord.def -vgvars 1,2,3,4,5,7,8,9,11,22,30,40,41,42,43,44,45,46,50,51,52,53,54,55,56,57,f1,f2,f3,f10,f11,f20,f21
+python oracle/probes/tev-slice.py "$WORK/out15/p15.trace" "$WORK/out15/p15-tev.trace" 0
+cmp "$WORK/out15/p15-tev.trace" oracle/probes/traces/p15-tev.trace
 
 step "the compiler's tests"
 ( cd compiler && go test -vet=off -count=1 ./... )
