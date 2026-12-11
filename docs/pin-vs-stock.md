@@ -20,6 +20,11 @@ so the pinned file holds only what the pin sets.
 | `[Common]` | `Lua1` | (none) | `vgTrace()` | The tracer; the stock `Lua = loop()` stays |
 | `[Common]` | `States` | nine ZSS files | `data/system.zss` | See below |
 
+**What vibugen ships.** The Godot runtime ships stock's `SOCDResolution`, 4: opposing directions held together cancel
+(`vibugen_runtime/input/input_reader.gd`, `InputReader.method`; the owner's decision, 2026-12-11), and a game may set
+another value before its first tick. The harness's trace runs set the pin's 0, as the oracle's runs have it
+(`harness/trace_lib.gd`, `cmd_trace.gd`); `TestSOCDDefault` checks the shipped 4 and where it differs from 0.
+
 **The common states.** Stock loads nine of IKEMEN GO's ZSS files into every character. The pin loads only
 `system.zss`: its Turns life recovery is MUGEN's behaviour, which a character's `Life` reads (read, probe 6). The
 other eight, which the pin turns off, are:

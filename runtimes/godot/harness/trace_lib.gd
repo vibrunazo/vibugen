@@ -11,12 +11,14 @@ const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
+const InputReader = preload("res://vibugen_runtime/input/input_reader.gd")
 
 
 # The world of the character's players at the seed tick: its generated states, or with vm its compiled bytes run by
 # the interpreter (vibugen_runtime/vm). Given the replay's inputs (read_inputs), each player gets its commands, as they
 # stand at the seed tick (_replay_commands); without them, none.
 static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm: bool, inputs := {}) -> World:
+	InputReader.method = 0 # the pin's SOCDResolution (oracle/config/config.ini), not the runtime's shipped 4
 	var consts = load("res://chars/%s/constants.gd" % char_name)
 	var states: Dictionary
 	if vm:

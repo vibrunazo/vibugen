@@ -14,10 +14,12 @@ const World = preload("res://vibugen_runtime/core/world.gd")
 const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
+const InputReader = preload("res://vibugen_runtime/input/input_reader.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 
 
 func _initialize() -> void:
+	InputReader.method = 0 # the pin's SOCDResolution (oracle/config/config.ini), not the runtime's shipped 4
 	var args := OS.get_cmdline_user_args()
 	var ticks := TraceLib.read_trace(args[0])
 	var inputs := TraceLib.read_inputs(args[2])
