@@ -1,4 +1,4 @@
 # Probe 35 (p35-anims.md): no input; the fixture vganim changes its animations by itself in states 1000 and 1001.
 seed 12345
 pmtime 0
-frames 220
+frames 240

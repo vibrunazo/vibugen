@@ -1,7 +1,7 @@
 ; A synthetic fixture character for the oracle (Milestone 1b step 2, probe 35: oracle/probes/p35-anims.md), written
 ; for vibugen. Its animations step as IKEMEN GO's clock steps them: a loop with a loop start, a last element of -1
-; ticks, elements of 0 ticks, an element of -1 ticks that is not the last, ChangeAnim with and without elem and
-; elemtime, a missing action, and ChangeState's anim. No sprites: every element names sprite -1,-1.
+; ticks, elements of 0 ticks, an element of -1 ticks that is not the last, ChangeAnim with and without elem, a
+; missing action, and ChangeState's anim. No sprites: every element names sprite -1,-1.
 [Info]
 name = "vganim"
 displayname = "vganim"

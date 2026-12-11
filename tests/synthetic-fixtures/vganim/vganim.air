@@ -30,3 +30,10 @@ Loopstart
 -1,-1, 0,0, 3
 -1,-1, 0,0, 2
 -1,-1, 0,0, 0
+
+; Action 14: 2 ticks, then the loop: an element of 0 ticks and one of 3.
+[Begin Action 14]
+-1,-1, 0,0, 2
+Loopstart
+-1,-1, 0,0, 0
+-1,-1, 0,0, 3

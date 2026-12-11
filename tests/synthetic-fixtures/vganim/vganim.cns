@@ -147,6 +147,12 @@ trigger1 = stateno >= 1000
 v = 34
 value = SelfAnimExist(999)
 
+[State -3, SelfAnimExist of an undefined number]
+type = VarSet
+trigger1 = stateno >= 1000
+v = 35
+value = SelfAnimExist(1 / 0)
+
 ; State -2: persistence in a negative state, whose counters are the player's and are never reset by a change of
 ; state. Each counter counts down from the round's first tick, whatever the trigger; from the first tick the trigger
 ; holds, persistent 3 runs every third tick and persistent 0 once.
@@ -187,12 +193,11 @@ trigger1 = time = 24
 value = 10
 elem = 3
 
-[State 1000, elem and elemtime]
+[State 1000, elem 2]
 type = ChangeAnim
 trigger1 = time = 30
 value = 10
 elem = 2
-elemtime = 1
 
 [State 1000, an elem past the last]
 type = ChangeAnim
@@ -236,7 +241,8 @@ value = 1001
 anim = 13
 
 ; Entered from state 1000 with ChangeState's anim 13: its Statedef names no anim, so 13 stays. Then a change into
-; action 10, and into action 10 again, which starts it over.
+; action 10, into action 10 again, which starts it over, into action 14, whose loop starts on an element of 0 ticks,
+; into action 14 at that element, and into action 13 at its last element, of 0 ticks.
 [Statedef 1001]
 type = S
 movetype = I
@@ -251,6 +257,23 @@ value = 10
 type = ChangeAnim
 trigger1 = time = 20
 value = 10
+
+[State 1001, action 14]
+type = ChangeAnim
+trigger1 = time = 26
+value = 14
+
+[State 1001, action 14 at its element of 0 ticks]
+type = ChangeAnim
+trigger1 = time = 36
+value = 14
+elem = 2
+
+[State 1001, action 13 at its last element, of 0 ticks]
+type = ChangeAnim
+trigger1 = time = 44
+value = 13
+elem = 3
 
 [State 1001, AnimElemNo(0) after]
 type = VarSet

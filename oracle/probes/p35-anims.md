@@ -165,3 +165,87 @@ runtime stops there); the step under `AssertSpecial`'s `animfreeze` and in a hit
 pause's held step; ChangeAnim2, `animplayerno`, `spriteplayerno`, `readplayerid`, `redirectid`, and an anim from
 a common file (the `F` prefix), all of which the backend refuses; ChangeAnim to -2 (IKEMEN GO's empty animation) and
 to another negative number (action 0).
+
+## Results
+
+Run on 2026-12-11, after the expectations above were committed (48627d5).
+
+**Two expectations were wrong**, both in what the page read, not in the clock:
+- **The trace's element field is not `animElemNo(0)`.** The tracer calls stock Lua's `animElemNo(0)`, and IKEMEN GO's
+  Lua function asks the character for `animElemNo(-1)`, "because animations step before scripts run" (`script.go`
+  8015-8018); `animElemTime` likewise subtracts 1. So the `E` lines' element is the element one tick back from the
+  clock after the tick's step, and where that look back crosses a loop it wraps to the loop's last element: P1's
+  element field reads 4 on tick 144, where the clock is on element 3. The triggers read the clock as the model has it:
+  every `V` value matched on the first run. The model's element is now `animElemNo(-1)`, undefined written as 0, and
+  the runtime's trace writes the same (`harness/trace_lib.gd`, `elem`). `docs/tick-spec.md` section 9 says so.
+- **A negative state has no persistence.** Both of state -2's rows ran on every tick from 141. IKEMEN GO's compiler
+  reads `persistent` only in a state numbered 0 or more (`compiler.go` 6893, `if c.stateNo >= 0`): in a negative
+  state every controller keeps persistence 1. vibugen's IR already says so (the frontend is that compiler's cut), so
+  the generated forms never wrote a counter there, and step 1's `negative_counters` was code no character reaches; it
+  is removed, and the backend refuses persistence in a negative state by name should an IR ever hold one. Elecbyte's
+  documentation describes `persistent` without excepting negative states: `docs/ikemen-vs-mugen.md`.
+
+The model (`p35-model.py`) now carries both corrections, each marked "after the run".
+
+**The fixture changed after the first run.** ChangeAnim's `elemtime` is IKEMEN GO's only, outside the scope
+(`docs/scope-table.md`), and the program refuses a character that writes it (the tests' compile does not check the
+scope, so the first commit's checks passed). The row at time 30 lost `elemtime = 1`: it is ChangeAnim `value = 10,
+elem = 2` now. On the first run, with `elemtime`, the trace equalled the model (as corrected above) on all 3,520 values;
+the rerun differs from it on ticks 170 to 173 only, as the row's change says, and equals the model too.
+
+**IKEMEN GO** (the rerun, the one stored):
+- **Stock and the headless build** (pins `da5e9e8ed6b3c543` headless, `9c1478503994d892` stock) write the same 1,100
+  `T`, `E`, `P` and `V` lines.
+- **The model's values**: the headless trace's `E` animation and element and its 20 `V` values equal the model's on
+  every tick from 140 to 219, both players: 3,520 values compared, 0 differ.
+- **What the model read and the run confirmed**: the loop tick (`AnimElemTime(1) = 10` on tick 150, probe 11's control
+  explained), action 12's total of 2 ticks with the -1 element never shown, the elements of 0 ticks never shown (and
+  `AnimElemNo(0) = 2` right after ChangeAnim into action 11 at element 2, before the step), an `elem` past the last
+  element giving element 1, a missing action changing nothing, ChangeState's `anim` kept by a Statedef without one, and
+  a change into the running action starting it over.
+
+The slice the runtime is compared against is `traces/p35-ticks139-219.trace`, ticks 139 to 219 of the headless run.
+
+**The runtime** (`compiler/backend-godot`, `TestAnimProbe`): 64 `E` and `V` values a tick; 10 change on the tick the
+players enter their state, and 38 change after it (19 for each player: the animation, the element, the state and 16
+variables). The 4 undefined readings (`var(27)`, `var(28)`, `var(31)`, `var(34)`) hold 0 throughout.
+- **The plain, the fallback and the interpreter form** each equal the stored slice on every value: E 1,920, V 3,200
+  and W 3,486 compared in each, 0 differ.
+- Every other trace test now compares the `E` lines' animation and element too, each from a seed whose clock is
+  unknown and set by the state entry's change on tick 140: the ops trace, probes 28, 29 and 30 (whose seed moved from
+  tick 140 to 139, and whose slice keeps tick 139's `W` lines for it, `tev-slice.py`), 0 differ in each form.
+
+## Three additions after the first runs (expected, written before their run)
+
+The sweep of the new runtime lines (Milestone 1b step 2) left the clock's seek past elements of 0 ticks (`animSeek`)
+uncaught: on every path vganim took, `Action`'s own step past such an element gave the same clock. And the swap check
+found no fixture asking `SelfAnimExist` with an undefined number. So vganim gains, and the run goes to tick 239
+(`p35.input`: 240 frames):
+- **Action 14**: 2 ticks, then the loop: an element of 0 ticks (the loop start) and one of 3. As read: total 5, loop 3,
+  pre-loop 2.
+- In state 1001, at its time 26 (tick 212) ChangeAnim into action 14; at time 36 (tick 222) ChangeAnim into action 14
+  with `elem = 2`, its element of 0 ticks; at time 44 (tick 230) ChangeAnim into action 13 with `elem = 3`, its last
+  element, of 0 ticks.
+- In state -3, `var(35) = SelfAnimExist(1 / 0)`.
+
+Expected, from the same reading and the model (`p35-model.py`, extended; both players alike from tick 186):
+- **Action 14 loops onto its element of 0 ticks.** Element 1 shows on tick 212, element 3 from 213 on. On the tick it
+  loops (217, then every third tick) the clock is on element 2 after the step, so the triggers read
+  `AnimElemNo(0) = 2` on ticks 217, 220, ...; the next step's `UpdateSprite` moves it to element 3 (`animSeek`), so the
+  trace's element stays 3.
+- **ChangeAnim onto the element of 0 ticks** (tick 222): `SetAnimElem`'s `UpdateSprite` runs `animSeek` (the total is
+  above 0), which moves the clock to element 3 at once: `var(37) = AnimElemNo(0)` reads **3** right after the change,
+  where action 11's same change (total -1, no seek) read 2 on tick 181. `var(38) = -3`, `var(39) = 2`.
+- **ChangeAnim onto action 13's last element** (tick 230): the seek runs past the end, tries again, and stays on the
+  last element (`animSeek`'s second pass): `var(37) = 3`, `var(38) = 0` (the time is the total), `var(39) = 5`. The
+  tick's step finds the time at the total and goes back to element 1: the trace's element is 1 on tick 230.
+- `var(35)` is 0 on every tick from 141: `SelfAnimExist` keeps an undefined number undefined, stored as 0 (action 0
+  exists, so a number read as 0 would give 1).
+- Everything before tick 212 is as before: the rows added are in state 1001 after tick 186's entry, and `var(35)` is a
+  row of its own.
+
+**What the run can break about when the clock steps**, and what it cannot. If the step came before the states in a
+tick, state -3 would read the clock after that tick's step, and every `var(20)` would be one tick ahead of the model.
+Whether the step is in `globalTick`, after every entity's turn, or at the end of each entity's own turn, vganim cannot
+tell: both read the same from state -3, and no row reads another player's clock. That stays read (`char.go`
+12477-12495 and `system.go` 3180-3191), not run.

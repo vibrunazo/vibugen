@@ -4,7 +4,9 @@ Read in IKEMEN GO's source at v1.0.0: anim.go (the reader's total, loop and pre-
 AnimTime 485, AnimElemTime 489-503, AnimElemNo 504-548, SetAnimElem 587-619, animSeek 620-648, UpdateSprite 649-672 for
 its clock, Action 784-830, AnimationTable.get 1227-1235) and char.go (changeAnimEx 4648-4688, changeAnim 4690-4716,
 setAnimElem 4727-4753, animElemNo 5238, animElemTime 5245, selfAnimExist 5269, animTime 5276, changeStateEx 6727-6756,
-actionRun 11922-12192, tick 12477-12495). Written before the run; the oracle's trace is compared with it after.
+actionRun 11922-12192, tick 12477-12495). Written before the run (commit 48627d5); corrected after it in two places,
+each marked "after the run": the trace's element field, and persistence in a negative state. Extended after it, before
+their own run, with the rows vganim gained (action 14, two changes onto elements of 0 ticks, SelfAnimExist(1 / 0)).
 
     python p35-model.py            the table of every tick, both players
     python p35-model.py --check T  compare with a trace's E anim and elem fields and its V lines (exit 1 on a
@@ -12,10 +14,9 @@ actionRun 11922-12192, tick 12477-12495). Written before the run; the oracle's t
 """
 import sys
 
-MAXI32 = 2147483647
-
 # vganim.air: each action's element times and its loop start (the element index Loopstart precedes)
-ACTIONS = {0: ([10, 10], 0), 10: ([3, 2, 4, 1], 2), 11: ([2, 0, 3, -1], 0), 12: ([2, -1, 3], 0), 13: ([3, 2, 0], 0)}
+ACTIONS = {0: ([10, 10], 0), 10: ([3, 2, 4, 1], 2), 11: ([2, 0, 3, -1], 0), 12: ([2, -1, 3], 0), 13: ([3, 2, 0], 0),
+           14: ([2, 0, 3], 1)}  # 14, and the rows reaching it, joined after the first run: see p35-anims.md
 
 
 class Anim:
@@ -158,8 +159,7 @@ class Player:
         self.side = side
         self.state, self.time = 0, 0
         self.anim_no, self.anim = 0, None  # before tick 140: the common states' action 0, its clock not modelled
-        self.v = {i: 0 for i in list(range(20, 35)) + [37, 38, 39, 40, 41]}
-        self.c40, self.c41 = 0, 0  # state -2's counters: at 0 or less by tick 141 whatever came before
+        self.v = {i: 0 for i in VARS}
 
     def change_anim(self, no):  # Char.changeAnim: a missing action changes nothing
         if no in ACTIONS:
@@ -211,15 +211,12 @@ class Player:
             self.store(32, self.anim_no)
             self.store(33, 13 in ACTIONS)
             self.store(34, 999 in ACTIONS)
-        # state -2: each counter counts down first (unless MaxInt32), the block runs at 0 or less, its trigger tested
-        for name, var, persist in (("c40", 40, 3), ("c41", 41, MAXI32)):
-            c = getattr(self, name)
-            if c != MAXI32:
-                c -= 1
-            if c <= 0 and self.state >= 1000:
-                self.v[var] += 1
-                c = persist
-            setattr(self, name, c)
+            self.store(35, None)  # SelfAnimExist(1 / 0): an undefined number gives undefined
+        # state -2. After the run: IKEMEN GO's compiler reads persistent only in a state numbered 0 or more
+        # (compiler.go 6893), so both rows keep persistent 1 and run on every tick their trigger holds
+        if self.state >= 1000:
+            self.v[40] += 1
+            self.v[41] += 1
         if self.state == 0 and n >= 140:  # state -1 at round state 2: into state 1000, whose Statedef sets the anim
             self.state, self.time = 1000, 0
             self.change_anim(10 if self.side == 1 else 11)
@@ -230,9 +227,9 @@ class Player:
             if t == 24:
                 self.change_anim(10)
                 self.set_anim_elem(3, 0)
-            if t == 30:
+            if t == 30:  # after the run: elemtime = 1 left the fixture, outside the scope (scope-table.md)
                 self.change_anim(10)
-                self.set_anim_elem(2, 1)
+                self.set_anim_elem(2, 0)
             if t == 34:
                 self.change_anim(11)
                 self.set_anim_elem(7, 0)
@@ -248,16 +245,26 @@ class Player:
         if self.state == 1001:
             if self.time == 10 or self.time == 20:
                 self.change_anim(10)
+            if self.time == 26:
+                self.change_anim(14)
+            if self.time == 36:
+                self.change_anim(14)
+                self.set_anim_elem(2, 0)
+            if self.time == 44:
+                self.change_anim(13)
+                self.set_anim_elem(3, 0)
             self.record_after()
         self.time += 1
         self.anim.action()  # Char.tick: the step, after the states (globalTick)
-        return self.anim_no, self.anim.elem_no(0)
+        # After the run: the tracer's animElemNo(0) is IKEMEN GO's Lua function, which asks for the character's
+        # animElemNo(-1), "because animations step before scripts run" (script.go 8015-8018); undefined is 0
+        return self.anim_no, self.elem_no(-1) or 0
 
 
-VARS = list(range(20, 35)) + [37, 38, 39, 40, 41]
+VARS = list(range(20, 36)) + [37, 38, 39, 40, 41]
 
 
-def run(first=140, last=219):
+def run(first=140, last=239):
     players = [Player(1), Player(2)]
     rows = {}
     for n in range(first, last + 1):
