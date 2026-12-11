@@ -11,6 +11,7 @@
 #   the expression driver (oracle/exprs/build.sh), for TestExprsFourWay;
 #   a fresh headless run of probe 12 (VG_P12_TRACE), for TestOpsStoredTrace;
 #   probe 27's four stock runs (VG_ORACLE_RUN, VG_CONST_TRACES), for the cns package's oracle tests;
+#   oracle/run.sh's screenshot pairing, with a stand-in engine (tests/run-sh-shots.sh);
 #   fresh headless runs of probes 15 and 30, whose slices must equal the stored ones (and probe 30's read the expected
 #   commands);
 # then runs the compiler's tests, the harness's oracle tests (VG_IKEMEN_SRC), the harness's four kinds of cases, the
@@ -63,6 +64,9 @@ VG_CHARS=tests/synthetic-fixtures/vgcmd VG_ENGINE=spikes/s2/headless/headless.ex
 python oracle/probes/tev-slice.py "$WORK/out30/p30.trace" "$WORK/out30/p30-tev.trace" 140
 cmp "$WORK/out30/p30-tev.trace" oracle/probes/traces/p30-tev.trace
 python oracle/probes/p30-check.py "$WORK/out30/p30-tev.trace" | tail -1
+
+step "oracle/run.sh's screenshot pairing (a stand-in engine)"
+bash tests/run-sh-shots.sh "$REL" "$WORK/runsh"
 
 step "probe 15, headless: the stored slice"
 rm -rf "$WORK/run15" "$WORK/out15"

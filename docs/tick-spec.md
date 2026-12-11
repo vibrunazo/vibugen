@@ -164,6 +164,13 @@ pinned quick match does not open), so there is one `T` line per tick.
 [run, as an observation: a projectile's first trace line and its target's get-hit state appear on the same tick in
 probe 4]
 
+**A screenshot shows the tick before the one that asked for it.** Lua's `screenshot()` called by the tracer's hook on
+tick t (`oracle/run.sh`, `VG_SHOT`) saves an image of tick t - 1: a player walking a unit a tick is where tick t - 1
+puts it, 3 pixels short of tick t at scale 3. So the image of tick N is asked for on tick N + 1. [run: probe 31, five
+shots] **Shots asked for on consecutive ticks can be lost:** of eight asked for on ticks 142 to 149, five were saved;
+three ticks apart, none was lost. [run: probe 31] Under the pin's defaults the screen is 1280x720 and a 320x240 stage
+is drawn at scale 3 in the middle 960x720, between black bars (`KeepAspect`). [run: probe 31]
+
 ## 8. Random draws [run: probes 2, 5, 10; `oracle/probes/draws.md`]
 
 There is one generator. `Random()` is the minimal standard generator (`seed = 16807 * seed mod (2^31 - 1)`,
