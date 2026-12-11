@@ -109,20 +109,23 @@ Milestone 0's result is in section 11 of the plan, and so is Milestone 1's gate.
 runner and the command matcher on a synthetic character. Work in this order, and stop for review after each step.
 Before a step that is more than a day's work, send the orchestrator a short proposal first.
 
-1. **The scope decision as data.** Done: 16 keys by name and 6 by family (plan D11, 6.2 item 3).
+1. **The scope decision as data.** Done: 17 keys by name and 7 by family (plan D11, 6.2 item 3).
 2. **Finish the frontend.** Done: flag names, trigger flags, the constants in the IR, one `vibugen` program, the
    scope check for `[Defaults]` and `[Remap]` (plan 4.1).
 3. **The runtime's first thread, checked against the oracle.** Done: the `ops` fixture's generated states equal
    IKEMEN GO on ticks 140 to 169. The plan's section 11 says exactly what that covers and what it does not.
-4. **The other arm of the benchmark.** In progress. Port IKEMEN GO's bytecode interpreter to GDScript, run the same
+4. **The other arm of the benchmark.** Done. Port IKEMEN GO's bytecode interpreter to GDScript, run the same
    states three ways (plain, fallback, interpreter), and compare each with the others and with IKEMEN GO's own
    interpreter (the lifter's second check, plan 4.1). The speed budget is in plan 7.2 and was set before any
    timing. The non-finite probe (plan 6.2) is owed before the timings are reported.
-5. **The command matcher**, ported from IKEMEN GO's, against the command probes' inputs.
-6. **The asset pipeline and the shader**: index atlases, the palette bank, the emitted `.import` files,
+5. **The command matcher.** Done: ported from IKEMEN GO's, against the command probes' inputs.
+6. **The asset pipeline and the shader.** Done: index atlases, the palette bank, the emitted `.import` files,
    `palette_palfx.gdshader`, and the golden-image test against an IKEMEN GO screenshot.
-7. **The project's own character**, first version. Its sprites and sounds are the owner's to choose: ask before
-   making any.
+7. **The project's own character.** Done: it is Bola v1.1 (the owner's decision); nothing was made. Bola's
+   refusals are held by a ratchet (`compiler/backend-godot/testdata/bola-refusals.md`).
+
+**Milestone 1a's steps are done. Next is 1b** (plan section 11): movement, the camera and bounds, round flow, and
+the first common states. Send the orchestrator a proposal before starting it.
 
 What is still only read, not run, is listed at the end of `docs/tick-spec.md` and in the plan's section 13. Settle
 each with a fixture before building on it. `vibugen`'s own common states are needed before any comparison in
