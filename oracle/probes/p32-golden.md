@@ -85,3 +85,29 @@ off by one in 255. Both are unchecked here.
 
 **What needs what.** The shots need stock IKEMEN GO and a display; the Godot capture needs a GPU renderer (the kit's
 `capture`). The committed shots and trace let the comparison run without IKEMEN GO; it still needs the GPU.
+
+## Result, IKEMEN GO against the prediction (run 2026-12-11, stock IKEMEN GO v1.0.0, pin `4d67cd048c48cf16`)
+
+**Every expectation held, every pixel exact.** The committed shots (`p32/gold-N.png`, the fight area of the shot asked
+for on N + 1) and the run's trace (`p32/p32.trace`):
+
+1. **Held.** The 900 `T` and `E` lines equal the run's without shots.
+2. **Held.** Placement, the flips (about the axis point, offsets mirrored with them) and the V-flipped frames hanging
+   past the screen's foot: every pixel where the prediction puts it.
+3. **Held.** P2 over P1.
+4. **Held.** Tick 150's shot shows element 2.
+5. **Held, exactly.** `p32-check.py`, the prediction against the shots, all 11 ticks: the fill (666,432 to 677,376
+   pixels a tick), the opaque pixels (8,064 to 24,768) and the blended ones (1,008 to 16,704) differ by 0 in every
+   channel. The tolerance of 1 for blended pixels was not used.
+
+The comparison can fail. Errors planted in the prediction, each run against the shots:
+- the flip about a pixel's centre: 9 ticks past the tolerance;
+- element 1 drawn on tick 150: that tick;
+- each pass rounded down, not to nearest: 2 ticks;
+- P1 drawn over P2: 10 ticks.
+
+`src + dst = 256` left unadjusted (AS128D128's destination 128, not 127) changes no pixel of tick 185: that
+adjustment stays unchecked.
+
+`oracle/probes/p32-check.py <prediction> 'predict-{N}.png' oracle/probes/p32 'gold-{N}.png' <prediction> <ticks>` runs
+the comparison from the committed files.

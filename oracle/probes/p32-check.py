@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Probe 32's comparisons (p32-golden.md), written for vibugen.
+
+    p32-check.py <expected folder> <expected name> <got folder> <got name> <regions folder> <ticks> [--diff <folder>]
+
+For each tick N, compares <got folder>/<got name with N> with <expected folder>/<expected name with N> (in each name,
+{N} is the tick and {N1} the tick + 1, the shot asked for to show tick N), both cropped to the fight area if they are
+the whole 1280-wide screen, in the regions of <regions folder>/regions-N.png (p32-predict.py): the fill (0), pixels
+only opaque draws wrote (1), pixels a blended draw wrote (2). It prints, per tick and region, how many pixels differ
+by 0, by 1 and by more in their largest channel, and the largest difference, and fails when a region goes past the
+tolerance: 0 for the fill and opaque pixels, 1 for blended ones. --diff writes a difference image of each tick that
+fails, the differing pixels white.
+"""
+import os, sys
+import numpy as np
+from PIL import Image
+
+TOLERANCE = {0: 0, 1: 0, 2: 1}
+NAMES = {0: 'fill', 1: 'opaque', 2: 'blended'}
+
+
+def crop(path):
+    a = np.asarray(Image.open(path).convert('RGB'), np.int16)
+    if a.shape[1] == 1280:
+        a = a[:, 160:1120]
+    assert a.shape == (720, 960, 3), (path, a.shape)
+    return a
+
+
+def main():
+    exp_dir, exp_name, got_dir, got_name, reg_dir, ticks = sys.argv[1:7]
+    diff_dir = sys.argv[sys.argv.index('--diff') + 1] if '--diff' in sys.argv else None
+    failed = 0
+    for n in [int(t) for t in ticks.split(',')]:
+        names = {'N': n, 'N1': n + 1}
+        e = crop(os.path.join(exp_dir, exp_name.format(**names)))
+        g = crop(os.path.join(got_dir, got_name.format(**names)))
+        reg = np.asarray(Image.open(os.path.join(reg_dir, f'regions-{n}.png')))
+        d = np.abs(e - g).max(axis=2)
+        row, bad = [], False
+        for r in (0, 1, 2):
+            m = reg == r
+            if not m.any():
+                continue
+            dr = d[m]
+            over = int((dr > TOLERANCE[r]).sum())
+            bad |= over > 0
+            row.append(f'{NAMES[r]} {int(m.sum())}: 0 {int((dr == 0).sum())}, 1 {int((dr == 1).sum())}, '
+                       f'more {int((dr > 1).sum())}, largest {int(dr.max())}' + (f' FAILS ({over})' if over else ''))
+        print(f'tick {n}: ' + '; '.join(row))
+        if bad:
+            failed += 1
+            if diff_dir:
+                os.makedirs(diff_dir, exist_ok=True)
+                Image.fromarray(((d > 0) * 255).astype(np.uint8)).save(os.path.join(diff_dir, f'diff-{n}.png'))
+    print(f'{failed} ticks past the tolerance')
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()
