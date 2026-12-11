@@ -144,6 +144,16 @@ code draws a sprite yet, so today they are reached, not written (the orchestrato
 neither in Bola, in any committed fixture, or in any of the 101 benchmark characters that reach the backend (counted
 locally; an indexed sprite with its own palette, were it common in SFF v2, would have to be drawn, not refused).
 
+**The backend's distance to Bola** is `compiler/backend-godot/testdata/bola-refusals.md`, which `TestBolaRatchet`
+keeps: every reason the backend has no form for, in every unit Bola writes (its controllers and its states' entries,
+dead branches included), each with how many units hold it, and the build's first reasons beside it for reading. The
+census behind it (`censusReasons`) goes through the backend's own gates (`actionRefusal`, `loweredKinds`, `trigRefusal`,
+`redirectRefusal`, `checkBlock`, `enter`) and its own lowering, and `TestCensus` holds it to the build on Bola and
+every committed fixture: each refused unit's first reason is among the census's, and each written unit has none. The
+ratchet fails when a count rises and, until the table is rewritten, when one falls; `VG_UPDATE_GOLDEN=1` will not write
+a rise. Known refusals the table does not show because Bola holds none: a `[Statedef]`'s `velset` of an int, which needs
+a scratch slot a state's entry does not declare (0 in Bola; `TestStatedefVelsetScratch` reproduces it).
+
 ## Sprites and palettes
 
 Nothing of IKEMEN GO's sprite and palette decoding is ported: the baker (`compiler/assets`,

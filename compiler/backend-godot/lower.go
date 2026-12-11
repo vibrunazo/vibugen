@@ -378,8 +378,18 @@ func boolOf(v val) val {
 	return konst(cns.Bool(false))
 }
 
+// loweredKinds are the expression forms lower writes; any other is refused by name.
+var loweredKinds = map[string]bool{"Int": true, "Float": true, "Undefined": true, "Var": true, "FVar": true,
+	"SysVar": true, "SysFVar": true, "Assign": true, "Neg": true, "BitNot": true, "Not": true, "Add": true, "Sub": true,
+	"Mul": true, "Div": true, "Mod": true, "Eq": true, "Ne": true, "Lt": true, "Le": true, "Gt": true, "Ge": true,
+	"BitAnd": true, "BitOr": true, "BitXor": true, "And": true, "Or": true, "Xor": true, "Pow": true, "Range": true,
+	"IfElse": true, "Cond": true, "AndThen": true, "OrElse": true, "Trigger": true, "Redirect": true}
+
 // lower writes n's statements and calls k with its value, once on each path.
 func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
+	if !loweredKinds[n.Kind] {
+		panic(refusal("the expression form " + n.Kind))
+	}
 	switch n.Kind {
 	case "Int":
 		if n.Int < minI32 || n.Int > maxI32 {
@@ -849,11 +859,8 @@ func (f *fn) ifElse(c, a, b val, k func(val)) {
 // redirect evaluates its body in the entity it names: enemy(n) only, in step 3. A target that does not exist makes
 // the whole term undefined and skips it (ir-spec.md section 7).
 func (f *fn) redirect(n *ir.Node, cx ctx, k func(val)) {
-	if cx.redirected {
-		panic(refusal("a redirect inside a redirect"))
-	}
-	if n.Name != "enemy" {
-		panic(refusal("the redirect " + n.Name))
+	if why := redirectRefusal(n, cx.redirected); why != "" {
+		panic(refusal(why))
 	}
 	f.lower(n.Kids[0], cx, func(id val) {
 		if id.konst == nil {
@@ -864,6 +871,18 @@ func (f *fn) redirect(n *ir.Node, cx ctx, k func(val)) {
 		f.w.line("%s = Redirect.enemy(%s, %d)", local, cx.ent, id.konst.ToI())
 		f.split(local+" != null", func() { f.redirectBody(n.Body, local, cx, k) }, func() { k(undef()) })
 	})
+}
+
+// redirectRefusal is why the backend cannot write a redirect wherever it stands, or "": a redirect inside another, or
+// one to anything but enemy(n). Whether n is a constant shows only as it is lowered.
+func redirectRefusal(n *ir.Node, redirected bool) string {
+	if redirected {
+		return "a redirect inside a redirect"
+	}
+	if n.Name != "enemy" {
+		return "the redirect " + n.Name
+	}
+	return ""
 }
 
 func targetName(i int32) string {

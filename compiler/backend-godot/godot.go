@@ -408,17 +408,29 @@ func (f *fn) value(n *ir.Node, fallback bool, k func(v val, fbName string)) {
 	f.lower(n, top, func(v val) { k(v, "") })
 }
 
+// actionParams are the controller types the backend writes, each with the parameters it writes. null is IKEMEN GO's
+// controller that does nothing: its triggers run, and then nothing.
+var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType": true, "value": true, "sctrltype": true},
+	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true}, "null": {}}
+
+// actionRefusal is why the backend cannot write a controller's type or one of its parameters, or "".
+func actionRefusal(c *ir.Controller) string {
+	ok := actionParams[c.Type]
+	if ok == nil {
+		return "the controller " + c.Type + ", not ported yet"
+	}
+	for _, p := range c.Params {
+		if !ok[p.Name] {
+			return c.Type + "'s parameter " + p.Name + ", not ported yet"
+		}
+	}
+	return ""
+}
+
 // action writes what a controller does once its triggers hold.
 func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
-	for _, p := range c.Params {
-		ok := map[string]map[string]bool{"VarSet": {"index": true, "varType": true, "value": true, "sctrltype": true},
-			"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true}}[c.Type]
-		if ok == nil {
-			panic(refusal("the controller " + c.Type + ", not ported yet"))
-		}
-		if !ok[p.Name] {
-			panic(refusal(c.Type + "'s parameter " + p.Name + ", not ported yet"))
-		}
+	if why := actionRefusal(c); why != "" { // a type with no parameters included: it must not pass as written
+		panic(refusal(why))
 	}
 	switch c.Type {
 	case "VarSet":

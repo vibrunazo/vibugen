@@ -1,0 +1,402 @@
+//go:build go1.22
+
+package godot
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+
+	"vibugen/compiler/ir"
+)
+
+// persistenceKey stands for checkBlock's refusal, which carries the numbers it found.
+const persistenceKey = "persistent other than 1, or ignorehitpause: only persistent 1 without ignorehitpause is written yet"
+
+// censusReasons gives, for each unit of a character's own states (a controller, "file:line", or a state's own entry,
+// "file:line the Statedef" or "the state"; Emit writes no other state), every reason the backend has no form for it: what the character writes, dead
+// branches included, through the backend's own gates (actionRefusal, loweredKinds, trigRefusal, redirectRefusal,
+// checkBlock, enter) and its own lowering of each expression alone, which catches what depends on context.
+func censusReasons(ch *ir.Character) map[string]map[string]bool {
+	oldPow := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0 && ch.MugenVersion[0] != 1
+	out := map[string]map[string]bool{}
+	add := func(unit, why string) {
+		if out[unit] == nil {
+			out[unit] = map[string]bool{}
+		}
+		if why != "" {
+			out[unit][why] = true
+		}
+	}
+	for si := range ch.States {
+		st := &ch.States[si]
+		if st.Origin != "character" {
+			continue
+		}
+		src := path.Base(strings.ReplaceAll(st.File, "\\", "/"))
+		if st.No >= 0 {
+			unit := fmt.Sprintf("%s:%d the Statedef", src, st.Line)
+			add(unit, "")
+			for _, p := range st.Def {
+				one := *st
+				one.Def = []ir.Param{p}
+				e := &stateEmitter{opts: &Options{FileName: func(p string) string { return path.Base(p) }, MaxPaths: 4},
+					out: &Output{Files: map[string][]byte{}}, src: src, oldPow: oldPow}
+				if _, err := e.enter(&one); err != nil {
+					add(unit, refusalText(err.Error()))
+				}
+				for _, v := range p.Values {
+					exprReasons(v.Expr, oldPow, func(w string) { add(unit, w) })
+				}
+			}
+		}
+		if checkBlock(st.Block, "the state") != "" {
+			add(fmt.Sprintf("%s:%d the state", src, st.Line), persistenceKey)
+		}
+		for ci := range st.Controllers {
+			c := &st.Controllers[ci]
+			unit := fmt.Sprintf("%s:%d", src, c.Line)
+			add(unit, "")
+			if checkBlock(c.Block, "the controller") != "" {
+				add(unit, persistenceKey)
+			}
+			add(unit, actionRefusal(c))
+			if c.Type == "VarSet" {
+				for _, name := range []string{"index", "varType", "sctrltype"} {
+					p := param(c, name)
+					if p == nil || len(p.Values) != 1 || p.Values[0].Expr == nil || p.Values[0].Expr.Kind != "Int" {
+						add(unit, "the parameter "+name+" is not a constant int")
+					} else if name == "sctrltype" && p.Values[0].Expr.Int != 0 {
+						add(unit, "VarAdd, or a VarSet of the parent's or the root's variable")
+					}
+				}
+			}
+			exprReasons(c.Trigger, oldPow, func(w string) { add(unit, w) })
+			for _, p := range c.Params {
+				for _, v := range p.Values {
+					exprReasons(v.Expr, oldPow, func(w string) { add(unit, w) })
+				}
+			}
+		}
+	}
+	return out
+}
+
+// refusalText is a refusal's own text, without the "<where>: " the build puts before it.
+func refusalText(s string) string {
+	for _, pre := range []string{" the Statedef: ", " the state: ", " the controller: "} {
+		if i := strings.Index(s, pre); i >= 0 {
+			s = s[i+len(pre):]
+			break
+		}
+	}
+	if strings.HasPrefix(s, "persistent ") {
+		return persistenceKey
+	}
+	return s
+}
+
+// exprReasons adds every reason in an expression: each node the gates refuse, wherever it stands, and the first
+// refusal the backend's lowering of the whole expression meets (what depends on where a node stands: an index or an
+// enemy that is not a constant, a store under a redirect, a literal out of range).
+func exprReasons(n *ir.Node, oldPow bool, add func(string)) {
+	if n == nil {
+		return
+	}
+	var walk func(n *ir.Node, redirected, inCaller bool)
+	walk = func(n *ir.Node, redirected, inCaller bool) {
+		if n == nil {
+			return
+		}
+		switch n.Kind {
+		case "Trigger":
+			add(trigRefusal(n, redirected && !inCaller))
+		case "Redirect":
+			add(redirectRefusal(n, redirected))
+			for _, k := range n.Kids {
+				walk(k, redirected, inCaller)
+			}
+			if b := n.Body; b != nil {
+				switch b.Kind {
+				case "InCaller":
+					for _, k := range b.Kids {
+						walk(k, true, true)
+					}
+				case "RunIn":
+					if len(b.Kids) != 1 {
+						add("a redirected run of more than one expression")
+					}
+					for _, k := range b.Kids {
+						walk(k, true, false)
+					}
+				case "CallerArgs":
+					add("a redirected trigger's arguments")
+				default:
+					walk(b, true, false)
+				}
+			}
+			return
+		case "Assign":
+			if redirected {
+				add(":= under a redirect")
+			}
+		}
+		if !loweredKinds[n.Kind] {
+			add("the expression form " + n.Kind)
+		}
+		for _, k := range n.Kids {
+			walk(k, redirected, inCaller)
+		}
+	}
+	walk(n, false, false)
+	f := newFn(oldPow)
+	_, err := f.attempt("x", func() error {
+		f.lower(n, top, func(v val) { f.release(v) })
+		return nil
+	})
+	if err != nil && !errors.Is(err, errFallback) {
+		add(strings.TrimPrefix(err.Error(), "x: "))
+	}
+}
+
+// buildRefusal is one refusal the build reports: the unit and the first reason.
+var buildRefusal = regexp.MustCompile(`^(\S+:\d+) (the Statedef|the state|the controller|\S+): (.*)$`)
+
+// firstReasons runs the build and gives each refused unit's first reason, and the units it wrote.
+func firstReasons(t *testing.T, ch *ir.Character, name string) map[string]string {
+	t.Helper()
+	out, err := Emit(ch, name, Options{})
+	if err != nil && !errors.Is(err, ErrRefused) {
+		t.Fatal(err)
+	}
+	first := map[string]string{}
+	for _, r := range out.Refusals {
+		m := buildRefusal.FindStringSubmatch(r)
+		if m == nil || strings.Contains(r, "not ported yet [") { // the kind-1 refusals: a command or an animation's
+			continue
+		}
+		unit := m[1]
+		if m[2] == "the Statedef" || m[2] == "the state" {
+			unit += " " + m[2]
+		}
+		if _, dup := first[unit]; dup {
+			t.Fatalf("%s: refused twice", unit)
+		}
+		first[unit] = refusalText(m[3])
+	}
+	return first
+}
+
+// TestCensus holds the census to the build, on Bola and every committed fixture: each unit the build refuses has its
+// first reason among the census's; and each unit the build writes (a controller of a state the build does not refuse
+// at once, or a state's entry) has none, so the census cannot report more than there is. A reason in code the build
+// never reaches (a trigger folded to false, a branch a constant decides) would fail that second check: none does
+// today, and one that does is to be handled, not hidden.
+func TestCensus(t *testing.T) {
+	defs, err := filepath.Glob(filepath.Join("..", "..", "tests", "synthetic-fixtures", "*", "*.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defs = append(defs, filepath.Join("..", "..", "chars", "bola-v1.1", "bola.def"))
+	unreached := 0
+	for _, def := range defs {
+		if filepath.Base(def) == "stage.def" {
+			continue
+		}
+		ch, _, err := compileChild(t, def)
+		if err != nil {
+			t.Fatalf("%s: %v", def, err)
+		}
+		name := strings.TrimSuffix(filepath.Base(def), ".def")
+		census, first := censusReasons(ch), firstReasons(t, ch, name)
+		dropped := map[string]bool{} // states the build refuses at once: their controllers are never tried
+		for unit := range first {
+			if strings.HasSuffix(unit, " the state") {
+				dropped[strings.TrimSuffix(unit, " the state")] = true
+			}
+		}
+		for unit, why := range first {
+			if !census[unit][why] {
+				t.Errorf("%s: %s: the build refuses it for %q, which the census does not find (it finds %v)", name, unit,
+					why, keys(census[unit]))
+			}
+		}
+		for si := range ch.States {
+			st := &ch.States[si]
+			src := path.Base(strings.ReplaceAll(st.File, "\\", "/"))
+			if st.Origin != "character" || dropped[fmt.Sprintf("%s:%d", src, st.Line)] {
+				continue
+			}
+			units := []string{}
+			if st.No >= 0 {
+				units = append(units, fmt.Sprintf("%s:%d the Statedef", src, st.Line))
+			}
+			for _, c := range st.Controllers {
+				units = append(units, fmt.Sprintf("%s:%d", src, c.Line))
+			}
+			for _, unit := range units {
+				if _, refused := first[unit]; refused || len(census[unit]) == 0 {
+					continue
+				}
+				unreached++
+				t.Errorf("%s: %s: written, yet the census finds %v", name, unit, keys(census[unit]))
+			}
+		}
+	}
+	t.Logf("%d units written with a reason in code the build does not reach", unreached)
+}
+
+func keys(m map[string]bool) []string {
+	var out []string
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ratchetFile is Bola's table of refusals, every reason, which TestBolaRatchet keeps (compiler/: its line ends are
+// LF in every checkout).
+var ratchetFile = filepath.Join("testdata", "bola-refusals.md")
+
+// TestBolaRatchet: the distance between the backend and Bola, as every reason the census finds, each with how many
+// units hold it, and the build's first reasons beside, for reading. The test fails when a count of every reason rises
+// or a new reason appears, and when one falls, until the table is rewritten (VG_UPDATE_GOLDEN=1, which refuses to
+// write a rise).
+func TestBolaRatchet(t *testing.T) {
+	ch, _, err := compileChild(t, filepath.Join("..", "..", "chars", "bola-v1.1", "bola.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	census, first := censusReasons(ch), firstReasons(t, ch, "bola")
+	every, firstCount := map[string]int{}, map[string]int{}
+	controllers, clean, statesClean := 0, 0, 0
+	stateHas := map[string]bool{}
+	for unit, rs := range census {
+		for r := range rs {
+			every[r]++
+		}
+		if !strings.Contains(unit, " the ") {
+			controllers++
+			if len(rs) == 0 {
+				clean++
+			}
+		}
+	}
+	own := 0
+	for si := range ch.States {
+		st := &ch.States[si]
+		if st.Origin != "character" {
+			continue
+		}
+		own++
+		src := path.Base(strings.ReplaceAll(st.File, "\\", "/"))
+		key := fmt.Sprintf("%s:%d", src, st.Line)
+		has := len(census[key+" the Statedef"]) > 0 || len(census[key+" the state"]) > 0
+		for _, c := range st.Controllers {
+			if len(census[fmt.Sprintf("%s:%d", src, c.Line)]) > 0 {
+				has = true
+			}
+		}
+		stateHas[key] = has
+		if !has {
+			statesClean++
+		}
+	}
+	for _, why := range first {
+		firstCount[why]++
+	}
+	var b strings.Builder
+	b.WriteString("# Bola's refusals, every reason\n\n")
+	b.WriteString("Generated by compiler/backend-godot's TestBolaRatchet from Bola's IR, the backend's own gates and its own\n")
+	b.WriteString("lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refuses to write a count that rose.\n")
+	b.WriteString("A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead\n")
+	b.WriteString("branches included; the first-reason column is what the build reports, for reading, not held.\n\n")
+	fmt.Fprintf(&b, "- Bola's own states: %d; with no reason in their entry or any of their controllers: %d\n", own, statesClean)
+	fmt.Fprintf(&b, "- controllers: %d; with no reason: %d\n", controllers, clean)
+	fmt.Fprintf(&b, "- units the build refuses: %d\n\n", len(first))
+	b.WriteString("| Every | First | Reason |\n|---|---|---|\n")
+	var rs []string
+	for r := range every {
+		rs = append(rs, r)
+	}
+	sort.Slice(rs, func(i, j int) bool {
+		if every[rs[i]] != every[rs[j]] {
+			return every[rs[i]] > every[rs[j]]
+		}
+		return rs[i] < rs[j]
+	})
+	for _, r := range rs {
+		fmt.Fprintf(&b, "| %d | %d | %s |\n", every[r], firstCount[r], strings.ReplaceAll(r, "|", "\\|"))
+	}
+	text := b.String()
+	held, err := os.ReadFile(ratchetFile)
+	if err != nil && os.Getenv("VG_UPDATE_GOLDEN") != "1" {
+		t.Fatalf("%s: %v (VG_UPDATE_GOLDEN=1 writes it)", ratchetFile, err)
+	}
+	was := ratchetCounts(string(held))
+	var rose, fell []string
+	for r, n := range every {
+		if w, ok := was[r]; !ok || n > w {
+			rose = append(rose, fmt.Sprintf("%q %d, was %d", r, n, w))
+		}
+	}
+	for r, w := range was {
+		if every[r] < w {
+			fell = append(fell, fmt.Sprintf("%q %d, was %d", r, every[r], w))
+		}
+	}
+	sort.Strings(rose)
+	sort.Strings(fell)
+	if len(held) > 0 && len(rose) > 0 {
+		t.Errorf("rose, which the ratchet does not let through:\n  %s", strings.Join(rose, "\n  "))
+		return
+	}
+	if os.Getenv("VG_UPDATE_GOLDEN") == "1" {
+		if err := os.WriteFile(ratchetFile, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if len(fell) > 0 {
+		t.Errorf("fell: lower the table (VG_UPDATE_GOLDEN=1):\n  %s", strings.Join(fell, "\n  "))
+	}
+	if string(held) != text {
+		t.Errorf("%s differs from what the census gives (VG_UPDATE_GOLDEN=1 rewrites it)", ratchetFile)
+	}
+	t.Logf("%d reasons; %d of %d controllers and %d of %d states have none", len(every), clean, controllers, statesClean, own)
+}
+
+// ratchetCounts reads the table's every-reason counts back.
+func ratchetCounts(s string) map[string]int {
+	out := map[string]int{}
+	row := regexp.MustCompile(`^\| (\d+) \| \d+ \| (.*) \|$`)
+	for _, l := range strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n") {
+		if m := row.FindStringSubmatch(l); m != nil {
+			n, _ := strconv.Atoi(m[1])
+			out[strings.ReplaceAll(m[2], "\\|", "|")] = n
+		}
+	}
+	return out
+}
+
+// TestStatedefVelsetScratch: a known refusal, Bola holding none of it (testdata/bola-refusals.md has no row): a
+// [Statedef]'s velset of an int needs a scratch slot for the conversion to float, which a state's entry does not
+// declare, so the state is refused. Found with the fixture vglogic in step 7; kept here as its reproducer.
+func TestStatedefVelsetScratch(t *testing.T) {
+	v14 := &ir.Node{Kind: "Var", Kids: []*ir.Node{{Kind: "Int", Int: 14}}}
+	st := &ir.State{No: 1000, Line: 1, Def: []ir.Param{{Name: "velset",
+		Values: []ir.Value{{Expr: v14}, {Expr: &ir.Node{Kind: "Int", Int: 0}}}}}}
+	e := &stateEmitter{opts: &Options{MaxPaths: 4}, out: &Output{Files: map[string][]byte{}}, src: "x.cns"}
+	_, err := e.enter(st)
+	if err == nil || !strings.Contains(err.Error(), "a Statedef parameter that needs scratch or a redirect") {
+		t.Fatalf("velset = var(14), 0: %v, not the scratch refusal", err)
+	}
+}

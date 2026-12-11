@@ -81,11 +81,41 @@ func trigKey(n *ir.Node) string {
 	return n.Name
 }
 
-func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
+// trigRefusal is why the backend cannot write a trigger as it stands, or "": its name, its arguments, or a command
+// read under a redirect.
+func trigRefusal(n *ir.Node, redirected bool) string {
 	if ar, ok := mathFns[n.Name]; ok {
 		if len(n.Kids) != ar {
-			panic(refusal(fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))))
+			return fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))
 		}
+		return ""
+	}
+	if n.Name == "Command" {
+		if len(n.Text) != 1 || len(n.Kids) != 0 {
+			return "a command trigger without one name"
+		}
+		if redirected {
+			return "the trigger Command under a redirect, not ported yet"
+		}
+		return ""
+	}
+	if a, ok := argTrigs[n.Name]; ok {
+		if len(n.Kids) != a.n {
+			return fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))
+		}
+		return ""
+	}
+	if _, ok := trigs[trigKey(n)]; !ok || len(n.Kids) != 0 {
+		return "the trigger " + trigKey(n) + ", not ported yet"
+	}
+	return ""
+}
+
+func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
+	if why := trigRefusal(n, cx.ent != cx.oc); why != "" {
+		panic(refusal(why))
+	}
+	if ar, ok := mathFns[n.Name]; ok {
 		f.lower(n.Kids[0], cx, func(a val) {
 			if ar == 1 {
 				f.mathFn(n.Name, a, val{}, k)
@@ -97,12 +127,6 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 	}
 	if n.Name == "Command" {
 		// Char.command through OC_command (bytecode.go 2194-2213): the entity's own command of that name, buffered
-		if len(n.Text) != 1 || len(n.Kids) != 0 {
-			panic(refusal("a command trigger without one name"))
-		}
-		if cx.ent != cx.oc {
-			panic(refusal("the trigger Command under a redirect, not ported yet"))
-		}
 		k(val{k: kBool, code: fmt.Sprintf("%s.command(%s)", cx.ent, textLit(n.Text[0])), lo: 0, hi: 1})
 		return
 	}
@@ -110,10 +134,7 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		f.argTrigger(n, a, cx, k)
 		return
 	}
-	t, ok := trigs[trigKey(n)]
-	if !ok || len(n.Kids) != 0 {
-		panic(refusal("the trigger " + trigKey(n) + ", not ported yet"))
-	}
+	t := trigs[trigKey(n)]
 	code := t.read(cx.ent)
 	if t.k == kFloat {
 		if t.scaled && cx.ent != cx.oc {
@@ -131,9 +152,6 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 // argTrigger writes a trigger with arguments: each argument run in order, as IKEMEN GO's bytecode pushes them, then the
 // entity's method on their ToI.
 func (f *fn) argTrigger(n *ir.Node, a argTrig, cx ctx, k func(val)) {
-	if len(n.Kids) != a.n {
-		panic(refusal(fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))))
-	}
 	var args []val
 	var next func(i int)
 	next = func(i int) {
