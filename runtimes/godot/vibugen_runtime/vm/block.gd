@@ -31,7 +31,7 @@ static func run_state(e: Entity, _owner: CharData, state: Dictionary) -> bool:
 			ps[k] = 0
 	var changed := run_block(state["block"], e, ps)
 	if not Exp.stack.is_empty():
-		Unported.stop("StateBytecode.run: the stack is not empty after state %d" % state["no"])
+		Unported.reached("StateBytecode.run: the stack is not empty after state %d" % state["no"])
 		Exp.stack.clear()
 	return changed
 

@@ -84,7 +84,7 @@ func step(ibuf: InputBuffer) -> void:
 			continue
 		var s := steps[i]
 		if s.or_logic:
-			Unported.stop("'|' in a command (IKEMEN GO's only)")
+			Unported.written("command.or", "'|' in a command (IKEMEN GO's only)")
 			return
 		# every key of the step: a key held reads above 0, any other reads 1 on its tick, and a charge must be long
 		# enough
@@ -123,7 +123,7 @@ func greater_check_fail(i: int, ibuf: InputBuffer) -> bool:
 	var keys := steps[i].keys
 	for sk in keys:
 		if CommandKey.is_ikemen_only(sk.key):
-			Unported.stop("command key %d (IKEMEN GO's only)" % sk.key)
+			Unported.written("command.key", "command key %d (IKEMEN GO's only)" % sk.key)
 			return false
 	for k in _GREATER_KEYS:
 		if _check_key(keys, k, ibuf):

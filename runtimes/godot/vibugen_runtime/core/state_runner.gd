@@ -23,7 +23,7 @@ static func _run_negative(e: Entity, no: int) -> void:
 static func _run_current(e: Entity) -> bool:
 	var entry: Array = e.state_owner.states.get(e.state_no, [])
 	if entry.size() != 5:
-		Unported.stop("state %d, which is not generated (a common state)" % e.state_no)
+		Unported.reached("state %d, which is not generated (a common state)" % e.state_no)
 		return false
 	return entry[4].call(e, e.state_owner)
 
@@ -50,7 +50,7 @@ static func action_run(e: Entity) -> void:
 		e.minus = 0
 		_run_current(e)
 	if e.ctrl:
-		Unported.stop("actionRun: the guard flag and the hard-coded keys, which need commands")
+		Unported.reached("actionRun: the guard flag and the hard-coded keys, which need commands")
 	e.minus = -4
 	_run_negative(e, -10)
 	e.minus = 0
@@ -60,10 +60,10 @@ static func action_run(e: Entity) -> void:
 	if not e.pause_bool:
 		if not e.hit_pause():
 			if e.state_no == 5110 or e.state_no == 140:
-				Unported.stop("actionRun: state %d's own transitions" % e.state_no)
+				Unported.reached("actionRun: state %d's own transitions" % e.state_no)
 			e.pos_update()
 			if e.physics == "A":
-				Unported.stop("actionRun: landing in physics A")
+				Unported.reached("actionRun: landing in physics A")
 			e.set_facing(e.p1_facing)
 			e.p1_facing = 0.0
 			e.state_time += 1
@@ -76,7 +76,7 @@ static func action_run(e: Entity) -> void:
 # ChangeState's other parameters are refused by the backend until they are ported.
 static func change_state(e: Entity, no: int) -> void:
 	if e.minus <= 0 and e.ctrl and e.world.round_state <= 2 and (e.state_type == "S" or e.state_type == "C"):
-		Unported.stop("changeStateEx: the automatic turn")
+		Unported.reached("changeStateEx: the automatic turn")
 	if state_change_1(e, no) and change_state_nest == 0 and e.minus == 0:
 		while e.changing_state and change_state_nest < MAX_LOOP:
 			state_change_2(e)
@@ -90,18 +90,18 @@ static func change_state(e: Entity, no: int) -> void:
 # ported yet: a state owner of another localcoord, a change during a hit pause, a state the owner does not have.
 static func state_change_1(e: Entity, no: int) -> bool:
 	if change_state_nest >= MAX_LOOP:
-		Unported.stop("stateChange1: a state machine stuck in a loop")
+		Unported.reached("stateChange1: a state machine stuck in a loop")
 		return false
 	e.prev_state_no = e.state_no
 	e.state_no = maxi(0, no)
 	e.state_time = 0
 	e.persist_counters = [] # make([]int32, n): the interpreter grows it with zeros
 	if 320.0 / e.state_owner.localcoord.x != e.local_scale:
-		Unported.stop("stateChange1: a state owner of another localcoord")
+		Unported.reached("stateChange1: a state owner of another localcoord")
 	if e.hit_pause():
-		Unported.stop("stateChange1: a change of state during a hit pause")
+		Unported.reached("stateChange1: a change of state during a hit pause")
 	if not e.state_owner.states.has(e.state_no):
-		Unported.stop("stateChange1: state %d, which the state owner does not have" % e.state_no)
+		Unported.reached("stateChange1: state %d, which the state owner does not have" % e.state_no)
 		return false
 	e.changing_state = true
 	return true

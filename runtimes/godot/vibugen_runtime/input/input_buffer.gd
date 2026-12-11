@@ -73,7 +73,7 @@ static func _advance(held: bool, buf: int) -> int:
 # above 0 while it is held.
 func state(key: int, tilde: bool, dollar: bool) -> int:
 	if CommandKey.is_ikemen_only(key):
-		Unported.stop("command key %d (IKEMEN GO's only)" % key)
+		Unported.written("command.key", "command key %d (IKEMEN GO's only)" % key)
 		return 0
 	# a direction held alone: its time held, while each other direction's time not held is longer
 	if not tilde and not dollar:
@@ -201,7 +201,7 @@ func state(key: int, tilde: bool, dollar: bool) -> int:
 # StateCharge: how long a released key was held before its release, for a charge ("~30").
 func state_charge(key: int, tilde: bool, dollar: bool) -> int:
 	if CommandKey.is_ikemen_only(key) or not tilde:
-		Unported.stop("a charge on key %d held, not released (IKEMEN GO's only)" % key)
+		Unported.written("command.charge_held", "a charge on key %d held, not released (IKEMEN GO's only)" % key)
 		return 0
 	if dollar:
 		# the direction, alone or in a diagonal: its time held a tick before

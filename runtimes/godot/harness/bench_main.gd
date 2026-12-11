@@ -2,7 +2,7 @@
 # harness/bench.gd runs it on the editor build (docs/benchmark.md). Its arguments are bench.gd's: after -- on a
 # desktop export's command line, and on the web in the page's query, ?args=<the same, joined by commas>. It prints
 # the BENCH line; on the web it also posts it to the page that framed it, and on the desktop it quits with 0, or 1
-# when the run is void. With the one argument unported, it calls Unported.stop instead and prints what is left of it,
+# when the run is void. With the one argument unported, it calls Unported.reached instead and prints what is left of it,
 # to see what a branch not ported does in an exported build.
 extends Node
 
@@ -16,7 +16,7 @@ func _ready() -> void:
 		var q = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('args') || ''")
 		a = PackedStringArray(str(q).split(","))
 	if a.size() == 1 and a[0] == "unported":
-		Unported.stop("a branch not ported, called by bench_main.gd")
+		Unported.reached("a branch not ported, called by bench_main.gd")
 		print("UNPORTED reason=%s" % Unported.reason)
 		get_tree().quit(0)
 		return

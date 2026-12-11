@@ -256,7 +256,7 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				if c.commands == null:
 					push_b(false) # IKEMEN GO's c.cmd == nil
 				elif c != oc:
-					Unported.stop("the trigger Command under a redirect")
+					Unported.written("vm.command_redirect", "the trigger Command under a redirect")
 					return undefined()
 				else:
 					push_b(c.command(oc.state_owner.pool[be.decode_s32(i)]))
@@ -278,7 +278,7 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 			Op.OC_const_:
 				i = _run_const(be, c, i)
 			_:
-				Unported.stop("the opcode %d in BytecodeExp.run" % opc)
+				Unported.written("vm.opcode", "the opcode %d in BytecodeExp.run" % opc)
 				return undefined()
 		c = oc
 		i += 1
@@ -337,7 +337,7 @@ static func _run_st(be: PackedByteArray, c: Entity, i: int) -> int:
 		Op.OC_st_sysfvar:
 			which = "sysfvars"
 		_: # the four add stores too: IKEMEN GO's compiler never emits them (bytecode.go 491)
-			Unported.stop("the opcode %d in BytecodeExp.run_st" % opc)
+			Unported.written("vm.opcode", "the opcode %d in BytecodeExp.run_st" % opc)
 			return i
 	var val := pop()
 	var vno := top().to_i()
@@ -355,6 +355,6 @@ static func _run_const(be: PackedByteArray, c: Entity, i: int) -> int:
 		Op.OC_const_data_fall_defence_mul: # 1.0 / data.fall.defence_mul, which the constant already holds
 			push_f(c.constants["data.fall.defence_mul"])
 		_:
-			Unported.stop("the opcode %d in BytecodeExp.run_const" % opc)
+			Unported.written("vm.opcode", "the opcode %d in BytecodeExp.run_const" % opc)
 			push(undefined())
 	return i

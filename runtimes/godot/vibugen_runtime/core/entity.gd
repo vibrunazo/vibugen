@@ -95,7 +95,7 @@ func set_pos_x(x: float) -> void:
 		if player_type:
 			world.enemy_near_changed = true
 		else:
-			Unported.stop("setPosX: a helper's enemy-near list")
+			Unported.reached("setPosX: a helper's enemy-near list")
 		pos.x = x
 
 
@@ -110,7 +110,7 @@ func set_pos_z(z: float) -> void:
 		if player_type:
 			world.enemy_near_changed = true
 		else:
-			Unported.stop("setPosZ: a helper's enemy-near list")
+			Unported.reached("setPosZ: a helper's enemy-near list")
 		pos.z = z
 
 
@@ -124,7 +124,7 @@ func pos_update() -> void:
 	set_pos_y(Support.f32(old_pos.y + vel.y))
 	set_pos_z(Support.f32(old_pos.z + vel.z))
 	if physics != "N":
-		Unported.stop("posUpdate: physics " + physics)
+		Unported.reached("posUpdate: physics " + physics)
 
 
 # Char.updateFBFlip (char.go 6508-6531): back is right while the entity faces left. With the constant
@@ -133,7 +133,7 @@ func update_fb_flip() -> void:
 	var setting: float = char_data.table.get("input.fbflipenemydistance", 0.0)
 	fb_flip = facing < 0
 	if setting >= 0:
-		Unported.stop("updateFBFlip: input.fbflipenemydistance %s, the distance to P2" % setting)
+		Unported.reached("updateFBFlip: input.fbflipenemydistance %s, the distance to P2" % setting)
 
 
 # The command trigger (OC_command, bytecode.go 2194-2213, and Char.command, char.go 5343-5376), in the entity's own
@@ -144,7 +144,7 @@ func command(n: String) -> bool:
 	if commands == null:
 		return false
 	if state_owner != char_data:
-		Unported.stop("the trigger Command in another player's state")
+		Unported.reached("the trigger Command in another player's state")
 		return false
 	if not key_ctrl:
 		return false

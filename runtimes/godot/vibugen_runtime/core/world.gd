@@ -36,7 +36,7 @@ func action() -> void:
 	# actionPrepare: not ported yet; no entity is held by a pause.
 	for e in run_order:
 		if e.pause_bool:
-			Unported.stop("actionPrepare: a pause")
+			Unported.reached("actionPrepare: a pause")
 	var i := 0
 	while i < run_order.size(): # by index: an entity added during the turns takes its turn too
 		StateRunner.action_run(run_order[i])
@@ -44,7 +44,7 @@ func action() -> void:
 	# actionFinish: not ported yet; its KO check acts at life 0.
 	for e in run_order:
 		if e.life <= 0:
-			Unported.stop("actionFinish: the KO check")
+			Unported.reached("actionFinish: the KO check")
 
 
 # CharList.commandUpdate (char.go 13236-13319), for the players: the keys each holds this tick, read by its commands.
@@ -55,17 +55,17 @@ func command_update() -> void:
 		if e.disabled:
 			continue
 		if e.pause_bool:
-			Unported.stop("commandUpdate: a pause")
+			Unported.reached("commandUpdate: a pause")
 		if e.helper_index == 0 and (e.ctrl or round_state > 2) and e.state_no in [0, 11, 20, 52]:
-			Unported.stop("commandUpdate: the automatic turn")
+			Unported.reached("commandUpdate: the automatic turn")
 		e.update_fb_flip()
 		if e.commands == null:
 			continue
 		e.commands.input_update(e.input_held, e.fb_flip)
 		if round_state > 2:
-			Unported.stop("commandUpdate: the buffers' reset after the round (inputWait)")
+			Unported.reached("commandUpdate: the buffers' reset after the round (inputWait)")
 		if e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0:
-			Unported.stop("commandUpdate: command buffering in a hitpause")
+			Unported.reached("commandUpdate: command buffering in a hitpause")
 		e.commands.step()
 
 

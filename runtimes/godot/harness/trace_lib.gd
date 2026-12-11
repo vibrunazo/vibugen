@@ -54,9 +54,9 @@ static func _replay_commands(e: Entity, ticks: Dictionary, inputs: Dictionary, s
 	for t in range(0, seed_tick + 1):
 		var line := _e_line(ticks[t], e.id)
 		if t > 0 and f32_of(line[19]) != facing:
-			Unported.stop("the replayed ticks: player %d turns on tick %d" % [e.id, t])
+			Unported.reached("the replayed ticks: player %d turns on tick %d" % [e.id, t])
 		if int(line[20]) > 0 or int(ticks[t]["T"][3]) > 2:
-			Unported.stop("the replayed ticks: a hit pause or the round's end on tick %d" % t)
+			Unported.reached("the replayed ticks: a hit pause or the round's end on tick %d" % t)
 		e.commands.input_update(inputs[t][e.player_no], facing < 0)
 		e.commands.step()
 

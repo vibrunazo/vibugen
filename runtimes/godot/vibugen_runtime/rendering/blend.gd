@@ -70,7 +70,7 @@ static func passes(mode: int, sa: int, da: int) -> Array:
 			out.append([PASS_SUB, src])
 		return out
 	if mode == TT_SUBADD:
-		Unported.stop("SubAdd blending (render.go 830-889)")
+		Unported.written("trans.subadd", "SubAdd blending (render.go 830-889)")
 		return out
 	if src == 0.0 and dst == 1.0:
 		return out
