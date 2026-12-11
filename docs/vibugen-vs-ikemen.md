@@ -94,12 +94,12 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   sampling takes to the next texel); or, by rounding, just outside. That is one texel at most, which the gutter holds
   as the edge, as clamping would. Scaling and rotating the quad keep the coordinates inside it, so they change none of
   this. What would read further than the gutter: mipmaps (off: the emitted `.import` files), filtering an index (never:
-  the shader is to sample indices nearest), or a shader that moves coordinates (IKEMEN GO's sprite shader samples where
+  the shader fetches the texel under the fragment, `palette_palfx.gdshaderinc`), or a shader that moves coordinates (IKEMEN GO's sprite shader samples where
   it is drawn). Bilinear filtering of a true-colour sprite reads half a texel around it, inside a gutter too, when
   those are baked.
 - **Checked** [run]: every sprite's pixels and gutter against IKEMEN GO's decode, on 18 committed characters whose
-  sprites are 2 distinct sets (`TestBakeRoundTrip`) and 91 local ones (`TestBakeBenchmarkChars`), 0 differ. What a draw samples is checked by the
-  golden image, not yet.
+  sprites are 2 distinct sets (`TestBakeRoundTrip`) and 91 local ones (`TestBakeBenchmarkChars`), 0 differ. What a draw samples:
+  probe 32's golden image, unscaled and unrotated only (`oracle/probes/p32-golden.md`).
 
 ## Command keys beyond MUGEN's
 

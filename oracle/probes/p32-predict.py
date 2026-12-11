@@ -4,8 +4,10 @@ on a traced tick, computed from what is read in its source, before any shot is t
 
     p32-predict.py <assets folder (vibugen -assets)> <trace> <ticks, comma-separated> <out folder>
 
-For each tick N it writes <out>/predict-N.png (960x720, RGB) and <out>/regions-N.png (0 the fill, 1 a pixel only
-opaque draws touched, 2 a pixel a blended draw touched), and prints, by blend mode, the pixels each mode's passes
+For each tick N it writes <out>/predict-N.png (960x720, RGB), <out>/regions-N.png (0 the fill, 1 a pixel only
+opaque draws touched, 2 a pixel a blended draw touched) and <out>/draws-N.json, the draws in order as the Godot side
+draws them (harness/golden.gd: each sprite, its top-left on the screen, its flips, its palette row and its frame's
+transparency), and prints, by blend mode, the pixels each mode's passes
 wrote and how many of those had a channel clamped at 0 or 255.
 
 What it takes from IKEMEN GO v1.0.0 [read]:
@@ -112,7 +114,7 @@ def predict(assets, trace, tick):
     img = np.zeros((720, 1280, 3))
     img[:, 160:1120] = FILL
     regions = np.zeros((720, 1280), np.uint8)
-    stats = {}
+    stats, draws = {}, []
     for e in sorted(es, key=lambda e: int(e[4])):  # P1, then P2
         pn, x, y, anim, elem, facing = int(e[4]), float(e[10]), float(e[11]), int(e[14]), int(e[15]), int(e[19])
         fr = anims[anim]['frames'][elem - 1]
@@ -131,6 +133,9 @@ def predict(assets, trace, tick):
         rgba = pal[pix]  # h, w, 4
         big = np.repeat(np.repeat(rgba, 3, 0), 3, 1)
         X0, Y0 = int(cols.min()), int(rows.min())
+        draws.append({'group': fr['Group'], 'number': fr['Number'], 'x': X0, 'y': Y0, 'flip_h': bool(xs < 0),
+                      'flip_v': bool(ys < 0), 'row': table[(1, pn)], 'trans': fr['TransType'], 'src': fr['SrcAlpha'],
+                      'dst': fr['DstAlpha']})
         if xs < 0:
             big = big[:, ::-1]
         if ys < 0:
@@ -151,15 +156,16 @@ def predict(assets, trace, tick):
         st = stats.setdefault(mode, [0, 0])
         st[0] += int(touched.sum())
         st[1] += int((clamped & touched).sum())
-    return img[:, 160:1120].astype(np.uint8), regions[:, 160:1120], stats
+    return img[:, 160:1120].astype(np.uint8), regions[:, 160:1120], stats, draws
 
 
 def main():
     assets, trace, ticks, out = sys.argv[1], sys.argv[2], [int(t) for t in sys.argv[3].split(',')], sys.argv[4]
     os.makedirs(out, exist_ok=True)
     for t in ticks:
-        img, reg, stats = predict(assets, trace, t)
+        img, reg, stats, draws = predict(assets, trace, t)
         Image.fromarray(img).save(os.path.join(out, f'predict-{t}.png'))
+        json.dump({'draws': draws}, open(os.path.join(out, f'draws-{t}.json'), 'w'))
         Image.fromarray(reg).save(os.path.join(out, f'regions-{t}.png'))
         print(t, {k: f'{v[0]} written, {v[1]} clamped' for k, v in stats.items()},
               'opaque', int((reg == 1).sum()), 'blended', int((reg == 2).sum()))

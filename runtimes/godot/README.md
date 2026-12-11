@@ -25,6 +25,8 @@ uids in projects with other files. No uid file is committed here.
 | `vibugen_runtime/vm/exp.gd`, `block.gd`, `controllers.gd` | IKEMEN GO's bytecode interpreter, ported: an expression's run, a state's blocks, and the controllers it runs so far, on the bytes IKEMEN GO's compiler emitted (plan 4.1's second check, and the benchmark's third arm) |
 | `vibugen_runtime/input/input_buffer.gd`, `input_reader.gd` | A character's input buffer: how long each key has been held or not, what a command step's key reads from that, and SOCD resolution |
 | `vibugen_runtime/input/command.gd`, `command_key.gd`, `command_list.gd`, `command_set.gd` | A compiled command, its keys and its progress through its steps, and a character's commands with their input update, read from the resource the backend writes (`chars/<name>/data/commands.tres`, `input/command_set.gd`) |
+| `vibugen_runtime/rendering/blend.gd` | How a sprite is laid over what is drawn: IKEMEN GO's `alphaToBlend` and `renderWithBlending` for an indexed sprite with no PalFX, as passes, and each pass's material |
+| `vibugen_runtime/rendering/palette_palfx.gdshaderinc`, `palette_palfx_mix.gdshader`, `_add`, `_sub` | IKEMEN GO's sprite shader for an indexed sprite (the palette lookup, PalFX, the tint), with each blend a pass needs |
 | `vibugen_runtime/rendering/sprite_set.gd` | A character's sprites and the palettes a match draws them with, as the baker writes them (`chars/<name>/data/sprites.tres`, beside the index atlases and the palette bank in `chars/<name>/assets/`, each with the `.import` file vibugen writes) |
 | `vibugen_runtime/vm/opcodes.gd` | IKEMEN GO's opcode values and parameter ids, generated from the cut compiler's tables (`compiler/backend-godot`, `VMTables`) |
 | `vibugen_runtime/vm/char_vm.gd` | A character's compiled bytes (`chars/<name>/bytecode.json`) read into the same registry the generated states give |
@@ -36,16 +38,19 @@ uids in projects with other files. No uid file is committed here.
 | `harness/exprs_run.gd` | The Godot arms of the four-way expression check (`compiler/backend-godot`, `TestExprsFourWay`): the interpreter, the plain form and the fallback form on the same expressions and scenarios as IKEMEN GO's own run (`oracle/exprs`) |
 | `harness/oracle/` | The oracle, a Go program: IKEMEN GO's functions copied verbatim by line range (with IKEMEN GO's notice beside them), the stubs they reach, the seeded cases, and the bit-for-bit comparison |
 | `harness/runner.gd`, `harness/value_adapter.gd` | Run a port on the oracle's cases in headless Godot and write its results in the oracle's format |
-| `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|cmd\|math]` |
+| `harness/blend_adapter.gd` | The blending's side of the runner: a draw's transparency through `Blend.alpha_to_blend` and `Blend.passes` |
+| `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|cmd\|blend\|math]` |
+| `harness/golden.gd`, `golden.tscn` | Probe 32's Godot side: one tick of vggold's golden scene from the prediction's draw list, each pass a sprite node with `Blend.material_for`, captured by `TestGoldenImage` |
+| `harness/golden_plants.py` | The golden image's plants: the shader's lookup, entry 0's alpha, a pass's alpha, the darkening, the pass materials, a palette row, an atlas rectangle, a flip, each against `TestGoldenImage` under the Compatibility renderer |
 | `harness/mathcheck.gd` | Godot's math functions against Go's, on the 11 million arguments `oracle -math` writes: exits 1 when a float32 result differs on the ten million ordinary ones, and measures the million from 2^29 up |
 | `harness/trace_lib.gd` | The trace runner's parts, shared with the bench: an oracle trace read by tick, a world seeded from it, ticks run and written |
 | `harness/bench_main.gd`, `bench_main.tscn` | The export bench's main scene: `TraceLib.bench` in an exported build, its arguments from the command line or, on the web, the page's query; driven by `TestExportBench` under `VG_BENCH_EXPORT=1` |
 | `harness/bench.gd` | The benchmark of plan 7.2 (`docs/benchmark.md`): traced ticks first, then warm ticks, then timed ticks; driven by `compiler/backend-godot`'s `TestOpsBench` under `VG_BENCH=1` |
 | `harness/inline.gd` | The cost of a float32 rounding and an int32 wrap in each form generated code can take, after checking that a store into a `PackedInt32Array` wraps as Go's int32 arithmetic does |
 | `harness/unscanned.sh`, `harness/load_all.gd` | Every runtime script loaded in a project the editor has never scanned |
-| `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the trace tests, the Char cases, the command cases, the four-way check and the operator cases, cheapest first (the command cases first for the matcher's files) (its last run is in `docs/port-map.md`); `--jobs n` runs n mutants at once, each in a slot folder of its own |
+| `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the blend cases, the trace tests, the Char cases, the command cases, the four-way check and the operator cases, cheapest first (the command cases first for the matcher's files, the golden image last for the drawing's) (its last run is in `docs/port-map.md`); `--jobs n` runs n mutants at once, each in a slot folder of its own |
 | `harness/cmd_plants.py` | The command matcher's plants: a bound, an operand, a sibling counter or a table entry changed, each against the command cases; the equivalent ones say why, and fail the run if caught |
-| `harness/swaps.py` | The swap check: each operator, range bound, variable family and branch rewired to a sibling, in each form (the interpreter, `lower.go`, `fallback.go`), against the trace tests and the four-way check; `--jobs n` as the sweep's |
+| `harness/swaps.py` | The swap check: each operator, range bound, variable family and branch rewired to a sibling, in each form (the interpreter, `lower.go`, `fallback.go`), and each pass of the blending and its shader, against the blend cases, the trace tests, the four-way check and the golden image; `--jobs n` as the sweep's |
 
 Go (cgo off), Python, and the Godot 4.7.2 engine as `GODOT_BIN` run them. Godot runs only through the owner's kit,
 vendored at `addons/godot_kit` (`git subtree add --squash`; never changed here): its `scratch` runner kills the whole
@@ -99,3 +104,6 @@ a result the harness compares, or which field of a case varies it where it can.
 | `LogMessage`, `sys.appendToConsole`, `sys.cgi[pn].name` | where `ApplyBackwardCompatibility` writes its warnings | Print only; change no state |
 | `sys.cfg.Input.SOCDResolution` | the game's SOCD setting | Varied: each command case sets it, 0 to 4 |
 | `sys.gameWidth`, `sys.supertime`, `sys.xmin`, `sys.xmax` | the screen and a SuperPause | Read only on paths outside the domain (friction, the corner push) |
+| `Animation` (`stubs_blend.go`) | the fields `alphaToBlend` reads: the draw's and the frame's mode, the draw's alphas and the frame's interpolated ones | Every one is set from the case |
+| `sys.brightness` | the screen's brightness, which a SuperPause or a fade lowers | Varied: a third of the blend cases set it, to 0, 0.3, 0.5, 0.7, 1.5 or a random value up to 1.2 |
+| `gfx.SetUniformF` | the shader's gray, which `renderWithBlending` sets between SubAdd's two passes | Only SubAdd calls it, and a SubAdd case's result is the runtime's stop |

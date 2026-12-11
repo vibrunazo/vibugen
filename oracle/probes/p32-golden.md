@@ -111,3 +111,51 @@ adjustment stays unchecked.
 
 `oracle/probes/p32-check.py <prediction> 'predict-{N}.png' oracle/probes/p32 'gold-{N}.png' <prediction> <ticks>` runs
 the comparison from the committed files.
+
+## Result, Godot against IKEMEN GO (run 2026-12-11, Godot 4.7.2, `TestGoldenImage`)
+
+vggold baked by the baker (`EmitAssets`: one 128x66 index atlas, the 2-row palette bank, `.import` files written,
+imported by the kit), each tick drawn by `harness/golden.gd` from the prediction's draw list with the runtime's
+`rendering/blend.gd` (its passes and materials) and `palette_palfx_*.gdshader`, captured at 1280x720
+(`kit.py capture scene --full-res`), the fight area compared with IKEMEN GO's committed shots (`p32-check.py`):
+
+**Compatibility renderer (judged): within the tolerance on all 11 ticks.** The fill and the opaque pixels differ by
+0 on every tick. Blended pixels differ by 0 on 9 of the 11 ticks, and by at most 1 on the two of the two-pass modes:
+
+| Tick | Mode | Blended pixels | Differ by 0 | By 1 | By more |
+|---|---|---|---|---|---|
+| 165 | A1 (add 255/128: a darkening pass, then an add) | 16,704 | 12,231 | 4,473 | 0 |
+| 195 | AS200D60 (add 200/60: the same two passes) | 16,704 | 2,610 | 14,094 | 0 |
+
+The other blended ticks (A at 150, 155 and 225, S at 175, AS128D128 at 185, AS64D192 at 235: one pass, or two with a
+darkening the GPU rounds as IKEMEN GO's does) are exact.
+
+**Forward+ (measured, not judged): exact.** Every pixel of every tick differs by 0, the two-pass modes included, as
+the flat colours measured before this page predicted (Forward+ 0 of 168, Compatibility 35 of 168 by 1).
+
+The comparison can fail (`runtimes/godot/harness/golden_plants.py`, each plant on a copy of the runtime or the
+harness, the Compatibility renderer): 9 of 9 plants take ticks past the tolerance:
+- the palette lookup one entry on: 11 ticks;
+- entry 0 opaque: 7;
+- the pass's alpha left out: 4;
+- the darkening pass not darkening: 4;
+- the add pass drawn with the mix shader: 7;
+- the subtract pass drawn with the add shader: 1;
+- the palette rows swapped: 11;
+- the atlas rectangle one texel right: 11;
+- the vertical flip left out: 2.
+
+The swap check's four swaps of the pass-to-shader table each fail the golden image; the blend's other eleven fail the
+blend cases first.
+
+**What this does not check.**
+- PalFX: with it neutral, no line of the shader's hue, invertall, colour, add or mul, or the tint, can fail the golden
+  image. The GLSL math stays unchecked until 1d's golden image with PalFX; `getFinalPalFx` through the harness comes
+  next.
+- The placement: Godot draws where the prediction puts each sprite, so placement is checked only on IKEMEN GO's side,
+  against the prediction.
+- SubAdd and IKEMEN GO's partial subtraction (`SS`, an IKEMEN GO syntax) draw nothing here: SubAdd stops by name; the
+  partial subtraction is ported and checked by the blend cases only.
+- True-colour sprites: not baked.
+
+Next, after this stop: Bola's golden image (SFF v1, its `.act` palettes), and `getFinalPalFx` through the harness.
