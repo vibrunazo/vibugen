@@ -1,0 +1,789 @@
+"""Launching Godot for every kit command.
+
+Godot does not exit on script errors, bad preloads or missing autoloads: it
+prints the error and idles forever. A run is only safe with a hard watchdog,
+and a watchdog only works if the kill really reaches the engine:
+
+- The binary must be the engine itself, not a launcher shim. Killing a Windows
+  .cmd/.bat shim (or a *_console.exe wrapper) leaves the engine it started
+  running, still holding the output pipes, so a runner reading them blocks
+  forever. resolve_godot() unwraps shims and prefers the plain executable.
+- run_watched() kills the whole process tree on timeout and never waits on the
+  pipes indefinitely, so a surviving descendant cannot hang the runner either.
+- The engine dies with the kit: a kit killed from outside before its watchdog
+  fires (a caller's timeout) takes the engine with it on Windows and Linux
+  (see "Binding a run to the kit process" below for what is not covered).
+
+A project can pin an engine version (godot_kit.toml [engine] version). When
+the resolved binary reports another version, a sibling binary of the pinned
+version (Godot_v<version>-stable_*) is used if one is installed next to it;
+otherwise the command stops instead of running, or importing, the project
+with the wrong engine.
+
+Prove the runners after changing this module: kit.py check-runners.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Optional
+
+from .project import ConfigError, Project
+
+# Output lines that mean a Godot run is broken even when it exits 0.
+SCRIPT_ERROR_MARKERS = ("SCRIPT ERROR:", "Parse Error:", "Compile Error:")
+# How long to wait for output readers after the process ended (or was killed).
+_READER_GRACE = 5.0
+# Seconds of output a run stopped by stop_when still gets before the kill: the
+# lines after a script error (its "at:" location and backtrace) come at once.
+STOP_GRACE = 0.5
+# Seconds allowed for the headless editor import (new assets, class cache).
+EDITOR_IMPORT_TIMEOUT = 300.0
+# Files Godot imports: each gets a <file>.import beside it, and a game run (not
+# the editor) cannot load one that has none yet.
+IMPORTED_SUFFIXES = (
+    ".png", ".jpg", ".jpeg", ".webp", ".svg", ".bmp", ".tga", ".exr", ".hdr",
+    ".wav", ".ogg", ".mp3",
+    ".glb", ".gltf", ".fbx", ".obj", ".dae", ".blend",
+    ".ttf", ".otf", ".woff", ".woff2",
+)
+# Seconds allowed for `godot --version`.
+_VERSION_TIMEOUT = 30.0
+
+_resolved: dict[str, str] = {}
+
+
+class EngineError(ConfigError):
+    """The engine cannot be found, or is not the version the project pins."""
+
+
+@dataclass
+class RunResult:
+    """Outcome of a watched run. returncode is None when the run was killed:
+    by the watchdog (timed_out), or because a line matched stop_when (stopped)."""
+
+    cmd: list[str]
+    returncode: Optional[int]
+    stdout: str
+    stderr: str
+    elapsed: float
+    stopped: bool = False
+
+    @property
+    def timed_out(self) -> bool:
+        return self.returncode is None and not self.stopped
+
+    @property
+    def output(self) -> str:
+        return self.stdout + self.stderr
+
+
+def resolve_godot(project: Project) -> str:
+    """The Godot executable for this project: GODOT_BIN, else `godot` on PATH
+    (shims unwrapped), checked against the project's pinned version."""
+    pinned = str(project.config["engine"]["version"]).strip()
+    cache_key = f"{project.root}|{pinned}"
+    if cache_key in _resolved:
+        return _resolved[cache_key]
+    binary = _base_binary()
+    if pinned:
+        binary = _pinned_binary(binary, pinned)
+    _resolved[cache_key] = binary
+    return binary
+
+
+def engine_version(binary: str) -> str:
+    """What `binary --version` prints, e.g. "4.7.2.stable.official.abc123" ("" if it fails)."""
+    result = run_watched([binary, "--version"], _VERSION_TIMEOUT, Path.cwd())
+    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    return lines[-1] if lines else ""
+
+
+def version_matches(reported: str, pinned: str) -> bool:
+    """True when a reported version ("4.7.2.stable...") is the pinned one ("4.7.2" or "4.7")."""
+    reported_parts = _numeric_parts(reported)
+    pinned_parts = _numeric_parts(pinned)
+    if not reported_parts or not pinned_parts:
+        return False
+    while len(reported_parts) < len(pinned_parts):
+        reported_parts.append(0)  # "4.7.stable" is 4.7.0
+    return reported_parts[: len(pinned_parts)] == pinned_parts
+
+
+def run_watched(
+    cmd: list[str],
+    timeout: float,
+    cwd: Path,
+    on_stdout: Optional[Callable[[str], None]] = None,
+    on_stderr: Optional[Callable[[str], None]] = None,
+    stop_when: Optional[Callable[[str], bool]] = None,
+) -> RunResult:
+    """Runs a command under a hard watchdog and returns everything it printed.
+
+    Output is read line by line on background threads (so a chatty process
+    never blocks on a full pipe) and passed to the optional callbacks as it
+    arrives. On timeout the whole process tree is killed; the readers then get
+    a short grace period and are abandoned if a descendant still holds the
+    pipes, so this function always returns shortly after the timeout.
+
+    stop_when, when given, sees every output line: once it returns True the
+    run gets STOP_GRACE seconds more (to print what follows, such as an
+    error's location) and is then killed as on a timeout (RunResult.stopped).
+    """
+    start = time.time()
+    proc, job = _start_bound(cmd, cwd)
+    with _active_lock:
+        _active_runs[proc.pid] = (proc, job)
+    try:
+        stdout_lines: list[str] = []
+        stderr_lines: list[str] = []
+        stop_seen = threading.Event() if stop_when is not None else None
+        readers = [
+            threading.Thread(target=_read_lines, args=(pipe, sink, callback, stop_when, stop_seen), daemon=True)
+            for pipe, sink, callback in ((proc.stdout, stdout_lines, on_stdout), (proc.stderr, stderr_lines, on_stderr))
+        ]
+        for reader in readers:
+            reader.start()
+        returncode, stopped = _wait(proc, timeout, stop_seen)
+        for reader in readers:
+            reader.join(timeout=_READER_GRACE)
+    finally:
+        # Closing the job kills whatever the run left in it (a descendant still
+        # holding the pipes, say): the run never outlives this call.
+        with _active_lock:
+            owned = _active_runs.pop(proc.pid, None) is not None
+        if owned:
+            _close_job(job)
+    return RunResult(cmd, returncode, "".join(stdout_lines), "".join(stderr_lines), time.time() - start, stopped)
+
+
+def _wait(proc: subprocess.Popen, timeout: float, stop_seen: Optional[threading.Event]) -> tuple[Optional[int], bool]:
+    """(exit code, False) when proc ends; (None, True) when it was killed after
+    stop_seen was set; (None, False) when it was killed at the timeout."""
+    deadline = time.time() + timeout
+    while True:
+        step = deadline - time.time() if stop_seen is None else min(0.05, deadline - time.time())
+        try:
+            return proc.wait(timeout=max(0.0, step)), False
+        except subprocess.TimeoutExpired:
+            pass
+        if stop_seen is not None and stop_seen.is_set():
+            try:
+                return proc.wait(timeout=STOP_GRACE), False
+            except subprocess.TimeoutExpired:
+                _kill_tree(proc)
+                return None, True
+        if time.time() >= deadline:
+            _kill_tree(proc)
+            return None, False
+
+
+def run_godot(
+    project: Project,
+    engine_args: list[str],
+    timeout: float,
+    on_stdout: Optional[Callable[[str], None]] = None,
+    on_stderr: Optional[Callable[[str], None]] = None,
+    stop_when: Optional[Callable[[str], bool]] = None,
+) -> RunResult:
+    """Runs the project's Godot engine with engine_args from the project root, watched."""
+    return run_watched([resolve_godot(project), *engine_args], timeout, project.root, on_stdout, on_stderr, stop_when)
+
+
+def is_script_error(line: str) -> bool:
+    """True for an output line that marks a script error (SCRIPT_ERROR_MARKERS)."""
+    return any(marker in line for marker in SCRIPT_ERROR_MARKERS)
+
+
+def find_script_errors(output: str) -> list[str]:
+    """Output lines that mark a script error, each followed by its location line."""
+    lines = output.splitlines()
+    found: list[str] = []
+    for index, line in enumerate(lines):
+        if is_script_error(line):
+            found.append(line.strip())
+            if index + 1 < len(lines) and lines[index + 1].strip().startswith("at:"):
+                found.append("  " + lines[index + 1].strip())
+    return found
+
+
+# --- Editor import: new assets and the class cache ---------------------------
+
+_CLASS_NAME = re.compile(r"^class_name\s+(\w+)", re.M)
+_EXTENDS = re.compile(r"^extends\s+(\w+)\s*$", re.M)
+_CACHE_ENTRY = re.compile(r'"base": &"(\w*)",\s*"class": &"(\w+)",.*?"path": "res://([^"]+)"', re.S)
+
+
+def project_files(root: Path, suffixes: tuple[str, ...]) -> list[Path]:
+    """Every file with one of suffixes that Godot sees: skips .godot, .git,
+    .worktrees and any folder holding a .gdignore."""
+    found: list[Path] = []
+    for directory, subdirs, files in os.walk(root):
+        here = Path(directory)
+        if (here / ".gdignore").exists():
+            subdirs[:] = []
+            continue
+        subdirs[:] = [d for d in subdirs if d not in (".godot", ".worktrees", ".git")]
+        found.extend(here / f for f in files if f.lower().endswith(suffixes))
+    return found
+
+
+def imported_scripts(root: Path) -> list[Path]:
+    """Every .gd file Godot imports."""
+    return project_files(root, (".gd",))
+
+
+def unimported_assets(root: Path) -> list[str]:
+    """Assets Godot has not imported yet (no <file>.import beside them), as
+    project-relative paths: a model, texture or sound added outside the editor.
+    A game run cannot load them until an editor import (editor_import())."""
+    return sorted(asset.relative_to(root).as_posix() for asset in project_files(root, IMPORTED_SUFFIXES)
+                  if not asset.with_name(asset.name + ".import").exists())
+
+
+def stale_class_cache(root: Path) -> list[str]:
+    """Global classes where Godot's class cache disagrees with the scripts: a
+    class_name that is missing, moved, has another base, or no longer exists.
+
+    A stale cache makes every script using the class fail to parse ("Could not
+    find type ..."), and only an editor import rebuilds it (editor_import()).
+    """
+    cache = root / ".godot" / "global_script_class_cache.cfg"
+    text = cache.read_text(encoding="utf8") if cache.exists() else ""
+    cached = {cls: (path, base) for base, cls, path in _CACHE_ENTRY.findall(text)}
+    declared: dict[str, tuple[str, str]] = {}
+    for script in imported_scripts(root):
+        source = script.read_text(encoding="utf8", errors="replace")
+        name = _CLASS_NAME.search(source)
+        if name is None:
+            continue
+        base = _EXTENDS.search(source)
+        declared[name.group(1)] = (script.relative_to(root).as_posix(), base.group(1) if base else "")
+    stale = [cls for cls in cached if cls not in declared]
+    for cls, (path, base) in declared.items():
+        if cls not in cached or cached[cls][0] != path or (base and cached[cls][1] != base):
+            stale.append(cls)
+    return sorted(stale)
+
+
+def editor_import(project: Project, timeout: float = EDITOR_IMPORT_TIMEOUT) -> RunResult:
+    """Runs a headless editor import: imports new assets, refreshes Godot's file
+    and UID caches (resources moved outside the editor) and rebuilds the class
+    cache."""
+    return run_godot(project, ["--headless", "--path", ".", "--editor", "--quit"], timeout)
+
+
+def _shown(names: list[str]) -> str:
+    return ", ".join(names[:8]) + (", ..." if len(names) > 8 else "")
+
+
+def import_problems(project: Project) -> list[str]:
+    """What an editor import would fix: stale classes and unimported assets."""
+    problems: list[str] = []
+    stale = stale_class_cache(project.root)
+    if stale:
+        problems.append(f"class cache out of date for {_shown(stale)}")
+    assets = unimported_assets(project.root)
+    if assets:
+        problems.append(f"not imported yet: {_shown(assets)}")
+    return problems
+
+
+def ensure_imported(project: Project, allowed: bool = True) -> bool:
+    """Runs an editor import when the class cache is stale (a class_name added,
+    renamed or re-based) or an asset has not been imported yet (added outside
+    the editor). Returns False, with the reason printed, when the import fails
+    or leaves either problem behind.
+
+    Does nothing when not allowed (--no-import) or when godot_kit.toml sets
+    [engine] auto_import = false: the run then uses the project as it is, and
+    a project the editor never scanned stays unscanned (no .godot folder)."""
+    if not allowed or not project.config["engine"]["auto_import"]:
+        return True
+    problems = import_problems(project)
+    if not problems:
+        return True
+    print(f"[import] {'; '.join(problems)}: running a headless editor import ...", flush=True)
+    result = editor_import(project)
+    remaining = import_problems(project)
+    if result.timed_out or remaining:
+        reason = "timed out" if result.timed_out else "; ".join(remaining)
+        print(f"[import] failed ({reason}).", flush=True)
+        return False
+    print(f"[import] done in {result.elapsed:.1f}s.", flush=True)
+    return True
+
+
+# --- Leftover processes ------------------------------------------------------
+
+@dataclass
+class GodotProcess:
+    """A running headless Godot process."""
+
+    pid: int
+    parent_pid: int
+    command_line: str
+    # A Windows process, native or seen from WSL through interop.
+    windows: bool
+
+
+def headless_godot_processes(needle: str = "") -> list[GodotProcess]:
+    """Running Godot processes whose command line holds --headless (an open
+    editor has none) and needle, when given. The needle is plain text, matched
+    with / and \\ alike and, for Windows processes, ignoring case.
+
+    The kit runs Godot with `--path .`, so a project's path is not on its
+    command line: a needle matches the script or scene path, or an argument
+    forwarded after `--` (tag runs that way to find them again)."""
+    found = _posix_godot_processes() + _windows_godot_processes()
+    return [p for p in found if "--headless" in p.command_line and _holds(p, needle)]
+
+
+def kill_godot_processes(processes: list[GodotProcess]) -> None:
+    """Kills the given processes. Failures are swallowed: what survives shows
+    up in the next headless_godot_processes()."""
+    posix = [str(p.pid) for p in processes if not p.windows]
+    windows = [str(p.pid) for p in processes if p.windows]
+    try:
+        if posix:
+            subprocess.run(["kill", "-9", *posix], shell=False, capture_output=True, timeout=10)
+        powershell = _powershell()
+        if windows and powershell is not None:
+            subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command",
+                            f"Stop-Process -Id {','.join(windows)} -Force -ErrorAction SilentlyContinue"],
+                           shell=False, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def count_headless_godot(needle: str = "") -> int:
+    """Counts running headless Godot processes (optionally whose command line contains needle)."""
+    return len(headless_godot_processes(needle))
+
+
+def reap_stale_headless_godot(needle: str = "") -> int:
+    """Kills headless Godot processes left behind by earlier runs; returns how many.
+
+    Only processes whose command line contains --headless (and needle, when
+    given) are touched, so an open editor is left alone. Without a needle it
+    would also kill other sessions' live runs: always give one. Failures are
+    swallowed: this is hygiene, never part of a verdict.
+    """
+    processes = headless_godot_processes(needle)
+    kill_godot_processes(processes)
+    return len(processes)
+
+
+# --- Internals ---------------------------------------------------------------
+
+def _base_binary() -> str:
+    """GODOT_BIN (a path or a command on PATH), else `godot` on PATH; either
+    way a shim or a *_console.exe wrapper is replaced by the engine it starts."""
+    override = os.environ.get("GODOT_BIN", "").strip().strip('"')
+    if override:
+        binary = override if Path(override).is_file() else (shutil.which(override) or "")
+        if not binary:
+            raise EngineError(f"GODOT_BIN={override} is neither a file nor a command on PATH.")
+    else:
+        binary = shutil.which("godot") or ""
+        if not binary:
+            raise EngineError("Godot not found: put `godot` on PATH or set GODOT_BIN to the engine executable.")
+    if Path(binary).suffix.lower() in (".cmd", ".bat"):
+        match = re.search(r'"([^"]+\.exe)"', Path(binary).read_text(errors="replace"))
+        if not match:
+            raise EngineError(f"Cannot unwrap the Godot shim {binary}. Set GODOT_BIN to the engine executable.")
+        binary = match.group(1)
+    return _plain_executable(binary)
+
+
+def _plain_executable(binary: str) -> str:
+    """The engine itself instead of a Windows *_console.exe wrapper, when it sits next to it."""
+    path = Path(binary)
+    if path.stem.lower().endswith("_console"):
+        plain = path.with_name(path.stem[: -len("_console")] + path.suffix)
+        if plain.is_file():
+            return str(plain)
+    return binary
+
+
+def _pinned_binary(binary: str, pinned: str) -> str:
+    reported = engine_version(binary)
+    if version_matches(reported, pinned):
+        return binary
+    folder = Path(binary).parent
+    candidates = [p for p in folder.glob(f"Godot_v{pinned}-stable*") if p.is_file() and p.suffix.lower() not in (".zip", ".txt")]
+    # Plain executables first: killing a *_console.exe wrapper orphans the engine.
+    for candidate in sorted(candidates, key=lambda p: ("_console" in p.name, p.name)):
+        if version_matches(engine_version(str(candidate)), pinned):
+            print(f"[engine] {binary} is {reported or 'unknown'}; using {candidate} for pinned {pinned}.", flush=True)
+            return str(candidate)
+    raise EngineError(
+        f"This project pins Godot {pinned} (godot_kit.toml [engine] version) but {binary} is "
+        f"{reported or 'an unknown version'}, and no Godot_v{pinned}-stable binary sits next to it. "
+        "Set GODOT_BIN to the pinned engine."
+    )
+
+
+def _numeric_parts(version: str) -> list[int]:
+    parts: list[int] = []
+    for piece in version.strip().split("."):
+        if not piece.isdigit():
+            break
+        parts.append(int(piece))
+    return parts
+
+
+def _read_lines(pipe, sink: list[str], callback: Optional[Callable[[str], None]],
+                stop_when: Optional[Callable[[str], bool]], stop_seen: Optional[threading.Event]) -> None:
+    try:
+        for line in iter(pipe.readline, ""):
+            sink.append(line)
+            if stop_seen is not None and stop_when is not None and not stop_seen.is_set() and stop_when(line):
+                stop_seen.set()
+            if callback is not None:
+                try:
+                    callback(line)
+                except (OSError, ValueError):
+                    # The caller's stream is gone (a killed caller) or cannot
+                    # take the text: stop echoing, never stop draining, or the
+                    # engine blocks on a full pipe and the run ends as a timeout.
+                    callback = None
+    except (OSError, ValueError):
+        pass  # pipe closed under us after a kill
+    finally:
+        try:
+            pipe.close()
+        except OSError:
+            pass
+
+
+# --- Binding a run to the kit process ----------------------------------------
+#
+# The watchdog only runs while the kit does. A kit killed from outside (a
+# caller's own timeout, a killed test runner) must take the engine with it, or
+# the engine idles at full speed for hours. Windows: the child starts
+# suspended, joins a job object that kills everything in it when its last
+# handle closes (the kit's, closed by Windows however the kit dies), then
+# resumes; descendants join the job too. Linux: the child gets SIGKILL when the
+# kit dies (PR_SET_PDEATHSIG); that covers the child the kit started, not
+# processes it starts in turn. macOS and engines run through WSL interop are
+# not covered: there the engine outlives a killed kit.
+
+_CREATE_SUSPENDED = 0x00000004
+_JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+_JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
+_PROCESS_SET_QUOTA = 0x0100
+_PROCESS_TERMINATE = 0x0001
+_PROCESS_SUSPEND_RESUME = 0x0800
+_PR_SET_PDEATHSIG = 1
+
+
+class _BasicLimits(ctypes.Structure):
+    _fields_ = [
+        ("PerProcessUserTimeLimit", ctypes.c_int64),
+        ("PerJobUserTimeLimit", ctypes.c_int64),
+        ("LimitFlags", ctypes.c_uint32),
+        ("MinimumWorkingSetSize", ctypes.c_size_t),
+        ("MaximumWorkingSetSize", ctypes.c_size_t),
+        ("ActiveProcessLimit", ctypes.c_uint32),
+        ("Affinity", ctypes.c_size_t),
+        ("PriorityClass", ctypes.c_uint32),
+        ("SchedulingClass", ctypes.c_uint32),
+    ]
+
+
+class _ExtendedLimits(ctypes.Structure):
+    _fields_ = [
+        ("BasicLimitInformation", _BasicLimits),
+        ("IoInfo", ctypes.c_uint64 * 6),
+        ("ProcessMemoryLimit", ctypes.c_size_t),
+        ("JobMemoryLimit", ctypes.c_size_t),
+        ("PeakProcessMemoryUsed", ctypes.c_size_t),
+        ("PeakJobMemoryUsed", ctypes.c_size_t),
+    ]
+
+
+_win_api_cache: list = []
+
+
+def _win_api():
+    """kernel32 and ntdll with the signatures the binding uses (Windows only)."""
+    if not _win_api_cache:
+        handle, boolean, dword = ctypes.c_void_p, ctypes.c_int, ctypes.c_uint32
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+        for name, restype, argtypes in (
+            ("OpenProcess", handle, [dword, boolean, dword]),
+            ("CreateJobObjectW", handle, [ctypes.c_void_p, ctypes.c_wchar_p]),
+            ("SetInformationJobObject", boolean, [handle, ctypes.c_int, ctypes.c_void_p, dword]),
+            ("AssignProcessToJobObject", boolean, [handle, handle]),
+            ("CloseHandle", boolean, [handle]),
+            ("WaitForSingleObject", dword, [handle, dword]),
+            ("GetCurrentProcess", handle, []),
+            ("GetProcessTimes", boolean, [handle, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]),
+        ):
+            function = getattr(kernel32, name)
+            function.restype, function.argtypes = restype, argtypes
+        ntdll = ctypes.WinDLL("ntdll")  # type: ignore[attr-defined]
+        ntdll.NtResumeProcess.restype, ntdll.NtResumeProcess.argtypes = ctypes.c_long, [handle]
+        _win_api_cache.extend((kernel32, ntdll))
+    return _win_api_cache[0], _win_api_cache[1]
+
+
+def _start_bound(cmd: list[str], cwd: Path) -> tuple[subprocess.Popen, Optional[int]]:
+    """Starts cmd with piped output, bound to the kit process; returns it and,
+    on Windows, its job handle (close it with _close_job())."""
+    kwargs: dict = {}
+    if os.name == "nt":
+        kwargs["creationflags"] = _CREATE_SUSPENDED
+    elif os.name == "posix":
+        kwargs["start_new_session"] = True  # its own group, killed as one
+        if sys.platform.startswith("linux"):
+            kwargs["preexec_fn"] = _die_with_parent()
+    try:
+        proc = subprocess.Popen(cmd, cwd=str(cwd), shell=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, encoding="utf-8", errors="replace", **kwargs)
+    except OSError as error:
+        raise EngineError(f"Cannot start {cmd[0]}: {error}") from error
+    return proc, (_join_job_and_resume(proc) if os.name == "nt" else None)
+
+
+def _join_job_and_resume(proc: subprocess.Popen) -> Optional[int]:
+    """Puts the suspended child in a new kill-on-close job, then resumes it.
+    Returns the job handle, or None (with a warning) when Windows refused."""
+    kernel32, ntdll = _win_api()
+    job = _kill_on_close_job(kernel32, proc.pid)
+    access = _PROCESS_SUSPEND_RESUME | _PROCESS_TERMINATE
+    process = kernel32.OpenProcess(access, False, proc.pid)
+    resumed = bool(process) and ntdll.NtResumeProcess(process) == 0
+    if process:
+        kernel32.CloseHandle(process)
+    if not resumed:
+        proc.kill()  # never leave a suspended engine behind
+        proc.wait(timeout=10)
+        _close_job(job)
+        raise EngineError(f"Could not resume {proc.args[0]} after starting it suspended (Windows error {ctypes.get_last_error()}).")
+    return job
+
+
+def _kill_on_close_job(kernel32, pid: int) -> Optional[int]:
+    job = kernel32.CreateJobObjectW(None, None)  # no security attributes: the handle is never inherited
+    process = kernel32.OpenProcess(_PROCESS_SET_QUOTA | _PROCESS_TERMINATE, False, pid)
+    limits = _ExtendedLimits()
+    limits.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    bound = (bool(job) and bool(process)
+             and kernel32.SetInformationJobObject(job, _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+                                                  ctypes.byref(limits), ctypes.sizeof(limits))
+             and kernel32.AssignProcessToJobObject(job, process))
+    error = ctypes.get_last_error()
+    if process:
+        kernel32.CloseHandle(process)
+    if bound:
+        return job
+    if job:
+        kernel32.CloseHandle(job)
+    print(f"[watchdog] WARNING: could not bind process {pid} to the kit (Windows error {error}): "
+          "it would outlive a kit killed from outside.", file=sys.stderr, flush=True)
+    return None
+
+
+def _close_job(job: Optional[int]) -> None:
+    if job:
+        _win_api()[0].CloseHandle(job)
+
+
+def _die_with_parent() -> Optional[Callable[[], None]]:
+    """A preexec_fn that makes the Linux child die with the kit, or None."""
+    try:
+        prctl = ctypes.CDLL(None, use_errno=True).prctl  # resolved here, before the fork
+        prctl.restype, prctl.argtypes = ctypes.c_int, [ctypes.c_int, ctypes.c_ulong]
+    except (OSError, AttributeError):
+        return None
+    kit_pid = os.getpid()
+
+    def bind() -> None:
+        # The signal follows the thread that started the child: run_watched()
+        # is called from the kit's main thread.
+        prctl(_PR_SET_PDEATHSIG, signal.SIGKILL)
+        if os.getppid() != kit_pid:  # the kit died before prctl took effect
+            os._exit(1)
+
+    return bind
+
+
+# --- Following the caller ----------------------------------------------------
+#
+# The binding above ends the engine when the kit dies. A caller killed while
+# the kit lives (a test binary killed at its own timeout) leaves the kit, and
+# so the engine, running until the kit's watchdog fires. follow_parent() makes
+# the kit end its runs and exit as soon as the process that started it is gone.
+
+_SYNCHRONIZE = 0x00100000
+_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+_WAIT_TIMEOUT = 0x102
+_INFINITE = 0xFFFFFFFF
+# How often a POSIX kit checks that its parent still exists.
+_PARENT_POLL = 0.25
+# Exit code of a kit whose parent is gone (nobody is left to read it).
+PARENT_GONE = 1
+
+# The runs in progress, by pid: what follow_parent() ends before exiting.
+_active_runs: dict[int, tuple[subprocess.Popen, Optional[int]]] = {}
+_active_lock = threading.Lock()
+
+
+def follow_parent() -> None:
+    """From now on, when the process that started the kit is gone, kill every
+    run in progress and exit (PARENT_GONE). Windows waits on the parent's
+    handle; Linux and macOS check the parent pid four times a second. Behind a
+    Python launcher (py.exe, a venv's python.exe) the parent is the launcher."""
+    parent = os.getppid()
+    handle = _open_parent(parent) if os.name == "nt" else None
+    if os.name == "nt" and handle is None:
+        _abandon_runs(f"the parent process {parent} is already gone")
+
+    def watch() -> None:
+        if handle is not None:
+            _win_api()[0].WaitForSingleObject(handle, _INFINITE)
+        else:
+            while os.getppid() == parent:
+                time.sleep(_PARENT_POLL)
+        _abandon_runs(f"the parent process {parent} is gone")
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
+def process_alive(pid: int) -> bool:
+    """True while the process pid runs (Windows: on this machine, not through WSL)."""
+    if os.name == "nt":
+        kernel32 = _win_api()[0]
+        handle = kernel32.OpenProcess(_SYNCHRONIZE, False, pid)
+        if not handle:
+            return False
+        try:
+            return kernel32.WaitForSingleObject(handle, 0) == _WAIT_TIMEOUT
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _open_parent(pid: int) -> Optional[int]:
+    """A handle to wait on the kit's parent, or None when that process is gone
+    (or its pid now names a process started after the kit)."""
+    kernel32 = _win_api()[0]
+    handle = kernel32.OpenProcess(_SYNCHRONIZE | _PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return None
+    if _created_at(kernel32, handle) > _created_at(kernel32, kernel32.GetCurrentProcess()):
+        kernel32.CloseHandle(handle)
+        return None
+    return handle
+
+
+def _created_at(kernel32, handle: int) -> int:
+    created, exited, kernel, user = (ctypes.c_uint64() for _ in range(4))
+    kernel32.GetProcessTimes(handle, ctypes.byref(created), ctypes.byref(exited), ctypes.byref(kernel), ctypes.byref(user))
+    return created.value
+
+
+def _abandon_runs(reason: str) -> None:
+    """Kills every run in progress and exits the kit at once."""
+    with _active_lock:
+        runs = list(_active_runs.values())
+        _active_runs.clear()
+    for proc, job in runs:
+        if job:
+            _close_job(job)
+        else:
+            _kill_tree(proc)
+    try:
+        print(f"[watchdog] {reason}: ended {len(runs)} run(s) and exiting.", file=sys.stderr, flush=True)
+    except (OSError, ValueError):
+        pass  # the caller's stream went with it
+    os._exit(PARENT_GONE)
+
+
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """Kills proc and everything it started."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], shell=False, capture_output=True, timeout=20)
+    else:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    try:
+        proc.kill()
+        proc.wait(timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def _holds(process: GodotProcess, needle: str) -> bool:
+    if not needle:
+        return True
+    line, wanted = process.command_line.replace("\\", "/"), needle.replace("\\", "/")
+    if process.windows:
+        line, wanted = line.casefold(), wanted.casefold()
+    return wanted in line
+
+
+def _posix_godot_processes() -> list[GodotProcess]:
+    """Godot processes of this Linux or macOS machine (not Windows ones seen
+    through WSL interop: _windows_godot_processes() lists those)."""
+    if os.name != "posix":
+        return []
+    try:
+        listing = subprocess.run(["ps", "-eo", "pid=,ppid=,args="], shell=False, capture_output=True,
+                                 text=True, errors="replace", timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    found: list[GodotProcess] = []
+    for row in listing.stdout.splitlines():
+        parts = row.split(None, 2)
+        if len(parts) < 3 or not parts[0].isdigit() or not parts[1].isdigit():
+            continue
+        pid, parent, command_line = int(parts[0]), int(parts[1]), parts[2]
+        if pid != os.getpid() and "godot" in Path(command_line.split()[0]).name.lower():
+            found.append(GodotProcess(pid, parent, command_line, windows=False))
+    return found
+
+
+def _windows_godot_processes() -> list[GodotProcess]:
+    """Godot processes of Windows, native or through WSL interop."""
+    powershell = _powershell()
+    if powershell is None:
+        return []
+    script = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+              "Get-CimInstance Win32_Process -Filter 'Name LIKE ''godot%''' | "
+              "ForEach-Object { ($_.ProcessId, $_.ParentProcessId, $_.CommandLine) -join [char]9 }")
+    try:
+        listing = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", script],
+                                 shell=False, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    found: list[GodotProcess] = []
+    for row in listing.stdout.decode("utf-8", errors="replace").splitlines():
+        parts = row.split("\t", 2)
+        if len(parts) == 3 and parts[0].isdigit() and parts[1].isdigit():
+            found.append(GodotProcess(int(parts[0]), int(parts[1]), parts[2], windows=True))
+    return found
+
+
+def _powershell() -> Optional[str]:
+    return shutil.which("powershell.exe") or shutil.which("powershell")
