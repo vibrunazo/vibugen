@@ -1,6 +1,12 @@
 // Copied verbatim from IKEMEN GO v1.0.0, src/input.go and src/common.go, at the lines named before each part, under
 // IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, beside this file): the input buffer and the command matcher, and
 // what compiles a command definition. The runtime ports the matcher; the oracle links these as they are.
+//
+// This module is go 1.24, where a range loop's variable is new in each iteration; IKEMEN GO v1.0.0's go.mod is go
+// 1.20, where one variable serves them all. `go build -gcflags=-d=loopvar=2 .` lists one loop here whose semantics
+// that changes: input.go's `for _, part := range keyParts` (input.go 2067). Its closures (getChar, nextChar,
+// parseChargeTime) read and write part only in the iteration that made them; nothing keeps them, runs them later or
+// takes part's address. So the two semantics give the same results there (read).
 
 package main
 
