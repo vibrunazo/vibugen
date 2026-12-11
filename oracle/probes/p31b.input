@@ -1,0 +1,7 @@
+# Probe 31 (p31-calibration.md), run B: run A with x held by both players throughout, which makes them invisible
+# (vggold's state -2): what is drawn besides the players.
+seed 12345
+pmtime 0
+frames 300
+0-299 p1 x
+0-299 p2 x

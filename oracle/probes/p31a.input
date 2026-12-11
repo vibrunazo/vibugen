@@ -1,0 +1,5 @@
+# Probe 31 (p31-calibration.md), run A: vggold with nothing pressed; the round starts on tick 140, and P1 then walks
+# forward one unit a tick.
+seed 12345
+pmtime 0
+frames 300

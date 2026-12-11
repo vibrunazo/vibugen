@@ -22,6 +22,10 @@
 # pin hash then includes its SHA-256.
 # VG_STATES, when set (even to nothing), replaces the pinned [Common] States list for this run (probes 6 and 9);
 # the pin hash then includes it.
+# VG_SHOT, when set to ticks (i,j,...), adds the screenshot hook (driver/shot.lua) to this run's copy of the
+# configuration: IKEMEN GO saves the frame after each of those ticks, copied to the out folder as
+# <name>-shot-<tick>.png. The pin hash then includes VG_SHOT and the hook's SHA-256. The hook reads nothing of the
+# match and calls only screenshot() (oracle/probes/p31-calibration.md checks that the trace's lines are the same).
 # VG_SOUND, when set, runs with sound on (no -nosound), for the freqmul audio test (probe 21) with the headless build's
 # -vgaudio. Without it IKEMEN GO's -nosound is given: main.lua sets the master volume to 0 and Char.playSound returns
 # before a character's sound reaches the mixer (the headless observer still sees each PlaySnd: its hook comes first).
@@ -50,12 +54,24 @@ cp "$HERE/config/stage/oracle.def" "$RUN/stages/vibugen-oracle.def"
 if [ -n "${VG_STATES+set}" ]; then
   sed -i "s#^States = .*#States = $VG_STATES#" "$RUN/vibugen/config.ini"
 fi
+SHOT=""
+SHOTFLAGS=()
+rm -f "$RUN"/*[0-9][0-9][0-9].png
+if [ -n "${VG_SHOT:-}" ]; then
+  cp "$HERE/driver/shot.lua" "$RUN/vibugen/"
+  sed -i "s#^dofile('vibugen/trace.lua')#dofile('vibugen/trace.lua')\ndofile('vibugen/shot.lua')#" "$RUN/vibugen/entry.lua"
+  sed -i "s#^Lua1 = vgTrace()#Lua1 = vgTrace()\nLua2 = vgShot()#" "$RUN/vibugen/config.ini"
+  grep -q "^dofile('vibugen/shot.lua')" "$RUN/vibugen/entry.lua" && grep -q '^Lua2 = vgShot()' "$RUN/vibugen/config.ini" \
+    || { echo "the screenshot hook could not be added" >&2; exit 1; }
+  SHOT="shot $VG_SHOT $(sha256sum "$HERE/driver/shot.lua" | cut -c1-64)"
+  SHOTFLAGS=(-vgshot "$VG_SHOT")
+fi
 ENGINE=./Ikemen_GO.exe
 if [ -n "${VG_ENGINE:-}" ]; then
   cp "$VG_ENGINE" "$RUN/vg-engine.exe"
   ENGINE=./vg-engine.exe
 fi
-PIN="$( { echo "states ${VG_STATES-stock}"; echo "engine $(sha256sum "$RUN/$ENGINE" | cut -c1-64)"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
+PIN="$( { echo "states ${VG_STATES-stock}"; [ -z "$SHOT" ] || echo "$SHOT"; echo "engine $(sha256sum "$RUN/$ENGINE" | cut -c1-64)"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
   cd "$REPO" && find chars/bola-v1.1 ${VG_CHARS:-} -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-16 )"
 
 # the replay tool reports the seed it wrote: the trace's header carries it (-vgseed)
@@ -71,9 +87,16 @@ NOSOUND=-nosound
 [ -n "${VG_SOUND:-}" ] && NOSOUND=
 timeout 120 "$ENGINE" -config vibugen/config.ini -windowed $NOSOUND -nojoy \
   -p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -p1.color 1 -p2.color 2 -s stages/vibugen-oracle.def \
-  -vgreplay "vibugen/$NAME.replay" -vgtrace "vibugen/$NAME.trace" -vgpin "$PIN" -vgseed "$SEED" "$@" > "$OUT/$NAME.stdout" 2> "$OUT/$NAME.stderr"
+  -vgreplay "vibugen/$NAME.replay" -vgtrace "vibugen/$NAME.trace" -vgpin "$PIN" -vgseed "$SEED" "${SHOTFLAGS[@]}" "$@" \
+  > "$OUT/$NAME.stdout" 2> "$OUT/$NAME.stderr"
 code=$?
 [ "$code" = 124 ] && echo "IKEMEN GO did not exit within 120 s and was stopped" >&2
 set -e
 cp "vibugen/$NAME.trace" "$OUT/" 2>/dev/null || echo "no trace written" >&2
+if [ -n "$SHOT" ]; then
+  shots=( $(ls ./*[0-9][0-9][0-9].png 2>/dev/null | sort) )
+  ticks=( $(echo "$VG_SHOT" | tr ',' '\n' | sort -n) )
+  [ "${#shots[@]}" = "${#ticks[@]}" ] || echo "screenshots: ${#shots[@]} for ${#ticks[@]} ticks" >&2
+  for k in "${!shots[@]}"; do cp "${shots[$k]}" "$OUT/$NAME-shot-${ticks[$k]}.png"; done
+fi
 echo "IKEMEN GO exited with $code; $(grep -vc '^#' "$OUT/$NAME.trace" 2>/dev/null || echo 0) trace lines in $OUT/$NAME.trace"

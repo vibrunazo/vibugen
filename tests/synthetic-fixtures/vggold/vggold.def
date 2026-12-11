@@ -1,0 +1,19 @@
+; A synthetic fixture character for the golden image (Milestone 1a step 6; its calibration, probe 31:
+; oracle/probes/p31-calibration.md), written for vibugen. The clean-room art of compiler/fixtures, drawn by IKEMEN GO:
+; the standing body, sprite 0,0, in palette 1,1 for P1 and 1,2 for P2. In the fixture state P1 walks forward one unit
+; a tick and P2 stands. The fight screen's bars are off (AssertSpecial nobardisplay), and a player held x is invisible
+; (AssertSpecial invisible), for the shot that shows what is drawn besides the players. stage.def is its own stage:
+; no elements, a fill colour.
+[Info]
+name = "vggold"
+displayname = "vggold"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vggold.cmd
+cns = vggold.cns
+st = vggold.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vggold.air
