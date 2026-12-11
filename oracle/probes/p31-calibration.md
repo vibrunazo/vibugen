@@ -76,6 +76,48 @@ The comparison will report the count of pixels by size of difference, not only p
 Blending, palette effects, true-colour sprites, Bola (SFF v1 with .act palettes), a scaled or rotated sprite: the
 golden image's own steps.
 
-## Result
+## Result (run 2026-12-11, stock IKEMEN GO v1.0.0, pin `3969eb41232a069d` without the hook)
 
-Not run yet.
+**Three expectations were wrong, and one of them found a bug in the fixtures' art.** In order:
+
+1. **Held.** Run A's 900 `T` and `E` lines equal run A0's (no `V` lines in these runs).
+2. **Held.** Every shot is 1280x720, every pixel's alpha 255.
+3. **Wrong.** The fill does not reach the edges: the fight area is 960x720 in the middle, columns 160 to 1119, filled
+   with the stage's colour, and columns 0 to 159 and 1120 to 1279 are black (0, 0, 0) in every shot from tick 145
+   on. `KeepAspect = 1` draws the 4:3 fight area between black bars. The bars are the engine's clear, not anything
+   of the release's.
+4. **Measured.** Run B's shots, the players invisible:
+   - tick 0, all black (the fade);
+   - tick 30, the fill dimmed to (62, 93, 124) (the fade still on);
+   - tick 100, white text (the round's announcement);
+   - ticks 139 to 144, orange text ("Fight!"; 57,169, 34,939 and 20,250 other pixels on 142, 143 and 144);
+   - from tick 145 (149, 150, 151, 152 and 180 also taken), the fill and the two black bars only, every pixel.
+
+   `nobardisplay` left no bar, timer or name on any shot. So a golden shot asked for on tick 145 or later holds only
+   what vggold draws, its stage's fill and the bars. Asked on consecutive ticks, IKEMEN GO lost three of eight shots
+   (142 to 149); shots three ticks apart lost none, and `oracle/run.sh` now fails a run that loses one, since files
+   pair with ticks only in order.
+5. **Held.** Scale 3: the body is 72x192, and every 3x3 cell holds one colour.
+6. **Held.** P2's box is 814 to 886 across and 411 to 603 down, 640 + 3 x 70 - 36; P1's matches its x the same way.
+7. **Wrong.** A shot asked for on tick t shows tick t - 1, not t + 1. P1's left edge is where tick t - 1 puts it on the
+   shots of ticks 141, 150, 151, 152 and 180; tick t would put it 3 pixels further, and t + 1 6. The golden image of
+   tick N is the shot asked for on tick N + 1.
+8. **Wrong, then held.** First, both players came out in palette 1,2's colours, whatever `-p1.color` and `-p2.color`
+   said (also run swapped, and with both 1). IKEMEN GO's own decode of `clean.sff` gave both palettes 1,2's colours:
+   `compiler/fixtures/art.go` built each palette from a slice of its range variable, which under `go 1.20` is one
+   variable for every iteration, so every fixture's `clean.sff` has held palette 1,2 twice since its art was made.
+   Fixed: each palette is now its own row of `artColors`; every fixture's `clean.sff` is rewritten. `TestArtPalettes`
+   checks each palette against the table itself, and fails on the old loop (`TestCommittedArt` and cns's
+   `TestFixtureWriter` compare `Art` with itself and could not see it). No stored trace uses these fixtures, and a
+   trace does not see colours. Run again: P1's pixels are palette 1,1's colours exactly, P2's palette 1,2's, and no
+   other colour.
+9. **Held.** From tick 145 on, run A differs from run B only inside the two players' boxes.
+10. **Held.** The Godot capture is 1280x720: 0 of the pattern's 72 pixels differ, 0 of the other 921,528. The kit's
+    capture hides UI nodes by default (`--hide-ui`), so a capture scene draws with Node2D nodes or passes
+    `--show-ui`.
+
+**What the golden image takes from this.** The comparison covers the fight area, columns 160 to 1119, at scale 3. A
+player's sprite is drawn with its axis at 640 + 3x across (x relative to the camera, from the trace) and 600 + 3y down.
+The golden image of tick N is the shot asked for on tick N + 1, for N from 144 on, with shots at least three ticks
+apart. The tolerance predicted above stands unchanged: IKEMEN GO's pixels are exact palette colours in 3x3 cells,
+and the Godot capture returns exact colours.

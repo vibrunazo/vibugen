@@ -26,6 +26,6 @@ window/stretch/mode="disabled"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 PROJ
-python "$(win "$REPO/runtimes/godot/addons/godot_kit/kit.py")" capture scene harness/calibrate.tscn \
+python "$(win "$WORK/addons/godot_kit/kit.py")" capture scene harness/calibrate.tscn \
   --project "$(win "$WORK")" --scene-camera --at 0.1 --full-res --output "$(win "$(dirname "$WORK")/godot.png")"
 python "$REPO/oracle/probes/p31-check.py" godot "$(dirname "$WORK")/godot.png"

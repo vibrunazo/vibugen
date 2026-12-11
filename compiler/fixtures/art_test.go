@@ -52,3 +52,23 @@ func TestCommittedArt(t *testing.T) {
 	}
 	t.Logf("%d art files checked in %d folders", checked, len(dirs))
 }
+
+// TestArtPalettes: each palette Art gives holds its own row of artColors, checked against the table itself and not
+// against another output of Art (TestCommittedArt and cns's TestFixtureWriter compare Art with itself, and could not
+// see two palettes made equal).
+func TestArtPalettes(t *testing.T) {
+	pals, _, _ := Art()
+	if len(pals) != len(artColors) {
+		t.Fatalf("%d palettes, %d rows of colours", len(pals), len(artColors))
+	}
+	for i, p := range pals {
+		for k, c := range p.Colors {
+			if c != artColors[i][k] {
+				t.Errorf("palette %d,%d entry %d: %v, its row says %v", p.Group, p.Number, k, c, artColors[i][k])
+			}
+		}
+	}
+	if body := pals[0].Colors[2]; body == pals[1].Colors[2] {
+		t.Errorf("palettes 1,1 and 1,2 share their body colour %v", body)
+	}
+}

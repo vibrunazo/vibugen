@@ -24,7 +24,7 @@
 # the pin hash then includes it.
 # VG_SHOT, when set to ticks (i,j,...), adds the screenshot hook (driver/shot.lua) to this run's copy of the
 # configuration: IKEMEN GO saves the frame after each of those ticks, copied to the out folder as
-# <name>-shot-<tick>.png. The pin hash then includes VG_SHOT and the hook's SHA-256. The hook reads nothing of the
+# <name>-shot-<tick>.png, and the run fails if any is lost. The pin hash then includes VG_SHOT and the hook's SHA-256. The hook reads nothing of the
 # match and calls only screenshot() (oracle/probes/p31-calibration.md checks that the trace's lines are the same).
 # VG_SOUND, when set, runs with sound on (no -nosound), for the freqmul audio test (probe 21) with the headless build's
 # -vgaudio. Without it IKEMEN GO's -nosound is given: main.lua sets the master volume to 0 and Char.playSound returns
@@ -96,7 +96,12 @@ cp "vibugen/$NAME.trace" "$OUT/" 2>/dev/null || echo "no trace written" >&2
 if [ -n "$SHOT" ]; then
   shots=( $(ls ./*[0-9][0-9][0-9].png 2>/dev/null | sort) )
   ticks=( $(echo "$VG_SHOT" | tr ',' '\n' | sort -n) )
-  [ "${#shots[@]}" = "${#ticks[@]}" ] || echo "screenshots: ${#shots[@]} for ${#ticks[@]} ticks" >&2
+  # the files are numbered in the order taken, so they pair with the sorted ticks only if none was lost: IKEMEN GO
+  # can lose a shot asked for on the frame after another (probe 31), so ticks are best a few apart
+  if [ "${#shots[@]}" != "${#ticks[@]}" ]; then
+    echo "screenshots: ${#shots[@]} for ${#ticks[@]} ticks, so which shows which is not known; none copied" >&2
+    exit 1
+  fi
   for k in "${!shots[@]}"; do cp "${shots[$k]}" "$OUT/$NAME-shot-${ticks[$k]}.png"; done
 fi
 echo "IKEMEN GO exited with $code; $(grep -vc '^#' "$OUT/$NAME.trace" 2>/dev/null || echo 0) trace lines in $OUT/$NAME.trace"

@@ -23,8 +23,10 @@ var artColors = [2][7][3]byte{
 // Art gives the shared palettes, sprites and sounds.
 func Art() ([]Palette, []Sprite, []Sound) {
 	var pals []Palette
-	for i, cs := range artColors {
-		pals = append(pals, Palette{Group: 1, Number: uint16(i + 1), Colors: cs[:]})
+	for i := range artColors {
+		// artColors[i], not a range variable's copy: under go 1.20 one variable serves every iteration, and every
+		// palette would hold the last one's colours (probe 31 found both palettes equal)
+		pals = append(pals, Palette{Group: 1, Number: uint16(i + 1), Colors: artColors[i][:]})
 	}
 	rect := func(w, h int, fill func(x, y int) byte) []byte {
 		p := make([]byte, w*h)
