@@ -78,7 +78,9 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    Ties go by lower entity id. The `runfirst` and `runlast` flags are then cleared. [read: char.go 13321-13375]
 2. **Commands are updated** for every character, players first and each player's helpers with it
    (`commandUpdate`). That includes characters held by a pause: a pause changes only the buffering. [read: char.go
-   13236] [run: probes 3 and 8, a press lands on its own tick inside a SuperPause, a hit shake and a hitpause]
+   13236] [run: probes 3 and 8, a press lands on its own tick inside a SuperPause, a hit shake and a hitpause; probe
+   30, the matcher's state after every tick, read by state -1 in the same tick, equals IKEMEN GO's own matcher's on
+   the replay's keys]
 3. **Every character prepares** (`actionPrepare`, char.go 11717):
    - whether it is held by a pause (`pauseBool`);
    - for players with control, the hard-coded keys: start guarding (120), jump (40), air jump (45), crouch (10),
@@ -142,7 +144,11 @@ them after the negative states of that tick, not before the tick. [read: data/co
 - **A tick uses the record of the frame it runs in.** With the trace's frame counter (`getFrameCount`), the record
   is the frame counter minus 2 under this pin: tick 0 runs in frame 2 with record 0. [run: probes 1 and 3]
 - **At game speed 1, record k is the input of tick k**, through SuperPauses, hit shakes and hitpauses.
-  [run: probes 1, 3 and 8]
+  [run: probes 1, 3 and 8; probe 30, every command case on its own tick]
+- **The command lists are updated with no key before tick 0.** A command on the release of a key never pressed
+  (`~a`) reads 1 on the first update after the round's reset; probe 30's does not on tick 0 [run]. So at least one
+  update comes between the reset and tick 0. Two, on frames 0 and 1, is what the frame counter suggests and what the
+  runtime replays (`TraceLib._replay_commands`) [read]: one, two or three give probe 30 the same trace.
 - **In the KO slowdown, a record read in a frame that runs no tick is lost**: commands update only in a tick (section
   3 step 2), and the next frame's record replaces it. [run: probe 3, run d] A replay writer must place inputs in the
   slowdown on frames that run a tick, using the trace's frame-to-tick map.

@@ -11,6 +11,7 @@
 #   the expression driver (oracle/exprs/build.sh), for TestExprsFourWay;
 #   a fresh headless run of probe 12 (VG_P12_TRACE), for TestOpsStoredTrace;
 #   probe 27's four stock runs (VG_ORACLE_RUN, VG_CONST_TRACES), for the cns package's oracle tests;
+#   a fresh headless run of probe 30, whose slice must equal the stored one and read the expected commands;
 # then runs the compiler's tests, the harness's oracle tests (VG_IKEMEN_SRC), the harness's four kinds of cases, the
 # load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, and the cut's
 # reproduction, and checks that the trace binary is still the one every pin names.
@@ -52,6 +53,15 @@ for r in "a vgconst/vgconst.def vgconst/vgconst-empty.def" "b vgconst/vgconst-em
     "$WORK/out27" -p1 "$2" -p2 "$3" -vgvars "$vars"
 done
 export VG_ORACLE_RUN="$WORK/run27" VG_CONST_TRACES="$WORK/out27"
+
+step "probe 30, headless: the stored slice and the expected commands"
+rm -rf "$WORK/run30" "$WORK/out30"
+VG_CHARS=tests/synthetic-fixtures/vgcmd VG_ENGINE=spikes/s2/headless/headless.exe \
+  bash oracle/run.sh "$REL" "$WORK/run30" oracle/probes/p30.input "$WORK/out30" \
+  -p1 vgcmd/vgcmd.def -p2 vgcmd/vgcmd.def -vgvars 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25
+python oracle/probes/p30-slice.py "$WORK/out30/p30.trace" "$WORK/out30/p30-tev.trace"
+cmp "$WORK/out30/p30-tev.trace" oracle/probes/traces/p30-tev.trace
+python oracle/probes/p30-check.py "$WORK/out30/p30-tev.trace" | tail -1
 
 step "the compiler's tests"
 ( cd compiler && go test -vet=off -count=1 ./... )

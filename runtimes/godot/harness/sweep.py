@@ -6,8 +6,8 @@ becomes pass, an if, elif or while condition becomes false, a bool field's defau
 changes, and a return's value changes as its function's type allows (a bool is negated, a number gets 1 added, an
 object becomes null, a bare return becomes pass). Each mutant runs against the checks that cover the runtime, cheapest
 first, and stops at the first that catches it:
-  trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms), probe 28 (TestNonFiniteProbe) and
-    probe 29 (TestBlockProbe);
+  trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms), probe 28 (TestNonFiniteProbe),
+    probe 29 (TestBlockProbe) and probe 30 (TestCommandProbe);
   char: the harness's Char cases (run.sh <work> char);
   cmd: the harness's command matcher cases (run.sh <work> cmd), first for a file in vibugen_runtime/input;
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
@@ -213,7 +213,7 @@ def main():
                         tenv)
         return verdict(code, out)
 
-    checks = [('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe)$')),
+    checks = [('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe)$')),
               ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cmd', lambda s: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
               ('fourway', lambda s: test_caught(s, '^TestExprsFourWay$/none')),

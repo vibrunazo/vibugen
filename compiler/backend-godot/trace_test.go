@@ -72,7 +72,7 @@ func project(t *testing.T, files map[string][]byte) string {
 // runTrace runs the trace runner in the project on the character name from the oracle trace's seed tick, and gives
 // its trace, what Godot printed, and whether it printed a script error (the kit ends the run there). options go to
 // the runner: vm (the interpreter runs the character's compiled bytes), nonfinite (a non-finite store is not a stop).
-func runTrace(t *testing.T, dir, trace, name string, options ...string) (string, string, bool) {
+func runTrace(t *testing.T, dir, trace, name string, seed, last int, options ...string) (string, string, bool) {
 	t.Helper()
 	oracle, err := filepath.Abs(trace)
 	if err != nil {
@@ -80,7 +80,7 @@ func runTrace(t *testing.T, dir, trace, name string, options ...string) (string,
 	}
 	out := filepath.Join(dir, "godot.trace")
 	log, code := runGodot(t, dir, "harness/trace_run.gd", time.Minute,
-		append([]string{oracle, name, strconv.Itoa(seedTick), strconv.Itoa(lastTick), out}, options...)...)
+		append([]string{oracle, name, strconv.Itoa(seed), strconv.Itoa(last), out}, options...)...)
 	if code == kitTimedOut {
 		t.Errorf("the run did not finish in time")
 	}
@@ -190,7 +190,7 @@ type comparison struct {
 
 // compareTrace compares the runtime's trace with the oracle's on ticks seedTick+1 to lastTick. leftOut are variable
 // indices whose controllers were left out: they are compared nowhere.
-func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool) comparison {
+func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, seed, last int) comparison {
 	c := comparison{compared: map[string]int{}}
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
 	type gotTick struct{ e, w, v map[int]map[string]string }
@@ -225,7 +225,7 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool) 
 		float bool
 	}{{"state", 7, false}, {"statetype", 8, false}, {"movetype", 9, false}, {"vx", 12, true}, {"vy", 13, true},
 		{"life", 16, false}, {"power", 17, false}, {"ctrl", 18, false}, {"facing", 19, true}, {"hitpause", 20, false}}
-	for n := seedTick + 1; n <= lastTick; n++ {
+	for n := seed + 1; n <= last; n++ {
 		o, g := oracle[n], ticks[n]
 		if g == nil {
 			diff("tick %d: missing from the runtime's trace", n)
@@ -244,30 +244,36 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool) 
 				}
 			}
 			w, gw := o.w[slot], g.w[slot]
-			for _, xy := range [][2]string{{"x", w[3]}, {"y", w[5]}} {
-				c.compared["W"]++
-				if want := f32Pattern(xy[1]); gw[xy[0]] != want {
-					diff("tick %d slot %d W %s: oracle %s, runtime %s", n, slot, xy[0], want, gw[xy[0]])
+			if w == nil { // a trace that keeps its W lines on the seed tick only (probe 30's)
+				if len(o.w) > 0 {
+					diff("tick %d slot %d: no W line in the oracle's trace", n, slot)
 				}
-			}
-			for i, name := range []string{"vars", "fvars", "sysvars", "sysfvars"} {
-				floats := strings.HasPrefix(name, "f") || strings.HasPrefix(name, "sysf")
-				om, gm := parseMap(w[7+2*i], floats), parseMap(gw[name], false)
-				keys := map[string]bool{}
-				for k := range om {
-					keys[k] = true
-				}
-				for k := range gm {
-					keys[k] = true
-				}
-				for k := range keys {
-					idx, _ := strconv.Atoi(k)
-					if leftOut[idx] && (name == "vars" || name == "fvars") {
-						continue
-					}
+			} else {
+				for _, xy := range [][2]string{{"x", w[3]}, {"y", w[5]}} {
 					c.compared["W"]++
-					if om[k] != gm[k] {
-						diff("tick %d slot %d W %s[%s]: oracle %q, runtime %q", n, slot, name, k, om[k], gm[k])
+					if want := f32Pattern(xy[1]); gw[xy[0]] != want {
+						diff("tick %d slot %d W %s: oracle %s, runtime %s", n, slot, xy[0], want, gw[xy[0]])
+					}
+				}
+				for i, name := range []string{"vars", "fvars", "sysvars", "sysfvars"} {
+					floats := strings.HasPrefix(name, "f") || strings.HasPrefix(name, "sysf")
+					om, gm := parseMap(w[7+2*i], floats), parseMap(gw[name], false)
+					keys := map[string]bool{}
+					for k := range om {
+						keys[k] = true
+					}
+					for k := range gm {
+						keys[k] = true
+					}
+					for k := range keys {
+						idx, _ := strconv.Atoi(k)
+						if leftOut[idx] && (name == "vars" || name == "fvars") {
+							continue
+						}
+						c.compared["W"]++
+						if om[k] != gm[k] {
+							diff("tick %d slot %d W %s[%s]: oracle %q, runtime %q", n, slot, name, k, om[k], gm[k])
+						}
 					}
 				}
 			}
@@ -378,8 +384,8 @@ func TestOpsTrace(t *testing.T) {
 			if form == "interpreter" {
 				opts = []string{"vm"}
 			}
-			got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", opts...)
-			c := compareTrace(oracle, got, opsLeftOutIndices())
+			got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", seedTick, lastTick, opts...)
+			c := compareTrace(oracle, got, opsLeftOutIndices(), seedTick, lastTick)
 			t.Logf("%s form: %s", form, c)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
@@ -463,8 +469,8 @@ func TestOpsTracePlants(t *testing.T) {
 				"chars/ops/bytecode.json": vmBytes(t, opsSkip(t, ch))}
 			opts = []string{"vm"}
 		}
-		got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", opts...)
-		if c := compareTrace(oracle, got, opsLeftOutIndices()); len(c.diffs) > 0 || c.stop != "" || scriptError {
+		got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", seedTick, lastTick, opts...)
+		if c := compareTrace(oracle, got, opsLeftOutIndices(), seedTick, lastTick); len(c.diffs) > 0 || c.stop != "" || scriptError {
 			t.Fatalf("unplanted (vm %v), the comparison fails: %s\n%s", vm, c, tail(log, 20))
 		}
 	}
@@ -494,8 +500,8 @@ func TestOpsTracePlants(t *testing.T) {
 			if vm {
 				opts = []string{"vm"}
 			}
-			got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", opts...)
-			c := compareTrace(oracle, got, opsLeftOutIndices())
+			got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", seedTick, lastTick, opts...)
+			c := compareTrace(oracle, got, opsLeftOutIndices(), seedTick, lastTick)
 			failed := len(c.diffs) > 0 || c.stop != "" || scriptError
 			first := ""
 			switch {

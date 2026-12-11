@@ -39,20 +39,22 @@ static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm:
 	return world
 
 
-# A player's commands at the seed tick: IKEMEN GO resets them before the round's first tick (system.go 2525), and from
-# tick 0 commandUpdate gives each tick's input to the input update and Step, with back and forward by the facing the
-# tick starts with, the previous tick's E line's. It stops where those ticks hold what it does not replay: a turn, a
-# hit pause, or the round's end.
+# A player's commands at the seed tick: IKEMEN GO resets them before the round's first frame (system.go 2525), and
+# commandUpdate gives each frame's input to the input update and Step, with back and forward by the facing the frame
+# starts with. The engine's frames before the trace's tick 0 (its T line's frame; probe 30) hold no key; from tick 0,
+# each tick has the replay's. It stops where those ticks hold what it does not replay: a turn, a hit pause, or the
+# round's end.
 static func _replay_commands(e: Entity, ticks: Dictionary, inputs: Dictionary, seed_tick: int) -> void:
-	var facing := 0.0
+	var facing := f32_of(_e_line(ticks[0], e.id)[19])
+	for f in int(ticks[0]["T"][2]):
+		e.commands.input_update(0, facing < 0)
+		e.commands.step()
 	for t in range(0, seed_tick + 1):
 		var line := _e_line(ticks[t], e.id)
 		if t > 0 and f32_of(line[19]) != facing:
 			Unported.stop("the replayed ticks: player %d turns on tick %d" % [e.id, t])
 		if int(line[20]) > 0 or int(ticks[t]["T"][3]) > 2:
 			Unported.stop("the replayed ticks: a hit pause or the round's end on tick %d" % t)
-		if t == 0:
-			facing = f32_of(line[19])
 		e.commands.input_update(inputs[t][e.player_no], facing < 0)
 		e.commands.step()
 

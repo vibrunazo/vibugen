@@ -87,6 +87,29 @@ from tick 0, on the trace's facing, from the reset (`TraceLib._replay_commands`)
 is in a hit pause, or the round ends before the seed. The order of each command's steps in the data is compared with
 the compiled command's own.
 
-## Result
+## Result (run 2026-12-11: stock IKEMEN GO v1.0.0, pin `4039b877ca032513`; the headless build, pin `7a193838568afd95`)
 
-Not run yet.
+**Stock: 49 of the 50 variables, and the `x` digit of every E line, read as the table said; one assumption failed.**
+Every case held on its tick: the window's last tick and the one after it, both charges one tick short and on time,
+`>` kept and broken, both `>` cases that never complete, `$` against the plain key, the buffer of 1 and of 5 and its
+renewal, the repeated direction, the name defined twice and the `ClearName` that undoes the second way, the button
+held from before, back and forward together, and P2's five cases with back and forward swapped. The E line's `cmds`
+digit for `x` agreed with var(1) on all 2,400 player ticks.
+
+What failed is expectation 1's timing of the reset: `rel_a` did not read 1 on tick 0, for either player (the committed
+table, `git show cf93f1b:oracle/probes/p30-expected.txt`, said it would). Its later readings all held. So the command
+lists are updated at least once with no key between the round's reset and the trace's tick 0, and `rel_a`'s first
+reading falls before the trace begins. The trace's tick 0 is the engine's frame 2 (`docs/tick-spec.md` section 6), and
+the record the replay gives tick t is record t (every case above landed on its tick). The table in this folder is now
+`oracle -cmdprobe -preframes 2`, which updates the lists twice with no key before tick 0, and the trace equals it; one,
+two or three such updates give the same table, so the count is read, not shown (`docs/tick-spec.md`).
+
+**Headless:** its 6,000 `T`, `E` and `V` lines equal stock's. `traces/p30-tev.trace` is its slice (`p30-slice.py`): the
+header, every tick's `T`, `E` and `V` lines and tick 140's `W` lines; `p30-check.py` passes on it.
+
+**The runtime:** `TestCommandProbe`, ticks 141 to 1199, both players: 21,180 `E` fields and 52,950 `V` values compared
+in each of the plain form, the fallback form and the interpreter, 0 differ. The data's order of each of the 30
+commands' steps equals the compiled command's own. The rebuild of each player's commands before the seed replays the
+two updates with no key, then ticks 0 to 140. Plants, each failing all three forms: no rebuild before the seed (2
+differ, `rel_a` on tick 141 for each player, the first update after a reset), the back and forward swap ignored (64),
+each tick given the keys of the tick before (250), `commandUpdate` without `Step` (189).

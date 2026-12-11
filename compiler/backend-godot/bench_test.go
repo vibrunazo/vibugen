@@ -69,7 +69,7 @@ func TestOpsBench(t *testing.T) {
 							oracles[s.trace] = readOracle(t, s.trace)
 						}
 						b, _ := os.ReadFile(out)
-						if c := compareTrace(oracles[s.trace], string(b), s.leftOut[form]); len(c.diffs) > 0 || c.stop != "" {
+						if c := compareTrace(oracles[s.trace], string(b), s.leftOut[form], seedTick, lastTick); len(c.diffs) > 0 || c.stop != "" {
 							t.Fatalf("%s, %s: the traced ticks differ from the probe's: %s", s.name, form, c)
 						}
 					}

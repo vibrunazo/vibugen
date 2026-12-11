@@ -24,7 +24,7 @@ own, where the differential harness runs: there `res://vibugen_runtime/` is the 
 | `vibugen_runtime/LICENCE-IKEMEN-GO.txt` | The notice the runtime carries into every game built with it |
 | `harness/char_adapter.gd` | The Char ports' side of the runner: `posUpdate`, `enemy`, `isEnemyOf`, the run order |
 | `harness/cmd_adapter.gd` | The command matcher's side of the runner: a case's commands and input stream, tick by tick, and the matcher's whole state after each tick |
-| `harness/trace_run.gd` | Runs a compiled character from a seed in an oracle trace and writes the runtime's own trace (`compiler/backend-godot`, `TestOpsTrace`, `TestNonFiniteProbe`); `vm` runs the interpreter on the character's compiled bytes |
+| `harness/trace_run.gd` | Runs a compiled character from a seed in an oracle trace and writes the runtime's own trace (`compiler/backend-godot`, `TestOpsTrace`, `TestNonFiniteProbe`, `TestBlockProbe`, `TestCommandProbe`); `vm` runs the interpreter on the character's compiled bytes; `inputs=<file>` gives the players the replay's keys and their commands |
 | `harness/exprs_run.gd` | The Godot arms of the four-way expression check (`compiler/backend-godot`, `TestExprsFourWay`): the interpreter, the plain form and the fallback form on the same expressions and scenarios as IKEMEN GO's own run (`oracle/exprs`) |
 | `harness/oracle/` | The oracle, a Go program: IKEMEN GO's functions copied verbatim by line range (with IKEMEN GO's notice beside them), the stubs they reach, the seeded cases, and the bit-for-bit comparison |
 | `harness/runner.gd`, `harness/value_adapter.gd` | Run a port on the oracle's cases in headless Godot and write its results in the oracle's format |

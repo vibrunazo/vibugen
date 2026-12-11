@@ -6,10 +6,12 @@ package main
 // InputBuffer and CommandList (ikemen_cmd.go) on an input script's keys, tick by tick from tick 0, with the same glue as
 // the random cases (cmdTick), and writes, for each player and each variable a "var(n) = command = "name"" line of the
 // character's command file stores, the ticks on which it reads 1. P1 faces right and P2 left throughout, with the
-// pin's SOCD method, 0. It predicts the engine's run from the matcher's functions alone: what else the engine does
-// between the replay and the trigger (the round's reset, the facing, the order of a tick) is what the probe checks.
+// pin's SOCD method, 0, after preframes ticks with no key: the engine's frames before the trace's tick 0, on which the
+// command lists are updated with nothing pressed (the T line's frame on tick 0; probe 30 found 2). It predicts the
+// engine's run from the matcher's functions alone: what else the engine does between the replay and the trigger (the
+// round's reset, the facing, the order of a tick) is what the probe checks.
 //
-//	oracle -cmdprobe <character.cmd> <configuration's common.cmd> <script.input>
+//	oracle -cmdprobe [-preframes n] <character.cmd> <configuration's common.cmd> <script.input>
 
 import (
 	"bufio"
@@ -124,7 +126,7 @@ func readScript(path string) [][8]int {
 	return frames
 }
 
-func cmdProbe(charCmd, commonCmd, script string) {
+func cmdProbe(charCmd, commonCmd, script string, preframes int) {
 	defs, vars := readCmdFile(charCmd)
 	common, _ := readCmdFile(commonCmd)
 	defs = append(defs, common...)
@@ -135,14 +137,21 @@ func cmdProbe(charCmd, commonCmd, script string) {
 		ns = append(ns, n)
 	}
 	sort.Ints(ns)
-	fmt.Printf("# oracle -cmdprobe: %d commands (%d of the character's), %d frames; ticks on which each variable reads 1\n",
-		len(defs), len(defs)-len(common), len(frames))
+	fmt.Printf("# oracle -cmdprobe: %d commands (%d of the character's), %d frames after %d with no key; ticks on which "+
+		"each variable reads 1\n", len(defs), len(defs)-len(common), len(frames), preframes)
 	for p := 0; p < 2; p++ {
 		cl := NewCommandList(NewInputBuffer())
 		for _, d := range defs {
 			cl.Add(compileCmd(d))
 		}
 		on := map[int][]int{}
+		for t := 0; t < preframes; t++ {
+			in := 0
+			if p == 1 {
+				in = inFlip
+			}
+			cmdTick(cl, in)
+		}
 		for t, f := range frames {
 			in := f[p]
 			if p == 1 { // P2 faces left: back and forward are R and L

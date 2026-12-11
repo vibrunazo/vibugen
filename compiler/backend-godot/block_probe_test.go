@@ -57,8 +57,8 @@ func TestBlockProbe(t *testing.T) {
 				}
 				files = out.Files
 			}
-			got, log, scriptError := runTrace(t, project(t, files), p29Trace, "vgblock", opts...)
-			c := compareTrace(oracle, got, leftOut)
+			got, log, scriptError := runTrace(t, project(t, files), p29Trace, "vgblock", seedTick, lastTick, opts...)
+			c := compareTrace(oracle, got, leftOut, seedTick, lastTick)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
 			}

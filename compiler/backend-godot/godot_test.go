@@ -30,11 +30,13 @@ func TestMain(m *testing.M) {
 	if def := os.Getenv("VG_EXPRS_CHILD"); def != "" { // a child of TestExprsFourWay
 		os.Exit(exprsChild(def, os.Getenv("VG_EXPRS_OUT")))
 	}
-	opsIR, opsBC, opsErr = compile(filepath.Join("..", "..", "tests", "synthetic-fixtures", "ops", "ops.def"))
+	opsIR, opsBC, _, opsErr = compile(filepath.Join("..", "..", "tests", "synthetic-fixtures", "ops", "ops.def"))
 	os.Exit(m.Run())
 }
 
-func compile(def string) (*ir.Character, []byte, error) {
+// compile compiles def and gives its IR, its compiled bytes (cns.Result.Bytecode) and the decoded character
+// (cns.Result.JSON), whose commands carry the order IKEMEN GO's compiler gave their steps.
+func compile(def string) (*ir.Character, []byte, []byte, error) {
 	abs := func(p string) string {
 		a, err := filepath.Abs(p)
 		if err != nil {
@@ -48,20 +50,20 @@ func compile(def string) (*ir.Character, []byte, error) {
 		abs(filepath.Join(cnsData, "driver", "engine", "release.sha256")), []string{"data/system.zss"},
 		abs(filepath.Join(cnsData, "stcommon", "common1.cns")))
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	r, err := cns.Compile(abs(def), eng, false)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if r.Failed() {
-		return nil, nil, fmt.Errorf("%s: the compile's checks failed", def)
+		return nil, nil, nil, fmt.Errorf("%s: the compile's checks failed", def)
 	}
 	var ch ir.Character
 	if err := json.Unmarshal(r.IR, &ch); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return &ch, r.Bytecode, nil
+	return &ch, r.Bytecode, r.JSON, nil
 }
 
 func ops(t *testing.T) *ir.Character {

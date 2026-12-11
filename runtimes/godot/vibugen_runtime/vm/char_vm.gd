@@ -34,7 +34,7 @@ static func states_from(path: String) -> Dictionary:
 		if s["origin"] != "character":
 			continue
 		var ctrls := []
-		for c in s["controllers"]:
+		for c in s["controllers"] if s["controllers"] != null else []: # a state with none has null
 			var children := []
 			if c["type"] != "null":
 				children.append({"type": c["type"], "params": Controllers.parse_params(_bytes(c["params"]))})

@@ -58,14 +58,14 @@ func TestNonFiniteProbe(t *testing.T) {
 					"chars/vgnan/bytecode.json": bc}
 				opts = []string{"vm"}
 			}
-			got, _, _ := runTrace(t, project(t, files), p28Trace, "vgnan", opts...)
-			c := compareTrace(oracle, got, nil)
+			got, _, _ := runTrace(t, project(t, files), p28Trace, "vgnan", seedTick, lastTick, opts...)
+			c := compareTrace(oracle, got, nil, seedTick, lastTick)
 			const wantStop = "140 a non-finite float stored to fvars[10] of entity 56"
 			if c.stop != wantStop {
 				t.Errorf("with the check on: stopped at %q, not %q", c.stop, wantStop)
 			}
-			got, log, scriptError := runTrace(t, project(t, files), p28Trace, "vgnan", append(opts, "nonfinite")...)
-			c = compareTrace(oracle, got, nil)
+			got, log, scriptError := runTrace(t, project(t, files), p28Trace, "vgnan", seedTick, lastTick, append(opts, "nonfinite")...)
+			c = compareTrace(oracle, got, nil, seedTick, lastTick)
 			if c.stop != "" {
 				t.Errorf("with the check off, the run stopped: %s", c.stop)
 			}

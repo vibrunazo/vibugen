@@ -1,6 +1,6 @@
-# oracle -cmdprobe tests/synthetic-fixtures/vgcmd/vgcmd.cmd <release>/data/common.cmd oracle/probes/p30.input: 44 commands (26 of the character's), 1200 frames; the ticks on which each variable reads 1, from IKEMEN GO's own matcher (p30-commands.md)
+# oracle -cmdprobe -preframes 2 tests/synthetic-fixtures/vgcmd/vgcmd.cmd <release>/data/common.cmd oracle/probes/p30.input: 44 commands (26 of the character's), 1200 frames after 2 with no key; the ticks on which each variable reads 1, from IKEMEN GO's own matcher (p30-commands.md)
 p1 var(1) x: 150 463 514 681 931
-p1 var(2) rel_a: 0 209 270 361 422 554 653 801 831
+p1 var(2) rel_a: 209 270 361 422 554 653 801 831
 p1 var(3) ch30a: 270
 p1 var(4) holdF: 300-304 359 420 454-463 504-514 552 602 900 902 930 932 1032 1062 1103
 p1 var(5) chB_F_a: 421
@@ -25,7 +25,7 @@ p1 var(23) socdBF: 960
 p1 var(24) twice: 1000 1033 1063
 p1 var(25) heldb: 1063
 p2 var(1) x: 463
-p2 var(2) rel_a: 0 422
+p2 var(2) rel_a: 422
 p2 var(3) ch30a: never
 p2 var(4) holdF: 300-304 420 454-463 900 902
 p2 var(5) chB_F_a: 421

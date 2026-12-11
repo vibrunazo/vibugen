@@ -44,12 +44,14 @@ func exprDefs(t *testing.T) []string {
 // exprsChild compiles one character in a process of its own (IKEMEN GO's compiler keeps global state) and writes its
 // IR and compiled bytes into out, as ir.json and bytecode.json. TestMain calls it when VG_EXPRS_CHILD names a .def.
 func exprsChild(def, out string) int {
-	ch, bc, err := compile(def)
+	ch, bc, decoded, err := compile(def)
 	if err == nil {
 		var b []byte
 		if b, err = json.Marshal(ch); err == nil {
 			if err = os.WriteFile(filepath.Join(out, "ir.json"), b, 0o644); err == nil {
-				err = os.WriteFile(filepath.Join(out, "bytecode.json"), bc, 0o644)
+				if err = os.WriteFile(filepath.Join(out, "bytecode.json"), bc, 0o644); err == nil {
+					err = os.WriteFile(filepath.Join(out, "decoded.json"), decoded, 0o644)
+				}
 			}
 		}
 	}
@@ -63,22 +65,33 @@ func exprsChild(def, out string) int {
 // compileChild compiles def in a child process and gives its IR and its compiled bytes, as JSON (cns.Result.Bytecode).
 func compileChild(t *testing.T, def string) (*ir.Character, []byte, error) {
 	t.Helper()
+	ch, bc, _, err := compileChildDecoded(t, def)
+	return ch, bc, err
+}
+
+// compileChildDecoded is compileChild that also gives the decoded character (cns.Result.JSON).
+func compileChildDecoded(t *testing.T, def string) (*ir.Character, []byte, []byte, error) {
+	t.Helper()
 	out := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^$")
 	cmd.Env = append(os.Environ(), "VG_EXPRS_CHILD="+def, "VG_EXPRS_OUT="+out)
 	if log, err := cmd.CombinedOutput(); err != nil {
-		return nil, nil, fmt.Errorf("%v: %s", err, strings.TrimSpace(string(log)))
+		return nil, nil, nil, fmt.Errorf("%v: %s", err, strings.TrimSpace(string(log)))
 	}
 	var ch ir.Character
 	b, err := os.ReadFile(filepath.Join(out, "ir.json"))
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if err := json.Unmarshal(b, &ch); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	bc, err := os.ReadFile(filepath.Join(out, "bytecode.json"))
-	return &ch, bc, err
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	decoded, err := os.ReadFile(filepath.Join(out, "decoded.json"))
+	return &ch, bc, decoded, err
 }
 
 // The compiled bytes as cns.Result.Bytecode writes them (compiler/cns/vg_bytecode.go).
