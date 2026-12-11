@@ -29,9 +29,10 @@ const (
 // AssetOutput is what EmitAssets writes: the files, by their path in the project, the atlases' sizes, and how many
 // sprites of each kind it did not bake, which the runtime stops on by name when it draws one.
 type AssetOutput struct {
-	Files   map[string][]byte
-	Atlases [][2]int
-	Stops   map[string]int
+	Files    map[string][]byte
+	Atlases  [][2]int
+	Stops    map[string]int
+	Refusals []string // what the runtime stops on when it draws it (unportedAnims), each with its action and element
 }
 
 // EmitAssets bakes a character's sprites and palettes (cns.DecodeAssets) into the files a project loads: its index
@@ -39,7 +40,7 @@ type AssetOutput struct {
 // (data/sprites.tres) that names them by path and uid. True-colour sprites are not baked yet: the set records them,
 // and drawing one is a stop by name.
 func EmitAssets(a *cns.Assets, name string) (*AssetOutput, error) {
-	out := &AssetOutput{Files: map[string][]byte{}, Stops: map[string]int{}}
+	out := &AssetOutput{Files: map[string][]byte{}, Stops: map[string]int{}, Refusals: unportedAnims(a.Anims)}
 	base := "chars/" + name + "/"
 	kinds := make([]int, len(a.Sprites))
 	packed := make([]int, len(a.Sprites)) // the sprite's image in the packer's list, or -1
@@ -156,6 +157,9 @@ func EmitAssets(a *cns.Assets, name string) (*AssetOutput, error) {
 	packedLine(&b, "palette_exists", "PackedByteArray", exists)
 	fmt.Fprintf(&b, "sff_version = %d\n", a.SffVersion)
 	out.Files[base+"data/sprites.tres"] = []byte(b.String())
+	if len(out.Refusals) > 0 {
+		return out, ErrRefused
+	}
 	return out, nil
 }
 

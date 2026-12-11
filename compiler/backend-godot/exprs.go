@@ -59,7 +59,7 @@ func ExprFuncs(nodes []*ir.Node, oldPow, fallback bool) (file []byte, forms []Ex
 		reason := ""
 		if err != nil {
 			form, reason = ExprRefused, err.Error()
-			lines = []string{fmt.Sprintf("Unported.stop(%q)", "the four-way check's "+reason), "return [0, 0.0]"}
+			lines = []string{fmt.Sprintf("Unported.reached(%q)", "the four-way check's "+reason), "return [0, 0.0]"}
 		}
 		forms, why = append(forms, form), append(why, reason)
 		f.w.lines = lines

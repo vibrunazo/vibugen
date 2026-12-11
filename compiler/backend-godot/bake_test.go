@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -366,9 +367,9 @@ func TestBakeBenchmarkChars(t *testing.T) {
 	}
 	eng := testEngine(t)
 	var n struct {
-		defs, noSprites, decodeFailed, writeFailed, chars, differs, v1, v2 int
-		sprites, kinds                                                     [4]int
-		atlases, mostAtlases, palettes, mostPalettes, oversize             int
+		defs, noSprites, decodeFailed, writeFailed, chars, differs, v1, v2, refused int
+		sprites, kinds                                                              [4]int
+		atlases, mostAtlases, palettes, mostPalettes, oversize                      int
 	}
 	n.defs = len(defs)
 	stops := map[string]int{}
@@ -393,6 +394,10 @@ func TestBakeBenchmarkChars(t *testing.T) {
 			continue
 		}
 		out, err := EmitAssets(a, "c")
+		if errors.Is(err, ErrRefused) { // baked whole; what it draws with is refused (unportedAnims)
+			n.refused++
+			err = nil
+		}
 		if err != nil {
 			n.differs++
 			t.Errorf("character %d: the baker: %v", i, err)
@@ -432,8 +437,8 @@ func TestBakeBenchmarkChars(t *testing.T) {
 		}
 	}
 	t.Logf(".def files %d: characters baked and compared %d (SFF v1 %d, v2 %d), no sprites %d, decode failed %d, "+
-		"the -assets writer failed %d, differing %d", n.defs, n.chars, n.v1, n.v2, n.noSprites, n.decodeFailed,
-		n.writeFailed, n.differs)
+		"the -assets writer failed %d, differing %d; with an animation the runtime cannot draw (unportedAnims) %d",
+		n.defs, n.chars, n.v1, n.v2, n.noSprites, n.decodeFailed, n.writeFailed, n.differs, n.refused)
 	t.Logf("sprites: indexed %d, no pixels %d, true colour %d, own palette %d; atlases %d (at most %d for one, %d "+
 		"oversize); palettes %d (at most %d for one); not baked: %v", n.kinds[0], n.kinds[1], n.kinds[2], n.kinds[3],
 		n.atlases, n.mostAtlases, n.oversize, n.palettes, n.mostPalettes, stops)

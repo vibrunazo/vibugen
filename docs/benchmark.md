@@ -225,5 +225,11 @@ medians are 1.0 to 1.6 times the release's.
 
 **A release build reports no script error.** It checks no GDScript at run time: in the debug export, an argument read
 out of bounds stopped with a script error, while the release export went on past it and exited 120 later. So the
-release timings are trusted through the debug export's run under `--strict` and the hashes. What `Unported.stop` does
-in a shipped build is in `docs/vibugen-vs-ikemen.md`.
+release timings are trusted through the debug export's run under `--strict` and the hashes. What a shipped build does at
+a branch not ported is in `docs/vibugen-vs-ikemen.md`.
+
+**The halt's checks (2026-12-11).** The world checks for a branch not ported after each entity's turn
+(`World.check_halt`), on the path every tick takes. One cell was run before and after it came in, on the editor
+build: ops in the plain form, the short count (4000 ticks a run), seven runs of each, interleaved, the runtime and
+harness of commit 9aa9c7c against the halt's. Before, 450.3 to 456.0 µs a tick, median 454.6; after, 450.7 to 459.1,
+median 456.9: 0.5 % apart, the ranges overlapping, within this cell's spread in the table above.

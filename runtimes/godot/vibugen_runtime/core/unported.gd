@@ -5,6 +5,18 @@
 # records the first reason; push_error logs it, and nothing relies on that. Written for vibugen.
 
 static var reason := ""
+# Who was acting when the first reason came, "entity <id>, player <n>, state <no>", or "" when no entity was (the
+# world's set-up, a draw): for a bug report (World.halt_reason).
+static var acting_text := ""
+# The entity whose part of the tick is running, which the world sets around it; null outside one.
+static var acting = null
+
+
+# Forgets every reason: a new world starts with none.
+static func clear() -> void:
+	reason = ""
+	acting_text = ""
+	acting = null
 
 
 # A construct the character's files write. construct is its id in the compiler's table, a string literal here.
@@ -20,4 +32,6 @@ static func reached(what: String) -> void:
 static func _record(what: String) -> void:
 	if reason == "":
 		reason = what
+		if acting != null:
+			acting_text = "entity %d, player %d, state %d" % [acting.id, acting.player_no + 1, acting.state_no]
 	push_error("vibugen: not ported yet: " + what)

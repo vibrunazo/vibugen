@@ -157,22 +157,27 @@ func writeGodot(def string, eng *cns.Engine, engineDir, project, runtime string,
 	for _, r := range out.Refusals {
 		fmt.Fprintln(os.Stderr, "godot: no form yet:", r)
 	}
+	a, err2 := cns.DecodeAssets(def, eng)
+	if err2 != nil {
+		return fail(err2)
+	}
+	baked, err2 := godot.EmitAssets(a, name)
+	if baked != nil {
+		for _, r := range baked.Refusals {
+			fmt.Fprintln(os.Stderr, "godot: no form yet:", r)
+		}
+		for what, n := range baked.Stops {
+			fmt.Fprintf(os.Stderr, "godot: not baked, a stop when drawn: %d %s\n", n, what)
+		}
+	}
 	if err != nil {
 		return fail(err)
 	}
-	a, err := cns.DecodeAssets(def, eng)
-	if err != nil {
-		return fail(err)
-	}
-	baked, err := godot.EmitAssets(a, name)
-	if err != nil {
-		return fail(err)
+	if err2 != nil {
+		return fail(err2)
 	}
 	for p, b := range baked.Files {
 		out.Files[p] = b
-	}
-	for what, n := range baked.Stops {
-		fmt.Fprintf(os.Stderr, "godot: not baked, a stop when drawn: %d %s\n", n, what)
 	}
 	var paths []string
 	for p := range out.Files {

@@ -14,6 +14,20 @@ var run_order: Array[Entity] = [] # CharList.runOrder
 var round_state := 0 # set by whoever runs the round: the round state's own steps are not ported yet
 var enemy_near_changed := false
 
+## Emitted once, on the tick the world halts: where the runtime reached a branch it has not ported (core/unported.gd),
+## with why and the world's tick it came on. The world runs no tick after it; a game may show the reason.
+signal halted(reason: String, at_tick: int)
+
+var ticks := 0 # the ticks this world has begun, the one it halted on included
+var halt_reason := "" # why the world halted, and which entity was acting if one was; "" while it runs
+var halt_tick := -1 # the tick it halted on: 0 when the stop came before its first tick
+
+
+# The halt is vibugen's own (docs/vibugen-vs-ikemen.md): IKEMEN GO has every branch. Unported.reason is the process's,
+# so a new world starts with none, and one world at a time halts by it.
+func _init() -> void:
+	Unported.clear()
+
 
 func add_player(e: Entity) -> void:
 	e.world = self
@@ -23,28 +37,64 @@ func add_player(e: Entity) -> void:
 
 # One tick of System.action (system.go 2794), the steps step 3 runs: every entity's actions (CharList.action), then
 # the per-frame update (charUpdate). The rest of the tick is not ported yet: the round state's own steps, pauses,
-# palette effects, collision, the camera, screen bounds and explods (docs/tick-spec.md section 2).
+# palette effects, collision, the camera, screen bounds and explods (docs/tick-spec.md section 2). A halted world runs
+# none, and a tick that reaches a branch not ported ends at the next check: the rest of that entity's turn runs, the
+# rest of the tick does not.
 func tick() -> void:
-	action()
+	if halt_reason != "":
+		return
+	ticks += 1
+	if check_halt(): # a stop between ticks: in a draw, or in the code that set the world up
+		return
+	if action():
+		return
 	char_update()
+	check_halt()
 
 
-# CharList.action (char.go 13376-13392)
-func action() -> void:
+# Halts the world if the runtime has reached a branch it has not ported since the world began: records why and the
+# tick, and emits halted, once. Whether the world is halted. The tick calls it; so may whoever sets a world up.
+func check_halt() -> bool:
+	if halt_reason != "":
+		return true
+	if Unported.reason == "":
+		return false
+	halt_reason = Unported.reason
+	if Unported.acting_text != "":
+		halt_reason += " (%s)" % Unported.acting_text
+	halt_tick = ticks
+	halted.emit(halt_reason, halt_tick)
+	return true
+
+
+# CharList.action (char.go 13376-13392). Whether the world halted in it.
+func action() -> bool:
 	update_run_order()
 	command_update()
+	if check_halt():
+		return true
 	# actionPrepare: not ported yet; no entity is held by a pause.
 	for e in run_order:
 		if e.pause_bool:
+			Unported.acting = e
 			Unported.reached("actionPrepare: a pause")
+	if check_halt():
+		return true
 	var i := 0
 	while i < run_order.size(): # by index: an entity added during the turns takes its turn too
+		Unported.acting = run_order[i]
 		StateRunner.action_run(run_order[i])
+		Unported.acting = null
+		if check_halt():
+			return true
 		i += 1
 	# actionFinish: not ported yet; its KO check acts at life 0.
 	for e in run_order:
 		if e.life <= 0:
+			Unported.acting = e
 			Unported.reached("actionFinish: the KO check")
+	Unported.acting = null
+	return check_halt()
 
 
 # CharList.commandUpdate (char.go 13236-13319), for the players: the keys each holds this tick, read by its commands.
@@ -54,6 +104,7 @@ func command_update() -> void:
 	for e in players:
 		if e.disabled:
 			continue
+		Unported.acting = e
 		if e.pause_bool:
 			Unported.reached("commandUpdate: a pause")
 		if e.helper_index == 0 and (e.ctrl or round_state > 2) and e.state_no in [0, 11, 20, 52]:
@@ -67,6 +118,7 @@ func command_update() -> void:
 		if e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0:
 			Unported.reached("commandUpdate: command buffering in a hitpause")
 		e.commands.step()
+	Unported.acting = null
 
 
 # The part of CharList.update (char.go 13409) and Char.update (char.go 12314-12474) that the next tick reads: on each

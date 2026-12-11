@@ -154,6 +154,7 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 	if err != nil {
 		return out, err
 	}
+	out.Refusals = append(out.Refusals, unportedCommands(ch.Commands, opts.FileName)...)
 	out.Files["chars/"+name+"/data/commands.tres"] = cmds
 	if ch.Constants != nil {
 		text, err := constantsFile(name, ch.Constants)

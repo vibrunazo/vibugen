@@ -70,17 +70,45 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   behaviour to match, so it gets no code of its own (the orchestrator's ruling under plan D10), and the oracle writes no
   such case, printing the count on every run (`docs/port-map.md`, `div`).
 
-## A branch the runtime has not ported, in a shipped build
+## A branch the runtime has not ported
 
 - **IKEMEN GO** runs the branch.
-- **vibugen**'s runtime calls `Unported.stop` there, which records the branch in `Unported.reason` and pushes an error
-  ("ERROR: vibugen: not ported yet: ..."), then returns, so the game goes on. In a release export the error is still
-  printed, without its backtrace, and the run goes on to its end [run: a release and a debug export of the bench
-  project, 2026-12-11, `docs/benchmark.md`]. Only a caller that reads `Unported.reason` stops: the trace runner and the
-  bench do, after each tick; nothing in a game does yet.
+- **vibugen** tells two kinds apart (the owner's rule, 2026-12-11; `core/unported.gd`):
+  - **What a character's files write** that the runtime has not ported (`Unported.written`, with an id): the compiler
+    refuses the character and names the construct, in the shape of the backend's other refusals ("vgunported.cmd:3 the
+    command "either": '|' in a step (IKEMEN GO's), not ported yet [command.or]"), so a character that compiles never
+    reaches one. The ids come from a table generated from the runtime's own calls
+    (`compiler/backend-godot/unported_table.go`, which `TestUnportedTable` keeps equal to them), and
+    `TestUnportedDetectors` gives every id a detector. Four today: `command.or` ('|'), `command.key` (L, R, their
+    diagonals, N), `command.charge_held` (a charge on a key held, not released), over every command the matcher reads,
+    the configuration's included; and `trans.subadd`, over every animation element, the configuration's included
+    [run: `TestUnportedCommands`, every key of the matcher in 18 forms and two more commands through the real matcher,
+    452 commands: it stops on 272, and the compiler refuses those and no more; `TestUnportedTrans`, the five trans
+    types over 36 frame alphas each through the blending: it stops on SubAdd's 36 and nothing else; `TestUnportedRefusals`,
+    the fixture `vgunported`, one construct of each, refused with all four named; planted: a key left out, the held
+    charge's condition, '|', an over-refusal of every charge, and SubAdd's type swapped for Sub, each fails its test].
+    On the day it came in, none of the four refuses Bola, any other committed fixture, the configuration's common
+    command and animation files (the release's and the stand-in engine's), or any of the 101 benchmark characters that
+    reach the backend [run, counted locally].
+  - **What the engine reaches by the game's state** (`Unported.reached`): the world halts. It records why, with the
+    entity that was acting when the branch was reached if one was ("posUpdate: physics S (entity 56, player 1, state
+    1001)"), and the tick (`World.halt_reason`, `halt_tick`); emits `halted` once; drops the rest of that tick (the
+    entity's part that reached the branch runs to its end, nothing after it does); and runs no tick after it. A game
+    may show the reason. The trace runner, the command trace and the bench stop on the same halt [run: `TestHalt`, the
+    fixture `vghalt` in a release and a debug export, which halt on the tick written down before the first run, with
+    one signal and nothing moved over ten ticks more; planted: no early return in `tick`, no guard in `check_halt`, a
+    tick that goes on to `char_update`, each fails it]. The checks after each entity's turn cost nothing measurable
+    [run: ops in the plain form, 4000 ticks a run, seven runs each interleaved on the editor build: 454.6 µs a tick
+    before, 456.9 after, the ranges overlapping].
+  - **The interpreter** (`vm/`) reaches what it has not ported, by decision: it is a benchmark instrument, the other
+    arm of the lifter's check, not a form a game gets, and the forms a game gets refuse a character's own constructs.
 - **A release build reports no script error at all**: it checks no GDScript at run time, so an index out of bounds
-  passes silently and a call on null crashes the process [run, the same exports; read: the kit's README]. The stop by
-  name must never rely on a script error. What a game should do at a branch not ported is not decided.
+  passes silently and a call on null crashes the process [run: a release and a debug export of the bench project,
+  2026-12-11, `docs/benchmark.md`; read: the kit's README]. The halt never relies on one: the error each stop pushes
+  ("ERROR: vibugen: not ported yet: ...") is a log line, and nothing reads it.
+- **Why not match it:** until the branch is ported there is nothing of IKEMEN GO's to run, and what ran after a branch
+  not ported could differ from IKEMEN GO with nothing to say so. `Unported.reason` is the process's: a new world
+  starts with none, and one world at a time halts by it (`docs/port-map.md`, a known limit).
 
 ## Sprites in atlases
 
@@ -131,7 +159,8 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **vibugen** ports all ten buttons, d, w and m included. The scope refuses them in a character's own commands, but not
   in the configuration's (IKEMEN GO's `data/common.cmd` defines commands on d and w), and a button no one presses still
   has a counter: a release of it reads 1 on the first tick after a reset [run: the harness's command cases]. L, R, their
-  diagonals, N, `|` and a charge after `/` stop the run by name (`Unported.stop`) [run: the 76 command cases that stop].
+  diagonals, N, `|` and a charge after `/` are stops the character writes (`Unported.written`), which the compiler
+  refuses (above) [run: the 76 command cases that stop].
 - **Why not match it:** the scope refuses all of them in a character's own commands (`cmdkey:` in
   `docs/scope-table.md`), so no compiled character has one, and the configuration's commands use none of them [read:
   `data/common.cmd` of the release].

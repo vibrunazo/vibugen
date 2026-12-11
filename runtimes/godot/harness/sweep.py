@@ -15,7 +15,8 @@ first, and stops at the first that catches it:
   char: the harness's Char cases (run.sh <work> char);
   cmd: the harness's command matcher cases (run.sh <work> cmd), first for a file in vibugen_runtime/input;
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
-  ops: the harness's operator cases (run.sh <work> ops).
+  ops: the harness's operator cases (run.sh <work> ops);
+  halt: the halt in a release and a debug export (TestHalt), last for every file, as it exports twice.
 A mutant none catches is a line nothing checks yet.
 A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
 error, not a catch: the mutant runs once more, and one that errs twice is reported as not judged and fails the run. A
@@ -215,8 +216,12 @@ def main():
             return 'error'  # the kit never ran Godot, or Godot wrote nothing
         return 'fail' if run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)[0] != 0 else 'pass'
 
-    def test_caught(slot, pattern):
+    def test_caught(slot, pattern, own_appdata=False):
+        """own_appdata keeps the user's APPDATA, where the editor finds its export templates: for a test that exports,
+        and gives its projects names of their own instead."""
         tenv = slot_env(dict(env, VG_RUNTIME_SRC=os.path.join(slot, 'rt', 'vibugen_runtime')), slot)
+        if own_appdata and 'APPDATA' in env:
+            tenv['APPDATA'] = env['APPDATA']
         code, out = run([test, '-test.run', pattern, '-test.count', '1'], os.path.join(REPO, 'compiler', 'backend-godot'),
                         tenv)
         return verdict(code, out)
@@ -236,9 +241,11 @@ def main():
         order = sorted(checks, key=lambda c: c[0] != 'cmd') if '/input/' in path else checks
         if '/rendering/' in path:  # the drawing's own files: the golden image last, as it costs most
             order = order + [('golden', lambda s: test_caught(s, '^TestGoldenImage$/^gl_compatibility$'))]
+        order = order + [('halt', lambda s: test_caught(s, '^TestHalt$', own_appdata=True))]
         for name, c in order:
             v = c(slot)
             if v == 'error':
+                say(f'{os.path.basename(slot)}: the check {name} could not run')
                 return None
             if v != 'pass':
                 caught.append(name + (' (timeout)' if v == 'timeout' else ''))
@@ -257,8 +264,11 @@ def main():
         return check(slot, all_checks=True)
 
     with concurrent.futures.ThreadPoolExecutor(jobs()) as pool:  # in every slot, so each slot's set-up is checked too
-        if any(c is None or c for c in pool.map(baseline, [os.path.join(work, f'w{k}') for k in range(jobs())])):
-            sys.exit('the unaltered runtime does not pass every check')
+        base = list(pool.map(baseline, [os.path.join(work, f'w{k}') for k in range(jobs())]))
+        if any(c is None or c for c in base):
+            sys.exit('the unaltered runtime does not pass every check: ' +
+                     '; '.join(f'w{k}: ' + ('a check could not run' if c is None else ', '.join(c) or 'none')
+                               for k, c in enumerate(base)))
     only = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--only']
 
     def wanted(f, n):

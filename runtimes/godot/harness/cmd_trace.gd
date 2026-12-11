@@ -15,7 +15,6 @@ const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 const InputReader = preload("res://vibugen_runtime/input/input_reader.gd")
-const Unported = preload("res://vibugen_runtime/core/unported.gd")
 
 
 func _initialize() -> void:
@@ -52,8 +51,8 @@ func _initialize() -> void:
 			e.hit_pause_time = int(f[20])
 			e.input_held = inputs[t][e.player_no]
 		world.command_update()
-		if Unported.reason != "":
-			out.store_line("STOP %d %s" % [t, Unported.reason])
+		if world.check_halt():
+			out.store_line("STOP %d %s" % [t, world.halt_reason])
 			break
 		for slot in world.players.size():
 			var line := "C t=%d id=%d" % [t, world.players[slot].id]
@@ -61,5 +60,6 @@ func _initialize() -> void:
 				line += " %s=%d" % [n, int(world.players[slot].commands.get_state(n))]
 			out.store_line(line)
 	out.close()
+	var halted := world.halt_reason != ""
 	world.free()
-	quit(1 if Unported.reason != "" else 0)
+	quit(1 if halted else 0)

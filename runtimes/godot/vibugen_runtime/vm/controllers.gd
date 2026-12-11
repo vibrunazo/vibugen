@@ -36,7 +36,7 @@ static func parse_params(b: PackedByteArray) -> Array:
 static func _redirected(c: Entity, params: Array, redirect_id: int, name: String) -> Entity:
 	for p in params:
 		if p[0] == redirect_id:
-			Unported.written("vm.redirectid", "%s's redirectid" % name)
+			Unported.reached("%s's redirectid" % name)
 			return null
 	return c
 
@@ -50,7 +50,7 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 		"changeState":
 			return _change_state(ctrl["params"], c)
 		_:
-			Unported.written("vm.controller", "the controller %s" % ctrl["type"])
+			Unported.reached("the controller %s" % ctrl["type"])
 	return false
 
 
@@ -79,7 +79,7 @@ static func _var_set(params: Array, c: Entity) -> bool:
 				var_type = Exp.eval_i(p[1][0], c)
 	# cnsVarSet: types 2 to 5 set a parent's or a root's variable
 	if sc_type >= 2:
-		Unported.written("vm.varset_redirect", "VarSet of a parent's or a root's variable")
+		Unported.reached("VarSet of a parent's or a root's variable")
 		return false
 	if var_type < 0 or var_type > 3:
 		return false # cnsVarSet stores nothing
@@ -119,7 +119,7 @@ static func _change_state(params: Array, c: Entity) -> bool:
 			Op.changeState_continue:
 				stop = not Exp.eval_b(p[1][0], c)
 			_:
-				Unported.written("vm.changestate_param", "ChangeState's parameter %d" % p[0])
+				Unported.reached("ChangeState's parameter %d" % p[0])
 	StateRunner.change_state(crun, v)
 	return stop
 
@@ -152,9 +152,9 @@ static func enter(e: Entity, params: Array, old_pow: bool) -> void:
 				var anim_no := Exp.eval_i(p[1][1], e)
 				if anim_no != -1:
 					if ffx != "":
-						Unported.written("vm.statedef_anim_common", "a Statedef's anim from a common file")
+						Unported.reached("a Statedef's anim from a common file")
 					StateDef.change_anim(e, anim_no)
 			Op.stateDef_ctrl:
 				StateDef.set_ctrl(e, Exp.eval_b(p[1][0], e))
 			_:
-				Unported.written("vm.statedef_param", "the Statedef parameter %d" % p[0])
+				Unported.reached("the Statedef parameter %d" % p[0])

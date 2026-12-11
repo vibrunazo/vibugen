@@ -18,7 +18,6 @@
 extends SceneTree
 
 const TraceLib = preload("res://harness/trace_lib.gd")
-const Unported = preload("res://vibugen_runtime/core/unported.gd")
 
 
 func _initialize() -> void:
@@ -31,10 +30,10 @@ func _initialize() -> void:
 		if o.begins_with("inputs="):
 			inputs = TraceLib.read_inputs(o.trim_prefix("inputs="))
 	var world := TraceLib.world_from(ticks, args[1], seed_tick, "vm" in options, inputs)
-	var stop := Unported.reason
+	var stop := ""
 	var out := FileAccess.open(args[4], FileAccess.WRITE)
-	if stop != "":
-		stop = "STOP %d %s" % [seed_tick, stop]
+	if world.check_halt(): # a stop while the world was set up: the command replay's
+		stop = "STOP %d %s" % [seed_tick, world.halt_reason]
 	else:
 		stop = TraceLib.run_traced(world, ticks, seed_tick, int(args[3]), out, not ("nonfinite" in options), inputs)
 	if stop != "":

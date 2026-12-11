@@ -20,7 +20,7 @@ uids in projects with other files. No uid file is committed here.
 | `vibugen_runtime/core/entity.gd`, `world.gd`, `state_runner.gd` | An entity, the world that owns the tick, and the runner of an entity's states |
 | `vibugen_runtime/core/char_data.gd` | A compiled character: its generated state registry and constants |
 | `vibugen_runtime/core/redirect.gd` | The entities a redirect names: `enemy(n)` so far |
-| `vibugen_runtime/core/unported.gd` | Where a run meets a branch of IKEMEN GO's code not ported yet: it stops there, by name |
+| `vibugen_runtime/core/unported.gd` | Where a run meets a branch of IKEMEN GO's code not ported yet, by name: a construct the character writes (the compiler refuses it) or a branch the game's state reaches (the world halts) |
 | `vibugen_runtime/controllers/state_def.gd` | What a Statedef's parameters do when its state is entered |
 | `vibugen_runtime/vm/exp.gd`, `block.gd`, `controllers.gd` | IKEMEN GO's bytecode interpreter, ported: an expression's run, a state's blocks, and the controllers it runs so far, on the bytes IKEMEN GO's compiler emitted (plan 4.1's second check, and the benchmark's third arm) |
 | `vibugen_runtime/input/input_buffer.gd`, `input_reader.gd` | A character's input buffer: how long each key has been held or not, what a command step's key reads from that, and SOCD resolution |

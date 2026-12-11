@@ -82,8 +82,8 @@ static func read_inputs(path: String) -> Dictionary:
 
 
 # Runs the ticks after from up to last, each with the oracle's round state, and writes each to out. Gives the stop
-# line, "STOP <tick> <why>", where the runtime reaches a branch it has not ported or, with check_non_finite, stores a
-# non-finite float; "" when it ran them all.
+# line, "STOP <tick> <why>", where the world halts (World.check_halt: the runtime reached a branch it has not ported)
+# or, with check_non_finite, a non-finite float is stored; "" when it ran them all.
 static func run_traced(world: World, ticks: Dictionary, from: int, last: int, out: FileAccess,
 		check_non_finite: bool, inputs := {}) -> String:
 	for t in range(from + 1, last + 1):
@@ -91,7 +91,7 @@ static func run_traced(world: World, ticks: Dictionary, from: int, last: int, ou
 		for e in world.players:
 			e.input_held = inputs[t][e.player_no] if inputs.has(t) else 0
 		world.tick()
-		var why := Unported.reason
+		var why := world.halt_reason
 		if why == "" and check_non_finite:
 			why = non_finite(world)
 		if why != "":
@@ -128,7 +128,7 @@ static func bench(trace_path: String, char_name: String, seed_tick: int, last: i
 	for i in timed:
 		world.tick()
 	var usec := Time.get_ticks_usec() - t0
-	var why := Unported.reason
+	var why := world.halt_reason
 	if why == "":
 		why = non_finite(world)
 	for i in world.players.size():

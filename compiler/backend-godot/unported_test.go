@@ -4,6 +4,7 @@ package godot
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +12,10 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
+
+	"vibugen/compiler/cns"
+	"vibugen/compiler/ir"
 )
 
 // scannedStop is one Unported.written call in the runtime's source.
@@ -92,7 +97,11 @@ func armsOf(lines []string, i int) ([]string, error) {
 }
 
 // scanUnported reads every script under the runtime folder and gives its written calls and how many reached calls
-// it holds. It fails on a call to anything else of Unported's and on a written call whose id is not a string literal.
+// it holds. It fails on a call to anything else of Unported's but the world's clear, on a written call whose id is not a string literal, and
+// on a written call in vm/: the interpreter is a benchmark instrument, the other arm of the lifter's check (plan 4.1),
+// not a form a game gets, so what it has not ported it reaches (the owner's ruling through the orchestrator,
+// 2026-12-11); a character's own constructs are refused by the forms a game gets, the plain and the fallback, whose
+// refusals stand for them.
 func scanUnported(runtime string) ([]scannedStop, int, error) {
 	var written []scannedStop
 	reached := 0
@@ -117,9 +126,16 @@ func scanUnported(runtime string) ([]scannedStop, int, error) {
 			}
 			for _, m := range unportedCall.FindAllStringSubmatch(l, -1) {
 				switch m[1] {
+				case "clear": // not a stop: a new world forgets the reasons (core/world.gd)
+					if rel != "core/world.gd" {
+						return fmt.Errorf("%s:%d: Unported.clear outside core/world.gd", rel, i+1)
+					}
 				case "reached":
 					reached++
 				case "written":
+					if strings.HasPrefix(rel, "vm/") {
+						return fmt.Errorf("%s:%d: Unported.written in the interpreter, an instrument: its stops reach", rel, i+1)
+					}
 					w := unportedWritten.FindStringSubmatch(l)
 					if w == nil {
 						return fmt.Errorf("%s:%d: Unported.written without a literal id of the form family.name first", rel, i+1)
@@ -160,9 +176,27 @@ func unportedTable(written []scannedStop, reached int) []byte {
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("// unportedReached is how many kind-2 stops the runtime holds: branches the engine reaches by the game's state,\n")
-	b.WriteString("// where the world halts (core/world.gd).\n")
+	b.WriteString("// where the world halts (core/world.gd). The interpreter's (vm/) are among them by decision, not by oversight: it\n")
+	b.WriteString("// is a benchmark instrument, not a form a game gets (scanUnported).\n")
 	fmt.Fprintf(&b, "const unportedReached = %d\n", reached)
 	return b.Bytes()
+}
+
+// TestUnportedDetectors: every id the runtime writes has a detector (unported.go), and every detector an id.
+func TestUnportedDetectors(t *testing.T) {
+	ids := map[string]bool{}
+	for _, s := range unportedStops {
+		ids[s.id] = true
+		if _, ok := unportedDetectors[s.id]; !ok {
+			t.Errorf("%s (%s, %s): no detector", s.id, s.file, s.fn)
+		}
+	}
+	for id := range unportedDetectors {
+		if !ids[id] {
+			t.Errorf("%s: a detector with no stop in the runtime", id)
+		}
+	}
+	t.Logf("%d ids, each with its detector", len(ids))
 }
 
 // TestUnportedTable: unported_table.go is what the runtime's Unported calls give, so the stops the compiler refuses
@@ -186,4 +220,207 @@ func TestUnportedTable(t *testing.T) {
 		t.Errorf("harness/%s: Unported.written(%q): the harness may only reach", s.file, s.id)
 	}
 	golden(t, ".", map[string][]byte{"unported_table.go": unportedTable(written, reached)})
+}
+
+// unportedCommandCases are the probe's commands: every key of cns.CommandKeys in every form (pressed, held "/",
+// released "~"; with and without "$"; a charge of 0, 2 and 30), one step each, then '|' in a step, and ">" before a key
+// of IKEMEN GO's own.
+func unportedCommandCases() []ir.Command {
+	var cs []ir.Command
+	add := func(steps ...ir.CommandStep) {
+		cs = append(cs, ir.Command{Name: ir.Text(fmt.Sprintf("c%d", len(cs))), Time: 30, StepTime: 1, BufferTime: 1,
+			Steps: steps, File: "probe.cmd", Line: len(cs) + 1, Origin: "character"})
+	}
+	for _, k := range cns.CommandKeys() {
+		for _, form := range [][2]bool{{false, false}, {true, false}, {false, true}} {
+			for _, four := range []bool{false, true} {
+				for _, charge := range []int32{0, 2, 30} {
+					add(ir.CommandStep{Keys: []ir.CommandKey{{Key: k, Hold: form[0], Release: form[1], FourWay: four,
+						Charge: charge}}})
+				}
+			}
+		}
+	}
+	add(ir.CommandStep{Or: true, Keys: []ir.CommandKey{{Key: "a"}, {Key: "b"}}})
+	add(ir.CommandStep{Keys: []ir.CommandKey{{Key: "a"}}}, ir.CommandStep{Greater: true, Keys: []ir.CommandKey{{Key: "L"}}})
+	return cs
+}
+
+// TestUnportedCommands: the command detectors fire wherever the runtime's matcher stops. Each command of
+// unportedCommandCases runs alone through CommandList (input/command_list.gd), with the runtime's shipped SOCD, over
+// each of the 16 combinations of up, down, left and right held 35 ticks with every button, then 2 ticks of nothing:
+// enough to press, hold, charge and release every key. A command the runtime stops on must be one the compiler
+// refuses, by the stop's own id; one the compiler refuses that the runtime ran through is counted (the detectors'
+// over-approximation) and must be none here, where every case is reached.
+func TestUnportedCommands(t *testing.T) {
+	needGodot(t)
+	cs := unportedCommandCases()
+	keyNum := map[string]int{}
+	for i, k := range cns.CommandKeys() {
+		keyNum[k] = i
+	}
+	var rows []string
+	for _, c := range cs {
+		var steps, order []string
+		for i, s := range c.Steps {
+			var keys []string
+			for _, k := range s.Keys {
+				keys = append(keys, fmt.Sprintf("[%d, %t, %t, %t, %d]", keyNum[k.Key], k.Hold, k.Release, k.FourWay, k.Charge))
+			}
+			steps = append(steps, fmt.Sprintf("[%t, %t, [%s]]", s.Greater, s.Or, strings.Join(keys, ", ")))
+			order = append(order, fmt.Sprint(i))
+		}
+		rows = append(rows, fmt.Sprintf("[%q, %d, %d, %d, [%s], [%s]]", string(c.Name), c.Time, c.StepTime, c.BufferTime,
+			strings.Join(order, ", "), strings.Join(steps, ", ")))
+	}
+	dir := project(t, map[string][]byte{"probe.gd": []byte(`extends SceneTree
+
+const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
+const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
+const Unported = preload("res://vibugen_runtime/core/unported.gd")
+
+const ROWS := [
+` + strings.Join(rows, ",\n") + `
+]
+
+
+func _initialize() -> void:
+	for row in ROWS:
+		Unported.reason = ""
+		var cl := CommandList.new(InputBuffer.new())
+		cl.add_rows([row])
+		for dirs in 16:
+			for t in 37:
+				cl.input_update(dirs | (0x3ff << 4) if t < 35 else 0, false)
+				cl.step()
+		print("case %s %s" % [row[0], Unported.reason if Unported.reason != "" else "-"])
+	quit()
+`)})
+	out, code := runGodot(t, dir, "probe.gd", 300*time.Second)
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, tail(out, 20))
+	}
+	got := map[string]string{}
+	for _, l := range strings.Split(strings.ReplaceAll(out, "\r\n", "\n"), "\n") {
+		if strings.HasPrefix(l, "case ") {
+			f := strings.SplitN(l, " ", 3)
+			got[f[1]] = f[2]
+		}
+	}
+	stopped, over := map[string]int{}, 0
+	for _, c := range cs {
+		r, ok := got[string(c.Name)]
+		if !ok {
+			t.Fatalf("no line for %s:\n%s", c.Name, tail(out, 20))
+		}
+		refused := strings.Join(unportedCommands([]ir.Command{c}, func(p string) string { return p }), "; ")
+		if r == "-" {
+			if refused != "" {
+				over++
+				t.Errorf("%s %+v: refused, yet the runtime ran it through: %s", c.Name, c.Steps, refused)
+			}
+			continue
+		}
+		id, _, _ := strings.Cut(r, ": ")
+		stopped[id]++
+		if !strings.Contains(refused, "["+id+"]") {
+			t.Errorf("%s %+v: the runtime stops (%s), and the compiler does not refuse it by that id: %q", c.Name, c.Steps,
+				r, refused)
+		}
+	}
+	for _, id := range []string{"command.or", "command.key", "command.charge_held"} {
+		if stopped[id] == 0 {
+			t.Errorf("no case reaches the runtime's %s", id)
+		}
+	}
+	n := 0
+	for _, v := range stopped {
+		n += v
+	}
+	t.Logf("%d commands: the runtime stops on %d (%v), the compiler refuses those and %d more", len(cs), n, stopped, over)
+}
+
+// TestUnportedTrans: the SubAdd detector fires wherever the runtime's blending stops for an animation element. Each
+// trans type an element can hold (cns.TransType, which rendering/blend.gd numbers alike), with frame alphas 0, 1, 127,
+// 128, 255 and 256 each side, goes through Blend.alpha_to_blend as a draw with no trans of its own (only a Trans or
+// Explod controller gives one, and the backend refuses both) and then Blend.passes. The runtime must stop exactly
+// where transStops says.
+func TestUnportedTrans(t *testing.T) {
+	needGodot(t)
+	dir := project(t, map[string][]byte{"probe.gd": []byte(`extends SceneTree
+
+const Blend = preload("res://vibugen_runtime/rendering/blend.gd")
+const Unported = preload("res://vibugen_runtime/core/unported.gd")
+
+
+func _initialize() -> void:
+	for tt in 5:
+		var stops := 0
+		var runs := 0
+		for isa in [0, 1, 127, 128, 255, 256]:
+			for ida in [0, 1, 127, 128, 255, 256]:
+				Unported.reason = ""
+				var b: Array = Blend.alpha_to_blend(Blend.TT_DEFAULT, tt, 255, 0, isa, ida, 1.0)
+				Blend.passes(b[0], b[1], b[2])
+				runs += 1
+				if Unported.reason != "":
+					stops += 1
+		print("trans %d %d %d" % [tt, stops, runs])
+	quit()
+`)})
+	out, code := runGodot(t, dir, "probe.gd", 60*time.Second)
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, tail(out, 20))
+	}
+	n := 0
+	for _, l := range strings.Split(strings.ReplaceAll(out, "\r\n", "\n"), "\n") {
+		var tt, stops, runs int
+		if _, err := fmt.Sscanf(l, "trans %d %d %d", &tt, &stops, &runs); err != nil {
+			continue
+		}
+		n++
+		want := 0
+		if transStops(cns.TransType(tt)) {
+			want = runs
+		}
+		if stops != want {
+			t.Errorf("trans type %d: the runtime stops on %d of %d alphas; the compiler refuses %d", tt, stops, runs, want)
+		}
+		t.Logf("trans type %d: the runtime stops on %d of %d alphas", tt, stops, runs)
+	}
+	if n != 5 {
+		t.Fatalf("%d trans lines, not 5:\n%s", n, tail(out, 20))
+	}
+}
+
+// TestUnportedRefusals: the fixture vgunported writes one construct for each of the ids the compiler refuses today,
+// and the build refuses it, naming each id and where it is: the command and its line, the action and its element.
+func TestUnportedRefusals(t *testing.T) {
+	def := filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgunported", "vgunported.def")
+	ch, _, err := compileChild(t, def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Emit(ch, "vgunported", Options{})
+	if !errors.Is(err, ErrRefused) {
+		t.Fatalf("Emit: %v, not a refusal", err)
+	}
+	a, err := cns.DecodeAssets(def, testEngine(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	baked, err := EmitAssets(a, "vgunported")
+	if !errors.Is(err, ErrRefused) {
+		t.Fatalf("EmitAssets: %v, not a refusal", err)
+	}
+	got := append(append([]string(nil), out.Refusals...), baked.Refusals...)
+	want := []string{
+		`vgunported.cmd:3 the command "either": '|' in a step (IKEMEN GO's), not ported yet [command.or]`,
+		`vgunported.cmd:8 the command "padleft": a key of IKEMEN GO's own (L, R, their diagonals or N), not ported yet [command.key]`,
+		`vgunported.cmd:13 the command "heldcharge": a charge on a key held, not released (IKEMEN GO's), not ported yet [command.charge_held]`,
+		`vgunported.air action 0, element 2: SubAdd blending (IKEMEN GO's sa or sas), not ported yet [trans.subadd]`,
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("refusals:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
 }
