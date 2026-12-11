@@ -5,6 +5,12 @@
 ported function has its row in [docs/port-map.md](../../docs/port-map.md). This folder is also a Godot project of its
 own, where the differential harness runs: there `res://vibugen_runtime/` is the runtime itself.
 
+The backend writes, beside every script and shader it emits and every one of the runtime's it copies, the uid file
+Godot 4.7.2 keeps there (`<file>.uid`), with a uid hashed from its `res://` path, as it does for the textures' `.import`
+files: an editor import of a generated project then rewrites and adds nothing (`TestTextureImport`, `TestBakeImport`,
+`TestSpriteSetFields`). Godot's own uid for a script is not its path's: the same script at the same path got other
+uids in projects with other files. No uid file is committed here.
+
 ## Layout
 
 | Path | What |

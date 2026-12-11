@@ -200,6 +200,15 @@ func resUID(res string) int64 {
 	return int64(binary.BigEndian.Uint64(h[:8]) & (1<<63 - 1))
 }
 
+// uidFile is the uid file Godot keeps beside a script or a shader (<file>.uid, as Godot 4.7.2 writes it: the uid's
+// text and a newline), with the uid vibugen gives its res:// path. An import keeps a uid file it finds; one it writes
+// itself is not the path's alone (measured: the same script at the same path got other uids in projects with other
+// files), so vibugen writes them all, and an import of a generated project adds nothing.
+func uidFile(res string) []byte { return []byte(uidText(resUID(res)) + "\n") }
+
+// needsUID says whether Godot keeps a uid file beside a file of the project: a script or a shader.
+func needsUID(p string) bool { return strings.HasSuffix(p, ".gd") || strings.HasSuffix(p, ".gdshader") }
+
 // textureImport is the .import file for a PNG at a res:// path, as Godot 4.7.2 writes it with vibugen's settings, so an
 // import leaves it as it is: lossless storage (compress/mode=0), no mipmaps, no colour written into transparent
 // texels (fix_alpha_border, which changes a palette entry whose alpha is 0), no premultiplying, no size limit, and no

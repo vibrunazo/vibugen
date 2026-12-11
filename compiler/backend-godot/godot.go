@@ -162,6 +162,15 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 		}
 		out.Files["chars/"+name+"/constants.gd"] = text
 	}
+	var scripts []string
+	for p := range out.Files {
+		if needsUID(p) {
+			scripts = append(scripts, p)
+		}
+	}
+	for _, p := range scripts {
+		out.Files[p+".uid"] = uidFile("res://" + p)
+	}
 	if len(out.Refusals) > 0 {
 		return out, ErrRefused
 	}

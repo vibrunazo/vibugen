@@ -356,9 +356,17 @@ func TestCopyRuntime(t *testing.T) {
 	if len(files) == 0 {
 		t.Fatal("nothing copied")
 	}
+	uids := 0
 	for _, f := range files {
-		a, err1 := os.ReadFile(filepath.Join(src, filepath.FromSlash(f)))
 		b, err2 := os.ReadFile(filepath.Join(dst, filepath.FromSlash(f)))
+		if strings.HasSuffix(f, ".uid") { // written, not copied: the uid of the script's path in a project
+			uids++
+			if want := uidFile(runtimeRoot + strings.TrimSuffix(f, ".uid")); err2 != nil || !bytes.Equal(b, want) {
+				t.Errorf("%s: %q, not %q (%v)", f, b, want, err2)
+			}
+			continue
+		}
+		a, err1 := os.ReadFile(filepath.Join(src, filepath.FromSlash(f)))
 		if err1 != nil || err2 != nil || !bytes.Equal(a, b) {
 			t.Errorf("%s: not the same bytes (%v, %v)", f, err1, err2)
 		}
@@ -366,7 +374,10 @@ func TestCopyRuntime(t *testing.T) {
 			t.Errorf("%s: CRLF in the runtime; .gitattributes keeps runtimes/ LF", f)
 		}
 	}
-	t.Logf("%d files copied", len(files))
+	if uids == 0 || uids != len(files)-uids-countNonScripts(files) {
+		t.Errorf("%d uid files for %d files written", uids, len(files))
+	}
+	t.Logf("%d files written, %d of them uid files", len(files), uids)
 }
 
 // skipOrFail skips a check whose input is not here, or fails it under VG_REQUIRE=1: a full local run must not read a
@@ -383,4 +394,15 @@ func skipOrFail(t *testing.T, why string) {
 // VG_UPDATE_GOLDEN=1 rewrites it.
 func TestVMTables(t *testing.T) {
 	golden(t, filepath.Join("..", "..", "runtimes", "godot", "vibugen_runtime"), map[string][]byte{"vm/opcodes.gd": VMTables()})
+}
+
+// countNonScripts counts the files of a copied runtime that are neither scripts nor shaders nor uid files.
+func countNonScripts(files []string) int {
+	n := 0
+	for _, f := range files {
+		if !needsUID(f) && !strings.HasSuffix(f, ".uid") {
+			n++
+		}
+	}
+	return n
 }

@@ -6,10 +6,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // CopyRuntime copies the runtime (runtimes/godot/vibugen_runtime) into a project's folder, byte for byte: the same
-// runtime gives the same bytes in every project (plan 8.1). It returns the files it copied, as slash paths under dst.
+// runtime gives the same bytes in every project (plan 8.1). Beside each script and shader it writes the uid file
+// vibugen gives it at res://vibugen_runtime/, where generated code finds the runtime (uidFile), so that an import adds
+// nothing; a uid file in src is not copied. It returns the files it wrote, as slash paths under dst.
 func CopyRuntime(src, dst string) ([]string, error) {
 	var copied []string
 	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
@@ -24,6 +27,9 @@ func CopyRuntime(src, dst string) ([]string, error) {
 		if d.IsDir() {
 			return os.MkdirAll(out, 0o755)
 		}
+		if strings.HasSuffix(p, ".uid") {
+			return nil
+		}
 		b, err := os.ReadFile(p)
 		if err != nil {
 			return err
@@ -32,6 +38,12 @@ func CopyRuntime(src, dst string) ([]string, error) {
 			return err
 		}
 		copied = append(copied, filepath.ToSlash(rel))
+		if needsUID(rel) {
+			if err := os.WriteFile(out+".uid", uidFile(runtimeRoot+filepath.ToSlash(rel)), 0o644); err != nil {
+				return err
+			}
+			copied = append(copied, filepath.ToSlash(rel)+".uid")
+		}
 		return nil
 	})
 	return copied, err

@@ -80,12 +80,13 @@ func importToy() (map[string][]byte, map[string][]byte) {
 	}
 	idx, bank := "res://chars/toy/assets/sprites/atlas_0.png", "res://chars/toy/assets/palette_bank.png"
 	files := map[string][]byte{
-		"project.godot":             []byte("config_version=5\n"),
-		"chars/toy/states/index.gd": []byte("extends RefCounted\n"),
-		resFile(idx):                indexPNG(w, h, pix),
-		resFile(idx) + ".import":    textureImport(idx),
-		resFile(bank):               paletteBankPNG(pals),
-		resFile(bank) + ".import":   textureImport(bank),
+		"project.godot":                 []byte("config_version=5\n"),
+		"chars/toy/states/index.gd":     []byte("extends RefCounted\n"),
+		"chars/toy/states/index.gd.uid": uidFile("res://chars/toy/states/index.gd"),
+		resFile(idx):                    indexPNG(w, h, pix),
+		resFile(idx) + ".import":        textureImport(idx),
+		resFile(bank):                   paletteBankPNG(pals),
+		resFile(bank) + ".import":       textureImport(bank),
 	}
 	return files, map[string][]byte{idx: pix, bank: rgba}
 }
@@ -239,12 +240,20 @@ func TestTextureImport(t *testing.T) {
 	changed, read := importCheck(t, files, want)
 	t.Logf("clean: changed %q, read %q", changed, read)
 	for _, c := range changed {
-		if !strings.HasSuffix(c, ".gd.uid") || !strings.HasPrefix(c, "added ") {
-			t.Errorf("the import changed what was written: %s", c)
-		}
+		t.Errorf("the import changed what was written, or added to it: %s", c)
 	}
 	for _, r := range read {
 		t.Errorf("read back: %s", r)
+	}
+	// planted: the script's uid file left out, which Godot then adds
+	noUID := map[string][]byte{}
+	for k, v := range files {
+		if k != "chars/toy/states/index.gd.uid" {
+			noUID[k] = v
+		}
+	}
+	if changed, _ := importCheck(t, noUID, want); fmt.Sprint(changed) != "[added chars/toy/states/index.gd.uid]" {
+		t.Errorf("a script's uid file left out: %q, not Godot's addition of it", changed)
 	}
 	for _, p := range []struct{ name, from, to string }{
 		{"fix_alpha_border on", "process/fix_alpha_border=false\n", "process/fix_alpha_border=true\n"},
@@ -433,15 +442,11 @@ func TestBakeImport(t *testing.T) {
 		uids[resUID(p)] = p
 	}
 	changed, read := importCheck(t, files, want, sets...)
-	added := 0
 	for _, c := range changed {
-		if strings.HasPrefix(c, "added ") && strings.HasSuffix(c, ".gd.uid") {
-			added++
-			continue
-		}
-		t.Errorf("the import changed what was written: %s", c)
+		t.Errorf("the import changed what was written, or added to it: %s", c)
 	}
-	t.Logf("%d textures read back, %d sprite sets loaded; the import added %d .gd.uid files", len(want), len(sets), added)
+	t.Logf("%d files written, %d textures read back, %d sprite sets loaded; the import changed and added nothing",
+		len(files), len(want), len(sets))
 	for _, r := range read {
 		t.Errorf("read back: %s", r)
 	}
@@ -503,7 +508,10 @@ func TestSpriteSetFields(t *testing.T) {
 	planted.arrays = map[string][]int{"axes": append([]int{2}, planted.arrays["axes"][1:]...)}
 	planted.duplicates = map[int][]int{0: {1}}
 	planted.sffVersion = 1
-	_, read := importCheck(t, files, want, setWant("hand", a, out), planted)
+	changed, read := importCheck(t, files, want, setWant("hand", a, out), planted)
+	for _, c := range changed {
+		t.Errorf("the import changed what was written, or added to it: %s", c)
+	}
 	var caught []string
 	for _, r := range read {
 		caught = append(caught, strings.TrimPrefix(r, "res://chars/hand/data/sprites.tres "))
