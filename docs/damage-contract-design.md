@@ -2,8 +2,10 @@
 
 **State: proposal, 2026-12-11.** Written by the orchestrator at the owner's request, before Milestone 1c ports hit
 resolution. Nothing here is built and nothing here has run. It does not change the plan: sections 7.1, 7.5 and D4
-stay as they are until the owner answers the decisions at the end. Every statement about IKEMEN GO's hit code is
-**read**, from the source at v1.0.0, with the line where it was read.
+stay as they are until the owner answers the decisions at the end. Statements about IKEMEN GO's hit code are
+from its source at v1.0.0 and say how far each was read: **read** means the lines named were read; **located**
+means the function was found by name and its body not read. The hit code is 900 lines and most of it is located
+only; step 1c reads it in full.
 
 ## The question
 
@@ -18,31 +20,35 @@ because it decides one thing about how step 1c is ported.
 
 ## What the characters actually do (counts only)
 
-A census of the 49 local benchmark characters' own states (`vibugen -ir`; the characters are not in the
-repository and are not named). It was made for this page and can be rerun.
+A census of the local benchmark characters' own states (`vibugen -ir` over every character folder beside the
+repository that holds a `.def` directly, the first `.def` of each, and Bola): **47 characters with states**. The
+characters are not in the repository and are not named. It was made for this page and can be rerun. A custom state
+here is one named by a literal `p2stateno` or `TargetState`, plus the states those reach by a literal
+`ChangeState`; computed numbers are not followed.
 
 **The attacker reads the victim back, all the time.**
 
-| Read of the victim | Characters of 49 that make it |
+| Read of the victim | Characters of 47 that make it |
 |---|---|
 | Through `p2` | StateType 44, MoveType 41, StateNo 37, Life 25 |
 | Through `enemynear` | Const 41, StateNo 37, StateType 37, HitDefAttr 35, Ctrl 33, MoveType 27, Vel 24, Pos 22 |
 | Through `enemy` | MoveType 38, Life 36, Name 32, StateNo 27 |
 | Through `target` | StateNo 38, GetHitVar 37, Time 35, Command 34, StateType 33, Alive 32, Pos 32, Vel 27 |
 
-And every character asks whether its own attack connected: `MoveContact` in 44 and `MoveHit` in 43 of the 44
-characters counted in an earlier census.
+And every character asks whether its own attack connected: `MoveContact` in 47 of 47, `MoveHit` in 46,
+`NumTarget` in 42.
 
 **A special hit almost always moves the victim into states the attacker owns.**
 
-| | Characters of 49 |
+| | Characters of 47 |
 |---|---|
 | A HitDef or Projectile with `p2stateno` | 40 (5 compute the number) |
 | `TargetState` | 42 |
-| Custom states the victim runs, per character | median 14, most 55, none in 4 |
-| `TargetVelSet` (which the plan's fallback list leans on) | 2 of the 44 counted earlier |
+| `TargetBind` | 42 |
+| Custom states the victim runs, per character | median 15, most 55, none in 2 |
+| `TargetVelSet` (which the plan's fallback list leans on) | 2 |
 
-**What those custom states do to the victim** (controllers, characters of 49): ChangeAnim2 45, SelfState 45,
+**What those custom states do to the victim** (controllers, characters of 47): ChangeAnim2 45, SelfState 45,
 VelAdd 45, VelSet 43, ScreenBound 43, PosSet 42, HitFallSet 41, NotHitBy 40, Turn 37, EnvShake 36, PlayerPush 36,
 PlaySnd 28, HitVelSet 26, PosFreeze 21, PalFX 13, AngleDraw 11, DefenceMulSet 11, LifeAdd 10. **And what they read
 of the victim:** Pos, Time, Vel 45 each, Anim 42, SelfAnimExist 36, Alive 35, GetHitVar 34, Command 27, CanRecover
@@ -100,8 +106,16 @@ result the world reads at once:
   hyper; attack, throw or projectile); `animtype` (light, medium, hard, back, up, diagonal-up); the hit and pause
   times in ticks; the ground or air velocity; whether it knocks down (`fall`); whether it may kill (`kill`); the
   attacker node; whether it was guarded.
-- **Returned by the game:** the damage it applied, on its own scale, and whether the body died. The stand-in's life
-  follows from the next pull.
+- **Returned by the game:** its health after the hit, and whether the body died. The stand-in's life is updated
+  from that return at once, not at the next pull: IKEMEN GO compares a hit's damage with the victim's life inside
+  the hit check itself (char.go 10897, 11382, and 11423, where a hit that may not kill is cut to life minus 1)
+  [read], so a second hit or a read on the same tick must see the new value.
+
+**When, in IKEMEN GO** [read]: the hit check computes the damage through the victim's own `computeDamage`, which
+applies the attacker's multiplier and the victim's defence, and stores it in the victim's get-hit variables
+(char.go 11346). The victim's life changes later, in the victim's own `actionRun`, by `lifeAdd` (12056 to 12060).
+The call to the game is made at that second point. A stand-in's `computeDamage` applies no defence: resistances
+are the game's.
 
 The existing signals (`hit_landed`, `damage_taken`) stay, as notifications after the fact. The contract is the call.
 
@@ -139,6 +153,7 @@ cannot be thrown, or one that does not flinch, both of which MUGEN characters al
 | In the attacker's custom states | On a stand-in |
 |---|---|
 | `ChangeAnim2`, `ChangeAnim` | The attacker's animation would show the victim's own required sprites, which a foreign body does not have. Nothing is drawn; the pose hint is sent. The animation's time still runs, so `AnimTime` and `AnimElemTime` answer |
+| A hit whose `p2getp1state` is 0 (the victim's own state of that number; char.go 10971 to 10976 [read]) | A stand-in has no states of its own: treated as an ordinary hit, into the built-in get-hit stand-in. 16 of 47 characters write the parameter; how many write 0 was not counted reliably |
 | `SelfState` (back to the victim's own states) | **Release.** The stand-in leaves the attacker's states; the body is told it is free, with what it was left as (standing, falling, lying) |
 | `VelSet`, `VelAdd`, `PosSet`, `PosAdd`, `ScreenBound`, `PosFreeze`, `Turn`, `PlayerPush` | Applied to the stand-in, pushed while held or pushed |
 | `LifeAdd`, `LifeSet`, `HitFallDamage` | Through the same damage call |
@@ -186,18 +201,20 @@ Three ways for a body to become hittable, in the order of preference:
 
 ## What step 1c needs from this now
 
-Only this: when hit resolution is ported, the victim is reached through the entity, never through character data
-directly, in three places.
+Only this: when hit resolution is ported, the victim is reached through the entity's own methods, as IKEMEN GO
+already does, and those methods are kept as methods rather than inlined.
 
-| | IKEMEN GO (read) | Ask |
+| | IKEMEN GO | Ask |
 |---|---|---|
-| The victim's hurt boxes | `clsnCheck` (char.go 10417), called from `hitResultCheck` (10792) | Boxes come from an entity method |
-| The victim's life changing | `computeDamage` (8667), `lifeAdd` (8698), `lifeSet` (8738), `targetLifeAdd` (8429) | Life changes go through one entity method |
-| The victim's states | `targetState` (8516), the `p2stateno` path in `hitResultCheck` | Which states an entity runs is the entity's |
+| The victim's boxes | Every box check ends in `getClsn(type)` on the character: `clsnCheck` (char.go 10484, 10485) and `projClsnCheckSingle` (10342) [read]. Their callers are the player hit check (13535), `hittableByChar` (10733), the projectile hit check (13779, 13813) and the push check (14000) [call sites read, bodies located] | Keep `getClsn` as the one place an entity's boxes come from |
+| The damage | `computeDamage` on the victim (8667), called from the hit check (11346 and the lines after) [read] | Keep it a method of the victim |
+| The life changing | `lifeAdd` (8698) from `actionRun` (12058) [read]; `lifeSet` (8738) and `targetLifeAdd` (8429) [located] | Life changes go through the entity's `lifeAdd` and `lifeSet`, nowhere else |
+| The victim's states | `stateChange1(p2stateno, player)` in the hit check (10976) and in `targetState` (8516 to 8529) [read] | Which player's states an entity runs stays an argument of the state change |
 
-`hittableByChar` (10706), `attrCheck` (10599), `hitDetectionPlayer` (13432) and `collisionDetection` (14158) need
-nothing: a stand-in is an entity in the lists they already walk. None of this adds a line to the path between two
-characters, and none of it is a new interface to design in 1c: it is a way of writing the port.
+So the seam is IKEMEN GO's own: four methods on the victim. A stand-in is an entity in the lists the hit, projectile
+and push checks already walk, and overrides those methods. None of this adds a line to the path between two
+characters. What is not known until 1c reads the 900 lines: whether anything in the hit check reaches into the
+victim's animation, sprites or constants directly, beyond those methods. If it does, it is listed then.
 
 The stand-in itself, the `VibugenVictim` node and the pull and push are built where the plan already puts the
 first test: the platformer spike at the end of Milestone 1, on `kfm`'s throw and Bola's `Demi`.
@@ -230,7 +247,7 @@ first test: the platformer spike at the end of Milestone 1, on `kfm`'s throw and
 
 1. **Stand-in entities that run the attacker's custom states** (this page), against a thin contract that passes
    damage, knockback and hitstun and drops what does not fit. Recommended: the stand-in. The census says the thin
-   contract loses throws and special hit reactions in at least 40 of 49 characters, and cannot answer the reads all
+   contract loses throws and special hit reactions in at least 40 of 47 characters, and cannot answer the reads all
    of them make.
 2. **Life by reference life** (one number per body, default 1,000), against a fixed scale factor for the whole
    game. Recommended: reference life.
@@ -238,5 +255,6 @@ first test: the platformer spike at the end of Milestone 1, on `kfm`'s throw and
    reports what it matched. Recommended: both, the node first.
 4. **`apply_external_hit` through the character's own rules** (it can be guarded or avoided), keeping
    `apply_external_damage` as the blunt tool. Recommended: yes.
-5. **When.** Port 1c with the three entity methods now, and build the stand-in in the platformer spike as the plan
-   has it. Recommended: yes; it costs 1c nothing and avoids reopening the hit code later.
+5. **When.** Port 1c keeping IKEMEN GO's four victim methods as methods, and build the stand-in in the platformer
+   spike as the plan has it. Recommended: yes. It asks 1c to keep a structure IKEMEN GO already has; what else the
+   hit check touches on the victim is found when 1c reads it.
