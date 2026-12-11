@@ -325,7 +325,7 @@ func withoutControllers(t *testing.T, bc []byte, skip map[string]string) []byte 
 	left := 0
 	for _, s := range ch["states"].([]any) {
 		st := s.(map[string]any)
-		var keep []any
+		keep := []any{} // an empty state stays a list, not null
 		for _, c := range st["controllers"].([]any) {
 			ct := c.(map[string]any)
 			if _, ok := skip[fmt.Sprintf("%s:%d", ct["file"], int(ct["line"].(float64)))]; ok {
