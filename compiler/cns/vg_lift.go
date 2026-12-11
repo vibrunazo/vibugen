@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // vibugen's decoder for IKEMEN GO's expression bytecode: lifts the stack code into trees, and encodes

@@ -1,3 +1,5 @@
+//go:build go1.22
+
 // Package ir is vibugen's intermediate representation of a MUGEN character: what the frontend hands every backend
 // (docs/ir-spec.md). Names are vibugen's and MUGEN's. IKEMEN GO's opcodes, packed values and pool indexes appear
 // only as provenance, in From, where the IR drops something the frontend's check needs to rebuild the bytes.

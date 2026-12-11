@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // A check of the round trip itself. Each mutation removes or changes one thing the decoder has to keep,

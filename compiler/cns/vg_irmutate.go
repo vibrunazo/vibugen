@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The check of the IR's round trip: change one thing the IR says at a time (a trigger's name, an operator, a range's

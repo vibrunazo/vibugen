@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The driver's five differences from the engine (plan 4.1), each with a check that fails without the driver's

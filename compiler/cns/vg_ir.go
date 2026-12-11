@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The IR (vibugen/compiler/ir): the decoder's trees, lifted to vibugen's node kinds and MUGEN's names, and lowered

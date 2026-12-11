@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // Commands in the IR. The command syntax MUGEN 1.1 documents (in the comments of its sample character's command

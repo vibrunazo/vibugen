@@ -1,3 +1,5 @@
+//go:build go1.22
+
 // Package cns is IKEMEN GO's character compiler and asset readers, cut out of the engine (cut/cut.sh) and run with no
 // window, GPU or audio device, with vibugen's decoder around them. Compile compiles one MUGEN character as IKEMEN GO
 // v1.0.0 does, decodes every compiled state and command into trees, encodes them again and compares the bytes with

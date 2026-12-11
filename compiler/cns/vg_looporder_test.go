@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The order of a command's steps the backend writes (LoopOrder, from the IR's steps) against the order IKEMEN GO's

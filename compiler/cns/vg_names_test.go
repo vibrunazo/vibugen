@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The test of the IR's names: compile every trigger and controller MUGEN 1.1 documents, with each documented argument

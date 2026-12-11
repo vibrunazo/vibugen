@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // Writes what IKEMEN GO's asset readers decode: every animation frame with its boxes, every sprite's

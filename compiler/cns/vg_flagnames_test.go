@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The test of the IR's flag names: every flag value MUGEN 1.1 documents (vgMugenFlagValues, the scope table's "Flag

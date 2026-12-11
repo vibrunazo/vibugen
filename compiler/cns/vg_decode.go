@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // vibugen's decoder for IKEMEN GO's compiled states: every state, controller, parameter and trigger, in

@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package godot
 
 import (
@@ -196,7 +198,7 @@ func roundTrip(name string, files map[string][]byte, d *decodedAssets) []string 
 		differ := 0
 		for y := -1; y <= h; y++ {
 			for x := -1; x <= w; x++ {
-				sx, sy := held(x, w-1), held(y, h-1)
+				sx, sy := min(max(x, 0), w-1), min(max(y, 0), h-1)
 				if g.Pix[(r[1]+y)*g.Stride+r[0]+x] != pix[sy*w+sx] {
 					differ++
 				}
@@ -348,17 +350,6 @@ func TestBakeRoundTrip(t *testing.T) {
 	}
 }
 
-// held is v held to 0..hi (go 1.21's min and max are not in go 1.20, compiler/go.mod's).
-func held(v, hi int) int {
-	if v < 0 {
-		return 0
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
-
 // TestBakeBenchmarkChars: the round trip of TestBakeRoundTrip over the benchmark characters beside the repository
 // (MUGEN 1.1's and the community's: local use only, never committed, never named), which reports counts only, and
 // fails on any difference. Each character's decode runs here; the -assets writer's, which ends its process on an error,
@@ -428,14 +419,14 @@ func TestBakeBenchmarkChars(t *testing.T) {
 			n.kinds[k]++
 		}
 		n.atlases += len(out.Atlases)
-		n.mostAtlases = max2(n.mostAtlases, len(out.Atlases))
+		n.mostAtlases = max(n.mostAtlases, len(out.Atlases))
 		for _, at := range out.Atlases {
 			if at[0] > 2048 || at[1] > 2048 {
 				n.oversize++
 			}
 		}
 		n.palettes += len(a.Palettes)
-		n.mostPalettes = max2(n.mostPalettes, len(a.Palettes))
+		n.mostPalettes = max(n.mostPalettes, len(a.Palettes))
 		for k, v := range out.Stops {
 			stops[k] += v
 		}
@@ -446,11 +437,4 @@ func TestBakeBenchmarkChars(t *testing.T) {
 	t.Logf("sprites: indexed %d, no pixels %d, true colour %d, own palette %d; atlases %d (at most %d for one, %d "+
 		"oversize); palettes %d (at most %d for one); not baked: %v", n.kinds[0], n.kinds[1], n.kinds[2], n.kinds[3],
 		n.atlases, n.mostAtlases, n.oversize, n.palettes, n.mostPalettes, stops)
-}
-
-func max2(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
 }

@@ -1,3 +1,5 @@
+//go:build go1.22
+
 // Package fixtures writes the sprite and sound files of vibugen's clean-room fixture characters
 // (tests/synthetic-fixtures), from pixels and samples this package's callers generate: nothing is taken from an
 // existing sprite or sound file.

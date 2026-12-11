@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package assets
 
 import (
@@ -42,7 +44,7 @@ func checkPack(imgs []Image, atlases []Atlas, placed []Placed) []string {
 		}
 		for cy := -1; cy <= im.H; cy++ {
 			for cx := -1; cx <= im.W; cx++ {
-				sx, sy := clamp(cx, im.W-1), clamp(cy, im.H-1)
+				sx, sy := min(max(cx, 0), im.W-1), min(max(cy, 0), im.H-1)
 				if a.Pix[(p.Y+cy)*a.W+p.X+cx] != im.Pix[sy*im.W+sx] {
 					errf(i, "pixel or gutter differs")
 					cy, cx = im.H, im.W

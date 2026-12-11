@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The constants fixture (tests/synthetic-fixtures/vgconst, probe 27) and the checks of the constants the IR holds.

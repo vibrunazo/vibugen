@@ -1,3 +1,5 @@
+//go:build go1.22
+
 // Package assets lays a character's sprites out in texture atlases, for any engine's backend (plan 4, 6.1). Written for
 // vibugen.
 package assets
@@ -80,7 +82,7 @@ func Pack(imgs []Image) ([]Atlas, []Placed) {
 	for _, c := range cells {
 		if c.w <= MaxAtlas && c.h <= MaxAtlas {
 			area += c.w * c.h
-			widest = larger(widest, c.w)
+			widest = max(widest, c.w)
 		}
 	}
 	width := 1
@@ -106,9 +108,9 @@ func Pack(imgs []Image) ([]Atlas, []Placed) {
 			cur, x, y, shelf = len(atlases)-1, 0, 0, 0
 		}
 		pos[ci] = at{cur, x, y}
-		atlases[cur].H = larger(atlases[cur].H, y+c.h)
+		atlases[cur].H = max(atlases[cur].H, y+c.h)
 		x += c.w
-		shelf = larger(shelf, c.h)
+		shelf = max(shelf, c.h)
 	}
 	for i := range atlases {
 		atlases[i].Pix = make([]byte, atlases[i].W*atlases[i].H)
@@ -117,9 +119,9 @@ func Pack(imgs []Image) ([]Atlas, []Placed) {
 		im, p := imgs[c.first], pos[ci]
 		a := &atlases[p.atlas]
 		for cy := 0; cy < c.h; cy++ {
-			sy := clamp(cy-1, im.H-1)
+			sy := min(max(cy-1, 0), im.H-1)
 			for cx := 0; cx < c.w; cx++ {
-				sx := clamp(cx-1, im.W-1)
+				sx := min(max(cx-1, 0), im.W-1)
 				a.Pix[(p.y+cy)*a.W+p.x+cx] = im.Pix[sy*im.W+sx]
 			}
 		}
@@ -133,23 +135,4 @@ func Pack(imgs []Image) ([]Atlas, []Placed) {
 		placed[i] = Placed{Atlas: p.atlas, X: p.x + 1, Y: p.y + 1, W: imgs[i].W, H: imgs[i].H}
 	}
 	return atlases, placed
-}
-
-// larger and clamp stand in for go 1.21's max and min: compiler/go.mod is go 1.20, as IKEMEN GO's is.
-func larger(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-// clamp is v held to 0..hi.
-func clamp(v, hi int) int {
-	if v < 0 {
-		return 0
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

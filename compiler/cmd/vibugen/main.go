@@ -1,3 +1,5 @@
+//go:build go1.22
+
 // vibugen compiles a MUGEN character as IKEMEN GO v1.0.0 does (vibugen/compiler/cns), checks the decode, the IR and
 // the scope, and writes what is asked for. IKEMEN GO's compiler keeps global state, so a run compiles one character.
 package main

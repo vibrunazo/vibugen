@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The driver: what IKEMEN GO's engine gives its compiler when it loads a character, given the same way (plan 4.1).

@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The clean-room fixtures' sprite and sound writer (compiler/fixtures), read back with IKEMEN GO's own readers in the

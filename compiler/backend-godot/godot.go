@@ -1,3 +1,5 @@
+//go:build go1.22
+
 // Package godot is the Godot backend: it writes a character's IR (vibugen/compiler/ir) as GDScript that runs on the
 // Godot runtime (runtimes/godot/vibugen_runtime), as plan 6.2 and 7.2 describe.
 //

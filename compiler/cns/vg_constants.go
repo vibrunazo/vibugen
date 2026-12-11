@@ -1,3 +1,5 @@
+//go:build go1.22
+
 package cns
 
 // The character's constants, loaded as IKEMEN GO's Char.load loads them, and their place in the IR.

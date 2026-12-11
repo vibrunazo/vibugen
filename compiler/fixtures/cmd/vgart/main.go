@@ -1,3 +1,5 @@
+//go:build go1.22
+
 // vgart writes the clean-room fixtures' shared art, clean.sff and clean.snd, into each folder it is given.
 //
 //	go run ./fixtures/cmd/vgart ../tests/synthetic-fixtures/vghelper ...
