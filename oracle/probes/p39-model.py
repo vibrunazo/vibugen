@@ -6,10 +6,16 @@ updateFBFlip, then the input update), autoTurn 6490-6504, shouldFaceP2 6534-6559
 11922-12192 (the guard flag 11959-11967, the landing 12037-12041), posUpdate 9793-9867, gravity 9699-9701,
 getStandFriction 9703-9708, getCrouchFriction 9710-9715, changeStateEx 6727-6756; input.go's InputBuffer (counts);
 anim.go as probe 35 read it. Floats are float32, rounded after each operation, as Go rounds them. Written before the
-run (commit 1edf705); corrected after it in two places, each marked "after the run": Pos x and P2BodyDist y.
+run (commit 1edf705); corrected after it in two places, each marked "after the run": Pos x and P2BodyDist y, and
+after probe 40's run in one: the state number an enemy's waiting change shows.
 
-    python p39-model.py            the table of every tick, both players
-    python p39-model.py --check T  compare with a trace's E and W lines (exit 1 on a difference)
+Probe 40 (p40-phys.md) runs the same model over p40.input: vgphys's mode 2 (var(46), set by a press of a), which
+turns state 10's slide off and keeps P1 out of state 2000; state 30, after which state 52 has control; ChangeState's own
+automatic turn (changeStateEx 6732-6738), read for it before its run.
+
+    python p39-model.py [--input I] [--last N]            the table of every tick, both players
+    python p39-model.py [--input I] [--last N] --check T  compare with a trace's E, V and W lines (exit 1 on a
+                                                          difference)
 """
 import struct
 import sys
@@ -32,7 +38,7 @@ ACTIONS = {0: [-1], 5: [1], 6: [1], 10: [2], 11: [-1], 12: [2], 20: [-1], 40: [3
 
 # vgphys's states: type, physics, anim, ctrl (None: no change) as their Statedefs write them
 STATES = {0: ('S', 'S', 0, 1), 10: ('C', 'C', 10, 0), 11: ('C', 'C', 11, 1), 12: ('S', 'S', 12, 0),
-          20: ('S', 'S', 20, 1), 40: ('S', 'S', 40, 0), 45: ('A', 'A', 41, 0), 50: ('A', 'A', 41, 1),
+          20: ('S', 'S', 20, 1), 30: ('S', 'S', 0, 1), 40: ('S', 'S', 40, 0), 45: ('A', 'A', 41, 0), 50: ('A', 'A', 41, 1),
           52: ('S', 'S', 47, 0), 1000: ('S', 'N', 0, None), 2000: ('S', 'N', 0, None), 2001: ('S', 'S', 0, None)}
 POWER_MAX = 3000
 # the size boxes ([Size]: ground.back 15, ground.front 16, air.back 12, air.front 12, height 60): back, top, front,
@@ -98,11 +104,19 @@ class Player:
         self.power, self.count, self.posfreeze = 0, 0, False
         self.size = SIZEBOX['S']  # the size box as actionRun last set it
         self.rec = {}  # state -3's records (vgphys's var and fvar)
+        self.mode = 0  # var(46): 1 once a is pressed (probe 40)
+        self.been30 = False  # var(47): 1 once in state 30
+        self.pressed = set()  # the buttons pressed this tick: command "a", "x", "y" (one button, time 1)
+        self.world = None
 
     def change_anim(self, no):
         self.anim = Anim(no)
 
-    def change_state(self, no, ctrl=None):  # changeStateEx's ctrl, then stateChange1: the change waits
+    def change_state(self, no, ctrl=None, minus=0):  # changeStateEx: the turn, its ctrl, then stateChange1 (waits)
+        # the automatic turn of a MUGEN character with control, standing or crouching, from state code (minus <= 0;
+        # actionPrepare's keys run at minus 3), in round state 2 (changeStateEx 6732-6738)
+        if minus <= 0 and self.ctrl and self.stype in ('S', 'C') and should_face_p2(self, self.world):
+            auto_turn(self)
         if ctrl is not None:
             self.ctrl = ctrl
         self.prev = self.state
@@ -140,8 +154,18 @@ def run_state(p, world):
         if s == 0:
             if p.anim.no == 5 and at == 0:
                 p.change_anim(0)
-            return
-        if s == 1000:
+            if 'y' in p.pressed:
+                p.change_state(30)
+            else:
+                return
+        elif s == 30:
+            if t == 0:
+                p.been30 = True  # var(47)
+            if 'x' in p.pressed:
+                p.change_state(0)
+            else:
+                return
+        elif s == 1000:
             p.setup_done = True
             p.change_state(0)
         elif s == 20:
@@ -153,7 +177,7 @@ def run_state(p, world):
                 p.change_anim(20)
             return
         elif s == 10:
-            if t == 0:
+            if t == 0 and p.mode == 0:
                 p.vx = SLIDE
             if at == 0:
                 p.change_state(11)
@@ -180,6 +204,8 @@ def run_state(p, world):
             if t == 0:
                 p.vy = f32(0)
                 p.y = f32(0)
+            if t == 0 and p.been30:
+                p.ctrl = 1  # CtrlSet, a row of part 2, once state 30 has set var(47)
             if at == 0:
                 p.change_state(0)
             else:
@@ -223,6 +249,15 @@ def run_state(p, world):
         p.enter(world)  # the ChangeState from the current state: stateChange2 and the new state, in this turn
 
 
+def auto_turn(p):  # autoTurn's change: the turning animation standing or crouching, then setFacing
+    if p.stype == 'S' and p.anim.no != 5:
+        p.change_anim(5)
+    if p.stype == 'C' and p.anim.no != 6:
+        p.change_anim(6)
+    p.facing = -p.facing  # setFacing: the facing flips, and so does vel x
+    p.vx = f32(-p.vx)
+
+
 def should_face_p2(p, world):
     e = world.p2(p)
     if e is None:
@@ -234,6 +269,8 @@ def should_face_p2(p, world):
 class World:
     def __init__(self, keys):
         self.players = [Player(0, -70, 1), Player(1, 70, -1)]
+        for p in self.players:
+            p.world = self
         self.keys = keys  # tick -> slot -> set of keys
 
     def p2(self, c):  # enemyNear(c, 0, true): the nearest enemy, by distX * facing, 30 more when behind
@@ -272,8 +309,12 @@ class World:
         r['30'], r['31'], r['32'] = int(p.stype == 'S'), int(p.stype == 'C'), int(p.stype == 'A')
         r['33'], r['34'], r['35'], r['36'] = int(p.mtype == 'I'), p.ctrl, p.prev, p.power
         r['37'], r['38'], r['39'] = p.facing, p.id, n  # GameTime: matchTime, n during tick n
-        r['40'], r['41'], r['42'], r['43'] = int(e.stype == 'S'), int(e.mtype == 'I'), e.state, e.state
+        # P2StateNo and EnemyNear's StateNo: after probe 40's run, the number a change waiting from actionPrepare's
+        # keys has already set (stateChange1 sets ss.no), not the state the enemy has entered
+        seen = e.pending if e.pending is not None else e.state
+        r['40'], r['41'], r['42'], r['43'] = int(e.stype == 'S'), int(e.mtype == 'I'), seen, seen
         r['44'], r['45'] = int(p.buf.f > 0), int(p.buf.b > 0)  # command = "holdfwd", "holdback" (/$F, /$B)
+        r['46'] = p.mode
 
     def tick(self, n):
         ps = self.players
@@ -281,14 +322,11 @@ class World:
         for p in ps:
             if p.ctrl and (p.state in (0, 11, 20) or p.state == 52 and p.anim.anim_time() == 0):
                 if should_face_p2(p, self):
-                    if p.stype == 'S' and p.anim.no != 5:
-                        p.change_anim(5)
-                    if p.stype == 'C' and p.anim.no != 6:
-                        p.change_anim(6)
-                    p.facing = -p.facing  # setFacing: the facing flips, and so does vel x
-                    p.vx = f32(-p.vx)
+                    auto_turn(p)
             p.fbflip = p.facing < 0
             held = self.keys.get(n, {}).get(p.slot, set())
+            before = self.keys.get(n - 1, {}).get(p.slot, set())
+            p.pressed = {k for k in 'axy' if k in held and k not in before}
             right, left = 'R' in held, 'L' in held
             fwd, back = (left, right) if p.fbflip else (right, left)
             p.buf.update('U' in held, 'D' in held, back, fwd)
@@ -299,35 +337,37 @@ class World:
             if p.ctrl:
                 if p.stype == 'S' and b.u > 0:
                     if p.state != 40:
-                        p.change_state(40)
+                        p.change_state(40, minus=3)
                 elif p.stype == 'A' and b.u == 1 and p.y <= -AIRJUMP_HEIGHT and p.airjumps < AIRJUMP_NUM:
                     if p.state != 45 or p.time > 0:
                         p.airjumps += 1
-                        p.change_state(45)
+                        p.change_state(45, minus=3)
                 elif p.stype == 'S' and b.d > 0:
                     if p.state != 10:
                         if p.state != 100:
                             p.vx = f32(0)
-                        p.change_state(10)
+                        p.change_state(10, minus=3)
                 elif p.stype == 'C' and b.d <= 0:
                     if p.state != 12:
-                        p.change_state(12)
+                        p.change_state(12, minus=3)
                 elif p.stype == 'S' and ((b.f > 0) != (b.b > 0)):
                     if p.state != 20:
-                        p.change_state(20)
+                        p.change_state(20, minus=3)
             if p.state == 20 and (b.b > 0) == (b.f > 0):
-                p.change_state(0)
+                p.change_state(0, minus=3)
             if p.stype != 'A':
                 p.airjumps = 0
         # actionRun, each player's turn
         for p in ps:
-            if p.setup_done:  # state -3: the records; state -2: the count
+            if p.setup_done:  # state -3: the mode, then the records; state -2: the count
+                if 'a' in p.pressed:
+                    p.mode = 1
                 self.record(p, n)
                 p.count += 1
             if not p.setup_done and n >= 140:  # state -1: into the set-up state at round state 2
-                p.change_state(1000)
-            if p.count == 220 and p.slot == 0:  # state -1: P1 into the controllers' state, with ctrl 0
-                p.change_state(2000, ctrl=0)
+                p.change_state(1000, minus=-1)
+            if p.count == 220 and p.slot == 0 and p.mode == 0:  # state -1: P1 into the controllers' state, ctrl 0
+                p.change_state(2000, ctrl=0, minus=-1)
             if p.pending is not None:
                 p.enter(self)
             run_state(p, self)
@@ -347,7 +387,7 @@ class World:
             elif p.physics == 'A':
                 p.vy = f32(p.vy + YACCEL)
             if p.physics == 'A' and p.vy > 0 and p.y >= 0 and p.state != 105:
-                p.change_state(52)
+                p.change_state(52)  # type A: no turn
                 p.enter(self)  # from actionRun, minus 0: state 52 runs at once
                 run_state(p, self)
             p.time += 1
@@ -371,7 +411,7 @@ def read_input(path):
 
 def run(first=140, last=None, input_path=None):
     import os
-    keys = read_input(input_path or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'p39.input'))
+    keys = read_input(input_path or os.path.join(os.path.dirname(os.path.abspath(__file__)), INPUT))
     w = World(keys)
     rows = {}
     for n in range(first, (last or LAST) + 1):
@@ -384,7 +424,7 @@ def run(first=140, last=None, input_path=None):
     return rows
 
 
-LAST = 419
+LAST, INPUT = 419, 'p39.input'
 
 
 def check(trace):
@@ -419,6 +459,8 @@ def check(trace):
         for k, w in values.items():
             if k == 'power':
                 continue  # the E line's power is compared through var(36), Power, which records it
+            if k == 'rec:46' and k not in g:
+                continue  # probe 39's run does not record var(46), probe 40's does
             compared += 1
             if g.get(k) != w:
                 differ += 1
@@ -429,8 +471,15 @@ def check(trace):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] == '--check':
-        sys.exit(0 if check(sys.argv[2]) else 1)
+    args = sys.argv[1:]
+    while args and args[0] in ('--input', '--last'):
+        if args[0] == '--input':
+            INPUT = args[1]
+        else:
+            LAST = int(args[1])
+        args = args[2:]
+    if len(args) == 2 and args[0] == '--check':
+        sys.exit(0 if check(args[1]) else 1)
     cols = ['state', 'stype', 'vx', 'vy', 'anim', 'elem', 'ctrl', 'facing', 'x', 'y', 'holdfwd', 'holdback']
     print('tick slot ' + ' '.join(cols))
     for (n, slot), r in sorted(run().items()):

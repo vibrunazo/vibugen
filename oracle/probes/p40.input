@@ -1,0 +1,19 @@
+# Probe 40 (p40-phys.md): vgphys's mode 2. A crouch while walking, three presses of up in the air, two jumps, a
+# ChangeState with control while P2 is behind, and a landing with control while P2 is behind.
+seed 12345
+pmtime 0
+frames 470
+150 p1 a       # mode 2 for P1
+150 p2 a       # and for P2
+160-179 p1 R   # walk forward
+172-182 p1 D   # down while walking: the crouch, its x velocity reset, no slide
+200 p1 U       # a jump
+208 p1 U       # the air jump
+216 p1 U       # a second air jump: refused, airjump.num is 1
+260 p1 U       # a jump, after landing
+268 p1 U       # the air jump again: the count was reset on the ground
+315 p1 y       # P1 into state 30: standing, control, no automatic turn
+312-375 p2 L   # P2 walks forward, past P1, turns, and walks on backwards
+380 p1 x       # P1's ChangeState to 0, with P2 behind: it turns
+390 p1 U       # a jump
+392-420 p2 R   # P2 walks back under P1, past it

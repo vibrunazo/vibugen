@@ -56,6 +56,13 @@ crouch.friction = .82
 ; anything in the tick's turn changes them.
 [Statedef -3]
 
+; probe 40's mode 2 (p40-phys.md), from a press of a, which probe 39's input never presses
+[State -3, mode 2]
+type = VarSet
+trigger1 = command = "a"
+v = 46
+value = 1
+
 [State -3, holdfwd]
 type = VarSet
 trigger1 = var(0) = 1
@@ -254,6 +261,31 @@ type = ChangeAnim
 trigger1 = anim = 5 && animtime = 0
 value = 0
 
+; probe 40: into state 30 on a press of y
+[State 0, to state 30]
+type = ChangeState
+trigger1 = command = "y"
+value = 30
+
+; probe 40: standing with control, in no state commandUpdate turns in, until a press of x changes state with P2 behind
+[Statedef 30]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 1
+
+[State 30, been in state 30]
+type = VarSet
+trigger1 = time = 0
+v = 47
+value = 1
+
+[State 30, standing again]
+type = ChangeState
+trigger1 = command = "x"
+value = 0
+
 [Statedef 20]
 type = S
 movetype = I
@@ -286,7 +318,7 @@ ctrl = 0
 
 [State 10, the slide]
 type = VelSet
-trigger1 = time = 0
+trigger1 = time = 0 && var(46) = 0
 x = 3
 
 [State 10, crouched]
@@ -371,6 +403,13 @@ y = 0
 type = PosSet
 trigger1 = time = 0
 y = 0
+
+; probe 40: control in state 52 once the player has been in state 30, so commandUpdate may turn it on the animation's
+; last tick
+[State 52, control after state 30, 3b]
+type = CtrlSet
+trigger1 = time = 0 && var(47) = 1
+value = 1
 
 [State 52, standing]
 type = ChangeState

@@ -19,9 +19,19 @@ import (
 // ("3b" in their headers: the triggers and controllers part 2 ports), states 2000 and 2001's Statedef parameters, and
 // the variables part 2's rows write; part 2 compares every tick and every value.
 
-var p39Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p39-tev.trace")
+// Probe 40 (oracle/probes/p40-phys.md) runs vgphys on a second input, in its mode 2: the air-jump count, the crouch's
+// reset of x velocity while walking, ChangeState's own turn, and (part 2's, from state 52's CtrlSet) the turn in state
+// 52. Step 3's first part compares it to tick 431, before the landing that reaches the CtrlSet.
 
-const p39Part1Last = 359
+var (
+	p39Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p39-tev.trace")
+	p40Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p40-tev.trace")
+)
+
+const (
+	p39Part1Last = 359
+	p40Part1Last = 431
+)
 
 // p39Part2Vars are the variables part 2's records write: fvar(20) to fvar(29), var(30) to var(43).
 var p39Part2Vars = func() map[int]bool {
@@ -46,22 +56,26 @@ func p39Part2Skip(t *testing.T, ch *ir.Character) map[string]string {
 			}
 		}
 	}
-	if len(skip) != 42 {
-		t.Fatalf("%d controllers and Statedefs of part 2 to leave out, not 42 (24 records, state -1's change, 15 rows "+
-			"of 2000 and 2001, 2 Statedefs)", len(skip))
+	if len(skip) != 43 {
+		t.Fatalf("%d controllers and Statedefs of part 2 to leave out, not 43 (24 records, state -1's change, 15 rows "+
+			"of 2000 and 2001, 2 Statedefs, state 52's CtrlSet)", len(skip))
 	}
 	return skip
 }
 
-func TestPhysProbe(t *testing.T) {
+func TestPhysProbe(t *testing.T) { physProbe(t, p39Trace, "p39.input", p39Part1Last) }
+
+// physProbe runs vgphys from tick 139 of a stored slice, with its input's keys, in the three forms, and compares
+// ticks 140 to last, part 2's rows and variables left out.
+func physProbe(t *testing.T, trace, input string, last int) {
 	needGodot(t)
 	ch, bc, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgphys", "vgphys.def"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	skip := p39Part2Skip(t, ch)
-	oracle := readOracle(t, p39Trace)
-	inputs := replayKeys(t, "p39.input")
+	oracle := readOracle(t, trace)
+	inputs := replayKeys(t, input)
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
 			out, err := Emit(ch, "vgphys", Options{Skip: skip, Fallback: form == "fallback"})
@@ -75,8 +89,8 @@ func TestPhysProbe(t *testing.T) {
 					"chars/vgphys/data/commands.tres": out.Files["chars/vgphys/data/commands.tres"]}
 				opts = append(opts, "vm")
 			}
-			got, log, scriptError := runTrace(t, project(t, files), p39Trace, "vgphys", seedTick, p39Part1Last, opts...)
-			c := compareTrace(oracle, got, p39Part2Vars, seedTick, p39Part1Last)
+			got, log, scriptError := runTrace(t, project(t, files), trace, "vgphys", seedTick, last, opts...)
+			c := compareTrace(oracle, got, p39Part2Vars, seedTick, last)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
 			}

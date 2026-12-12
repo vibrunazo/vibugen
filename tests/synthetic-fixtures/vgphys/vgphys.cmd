@@ -46,6 +46,6 @@ value = 1000
 ; 220 ticks after the set-up, P1 only into the controllers' state, with ChangeState's ctrl: P2 stays standing
 [State -1, into the controllers' state, 3b]
 type = ChangeState
-trigger1 = var(1) = 220 && teamside = 1
+trigger1 = var(1) = 220 && teamside = 1 && var(46) = 0
 value = 2000
 ctrl = 0
