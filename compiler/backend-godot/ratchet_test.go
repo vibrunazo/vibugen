@@ -336,18 +336,23 @@ func TestBolaRatchet(t *testing.T) {
 	for _, r := range rs {
 		fmt.Fprintf(&b, "| %d | %d | %s |\n", every[r], firstCount[r], strings.ReplaceAll(r, "|", "\\|"))
 	}
+	var splits []string
+	for child, parent := range ratchetSplits {
+		splits = append(splits, fmt.Sprintf("- %s: split from %s\n", child, parent))
+	}
+	sort.Strings(splits)
+	if len(splits) > 0 {
+		b.WriteString("\nSplit reasons, each held together with the reason it was split from (ratchetSplits): the sum over a\n")
+		b.WriteString("reason and those split from it may not rise.\n\n" + strings.Join(splits, ""))
+	}
 	text := b.String()
 	held, err := os.ReadFile(ratchetFile)
 	if err != nil && os.Getenv("VG_UPDATE_GOLDEN") != "1" {
 		t.Fatalf("%s: %v (VG_UPDATE_GOLDEN=1 writes it)", ratchetFile, err)
 	}
 	was := ratchetCounts(string(held))
-	var rose, fell []string
-	for r, n := range every {
-		if w, ok := was[r]; !ok || n > w {
-			rose = append(rose, fmt.Sprintf("%q %d, was %d", r, n, w))
-		}
-	}
+	rose := ratchetRose(every, was, ratchetSplits)
+	var fell []string
 	for r, w := range was {
 		if every[r] < w {
 			fell = append(fell, fmt.Sprintf("%q %d, was %d", r, every[r], w))
@@ -375,6 +380,66 @@ func TestBolaRatchet(t *testing.T) {
 }
 
 // ratchetCounts reads the table's every-reason counts back.
+// ratchetSplits names each reason a port split out of another, by the reason it came from. A port may make one reason
+// two (PosSet's y and z ported, its x not: "the controller PosSet" became "PosSet's parameter x"); the ratchet then
+// holds the sum over the reason and those split from it, so a split moves units between them and never adds one.
+var ratchetSplits = map[string]string{
+	"PosSet's parameter x, not ported yet": "the controller PosSet, not ported yet",
+}
+
+// ratchetRose: the families (a reason and the reasons split from it, splits naming each child's parent) whose units
+// rose against the held table, or that the held table has no units of: a reason no split declares is a family of its
+// own, and a new one rises.
+func ratchetRose(every, was map[string]int, splits map[string]string) []string {
+	family := func(r string) string {
+		for i := 0; i < 16; i++ {
+			p, ok := splits[r]
+			if !ok {
+				break
+			}
+			r = p
+		}
+		return r
+	}
+	now, held := map[string]int{}, map[string]int{}
+	for r, n := range every {
+		now[family(r)] += n
+	}
+	for r, w := range was {
+		held[family(r)] += w
+	}
+	var rose []string
+	for f, n := range now {
+		if w, ok := held[f]; !ok || n > w {
+			rose = append(rose, fmt.Sprintf("%q and the reasons split from it %d, was %d", f, n, w))
+		}
+	}
+	sort.Strings(rose)
+	return rose
+}
+
+// TestRatchetSplitRule: a declared split that moves units passes; one that adds a unit, or a new reason no split
+// declares, rises.
+func TestRatchetSplitRule(t *testing.T) {
+	splits := map[string]string{"x of P": "P"}
+	was := map[string]int{"P": 18, "Q": 3}
+	if r := ratchetRose(map[string]int{"P": 9, "x of P": 9, "Q": 3}, was, splits); len(r) != 0 {
+		t.Errorf("a split moving 9 units rose: %v", r)
+	}
+	if r := ratchetRose(map[string]int{"x of P": 18, "Q": 2}, was, splits); len(r) != 0 {
+		t.Errorf("a split moving every unit rose: %v", r)
+	}
+	if r := ratchetRose(map[string]int{"P": 10, "x of P": 9, "Q": 3}, was, splits); len(r) != 1 {
+		t.Errorf("a split adding a unit: %v, not one family risen", r)
+	}
+	if r := ratchetRose(map[string]int{"P": 9, "y of P": 9, "Q": 3}, was, splits); len(r) != 1 {
+		t.Errorf("an undeclared new reason: %v, not one risen", r)
+	}
+	if r := ratchetRose(map[string]int{"P": 18, "Q": 4}, was, splits); len(r) != 1 {
+		t.Errorf("a reason risen: %v, not one risen", r)
+	}
+}
+
 func ratchetCounts(s string) map[string]int {
 	out := map[string]int{}
 	row := regexp.MustCompile(`^\| (\d+) \| \d+ \| (.*) \|$`)

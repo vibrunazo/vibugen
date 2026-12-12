@@ -124,3 +124,8 @@ branches included; the first-reason column is what the build reports, for readin
 | 1 | 0 | the trigger RoundNo, not ported yet |
 | 1 | 0 | the trigger UniqHitCount, not ported yet |
 | 1 | 1 | the trigger Win, not ported yet |
+
+Split reasons, each held together with the reason it was split from (ratchetSplits): the sum over a
+reason and those split from it may not rise.
+
+- PosSet's parameter x, not ported yet: split from the controller PosSet, not ported yet
