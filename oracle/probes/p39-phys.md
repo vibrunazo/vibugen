@@ -190,7 +190,7 @@ Run on 2026-12-11, after the expectations above were committed (1edf705).
 The model (`p39-model.py`) now carries both corrections, each marked "after the run".
 
 **IKEMEN GO.** Every other value as expected:
-- **Stock and the headless build** (pins `8f54e35f07849694` headless, `bc1fe49a1fd4a837` stock) write the same 2,100
+- **Stock and the headless build** (pins `8f54e35f07849694` headless, `bc1fe49a1fd4a837` stock, before probe 40 changed the fixture; the stored slice is re-cut at `6da9800db152bd17`, its lines the same) write the same 2,100
   `T`, `E`, `P` and `V` lines.
 - **The model**: the headless trace's `E` and `W` values (state, type, velocities, animation, element, control,
   facing, position) and its 26 `V` values per player equal the model's on every tick from 140 to 419: 20,108 values

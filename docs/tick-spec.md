@@ -100,7 +100,8 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
      (10, standing, down held; x velocity 0 unless in state 100); stand (12, crouching, down not held); walk (20,
      standing, forward held or back held, not both). Then the brake: in state 20 with both or neither held, to 0. The
      air-jump count resets whenever the player is not airborne. [read: char.go 11740-11786; run: probe 39, the walk,
-     the brake, the crouch, the stand, the jump and the air jump on the ticks the page wrote down]
+     the brake, the crouch, the stand, the jump and the air jump on the ticks the page wrote down; probe 40, a second
+     air jump refused, the count reset on the ground, the crouch's stop of x velocity while walking]
 4. **Every character takes its turn** (`actionRun`, section 4), in run order. The loop is by index, so a helper
    created during this tick, appended to the order, takes its turn in the same tick.
 5. **Every character finishes** (`actionFinish`, char.go 12194):

@@ -66,3 +66,21 @@ mode 2 had control (the CtrlSet's trigger was var(46), not var(47)). Stock and t
 waiting change has already set (stateChange1, char.go 6568-6569), marked "after probe 40's run". The draft's control
 on every landing would have ended step 3's first comparison on tick 248, so the CtrlSet now waits for state 30. The
 expectations above are the model's on the fixture as committed here, and the run is made again on it.
+
+## Results
+
+Run on 2026-12-11 on the fixture as committed with the expectations (5d3da89).
+
+**IKEMEN GO.** Stock (pin `575dc73bb92044c7`) and the headless build (pin `6da9800db152bd17`) write the same 2,350
+`T`, `E`, `P` and `V` lines. The model equals the headless trace on every value from tick 140 to 469: 24,366 values
+compared, 0 differ. Every expectation above held, the turn in state 52 on 434 and the change to 0 on 435 included.
+
+**Probe 39 on the changed fixture.** The headless build writes every one of probe 39's 4,620 lines as before, and
+stock equals it on the 2,100 `T`, `E`, `P` and `V` lines, so the mode leaves probe 39's run as it was; its slice is
+re-cut for the new pin, every other line the same.
+
+**The runtime, part 1** (`TestPhysProbe40`): from tick 139 of `traces/p40-tev.trace`, with the replay's keys, part
+2's rows and variables left out. The plain, the fallback and the interpreter form each equal the slice on ticks 140
+to 431: E 7,008, V 1,752 and W 4,179 compared in each, 0 differ. The statement-deletion sweep over the lines probe 40
+was written for (the air-jump count's increment and reset, the crouch's reset of x velocity, ChangeState's turn,
+`mugen_character`): 21 mutants, 21 caught.

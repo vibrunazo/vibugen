@@ -65,6 +65,8 @@ func p39Part2Skip(t *testing.T, ch *ir.Character) map[string]string {
 
 func TestPhysProbe(t *testing.T) { physProbe(t, p39Trace, "p39.input", p39Part1Last) }
 
+func TestPhysProbe40(t *testing.T) { physProbe(t, p40Trace, "p40.input", p40Part1Last) }
+
 // physProbe runs vgphys from tick 139 of a stored slice, with its input's keys, in the three forms, and compares
 // ticks 140 to last, part 2's rows and variables left out.
 func physProbe(t *testing.T, trace, input string, last int) {
