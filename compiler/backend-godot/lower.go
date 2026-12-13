@@ -400,7 +400,10 @@ func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
 		}
 		k(konst(cns.Int(int32(n.Int))))
 	case "Float":
-		k(konst(cns.Float(float32(n.Float))))
+		if n.Float == nil {
+			panic(refusal("Float literal without a value"))
+		}
+		k(konst(cns.Float(float32(*n.Float))))
 	case "Undefined":
 		k(undef())
 	case "Var", "FVar", "SysVar", "SysFVar":

@@ -232,7 +232,7 @@ type Node struct {
 	Arg        string   `json:"arg,omitempty"`
 	Form       string   `json:"form,omitempty"`
 	Int        int64    `json:"int,omitempty"`
-	Float      F32      `json:"float,omitempty"`
+	Float      *F32     `json:"float,omitempty"` // present on Float, including -0, which omitempty drops on a number
 	Text       []Text   `json:"text,omitempty"`
 	Flags      []string `json:"flags,omitempty"`
 	Imm        []int64  `json:"imm,omitempty"`
@@ -260,6 +260,8 @@ func (f F32) MarshalJSON() ([]byte, error) {
 		return []byte(`"+inf"`), nil
 	case math.IsInf(float64(f), -1):
 		return []byte(`"-inf"`), nil
+	case f == 0 && math.Signbit(float64(f)):
+		return []byte(`-0.0`), nil // Go writes -0, which some JSON readers take for the integer 0
 	}
 	return json.Marshal(float32(f))
 }

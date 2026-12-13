@@ -569,3 +569,30 @@ func vgCheckHeaders(t *testing.T, ch *ir.Character) {
 		t.Errorf("no controller to check")
 	}
 }
+
+// TestIRFloatBits: the bytecode tells the two zeros apart, and so must the IR's JSON between the lift and the
+// lowering back: each float, -0 among them, comes back with its bits.
+func TestIRFloatBits(t *testing.T) {
+	lower := newVgLowerer(nil)
+	for _, bits := range []int64{0, 0x80000000, 1, 0x80000001, 0x3f800000, 0x7f800000, 0xff800000} {
+		x, err := vgLiftNode(&vgNode{Op: "float", Imm: []int64{bits}}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := json.Marshal(x)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got ir.Node
+		if err := json.Unmarshal(data, &got); err != nil {
+			t.Fatal(err)
+		}
+		n, err := lower.node(&got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n.Op != "float" || len(n.Imm) != 1 || n.Imm[0] != bits {
+			t.Errorf("%08x via %s became %s %x", bits, data, n.Op, n.Imm)
+		}
+	}
+}

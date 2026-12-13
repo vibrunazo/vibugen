@@ -247,7 +247,7 @@ The IR's own kinds. Provenance names IKEMEN GO's opcodes and the lifter's shapes
 
 | Kind | Children | From | Meaning |
 |---|---|---|---|
-| *Int*, *Float*, *Undefined* | | `int8`, `int`, `int64`, `float` | A literal. A constant folded at compile time is also a literal, and may be undefined: a NaN float constant lifts to *Undefined* (a constant divided by 0, read). An *Int*'s width is the one IKEMEN GO's `appendValue` picks for its value; a wider one is provenance |
+| *Int*, *Float*, *Undefined* | | `int8`, `int`, `int64`, `float` | A literal. A constant folded at compile time is also a literal, and may be undefined: a NaN float constant lifts to *Undefined* (a constant divided by 0, read). An *Int*'s width is the one IKEMEN GO's `appendValue` picks for its value; a wider one is provenance. A *Float* always carries `float`, -0 included (written `-0.0`, which every JSON reader reads as a float); one without it is refused |
 | *Var*, *FVar*, *SysVar*, *SysFVar* | index | `var`, `fvar`, `sysvar`, `sysfvar` | A variable (section 3) |
 | *Assign* | index, value; `Name` is the variable's kind | `st_var`, `st_fvar`, `st_sysvar`, `st_sysfvar` | `:=`: stores the value and gives it |
 | *Neg*, *BitNot*, *Not* | operand | `neg`, `not`, `blnot` | Unary `-`, `~`, `!` |

@@ -112,7 +112,8 @@ func vgLiftNode(n *vgNode, pool []vgText) (*ir.Node, error) {
 			}
 			return x, nil
 		}
-		return &ir.Node{Kind: "Float", Float: ir.F32(f)}, nil
+		value := ir.F32(f)
+		return &ir.Node{Kind: "Float", Float: &value}, nil
 	case vgShapeKinds[op] != "":
 		return &ir.Node{Kind: vgShapeKinds[op], Kids: args, From: &ir.From{J: n.J}}, nil
 	case vgOperatorKinds[op] != "":
@@ -662,7 +663,10 @@ func (l *vgLowerer) node(x *ir.Node) (*vgNode, error) {
 		}
 		n = &vgNode{Op: op, Imm: []int64{x.Int}}
 	case "Float":
-		n = &vgNode{Op: "float", Imm: []int64{int64(math.Float32bits(float32(x.Float)))}}
+		if x.Float == nil {
+			return nil, fmt.Errorf("Float literal without a value")
+		}
+		n = &vgNode{Op: "float", Imm: []int64{int64(math.Float32bits(float32(*x.Float)))}}
 	case "Undefined":
 		bits := vgCanonNaN
 		if x.From != nil && x.From.Bits != nil {
