@@ -132,20 +132,32 @@ func run_case(k: Dictionary) -> String:
 			else:
 				var got := []
 				for op in ["add", "set", "get"]:
-					var e := Entity.new()
-					w.add_player(e)
-					w.round_state = 2
-					e.char_data = CharData.new("case", {}, {"data.power": int(k.get("powermax", 0))}, Vector2i(320, 240))
-					e.power = int(k.get("power", 0))
+					var ww := World.new()
+					ww.round_state = 2
+					var es: Array[Entity] = []
+					for i in k["powers"].size():
+						var e := Entity.new()
+						e.player_no = i
+						e.team_side = int(k["sides"][i]) + 1
+						e.char_data = CharData.new("case", {}, {"data.power": int(k["maxes"][i])}, Vector2i(320, 240))
+						e.power = int(k["powers"][i])
+						ww.add_player(e)
+						es.append(e)
+					var c := es[int(k.get("c", 0))]
+					var r := 0
 					match op:
 						"add":
-							e.power_add(int(k.get("add", 0)))
+							c.power_add(int(k.get("add", 0)))
 						"set":
-							e.set_power(int(k.get("set", 0)))
+							c.power_set(int(k.get("set", 0)))
 						"get":
-							e.power = e.get_power()
-					got.append(e.power)
-				out = "add=%d set=%d get=%d" % got
+							r = c.get_power()
+					var ps := []
+					for e in es:
+						ps.append(str(e.power))
+					got.append("%d:%s" % [r, ",".join(ps)])
+					ww.free()
+				out = "add=%s set=%s get=%s" % got
 		"body":
 			var es: Array[Entity] = []
 			for i in 2:

@@ -879,38 +879,46 @@ func (f *fn) ifElse(c, a, b val, k func(val)) {
 // redirect evaluates its body in the entity it names: enemy(n), p2 or enemynear(n). A target that does not exist
 // makes the whole term undefined and skips it (ir-spec.md section 7).
 func (f *fn) redirect(n *ir.Node, cx ctx, k func(val)) {
-	local := f.redirectTarget(n, cx)
-	f.split(local+" != null", func() { f.redirectBody(n.Body, local, cx, k) }, func() { k(undef()) })
+	f.redirectTarget(n, cx, func(local string) {
+		f.split(local+" != null", func() { f.redirectBody(n.Body, local, cx, k) }, func() { k(undef()) })
+	})
 }
 
-// redirectTarget writes the search for a redirect's target into a local of its own and gives the local: OC_enemy's
-// Char.enemy (bytecode.go 1978-1984), OC_p2's Char.p2 (2006-2011), OC_enemynear's Char.enemyNearTrigger
-// (1985-1990), which is enemyNear without the P2 list (its log of a missing enemy is a message only). n must be a
-// constant.
-func (f *fn) redirectTarget(n *ir.Node, cx ctx) string {
+// redirectTarget writes the search for a redirect's target into a local of its own, on each path the id's lowering
+// takes, and goes on with the local: OC_enemy's Char.enemy (bytecode.go 1978-1984), OC_p2's Char.p2 (2006-2011),
+// OC_enemynear's Char.enemyNearTrigger (1985-1990), which is enemyNear without the P2 list (its log of a missing
+// enemy is a message only). The id is the stack's ToI, 0 when undefined.
+func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 	if why := redirectRefusal(n, cx.redirected); why != "" {
 		panic(refusal(why))
 	}
-	find := func(local, code string) string {
+	find := func(local, code string) {
 		f.targets[local] = true
 		f.w.line("%s = %s", local, code)
-		return local
+		k(local)
 	}
 	if n.Name == "p2" {
-		return find("p2", cx.ent+".p2()")
+		find("p2", cx.ent+".p2()")
+		return
 	}
-	var i int32
 	f.lower(n.Kids[0], cx, func(id val) {
-		if id.konst == nil {
-			panic(refusal(n.Name + "(n) with n not a constant"))
+		base := map[string]string{"enemy": "enemy", "enemynear": "enemy_near"}[n.Name]
+		local, code := base+"_n", "0"
+		switch {
+		case id.konst != nil:
+			local, code = targetName(base, id.konst.ToI()), fmt.Sprint(id.konst.ToI())
+		case id.k != kUndef:
+			code = f.intOf(id).code
 		}
-		i = id.konst.ToI()
+		search := fmt.Sprintf("Redirect.enemy(%s, %s)", cx.ent, code)
+		if n.Name == "enemynear" {
+			search = fmt.Sprintf("%s.world.enemy_near(%s, %s, false)", cx.ent, cx.ent, code)
+		}
+		f.targets[local] = true
+		f.w.line("%s = %s", local, search)
 		f.release(id)
+		k(local)
 	})
-	if n.Name == "enemy" {
-		return find(targetName("enemy", i), fmt.Sprintf("Redirect.enemy(%s, %d)", cx.ent, i))
-	}
-	return find(targetName("enemy_near", i), fmt.Sprintf("%s.world.enemy_near(%s, %d, false)", cx.ent, cx.ent, i))
 }
 
 // redirectRefusal is why the backend cannot write a redirect wherever it stands, or "": a redirect inside another, or

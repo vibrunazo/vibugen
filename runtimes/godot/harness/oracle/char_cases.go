@@ -67,14 +67,15 @@ type charCase struct {
 	Old      [3]string  `json:"old,omitempty"`
 	Helper   int32      `json:"helper,omitempty"`
 	State    int32      `json:"state,omitempty"` // guardstate: the state number
-	// power: the power, the maximum (data.power), the value added and the value set, sys.intro, power sharing
-	Power    int32      `json:"power,omitempty"`
-	PowerMax int32      `json:"powermax,omitempty"`
-	Add      int32      `json:"add,omitempty"`
-	Set      int32      `json:"set,omitempty"`
-	Intro    int32      `json:"intro,omitempty"`
-	Share    bool       `json:"share,omitempty"`
-	Bodies   []jsonBody `json:"bodies,omitempty"` // body: c and its P2
+	// power: each player's power, maximum (data.power) and side (teamside: 0, 1 or -1), the value added and the value
+	// set (by player C), sys.intro; power sharing on, as IKEMEN GO's defaultConfig.ini sets it and the pin leaves it
+	Powers []int32    `json:"powers,omitempty"`
+	Maxes  []int32    `json:"maxes,omitempty"`
+	Sides  []int      `json:"sides,omitempty"`
+	Add    int32      `json:"add,omitempty"`
+	Set    int32      `json:"set,omitempty"`
+	Intro  int32      `json:"intro,omitempty"`
+	Bodies []jsonBody `json:"bodies,omitempty"` // body: c and its P2
 }
 
 // jsonBody is a body case's character: x and y, local scale, facing (float32 bits), state type and [Size]'s
@@ -221,18 +222,27 @@ func runCharCase(k charCase) string {
 		return fmt.Sprintf("pos=%s old=%s near=%t lists=%d,%d", f3s(c.pos), f3s(c.oldPos),
 			sys.charList.enemyNearChanged, len(c.p2EnemyList), len(c.enemyNearList))
 	case "power":
-		sys.intro, sys.cfg.Options.Team.PowerShare = k.Intro, k.Share
+		sys.intro, sys.cfg.Options.Team.PowerShare = k.Intro, true
 		if sys.intro < 0 {
 			return "stop" // power after the round ends: round flow, not ported
 		}
-		run := func(f func(c *Char)) int32 {
-			c := &Char{power: k.Power, powerMax: k.PowerMax}
-			sys.chars = [][]*Char{{c}}
-			f(c)
-			return c.power
+		run := func(f func(c *Char) int32) string {
+			sys.chars = make([][]*Char, len(k.Powers))
+			var cs []*Char
+			for i := range k.Powers {
+				c := &Char{power: k.Powers[i], powerMax: k.Maxes[i], playerNo: i, teamside: k.Sides[i]}
+				sys.chars[i] = []*Char{c}
+				cs = append(cs, c)
+			}
+			got := f(cs[k.C])
+			var ps []string
+			for _, c := range cs {
+				ps = append(ps, fmt.Sprint(c.power))
+			}
+			return fmt.Sprintf("%d:%s", got, strings.Join(ps, ","))
 		}
-		return fmt.Sprintf("add=%d set=%d get=%d", run(func(c *Char) { c.powerAdd(k.Add) }),
-			run(func(c *Char) { c.powerSet(k.Set) }), run(func(c *Char) { c.power = c.getPower() }))
+		return fmt.Sprintf("add=%s set=%s get=%s", run(func(c *Char) int32 { c.powerAdd(k.Add); return 0 }),
+			run(func(c *Char) int32 { c.powerSet(k.Set); return 0 }), run(func(c *Char) int32 { return c.getPower() }))
 	case "body":
 		sys.charList.runOrder, sys.charList.idMap = nil, map[int32]*Char{}
 		var cs []*Char
@@ -384,8 +394,18 @@ func genChar(dir string) {
 			}
 			return int32(r.Uint32())
 		}
-		emit(charCase{Kind: "power", Power: pick(), PowerMax: []int32{3000, 1000, 0, 1, 9999}[r.Intn(5)], Add: pick(),
-			Set: pick(), Intro: []int32{0, 1, 60, -1}[r.Intn(4)], Share: r.Intn(2) == 0})
+		k := charCase{Kind: "power", Add: pick(), Set: pick(), Intro: []int32{0, 1, 60, -1}[r.Intn(4)]}
+		for j := 0; j < 2+r.Intn(3); j++ {
+			side := j % 2
+			if r.Intn(6) == 0 {
+				side = -1
+			}
+			k.Powers = append(k.Powers, pick())
+			k.Maxes = append(k.Maxes, []int32{3000, 1000, 0, 1, 9999}[r.Intn(5)])
+			k.Sides = append(k.Sides, side)
+		}
+		k.C = r.Intn(len(k.Powers))
+		emit(k)
 		n++
 	}
 	sizes := []float32{15, 16, 12, 60, 0, 1, 7.5, -3, 100}

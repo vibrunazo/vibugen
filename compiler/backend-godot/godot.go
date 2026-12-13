@@ -631,7 +631,7 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.leaves++
 	case "PowerAdd", "PowerSet":
 		// powerAdd.Run and powerSet.Run (bytecode.go 10139-10152, 10162-10175): Char.powerAdd, Char.powerSet
-		call := map[string]string{"PowerAdd": "power_add", "PowerSet": "set_power"}[c.Type]
+		call := map[string]string{"PowerAdd": "power_add", "PowerSet": "power_set"}[c.Type]
 		f.eachParam(c, fallback, []string{"value"}, 'i', func(_, code string) { f.w.line("e.%s(%s)", call, code) })
 	case "PosFreeze":
 		// posFreeze.Run (bytecode.go 10271-10286): the flag, when the value is true

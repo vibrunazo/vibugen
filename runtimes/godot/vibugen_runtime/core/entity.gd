@@ -194,33 +194,47 @@ func ctrl_trigger() -> bool:
 	return ctrl and not standby
 
 
-# Char.getPower (char.go 5497-5499) through powerOwner (5486-5495): a player's own; a helper's is its root's, which
-# needs helpers
+# Char.powerOwner (char.go 5486-5495), with Team.PowerShare on, as IKEMEN GO's defaultConfig.ini sets it and the pin
+# leaves it: an entity of side 0 or 1 (IKEMEN GO's teamside) holds the power of its side's first player
+# (sys.chars[teamside][0]), any other its root player's (sys.chars[playerNo][0])
+func power_owner():
+	var side := team_side - 1
+	var slot := side if side == 0 or side == 1 else player_no
+	for p in world.players:
+		if p.player_no == slot:
+			return p
+	Unported.reached("powerOwner: no player in slot %d" % slot)
+	return self
+
+
+# Char.getPower (char.go 5497-5499): the power owner's
 func get_power() -> int:
-	if helper_index != 0:
-		Unported.reached("a helper's power, its root's")
-	return power
+	return power_owner().power
 
 
-# Char.setPower (char.go 8796-8807): clamped to 0 and the power maximum (data.power); IKEMEN GO's max-power mode is
-# off. Power does not change after the round ends (sys.intro below 0), which needs round flow
+# Char.setPower (char.go 8796-8807), on the entity it is called on (its power owner, from powerAdd and powerSet):
+# clamped to 0 and its power maximum (data.power); IKEMEN GO's max-power mode is off. Power does not change after
+# the round ends (sys.intro below 0), which needs round flow
 func set_power(p: int) -> void:
-	if helper_index != 0:
-		Unported.reached("a helper's power, its root's")
 	if world.round_state > 2:
 		Unported.reached("setPower after the round (round flow)")
 		return
 	power = clampi(p, 0, int(char_data.constants["data.power"]))
 
 
-# Char.powerAdd (char.go 8809-8816): nothing for 0; the sum saturated to int32 (F64toI32)
+# Char.powerAdd (char.go 8809-8816): nothing for 0; the sum saturated to int32 (F64toI32), set on the power owner
 func power_add(add: int) -> void:
 	if add == 0:
 		return
-	set_power(clampi(get_power() + add, Support.I32_MIN, 2147483647))
+	power_owner().set_power(clampi(get_power() + add, Support.I32_MIN, 2147483647))
 
 
-# Char.addX, addY, addZ (char.go 7509-7519): along the facing for x, with the old position too
+# Char.powerSet (char.go 8819-8821): set on the power owner
+func power_set(p: int) -> void:
+	power_owner().set_power(p)
+
+
+# Char.addX, addY, addZ (char.go 7509-7519): along the facing for x; x and y set the old position too, z does not
 func add_x(x: float) -> void:
 	set_pos_x(Support.f32(pos.x + Support.f32(x * facing)), true)
 
@@ -230,7 +244,7 @@ func add_y(y: float) -> void:
 
 
 func add_z(z: float) -> void:
-	set_pos_z(Support.f32(pos.z + z), true)
+	set_pos_z(Support.f32(pos.z + z), false)
 
 
 # Char.baseWidthFront, baseWidthBack, baseHeightTop, baseHeightBottom (char.go): the box of the state type, as IKEMEN

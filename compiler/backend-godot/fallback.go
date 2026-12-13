@@ -204,7 +204,29 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 }
 
 func (f *fn) fbRedirect(n *ir.Node, cx ctx) string {
-	local := f.redirectTarget(n, cx)
+	if why := redirectRefusal(n, cx.redirected); why != "" {
+		panic(refusal(why))
+	}
+	// the search, as redirectTarget writes it, with the id as a value of the fallback form (its ToI, 0 when undefined)
+	local := "p2"
+	if n.Name == "p2" {
+		f.w.line("p2 = %s.p2()", cx.ent)
+	} else {
+		base := map[string]string{"enemy": "enemy", "enemynear": "enemy_near"}[n.Name]
+		local = base + "_n"
+		var id string
+		if v, ok := f.pure(n.Kids[0], cx); ok && v.konst != nil { // a constant id is written as it stands
+			local, id = targetName(base, v.konst.ToI()), fmt.Sprint(v.konst.ToI())
+		} else {
+			id = f.fb(n.Kids[0], cx) + ".to_i()"
+		}
+		if n.Name == "enemy" {
+			f.w.line("%s = Redirect.enemy(%s, %s)", local, cx.ent, id)
+		} else {
+			f.w.line("%s = %s.world.enemy_near(%s, %s, false)", local, cx.ent, cx.ent, id)
+		}
+	}
+	f.targets[local] = true
 	out := f.fbLocal("Value.BV.new()")
 	f.w.line("if %s == null:", local)
 	f.w.ind++

@@ -238,6 +238,9 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 	}
 	sys.charList.enemyNearChanged = true
 	sys.matchTime = s.GameTime
+	// power sharing on, as IKEMEN GO's defaultConfig.ini sets it and the pin leaves it: a partner (slots 2 and 3)
+	// reads its side's first player's power
+	sys.cfg.Options.Team.PowerShare = true
 	// roundState() reads these (system.go 1646-1661)
 	sys.postMatchFlg, sys.finishType, sys.intro = false, FT_NotYet, 0
 	if sys.fightScreen.round == nil { // no fight screen is loaded

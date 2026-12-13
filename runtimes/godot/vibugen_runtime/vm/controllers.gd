@@ -88,7 +88,7 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			if crun != null:
 				for p in ctrl["params"]: # powerSet.Run (bytecode.go 10162-10175): Char.powerSet
 					if p[0] == Op.powerSet_value:
-						crun.set_power(Exp.eval_i(p[1][0], c))
+						crun.power_set(Exp.eval_i(p[1][0], c))
 		"posFreeze":
 			var crun := _redirected(c, ctrl["params"], Op.posFreeze_redirectid, "PosFreeze")
 			if crun != null:
