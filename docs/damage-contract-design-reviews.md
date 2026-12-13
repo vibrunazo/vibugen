@@ -221,3 +221,23 @@ Settled by this session while folding, covered by no review and no answer, and s
 
 Not done, and listed in the document's "Still owed": the census split into the three kinds, with the disputed
 `enemynear` row; the plan's own text (7.1, 7.5, D4).
+
+---
+
+## 4. A finding after the rounds (2026-12-13)
+
+Not a review round. A separate investigation on stock IKEMEN GO, run locally on a commercial game's character
+against `kfm` (nothing of it is in the repository), found a capture that neither round's patterns cover as a rule:
+the opening HitDef has no `p1stateno` and no `p2stateno`, and the attacker reaches its capture states by its own
+triggers before issuing `TargetState` and `TargetBind`. This session recomputed the figures from the investigation's
+three traces: with the target controllers disabled the target is lost at tick 146, the victim is idle at 160 and
+the attacker only at 814; with the hit disabled the attacker is idle at 81; unchanged, the hold runs to the
+victim's knockout.
+
+Round two's 2.2 had "a `TargetState` after contact" among the fixture's moves, and 2.4 left the test for a capture
+to the spike. What is new is the evidence that "the target controllers do nothing" leaves the attacker alone in
+its capture for hundreds of ticks, and that neither the miss at contact nor a dropped target reaches this shape.
+
+Where it went in the document: "What the platformer spike settles" has a fifth move and three candidate rules for
+it. The owner's decision 3 (a capture on a body that cannot be held misses at contact) is unchanged; this is the
+case where what counts as a capture cannot be read from the HitDef.

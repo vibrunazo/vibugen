@@ -214,20 +214,35 @@ victim when it reads the 900 lines.
 
 ## What the platformer spike settles
 
-The plan puts the first test at the end of Milestone 1. Its fixture is **four invented moves**, since nothing
+The plan puts the first test at the end of Milestone 1. Its fixture is **five invented moves**, since nothing
 from `kfm` can be committed and Bola has no bind: a paired throw in `kfm`'s shape (a throw-attribute attempt with
 `hitflag = M-`, `p1stateno` and `p2stateno`; a bind and `TargetLifeAdd` state with its `!NumTarget` safety; victim
 states ending in a fall); a strike with a custom reaction and its own damage; a zero-damage capture on a timer
-with an absolute life set, as `Demi`; and a `TargetState` after contact. Each is run against a body at each of the
-three levels, with the attacker hit mid-bind, and with the victim landing lower than the attacker. It needs
-vibugen's common states first.
+with an absolute life set, as `Demi`; a `TargetState` after contact; and **a delayed capture whose opening HitDef
+says nothing**: no `p1stateno`, no `p2stateno`, an ordinary attribute and its own damage, after which the attacker
+changes state by its own triggers and only then issues `TargetState`, `TargetBind` and `TargetLifeAdd`, with no
+`!NumTarget` way out. Each is run against a body at each of the three levels, with the attacker hit mid-bind, and
+with the victim landing lower than the attacker. It needs vibugen's common states first.
+
+**The delayed capture is the case the rule above does not reach** (found on 2026-12-12 in a commercial game's
+character, run locally on stock IKEMEN GO against `kfm`; nothing of it is in the repository). Nothing in its HitDef
+marks a capture, so it cannot miss at contact, and the hit rightly lands with its damage. With the later target
+controllers then doing nothing, the victim walked free and the attacker played its capture alone for 654 more
+ticks: it was idle at tick 814, the victim at 160, the target lost at 146. With the hit removed instead, the
+attacker recovered by tick 81. Dropping the body from the target list does not help either: this attacker never
+asks. So for a body that cannot be held there are three candidates, and the spike chooses among them on this
+move: **read the capture from the states**, at compile time (a HitDef whose own state, or the states it changes
+to, issue `TargetState` or `TargetBind` on the target is a capture, and misses at contact); **say it per
+attack**, in the character's manifest, with the compiler reporting each attack it could not classify; or **end the
+attacker's state** when a target controller is refused, into its own recovery where it has one. A state that
+merely contains a `TargetState` is not thereby a capture: a strike with an optional reaction must still land.
 
 | Question | Positions | Settled by |
 |---|---|---|
 | Where a foreign body's hurt geometry enters | As boxes through `getClsn`, or a shape query that feeds the hit check, as plan D4 says | Bodies with a circle and a rotated shape |
 | Stand-ins as root players, or a list of their own | `enemy`, `enemynear` and `p2` only see player-type roots (char.go 14282 to 14293) [read], and `kfm`'s `.cmd` only attempts its throw when `p2` resolves to the body. But root players bring round flow, knockout and `NumEnemy` counting every slime | Several enemies near one character; before 1b ports round flow if it touches it |
 | Who moves a pushed or held body | The stand-in's integrator, or the game's physics given a velocity or pose | A throw against a wall and off a ledge |
-| The test for "this HitDef is a capture" | `p1stateno` or `p2stateno`; both together; or no damage with a throw attribute or no hit time | The four moves |
+| The test for "this HitDef is a capture" | `p1stateno` or `p2stateno`; both together; or no damage with a throw attribute or no hit time; and for a capture made after contact, read from the states, said per attack, or the attacker's state ended on a refused target controller | The five moves |
 | The stage's frame on a game's level | Where `Pos Y = 0` and the screen edges are for a custom state | The same runs |
 
 ## Out of scope here, named
