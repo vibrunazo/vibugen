@@ -314,3 +314,21 @@ model):
   facing stays -1; x moves by 0.25 on 403 and the x velocity is 0 after stand friction; on 408 the change to state 0
   with control, and var(51) is 12 after it.
 - Probe 40 never enters state 2000: its only changes are the two records.
+
+## Step 3's follow-up, the second rows: a held value across a split whose second arm runs
+
+Written before the run, on 2026-12-13. The first follow-up run caught every plant it was written for but two of the
+compiler's (a split that does not restore the slots between its arms; a mixed-tag ifelse that releases both arms on
+each path): the rows above hold a value across the P2 null check, whose second arm (no P2) never runs, so a clobbered
+slot is never read. Two records in state -3, after the follow-up's, hold one across a split whose second arm runs:
+
+- `[State -3, a held product, then an or]` VarSet, `trigger1 = var(0) = 1`, `v = 56`,
+  `value = (var(1) + 7) * 3 + 4 * (var(0) = 0 || var(58) * 5 + 1 > 0)`: var(0) is 1, so the `||` takes its right
+  operand, its second arm, which stores while `(var(1) + 7) * 3` is held;
+- `[State -3, a mixed ifelse, then a product]` VarSet, `trigger1 = var(0) = 1`, `v = 60`,
+  `value = ifelse(var(0) = 0, fvar(40) * 2, (var(1) + 3) * 5) * ((var(1) * 7) + 11)`: the ifelse's arms have
+  different tags, it takes the int one, which must stay held while the next product is stored.
+
+The run records them (`-vgvars ...,48,f33,56,60`). **Expected** (the model): var(1), read in state -3, is the count
+before this tick's (state -2 runs after it), so var(56) is 3 × count + 25 and var(60) is (count + 3) × 5 × (count × 7 +
+11), on every tick from 141 for both players: 25 and 165 on 141, 502 and 910440 on 300, 859 and 2749585 on 419.

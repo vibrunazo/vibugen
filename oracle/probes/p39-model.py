@@ -336,6 +336,10 @@ class World:
         r['46'] = p.mode
         r['48'] = e.id  # enemynear(ifelse(var(0), 0, 1.0)), id: var(0) is 1, so enemynear(0), the one enemy
         r['f33'] = f32(0.5)  # fvar(32) * 3 + .5, fvar(32) unset
+        # var(56) and var(60): var(1) is the count before this tick's (state -2 runs after -3); var(0) is 1, so the
+        # || takes its right operand (1) and the ifelse its int arm (step 3's follow-up, the second rows)
+        r['56'] = (p.count + 7) * 3 + 4 * 1
+        r['60'] = (p.count + 3) * 5 * (p.count * 7 + 11)
 
     def tick(self, n):
         ps = self.players
@@ -483,7 +487,7 @@ def check(trace):
         for k, w in values.items():
             if k == 'power':
                 continue  # the E line's power is compared through var(36), Power, which records it
-            if k in ('rec:46', 'rec:48', 'rec:f33') and k not in g:
+            if k in ('rec:46', 'rec:48', 'rec:f33', 'rec:56', 'rec:60') and k not in g:
                 continue  # a run made before these were recorded
             compared += 1
             if g.get(k) != w:
