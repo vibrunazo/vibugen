@@ -161,9 +161,8 @@ func ops(t *testing.T) *ir.Character {
 // (each row's fvar and its ! twin) are left out of the comparison, and named here so the count cannot change unseen.
 var opsLeftOut = map[int]string{
 	235: "ProjContactTime", 236: "ProjGuardedTime", 237: "ProjHitTime", 238: "ProjCancelTime",
-	239: "P2BodyDist x", 240: "P2BodyDist y", 243: "GetHitVar animtype", 244: "GetHitVar xveladd",
-	245: "GetHitVar guarded", 246: "Pos x", 248: "HitVel x", 249: "ScreenPos x", 250: "CameraPos x", 251: "P2Dist x",
-	252: "RootDist x", 253: "ParentDist x",
+	243: "GetHitVar animtype", 244: "GetHitVar xveladd", 245: "GetHitVar guarded", 246: "Pos x", 248: "HitVel x",
+	249: "ScreenPos x", 250: "CameraPos x", 252: "RootDist x", 253: "ParentDist x",
 }
 
 var rowHeader = regexp.MustCompile(`^\[State 1000, row (\d+)( not)?\]$`)
@@ -407,7 +406,17 @@ func TestTriggerTypes(t *testing.T) {
 		}
 		result[name+" "+second] = third // the arguments table: | Trigger | Argument | Result |
 	}
-	names := map[kind]string{kInt: "int", kFloat: "float"}
+	names := map[kind]string{kInt: "int", kFloat: "float", kBool: "bool"}
+	for name := range flagTrigs {
+		if result[name] != "bool" {
+			t.Errorf("%s: scope-table.md gives %q, the backend bool", name, result[name])
+		}
+	}
+	for key := range p2Trigs {
+		if result[key] != "float, undefined" {
+			t.Errorf("%s: scope-table.md gives %q, the backend float, undefined", key, result[key])
+		}
+	}
 	for key, tr := range trigs {
 		r, ok := result[key]
 		if !ok {

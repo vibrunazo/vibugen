@@ -261,3 +261,13 @@ The runtime branches on move type H only in stand and crouch friction (`entity.g
 physics N does not reach. It ports none of the blocks above: `action_run`'s comment lists the get-hit values as not ported, and
 `char_update`'s says hit offsets and targets do not arise; each does nothing without a hit, which no build can make
 before 1c (the build refuses HitDef).
+
+**Results** (run on 2026-12-13, after the expectation above was committed in 79dc353). Stock (pin
+`94a08def17cdee04`) and the headless build (pin `3d15eb418373cfe4`) write the same 2,100 `T`, `E`, `P` and `V`
+lines. **One expectation was wrong**: the reading above missed a test of move type in `CharList.updateRunOrder`
+(char.go 13322-13374), which ranks an attacker 5, an idle player 4 and any other player 3, ties by id. Under move
+type A P1 ranked first, as the model's fixed order had it; under H it ranks below idle P2, so from tick 370 to 393 P2
+takes its turn first and its records of P1 (P2Dist x, P2BodyDist x and the like) read P1 one tick earlier: 87 lines
+differ from the slice before, P1's move type and P2's records and variable hash. The model now orders the turns by
+updateRunOrder (marked "after probe 39's second run") and equals the headless trace on all 20,108 values; probe 40's
+run is unchanged but for the pin, and the model equals it on all 24,366.

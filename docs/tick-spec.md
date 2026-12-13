@@ -61,7 +61,8 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    2. `globalTick`: the stage, every character's `tick` in the run order (char.go 12477: first the animation's step,
       unless held by a pause or in hitpause without `animatehitpause`; then bindings, the get-hit timers), every
       projectile's `tick`, then `matchTime++`. So a trigger reads the clock the previous tick's step left, and the
-      trace (section 7) shows it after this tick's step. [run: probe 35]
+      trace (section 7) shows it after this tick's step. [run: probe 35; GameTime: probe 39, the T line's game time
+      after tick n is what tick n + 1's triggers read]
 7. The camera moves, intros are skipped if asked, the camera's screen position is set, and the x limits are
    recomputed from it.
 8. **Every character is clamped to the screen edges** (`xScreenBound`). A character's x is held within the screen
@@ -80,7 +81,9 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    - idle helpers: 2;
    - other helpers: 1;
    - `runlast`: -100.
-   Ties go by lower entity id. The `runfirst` and `runlast` flags are then cleared. [read: char.go 13321-13375]
+   Ties go by lower entity id. The `runfirst` and `runlast` flags are then cleared. [read: char.go 13321-13375;
+   run: probe 39's second run, where P1 in move type H ranks 3 below idle P2 and takes its turn after it, so P2 reads
+   P1's position of the tick before]
 2. **Commands are updated** for every character, players first and each player's helpers with it
    (`commandUpdate`). That includes characters held by a pause: a pause changes only the buffering. [read: char.go
    13236] [run: probes 3 and 8, a press lands on its own tick inside a SuperPause, a hit shake and a hitpause; probe
@@ -132,7 +135,9 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    explods, animation 120, id -1]
 5. A state change buffered by +1 is applied, and the new state runs.
 6. Unless in hitpause, widths and heights go back to the constants', unless a `Width` or `Height` controller holds
-   them.
+   them: the box of the state type (standing and crouching `-ground.back, -height, ground.front, 0`, in the air
+   `-air.back, -height, air.front, 0`) times (320 / localcoord) / local scale. [read: char.go 11996-12010, 7724-7776,
+   4060-4074; run: probe 39, P2BodyDist x on every tick from 141, standing, crouching and in the air]
 7. Unless held by a pause and unless in hitpause:
    1. the hard-coded transitions: state 5110 to 5120 when lie-down time is over; state 140 to 0, 11 or 51 when its
       animation ends;

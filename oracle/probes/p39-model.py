@@ -7,7 +7,8 @@ updateFBFlip, then the input update), autoTurn 6490-6504, shouldFaceP2 6534-6559
 getStandFriction 9703-9708, getCrouchFriction 9710-9715, changeStateEx 6727-6756; input.go's InputBuffer (counts);
 anim.go as probe 35 read it. Floats are float32, rounded after each operation, as Go rounds them. Written before the
 run (commit 1edf705); corrected after it in two places, each marked "after the run": Pos x and P2BodyDist y, and
-after probe 40's run in one: the state number an enemy's waiting change shows.
+after probe 40's run in one: the state number an enemy's waiting change shows; and after probe 39's second run (move
+type H) in one: the run order.
 
 Probe 40 (p40-phys.md) runs the same model over p40.input: vgphys's mode 2 (var(46), set by a press of a), which
 turns state 10's slide off and keeps P1 out of state 2000; state 30, after which state 52 has control; ChangeState's own
@@ -330,8 +331,11 @@ class World:
             right, left = 'R' in held, 'L' in held
             fwd, back = (left, right) if p.fbflip else (right, left)
             p.buf.update('U' in held, 'D' in held, back, fwd)
-        # actionPrepare: the flags reset, then the hard-coded keys (inguarddist is false: no enemy attacks)
-        for p in ps:
+        # actionPrepare: the flags reset, then the hard-coded keys (inguarddist is false: no enemy attacks), in the run
+        # order. After probe 39's second run: CharList.updateRunOrder (char.go 13322-13374), at the tick's start, ranks
+        # an attacker 5, an idle player 4, another player 3, ties by id; under move type H P1 takes its turn after P2
+        order = sorted(ps, key=lambda q: (-(5 if q.mtype == 'A' else 4 if q.mtype == 'I' else 3), q.id))
+        for p in order:
             p.posfreeze = False
             b = p.buf
             if p.ctrl:
@@ -357,8 +361,8 @@ class World:
                 p.change_state(0, minus=3)
             if p.stype != 'A':
                 p.airjumps = 0
-        # actionRun, each player's turn
-        for p in ps:
+        # actionRun, each player's turn, in the run order
+        for p in order:
             if p.setup_done:  # state -3: the mode, then the records; state -2: the count
                 if 'a' in p.pressed:
                     p.mode = 1

@@ -75,8 +75,12 @@ type Char struct {
 	}
 	animNo   int32
 	playerNo int
-	mhv      struct{ cornerpush_veloff float32 }
-	ghv      struct {
+	size     struct{ standbox, crouchbox, airbox, downbox [4]float32 }
+	// sizeWidth and sizeHeight, as actionRun's reset leaves them (the body cases set them as it does)
+	sizeWidth, sizeHeight [2]float32
+	power, powerMax       int32
+	mhv                   struct{ cornerpush_veloff float32 }
+	ghv                   struct {
 		playerid, projid, hitshaketime int32
 		standfriction, crouchfriction  float32
 	}
@@ -109,6 +113,19 @@ func (c *Char) trackableByCamera() bool { panic("outside the cases' domain: a co
 // changeAnim: the cases give the character actions 5 and 6, which autoTurn changes to, so the change only sets the
 // number (the runtime's change_anim does the same for an action that exists)
 func (c *Char) changeAnim(n int32, _ int, _ int32, _ string) { c.animNo = n }
+
+// getClsn: group 3 only, the size box, with no ClsnOverride (not ported: never set); the other groups are animation
+// frames', which no case reads
+func (c *Char) getClsn(group int32) [][4]float32 {
+	if group != 3 {
+		panic("outside the cases' domain: Clsn1 and Clsn2")
+	}
+	return [][4]float32{c.sizeToBox()}
+}
+
+func (c *Char) bodyDistY(*Char, *Char) float32 {
+	panic("outside the cases' domain: an IKEMEN GO character")
+}
 
 func (c *Char) distZ(*Char, *Char) float32         { panic("outside the cases' domain: z") }
 func (c *Char) rdDistZ(*Char, *Char) BytecodeValue { panic("outside the cases' domain: z") }

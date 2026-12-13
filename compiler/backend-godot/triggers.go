@@ -37,7 +37,47 @@ var trigs = map[string]trig{
 	"Anim": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".anim_no" }},
 	// OC_animtime (bytecode.go 2176-2177): Char.animTime, the animation's time minus its total
 	"AnimTime": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".anim_time()" }},
+	// OC_pos_y (bytecode.go 2309-2310): y above the ground level and the platform, 0 here: there is no platform, and
+	// the stage's ground level is 0
+	"Pos y": {k: kFloat, read: func(e string) string { return e + ".pos.y" }, scaled: true},
+	// OC_vel_y (bytecode.go 2367-2368)
+	"Vel y": {k: kFloat, read: func(e string) string { return e + ".vel.y" }, scaled: true},
+	// OC_ctrl (bytecode.go 2214-2215): Char.ctrl
+	"Ctrl": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ctrl_trigger()" }},
+	// OC_prevstateno (bytecode.go 2317-2318): ss.prevno
+	"PrevStateNo": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".prev_state_no" }},
+	// OC_power (bytecode.go 2311-2312): Char.getPower
+	"Power": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".get_power()" }},
+	// OC_facing (bytecode.go 2216-2217): int32 of the facing, 1 or -1
+	"Facing": {k: kInt, lo: -1, hi: 1, read: func(e string) string { return "int(" + e + ".facing)" }},
+	// OC_id (bytecode.go 2262-2263)
+	"ID": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".id" }},
+	// OC_gametime (bytecode.go 2232-2233): System.gameTime, the match time plus the prematch time, which is 0 under the
+	// pin and in its replays; the world's, whatever the redirect
+	"GameTime": {k: kInt, lo: minI32, hi: maxI32, read: func(string) string { return "e.world.match_time" }},
+	// OC_const_size_xscale (bytecode.go 2481-2482): unscaled
+	"Const size.xscale": {k: kFloat, read: func(e string) string { return e + `.constants["size.xscale"]` }},
+	// OC_const_size_ground_front and OC_const_size_height (bytecode.go 2487-2494): the stand box's front and height
+	// times (320 / localcoord) / oc's local scale, which is the local scale over oc's: a character's local scale is
+	// 320 / its localcoord (another localcoord stops the run, stateChange1)
+	"Const size.ground.front": {k: kFloat, scaled: true,
+		read: func(e string) string { return e + `.constants["size.ground.front"]` }},
+	"Const size.height": {k: kFloat, scaled: true,
+		read: func(e string) string { return e + `.constants["size.height"]` }},
 }
+
+// flagTrigs are the triggers that compare a state's type with the one flag they name (StateType = S): OC_statetype
+// and OC_movetype (bytecode.go 2347-2349, 2284-2286), by the entity's field and the flags it may hold.
+var flagTrigs = map[string]struct {
+	field string
+	flags string
+}{"StateType": {"state_type", "SCAL"}, "MoveType": {"move_type", "IAH"}}
+
+// p2Trigs are the distances to P2, undefined when there is none: OC_ex_p2dist_x and _y (rdDistX, rdDistY of c.p2())
+// and OC_ex_p2bodydist_x and _y (p2BodyDistX, p2BodyDistY) (bytecode.go 2977-2986), by the entity's method, which
+// takes the P2 found and oc.
+var p2Trigs = map[string]string{"P2Dist x": "rd_dist_x", "P2Dist y": "rd_dist_y", "P2BodyDist x": "p2_body_dist_x",
+	"P2BodyDist y": "p2_body_dist_y"}
 
 // velocityConsts are the velocity constants a character reaches (Bola's), each IKEMEN GO's
 // gi().velocity field times (320 / c.localcoord) / oc.localscl (bytecode.go 2603-2680), read from the constants the
@@ -119,6 +159,15 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 		}
 		return ""
 	}
+	if ft, ok := flagTrigs[n.Name]; ok {
+		if len(n.Flags) != 1 || len(n.Kids) != 0 || !strings.Contains(ft.flags, n.Flags[0]) || len(n.Flags[0]) != 1 {
+			return fmt.Sprintf("%s with the flags %v", n.Name, n.Flags)
+		}
+		return ""
+	}
+	if _, ok := p2Trigs[trigKey(n)]; ok && len(n.Kids) == 0 {
+		return ""
+	}
 	if _, ok := trigs[trigKey(n)]; !ok || len(n.Kids) != 0 {
 		return "the trigger " + trigKey(n) + ", not ported yet"
 	}
@@ -146,6 +195,17 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 	}
 	if a, ok := argTrigs[n.Name]; ok {
 		f.argTrigger(n, a, cx, k)
+		return
+	}
+	if ft, ok := flagTrigs[n.Name]; ok {
+		k(val{k: kBool, code: fmt.Sprintf("%s.%s == %q", cx.ent, ft.field, n.Flags[0]), lo: 0, hi: 1})
+		return
+	}
+	if m, ok := p2Trigs[trigKey(n)]; ok { // c.p2(), then the distance, or undefined with no P2
+		local := f.p2Target(cx.ent)
+		f.split(local+" != null", func() {
+			k(f.store(true, fmt.Sprintf("%s.%s(%s, %s)", cx.ent, m, local, cx.oc)))
+		}, func() { k(undef()) })
 		return
 	}
 	t := trigs[trigKey(n)]
@@ -294,4 +354,13 @@ func (f *fn) positive(vs []val, then func(), k func(val)) {
 		f.release(vs...)
 		k(undef())
 	}, then)
+}
+
+// p2Target writes the search for ent's P2 (Char.p2) into a local of its own, named for the entity it is searched from,
+// and gives the local.
+func (f *fn) p2Target(ent string) string {
+	local := ent + "_p2"
+	f.targets[local] = true
+	f.w.line("%s = %s.p2()", local, ent)
+	return local
 }

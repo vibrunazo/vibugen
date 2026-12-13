@@ -1,6 +1,6 @@
-// Copied verbatim from IKEMEN GO v1.0.0, src/char.go and src/system.go, at the lines named before each part, under
-// IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, beside this file). The runtime ports these; the oracle links them as
-// they are.
+// Copied verbatim from IKEMEN GO v1.0.0, src/char.go, src/system.go and src/common.go, at the lines named before each
+// part, under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, beside this file). The runtime ports these; the oracle
+// links them as they are.
 
 package main
 
@@ -573,4 +573,229 @@ func (c *Char) setFacing(f float32) {
 func (c *Char) inGuardState() bool {
 	return c.ss.no == 120 || (c.ss.no >= 130 && c.ss.no <= 132) ||
 		c.ss.no == 140 || (c.ss.no >= 150 && c.ss.no <= 155)
+}
+
+// char.go 9000-9012: distY
+func (c *Char) distY(opp *Char, oc *Char) float32 {
+	cpos := c.pos[1] * c.localscl
+	opos := opp.pos[1] * opp.localscl
+	// Update distance while bound. Mugen chars only
+	if c.stWgi().ikemenver[0] == 0 && c.stWgi().ikemenver[1] == 0 {
+		if c.bindToId > 0 && !math.IsNaN(float64(c.bindPos[0])) {
+			if bt := sys.playerID(c.bindToId); bt != nil {
+				cpos = bt.pos[1]*bt.localscl + (c.bindPos[1]+c.bindPosAdd[1])*c.localscl
+			}
+		}
+	}
+	return (opos - cpos) / oc.localscl
+}
+
+// char.go 9103-9115: rdDistY
+func (c *Char) rdDistY(rd *Char, oc *Char) BytecodeValue {
+	if rd == nil {
+		return BytecodeUndefined()
+	}
+	dist := c.distY(rd, oc)
+
+	// Before Mugen 1.0, rounding down to the nearest whole number was performed.
+	if c.stWgi().ikemenver[0] == 0 && c.stWgi().ikemenver[1] == 0 && c.stWgi().mugenver[0] != 1 {
+		dist = float32(int32(dist))
+	}
+
+	return BytecodeFloat(dist)
+}
+
+// char.go 9021-9050: bodyDistX
+func (c *Char) bodyDistX(opp *Char, oc *Char) float32 {
+	var cw, oppw float32
+	dist := c.distX(opp, oc)
+
+	// Get size boxes
+	cbox := c.getAnySizeBox()
+	oppbox := opp.getAnySizeBox()
+
+	// Normally this can only happen with OverrideClsn
+	// TODO: Decide whether to return NaN (accurate) or use distance to center axis (forgiving)
+	if cbox == nil || oppbox == nil {
+		return float32(math.NaN())
+	}
+
+	// Char reference
+	// The player reference is always the front width but the enemy reference varies
+	// https://github.com/ikemen-engine/Ikemen-GO/issues/2432
+	cw = cbox[2] * c.facing * (c.localscl / oc.localscl)
+
+	// Enemy reference
+	if ((dist * c.facing) >= 0) == (c.facing != opp.facing) {
+		// Use front width
+		oppw = oppbox[2] * opp.facing * (opp.localscl / oc.localscl)
+	} else {
+		// Use back width
+		oppw = oppbox[0] * opp.facing * (opp.localscl / oc.localscl)
+	}
+
+	return dist - cw + oppw
+}
+
+// char.go 9125-9135: p2BodyDistX
+func (c *Char) p2BodyDistX(oc *Char) BytecodeValue {
+	if p2 := c.p2(); p2 == nil {
+		return BytecodeUndefined()
+	} else {
+		dist := c.facing * c.bodyDistX(p2, oc)
+		if c.stWgi().mugenver[0] != 1 {
+			dist = float32(int32(dist)) // In the old version, decimal truncation was used
+		}
+		return BytecodeFloat(dist)
+	}
+}
+
+// char.go 9137-9145: p2BodyDistY
+func (c *Char) p2BodyDistY(oc *Char) BytecodeValue {
+	if p2 := c.p2(); p2 == nil {
+		return BytecodeUndefined()
+	} else if oc.stWgi().ikemenver[0] == 0 && oc.stWgi().ikemenver[1] == 0 {
+		return c.rdDistY(c.p2(), oc) // In Mugen, P2BodyDist Y simply does the same as P2Dist Y
+	} else {
+		return BytecodeFloat(c.bodyDistY(p2, oc))
+	}
+}
+
+// char.go 10185-10199: sizeToBox
+func (c *Char) sizeToBox() [4]float32 {
+	back := -c.sizeWidth[1]
+	front := c.sizeWidth[0]
+	if back > front {
+		back, front = front, back
+	}
+
+	top := -c.sizeHeight[0]
+	bottom := c.sizeHeight[1]
+	if top > bottom {
+		top, bottom = bottom, top
+	}
+
+	return [4]float32{back, top, front, bottom}
+}
+
+// char.go 10202-10208: getAnySizeBox
+func (c *Char) getAnySizeBox() *[4]float32 {
+	boxes := c.getClsn(3)
+	if len(boxes) == 0 {
+		return nil
+	}
+	return &boxes[0]
+}
+
+// char.go 7724-7735: baseWidthFront
+func (c *Char) baseWidthFront() float32 {
+	switch c.ss.stateType {
+	case ST_C:
+		return float32(c.size.crouchbox[2])
+	case ST_A:
+		return float32(c.size.airbox[2])
+	case ST_L:
+		return float32(c.size.downbox[2])
+	default:
+		return float32(c.size.standbox[2])
+	}
+}
+
+// char.go 7738-7749: baseWidthBack
+func (c *Char) baseWidthBack() float32 {
+	switch c.ss.stateType {
+	case ST_C:
+		return -float32(c.size.crouchbox[0])
+	case ST_A:
+		return -float32(c.size.airbox[0])
+	case ST_L:
+		return -float32(c.size.downbox[0])
+	default:
+		return -float32(c.size.standbox[0])
+	}
+}
+
+// char.go 7752-7763: baseHeightTop
+func (c *Char) baseHeightTop() float32 {
+	switch c.ss.stateType {
+	case ST_C:
+		return -float32(c.size.crouchbox[1])
+	case ST_A:
+		return -float32(c.size.airbox[1])
+	case ST_L:
+		return -float32(c.size.downbox[1])
+	default:
+		return -float32(c.size.standbox[1])
+	}
+}
+
+// char.go 7765-7776: baseHeightBottom
+func (c *Char) baseHeightBottom() float32 {
+	switch c.ss.stateType {
+	case ST_C:
+		return float32(c.size.crouchbox[3])
+	case ST_A:
+		return float32(c.size.airbox[3])
+	case ST_L:
+		return float32(c.size.downbox[3])
+	default:
+		return float32(c.size.standbox[3])
+	}
+}
+
+// char.go 5497-5499: getPower
+func (c *Char) getPower() int32 {
+	return c.powerOwner().power
+}
+
+// char.go 5486-5495: powerOwner
+func (c *Char) powerOwner() *Char {
+	if sys.cfg.Options.Team.PowerShare && (c.teamside == 0 || c.teamside == 1) {
+		return sys.chars[c.teamside][0]
+		// TODO: If we ever expand on teamside switching, this could loop over sys.chars and return the first one on the player's side
+		// But currently this method is just slightly more efficient
+	}
+
+	// Default to root
+	return sys.chars[c.playerNo][0]
+}
+
+// char.go 8796-8807: setPower
+func (c *Char) setPower(pow int32) {
+	// In Mugen, power cannot be changed at all after the round ends
+	// TODO: This is probably too restrictive
+	if sys.intro < 0 {
+		return
+	}
+	if sys.maxPowerMode {
+		c.power = c.powerMax
+	} else {
+		c.power = Clamp(pow, 0, c.powerMax)
+	}
+}
+
+// char.go 8809-8816: powerAdd
+func (c *Char) powerAdd(add int32) {
+	if add == 0 {
+		return
+	}
+	// Safely convert from float64 back to int32 after all calculations are done
+	int := F64toI32(float64(c.getPower()) + math.Round(float64(add)))
+	c.powerOwner().setPower(int)
+}
+
+// char.go 8819-8821: powerSet
+func (c *Char) powerSet(pow int32) {
+	c.powerOwner().setPower(pow)
+}
+
+// common.go 334-342: F64toI32
+func F64toI32(f float64) int32 {
+	if f >= float64(math.MaxInt32) {
+		return math.MaxInt32
+	}
+	if f <= float64(math.MinInt32) {
+		return math.MinInt32
+	}
+	return int32(f)
 }

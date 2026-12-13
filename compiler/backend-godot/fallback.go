@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"vibugen/compiler/cns"
 	"vibugen/compiler/ir"
 )
 
@@ -169,6 +168,18 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 			f.w.line("\t%s = %s", out, call)
 			return out
 		}
+		if m, ok := p2Trigs[trigKey(n)]; ok { // c.p2(), then the distance, or undefined with no P2
+			if why := trigRefusal(n, cx.ent != cx.oc); why != "" {
+				panic(refusal(why))
+			}
+			local := f.p2Target(cx.ent)
+			out := f.fbLocal("Value.BV.new()")
+			f.w.line("if %s == null:", local)
+			f.w.line("\t%s.set_undefined()", out)
+			f.w.line("else:")
+			f.w.line("\t%s = Value.BV.new(Value.VT_FLOAT, %s.%s(%s, %s))", out, cx.ent, m, local, cx.oc)
+			return out
+		}
 		var out string
 		f.trigger(n, cx, func(v val) { out = f.fbWrap(v) })
 		return out
@@ -193,23 +204,7 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 }
 
 func (f *fn) fbRedirect(n *ir.Node, cx ctx) string {
-	if cx.redirected {
-		panic(refusal("a redirect inside a redirect"))
-	}
-	if n.Name != "enemy" {
-		panic(refusal("the redirect " + n.Name))
-	}
-	var id *cns.Value
-	f.lower(n.Kids[0], cx, func(v val) { id = v.konst })
-	if id == nil {
-		panic(refusal("enemy(n) with n not a constant"))
-	}
-	local := "enemy"
-	if id.ToI() != 0 {
-		local = fmt.Sprintf("enemy_%d", id.ToI())
-	}
-	f.targets[local] = true
-	f.w.line("%s = Redirect.enemy(%s, %d)", local, cx.ent, id.ToI())
+	local := f.redirectTarget(n, cx)
 	out := f.fbLocal("Value.BV.new()")
 	f.w.line("if %s == null:", local)
 	f.w.ind++

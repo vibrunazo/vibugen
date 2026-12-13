@@ -876,40 +876,69 @@ func (f *fn) ifElse(c, a, b val, k func(val)) {
 	k(v)
 }
 
-// redirect evaluates its body in the entity it names: enemy(n) only, in step 3. A target that does not exist makes
-// the whole term undefined and skips it (ir-spec.md section 7).
+// redirect evaluates its body in the entity it names: enemy(n), p2 or enemynear(n). A target that does not exist
+// makes the whole term undefined and skips it (ir-spec.md section 7).
 func (f *fn) redirect(n *ir.Node, cx ctx, k func(val)) {
+	local := f.redirectTarget(n, cx)
+	f.split(local+" != null", func() { f.redirectBody(n.Body, local, cx, k) }, func() { k(undef()) })
+}
+
+// redirectTarget writes the search for a redirect's target into a local of its own and gives the local: OC_enemy's
+// Char.enemy (bytecode.go 1978-1984), OC_p2's Char.p2 (2006-2011), OC_enemynear's Char.enemyNearTrigger
+// (1985-1990), which is enemyNear without the P2 list (its log of a missing enemy is a message only). n must be a
+// constant.
+func (f *fn) redirectTarget(n *ir.Node, cx ctx) string {
 	if why := redirectRefusal(n, cx.redirected); why != "" {
 		panic(refusal(why))
 	}
+	find := func(local, code string) string {
+		f.targets[local] = true
+		f.w.line("%s = %s", local, code)
+		return local
+	}
+	if n.Name == "p2" {
+		return find("p2", cx.ent+".p2()")
+	}
+	var i int32
 	f.lower(n.Kids[0], cx, func(id val) {
 		if id.konst == nil {
-			panic(refusal("enemy(n) with n not a constant"))
+			panic(refusal(n.Name + "(n) with n not a constant"))
 		}
-		local := targetName(id.konst.ToI())
-		f.targets[local] = true
-		f.w.line("%s = Redirect.enemy(%s, %d)", local, cx.ent, id.konst.ToI())
-		f.split(local+" != null", func() { f.redirectBody(n.Body, local, cx, k) }, func() { k(undef()) })
+		i = id.konst.ToI()
+		f.release(id)
 	})
+	if n.Name == "enemy" {
+		return find(targetName("enemy", i), fmt.Sprintf("Redirect.enemy(%s, %d)", cx.ent, i))
+	}
+	return find(targetName("enemy_near", i), fmt.Sprintf("%s.world.enemy_near(%s, %d, false)", cx.ent, cx.ent, i))
 }
 
 // redirectRefusal is why the backend cannot write a redirect wherever it stands, or "": a redirect inside another, or
-// one to anything but enemy(n). Whether n is a constant shows only as it is lowered.
+// one to anything but enemy(n), p2 and enemynear(n). Whether n is a constant shows only as it is lowered.
 func redirectRefusal(n *ir.Node, redirected bool) string {
 	if redirected {
 		return "a redirect inside a redirect"
 	}
-	if n.Name != "enemy" {
+	switch n.Name {
+	case "enemy", "enemynear":
+		if len(n.Kids) != 1 {
+			return n.Name + " without one argument"
+		}
+	case "p2":
+		if len(n.Kids) != 0 {
+			return "p2 with an argument"
+		}
+	default:
 		return "the redirect " + n.Name
 	}
 	return ""
 }
 
-func targetName(i int32) string {
+func targetName(base string, i int32) string {
 	if i == 0 {
-		return "enemy"
+		return base
 	}
-	return fmt.Sprintf("enemy_%d", i)
+	return fmt.Sprintf("%s_%d", base, i)
 }
 
 // redirectBody lowers a redirect's body: under the reset marker in the caller, its target still checked; cond's run

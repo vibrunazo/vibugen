@@ -35,9 +35,14 @@ type System struct {
 	zmin, zmax float32
 	stage      struct{ autoturn bool } // the near cases set it on: vibugen's stage writes autoturn
 	gameWidth  int32
-	cfg        struct{ Input struct{ SOCDResolution int } } // each command case sets it, 0 to 4
-	brightness float32                                      // each blend case sets it
-	allPalFX   *PalFX                                       // each palfx case sets it
+	cfg        struct {
+		Input   struct{ SOCDResolution int } // each command case sets it, 0 to 4
+		Options struct{ Team struct{ PowerShare bool } }
+	}
+	intro        int32   // the power cases set it, above or below 0
+	maxPowerMode bool    // off, as the pin runs
+	brightness   float32 // each blend case sets it
+	allPalFX     *PalFX  // each palfx case sets it
 }
 
 var sys System

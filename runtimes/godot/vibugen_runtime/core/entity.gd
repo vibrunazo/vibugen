@@ -71,6 +71,9 @@ var p2_enemy_list: Array[int] = [] # p2EnemyList: the enemies by distance for P2
 var enemy_near_list: Array[int] = [] # enemyNearList: the same for enemynear
 var p2_enemy_backup := 0 # p2EnemyBackup: the id of the last P2 found; 0, as IKEMEN GO's starts, is no entity's id
 var air_jump_count := 0 # airJumpCount
+var size_width := [0.0, 0.0] # sizeWidth: front, back, as actionRun last set them
+var size_height := [0.0, 0.0] # sizeHeight: top, bottom
+var pos_freeze := false # CSF_posfreeze: PosFreeze this tick, cleared in actionPrepare
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
 # inguarddist: set by hit detection when an enemy in move type A (or a projectile) has it in guard distance. Hit
 # detection is not ported (1c): an entity in move type A stops the run there (World.global_collision), and the build
@@ -186,22 +189,156 @@ func auto_turn() -> void:
 		set_facing(-facing)
 
 
+# Char.ctrl (char.go 5422-5425): control, and not in standby (IKEMEN GO's dizzy and guard break are never set)
+func ctrl_trigger() -> bool:
+	return ctrl and not standby
+
+
+# Char.getPower (char.go 5497-5499) through powerOwner (5486-5495): a player's own; a helper's is its root's, which
+# needs helpers
+func get_power() -> int:
+	if helper_index != 0:
+		Unported.reached("a helper's power, its root's")
+	return power
+
+
+# Char.setPower (char.go 8796-8807): clamped to 0 and the power maximum (data.power); IKEMEN GO's max-power mode is
+# off. Power does not change after the round ends (sys.intro below 0), which needs round flow
+func set_power(p: int) -> void:
+	if helper_index != 0:
+		Unported.reached("a helper's power, its root's")
+	if world.round_state > 2:
+		Unported.reached("setPower after the round (round flow)")
+		return
+	power = clampi(p, 0, int(char_data.constants["data.power"]))
+
+
+# Char.powerAdd (char.go 8809-8816): nothing for 0; the sum saturated to int32 (F64toI32)
+func power_add(add: int) -> void:
+	if add == 0:
+		return
+	set_power(clampi(get_power() + add, Support.I32_MIN, 2147483647))
+
+
+# Char.addX, addY, addZ (char.go 7509-7519): along the facing for x, with the old position too
+func add_x(x: float) -> void:
+	set_pos_x(Support.f32(pos.x + Support.f32(x * facing)), true)
+
+
+func add_y(y: float) -> void:
+	set_pos_y(Support.f32(pos.y + y), true)
+
+
+func add_z(z: float) -> void:
+	set_pos_z(Support.f32(pos.z + z), true)
+
+
+# Char.baseWidthFront, baseWidthBack, baseHeightTop, baseHeightBottom (char.go): the box of the state type, as IKEMEN
+# GO loads it from [Size] (char.go 4060-4074): standing and crouching (-ground.back, -height, ground.front, 0), in
+# the air (-air.back, -height, air.front, 0). Lying down (its downbox) needs state type L, which no state reaches yet
+func _size_box() -> Array:
+	var k := char_data.constants
+	match state_type:
+		"S", "C":
+			return [-k["size.ground.back"], -k["size.height"], k["size.ground.front"], 0.0]
+		"A":
+			return [-k["size.air.back"], -k["size.height"], k["size.air.front"], 0.0]
+	Unported.reached("the size box of state type %s" % state_type)
+	return [0.0, 0.0, 0.0, 0.0]
+
+
+# actionRun's reset of the widths and heights (char.go 11996-12010), unless in hitpause; Width and Height are not
+# ported (their flags are never set)
+func reset_size() -> void:
+	if hit_pause():
+		return
+	var ratio := Support.f32(Support.f32(320.0 / float(char_data.localcoord.x)) / local_scale)
+	var b := _size_box()
+	size_width = [Support.f32(b[2] * ratio), Support.f32(-b[0] * ratio)]
+	size_height = [Support.f32(-b[1] * ratio), Support.f32(b[3] * ratio)]
+
+
+# Char.sizeToBox (char.go 10185-10199), which getClsn(3) gives as getAnySizeBox with no ClsnOverride (not ported)
+func size_to_box() -> Array:
+	var back: float = -size_width[1]
+	var front: float = size_width[0]
+	if back > front:
+		var t := back
+		back = front
+		front = t
+	var top: float = -size_height[0]
+	var bottom: float = size_height[1]
+	if top > bottom:
+		var t := top
+		top = bottom
+		bottom = t
+	return [back, top, front, bottom]
+
+
+# Char.distY (char.go 9000-9012), unbound
+func dist_y(opp, oc) -> float:
+	var cpos := Support.f32(pos.y * local_scale)
+	var opos := Support.f32(opp.pos.y * opp.local_scale)
+	return Support.f32(Support.f32(opos - cpos) / oc.local_scale)
+
+
+# Char.rdDistY (char.go 9103-9115), for an entity that exists: truncated for a character written before MUGEN 1.0
+func rd_dist_y(rd, oc) -> float:
+	var dist := dist_y(rd, oc)
+	if state_owner.before_mugen_1():
+		dist = float(Support.i32_of(dist))
+	return dist
+
+
+# Char.bodyDistX (char.go 9021-9050): the x distance between the fronts, P2's front or back as the facings say
+func body_dist_x(opp, oc) -> float:
+	var dist := dist_x(opp, oc)
+	var cbox := size_to_box()
+	var obox: Array = opp.size_to_box()
+	var cw := Support.f32(Support.f32(cbox[2] * facing) * Support.f32(local_scale / oc.local_scale))
+	var ow: float
+	if (Support.f32(dist * facing) >= 0) == (facing != opp.facing):
+		ow = Support.f32(Support.f32(obox[2] * opp.facing) * Support.f32(opp.local_scale / oc.local_scale))
+	else:
+		ow = Support.f32(Support.f32(obox[0] * opp.facing) * Support.f32(opp.local_scale / oc.local_scale))
+	return Support.f32(Support.f32(dist - cw) + ow)
+
+
+# Char.p2BodyDistX (char.go 9125-9135), for a P2 that exists: truncated when mugenversion is not 1
+func p2_body_dist_x(p, oc) -> float:
+	var dist := Support.f32(facing * body_dist_x(p, oc))
+	if state_owner.mugen_version[0] != 1:
+		dist = float(Support.i32_of(dist))
+	return dist
+
+
+# Char.p2BodyDistY (char.go 9137-9145), for a P2 that exists: for a MUGEN character (oc's) P2Dist y; an IKEMEN GO
+# character's bodyDistY is not ported
+func p2_body_dist_y(p, oc) -> float:
+	if not oc.state_owner.mugen_character():
+		Unported.reached("P2BodyDist y for an IKEMEN GO character")
+	return rd_dist_y(p, oc)
+
+
 # Char.inGuardState (char.go 9694-9697)
 func in_guard_state() -> bool:
 	return state_no == 120 or (state_no >= 130 and state_no <= 132) or state_no == 140 or \
 			(state_no >= 150 and state_no <= 155)
 
 
-# Char.posUpdate (char.go 9793-9867), for an entity unbound, not hit off the ground, without PosFreeze, and with no
+# Char.posUpdate (char.go 9793-9867), for an entity unbound, not hit off the ground, and with no
 # corner push (no MoveHitVar has a corner-push velocity before hits are ported: checkCornerPush gives 0 and 1): the
 # position moves by the velocity, then physics S and C slow it by their friction (S stops it under 1 / originLs) and A
 # adds gravity.
 func pos_update() -> void:
 	var push_dist := 0.0
 	old_pos = pos # every axis unbound: oldPos and interPos take pos
-	set_pos_x(Support.f32(Support.f32(old_pos.x + Support.f32(vel.x * facing)) + push_dist))
-	set_pos_y(Support.f32(old_pos.y + vel.y))
-	set_pos_z(Support.f32(old_pos.z + vel.z))
+	if pos_freeze: # PosFreeze holds x at its old position (the corner push still applies) and y and z where they are
+		set_pos_x(Support.f32(old_pos.x + push_dist))
+	else:
+		set_pos_x(Support.f32(Support.f32(old_pos.x + Support.f32(vel.x * facing)) + push_dist))
+		set_pos_y(Support.f32(old_pos.y + vel.y))
+		set_pos_z(Support.f32(old_pos.z + vel.z))
 	var origin_ls := Support.f32(local_scale * Support.f32(320.0 / world.game_width))
 	match physics:
 		"S":

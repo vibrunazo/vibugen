@@ -1,8 +1,10 @@
 package main
 
 // Cases for the runtime's ports of IKEMEN GO's Char functions, written for vibugen: Char.posUpdate with its physics,
-// Char.enemy, Char.isEnemyOf, CharList.updateRunOrder, and CharList.enemyNear with Char.p2, shouldFaceP2, distX and
-// rdDistX (ikemen_char.go, copied verbatim). Each case is a JSON line; the expected result is a text line the
+// Char.enemy, Char.isEnemyOf, CharList.updateRunOrder, CharList.enemyNear with Char.p2, shouldFaceP2, distX and
+// rdDistX, autoTurn, setPos, inGuardState, the body distances (distY, rdDistY, bodyDistX, p2BodyDistX, p2BodyDistY,
+// over sizeToBox and the base widths and heights) and power (powerAdd, powerSet, getPower) (ikemen_char.go, copied
+// verbatim). Each case is a JSON line; the expected result is a text line the
 // runtime's adapter (harness/char_adapter.gd) writes the same way. A posUpdate case outside the port's domain (a
 // get-hit's friction: move type H in physics S or C) expects "stop": the port stops the run there, and IKEMEN GO's
 // code is not run.
@@ -65,6 +67,24 @@ type charCase struct {
 	Old      [3]string  `json:"old,omitempty"`
 	Helper   int32      `json:"helper,omitempty"`
 	State    int32      `json:"state,omitempty"` // guardstate: the state number
+	// power: the power, the maximum (data.power), the value added and the value set, sys.intro, power sharing
+	Power    int32      `json:"power,omitempty"`
+	PowerMax int32      `json:"powermax,omitempty"`
+	Add      int32      `json:"add,omitempty"`
+	Set      int32      `json:"set,omitempty"`
+	Intro    int32      `json:"intro,omitempty"`
+	Share    bool       `json:"share,omitempty"`
+	Bodies   []jsonBody `json:"bodies,omitempty"` // body: c and its P2
+}
+
+// jsonBody is a body case's character: x and y, local scale, facing (float32 bits), state type and [Size]'s
+// ground.back, ground.front, height, air.back, air.front (float32 bits), versions.
+type jsonBody struct {
+	X, Y, Localscl, Facing string
+	Type                   string
+	Size                   [5]string
+	Mugen                  [2]uint16
+	Ikemen                 [3]uint16
 }
 
 var posFloats = []float32{0, float32(math.Copysign(0, -1)), 1, -1, 0.5, 3, -3, 2.4, -2.2, 160, -245, 1e-7, 0.1, 1.0 / 3,
@@ -200,6 +220,47 @@ func runCharCase(k charCase) string {
 		}
 		return fmt.Sprintf("pos=%s old=%s near=%t lists=%d,%d", f3s(c.pos), f3s(c.oldPos),
 			sys.charList.enemyNearChanged, len(c.p2EnemyList), len(c.enemyNearList))
+	case "power":
+		sys.intro, sys.cfg.Options.Team.PowerShare = k.Intro, k.Share
+		if sys.intro < 0 {
+			return "stop" // power after the round ends: round flow, not ported
+		}
+		run := func(f func(c *Char)) int32 {
+			c := &Char{power: k.Power, powerMax: k.PowerMax}
+			sys.chars = [][]*Char{{c}}
+			f(c)
+			return c.power
+		}
+		return fmt.Sprintf("add=%d set=%d get=%d", run(func(c *Char) { c.powerAdd(k.Add) }),
+			run(func(c *Char) { c.powerSet(k.Set) }), run(func(c *Char) { c.power = c.getPower() }))
+	case "body":
+		sys.charList.runOrder, sys.charList.idMap = nil, map[int32]*Char{}
+		var cs []*Char
+		for i, j := range k.Bodies {
+			c := &Char{id: int32(56 + i), teamside: i, playerNo: i, localscl: decF(j.Localscl), facing: decF(j.Facing)}
+			c.pos[0], c.pos[1] = decF(j.X), decF(j.Y)
+			c.localcoord = 320 / c.localscl
+			c.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A}[j.Type]
+			b := j.Size
+			c.size.standbox = [4]float32{-decF(b[0]), -decF(b[2]), decF(b[1]), 0} // char.go 4060-4074
+			c.size.crouchbox = c.size.standbox
+			c.size.airbox = [4]float32{-decF(b[3]), c.size.standbox[1], decF(b[4]), c.size.standbox[3]}
+			c.global.mugenver, c.global.ikemenver = j.Mugen, j.Ikemen
+			coordRatio := ((320 / c.localcoord) / c.localscl) // actionRun's reset, char.go 11999-12008
+			c.sizeWidth = [2]float32{c.baseWidthFront() * coordRatio, c.baseWidthBack() * coordRatio}
+			c.sizeHeight = [2]float32{c.baseHeightTop() * coordRatio, c.baseHeightBottom() * coordRatio}
+			cs = append(cs, c)
+			sys.charList.runOrder = append(sys.charList.runOrder, c)
+			sys.charList.idMap[c.id] = c
+		}
+		sys.charList.enemyNearChanged = true
+		c, opp, oc := cs[0], cs[1], cs[k.C]
+		by := "stop" // P2BodyDist y for an IKEMEN GO character (bodyDistY): not ported
+		if oc.stWgi().ikemenver[0] == 0 && oc.stWgi().ikemenver[1] == 0 {
+			by = encF(c.p2BodyDistY(oc).ToF())
+		}
+		return fmt.Sprintf("dy=%s rdy=%s bx=%s p2bx=%s p2by=%s", encF(c.distY(opp, oc)), encF(c.rdDistY(opp, oc).ToF()),
+			encF(c.bodyDistX(opp, oc)), encF(c.p2BodyDistX(oc).ToF()), by)
 	case "guardstate":
 		c := &Char{}
 		c.ss.no = k.State
@@ -313,6 +374,38 @@ func genChar(dir string) {
 			k.Value = k.Pos[k.Axis]
 		}
 		emit(k)
+		n++
+	}
+	pows := []int32{0, 1, -1, 1000, 2999, 3000, 3001, math.MaxInt32, math.MinInt32, 500, -500}
+	for i := 0; i < 2000; i++ {
+		pick := func() int32 {
+			if r.Intn(2) == 0 {
+				return pows[r.Intn(len(pows))]
+			}
+			return int32(r.Uint32())
+		}
+		emit(charCase{Kind: "power", Power: pick(), PowerMax: []int32{3000, 1000, 0, 1, 9999}[r.Intn(5)], Add: pick(),
+			Set: pick(), Intro: []int32{0, 1, 60, -1}[r.Intn(4)], Share: r.Intn(2) == 0})
+		n++
+	}
+	sizes := []float32{15, 16, 12, 60, 0, 1, 7.5, -3, 100}
+	for i := 0; i < 3000; i++ {
+		var bs []jsonBody
+		for j := 0; j < 2; j++ {
+			b := jsonBody{X: encF(xs[r.Intn(len(xs))]), Y: encF([]float32{0, -10, -35.5, 20, -0.00003}[r.Intn(5)]),
+				Localscl: encF([]float32{1, 1, 0.5, 2}[r.Intn(4)]), Facing: encF([]float32{1, -1}[r.Intn(2)]),
+				Type:   []string{"S", "C", "A"}[r.Intn(3)],
+				Mugen:  [][2]uint16{{1, 0}, {1, 1}, {0, 0}, {2, 0}}[r.Intn(4)],
+				Ikemen: [][3]uint16{{0, 0, 0}, {0, 0, 0}, {1, 0, 0}, {0, 1, 0}}[r.Intn(4)]}
+			if r.Intn(3) == 0 {
+				b.X = encF(float32(r.NormFloat64() * 300))
+			}
+			for m := range b.Size {
+				b.Size[m] = encF(sizes[r.Intn(len(sizes))])
+			}
+			bs = append(bs, b)
+		}
+		emit(charCase{Kind: "body", Bodies: bs, C: r.Intn(2)})
 		n++
 	}
 	for st := int32(-2); st <= 200; st++ {

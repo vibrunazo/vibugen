@@ -126,6 +126,60 @@ func run_case(k: Dictionary) -> String:
 					e.set_pos_z(v, k.get("all", false))
 			out = "pos=%s old=%s near=%s lists=%d,%d" % [_f3(e.pos), _f3(e.old_pos),
 				"true" if w.enemy_near_changed else "false", e.p2_enemy_list.size(), e.enemy_near_list.size()]
+		"power":
+			if int(k.get("intro", 0)) < 0:
+				out = "stop" # the oracle's: power after the round ends, round flow
+			else:
+				var got := []
+				for op in ["add", "set", "get"]:
+					var e := Entity.new()
+					w.add_player(e)
+					w.round_state = 2
+					e.char_data = CharData.new("case", {}, {"data.power": int(k.get("powermax", 0))}, Vector2i(320, 240))
+					e.power = int(k.get("power", 0))
+					match op:
+						"add":
+							e.power_add(int(k.get("add", 0)))
+						"set":
+							e.set_power(int(k.get("set", 0)))
+						"get":
+							e.power = e.get_power()
+					got.append(e.power)
+				out = "add=%d set=%d get=%d" % got
+		"body":
+			var es: Array[Entity] = []
+			for i in 2:
+				var j: Dictionary = k["bodies"][i]
+				var e := Entity.new()
+				e.id = 56 + i
+				e.team_side = i + 1
+				e.player_no = i
+				e.local_scale = S.f32_from_hex(j["Localscl"])
+				e.facing = S.f32_from_hex(j["Facing"])
+				e.pos = Vector3(S.f32_from_hex(j["X"]), S.f32_from_hex(j["Y"]), 0.0)
+				e.state_type = j["Type"]
+				var b: Array = j["Size"]
+				e.char_data = CharData.new("case", {}, {"size.ground.back": S.f32_from_hex(b[0]),
+					"size.ground.front": S.f32_from_hex(b[1]), "size.height": S.f32_from_hex(b[2]),
+					"size.air.back": S.f32_from_hex(b[3]), "size.air.front": S.f32_from_hex(b[4])},
+					Vector2i(int(320.0 / e.local_scale), 240))
+				e.char_data.mugen_version = [int(j["Mugen"][0]), int(j["Mugen"][1])]
+				e.char_data.ikemen_version = [int(j["Ikemen"][0]), int(j["Ikemen"][1]), int(j["Ikemen"][2])]
+				e.state_owner = e.char_data
+				w.add_player(e)
+				e.reset_size()
+				es.append(e)
+			w.enemy_near_changed = true
+			var c := es[0]
+			var opp := es[1]
+			var oc := es[int(k.get("c", 0))]
+			var by := "stop"
+			if oc.state_owner.mugen_character():
+				var p = c.p2()
+				by = S.f32_hex(c.p2_body_dist_y(p, oc)) if p != null else "undefined"
+			var p2 = c.p2()
+			out = "dy=%s rdy=%s bx=%s p2bx=%s p2by=%s" % [S.f32_hex(c.dist_y(opp, oc)), S.f32_hex(c.rd_dist_y(opp, oc)),
+				S.f32_hex(c.body_dist_x(opp, oc)), S.f32_hex(c.p2_body_dist_x(p2, oc)) if p2 != null else "undefined", by]
 		"guardstate":
 			var e := Entity.new()
 			e.state_no = int(k.get("state", 0))

@@ -44,7 +44,7 @@ func _initialize() -> void:
 			var char_scs: Array = scs[ci]
 			for si in char_scs.size():
 				var sc: Dictionary = char_scs[si]
-				var e := _set_up(world, sc)
+				var e := _set_up(world, sc, ch)
 				Unported.reason = ""
 				Exp.stack.clear()
 				var tag := 0
@@ -89,18 +89,23 @@ func _bits64(f: float) -> String:
 
 # The scenario's players, from IKEMEN GO's terms (vg_exprs.go): teamside + 1, 320 / localcoord, and the constant
 # data.fall.defence_mul as the trigger reads it, 1 / IKEMEN GO's.
-func _set_up(world: World, sc: Dictionary) -> Entity:
+func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 	world.players.clear()
 	world.run_order.clear()
 	world.helpers.clear()
 	world.projectiles.clear()
 	world.round_state = int(sc["roundstate"])
+	world.match_time = int(sc["gametime"])
+	world.enemy_near_changed = true
 	var runner: Entity = null
 	for p in sc["players"]:
 		var e := Entity.new()
 		e.world = world
 		# vg_exprs.go's newChar: no animation (anim nil, animNo 0) and an empty animation table
-		e.char_data = CharData.new("scenario", {}, {}, Vector2i(320, 240))
+		e.char_data = CharData.new("scenario", {}, {}, Vector2i(int(p["localcoord"]), 240))
+		e.char_data.mugen_version = [int(ch["mugenversion"][0]), int(ch["mugenversion"][1])]
+		e.char_data.ikemen_version = [int(ch["ikemenversion"][0]), int(ch["ikemenversion"][1]), int(ch["ikemenversion"][2])]
+		e.state_owner = e.char_data
 		e.id = int(p["slot"])
 		e.player_no = int(p["slot"])
 		e.team_side = int(p["teamside"]) + 1
@@ -121,6 +126,22 @@ func _set_up(world: World, sc: Dictionary) -> Entity:
 			"data.fall.defence_mul": Support.f32(1.0 / _f32(int(p["defence_mul"])))}
 		for k in p["velocity"]:
 			e.constants[k] = _f32(int(p["velocity"][k]))
+		# step 3's second part: position, y velocity, control, the previous state, power, facing, the types, [Size],
+		# and the widths and heights actionRun's reset gives them
+		e.pos = Vector3(_f32(int(p["pos_x"])), _f32(int(p["pos_y"])), 0.0)
+		e.vel.y = _f32(int(p["vel_y"]))
+		e.ctrl = p["ctrl"]
+		e.prev_state_no = int(p["prevstateno"])
+		e.power = int(p["power"])
+		e.facing = float(int(p["facing"]))
+		e.state_type = p["statetype"]
+		e.move_type = p["movetype"]
+		var size_keys := ["size.ground.back", "size.ground.front", "size.height", "size.air.back", "size.air.front"]
+		for i in 5:
+			e.constants[size_keys[i]] = _f32(int(p["size"][i]))
+		e.constants["size.xscale"] = _f32(int(p["xscale"]))
+		e.char_data.constants = e.constants
+		e.reset_size()
 		world.add_player(e)
 		if int(p["slot"]) == int(sc["runner"]):
 			runner = e

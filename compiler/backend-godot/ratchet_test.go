@@ -81,6 +81,9 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 			exprReasons(c.Trigger, oldPow, func(w string) { add(unit, w) })
 			for _, p := range c.Params {
 				for _, v := range p.Values {
+					if c.Type == "StateTypeSet" && v.Expr != nil && v.Expr.Kind == "Flags" {
+						continue // a constant flag, which the controller writes as it stands (its refusal is the action's)
+					}
 					exprReasons(v.Expr, oldPow, func(w string) { add(unit, w) })
 				}
 			}
@@ -452,17 +455,21 @@ func ratchetCounts(s string) map[string]int {
 	return out
 }
 
-// TestStatedefVelsetScratch: a known refusal, Bola holding none of it (testdata/bola-refusals.md has no row): a
-// [Statedef]'s velset of an int needs a scratch slot for the conversion to float, which a state's entry does not
-// declare, so the state is refused. Found with the fixture vglogic in step 7; kept here as its reproducer.
+// TestStatedefVelsetScratch: a [Statedef]'s velset of an int needs a scratch slot for the conversion to float (found
+// with the fixture vglogic in step 7, when a state's entry declared none and the state was refused); the entry now
+// declares its scratch as a state's function does, before the line that uses it.
 func TestStatedefVelsetScratch(t *testing.T) {
 	v14 := &ir.Node{Kind: "Var", Kids: []*ir.Node{{Kind: "Int", Int: 14}}}
 	st := &ir.State{No: 1000, Line: 1, Def: []ir.Param{{Name: "velset",
 		Values: []ir.Value{{Expr: v14}, {Expr: &ir.Node{Kind: "Int", Int: 0}}}}}}
 	e := &stateEmitter{opts: &Options{MaxPaths: 4}, out: &Output{Files: map[string][]byte{}}, src: "x.cns"}
-	_, err := e.enter(st)
-	if err == nil || !strings.Contains(err.Error(), "a Statedef parameter that needs scratch or a redirect") {
-		t.Fatalf("velset = var(14), 0: %v, not the scratch refusal", err)
+	text, err := e.enter(st)
+	if err != nil {
+		t.Fatalf("velset = var(14), 0: %v", err)
+	}
+	decl, use := strings.Index(text, "var round_f32 :="), strings.Index(text, "round_f32[0] =")
+	if decl < 0 || use < decl {
+		t.Fatalf("velset = var(14), 0: no scratch declared before its use:\n%s", text)
 	}
 }
 

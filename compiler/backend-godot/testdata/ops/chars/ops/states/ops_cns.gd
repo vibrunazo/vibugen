@@ -40,6 +40,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	var round_f32 := PackedFloat32Array([0.0])
 	# A store into wrap_i32 wraps to 32 bits, as Go's int32 arithmetic does.
 	var wrap_i32 := PackedInt32Array([0])
+	var e_p2: Entity = null
 	var enemy: Entity = null
 	var enemy_1: Entity = null
 
@@ -3082,28 +3083,60 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 239
 	# value = (p2bodydist x * 0 + 1) / 2
-	# Left out of this build: the trigger P2BodyDist x is not ported yet
+	e_p2 = e.p2()
+	if e_p2 != null:
+		round_f32[0] = e.p2_body_dist_x(e_p2, e)
+		round_f32[0] = round_f32[0] * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.fvars[239] = round_f32[0]
+	else:
+		e.fvars[239] = 0.0
 
 	# [State 1000, row 239 not]  ops.cns:1774
 	# type = VarSet
 	# trigger1 = 1
 	# v = 239
 	# value = !((p2bodydist x * 0 + 1) / 2)
-	# Left out of this build: the trigger P2BodyDist x is not ported yet
+	e_p2 = e.p2()
+	if e_p2 != null:
+		round_f32[0] = e.p2_body_dist_x(e_p2, e)
+		round_f32[0] = round_f32[0] * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.vars[239] = int(round_f32[0] == 0.0)
+	else:
+		e.vars[239] = 1
 
 	# [State 1000, row 240]  ops.cns:1780
 	# type = VarSet
 	# trigger1 = 1
 	# fv = 240
 	# value = (p2bodydist y * 0 + 1) / 2
-	# Left out of this build: the trigger P2BodyDist y is not ported yet
+	e_p2 = e.p2()
+	if e_p2 != null:
+		round_f32[0] = e.p2_body_dist_y(e_p2, e)
+		round_f32[0] = round_f32[0] * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.fvars[240] = round_f32[0]
+	else:
+		e.fvars[240] = 0.0
 
 	# [State 1000, row 240 not]  ops.cns:1786
 	# type = VarSet
 	# trigger1 = 1
 	# v = 240
 	# value = !((p2bodydist y * 0 + 1) / 2)
-	# Left out of this build: the trigger P2BodyDist y is not ported yet
+	e_p2 = e.p2()
+	if e_p2 != null:
+		round_f32[0] = e.p2_body_dist_y(e_p2, e)
+		round_f32[0] = round_f32[0] * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.vars[240] = int(round_f32[0] == 0.0)
+	else:
+		e.vars[240] = 1
 
 	# [State 1000, row 241]  ops.cns:1792
 	# type = VarSet
@@ -3262,14 +3295,30 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 251
 	# value = (p2dist x * 0 + 1) / 2
-	# Left out of this build: the trigger P2Dist x is not ported yet
+	e_p2 = e.p2()
+	if e_p2 != null:
+		round_f32[0] = e.rd_dist_x(e_p2, e)
+		round_f32[0] = round_f32[0] * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.fvars[251] = round_f32[0]
+	else:
+		e.fvars[251] = 0.0
 
 	# [State 1000, row 251 not]  ops.cns:1918
 	# type = VarSet
 	# trigger1 = 1
 	# v = 251
 	# value = !((p2dist x * 0 + 1) / 2)
-	# Left out of this build: the trigger P2Dist x is not ported yet
+	e_p2 = e.p2()
+	if e_p2 != null:
+		round_f32[0] = e.rd_dist_x(e_p2, e)
+		round_f32[0] = round_f32[0] * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.vars[251] = int(round_f32[0] == 0.0)
+	else:
+		e.vars[251] = 1
 
 	# [State 1000, row 252]  ops.cns:1924
 	# type = VarSet

@@ -91,6 +91,9 @@ static func action_prepare(e: Entity) -> void:
 			change_state(e, 0)
 	if e.state_type != "A":
 		e.air_jump_count = 0
+	# the special flags' reset (char.go 11787-11788), unless in hitpause: of those ported, PosFreeze's
+	if not e.hit_pause():
+		e.pos_freeze = false
 
 
 # Char.actionRun (char.go 11922-12192). Not ported yet: state 5110's and 140's own transitions; the animation frame it
@@ -129,6 +132,7 @@ static func action_run(e: Entity) -> void:
 	if not e.pause_bool and e.changing_state:
 		state_change_2(e)
 		_run_current(e)
+	e.reset_size()
 	if not e.pause_bool:
 		if not e.hit_pause():
 			if e.state_no == 5110 or e.state_no == 140:
@@ -145,16 +149,20 @@ static func action_run(e: Entity) -> void:
 	e.minus = 1
 
 
-# Char.changeState (char.go 6758-6760) and Char.changeStateEx (char.go 6727-6756), with no ctrl given: anim -1 changes
-# no animation. ChangeState's ctrl is refused by the backend until it is ported. A MUGEN character with control,
-# standing or crouching, turns to face P2 first (AssertSpecial's nofacep2 is not ported).
-static func change_state(e: Entity, no: int, anim := -1) -> void:
+# Char.changeState (char.go 6758-6760), Char.selfState (6762-6770) and Char.changeStateEx (6727-6756): anim -1
+# changes no animation, ctrl below 0 leaves control as it is; owner is whose states the change goes into, null for
+# the state owner's own (changeState's ss.sb.playerNo), the entity's own character for SelfState with no readplayerid.
+# A MUGEN character with control, standing or crouching, turns to face P2 first (AssertSpecial's nofacep2 is not
+# ported).
+static func change_state(e: Entity, no: int, anim := -1, ctrl := -1, owner: CharData = null) -> void:
 	if e.minus <= 0 and e.ctrl and e.world.round_state <= 2 and e.state_owner.mugen_character() and \
 			(e.state_type == "S" or e.state_type == "C"):
 		e.auto_turn()
 	if anim != -1:
 		e.change_anim(anim)
-	if state_change_1(e, no) and change_state_nest == 0 and e.minus == 0:
+	if ctrl >= 0:
+		e.ctrl = ctrl != 0
+	if state_change_1(e, no, owner) and change_state_nest == 0 and e.minus == 0:
 		while e.changing_state and change_state_nest < MAX_LOOP:
 			state_change_2(e)
 			change_state_nest += 1
@@ -163,15 +171,18 @@ static func change_state(e: Entity, no: int, anim := -1) -> void:
 		change_state_nest = 0
 
 
-# Char.stateChange1 (char.go 6561-6676): the new state number, time 0, and the change waits for stateChange2. Not
-# ported yet: a state owner of another localcoord, a change during a hit pause, a state the owner does not have.
-static func state_change_1(e: Entity, no: int) -> bool:
+# Char.stateChange1 (char.go 6561-6676): the new state number, time 0, the states of owner (sys.cgi[pn]; null: the
+# state owner's), and the change waits for stateChange2. Not ported yet: a state owner of another localcoord, a change
+# during a hit pause, a state the owner does not have.
+static func state_change_1(e: Entity, no: int, owner: CharData = null) -> bool:
 	if change_state_nest >= MAX_LOOP:
 		Unported.reached("stateChange1: a state machine stuck in a loop")
 		return false
 	e.prev_state_no = e.state_no
 	e.state_no = maxi(0, no)
 	e.state_time = 0
+	if owner != null:
+		e.state_owner = owner
 	e.persist_counters = [] # make([]int32, n): the interpreter grows it with zeros
 	if 320.0 / e.state_owner.localcoord.x != e.local_scale:
 		Unported.reached("stateChange1: a state owner of another localcoord")

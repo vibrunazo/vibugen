@@ -53,6 +53,50 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _change_state(ctrl["params"], c)
 		"changeAnim":
 			return _change_anim(ctrl["params"], c)
+		"selfState":
+			return _change_state(ctrl["params"], c, true)
+		"posAdd":
+			return _pos_add(ctrl["params"], c)
+		"velAdd", "velMul":
+			return _vel_add_mul(ctrl["params"], c, ctrl["type"] == "velMul")
+		"ctrlSet":
+			var crun := _redirected(c, ctrl["params"], Op.ctrlSet_redirectid, "CtrlSet")
+			if crun != null:
+				for p in ctrl["params"]: # ctrlSet.Run (bytecode.go 5761-5775): Char.setCtrl
+					if p[0] == Op.ctrlSet_value:
+						crun.ctrl = Exp.eval_b(p[1][0], c)
+		"turn":
+			var crun := _redirected(c, ctrl["params"], Op.turn_redirectid, "Turn")
+			if crun != null:
+				for p in ctrl["params"]: # turn.Run (bytecode.go 9665-9678): setFacing(-facing)
+					if p[0] == Op.turn_:
+						crun.set_facing(-crun.facing)
+		"gravity":
+			var crun := _redirected(c, ctrl["params"], Op.gravity_redirectid, "Gravity")
+			if crun != null:
+				for p in ctrl["params"]: # gravity.Run (bytecode.go 11404-11417): Char.gravity
+					if p[0] == Op.gravity_:
+						crun.gravity()
+		"powerAdd":
+			var crun := _redirected(c, ctrl["params"], Op.powerAdd_redirectid, "PowerAdd")
+			if crun != null:
+				for p in ctrl["params"]: # powerAdd.Run (bytecode.go 10139-10152): Char.powerAdd
+					if p[0] == Op.powerAdd_value:
+						crun.power_add(Exp.eval_i(p[1][0], c))
+		"powerSet":
+			var crun := _redirected(c, ctrl["params"], Op.powerSet_redirectid, "PowerSet")
+			if crun != null:
+				for p in ctrl["params"]: # powerSet.Run (bytecode.go 10162-10175): Char.powerSet
+					if p[0] == Op.powerSet_value:
+						crun.set_power(Exp.eval_i(p[1][0], c))
+		"posFreeze":
+			var crun := _redirected(c, ctrl["params"], Op.posFreeze_redirectid, "PosFreeze")
+			if crun != null:
+				for p in ctrl["params"]: # posFreeze.Run (bytecode.go 10271-10286): the flag when the value is true
+					if p[0] == Op.posFreeze_value and Exp.eval_b(p[1][0], c):
+						crun.pos_freeze = true
+		"stateTypeSet":
+			return _state_type_set(ctrl["params"], c)
 		_:
 			Unported.reached("the controller %s" % ctrl["type"])
 	return false
@@ -130,17 +174,22 @@ static func _pos_set(params: Array, c: Entity) -> bool:
 
 # changeState.Run (bytecode.go 5196-5222): ChangeState's ctrl and readplayerid are not ported yet, nor an anim from
 # a common file
-static func _change_state(params: Array, c: Entity) -> bool:
-	var crun := _redirected(c, params, Op.changeState_redirectid, "ChangeState")
+# changeState.Run and selfState.Run (bytecode.go 5196-5222, 5226-5257): value, ctrl and anim, then Char.changeState,
+# or Char.selfState, into the entity's own states (readplayerid is not ported)
+static func _change_state(params: Array, c: Entity, self_state := false) -> bool:
+	var crun := _redirected(c, params, Op.changeState_redirectid, "SelfState" if self_state else "ChangeState")
 	if crun == null:
 		return false
 	var stop := crun.id == c.id
 	var v := -1
 	var a := -1
+	var ctrl := -1
 	for p in params:
 		match p[0]:
 			Op.changeState_value:
 				v = Exp.eval_i(p[1][0], c)
+			Op.changeState_ctrl:
+				ctrl = Exp.eval_i(p[1][0], c)
 			Op.changeState_anim:
 				a = Exp.eval_i(p[1][1], c)
 				if p[1][0].get_string_from_utf8() != "":
@@ -149,8 +198,70 @@ static func _change_state(params: Array, c: Entity) -> bool:
 				stop = not Exp.eval_b(p[1][0], c)
 			_:
 				Unported.reached("ChangeState's parameter %d" % p[0])
-	StateRunner.change_state(crun, v, a)
+	StateRunner.change_state(crun, v, a, ctrl, crun.char_data if self_state else null)
 	return stop
+
+
+# posAdd.Run (bytecode.go 5822-5853): Char.addX, addY, addZ times the redirect's scale (no bind: BindToTarget is not
+# ported)
+static func _pos_add(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.posSet_redirectid, "PosAdd")
+	if crun == null:
+		return false
+	var redirscale := Support.f32(c.local_scale / crun.local_scale)
+	for p in params:
+		match p[0]:
+			Op.posSet_x:
+				crun.add_x(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
+			Op.posSet_y:
+				crun.add_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
+			Op.posSet_z:
+				crun.add_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
+	return false
+
+
+# velAdd.Run (bytecode.go 5882-5900): plus the value times the redirect's scale; velMul.Run (5906-5923): times the
+# value
+static func _vel_add_mul(params: Array, c: Entity, mul: bool) -> bool:
+	var crun := _redirected(c, params, Op.posSet_redirectid, "VelMul" if mul else "VelAdd")
+	if crun == null:
+		return false
+	var redirscale := Support.f32(c.local_scale / crun.local_scale)
+	for p in params:
+		var axis: int = {Op.posSet_x: 0, Op.posSet_y: 1, Op.posSet_z: 2}.get(p[0], -1)
+		if axis < 0:
+			continue
+		var v := Exp.eval_f(p[1][0], c)
+		if mul:
+			crun.vel[axis] = Support.f32(crun.vel[axis] * v)
+		else:
+			crun.vel[axis] = Support.f32(crun.vel[axis] + Support.f32(v * redirscale))
+	return false
+
+
+# stateTypeSet.Run (bytecode.go 10645-10663): each packed value by IKEMEN GO's constants (ST_ and MT_)
+static func _state_type_set(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.stateTypeSet_redirectid, "StateTypeSet")
+	if crun == null:
+		return false
+	var types := {1: "S", 2: "C", 4: "A", 8: "L", 16: "N"}
+	for p in params:
+		match p[0]:
+			Op.stateTypeSet_statetype:
+				crun.state_type = _flag(types, Exp.eval_i(p[1][0], c), "StateTypeSet's statetype")
+			Op.stateTypeSet_movetype:
+				crun.move_type = _flag({1 << 15: "I", 1 << 16: "H", 1 << 17: "A"}, Exp.eval_i(p[1][0], c),
+						"StateTypeSet's movetype")
+			Op.stateTypeSet_physics:
+				crun.physics = _flag(types, Exp.eval_i(p[1][0], c), "StateTypeSet's physics")
+	return false
+
+
+static func _flag(names: Dictionary, v: int, what: String) -> String:
+	if not names.has(v):
+		Unported.reached("%s %d" % [what, v])
+		return ""
+	return names[v]
 
 
 # changeAnim.Run (bytecode.go 5480-5524): elem comes before value, which changes the animation and then, if elem was
@@ -210,5 +321,10 @@ static func enter(e: Entity, params: Array, old_pow: bool) -> void:
 					StateDef.change_anim(e, anim_no)
 			Op.stateDef_ctrl:
 				StateDef.set_ctrl(e, Exp.eval_b(p[1][0], e))
+			Op.stateDef_facep2: # the value, then shouldFaceP2 (nofacep2 is not ported), then the turn
+				if Exp.eval_b(p[1][0], e) and e.should_face_p2():
+					e.set_facing(-e.facing)
+			Op.stateDef_poweradd:
+				e.power_add(Exp.eval_i(p[1][0], e))
 			_:
 				Unported.reached("the Statedef parameter %d" % p[0])

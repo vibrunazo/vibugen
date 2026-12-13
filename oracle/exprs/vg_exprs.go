@@ -57,11 +57,25 @@ type vgXPlayer struct {
 	Time       int32            `json:"time"`        // the time in the current state, ss.time
 	// the velocity constants, each under its const() name, as the bits of the gi().velocity field it reads
 	Velocity map[string]uint32 `json:"velocity"`
+	// step 3's second part: position, y velocity, control, the previous state, power, facing, state and move type,
+	// [Size]'s ground.back, ground.front, height, air.back, air.front (bits) and xscale (bits)
+	PosX      uint32    `json:"pos_x"`
+	PosY      uint32    `json:"pos_y"`
+	VelY      uint32    `json:"vel_y"`
+	Ctrl      bool      `json:"ctrl"`
+	PrevNo    int32     `json:"prevstateno"`
+	Power     int32     `json:"power"`
+	Facing    int32     `json:"facing"`
+	StateType string    `json:"statetype"`
+	MoveType  string    `json:"movetype"`
+	Size      [5]uint32 `json:"size"`
+	XScale    uint32    `json:"xscale"`
 }
 
 type vgXScenario struct {
 	RoundState int32       `json:"roundstate"`
-	Runner     int         `json:"runner"` // the slot of the player that runs the expression
+	GameTime   int32       `json:"gametime"` // sys.matchTime, the prematch time 0
+	Runner     int         `json:"runner"`   // the slot of the player that runs the expression
 	Players    []vgXPlayer `json:"players"`
 }
 
@@ -192,11 +206,38 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 				panic("vg_exprs: no velocity " + name)
 			}
 		}
+		c.pos[0], c.pos[1], c.vel[1] = math.Float32frombits(p.PosX), math.Float32frombits(p.PosY), math.Float32frombits(p.VelY)
+		if p.Ctrl {
+			c.setSCF(SCF_ctrl)
+		} else {
+			c.unsetSCF(SCF_ctrl)
+		}
+		c.ss.prevno, c.power, c.facing = p.PrevNo, p.Power, float32(p.Facing)
+		c.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A}[p.StateType]
+		c.ss.moveType = map[string]MoveType{"I": MT_I, "A": MT_A, "H": MT_H}[p.MoveType]
+		b := func(i int) float32 { return math.Float32frombits(p.Size[i]) }
+		c.size.standbox = [4]float32{-b(0), -b(2), b(1), 0} // as the [Size] reader builds them (char.go 4060-4074)
+		c.size.crouchbox = c.size.standbox
+		c.size.airbox = [4]float32{-b(3), c.size.standbox[1], b(4), c.size.standbox[3]}
+		c.size.xscale = math.Float32frombits(p.XScale)
+		coordRatio := ((320 / c.localcoord) / c.localscl) // actionRun's reset (char.go 11999-12008)
+		c.sizeWidth = [2]float32{c.baseWidthFront() * coordRatio, c.baseWidthBack() * coordRatio}
+		c.sizeHeight = [2]float32{c.baseHeightTop() * coordRatio, c.baseHeightBottom() * coordRatio}
 		sys.chars[p.Slot] = []*Char{c}
 		if p.Slot == s.Runner {
 			runner = c
 		}
 	}
+	// the run order and the id map enemyNear reads (P2, enemynear), in slot order, every list stale
+	sys.charList.runOrder, sys.charList.idMap = nil, map[int32]*Char{}
+	for _, cs := range sys.chars {
+		if len(cs) > 0 && cs[0] != nil {
+			sys.charList.runOrder = append(sys.charList.runOrder, cs[0])
+			sys.charList.idMap[cs[0].id] = cs[0]
+		}
+	}
+	sys.charList.enemyNearChanged = true
+	sys.matchTime = s.GameTime
 	// roundState() reads these (system.go 1646-1661)
 	sys.postMatchFlg, sys.finishType, sys.intro = false, FT_NotYet, 0
 	if sys.fightScreen.round == nil { // no fight screen is loaded

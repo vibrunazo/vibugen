@@ -14,14 +14,11 @@ import (
 
 // Probe 39 (oracle/probes/p39-phys.md) on the runtime: vgphys walks right past P2 holding right and both turn, walks
 // back, brakes into stand friction, crouches with a slide under crouch friction, jumps, air-jumps and lands into state
-// 52, through the engine's own keys, with the replay's keys. Each form runs from tick 139 of the probe's stored
-// headless trace. Step 3's first part (the movement mechanics) compares ticks 140 to 359 and leaves out part 2's rows
-// ("3b" in their headers: the triggers and controllers part 2 ports), states 2000 and 2001's Statedef parameters, and
-// the variables part 2's rows write; part 2 compares every tick and every value.
-
-// Probe 40 (oracle/probes/p40-phys.md) runs vgphys on a second input, in its mode 2: the air-jump count, the crouch's
-// reset of x velocity while walking, ChangeState's own turn, and (part 2's, from state 52's CtrlSet) the turn in state
-// 52. Step 3's first part compares it to tick 431, before the landing that reaches the CtrlSet.
+// 52, through the engine's own keys, with the replay's keys; then P1 runs state 2000's controllers and state 2001's
+// Statedef. Probe 40 (oracle/probes/p40-phys.md) runs vgphys on a second input, in its mode 2: the air-jump count, the
+// crouch's reset of x velocity while walking, ChangeState's own turn, and the turn in state 52. Each form runs from
+// tick 139 of the probe's stored headless trace and compares every tick to the trace's last, leaving out the one row
+// that reads Pos x, which is relative to the camera (step 6), and fvar(20), which it writes.
 
 var (
 	p39Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p39-tev.trace")
@@ -29,53 +26,43 @@ var (
 )
 
 const (
-	p39Part1Last = 359
-	p40Part1Last = 431
+	p39Last = 419
+	p40Last = 469
 )
 
-// p39Part2Vars are the variables part 2's records write: fvar(20) to fvar(29), var(30) to var(43).
-var p39Part2Vars = func() map[int]bool {
-	m := map[int]bool{}
-	for i := 20; i <= 43; i++ {
-		m[i] = true
-	}
-	return m
-}()
+// physLeftOut is the variable the Pos x row writes, fvar(20).
+var physLeftOut = map[int]bool{20: true}
 
-// p39Part2Skip names part 2's rows and Statedefs, which part 1 leaves out of the build.
-func p39Part2Skip(t *testing.T, ch *ir.Character) map[string]string {
+// physSkip names the Pos x row, which the build leaves out until the camera is ported.
+func physSkip(t *testing.T, ch *ir.Character) map[string]string {
 	t.Helper()
 	skip := map[string]string{}
 	for _, st := range ch.States {
-		if st.No == 2000 || st.No == 2001 {
-			skip[fmt.Sprintf("%s:%d", filepath.Base(st.File), st.Line)] = "step 3's second part, not ported yet"
-		}
 		for _, c := range st.Controllers {
-			if strings.Contains(string(c.Header), "3b") {
-				skip[fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)] = "step 3's second part, not ported yet"
+			if strings.Contains(string(c.Header), "Pos x,") {
+				skip[fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)] = "Pos x, relative to the camera (step 6)"
 			}
 		}
 	}
-	if len(skip) != 43 {
-		t.Fatalf("%d controllers and Statedefs of part 2 to leave out, not 43 (24 records, state -1's change, 15 rows "+
-			"of 2000 and 2001, 2 Statedefs, state 52's CtrlSet)", len(skip))
+	if len(skip) != 1 {
+		t.Fatalf("%d rows that read Pos x, not 1", len(skip))
 	}
 	return skip
 }
 
-func TestPhysProbe(t *testing.T) { physProbe(t, p39Trace, "p39.input", p39Part1Last) }
+func TestPhysProbe(t *testing.T) { physProbe(t, p39Trace, "p39.input", p39Last) }
 
-func TestPhysProbe40(t *testing.T) { physProbe(t, p40Trace, "p40.input", p40Part1Last) }
+func TestPhysProbe40(t *testing.T) { physProbe(t, p40Trace, "p40.input", p40Last) }
 
 // physProbe runs vgphys from tick 139 of a stored slice, with its input's keys, in the three forms, and compares
-// ticks 140 to last, part 2's rows and variables left out.
+// ticks 140 to last, the Pos x row and its variable left out.
 func physProbe(t *testing.T, trace, input string, last int) {
 	needGodot(t)
 	ch, bc, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgphys", "vgphys.def"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	skip := p39Part2Skip(t, ch)
+	skip := physSkip(t, ch)
 	oracle := readOracle(t, trace)
 	inputs := replayKeys(t, input)
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
@@ -92,7 +79,7 @@ func physProbe(t *testing.T, trace, input string, last int) {
 				opts = append(opts, "vm")
 			}
 			got, log, scriptError := runTrace(t, project(t, files), trace, "vgphys", seedTick, last, opts...)
-			c := compareTrace(oracle, got, p39Part2Vars, seedTick, last)
+			c := compareTrace(oracle, got, physLeftOut, seedTick, last)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
 			}
@@ -123,7 +110,7 @@ func TestAttackStop(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	skip := p39Part2Skip(t, ch)
+	skip := physSkip(t, ch)
 	n := 0
 	for i := range ch.States {
 		if ch.States[i].No == 40 {
@@ -142,7 +129,7 @@ func TestAttackStop(t *testing.T) {
 				t.Fatal(err)
 			}
 			got, log, _ := runTrace(t, project(t, out.Files), p39Trace, "vgphys", seedTick, 300, "inputs="+inputs)
-			c := compareTrace(oracle, got, p39Part2Vars, seedTick, 300)
+			c := compareTrace(oracle, got, physLeftOut, seedTick, 300)
 			if !strings.Contains(c.stop, want) || !strings.HasPrefix(c.stop, "290 ") {
 				t.Fatalf("the run did not stop on tick 290 at hit detection: stop %q\n%s", c.stop, tail(log, 10))
 			}

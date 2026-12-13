@@ -122,6 +122,22 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				else:
 					push(undefined())
 					i = _jump_to_next(be, i)
+			Op.OC_p2: # bytecode.go 2006-2011: Char.p2
+				c = c.p2()
+				if c != null:
+					i += 5
+					continue
+				else:
+					push(undefined())
+					i = _jump_to_next(be, i)
+			Op.OC_enemynear: # bytecode.go 1985-1990: Char.enemyNearTrigger, enemyNear without the P2 list
+				c = c.world.enemy_near(c, pop().to_i(), false)
+				if c != null:
+					i += 5
+					continue
+				else:
+					push(undefined())
+					i = _jump_to_next(be, i)
 			Op.OC_rdreset:
 				pass
 			Op.OC_run:
@@ -304,6 +320,28 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_i(c.team_side) # IKEMEN GO's teamside + 1, which team_side already is
 			Op.OC_vel_x:
 				push_f(Support.f32(c.vel.x * Support.f32(c.local_scale / oc.local_scale)))
+			Op.OC_vel_y: # bytecode.go 2367-2368
+				push_f(Support.f32(c.vel.y * Support.f32(c.local_scale / oc.local_scale)))
+			Op.OC_pos_y: # bytecode.go 2309-2310: above the ground level and the platform, both 0
+				push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))
+			Op.OC_ctrl: # bytecode.go 2214-2215
+				push_b(c.ctrl_trigger())
+			Op.OC_prevstateno: # bytecode.go 2317-2318
+				push_i(c.prev_state_no)
+			Op.OC_power: # bytecode.go 2311-2312
+				push_i(c.get_power())
+			Op.OC_facing: # bytecode.go 2216-2217
+				push_i(int(c.facing))
+			Op.OC_id: # bytecode.go 2262-2263
+				push_i(c.id)
+			Op.OC_gametime: # bytecode.go 2232-2233: the match time, the prematch time 0
+				push_i(c.world.match_time)
+			Op.OC_statetype: # bytecode.go 2347-2349: the state type against the operand's (ST_S 1, ST_C 2, ST_A 4, ST_L 8)
+				push_b(c.state_type == {1: "S", 2: "C", 4: "A", 8: "L"}.get(be[i], ""))
+				i += 1
+			Op.OC_movetype: # bytecode.go 2284-2286: the operand shifted by 15 (MT_I 1, MT_H 2, MT_A 4)
+				push_b(c.move_type == {1: "I", 2: "H", 4: "A"}.get(be[i], ""))
+				i += 1
 			Op.OC_var:
 				set_top(var_get(c, top().to_i(), "vars"))
 			Op.OC_sysvar:
@@ -316,6 +354,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				i = _run_st(be, c, i)
 			Op.OC_const_:
 				i = _run_const(be, c, oc, i)
+			Op.OC_ex_:
+				i = _run_ex(be, c, oc, i)
 			_:
 				Unported.reached("the opcode %d in BytecodeExp.run" % opc)
 				return undefined()
@@ -414,8 +454,38 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			push_f(_velocity(c, oc, "velocity.jump.back.x"))
 		Op.OC_const_velocity_jump_y:
 			push_f(_velocity(c, oc, "velocity.jump.y"))
+		Op.OC_const_size_xscale: # bytecode.go 2481-2482
+			push_f(c.constants["size.xscale"])
+		Op.OC_const_size_ground_front: # bytecode.go 2487-2488: the stand box's front, scaled as a velocity is
+			push_f(_velocity(c, oc, "size.ground.front"))
+		Op.OC_const_size_height: # bytecode.go 2493-2494: minus the stand box's top, size.height
+			push_f(_velocity(c, oc, "size.height"))
 		_:
 			Unported.reached("the opcode %d in BytecodeExp.run_const" % opc)
+			push(undefined())
+	return i
+
+
+# BytecodeExp.run_ex (bytecode.go 2973-): the opcode after OC_EX_ names the trigger; the distances to P2, undefined
+# with no P2
+static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
+	i += 1
+	var opc := be[i - 1]
+	match opc:
+		Op.OC_ex_p2dist_x, Op.OC_ex_p2dist_y, Op.OC_ex_p2bodydist_x, Op.OC_ex_p2bodydist_y:
+			var p = c.p2()
+			if p == null:
+				push(undefined())
+			elif opc == Op.OC_ex_p2dist_x:
+				push_f(c.rd_dist_x(p, oc))
+			elif opc == Op.OC_ex_p2dist_y:
+				push_f(c.rd_dist_y(p, oc))
+			elif opc == Op.OC_ex_p2bodydist_x:
+				push_f(c.p2_body_dist_x(p, oc))
+			else:
+				push_f(c.p2_body_dist_y(p, oc))
+		_:
+			Unported.reached("the opcode %d in BytecodeExp.run_ex" % opc)
 			push(undefined())
 	return i
 

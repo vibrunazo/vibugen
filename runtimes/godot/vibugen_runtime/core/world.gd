@@ -20,6 +20,7 @@ var enemy_near_changed := false # CharList.enemyNearChanged: a player moved, so 
 # sys.gameWidth: the game's width, 240 times the fight's aspect, which under the pin is the stage's 4:3 (vibugen's
 # stage, localcoord 320, 240: getFightAspect, system.go 585-603); read, and run on probe 39's stand friction
 var game_width := 320.0
+var match_time := 0 # sys.matchTime: counted in globalTick; GameTime adds the prematch time, 0 under the pin and replays
 
 ## Emitted once, on the tick the world halts: where the runtime reached a branch it has not ported (core/unported.gd),
 ## with why and the world's tick it came on. The world runs no tick after it; a game may show the reason.
@@ -164,12 +165,13 @@ func char_update() -> void:
 
 
 # System.globalTick (system.go 3180-3191), its part for the players: CharList.tick (char.go 14216-14220), each entity's
-# tick in the run order. The stage's tick, projectiles' ticks and the match time are not ported yet.
+# tick in the run order. The stage's tick and projectiles' ticks are not ported yet; then the match time counts.
 func global_tick() -> void:
 	for e in run_order:
 		Unported.acting = e
 		e.tick()
 	Unported.acting = null
+	match_time += 1
 
 
 # CharList.enemyNear (char.go 14247-14340): the n-th nearest enemy of c, or null. With p2list, the list P2 and its

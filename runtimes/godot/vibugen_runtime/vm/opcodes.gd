@@ -1012,3 +1012,33 @@ const changeAnim_readplayerid := 5
 const changeAnim_redirectid := 6
 const changeAnim_spriteplayerno := 4
 const changeAnim_value := 2
+
+# ctrlSet's parameters.
+const ctrlSet_redirectid := 1
+const ctrlSet_value := 0
+
+# turn's parameters.
+const turn_ := 0
+const turn_redirectid := 1
+
+# gravity's parameters.
+const gravity_ := 0
+const gravity_redirectid := 1
+
+# powerAdd's parameters.
+const powerAdd_redirectid := 1
+const powerAdd_value := 0
+
+# powerSet's parameters.
+const powerSet_redirectid := 1
+const powerSet_value := 0
+
+# posFreeze's parameters.
+const posFreeze_redirectid := 1
+const posFreeze_value := 0
+
+# stateTypeSet's parameters.
+const stateTypeSet_movetype := 1
+const stateTypeSet_physics := 2
+const stateTypeSet_redirectid := 3
+const stateTypeSet_statetype := 0

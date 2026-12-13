@@ -472,11 +472,53 @@ func (f *fn) value(n *ir.Node, fallback bool, k func(v val, fbName string)) {
 }
 
 // actionParams are the controller types the backend writes, each with the parameters it writes. null is IKEMEN GO's
-// controller that does nothing: its triggers run, and then nothing.
+// controller that does nothing: its triggers run, and then nothing. Turn and Gravity have one parameter, unnamed
+// (IKEMEN GO's turn_ and gravity_), whose presence runs them.
 var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType": true, "value": true, "sctrltype": true},
 	"VarAdd": {"index": true, "varType": true, "value": true, "sctrltype": true},
-	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true, "anim": true}, "null": {},
-	"ChangeAnim": {"elem": true, "value": true}, "PosSet": {"y": true, "z": true}}
+	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true, "ctrl": true, "anim": true}, "null": {},
+	"ChangeAnim": {"elem": true, "value": true}, "PosSet": {"y": true, "z": true},
+	"PosAdd": {"x": true, "y": true, "z": true}, "VelAdd": {"x": true, "y": true, "z": true},
+	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
+	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
+	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
+	"SelfState":    {"value": true, "ctrl": true, "anim": true}}
+
+// eachParam evaluates the controller's parameters of names, those it has, in that order (IKEMEN GO's compiled order,
+// in which its Run reads them), each as a float ('f'), an int ('i') or a bool ('b'), and has write put the effect of
+// each in place as soon as it is evaluated, as IKEMEN GO's Run callbacks do; then the path ends.
+func (f *fn) eachParam(c *ir.Controller, fallback bool, names []string, as byte, write func(name, code string)) {
+	var present []string
+	for _, n := range names {
+		if param(c, n) != nil {
+			present = append(present, n)
+		}
+	}
+	var next func(int)
+	next = func(i int) {
+		if i == len(present) {
+			f.leaves++
+			return
+		}
+		f.value(param(c, present[i]).Values[0].Expr, fallback, func(v val, fb string) {
+			var code string
+			switch {
+			case fb != "":
+				code = fb + map[byte]string{'f': ".to_f()", 'i': ".to_i()", 'b': ".to_b()"}[as]
+			case as == 'f':
+				code = f.floatOf(v)
+			case as == 'i':
+				code = f.intOf(v).code
+			default:
+				code = boolOf(v).code
+			}
+			write(present[i], code)
+			f.release(v)
+			next(i + 1)
+		})
+	}
+	next(0)
+}
 
 // actionRefusal is why the backend cannot write a controller's type or one of its parameters, or "".
 func actionRefusal(c *ir.Controller) string {
@@ -555,36 +597,62 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			})
 		}
 		next(0)
-	case "ChangeState":
-		// changeState.Run (bytecode.go 5196-5222): value, then anim, each evaluated, then Char.changeState
-		f.value(param(c, "value").Values[0].Expr, fallback, func(v val, fb string) {
-			no := fb + ".to_i()"
-			if fb == "" {
-				no = f.intOf(v).code
-			}
-			a := param(c, "anim")
-			if a == nil {
-				f.leaves++
-				f.w.line("StateRunner.change_state(e, %s)", no)
-				f.release(v)
-				f.w.line("return true")
-				return
-			}
-			if fb == "" && v.konst == nil { // value is read after anim is evaluated: a value of its own first
-				s := f.store(false, no, v)
-				v, no = s, s.code
-			}
-			f.value(animExpr(a, "ChangeState's anim"), fallback, func(x val, fbA string) {
-				f.leaves++
-				anim := fbA + ".to_i()"
-				if fbA == "" {
-					anim = f.intOf(x).code
-				}
-				f.w.line("StateRunner.change_state(e, %s, %s)", no, anim)
-				f.release(v, x)
-				f.w.line("return true")
-			})
+	case "ChangeState", "SelfState":
+		// changeState.Run and selfState.Run (bytecode.go 5196-5222, 5226-5257): value, ctrl, then anim, each evaluated
+		// in that order, then Char.changeState, or Char.selfState, which goes into the entity's own states
+		// (readplayerid is not ported)
+		owner := ""
+		if c.Type == "SelfState" {
+			owner = "e.char_data"
+		}
+		f.changeState(c, fallback, owner)
+	case "PosAdd":
+		// posAdd.Run (bytecode.go 5822-5853): Char.addX, addY, addZ, the redirect's scale 1 with no redirectid (and no
+		// bind: BindToTarget is not ported)
+		f.eachParam(c, fallback, []string{"x", "y", "z"}, 'f', func(a, code string) {
+			f.w.line("e.add_%s(%s)", a, code)
 		})
+	case "VelAdd", "VelMul":
+		// velAdd.Run and velMul.Run (bytecode.go 5882-5900, 5906-5923)
+		op := map[string]string{"VelAdd": "+", "VelMul": "*"}[c.Type]
+		f.eachParam(c, fallback, []string{"x", "y", "z"}, 'f', func(a, code string) {
+			f.w.line("e.vel.%s = Support.f32(e.vel.%s %s %s)", a, a, op, code)
+		})
+	case "CtrlSet":
+		// ctrlSet.Run (bytecode.go 5761-5775): Char.setCtrl
+		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) { f.w.line("e.ctrl = %s", code) })
+	case "Turn":
+		// turn.Run (bytecode.go 9665-9678): setFacing(-facing), which flips x velocity too
+		f.w.line("e.set_facing(-e.facing)")
+		f.leaves++
+	case "Gravity":
+		// gravity.Run (bytecode.go 11404-11417): Char.gravity
+		f.w.line("e.gravity()")
+		f.leaves++
+	case "PowerAdd", "PowerSet":
+		// powerAdd.Run and powerSet.Run (bytecode.go 10139-10152, 10162-10175): Char.powerAdd, Char.powerSet
+		call := map[string]string{"PowerAdd": "power_add", "PowerSet": "set_power"}[c.Type]
+		f.eachParam(c, fallback, []string{"value"}, 'i', func(_, code string) { f.w.line("e.%s(%s)", call, code) })
+	case "PosFreeze":
+		// posFreeze.Run (bytecode.go 10271-10286): the flag, when the value is true
+		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {
+			f.w.line("if %s:", code)
+			f.w.line("\te.pos_freeze = true")
+		})
+	case "StateTypeSet":
+		// stateTypeSet.Run (bytecode.go 10645-10663): changeStateType, changeMoveType (each keeping the one before,
+		// which nothing ported reads) and the physics, each a constant flag
+		for _, a := range []string{"statetype", "movetype", "physics"} {
+			if p := param(c, a); p != nil {
+				fl := p.Values[0].Expr
+				if fl == nil || fl.Kind != "Flags" || len(fl.Flags) != 1 || fl.Form != "" {
+					panic(refusal("StateTypeSet's " + a + " not one constant flag"))
+				}
+				field := map[string]string{"statetype": "state_type", "movetype": "move_type", "physics": "physics"}[a]
+				f.w.line("e.%s = %q", field, fl.Flags[0])
+			}
+		}
+		f.leaves++
 	case "PosSet":
 		// posSet.Run (bytecode.go 5786-5816): y from the ground (no ground level, no platform: 0) and z, each with the
 		// old position too; x is the camera's position plus the value, refused until the camera is ported (step 6)
@@ -722,6 +790,26 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 				f.w.line("StateDef.set_ctrl(e, %s)", boolOf(x).code)
 				f.release(x)
 			})
+		case "facep2":
+			// stateDef.Run (bytecode.go 4914-4917): the value, then shouldFaceP2 (nofacep2 is not ported), then the turn
+			f.lower(p.Values[0].Expr, top, func(x val) {
+				switch {
+				case x.konst != nil && !x.konst.ToB():
+				case x.konst != nil:
+					f.w.line("if e.should_face_p2():")
+					f.w.line("\te.set_facing(-e.facing)")
+				default:
+					f.w.line("if %s and e.should_face_p2():", in(boolOf(x), pAnd, false))
+					f.w.line("\te.set_facing(-e.facing)")
+				}
+				f.release(x)
+			})
+		case "poweradd":
+			// stateDef.Run (bytecode.go 4937-4938): Char.powerAdd
+			f.lower(p.Values[0].Expr, top, func(x val) {
+				f.w.line("e.power_add(%s)", f.intOf(x).code)
+				f.release(x)
+			})
 		default:
 			panic(refusal("the Statedef parameter " + p.Name + ", not ported yet"))
 		}
@@ -734,15 +822,10 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 		b.WriteString(l + "\n")
 	}
 	fmt.Fprintf(&b, "static func %s(e: Entity) -> void:\n", fnName("enter", st.No))
-	if f.size[true] > 0 || f.size[false] > 0 || len(f.targets) > 0 {
-		panic(refusal("a Statedef parameter that needs scratch or a redirect"))
-	}
-	for _, l := range f.w.lines {
-		b.WriteString("\t" + l + "\n")
-	}
 	if len(f.w.lines) == 0 {
 		b.WriteString("\tpass\n")
 	}
+	f.writeBody(&b) // its scratch and redirect targets, as a state's function declares them, then its lines
 	return b.String(), nil
 }
 
@@ -796,4 +879,61 @@ func constantsFile(name string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint
 	b.WriteString("# character's [Constants].\n")
 	b.WriteString("static var TABLE := {\n" + table.String() + "}\n")
 	return []byte(b.String()), nil
+}
+
+// changeState writes ChangeState or SelfState: value, ctrl, then anim, each evaluated in that order and kept apart
+// until the last, then StateRunner.change_state, into owner's states ("" for the state owner's), and the state's run
+// ends.
+func (f *fn) changeState(c *ir.Controller, fallback bool, owner string) {
+	type part struct {
+		name string
+		n    *ir.Node
+	}
+	parts := []part{{"value", param(c, "value").Values[0].Expr}}
+	if p := param(c, "ctrl"); p != nil {
+		parts = append(parts, part{"ctrl", p.Values[0].Expr})
+	}
+	if p := param(c, "anim"); p != nil {
+		parts = append(parts, part{"anim", animExpr(p, c.Type+"'s anim")})
+	}
+	got := map[string]string{}
+	var held []val
+	var next func(int)
+	next = func(i int) {
+		if i == len(parts) {
+			f.leaves++
+			args := []string{"e", got["value"]}
+			anim, ctrl := got["anim"], got["ctrl"]
+			if anim == "" && (ctrl != "" || owner != "") {
+				anim = "-1"
+			}
+			if ctrl == "" && owner != "" {
+				ctrl = "-1"
+			}
+			for _, a := range []string{anim, ctrl, owner} {
+				if a != "" {
+					args = append(args, a)
+				}
+			}
+			f.w.line("StateRunner.change_state(%s)", strings.Join(args, ", "))
+			f.release(held...)
+			f.w.line("return true")
+			return
+		}
+		f.value(parts[i].n, fallback, func(v val, fb string) {
+			code := fb + ".to_i()"
+			if fb == "" {
+				code = f.intOf(v).code
+				if v.konst == nil && i < len(parts)-1 { // read after the next is evaluated: a value of its own first
+					s := f.store(false, code, v)
+					v, code = s, s.code
+				}
+			}
+			got[parts[i].name] = code
+			held = append(held, v)
+			next(i + 1)
+			held = held[:len(held)-1]
+		})
+	}
+	next(0)
 }

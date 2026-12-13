@@ -316,10 +316,24 @@ type xPlayer struct {
 	DefenceMul uint32            `json:"defence_mul"`
 	Time       int32             `json:"time"`
 	Velocity   map[string]uint32 `json:"velocity"` // the velocity constants the backend ports (velocityConsts)
+	// step 3's second part: position, y velocity, control, the previous state, power, facing, state and move type,
+	// [Size]'s ground.back, ground.front, height, air.back, air.front (bits) and xscale (bits)
+	PosX      uint32    `json:"pos_x"`
+	PosY      uint32    `json:"pos_y"`
+	VelY      uint32    `json:"vel_y"`
+	Ctrl      bool      `json:"ctrl"`
+	PrevNo    int32     `json:"prevstateno"`
+	Power     int32     `json:"power"`
+	Facing    int32     `json:"facing"`
+	StateType string    `json:"statetype"`
+	MoveType  string    `json:"movetype"`
+	Size      [5]uint32 `json:"size"`
+	XScale    uint32    `json:"xscale"`
 }
 
 type xScenario struct {
 	RoundState int32     `json:"roundstate"`
+	GameTime   int32     `json:"gametime"` // sys.matchTime, the prematch time 0
 	Runner     int       `json:"runner"`
 	Players    []xPlayer `json:"players"`
 }
@@ -340,6 +354,22 @@ func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 	h := fnv.New64a()
 	h.Write([]byte(name))
 	r := rand.New(rand.NewSource(int64(h.Sum64())))
+	// step 3's second part's fields come from a stream of their own, so that the fields before it keep the values
+	// they had (a run with ±1e30 under sin or cos would meet the difference docs/vibugen-vs-ikemen.md records, which
+	// this check does not yet leave out)
+	r2 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x3b))
+	pickI2 := func() int32 {
+		if r2.Intn(2) == 0 {
+			return edgeInts[r2.Intn(len(edgeInts))]
+		}
+		return int32(r2.Intn(2001) - 1000)
+	}
+	pickF2 := func() uint32 {
+		if r2.Intn(2) == 0 {
+			return math.Float32bits(edgeFloats[r2.Intn(len(edgeFloats))])
+		}
+		return math.Float32bits(float32(r2.NormFloat64() * 10))
+	}
 	pickI := func() int32 {
 		if r.Intn(2) == 0 {
 			return edgeInts[r.Intn(len(edgeInts))]
@@ -372,7 +402,7 @@ func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 		case 7:
 			pickI = func() int32 { return []int32{math.MaxInt32, math.MinInt32}[r.Intn(2)] }
 		}
-		s := xScenario{RoundState: int32(i % 5), Runner: (i / 3) % 2}
+		s := xScenario{RoundState: int32(i % 5), Runner: (i / 3) % 2, GameTime: pickI2()}
 		enemies := i % 3
 		// team 0 is slots 0 and 2, team 1 slots 1 and 3; the runner's enemies are the other team's
 		slots := []int{s.Runner}
@@ -390,6 +420,14 @@ func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 			for _, name := range velocityConsts {
 				p.Velocity[name] = pickF()
 			}
+			p.PosX, p.PosY, p.VelY, p.Ctrl, p.PrevNo, p.Power = pickF2(), pickF2(), pickF2(), r2.Intn(2) == 0, pickI2(),
+				pickI2()
+			p.Facing = []int32{1, -1}[r2.Intn(2)]
+			p.StateType, p.MoveType = []string{"S", "C", "A"}[r2.Intn(3)], []string{"I", "A", "H"}[r2.Intn(3)]
+			for m := range p.Size {
+				p.Size[m] = math.Float32bits([]float32{15, 16, 12, 60, 0, 7.5}[r2.Intn(6)])
+			}
+			p.XScale = math.Float32bits([]float32{1, 0.5, 2}[r2.Intn(3)])
 			if slot%2 != s.Runner%2 && i%4 == 3 {
 				p.LocalCoord = 640
 			}

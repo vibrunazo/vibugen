@@ -5,7 +5,8 @@
 #   runtimes/godot/harness/run.sh <work folder> [ops|char|cmd|blend|palfx|math]
 #
 # ops, the default: IKEMEN GO's operators against core/value.gd. char: its Char.posUpdate with physics, Char.enemy,
-# Char.isEnemyOf, CharList.updateRunOrder, and CharList.enemyNear with Char.p2, shouldFaceP2, distX and rdDistX
+# Char.isEnemyOf, CharList.updateRunOrder, CharList.enemyNear with Char.p2, shouldFaceP2, distX and rdDistX, the
+# body distances (distY, rdDistY, bodyDistX, p2BodyDistX, p2BodyDistY) and power (powerAdd, powerSet, getPower)
 # against the runtime's. cmd: its input buffer and command matcher, on random
 # command definitions and input streams, against input/; the whole matcher state is compared after every tick. blend:
 # its Animation.alphaToBlend and renderWithBlending on random draw transparencies, against rendering/blend.gd. palfx:

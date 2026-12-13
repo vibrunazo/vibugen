@@ -38,6 +38,11 @@ static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm:
 	var world := World.new()
 	for e_line in ticks[seed_tick]["E"]:
 		world.add_player(seed_player(e_line, ticks[seed_tick]["W"], data))
+	# the match time from the T line's GameTime (the prematch time is 0), and the widths and heights the seed tick's
+	# actionRun left, from each player's state type as the trace has it
+	world.match_time = int(ticks[seed_tick]["T"][5])
+	for e in world.players:
+		e.reset_size()
 	if not inputs.is_empty():
 		data.commands = load("res://chars/%s/data/commands.tres" % char_name).commands
 		for e in world.players:
