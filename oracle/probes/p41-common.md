@@ -52,3 +52,40 @@ The same inputs on kfm, stock against ours, locally: counts only.
 
 The controller-deletion sweep of our file against this probe: each controller of a state the run enters removed in
 turn, the ours arm run again, and caught or not; the survivors are marked unchecked in the port map.
+
+## Results
+
+Run on 2026-12-13, after the expectations above were committed.
+
+**The same lines on every tick.** In the headless build the two arms write the same 7,202 lines, the observer's
+included (`W`, `X`, `J`, `L`, `F`, `G`, `Z`): every expectation held, and no exception is named. Stock IKEMEN GO
+equals the headless build on the 2,370 `T`, `E`, `P` and `V` lines in each arm. Pins: stock arm `9fd038ac29419e8d`,
+ours arm `c26ce2a1e113eb9b` (headless).
+
+**How each arm's file is known.** The pins differ by our file's hash; the ours arm's run folder holds
+`chars/bola-v1.1/common1.cns`, and the stock arm's none. The planted change (state 52's control on its fifth tick)
+changes the ours arm on one line, P1's `E` line on tick 582, the tick after its landing's fourth, control 0 for 1:
+our file ran.
+
+**The common states entered**, from the `E` lines (P1, then P2, each with the tick it entered): P1 Bola's 191 (tick
+0: 5900 and Bola's 190 pass within the round's first tick, tick-spec section 5), the common 0 from 200, Bola's 20
+from 420, the common 0 from 440, 10 from 470, 11 from 472, 12 from 486, 0 from 488, Bola's 40 from 520 and 50 from
+523, the common 52 from 579, 0 from 594, Bola's 20 from 600, the common 0 from 601, Bola's 100 from 604; the run
+reached P2 and Bola threw it (Bola's own 800 from 612, 810 from 616, 801 from 668), the common 0 from 680, Bola's
+105 from 684, the common 106 from 716, 0 from 723. P2: Bola's 192 and 6102 in its intro, the common 0 from 91, Bola's
+820 (thrown) from 616, the common 0 from 667. So the common 0, 10, 11, 12, 52, 106 and 5900 ran; nothing here enters
+20, 40, 45, 50, 51, 100, 105, 190 or 191 of ours.
+
+**The controller-deletion sweep** of our file against this probe (each controller of a state the run enters removed
+in turn, the ours arm run again): 25 controllers, 14 caught, 11 survive. The survivors, each with why it does nothing
+here: state 0's y velocity at time 0 (already 0) and its change into the KO state (no KO); 10's slowing (the crouch
+starts from standing still) and its stop under threshold 0 (never); 11's return from the crouching turn (no crouching
+turn) and its stop (never); 52's and 106's PosSet of y 0 (y is already 0) and their x stops (the jump is straight up;
+the hop's x velocity is under the threshold by then); 5900's palette remap (no compared line shows a remap) and its
+change to standing (in round 1 the change to the intro comes first). They are marked unchecked in the port map; the
+synthetic fixture's run is written to reach the ones it can.
+
+**kfm** (locally, nothing stored): with the same inputs the two arms write the same lines on every tick, 7,039 lines;
+kfm writes fewer of these states itself, and its run also enters the common 20, 40, 50, 100 and 105.
+
+The slice stored is `traces/p41-tev.trace`, the ours arm's, as written above.

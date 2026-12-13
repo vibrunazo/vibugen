@@ -311,3 +311,21 @@ element, a last element of -1 ticks, elements of 0 ticks). 28 in all, 238 swaps.
 written from 0, failed nothing and was dropped: an argument trigger's range only steers the plain form's overflow and
 ln/log choices, which no character reaches with that value. The two SelfAnimExist swaps failed nothing until probe 35
 gained `SelfAnimExist(1 / 0)`.
+
+## vibugen's own common states: `common/vibugen-common.cns`
+
+Not ports of IKEMEN GO's functions: new states, written for vibugen from the behaviour of IKEMEN GO's common states
+(its ZSS rewrite read to understand each). Each is checked by ours against stock (probe 41: IKEMEN GO with our file
+and with its own, the same lines on every tick) where a run enters it, and by the controller-deletion sweep of the
+file against that probe.
+
+| State | Checked by |
+|---|---|
+| 0, standing | probe 41 (P1 and P2): the same lines on every tick; the sweep: the return from the turning animation and the x stop caught. **Unchecked** (sweep): the y velocity at time 0 (already 0 on entry), the change into the KO state (no KO) |
+| 10, crouching down | probe 41: the change into 11 caught. **Unchecked** (sweep): the slowing by .75 (the crouch starts from standing still), the stop under threshold 0 (never true) |
+| 11, crouching | probe 41, entered. **Unchecked** (sweep): the return from the crouching turn (none), the stop (never true) |
+| 12, standing up | probe 41: the change into 0 caught |
+| 52, landing | probe 41: the y velocity, the control on the fourth tick and the change into 0 caught (a planted fifth tick: one line differs). **Unchecked** (sweep): the PosSet of y 0 (already 0), the x stop (a straight jump) |
+| 106, the hop's landing | probe 41: the y velocity, the dust and the change into 0 caught. **Unchecked** (sweep): the PosSet of y 0, the x stop |
+| 5900, the round's start | probe 41 (tick 0): the variables cleared and the change into the intro caught. **Unchecked** (sweep): the palette remap (no compared line shows one), the change into 0 (never reached in round 1) |
+| 20, 40, 45, 50, 51, 100, 105, 190, 191 | **Unchecked**: Bola writes these itself; the synthetic fixture's run (step 4's third commit) is to enter them. Locally only, not stored: kfm's run enters 20, 40, 50, 100 and 105, the same lines on every tick |
