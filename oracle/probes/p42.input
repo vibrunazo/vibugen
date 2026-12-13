@@ -1,0 +1,25 @@
+# Probe 42 (p42-common.md): vgcommon through the common states, from frame 150; P2 presses nothing. Run with IKEMEN
+# GO's own common states and with vibugen's (VG_STCOMMON), at localcoord 320 (vgcommon.def) and 640 (vgcommon640.def).
+seed 12345
+pmtime 0
+frames 740
+150-159 p1 R   # walk forward (20), then standing (0), the walk's velocity under the stand threshold
+170-179 p1 L   # walk back (20, anim 21), then standing
+190-205 p1 D   # crouch from standing (10, 11), then up (12, then 0)
+220 p1 R       # forward twice within 10 ticks: the run (state -1's ChangeState into 100)
+224-235 p1 R   # running, forward held: no walk (nowalk)
+236-240 p1 DR  # down while running: the crouch keeps the run's velocity (10), stopped under the crouch threshold
+241-250 p1 D   # crouching (11), then up (12, then 0)
+270 p1 U       # a neutral jump (40, then 50: anim 41, then 44 falling), its landing (52)
+330-332 p1 UL  # a jump back (anim 43, then 46), landing under the stand threshold (52)
+390-391 p1 UR  # a jump forward (anim 42)
+402-403 p1 UR  # in the air: the air jump, forward (45, then 50)
+470 p1 U       # a neutral jump
+482-483 p1 UL  # in the air: the air jump, back
+550 p1 R       # forward twice: the run
+554-565 p1 R   # running
+566-568 p1 UR  # up while running: the running jump (40 from 100) over P2, landing over the stand threshold, a turn
+630 p1 L       # forward, now left, twice: the run
+634-655 p1 L   # running back past P2: no turn while running (noautoturn), then standing with P2 behind
+690 p1 L       # back twice: the hop back (105)
+694-696 p1 L   # and its landing (106)

@@ -1,0 +1,17 @@
+; A synthetic fixture character for the oracle (Milestone 1b step 4, probe 42: oracle/probes/p42-common.md), written
+; for vibugen. It writes no state the common states write: it stands, walks, crouches, jumps, air-jumps, runs and hops
+; back through the common states, IKEMEN GO's own or vibugen's beside it (oracle/run.sh's VG_STCOMMON). No sprites:
+; every element names sprite -1,-1, and no element has a collision box, so the two players walk through each other and
+; nothing pushes them.
+[Info]
+name = "vgcommon"
+displayname = "vgcommon"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgcommon.cmd
+cns = vgcommon.cns
+st = vgcommon.cns
+stcommon = common1.cns
+anim = vgcommon.air
