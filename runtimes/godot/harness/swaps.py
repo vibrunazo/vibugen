@@ -47,6 +47,7 @@ CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
 LOWER = 'compiler/backend-godot/lower.go'
 FALLBACK = 'compiler/backend-godot/fallback.go'
 GODOT_GO = 'compiler/backend-godot/godot.go'
+IR_GO = 'compiler/ir/ir.go'
 TRIGGERS = 'compiler/backend-godot/triggers.go'
 COMMANDS = 'compiler/backend-godot/commands.go'
 BLEND = 'runtimes/godot/vibugen_runtime/rendering/blend.gd'
@@ -324,6 +325,30 @@ def swaps():
     add(I, CTRL, '3b: poweradd sets', ('\t\t\t\te.power_add(Exp.eval_i(p[1][0], e))', '\t\t\t\te.power_set(Exp.eval_i(p[1][0], e))'))
     add('all three', ENTITY, '3b: PosFreeze leaves y moving', ('\t\tset_pos_x(Support.f32(old_pos.x + push_dist))\n', '\t\tset_pos_x(Support.f32(old_pos.x + push_dist))\n\t\tset_pos_y(Support.f32(old_pos.y + vel.y))\n'))
     add('all three', RUNNER, '3b: PosFreeze never cleared', ('\tif not e.hit_pause():\n\t\te.pos_freeze = false\n', '\tif not e.hit_pause():\n\t\tpass\n'))
+    # the review of step 3 (labelled "rv:"): a redirect's id, and three plants of the review
+    add(PF, LOWER, 'rv: a redirect searched with id 1 whatever the path',
+        ('local, code = targetName(base, id.konst.ToI()), fmt.Sprint(id.konst.ToI())', 'local, code = targetName(base, 1), "1"'))
+    add(PF, FALLBACK, 'rv: a redirect searched with id 1 whatever the id', ('id = f.fb(n.Kids[0], cx) + ".to_i()"', 'f.fb(n.Kids[0], cx)\n\t\t\tid = "1"'))
+    add('all three', RUNNER, 'rv: the size reset before the run of the state +1 changed to',
+        ('\tif not e.pause_bool and e.changing_state:\n\t\tstate_change_2(e)\n\t\t_run_current(e)\n\te.reset_size()\n',
+         '\te.reset_size()\n\tif not e.pause_bool and e.changing_state:\n\t\tstate_change_2(e)\n\t\t_run_current(e)\n'))
+    add(PF, GODOT_GO, "rv: ChangeState's value not kept apart", ('if v.konst == nil && i < len(parts)-1 {', 'if false {'))
+    add(PF, GODOT_GO, 'rv: VelAdd and VelMul write y before x',
+        ("f.eachParam(c, fallback, []string{\"x\", \"y\", \"z\"}, 'f', func(a, code string) {\n\t\t\tf.w.line(\"e.vel.%s",
+         "f.eachParam(c, fallback, []string{\"y\", \"x\", \"z\"}, 'f', func(a, code string) {\n\t\t\tf.w.line(\"e.vel.%s"))
+    # the three compiler fixes (labelled "cf:")
+    add(PF, LOWER, 'cf: no restore between the arms', ('\tbranch(t)\n\tf.used = save\n\tf.w.line("else:")', '\tbranch(t)\n\t_ = save\n\tf.w.line("else:")'))
+    add(PF, LOWER, 'cf: a mixed ifElse releases the arm it uses',
+        ('func() { f.release(b); k(a) }, func() { f.release(a); k(b) })', 'func() { f.release(a); k(a) }, func() { f.release(b); k(b) })'))
+    add(PF, LOWER, 'cf: a mixed ifElse releases neither arm (the old code)',
+        ('func() { f.release(b); k(a) }, func() { f.release(a); k(b) })', 'func() { k(a) }, func() { k(b) })'))
+    add(PF, LOWER, 'cf: both arms released on each path',
+        ('func() { f.release(b); k(a) }, func() { f.release(a); k(b) })',
+         'func() { f.release(a); f.release(b); k(a) }, func() { f.release(a); f.release(b); k(b) })'))
+    add(PF, LOWER, 'cf: the budget never stops', ('\tif f.pathsLeft == 1 {\n\t\tpanic(errFallback)', '\tif false {\n\t\tpanic(errFallback)'))
+    add(PF, LOWER, 'cf: the budget off by one', ('\tif f.pathsLeft == 1 {\n\t\tpanic(errFallback)', '\tif f.pathsLeft == 2 {\n\t\tpanic(errFallback)'))
+    add(PF, LOWER, 'cf: a probe keeps what it spent', ('\tdefer func() {\n\t\tf.pathsLeft = budget\n', '\tdefer func() {\n\t\t_ = budget\n'))
+    add(PF, IR_GO, 'cf: -0 written as +0', ('return []byte(`-0.0`), nil', 'return []byte(`0`), nil'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -440,7 +465,8 @@ def main():
             next((l.strip() for l in lines if 'FAIL' in l), '')
         return v, first[:140]
 
-    checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
+    checks = [('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$'),
+              ('blend', '^(TestBlendCases|TestPalfxCases)$'),
               ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$')]

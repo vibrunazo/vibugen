@@ -356,8 +356,9 @@ func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 	h.Write([]byte(name))
 	r := rand.New(rand.NewSource(int64(h.Sum64())))
 	// step 3's second part's fields come from a stream of their own, so that the fields before it keep the values
-	// they had (a run with ±1e30 under sin or cos would meet the difference docs/vibugen-vs-ikemen.md records, which
-	// this check does not yet leave out)
+	// they had. This check leaves out no run where sin or cos meets an argument from 2^29 up (the difference
+	// docs/vibugen-vs-ikemen.md records): it has none, by the seed's luck and not by design; a run with ±1e30 under sin
+	// or cos would differ from IKEMEN GO with the arms agreeing
 	r2 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x3b))
 	pickI2 := func() int32 {
 		if r2.Intn(2) == 0 {

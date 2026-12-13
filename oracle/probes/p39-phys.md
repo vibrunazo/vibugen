@@ -332,3 +332,14 @@ slot is never read. Two records in state -3, after the follow-up's, hold one acr
 The run records them (`-vgvars ...,48,f33,56,60`). **Expected** (the model): var(1), read in state -3, is the count
 before this tick's (state -2 runs after it), so var(56) is 3 × count + 25 and var(60) is (count + 3) × 5 × (count × 7 +
 11), on every tick from 141 for both players: 25 and 165 on 141, 502 and 910440 on 300, 859 and 2749585 on 419.
+
+**Results of the follow-up** (run on 2026-12-13, after each part above was committed). The first rows: stock (pin
+`45429b5018a96c05`) and headless (`1a49c0ec25cdd345`) wrote the same 2,100 lines, and the model equalled the headless
+trace on all 21,224 values (probe 40: 2,350 lines, 25,682 values); every expectation held. The runtime could not build
+state 2002's ChangeState then: its value, held while the ctrl's split ran, left a scratch slot held, the compiler fault
+the scratch-slot fix (committed on 2026-12-13, after this) corrects. The second rows: stock (`ecbf8f411dd38ea2`) and
+headless (`f5cf0e0b919d88b0`) write the same 2,100 lines, the model equals the headless trace on all 22,340 values
+(probe 40: 26,998), every expectation held. The slices are re-cut at `f5cf0e0b919d88b0`. With the compiler fixes the
+three forms equal both probes on every tick but the Pos x row; the plants each row was written for are caught by this
+comparison (`swaps.py`, labels `3b:`, `rv:`, `cf:`), and one plant of the review (the size reset before the run of the
+state that state +1 changed to) is equivalent: state +1 is the pin's `system.zss`, which changes no state.

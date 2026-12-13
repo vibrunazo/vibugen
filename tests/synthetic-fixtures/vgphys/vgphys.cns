@@ -189,6 +189,33 @@ trigger1 = var(0) = 1
 v = 38
 value = id
 
+; step 3's follow-up: an enemynear whose id splits (each path searches with its own id: 0 here)
+[State -3, enemynear by a split]
+type = VarSet
+trigger1 = var(0) = 1
+v = 48
+value = enemynear(ifelse(var(0), 0, 1.0)), id
+
+; step 3's follow-up: a trigger that splits before a controller whose value is stored
+[State -3, a split, then a stored value]
+type = VarSet
+trigger1 = var(0) = 1 && (p2dist x > 0 || var(0))
+fv = 33
+value = fvar(32) * 3 + .5
+
+; the follow-up's second rows: a value held across a split whose second arm runs
+[State -3, a held product, then an or]
+type = VarSet
+trigger1 = var(0) = 1
+v = 56
+value = (var(1) + 7) * 3 + 4 * (var(0) = 0 || var(58) * 5 + 1 > 0)
+
+[State -3, a mixed ifelse, then a product]
+type = VarSet
+trigger1 = var(0) = 1
+v = 60
+value = ifelse(var(0) = 0, fvar(40) * 2, (var(1) + 3) * 5) * ((var(1) * 7) + 11)
+
 [State -3, GameTime, 3b]
 type = VarSet
 trigger1 = var(0) = 1
@@ -433,6 +460,7 @@ x = 10
 type = VelAdd
 trigger1 = time = 0
 x = 1
+y = vel x
 
 [State 2000, VelMul, 3b]
 type = VelMul
@@ -459,6 +487,12 @@ movetype = H
 type = Turn
 trigger1 = time = 12
 
+; step 3's follow-up: power before the PowerAdd
+[State 2000, power first]
+type = PowerSet
+trigger1 = time = 12
+value = 300
+
 [State 2000, PowerAdd, 3b]
 type = PowerAdd
 trigger1 = time = 15
@@ -476,7 +510,7 @@ trigger1 = time = 21
 [State 2000, back up, 3b]
 type = VelSet
 trigger1 = time = 24
-y = 0
+y = -1
 
 [State 2000, back on the ground, 3b]
 type = PosSet
@@ -487,6 +521,17 @@ y = 0
 type = PosFreeze
 trigger1 = time >= 27 && time <= 29
 value = 1
+
+; step 3's follow-up: the y velocity PosFreeze held, stopped
+[State 2000, still]
+type = VelSet
+trigger1 = time = 30
+y = 0
+
+[State 2000, on the ground again]
+type = PosSet
+trigger1 = time = 30
+y = 0
 
 [State 2000, SelfState, 3b]
 type = SelfState
@@ -506,5 +551,26 @@ facep2 = 1
 [State 2001, standing, 3b]
 type = ChangeState
 trigger1 = time = 10
-value = 0
+value = 2002
 ctrl = 1
+
+; step 3's follow-up: facep2 with P2 already in front; a VelSet whose x is stored while its y splits; a ChangeState
+; whose value is kept while its ctrl splits on a P2Dist comparison and assigns the variable the value reads
+[Statedef 2002]
+type = S
+movetype = I
+physics = S
+anim = 0
+facep2 = 1
+
+[State 2002, a stored x, a split y]
+type = VelSet
+trigger1 = time = 0
+x = fvar(31) * 2 + .25
+y = ifelse(p2dist x > 0, 0, 0)
+
+[State 2002, standing again]
+type = ChangeState
+trigger1 = time = 5
+value = var(51)
+ctrl = ifelse(p2dist x > 0, 1, 1) + 0 * (var(51) := 12)

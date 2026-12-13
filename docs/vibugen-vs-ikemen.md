@@ -33,7 +33,12 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   `tan`, `atan`, `exp` and `log` give Go's result on all of them. On the ten million ordinary arguments (8 million
   within ±1e4, 1 million within ±2π, 1 million within ±1e-3) none of the six differs as float32 [run:
   `harness/run.sh <work> math`, Godot 4.7.2 on Windows x86_64; a cosine planted wrong on one argument fails it]. The
-  harness's operator cases leave out the 4,432 `sin` and `cos` cases from 2^29 up, of which 1,323 differ.
+  harness's operator cases leave out the 4,432 `sin` and `cos` cases from 2^29 up, of which 1,323 differ. The
+  four-way check (`TestExprsFourWay`) leaves out no such run: it has none, by its seed's luck and not by design. Its
+  scenarios hold ±1e30 among their edge values, and a run that puts one under `sin` or `cos` would differ from IKEMEN
+  GO with the three arms agreeing (seen when step 3's second part first drew its new fields from the same stream:
+  `enemy, cos(vel x)` in the fixture ops). Its new fields since come from a stream of their own, which keeps the runs
+  it had; a run left out would have to be chosen by its inputs, before its result is seen.
 - **Possible in principle, not seen:** below 2^29 the libraries' float64 results differ in the last bit on about a
   quarter of the arguments (2,590,674 of 10 million for `sin`, 2,827,472 for `cos`). IKEMEN GO keeps only the float32,
   and two float64 results one ulp apart round to different float32 values only where a float32 rounding point falls
