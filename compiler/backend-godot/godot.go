@@ -25,6 +25,9 @@ import (
 	"vibugen/compiler/ir"
 )
 
+// defaultMaxPaths is Options.MaxPaths's default: the paths one controller's plain form may split into.
+const defaultMaxPaths = 4
+
 // Options changes what Emit writes.
 type Options struct {
 	// FileName names an IR source path in comments and in the generated file names: a path relative to the
@@ -67,7 +70,7 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 		opts.FileName = func(p string) string { return path.Base(strings.ReplaceAll(p, "\\", "/")) }
 	}
 	if opts.MaxPaths == 0 {
-		opts.MaxPaths = 4
+		opts.MaxPaths = defaultMaxPaths
 	}
 	out := &Output{Files: map[string][]byte{}}
 	oldPow := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0 && ch.MugenVersion[0] != 1
@@ -332,10 +335,10 @@ func (s *stateEmitter) controller(f *fn, c *ir.Controller) (refused string) {
 	}
 	try := func(fallback bool) ([]string, error) {
 		return f.attempt(at+" "+c.Type, func() error {
-			s.body(f, c, fallback)
-			if !fallback && f.leaves > s.opts.MaxPaths {
-				return errFallback
+			if !fallback { // the plain form's budget, spent at each split (fn.split)
+				f.pathsLeft = s.opts.MaxPaths
 			}
+			s.body(f, c, fallback)
 			return nil
 		})
 	}
@@ -430,10 +433,8 @@ func (s *stateEmitter) body(f *fn, c *ir.Controller, fallback bool) {
 		case ok && b:
 			act()
 		case ok && f.splits > 0:
-			f.leaves++
 			f.w.line("pass  # its triggers are false on this path")
 		case ok:
-			f.leaves++
 			f.w.line("pass  # its triggers are always false")
 		default:
 			f.w.line("if %s:", boolOf(t).code)
@@ -497,7 +498,6 @@ func (f *fn) eachParam(c *ir.Controller, fallback bool, names []string, as byte,
 	var next func(int)
 	next = func(i int) {
 		if i == len(present) {
-			f.leaves++
 			return
 		}
 		f.value(param(c, present[i]).Values[0].Expr, fallback, func(v val, fb string) {
@@ -550,7 +550,6 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		m := []string{"vars", "fvars", "sysvars", "sysfvars"}[typ]
 		p := param(c, "value")
 		f.value(p.Values[0].Expr, fallback, func(v val, fb string) {
-			f.leaves++
 			var value string
 			switch {
 			case fb != "" && typ%2 == 1:
@@ -582,7 +581,6 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		var next func(int)
 		next = func(i int) {
 			if i == len(axes) {
-				f.leaves++
 				return
 			}
 			// velSet.Run multiplies by c.localscl / crun.localscl, which is 1 with no redirectid
@@ -624,11 +622,9 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 	case "Turn":
 		// turn.Run (bytecode.go 9665-9678): setFacing(-facing), which flips x velocity too
 		f.w.line("e.set_facing(-e.facing)")
-		f.leaves++
 	case "Gravity":
 		// gravity.Run (bytecode.go 11404-11417): Char.gravity
 		f.w.line("e.gravity()")
-		f.leaves++
 	case "PowerAdd", "PowerSet":
 		// powerAdd.Run and powerSet.Run (bytecode.go 10139-10152, 10162-10175): Char.powerAdd, Char.powerSet
 		call := map[string]string{"PowerAdd": "power_add", "PowerSet": "power_set"}[c.Type]
@@ -652,7 +648,6 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				f.w.line("e.%s = %q", field, fl.Flags[0])
 			}
 		}
-		f.leaves++
 	case "PosSet":
 		// posSet.Run (bytecode.go 5786-5816): y from the ground (no ground level, no platform: 0) and z, each with the
 		// old position too; x is the camera's position plus the value, refused until the camera is ported (step 6)
@@ -665,7 +660,6 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		var next func(int)
 		next = func(i int) {
 			if i == len(axes) {
-				f.leaves++
 				return
 			}
 			f.value(param(c, axes[i]).Values[0].Expr, fallback, func(v val, fb string) {
@@ -685,7 +679,6 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		// only, outside the scope (scope-table.md).
 		change := func(elem string, held ...val) {
 			f.value(animExpr(param(c, "value"), "ChangeAnim's value"), fallback, func(x val, fb string) {
-				f.leaves++
 				anim := fb + ".to_i()"
 				if fb == "" {
 					anim = f.intOf(x).code
@@ -730,6 +723,9 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 	f := newFn(s.oldPow)
 	defer func() {
 		if r := recover(); r != nil {
+			if r == errFallback { // an entry has no fallback form
+				r = refusal("a Statedef parameter past the path budget")
+			}
 			re, ok := r.(refusal)
 			if !ok {
 				panic(r)
@@ -753,6 +749,7 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 		f.w.line("# The Statedef's defaults: %s 0.", strings.Join(defaults, ", "))
 	}
 	for _, p := range st.Def {
+		f.pathsLeft = s.opts.MaxPaths // each parameter its own budget: its splits copy no later one
 		switch p.Name {
 		case "hitcountpersist", "movehitpersist", "hitdefpersist":
 			call := map[string]string{"hitcountpersist": "clear_hit_count", "movehitpersist": "clear_move_hit",
@@ -901,7 +898,6 @@ func (f *fn) changeState(c *ir.Controller, fallback bool, owner string) {
 	var next func(int)
 	next = func(i int) {
 		if i == len(parts) {
-			f.leaves++
 			args := []string{"e", got["value"]}
 			anim, ctrl := got["anim"], got["ctrl"]
 			if anim == "" && (ctrl != "" || owner != "") {

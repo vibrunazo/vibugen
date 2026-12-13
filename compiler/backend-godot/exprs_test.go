@@ -980,3 +980,46 @@ func TestBranchScratch(t *testing.T) {
 		t.Fatalf("plain %d, fallback %d, refusals %v, err %v", out.Plain, out.Fallback, out.Refusals, err)
 	}
 }
+
+// TestPathBudget counts calls, not time: with two paths allowed, the second split stops the lowering before either
+// of its arms is written; a probe (pure) has the same limit and gives back what it spent.
+func TestPathBudget(t *testing.T) {
+	zero := &ir.Node{Kind: "Int"}
+	test := &ir.Node{Kind: "Var", Kids: []*ir.Node{zero}}
+	choose := func(other *ir.Node) *ir.Node { return &ir.Node{Kind: "Cond", Kids: []*ir.Node{test, zero, other}} }
+	f := newFn(false)
+	for _, tc := range []struct {
+		n     *ir.Node
+		calls int
+		err   error
+	}{{choose(zero), 2, nil}, {choose(choose(zero)), 1, errFallback}, {choose(zero), 2, nil}} {
+		calls := 0
+		_, err := f.attempt("test", func() error {
+			f.pathsLeft = 2
+			f.lower(tc.n, top, func(v val) { calls++; f.release(v) })
+			return nil
+		})
+		if err != tc.err || calls != tc.calls {
+			t.Fatalf("got %d calls and %v, want %d and %v", calls, err, tc.calls, tc.err)
+		}
+	}
+	// a probe that fails gives the real lowering its whole budget back
+	f.pathsLeft = 2
+	if _, ok := f.pure(choose(zero), top); ok || f.pathsLeft != 2 {
+		t.Fatal("the probe spent the real budget")
+	}
+	_, err := f.attempt("probe", func() error {
+		f.pathsLeft = 2
+		f.pure(choose(choose(zero)), top)
+		return nil
+	})
+	if err != errFallback {
+		t.Fatalf("the probe's expansion ignored the budget: %v", err)
+	}
+	// an attempt inside another gives the outer one its budget back
+	f.pathsLeft = 3
+	f.attempt("inner", func() error { f.pathsLeft = 1; return nil })
+	if f.pathsLeft != 3 {
+		t.Fatalf("the outer budget is %d after an inner attempt, not 3", f.pathsLeft)
+	}
+}

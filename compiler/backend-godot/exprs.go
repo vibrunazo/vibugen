@@ -36,14 +36,11 @@ func ExprFuncs(nodes []*ir.Node, oldPow, fallback bool) (file []byte, forms []Ex
 					f.w.line("return [%s.vtype, %s.value]", v, v)
 					return nil
 				}
+				f.pathsLeft = defaultMaxPaths
 				f.lower(n, top, func(v val) {
-					f.leaves++
 					x := f.fbWrap(v)
 					f.w.line("return [%s.vtype, %s.value]", x, x)
 				})
-				if f.leaves > 4 { // Options.MaxPaths's default
-					return errFallback
-				}
 				return nil
 			})
 		}

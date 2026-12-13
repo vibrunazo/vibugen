@@ -177,7 +177,7 @@ type fn struct {
 	used         map[bool][]bool // scratch slots in use, by kind
 	size         map[bool]int    // scratch slots the function declares, by kind
 	targets      map[string]bool // redirect targets the function declares
-	leaves       int             // paths the current controller ends in
+	pathsLeft    int             // the paths the attempt may still split into, the current one included; 0: no limit
 	splits       int             // the splits the code being written is inside
 	oldPow       bool            // the character's pow takes the old bit order
 	fallbackVars int             // fallback locals declared
@@ -253,8 +253,10 @@ func (f *fn) attempt(at string, body func() error) (lines []string, err error) {
 	outer := f.w
 	save := f.snapshot()
 	f.w = &writer{ind: outer.ind}
-	f.leaves = 0
+	outerPaths := f.pathsLeft
+	f.pathsLeft = 0
 	defer func() {
+		f.pathsLeft = outerPaths // an attempt inside another gives the outer one its budget back
 		if r := recover(); r != nil {
 			switch r := r.(type) {
 			case refusal:
@@ -281,6 +283,14 @@ func (f *fn) attempt(at string, body func() error) (lines []string, err error) {
 // and each runs the rest of the expression and its continuation: the slots are restored between the arms only, since
 // restoring them after the second would undo the releases its continuation made.
 func (f *fn) split(cond string, t, e func()) {
+	// Each split adds one path. The budget is checked before the continuation is written twice, since the
+	// continuation can hold the rest of a long trigger: past it, the attempt gives up (errFallback)
+	if f.pathsLeft == 1 {
+		panic(errFallback)
+	}
+	if f.pathsLeft > 1 {
+		f.pathsLeft--
+	}
 	save := map[bool][]bool{true: append([]bool(nil), f.used[true]...), false: append([]bool(nil), f.used[false]...)}
 	branch := func(b func()) {
 		f.w.ind++
@@ -547,9 +557,12 @@ func (f *fn) shortCircuit(n *ir.Node, cx ctx, k func(val)) {
 // pure lowers n alone and gives its value, if it is one expression that writes no statement of its own and takes one
 // path; otherwise ok is false and f is as it was.
 func (f *fn) pure(n *ir.Node, cx ctx) (v val, ok bool) {
-	outer, save := f.w, f.snapshot()
+	// a probe has the same limit as the expression it probes, so that a large operand cannot expand unchecked, and
+	// gives back what it spent: only the real lowering is charged
+	outer, save, budget := f.w, f.snapshot(), f.pathsLeft
 	f.w = &writer{ind: outer.ind}
 	defer func() {
+		f.pathsLeft = budget
 		written := len(f.w.lines)
 		f.w = outer
 		if !ok || written != 0 {
