@@ -221,7 +221,7 @@ def run_state(p, world):
             if t == 8:
                 p.ctrl = 0
             if t == 9:
-                p.stype, p.mtype = 'A', 'A'  # StateTypeSet
+                p.stype, p.mtype = 'A', 'H'  # StateTypeSet; movetype H since step 3's second part (p39-phys.md)
             if t == 12:
                 p.facing = -p.facing  # Turn: setFacing, which flips vel x too
                 p.vx = f32(-p.vx)

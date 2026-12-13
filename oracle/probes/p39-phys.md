@@ -217,3 +217,47 @@ ever in guard distance (`inguarddist`). Hit detection, which would set it, is no
 A stops the run where IKEMEN GO detects hits. `TestAttackStop` checks that stop on this trace, with state 40 made
 move type A for the test: written down before its run, the run stops on tick 290, P1 acting, in the plain and the
 fallback form; it did.
+
+## Step 3's second part: StateTypeSet's move type H
+
+Written before the run that follows it, on 2026-12-13. With step 3's second part ported, the three forms equal the
+slice on every value to tick 368, and on 369 the world halts: state 2000's StateTypeSet (its time 9) set move type A,
+and an entity in move type A stops the run where IKEMEN GO detects hits, because its hit detection computes guard
+distance for any attacker in move type A, with no HitDef active (`TestAttackStop`). The orchestrator's ruling: the
+StateTypeSet sets move type H instead, keeping state type A, so that the rest of state 2000 and state 2001 are
+compared. `TestAttackStop` stays as it is: it is now the only check of the stop on move type A.
+
+**Expected.** The model (`p39-model.py`) is unchanged but for that move type. Every value is as the page gives it
+above, but the move type in P1's `E` lines from tick 369 (state 2000's time 9) to state 2001's entry on 393 (time 33),
+which is H where it was A. The records cannot tell A from H: var(33) (MoveType = I) is 0 for both, and P2's var(41)
+(P2's view of P1, MoveType = I) is 0 for both. Probe 40 never enters state 2000 (its mode keeps P1 out), so its run is
+unchanged; its slice is re-cut for the new pin.
+
+**Read, not run: what in IKEMEN GO tests move type H on those ticks, and why each does nothing here.** P1 is in state
+2000, physics N, never hit, with no HitDef and no target; nothing has set a get-hit value.
+
+- `actionRun`, the get-hit values (char.go 12056-12083): damage, red life, dizzy and guard points apply in move type
+  H only when a hit has set them; all are 0. Its next block (12088-12154): in move type H, the received damage is
+  reset only for a guarded hit, the hit shake counts down only from above 0, and the fall time counts only with the
+  fall flag; none is set. Outside H that block resets values a hit sets, all already at their resets, so skipping it
+  in H changes nothing.
+- `update` (12338-12351): the get-hit offsets x, y and z move the player only when non-zero; all are 0.
+- `update` (12366-12400): the first-attack flag needs `ghv.playerno` 0 or more, and `GetHitVar.reset` gives it -2
+  (1135); the pause move times are set to 0, which they are (no pause); `hittmp` becomes 1, read only in hit
+  detection against an attacker with a HitDef (13513, 13617, 13796), in `attrCheck` (10670, 10680, a hit's) and in
+  `exitTarget` (10124); the fall defence and the fall count need state 5070 or 5100.
+- `update` (12404-12406): `exitTarget` is called only outside H. With no one targeting P1 it clears a get-hit bind
+  that does not exist and an empty list, so not calling it changes nothing.
+- `update` (12418, 12425): the super defence multiplier is multiplied by its buffer, 1; the final defence takes the
+  custom defence, 1, both multipliers 1.
+- Hit detection: P1's `atktmp` is 1 in move type H (12411), so it is an attacker in the loops; guard distance needs
+  move type A (13457), and a hit needs an active HitDef, which no state here has.
+- `posUpdate`'s friction (9704, 9711) is read in physics S and C only; state 2000 is physics N. `checkCornerPush`
+  (9736) needs a getter hit by the pusher; `pushDetection` (14073) needs Clsn2 boxes, which vgphys's animations have
+  none of. `hitAdd`, `lifeSet` and `hitFallDamage` (7546, 8749, 9344) need a hit or a life change; `actionFinish`'s
+  test (12237) needs life 0; `dropTargets` (10096) needs a target.
+
+The runtime branches on move type H only in stand and crouch friction (`entity.gd`, a reached stop each), which
+physics N does not reach. It ports none of the blocks above: `action_run`'s comment lists the get-hit values as not ported, and
+`char_update`'s says hit offsets and targets do not arise; each does nothing without a hit, which no build can make
+before 1c (the build refuses HitDef).

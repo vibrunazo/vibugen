@@ -453,7 +453,7 @@ value = 0
 type = StateTypeSet
 trigger1 = time = 9
 statetype = A
-movetype = A
+movetype = H
 
 [State 2000, Turn, 3b]
 type = Turn
