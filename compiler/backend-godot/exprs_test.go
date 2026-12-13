@@ -969,15 +969,16 @@ func tail(s string, n int) string {
 
 // TestBranchScratch: vgslots's controllers hold scratch slots across splits (a product held across a mixed-tag
 // result, an operand held across a divisor check, two computed arms of different tags, a mixed result times a held
-// sum). The four-way runs their expressions; this test checks that every slot is free again at each controller's
-// end, which the generator panics on otherwise, and how many controllers take each form.
+// sum), two redirects of one kind with variable ids, and a variable read before the same expression assigns it. The
+// four-way runs their expressions; this test checks that every slot is free again at each controller's end, which the
+// generator panics on otherwise, and how many controllers take each form.
 func TestBranchScratch(t *testing.T) {
 	ch, _, err := compileChild(t, filepath.Join("testdata", "vgslots", "vgslots.def"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	out, err := Emit(ch, "vgslots", Options{})
-	if err != nil || out.Plain != 7 || out.Fallback != 1 {
+	if err != nil || out.Plain != 10 || out.Fallback != 1 {
 		t.Fatalf("plain %d, fallback %d, refusals %v, err %v", out.Plain, out.Fallback, out.Refusals, err)
 	}
 }

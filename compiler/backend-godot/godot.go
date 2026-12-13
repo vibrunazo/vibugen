@@ -333,6 +333,13 @@ func (s *stateEmitter) controller(f *fn, c *ir.Controller) (refused string) {
 	if err := checkBlock(c.Block, "the controller"); err != "" {
 		return at + " " + err
 	}
+	exprs := []*ir.Node{c.Trigger}
+	for _, p := range c.Params {
+		for _, v := range p.Values {
+			exprs = append(exprs, v.Expr)
+		}
+	}
+	f.assigned = assignedVars(exprs...)
 	try := func(fallback bool) ([]string, error) {
 		return f.attempt(at+" "+c.Type, func() error {
 			if !fallback { // the plain form's budget, spent at each split (fn.split)
@@ -750,6 +757,11 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 	}
 	for _, p := range st.Def {
 		f.pathsLeft = s.opts.MaxPaths // each parameter its own budget: its splits copy no later one
+		var vals []*ir.Node
+		for _, v := range p.Values {
+			vals = append(vals, v.Expr)
+		}
+		f.assigned = assignedVars(vals...)
 		switch p.Name {
 		case "hitcountpersist", "movehitpersist", "hitdefpersist":
 			call := map[string]string{"hitcountpersist": "clear_hit_count", "movehitpersist": "clear_move_hit",
@@ -878,9 +890,10 @@ func constantsFile(name string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint
 	return []byte(b.String()), nil
 }
 
-// changeState writes ChangeState or SelfState: value, ctrl, then anim, each evaluated in that order and kept apart
-// until the last, then StateRunner.change_state, into owner's states ("" for the state owner's), and the state's run
-// ends.
+// changeState writes ChangeState or SelfState: value, ctrl, then anim, each evaluated in that order, then
+// StateRunner.change_state, into owner's states ("" for the state owner's), and the state's run ends. Only a := in ctrl
+// or anim could change a value read before it, and a variable the controller assigns is read into a slot (fn.assigned),
+// so each value is as it was when evaluated.
 func (f *fn) changeState(c *ir.Controller, fallback bool, owner string) {
 	type part struct {
 		name string
@@ -920,10 +933,6 @@ func (f *fn) changeState(c *ir.Controller, fallback bool, owner string) {
 			code := fb + ".to_i()"
 			if fb == "" {
 				code = f.intOf(v).code
-				if v.konst == nil && i < len(parts)-1 { // read after the next is evaluated: a value of its own first
-					s := f.store(false, code, v)
-					v, code = s, s.code
-				}
 			}
 			got[parts[i].name] = code
 			held = append(held, v)

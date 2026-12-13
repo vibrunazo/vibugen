@@ -43,3 +43,20 @@ var(8) = 1
 type = VarSet
 trigger1 = 1
 fvar(9) = ifelse(var(2), fvar(2) * .5, var(5) * 3) * ((var(6) * 7) + (fvar(3) * .2))
+
+; two redirects of one kind whose ids are not constants, always 0 and 1: every scenario with two enemies has both
+; targets, of different values, and every one with one enemy has the second missing
+[State 8123, two variable-id enemynear redirects]
+type = VarSet
+trigger1 = 1
+var(10) = (enemynear(teamside - teamside), life) - (enemynear(teamside - teamside + 1), life)
+
+[State 8123, two variable-id enemy redirects]
+type = VarSet
+trigger1 = 1
+var(13) = (enemy(teamside - teamside), id) + 10 * (enemy(teamside - teamside + 1), id)
+
+[State 8123, a variable read, then assigned]
+type = VarSet
+trigger1 = 1
+var(14) = var(15) + (var(15) := 5)

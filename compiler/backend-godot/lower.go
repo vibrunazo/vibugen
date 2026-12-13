@@ -177,6 +177,8 @@ type fn struct {
 	used         map[bool][]bool // scratch slots in use, by kind
 	size         map[bool]int    // scratch slots the function declares, by kind
 	targets      map[string]bool // redirect targets the function declares
+	sites        int             // variable-id redirect sites numbered so far, each with a local of its own
+	assigned     map[string]bool // the variables the code being lowered assigns with :=, by assignedKey
 	pathsLeft    int             // the paths the attempt may still split into, the current one included; 0: no limit
 	splits       int             // the splits the code being written is inside
 	oldPow       bool            // the character's pow takes the old bit order
@@ -420,7 +422,14 @@ func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
 		k(undef())
 	case "Var", "FVar", "SysVar", "SysFVar":
 		f.lower(n.Kids[0], cx, func(ix val) {
-			k(varRead(n.Kind, cx.ent, constIndex(ix, n.Kind)))
+			i := constIndex(ix, n.Kind)
+			v := varRead(n.Kind, cx.ent, i)
+			// a variable the same code assigns with := is read into a slot at once: IKEMEN GO pushes its value here,
+			// and a read left as an expression would see the assignment written before the expression is
+			if cx.ent == "e" && f.assigned[assignedKey(n.Kind, i)] {
+				v = f.store(v.k == kFloat, v.code)
+			}
+			k(v)
 		})
 	case "Assign":
 		if cx.redirected {
@@ -919,13 +928,18 @@ func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 		return
 	}
 	f.lower(n.Kids[0], cx, func(id val) {
+		// a constant id has the local of its id; a variable id one of its own, since the body's value may still be an
+		// unwritten expression on that local when a later search of the same kind runs
 		base := map[string]string{"enemy": "enemy", "enemynear": "enemy_near"}[n.Name]
-		local, code := base+"_n", "0"
+		local, code := fmt.Sprintf("%s_n%d", base, f.sites), "0"
 		switch {
 		case id.konst != nil:
 			local, code = targetName(base, id.konst.ToI()), fmt.Sprint(id.konst.ToI())
 		case id.k != kUndef:
 			code = f.intOf(id).code
+		}
+		if id.konst == nil {
+			f.sites++
 		}
 		search := fmt.Sprintf("Redirect.enemy(%s, %s)", cx.ent, code)
 		if n.Name == "enemynear" {
@@ -997,4 +1011,30 @@ func max64(a, b int64) int64 {
 		return a
 	}
 	return b
+}
+
+// assignedKey names a variable for fn.assigned: its kind (Var, FVar, SysVar, SysFVar) and index.
+func assignedKey(kind string, i int64) string { return fmt.Sprintf("%s:%d", kind, i) }
+
+// assignedVars gives the variables the nodes assign with := at a constant index (the entity's own: := under a redirect
+// is refused).
+func assignedVars(ns ...*ir.Node) map[string]bool {
+	out := map[string]bool{}
+	var walk func(n *ir.Node)
+	walk = func(n *ir.Node) {
+		if n == nil {
+			return
+		}
+		if n.Kind == "Assign" && len(n.Kids) == 2 && n.Kids[0].Kind == "Int" {
+			out[assignedKey(n.Name, n.Kids[0].Int)] = true
+		}
+		for _, k := range n.Kids {
+			walk(k)
+		}
+		walk(n.Body)
+	}
+	for _, n := range ns {
+		walk(n)
+	}
+	return out
 }

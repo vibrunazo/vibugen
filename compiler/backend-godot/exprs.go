@@ -36,7 +36,7 @@ func ExprFuncs(nodes []*ir.Node, oldPow, fallback bool) (file []byte, forms []Ex
 					f.w.line("return [%s.vtype, %s.value]", v, v)
 					return nil
 				}
-				f.pathsLeft = defaultMaxPaths
+				f.pathsLeft, f.assigned = defaultMaxPaths, assignedVars(n)
 				f.lower(n, top, func(v val) {
 					x := f.fbWrap(v)
 					f.w.line("return [%s.vtype, %s.value]", x, x)

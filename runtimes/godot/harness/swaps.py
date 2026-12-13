@@ -332,7 +332,10 @@ def swaps():
     add('all three', RUNNER, 'rv: the size reset before the run of the state +1 changed to',
         ('\tif not e.pause_bool and e.changing_state:\n\t\tstate_change_2(e)\n\t\t_run_current(e)\n\te.reset_size()\n',
          '\te.reset_size()\n\tif not e.pause_bool and e.changing_state:\n\t\tstate_change_2(e)\n\t\t_run_current(e)\n'))
-    add(PF, GODOT_GO, "rv: ChangeState's value not kept apart", ('if v.konst == nil && i < len(parts)-1 {', 'if false {'))
+    add(PF, LOWER, 'rv: one local for every variable-id redirect of a kind',
+        ('local, code := fmt.Sprintf("%s_n%d", base, f.sites), "0"', 'local, code := base+"_n", "0"'))
+    add(PF, LOWER, 'rv: a variable read left as an expression across its :=',
+        ('if cx.ent == "e" && f.assigned[assignedKey(n.Kind, i)] {', 'if false && f.assigned[assignedKey(n.Kind, i)] {'))
     add(PF, GODOT_GO, 'rv: VelAdd and VelMul write y before x',
         ("f.eachParam(c, fallback, []string{\"x\", \"y\", \"z\"}, 'f', func(a, code string) {\n\t\t\tf.w.line(\"e.vel.%s",
          "f.eachParam(c, fallback, []string{\"y\", \"x\", \"z\"}, 'f', func(a, code string) {\n\t\t\tf.w.line(\"e.vel.%s"))
@@ -465,11 +468,12 @@ def main():
             next((l.strip() for l in lines if 'FAIL' in l), '')
         return v, first[:140]
 
-    checks = [('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$'),
-              ('blend', '^(TestBlendCases|TestPalfxCases)$'),
+    # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
+    checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
               ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms)$'),
               ('fourway', '^TestExprsFourWay$/none'),
-              ('golden', '^TestGoldenImage$/^gl_compatibility$')]
+              ('golden', '^TestGoldenImage$/^gl_compatibility$'),
+              ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]
 
     def caught_by(slot, binary):
         """The first check the binary fails, named with (timeout) for a hang; None when one could not run."""
