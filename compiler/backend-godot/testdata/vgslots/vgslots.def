@@ -1,0 +1,8 @@
+[Info]
+name = "vgslots"
+displayname = "vgslots"
+mugenversion = 1.0
+[Files]
+cmd = vgslots.cmd
+cns = vgslots.cns
+st = vgslots.cns

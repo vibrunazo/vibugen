@@ -1,0 +1,45 @@
+[Data]
+life = 1000
+
+[Statedef 8123]
+type = S
+
+[State 8123, wrapped dividend]
+type = VarSet
+trigger1 = ceil(20 * life / const(data.life)) = [2,8]
+var(3) = 0
+
+[State 8123, held product across a mixed result]
+type = VelSet
+trigger1 = 1
+y = ifelse(var(4) && !sysvar(2), const(velocity.jump.y) * 1.25, const(velocity.jump.y)) * ifelse(var(2), .5, 1)
+
+[State 8123, earlier operand held across the divisor check]
+type = VarSet
+trigger1 = 1
+fvar(4) = (fvar(1) * .35) * (9 - 7 * life / const(data.life))
+
+[State 8123, dynamic element check]
+type = VarSet
+trigger1 = 1
+var(5) = AnimElemTime(var(1) + 1)
+
+[State 8123, two computed arms with different tags]
+type = VarSet
+trigger1 = 1
+fvar(6) = ifelse(var(2), fvar(2) * .5, var(5) * 3)
+
+[State 8123, signed zero]
+type = VarSet
+trigger1 = 1
+fvar(7) = -0.0
+
+[State 8123, exceed the plain path budget]
+type = VarSet
+trigger1 = AnimElemTime(1) = 0 || AnimElemTime(2) = 0 || AnimElemTime(3) = 0 || AnimElemTime(4) = 0 || AnimElemTime(5) = 0 || AnimElemTime(6) = 0 || AnimElemTime(7) = 0 || AnimElemTime(8) = 0
+var(8) = 1
+
+[State 8123, a mixed result times a held sum]
+type = VarSet
+trigger1 = 1
+fvar(9) = ifelse(var(2), fvar(2) * .5, var(5) * 3) * ((var(6) * 7) + (fvar(3) * .2))

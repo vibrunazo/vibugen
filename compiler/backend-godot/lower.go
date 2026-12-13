@@ -277,7 +277,9 @@ func (f *fn) attempt(at string, body func() error) (lines []string, err error) {
 	return f.w.lines, nil
 }
 
-// split writes "if cond:" with t in its branch and e in the else branch, each from the same scratch state.
+// split writes "if cond:" with t in its branch and e in the else branch. Both arms start from the same scratch state,
+// and each runs the rest of the expression and its continuation: the slots are restored between the arms only, since
+// restoring them after the second would undo the releases its continuation made.
 func (f *fn) split(cond string, t, e func()) {
 	save := map[bool][]bool{true: append([]bool(nil), f.used[true]...), false: append([]bool(nil), f.used[false]...)}
 	branch := func(b func()) {
@@ -290,10 +292,10 @@ func (f *fn) split(cond string, t, e func()) {
 			f.w.line("pass")
 		}
 		f.w.ind--
-		f.used = map[bool][]bool{true: append([]bool(nil), save[true]...), false: append([]bool(nil), save[false]...)}
 	}
 	f.w.line("if %s:", cond)
 	branch(t)
+	f.used = save
 	f.w.line("else:")
 	branch(e)
 }
@@ -539,7 +541,6 @@ func (f *fn) shortCircuit(n *ir.Node, cx ctx, k func(val)) {
 		} else {
 			f.split(boolOf(c).code, goOn, stop)
 		}
-		f.release(c) // split gives back the slots as they were before it, c's still held
 	})
 }
 
@@ -863,7 +864,7 @@ func (f *fn) ifElse(c, a, b val, k func(val)) {
 	cond := boolOf(c)
 	if a.k != b.k {
 		f.release(c)
-		f.split(cond.code, func() { k(a) }, func() { k(b) })
+		f.split(cond.code, func() { f.release(b); k(a) }, func() { f.release(a); k(b) }) // each path, the arm it does not use
 		return
 	}
 	if a.k == kUndef {
