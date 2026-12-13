@@ -60,3 +60,35 @@ var(13) = (enemy(teamside - teamside), id) + 10 * (enemy(teamside - teamside + 1
 type = VarSet
 trigger1 = 1
 var(14) = var(15) + (var(15) := 5)
+
+; a := gives the value it stored, which a later := to the same variable must not change
+[State 8123, two assignments to one variable]
+type = VarSet
+trigger1 = 1
+var(34) = (var(35) := 3) + (var(35) := 4)
+
+[State 8123, count and reset in one expression]
+type = VarSet
+trigger1 = 1
+var(37) = (var(36) := var(36) + 1) > 3 && (var(36) := 0) = 0
+
+[State 8123, count and reset in one trigger]
+type = VarSet
+trigger1 = (var(38) := var(38) + 1) > 3 && (var(38) := 0) = 0
+var(39) = 1
+
+; a read of each kind of variable, then its assignment in the same expression
+[State 8123, an fvar read, then assigned]
+type = VarSet
+trigger1 = 1
+fvar(16) = fvar(17) + (fvar(17) := 2.5)
+
+[State 8123, a sysvar read, then assigned]
+type = VarSet
+trigger1 = 1
+sysvar(1) = sysvar(2) + (sysvar(2) := 6)
+
+[State 8123, a sysfvar read, then assigned]
+type = VarSet
+trigger1 = 1
+sysfvar(1) = sysfvar(2) + (sysfvar(2) := 1.5)

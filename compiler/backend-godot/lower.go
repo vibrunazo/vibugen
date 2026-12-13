@@ -23,6 +23,29 @@ import (
 //
 // The value model is ir-spec.md section 6. These forms equal IKEMEN GO's for finite values: a float that becomes
 // infinite or NaN is not followed here (the harness stops where one is stored).
+//
+// Held values and the statements written while they are held. A value is often code not yet written (a read such as
+// e.vars.get(1, 0), a slot's name, a redirect local's field) until the operator that uses it is written; IKEMEN GO's
+// stack holds the value it had when pushed. So a value whose code reads something a later statement of the same unit
+// (a controller, a Statedef parameter, a four-way expression) can write is stored when it is made. The writers inside
+// a unit, and each reader held as code, with what protects it:
+//
+//	reader held as code       := store (e.vars[i] = ...)        redirect search (local = ...)      slot store
+//	a variable read           stored at once when the unit       cannot happen: a search writes     cannot happen: a read
+//	                          assigns that variable (fn.assigned) no variable                       names no slot
+//	a := result               stored: the value itself, a        cannot happen                      cannot happen
+//	                          constant or a slot of its own
+//	                          (assign)
+//	a redirect local's field  cannot happen: := under a          own local: a constant id has its   cannot happen
+//	                          redirect is refused, and a read    id's local, a variable id one per
+//	                          of another entity's variable is    site (fn.sites); p2 and <ent>_p2
+//	                          not this entity's                  give the same entity each time
+//	a slot                    cannot happen: a store writes      cannot happen                      the used flags: a held
+//	                          no slot                                                               slot is not allocated
+//
+// For later: a redirect that can resolve to the entity itself (root, parent, playerid, helper) would make a read
+// through it a read of this entity's variables, and the test cx.ent == "e" in the variable read too narrow. Not
+// reachable today: the redirects ported are enemy, p2 and enemynear, which never give the entity itself.
 
 // kind is IKEMEN GO's value tag.
 type kind int
@@ -604,20 +627,33 @@ func varRead(kindName, ent string, i int64) val {
 	return val{k: kInt, code: fmt.Sprintf("%s.%s.get(%d, 0)", ent, m, i), lo: minI32, hi: maxI32}
 }
 
-// assign writes var(i) := v and gives what IKEMEN GO's varSet returns: the value stored.
+// assign writes var(i) := v and gives what IKEMEN GO's varSet returns, which OC_st_var leaves on the stack
+// (bytecode.go 2402-2405, char.go 8104-8112): the value stored itself, a constant as it stands and any other value from a
+// slot of its own, never a read of the variable, which a later := in the same unit could change.
 func (f *fn) assign(name string, i int64, v val) val {
 	m, ok := varMaps[name]
 	if !ok {
 		panic(refusal(":= on " + name))
 	}
+	var stored val
 	if name == "FVar" || name == "SysFVar" {
-		f.w.line("e.%s[%d] = %s", m, i, f.floatOf(v))
-		return val{k: kFloat, code: fmt.Sprintf("e.%s[%d]", m, i)}
+		if v.konst != nil {
+			stored = konst(cns.Float(v.konst.ToF()))
+		} else {
+			stored = f.store(true, f.floatOf(v), v)
+		}
+	} else {
+		iv := f.intOf(v)
+		if iv.konst != nil {
+			stored = iv
+		} else {
+			lo, hi := iv.lo, iv.hi
+			stored = f.store(false, iv.code, iv, v)
+			stored.lo, stored.hi = lo, hi
+		}
 	}
-	iv := f.intOf(v)
-	f.w.line("e.%s[%d] = %s", m, i, iv.code)
-	f.release(iv, v)
-	return val{k: kInt, code: fmt.Sprintf("e.%s[%d]", m, i), lo: iv.lo, hi: iv.hi}
+	f.w.line("e.%s[%d] = %s", m, i, stored.code)
+	return stored
 }
 
 // asInt0 reads an undefined operand as the int 0: every operator but !, the range checks and the functions does

@@ -334,6 +334,10 @@ def swaps():
          '\te.reset_size()\n\tif not e.pause_bool and e.changing_state:\n\t\tstate_change_2(e)\n\t\t_run_current(e)\n'))
     add(PF, LOWER, 'rv: one local for every variable-id redirect of a kind',
         ('local, code := fmt.Sprintf("%s_n%d", base, f.sites), "0"', 'local, code := base+"_n", "0"'))
+    add(PF, LOWER, 'rv: a := gives a read of its variable, not the value stored',
+        ('\tf.w.line("e.%s[%d] = %s", m, i, stored.code)\n\treturn stored', '\tf.w.line("e.%s[%d] = %s", m, i, stored.code)\n\tf.release(stored)\n\treturn varRead(name, "e", i)'))
+    add(PF, LOWER, 'rv: only a var read stored across its :=, not fvar, sysvar or sysfvar',
+        ('if cx.ent == "e" && f.assigned[assignedKey(n.Kind, i)] {', 'if cx.ent == "e" && n.Kind == "Var" && f.assigned[assignedKey(n.Kind, i)] {'))
     add(PF, LOWER, 'rv: a variable read left as an expression across its :=',
         ('if cx.ent == "e" && f.assigned[assignedKey(n.Kind, i)] {', 'if false && f.assigned[assignedKey(n.Kind, i)] {'))
     add(PF, GODOT_GO, 'rv: VelAdd and VelMul write y before x',

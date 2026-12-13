@@ -892,8 +892,9 @@ func constantsFile(name string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint
 
 // changeState writes ChangeState or SelfState: value, ctrl, then anim, each evaluated in that order, then
 // StateRunner.change_state, into owner's states ("" for the state owner's), and the state's run ends. Only a := in ctrl
-// or anim could change a value read before it, and a variable the controller assigns is read into a slot (fn.assigned),
-// so each value is as it was when evaluated.
+// or anim could change a value read before it: a variable the controller assigns is read into a slot (fn.assigned), and
+// a := gives its stored value itself (fn.assign), so each value is as it was when evaluated. When Random is ported, the
+// order of the draws matters too: value, ctrl, then anim, as here.
 func (f *fn) changeState(c *ir.Controller, fallback bool, owner string) {
 	type part struct {
 		name string
