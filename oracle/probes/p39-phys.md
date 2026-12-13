@@ -271,3 +271,46 @@ takes its turn first and its records of P1 (P2Dist x, P2BodyDist x and the like)
 differ from the slice before, P1's move type and P2's records and variable hash. The model now orders the turns by
 updateRunOrder (marked "after probe 39's second run") and equals the headless trace on all 20,108 values; probe 40's
 run is unchanged but for the pin, and the model equals it on all 24,366.
+
+## Step 3's follow-up: the rows the review asked for
+
+Written before the run, on 2026-12-13, after step 3's second part was reviewed. The review found swaps no row could
+fail, three plants of its own that passed, and a miscompile no row reached; it asked for one change to vgphys and one
+run of both engines, probes 39 and 40.
+
+**The rows, verbatim** (this page is committed before the fixture, which lands with the run: a fixture committed
+alone would fail the stored slices' comparison of every variable on every tick):
+
+- state -3, after the ID record: `[State -3, enemynear by a split]` VarSet, `trigger1 = var(0) = 1`, `v = 48`,
+  `value = enemynear(ifelse(var(0), 0, 1.0)), id`; and `[State -3, a split, then a stored value]` VarSet,
+  `trigger1 = var(0) = 1 && (p2dist x > 0 || var(0))`, `fv = 33`, `value = fvar(32) * 3 + .5`;
+- state 2000's VelAdd at time 0 gains `y = vel x`; a PowerSet `value = 300` at time 12, after the Turn; the VelSet at
+  24 gives `y = -1`; at time 30 a VelSet `y = 0` and a PosSet `y = 0`;
+- state 2001's ChangeState at time 10 goes to 2002 (`ctrl = 1` as before);
+- `[Statedef 2002]`: type S, move type I, physics S, anim 0, `facep2 = 1`; `[State 2002, a stored x, a split y]`
+  VelSet at time 0, `x = fvar(31) * 2 + .25`, `y = ifelse(p2dist x > 0, 0, 0)`; `[State 2002, standing again]`
+  ChangeState at time 5, `value = var(51)`, `ctrl = ifelse(p2dist x > 0, 1, 1) + 0 * (var(51) := 12)`.
+
+The run records var(48) and fvar(33) too (`-vgvars ...,46,48,f33`).
+
+**What each row is for.** var(48): the id of an enemynear redirect whose id splits, which each path must search with
+its own id (the miscompile searched with the last path's, 1, which gives no enemy). fvar(33): a trigger that splits
+before a controller whose value is stored. VelAdd's y: VelAdd and VelMul write x before y, so y reads Vel x after x
+is added. The PowerSet before the PowerAdd: a PowerAdd written as a set would give 500 instead of 800. The y
+velocity under PosFreeze: PosFreeze holds y. State 2002's facep2: P2 is already in front (state 2001's facep2 turned
+P1), so there is no turn. Its VelSet: x is stored while y's lowering splits. Its ChangeState: value is read first, as
+changeState.Run reads the parameters in order, before ctrl assigns var(51); ctrl splits on a P2Dist comparison while
+the value is held.
+
+**Expected**, from the model (`p39-model.py`, with these rows; read in IKEMEN GO's source as cited above and in the
+model):
+
+- var(48) is the other player's id, 57 for P1 and 56 for P2, on every tick from 141; fvar(33) is 0.5.
+- State 2000 (entered on 360): x velocity 1 and y velocity 1 after the VelAdd, so y grows by 1 a tick; the PowerSet
+  gives power 300 on 372 and the PowerAdd 800 on 375, the PowerSet 1200 on 378, state 2001's poweradd 1300.
+  On 384 the VelSet gives y velocity -1 after the PosSet's 0: y -1, -2 on 385, -3 on 386, held at -3 on 387 to 389
+  under PosFreeze; on 390 y velocity 0 and y 0.
+- State 2001 on 393, facing P2 (facep2: a turn to -1); on 403 the change into 2002, with no turn (P2 in front):
+  facing stays -1; x moves by 0.25 on 403 and the x velocity is 0 after stand friction; on 408 the change to state 0
+  with control, and var(51) is 12 after it.
+- Probe 40 never enters state 2000: its only changes are the two records.

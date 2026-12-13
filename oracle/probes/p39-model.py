@@ -40,7 +40,8 @@ ACTIONS = {0: [-1], 5: [1], 6: [1], 10: [2], 11: [-1], 12: [2], 20: [-1], 40: [3
 # vgphys's states: type, physics, anim, ctrl (None: no change) as their Statedefs write them
 STATES = {0: ('S', 'S', 0, 1), 10: ('C', 'C', 10, 0), 11: ('C', 'C', 11, 1), 12: ('S', 'S', 12, 0),
           20: ('S', 'S', 20, 1), 30: ('S', 'S', 0, 1), 40: ('S', 'S', 40, 0), 45: ('A', 'A', 41, 0), 50: ('A', 'A', 41, 1),
-          52: ('S', 'S', 47, 0), 1000: ('S', 'N', 0, None), 2000: ('S', 'N', 0, None), 2001: ('S', 'S', 0, None)}
+          52: ('S', 'S', 47, 0), 1000: ('S', 'N', 0, None), 2000: ('S', 'N', 0, None), 2001: ('S', 'S', 0, None),
+          2002: ('S', 'S', 0, None)}
 POWER_MAX = 3000
 # the size boxes ([Size]: ground.back 15, ground.front 16, air.back 12, air.front 12, height 60): back, top, front,
 # bottom, by state type; actionRun sets the widths and heights from them after the states
@@ -107,6 +108,7 @@ class Player:
         self.rec = {}  # state -3's records (vgphys's var and fvar)
         self.mode = 0  # var(46): 1 once a is pressed (probe 40)
         self.been30 = False  # var(47): 1 once in state 30
+        self.var51 = 0  # var(51), which state 2002's ChangeState reads and then assigns
         self.pressed = set()  # the buttons pressed this tick: command "a", "x", "y" (one button, time 1)
         self.world = None
 
@@ -133,6 +135,9 @@ class Player:
             self.change_anim(anim)
         if ctrl is not None:
             self.ctrl = ctrl
+        if no == 2002 and should_face_p2(self, world):  # facep2 = 1 (step 3's follow-up)
+            self.facing = -self.facing
+            self.vx = f32(-self.vx)
         if no == 2001:  # poweradd = 100, facep2 = 1
             self.power = min(max(self.power + 100, 0), POWER_MAX)
             if should_face_p2(self, world):
@@ -215,6 +220,7 @@ def run_state(p, world):
             if t == 0:
                 p.x = f32(p.x + f32(f32(10) * p.facing))  # PosAdd: addX, along the facing
                 p.vx = f32(p.vx + 1)  # VelAdd
+                p.vy = f32(p.vy + p.vx)  # its y, Vel x after x is added (step 3's follow-up)
             if t == 3:
                 p.vx = f32(p.vx * f32(0.5))  # VelMul
             if t == 6:
@@ -226,6 +232,8 @@ def run_state(p, world):
             if t == 12:
                 p.facing = -p.facing  # Turn: setFacing, which flips vel x too
                 p.vx = f32(-p.vx)
+            if t == 12:
+                p.power = min(max(300, 0), POWER_MAX)  # PowerSet, after the Turn (step 3's follow-up)
             if t == 15:
                 p.power = min(max(p.power + 500, 0), POWER_MAX)  # PowerAdd
             if t == 18:
@@ -233,16 +241,26 @@ def run_state(p, world):
             if t == 21:
                 p.vy = f32(p.vy + YACCEL)  # Gravity
             if t == 24:
-                p.vy, p.y = f32(0), f32(0)  # VelSet, PosSet
+                p.vy, p.y = f32(-1), f32(0)  # VelSet y -1 (step 3's follow-up), PosSet
             if 27 <= t <= 29:
                 p.posfreeze = True  # PosFreeze
+            if t == 30:
+                p.vy, p.y = f32(0), f32(0)  # VelSet, PosSet (step 3's follow-up)
             if t == 33:
                 p.change_state(2001, ctrl=1)  # SelfState, ctrl 1
             else:
                 return
         elif s == 2001:
             if t == 10:
-                p.change_state(0, ctrl=1)
+                p.change_state(2002, ctrl=1)
+            else:
+                return
+        elif s == 2002:  # step 3's follow-up
+            if t == 0:
+                p.vx, p.vy = f32(f32(0 * 2) + f32(0.25)), f32(0)  # VelSet: fvar(31) is 0
+            if t == 5:
+                p.var51, value = 12, p.var51  # value is read before ctrl assigns var(51)
+                p.change_state(value, ctrl=1)
             else:
                 return
         else:  # 11, 50: nothing of their own
@@ -316,6 +334,8 @@ class World:
         r['40'], r['41'], r['42'], r['43'] = int(e.stype == 'S'), int(e.mtype == 'I'), seen, seen
         r['44'], r['45'] = int(p.buf.f > 0), int(p.buf.b > 0)  # command = "holdfwd", "holdback" (/$F, /$B)
         r['46'] = p.mode
+        r['48'] = e.id  # enemynear(ifelse(var(0), 0, 1.0)), id: var(0) is 1, so enemynear(0), the one enemy
+        r['f33'] = f32(0.5)  # fvar(32) * 3 + .5, fvar(32) unset
 
     def tick(self, n):
         ps = self.players
@@ -463,8 +483,8 @@ def check(trace):
         for k, w in values.items():
             if k == 'power':
                 continue  # the E line's power is compared through var(36), Power, which records it
-            if k == 'rec:46' and k not in g:
-                continue  # probe 39's run does not record var(46), probe 40's does
+            if k in ('rec:46', 'rec:48', 'rec:f33') and k not in g:
+                continue  # a run made before these were recorded
             compared += 1
             if g.get(k) != w:
                 differ += 1
