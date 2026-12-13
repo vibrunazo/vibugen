@@ -1,0 +1,12 @@
+# Probe 41 (p41-common.md): Bola walks, stands, crouches, stands up, jumps and lands, runs and stops, hops back and
+# lands, from frame 420; P2 presses nothing. Run twice: with IKEMEN GO's own common states and with vibugen's.
+seed 12345
+pmtime 0
+frames 760
+420-439 p1 R   # walk forward (Bola's state 20), then standing (the common 0) once let go
+470-485 p1 D   # crouch (the common 10 and 11), then standing up (the common 12, then 0)
+520 p1 U       # a jump (Bola's 40 and 50), then the landing (the common 52)
+600 p1 R       # forward twice within Bola's 10 ticks: its run (Bola's 100)
+604-630 p1 R   # held: running, until let go (then the common 0)
+680 p1 L       # back twice: the hop back (Bola's 105)
+684-686 p1 L   # then its landing (the common 106)

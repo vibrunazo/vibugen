@@ -1,0 +1,411 @@
+; vibugen's own common states: the states every character shares unless it writes its own. Written for vibugen
+; (MIT No Attribution), from the behaviour of IKEMEN GO v1.0.0's common states as its ZSS rewrite describes them
+; (data/common1.cns.zss), so that a character behaves as it does under IKEMEN GO's own; a character that names
+; Elecbyte's common1.cns gets this file instead. Milestone 1b step 4: movement (stand, crouch, walk, jump, land, run,
+; hop back) and the round's start (5900, 190, 191). Guard, get-hit and the round's end come later.
+;
+; Written for a character of localcoord 320: the thresholds below are IKEMEN GO's defaults in that scale (a MUGEN
+; character sets none of them), and the jump's change of animation is IKEMEN GO's const240p(-2), -2 at 320.
+
+;---------------------------------------------------------------------------------------------------------------------
+; Standing. The turning animation (5) runs out before the standing one comes back; the y velocity goes on the first
+; tick; the x velocity stops on the fifth tick, or once it is under the stand friction threshold (2, IKEMEN GO's
+; default); a player with no life left falls into the KO state.
+[Statedef 0]
+type = S
+physics = S
+sprpriority = 0
+
+[State 0, back to the standing animation]
+type = ChangeAnim
+trigger1 = cond(anim = 5, animtime = 0, anim != 0)
+value = 0
+
+[State 0, no y velocity]
+type = VelSet
+trigger1 = time = 0
+y = 0
+
+[State 0, standing still]
+type = VelSet
+trigger1 = time = 4 || abs(vel x) < 2
+x = 0
+
+[State 0, out of life]
+type = ChangeState
+trigger1 = !alive
+value = 5050
+ctrl = 0
+
+;---------------------------------------------------------------------------------------------------------------------
+; Going down to a crouch: a quarter of the x velocity goes at once; under the crouch friction threshold (0, IKEMEN
+; GO's default: never) it stops; at the animation's end, crouching.
+[Statedef 10]
+type = C
+physics = C
+anim = 10
+
+[State 10, slower]
+type = VelMul
+trigger1 = time = 0
+x = .75
+
+[State 10, still]
+type = VelSet
+trigger1 = abs(vel x) < 0
+x = 0
+
+[State 10, crouched]
+type = ChangeState
+trigger1 = animtime = 0
+value = 11
+
+;---------------------------------------------------------------------------------------------------------------------
+; Crouching: after the crouching turn (6) the crouching animation comes back.
+[Statedef 11]
+type = C
+physics = C
+anim = 11
+sprpriority = 0
+
+[State 11, back to the crouching animation]
+type = ChangeAnim
+trigger1 = anim = 6 && animtime = 0
+value = 11
+
+[State 11, still]
+type = VelSet
+trigger1 = abs(vel x) < 0
+x = 0
+
+;---------------------------------------------------------------------------------------------------------------------
+; Standing up from a crouch, then standing.
+[Statedef 12]
+type = S
+physics = S
+anim = 12
+
+[State 12, up]
+type = ChangeState
+trigger1 = animtime = 0
+value = 0
+
+;---------------------------------------------------------------------------------------------------------------------
+; Walking: back takes precedence over forward; the forward walk's animation is 20, the backward one's 21, each once a
+; turning animation has run out.
+[Statedef 20]
+type = S
+physics = S
+sprpriority = 0
+
+[State 20, walking back]
+type = VelSet
+trigger1 = command = "holdback"
+x = const(velocity.walk.back.x)
+
+[State 20, walking forward]
+type = VelSet
+trigger1 = command != "holdback" && command = "holdfwd"
+x = const(velocity.walk.fwd.x)
+
+[State 20, the forward animation]
+type = ChangeAnim
+trigger1 = vel x > 0 && cond(anim = 5, animtime = 0, anim != 20)
+value = 20
+
+[State 20, the backward animation]
+type = ChangeAnim
+trigger1 = vel x < 0 && cond(anim = 5, animtime = 0, anim != 21)
+value = 21
+
+;---------------------------------------------------------------------------------------------------------------------
+; The jump's start: the direction is the last one held during the crouch (sysvar(1): -1 back, 0 up, 1 forward); at
+; the animation's end the jump's velocity, the running jump's from a run, and into the air with control.
+[Statedef 40]
+type = S
+physics = S
+anim = 40
+ctrl = 0
+sprpriority = 1
+facep2 = 1
+
+[State 40, no direction yet]
+type = VarSet
+trigger1 = time = 0
+sysvar(1) = 0
+
+[State 40, back]
+type = VarSet
+trigger1 = command = "holdback"
+sysvar(1) = -1
+
+[State 40, forward]
+type = VarSet
+trigger1 = command != "holdback" && command = "holdfwd"
+sysvar(1) = 1
+
+[State 40, off]
+type = VelSet
+trigger1 = animtime = 0
+x = cond(sysvar(1) = 0, const(velocity.jump.neu.x), cond(sysvar(1) = 1, ifelse(prevstateno = 100, const(velocity.runjump.fwd.x), const(velocity.jump.fwd.x)), const(velocity.jump.back.x)))
+y = const(velocity.jump.y)
+
+[State 40, in the air]
+type = ChangeState
+trigger1 = animtime = 0
+value = 50
+ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; The air jump's start: its own animation (44) if the character has one, else the jump's (41); on its third tick the
+; air jump's velocity, in the direction held, and back into the air with control.
+[Statedef 45]
+type = A
+physics = N
+ctrl = 0
+velset = 0, 0
+
+[State 45, its animation]
+type = ChangeAnim
+trigger1 = 1
+value = ifelse(selfanimexist(44), 44, 41)
+
+[State 45, no direction yet]
+type = VarSet
+trigger1 = time = 0
+sysvar(1) = 0
+
+[State 45, back]
+type = VarSet
+trigger1 = command = "holdback"
+sysvar(1) = -1
+
+[State 45, forward]
+type = VarSet
+trigger1 = command != "holdback" && command = "holdfwd"
+sysvar(1) = 1
+
+[State 45, up again]
+type = VelSet
+trigger1 = time = 2
+x = cond(sysvar(1) = 0, const(velocity.airjump.neu.x), cond(sysvar(1) = 1, const(velocity.airjump.fwd.x), const(velocity.airjump.back.x)))
+y = const(velocity.airjump.y)
+
+[State 45, in the air]
+type = ChangeState
+trigger1 = time = 2
+value = 50
+ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; In the air: the animation by the x velocity (41 straight up, 42 forward, 43 back); once falling past -2, the
+; falling animation three numbers on, if the character has it, once.
+[Statedef 50]
+type = A
+physics = A
+
+[State 50, the direction forgotten]
+type = VarSet
+trigger1 = time = 0
+sysvar(1) = 0
+
+[State 50, its animation]
+type = ChangeAnim
+trigger1 = time = 0
+value = cond(vel x = 0, 41, ifelse(vel x > 0, 42, 43))
+
+[State 50, falling]
+type = ChangeAnim
+trigger1 = vel y > -2 && selfanimexist(anim + 3) && anim = [41, 43]
+value = anim + 3
+persistent = 0
+
+;---------------------------------------------------------------------------------------------------------------------
+; Falling, kept for characters that change into it: nothing of its own.
+[Statedef 51]
+type = A
+physics = A
+
+[State 51, nothing]
+type = Null
+trigger1 = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; Landing: on the ground at once; control back on the fourth tick; the x velocity stops under the stand friction
+; threshold; at the animation's end, standing with control.
+[Statedef 52]
+type = S
+physics = S
+ctrl = 0
+anim = 47
+
+[State 52, no y velocity]
+type = VelSet
+trigger1 = time = 0
+y = 0
+
+[State 52, on the ground]
+type = PosSet
+trigger1 = time = 0
+y = 0
+
+[State 52, control]
+type = CtrlSet
+trigger1 = time = 3
+value = 1
+
+[State 52, still]
+type = VelSet
+trigger1 = abs(vel x) < 2
+x = 0
+
+[State 52, standing]
+type = ChangeState
+trigger1 = animtime = 0
+value = 0
+ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; Running forward while forward is held: the run's velocity every tick, no walking and no automatic turn.
+[Statedef 100]
+type = S
+physics = S
+anim = 100
+sprpriority = 1
+
+[State 100, running]
+type = VelSet
+trigger1 = 1
+x = const(velocity.run.fwd.x)
+
+[State 100, no walk, no turn]
+type = AssertSpecial
+trigger1 = 1
+flag = nowalk
+flag2 = noautoturn
+
+[State 100, stopped]
+type = ChangeState
+trigger1 = command != "holdfwd"
+value = 0
+
+;---------------------------------------------------------------------------------------------------------------------
+; Hopping back: the hop's velocity at once, control on the third tick, and the landing once falling at the ground.
+[Statedef 105]
+type = A
+physics = A
+ctrl = 0
+anim = 105
+sprpriority = 1
+
+[State 105, off]
+type = VelSet
+trigger1 = time = 0
+x = const(velocity.run.back.x)
+y = const(velocity.run.back.y)
+
+[State 105, control]
+type = CtrlSet
+trigger1 = time = 2
+value = 1
+
+[State 105, down]
+type = ChangeState
+trigger1 = vel y > 0 && pos y >= 0
+value = 106
+
+;---------------------------------------------------------------------------------------------------------------------
+; The hop's landing: the x velocity stops under the stand friction threshold; on the ground at once; dust on the
+; third tick; standing with control on the eighth.
+[Statedef 106]
+type = S
+physics = S
+ctrl = 0
+anim = 47
+
+[State 106, still]
+type = VelSet
+trigger1 = abs(vel x) < 2
+x = 0
+
+[State 106, no y velocity]
+type = VelSet
+trigger1 = time = 0
+y = 0
+
+[State 106, on the ground]
+type = PosSet
+trigger1 = time = 0
+y = 0
+
+[State 106, dust]
+type = MakeDust
+trigger1 = time = 2
+pos = 0, 0
+spacing = 1
+
+[State 106, standing]
+type = ChangeState
+trigger1 = time = 7
+value = 0
+ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; The intro's start: its animation if the character has one, then the intro itself.
+[Statedef 190]
+type = S
+ctrl = 0
+velset = 0, 0
+
+[State 190, its animation]
+type = ChangeAnim
+trigger1 = selfanimexist(190)
+value = 190
+
+[State 190, the intro]
+type = ChangeState
+trigger1 = time = 0
+value = 191
+
+;---------------------------------------------------------------------------------------------------------------------
+; The intro: none of its own (a character gives itself one by writing this state), so standing at once.
+[Statedef 191]
+type = S
+ctrl = 0
+
+[State 191, standing]
+type = ChangeState
+trigger1 = time = 0
+value = 0
+
+;---------------------------------------------------------------------------------------------------------------------
+; The round's start: the variables cleared in the match's first round, the palette mapped, the intro in round 1,
+; otherwise standing.
+[Statedef 5900]
+type = S
+
+[State 5900, ints cleared]
+type = VarRangeSet
+trigger1 = roundsexisted = 0
+value = 0
+
+[State 5900, floats cleared]
+type = VarRangeSet
+trigger1 = roundsexisted = 0
+fvalue = 0
+
+[State 5900, the palette]
+type = RemapPal
+trigger1 = 1
+source = 1, 1
+dest = 1, palno
+
+[State 5900, the intro]
+type = ChangeState
+trigger1 = roundno = 1
+value = 190
+
+[State 5900, standing]
+type = ChangeState
+trigger1 = 1
+value = 0
