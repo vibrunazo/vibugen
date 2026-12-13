@@ -12,6 +12,10 @@ const StateDef = preload("res://vibugen_runtime/controllers/state_def.gd")
 const Exp = preload("res://vibugen_runtime/vm/exp.gd")
 const Op = preload("res://vibugen_runtime/vm/opcodes.gd")
 
+# AssertSpecialFlag's values of the two flags ported (char.go 49-109, an iota from 1)
+const ASF_NOAUTOTURN := 4
+const ASF_NOWALK := 256
+
 
 # A packed parameter list, as StateControllerBase.run walks it (bytecode.go 4818-4839): id, count, then each value's
 # 32-bit length and bytes. Read once, into [[id, [bytes, ...]], ...].
@@ -97,6 +101,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 						crun.pos_freeze = true
 		"stateTypeSet":
 			return _state_type_set(ctrl["params"], c)
+		"assertSpecial":
+			return _assert_special(ctrl["params"], c)
 		_:
 			Unported.reached("the controller %s" % ctrl["type"])
 	return false
@@ -257,6 +263,30 @@ static func _state_type_set(params: Array, c: Entity) -> bool:
 	return false
 
 
+# assertSpecial.Run (bytecode.go 5035-5078): each flag set on the entity, or cleared when enabled is false. Not ported:
+# the other flags, the global ones (flag_g) and noko.
+static func _assert_special(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.assertSpecial_redirectid, "AssertSpecial")
+	if crun == null:
+		return false
+	var enable := true
+	for p in params:
+		match p[0]:
+			Op.assertSpecial_enabled:
+				enable = Exp.eval_b(p[1][0], c)
+			Op.assertSpecial_flag: # evalI64 of a constant: the two ported fit an int32 (appendValue writes them so)
+				match Exp.eval_i(p[1][0], c):
+					ASF_NOWALK:
+						crun.no_walk = enable
+					ASF_NOAUTOTURN:
+						crun.no_auto_turn = enable
+					var other:
+						Unported.reached("AssertSpecial's flag %d" % other)
+			_:
+				Unported.reached("AssertSpecial's parameter %d" % p[0])
+	return false
+
+
 static func _flag(names: Dictionary, v: int, what: String) -> String:
 	if not names.has(v):
 		Unported.reached("%s %d" % [what, v])
@@ -326,5 +356,7 @@ static func enter(e: Entity, params: Array, old_pow: bool) -> void:
 					e.set_facing(-e.facing)
 			Op.stateDef_poweradd:
 				e.power_add(Exp.eval_i(p[1][0], e))
+			Op.stateDef_sprpriority: # and layerNo 0: there are no layers yet
+				e.spr_priority = Exp.eval_i(p[1][0], e)
 			_:
 				Unported.reached("the Statedef parameter %d" % p[0])

@@ -73,7 +73,7 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 		opts.MaxPaths = defaultMaxPaths
 	}
 	out := &Output{Files: map[string][]byte{}}
-	oldPow := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0 && ch.MugenVersion[0] != 1
+	facts := factsOf(ch)
 	type entry struct {
 		no            int32
 		file, fn      string
@@ -97,7 +97,7 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 			srcOf[gd] = src
 			order = append(order, gd)
 		}
-		e := &stateEmitter{opts: &opts, out: out, src: src, oldPow: oldPow}
+		e := &stateEmitter{opts: &opts, out: out, src: src, ch: facts}
 		text, err := e.state(st)
 		if err != nil {
 			out.Refusals = append(out.Refusals, strings.Split(err.Error(), "\n")...)
@@ -213,7 +213,7 @@ type stateEmitter struct {
 	opts      *Options
 	out       *Output
 	src       string
-	oldPow    bool
+	ch        charFacts
 	ignoresHP bool // the state's block runs in a hit pause: each controller's block tests it for itself
 }
 
@@ -232,7 +232,7 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 		}
 		b.WriteString(text)
 	}
-	f := newFn(s.oldPow)
+	f := newFn(s.ch)
 	s.ignoresHP = st.Block.IgnoreHitPause >= -1
 	// the persistence counters the state's blocks use: none in a negative state, whose controllers IKEMEN GO's compiler
 	// (the frontend's cut) stores with persistence 1, as it reads persistent only in a state numbered 0 or more
@@ -490,7 +490,11 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
-	"SelfState":    {"value": true, "ctrl": true, "anim": true}}
+	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true}}
+
+// assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets (ASF_nowalk and
+// ASF_noautoturn, which the hard-coded walk and the automatic turn read); any other flag is refused.
+var assertFlags = map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn"}
 
 // eachParam evaluates the controller's parameters of names, those it has, in that order (IKEMEN GO's compiled order,
 // in which its Run reads them), each as a float ('f'), an int ('i') or a bool ('b'), and has write put the effect of
@@ -536,6 +540,15 @@ func actionRefusal(c *ir.Controller) string {
 	for _, p := range c.Params {
 		if !ok[p.Name] {
 			return c.Type + "'s parameter " + p.Name + ", not ported yet"
+		}
+		if c.Type == "AssertSpecial" {
+			fl := p.Values[0].Expr
+			if fl == nil || fl.Kind != "Flags" || len(fl.Flags) != 1 {
+				return "AssertSpecial's flag not one named flag"
+			}
+			if assertFlags[fl.Flags[0]] == "" {
+				return "AssertSpecial's flag " + fl.Flags[0] + ", not ported yet"
+			}
 		}
 	}
 	return ""
@@ -636,6 +649,11 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		// powerAdd.Run and powerSet.Run (bytecode.go 10139-10152, 10162-10175): Char.powerAdd, Char.powerSet
 		call := map[string]string{"PowerAdd": "power_add", "PowerSet": "power_set"}[c.Type]
 		f.eachParam(c, fallback, []string{"value"}, 'i', func(_, code string) { f.w.line("e.%s(%s)", call, code) })
+	case "AssertSpecial":
+		// assertSpecial.Run (bytecode.go 5035-5078): each flag set, enabled being true (the parameter is refused)
+		for _, p := range c.Params {
+			f.w.line("e.%s = true", assertFlags[p.Values[0].Expr.Flags[0]])
+		}
 	case "PosFreeze":
 		// posFreeze.Run (bytecode.go 10271-10286): the flag, when the value is true
 		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {
@@ -727,7 +745,7 @@ func animExpr(p *ir.Param, what string) *ir.Node {
 // enter writes a state's entry: its Statedef's parameters, in the order IKEMEN GO's stateDef.Run applies them. The
 // state type, move type and physics are in the registry.
 func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
-	f := newFn(s.oldPow)
+	f := newFn(s.ch)
 	defer func() {
 		if r := recover(); r != nil {
 			if r == errFallback { // an entry has no fallback form
@@ -811,6 +829,12 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 					f.w.line("if %s and e.should_face_p2():", in(boolOf(x), pAnd, false))
 					f.w.line("\te.set_facing(-e.facing)")
 				}
+				f.release(x)
+			})
+		case "sprpriority":
+			// stateDef.Run (bytecode.go 4911-4913): the drawing order, and layerNo 0 (there are no layers yet)
+			f.lower(p.Values[0].Expr, top, func(x val) {
+				f.w.line("e.spr_priority = %s", f.intOf(x).code)
 				f.release(x)
 			})
 		case "poweradd":

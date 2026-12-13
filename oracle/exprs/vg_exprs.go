@@ -55,8 +55,9 @@ type vgXPlayer struct {
 	DataLife   int32            `json:"data_life"`
 	DefenceMul uint32           `json:"defence_mul"` // data.fall.defence_mul as IKEMEN GO holds it
 	Time       int32            `json:"time"`        // the time in the current state, ss.time
-	// the velocity constants, each under its const() name, as the bits of the gi().velocity field it reads
-	Velocity map[string]uint32 `json:"velocity"`
+	// the scaled constants (velocities, friction thresholds), each under its const() name, as the bits of the
+	// gi() field it reads
+	Scaled map[string]uint32 `json:"scaled"`
 	// step 3's second part: position, y velocity, control, the previous state, power, facing, state and move type,
 	// [Size]'s ground.back, ground.front, height, air.back, air.front (bits) and xscale (bits)
 	PosX      uint32    `json:"pos_x"`
@@ -177,9 +178,12 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		}
 		gi := &sys.cgi[p.Slot]
 		gi.mugenver, gi.ikemenver = ch.MugenVersion, ch.IkemenVersion
+		// its own character's localcoord, which constp reads through the state owner, itself (ss.sb.playerNo)
+		gi.localcoord = [2]int32{p.LocalCoord, p.LocalCoord * 3 / 4}
+		c.ss.sb.playerNo = p.Slot
 		gi.data.life = p.DataLife
 		gi.data.fall.defence_mul = math.Float32frombits(p.DefenceMul)
-		for name, bits := range p.Velocity {
+		for name, bits := range p.Scaled {
 			v := math.Float32frombits(bits)
 			switch name {
 			case "velocity.walk.fwd.x":
@@ -202,8 +206,20 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 				gi.velocity.jump.back = v
 			case "velocity.jump.y":
 				gi.velocity.jump.neu[1] = v
+			case "velocity.airjump.neu.x":
+				gi.velocity.airjump.neu[0] = v
+			case "velocity.airjump.fwd.x":
+				gi.velocity.airjump.fwd = v
+			case "velocity.airjump.back.x":
+				gi.velocity.airjump.back = v
+			case "velocity.airjump.y":
+				gi.velocity.airjump.neu[1] = v
+			case "movement.stand.friction.threshold":
+				gi.movement.stand.friction_threshold = v
+			case "movement.crouch.friction.threshold":
+				gi.movement.crouch.friction_threshold = v
 			default:
-				panic("vg_exprs: no velocity " + name)
+				panic("vg_exprs: no scaled constant " + name)
 			}
 		}
 		c.pos[0], c.pos[1], c.vel[1] = math.Float32frombits(p.PosX), math.Float32frombits(p.PosY), math.Float32frombits(p.VelY)

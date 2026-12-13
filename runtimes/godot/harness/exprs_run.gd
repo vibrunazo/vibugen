@@ -124,8 +124,8 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 			e.sysfvars[int(k)] = _f32(int(p["sysfvars"][k]))
 		e.constants = {"data.life": int(p["data_life"]),
 			"data.fall.defence_mul": Support.f32(1.0 / _f32(int(p["defence_mul"])))}
-		for k in p["velocity"]:
-			e.constants[k] = _f32(int(p["velocity"][k]))
+		for k in p["scaled"]:
+			e.constants[k] = _f32(int(p["scaled"][k]))
 		# step 3's second part: position, y velocity, control, the previous state, power, facing, the types, [Size],
 		# and the widths and heights actionRun's reset gives them
 		e.pos = Vector3(_f32(int(p["pos_x"])), _f32(int(p["pos_y"])), 0.0)

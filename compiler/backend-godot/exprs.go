@@ -25,10 +25,10 @@ const (
 
 // ExprFuncs writes the functions, in the plain form where it can (or every one in the fallback form, with fallback),
 // and says which form each took, with the refusal where there was one.
-func ExprFuncs(nodes []*ir.Node, oldPow, fallback bool) (file []byte, forms []ExprForm, why []string, err error) {
+func ExprFuncs(nodes []*ir.Node, ch charFacts, fallback bool) (file []byte, forms []ExprForm, why []string, err error) {
 	var body strings.Builder
 	for i, n := range nodes {
-		f := newFn(oldPow)
+		f := newFn(ch)
 		write := func(fb bool) ([]string, error) {
 			return f.attempt(fmt.Sprintf("expression %d", i), func() error {
 				if fb {

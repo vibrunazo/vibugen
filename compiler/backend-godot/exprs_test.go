@@ -41,7 +41,7 @@ func exprDefs(t *testing.T) []string {
 	}
 	sort.Strings(defs)
 	return append(defs, filepath.Join("..", "..", "chars", "bola-v1.1", "bola.def"),
-		filepath.Join("testdata", "vgslots", "vgslots.def"))
+		filepath.Join("testdata", "vgslots", "vgslots.def"), filepath.Join("testdata", "vgslots", "vgslots640.def"))
 }
 
 // exprsChild compiles one character in a process of its own (IKEMEN GO's compiler keeps global state) and writes its
@@ -316,7 +316,7 @@ type xPlayer struct {
 	DataLife   int32             `json:"data_life"`
 	DefenceMul uint32            `json:"defence_mul"`
 	Time       int32             `json:"time"`
-	Velocity   map[string]uint32 `json:"velocity"` // the velocity constants the backend ports (velocityConsts)
+	Scaled     map[string]uint32 `json:"scaled"` // the scaled constants the backend ports (velocityConsts, movementConsts)
 	// step 3's second part: position, y velocity, control, the previous state, power, facing, state and move type,
 	// [Size]'s ground.back, ground.front, height, air.back, air.front (bits) and xscale (bits)
 	PosX      uint32    `json:"pos_x"`
@@ -345,13 +345,13 @@ var (
 		16777218, 0.1, float32(math.Pi)}
 )
 
-// scenarios makes n scenarios for one character, seeded by its name: the round state, which player runs, 0, 1 or 2
-// enemies (one of them at localcoord 640 in some), and edge or random values for each player's life, velocity, state
+// scenarios makes n scenarios for one character, seeded by its name: the round state, which player runs (it and a
+// partner at the character's localcoord width), 0, 1 or 2 enemies (one of them at localcoord 640 in some), and edge or random values for each player's life, velocity, state
 // and the variables the character's expressions read, the time in the state and the velocity constants. Three are not
 // left to chance: in scenario 5 every float is
 // 1000 (exp overflows), in scenario 6 every number is 0 and every float -0.0 (divisors of 0), and in scenario 7 the
 // ints are the int32 limits.
-func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
+func scenarios(name string, width int32, read map[string]map[int32]bool, n int) []xScenario {
 	h := fnv.New64a()
 	h.Write([]byte(name))
 	r := rand.New(rand.NewSource(int64(h.Sum64())))
@@ -371,6 +371,15 @@ func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 			return math.Float32bits(edgeFloats[r2.Intn(len(edgeFloats))])
 		}
 		return math.Float32bits(float32(r2.NormFloat64() * 10))
+	}
+	// step 4's constants (the air jump's velocities and the friction thresholds) from a third stream, for the same
+	// reason
+	r3 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x4c))
+	pickF3 := func() uint32 {
+		if r3.Intn(2) == 0 {
+			return math.Float32bits(edgeFloats[r3.Intn(len(edgeFloats))])
+		}
+		return math.Float32bits(float32(r3.NormFloat64() * 10))
 	}
 	pickI := func() int32 {
 		if r.Intn(2) == 0 {
@@ -415,12 +424,19 @@ func scenarios(name string, read map[string]map[int32]bool, n int) []xScenario {
 		}
 		sort.Ints(slots)
 		for _, slot := range slots {
-			p := xPlayer{Slot: slot, TeamSide: slot % 2, Life: pickI(), VelX: pickF(), StateNo: pickI(), LocalCoord: 320,
+			p := xPlayer{Slot: slot, TeamSide: slot % 2, Life: pickI(), VelX: pickF(), StateNo: pickI(), LocalCoord: width,
 				Vars: map[int32]int32{}, FVars: map[int32]uint32{}, SysVars: map[int32]int32{}, SysFVars: map[int32]uint32{},
 				DataLife: pickI(), DefenceMul: math.Float32bits([]float32{1, 2, 0.5, 1.5}[r.Intn(4)]), Time: pickI(),
-				Velocity: map[string]uint32{}}
+				Scaled: map[string]uint32{}}
 			for _, name := range velocityConsts {
-				p.Velocity[name] = pickF()
+				if strings.HasPrefix(name, "velocity.airjump.") {
+					p.Scaled[name] = pickF3()
+				} else {
+					p.Scaled[name] = pickF()
+				}
+			}
+			for _, name := range movementConsts {
+				p.Scaled[name] = pickF3()
 			}
 			p.PosX, p.PosY, p.VelY, p.Ctrl, p.PrevNo, p.Power = pickF2(), pickF2(), pickF2(), r2.Intn(2) == 0, pickI2(),
 				pickI2()
@@ -585,15 +601,15 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 				}
 			}
 		}
-		oldPow := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0 && ch.MugenVersion[0] != 1
+		facts := factsOf(ch)
 		// emit writes one entry's plain and fallback files and appends its forms, logging what the backend refuses:
 		// its expressions are the last len(ns) of fw.xs
 		emit := func(c int, ns []*ir.Node) map[ExprForm]int {
-			plain, fs, why, err := ExprFuncs(ns, oldPow, false)
+			plain, fs, why, err := ExprFuncs(ns, facts, false)
 			if err != nil {
 				t.Fatal(err)
 			}
-			fallback, _, _, err := ExprFuncs(ns, oldPow, true)
+			fallback, _, _, err := ExprFuncs(ns, facts, true)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -611,12 +627,12 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 		}
 		count := emit(ci, nodes)
 		chars = append(chars, xChar{name, bc.MugenVersion, bc.IkemenVersion})
-		fw.scs = append(fw.scs, scenarios(name, read, 20))
+		fw.scs = append(fw.scs, scenarios(name, facts.width, read, 20))
 		fw.xs = append(fw.xs, litXs...)
 		fw.trig = append(fw.trig, litTrig...)
 		litCount := emit(ci+1, litNodes)
 		chars = append(chars, xChar{name + " literals", bc.MugenVersion, bc.IkemenVersion})
-		fw.scs = append(fw.scs, scenarios(name+" literals", read, 1))
+		fw.scs = append(fw.scs, scenarios(name+" literals", facts.width, read, 1))
 		// vglogic exists for and_then and or_else: none of its expressions may go unchecked, or be checked only in the
 		// fallback form, or the plain form's early stops would pass unseen
 		if n := len(all) - literal - len(nodes); name == "vglogic" && (n != 0 || count[ExprRefused] != 0 ||
@@ -853,7 +869,7 @@ func TestExprsFourWay(t *testing.T) {
 		{"the set-up's state time off by one", "interpreter", "harness/exprs_run.gd",
 			`e.state_time = int(p["time"])`, `e.state_time = int(p["time"]) + 1`},
 		{"the set-up gives every velocity walk.fwd's", "interpreter", "harness/exprs_run.gd",
-			`e.constants[k] = _f32(int(p["velocity"][k]))`, `e.constants[k] = _f32(int(p["velocity"]["velocity.walk.fwd.x"]))`},
+			`e.constants[k] = _f32(int(p["scaled"][k]))`, `e.constants[k] = _f32(int(p["scaled"]["velocity.walk.fwd.x"]))`},
 		{"the plain form reads walk.back for walk.fwd", "plain", "exprs/c*_plain.gd",
 			`.constants["velocity.walk.fwd.x"]`, `.constants["velocity.walk.back.x"]`},
 		{"the interpreter's velocities unscaled", "interpreter", "vibugen_runtime/vm/exp.gd",
@@ -970,7 +986,8 @@ func tail(s string, n int) string {
 // TestBranchScratch: vgslots's controllers hold scratch slots across splits (a product held across a mixed-tag
 // result, an operand held across a divisor check, two computed arms of different tags, a mixed result times a held
 // sum), two redirects of one kind with variable ids, a read of each kind of variable before the same expression
-// assigns it, and two assignments to one variable in one expression or trigger (count and reset). The
+// assigns it, two assignments to one variable of each kind in one expression or trigger (count and reset), and
+// const240p of a constant, which folds. The
 // four-way runs their expressions; this test checks that every slot is free again at each controller's end, which the
 // generator panics on otherwise, and how many controllers take each form.
 func TestBranchScratch(t *testing.T) {
@@ -979,7 +996,7 @@ func TestBranchScratch(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err := Emit(ch, "vgslots", Options{})
-	if err != nil || out.Plain != 16 || out.Fallback != 1 {
+	if err != nil || out.Plain != 21 || out.Fallback != 1 {
 		t.Fatalf("plain %d, fallback %d, refusals %v, err %v", out.Plain, out.Fallback, out.Refusals, err)
 	}
 }
@@ -990,7 +1007,7 @@ func TestPathBudget(t *testing.T) {
 	zero := &ir.Node{Kind: "Int"}
 	test := &ir.Node{Kind: "Var", Kids: []*ir.Node{zero}}
 	choose := func(other *ir.Node) *ir.Node { return &ir.Node{Kind: "Cond", Kids: []*ir.Node{test, zero, other}} }
-	f := newFn(false)
+	f := newFn(charFacts{width: 320})
 	for _, tc := range []struct {
 		n     *ir.Node
 		calls int

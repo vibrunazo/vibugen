@@ -1,0 +1,10 @@
+; vgslots at localcoord 640, for its const240p rows
+[Info]
+name = "vgslots640"
+displayname = "vgslots640"
+mugenversion = 1.0
+localcoord = 640, 480
+[Files]
+cmd = vgslots.cmd
+cns = vgslots.cns
+st = vgslots.cns

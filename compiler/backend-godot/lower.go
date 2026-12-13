@@ -204,15 +204,30 @@ type fn struct {
 	assigned     map[string]bool // the variables the code being lowered assigns with :=, by assignedKey
 	pathsLeft    int             // the paths the attempt may still split into, the current one included; 0: no limit
 	splits       int             // the splits the code being written is inside
-	oldPow       bool            // the character's pow takes the old bit order
+	ch           charFacts       // what the code reads from the character it is written for
 	fallbackVars int             // fallback locals declared
 	holes        []val           // the values the UndefinedGuards being written tested, innermost last
 	fbHoles      []string        // the fallback form's
 }
 
-func newFn(oldPow bool) *fn {
+// charFacts is what the code written for a character reads from that character, the owner of every state it runs
+// (IKEMEN GO's stateOwner, for the character's own states).
+type charFacts struct {
+	oldPow bool  // its pow takes the old bit order
+	width  int32 // its localcoord's width
+}
+
+func factsOf(ch *ir.Character) charFacts {
+	facts := charFacts{oldPow: ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0 && ch.MugenVersion[0] != 1, width: 320}
+	if ch.Constants != nil { // a .def's [Info] with no localcoord gives 320
+		facts.width = ch.Constants.Localcoord[0]
+	}
+	return facts
+}
+
+func newFn(ch charFacts) *fn {
 	return &fn{w: &writer{}, used: map[bool][]bool{true: nil, false: nil}, size: map[bool]int{},
-		targets: map[string]bool{}, oldPow: oldPow}
+		targets: map[string]bool{}, ch: ch}
 }
 
 // fnState is what a failed attempt at a controller must not leave behind.
@@ -339,7 +354,9 @@ func (f *fn) split(cond string, t, e func()) {
 func (f *fn) store(f32 bool, code string, from ...val) val {
 	f.release(from...)
 	s := f.alloc(f32)
-	f.w.line("%s = %s", s, code)
+	if code != s.String() { // a value already in the slot it gets back stays there
+		f.w.line("%s = %s", s, code)
+	}
 	if f32 {
 		return val{k: kFloat, code: s.String(), owns: []slot{s}}
 	}

@@ -74,6 +74,11 @@ var air_jump_count := 0 # airJumpCount
 var size_width := [0.0, 0.0] # sizeWidth: front, back, as actionRun last set them
 var size_height := [0.0, 0.0] # sizeHeight: top, bottom
 var pos_freeze := false # CSF_posfreeze: PosFreeze this tick, cleared in actionPrepare
+# AssertSpecial's flags (assertFlag) of those ported, ASF_nowalk and ASF_noautoturn: set by AssertSpecial, cleared in
+# actionPrepare after the hard-coded keys read them
+var no_walk := false
+var no_auto_turn := false
+var spr_priority := 0 # sprPriority: the drawing order, set by the Statedef and read by nothing ported yet
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
 # inguarddist: set by hit detection when an enemy in move type A (or a projectile) has it in guard distance. Hit
 # detection is not ported (1c): an entity in move type A stops the run there (World.global_collision), and the build
@@ -179,9 +184,9 @@ func should_face_p2() -> bool:
 
 
 # Char.autoTurn (char.go 6490-6504): a player whose P2 is behind turns, with the turning animation standing or
-# crouching. The stage's autoturn is on (vibugen's stage writes it); AssertSpecial's noautoturn is not ported.
+# crouching, unless AssertSpecial's noautoturn holds. The stage's autoturn is on (vibugen's stage writes it).
 func auto_turn() -> void:
-	if helper_index == 0 and should_face_p2():
+	if helper_index == 0 and not no_auto_turn and should_face_p2():
 		if state_type == "S" and anim_no != 5:
 			change_anim(5)
 		elif state_type == "C" and anim_no != 6:

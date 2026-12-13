@@ -3,14 +3,11 @@
 ; (data/common1.cns.zss), so that a character behaves as it does under IKEMEN GO's own; a character that names
 ; Elecbyte's common1.cns gets this file instead. Milestone 1b step 4: movement (stand, crouch, walk, jump, land, run,
 ; hop back) and the round's start (5900, 190, 191). Guard, get-hit and the round's end come later.
-;
-; Written for a character of localcoord 320: the thresholds below are IKEMEN GO's defaults in that scale (a MUGEN
-; character sets none of them), and the jump's change of animation is IKEMEN GO's const240p(-2), -2 at 320.
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; Standing. The turning animation (5) runs out before the standing one comes back; the y velocity goes on the first
-; tick; the x velocity stops on the fifth tick, or once it is under the stand friction threshold (2, IKEMEN GO's
-; default); a player with no life left falls into the KO state.
+; tick; the x velocity stops on the fifth tick, or once it is under the stand friction threshold; a player with no
+; life left falls into the KO state.
 [Statedef 0]
 type = S
 physics = S
@@ -28,7 +25,7 @@ y = 0
 
 [State 0, standing still]
 type = VelSet
-trigger1 = time = 4 || abs(vel x) < 2
+trigger1 = time = 4 || abs(vel x) < const(movement.stand.friction.threshold)
 x = 0
 
 [State 0, out of life]
@@ -38,8 +35,8 @@ value = 5050
 ctrl = 0
 
 ;---------------------------------------------------------------------------------------------------------------------
-; Going down to a crouch: a quarter of the x velocity goes at once; under the crouch friction threshold (0, IKEMEN
-; GO's default: never) it stops; at the animation's end, crouching.
+; Going down to a crouch: a quarter of the x velocity goes at once; under the crouch friction threshold it stops (never,
+; at IKEMEN GO's default of 0); at the animation's end, crouching.
 [Statedef 10]
 type = C
 physics = C
@@ -52,7 +49,7 @@ x = .75
 
 [State 10, still]
 type = VelSet
-trigger1 = abs(vel x) < 0
+trigger1 = abs(vel x) < const(movement.crouch.friction.threshold)
 x = 0
 
 [State 10, crouched]
@@ -75,7 +72,7 @@ value = 11
 
 [State 11, still]
 type = VelSet
-trigger1 = abs(vel x) < 0
+trigger1 = abs(vel x) < const(movement.crouch.friction.threshold)
 x = 0
 
 ;---------------------------------------------------------------------------------------------------------------------
@@ -216,7 +213,7 @@ value = cond(vel x = 0, 41, ifelse(vel x > 0, 42, 43))
 
 [State 50, falling]
 type = ChangeAnim
-trigger1 = vel y > -2 && selfanimexist(anim + 3) && anim = [41, 43]
+trigger1 = vel y > const240p(-2) && selfanimexist(anim + 3) && anim = [41, 43]
 value = anim + 3
 persistent = 0
 
@@ -256,7 +253,7 @@ value = 1
 
 [State 52, still]
 type = VelSet
-trigger1 = abs(vel x) < 2
+trigger1 = abs(vel x) < const(movement.stand.friction.threshold)
 x = 0
 
 [State 52, standing]
@@ -325,7 +322,7 @@ anim = 47
 
 [State 106, still]
 type = VelSet
-trigger1 = abs(vel x) < 2
+trigger1 = abs(vel x) < const(movement.stand.friction.threshold)
 x = 0
 
 [State 106, no y velocity]

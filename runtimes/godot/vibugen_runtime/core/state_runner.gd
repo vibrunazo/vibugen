@@ -54,9 +54,9 @@ static func _run_current(e: Entity) -> bool:
 
 
 # Char.actionPrepare (char.go 11717-11835), for an entity a pause does not hold (the world stops on a pause): the
-# hard-coded keys, then the air jumps' count. Not ported: AssertSpecial's flags that switch keys off (never set), the
-# AI's keys, and the rest of actionPrepare (the per-tick flags, the HitBy, HitOverride and shader timers, the pause
-# move times), which no ported controller sets yet.
+# hard-coded keys, then the air jumps' count. Not ported: AssertSpecial's flags that switch keys off, other than
+# nowalk (never set), the AI's keys, and the rest of actionPrepare (the per-tick flags, the HitBy, HitOverride and
+# shader timers, the pause move times), which no ported controller sets yet.
 static func action_prepare(e: Entity) -> void:
 	if e.minus != 3 or e.disabled:
 		return
@@ -84,7 +84,7 @@ static func action_prepare(e: Entity) -> void:
 			elif e.state_type == "C" and b.d_buf <= 0:
 				if e.state_no != 12:
 					change_state(e, 12)
-			elif e.state_type == "S" and ((b.f_buf > 0) != (not e.in_guard_dist and b.b_buf > 0)):
+			elif not e.no_walk and e.state_type == "S" and ((b.f_buf > 0) != (not e.in_guard_dist and b.b_buf > 0)):
 				if e.state_no != 20: # prevNoStandGuard is AssertSpecial's nostandguard, never set
 					change_state(e, 20)
 		if e.state_no == 20 and (b.b_buf > 0) == (b.f_buf > 0):
@@ -94,6 +94,11 @@ static func action_prepare(e: Entity) -> void:
 	# the special flags' reset (char.go 11787-11788), unless in hitpause: of those ported, PosFreeze's
 	if not e.hit_pause():
 		e.pos_freeze = false
+	# AssertSpecial's flags (char.go 11847-11861), reset in hitpause too unless the working state's character (its own
+	# in actionPrepare, stWgi with minus 3) is from before MUGEN 1.0
+	if not e.char_data.before_mugen_1() or not e.hit_pause():
+		e.no_walk = false
+		e.no_auto_turn = false
 
 
 # Char.actionRun (char.go 11922-12192). Not ported yet: state 5110's and 140's own transitions; the animation frame it

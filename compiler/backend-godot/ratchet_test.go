@@ -25,7 +25,7 @@ const persistenceKey = "persistence the backend cannot write: a state's own othe
 // branches included, through the backend's own gates (actionRefusal, loweredKinds, trigRefusal, redirectRefusal,
 // checkBlock, enter) and its own lowering of each expression alone, which catches what depends on context.
 func censusReasons(ch *ir.Character) map[string]map[string]bool {
-	oldPow := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0 && ch.MugenVersion[0] != 1
+	facts := factsOf(ch)
 	out := map[string]map[string]bool{}
 	add := func(unit, why string) {
 		if out[unit] == nil {
@@ -48,12 +48,12 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 				one := *st
 				one.Def = []ir.Param{p}
 				e := &stateEmitter{opts: &Options{FileName: func(p string) string { return path.Base(p) }, MaxPaths: 4},
-					out: &Output{Files: map[string][]byte{}}, src: src, oldPow: oldPow}
+					out: &Output{Files: map[string][]byte{}}, src: src, ch: facts}
 				if _, err := e.enter(&one); err != nil {
 					add(unit, refusalText(err.Error()))
 				}
 				for _, v := range p.Values {
-					exprReasons(v.Expr, oldPow, func(w string) { add(unit, w) })
+					exprReasons(v.Expr, facts, func(w string) { add(unit, w) })
 				}
 			}
 		}
@@ -78,13 +78,13 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 					}
 				}
 			}
-			exprReasons(c.Trigger, oldPow, func(w string) { add(unit, w) })
+			exprReasons(c.Trigger, facts, func(w string) { add(unit, w) })
 			for _, p := range c.Params {
 				for _, v := range p.Values {
-					if c.Type == "StateTypeSet" && v.Expr != nil && v.Expr.Kind == "Flags" {
+					if (c.Type == "StateTypeSet" || c.Type == "AssertSpecial") && v.Expr != nil && v.Expr.Kind == "Flags" {
 						continue // a constant flag, which the controller writes as it stands (its refusal is the action's)
 					}
-					exprReasons(v.Expr, oldPow, func(w string) { add(unit, w) })
+					exprReasons(v.Expr, facts, func(w string) { add(unit, w) })
 				}
 			}
 		}
@@ -109,7 +109,7 @@ func refusalText(s string) string {
 // exprReasons adds every reason in an expression: each node the gates refuse, wherever it stands, and the first
 // refusal the backend's lowering of the whole expression meets (what depends on where a node stands: an index or an
 // enemy that is not a constant, a store under a redirect, a literal out of range).
-func exprReasons(n *ir.Node, oldPow bool, add func(string)) {
+func exprReasons(n *ir.Node, ch charFacts, add func(string)) {
 	if n == nil {
 		return
 	}
@@ -159,7 +159,7 @@ func exprReasons(n *ir.Node, oldPow bool, add func(string)) {
 		}
 	}
 	walk(n, false, false)
-	f := newFn(oldPow)
+	f := newFn(ch)
 	_, err := f.attempt("x", func() error {
 		f.lower(n, top, func(v val) { f.release(v) })
 		return nil
@@ -387,7 +387,11 @@ func TestBolaRatchet(t *testing.T) {
 // two (PosSet's y and z ported, its x not: "the controller PosSet" became "PosSet's parameter x"); the ratchet then
 // holds the sum over the reason and those split from it, so a split moves units between them and never adds one.
 var ratchetSplits = map[string]string{
-	"PosSet's parameter x, not ported yet": "the controller PosSet, not ported yet",
+	"PosSet's parameter x, not ported yet":               "the controller PosSet, not ported yet",
+	"AssertSpecial's flag invisible, not ported yet":     "the controller AssertSpecial, not ported yet",
+	"AssertSpecial's flag nojugglecheck, not ported yet": "the controller AssertSpecial, not ported yet",
+	"AssertSpecial's flag noshadow, not ported yet":      "the controller AssertSpecial, not ported yet",
+	"AssertSpecial's parameter flag_g, not ported yet":   "the controller AssertSpecial, not ported yet",
 }
 
 // ratchetRose: the families (a reason and the reasons split from it, splits naming each child's parent) whose units

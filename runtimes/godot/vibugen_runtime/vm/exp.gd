@@ -425,7 +425,7 @@ static func _run_st(be: PackedByteArray, c: Entity, i: int) -> int:
 
 
 # BytecodeExp.run_const (bytecode.go 2441-2971): the opcode after OC_CONST_ names the constant; data.life,
-# data.fall.defence_mul and the velocities a character reaches so far
+# data.fall.defence_mul, and the velocities and movement constants a character reaches so far
 static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 	i += 1
 	var opc := be[i - 1]
@@ -454,6 +454,18 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			push_f(_velocity(c, oc, "velocity.jump.back.x"))
 		Op.OC_const_velocity_jump_y:
 			push_f(_velocity(c, oc, "velocity.jump.y"))
+		Op.OC_const_velocity_airjump_neu_x: # bytecode.go 2573-2592
+			push_f(_velocity(c, oc, "velocity.airjump.neu.x"))
+		Op.OC_const_velocity_airjump_fwd_x:
+			push_f(_velocity(c, oc, "velocity.airjump.fwd.x"))
+		Op.OC_const_velocity_airjump_back_x:
+			push_f(_velocity(c, oc, "velocity.airjump.back.x"))
+		Op.OC_const_velocity_airjump_y:
+			push_f(_velocity(c, oc, "velocity.airjump.y"))
+		Op.OC_const_movement_stand_friction_threshold: # bytecode.go 2687-2690: scaled as a velocity is
+			push_f(_velocity(c, oc, "movement.stand.friction.threshold"))
+		Op.OC_const_movement_crouch_friction_threshold:
+			push_f(_velocity(c, oc, "movement.crouch.friction.threshold"))
 		Op.OC_const_size_xscale: # bytecode.go 2481-2482
 			push_f(c.constants["size.xscale"])
 		Op.OC_const_size_ground_front: # bytecode.go 2487-2488: the stand box's front, scaled as a velocity is
@@ -467,7 +479,7 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 
 
 # BytecodeExp.run_ex (bytecode.go 2973-): the opcode after OC_EX_ names the trigger; the distances to P2, undefined
-# with no P2
+# with no P2, and const240p
 static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 	i += 1
 	var opc := be[i - 1]
@@ -484,6 +496,10 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 				push_f(c.p2_body_dist_x(p, oc))
 			else:
 				push_f(c.p2_body_dist_y(p, oc))
+		Op.OC_ex_const240p: # bytecode.go 3035-3036 and Char.constp (char.go 5418-5420): the state owner's localcoord width
+			# over 320 times the value's ToF, in float32
+			var ratio := Support.f32(float(c.state_owner.localcoord.x) / 320.0)
+			set_top(Value.BV.new(Value.VT_FLOAT, Support.f32(ratio * top().to_f())))
 		_:
 			Unported.reached("the opcode %d in BytecodeExp.run_ex" % opc)
 			push(undefined())

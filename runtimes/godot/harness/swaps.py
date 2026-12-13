@@ -336,6 +336,8 @@ def swaps():
         ('local, code := fmt.Sprintf("%s_n%d", base, f.sites), "0"', 'local, code := base+"_n", "0"'))
     add(PF, LOWER, 'rv: a := gives a read of its variable, not the value stored',
         ('\tf.w.line("e.%s[%d] = %s", m, i, stored.code)\n\treturn stored', '\tf.w.line("e.%s[%d] = %s", m, i, stored.code)\n\tf.release(stored)\n\treturn varRead(name, "e", i)'))
+    add(PF, LOWER, 'rv: a := of fvar, sysvar or sysfvar gives a read of its variable, a var\'s the value stored',
+        ('\tf.w.line("e.%s[%d] = %s", m, i, stored.code)\n\treturn stored', '\tf.w.line("e.%s[%d] = %s", m, i, stored.code)\n\tif name != "Var" {\n\t\tf.release(stored)\n\t\treturn varRead(name, "e", i)\n\t}\n\treturn stored'))
     add(PF, LOWER, 'rv: only a var read stored across its :=, not fvar, sysvar or sysfvar',
         ('if cx.ent == "e" && f.assigned[assignedKey(n.Kind, i)] {', 'if cx.ent == "e" && n.Kind == "Var" && f.assigned[assignedKey(n.Kind, i)] {'))
     add(PF, LOWER, 'rv: a variable read left as an expression across its :=',
@@ -356,6 +358,17 @@ def swaps():
     add(PF, LOWER, 'cf: the budget off by one', ('\tif f.pathsLeft == 1 {\n\t\tpanic(errFallback)', '\tif f.pathsLeft == 2 {\n\t\tpanic(errFallback)'))
     add(PF, LOWER, 'cf: a probe keeps what it spent', ('\tdefer func() {\n\t\tf.pathsLeft = budget\n', '\tdefer func() {\n\t\t_ = budget\n'))
     add(PF, IR_GO, 'cf: -0 written as +0', ('return []byte(`-0.0`), nil', 'return []byte(`0`), nil'))
+    # step 4's constants (labelled "s4:"): const240p, the friction thresholds, the air jump's velocities
+    add(PF, TRIGGERS, 's4: const240p folds at 320 whatever the localcoord', ('float32(f.ch.width) / 320 * x', 'float32(320) / 320 * x'))
+    add('interpreter', EXP, 's4: const240p at 320 whatever the state owner\'s localcoord',
+        ('Support.f32(float(c.state_owner.localcoord.x) / 320.0)', '1.0'))
+    add(PF, TRIGGERS, 's4: const(movement.stand.friction.threshold) reads the crouch one',
+        ('read: func(e string) string { return e + `.constants["` + name + `"]` }}',
+         'read: func(e string) string { return e + `.constants["` + strings.Replace(name, "stand.", "crouch.", 1) + `"]` }}'))
+    add('interpreter', EXP, 's4: the stand threshold reads the crouch one',
+        ('push_f(_velocity(c, oc, "movement.stand.friction.threshold"))', 'push_f(_velocity(c, oc, "movement.crouch.friction.threshold"))'))
+    add('interpreter', EXP, 's4: airjump.back.x reads airjump.fwd.x',
+        ('push_f(_velocity(c, oc, "velocity.airjump.back.x"))', 'push_f(_velocity(c, oc, "velocity.airjump.fwd.x"))'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))

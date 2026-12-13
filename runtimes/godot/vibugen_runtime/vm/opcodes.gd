@@ -1042,3 +1042,10 @@ const stateTypeSet_movetype := 1
 const stateTypeSet_physics := 2
 const stateTypeSet_redirectid := 3
 const stateTypeSet_statetype := 0
+
+# assertSpecial's parameters.
+const assertSpecial_enabled := 3
+const assertSpecial_flag := 0
+const assertSpecial_flag_g := 1
+const assertSpecial_noko := 2
+const assertSpecial_redirectid := 4

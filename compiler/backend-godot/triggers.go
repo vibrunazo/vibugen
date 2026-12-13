@@ -79,16 +79,20 @@ var flagTrigs = map[string]struct {
 var p2Trigs = map[string]string{"P2Dist x": "rd_dist_x", "P2Dist y": "rd_dist_y", "P2BodyDist x": "p2_body_dist_x",
 	"P2BodyDist y": "p2_body_dist_y"}
 
-// velocityConsts are the velocity constants a character reaches (Bola's), each IKEMEN GO's
-// gi().velocity field times (320 / c.localcoord) / oc.localscl (bytecode.go 2603-2680), read from the constants the
-// character loads under IKEMEN GO's own names (velocity.jump.y is jump.neu's y). Three of IKEMEN GO's 65 velocity
+// movementConsts are the movement constants a character reaches (the common states'), each IKEMEN GO's
+// gi().movement field times (320 / c.localcoord) / oc.localscl (bytecode.go 2687-2690), as the velocity ones are.
+var movementConsts = []string{"movement.stand.friction.threshold", "movement.crouch.friction.threshold"}
+
+// velocityConsts are the velocity constants a character reaches (Bola's and the common states'), each IKEMEN GO's
+// gi().velocity field times (320 / c.localcoord) / oc.localscl (bytecode.go 2573-2680), read from the constants the
+// character loads under IKEMEN GO's own names (velocity.jump.y is jump.neu's y, velocity.airjump.y airjump.neu's). Three of IKEMEN GO's 65 velocity
 // constants are multipliers it does not scale; none of them is here.
 var velocityConsts = []string{"velocity.walk.fwd.x", "velocity.walk.back.x", "velocity.run.fwd.x", "velocity.run.back.x",
 	"velocity.run.back.y", "velocity.runjump.fwd.x", "velocity.jump.neu.x", "velocity.jump.fwd.x", "velocity.jump.back.x",
-	"velocity.jump.y"}
+	"velocity.jump.y", "velocity.airjump.neu.x", "velocity.airjump.fwd.x", "velocity.airjump.back.x", "velocity.airjump.y"}
 
 func init() {
-	for _, name := range velocityConsts {
+	for _, name := range append(append([]string{}, velocityConsts...), movementConsts...) {
 		name := name
 		trigs["Const "+name] = trig{k: kFloat, scaled: true,
 			read: func(e string) string { return e + `.constants["` + name + `"]` }}
@@ -144,6 +148,12 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 		}
 		return ""
 	}
+	if n.Name == "Const240p" {
+		if len(n.Kids) != 1 {
+			return fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))
+		}
+		return ""
+	}
 	if n.Name == "Command" {
 		if len(n.Text) != 1 || len(n.Kids) != 0 {
 			return "a command trigger without one name"
@@ -186,6 +196,10 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 			}
 			f.lower(n.Kids[1], cx, func(b val) { f.mathFn(n.Name, a, b, k) })
 		})
+		return
+	}
+	if n.Name == "Const240p" {
+		f.lower(n.Kids[0], cx, func(a val) { k(f.const240p(a)) })
 		return
 	}
 	if n.Name == "Command" {
@@ -363,4 +377,19 @@ func (f *fn) p2Target(ent string) string {
 	f.targets[local] = true
 	f.w.line("%s = %s.p2()", local, ent)
 	return local
+}
+
+// const240p is OC_ex_const240p (bytecode.go 3035-3036): Char.constp(320, the argument's ToF), the state owner's
+// localcoord width over 320 times the value, in float32 (char.go 5418-5420); ToF gives 0 for undefined, so the result
+// is always defined. The state owner of the code written for a character is that character, so a constant argument
+// folds; every use seen takes one, and a computed argument is refused.
+func (f *fn) const240p(a val) val {
+	if a.k != kUndef && a.konst == nil {
+		panic(refusal("Const240p of a value computed at run time, not ported yet"))
+	}
+	x := float32(0)
+	if a.konst != nil {
+		x = a.konst.ToF()
+	}
+	return konst(cns.Float(float32(f.ch.width) / 320 * x))
 }

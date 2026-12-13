@@ -90,7 +90,7 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 	case "Pow":
 		a := f.fb(n.Kids[0], cx)
 		b := f.fb(n.Kids[1], cx)
-		f.w.line("Value.pow_(%s, %s, %t)", a, b, f.oldPow)
+		f.w.line("Value.pow_(%s, %s, %t)", a, b, f.ch.oldPow)
 		return a
 	case "Range":
 		x := f.fb(n.Kids[0], cx)
