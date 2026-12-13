@@ -18,6 +18,10 @@
 # IKEMEN GO rewrites the config file it is given with every setting, so it is always given the run folder's copy.
 # VG_CHARS, when set, names more character folders of this repository (space-separated, relative to its root) to
 # copy into chars/ (the synthetic fixtures); their files go into the pin hash.
+# VG_STCOMMON, when set, names a common-states file of this repository (vibugen's own, under common/): it is copied
+# into each character folder of the run under the name the character's .def gives as stcommon, and IKEMEN GO, which
+# looks for that file beside the character first, loads it in place of its own common states. The pin hash then
+# includes its SHA-256. Nothing is added to the repository's character folders: the copy is the run's.
 # VG_ENGINE, when set, is another IKEMEN GO executable to run in the release's place (spike S2's headless build); the
 # pin hash then includes its SHA-256.
 # VG_STATES, when set (even to nothing), replaces the pinned [Common] States list for this run (probes 6 and 9);
@@ -54,6 +58,14 @@ rm -rf "$RUN/save" "$RUN/chars" "$RUN/vibugen"
 mkdir -p "$RUN/save" "$RUN/chars" "$RUN/vibugen"
 cp -r "$REPO/chars/bola-v1.1" "$RUN/chars/"
 for c in ${VG_CHARS:-}; do cp -r "$REPO/$c" "$RUN/chars/"; done
+if [ -n "${VG_STCOMMON:-}" ]; then
+  [ -f "$REPO/$VG_STCOMMON" ] || { echo "VG_STCOMMON: no file $VG_STCOMMON in the repository" >&2; exit 1; }
+  for def in "$RUN"/chars/*/*.def; do
+    name="$(grep -i -m1 '^[[:space:]]*stcommon[[:space:]]*=' "$def" | tr -d '\r' |
+      sed 's/^[^=]*=[[:space:]]*//; s/[[:space:]]*;.*$//; s/[[:space:]]*$//')" || true
+    [ -n "$name" ] && cp "$REPO/$VG_STCOMMON" "$(dirname "$def")/$name"
+  done
+fi
 cp "$HERE"/config/*.* "$HERE/driver/trace.lua" "$RUN/vibugen/"
 cp "$HERE/config/stage/oracle.def" "$RUN/stages/vibugen-oracle.def"
 if [ -n "${VG_STATES+set}" ]; then
@@ -88,7 +100,7 @@ if [ -n "${VG_ENGINE:-}" ]; then
   cp "$VG_ENGINE" "$RUN/vg-engine.exe"
   ENGINE=./vg-engine.exe
 fi
-PIN="$( { echo "states ${VG_STATES-stock}"; [ -z "$SHOT" ] || echo "$SHOT"; [ -z "$CMDS" ] || echo "$CMDS"; echo "engine $(sha256sum "$RUN/$ENGINE" | cut -c1-64)"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
+PIN="$( { echo "states ${VG_STATES-stock}"; [ -z "${VG_STCOMMON:-}" ] || echo "stcommon $(sha256sum "$REPO/$VG_STCOMMON" | cut -c1-64)"; [ -z "$SHOT" ] || echo "$SHOT"; [ -z "$CMDS" ] || echo "$CMDS"; echo "engine $(sha256sum "$RUN/$ENGINE" | cut -c1-64)"; cat "$HERE/config/release.sha256"; cd "$HERE" && find config driver/trace.lua -type f -print0 | sort -z | xargs -0 sha256sum; \
   cd "$REPO" && find chars/bola-v1.1 ${VG_CHARS:-} -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-16 )"
 
 # the replay tool reports the seed it wrote: the trace's header carries it (-vgseed)
