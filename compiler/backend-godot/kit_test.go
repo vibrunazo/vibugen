@@ -104,6 +104,8 @@ func leftovers(t *testing.T, needle string, reap bool) int {
 	var exit *exec.ExitError
 	if err == nil {
 		return 0
+	} else if errors.As(err, &exit) && exit.ExitCode() == 3 {
+		t.Fatalf("kit.py leftovers: the listing failed, so whether a Godot is left is unknown\n%s", out)
 	} else if !errors.As(err, &exit) || exit.ExitCode() != 1 {
 		t.Fatalf("kit.py leftovers: %v\n%s", err, out)
 	}

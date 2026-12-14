@@ -162,6 +162,8 @@ def leftovers(work):
     """Exits with 1 when a headless Godot whose command line names the work folder still runs (kit.py leftovers):
     every run here tags its Godot with a path inside it."""
     code, out = run([sys.executable, KIT, 'leftovers', '--needle=' + work], work)
+    if code == 3:
+        sys.exit('kit.py leftovers: the listing failed, so whether a Godot is left is unknown:\n' + out)
     if code != 0:
         sys.exit('Godot processes left after the run:\n' + out)
 
