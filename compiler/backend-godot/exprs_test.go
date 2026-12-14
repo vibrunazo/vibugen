@@ -346,11 +346,11 @@ var (
 )
 
 // scenarios makes n scenarios for one character, seeded by its name: the round state, which player runs (it and a
-// partner at the character's localcoord width), 0, 1 or 2 enemies (one of them at localcoord 640 in some), and edge or random values for each player's life, velocity, state
-// and the variables the character's expressions read, the time in the state and the velocity constants. Three are not
-// left to chance: in scenario 5 every float is
-// 1000 (exp overflows), in scenario 6 every number is 0 and every float -0.0 (divisors of 0), and in scenario 7 the
-// ints are the int32 limits.
+// partner at the character's localcoord width), 0, 1 or 2 enemies (in some, one at the other of 320 and 640), and edge
+// or random values for each player's life, velocity, state and the variables the character's expressions read, the time
+// in the state and the velocity constants. Three are not left to chance: in scenario 5 every float is 1000 (exp
+// overflows), in scenario 6 every number is 0 and every float -0.0 (divisors of 0), and in scenario 7 the ints are the
+// int32 limits.
 func scenarios(name string, width int32, read map[string]map[int32]bool, n int) []xScenario {
 	h := fnv.New64a()
 	h.Write([]byte(name))
@@ -446,8 +446,11 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 				p.Size[m] = math.Float32bits([]float32{15, 16, 12, 60, 0, 7.5}[r2.Intn(6)])
 			}
 			p.XScale = math.Float32bits([]float32{1, 0.5, 2}[r2.Intn(3)])
-			if slot%2 != s.Runner%2 && i%4 == 3 {
+			if slot%2 != s.Runner%2 && i%4 == 3 { // an enemy at another scale than the runner's
 				p.LocalCoord = 640
+				if width == 640 {
+					p.LocalCoord = 320
+				}
 			}
 			// a fixed scenario sets every variable; the others leave a fifth unset
 			set := func() bool { return i >= 5 && i <= 7 || r.Intn(5) != 0 }
