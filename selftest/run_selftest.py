@@ -19,8 +19,10 @@ mismatch. Last, this repository's kit.py runs
 `scratch` and `leftovers` on a bare project that does not vendor the kit (no
 godot_kit.toml, never scanned by the editor), `export` on never-scanned
 projects, and `run-export` on a desktop export of one (a Web or desktop
-export is skipped, loudly, when Godot has no templates for it). Needs Godot
-(GODOT_BIN or `godot` on PATH); takes about three minutes.
+export is skipped, loudly, when Godot has no templates for it). With
+--capture, every kind of capture (screenshot, contact sheet, scene video,
+suite recording) must also run with V-Sync off. Needs Godot (GODOT_BIN or
+`godot` on PATH); takes about three minutes.
 """
 
 from __future__ import annotations
@@ -800,7 +802,26 @@ def check_capture(results: Results, project: Path) -> None:
     code, output = kit(project, "capture", "test", "test/test_mover.tscn", "--duration", "1")
     video = project / "movies" / "test_mover.mp4"
     results.expect(code == 0 and video.is_file() and video.stat().st_size > 1000, "a test recording as MP4" + ("" if code == 0 else "\n" + output[-2000:]))
+    _check_vsync_off(results, project)
     _check_several_shots(results, project)
+
+
+# What cases/capture_frames.gd prints when its window runs without V-Sync.
+VSYNC_OFF = "[CaptureFrames] V-Sync: disabled"
+
+
+def _check_vsync_off(results: Results, project: Path) -> None:
+    """Sheets and videos (scene and suite) run with V-Sync off, like screenshots
+    (checked with them): with it on, a sleeping monitor slows Godot to a few
+    frames a second and captures time out. This cannot put the display to
+    sleep; it checks the mode the window really got."""
+    frames = "cases/capture_frames.tscn"
+    for what, output_file, args in (("a contact sheet", "vsync_sheet.png", ["scene", frames, "--scene-camera", "--sheet", "2", "--duration", "0.5"]),
+                                    ("a scene video", "vsync_scene.mp4", ["scene", frames, "--scene-camera", "--video", "--duration", "0.5"]),
+                                    ("a test recording", "vsync_test.mp4", ["test", frames, "--duration", "0.5"])):
+        code, output = kit(project, "capture", *args, "--verbose", "--output", f"movies/{output_file}")
+        passed = code == 0 and VSYNC_OFF in output
+        results.expect(passed, f"{what} runs with V-Sync off" + ("" if passed else "\n" + output[-2000:]))
 
 
 # Game seconds of the shots compared: two adjacent frames ((F - 0.5) / 60 picks
@@ -833,6 +854,7 @@ def _check_several_shots(results: Results, project: Path) -> None:
             if not results.expect(code == 0 and output.count("Screenshot captured at") == len(SHOT_TIMES),
                                   f"{method}: {len(SHOT_TIMES)} screenshots in one launch" + ("" if code == 0 else "\n" + output[-2000:])):
                 continue
+            results.expect(VSYNC_OFF in output, f"{method}: screenshots run with V-Sync off")
             mismatched: list[str] = []
             for at in SHOT_TIMES:
                 code, output = kit(project, *common, "--at", at, "--output", f"movies/{method}_single_{at}.png")

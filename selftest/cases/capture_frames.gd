@@ -1,7 +1,11 @@
 ## Self-test case for several screenshots in one `kit.py capture scene`
 ## launch: a box turning on the render clock, a ball falling on the physics
 ## clock and a panel whose shade counts frames, so no two frames look alike.
+## It also reports the window's V-Sync mode: every capture must run with it
+## off, so frames never wait for the display.
 extends Node3D
+
+const VSYNC_MODES: Array[String] = ["disabled", "enabled", "adaptive", "mailbox"]
 
 var _box: MeshInstance3D = null
 var _panel: StandardMaterial3D = null
@@ -9,6 +13,7 @@ var _frames: int = 0
 
 
 func _ready() -> void:
+	print("[CaptureFrames] V-Sync: %s" % VSYNC_MODES[DisplayServer.window_get_vsync_mode()])
 	var camera: Camera3D = Camera3D.new()
 	add_child(camera)
 	camera.position = Vector3(0.0, 2.5, 6.0)
