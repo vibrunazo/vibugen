@@ -195,3 +195,55 @@ var(50) = enemy, numhelper(const240p(2))
 type = VarSet
 trigger1 = 1
 var(51) = enemy, numhelper(1 / (var(1) % 2))
+
+; draws under more shapes (the 2026-12-14 review's): a draw multiplied by 0, on the right of && and ||, in a cond and
+; beside it, in two trigger groups with a := of a draw, in a range, under enemy and under a helper of a variable id, in
+; ifelse's arms and floor, and in triggerall and two groups
+[State 8123, a draw times 0]
+type = VarSet
+trigger1 = 1
+var(52) = 0 * random
+
+[State 8123, a draw on the right of &&]
+type = VarSet
+trigger1 = 1
+var(53) = (var(1) > 0) && (random > 500)
+
+[State 8123, a draw on the right of ||]
+type = VarSet
+trigger1 = 1
+var(54) = (var(1) > 0) || (random > 500)
+
+[State 8123, a draw in a cond and beside it]
+type = VarSet
+trigger1 = 1
+var(55) = cond(var(1) > 0, random, 5) + random
+
+[State 8123, draws in two trigger groups and a := of one]
+type = VarSet
+trigger1 = random > 500
+trigger2 = random < 100
+var(56) = random % 7 + (var(2) := random)
+
+[State 8123, draws in a range and through redirects]
+type = VarSet
+trigger1 = 1
+var(57) = (random = [100, 900]) + (enemy, random) * 2 + (helper(var(1)), random)
+
+[State 8123, draws in ifelse's arms and in floor]
+type = VarSet
+trigger1 = 1
+var(58) = ifelse(random > 500, random, random * 2) + floor(random * .002)
+
+[State 8123, draws in triggerall and two groups]
+type = VarSet
+triggerall = random > 200
+trigger1 = random > 500
+trigger2 = random > 900
+var(59) = 1
+
+; P2Name against a name outside ASCII, which Go's strings.ToLower lowercases (the scenarios give such names too)
+[State 8123, P2's name outside ASCII]
+type = VarSet
+trigger1 = 1
+var(60) = (p2name = "ÉCLAIR") + (p2name = "İL") * 2

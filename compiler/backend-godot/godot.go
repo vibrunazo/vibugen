@@ -1018,8 +1018,9 @@ func constantsFile(name, defName string, c *ir.Constants, mugen [2]uint16, ikeme
 		b.WriteString("\n" + floats)
 	}
 	fmt.Fprintf(&b, "\nconst LOCALCOORD := Vector2i(%d, %d)\n", c.Localcoord[0], c.Localcoord[1])
-	b.WriteString("\n# The .def's name, which P2Name compares lowercased (gi().nameLow, char.go 3851).\n")
-	fmt.Fprintf(&b, "const NAME := %s\n", textLit(ir.Text(defName)))
+	b.WriteString("\n# The .def's name, lowercased as IKEMEN GO does at load (gi().nameLow, strings.ToLower, char.go 3851), which\n")
+	b.WriteString("# P2Name compares.\n")
+	fmt.Fprintf(&b, "const NAME_LOW := %s\n", textLit(ir.Text(strings.ToLower(defName))))
 	b.WriteString("\n# The states this build left units out of because the run it was made for does not enter them: entering one\n")
 	b.WriteString("# halts the world (Options.LeftOutStates). A real build has none.\n")
 	var nos []int

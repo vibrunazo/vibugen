@@ -61,7 +61,7 @@ static func _char_data(char_name: String, vm: bool) -> CharData:
 	var data := CharData.new(char_name, states, consts.VALUES, consts.LOCALCOORD)
 	data.table = consts.TABLE
 	data.mugen_version = consts.MUGEN_VERSION
-	data.name_low = String(consts.NAME).to_lower()
+	data.name_low = consts.NAME_LOW
 	data.left_out = consts.LEFT_OUT
 	data.ikemen_version = consts.IKEMEN_VERSION
 	var anims := "res://chars/%s/data/animations.tres" % char_name

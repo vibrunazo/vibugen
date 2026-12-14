@@ -340,7 +340,8 @@ type xPlayer struct {
 	// step 5: the contact fields MoveContact, MoveGuarded and MoveHit read
 	MCType int32 `json:"mctype"`
 	MCTime int32 `json:"mctime"`
-	Name   string `json:"name"` // the .def's name, which P2Name compares
+	Name    string `json:"name"`    // the .def's name, which P2Name compares
+	NameLow string `json:"namelow"` // lowercased by Go's strings.ToLower, as IKEMEN GO's loader does
 }
 
 type xScenario struct {
@@ -478,7 +479,8 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 			}
 			p.XScale = math.Float32bits([]float32{1, 0.5, 2}[r2.Intn(3)])
 			p.MCType, p.MCTime = int32(r4.Intn(3)), pickI4()
-			p.Name = []string{"Bola", "pokebola", "vgcmd", ""}[r5.Intn(4)]
+			p.Name = []string{"Bola", "pokebola", "vgcmd", "", "ÉCLAIR", "İl"}[r5.Intn(6)]
+			p.NameLow = strings.ToLower(p.Name)
 			if slot%2 != s.Runner%2 && i%4 == 3 { // an enemy at another scale than the runner's
 				p.LocalCoord = 640
 				if width == 640 {
@@ -1025,8 +1027,8 @@ func tail(s string, n int) string {
 // sum), two redirects of one kind with variable ids, a read of each kind of variable before the same expression
 // assigns it, two assignments to one variable of each kind in one expression or trigger (count and reset), and
 // const240p of a constant, which folds, and step 5's reads as numbers (the contact times and their signs, NumPartner
-// and NumProj, a helper and a target found by no one), its generator's draws, P2Name and a variable read through a
-// redirect. The
+// and NumProj, a helper and a target found by no one), its generator's draws (in eleven shapes), P2Name (names outside
+// ASCII too), a variable read through a redirect and Const240p through one. The
 // four-way runs their expressions; this test checks that every slot is free again at each controller's end, which the
 // generator panics on otherwise, and how many controllers take each form.
 func TestBranchScratch(t *testing.T) {
@@ -1035,7 +1037,7 @@ func TestBranchScratch(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err := Emit(ch, "vgslots", Options{})
-	if err != nil || out.Plain != 34 || out.Fallback != 1 {
+	if err != nil || out.Plain != 43 || out.Fallback != 1 {
 		t.Fatalf("plain %d, fallback %d, refusals %v, err %v", out.Plain, out.Fallback, out.Refusals, err)
 	}
 }

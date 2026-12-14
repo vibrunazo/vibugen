@@ -310,12 +310,17 @@ Fixed in the build before that, each a fault the first runs found:
 - The ports needed P2Name and CallerArgs too (written above before any run).
 
 **Also run:**
-- The four-way, with the generator seeded and compared after every run and each player named: 2,530 expressions on
-  50,600 runs, 0 differ in each arm. With the two Const240p rows and the CallerArgs row that tells caller from target.
+- The four-way, with the generator seeded and compared after every run and each player named: 0 differ in each arm,
+  with the two Const240p rows and the CallerArgs row that tells caller from target. Corrected after the review: at the
+  step's commit it ran 2,536 expressions on 50,720 runs (2,530 on 50,600, written first, was a run before the last
+  three rows of vgslots and vgslots640); with the review's draw shapes and P2Name against names outside ASCII added
+  after it, 2,556 expressions on 51,120 runs, 0 differ in each arm.
 - The skip list: the ports made 21 of its units compilable, so it shrank to 94. `TestBolaSkipList`: each listed unit
   is still refused, and the count is held at 94.
 - Bola's build leaves out 353 units: the 94 listed, 258 refused in states the compared ticks never enter, and our
-  state 106's MakeDust. No unit the run reaches is left refused.
+  state 106's MakeDust. No unit the run reaches is left refused. (The ratchet's 348 refused units are of Bola compiled
+  alone, as the measurement compiled it; the world compiles Bola with vibugen's common file beside it, which adds that
+  file's 5 refused units: 353.)
 - The states of the 258 are named in constants.gd (`LEFT_OUT`), and entering one halts the world by name. Planted
   (`TestBolaWorldLeftOut`): with state 20 named too, the plain form stops on tick 400, P1's first walk, naming state
   20, and every value before it equals the trace (E 2,088, W 3,480).

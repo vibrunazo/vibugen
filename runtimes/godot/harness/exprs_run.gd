@@ -139,7 +139,7 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		e.prev_state_no = int(p["prevstateno"])
 		e.power = int(p["power"])
 		e.move_contact_type = int(p["mctype"])
-		e.char_data.name_low = String(p["name"]).to_lower()
+		e.char_data.name_low = String(p["namelow"]) # Go's strings.ToLower, as the scenario gives it
 		e.move_contact_time = int(p["mctime"])
 		e.facing = float(int(p["facing"]))
 		e.state_type = p["statetype"]

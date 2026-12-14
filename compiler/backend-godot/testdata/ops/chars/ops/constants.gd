@@ -27,8 +27,9 @@ static var FLOAT_MINUS_8_4 := Support.f32_from_bits(0xc1066666)
 
 const LOCALCOORD := Vector2i(320, 240)
 
-# The .def's name, which P2Name compares lowercased (gi().nameLow, char.go 3851).
-const NAME := "ops"
+# The .def's name, lowercased as IKEMEN GO does at load (gi().nameLow, strings.ToLower, char.go 3851), which
+# P2Name compares.
+const NAME_LOW := "ops"
 
 # The states this build left units out of because the run it was made for does not enter them: entering one
 # halts the world (Options.LeftOutStates). A real build has none.
