@@ -87,3 +87,63 @@ equal the ours arm's, which the run checks.
 
 The controller-deletion sweep of our file against this probe, over the states it enters; with probe 41's, the
 survivors are marked unchecked in the port map.
+
+## Results
+
+Run on 2026-12-13, after the expectations above were committed.
+
+**1. The same lines on every tick: held.** Headless at 320: the two arms write the same 6,793 lines, the observer's
+included; headless at 640: the same 6,820. Stock IKEMEN GO at 320 equals the headless build on the 2,220 `T`, `E`, `P`
+and `V` lines in each arm. Pins (headless): stock `8e8cf08563dd4709`, ours `4a222c1243aadce0`, the same at 320 and 640
+(the .def is chosen on the command line). No exception is named.
+
+**2. The common states entered: held at 320**, as listed, from the `E` lines (5900, 190 and 191 pass within tick 0, and
+1000 within the set-up's tick, 140): P1 20 from 150, 0 from 160, 20 from 170, 0 from 180, 10 from 190, 11 from 193, 12
+from 206, 0 from 209, 20 from 220, 0 from 221, 100 from 224, 10 from 236, 11 from 239, 12 from 251, 0 from 254, 40 from
+270, 50 from 273, 52 from 312, 0 from 318, 40 from 330, 50 from 333, 52 from 372, 0 from 378, 40 from 390, 50 from 393,
+45 from 402, 50 from 404, 52 from 447, 0 from 453, 40 from 470, 50 from 473, 45 from 482, 50 from 484, 52 from 527, 0
+from 533, 20 from 550, 0 from 551, 100 from 554, 40 from 566, 50 from 569, 52 from 608, 0 from 617, 20 from 630, 0 from
+631, 100 from 634, 0 from 656, 20 from 690, 0 from 691, 105 from 694, 106 from 713, 0 from 720. P2 stays in 0. At 640
+the running jump is half as far in screen terms and does not pass P2, so the next forward-twice (left) is back twice
+there: 105 from 634, 106 from 653, 0 from 660, where 320 runs. The arms are equal on both paths.
+
+**3. Each row and its plant.** Planted in our file alone, the ours arm run again in the headless build:
+
+| Plant | Result |
+|---|---|
+| state 0: `< 2` | caught: P1's `E` line on tick 160 (the stop a tick later), 1,450 lines differ |
+| state 10: `< 0` | **survives**, against the expectation: state 10 lasts its animation's 3 ticks, and the run's velocity is still over 0.5 when it ends, so only 11's stop acts |
+| state 11: `< 0` | caught: tick 245, 1,276 lines differ |
+| state 52: `< 2` | caught: tick 372, the jump back's landing, 1,345 lines differ |
+| state 106: `< 2` | caught: tick 716, 48 lines differ |
+| state 50: `> -2`, at 320 | survives, as expected (-2 either way) |
+| state 50: `> -2`, at 640 | caught: tick 283, the falling animation later, 23 lines differ |
+| state 100: nowalk removed (`flag = noautoturn` alone) | caught: tick 225, the run a walk (state 20), 1,813 lines differ |
+| state 100: noautoturn removed | caught: tick 656, the turn on the ChangeState, 4 lines differ |
+
+A first try of the nowalk plant wrote `flag2 = noautoturn` without a `flag`, which IKEMEN GO refuses (exit 1, no trace),
+and compared a stale trace; it was rerun as above. **The noautoturn row differs from the expectation by one tick**: the
+run stops on tick 656 with P2 behind and the ChangeState into 0 does not turn P1, but the turn comes on tick 658, not
+657: on tick 657 `commandUpdate` (char.go 13236, before `actionPrepare` in the tick) still sees the flag, which
+`actionPrepare` clears after it.
+
+**4. The runtime: held.** `TestCommonProbe`, the three forms from tick 139 of `traces/p42-tev.trace` with the replay's
+keys, ticks 140 to 739: `E` 14,400 and `W` 5,148 values compared in each, 0 differ, no stop. Left out with Skip: 106's
+MakeDust and 5900's five controllers. The run needed the trigger `Alive` (state 0's change into the KO state), ported
+for it: `!scf(SCF_ko)`, with the KO flag set by actionFinish's KO check, which stops the runtime at life 0.
+
+**5. At 640: the runtime runs.** `TestCommonProbe640`, the same against `traces/p42-640-tev.trace`: `E` 14,400 and `W`
+5,208 compared in each form, 0 differ.
+
+**The controller-deletion sweep** of our file against this probe (each controller of a state the run enters removed in
+turn, the ours arm run again at 320): 52 controllers in entered states, 41 caught, 11 survive (5900's five among them).
+With probe 41's sweep, a controller is checked when either catches it; 8 survive both: state 0's y velocity at time 0
+and its change into the KO state, 10's stop under the crouch threshold, 11's return from the crouching turn, 45's
+direction reset at time 0, 190's animation, 5900's palette remap and its change to standing. They are marked unchecked
+in the port map; 51 is entered by nothing.
+
+**Swaps** (`runtimes/godot/harness/swaps.py`, "s4:"), each caught by this probe's runtime comparison: the walk key
+whatever nowalk, the automatic turn whatever noautoturn, AssertSpecial's flags never cleared, const240p at 320
+whatever the localcoord (at 640), the thresholds and the air jump velocities read wrong. Not caught: nowalk and
+noautoturn swapped, in the generated forms and in the interpreter: state 100 sets the two together, so no run tells them
+apart; a fixture row that sets one alone would.

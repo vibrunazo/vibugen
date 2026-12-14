@@ -42,6 +42,8 @@ var trigs = map[string]trig{
 	"Pos y": {k: kFloat, read: func(e string) string { return e + ".pos.y" }, scaled: true},
 	// OC_vel_y (bytecode.go 2367-2368)
 	"Vel y": {k: kFloat, read: func(e string) string { return e + ".vel.y" }, scaled: true},
+	// OC_alive (bytecode.go 2166-2167): Char.alive, not KO
+	"Alive": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".alive()" }},
 	// OC_ctrl (bytecode.go 2214-2215): Char.ctrl
 	"Ctrl": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ctrl_trigger()" }},
 	// OC_prevstateno (bytecode.go 2317-2318): ss.prevno

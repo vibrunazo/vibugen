@@ -152,7 +152,7 @@ def swaps():
         ('in(a, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(b, pTernary, true)',
          'in(b, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(a, pTernary, true)'))
     add('plain', LOWER, 'ifelse of two kinds: branches swapped',
-        ('f.split(cond.code, func() { k(a) }, func() { k(b) })', 'f.split(cond.code, func() { k(b) }, func() { k(a) })'))
+        ('f.split(cond.code, func() { f.release(b); k(a) }, func() { f.release(a); k(b) })', 'f.split(cond.code, func() { f.release(a); k(b) }, func() { f.release(b); k(a) })'))
     add('plain', LOWER, 'cond branches swapped',
         ('func() { f.lower(n.Kids[1], cx, k) }, func() { f.lower(n.Kids[2], cx, k) })',
          'func() { f.lower(n.Kids[2], cx, k) }, func() { f.lower(n.Kids[1], cx, k) })'))
@@ -224,8 +224,8 @@ def swaps():
     add('plain+fallback', GODOT_GO, 'clock: ChangeAnim: the element not set', ('f.w.line("e.set_anim_elem(%s)", elem)',
                                                                         'f.w.line("pass # %s", elem)'))
     add('plain+fallback', GODOT_GO, 'clock: ChangeAnim: the element one more', ('"e.set_anim_elem(%s)"', '"e.set_anim_elem(%s + 1)"'))
-    add('plain+fallback', GODOT_GO, "clock: ChangeState's anim not given", ('"StateRunner.change_state(e, %s, %s)", no, anim',
-                                                                     '"StateRunner.change_state(e, %s) # %s", no, anim'))
+    add('plain+fallback', GODOT_GO, "clock: ChangeState's anim not given", ('anim, ctrl := got["anim"], got["ctrl"]',
+                                                                     'anim, ctrl := "", got["ctrl"]'))
     add('interpreter', EXP, 'clock: OC anim as the state number', ('push_i(c.anim_no)', 'push_i(c.state_no)'))
     add('interpreter', EXP, 'clock: OC animtime as the state time', ('push_i(c.anim_time())', 'push_i(c.state_time)'))
     add('interpreter', EXP, 'clock: OC animelemno answered by animelemtime', ('float(c.anim_elem_no(at))', 'float(c.anim_elem_time(at))'))
@@ -237,7 +237,7 @@ def swaps():
     add('interpreter', EXP, 'clock: OC jsf8 never skips', ('stays the result\n\t\t\t\tif not top().is_undefined():',
                                                   'stays the result\n\t\t\t\tif true:'))
     add('interpreter', CTRL, 'clock: ChangeAnim: the element not set', ('\t\t\t\t\tcrun.set_anim_elem(elem)', '\t\t\t\t\tpass'))
-    add('interpreter', CTRL, "clock: ChangeState's anim not given", ('StateRunner.change_state(crun, v, a)', 'StateRunner.change_state(crun, v)'))
+    add('interpreter', CTRL, "clock: ChangeState's anim not given", ('StateRunner.change_state(crun, v, a, ctrl,', 'StateRunner.change_state(crun, v, -1, ctrl,'))
     add('all three', CLOCK, 'clock: the loop at the total: past it, not at it', ('\t\tif cur_time >= total_time:\n\t\t\tcur_elem_time = 0',
                                                                            '\t\tif cur_time > total_time:\n\t\t\tcur_elem_time = 0'))
     add('all three', CLOCK, 'clock: an element left past its time, not at it', ('if cur_elem_time >= _time(cur_elem):', 'if cur_elem_time > _time(cur_elem):'))
@@ -369,6 +369,16 @@ def swaps():
         ('push_f(_velocity(c, oc, "movement.stand.friction.threshold"))', 'push_f(_velocity(c, oc, "movement.crouch.friction.threshold"))'))
     add('interpreter', EXP, 's4: airjump.back.x reads airjump.fwd.x',
         ('push_f(_velocity(c, oc, "velocity.airjump.back.x"))', 'push_f(_velocity(c, oc, "velocity.airjump.fwd.x"))'))
+    add('all three', RUNNER, 's4: the walk key whatever nowalk',
+        ('elif not e.no_walk and e.state_type == "S"', 'elif e.state_type == "S"'))
+    add('all three', ENTITY, 's4: the automatic turn whatever noautoturn',
+        ('if helper_index == 0 and not no_auto_turn and should_face_p2():', 'if helper_index == 0 and should_face_p2():'))
+    add('all three', RUNNER, 's4: AssertSpecial\'s flags never cleared',
+        ('\t\te.no_walk = false\n\t\te.no_auto_turn = false\n', '\t\tpass\n'))
+    add(PF, GODOT_GO, 's4: AssertSpecial\'s nowalk and noautoturn swapped',
+        ('map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn"}', 'map[string]string{"nowalk": "no_auto_turn", "noautoturn": "no_walk"}'))
+    add('interpreter', CTRL, 's4: AssertSpecial\'s nowalk and noautoturn swapped',
+        ('const ASF_NOAUTOTURN := 4\nconst ASF_NOWALK := 256', 'const ASF_NOAUTOTURN := 256\nconst ASF_NOWALK := 4'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -414,8 +424,8 @@ def swaps():
     # the fallback form: fallback.go
     for a, b in CMP + ARITH + BITS + LOGIC + UNARY:
         add('fallback', FALLBACK, f'{IR_NAME[a]} calls {b}', (f'"{IR_NAME[a]}": "{a}"', f'"{IR_NAME[a]}": "{b}"'))
-    add('fallback', FALLBACK, 'Pow calls mul', ('f.w.line("Value.pow_(%s, %s, %t)", a, b, f.oldPow)',
-                                                 'f.w.line("Value.mul(%s, %s) # %t", a, b, f.oldPow)'))
+    add('fallback', FALLBACK, 'Pow calls mul', ('f.w.line("Value.pow_(%s, %s, %t)", a, b, f.ch.oldPow)',
+                                                 'f.w.line("Value.mul(%s, %s) # %t", a, b, f.ch.oldPow)'))
     for form, key in RANGES.items():
         for to in flips(form):
             add('fallback', FALLBACK, f'range {form} as {to}', (f'"{key}": "OC_RANGE_{form}"', f'"{key}": "OC_RANGE_{to}"'))
@@ -487,7 +497,7 @@ def main():
 
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]

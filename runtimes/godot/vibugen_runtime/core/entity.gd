@@ -78,6 +78,7 @@ var pos_freeze := false # CSF_posfreeze: PosFreeze this tick, cleared in actionP
 # actionPrepare after the hard-coded keys read them
 var no_walk := false
 var no_auto_turn := false
+var ko := false # SCF_ko: set by actionFinish's KO check at life 0, which stops the run (core/world.gd): never set
 var spr_priority := 0 # sprPriority: the drawing order, set by the Statedef and read by nothing ported yet
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
 # inguarddist: set by hit detection when an enemy in move type A (or a projectile) has it in guard distance. Hit
@@ -192,6 +193,11 @@ func auto_turn() -> void:
 		elif state_type == "C" and anim_no != 6:
 			change_anim(6)
 		set_facing(-facing)
+
+
+# Char.alive (char.go 5225-5227)
+func alive() -> bool:
+	return not ko
 
 
 # Char.ctrl (char.go 5422-5425): control, and not in standby (IKEMEN GO's dizzy and guard break are never set)
