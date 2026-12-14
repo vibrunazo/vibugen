@@ -1018,7 +1018,7 @@ func TestBranchScratch(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err := Emit(ch, "vgslots", Options{})
-	if err != nil || out.Plain != 25 || out.Fallback != 1 {
+	if err != nil || out.Plain != 26 || out.Fallback != 1 {
 		t.Fatalf("plain %d, fallback %d, refusals %v, err %v", out.Plain, out.Fallback, out.Refusals, err)
 	}
 }

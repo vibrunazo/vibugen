@@ -384,15 +384,15 @@ def swaps():
         ('const ASF_NOAUTOTURN := 4\nconst ASF_NOWALK := 256', 'const ASF_NOAUTOTURN := 256\nconst ASF_NOWALK := 4'))
     # step 5's reads (labelled "s5:"): the contact triggers, NumPartner, and the helper and target redirects
     add('all three', ENTITY, 's5: MoveContact reads MoveHit',
-        ('return absi(move_contact_time) if move_contact_type != MC_REVERSED else 0', 'return absi(move_contact_time) if move_contact_type == MC_HIT else 0'))
+        ('return Support.i32(absi(move_contact_time)) if move_contact_type != MC_REVERSED else 0', 'return Support.i32(absi(move_contact_time)) if move_contact_type == MC_HIT else 0'))
     add('all three', ENTITY, 's5: MoveContact counts a reversal',
-        ('return absi(move_contact_time) if move_contact_type != MC_REVERSED else 0', 'return absi(move_contact_time)'))
+        ('return Support.i32(absi(move_contact_time)) if move_contact_type != MC_REVERSED else 0', 'return Support.i32(absi(move_contact_time))'))
     add('all three', ENTITY, 's5: MoveContact without Abs',
-        ('return absi(move_contact_time) if move_contact_type != MC_REVERSED else 0', 'return move_contact_time if move_contact_type != MC_REVERSED else 0'))
+        ('return Support.i32(absi(move_contact_time)) if move_contact_type != MC_REVERSED else 0', 'return move_contact_time if move_contact_type != MC_REVERSED else 0'))
     add('all three', ENTITY, 's5: MoveGuarded reads a reversal',
-        ('return absi(move_contact_time) if move_contact_type == MC_GUARDED else 0', 'return absi(move_contact_time) if move_contact_type == MC_REVERSED else 0'))
+        ('return Support.i32(absi(move_contact_time)) if move_contact_type == MC_GUARDED else 0', 'return Support.i32(absi(move_contact_time)) if move_contact_type == MC_REVERSED else 0'))
     add('all three', ENTITY, 's5: MoveHit without Abs',
-        ('return absi(move_contact_time) if move_contact_type == MC_HIT else 0', 'return move_contact_time if move_contact_type == MC_HIT else 0'))
+        ('return Support.i32(absi(move_contact_time)) if move_contact_type == MC_HIT else 0', 'return move_contact_time if move_contact_type == MC_HIT else 0'))
     add('all three', ENTITY, 's5: NumPartner in simul only',
         ('!= TM_SIMUL and world.team_mode[side] != TM_TAG)', '!= TM_SIMUL)'))
     add('all three', ENTITY, 's5: NumPartner counts the player',
@@ -403,6 +403,8 @@ def swaps():
         ('Unported.reached("helper(%d, %d): a player\'s helpers" % [id, idx])\n\treturn null', 'Unported.reached("helper(%d, %d): a player\'s helpers" % [id, idx])\n\treturn self'))
     add('all three', ENTITY, 's5: target finds the entity itself',
         ('Unported.reached("target(%d, %d): an entity\'s targets" % [id, idx])\n\treturn null', 'Unported.reached("target(%d, %d): an entity\'s targets" % [id, idx])\n\treturn self'))
+    add('all three', ENTITY, 's5: MoveHit\'s Abs not wrapped to 32 bits',
+        ('return Support.i32(absi(move_contact_time)) if move_contact_type == MC_HIT else 0', 'return absi(move_contact_time) if move_contact_type == MC_HIT else 0'))
     add(PF, TRIGGERS, 's5: MoveGuarded reads MoveHit', ('return e + ".move_guarded()"', 'return e + ".move_hit()"'))
     add('interpreter', EXP, 's5: OC_movehit reads MoveContact', ('\t\t\tOp.OC_movehit:\n\t\t\t\tpush_i(c.move_hit())', '\t\t\tOp.OC_movehit:\n\t\t\t\tpush_i(c.move_contact())'))
     add('interpreter', EXP, 's5: OC_numproj reads NumPartner', ('\t\t\tOp.OC_numproj:\n\t\t\t\tpush_i(c.num_proj())', '\t\t\tOp.OC_numproj:\n\t\t\t\tpush_i(c.num_partner())'))

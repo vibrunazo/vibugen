@@ -141,3 +141,9 @@ var(42) = 7 + (helper(1), time)
 type = VarSet
 trigger1 = 1
 var(43) = 7 + (target(var(1), var(2)), life)
+
+; the contact times' sign: IKEMEN GO's Abs leaves MinInt32 negative, which a sum wrapped to 32 bits cannot show
+[State 8123, the contact times' sign]
+type = VarSet
+trigger1 = 1
+var(44) = (movecontact < 0) + (moveguarded < 0) * 2 + (movehit < 0) * 4

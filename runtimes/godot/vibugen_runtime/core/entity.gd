@@ -535,17 +535,19 @@ func num_target(id: int) -> int:
 
 
 # Char.moveContact, moveGuarded, moveHit (char.go 5639-5665): the time since the last contact of the kind asked, 0 for
-# another kind; moveContact's is any kind but a reversal. Abs leaves MinInt32 as it is, as IKEMEN GO's does.
+# another kind; moveContact's is any kind but a reversal. IKEMEN GO's Abs leaves MinInt32 negative; Godot's absi is
+# 64-bit, so its result is wrapped to 32 bits, as value.gd's abs_ does (run: the four-way's scenario with mctime
+# MinInt32 and vgslots's row of the signs gave 5 in IKEMEN GO and 0 in the plain form before the wrap).
 func move_contact() -> int:
-	return absi(move_contact_time) if move_contact_type != MC_REVERSED else 0
+	return Support.i32(absi(move_contact_time)) if move_contact_type != MC_REVERSED else 0
 
 
 func move_guarded() -> int:
-	return absi(move_contact_time) if move_contact_type == MC_GUARDED else 0
+	return Support.i32(absi(move_contact_time)) if move_contact_type == MC_GUARDED else 0
 
 
 func move_hit() -> int:
-	return absi(move_contact_time) if move_contact_type == MC_HIT else 0
+	return Support.i32(absi(move_contact_time)) if move_contact_type == MC_HIT else 0
 
 
 # Char.numPartner (char.go 5936-5941): the player's partners, numSimul - 1 of its side, in simul and tag modes only,
