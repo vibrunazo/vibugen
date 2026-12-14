@@ -1,0 +1,6 @@
+# Probe 44 (p44-push.md): P1 stands with PlayerPush 0 (state 1100, from x), and P2 walks into it.
+seed 12345
+pmtime 0
+frames 600
+400 p1 x
+410-499 p2 L

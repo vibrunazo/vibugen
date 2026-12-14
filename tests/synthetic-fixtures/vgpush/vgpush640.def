@@ -1,0 +1,18 @@
+; A synthetic fixture character for the oracle (Milestone 1b step 6, probe 44: oracle/probes/p44-push.md), written
+; for vibugen, at localcoord 640: its sizes, boxes and speeds in its own units, so half the world's. vgcommon with
+; collision boxes: every action has a Clsn2 box, not symmetric about the axis (more in front than behind), and the forward walk's two frames have boxes of different fronts, so that player push, which
+; needs both players' Clsn2 boxes to overlap as well as their size boxes, acts on some ticks of a walk and not others.
+; State 1100 asserts PlayerPush 0; state 1200 moves 200 pixels forward in one PosAdd. No sprites (-1,-1).
+[Info]
+name = "vgpush640"
+displayname = "vgpush640"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgpush.cmd
+cns = vgpush.cns
+st = vgpush.cns
+stcommon = common1.cns
+anim = vgpush.air

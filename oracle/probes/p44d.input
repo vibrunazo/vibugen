@@ -1,0 +1,6 @@
+# Probe 44 (p44-push.md): P1 walks back to its edge, then P2 walks into it there: both in the corner.
+seed 12345
+pmtime 0
+frames 900
+400-569 p1 L
+600-799 p2 L

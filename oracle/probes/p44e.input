@@ -1,0 +1,6 @@
+# Probe 44 (p44-push.md): P1 walks to 58 pixels short of P2, then steps 200 forward in one PosAdd (state 1200, from y).
+seed 12345
+pmtime 0
+frames 600
+400-433 p1 R
+440 p1 y

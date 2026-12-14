@@ -1,0 +1,76 @@
+# Probe 44: player push, against IKEMEN GO
+
+Milestone 1b step 6, stop 0: written before any IKEMEN GO run. The runtime has no player push (docs/port-map.md):
+probes 42 and 43 never push, because vgcommon and vgcmd have no Clsn2 boxes (probe 43's push run showed it). This
+probe gives the players boxes and records what IKEMEN GO's push does, for the port at stop B.
+
+## What IKEMEN GO does, read
+
+`CharList.pushDetection` (char.go 13846-14140), run for each player as the getter, in sortedOrder, before hit
+detection (14193-14199), against every player c in run order. A pair is pushed apart when all of these hold:
+1. both have the playerpush flag (set each tick for a player in round states 1 to 3, char.go 11794-11796, cleared by
+   PlayerPush value 0), and neither is in standby or disabled;
+2. they are of different sides (pushAffectTeam 1 for both, its default);
+3. their size boxes (`sizeToBox`, char.go 10185-10199: width front and back from [Size] ground.front and ground.back
+   on the ground, air.front and air.back in the air, height) overlap on y (overlapY not under 0) and on x (overlapX
+   not under 0, a zero-width case aside), mirrored by facing;
+4. the overlap is not 0 on both x and z (z is off here);
+5. **their Clsn2 boxes overlap** (`clsnCheck(c, 2, 2, false)`), unless one asserts sizepushonly (char.go 14000).
+
+Then each moves away from the other along x by the size boxes' overlap times its factor: with equal push priority (0,
+reset each tick) and the default size weights (100) and push factors (1), half the overlap each, in world units
+divided by each one's own local scale (14002-14095). The direction comes from their positions (`distX`); a tie is
+broken by priority, move type, height and facing (14050-14080). Each is then clamped by `xScreenBound` (14097-14099).
+The pair is met again with the roles swapped, by which time the overlap is 0 and nothing moves.
+
+vgpush (`tests/synthetic-fixtures/vgpush`) is vgcommon with boxes: [Size] ground.front 16 and ground.back 15, height
+60; every action's Clsn2 box from 10 behind to 20 in front of the axis, except the forward walk's (action 20), whose
+two frames of 4 ticks each have boxes to 18 in front and to 5 in front. State 1100 stands with PlayerPush 0 for 90
+ticks (command x); state 1200 moves 200 forward in one PosAdd on its first tick (command y). vgpush640 is the same at
+localcoord 640: its sizes, boxes and speeds are in its own units, half the world's.
+
+## Set-up and runs
+
+vgpush on both sides on the oracle's stage, except `p44f.input` (vgpush against vgpush640). Each input runs stock,
+ours (`VG_STCOMMON=common/vibugen-common.cns`) and the headless build (ours); the headless build is compared with
+stock on the lines both write.
+
+```bash
+V=VG_CHARS=tests/synthetic-fixtures/vgpush
+env $V bash oracle/run.sh <release> <run> oracle/probes/p44a.input <out> -p1 vgpush/vgpush.def -p2 vgpush/vgpush.def
+(ours and headless as in probe 45; p44f with -p2 vgpush/vgpush640.def)
+```
+
+## Expected, written before the run
+
+World x (W lines). P1 starts at -70 facing right, P2 at 70 facing left. Facing each other, P1's size box reaches 16
+right of its x and P2's 16 left of its x: their size boxes overlap when P2 x - P1 x is under 32. P2's standing Clsn2
+box reaches 20 to its left (50 from 70: the box is mirrored by facing); P1's forward walk's boxes reach 18 and 5 to
+its right.
+
+1. **p44a, P1 walks into P2.** P1 walks from tick 400 at 2.4 a tick. The size boxes first overlap on tick 445 (P1 at
+   40.4). On a tick of the walk's first frame (front 18) the Clsn2 boxes overlap too and the pair is pushed apart, half
+   the overlap each: P2 moves right, P1 back. On a tick of the second frame (front 5) they do not overlap until P1 is
+   at 45 or more, so P1 can walk deeper and the next first-frame tick pushes more. From then on P2's x rises, in steps
+   that follow the walk's frames, by about 1.2 a tick on average, and the pair stays about 32 apart. Nothing pushes on
+   a tick where the size boxes do not overlap.
+2. **p44b, P2 walks into P1**, the mirror: P1's x falls by about 1.2 a tick on average once they meet (P2 at -38.4 from
+   tick 445). P2 is the one that runs second in run order, so this is the push with P2 as the mover.
+3. **p44c, PlayerPush 0.** P1 enters state 1100 on tick 400 (command x) and asserts PlayerPush 0 to tick 489. P2 walks
+   into it from tick 410: **nothing pushes either**, and P2 walks through P1 (and turns once P1 is behind it, by the
+   automatic turn).
+4. **p44d, the corner.** P1 walks back from tick 400 and stops at -220 (the screen, as probe 45's p45a: the camera at
+   -75 while P2 stands at 70). P2 walks into it from tick 600: as P2 leaves 70 the camera can move left to its bound,
+   -100, which lets P1 be pushed further, to -245 (xmin with the camera at -100). Once P1 is at -245 it cannot move:
+   the push moves it out and `xScreenBound` puts it back, so **P1 stays at -245 and P2 stops about 32 from it**.
+5. **p44e, the long PosAdd.** P1 walks 34 ticks to 11.6 (58.4 short of P2), and on tick 440 steps 200 forward in one
+   PosAdd: to 211.6, but clamped that tick by `xScreenBound` to camera x + 145 (145 with the camera at 0). Either
+   way it is beyond P2's boxes (more than 32 past 70): **P2 is not pushed** (its x stays 70). This settles the tick
+   spec's claim, read, not run, that a long PosAdd step past a character with boxes clears it: push parts only boxes
+   that overlap after the step.
+6. **p44f, localcoords 320 and 640.** P2 is vgpush640: its size front 16 and Clsn2 front 20 are 8 and 10 in world
+   units. The size boxes overlap when P2 x - P1 x is under 24 (16 + 8): from P1 at 46.4 (tick 448). The push moves each
+   by half the world overlap, P2's x in its own units by twice that.
+
+**All runs:** stock and ours write the same T, E and V lines; the headless build equals stock on them. The ticks above
+are read, not run; where a run differs, the page says so and why before anything is built on it.

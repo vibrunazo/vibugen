@@ -1,0 +1,8 @@
+# Probe 45 (p45-camera.md), vgcommon on both sides: P1 walks back to the screen's edge, then forward; P2 walks back to its edge and jumps there.
+seed 12345
+pmtime 0
+frames 1000
+400-569 p1 L
+600-679 p1 R
+700-859 p2 R
+880 p2 U

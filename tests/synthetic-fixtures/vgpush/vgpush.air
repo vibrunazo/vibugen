@@ -1,0 +1,119 @@
+; vgpush's actions, all blank (sprite -1,-1). Each element has a Clsn2 box, 10 behind and 20 in front of the axis
+; (the forward walk's alternate: 18 in front, then 5); times are in ticks.
+
+; standing
+[Begin Action 0]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; turning standing
+[Begin Action 5]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, 3
+
+; turning crouching
+[Begin Action 6]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, 3
+
+; stand to crouch
+[Begin Action 10]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, 3
+
+; crouching
+[Begin Action 11]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; crouch to stand
+[Begin Action 12]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, 3
+
+; walking forward
+[Begin Action 20]
+Clsn2: 1
+ Clsn2[0] = -12,-62, 18,0
+-1,-1, 0,0, 4
+Clsn2: 1
+ Clsn2[0] = -25,-58, 5,0
+-1,-1, 0,0, 4
+
+; walking back
+[Begin Action 21]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; jump start
+[Begin Action 40]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, 3
+
+; rising, neutral
+[Begin Action 41]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; rising, forward
+[Begin Action 42]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; rising, back
+[Begin Action 43]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; falling, neutral (and the air jump's)
+[Begin Action 44]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; falling, forward
+[Begin Action 45]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; falling, back
+[Begin Action 46]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; landing
+[Begin Action 47]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, 6
+
+; running
+[Begin Action 100]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; hopping back
+[Begin Action 105]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, -1
+
+; the intro's start
+[Begin Action 190]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,0
+-1,-1, 0,0, 2

@@ -1,0 +1,113 @@
+; vgpush's constants and states, written for vibugen: vgcommon's (its constants, its set-up state 1000), and two states
+; for probe 44: 1100 stands with PlayerPush 0 for 90 ticks, 1200 moves 200 pixels forward in one PosAdd.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+stand.friction.threshold = 3
+crouch.friction.threshold = .5
+
+; At round state 2, from state -1, once: its Statedef's anim sets the animation clock on the first tick of the
+; comparison; then standing, with control.
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1000, set up]
+type = VarSet
+trigger1 = 1
+v = 0
+value = 1
+
+[State 1000, to standing]
+type = ChangeState
+trigger1 = 1
+value = 0
+ctrl = 1
+
+; Standing with PlayerPush 0 on every tick, for 90 ticks, then standing with control.
+[Statedef 1100]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+
+[State 1100, no push]
+type = PlayerPush
+trigger1 = 1
+value = 0
+
+[State 1100, to standing]
+type = ChangeState
+trigger1 = time >= 90
+value = 0
+ctrl = 1
+
+; One PosAdd of 200 pixels forward on the state's first tick, then standing with control after 10.
+[Statedef 1200]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+
+[State 1200, the long step]
+type = PosAdd
+trigger1 = time = 0
+x = 200
+
+[State 1200, to standing]
+type = ChangeState
+trigger1 = time >= 10
+value = 0
+ctrl = 1

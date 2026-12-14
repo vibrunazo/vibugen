@@ -1,0 +1,8 @@
+# Probe 45 (p45-camera.md), Bola against vgcmd: probe 43's first crossing and turn, then BB facing left (its keys mirrored) towards the right edge.
+seed 12345
+pmtime 0
+frames 700
+400-431 p1 R
+432 p1 UR
+560 p1 R
+562 p1 R

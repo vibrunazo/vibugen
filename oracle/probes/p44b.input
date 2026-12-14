@@ -1,0 +1,5 @@
+# Probe 44 (p44-push.md): P2 walks into P1, who stands.
+seed 12345
+pmtime 0
+frames 600
+400-519 p2 L
