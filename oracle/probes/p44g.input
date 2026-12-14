@@ -1,0 +1,6 @@
+# Probe 44 (p44-push.md): P2 walks into P1, then P1 walks back while P2 keeps walking: P1 pushed, moving, at the camera's left edge.
+seed 12345
+pmtime 0
+frames 700
+400-599 p2 L
+450-599 p1 L

@@ -59,8 +59,19 @@ tensionhigh and tensionlow with ytension, cuthigh and cutlow, overdraw, the z ke
 | `prevLeftest`, `prevRightest`, `prevHighest`, `prevLowest` | fresh: read only on a tick where no player is tracked (SaveRestoreTracking); in these probes some player always is |
 | `ScreenPos`, `Offset`, `xmin`, `xmax` | derived from `Pos` and the stage, as above |
 | `boundL`, `boundR`, `XMin`, `XMax`, `minLeft`, `maxRight`, `halfWidth`, `boundH`, `boundLo` | the stage's, set by `Reset` |
+| a player's `interPos`, the x `track` reads | derived each tick, not carried: posUpdate sets it to the position at the start of the player's turn (char.go 9803), and `update` to the position after the turn, or, on the tick after a push (`pushed`, set in pushDetection 14002, cleared at 12469), keeps the start (spd 0, 12432-12441). In hitpause (acttmp not above 0) and under posfreeze it is not updated: not reached before 1c. Read; run: see below |
+| a player's `edgeWidth` | derived each tick: 0 (char.go 12005) unless a Width controller with an edge set it this tick (7817), kept in hitpause. Bola sets it in states 410 and 1220, not reached by probes 45 and 46 |
+| `xmin`, `xmax` as `xScreenBound` reads them in a player's turn | derived from the camera of the tick before, at the tick's start |
 
 The ports may find a field this table misses; the page is then corrected before the runtime is compared.
+
+**The camera replayed** (run after stop 0, written with the second runs' expectations). `p45-cam-check.py` is a
+float32 model of `Camera.action` with no zoom, and of the x `track` reads; it takes each tick's camera x from the T
+line of the tick before and the players' from the W and E lines. On the ten runs of stop 0 it gives the T line's camera
+x on every tick from 402 (3,480 ticks, the camera moving on 725): 0 differ. Planted errors fail: tension 49 on p45a
+(82 ticks), the push rule left out on p44a (22 ticks). It cannot tell the two readings of `interPos` after a push apart
+on these runs (`--lag` also gives 0): in each push while the camera moves, the player at the moving edge stands still,
+so its position at the start of its turn is its position after it. Probe 44g is built to separate them.
 
 ## Set-up and runs
 
@@ -147,7 +158,8 @@ p45b), and the headless build equals stock on them.
 **p45b.**
 11. Held: ticks 0 to 506 as probe 43 (P1 at 148.153 facing left on tick 506, the camera at 38.25).
 12. Held: **Bola's x stops at 245 from tick 585**, during the hop (state 105), and stays there; the camera reaches 100
-    on tick 580.
+    on tick 576 (84, 88, 92, 96 and 100 on ticks 572 to 576). The first version of this result said 580, a tick read
+    from a sample of the trace, not the first tick at 100.
 
 **Read again after the run, two corrections to "What IKEMEN GO does, read":** `track` runs after all the players'
 turns, in `CharList.update` (charUpdate, char.go 13409-13426), not in their turns; and `xScreenBound` runs twice, in

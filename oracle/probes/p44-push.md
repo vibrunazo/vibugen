@@ -99,3 +99,21 @@ build equals stock on them.
    push.
 6. **p44f: held.** The size boxes overlap below a gap of 24 (world), the first push on tick 448 (P1 46.8 after it), and
    P2's x moves in its own units by twice the world amount (141.6 local for 70.8 world).
+
+## Expected, p44g, written before its run
+
+Added after stop 0 (the review's item c, `p45-camera.md`'s seed table). `p44g.input`: P2 walks forward (left) from
+frame 400, into P1 at -70; from frame 450 P1 walks back (left, 2.2 a tick) while P2 keeps walking (2.4 a tick), to
+frame 599. So P1, the left-most player, is pushed on most ticks while it walks, and the camera follows it left once it
+leaves the tension zone (x below the camera's -110).
+
+Read: `track` reads a player's `interPos`; on the tick after it was pushed that is its position at the start of its
+turn, before its walk's step; on other ticks its position after its turn (char.go 9803, 12432-12441, 12469).
+1. The first push about tick 445 (P2's front reaching P1's box at a gap of 32: 108 pixels at 2.4 a tick from 400),
+   P1 pushed left on the ticks the boxes overlap.
+2. The camera moves left while P1 walks back pushed, down to -100 at most, P1 held at the camera's x - 145 when it
+   reaches it.
+3. **`p45-cam-check.py --push --lag` replays the camera of p44g with 0 ticks differing, and without `--lag` differs
+   on at least one tick:** P1 is the edge player while pushed and moving, and the two readings differ by its step.
+4. Stock, ours and headless as for p44a to f.
+

@@ -1,8 +1,21 @@
-# Probe 46 (p46-1700.md), Bola against vgcmd: state 1700 from x+y with no direction (var(11) 2), then from x+y with forward held (var(11) 1, its PosAdd carrying P1 past P2).
+# Probe 46 (p46-1700.md), Bola against vgcmd: state 1700 five times. Frames 400 and 622: x+y once (var(11) stays 0, the short form).
+# Then x+y and x+y again ten ticks later: with no direction (760, var(11) 2), with forward held (1000, var(11) 1)
+# and with back held (1250, var(11) -1; back is R once P1 faces left).
 seed 12345
 pmtime 0
-frames 900
+frames 1450
 400 p1 xy
 620-621 p1 R
 622 p1 Rxy
 623-630 p1 R
+700-704 p1 L
+760 p1 xy
+770 p1 xy
+1000 p1 xy
+1008-1009 p1 R
+1010 p1 Rxy
+1011 p1 R
+1250 p1 xy
+1258-1259 p1 R
+1260 p1 Rxy
+1261 p1 R
