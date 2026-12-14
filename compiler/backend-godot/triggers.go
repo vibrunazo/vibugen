@@ -40,6 +40,9 @@ var trigs = map[string]trig{
 	// OC_pos_y (bytecode.go 2309-2310): y above the ground level and the platform, 0 here: there is no platform, and
 	// the stage's ground level is 0
 	"Pos y": {k: kFloat, read: func(e string) string { return e + ".pos.y" }, scaled: true},
+	// OC_pos_x (bytecode.go 2307-2308): x relative to the camera, in oc's units; trigger() writes it with oc
+	// (Entity.pos_x_of), so read is not used
+	"Pos x": {k: kFloat, read: nil},
 	// OC_vel_y (bytecode.go 2367-2368)
 	"Vel y": {k: kFloat, read: func(e string) string { return e + ".vel.y" }, scaled: true},
 	// OC_alive (bytecode.go 2166-2167): Char.alive, not KO
@@ -270,6 +273,10 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		f.split(local+" != null", func() {
 			k(f.store(true, fmt.Sprintf("%s.%s(%s, %s)", cx.ent, m, local, cx.oc)))
 		}, func() { k(undef()) })
+		return
+	}
+	if trigKey(n) == "Pos x" {
+		k(f.store(true, fmt.Sprintf("%s.pos_x_of(%s)", cx.ent, cx.oc)))
 		return
 	}
 	t := trigs[trigKey(n)]

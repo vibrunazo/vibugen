@@ -6,8 +6,8 @@ A count is the units (controllers, and states' entries) that hold the reason, in
 branches included; the first-reason column is what the build reports, for reading, not held.
 
 - Bola's own states: 77; with no reason in their entry or any of their controllers: 6
-- controllers: 859; with no reason: 548
-- units the build refuses: 348
+- controllers: 859; with no reason: 565
+- units the build refuses: 331
 
 | Every | First | Reason |
 |---|---|---|
@@ -15,20 +15,17 @@ branches included; the first-reason column is what the build reports, for readin
 | 35 | 35 | the Statedef parameter juggle, not ported yet |
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
 | 29 | 28 | the controller HitDef, not ported yet |
-| 27 | 23 | the redirect parent |
+| 27 | 24 | the redirect parent |
 | 21 | 3 | the trigger Const size.yscale, not ported yet |
 | 16 | 15 | the controller NotHitBy, not ported yet |
 | 14 | 14 | the controller PalFX, not ported yet |
 | 13 | 9 | the controller DestroySelf, not ported yet |
 | 10 | 7 | the controller Explod, not ported yet |
 | 10 | 9 | the controller Helper, not ported yet |
-| 9 | 9 | PosSet's parameter x, not ported yet |
 | 9 | 6 | the controller EnvShake, not ported yet |
 | 9 | 9 | the controller SuperPause, not ported yet |
 | 8 | 8 | the controller AfterImage, not ported yet |
 | 8 | 8 | the controller ChangeAnim2, not ported yet |
-| 8 | 8 | the controller ScreenBound, not ported yet |
-| 8 | 2 | the trigger Pos x, not ported yet |
 | 7 | 7 | AssertSpecial's flag invisible, not ported yet |
 | 7 | 7 | AssertSpecial's parameter flag_g, not ported yet |
 | 6 | 6 | the controller LifeAdd, not ported yet |
@@ -73,7 +70,7 @@ branches included; the first-reason column is what the build reports, for readin
 | 1 | 0 | the controller ParentVarAdd, not ported yet |
 | 1 | 0 | the controller ParentVarSet, not ported yet |
 | 1 | 1 | the controller SprPriority, not ported yet |
-| 1 | 0 | the trigger Const size.head.pos.x, not ported yet |
+| 1 | 1 | the trigger Const size.head.pos.x, not ported yet |
 | 1 | 1 | the trigger GetHitVar hittime, not ported yet |
 | 1 | 0 | the trigger IsHomeTeam, not ported yet |
 | 1 | 1 | the trigger MatchNo, not ported yet |

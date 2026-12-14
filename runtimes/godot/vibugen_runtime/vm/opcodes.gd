@@ -1073,3 +1073,9 @@ const playSnd_stopongethit := 14
 const playSnd_value := 0
 const playSnd_volume := 5
 const playSnd_volumescale := 6
+
+# screenBound's parameters.
+const screenBound_movecamera := 1
+const screenBound_redirectid := 3
+const screenBound_stagebound := 2
+const screenBound_value := 0

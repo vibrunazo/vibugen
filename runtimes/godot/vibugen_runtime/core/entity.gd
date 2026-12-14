@@ -14,6 +14,7 @@ const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
+const Camera = preload("res://vibugen_runtime/core/camera.gd")
 # IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes num_partner reads (system.go 209-213)
 const MC_HIT := 0
 const MC_GUARDED := 1
@@ -55,6 +56,7 @@ var persist_counters := []
 # Position and motion, in the entity's own units. Vector3 holds 32-bit floats, as IKEMEN GO's [3]float32.
 var pos := Vector3.ZERO
 var old_pos := Vector3.ZERO
+var inter_pos := Vector3.ZERO # interPos: the position the camera tracks (update, track)
 var vel := Vector3.ZERO
 var facing := 1.0
 var p1_facing := 0.0
@@ -83,6 +85,15 @@ var air_jump_count := 0 # airJumpCount
 var size_width := [0.0, 0.0] # sizeWidth: front, back, as actionRun last set them
 var size_height := [0.0, 0.0] # sizeHeight: top, bottom
 var pos_freeze := false # CSF_posfreeze: PosFreeze this tick, cleared in actionPrepare
+# CSF_screenbound, CSF_stagebound, CSF_movecamera_x and _y: cleared in actionPrepare outside a hitpause, then the
+# stage bound set, and for a player the screen bound and both camera flags; ScreenBound clears or sets them
+var screen_bound := true
+var stage_bound := true
+var move_camera_x := true
+var move_camera_y := true
+var edge_width := [0.0, 0.0] # edgeWidth: front, back, set by Width's edge (not ported: refused), else 0 each tick
+var pushed := false # pushed a tick ago: the camera then tracks the position from before (update); no push yet
+var act_tmp := 0 # acttmp: above 0 when its turn ran outside a pause and a hitpause (actionRun)
 # AssertSpecial's flags (assertFlag) of those ported, ASF_nowalk and ASF_noautoturn: set by AssertSpecial, cleared in
 # actionPrepare after the hard-coded keys read them
 var no_walk := false
@@ -140,6 +151,7 @@ func set_pos_x(x: float, all := false) -> void:
 		pos.x = x
 	if all:
 		old_pos.x = x
+		inter_pos.x = x
 
 
 # Char.setPosY (char.go 7485-7491)
@@ -147,6 +159,7 @@ func set_pos_y(y: float, all := false) -> void:
 	pos.y = y
 	if all:
 		old_pos.y = y
+		inter_pos.y = y
 
 
 # Char.setPosZ (char.go 7493-7507): z is in the enemy-near lists too
@@ -159,6 +172,7 @@ func set_pos_z(z: float, all := false) -> void:
 		pos.z = z
 	if all:
 		old_pos.z = z
+		inter_pos.z = z
 
 
 # Char.enemyNearP2Clear (char.go 3613-3616)
@@ -301,6 +315,7 @@ func reset_size() -> void:
 	var b := _size_box()
 	size_width = [Support.f32(b[2] * ratio), Support.f32(-b[0] * ratio)]
 	size_height = [Support.f32(-b[1] * ratio), Support.f32(b[3] * ratio)]
+	edge_width = [0.0, 0.0] # char.go 12004-12006: no Width edge (Width is refused)
 
 
 # Char.sizeToBox (char.go 10185-10199), which getClsn(3) gives as getAnySizeBox with no ClsnOverride (not ported)
@@ -378,6 +393,7 @@ func in_guard_state() -> bool:
 func pos_update() -> void:
 	var push_dist := 0.0
 	old_pos = pos # every axis unbound: oldPos and interPos take pos
+	inter_pos = pos
 	if pos_freeze: # PosFreeze holds x at its old position (the corner push still applies) and y and z where they are
 		set_pos_x(Support.f32(old_pos.x + push_dist))
 	else:
@@ -400,6 +416,83 @@ func pos_update() -> void:
 			vel.z = Support.f32(vel.z * friction)
 		"A":
 			gravity()
+
+
+# The trigger Pos x (OC_pos_x, bytecode.go 2307-2308): x relative to the camera, in the units of oc, the character
+# whose code reads it
+func pos_x_of(oc: VibugenEntity) -> float:
+	return Support.f32(Support.f32(pos.x * Support.f32(local_scale / oc.local_scale)) -
+			Support.f32(world.camera.pos[0] / oc.local_scale))
+
+
+# PosSet's x (posSet.Run, bytecode.go 5797-5798), unredirected, where redirscale is exactly 1: the camera's x in this
+# entity's units plus the value, with the old position too. A binding's offset is not ported: the build refuses the
+# binding controllers.
+func pos_set_x(v: float) -> void:
+	set_pos_x(Support.f32(Support.f32(world.camera.pos[0] / local_scale) + v), true)
+
+
+# Char.xScreenBound (char.go 10031-10051), with trackableByCamera (10027-10029) true in the fighting view: x held within
+# the players' limits, widened by its edge, and within the stage's bounds
+func x_screen_bound() -> void:
+	var x := pos.x
+	var before := x
+	if world.camera.view == 0 and screen_bound and not standby:
+		var lo: float = edge_width[0]
+		var hi: float = Support.f32(-edge_width[1])
+		if facing > 0:
+			var t := lo
+			lo = Support.f32(-hi)
+			hi = Support.f32(-t)
+		x = Camera.gclamp(x, Support.f32(lo + Support.f32(world.xmin / local_scale)),
+				Support.f32(hi + Support.f32(world.xmax / local_scale)))
+	if stage_bound:
+		var s = world.stage
+		x = Camera.gclamp(x, Support.f32(Support.f32(s.leftbound * s.localscl) / local_scale),
+				Support.f32(Support.f32(s.rightbound * s.localscl) / local_scale))
+	if x != before:
+		set_pos_x(x, true)
+
+
+# Char.track (char.go 12257-12311): widens the camera's reach to this entity's interpolated x with its edges, taking
+# the edge entity's velocity, and to its y. Not ported: a binding (BindToParent and the like are refused), so canmove
+# is acttmp above 0 and no PosFreeze.
+func track() -> void:
+	var cam = world.camera
+	if cam.view != 0:
+		return
+	var f := Support.f32
+	if move_camera_x and not standby:
+		var edge_left: float = f.call(-edge_width[1])
+		var edge_right: float = edge_width[0]
+		if facing < 0:
+			var t := edge_left
+			edge_left = f.call(-edge_right)
+			edge_right = f.call(-t)
+		var char_left: float = f.call(f.call(inter_pos.x * local_scale) + f.call(edge_left * local_scale))
+		var char_right: float = f.call(f.call(inter_pos.x * local_scale) + f.call(edge_right * local_scale))
+		var can_move := act_tmp > 0 and not pos_freeze
+		if char_left < cam.leftest:
+			cam.leftest = char_left
+			cam.leftestvel = f.call(f.call(vel.x * local_scale) * facing) if can_move else 0.0
+		if char_right > cam.rightest:
+			cam.rightest = char_right
+			cam.rightestvel = f.call(f.call(vel.x * local_scale) * facing) if can_move else 0.0
+	if move_camera_y and not standby and not is_inf(pos.y):
+		cam.highest = Camera.gmin(f.call(inter_pos.y * local_scale), cam.highest)
+		cam.lowest = Camera.gmax(f.call(inter_pos.y * local_scale), cam.lowest)
+
+
+# Char.update's interpolation of the position (char.go 12431-12442), at normal speed (tickInterpolation 1), then the
+# reset on the tick next frame (12462-12469)
+func interpolate() -> void:
+	if act_tmp > 0:
+		var spd := 0.0 if pushed else 1.0
+		if not pos_freeze:
+			for i in 3:
+				inter_pos[i] = Support.f32(pos[i] - Support.f32(Support.f32(pos[i] - old_pos[i]) * Support.f32(1.0 - spd)))
+	old_pos = pos
+	pushed = false
 
 
 # Char.getStandFriction and getCrouchFriction (char.go 9703-9715): the character's, but a get-hit friction in move

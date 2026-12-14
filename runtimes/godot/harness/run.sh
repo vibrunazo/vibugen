@@ -2,7 +2,7 @@
 # The differential harness: IKEMEN GO's own functions write the cases and their results, the runtime's port runs the
 # same cases in headless Godot, and the oracle compares the two bit for bit.
 #
-#   runtimes/godot/harness/run.sh <work folder> [ops|char|cmd|blend|palfx|math]
+#   runtimes/godot/harness/run.sh <work folder> [ops|char|cmd|blend|palfx|cam|math]
 #
 # ops, the default: IKEMEN GO's operators against core/value.gd. char: its Char.posUpdate with physics, Char.enemy,
 # Char.isEnemyOf, CharList.updateRunOrder, CharList.enemyNear with Char.p2, shouldFaceP2, distX and rdDistX, the
@@ -10,7 +10,10 @@
 # against the runtime's. cmd: its input buffer and command matcher, on random
 # command definitions and input streams, against input/; the whole matcher state is compared after every tick. blend:
 # its Animation.alphaToBlend and renderWithBlending on random draw transparencies, against rendering/blend.gd. palfx:
-# its PalFX.getFinalPalFx, getSynFx and synthesize on random palette effects, against rendering/palfx.gd.
+# its PalFX.getFinalPalFx, getSynFx and synthesize on random palette effects, against rendering/palfx.gd. cam: its
+# Camera (Reset, Init, action, Update) run tick after tick as System.action runs it, with the x limits, and
+# Char.xScreenBound, track and update's interpolation, on random stages and players, against core/camera.gd, world.gd
+# and entity.gd.
 # math: Godot's math functions against Go's math
 # package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off),
 # Python, and GODOT_BIN, the Godot 4.7.2 engine; Godot runs through the owner's kit (addons/godot_kit), which ends a
@@ -54,10 +57,15 @@ case "$KIND" in
     godot harness/runner.gd 120 res://harness/palfx_adapter.gd palfx "$(win "$WORK/palfx.cases")" \
       "$(win "$WORK/palfx.results")" 2> "$WORK/palfx.log" | grep "cases in"
     "$WORK/oracle" -compare "$(win "$WORK/palfx.expected")" "$(win "$WORK/palfx.results")" ;;
+  cam)
+    "$WORK/oracle" -cam "$(win "$WORK")"
+    godot harness/runner.gd 600 res://harness/camera_adapter.gd cam "$(win "$WORK/cam.cases")" \
+      "$(win "$WORK/cam.results")" 2> "$WORK/cam.log" | grep "cases in"
+    "$WORK/oracle" -compare "$(win "$WORK/cam.expected")" "$(win "$WORK/cam.results")" ;;
   math)
     "$WORK/oracle" -math "$(win "$WORK")"
     godot harness/mathcheck.gd 600 "$(win "$WORK")" 2> "$WORK/math.log" ;;
   *)
-    echo "kind: ops, char, cmd, blend, palfx or math" >&2
+    echo "kind: ops, char, cmd, blend, palfx, cam or math" >&2
     exit 2 ;;
 esac

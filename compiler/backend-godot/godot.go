@@ -504,13 +504,14 @@ func (f *fn) value(n *ir.Node, fallback bool, k func(v val, fbName string)) {
 var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType": true, "value": true, "sctrltype": true},
 	"VarAdd": {"index": true, "varType": true, "value": true, "sctrltype": true},
 	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true, "ctrl": true, "anim": true}, "null": {},
-	"ChangeAnim": {"elem": true, "value": true}, "PosSet": {"y": true, "z": true},
+	"ChangeAnim": {"elem": true, "value": true}, "PosSet": {"x": true, "y": true, "z": true},
 	"PosAdd": {"x": true, "y": true, "z": true}, "VelAdd": {"x": true, "y": true, "z": true},
 	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
 	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true},
-	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true}}
+	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
+	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}}
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets (ASF_nowalk and
 // ASF_noautoturn, which the hard-coded walk and the automatic turn read); any other flag is refused.
@@ -783,14 +784,15 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			}
 		}
 	case "PosSet":
-		// posSet.Run (bytecode.go 5786-5816): y from the ground (no ground level, no platform: 0) and z, each with the
-		// old position too; x is the camera's position plus the value, refused until the camera is ported (step 6)
+		// posSet.Run (bytecode.go 5786-5816): x from the camera's position (Entity.pos_set_x), y from the ground (no
+		// ground level, no platform: 0) and z, each with the old position too, in IKEMEN GO's compiled order
 		var axes []string
-		for _, a := range []string{"y", "z"} {
+		for _, a := range []string{"x", "y", "z"} {
 			if param(c, a) != nil {
 				axes = append(axes, a)
 			}
 		}
+		set := map[string]string{"x": "e.pos_set_x(%s)", "y": "e.set_pos_y(%s, true)", "z": "e.set_pos_z(%s, true)"}
 		var next func(int)
 		next = func(i int) {
 			if i == len(axes) {
@@ -798,9 +800,55 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			}
 			f.value(param(c, axes[i]).Values[0].Expr, fallback, func(v val, fb string) {
 				if fb != "" {
-					f.w.line("e.set_pos_%s(%s.to_f(), true)", axes[i], fb)
+					f.w.line(set[axes[i]], fb+".to_f()")
 				} else {
-					f.w.line("e.set_pos_%s(%s, true)", axes[i], f.floatOf(v))
+					f.w.line(set[axes[i]], f.floatOf(v))
+					f.release(v)
+				}
+				next(i + 1)
+			})
+		}
+		next(0)
+	case "ScreenBound":
+		// screenBound.Run (bytecode.go 10223-10262): value sets or clears the screen bound; movecamera the camera's
+		// tracking in x and, with a second value, in y, which is cleared without one; stagebound the stage bound. The
+		// compiler gives value and movecamera their default 0 when a controller has none (compiler_functions.go
+		// 3275-3310).
+		type item struct {
+			field string
+			x     *ir.Node
+		}
+		var items []item
+		for _, p := range c.Params {
+			switch p.Name {
+			case "value":
+				items = append(items, item{"screen_bound", p.Values[0].Expr})
+			case "movecamera":
+				items = append(items, item{"move_camera_x", p.Values[0].Expr})
+				if len(p.Values) > 1 {
+					items = append(items, item{"move_camera_y", p.Values[1].Expr})
+				} else {
+					items = append(items, item{"move_camera_y", nil})
+				}
+			case "stagebound":
+				items = append(items, item{"stage_bound", p.Values[0].Expr})
+			}
+		}
+		var next func(int)
+		next = func(i int) {
+			if i == len(items) {
+				return
+			}
+			if items[i].x == nil {
+				f.w.line("e.%s = false", items[i].field)
+				next(i + 1)
+				return
+			}
+			f.value(items[i].x, fallback, func(v val, fb string) {
+				if fb != "" {
+					f.w.line("e.%s = %s.to_b()", items[i].field, fb)
+				} else {
+					f.w.line("e.%s = %s", items[i].field, boolOf(v).code)
 					f.release(v)
 				}
 				next(i + 1)

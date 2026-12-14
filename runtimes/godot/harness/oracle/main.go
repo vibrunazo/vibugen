@@ -33,6 +33,7 @@ func main() {
 	keycodes := flag.Bool("keycodes", false, "print the code IKEMEN GO's parser gives each key symbol given")
 	blendDir := flag.String("blend", "", "write the blend cases and the expected results alone into this folder")
 	palfxDir := flag.String("palfx", "", "write the palette-effect cases and the expected results alone into this folder")
+	camDir := flag.String("cam", "", "write the camera cases and the expected results alone into this folder")
 	flag.Parse()
 	switch {
 	case *keycodes:
@@ -41,6 +42,8 @@ func main() {
 		genBlend(*blendDir)
 	case *palfxDir != "":
 		genPalfx(*palfxDir)
+	case *camDir != "":
+		genCam(*camDir)
 	case *cmdprobe && flag.NArg() == 3:
 		cmdProbe(flag.Arg(0), flag.Arg(1), flag.Arg(2), *preframes, *all, *facing)
 	case *mathDir != "":
@@ -51,6 +54,7 @@ func main() {
 		genCmd(*gen)
 		genBlend(*gen)
 		genPalfx(*gen)
+		genCam(*gen)
 	case *compare && flag.NArg() == 2:
 		os.Exit(compareFiles(flag.Arg(0), flag.Arg(1)))
 	default:

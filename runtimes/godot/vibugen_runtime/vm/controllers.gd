@@ -107,6 +107,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _var_random(ctrl["params"], c)
 		"playSnd":
 			return _play_snd(ctrl["params"], c)
+		"screenBound":
+			return _screen_bound(ctrl["params"], c)
 		_:
 			Unported.reached("the controller %s" % ctrl["type"])
 	return false
@@ -212,9 +214,27 @@ static func _vel_set(params: Array, c: Entity) -> bool:
 	return false
 
 
-# posSet.Run (bytecode.go 5786-5816): y from the ground (no ground level, no platform: 0) and z, each with the old
-# position too (setPosY, setPosZ with all). x is the camera's position plus the value, and the camera is not ported
-# yet (step 6): it stops the run.
+# screenBound.Run (bytecode.go 10223-10262): value sets or clears the screen bound; movecamera the camera's tracking
+# in x and, with a second value, in y, cleared without one; stagebound the stage bound
+static func _screen_bound(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.screenBound_redirectid, "ScreenBound")
+	if crun == null:
+		return false
+	for p in params:
+		match p[0]:
+			Op.screenBound_value:
+				crun.screen_bound = Exp.eval_b(p[1][0], c)
+			Op.screenBound_movecamera:
+				crun.move_camera_x = Exp.eval_b(p[1][0], c)
+				crun.move_camera_y = Exp.eval_b(p[1][1], c) if p[1].size() > 1 else false
+			Op.screenBound_stagebound:
+				crun.stage_bound = Exp.eval_b(p[1][0], c)
+	return false
+
+
+# posSet.Run (bytecode.go 5786-5816): x from the camera's position, y from the ground (no ground level, no platform:
+# 0) and z, each with the old position too (setPosX, setPosY, setPosZ with all). A binding's offset, which x, y and z
+# also set, is not ported: the build refuses the binding controllers.
 static func _pos_set(params: Array, c: Entity) -> bool:
 	var crun := _redirected(c, params, Op.posSet_redirectid, "PosSet")
 	if crun == null:
@@ -223,7 +243,8 @@ static func _pos_set(params: Array, c: Entity) -> bool:
 	for p in params:
 		match p[0]:
 			Op.posSet_x:
-				Unported.reached("PosSet's x, from the camera's position (the camera is not ported yet)")
+				crun.set_pos_x(Support.f32(Support.f32(c.world.camera.pos[0] / crun.local_scale) +
+						Support.f32(Exp.eval_f(p[1][0], c) * redirscale)), true)
 			Op.posSet_y:
 				crun.set_pos_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)
 			Op.posSet_z:

@@ -39,6 +39,9 @@ const (
 	CSF_posfreeze CharSpecialFlag = 1 << iota
 	CSF_screenbound
 	CSF_destroy
+	CSF_movecamera_x
+	CSF_movecamera_y
+	CSF_stagebound
 )
 
 type AssertSpecialFlag uint64
@@ -96,6 +99,9 @@ type Char struct {
 	p2EnemyBackup, bindToId                    int32
 	bindFacing                                 float32
 	global                                     charGlobal
+	edgeWidth                                  [2]float32 // the camera cases set it (Width's edge)
+	acttmp                                     int8       // the camera cases set it above 0 or not (hitpause)
+	pushed                                     bool       // the camera cases set it (a push on the tick before)
 }
 
 func (c *Char) scf(f SystemCharFlag) bool    { return c.scfFlags&f != 0 }
@@ -106,9 +112,8 @@ func (c *Char) warn() string                 { return "" }
 func (c *Char) gi() *charGlobal              { return &c.global }
 func (c *Char) stWgi() *charGlobal           { return &c.global }
 
-func (c *Char) addX(float32)            { panic("outside the cases' domain: hit off the ground") }
-func (c *Char) addY(float32)            { panic("outside the cases' domain: hit off the ground") }
-func (c *Char) trackableByCamera() bool { panic("outside the cases' domain: a corner push") }
+func (c *Char) addX(float32) { panic("outside the cases' domain: hit off the ground") }
+func (c *Char) addY(float32) { panic("outside the cases' domain: hit off the ground") }
 
 // changeAnim: the cases give the character actions 5 and 6, which autoTurn changes to, so the change only sets the
 // number (the runtime's change_anim does the same for an action that exists)

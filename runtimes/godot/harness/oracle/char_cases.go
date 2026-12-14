@@ -146,7 +146,7 @@ func runCharCase(k charCase) string {
 		c.global.movement.crouch.friction = decF(k.Crouch)
 		c.global.movement.yaccel = decF(k.Yaccel)
 		sys.charList.enemyNearChanged = false
-		sys.gameWidth = int32(k.Width)
+		sys.gameWidth = float32(k.Width)
 		c.posUpdate()
 		return fmt.Sprintf("pos=%s old=%s vel=%s near=%t", f3s(c.pos), f3s(c.oldPos), f3s(c.vel),
 			sys.charList.enemyNearChanged)

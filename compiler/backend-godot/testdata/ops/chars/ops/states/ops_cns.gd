@@ -3219,14 +3219,22 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 246
 	# value = (pos x * 0 + 1) / 2
-	# Left out of this build: the trigger Pos x is not ported yet
+	round_f32[0] = e.pos_x_of(e)
+	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = round_f32[0] + 1.0
+	round_f32[0] = round_f32[0] / 2.0
+	e.fvars[246] = round_f32[0]
 
 	# [State 1000, row 246 not]  ops.cns:1858
 	# type = VarSet
 	# trigger1 = 1
 	# v = 246
 	# value = !((pos x * 0 + 1) / 2)
-	# Left out of this build: the trigger Pos x is not ported yet
+	round_f32[0] = e.pos_x_of(e)
+	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = round_f32[0] + 1.0
+	round_f32[0] = round_f32[0] / 2.0
+	e.vars[246] = int(round_f32[0] == 0.0)
 
 	# [State 1000, row 247]  ops.cns:1864
 	# type = VarSet

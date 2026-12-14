@@ -14,6 +14,7 @@ first, and stops at the first that catches it:
     probe 29 (TestBlockProbe), probe 30 (TestCommandProbe), probe 35 (TestAnimProbe, and TestAnimSeedStop's stop for a
     seeded clock) and the early stops of vglogic's controllers (TestLogicForms);
   char: the harness's Char cases (run.sh <work> char);
+  cam: the harness's camera and screen-bound cases (run.sh <work> cam), first for core/camera.gd;
   cmd: the harness's command matcher cases (run.sh <work> cmd), first for a file in vibugen_runtime/input;
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
   ops: the harness's operator cases (run.sh <work> ops);
@@ -232,6 +233,7 @@ def main():
     checks = [('blend', lambda s: test_caught(s, '^(TestBlendCases|TestPalfxCases)$')),
               ('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld)$')),
               ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
+              ('cam', lambda s: harness(s, 'cam', 'res://harness/camera_adapter.gd')),
               ('cmd', lambda s: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
               ('fourway', lambda s: test_caught(s, '^TestExprsFourWay$/none')),
               ('ops', lambda s: harness(s, 'ops', 'res://harness/value_adapter.gd'))]
@@ -242,6 +244,8 @@ def main():
         files run the command cases first: nothing else loads them."""
         caught = []
         order = sorted(checks, key=lambda c: c[0] != 'cmd') if '/input/' in path else checks
+        if path.endswith('/camera.gd'):  # the camera's own file: its harness cases first
+            order = sorted(checks, key=lambda c: c[0] != 'cam')
         if '/rendering/' in path:  # the drawing's own files: the golden image last, as it costs most
             order = order + [('golden', lambda s: test_caught(s, '^TestGoldenImage$/^gl_compatibility$'))]
         order = order + [('halt', lambda s: test_caught(s, '^TestHalt$', own_appdata=True))]

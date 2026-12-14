@@ -337,6 +337,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_f(Support.f32(c.vel.x * Support.f32(c.local_scale / oc.local_scale)))
 			Op.OC_vel_y: # bytecode.go 2367-2368
 				push_f(Support.f32(c.vel.y * Support.f32(c.local_scale / oc.local_scale)))
+			Op.OC_pos_x: # bytecode.go 2307-2308: x relative to the camera
+				push_f(c.pos_x_of(oc))
 			Op.OC_pos_y: # bytecode.go 2309-2310: above the ground level and the platform, both 0
 				push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))
 			Op.OC_alive: # bytecode.go 2166-2167

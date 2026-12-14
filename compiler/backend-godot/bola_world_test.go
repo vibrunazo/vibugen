@@ -345,7 +345,7 @@ func TestBolaWorld(t *testing.T) {
 			for p, b := range vo.Files {
 				files[p] = b
 			}
-			opts := []string{"inputs=" + inputs, "history", "names=" + names}
+			opts := []string{"inputs=" + inputs, "history", "names=" + names, stageOption(t, bolaStage)}
 			if form == "interpreter" {
 				files = map[string][]byte{}
 				for _, c := range []struct {
@@ -414,7 +414,7 @@ func TestBolaWorldLeftOut(t *testing.T) {
 		}
 	}
 	got, _, _ := runTrace(t, project(t, files), p43Trace, "bola,vgcmd", p43Seed, p43Last,
-		"inputs="+replayKeys(t, "p43.input"), "history")
+		"inputs="+replayKeys(t, "p43.input"), "history", stageOption(t, bolaStage))
 	c := compareTrace(readOracle(t, p43Trace), got, nil, p43Seed, 399)
 	if !strings.HasPrefix(c.stop, "400 ") || !strings.Contains(c.stop, "state 20 of bola") {
 		t.Errorf("the run's stop: %q, not tick 400 naming state 20", c.stop)

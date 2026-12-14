@@ -9,6 +9,7 @@ const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
+const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
@@ -22,7 +23,7 @@ const InputReader = preload("res://vibugen_runtime/input/input_reader.gd")
 # for any player after). With history, each player's time in its state and its animation's clock come from its earlier
 # E lines (derive_from_history); without, the time is 0 and the clock unknown.
 static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm: bool, inputs := {},
-		history := false) -> World:
+		history := false, stage_path := "") -> World:
 	InputReader.method = 0 # the pin's SOCDResolution (oracle/config/config.ini), not the runtime's shipped 4
 	var names := char_names.split(",")
 	var datas := {}
@@ -43,12 +44,55 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 	world.match_time = int(ticks[seed_tick]["T"][5])
 	for e in world.players:
 		e.reset_size()
+	seed_camera(world, ticks, seed_tick, stage_path)
 	if not inputs.is_empty():
 		for e in world.players:
 			e.commands = CommandList.new(InputBuffer.new())
 			e.commands.add_rows(e.char_data.commands)
 			_replay_commands(e, ticks, inputs, seed_tick)
 	return world
+
+
+# The stage's sections, from a stage's .def: each a dictionary of its keys in lower case, values as written (no
+# comment). With no path, vibugen's oracle stage (oracle/config/stage/oracle.def), which the runs use by default.
+static func read_stage(path: String) -> Dictionary:
+	if path == "":
+		path = ProjectSettings.globalize_path("res://").path_join("../../oracle/config/stage/oracle.def")
+	var sections := {}
+	var cur := {}
+	for raw in FileAccess.get_file_as_string(path).split("\n"):
+		var l := raw.split(";")[0].strip_edges()
+		if l.begins_with("[") and l.ends_with("]"):
+			cur = {}
+			sections[l.substr(1, l.length() - 2).strip_edges().to_lower()] = cur
+		elif "=" in l:
+			var kv := l.split("=", true, 1)
+			cur[kv[0].strip_edges().to_lower()] = kv[1].strip_edges()
+	return sections
+
+
+# The camera at the seed tick (oracle/probes/p45-camera.md, "What the camera carries"): the stage's keys and Reset,
+# then the position from the seed tick's T line, the scale 1, the y target its y (both players on the ground), no snap
+# and the zoom-in delay at its start; then the players' x limits from it. A seed with a player off the ground breaks
+# the table's conditions, and stops.
+static func seed_camera(world: World, ticks: Dictionary, seed_tick: int, stage_path: String) -> void:
+	var stage = Stage.from_sections(read_stage(stage_path), world.game_width)
+	world.stage = stage
+	var cam = world.camera
+	cam.take_stage(stage)
+	cam.reset()
+	cam.view = 0
+	var t: PackedStringArray = ticks[seed_tick]["T"]
+	var x := f32_of(t[6])
+	var y := f32_of(t[7])
+	for e in world.players:
+		if e.pos.y != 0:
+			Unported.reached("a seed with a player off the ground: the camera's y target is not known")
+	cam.ywithoutbound = y
+	cam.zoomindelaytime = cam.zoomindelay
+	cam.snap_to_target = false
+	cam.update(1.0, x, y)
+	world.x_limits()
 
 
 static func _char_data(char_name: String, vm: bool) -> CharData:
@@ -290,6 +334,7 @@ static func seed_player(f: PackedStringArray, w_lines: Array, data: CharData) ->
 			e.sysvars = map_of(w[11], false)
 			e.sysfvars = map_of(w[13], true)
 	e.old_pos = e.pos
+	e.inter_pos = e.pos
 	return e
 
 
@@ -324,6 +369,8 @@ static func elem(e: Entity) -> int:
 static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		names: PackedStringArray = PackedStringArray()) -> void:
 	out.store_line("T %d" % t)
+	out.store_line("K t=%d camx=%s camy=%s scale=%s" % [t, bits(world.camera.pos[0]), bits(world.camera.pos[1]),
+		bits(world.camera.scale)])
 	out.store_line("G t=%d seed=%d" % [t, world.randseed])
 	for s in world.sound_events:
 		out.store_line("Z t=%d snd id=%d ffx=%s group=%d number=%d channel=%d freqmul=%s" % [t, s[0], s[1], s[2], s[3],

@@ -33,16 +33,23 @@ type System struct {
 	supertime  int32
 	xmin, xmax float32
 	zmin, zmax float32
-	stage      struct{ autoturn bool } // the near cases set it on: vibugen's stage writes autoturn
-	gameWidth  int32
+	stage      stageStub
+	gameWidth  float32 // system.go 68
 	cfg        struct {
 		Input   struct{ SOCDResolution int } // each command case sets it, 0 to 4
 		Options struct{ Team struct{ PowerShare bool } }
+		Config  struct{ ZoomActive bool } // each camera case sets it
 	}
 	intro        int32   // the power cases set it, above or below 0
 	maxPowerMode bool    // off, as the pin runs
 	brightness   float32 // each blend case sets it
 	allPalFX     *PalFX  // each palfx case sets it
+	// the camera's (stubs_camera.go): each camera case sets them
+	cam                     Camera
+	gameHeight, heightScale float32
+	turbo                   float32
+	specialFlag             GlobalSpecialFlag
+	logicSpeed              int32
 }
 
 var sys System

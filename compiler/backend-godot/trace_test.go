@@ -88,14 +88,38 @@ func project(t *testing.T, files map[string][]byte) string {
 	return dir
 }
 
+// oracleStage is vibugen's stage, which the oracle runs on unless a probe names another; vgbolagold's is Bola's.
+var (
+	oracleStage = filepath.Join("..", "..", "oracle", "config", "stage", "oracle.def")
+	bolaStage   = filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgbolagold", "stage.def")
+)
+
+// stageOption is the trace runner's option naming a stage, by its absolute path.
+func stageOption(t *testing.T, path string) string {
+	t.Helper()
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "stage=" + abs
+}
+
 // runTrace runs the trace runner in the project on the character name from the oracle trace's seed tick, and gives
 // its trace, what Godot printed, and whether it printed a script error (the kit ends the run there). options go to
-// the runner: vm (the interpreter runs the character's compiled bytes), nonfinite (a non-finite store is not a stop).
+// the runner: vm (the interpreter runs the character's compiled bytes), nonfinite (a non-finite store is not a stop),
+// stage (the run's stage, vibugen's oracle stage when none is given).
 func runTrace(t *testing.T, dir, trace, name string, seed, last int, options ...string) (string, string, bool) {
 	t.Helper()
 	oracle, err := filepath.Abs(trace)
 	if err != nil {
 		t.Fatal(err)
+	}
+	named := false
+	for _, o := range options {
+		named = named || strings.HasPrefix(o, "stage=")
+	}
+	if !named {
+		options = append(options, stageOption(t, oracleStage))
 	}
 	out := filepath.Join(dir, "godot.trace")
 	log, code := runGodot(t, dir, "harness/trace_run.gd", time.Minute,
@@ -110,10 +134,12 @@ func runTrace(t *testing.T, dir, trace, name string, seed, last int, options ...
 	return string(b), log, code == kitScriptError
 }
 
-// oracleTick is one tick of the oracle's trace, by slot: E's fields, W's fields and V's values.
+// oracleTick is one tick of the oracle's trace, by slot: E's fields, W's fields and V's values; and the camera's x
+// and y from the T line.
 type oracleTick struct {
 	e, w map[int][]string
 	v    map[int]map[string]string
+	cam  [2]string
 }
 
 func readOracle(t *testing.T, trace string) map[int]*oracleTick {
@@ -134,6 +160,9 @@ func readOracle(t *testing.T, trace string) map[int]*oracleTick {
 		case "T":
 			n, _ := strconv.Atoi(f[1])
 			cur = &oracleTick{e: map[int][]string{}, w: map[int][]string{}, v: map[int]map[string]string{}}
+			if len(f) > 7 {
+				cur.cam = [2]string{f[6], f[7]}
+			}
 			ticks[n] = cur
 		case "E":
 			slot, _ := strconv.Atoi(f[2])
@@ -212,7 +241,10 @@ type comparison struct {
 func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, seed, last int) comparison {
 	c := comparison{compared: map[string]int{}}
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
-	type gotTick struct{ e, w, v map[int]map[string]string }
+	type gotTick struct {
+		e, w, v map[int]map[string]string
+		k       map[string]string
+	}
 	ticks := map[int]*gotTick{}
 	for _, l := range strings.Split(got, "\n") {
 		f := strings.Fields(l)
@@ -236,6 +268,8 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 			ticks[n].w[slot] = m
 		case "V":
 			ticks[n].v[slot] = m
+		case "K":
+			ticks[n].k = m
 		}
 	}
 	eFields := []struct {
@@ -250,6 +284,13 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 		if g == nil {
 			diff("tick %d: missing from the runtime's trace", n)
 			continue
+		}
+		// the camera: the T line's x and y against the runtime's K line
+		for i, name := range []string{"camx", "camy"} {
+			c.compared["K"]++
+			if want := f32Pattern(o.cam[i]); g.k[name] != want {
+				diff("tick %d K %s: oracle %s, runtime %s", n, name, want, g.k[name])
+			}
 		}
 		for slot, e := range o.e {
 			ge := g.e[slot]

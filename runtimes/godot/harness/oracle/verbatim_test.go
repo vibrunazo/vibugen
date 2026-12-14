@@ -1,7 +1,8 @@
 package main
 
-// "Copied verbatim" as a check: each part of ikemen_ops.go, ikemen_char.go, ikemen_cmd.go, ikemen_blend.go and ikemen_palfx.go, the lines between one "// <file> <lines>"
-// marker and the next, must be the lines it cites from IKEMEN GO's source at v1.0.0, unchanged. Written for vibugen.
+// "Copied verbatim" as a check: each part of ikemen_ops.go, ikemen_char.go, ikemen_cmd.go, ikemen_blend.go,
+// ikemen_palfx.go and ikemen_camera.go, the lines between one "// <file> <lines>" marker and the next (or the line
+// "// end of copy"), must be the lines it cites from IKEMEN GO's source at v1.0.0, unchanged. Written for vibugen.
 //
 //	VG_IKEMEN_SRC=<ikemen-go-src/src> go test -run Verbatim -v
 //
@@ -18,6 +19,9 @@ import (
 	"testing"
 )
 
+// endMarker ends a part copied from inside a function, before the lines vibugen wrote around it.
+const endMarker = "// end of copy"
+
 var markerRe = regexp.MustCompile(`^// ([a-z_]+\.go) ([0-9]+-[0-9]+(?:, [0-9]+-[0-9]+)*)(?::.*)?$`)
 
 type part struct {
@@ -31,10 +35,14 @@ func parts(copyFile string) ([]part, error) {
 		return nil, err
 	}
 	var ps []part
+	open := false // inside a part: from its marker to the next marker or to an end marker
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		if m := markerRe.FindStringSubmatch(l); m != nil {
 			ps = append(ps, part{file: m[1], ranges: m[2]})
-		} else if len(ps) > 0 {
+			open = true
+		} else if l == endMarker {
+			open = false
+		} else if open {
 			ps[len(ps)-1].copied = append(ps[len(ps)-1].copied, strings.TrimRight(l, " \t"))
 		}
 	}
@@ -111,7 +119,8 @@ func TestVerbatim(t *testing.T) {
 		skipOrFail(t, fmt.Sprintf("IKEMEN GO's source is not at %s (VG_IKEMEN_SRC)", src))
 	}
 	total := 0
-	for _, f := range []string{"ikemen_ops.go", "ikemen_char.go", "ikemen_cmd.go", "ikemen_blend.go", "ikemen_palfx.go"} {
+	for _, f := range []string{"ikemen_ops.go", "ikemen_char.go", "ikemen_cmd.go", "ikemen_blend.go", "ikemen_palfx.go",
+		"ikemen_camera.go"} {
 		ps, err := parts(f)
 		if err != nil {
 			t.Fatal(err)
@@ -144,6 +153,20 @@ func TestVerbatim(t *testing.T) {
 	altered[len(altered)/2] += " // changed"
 	if len(differences(want, altered)) != 1 {
 		t.Errorf("a planted change to %s %s was not reported as one difference", p.file, p.ranges)
+	}
+	// The end marker ends a part: the copy of System.action's limits is followed by lines vibugen wrote, which must
+	// not count, and a part that stops a line early must be reported.
+	cps, _ := parts("ikemen_camera.go")
+	for _, p := range cps {
+		if p.file == "system.go" && strings.HasPrefix(p.ranges, "2906") {
+			want, _ := cited(src, p)
+			if len(differences(want, p.copied)) != 0 {
+				t.Errorf("the part before an end marker took lines after it")
+			}
+			if len(differences(want, p.copied[:len(p.copied)-1])) == 0 {
+				t.Errorf("a part one line short was not reported")
+			}
+		}
 	}
 }
 

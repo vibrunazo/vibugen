@@ -10,6 +10,8 @@ const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
+const Camera = preload("res://vibugen_runtime/core/camera.gd")
+const Stage = preload("res://vibugen_runtime/core/stage.gd")
 
 var players: Array[Entity] = [] # IKEMEN GO's sys.chars[i][0], in player order
 var helpers := {} # IKEMEN GO's sys.chars[i][1:], each player's helpers by player number; no controller adds one yet
@@ -20,6 +22,20 @@ var enemy_near_changed := false # CharList.enemyNearChanged: a player moved, so 
 # sys.gameWidth: the game's width, 240 times the fight's aspect, which under the pin is the stage's 4:3 (vibugen's
 # stage, localcoord 320, 240: getFightAspect, system.go 585-603); read, and run on probe 39's stand friction
 var game_width := 320.0
+# sys.gameHeight: 240 for the 4:3 fight (applyFightAspect, system.go 649-684)
+var game_height := 240.0
+# sys.heightScale: the window's height over the game's (system.go 686), which IKEMEN GO's camera reads in its y
+# smoothing (camera.go 401): 720 / 240 under the pin, whose configuration keeps the default GameHeight of 720. A
+# display setting in the game's logic: docs/vibugen-vs-ikemen.md
+var height_scale := 3.0
+# sys.gameLogicSpeed(): 60 plus GameSpeed times GameSpeedStep (system.go 4424-4428), 60 under the pin
+var logic_speed := 60
+# sys.cfg.Config.ZoomActive: on, IKEMEN GO's default, which the pin keeps
+var zoom_active := true
+var stage = Stage.new() # sys.stage, the parts the camera and the bounds read
+var camera = Camera.new() # sys.cam
+var xmin := 0.0 # sys.xmin, sys.xmax: the players' x limits, from the camera (x_limits)
+var xmax := 0.0
 var match_time := 0 # sys.matchTime: counted in globalTick; GameTime adds the prematch time, 0 under the pin and replays
 # sys.tmode and sys.numSimul, by side: the team mode (TM_Single 0, TM_Simul 1, TM_Turns 2, TM_Tag 3) and how many
 # players a simul or tag side has, 2 as IKEMEN GO's System starts (system.go 196). The pin runs single against
@@ -77,8 +93,56 @@ var halt_tick := -1 # the tick it halted on: 0 when the stop came before its fir
 
 # The halt is vibugen's own (docs/vibugen-vs-ikemen.md): IKEMEN GO has every branch. Unported.reason is the process's,
 # so a new world starts with none, and one world at a time halts by it.
+# A new world's camera starts on the default stage (IKEMEN GO's newStage keys); whoever runs a round gives it its
+# own (start_camera).
 func _init() -> void:
 	Unported.clear()
+	camera.world = self
+	start_camera(stage)
+
+
+# The round's camera (system.go 2500-2501): the stage's camera keys, then Camera.Init, then the x limits from it.
+func start_camera(s) -> void:
+	stage = s
+	camera.take_stage(s)
+	camera.init_round()
+	x_limits()
+
+
+# System.screenleft and screenright (system.go 2784-2790)
+func screen_left() -> float:
+	return Support.f32(Support.f32(float(stage.screenleft)) * stage.localscl)
+
+
+func screen_right() -> float:
+	return Support.f32(Support.f32(float(stage.screenright)) * stage.localscl)
+
+
+# The players' x limits from the camera (system.go 2814-2825, and 2906-2917 after the camera's Update)
+func x_limits() -> void:
+	var f := Support.f32
+	var left: float = f.call(camera.screen_pos[0] + camera.offset[0])
+	xmin = f.call(left + screen_left())
+	xmax = f.call(f.call(left + f.call(game_width / camera.scale)) - screen_right())
+	if xmin > xmax:
+		xmin = f.call(f.call(xmin + xmax) / 2.0)
+		xmax = xmin
+	if Camera.gabs(f.call(camera.max_right - xmax)) < Support.f32(0.0001):
+		xmax = camera.max_right
+	if Camera.gabs(f.call(camera.min_left - xmin)) < Support.f32(0.0001):
+		xmin = camera.min_left
+
+
+# The camera's part of the tick after the turns and the collisions (system.go 2894-2917), from the x, y and scale the
+# tick captured at its start: Camera.action, x lowered to a quarter when the zoom is off ("to prevent errors in Pos
+# X"), Update, then the x limits from the new camera.
+func run_camera(x: float, y: float, scl: float) -> void:
+	var r := camera.action(x, y, scl)
+	var nx: float = r[0]
+	if not camera.zoom_enabled():
+		nx = Support.f32(ceil(nx * 4.0 - 0.5) / 4.0)
+	camera.update(r[2], nx, r[1])
+	x_limits()
 
 
 func add_player(e: Entity) -> void:
@@ -89,19 +153,25 @@ func add_player(e: Entity) -> void:
 	projectiles[e.player_no] = []
 
 
-# One tick of System.action (system.go 2794), the steps ported: every entity's actions (CharList.action), the
-# per-frame update (charUpdate), collision while nothing attacks (globalCollision), then the next frame's tick
-# (globalTick, 3180-3191), as tickNextFrame holds at normal speed. The rest of the tick is not ported yet: the round
-# state's own steps, pauses, palette effects, the camera, screen bounds, player push and explods (docs/tick-spec.md
-# section 2); player push has no stop, so a run IKEMEN GO pushes goes on unpushed (step 6 ports it). A
-# halted world runs none, and a tick that reaches a branch not ported ends at the next check: the rest of that entity's turn
-# runs, the rest of the tick does not.
+# One tick of System.action (system.go 2794), the steps ported: the camera's x, y and scale captured and its tracking
+# reset, the players' x limits from the camera, every entity's actions (CharList.action), the per-frame update and the
+# camera's tracking (charUpdate), collision while nothing attacks (globalCollision), the next frame's tick
+# (globalTick, 3180-3191), as tickNextFrame holds at normal speed, then the camera (run_camera) and every entity held
+# to the new limits (CharList.xScreenBound). The rest of the tick is not ported yet: the round state's own steps,
+# pauses, palette effects, player push and explods (docs/tick-spec.md section 2); player push has no stop, so a run
+# IKEMEN GO pushes goes on unpushed (stop B of step 6 ports it). A halted world runs none, and a tick that reaches a
+# branch not ported ends at the next check: the rest of that entity's turn runs, the rest of the tick does not.
 func tick() -> void:
 	if halt_reason != "":
 		return
 	ticks += 1
 	if check_halt(): # a stop between ticks: in a draw, or in the code that set the world up
 		return
+	var x: float = camera.pos[0]
+	var y: float = camera.pos[1]
+	var scl := Support.f32(camera.scale / camera.base_scale())
+	camera.reset_tracking()
+	x_limits()
 	if action():
 		return
 	char_update()
@@ -111,6 +181,11 @@ func tick() -> void:
 	if check_halt():
 		return
 	global_tick()
+	if check_halt():
+		return
+	run_camera(x, y, scl)
+	for e in run_order: # CharList.xScreenBound (char.go 13402-13406)
+		e.x_screen_bound()
 	check_halt()
 
 
@@ -200,13 +275,17 @@ func command_update() -> void:
 	Unported.acting = null
 
 
-# The part of CharList.update (char.go 13409) and Char.update (char.go 12314-12474) that the next tick reads: on each
-# tick frame the old position takes the new one and the entity may act again (minus 3). Binding, hit offsets, targets
-# and the KO echo, which update also handles, do not arise in step 3.
+# CharList.update (char.go 13409-13429) and the part of Char.update (char.go 12314-12474) the next tick reads: the
+# interpolated position, then on each tick frame the old position takes the new one and the entity may act again
+# (minus 3); then Char.track. Binding, hit offsets, targets and the KO echo, which update also handles, do not arise
+# yet.
 func char_update() -> void:
-	for e in players:
-		e.old_pos = e.pos
+	for e in run_order:
+		if e.disabled:
+			continue
+		e.interpolate()
 		e.minus = 3
+		e.track()
 
 
 # System.globalTick (system.go 3180-3191), its part for the players: CharList.tick (char.go 14216-14220), each entity's

@@ -1,0 +1,534 @@
+package main
+
+// Cases for the runtime's port of IKEMEN GO's camera and screen bounds, written for vibugen: Camera.Reset and Init,
+// then the camera as System.action runs it, tick after tick (the tracking reset, Camera.action, the x lowered to a
+// quarter, Update, the x limits: system.go 2799-2800, 2894-2917), Char.xScreenBound, Char.track and Char.update's
+// interpolation (ikemen_camera.go, copied verbatim). Every key of the stage's camera, Bound and PlayerInfo groups the
+// copies read varies, around the values of the stages the probes use, and the window's height, the logic speed and
+// the zoom switch with them. Each case is a JSON line; the expected result is a text line the runtime's adapter
+// (harness/camera_adapter.gd) writes the same way. A case the port stops on (the Follow or Free view; track with a
+// binding, which the build refuses) expects "stop".
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"math"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// camStage is every input Reset, Init, action, Update and the x limits read: the stage's camera keys, the stage's
+// own fields and the system's.
+type camStage struct {
+	Startx, Starty, Boundleft, Boundright, Boundhigh, Boundlow int32
+	Verticalfollow                                             string
+	Floortension, Tensionhigh, Tensionlow                      int32
+	Lowestcap                                                  bool
+	Tension                                                    int32
+	Tensionvel                                                 string
+	Overdrawlow, Cuthigh, Cutlow                               int32
+	Localcoord                                                 [2]int32
+	Localscl                                                   string
+	Zoffset                                                    int32
+	Ztopscale, Startzoom, Zoomin, Zoomout                      string
+	Ytensionenable, Autocenter, Zoomanchor, AutoZoom           bool
+	Boundhighzoomdelta, Verticalfollowzoomdelta                string
+	Zoomindelay, Zoominspeed, Zoomoutspeed, Yscrollspeed       string
+	Screenleft, Screenright                                    int32
+	StageLocalscl                                              string
+	Offset                                                     [2]string
+	GameWidth, GameHeight, HeightScale                         string
+	LogicSpeed                                                 int32
+	ZoomActive                                                 bool
+	Freeze                                                     bool
+	View                                                       int
+}
+
+// camTick is one tick's tracking, as the players' track calls leave it: unset (math.MaxFloat32 and its negative)
+// where no player is tracked on that axis.
+type camTick struct {
+	Leftest, Rightest, Highest, Lowest, Leftvel, Rightvel string
+}
+
+type camChar struct {
+	Pos, OldPos, InterPos, Vel [3]string
+	Edge                       [2]string
+	Facing, Localscl           string
+	Screenbound, Stagebound    bool
+	MoveX, MoveY, Standby      bool
+	Posfreeze, Pushed          bool
+	Acttmp                     int8
+	BindTime                   int32
+	BindPos                    string // x only: NaN or not
+	BindTo                     int    // -1: no character bound to; else the index of the other character
+}
+
+type camCase struct {
+	Kind  string    `json:"kind"` // reset, seq, bound, track, interp
+	Stage camStage  `json:"stage"`
+	Cam   [7]string `json:"cam,omitempty"` // seq: Pos x, Pos y, Scale, ywithoutbound, zoomindelaytime, then
+	// snapToTarget (0 or 1) and the prev* tracking as 4 more below
+	Prev  [4]string `json:"prev,omitempty"`
+	Ticks []camTick `json:"ticks,omitempty"`
+	Chars []camChar `json:"chars,omitempty"` // bound, track, interp: the first is the one run; track adds a bound-to
+	Xmin  string    `json:"xmin,omitempty"`  // bound: the limits
+	Xmax  string    `json:"xmax,omitempty"`
+	Bound [2]string `json:"leftright,omitempty"` // bound: the stage's leftbound and rightbound
+	Track [6]string `json:"tracking,omitempty"`  // track: the camera's tracking before the call
+}
+
+func f32(s string) float32 {
+	var u uint32
+	fmt.Sscanf(s, "%08x", &u)
+	return math.Float32frombits(u)
+}
+
+// randStage: the probes' stage (boundleft -100, boundright 100, tension 50, screenleft and screenright 15, no zoom),
+// with each key changed on about one case in four, and at times everything at once.
+func randStage(r *rand.Rand) camStage {
+	k := camStage{Boundleft: -100, Boundright: 100, Boundhigh: -40, Boundlow: 0, Verticalfollow: encF(0.2),
+		Tension: 50, Tensionvel: encF(1), Localcoord: [2]int32{320, 240}, Localscl: encF(1), Zoffset: 220,
+		Ztopscale: encF(1), Startzoom: encF(1), Zoomin: encF(1), Zoomout: encF(1),
+		Boundhighzoomdelta: encF(0), Verticalfollowzoomdelta: encF(0), Zoomindelay: encF(0), Zoominspeed: encF(1),
+		Zoomoutspeed: encF(1), Yscrollspeed: encF(1), Screenleft: 15, Screenright: 15, StageLocalscl: encF(1),
+		Offset: [2]string{encF(0), encF(0)}, GameWidth: encF(320), GameHeight: encF(240), HeightScale: encF(3),
+		LogicSpeed: 60, ZoomActive: true, Cutlow: math.MinInt32}
+	all := r.Intn(8) == 0
+	p := func() bool { return all || r.Intn(4) == 0 }
+	pick := func(fs ...float32) string { return encF(fs[r.Intn(len(fs))]) }
+	if p() {
+		k.Startx = int32(r.Intn(201) - 100)
+	}
+	if p() {
+		k.Starty = int32(r.Intn(41) - 20)
+	}
+	if p() {
+		k.Boundleft = int32(-r.Intn(500))
+	}
+	if p() {
+		k.Boundright = int32(r.Intn(500))
+	}
+	if p() {
+		k.Boundhigh = int32(-r.Intn(300))
+	}
+	if p() {
+		k.Boundlow = int32(r.Intn(60) - 20)
+	}
+	if p() {
+		k.Verticalfollow = pick(0, 0.1, 0.2, 0.5, 1, 1.3, -0.2)
+	}
+	if p() {
+		k.Floortension = int32(r.Intn(120))
+	}
+	if p() {
+		k.Tensionhigh, k.Tensionlow = int32(r.Intn(80)), int32(r.Intn(80))
+	}
+	if p() {
+		k.Lowestcap = r.Intn(2) == 0
+	}
+	if p() {
+		k.Tension = int32(r.Intn(200) - 10)
+	}
+	if p() {
+		k.Tensionvel = pick(1, 0.5, 2, 0, -1, 25, 1.7)
+	}
+	if p() {
+		k.Overdrawlow = int32(r.Intn(60))
+	}
+	if p() {
+		k.Cuthigh, k.Cutlow = int32(r.Intn(40)), int32(r.Intn(40))
+	}
+	if p() {
+		c := [][2]int32{{320, 240}, {640, 480}, {427, 240}, {1280, 720}, {400, 300}}[r.Intn(5)]
+		k.Localcoord = c
+		k.Localscl = encF(320 / float32(c[0]))
+		k.StageLocalscl = k.Localscl
+		k.Screenleft = int32(float32(k.Screenleft) * float32(c[0]) / 320)
+		k.Screenright = int32(float32(k.Screenright) * float32(c[0]) / 320)
+	}
+	if p() {
+		k.Zoffset = int32(r.Intn(300))
+	}
+	if p() {
+		k.Ztopscale = pick(1, 0.8, 1.25)
+	}
+	if p() {
+		k.Startzoom = pick(1, 0.8, 1.2)
+	}
+	if p() {
+		k.Zoomin, k.Zoomout = pick(1, 1.2, 1.5), pick(1, 0.8, 0.625)
+	}
+	if p() {
+		k.Ytensionenable = r.Intn(2) == 0
+	}
+	if p() {
+		k.Autocenter = r.Intn(2) == 0
+	}
+	if p() {
+		k.Zoomanchor = r.Intn(2) == 0
+	}
+	if p() {
+		k.AutoZoom = r.Intn(3) == 0
+	}
+	if p() {
+		k.Boundhighzoomdelta = pick(0, 1, 0.5)
+	}
+	if p() {
+		k.Verticalfollowzoomdelta = pick(0, 0.5, 1)
+	}
+	if p() {
+		k.Zoomindelay = pick(0, 25, 3)
+	}
+	if p() {
+		k.Zoominspeed, k.Zoomoutspeed = pick(1, 0.4, 0.9, -1), pick(1, 0.4, 0.2)
+	}
+	if p() {
+		k.Yscrollspeed = pick(1, 0.5, 0.25)
+	}
+	if p() {
+		k.Screenleft, k.Screenright = int32(r.Intn(80)), int32(r.Intn(80))
+	}
+	if p() {
+		k.Offset = [2]string{pick(0, 3, -7.5, 160), pick(0, 1.5, -20)}
+	}
+	if p() {
+		k.GameWidth = pick(320, 427, 426.66666)
+	}
+	if p() {
+		k.HeightScale = pick(3, 1, 2, 4.5)
+	}
+	if p() {
+		k.LogicSpeed = []int32{60, 30, 90, 1}[r.Intn(4)]
+	}
+	if p() {
+		k.ZoomActive = r.Intn(2) == 0
+	}
+	if r.Intn(50) == 0 {
+		k.Freeze = true
+	}
+	if r.Intn(50) == 0 {
+		k.View = 1 + r.Intn(2)
+	}
+	return k
+}
+
+// setStage puts a case's stage into the copied code's state: what stage.go and System.nextRound leave in sys.stage
+// and sys.cam before Reset.
+func setStage(k camStage) {
+	sys.gameWidth, sys.gameHeight, sys.heightScale = f32(k.GameWidth), f32(k.GameHeight), f32(k.HeightScale)
+	sys.logicSpeed = k.LogicSpeed
+	sys.cfg.Config.ZoomActive = k.ZoomActive
+	sys.specialFlag = 0
+	if k.Freeze {
+		sys.specialFlag = GSF_camerafreeze
+	}
+	sc := *newStageCamera()
+	sc.startx, sc.starty, sc.boundleft, sc.boundright = k.Startx, k.Starty, k.Boundleft, k.Boundright
+	sc.boundhigh, sc.boundlow, sc.verticalfollow, sc.floortension = k.Boundhigh, k.Boundlow, f32(k.Verticalfollow), k.Floortension
+	sc.tensionhigh, sc.tensionlow, sc.lowestcap, sc.tension = k.Tensionhigh, k.Tensionlow, k.Lowestcap, k.Tension
+	sc.tensionvel, sc.overdrawlow, sc.cuthigh, sc.cutlow = f32(k.Tensionvel), k.Overdrawlow, k.Cuthigh, k.Cutlow
+	sc.localcoord, sc.localscl, sc.zoffset = k.Localcoord, f32(k.Localscl), k.Zoffset
+	sc.ztopscale, sc.startzoom, sc.zoomin, sc.zoomout = f32(k.Ztopscale), f32(k.Startzoom), f32(k.Zoomin), f32(k.Zoomout)
+	sc.ytensionenable, sc.autocenter, sc.zoomanchor, sc.autoZoom = k.Ytensionenable, k.Autocenter, k.Zoomanchor, k.AutoZoom
+	sc.boundhighzoomdelta, sc.verticalfollowzoomdelta = f32(k.Boundhighzoomdelta), f32(k.Verticalfollowzoomdelta)
+	sc.zoomindelay, sc.zoominspeed, sc.zoomoutspeed = f32(k.Zoomindelay), f32(k.Zoominspeed), f32(k.Zoomoutspeed)
+	sc.yscrollspeed = f32(k.Yscrollspeed)
+	sys.stage = stageStub{screenleft: k.Screenleft, screenright: k.Screenright, localscl: f32(k.StageLocalscl),
+		stageCamera: sc}
+	sys.stage.bga.offset = [2]float32{f32(k.Offset[0]), f32(k.Offset[1])}
+	sys.cam = *newCamera()
+	sys.cam.stageCamera = sc
+	sys.cam.View = CameraView(k.View)
+}
+
+// camState writes everything of the camera a later tick or a trigger reads, then the x limits.
+func camState() string {
+	c := &sys.cam
+	fs := []float32{c.Pos[0], c.Pos[1], c.ScreenPos[0], c.ScreenPos[1], c.Offset[0], c.Offset[1], c.Scale,
+		c.ywithoutbound, c.zoomindelaytime, c.prevLeftest, c.prevRightest, c.prevHighest, c.prevLowest,
+		c.zoomanchorcorrection, c.zoff, sys.xmin, sys.xmax}
+	out := make([]string, 0, len(fs)+1)
+	for _, f := range fs {
+		out = append(out, encF(f))
+	}
+	out = append(out, fmt.Sprint(Btoi(c.snapToTarget)))
+	return strings.Join(out, " ")
+}
+
+// resetState writes what Reset and Init leave.
+func resetState() string {
+	c := &sys.cam
+	fs := []float32{c.boundL, c.boundR, c.halfWidth, c.XMin, c.XMax, c.aspectcorrection, c.zoomin, c.zoomout,
+		float32(c.cutlow), c.boundH, c.boundLo, float32(c.boundlow), float32(c.boundhigh), c.tensionvel, c.MinScale,
+		c.maxRight, c.minLeft, c.ExtraBoundH}
+	out := make([]string, 0, len(fs)+2)
+	for _, f := range fs {
+		out = append(out, encF(f))
+	}
+	out = append(out, fmt.Sprint(Btoi(c.ytensionenable)), camState())
+	return strings.Join(out, " ")
+}
+
+// camTickRun is one tick of the camera as System.action runs it: the values it captures at the tick's start, the
+// tracking reset and set as the players' track calls leave it, Camera.action, the lowering to a quarter, Update and the
+// x limits.
+func camTickRun(t camTick) {
+	var x, y, scl float32 = sys.cam.Pos[0], sys.cam.Pos[1], sys.cam.Scale / sys.cam.BaseScale()
+	sys.cam.ResetTracking()
+	sys.cam.leftest, sys.cam.rightest = f32(t.Leftest), f32(t.Rightest)
+	sys.cam.highest, sys.cam.lowest = f32(t.Highest), f32(t.Lowest)
+	sys.cam.leftestvel, sys.cam.rightestvel = f32(t.Leftvel), f32(t.Rightvel)
+	x, y, scl = sys.cam.action(x, y, scl, false)
+	if !sys.cam.zoomEnabled() {
+		x = float32(math.Ceil(float64(x)*4-0.5) / 4)
+	}
+	sys.cam.Update(scl, x, y)
+	sys.xLimits()
+}
+
+// randTicks: two players walking, running, jumping and at times moved outright, the tracking their track calls leave
+// (with no edge width), and on some ticks no player tracked on an axis.
+func randTicks(r *rand.Rand, n int) []camTick {
+	px := [2]float32{-70 + float32(r.Intn(200)-100), 70 + float32(r.Intn(200)-100)}
+	py := [2]float32{0, 0}
+	vx := [2]float32{}
+	vy := [2]float32{}
+	var out []camTick
+	for t := 0; t < n; t++ {
+		for i := 0; i < 2; i++ {
+			switch r.Intn(12) {
+			case 0:
+				vx[i] = float32(r.Intn(13)-6) * 0.6
+			case 1:
+				if py[i] == 0 {
+					vy[i] = -float32(4 + r.Intn(5))
+				}
+			case 2:
+				px[i] += float32(r.Intn(401) - 200) // a PosSet or a long PosAdd
+			}
+			px[i] += vx[i]
+			py[i] += vy[i]
+			vy[i] += 0.44
+			if py[i] >= 0 {
+				py[i], vy[i] = 0, 0
+			}
+		}
+		k := camTick{Leftest: encF(math.MaxFloat32), Rightest: encF(-math.MaxFloat32),
+			Highest: encF(math.MaxFloat32), Lowest: encF(-math.MaxFloat32), Leftvel: encF(0), Rightvel: encF(0)}
+		if r.Intn(15) != 0 {
+			l, rr := 0, 1
+			if px[1] < px[0] {
+				l, rr = 1, 0
+			}
+			k.Leftest, k.Rightest = encF(px[l]), encF(px[rr])
+			k.Leftvel, k.Rightvel = encF(vx[l]), encF(vx[rr])
+		}
+		if r.Intn(15) != 0 {
+			k.Highest, k.Lowest = encF(Min(py[0], py[1])), encF(Max(py[0], py[1]))
+		}
+		out = append(out, k)
+	}
+	return out
+}
+
+func randCamChar(r *rand.Rand) camChar {
+	pick := func(fs ...float32) string { return encF(fs[r.Intn(len(fs))]) }
+	c := camChar{Facing: pick(1, -1), Localscl: pick(1, 0.5, 2), Screenbound: r.Intn(4) != 0,
+		Stagebound: r.Intn(3) != 0, MoveX: r.Intn(4) != 0, MoveY: r.Intn(4) != 0, Standby: r.Intn(10) == 0,
+		Posfreeze: r.Intn(8) == 0, Pushed: r.Intn(3) == 0, Acttmp: int8(r.Intn(4) - 1), BindTo: -1,
+		BindPos: encF(float32(math.NaN()))}
+	for j := 0; j < 3; j++ {
+		c.Pos[j] = encF(float32(r.Intn(1200)-600) + float32(r.Intn(100))/16)
+		c.OldPos[j] = encF(f32(c.Pos[j]) + float32(r.Intn(21)-10)*0.3)
+		c.InterPos[j] = encF(f32(c.Pos[j]) + float32(r.Intn(5)-2))
+		c.Vel[j] = encF(float32(r.Intn(25)-12) * 0.4)
+	}
+	if r.Intn(3) == 0 {
+		c.Pos[1] = encF(float32(math.Inf(1 - 2*r.Intn(2))))
+	}
+	if r.Intn(3) == 0 {
+		c.Edge = [2]string{pick(0, 5, 12.5), pick(0, 3, 20)}
+	} else {
+		c.Edge = [2]string{encF(0), encF(0)}
+	}
+	if r.Intn(4) == 0 {
+		c.BindTime = int32(1 + r.Intn(5))
+		if r.Intn(2) == 0 {
+			c.BindPos = encF(3)
+		}
+		if r.Intn(2) == 0 {
+			c.BindTo = 1
+		}
+	}
+	return c
+}
+
+func makeChar(c camChar, id int32) *Char {
+	ch := &Char{id: id, facing: f32(c.Facing), localscl: f32(c.Localscl), acttmp: c.Acttmp, pushed: c.Pushed,
+		bindTime: c.BindTime, bindToId: -1}
+	for j := 0; j < 3; j++ {
+		ch.pos[j], ch.oldPos[j], ch.interPos[j], ch.vel[j] = f32(c.Pos[j]), f32(c.OldPos[j]), f32(c.InterPos[j]), f32(c.Vel[j])
+	}
+	ch.bindPos[0] = f32(c.BindPos)
+	ch.edgeWidth = [2]float32{f32(c.Edge[0]), f32(c.Edge[1])}
+	flag := func(on bool, f CharSpecialFlag) {
+		if on {
+			ch.csfFlags |= f
+		}
+	}
+	flag(c.Screenbound, CSF_screenbound)
+	flag(c.Stagebound, CSF_stagebound)
+	flag(c.MoveX, CSF_movecamera_x)
+	flag(c.MoveY, CSF_movecamera_y)
+	flag(c.Posfreeze, CSF_posfreeze)
+	if c.Standby {
+		ch.scfFlags |= SCF_standby
+	}
+	return ch
+}
+
+func charState(c *Char) string {
+	fs := []float32{c.pos[0], c.pos[1], c.pos[2], c.oldPos[0], c.oldPos[1], c.oldPos[2], c.interPos[0],
+		c.interPos[1], c.interPos[2]}
+	out := make([]string, 0, len(fs)+1)
+	for _, f := range fs {
+		out = append(out, encF(f))
+	}
+	out = append(out, fmt.Sprint(Btoi(c.pushed)))
+	return strings.Join(out, " ")
+}
+
+func runCamCase(k camCase) (out string) {
+	setStage(k.Stage)
+	switch k.Kind {
+	case "reset":
+		sys.cam.Init()
+		sys.xLimits()
+		return resetState()
+	case "seq":
+		if k.Stage.View != 0 {
+			return "stop"
+		}
+		sys.cam.Init()
+		sys.cam.Pos[0], sys.cam.Pos[1], sys.cam.Scale = f32(k.Cam[0]), f32(k.Cam[1]), f32(k.Cam[2])
+		sys.cam.ywithoutbound, sys.cam.zoomindelaytime = f32(k.Cam[3]), f32(k.Cam[4])
+		sys.cam.snapToTarget = k.Cam[5] == "1"
+		sys.cam.prevLeftest, sys.cam.prevRightest = f32(k.Prev[0]), f32(k.Prev[1])
+		sys.cam.prevHighest, sys.cam.prevLowest = f32(k.Prev[2]), f32(k.Prev[3])
+		var lines []string
+		for _, t := range k.Ticks {
+			camTickRun(t)
+			lines = append(lines, camState())
+		}
+		return strings.Join(lines, " | ")
+	case "bound":
+		if k.Stage.View != 0 {
+			return "stop"
+		}
+		sys.xmin, sys.xmax = f32(k.Xmin), f32(k.Xmax)
+		sys.stage.leftbound, sys.stage.rightbound = f32(k.Bound[0]), f32(k.Bound[1])
+		c := makeChar(k.Chars[0], 0)
+		c.xScreenBound()
+		return charState(c)
+	case "track":
+		if k.Stage.View != 0 || k.Chars[0].BindTime > 0 {
+			return "stop"
+		}
+		c := makeChar(k.Chars[0], 0)
+		other := makeChar(k.Chars[1], 1)
+		sys.chars = [][]*Char{{c}, {other}}
+		if k.Chars[0].BindTo >= 0 {
+			c.bindToId = 1
+		}
+		cm := &sys.cam
+		cm.leftest, cm.rightest, cm.highest = f32(k.Track[0]), f32(k.Track[1]), f32(k.Track[2])
+		cm.lowest, cm.leftestvel, cm.rightestvel = f32(k.Track[3]), f32(k.Track[4]), f32(k.Track[5])
+		c.track()
+		sys.chars = nil
+		fs := []float32{cm.leftest, cm.rightest, cm.highest, cm.lowest, cm.leftestvel, cm.rightestvel}
+		var o []string
+		for _, f := range fs {
+			o = append(o, encF(f))
+		}
+		return strings.Join(o, " ")
+	case "interp":
+		c := makeChar(k.Chars[0], 0)
+		c.interpolate()
+		return charState(c)
+	}
+	panic("camera case kind " + k.Kind)
+}
+
+func genCam(dir string) {
+	r := rand.New(rand.NewSource(20261214))
+	cases, err := os.Create(filepath.Join(dir, "cam.cases"))
+	check(err)
+	exp, err := os.Create(filepath.Join(dir, "cam.expected"))
+	check(err)
+	cw, ew := bufio.NewWriter(cases), bufio.NewWriter(exp)
+	emit := func(k camCase) string {
+		b, err := json.Marshal(k)
+		check(err)
+		fmt.Fprintln(cw, string(b))
+		res := runCamCase(k)
+		fmt.Fprintln(ew, res)
+		return res
+	}
+	n := 0
+	for i := 0; i < 2000; i++ {
+		emit(camCase{Kind: "reset", Stage: randStage(r)})
+		n++
+	}
+	// The sequences: from Init (the first move snaps), or from a camera somewhere (a seed), 60 ticks each. Scale is
+	// counted where it leaves 1 on a stage with no zoom, for the seed table (p45-camera.md).
+	scaleOff, noZoomTicks := 0, 0
+	for i := 0; i < 3000; i++ {
+		k := camCase{Kind: "seq", Stage: randStage(r), Ticks: randTicks(r, 60)}
+		k.Cam = [7]string{encF(float32(r.Intn(201) - 100)), encF(float32(-r.Intn(30))), encF(1), encF(0), encF(0),
+			"1", ""}
+		if i%2 == 1 {
+			k.Cam[5] = "0"
+			k.Cam[3] = k.Cam[1]
+		}
+		k.Prev = [4]string{encF(float32(r.Intn(200) - 100)), encF(float32(r.Intn(200) - 100)), encF(0), encF(0)}
+		res := emit(k)
+		n++
+		s := k.Stage
+		if res != "stop" && f32(s.Zoomin) == 1 && f32(s.Zoomout) == 1 && !s.AutoZoom && f32(s.Ztopscale) == 1 &&
+			f32(s.Startzoom) == 1 {
+			for _, tick := range strings.Split(res, " | ") {
+				noZoomTicks++
+				if f32(strings.Fields(tick)[6]) != 1 {
+					scaleOff++
+				}
+			}
+		}
+	}
+	fmt.Printf("camera: on stages with no zoom, Scale leaves 1 on %d of %d ticks\n", scaleOff, noZoomTicks)
+	for i := 0; i < 3000; i++ {
+		k := camCase{Kind: "bound", Stage: randStage(r), Chars: []camChar{randCamChar(r)}}
+		x := float32(r.Intn(400) - 200)
+		k.Xmin, k.Xmax = encF(x-145), encF(x+145)
+		if r.Intn(10) == 0 {
+			k.Xmax = k.Xmin
+		}
+		k.Bound = [2]string{encF(float32(-r.Intn(1200))), encF(float32(r.Intn(1200)))}
+		emit(k)
+		emit(camCase{Kind: "track", Stage: k.Stage, Chars: []camChar{randCamChar(r), randCamChar(r)},
+			Track: [6]string{encF(math.MaxFloat32), encF(-math.MaxFloat32), encF(math.MaxFloat32),
+				encF(-math.MaxFloat32), encF(0), encF(0)}})
+		t := randTicks(r, 1)[0]
+		emit(camCase{Kind: "track", Stage: k.Stage, Chars: []camChar{randCamChar(r), randCamChar(r)},
+			Track: [6]string{t.Leftest, t.Rightest, t.Highest, t.Lowest, t.Leftvel, t.Rightvel}})
+		emit(camCase{Kind: "interp", Stage: k.Stage, Chars: []camChar{randCamChar(r)}})
+		n += 4
+	}
+	check(cw.Flush())
+	check(ew.Flush())
+	cases.Close()
+	exp.Close()
+	fmt.Printf("%d camera cases\n", n)
+}

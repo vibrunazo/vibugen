@@ -91,9 +91,19 @@ static func action_prepare(e: Entity) -> void:
 			change_state(e, 0)
 	if e.state_type != "A":
 		e.air_jump_count = 0
-	# the special flags' reset (char.go 11787-11788), unless in hitpause: of those ported, PosFreeze's
+	# the special flags' reset (char.go 11787-11793), unless in hitpause: of those ported, PosFreeze's and the bounds'
+	# and the camera's, which are set again: the stage bound, and for a player alive, or not in state 5150, or with no
+	# partner, the screen bound and the camera's tracking in x and y
 	if not e.hit_pause():
 		e.pos_freeze = false
+		e.stage_bound = true
+		e.screen_bound = false
+		e.move_camera_x = false
+		e.move_camera_y = false
+		if e.player_type and (e.alive() or e.state_no != 5150 or e.num_partner() == 0):
+			e.screen_bound = true
+			e.move_camera_x = true
+			e.move_camera_y = true
 	# AssertSpecial's flags (char.go 11847-11861), reset in hitpause too unless the working state's character (its own
 	# in actionPrepare, stWgi with minus 3) is from before MUGEN 1.0
 	if not e.char_data.before_mugen_1() or not e.hit_pause():
@@ -151,6 +161,8 @@ static func action_run(e: Entity) -> void:
 			e.state_time += 1
 			if e.move_contact_time > 0:
 				e.move_contact_time += 1
+	e.x_screen_bound() # char.go 12170; zDepthBound does nothing with z off (the stage's topbound equals its botbound)
+	e.act_tmp = -2 * int(e.pause_bool) + int(not e.pause_bool and not e.hit_pause()) - int(e.hit_pause())
 	e.minus = 1
 
 
