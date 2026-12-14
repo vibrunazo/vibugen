@@ -117,3 +117,10 @@ Clsn2: 1
 Clsn2: 1
  Clsn2[0] = -10,-60, 20,0
 -1,-1, 0,0, 2
+
+; probe 48's p48h: a Clsn2 box that reaches 70 below the axis, under the size box's bottom, so that in the air over a
+; standing player the Clsn2 boxes overlap while the size boxes do not
+[Begin Action 1710]
+Clsn2: 1
+ Clsn2[0] = -10,-60, 20,70
+-1,-1, 0,0, -1

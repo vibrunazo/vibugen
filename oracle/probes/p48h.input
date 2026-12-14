@@ -1,0 +1,7 @@
+# Probe 48 (p48-edge.md): p48f with the jump whose Clsn2 box reaches below the feet (m): only the push's y overlap keeps them apart.
+seed 12345
+pmtime 0
+frames 600
+400-520 p2 L
+400-599 p2 a
+436 p1 m

@@ -94,6 +94,7 @@ Its states:
   - **d → 1800:** `Width player = 20, 10` on every tick for 120 ticks; on its tick 60 a StateTypeSet makes the state
     type A after the Width has run (physics N: it stays on the ground); on its tick 119 the Width runs, then the
     ChangeState to state 0 makes it S.
+  - **m → 1710:** 1700's jump with action 1710, whose Clsn2 box reaches from 60 above the axis to 70 below it.
   - **a held:** asserts noautoturn, so a player that turned to face its edge stays turned.
 
 vgedge640 is the same files at localcoord 640: every size, box, speed and Width value is in its units, half the world's.
@@ -111,6 +112,7 @@ Five runs, each stock, ours (`VG_STCOMMON=common/vibugen-common.cns`) and the he
 | p48e | `p48e.input` (p48c's) | vgedge640 | vgedge |
 | p48f | `p48f.input` | vgedge | vgedge |
 | p48g | `p48g.input` | vgedge | vgedge |
+| p48h | `p48h.input` | vgedge | vgedge |
 
 ```bash
 V=VG_CHARS=tests/synthetic-fixtures/vgedge
@@ -207,6 +209,14 @@ that settles the formulas above. The items below are the points read by hand.
       about 444 to 473, which covers 447 to 470 with a few ticks to spare at each end.
     - **So nothing pushes:** P2's x falls by its walk alone on every tick to 520, and P1's x stays -70. Without the y
       overlap's rejection, the pair would be pushed apart on the ticks under.
+10b. **p48h, the y overlap alone** (added after p48f's run, before p48h's: in p48f, P1's Clsn2 box is as tall as its
+    size box, so the Clsn2 check alone would also have kept the pair apart, and a push without the y overlap's
+    rejection would not show). p48f's input with state 1710 for P1's jump. The size boxes are as in item 10: P1's above
+    P2's top from about 442 to 474. P1's Clsn2 box reaches 70 below its y, so over P2 it reaches P2's box (60 tall):
+    at P1's highest, y about -118.7, its bottom is about -48.7. On x, P1's box spans -80 to -50 and P2's walk box (front
+    18, back 10) meets it while P2 is from -90 to -32, about ticks 442 to 466. So on those ticks the size boxes overlap
+    on x, the Clsn2 boxes overlap, and only the size boxes' y gap stops the push. **Nothing pushes:** P2's x falls by
+    2.4 on every tick to 520 and P1's x stays -70, as in p48f.
 11. **p48g, Width and a state type changed the same tick.** P1 enters 1800 on 400; P2 walks into it from 410.
     - **To 459** the state type is S: the size box reaches 36 in front (16 + 20), and pushes leave the pair 52 apart,
       as in item 7.
