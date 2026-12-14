@@ -100,7 +100,7 @@ a result the harness compares, or which field of a case varies it where it can.
 | `sys.cgi[pn]` | the character's versions, read by `pow` | Varied: each `pow` case runs with and without the old bit order |
 | `sys.printBytecodeError` | an error message | Prints only; changes no state |
 | `Char` (`stubs_char.go`) | the fields the copied Char functions read and write | Every field the cases vary is set from the case; the rest are zero, which is the domain the runtime ports (no binding, no corner push, no hit offset) |
-| `addX`, `addY`, `trackableByCamera`, `distZ`, `rdDistZ` | a hit off the ground, a corner push, the z axis | Outside the cases' domain: each panics. No case reaches one (`zmin` and `zmax` are 0, so the copied `zEnabled` is false) |
+| `addX`, `addY`, `distZ`, `rdDistZ` | a hit off the ground, the z axis | Outside the cases' domain: each panics. No case reaches one (`zmin` and `zmax` are 0, so the copied `zEnabled` is false) |
 | `ghv.standfriction`, `ghv.crouchfriction` | a get-hit's friction | Read only in move type H in physics S or C, where the case expects the port to stop without IKEMEN GO's code being run |
 | `charGlobal`'s `movement` and versions | a character's stand and crouch friction, `yaccel`, `mugenversion` and `ikemenversion` | Varied: each posUpdate case sets the three constants (usually the common values, often an edge value or a random one), and each near case the versions, before and after MUGEN 1.0 and IKEMEN GO's |
 | `sys.charList.idMap`, `SCF_over_ko`, `CSF_destroy` | the id lookup, a KO'd player out of the round, a helper being destroyed | The map is set from the case. Nothing sets the two flags: round flow (step 7) and destroying a helper are not ported, and the runtime's `candidates` and `player_by_id` say so |
@@ -113,8 +113,16 @@ a result the harness compares, or which field of a case varies it where it can.
 | `Error` (`stubs_cmd.go`) | the error a malformed command definition gives | A MUGEN character's compile ignores it and keeps the steps already made (compiler.go 8323-8330), and so do the cases, which include malformed definitions |
 | `LogMessage`, `sys.appendToConsole`, `sys.cgi[pn].name` | where `ApplyBackwardCompatibility` writes its warnings | Print only; change no state |
 | `sys.cfg.Input.SOCDResolution` | the game's SOCD setting | Varied: each command case sets it, 0 to 4 |
-| `sys.gameWidth` | the game's width, which physics S's stop reads | Varied: each posUpdate case sets it, 320, 427, 640 or 1280, with the character's localcoord 240 to 1280 |
-| `sys.supertime`, `sys.xmin`, `sys.xmax` | a SuperPause and the screen's edges | Read only on paths outside the domain (the corner push) |
+| `sys.gameWidth` | the game's width (a float32, as system.go 68 declares it), which physics S's stop and the camera read | Varied: each posUpdate case sets it, 320, 427, 640 or 1280, with the character's localcoord 240 to 1280; each camera case 320, 427 or 426.66666 |
+| `sys.supertime` | a SuperPause | Read only on paths outside the domain (the corner push) |
+| `sys.xmin`, `sys.xmax` | the players' x limits | Set by the copied limits in the camera sequences (`xLimits`, system.go 2906-2917); varied by each xScreenBound case, 290 apart or equal |
+| `stageStub` (`stubs_camera.go`) | the stage's fields the camera and the bounds read: screenleft and screenright, its local scale, leftbound and rightbound, the whole stage's offset, its camera keys | Every one is set from the case, around the probes' stage, each key changed on about one case in four (localcoord with the screen edges it scales, the offset to 160) |
+| `sys.cam` | the camera | A fresh `newCamera()` with the case's stage keys, as System.nextRound gives it (system.go 2500); a sequence case then sets its position, scale, y target, zoom-in delay, snap and the previous tracking |
+| `sys.gameHeight`, `sys.heightScale`, `sys.logicSpeed` (for `gameLogicSpeed`), `sys.cfg.Config.ZoomActive` | the game's height, the window's height over it, the logic speed and the zoom switch | Varied: heightScale 1, 2, 3 (the pin's) or 4.5; the logic speed 60, 30, 90 or 1; the zoom switch on or off |
+| `gsf`, `GSF_camerafreeze`, `sys.specialFlag` | AssertSpecial's global camera freeze | Varied: one case in fifty freezes the camera |
+| `debugPaused` | the debug pause | False: a debug key the replays never press, as the runtime takes it |
+| `tickNextFrame`, `tickInterpolation` | the frame's place among the ticks | True and 1: at normal speed every frame is a tick frame, as the pin runs |
+| `Char.edgeWidth`, `acttmp`, `pushed` | Width's edge, the turn's pause state, a push on the tick before | Varied: each xScreenBound, track and interpolation case sets them; a track case with a binding expects the port to stop (the build refuses binding) |
 | `Animation` (`stubs_blend.go`) | the fields `alphaToBlend` reads: the draw's and the frame's mode, the draw's alphas and the frame's interpolated ones | Every one is set from the case |
 | `sys.allPalFX` | the screen's AllPalFX, which `getSynFx` stacks on a character's PalFX | Varied: each palette-effect case sets every field the copied functions read, on or off |
 | `sys.brightness` | the screen's brightness, which a SuperPause or a fade lowers | Varied: a third of the blend cases set it, to 0, 0.3, 0.5, 0.7, 1.5 or a random value up to 1.2 |

@@ -52,7 +52,7 @@ tensionhigh and tensionlow with ytension, cuthigh and cutlow, overdraw, the z ke
 | Field | At a seed (a tick with both players on the ground, the camera still) |
 |---|---|
 | `Pos[0]`, `Pos[1]` | carried: the T line's camx and camy |
-| `Scale` | 1: no zoom (a stage that zooms stops) |
+| `Scale` | **carried, not shown by the T line**: 1 only until the camera's first move. Corrected after stop 0 (the first version said "1: no zoom"): `action`'s new scale is `Min(halfWidth*2/(newRight-newLeft), zoomin)` with no lower bound, and the edges' width rounds to 320.00003 (or 319.99997) on real ticks: p44a 13 of 198, p45a 33 of 598, p45a640 86 of 598, p46 15 of 1,048, so the scale is 0.9999999 there, carried into the next tick's old edges, the x limits and boundY. Before the first move the edges stay where Init put them, 320 apart, so a seed before it has the scale 1. Since stop A the headless observer writes the scale, the y target, the zoom-in delay, the snap and the four previous trackers each tick (the `K` line), and a seed takes them from it; a trace without K lines seeds only before the camera's first move, and stops after it (`TestCameraSeedMoved`) |
 | `ywithoutbound` | derived: the y target, the highest player times 0.2, which is the camera's y with both on the ground |
 | `snapToTarget` | false: only the round's first move snaps |
 | `zoomindelaytime` | 0: zoomindelay 0 |
@@ -165,3 +165,26 @@ p45b), and the headless build equals stock on them.
 turns, in `CharList.update` (charUpdate, char.go 13409-13426), not in their turns; and `xScreenBound` runs twice, in
 each player's actionRun (char.go 12170, against the limits the previous tick's camera set) and again for every player
 at the tick's end (system.go 2918, against the new ones). Neither changes a result above.
+
+## The runtime (step 6, stop A)
+
+The camera, the x limits, xScreenBound, track and the interpolated position are ported (core/camera.gd, world.gd,
+entity.gd) and equal IKEMEN GO's own camera.go on the harness's 17,000 cases, every stage key varied (`run.sh <work>
+cam`: 0 differ). On this probe:
+- `TestCameraProbe`: p45a's three forms from tick 139 of `traces/p45a-tev.trace` (the ours arm's headless slice, cut as
+  probe 43's: every T, E and V line and every line from tick 139), with the replay's keys, to tick 999: E 20,640, the
+  camera (K: its x and y from the T line, its scale, y target, zoom-in delay, snap and previous trackers from the
+  observer's K line) 8,600, W 5,280 compared in each form, 0 differ. The K lines show the scale leaving 1 on 7 ticks
+  (to 0.99999982), and on 72 at 640 (to 0.9999994): the runtime carries it.
+- `TestCameraProbe640`: the same at 640 (`traces/p45a-640-tev.trace`), 0 differ.
+- `TestCameraSeedMoved`: seeded at tick 600, after the camera's first move, from the K line: to tick 999, E 9,576, K
+  3,990, W 2,514, 0 differ. With the K lines taken out of a copy of the slice, the same seed stops, naming the
+  camera's first move on tick 418.
+- The slices are of a second run with the headless build that writes K: its T, E, P and V lines equal stock's (3,000,
+  3,000 and 4,350), stock's equal the first run's, and every line the first headless run wrote is in the second.
+- The stage is built in Go (compiler/stage: IKEMEN GO's loadStage carried verbatim for the groups the camera reads),
+  and the runtime takes its numbers. A stage that zooms stops by name until a probe runs one.
+- Planted: the tension one pixel wide is caught by probe 43's world (561 values); the window's height scale at 1, not
+  3, by probe 43's world (160 values) and probe 42's (159 to 163): IKEMEN GO's y smoothing reads it, and the pin's 3 is
+  run, not only read.
+

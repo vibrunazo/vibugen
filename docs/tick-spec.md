@@ -249,6 +249,7 @@ only, the observer's line kinds and how hit repeats show.
 | Line | Fields |
 |---|---|
 | `G` | the generator's state after the tick, read without drawing |
+| `K` | the camera's fields the `T` line does not show, after the tick: its scale, y target (`ywithoutbound`), zoom-in delay left, snap (0 or 1) and the four previous trackers (leftest, rightest, highest, lowest); a seed takes them from it (section 11) |
 | `W`, one per player and helper | id, world x, world y, and the `var`, `fvar`, `sysvar` and `sysfvar` maps, sorted by index |
 | `L`, one per player and helper | id, its own palette effect: `none`, or enabled, time left, the sine periods (`cycle`) and phases (`sintime`), `add`, `mul`, `sinadd`, `color`, `hue`, `invertall`, then the effective values its last step set (`eadd`, `emul`, `ecolor`, `ehue`, `einvertall`) |
 | `J`, one per projectile in the engine's list | player number, projectile id, owner's id, then its state (`active`, `hit`, `cancel`, `removing`), remaining hitpause, x, y: unlike `P`, it shows a projectile after its hit until the engine removes it [run: probe 19] |
@@ -322,9 +323,13 @@ verticalfollow 0.2, floortension 0, screenleft and screenright 15, no zoom).
    screenbound flag is set) and to the stage's leftbound and rightbound: so against the camera of the tick before
    [run: probe 45, P1 held on tick 468 at -219.5, the previous tick's camera -74.5 less 145].
 3. **charUpdate:** after every player's turn, `CharList.update` runs each player's `update` and `track`; `track`
-   widens the camera's reach to the player's interpolated x plus its edges, and takes the edge player's velocity, when
-   its movecamera flags are set (by actionPrepare each tick, unless ScreenBound clears them) [read; run: probe 46,
-   Bola's ScreenBound with movecamera 0 holds the camera still while P1 swings past its tension zone, until time 20].
+   widens the camera's reach to the player's interpolated x (`interPos`) plus its edges, and takes the edge player's
+   velocity, when its movecamera flags are set (by actionPrepare each tick, unless ScreenBound clears them) [read; run:
+   probe 46, Bola's ScreenBound with movecamera 0 holds the camera still while P1 swings past its tension zone, until
+   time 20, or 50 when var(11) is set]. `interPos` is the position after the player's turn, but on the tick after a
+   push it is the position as posUpdate begins, after the state's controllers and before the velocity's step
+   (posUpdate sets it, char.go 9803; `update` keeps it while `pushed`, 12432-12441) [run: probe 44g, the camera replayed with that reading on 298 ticks, 0 differ; with the
+   position after the turn, 21 differ]. The interpolation reads a pause and a hitpause (acttmp), not reached before 1c.
 4. **Collision** (push among it: probe 44), then **`Camera.action`**, the fighting view with no zoom: the target edges
    move so that the leftest is `tension` inside the left edge and the rightest inside the right, within minLeft and
    maxRight; a span wider than the screen is narrowed keeping the players `screenleft` and `screenright` inside the
@@ -339,6 +344,12 @@ verticalfollow 0.2, floortension 0, screenleft and screenright 15, no zoom).
    clamps both with `xScreenBound` [run: probe 44: pushed on the ticks both boxes overlap, 1.2 a tick on average for a
    walk of 2.4 into a player standing; the corner holding at -245; PlayerPush 0 letting a walk pass through; a long
    PosAdd past a player with boxes clamped and clearing it, no push].
+
+The camera's scale is carried and the T line does not show it: `action`'s new scale is 320 over the edges' width,
+with no lower bound, and the width rounds to 320.00003 on real ticks, so the scale is 0.9999999 there [run: probes 44,
+45 and 46's traces replayed; the runtime equal on them]. Before the camera's first move it is 1. The y smoothing reads
+the window's height over the game's (`sys.heightScale`, system.go 686), 3 under the pin [run: a height scale of 1
+planted in the runtime changes 160 values of probe 43's world].
 
 The T line's camera x and y are `sys.cam.Pos` after `Update`. What the camera carries across ticks, for a seed, is
 listed on probe 45's page.

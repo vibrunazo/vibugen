@@ -1,8 +1,9 @@
 # The camera: a port of IKEMEN GO's Camera (camera.go 5-607) in its fighting view, each float32 operation rounded as
 # Go rounds it, under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Checked against
 # IKEMEN GO's own camera.go by the differential harness (harness/run.sh cam). Not ported, each a stop by name: the
-# Follow and Free views (set by debug keys only) and the debug pause. The world gives what IKEMEN GO reads from sys:
-# the game's width and height, the window's height scale, the logic speed and the zoom switch (world.gd).
+# Follow and Free views (set by debug keys only), the debug pause, and a stage that zooms (take_stage). The world
+# gives what IKEMEN GO reads from sys: the game's width and height, the window's height scale, the logic speed and the
+# zoom switch (world.gd).
 extends RefCounted
 
 const Support = preload("res://vibugen_runtime/core/support.gd")
@@ -94,6 +95,11 @@ func take_stage(s) -> void:
 		set(key, s.get(key))
 	localcoord = s.localcoord.duplicate()
 	localscl = s.camera_localscl
+	# A stage that zooms runs on the harness's word alone, which cannot see the zoom's place in the tick: it stops until
+	# a probe runs one. The zoom arithmetic a stage with no zoom reaches (its edges rounding past 320) is ported.
+	if zoomin != 1.0 or zoomout != 1.0 or auto_zoom or startzoom != 1.0 or ztopscale != 1.0:
+		Unported.reached("a stage that zooms (zoomin, zoomout, autozoom, startzoom or the top scale not 1), which " +
+				"no probe has run")
 
 
 # IKEMEN GO's Max, Min, Abs and Clamp (common.go), whose order of comparison decides a NaN's way, and whose Abs keeps

@@ -251,8 +251,7 @@ def swaps():
     add('all three', CLOCK, 'clock: a last element of -1 ticks not held', ('if total_time != -1 or cur_elem < count - 1:', 'if true:'))
     add('all three', CLOCK, 'clock: elements of 0 ticks not passed over', ('\tif _time(cur_elem) <= 0:\n\t\t_next()', '\tif _time(cur_elem) < 0:\n\t\t_next()'))
     # the movement mechanics (1b step 3, part 1, labelled "phys:"): PosSet's axes, and each part's decisions
-    add('plain+fallback', GODOT_GO, 'phys: PosSet y written as z', ('for _, a := range []string{"y", "z"} {\n\t\t\tif param(c, a) != nil {\n\t\t\t\taxes = append(axes, a)',
-                                                                    'for _, a := range []string{"y", "z"} {\n\t\t\tif param(c, a) != nil {\n\t\t\t\taxes = append(axes, map[string]string{"y": "z", "z": "y"}[a])'))
+    add('plain+fallback', GODOT_GO, 'phys: PosSet y written as z', ('"y": "e.set_pos_y(%s, true)"', '"y": "e.set_pos_z(%s, true)"'))
     add('interpreter', CTRL, 'phys: PosSet y as z', ('crun.set_pos_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)',
                                                      'crun.set_pos_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)'))
     add('all three', ENTITY, 'phys: the turn when P2 is ahead, not behind', ('return e != null and rd_dist_x(e, self) < 0', 'return e != null and rd_dist_x(e, self) > 0'))
@@ -439,6 +438,17 @@ def swaps():
     add('all three', ENTITY, 's5w: the sound event without the channel', ('world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul])', 'world.sound_events.append([id, snd_ffx, snd_group, snd_number, -1, snd_freqmul])'))
     add(PF, GODOT_GO, 's5w: PlaySnd\'s number into its group', ('f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_number = %s", code); done() })', 'f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_group = %s", code); done() })'))
     add('interpreter', CTRL, 's5w: PlaySnd\'s number into its group, in the interpreter', ('\t\t\t\t\tcrun.snd_number = Exp.eval_i(p[1][2], c)', '\t\t\t\t\tcrun.snd_group = Exp.eval_i(p[1][2], c)'))
+    # step 6's stop A (labelled "s6a:"): ScreenBound's parameters, PosSet's x and the trigger Pos x
+    add(PF, GODOT_GO, 's6a: ScreenBound\'s value into the stage bound', ('items = append(items, item{"screen_bound", p.Values[0].Expr})', 'items = append(items, item{"stage_bound", p.Values[0].Expr})'))
+    add(PF, GODOT_GO, 's6a: ScreenBound\'s movecamera x into y', ('items = append(items, item{"move_camera_x", p.Values[0].Expr})', 'items = append(items, item{"move_camera_y", p.Values[0].Expr})'))
+    add(PF, GODOT_GO, 's6a: ScreenBound\'s movecamera with no y keeps it', ('f.w.line("e.%s = false", items[i].field)', 'f.w.line("e.%s = true", items[i].field)'))
+    add('interpreter', CTRL, 's6a: ScreenBound\'s value into the stage bound, in the interpreter', ('\t\t\t\tcrun.screen_bound = Exp.eval_b(p[1][0], c)', '\t\t\t\tcrun.stage_bound = Exp.eval_b(p[1][0], c)'))
+    add('interpreter', CTRL, 's6a: ScreenBound\'s movecamera x into y, in the interpreter', ('\t\t\t\tcrun.move_camera_x = Exp.eval_b(p[1][0], c)\n\t\t\t\tcrun.move_camera_y = Exp.eval_b(p[1][1], c) if p[1].size() > 1 else false', '\t\t\t\tcrun.move_camera_y = Exp.eval_b(p[1][0], c)'))
+    add('interpreter', CTRL, 's6a: ScreenBound\'s movecamera with no y keeps it, in the interpreter', ('if p[1].size() > 1 else false', 'if p[1].size() > 1 else true'))
+    add(PF, ENTITY, 's6a: PosSet\'s x without the camera', ('set_pos_x(Support.f32(Support.f32(world.camera.pos[0] / local_scale) + v), true)', 'set_pos_x(v, true)'))
+    add('interpreter', CTRL, 's6a: PosSet\'s x without the camera, in the interpreter', ('crun.set_pos_x(Support.f32(Support.f32(c.world.camera.pos[0] / crun.local_scale) +', 'crun.set_pos_x(Support.f32(0.0 +'))
+    add('all three', ENTITY, 's6a: Pos x with the camera added', ('Support.f32(world.camera.pos[0] / oc.local_scale))', '-Support.f32(world.camera.pos[0] / oc.local_scale))'))
+    add('interpreter', EXP, 's6a: OC_pos_x as y', ('push_f(c.pos_x_of(oc))', 'push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -560,7 +570,7 @@ def main():
 
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]

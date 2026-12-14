@@ -151,6 +151,8 @@ func vgPal(name string, p *PalFX) string {
 // vgObserveLua writes, per tick:
 //
 //	G <generator state>
+//	K scale <s> ywb <y target> zidt <zoom-in delay left> snap <0|1> prev <leftest> <rightest> <highest> <lowest>
+//	  the camera's fields a seed needs that the T line does not show (oracle/probes/p45-camera.md)
 //	W <id> x <world x> y <world y> vars {...} fvars {...} sysvars {...} sysfvars {...}   per player and helper
 //	L <id> <own palette effect>                                                          per player and helper
 //	J <playerno> <id> <owner id> status <s> hitpause <n> x <x> y <y>                      per projectile in the list
@@ -160,6 +162,10 @@ func vgPal(name string, p *PalFX) string {
 func vgObserveLua(l *lua.LState) int {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "G %d\n", sys.randseed)
+	cm := &sys.cam
+	fmt.Fprintf(&sb, "K scale %s ywb %s zidt %s snap %d prev %s %s %s %s\n", vgF(cm.Scale), vgF(cm.ywithoutbound),
+		vgF(cm.zoomindelaytime), Btoi(cm.snapToTarget), vgF(cm.prevLeftest), vgF(cm.prevRightest), vgF(cm.prevHighest),
+		vgF(cm.prevLowest))
 	for _, c := range sys.charList.creationOrder {
 		if c == nil || c.csf(CSF_destroy) {
 			continue

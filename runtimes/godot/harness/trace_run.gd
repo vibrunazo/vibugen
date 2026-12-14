@@ -5,7 +5,7 @@
 #   python runtimes/godot/addons/godot_kit/kit.py scratch harness/trace_run.gd --project <project> \
 #     --config runtimes/godot/godot_kit.toml --no-import --strict \
 #     -- <oracle trace> <character>[,<character>...] <seed tick> <last tick> <out> [vm] [nonfinite] [inputs=<file>]
-#     [history] [names=<file>] [stage=<stage .def>]
+#     [history] [names=<file>] [stage=<stage data>]
 #
 # With vm, the character's states are IKEMEN GO's compiled form (chars/<character>/bytecode.json), run by the
 # interpreter (vibugen_runtime/vm), not its generated states. With nonfinite, a non-finite float stored is not a stop
@@ -13,7 +13,8 @@
 # and have their commands. With several characters, one for each player number in order. With history, each player's
 # time in its state and its animation's clock come from its earlier E lines (TraceLib.derive_from_history). With names,
 # each tick also writes each player's state of each command named in the file (one a line), as C lines. With stage,
-# the camera and the screen bounds take that stage's keys; without, vibugen's oracle stage's.
+# the camera and the screen bounds take that stage's numbers, as compiler/stage writes them from its .def; without,
+# IKEMEN GO's default stage's.
 #
 # The seed is each player's E and W lines at the seed tick: state, state type and move type, position, velocity,
 # life, power, control, facing, hit pause, animation and the variables. The round state of each tick is the oracle's

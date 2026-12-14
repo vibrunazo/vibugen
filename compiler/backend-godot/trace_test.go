@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"vibugen/compiler/stage"
 )
 
 // The comparison of step 3 (Milestone 1a): ops's generated states, run on the Godot runtime from tick 139 of probe
@@ -94,14 +96,23 @@ var (
 	bolaStage   = filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgbolagold", "stage.def")
 )
 
-// stageOption is the trace runner's option naming a stage, by its absolute path.
-func stageOption(t *testing.T, path string) string {
+// stageOption builds a stage's data from its .def as the world reads it (compiler/stage, for the pin's game width of
+// 320), and gives the trace runner's option naming it.
+func stageOption(t *testing.T, def string) string {
 	t.Helper()
-	abs, err := filepath.Abs(path)
+	s, err := stage.Load(def, 320)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return "stage=" + abs
+	b, err := s.JSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "stage.json")
+	if err := os.WriteFile(out, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return "stage=" + out
 }
 
 // runTrace runs the trace runner in the project on the character name from the oracle trace's seed tick, and gives
@@ -140,6 +151,7 @@ type oracleTick struct {
 	e, w map[int][]string
 	v    map[int]map[string]string
 	cam  [2]string
+	k    []string // the headless observer's K line: scale, y target, zoom-in delay, snap, previous tracking
 }
 
 func readOracle(t *testing.T, trace string) map[int]*oracleTick {
@@ -170,6 +182,10 @@ func readOracle(t *testing.T, trace string) map[int]*oracleTick {
 			slotOfID[f[3]] = slot
 		case "W":
 			cur.w[slotOfID[f[1]]] = f
+		case "K": // K scale s ywb y zidt z snap n prev l r h lo
+			if len(f) == 14 {
+				cur.k = []string{f[2], f[4], f[6], f[8], f[10], f[11], f[12], f[13]}
+			}
 		case "V":
 			slot, _ := strconv.Atoi(f[2])
 			m := map[string]string{}
@@ -285,10 +301,23 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 			diff("tick %d: missing from the runtime's trace", n)
 			continue
 		}
-		// the camera: the T line's x and y against the runtime's K line
+		// the camera: the T line's x and y, and the observer's K line where the trace has it, against the runtime's K
 		for i, name := range []string{"camx", "camy"} {
 			c.compared["K"]++
 			if want := f32Pattern(o.cam[i]); g.k[name] != want {
+				diff("tick %d K %s: oracle %s, runtime %s", n, name, want, g.k[name])
+			}
+		}
+		for i, name := range []string{"scale", "ywb", "zidt", "snap", "prevl", "prevr", "prevh", "prevlo"} {
+			if len(o.k) == 0 {
+				break
+			}
+			want := o.k[i]
+			if name != "snap" {
+				want = f32Pattern(want)
+			}
+			c.compared["K"]++
+			if g.k[name] != want {
 				diff("tick %d K %s: oracle %s, runtime %s", n, name, want, g.k[name])
 			}
 		}

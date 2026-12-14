@@ -69,3 +69,9 @@ it (`harness/cmd_trace.gd`), and the full run requires a fresh run's slice to eq
 `bc1fe49a1fd4a837`): every tick's `T`, `E` and `V` lines, which the replay of the keys reads from the round's first
 tick (`TraceLib._replay_commands`), and every line of ticks 139 to 419. `TestPhysProbe` compares the runtime's three
 forms against it from tick 139 with the replay's keys.
+
+Rerun on 2026-12-14, when the headless observer gained its `K` line (the camera's scale, y target, zoom-in delay,
+snap and previous trackers; spikes/s2/driver/s2_observe.go): the headless binary is `ab26b75b9db9a354`, built the same
+in two work folders. Each headless pin changed with it; every other line of the slices the full run makes again is the
+same, and the headless runs' `T`, `E`, `P` and `V` lines still equal stock's.
+

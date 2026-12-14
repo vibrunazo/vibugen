@@ -133,3 +133,11 @@ same 2,100 T, E, P and V lines.
    friction (P1 -1.87 for a step of 2.2, P2 2.04 for 2.4), so it misplaced the pushes and the positions before them.
    The script now divides by vgpush's 0.85, and with that the ten runs of stop 0 still give 0 in both readings.
 
+**Which IKEMEN GO lines give the reading** (the review's item 5): a push sets `pushed` on both players
+(`pushDetection`, char.go 14002). On the next tick, the player's turn calls `posUpdate`, which first sets `oldPos` and
+`interPos` to the position as it stands (char.go 9803): after the state's own controllers (a PosSet or PosAdd), before
+its velocity's step. Then `Char.update` interpolates `interPos = pos - (pos - oldPos) * (1 - spd)` with `spd` 0 while
+`pushed` (char.go 12431-12441), which leaves `interPos` at that position; then it clears `pushed` (12469), and `track`
+reads `interPos` (12272). The page's "the position at the start of its turn" is that position: in probe 44g, where P1
+only walks, the two are the same; a state with a PosSet or PosAdd on a tick after a push would tell them apart, and no
+probe has one yet.

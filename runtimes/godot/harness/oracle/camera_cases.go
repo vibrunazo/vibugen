@@ -6,8 +6,8 @@ package main
 // interpolation (ikemen_camera.go, copied verbatim). Every key of the stage's camera, Bound and PlayerInfo groups the
 // copies read varies, around the values of the stages the probes use, and the window's height, the logic speed and
 // the zoom switch with them. Each case is a JSON line; the expected result is a text line the runtime's adapter
-// (harness/camera_adapter.gd) writes the same way. A case the port stops on (the Follow or Free view; track with a
-// binding, which the build refuses) expects "stop".
+// (harness/camera_adapter.gd) writes the same way. A case the port stops on (the Follow or Free view; a stage that
+// zooms; track with a binding, which the build refuses) expects "stop".
 
 import (
 	"bufio"
@@ -87,7 +87,8 @@ func f32(s string) float32 {
 }
 
 // randStage: the probes' stage (boundleft -100, boundright 100, tension 50, screenleft and screenright 15, no zoom),
-// with each key changed on about one case in four, and at times everything at once.
+// with each key changed on about one case in four, and at times everything at once; the zoom's keys on one case in
+// twenty each.
 func randStage(r *rand.Rand) camStage {
 	k := camStage{Boundleft: -100, Boundright: 100, Boundhigh: -40, Boundlow: 0, Verticalfollow: encF(0.2),
 		Tension: 50, Tensionvel: encF(1), Localcoord: [2]int32{320, 240}, Localscl: encF(1), Zoffset: 220,
@@ -98,6 +99,9 @@ func randStage(r *rand.Rand) camStage {
 		LogicSpeed: 60, ZoomActive: true, Cutlow: math.MinInt32}
 	all := r.Intn(8) == 0
 	p := func() bool { return all || r.Intn(4) == 0 }
+	// the keys of a stage that zooms, which the runtime stops on: rarely, and never in a case that changes every key,
+	// so that most cases run the camera
+	z := func() bool { return r.Intn(20) == 0 }
 	pick := func(fs ...float32) string { return encF(fs[r.Intn(len(fs))]) }
 	if p() {
 		k.Startx = int32(r.Intn(201) - 100)
@@ -152,13 +156,13 @@ func randStage(r *rand.Rand) camStage {
 	if p() {
 		k.Zoffset = int32(r.Intn(300))
 	}
-	if p() {
+	if z() {
 		k.Ztopscale = pick(1, 0.8, 1.25)
 	}
-	if p() {
+	if z() {
 		k.Startzoom = pick(1, 0.8, 1.2)
 	}
-	if p() {
+	if z() {
 		k.Zoomin, k.Zoomout = pick(1, 1.2, 1.5), pick(1, 0.8, 0.625)
 	}
 	if p() {
@@ -170,8 +174,8 @@ func randStage(r *rand.Rand) camStage {
 	if p() {
 		k.Zoomanchor = r.Intn(2) == 0
 	}
-	if p() {
-		k.AutoZoom = r.Intn(3) == 0
+	if z() {
+		k.AutoZoom = true
 	}
 	if p() {
 		k.Boundhighzoomdelta = pick(0, 1, 0.5)
@@ -401,7 +405,15 @@ func charState(c *Char) string {
 	return strings.Join(out, " ")
 }
 
+// zooms is a stage the runtime stops on: one that zooms, until a probe runs one (core/camera.gd, take_stage).
+func zooms(s camStage) bool {
+	return f32(s.Zoomin) != 1 || f32(s.Zoomout) != 1 || s.AutoZoom || f32(s.Startzoom) != 1 || f32(s.Ztopscale) != 1
+}
+
 func runCamCase(k camCase) (out string) {
+	if zooms(k.Stage) {
+		return "stop"
+	}
 	setStage(k.Stage)
 	switch k.Kind {
 	case "reset":
@@ -496,9 +508,7 @@ func genCam(dir string) {
 		k.Prev = [4]string{encF(float32(r.Intn(200) - 100)), encF(float32(r.Intn(200) - 100)), encF(0), encF(0)}
 		res := emit(k)
 		n++
-		s := k.Stage
-		if res != "stop" && f32(s.Zoomin) == 1 && f32(s.Zoomout) == 1 && !s.AutoZoom && f32(s.Ztopscale) == 1 &&
-			f32(s.Startzoom) == 1 {
+		if res != "stop" {
 			for _, tick := range strings.Split(res, " | ") {
 				noZoomTicks++
 				if f32(strings.Fields(tick)[6]) != 1 {

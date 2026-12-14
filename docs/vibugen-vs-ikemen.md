@@ -193,3 +193,19 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **Why not match it:** the oracle runs only the pin, under which the option is on; in a one-on-one fight both branches
   give each player its own power. A game built with vibugen that wanted sharing off would need the other branch
   ported, a few lines, with the harness's cases run both ways.
+
+## The window's height in the camera's y
+
+- **IKEMEN GO**'s camera, in its y smoothing, snaps its y target once `|targetY - ywithoutbound| * sys.heightScale`
+  is under 1 (`Camera.action`, camera.go 401), where `sys.heightScale` is the window's height over the game's
+  (system.go 685-686, `applyFightAspect`): 720 / 240 = 3 under the pin, whose configuration keeps the default
+  GameHeight of 720. So the camera's y, which characters read (`ScreenPos y`, what is bound to the screen) and which
+  places the height bounds, depends on the window's size [read; run: a height scale of 1 planted in the runtime
+  changes 160 values of probe 43's world and 159 to 163 of probe 42's, so the pin's 3 is what IKEMEN GO ran].
+- **vibugen** takes the height scale as a world setting, `World.height_scale`, 3 by default, the pin's value, set by
+  the game's configuration and never read from the window at run time. The logic speed (`World.logic_speed`, 60) and
+  the zoom switch (`World.zoom_active`, on) are world settings in the same way, at the pin's values; the camera's
+  harness varies all three.
+- **Why:** a value taken from the window would make a match depend on the window's size, and differ between two
+  machines or on a replay. Decided by the orchestrator (2026-12-14), the owner told; taking the window's height
+  instead would be one assignment.

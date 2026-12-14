@@ -53,30 +53,16 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 	return world
 
 
-# The stage's sections, from a stage's .def: each a dictionary of its keys in lower case, values as written (no
-# comment). With no path, vibugen's oracle stage (oracle/config/stage/oracle.def), which the runs use by default.
-static func read_stage(path: String) -> Dictionary:
-	if path == "":
-		path = ProjectSettings.globalize_path("res://").path_join("../../oracle/config/stage/oracle.def")
-	var sections := {}
-	var cur := {}
-	for raw in FileAccess.get_file_as_string(path).split("\n"):
-		var l := raw.split(";")[0].strip_edges()
-		if l.begins_with("[") and l.ends_with("]"):
-			cur = {}
-			sections[l.substr(1, l.length() - 2).strip_edges().to_lower()] = cur
-		elif "=" in l:
-			var kv := l.split("=", true, 1)
-			cur[kv[0].strip_edges().to_lower()] = kv[1].strip_edges()
-	return sections
-
-
-# The camera at the seed tick (oracle/probes/p45-camera.md, "What the camera carries"): the stage's keys and Reset,
-# then the position from the seed tick's T line, the scale 1, the y target its y (both players on the ground), no snap
-# and the zoom-in delay at its start; then the players' x limits from it. A seed with a player off the ground breaks
-# the table's conditions, and stops.
+# The camera at the seed tick (oracle/probes/p45-camera.md, "What the camera carries"): the stage's numbers and
+# Reset, then the position from the seed tick's T line, and from its K line (the headless observer's) the scale, the y
+# target, the zoom-in delay, the snap and the previous tracking; then the players' x limits from it. A trace with no K
+# line (one made before the observer wrote it) gives the scale 1, the y target the camera's y, no snap and the delay
+# at its start, which hold only while the camera has not moved since the round's start (its edges 320 apart, as Init
+# put them) and both players are on the ground: a seed otherwise stops.
 static func seed_camera(world: World, ticks: Dictionary, seed_tick: int, stage_path: String) -> void:
-	var stage = Stage.from_sections(read_stage(stage_path), world.game_width)
+	var stage = world.stage # the world's default stage, IKEMEN GO's newStage, when no stage is given
+	if stage_path != "":
+		stage = Stage.from_data(JSON.parse_string(FileAccess.get_file_as_string(stage_path)))
 	world.stage = stage
 	var cam = world.camera
 	cam.take_stage(stage)
@@ -85,9 +71,31 @@ static func seed_camera(world: World, ticks: Dictionary, seed_tick: int, stage_p
 	var t: PackedStringArray = ticks[seed_tick]["T"]
 	var x := f32_of(t[6])
 	var y := f32_of(t[7])
+	if not ticks[seed_tick]["K"].is_empty():
+		var k: PackedStringArray = ticks[seed_tick]["K"][0] # K scale s ywb y zidt z snap n prev l r h lo
+		cam.update(Support.f32(f32_of(k[2]) / cam.base_scale()), x, y)
+		cam.ywithoutbound = f32_of(k[4])
+		cam.zoomindelaytime = f32_of(k[6])
+		cam.snap_to_target = k[8] == "1"
+		cam.prev_leftest = f32_of(k[10])
+		cam.prev_rightest = f32_of(k[11])
+		cam.prev_highest = f32_of(k[12])
+		cam.prev_lowest = f32_of(k[13])
+		world.x_limits()
+		return
 	for e in world.players:
 		if e.pos.y != 0:
 			Unported.reached("a seed with a player off the ground: the camera's y target is not known")
+	var start := [] # the camera at the earliest tick the trace holds: the round's start, tick 0, in a stored slice
+	for n in range(0, seed_tick + 1):
+		if not ticks.has(n):
+			continue
+		var at := [f32_of(ticks[n]["T"][6]), f32_of(ticks[n]["T"][7])]
+		if start.is_empty():
+			start = at
+		elif at != start:
+			Unported.reached("a seed after the camera moved (tick %d): its scale is not in the trace" % n)
+			break
 	cam.ywithoutbound = y
 	cam.zoomindelaytime = cam.zoomindelay
 	cam.snap_to_target = false
@@ -278,8 +286,8 @@ static func read_trace(path: String) -> Dictionary:
 		var f := l.strip_edges().split(" ")
 		if f[0] == "T":
 			cur = int(f[1])
-			ticks[cur] = {"T": f, "E": [], "W": [], "V": [], "G": []}
-		elif cur >= 0 and f[0] in ["E", "W", "V", "G"]:
+			ticks[cur] = {"T": f, "E": [], "W": [], "V": [], "G": [], "K": []}
+		elif cur >= 0 and f[0] in ["E", "W", "V", "G", "K"]:
 			ticks[cur][f[0]].append(f)
 	return ticks
 
@@ -369,8 +377,10 @@ static func elem(e: Entity) -> int:
 static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		names: PackedStringArray = PackedStringArray()) -> void:
 	out.store_line("T %d" % t)
-	out.store_line("K t=%d camx=%s camy=%s scale=%s" % [t, bits(world.camera.pos[0]), bits(world.camera.pos[1]),
-		bits(world.camera.scale)])
+	var c = world.camera
+	out.store_line("K t=%d camx=%s camy=%s scale=%s ywb=%s zidt=%s snap=%d prevl=%s prevr=%s prevh=%s prevlo=%s" % [t,
+		bits(c.pos[0]), bits(c.pos[1]), bits(c.scale), bits(c.ywithoutbound), bits(c.zoomindelaytime),
+		int(c.snap_to_target), bits(c.prev_leftest), bits(c.prev_rightest), bits(c.prev_highest), bits(c.prev_lowest)])
 	out.store_line("G t=%d seed=%d" % [t, world.randseed])
 	for s in world.sound_events:
 		out.store_line("Z t=%d snd id=%d ffx=%s group=%d number=%d channel=%d freqmul=%s" % [t, s[0], s[1], s[2], s[3],

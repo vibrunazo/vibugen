@@ -12,7 +12,7 @@ import (
 
 // TestLanguageVersion: every Go file of vibugen's own in compiler/ starts with //go:build go1.22, so that its loops
 // give each iteration a variable of its own, as their author expects; IKEMEN GO's files, and the ones generated from
-// them (vg_optable.go, vg_names.go), keep compiler/go.mod's go 1.20, as in the engine (README: Loop variables).
+// them (vg_optable.go, vg_names.go), and the verbatim copies named ikemen_*.go keep compiler/go.mod's go 1.20, as in the engine (README: Loop variables).
 // cut/gen and cut/shake are modules of their own.
 func TestLanguageVersion(t *testing.T) {
 	root := ".."
@@ -37,7 +37,8 @@ func TestLanguageVersion(t *testing.T) {
 		}
 		s := string(b)
 		ikemen := filepath.ToSlash(filepath.Dir(rel)) == "cns" &&
-			(!strings.HasPrefix(filepath.Base(rel), "vg_") || strings.Contains(s[:min(len(s), 300)], "Code generated"))
+			(!strings.HasPrefix(filepath.Base(rel), "vg_") || strings.Contains(s[:min(len(s), 300)], "Code generated")) ||
+			strings.HasPrefix(filepath.Base(rel), "ikemen_") // IKEMEN GO's code copied verbatim (compiler/stage)
 		tagged := strings.HasPrefix(s, "//go:build go1.22\n")
 		n[ikemen]++
 		if ikemen && tagged {

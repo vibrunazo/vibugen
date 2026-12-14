@@ -231,7 +231,7 @@ def main():
         return verdict(code, out)
 
     checks = [('blend', lambda s: test_caught(s, '^(TestBlendCases|TestPalfxCases)$')),
-              ('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld)$')),
+              ('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$')),
               ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cam', lambda s: harness(s, 'cam', 'res://harness/camera_adapter.gd')),
               ('cmd', lambda s: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),

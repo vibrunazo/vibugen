@@ -31,6 +31,21 @@ var (
 	skipList = filepath.Join("testdata", "bola-skips.txt")
 )
 
+// bolaRun is one probe Bola's world runs: its stored ours slice, its command states (none: not compared), its replay,
+// and the ticks compared.
+type bolaRun struct {
+	name, trace, cmds, input string
+	seed, last               int
+}
+
+var (
+	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", p43Seed, p43Last}
+	// Probe 46 (oracle/probes/p46-1700.md), its third run: Bola's state 1700 five times, with the camera, the screen
+	// bound and PosSet's x it reads; no command overlay
+	p46Run = bolaRun{"probe 46", filepath.Join("..", "..", "oracle", "probes", "traces", "p46-tev.trace"), "",
+		"p46.input", 312, 1449}
+)
+
 const (
 	p43Seed = 312
 	p43Last = 1359
@@ -114,10 +129,10 @@ func bolaWorldFixture(t *testing.T) string {
 	return filepath.Join(dir, "bola.def")
 }
 
-// p43States gives the states P1 is in on the E lines from the seed tick to the last: the states the compared ticks run.
-func p43States(t *testing.T) map[int32]bool {
+// enteredStates gives the states P1 is in on the run's E lines from the seed tick on: the states the compared ticks run.
+func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 	t.Helper()
-	b, err := os.ReadFile(p43Trace)
+	b, err := os.ReadFile(r.trace)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +140,7 @@ func p43States(t *testing.T) map[int32]bool {
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		f := strings.Fields(l)
 		if len(f) > 7 && f[0] == "E" && f[2] == "0" {
-			if n, _ := strconv.Atoi(f[1]); n >= p43Seed {
+			if n, _ := strconv.Atoi(f[1]); n >= r.seed {
 				st, _ := strconv.Atoi(f[7])
 				out[int32(st)] = true
 			}
@@ -136,13 +151,13 @@ func p43States(t *testing.T) map[int32]bool {
 
 // bolaWorldSkip gives what Bola's build leaves out, by the backend's keys, and the units the run would need that it
 // cannot leave out.
-func bolaWorldSkip(t *testing.T, ch *ir.Character) (map[string]string, []string, map[int32]string) {
+func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string, []string, map[int32]string) {
 	t.Helper()
 	listed := map[string]bool{}
 	for _, u := range readSkipList(t) {
 		listed[u] = true
 	}
-	entered := p43States(t)
+	entered := enteredStates(t, r)
 	stateOf := map[string]int32{}
 	typeOf := map[string]string{}
 	for _, st := range ch.States {
@@ -169,7 +184,7 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character) (map[string]string, []string,
 		case known && st >= 0 && !entered[st]:
 			// a state not entered: all its Statedef's parameters, by the header's own key, as for a controller
 			skip[strings.TrimSuffix(u, " the Statedef")] = "in a state the compared ticks do not enter"
-			leftOut[st] = "probe 43's run does not enter it"
+			leftOut[st] = r.name + "'s run does not enter it"
 		case strings.HasPrefix(u, "common1.cns:") && st == 106 && typeOf[u] == "MakeDust":
 			skip[u] = "MakeDust, an explod (1c), which no compared line reads"
 		default:
@@ -180,10 +195,10 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character) (map[string]string, []string,
 	return skip, cannot, leftOut
 }
 
-// p43Extra reads, from the stored slice, each tick's generator and sounds played, as the runtime's trace writes them.
-func p43Extra(t *testing.T) (map[int]string, map[int][]string) {
+// worldExtra reads, from a stored slice, each tick's generator and sounds played, as the runtime's trace writes them.
+func worldExtra(t *testing.T, trace string) (map[int]string, map[int][]string) {
 	t.Helper()
-	b, err := os.ReadFile(p43Trace)
+	b, err := os.ReadFile(trace)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,10 +219,13 @@ func p43Extra(t *testing.T) (map[int]string, map[int][]string) {
 	return gen, snd
 }
 
-// p43Commands reads the command states of p43/p43.cmds: by tick, by player, the names' bits.
-func p43Commands(t *testing.T) map[int]map[string]string {
+// readCommands reads a probe's command states (p43/p43.cmds): by tick, by player, the names' bits; none without a file.
+func readCommands(t *testing.T, path string) map[int]map[string]string {
 	t.Helper()
-	b, err := os.ReadFile(p43Cmds)
+	if path == "" {
+		return nil
+	}
+	b, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +302,15 @@ func compareWorldExtra(c *comparison, got string, gen map[int]string, snd map[in
 }
 
 // TestBolaWorld: probe 43 in the runtime's world, in the three forms.
-func TestBolaWorld(t *testing.T) {
+func TestBolaWorld(t *testing.T) { bolaWorld(t, p43Run) }
+
+// TestBolaWorld46: probe 46 in the runtime's world, in the three forms: state 1700's PosSet from the camera, its
+// ScreenBound clearing the bound and the camera's tracking, the camera following P1 and P1 clamped when the bound
+// comes back; and its PlaySnd with no channel, on the Z lines.
+func TestBolaWorld46(t *testing.T) { bolaWorld(t, p46Run) }
+
+// bolaWorld runs a probe in Bola's world in the three forms and compares every tick after its seed.
+func bolaWorld(t *testing.T, r bolaRun) {
 	needGodot(t)
 	bola, bolaBC, err := compileChild(t, bolaWorldFixture(t))
 	if err != nil {
@@ -294,7 +320,7 @@ func TestBolaWorld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	skip, cannot, leftOut := bolaWorldSkip(t, bola)
+	skip, cannot, leftOut := bolaWorldSkip(t, bola, r)
 	if len(cannot) > 0 {
 		t.Fatalf("units the run reaches that the build refuses and the list does not hold: %v", cannot)
 	}
@@ -304,10 +330,10 @@ func TestBolaWorld(t *testing.T) {
 			ctrlSkip[u] = why
 		}
 	}
-	oracle := readOracle(t, p43Trace)
-	gen, snd := p43Extra(t)
-	cmds := p43Commands(t)
-	inputs := replayKeys(t, "p43.input")
+	oracle := readOracle(t, r.trace)
+	gen, snd := worldExtra(t, r.trace)
+	cmds := readCommands(t, r.cmds)
+	inputs := replayKeys(t, r.input)
 	names, err := filepath.Abs(p34Names)
 	if err != nil {
 		t.Fatal(err)
@@ -345,7 +371,10 @@ func TestBolaWorld(t *testing.T) {
 			for p, b := range vo.Files {
 				files[p] = b
 			}
-			opts := []string{"inputs=" + inputs, "history", "names=" + names, stageOption(t, bolaStage)}
+			opts := []string{"inputs=" + inputs, "history", stageOption(t, bolaStage)}
+			if r.cmds != "" {
+				opts = append(opts, "names="+names)
+			}
 			if form == "interpreter" {
 				files = map[string][]byte{}
 				for _, c := range []struct {
@@ -363,9 +392,9 @@ func TestBolaWorld(t *testing.T) {
 				}
 				opts = append(opts, "vm")
 			}
-			got, log, scriptError := runTrace(t, project(t, files), p43Trace, "bola,vgcmd", p43Seed, p43Last, opts...)
-			c := compareTrace(oracle, got, nil, p43Seed, p43Last)
-			compareWorldExtra(&c, got, gen, snd, cmds, own, p43Seed, p43Last)
+			got, log, scriptError := runTrace(t, project(t, files), r.trace, "bola,vgcmd", r.seed, r.last, opts...)
+			c := compareTrace(oracle, got, nil, r.seed, r.last)
+			compareWorldExtra(&c, got, gen, snd, cmds, own, r.seed, r.last)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
 			}
@@ -397,7 +426,7 @@ func TestBolaWorldLeftOut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	skip, _, leftOut := bolaWorldSkip(t, bola)
+	skip, _, leftOut := bolaWorldSkip(t, bola, p43Run)
 	leftOut[20] = "planted: a state the run does enter"
 	bo, err := Emit(bola, "bola", Options{Skip: skip, LeftOutStates: leftOut})
 	if err != nil {
