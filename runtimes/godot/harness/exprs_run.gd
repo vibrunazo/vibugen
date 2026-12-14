@@ -97,6 +97,9 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 	world.round_state = int(sc["roundstate"])
 	world.match_time = int(sc["gametime"])
 	world.enemy_near_changed = true
+	for side in 2:
+		world.team_mode[side] = int(sc["tmode"][side])
+		world.num_simul[side] = int(sc["numsimul"][side])
 	var runner: Entity = null
 	for p in sc["players"]:
 		var e := Entity.new()
@@ -133,6 +136,8 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		e.ctrl = p["ctrl"]
 		e.prev_state_no = int(p["prevstateno"])
 		e.power = int(p["power"])
+		e.move_contact_type = int(p["mctype"])
+		e.move_contact_time = int(p["mctime"])
 		e.facing = float(int(p["facing"]))
 		e.state_type = p["statetype"]
 		e.move_type = p["movetype"]

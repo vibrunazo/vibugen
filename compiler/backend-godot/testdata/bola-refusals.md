@@ -6,33 +6,27 @@ A count is the units (controllers, and states' entries) that hold the reason, in
 branches included; the first-reason column is what the build reports, for reading, not held.
 
 - Bola's own states: 77; with no reason in their entry or any of their controllers: 5
-- controllers: 859; with no reason: 414
-- units the build refuses: 482
+- controllers: 859; with no reason: 471
+- units the build refuses: 425
 
 | Every | First | Reason |
 |---|---|---|
 | 69 | 0 | the expression form Flags |
-| 63 | 42 | the controller PlaySnd, not ported yet |
-| 46 | 40 | the trigger MoveContact, not ported yet |
+| 63 | 58 | the controller PlaySnd, not ported yet |
 | 35 | 35 | the Statedef parameter juggle, not ported yet |
-| 30 | 3 | the expression form CallerArgs |
+| 30 | 13 | the expression form CallerArgs |
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
 | 29 | 28 | the controller HitDef, not ported yet |
-| 29 | 9 | the trigger MoveGuarded, not ported yet |
 | 27 | 23 | the redirect parent |
-| 24 | 20 | the redirect target |
 | 21 | 3 | the trigger Const size.yscale, not ported yet |
-| 19 | 16 | the trigger MoveHit, not ported yet |
 | 16 | 15 | the controller NotHitBy, not ported yet |
 | 14 | 14 | the controller PalFX, not ported yet |
 | 13 | 9 | the controller DestroySelf, not ported yet |
-| 13 | 12 | the trigger NumProj, not ported yet |
 | 10 | 5 | the controller Explod, not ported yet |
 | 10 | 9 | the controller Helper, not ported yet |
 | 9 | 9 | PosSet's parameter x, not ported yet |
 | 9 | 6 | the controller EnvShake, not ported yet |
 | 9 | 8 | the controller SuperPause, not ported yet |
-| 9 | 9 | the redirect helper |
 | 8 | 8 | the controller AfterImage, not ported yet |
 | 8 | 8 | the controller ChangeAnim2, not ported yet |
 | 8 | 8 | the controller ScreenBound, not ported yet |
@@ -41,21 +35,21 @@ branches included; the first-reason column is what the build reports, for readin
 | 7 | 7 | AssertSpecial's parameter flag_g, not ported yet |
 | 6 | 3 | the controller LifeAdd, not ported yet |
 | 6 | 6 | the controller VarRandom, not ported yet |
-| 6 | 0 | the trigger GetHitVar fall.damage, not ported yet |
-| 6 | 0 | the trigger GetHitVar hitcount, not ported yet |
-| 6 | 5 | the trigger Random, not ported yet |
+| 6 | 6 | the trigger GetHitVar fall.damage, not ported yet |
+| 6 | 5 | the trigger GetHitVar hitcount, not ported yet |
+| 6 | 6 | the trigger Random, not ported yet |
 | 5 | 5 | AssertSpecial's flag noshadow, not ported yet |
 | 5 | 5 | the controller BGPalFX, not ported yet |
 | 5 | 5 | the controller TargetDrop, not ported yet |
 | 5 | 4 | the redirect root |
-| 5 | 0 | the trigger HitFall, not ported yet |
+| 5 | 1 | the trigger HitFall, not ported yet |
 | 5 | 3 | the trigger PalNo, not ported yet |
-| 5 | 4 | the trigger ProjContactTime, not ported yet |
+| 5 | 5 | the trigger ProjContactTime, not ported yet |
 | 5 | 5 | the trigger ProjHitTime, not ported yet |
 | 4 | 4 | the controller MakeDust, not ported yet |
 | 4 | 4 | the controller PlayerPush, not ported yet |
 | 4 | 4 | the controller Projectile, not ported yet |
-| 4 | 0 | the trigger Command under a redirect, not ported yet |
+| 4 | 4 | the trigger Command under a redirect, not ported yet |
 | 4 | 4 | the trigger P2Name, not ported yet |
 | 3 | 2 | the controller AllPalFX, not ported yet |
 | 3 | 3 | the controller BindToParent, not ported yet |
@@ -63,30 +57,29 @@ branches included; the first-reason column is what the build reports, for readin
 | 3 | 0 | the trigger AuthorName, not ported yet |
 | 3 | 3 | the trigger Const size.attack.dist, not ported yet |
 | 3 | 0 | the trigger GetHitVar chainid, not ported yet |
-| 3 | 0 | the trigger GetHitVar recovertime, not ported yet |
-| 3 | 2 | the trigger HitCount, not ported yet |
+| 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
+| 3 | 3 | the trigger HitCount, not ported yet |
 | 3 | 3 | the trigger MatchOver, not ported yet |
 | 3 | 3 | the trigger ProjGuardedTime, not ported yet |
 | 2 | 2 | the controller Offset, not ported yet |
 | 2 | 2 | the controller Pause, not ported yet |
 | 2 | 0 | the controller RemoveExplod, not ported yet |
-| 2 | 1 | the controller Width, not ported yet |
+| 2 | 2 | the controller Width, not ported yet |
 | 2 | 0 | the trigger Const size.head.pos.y, not ported yet |
 | 2 | 1 | the trigger GetHitVar damage, not ported yet |
 | 2 | 2 | the trigger GetHitVar xvel, not ported yet |
 | 2 | 0 | the trigger GetHitVar yvel, not ported yet |
-| 2 | 2 | the trigger NumPartner, not ported yet |
 | 1 | 1 | AssertSpecial's flag nojugglecheck, not ported yet |
 | 1 | 1 | the controller AttackMulSet, not ported yet |
 | 1 | 1 | the controller ClearClipboard, not ported yet |
 | 1 | 0 | the controller HitAdd, not ported yet |
-| 1 | 0 | the controller HitBy, not ported yet |
+| 1 | 1 | the controller HitBy, not ported yet |
 | 1 | 1 | the controller LifeSet, not ported yet |
 | 1 | 0 | the controller ParentVarAdd, not ported yet |
 | 1 | 0 | the controller ParentVarSet, not ported yet |
 | 1 | 1 | the controller SprPriority, not ported yet |
 | 1 | 0 | the trigger Const size.head.pos.x, not ported yet |
-| 1 | 0 | the trigger GetHitVar hittime, not ported yet |
+| 1 | 1 | the trigger GetHitVar hittime, not ported yet |
 | 1 | 0 | the trigger IsHomeTeam, not ported yet |
 | 1 | 1 | the trigger MatchNo, not ported yet |
 | 1 | 1 | the trigger NumExplod, not ported yet |

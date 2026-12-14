@@ -71,10 +71,15 @@ type vgXPlayer struct {
 	MoveType  string    `json:"movetype"`
 	Size      [5]uint32 `json:"size"`
 	XScale    uint32    `json:"xscale"`
+	// step 5's contact fields: mctype (MC_Hit 0, MC_Guarded 1, MC_Reversed 2) and mctime
+	MCType int32 `json:"mctype"`
+	MCTime int32 `json:"mctime"`
 }
 
 type vgXScenario struct {
 	RoundState int32       `json:"roundstate"`
+	TMode      [2]int32    `json:"tmode"`    // sys.tmode by side (TM_Single 0 ... TM_Tag 3)
+	NumSimul   [2]int32    `json:"numsimul"` // sys.numSimul by side
 	GameTime   int32       `json:"gametime"` // sys.matchTime, the prematch time 0
 	Runner     int         `json:"runner"`   // the slot of the player that runs the expression
 	Players    []vgXPlayer `json:"players"`
@@ -229,6 +234,7 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 			c.unsetSCF(SCF_ctrl)
 		}
 		c.ss.prevno, c.power, c.facing = p.PrevNo, p.Power, float32(p.Facing)
+		c.mctype, c.mctime = MoveContact(p.MCType), p.MCTime
 		c.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A}[p.StateType]
 		c.ss.moveType = map[string]MoveType{"I": MT_I, "A": MT_A, "H": MT_H}[p.MoveType]
 		b := func(i int) float32 { return math.Float32frombits(p.Size[i]) }
@@ -253,6 +259,11 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		}
 	}
 	sys.charList.enemyNearChanged = true
+	// the creation order helperTrigger walks: the players only (helperIndex 0, which it skips); no helper exists
+	sys.charList.creationOrder = append([]*Char(nil), sys.charList.runOrder...)
+	for side := range sys.tmode {
+		sys.tmode[side], sys.numSimul[side] = TeamMode(s.TMode[side]), s.NumSimul[side]
+	}
 	sys.matchTime = s.GameTime
 	// power sharing on, as IKEMEN GO's defaultConfig.ini sets it and the pin leaves it: a partner (slots 2 and 3)
 	// reads its side's first player's power

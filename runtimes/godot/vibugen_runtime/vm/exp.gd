@@ -138,6 +138,16 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				else:
 					push(undefined())
 					i = _jump_to_next(be, i)
+			Op.OC_helper, Op.OC_target: # bytecode.go 1953-1970: the index on top, the id under it
+				var idx := pop().to_i()
+				var asked := pop().to_i()
+				c = c.helper_trigger(asked, idx) if opc == Op.OC_helper else c.target_trigger(asked, idx)
+				if c != null:
+					i += 5
+					continue
+				else:
+					push(undefined())
+					i = _jump_to_next(be, i)
 			Op.OC_rdreset:
 				pass
 			Op.OC_run:
@@ -326,6 +336,16 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))
 			Op.OC_alive: # bytecode.go 2166-2167
 				push_b(c.alive())
+			Op.OC_movecontact: # bytecode.go 2276-2281
+				push_i(c.move_contact())
+			Op.OC_moveguarded:
+				push_i(c.move_guarded())
+			Op.OC_movehit:
+				push_i(c.move_hit())
+			Op.OC_numpartner: # bytecode.go 2293-2296
+				push_i(c.num_partner())
+			Op.OC_numproj:
+				push_i(c.num_proj())
 			Op.OC_ctrl: # bytecode.go 2214-2215
 				push_b(c.ctrl_trigger())
 			Op.OC_prevstateno: # bytecode.go 2317-2318

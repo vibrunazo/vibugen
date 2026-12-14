@@ -211,6 +211,22 @@ func (f *fn) fbRedirect(n *ir.Node, cx ctx) string {
 	local := "p2"
 	if n.Name == "p2" {
 		f.w.line("p2 = %s.p2()", cx.ent)
+	} else if n.Name == "helper" || n.Name == "target" {
+		// the id then the index, each as a value of the fallback form, as pairTarget writes them
+		arg := func(x *ir.Node) (string, *int32) {
+			if v, ok := f.pure(x, cx); ok && v.konst != nil {
+				i := v.konst.ToI()
+				return fmt.Sprint(i), &i
+			}
+			return f.fb(x, cx) + ".to_i()", nil
+		}
+		id, idk := arg(n.Kids[0])
+		idx, ixk := arg(n.Kids[1])
+		local = fmt.Sprintf("%s_n", n.Name)
+		if idk != nil && ixk != nil && *ixk == 0 {
+			local = targetName(n.Name, *idk)
+		}
+		f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, id, idx)
 	} else {
 		base := map[string]string{"enemy": "enemy", "enemynear": "enemy_near"}[n.Name]
 		local = base + "_n"

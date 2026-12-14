@@ -330,10 +330,15 @@ type xPlayer struct {
 	MoveType  string    `json:"movetype"`
 	Size      [5]uint32 `json:"size"`
 	XScale    uint32    `json:"xscale"`
+	// step 5: the contact fields MoveContact, MoveGuarded and MoveHit read
+	MCType int32 `json:"mctype"`
+	MCTime int32 `json:"mctime"`
 }
 
 type xScenario struct {
 	RoundState int32     `json:"roundstate"`
+	TMode      [2]int32  `json:"tmode"`    // the team mode by side, which NumPartner reads
+	NumSimul   [2]int32  `json:"numsimul"` // the players of a simul or tag side
 	GameTime   int32     `json:"gametime"` // sys.matchTime, the prematch time 0
 	Runner     int       `json:"runner"`
 	Players    []xPlayer `json:"players"`
@@ -381,6 +386,15 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 		}
 		return math.Float32bits(float32(r3.NormFloat64() * 10))
 	}
+	// step 5's contact fields and team modes from a fourth stream: every contact kind against a time of -1 (what a
+	// hit's tick sets), 0, a positive one or an edge
+	r4 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x5d))
+	pickI4 := func() int32 {
+		if r4.Intn(2) == 0 {
+			return edgeInts[r4.Intn(len(edgeInts))]
+		}
+		return int32(r4.Intn(41) - 20)
+	}
 	pickI := func() int32 {
 		if r.Intn(2) == 0 {
 			return edgeInts[r.Intn(len(edgeInts))]
@@ -414,6 +428,9 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 			pickI = func() int32 { return []int32{math.MaxInt32, math.MinInt32}[r.Intn(2)] }
 		}
 		s := xScenario{RoundState: int32(i % 5), Runner: (i / 3) % 2, GameTime: pickI2()}
+		for side := range s.TMode {
+			s.TMode[side], s.NumSimul[side] = int32(r4.Intn(4)), []int32{1, 2, 3, 4, 0, math.MinInt32}[r4.Intn(6)]
+		}
 		enemies := i % 3
 		// team 0 is slots 0 and 2, team 1 slots 1 and 3; the runner's enemies are the other team's
 		slots := []int{s.Runner}
@@ -446,6 +463,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 				p.Size[m] = math.Float32bits([]float32{15, 16, 12, 60, 0, 7.5}[r2.Intn(6)])
 			}
 			p.XScale = math.Float32bits([]float32{1, 0.5, 2}[r2.Intn(3)])
+			p.MCType, p.MCTime = int32(r4.Intn(3)), pickI4()
 			if slot%2 != s.Runner%2 && i%4 == 3 { // an enemy at another scale than the runner's
 				p.LocalCoord = 640
 				if width == 640 {
@@ -990,7 +1008,8 @@ func tail(s string, n int) string {
 // result, an operand held across a divisor check, two computed arms of different tags, a mixed result times a held
 // sum), two redirects of one kind with variable ids, a read of each kind of variable before the same expression
 // assigns it, two assignments to one variable of each kind in one expression or trigger (count and reset), and
-// const240p of a constant, which folds. The
+// const240p of a constant, which folds, and step 5's reads as numbers (the contact times, NumPartner and NumProj, a
+// helper and a target found by no one). The
 // four-way runs their expressions; this test checks that every slot is free again at each controller's end, which the
 // generator panics on otherwise, and how many controllers take each form.
 func TestBranchScratch(t *testing.T) {
@@ -999,7 +1018,7 @@ func TestBranchScratch(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err := Emit(ch, "vgslots", Options{})
-	if err != nil || out.Plain != 21 || out.Fallback != 1 {
+	if err != nil || out.Plain != 25 || out.Fallback != 1 {
 		t.Fatalf("plain %d, fallback %d, refusals %v, err %v", out.Plain, out.Fallback, out.Refusals, err)
 	}
 }

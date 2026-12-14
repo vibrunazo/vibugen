@@ -44,6 +44,15 @@ var trigs = map[string]trig{
 	"Vel y": {k: kFloat, read: func(e string) string { return e + ".vel.y" }, scaled: true},
 	// OC_alive (bytecode.go 2166-2167): Char.alive, not KO
 	"Alive": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".alive()" }},
+	// OC_movecontact, OC_moveguarded, OC_movehit (bytecode.go 2276-2281): the contact time of the kind (Char.moveContact,
+	// moveGuarded, moveHit), whose Abs leaves MinInt32 negative
+	"MoveContact": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_contact()" }},
+	"MoveGuarded": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_guarded()" }},
+	"MoveHit":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_hit()" }},
+	// OC_numpartner (bytecode.go 2293-2294): Char.numPartner, the side's numSimul - 1 in simul and tag modes
+	"NumPartner": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".num_partner()" }},
+	// OC_numproj (bytecode.go 2295-2296): Char.numProj
+	"NumProj": {k: kInt, lo: 0, hi: maxI32, read: func(e string) string { return e + ".num_proj()" }},
 	// OC_ctrl (bytecode.go 2214-2215): Char.ctrl
 	"Ctrl": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ctrl_trigger()" }},
 	// OC_prevstateno (bytecode.go 2317-2318): ss.prevno

@@ -279,6 +279,19 @@ func TestBolaRatchet(t *testing.T) {
 		t.Fatal(err)
 	}
 	census, first := censusReasons(ch), firstReasons(t, ch, "bola")
+	if path := os.Getenv("VG_CENSUS_OUT"); path != "" {
+		// the census for oracle/probes/bola-skips.py: "unit<TAB>reason", every reason, sorted
+		var lines []string
+		for unit, rs := range census {
+			for r := range rs {
+				lines = append(lines, unit+"\t"+r)
+			}
+		}
+		sort.Strings(lines)
+		if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	every, firstCount := map[string]int{}, map[string]int{}
 	controllers, clean, statesClean := 0, 0, 0
 	stateHas := map[string]bool{}

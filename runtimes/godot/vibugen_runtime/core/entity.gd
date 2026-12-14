@@ -14,6 +14,12 @@ const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
+# IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes num_partner reads (system.go 209-213)
+const MC_HIT := 0
+const MC_GUARDED := 1
+const MC_REVERSED := 2
+const TM_SIMUL := 1
+const TM_TAG := 3
 
 var world: World
 var char_data: CharData # the character it is (IKEMEN GO's gi())
@@ -64,6 +70,9 @@ var hit_count := 0
 var unique_hit_count := 0
 var guard_count := 0
 var move_contact_time := 0 # mctime
+# mctype: the kind of the last contact, MC_Hit (0), MC_Guarded (1) or MC_Reversed (2) (char.go 3056-3058); MC_Hit from
+# the start (char.go 3557). Only hit resolution sets another, which is not ported (1c)
+var move_contact_type := 0
 var counter_hit := false
 var juggle := 0
 var targets := PackedInt32Array() # IKEMEN GO's c.targets: the ids of the entities it holds as targets; no HitDef adds one yet
@@ -523,6 +532,64 @@ func num_target(id: int) -> int:
 	if not targets.is_empty():
 		Unported.reached("numTarget(%d): an entity's targets" % id)
 	return targets.size()
+
+
+# Char.moveContact, moveGuarded, moveHit (char.go 5639-5665): the time since the last contact of the kind asked, 0 for
+# another kind; moveContact's is any kind but a reversal. Abs leaves MinInt32 as it is, as IKEMEN GO's does.
+func move_contact() -> int:
+	return absi(move_contact_time) if move_contact_type != MC_REVERSED else 0
+
+
+func move_guarded() -> int:
+	return absi(move_contact_time) if move_contact_type == MC_GUARDED else 0
+
+
+func move_hit() -> int:
+	return absi(move_contact_time) if move_contact_type == MC_HIT else 0
+
+
+# Char.numPartner (char.go 5936-5941): the player's partners, numSimul - 1 of its side, in simul and tag modes only,
+# and 0 for an entity of no side. The side is the player number's parity, as IKEMEN GO's playerNo&1.
+func num_partner() -> int:
+	var side := player_no & 1
+	if (world.team_mode[side] != TM_SIMUL and world.team_mode[side] != TM_TAG) or team_side < 1:
+		return 0
+	return Support.i32(world.num_simul[side] - 1)
+
+
+# Char.numProj (char.go 5943-5948): how many of the entity's projectiles are active, through getMultipleProjs
+# (7664-7698): none for a helper that cannot own projectiles (canOwnProjectiles, 6046-6048), and a player's are the
+# world's list, which no Projectile controller fills yet: a projectile in it is a branch not ported.
+func num_proj() -> int:
+	if helper_index != 0:
+		Unported.reached("numProj: a helper's projectiles")
+		return 0
+	var projs: Array = world.projectiles[player_no]
+	if not projs.is_empty():
+		Unported.reached("numProj: a player's projectiles")
+	return projs.size()
+
+
+# Char.helperTrigger (char.go 4899-4930): the helper of the entity's player of the id asked (0 or less for any) at the
+# index asked, in creation order, or null. A negative index finds none (a warning on IKEMEN GO's console). The
+# player's helpers are the world's list, which no controller fills yet: a helper in it is a branch not ported.
+func helper_trigger(id: int, idx: int):
+	if idx < 0:
+		return null
+	if not world.helpers[player_no].is_empty():
+		Unported.reached("helper(%d, %d): a player's helpers" % [id, idx])
+	return null
+
+
+# Char.targetTrigger (char.go 5031-5054): the entity's target of the hit id asked (less than 0 for any) at the index
+# asked, or null. A negative index finds none (a warning on IKEMEN GO's console), as does an empty list (another
+# warning). No HitDef adds a target yet, so a target is a branch not ported.
+func target_trigger(id: int, idx: int):
+	if idx < 0:
+		return null
+	if not targets.is_empty():
+		Unported.reached("target(%d, %d): an entity's targets" % [id, idx])
+	return null
 
 
 # Char.numProjID (char.go 5950-5966): how many of the player's projectiles have the id asked (a negative one is 0,

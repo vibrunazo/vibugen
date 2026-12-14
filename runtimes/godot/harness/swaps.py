@@ -382,6 +382,33 @@ def swaps():
         ('map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn"}', 'map[string]string{"nowalk": "no_auto_turn", "noautoturn": "no_walk"}'))
     add('interpreter', CTRL, 's4: AssertSpecial\'s nowalk and noautoturn swapped',
         ('const ASF_NOAUTOTURN := 4\nconst ASF_NOWALK := 256', 'const ASF_NOAUTOTURN := 256\nconst ASF_NOWALK := 4'))
+    # step 5's reads (labelled "s5:"): the contact triggers, NumPartner, and the helper and target redirects
+    add('all three', ENTITY, 's5: MoveContact reads MoveHit',
+        ('return absi(move_contact_time) if move_contact_type != MC_REVERSED else 0', 'return absi(move_contact_time) if move_contact_type == MC_HIT else 0'))
+    add('all three', ENTITY, 's5: MoveContact counts a reversal',
+        ('return absi(move_contact_time) if move_contact_type != MC_REVERSED else 0', 'return absi(move_contact_time)'))
+    add('all three', ENTITY, 's5: MoveContact without Abs',
+        ('return absi(move_contact_time) if move_contact_type != MC_REVERSED else 0', 'return move_contact_time if move_contact_type != MC_REVERSED else 0'))
+    add('all three', ENTITY, 's5: MoveGuarded reads a reversal',
+        ('return absi(move_contact_time) if move_contact_type == MC_GUARDED else 0', 'return absi(move_contact_time) if move_contact_type == MC_REVERSED else 0'))
+    add('all three', ENTITY, 's5: MoveHit without Abs',
+        ('return absi(move_contact_time) if move_contact_type == MC_HIT else 0', 'return move_contact_time if move_contact_type == MC_HIT else 0'))
+    add('all three', ENTITY, 's5: NumPartner in simul only',
+        ('!= TM_SIMUL and world.team_mode[side] != TM_TAG)', '!= TM_SIMUL)'))
+    add('all three', ENTITY, 's5: NumPartner counts the player',
+        ('return Support.i32(world.num_simul[side] - 1)', 'return Support.i32(world.num_simul[side])'))
+    add('all three', ENTITY, 's5: NumPartner reads the other side',
+        ('\tvar side := player_no & 1\n\tif (world.team_mode', '\tvar side := 1 - (player_no & 1)\n\tif (world.team_mode'))
+    add('all three', ENTITY, 's5: helper finds the entity itself',
+        ('Unported.reached("helper(%d, %d): a player\'s helpers" % [id, idx])\n\treturn null', 'Unported.reached("helper(%d, %d): a player\'s helpers" % [id, idx])\n\treturn self'))
+    add('all three', ENTITY, 's5: target finds the entity itself',
+        ('Unported.reached("target(%d, %d): an entity\'s targets" % [id, idx])\n\treturn null', 'Unported.reached("target(%d, %d): an entity\'s targets" % [id, idx])\n\treturn self'))
+    add(PF, TRIGGERS, 's5: MoveGuarded reads MoveHit', ('return e + ".move_guarded()"', 'return e + ".move_hit()"'))
+    add('interpreter', EXP, 's5: OC_movehit reads MoveContact', ('\t\t\tOp.OC_movehit:\n\t\t\t\tpush_i(c.move_hit())', '\t\t\tOp.OC_movehit:\n\t\t\t\tpush_i(c.move_contact())'))
+    add('interpreter', EXP, 's5: OC_numproj reads NumPartner', ('\t\t\tOp.OC_numproj:\n\t\t\t\tpush_i(c.num_proj())', '\t\t\tOp.OC_numproj:\n\t\t\t\tpush_i(c.num_partner())'))
+    add('interpreter', EXP, 's5: a target found is the caller', ('c.helper_trigger(asked, idx) if opc == Op.OC_helper else c.target_trigger(asked, idx)', 'c.helper_trigger(asked, idx) if opc == Op.OC_helper else c'))
+    add(PF, LOWER, 's5: a target found is the caller, in lower.go', ('f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, code(id), code(idx))', 'f.w.line("%s = %s # %s %s %s", local, cx.ent, n.Name, code(id), code(idx))'))
+    add(PF, FALLBACK, 's5: a target found is the caller, in fallback.go', ('f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, id, idx)', 'f.w.line("%s = %s # %s %s %s", local, cx.ent, n.Name, id, idx)'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))

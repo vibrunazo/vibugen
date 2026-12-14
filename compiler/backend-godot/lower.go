@@ -45,7 +45,8 @@ import (
 //
 // For later: a redirect that can resolve to the entity itself (root, parent, playerid, helper) would make a read
 // through it a read of this entity's variables, and the test cx.ent == "e" in the variable read too narrow. Not
-// reachable today: the redirects ported are enemy, p2 and enemynear, which never give the entity itself.
+// reachable today: enemy, p2 and enemynear never give the entity itself, and helper and target find no one (no
+// helper or target exists yet, and the runtime stops where one would be found).
 
 // kind is IKEMEN GO's value tag.
 type kind int
@@ -980,6 +981,10 @@ func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 		find("p2", cx.ent+".p2()")
 		return
 	}
+	if n.Name == "helper" || n.Name == "target" {
+		f.pairTarget(n, cx, k)
+		return
+	}
 	f.lower(n.Kids[0], cx, func(id val) {
 		// a constant id has the local of its id; a variable id one of its own, since the body's value may still be an
 		// unwritten expression on that local when a later search of the same kind runs
@@ -1005,8 +1010,37 @@ func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 	})
 }
 
+// pairTarget is redirectTarget for the redirects of two arguments, the id then the index (IKEMEN GO's compiler pushes
+// -1 and 0 for target without them, and 0 for helper's index): OC_helper's Char.helperTrigger and OC_target's
+// Char.targetTrigger (bytecode.go 1953-1970), each argument the stack's ToI, 0 when undefined. A constant id at index 0
+// has the local of its id; any other pair one of its own.
+func (f *fn) pairTarget(n *ir.Node, cx ctx, k func(local string)) {
+	f.lower(n.Kids[0], cx, func(id val) {
+		f.lower(n.Kids[1], cx, func(idx val) {
+			code := func(v val) string {
+				if v.k == kUndef {
+					return "0"
+				}
+				return f.intOf(v).code
+			}
+			local := fmt.Sprintf("%s_n%d", n.Name, f.sites)
+			if id.konst != nil && idx.konst != nil && idx.konst.ToI() == 0 {
+				local = targetName(n.Name, id.konst.ToI())
+			} else {
+				f.sites++
+			}
+			f.targets[local] = true
+			f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, code(id), code(idx))
+			f.release(id)
+			f.release(idx)
+			k(local)
+		})
+	})
+}
+
 // redirectRefusal is why the backend cannot write a redirect wherever it stands, or "": a redirect inside another, or
-// one to anything but enemy(n), p2 and enemynear(n). Whether n is a constant shows only as it is lowered.
+// one to anything but enemy(n), p2, enemynear(n), helper(id, index) and target(id, index). Whether n is a constant
+// shows only as it is lowered.
 func redirectRefusal(n *ir.Node, redirected bool) string {
 	if redirected {
 		return "a redirect inside a redirect"
@@ -1020,6 +1054,10 @@ func redirectRefusal(n *ir.Node, redirected bool) string {
 		if len(n.Kids) != 0 {
 			return "p2 with an argument"
 		}
+	case "helper", "target":
+		if len(n.Kids) != 2 {
+			return n.Name + " without two arguments"
+		}
 	default:
 		return "the redirect " + n.Name
 	}
@@ -1027,8 +1065,11 @@ func redirectRefusal(n *ir.Node, redirected bool) string {
 }
 
 func targetName(base string, i int32) string {
-	if i == 0 {
+	switch {
+	case i == 0:
 		return base
+	case i < 0: // a name has no minus sign: target's default id, -1, is target_m1
+		return fmt.Sprintf("%s_m%d", base, -int64(i))
 	}
 	return fmt.Sprintf("%s_%d", base, i)
 }

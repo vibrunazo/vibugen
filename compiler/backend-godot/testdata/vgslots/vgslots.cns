@@ -118,3 +118,26 @@ sysvar(1) = sysvar(2) + (sysvar(2) := 6)
 type = VarSet
 trigger1 = 1
 sysfvar(1) = sysfvar(2) + (sysfvar(2) := 1.5)
+
+; step 5's reads as numbers, not truth values, so that a sign, a count or a side shows: the contact times (mctype and
+; mctime are seeded on both sides), NumPartner (the team mode and numSimul by side), NumProj, and the helper and target
+; redirects, which find no one, with constant and variable ids and indexes
+[State 8123, the contact times]
+type = VarSet
+trigger1 = 1
+var(40) = movecontact * 4 + moveguarded * 2 + movehit
+
+[State 8123, the partners and projectiles]
+type = VarSet
+trigger1 = 1
+var(41) = numpartner * 3 + numproj
+
+[State 8123, a helper of a constant id]
+type = VarSet
+trigger1 = 1
+var(42) = 7 + (helper(1), time)
+
+[State 8123, a target of variable id and index]
+type = VarSet
+trigger1 = 1
+var(43) = 7 + (target(var(1), var(2)), life)

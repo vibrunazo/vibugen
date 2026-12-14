@@ -21,6 +21,11 @@ var enemy_near_changed := false # CharList.enemyNearChanged: a player moved, so 
 # stage, localcoord 320, 240: getFightAspect, system.go 585-603); read, and run on probe 39's stand friction
 var game_width := 320.0
 var match_time := 0 # sys.matchTime: counted in globalTick; GameTime adds the prematch time, 0 under the pin and replays
+# sys.tmode and sys.numSimul, by side: the team mode (TM_Single 0, TM_Simul 1, TM_Turns 2, TM_Tag 3) and how many
+# players a simul or tag side has, 2 as IKEMEN GO's System starts (system.go 196). The pin runs single against
+# single, which nothing in the world changes, and which reads no numSimul
+var team_mode := [0, 0]
+var num_simul := [2, 2]
 
 ## Emitted once, on the tick the world halts: where the runtime reached a branch it has not ported (core/unported.gd),
 ## with why and the world's tick it came on. The world runs no tick after it; a game may show the reason.
@@ -48,7 +53,8 @@ func add_player(e: Entity) -> void:
 # One tick of System.action (system.go 2794), the steps ported: every entity's actions (CharList.action), the
 # per-frame update (charUpdate), collision while nothing attacks (globalCollision), then the next frame's tick
 # (globalTick, 3180-3191), as tickNextFrame holds at normal speed. The rest of the tick is not ported yet: the round
-# state's own steps, pauses, palette effects, the camera, screen bounds and explods (docs/tick-spec.md section 2). A
+# state's own steps, pauses, palette effects, the camera, screen bounds, player push and explods (docs/tick-spec.md
+# section 2); player push has no stop, so a run IKEMEN GO pushes goes on unpushed (step 6 ports it). A
 # halted world runs none, and a tick that reaches a branch not ported ends at the next check: the rest of that entity's turn
 # runs, the rest of the tick does not.
 func tick() -> void:
