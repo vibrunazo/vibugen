@@ -191,3 +191,72 @@ Run on 2026-12-14, after the second run's expectation was committed.
 
 Stored again: `traces/p43-tev.trace` and `p43/p43.cmds`, from the second run (the pins are the first run's: they
 hash the fixtures, not the input).
+
+## The runtime's world on probe 43, written before the run
+
+Milestone 1b step 5, its world part. `TestBolaWorld` runs Bola (P1) and vgcmd (P2) in the runtime's world, in the
+three forms (plain, fallback, interpreter), from a seed taken out of `traces/p43-tev.trace`, with the replay's keys,
+and compares every tick after it with the trace. Bola is built with `compiler/backend-godot/testdata/bola-skips.txt`
+as its skip list (115 units, measured in IKEMEN GO to change no line of probe 34's or this probe's run). Ported for
+it first: IKEMEN GO's random generator (`Random`, `Rand`, `RandI`, `RandF32`, common.go 30-60), VarRandom
+(bytecode.go 11373-11395), the trigger Random (`Rand(0, 999)`, 2327-2328), and PlaySnd's parameters in IKEMEN GO's
+order (playSnd.Run, 5103-5190) with the sound event the headless observer writes as a `Z snd` line (the entity, the
+value's prefix, group and number, the channel, freqmul after its clamp to 0.01 to 5); no audio.
+
+**The seed: tick 312, compared from 313 to 1359.** Round state 2 starts on tick 312, and on it the round's start
+gives P1 control (its E line's ctrl goes from 0 to 1) and P2 enters state 1000: that is round flow, step 7's. From
+tick 313 to the end the round state stays 2, and the runtime takes each tick's from the trace. Ticks 313 to 399 hold
+no key, but every one runs Bola's states -2 and -3, whose VarRandoms and Random draw on every tick: the generator is
+compared on each of them. When step 7 ports the round's start, this test moves to start at tick 0.
+
+What the seed carries, from tick 312's lines: each player's E fields (state, state and move type, velocity,
+animation, life, power, control, facing, hit pause), its W line (world position and every variable of the four
+kinds), and the generator from the G line, which the observer writes at the tick's end.
+
+What it derives, from each player's earlier E lines (the runner gains this): the time in the state, as the ticks since
+its state number last changed (P1: state 0 since tick 200, so 112 at tick 312's end; P2: 1000 since 312), and the
+animation's clock, from the tick its action last changed (P1: action 0 since tick 200). A ChangeState into the state it
+is in, or a ChangeAnim into its own action, shows on no E line; Bola's states P1 runs before tick 312 (191, then 0)
+make neither. The time matters here: state -2's VarRandom of var(4) acts at `time = 2`, so a wrong time draws the
+generator once more and shows on that tick's G line.
+
+The command buffers at the seed: the matcher run on the replay's keys from tick 0 (and the engine's two frames before
+it, which hold none), as `trace_lib.gd` replays them, not empty buffers.
+
+What it takes as fresh, each right at tick 312:
+- the previous state: P1's next ChangeState (tick 400) sets it before anything reads it (state 40 reads it, from 432);
+- persistent counters: the only ones in the states P1 runs are state 50's two (persistent = 0), entered after the seed;
+- the air jump count, 0: P1 is on the ground, where actionPrepare resets it every tick;
+- the contact (mctype MC_Hit, mctime 0), targets, helpers and projectiles: none exists before or after;
+- AssertSpecial's flags: cleared every tick before they are read, and set again by the states that assert them;
+- the draw priority and juggle: read by nothing that runs (drawing, hits).
+
+**The four-way's rows**, added to vgslots with the port (quoted here, as the fixture fails without it):
+
+    ; step 5's generator: a draw, two in one expression (their order), and a draw under a branch not taken
+    [State 8123, a draw]
+    type = VarSet
+    trigger1 = 1
+    var(45) = random
+
+    [State 8123, two draws in order]
+    type = VarSet
+    trigger1 = 1
+    var(46) = random * 1000 + random
+
+    [State 8123, a draw only when the branch is taken]
+    type = VarSet
+    trigger1 = 1
+    var(47) = ifelse(var(1) > 0, random, 5)
+
+The four-way seeds the generator in each scenario (sys.randseed, edge values and random ones) and compares, with each
+result, the seed after it in both arms. Expected: 0 runs differ in each arm.
+
+**Expected of the world, in each form, ticks 313 to 1359:**
+1. Every E field the comparison reads (state, the types, the velocities, animation and element, life, power, control,
+   facing, hit pause), W's world x and y and every variable, the generator on every tick, and the command states
+   (`p43/p43.cmds`, all 105 names, both players): equal to the trace.
+2. The sound events equal the trace's 8 `Z snd` lines, ticks 433, 492, 647, 706, 963, 995, 1161 and 1220: state -3's
+   PlaySnd of 7,0 on channel 0 (which also sets var(9) to 15) when P1 starts a jump, lands or hops back.
+3. No stop. If the run stops or differs on a tick the step cannot fix, it is reported with what stopped it.
+4. The skip list's test: every listed unit is still refused by the census, and the list's length only falls.
