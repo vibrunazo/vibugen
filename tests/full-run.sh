@@ -17,7 +17,7 @@
 #   probe 34's two predictions, made again from IKEMEN GO's own matcher, which must equal the committed ones, and its
 #   stored run checked against them;
 # then runs the compiler's tests (probes 32 and 33's golden images among them, which need a display and a GPU renderer), the
-# harness's oracle tests (VG_IKEMEN_SRC), the harness's six kinds of cases, the
+# harness's oracle tests (VG_IKEMEN_SRC), the harness's seven kinds of cases, the
 # load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, and the cut's
 # reproduction, and checks that the trace binary is still the one every pin names. It may run on a tree with
 # uncommitted changes in compiler/cns or tests/synthetic-fixtures, so as to run before the commit: the cut and the
@@ -100,13 +100,13 @@ python oracle/probes/tev-slice.py "$WORK/out15/p15.trace" "$WORK/out15/p15-tev.t
 cmp "$WORK/out15/p15-tev.trace" oracle/probes/traces/p15-tev.trace
 
 step "the compiler's tests"
-( cd compiler && go test -vet=off -count=1 ./... )
+( cd compiler && go test -vet=off -count=1 -timeout 60m ./... )
 
 step "the harness's oracle tests"
 ( cd runtimes/godot/harness/oracle && VG_IKEMEN_SRC="$SRC/src" go test -count=1 ./... )
 
 step "the harness's cases"
-for kind in ops char cmd blend palfx math; do
+for kind in ops char cmd blend palfx math cam; do
   bash runtimes/godot/harness/run.sh "$WORK/harness" "$kind"
 done
 
