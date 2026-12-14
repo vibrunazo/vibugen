@@ -132,7 +132,8 @@ must equal it, exactly in float32, with these as given:
 - the edge width as Width last left it (above);
 - the offset from the state type at state -2's time (the tick before's last state type).
 
-`oracle/probes/p48-check.py` does this after the run, and is committed with this page. A trigger that does not match is reported by name, tick and value. This is the claim
+`oracle/probes/p48-check.py` does this after the run, and is committed with this page. A trigger that does not match
+is reported by name, tick and value. This is the claim
 that settles the formulas above. The items below are the points read by hand.
 
 1. **Before the walks (any tick before 400), at 320.**
@@ -233,3 +234,76 @@ that settles the formulas above. The items below are the points read by hand.
 
 Where a run differs from an item, the page says so and why before anything is built on it. The ticks given "about" are
 read from the walk speeds and are not claims. Items 0 and 12, and every value given here, are.
+
+## Results
+
+Run on 2026-12-14 after the page, the inputs and the fixture were committed: p48a to p48g first (with 88acaca's
+fixture), then p48h after its own expectation was added (adbe4e5), and then all eight again on that fixture, so that
+every stored slice carries one pin. The second runs of p48a to p48g equal the first on every T, E, P and V line. Pins:
+stock `00aa8ddf185700ad`, ours `cd165e3cc7e6e4a6`, headless `4e606bcc864d1489`.
+
+### What the page read wrong
+
+- **The four edge distances are integers.** Their bytecode cases (bytecode.go 2180-2183, 2220-2223) push
+  `int32(dist * (c.localscl / oc.localscl))`, truncated toward zero. The page called each trigger a float, and the check
+  script committed with it (item 0) recomputed floats: p48a failed on it on the first tick of the walk (217 against
+  217.2).
+- **ScreenPos x and y are in the reading character's units**, not the screen's: their cases (2337-2340) divide by oc's
+  local scale. Item 9's "ScreenPos x 230, ScreenPos y 200 (screen units, as at 320)" is wrong for the 640 player: 460
+  and 400.
+- **GameWidth is the screen's width for vgedge at any camera scale.** The release's `data/common.const` sets
+  `Default.LegacyGameDistanceSpec = 1`, and the case (2234-2241) then gives a mugenversion 1.0 character
+  `screenWidth()`, not `gameWidth()`. The page gave `screenWidth / Scale`; it equals the value read only at scale 1.
+- **The camera's scale leaves 1** by a few units in the last place when the players are wide apart (the zoomout
+  branch, with no zoom): 0.99999988 on p48c's tick 521. `xmin`, `xmax` and `ScreenPos` are made from it. The page took
+  it for 1.
+- **The facing state -2 reads** is the one after the automatic turn, which runs at the start of the player's turn
+  (CharList.action, char.go 13258-13267), before state -2. The page said the facing of the tick before.
+
+The check script was corrected after the runs for all five (each correction is named in its docstring), and with it
+every trigger of every run is recomputed exactly: p48a 7,990 values, p48b 7,190, p48c 6,990, p48d 7,990 (P2 at 640),
+p48e 6,990 (P1 at 640), p48f 5,990, p48g 6,990, p48h 5,990; 0 differ. Its failing direction: each formula planted
+wrong fails on the stored traces (`--plant`, values differing): FrontEdgeDist not mirrored, 1,598 in p48a; the body
+distances without the edge width, 240 in p48a; no offset in A or L, 170 in p48b; ScreenPos x without the local scale,
+799 in p48d; ScreenPos y from the tick's own y, 58 in p48b; the edge distances not truncated, 272 in p48a; ScreenPos
+not divided by the local scale, 1,598 in p48d.
+
+### The items
+
+0. **Held, with the corrected script** (above).
+1. **Held.** On tick 400 (state -2 reads tick 399): P1 FrontEdgeDist 215, BackEdgeDist 75, the body distances the
+   same, ScreenPos x 90, y 200, GameWidth 320; P2 215, 75, ScreenPos x 230.
+2. **Held.** Both at their edges from tick 434, the camera at 0: P1 (facing right) BackEdgeDist 0, FrontEdgeDist 290,
+   ScreenPos x 15; P2 0, 290, 305.
+3. **Held.** Both turn on 520 and stay turned; from 521 FrontEdgeDist 0 and BackEdgeDist 290 for each.
+4. **Held.** On 660 the bound moves P1 to -115 and P2 to 115, the camera at 0; state -2 on 660 still reads
+   FrontEdgeBodyDist 0. From 661: FrontEdgeDist 30, FrontEdgeBodyDist 0, BackEdgeDist 260, BackEdgeBodyDist 250.
+   On 720 state -2 reads 30 and 10 still; from 721 the body distances equal the distances.
+5. **Held.** On 460 the bound moves P1 to -135 and P2 to 135; from 461 BackEdgeDist 10, BackEdgeBodyDist 0,
+   FrontEdgeDist 280, FrontEdgeBodyDist 250.
+6. **Held.** In P1's jump (state type A) each body distance is its distance minus 0.5, truncated: 279 and 9 for 280 and
+   10. In state 1500 (L), on 601 to 629, minus 1: 279 and 9. ScreenPos y follows the jump (194.46 on 541, 164.96 on
+   555), and the camera's y is a fifth of the height (-8.64 for -43.2). P2's jump from 650 the same.
+7. **Held.** The first push on tick 452, at a gap of 36.8 on a first-frame tick, leaves the pair 52 apart; then a
+   push every 6 to 8 ticks, each leaving 52 (P1 -77.6, -84.8, -94.4 ...). After 520 P2 stands 52 from P1; the width's
+   end at 549 gives no push.
+8. **Held.** From 561 FrontEdgeBodyDist is FrontEdgeDist less 25 (254, 229) and BackEdgeBodyDist equals BackEdgeDist;
+   the pushes from 578 leave the pair 57 apart.
+9. **Partly wrong (above): ScreenPos for the 640 player is in its own units.** Otherwise held: P2 in p48d at local
+   140, FrontEdgeDist 430, BackEdgeDist 150, GameWidth 640; at the end of the walks the camera is at -24.75, P1 at
+   -169.75 and P2 at local 240.5 (world 120.25), the camera's x ± 145; P2's edge width moves it in by 30 local on 660,
+   FrontEdgeBodyDist 0 from 661. p48e: the pushes leave the pair 34 world apart, from tick 458; FrontEdgeBodyDist is
+   FrontEdgeDist less 25 local in state 1600.
+10. **Held, but it does not test the y overlap** (as the page added before p48h): P2's x falls by 2.4 on every tick
+    401 to 520 and P1's stays -70; P1's size box is above P2's top from 442 to 474. P1's Clsn2 box is as tall as its
+    size box, so the Clsn2 check alone would also have kept the pair apart.
+10b. **Held.** p48h: the same, P2's x falling by 2.4 on every tick to 520 and P1's at -70, with P1's Clsn2 box reaching
+    P2's on the ticks under. Only the y overlap's rejection keeps them apart here.
+11. **Held where it can be seen.** To 459 the pushes leave the pair 52 apart (452, 458); from 466 48 apart; the body
+    distances lose 0.5 from 461 (BackEdgeBodyDist 59 for 60). On 519 no push falls, so the width that tick's push
+    would read (32, the air's, with the state type S again) is not seen; on 520 and after, the pair closes to 32
+    (pushes from 522).
+12. **Held.** Stock, ours and headless write the same T, E, P and V lines in all eight runs.
+
+The runtime follows them (`TestEdgeProbe`): each run in the three forms from tick 139 to its last, 0 values differ (E,
+K and W lines, the W lines' fvar(10) to fvar(16) included; p48a E 15,840, K 6,600, W 13,200).

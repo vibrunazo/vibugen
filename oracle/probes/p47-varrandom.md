@@ -46,3 +46,22 @@ env $V bash oracle/run.sh <release> <run> oracle/probes/p47.input <out> -p1 vgra
    runtime is compared on later).
 
 If any of these fails, the page says so and why before the runtime is compared on it.
+
+## Results
+
+Run on 2026-12-14, after the page, the input and the fixture were committed. Pins: stock `07045b67124ba0ec`, ours
+`d79302feb31ff505`, headless `b75dd112900cb6e1`.
+
+1. **Held.** Both players are in state 1100 from tick 400. The E lines show 1100 on ticks 400 to 458; on 459, its time
+   59, the ChangeState after the draw makes it 0. var(10) takes a new draw on each of the 60 ticks 400 to 459, from 0
+   to 1000. var(12) is set on tick 405 and stays.
+2. **Held.** `vgrng -seed 12345 -max 1000 -fit` places the 122 values at draws 1 to 122, consecutive, in the order the
+   page gives: on each tick P1's var(10) and then P2's, and on tick 405 each player's var(12) right after its var(10).
+   So no draw comes before tick 400 in the round, and none besides these on ticks 400 to 459. With `-max 999` the fit
+   places them, but not consecutively (121 breaks).
+3. **Held.** The G line moves 2 steps of the generator on each of ticks 400 to 459, except 4 on tick 405, and 0 on
+   every other tick of the run (539 ticks).
+4. **Held.** Stock, ours and headless write the same T, E, P and V lines (1,800 each).
+
+The runtime follows it (`TestVarRandomProbe`): the three forms, from tick 139 to 599, 0 values differ (E 11,040, K
+4,600, W 3,550).
