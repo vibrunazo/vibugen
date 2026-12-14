@@ -1,0 +1,8 @@
+# Probe 48 (p48-edge.md): p48c's input with P1 at localcoord 640 (vgedge640): Width's values in its own units.
+seed 12345
+pmtime 0
+frames 700
+400 p1 z
+410-520 p2 L
+560 p1 s
+570-600 p2 L

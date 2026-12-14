@@ -1,0 +1,6 @@
+# Probe 47 (p47-varrandom.md): both players enter state 1100 on frame 400 and draw with VarRandom's default range for 60 ticks.
+seed 12345
+pmtime 0
+frames 600
+400 p1 x
+400 p2 x

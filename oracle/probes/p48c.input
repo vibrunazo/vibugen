@@ -1,0 +1,8 @@
+# Probe 48 (p48-edge.md): Width's player part on P1 (z) while P2 walks into it, then Width's value with one value (s) while P2 walks in again.
+seed 12345
+pmtime 0
+frames 700
+400 p1 z
+410-520 p2 L
+560 p1 s
+570-600 p2 L

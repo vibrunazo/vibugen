@@ -1,0 +1,198 @@
+# Probe 48: the screen's edges, the screen position, GameWidth and Width
+
+Milestone 1b step 6, stop C. Written before any IKEMEN GO run. The census refuses these units in many benchmark
+characters (units / characters):
+
+| Unit | Refused in |
+|---|---|
+| Width | 3,092 / 56 |
+| FrontEdgeDist | 533 / 46 |
+| BackEdgeBodyDist | 457 / 52 |
+| FrontEdgeBodyDist | 313 / 48 |
+| ScreenPos y | 158 / 29 |
+| ScreenPos x | 130 / 24 |
+| BackEdgeDist | 124 / 37 |
+| GameWidth | 20 / 1 |
+
+This probe records what IKEMEN GO gives for each trigger, at both screen edges, facing both ways, at localcoords 320 and
+640. It also records what Width's two parts do to the push, the screen bound and the triggers. The port is checked
+against it.
+
+## What IKEMEN GO does, read
+
+### The triggers
+
+Each one is a float, in the player's own units (`ls` is its local scale, 320 / localcoord):
+- **FrontEdgeDist** (char.go 5451-5456): `xmax / ls - x` facing right, `x - xmin / ls` facing left.
+- **BackEdgeDist** (5313-5318): the other one of the two.
+- **FrontEdgeBodyDist** (5438-5449): FrontEdgeDist minus the edge width's front, minus an offset.
+- **BackEdgeBodyDist** (5299-5311): BackEdgeDist minus the edge width's back, minus the same offset.
+- **The offset** applies only to a character with no `ikemenversion`, as vgedge is. It is 0.5 / ls in state type A,
+  1 / ls in state type L, and 0 otherwise.
+- **ScreenPos x** (6119-6121): `x * ls - ScreenPos[0]`. **ScreenPos y** (6123-6125): `y * ls - ScreenPos[1]`. Both are
+  in screen units, not the player's: the camera's scale is commented out.
+- **GameWidth** (5462-5464): `screenWidth / Scale`. The screen width is the character's own localcoord width
+  (`stOgi().localcoord[0]`, 6141-6143), so 320 for vgedge and 640 for vgedge640, at scale 1.
+
+### The quantities they read
+
+- **`xmin` and `xmax`** are set at the tick's start from the camera as it stands. With this stage they are the
+  camera's x minus 145 and plus 145 (system.go 2815-2826; `p45-camera.md`). They are set again after the camera's
+  update at the tick's end (2906-2918).
+- **`ScreenPos`** is the camera's (camera.go 207-214):
+  - `ScreenPos[0]` is the camera's x minus 160.
+  - `ScreenPos[1]` is the camera's y minus `(GroundLevel - (gameHeight - 240)) / Scale`. `GroundLevel` is the stage's
+    zoffset (200) minus two corrections, read as 0 at scale 1 with a 4:3 game. So `ScreenPos[1]` is the camera's y
+    minus 200.
+- **When state -2 runs.** It runs first in a player's turn, before its state's controllers and before `posUpdate`. So
+  the position it reads is the one the W line gave at the end of the tick before, and `ScreenPos` is the camera the
+  T line gave at the end of the tick before. On a tick after a push, it is the position after the push, as W gives it.
+
+### Width (`width.Run`, bytecode.go 9548-9585)
+
+- **The scale.** A redirect would scale the values by `(320 / c.localcoord) / (320 / crun.localcoord)`. vgedge writes
+  none, so the scale is 1, and the values are in the player's own units.
+- **`player = f, b`** calls `setWidth(f, b)` (char.go 7786-7795): the size box's width becomes the [Size] ground or air
+  front and back plus f and b, and CSF_width is set.
+- **`edge = f, b`** calls `setWidthEdge(f, b)` (7815-7819): the edge width becomes f and b, and CSF_widthedge is set.
+- **`value = f, b`** does both. A second value left out is 0.
+- **The flags** are cleared at every tick's start (`actionPrepare`, `specialFlag = 0`, char.go 11788). At the end of
+  `actionRun` (11999-12006), a width whose flag is not set goes back to the size's, and the edge width to 0.
+  - So a Width written on every tick holds.
+  - State -2 on the first tick of a Width state still reads the old edge width, set or reset at the end of the tick
+    before.
+  - On the first tick after the Width state, state -2 still reads the Width's edge width. It is reset at the end of
+    that tick.
+- **Where the edge width acts:**
+  - **The screen bound** (`xScreenBound`, 10031-10052). Facing right, x is clamped to
+    `[xmin / ls + back, xmax / ls - front]`; facing left, to `[xmin / ls + front, xmax / ls - back]`. The bound runs in
+    the player's turn, after its states (12170), and again at the tick's end (2918). So a player at the edge moves in
+    on the tick its Width first runs.
+  - **The camera's tracking** (`track`, 12257-12275). It widens the player's left and right by the edge width, mirrored
+    by facing.
+- **Where the player width acts:** the push's size boxes (probe 44, `sizeToBox`).
+
+## The fixture
+
+vgedge (`tests/synthetic-fixtures/vgedge`) is vgpush's sizes, collision boxes and constants:
+- size front 16 and back 15;
+- every standing Clsn2 box from 10 behind to 20 in front;
+- the forward walk's two frames 18 and 5 in front;
+- walk forward 2.4, back 2.2.
+
+Its states:
+- **State -2** writes, on every tick, FrontEdgeDist to fvar(10), BackEdgeDist to fvar(11), FrontEdgeBodyDist to
+  fvar(12), BackEdgeBodyDist to fvar(13), ScreenPos x to fvar(14), ScreenPos y to fvar(15) and GameWidth to fvar(16).
+- **State -1** sends each button, standing with control, to one state:
+  - **x → 1100:** a Turn, then standing on the same tick.
+  - **y → 1200:** `Width edge = 30, 10` for 60 ticks.
+  - **z → 1300:** `Width player = 20, 10` for 150 ticks.
+  - **b → 1400:** a jump straight up (velset 0, -6; landing is the common states').
+  - **c → 1500:** state type L, physics N, for 30 ticks.
+  - **s → 1600:** `Width value = 25`, one value, for 60 ticks.
+  - **a held:** asserts noautoturn, so a player that turned to face its edge stays turned.
+
+vgedge640 is the same files at localcoord 640: every size, box, speed and Width value is in its units, half the world's.
+
+## Set-up and runs
+
+Five runs, each stock, ours (`VG_STCOMMON=common/vibugen-common.cns`) and the headless build:
+
+| Run | Input | P1 | P2 |
+|---|---|---|---|
+| p48a | `p48a.input` | vgedge | vgedge |
+| p48b | `p48b.input` | vgedge | vgedge |
+| p48c | `p48c.input` | vgedge | vgedge |
+| p48d | `p48d.input` (p48a's) | vgedge | vgedge640 |
+| p48e | `p48e.input` (p48c's) | vgedge640 | vgedge |
+
+```bash
+V=VG_CHARS=tests/synthetic-fixtures/vgedge
+env $V bash oracle/run.sh <release> <run> oracle/probes/p48a.input <out> -p1 vgedge/vgedge.def -p2 vgedge/vgedge.def
+(ours and headless as in probe 44; p48d with -p2 vgedge/vgedge640.def, p48e with -p1 vgedge/vgedge640.def)
+```
+
+## Expected, written before the run
+
+Positions are world x (the W lines) unless a unit is named. P1 starts at -70 facing right, P2 at 70 facing left, and
+the camera at 0, 0, so `xmin` is -145 and `xmax` is 145.
+
+**0. Every run, every tick: each trigger equals its formula.** Recompute each trigger from the tick before's W line
+(x, y, facing as E gives it, state type as E gives it) and T line (camx, camy), in the player's own units. Each fvar
+must equal it, exactly in float32, with these as given:
+- `xmin` and `xmax` from the camera, by the T line's camx ± 145;
+- the edge width as Width last left it (above);
+- the offset from the state type at state -2's time (the tick before's last state type).
+
+A script does this after the run. A trigger that does not match is reported by name, tick and value. This is the claim
+that settles the formulas above. The items below are the points read by hand.
+
+1. **Before the walks (any tick before 400), at 320.**
+   - P1: FrontEdgeDist 215, BackEdgeDist 75; the two body distances the same (edge width 0, state type S); ScreenPos x
+     90, ScreenPos y 200; GameWidth 320.
+   - P2: FrontEdgeDist 215, BackEdgeDist 75, ScreenPos x 230, ScreenPos y 200, GameWidth 320.
+2. **p48a, the back edges.** Both walk back from 400, symmetrically, so the camera stays at 0. Each stops at its edge
+   about 34 ticks later (75 at 2.2 a tick), P1 at -145 and P2 at 145. There:
+   - P1 (facing right): BackEdgeDist 0, FrontEdgeDist 290, ScreenPos x 15.
+   - P2 (facing left): BackEdgeDist 0, FrontEdgeDist 290, ScreenPos x 305.
+3. **p48a, the front edges.** On 520 both turn and stay turned (a held from 515). From 525 each walks forward into its
+   edge and stays at it:
+   - P1 (facing left): FrontEdgeDist 0, BackEdgeDist 290.
+   - P2 (facing right): FrontEdgeDist 0, BackEdgeDist 290.
+
+   So each trigger is read at both edges, facing both ways.
+4. **p48a, the edge width while facing the edge.** On 660 both enter state 1200 (`edge = 30, 10`), through 719.
+   - **The screen bound moves each player in by the front's 30 on 660:** P1 to -115, P2 to 115. With both players
+     moved alike, the camera stays at 0.
+   - **From 661** (state -2 reads the edge width set on 660): FrontEdgeDist 30, FrontEdgeBodyDist 0, BackEdgeDist 260,
+     BackEdgeBodyDist 250.
+   - **On 660:** FrontEdgeBodyDist equals FrontEdgeDist (0, the edge width not yet set when state -2 runs).
+   - **On 720** (state 0): state -2 still reads 30 and 10.
+   - **From 721:** the body distances equal the distances again, and the players stand at ±115.
+5. **p48b, the edge width at the back edges.** Both walk back from 400 and reach the edges about 434. On 460 both enter
+   1200, through 519.
+   - **On 460** the bound moves each in by the back's 10: P1 to -135, P2 to 135.
+   - **From 461:** BackEdgeDist 10, BackEdgeBodyDist 0, FrontEdgeDist 280, FrontEdgeBodyDist 250.
+6. **p48b, the offsets.**
+   - **P1's jump from 540** (state type A at state -2's time from 541 to its landing): each body distance is its
+     distance minus 0.5.
+   - **ScreenPos y** follows the jump: the W y of the tick before plus 200 minus the T camy of the tick before. The
+     camera's y moves by at most a fifth of the height (verticalfollow 0.2).
+   - **P1 in state 1500 from 600** (state type L at state -2's time from 601 through 629): each body distance is its
+     distance minus 1.
+   - **P2's jump from 650** at the right edge, facing left: the same 0.5 on its back edge.
+7. **p48c, the player width and the push.** P1 enters 1300 on 400 (`player = 20, 10` to 549), so its size box reaches
+   36 in front. P2 walks into it from 410:
+   - **When the size boxes overlap.** With P2's front 16, they overlap below a gap of 52.
+   - **When they push.** The push needs the Clsn2 boxes to overlap too. P1's standing box reaches 20 in front, and P2's
+     walk frames reach 18 and 5, so the boxes overlap at a gap of 38 or less on the first frame's ticks, 25 or less on
+     the second's.
+   - **So the gap is a sawtooth:** each push splits the size boxes' overlap and leaves the pair 52 apart. P2 walks in
+     to 38 or less before the next push. This is unlike p44b, where the pair stays 32 apart.
+   - **The pair's midpoint** moves left at 1.2 a tick on average while P2 walks. P1 moves back by half of each push.
+   - **After 520** P2 stands. From 550 P1's width is back to 16, and the gap (over 32) gives no push.
+   - **The body distances** equal the distances throughout: the player width is not the edge width.
+8. **p48c, Width's value with one value.** P1 enters 1600 on 560 (`value = 25`, through 619):
+   - **Size and edge.** Its size box reaches 41 in front (16 + 25) and 15 behind (15 + 0). Its edge width is 25 front
+     and 0 back.
+   - **The push.** P2 walks in again from 570 to 600. The size boxes overlap below 57 (41 + 16). Once the Clsn2 boxes
+     meet, a push leaves the pair 57 apart.
+   - **The triggers, from 561:** FrontEdgeBodyDist is FrontEdgeDist minus 25, and BackEdgeBodyDist equals BackEdgeDist
+     (the second value left out is 0).
+9. **p48d and p48e, localcoord 640.** Each value in the 640 player's own units, its ls 0.5.
+   - **Before the walks, P2 in p48d:** at local x 140 (world 70), FrontEdgeDist 430 and BackEdgeDist 150 (`xmax / ls`
+     is 290); ScreenPos x 230, ScreenPos y 200 (screen units, as at 320); GameWidth 640.
+   - **The edges in p48d.** P2 walks back at 1.1 world a tick, so the walks are no longer symmetric. While P1 is held at
+     its edge, the camera moves left as far as P2 lets it (as in `p45-camera.md`). Both end the walk at an edge, at the
+     camera's x ± 145, and the camera's x comes from the run. At its edge P2's BackEdgeDist (facing left) and, after the
+     turn, its FrontEdgeDist are 0.
+   - **The edge width in p48d.** In state 1200, P2's `edge = 30, 10` is 15 and 5 in world units. It moves in by 30
+     local units (15 world) on 660, and its FrontEdgeBodyDist is 0 from 661.
+   - **p48e:** P1's player width 20 local is 10 world, so its size box reaches 18 world in front (8 + 10). With P2's 16
+     the size boxes overlap below 34 world. The pushes are as in item 7, at world sizes half of P1's. Its value 25 in
+     1600 is 12.5 world.
+10. **All runs:** stock, ours and the headless build write the same T, E, P and V lines, and the headless build equals
+    stock on them.
+
+Where a run differs from an item, the page says so and why before anything is built on it. The ticks given "about" are
+read from the walk speeds and are not claims. Items 0 and 10, and every value given here, are.

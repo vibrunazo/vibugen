@@ -1,0 +1,14 @@
+# Probe 48 (p48-edge.md): both walk back to the screen's edges, turn to face them (a held), walk into them, then Width's edge part (y).
+seed 12345
+pmtime 0
+frames 800
+400-519 p1 L
+400-519 p2 R
+515-799 p1 a
+515-799 p2 a
+520 p1 x
+520 p2 x
+525-640 p1 L
+525-640 p2 R
+660 p1 y
+660 p2 y

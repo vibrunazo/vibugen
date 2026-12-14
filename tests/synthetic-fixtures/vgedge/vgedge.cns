@@ -1,0 +1,223 @@
+; vgedge's constants and states, written for vibugen: vgpush's constants (vgcommon's, with its collision sizes) and
+; set-up state 1000, and for probe 48: state -2 writes the edge and screen triggers to fvar(10) to fvar(16) on every
+; tick; 1100 turns; 1200 sets Width's edge part, 1300 its player part, 1600 its value with one value, each for a
+; while; 1400 jumps; 1500 lies on the ground (state type L).
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+stand.friction.threshold = 3
+crouch.friction.threshold = .5
+
+; At round state 2, from state -1, once: its Statedef's anim sets the animation clock on the first tick of the
+; comparison; then standing, with control.
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1000, set up]
+type = VarSet
+trigger1 = 1
+v = 0
+value = 1
+
+[State 1000, to standing]
+type = ChangeState
+trigger1 = 1
+value = 0
+ctrl = 1
+
+; Every tick, in state -2 (before state -1 and the state's own controllers): the triggers stop C ports, each into its
+; own float variable, so the W line holds them.
+[Statedef -2]
+
+[State -2, FrontEdgeDist]
+type = VarSet
+trigger1 = 1
+fv = 10
+value = FrontEdgeDist
+
+[State -2, BackEdgeDist]
+type = VarSet
+trigger1 = 1
+fv = 11
+value = BackEdgeDist
+
+[State -2, FrontEdgeBodyDist]
+type = VarSet
+trigger1 = 1
+fv = 12
+value = FrontEdgeBodyDist
+
+[State -2, BackEdgeBodyDist]
+type = VarSet
+trigger1 = 1
+fv = 13
+value = BackEdgeBodyDist
+
+[State -2, ScreenPos x]
+type = VarSet
+trigger1 = 1
+fv = 14
+value = ScreenPos x
+
+[State -2, ScreenPos y]
+type = VarSet
+trigger1 = 1
+fv = 15
+value = ScreenPos y
+
+[State -2, GameWidth]
+type = VarSet
+trigger1 = 1
+fv = 16
+value = GameWidth
+
+; One turn, then standing with control on the same tick.
+[Statedef 1100]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+
+[State 1100, turn]
+type = Turn
+trigger1 = time = 0
+
+[State 1100, to standing]
+type = ChangeState
+trigger1 = time = 0
+value = 0
+ctrl = 1
+
+; Width's edge part, front 30 and back 10, on every tick for 60 ticks, then standing with control.
+[Statedef 1200]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+
+[State 1200, edge]
+type = Width
+trigger1 = 1
+edge = 30, 10
+
+[State 1200, to standing]
+type = ChangeState
+trigger1 = time >= 59
+value = 0
+ctrl = 1
+
+; Width's player part, front 20 and back 10 more than the size's, on every tick for 150 ticks, then standing with
+; control.
+[Statedef 1300]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+
+[State 1300, player]
+type = Width
+trigger1 = 1
+player = 20, 10
+
+[State 1300, to standing]
+type = ChangeState
+trigger1 = time >= 149
+value = 0
+ctrl = 1
+
+; A jump straight up; landing is the common states'.
+[Statedef 1400]
+type = A
+movetype = I
+physics = A
+anim = 0
+velset = 0, -6
+ctrl = 0
+
+; Lying on the ground (state type L, physics N) for 30 ticks, then standing with control.
+[Statedef 1500]
+type = L
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 1500, to standing]
+type = ChangeState
+trigger1 = time >= 29
+value = 0
+ctrl = 1
+
+; Width's value with one value, 25: front 25 and back 0, in both parts, on every tick for 60 ticks, then standing with
+; control.
+[Statedef 1600]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+
+[State 1600, value]
+type = Width
+trigger1 = 1
+value = 25
+
+[State 1600, to standing]
+type = ChangeState
+trigger1 = time >= 59
+value = 0
+ctrl = 1

@@ -1,0 +1,16 @@
+; A synthetic fixture character for the oracle (Milestone 1b step 6 stop C, probe 48: oracle/probes/p48-edge.md),
+; written for vibugen, at localcoord 640: vgedge's files, so its sizes, boxes, speeds and Width's values are in its
+; own units, half the world's. No sprites (-1,-1).
+[Info]
+name = "vgedge640"
+displayname = "vgedge640"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgedge.cmd
+cns = vgedge.cns
+st = vgedge.cns
+stcommon = common1.cns
+anim = vgedge.air

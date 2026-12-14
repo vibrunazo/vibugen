@@ -1,0 +1,17 @@
+; A synthetic fixture character for the oracle (Milestone 1b step 6 stop C, probe 48: oracle/probes/p48-edge.md),
+; written for vibugen. vgpush's sizes and collision boxes, with states that write the edge and screen triggers
+; (FrontEdgeDist, BackEdgeDist, FrontEdgeBodyDist, BackEdgeBodyDist, ScreenPos x and y, GameWidth) to float variables
+; on every tick, turn to face an edge, jump, lie down, and write Width's edge part, its player part and its value. No
+; sprites (-1,-1).
+[Info]
+name = "vgedge"
+displayname = "vgedge"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgedge.cmd
+cns = vgedge.cns
+st = vgedge.cns
+stcommon = common1.cns
+anim = vgedge.air
