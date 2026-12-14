@@ -1,0 +1,5 @@
+# Probe 44 (p44-push.md): P1 moves back at 4 a tick with ScreenBound's value left out, then its movecamera (state 1500, from c).
+seed 12345
+pmtime 0
+frames 600
+400 p1 c

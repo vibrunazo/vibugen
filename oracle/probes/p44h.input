@@ -1,0 +1,6 @@
+# Probe 44 (p44-push.md): P2 walks into P1, then P1 moves back by a PosAdd each tick (state 1300, from z) while P2 keeps walking.
+seed 12345
+pmtime 0
+frames 700
+400-599 p2 L
+450 p1 z

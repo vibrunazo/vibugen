@@ -50,6 +50,21 @@ name = "y"
 command = y
 time = 1
 
+[Command]
+name = "z"
+command = z
+time = 1
+
+[Command]
+name = "b"
+command = b
+time = 1
+
+[Command]
+name = "c"
+command = c
+time = 1
+
 [Statedef -1]
 
 ; At round state 2, into the set-up state once (it sets var(0)).
@@ -86,3 +101,23 @@ type = ChangeState
 triggerall = statetype = S && ctrl
 trigger1 = command = "y"
 value = 1200
+
+; z: state 1300 (back by PosAdd); b: state 1400 (a jump with one movecamera value); c: state 1500 (value, then
+; movecamera, left out).
+[State -1, back by PosAdd]
+type = ChangeState
+triggerall = statetype = S && ctrl
+trigger1 = command = "z"
+value = 1300
+
+[State -1, jump]
+type = ChangeState
+triggerall = statetype = S && ctrl
+trigger1 = command = "b"
+value = 1400
+
+[State -1, off the screen]
+type = ChangeState
+triggerall = statetype = S && ctrl
+trigger1 = command = "c"
+value = 1500

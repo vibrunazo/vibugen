@@ -141,3 +141,38 @@ its velocity's step. Then `Char.update` interpolates `interPos = pos - (pos - ol
 reads `interPos` (12272). The page's "the position at the start of its turn" is that position: in probe 44g, where P1
 only walks, the two are the same; a state with a PosSet or PosAdd on a tick after a push would tell them apart, and no
 probe has one yet.
+
+## Expected, p44h to p44j and the reruns, written before their runs
+
+Added at stop B (the review of stop A). vgpush gains three states and three commands (z, b, c): 1300 moves back 2 by a
+PosAdd on every tick for 150 ticks; 1400 jumps straight up (velset 0, -8) with two ScreenBounds each tick, both
+movecamera values on and then one value; 1500 moves back at 4 a tick for 120 ticks with a ScreenBound whose value is
+left out for 60 ticks, then one whose movecamera is left out. The fixture changed, so p44a to p44g are run again with
+the headless build that writes the K line (`ab26b75b9db9a354`), and their slices are stored for the runtime's tests.
+p44a to p44g's states and inputs are unchanged: **their T, E, P and V lines equal the first runs'** (the pins differ).
+
+1. **p44h, a PosAdd on the tick after a push.** P2 walks from frame 400 as in p44g; P1 enters state 1300 on tick 450.
+   P2 walks at 2.4 and P1 goes back at 2, so P2 catches it and pushes it on the ticks the Clsn2 boxes overlap (the
+   walk's frames), and the pair moves left; the camera follows once P1 leaves the tension zone, down to -100, and
+   P1 is held at the camera's x - 145.
+   Read (char.go 9803, 12431-12441, 12469, 12272): on a tick after a push, `track` reads P1's position as posUpdate
+   begins, which is after state 1300's PosAdd; on any other tick its interpolated position, which with no velocity is
+   that same position. Track runs before that tick's push. So **on every tick of state 1300 before P1 reaches the
+   screen's edge, the K line's previous left tracker plus P1's back edge width equals P1's x at the end of the tick
+   before (its W line) minus 2**, and on the ticks after a push it is not that x itself, which "the position at the
+   start of its turn" would give.
+2. **p44i, one movecamera value.** P1 jumps on tick 400 and lands about 37 ticks later (8 * 2 / 0.44). The second
+   ScreenBound turns movecamera y off on every tick of the jump (bytecode.go 10248-10250), so **the camera's y stays 0
+   on every tick** (T and K lines). Read only: if y were kept from the first ScreenBound, the camera would follow the
+   jump up (verticalfollow 0.2, boundhigh -40) and its y would go below 0 for some ticks.
+3. **p44j, value, then movecamera, left out.** P1 moves back from tick 400 at 4 a tick (x -70 - 4n after n ticks).
+   - Ticks 400 to 459, value left out (compiler_functions.go 3287-3289: value 0): the screen bound is off, so P1 is
+     never clamped and leaves the screen: x -310 on tick 459. The camera follows P1 (movecamera 1, 1) as far as P2,
+     standing at 70, lets it: -75, as in p45a.
+   - From tick 460, movecamera left out (3297-3299: both 0): the screen bound is on again, so actionRun's
+     `xScreenBound` puts P1 back at once, at the previous tick's camera x - 145 (-220 with the camera at -75), and
+     P1 is no longer tracked: the camera moves right to bring P2 inside its tension zone (camera x 70 - 110 = -40 at
+     most), and P1, still pushed left by its velocity, is held at the camera's x - 145 each tick.
+   - Tick 520, state 0: P1 stops by friction where it is held.
+4. Stock, ours and headless write the same T, E, P and V lines in all ten; the headless build equals stock on them.
+   The ticks above are read, not run.

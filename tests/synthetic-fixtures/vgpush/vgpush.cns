@@ -1,5 +1,7 @@
 ; vgpush's constants and states, written for vibugen: vgcommon's (its constants, its set-up state 1000), and two states
-; for probe 44: 1100 stands with PlayerPush 0 for 90 ticks, 1200 moves 200 pixels forward in one PosAdd.
+; for probe 44: 1100 stands with PlayerPush 0 for 90 ticks, 1200 moves 200 pixels forward in one PosAdd, 1300 moves back
+; by a PosAdd each tick, 1400 jumps with a ScreenBound of one movecamera value, 1500 moves back with ScreenBound's
+; value left out, then its movecamera.
 [Data]
 life = 1000
 power = 3000
@@ -109,5 +111,74 @@ x = 200
 [State 1200, to standing]
 type = ChangeState
 trigger1 = time >= 10
+value = 0
+ctrl = 1
+
+; Back 2 pixels by a PosAdd on every tick, for 150 ticks, then standing with control: on a tick after a push, the
+; PosAdd moves the player before posUpdate takes its position for the camera.
+[Statedef 1300]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 1300, back]
+type = PosAdd
+trigger1 = 1
+x = -2
+
+[State 1300, to standing]
+type = ChangeState
+trigger1 = time >= 150
+value = 0
+ctrl = 1
+
+; A jump straight up. Each tick, a ScreenBound with both movecamera values on, then one with a single value: the
+; second turns movecamera y off (screenBound.Run unsets y when movecamera has one value), so the camera does not
+; follow the jump. Landing is the common states'.
+[Statedef 1400]
+type = A
+movetype = I
+physics = A
+anim = 0
+velset = 0, -8
+ctrl = 0
+
+[State 1400, both]
+type = ScreenBound
+trigger1 = 1
+value = 1
+movecamera = 1, 1
+
+[State 1400, one]
+type = ScreenBound
+trigger1 = 1
+value = 1
+movecamera = 1
+
+; Back at 4 pixels a tick for 120 ticks. For 60 ticks a ScreenBound with value left out (the screen bound off, the
+; camera following on both axes), then one with movecamera left out (the screen bound on, the camera not following).
+[Statedef 1500]
+type = S
+movetype = I
+physics = N
+anim = 0
+velset = -4, 0
+ctrl = 0
+
+[State 1500, value left out]
+type = ScreenBound
+trigger1 = time < 60
+movecamera = 1, 1
+
+[State 1500, movecamera left out]
+type = ScreenBound
+trigger1 = time >= 60
+value = 1
+
+[State 1500, to standing]
+type = ChangeState
+trigger1 = time >= 120
 value = 0
 ctrl = 1

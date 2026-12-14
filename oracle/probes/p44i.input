@@ -1,0 +1,5 @@
+# Probe 44 (p44-push.md): P1 jumps with a ScreenBound of one movecamera value after one of two (state 1400, from b).
+seed 12345
+pmtime 0
+frames 600
+400 p1 b
