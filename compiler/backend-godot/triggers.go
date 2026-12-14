@@ -383,8 +383,12 @@ func (f *fn) p2Target(ent string) string {
 
 // const240p is OC_ex_const240p (bytecode.go 3035-3036): Char.constp(320, the argument's ToF), the state owner's
 // localcoord width over 320 times the value, in float32 (char.go 5418-5420); ToF gives 0 for undefined, so the result
-// is always defined. The state owner of the code written for a character is that character, so a constant argument
-// folds; every use seen takes one, and a computed argument is refused.
+// is always defined. stOgi is the gi of the owner of the entity's current state (char.go 3669-3671, 4894-4897), which
+// can be another character's: a character's own states -2 and -4 run while it is in another character's custom state
+// (char.go 11927-11951), and under a redirect it is the target's state owner. Neither is reached today: custom states
+// are 1c, and a redirected const240p is refused (CallerArgs). So the owner is the character the code was written for,
+// and a constant argument folds with its width; revisit with custom states and with CallerArgs. Every use seen takes a
+// constant; a computed argument is refused.
 func (f *fn) const240p(a val) val {
 	if a.k != kUndef && a.konst == nil {
 		panic(refusal("Const240p of a value computed at run time, not ported yet"))
