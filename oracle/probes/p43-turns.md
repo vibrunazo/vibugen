@@ -1,0 +1,98 @@
+# Probe 43: Bola's turns and commands in a world, against IKEMEN GO
+
+Milestone 1b step 5. Probe 34 checked Bola's commands through the runtime's matcher alone, because the runtime's world
+could not run Bola. This probe is the input the world will run: Bola (P1) crosses vgcmd (P2) twice by jumping over it,
+is turned by `commandUpdate` once in state 52 with no key held and once in state 20 with a direction held across the
+tick of the turn, then gives the 14 of probe 34's commands whose states the world can run. P2 presses nothing.
+
+What keeps the others out (step 5's early stop names them for the plan): every attack state has move type A, and the
+world halts on the first tick an entity is in move type A (hit detection, 1c); state 1210 also fires a projectile
+(1d); state 1700's PosSet x reads the camera's position (bytecode.go 5797), and its ScreenBound and PlayerPush are the
+camera's and the bounds' (step 6).
+
+## Set-up
+
+Probe 34's: Bola against vgcmd on vgbolagold's stage (P1 from x -70, P2 at 70, both standing; P2 stays in state 1000
+and faces left throughout). `p43-gen.py` writes the inputs and the expected facing from the numbers below:
+
+```bash
+python oracle/probes/p43-gen.py oracle/probes/p34.input oracle/probes
+oracle -cmdprobe -all -preframes 2 -facing oracle/probes/p43-facing.trace chars/bola-v1.1/PROG/bola.cmd \
+  <release>/data/common.cmd oracle/probes/p43.input > oracle/probes/p43-expected.txt
+V='VG_CHARS=tests/synthetic-fixtures/vgcmd tests/synthetic-fixtures/vgbolagold'
+A='-p1 bola-v1.1/bola.def -p2 vgcmd/vgcmd.def -p1.color 1 -p2.color 1 -s chars/vgbolagold/stage.def'
+env "$V" VG_CMDS=oracle/probes/p34-names.txt bash oracle/run.sh <release> <run> oracle/probes/p43.input <out> $A
+env "$V" VG_STCOMMON=common/vibugen-common.cns VG_ENGINE=spikes/s2/headless/headless.exe \
+  VG_CMDS=oracle/probes/p34-names.txt bash oracle/run.sh <release> <run2> oracle/probes/p43.input <out2> $A
+env "$V" VG_STCOMMON=common/vibugen-common.cns VG_ENGINE=spikes/s2/headless/headless.exe \
+  bash oracle/run.sh <release> <run3> oracle/probes/p43-push.input <out3> $A
+```
+
+`p43-expected.txt` is IKEMEN GO's own matcher (`oracle -cmdprobe`) given the facing this page expects
+(`p43-facing.trace`, which is no run): it is the expectation for the command states, made before any run.
+
+## Expected, written before the run
+
+Read in IKEMEN GO's source and in probe 34's stored run (`p34/p34.trace`), with Bola's constants (`bola.cns`: walk
+2.0 forward and 1.8 back, jump 2.5 forward and -7 up, gravity 0.25, stand friction 0.9, no friction threshold, so
+IKEMEN GO's 2.0; ground widths 30 and 30, air widths 25 and 25, height 50) and vgcmd's (ground widths 16 in front and
+15 behind, height 60). Positions are world x, as the headless build's `W` lines give them. A key on frame f acts on
+tick f (probe 34: a key on frame 2280 puts P1 in state 40 on tick 2280).
+
+**1. Crossing 1, by a jump forward.**
+- Ticks 400 to 431: walking (state 20), x = -70 + 2 (t - 399), so -6 on tick 431, the velocity 1.8 at each tick's
+  end (2.0, then the engine's stand friction, char.go 9840-9846: x velocity times 0.9, 0 under 1).
+- Tick 432: up and right, from walking with control: `actionPrepare`'s jump key (char.go 11717-11835) puts P1 in
+  state 40. Bola's own state 40 (`over.sts` 44-87) keeps it 3 ticks (anim 40, one frame of 3), the walk's velocity
+  decaying: x -4.2, -2.58, -1.122 on ticks 432 to 434. Its VelSet at AnimTime 0, with sysvar(1) = 1 since `holdfwd`
+  read 1 on its first tick, gives 2.5 and -7, and state 50, from tick 435 (probe 34: state 40 for 3 ticks, then y -7).
+- Air: on tick 435 + n, x = -1.122 + 2.5 (n + 1) and y = -7 (n + 1) + 0.125 n (n + 1). y is under -60 for n from 10
+  to 45, ticks 445 to 480.
+- **No push.** `pushDetection` (char.go 13846-13957) pushes two players only when their size boxes overlap on y
+  (overlapY not under 0, 13880-13890) and on x (overlapX not under 0, 13915-13957). The boxes (`sizeToBox`,
+  10185-10199): P2's, facing left, x 54 to 85, y -60 to 0; P1's in the air, x - 25 to x + 25, y - 50 to y. They overlap
+  on y only while y is -60 or more, and on x only while x is from 29 to 110. P1's x is 23.878 on tick 444, the last
+  tick before y goes under -60, and 116.378 on tick 481, the first after: the two never hold on one tick. P2's world
+  x stays 70 on every tick of the run.
+- Landing (actionRun's landing from physics A, char.go 12032-12036) on tick 491, at x 141.378, into state 52, which
+  runs on that tick. It slides 2.5, 2.25 and 2.025 (ticks 492 to 494, x 148.153), and state 52's VelSet stops it on
+  tick 495 (2.025 times 0.9 is under 2).
+- **The first turn: tick 506, in state 52.** State 52 lasts its animation's 15 ticks; on tick 506 its animtime is 0.
+  `commandUpdate` (char.go 13258-13266) turns a root in state 52 with control (from tick 494) only when animTime() is
+  0 or the character is IKEMEN GO's: Bola is MUGEN 2001's, so the turn waits for tick 506, P2 being behind. On the same
+  tick state 52's ChangeState into 0 acts. Bola has no anim 5 (`bola.air` has no action 5), so autoTurn's
+  changeAnim(5) (6490-6504) changes nothing; the E line of tick 506 shows facing -1, state 0, anim 0. No key is held,
+  so both buffers' direction timers are counting down, and the flip changes no command.
+
+**2. Crossing 2, back by a jump forward, left held.**
+- Tick 512: left, now forward: one tick of walking, x 146.153. Tick 513: up and left: state 40, x 144.353, 142.733,
+  141.275 on ticks 513 to 515; state 50 from tick 516, x = 141.275 - 2.5 (n + 1).
+- No push: P1's air box overlaps P2's on x only while x is from 29 to 110; x is 116.275 on tick 525, the last before y
+  goes under -60, and 23.775 on tick 562, the first after.
+- Landing on tick 572 at x -1.225; slide to -8.0 on tick 575; control on tick 575 (state 52's CtrlSet at time 3).
+- **The second turn: tick 577, in state 20, left held across it.** On tick 576 `actionPrepare`, with control and left
+  held (forward while P1 faces left), walks P1 forward (state 20, x -10.0). On tick 577 `commandUpdate` turns it (state
+  20, control, P2 behind): facing 1. updateFBFlip (6508-6531, `input.fbflipenemydistance` unset, so fbFlip is
+  facing < 0) then gives false, and InputUpdate (input.go 2801-2817) reads left as back: on tick 577 the back timer
+  starts at 1 and the forward timer at -1 (updateInputTime, input.go 696-735: a change of the held state restarts
+  the count). So `holdfwd` reads 1 on ticks 512 to 576 and `holdback` from tick 577; `actionPrepare` keeps P1 walking,
+  now backwards (walk.back, x -11.8 on tick 577, moving away from P2), until left is let go after frame 582.
+
+**3. The 14 windows, from frame 600:** QCF_z, QCF_c, QCB_c, QCB_z, FF, BB, c, z, holdfwd, holdback, holdup,
+holddown, TagShiftBack, TagShiftFwd, each with probe 34's keys, P1 facing right with P2 in front. Each moves P1 a few
+pixels at most (BB's hop back about 30, away from P2); P1's box stays left of P2's, so no push.
+
+**4. The command states** equal `p43-expected.txt` on every name, both players, every tick. Read from it: of the
+names, QCF_z, QCF_c, QCB_c, QCB_z, FF, BB, c, z, holdfwd, holdback, holdup, holddown, TagShiftBack and TagShiftFwd
+read 1, and no other; P2 reads 0 on every name and tick.
+
+**5. States P1 enters:** 191 (the round's start), 0, 20, 40, 50, 52, and from the windows 10, 11, 12, 100, 105 and
+106. None has move type A.
+
+**6. Ours against stock.** The ours arm (vibugen's common states, headless) and the stock arm write the same `T`,
+`E`, `P` and `V` lines on every tick, stock equal to the headless build.
+
+**7. The oracle-only run with overlapping boxes** (`p43-push.input`, ours arm, headless): P1 walks right from frame
+400, x = -70 + 2 (t - 399); its ground box (x - 30 to x + 30) reaches P2's (54 to 85) when x is 24, on tick 446. From
+tick 446 the push moves the players apart, so P2's world x is 70 to tick 445 and not 70 on some tick from 446. If it
+moves on another tick, the reading of the overlap tests above is wrong, and so are crossings 1 and 2's.

@@ -1,0 +1,211 @@
+# oracle -cmdprobe -all -preframes 2 -facing oracle/probes/p43-facing.trace chars/bola-v1.1/PROG/bola.cmd <release>/data/common.cmd oracle/probes/p43.input: the facing is the one p43-turns.md expects (p43-gen.py), not a run; made before the run. 119 commands (101 of the character's), 1200 frames after 2 with no key; ticks on which each variable reads 1
+p1 command "ia": never
+p1 command "ia2": never
+p1 command "ia3": never
+p1 command "ia4": never
+p1 command "ia5": never
+p1 command "ia6": never
+p1 command "ia7": never
+p1 command "ia8": never
+p1 command "ia9": never
+p1 command "ia10": never
+p1 command "ia11": never
+p1 command "ia12": never
+p1 command "ia13": never
+p1 command "ia14": never
+p1 command "ia15": never
+p1 command "ia16": never
+p1 command "ia17": never
+p1 command "ia18": never
+p1 command "ia19": never
+p1 command "ia20": never
+p1 command "ia21": never
+p1 command "ia22": never
+p1 command "ia23": never
+p1 command "ia24": never
+p1 command "ia25": never
+p1 command "ia26": never
+p1 command "ia27": never
+p1 command "ia28": never
+p1 command "ia29": never
+p1 command "ia30": never
+p1 command "ia31": never
+p1 command "ia32": never
+p1 command "ia33": never
+p1 command "ia34": never
+p1 command "ia35": never
+p1 command "ia36": never
+p1 command "ia37": never
+p1 command "ia38": never
+p1 command "ia39": never
+p1 command "ia40": never
+p1 command "ia41": never
+p1 command "ia42": never
+p1 command "ia43": never
+p1 command "ia44": never
+p1 command "ia45": never
+p1 command "ia46": never
+p1 command "ia47": never
+p1 command "ia48": never
+p1 command "ia49": never
+p1 command "ia50": never
+p1 command "kamehameha xy": never
+p1 command "kamehameha x": never
+p1 command "kamehameha y": never
+p1 command "2QCB a": never
+p1 command "2QCB b": never
+p1 command "QCB ab": never
+p1 command "QCF ab": never
+p1 command "ab": never
+p1 command "HCF_x": never
+p1 command "HCB_a": never
+p1 command "HCB_b": never
+p1 command "QCF_x": never
+p1 command "QCF_y": never
+p1 command "QCF_z": 606
+p1 command "QCF_a": never
+p1 command "QCF_b": never
+p1 command "QCF_c": 646
+p1 command "QCF_xy": never
+p1 command "QCB_a": never
+p1 command "QCB_b": never
+p1 command "QCB_c": 686
+p1 command "QCB_x": never
+p1 command "QCB_y": never
+p1 command "QCB_z": 726
+p1 command "FF_ab": never
+p1 command "FF_a": never
+p1 command "FF_b": never
+p1 command "xy": never
+p1 command "FF": 762
+p1 command "BB": 802
+p1 command "recovery": never
+p1 command "xa": never
+p1 command "yb": never
+p1 command "down_a": never
+p1 command "down_b": never
+p1 command "a": never
+p1 command "b": never
+p1 command "c": 646 686 840
+p1 command "x": never
+p1 command "y": never
+p1 command "z": 606 726 880
+p1 command "holdstart": never
+p1 command "start": never
+p1 command "holdy": never
+p1 command "holdb": never
+p1 command "holdfwd": 400-432 512-576 603 605 643 645 760 762 920-921
+p1 command "holdback": 577-582 683 685 723 725 800 802 960-961
+p1 command "holdup": 432 513 1000-1001
+p1 command "holddown": 600-601 603 640-641 643 680-681 683 720-721 723 1040-1041
+p1 command "TagShiftBack": 1080
+p1 command "TagShiftFwd": 1120
+p1 command "d": never
+p1 command "w": never
+p1 command "m": never
+p1 command "menu": never
+p2 command "ia": never
+p2 command "ia2": never
+p2 command "ia3": never
+p2 command "ia4": never
+p2 command "ia5": never
+p2 command "ia6": never
+p2 command "ia7": never
+p2 command "ia8": never
+p2 command "ia9": never
+p2 command "ia10": never
+p2 command "ia11": never
+p2 command "ia12": never
+p2 command "ia13": never
+p2 command "ia14": never
+p2 command "ia15": never
+p2 command "ia16": never
+p2 command "ia17": never
+p2 command "ia18": never
+p2 command "ia19": never
+p2 command "ia20": never
+p2 command "ia21": never
+p2 command "ia22": never
+p2 command "ia23": never
+p2 command "ia24": never
+p2 command "ia25": never
+p2 command "ia26": never
+p2 command "ia27": never
+p2 command "ia28": never
+p2 command "ia29": never
+p2 command "ia30": never
+p2 command "ia31": never
+p2 command "ia32": never
+p2 command "ia33": never
+p2 command "ia34": never
+p2 command "ia35": never
+p2 command "ia36": never
+p2 command "ia37": never
+p2 command "ia38": never
+p2 command "ia39": never
+p2 command "ia40": never
+p2 command "ia41": never
+p2 command "ia42": never
+p2 command "ia43": never
+p2 command "ia44": never
+p2 command "ia45": never
+p2 command "ia46": never
+p2 command "ia47": never
+p2 command "ia48": never
+p2 command "ia49": never
+p2 command "ia50": never
+p2 command "kamehameha xy": never
+p2 command "kamehameha x": never
+p2 command "kamehameha y": never
+p2 command "2QCB a": never
+p2 command "2QCB b": never
+p2 command "QCB ab": never
+p2 command "QCF ab": never
+p2 command "ab": never
+p2 command "HCF_x": never
+p2 command "HCB_a": never
+p2 command "HCB_b": never
+p2 command "QCF_x": never
+p2 command "QCF_y": never
+p2 command "QCF_z": never
+p2 command "QCF_a": never
+p2 command "QCF_b": never
+p2 command "QCF_c": never
+p2 command "QCF_xy": never
+p2 command "QCB_a": never
+p2 command "QCB_b": never
+p2 command "QCB_c": never
+p2 command "QCB_x": never
+p2 command "QCB_y": never
+p2 command "QCB_z": never
+p2 command "FF_ab": never
+p2 command "FF_a": never
+p2 command "FF_b": never
+p2 command "xy": never
+p2 command "FF": never
+p2 command "BB": never
+p2 command "recovery": never
+p2 command "xa": never
+p2 command "yb": never
+p2 command "down_a": never
+p2 command "down_b": never
+p2 command "a": never
+p2 command "b": never
+p2 command "c": never
+p2 command "x": never
+p2 command "y": never
+p2 command "z": never
+p2 command "holdstart": never
+p2 command "start": never
+p2 command "holdy": never
+p2 command "holdb": never
+p2 command "holdfwd": never
+p2 command "holdback": never
+p2 command "holdup": never
+p2 command "holddown": never
+p2 command "TagShiftBack": never
+p2 command "TagShiftFwd": never
+p2 command "d": never
+p2 command "w": never
+p2 command "m": never
+p2 command "menu": never

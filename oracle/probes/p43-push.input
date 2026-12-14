@@ -1,0 +1,5 @@
+# Probe 43, the oracle-only run (p43-turns.md): P1 walks right into P2, whose boxes overlap. Written by p43-gen.py.
+seed 12345
+pmtime 0
+frames 600
+400-499 p1 R

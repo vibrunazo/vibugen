@@ -1,0 +1,55 @@
+# Probe 43 (p43-turns.md): two crossings of P2 by a jump, a turn in state 52 and a turn in state 20 with
+# a direction held across it, then 14 of probe 34's commands. Written by p43-gen.py.
+seed 12345
+pmtime 0
+frames 1200
+# crossing 1: walk right 32 ticks, jump forward; no key from the jump's second tick
+400-431 p1 R
+432 p1 UR
+# the first turn, by commandUpdate in state 52 at animtime 0, on tick 506: no key held
+# crossing 2: walk left (forward) one tick, jump forward, left held through the landing and the turn
+512 p1 L
+513 p1 UL
+514-582 p1 L
+# QCF_z
+600-601 p1 D
+603 p1 DR
+605 p1 R
+606 p1 z
+# QCF_c
+640-641 p1 D
+643 p1 DR
+645 p1 R
+646 p1 c
+# QCB_c
+680-681 p1 D
+683 p1 DL
+685 p1 L
+686 p1 c
+# QCB_z
+720-721 p1 D
+723 p1 DL
+725 p1 L
+726 p1 z
+# FF
+760 p1 R
+762 p1 R
+# BB
+800 p1 L
+802 p1 L
+# c
+840 p1 c
+# z
+880 p1 z
+# holdfwd
+920-921 p1 R
+# holdback
+960-961 p1 L
+# holdup
+1000-1001 p1 U
+# holddown
+1040-1041 p1 D
+# TagShiftBack
+1080 p1 d
+# TagShiftFwd
+1120 p1 w
