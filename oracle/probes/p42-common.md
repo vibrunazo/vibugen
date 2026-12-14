@@ -152,3 +152,43 @@ The plants and the sweep are `oracle/probes/stcommon-check.py` (`reference`, the
 and p42-640), which counts the lines that differ by position against a reference run of the unaltered file and reports
 a plant that does not apply, a run that exits non-zero or one that writes no trace as invalid, never caught. Run again
 through it, every figure above holds.
+
+## Second run: noautoturn alone, written before the run
+
+The review asked for a row that sets one of state 100's two flags alone: state 100 sets both, so nothing told them
+apart, and the swaps that cross them survived. The run commit adds, verbatim, to `vgcommon.cmd`:
+
+    [Command]
+    name = "holda"
+    command = /a
+    time = 1
+
+and to its state -1, after the hop back:
+
+    ; While a is held: noautoturn alone, so that a walk past P2 does not turn until a is let go.
+    [State -1, no automatic turn while a is held]
+    type = AssertSpecial
+    trigger1 = command = "holda"
+    flag = noautoturn
+
+and to `p42.input`, with `frames 740` made `frames 860`:
+
+    760-829 p1 Ra  # forward with a held: walking past P2, noautoturn alone (state -1), no turn until after the release
+
+Expected, read in IKEMEN GO's source (the same lines as above):
+
+1. **Ticks 0 to 759 are as in the first run**, line for line (the row's trigger is false until a is held), but the pin,
+   which hashes the fixture's files. The first run's facts stay expected: the run back past P2 stops on tick 656 with
+   no turn and the turn comes on tick 658; state 10's `< 0` plant survives.
+2. **The walk.** P1 stands at world x -58.19 facing right, P2 at 70. From tick 760 P1 walks (state 20), at -58.19 +
+   2.4 (k + 1) on tick 760 + k: past P2 on tick 813. With noautoturn set by state -1 on every tick a is held, and
+   cleared only in the next tick's `actionPrepare`, after that tick's `commandUpdate`, P1 does not turn while walking.
+   On tick 830, the first without the keys, `commandUpdate` still sees the flag set on 829; `actionPrepare` brakes P1
+   into state 0 (a change of state in `actionPrepare`, minus 3, which turns no one) and clears the flag; state -1 no
+   longer sets it. On tick 831 `commandUpdate` turns P1 (state 0, control, P2 behind): anim 5, facing -1.
+3. **Ours against stock**, at 320 and 640: the same lines on every tick, stock equal to the headless build at 320.
+4. **The plants**: the row removed, P1 turns while walking, on tick 814 at 320 (the first `commandUpdate` with P2
+   behind): caught. Every plant of the first run gives what it gave there.
+5. **The runtime**, its three forms against the new ours slices at 320 and 640: 0 differ, to the new last tick, 859.
+6. **The swaps that cross nowalk and noautoturn** (generated forms and interpreter): each makes the row set nowalk, so
+   P1 turns on tick 814: caught by `TestCommonProbe`.
