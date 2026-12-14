@@ -182,6 +182,14 @@ Keep a script's own codes clear of 2, 3 and 124.
   with the same bytes as one launch per screenshot (the selftest compares
   them under Forward+ and Compatibility). The run exits 1 and names every
   screenshot that was not written.
+- Every capture launch (screenshots, sheets, video) runs with
+  `--disable-vsync`, so its frames never wait for the display: with V-Sync
+  on, a sleeping monitor can slow Godot to a few frames a second (Godot's
+  `--write-movie` does not turn V-Sync off), and captures time out. The
+  selftest checks that every kind of capture runs with V-Sync off; it does
+  not put the display to sleep. To see the slowdown itself, let the monitor
+  sleep and time a capture launched without the flag. Only captures open a
+  window: every other launch of the kit is `--headless` and has no V-Sync.
 
 **What dies with what.** The watchdog kills the whole process tree at
 `--timeout` on every platform. Beyond that:

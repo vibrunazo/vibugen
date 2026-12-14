@@ -21,7 +21,9 @@ whose summed game time reaches its --at (to take frame F, pass (F - 0.5) / 60).
 Repeating --at, each with its own --output in the same order, takes the same
 frames, with the same pixels, as one launch per screenshot would. The exit
 code is 1 when any of them was not written, and the missing ones are named.
-Captures need a display and a GPU renderer: they cannot run --headless.
+Captures need a display and a GPU renderer: they cannot run --headless. They
+run with V-Sync off, so frames never wait for the display (with it on, a
+sleeping monitor slows Godot to a few frames a second).
 
 Arguments after `--` are forwarded to the captured scene: it finds them in
 OS.get_cmdline_user_args() after the `--scene-args` marker. A project stages its
@@ -214,7 +216,10 @@ def _record(args: argparse.Namespace, project: Project, capturer: str, user_args
 def _launch(project: Project, godot_flags: list[str], user_args: list[str], capturer: str, timeout: int, args: argparse.Namespace) -> int:
     # The scene's own arguments go last: the capturer stops reading at SCENE_ARGS.
     scene_args = [SCENE_ARGS, *args.forwarded] if getattr(args, "forwarded", None) else []
-    engine_args = ["--path", ".", *godot_flags, capturer, "--", *user_args, *scene_args]
+    # V-Sync off: under --fixed-fps or --write-movie a frame must never wait for
+    # the display. With V-Sync on, a sleeping monitor slows Godot to a few frames
+    # a second (--write-movie does not turn it off) and the capture times out.
+    engine_args = ["--path", ".", "--disable-vsync", *godot_flags, capturer, "--", *user_args, *scene_args]
     verbose: bool = args.verbose
     print(f"[capture] godot {' '.join(engine_args)}", flush=True)
     result = run_godot(project, engine_args, timeout,
