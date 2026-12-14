@@ -101,6 +101,11 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		world.team_mode[side] = int(sc["tmode"][side])
 		world.num_simul[side] = int(sc["numsimul"][side])
 	world.randseed = int(sc["randseed"])
+	# step 6's stop C: the x limits and the camera's screen position and scale
+	world.xmin = _f32(int(sc["xmin"]))
+	world.xmax = _f32(int(sc["xmax"]))
+	world.camera.screen_pos = [_f32(int(sc["screenpos"][0])), _f32(int(sc["screenpos"][1]))]
+	world.camera.scale = _f32(int(sc["camscale"]))
 	var runner: Entity = null
 	for p in sc["players"]:
 		var e := Entity.new()
@@ -150,6 +155,8 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		e.constants["size.xscale"] = _f32(int(p["xscale"]))
 		e.char_data.constants = e.constants
 		e.reset_size()
+		e.edge_width = [_f32(int(p["edge_width"][0])), _f32(int(p["edge_width"][1]))]
+		e.char_data.table = {"default.legacygamedistancespec": 1.0 if p["legacy"] else 0.0}
 		world.add_player(e)
 		if int(p["slot"]) == int(sc["runner"]):
 			runner = e

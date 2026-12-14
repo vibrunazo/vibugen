@@ -339,6 +339,20 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_f(Support.f32(c.vel.y * Support.f32(c.local_scale / oc.local_scale)))
 			Op.OC_pos_x: # bytecode.go 2307-2308: x relative to the camera
 				push_f(c.pos_x_of(oc))
+			Op.OC_frontedgedist: # bytecode.go 2180-2183, 2220-2223: times the local scale over oc's, made an int32
+				push_i(c.edge_trigger(c.front_edge_dist(), oc))
+			Op.OC_backedgedist:
+				push_i(c.edge_trigger(c.back_edge_dist(), oc))
+			Op.OC_frontedgebodydist:
+				push_i(c.edge_trigger(c.front_edge_body_dist(), oc))
+			Op.OC_backedgebodydist:
+				push_i(c.edge_trigger(c.back_edge_body_dist(), oc))
+			Op.OC_screenpos_x: # bytecode.go 2337-2340: over oc's local scale
+				push_f(c.screen_pos_x_of(oc))
+			Op.OC_screenpos_y:
+				push_f(c.screen_pos_y_of(oc))
+			Op.OC_gamewidth: # bytecode.go 2234-2241
+				push_f(c.game_width())
 			Op.OC_pos_y: # bytecode.go 2309-2310: above the ground level and the platform, both 0
 				push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))
 			Op.OC_alive: # bytecode.go 2166-2167

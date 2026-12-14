@@ -62,9 +62,31 @@ type camChar struct {
 	Posfreeze, Pushed          bool
 	Acttmp                     int8
 	BindTime                   int32
-	BindPos                    string // x only: NaN or not
-	BindTo                     int    // -1: no character bound to; else the index of the other character
+	BindPos                    string     // x only: NaN or not
+	BindTo                     int        // -1: no character bound to; else the index of the other character
 	Push                       *pushProps `json:",omitempty"` // push: what pushDetection reads besides the above
+	EdgeP                      *edgeProps `json:",omitempty"` // edge: what the edge triggers and Width read
+}
+
+// edgeProps is what the edge and screen triggers and the Width controller read of a character beyond the camera's
+// fields (step 6 stop C): its state type, its localcoord's width and that of the character reading the trigger (oc,
+// whose local scale the trigger's case divides by), whether it is an IKEMEN GO character (ikemenversion 1.0), a
+// mugenversion 1.0 character and its default.legacygamedistancespec, [Size]'s ground and air widths and height, a hit
+// pause (actionRun's reset skipped), and the Width controllers it then runs, each edge, player or value with one or
+// two values.
+type edgeProps struct {
+	StateType                 string
+	Localcoord, OcLocalcoord  int32
+	Ikemen, Mugen10, Legacy   bool
+	HitPause                  bool
+	GroundFront, GroundBack   string
+	AirFront, AirBack, Height string
+	Ops                       []widthOp
+}
+
+type widthOp struct {
+	Kind string
+	V    []string
 }
 
 // pushProps is what CharList.pushDetection and the Clsn2 check read of a character beyond the camera's fields: its
@@ -72,17 +94,17 @@ type camChar struct {
 // [Size]'s scale, draw offset, weight and push factor, its localcoord's width (the Clsn scale's 320 over it), the push's
 // flag, priority and team, its team side and move type, and whether it is disabled.
 type pushProps struct {
-	Size                   [4]string
-	Clsn2                  [][4]string
-	Xscale, Yscale         string
-	DrawOffset             [2]string
-	Weight                 int32
-	Pushfactor             string
-	Localcoord             int32
-	PlayerPush, Disabled   bool
-	Priority, AffectTeam   int32
-	Teamside               int
-	MoveType               string
+	Size                 [4]string
+	Clsn2                [][4]string
+	Xscale, Yscale       string
+	DrawOffset           [2]string
+	Weight               int32
+	Pushfactor           string
+	Localcoord           int32
+	PlayerPush, Disabled bool
+	Priority, AffectTeam int32
+	Teamside             int
+	MoveType             string
 }
 
 type camCase struct {
@@ -94,7 +116,7 @@ type camCase struct {
 	Ticks []camTick `json:"ticks,omitempty"`
 	Chars []camChar `json:"chars,omitempty"` // bound, track, interp: the first is the one run; track adds a bound-to;
 	// push: every player, in run order, each with its push fields
-	Xmin  string    `json:"xmin,omitempty"`  // bound: the limits
+	Xmin  string    `json:"xmin,omitempty"` // bound: the limits
 	Xmax  string    `json:"xmax,omitempty"`
 	Bound [2]string `json:"leftright,omitempty"` // bound: the stage's leftbound and rightbound
 	Track [6]string `json:"tracking,omitempty"`  // track: the camera's tracking before the call
@@ -484,6 +506,193 @@ func randPushChars(r *rand.Rand, n int) []camChar {
 	return out
 }
 
+// randPushAimed is n players close together whose boxes mostly overlap: size boxes 16 and 15 wide and 60 high, one
+// Clsn2 box each that spans them, weights that differ, every one with the push flag and none disabled or in
+// standby. On about a third, one player stands at a y about the size box's height above the others (yNear); on about
+// a third, the first stands at xmin or xmax (atLimit), the others beside it on the screen's side.
+func randPushAimed(r *rand.Rand, n int, xmin, xmax float32) (out []camChar, yNear, atLimit bool) {
+	pick := func(fs ...float32) string { return encF(fs[r.Intn(len(fs))]) }
+	weights := []int32{100, 50, 200, 30, 150, 75}
+	base := (xmin + xmax) / 2
+	limit := r.Intn(3)
+	switch limit {
+	case 1:
+		base, atLimit = xmin, true
+	case 2:
+		base, atLimit = xmax, true
+	}
+	yNear = r.Intn(3) == 0
+	w0 := weights[r.Intn(len(weights))]
+	for i := 0; i < n; i++ {
+		c := randCamChar(r)
+		c.Standby, c.Pushed = false, false
+		x := base
+		if i > 0 {
+			d := float32(r.Intn(41)) + float32(r.Intn(8))/8 // 0 to 40.875 from the first, inwards at a limit
+			if limit == 2 || (limit == 0 && r.Intn(2) == 0) {
+				d = -d
+			}
+			x = base + d
+		}
+		c.Pos[0], c.Pos[1], c.Pos[2] = encF(x), encF(0), encF(0)
+		if yNear && i == n-1 {
+			c.Pos[1] = pick(-60, -59.5, -60.5, -59, -61, -60.25)
+		}
+		w := w0
+		if i > 0 {
+			for w == w0 {
+				w = weights[r.Intn(len(weights))]
+			}
+		}
+		lc := []int32{320, 320, 640}[r.Intn(3)]
+		p := &pushProps{Xscale: encF(1), Yscale: encF(1), Weight: w, Pushfactor: pick(1, 1, 0.5, 2), Localcoord: lc,
+			PlayerPush: true, Priority: []int32{0, 0, 0, 1, -1}[r.Intn(5)], AffectTeam: 1, Teamside: 1 + i%2,
+			MoveType: []string{"I", "I", "A", "H"}[r.Intn(4)]}
+		p.DrawOffset = [2]string{encF(0), encF(0)}
+		p.Size = [4]string{encF(16), encF(15), encF(60), encF(0)}
+		p.Clsn2 = [][4]string{{encF(-20), encF(-70), encF(25), encF(0)}}
+		c.Push = p
+		out = append(out, c)
+	}
+	return out, yNear, atLimit
+}
+
+// randEdgeChar is a character for the edge kind: anywhere near the players' limits, either facing, at localcoord 320
+// or 640, read by itself or by a character of the other localcoord, in each state type, and one to three Width
+// controllers.
+func randEdgeChar(r *rand.Rand, xmin, xmax float32) camChar {
+	pick := func(fs ...float32) string { return encF(fs[r.Intn(len(fs))]) }
+	lcs := []int32{320, 320, 640}
+	p := &edgeProps{StateType: []string{"S", "S", "C", "A", "L"}[r.Intn(5)], Localcoord: lcs[r.Intn(3)],
+		Ikemen: r.Intn(5) == 0, Mugen10: r.Intn(4) != 0, Legacy: r.Intn(3) != 0, HitPause: r.Intn(10) == 0,
+		GroundFront: pick(16, 15, 12, 0, 20.5), GroundBack: pick(15, 16, 12, 0), AirFront: pick(12, 16, 10),
+		AirBack: pick(12, 15, 8), Height: pick(60, 40)}
+	p.OcLocalcoord = p.Localcoord
+	if r.Intn(3) == 0 {
+		p.OcLocalcoord = lcs[r.Intn(3)]
+	}
+	for n := r.Intn(4); n > 0; n-- {
+		op := widthOp{Kind: []string{"edge", "player", "value"}[r.Intn(3)]}
+		op.V = []string{pick(30, 10, 0, -5, 12.5, 25)}
+		if r.Intn(3) != 0 {
+			op.V = append(op.V, pick(10, 0, 5, -3, 7.25))
+		}
+		p.Ops = append(p.Ops, op)
+	}
+	ls := 320 / float32(p.Localcoord)
+	c := camChar{Facing: pick(1, -1), Localscl: encF(ls), BindTo: -1, BindPos: encF(float32(math.NaN()))}
+	var x float32
+	switch r.Intn(3) {
+	case 0: // at or near the left limit
+		x = xmin + float32(r.Intn(41)-10) + float32(r.Intn(8))/8
+	case 1:
+		x = xmax - float32(r.Intn(41)-10) - float32(r.Intn(8))/8
+	default:
+		x = xmin + float32(r.Intn(int(xmax-xmin)+1)) + float32(r.Intn(16))/16
+	}
+	c.Pos = [3]string{encF(x / ls), pick(0, 0, -40.5, -100, 7), encF(0)}
+	c.OldPos, c.InterPos, c.Vel = c.Pos, c.Pos, [3]string{encF(0), encF(0), encF(0)}
+	if r.Intn(3) == 0 {
+		c.Edge = [2]string{pick(0, 5, 12.5, 30), pick(0, 3, 10)}
+	} else {
+		c.Edge = [2]string{encF(0), encF(0)}
+	}
+	c.EdgeP = p
+	return c
+}
+
+// makeEdgeChar is the character of an edge case, with localscl 320 over lc and its global info
+func makeEdgeChar(cc camChar, lc int32, id int32) *Char {
+	c := makeChar(cc, id)
+	p := cc.EdgeP
+	c.localcoord, c.localscl = float32(lc), 320/float32(lc)
+	c.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A, "L": ST_L}[p.StateType]
+	// [Size] as the loader reads it (char.go 4060-4075): the crouch and down boxes the stand box
+	c.size.standbox = [4]float32{-f32(p.GroundBack), -f32(p.Height), f32(p.GroundFront), 0}
+	c.size.crouchbox, c.size.downbox = c.size.standbox, c.size.standbox
+	c.size.airbox = [4]float32{-f32(p.AirBack), -f32(p.Height), f32(p.AirFront), 0}
+	if p.Ikemen {
+		c.global.ikemenver = [3]uint16{1, 0, 0}
+	}
+	c.global.mugenver = [2]uint16{1, 1}
+	if p.Mugen10 {
+		c.global.mugenver = [2]uint16{1, 0}
+	}
+	c.global.localcoord = [2]int32{lc, lc * 3 / 4}
+	c.global.constants = map[string]float32{"default.legacygamedistancespec": float32(Btoi(p.Legacy))}
+	c.hitPauseOn = p.HitPause
+	return c
+}
+
+// edgeTriggers are the seven triggers as their bytecode cases give them, read by oc: bytecode.go 2180-2183 and
+// 2220-2223 (the edge distances times c.localscl / oc.localscl, made an int32), 2234-2241 (GameWidth) and 2337-2340
+// (ScreenPos over oc's local scale)
+func edgeTriggers(c, oc *Char) string {
+	var gw float32
+	if c.stWgi().mugenver[0] == 1 && c.stWgi().mugenver[1] == 0 &&
+		c.gi().constants["default.legacygamedistancespec"] == 1 {
+		gw = c.screenWidth()
+	} else {
+		gw = c.gameWidth()
+	}
+	ints := []int32{int32(c.frontEdgeDist() * (c.localscl / oc.localscl)), int32(c.backEdgeDist() * (c.localscl / oc.localscl)),
+		int32(c.frontEdgeBodyDist() * (c.localscl / oc.localscl)), int32(c.backEdgeBodyDist() * (c.localscl / oc.localscl))}
+	var o []string
+	for _, v := range ints {
+		o = append(o, fmt.Sprint(v))
+	}
+	for _, v := range []float32{c.screenPosX() / oc.localscl, c.screenPosY() / oc.localscl, gw} {
+		o = append(o, encF(v))
+	}
+	return strings.Join(o, " ")
+}
+
+func widthState(c *Char) string {
+	return strings.Join([]string{encF(c.sizeWidth[0]), encF(c.sizeWidth[1]), encF(c.edgeWidth[0]), encF(c.edgeWidth[1])}, " ")
+}
+
+// runEdge: the triggers; the Width controllers as width.Run gives them with no redirect (bytecode.go 9548-9585:
+// redirscale exactly 1), then the widths and the triggers; actionRun's reset with Width's flags as the controllers
+// left them, then the widths; the flags cleared (actionPrepare) and the reset again, then the widths
+func runEdge(k camCase) string {
+	cc := k.Chars[0]
+	c := makeEdgeChar(cc, cc.EdgeP.Localcoord, 56)
+	oc := makeEdgeChar(cc, cc.EdgeP.OcLocalcoord, 57)
+	sys.xmin, sys.xmax = f32(k.Xmin), f32(k.Xmax)
+	sys.cam.ScreenPos = [2]float32{f32(k.Cam[0]), f32(k.Cam[1])}
+	sys.cam.Scale = f32(k.Cam[2])
+	hp := c.hitPauseOn
+	c.hitPauseOn = false
+	c.resetWidths() // the widths as the tick before left them
+	c.edgeWidth = [2]float32{f32(cc.Edge[0]), f32(cc.Edge[1])}
+	c.hitPauseOn = hp
+	out := []string{edgeTriggers(c, oc)}
+	redirscale := (320 / c.localcoord) / (320 / c.localcoord)
+	for _, op := range cc.EdgeP.Ops {
+		v1 := f32(op.V[0])
+		var v2 float32
+		if len(op.V) > 1 {
+			v2 = f32(op.V[1])
+		}
+		switch op.Kind {
+		case "player":
+			c.setWidth(v1*redirscale, v2*redirscale)
+		case "edge":
+			c.setWidthEdge(v1*redirscale, v2*redirscale)
+		case "value":
+			c.setWidth(v1*redirscale, v2*redirscale)
+			c.setWidthEdge(v1*redirscale, v2*redirscale)
+		}
+	}
+	out = append(out, widthState(c), edgeTriggers(c, oc))
+	c.resetWidths()
+	out = append(out, widthState(c))
+	c.csfFlags &^= CSF_width | CSF_widthedge
+	c.resetWidths()
+	out = append(out, widthState(c))
+	return strings.Join(out, " | ")
+}
+
 // zooms is a stage the runtime stops on: one that zooms, until a probe runs one (core/camera.gd, take_stage).
 func zooms(s camStage) bool {
 	return f32(s.Zoomin) != 1 || f32(s.Zoomout) != 1 || s.AutoZoom || f32(s.Startzoom) != 1 || f32(s.Ztopscale) != 1
@@ -549,6 +758,8 @@ func runCamCase(k camCase) (out string) {
 		c := makeChar(k.Chars[0], 0)
 		c.interpolate()
 		return charState(c)
+	case "edge":
+		return runEdge(k)
 	case "push":
 		if k.Stage.View != 0 {
 			return "stop"
@@ -650,6 +861,58 @@ func genCam(dir string) {
 		n++
 	}
 	fmt.Printf("push: %d of 4000 cases push\n", pushed)
+	// Then 4,000 aimed where the stop B review's plants were caught by 15 to 24 cases only (step 6 stop C): weights
+	// that differ, a y gap about the size box's height, a player at its screen limit, three or four players
+	var tally [5]int // pushing cases: all, unequal weights, y near the height, at a limit, three or more
+	for i := 0; i < 4000; i++ {
+		x := float32(r.Intn(400) - 200)
+		chars, yNear, atLimit := randPushAimed(r, 2+r.Intn(3), x-145, x+145)
+		k := camCase{Kind: "push", Stage: randStage(r), Chars: chars}
+		k.Stage.View, k.Stage.AutoZoom, k.Stage.ZoomActive = 0, false, false // a stage the push runs on
+		one := encF(1)
+		k.Stage.Ztopscale, k.Stage.Startzoom, k.Stage.Zoomin, k.Stage.Zoomout = one, one, one, one
+		k.Xmin, k.Xmax = encF(x-145), encF(x+145)
+		k.Bound = [2]string{encF(-1000), encF(1000)}
+		res := emit(k)
+		n++
+		if res == "stop" || !(strings.Contains(res, " 1 |") || strings.HasSuffix(res, " 1")) {
+			continue
+		}
+		tally[0]++
+		parts := strings.Split(res, " | ")
+		if chars[0].Push.Weight != chars[1].Push.Weight {
+			tally[1]++
+		}
+		if yNear && strings.HasSuffix(parts[len(parts)-1], " 1") { // the raised player pushed
+			tally[2]++
+		}
+		if atLimit && strings.HasSuffix(parts[0], " 1") { // the player at the limit pushed
+			tally[3]++
+		}
+		if len(chars) >= 3 {
+			tally[4]++
+		}
+	}
+	// The edge and screen triggers and Width (step 6 stop C): 4,000, the limits and the camera's screen position from
+	// a camera somewhere, its scale 1 on most and a few units from it on some (the zoomout branch with no zoom)
+	for i := 0; i < 4000; i++ {
+		x := float32(r.Intn(400) - 200)
+		scale := []float32{1, 1, 1, 0.99999988, 0.99999982, 1.25}[r.Intn(6)]
+		k := camCase{Kind: "edge", Stage: randStage(r)}
+		k.Stage.View, k.Stage.AutoZoom, k.Stage.ZoomActive = 0, false, false
+		one := encF(1)
+		k.Stage.Ztopscale, k.Stage.Startzoom, k.Stage.Zoomin, k.Stage.Zoomout = one, one, one, one
+		xmin, xmax := x-145, x+145
+		k.Xmin, k.Xmax = encF(xmin), encF(xmax)
+		k.Cam = [7]string{encF(x - 160/scale), encF(float32(r.Intn(60)-30) - 200), encF(scale), encF(0), encF(0), "0",
+			encF(0)}
+		k.Chars = []camChar{randEdgeChar(r, xmin, xmax)}
+		emit(k)
+		n++
+	}
+	fmt.Printf("push, aimed: %d of 4000 cases push; of those, %d with the first two weights unequal, %d with a y gap "+
+		"about the height (that player pushed), %d with the player at its limit pushed, %d with three or four players\n",
+		tally[0], tally[1], tally[2], tally[3], tally[4])
 	check(cw.Flush())
 	check(ew.Flush())
 	cases.Close()

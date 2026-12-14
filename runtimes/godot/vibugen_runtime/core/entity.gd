@@ -91,7 +91,11 @@ var screen_bound := true
 var stage_bound := true
 var move_camera_x := true
 var move_camera_y := true
-var edge_width := [0.0, 0.0] # edgeWidth: front, back, set by Width's edge (not ported: refused), else 0 each tick
+var edge_width := [0.0, 0.0] # edgeWidth: front, back, set by Width's edge, else 0 each tick
+# CSF_width and CSF_widthedge: Width set the size's width or the edge's this tick (setWidth, setWidthEdge), so
+# actionRun's reset leaves it; cleared in actionPrepare outside a hitpause
+var width_set := false
+var width_edge_set := false
 var pushed := false # pushed this tick or the last: the camera then tracks the position from before (update)
 var player_push := false # CSF_playerpush: set each tick by actionPrepare, cleared by PlayerPush value 0
 var push_priority := 0 # pushPriority and pushAffectTeam: reset each tick by actionPrepare, set by PlayerPush
@@ -298,12 +302,13 @@ func add_z(z: float) -> void:
 
 
 # Char.baseWidthFront, baseWidthBack, baseHeightTop, baseHeightBottom (char.go): the box of the state type, as IKEMEN
-# GO loads it from [Size] (char.go 4060-4074): standing and crouching (-ground.back, -height, ground.front, 0), in
-# the air (-air.back, -height, air.front, 0). Lying down (its downbox) needs state type L, which no state reaches yet
+# GO loads it from [Size] (char.go 4060-4074): standing, crouching and lying down (-ground.back, -height,
+# ground.front, 0: the crouch and down boxes default to the stand box, and the keys that would set them apart are
+# IKEMEN GO's own), in the air (-air.back, -height, air.front, 0)
 func _size_box() -> Array:
 	var k := char_data.constants
 	match state_type:
-		"S", "C":
+		"S", "C", "L":
 			return [-k["size.ground.back"], -k["size.height"], k["size.ground.front"], 0.0]
 		"A":
 			return [-k["size.air.back"], -k["size.height"], k["size.air.front"], 0.0]
@@ -311,16 +316,32 @@ func _size_box() -> Array:
 	return [0.0, 0.0, 0.0, 0.0]
 
 
-# actionRun's reset of the widths and heights (char.go 11996-12010), unless in hitpause; Width and Height are not
-# ported (their flags are never set)
+# actionRun's reset of the widths and heights (char.go 11996-12010), unless in hitpause: the size's width unless Width
+# set it this tick, the edge's unless Width set it; Height is not ported (its flag is never set)
 func reset_size() -> void:
 	if hit_pause():
 		return
 	var ratio := Support.f32(Support.f32(320.0 / float(char_data.localcoord.x)) / local_scale)
 	var b := _size_box()
-	size_width = [Support.f32(b[2] * ratio), Support.f32(-b[0] * ratio)]
+	if not width_set:
+		size_width = [Support.f32(b[2] * ratio), Support.f32(-b[0] * ratio)]
+	if not width_edge_set:
+		edge_width = [0.0, 0.0]
 	size_height = [Support.f32(-b[1] * ratio), Support.f32(b[3] * ratio)]
-	edge_width = [0.0, 0.0] # char.go 12004-12006: no Width edge (Width is refused)
+
+
+# Char.setWidth (char.go 7786-7795): the size's width, the state type's box plus front and back, and CSF_width
+func set_width(fw: float, bw: float) -> void:
+	var ratio := Support.f32(Support.f32(320.0 / float(char_data.localcoord.x)) / local_scale)
+	var b := _size_box()
+	size_width = [Support.f32(Support.f32(b[2] * ratio) + fw), Support.f32(Support.f32(-b[0] * ratio) + bw)]
+	width_set = true
+
+
+# Char.setWidthEdge (char.go 7815-7819): the edge's width, and CSF_widthedge
+func set_width_edge(fe: float, be: float) -> void:
+	edge_width = [fe, be]
+	width_edge_set = true
 
 
 # Char.sizeToBox (char.go 10185-10199), which getClsn(3) gives as getAnySizeBox with no ClsnOverride (not ported)
@@ -426,6 +447,73 @@ func body_dist_x(opp, oc) -> float:
 	else:
 		ow = Support.f32(Support.f32(obox[0] * opp.facing) * Support.f32(opp.local_scale / oc.local_scale))
 	return Support.f32(Support.f32(dist - cw) + ow)
+
+
+# The working state's character (Char.stWgi, char.go 3679-3685): the state owner's in a state of its own number, the
+# entity's own in a negative state
+func st_wgi() -> CharData:
+	return state_owner if minus == 0 else char_data
+
+
+# Char.frontEdgeDist and backEdgeDist (char.go 5451-5456, 5313-5318): to xmax ahead when facing right, else to xmin, in
+# the entity's own units
+func front_edge_dist() -> float:
+	if facing > 0:
+		return Support.f32(Support.f32(world.xmax / local_scale) - pos.x)
+	return Support.f32(pos.x - Support.f32(world.xmin / local_scale))
+
+
+func back_edge_dist() -> float:
+	if facing < 0:
+		return Support.f32(Support.f32(world.xmax / local_scale) - pos.x)
+	return Support.f32(pos.x - Support.f32(world.xmin / local_scale))
+
+
+# The body distances' offset (char.go 5299-5311, 5438-5449): for a MUGEN character (the working state's), 0.5 in
+# state type A and 1 in L, over the local scale; else 0
+func _edge_body_offset() -> float:
+	if st_wgi().mugen_character():
+		if state_type == "A":
+			return Support.f32(0.5 / local_scale)
+		if state_type == "L":
+			return Support.f32(1.0 / local_scale)
+	return 0.0
+
+
+# Char.frontEdgeBodyDist and backEdgeBodyDist: the distance less the edge's width and the offset
+func front_edge_body_dist() -> float:
+	return Support.f32(Support.f32(front_edge_dist() - edge_width[0]) - _edge_body_offset())
+
+
+func back_edge_body_dist() -> float:
+	return Support.f32(Support.f32(back_edge_dist() - edge_width[1]) - _edge_body_offset())
+
+
+# The four triggers' bytecode cases (bytecode.go 2180-2183, 2220-2223): the distance times the local scale over oc's,
+# made an int32
+func edge_trigger(dist: float, oc) -> int:
+	return Support.i32_of(Support.f32(dist * Support.f32(local_scale / oc.local_scale)))
+
+
+# Char.screenPosX and screenPosY (char.go 6119-6127) over oc's local scale (bytecode.go 2337-2340): from the camera's
+# screen position, which its zoom does not change in IKEMEN GO either
+func screen_pos_x_of(oc) -> float:
+	return Support.f32(Support.f32(Support.f32(pos.x * local_scale) - world.camera.screen_pos[0]) / oc.local_scale)
+
+
+func screen_pos_y_of(oc) -> float:
+	return Support.f32(Support.f32(Support.f32(pos.y * local_scale) - world.camera.screen_pos[1]) / oc.local_scale)
+
+
+# OC_gamewidth (bytecode.go 2234-2241): Char.gameWidth (char.go 5462-5464), the state owner's localcoord width over
+# the camera's scale; the screen width alone for a MUGEN 1.0 character (the working state's) whose
+# default.legacygamedistancespec is 1
+func game_width() -> float:
+	var w := float(state_owner.localcoord.x)
+	var v = st_wgi().mugen_version
+	if v[0] == 1 and v[1] == 0 and float(char_data.table.get("default.legacygamedistancespec", 0.0)) == 1.0:
+		return w
+	return Support.f32(w / world.camera.scale)
 
 
 # Char.p2BodyDistX (char.go 9125-9135), for a P2 that exists: truncated when mugenversion is not 1

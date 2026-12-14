@@ -338,10 +338,14 @@ type xPlayer struct {
 	Size      [5]uint32 `json:"size"`
 	XScale    uint32    `json:"xscale"`
 	// step 5: the contact fields MoveContact, MoveGuarded and MoveHit read
-	MCType int32 `json:"mctype"`
-	MCTime int32 `json:"mctime"`
+	MCType  int32  `json:"mctype"`
+	MCTime  int32  `json:"mctime"`
 	Name    string `json:"name"`    // the .def's name, which P2Name compares
 	NameLow string `json:"namelow"` // lowercased by Go's strings.ToLower, as IKEMEN GO's loader does
+	// step 6's stop C: Width's edge (edgeWidth, bits) and default.legacygamedistancespec, which the edge triggers and
+	// GameWidth read
+	EdgeWidth [2]uint32 `json:"edge_width"`
+	Legacy    bool      `json:"legacy"`
 }
 
 type xScenario struct {
@@ -352,6 +356,12 @@ type xScenario struct {
 	GameTime   int32     `json:"gametime"` // sys.matchTime, the prematch time 0
 	Runner     int       `json:"runner"`
 	Players    []xPlayer `json:"players"`
+	// step 6's stop C: the players' x limits and the camera's screen position and scale (bits), which the edge
+	// triggers, ScreenPos and GameWidth read
+	XMin      uint32    `json:"xmin"`
+	XMax      uint32    `json:"xmax"`
+	ScreenPos [2]uint32 `json:"screenpos"`
+	CamScale  uint32    `json:"camscale"`
 }
 
 var (
@@ -408,6 +418,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 	// the generator's state and the players' names from a fifth stream: an edge state or a random one (any int32: the
 	// generator's arithmetic is checked for negative states too), and the names Bola's P2Name rows ask about
 	r5 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x6e))
+	r6 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x7f)) // stop C's fields, drawn apart so the others stay as they were
 	pickI := func() int32 {
 		if r.Intn(2) == 0 {
 			return edgeInts[r.Intn(len(edgeInts))]
@@ -481,6 +492,9 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 			p.MCType, p.MCTime = int32(r4.Intn(3)), pickI4()
 			p.Name = []string{"Bola", "pokebola", "vgcmd", "", "ÉCLAIR", "İl"}[r5.Intn(6)]
 			p.NameLow = strings.ToLower(p.Name)
+			p.EdgeWidth = [2]uint32{math.Float32bits([]float32{0, 0, 30, 12.5, -5}[r6.Intn(5)]),
+				math.Float32bits([]float32{0, 0, 10, 3, -2.5}[r6.Intn(5)])}
+			p.Legacy = r6.Intn(2) == 0
 			if slot%2 != s.Runner%2 && i%4 == 3 { // an enemy at another scale than the runner's
 				p.LocalCoord = 640
 				if width == 640 {
@@ -511,6 +525,11 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 			}
 			s.Players = append(s.Players, p)
 		}
+		cam := float32(r6.Intn(400) - 200)
+		scale := []float32{1, 1, 0.99999988, 1.25}[r6.Intn(4)]
+		s.XMin, s.XMax = math.Float32bits(cam-145), math.Float32bits(cam+145)
+		s.ScreenPos = [2]uint32{math.Float32bits(cam - 160/scale), math.Float32bits(float32(r6.Intn(60)-30) - 200)}
+		s.CamScale = math.Float32bits(scale)
 		out = append(out, s)
 	}
 	return out

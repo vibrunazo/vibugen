@@ -182,6 +182,8 @@ func _run(w: World, k: Dictionary) -> String:
 			var e := _entity(w, k["chars"][0], 0)
 			e.interpolate()
 			return _char_state(e)
+		"edge":
+			return _run_edge(w, k)
 		"push":
 			if cam.view != 0:
 				return "stop"
@@ -240,3 +242,72 @@ static func _push_entity(w: World, j: Dictionary, id: int) -> Entity:
 	e.team_side = int(p["Teamside"])
 	e.move_type = String(p["MoveType"])
 	return e
+
+
+# A character for the edge kind, at localcoord lc: the camera's fields, its [Size] widths and height, its state type,
+# its versions and default.legacygamedistancespec, running its own states (minus -2: its own information)
+static func _edge_entity(w: World, j: Dictionary, lc: int, id: int) -> Entity:
+	var e := _entity(w, j, id)
+	var p: Dictionary = j["EdgeP"]
+	e.local_scale = S.f32(320.0 / float(lc))
+	var d := CharData.new("edge", {}, {"size.ground.front": _f(p["GroundFront"]), "size.ground.back": _f(p["GroundBack"]),
+		"size.height": _f(p["Height"]), "size.air.front": _f(p["AirFront"]), "size.air.back": _f(p["AirBack"])},
+		Vector2i(lc, lc * 3 / 4))
+	d.table = {"default.legacygamedistancespec": 1.0 if p["Legacy"] else 0.0}
+	d.ikemen_version = [1, 0, 0] if p["Ikemen"] else [0, 0, 0]
+	d.mugen_version = [1, 0] if p["Mugen10"] else [1, 1]
+	e.char_data = d
+	e.state_owner = d
+	e.minus = -2
+	e.state_type = String(p["StateType"])
+	return e
+
+
+static func _edge_triggers(e: Entity, oc: Entity) -> String:
+	var out := PackedStringArray()
+	for v in [e.edge_trigger(e.front_edge_dist(), oc), e.edge_trigger(e.back_edge_dist(), oc),
+			e.edge_trigger(e.front_edge_body_dist(), oc), e.edge_trigger(e.back_edge_body_dist(), oc)]:
+		out.append(str(v))
+	for f in [e.screen_pos_x_of(oc), e.screen_pos_y_of(oc), e.game_width()]:
+		out.append(_h(f))
+	return " ".join(out)
+
+
+static func _widths(e: Entity) -> String:
+	return " ".join(PackedStringArray([_h(e.size_width[0]), _h(e.size_width[1]), _h(e.edge_width[0]),
+		_h(e.edge_width[1])]))
+
+
+# The edge kind, as oracle/camera_cases.go's runEdge: the triggers; the Width controllers (set_width, set_width_edge,
+# as controllers.gd's _width calls them with no redirect); the reset with their flags, then without
+static func _run_edge(w: World, k: Dictionary) -> String:
+	var j: Dictionary = k["chars"][0]
+	var p: Dictionary = j["EdgeP"]
+	var e := _edge_entity(w, j, int(p["Localcoord"]), 56)
+	var oc := _edge_entity(w, j, int(p["OcLocalcoord"]), 57)
+	w.xmin = _f(k["xmin"])
+	w.xmax = _f(k["xmax"])
+	w.camera.screen_pos = [_f(k["cam"][0]), _f(k["cam"][1])]
+	w.camera.scale = _f(k["cam"][2])
+	e.reset_size() # the widths as the tick before left them
+	e.edge_width = [_f(j["Edge"][0]), _f(j["Edge"][1])]
+	if p["HitPause"]:
+		e.hit_pause_time = 1
+	var out := PackedStringArray([_edge_triggers(e, oc)])
+	var ops: Array = p["Ops"] if p["Ops"] != null else []
+	for op in ops:
+		var v1 := _f(op["V"][0])
+		var v2 := _f(op["V"][1]) if op["V"].size() > 1 else 0.0
+		if op["Kind"] != "edge":
+			e.set_width(v1, v2)
+		if op["Kind"] != "player":
+			e.set_width_edge(v1, v2)
+	out.append(_widths(e))
+	out.append(_edge_triggers(e, oc))
+	e.reset_size()
+	out.append(_widths(e))
+	e.width_set = false
+	e.width_edge_set = false
+	e.reset_size()
+	out.append(_widths(e))
+	return " | ".join(out)

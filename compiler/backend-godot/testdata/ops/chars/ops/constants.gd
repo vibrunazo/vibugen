@@ -295,7 +295,7 @@ static var TABLE := {
 	"default.attack.lifetopowermul": FLOAT_0_7,
 	"default.gethit.lifetopowermul": FLOAT_0_6,
 	"default.legacyfallyvelyaccel": 0.0,
-	"default.legacygamedistancespec": 0.0,
+	"default.legacygamedistancespec": 1.0,
 	"default.lifetodizzypointsmul": FLOAT_1_8,
 	"default.lifetoguardpointsmul": 1.5,
 	"default.lifetoredlifemul": 0.75,

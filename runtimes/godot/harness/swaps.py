@@ -463,6 +463,36 @@ def swaps():
     add('all three', WORLD, 's6b: the push of the same side', ('		if c.team_side == getter.team_side:', '		if c.team_side != getter.team_side:'))
     add('all three', ENTITY, 's6b: the Clsn scale without the localcoord', ('	return [Support.f32(char_data.constants["size.xscale"] * anim_local),', '	return [Support.f32(char_data.constants["size.xscale"]),'))
     add('all three', ENTITY, 's6b: the frame read from the clock after the turn', ('	if minus < 2 and anim != null:', '	if minus < 4 and anim != null:'))
+    # step 6's stop C (labelled "s6c:"): the edge and screen triggers, GameWidth, Width, VarRandom's default range
+    add('all three', ENTITY, 's6c: FrontEdgeDist not mirrored by facing', ('func front_edge_dist() -> float:\n\tif facing > 0:', 'func front_edge_dist() -> float:\n\tif facing > -2:'))
+    add('all three', ENTITY, 's6c: BackEdgeDist not mirrored by facing', ('func back_edge_dist() -> float:\n\tif facing < 0:', 'func back_edge_dist() -> float:\n\tif facing < -2:'))
+    add('all three', ENTITY, 's6c: FrontEdgeDist facing right from xmin', ('\tif facing > 0:\n\t\treturn Support.f32(Support.f32(world.xmax / local_scale) - pos.x)', '\tif facing > 0:\n\t\treturn Support.f32(Support.f32(world.xmin / local_scale) - pos.x)'))
+    add('all three', ENTITY, 's6c: the body offset of state type A given to L', ('\t\tif state_type == "A":\n\t\t\treturn Support.f32(0.5 / local_scale)', '\t\tif state_type == "L":\n\t\t\treturn Support.f32(0.5 / local_scale)'))
+    add('all three', ENTITY, 's6c: the body offset for an IKEMEN GO character only', ('\tif st_wgi().mugen_character():', '\tif not st_wgi().mugen_character():'))
+    add('all three', ENTITY, 's6c: FrontEdgeBodyDist less the edge\'s back', ('front_edge_dist() - edge_width[0])', 'front_edge_dist() - edge_width[1])'))
+    add('all three', ENTITY, 's6c: the edge triggers rounded, not truncated', ('\treturn Support.i32_of(Support.f32(dist * Support.f32(local_scale / oc.local_scale)))', '\treturn Support.i32_of(roundf(Support.f32(dist * Support.f32(local_scale / oc.local_scale))))'))
+    add('all three', ENTITY, 's6c: the edge triggers not scaled to oc', ('\treturn Support.i32_of(Support.f32(dist * Support.f32(local_scale / oc.local_scale)))', '\treturn Support.i32_of(dist)'))
+    add('all three', ENTITY, 's6c: ScreenPos x not over oc\'s local scale', ('Support.f32(Support.f32(Support.f32(pos.x * local_scale) - world.camera.screen_pos[0]) / oc.local_scale)', 'Support.f32(Support.f32(pos.x * local_scale) - world.camera.screen_pos[0])'))
+    add('all three', ENTITY, 's6c: ScreenPos y from the screen\'s x', ('- world.camera.screen_pos[1])', '- world.camera.screen_pos[0])'))
+    add('all three', ENTITY, 's6c: GameWidth\'s legacy branch inverted', ('float(char_data.table.get("default.legacygamedistancespec", 0.0)) == 1.0:', 'float(char_data.table.get("default.legacygamedistancespec", 0.0)) != 1.0:'))
+    add('all three', ENTITY, 's6c: GameWidth not over the camera\'s scale', ('\treturn Support.f32(w / world.camera.scale)', '\treturn w'))
+    add('all three', ENTITY, 's6c: Width\'s player part without the localcoord ratio', ('size_width = [Support.f32(Support.f32(b[2] * ratio) + fw), Support.f32(Support.f32(-b[0] * ratio) + bw)]', 'size_width = [Support.f32(b[2] + fw), Support.f32(-b[0] + bw)]'))
+    add('all three', ENTITY, 's6c: Width\'s player part, front and back swapped', ('size_width = [Support.f32(Support.f32(b[2] * ratio) + fw), Support.f32(Support.f32(-b[0] * ratio) + bw)]', 'size_width = [Support.f32(Support.f32(b[2] * ratio) + bw), Support.f32(Support.f32(-b[0] * ratio) + fw)]'))
+    add('all three', ENTITY, 's6c: Width\'s player part leaves its flag clear', ('\twidth_set = true', '\tpass'))
+    add('all three', ENTITY, 's6c: Width\'s edge part leaves its flag clear', ('\twidth_edge_set = true', '\tpass'))
+    add('all three', ENTITY, 's6c: the reset ignores the size\'s flag', ('\tif not width_set:\n', '\tif true:\n'))
+    add('all three', ENTITY, 's6c: the reset ignores the edge\'s flag', ('\tif not width_edge_set:\n', '\tif true:\n'))
+    add('all three', ENTITY, 's6c: lying down with the air box', ('\t\t"S", "C", "L":', '\t\t"S", "C":'), ('\t\t"A":\n\t\t\treturn [-k["size.air.back"]', '\t\t"A", "L":\n\t\t\treturn [-k["size.air.back"]'))
+    add('all three', ENTITY, 's6c: VarRandom\'s default range 0 to 999', ('\tvr_hi = 1000\n', '\tvr_hi = 999\n'))
+    add('all three', RUNNER, 's6c: Width\'s flags not cleared each tick', ('\t\te.width_set = false\n\t\te.width_edge_set = false\n', ''))
+    add('interpreter', CTRL, 's6c: Width\'s value without the edge, in the interpreter', ('\t\tif p[0] != Op.width_player:\n\t\t\tcrun.set_width_edge(v1, v2)', '\t\tif p[0] == Op.width_edge:\n\t\t\tcrun.set_width_edge(v1, v2)'))
+    add('interpreter', CTRL, 's6c: Width\'s second value as the first when left out, in the interpreter', ('\t\tvar v2 := 0.0\n', '\t\tvar v2 := v1\n'))
+    add(PF, GODOT_GO, 's6c: Width\'s value without the edge', ('"value": {"set_width", "set_width_edge"}}', '"value": {"set_width"}}'))
+    add(PF, GODOT_GO, 's6c: Width\'s second value as the first when left out', ('second := "0.0"', 'second := codes[0]'))
+    add(PF, GODOT_GO, 's6c: Width\'s edge part into the player\'s', ('setter := map[string][]string{"edge": {"set_width_edge"}', 'setter := map[string][]string{"edge": {"set_width"}'))
+    add(PF, TRIGGERS, 's6c: ScreenPos x read as y', ('return e + ".screen_pos_x_of(" + oc + ")"', 'return e + ".screen_pos_y_of(" + oc + ")"'))
+    add(PF, TRIGGERS, 's6c: FrontEdgeBodyDist read as FrontEdgeDist', ('return e + ".edge_trigger(" + e + ".front_edge_body_dist(), "', 'return e + ".edge_trigger(" + e + ".front_edge_dist(), "'))
+    add('interpreter', EXP, 's6c: OC_backedgedist read as front, in the interpreter', ('\t\t\t\tpush_i(c.edge_trigger(c.back_edge_dist(), oc))', '\t\t\t\tpush_i(c.edge_trigger(c.front_edge_dist(), oc))'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -584,7 +614,8 @@ def main():
 
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestPushProbe)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$'),
+              ('probe', '^(TestPushProbe|TestVarRandomProbe|TestEdgeProbe)$'),  # apart: with them, trace passes the time limit
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]

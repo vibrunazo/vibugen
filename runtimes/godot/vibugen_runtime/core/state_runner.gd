@@ -91,12 +91,14 @@ static func action_prepare(e: Entity) -> void:
 			change_state(e, 0)
 	if e.state_type != "A":
 		e.air_jump_count = 0
-	# the special flags' reset (char.go 11787-11793), unless in hitpause: of those ported, PosFreeze's and the bounds'
-	# and the camera's and the push's, which are set again: the stage bound, and for a player alive, or not in state
+	# the special flags' reset (char.go 11787-11793), unless in hitpause: of those ported, PosFreeze's, Width's two, and
+	# the bounds' and the camera's and the push's, which are set again: the stage bound, and for a player alive, or not in state
 	# 5150, or with no partner, the screen bound and the camera's tracking in x and y; for a player alive or with no
 	# partner in round states 1 to 3, the push (char.go 11794-11796); and the push's priority and team
 	if not e.hit_pause():
 		e.pos_freeze = false
+		e.width_set = false
+		e.width_edge_set = false
 		e.stage_bound = true
 		e.screen_bound = false
 		e.move_camera_x = false

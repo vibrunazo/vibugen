@@ -43,6 +43,9 @@ var trigs = map[string]trig{
 	// OC_pos_x (bytecode.go 2307-2308): x relative to the camera, in oc's units; trigger() writes it with oc
 	// (Entity.pos_x_of), so read is not used
 	"Pos x": {k: kFloat, read: nil},
+	// OC_gamewidth (bytecode.go 2234-2241): Entity.game_width, the state owner's screen width over the camera's scale,
+	// or the screen width alone (default.legacygamedistancespec)
+	"GameWidth": {k: kFloat, read: func(e string) string { return e + ".game_width()" }},
 	// OC_vel_y (bytecode.go 2367-2368)
 	"Vel y": {k: kFloat, read: func(e string) string { return e + ".vel.y" }, scaled: true},
 	// OC_alive (bytecode.go 2166-2167): Char.alive, not KO
@@ -92,6 +95,22 @@ var flagTrigs = map[string]struct {
 // takes the P2 found and oc.
 var p2Trigs = map[string]string{"P2Dist x": "rd_dist_x", "P2Dist y": "rd_dist_y", "P2BodyDist x": "p2_body_dist_x",
 	"P2BodyDist y": "p2_body_dist_y"}
+
+// ocTrigs are triggers whose bytecode case reads oc as well as the entity: the four edge distances, each its Char
+// method's value times c.localscl / oc.localscl made an int32 (bytecode.go 2180-2183, 2220-2223:
+// Entity.edge_trigger), and ScreenPos x and y, over oc's local scale (2337-2340). Each gives the method that is
+// called with oc, the entity's own reading inside it where there is one.
+var ocTrigs = map[string]struct {
+	k    kind
+	read func(e, oc string) string
+}{
+	"FrontEdgeDist":     {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".front_edge_dist(), " + oc + ")" }},
+	"BackEdgeDist":      {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".back_edge_dist(), " + oc + ")" }},
+	"FrontEdgeBodyDist": {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".front_edge_body_dist(), " + oc + ")" }},
+	"BackEdgeBodyDist":  {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".back_edge_body_dist(), " + oc + ")" }},
+	"ScreenPos x":       {kFloat, func(e, oc string) string { return e + ".screen_pos_x_of(" + oc + ")" }},
+	"ScreenPos y":       {kFloat, func(e, oc string) string { return e + ".screen_pos_y_of(" + oc + ")" }},
+}
 
 // movementConsts are the movement constants a character reaches (the common states'), each IKEMEN GO's
 // gi().movement field times (320 / c.localcoord) / oc.localscl (bytecode.go 2687-2690), as the velocity ones are.
@@ -204,6 +223,9 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 	if _, ok := p2Trigs[trigKey(n)]; ok && len(n.Kids) == 0 {
 		return ""
 	}
+	if _, ok := ocTrigs[trigKey(n)]; ok && len(n.Kids) == 0 {
+		return ""
+	}
 	if _, ok := trigs[trigKey(n)]; !ok || len(n.Kids) != 0 {
 		return "the trigger " + trigKey(n) + ", not ported yet"
 	}
@@ -273,6 +295,10 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		f.split(local+" != null", func() {
 			k(f.store(true, fmt.Sprintf("%s.%s(%s, %s)", cx.ent, m, local, cx.oc)))
 		}, func() { k(undef()) })
+		return
+	}
+	if m, ok := ocTrigs[trigKey(n)]; ok { // read with oc: the edge distances made int32, the screen position
+		k(f.store(m.k == kFloat, m.read(cx.ent, cx.oc)))
 		return
 	}
 	if trigKey(n) == "Pos x" {

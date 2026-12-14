@@ -511,7 +511,8 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
 	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true},
 	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
-	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true}}
+	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true},
+	"Width": {"edge": true, "player": true, "value": true}}
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets (ASF_nowalk and
 // ASF_noautoturn, which the hard-coded walk and the automatic turn read); any other flag is refused.
@@ -776,6 +777,51 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {
 			f.w.line("e.player_push = %s", code)
 		})
+	case "Width":
+		// width.Run (bytecode.go 9548-9585), with no redirect, so redirscale is exactly 1: in stored order (edge, then
+		// player, or value alone: compiler_functions.go 2581-2615), each one or two values, the second 0 when left
+		// out; edge sets the edge's width (setWidthEdge), player the size's (setWidth), value both
+		setter := map[string][]string{"edge": {"set_width_edge"}, "player": {"set_width"},
+			"value": {"set_width", "set_width_edge"}}
+		var next func(int)
+		next = func(i int) {
+			if i == len(c.Params) {
+				return
+			}
+			p := c.Params[i]
+			var codes []string
+			var vals []val
+			var each func(j int)
+			each = func(j int) {
+				if j == len(p.Values) {
+					second := "0.0"
+					if len(codes) > 1 {
+						second = codes[1]
+					}
+					for _, m := range setter[p.Name] {
+						f.w.line("e.%s(%s, %s)", m, codes[0], second)
+					}
+					f.release(vals...)
+					next(i + 1)
+					return
+				}
+				f.value(p.Values[j].Expr, fallback, func(v val, fb string) {
+					if fb != "" {
+						codes = append(codes, fb+".to_f()")
+					} else {
+						codes = append(codes, f.floatOf(v))
+						vals = append(vals, v)
+					}
+					each(j + 1)
+					codes = codes[:len(codes)-1]
+					if fb == "" {
+						vals = vals[:len(vals)-1]
+					}
+				})
+			}
+			each(0)
+		}
+		next(0)
 	case "StateTypeSet":
 		// stateTypeSet.Run (bytecode.go 10645-10663): changeStateType, changeMoveType (each keeping the one before,
 		// which nothing ported reads) and the physics, each a constant flag

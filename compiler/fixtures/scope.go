@@ -19,6 +19,10 @@ var ScopeAllowed = map[string][]string{
 		"redirect:stateowner", "statedef:velset.z", "trig:const.data.dizzypoints", "trig:const.vg.custom",
 		"trig:roundtime", "trig:teammode.tag", "value:assertspecial.flag.animatehitpause",
 		"value:assertspecial.flag.animfreeze", "value:assertspecial.flag_g.globalnoko", "value:hitdef.guardflag.d"},
+	// probe 48's: buttons d, w and m, IKEMEN GO's own, send three of its states (written so by mistake: kept, since its
+	// traces are stored)
+	"vgedge.def":    {"cmdkey:d", "cmdkey:m", "cmdkey:w"},
+	"vgedge640.def": {"cmdkey:d", "cmdkey:m", "cmdkey:w"},
 	// the unported rule's fixture: the command keys the runtime refuses when written
 	"vgunported.def": {"cmdkey:/time", "cmdkey:L", "cmdkey:|"},
 	// probe 27's: reads every constant IKEMEN GO loads, those MUGEN 1.1 does not name included

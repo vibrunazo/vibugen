@@ -6,8 +6,8 @@ A count is the units (controllers, and states' entries) that hold the reason, in
 branches included; the first-reason column is what the build reports, for reading, not held.
 
 - Bola's own states: 77; with no reason in their entry or any of their controllers: 6
-- controllers: 859; with no reason: 569
-- units the build refuses: 327
+- controllers: 859; with no reason: 571
+- units the build refuses: 325
 
 | Every | First | Reason |
 |---|---|---|
@@ -55,7 +55,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 2 | 2 | the controller Offset, not ported yet |
 | 2 | 2 | the controller Pause, not ported yet |
 | 2 | 0 | the controller RemoveExplod, not ported yet |
-| 2 | 2 | the controller Width, not ported yet |
 | 2 | 0 | the trigger Const size.head.pos.y, not ported yet |
 | 2 | 1 | the trigger GetHitVar damage, not ported yet |
 | 2 | 2 | the trigger GetHitVar xvel, not ported yet |

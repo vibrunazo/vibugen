@@ -157,13 +157,14 @@ func ops(t *testing.T) *ir.Character {
 	return opsIR
 }
 
-// opsLeftOut are probe 12's rows whose trigger the runtime does not port yet, and why: their 24 controllers (each
+// opsLeftOut are probe 12's rows whose trigger the runtime does not port yet, and why: their 22 controllers (each
 // row's fvar and its ! twin) are left out of the comparison, and named here so the count cannot change unseen. Row
-// 246, Pos x, joined the comparison with the camera (step 6).
+// 246, Pos x, joined the comparison with the camera (step 6), and row 249, ScreenPos x, with the screen's triggers
+// (step 6 stop C).
 var opsLeftOut = map[int]string{
 	235: "ProjContactTime", 236: "ProjGuardedTime", 237: "ProjHitTime", 238: "ProjCancelTime",
 	243: "GetHitVar animtype", 244: "GetHitVar xveladd", 245: "GetHitVar guarded", 248: "HitVel x",
-	249: "ScreenPos x", 250: "CameraPos x", 252: "RootDist x", 253: "ParentDist x",
+	250: "CameraPos x", 252: "RootDist x", 253: "ParentDist x",
 }
 
 var rowHeader = regexp.MustCompile(`^\[State 1000, row (\d+)( not)?\]$`)

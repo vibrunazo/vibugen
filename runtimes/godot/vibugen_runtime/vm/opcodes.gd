@@ -1085,3 +1085,9 @@ const playerPush_affectteam := 2
 const playerPush_priority := 1
 const playerPush_redirectid := 3
 const playerPush_value := 0
+
+# width's parameters.
+const width_edge := 0
+const width_player := 1
+const width_redirectid := 3
+const width_value := 2

@@ -75,7 +75,10 @@ type vgXPlayer struct {
 	// step 5's contact fields: mctype (MC_Hit 0, MC_Guarded 1, MC_Reversed 2) and mctime
 	MCType int32 `json:"mctype"`
 	MCTime int32 `json:"mctime"`
-	Name   string `json:"name"` // the .def's name, which P2Name compares lowercased (gi().nameLow)
+	// step 6's stop C: edgeWidth (bits) and default.legacygamedistancespec
+	EdgeWidth [2]uint32 `json:"edge_width"`
+	Legacy    bool      `json:"legacy"`
+	Name      string    `json:"name"` // the .def's name, which P2Name compares lowercased (gi().nameLow)
 }
 
 type vgXScenario struct {
@@ -86,6 +89,11 @@ type vgXScenario struct {
 	GameTime   int32       `json:"gametime"` // sys.matchTime, the prematch time 0
 	Runner     int         `json:"runner"`   // the slot of the player that runs the expression
 	Players    []vgXPlayer `json:"players"`
+	// step 6's stop C: sys.xmin, sys.xmax, sys.cam.ScreenPos and sys.cam.Scale (bits)
+	XMin      uint32    `json:"xmin"`
+	XMax      uint32    `json:"xmax"`
+	ScreenPos [2]uint32 `json:"screenpos"`
+	CamScale  uint32    `json:"camscale"`
 }
 
 func init() {
@@ -250,6 +258,11 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		coordRatio := ((320 / c.localcoord) / c.localscl) // actionRun's reset (char.go 11999-12008)
 		c.sizeWidth = [2]float32{c.baseWidthFront() * coordRatio, c.baseWidthBack() * coordRatio}
 		c.sizeHeight = [2]float32{c.baseHeightTop() * coordRatio, c.baseHeightBottom() * coordRatio}
+		c.edgeWidth = [2]float32{math.Float32frombits(p.EdgeWidth[0]), math.Float32frombits(p.EdgeWidth[1])}
+		gi.constants = map[string]float32{"default.legacygamedistancespec": 0}
+		if p.Legacy {
+			gi.constants["default.legacygamedistancespec"] = 1
+		}
 		sys.chars[p.Slot] = []*Char{c}
 		if p.Slot == s.Runner {
 			runner = c
@@ -270,6 +283,9 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		sys.tmode[side], sys.numSimul[side] = TeamMode(s.TMode[side]), s.NumSimul[side]
 	}
 	sys.randseed = s.RandSeed
+	sys.xmin, sys.xmax = math.Float32frombits(s.XMin), math.Float32frombits(s.XMax)
+	sys.cam.ScreenPos = [2]float32{math.Float32frombits(s.ScreenPos[0]), math.Float32frombits(s.ScreenPos[1])}
+	sys.cam.Scale = math.Float32frombits(s.CamScale)
 	// the running state's string pool (sys.stringPool[workingState.playerNo]), the character's
 	sys.stringPool[s.Runner] = StringPool{List: ch.Pool, Map: map[string]int{}}
 	sys.matchTime = s.GameTime

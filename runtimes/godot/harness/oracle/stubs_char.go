@@ -43,6 +43,8 @@ const (
 	CSF_movecamera_y
 	CSF_stagebound
 	CSF_playerpush
+	CSF_width
+	CSF_widthedge
 )
 
 type AssertSpecialFlag uint64
@@ -58,9 +60,11 @@ const (
 )
 
 type charGlobal struct {
-	ikemenver [3]uint16
-	mugenver  [2]uint16
-	movement  struct {
+	ikemenver  [3]uint16
+	mugenver   [2]uint16
+	localcoord [2]int32           // the edge cases set it (screenWidth)
+	constants  map[string]float32 // the edge cases set default.legacygamedistancespec
+	movement   struct {
 		yaccel float32
 		stand  struct{ friction float32 }
 		crouch struct{ friction float32 }
@@ -110,6 +114,7 @@ type Char struct {
 	edgeWidth                                  [2]float32 // the camera cases set it (Width's edge)
 	acttmp                                     int8       // the camera cases set it above 0 or not (hitpause)
 	pushed                                     bool       // the camera cases set it (a push on the tick before)
+	hitPauseOn                                 bool       // the edge cases set it: actionRun's reset is skipped
 	// the push cases set these: the push's priority and team (PlayerPush; IKEMEN GO's own parameters), the depth
 	// (z is off), the offset (an IKEMEN GO controller's), the Clsn scale and angle, and the Clsn2 boxes getClsn gives
 	pushPriority, pushAffectTeam int32
@@ -128,6 +133,9 @@ func (c *Char) unsetASF(f AssertSpecialFlag) { c.asfFlags &^= f }
 func (c *Char) warn() string                 { return "" }
 func (c *Char) gi() *charGlobal              { return &c.global }
 func (c *Char) stWgi() *charGlobal           { return &c.global }
+func (c *Char) stOgi() *charGlobal           { return &c.global } // the cases' characters run their own states
+func (c *Char) setCSF(f CharSpecialFlag)     { c.csfFlags |= f }
+func (c *Char) hitPause() bool               { return c.hitPauseOn }
 
 func (c *Char) addX(float32) { panic("outside the cases' domain: hit off the ground") }
 func (c *Char) addY(float32) { panic("outside the cases' domain: hit off the ground") }

@@ -67,7 +67,9 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    recomputed from it.
 8. **Every character is clamped to the screen edges** (`xScreenBound`). A character's x is held within the screen
    limits, widened by its `Width` edge when one is set, and within the stage's bounds. [read: char.go 10031]
-   [run: probe 7: held exactly at -100 - 160 + 15 = -245 on vibugen's stage]
+   [run: probe 7: held exactly at -100 - 160 + 15 = -245 on vibugen's stage; probe 48: an edge width of 30 front and
+   10 back moves a player at the edge in by the side it faces or turns from, on the tick the Width first runs (the
+   bound in the player's own turn, after its states)]
 9. **Explods update**, after hit detection, since hit sparks are explods.
 10. Game speed for the next frame, including the KO slowdown (section 6).
 
@@ -121,7 +123,10 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    [read: data/system.zss]
 2. Unless held by a pause:
    1. **State -3**, if the entity runs its own states and is a player-type entity (or has `keyctrl` 2).
-   2. **State -2**, if it is a player-type entity (or has `keyctrl` 1).
+   2. **State -2**, if it is a player-type entity (or has `keyctrl` 1). What it reads of the entity is what the tick
+      before left, except the facing: the automatic turn runs at the start of the player's turn, before state -3
+      (char.go 13258-13267). [run: probe 48, every edge trigger recomputed from the tick before's W, T and K lines and
+      the facing after the automatic turn, 0 of 56,120 differing]
    3. **State -1**, if it runs its own states and has `keyctrl` 0.
    4. **A buffered state change**, from a `ChangeState` in -3, -2 or -1, is applied.
    5. **The current state** runs. A `ChangeState` there runs the new state at once, in the same turn.
@@ -135,9 +140,14 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    explods, animation 120, id -1]
 5. A state change buffered by +1 is applied, and the new state runs.
 6. Unless in hitpause, widths and heights go back to the constants', unless a `Width` or `Height` controller holds
-   them: the box of the state type (standing and crouching `-ground.back, -height, ground.front, 0`, in the air
-   `-air.back, -height, air.front, 0`) times (320 / localcoord) / local scale. [read: char.go 11996-12010, 7724-7776,
-   4060-4074; run: probe 39, P2BodyDist x on every tick from 141, standing, crouching and in the air]
+   them: the box of the state type (standing, crouching and lying down `-ground.back, -height, ground.front, 0`, in
+   the air `-air.back, -height, air.front, 0`) times (320 / localcoord) / local scale. [read: char.go 11996-12010,
+   7724-7776, 4060-4074; run: probe 39, P2BodyDist x on every tick from 141, standing, crouching and in the air]
+   `Width`'s flags are cleared at the start of each tick (actionPrepare's `specialFlag = 0`), so a Width holds while it
+   runs on every tick; its size part is the box of the state type when the Width runs, kept to the reset even when a
+   ChangeState in the same tick changes the type; the edge part as written. [read: char.go 7786-7819, 11788; run: probe
+   48: p48g, the push 52 apart standing, 48 apart once StateTypeSet makes the type A after the Width; p48a, b and d the
+   edge part; the tick of a ChangeState after the Width is not seen, no push falling on it]
 7. Unless held by a pause and unless in hitpause:
    1. the hard-coded transitions: state 5110 to 5120 when lie-down time is over; state 140 to 0, 11 or 51 when its
       animation ends;

@@ -109,6 +109,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _play_snd(ctrl["params"], c)
 		"screenBound":
 			return _screen_bound(ctrl["params"], c)
+		"width":
+			return _width(ctrl["params"], c)
 		"playerPush":
 			var crun := _redirected(c, ctrl["params"], Op.playerPush_redirectid, "PlayerPush")
 			if crun != null:
@@ -156,6 +158,30 @@ static func _var_set(params: Array, c: Entity) -> bool:
 
 # varRandom.Run (bytecode.go 11373-11395): v, and range as max (from 0) or min and max, each in stored order; then
 # the variable set to RandI(min, max), the world's generator
+# width.Run (bytecode.go 9548-9585): edge, player or value, each one or two floats (the second 0 when left out), times
+# redirscale, the local scales' ratio of c and the redirected entity
+static func _width(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.width_redirectid, "Width")
+	if crun == null:
+		return false
+	var redirscale := Support.f32(Support.f32(320.0 / float(c.char_data.localcoord.x)) /
+			Support.f32(320.0 / float(crun.char_data.localcoord.x)))
+	for p in params:
+		if p[0] != Op.width_edge and p[0] != Op.width_player and p[0] != Op.width_value:
+			continue
+		var v1 := Exp.eval_f(p[1][0], c)
+		var v2 := 0.0
+		if p[1].size() > 1:
+			v2 = Exp.eval_f(p[1][1], c)
+		v1 = Support.f32(v1 * redirscale)
+		v2 = Support.f32(v2 * redirscale)
+		if p[0] != Op.width_edge:
+			crun.set_width(v1, v2)
+		if p[0] != Op.width_player:
+			crun.set_width_edge(v1, v2)
+	return false
+
+
 static func _var_random(params: Array, c: Entity) -> bool:
 	var crun := _redirected(c, params, Op.varRandom_redirectid, "VarRandom")
 	if crun == null:
