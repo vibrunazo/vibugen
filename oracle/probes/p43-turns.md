@@ -260,3 +260,26 @@ result, the seed after it in both arms. Expected: 0 runs differ in each arm.
    PlaySnd of 7,0 on channel 0 (which also sets var(9) to 15) when P1 starts a jump, lands or hops back.
 3. No stop. If the run stops or differs on a tick the step cannot fix, it is reported with what stopped it.
 4. The skip list's test: every listed unit is still refused by the census, and the list's length only falls.
+
+**Added before any run, as the ports showed them needed.** State -3's PlaySnd (`ss.sts` 1963-1983), one of the
+units the world cannot leave out, is refused for two more reasons than PlaySnd: its fifth trigger reads P2Name
+(`p2name != "bola"`) and a variable through a redirect (`enemynear(0), var(9)`, the index run in the caller:
+CallerArgs, IKEMEN GO's `OC_nordrun`, bytecode.go 2033-2037). That trigger is reached only in move type H, which
+never happens here, but the build refuses a unit for what it writes. So both are ported: P2Name as
+`OC_const_p2name` (2727-2730: `c.p2()`, then P2's name lowercased, `gi().nameLow` from the .def's [Info] name,
+against the text lowercased when compiled; the IR gains the .def's name), and CallerArgs as its body run from the
+caller. The four-way gives each player a name (Bola, pokebola, vgcmd or none) and adds two rows:
+
+    ; step 5's P2Name (P2's name, lowercased, against the text), and a variable read through a redirect, its index run
+    ; in the caller (CallerArgs)
+    [State 8123, P2's name]
+    type = VarSet
+    trigger1 = 1
+    var(48) = (p2name = "bola") + (p2name = "VGCMD") * 2
+
+    [State 8123, a variable read through a redirect]
+    type = VarSet
+    trigger1 = 1
+    var(49) = (enemynear(0), var(1)) + (enemy, fvar(2) > 0) * 1000
+
+Expected: 0 runs differ in each arm, with these rows and with Bola's expressions that read P2Name and CallerArgs.
