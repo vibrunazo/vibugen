@@ -176,3 +176,29 @@ p44a to p44g's states and inputs are unchanged: **their T, E, P and V lines equa
    - Tick 520, state 0: P1 stops by friction where it is held.
 4. Stock, ours and headless write the same T, E, P and V lines in all ten; the headless build equals stock on them.
    The ticks above are read, not run.
+
+## Results, p44h to p44j and the reruns
+
+Run on 2026-12-14 after their expectation was committed (c84abc2); the headless build `ab26b75b9db9a354`.
+
+**All ten: stock, ours and headless write the same T, E, P and V lines** (1,800 each; 2,700 for p44d; 2,100 for p44g
+and p44h). **p44a to p44g equal their first runs' lines exactly.** Their slices from tick 139 (the ours arm's headless
+run) are stored in `traces/` for `TestPushProbe`.
+
+1. **p44h: held.** P2 catches P1 and pushes it from tick 451; the camera reaches -100 and P1 ends held at -245. On all
+   76 ticks of state 1300 checked (the 73 where P1 is held at the camera's edge left out), the K line's previous
+   left tracker equals P1's W x of the tick before minus 2; 37 of them follow a push, and on none is it that x
+   itself. So on a tick after a push, `track` reads the position as posUpdate begins, after the state's PosAdd, and
+   not the position at the start of the turn.
+2. **p44i: held.** P1 is in the air from tick 400 to 436 (as high as -76.76) and the camera's y is 0 on every tick.
+3. **p44j: the screen bound and the clamp held; the camera's reach did not.** Read from the W lines (the E line's x is
+   the position relative to the camera, as the trigger Pos x gives it; a first reading took it for the world x).
+   - Value left out: P1 is never clamped and leaves the screen, at -310 on tick 459, as read.
+   - **The camera goes to -96.25, not -75:** it follows P1 off the screen, and P2, which the page took to hold it,
+     is moved instead: P2's own screen clamp pulls it from 70 to 48.75 (the camera's x + 145) by tick 459. The page
+     left out that P2 is screen-bound too.
+   - Movecamera left out, from tick 460: P1 is put back at once at the previous tick's camera x - 145 (-241.25), and
+     at the tick's end at the new camera's (-236). The camera then moves right to bring P2 inside its tension zone,
+     to -61.25 (48.75 - 110: P2 where the clamp left it, not at 70), and P1 is held at the camera's x - 145 on every
+     tick from 461 to 519.
+   - Tick 520, state 0: P1 stops at -206.25, and the camera, tracking it again, moves back left to -78.75.
