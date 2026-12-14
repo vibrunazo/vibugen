@@ -182,7 +182,9 @@ Run on 2026-12-14, after the second run's expectation was committed.
    command lines, ticks 0 to 1260. **Differs from the plan**: the stock arm did not finish. The release's windowed
    build plays in real time, and with the display asleep it ran at about 10 ticks a second, so run.sh's 120 s limit
    stopped it at tick 1261 of 1359 (exit 124). Most likely the throttling of the golden image's capture
-   (`docs/godot-failures.md`, 3), not yet shown by a run with the display awake. The limit is not raised; the stock arm is to be run again with the display awake.
+   (`docs/godot-failures.md`, 3), not yet shown by a run with the display awake. Then the pin set `VSync = 0`
+   (`docs/pin-vs-stock.md`), and the stock arm, run again under that pin (`8dc8464ebdebda55`), ran to its end in 27 s:
+   it equals ours on all 4,080 `T`, `E`, `P` and `V` lines and all 2,720 command lines. **Held.** The limit is not raised; the stock arm is to be run again with the display awake.
    The headless arm, which has no window, ran to its end.
 7. **Held.** `bola-skips.py ... oracle/probes/p43.input check`: the 115 units out at once, every line of the trace
    and of the command states equals the unaltered run (12,356 and 2,720 lines), which equals the ours arm above.
