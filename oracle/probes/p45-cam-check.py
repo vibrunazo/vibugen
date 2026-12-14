@@ -15,7 +15,8 @@ Bola's state 1700 clears movecamera in x until time 20, or 50 when the state las
     python oracle/probes/p45-cam-check.py <trace> [--scale 1,1] [--push] [--lag] [--from 402]
 
 --scale gives each player's local-to-world factor (0.5 for a 640 character); --push says the fixture pushes
-(vgpush), and a push is then a tick where the players are within 34 and a player's x is not its turn's move.
+(vgpush), and a push is then a tick where the players are within 34 and a player's x is not its turn's move (its
+step taken from E's velocity before vgpush's stand friction).
 Prints the ticks compared, the ticks the camera moved, and those where the model differs.
 """
 import argparse
@@ -31,6 +32,7 @@ MIN_LEFT = f(-100) - HALF
 MAX_RIGHT = f(100) + HALF
 SCREEN_LEFT = f(15)
 SCREEN_RIGHT = f(15)
+STAND_FRICTION = 0.85  # vgpush's, for --push
 
 
 def camera_x(x, leftest, rightest, leftvel, rightvel):
@@ -125,7 +127,10 @@ def main():
         return float(ents[(t, s)][12]) * float(ents[(t, s)][19]) * scale[s]
 
     def turn(t, s):  # the turn's move, clamped to the limits the camera of the tick before set
-        return max(min(x(t - 1, s) + vel(t, s), cams[t - 1] + 145), cams[t - 1] - 145)
+        # E's velocity is after the stand friction (vgpush's 0.85), which the turn applies after its move; the walk
+        # sets the speed again each tick, so the step is the velocity before it.
+        step = vel(t, s) / STAND_FRICTION
+        return max(min(x(t - 1, s) + step, cams[t - 1] + 145), cams[t - 1] - 145)
 
     def pushed(t, s):
         return a.push and abs(x(t, 0) - x(t, 1)) < 34 and abs(x(t, s) - turn(t, s)) > 1e-3

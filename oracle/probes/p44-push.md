@@ -117,3 +117,19 @@ turn, before its walk's step; on other ticks its position after its turn (char.g
    on at least one tick:** P1 is the edge player while pushed and moving, and the two readings differ by its step.
 4. Stock, ours and headless as for p44a to f.
 
+## Results, p44g
+
+Run on 2026-12-14 after its expectation was committed; pins as for p44a to f. **Stock, ours and headless: held**, the
+same 2,100 T, E, P and V lines.
+
+1. **The first push on tick 447, not about 445:** as in p44a, P2's box reaches P1's only on the walk's short frame
+   (P1 to -73.6). From tick 450 P1 walks back, pushed on the ticks the boxes overlap.
+2. Held: the camera moves left from tick 465 (P1 at -112.8), reaches -100 on tick 509, and P1 is held at the camera's
+   x - 145 from tick 523, at -245 in the end; P2 stops near it (-219.41 on tick 599, on a walk frame).
+3. **Held, after a fix to the check:** `p45-cam-check.py --push --lag` replays the camera on all 298 ticks from 402 (it
+   moves on 45), 0 differing, and without `--lag` 21 ticks differ (the first on 465: -2.25 against -0.5). So on the
+   tick after a push, `track` reads the player's position at the start of its turn, as read. The first replay failed
+   with both readings (7 and 10 ticks): the script took E's x velocity for the turn's step, but E's is after the stand
+   friction (P1 -1.87 for a step of 2.2, P2 2.04 for 2.4), so it misplaced the pushes and the positions before them.
+   The script now divides by vgpush's 0.85, and with that the ten runs of stop 0 still give 0 in both readings.
+
