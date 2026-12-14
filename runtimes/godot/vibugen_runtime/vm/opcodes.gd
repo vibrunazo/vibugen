@@ -1079,3 +1079,9 @@ const screenBound_movecamera := 1
 const screenBound_redirectid := 3
 const screenBound_stagebound := 2
 const screenBound_value := 0
+
+# playerPush's parameters.
+const playerPush_affectteam := 2
+const playerPush_priority := 1
+const playerPush_redirectid := 3
+const playerPush_value := 0

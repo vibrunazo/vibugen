@@ -92,7 +92,12 @@ var stage_bound := true
 var move_camera_x := true
 var move_camera_y := true
 var edge_width := [0.0, 0.0] # edgeWidth: front, back, set by Width's edge (not ported: refused), else 0 each tick
-var pushed := false # pushed a tick ago: the camera then tracks the position from before (update); no push yet
+var pushed := false # pushed this tick or the last: the camera then tracks the position from before (update)
+var player_push := false # CSF_playerpush: set each tick by actionPrepare, cleared by PlayerPush value 0
+var push_priority := 0 # pushPriority and pushAffectTeam: reset each tick by actionPrepare, set by PlayerPush
+var push_affect_team := 1
+var cur_frame := -1 # curFrame: the element collisions read, as an index into the animation set's arrays; -1 none
+var cur_frame_known := true # false while the animation's clock is a seed's, which the trace does not hold
 var act_tmp := 0 # acttmp: above 0 when its turn ran outside a pause and a hitpause (actionRun)
 # AssertSpecial's flags (assertFlag) of those ported, ASF_nowalk and ASF_noautoturn: set by AssertSpecial, cleared in
 # actionPrepare after the hard-coded keys read them
@@ -335,6 +340,65 @@ func size_to_box() -> Array:
 	return [back, top, front, bottom]
 
 
+# Char.updateCurFrame (char.go 5284-5290)
+func update_cur_frame() -> void:
+	if anim == null:
+		cur_frame = -1
+		return
+	cur_frame = anim.base + anim.cur_elem
+	cur_frame_known = anim.known
+
+
+# Char.getClsn (char.go 10211-10291) for group 2, with no ClsnOverride (not ported): the boxes of curFrame, or with
+# minus under 2, while the states run, of the animation's current element. Each box is [left, top, right, bottom].
+# Of a seeded clock, whose element the trace does not hold, the boxes are known only when every element of the action
+# has the same; otherwise the run stops.
+func clsn2() -> Array:
+	var set: AnimClock.AnimSet = char_data.anims
+	var frame := cur_frame
+	var known := cur_frame_known
+	if minus < 2 and anim != null:
+		frame = anim.base + anim.cur_elem
+		known = anim.known
+	if frame < 0:
+		return []
+	if not known:
+		var first := _boxes(set, anim.base)
+		for i in range(1, anim.count):
+			if _boxes(set, anim.base + i) != first:
+				Unported.reached("the Clsn2 boxes of a seeded animation clock, whose element the trace does not hold")
+				return []
+		return first
+	return _boxes(set, frame)
+
+
+static func _boxes(set: AnimClock.AnimSet, elem: int) -> Array:
+	var out := []
+	for k in range(set.clsn2_first[elem], set.clsn2_first[elem + 1]):
+		var box := []
+		for c in 4:
+			box.append(Support.f32_from_bits(set.clsn2[4 * k + c] & 0xFFFFFFFF))
+		out.append(box)
+	return out
+
+
+# Char.clsnScale (updateClsnScale, char.go 7827-7849) for the character's own animation with no clsnscale multiplier
+# (AssertSpecial's and Helper's are not ported): its [Size] scale times 320 over its localcoord
+func clsn_scale() -> Array:
+	var anim_local := Support.f32(320.0 / float(char_data.localcoord.x))
+	return [Support.f32(char_data.constants["size.xscale"] * anim_local),
+		Support.f32(char_data.constants["size.yscale"] * anim_local)]
+
+
+# Char.offsetX, offsetY (char.go 10141-10147), with no offset of its own (only an IKEMEN GO controller sets it)
+func offset_x() -> float:
+	return Support.f32(Support.f32(char_data.constants["size.draw.offset.x"]) * facing)
+
+
+func offset_y() -> float:
+	return Support.f32(char_data.constants["size.draw.offset.y"])
+
+
 # Char.distY (char.go 9000-9012), unbound
 func dist_y(opp, oc) -> float:
 	var cpos := Support.f32(pos.y * local_scale)
@@ -529,6 +593,7 @@ func change_anim(no: int) -> void:
 		return
 	anim = AnimClock.new(char_data.anims, index)
 	anim_no = no
+	update_cur_frame() # char.go 4687, after updateClsnScale (see clsn_scale)
 
 
 # Char.setAnimElem (char.go 4727-4753), with element time 0 (ChangeAnim's elemtime is IKEMEN GO's only, outside the
@@ -539,6 +604,7 @@ func set_anim_elem(elem: int) -> void:
 	if elem < 1 or elem > anim.count:
 		elem = 1
 	anim.set_elem(elem)
+	update_cur_frame() # char.go 4751
 
 
 # Char.animTime (char.go 5276-5281)
@@ -573,13 +639,14 @@ func self_anim_exist(no: int) -> bool:
 
 # Char.tick (char.go 12477-12671), its first part: the animation's step. Not ported: acttmp (a pause's move time,
 # from actionPrepare, which stops on a pause), AssertSpecial's animatehitpause and animfreeze (their flags are not
-# ported), Char.updateCurFrame (its frame is read by collisions, not ported) and the rest of the tick: binds, the
+# ported) and the rest of the tick: binds, the
 # change into a get-hit state, HitOverride, and fast recovery, none of which happen before hits; the hit pause's
 # count down stops the run.
 func tick() -> void:
 	if disabled:
 		return
 	if not pause_bool and not hit_pause():
+		update_cur_frame()
 		if anim != null:
 			anim.action()
 	if hit_pause_time > 0:

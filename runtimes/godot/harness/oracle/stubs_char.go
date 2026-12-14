@@ -42,6 +42,7 @@ const (
 	CSF_movecamera_x
 	CSF_movecamera_y
 	CSF_stagebound
+	CSF_playerpush
 )
 
 type AssertSpecialFlag uint64
@@ -52,6 +53,8 @@ const (
 	ASF_nocornerpush
 	ASF_noturntarget
 	ASF_noautoturn
+	ASF_sizepushonly
+	ASF_projtypecollision
 )
 
 type charGlobal struct {
@@ -78,7 +81,12 @@ type Char struct {
 	}
 	animNo   int32
 	playerNo int
-	size     struct{ standbox, crouchbox, airbox, downbox [4]float32 }
+	size     struct {
+		standbox, crouchbox, airbox, downbox [4]float32
+		weight                               int32   // the push cases set them ([Size], IKEMEN GO's own keys: 100 and 1
+		pushfactor                           float32 // for a MUGEN character)
+		draw                                 struct{ offset [2]float32 }
+	}
 	// sizeWidth and sizeHeight, as actionRun's reset leaves them (the body cases set them as it does)
 	sizeWidth, sizeHeight [2]float32
 	power, powerMax       int32
@@ -102,6 +110,15 @@ type Char struct {
 	edgeWidth                                  [2]float32 // the camera cases set it (Width's edge)
 	acttmp                                     int8       // the camera cases set it above 0 or not (hitpause)
 	pushed                                     bool       // the camera cases set it (a push on the tick before)
+	// the push cases set these: the push's priority and team (PlayerPush; IKEMEN GO's own parameters), the depth
+	// (z is off), the offset (an IKEMEN GO controller's), the Clsn scale and angle, and the Clsn2 boxes getClsn gives
+	pushPriority, pushAffectTeam int32
+	sizeDepth, offset, clsnScale [2]float32
+	clsnAngle                    float32
+	clsn2                        [][4]float32
+	anim                         *struct{} // not nil: the character has an animation
+	isclsnproxy                  bool
+	hitdef                       struct{ p2clsnrequire int32 }
 }
 
 func (c *Char) scf(f SystemCharFlag) bool    { return c.scfFlags&f != 0 }
@@ -119,14 +136,29 @@ func (c *Char) addY(float32) { panic("outside the cases' domain: hit off the gro
 // number (the runtime's change_anim does the same for an action that exists)
 func (c *Char) changeAnim(n int32, _ int, _ int32, _ string) { c.animNo = n }
 
-// getClsn: group 3 only, the size box, with no ClsnOverride (not ported: never set); the other groups are animation
-// frames', which no case reads
+// getClsn: group 3, the size box, and group 2, the boxes the push cases give (the frame's, which the runtime reads from
+// its animation set: the trace tests check that choice), with no ClsnOverride (not ported: never set); group 1, the
+// attack boxes, no case reads
 func (c *Char) getClsn(group int32) [][4]float32 {
-	if group != 3 {
-		panic("outside the cases' domain: Clsn1 and Clsn2")
+	switch group {
+	case 2:
+		return c.clsn2
+	case 3:
+		return [][4]float32{c.sizeToBox()}
 	}
-	return [][4]float32{c.sizeToBox()}
+	panic("outside the cases' domain: Clsn1")
 }
+
+// flattenClsnProxies: no ClsnProxy (Helper's clsnproxy is IKEMEN GO's own), so the character alone
+func (c *Char) flattenClsnProxies() []*Char { return []*Char{c} }
+
+func (c *Char) zDepthBound() { panic("outside the cases' domain: z") }
+
+func RectIntersect(x1, y1, w1, h1, x2, y2, w2, h2, cx1, cy1, cx2, cy2, angle1, angle2 float32) bool {
+	panic("outside the cases' domain: a Clsn angle (AngleDraw)")
+}
+
+func Rad(f float32) float32 { panic("outside the cases' domain: a Clsn angle (AngleDraw)") }
 
 func (c *Char) bodyDistY(*Char, *Char) float32 {
 	panic("outside the cases' domain: an IKEMEN GO character")

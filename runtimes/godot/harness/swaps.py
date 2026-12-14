@@ -449,6 +449,20 @@ def swaps():
     add('interpreter', CTRL, 's6a: PosSet\'s x without the camera, in the interpreter', ('crun.set_pos_x(Support.f32(Support.f32(c.world.camera.pos[0] / crun.local_scale) +', 'crun.set_pos_x(Support.f32(0.0 +'))
     add('all three', ENTITY, 's6a: Pos x with the camera added', ('Support.f32(world.camera.pos[0] / oc.local_scale))', '-Support.f32(world.camera.pos[0] / oc.local_scale))'))
     add('interpreter', EXP, 's6a: OC_pos_x as y', ('push_f(c.pos_x_of(oc))', 'push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))'))
+    # step 6's stop B (labelled "s6b:"): PlayerPush, the push's tests, factors and direction, the Clsn2 overlap
+    add(PF, GODOT_GO, 's6b: PlayerPush\'s value inverted', ('f.w.line("e.player_push = %s", code)', 'f.w.line("e.player_push = not (%s)", code)'))
+    add('interpreter', CTRL, 's6b: PlayerPush\'s value inverted, in the interpreter', ('crun.player_push = Exp.eval_b(p[1][0], c)', 'crun.player_push = not Exp.eval_b(p[1][0], c)'))
+    add('all three', WORLD, 's6b: the push\'s y overlap of 0 refused', ('if f.call(Camera.gmin(cybot, gybot) - Camera.gmax(cytop, gytop)) < 0:', 'if f.call(Camera.gmin(cybot, gybot) - Camera.gmax(cytop, gytop)) <= 0:'))
+    add('all three', WORLD, 's6b: the push\'s x overlap of 0 kept', ('		if overlap_x == 0: # and the z overlap, 0 with z off', '		if false:'))
+    add('all three', WORLD, 's6b: the push\'s factors swapped', ('			c_factor = f.call(f.call(average * float(gw)) / total)\n			g_factor = f.call(f.call(average * float(cw)) / total)', '			c_factor = f.call(f.call(average * float(cw)) / total)\n			g_factor = f.call(f.call(average * float(gw)) / total)'))
+    add('all three', WORLD, 's6b: the push\'s direction reversed', ('		if tmp > 0:\n			if c.push_priority >= getter.push_priority:', '		if tmp < 0:\n			if c.push_priority >= getter.push_priority:'))
+    add('all three', WORLD, 's6b: the push without the Clsn2 check', ('		if not clsn_check(getter, c):\n			continue', '		pass'))
+    add('all three', WORLD, 's6b: the push\'s clamp left out', ('		c.x_screen_bound()\n		getter.x_screen_bound()\n		c.set_pos_x', '		c.set_pos_x'))
+    add('all three', WORLD, 's6b: the Clsn2 overlap\'s touching boxes apart', ('			if f.call(left1 + pos1[0]) <= f.call(right2 + pos2[0]) and', '			if f.call(left1 + pos1[0]) < f.call(right2 + pos2[0]) and'))
+    add('all three', WORLD, 's6b: the Clsn2 overlap not mirrored by facing', ('		if facing1 < 0:\n			var t := l1', '		if facing1 > 1:\n			var t := l1'))
+    add('all three', WORLD, 's6b: the push of the same side', ('		if c.team_side == getter.team_side:', '		if c.team_side != getter.team_side:'))
+    add('all three', ENTITY, 's6b: the Clsn scale without the localcoord', ('	return [Support.f32(char_data.constants["size.xscale"] * anim_local),', '	return [Support.f32(char_data.constants["size.xscale"]),'))
+    add('all three', ENTITY, 's6b: the frame read from the clock after the turn', ('	if minus < 2 and anim != null:', '	if minus < 4 and anim != null:'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -570,7 +584,7 @@ def main():
 
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestPushProbe)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]

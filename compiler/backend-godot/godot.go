@@ -511,7 +511,7 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
 	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true},
 	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
-	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}}
+	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true}}
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets (ASF_nowalk and
 // ASF_noautoturn, which the hard-coded walk and the automatic turn read); any other flag is refused.
@@ -769,6 +769,12 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {
 			f.w.line("if %s:", code)
 			f.w.line("\te.pos_freeze = true")
+		})
+	case "PlayerPush":
+		// playerPush.Run (bytecode.go 10612-10634): value sets or clears the push. priority and affectteam are IKEMEN
+		// GO's own parameters, outside the scope.
+		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {
+			f.w.line("e.player_push = %s", code)
 		})
 	case "StateTypeSet":
 		// stateTypeSet.Run (bytecode.go 10645-10663): changeStateType, changeMoveType (each keeping the one before,

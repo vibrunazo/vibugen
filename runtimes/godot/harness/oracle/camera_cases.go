@@ -64,16 +64,36 @@ type camChar struct {
 	BindTime                   int32
 	BindPos                    string // x only: NaN or not
 	BindTo                     int    // -1: no character bound to; else the index of the other character
+	Push                       *pushProps `json:",omitempty"` // push: what pushDetection reads besides the above
+}
+
+// pushProps is what CharList.pushDetection and the Clsn2 check read of a character beyond the camera's fields: its
+// size box as actionRun leaves it (sizeWidth front and back, sizeHeight top and bottom), its frame's Clsn2 boxes,
+// [Size]'s scale, draw offset, weight and push factor, its localcoord's width (the Clsn scale's 320 over it), the push's
+// flag, priority and team, its team side and move type, and whether it is disabled.
+type pushProps struct {
+	Size                   [4]string
+	Clsn2                  [][4]string
+	Xscale, Yscale         string
+	DrawOffset             [2]string
+	Weight                 int32
+	Pushfactor             string
+	Localcoord             int32
+	PlayerPush, Disabled   bool
+	Priority, AffectTeam   int32
+	Teamside               int
+	MoveType               string
 }
 
 type camCase struct {
-	Kind  string    `json:"kind"` // reset, seq, bound, track, interp
+	Kind  string    `json:"kind"` // reset, seq, bound, track, interp, push
 	Stage camStage  `json:"stage"`
 	Cam   [7]string `json:"cam,omitempty"` // seq: Pos x, Pos y, Scale, ywithoutbound, zoomindelaytime, then
 	// snapToTarget (0 or 1) and the prev* tracking as 4 more below
 	Prev  [4]string `json:"prev,omitempty"`
 	Ticks []camTick `json:"ticks,omitempty"`
-	Chars []camChar `json:"chars,omitempty"` // bound, track, interp: the first is the one run; track adds a bound-to
+	Chars []camChar `json:"chars,omitempty"` // bound, track, interp: the first is the one run; track adds a bound-to;
+	// push: every player, in run order, each with its push fields
 	Xmin  string    `json:"xmin,omitempty"`  // bound: the limits
 	Xmax  string    `json:"xmax,omitempty"`
 	Bound [2]string `json:"leftright,omitempty"` // bound: the stage's leftbound and rightbound
@@ -405,6 +425,65 @@ func charState(c *Char) string {
 	return strings.Join(out, " ")
 }
 
+func makePushChar(cc camChar, id int32) *Char {
+	c := makeChar(cc, id)
+	p := cc.Push
+	c.sizeWidth = [2]float32{f32(p.Size[0]), f32(p.Size[1])}
+	c.sizeHeight = [2]float32{f32(p.Size[2]), f32(p.Size[3])}
+	for _, b := range p.Clsn2 {
+		c.clsn2 = append(c.clsn2, [4]float32{f32(b[0]), f32(b[1]), f32(b[2]), f32(b[3])})
+	}
+	// updateClsnScale (char.go 7827-7849) for the character's own animation, no multiplier: [Size]'s scale times
+	// animlocalscl, 320 over its localcoord (char.go 4682)
+	animlocalscl := 320 / float32(p.Localcoord)
+	c.clsnScale = [2]float32{f32(p.Xscale) * 1 * animlocalscl, f32(p.Yscale) * 1 * animlocalscl}
+	c.size.draw.offset = [2]float32{f32(p.DrawOffset[0]), f32(p.DrawOffset[1])}
+	c.size.weight, c.size.pushfactor = p.Weight, f32(p.Pushfactor)
+	c.pushPriority, c.pushAffectTeam, c.teamside = p.Priority, p.AffectTeam, p.Teamside
+	c.anim = &struct{}{}
+	c.ss.moveType = map[string]MoveType{"I": MT_I, "A": MT_A, "H": MT_H}[p.MoveType]
+	if p.PlayerPush {
+		c.csfFlags |= CSF_playerpush
+	}
+	if p.Disabled {
+		c.scfFlags |= SCF_disabled
+	}
+	return c
+}
+
+func randPushChars(r *rand.Rand, n int) []camChar {
+	pick := func(fs ...float32) string { return encF(fs[r.Intn(len(fs))]) }
+	base := float32(r.Intn(600) - 300)
+	var out []camChar
+	for i := 0; i < n; i++ {
+		c := randCamChar(r)
+		c.Standby, c.Pushed = r.Intn(20) == 0, false
+		c.Pos[0] = encF(base + float32(r.Intn(81)-40) + float32(r.Intn(8))/8)
+		c.Pos[1] = pick(0, 0, 0, -20, -45.5, -70, 10)
+		c.Pos[2] = encF(0)
+		if r.Intn(10) == 0 && i > 0 {
+			c.Pos[0] = out[0].Pos[0] // a tie in position
+		}
+		p := &pushProps{Xscale: pick(1, 1, 1, 0.5, 2, -1), Yscale: pick(1, 1, 0.5, 2), Weight: []int32{100, 100, 50, 200}[r.Intn(4)],
+			Pushfactor: pick(1, 1, 0.5, 2), Localcoord: []int32{320, 320, 640}[r.Intn(3)],
+			PlayerPush: r.Intn(8) != 0, Disabled: r.Intn(25) == 0, Priority: []int32{0, 0, 0, 1, -1}[r.Intn(5)],
+			AffectTeam: []int32{1, 1, 1, -1, 0}[r.Intn(5)], Teamside: 1 + i%2, MoveType: []string{"I", "I", "A", "H"}[r.Intn(4)]}
+		if r.Intn(6) == 0 {
+			p.Teamside = 1 + r.Intn(2)
+		}
+		p.DrawOffset = [2]string{pick(0, 0, 0, 3, -2.5), pick(0, 0, 4)}
+		p.Size = [4]string{pick(16, 15, 12, 0, 8), pick(15, 16, 12, 0, 20), pick(60, 60, 40, 0), pick(0, 0, 0, 5)}
+		for j := r.Intn(5) - 1; j > 0; j-- { // none on two fifths of them, else one to three boxes
+			l := float32(-r.Intn(30))
+			t := float32(-r.Intn(80))
+			p.Clsn2 = append(p.Clsn2, [4]string{encF(l), encF(t), encF(l + float32(r.Intn(50))), encF(t + float32(r.Intn(80)))})
+		}
+		c.Push = p
+		out = append(out, c)
+	}
+	return out
+}
+
 // zooms is a stage the runtime stops on: one that zooms, until a probe runs one (core/camera.gd, take_stage).
 func zooms(s camStage) bool {
 	return f32(s.Zoomin) != 1 || f32(s.Zoomout) != 1 || s.AutoZoom || f32(s.Startzoom) != 1 || f32(s.Ztopscale) != 1
@@ -470,6 +549,28 @@ func runCamCase(k camCase) (out string) {
 		c := makeChar(k.Chars[0], 0)
 		c.interpolate()
 		return charState(c)
+	case "push":
+		if k.Stage.View != 0 {
+			return "stop"
+		}
+		sys.xmin, sys.xmax = f32(k.Xmin), f32(k.Xmax)
+		sys.stage.leftbound, sys.stage.rightbound = f32(k.Bound[0]), f32(k.Bound[1])
+		var chars []*Char
+		for i, cc := range k.Chars {
+			chars = append(chars, makePushChar(cc, int32(56+i)))
+		}
+		sys.charList.runOrder = chars
+		// collisionDetection's sortedOrder with no HitDef or ReversalDef (char.go 14146-14191): by id, which run
+		// order already is here
+		for _, g := range chars {
+			sys.charList.pushDetection(g)
+		}
+		sys.charList.runOrder = nil
+		var o []string
+		for _, c := range chars {
+			o = append(o, charState(c))
+		}
+		return strings.Join(o, " | ")
 	}
 	panic("camera case kind " + k.Kind)
 }
@@ -536,6 +637,19 @@ func genCam(dir string) {
 		emit(camCase{Kind: "interp", Stage: k.Stage, Chars: []camChar{randCamChar(r)}})
 		n += 4
 	}
+	// The push: two players, or three (one of them the other's partner), near enough that most size boxes overlap
+	pushed := 0
+	for i := 0; i < 4000; i++ {
+		k := camCase{Kind: "push", Stage: randStage(r), Chars: randPushChars(r, 2+r.Intn(4)/3)}
+		x := float32(r.Intn(400) - 200)
+		k.Xmin, k.Xmax = encF(x-145), encF(x+145)
+		k.Bound = [2]string{encF(float32(-r.Intn(1200))), encF(float32(r.Intn(1200)))}
+		if res := emit(k); res != "stop" && (strings.Contains(res, " 1 |") || strings.HasSuffix(res, " 1")) {
+			pushed++
+		}
+		n++
+	}
+	fmt.Printf("push: %d of 4000 cases push\n", pushed)
 	check(cw.Flush())
 	check(ew.Flush())
 	cases.Close()

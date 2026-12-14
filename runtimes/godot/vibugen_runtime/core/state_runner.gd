@@ -92,18 +92,25 @@ static func action_prepare(e: Entity) -> void:
 	if e.state_type != "A":
 		e.air_jump_count = 0
 	# the special flags' reset (char.go 11787-11793), unless in hitpause: of those ported, PosFreeze's and the bounds'
-	# and the camera's, which are set again: the stage bound, and for a player alive, or not in state 5150, or with no
-	# partner, the screen bound and the camera's tracking in x and y
+	# and the camera's and the push's, which are set again: the stage bound, and for a player alive, or not in state
+	# 5150, or with no partner, the screen bound and the camera's tracking in x and y; for a player alive or with no
+	# partner in round states 1 to 3, the push (char.go 11794-11796); and the push's priority and team
 	if not e.hit_pause():
 		e.pos_freeze = false
 		e.stage_bound = true
 		e.screen_bound = false
 		e.move_camera_x = false
 		e.move_camera_y = false
+		e.player_push = false
 		if e.player_type and (e.alive() or e.state_no != 5150 or e.num_partner() == 0):
 			e.screen_bound = true
 			e.move_camera_x = true
 			e.move_camera_y = true
+		if e.player_type and e.world.round_state > 0 and e.world.round_state < 4 and \
+				(e.alive() or e.num_partner() == 0):
+			e.player_push = true
+		e.push_priority = 0 # char.go 11798-11800
+		e.push_affect_team = 1
 	# AssertSpecial's flags (char.go 11847-11861), reset in hitpause too unless the working state's character (its own
 	# in actionPrepare, stWgi with minus 3) is from before MUGEN 1.0
 	if not e.char_data.before_mugen_1() or not e.hit_pause():
@@ -161,6 +168,8 @@ static func action_run(e: Entity) -> void:
 			e.state_time += 1
 			if e.move_contact_time > 0:
 				e.move_contact_time += 1
+		if not e.hit_pause(): # char.go 12051-12055: the frame collisions read (the ground level's reset not ported)
+			e.update_cur_frame()
 	e.x_screen_bound() # char.go 12170; zDepthBound does nothing with z off (the stage's topbound equals its botbound)
 	e.act_tmp = -2 * int(e.pause_bool) + int(not e.pause_bool and not e.hit_pause()) - int(e.hit_pause())
 	e.minus = 1

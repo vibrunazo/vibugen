@@ -57,7 +57,7 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
       velocity [run]. A `PosAdd` sets the position outright: Bola's state 1000 moves it 48 pixels every 4 ticks, past
       a character standing still with no Clsn2 box, and the automatic turn in the next `commandUpdate` turns it
       [run: probe 34, ticks 732 to 785]. That a step that long clears a character with boxes too, since pushing only
-      parts boxes that overlap after it, is read, not run.
+      parts boxes that overlap after it [run: probe 44e, a PosAdd of 200 past a player with boxes, no push].
    2. `globalTick`: the stage, every character's `tick` in the run order (char.go 12477: first the animation's step,
       unless held by a pause or in hitpause without `animatehitpause`; then bindings, the get-hit timers), every
       projectile's `tick`, then `matchTime++`. So a trigger reads the clock the previous tick's step left, and the
@@ -329,7 +329,8 @@ verticalfollow 0.2, floortension 0, screenleft and screenright 15, no zoom).
    time 20, or 50 when var(11) is set]. `interPos` is the position after the player's turn, but on the tick after a
    push it is the position as posUpdate begins, after the state's controllers and before the velocity's step
    (posUpdate sets it, char.go 9803; `update` keeps it while `pushed`, 12432-12441) [run: probe 44g, the camera replayed with that reading on 298 ticks, 0 differ; with the
-   position after the turn, 21 differ]. The interpolation reads a pause and a hitpause (acttmp), not reached before 1c.
+   position after the turn, 21 differ; probe 44h, a PosAdd on each tick after a push: the K line's tracker is the
+   position after the PosAdd on all 37 such ticks, never the position at the start of the turn]. The interpolation reads a pause and a hitpause (acttmp), not reached before 1c.
 4. **Collision** (push among it: probe 44), then **`Camera.action`**, the fighting view with no zoom: the target edges
    move so that the leftest is `tension` inside the left edge and the rightest inside the right, within minLeft and
    maxRight; a span wider than the screen is narrowed keeping the players `screenleft` and `screenright` inside the
@@ -339,11 +340,13 @@ verticalfollow 0.2, floortension 0, screenleft and screenright 15, no zoom).
    they span the screen, held at its bound 100; at 640 the two-player limit holding P2 at 165.75; the camera's x a
    multiple of 0.25; probe 46, its x on tick 420 (-5.75) as the three steps give it].
 5. **The tick's end** (system.go 2918): every player is clamped again, `CharList.xScreenBound`, against the new limits
-   [read].
+   [run: probe 44j, P1 put back first at the previous tick's camera x - 145 by actionRun's clamp, then at the tick's
+   end at the new camera's; P2, standing, pulled in by its own clamp as the camera follows P1 off the screen].
 6. **A push** moves the players apart by their size boxes' overlap, half each with equal weights and factors, then
    clamps both with `xScreenBound` [run: probe 44: pushed on the ticks both boxes overlap, 1.2 a tick on average for a
    walk of 2.4 into a player standing; the corner holding at -245; PlayerPush 0 letting a walk pass through; a long
-   PosAdd past a player with boxes clamped and clearing it, no push].
+   PosAdd past a player with boxes clamped and clearing it, no push; the runtime equal to IKEMEN GO on all ten of
+   probe 44's scenarios in the three forms].
 
 The camera's scale is carried and the T line does not show it: `action`'s new scale is 320 over the edges' width,
 with no lower bound, and the width rounds to 320.00003 on real ticks, so the scale is 0.9999999 there [run: probes 44,

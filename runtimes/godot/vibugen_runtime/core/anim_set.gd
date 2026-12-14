@@ -1,5 +1,5 @@
 # A character's animations as IKEMEN GO's reader decodes them (anim.go, ReadAnimation): each action's element times,
-# its loop start, and the total, loop and pre-loop times the reader computes from them. The baker writes it
+# its loop start, the total, loop and pre-loop times the reader computes from them, and each element's Clsn2 boxes. The baker writes it
 # (chars/<name>/data/animations.tres, compiler/backend-godot/assets.go); the clock that steps an action is
 # anim_clock.gd. Written for vibugen.
 class_name VibugenAnimSet
@@ -17,6 +17,10 @@ extends Resource
 @export var total_times := PackedInt32Array()
 @export var loop_times := PackedInt32Array()
 @export var pre_loop_times := PackedInt32Array()
+## Where each element's Clsn2 boxes begin in clsn2, in boxes, and one more entry: where the last element's end.
+@export var clsn2_first := PackedInt32Array()
+## Every Clsn2 box as four float32s' bits (left, top, right, bottom), element after element.
+@export var clsn2 := PackedInt32Array()
 
 var _index := {}
 

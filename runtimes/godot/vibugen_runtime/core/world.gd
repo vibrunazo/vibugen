@@ -210,12 +210,196 @@ func check_halt() -> bool:
 # distance in guard distance (inguarddist, char.go 13451-13486), which the hard-coded keys and the guard flag read.
 # Neither is ported (1c), so an entity in move type A stops the run here, where IKEMEN GO would detect.
 func global_collision() -> void:
+	# CharList.collisionDetection (char.go 14146-14199): the push for each player as the getter, in sortedOrder, then
+	# rebindIfPushed (a binding is refused, so it does nothing) and hit detection, which halts below. sortedOrder puts
+	# a ReversalDef first, then a HitDef, then the rest, by id; neither is ported (an attack halts), so it is by id.
+	push_all()
 	for e in run_order:
 		if e.move_type == "A" and not e.standby and not e.disabled:
 			Unported.acting = e
 			Unported.reached("hit detection: an entity in move type A, which may put an enemy in guard distance (1c)")
 			Unported.acting = null
 			return
+
+
+# The push for each player as the getter, in collisionDetection's sortedOrder (char.go 14146-14199): by id here
+func push_all() -> void:
+	var sorted := run_order.duplicate()
+	sorted.sort_custom(func(x, y): return x.id < y.id)
+	for g in sorted:
+		Unported.acting = g
+		push_detection(g)
+		Unported.acting = null
+
+
+# CharList.pushDetection (char.go 13846-14142), with z off (the stage's zmin equals its zmax: no z check, no z push),
+# no ClsnOverride (a size box is always found), no binding (distX's bound branch; refused), and AssertSpecial's
+# sizepushonly not ported (never set): every other player that pushes, of the other side by default, whose size box
+# overlaps the getter's on y and x and whose Clsn2 boxes overlap the getter's, is pushed apart from it along x by the
+# overlap, shared by the push priority, weight and factor; each then clamped by xScreenBound and its interpolation reset.
+func push_detection(getter: Entity) -> void:
+	var f := Support.f32
+	if not getter.player_push or getter.standby or getter.disabled:
+		return
+	for c in run_order:
+		if not c.player_push or c.standby or c.disabled:
+			continue
+		if c.team_side == getter.team_side:
+			if c.push_affect_team > 0 and getter.push_affect_team > 0:
+				continue
+		elif c.push_affect_team < 0 or getter.push_affect_team < 0:
+			continue
+		var cbox: Array = c.size_to_box()
+		var gbox: Array = getter.size_to_box()
+		var cytop: float = f.call(f.call(c.pos.y + cbox[1]) * c.local_scale)
+		var cybot: float = f.call(f.call(c.pos.y + cbox[3]) * c.local_scale)
+		var gytop: float = f.call(f.call(getter.pos.y + gbox[1]) * getter.local_scale)
+		var gybot: float = f.call(f.call(getter.pos.y + gbox[3]) * getter.local_scale)
+		if f.call(Camera.gmin(cybot, gybot) - Camera.gmax(cytop, gytop)) < 0:
+			continue
+		var cposx: float = f.call(c.pos.x * c.local_scale)
+		var cxleft: float = f.call(cbox[0] * c.local_scale)
+		var cxright: float = f.call(cbox[2] * c.local_scale)
+		if c.facing < 0:
+			var t := cxleft
+			cxleft = -cxright
+			cxright = -t
+		cxleft = f.call(cxleft + cposx)
+		cxright = f.call(cxright + cposx)
+		var gposx: float = f.call(getter.pos.x * getter.local_scale)
+		var gxleft: float = f.call(gbox[0] * getter.local_scale)
+		var gxright: float = f.call(gbox[2] * getter.local_scale)
+		if getter.facing < 0:
+			var t := gxleft
+			gxleft = -gxright
+			gxright = -t
+		gxleft = f.call(gxleft + gposx)
+		gxright = f.call(gxright + gposx)
+		var overlap_x: float = f.call(Camera.gmin(gxright, cxright) - Camera.gmax(gxleft, cxleft))
+		if overlap_x == 0 and (cxleft == cxright or gxleft == gxright): # the zero width case
+			var c_half: float = f.call(f.call(cxright - cxleft) * 0.5)
+			var g_half: float = f.call(f.call(gxright - gxleft) * 0.5)
+			var c_center: float = f.call(f.call(cxright + cxleft) * 0.5)
+			var g_center: float = f.call(f.call(gxright + gxleft) * 0.5)
+			overlap_x = f.call(f.call(c_half + g_half) - Camera.gabs(f.call(c_center - g_center)))
+		if overlap_x < 0:
+			continue
+		if overlap_x == 0: # and the z overlap, 0 with z off
+			continue
+		if not clsn_check(getter, c):
+			continue
+		c.pushed = true
+		getter.pushed = true
+		var c_factor := 0.0
+		var g_factor := 0.0
+		var cp: float = c.char_data.constants["size.pushfactor"]
+		var gp: float = getter.char_data.constants["size.pushfactor"]
+		if c.push_priority > getter.push_priority:
+			g_factor = gp
+		elif c.push_priority < getter.push_priority:
+			c_factor = cp
+		else:
+			var average: float = f.call(f.call(cp + gp) / 2.0)
+			var cw: int = c.char_data.constants["size.weight"]
+			var gw: int = getter.char_data.constants["size.weight"]
+			var total: float = f.call(float(Support.i32(cw + gw)))
+			c_factor = f.call(f.call(average * float(gw)) / total)
+			g_factor = f.call(f.call(average * float(cw)) / total)
+		var tmp: float = getter.dist_x(c, getter)
+		if tmp == 0:
+			if c.push_priority > getter.push_priority:
+				tmp = 1.0 if c.pos.x >= 0 else -1.0
+			elif c.push_priority < getter.push_priority:
+				tmp = -1.0 if getter.pos.x >= 0 else 1.0
+			elif c.move_type == "H" and getter.move_type != "H":
+				tmp = -c.facing
+			elif c.move_type != "H" and getter.move_type == "H":
+				tmp = getter.facing
+			elif c.move_type == "A" and getter.move_type != "A":
+				tmp = getter.facing
+			elif c.move_type != "A" and getter.move_type == "A":
+				tmp = -c.facing
+			elif f.call(c.pos.y * c.local_scale) < f.call(getter.pos.y * getter.local_scale):
+				tmp = getter.facing
+			else:
+				tmp = -c.facing
+		var g_step: float = f.call(f.call(overlap_x * g_factor) / getter.local_scale)
+		var c_step: float = f.call(f.call(overlap_x * c_factor) / c.local_scale)
+		if tmp > 0:
+			if c.push_priority >= getter.push_priority:
+				getter.pos.x = f.call(getter.pos.x - g_step)
+			if c.push_priority <= getter.push_priority:
+				c.pos.x = f.call(c.pos.x + c_step)
+		else:
+			if c.push_priority >= getter.push_priority:
+				getter.pos.x = f.call(getter.pos.x + g_step)
+			if c.push_priority <= getter.push_priority:
+				c.pos.x = f.call(c.pos.x - c_step)
+		c.x_screen_bound()
+		getter.x_screen_bound()
+		c.set_pos_x(c.pos.x, true)
+		getter.set_pos_x(getter.pos.x, true)
+
+
+# Char.clsnCheck and clsnCheckSingle (char.go 10417-10511) for Clsn2 against Clsn2, of a and b, neither a ClsnProxy (not
+# ported), with no HitDef's p2clsnrequire (no HitDef runs), no projectile, and no Clsn angle (AngleDraw is not ported).
+func clsn_check(a: Entity, b: Entity) -> bool:
+	if a.anim == null or b.anim == null:
+		return false
+	if a.standby or b.standby or a.disabled or b.disabled:
+		return false
+	var c1: Array = a.clsn2()
+	var c2: Array = b.clsn2()
+	if c1.is_empty() or c2.is_empty():
+		return false
+	var f := Support.f32
+	var p1 := [f.call(f.call(a.pos.x * a.local_scale) + f.call(a.offset_x() * a.local_scale)),
+		f.call(f.call(a.pos.y * a.local_scale) + f.call(a.offset_y() * a.local_scale))]
+	var p2 := [f.call(f.call(b.pos.x * b.local_scale) + f.call(b.offset_x() * b.local_scale)),
+		f.call(f.call(b.pos.y * b.local_scale) + f.call(b.offset_y() * b.local_scale))]
+	return clsn_overlap(c1, a.clsn_scale(), p1, a.facing, c2, b.clsn_scale(), p2, b.facing)
+
+
+# System.clsnOverlap (system.go 2092-2152) with both angles 0
+static func clsn_overlap(clsn1: Array, scl1: Array, pos1: Array, facing1: float, clsn2: Array, scl2: Array,
+		pos2: Array, facing2: float) -> bool:
+	var f := Support.f32
+	var s1 := [scl1[0], scl1[1]]
+	var s2 := [scl2[0], scl2[1]]
+	if s1[0] < 0:
+		facing1 = -facing1
+		s1[0] = -s1[0]
+	if s2[0] < 0:
+		facing2 = -facing2
+		s2[0] = -s2[0]
+	for b1 in clsn1:
+		var l1: float = b1[0]
+		var r1: float = b1[2]
+		if facing1 < 0:
+			var t := l1
+			l1 = -r1
+			r1 = -t
+		var left1: float = f.call(l1 * s1[0])
+		var right1: float = f.call(r1 * s1[0])
+		var top1: float = f.call(b1[1] * s1[1])
+		var bottom1: float = f.call(b1[3] * s1[1])
+		for b2 in clsn2:
+			var l2: float = b2[0]
+			var r2: float = b2[2]
+			if facing2 < 0:
+				var t := l2
+				l2 = -r2
+				r2 = -t
+			var left2: float = f.call(l2 * s2[0])
+			var right2: float = f.call(r2 * s2[0])
+			var top2: float = f.call(b2[1] * s2[1])
+			var bottom2: float = f.call(b2[3] * s2[1])
+			if f.call(left1 + pos1[0]) <= f.call(right2 + pos2[0]) and \
+					f.call(left2 + pos2[0]) <= f.call(right1 + pos1[0]) and \
+					f.call(top1 + pos1[1]) <= f.call(bottom2 + pos2[1]) and \
+					f.call(top2 + pos2[1]) <= f.call(bottom1 + pos1[1]):
+				return true
+	return false
 
 
 # CharList.action (char.go 13376-13392). Whether the world halted in it.

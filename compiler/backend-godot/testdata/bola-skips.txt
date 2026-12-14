@@ -12,7 +12,6 @@ especial.sts:593	the controller AfterImage, not ported yet; the expression form 
 especial.sts:6 the Statedef	the Statedef parameter juggle, not ported yet
 especial.sts:616	the controller HitDef, not ported yet; the expression form Flags
 especial.sts:75 the Statedef	the Statedef parameter juggle, not ported yet
-especial.sts:855	the controller PlayerPush, not ported yet
 especial.sts:860	the controller NotHitBy, not ported yet; the expression form Flags
 intro.sts:15	the trigger AuthorName, not ported yet; the trigger P2Name, not ported yet
 intro.sts:22	the trigger AuthorName, not ported yet; the trigger P2Name, not ported yet

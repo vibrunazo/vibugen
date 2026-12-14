@@ -109,6 +109,12 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _play_snd(ctrl["params"], c)
 		"screenBound":
 			return _screen_bound(ctrl["params"], c)
+		"playerPush":
+			var crun := _redirected(c, ctrl["params"], Op.playerPush_redirectid, "PlayerPush")
+			if crun != null:
+				for p in ctrl["params"]: # playerPush.Run (bytecode.go 10612-10634): value sets or clears the push
+					if p[0] == Op.playerPush_value:
+						crun.player_push = Exp.eval_b(p[1][0], c)
 		_:
 			Unported.reached("the controller %s" % ctrl["type"])
 	return false

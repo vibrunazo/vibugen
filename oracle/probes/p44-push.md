@@ -202,3 +202,7 @@ run) are stored in `traces/` for `TestPushProbe`.
      to -61.25 (48.75 - 110: P2 where the clamp left it, not at 70), and P1 is held at the camera's x - 145 on every
      tick from 461 to 519.
    - Tick 520, state 0: P1 stops at -206.25, and the camera, tracking it again, moves back left to -78.75.
+   - **The line of the expectation that was wrong** is item 3's first bullet, "The camera follows P1 (movecamera 1, 1)
+     as far as P2, standing at 70, lets it: -75, as in p45a", and with it the -220 and the "-40 at most" of the second,
+     which follow from it. Nothing was run again: the corrected reading above is of the one run, and the runtime's
+     test (`TestPushProbe`) compares against that run's stored slice.

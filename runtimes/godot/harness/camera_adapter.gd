@@ -6,6 +6,8 @@ extends RefCounted
 const World = preload("res://vibugen_runtime/core/world.gd")
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
+const CharData = preload("res://vibugen_runtime/core/char_data.gd")
+const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const S := preload("res://vibugen_runtime/core/support.gd")
 
@@ -180,4 +182,61 @@ func _run(w: World, k: Dictionary) -> String:
 			var e := _entity(w, k["chars"][0], 0)
 			e.interpolate()
 			return _char_state(e)
+		"push":
+			if cam.view != 0:
+				return "stop"
+			w.xmin = _f(k["xmin"])
+			w.xmax = _f(k["xmax"])
+			w.stage.leftbound = _f(k["leftright"][0])
+			w.stage.rightbound = _f(k["leftright"][1])
+			var es: Array[Entity] = []
+			for i in k["chars"].size():
+				es.append(_push_entity(w, k["chars"][i], 56 + i))
+			w.run_order = es
+			w.push_all()
+			var out := PackedStringArray()
+			for e in es:
+				out.append(_char_state(e))
+			return " | ".join(out)
 	return "unknown kind"
+
+
+# A player for the push: the camera's fields, and its size box as actionRun leaves it, its constants, and an animation
+# of one element whose Clsn2 boxes are the case's, its clock known and its frame committed (minus 3: after its turn)
+static func _push_entity(w: World, j: Dictionary, id: int) -> Entity:
+	var e := _entity(w, j, id)
+	var p: Dictionary = j["Push"]
+	e.player_type = true
+	e.minus = 3
+	e.size_width = [_f(p["Size"][0]), _f(p["Size"][1])]
+	e.size_height = [_f(p["Size"][2]), _f(p["Size"][3])]
+	var d := CharData.new("push", {}, {"size.xscale": _f(p["Xscale"]), "size.yscale": _f(p["Yscale"]),
+		"size.draw.offset.x": _f(p["DrawOffset"][0]), "size.draw.offset.y": _f(p["DrawOffset"][1]),
+		"size.weight": int(p["Weight"]), "size.pushfactor": _f(p["Pushfactor"])},
+		Vector2i(int(p["Localcoord"]), int(p["Localcoord"]) * 3 / 4))
+	var set := AnimClock.AnimSet.new()
+	set.numbers = PackedInt32Array([0])
+	set.first = PackedInt32Array([0, 1])
+	set.times = PackedInt32Array([-1])
+	set.loop_starts = PackedInt32Array([0])
+	set.total_times = PackedInt32Array([-1])
+	set.loop_times = PackedInt32Array([0])
+	set.pre_loop_times = PackedInt32Array([0])
+	var boxes := PackedInt32Array()
+	var clsn2: Array = p["Clsn2"] if p["Clsn2"] != null else []
+	for b in clsn2:
+		for v in b:
+			boxes.append(("0x" + String(v)).hex_to_int())
+	set.clsn2_first = PackedInt32Array([0, clsn2.size()])
+	set.clsn2 = boxes
+	d.anims = set
+	e.char_data = d
+	e.anim = AnimClock.new(set, 0)
+	e.update_cur_frame()
+	e.player_push = p["PlayerPush"]
+	e.disabled = p["Disabled"]
+	e.push_priority = int(p["Priority"])
+	e.push_affect_team = int(p["AffectTeam"])
+	e.team_side = int(p["Teamside"])
+	e.move_type = String(p["MoveType"])
+	return e
