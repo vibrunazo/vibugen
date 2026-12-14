@@ -107,7 +107,9 @@ from 533, 20 from 550, 0 from 551, 100 from 554, 40 from 566, 50 from 569, 52 fr
 the running jump is half as far in screen terms and does not pass P2, so the next forward-twice (left) is back twice
 there: 105 from 634, 106 from 653, 0 from 660, where 320 runs. The arms are equal on both paths.
 
-**3. Each row and its plant.** Planted in our file alone, the ours arm run again in the headless build:
+**3. Each row and its plant.** Planted in our file alone, the ours arm run again in the headless build. The counts
+are the first run's (740 frames); the second run's longer input changes the counts but not the first ticks (see its
+results):
 
 | Plant | Result |
 |---|---|
@@ -150,8 +152,13 @@ apart; a fixture row that sets one alone would.
 
 The plants and the sweep are `oracle/probes/stcommon-check.py` (`reference`, then `plants` or `sweep`, for p41, p42
 and p42-640), which counts the lines that differ by position against a reference run of the unaltered file and reports
-a plant that does not apply, a run that exits non-zero or one that writes no trace as invalid, never caught. Run again
-through it, every figure above holds.
+a plant that does not apply, a run that exits non-zero or one that writes no trace as invalid, never caught. Run
+through it on the first run's input, every figure above holds. It takes the states it sweeps from the reference
+run's `E` lines, with the round start's 5900, 190 and 191 (each left within a tick, before any `E` line shows a
+state) and less the character's own states; for probes 41 and 42 that gives the lists the sweeps above were run with.
+At the second run's tip the sweep at 640 (`p42-640`), whose first hand list had left out state 100 although P1 is
+in it for 24 ticks at 640, judges 52 controllers: 40 caught, 12 survive, the 320 survivors and state 100's stop,
+which the 320 sweep catches; the 8 that neither probe catches are unchanged.
 
 ## Second run: noautoturn alone, written before the run
 
@@ -200,11 +207,16 @@ Run on 2026-12-13, after the expectation above was committed, with the row, the 
 1. **Held.** Ticks 0 to 739 are the first run's lines exactly (it ends there); pins (headless): stock
    `5b89925ea1bb22fc`, ours `c981cd2b944538ea`. The first run's plants give the same first ticks, with more lines
    differing in the longer run; state 10's and state 50's at 320 still survive.
-2. **Held.** P1 walks from tick 760, world x 71.41 on tick 813 (past P2 at 70), and does not turn; tick 830 brakes it
-   into state 0; tick 831 turns it (anim 5, facing -1).
+2. **Held, at 320.** P1 walks from tick 760, world x 71.41 on tick 813 (past P2 at 70), and does not turn; tick 830
+   brakes it into state 0; tick 831 turns it (anim 5, facing -1). At 640 the walk ends before P2 (see 4).
 3. **Held.** Ours equals stock on every line: 7,875 lines at 320, 7,902 at 640 (headless); stock equals headless on
    2,580 `T`, `E`, `P` and `V` lines in each arm at 320.
-4. **Held.** The row removed: P1 turns on tick 814, while walking; 92 lines differ.
+4. **Held, at 320.** The row removed: P1 turns on tick 814, while walking; 92 lines differ. `stcommon-check.py`
+   plants only in the common file, so this one was run by hand: in a scratch checkout of the repository, the `-1` row
+   and its comment cut from the end of `vgcommon.cmd`, the ours arm run there in the headless build, its lines compared
+   by position with the reference run's. At 640 the row checks nothing: the walk stops short of P2 (P1 at x 55.97 on tick 829, P2
+   at 140, in the character's units), so nothing turns on 814 or 831 with or without it. A longer walk is not needed:
+   nothing in the flag depends on the localcoord.
 5. **Held.** `TestCommonProbe` and `TestCommonProbe640` to tick 859: `E` 17,280 and `W` 6,348 (6,408 at 640) compared
    in each form, 0 differ.
 6. **Held.** The swaps that cross nowalk and noautoturn: caught by `TestCommonProbe`, 98 values differ, in the

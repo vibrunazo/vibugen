@@ -8,7 +8,12 @@ vibugen: the plants each page names, and the controller-deletion sweep of common
 headless build (VG_ENGINE=spikes/s2/headless/headless.exe, VG_STCOMMON), from the repository's root:
   - reference runs the unaltered file and keeps its trace as <work>/<probe>-reference.trace; plants and sweep need it;
   - plants runs each plant of the probe's page, one at a time, its change made in a copy of the file;
-  - sweep removes each controller of a state the probe enters, one at a time.
+  - sweep removes each controller of a state of our file that the probe runs, one at a time. Those are the states the
+    reference trace's E lines show (the state number, the seventh field after the E) on any tick, for any entity,
+    and the round start's 5900, 190 and 191, which each run within a tick before the first E line shows a state
+    (no line shows them), less the states the character writes itself, whose own version runs in place of ours.
+    A state entered and left within one tick at another time shows on no E line: its controllers are printed
+    "not entered", as are those of every state not run.
 Each prints one line per run: caught (the trace differs from the reference anywhere: the first differing line's tick,
 and how many lines differ), survives (the same lines), or invalid: a plant whose text does not occur exactly once, a
 run that exits non-zero, or a run that writes no trace. An invalid run is never a catch, and the script exits 1 if
@@ -25,15 +30,13 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 COMMON = 'common/vibugen-common.cns'
 COPY = 'common/zz-check.cns'
 VGCOMMON = 'tests/synthetic-fixtures/vgcommon'
+ROUND_START = {5900, 190, 191}
 PROBES = {
-    'p41': dict(input='oracle/probes/p41.input', chars=None, args=[],
-                states={0, 10, 11, 12, 52, 106, 5900}),
+    'p41': dict(input='oracle/probes/p41.input', chars=None, args=[], own='chars/bola-v1.1'),
     'p42': dict(input='oracle/probes/p42.input', chars=VGCOMMON,
-                args=['-p1', 'vgcommon/vgcommon.def', '-p2', 'vgcommon/vgcommon.def'],
-                states={0, 10, 11, 12, 20, 40, 45, 50, 52, 100, 105, 106, 190, 191, 5900}),
+                args=['-p1', 'vgcommon/vgcommon.def', '-p2', 'vgcommon/vgcommon.def'], own=VGCOMMON),
     'p42-640': dict(input='oracle/probes/p42.input', chars=VGCOMMON,
-                    args=['-p1', 'vgcommon/vgcommon640.def', '-p2', 'vgcommon/vgcommon640.def'],
-                    states={0, 10, 11, 12, 20, 40, 45, 50, 52, 105, 106, 190, 191, 5900}),
+                    args=['-p1', 'vgcommon/vgcommon640.def', '-p2', 'vgcommon/vgcommon640.def'], own=VGCOMMON),
 }
 STAND, CROUCH = 'const(movement.stand.friction.threshold)', 'const(movement.crouch.friction.threshold)'
 FLAGS = 'flag = nowalk\nflag2 = noautoturn'
@@ -55,7 +58,18 @@ PLANTS = {
 
 def body_lines(path):
     with open(path, encoding='utf-8', errors='replace') as f:
-        return [l for l in f.read().split('\n') if not l.startswith('#')]
+        return [l for l in f.read().splitlines() if not l.startswith('#')]
+
+
+def own_states(folder):
+    """The states a character's own files write: every [Statedef n] under its folder."""
+    out = set()
+    for root, _, files in os.walk(os.path.join(REPO, folder)):
+        for name in files:
+            if name.lower().endswith(('.cns', '.st', '.sts', '.cmd')):
+                with open(os.path.join(root, name), encoding='latin-1') as f:
+                    out |= {int(n) for n in re.findall(r'^\s*\[\s*statedef\s+(-?\d+)', f.read(), re.I | re.M)}
+    return out
 
 
 def run(release, work, probe, text):
@@ -119,6 +133,8 @@ def main():
         if not os.path.isfile(ref):
             sys.exit(f'no {ref}: run "reference" first')
         want = body_lines(ref)
+        entered = ({int(l.split()[7]) for l in want if l.startswith('E ')} | ROUND_START) - own_states(
+            PROBES[probe]['own'])
         if what == 'plants':
             jobs = []
             for label, (no, old, new) in PLANTS[probe]:
@@ -143,7 +159,7 @@ def main():
                 elif cur is not None and l.strip() and not l.startswith(';'):
                     cur[3] = k
             for st, name, a, b in blocks:
-                if st in PROBES[probe]['states']:
+                if st in entered:
                     jobs.append((f'{st} | {name}', '\n'.join(lines[:a] + lines[b + 1:]), ''))
                 else:
                     print(f'{st} | {name} | not entered', flush=True)
