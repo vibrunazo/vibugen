@@ -1049,3 +1049,27 @@ const assertSpecial_flag := 0
 const assertSpecial_flag_g := 1
 const assertSpecial_noko := 2
 const assertSpecial_redirectid := 4
+
+# varRandom's parameters.
+const varRandom_range := 1
+const varRandom_redirectid := 2
+const varRandom_v := 0
+
+# playSnd's parameters.
+const playSnd_abspan := 4
+const playSnd_channel := 1
+const playSnd_freqmul := 7
+const playSnd_loop := 8
+const playSnd_loopcount := 13
+const playSnd_loopend := 11
+const playSnd_loopstart := 10
+const playSnd_lowpriority := 2
+const playSnd_pan := 3
+const playSnd_priority := 9
+const playSnd_redirectid := 16
+const playSnd_startposition := 12
+const playSnd_stoponchangestate := 15
+const playSnd_stopongethit := 14
+const playSnd_value := 0
+const playSnd_volume := 5
+const playSnd_volumescale := 6

@@ -441,7 +441,7 @@ var loweredKinds = map[string]bool{"Int": true, "Float": true, "Undefined": true
 	"Mul": true, "Div": true, "Mod": true, "Eq": true, "Ne": true, "Lt": true, "Le": true, "Gt": true, "Ge": true,
 	"BitAnd": true, "BitOr": true, "BitXor": true, "And": true, "Or": true, "Xor": true, "Pow": true, "Range": true,
 	"IfElse": true, "Cond": true, "AndThen": true, "OrElse": true, "Trigger": true, "Redirect": true,
-	"UndefinedGuard": true, "Hole": true}
+	"UndefinedGuard": true, "Hole": true, "CallerArgs": true}
 
 // lower writes n's statements and calls k with its value, once on each path.
 func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
@@ -533,6 +533,10 @@ func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
 			defer func() { f.holes = f.holes[:len(f.holes)-1] }()
 			f.lower(n.Kids[1], cx, k)
 		})
+	case "CallerArgs":
+		// OC_nordrun (bytecode.go 2033-2037): a redirected trigger's arguments run from oc, without the redirect, and
+		// the redirect then applies to the trigger itself
+		f.lower(n.Kids[0], ctx{ent: cx.oc, oc: cx.oc, redirected: cx.redirected}, k)
 	case "Hole":
 		if len(f.holes) == 0 {
 			panic(refusal("a Hole outside an UndefinedGuard"))

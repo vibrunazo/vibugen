@@ -21,6 +21,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"vibugen/compiler/ir"
 )
@@ -35,8 +36,12 @@ type Options struct {
 	FileName func(irPath string) string
 	// Skip leaves controllers out, by "file:line" of their header as FileName gives it, with the reason printed in
 	// their place, and a Statedef's parameters, by its header's: for a comparison that leaves out what is not ported
-	// yet. A real build skips nothing.
+	// yet. "file:line the Statedef" leaves out only the Statedef's parameters the backend has no form for. A real
+	// build skips nothing.
 	Skip map[string]string
+	// LeftOutStates names the states a comparison's Skip left units out of because its run does not enter them, with
+	// why: constants.gd lists them as LEFT_OUT, and the runtime halts on entering one. A real build names none.
+	LeftOutStates map[int32]string
 	// Fallback writes every controller in the fallback form.
 	Fallback bool
 	// MaxPaths is how many paths the plain form may split one controller into before it is written in the fallback
@@ -162,7 +167,7 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 	out.Refusals = append(out.Refusals, unportedCommands(ch.Commands, opts.FileName)...)
 	out.Files["chars/"+name+"/data/commands.tres"] = cmds
 	if ch.Constants != nil {
-		text, err := constantsFile(name, ch.Constants, ch.MugenVersion, ch.IkemenVersion)
+		text, err := constantsFile(name, ch.Name, ch.Constants, ch.MugenVersion, ch.IkemenVersion, opts.LeftOutStates)
 		if err != nil {
 			return out, err
 		}
@@ -252,7 +257,7 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 	}
 	b.WriteString("\n\n")
 	if st.No < 0 {
-		fmt.Fprintf(&b, "# %s  %s:%d\n", st.Header, s.src, st.Line)
+		fmt.Fprintf(&b, "# %s  %s:%d\n", commentText(st.Header), s.src, st.Line)
 	}
 	fmt.Fprintf(&b, "static func %s(e: Entity, _owner: CharData) -> bool:\n", fnName("state", st.No))
 	if !s.ignoresHP { // StateBytecode.run: the state's block is skipped in a hit pause
@@ -313,10 +318,24 @@ func checkBlock(b ir.Block, what string) string {
 
 // comments writes a section's header and its key lines, as the author wrote them.
 func comments(w *writer, header ir.Text, src string, line int, lines []ir.SourceLine) {
-	w.line("# %s  %s:%d", header, src, line)
+	w.line("# %s  %s:%d", commentText(header), src, line)
 	for _, l := range lines {
-		w.line("# %s = %s", l.Key, l.Text)
+		w.line("# %s = %s", commentText(ir.Text(l.Key)), commentText(l.Text))
 	}
+}
+
+// commentText is a character's source text as a comment of a script, which Godot reads as UTF-8: as it is when it is
+// UTF-8, else each byte as the Latin-1 character of its value (a character's files are often in a one-byte code
+// page; a comment changes no behaviour, and Latin-1 keeps every byte readable).
+func commentText(t ir.Text) string {
+	if utf8.Valid(t) {
+		return string(t)
+	}
+	r := make([]rune, len(t))
+	for i, b := range t {
+		r[i] = rune(b)
+	}
+	return string(r)
 }
 
 // controller writes one controller in the plain form, or in the fallback form where the plain one splits too often or
@@ -490,7 +509,8 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
-	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true}}
+	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true},
+	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true}}
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets (ASF_nowalk and
 // ASF_noautoturn, which the hard-coded walk and the automatic turn read); any other flag is refused.
@@ -529,6 +549,33 @@ func (f *fn) eachParam(c *ir.Controller, fallback bool, names []string, as byte,
 		})
 	}
 	next(0)
+}
+
+// params runs one for each of the controller's parameters in stored order (IKEMEN GO's compiled order, in which its
+// Run reads them), one after the other on every path, then end.
+func (f *fn) params(c *ir.Controller, fallback bool, one func(p *ir.Param, done func()), end func()) {
+	var next func(int)
+	next = func(i int) {
+		if i == len(c.Params) {
+			end()
+			return
+		}
+		one(&c.Params[i], func() { next(i + 1) })
+	}
+	next(0)
+}
+
+// intParam evaluates an expression as an int, the value's ToI, and gives write its code.
+func (f *fn) intParam(x *ir.Node, fallback bool, write func(code string)) {
+	f.value(x, fallback, func(v val, fb string) {
+		if fb != "" {
+			write(fb + ".to_i()")
+			return
+		}
+		code := f.intOf(v).code
+		write(code)
+		f.release(v)
+	})
 }
 
 // actionRefusal is why the backend cannot write a controller's type or one of its parameters, or "".
@@ -639,6 +686,9 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 	case "CtrlSet":
 		// ctrlSet.Run (bytecode.go 5761-5775): Char.setCtrl
 		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) { f.w.line("e.ctrl = %s", code) })
+	case "null":
+		// IKEMEN GO's null controller: its triggers run (above), then nothing; a statement, since Godot wants one
+		f.w.line("pass")
 	case "Turn":
 		// turn.Run (bytecode.go 9665-9678): setFacing(-facing), which flips x velocity too
 		f.w.line("e.set_facing(-e.facing)")
@@ -654,6 +704,65 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		for _, p := range c.Params {
 			f.w.line("e.%s = true", assertFlags[p.Values[0].Expr.Flags[0]])
 		}
+	case "VarRandom":
+		// varRandom.Run (bytecode.go 11373-11395): v, and range as max (from 0) or min and max, in stored order; then
+		// the variable set to RandI(min, max), the world's generator; its Run's locals are the entity's vr_ fields
+		f.w.line("e.vr_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			switch p.Name {
+			case "v":
+				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.vr_v = %s", code); done() })
+			case "range":
+				f.intParam(p.Values[0].Expr, fallback, func(code string) {
+					if len(p.Values) == 1 {
+						f.w.line("e.vr_lo = 0")
+						f.w.line("e.vr_hi = %s", code)
+						done()
+						return
+					}
+					f.w.line("e.vr_lo = %s", code)
+					f.intParam(p.Values[1].Expr, fallback, func(code string) { f.w.line("e.vr_hi = %s", code); done() })
+				})
+			}
+		}, func() {
+			f.w.line("e.var_random()")
+		})
+	case "PlaySnd":
+		// playSnd.Run (bytecode.go 5103-5190), as far as ported: value (its prefix, then group and number), channel,
+		// volume and freqmul, in stored order; then Char.playSound, recorded as the world's sound event (no audio)
+		f.w.line("e.snd_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			switch p.Name {
+			case "value":
+				var ffx ir.Text
+				if p.Values[0].Text != nil {
+					ffx = *p.Values[0].Text
+				}
+				f.w.line("e.snd_ffx = %s", textLit(ffx))
+				f.intParam(p.Values[1].Expr, fallback, func(code string) {
+					f.w.line("e.snd_group = %s", code)
+					if len(p.Values) < 3 {
+						done()
+						return
+					}
+					f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_number = %s", code); done() })
+				})
+			case "channel":
+				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.snd_channel = %s", code); done() })
+			case "volume":
+				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.snd_add_volume(%s)", code); done() })
+			case "freqmul":
+				f.value(p.Values[0].Expr, fallback, func(v val, fb string) {
+					if fb != "" {
+						f.w.line("e.snd_set_freqmul(%s.to_f())", fb)
+					} else {
+						f.w.line("e.snd_set_freqmul(%s)", f.floatOf(v))
+						f.release(v)
+					}
+					done()
+				})
+			}
+		}, func() { f.w.line("e.play_sound()") })
 	case "PosFreeze":
 		// posFreeze.Run (bytecode.go 10271-10286): the flag, when the value is true
 		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {
@@ -844,6 +953,12 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 				f.release(x)
 			})
 		default:
+			// "file:line the Statedef" in Skip leaves out the Statedef's parameters the backend has no form for, and
+			// writes the rest (a skip list measured by taking out such a line: oracle/probes/bola-skips.py)
+			if why, ok := s.opts.Skip[fmt.Sprintf("%s:%d the Statedef", s.src, st.Line)]; ok {
+				f.w.line("# The Statedef's %s, left out of this build: %s", p.Name, why)
+				continue
+			}
 			panic(refusal("the Statedef parameter " + p.Name + ", not ported yet"))
 		}
 	}
@@ -865,7 +980,8 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 // constantsFile writes the character's constants, as IKEMEN GO loads them (ir-spec.md section 2): before the scale
 // const() applies to the ones it marks; and its constants table, which the runtime reads where IKEMEN GO's own code
 // does (gi().constants).
-func constantsFile(name string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint16) ([]byte, error) {
+func constantsFile(name, defName string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint16,
+	leftOut map[int32]string) ([]byte, error) {
 	var vals, scaled, table strings.Builder
 	for _, v := range c.Values {
 		switch {
@@ -902,6 +1018,23 @@ func constantsFile(name string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint
 		b.WriteString("\n" + floats)
 	}
 	fmt.Fprintf(&b, "\nconst LOCALCOORD := Vector2i(%d, %d)\n", c.Localcoord[0], c.Localcoord[1])
+	b.WriteString("\n# The .def's name, which P2Name compares lowercased (gi().nameLow, char.go 3851).\n")
+	fmt.Fprintf(&b, "const NAME := %s\n", textLit(ir.Text(defName)))
+	b.WriteString("\n# The states this build left units out of because the run it was made for does not enter them: entering one\n")
+	b.WriteString("# halts the world (Options.LeftOutStates). A real build has none.\n")
+	var nos []int
+	for no := range leftOut {
+		nos = append(nos, int(no))
+	}
+	sort.Ints(nos)
+	b.WriteString("const LEFT_OUT := {")
+	for i, no := range nos {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		fmt.Fprintf(&b, "%d: %s", no, textLit(ir.Text(leftOut[int32(no)])))
+	}
+	b.WriteString("}\n")
 	b.WriteString("\n# The .def's mugenversion and ikemenversion, as IKEMEN GO's loader reads them (gi().mugenver, ikemenver).\n")
 	fmt.Fprintf(&b, "const MUGEN_VERSION := [%d, %d]\nconst IKEMEN_VERSION := [%d, %d, %d]\n", mugen[0], mugen[1],
 		ikemen[0], ikemen[1], ikemen[2])

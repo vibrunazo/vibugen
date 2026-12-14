@@ -103,6 +103,10 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _state_type_set(ctrl["params"], c)
 		"assertSpecial":
 			return _assert_special(ctrl["params"], c)
+		"varRandom":
+			return _var_random(ctrl["params"], c)
+		"playSnd":
+			return _play_snd(ctrl["params"], c)
 		_:
 			Unported.reached("the controller %s" % ctrl["type"])
 	return false
@@ -139,6 +143,55 @@ static func _var_set(params: Array, c: Entity) -> bool:
 		return false # cnsVarSet stores nothing
 	var which: String = ["vars", "fvars", "sysvars", "sysfvars"][var_type]
 	Exp.var_set(crun, index, which, value, sc_type == 1)
+	return false
+
+
+# varRandom.Run (bytecode.go 11373-11395): v, and range as max (from 0) or min and max, each in stored order; then
+# the variable set to RandI(min, max), the world's generator
+static func _var_random(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.varRandom_redirectid, "VarRandom")
+	if crun == null:
+		return false
+	crun.vr_begin()
+	for p in params:
+		match p[0]:
+			Op.varRandom_v:
+				crun.vr_v = Exp.eval_i(p[1][0], c)
+			Op.varRandom_range:
+				crun.vr_lo = 0
+				crun.vr_hi = Exp.eval_i(p[1][0], c)
+				if p[1].size() > 1:
+					crun.vr_lo = crun.vr_hi
+					crun.vr_hi = Exp.eval_i(p[1][1], c)
+	crun.var_random()
+	return false
+
+
+# playSnd.Run (bytecode.go 5103-5190), as far as ported: value (its prefix, the string's bytes, then group and number),
+# channel, volume and freqmul, in stored order; then Char.playSound, recorded as the sound event. Any other parameter
+# stops the run; the loop count it sets is read only by the audio, which is not ported
+static func _play_snd(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.playSnd_redirectid, "PlaySnd")
+	if crun == null:
+		return false
+	crun.snd_begin()
+	for p in params:
+		match p[0]:
+			Op.playSnd_value:
+				crun.snd_ffx = (p[1][0] as PackedByteArray).get_string_from_utf8()
+				crun.snd_group = Exp.eval_i(p[1][1], c)
+				if p[1].size() > 2:
+					crun.snd_number = Exp.eval_i(p[1][2], c)
+			Op.playSnd_channel:
+				crun.snd_channel = Exp.eval_i(p[1][0], c)
+			Op.playSnd_volume:
+				crun.snd_add_volume(Exp.eval_i(p[1][0], c))
+			Op.playSnd_freqmul:
+				crun.snd_set_freqmul(Exp.eval_f(p[1][0], c))
+			_:
+				Unported.reached("PlaySnd's parameter %d" % p[0])
+				return false
+	crun.play_sound()
 	return false
 
 

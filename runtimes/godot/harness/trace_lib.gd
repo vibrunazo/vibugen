@@ -18,8 +18,40 @@ const InputReader = preload("res://vibugen_runtime/input/input_reader.gd")
 # The world of the character's players at the seed tick: its generated states, or with vm its compiled bytes run by
 # the interpreter (vibugen_runtime/vm). Given the replay's inputs (read_inputs), each player gets its commands, as they
 # stand at the seed tick (_replay_commands); without them, none.
-static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm: bool, inputs := {}) -> World:
+# char_names is one character's name, or several separated by commas, one for each player number in order (the last
+# for any player after). With history, each player's time in its state and its animation's clock come from its earlier
+# E lines (derive_from_history); without, the time is 0 and the clock unknown.
+static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm: bool, inputs := {},
+		history := false) -> World:
 	InputReader.method = 0 # the pin's SOCDResolution (oracle/config/config.ini), not the runtime's shipped 4
+	var names := char_names.split(",")
+	var datas := {}
+	for char_name in names:
+		datas[char_name] = _char_data(char_name, vm)
+	var world := World.new()
+	for e_line in ticks[seed_tick]["E"]:
+		var data: CharData = datas[names[mini(int(e_line[4]) - 1, names.size() - 1)]]
+		world.add_player(seed_player(e_line, ticks[seed_tick]["W"], data))
+	# the generator, from the seed tick's G line, which the headless observer writes at the tick's end
+	if not ticks[seed_tick]["G"].is_empty():
+		world.randseed = int(ticks[seed_tick]["G"][0][1])
+	if history:
+		for e in world.players:
+			derive_from_history(e, ticks, seed_tick)
+	# the match time from the T line's GameTime (the prematch time is 0), and the widths and heights the seed tick's
+	# actionRun left, from each player's state type as the trace has it
+	world.match_time = int(ticks[seed_tick]["T"][5])
+	for e in world.players:
+		e.reset_size()
+	if not inputs.is_empty():
+		for e in world.players:
+			e.commands = CommandList.new(InputBuffer.new())
+			e.commands.add_rows(e.char_data.commands)
+			_replay_commands(e, ticks, inputs, seed_tick)
+	return world
+
+
+static func _char_data(char_name: String, vm: bool) -> CharData:
 	var consts = load("res://chars/%s/constants.gd" % char_name)
 	var states: Dictionary
 	if vm:
@@ -29,27 +61,53 @@ static func world_from(ticks: Dictionary, char_name: String, seed_tick: int, vm:
 	var data := CharData.new(char_name, states, consts.VALUES, consts.LOCALCOORD)
 	data.table = consts.TABLE
 	data.mugen_version = consts.MUGEN_VERSION
+	data.name_low = String(consts.NAME).to_lower()
+	data.left_out = consts.LEFT_OUT
 	data.ikemen_version = consts.IKEMEN_VERSION
 	var anims := "res://chars/%s/data/animations.tres" % char_name
 	if ResourceLoader.exists(anims):
 		data.anims = load(anims)
 	if vm:
 		data.pool = CharVM.pool_from("res://chars/%s/bytecode.json" % char_name)
-	var world := World.new()
-	for e_line in ticks[seed_tick]["E"]:
-		world.add_player(seed_player(e_line, ticks[seed_tick]["W"], data))
-	# the match time from the T line's GameTime (the prematch time is 0), and the widths and heights the seed tick's
-	# actionRun left, from each player's state type as the trace has it
-	world.match_time = int(ticks[seed_tick]["T"][5])
-	for e in world.players:
-		e.reset_size()
-	if not inputs.is_empty():
-		data.commands = load("res://chars/%s/data/commands.tres" % char_name).commands
-		for e in world.players:
-			e.commands = CommandList.new(InputBuffer.new())
-			e.commands.add_rows(data.commands)
-			_replay_commands(e, ticks, inputs, seed_tick)
-	return world
+	var commands := "res://chars/%s/data/commands.tres" % char_name
+	if ResourceLoader.exists(commands):
+		data.commands = load(commands).commands
+	return data
+
+
+# A seeded player's time in its state and its animation's clock, from its E lines before the seed: the state entered
+# on the first tick of the run of ticks whose E line shows its state number (the time then 1 at that tick's end, as
+# actionRun counts it after the state runs); the action set on the first tick of the run that shows its number, or,
+# when that does not agree with the trace, on the state's first tick (a Statedef that sets the action the entity is in
+# restarts it, and no E line shows it). The clock is stepped once at each tick's end (Char.tick) and its element
+# checked against each tick's E line; a start that agrees with none stops. A time that does not agree shows in what
+# reads it.
+static func derive_from_history(e: Entity, ticks: Dictionary, seed_tick: int) -> void:
+	var first_state := seed_tick
+	while first_state > 0 and int(_e_line(ticks[first_state - 1], e.id)[7]) == e.state_no:
+		first_state -= 1
+	e.state_time = seed_tick - first_state + 1
+	if e.anim == null:
+		return
+	var first_anim := seed_tick
+	while first_anim > 0 and int(_e_line(ticks[first_anim - 1], e.id)[14]) == e.anim_no:
+		first_anim -= 1
+	var starts := [first_anim]
+	if first_state > first_anim:
+		starts.append(first_state)
+	var why := ""
+	for start in starts:
+		e.anim = AnimClock.new(e.char_data.anims, e.char_data.anims.index_of(e.anim_no))
+		why = ""
+		for t in range(start, seed_tick + 1):
+			e.anim.action()
+			var want := int(_e_line(ticks[t], e.id)[15])
+			if elem(e) != want:
+				why = "element %d on tick %d, the trace's %d" % [elem(e), t, want]
+				break
+		if why == "":
+			return
+	Unported.reached("the derived clock of player %d's action %d, from any start: %s" % [e.id, e.anim_no, why])
 
 
 # A player's commands at the seed tick: IKEMEN GO resets them before the round's first frame (system.go 2525), and
@@ -96,7 +154,7 @@ static func read_inputs(path: String) -> Dictionary:
 # line, "STOP <tick> <why>", where the world halts (World.check_halt: the runtime reached a branch it has not ported)
 # or, with check_non_finite, a non-finite float is stored; "" when it ran them all.
 static func run_traced(world: World, ticks: Dictionary, from: int, last: int, out: FileAccess,
-		check_non_finite: bool, inputs := {}) -> String:
+		check_non_finite: bool, inputs := {}, names: PackedStringArray = PackedStringArray()) -> String:
 	for t in range(from + 1, last + 1):
 		world.round_state = int(ticks[t]["T"][3])
 		for e in world.players:
@@ -107,7 +165,7 @@ static func run_traced(world: World, ticks: Dictionary, from: int, last: int, ou
 			why = non_finite(world)
 		if why != "":
 			return "STOP %d %s" % [t, why]
-		write_tick(out, t, world, ticks[t]["V"])
+		write_tick(out, t, world, ticks[t]["V"], names)
 	return ""
 
 
@@ -176,8 +234,8 @@ static func read_trace(path: String) -> Dictionary:
 		var f := l.strip_edges().split(" ")
 		if f[0] == "T":
 			cur = int(f[1])
-			ticks[cur] = {"T": f, "E": [], "W": [], "V": []}
-		elif cur >= 0 and f[0] in ["E", "W", "V"]:
+			ticks[cur] = {"T": f, "E": [], "W": [], "V": [], "G": []}
+		elif cur >= 0 and f[0] in ["E", "W", "V", "G"]:
 			ticks[cur][f[0]].append(f)
 	return ticks
 
@@ -260,8 +318,23 @@ static func elem(e: Entity) -> int:
 	return e.anim_elem_no(-1) if e.anim_elem_no_defined(-1) else 0
 
 
-static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array) -> void:
+# One tick of the runtime's trace: E, W and V lines for the comparison, the generator at the tick's end (G), each sound
+# played in it (Z, emptying the world's list), and, given names, each player's command states as the command overlay
+# writes them (C: 1 or 0 for each name, in order).
+static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
+		names: PackedStringArray = PackedStringArray()) -> void:
 	out.store_line("T %d" % t)
+	out.store_line("G t=%d seed=%d" % [t, world.randseed])
+	for s in world.sound_events:
+		out.store_line("Z t=%d snd id=%d ffx=%s group=%d number=%d channel=%d freqmul=%s" % [t, s[0], s[1], s[2], s[3],
+			s[4], bits(s[5])])
+	world.sound_events.clear()
+	if not names.is_empty():
+		for e in world.players:
+			var b := ""
+			for n in names:
+				b += "1" if e.command(n) else "0"
+			out.store_line("C t=%d player=%d bits=%s" % [t, e.player_no + 1, b])
 	for slot in world.players.size():
 		var e: Entity = world.players[slot]
 		out.store_line("E t=%d slot=%d id=%d state=%d statetype=%s movetype=%s vx=%s vy=%s anim=%d elem=%d life=%d power=%d ctrl=%d facing=%s hitpause=%d" % [

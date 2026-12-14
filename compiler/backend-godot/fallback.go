@@ -60,6 +60,8 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 		var out string
 		f.lower(n.Kids[0], cx, func(ix val) { out = f.fbWrap(varRead(n.Kind, cx.ent, constIndex(ix, n.Kind))) })
 		return out
+	case "CallerArgs": // OC_nordrun (bytecode.go 2033-2037): run from oc, without the redirect, as lower writes it
+		return f.fb(n.Kids[0], ctx{ent: cx.oc, oc: cx.oc, redirected: cx.redirected})
 	case "Assign":
 		if cx.redirected {
 			panic(refusal(":= under a redirect"))

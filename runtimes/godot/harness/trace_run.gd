@@ -4,12 +4,15 @@
 #
 #   python runtimes/godot/addons/godot_kit/kit.py scratch harness/trace_run.gd --project <project> \
 #     --config runtimes/godot/godot_kit.toml --no-import --strict \
-#     -- <oracle trace> <character> <seed tick> <last tick> <out> [vm] [nonfinite] [inputs=<file>]
+#     -- <oracle trace> <character>[,<character>...] <seed tick> <last tick> <out> [vm] [nonfinite] [inputs=<file>]
+#     [history] [names=<file>]
 #
 # With vm, the character's states are IKEMEN GO's compiled form (chars/<character>/bytecode.json), run by the
 # interpreter (vibugen_runtime/vm), not its generated states. With nonfinite, a non-finite float stored is not a stop
 # (probe 28 compares what each form stores). With inputs, the players hold the replay's keys (TraceLib.read_inputs)
-# and have their commands.
+# and have their commands. With several characters, one for each player number in order. With history, each player's
+# time in its state and its animation's clock come from its earlier E lines (TraceLib.derive_from_history). With names,
+# each tick also writes each player's state of each command named in the file (one a line), as C lines.
 #
 # The seed is each player's E and W lines at the seed tick: state, state type and move type, position, velocity,
 # life, power, control, facing, hit pause, animation and the variables. The round state of each tick is the oracle's
@@ -26,16 +29,21 @@ func _initialize() -> void:
 	var seed_tick := int(args[2])
 	var options := args.slice(5)
 	var inputs := {}
+	var names := PackedStringArray()
 	for o in options:
 		if o.begins_with("inputs="):
 			inputs = TraceLib.read_inputs(o.trim_prefix("inputs="))
-	var world := TraceLib.world_from(ticks, args[1], seed_tick, "vm" in options, inputs)
+		elif o.begins_with("names="):
+			for l in FileAccess.get_file_as_string(o.trim_prefix("names=")).split("\n", false):
+				if not l.begins_with("#") and l.strip_edges() != "":
+					names.append(l.strip_edges())
+	var world := TraceLib.world_from(ticks, args[1], seed_tick, "vm" in options, inputs, "history" in options)
 	var stop := ""
 	var out := FileAccess.open(args[4], FileAccess.WRITE)
 	if world.check_halt(): # a stop while the world was set up: the command replay's
 		stop = "STOP %d %s" % [seed_tick, world.halt_reason]
 	else:
-		stop = TraceLib.run_traced(world, ticks, seed_tick, int(args[3]), out, not ("nonfinite" in options), inputs)
+		stop = TraceLib.run_traced(world, ticks, seed_tick, int(args[3]), out, not ("nonfinite" in options), inputs, names)
 	if stop != "":
 		out.store_line(stop)
 	out.close()

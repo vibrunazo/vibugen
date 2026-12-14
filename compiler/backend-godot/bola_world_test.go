@@ -1,0 +1,426 @@
+//go:build go1.22
+
+package godot
+
+import (
+	"bufio"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+
+	"vibugen/compiler/ir"
+)
+
+// Probe 43 (oracle/probes/p43-turns.md) in the runtime's world: Bola (P1, vibugen's common states beside it) and vgcmd
+// (P2), in the three forms, from tick 312 of the stored ours slice with the replay's keys, the players' times in their
+// states and their animations' clocks from the trace's history, compared on every tick from 313 to 1359: the E fields
+// and W lines compareTrace reads, the generator (G), the sounds played (Z snd) and both players' command states
+// (p43/p43.cmds). Bola leaves out the units of testdata/bola-skips.txt (measured in IKEMEN GO), the units refused in
+// states the compared ticks never enter, and state 106's MakeDust (an explod, 1c), as TestCommonProbe does. The command
+// states compared are Bola's own names', as TestBolaCommandProbe compares them.
+
+var (
+	p43Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p43-tev.trace")
+	p43Cmds  = filepath.Join("..", "..", "oracle", "probes", "p43", "p43.cmds")
+	p34Names = filepath.Join("..", "..", "oracle", "probes", "p34-names.txt")
+	skipList = filepath.Join("testdata", "bola-skips.txt")
+)
+
+const (
+	p43Seed = 312
+	p43Last = 1359
+	// bolaSkipsHeld is how many units testdata/bola-skips.txt holds: the list only shrinks
+	bolaSkipsHeld = 94
+)
+
+// readSkipList gives the units of testdata/bola-skips.txt, in order.
+func readSkipList(t *testing.T) []string {
+	t.Helper()
+	f, err := os.Open(skipList)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	var out []string
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		l := sc.Text()
+		if l == "" || strings.HasPrefix(l, "#") {
+			continue
+		}
+		out = append(out, strings.SplitN(l, "\t", 2)[0])
+	}
+	return out
+}
+
+// TestBolaSkipList: every unit of the list is still one the build refuses (a unit ported since must leave the list),
+// and the list's length only falls.
+func TestBolaSkipList(t *testing.T) {
+	ch, _, err := compileChild(t, filepath.Join("..", "..", "chars", "bola-v1.1", "bola.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	census := censusReasons(ch)
+	units := readSkipList(t)
+	for _, u := range units {
+		if len(census[u]) == 0 {
+			t.Errorf("%s: listed, but the build refuses it no longer: take it out of %s", u, skipList)
+		}
+	}
+	switch {
+	case len(units) > bolaSkipsHeld:
+		t.Errorf("the list rose to %d units, from %d: it only shrinks", len(units), bolaSkipsHeld)
+	case len(units) < bolaSkipsHeld:
+		t.Errorf("the list fell to %d units: lower bolaSkipsHeld to it", len(units))
+	}
+	t.Logf("%d units listed, each still refused", len(units))
+}
+
+// bolaWorldFixture copies Bola into a folder of its own with vibugen's common states beside it as common1.cns, the
+// name its .def's stcommon gives, and gives the .def's path there.
+func bolaWorldFixture(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	src := filepath.Join("..", "..", "chars", "bola-v1.1")
+	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, p)
+		if d.IsDir() {
+			return os.MkdirAll(filepath.Join(dir, rel), 0o755)
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(dir, rel), b, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join("..", "..", "common", "vibugen-common.cns"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "common1.cns"), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(dir, "bola.def")
+}
+
+// p43States gives the states P1 is in on the E lines from the seed tick to the last: the states the compared ticks run.
+func p43States(t *testing.T) map[int32]bool {
+	t.Helper()
+	b, err := os.ReadFile(p43Trace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[int32]bool{}
+	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+		f := strings.Fields(l)
+		if len(f) > 7 && f[0] == "E" && f[2] == "0" {
+			if n, _ := strconv.Atoi(f[1]); n >= p43Seed {
+				st, _ := strconv.Atoi(f[7])
+				out[int32(st)] = true
+			}
+		}
+	}
+	return out
+}
+
+// bolaWorldSkip gives what Bola's build leaves out, by the backend's keys, and the units the run would need that it
+// cannot leave out.
+func bolaWorldSkip(t *testing.T, ch *ir.Character) (map[string]string, []string, map[int32]string) {
+	t.Helper()
+	listed := map[string]bool{}
+	for _, u := range readSkipList(t) {
+		listed[u] = true
+	}
+	entered := p43States(t)
+	stateOf := map[string]int32{}
+	typeOf := map[string]string{}
+	for _, st := range ch.States {
+		if st.Origin != "character" {
+			continue
+		}
+		stateOf[fmt.Sprintf("%s:%d the Statedef", filepath.Base(st.File), st.Line)] = st.No
+		for _, c := range st.Controllers {
+			u := fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)
+			stateOf[u], typeOf[u] = st.No, c.Type
+		}
+	}
+	skip := map[string]string{}
+	leftOut := map[int32]string{} // the states whose units are left out because the run does not enter them
+	var cannot []string
+	for u, rs := range censusReasons(ch) {
+		if len(rs) == 0 {
+			continue
+		}
+		st, known := stateOf[u]
+		switch {
+		case listed[u]:
+			skip[u] = "measured in IKEMEN GO to change no line (oracle/probes/p34-skips.md)"
+		case known && st >= 0 && !entered[st]:
+			// a state not entered: all its Statedef's parameters, by the header's own key, as for a controller
+			skip[strings.TrimSuffix(u, " the Statedef")] = "in a state the compared ticks do not enter"
+			leftOut[st] = "probe 43's run does not enter it"
+		case strings.HasPrefix(u, "common1.cns:") && st == 106 && typeOf[u] == "MakeDust":
+			skip[u] = "MakeDust, an explod (1c), which no compared line reads"
+		default:
+			cannot = append(cannot, u)
+		}
+	}
+	sort.Strings(cannot)
+	return skip, cannot, leftOut
+}
+
+// p43Extra reads, from the stored slice, each tick's generator and sounds played, as the runtime's trace writes them.
+func p43Extra(t *testing.T) (map[int]string, map[int][]string) {
+	t.Helper()
+	b, err := os.ReadFile(p43Trace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gen, snd := map[int]string{}, map[int][]string{}
+	cur := -1
+	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+		f := strings.Fields(l)
+		switch {
+		case len(f) == 0:
+		case f[0] == "T":
+			cur, _ = strconv.Atoi(f[1])
+		case f[0] == "G" && len(f) == 2:
+			gen[cur] = f[1]
+		case f[0] == "Z" && len(f) == 8 && f[1] == "snd": // Z snd <id> <ffx><group>,<number> ch <channel> freqmul <f>
+			snd[cur] = append(snd[cur], fmt.Sprintf("%s %s ch %s freqmul %s", f[2], f[3], f[5], f32Pattern(f[7])))
+		}
+	}
+	return gen, snd
+}
+
+// p43Commands reads the command states of p43/p43.cmds: by tick, by player, the names' bits.
+func p43Commands(t *testing.T) map[int]map[string]string {
+	t.Helper()
+	b, err := os.ReadFile(p43Cmds)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[int]map[string]string{}
+	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+		f := strings.Fields(l)
+		if len(f) == 4 && f[0] == "C" {
+			n, _ := strconv.Atoi(f[1])
+			if out[n] == nil {
+				out[n] = map[string]string{}
+			}
+			out[n][f[2]] = f[3]
+		}
+	}
+	return out
+}
+
+// compareWorldExtra compares the runtime's G, Z and C lines with the oracle's on ticks seed+1 to last.
+// own marks the names compared: Bola's own. The configuration's are left out, as TestBolaCommandProbe leaves them:
+// the build reads the stand-in engine's data/common.cmd, not the release's.
+func compareWorldExtra(c *comparison, got string, gen map[int]string, snd map[int][]string,
+	cmds map[int]map[string]string, own []bool, seed, last int) {
+	masked := func(bits string) string {
+		b := []byte(bits)
+		for i := range b {
+			if i >= len(own) || !own[i] {
+				b[i] = '-'
+			}
+		}
+		return string(b)
+	}
+	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
+	gGen, gSnd, gCmd := map[int]string{}, map[int][]string{}, map[int]map[string]string{}
+	for _, l := range strings.Split(got, "\n") {
+		f := strings.Fields(l)
+		if len(f) == 0 {
+			continue
+		}
+		m := kvs(f[1:])
+		n, _ := strconv.Atoi(m["t"])
+		switch f[0] {
+		case "G":
+			gGen[n] = m["seed"]
+		case "Z":
+			gSnd[n] = append(gSnd[n], fmt.Sprintf("%s %s%s,%s ch %s freqmul %s", m["id"], m["ffx"], m["group"],
+				m["number"], m["channel"], m["freqmul"]))
+		case "C":
+			if gCmd[n] == nil {
+				gCmd[n] = map[string]string{}
+			}
+			gCmd[n][m["player"]] = m["bits"]
+		}
+	}
+	for n := seed + 1; n <= last; n++ {
+		c.compared["G"]++
+		if gGen[n] != gen[n] {
+			diff("tick %d G: oracle %s, runtime %s", n, gen[n], gGen[n])
+		}
+		c.compared["Z"] += len(snd[n])
+		if strings.Join(gSnd[n], "; ") != strings.Join(snd[n], "; ") {
+			diff("tick %d Z: oracle [%s], runtime [%s]", n, strings.Join(snd[n], "; "), strings.Join(gSnd[n], "; "))
+		}
+		for p, bits := range cmds[n] {
+			for _, o := range own {
+				if o {
+					c.compared["C"]++
+				}
+			}
+			if masked(gCmd[n][p]) != masked(bits) {
+				diff("tick %d C player %s: oracle %s, runtime %s", n, p, masked(bits), masked(gCmd[n][p]))
+			}
+		}
+	}
+}
+
+// TestBolaWorld: probe 43 in the runtime's world, in the three forms.
+func TestBolaWorld(t *testing.T) {
+	needGodot(t)
+	bola, bolaBC, err := compileChild(t, bolaWorldFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	vgcmd, vgcmdBC, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgcmd", "vgcmd.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	skip, cannot, leftOut := bolaWorldSkip(t, bola)
+	if len(cannot) > 0 {
+		t.Fatalf("units the run reaches that the build refuses and the list does not hold: %v", cannot)
+	}
+	ctrlSkip := map[string]string{} // the interpreter's bytes leave out controllers; a skipped Statedef's state is not entered
+	for u, why := range skip {
+		if !strings.HasSuffix(u, " the Statedef") {
+			ctrlSkip[u] = why
+		}
+	}
+	oracle := readOracle(t, p43Trace)
+	gen, snd := p43Extra(t)
+	cmds := p43Commands(t)
+	inputs := replayKeys(t, "p43.input")
+	names, err := filepath.Abs(p34Names)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(p34Names)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bolaNames := map[string]bool{}
+	for _, c := range bola.Commands {
+		if c.Origin == "character" {
+			bolaNames[string(c.Name)] = true
+		}
+	}
+	var own []bool
+	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			own = append(own, bolaNames[l])
+		}
+	}
+	for _, form := range []string{"plain", "fallback", "interpreter"} {
+		t.Run(form, func(t *testing.T) {
+			bo, err := Emit(bola, "bola", Options{Skip: skip, LeftOutStates: leftOut, Fallback: form == "fallback"})
+			if err != nil {
+				t.Fatalf("%v: %v", err, bo.Refusals)
+			}
+			vo, err := Emit(vgcmd, "vgcmd", Options{Fallback: form == "fallback"})
+			if err != nil {
+				t.Fatalf("%v: %v", err, vo.Refusals)
+			}
+			files := map[string][]byte{}
+			for p, b := range bo.Files {
+				files[p] = b
+			}
+			for p, b := range vo.Files {
+				files[p] = b
+			}
+			opts := []string{"inputs=" + inputs, "history", "names=" + names}
+			if form == "interpreter" {
+				files = map[string][]byte{}
+				for _, c := range []struct {
+					name string
+					out  *Output
+					bc   []byte
+					skip map[string]string
+				}{{"bola", bo, bolaBC, ctrlSkip}, {"vgcmd", vo, vgcmdBC, map[string]string{}}} {
+					files["chars/"+c.name+"/constants.gd"] = c.out.Files["chars/"+c.name+"/constants.gd"]
+					files["chars/"+c.name+"/bytecode.json"] = c.bc
+					if len(c.skip) > 0 {
+						files["chars/"+c.name+"/bytecode.json"] = skipBytecode(t, c.bc, c.skip)
+					}
+					files["chars/"+c.name+"/data/commands.tres"] = c.out.Files["chars/"+c.name+"/data/commands.tres"]
+				}
+				opts = append(opts, "vm")
+			}
+			got, log, scriptError := runTrace(t, project(t, files), p43Trace, "bola,vgcmd", p43Seed, p43Last, opts...)
+			c := compareTrace(oracle, got, nil, p43Seed, p43Last)
+			compareWorldExtra(&c, got, gen, snd, cmds, own, p43Seed, p43Last)
+			if c.stop != "" {
+				t.Errorf("the run stopped: %s", c.stop)
+			}
+			if scriptError {
+				t.Errorf("Godot reported errors:\n%s", log)
+			}
+			t.Logf("%s form: %s", form, c)
+			for i, d := range c.diffs {
+				if i == 15 {
+					t.Errorf("... and %d more", len(c.diffs)-15)
+					break
+				}
+				t.Error(d)
+			}
+		})
+	}
+}
+
+// TestBolaWorldLeftOut: entering a state whose units the build left out halts the world by name. Planted: probe 43's
+// plain form with state 20, which P1 enters on tick 400 (the first walk), named as left out too; the run must stop on
+// tick 400 with state 20 named, and match the trace before it.
+func TestBolaWorldLeftOut(t *testing.T) {
+	needGodot(t)
+	bola, _, err := compileChild(t, bolaWorldFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	vgcmd, _, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgcmd", "vgcmd.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	skip, _, leftOut := bolaWorldSkip(t, bola)
+	leftOut[20] = "planted: a state the run does enter"
+	bo, err := Emit(bola, "bola", Options{Skip: skip, LeftOutStates: leftOut})
+	if err != nil {
+		t.Fatalf("%v: %v", err, bo.Refusals)
+	}
+	vo, err := Emit(vgcmd, "vgcmd", Options{})
+	if err != nil {
+		t.Fatalf("%v: %v", err, vo.Refusals)
+	}
+	files := map[string][]byte{}
+	for _, o := range []*Output{bo, vo} {
+		for p, b := range o.Files {
+			files[p] = b
+		}
+	}
+	got, _, _ := runTrace(t, project(t, files), p43Trace, "bola,vgcmd", p43Seed, p43Last,
+		"inputs="+replayKeys(t, "p43.input"), "history")
+	c := compareTrace(readOracle(t, p43Trace), got, nil, p43Seed, 399)
+	if !strings.HasPrefix(c.stop, "400 ") || !strings.Contains(c.stop, "state 20 of bola") {
+		t.Errorf("the run's stop: %q, not tick 400 naming state 20", c.stop)
+	}
+	if len(c.diffs) > 0 {
+		t.Errorf("before the stop, %d values differ: %v", len(c.diffs), c.diffs[0])
+	}
+	t.Logf("stop: %s; ticks 313 to 399: %s", c.stop, c)
+}

@@ -154,6 +154,11 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				var l := be.decode_s32(i)
 				push(run(be.slice(i + 4, i + 4 + l), c))
 				i = _jump_to_next(be, i)
+			Op.OC_nordrun: # bytecode.go 2033-2037: run from oc, without the redirect, which stays on for what follows
+				var l := be.decode_s32(i)
+				push(run(be.slice(i + 4, i + 4 + l), oc))
+				i = _jump_to_next(be, i) + 1 # Go's continue still runs the loop's i++, which this skips
+				continue
 			Op.OC_int8:
 				push_i(be.decode_s8(i))
 				i += 1
@@ -342,6 +347,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_i(c.move_guarded())
 			Op.OC_movehit:
 				push_i(c.move_hit())
+			Op.OC_random: # bytecode.go 2327-2328: Rand(0, 999), the world's generator
+				push_i(c.world.rand(0, 999))
 			Op.OC_numpartner: # bytecode.go 2293-2296
 				push_i(c.num_partner())
 			Op.OC_numproj:
@@ -494,6 +501,12 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			push_f(_velocity(c, oc, "size.ground.front"))
 		Op.OC_const_size_height: # bytecode.go 2493-2494: minus the stand box's top, size.height
 			push_f(_velocity(c, oc, "size.height"))
+		Op.OC_const_p2name: # bytecode.go 2727-2730: c.p2() (which records the P2 found), then its lowercased name
+			# against the text from the running state's string pool (sys.workingState's), false with no P2
+			var p2 = c.p2()
+			var name: String = oc.state_owner.pool[be.decode_s32(i)]
+			i += 4
+			push_b(p2 != null and p2.char_data.name_low == name)
 		_:
 			Unported.reached("the opcode %d in BytecodeExp.run_const" % opc)
 			push(undefined())

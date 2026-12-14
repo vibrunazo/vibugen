@@ -43,6 +43,7 @@ func (t *vgText) UnmarshalJSON(b []byte) error {
 
 type vgCharacter struct {
 	Def           string      `json:"def"`
+	Name          string      `json:"name,omitempty"`
 	MugenVersion  [2]uint16   `json:"mugenversion"`
 	IkemenVersion [3]uint16   `json:"ikemenversion"`
 	StringPool    []vgText    `json:"string_pool"`

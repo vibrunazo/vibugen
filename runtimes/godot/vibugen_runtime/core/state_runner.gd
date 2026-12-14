@@ -188,6 +188,9 @@ static func state_change_1(e: Entity, no: int, owner: CharData = null) -> bool:
 	e.state_time = 0
 	if owner != null:
 		e.state_owner = owner
+	if e.state_owner.left_out.has(e.state_no): # a comparison's build that left this state's units out (CharData)
+		Unported.reached("state %d of %s, entered, whose build left out what it does not port: %s" % [e.state_no,
+			e.state_owner.name, e.state_owner.left_out[e.state_no]])
 	e.persist_counters = [] # make([]int32, n): the interpreter grows it with zeros
 	if 320.0 / e.state_owner.localcoord.x != e.local_scale:
 		Unported.reached("stateChange1: a state owner of another localcoord")

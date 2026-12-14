@@ -27,6 +27,13 @@ static var FLOAT_MINUS_8_4 := Support.f32_from_bits(0xc1066666)
 
 const LOCALCOORD := Vector2i(320, 240)
 
+# The .def's name, which P2Name compares lowercased (gi().nameLow, char.go 3851).
+const NAME := "ops"
+
+# The states this build left units out of because the run it was made for does not enter them: entering one
+# halts the world (Options.LeftOutStates). A real build has none.
+const LEFT_OUT := {}
+
 # The .def's mugenversion and ikemenversion, as IKEMEN GO's loader reads them (gi().mugenver, ikemenver).
 const MUGEN_VERSION := [1, 0]
 const IKEMEN_VERSION := [0, 0, 0]

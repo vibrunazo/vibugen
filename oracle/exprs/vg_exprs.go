@@ -27,6 +27,7 @@ import (
 type vgXChar struct {
 	MugenVersion  [2]uint16 `json:"mugenversion"`
 	IkemenVersion [3]uint16 `json:"ikemenversion"`
+	Pool          []string  `json:"pool"` // the compiled string pool, which P2Name's text indexes
 }
 
 type vgXExpr struct {
@@ -74,10 +75,12 @@ type vgXPlayer struct {
 	// step 5's contact fields: mctype (MC_Hit 0, MC_Guarded 1, MC_Reversed 2) and mctime
 	MCType int32 `json:"mctype"`
 	MCTime int32 `json:"mctime"`
+	Name   string `json:"name"` // the .def's name, which P2Name compares lowercased (gi().nameLow)
 }
 
 type vgXScenario struct {
 	RoundState int32       `json:"roundstate"`
+	RandSeed   int32       `json:"randseed"` // sys.randseed, the generator's state before the run
 	TMode      [2]int32    `json:"tmode"`    // sys.tmode by side (TM_Single 0 ... TM_Tag 3)
 	NumSimul   [2]int32    `json:"numsimul"` // sys.numSimul by side
 	GameTime   int32       `json:"gametime"` // sys.matchTime, the prematch time 0
@@ -151,7 +154,8 @@ func vgXRun(be BytecodeExp, s *vgXScenario, ch vgXChar) (out string) {
 	if n := len(sys.bcStack); n != 0 {
 		return fmt.Sprintf("STACK %d", n)
 	}
-	return fmt.Sprintf("%d %016x%s", v.vtype, math.Float64bits(v.value), vgXStores(s))
+	// the generator's state after the run: a draw (Random) moves it, and the arms must draw the same number of times
+	return fmt.Sprintf("%d %016x%s seed=%d", v.vtype, math.Float64bits(v.value), vgXStores(s), sys.randseed)
 }
 
 func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
@@ -235,6 +239,7 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		}
 		c.ss.prevno, c.power, c.facing = p.PrevNo, p.Power, float32(p.Facing)
 		c.mctype, c.mctime = MoveContact(p.MCType), p.MCTime
+		gi.name, gi.nameLow = p.Name, strings.ToLower(p.Name)
 		c.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A}[p.StateType]
 		c.ss.moveType = map[string]MoveType{"I": MT_I, "A": MT_A, "H": MT_H}[p.MoveType]
 		b := func(i int) float32 { return math.Float32frombits(p.Size[i]) }
@@ -264,6 +269,9 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 	for side := range sys.tmode {
 		sys.tmode[side], sys.numSimul[side] = TeamMode(s.TMode[side]), s.NumSimul[side]
 	}
+	sys.randseed = s.RandSeed
+	// the running state's string pool (sys.stringPool[workingState.playerNo]), the character's
+	sys.stringPool[s.Runner] = StringPool{List: ch.Pool, Map: map[string]int{}}
 	sys.matchTime = s.GameTime
 	// power sharing on, as IKEMEN GO's defaultConfig.ini sets it and the pin leaves it: a partner (slots 2 and 3)
 	// reads its side's first player's power

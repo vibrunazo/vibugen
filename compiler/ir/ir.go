@@ -14,7 +14,9 @@ import (
 
 // Character is one compiled character.
 type Character struct {
-	Def           string    `json:"def"`
+	Def string `json:"def"`
+	// The .def's [Info] name, as Char.load reads it (char.go 3837, its quotes removed); P2Name compares it, lowercased
+	Name          string    `json:"name,omitempty"`
 	MugenVersion  [2]uint16 `json:"mugenversion"`
 	IkemenVersion [3]uint16 `json:"ikemenversion"`
 	States        []State   `json:"states"`

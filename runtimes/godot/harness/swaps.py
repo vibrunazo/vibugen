@@ -411,6 +411,34 @@ def swaps():
     add('interpreter', EXP, 's5: a target found is the caller', ('c.helper_trigger(asked, idx) if opc == Op.OC_helper else c.target_trigger(asked, idx)', 'c.helper_trigger(asked, idx) if opc == Op.OC_helper else c'))
     add(PF, LOWER, 's5: a target found is the caller, in lower.go', ('f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, code(id), code(idx))', 'f.w.line("%s = %s # %s %s %s", local, cx.ent, n.Name, code(id), code(idx))'))
     add(PF, FALLBACK, 's5: a target found is the caller, in fallback.go', ('f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, id, idx)', 'f.w.line("%s = %s # %s %s %s", local, cx.ent, n.Name, id, idx)'))
+    # step 5's world part (labelled "s5w:"): the generator, VarRandom, Random, P2Name, CallerArgs and PlaySnd
+    add(PF, TRIGGERS, 's5w: a redirected const240p folds with the caller\'s width', ('if cx.ent != cx.oc { // under a redirect', 'if false { // under a redirect'))
+    add('all three', WORLD, 's5w: the generator without the zero state\'s correction',
+        ('randseed = Support.i32(randseed + IMAX - (1 if randseed == 0 else 0))', 'randseed = Support.i32(randseed + IMAX)'))
+    add('all three', WORLD, 's5w: the generator\'s multiplier',
+        ('randseed = Support.i32((randseed - w * 127773) * 16807 - w * 2836)', 'randseed = Support.i32((randseed - w * 127773) * 16807 - w * 2837)'))
+    add('all three', WORLD, 's5w: Rand\'s range one short',
+        ('var size := Support.i32(hi - lo + 1)', 'var size := Support.i32(hi - lo)'))
+    add('all three', WORLD, 's5w: RandI with its bounds kept in order',
+        ('\t\treturn rand(y, x)\n', '\t\treturn rand(x, y)\n'))
+    add('all three', ENTITY, 's5w: VarRandom draws only for a variable it sets',
+        ('\tvar r := world.rand_i(vr_lo, vr_hi)\n\tif vr_v >= 0:\n\t\tvars[vr_v] = r', '\tif vr_v >= 0:\n\t\tvars[vr_v] = world.rand_i(vr_lo, vr_hi)'))
+    add('all three', ENTITY, 's5w: VarRandom\'s max 999 by default',
+        ('\tvr_lo = 0\n\tvr_hi = 1000\n', '\tvr_lo = 0\n\tvr_hi = 999\n'))
+    add('interpreter', CTRL, 's5w: VarRandom\'s two bounds swapped',
+        ('\t\t\t\t\tcrun.vr_lo = crun.vr_hi\n\t\t\t\t\tcrun.vr_hi = Exp.eval_i(p[1][1], c)', '\t\t\t\t\tcrun.vr_lo = Exp.eval_i(p[1][1], c)'))
+    add(PF, TRIGGERS, 's5w: Random from 0 to 1000', ('k(f.store(false, cx.ent+".world.rand(0, 999)"))', 'k(f.store(false, cx.ent+".world.rand(0, 1000)"))'))
+    add(PF, TRIGGERS, 's5w: Random left as an expression', ('k(f.store(false, cx.ent+".world.rand(0, 999)"))', 'k(val{k: kInt, code: cx.ent + ".world.rand(0, 999)", lo: 0, hi: 999})'))
+    add('interpreter', EXP, 's5w: OC_random from 0 to 1000', ('push_i(c.world.rand(0, 999))', 'push_i(c.world.rand(0, 1000))'))
+    add(PF, TRIGGERS, 's5w: P2Name true with no P2', ('"(%s != null and %s.char_data.name_low == %s)"', '"(%s == null or %s.char_data.name_low == %s)"'))
+    add('interpreter', EXP, 's5w: OC_const_p2name reads the entity\'s own name', ('push_b(p2 != null and p2.char_data.name_low == name)', 'push_b(p2 != null and c.char_data.name_low == name)'))
+    add(PF, LOWER, 's5w: CallerArgs run in the target', ('f.lower(n.Kids[0], ctx{ent: cx.oc, oc: cx.oc, redirected: cx.redirected}, k)', 'f.lower(n.Kids[0], cx, k)'))
+    add('interpreter', EXP, 's5w: OC_nordrun run in the target', ('push(run(be.slice(i + 4, i + 4 + l), oc))\n\t\t\t\ti = _jump_to_next(be, i) + 1', 'push(run(be.slice(i + 4, i + 4 + l), c))\n\t\t\t\ti = _jump_to_next(be, i) + 1'))
+    add('all three', ENTITY, 's5w: PlaySnd\'s channel -1 by default dropped', ('\tsnd_channel = -1\n\tsnd_volume = 100', '\tsnd_channel = 0\n\tsnd_volume = 100'))
+    add('all three', ENTITY, 's5w: freqmul not clamped', ('\tsnd_freqmul = lo if x < lo else (5.0 if x > 5.0 else x)', '\tsnd_freqmul = x'))
+    add('all three', ENTITY, 's5w: the sound event without the channel', ('world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul])', 'world.sound_events.append([id, snd_ffx, snd_group, snd_number, -1, snd_freqmul])'))
+    add(PF, GODOT_GO, 's5w: PlaySnd\'s number into its group', ('f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_number = %s", code); done() })', 'f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_group = %s", code); done() })'))
+    add('interpreter', CTRL, 's5w: PlaySnd\'s number into its group, in the interpreter', ('\t\t\t\t\tcrun.snd_number = Exp.eval_i(p[1][2], c)', '\t\t\t\t\tcrun.snd_group = Exp.eval_i(p[1][2], c)'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -532,7 +560,7 @@ def main():
 
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]

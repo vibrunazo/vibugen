@@ -88,6 +88,17 @@ var pos_freeze := false # CSF_posfreeze: PosFreeze this tick, cleared in actionP
 var no_walk := false
 var no_auto_turn := false
 var ko := false # SCF_ko: set by actionFinish's KO check at life 0, which stops the run (core/world.gd): never set
+# PlaySnd's parameters while its Run reads them (newPlaySndParams, sound.go 1374-1382): snd_begin sets the defaults,
+# play_sound hands them on. Of PlaySndParams only those PlaySnd's ported parameters set
+var vr_v := 0 # VarRandom's locals while its Run reads its parameters (vr_begin, var_random)
+var vr_lo := 0
+var vr_hi := 1000
+var snd_ffx := ""
+var snd_group := -1
+var snd_number := 0
+var snd_channel := -1
+var snd_volume := 100
+var snd_freqmul := 1.0
 var spr_priority := 0 # sprPriority: the drawing order, set by the Statedef and read by nothing ported yet
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
 # inguarddist: set by hit detection when an enemy in move type A (or a projectile) has it in guard distance. Hit
@@ -592,6 +603,48 @@ func target_trigger(id: int, idx: int):
 	if not targets.is_empty():
 		Unported.reached("target(%d, %d): an entity's targets" % [id, idx])
 	return null
+
+
+# varRandom.Run's locals (bytecode.go 11379-11380): v 0, and min and max 0 and 1000, before its parameters
+func vr_begin() -> void:
+	vr_v = 0
+	vr_lo = 0
+	vr_hi = 1000
+
+
+# varRandom.Run's end (bytecode.go 11393): Char.varSet(v, RandI(min, max)), the draw made whatever v is; a negative
+# index sets nothing (a warning on IKEMEN GO's console)
+func var_random() -> void:
+	var r := world.rand_i(vr_lo, vr_hi)
+	if vr_v >= 0:
+		vars[vr_v] = r
+
+
+# playSnd.Run's start (bytecode.go 5109-5112): newPlaySndParams' defaults
+func snd_begin() -> void:
+	snd_ffx = ""
+	snd_group = -1
+	snd_number = 0
+	snd_channel = -1
+	snd_volume = 100
+	snd_freqmul = 1.0
+
+
+# playSnd_volume (bytecode.go 5136-5137): the volume plus the value times 25/128, converted to int32 as Go converts
+func snd_add_volume(x: int) -> void:
+	snd_volume = Support.i32(snd_volume + Support.i32_of(float(x) * (25.0 / 128.0)))
+
+
+# playSnd_freqmul (bytecode.go 5141-5142): Clamp(value, 0.01, 5) in float32 (common.go 86-94: NaN passes)
+func snd_set_freqmul(x: float) -> void:
+	var lo := Support.f32(0.01)
+	snd_freqmul = lo if x < lo else (5.0 if x > 5.0 else x)
+
+
+# Char.playSound, as far as what it is given: recorded as the world's sound event, which the headless observer writes
+# as its first act (spikes/s2/driver/s2_observe.go, vgSoundEvent). Playing the sound is not ported
+func play_sound() -> void:
+	world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul])
 
 
 # Char.numProjID (char.go 5950-5966): how many of the player's projectiles have the id asked (a negative one is 0,

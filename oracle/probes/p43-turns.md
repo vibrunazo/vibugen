@@ -283,3 +283,42 @@ caller. The four-way gives each player a name (Bola, pokebola, vgcmd or none) an
     var(49) = (enemynear(0), var(1)) + (enemy, fvar(2) > 0) * 1000
 
 Expected: 0 runs differ in each arm, with these rows and with Bola's expressions that read P2Name and CallerArgs.
+
+### The runtime's world: results
+
+Run on 2026-12-14, after the expectation above was committed.
+
+**Held: 0 differ in each form.** `TestBolaWorld`, ticks 313 to 1359, in the plain, fallback and interpreter forms: E
+25,128 values, W 45,346, the generator on all 1,047 ticks, the 8 sounds, and 207,306 command bits compared in each, 0
+differ, no stop.
+
+Fixed in the build before that, each a fault the first runs found:
+- Bola's own comments are in a one-byte code page, not UTF-8, and the generated scripts copied them, so Godot would
+  not load them. Bola's states had never been written into a Godot project before. A comment is now written as UTF-8,
+  each byte read as Latin-1 where the text is not UTF-8 already (`commentText`).
+- A null controller with triggers wrote an `if` with no body. It now writes `pass`, after the triggers, which still run.
+- vgcmd's clock: its state 1000, entered on tick 312, sets its action 0, the one it was already in, and no E line shows
+  that. The runner now also tries the state's first tick as the action's start. The element check rejected the first
+  start and accepted the second.
+
+**Differs from the expectation:**
+- The command states compared are Bola's own names, not the configuration's. TagShiftBack and TagShiftFwd (d and w)
+  differed on ticks 1240 and 1280: the build reads the stand-in engine's `data/common.cmd`, not the release's, as
+  `TestBolaCommandProbe` already notes for the same names. They are left out of the comparison the same way.
+- The state time at the seed: the page wrote 112 for P1. It is 113: state 0 is entered on tick 200, and actionRun
+  counts the time 1 at that tick's end, so 113 at tick 312's end. The runner computes it that way.
+- The ports needed P2Name and CallerArgs too (written above before any run).
+
+**Also run:**
+- The four-way, with the generator seeded and compared after every run and each player named: 2,530 expressions on
+  50,600 runs, 0 differ in each arm. With the two Const240p rows and the CallerArgs row that tells caller from target.
+- The skip list: the ports made 21 of its units compilable, so it shrank to 94. `TestBolaSkipList`: each listed unit
+  is still refused, and the count is held at 94.
+- Bola's build leaves out 353 units: the 94 listed, 258 refused in states the compared ticks never enter, and our
+  state 106's MakeDust. No unit the run reaches is left refused.
+- The states of the 258 are named in constants.gd (`LEFT_OUT`), and entering one halts the world by name. Planted
+  (`TestBolaWorldLeftOut`): with state 20 named too, the plain form stops on tick 400, P1's first walk, naming state
+  20, and every value before it equals the trace (E 2,088, W 3,480).
+- The swaps of the world part: 20, of which 14 are caught. The 6 that survive are branches no run reaches, marked
+  unchecked in the port map: RandI's reversed bounds, VarRandom's two-value range, its default range, a negative
+  index, PlaySnd's default channel, and freqmul's clamp.

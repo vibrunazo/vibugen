@@ -131,6 +131,7 @@ type bcState struct {
 type bcChar struct {
 	MugenVersion  [2]uint16 `json:"mugenversion"`
 	IkemenVersion [3]uint16 `json:"ikemenversion"`
+	Pool          []string  `json:"pool"` // the string pool, which P2Name's and Command's texts index
 	States        []bcState `json:"states"`
 }
 
@@ -292,8 +293,14 @@ func varsRead(n *ir.Node, out map[string]map[int32]bool) {
 		return
 	}
 	m := map[string]string{"Var": "vars", "FVar": "fvars", "SysVar": "sysvars", "SysFVar": "sysfvars"}[n.Kind]
-	if m != "" && len(n.Kids) == 1 && n.Kids[0].Kind == "Int" {
-		out[m][int32(n.Kids[0].Int)] = true
+	if m != "" && len(n.Kids) == 1 {
+		ix := n.Kids[0]
+		if ix.Kind == "CallerArgs" && len(ix.Kids) == 1 { // a read through a redirect: its index run in the caller
+			ix = ix.Kids[0]
+		}
+		if ix.Kind == "Int" {
+			out[m][int32(ix.Int)] = true
+		}
 	}
 	for _, k := range n.Kids {
 		varsRead(k, out)
@@ -333,10 +340,12 @@ type xPlayer struct {
 	// step 5: the contact fields MoveContact, MoveGuarded and MoveHit read
 	MCType int32 `json:"mctype"`
 	MCTime int32 `json:"mctime"`
+	Name   string `json:"name"` // the .def's name, which P2Name compares
 }
 
 type xScenario struct {
 	RoundState int32     `json:"roundstate"`
+	RandSeed   int32     `json:"randseed"` // the generator's state before the run, which Random and VarRandom draw from
 	TMode      [2]int32  `json:"tmode"`    // the team mode by side, which NumPartner reads
 	NumSimul   [2]int32  `json:"numsimul"` // the players of a simul or tag side
 	GameTime   int32     `json:"gametime"` // sys.matchTime, the prematch time 0
@@ -395,6 +404,9 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 		}
 		return int32(r4.Intn(41) - 20)
 	}
+	// the generator's state and the players' names from a fifth stream: an edge state or a random one (any int32: the
+	// generator's arithmetic is checked for negative states too), and the names Bola's P2Name rows ask about
+	r5 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x6e))
 	pickI := func() int32 {
 		if r.Intn(2) == 0 {
 			return edgeInts[r.Intn(len(edgeInts))]
@@ -428,6 +440,8 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 			pickI = func() int32 { return []int32{math.MaxInt32, math.MinInt32}[r.Intn(2)] }
 		}
 		s := xScenario{RoundState: int32(i % 5), Runner: (i / 3) % 2, GameTime: pickI2()}
+		s.RandSeed = []int32{1, 12345, math.MaxInt32, math.MaxInt32 - 1, 127773, -1, math.MinInt32, 0,
+			int32(r5.Uint32())}[r5.Intn(9)]
 		for side := range s.TMode {
 			s.TMode[side], s.NumSimul[side] = int32(r4.Intn(4)), []int32{1, 2, 3, 4, 0, math.MinInt32}[r4.Intn(6)]
 		}
@@ -464,6 +478,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 			}
 			p.XScale = math.Float32bits([]float32{1, 0.5, 2}[r2.Intn(3)])
 			p.MCType, p.MCTime = int32(r4.Intn(3)), pickI4()
+			p.Name = []string{"Bola", "pokebola", "vgcmd", ""}[r5.Intn(4)]
 			if slot%2 != s.Runner%2 && i%4 == 3 { // an enemy at another scale than the runner's
 				p.LocalCoord = 640
 				if width == 640 {
@@ -510,6 +525,7 @@ type xChar struct {
 	Name          string    `json:"name"`
 	MugenVersion  [2]uint16 `json:"mugenversion"`
 	IkemenVersion [3]uint16 `json:"ikemenversion"`
+	Pool          []string  `json:"pool"`
 }
 
 // readRuns reads a results file: each run's line, by expression and scenario.
@@ -647,12 +663,12 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 			return count
 		}
 		count := emit(ci, nodes)
-		chars = append(chars, xChar{name, bc.MugenVersion, bc.IkemenVersion})
+		chars = append(chars, xChar{name, bc.MugenVersion, bc.IkemenVersion, bc.Pool})
 		fw.scs = append(fw.scs, scenarios(name, facts.width, read, 20))
 		fw.xs = append(fw.xs, litXs...)
 		fw.trig = append(fw.trig, litTrig...)
 		litCount := emit(ci+1, litNodes)
-		chars = append(chars, xChar{name + " literals", bc.MugenVersion, bc.IkemenVersion})
+		chars = append(chars, xChar{name + " literals", bc.MugenVersion, bc.IkemenVersion, bc.Pool})
 		fw.scs = append(fw.scs, scenarios(name+" literals", facts.width, read, 1))
 		// vglogic exists for and_then and or_else: none of its expressions may go unchecked, or be checked only in the
 		// fallback form, or the plain form's early stops would pass unseen
@@ -1008,8 +1024,9 @@ func tail(s string, n int) string {
 // result, an operand held across a divisor check, two computed arms of different tags, a mixed result times a held
 // sum), two redirects of one kind with variable ids, a read of each kind of variable before the same expression
 // assigns it, two assignments to one variable of each kind in one expression or trigger (count and reset), and
-// const240p of a constant, which folds, and step 5's reads as numbers (the contact times, NumPartner and NumProj, a
-// helper and a target found by no one). The
+// const240p of a constant, which folds, and step 5's reads as numbers (the contact times and their signs, NumPartner
+// and NumProj, a helper and a target found by no one), its generator's draws, P2Name and a variable read through a
+// redirect. The
 // four-way runs their expressions; this test checks that every slot is free again at each controller's end, which the
 // generator panics on otherwise, and how many controllers take each form.
 func TestBranchScratch(t *testing.T) {
@@ -1018,7 +1035,7 @@ func TestBranchScratch(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err := Emit(ch, "vgslots", Options{})
-	if err != nil || out.Plain != 26 || out.Fallback != 1 {
+	if err != nil || out.Plain != 34 || out.Fallback != 1 {
 		t.Fatalf("plain %d, fallback %d, refusals %v, err %v", out.Plain, out.Fallback, out.Refusals, err)
 	}
 }

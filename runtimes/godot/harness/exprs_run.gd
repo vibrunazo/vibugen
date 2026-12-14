@@ -64,7 +64,7 @@ func _initialize() -> void:
 				if Unported.reason != "":
 					line = "STOP " + Unported.reason
 				elif line == "":
-					line = "%d %s%s" % [tag, _bits64(value), _stores(world, sc)]
+					line = "%d %s%s seed=%d" % [tag, _bits64(value), _stores(world, sc), world.randseed]
 				out.store_line("%d %d %s" % [ei, si, line])
 		out.close()
 	world.free()
@@ -100,6 +100,7 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 	for side in 2:
 		world.team_mode[side] = int(sc["tmode"][side])
 		world.num_simul[side] = int(sc["numsimul"][side])
+	world.randseed = int(sc["randseed"])
 	var runner: Entity = null
 	for p in sc["players"]:
 		var e := Entity.new()
@@ -107,6 +108,7 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		# vg_exprs.go's newChar: no animation (anim nil, animNo 0) and an empty animation table
 		e.char_data = CharData.new("scenario", {}, {}, Vector2i(int(p["localcoord"]), 240))
 		e.char_data.mugen_version = [int(ch["mugenversion"][0]), int(ch["mugenversion"][1])]
+		e.char_data.pool = PackedStringArray(ch["pool"] if ch["pool"] != null else [])
 		e.char_data.ikemen_version = [int(ch["ikemenversion"][0]), int(ch["ikemenversion"][1]), int(ch["ikemenversion"][2])]
 		e.state_owner = e.char_data
 		e.id = int(p["slot"])
@@ -137,6 +139,7 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		e.prev_state_no = int(p["prevstateno"])
 		e.power = int(p["power"])
 		e.move_contact_type = int(p["mctype"])
+		e.char_data.name_low = String(p["name"]).to_lower()
 		e.move_contact_time = int(p["mctime"])
 		e.facing = float(int(p["facing"]))
 		e.state_type = p["statetype"]

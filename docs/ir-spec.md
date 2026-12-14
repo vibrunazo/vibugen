@@ -53,6 +53,14 @@ read. *Run:* all of them pass. It fails when one opcode is given IKEMEN GO's spe
 
 - **Version:** `mugenversion` as written in the `.def`, blank included, and `ikemenversion`. Rules that depend on
   them are listed in section 9.
+- **Name** (`Name`, added in Milestone 1b step 5): the `.def`'s name as `Char.load` reads it (char.go 3833-3838,
+  `vg_compile.go`'s `vgDefName`): the `name` key of the first `[Info]` section, as written: case kept, its enclosing
+  double quotes taken off when it has both (`getText`), the value kept whole when it has not, and empty when the
+  section or the key is missing. The bytes are the file's, not converted. IKEMEN GO lowercases it at load
+  (`gi.nameLow`, `strings.ToLower`, char.go 3851) for `P2Name` and the like to compare; the IR keeps it as written,
+  and the runtime lowercases it (`CharData.name_low`). Run: Bola's `Name="bola"` and vgcmd's `name = "vgcmd"` come out
+  as `bola` and `vgcmd` (quotes off), and the four-way's `P2Name` rows compare names given in either case. Read only:
+  a name with no quotes, a missing key, and a name outside ASCII (no character run has one).
 - **Constants** (`Constants`): the character's constants as the loaded character holds them. vibugen loads them
   itself, not through IKEMEN GO's compiler (plan 4.1), as `Char.load` does (`vg_constants.go`, ported): the `.def`'s
   `[Info]` `localcoord` (320, 240 when it gives none); the engine's defaults (`Char.initConstants`, IKEMEN GO's own,

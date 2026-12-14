@@ -222,7 +222,7 @@ func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 		return nil, fmt.Errorf("compile: %w", err)
 	}
 	pool := sys.stringPool[pn].List
-	ch := &vgCharacter{Def: def, MugenVersion: sys.cgi[pn].mugenver, IkemenVersion: sys.cgi[pn].ikemenver}
+	ch := &vgCharacter{Def: def, Name: vgDefName(cdef), MugenVersion: sys.cgi[pn].mugenver, IkemenVersion: sys.cgi[pn].ikemenver}
 	for _, s := range pool {
 		ch.StringPool = append(ch.StringPool, vgText(s))
 	}
@@ -382,4 +382,23 @@ func chk(err error) {
 	if err != nil {
 		panic(err)
 	}
+}
+
+
+// vgDefName is the .def's name as Char.load reads it (char.go 3833-3838): the first [Info] section's name, its quotes
+// removed by getText, and kept as written when it has none. Written for vibugen.
+func vgDefName(def string) string {
+	str, err := LoadText(def)
+	if err != nil {
+		return ""
+	}
+	lines, lnidx := SplitAndTrim(str, "\n"), 0
+	for lnidx < len(lines) {
+		is, name, _ := ReadIniSection(lines, &lnidx)
+		if name == "info" {
+			n, _, _ := is.getText("name")
+			return n
+		}
+	}
+	return ""
 }

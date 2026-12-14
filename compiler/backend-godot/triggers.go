@@ -165,6 +165,18 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 		}
 		return ""
 	}
+	if n.Name == "Random" {
+		if len(n.Kids) != 0 {
+			return "Random with arguments"
+		}
+		return ""
+	}
+	if n.Name == "P2Name" {
+		if len(n.Text) != 1 || len(n.Kids) != 0 {
+			return "P2Name without one name"
+		}
+		return ""
+	}
 	if n.Name == "Command" {
 		if len(n.Text) != 1 || len(n.Kids) != 0 {
 			return "a command trigger without one name"
@@ -210,7 +222,34 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		return
 	}
 	if n.Name == "Const240p" {
-		f.lower(n.Kids[0], cx, func(a val) { k(f.const240p(a)) })
+		f.lower(n.Kids[0], cx, func(a val) {
+			if cx.ent != cx.oc { // under a redirect: the target's state owner, read at run time (see const240p)
+				x := "0.0" // ToF of undefined
+				if a.k != kUndef {
+					x = f.floatOf(a)
+				}
+				v := f.store(true, fmt.Sprintf("Support.f32(Support.f32(float(%s.state_owner.localcoord.x) / 320.0) * %s)",
+					cx.ent, x))
+				f.release(a)
+				k(v)
+				return
+			}
+			k(f.const240p(a))
+		})
+		return
+	}
+	if n.Name == "Random" {
+		// OC_random (bytecode.go 2327-2328): Rand(0, 999), the world's generator, drawn here and once: into a slot, so
+		// the draw keeps its place among the expression's other draws and side effects
+		k(f.store(false, cx.ent+".world.rand(0, 999)"))
+		return
+	}
+	if n.Name == "P2Name" {
+		// OC_const_p2name (bytecode.go 2727-2730): c.p2(), which records the P2 found, then whether its name, lowercased
+		// when loaded, is the text, lowercased when compiled; false with no P2, never undefined
+		local := f.p2Target(cx.ent)
+		k(val{k: kBool, code: fmt.Sprintf("(%s != null and %s.char_data.name_low == %s)", local, local, textLit(n.Text[0])),
+			lo: 0, hi: 1})
 		return
 	}
 	if n.Name == "Command" {
@@ -394,10 +433,11 @@ func (f *fn) p2Target(ent string) string {
 // localcoord width over 320 times the value, in float32 (char.go 5418-5420); ToF gives 0 for undefined, so the result
 // is always defined. stOgi is the gi of the owner of the entity's current state (char.go 3669-3671, 4894-4897), which
 // can be another character's: a character's own states -2 and -4 run while it is in another character's custom state
-// (char.go 11927-11951), and under a redirect it is the target's state owner. Neither is reached today: custom states
-// are 1c, and a redirected const240p is refused (CallerArgs). So the owner is the character the code was written for,
-// and a constant argument folds with its width; revisit with custom states and with CallerArgs. Every use seen takes a
-// constant; a computed argument is refused.
+// (char.go 11927-11951), and under a redirect it is the target's state owner. Under a redirect the trigger reads the
+// target's state owner at run time (Milestone 1b step 5, with CallerArgs: its argument runs in the caller), checked by
+// the four-way's row against an enemy at the other localcoord. Unredirected, custom states are not reached (1c), so the
+// owner is the character the code was written for, and a constant argument folds with its width; revisit with custom
+// states. Every unredirected use seen takes a constant; a computed one is refused.
 func (f *fn) const240p(a val) val {
 	if a.k != kUndef && a.konst == nil {
 		panic(refusal("Const240p of a value computed at run time, not ported yet"))

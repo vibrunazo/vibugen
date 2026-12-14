@@ -26,6 +26,45 @@ var match_time := 0 # sys.matchTime: counted in globalTick; GameTime adds the pr
 # single, which nothing in the world changes, and which reads no numSimul
 var team_mode := [0, 0]
 var num_simul := [2, 2]
+# sys.randseed: the generator's state, which IKEMEN GO seeds from the clock or a replay's seed; whoever runs the world
+# sets it (the trace runner, from the seed tick's G line)
+var randseed := 0
+const IMAX := 2147483647 # IKEMEN GO's IMax
+# The sounds played since whoever runs the world last emptied the list, in order: each [entity id, prefix, group,
+# number, channel, freqmul], what Char.playSound is given (PlaySndParams). The audio is not ported
+var sound_events: Array = []
+
+# Random (common.go 30-37): the next state of the generator (Park and Miller's, by Schrage's method), which is also
+# the draw. Each product stays inside int32 for any state, as in Go; integer division truncates toward zero in both.
+func random() -> int:
+	var w := randseed / 127773
+	randseed = Support.i32((randseed - w * 127773) * 16807 - w * 2836)
+	if randseed <= 0:
+		randseed = Support.i32(randseed + IMAX - (1 if randseed == 0 else 0))
+	return randseed
+
+
+# Rand (common.go 43-45): a draw from min to max, both in. A range whose size wraps to 0 divides by zero, which panics
+# in Go: a branch not ported (no character reaches it with constant bounds).
+func rand(lo: int, hi: int) -> int:
+	var size := Support.i32(hi - lo + 1)
+	if size == 0:
+		Unported.reached("Rand(%d, %d): a range of 2^32 values" % [lo, hi])
+		return lo
+	return Support.i32(lo + random() / Support.i32(IMAX / size + 1))
+
+
+# RandI (common.go 51-63): Rand with its bounds in either order, and through 64 bits where their distance passes
+# IMax (Go's uint32(x - y) > uint32(IMax): the distance wrapped negative)
+func rand_i(x: int, y: int) -> int:
+	if y < x:
+		if Support.i32(x - y) < 0:
+			return Support.i32(y + random() * (x - y) / IMAX)
+		return rand(y, x)
+	if Support.i32(y - x) < 0:
+		return Support.i32(x + random() * (y - x) / IMAX)
+	return rand(x, y)
+
 
 ## Emitted once, on the tick the world halts: where the runtime reached a branch it has not ported (core/unported.gd),
 ## with why and the world's tick it came on. The world runs no tick after it; a game may show the reason.

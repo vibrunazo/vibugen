@@ -5,16 +5,14 @@ lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refus
 A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead
 branches included; the first-reason column is what the build reports, for reading, not held.
 
-- Bola's own states: 77; with no reason in their entry or any of their controllers: 5
-- controllers: 859; with no reason: 471
-- units the build refuses: 425
+- Bola's own states: 77; with no reason in their entry or any of their controllers: 6
+- controllers: 859; with no reason: 548
+- units the build refuses: 348
 
 | Every | First | Reason |
 |---|---|---|
 | 69 | 0 | the expression form Flags |
-| 63 | 58 | the controller PlaySnd, not ported yet |
 | 35 | 35 | the Statedef parameter juggle, not ported yet |
-| 30 | 13 | the expression form CallerArgs |
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
 | 29 | 28 | the controller HitDef, not ported yet |
 | 27 | 23 | the redirect parent |
@@ -22,22 +20,20 @@ branches included; the first-reason column is what the build reports, for readin
 | 16 | 15 | the controller NotHitBy, not ported yet |
 | 14 | 14 | the controller PalFX, not ported yet |
 | 13 | 9 | the controller DestroySelf, not ported yet |
-| 10 | 5 | the controller Explod, not ported yet |
+| 10 | 7 | the controller Explod, not ported yet |
 | 10 | 9 | the controller Helper, not ported yet |
 | 9 | 9 | PosSet's parameter x, not ported yet |
 | 9 | 6 | the controller EnvShake, not ported yet |
-| 9 | 8 | the controller SuperPause, not ported yet |
+| 9 | 9 | the controller SuperPause, not ported yet |
 | 8 | 8 | the controller AfterImage, not ported yet |
 | 8 | 8 | the controller ChangeAnim2, not ported yet |
 | 8 | 8 | the controller ScreenBound, not ported yet |
 | 8 | 2 | the trigger Pos x, not ported yet |
 | 7 | 7 | AssertSpecial's flag invisible, not ported yet |
 | 7 | 7 | AssertSpecial's parameter flag_g, not ported yet |
-| 6 | 3 | the controller LifeAdd, not ported yet |
-| 6 | 6 | the controller VarRandom, not ported yet |
+| 6 | 6 | the controller LifeAdd, not ported yet |
 | 6 | 6 | the trigger GetHitVar fall.damage, not ported yet |
 | 6 | 5 | the trigger GetHitVar hitcount, not ported yet |
-| 6 | 6 | the trigger Random, not ported yet |
 | 5 | 5 | AssertSpecial's flag noshadow, not ported yet |
 | 5 | 5 | the controller BGPalFX, not ported yet |
 | 5 | 5 | the controller TargetDrop, not ported yet |
@@ -50,11 +46,10 @@ branches included; the first-reason column is what the build reports, for readin
 | 4 | 4 | the controller PlayerPush, not ported yet |
 | 4 | 4 | the controller Projectile, not ported yet |
 | 4 | 4 | the trigger Command under a redirect, not ported yet |
-| 4 | 4 | the trigger P2Name, not ported yet |
 | 3 | 2 | the controller AllPalFX, not ported yet |
 | 3 | 3 | the controller BindToParent, not ported yet |
 | 3 | 3 | the redirect playerid |
-| 3 | 0 | the trigger AuthorName, not ported yet |
+| 3 | 3 | the trigger AuthorName, not ported yet |
 | 3 | 3 | the trigger Const size.attack.dist, not ported yet |
 | 3 | 0 | the trigger GetHitVar chainid, not ported yet |
 | 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
@@ -72,7 +67,7 @@ branches included; the first-reason column is what the build reports, for readin
 | 1 | 1 | AssertSpecial's flag nojugglecheck, not ported yet |
 | 1 | 1 | the controller AttackMulSet, not ported yet |
 | 1 | 1 | the controller ClearClipboard, not ported yet |
-| 1 | 0 | the controller HitAdd, not ported yet |
+| 1 | 1 | the controller HitAdd, not ported yet |
 | 1 | 1 | the controller HitBy, not ported yet |
 | 1 | 1 | the controller LifeSet, not ported yet |
 | 1 | 0 | the controller ParentVarAdd, not ported yet |

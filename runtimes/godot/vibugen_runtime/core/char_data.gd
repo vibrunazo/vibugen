@@ -7,6 +7,12 @@ extends RefCounted
 const AnimSet = preload("res://vibugen_runtime/core/anim_set.gd")
 
 var name := ""
+# The .def's name lowercased (gi().nameLow, char.go 3851), which P2Name compares. Godot's to_lower is used for Go's
+# strings.ToLower: the two agree on ASCII (Bola's and vgcmd's names are ASCII); outside it they are not compared
+var name_low := ""
+# The states a comparison's build left units out of because its run does not enter them (constants.gd's LEFT_OUT), by
+# number, with why: entering one is a branch not ported, so the world halts by name. A real build leaves out nothing
+var left_out := {}
 var states := {} # state number: [state type, move type, physics, enter, run]; a negative state: [run]
 var constants := {} # const()'s names: the value IKEMEN GO loads, before any scale
 var localcoord := Vector2i(320, 240)
