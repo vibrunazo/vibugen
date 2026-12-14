@@ -22,8 +22,8 @@ were the observer's later additions only (`L` lines, `freqmul` on `Z` sound line
 | `p39-tev.trace` | `p39.input` | `VG_CHARS=tests/synthetic-fixtures/vgphys`, `-p1 vgphys/vgphys.def -p2 vgphys/vgphys.def -vgvars f20,...,f29,30,...,45` (the list in `p39-phys.md`); every tick's `T`, `E` and `V` lines to tick 419, and every line of ticks 139 to 419, pin `f5cf0e0b919d88b0` (re-cut for step 3's follow-up; `-vgvars` adds 48, f33, 56 and 60, p39-phys.md) |
 | `p40-tev.trace` | `p40.input` | the same, with var 46 added to `-vgvars`; every tick's `T`, `E` and `V` lines to tick 469, and every line of ticks 139 to 469, pin `f5cf0e0b919d88b0` |
 | `p41-tev.trace` | `p41.input` | Bola on both sides, `VG_STCOMMON=common/vibugen-common.cns` (the ours arm: vibugen's common states beside Bola); every tick's `T`, `E` and `V` lines and every line from tick 400, pin `c26ce2a1e113eb9b`. The stock arm writes the same lines (p41-common.md) and is not stored |
-| `p42-tev.trace` | `p42.input` | vgcommon on both sides, `VG_STCOMMON=common/vibugen-common.cns` (the ours arm); every tick's `T`, `E` and `V` lines and every line from tick 139, pin `4a222c1243aadce0`. The stock arm writes the same lines (p42-common.md) and is not stored |
-| `p42-640-tev.trace` | `p42.input` | the same with `vgcommon640.def` on both sides (localcoord 640), pin `4a222c1243aadce0` |
+| `p42-tev.trace` | `p42.input` | vgcommon on both sides, `VG_STCOMMON=common/vibugen-common.cns` (the ours arm); every tick's `T`, `E` and `V` lines and every line from tick 139, to tick 859 (the second run, with noautoturn set alone), pin `c981cd2b944538ea`. The stock arm writes the same lines (p42-common.md) and is not stored |
+| `p42-640-tev.trace` | `p42.input` | the same with `vgcommon640.def` on both sides (localcoord 640), pin `c981cd2b944538ea` |
 
 They are examples of the format, not goldens. Probes 1 to 5 first ran on the release's stage, before the pin had one
 of its own; `rerun-pin.md` reruns every probe under the final pin.

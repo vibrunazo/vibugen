@@ -192,3 +192,20 @@ Expected, read in IKEMEN GO's source (the same lines as above):
 5. **The runtime**, its three forms against the new ours slices at 320 and 640: 0 differ, to the new last tick, 859.
 6. **The swaps that cross nowalk and noautoturn** (generated forms and interpreter): each makes the row set nowalk, so
    P1 turns on tick 814: caught by `TestCommonProbe`.
+
+### Second run: results
+
+Run on 2026-12-13, after the expectation above was committed, with the row, the command and the input line as quoted.
+
+1. **Held.** Ticks 0 to 739 are the first run's lines exactly (it ends there); pins (headless): stock
+   `5b89925ea1bb22fc`, ours `c981cd2b944538ea`. The first run's plants give the same first ticks, with more lines
+   differing in the longer run; state 10's and state 50's at 320 still survive.
+2. **Held.** P1 walks from tick 760, world x 71.41 on tick 813 (past P2 at 70), and does not turn; tick 830 brakes it
+   into state 0; tick 831 turns it (anim 5, facing -1).
+3. **Held.** Ours equals stock on every line: 7,875 lines at 320, 7,902 at 640 (headless); stock equals headless on
+   2,580 `T`, `E`, `P` and `V` lines in each arm at 320.
+4. **Held.** The row removed: P1 turns on tick 814, while walking; 92 lines differ.
+5. **Held.** `TestCommonProbe` and `TestCommonProbe640` to tick 859: `E` 17,280 and `W` 6,348 (6,408 at 640) compared
+   in each form, 0 differ.
+6. **Held.** The swaps that cross nowalk and noautoturn: caught by `TestCommonProbe`, 98 values differ, in the
+   generated forms and in the interpreter.

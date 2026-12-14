@@ -2,7 +2,7 @@
 # GO's own common states and with vibugen's (VG_STCOMMON), at localcoord 320 (vgcommon.def) and 640 (vgcommon640.def).
 seed 12345
 pmtime 0
-frames 740
+frames 860
 150-159 p1 R   # walk forward (20), then standing (0), the walk's velocity under the stand threshold
 170-179 p1 L   # walk back (20, anim 21), then standing
 190-205 p1 D   # crouch from standing (10, 11), then up (12, then 0)
@@ -23,3 +23,4 @@ frames 740
 634-655 p1 L   # running back past P2: no turn while running (noautoturn), then standing with P2 behind
 690 p1 L       # back twice: the hop back (105)
 694-696 p1 L   # and its landing (106)
+760-829 p1 Ra  # forward with a held: walking past P2, noautoturn alone (state -1), no turn until after the release

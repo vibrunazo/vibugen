@@ -23,7 +23,7 @@ var (
 	p42Trace640 = filepath.Join("..", "..", "oracle", "probes", "traces", "p42-640-tev.trace")
 )
 
-const p42Last = 739
+const p42Last = 859
 
 // commonFixture copies vgcommon into a folder of its own with vibugen's common states beside it as common1.cns, the
 // name its .def's stcommon gives, and gives the path of def there.

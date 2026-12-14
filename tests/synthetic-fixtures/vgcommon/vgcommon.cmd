@@ -31,6 +31,11 @@ command = /$D
 time = 1
 
 [Command]
+name = "holda"
+command = /a
+time = 1
+
+[Command]
 name = "a"
 command = a
 time = 1
@@ -68,3 +73,9 @@ type = ChangeState
 triggerall = statetype = S && ctrl
 trigger1 = command = "BB"
 value = (var(7) := 105 + var(6)) + (var(7) := var(6))
+
+; While a is held: noautoturn alone, so that a walk past P2 does not turn until a is let go.
+[State -1, no automatic turn while a is held]
+type = AssertSpecial
+trigger1 = command = "holda"
+flag = noautoturn
