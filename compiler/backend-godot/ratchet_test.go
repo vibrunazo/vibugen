@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"vibugen/compiler/ir"
 )
@@ -161,6 +162,9 @@ func exprReasons(n *ir.Node, ch charFacts, add func(string)) {
 	walk(n, false, false)
 	f := newFn(ch)
 	_, err := f.attempt("x", func() error {
+		// the build's budget (Options.MaxPaths): with none, the lowering splits without limit, which on a trigger
+		// of many conditions grows exponentially (Axel's state -1 never ended); past it the build writes the fallback
+		f.pathsLeft = defaultMaxPaths
 		f.lower(n, top, func(v val) { f.release(v) })
 		return nil
 	})
@@ -511,5 +515,52 @@ func TestParameterlessType(t *testing.T) {
 		case c.want == "" && !strings.Contains(text, "if e.vars.get(0, 0) == 1:"):
 			t.Errorf("%s with no parameters: its trigger is not written:\n%s", c.typ, text)
 		}
+	}
+}
+
+// TestCensusSplitBudget: the census lowers each expression with the build's path budget. Without it, a trigger of many
+// conditions splits without limit, and the census of a benchmark character never ended. This one is written for the
+// test, in the shape of the one found (twelve triggers, each reading AnimElemTime twice: each read splits on whether
+// it is defined), in a state -1 added to vgcommon; its census must end within 20 seconds.
+func TestCensusSplitBudget(t *testing.T) {
+	def := commonFixture(t, "vgcommon.def")
+	cmd := filepath.Join(filepath.Dir(def), "vgcommon.cmd")
+	b, err := os.ReadFile(cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	many := `
+[State -1, many conditions]
+type = ChangeState
+value = 0
+triggerall = var(1) >= 1 && roundstate = 2 && statetype != A && power >= 1000
+triggerall = !(enemynear, ctrl) && (enemynear, stateno != [120, 155])
+trigger1 = stateno = 300 && anim = 300 && animelemtime(2) > 0 && animelemtime(4) < 0 && random < 50
+trigger2 = stateno = 310 && anim = 310 && animelemtime(3) > 0 && animelemtime(5) < 0 && random < 51
+trigger3 = stateno = 320 && anim = 320 && animelemtime(4) > 0 && animelemtime(6) < 0 && random < 52
+trigger4 = stateno = 330 && anim = 330 && animelemtime(5) > 0 && animelemtime(7) < 0 && random < 53
+trigger5 = stateno = 340 && anim = 340 && animelemtime(6) > 0 && animelemtime(8) < 0 && random < 54
+trigger6 = stateno = 350 && anim = 350 && animelemtime(2) > 0 && animelemtime(4) < 0 && random < 55
+trigger7 = stateno = 360 && anim = 360 && animelemtime(3) > 0 && animelemtime(5) < 0 && random < 56
+trigger8 = stateno = 370 && anim = 370 && animelemtime(4) > 0 && animelemtime(6) < 0 && random < 57
+trigger9 = stateno = 380 && anim = 380 && animelemtime(5) > 0 && animelemtime(7) < 0 && random < 58
+trigger10 = stateno = 390 && anim = 390 && animelemtime(6) > 0 && animelemtime(8) < 0 && random < 59
+trigger11 = stateno = 400 && anim = 400 && animelemtime(2) > 0 && animelemtime(4) < 0 && random < 60
+trigger12 = stateno = 410 && anim = 410 && animelemtime(3) > 0 && animelemtime(5) < 0 && random < 61
+`
+	if err := os.WriteFile(cmd, append(b, []byte(many)...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ch, _, err := compileChild(t, def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan map[string]map[string]bool, 1)
+	go func() { done <- censusReasons(ch) }()
+	select {
+	case census := <-done:
+		t.Logf("the census of %d units ended", len(census))
+	case <-time.After(20 * time.Second):
+		t.Fatal("the census did not end in 20 seconds: the lowering split without the build's budget")
 	}
 }

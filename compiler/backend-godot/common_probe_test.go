@@ -27,10 +27,14 @@ const p42Last = 859
 
 // commonFixture copies vgcommon into a folder of its own with vibugen's common states beside it as common1.cns, the
 // name its .def's stcommon gives, and gives the path of def there.
-func commonFixture(t *testing.T, def string) string {
+func commonFixture(t *testing.T, def string) string { return withCommon(t, "vgcommon", def) }
+
+// withCommon copies the synthetic fixture name into a folder of its own with vibugen's common states as its
+// common1.cns, and gives the path of its def there.
+func withCommon(t *testing.T, name, def string) string {
 	t.Helper()
 	dir := t.TempDir()
-	src := filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgcommon")
+	src := filepath.Join("..", "..", "tests", "synthetic-fixtures", name)
 	entries, err := os.ReadDir(src)
 	if err != nil {
 		t.Fatal(err)
