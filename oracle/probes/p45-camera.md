@@ -115,3 +115,41 @@ forward at 2.4 and back at 2.2 (its own units, so 1.2 and 1.1 in world units at 
     and xmax holds it there.
 
 **All runs:** stock and ours write the same T, E and V lines; the headless build equals stock on them.
+
+## Results
+
+Run on 2026-12-14, after the page and the inputs were committed. Pins: stock `19441adf86909e6f`, ours
+`a34c9aeed62e8d00`, headless `1641aa7fa9b0f9b7` (p45a, both widths: the pin hashes the fixtures, not the .def picked);
+p45b stock `928980cdb61d8c0e`, ours `8fc14eb20879ca0b`, headless `6b9f264db25250d1`.
+
+**All runs: held.** Stock and ours write the same T, E, P and V lines (3,000 each for p45a at both widths, 2,100 for
+p45b), and the headless build equals stock on them.
+
+**p45a at 320.**
+1. Held: the camera at 0 to tick 417.
+2. Held: **the camera first moves on tick 418**, to -1.75, P1 at -111.8.
+3. Held: from tick 436 the camera follows the players' middle (-40.75 with P1 at -151.4).
+4. **Held, but a tick later than written:** P1 stops at -220 with the camera at -75, but meets the clamp from tick 467
+   (on tick 468 it is held at -219.5, xmin from the camera of the tick before, -74.5) and first reaches -220 on tick
+   470, not 469. The page's "on tick 469" left out that the clamp reads the previous tick's camera.
+5. Held: the camera back to -40 during P1's forward walk; P1 ends at -28.0002.
+6. Held: P2 stops at 245 from tick 779, the camera at 100, P1 at -28 inside.
+7. Held: the camera's y reaches -16.880 during P2's jump (P2 at -83.88 on tick 900), and returns to 0.
+8. Held: the camera's x between -75 and 100, always a multiple of 0.25.
+
+**p45a at 640.**
+9. Held in part: the camera first moves on tick 436, and P1 stops at -220 with the camera at -75, but it first reaches
+   -220 on tick 543, not 536: from tick 532 the camera's smoothing, following the players' middle, limits P1 more than
+   its walk does, which the page's sum of the walk alone did not see.
+10. Held: **P2 stops at 165.75** (world; 331.5 in its units) with the camera at 20.75, held by P1 at -124 (the page:
+    about 166 and about 21).
+
+**p45b.**
+11. Held: ticks 0 to 506 as probe 43 (P1 at 148.153 facing left on tick 506, the camera at 38.25).
+12. Held: **Bola's x stops at 245 from tick 585**, during the hop (state 105), and stays there; the camera reaches 100
+    on tick 580.
+
+**Read again after the run, two corrections to "What IKEMEN GO does, read":** `track` runs after all the players'
+turns, in `CharList.update` (charUpdate, char.go 13409-13426), not in their turns; and `xScreenBound` runs twice, in
+each player's actionRun (char.go 12170, against the limits the previous tick's camera set) and again for every player
+at the tick's end (system.go 2918, against the new ones). Neither changes a result above.

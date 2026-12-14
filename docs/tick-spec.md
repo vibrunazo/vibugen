@@ -307,11 +307,48 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
 - **The target's shake time counts down in its turns** from the next tick; on the tick its state reads 0, state 5000
   changes to 5001 (to 5030 with a y velocity or a fall) [run: probes 18 and 19; read: `data/common1.cns.zss` 5000].
 
+## 11. The camera and the screen's bounds
+
+Read in system.go 2794-2918, camera.go 110-509 and char.go 10031-10052, 12257-12310; run where marked, by probes 45
+(the camera and the bounds, `oracle/probes/p45-camera.md`), 44 (push and the bounds, `p44-push.md`) and 46 (Bola's
+state 1700, `p46-1700.md`), on the oracle's stage and vgbolagold's (both: boundleft -100, boundright 100, tension 50,
+verticalfollow 0.2, floortension 0, screenleft and screenright 15, no zoom).
+
+1. **The tick's start:** `ResetTracking` empties the camera's reach (leftest, rightest, highest, lowest and the two
+   velocities), and on a tick frame the x limits are set from the camera as it stands: `xmin = camera x - halfWidth /
+   scale + screenleft`, `xmax = camera x + halfWidth / scale - screenright` (camera x - 145 and + 145 here), made
+   equal at their middle if they cross, snapped to the camera's minLeft and maxRight within 0.0001 [read].
+2. **Each player's actionRun** clamps its x to `[xmin, xmax]` (`xScreenBound`, with its Width edge, when its
+   screenbound flag is set) and to the stage's leftbound and rightbound: so against the camera of the tick before
+   [run: probe 45, P1 held on tick 468 at -219.5, the previous tick's camera -74.5 less 145].
+3. **charUpdate:** after every player's turn, `CharList.update` runs each player's `update` and `track`; `track`
+   widens the camera's reach to the player's interpolated x plus its edges, and takes the edge player's velocity, when
+   its movecamera flags are set (by actionPrepare each tick, unless ScreenBound clears them) [read; run: probe 46,
+   Bola's ScreenBound with movecamera 0 holds the camera still while P1 swings past its tension zone, until time 20].
+4. **Collision** (push among it: probe 44), then **`Camera.action`**, the fighting view with no zoom: the target edges
+   move so that the leftest is `tension` inside the left edge and the rightest inside the right, within minLeft and
+   maxRight; a span wider than the screen is narrowed keeping the players `screenleft` and `screenright` inside the
+   edges; y aims at the highest player times verticalfollow; the edges move to the target by 5% three times, at least
+   1/10 pixel, at least as fast as the edge player; the round's first move snaps. Then `Update`, x lowered to a quarter,
+   and the x limits set again [run: probe 45, the camera first moving on tick 418, following the players' middle once
+   they span the screen, held at its bound 100; at 640 the two-player limit holding P2 at 165.75; the camera's x a
+   multiple of 0.25; probe 46, its x on tick 420 (-5.75) as the three steps give it].
+5. **The tick's end** (system.go 2918): every player is clamped again, `CharList.xScreenBound`, against the new limits
+   [read].
+6. **A push** moves the players apart by their size boxes' overlap, half each with equal weights and factors, then
+   clamps both with `xScreenBound` [run: probe 44: pushed on the ticks both boxes overlap, 1.2 a tick on average for a
+   walk of 2.4 into a player standing; the corner holding at -245; PlayerPush 0 letting a walk pass through; a long
+   PosAdd past a player with boxes clamped and clearing it, no push].
+
+The T line's camera x and y are `sys.cam.Pos` after `Update`. What the camera carries across ticks, for a seed, is
+listed on probe 45's page.
+
 ## What this page does not yet cover
 
 - Inside hit detection: the order of checks between two characters, guard and hit priority, juggling, two hits on
   one tick. To be read before the runtime's hit resolution, with fixtures.
 - Projectile and explod updates in detail beyond probes 19 and 22: priorities above 1, several hits, `stagebound`
   and `heightbound`; explod bindings.
-- The camera's movement.
+- The camera with zoom, Follow and Free views, and the y tension (`ytensionenable`, a negative verticalfollow): no
+  stage of the oracle's sets them.
 - Helpers of type player and `keyctrl` beyond the conditions above.

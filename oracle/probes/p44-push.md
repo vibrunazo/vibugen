@@ -74,3 +74,28 @@ its right.
 
 **All runs:** stock and ours write the same T, E and V lines; the headless build equals stock on them. The ticks above
 are read, not run; where a run differs, the page says so and why before anything is built on it.
+
+## Results
+
+Run on 2026-12-14, after the page, the inputs and the fixture were committed. Pins: stock `f9097480124d9f75`, ours
+`ef0b18ace8f984ca`, headless `d76a77958c44ac01` (every scenario: the pin hashes the fixture, not the input).
+
+**All runs: held.** Stock and ours write the same T, E, P and V lines (1,800 each, 2,700 for p44d), and the headless
+build equals stock on them.
+
+1. **p44a: held.** The size boxes overlap from tick 445, but the first push comes on tick 447: ticks 444 to 447 are the
+   walk's second frame (front 5), whose box reaches P2's (its left at 50) only once P1 is at 45 (45.2 on tick 447).
+   That push splits an overlap of 7.2: P1 back 3.6, P2 forward 3.6. After it, P1 is pushed on the first frame's ticks
+   and walks in on the second's until its box meets P2's, and P2's x rises by 1.2 a tick on average (70 to 158.8 by
+   tick 519), the pair 32 apart after each push.
+2. **p44b: held**, the mirror: P1 first pushed on tick 447 (to -73.6), then at 1.2 a tick.
+3. **p44c: held.** P1 (state 1100 from tick 400 to 489) never moves; P2 walks through it (past it on tick 468) and
+   turns on tick 469.
+4. **p44d: held.** P1 held at -220 to tick 620 or so; as P2 nears, the camera reaches -100 and the push carries P1 to
+   -245, where it stays; P2 stops 32 from it, at -213 (from tick 830; on the ticks between, P2's walk frames make the
+   gap 25.6 to 28.8 before each push).
+5. **p44e: held.** On tick 440 P1's PosAdd of 200 is clamped to 145 (xmin and xmax from the camera at 0), and P2's x
+   stays 70 on every tick. The tick spec's claim that a long PosAdd past a character with boxes clears it is run: no
+   push.
+6. **p44f: held.** The size boxes overlap below a gap of 24 (world), the first push on tick 448 (P1 46.8 after it), and
+   P2's x moves in its own units by twice the world amount (141.6 local for 70.8 world).
