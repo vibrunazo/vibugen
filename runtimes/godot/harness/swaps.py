@@ -22,6 +22,9 @@ which compares text, is not run. A swap that no check fails is wiring nothing ch
 A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
 error, not a catch: the swap runs once more, and one that errs twice is reported as not judged and fails the run. A
 hang the kit's timeout ends is a catch, named with (timeout).
+Every swap must apply to the files as they are, with --only or without: one that does not stops the run, since a
+swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
+<work>/baseline-<slot>-<check>.log, which nothing removes.
 
     python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>]
 
@@ -450,11 +453,14 @@ def main():
     work = os.path.abspath(sys.argv[1])
     os.makedirs(work, exist_ok=True)
     all_swaps = swaps()
+    for form, path, label, pairs in all_swaps:  # every swap applies to the files as they are, --only or not
+        try:
+            apply(open(os.path.join(REPO, path), encoding='utf-8').read(), pairs)
+        except ValueError as e:
+            sys.exit(f'the swap "{form}: {label}" does not apply to {path}: {e}')
     if '--only' in sys.argv:
         only = sys.argv[sys.argv.index('--only') + 1]
         all_swaps = [s for s in all_swaps if only in f'{s[0]}: {s[2]}']
-    for form, path, label, pairs in all_swaps:  # every swap applies to the files as they are
-        apply(open(os.path.join(REPO, path), encoding='utf-8').read(), pairs)
     counts = {}
     for s in all_swaps:
         counts[s[0]] = counts.get(s[0], 0) + 1
@@ -486,14 +492,14 @@ def main():
         code, out = run([binary, '-test.run', pattern, '-test.count', '1'], tests_dir, tenv)
         v = verdict(code, out)
         if v in ('pass', 'timeout'):
-            return v, ''
+            return v, '', out
         # the line that says what failed: a count of differences that is not 0, then a stop or an error, then FAIL
         lines = out.splitlines()
         first = next((l.strip() for l in lines if re.search(r'\b[1-9]\d* (runs )?differ\b', l)), '') or \
             next((l.strip() for l in lines if re.search(r'STOP|SCRIPT ERROR|Parse Error|panic|did not finish|Godot: '
                                                        r'exit|the kit did not|is not set|SKIP', l)), '') or \
             next((l.strip() for l in lines if 'FAIL' in l), '')
-        return v, first[:140]
+        return v, first[:140], out
 
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
@@ -505,7 +511,7 @@ def main():
     def caught_by(slot, binary):
         """The first check the binary fails, named with (timeout) for a hang; None when one could not run."""
         for name, pattern in checks:
-            v, first = check(slot, binary, pattern)
+            v, first, _ = check(slot, binary, pattern)
             if v == 'error':
                 return None, first
             if v != 'pass':
@@ -522,9 +528,17 @@ def main():
 
     def failing(slot):
         """The checks the unaltered binary does not pass on the slot's fresh runtime copy, each with its verdict:
-        none, or the slot is not sound."""
+        none, or the slot is not sound. The output of each one it fails is kept in <work>/baseline-<slot>-<check>.log,
+        which nothing removes."""
         fresh_rt(slot)
-        return [(name, v) for name, pattern in checks for v in [check(slot, base, pattern)[0]] if v != 'pass']
+        failed = []
+        for name, pattern in checks:
+            v, _, out = check(slot, base, pattern)
+            if v != 'pass':
+                failed.append((name, v))
+                log = os.path.join(work, f'baseline-{os.path.basename(slot)}-{name}.log')
+                open(log, 'w', encoding='utf-8', newline='\n').write(out)
+        return failed
 
     slots = [os.path.join(work, f'w{k}') for k in range(jobs())]
     for slot in slots:
@@ -536,7 +550,8 @@ def main():
             if failed == [('golden', 'error')]:  # no display or GPU renderer here: the golden image cannot run
                 no_golden = True
             elif failed:
-                sys.exit(f'the unaltered code fails {", ".join(n for n, _ in failed)} in {slot}')
+                sys.exit(f'the unaltered code fails {", ".join(n for n, _ in failed)} in {slot}; its output is kept in '
+                         f'{work}/baseline-{os.path.basename(slot)}-*.log')
     if no_golden:
         checks[:] = [c for c in checks if c[0] != 'golden']
         say('the golden image cannot run here (no display or GPU renderer): what only it can fail is not judged')
