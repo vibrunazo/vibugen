@@ -164,3 +164,28 @@ Expected (the same sources as above; each window's movement is the first run's, 
 
 The oracle-only run with overlapping boxes (`p43-push.input`) checks nothing about push, as its result above says;
 it is not run again. A run that can show a push needs a P2 with Clsn2 boxes, and goes into step 6's proposal.
+
+### Second run: results
+
+Run on 2026-12-14, after the second run's expectation was committed.
+
+1. **Held.** Ticks 0 to 506 as in the first run.
+2. **Held.** x 146.153 on tick 516 (`QCF_z` reads 1 there), 147.953 on 556 (`QCB_c`), the run from tick 590 (state
+   100 on 592, where `FF` reads 1) to x 127.753 by tick 600.
+3. **Held.** 147.553 on tick 640, standing on 641; 145.553 on 645; take-off at 140.675 on tick 648; 115.675 on 658
+   and 23.175 on 695, the ticks either side of the high part; landing on 705 at -1.825; -8.6 on 708; walking on 709;
+   **the second turn on tick 710**, facing 1, walking back (anim 21) to tick 715, standing on 716.
+4. **Held.** P1's facing changes on ticks 506 and 710 and no other; no tick has move type A; P2's world x is 70 on
+   every tick. States P1 enters: 0, 10, 12, 20, 40, 50, 52, 100, 105, 106 and 191.
+5. **Held.** The command states equal the new `p43-expected.txt` on all 105 names, both players, every tick.
+6. **Held as far as the stock arm ran.** Ours and stock write the same 3,783 `T`, `E`, `P` and `V` lines and 2,522
+   command lines, ticks 0 to 1260. **Differs from the plan**: the stock arm did not finish. The release's windowed
+   build plays in real time, and with the display asleep it ran at about 10 ticks a second, so run.sh's 120 s limit
+   stopped it at tick 1261 of 1359 (exit 124). Most likely the throttling of the golden image's capture
+   (`docs/godot-failures.md`, 3), not yet shown by a run with the display awake. The limit is not raised; the stock arm is to be run again with the display awake.
+   The headless arm, which has no window, ran to its end.
+7. **Held.** `bola-skips.py ... oracle/probes/p43.input check`: the 115 units out at once, every line of the trace
+   and of the command states equals the unaltered run (12,356 and 2,720 lines), which equals the ours arm above.
+
+Stored again: `traces/p43-tev.trace` and `p43/p43.cmds`, from the second run (the pins are the first run's: they
+hash the fixtures, not the input).
