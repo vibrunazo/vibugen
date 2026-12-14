@@ -62,3 +62,55 @@ For each kind, whether it may be left out, why, and what the measurement cannot 
 | The others: a controller whose trigger reads what is not ported (HitFall, GetHitVar, ProjContactTime, ProjHitTime, PalNo, Const size.*, RoundNo, MatchNo, IsHomeTeam, Win, P2Name, AuthorName, HitCount, UniqHitCount, Pos x, CallerArgs, Flags) | not predicted, unit by unit | each may be left out only where its controller never acts in this run; state 190's intro ChangeStates read P2's name and the author's, and one of them acts | |
 
 In all: more than 100 may be left out; Projectile, PosSet x and one of state 190's ChangeStates at least cannot.
+
+## Results
+
+Run on 2026-12-14, after the page, the script and the census's output were committed (the reads' commit itself
+waited for a full run; the census was written from that tree).
+
+**The ours arm against stock: held.** The reference run's `T`, `E` and `P` lines equal the stored stock run on all
+7,460, and its command states equal `p34/p34.cmds` on all 4,960 lines. (The stock run stores no `V` lines.)
+
+**The plants: both caught as written.**
+- `plant bola.cmd:1153`: 11,197 lines differ, the first on tick 1246, in the window that performs the stand light
+  punch.
+- `ss.sts:1709`, found by `measure` alone: 4,336 lines differ from tick 312, round state 2's first tick, and only
+  the variables: field 26 of the `E` lines (the variable hash) and field 7 of the `W` lines.
+
+**The measurement.** States run: -3, -2, -1, 0, 10, 11, 12, 20, 40, 50, 52, 100, 105, 106, 190, 191, 200, 210, 230,
+240, 430, 440, 1000, 1100, 1210, 1220, 1700 and 5900; 135 candidates and the plant. 115 may be left out (all of
+them out at once, the run equals the reference); 20 cannot, each alone; no set changes the run only together; 104
+runs. `compiler/backend-godot/testdata/bola-skips.txt` holds the 115.
+
+Each of the 20, run alone, and the lines it changes (a line-by-line diff of the trace):
+
+| Unit | State | What | Lines it changes |
+|---|---|---|---|
+| `especial.sts:61`, `:114`, `:410`, `:581`, `:884` | 1000, 1100, 1210, 1220, 1700 | PlaySnd | its `Z snd` lines only (the headless observer writes one per sound played) |
+| `ss.sts:1963` | -3 | PlaySnd, whose channel is `0*(var(9) := 15)`, when a state starts: 40, a landing (anim 47), 105, an attack | its `Z snd` lines, and var(9) (`E`, `W`) |
+| `ss.sts:274`, `:281`, `:1036`, `:1165` | -2 | VarRandom, every tick | the generator (`G`), variables, and from there the run |
+| `ss.sts:1945` | -3 | VarSet reading Random | the same |
+| `intro.sts:36` | 190 | ChangeState into `191 + floor(random*.002)` | the generator and the round's start |
+| `intro.sts:53` | 191 | AssertSpecial Intro (flag_g) | the round's start (`T` from tick 140) |
+| `especial.sts:383` | 1210 | Projectile | its `P` and `J` lines |
+| `especial.sts:368`, `:375` | 1210 | PalFX, AllPalFX | the palette effects (`L`; `F` and the `E` and `W` fields that carry them) |
+| `especial.sts:588` | 1220 | Width | `T` and `E` on 12 ticks |
+| `normal.sts:898` | 440 | MakeDust | its explods (`X`) |
+| `especial.sts:867`, `:873` | 1700 | ScreenBound, PosSet x | the camera and P1's position, and from there the run |
+
+**What differs from the expectation.**
+- **PlaySnd cannot be left out where it plays**, against "may": the headless observer writes each sound as a `Z snd`
+  line, which the measurement reads. The 14 PlaySnds that never play in this run may. And state -3's PlaySnd also
+  assigns var(9) in its channel parameter.
+- **VarRandom and Random cannot**, as expected where they fire; state -2's four fire every tick.
+- **State 190's ChangeState that cannot is the Random one**, not one reading P2's or the author's name (those three
+  may: none acts against vgcmd).
+- **State 191's AssertSpecial Intro cannot**: it holds the round's start, which the page did not name.
+- AfterImage, BGPalFX, SuperPause, Pause, Helper, HitDef, NotHitBy, HitBy, AttackMulSet and the juggle may, as
+  expected; PlayerPush may.
+
+**For the world run (probe 43, movement only)**: of the 20, those in states it runs are state -2's four VarRandoms
+and state -3's Random VarSet (every tick), state -3's PlaySnd (on jumps, landings and the hop back), state 190's
+Random ChangeState and state 191's AssertSpecial Intro (the round's start). The world cannot run probe 43 to its end
+until the generator with VarRandom and Random, PlaySnd's parameters, and the Intro flag are ported, or the run is
+cut to before the first of them acts.

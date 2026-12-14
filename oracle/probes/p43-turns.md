@@ -96,3 +96,38 @@ read 1, and no other; P2 reads 0 on every name and tick.
 400, x = -70 + 2 (t - 399); its ground box (x - 30 to x + 30) reaches P2's (54 to 85) when x is 24, on tick 446. From
 tick 446 the push moves the players apart, so P2's world x is 70 to tick 445 and not 70 on some tick from 446. If it
 moves on another tick, the reading of the overlap tests above is wrong, and so are crossings 1 and 2's.
+
+## Results
+
+Run on 2026-12-14, after the page, the inputs, the generator and the prediction were committed.
+
+1. **Crossing 1: held, every number.** World x -6 on tick 431; -4.2, -2.58, -1.122 on ticks 432 to 434 (state 40);
+   state 50 from tick 435 (x 1.378, y -7); x 23.878 and y -58.75 on tick 444, y -63.25 on 445; y -63.25 on 480 and
+   x 116.378, y -58.75 on 481; landing on tick 491 at x 141.378, the slide to 148.153 on tick 494 and no further. P2's
+   world x is 70 on every tick of the run. **The first turn: tick 506**, the E line state 0, facing -1, anim 0.
+2. **Crossing 2: held.** x 146.153 on tick 512, 144.353 and 141.275 on ticks 513 and 515; 116.275 on 525, 23.775 on
+   562; landing on tick 572 at -1.225; -8.0 on 575; state 20 and x -10.0 on 576. **The second turn: tick 577**,
+   facing 1, x -11.8, walking back (anim 21) until tick 582, standing on 583. P1's facing changes on ticks 506 and
+   577 and no other.
+3. **The windows: held.** No tick of the run has an entity in move type A.
+4. **The command states: held.** Equal to `p43-expected.txt` on all 105 names, both players, every tick: `holdfwd`
+   reads 1 on ticks 512 to 576 and `holdback` from 577.
+5. **States P1 enters:** 0, 10, 12, 20, 40, 50, 52, 100, 105, 106 and 191. **Differs from the expectation**: not
+   11. The page read the windows as entering 11 too; in probe 34's stored run these windows enter 10 and 12 only (11
+   is the crouch's turn, which no window makes).
+6. **Ours against stock: held.** The same 3,600 `T`, `E`, `P` and `V` lines, and the same 2,400 command lines.
+7. **The oracle-only run with overlapping boxes: differs from the expectation.** P2's world x stays 70 on every
+   tick. Two reasons, both read after the run:
+   - Bola's state -1 throws (state 800, move type A) when forward is held and P2's body is within 5 pixels
+     (`bola.cmd` 1044-1056): on tick 445, at x 21.8, before the size boxes meet. The throw's slide carries P1's box
+     over P2's from tick 447 (x 24.878 to 28.434).
+   - And IKEMEN GO pushes only when the two Clsn2 boxes overlap too, unless sizepushonly is asserted (`if
+     c.asf(ASF_sizepushonly) || getter.clsnCheck(c, 2, 2, false)`, char.go 14000); `docs/tick-spec.md` records it.
+     vgcmd has no boxes, so nothing pushes it, whatever the size boxes do.
+
+   So the page's reading of the push tests was incomplete: the size boxes are only the first two of three tests.
+   Crossings 1 and 2 could not have pushed vgcmd in any case. This run checks nothing about push; a run that could
+   show one needs a P2 with Clsn2 boxes.
+
+Stored: the ours arm's slice, `traces/p43-tev.trace` (every tick's `T`, `E` and `V` lines and every line from tick
+139; pin `7106ff96daa420bd`; stock `2b0973043ed729e9`), and its command states, `p43/p43.cmds`.

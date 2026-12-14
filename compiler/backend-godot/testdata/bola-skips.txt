@@ -1,0 +1,117 @@
+# Bola's units the runtime may leave out of a world run: written by oracle/probes/bola-skips.py,
+# measured on probe 34's ours arm (p34-skips.md); do not edit. The list only shrinks.
+bola.cmd:734	the expression form CallerArgs
+bola.cmd:766	the controller LifeAdd, not ported yet; the expression form CallerArgs
+bola.cmd:777	the controller LifeAdd, not ported yet; the expression form CallerArgs
+bola.cmd:788	the controller LifeAdd, not ported yet; the expression form CallerArgs
+bola.cmd:799	the expression form CallerArgs
+bola.cmd:810	the expression form CallerArgs
+especial.sts:120	the controller HitDef, not ported yet; the expression form Flags
+especial.sts:152	the controller HitDef, not ported yet; the expression form Flags
+especial.sts:23	the controller PlaySnd, not ported yet
+especial.sts:32	the controller HitDef, not ported yet; the expression form Flags
+especial.sts:346	the controller PlaySnd, not ported yet
+especial.sts:401	the trigger ProjHitTime, not ported yet
+especial.sts:420	the controller Helper, not ported yet; the expression form Flags; the trigger Const size.head.pos.y, not ported yet; the trigger ProjHitTime, not ported yet
+especial.sts:572	the controller PlaySnd, not ported yet
+especial.sts:593	the controller AfterImage, not ported yet; the expression form Flags
+especial.sts:6 the Statedef	the Statedef parameter juggle, not ported yet
+especial.sts:616	the controller HitDef, not ported yet; the expression form Flags
+especial.sts:75 the Statedef	the Statedef parameter juggle, not ported yet
+especial.sts:827	the controller PlaySnd, not ported yet
+especial.sts:855	the controller PlayerPush, not ported yet
+especial.sts:860	the controller NotHitBy, not ported yet; the expression form Flags
+especial.sts:93	the controller PlaySnd, not ported yet
+intro.sts:15	the trigger AuthorName, not ported yet; the trigger P2Name, not ported yet
+intro.sts:22	the trigger AuthorName, not ported yet; the trigger P2Name, not ported yet
+intro.sts:29	the trigger AuthorName, not ported yet; the trigger P2Name, not ported yet
+normal.sts:110	the controller HitDef, not ported yet; the expression form Flags
+normal.sts:140	the controller PlaySnd, not ported yet
+normal.sts:257 the Statedef	the Statedef parameter juggle, not ported yet
+normal.sts:269	the controller HitDef, not ported yet; the expression form Flags
+normal.sts:293	the controller PlaySnd, not ported yet
+normal.sts:444 the Statedef	the Statedef parameter juggle, not ported yet
+normal.sts:456	the controller HitDef, not ported yet; the expression form Flags
+normal.sts:487	the controller PlaySnd, not ported yet
+normal.sts:504 the Statedef	the Statedef parameter juggle, not ported yet
+normal.sts:516	the controller HitDef, not ported yet; the expression form Flags
+normal.sts:541	the controller PlaySnd, not ported yet
+normal.sts:786 the Statedef	the Statedef parameter juggle, not ported yet
+normal.sts:796	the controller PlaySnd, not ported yet
+normal.sts:805	the controller HitDef, not ported yet; the expression form Flags
+normal.sts:837 the Statedef	the Statedef parameter juggle, not ported yet
+normal.sts:847	the controller PlaySnd, not ported yet
+normal.sts:856	the controller HitDef, not ported yet; the expression form Flags
+normal.sts:98 the Statedef	the Statedef parameter juggle, not ported yet
+over.sts:109	the trigger PalNo, not ported yet
+over.sts:121	the controller AfterImage, not ported yet; the expression form Flags
+over.sts:72	the trigger Const size.yscale, not ported yet
+ss.sts:103	the controller DisplayToClipboard, not ported yet
+ss.sts:109	the controller DisplayToClipboard, not ported yet
+ss.sts:115	the controller DisplayToClipboard, not ported yet
+ss.sts:1196	the trigger ProjContactTime, not ported yet
+ss.sts:121	the controller DisplayToClipboard, not ported yet
+ss.sts:1219	the trigger ProjContactTime, not ported yet
+ss.sts:1242	the trigger ProjContactTime, not ported yet
+ss.sts:127	the controller DisplayToClipboard, not ported yet
+ss.sts:1280	the trigger HitFall, not ported yet; the trigger ProjContactTime, not ported yet
+ss.sts:133	the controller DisplayToClipboard, not ported yet
+ss.sts:1356	the controller AttackMulSet, not ported yet
+ss.sts:1361	the trigger PalNo, not ported yet
+ss.sts:1367	the trigger PalNo, not ported yet
+ss.sts:1375	the controller Helper, not ported yet; the expression form Flags
+ss.sts:139	the controller DisplayToClipboard, not ported yet
+ss.sts:1411	the controller Helper, not ported yet; the expression form Flags
+ss.sts:1448	the controller Helper, not ported yet; the expression form Flags
+ss.sts:145	the controller DisplayToClipboard, not ported yet
+ss.sts:151	the controller DisplayToClipboard, not ported yet
+ss.sts:1522	the expression form CallerArgs
+ss.sts:1539	the controller PlaySnd, not ported yet
+ss.sts:1547	the trigger Win, not ported yet
+ss.sts:1556	the controller BGPalFX, not ported yet
+ss.sts:1563	the controller PlaySnd, not ported yet
+ss.sts:157	the controller DisplayToClipboard, not ported yet
+ss.sts:1604	the trigger Random, not ported yet
+ss.sts:1614	the controller HitBy, not ported yet; the expression form Flags
+ss.sts:163	the controller DisplayToClipboard, not ported yet
+ss.sts:1643	the trigger IsHomeTeam, not ported yet; the trigger MatchNo, not ported yet
+ss.sts:169	the controller DisplayToClipboard, not ported yet
+ss.sts:1724	the expression form CallerArgs; the trigger GetHitVar damage, not ported yet; the trigger ProjContactTime, not ported yet; the trigger UniqHitCount, not ported yet
+ss.sts:175	the controller DisplayToClipboard, not ported yet
+ss.sts:1751	the trigger GetHitVar damage, not ported yet
+ss.sts:1776	the controller PalFX, not ported yet
+ss.sts:1785	the controller Pause, not ported yet
+ss.sts:1791	the controller PlaySnd, not ported yet
+ss.sts:181	the controller DisplayToClipboard, not ported yet
+ss.sts:1824	AssertSpecial's flag nojugglecheck, not ported yet
+ss.sts:187	the controller DisplayToClipboard, not ported yet
+ss.sts:1871	the controller SuperPause, not ported yet
+ss.sts:1884	the controller SuperPause, not ported yet; the expression form CallerArgs
+ss.sts:1899	the expression form CallerArgs
+ss.sts:193	the controller DisplayToClipboard, not ported yet
+ss.sts:1936	the controller AfterImage, not ported yet
+ss.sts:199	the controller DisplayToClipboard, not ported yet
+ss.sts:205	the controller ClearClipboard, not ported yet
+ss.sts:225	the controller DisplayToClipboard, not ported yet
+ss.sts:454	the trigger HitFall, not ported yet
+ss.sts:615	the trigger Const size.attack.dist, not ported yet
+ss.sts:630	the trigger Const size.attack.dist, not ported yet
+ss.sts:644	the trigger Const size.attack.dist, not ported yet
+ss.sts:660	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
+ss.sts:67	the controller DisplayToClipboard, not ported yet
+ss.sts:680	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
+ss.sts:705	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
+ss.sts:73	the controller DisplayToClipboard, not ported yet
+ss.sts:747	the trigger GetHitVar hittime, not ported yet; the trigger RoundNo, not ported yet
+ss.sts:79	the controller DisplayToClipboard, not ported yet
+ss.sts:817	the trigger GetHitVar hitcount, not ported yet
+ss.sts:831	the trigger GetHitVar hitcount, not ported yet
+ss.sts:848	the trigger HitCount, not ported yet
+ss.sts:85	the controller DisplayToClipboard, not ported yet
+ss.sts:858	the controller VarRandom, not ported yet
+ss.sts:868	the trigger HitCount, not ported yet
+ss.sts:878	the trigger GetHitVar hitcount, not ported yet
+ss.sts:894	the trigger GetHitVar hitcount, not ported yet
+ss.sts:909	the trigger GetHitVar hitcount, not ported yet
+ss.sts:91	the controller DisplayToClipboard, not ported yet
+ss.sts:97	the controller DisplayToClipboard, not ported yet
