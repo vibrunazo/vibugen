@@ -13,7 +13,7 @@ were the observer's later additions only (`L` lines, `freqmul` on `Z` sound line
 | `p7-edge.trace` | `p7-edge.input` | |
 | `p8-base.trace` | `p8-base.input` | |
 | `p11.trace` | `p11.input` | `VG_CHARS=tests/synthetic-fixtures/fx`, `-p1 fx/fx.def -p2 fx/fx.def -vgvars 10,...,46,f30,...,f34` (the list in `p11-disputed.md`) |
-| `p12-ticks139-169.trace` | `p12.input` | `VG_CHARS=tests/synthetic-fixtures/ops`, `-p1 ops/ops.def -p2 ops/ops.def -vgvars` (the list `rows.py vars` writes); ticks 139 to 169 only, pin `71a3365103c33091` |
+| `p12-ticks139-169.trace` | `p12.input` | `VG_CHARS=tests/synthetic-fixtures/ops`, `-p1 ops/ops.def -p2 ops/ops.def -vgvars` (the list `rows.py vars` writes); ticks 139 to 169 only, pin `71a3365103c33091`, re-pinned `74e6544e828c5e54` on 2026-12-14 (the pin's `VSync = 0`; every other line the same) |
 | `p28-ticks139-169.trace` | `p28.input` | `VG_CHARS=tests/synthetic-fixtures/vgnan`, `-p1 vgnan/vgnan.def -p2 vgnan/vgnan.def -vgvars 10,f10,11,f11,12,f12,f13,14,f14`; ticks 139 to 169 only, pin `9fd438e390cc2f6f` |
 | `p15-tev.trace` | `p15.input` | `VG_CHARS=tests/synthetic-fixtures/ord`, `-p1 ord/ord.def -p2 ord/ord.def -vgvars` (the list in `p15-blank-command.md`); every tick's `T`, `E` and `V` lines and tick 0's `W` lines only (`tev-slice.py`), pin `e433304e634ce67c`, re-pinned `640d53a0542ea214` on 2026-12-14 (the pin's `VSync = 0`; every other line the same) |
 | `p30-tev.trace` | `p30.input` | `VG_CHARS=tests/synthetic-fixtures/vgcmd`, `-p1 vgcmd/vgcmd.def -p2 vgcmd/vgcmd.def -vgvars 1,...,25`; every tick's `T`, `E` and `V` lines and tick 139's `W` lines only (`tev-slice.py`), pin `7a193838568afd95`, re-pinned `24185fbd2826be09` on 2026-12-14 (the pin's `VSync = 0`; every other line the same) |
