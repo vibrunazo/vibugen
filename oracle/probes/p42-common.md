@@ -118,7 +118,7 @@ there: 105 from 634, 106 from 653, 0 from 660, where 320 runs. The arms are equa
 | state 106: `< 2` | caught: tick 716, 48 lines differ |
 | state 50: `> -2`, at 320 | survives, as expected (-2 either way) |
 | state 50: `> -2`, at 640 | caught: tick 283, the falling animation later, 23 lines differ |
-| state 100: nowalk removed (`flag = noautoturn` alone) | caught: tick 225, the run a walk (state 20), 1,813 lines differ |
+| state 100: nowalk removed (`flag = noautoturn` alone) | caught: tick 225, the run a walk (state 20), 2,095 lines differ (first written 1,813, which counted a `diff`'s lines rather than the lines that differ by position) |
 | state 100: noautoturn removed | caught: tick 656, the turn on the ChangeState, 4 lines differ |
 
 A first try of the nowalk plant wrote `flag2 = noautoturn` without a `flag`, which IKEMEN GO refuses (exit 1, no trace),
@@ -147,3 +147,8 @@ whatever nowalk, the automatic turn whatever noautoturn, AssertSpecial's flags n
 whatever the localcoord (at 640), the thresholds and the air jump velocities read wrong. Not caught: nowalk and
 noautoturn swapped, in the generated forms and in the interpreter: state 100 sets the two together, so no run tells them
 apart; a fixture row that sets one alone would.
+
+The plants and the sweep are `oracle/probes/stcommon-check.py` (`reference`, then `plants` or `sweep`, for p41, p42
+and p42-640), which counts the lines that differ by position against a reference run of the unaltered file and reports
+a plant that does not apply, a run that exits non-zero or one that writes no trace as invalid, never caught. Run again
+through it, every figure above holds.

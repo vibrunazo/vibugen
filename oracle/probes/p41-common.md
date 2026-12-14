@@ -77,7 +77,8 @@ reached P2 and Bola threw it (Bola's own 800 from 612, 810 from 616, 801 from 66
 20, 40, 45, 50, 51, 100, 105, 190 or 191 of ours.
 
 **The controller-deletion sweep** of our file against this probe (each controller of a state the run enters removed
-in turn, the ours arm run again): 25 controllers, 14 caught, 11 survive. The survivors, each with why it does nothing
+in turn, the ours arm run again): 25 controllers, 13 caught, 12 survive (first written "14 caught, 11 survive", a
+miscount of the same run; `stcommon-check.py p41 sweep` gives 13 and 12). The survivors, each with why it does nothing
 here: state 0's y velocity at time 0 (already 0) and its change into the KO state (no KO); 10's slowing (the crouch
 starts from standing still) and its stop under threshold 0 (never); 11's return from the crouching turn (no crouching
 turn) and its stop (never); 52's and 106's PosSet of y 0 (y is already 0) and their x stops (the jump is straight up;
@@ -89,3 +90,5 @@ synthetic fixture's run is written to reach the ones it can.
 kfm writes fewer of these states itself, and its run also enters the common 20, 40, 50, 100 and 105.
 
 The slice stored is `traces/p41-tev.trace`, the ours arm's, as written above.
+
+The plant and the sweep are `oracle/probes/stcommon-check.py p41` (`reference`, then `plants` or `sweep`).
