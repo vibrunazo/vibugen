@@ -1,4 +1,4 @@
-# oracle -cmdprobe -all -preframes 2 -facing oracle/probes/p43-facing.trace chars/bola-v1.1/PROG/bola.cmd <release>/data/common.cmd oracle/probes/p43.input: the facing is the one p43-turns.md expects (p43-gen.py), not a run; made before the run. 119 commands (101 of the character's), 1200 frames after 2 with no key; ticks on which each variable reads 1
+# oracle -cmdprobe -all -preframes 2 -facing oracle/probes/p43-facing.trace chars/bola-v1.1/PROG/bola.cmd <release>/data/common.cmd oracle/probes/p43.input: the facing is the one p43-turns.md expects (p43-gen.py), not a run; made before the run. 119 commands (101 of the character's), 1360 frames after 2 with no key; ticks on which each variable reads 1
 p1 command "ia": never
 p1 command "ia2": never
 p1 command "ia3": never
@@ -62,23 +62,23 @@ p1 command "HCB_a": never
 p1 command "HCB_b": never
 p1 command "QCF_x": never
 p1 command "QCF_y": never
-p1 command "QCF_z": 606
+p1 command "QCF_z": 516 766
 p1 command "QCF_a": never
 p1 command "QCF_b": never
-p1 command "QCF_c": 646
+p1 command "QCF_c": 806
 p1 command "QCF_xy": never
 p1 command "QCB_a": never
 p1 command "QCB_b": never
-p1 command "QCB_c": 686
+p1 command "QCB_c": 556 846
 p1 command "QCB_x": never
 p1 command "QCB_y": never
-p1 command "QCB_z": 726
+p1 command "QCB_z": 886
 p1 command "FF_ab": never
 p1 command "FF_a": never
 p1 command "FF_b": never
 p1 command "xy": never
-p1 command "FF": 762
-p1 command "BB": 802
+p1 command "FF": 592 922
+p1 command "BB": 962
 p1 command "recovery": never
 p1 command "xa": never
 p1 command "yb": never
@@ -86,20 +86,20 @@ p1 command "down_a": never
 p1 command "down_b": never
 p1 command "a": never
 p1 command "b": never
-p1 command "c": 646 686 840
+p1 command "c": 556 806 846 1000
 p1 command "x": never
 p1 command "y": never
-p1 command "z": 606 726 880
+p1 command "z": 516 766 886 1040
 p1 command "holdstart": never
 p1 command "start": never
 p1 command "holdy": never
 p1 command "holdb": never
-p1 command "holdfwd": 400-432 512-576 603 605 643 645 760 762 920-921
-p1 command "holdback": 577-582 683 685 723 725 800 802 960-961
-p1 command "holdup": 432 513 1000-1001
-p1 command "holddown": 600-601 603 640-641 643 680-681 683 720-721 723 1040-1041
-p1 command "TagShiftBack": 1080
-p1 command "TagShiftFwd": 1120
+p1 command "holdfwd": 400-432 513 515 590 592 645-709 763 765 803 805 920 922 1080-1081
+p1 command "holdback": 553 555 630-640 710-715 843 845 883 885 960 962 1120-1121
+p1 command "holdup": 432 646 1160-1161
+p1 command "holddown": 510-511 513 550-551 553 760-761 763 800-801 803 840-841 843 880-881 883 1200-1201
+p1 command "TagShiftBack": 1240
+p1 command "TagShiftFwd": 1280
 p1 command "d": never
 p1 command "w": never
 p1 command "m": never

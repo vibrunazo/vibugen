@@ -5,9 +5,10 @@
 
 Writes, into <out folder>:
   - p43.input: P1 (Bola) crosses P2 (vgcmd) twice by jumping over it, and is turned once in state 52 at the landing's
-    end with no key held and once in state 20 with a direction held across the tick of the turn; then it gives the 14
-    commands of probe 34 whose states no attack and no unported controller holds, each in a window of 40 frames, with
-    the keys probe 34 gave it. P2 presses nothing.
+    end with no key held and once in state 20 with a direction held across the tick of the turn. Between the
+    crossings, facing left with P2 in front, it gives QCF_z, QCB_c and FF with probe 34's keys mirrored (left for
+    right); after them, the 14 commands of probe 34 whose states no attack and no unported controller holds, each in a
+    window of 40 frames, with the keys probe 34 gave it. P2 presses nothing.
   - p43-push.input: P1 walks into P2, the oracle-only run whose boxes overlap.
   - p43-facing.trace: the facing the page expects each player to have at each tick's end, as E lines (the facing in
     the twentieth field) for `oracle -cmdprobe -facing`: P1 right, left from the first turn, right again from the
@@ -22,14 +23,19 @@ import sys
 WALK1 = 400          # crossing 1: right held from here, 32 ticks of walking
 JUMP1 = 432          # up and right: state 40 on this tick
 TURN1 = JUMP1 + 74   # state 52's last tick (animtime 0): commandUpdate turns P1
-WALK2 = TURN1 + 6    # crossing 2: left (forward) held from here, one tick of walking
+WINDOW = 40
+LEFT_WINDOWS = TURN1 + 4  # three of the windows while P1 faces left with P2 in front, their keys mirrored
+LEFT_KEPT = ['QCF_z', 'QCB_c', 'FF']
+BACK1 = LEFT_WINDOWS + WINDOW * len(LEFT_KEPT)  # crossing 2: right (back) held 11 ticks, away from P2
+BACK_TICKS = 11
+WALK2 = BACK1 + BACK_TICKS + 4  # left (forward) for one tick of walking
 JUMP2 = WALK2 + 1    # up and left
 TURN2 = JUMP2 + 64   # left still held: walking from state 52's control (JUMP2 + 63), turned in state 20 a tick later
 LEFT_END = TURN2 + 5  # the last frame left is held
-WINDOWS = 600        # the first of the 14 windows
-WINDOW = 40
+WINDOWS = 760        # the first of the 14 windows
 KEPT = ['QCF_z', 'QCF_c', 'QCB_c', 'QCB_z', 'FF', 'BB', 'c', 'z', 'holdfwd', 'holdback', 'holdup', 'holddown',
         'TagShiftBack', 'TagShiftFwd']
+MIRROR = str.maketrans('LR', 'RL')
 FRAMES = WINDOWS + WINDOW * len(KEPT) + 40
 PUSH_FRAMES = 600
 
@@ -43,7 +49,7 @@ def windows(p34):
             name, first = m.group(1), None
             continue
         m = re.match(r'(\d+)(?:-(\d+))? (p1 .*)', line)
-        if m and name in KEPT:
+        if m and (name in KEPT or name in LEFT_KEPT):
             a = int(m.group(1))
             b = int(m.group(2) or a)
             if first is None:
@@ -69,9 +75,15 @@ def main():
              'seed 12345', 'pmtime 0', f'frames {FRAMES}',
              '# crossing 1: walk right 32 ticks, jump forward; no key from the jump\'s second tick',
              span(WALK1, JUMP1 - 1, 'p1 R'), span(JUMP1, JUMP1, 'p1 UR'),
-             f'# the first turn, by commandUpdate in state 52 at animtime 0, on tick {TURN1}: no key held',
-             '# crossing 2: walk left (forward) one tick, jump forward, left held through the landing and the turn',
-             span(WALK2, WALK2, 'p1 L'), span(JUMP2, JUMP2, 'p1 UL'), span(JUMP2 + 1, LEFT_END, 'p1 L')]
+             f'# the first turn, by commandUpdate in state 52 at animtime 0, on tick {TURN1}: no key held']
+    for i, name in enumerate(LEFT_KEPT):
+        base = LEFT_WINDOWS + WINDOW * i
+        lines.append(f'# {name}, facing left: its keys mirrored')
+        lines += [span(base + a, base + b, keys.translate(MIRROR)) for a, b, keys in wins[name]]
+    lines += ['# crossing 2: walk right (back) 11 ticks, then left (forward) one tick, jump forward, left held through',
+              '# the landing and the turn',
+              span(BACK1, BACK1 + BACK_TICKS - 1, 'p1 R'), span(WALK2, WALK2, 'p1 L'), span(JUMP2, JUMP2, 'p1 UL'),
+              span(JUMP2 + 1, LEFT_END, 'p1 L')]
     for i, name in enumerate(KEPT):
         base = WINDOWS + WINDOW * i
         lines.append(f'# {name}')

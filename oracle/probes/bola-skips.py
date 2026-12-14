@@ -3,10 +3,11 @@
 the build refuses is taken out of a copy of Bola, and probe 34's ours arm run in IKEMEN GO; the unit may be left out
 only if every line of the run stays as it was.
 
-    python oracle/probes/bola-skips.py <release> <work folder> <census> reference|measure|plant <unit>...
+    python oracle/probes/bola-skips.py <release> <work folder> <census> <input> reference|measure|plant|check [<unit>...]
 
 <census> is the census of Bola's refusals, every reason of every unit (TestBolaRatchet writes it where VG_CENSUS_OUT
-names: "unit<TAB>reason" lines). Every run is probe 34's input with its ours arm (Bola against vgcmd on vgbolagold's
+names: "unit<TAB>reason" lines). <input> is the replay (oracle/probes/p34.input, which the list is measured on, or
+p43.input, which the world runs). Every run is that input with probe 34's ours arm (Bola against vgcmd on vgbolagold's
 stage, VG_STCOMMON=common/vibugen-common.cns) in the headless build (VG_ENGINE=spikes/s2/headless/headless.exe), with
 the command overlay (VG_CMDS=oracle/probes/p34-names.txt), from the repository's root:
   - reference runs Bola unaltered and keeps the trace and the command states as <work>/reference.trace and .cmds;
@@ -17,7 +18,8 @@ the command overlay (VG_CMDS=oracle/probes/p34-names.txt), from the repository's
     again, and the run must equal the reference. One candidate is planted (PLANTED: a controller the build writes,
     which only sets a variable): it must be found to change the run alone, or no list is written. It writes the units
     that may be left out to compiler/backend-godot/testdata/bola-skips.txt;
-  - plant takes out the units named, together, and reports whether the run differs (a plant must).
+  - plant takes out the units named, together, and reports whether the run differs (a plant must);
+  - check takes out, at once, every unit of the committed list, and reports whether the run differs (it must not).
 A run equals the reference when every line of its trace (T, E, W, G, P, X and the rest, all but comments) and of its
 command states is the same. Each run prints one line: equal, differs (how many lines, and the first), or invalid: a
 unit whose text cannot be found in Bola's files, a run that exits non-zero, or one that writes no trace. An invalid
@@ -37,7 +39,6 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BOLA = 'chars/bola-v1.1'
 COPY = 'chars/zz-skip-bola'
 OUT = 'compiler/backend-godot/testdata/bola-skips.txt'
-INPUT = 'oracle/probes/p34.input'
 ROUND_START = {5900, 190, 191}
 EVERY_TICK = {-1, -2, -3}
 JUGGLE = 'the Statedef parameter juggle, not ported yet'
@@ -104,7 +105,7 @@ def make_copy(files, cut):
             f.write(b'\n'.join(l for i, l in enumerate(lines) if i not in drop))
 
 
-def run(release, work, files, cut):
+def run(release, work, files, cut, inp):
     """Probe 34's ours arm with Bola's copy: its trace's and command states' lines, or why it is invalid."""
     make_copy(files, cut)
     run_dir, out = os.path.join(work, 'run'), os.path.join(work, 'out')
@@ -115,9 +116,10 @@ def run(release, work, files, cut):
                VG_CHARS=f'{COPY} tests/synthetic-fixtures/vgcmd tests/synthetic-fixtures/vgbolagold')
     args = ['-p1', 'zz-skip-bola/bola.def', '-p2', 'vgcmd/vgcmd.def', '-p1.color', '1', '-p2.color', '1',
             '-s', 'chars/vgbolagold/stage.def']
-    r = subprocess.run(['bash', 'oracle/run.sh', release, run_dir, INPUT, out] + args, cwd=REPO, env=env,
+    r = subprocess.run(['bash', 'oracle/run.sh', release, run_dir, inp, out] + args, cwd=REPO, env=env,
                        capture_output=True, text=True, errors='replace')
-    trace, cmds = os.path.join(out, 'p34.trace'), os.path.join(out, 'p34.cmds')
+    stem = os.path.join(out, os.path.basename(inp).replace('.input', ''))
+    trace, cmds = stem + '.trace', stem + '.cmds'
     if r.returncode != 0:
         return None, f'run.sh exited {r.returncode}: {(r.stdout + r.stderr).strip().splitlines()[-1:]}'
     if not os.path.isfile(trace) or not body_lines(trace) or not os.path.isfile(cmds):
@@ -143,10 +145,10 @@ def verdict(want, got):
 
 
 def main():
-    if len(sys.argv) < 5 or sys.argv[4] not in ('reference', 'measure', 'plant'):
+    if len(sys.argv) < 6 or sys.argv[5] not in ('reference', 'measure', 'plant', 'check'):
         sys.exit(__doc__)
-    release, work, census_path, what = (os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]),
-                                        os.path.abspath(sys.argv[3]), sys.argv[4])
+    release, work, census_path, inp, what = (os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]),
+                                             os.path.abspath(sys.argv[3]), sys.argv[4], sys.argv[5])
     if os.path.exists(os.path.join(REPO, COPY)):
         sys.exit(f'{COPY} exists: another measurement may be running')
     os.makedirs(work, exist_ok=True)
@@ -170,7 +172,7 @@ def main():
             if s is None:
                 sys.exit(f'{label} | invalid: {u}: {why}')
             cut.setdefault(name.lower(), []).append(s)
-        got, why = run(release, work, files, cut)
+        got, why = run(release, work, files, cut, inp)
         runs[0] += 1
         if got is None:
             sys.exit(f'{label} | invalid: {why}')
@@ -180,7 +182,7 @@ def main():
 
     try:
         if what == 'reference':
-            got, why = run(release, work, files, {})
+            got, why = run(release, work, files, {}, inp)
             if got is None:
                 sys.exit(f'reference: invalid: {why}')
             for path, lines in zip((ref_trace, ref_cmds), got):
@@ -192,7 +194,13 @@ def main():
             sys.exit(f'no {ref_trace}: run "reference" first')
         want = (body_lines(ref_trace), body_lines(ref_cmds))
         if what == 'plant':
-            judge(sys.argv[5:], 'plant ' + ', '.join(sys.argv[5:]))
+            judge(sys.argv[6:], 'plant ' + ', '.join(sys.argv[6:]))
+            return
+        if what == 'check':
+            with open(os.path.join(REPO, OUT), encoding='utf-8') as f:
+                listed = [l.split('\t')[0] for l in f.read().splitlines() if l and not l.startswith('#')]
+            if judge(listed, f'check: the {len(listed)} units of the list out at once'):
+                sys.exit(1)
             return
         entered = {int(l.split()[7]) for l in want[0] if l.startswith('E ') and l.split()[2] == '0'}
         states = entered | ROUND_START | EVERY_TICK

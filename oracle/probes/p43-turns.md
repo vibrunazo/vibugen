@@ -131,3 +131,36 @@ Run on 2026-12-14, after the page, the inputs, the generator and the prediction 
 
 Stored: the ours arm's slice, `traces/p43-tev.trace` (every tick's `T`, `E` and `V` lines and every line from tick
 139; pin `7106ff96daa420bd`; stock `2b0973043ed729e9`), and its command states, `p43/p43.cmds`.
+
+## Second run, written before the run
+
+The review asked for motion commands while P1 faces left with P2 in front, which the first run gave only facing right
+(probe 34 checked the matcher flipped, not the world). `p43-gen.py` now puts three of the windows between the two
+crossings, from frame 510, with probe 34's keys mirrored (left for right): QCF_z, QCB_c and FF. BB is left out there:
+facing left it hops back about 148 pixels (the first run's BB window moved P1 148.54), and from x 128 that passes
+the screen's edge (the stage's camera bound 100 and screen edge 15), which is step 6's. Crossing 2 then starts from
+where the windows leave P1, after a walk back. `p43-expected.txt` is made again from the new expected facing.
+
+Expected (the same sources as above; each window's movement is the first run's, mirrored):
+
+1. Ticks 0 to 506 as in the first run: crossing 1 and the first turn on tick 506, at x 148.153.
+2. **The left-facing windows.** QCF_z (frames 510 to 516: down, down-left, left, z): crouching, then one tick of
+   walking forward, x 146.153; `QCF_z` reads 1 on tick 516. QCB_c (550 to 556: down, down-right, right, c): one tick of
+   walking back, x 147.953; `QCB_c` on tick 556. FF (left on 590 and 592): the run (state 100) for a few ticks toward
+   P2, about 20.2 pixels, to about x 127.75; `FF` on tick 592. P2 is never within the 5 pixels of Bola's throw (its
+   body is 12.75 or more away).
+3. **Crossing 2.** Right (back) on frames 630 to 640: 11 ticks of walking back, about x 147.55; standing from tick 641
+   (state 0's VelSet stops the velocity under 2). Left on 645: one tick forward, about 145.55. Up and left on 646:
+   state 40, take-off at about 140.675 on tick 648 (inside 135 to 146.5, the window where the air box never meets
+   P2's while y is -60 or more). Landing on tick 705 at about -1.825; control on 708; walking forward on 709; **the
+   second turn on tick 710**, in state 20, left held across it: `holdfwd` reads 1 on ticks 645 to 709 and `holdback`
+   from 710 to 715.
+4. The 14 windows from frame 760, facing right, as in the first run.
+5. The command states equal the new `p43-expected.txt`; P1's facing changes on ticks 506 and 710 and no other; no
+   tick has move type A; P2's world x stays 70 (vgcmd has no Clsn2 box, so nothing can push it, char.go 14000).
+6. Ours against stock: the same `T`, `E`, `P` and `V` lines and command states.
+7. The skip list holds on this input: `bola-skips.py ... oracle/probes/p43.input check`, the 115 units out at once,
+   equals the unaltered run on every line.
+
+The oracle-only run with overlapping boxes (`p43-push.input`) checks nothing about push, as its result above says;
+it is not run again. A run that can show a push needs a P2 with Clsn2 boxes, and goes into step 6's proposal.
