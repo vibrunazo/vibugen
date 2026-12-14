@@ -102,7 +102,7 @@ Run from the game's project root (`--help` on any command shows every option):
 | `kit.py capture scene scene.tscn [--scene-camera] [--at S] [--sheet N] [--video] [--full-res] [-- args]` | screenshots, contact sheets, video; `--at S --output PATH` repeated takes several screenshots in one launch; arguments after `--` go to the scene (see below) |
 | `kit.py capture test test/test_x.tscn` | an MP4 of a suite as it runs |
 | `kit.py check-runners` | proves the runners time out, clean up, die with a killed kit, end with a killed caller (`--follow-parent`) and catch script errors |
-| `kit.py leftovers [--needle TEXT] [--exe NAME] [--reap]` | lists headless Godot processes (and, with `--exe`, exported games of that name) still running (exit 1 if any); kills them only with `--reap`, which needs a needle |
+| `kit.py leftovers [--needle TEXT] [--exe NAME] [--reap]` | lists headless Godot processes (and, with `--exe`, exported games of that name) still running (exit 1 if any, 3 if they could not be listed); kills them only with `--reap`, which needs a needle |
 | `kit.py init [--dry-run]` | scaffolds the game files above |
 
 Every command takes `--project` and `--config` (`leftovers` and `run-export`
@@ -198,7 +198,12 @@ project's path is not on its command line: tag a run with an argument after
 its output path: a needle naming the output folder finds it. An exported game
 is not named Godot: `--exe game.exe` lists processes of that name too
 (`kit.py leftovers --exe game.exe --needle run=<id>`, tagged after `--`). Kill only your own runs: other
-sessions on the machine run headless Godot too.
+sessions on the machine run headless Godot too. A listing that fails or does
+not answer (PowerShell, `ps`) exits 3: what runs is then unknown, never
+"none". `--reap` kills a process only while its pid still names the process
+listed (the same start time; on Windows an open handle holds the pid for the
+check and the kill), so a pid freed meanwhile and given to another session's
+run is left alone. A Windows process reaped by the kit exits with 137.
 
 **Without vendoring.** `scratch`, `export`, `run-export`, `import` and `leftovers` run any Godot
 project from a kit kept elsewhere (`--project <dir>`, no `godot_kit.toml`

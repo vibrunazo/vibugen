@@ -6,11 +6,15 @@
     kit.py leftovers --exe game.exe         Godot and exported games named game.exe
 
 Exit code 0 when none is running, 1 when any is (each printed with its pid,
-its parent's pid and its command line), 2 on a usage error. Needs no project.
+its parent's pid and its command line), 2 on a usage error, 3 when the
+processes could not be listed (PowerShell or ps failed or did not answer):
+then what runs is unknown, never "none". Needs no project.
 
 It kills only with --reap, and --reap needs a --needle: several sessions
 share one machine, and a kill by name alone would take another session's live
-run. The kit runs Godot with `--path .`, so a project's path is not on the
+run. A process is killed only if its pid still names the process listed (the
+same start time), so a pid freed meanwhile and given to another session's
+run is left alone. On Windows a reaped process exits with 137. The kit runs Godot with `--path .`, so a project's path is not on the
 command line: the needle matches the script or scene path, or an argument
 forwarded after `--`. Tag runs that way (`kit.py scratch probe.gd -- run=<id>`)
 to find them again; a needle that starts with a dash goes as --needle=TEXT.
@@ -33,8 +37,13 @@ import argparse
 import sys
 from typing import Optional
 
-from .godot_env import executable_name, headless_godot_processes, kill_godot_processes
+from .godot_env import ProcessListError, executable_name, headless_godot_processes, kill_godot_processes
 from .project import Project
+
+NONE_RUNNING = 0
+SOME_RUNNING = 1
+USAGE_ERROR = 2
+UNKNOWN = 3
 
 
 def add_parser(subparsers: argparse._SubParsersAction, parents: list[argparse.ArgumentParser]) -> None:
@@ -49,22 +58,30 @@ def add_parser(subparsers: argparse._SubParsersAction, parents: list[argparse.Ar
 def run(args: argparse.Namespace, project: Optional[Project]) -> int:
     if args.reap and not args.needle:
         print("error: --reap needs --needle: killing every headless Godot would take other sessions' live runs.", file=sys.stderr)
-        return 2
+        return USAGE_ERROR
     try:
         executables = tuple(executable_name(name) for name in args.exe)
     except ValueError as error:
         print(f"error: --exe: {error}", file=sys.stderr)
-        return 2
+        return USAGE_ERROR
     scope = f" whose command line holds '{args.needle}'" if args.needle else ""
-    found = headless_godot_processes(args.needle, executables)
+    try:
+        found = headless_godot_processes(args.needle, executables)
+    except ProcessListError as error:
+        print(f"[leftovers] ERROR: {error}: whether any is running is unknown.", file=sys.stderr, flush=True)
+        return UNKNOWN
     if not found:
         print(f"[leftovers] no headless Godot process{scope}.", flush=True)
-        return 0
+        return NONE_RUNNING
     print(f"[leftovers] {len(found)} headless Godot process(es){scope}:", flush=True)
     for process in found:
         print(f"  pid {process.pid} (parent {process.parent_pid}): {process.command_line}", flush=True)
     if args.reap:
         kill_godot_processes(found)
-        gone = {p.pid for p in found} - {p.pid for p in headless_godot_processes(args.needle, executables)}
-        print(f"[leftovers] reaped {len(gone)} of {len(found)}.", flush=True)
-    return 1
+        try:
+            still = {p.pid for p in headless_godot_processes(args.needle, executables)}
+        except ProcessListError as error:
+            print(f"[leftovers] ERROR: {error}: whether they were reaped is unknown.", file=sys.stderr, flush=True)
+            return UNKNOWN
+        print(f"[leftovers] reaped {len({p.pid for p in found} - still)} of {len(found)}.", flush=True)
+    return SOME_RUNNING

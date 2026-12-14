@@ -8,11 +8,14 @@
 
 The lint rules are checked in-process against small generated projects: every
 rule must fire on its positive case and stay silent on the negative one, and
-so is the remembered `godot --version` (with a stand-in engine). Then
+so is the remembered `godot --version` (with a stand-in engine), and so are
+the process listing (a listing that fails is never "none") and reaping (a
+kill spares a pid that no longer names the process listed). Then
 sample_project/ is copied to a temp folder, the kit is vendored into it at
 addons/godot_kit/, and every command runs against it as an agent would run it:
 init, lint, test (suites, fps_matrix, and cases that must fail), scratch,
-check-runners and an engine pin mismatch. Last, this repository's kit.py runs
+check-runners (twice at once, as two sessions would) and an engine pin
+mismatch. Last, this repository's kit.py runs
 `scratch` and `leftovers` on a bare project that does not vendor the kit (no
 godot_kit.toml, never scanned by the editor), `export` on never-scanned
 projects, and `run-export` on a desktop export of one (a Web or desktop
@@ -23,6 +26,9 @@ export is skipped, loudly, when Godot has no templates for it). Needs Godot
 from __future__ import annotations
 
 import argparse
+import contextlib
+import dataclasses
+import io
 import os
 import platform
 import shutil
@@ -31,6 +37,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 import zlib
 from pathlib import Path
 
@@ -163,6 +170,73 @@ def check_lint_rules(results: Results) -> None:
             results.expect(True, f"{label} in godot_kit.toml is an error")
 
 
+def _listing_times_out(command, **kwargs):
+    raise subprocess.TimeoutExpired(command, kwargs.get("timeout", 30))
+
+
+def _listing_fails(command, **kwargs):
+    empty = "" if kwargs.get("text") else b""
+    return subprocess.CompletedProcess(command, 1, stdout=empty, stderr="query failed" if kwargs.get("text") else b"query failed")
+
+
+def check_process_reaping(results: Results) -> None:
+    """Process listing and reaping on this machine, in-process: a listing that
+    fails or never answers is an error (leftovers exits 3), never "none"; a
+    kill spares a pid that no longer names the process listed (another start
+    time: what a pid reused since the listing looks like) and kills the one
+    that does."""
+    print("process listing and reaping", flush=True)
+    from cli import leftovers
+    real_run = subprocess.run
+    for label, fake in (("never answers", _listing_times_out), ("fails", _listing_fails)):
+        subprocess.run = fake  # godot_env.subprocess is this module
+        stderr = io.StringIO()
+        try:
+            try:
+                godot_env.headless_godot_processes("kit-selftest")
+                raised = False
+            except godot_env.ProcessListError:
+                raised = True
+            with contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
+                code = leftovers.run(argparse.Namespace(needle="kit-selftest", exe=[], reap=False), None)
+        finally:
+            subprocess.run = real_run
+        results.expect(raised and code == 3 and "unknown" in stderr.getvalue(),
+                       f"a listing that {label} is an error, not 'none' (leftovers exits {code})")
+    with tempfile.TemporaryDirectory(prefix="kit_nopath_") as empty:
+        result = subprocess.run([sys.executable, str(KIT / "kit.py"), "leftovers", "--needle", "kit-selftest"],
+                                env=dict(os.environ, PATH=empty), cwd=empty, capture_output=True, text=True, timeout=60)
+    results.expect(result.returncode == 3, f"leftovers exits 3 when it cannot list at all (no PowerShell or ps on PATH; exit {result.returncode})"
+                   + ("" if result.returncode == 3 else "\n" + result.stdout + result.stderr))
+
+    tag = f"kit-reap-{uuid.uuid4().hex[:8]}"
+    bystander = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "--headless", tag])
+    try:
+        mine: list[godot_env.GodotProcess] = []
+        deadline = time.time() + 15
+        while not mine and time.time() < deadline:
+            listed = godot_env.headless_godot_processes(tag, (godot_env.executable_name(sys.executable),))
+            mine = [p for p in listed if p.pid == bystander.pid]
+        if not results.expect(len(mine) == 1 and mine[0].started != "", "the listing finds a tagged process, with its start time"):
+            return
+        stamp = mine[0].started
+        reused = dataclasses.replace(mine[0], started=str(int(stamp) - 10_000_000) if stamp.isdigit() else stamp + " earlier")
+        killed = godot_env.kill_godot_processes([reused])
+        time.sleep(0.5)
+        results.expect(killed == [] and bystander.poll() is None, "a pid that now names another process (another start time) is not killed")
+        killed = godot_env.kill_godot_processes(mine)
+        try:
+            code = bystander.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            code = None
+        expected = godot_env.REAPED_EXIT_CODE if os.name == "nt" else -9
+        results.expect(killed == [bystander.pid] and code == expected, f"the process listed is killed (exit {code}, expected {expected})")
+    finally:
+        if bystander.poll() is None:
+            bystander.kill()
+            bystander.wait(timeout=10)
+
+
 def check_version_cache(results: Results) -> None:
     """engine_version() with launches counted and the cache in a temp folder."""
     print("remembered engine versions", flush=True)
@@ -274,9 +348,22 @@ def check_godot_commands(results: Results, project: Path) -> None:
     code, output = kit(project, "capture", "scene", frames, "--sheet", "2", "--at", "0.3", "--output", "movies/a.png", "--at", "0.5", "--output", "movies/b.png")
     results.expect(code == 2 and "screenshots only" in output, "a repeated --at refuses --sheet (exit 2)")
 
-    print("kit.py check-runners", flush=True)
-    code, output = kit(project, "check-runners", timeout=600)
-    results.expect(code == 0, "check-runners passes" + ("" if code == 0 else "\n" + output[-3000:]))
+    # Two at once start the same fixtures with the same command lines but for
+    # their tags: each must count, wait on and reap only its own runs.
+    print("kit.py check-runners, twice at once", flush=True)
+    command = [sys.executable, str(project / "addons" / "godot_kit" / "kit.py"), "check-runners"]
+    runs = [subprocess.Popen(command, cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             text=True, encoding="utf-8", errors="replace") for _ in range(2)]
+    outcomes: list[tuple[int, str]] = []
+    for run in runs:
+        try:
+            output, _ = run.communicate(timeout=600)
+        except subprocess.TimeoutExpired:
+            run.kill()
+            output = run.communicate()[0] + "\ncheck-runners hung"
+        outcomes.append((run.returncode, output))
+    failed = [output[-3000:] for code, output in outcomes if code != 0]
+    results.expect(not failed, "check-runners passes, twice at once (each touches only its own runs)" + "".join("\n" + output for output in failed))
 
     print("engine pin", flush=True)
     pinned = project / ".scratch" / "pinned.toml"
@@ -795,6 +882,7 @@ def main() -> int:
     results = Results()
     check_lint_rules(results)
     check_version_cache(results)
+    check_process_reaping(results)
     tmp = Path(tempfile.mkdtemp(prefix="godot_kit_selftest_"))
     try:
         project = build_sample(tmp)

@@ -54,11 +54,13 @@ close it. The last marker is where the engine stopped.
 ## Leftover engine processes
 
 The kit's watchdog kills the whole process tree, an engine dies with a kit
-killed from outside (Windows and Linux), and `kit.py test` also reaps a
-timed-out suite's engine as a backstop, so a leftover headless Godot usually
-means a launcher that bypassed the kit. Leftovers slow every later run. List
+killed from outside (Windows and Linux), and under WSL interop (where the
+kill cannot reach a Windows engine) `kit.py test` also reaps a timed-out
+suite's engine by its file name, so a leftover headless Godot usually means a
+launcher that bypassed the kit. Leftovers slow every later run. List
 them with `python {{KIT}}/kit.py leftovers` (pid, parent pid and command line;
-exit 1 when any is running). Other sessions on the same machine run headless
+exit 1 when any is running, 3 when processes could not be listed: then it is
+unknown, never "none"). Other sessions on the same machine run headless
 Godot too: kill only your own, by a needle that names your run
 (`kit.py leftovers --needle test_x.tscn --reap`), never everything.
 Launchers must start the real engine binary: killing a `.cmd` shim or a

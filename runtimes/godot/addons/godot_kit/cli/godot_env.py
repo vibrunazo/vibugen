@@ -28,6 +28,7 @@ Prove the runners after changing this module: kit.py check-runners.
 from __future__ import annotations
 
 import ctypes
+import errno
 import hashlib
 import os
 import re
@@ -63,12 +64,22 @@ IMPORTED_SUFFIXES = (
 )
 # Seconds allowed for `godot --version`.
 _VERSION_TIMEOUT = 30.0
+# Seconds allowed for listing processes (PowerShell's start-up is most of it).
+_LIST_TIMEOUT = 30.0
+# Exit code a Windows process reaped by the kit is left with (128 + SIGKILL,
+# as a reaped process shows on Linux): it tells a reaped run from a crash.
+REAPED_EXIT_CODE = 137
 
 _resolved: dict[str, str] = {}
 
 
 class EngineError(ConfigError):
     """The engine cannot be found, or is not the version the project pins."""
+
+
+class ProcessListError(RuntimeError):
+    """The running processes could not be listed: what is running is unknown,
+    which is never the same as nothing running."""
 
 
 @dataclass
@@ -216,6 +227,12 @@ def run_godot(
     return run_watched([resolve_godot(project), *engine_args], timeout, project.root, on_stdout, on_stderr, stop_when)
 
 
+def tree_kill_reaches_engine(project: Project) -> bool:
+    """False when the watchdog's kill cannot reach the engine: a Windows
+    engine run from WSL lives outside Linux's process tree."""
+    return not (os.name == "posix" and resolve_godot(project).lower().endswith(".exe"))
+
+
 def is_script_error(line: str) -> bool:
     """True for an output line that marks a script error (SCRIPT_ERROR_MARKERS)."""
     return any(marker in line for marker in SCRIPT_ERROR_MARKERS)
@@ -344,19 +361,25 @@ def ensure_imported(project: Project, allowed: bool = True) -> bool:
 
 @dataclass
 class GodotProcess:
-    """A running headless Godot process."""
+    """A running headless Godot process, or an exported game's."""
 
     pid: int
     parent_pid: int
     command_line: str
     # A Windows process, native or seen from WSL through interop.
     windows: bool
+    # When it started, as the platform tells it (Windows: a FILETIME to the
+    # microsecond; Linux: clock ticks since boot; macOS: ps lstart). A kill
+    # checks it, so a pid freed since the listing and given to another process
+    # is never hit; "" when unknown, and such a process is never killed.
+    started: str
 
 
 def headless_godot_processes(needle: str = "", executables: tuple[str, ...] = ()) -> list[GodotProcess]:
     """Running Godot processes whose command line holds --headless (an open
     editor has none) and needle, when given. The needle is plain text, matched
-    with / and \\ alike and, for Windows processes, ignoring case.
+    with / and \\ alike and, for Windows processes, ignoring case. Raises
+    ProcessListError when the processes cannot be listed (never an empty list).
 
     A process is Godot when its executable's name starts with "godot" (any
     case), or is one of executables: file names like "game.exe" (exported
@@ -379,25 +402,28 @@ def executable_name(name: str) -> str:
     return base
 
 
-def kill_godot_processes(processes: list[GodotProcess]) -> None:
-    """Kills the given processes. Failures are swallowed: what survives shows
-    up in the next headless_godot_processes()."""
-    posix = [str(p.pid) for p in processes if not p.windows]
-    windows = [str(p.pid) for p in processes if p.windows]
-    try:
-        if posix:
-            subprocess.run(["kill", "-9", *posix], shell=False, capture_output=True, timeout=10)
-        powershell = _powershell()
-        if windows and powershell is not None:
-            subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command",
-                            f"Stop-Process -Id {','.join(windows)} -Force -ErrorAction SilentlyContinue"],
-                           shell=False, capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        pass
+def kill_godot_processes(processes: list[GodotProcess]) -> list[int]:
+    """Kills the given processes, each only while its pid still names the
+    process listed (the same start time): a pid freed since the listing and
+    given to another process, perhaps another session's run, is left alone.
+    Returns the pids killed. Failures are swallowed: what survives shows up in
+    the next headless_godot_processes()."""
+    killed: list[int] = []
+    for process in processes:
+        if process.windows and os.name == "nt":
+            done = _terminate_windows(process)
+        elif process.windows:
+            continue  # seen from WSL: killed through interop below
+        else:
+            done = _kill_posix(process)
+        if done:
+            killed.append(process.pid)
+    return killed + _kill_through_interop([p for p in processes if p.windows and os.name != "nt"])
 
 
 def count_headless_godot(needle: str = "") -> int:
-    """Counts running headless Godot processes (optionally whose command line contains needle)."""
+    """Counts running headless Godot processes (optionally whose command line
+    contains needle). Raises ProcessListError when they cannot be listed."""
     return len(headless_godot_processes(needle))
 
 
@@ -407,11 +433,15 @@ def reap_stale_headless_godot(needle: str = "") -> int:
     Only processes whose command line contains --headless (and needle, when
     given) are touched, so an open editor is left alone. Without a needle it
     would also kill other sessions' live runs: always give one. Failures are
-    swallowed: this is hygiene, never part of a verdict.
+    swallowed (a listing that fails reaps nothing, with a warning): this is
+    hygiene, never part of a verdict.
     """
-    processes = headless_godot_processes(needle)
-    kill_godot_processes(processes)
-    return len(processes)
+    try:
+        processes = headless_godot_processes(needle)
+    except ProcessListError as error:
+        print(f"[reap] WARNING: {error}; nothing reaped.", file=sys.stderr, flush=True)
+        return 0
+    return len(kill_godot_processes(processes))
 
 
 # --- Internals ---------------------------------------------------------------
@@ -606,6 +636,7 @@ def _win_api():
             ("WaitForSingleObject", dword, [handle, dword]),
             ("GetCurrentProcess", handle, []),
             ("GetProcessTimes", boolean, [handle, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]),
+            ("TerminateProcess", boolean, [handle, ctypes.c_uint]),
         ):
             function = getattr(kernel32, name)
             function.restype, function.argtypes = restype, argtypes
@@ -772,9 +803,95 @@ def _open_parent(pid: int) -> Optional[int]:
 
 
 def _created_at(kernel32, handle: int) -> int:
+    """The process's creation time (a FILETIME, 100 ns units; 0 when unknown)."""
     created, exited, kernel, user = (ctypes.c_uint64() for _ in range(4))
-    kernel32.GetProcessTimes(handle, ctypes.byref(created), ctypes.byref(exited), ctypes.byref(kernel), ctypes.byref(user))
+    if not kernel32.GetProcessTimes(handle, ctypes.byref(created), ctypes.byref(exited), ctypes.byref(kernel), ctypes.byref(user)):
+        return 0
     return created.value
+
+
+def _terminate_windows(process: GodotProcess) -> bool:
+    """Kills a process of this Windows machine if it is still the one listed.
+    The handle pins the process: while it is open its pid cannot be reused,
+    so the check and the kill are about one process."""
+    if not process.started.isdigit():
+        return False
+    kernel32 = _win_api()[0]
+    handle = kernel32.OpenProcess(_PROCESS_TERMINATE | _PROCESS_QUERY_LIMITED_INFORMATION, False, process.pid)
+    if not handle:
+        return False
+    try:
+        # The listing (WMI) keeps creation times to the microsecond.
+        if _created_at(kernel32, handle) // 10 != int(process.started) // 10:
+            return False
+        return bool(kernel32.TerminateProcess(handle, REAPED_EXIT_CODE))
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _kill_posix(process: GodotProcess) -> bool:
+    """SIGKILLs a Linux or macOS process if it is still the one listed. On
+    Linux a pidfd pins it between the check and the kill."""
+    if not process.started:
+        return False
+    pidfd: Optional[int] = None
+    try:
+        pidfd = os.pidfd_open(process.pid)  # type: ignore[attr-defined]
+    except AttributeError:
+        pass  # not Linux, or Python without pidfds
+    except OSError as error:
+        if error.errno == errno.ESRCH:
+            return False  # already gone
+    try:
+        if _posix_started(process.pid) != process.started:
+            return False
+        if pidfd is not None:
+            signal.pidfd_send_signal(pidfd, signal.SIGKILL)  # type: ignore[attr-defined]
+        else:
+            os.kill(process.pid, signal.SIGKILL)
+        return True
+    except OSError:
+        return False
+    finally:
+        if pidfd is not None:
+            os.close(pidfd)
+
+
+def _posix_started(pid: int) -> str:
+    """When a Linux or macOS process started ("" when it is gone or unreadable)."""
+    try:
+        # Field 22, starttime; the name in parentheses may hold spaces.
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+    except (OSError, IndexError):
+        pass
+    if sys.platform.startswith("linux"):
+        return ""
+    try:
+        answer = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], shell=False, capture_output=True,
+                                text=True, errors="replace", timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return " ".join(answer.stdout.split())
+
+
+def _kill_through_interop(processes: list[GodotProcess]) -> list[int]:
+    """Kills Windows processes seen from WSL, each if it is still the one
+    listed, in one PowerShell pass (no handle can pin them from Linux, so
+    microseconds pass between the check and the kill)."""
+    wanted = [p for p in processes if p.started.isdigit()]
+    powershell = _powershell()
+    if not wanted or powershell is None:
+        return []
+    pairs = ";".join(f"{p.pid}:{p.started}" for p in wanted)
+    script = (f"foreach ($pair in '{pairs}'.Split(';')) {{ $id, $listed = $pair.Split(':'); $listed = [long]$listed; "
+              "try { $p = Get-Process -Id ([int]$id) -ErrorAction Stop; $s = $p.StartTime.ToFileTimeUtc(); "
+              "if (($s - $s % 10) -eq ($listed - $listed % 10)) { $p.Kill(); $id } } catch {} }")
+    try:
+        answer = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", script],
+                                shell=False, capture_output=True, text=True, errors="replace", timeout=_LIST_TIMEOUT)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [int(line) for line in answer.stdout.split() if line.isdigit()]
 
 
 def _abandon_runs(reason: str) -> None:
@@ -827,9 +944,13 @@ def _posix_godot_processes(names: tuple[str, ...] = ()) -> list[GodotProcess]:
         return []
     try:
         listing = subprocess.run(["ps", "-eo", "pid=,ppid=,args="], shell=False, capture_output=True,
-                                 text=True, errors="replace", timeout=10)
-    except (OSError, subprocess.SubprocessError):
-        return []
+                                 text=True, errors="replace", timeout=_LIST_TIMEOUT)
+    except subprocess.TimeoutExpired as error:
+        raise ProcessListError(f"ps did not answer within {_LIST_TIMEOUT:.0f}s") from error
+    except OSError as error:
+        raise ProcessListError(f"cannot run ps to list processes: {error}") from error
+    if listing.returncode != 0:
+        raise ProcessListError(f"ps failed (exit {listing.returncode}): {_last_line(listing.stderr)}")
     found: list[GodotProcess] = []
     for row in listing.stdout.splitlines():
         parts = row.split(None, 2)
@@ -838,8 +959,13 @@ def _posix_godot_processes(names: tuple[str, ...] = ()) -> list[GodotProcess]:
         pid, parent, command_line = int(parts[0]), int(parts[1]), parts[2]
         programs = {Path(command_line.split()[0]).name, _proc_exe_name(pid)} - {""}
         if pid != os.getpid() and (any("godot" in name.lower() for name in programs) or programs & set(names)):
-            found.append(GodotProcess(pid, parent, command_line, windows=False))
+            found.append(GodotProcess(pid, parent, command_line, windows=False, started=_posix_started(pid)))
     return found
+
+
+def _last_line(text: str) -> str:
+    lines = text.strip().splitlines()
+    return lines[-1].strip() if lines else "no message"
 
 
 def _proc_exe_name(pid: int) -> str:
@@ -857,24 +983,34 @@ def _windows_godot_processes(names: tuple[str, ...] = ()) -> list[GodotProcess]:
     of Windows, native or through WSL interop."""
     powershell = _powershell()
     if powershell is None:
-        return []
+        if os.name == "nt":
+            raise ProcessListError("cannot list processes: PowerShell is not on PATH")
+        return []  # Linux or macOS without WSL interop: no Windows processes to see
     wanted = [name if name.lower().endswith(".exe") else name + ".exe" for name in names]
     # A WQL literal goes in '', doubled again inside the PowerShell literal;
     # executable_name() lets no quote through. = ignores case.
     condition = " OR ".join(["Name LIKE ''godot%''"] + [f"Name = ''{name}''" for name in wanted])
-    script = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
-              f"Get-CimInstance Win32_Process -Filter '{condition}' | "
-              "ForEach-Object { ($_.ProcessId, $_.ParentProcessId, $_.CommandLine) -join [char]9 }")
+    # Any error stops the script, so a failed query exits non-zero instead of
+    # printing nothing.
+    script = ("$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+              f"Get-CimInstance Win32_Process -Filter '{condition}' | ForEach-Object {{ "
+              "$started = if ($_.CreationDate) { $_.CreationDate.ToFileTimeUtc() } else { '' }; "
+              "($_.ProcessId, $_.ParentProcessId, $started, $_.CommandLine) -join [char]9 }")
     try:
         listing = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", script],
-                                 shell=False, capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return []
+                                 shell=False, capture_output=True, timeout=_LIST_TIMEOUT)
+    except subprocess.TimeoutExpired as error:
+        raise ProcessListError(f"the process listing (PowerShell) did not answer within {_LIST_TIMEOUT:.0f}s") from error
+    except OSError as error:
+        raise ProcessListError(f"cannot run PowerShell to list processes: {error}") from error
+    if listing.returncode != 0:
+        detail = _last_line(listing.stderr.decode("utf-8", errors="replace"))
+        raise ProcessListError(f"the process listing failed (PowerShell exit {listing.returncode}): {detail}")
     found: list[GodotProcess] = []
     for row in listing.stdout.decode("utf-8", errors="replace").splitlines():
-        parts = row.split("\t", 2)
-        if len(parts) == 3 and parts[0].isdigit() and parts[1].isdigit():
-            found.append(GodotProcess(int(parts[0]), int(parts[1]), parts[2], windows=True))
+        parts = row.split("\t", 3)
+        if len(parts) == 4 and parts[0].isdigit() and parts[1].isdigit():
+            found.append(GodotProcess(int(parts[0]), int(parts[1]), parts[3], windows=True, started=parts[2]))
     return found
 
 

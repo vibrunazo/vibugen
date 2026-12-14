@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 from . import lint
-from .godot_env import ensure_imported, find_script_errors, reap_stale_headless_godot, run_godot
+from .godot_env import ensure_imported, find_script_errors, reap_stale_headless_godot, run_godot, tree_kill_reaches_engine
 from .project import Project
 
 FPS_MATRIX_PATTERN = re.compile(r"^##\s*fps_matrix:\s*([0-9][0-9,\s]*)$", re.MULTILINE)
@@ -84,11 +84,11 @@ def run(args: argparse.Namespace, project: Project) -> int:
           f"(fixed {fps_default} fps unless a suite declares fps_matrix, timeout: {timeout}s/run) ===", flush=True)
     started = time.time()
     failed = [failure for index, (suite, fps) in enumerate(runs, 1)
-              if (failure := _run_one(project, suite, fps, fps_default, timeout, f"{index}/{total}", args.verbose))]
+              if (failure := run_one(project, suite, fps, fps_default, timeout, f"{index}/{total}", args.verbose))]
     return _summarize(total, failed, lint_ok, time.time() - started, fps_default)
 
 
-def _run_one(project: Project, suite: str, fps: int, fps_default: int, timeout: int, position: str, verbose: bool) -> tuple[str, str] | None:
+def run_one(project: Project, suite: str, fps: int, fps_default: int, timeout: int, position: str, verbose: bool) -> tuple[str, str] | None:
     """Runs one suite at one frame rate; returns (name, reason) when it failed."""
     display = Path(suite).name if fps == fps_default else f"{Path(suite).name} @ {fps} fps"
     started = time.time()
@@ -101,9 +101,13 @@ def _run_one(project: Project, suite: str, fps: int, fps_default: int, timeout: 
         errors = find_script_errors(output)
         if result.timed_out:
             reason = f"timed out after {timeout}s"
-            # Backstop for kills that cannot reach the engine (WSL interop
-            # runs the Windows engine outside Linux's process tree).
-            reap_stale_headless_godot(Path(suite).name)
+            if not tree_kill_reaches_engine(project):
+                # Backstop for a kill that cannot reach the engine (WSL
+                # interop runs the Windows engine outside Linux's process
+                # tree). It reaps by the suite's file name, so two sessions
+                # running the same suite there can end each other's run on a
+                # timeout; elsewhere the watchdog's tree kill is enough.
+                reap_stale_headless_godot(Path(suite).name)
         elif result.returncode != 0:
             reason = f"exit code {result.returncode}"
         elif errors:
