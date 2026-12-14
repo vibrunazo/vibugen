@@ -90,6 +90,10 @@ Its states:
   - **b → 1400:** a jump straight up (velset 0, -6; landing is the common states').
   - **c → 1500:** state type L, physics N, for 30 ticks.
   - **s → 1600:** `Width value = 25`, one value, for 60 ticks.
+  - **w → 1700:** a high jump (velset 0, -10), whose size box clears a standing player's top for about 30 ticks.
+  - **d → 1800:** `Width player = 20, 10` on every tick for 120 ticks; on its tick 60 a StateTypeSet makes the state
+    type A after the Width has run (physics N: it stays on the ground); on its tick 119 the Width runs, then the
+    ChangeState to state 0 makes it S.
   - **a held:** asserts noautoturn, so a player that turned to face its edge stays turned.
 
 vgedge640 is the same files at localcoord 640: every size, box, speed and Width value is in its units, half the world's.
@@ -105,6 +109,8 @@ Five runs, each stock, ours (`VG_STCOMMON=common/vibugen-common.cns`) and the he
 | p48c | `p48c.input` | vgedge | vgedge |
 | p48d | `p48d.input` (p48a's) | vgedge | vgedge640 |
 | p48e | `p48e.input` (p48c's) | vgedge640 | vgedge |
+| p48f | `p48f.input` | vgedge | vgedge |
+| p48g | `p48g.input` | vgedge | vgedge |
 
 ```bash
 V=VG_CHARS=tests/synthetic-fixtures/vgedge
@@ -124,7 +130,7 @@ must equal it, exactly in float32, with these as given:
 - the edge width as Width last left it (above);
 - the offset from the state type at state -2's time (the tick before's last state type).
 
-A script does this after the run. A trigger that does not match is reported by name, tick and value. This is the claim
+`oracle/probes/p48-check.py` does this after the run, and is committed with this page. A trigger that does not match is reported by name, tick and value. This is the claim
 that settles the formulas above. The items below are the points read by hand.
 
 1. **Before the walks (any tick before 400), at 320.**
@@ -191,8 +197,29 @@ that settles the formulas above. The items below are the points read by hand.
    - **p48e:** P1's player width 20 local is 10 world, so its size box reaches 18 world in front (8 + 10). With P2's 16
      the size boxes overlap below 34 world. The pushes are as in item 7, at world sizes half of P1's. Its value 25 in
      1600 is 12.5 world.
-10. **All runs:** stock, ours and the headless build write the same T, E, P and V lines, and the headless build equals
+10. **p48f, the push's y overlap** (added after the review of stop B: no trace yet makes the y overlap reject a pair).
+    P2 walks left from 400 holding a (no automatic turn), 2.4 a tick, so its x is about 70 - 2.4 (t - 400). P1 jumps
+    high on 436. Read from the size boxes:
+    - **Under.** P1's air box (12 each side, height 60) and P2's (front 16 to its left, back 15 to its right) overlap
+      on x from about tick 447, when P2 is under 28 right of P1. They stop overlapping about tick 470, once P2's back
+      has passed 12 left of P1.
+    - **Above.** P1's box is above P2's top (its y below -60) from about 8 ticks after the jump to about 37 after:
+      about 444 to 473, which covers 447 to 470 with a few ticks to spare at each end.
+    - **So nothing pushes:** P2's x falls by its walk alone on every tick to 520, and P1's x stays -70. Without the y
+      overlap's rejection, the pair would be pushed apart on the ticks under.
+11. **p48g, Width and a state type changed the same tick.** P1 enters 1800 on 400; P2 walks into it from 410.
+    - **To 459** the state type is S: the size box reaches 36 in front (16 + 20), and pushes leave the pair 52 apart,
+      as in item 7.
+    - **On 460** the Width runs while the state type is still S (36), then StateTypeSet makes it A. **From 461** the
+      Width runs in A: air front 12 + 20, 32 in front, and pushes leave the pair 48 apart (32 + 16). The body
+      distances lose 0.5 (state type A) from 461.
+    - **On 519** the Width runs in A (32), then the ChangeState makes the state type S. The flag is set, so the end of
+      `actionRun` keeps 32 for that tick's push. **On 520** no Width runs, and the end of `actionRun` resets the width
+      to the standing 16 before the push. From then P2, still walking to 560, closes to 32 apart, as in p44b.
+    - So this run covers a Width written before a state type change in the same tick, by StateTypeSet and by
+      ChangeState. A Width written after the change in the same tick is not covered.
+12. **All runs:** stock, ours and the headless build write the same T, E, P and V lines, and the headless build equals
     stock on them.
 
 Where a run differs from an item, the page says so and why before anything is built on it. The ticks given "about" are
-read from the walk speeds and are not claims. Items 0 and 10, and every value given here, are.
+read from the walk speeds and are not claims. Items 0 and 12, and every value given here, are.

@@ -1,0 +1,6 @@
+# Probe 48 (p48-edge.md): Width's player part in state 1800 (d), whose state type becomes A on its tick 60, while P2 walks in.
+seed 12345
+pmtime 0
+frames 700
+400 p1 d
+410-560 p2 L

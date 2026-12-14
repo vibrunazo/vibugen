@@ -1,0 +1,7 @@
+# Probe 48 (p48-edge.md): P2 walks under P1's high jump (w), a held so it does not turn: the push's y overlap.
+seed 12345
+pmtime 0
+frames 600
+400-520 p2 L
+400-599 p2 a
+436 p1 w

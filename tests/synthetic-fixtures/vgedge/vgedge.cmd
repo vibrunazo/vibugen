@@ -70,6 +70,16 @@ name = "s"
 command = s
 time = 1
 
+[Command]
+name = "w"
+command = w
+time = 1
+
+[Command]
+name = "d"
+command = d
+time = 1
+
 [Statedef -1]
 
 ; At round state 2, into the set-up state once (it sets var(0)).
@@ -85,7 +95,8 @@ trigger1 = command = "holda"
 flag = noautoturn
 
 ; Standing or walking with control: x turns (1100); y sets Width's edge part (1200); z its player part (1300); b
-; jumps (1400); c lies down (1500, state type L); s writes Width's value with one value (1600).
+; jumps (1400); c lies down (1500, state type L); s writes Width's value with one value (1600); w jumps high
+; (1700); d writes Width's player part and changes the state type (1800).
 [State -1, turn]
 type = ChangeState
 triggerall = statetype = S && ctrl
@@ -121,3 +132,15 @@ type = ChangeState
 triggerall = statetype = S && ctrl
 trigger1 = command = "s"
 value = 1600
+
+[State -1, high jump]
+type = ChangeState
+triggerall = statetype = S && ctrl
+trigger1 = command = "w"
+value = 1700
+
+[State -1, width and a state type change]
+type = ChangeState
+triggerall = statetype = S && ctrl
+trigger1 = command = "d"
+value = 1800

@@ -1,7 +1,8 @@
 ; vgedge's constants and states, written for vibugen: vgpush's constants (vgcommon's, with its collision sizes) and
 ; set-up state 1000, and for probe 48: state -2 writes the edge and screen triggers to fvar(10) to fvar(16) on every
 ; tick; 1100 turns; 1200 sets Width's edge part, 1300 its player part, 1600 its value with one value, each for a
-; while; 1400 jumps; 1500 lies on the ground (state type L).
+; while; 1400 jumps; 1500 lies on the ground (state type L); 1700 jumps high enough to clear a standing player;
+; 1800 writes Width's player part in a state whose state type changes.
 [Data]
 life = 1000
 power = 3000
@@ -219,5 +220,41 @@ value = 25
 [State 1600, to standing]
 type = ChangeState
 trigger1 = time >= 59
+value = 0
+ctrl = 1
+
+; A jump straight up, high enough (velset 0, -10) that the size box's bottom stays above a standing player's top
+; (height 60) for about 30 ticks; landing is the common states'.
+[Statedef 1700]
+type = A
+movetype = I
+physics = A
+anim = 0
+velset = 0, -10
+ctrl = 0
+
+; Width's player part, front 20 and back 10, on every tick for 120 ticks: standing to time 59; on time 60 the Width
+; runs, then the state type becomes A (physics N, so it stays on the ground); on time 119 the Width runs, then the
+; ChangeState makes it S again.
+[Statedef 1800]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 1800, player]
+type = Width
+trigger1 = 1
+player = 20, 10
+
+[State 1800, into the air's state type]
+type = StateTypeSet
+trigger1 = time = 60
+statetype = A
+
+[State 1800, to standing]
+type = ChangeState
+trigger1 = time >= 119
 value = 0
 ctrl = 1
