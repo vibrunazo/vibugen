@@ -85,3 +85,25 @@ Positions are world x (the W lines) unless a unit is named; control is the E lin
    `--no-persist` it fails each, on one tick.
 
 Where a run differs from an item, the page says so and why before anything is built on it.
+
+## Results
+
+Run on 2026-12-15 after the page, the inputs, the fixture and the model were committed, each run in the three arms.
+Stock, ours and the headless build write the same T, E, P and V lines in each run (p49a 990, p49b 1,140, p49c 990).
+Pins: stock `b77817879a23fa1e`, ours `4d7b211f14dd19c2`, headless `7043cbef097c1bb1`. Every item holds; the page read
+nothing wrong.
+
+1. **The order.** p49a: round state 0 on ticks 0 to 28, 1 from 29, **2 from tick 211**. The intro flag the countdown
+   reads is the one asserted on the tick before. `p49-model.py --flag-ticks 0-99` gives every tick (0 differ); with
+   `--no-persist` it gives 210 (1 differs).
+2. **The position reset.** P1 is at -69 on tick 0 (its first forward move is on tick 0), -30 from tick 39, still -30 on
+   tick 161, and -70 on tick 162, facing right. P2 is at 70 throughout.
+3. **Control.** Both players have control 0 to tick 210 and 1 from 211. P2 is in state 0 from tick 0, P1 from 130.
+4. **p49b.** Round state 1 through 260, **2 from 261**; P1 back at -70 on tick 212; P2, in 191 until then, is in state
+   0 with control on 261, P1 has control on 261. The model with `--flag-ticks 0-149` gives every tick, and 260 with
+   `--no-persist`.
+5. **p49c.** The ticks are p49a's. P1's x in its own units (the W line): -139 on tick 0, -100 from tick 39, -140 on
+   tick 162.
+6. As above: the three arms agree, and the model fails each run with `--no-persist`, on one tick.
+
+The slices are stored whole, every line from tick 0: `traces/p49a-tev.trace`, `p49b-tev.trace`, `p49c-tev.trace`.
