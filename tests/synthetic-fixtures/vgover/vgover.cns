@@ -1,0 +1,260 @@
+; vgover, written for vibugen (Milestone 1b step 7, stop B, probe 51: oracle/probes/p51-timeover.md): vgintro's
+; constants with life 3000 (a perfect's guard only shows above 2000) and defence 200 (LifeAdd's division by the defence
+; shows), and a state -2 that picks a run from the button pressed at the start, writes the round's triggers into
+; variables on every tick (the E line's variable hash shows them to stock), and on given game times changes life and
+; power, holds the timer, or takes P1 out of control.
+[Data]
+life = 3000
+power = 3000
+attack = 100
+defence = 200
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+stand.friction.threshold = 3
+crouch.friction.threshold = .5
+
+; The game time is the T line's fifth field; a controller on game time g runs on tick g. vibugen's 5900 clears the
+; variables on tick 0, so the run's button, pressed on frames 3 to 8, is read after it.
+[Statedef -2]
+
+[State -2, run a]
+type = VarSet
+trigger1 = gametime < 20 && command = "a"
+var(1) = 1
+
+[State -2, run b]
+type = VarSet
+trigger1 = gametime < 20 && command = "b"
+var(1) = 2
+
+[State -2, run c]
+type = VarSet
+trigger1 = gametime < 20 && command = "c"
+var(1) = 3
+
+[State -2, run d]
+type = VarSet
+trigger1 = gametime < 20 && command = "x"
+var(1) = 4
+
+[State -2, run e]
+type = VarSet
+trigger1 = gametime < 20 && command = "y"
+var(1) = 5
+
+; Every tick, each player: the round's triggers
+[State -2, Win]
+type = VarSet
+trigger1 = 1
+var(20) = win
+
+[State -2, Lose]
+type = VarSet
+trigger1 = 1
+var(21) = lose
+
+[State -2, DrawGame]
+type = VarSet
+trigger1 = 1
+var(22) = drawgame
+
+[State -2, MatchOver]
+type = VarSet
+trigger1 = 1
+var(23) = matchover
+
+[State -2, MatchNo]
+type = VarSet
+trigger1 = 1
+var(24) = matchno
+
+[State -2, PalNo]
+type = VarSet
+trigger1 = 1
+var(25) = palno
+
+[State -2, WinKO]
+type = VarSet
+trigger1 = 1
+var(26) = winko
+
+[State -2, LoseKO]
+type = VarSet
+trigger1 = 1
+var(27) = loseko
+
+[State -2, WinTime]
+type = VarSet
+trigger1 = 1
+var(28) = wintime
+
+[State -2, LoseTime]
+type = VarSet
+trigger1 = 1
+var(29) = losetime
+
+[State -2, WinPerfect]
+type = VarSet
+trigger1 = 1
+var(30) = winperfect
+
+[State -2, RoundState]
+type = VarSet
+trigger1 = 1
+var(31) = roundstate
+
+; Run a: a perfect by the guard. P2 loses 2 / 2 (the defence) = 1 life: 2999 against 3000, which round to the same
+; thousandth; power is added before the round's end and ignored after it; a LifeAdd in the round's no-damage time
+[State -2, a: P2 life -2, not absolute]
+type = LifeAdd
+trigger1 = var(1) = 1 && teamside = 2 && gametime = 150
+value = -2
+
+[State -2, a: P1 power +100]
+type = PowerAdd
+trigger1 = var(1) = 1 && teamside = 1 && gametime = 200
+value = 100
+
+[State -2, a: P1 power +500 after the round's end]
+type = PowerAdd
+trigger1 = var(1) = 1 && teamside = 1 && gametime = 270
+value = 500
+
+[State -2, a: P2 life -2, absolute, in the no-damage time]
+type = LifeAdd
+trigger1 = var(1) = 1 && teamside = 2 && gametime = 280
+absolute = 1
+value = -2
+
+; Run b: a draw by rounding. P1 -8 / 2 = 2996; P2 -10 absolute = 2990, then +7, which a MUGEN character's heal makes
+; absolute: 2997
+[State -2, b: P1 life -8, not absolute]
+type = LifeAdd
+trigger1 = var(1) = 2 && teamside = 1 && gametime = 150
+value = -8
+
+[State -2, b: P2 life -10, absolute]
+type = LifeAdd
+trigger1 = var(1) = 2 && teamside = 2 && gametime = 150
+absolute = 1
+value = -10
+
+[State -2, b: P2 life +7, a heal]
+type = LifeAdd
+trigger1 = var(1) = 2 && teamside = 2 && gametime = 160
+value = 7
+
+; Run c: the timer held, and a clutch for side 2. P1 -10000 absolute without kill: 1; P2 -5402 / 2 = 299, at most
+; clutch.threshold (10) percent of 3000. P1 asserts timerfreeze on game times 200 to 229
+[State -2, c: P1 life -10000, absolute, no kill]
+type = LifeAdd
+trigger1 = var(1) = 3 && teamside = 1 && gametime = 150
+absolute = 1
+kill = 0
+value = -10000
+
+[State -2, c: P2 life -5402, not absolute]
+type = LifeAdd
+trigger1 = var(1) = 3 && teamside = 2 && gametime = 150
+value = -5402
+
+[State -2, c: timer held]
+type = AssertSpecial
+trigger1 = var(1) = 3 && teamside = 1 && gametime >= 200 && gametime <= 229
+flag = timerfreeze
+
+; Run d: P1 not ready. P2 -200 absolute: 2800; P1 leaves control for state 1000 on game time 250, and on 262, after
+; the time over, drops to 2500, so the side that wins changes while the round's end is decided
+[State -2, d: P2 life -200, absolute]
+type = LifeAdd
+trigger1 = var(1) = 4 && teamside = 2 && gametime = 150
+absolute = 1
+value = -200
+
+[State -2, d: P1 out of control]
+type = ChangeState
+trigger1 = var(1) = 4 && teamside = 1 && gametime = 250
+value = 1000
+ctrl = 0
+
+[State -2, d: P1 life -500, absolute, after the time over]
+type = LifeAdd
+trigger1 = var(1) = 4 && teamside = 1 && gametime = 262
+absolute = 1
+value = -500
+
+; Run e: P2 -300 absolute: 2700; one round to win the match (-rounds 1); P1's button z in the win poses skips them
+[State -2, e: P2 life -300, absolute]
+type = LifeAdd
+trigger1 = var(1) = 5 && teamside = 2 && gametime = 150
+absolute = 1
+value = -300
+
+; Standing without control until the round's end takes the player out: run d's P1 is never ready for round state 4
+[Statedef 1000]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+
+[State 1000, nothing]
+type = Null
+trigger1 = 1
+
+; The win pose: the winner's selfState(180) after over.wintime
+[Statedef 180]
+type = S
+movetype = I
+physics = S
+anim = 180
+ctrl = 0
+velset = 0, 0
+
+[State 180, nothing]
+type = Null
+trigger1 = 1

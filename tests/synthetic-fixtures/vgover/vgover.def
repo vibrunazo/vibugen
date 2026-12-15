@@ -1,0 +1,17 @@
+; A synthetic fixture character for the oracle (Milestone 1b step 7, stop B, probe 51: oracle/probes/p51-timeover.md),
+; written for vibugen: the round's end by time over. Its sprites are the shared clean-room art (clean.sff, drawn in code
+; by compiler/fixtures), for its two palettes; its actions are blank. Its common states are vibugen's in the ours arm
+; and the release's in stock.
+[Info]
+name = "vgover"
+displayname = "vgover"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgover.cmd
+cns = vgover.cns
+st = vgover.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgover.air

@@ -1,0 +1,7 @@
+# Probe 51 run a (p51-timeover.md): button a picks the run; P1 holds up in round state 3, where the jump is blocked.
+seed 12345
+pmtime 0
+frames 600
+3-8 p1 a
+3-8 p2 a
+280-282 p1 U

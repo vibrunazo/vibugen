@@ -1,0 +1,6 @@
+# Probe 51 run d (p51-timeover.md): button x picks the run.
+seed 12345
+pmtime 0
+frames 1460
+3-8 p1 x
+3-8 p2 x

@@ -1,0 +1,7 @@
+# Probe 51 run e (p51-timeover.md): button y picks the run; P1's z in the win poses skips them.
+seed 12345
+pmtime 0
+frames 400
+3-8 p1 y
+3-8 p2 y
+360 p1 z

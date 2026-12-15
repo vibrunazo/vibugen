@@ -2,7 +2,8 @@
 ; (MIT No Attribution), from the behaviour of IKEMEN GO v1.0.0's common states as its ZSS rewrite describes them
 ; (data/common1.cns.zss), so that a character behaves as it does under IKEMEN GO's own; a character that names
 ; Elecbyte's common1.cns gets this file instead. Milestone 1b step 4: movement (stand, crouch, walk, jump, land, run,
-; hop back) and the round's start (5900, 190, 191). Guard, get-hit and the round's end come later.
+; hop back), the round's start (5900, 190, 191) and its end by time over (170, 175: step 7, stop B). Guard, get-hit
+; and the KO come later.
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; Standing. The turning animation (5) runs out before the standing one comes back; the y velocity goes on the first
@@ -346,6 +347,43 @@ type = ChangeState
 trigger1 = time = 7
 value = 0
 ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; Losing by time over: the lose pose, standing still, not to be hit.
+[Statedef 170]
+type = S
+ctrl = 0
+anim = 170
+velset = 0, 0
+
+[State 170, not to be hit]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; A draw by time over: the draw pose if the character has one, else the lose state; standing still, not to be hit.
+[Statedef 175]
+type = S
+ctrl = 0
+velset = 0, 0
+
+[State 175, no draw pose: the lose state]
+type = ChangeState
+trigger1 = time = 0 && !selfanimexist(175)
+value = 170
+
+[State 175, the draw pose]
+type = ChangeAnim
+trigger1 = time = 0
+value = 175
+
+[State 175, not to be hit]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; The intro's start: its animation if the character has one, then the intro itself.

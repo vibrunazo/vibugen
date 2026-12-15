@@ -218,9 +218,17 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   states 3 and 4 (`roundState`, system.go 1822-1837). The round's timer is config.ini's Time in counts of fight.def's
   time.framespercount (main.lua 1064). Under the pin, the release's `data/fight.def` (which
   `oracle/config/release.sha256` pins) gives 30, 0, 60, 50 and 45, and 99 counts of 60 ticks with LegacyTime off
-  [read; run on the stored slices by `oracle/probes/p49-model.py`, and by probe 49].
+  [read; run on the stored slices by `oracle/probes/p49-model.py`, and by probe 49]. The round's time, 5940, is run:
+  the headless observer's O line shows `maxtime 5940` on every tick of p49a, b, c and p50 (`oracle/probes/
+  p51-timeover.md`). The round's end adds over.hittime 10, over.wintime 45, over.forcewintime 900 (IKEMEN GO's fixed
+  value), over.time 300, fadeout.time 30 and clutch.threshold 10 (IKEMEN GO's default; the release sets none)
+  [read; to run by probe 51]. A run's `-time`, `-rounds` and `-draws` flags change the round's time, the wins needed
+  and the draws allowed (main.lua 1020-1031): the O line gives them as its inputs, and the harness sets them from
+  there; a World with no inputs keeps the pin's values.
 - **vibugen** takes them as world settings at those values: `World.start_waittime`, `round_time`, `callfight_time`,
-  `ctrl_time`, `over_waittime` and `max_round_time`. No screenpack is read.
+  `ctrl_time`, `over_waittime` and `max_round_time`, and for the round's end `over_hittime`, `over_wintime`,
+  `over_forcewintime`, `over_time`, `fadeout_time`, `clutch_threshold`, `match_wins` and `max_draws`. No screenpack is
+  read.
 - **Why:** a screenpack is a game's presentation, not a character's or a stage's data, and vibugen has no screenpack
   reader yet. Decided by the orchestrator (step 7), the owner told: reading a `fight.def` belongs with the screenpack
   work.
