@@ -22,3 +22,37 @@ name = "vg tag"
 command = d
 time = 1
 buffer.hitpause = 0
+
+; blank, as the release defines them after its tag commands, for the common states' walking and crouching: a character
+; that has none of its own still compiles state 20 and its like, and they never hold
+[Command]
+name = "holdfwd"
+command =
+time = 1
+buffer.time = 1
+buffer.hitpause = 1
+buffer.pauseend = 1
+
+[Command]
+name = "holdback"
+command =
+time = 1
+buffer.time = 1
+buffer.hitpause = 1
+buffer.pauseend = 1
+
+[Command]
+name = "holdup"
+command =
+time = 1
+buffer.time = 1
+buffer.hitpause = 1
+buffer.pauseend = 1
+
+[Command]
+name = "holddown"
+command =
+time = 1
+buffer.time = 1
+buffer.hitpause = 1
+buffer.pauseend = 1

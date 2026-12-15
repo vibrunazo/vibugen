@@ -18,12 +18,20 @@ commands = [
 ["recovery", 1, 1, 1, [], []],
 ; ops.cmd line 11 (the character's): name = "holdfwd"; command = /$F; time = 1
 ["holdfwd", 1, 1, 1, [0], [[false, false, [[3, true, false, true, 0]]]]],
+; common.cmd line 28 (the configuration's): name = "holdfwd"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+["holdfwd", 1, 1, 1, [], []],
 ; ops.cmd line 16 (the character's): name = "holdback"; command = /$B; time = 1
 ["holdback", 1, 1, 1, [0], [[false, false, [[2, true, false, true, 0]]]]],
+; common.cmd line 36 (the configuration's): name = "holdback"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+["holdback", 1, 1, 1, [], []],
 ; ops.cmd line 21 (the character's): name = "holdup"; command = /$U; time = 1
 ["holdup", 1, 1, 1, [0], [[false, false, [[0, true, false, true, 0]]]]],
+; common.cmd line 44 (the configuration's): name = "holdup"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+["holdup", 1, 1, 1, [], []],
 ; ops.cmd line 26 (the character's): name = "holddown"; command = /$D; time = 1
 ["holddown", 1, 1, 1, [0], [[false, false, [[1, true, false, true, 0]]]]],
+; common.cmd line 52 (the configuration's): name = "holddown"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+["holddown", 1, 1, 1, [], []],
 ; common.cmd line 3 (the configuration's): name = "vg common"; command = /F; time = 1
 ["vg common", 1, 1, 1, [0], [[false, false, [[3, true, false, false, 0]]]]],
 ; common.cmd line 14 (the configuration's): name = "menu"; command = ; time = 1
