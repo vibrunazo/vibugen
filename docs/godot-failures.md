@@ -40,7 +40,8 @@ The swap check over the six VarRangeSet swaps (`swaps.py <work> --only "s7a: Var
 second part, stopped before any swap: the unaltered code failed the trace check in worker 0. All four workers'
 baseline logs of the trace check (`baseline-w<n>-trace.log`) were empty, 0 bytes, and so was worker 0's of the probe
 check, so the tests wrote nothing at all: no Go output, no Godot line, no failure message. The other checks' baselines
-(worker 2's four-way and probe) passed. Nothing was changed before the rerun, which ran directly after the same
-script's sweep (also under the kit, with the same trace tests, all passing) and passed: 6 swaps, 6 caught. `kit.py
+(worker 2's four-way and probe) passed. The sweep that ran directly after it in the same script (under the kit, the
+same trace tests) found its own baseline passing. Nothing was changed before the rerun, which passed: 6 swaps, 6
+caught. `kit.py
 leftovers` found no process after either run. Unexplained: an empty log means the test binary's output was lost or
 never written, not that a test failed.
