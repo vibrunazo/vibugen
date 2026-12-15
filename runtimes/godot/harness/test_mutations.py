@@ -1,0 +1,149 @@
+"""Run with python -B -m unittest test_mutations from this directory."""
+import contextlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import swaps
+import sweep
+
+
+PASS = '=== RUN   TestCase\n--- PASS: TestCase\nPASS\n'
+FAIL = '=== RUN   TestCase\n--- FAIL: TestCase\nFAIL\n'
+CAUGHT = '=== RUN   TestCase\n    case_test.go:7: plain form: compared E 10; 3 differ\n--- FAIL: TestCase\nFAIL\n'
+
+
+class MutationTests(unittest.TestCase):
+    def test_verdict(self):
+        for code, out, expected in [
+                (0, PASS, 'pass'), (1, FAIL, 'fail'), (2, FAIL, 'fail'),
+                (2, '=== RUN   TestCase\npanic: runtime error: index out of range\n\ngoroutine 1 [running]:\n', 'fail'),
+                (2, 'panic: in init\n', 'fail'), (0, PASS + 'panic: printed by a test that passed\n', 'pass'),
+                (1, FAIL + 'ERROR: Godot timed out after 60 seconds and was killed.', 'timeout'),
+                (1, FAIL + '    trace_test.go:139: the run did not finish in time', 'timeout'),
+                (2, '=== RUN   TestCase\npanic: test timed out after 10m0s\n', 'timeout'),
+                (1, FAIL + 'timed out waiting for nothing in particular', 'fail'),
+                (0, 'PASS\n', 'error'), (0, PASS + 'testing: warning: no tests to run', 'error'),
+                (0, PASS.replace('TestCase', 'TestExprsFourWay') + 'testing: warning: no tests to run', 'pass'),
+                (1, FAIL + '    --- SKIP: TestOther', 'error'), (0, PASS + '--- SKIP: TestOther', 'error'),
+                (1, FAIL + 'the kit did not run', 'error'), (1, FAIL + 'VG_REQUIRE=1, and this check cannot run', 'error'),
+                ('timeout', '', 'timeout'), (1, FAIL + 'exit status 124', 'timeout')]:
+            self.assertEqual(sweep.verdict(code, out), expected, out)
+
+    def test_excerpt(self):
+        """The excerpt starts at the line that says what failed, holds Go's message above its --- FAIL line, cuts each
+        line, and says so when there is no output."""
+        self.assertTrue(sweep.excerpt(CAUGHT).startswith('    case_test.go:7: plain form: compared E 10; 3 differ'))
+        go = '=== RUN   TestA\n' + ''.join(f'log {k}\n' for k in range(20)) + '    a_test.go:3: want 1, got 2\n' \
+             '--- FAIL: TestA (0.01s)\nFAIL\n'
+        self.assertEqual(sweep.excerpt(go).splitlines()[4:6], ['    a_test.go:3: want 1, got 2', '--- FAIL: TestA (0.01s)'])
+        panic = PASS + 'x\npanic: runtime error\n' + 'goroutine 1\n' * 30
+        self.assertEqual(sweep.excerpt(panic).splitlines()[0], 'panic: runtime error')
+        self.assertEqual(len(sweep.excerpt(panic).splitlines()), 10)
+        self.assertTrue(sweep.excerpt(FAIL + 'the kit did not run: no engine').startswith('the kit did not run'))
+        self.assertEqual(sweep.excerpt('SCRIPT ERROR: ' + 'x' * 500), 'SCRIPT ERROR: ' + 'x' * 186)
+        self.assertEqual(sweep.excerpt('a\nb\n'), 'a\nb')
+        self.assertIn('no output', sweep.excerpt(''))
+
+    def test_partition(self):
+        for name in ['edge', 'push', 'random']:
+            with patch.object(sys, 'argv', ['script', 'work', '--first', name]):
+                early, rest = sweep.probe_order()
+                self.assertEqual(early[0], name)
+                for test in ['TestEdgeProbe', 'TestPushProbe', 'TestVarRandomProbe']:
+                    self.assertEqual(sum(bool(re.match(p, test)) for p in [early[1], rest]), 1)
+
+    def test_drivers(self):
+        for driver in [sweep, swaps]:
+            for outcome in ['survive', 'catch', 'timeout', 'timeout-once']:
+                for failfast in [True, False]:
+                    with self.subTest(driver=driver.__name__, outcome=outcome, failfast=failfast), \
+                            tempfile.TemporaryDirectory() as tmp:
+                        self.exercise(driver, outcome, Path(tmp), failfast)
+
+    def exercise(self, driver, outcome, tmp, failfast):
+        rt = tmp / 'runtimes/godot'
+        rt.mkdir(parents=True)
+        (tmp / 'compiler').mkdir()
+        (rt / 'case.gd').write_text('original\n')
+        work = tmp / 'work'
+        argv = ['script', str(work), '--jobs', '2', '--first', 'edge'] + (['--failfast'] if failfast else [])
+
+        hung = []
+
+        def run(cmd, cwd, env=None):
+            if 'scratch' in cmd:
+                Path(cmd[-2]).touch()
+            if '-test.run' not in cmd:
+                return 0, ''
+            changed = (Path(env['VG_RUNTIME_SRC']).parent / 'case.gd').read_text().strip() == 'changed'
+            if ('-test.failfast' in cmd) != (changed and failfast) or '-test.v' not in cmd:
+                raise AssertionError(cmd)
+            if changed and outcome == 'catch':
+                return 1, CAUGHT
+            if changed and (outcome == 'timeout' or outcome == 'timeout-once' and not hung):
+                hung.append(cmd)
+                return 'timeout', ''
+            return 0, PASS
+
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.object(sys, 'argv', argv))
+            stack.enter_context(patch.dict(os.environ, GODOT_BIN='unused'))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            stack.enter_context(patch.multiple(driver, REPO=str(tmp), GODOT_ROOT=str(rt), run=run))
+            if driver is sweep:
+                stack.enter_context(patch.multiple(driver, FILES=['case.gd'],
+                                    mutants=lambda _: [(1, 'original', 'changed')]))
+            else:
+                stack.enter_context(patch.object(swaps, 'swaps', lambda: [
+                    ('plain', 'runtimes/godot/case.gd', 'case', [('original', 'changed')])]))
+            driver.main()
+        rows = [json.loads(line) for line in (work / (driver.__name__ + '-timings.jsonl')).read_text().splitlines()]
+        groups = ['edge', 'blend', 'trace', 'probe'] + (
+            ['char', 'cam', 'cmd', 'fourway', 'ops', 'halt'] if driver is sweep else ['fourway', 'golden', 'compiler'])
+        for slot in ['w0', 'w1']:
+            self.assertEqual([r['group'] for r in rows if r['item'] == 'baseline' and r['slot'] == slot], groups)
+        self.assertEqual([r['group'] for r in rows if r['item'] != 'baseline'],
+                         {'survive': groups, 'catch': ['edge'], 'timeout': ['edge', 'edge'],
+                          'timeout-once': ['edge'] + groups}[outcome])
+        # what a check that did not pass printed, in its row; nothing in a row that passed
+        for r in rows:
+            if r['verdict'] == 'pass':
+                self.assertNotIn('first', r)
+            elif r['verdict'] == 'fail':
+                self.assertEqual(r['first'].splitlines()[0], '    case_test.go:7: plain form: compared E 10; 3 differ')
+            else:
+                self.assertEqual(r['verdict'], 'timeout')
+                self.assertIn('no output', r['first'])
+        self.assertEqual(sum('first' in r for r in rows),
+                         {'survive': 0, 'catch': 1, 'timeout': 2, 'timeout-once': 1}[outcome])
+        alone = [r['item'].endswith(' (alone)') for r in rows if r['item'] != 'baseline']
+        self.assertEqual(alone, [False] + [True] * (len(alone) - 1) if outcome.startswith('timeout') else
+                         [False] * len(alone))
+        table = (work / (driver.__name__ + '.md')).read_text()
+        self.assertIn('Made with --first edge', table)
+        want = {'survive': 'nothing', 'catch': 'edge', 'timeout': 'edge (timeout, alone)', 'timeout-once': 'nothing'}
+        self.assertRegex(table, r'\| ' + re.escape(want[outcome]) + r' \|')
+
+    def test_finish_order(self):
+        """The run's own failure is printed before the leftovers', and both fail the run."""
+        err = io.StringIO()
+
+        def main():
+            sys.exit('the run failed first')
+
+        def leftovers(work):
+            sys.exit('Godot processes left')
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sys, 'argv', ['script', tmp]), \
+                patch.object(sweep, 'leftovers', leftovers), contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit) as e:
+                sweep.finish(main)
+        self.assertEqual(e.exception.code, 1)
+        text = err.getvalue()
+        self.assertLess(text.index('the run failed first'), text.index('Godot processes left'))

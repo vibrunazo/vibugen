@@ -22,9 +22,17 @@ first, and stops at the first that catches it:
 A mutant none catches is a line nothing checks yet.
 A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
 error, not a catch: the mutant runs once more, and one that errs twice is reported as not judged and fails the run. A
-hang the kit's timeout ends is a catch, named with (timeout).
+timeout among other runs is not judged there: the mutant runs again at the end alone, one job, nothing else running,
+and a timeout there is a catch, named with (timeout, alone); a pass or a fail there is taken as it is. A timeout is the
+run's own limit (TIMEOUT), the kit's watchdog, or a Go test's report of either (WATCHDOG).
 
-    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>]
+    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random] [--failfast]
+
+--first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
+its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
+<work>/sweep-timings.jsonl, replaced on each run. Concurrent groups overlap. A group that does not pass keeps, in its
+row's "first", the first line of its output that says what failed and a few around it (excerpt below), so that a
+failure seen once can be named afterwards.
 
 --only sweeps the files whose path holds the text, given more than once for several; <text>:<first>-<last> sweeps
 only those lines of them. --jobs runs n mutants at once,
@@ -33,18 +41,22 @@ Godot user folder. The table is the same for any n.
 
 Needs Go (cgo off, GOEXPERIMENT=arenas for the compiler), Python, GODOT_BIN, the Godot 4.7.2 engine, which runs only
 through the owner's kit (addons/godot_kit), and VG_EXPRS_DRIVER, the expression driver oracle/exprs/build.sh builds.
-Slow: up to twenty seconds a mutant. It writes <work>/sweep.md, one row per mutant, prints the ones nothing
+The duration depends on the checks each mutant reaches. It writes <work>/sweep.md, one row per mutant, prints the ones nothing
 caught, and fails if kit.py leftovers then finds a Godot that names the work folder.
 """
 import concurrent.futures
 import site
+import json
+import time
 import os
+from pathlib import Path
 import queue
 import re
 import shutil
 import subprocess
 import sys
 import threading
+import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GODOT_ROOT = os.path.dirname(HERE)
@@ -60,7 +72,7 @@ TIMEOUT = 180
 
 def mutants(path):
     """Each (line number, original, mutated) for one file: whole statements only, never part of one."""
-    lines = open(path, encoding='utf-8').read().split('\n')
+    lines = Path(path).read_text(encoding='utf-8').split('\n')
     depth = 0
     out = []
     ret = 'void'
@@ -171,18 +183,108 @@ def leftovers(work):
 
 # Lines that say the harness itself failed, not a check: a run that prints one is an error, never a catch.
 HARNESS_FAILED = re.compile(r'the kit did not (start|run)|kit\.py leftovers:|is not set|no Python for the kit')
+# Lines that say a Godot run inside a Go test hit a watchdog: the kit's own message when it kills a run
+# (addons/godot_kit/cli/scratch.py, "Godot timed out after N seconds and was killed"), its exit code 124 as Go's exec
+# reports it, the trace tests' own message for that code (trace_test.go, "the run did not finish in time"), and Go's
+# own -test.timeout panic (10 minutes by default, never reached under TIMEOUT; kept so that a raised limit cannot make
+# it a catch). A run that prints one is a timeout, judged as one below, never a catch on its own.
+WATCHDOG = re.compile(r'Godot timed out after \d+ seconds|exit status 124\b|the run did not finish in time|'
+                      r'panic: test timed out after')
 
 
 def verdict(code, out):
-    """A test binary's run: 'pass'; 'fail', a check failed; 'timeout', it hung; or 'error', the harness failed (a
-    harness line, or a test that skipped instead of running)."""
+    """A test binary's run: 'pass'; 'fail', a check failed or a test panicked; 'timeout', it or a Godot run inside it
+    hung; or 'error', the harness failed (a harness line, a test that skipped instead of running, no test run)."""
     if code == 'timeout':
         return 'timeout'
-    if HARNESS_FAILED.search(out):
+    if HARNESS_FAILED.search(out) or re.search(r'(?m)^\s*--- SKIP:|VG_REQUIRE=1, and this check cannot run', out):
         return 'error'
-    if code != 0:
+    # FourWay checks in the parent and deliberately filters out every plant subtest.
+    if 'no tests to run' in out and not re.search(r'(?m)^=== RUN +TestExprsFourWay$', out):
+        return 'error'
+    if code and WATCHDOG.search(out):
+        return 'timeout'
+    if code and re.search(r'(?m)^\s*--- FAIL:|^panic: ', out):  # a panicking test binary exits 2: a catch
         return 'fail'
-    return 'error' if 'SKIP' in out else 'pass'
+    if not re.search(r'(?m)^=== RUN ', out):
+        return 'error'
+    return 'pass' if code == 0 and re.search(r'(?m)^PASS$', out) else 'error'
+
+
+def probe_order():
+    # Partition probes without duplication.
+    probes = {'push': 'TestPushProbe', 'random': 'TestVarRandomProbe', 'edge': 'TestEdgeProbe'}
+    if '--first' not in sys.argv:
+        return None, '^(' + '|'.join(probes.values()) + ')$'
+    arg = sys.argv[sys.argv.index('--first') + 1:][:1]
+    if not arg or arg[0] not in probes:
+        sys.exit('--first needs push, random or edge')
+    first = probes.pop(arg[0])
+    return (arg[0], '^' + first + '$'), '^(' + '|'.join(probes.values()) + ')$'
+
+
+def test_args(binary, pattern, baseline):
+    args = [binary, '-test.run', pattern, '-test.count', '1', '-test.v']
+    if not baseline and '--failfast' in sys.argv:
+        args.append('-test.failfast')
+    return args
+
+
+# The output of the check a thread ran last (keep), for the timings row of a check that does not pass.
+_seen = threading.local()
+
+
+def keep(out):
+    _seen.out = out
+
+
+# The lines that say what failed, in the order they are looked for: a harness line, a watchdog, a panic, a script
+# error, a count of differences that is not 0, a skip; else Go's --- FAIL line, whose test's own message is above it.
+SAYS_WHAT_FAILED = [HARNESS_FAILED, WATCHDOG] + [re.compile(p) for p in (
+    r'^panic: ', r'SCRIPT ERROR|Parse Error', r'\b[1-9]\d* (runs )?differ\b', r'--- SKIP:|VG_REQUIRE=1')]
+GO_FAIL = re.compile(r'^\s*--- FAIL:')
+
+
+def excerpt(out, n=10, width=200):
+    """About n lines of a failing run's output, each cut to width: from the first line that says what failed, or around
+    Go's first --- FAIL line (the lines above it hold the test's message), or the last n when no line says."""
+    if not out:
+        return '(no output: the run was killed at the time limit, or printed nothing)'
+    lines = out.splitlines()
+    k = None
+    for pattern in SAYS_WHAT_FAILED:
+        k = next((i for i, l in enumerate(lines) if pattern.search(l)), None)
+        if k is not None:
+            window = lines[k:k + n]
+            break
+    else:
+        f = next((i for i, l in enumerate(lines) if GO_FAIL.search(l)), None)
+        window = lines[max(0, f - n // 2):f + n - n // 2] if f is not None else lines[-n:]
+    return '\n'.join(l.rstrip()[:width] for l in window)
+
+
+class Timings:
+    # Include retries and slot baselines.
+    def __init__(self, work, name):
+        self.path = os.path.join(work, name + '-timings.jsonl')
+        with open(self.path, 'w', encoding='utf-8'):
+            pass
+
+    def measure(self, slot, item, group, fn, *args):
+        """fn(*args) timed, in a row of the timings file. fn gives a verdict, or a tuple whose first item is one and
+        whose third, if it has one, is the output; else the output is what fn last passed to keep. A row whose verdict
+        is not pass keeps its excerpt as "first"."""
+        keep('')
+        start = time.perf_counter()
+        result = fn(*args)
+        v = result[0] if isinstance(result, tuple) else result
+        row = dict(slot=os.path.basename(slot), item=item, group=group,
+                   seconds=round(time.perf_counter() - start, 4), verdict=v)
+        if v != 'pass':
+            row['first'] = excerpt(result[2] if isinstance(result, tuple) and len(result) > 2 else _seen.out)
+        with _said, open(self.path, 'a', encoding='utf-8') as log:
+            print(json.dumps(row), file=log)
+        return result
 
 
 def run(cmd, cwd, env=None):
@@ -196,6 +298,24 @@ def run(cmd, cwd, env=None):
 def main():
     work = os.path.abspath(sys.argv[1])
     os.makedirs(work, exist_ok=True)
+    only = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--only']
+
+    def wanted(f, n):
+        for o in only:
+            text, _, lines = o.partition(':')
+            if text in f:
+                if not lines:
+                    return True
+                first, _, last = lines.partition('-')
+                if int(first) <= n <= int(last or first):
+                    return True
+        return not only
+    todo = [(f, n, old, new) for f in FILES for n, old, new in mutants(os.path.join(GODOT_ROOT, f)) if wanted(f, n)]
+
+    if not todo:
+        sys.exit('no mutations selected')
+
+    first_group, probe = probe_order()
     assert os.environ.get('GODOT_BIN'), 'GODOT_BIN must name the Godot 4.7.2 engine'
     env = dict(os.environ, CGO_ENABLED='0', GOEXPERIMENT='arenas')
     exe = '.exe' if os.name == 'nt' else ''
@@ -209,54 +329,64 @@ def main():
         res = os.path.join(slot, kind + '.results')
         if os.path.exists(res):
             os.remove(res)
-        code, _ = run([sys.executable, KIT, 'scratch', 'harness/runner.gd', '--project', os.path.join(slot, 'rt'),
+        code, out = run([sys.executable, KIT, 'scratch', 'harness/runner.gd', '--project', os.path.join(slot, 'rt'),
                        '--no-import', '--strict', '--follow-parent', '--timeout', '120', '--', adapter, kind,
                        os.path.join(work, kind + '.cases'), res, 'vg-work=' + slot], work, slot_env(env, slot))
+        keep(out)
         if code in ('timeout', 124):
             return 'timeout'
         if code == 3:
             return 'fail'  # a script error
         if code == 2 or not os.path.exists(res):
             return 'error'  # the kit never ran Godot, or Godot wrote nothing
-        return 'fail' if run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)[0] != 0 else 'pass'
+        if code != 0:
+            return 'error'
+        compare, cout = run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)
+        keep(cout)
+        return {0: 'pass', 1: 'fail'}.get(compare, 'error')
 
-    def test_caught(slot, pattern, own_appdata=False):
+    def test_caught(slot, pattern, baseline, own_appdata=False):
         """own_appdata keeps the user's APPDATA, where the editor finds its export templates: for a test that exports,
         and gives its projects names of their own instead."""
         tenv = slot_env(dict(env, VG_RUNTIME_SRC=os.path.join(slot, 'rt', 'vibugen_runtime')), slot)
         if own_appdata and 'APPDATA' in env:
             tenv['APPDATA'] = env['APPDATA']
-        code, out = run([test, '-test.run', pattern, '-test.count', '1'], os.path.join(REPO, 'compiler', 'backend-godot'),
+        code, out = run(test_args(test, pattern, baseline), os.path.join(REPO, 'compiler', 'backend-godot'),
                         tenv)
+        keep(out)
         return verdict(code, out)
 
-    checks = [('blend', lambda s: test_caught(s, '^(TestBlendCases|TestPalfxCases)$')),
-              ('trace', lambda s: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$')),
-              ('probe', lambda s: test_caught(s, '^(TestPushProbe|TestVarRandomProbe|TestEdgeProbe)$')),  # apart: the time limit
-              ('char', lambda s: harness(s, 'char', 'res://harness/char_adapter.gd')),
-              ('cam', lambda s: harness(s, 'cam', 'res://harness/camera_adapter.gd')),
-              ('cmd', lambda s: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
-              ('fourway', lambda s: test_caught(s, '^TestExprsFourWay$/none')),
-              ('ops', lambda s: harness(s, 'ops', 'res://harness/value_adapter.gd'))]
+    times = Timings(work, 'sweep')
+    checks = [('blend', lambda s, b: test_caught(s, '^(TestBlendCases|TestPalfxCases)$', b)),
+              ('trace', lambda s, b: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$', b)),
+              ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
+              ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),
+              ('cam', lambda s, b: harness(s, 'cam', 'res://harness/camera_adapter.gd')),
+              ('cmd', lambda s, b: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
+              ('fourway', lambda s, b: test_caught(s, '^TestExprsFourWay$/none', b)),
+              ('ops', lambda s, b: harness(s, 'ops', 'res://harness/value_adapter.gd'))]
 
-    def check(slot, all_checks=False, path=''):
-        """The first check that catches the slot's runtime copy, or every one that does with all_checks, each named
-        with (timeout) when it caught a hang; None when one could not run (the harness failed). The command matcher's
+    if first_group:
+        checks.insert(0, (first_group[0], lambda s, b: test_caught(s, first_group[1], b)))
+
+    def check(slot, all_checks=False, path='', item='baseline'):
+        """The first check that catches the slot's runtime copy, or every one that does with all_checks; a tuple of
+        the check's name when one timed out; None when one could not run (the harness failed). The command matcher's
         files run the command cases first: nothing else loads them."""
         caught = []
         order = sorted(checks, key=lambda c: c[0] != 'cmd') if '/input/' in path else checks
         if path.endswith('/camera.gd'):  # the camera's own file: its harness cases first
             order = sorted(checks, key=lambda c: c[0] != 'cam')
         if '/rendering/' in path:  # the drawing's own files: the golden image last, as it costs most
-            order = order + [('golden', lambda s: test_caught(s, '^TestGoldenImage$/^gl_compatibility$'))]
-        order = order + [('halt', lambda s: test_caught(s, '^TestHalt$', own_appdata=True))]
+            order = order + [('golden', lambda s, b: test_caught(s, '^TestGoldenImage$/^gl_compatibility$', b))]
+        order = order + [('halt', lambda s, b: test_caught(s, '^TestHalt$', b, own_appdata=True))]
         for name, c in order:
-            v = c(slot)
-            if v == 'error':
-                say(f'{os.path.basename(slot)}: the check {name} could not run')
-                return None
+            v = times.measure(slot, item, name, c, slot, all_checks)
+            if v in ('error', 'timeout'):
+                say(f'{os.path.basename(slot)}: {item} {name} {v}')
+                return (name,) if v == 'timeout' else None
             if v != 'pass':
-                caught.append(name + (' (timeout)' if v == 'timeout' else ''))
+                caught.append(name)
                 if not all_checks:
                     break
         return caught
@@ -275,41 +405,41 @@ def main():
         base = list(pool.map(baseline, [os.path.join(work, f'w{k}') for k in range(jobs())]))
         if any(c is None or c for c in base):
             sys.exit('the unaltered runtime does not pass every check: ' +
-                     '; '.join(f'w{k}: ' + ('a check could not run' if c is None else ', '.join(c) or 'none')
+                     '; '.join(f'w{k}: ' + ('a check could not run' if c is None else
+                                            f'{c[0]} timed out' if isinstance(c, tuple) else ', '.join(c) or 'none')
                                for k, c in enumerate(base)))
-    only = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--only']
-
-    def wanted(f, n):
-        for o in only:
-            text, _, lines = o.partition(':')
-            if text in f:
-                if not lines:
-                    return True
-                first, _, last = lines.partition('-')
-                if int(first) <= n <= int(last or first):
-                    return True
-        return not only
-    todo = [(f, n, old, new) for f in FILES for n, old, new in mutants(os.path.join(GODOT_ROOT, f)) if wanted(f, n)]
-
-    def one(slot, m):
+    def one(slot, m, alone=False):
+        """The mutant's catcher. A timeout among other runs is not judged there: 'deferred' sends the mutant to be
+        run again alone at the end, where a timeout is a catch, named (timeout, alone)."""
         f, n, old, new = m
         fresh(slot)
         p = os.path.join(slot, 'rt', f)
-        lines = open(p, encoding='utf-8').read().split('\n')
+        lines = Path(p).read_text(encoding='utf-8').split('\n')
         assert lines[n - 1] == old
         lines[n - 1] = new
-        open(p, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
-        caught = check(slot, path=f)
+        Path(p).write_text('\n'.join(lines), encoding='utf-8', newline='\n')
+        item = f'{f}:{n}' + (' (alone)' if alone else '')
+        caught = check(slot, path=f, item=item)
         if caught is None:  # the harness failed, not a check: once more
-            caught = check(slot, path=f)
-        by = 'error: the harness failed twice' if caught is None else ', '.join(caught) or 'nothing'
-        say(f'{f}:{n} {by}')
+            caught = check(slot, path=f, item=item)
+        if isinstance(caught, tuple):
+            by = f'{caught[0]} (timeout, alone)' if alone else 'deferred'
+        else:
+            by = 'error: the harness failed twice' if caught is None else ', '.join(caught) or 'nothing'
+        say(f'{item} {by}')
         return by
 
     catchers = in_slots(work, todo, jobs(), one)
+    # each mutant that timed out among others runs again alone, one job, nothing else running
+    for k, m in enumerate(todo):
+        if catchers[k] == 'deferred':
+            catchers[k] = one(os.path.join(work, 'w0'), m, alone=True)
     rows = [f'| `{f}:{n}` | `{old.strip()}` | `{new.strip()}` | {by} |' for (f, n, old, new), by in zip(todo, catchers)]
     missed = [f'{f}:{n}  {old.strip()}' for (f, n, old, _), by in zip(todo, catchers) if by == 'nothing']
     with open(os.path.join(work, 'sweep.md'), 'w', encoding='utf-8', newline='\n') as w:
+        if first_group:  # first-catcher labels change with --first: the table says so
+            w.write(f'Made with --first {first_group[0]}: its check runs before the others, so a mutant it fails is '
+                    'labelled with it here, where a run without the flag may label it otherwise.\n\n')
         w.write('| Line | Original | Mutant | Caught by |\n|---|---|---|---|\n' + '\n'.join(rows) + '\n')
     first = {}
     for by in catchers:
@@ -322,8 +452,31 @@ def main():
     errors = [f'{f}:{n}' for (f, n, _, _), by in zip(todo, catchers) if by.startswith('error')]
     if errors:
         sys.exit(f'{len(errors)} mutants not judged, the harness failed twice on each: ' + ', '.join(errors))
-    leftovers(work)
+
+
+def finish(main):
+    """Runs main, then kit.py leftovers on the work folder whatever happened, and fails if either failed: the run's
+    own failure is printed first, then the leftovers'."""
+    failure = None
+    try:
+        main()
+    except SystemExit as e:
+        if e.code not in (None, 0):
+            failure = e
+    except BaseException:
+        traceback.print_exc()
+        failure = SystemExit(1)
+    if failure is not None and isinstance(failure.code, str):
+        print(failure.code, file=sys.stderr, flush=True)
+    if len(sys.argv) > 1 and '--list' not in sys.argv and os.path.isdir(sys.argv[1]):
+        try:
+            leftovers(os.path.abspath(sys.argv[1]))
+        except SystemExit as e:
+            print(e.code, file=sys.stderr, flush=True)
+            failure = failure or SystemExit(1)
+    if failure is not None:
+        sys.exit(1)
 
 
 if __name__ == '__main__':
-    main()
+    finish(main)

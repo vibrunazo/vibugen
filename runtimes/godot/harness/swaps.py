@@ -21,12 +21,18 @@ without its plants), then probe 32's golden image under the Compatibility render
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
 A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
 error, not a catch: the swap runs once more, and one that errs twice is reported as not judged and fails the run. A
-hang the kit's timeout ends is a catch, named with (timeout).
+timeout among other runs is not judged there: the swap runs again at the end alone, one job, nothing else running, and
+a timeout there is a catch, named with (timeout, alone); a pass or a fail there is taken as it is.
 Every swap must apply to the files as they are, with --only or without: one that does not stops the run, since a
 swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
 <work>/baseline-<slot>-<check>.log, which nothing removes.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random] [--failfast]
+
+--first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
+its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
+<work>/swaps-timings.jsonl, replaced on each run. Concurrent groups overlap. A group that does not pass keeps, in its
+row's "first", the first line of its output that says what failed and a few around it (sweep.excerpt).
 
 --list only checks that every swap applies, and prints the count. --only runs the swaps whose "form: label" holds the
 text. --jobs runs n swaps at once, each in a slot folder of its own (<work>/w0, w1, ...): its runtime copy, its copy
@@ -39,11 +45,12 @@ folder.
 """
 import concurrent.futures
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
 
-from sweep import GODOT_ROOT, REPO, in_slots, jobs, leftovers, run, say, slot_env, verdict
+from sweep import Timings, finish, probe_order, test_args, GODOT_ROOT, REPO, in_slots, jobs, run, say, slot_env, verdict
 
 EXP = 'runtimes/godot/vibugen_runtime/vm/exp.gd'
 CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
@@ -563,15 +570,18 @@ def apply(text, pairs):
 def main():
     work = os.path.abspath(sys.argv[1])
     os.makedirs(work, exist_ok=True)
+    first_probe, probe = probe_order()
     all_swaps = swaps()
     for form, path, label, pairs in all_swaps:  # every swap applies to the files as they are, --only or not
         try:
-            apply(open(os.path.join(REPO, path), encoding='utf-8').read(), pairs)
+            apply(Path(os.path.join(REPO, path)).read_text(encoding='utf-8'), pairs)
         except ValueError as e:
             sys.exit(f'the swap "{form}: {label}" does not apply to {path}: {e}')
     if '--only' in sys.argv:
         only = sys.argv[sys.argv.index('--only') + 1]
         all_swaps = [s for s in all_swaps if only in f'{s[0]}: {s[2]}']
+    if not all_swaps:
+        sys.exit("no swaps selected")
     counts = {}
     for s in all_swaps:
         counts[s[0]] = counts.get(s[0], 0) + 1
@@ -598,9 +608,9 @@ def main():
         if code != 0:
             raise RuntimeError('the backend tests did not build:\n' + log)
 
-    def check(slot, binary, pattern):
+    def check(slot, binary, pattern, baseline):
         tenv = slot_env(dict(env, VG_RUNTIME_SRC=os.path.join(slot, 'rt', 'vibugen_runtime')), slot)
-        code, out = run([binary, '-test.run', pattern, '-test.count', '1'], tests_dir, tenv)
+        code, out = run(test_args(binary, pattern, baseline), tests_dir, tenv)
         v = verdict(code, out)
         if v in ('pass', 'timeout'):
             return v, '', out
@@ -613,21 +623,27 @@ def main():
         return v, first[:140], out
 
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
+    times = Timings(work, 'swaps')
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
               ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$'),
-              ('probe', '^(TestPushProbe|TestVarRandomProbe|TestEdgeProbe)$'),  # apart: with them, trace passes the time limit
+              ('probe', probe),  # apart: with them, trace passes the time limit
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]
 
-    def caught_by(slot, binary):
-        """The first check the binary fails, named with (timeout) for a hang; None when one could not run."""
+    if first_probe:
+        checks.insert(0, first_probe)
+
+    def caught_by(slot, binary, item):
+        """The first check the binary fails; (name,) when a check timed out; None when one could not run."""
         for name, pattern in checks:
-            v, first, _ = check(slot, binary, pattern)
+            v, first, _ = times.measure(slot, item, name, check, slot, binary, pattern, False)
+            if v == 'timeout':
+                return (name,), first
             if v == 'error':
                 return None, first
             if v != 'pass':
-                return (name if v == 'fail' else name + ' (timeout)'), first
+                return name, first
         return 'nothing', ''
 
     def copy_compiler(slot):
@@ -645,11 +661,11 @@ def main():
         fresh_rt(slot)
         failed = []
         for name, pattern in checks:
-            v, _, out = check(slot, base, pattern)
+            v, _, out = times.measure(slot, 'baseline', name, check, slot, base, pattern, True)
             if v != 'pass':
                 failed.append((name, v))
                 log = os.path.join(work, f'baseline-{os.path.basename(slot)}-{name}.log')
-                open(log, 'w', encoding='utf-8', newline='\n').write(out)
+                Path(log).write_text(out, encoding='utf-8', newline='\n')
         return failed
 
     slots = [os.path.join(work, f'w{k}') for k in range(jobs())]
@@ -668,28 +684,33 @@ def main():
         checks[:] = [c for c in checks if c[0] != 'golden']
         say('the golden image cannot run here (no display or GPU renderer): what only it can fail is not judged')
 
-    def one(slot, swap):
+    def one(slot, swap, alone=False):
+        """The swap's first failing check. A timeout among other runs gives 'deferred': the swap runs again alone at
+        the end, where a timeout is a catch, named (timeout, alone)."""
         form, path, label, pairs = swap
         rt = fresh_rt(slot)
         if path.startswith('runtimes/'):
             p = os.path.join(rt, os.path.relpath(path, 'runtimes/godot'))
-            text = apply(open(p, encoding='utf-8').read(), pairs)
-            open(p, 'w', encoding='utf-8', newline='\n').write(text)
+            text = apply(Path(p).read_text(encoding='utf-8'), pairs)
+            Path(p).write_text(text, encoding='utf-8', newline='\n')
             binary = base
         else:
             mut = os.path.join(slot, 'mut.test' + exe)
             p = os.path.join(slot, 'compiler', os.path.relpath(path, 'compiler'))
-            original = open(p, encoding='utf-8').read()
+            original = Path(p).read_text(encoding='utf-8')
             text = apply(original, pairs)
-            open(p, 'w', encoding='utf-8', newline='\n').write(text)
+            Path(p).write_text(text, encoding='utf-8', newline='\n')
             try:
                 build(os.path.join(slot, 'compiler'), mut)
             finally:
-                open(p, 'w', encoding='utf-8', newline='\n').write(original)
+                Path(p).write_text(original, encoding='utf-8', newline='\n')
             binary = mut
-        by, first = caught_by(slot, binary)
+        item = f'{form}: {label}' + (' (alone)' if alone else '')
+        by, first = caught_by(slot, binary, item)
         if by is None:  # the harness failed, not a check: once more
-            by, first = caught_by(slot, binary)
+            by, first = caught_by(slot, binary, item)
+        if isinstance(by, tuple):
+            by = f'{by[0]} (timeout, alone)' if alone else 'deferred'
         if by is None:
             by = 'error: the harness failed twice'
         if by == 'nothing' and no_golden:
@@ -698,10 +719,17 @@ def main():
         return by, first
 
     results = in_slots(work, all_swaps, jobs(), one)
+    # each swap that timed out among others runs again alone, one job, nothing else running
+    for k, swap in enumerate(all_swaps):
+        if results[k][0] == 'deferred':
+            results[k] = one(slots[0], swap, alone=True)
     rows = [f'| {form} | `{os.path.basename(path)}` | {label.replace("|", "&#124;")} | {by} | '
             f'{first.replace("|", "&#124;")} |' for (form, path, label, _), (by, first) in zip(all_swaps, results)]
     missed = [f'{form}: {label}' for (form, _, label, _), (by, _) in zip(all_swaps, results) if by == 'nothing']
     with open(os.path.join(work, 'swaps.md'), 'w', encoding='utf-8', newline='\n') as w:
+        if first_probe:  # first-catcher labels change with --first: the table says so
+            w.write(f'Made with --first {first_probe[0]}: its check runs before the others, so a swap it fails is '
+                    'labelled with it here, where a run without the flag may label it otherwise.\n\n')
         w.write('| Form | File | Swap | Failed by | First failing line |\n|---|---|---|---|---|\n' + '\n'.join(rows) + '\n')
     by_form = {}
     for (form, _, _, _), (by, _) in zip(all_swaps, results):
@@ -718,8 +746,7 @@ def main():
     if errors:
         sys.exit(f'{len(errors)} swaps not judged (the harness failed twice, or only the golden image, which cannot run '
                  f'here, could fail them): ' + '; '.join(errors))
-    leftovers(work)
 
 
 if __name__ == '__main__':
-    main()
+    finish(main)

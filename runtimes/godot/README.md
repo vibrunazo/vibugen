@@ -53,6 +53,31 @@ uids in projects with other files. No uid file is committed here.
 | `harness/sweep.py` | The mutation sweep: one line of the runtime changed at a time, against the blend cases, the trace tests, the Char cases, the command cases, the four-way check and the operator cases, cheapest first (the command cases first for the matcher's files, the golden image last for the drawing's) (its last run is in `docs/port-map.md`); `--jobs n` runs n mutants at once, each in a slot folder of its own |
 | `harness/cmd_plants.py` | The command matcher's plants: a bound, an operand, a sibling counter or a table entry changed, each against the command cases; the equivalent ones say why, and fail the run if caught |
 | `harness/swaps.py` | The swap check: each operator, range bound, variable family and branch rewired to a sibling, in each form (the interpreter, `lower.go`, `fallback.go`), and each pass of the blending and its shader, against the blend cases, the trace tests, the four-way check and the golden image; `--jobs n` as the sweep's |
+| `harness/test_mutations.py` | The sweep's and the swap check's own tests, with no Godot: their verdicts, the excerpt a failing check keeps, the probe partition of `--first`, and each driver with a mutant that survives, one caught, one that times out and one that times out once; `python -B -m unittest test_mutations` from `harness` |
+
+The sweep and the swap check take the same flags beyond `--jobs`, and without them behave as they always have.
+`--failfast` stops a mutant's Go test group at its first failing test; a slot's baseline never takes it, so each
+baseline runs every check to the end. `--first edge|push|random` runs one probe test before the other checks; a
+mutant it catches is labelled with it, so a table made with it says so in its header, and the counts and first
+catchers `docs/port-map.md` cites are made without it. A check that times out among other runs is not judged
+there: the mutant runs again alone at the end, one job and nothing else running, where a timeout is a catch named
+"(timeout, alone)" and a pass or a fail is taken as it is. Each check's seconds and verdict go to
+`<work>/sweep-timings.jsonl` or `swaps-timings.jsonl`, and a check that does not pass keeps there the lines of its
+output that say what failed.
+
+The flags were checked before they were taken: 114 mutants and swaps (65 sweep lines, the 29 swaps of step 6's stop
+C and the 20 of step 5's VarRandom), with 4 jobs, judged the same caught or not by the scripts before them, by these
+without flags, with `--failfast` and with `--first edge`; the first catcher the same without flags, the same group
+with `--failfast` but for one, and with `--first edge` changed only where the edge probe catches first; a planted hang
+judged alone and a planted Go panic caught; and seven mutants three times more with `--failfast` at 4 jobs, the
+same each time. The batch's wall times (sweep, then the two swap batches, baselines included): 7494 s before, 8097 s
+without flags, 6681 s with `--failfast`, 5247 s with `--first edge`, while the baselines of the same work took 295 to
+404 s from one run to the next: only `--first edge` is clearly outside that, and it slowed the VarRandom swaps (1880 s
+against 1550). One result is unexplained: entity.gd:323 was caught once by the probe group, at 4 jobs with
+`--failfast`, and by the camera's cases in five other runs. A failure that is not the mutant's can mark a survivor
+caught, with or without the flags; the timings file's excerpt is how the next one gets named. So a catch whose
+excerpt shows no count of differences, script error, panic or timeout is run again alone before `docs/port-map.md`
+cites it.
 
 Go (cgo off), Python, and the Godot 4.7.2 engine as `GODOT_BIN` run them. Godot runs only through the owner's kit,
 vendored at `addons/godot_kit` (`git subtree add --squash`; never changed here): its `scratch` runner kills the whole
