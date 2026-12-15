@@ -70,3 +70,25 @@ the same T, E, P and V lines (600). Pins: stock `d9a6b5bfc5eab981`, ours `f829e7
 
 The slice is stored to tick 121, every line: `traces/p50-tev.trace` (the W lines from tick 100 hold 2,500 variables
 each, so the run's later ticks, which change nothing, are not kept).
+
+## Second part: the default last index, a range of one, a partial clear to the last int32, PalNo
+
+Added after stop A's review, before its run: three cases of VarRangeSet that no row reached (the swap check's
+survivors: last's default read as 60, a range of one refused, the whole-map clear taken for a first of 1), and PalNo on
+an oracle trace for the first time. The fixture gains steps 12 to 15 at the game times 130 to 160, the slice is to be
+stored to tick 161, and the set-up and runs are as above.
+
+**PalNo, read.** main.lua (975-989) gives a side with no `.color` or `.pal` flag palette 1, or, when the same character
+is already on the other side, the next palette not taken, so one vgvrs gets 1 and the other 2, in `pairs()` order.
+`Char.loadPalettes` (char.go 4530-4551) then checks the number against the palettes the character has; vgvrs has no
+sprites and no palette, so neither exists and each side falls back to 1. Both players are expected to read 1. (Bola,
+run with `-p1.color 1 -p2.color 2`, has both palettes: its P2 reads 2. No compared line reads PalNo there yet.)
+
+### Expected, written before the run
+
+13. Tick 130: var(10) to var(2509), exactly MaxLoop of them, are deleted; var(3000) 4, var(3001) 4, var(3100) 1,
+    var(3101) 0, var(3102) 1, var(3103) 0 stay. Nothing else.
+14. Tick 140: var(55) to var(59) are 6; var(60) is absent.
+15. Tick 150: var(3000) is 9; var(3001) is still 4.
+16. Tick 160: var(3104) is 1, for both players.
+17. Stock, ours and the headless build write the same T, E, P and V lines.

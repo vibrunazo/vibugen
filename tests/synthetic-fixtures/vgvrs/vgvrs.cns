@@ -158,3 +158,33 @@ var(3102) = authorname = "VIBUGEN"
 type = VarSet
 trigger1 = gametime = 120
 var(3103) = authorname = "vibugen2"
+
+; 12: value 0 from 1 to the last int32, not the whole-map case (first is not 0): the keys from 1 deleted in index order,
+; at most MaxLoop. var(10) to var(2509) are exactly 2,500, so var(3000), var(3001) and var(3100) to var(3103) stay
+[State -2, 12]
+type = VarRangeSet
+trigger1 = gametime = 130
+first = 1
+last = 2147483647
+value = 0
+
+; 13: last left at its default, 59: var(55) to var(59) set to 6, var(60) absent
+[State -2, 13]
+type = VarRangeSet
+trigger1 = gametime = 140
+first = 55
+value = 6
+
+; 14: a range of one index: var(3000) set to 9, var(3001) left at 4
+[State -2, 14]
+type = VarRangeSet
+trigger1 = gametime = 150
+first = 3000
+last = 3000
+value = 9
+
+; 15: the palette the player was chosen with: var(3104) 1 (vgvrs has no palette, so each side falls back to 1)
+[State -2, 15]
+type = VarSet
+trigger1 = gametime = 160
+var(3104) = palno
