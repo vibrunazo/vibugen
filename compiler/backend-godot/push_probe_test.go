@@ -52,8 +52,9 @@ func TestVarRandomProbe(t *testing.T) {
 
 // Probe 48 (oracle/probes/p48-edge.md) on the runtime: vgedge's state -2 writes the edge and screen triggers to
 // fvar(10) to fvar(16) every tick, which the W lines compare, at both edges, facing both ways, with Width's edge part,
-// its player part (the push) and its value, a jump, state type L, the push's y overlap, and localcoord 640 (p48d with
-// vgedge640 as P2, p48e as P1).
+// its player part (the push) and its value, a jump, state type L, the push's y overlap, localcoord 640 (p48d with
+// vgedge640 as P2, p48e and p48i as P1; p48i in A and L shows the body offsets' sizes), and Width after a state type
+// change in the same tick (p48j).
 func TestEdgeProbe(t *testing.T) {
 	needGodot(t)
 	dir := filepath.Dir(withCommon(t, "vgedge", "vgedge.def"))
@@ -65,12 +66,12 @@ func TestEdgeProbe(t *testing.T) {
 		}
 		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
 	}
-	for _, s := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
+	for _, s := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"} {
 		names := []string{"vgedge"}
 		switch s {
 		case "d":
 			names = []string{"vgedge", "vgedge640"}
-		case "e":
+		case "e", "i":
 			names = []string{"vgedge640", "vgedge"}
 		}
 		t.Run("p48"+s, func(t *testing.T) { probeScenario(t, "p48"+s, names, chars) })

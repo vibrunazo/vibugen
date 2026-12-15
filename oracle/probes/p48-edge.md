@@ -358,3 +358,42 @@ not divided by the local scale, 1,598 in p48d.
 
 The runtime follows them (`TestEdgeProbe`): each run in the three forms from tick 139 to its last, 0 values differ (E,
 K and W lines, the W lines' fvar(10) to fvar(16) included; p48a E 15,840, K 6,600, W 13,200).
+
+### p48i and p48j
+
+Run on 2026-12-14 after their expectation was committed, with p48a to h again on the new fixture: all ten runs, stock,
+ours and headless. Pins: headless `3041bb20b3a5481a` (the fixture's change moves every pin).
+
+- **Item 12, held for all ten.** Stock, ours and headless write the same T, E, P and V lines in each, and the slices of
+  p48a to h cut from the new headless runs equal the stored ones on every line but the header, so they stay as they
+  are. The new slices are p48i (2,340 T, E, P and V lines, to tick 779) and p48j (2,100, to 699).
+- **Item 0, held.** `p48-check.py` recomputes every trigger of p48i (`--lc 640,320`, 1,558 values of each trigger) and p48j
+  exactly: 0 differ. Its plants on p48i: `offset` 114 values, all P1's (its 28 ticks in A and 29 in L, both body
+  distances); `a-one` 112, P1's 56 in A and **P2's 56 in its jump**; `l-half` 58, P1's L ticks only; `body-edge` 240;
+  `no-trunc` 1,114. On p48j: `offset` 105, `a-one` 53, `no-trunc` 2,192; `l-half` and `body-edge` 0 (no L, no edge
+  width).
+13. **The offsets' sizes: held. Two hand values wrong.**
+    - P1's body distances are its distances less 1 in A and less 2 in L, in its own units, on every such tick: in the
+      jump 564 and 14 for 565 and 15 (601 to its landing), lying 563 and 13 (661 to 689). So the offset is 0.5 / ls in
+      A and 1 / ls in L, and each wrong size fails, as written.
+    - **Wrong:** "BackEdgeBodyDist 10, 9 and 8". The camera had moved before 520, not after: P2 reached its edge
+      first and the camera followed it to x 24.75 by 468 (P1 then at the left limit, -120.25 world), and it drifted
+      back to 22.25 by 600 while 1200 ended. So P1's BackEdgeDist was 10 on 521, 11 on 581 and 15 from 601, and the
+      body distances 0, 11, 14 and 13. The page's condition (the camera at 0) did not hold; the offsets are the same.
+    - **Wrong:** "P2, at 320, is at whole-number distances in its jump, where `a-one` gives the same values". P2's
+      distances there are 7.5 and 282.5 (P2 at 159.75, the camera at 22.25), so `a-one` fails P2 too, 56
+      values, and `offset` does not.
+14. **Width after a state type change: held where a push falls. The push pattern was read wrong.**
+    - **Wrong:** "a push falls on odd times only, and leaves the pair 52 apart". A push needs the Clsn2 boxes to
+      overlap (step 6's second result), which the page forgot: it falls with P2's walk animation, on 452 and then every
+      8 ticks (458, 466, ... 514), and every one of them is on an even time, state type A. Each leaves the pair 48
+      apart, 32 + 16: the base box of the type set before the Width in that tick. The reading the page tested against
+      (the type the tick started with, S) gives 52. Between pushes the pair closes to 31.2, inside both widths.
+    - **Not seen:** a Width after a change to S (no push falls on an odd time), and tick 519, where 1811's Width runs
+      after the ChangeState (no push: 36 apart, the next push on 522 is 48 by either reading).
+    - **Held, 538:** 1811's last tick (entered on 519, so its time 19 is 538, one tick earlier than the page's 539):
+      the Width runs in A, the ChangeState makes the type S, and the push leaves 48, the kept 32 and not the standing
+      16. This is p48g's case on 519, which no push showed there. From 546 the pair is 32 apart.
+- **The runtime follows both** (`TestEdgeProbe`, three forms, 0 differ). Planted by hand in the runtime, each caught
+  by its new run only: L's offset 0.5 / ls (p48i, 58 values in each form); Width taking the base box of the state type
+  the tick started with (p48j, 984 values; p48g passes it, since its Width runs before the change).

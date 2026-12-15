@@ -147,7 +147,9 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    runs on every tick; its size part is the box of the state type when the Width runs, kept to the reset even when a
    ChangeState in the same tick changes the type; the edge part as written. [read: char.go 7786-7819, 11788; run: probe
    48: p48g, the push 52 apart standing, 48 apart once StateTypeSet makes the type A after the Width; p48a, b and d the
-   edge part; the tick of a ChangeState after the Width is not seen, no push falling on it]
+   edge part; p48j, 48 apart on each push in a state whose StateTypeSet makes the type A before the Width, and the
+   width kept on the tick a ChangeState to state 0 follows the Width (538); not seen: a Width after a change to S, and
+   a Width in a state a ChangeState entered on the same tick, no push falling on either]
 7. Unless held by a pause and unless in hitpause:
    1. the hard-coded transitions: state 5110 to 5120 when lie-down time is over; state 140 to 0, 11 or 51 when its
       animation ends;
