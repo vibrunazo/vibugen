@@ -40,7 +40,10 @@ over the scale (p48c, p48e, p48f and p48g failed on those). This is the script c
 check fails on a trace: front-mirror (FrontEdgeDist not mirrored by facing), body-edge (the body distances ignore
 the edge width), offset (no offset in A or L), screen-ls (ScreenPos x without the local scale), screen-y (ScreenPos y
 from the y of tick t, not t - 1), no-trunc (the edge distances not truncated), screen-div (ScreenPos not divided by
-ls).
+ls), a-one (the offset in A 1 / ls, L's size), l-half (the offset in L 0.5 / ls, A's size). The last two were added
+with p48i, before its run. On the stored slices of p48a to h, a-one fails p48f (8 values), p48g (59) and p48h (8),
+where a player in state type A is a fractional distance from an edge; l-half fails none, because a player lies down (L) only at
+whole-number positions at localcoord 320, where the truncation hides the offset's size.
 
 Prints, per trigger, the ticks compared and the distinct values seen; then every mismatch (trigger, tick, player,
 trace value, recomputed value), at most 20 of each trigger. Exits 1 on any mismatch, or if nothing was compared.
@@ -58,7 +61,7 @@ GROUND = f(200)
 NAMES = {10: "FrontEdgeDist", 11: "BackEdgeDist", 12: "FrontEdgeBodyDist", 13: "BackEdgeBodyDist", 14: "ScreenPos x",
          15: "ScreenPos y", 16: "GameWidth"}
 EDGE = {1200: (f(30), f(10)), 1600: (f(25), f(0))}
-PLANTS = ("front-mirror", "body-edge", "offset", "screen-ls", "screen-y", "no-trunc", "screen-div")
+PLANTS = ("front-mirror", "body-edge", "offset", "screen-ls", "screen-y", "no-trunc", "screen-div", "a-one", "l-half")
 
 
 def parse_map(text):
@@ -119,9 +122,9 @@ def expected(lc, prev, prev2, facing, plant):
     off = f(0)
     if plant != "offset":
         if stype == "A":
-            off = f(f(0.5) / ls)
+            off = f(f(1 if plant == "a-one" else 0.5) / ls)
         elif stype == "L":
-            off = f(f(1) / ls)
+            off = f(f(0.5 if plant == "l-half" else 1) / ls)
     sx = f(f(x * (f(1) if plant == "screen-ls" else ls)) - spx)
     sy = f(f(y * ls) - spy)
     if plant != "screen-div":

@@ -145,6 +145,14 @@ triggerall = statetype = S && ctrl
 trigger1 = command = "w"
 value = 1700
 
+; Added for probe 48j, before its run: d with down held goes to 1810. It comes before d's own entry, and no earlier
+; run holds down with d.
+[State -1, a state type change, then width]
+type = ChangeState
+triggerall = statetype = S && ctrl
+trigger1 = command = "d" && command = "holddown"
+value = 1810
+
 [State -1, width and a state type change]
 type = ChangeState
 triggerall = statetype = S && ctrl

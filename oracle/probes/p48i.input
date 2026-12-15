@@ -1,0 +1,11 @@
+# Probe 48 (p48-edge.md): P1 at localcoord 640: both walk back to the edges, Width's edge part there (y), then P1 jumps (b) and lies down (c), and P2 jumps.
+seed 12345
+pmtime 0
+frames 780
+400-499 p1 L
+400-499 p2 R
+520 p1 y
+520 p2 y
+600 p1 b
+660 p1 c
+710 p2 b

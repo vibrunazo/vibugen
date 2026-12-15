@@ -95,6 +95,10 @@ Its states:
     type A after the Width has run (physics N: it stays on the ground); on its tick 119 the Width runs, then the
     ChangeState to state 0 makes it S.
   - **m → 1710:** 1700's jump with action 1710, whose Clsn2 box reaches from 60 above the axis to 70 below it.
+  - **d with down held → 1810** (added for p48j): on every tick for 120 ticks a StateTypeSet makes the state type A on
+    even times and S on odd ones (physics N), then `Width player = 20, 10` runs. On its time 119 the Width runs in S,
+    then a ChangeState enters 1811 (state type A), whose own `Width player = 20, 10` runs in the same tick; 1811 lasts
+    20 ticks, and its last tick's Width runs before the ChangeState to state 0.
   - **a held:** asserts noautoturn, so a player that turned to face its edge stays turned.
 
 vgedge640 is the same files at localcoord 640: every size, box, speed and Width value is in its units, half the world's.
@@ -113,11 +117,13 @@ Five runs, each stock, ours (`VG_STCOMMON=common/vibugen-common.cns`) and the he
 | p48f | `p48f.input` | vgedge | vgedge |
 | p48g | `p48g.input` | vgedge | vgedge |
 | p48h | `p48h.input` | vgedge | vgedge |
+| p48i | `p48i.input` | vgedge640 | vgedge |
+| p48j | `p48j.input` | vgedge | vgedge |
 
 ```bash
 V=VG_CHARS=tests/synthetic-fixtures/vgedge
 env $V bash oracle/run.sh <release> <run> oracle/probes/p48a.input <out> -p1 vgedge/vgedge.def -p2 vgedge/vgedge.def
-(ours and headless as in probe 44; p48d with -p2 vgedge/vgedge640.def, p48e with -p1 vgedge/vgedge640.def)
+(ours and headless as in probe 44; p48d with -p2 vgedge/vgedge640.def, p48e and p48i with -p1 vgedge/vgedge640.def)
 ```
 
 ## Expected, written before the run
@@ -232,6 +238,48 @@ that settles the formulas above. The items below are the points read by hand.
 12. **All runs:** stock, ours and the headless build write the same T, E, P and V lines, and the headless build equals
     stock on them.
 
+### Added after the review of stop C, before their runs
+
+p48i and p48j, and the states 1810 and 1811 with their entry in state -1, were added after p48a to h had run (Results
+below). Their entry fires only on d with down held, which no earlier input presses, so p48a to h are run again on the
+new fixture and must equal their stored slices on every T, E, P and V line. Item 12 covers p48i and p48j. Item 0 is
+run on both with `--lc 640,320` for p48i, and its two new plants, `a-one` and `l-half`, with them.
+
+13. **p48i, the offsets' sizes.** Item 6 read "minus 0.5" in A and "minus 1" in L at localcoord 320, and its run
+    cannot tell an offset of 0.5 from 1 there: at a whole-number distance both truncate to one less. For a
+    localcoord 640 player the offsets are 0.5 / ls = 1 and 1 / ls = 2 in its own units, whole numbers, which
+    truncation cannot hide: int(D - 1) and int(D - 2) differ for any distance D above 2. So P1 is vgedge640.
+    - Both walk back from 400 to 499. P2 reaches its edge about 434 (2.2 a tick from 70), P1 about 469 (1.1 world a
+      tick from -70).
+    - **On 520** both enter 1200 (`edge = 30, 10`, in P1's own units: 15 and 5 world), to 579. The bound moves P1 in
+      by 5 world and P2 by 10; from 521 P1's BackEdgeDist is 10 and its BackEdgeBodyDist 0, in its own units.
+    - **From 581** P1's body distances equal its distances (edge width 0): BackEdgeBodyDist 10.
+    - **P1's jump from 600**, state type A at state -2's time from 601 to its landing: BackEdgeBodyDist 9, and
+      FrontEdgeBodyDist one less than FrontEdgeDist.
+    - **P1 in state 1500 from 660**, state type L at state -2's time from 661 through 689: BackEdgeBodyDist 8, and
+      FrontEdgeBodyDist two less than FrontEdgeDist.
+    - The hand values hold while the camera stays at 0 after 520; item 0 holds whatever it does.
+    - **Failing direction, on this run's trace:** `--plant offset` fails on every A and L tick of P1, `--plant a-one`
+      on P1's A ticks (8 for 9), and `--plant l-half` on P1's L ticks (9 for 8), each on both body distances. P2, at
+      320, is at whole-number distances in its jump, where `a-one` gives the same values.
+14. **p48j, Width's player part after a state type change in the same tick.** P1 enters 1810 on 400 (its time is the
+    tick minus 400); P2 walks into it from 410, as in p48g. In IKEMEN GO `setWidth` (char.go 7786-7794) takes the
+    base box of the state type it finds when the Width runs, so here the type just set: 12 + 20 = 32 in front on even
+    times (A), 16 + 20 = 36 on odd ones (S). P2's front is 16.
+    - **From the first contact** (about 450), after its first push, a push falls on odd times only, and leaves the pair 52 apart (36 + 16).
+      On the even time after it, P2's walk of 2.4 brings them to 49.6, more than the 48 that A's width needs, so no
+      push falls; on the next odd time they are 47.2 apart and are pushed back to 52. A Width that took the base box
+      of the type the tick started with would give 48 on odd times instead.
+    - **On 519** (time 119) the Width runs in S (36), then the ChangeState enters 1811, type A, whose Width runs in the
+      same tick (32): the last one stands, and the push leaves the pair 48 apart. A ChangeState whose new state did not
+      run its controllers on the same tick would leave 36 and 52.
+    - **On 520 to 538** (1811) each tick's push leaves them 48 apart. **On 539** the Width runs (32), then the
+      ChangeState to 0 makes the type S; the flag keeps 32 for that push: 48 (p48g's tick 519, which no push showed).
+      **From 540** the width is the standing 16 and the pair closes to 32 apart, as in p44b.
+    - The body distances lose 0.5 (truncated) on ticks whose state -2 reads type A: the ticks after an even time of
+      1810, and 521 to 540.
+    - Together with p48g (a Width before a StateTypeSet and before a ChangeState), this covers both orders.
+
 Where a run differs from an item, the page says so and why before anything is built on it. The ticks given "about" are
 read from the walk speeds and are not claims. Items 0 and 12, and every value given here, are.
 
@@ -282,7 +330,10 @@ not divided by the local scale, 1,598 in p48d.
 5. **Held.** On 460 the bound moves P1 to -135 and P2 to 135; from 461 BackEdgeDist 10, BackEdgeBodyDist 0,
    FrontEdgeDist 280, FrontEdgeBodyDist 250.
 6. **Held.** In P1's jump (state type A) each body distance is its distance minus 0.5, truncated: 279 and 9 for 280 and
-   10. In state 1500 (L), on 601 to 629, minus 1: 279 and 9. ScreenPos y follows the jump (194.46 on 541, 164.96 on
+   10. In state 1500 (L), on 601 to 629: 279 and 9. (Corrected after the review of stop C: this was written "minus 1,
+   held", but at these whole-number distances an offset of 0.5 gives the same 279 and 9, so the run shows that L has
+   an offset and not its size; `--plant l-half` passes p48a to h. In A, `--plant a-one` fails p48f, g and h, where a
+   player in A is a fractional distance from an edge, so A's size is seen. Item 13, p48i, is the row for both.) ScreenPos y follows the jump (194.46 on 541, 164.96 on
    555), and the camera's y is a fifth of the height (-8.64 for -43.2). P2's jump from 650 the same.
 7. **Held.** The first push on tick 452, at a gap of 36.8 on a first-frame tick, leaves the pair 52 apart; then a
    push every 6 to 8 ticks, each leaving 52 (P1 -77.6, -84.8, -94.4 ...). After 520 P2 stands 52 from P1; the width's

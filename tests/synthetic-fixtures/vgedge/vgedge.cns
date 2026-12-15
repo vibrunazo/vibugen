@@ -3,7 +3,7 @@
 ; tick; 1100 turns; 1200 sets Width's edge part, 1300 its player part, 1600 its value with one value, each for a
 ; while; 1400 jumps; 1500 lies on the ground (state type L); 1700 jumps high enough to clear a standing player;
 ; 1800 writes Width's player part in a state whose state type changes; 1710 is 1700 with a Clsn2 box that reaches
-; below the feet.
+; below the feet; 1810 and 1811 write it after a state type change in the same tick.
 [Data]
 life = 1000
 power = 3000
@@ -269,3 +269,53 @@ physics = A
 anim = 1710
 velset = 0, -10
 ctrl = 0
+
+; Added for probe 48j, before its run. A state type changed before Width's player part in the same tick: on every
+; tick for 120 ticks a StateTypeSet makes the state type A on even times and S on odd ones (physics N: it stays on the
+; ground), and then the Width runs, so its base box is the one of the type just set. On time 119 the Width runs in S,
+; then the ChangeState to 1811 makes the state type A, and 1811's own Width runs in the same tick.
+[Statedef 1810]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 1810, into the air's state type]
+type = StateTypeSet
+trigger1 = time % 2 = 0
+statetype = A
+
+[State 1810, into the ground's state type]
+type = StateTypeSet
+trigger1 = time % 2 = 1
+statetype = S
+
+[State 1810, player]
+type = Width
+trigger1 = 1
+player = 20, 10
+
+[State 1810, to 1811]
+type = ChangeState
+trigger1 = time >= 119
+value = 1811
+
+; Width's player part in state type A for 20 ticks, from the tick a ChangeState enters it, then standing with control.
+[Statedef 1811]
+type = A
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 1811, player]
+type = Width
+trigger1 = 1
+player = 20, 10
+
+[State 1811, to standing]
+type = ChangeState
+trigger1 = time >= 19
+value = 0
+ctrl = 1
