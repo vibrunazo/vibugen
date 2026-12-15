@@ -37,6 +37,16 @@ func vgHitEvent(c, getter *Char, proj *Projectile, result int32) {
 	vgEvents = append(vgEvents, fmt.Sprintf("hit %d %d %s %d result %d", c.id, getter.id, what, pid, result))
 }
 
+// vgAsked is the palette the command line asked for player n, as main.lua reads it (-pn.color, else -pn.pal), or 0.
+func vgAsked(n int) string {
+	for _, k := range []string{".color", ".pal"} {
+		if v, ok := sys.cmdFlags[fmt.Sprintf("-p%d%s", n, k)]; ok && v != "" {
+			return v
+		}
+	}
+	return "0"
+}
+
 func vgF(v float32) string { return strconv.FormatFloat(float64(v), 'g', 9, 32) }
 
 func vgMapI(m map[int32]int32) string {
@@ -153,6 +163,14 @@ func vgPal(name string, p *PalFX) string {
 //	G <generator state>
 //	K scale <s> ywb <y target> zidt <zoom-in delay left> snap <0|1> prev <leftest> <rightest> <highest> <lowest>
 //	  the camera's fields a seed needs that the T line does not show (oracle/probes/p45-camera.md)
+//	O intro <n> time <left> finish <type> winteam <side> wintype <p1> <p2> winpose <n> winwait <n> wins <p1> <p2>
+//	  draws <n> effloss <p1> <p2> fade <0|1> pal <p1> <p2> | maxtime <n> matchwins <p1> <p2> maxdraws <p1> <p2>
+//	  asked <p1> <p2>
+//	  the round's state the T line does not show (oracle/probes/p51-timeover.md): the countdown, the round's timer,
+//	  the finish, the winning side, each side's win type, the win-pose and forced-win timers, the wins, the draws,
+//	  each side's effective loss, whether the round's fade-out runs, and the palette each of the first two players
+//	  has; after the bar, the settings the run gave: the round's time, the wins and draws a side may reach, and the
+//	  palette each player was asked for (-p1.color or -p1.pal, 0 for none)
 //	W <id> x <world x> y <world y> vars {...} fvars {...} sysvars {...} sysfvars {...}   per player and helper
 //	L <id> <own palette effect>                                                          per player and helper
 //	J <playerno> <id> <owner id> status <s> hitpause <n> x <x> y <y>                      per projectile in the list
@@ -166,6 +184,16 @@ func vgObserveLua(l *lua.LState) int {
 	fmt.Fprintf(&sb, "K scale %s ywb %s zidt %s snap %d prev %s %s %s %s\n", vgF(cm.Scale), vgF(cm.ywithoutbound),
 		vgF(cm.zoomindelaytime), Btoi(cm.snapToTarget), vgF(cm.prevLeftest), vgF(cm.prevRightest), vgF(cm.prevHighest),
 		vgF(cm.prevLowest))
+	fade := 0
+	if sys.fightScreen.round != nil && sys.fightScreen.round.fadeOut.isActive() {
+		fade = 1
+	}
+	fmt.Fprintf(&sb, "O intro %d time %d finish %d winteam %d wintype %d %d winpose %d winwait %d wins %d %d draws %d "+
+		"effloss %d %d fade %d pal %d %d | maxtime %d matchwins %d %d maxdraws %d %d asked %s %s\n",
+		sys.intro, sys.curRoundTime, sys.finishType, sys.winTeam, sys.winType[0], sys.winType[1], sys.winposetime,
+		sys.winwaittime, sys.wins[0], sys.wins[1], sys.draws, Btoi(sys.effectiveLoss[0]), Btoi(sys.effectiveLoss[1]),
+		fade, sys.cgi[0].palno, sys.cgi[1].palno, sys.maxRoundTime, sys.matchWins[0], sys.matchWins[1], sys.maxDraws[0],
+		sys.maxDraws[1], vgAsked(1), vgAsked(2))
 	for _, c := range sys.charList.creationOrder {
 		if c == nil || c.csf(CSF_destroy) {
 			continue

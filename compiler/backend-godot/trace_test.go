@@ -631,6 +631,8 @@ func TestOpsTracePlants(t *testing.T) {
 // TestOpsStoredTrace: the stored slice is what the oracle gives now. VG_P12_TRACE names a fresh headless trace of
 // probe 12 (the command is in oracle/probes/p12-operators.md); its ticks 139 to 169, header included, must equal the
 // stored slice byte for byte, so a changed pin, fixture or engine shows here before the comparison trusts the slice.
+// The headless observer's O lines (the round's state, added for probe 51) are dropped from the fresh run first, and
+// only they: the stored slice predates them, and a slice older than probe 51 is never stored again with them.
 func TestOpsStoredTrace(t *testing.T) {
 	fresh := os.Getenv("VG_P12_TRACE")
 	if fresh == "" {
@@ -645,6 +647,9 @@ func TestOpsStoredTrace(t *testing.T) {
 	for _, l := range strings.SplitAfter(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		if strings.HasPrefix(l, "#") {
 			slice.WriteString(l)
+			continue
+		}
+		if strings.HasPrefix(l, "O ") {
 			continue
 		}
 		if f := strings.Fields(l); len(f) > 1 && f[0] == "T" {

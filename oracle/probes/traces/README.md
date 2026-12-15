@@ -83,3 +83,10 @@ snap and previous trackers; spikes/s2/driver/s2_observe.go): the headless binary
 in two work folders. Each headless pin changed with it; every other line of the slices the full run makes again is the
 same, and the headless runs' `T`, `E`, `P` and `V` lines still equal stock's.
 
+Rerun on 2026-12-15, when the headless observer gained its `O` line (the round's state: oracle/probes/p51-timeover.md):
+the headless binary is `a3ad19dfc11bc867`. The three slices the full run makes again, `p15-tev.trace`,
+`p30-tev.trace` and `p12-ticks139-169.trace`, changed only in their pin line (`tev-slice.py` keeps no `O` line, and
+`TestOpsStoredTrace` drops the `O` lines of its fresh run), and the headless runs' `T`, `E`, `P` and `V` lines still
+equal stock's. No other slice was rerun: an older slice has no `O` line, and the runtime's tests are to compare `O`
+only where a slice holds it.
+
