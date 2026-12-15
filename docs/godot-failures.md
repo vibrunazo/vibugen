@@ -33,3 +33,14 @@ or given more time.
 
 Open: the display was also asleep for most of 2026-12-13's daytime, when this test passed in full runs, and why it
 passed then is not known.
+
+## 4. A swap run's baseline with empty logs (Milestone 1b step 7, 2026-12-15): unexplained
+
+The swap check over the six VarRangeSet swaps (`swaps.py <work> --only "s7a: VarRangeSet" --jobs 4`), after probe 50's
+second part, stopped before any swap: the unaltered code failed the trace check in worker 0. All four workers'
+baseline logs of the trace check (`baseline-w<n>-trace.log`) were empty, 0 bytes, and so was worker 0's of the probe
+check, so the tests wrote nothing at all: no Go output, no Godot line, no failure message. The other checks' baselines
+(worker 2's four-way and probe) passed. Nothing was changed before the rerun, which ran directly after the same
+script's sweep (also under the kit, with the same trace tests, all passing) and passed: 6 swaps, 6 caught. `kit.py
+leftovers` found no process after either run. Unexplained: an empty log means the test binary's output was lost or
+never written, not that a test failed.
