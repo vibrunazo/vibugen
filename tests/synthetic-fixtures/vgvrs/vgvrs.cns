@@ -1,0 +1,160 @@
+; vgvrs, written for vibugen (Milestone 1b step 7, probe 50: oracle/probes/p50-varrangeset.md): vgintro's constants,
+; and a state -2 that runs VarRangeSet in each of its branches on given game times, then reads RoundNo, RoundsExisted
+; and AuthorName into variables; every variable shows on the headless W line.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+stand.friction.threshold = 3
+crouch.friction.threshold = .5
+
+; Each step on its game time (the T line's fifth field; GameTime is 1 on tick 0), what it leaves written beside it
+; (varRangeSetSub, char.go 8201-8245; varRangeSet.Run, bytecode.go 11233-11258). The variables start empty: vibugen's
+; 5900 clears them in round 1.
+[Statedef -2]
+
+; 1: var(0) to var(9) set to 5
+[State -2, 1]
+type = VarRangeSet
+trigger1 = gametime = 20
+first = 0
+last = 9
+value = 5
+
+; 2: var(3) to var(5) taken out (value 0 deletes them): var(0..2) and var(6..9) are 5
+[State -2, 2]
+type = VarRangeSet
+trigger1 = gametime = 30
+first = 3
+last = 5
+value = 0
+
+; 3: fvar(2) to fvar(4) set to 1.5
+[State -2, 3]
+type = VarRangeSet
+trigger1 = gametime = 40
+first = 2
+last = 4
+fvalue = 1.5
+
+; 4: fvalue 0 with the defaults, first 0 and last 59: every fvar taken out
+[State -2, 4]
+type = VarRangeSet
+trigger1 = gametime = 50
+fvalue = 0
+
+; 5: first left at 0: var(0) to var(2) set to 7
+[State -2, 5]
+type = VarRangeSet
+trigger1 = gametime = 60
+last = 2
+value = 7
+
+; 6: first after last: nothing
+[State -2, 6]
+type = VarRangeSet
+trigger1 = gametime = 70
+first = 8
+last = 3
+value = 1
+
+; 7: first below 0: nothing
+[State -2, 7]
+type = VarRangeSet
+trigger1 = gametime = 80
+first = -1
+last = 3
+value = 9
+
+; 8: value 0 from 0 to the last int32: the whole map cleared
+[State -2, 8]
+type = VarRangeSet
+trigger1 = gametime = 90
+first = 0
+last = 2147483647
+value = 0
+
+; 9: value 3 from 10 to the last int32: MaxLoop (2500) indexes set, var(10) to var(2509)
+[State -2, 9]
+type = VarRangeSet
+trigger1 = gametime = 100
+first = 10
+last = 2147483647
+value = 3
+
+; 10: var(3000) and var(3001) set to 4, past step 9's last index
+[State -2, 10]
+type = VarRangeSet
+trigger1 = gametime = 110
+first = 3000
+last = 3001
+value = 4
+
+; 11: the round's triggers and the author, lowercased on both sides ("ViBuGen" in the .def): var(3100) RoundNo 1,
+; var(3101) RoundsExisted 0, var(3102) AuthorName = "VIBUGEN" 1, var(3103) AuthorName = "vibugen2" 0
+[State -2, 11a]
+type = VarSet
+trigger1 = gametime = 120
+var(3100) = roundno
+
+[State -2, 11b]
+type = VarSet
+trigger1 = gametime = 120
+var(3101) = roundsexisted
+
+[State -2, 11c]
+type = VarSet
+trigger1 = gametime = 120
+var(3102) = authorname = "VIBUGEN"
+
+[State -2, 11d]
+type = VarSet
+trigger1 = gametime = 120
+var(3103) = authorname = "vibugen2"

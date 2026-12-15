@@ -1,0 +1,57 @@
+# Probe 50: VarRangeSet, and the round's triggers
+
+Milestone 1b step 7, stop A. Starting a round runs state 5900, whose VarRangeSet clears a player's variables in round 1
+(vibugen's common 5900, and most characters' own). Run on empty variables, that clear shows nothing. So this probe
+runs VarRangeSet in each of its branches, and reads the triggers 5900 and the intros read, RoundNo, RoundsExisted
+and AuthorName, into variables the headless W line shows.
+
+## What IKEMEN GO does, read
+
+`varRangeSet.Run` (bytecode.go 11233-11258) starts with first 0 and last 59 ("legacy default"), and reads its
+parameters in compiled order: first, last, then value, or fvalue when there is no value (compiler_functions.go
+4066-4093). Each value or fvalue calls `varRangeSetSub` (char.go 8201-8245) on the int or the float map:
+- nothing when first is below 0 or above last;
+- for 0 with first 0 and last the last int32, the whole map is replaced by an empty one;
+- for 0 otherwise, the map's keys in the range are deleted, in index order, at most MaxLoop (2500);
+- for any other value, each index from first to last is set, at most MaxLoop of them.
+RoundNo is `sys.roundNo` (bytecode.go 3027-3028), RoundsExisted `Char.roundsExisted` (3029-3030; char.go 6095-6106),
+the side's finished rounds. AuthorName compares the .def's author, lowercased at load (char.go 3853), with the text,
+lowercased when compiled (compiler.go 1365-1372, 1834).
+
+## The fixture
+
+`tests/synthetic-fixtures/vgvrs`: vgintro's constants, actions and commands (no intro of its own: vibugen's common
+191), author "ViBuGen", and a state -2 that runs one step on each of the game times 20, 30, ..., 120. GameTime is the
+match time, which the world counts at the end of a tick (the T line's fifth field is 1 on tick 0), so the step of game
+time g runs on tick g and shows on that tick's W line.
+
+## Set-up and runs
+
+Stock, ours (`VG_STCOMMON=common/vibugen-common.cns`) and the headless build, `VG_CHARS=tests/synthetic-fixtures/vgvrs`,
+vgvrs on both sides, no keys:
+
+```bash
+env VG_CHARS=tests/synthetic-fixtures/vgvrs bash oracle/run.sh <release> <run> oracle/probes/p50.input <out> \
+  -p1 vgvrs/vgvrs.def -p2 vgvrs/vgvrs.def
+```
+
+## Expected, written before the run
+
+Each player's W line, the same for both players (each runs its own state -2). Variables not named are absent from the
+maps. Stock runs the release's common 5900, ours vibugen's: both clear the variables in round 1, before tick 20.
+
+1. Ticks 0 to 19: no variable.
+2. Tick 20: var(0) to var(9) are 5.
+3. Tick 30: var(0), var(1), var(2) and var(6) to var(9) are 5; var(3), var(4), var(5) are absent, not 0.
+4. Tick 40: fvar(2), fvar(3), fvar(4) are 1.5; the ints as on tick 30.
+5. Tick 50: no fvar; the ints as on tick 30.
+6. Tick 60: var(0), var(1), var(2) are 7; var(6) to var(9) are 5.
+7. Ticks 70 and 80: as on tick 60 (an empty range, then first below 0).
+8. Tick 90: no variable.
+9. Tick 100: var(10) to var(2509) are 3, 2,500 of them; var(2510) absent.
+10. Tick 110: var(3000) and var(3001) are 4 as well.
+11. Tick 120: var(3100) 1, var(3101) 0, var(3102) 1, var(3103) 0, beside tick 110's.
+12. Stock, ours and the headless build write the same T, E, P and V lines.
+
+The trace's varhash covers var(0..59) and fvar(0..39) only (the trace header), so items 9 to 11 show only on the W
+lines. Where a run differs from an item, the page says so and why before anything is built on it.

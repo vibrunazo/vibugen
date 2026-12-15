@@ -1,0 +1,16 @@
+; A synthetic fixture character for the oracle (Milestone 1b step 7, probe 50: oracle/probes/p50-varrangeset.md),
+; written for vibugen: VarRangeSet in each of its branches, and RoundNo, RoundsExisted and AuthorName read into
+; variables. Its author's mixed case is on purpose: AuthorName compares both sides lowercased. No sprites (-1,-1), no
+; collision boxes.
+[Info]
+name = "vgvrs"
+displayname = "vgvrs"
+mugenversion = 1.0
+author = "ViBuGen"
+
+[Files]
+cmd = vgvrs.cmd
+cns = vgvrs.cns
+st = vgvrs.cns
+stcommon = common1.cns
+anim = vgvrs.air
