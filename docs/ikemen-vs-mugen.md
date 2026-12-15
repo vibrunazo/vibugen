@@ -128,3 +128,54 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   `persistent = 0`; both add on every tick, on stock and on the headless build.
 - **Where it shows:** a character that counts on `persistent` in state -1, -2 or -3 (an effect meant to fire once, or
   every few ticks) fires every tick in IKEMEN GO, and so in vibugen.
+
+## The edge distances are whole numbers
+
+- **Elecbyte** (`docs/trigger.html`, FrontEdgeDist, BackEdgeDist, FrontEdgeBodyDist, BackEdgeBodyDist): each returns
+  a float.
+- **IKEMEN GO:** their bytecode cases (bytecode.go 2180-2183, 2220-2223) push `int32(dist * (c.localscl /
+  oc.localscl))`, an integer truncated toward zero. Run: probe 48 (`oracle/probes/p48-edge.md`), where p48a reads 217
+  on the walk's first tick, at a distance of 217.2. The truncation of a negative distance is seen by the four-way
+  check and the generated cases, not by a trace.
+- **Where it shows:** `FrontEdgeDist < 30` holds at 29.9 by either reading, but `FrontEdgeDist = 0` holds for any
+  distance between -1 and 1 exclusive, and an expression that scales a distance (`FrontEdgeDist * 0.5`) loses the
+  fraction first.
+
+## The body distances shrink in state types A and L
+
+- **Elecbyte** (`docs/trigger.html`, FrontEdgeBodyDist, BackEdgeBodyDist): the distance from the end of the width bar
+  to the screen's edge, with no mention of the state type.
+- **IKEMEN GO:** `frontEdgeBodyDist` and `backEdgeBodyDist` (char.go 5299-5310, 5438-5449) subtract a further 0.5 in
+  state type A and 1 in state type L, both divided by the local scale, for a character with no `ikemenversion`. Its
+  comment calls this MUGEN's own undocumented behaviour; MUGEN is not run here. Read, and checked against the source
+  by the generated cases. The trace runs of probe 48 (p48c in A, p48e in L) agree with it, but at their whole-number
+  positions the truncation above hides the offset's size: 0.5 and 1 give the same values there.
+- **Where it shows:** a jumping or lying character's body distances can read one less than at the same position
+  standing, after the truncation.
+
+## GameWidth ignores the camera's zoom for a MUGEN 1.0 character
+
+- **Elecbyte** (`docs/trigger.html`, GameWidth): GameWidth scales inversely with the camera's zoom factor; ScreenWidth
+  is the trigger that does not.
+- **IKEMEN GO:** the case (bytecode.go 2234-2241) gives a character of `mugenversion` 1.0 its screen width, unscaled,
+  when the constant `default.legacygamedistancespec` is 1, and the release's `data/common.const` sets it to 1. Other
+  versions get the screen width divided by the camera's scale, as Elecbyte writes. Run: probe 48, where the camera's
+  scale is 0.99999988 on p48c's tick 521 and GameWidth still reads exactly 320. A version other than 1.0 is checked
+  by the generated cases only.
+- **Where it shows:** a 1.0 character on a stage that zooms reads the unzoomed width. MUGEN 1.0 had no zoom, so this
+  keeps such characters as they were written.
+
+## Width's player part adds to the character's own width
+
+- **Elecbyte** (`docs/sctrls.html`, Width): `player` "sets the player width in front and behind".
+- **IKEMEN GO:** `setWidth` (char.go 7786-7794) makes the width the constants' box for the current state type
+  (`size.ground.front`, `size.air.front` and the back ones) plus the given values. `edge` replaces the edge width
+  (`setWidthEdge`, 7815-7819), as Elecbyte writes, and `value` does both. Run: probe 48 (p48c reads the player width through
+  the push), and in review a plant of `setWidth` without the base box failed the traces
+  and the generated cases (2,436 cases).
+- **Where it shows:** `Width player = 0, 0` leaves the width as it was in IKEMEN GO, and by Elecbyte's wording would
+  make it zero.
+
+Also read and found to agree: Width's values default to 0 when one or both are left out; `value` is ignored when
+`edge` or `player` is given, even empty (compiler_functions.go 2580-2614). ScreenPos is measured from the screen's left
+and top, as Elecbyte's details say (its first sentence says "top-right"), in the reading character's units.
