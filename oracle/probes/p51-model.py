@@ -173,15 +173,16 @@ def predict(run, last):
 
 
 def parse(path):
-    """Each tick's O fields, from the trace's T and O lines."""
+    """Each tick of round 1's O fields, from the trace's T and O lines (a run that goes on into round 2 counts its
+    ticks from 0 again: the T line's fourth field is the round)."""
     out, t = {}, None
     for line in open(path, encoding='utf-8'):
         p = line.split()
         if not p:
             continue
         if p[0] == 'T':
-            t = int(p[1])
-        elif p[0] == 'O':
+            t = int(p[1]) if p[4] == '1' else None
+        elif p[0] == 'O' and t is not None:
             i = p.index
             out[t] = dict(intro=int(p[i('intro') + 1]), time=int(p[i('time') + 1]), finish=int(p[i('finish') + 1]),
                           winteam=int(p[i('winteam') + 1]),

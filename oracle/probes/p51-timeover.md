@@ -180,4 +180,33 @@ actionFinish for a player already posed while the round has not ended (the poses
 
 ## Results
 
-To be written after the runs.
+Run on 2026-12-15 after the page, the model, the inputs and the fixture were committed. In each run stock, ours and
+the headless build write the same T, E, P and V lines (a 1,800, b 1,800, c 1,920, d 4,380, e 1,173). Pins, the same
+for every run (a pin hashes the files, not the input or the flags): stock `38f09cf8e590d4ab`, ours `7f8cfd3a848b4ae8`,
+headless `a54e6dbf7f7517c8`.
+
+**Misses.** One, in the page's wording, none in a prediction: MatchNo, PalNo, WinKO and LoseKO are in their variables
+from tick 1, not on every tick: on tick 0 the variables are empty, as vibugen's (and the release's) 5900 clears them
+then, which the fixture's own section already says. The model's comparison first reported 5 ticks of run c as
+differing; the cause was the comparison, not the model: run c's input goes on past its round's end, the round 2 ticks
+count from 0 again, and the parser had taken them for round 1's. It now reads round 1 only (the T line's round field).
+
+**The O line,** `p51-model.py --trace` against each headless trace: every field of every tick, 0 differ in all five
+(a ticks 0 to 575, b 0 to 575, c 0 to 605, d 0 to 1430, e 0 to 360), and again 0 on p49b and p50. Two plants in the
+model fail it: clutch.threshold 9 (run c, 317 ticks), over.forcewintime 899 (run d, every tick).
+
+**The E and W lines,** item by item, as expected for both players:
+- a: P2 2999 from tick 150; P1's power 100 from 200, unchanged at 270; P2 still 2999 at 280; P1 in state 0 through
+  ticks 280 to 282 (up held); control on at 140, off at 304; 180 and 170 at 348. Win, WinTime, WinPerfect 1 for P1
+  and Lose, LoseTime 1 for P2 from tick 259.
+- b: 2996 and 2990 at 150, 2997 at 160; DrawGame 1 for both from 259; both in 170 at 348, anim 170.
+- c: 1 and 299 at 150; P2's Win and WinTime, P1's Lose and LoseTime from 289; control off at 334; P1 170, P2 180 at
+  378.
+- d: P2 2800 at 150; P1 in 1000 without control from 250, 2500 at 262; Win and WinTime with P1 on 259 to 262, with P2
+  from 263 (P1's WinPerfect back to 0); P2's control on until 1159; P1 170, P2 180 at 1203.
+- e: P2 2700 at 150; MatchOver 1 for both from 268; 180 and 170 at 348.
+
+Every run's MatchNo is 1, PalNo 1 for P1 and 2 for P2, WinKO and LoseKO 0, from tick 1.
+
+The slices are stored, every line of round 1 from tick 0 to the tick the runtime stops on (the fade-out's start, or
+run e's skip): `traces/p51a-tev.trace` to `p51e-tev.trace`, 3.9 MB in all.
