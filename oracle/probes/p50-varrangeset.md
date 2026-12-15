@@ -55,3 +55,18 @@ maps. Stock runs the release's common 5900, ours vibugen's: both clear the varia
 
 The trace's varhash covers var(0..59) and fvar(0..39) only (the trace header), so items 9 to 11 show only on the W
 lines. Where a run differs from an item, the page says so and why before anything is built on it.
+
+## Results
+
+Run on 2026-12-15 after the page, the input and the fixture were committed. Stock, ours and the headless build write
+the same T, E, P and V lines (600). Pins: stock `d9a6b5bfc5eab981`, ours `f829e7ca5ced5383`, headless
+`fbbe44be5c14f708`. Every item holds, for both players; the page read nothing wrong.
+
+- Ticks 0 to 19 hold no variable; tick 20 var(0..9) 5; tick 30 var(3..5) absent; tick 40 fvar(2..4) 1.5; tick 50 no
+  fvar; tick 60 var(0..2) 7; ticks 70 and 80 unchanged; tick 90 no variable.
+- Tick 100: 2,500 ints, var(10) to var(2509), each 3; var(2510) absent. Tick 110 adds var(3000) and var(3001), 4.
+- Tick 120: var(3100) 1 (RoundNo), var(3101) 0 (RoundsExisted), var(3102) 1 and var(3103) 0 (AuthorName, the .def's
+  "ViBuGen" against "VIBUGEN" and "vibugen2").
+
+The slice is stored to tick 121, every line: `traces/p50-tev.trace` (the W lines from tick 100 hold 2,500 variables
+each, so the run's later ticks, which change nothing, are not kept).
