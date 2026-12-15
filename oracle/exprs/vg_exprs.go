@@ -195,6 +195,9 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		}
 		gi := &sys.cgi[p.Slot]
 		gi.mugenver, gi.ikemenver = ch.MugenVersion, ch.IkemenVersion
+		// the palette it was chosen with, which PalNo reads: 1, as the pin's quick match gives P1 (selectPalno,
+		// system.go 6268-6275, then the check against the palettes the character has, char.go 4530-4555)
+		gi.palno = 1
 		// its own character's localcoord, which constp reads through the state owner, itself (ss.sb.playerNo)
 		gi.localcoord = [2]int32{p.LocalCoord, p.LocalCoord * 3 / 4}
 		c.ss.sb.playerNo = p.Slot

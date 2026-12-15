@@ -298,3 +298,9 @@ type = VarSet
 trigger1 = 1
 v = 89
 value = var(1) = (var(1) - 1, var(1))
+
+[State 1000, row 90: PalNo, 1 for the palette the player was chosen with]
+type = VarSet
+trigger1 = 1
+v = 90
+value = palno

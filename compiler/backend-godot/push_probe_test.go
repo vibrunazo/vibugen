@@ -234,8 +234,8 @@ func TestIntroSkipHalt(t *testing.T) {
 }
 
 // Probe 50 (oracle/probes/p50-varrangeset.md) on the runtime, from the round's start: vgvrs on both sides, VarRangeSet
-// in each of its branches (MaxLoop's cap included) and RoundNo, RoundsExisted and AuthorName read into variables, all
-// compared on the W lines to tick 121.
+// in each of its branches (MaxLoop's cap, the default last index, a range of one and a partial clear included) and
+// RoundNo, RoundsExisted, AuthorName and PalNo read into variables, all compared on the W lines to tick 161.
 func TestVarRangeSetProbe(t *testing.T) {
 	needGodot(t)
 	dir := filepath.Dir(withCommon(t, "vgvrs", "vgvrs.def"))

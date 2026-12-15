@@ -92,3 +92,16 @@ run with `-p1.color 1 -p2.color 2`, has both palettes: its P2 reads 2. No compar
 15. Tick 150: var(3000) is 9; var(3001) is still 4.
 16. Tick 160: var(3104) is 1, for both players.
 17. Stock, ours and the headless build write the same T, E, P and V lines.
+
+### Results
+
+Run on 2026-12-15 after the second part, the fixture's steps 12 to 15 and this page were committed. Stock, ours and the
+headless build write the same T, E, P and V lines (600). Pins: stock `d27d70fb5e687044`, ours `bfea0845b399af20`,
+headless `859c93fad0806e91`. Items 13 to 17 hold, for both players; the page read nothing wrong.
+
+- Tick 130: the 2,500 ints from var(10) to var(2509) are gone; var(3000) 4, var(3001) 4, var(3100) 1, var(3101) 0,
+  var(3102) 1, var(3103) 0 stay.
+- Tick 140: var(55) to var(59) are 6, var(60) absent. Tick 150: var(3000) 9, var(3001) 4. Tick 160: var(3104) 1 on
+  both players.
+
+The slice is stored again, to tick 161, every line: `traces/p50-tev.trace`. Its lines to tick 121 equal the first run's.
