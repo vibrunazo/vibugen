@@ -1,0 +1,14 @@
+; A synthetic fixture character for the oracle (Milestone 1b step 7, probe 49: oracle/probes/p49-round.md), written
+; for vibugen: vgcommon's constants and actions, no intro of its own: vibugen's common 191 (standing at once, asserting nothing). No sprites (-1,-1), no collision boxes.
+[Info]
+name = "vgintro0"
+displayname = "vgintro0"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgintro.cmd
+cns = vgintro.cns
+st = vgintro.cns
+stcommon = common1.cns
+anim = vgintro.air

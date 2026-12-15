@@ -1,0 +1,4 @@
+# Probe 49 (p49-round.md): no keys; the round's start alone.
+seed 12345
+pmtime 0
+frames 380

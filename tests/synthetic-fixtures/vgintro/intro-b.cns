@@ -1,0 +1,13 @@
+; Intro B (vgintrob.def): state 191 asserts the intro flag on its ticks 0 to 149 and never leaves by itself, so that
+; the round gives it state 0 and control when the countdown ends.
+[Statedef 191]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 191, the intro flag]
+type = AssertSpecial
+trigger1 = time < 150
+flag = intro

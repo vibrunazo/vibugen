@@ -1,0 +1,24 @@
+; Intro A (vgintroa.def, vgintroa640.def): state 191 asserts the intro flag on its ticks 0 to 99, moves 1 forward on
+; each of its ticks 0 to 39 (so that the round's position reset shows), and changes to state 0 on its tick 130, 30
+; ticks after the last assert, so that the last assert is not the tick it leaves.
+[Statedef 191]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 191, the intro flag]
+type = AssertSpecial
+trigger1 = time < 100
+flag = intro
+
+[State 191, forward]
+type = PosAdd
+trigger1 = time < 40
+x = 1
+
+[State 191, standing]
+type = ChangeState
+trigger1 = time >= 130
+value = 0

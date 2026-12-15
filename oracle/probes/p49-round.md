@@ -1,0 +1,87 @@
+# Probe 49: the round's start
+
+Milestone 1b step 7, stop A, before the port. It settles, before anything is built on them:
+- the order in which the round's countdown reads the intro flag, which decides on which tick the fight starts: the
+  flag a character asserted on the tick before (the source's order), or one asserted on the same tick;
+- the countdown's hold at the end of the intros, its stall for the fight call, the position reset when the stall
+  begins, and control (with state 0 for a player still elsewhere) when it ends.
+
+## What IKEMEN GO does, read
+
+`oracle/probes/p49-model.py` gives the source lines; in short:
+- `resetRound` sets `sys.intro` to start.waittime + ctrl.time + 1 = 30 + 50 + 1 = 81 (system.go 2486), with the
+  release's `data/fight.def` [Round] values, which `oracle/config/release.sha256` pins (line 10).
+- `stepRoundState` runs first in each tick's `action()` (system.go 2806), before the global AssertSpecial flags are
+  cleared (2858-2859). So the intro flag it reads is the one the characters asserted on the tick before.
+- Above ctrl.time the countdown steps by one a tick, and is held at ctrl.time + 1 (51) while the flag is set. At 50 it
+  waits for the fight call: with round.time 0, `FightScreenRound.act` lets it step only when the fight call's timer
+  has counted to callfight.time (60), so 60 ticks pass at 50. On the tick it steps from 50, every player fighting is
+  put back at its start (`Char.posReset`, char.go 7450-7465: the stage's start x and y, its facing, velocity 0). At 0,
+  each player gets control, and state 0 if it is in another state (system.go 3297-3314).
+- Round state: 0 above 51, 1 above 0, 2 at 0 (system.go 1822-1837).
+
+## The model on the stored slices (run before this probe)
+
+`p49-model.py` on every slice in `traces/`: 36 slices hold the round's start, and the model gives the stored round
+state on every tick of each, up to the first tick of round state 3: the fight starts on tick 140 in the 30 slices
+whose characters run the release's common 191 or vibugen's (which assert nothing), and on 312 in the six where Bola is
+P1 (p4, p7, p8, p41, p43, p46). With the flag read on the same tick (`--no-persist`) the six give 311, one tick early.
+Left out: p1, whose replay presses a key in the intro (tick 40), so IKEMEN GO skips the intros with its shutter
+(`runIntroSkip`), which the port halts on by name; and four slices cut from tick 139, which hold no tick of the intro.
+
+The six Bola slices do not settle the order on their own. Bola's 191 asserts the flag on every tick it runs, its
+last on the tick it changes to state 0 (the AssertSpecial comes before the ChangeState), and 312 needs both that and the
+one-tick persistence. A flag whose last assert is not the tick the player leaves its state tells the two readings
+apart: so this probe.
+
+## The fixture
+
+`tests/synthetic-fixtures/vgintro`: vgcommon's constants and actions; its state -1 changes no state (no set-up state),
+so that what the round does to a player shows. Each `.def` adds its own state 191, or none:
+- **vgintro0:** no 191 of its own: vibugen's common 191, standing at once (on tick 0), asserting nothing.
+- **vgintroa:** its 191 asserts `intro` on its ticks 0 to 99, moves 1 forward on its ticks 0 to 39, and changes to
+  state 0 on its tick 130, with no control.
+- **vgintroa640:** vgintroa at localcoord 640.
+- **vgintrob:** its 191 asserts `intro` on its ticks 0 to 149 and never leaves by itself.
+
+Every player enters 191 on tick 0 (5900, 190 and 191 on the same tick: `tick-spec.md` section 5), so a state's tick
+and the round's tick are the same.
+
+## Set-up and runs
+
+Each stock, ours (`VG_STCOMMON=common/vibugen-common.cns`) and the headless build, `VG_CHARS=tests/synthetic-fixtures/vgintro`,
+no keys pressed:
+
+| Run | Input | P1 | P2 |
+|---|---|---|---|
+| p49a | `p49a.input` | vgintroa | vgintro0 |
+| p49b | `p49b.input` | vgintroa | vgintrob |
+| p49c | `p49c.input` (p49a's) | vgintroa640 | vgintro0 |
+
+```bash
+env VG_CHARS=tests/synthetic-fixtures/vgintro bash oracle/run.sh <release> <run> oracle/probes/p49a.input <out> \
+  -p1 vgintro/vgintroa.def -p2 vgintro/vgintro0.def
+```
+
+## Expected, written before the run
+
+Positions are world x (the W lines) unless a unit is named; control is the E line's control field.
+
+1. **p49a, the order (the claim this probe is for).** P1 asserts the flag on ticks 0 to 99. Round state 0 to 28,
+   1 from 29 (the countdown at 51), held there through tick 100 (tick 100 reads tick 99's flag); 50 on 101; at 50 from
+   101 to 161 (the fight call's 60 ticks, 102 to 161); 49 on 162; 0 on 211. **Round state 2 from tick 211.** With
+   the flag read on the same tick it would be 210. `p49-model.py` gives 211, and 210 with `--no-persist`.
+2. **p49a, the position reset.** P1 moves from -70 to -30 on ticks 0 to 39 and stays there (state 0 from tick 130).
+   On tick 162 it is at -70 again, its velocity 0, facing right. P2 is at 70 throughout.
+3. **p49a, control.** Both players have control 0 until tick 210 and 1 from tick 211. P2 is in state 0 from tick 0, P1
+   from 130, so the round changes no state.
+4. **p49b, the later intro holds.** P2 asserts on ticks 0 to 149, P1 on 0 to 99: the countdown is held through 150,
+   is 50 on 151, steps from 50 on 212 (the position reset: P1 back to -70) and reaches 0 on 261. **Round state 2 from
+   261** (260 with `--no-persist`). P2, still in 191, is put in state 0 with control on 261; P1 gets control on 261.
+5. **p49c, localcoord 640.** As p49a, ticks unchanged. P1's x in its own units: -140 at the start, -100 after its 40
+   forward moves of 1 (20 world), and -140 on tick 162 (`startx * stage.localscl / c.localscl`, -70 * 1 / 0.5).
+6. **All runs:** stock, ours and headless write the same T, E, P and V lines, and `p49-model.py` gives the stored
+   round state on every tick: `--flag-ticks 0-99` for p49a and p49c, `--flag-ticks 0-149` for p49b; with
+   `--no-persist` it fails each, on one tick.
+
+Where a run differs from an item, the page says so and why before anything is built on it.

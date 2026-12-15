@@ -1,0 +1,15 @@
+; A synthetic fixture character for the oracle (Milestone 1b step 7, probe 49: oracle/probes/p49-round.md), written
+; for vibugen: vgcommon's constants and actions, intro A: the flag on its 191's ticks 0 to 99, 40 ticks forward, standing on tick 130. No sprites (-1,-1), no collision boxes.
+[Info]
+name = "vgintroa"
+displayname = "vgintroa"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgintro.cmd
+cns = vgintro.cns
+st = vgintro.cns
+st1 = intro-a.cns
+stcommon = common1.cns
+anim = vgintro.air
