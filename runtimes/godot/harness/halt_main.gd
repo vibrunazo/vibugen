@@ -26,7 +26,6 @@ func _ready() -> void:
 	var other := _player(data, 1)
 	world.add_player(e)
 	world.add_player(other)
-	world.round_state = 2
 	world.halted.connect(func(_why: String, _at: int) -> void: signals += 1)
 	var n := 0
 	while world.halt_reason == "" and n < 100:

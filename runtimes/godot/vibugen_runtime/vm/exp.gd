@@ -285,7 +285,7 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 			Op.OC_life:
 				push_i(c.life)
 			Op.OC_roundstate:
-				push_i(c.world.round_state)
+				push_i(c.world.round_state())
 			Op.OC_stateno:
 				push_i(c.state_no)
 			Op.OC_time: # bytecode.go 2359-2360
@@ -367,6 +367,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_i(c.world.rand(0, 999))
 			Op.OC_numpartner: # bytecode.go 2293-2296
 				push_i(c.num_partner())
+			Op.OC_palno: # bytecode.go 2303-2304: gi().palno, the player's palette
+				push_i(c.pal_no)
 			Op.OC_numproj:
 				push_i(c.num_proj())
 			Op.OC_ctrl: # bytecode.go 2214-2215
@@ -523,6 +525,10 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			var name: String = oc.state_owner.pool[be.decode_s32(i)]
 			i += 4
 			push_b(p2 != null and p2.char_data.name_low == name)
+		Op.OC_const_authorname: # bytecode.go 2718-2720: its own lowercased author against the text, as P2Name's
+			var author: String = oc.state_owner.pool[be.decode_s32(i)]
+			i += 4
+			push_b(c.char_data.author_low == author)
 		_:
 			Unported.reached("the opcode %d in BytecodeExp.run_const" % opc)
 			push(undefined())
@@ -530,7 +536,7 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 
 
 # BytecodeExp.run_ex (bytecode.go 2973-): the opcode after OC_EX_ names the trigger; the distances to P2, undefined
-# with no P2, and const240p
+# with no P2, RoundNo, RoundsExisted and const240p
 static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 	i += 1
 	var opc := be[i - 1]
@@ -547,6 +553,10 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 				push_f(c.p2_body_dist_x(p, oc))
 			else:
 				push_f(c.p2_body_dist_y(p, oc))
+		Op.OC_ex_roundno: # bytecode.go 3027-3028: sys.roundNo
+			push_i(c.world.round_no)
+		Op.OC_ex_roundsexisted: # bytecode.go 3029-3030: Char.roundsExisted
+			push_i(c.rounds_existed())
 		Op.OC_ex_const240p: # bytecode.go 3035-3036 and Char.constp (char.go 5418-5420): the state owner's localcoord width
 			# over 320 times the value's ToF, in float32
 			var ratio := Support.f32(float(c.state_owner.localcoord.x) / 320.0)

@@ -1091,3 +1091,10 @@ const width_edge := 0
 const width_player := 1
 const width_redirectid := 3
 const width_value := 2
+
+# varRangeSet's parameters.
+const varRangeSet_first := 0
+const varRangeSet_fvalue := 3
+const varRangeSet_last := 1
+const varRangeSet_redirectid := 4
+const varRangeSet_value := 2

@@ -66,7 +66,7 @@ static func action_prepare(e: Entity) -> void:
 			if e.guard_flag and e.in_guard_dist and not e.in_guard_state() and e.state_type != "L" and b.b_buf > 0:
 				Unported.reached("actionPrepare: the guard start (state 120), which needs an attack in guard distance")
 			elif e.state_type == "S" and b.u_buf > 0:
-				if e.world.round_state > 2:
+				if e.world.round_state() > 2:
 					Unported.reached("actionPrepare: the jump key after the round (round flow)")
 				if e.state_no != 40:
 					change_state(e, 40)
@@ -108,7 +108,7 @@ static func action_prepare(e: Entity) -> void:
 			e.screen_bound = true
 			e.move_camera_x = true
 			e.move_camera_y = true
-		if e.player_type and e.world.round_state > 0 and e.world.round_state < 4 and \
+		if e.player_type and e.world.round_state() > 0 and e.world.round_state() < 4 and \
 				(e.alive() or e.num_partner() == 0):
 			e.player_push = true
 		e.push_priority = 0 # char.go 11798-11800
@@ -183,7 +183,7 @@ static func action_run(e: Entity) -> void:
 # A MUGEN character with control, standing or crouching, turns to face P2 first (AssertSpecial's nofacep2 is not
 # ported).
 static func change_state(e: Entity, no: int, anim := -1, ctrl := -1, owner: CharData = null) -> void:
-	if e.minus <= 0 and e.ctrl and e.world.round_state <= 2 and e.state_owner.mugen_character() and \
+	if e.minus <= 0 and e.ctrl and e.world.round_state() <= 2 and e.state_owner.mugen_character() and \
 			(e.state_type == "S" or e.state_type == "C"):
 		e.auto_turn()
 	if anim != -1:

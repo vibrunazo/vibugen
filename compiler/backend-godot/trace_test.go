@@ -151,6 +151,7 @@ type oracleTick struct {
 	e, w map[int][]string
 	v    map[int]map[string]string
 	cam  [2]string
+	rs   string   // the T line's round state
 	k    []string // the headless observer's K line: scale, y target, zoom-in delay, snap, previous tracking
 }
 
@@ -174,6 +175,9 @@ func readOracle(t *testing.T, trace string) map[int]*oracleTick {
 			cur = &oracleTick{e: map[int][]string{}, w: map[int][]string{}, v: map[int]map[string]string{}}
 			if len(f) > 7 {
 				cur.cam = [2]string{f[6], f[7]}
+			}
+			if len(f) > 3 {
+				cur.rs = f[3]
 			}
 			ticks[n] = cur
 		case "E":
@@ -260,6 +264,7 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 	type gotTick struct {
 		e, w, v map[int]map[string]string
 		k       map[string]string
+		rs      string
 	}
 	ticks := map[int]*gotTick{}
 	for _, l := range strings.Split(got, "\n") {
@@ -286,6 +291,8 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 			ticks[n].v[slot] = m
 		case "K":
 			ticks[n].k = m
+		case "R":
+			ticks[n].rs = m["rs"]
 		}
 	}
 	eFields := []struct {
@@ -300,6 +307,11 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 		if g == nil {
 			diff("tick %d: missing from the runtime's trace", n)
 			continue
+		}
+		// the round state: the T line's, against the world's (R)
+		c.compared["R"]++
+		if g.rs != o.rs {
+			diff("tick %d round state: oracle %s, runtime %s", n, o.rs, g.rs)
 		}
 		// the camera: the T line's x and y, and the observer's K line where the trace has it, against the runtime's K
 		for i, name := range []string{"camx", "camy"} {

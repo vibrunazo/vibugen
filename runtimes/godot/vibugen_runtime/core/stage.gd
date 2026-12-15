@@ -14,6 +14,8 @@ var rightbound := 1000.0
 var localscl := 1.0
 var autoturn := true
 var bga_offset := [0.0, 0.0] # the whole stage's offset, moved only by background controllers (refused by the build)
+var player_starts := [[-70, 0, 0, 0], [70, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0],
+		[0, 0, 0, 0], [0, 0, 0, 0]] # sys.stage.p: each player's [startx, starty, startz, facing] (posReset)
 
 # stageCamera (camera.go 5-65), the keys Reset, Init and action read
 var startx := 0
@@ -59,6 +61,8 @@ static func from_data(d: Dictionary) -> RefCounted:
 		var v = d[key]
 		if key == "localcoord":
 			s.localcoord = [int(v[0]), int(v[1])]
+		elif key == "player_starts":
+			s.player_starts = v.map(func(p: Array) -> Array: return p.map(func(n) -> int: return int(n)))
 		elif v is String:
 			s.set(key, Support.f32_from_hex(v))
 		elif v is bool:

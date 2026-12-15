@@ -107,3 +107,18 @@ nothing wrong.
 6. As above: the three arms agree, and the model fails each run with `--no-persist`, on one tick.
 
 The slices are stored whole, every line from tick 0: `traces/p49a-tev.trace`, `p49b-tev.trace`, `p49c-tev.trace`.
+
+## Left out of the runtime's runs from tick 0
+
+- **State 5900's RemapPal** (vibugen's common 5900, `source = 1,1`, `dest = 1,palno`), skipped by name in every run
+  from the round's start (`commonSkip`, `bolaWorldSkip`); a character's own RemapPal stays refused by name. Under the
+  pin it changes no palette:
+  - For two different characters, each player is chosen with palette 1 (main.lua 975-989: palette 1 unless the same
+    character is already on the other side, which takes its next palette). So the remap is 1,1 to 1,1 [read].
+  - In a mirror match (vgvrs on both sides, probe 50) P2 asks for palette 2. A character with no such palette falls
+    back to its first (char.go 4530-4549), and a remap to a palette that does not exist is refused with a warning
+    (`Char.remapPal`, char.go 9377 on) [read].
+  - Census: no character's own files among the 99 hold a RemapPal; the only one the benchmark characters reach is their
+    common 5900's, the same controller in Elecbyte's `common1.cns` and IKEMEN GO's `common1.cns.zss` [read: counted].
+  - It changes only what is drawn, which no trace line shows. It is ported with the palette drawing, against a golden
+    image (the orchestrator's decision, step 7).

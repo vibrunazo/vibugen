@@ -29,6 +29,13 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
 
 1. **Round state** (`stepRoundState`): intro, fight, KO and win timers. It runs before the characters, so a
    character sees the round state change on the tick it changes.
+   Before the round ends it is a countdown, `sys.intro`, from start.waittime + ctrl.time + 1 (81 under the pin's
+   `fight.def`): above ctrl.time it steps by one, held at ctrl.time + 1 while the intro flag is set; at ctrl.time it
+   waits for the fight call, callfight.time ticks after the round call (60 stalled ticks), puts every player back at
+   its start on the tick it steps from ctrl.time, and at 0 gives control, and state 0 to a player elsewhere. The intro
+   flag it reads is the one asserted on the tick before: the global flags are cleared after it, before the characters
+   run (item 3.3) [run: probe 49, the fight on tick 211 where a same-tick reading gives 210; the runtime equal on
+   probe 49's three runs from tick 0].
 2. **The stage** (`stage.action`).
 3. **Only on a tick frame:**
    1. The x and z limits for characters (`xmin`, `xmax`, from the camera and the stage's `screenleft` and

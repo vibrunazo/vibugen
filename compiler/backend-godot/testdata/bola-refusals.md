@@ -5,9 +5,9 @@ lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refus
 A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead
 branches included; the first-reason column is what the build reports, for reading, not held.
 
-- Bola's own states: 77; with no reason in their entry or any of their controllers: 6
-- controllers: 859; with no reason: 571
-- units the build refuses: 325
+- Bola's own states: 77; with no reason in their entry or any of their controllers: 8
+- controllers: 859; with no reason: 582
+- units the build refuses: 314
 
 | Every | First | Reason |
 |---|---|---|
@@ -27,7 +27,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 8 | 8 | the controller AfterImage, not ported yet |
 | 8 | 8 | the controller ChangeAnim2, not ported yet |
 | 7 | 7 | AssertSpecial's flag invisible, not ported yet |
-| 7 | 7 | AssertSpecial's parameter flag_g, not ported yet |
 | 6 | 6 | the controller LifeAdd, not ported yet |
 | 6 | 6 | the trigger GetHitVar fall.damage, not ported yet |
 | 6 | 5 | the trigger GetHitVar hitcount, not ported yet |
@@ -36,7 +35,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 5 | 5 | the controller TargetDrop, not ported yet |
 | 5 | 4 | the redirect root |
 | 5 | 1 | the trigger HitFall, not ported yet |
-| 5 | 3 | the trigger PalNo, not ported yet |
 | 5 | 5 | the trigger ProjContactTime, not ported yet |
 | 5 | 5 | the trigger ProjHitTime, not ported yet |
 | 4 | 4 | the controller MakeDust, not ported yet |
@@ -45,13 +43,13 @@ branches included; the first-reason column is what the build reports, for readin
 | 3 | 2 | the controller AllPalFX, not ported yet |
 | 3 | 3 | the controller BindToParent, not ported yet |
 | 3 | 3 | the redirect playerid |
-| 3 | 3 | the trigger AuthorName, not ported yet |
 | 3 | 3 | the trigger Const size.attack.dist, not ported yet |
 | 3 | 0 | the trigger GetHitVar chainid, not ported yet |
 | 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
 | 3 | 3 | the trigger HitCount, not ported yet |
 | 3 | 3 | the trigger MatchOver, not ported yet |
 | 3 | 3 | the trigger ProjGuardedTime, not ported yet |
+| 2 | 2 | AssertSpecial's global flag roundnotover, not ported yet |
 | 2 | 2 | the controller Offset, not ported yet |
 | 2 | 2 | the controller Pause, not ported yet |
 | 2 | 0 | the controller RemoveExplod, not ported yet |
@@ -73,7 +71,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 1 | 0 | the trigger IsHomeTeam, not ported yet |
 | 1 | 1 | the trigger MatchNo, not ported yet |
 | 1 | 1 | the trigger NumExplod, not ported yet |
-| 1 | 0 | the trigger RoundNo, not ported yet |
 | 1 | 0 | the trigger UniqHitCount, not ported yet |
 | 1 | 1 | the trigger Win, not ported yet |
 
@@ -83,5 +80,6 @@ reason and those split from it may not rise.
 - AssertSpecial's flag invisible, not ported yet: split from the controller AssertSpecial, not ported yet
 - AssertSpecial's flag nojugglecheck, not ported yet: split from the controller AssertSpecial, not ported yet
 - AssertSpecial's flag noshadow, not ported yet: split from the controller AssertSpecial, not ported yet
+- AssertSpecial's global flag roundnotover, not ported yet: split from AssertSpecial's parameter flag_g, not ported yet
 - AssertSpecial's parameter flag_g, not ported yet: split from the controller AssertSpecial, not ported yet
 - PosSet's parameter x, not ported yet: split from the controller PosSet, not ported yet

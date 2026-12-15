@@ -41,7 +41,7 @@ func _initialize() -> void:
 			world.add_player(e)
 	var out := FileAccess.open(args[3], FileAccess.WRITE)
 	for t in order:
-		world.round_state = int(ticks[t]["T"][3])
+		TraceLib.countdown_for(world, int(ticks[t]["T"][3]))
 		var start: Dictionary = ticks[t - 1] if ticks.has(t - 1) else ticks[t]
 		for e in world.players:
 			var f := TraceLib._e_line(start, e.id)

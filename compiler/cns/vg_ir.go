@@ -365,7 +365,7 @@ func vgCtrlName(c *vgCtrl) string {
 }
 
 func vgLiftCharacter(ch *vgCharacter) (*ir.Character, error) {
-	out := &ir.Character{Def: ch.Def, Name: ch.Name, MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion}
+	out := &ir.Character{Def: ch.Def, Name: ch.Name, Author: ch.Author, MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion}
 	for _, s := range ch.States {
 		st := ir.State{No: s.No, File: s.File, Line: s.Line, Header: ir.Text(s.Header), Origin: vgOrigin(s.File),
 			Counters: s.Counters, From: &ir.StateFrom{PlayerNo: s.PlayerNo, NumVars: s.NumVars}}
@@ -819,7 +819,7 @@ func (l *vgLowerer) block(b ir.Block) (vgBlock, error) {
 }
 
 func (l *vgLowerer) character(ch *ir.Character) (*vgCharacter, error) {
-	out := &vgCharacter{Def: ch.Def, Name: ch.Name, MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion}
+	out := &vgCharacter{Def: ch.Def, Name: ch.Name, Author: ch.Author, MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion}
 	letter := func(field, l2 string, s *ir.State) (int32, error) {
 		if s.From != nil {
 			if v, ok := s.From.Unlettered[field]; ok {

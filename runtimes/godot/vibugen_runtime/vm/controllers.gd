@@ -15,6 +15,13 @@ const Op = preload("res://vibugen_runtime/vm/opcodes.gd")
 # AssertSpecialFlag's values of the two flags ported (char.go 49-109, an iota from 1)
 const ASF_NOAUTOTURN := 4
 const ASF_NOWALK := 256
+# GlobalSpecialFlag's values of those ported (char.go 119-139, an iota of bits from 1)
+const GSF_INTRO := 4
+const GSF_NOBARDISPLAY := 8
+const GSF_NOBG := 16
+const GSF_NOFG := 32
+const GSF_NOMUSIC := 256
+const GSF_TIMERFREEZE := 1024
 
 
 # A packed parameter list, as StateControllerBase.run walks it (bytecode.go 4818-4839): id, count, then each value's
@@ -105,6 +112,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _assert_special(ctrl["params"], c)
 		"varRandom":
 			return _var_random(ctrl["params"], c)
+		"varRangeSet":
+			return _var_range_set(ctrl["params"], c)
 		"playSnd":
 			return _play_snd(ctrl["params"], c)
 		"screenBound":
@@ -179,6 +188,26 @@ static func _width(params: Array, c: Entity) -> bool:
 			crun.set_width(v1, v2)
 		if p[0] != Op.width_player:
 			crun.set_width_edge(v1, v2)
+	return false
+
+
+# varRangeSet.Run (bytecode.go 11233-11258): first and last, then value or fvalue, in stored order, each setting the
+# range when it is read
+static func _var_range_set(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.varRangeSet_redirectid, "VarRangeSet")
+	if crun == null:
+		return false
+	crun.vrs_begin()
+	for p in params:
+		match p[0]:
+			Op.varRangeSet_first:
+				crun.vrs_first = Exp.eval_i(p[1][0], c)
+			Op.varRangeSet_last:
+				crun.vrs_last = Exp.eval_i(p[1][0], c)
+			Op.varRangeSet_value:
+				crun.var_range_set(crun.vars, Exp.eval_i(p[1][0], c))
+			Op.varRangeSet_fvalue:
+				crun.var_range_set(crun.fvars, Exp.eval_f(p[1][0], c))
 	return false
 
 
@@ -369,8 +398,8 @@ static func _state_type_set(params: Array, c: Entity) -> bool:
 	return false
 
 
-# assertSpecial.Run (bytecode.go 5035-5078): each flag set on the entity, or cleared when enabled is false. Not ported:
-# the other flags, the global ones (flag_g) and noko.
+# assertSpecial.Run (bytecode.go 5035-5078): each flag set on the entity, or a global one (flag_g) on the world, or
+# cleared when enabled is false. Not ported: the other flags and noko.
 static func _assert_special(params: Array, c: Entity) -> bool:
 	var crun := _redirected(c, params, Op.assertSpecial_redirectid, "AssertSpecial")
 	if crun == null:
@@ -388,6 +417,22 @@ static func _assert_special(params: Array, c: Entity) -> bool:
 						crun.no_auto_turn = enable
 					var other:
 						Unported.reached("AssertSpecial's flag %d" % other)
+			Op.assertSpecial_flag_g:
+				match Exp.eval_i(p[1][0], c):
+					GSF_INTRO:
+						c.world.assert_intro = enable
+					GSF_TIMERFREEZE:
+						c.world.assert_timer_freeze = enable
+					GSF_NOBARDISPLAY:
+						c.world.assert_no_bar_display = enable
+					GSF_NOBG:
+						c.world.assert_no_bg = enable
+					GSF_NOFG:
+						c.world.assert_no_fg = enable
+					GSF_NOMUSIC:
+						c.world.assert_no_music = enable
+					var other:
+						Unported.reached("AssertSpecial's global flag %d" % other)
 			_:
 				Unported.reached("AssertSpecial's parameter %d" % p[0])
 	return false

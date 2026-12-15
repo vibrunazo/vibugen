@@ -42,7 +42,7 @@ class MutationTests(unittest.TestCase):
         self.assertTrue(sweep.excerpt(CAUGHT).startswith('    case_test.go:7: plain form: compared E 10; 3 differ'))
         go = '=== RUN   TestA\n' + ''.join(f'log {k}\n' for k in range(20)) + '    a_test.go:3: want 1, got 2\n' \
              '--- FAIL: TestA (0.01s)\nFAIL\n'
-        self.assertEqual(sweep.excerpt(go).splitlines()[4:6], ['    a_test.go:3: want 1, got 2', '--- FAIL: TestA (0.01s)'])
+        self.assertEqual(sweep.excerpt(go).splitlines()[0:2], ['    a_test.go:3: want 1, got 2', '--- FAIL: TestA (0.01s)'])
         panic = PASS + 'x\npanic: runtime error\n' + 'goroutine 1\n' * 30
         self.assertEqual(sweep.excerpt(panic).splitlines()[0], 'panic: runtime error')
         self.assertEqual(len(sweep.excerpt(panic).splitlines()), 10)
@@ -50,6 +50,15 @@ class MutationTests(unittest.TestCase):
         self.assertEqual(sweep.excerpt('SCRIPT ERROR: ' + 'x' * 500), 'SCRIPT ERROR: ' + 'x' * 186)
         self.assertEqual(sweep.excerpt('a\nb\n'), 'a\nb')
         self.assertIn('no output', sweep.excerpt(''))
+        # a passing test's logged count is not what failed: the failing test's own message is
+        logged = ('=== RUN   TestA\n    a_test.go:9: plain form: 420 differ\n--- PASS: TestA\n=== RUN   TestB\n'
+                  '    b_test.go:4: want 1, got 2\n--- FAIL: TestB\nFAIL\n')
+        self.assertEqual(sweep.excerpt(logged).splitlines()[0], '    b_test.go:4: want 1, got 2')
+        logged = logged.replace('want 1, got 2', 'plain form: 3 differ')
+        self.assertEqual(sweep.excerpt(logged).splitlines()[0], '    b_test.go:4: plain form: 3 differ')
+        # a panic printed by a passing test is not one either
+        self.assertEqual(sweep.excerpt(PASS + 'panic: printed\n' + logged).splitlines()[0],
+                         '    b_test.go:4: plain form: 3 differ')
 
     def test_partition(self):
         for name in ['edge', 'push', 'random']:

@@ -3,6 +3,8 @@
 package godot
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -33,7 +35,7 @@ func TestPushProbe(t *testing.T) {
 		if s == "f" {
 			names = append(names, "vgpush640")
 		}
-		t.Run("p44"+s, func(t *testing.T) { probeScenario(t, "p44"+s, names, chars) })
+		t.Run("p44"+s, func(t *testing.T) { probeScenario(t, "p44"+s, names, chars, seedTick) })
 	}
 }
 
@@ -47,7 +49,7 @@ func TestVarRandomProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	chars := map[string]*pushChar{"vgrand": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
-	probeScenario(t, "p47", []string{"vgrand"}, chars)
+	probeScenario(t, "p47", []string{"vgrand"}, chars, seedTick)
 }
 
 // Probe 48 (oracle/probes/p48-edge.md) on the runtime: vgedge's state -2 writes the edge and screen triggers to
@@ -74,7 +76,7 @@ func TestEdgeProbe(t *testing.T) {
 		case "e", "i":
 			names = []string{"vgedge640", "vgedge"}
 		}
-		t.Run("p48"+s, func(t *testing.T) { probeScenario(t, "p48"+s, names, chars) })
+		t.Run("p48"+s, func(t *testing.T) { probeScenario(t, "p48"+s, names, chars, seedTick) })
 	}
 }
 
@@ -84,8 +86,30 @@ type pushChar struct {
 	skip map[string]string
 }
 
-// probeScenario runs one stored slice (run, as p44a) in the three forms against the characters named, P1 first.
-func probeScenario(t *testing.T, run string, names []string, chars map[string]*pushChar) {
+// Probe 49 (oracle/probes/p49-round.md) on the runtime, from the round's start (seed -1, World.start_match): vgintro's
+// players through the intros, the countdown's hold while the intro flag is asserted, the fight call's wait, the
+// position reset, control and state 0 at the fight, with a later intro (p49b) and a 640 player (p49c). Every tick from
+// 0 is compared, the round state with it.
+func TestRoundStartProbe(t *testing.T) {
+	needGodot(t)
+	dir := filepath.Dir(withCommon(t, "vgintro", "vgintroa.def"))
+	chars := map[string]*pushChar{}
+	for _, name := range []string{"vgintroa", "vgintroa640", "vgintro0", "vgintrob"} {
+		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
+	}
+	for run, names := range map[string][]string{"p49a": {"vgintroa", "vgintro0"}, "p49b": {"vgintroa", "vgintrob"},
+		"p49c": {"vgintroa640", "vgintro0"}} {
+		t.Run(run, func(t *testing.T) { probeScenario(t, run, names, chars, -1) })
+	}
+}
+
+// probeScenario runs one stored slice (run, as p44a) in the three forms against the characters named, P1 first, from
+// the seed tick, or from the round's start for -1.
+func probeScenario(t *testing.T, run string, names []string, chars map[string]*pushChar, seed int) {
 	trace := filepath.Join("..", "..", "oracle", "probes", "traces", run+"-tev.trace")
 	oracle := readOracle(t, trace)
 	last := 0
@@ -116,9 +140,9 @@ func probeScenario(t *testing.T, run string, names []string, chars map[string]*p
 			if form == "interpreter" {
 				opts = append(opts, "vm")
 			}
-			got, log, scriptError := runTrace(t, project(t, files), trace, strings.Join(names, ","), seedTick, last,
+			got, log, scriptError := runTrace(t, project(t, files), trace, strings.Join(names, ","), seed, last,
 				opts...)
-			c := compareTrace(oracle, got, nil, seedTick, last)
+			c := compareTrace(oracle, got, nil, seed, last)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
 			}
@@ -148,4 +172,77 @@ func uniq(names []string) []string {
 		}
 	}
 	return out
+}
+
+// TestIntroSkipHalt: a button held in the intro, while vgintroa asserts the intro flag before the round call, starts
+// IKEMEN GO's shutter, which skips the intros (System.runIntroSkip); it is not ported, so the world halts there by name
+// on that tick. A direction held on the same tick is no button (IB_anybutton), and the run goes on to its end, equal to
+// p49a's slice. The keys are p49a's (none) but for tick 40.
+func TestIntroSkipHalt(t *testing.T) {
+	needGodot(t)
+	dir := filepath.Dir(withCommon(t, "vgintro", "vgintroa.def"))
+	files := map[string][]byte{}
+	for _, name := range []string{"vgintroa", "vgintro0"} {
+		ch, _, err := compileChild(t, filepath.Join(dir, name+".def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := Emit(ch, name, Options{Skip: commonSkip(t, ch)})
+		if err != nil {
+			t.Fatalf("%v: %v", err, out.Refusals)
+		}
+		for p, b := range out.Files {
+			files[p] = b
+		}
+	}
+	trace := filepath.Join("..", "..", "oracle", "probes", "traces", "p49a-tev.trace")
+	oracle := readOracle(t, trace)
+	for _, k := range []struct {
+		name string
+		bits int // player 1's keys on tick 40: IKEMEN GO's input bits, U D L R then the buttons a to m
+		stop string
+	}{{"button a", 1 << 4, "STOP 40 the intro skip (runIntroSkip): a button pressed in the intro"}, {"forward", 1 << 3, ""}} {
+		t.Run(k.name, func(t *testing.T) {
+			var w strings.Builder
+			for tick := 0; tick <= 329; tick++ {
+				p1 := 0
+				if tick == 40 {
+					p1 = k.bits
+				}
+				fmt.Fprintf(&w, "%d %d 0 0 0 0 0 0 0\n", tick, p1)
+			}
+			keys := filepath.Join(t.TempDir(), "probe.keys")
+			if err := os.WriteFile(keys, []byte(w.String()), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			got, log, scriptError := runTrace(t, project(t, files), trace, "vgintroa,vgintro0", -1, 329, "inputs="+keys)
+			if scriptError {
+				t.Fatalf("Godot reported errors:\n%s", log)
+			}
+			c := compareTrace(oracle, got, nil, -1, 329)
+			if k.stop == "" {
+				if c.stop != "" || len(c.diffs) != 0 {
+					t.Errorf("%s; stopped: %q; first: %v", c, c.stop, c.diffs[:min(len(c.diffs), 3)])
+				}
+				return
+			}
+			if !strings.Contains(got, k.stop) {
+				t.Errorf("not %q: stopped %q", k.stop, c.stop)
+			}
+		})
+	}
+}
+
+// Probe 50 (oracle/probes/p50-varrangeset.md) on the runtime, from the round's start: vgvrs on both sides, VarRangeSet
+// in each of its branches (MaxLoop's cap included) and RoundNo, RoundsExisted and AuthorName read into variables, all
+// compared on the W lines to tick 121.
+func TestVarRangeSetProbe(t *testing.T) {
+	needGodot(t)
+	dir := filepath.Dir(withCommon(t, "vgvrs", "vgvrs.def"))
+	ch, bc, err := compileChild(t, filepath.Join(dir, "vgvrs.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	chars := map[string]*pushChar{"vgvrs": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
+	probeScenario(t, "p50", []string{"vgvrs"}, chars, -1)
 }

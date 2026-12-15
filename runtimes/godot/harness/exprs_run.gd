@@ -94,7 +94,26 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 	world.run_order.clear()
 	world.helpers.clear()
 	world.projectiles.clear()
-	world.round_state = int(sc["roundstate"])
+	# the scenario's round state as vg_exprs.go sets it up in IKEMEN GO: its ctrl.time and over.waittime, then the
+	# countdown, the finish and the match's end (roundState)
+	world.ctrl_time = 30
+	world.over_waittime = 45
+	world.round_no = 0 # vg_exprs.go leaves sys.roundNo and sys.roundsExisted at Go's zero values
+	world.post_match = false
+	world.finish_type = 0
+	world.intro = 0
+	match int(sc["roundstate"]):
+		0:
+			world.post_match = true
+		1:
+			world.intro = 1
+		3:
+			world.intro = -1
+			world.finish_type = 1 # FT_KO
+		4:
+			world.intro = -100
+			world.finish_type = 1
+	assert(world.round_state() == int(sc["roundstate"]))
 	world.match_time = int(sc["gametime"])
 	world.enemy_near_changed = true
 	for side in 2:

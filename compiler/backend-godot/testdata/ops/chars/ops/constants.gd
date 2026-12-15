@@ -31,6 +31,9 @@ const LOCALCOORD := Vector2i(320, 240)
 # P2Name compares.
 const NAME_LOW := "ops"
 
+# Its author, lowercased in the same way (gi().authorLow, char.go 3853), which AuthorName compares.
+const AUTHOR_LOW := "vibugen"
+
 # The states this build left units out of because the run it was made for does not enter them: entering one
 # halts the world (Options.LeftOutStates). A real build has none.
 const LEFT_OUT := {}

@@ -1,0 +1,15 @@
+; A synthetic fixture character, written for vibugen: AssertSpecial's global flags the runtime ports, each asserted on
+; the ticks its test names (compiler/backend-godot, TestGlobalFlags). Not run in IKEMEN GO as a character: the trace
+; cannot see the global flags.
+[Info]
+name = "vgflags"
+displayname = "vgflags"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgflags.cmd
+cns = vgflags.cns
+st = vgflags.cns
+stcommon = common1.cns
+anim = vgflags.air

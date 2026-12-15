@@ -132,8 +132,7 @@ func run_case(k: Dictionary) -> String:
 			else:
 				var got := []
 				for op in ["add", "set", "get"]:
-					var ww := World.new()
-					ww.round_state = 2
+					var ww := World.new() # a round under way: round state 2
 					var es: Array[Entity] = []
 					for i in k["powers"].size():
 						var e := Entity.new()

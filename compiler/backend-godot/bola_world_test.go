@@ -16,13 +16,13 @@ import (
 	"vibugen/compiler/ir"
 )
 
-// Probe 43 (oracle/probes/p43-turns.md) in the runtime's world: Bola (P1, vibugen's common states beside it) and vgcmd
-// (P2), in the three forms, from tick 312 of the stored ours slice with the replay's keys, the players' times in their
-// states and their animations' clocks from the trace's history, compared on every tick from 313 to 1359: the E fields
-// and W lines compareTrace reads, the generator (G), the sounds played (Z snd) and both players' command states
-// (p43/p43.cmds). Bola leaves out the units of testdata/bola-skips.txt (measured in IKEMEN GO), the units refused in
-// states the compared ticks never enter, and state 106's MakeDust (an explod, 1c), as TestCommonProbe does. The command
-// states compared are Bola's own names', as TestBolaCommandProbe compares them.
+// Probe 43 (oracle/probes/p43-turns.md) in the runtime's world: Bola (P1) and vgcmd (P2), each with vibugen's common
+// states beside it, in the three forms, from the round's start (World.start_match) with the replay's keys, compared on
+// every tick from 0 to 1359 against the stored ours slice: the round state, the E fields and W lines compareTrace
+// reads, the generator (G), the sounds played (Z snd) and both players' command states (p43/p43.cmds). Bola leaves
+// out the units of testdata/bola-skips.txt (measured in IKEMEN GO), the units refused in states the compared ticks
+// never enter, state 106's MakeDust (an explod, 1c), as TestCommonProbe does, and 5900's RemapPal (p49-round.md). The
+// command states compared are Bola's own names', as TestBolaCommandProbe compares them.
 
 var (
 	p43Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p43-tev.trace")
@@ -39,18 +39,18 @@ type bolaRun struct {
 }
 
 var (
-	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", p43Seed, p43Last}
+	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last}
 	// Probe 46 (oracle/probes/p46-1700.md), its third run: Bola's state 1700 five times, with the camera, the screen
 	// bound and PosSet's x it reads; no command overlay
 	p46Run = bolaRun{"probe 46", filepath.Join("..", "..", "oracle", "probes", "traces", "p46-tev.trace"), "",
-		"p46.input", 312, 1449}
+		"p46.input", -1, 1449}
 )
 
 const (
 	p43Seed = 312
 	p43Last = 1359
 	// bolaSkipsHeld is how many units testdata/bola-skips.txt holds: the list only shrinks
-	bolaSkipsHeld = 93
+	bolaSkipsHeld = 87
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.
@@ -129,7 +129,8 @@ func bolaWorldFixture(t *testing.T) string {
 	return filepath.Join(dir, "bola.def")
 }
 
-// enteredStates gives the states P1 is in on the run's E lines from the seed tick on: the states the compared ticks run.
+// enteredStates gives the states P1 is in on the run's E lines from the seed tick on, and from the round's start the
+// two it passes through on tick 0: the states the compared ticks run.
 func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 	t.Helper()
 	b, err := os.ReadFile(r.trace)
@@ -137,6 +138,9 @@ func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 		t.Fatal(err)
 	}
 	out := map[int32]bool{}
+	if r.seed < 0 { // from the round's start: 5900 and 190 run on tick 0 before 191, which no E line shows (tick-spec 5)
+		out[5900], out[190] = true, true
+	}
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		f := strings.Fields(l)
 		if len(f) > 7 && f[0] == "E" && f[2] == "0" {
@@ -187,6 +191,8 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 			leftOut[st] = r.name + "'s run does not enter it"
 		case strings.HasPrefix(u, "common1.cns:") && st == 106 && typeOf[u] == "MakeDust":
 			skip[u] = "MakeDust, an explod (1c), which no compared line reads"
+		case strings.HasPrefix(u, "common1.cns:") && st == 5900 && typeOf[u] == "RemapPal":
+			skip[u] = "RemapPal, the palette's remap: identity under the pin, ported with the drawing (p49-round.md)"
 		default:
 			cannot = append(cannot, u)
 		}
@@ -243,7 +249,8 @@ func readCommands(t *testing.T, path string) map[int]map[string]string {
 	return out
 }
 
-// compareWorldExtra compares the runtime's G, Z and C lines with the oracle's on ticks seed+1 to last.
+// compareWorldExtra compares the runtime's G, Z and C lines with the oracle's on ticks seed+1 to last, G and Z where
+// the slice holds them.
 // own marks the names compared: Bola's own. The configuration's are left out, as TestBolaCommandProbe leaves them:
 // the build reads the stand-in engine's data/common.cmd, not the release's.
 func compareWorldExtra(c *comparison, got string, gen map[int]string, snd map[int][]string,
@@ -280,13 +287,17 @@ func compareWorldExtra(c *comparison, got string, gen map[int]string, snd map[in
 		}
 	}
 	for n := seed + 1; n <= last; n++ {
-		c.compared["G"]++
-		if gGen[n] != gen[n] {
-			diff("tick %d G: oracle %s, runtime %s", n, gen[n], gGen[n])
-		}
-		c.compared["Z"] += len(snd[n])
-		if strings.Join(gSnd[n], "; ") != strings.Join(snd[n], "; ") {
-			diff("tick %d Z: oracle [%s], runtime [%s]", n, strings.Join(snd[n], "; "), strings.Join(gSnd[n], "; "))
+		// a slice holds every line from its tick 139 only (its T, E and V lines from 0): the generator and the sounds
+		// are compared on the ticks it holds them
+		if _, held := gen[n]; held {
+			c.compared["G"]++
+			if gGen[n] != gen[n] {
+				diff("tick %d G: oracle %s, runtime %s", n, gen[n], gGen[n])
+			}
+			c.compared["Z"] += len(snd[n])
+			if strings.Join(gSnd[n], "; ") != strings.Join(snd[n], "; ") {
+				diff("tick %d Z: oracle [%s], runtime [%s]", n, strings.Join(snd[n], "; "), strings.Join(gSnd[n], "; "))
+			}
 		}
 		for p, bits := range cmds[n] {
 			for _, o := range own {
@@ -316,10 +327,12 @@ func bolaWorld(t *testing.T, r bolaRun) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vgcmd, vgcmdBC, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgcmd", "vgcmd.def"))
+	// vgcmd with vibugen's common states, as the oracle's ours arm ran it: from the round's start it enters 5900
+	vgcmd, vgcmdBC, err := compileChild(t, withCommon(t, "vgcmd", "vgcmd.def"))
 	if err != nil {
 		t.Fatal(err)
 	}
+	vgcmdSkip := commonSkip(t, vgcmd)
 	skip, cannot, leftOut := bolaWorldSkip(t, bola, r)
 	if len(cannot) > 0 {
 		t.Fatalf("units the run reaches that the build refuses and the list does not hold: %v", cannot)
@@ -360,7 +373,7 @@ func bolaWorld(t *testing.T, r bolaRun) {
 			if err != nil {
 				t.Fatalf("%v: %v", err, bo.Refusals)
 			}
-			vo, err := Emit(vgcmd, "vgcmd", Options{Fallback: form == "fallback"})
+			vo, err := Emit(vgcmd, "vgcmd", Options{Skip: vgcmdSkip, Fallback: form == "fallback"})
 			if err != nil {
 				t.Fatalf("%v: %v", err, vo.Refusals)
 			}
@@ -382,7 +395,7 @@ func bolaWorld(t *testing.T, r bolaRun) {
 					out  *Output
 					bc   []byte
 					skip map[string]string
-				}{{"bola", bo, bolaBC, ctrlSkip}, {"vgcmd", vo, vgcmdBC, map[string]string{}}} {
+				}{{"bola", bo, bolaBC, ctrlSkip}, {"vgcmd", vo, vgcmdBC, vgcmdSkip}} {
 					files["chars/"+c.name+"/constants.gd"] = c.out.Files["chars/"+c.name+"/constants.gd"]
 					files["chars/"+c.name+"/bytecode.json"] = c.bc
 					if len(c.skip) > 0 {

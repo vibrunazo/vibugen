@@ -16,9 +16,10 @@
 # the camera and the screen bounds take that stage's numbers, as compiler/stage writes them from its .def; without,
 # IKEMEN GO's default stage's.
 #
-# The seed is each player's E and W lines at the seed tick: state, state type and move type, position, velocity,
-# life, power, control, facing, hit pause, animation and the variables. The round state of each tick is the oracle's
-# (the round's own steps are not ported). The run stops, writing STOP and why, where the runtime reaches a branch it
+# A seed tick of -1 runs from the round's start (TraceLib.world_at_start), every tick from 0 compared. Otherwise the
+# seed is each player's E and W lines at the seed tick: state, state type and move type, position, velocity,
+# life, power, control, facing, hit pause, animation and the variables. The round's countdown is seeded from the
+# trace's round states (TraceLib.seed_round), and the world steps it from there. The run stops, writing STOP and why, where the runtime reaches a branch it
 # has not ported, or where a non-finite float is stored to a variable, a velocity or a position.
 extends SceneTree
 
@@ -42,8 +43,12 @@ func _initialize() -> void:
 			for l in FileAccess.get_file_as_string(o.trim_prefix("names=")).split("\n", false):
 				if not l.begins_with("#") and l.strip_edges() != "":
 					names.append(l.strip_edges())
-	var world := TraceLib.world_from(ticks, args[1], seed_tick, "vm" in options, inputs, "history" in options,
-			stage_path)
+	var world
+	if seed_tick < 0: # from the round's start
+		world = TraceLib.world_at_start(args[0], ticks, args[1], "vm" in options, inputs, stage_path)
+	else:
+		world = TraceLib.world_from(ticks, args[1], seed_tick, "vm" in options, inputs, "history" in options,
+				stage_path)
 	var stop := ""
 	var out := FileAccess.open(args[4], FileAccess.WRITE)
 	if world.check_halt(): # a stop while the world was set up: the command replay's

@@ -55,6 +55,11 @@ func TestProbeStages(t *testing.T) {
 				t.Errorf("%s: %s = %v, not %v", def, k, m[k], want)
 			}
 		}
+		starts, _ := json.Marshal(m["player_starts"])
+		if want := "[[-70,0,0,1],[70,0,0,-1],[-95,0,0,1],[95,0,0,-1],[-120,0,0,1],[120,0,0,-1],[-145,0,0,1]," +
+			"[145,0,0,-1]]"; string(starts) != want {
+			t.Errorf("%s: the players' starts %s, not %s", def, starts, want)
+		}
 		for k, want := range map[string]float32{"verticalfollow": 0.2, "tensionvel": 1, "localscl": 1,
 			"camera_localscl": 1, "leftbound": -1000, "rightbound": 1000, "zoomin": 1, "zoomout": 1, "ztopscale": 1} {
 			if got := f32(t, m, k); got != want {
@@ -77,6 +82,9 @@ func TestStageConversions(t *testing.T) {
 	if m["screenleft"] != 30.0 || m["screenright"] != 30.0 || f32(t, m, "leftbound") != -2000 {
 		t.Errorf("the localcoord's conversion: screenleft %v, screenright %v, leftbound %v", m["screenleft"],
 			m["screenright"], f32(t, m, "leftbound"))
+	}
+	if starts, _ := json.Marshal(m["player_starts"]); !strings.HasPrefix(string(starts), "[[-140,0,0,0],[140,0,0,0],") {
+		t.Errorf("the default starts at localcoord 640: %s", starts)
 	}
 	if f32(t, m, "localscl") != 0.5 || f32(t, m, "camera_localscl") != 0.5 {
 		t.Errorf("localscl %v, the camera's %v, not 0.5", f32(t, m, "localscl"), f32(t, m, "camera_localscl"))

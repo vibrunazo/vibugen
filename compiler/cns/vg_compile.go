@@ -222,7 +222,8 @@ func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 		return nil, fmt.Errorf("compile: %w", err)
 	}
 	pool := sys.stringPool[pn].List
-	ch := &vgCharacter{Def: def, Name: vgDefName(cdef), MugenVersion: sys.cgi[pn].mugenver, IkemenVersion: sys.cgi[pn].ikemenver}
+	name, author := vgDefInfo(cdef)
+	ch := &vgCharacter{Def: def, Name: name, Author: author, MugenVersion: sys.cgi[pn].mugenver, IkemenVersion: sys.cgi[pn].ikemenver}
 	for _, s := range pool {
 		ch.StringPool = append(ch.StringPool, vgText(s))
 	}
@@ -384,21 +385,21 @@ func chk(err error) {
 	}
 }
 
-
-// vgDefName is the .def's name as Char.load reads it (char.go 3833-3838): the first [Info] section's name, its quotes
-// removed by getText, and kept as written when it has none. Written for vibugen.
-func vgDefName(def string) string {
+// vgDefInfo is the .def's name and author as Char.load reads them (char.go 3833-3846): the first [Info] section's,
+// their quotes removed by getText, and kept as written when it has none. Written for vibugen.
+func vgDefInfo(def string) (name, author string) {
 	str, err := LoadText(def)
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	lines, lnidx := SplitAndTrim(str, "\n"), 0
 	for lnidx < len(lines) {
-		is, name, _ := ReadIniSection(lines, &lnidx)
-		if name == "info" {
-			n, _, _ := is.getText("name")
-			return n
+		is, section, _ := ReadIniSection(lines, &lnidx)
+		if section == "info" {
+			name, _, _ = is.getText("name")
+			author, _, _ = is.getText("author")
+			return name, author
 		}
 	}
-	return ""
+	return "", ""
 }

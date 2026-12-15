@@ -21,12 +21,16 @@ const MC_GUARDED := 1
 const MC_REVERSED := 2
 const TM_SIMUL := 1
 const TM_TAG := 3
+const MAX_LOOP := 2500 # IKEMEN GO's MaxLoop (bytecode.go 15)
 
 var world: World
 var char_data: CharData # the character it is (IKEMEN GO's gi())
 var state_owner: CharData # whose states it runs (the player of ss.sb.playerNo)
 var id := 0
 var player_no := 0 # from 0
+# gi().palno: the palette the player was chosen with, which PalNo reads, 1 for each of two different characters under
+# the pin (main.lua 975-989: a character already on the other side takes the next palette it has, else 1)
+var pal_no := 1
 var helper_index := 0 # 0 for a player
 var player_type := true # isPlayerType: a player, or a helper of helpertype player
 var team_side := 0 # the TeamSide trigger's value: IKEMEN GO's teamside + 1, so 1 or 2, and 0 for none
@@ -111,6 +115,8 @@ var ko := false # SCF_ko: set by actionFinish's KO check at life 0, which stops 
 # PlaySnd's parameters while its Run reads them (newPlaySndParams, sound.go 1374-1382): snd_begin sets the defaults,
 # play_sound hands them on. Of PlaySndParams only those PlaySnd's ported parameters set
 var vr_v := 0 # VarRandom's locals while its Run reads its parameters (vr_begin, var_random)
+var vrs_first := 0 # VarRangeSet's locals while its Run reads its parameters (vrs_begin, var_range_set)
+var vrs_last := 59
 var vr_lo := 0
 var vr_hi := 1000
 var snd_ffx := ""
@@ -243,6 +249,37 @@ func alive() -> bool:
 	return not ko
 
 
+# Char.roundsExisted (char.go 6095-6106): its side's rounds, or for one on no team the rounds before this one (the
+# Turns team members kept in the background, its other branch, are not ported: Turns is refused)
+func rounds_existed() -> int:
+	if team_side == 0:
+		return world.round_no - 1
+	return world.rounds_existed[player_no & 1]
+
+
+# Char.activelyFighting (char.go 5231-5236): on a team, not in standby, not disabled
+func actively_fighting() -> bool:
+	return team_side != 0 and not standby and not disabled
+
+
+# Char.posReset (char.go 7450-7465): the stage's start for the player, in its own units, and its facing; velocity 0.
+# One on no team, or past the stage's players, goes to 0 facing right.
+func pos_reset() -> void:
+	if team_side == 0 or player_no < 0 or player_no >= world.stage.player_starts.size():
+		facing = 1.0
+		set_pos_x(0.0, true)
+		set_pos_y(0.0, true)
+		set_pos_z(0.0, true)
+	else:
+		var p: Array = world.stage.player_starts[player_no]
+		var scl: float = world.stage.localscl
+		facing = float(p[3])
+		set_pos_x(Support.f32(Support.f32(float(p[0]) * scl) / local_scale), true)
+		set_pos_y(Support.f32(Support.f32(float(p[1]) * scl) / local_scale), true)
+		set_pos_z(Support.f32(Support.f32(float(p[2]) * scl) / local_scale), true)
+	vel = Vector3.ZERO
+
+
 # Char.ctrl (char.go 5422-5425): control, and not in standby (IKEMEN GO's dizzy and guard break are never set)
 func ctrl_trigger() -> bool:
 	return ctrl and not standby
@@ -270,7 +307,7 @@ func get_power() -> int:
 # clamped to 0 and its power maximum (data.power); IKEMEN GO's max-power mode is off. Power does not change after
 # the round ends (sys.intro below 0), which needs round flow
 func set_power(p: int) -> void:
-	if world.round_state > 2:
+	if world.round_state() > 2:
 		Unported.reached("setPower after the round (round flow)")
 		return
 	power = clampi(p, 0, int(char_data.constants["data.power"]))
@@ -858,6 +895,40 @@ func vr_begin() -> void:
 	vr_v = 0
 	vr_lo = 0
 	vr_hi = 1000
+
+
+# varRangeSet.Run's start (bytecode.go 11239-11240): first 0, last 59, "the legacy default"
+func vrs_begin() -> void:
+	vrs_first = 0
+	vrs_last = 59
+
+
+# varRangeSetSub (char.go 8201-8245) on one of the variable maps, from vrs_first to vrs_last: nothing for a range that
+# is empty or starts below 0; for 0, the range's variables taken out of the map (the whole map for 0 to the last
+# int32), in index order, at most MaxLoop of them; otherwise each index of the range set, at most MaxLoop
+func var_range_set(m: Dictionary, val) -> void:
+	if vrs_first < 0 or vrs_first > vrs_last:
+		return
+	if val == 0 and vrs_first == 0 and vrs_last >= Support.I32_MAX:
+		m.clear()
+		return
+	var count := 0
+	if val == 0:
+		var keys := m.keys().filter(func(k) -> bool: return k >= vrs_first and k <= vrs_last)
+		keys.sort()
+		for k in keys:
+			m.erase(k)
+			count += 1
+			if count >= MAX_LOOP:
+				break
+		return
+	var i := vrs_first
+	while i <= vrs_last:
+		m[i] = val
+		count += 1
+		if count >= MAX_LOOP or i == Support.I32_MAX:
+			break
+		i += 1
 
 
 # varRandom.Run's end (bytecode.go 11393): Char.varSet(v, RandI(min, max)), the draw made whatever v is; a negative

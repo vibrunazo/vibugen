@@ -209,3 +209,29 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **Why:** a value taken from the window would make a match depend on the window's size, and differ between two
   machines or on a replay. Decided by the orchestrator (2026-12-14), the owner told; taking the window's height
   instead would be one assignment.
+
+## The round's timings as world settings
+
+- **IKEMEN GO** reads the round's timings from the screenpack's `fight.def`, its [Round] group (`loadFightScreen`):
+  start.waittime, round.time, callfight.time and ctrl.time time the countdown before the fight (`resetRound`, system.go
+  2486; `stepRoundState`, 3273-3330; `FightScreenRound.act`, fightscreen.go 3436-3509), and over.waittime parts round
+  states 3 and 4 (`roundState`, system.go 1822-1837). The round's timer is config.ini's Time in counts of fight.def's
+  time.framespercount (main.lua 1064). Under the pin, the release's `data/fight.def` (which
+  `oracle/config/release.sha256` pins) gives 30, 0, 60, 50 and 45, and 99 counts of 60 ticks with LegacyTime off
+  [read; run on the stored slices by `oracle/probes/p49-model.py`, and by probe 49].
+- **vibugen** takes them as world settings at those values: `World.start_waittime`, `round_time`, `callfight_time`,
+  `ctrl_time`, `over_waittime` and `max_round_time`. No screenpack is read.
+- **Why:** a screenpack is a game's presentation, not a character's or a stage's data, and vibugen has no screenpack
+  reader yet. Decided by the orchestrator (step 7), the owner told: reading a `fight.def` belongs with the screenpack
+  work.
+
+## The drawing's global flags have no reader
+
+- **IKEMEN GO**'s AssertSpecial sets the global flags nobardisplay, nobg, nofg and nomusic, cleared each tick with the
+  other global flags (`sys.specialFlag`, system.go 2858); its fight screen, stage and music read them.
+- **vibugen** sets and clears them the same way (`World.assert_no_bar_display`, `assert_no_bg`, `assert_no_fg`,
+  `assert_no_music`), for whatever draws to read. Nothing in vibugen draws bars, a background or a foreground, or
+  plays music yet, so nothing inside vibugen reads them today; a host game's display does.
+- **Why:** characters assert them in their intros (in 24 to 54 of the benchmark characters), so refusing them would
+  refuse those intros, though the flags change nothing a character computes. The trace cannot see them: the headless
+  observer does not print the global flags. Decided by the orchestrator (step 7).

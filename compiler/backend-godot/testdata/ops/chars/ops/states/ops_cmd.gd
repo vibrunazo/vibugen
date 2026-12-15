@@ -15,7 +15,7 @@ static func state_minus_1(e: Entity, _owner: CharData) -> bool:
 	# type = ChangeState
 	# trigger1 = roundstate = 2 && stateno != 1000
 	# value = 1000
-	if e.world.round_state == 2 and e.state_no != 1000:
+	if e.world.round_state() == 2 and e.state_no != 1000:
 		StateRunner.change_state(e, 1000)
 		return true
 	return false

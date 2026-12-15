@@ -25,8 +25,14 @@ var trigs = map[string]trig{
 	"Life":       {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".life" }},
 	"TeamSide":   {k: kInt, lo: 0, hi: 2, read: func(e string) string { return e + ".team_side" }},
 	"StateNo":    {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".state_no" }},
-	"RoundState": {k: kInt, lo: minI32, hi: maxI32, read: func(string) string { return "e.world.round_state" }},
-	"Vel x":      {k: kFloat, read: func(e string) string { return e + ".vel.x" }, scaled: true},
+	"RoundState": {k: kInt, lo: minI32, hi: maxI32, read: func(string) string { return "e.world.round_state()" }},
+	// OC_palno (bytecode.go 2303-2304): gi().palno, the player's palette
+	"PalNo": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".pal_no" }},
+	// OC_ex_roundno (bytecode.go 3027-3028): sys.roundNo
+	"RoundNo": {k: kInt, lo: minI32, hi: maxI32, read: func(string) string { return "e.world.round_no" }},
+	// OC_ex_roundsexisted (bytecode.go 3029-3030): Char.roundsExisted
+	"RoundsExisted": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".rounds_existed()" }},
+	"Vel x":         {k: kFloat, read: func(e string) string { return e + ".vel.x" }, scaled: true},
 	"Const data.life": {k: kInt, lo: minI32, hi: maxI32,
 		read: func(e string) string { return e + `.constants["data.life"]` }},
 	"Const data.fall.defence_mul": {k: kFloat,
@@ -193,9 +199,9 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 		}
 		return ""
 	}
-	if n.Name == "P2Name" {
+	if n.Name == "P2Name" || n.Name == "AuthorName" {
 		if len(n.Text) != 1 || len(n.Kids) != 0 {
-			return "P2Name without one name"
+			return n.Name + " without one name"
 		}
 		return ""
 	}
@@ -275,6 +281,12 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		local := f.p2Target(cx.ent)
 		k(val{k: kBool, code: fmt.Sprintf("(%s != null and %s.char_data.name_low == %s)", local, local, textLit(n.Text[0])),
 			lo: 0, hi: 1})
+		return
+	}
+	if n.Name == "AuthorName" {
+		// OC_const_authorname (bytecode.go 2718-2720): whether its author, lowercased when loaded, is the text, lowercased
+		// when compiled
+		k(val{k: kBool, code: fmt.Sprintf("%s.char_data.author_low == %s", cx.ent, textLit(n.Text[0])), lo: 0, hi: 1})
 		return
 	}
 	if n.Name == "Command" {

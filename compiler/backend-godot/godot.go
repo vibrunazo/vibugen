@@ -167,7 +167,7 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 	out.Refusals = append(out.Refusals, unportedCommands(ch.Commands, opts.FileName)...)
 	out.Files["chars/"+name+"/data/commands.tres"] = cmds
 	if ch.Constants != nil {
-		text, err := constantsFile(name, ch.Name, ch.Constants, ch.MugenVersion, ch.IkemenVersion, opts.LeftOutStates)
+		text, err := constantsFile(name, ch.Name, ch.Author, ch.Constants, ch.MugenVersion, ch.IkemenVersion, opts.LeftOutStates)
 		if err != nil {
 			return out, err
 		}
@@ -509,14 +509,21 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
-	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true},
+	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true, "flag_g": true},
 	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
 	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true},
-	"Width": {"edge": true, "player": true, "value": true}}
+	"Width":       {"edge": true, "player": true, "value": true},
+	"VarRangeSet": {"first": true, "last": true, "value": true, "fvalue": true}}
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets (ASF_nowalk and
 // ASF_noautoturn, which the hard-coded walk and the automatic turn read); any other flag is refused.
 var assertFlags = map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn"}
+
+// assertGlobalFlags are AssertSpecial's global flags that are ported, each the world's field it sets: GSF_intro, which
+// holds the round's countdown, GSF_timerfreeze, which stops its timer, and the drawing's four, which whatever draws
+// reads; any other is refused.
+var assertGlobalFlags = map[string]string{"intro": "assert_intro", "timerfreeze": "assert_timer_freeze",
+	"nobardisplay": "assert_no_bar_display", "nobg": "assert_no_bg", "nofg": "assert_no_fg", "nomusic": "assert_no_music"}
 
 // eachParam evaluates the controller's parameters of names, those it has, in that order (IKEMEN GO's compiled order,
 // in which its Run reads them), each as a float ('f'), an int ('i') or a bool ('b'), and has write put the effect of
@@ -595,8 +602,11 @@ func actionRefusal(c *ir.Controller) string {
 			if fl == nil || fl.Kind != "Flags" || len(fl.Flags) != 1 {
 				return "AssertSpecial's flag not one named flag"
 			}
-			if assertFlags[fl.Flags[0]] == "" {
+			if p.Name == "flag" && assertFlags[fl.Flags[0]] == "" {
 				return "AssertSpecial's flag " + fl.Flags[0] + ", not ported yet"
+			}
+			if p.Name == "flag_g" && assertGlobalFlags[fl.Flags[0]] == "" {
+				return "AssertSpecial's global flag " + fl.Flags[0] + ", not ported yet"
 			}
 		}
 	}
@@ -702,10 +712,38 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		call := map[string]string{"PowerAdd": "power_add", "PowerSet": "power_set"}[c.Type]
 		f.eachParam(c, fallback, []string{"value"}, 'i', func(_, code string) { f.w.line("e.%s(%s)", call, code) })
 	case "AssertSpecial":
-		// assertSpecial.Run (bytecode.go 5035-5078): each flag set, enabled being true (the parameter is refused)
+		// assertSpecial.Run (bytecode.go 5035-5078): each flag set, the entity's or the world's (flag_g), enabled being
+		// true (the parameter is refused)
 		for _, p := range c.Params {
-			f.w.line("e.%s = true", assertFlags[p.Values[0].Expr.Flags[0]])
+			if p.Name == "flag_g" {
+				f.w.line("e.world.%s = true", assertGlobalFlags[p.Values[0].Expr.Flags[0]])
+			} else {
+				f.w.line("e.%s = true", assertFlags[p.Values[0].Expr.Flags[0]])
+			}
 		}
+	case "VarRangeSet":
+		// varRangeSet.Run (bytecode.go 11233-11258): first and last, from 0 and 59, then value or fvalue, in stored order,
+		// each setting the range when it is read (varRangeSetSub); its Run's locals are the entity's vrs_ fields
+		f.w.line("e.vrs_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			x := p.Values[0].Expr
+			switch p.Name {
+			case "first", "last":
+				f.intParam(x, fallback, func(code string) { f.w.line("e.vrs_%s = %s", p.Name, code); done() })
+			case "value":
+				f.intParam(x, fallback, func(code string) { f.w.line("e.var_range_set(e.vars, %s)", code); done() })
+			case "fvalue":
+				f.value(x, fallback, func(v val, fb string) {
+					code := fb + ".to_f()"
+					if fb == "" {
+						code = f.floatOf(v)
+					}
+					f.w.line("e.var_range_set(e.fvars, %s)", code)
+					f.release(v)
+					done()
+				})
+			}
+		}, func() {})
 	case "VarRandom":
 		// varRandom.Run (bytecode.go 11373-11395): v, and range as max (from 0) or min and max, in stored order; then
 		// the variable set to RandI(min, max), the world's generator; its Run's locals are the entity's vr_ fields
@@ -1080,7 +1118,7 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 // constantsFile writes the character's constants, as IKEMEN GO loads them (ir-spec.md section 2): before the scale
 // const() applies to the ones it marks; and its constants table, which the runtime reads where IKEMEN GO's own code
 // does (gi().constants).
-func constantsFile(name, defName string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint16,
+func constantsFile(name, defName, author string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint16,
 	leftOut map[int32]string) ([]byte, error) {
 	var vals, scaled, table strings.Builder
 	for _, v := range c.Values {
@@ -1121,6 +1159,8 @@ func constantsFile(name, defName string, c *ir.Constants, mugen [2]uint16, ikeme
 	b.WriteString("\n# The .def's name, lowercased as IKEMEN GO does at load (gi().nameLow, strings.ToLower, char.go 3851), which\n")
 	b.WriteString("# P2Name compares.\n")
 	fmt.Fprintf(&b, "const NAME_LOW := %s\n", textLit(ir.Text(strings.ToLower(defName))))
+	b.WriteString("\n# Its author, lowercased in the same way (gi().authorLow, char.go 3853), which AuthorName compares.\n")
+	fmt.Fprintf(&b, "const AUTHOR_LOW := %s\n", textLit(ir.Text(strings.ToLower(author))))
 	b.WriteString("\n# The states this build left units out of because the run it was made for does not enter them: entering one\n")
 	b.WriteString("# halts the world (Options.LeftOutStates). A real build has none.\n")
 	var nos []int

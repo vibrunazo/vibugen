@@ -13,9 +13,6 @@ especial.sts:6 the Statedef	the Statedef parameter juggle, not ported yet
 especial.sts:616	the controller HitDef, not ported yet; the expression form Flags
 especial.sts:75 the Statedef	the Statedef parameter juggle, not ported yet
 especial.sts:860	the controller NotHitBy, not ported yet; the expression form Flags
-intro.sts:15	the trigger AuthorName, not ported yet; the trigger P2Name, not ported yet
-intro.sts:22	the trigger AuthorName, not ported yet; the trigger P2Name, not ported yet
-intro.sts:29	the trigger AuthorName, not ported yet; the trigger P2Name, not ported yet
 normal.sts:110	the controller HitDef, not ported yet; the expression form Flags
 normal.sts:257 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:269	the controller HitDef, not ported yet; the expression form Flags
@@ -28,7 +25,6 @@ normal.sts:805	the controller HitDef, not ported yet; the expression form Flags
 normal.sts:837 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:856	the controller HitDef, not ported yet; the expression form Flags
 normal.sts:98 the Statedef	the Statedef parameter juggle, not ported yet
-over.sts:109	the trigger PalNo, not ported yet
 over.sts:121	the controller AfterImage, not ported yet; the expression form Flags
 over.sts:72	the trigger Const size.yscale, not ported yet
 ss.sts:103	the controller DisplayToClipboard, not ported yet
@@ -42,8 +38,6 @@ ss.sts:127	the controller DisplayToClipboard, not ported yet
 ss.sts:1280	the trigger HitFall, not ported yet; the trigger ProjContactTime, not ported yet
 ss.sts:133	the controller DisplayToClipboard, not ported yet
 ss.sts:1356	the controller AttackMulSet, not ported yet
-ss.sts:1361	the trigger PalNo, not ported yet
-ss.sts:1367	the trigger PalNo, not ported yet
 ss.sts:1375	the controller Helper, not ported yet; the expression form Flags
 ss.sts:139	the controller DisplayToClipboard, not ported yet
 ss.sts:1411	the controller Helper, not ported yet; the expression form Flags

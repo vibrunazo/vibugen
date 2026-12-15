@@ -55,7 +55,7 @@ func withCommon(t *testing.T, name, def string) string {
 	return filepath.Join(dir, def)
 }
 
-// commonSkip names state 106's MakeDust and state 5900's controllers.
+// commonSkip names state 106's MakeDust and state 5900's RemapPal, which are not ported.
 func commonSkip(t *testing.T, ch *ir.Character) map[string]string {
 	t.Helper()
 	skip := map[string]string{}
@@ -66,13 +66,13 @@ func commonSkip(t *testing.T, ch *ir.Character) map[string]string {
 			switch {
 			case st.No == 106 && c.Type == "MakeDust":
 				skip[at], dust = "MakeDust, an explod (1c, with Explod)", dust+1
-			case st.No == 5900:
-				skip[at], round = "the round's start (round flow, step 7)", round+1
+			case st.No == 5900 && c.Type == "RemapPal":
+				skip[at], round = "RemapPal, the palette's remap (not ported)", round+1
 			}
 		}
 	}
-	if dust != 1 || round != 5 {
-		t.Fatalf("%d MakeDust in state 106 and %d controllers in 5900, not 1 and 5", dust, round)
+	if dust != 1 || round != 1 {
+		t.Fatalf("%d MakeDust in state 106 and %d RemapPal in 5900, not 1 and 1", dust, round)
 	}
 	return skip
 }

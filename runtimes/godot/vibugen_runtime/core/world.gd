@@ -12,12 +12,48 @@ const Support = preload("res://vibugen_runtime/core/support.gd")
 const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
+const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
 
 var players: Array[Entity] = [] # IKEMEN GO's sys.chars[i][0], in player order
 var helpers := {} # IKEMEN GO's sys.chars[i][1:], each player's helpers by player number; no controller adds one yet
 var projectiles := {} # IKEMEN GO's sys.projs[i], each player's projectiles by player number; none is added yet
 var run_order: Array[Entity] = [] # CharList.runOrder
-var round_state := 0 # set by whoever runs the round: the round state's own steps are not ported yet
+# The round's timings: the release's data/fight.def [Round] values (oracle/config/release.sha256 pins it), World
+# settings at the pin's values rather than read from a screenpack (docs/vibugen-vs-ikemen.md)
+var start_waittime := 30 # start.waittime
+var round_time := 0 # round.time: when the round call begins, in the fight screen's own ticks
+var callfight_time := 60 # callfight.time: how long the fight call waits after the round call begins
+var ctrl_time := 50 # ctrl.time
+var over_waittime := 45 # over.waittime: round state 4 below it (roundState); the round's end is not ported yet
+# sys.maxRoundTime: config.ini's Time 99 counts of fight.def's time.framespercount 60 (main.lua 1064), LegacyTime off
+var max_round_time := 5940
+# A new world is a round under way: its countdown at 0, the fight call made, the timer full. Whoever runs a world from a
+# round's start sets the countdown (reset_round); a trace's seed sets it from the trace's round states
+var intro := 0 # sys.intro: the round's countdown, which step_round_state steps
+var cur_round_time := 5940 # sys.curRoundTime: the round's timer, which steps once the countdown reaches 0
+var round_no := 1 # sys.roundNo: the match's round; only round 1 is ported
+var rounds_existed := [0, 0] # sys.roundsExisted, by side: the rounds a side has finished, 0 in round 1
+var helper_max := 56 # config.ini's HelperMax: the players' ids follow it (sys.lastCharId, system.go 2204)
+var finish_type := 0 # sys.finishType: FT_NotYet, 0; only the round's end sets another, which is not ported yet
+var post_match := false # sys.postMatchFlg: set only after a match, which is not ported yet
+# sys.specialFlag, the global AssertSpecial flags round flow reads (GSF_intro, GSF_timerfreeze): set by AssertSpecial,
+# cleared each tick before the characters run, so the countdown reads the ones asserted on the tick before
+var assert_intro := false
+var assert_timer_freeze := false
+# The drawing's global flags (GSF_nobardisplay, GSF_nobg, GSF_nofg, GSF_nomusic), set and cleared as the two above, for
+# whatever draws to read: the bars, the stage's background and foreground, the music. Nothing in vibugen draws them or
+# plays music yet (docs/vibugen-vs-ikemen.md)
+var assert_no_bar_display := false
+var assert_no_bg := false
+var assert_no_fg := false
+var assert_no_music := false
+# FightScreenRound's two calls (fightscreen.go 3436-3674), as far as they gate the countdown: their phases and timers.
+# Their animations, sounds and drawing are not ported; a phase never reaches 2 here, which only the round call's and
+# the fight call's animations end, and which nothing in the countdown reads
+var round_display_phase := 0
+var round_display_timer := 0
+var fight_display_phase := 1
+var fight_display_timer := 0
 var enemy_near_changed := false # CharList.enemyNearChanged: a player moved, so every entity's enemy lists are stale
 # sys.gameWidth: the game's width, 240 times the fight's aspect, which under the pin is the stage's 4:3 (vibugen's
 # stage, localcoord 320, 240: getFightAspect, system.go 585-603); read, and run on probe 39's stand friction
@@ -101,6 +137,136 @@ func _init() -> void:
 	start_camera(stage)
 
 
+# The match's first round, for the players added: each player's id (newCharId from lastCharId, HelperMax - 1, system.go
+# 2176 and 2204-2252), its life at its maximum and its power at 0 (round 1, system.go 4320-4340, single mode and the
+# pin's life ratio of 1), then the round's reset.
+func start_match() -> void:
+	var last := maxi(0, helper_max - 1)
+	for e in players:
+		last += 1
+		e.id = last
+		e.life = int(e.constants["data.life"])
+		e.power = 0
+	reset_round()
+
+
+# System.resetRound (system.go 2452-2560) for the match's first round: the round's values (the finish, the countdown at
+# start.waittime + ctrl.time + 1, the timer full), the fight screen's calls reset (FightScreenRound.reset), the
+# camera's Init, then each player back at its start without control, its command buffers reset, and in state 5900
+# with its first animation (action 0, else the lowest it has), control 0. A player's minus is 3 here, as Char.init
+# leaves it, so 5900 runs on the first tick. What resetRound clears that a new entity already holds clear (clearState,
+# prepareNextRound, the variables) needs a round after the first, which is not ported.
+func reset_round() -> void:
+	if round_no != 1:
+		Unported.reached("resetRound for a round after the first")
+		return
+	finish_type = 0
+	intro = start_waittime + ctrl_time + 1
+	cur_round_time = max_round_time
+	round_display_phase = 0
+	round_display_timer = 0
+	fight_display_phase = 0
+	fight_display_timer = 0
+	start_camera(stage)
+	for e in players:
+		e.pos_reset()
+		e.ctrl = false
+		if e.commands != null:
+			e.commands.buf_reset()
+	for e in players:
+		var first := 0 # the actions are in number order, so the lowest is the first
+		var anims = e.char_data.anims
+		if anims != null and anims.index_of(0) < 0 and not anims.numbers.is_empty():
+			first = anims.numbers[0]
+		StateRunner.change_state(e, 5900, first, 0, e.char_data) # selfState(5900, firstAnim, -1, 0)
+
+
+# System.roundState (system.go 1822-1837), from the countdown
+func round_state() -> int:
+	if intro > ctrl_time + 1 or post_match:
+		return 0
+	if intro > 0:
+		return 1
+	if intro == 0 or finish_type == 0:
+		return 2
+	if intro < -over_waittime:
+		return 4
+	return 3
+
+
+# System.stepRoundState (system.go 3273-3330), its part before the round ends: the countdown, held at ctrl.time + 1
+# while the intro flag was asserted on the tick before; at ctrl.time each player fighting back at its start
+# (posReset), at 0 each given control and, if elsewhere, state 0; then the round's timer. AssertSpecial's
+# nointroreset is refused by the build, so it is never set. The round's end (roundEnded, roundEndDecision) is not
+# ported: the world halts where the timer runs out (a KO stops the run in actionFinish first).
+func step_round_state() -> void:
+	if not round_act():
+		return
+	if intro > ctrl_time:
+		intro -= 1
+		if assert_intro and intro <= ctrl_time:
+			intro = ctrl_time + 1
+	elif intro > 0:
+		if intro == ctrl_time:
+			for e in players:
+				if e.actively_fighting():
+					e.pos_reset()
+		intro -= 1
+		if intro == 0:
+			for e in players:
+				if e.alive() and e.actively_fighting():
+					e.ctrl = true
+					if e.state_no != 0:
+						StateRunner.change_state(e, 0, -1, 1, e.char_data) # selfState(0, -1, -1, 1)
+	if intro == 0 and not assert_timer_freeze: # supertime and pausetime: a pause stops the run before it
+		if max_round_time > 0 and cur_round_time > 0:
+			cur_round_time -= 1
+		if max_round_time > 0 and cur_round_time == 0:
+			Unported.reached("the round's end: time over (roundEndDecision)")
+	if intro < 0:
+		Unported.reached("the round's end (stepRoundState after the round)")
+
+
+# FightScreenRound.act (fightscreen.go 3436-3509) before the round ends, at the pin's normal speed (tickFrame and
+# tickNextFrame are true), and its handleRoundIntro (3524-3674) as far as the countdown reads it: whether the countdown
+# may step. Above ctrl.time it may; from ctrl.time down it waits for the fight call, which begins callfight.time
+# ticks after the round call, itself round.time ticks after the countdown first reaches ctrl.time. The intro skip
+# (the shutter), roundfreeze, skiprounddisplay, skipfightdisplay and dialogues stop the run where they would act.
+func round_act() -> bool:
+	if intro > ctrl_time:
+		round_display_phase = 0
+		fight_display_phase = 0
+		round_display_timer = 0
+		fight_display_timer = 0
+		return true
+	if fight_display_phase < 2:
+		if round_display_phase < 2:
+			if round_display_timer >= round_time:
+				round_display_phase = 1
+			round_display_timer += 1
+		if fight_display_phase == 0:
+			if round_display_phase > 0:
+				if fight_display_timer >= callfight_time:
+					fight_display_phase = 1
+					fight_display_timer = 0
+				else:
+					fight_display_timer += 1
+	return fight_display_phase > 0
+
+
+# System.runIntroSkip (system.go 2698-2733), as far as it starts: a button held while the intro flag holds the
+# countdown, before the round call, starts the shutter that skips the intros, which is not ported: the world halts
+# there. AssertSpecial's roundnotskip is refused by the build. The players' keys stand for the replay's controllers.
+func intro_skip() -> void:
+	if not assert_intro or intro <= ctrl_time or round_display_phase >= 1:
+		return
+	for e in players:
+		if e.input_held & ANY_BUTTON != 0:
+			Unported.acting = e
+			Unported.reached("the intro skip (runIntroSkip): a button pressed in the intro")
+	Unported.acting = null
+
+
 # The round's camera (system.go 2500-2501): the stage's camera keys, then Camera.Init, then the x limits from it.
 func start_camera(s) -> void:
 	stage = s
@@ -171,7 +337,16 @@ func tick() -> void:
 	var y: float = camera.pos[1]
 	var scl := Support.f32(camera.scale / camera.base_scale())
 	camera.reset_tracking()
+	step_round_state()
+	if check_halt():
+		return
 	x_limits()
+	assert_intro = false # sys.specialFlag = 0 (system.go 2858): no pause reaches here
+	assert_timer_freeze = false
+	assert_no_bar_display = false
+	assert_no_bg = false
+	assert_no_fg = false
+	assert_no_music = false
 	if action():
 		return
 	char_update()
@@ -184,6 +359,9 @@ func tick() -> void:
 	if check_halt():
 		return
 	run_camera(x, y, scl)
+	intro_skip()
+	if check_halt():
+		return
 	for e in run_order: # CharList.xScreenBound (char.go 13402-13406)
 		e.x_screen_bound()
 	check_halt()
@@ -444,14 +622,14 @@ func command_update() -> void:
 		if e.pause_bool:
 			Unported.reached("commandUpdate: a pause")
 		# the automatic turn: in state 52 only on its animation's last tick, for a MUGEN character
-		if e.helper_index == 0 and (e.ctrl or round_state > 2) and (e.state_no in [0, 11, 20] or e.state_no == 52 and
+		if e.helper_index == 0 and (e.ctrl or round_state() > 2) and (e.state_no in [0, 11, 20] or e.state_no == 52 and
 				(e.anim_time() == 0 or not e.state_owner.mugen_character())):
 			e.auto_turn()
 		e.update_fb_flip()
 		if e.commands == null:
 			continue
 		e.commands.input_update(e.input_held, e.fb_flip)
-		if round_state > 2:
+		if round_state() > 2:
 			Unported.reached("commandUpdate: the buffers' reset after the round (inputWait)")
 		if e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0:
 			Unported.reached("commandUpdate: command buffering in a hitpause")

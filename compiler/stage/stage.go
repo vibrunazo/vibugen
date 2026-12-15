@@ -37,7 +37,8 @@ func refuse(lines []string, getSection func(string) (IniSection, string)) error 
 }
 
 // JSON writes the numbers the runtime's world reads after the load: the stage's own and its camera keys, by the
-// runtime's field names, each float as its float32 bits ("%08x"), so that no decimal is read back.
+// runtime's field names, each float as its float32 bits ("%08x"), so that no decimal is read back; and each player's
+// start (sys.stage.p, which Char.posReset reads) as [startx, starty, startz, facing], players 1 to 8.
 func (s *Stage) JSON() ([]byte, error) {
 	f := func(x float32) string { return fmt.Sprintf("%08x", math.Float32bits(x)) }
 	c := &s.stageCamera
@@ -56,5 +57,10 @@ func (s *Stage) JSON() ([]byte, error) {
 		"zoominspeed": f(c.zoominspeed), "zoomoutspeed": f(c.zoomoutspeed), "yscrollspeed": f(c.yscrollspeed),
 		"auto_zoom": c.autoZoom,
 	}
+	starts := make([][4]int32, len(s.p))
+	for i, p := range s.p {
+		starts[i] = [4]int32{p.startx, p.starty, p.startz, p.facing}
+	}
+	m["player_starts"] = starts
 	return json.MarshalIndent(m, "", "\t")
 }

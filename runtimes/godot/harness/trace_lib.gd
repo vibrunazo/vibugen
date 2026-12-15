@@ -53,6 +53,58 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 	return world
 
 
+# A world at the round's start, for a run from tick 0: a new player for each player of the trace's tick 0, the
+# characters named in player order, with what IKEMEN GO's Char.init and loading give it (its player number, team side
+# by parity, local scale and minus 3); the stage; the generator from the trace's seed line, the replay's seed; the
+# players' commands; then World.start_match, and the engine's frames before tick 0, which hold no key (probe 30), given
+# to the commands with the facing the reset left.
+static func world_at_start(trace_path: String, ticks: Dictionary, char_names: String, vm: bool, inputs := {},
+		stage_path := "") -> World:
+	InputReader.method = 0 # the pin's SOCDResolution (oracle/config/config.ini), not the runtime's shipped 4
+	var names := char_names.split(",")
+	var datas := {}
+	for char_name in names:
+		datas[char_name] = _char_data(char_name, vm)
+	var world := World.new()
+	if stage_path != "":
+		world.stage = Stage.from_data(JSON.parse_string(FileAccess.get_file_as_string(stage_path)))
+	for e_line in ticks[0]["E"]:
+		if int(e_line[5]) != 0:
+			continue
+		var data: CharData = datas[names[mini(int(e_line[4]) - 1, names.size() - 1)]]
+		var e := Entity.new()
+		e.char_data = data
+		e.state_owner = data
+		e.constants = data.constants
+		e.player_no = int(e_line[4]) - 1
+		e.team_side = e.player_no % 2 + 1
+		e.local_scale = Support.f32(320.0 / data.localcoord.x)
+		e.minus = 3
+		if not inputs.is_empty():
+			e.commands = CommandList.new(InputBuffer.new())
+			e.commands.add_rows(data.commands)
+		world.add_player(e)
+	world.randseed = read_seed(trace_path)
+	world.start_match()
+	if not inputs.is_empty():
+		for e in world.players:
+			for f in int(ticks[0]["T"][2]):
+				e.commands.input_update(0, e.facing < 0)
+				e.commands.step()
+	return world
+
+
+# The replay's seed, from the trace's "# seed" line.
+static func read_seed(path: String) -> int:
+	for l in FileAccess.get_file_as_string(path).split("\n", false):
+		if l.begins_with("# seed "):
+			return int(l.trim_prefix("# seed "))
+		if not l.begins_with("#"):
+			break
+	Unported.reached("the trace's seed line")
+	return 0
+
+
 # The camera at the seed tick (oracle/probes/p45-camera.md, "What the camera carries"): the stage's numbers and
 # Reset, then the position from the seed tick's T line, and from its K line (the headless observer's) the scale, the y
 # target, the zoom-in delay, the snap and the previous tracking; then the players' x limits from it. A trace with no K
@@ -114,6 +166,7 @@ static func _char_data(char_name: String, vm: bool) -> CharData:
 	data.table = consts.TABLE
 	data.mugen_version = consts.MUGEN_VERSION
 	data.name_low = consts.NAME_LOW
+	data.author_low = consts.AUTHOR_LOW
 	data.left_out = consts.LEFT_OUT
 	data.ikemen_version = consts.IKEMEN_VERSION
 	var anims := "res://chars/%s/data/animations.tres" % char_name
@@ -202,13 +255,51 @@ static func read_inputs(path: String) -> Dictionary:
 	return out
 
 
-# Runs the ticks after from up to last, each with the oracle's round state, and writes each to out. Gives the stop
-# line, "STOP <tick> <why>", where the world halts (World.check_halt: the runtime reached a branch it has not ported)
+# The round's countdown and timer at the seed tick, from the trace's round states (the T line's fourth field), which
+# hold no counter: round state 2 is the countdown at 0, and round state 1 with 2 on the next tick is it at 1, the fight
+# call made in both; the timer has stepped once for each tick of round state 2 the trace holds up to the seed. Any other
+# seed stops the run, as the countdown's value cannot be known from it.
+static func seed_round(world: World, ticks: Dictionary, seed_tick: int) -> void:
+	var rs := int(ticks[seed_tick]["T"][3])
+	if rs == 2:
+		world.intro = 0
+	elif rs == 1 and ticks.has(seed_tick + 1) and int(ticks[seed_tick + 1]["T"][3]) == 2:
+		world.intro = 1
+	else:
+		Unported.reached("the round's countdown at the seed tick %d: round state %d" % [seed_tick, rs])
+	world.fight_display_phase = 1
+	var stepped := 0
+	for t in ticks:
+		if t <= seed_tick and int(ticks[t]["T"][3]) == 2:
+			stepped += 1
+	world.cur_round_time = world.max_round_time - stepped
+
+
+# The countdown standing for a round state, for a harness that sets the round from a trace on every tick and runs no
+# tick of the world (cmd_trace): above ctrl.time + 1 for round state 0, 1 for 1, 0 for 2; the round's end is not
+# ported, so a later state stops the run.
+static func countdown_for(world: World, rs: int) -> void:
+	match rs:
+		0:
+			world.intro = world.ctrl_time + 2
+		1:
+			world.intro = 1
+		2:
+			world.intro = 0
+		_:
+			Unported.reached("the round's end: round state %d" % rs)
+
+
+# Runs the ticks after from up to last, the world stepping its own round from the countdown at from (seed_round), and
+# writes each to out. Gives the stop line, "STOP <tick> <why>", where the world halts (World.check_halt: the runtime reached a branch it has not ported)
 # or, with check_non_finite, a non-finite float is stored; "" when it ran them all.
 static func run_traced(world: World, ticks: Dictionary, from: int, last: int, out: FileAccess,
 		check_non_finite: bool, inputs := {}, names: PackedStringArray = PackedStringArray()) -> String:
+	if from >= 0: # from -1, the world is at the round's start (world_at_start)
+		seed_round(world, ticks, from)
+	if world.check_halt():
+		return "STOP %d %s" % [from, world.halt_reason]
 	for t in range(from + 1, last + 1):
-		world.round_state = int(ticks[t]["T"][3])
 		for e in world.players:
 			e.input_held = inputs[t][e.player_no] if inputs.has(t) else 0
 		world.tick()
@@ -377,6 +468,7 @@ static func elem(e: Entity) -> int:
 static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		names: PackedStringArray = PackedStringArray()) -> void:
 	out.store_line("T %d" % t)
+	out.store_line("R t=%d rs=%d" % [t, world.round_state()])
 	var c = world.camera
 	out.store_line("K t=%d camx=%s camy=%s scale=%s ywb=%s zidt=%s snap=%d prevl=%s prevr=%s prevh=%s prevlo=%s" % [t,
 		bits(c.pos[0]), bits(c.pos[1]), bits(c.scale), bits(c.ywithoutbound), bits(c.zoomindelaytime),

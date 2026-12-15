@@ -53,8 +53,7 @@ func _initialize() -> void:
 	e.life = 1000
 	e.local_scale = Support.f32(320.0 / data.localcoord.x)
 	e.minus = 3
-	world.add_player(e)
-	world.round_state = 2
+	world.add_player(e) # a new world is a round under way: round state 2
 	var ints := [0, 0, 1, -1, 2, 3, 7, "unset"]
 	var floats := [0.0, -0.0, 1.5, -1.0, 2.0, "unset"]
 	for t in 400:

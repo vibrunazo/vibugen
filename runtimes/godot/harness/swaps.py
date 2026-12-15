@@ -46,11 +46,10 @@ folder.
 import concurrent.futures
 import os
 from pathlib import Path
-import re
 import shutil
 import sys
 
-from sweep import Timings, finish, probe_order, test_args, GODOT_ROOT, REPO, in_slots, jobs, run, say, slot_env, verdict
+from sweep import Timings, excerpt, finish, probe_order, test_args, GODOT_ROOT, REPO, in_slots, jobs, run, say, slot_env, verdict
 
 EXP = 'runtimes/godot/vibugen_runtime/vm/exp.gd'
 CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
@@ -500,6 +499,44 @@ def swaps():
     add(PF, TRIGGERS, 's6c: ScreenPos x read as y', ('return e + ".screen_pos_x_of(" + oc + ")"', 'return e + ".screen_pos_y_of(" + oc + ")"'))
     add(PF, TRIGGERS, 's6c: FrontEdgeBodyDist read as FrontEdgeDist', ('return e + ".edge_trigger(" + e + ".front_edge_body_dist(), "', 'return e + ".edge_trigger(" + e + ".front_edge_dist(), "'))
     add('interpreter', EXP, 's6c: OC_backedgedist read as front, in the interpreter', ('\t\t\t\tpush_i(c.edge_trigger(c.back_edge_dist(), oc))', '\t\t\t\tpush_i(c.edge_trigger(c.front_edge_dist(), oc))'))
+    # step 7's stop A (labelled "s7a:"): the round's start, the global flags, VarRangeSet, RoundNo, RoundsExisted, AuthorName
+    STAGE_GO = 'compiler/stage/stage.go'
+    add('all three', WORLD, 's7a: round state 1 from ctrl.time, not ctrl.time + 1', ('if intro > ctrl_time + 1 or post_match:', 'if intro > ctrl_time or post_match:'))
+    add('all three', WORLD, 's7a: round state 2 from the countdown at 1', ('\tif intro > 0:\n\t\treturn 1', '\tif intro > 1:\n\t\treturn 1'))
+    add('all three', WORLD, 's7a: the hold below ctrl.time, not at it', ('if assert_intro and intro <= ctrl_time:', 'if assert_intro and intro < ctrl_time:'))
+    add('all three', WORLD, 's7a: held at ctrl.time + 2', ('\t\t\tintro = ctrl_time + 1\n', '\t\t\tintro = ctrl_time + 2\n'))
+    add('all three', WORLD, 's7a: the position reset a tick late', ('\t\tif intro == ctrl_time:\n', '\t\tif intro == ctrl_time - 1:\n'))
+    add('all three', WORLD, 's7a: state 0 at the fight for a player in state 1', ('\t\t\t\t\tif e.state_no != 0:\n', '\t\t\t\t\tif e.state_no != 1:\n'))
+    add('all three', WORLD, 's7a: the fight call after callfight.time + 1', ('if fight_display_timer >= callfight_time:', 'if fight_display_timer > callfight_time:'))
+    add('all three', WORLD, 's7a: the round call after round.time + 1', ('if round_display_timer >= round_time:', 'if round_display_timer > round_time:'))
+    add('all three', WORLD, 's7a: the countdown from start.waittime + ctrl.time + 2', ('intro = start_waittime + ctrl_time + 1', 'intro = start_waittime + ctrl_time + 2'))
+    add('all three', WORLD, 's7a: the timer counted under timerfreeze', ('if intro == 0 and not assert_timer_freeze:', 'if intro == 0:'))
+    add('all three', WORLD, 's7a: the intro skip after the round call', ('or intro <= ctrl_time or round_display_phase >= 1:', 'or intro <= ctrl_time or round_display_phase > 1:'))
+    add('all three', WORLD, 's7a: the intro skip at ctrl.time', ('if not assert_intro or intro <= ctrl_time', 'if not assert_intro or intro < ctrl_time'))
+    add('all three', WORLD, 's7a: the players\' ids from HelperMax', ('var last := maxi(0, helper_max - 1)', 'var last := maxi(0, helper_max)'))
+    add('all three', ENTITY, 's7a: posReset\'s facing from startz', ('\t\tfacing = float(p[3])', '\t\tfacing = float(p[2])'))
+    add('all three', ENTITY, 's7a: posReset\'s x not in the player\'s units', ('set_pos_x(Support.f32(Support.f32(float(p[0]) * scl) / local_scale), true)', 'set_pos_x(Support.f32(float(p[0]) * scl), true)'))
+    add('all three', ENTITY, 's7a: RoundsExisted from the other side', ('return world.rounds_existed[player_no & 1]', 'return world.rounds_existed[(player_no + 1) & 1]'))
+    add('all three', ENTITY, 's7a: VarRangeSet\'s last from 60', ('\tvrs_last = 59\n', '\tvrs_last = 60\n'))
+    add('all three', ENTITY, 's7a: VarRangeSet with first equal to last refused', ('if vrs_first < 0 or vrs_first > vrs_last:', 'if vrs_first < 0 or vrs_first >= vrs_last:'))
+    add('all three', ENTITY, 's7a: VarRangeSet\'s cap one short', ('const MAX_LOOP := 2500', 'const MAX_LOOP := 2499'))
+    add('all three', ENTITY, 's7a: VarRangeSet\'s whole-map clear from a later first', ('if val == 0 and vrs_first == 0 and vrs_last >= Support.I32_MAX:', 'if val == 0 and vrs_first <= 1 and vrs_last >= Support.I32_MAX:'))
+    add('all three', STAGE_GO, 's7a: the players\' starts with x and y swapped', ('starts[i] = [4]int32{p.startx, p.starty, p.startz, p.facing}', 'starts[i] = [4]int32{p.starty, p.startx, p.startz, p.facing}'))
+    add(PF, GODOT_GO, 's7a: the global flags intro and timerfreeze swapped', ('"intro": "assert_intro", "timerfreeze": "assert_timer_freeze"', '"intro": "assert_timer_freeze", "timerfreeze": "assert_intro"'))
+    add(PF, GODOT_GO, 's7a: the global flags nobg and nofg swapped', ('"nobg": "assert_no_bg", "nofg": "assert_no_fg"', '"nobg": "assert_no_fg", "nofg": "assert_no_bg"'))
+    add(PF, GODOT_GO, 's7a: the global flags nobardisplay and nomusic swapped', ('"nobardisplay": "assert_no_bar_display", "nobg": "assert_no_bg", "nofg": "assert_no_fg", "nomusic": "assert_no_music"', '"nobardisplay": "assert_no_music", "nobg": "assert_no_bg", "nofg": "assert_no_fg", "nomusic": "assert_no_bar_display"'))
+    add(PF, GODOT_GO, 's7a: VarRangeSet\'s value into the floats', ('f.w.line("e.var_range_set(e.vars, %s)", code)', 'f.w.line("e.var_range_set(e.fvars, %s)", code)'))
+    add(PF, GODOT_GO, 's7a: AuthorName against the author as written', ('textLit(ir.Text(strings.ToLower(author)))', 'textLit(ir.Text(author))'))
+    add(PF, TRIGGERS, 's7a: RoundNo read as the round before', ('return "e.world.round_no" }', 'return "e.world.round_no - 1" }'))
+    add(PF, TRIGGERS, 's7a: RoundsExisted read as RoundNo', ('return e + ".rounds_existed()" }', 'return e + ".world.round_no" }'))
+    add(PF, TRIGGERS, 's7a: AuthorName against the name', ('code: fmt.Sprintf("%s.char_data.author_low == %s", cx.ent', 'code: fmt.Sprintf("%s.char_data.name_low == %s", cx.ent'))
+    add('interpreter', CTRL, 's7a: the global flags nobg and nofg swapped, in the interpreter', ('\t\t\t\t\tGSF_NOBG:\n\t\t\t\t\t\tc.world.assert_no_bg = enable', '\t\t\t\t\tGSF_NOBG:\n\t\t\t\t\t\tc.world.assert_no_fg = enable'))
+    add('interpreter', CTRL, 's7a: the global flag intro as timerfreeze, in the interpreter', ('\t\t\t\t\tGSF_INTRO:\n\t\t\t\t\t\tc.world.assert_intro = enable', '\t\t\t\t\tGSF_INTRO:\n\t\t\t\t\t\tc.world.assert_timer_freeze = enable'))
+    add('interpreter', CTRL, 's7a: VarRangeSet\'s first and last swapped, in the interpreter', ('\t\t\tOp.varRangeSet_first:\n\t\t\t\tcrun.vrs_first', '\t\t\tOp.varRangeSet_first:\n\t\t\t\tcrun.vrs_last'))
+    add('interpreter', EXP, 's7a: OC_ex_roundno read as RoundsExisted, in the interpreter', ('\t\t\tpush_i(c.world.round_no)', '\t\t\tpush_i(c.rounds_existed())'))
+    add(PF, TRIGGERS, 's7a: PalNo read as the palette after', ('return e + ".pal_no" }', 'return e + ".pal_no + 1" }'))
+    add('interpreter', EXP, 's7a: OC_palno read as the palette after, in the interpreter', ('\t\t\t\tpush_i(c.pal_no)', '\t\t\t\tpush_i(c.pal_no + 1)'))
+    add('interpreter', EXP, 's7a: OC_const_authorname against the name, in the interpreter', ('push_b(c.char_data.author_low == author)', 'push_b(c.char_data.name_low == author)'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -614,18 +651,13 @@ def main():
         v = verdict(code, out)
         if v in ('pass', 'timeout'):
             return v, '', out
-        # the line that says what failed: a count of differences that is not 0, then a stop or an error, then FAIL
-        lines = out.splitlines()
-        first = next((l.strip() for l in lines if re.search(r'\b[1-9]\d* (runs )?differ\b', l)), '') or \
-            next((l.strip() for l in lines if re.search(r'STOP|SCRIPT ERROR|Parse Error|panic|did not finish|Godot: '
-                                                       r'exit|the kit did not|is not set|SKIP', l)), '') or \
-            next((l.strip() for l in lines if 'FAIL' in l), '')
-        return v, first[:140], out
+        # the line that says what failed: the excerpt's first (sweep.excerpt), in the failing test's own lines
+        return v, excerpt(out).splitlines()[0].strip()[:140], out
 
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
     times = Timings(work, 'swaps')
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestRoundStartProbe|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags)$'),
               ('probe', probe),  # apart: with them, trace passes the time limit
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),

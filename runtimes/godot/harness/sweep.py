@@ -238,29 +238,45 @@ def keep(out):
     _seen.out = out
 
 
-# The lines that say what failed, in the order they are looked for: a harness line, a watchdog, a panic, a script
-# error, a count of differences that is not 0, a skip; else Go's --- FAIL line, whose test's own message is above it.
-SAYS_WHAT_FAILED = [HARNESS_FAILED, WATCHDOG] + [re.compile(p) for p in (
+# The lines that say what failed, in the order they are looked for. A harness line or a watchdog anywhere; then, in the
+# first failing test's own lines (from its === RUN to its --- FAIL, as a passing test may log a count of differences it
+# expects), a panic, a script error, a count of differences that is not 0, a skip; then that test's first message line
+# (file.go:line:, above its --- FAIL); with no --- FAIL (a binary that died), the same looked for in the whole output.
+SAYS_WHAT_FAILED_ANYWHERE = [HARNESS_FAILED, WATCHDOG]
+SAYS_WHAT_FAILED_IN_TEST = [re.compile(p) for p in (
     r'^panic: ', r'SCRIPT ERROR|Parse Error', r'\b[1-9]\d* (runs )?differ\b', r'--- SKIP:|VG_REQUIRE=1')]
-GO_FAIL = re.compile(r'^\s*--- FAIL:')
+GO_FAIL = re.compile(r'^\s*--- FAIL: (\S+)')
+GO_MESSAGE = re.compile(r'^\s+\S+\.go:\d+: ')
 
 
 def excerpt(out, n=10, width=200):
-    """About n lines of a failing run's output, each cut to width: from the first line that says what failed, or around
-    Go's first --- FAIL line (the lines above it hold the test's message), or the last n when no line says."""
+    """About n lines of a failing run's output, each cut to width, from the first line that says what failed
+    (SAYS_WHAT_FAILED_ANYWHERE, then SAYS_WHAT_FAILED_IN_TEST in the first failing test's lines, then its first message),
+    or the last n when no line says."""
     if not out:
         return '(no output: the run was killed at the time limit, or printed nothing)'
     lines = out.splitlines()
-    k = None
-    for pattern in SAYS_WHAT_FAILED:
+
+    def window(k):
+        return '\n'.join(l.rstrip()[:width] for l in lines[k:k + n])
+    for pattern in SAYS_WHAT_FAILED_ANYWHERE:
         k = next((i for i, l in enumerate(lines) if pattern.search(l)), None)
         if k is not None:
-            window = lines[k:k + n]
-            break
-    else:
-        f = next((i for i, l in enumerate(lines) if GO_FAIL.search(l)), None)
-        window = lines[max(0, f - n // 2):f + n - n // 2] if f is not None else lines[-n:]
-    return '\n'.join(l.rstrip()[:width] for l in window)
+            return window(k)
+    first, last = 0, len(lines)
+    f = next((i for i, l in enumerate(lines) if GO_FAIL.search(l)), None)
+    if f is not None:
+        top = re.escape(GO_FAIL.search(lines[f]).group(1).split('/')[0])
+        first = max((i for i in range(f) if re.match(r'^=== RUN\s+' + top + r'\s*$', lines[i])), default=0)
+        last = f + 1
+    for pattern in SAYS_WHAT_FAILED_IN_TEST:
+        k = next((i for i in range(first, last) if pattern.search(lines[i])), None)
+        if k is not None:
+            return window(k)
+    if f is not None:
+        k = next((i for i in range(first, last) if GO_MESSAGE.search(lines[i])), f)
+        return window(k)
+    return window(max(0, len(lines) - n))
 
 
 class Timings:
@@ -358,7 +374,7 @@ def main():
 
     times = Timings(work, 'sweep')
     checks = [('blend', lambda s, b: test_caught(s, '^(TestBlendCases|TestPalfxCases)$', b)),
-              ('trace', lambda s, b: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$', b)),
+              ('trace', lambda s, b: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestRoundStartProbe|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags)$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cam', lambda s, b: harness(s, 'cam', 'res://harness/camera_adapter.gd')),

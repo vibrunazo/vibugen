@@ -1,0 +1,3 @@
+; A synthetic fixture character (vgflags.def), written for vibugen. One blank element.
+[Begin Action 0]
+-1,-1, 0,0, -1
