@@ -1,0 +1,17 @@
+; A synthetic fixture character for the oracle (Milestone 1c step 0, probe 54: oracle/probes/p54-turn.md), written for
+; vibugen: the automatic turn's distance for a character older than MUGEN 1.0 (WinMUGEN's date, as Bola's). Its sprites are the shared clean-room art
+; (clean.sff, drawn in code by compiler/fixtures); its actions are blank. Its common states are vibugen's in the ours
+; arm and the release's in stock.
+[Info]
+name = "vgturn09"
+displayname = "vgturn09"
+mugenversion = 04,14,2001
+author = "vibugen"
+
+[Files]
+cmd = vgturn.cmd
+cns = vgturn.cns
+st = vgturn.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgturn.air

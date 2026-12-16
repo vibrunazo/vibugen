@@ -1,0 +1,4 @@
+# Probe 54 (p54-turn.md), run b: no key; the fixture's state -2 moves P1 on game times 200 and 220.
+seed 12345
+pmtime 0
+frames 260
