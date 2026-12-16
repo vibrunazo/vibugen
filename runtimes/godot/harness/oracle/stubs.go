@@ -33,6 +33,7 @@ type System struct {
 	supertime  int32
 	xmin, xmax float32
 	zmin, zmax float32
+	randseed   int32 // the hit cases set it: the generator Rand draws from (a trade of two throws)
 	stage      stageStub
 	gameWidth  float32 // system.go 68
 	cfg        struct {

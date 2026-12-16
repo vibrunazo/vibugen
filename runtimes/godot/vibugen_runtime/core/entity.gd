@@ -96,6 +96,15 @@ var hitdef: HitDef = HitDef.new() # c.hitdef: the HitDef the entity last ran
 # cleared, its flag 0, playerid and playerno 0 (HitBy.clear zeroes it)
 var hitby := _cleared_hitby()
 var unhittable_time := 0 # c.unhittableTime: while above 0 no attack can hit it
+var atk_tmp := 0 # atktmp: 1 when its HitDef can hit (Char.update), 0 when it cannot, -1 when a trade decided it
+var hit_tmp := 0 # hittmp: 0 idle, 1 being hit, 2 falling, -1 hit by a ReversalDef
+var get_hit := false # CSF_gethit: hit this tick (hit detection sets it; cleared for each getter)
+# The get-hit values hit detection reads (GetHitVar's hitid, playerid, targetedBy and hitshaketime, char.go 1028-1110),
+# as GetHitVar.reset leaves them (char.go 1128-1146): no hit yet. The rest of GetHitVar comes with the hit's result.
+var ghv_hitid := -1
+var ghv_playerid := -1
+var ghv_targeted_by := [] # [id, juggle points left] for each attacker that holds it as a target
+var ghv_hitshaketime := 0
 var hb_slot := -1 # hitBy.runSub's locals while its parameters are read, in the generated forms (hb_begin)
 var hb_attr := -1
 var hb_time := 1
@@ -1076,6 +1085,125 @@ func hb_set(is_not: bool) -> void:
 		return
 	var slot := hb_slot if hb_slot < hitby.size() else 0
 	hitby[slot] = [hb_attr, hb_time, is_not, -1, -2, false]
+
+
+# GetHitVar.getJuggle (char.go 1214-1221): the juggle points left against the attacker id, or the default
+func ghv_get_juggle(attacker_id: int, default_juggle: int) -> int:
+	for v in ghv_targeted_by:
+		if v[0] == attacker_id:
+			return v[1]
+	return default_juggle
+
+
+# Char.hasTarget (char.go 9875-9882)
+func has_target(target_id: int) -> bool:
+	return targets.has(target_id)
+
+
+# Char.hasTargetOfHitdef (char.go 9884-9891)
+func has_target_of_hitdef(target_id: int) -> bool:
+	return hitdef_targets.has(target_id)
+
+
+# Char.checkHitBySlot (char.go 10532-10557): a NotHitBy slot lets the hit through when none of its defined checks
+# matches, a HitBy slot when all of them do; the player number and id checks are IKEMEN GO's own (never defined here)
+func _check_hitby_slot(hb: Array, getter_no: int, getter_id: int, ghd_attr: int, attr_sca: int) -> bool:
+	var attr_check: bool = hb[0] >= 0
+	var sca_match: bool = hb[0] & attr_sca != 0
+	var atk_match: bool = hb[0] & ghd_attr & ~HitDef.ST_MASK != 0
+	var pno_check: bool = hb[4] >= 0
+	var pno_match: bool = hb[4] == getter_no
+	var pid_check: bool = hb[3] >= 0
+	var pid_match: bool = hb[3] == getter_id
+	if hb[2]:
+		return not ((attr_check and (sca_match or atk_match)) or (pno_check and pno_match) or (pid_check and pid_match))
+	return (not attr_check or (sca_match and atk_match)) and (not pno_check or pno_match) and (not pid_check or pid_match)
+
+
+# Char.checkHitByAllSlots (char.go 10559-10597): the stacked slots OR'd, the others AND'd
+func _check_hitby_all_slots(getter_no: int, getter_id: int, ghd_attr: int, attr_sca: int) -> bool:
+	var stack_hit := false
+	var has_stack := false
+	var non_stack_hit := true
+	for hb in hitby:
+		if hb[1] == 0:
+			continue
+		if hb[5]:
+			has_stack = true
+			if _check_hitby_slot(hb, getter_no, getter_id, ghd_attr, attr_sca):
+				stack_hit = true
+		elif not _check_hitby_slot(hb, getter_no, getter_id, ghd_attr, attr_sca):
+			non_stack_hit = false
+	if has_stack:
+		return stack_hit and non_stack_hit
+	return non_stack_hit
+
+
+# Char.attrCheck (char.go 10599-10704) for a HitDef (no ReversalDef: refused): whether the attacker's HitDef ghd may
+# hit this entity at all: not while unhittable; not with no attribute; chainid and nochainid against the last hit
+# taken; the hitflag against this entity's state type and its being hit or falling (H, L, A, D; F, -, +); then the
+# HitBy and NotHitBy slots, with the attacker's state type as the attribute's SCA for a MUGEN attacker
+func attr_check(getter, ghd, gstyp: String) -> bool:
+	if unhittable_time > 0:
+		return false
+	if ghd.attr <= 0 and ghd.reversal_attr <= 0:
+		return false
+	if ghd.chainid >= 0 and ghv_hitid != ghd.chainid:
+		return false
+	if (not ghv_targeted_by.is_empty() and ghv_targeted_by[-1][0] == getter.id) or ghv_hitshaketime > 0:
+		for nci in ghd.nochainid:
+			if nci >= 0 and ghv_hitid == nci and ghv_playerid == ghd.playerid:
+				return false
+	if ghd.reversal_attr > 0:
+		Unported.reached("attrCheck: a ReversalDef")
+		return false
+	if (ghd.hitflag & HitDef.HF_H == 0 and state_type == "S") or (ghd.hitflag & HitDef.HF_L == 0 and state_type == "C") or \
+			(ghd.hitflag & HitDef.HF_A == 0 and state_type == "A") or (ghd.hitflag & 8 == 0 and state_type == "L"):
+		return false
+	if ghd.hitflag & HitDef.HF_F == 0 and hit_tmp >= 2: # AssertSpecial's nofallhitflag is not ported
+		return false
+	if ghd.hitflag & 64 != 0 and hit_tmp > 0: # "-"
+		return false
+	if ghd.hitflag & 128 != 0 and (hit_tmp <= 0 or in_guard_state()): # "+"
+		return false
+	var attr_sca: int = ghd.attr & HitDef.ST_MASK
+	if getter.state_owner.mugen_character():
+		attr_sca = {"S": HitDef.ST_S, "C": HitDef.ST_C, "A": HitDef.ST_A, "L": 8}[gstyp]
+	return _check_hitby_all_slots(getter.player_no, getter.id, ghd.attr, attr_sca)
+
+
+# Char.hittableByChar (char.go 10706-10790) for HitDefs (a ReversalDef is refused): whether the attacker getter's
+# HitDef ghd hits this entity c, when c may be attacking too. c wins when ghd cannot hit it at all; loses when its own
+# HitDef already hit getter, or when it has no valid attack; else by priority: the lower loses, the higher wins unless
+# its own attack also connects (countercheck), and at equal priority by the trade types, with Rand(0, 1) deciding two
+# attacks that both connect when c's unhittabletime[0] is above 0 and getter's hitonce is not 0 (throws)
+func hittable_by_char(getter, ghd, gst: String, proj: bool) -> bool:
+	if not attr_check(getter, ghd, gst):
+		return false
+	if has_target_of_hitdef(getter.id):
+		return true
+	if atk_tmp == 0 or (hitdef.attr <= 0 or state_type == "L") and hitdef.reversal_attr <= 0:
+		return true
+	var countercheck := func() -> bool:
+		if proj:
+			return false
+		return (getter.atk_tmp >= 0 or not has_target(getter.id)) and not getter.has_target_of_hitdef(id) and \
+				getter.attr_check(self, hitdef, state_type) and world.clsn_check(self, getter, 1, hitdef.p2clsncheck)
+	if hitdef.reversal_attr > 0 or ghd.reversal_attr > 0:
+		Unported.reached("hittableByChar: a ReversalDef")
+		return true
+	if hitdef.priority < ghd.priority:
+		return true
+	if hitdef.priority > ghd.priority:
+		return not countercheck.call()
+	if hitdef.prioritytype == 2 or ghd.prioritytype == 2 or ghd.prioritytype == 1: # Dodge, Dodge, Miss
+		return not countercheck.call()
+	if hitdef.prioritytype == HitDef.TT_HIT:
+		if hitdef.unhittabletime[0] > 0 and ghd.hitonce != 0 and countercheck.call():
+			atk_tmp = -1
+			return getter.atk_tmp < 0 or world.rand(0, 1) == 1
+		return true
+	return true
 
 
 # hitDef.Run's start (bytecode.go 7972-7977): the HitDef reset; MUGEN 1.1's invertblend belongs with PalFX, refused

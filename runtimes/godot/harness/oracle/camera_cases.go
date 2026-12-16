@@ -17,6 +17,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -66,6 +67,63 @@ type camChar struct {
 	BindTo                     int        // -1: no character bound to; else the index of the other character
 	Push                       *pushProps `json:",omitempty"` // push: what pushDetection reads besides the above
 	EdgeP                      *edgeProps `json:",omitempty"` // edge: what the edge triggers and Width read
+	Hit                        *hitProps  `json:",omitempty"` // hit: what hit detection reads besides Push
+}
+
+// hitProps is what hit detection reads of a character beyond the push's fields (step 1c.1): its HitDef as
+// finalizeParams leaves it (the 1c.1 fields detection reads), its attack and hit temporaries, the juggle points its
+// state costs and its [Data] airjuggle, whether it is an IKEMEN GO character, its unhittable timer, state type and
+// number, its HitBy slots, its HitDef targets and targets, and its get-hit values (last hit id and attacker, the juggle
+// record, the shake time).
+type hitProps struct {
+	Attr, Hitflag, Affectteam, Hitonce, Priority, Chainid int32
+	Prioritytype, Teamside                                int
+	Nochainid                                             [8]int32
+	Unhittabletime                                        [2]int32
+	GuardDistX, GuardDistY                                [2]string
+	Atktmp, Hittmp                                        int8
+	Juggle, Airjuggle, UnhittableTime, StateNo            int32
+	Ikemen                                                bool
+	StateType                                             string
+	Hitby                                                 []hitBySlot
+	HitdefTargets, Targets                                []int32
+	GhvHitid, GhvPlayerid, GhvShake                       int32
+	GhvTargetedBy                                         [][2]int32
+}
+
+type hitBySlot struct {
+	Flag, Time int32
+	Not, Stack bool
+}
+
+// vgHitReached is the attacker whose hit the copied hitDetectionPlayer reached (ikemen_hit.go), or -1
+var vgHitReached int32 = -1
+
+func makeHitChar(cc camChar, id int32) *Char {
+	c := makePushChar(cc, id)
+	h := cc.Hit
+	hd := &c.hitdef
+	hd.attr, hd.hitflag, hd.affectteam, hd.hitonce, hd.priority = h.Attr, h.Hitflag, h.Affectteam, h.Hitonce, h.Priority
+	hd.chainid, hd.prioritytype, hd.teamside, hd.nochainid = h.Chainid, TradeType(h.Prioritytype), h.Teamside, h.Nochainid
+	hd.unhittabletime, hd.playerid, hd.p2clsncheck = h.Unhittabletime, id, 2
+	hd.reversal_guardflag, hd.reversal_guardflag_not, hd.p2clsnrequire = IErr, IErr, -1
+	hd.guard_dist_x = [2]float32{f32(h.GuardDistX[0]), f32(h.GuardDistX[1])}
+	hd.guard_dist_y = [2]float32{f32(h.GuardDistY[0]), f32(h.GuardDistY[1])}
+	c.atktmp, c.hittmp, c.juggle, c.unhittableTime = h.Atktmp, h.Hittmp, h.Juggle, h.UnhittableTime
+	c.global.data.airjuggle = h.Airjuggle
+	if h.Ikemen {
+		c.global.ikemenver = [3]uint16{1, 0, 0}
+	}
+	c.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A, "L": ST_L}[h.StateType]
+	c.ss.no = h.StateNo
+	for i, hb := range h.Hitby {
+		c.hitby[i] = HitBy{flag: hb.Flag, time: hb.Time, not: hb.Not, playerid: -1, playerno: -2, stack: hb.Stack}
+	}
+	c.hitdefTargets, c.targets = h.HitdefTargets, h.Targets
+	c.ghv.hitid, c.ghv.playerid, c.ghv.hitshaketime, c.ghv.targetedBy = h.GhvHitid, h.GhvPlayerid, h.GhvShake, h.GhvTargetedBy
+	c.playerNo = int(id - 56)
+	c.teamside = h.Teamside
+	return c
 }
 
 // edgeProps is what the edge and screen triggers and the Width controller read of a character beyond the camera's
@@ -790,6 +848,36 @@ func runCamCase(k camCase) (out string) {
 			o = append(o, charState(c))
 		}
 		return strings.Join(o, " | ")
+	case "hit":
+		// collisionDetection's player hit detection (char.go 14158-14205): sortedOrder (a HitDef first, then by id),
+		// then hitDetectionPlayer for each getter, up to the first hit reached; then what the run leaves
+		var chars []*Char
+		for i, cc := range k.Chars {
+			chars = append(chars, makeHitChar(cc, int32(56+i)))
+		}
+		sys.charList.runOrder = chars
+		sys.randseed = 12345
+		sorted := append([]*Char{}, chars...)
+		pr := func(c *Char) int32 { return Btoi(c.hitdef.attr > 0) }
+		sort.SliceStable(sorted, func(i, j int) bool {
+			if pr(sorted[i]) != pr(sorted[j]) {
+				return pr(sorted[i]) > pr(sorted[j])
+			}
+			return sorted[i].id < sorted[j].id
+		})
+		vgHitReached = -1
+		for _, g := range sorted {
+			sys.charList.hitDetectionPlayer(g)
+			if vgHitReached >= 0 {
+				break
+			}
+		}
+		sys.charList.runOrder = nil
+		o := []string{fmt.Sprint(vgHitReached), fmt.Sprint(sys.randseed)}
+		for _, c := range chars {
+			o = append(o, fmt.Sprintf("%d %d", Btoi(c.inguarddist), c.atktmp))
+		}
+		return strings.Join(o, " | ")
 	case "clsn":
 		// a HitDef's box check (hitDetectionPlayer, char.go 13527): the attacker's Clsn1 against the getter's group
 		// p2clsncheck, 2 for a HitDef (char.go 975-981), with reqcheck
@@ -976,6 +1064,60 @@ func genCam(dir string) {
 		n++
 	}
 	fmt.Printf("clsn: %d of 6000 cases connect, %d of them among the 2000 aimed at a shared edge\n", clsnHit, clsnTouch)
+	// Hit detection (step 1c.1): 12,000 cases of two players whose boxes mostly meet, every input detection reads drawn
+	// so that each arm of each check is taken often; the counts by arm are of the inputs (what the case gives the check),
+	// printed so a branch no case reaches shows
+	var arms = map[string]int{}
+	hitReached := 0
+	for i := 0; i < 15000; i++ {
+		aimed := i >= 12000 // both attack, every gate of the getter open: the trades, priorities and throws
+		chars := randPushChars(r, 2)
+		x := float32(r.Intn(200) - 100)
+		for j := range chars {
+			p := chars[j].Push
+			p.Disabled, chars[j].Standby, p.NoAnim = false, r.Intn(40) == 0, false
+			p.Xscale, p.Yscale = encF(1), encF(1)
+			p.Localcoord = 320
+			chars[j].Localscl = encF(1)
+			chars[j].Pos = [3]string{encF(x + float32(j)*float32(20+r.Intn(60))), encF(0), encF(0)}
+			chars[j].Facing = encF([]float32{1, -1}[j])
+			if r.Intn(5) == 0 {
+				chars[j].Facing = encF([]float32{1, -1}[r.Intn(2)])
+			}
+			p.Clsn1 = [][4]string{{encF(0), encF(-70), encF(float32(30 + r.Intn(60))), encF(-20)}}
+			p.Clsn2 = [][4]string{{encF(-20), encF(-80), encF(20), encF(0)}}
+			if r.Intn(12) == 0 {
+				p.Clsn1 = nil
+			}
+			chars[j].Hit = randHitProps(r, j, arms, aimed)
+			chars[j].Hit.Atktmp = int8(Btoi(p.MoveType != "I")) // Char.update's atktmp (char.go 12411), no ReversalDef
+			if r.Intn(15) == 0 {
+				chars[j].Hit.Atktmp = -1 // a trade decided it on the tick before
+			}
+			if aimed {
+				p.MoveType, chars[j].Hit.Atktmp, chars[j].Standby = "A", 1, false
+				p.Clsn1 = [][4]string{{encF(0), encF(-70), encF(90), encF(-20)}}
+			}
+		}
+		k := camCase{Kind: "hit", Stage: randStage(r), Chars: chars}
+		k.Stage.View, k.Stage.AutoZoom, k.Stage.ZoomActive = 0, false, false // a stage the fighting view runs on, no zoom
+		one := encF(1)
+		k.Stage.Ztopscale, k.Stage.Startzoom, k.Stage.Zoomin, k.Stage.Zoomout = one, one, one, one
+		if res := emit(k); !strings.HasPrefix(res, "-1 ") {
+			hitReached++
+		}
+		n++
+	}
+	var keys []string
+	for key := range arms {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	fmt.Printf("hit: %d of 15000 cases reach a hit (3000 aimed at two attacks); inputs by arm:", hitReached)
+	for _, key := range keys {
+		fmt.Printf(" %s %d;", key, arms[key])
+	}
+	fmt.Println()
 	fmt.Printf("push, aimed: %d of 4000 cases push; of those, %d with the first two weights unequal, %d with a y gap "+
 		"about the height (that player pushed), %d with the player at its limit pushed, %d with three or four players\n",
 		tally[0], tally[1], tally[2], tally[3], tally[4])
@@ -984,4 +1126,106 @@ func genCam(dir string) {
 	cases.Close()
 	exp.Close()
 	fmt.Printf("%d camera cases\n", n)
+}
+
+// randHitProps draws a player's hit detection inputs (hitProps), and counts each input's arm in arms.
+func randHitProps(r *rand.Rand, j int, arms map[string]int, aimed bool) *hitProps {
+	h := &hitProps{Teamside: 1 + j, Affectteam: []int32{1, 1, 1, 1, -1, 0}[r.Intn(6)]}
+	pick := func(name string, opts ...string) string {
+		o := opts[r.Intn(len(opts))]
+		arms[name+"="+o]++
+		return o
+	}
+	if aimed || (j == 0 && r.Intn(5) != 0) || (j == 1 && r.Intn(2) == 0) { // mostly the first attacks; the second half the time
+		h.Attr = []int32{1, 2, 4}[r.Intn(3)] | []int32{64, 512, 4096, 128, 1024, 8192}[r.Intn(6)]
+		h.Atktmp = 1
+	}
+	arms[fmt.Sprintf("attacks P%d=%t", j+1, h.Attr != 0)]++
+	if r.Intn(10) == 0 {
+		h.Atktmp = int8([]int{0, -1}[r.Intn(2)])
+	}
+	flags := []struct {
+		name string
+		bit  int32
+	}{{"H", 1}, {"L", 2}, {"A", 4}, {"D", 8}, {"F", 16}, {"-", 64}, {"+", 128}}
+	for _, f := range flags {
+		on := r.Intn(4) != 0
+		if f.bit >= 64 {
+			on = r.Intn(6) == 0
+		}
+		if on {
+			h.Hitflag |= f.bit
+		}
+		arms[fmt.Sprintf("hitflag %s=%t", f.name, on)]++
+	}
+	h.Hitonce = int32([]int{0, 0, 1, -1}[r.Intn(4)])
+	throw := h.Attr&(128|1024|8192) != 0 && r.Intn(2) == 0 // a throw as finalizeParams leaves it: hitonce 1, unhittable
+	if throw {
+		h.Hitonce = 1
+	}
+	arms[fmt.Sprintf("throw=%t", throw)]++
+	arms[fmt.Sprintf("hitonce=%d", h.Hitonce)]++
+	h.Priority = []int32{3, 4, 4, 4, 5, 1, 7}[r.Intn(7)]
+	h.Prioritytype = r.Intn(3)
+	arms[fmt.Sprintf("prioritytype=%d", h.Prioritytype)]++
+	h.Chainid = -1
+	if r.Intn(4) == 0 {
+		h.Chainid = int32(r.Intn(4))
+	}
+	arms[fmt.Sprintf("chainid set=%t", h.Chainid >= 0)]++
+	h.Nochainid = [8]int32{-1, -1, -1, -1, -1, -1, -1, -1}
+	if r.Intn(4) == 0 {
+		h.Nochainid[r.Intn(2)] = int32(r.Intn(4))
+		arms["nochainid set=true"]++
+	} else {
+		arms["nochainid set=false"]++
+	}
+	h.Unhittabletime = [2]int32{-1, -1}
+	if throw || r.Intn(10) == 0 {
+		h.Unhittabletime = [2]int32{3, 3}
+	}
+	h.GuardDistX = [2]string{encF([]float32{0, 60, 160}[r.Intn(3)]), encF([]float32{0, 0, 20}[r.Intn(3)])}
+	h.GuardDistY = [2]string{encF(0), encF(0)}
+	h.Hittmp = int8(r.Intn(3))
+	h.Juggle = int32(r.Intn(6))
+	h.Airjuggle = []int32{15, 2}[r.Intn(2)]
+	h.Ikemen = r.Intn(6) == 0
+	arms[fmt.Sprintf("ikemen=%t", h.Ikemen)]++
+	h.UnhittableTime = []int32{0, 0, 0, 0, 0, 0, 1, 2}[r.Intn(8)]
+	arms[fmt.Sprintf("unhittable=%d", h.UnhittableTime)]++
+	h.StateType = pick("statetype", "S", "S", "C", "A", "L")
+	h.StateNo = []int32{0, 0, 0, 130, 150, 5000}[r.Intn(6)]
+	for s := r.Intn(4) - 1; s > 0; s-- {
+		slot := hitBySlot{Flag: []int32{1, 2, 4, 7}[r.Intn(4)] | []int32{64, 512, 4096, 128, 0x3fc0}[r.Intn(5)],
+			Time: int32(1 + r.Intn(3)), Not: r.Intn(2) == 0, Stack: r.Intn(5) == 0}
+		h.Hitby = append(h.Hitby, slot)
+		arms[fmt.Sprintf("hitby not=%t", slot.Not)]++
+	}
+	other := int32(57 - j)
+	if r.Intn(8) == 0 {
+		h.HitdefTargets = []int32{other}
+		arms["hitdeftarget=true"]++
+	}
+	if r.Intn(6) == 0 {
+		h.Targets = []int32{other}
+		arms["target=true"]++
+	}
+	if aimed { // the getter's gates open: every hitflag but - and +, no chain, no HitBy slot, unhittable never
+		h.Hitflag, h.Chainid, h.Hitby, h.UnhittableTime, h.Hittmp, h.StateType = 31, -1, nil, 0, 0, "S"
+		h.Priority = []int32{4, 4, 5, 3}[r.Intn(4)]
+		h.Prioritytype = []int{0, 0, 1, 2}[r.Intn(4)]
+		h.Affectteam, h.HitdefTargets = 1, nil
+		if h.Hitonce < 0 {
+			h.Hitonce = 0
+		}
+	}
+	h.GhvHitid = int32(r.Intn(5) - 1)
+	h.GhvPlayerid = []int32{-1, other, int32(56 + j)}[r.Intn(3)]
+	if r.Intn(3) == 0 {
+		h.GhvTargetedBy = [][2]int32{{other, int32(r.Intn(16))}}
+	}
+	if r.Intn(4) == 0 {
+		h.GhvShake = int32(1 + r.Intn(3))
+	}
+	return h
 }

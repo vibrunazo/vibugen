@@ -110,7 +110,7 @@ static func _char_state(e: Entity) -> String:
 func run_case(k: Dictionary) -> String:
 	var w := _world(k["stage"]) # a new world clears Unported's reason
 	var out := _run(w, k)
-	if Unported.reason != "":
+	if Unported.reason != "" and k["kind"] != "hit": # the hit kind reads the reason itself (the hit's result reached)
 		out = "stop"
 	w.free()
 	return out
@@ -195,16 +195,84 @@ func _run(w: World, k: Dictionary) -> String:
 			for i in k["chars"].size():
 				es.append(_push_entity(w, k["chars"][i], 56 + i))
 			w.run_order = es
-			w.push_all()
+			w.push_all(w.sorted_order())
 			var out := PackedStringArray()
 			for e in es:
 				out.append(_char_state(e))
+			return " | ".join(out)
+		"hit": # player hit detection, in sortedOrder, up to the first hit reached (hitResultCheck stops by name)
+			var es: Array[Entity] = []
+			for i in k["chars"].size():
+				es.append(_hit_entity(w, k["chars"][i], 56 + i))
+			w.run_order = es
+			w.randseed = 12345 # the new world's Unported reason is clear
+			var reached := -1
+			for g in w.sorted_order():
+				w.hit_detection_player(g)
+				if Unported.reason != "":
+					if not Unported.reason.begins_with("hitResultCheck"):
+						return "stop " + Unported.reason
+					reached = int(Unported.acting_text.split(",")[0].trim_prefix("entity "))
+					break
+			var out := PackedStringArray([str(reached), str(w.randseed)])
+			for e in es:
+				out.append("%d %d" % [int(e.in_guard_dist), e.atk_tmp])
 			return " | ".join(out)
 		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
 			var a := _push_entity(w, k["chars"][0], 56)
 			var g := _push_entity(w, k["chars"][1], 57)
 			return "1" if w.clsn_check(a, g, 1, 2) else "0"
 	return "unknown kind"
+
+
+# A player for the hit kind: the push's, then what hit detection reads (the case's hitProps)
+static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
+	var e := _push_entity(w, j, id)
+	var h: Dictionary = j["Hit"]
+	e.char_data.constants["data.airjuggle"] = int(h["Airjuggle"])
+	if h["Ikemen"]:
+		e.char_data.ikemen_version = [1, 0, 0]
+	e.state_owner = e.char_data
+	e.player_no = id - 56
+	e.team_side = int(h["Teamside"])
+	var hd = e.hitdef
+	hd.attr = int(h["Attr"])
+	hd.hitflag = int(h["Hitflag"])
+	hd.affectteam = int(h["Affectteam"])
+	hd.hitonce = int(h["Hitonce"])
+	hd.priority = int(h["Priority"])
+	hd.prioritytype = int(h["Prioritytype"])
+	hd.chainid = int(h["Chainid"])
+	hd.teamside = int(h["Teamside"])
+	hd.nochainid = []
+	for v in h["Nochainid"]:
+		hd.nochainid.append(int(v))
+	hd.unhittabletime = [int(h["Unhittabletime"][0]), int(h["Unhittabletime"][1])]
+	hd.playerid = id
+	hd.p2clsncheck = 2
+	hd.guard_dist_x = [_f(h["GuardDistX"][0]), _f(h["GuardDistX"][1])]
+	hd.guard_dist_y = [_f(h["GuardDistY"][0]), _f(h["GuardDistY"][1])]
+	e.atk_tmp = int(h["Atktmp"])
+	e.hit_tmp = int(h["Hittmp"])
+	e.juggle = int(h["Juggle"])
+	e.unhittable_time = int(h["UnhittableTime"])
+	e.state_type = String(h["StateType"])
+	e.state_no = int(h["StateNo"])
+	var slots: Array = h["Hitby"] if h["Hitby"] != null else []
+	for i in slots.size():
+		var hb: Dictionary = slots[i]
+		e.hitby[i] = [int(hb["Flag"]), int(hb["Time"]), hb["Not"], -1, -2, hb["Stack"]]
+	e.hitdef_targets.clear()
+	for v in (h["HitdefTargets"] if h["HitdefTargets"] != null else []):
+		e.hitdef_targets.append(int(v))
+	e.targets = PackedInt32Array(h["Targets"] if h["Targets"] != null else [])
+	e.ghv_hitid = int(h["GhvHitid"])
+	e.ghv_playerid = int(h["GhvPlayerid"])
+	e.ghv_hitshaketime = int(h["GhvShake"])
+	e.ghv_targeted_by = []
+	for v in (h["GhvTargetedBy"] if h["GhvTargetedBy"] != null else []):
+		e.ghv_targeted_by.append([int(v[0]), int(v[1])])
+	return e
 
 
 # A player for the push and clsn kinds: the camera's fields, and its size box as actionRun leaves it, its constants, and

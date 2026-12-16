@@ -98,12 +98,12 @@ func physProbe(t *testing.T, trace, input string, last int) {
 	}
 }
 
-// TestAttackStop: an entity in move type A attacks, and IKEMEN GO's hit detection (not ported, 1c) may then put its
-// enemy in guard distance, which the hard-coded keys and the guard flag read; the runtime stops the run where hit
-// detection runs (World.global_collision). vgphys's state 40, the jump's start, is made move type A for the test.
-// Written down before the first run: P1 presses up on tick 290 and enters state 40 in that tick's actionPrepare, so the
-// run stops on tick 290, after its actions and charUpdate, with the hit-detection reason and P1 acting. In the plain
-// and fallback forms, which the IR's move type reaches; the stop is the world's, the same in the interpreter's.
+// TestAttackStop: an entity in move type A with no HitDef hits nothing. Since step 1c.1 hit detection runs: an attack
+// with no HitDef has no attribute, so attrCheck refuses it and no hit is reached, and its guard distance is the reset's
+// 0, which puts no enemy in guard distance. vgphys's state 40, the jump's start, is made move type A for the test; P1
+// enters it on tick 290. The run must go on to tick 300 with no stop, and differ from the trace (where state 40 is
+// move type I) only in that move type and in the two variables that read it, var(33) (MoveType = I) and P2's var(41)
+// (P2MoveType = I), in the plain and fallback forms, which the IR's move type reaches.
 func TestAttackStop(t *testing.T) {
 	needGodot(t)
 	ch, _, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgphys", "vgphys.def"))
@@ -120,7 +120,6 @@ func TestAttackStop(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("%d states 40", n)
 	}
-	const want = "hit detection: an entity in move type A, which may put an enemy in guard distance (1c) (entity 56,"
 	oracle, inputs := readOracle(t, p39Trace), replayKeys(t, "p39.input")
 	for _, form := range []string{"plain", "fallback"} {
 		t.Run(form, func(t *testing.T) {
@@ -130,10 +129,24 @@ func TestAttackStop(t *testing.T) {
 			}
 			got, log, _ := runTrace(t, project(t, out.Files), p39Trace, "vgphys", seedTick, 300, "inputs="+inputs)
 			c := compareTrace(oracle, got, physLeftOut, seedTick, 300)
-			if !strings.Contains(c.stop, want) || !strings.HasPrefix(c.stop, "290 ") {
-				t.Fatalf("the run did not stop on tick 290 at hit detection: stop %q\n%s", c.stop, tail(log, 10))
+			if c.stop != "" {
+				t.Fatalf("the run stopped: %s\n%s", c.stop, tail(log, 10))
 			}
-			t.Logf("%s form: stopped: %s", form, c.stop)
+			moves := 0
+			for _, d := range c.diffs {
+				readsMoveType := false
+				for _, v := range []string{" V 33:", " V 41:", " vars[33]:", " vars[41]:"} {
+					readsMoveType = readsMoveType || strings.Contains(d, v)
+				}
+				if !strings.Contains(d, "movetype") && !readsMoveType {
+					t.Errorf("a difference other than the move type: %s", d)
+				}
+				moves++
+			}
+			if moves == 0 {
+				t.Errorf("no tick shows the move type A: the test does not run state 40")
+			}
+			t.Logf("%s form: %s; %d differences, each the move type or a variable that reads it", form, c, moves)
 		})
 	}
 }

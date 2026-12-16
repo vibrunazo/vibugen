@@ -620,25 +620,84 @@ func check_halt() -> bool:
 # distance in guard distance (inguarddist, char.go 13451-13486), which the hard-coded keys and the guard flag read.
 # Neither is ported (1c), so an entity in move type A stops the run here, where IKEMEN GO would detect.
 func global_collision() -> void:
-	# CharList.collisionDetection (char.go 14146-14199): the push for each player as the getter, in sortedOrder, then
-	# rebindIfPushed (a binding is refused, so it does nothing) and hit detection, which halts below. sortedOrder puts
-	# a ReversalDef first, then a HitDef, then the rest, by id; neither is ported (an attack halts), so it is by id.
-	push_all()
-	for e in run_order:
-		if e.move_type == "A" and not e.standby and not e.disabled:
-			Unported.acting = e
-			Unported.reached("hit detection: an entity in move type A, which may put an enemy in guard distance (1c)")
-			Unported.acting = null
+	# CharList.collisionDetection (char.go 14158-14214): sortedOrder, then the push for each player as the getter,
+	# rebindIfPushed (a binding is refused, so it does nothing), then player hit detection, each in sortedOrder. No
+	# projectile exists (the build refuses Projectile), so projectile hit detection has nothing to do.
+	var sorted := sorted_order()
+	push_all(sorted)
+	if check_halt():
+		return
+	for g in sorted:
+		hit_detection_player(g)
+		if check_halt():
 			return
 
 
-# The push for each player as the getter, in collisionDetection's sortedOrder (char.go 14146-14199): by id here
-func push_all() -> void:
+# collisionDetection's sortedOrder (char.go 14159-14191): a player with a ReversalDef first, then one with a HitDef,
+# then the rest, each group by id
+func sorted_order() -> Array[Entity]:
+	var pr := func(c: Entity) -> int:
+		if c.hitdef.reversal_attr > 0:
+			return 2
+		if c.hitdef.attr > 0:
+			return 1
+		return 0
 	var sorted := run_order.duplicate()
-	sorted.sort_custom(func(x, y): return x.id < y.id)
+	sorted.sort_custom(func(x, y):
+		var px: int = pr.call(x)
+		var py: int = pr.call(y)
+		if px != py:
+			return px > py
+		return x.id < y.id)
+	return sorted
+
+
+# The push for each player as the getter, in collisionDetection's sortedOrder (char.go 14193-14199)
+func push_all(sorted: Array[Entity]) -> void:
 	for g in sorted:
 		Unported.acting = g
 		push_detection(g)
+		Unported.acting = null
+
+
+# CharList.hitDetectionPlayer (char.go 13432-13657) up to the hit's result: for one getter, every attacker in run
+# order that is not it, not in standby, with an attack (atktmp) and whose HitDef's affectteam admits the getter. An
+# attacker in move type A puts the getter in guard distance (z off: its distance counts as 0). A helper's juggle points
+# are not ported (no helper exists). Then, when the attack may juggle, has a hitonce not spent, has not hit the getter
+# yet, passes the ReversalDef rule and hittableByChar, and its Clsn1 meets the getter's boxes of p2clsncheck (z off:
+# the z overlap holds), the hit's result is reached: hitResultCheck, not ported in this part, stops the run by name.
+func hit_detection_player(getter: Entity) -> void:
+	if getter.standby or getter.disabled:
+		return
+	getter.get_hit = false # unsetCSF(CSF_gethit)
+	for c in run_order:
+		if c.standby or c.disabled:
+			continue
+		if c.atk_tmp == 0 or c.id == getter.id:
+			continue
+		if c.hitdef.affectteam != 0 and (getter.team_side != c.hitdef.teamside) != (c.hitdef.affectteam > 0):
+			continue
+		Unported.acting = c
+		if c.move_type == "A":
+			var dist_x := Support.f32(c.dist_x(getter, c) * c.facing)
+			var dist_y: float = c.dist_y(getter, c)
+			var in_x: bool = dist_x < c.hitdef.guard_dist_x[0] and dist_x > -c.hitdef.guard_dist_x[1]
+			var in_y: bool = dist_y == 0 or (dist_y > -c.hitdef.guard_dist_y[0] and dist_y < c.hitdef.guard_dist_y[1])
+			if in_x and in_y:
+				getter.in_guard_dist = true
+		if c.helper_index != 0:
+			Unported.reached("hit detection: a helper's juggle points")
+			return
+		var can_juggle: bool = c.juggle <= getter.ghv_get_juggle(c.id, int(c.char_data.constants["data.airjuggle"])) or \
+				(not c.char_data.mugen_character() and getter.hit_tmp < 2) or \
+				(c.char_data.mugen_character() and not c.has_target(getter.id))
+		if can_juggle and c.hitdef.hitonce >= 0 and not c.has_target_of_hitdef(getter.id) and \
+				(c.hitdef.reversal_attr <= 0 or not getter.has_target_of_hitdef(c.id)) and \
+				getter.hittable_by_char(c, c.hitdef, c.state_type, false):
+			if clsn_check(c, getter, 1, c.hitdef.p2clsncheck):
+				Unported.reached("hitResultCheck: a HitDef's hit (step 1c.1's next part)")
+				Unported.acting = null
+				return
 		Unported.acting = null
 
 
@@ -887,6 +946,17 @@ func char_update() -> void:
 		e.minus = 3
 		# finalDefense (char.go 12424-12428): data.defence times the multipliers, all 1 here, over 100, in float32
 		e.final_defense = Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) / 100.0)
+		# an entity in move type H (char.go 12365-12399): hittmp from the fall flag (GetHitVar's fallflag, set only by a
+		# hit's result, which stops the run first: false); the fall mechanics of states 5070 and 5100 on their first tick
+		# (the fall defence and the fall count) stop by name. The first attack flag (sys.firstAttack, read only by IKEMEN
+		# GO's FirstAttack trigger) and the pause move times (SuperPause and Pause, refused) are not kept
+		if e.move_type == "H":
+			e.hit_tmp = 1
+			if e.act_tmp > 0 and (e.state_no == 5070 or e.state_no == 5100) and e.state_time == 1:
+				Unported.acting = e
+				Unported.reached("Char.update: the fall mechanics of state %d" % e.state_no)
+				Unported.acting = null
+		e.atk_tmp = int(e.move_type != "I" or e.hitdef.reversal_attr > 0) # char.go 12411
 		e.track()
 
 

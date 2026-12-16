@@ -181,6 +181,15 @@ static func action_run(e: Entity) -> void:
 				e.move_contact_time += 1
 		if not e.hit_pause(): # char.go 12051-12055: the frame collisions read (the ground level's reset not ported)
 			e.update_cur_frame()
+		# the get-hit values' block (char.go 12056-12106): no damage is held until the hit's result; outside a hitpause,
+		# in move type H the shake time counts down (the guarded counts and the fall time need a hit's result: not kept),
+		# and out of it the entity is no longer being hit (hittmp back to 0)
+		if not e.hit_pause():
+			if e.move_type == "H":
+				if e.ghv_hitshaketime > 0:
+					e.ghv_hitshaketime -= 1
+			elif e.hit_tmp > 0:
+				e.hit_tmp = 0
 	e.x_screen_bound() # char.go 12170; zDepthBound does nothing with z off (the stage's topbound equals its botbound)
 	e.act_tmp = -2 * int(e.pause_bool) + int(not e.pause_bool and not e.hit_pause()) - int(e.hit_pause())
 	e.minus = 1
