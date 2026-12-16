@@ -199,6 +199,26 @@ func TestTimeOverProbe(t *testing.T) {
 	}
 }
 
+// TestTurnProbe: probe 54 (oracle/probes/p54-turn.md) on the runtime, from the round's start, in the three forms
+// against its two slices: vgturn's state -2 puts P1 half a pixel past P2, then one pixel further. The MUGEN 1.0 copy
+// (run a) turns both players at 0.5, on tick 201; the copy older than 1.0 (run b) only at 1.5, on tick 221, its
+// distance truncated (rdDistX).
+func TestTurnProbe(t *testing.T) {
+	needGodot(t)
+	chars := map[string]*pushChar{}
+	for _, name := range []string{"vgturn", "vgturn09"} {
+		dir := filepath.Dir(withCommon(t, "vgturn", name+".def"))
+		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
+	}
+	for run, name := range map[string]string{"p54a": "vgturn", "p54b": "vgturn09"} {
+		t.Run(run, func(t *testing.T) { probeScenario(t, run, []string{name, name}, chars, -1) })
+	}
+}
+
 // uniq is names without repeats, in order.
 func uniq(names []string) []string {
 	var out []string

@@ -45,3 +45,18 @@ left. Neither player holds a key, so both stand in state 0 from control on.
 
 **What the run settles:** two values of the truncation (0.5 does not turn, 1.5 does) on a character older than
 1.0, and the control that a 1.0 character turns at 0.5.
+
+## Results
+
+Run on 2026-12-16, after the page, the fixture and the inputs were committed. Stock, ours and headless wrote the
+same T, E, P and V lines on both runs (780 each); pins stock `9267ae47706d2f8b`, ours `35031fbdfc922557`, headless
+`f07b176418596070`.
+
+**Every item held.** P1 at -70 to tick 199, 70.5 from 200, 71.5 from 220; P2 at 70 throughout. Run a: both players
+turn on tick 201 (anim 5, back to 0 on 204), and never again. Run b: no turn on 201; both turn on tick 221 (anim 5,
+0 on 224).
+
+**The runtime.** The slices are stored (`traces/p54a-tev.trace`, `p54b-tev.trace`: every line of round 1, ticks 0
+to 259). `TestTurnProbe` runs both in the three forms from tick 0: E 6,240, K 2,600, O 3,120, R 260, W 1,040
+compared in each, 0 differ. Planted: the turn reading the distance untruncated (`should_face_p2` without
+`rd_dist_x`) fails run b by 52 values in each form and leaves run a, the control, at 0.
