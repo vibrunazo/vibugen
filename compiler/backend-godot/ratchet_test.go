@@ -82,7 +82,8 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 			exprReasons(c.Trigger, facts, func(w string) { add(unit, w) })
 			for _, p := range c.Params {
 				for _, v := range p.Values {
-					if (c.Type == "StateTypeSet" || c.Type == "AssertSpecial") && v.Expr != nil && v.Expr.Kind == "Flags" {
+					if (c.Type == "StateTypeSet" || c.Type == "AssertSpecial" || c.Type == "HitDef") && v.Expr != nil &&
+						v.Expr.Kind == "Flags" {
 						continue // a constant flag, which the controller writes as it stands (its refusal is the action's)
 					}
 					exprReasons(v.Expr, facts, func(w string) { add(unit, w) })
@@ -418,6 +419,11 @@ func ratchetRose(every, was map[string]int, splits map[string]string) []string {
 	family := func(r string) string {
 		for i := 0; i < 16; i++ {
 			p, ok := splits[r]
+			if !ok && strings.HasPrefix(r, "HitDef's ") {
+				// since step 1c.1 HitDef is written in part: each reason for one of its parameters splits from the
+				// controller's
+				p, ok = "the controller HitDef, not ported yet", true
+			}
 			if !ok {
 				break
 			}

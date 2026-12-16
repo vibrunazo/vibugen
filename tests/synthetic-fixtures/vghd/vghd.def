@@ -1,0 +1,16 @@
+; A synthetic fixture character (Milestone 1c step 1, compiler/backend-godot's TestHitDefStorage), written for vibugen:
+; HitDefs to compare the runtime's storage with IKEMEN GO's own. Its sprites are the shared clean-room art (clean.sff,
+; drawn in code by compiler/fixtures); its actions are blank.
+[Info]
+name = "vghd"
+displayname = "vghd"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vghd.cmd
+cns = vghd.cns
+st = vghd.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vghd.air

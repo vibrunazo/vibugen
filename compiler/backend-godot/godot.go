@@ -23,6 +23,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"vibugen/compiler/cns"
 	"vibugen/compiler/ir"
 )
 
@@ -515,7 +516,46 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
 	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true},
 	"Width":       {"edge": true, "player": true, "value": true},
-	"VarRangeSet": {"first": true, "last": true, "value": true, "fvalue": true}}
+	"VarRangeSet": {"first": true, "last": true, "value": true, "fvalue": true},
+	"HitDef":      hitDefParams}
+
+// hitDefParams are HitDef's parameters ported in step 1c.1 (oracle/probes/p55-hit.md lists them, and the steps that
+// port the rest), by the IR's names; any other is refused by name.
+var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": true, "affectteam": true,
+	"ground_type": true, "animtype": true, "damage": true, "getpower": true, "givepower": true, "numhits": true,
+	"pausetime": true, "ground_hittime": true, "ground_slidetime": true, "ground_velocity_x": true,
+	"ground_velocity_y": true, "ground_cornerpush_veloff": true, "yaccel": true, "hitsound": true, "sparkno": true,
+	"guard_sparkno": true, "id": true, "chainid": true, "nochainid": true, "hitonce": true, "kill": true,
+	"priority": true, "p1facing": true, "p1getp2facing": true, "p2facing": true, "p1sprpriority": true,
+	"p2sprpriority": true, "forcestand": true, "mindist": true, "maxdist": true, "snap": true, "sparkxy": true}
+
+// laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
+var laterControllers = map[string]string{"HitOverride": "Milestone 2", "ReversalDef": "Milestone 2"}
+
+// hitDefLater are HitDef's MUGEN parameters step 1c.1 does not port, each with the step that ports it
+// (oracle/probes/p55-hit.md); IKEMEN GO's own are refused by the scope check before the backend sees them.
+var hitDefLater = map[string]string{
+	"air_type": "step 1c.2", "air_animtype": "step 1c.2", "fall": "step 1c.2", "air_fall": "step 1c.2",
+	"fall_animtype": "step 1c.2", "fall_xvelocity": "step 1c.2", "fall_yvelocity": "step 1c.2",
+	"fall_recover": "step 1c.2", "fall_recovertime": "step 1c.2", "fall_damage": "step 1c.2",
+	"air_velocity": "step 1c.2", "air_hittime": "step 1c.2", "air_juggle": "step 1c.2", "down_velocity": "step 1c.2",
+	"down_hittime": "step 1c.2", "down_bounce": "step 1c.2", "air_cornerpush_veloff": "step 1c.2",
+	"down_cornerpush_veloff": "step 1c.2", "forcenofall": "step 1c.2",
+	"fall_kill":  "step 1c.3",
+	"guard_kill": "step 1c.4", "guard_pausetime": "step 1c.4", "guard_hittime": "step 1c.4",
+	"guard_slidetime": "step 1c.4", "guard_ctrltime": "step 1c.4", "airguard_ctrltime": "step 1c.4",
+	"guard_velocity": "step 1c.4", "airguard_velocity": "step 1c.4", "guard_dist_x": "step 1c.4",
+	"guard_cornerpush_veloff": "step 1c.4", "airguard_cornerpush_veloff": "step 1c.4", "guardsound": "step 1c.4",
+	"p1stateno": "step 1c.5", "p2stateno": "step 1c.5", "p2getp1state": "step 1c.5",
+	"palfx_time": "1d", "palfx_color": "1d", "palfx_add": "1d", "palfx_mul": "1d", "palfx_sinadd": "1d",
+	"palfx_invertall": "1d", "envshake_time": "1d", "envshake_ampl": "1d", "envshake_freq": "1d",
+	"envshake_phase": "1d", "fall_envshake_time": "1d", "fall_envshake_ampl": "1d", "fall_envshake_freq": "1d",
+	"fall_envshake_phase": "1d"}
+
+// hitDefFlagParams are HitDef's parameters whose value is packed flags, each the field it sets and the constant whose
+// flag values pack it
+var hitDefFlagParams = map[string]string{"attr": "attr", "guardflag": "guardflag", "hitflag": "hitflag",
+	"ground_type": "ground_type", "animtype": "animtype"}
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets (ASF_nowalk and
 // ASF_noautoturn, which the hard-coded walk and the automatic turn read); any other flag is refused.
@@ -594,11 +634,22 @@ func (f *fn) intParam(x *ir.Node, fallback bool, write func(code string)) {
 func actionRefusal(c *ir.Controller) string {
 	ok := actionParams[c.Type]
 	if ok == nil {
+		if step := laterControllers[c.Type]; step != "" {
+			return "the controller " + c.Type + ", not ported yet (" + step + ")"
+		}
 		return "the controller " + c.Type + ", not ported yet"
 	}
 	for _, p := range c.Params {
 		if !ok[p.Name] {
+			if step := hitDefLater[p.Name]; c.Type == "HitDef" && step != "" {
+				return "HitDef's parameter " + p.Name + ", not ported yet (" + step + ")"
+			}
 			return c.Type + "'s parameter " + p.Name + ", not ported yet"
+		}
+		if c.Type == "HitDef" {
+			if why := hitDefRefusal(&p); why != "" {
+				return why
+			}
 		}
 		if c.Type == "AssertSpecial" {
 			fl := p.Values[0].Expr
@@ -610,6 +661,38 @@ func actionRefusal(c *ir.Controller) string {
 			}
 			if p.Name == "flag_g" && assertGlobalFlags[fl.Flags[0]] == "" {
 				return "AssertSpecial's global flag " + fl.Flags[0] + ", not ported yet"
+			}
+		}
+	}
+	return ""
+}
+
+// hitDefRefusal is why the backend cannot write one of a HitDef's ported parameters as given, or "": a flag parameter
+// whose flags are not one literal set; affectteam other than its default E (Simul and Tag, Milestone 2); a spark other
+// than none (an explod: skipped by name until Explod, 1d); priority's type not one literal flag.
+func hitDefRefusal(p *ir.Param) string {
+	if _, ok := hitDefFlagParams[p.Name]; ok {
+		fl := p.Values[0].Expr
+		if fl == nil || fl.Kind != "Flags" || fl.Form != "" {
+			return "HitDef's " + p.Name + " not literal flags"
+		}
+		if _, err := cns.ParamFlags("hitDef_"+p.Name, fl.Flags); err != nil {
+			return "HitDef's " + p.Name + ": " + err.Error()
+		}
+	}
+	switch p.Name {
+	case "affectteam":
+		if x := p.Values[0].Expr; x == nil || x.Kind != "Int" || x.Int != 1 {
+			return "HitDef's affectteam other than E, not ported yet (Simul and Tag, Milestone 2)"
+		}
+	case "sparkno", "guard_sparkno":
+		if x := p.Values[len(p.Values)-1].Expr; x == nil || x.Kind != "Int" || x.Int != -1 {
+			return "HitDef's " + p.Name + " other than -1: a spark, an explod (Explod, 1d)"
+		}
+	case "priority":
+		if len(p.Values) > 1 {
+			if fl := p.Values[1].Expr; fl == nil || fl.Kind != "Flags" || len(fl.Flags) != 1 {
+				return "HitDef's priority type not one literal flag"
 			}
 		}
 	}
@@ -830,6 +913,8 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				})
 			}
 		}, func() { f.w.line("e.play_sound()") })
+	case "HitDef":
+		f.hitDef(c, fallback)
 	case "PosFreeze":
 		// posFreeze.Run (bytecode.go 10271-10286): the flag, when the value is true
 		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {

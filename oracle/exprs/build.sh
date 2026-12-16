@@ -17,7 +17,7 @@ rm -rf "$WORK/cut" && mkdir -p "$WORK/cut"
 # the cut's go.mod points its SDL stand-in at ../fake/go-sdl2 (a path Go reads: pwd -W where Git Bash has it)
 FAKE="$(cd "$HERE/../../spikes/s2/fake/go-sdl2" && (pwd -W 2>/dev/null || pwd))"
 sed -i "s#=> ../fake/go-sdl2#=> $FAKE#" "$WORK/cut/go.mod"
-cp "$HERE/vg_exprs.go" "$WORK/cut/"
+cp "$HERE/vg_exprs.go" "$HERE/vg_hitdef.go" "$WORK/cut/"
 ( cd "$WORK/cut" && go build -tags vgexprs -trimpath -buildvcs=false -o "$WORK/exprs.exe" . )
 after="$(sha256sum "$CUT/headless.exe" | cut -c1-16)"
 echo "headless.exe $before before, $after after; built $WORK/exprs.exe"

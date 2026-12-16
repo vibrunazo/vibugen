@@ -11,12 +11,12 @@ branches included; the first-reason column is what the build reports, for readin
 
 | Every | First | Reason |
 |---|---|---|
-| 69 | 0 | the expression form Flags |
+| 40 | 0 | the expression form Flags |
 | 35 | 35 | the Statedef parameter juggle, not ported yet |
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
-| 29 | 28 | the controller HitDef, not ported yet |
 | 27 | 24 | the redirect parent |
 | 21 | 3 | the trigger Const size.yscale, not ported yet |
+| 16 | 16 | HitDef's parameter guardsound, not ported yet (step 1c.4) |
 | 16 | 15 | the controller NotHitBy, not ported yet |
 | 14 | 14 | the controller PalFX, not ported yet |
 | 13 | 9 | the controller DestroySelf, not ported yet |
@@ -30,12 +30,15 @@ branches included; the first-reason column is what the build reports, for readin
 | 6 | 6 | the trigger GetHitVar fall.damage, not ported yet |
 | 6 | 5 | the trigger GetHitVar hitcount, not ported yet |
 | 5 | 5 | AssertSpecial's flag noshadow, not ported yet |
+| 5 | 4 | HitDef's parameter p2stateno, not ported yet (step 1c.5) |
 | 5 | 5 | the controller BGPalFX, not ported yet |
 | 5 | 5 | the controller TargetDrop, not ported yet |
 | 5 | 4 | the redirect root |
 | 5 | 1 | the trigger HitFall, not ported yet |
 | 5 | 5 | the trigger ProjContactTime, not ported yet |
 | 5 | 5 | the trigger ProjHitTime, not ported yet |
+| 4 | 4 | HitDef's parameter air_type, not ported yet (step 1c.2) |
+| 4 | 4 | HitDef's parameter p1stateno, not ported yet (step 1c.5) |
 | 4 | 4 | the controller MakeDust, not ported yet |
 | 4 | 4 | the controller Projectile, not ported yet |
 | 4 | 4 | the trigger Command under a redirect, not ported yet |

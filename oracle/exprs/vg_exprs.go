@@ -98,10 +98,14 @@ type vgXScenario struct {
 
 func init() {
 	if len(os.Args) != 4 {
-		fmt.Fprintln(os.Stderr, "usage: exprs <exprs.json> <scenarios.json> <out>")
+		fmt.Fprintln(os.Stderr, "usage: exprs <exprs.json> <scenarios.json> <out>, or exprs -hitdef <hitdef.json> <out>")
 		os.Exit(2)
 	}
-	if err := vgExprs(os.Args[1], os.Args[2], os.Args[3]); err != nil {
+	run := func() error { return vgExprs(os.Args[1], os.Args[2], os.Args[3]) }
+	if os.Args[1] == "-hitdef" { // vg_hitdef.go
+		run = func() error { return vgHitDefs(os.Args[2], os.Args[3]) }
+	}
+	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "exprs:", err)
 		os.Exit(1)
 	}

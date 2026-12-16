@@ -142,6 +142,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _var_range_set(ctrl["params"], c)
 		"playSnd":
 			return _play_snd(ctrl["params"], c)
+		"hitDef":
+			return _hit_def(ctrl["params"], c)
 		"screenBound":
 			return _screen_bound(ctrl["params"], c)
 		"width":
@@ -281,6 +283,116 @@ static func _play_snd(params: Array, c: Entity) -> bool:
 				Unported.reached("PlaySnd's parameter %d" % p[0])
 				return false
 	crun.play_sound()
+	return false
+
+
+# hitDef.Run (bytecode.go 7966-8002) for the parameters step 1c.1 ports (the backend's hitDefParams): the reset, each
+# parameter as runSub stores it (7577-7964), then finalizeParams. Any other parameter stops the run by name.
+static func _hit_def(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.hitDef_redirectid, "HitDef")
+	if crun == null:
+		return false
+	crun.hd_begin()
+	var hd = crun.hitdef
+	for p in params:
+		var v: Array = p[1]
+		match p[0]:
+			Op.hitDef_attr:
+				hd.attr = Exp.eval_i(v[0], c)
+			Op.hitDef_guardflag:
+				hd.guardflag = Exp.eval_i(v[0], c)
+			Op.hitDef_hitflag:
+				hd.hitflag = Exp.eval_i(v[0], c)
+			Op.hitDef_ground_type:
+				hd.ground_type = Exp.eval_i(v[0], c)
+			Op.hitDef_animtype:
+				hd.animtype = Exp.eval_i(v[0], c)
+			Op.hitDef_affectteam:
+				hd.affectteam = Exp.eval_i(v[0], c)
+			Op.hitDef_id:
+				hd.id = maxi(0, Exp.eval_i(v[0], c))
+			Op.hitDef_chainid:
+				hd.chainid = Exp.eval_i(v[0], c)
+			Op.hitDef_nochainid:
+				for i in mini(8, v.size()):
+					hd.nochainid[i] = Exp.eval_i(v[i], c)
+			Op.hitDef_kill:
+				hd.kill = Exp.eval_b(v[0], c)
+			Op.hitDef_hitonce:
+				hd.hitonce = int(Exp.eval_b(v[0], c))
+			Op.hitDef_getpower:
+				hd.hitgetpower = maxi(-2147483647, Exp.eval_i(v[0], c))
+				if v.size() > 1:
+					hd.guardgetpower = maxi(-2147483647, Exp.eval_i(v[1], c))
+			Op.hitDef_damage:
+				hd.hitdamage = Exp.eval_i(v[0], c)
+				if v.size() > 1:
+					hd.guarddamage = Exp.eval_i(v[1], c)
+			Op.hitDef_givepower:
+				hd.hitgivepower = maxi(-2147483647, Exp.eval_i(v[0], c))
+				if v.size() > 1:
+					hd.guardgivepower = maxi(-2147483647, Exp.eval_i(v[1], c))
+			Op.hitDef_numhits:
+				hd.numhits = Exp.eval_i(v[0], c)
+			Op.hitDef_hitsound:
+				hd.hitsound_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
+				hd.hitsound[0] = Exp.eval_i(v[1], c)
+				if v.size() > 2:
+					hd.hitsound[1] = Exp.eval_i(v[2], c)
+			Op.hitDef_priority:
+				hd.priority = Exp.eval_i(v[0], c)
+				hd.prioritytype = Exp.eval_i(v[1], c)
+			Op.hitDef_p1sprpriority:
+				hd.p1sprpriority = Exp.eval_i(v[0], c)
+			Op.hitDef_p2sprpriority:
+				hd.p2sprpriority = Exp.eval_i(v[0], c)
+			Op.hitDef_forcestand:
+				hd.forcestand = int(Exp.eval_b(v[0], c))
+			Op.hitDef_sparkno:
+				hd.sparkno_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
+				hd.sparkno = Exp.eval_i(v[1], c)
+			Op.hitDef_guard_sparkno:
+				hd.guard_sparkno_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
+				hd.guard_sparkno = Exp.eval_i(v[1], c)
+			Op.hitDef_sparkxy:
+				hd.sparkxy[0] = Exp.eval_f(v[0], c)
+				if v.size() > 1:
+					hd.sparkxy[1] = Exp.eval_f(v[1], c)
+			Op.hitDef_p1facing:
+				hd.p1facing = Exp.eval_i(v[0], c)
+			Op.hitDef_p1getp2facing:
+				hd.p1getp2facing = Exp.eval_i(v[0], c)
+			Op.hitDef_p2facing:
+				hd.p2facing = Exp.eval_i(v[0], c)
+			Op.hitDef_mindist, Op.hitDef_maxdist:
+				var d: Array = hd.mindist if p[0] == Op.hitDef_mindist else hd.maxdist
+				for i in mini(3, v.size()):
+					d[i] = Exp.eval_f(v[i], c)
+			Op.hitDef_snap:
+				for i in mini(3, v.size()):
+					hd.snap[i] = Exp.eval_f(v[i], c)
+				if v.size() > 3:
+					hd.snaptime = Exp.eval_i(v[3], c)
+			Op.hitDef_ground_hittime:
+				hd.ground_hittime = Exp.eval_i(v[0], c)
+			Op.hitDef_pausetime:
+				hd.pausetime[0] = Exp.eval_i(v[0], c)
+				if v.size() > 1:
+					hd.pausetime[1] = Exp.eval_i(v[1], c)
+			Op.hitDef_ground_slidetime:
+				hd.ground_slidetime = Exp.eval_i(v[0], c)
+			Op.hitDef_ground_velocity_x:
+				hd.ground_velocity[0] = Exp.eval_f(v[0], c)
+			Op.hitDef_ground_velocity_y:
+				hd.ground_velocity[1] = Exp.eval_f(v[0], c)
+			Op.hitDef_ground_cornerpush_veloff:
+				hd.ground_cornerpush_veloff = Exp.eval_f(v[0], c)
+			Op.hitDef_yaccel:
+				hd.yaccel = Exp.eval_f(v[0], c)
+			_:
+				Unported.reached("HitDef's parameter %d" % p[0])
+				return false
+	crun.hd_finish()
 	return false
 
 

@@ -1,0 +1,141 @@
+; vghd, written for vibugen (Milestone 1c step 1, compiler/backend-godot's TestHitDefStorage): vgover's constants, and
+; one HitDef in each of states 200 to 204, run once each by the check, which compares the HitDef the runtime holds with
+; the one IKEMEN GO's own hitDef.Run leaves. State 200 sets only attr (the defaults and finalizeParams); 201 sets every
+; parameter step 1c.1 ports to a value other than its default; 202 is a super (the super constants for power) with
+; snap; 203 a throw (hitonce and unhittabletime by default); 204 reads a variable and gives single values.
+[Data]
+life = 3000
+power = 3000
+attack = 100
+defence = 200
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+stand.friction.threshold = 3
+crouch.friction.threshold = .5
+
+[Statedef 200]
+type = S
+
+[State 200, attr alone]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+
+[Statedef 201]
+type = S
+
+[State 201, every parameter of step 1c.1]
+type = HitDef
+trigger1 = 1
+attr = C, SA
+guardflag = MA
+hitflag = HL
+affectteam = E
+ground.type = Low
+animtype = Medium
+damage = 30, 7
+getpower = 40, 5
+givepower = 20, 3
+numhits = 2
+pausetime = 6, 9
+ground.hittime = 14
+ground.slidetime = 11
+ground.velocity = -4.5, -2
+ground.cornerpush.veloff = -7.5
+yaccel = .5
+hitsound = 5, 2
+sparkno = -1
+guard.sparkno = -1
+id = 9
+chainid = 3
+nochainid = 4, 5
+hitonce = 1
+kill = 0
+priority = 5, Miss
+p1facing = -1
+p1getp2facing = 1
+p2facing = 1
+p1sprpriority = 2
+p2sprpriority = -1
+forcestand = 1
+mindist = 10, -5
+maxdist = 40, 3
+sparkxy = -7, 12
+
+[Statedef 202]
+type = S
+
+[State 202, a super with snap]
+type = HitDef
+trigger1 = 1
+attr = A, HA
+damage = 100
+hitsound = S3, 1
+priority = 2, Dodge
+snap = 15, -3, 0, 4
+
+[Statedef 203]
+type = S
+
+[State 203, a throw]
+type = HitDef
+trigger1 = 1
+attr = S, NT
+damage = 25
+pausetime = 3, 3
+
+[Statedef 204]
+type = S
+
+[State 204, a variable and single values]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+damage = 10 + var(1)
+ground.velocity = -2
+mindist = 5
+pausetime = 4

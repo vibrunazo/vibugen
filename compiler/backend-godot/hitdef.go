@@ -1,0 +1,122 @@
+//go:build go1.22
+
+package godot
+
+import (
+	"fmt"
+
+	"vibugen/compiler/cns"
+	"vibugen/compiler/ir"
+)
+
+// hitDef writes hitDef.Run (bytecode.go 7966-8002) for the parameters step 1c.1 ports: the HitDef reset (e.hd_begin),
+// each parameter in stored order as runSub stores it (bytecode.go 7577-7964), then finalizeParams (e.hd_finish). The
+// HitDef is the entity's (vibugen_runtime/core/hit_def.gd), named as IKEMEN GO names its fields.
+func (f *fn) hitDef(c *ir.Controller, fallback bool) {
+	f.w.line("e.hd_begin()")
+	f.params(c, fallback, func(p *ir.Param, done func()) {
+		if field, ok := hitDefFlagParams[p.Name]; ok {
+			v, _ := cns.ParamFlags("hitDef_"+p.Name, p.Values[0].Expr.Flags)
+			f.w.line("e.hitdef.%s = %d", field, v)
+			done()
+			return
+		}
+		switch p.Name {
+		case "affectteam":
+			f.w.line("e.hitdef.affectteam = 1")
+			done()
+		case "damage":
+			f.hdList(p, fallback, "ii", []string{"hitdamage = %s", "guarddamage = %s"}, done)
+		case "getpower":
+			f.hdList(p, fallback, "ii", []string{"hitgetpower = maxi(-2147483647, %s)",
+				"guardgetpower = maxi(-2147483647, %s)"}, done)
+		case "givepower":
+			f.hdList(p, fallback, "ii", []string{"hitgivepower = maxi(-2147483647, %s)",
+				"guardgivepower = maxi(-2147483647, %s)"}, done)
+		case "numhits", "ground_hittime", "ground_slidetime", "chainid", "p1facing", "p1getp2facing", "p2facing",
+			"p1sprpriority", "p2sprpriority":
+			f.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)
+		case "id":
+			f.hdList(p, fallback, "i", []string{"id = maxi(0, %s)"}, done)
+		case "pausetime":
+			f.hdList(p, fallback, "ii", []string{"pausetime[0] = %s", "pausetime[1] = %s"}, done)
+		case "ground_velocity_x":
+			f.hdList(p, fallback, "f", []string{"ground_velocity[0] = %s"}, done)
+		case "ground_velocity_y":
+			f.hdList(p, fallback, "f", []string{"ground_velocity[1] = %s"}, done)
+		case "ground_cornerpush_veloff", "yaccel":
+			f.hdList(p, fallback, "f", []string{p.Name + " = %s"}, done)
+		case "hitsound", "sparkno", "guard_sparkno":
+			var ffx ir.Text
+			if p.Values[0].Text != nil {
+				ffx = *p.Values[0].Text
+			}
+			f.w.line("e.hitdef.%s_ffx = %s", p.Name, textLit(ffx))
+			rest := &ir.Param{Name: p.Name, Values: p.Values[1:]}
+			if p.Name == "hitsound" {
+				f.hdList(rest, fallback, "ii", []string{"hitsound[0] = %s", "hitsound[1] = %s"}, done)
+			} else {
+				f.hdList(rest, fallback, "i", []string{p.Name + " = %s"}, done)
+			}
+		case "nochainid":
+			var forms []string
+			for i := 0; i < 8; i++ {
+				forms = append(forms, fmt.Sprintf("nochainid[%d] = %%s", i))
+			}
+			f.hdList(p, fallback, "iiiiiiii", forms, done)
+		case "hitonce":
+			f.hdList(p, fallback, "b", []string{"hitonce = int(%s)"}, done)
+		case "forcestand":
+			f.hdList(p, fallback, "b", []string{"forcestand = int(%s)"}, done)
+		case "kill":
+			f.hdList(p, fallback, "b", []string{"kill = %s"}, done)
+		case "priority":
+			typ := int64(0)
+			if len(p.Values) > 1 {
+				typ, _ = cns.ParamFlags("hitDef_priority", p.Values[1].Expr.Flags)
+			}
+			first := &ir.Param{Name: p.Name, Values: p.Values[:1]}
+			f.hdList(first, fallback, "i", []string{"priority = %s"}, func() {
+				f.w.line("e.hitdef.prioritytype = %d", typ)
+				done()
+			})
+		case "mindist", "maxdist":
+			f.hdList(p, fallback, "fff", []string{p.Name + "[0] = %s", p.Name + "[1] = %s", p.Name + "[2] = %s"}, done)
+		case "snap":
+			f.hdList(p, fallback, "fffi", []string{"snap[0] = %s", "snap[1] = %s", "snap[2] = %s", "snaptime = %s"}, done)
+		case "sparkxy":
+			f.hdList(p, fallback, "ff", []string{"sparkxy[0] = %s", "sparkxy[1] = %s"}, done)
+		default:
+			panic("HitDef's parameter " + p.Name + " past the refusal")
+		}
+	}, func() { f.w.line("e.hd_finish()") })
+}
+
+// hdList evaluates a parameter's values in order, as many as it has and forms holds, each as kinds says ('i' int,
+// 'f' float, 'b' bool), and writes e.hitdef.<form> for each as soon as it is evaluated, as runSub does; then done.
+func (f *fn) hdList(p *ir.Param, fallback bool, kinds string, forms []string, done func()) {
+	var next func(int)
+	next = func(i int) {
+		if i == len(p.Values) || i == len(forms) {
+			done()
+			return
+		}
+		f.value(p.Values[i].Expr, fallback, func(v val, fb string) {
+			var code string
+			switch {
+			case fb != "":
+				code = fb + map[byte]string{'f': ".to_f()", 'i': ".to_i()", 'b': ".to_b()"}[kinds[i]]
+			case kinds[i] == 'f':
+				code = f.floatOf(v)
+			case kinds[i] == 'i':
+				code = f.intOf(v).code
+			default:
+				code = boolOf(v).code
+			}
+			f.w.line("e.hitdef."+forms[i], code)
+			f.release(v)
+			next(i + 1)
+		})
+	}
+	next(0)
+}

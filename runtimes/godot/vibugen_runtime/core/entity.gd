@@ -15,6 +15,7 @@ const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const Camera = preload("res://vibugen_runtime/core/camera.gd")
+const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 # IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes num_partner reads (system.go 209-213)
 const MC_HIT := 0
 const MC_GUARDED := 1
@@ -90,6 +91,9 @@ var move_contact_type := 0
 var counter_hit := false
 var juggle := 0
 var targets := PackedInt32Array() # IKEMEN GO's c.targets: the ids of the entities it holds as targets; no HitDef adds one yet
+var hitdef: HitDef = HitDef.new() # c.hitdef: the HitDef the entity last ran
+var hitdef_targets: Array[int] = [] # c.hitdefTargets: the ids its HitDef has hit
+var hitdef_targets_buffer: Array[int] = [] # c.hitdefTargetsBuffer: this tick's, taken into the above by Char.tick
 var p2_enemy_list: Array[int] = [] # p2EnemyList: the enemies by distance for P2, cached until the world marks it stale
 var enemy_near_list: Array[int] = [] # enemyNearList: the same for enemynear
 var p2_enemy_backup := 0 # p2EnemyBackup: the id of the last P2 found; 0, as IKEMEN GO's starts, is no entity's id
@@ -1032,6 +1036,24 @@ func var_random() -> void:
 	var r := world.rand_i(vr_lo, vr_hi)
 	if vr_v >= 0:
 		vars[vr_v] = r
+
+
+# The player number of the character whose state runs (stateOwner().playerNo): the entity's own while it runs its own
+# states; a state of another character's (custom states, 1c.5) stops by name
+func state_owner_player_no() -> int:
+	if state_owner != char_data:
+		Unported.reached("the state owner's player number in another character's state (custom states)")
+	return player_no
+
+
+# hitDef.Run's start (bytecode.go 7972-7977): the HitDef reset; MUGEN 1.1's invertblend belongs with PalFX, refused
+func hd_begin() -> void:
+	hitdef.reset(self)
+
+
+# hitDef.Run's end (bytecode.go 7998): finalizeParams
+func hd_finish() -> void:
+	hitdef.finalize(self)
 
 
 # playSnd.Run's start (bytecode.go 5109-5112): newPlaySndParams' defaults

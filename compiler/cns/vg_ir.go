@@ -311,6 +311,17 @@ func vgPackFlags(spec vgFlagSpec, names []string) (int64, error) {
 	return v, nil
 }
 
+// ParamFlags packs a parameter's flag names, as the IR gives them, back into the value IKEMEN GO stores, by the
+// parameter's constant (hitDef_attr, hitDef_ground_type): what the backend writes for a parameter whose Run reads the
+// packed value. An unknown constant or name is an error.
+func ParamFlags(constName string, names []string) (int64, error) {
+	spec, ok := vgFlagValues[constName]
+	if !ok {
+		return 0, fmt.Errorf("no flag values for %s", constName)
+	}
+	return vgPackFlags(spec, names)
+}
+
 // vgIRParamName is the decoder's name, qualified by the type that defines it (palfx.time, afterimage.time) when
 // another type of the controller's chain has the name for another id.
 func vgIRParamName(typ string, id byte, name string) string {
