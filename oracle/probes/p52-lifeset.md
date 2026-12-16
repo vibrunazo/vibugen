@@ -91,3 +91,36 @@ those named:
   with a defence above 200 (-1 / 3 rounds to 0). It stays unchecked in the port map.
 - **LifeAdd's wrap guard** (a sum past int32): it needs a life near 2^31, which no character has. It stays unchecked
   in the port map, with that reason.
+
+## Results
+
+Run on 2026-12-15 after the page, the model's row, the input and the fixture were committed. Stock, ours and the
+headless build write the same 1,800 T, E, P and V lines. Pins: stock `c92d567a8bc66efb`, ours `b151dc7ea4b140d4`,
+headless `4fecc5220f59d12f`.
+
+**Misses:** none. Item 1 left var(1)'s first tick open: it is 6 from tick 3 for both.
+
+**The O line,** `p51-model.py p52 --trace` against the headless trace: ticks 0 to 575, 0 ticks and 0 fields differ.
+
+**The E and W lines,** item by item, as expected for both players: control on at 140, off at 304; P1's life 1000 at
+150 and 3000 at 262; P2's 3000 on every tick (150's 5000 clamped, 285's 100 ignored); Win, WinTime and WinPerfect 1
+for P2 and Lose and LoseTime 1 for P1 on ticks 259 to 262; DrawGame 1 for both from 263, the others 0; both in state
+170, anim 170, at 348; no crouch from the down held in the intro (state 0, type S throughout until 348). MatchNo 1,
+PalNo 1 and 2, WinKO and LoseKO 0 from tick 1.
+
+**Probe 51 after the fixture's change** (item 9): each of the five headless runs writes every line of its stored slice
+again but the header's pin (`4fecc5220f59d12f`).
+
+The slice is stored, every line of round 1 from tick 0 to 575: `traces/p52-tev.trace`. `TestTimeOverProbe` runs it in
+the three forms, halting by name on tick 575: E 13,800, K 5,750, O 6,900, R 575, W 17,220 compared in each, 0 differ.
+
+**The plants,** each run alone against probe 51's five runs and this one, each failing what the table names and no
+more: LifeSet emitted as a LifeAdd fails p52 plain and fallback (156 values each); the interpreter's case dropped
+fails p52 interpreter (156); no upper clamp fails p52 in each form (4,845); the guard in `life_set` dropped fails p52
+(290 a form) and p51a (295 a form).
+
+
+**Swaps and sweep.** `swaps.py` gains two swaps: LifeSet as LifeAdd in the interpreter, and LifeSet with no upper
+clamp. Every swap on life (11 of the 524) fails a check. The sweep of `entity.gd` 263-302 and `controllers.gd`
+97-121: 31 mutants, 20 caught, 11 survive, each one of the unchecked items above or in `docs/port-map.md` (LifeAdd's
+value 0, the fraction made -1, the wrap guard, the reset of absolute and kill, life 0's stop by name).

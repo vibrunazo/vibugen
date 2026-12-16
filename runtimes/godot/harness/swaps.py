@@ -580,6 +580,8 @@ def swaps():
     add('interpreter', CTRL, 's7b: LifeAdd\'s kill as absolute, in the interpreter', ('\t\t\t\t\t\t\tkill = Exp.eval_b(p[1][0], c)', '\t\t\t\t\t\t\tabsolute = Exp.eval_b(p[1][0], c)'))
     add(PF, GODOT_GO, 's7b: LifeAdd\'s kill as absolute', ('\t\t\t\t\tf.w.line("e.la_%s = %s", p.Name, code)', '\t\t\t\t\tf.w.line("e.la_absolute = %s", code)'))
     add(PF, GODOT_GO, 's7b: LifeSet as LifeAdd', ('f.w.line("e.life_set(%s)", code)', 'f.w.line("e.life_add_value(%s)", code)'))
+    add('interpreter', CTRL, 's8a: LifeSet as LifeAdd, in the interpreter', ('crun.life_set(Exp.eval_i(p[1][0], c))', 'crun.life_add_value(Exp.eval_i(p[1][0], c))'))
+    add('all three', ENTITY, 's8a: LifeSet with no upper clamp', ('life = clampi(v, 0, life_max)', 'life = maxi(v, 0)'))
     add(PF, TRIGGERS, 's7b: Lose read as Win', ('return e + ".lose()" }', 'return e + ".win()" }'))
     add(PF, TRIGGERS, 's7b: MatchOver read as false', ('return "e.world.match_over()" }', 'return "false" }'))
     add(PF, TRIGGERS, 's7b: LoseTime read as LoseKO', ('return e + ".lose_time()" }', 'return e + ".lose_ko()" }'))

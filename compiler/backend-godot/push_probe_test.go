@@ -181,7 +181,8 @@ func probeScenarioStop(t *testing.T, run string, names []string, chars map[strin
 // sides in its five runs, each in the three forms against its slice: the round's end by time over, the win types,
 // wins and draws, round state 4's wait, the win and lose poses, the round's triggers (in vgover's variables), LifeAdd,
 // the palettes, and the run's settings from the O line. Each run halts by name on its slice's last tick: the round's
-// fade-out (a to d) or the win poses skipped (e).
+// fade-out (a to d) or the win poses skipped (e). Probe 52 (oracle/probes/p52-lifeset.md) is vgover's run f, LifeSet:
+// set, clamped to the maximum, changing the round's end while it is decided, and ignored in the no-damage time.
 func TestTimeOverProbe(t *testing.T) {
 	needGodot(t)
 	dir := filepath.Dir(withCommon(t, "vgover", "vgover.def"))
@@ -192,7 +193,7 @@ func TestTimeOverProbe(t *testing.T) {
 	chars := map[string]*pushChar{"vgover": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
 	for _, r := range []struct{ run, stop string }{
 		{"p51a", "the round's fade-out"}, {"p51b", "the round's fade-out"}, {"p51c", "the round's fade-out"},
-		{"p51d", "the round's fade-out"}, {"p51e", "the win poses skipped"},
+		{"p51d", "the round's fade-out"}, {"p51e", "the win poses skipped"}, {"p52", "the round's fade-out"},
 	} {
 		t.Run(r.run, func(t *testing.T) { probeScenarioStop(t, r.run, []string{"vgover", "vgover"}, chars, -1, r.stop) })
 	}

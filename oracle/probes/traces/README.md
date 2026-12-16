@@ -33,6 +33,7 @@ were the observer's later additions only (`L` lines, `freqmul` on `Z` sound line
 | `p49a-tev.trace`, `p49b-tev.trace`, `p49c-tev.trace` | `p49a.input`, `p49b.input`, `p49c.input` | P1 `vgintroa.def` (p49c: `vgintroa640.def`), P2 `vgintro0.def` (p49b: `vgintrob.def`); `VG_CHARS=tests/synthetic-fixtures/vgintro`, the headless arm with `VG_STCOMMON=common/vibugen-common.cns`; every line from tick 0, to tick 329 (p49a, p49c) and 379 (p49b), pin `7043cbef097c1bb1` |
 | `p50-tev.trace` | `p50.input` | vgvrs on both sides; `VG_CHARS=tests/synthetic-fixtures/vgvrs`, the headless arm with `VG_STCOMMON=common/vibugen-common.cns`; every line from tick 0 to tick 161, pin `859c93fad0806e91` (the second part's run; its lines to tick 121 equal the first run's) |
 | `p51a-tev.trace` to `p51e-tev.trace` | `p51a.input` to `p51e.input` | vgover on both sides; `VG_CHARS=tests/synthetic-fixtures/vgover`, the headless arm with `VG_STCOMMON=common/vibugen-common.cns`; flags `-p1.color 1 -p2.color 2 -time 2`, run e also `-rounds 1` (the O line's inputs show them); every line of round 1 from tick 0 to 575, 575, 605, 1430 and 360, pin `a54e6dbf7f7517c8` |
+| `p52-tev.trace` | `p52.input` | probe 51's set-up with vgover's run f (LifeSet: oracle/probes/p52-lifeset.md), flags `-p1.color 1 -p2.color 2 -time 2`; every line of round 1 from tick 0 to 575, pin `4fecc5220f59d12f` |
 | `p48a-tev.trace` to `p48h-tev.trace` | `p48a.input` to `p48h.input` | vgedge on both sides (p48d: `vgedge640.def` as P2; p48e: as P1), `VG_CHARS=tests/synthetic-fixtures/vgedge`, the ours arm, the same build; every tick's `T`, `E` and `V` lines and every line from tick 139, to the run's last tick (799 for p48a; 719 for p48b; 699 for p48c, p48e and p48g; 599 for p48f and p48h; 799 for p48d), pin `4e606bcc864d1489` |
 
 They are examples of the format, not goldens. Probes 1 to 5 first ran on the release's stage, before the pin had one
@@ -91,3 +92,6 @@ the headless binary is `a3ad19dfc11bc867`. The three slices the full run makes a
 equal stock's. No other slice was rerun: an older slice has no `O` line, and the runtime's tests are to compare `O`
 only where a slice holds it.
 
+Rerun on 2026-12-15, when vgover gained probe 52's run f: probe 51's five runs, headless, write every line of their
+slices again but the pin, which hashes the fixture's files (`4fecc5220f59d12f`, was `a54e6dbf7f7517c8`). The stored
+slices keep their old pin line.
