@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Measures which of Bola's units the runtime may leave out of a world run (p34-skips.md), written for vibugen: a unit
 the build refuses is taken out of a copy of Bola, and probe 34's ours arm run in IKEMEN GO; the unit may be left out
-only if every line of the run stays as it was.
+only if every line of the run stays as it was (an entry the orchestrator's ruling marks "F only" may change the F
+lines, which the runtime does not compare, and no other: check below).
 
     python oracle/probes/bola-skips.py <release> <work folder> <census> <input> reference|measure|plant|check [<unit>...]
 
@@ -19,7 +20,9 @@ the command overlay (VG_CMDS=oracle/probes/p34-names.txt), from the repository's
     which only sets a variable): it must be found to change the run alone, or no list is written. It writes the units
     that may be left out to compiler/backend-godot/testdata/bola-skips.txt;
   - plant takes out the units named, together, and reports whether the run differs (a plant must);
-  - check takes out, at once, every unit of the committed list, and reports whether the run differs (it must not).
+  - check takes out, at once, every unit of the committed list but those marked "F only" (the list's third field),
+    and the run must equal the reference on every line; then every unit, and the run may differ on F lines (palette
+    effects, which the runtime does not compare) and no other. It reports the lines that differ by their letter.
 A run equals the reference when every line of its trace (T, E, W, G, P, X and the rest, all but comments) and of its
 command states is the same. Each run prints one line: equal, differs (how many lines, and the first), or invalid: a
 unit whose text cannot be found in Bola's files, a run that exits non-zero, or one that writes no trace. An invalid
@@ -28,6 +31,9 @@ from it to the next header) or a Statedef's parameter juggle ("file:line the Sta
 line); any other unit of a Statedef is invalid. The copy is chars/zz-skip-bola (run.sh copies only folders of the
 repository), removed at the end; the script refuses to start while it exists. The output folder is cleared before
 each run.
+
+With VG_SKIP_P2=bola, P2 is the same copy of Bola instead of vgcmd, with palette 2 (probe 53's arm, Bola against Bola,
+p53-movement.md); VG_SKIP_FLAGS adds the run's own flags (probe 53's run b: "-time 2 -p2.life 500").
 """
 import os
 import re
@@ -42,6 +48,11 @@ OUT = 'compiler/backend-godot/testdata/bola-skips.txt'
 ROUND_START = {5900, 190, 191}
 EVERY_TICK = {-1, -2, -3}
 JUGGLE = 'the Statedef parameter juggle, not ported yet'
+HEADER = ('# Bola\'s units the runtime may leave out of a world run: written by oracle/probes/bola-skips.py,\n'
+          '# measured on probe 34\'s ours arm (p34-skips.md) to change no line the runtime compares; do not edit. The list only\n'
+          '# shrinks. A third field marks an entry kept by the orchestrator\'s ruling: "F only" changes the F lines (palette\n'
+          '# effects, which the runtime does not compare until the PalFX family, 1d) and no other; "by name" is skipped in probe\n'
+          '# builds by name and changes no line. bola-skips.py check fails on any line of any other letter.\n')
 # The planted candidate: a controller the build writes (state -3's VarSet of var(27), every tick of round state 2),
 # which only sets a variable that nothing in this run reads. measure must find it changes the run, on W lines alone.
 PLANTED = 'ss.sts:1709'
@@ -106,7 +117,8 @@ def make_copy(files, cut):
 
 
 def run(release, work, files, cut, inp):
-    """Probe 34's ours arm with Bola's copy: its trace's and command states' lines, or why it is invalid."""
+    """Probe 34's ours arm with Bola's copy (or probe 53's, VG_SKIP_P2): its trace's and command states' lines, or why
+    it is invalid."""
     make_copy(files, cut)
     run_dir, out = os.path.join(work, 'run'), os.path.join(work, 'out')
     shutil.rmtree(run_dir, ignore_errors=True)
@@ -116,6 +128,9 @@ def run(release, work, files, cut, inp):
                VG_CHARS=f'{COPY} tests/synthetic-fixtures/vgcmd tests/synthetic-fixtures/vgbolagold')
     args = ['-p1', 'zz-skip-bola/bola.def', '-p2', 'vgcmd/vgcmd.def', '-p1.color', '1', '-p2.color', '1',
             '-s', 'chars/vgbolagold/stage.def']
+    if os.environ.get('VG_SKIP_P2') == 'bola':
+        args[3], args[7] = 'zz-skip-bola/bola.def', '2'
+    args += os.environ.get('VG_SKIP_FLAGS', '').split()
     r = subprocess.run(['bash', 'oracle/run.sh', release, run_dir, inp, out] + args, cwd=REPO, env=env,
                        capture_output=True, text=True, errors='replace')
     stem = os.path.join(out, os.path.basename(inp).replace('.input', ''))
@@ -125,6 +140,19 @@ def run(release, work, files, cut, inp):
     if not os.path.isfile(trace) or not body_lines(trace) or not os.path.isfile(cmds):
         return None, 'no trace or no command states written'
     return (body_lines(trace), body_lines(cmds)), ''
+
+
+def letters(want, got):
+    """How many lines differ by position, by the trace's first letter (C for a command line, count for a length)."""
+    out = {}
+    for which, (w, g) in enumerate(zip(want, got)):
+        for a, b in zip(w, g):
+            if a != b:
+                k = 'C' if which else (b[:1] or '?')
+                out[k] = out.get(k, 0) + 1
+        if len(w) != len(g):
+            out['count'] = out.get('count', 0) + abs(len(w) - len(g))
+    return out
 
 
 def verdict(want, got):
@@ -161,8 +189,9 @@ def main():
     ref_trace, ref_cmds = os.path.join(work, 'reference.trace'), os.path.join(work, 'reference.cmds')
     runs = [0]
 
-    def judge(units, label):
-        """Runs with units taken out: True when the run differs, False when equal; exits on an invalid run."""
+    def judge(units, label, allow=''):
+        """Runs with units taken out: True when the run differs (on a line whose letter is not in allow), False when
+        equal; exits on an invalid run."""
         cut = {}
         for u in units:
             name, line = u.split()[0].rsplit(':', 1)
@@ -177,8 +206,9 @@ def main():
         if got is None:
             sys.exit(f'{label} | invalid: {why}')
         v = verdict(want, got)
-        print(f'{label} | {v}', flush=True)
-        return v != 'equal'
+        by = letters(want, got)
+        print(f'{label} | {v}' + (f' | by letter: {by}' if by else ''), flush=True)
+        return any(k not in allow for k in by)
 
     try:
         if what == 'reference':
@@ -198,8 +228,14 @@ def main():
             return
         if what == 'check':
             with open(os.path.join(REPO, OUT), encoding='utf-8') as f:
-                listed = [l.split('\t')[0] for l in f.read().splitlines() if l and not l.startswith('#')]
-            if judge(listed, f'check: the {len(listed)} units of the list out at once'):
+                rows = [l.split('\t') for l in f.read().splitlines() if l and not l.startswith('#')]
+            listed = [r[0] for r in rows]
+            f_only = [r[0] for r in rows if len(r) > 2 and r[2].startswith('F only')]
+            rest = [u for u in listed if u not in f_only]
+            bad = judge(rest, f'check: the {len(rest)} units of the list not marked F only, out at once')
+            if f_only:
+                bad = judge(listed, f'check: all {len(listed)} units out at once, F lines allowed', 'F') or bad
+            if bad:
                 sys.exit(1)
             return
         entered = {int(l.split()[7]) for l in want[0] if l.startswith('E ') and l.split()[2] == '0'}
@@ -233,11 +269,15 @@ def main():
         skips = [u for u in cands if u not in bad]
         if skips and judge(skips, f'all {len(skips)} that may be left out, at once'):
             sys.exit('the units left out one by one stay equal, but not all at once: no list written')
+        # the entries the orchestrator's rulings keep carry their note (the third field) into the new list
+        with open(os.path.join(REPO, OUT), encoding='utf-8') as f:
+            notes = {r[0]: r[2] for r in (l.split('\t') for l in f.read().splitlines() if l and not l.startswith('#'))
+                     if len(r) > 2}
         with open(os.path.join(REPO, OUT), 'w', encoding='utf-8', newline='\n') as f:
-            f.write('# Bola\'s units the runtime may leave out of a world run: written by oracle/probes/bola-skips.py,\n'
-                    '# measured on probe 34\'s ours arm (p34-skips.md); do not edit. The list only shrinks.\n')
-            for u in skips:
-                f.write(f'{u}\t{"; ".join(sorted(census[u]))}\n')
+            f.write(HEADER)
+            for u in sorted(set(skips) | set(notes)):
+                note = f'\t{notes[u]}' if u in notes else ''
+                f.write(f'{u}\t{"; ".join(sorted(census.get(u, ())))}{note}\n')
         keep.remove(PLANTED)
         print(f'{len(skips)} may be left out; {len(keep)} cannot, each alone, besides the plant: {keep}; '
               f'{len(together)} sets change the run only together: {together}; {runs[0]} runs')

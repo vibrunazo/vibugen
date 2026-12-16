@@ -522,10 +522,11 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 var assertFlags = map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn"}
 
 // assertGlobalFlags are AssertSpecial's global flags that are ported, each the world's field it sets: GSF_intro, which
-// holds the round's countdown, GSF_timerfreeze, which stops its timer, and the drawing's four, which whatever draws
-// reads; any other is refused.
+// holds the round's countdown, GSF_timerfreeze, which stops its timer, GSF_roundnotover, which holds the round's
+// fade-out, and the drawing's four, which whatever draws reads; any other is refused.
 var assertGlobalFlags = map[string]string{"intro": "assert_intro", "timerfreeze": "assert_timer_freeze",
-	"nobardisplay": "assert_no_bar_display", "nobg": "assert_no_bg", "nofg": "assert_no_fg", "nomusic": "assert_no_music"}
+	"nobardisplay": "assert_no_bar_display", "nobg": "assert_no_bg", "nofg": "assert_no_fg", "nomusic": "assert_no_music",
+	"roundnotover": "assert_round_not_over"}
 
 // eachParam evaluates the controller's parameters of names, those it has, in that order (IKEMEN GO's compiled order,
 // in which its Run reads them), each as a float ('f'), an int ('i') or a bool ('b'), and has write put the effect of

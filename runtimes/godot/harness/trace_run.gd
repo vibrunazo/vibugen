@@ -5,7 +5,7 @@
 #   python runtimes/godot/addons/godot_kit/kit.py scratch harness/trace_run.gd --project <project> \
 #     --config runtimes/godot/godot_kit.toml --no-import --strict \
 #     -- <oracle trace> <character>[,<character>...] <seed tick> <last tick> <out> [vm] [nonfinite] [inputs=<file>]
-#     [history] [names=<file>] [stage=<stage data>]
+#     [history] [names=<file>] [stage=<stage data>] [life=<P1's>,<P2's>]
 #
 # With vm, the character's states are IKEMEN GO's compiled form (chars/<character>/bytecode.json), run by the
 # interpreter (vibugen_runtime/vm), not its generated states. With nonfinite, a non-finite float stored is not a stop
@@ -14,7 +14,10 @@
 # time in its state and its animation's clock come from its earlier E lines (TraceLib.derive_from_history). With names,
 # each tick also writes each player's state of each command named in the file (one a line), as C lines. With stage,
 # the camera and the screen bounds take that stage's numbers, as compiler/stage writes them from its .def; without,
-# IKEMEN GO's default stage's.
+# IKEMEN GO's default stage's. With life, each player's start life, the run's -p1.life and -p2.life, -1 for none: an
+# input to the run, as its round time is (World.start_life). With coverage (and vm), the trace ends with a U line for
+# each controller of the characters' own states whose trigger the interpreter evaluated ("U eval <file>:<line>") and
+# each it ran ("U ran <file>:<line>"), for the test's coverage line.
 #
 # A seed tick of -1 runs from the round's start (TraceLib.world_at_start), every tick from 0 compared. Otherwise the
 # seed is each player's E and W lines at the seed tick: state, state type and move type, position, velocity,
@@ -24,6 +27,7 @@
 extends SceneTree
 
 const TraceLib = preload("res://harness/trace_lib.gd")
+const Coverage = preload("res://vibugen_runtime/vm/coverage.gd")
 
 
 func _initialize() -> void:
@@ -34,18 +38,24 @@ func _initialize() -> void:
 	var inputs := {}
 	var names := PackedStringArray()
 	var stage_path := ""
+	var life := [-1, -1]
 	for o in options:
 		if o.begins_with("inputs="):
 			inputs = TraceLib.read_inputs(o.trim_prefix("inputs="))
+		elif o.begins_with("life="):
+			var v := o.trim_prefix("life=").split(",")
+			life = [int(v[0]), int(v[1])]
 		elif o.begins_with("stage="):
 			stage_path = o.trim_prefix("stage=")
 		elif o.begins_with("names="):
 			for l in FileAccess.get_file_as_string(o.trim_prefix("names=")).split("\n", false):
 				if not l.begins_with("#") and l.strip_edges() != "":
 					names.append(l.strip_edges())
+	Coverage.on = "coverage" in options
+	Coverage.clear()
 	var world
 	if seed_tick < 0: # from the round's start
-		world = TraceLib.world_at_start(args[0], ticks, args[1], "vm" in options, inputs, stage_path)
+		world = TraceLib.world_at_start(args[0], ticks, args[1], "vm" in options, inputs, stage_path, life)
 	else:
 		world = TraceLib.world_from(ticks, args[1], seed_tick, "vm" in options, inputs, "history" in options,
 				stage_path)
@@ -57,6 +67,11 @@ func _initialize() -> void:
 		stop = TraceLib.run_traced(world, ticks, seed_tick, int(args[3]), out, not ("nonfinite" in options), inputs, names)
 	if stop != "":
 		out.store_line(stop)
+	if Coverage.on:
+		for u in Coverage.evaluated:
+			out.store_line("U eval %s" % u)
+		for u in Coverage.ran:
+			out.store_line("U ran %s" % u)
 	out.close()
 	world.free()
 	quit(1 if stop != "" else 0)

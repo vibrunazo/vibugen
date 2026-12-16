@@ -31,6 +31,7 @@ uids in projects with other files. No uid file is committed here.
 | `vibugen_runtime/rendering/sprite_set.gd` | A character's sprites and the palettes a match draws them with, as the baker writes them (`chars/<name>/data/sprites.tres`, beside the index atlases and the palette bank in `chars/<name>/assets/`, each with the `.import` file vibugen writes) |
 | `vibugen_runtime/vm/opcodes.gd` | IKEMEN GO's opcode values and parameter ids, generated from the cut compiler's tables (`compiler/backend-godot`, `VMTables`) |
 | `vibugen_runtime/vm/char_vm.gd` | A character's compiled bytes (`chars/<name>/bytecode.json`) read into the same registry the generated states give |
+| `vibugen_runtime/vm/coverage.gd` | Not IKEMEN GO's: what the interpreter evaluated and ran of a character's own controllers, by unit, for a test's coverage line (`harness/trace_run.gd`'s `coverage`); off unless a harness run asks, and nothing in the runtime reads it |
 | `vibugen_runtime/LICENCE-IKEMEN-GO.txt` | The notice the runtime carries into every game built with it |
 | `harness/char_adapter.gd` | The Char ports' side of the runner: `posUpdate`, `enemy`, `isEnemyOf`, the run order |
 | `harness/cmd_adapter.gd` | The command matcher's side of the runner: a case's commands and input stream, tick by tick, and the matcher's whole state after each tick |

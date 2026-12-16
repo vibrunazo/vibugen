@@ -21,6 +21,7 @@ const GSF_NOBARDISPLAY := 8
 const GSF_NOBG := 16
 const GSF_NOFG := 32
 const GSF_NOMUSIC := 256
+const GSF_ROUNDNOTOVER := 512
 const GSF_TIMERFREEZE := 1024
 
 
@@ -456,6 +457,8 @@ static func _assert_special(params: Array, c: Entity) -> bool:
 						c.world.assert_no_fg = enable
 					GSF_NOMUSIC:
 						c.world.assert_no_music = enable
+					GSF_ROUNDNOTOVER:
+						c.world.assert_round_not_over = enable
 					var other:
 						Unported.reached("AssertSpecial's global flag %d" % other)
 			_:

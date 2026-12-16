@@ -32,29 +32,49 @@ var (
 )
 
 // bolaRun is one probe Bola's world runs: its stored ours slice, its command states (none: not compared), its replay,
-// and the ticks compared.
+// the ticks compared, whether P2 is Bola too (else vgcmd), and the run's own inputs to the harness (life=...).
 type bolaRun struct {
 	name, trace, cmds, input string
 	seed, last               int
+	bolaP2                   bool
+	opts                     []string
+	coverage                 string // the stored coverage line (coverage_test.go), "" for none
 }
 
 var (
-	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last}
+	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last, false, nil, ""}
 	// Probe 46 (oracle/probes/p46-1700.md), its third run: Bola's state 1700 five times, with the camera, the screen
 	// bound and PosSet's x it reads; no command overlay
 	p46Run = bolaRun{"probe 46", filepath.Join("..", "..", "oracle", "probes", "traces", "p46-tev.trace"), "",
-		"p46.input", -1, 1449}
+		"p46.input", -1, 1449, false, nil, ""}
+	// Probe 53 (oracle/probes/p53-movement.md): Bola against Bola, movement only. Run a: the crossover, both edges and
+	// the camera's bounds, a run, hops, jumps, a crouch; run b: a time over with P2 started at life 500 (-p2.life 500)
+	p53aRun = bolaRun{"probe 53a", filepath.Join("..", "..", "oracle", "probes", "traces", "p53a-tev.trace"),
+		filepath.Join("..", "..", "oracle", "probes", "p53", "p53a.cmds"), "p53a.input", -1, 1539, true, nil,
+		filepath.Join("testdata", "p53a-coverage.txt")}
+	p53bRun = bolaRun{"probe 53b", filepath.Join("..", "..", "oracle", "probes", "traces", "p53b-tev.trace"),
+		filepath.Join("..", "..", "oracle", "probes", "p53", "p53b.cmds"), "p53b.input", -1, 799, true,
+		[]string{"life=-1,500"}, filepath.Join("testdata", "p53b-coverage.txt")}
 )
 
 const (
 	p43Seed = 312
 	p43Last = 1359
-	// bolaSkipsHeld is how many units testdata/bola-skips.txt holds: the list only shrinks
-	bolaSkipsHeld = 83
+	// bolaSkipsHeld is how many units testdata/bola-skips.txt holds: the list only shrinks, but for the one growth the
+	// orchestrator allowed (step 8, 2026-12-16): Bola's own NotHitBy in its poses 170 and 182 (normal.sts:38,
+	// win.sts:62), skipped by name in probe builds until hits, as vibugen's common 170 and 175
+	bolaSkipsHeld = 85
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.
 func readSkipList(t *testing.T) []string {
+	units, _ := readSkipNotes(t)
+	return units
+}
+
+// readSkipNotes gives the units of testdata/bola-skips.txt, in order, and each one's ruling note (its third field: "F
+// only: ..." or "by name: ..."), where it has one.
+func readSkipNotes(t *testing.T) ([]string, map[string]string) {
 	t.Helper()
 	f, err := os.Open(skipList)
 	if err != nil {
@@ -62,15 +82,20 @@ func readSkipList(t *testing.T) []string {
 	}
 	defer f.Close()
 	var out []string
+	notes := map[string]string{}
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		l := sc.Text()
 		if l == "" || strings.HasPrefix(l, "#") {
 			continue
 		}
-		out = append(out, strings.SplitN(l, "\t", 2)[0])
+		f := strings.SplitN(l, "\t", 3)
+		out = append(out, f[0])
+		if len(f) == 3 {
+			notes[f[0]] = f[2]
+		}
 	}
-	return out
+	return out, notes
 }
 
 // TestBolaSkipList: every unit of the list is still one the build refuses (a unit ported since must leave the list),
@@ -129,8 +154,8 @@ func bolaWorldFixture(t *testing.T) string {
 	return filepath.Join(dir, "bola.def")
 }
 
-// enteredStates gives the states P1 is in on the run's E lines from the seed tick on, and from the round's start the
-// two it passes through on tick 0: the states the compared ticks run.
+// enteredStates gives the states P1 (and P2, when it is Bola too) is in on the run's E lines from the seed tick on, and
+// from the round's start the two it passes through on tick 0: the states the compared ticks run.
 func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 	t.Helper()
 	b, err := os.ReadFile(r.trace)
@@ -143,7 +168,7 @@ func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 	}
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		f := strings.Fields(l)
-		if len(f) > 7 && f[0] == "E" && f[2] == "0" {
+		if len(f) > 7 && f[0] == "E" && (f[2] == "0" || r.bolaP2 && f[2] == "1") {
 			if n, _ := strconv.Atoi(f[1]); n >= r.seed {
 				st, _ := strconv.Atoi(f[7])
 				out[int32(st)] = true
@@ -158,7 +183,8 @@ func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string, []string, map[int32]string) {
 	t.Helper()
 	listed := map[string]bool{}
-	for _, u := range readSkipList(t) {
+	units, notes := readSkipNotes(t)
+	for _, u := range units {
 		listed[u] = true
 	}
 	entered := enteredStates(t, r)
@@ -183,8 +209,10 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 		}
 		st, known := stateOf[u]
 		switch {
+		case listed[u] && notes[u] != "":
+			skip[u] = notes[u]
 		case listed[u]:
-			skip[u] = "measured in IKEMEN GO to change no line (oracle/probes/p34-skips.md)"
+			skip[u] = "measured in IKEMEN GO to change no line the runtime compares (oracle/probes/p34-skips.md)"
 		case known && st >= 0 && !entered[st]:
 			// a state not entered: all its Statedef's parameters, by the header's own key, as for a controller
 			skip[strings.TrimSuffix(u, " the Statedef")] = "in a state the compared ticks do not enter"
@@ -307,6 +335,12 @@ func TestBolaWorld(t *testing.T) { bolaWorld(t, p43Run) }
 // comes back; and its PlaySnd with no channel, on the Z lines.
 func TestBolaWorld46(t *testing.T) { bolaWorld(t, p46Run) }
 
+// TestBolaWorld53a and TestBolaWorld53b: probe 53's two runs in the runtime's world, Bola against Bola, from the
+// round's start, in the three forms, with all 105 command names of each player compared.
+func TestBolaWorld53a(t *testing.T) { bolaWorld(t, p53aRun) }
+
+func TestBolaWorld53b(t *testing.T) { bolaWorld(t, p53bRun) }
+
 // bolaWorld runs a probe in Bola's world in the three forms and compares every tick after its seed.
 func bolaWorld(t *testing.T, r bolaRun) {
 	needGodot(t)
@@ -314,12 +348,22 @@ func bolaWorld(t *testing.T, r bolaRun) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// vgcmd with vibugen's common states, as the oracle's ours arm ran it: from the round's start it enters 5900
-	vgcmd, vgcmdBC, err := compileChild(t, withCommon(t, "vgcmd", "vgcmd.def"))
-	if err != nil {
-		t.Fatal(err)
+	// vgcmd with vibugen's common states, as the oracle's ours arm ran it: from the round's start it enters 5900; none
+	// when P2 is Bola too
+	var vgcmd *ir.Character
+	var vgcmdBC []byte
+	var vgcmdSkip map[string]string
+	if !r.bolaP2 {
+		vgcmd, vgcmdBC, err = compileChild(t, withCommon(t, "vgcmd", "vgcmd.def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		vgcmdSkip = commonSkip(t, vgcmd)
 	}
-	vgcmdSkip := commonSkip(t, vgcmd)
+	chars := "bola,vgcmd"
+	if r.bolaP2 {
+		chars = "bola"
+	}
 	skip, cannot, leftOut := bolaWorldSkip(t, bola, r)
 	if len(cannot) > 0 {
 		t.Fatalf("units the run reaches that the build refuses and the list does not hold: %v", cannot)
@@ -364,9 +408,12 @@ func bolaWorld(t *testing.T, r bolaRun) {
 			if err != nil {
 				t.Fatalf("%v: %v", err, bo.Refusals)
 			}
-			vo, err := Emit(vgcmd, "vgcmd", Options{Skip: vgcmdSkip, Fallback: form == "fallback"})
-			if err != nil {
-				t.Fatalf("%v: %v", err, vo.Refusals)
+			vo := &Output{}
+			if !r.bolaP2 {
+				vo, err = Emit(vgcmd, "vgcmd", Options{Skip: vgcmdSkip, Fallback: form == "fallback"})
+				if err != nil {
+					t.Fatalf("%v: %v", err, vo.Refusals)
+				}
 			}
 			files := map[string][]byte{}
 			for p, b := range bo.Files {
@@ -375,7 +422,7 @@ func bolaWorld(t *testing.T, r bolaRun) {
 			for p, b := range vo.Files {
 				files[p] = b
 			}
-			opts := []string{"inputs=" + inputs, "history", stageOption(t, bolaStage)}
+			opts := append([]string{"inputs=" + inputs, "history", stageOption(t, bolaStage)}, r.opts...)
 			if r.cmds != "" {
 				opts = append(opts, "names="+names)
 			}
@@ -387,6 +434,9 @@ func bolaWorld(t *testing.T, r bolaRun) {
 					bc   []byte
 					skip map[string]string
 				}{{"bola", bo, bolaBC, ctrlSkip}, {"vgcmd", vo, vgcmdBC, vgcmdSkip}} {
+					if c.name == "vgcmd" && r.bolaP2 {
+						continue
+					}
 					files["chars/"+c.name+"/constants.gd"] = c.out.Files["chars/"+c.name+"/constants.gd"]
 					files["chars/"+c.name+"/bytecode.json"] = c.bc
 					if len(c.skip) > 0 {
@@ -395,8 +445,11 @@ func bolaWorld(t *testing.T, r bolaRun) {
 					files["chars/"+c.name+"/data/commands.tres"] = c.out.Files["chars/"+c.name+"/data/commands.tres"]
 				}
 				opts = append(opts, "vm")
+				if r.coverage != "" {
+					opts = append(opts, "coverage")
+				}
 			}
-			got, log, scriptError := runTrace(t, project(t, files), r.trace, "bola,vgcmd", r.seed, r.last, opts...)
+			got, log, scriptError := runTrace(t, project(t, files), r.trace, chars, r.seed, r.last, opts...)
 			c := compareTrace(oracle, got, nil, r.seed, r.last)
 			compareWorldExtra(&c, got, gen, snd, cmds, r.seed, r.last)
 			if c.stop != "" {
@@ -406,6 +459,9 @@ func bolaWorld(t *testing.T, r bolaRun) {
 				t.Errorf("Godot reported errors:\n%s", log)
 			}
 			t.Logf("%s form: %s", form, c)
+			if form == "interpreter" && r.coverage != "" {
+				checkCoverage(t, r.coverage, coverageLine(t, bola, got, r.seed))
+			}
 			for i, d := range c.diffs {
 				if i == 15 {
 					t.Errorf("... and %d more", len(c.diffs)-15)

@@ -6,8 +6,8 @@ A count is the units (controllers, and states' entries) that hold the reason, in
 branches included; the first-reason column is what the build reports, for reading, not held.
 
 - Bola's own states: 77; with no reason in their entry or any of their controllers: 9
-- controllers: 859; with no reason: 593
-- units the build refuses: 303
+- controllers: 859; with no reason: 595
+- units the build refuses: 301
 
 | Every | First | Reason |
 |---|---|---|
@@ -47,7 +47,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
 | 3 | 3 | the trigger HitCount, not ported yet |
 | 3 | 3 | the trigger ProjGuardedTime, not ported yet |
-| 2 | 2 | AssertSpecial's global flag roundnotover, not ported yet |
 | 2 | 2 | the controller Offset, not ported yet |
 | 2 | 2 | the controller Pause, not ported yet |
 | 2 | 0 | the controller RemoveExplod, not ported yet |
@@ -75,6 +74,5 @@ reason and those split from it may not rise.
 - AssertSpecial's flag invisible, not ported yet: split from the controller AssertSpecial, not ported yet
 - AssertSpecial's flag nojugglecheck, not ported yet: split from the controller AssertSpecial, not ported yet
 - AssertSpecial's flag noshadow, not ported yet: split from the controller AssertSpecial, not ported yet
-- AssertSpecial's global flag roundnotover, not ported yet: split from AssertSpecial's parameter flag_g, not ported yet
 - AssertSpecial's parameter flag_g, not ported yet: split from the controller AssertSpecial, not ported yet
 - PosSet's parameter x, not ported yet: split from the controller PosSet, not ported yet

@@ -559,7 +559,7 @@ def swaps():
     add('all three', WORLD, 's7b: a draw sent to 170', ('else 170 if e.lose() else 175', 'else 170 if e.lose() else 170'))
     add('all three', WORLD, 's7b: the effective loss of the winner', ('effective_loss = [win_team != 0, win_team != 1]', 'effective_loss = [win_team == 0, win_team == 1]'))
     add('all three', WORLD, 's7b: the win poses not skipped', ('\t\tUnported.reached("the win poses skipped (runRoundSkip: a button in the win poses)")\n\t\treturn\n', '\t\tpass\n'))
-    add('all three', WORLD, 's7b: the fade-out a tick early', ('if intro == fade_start and not fade_out:', 'if intro == fade_start + 1 and not fade_out:'))
+    add('all three', WORLD, 's7b: the fade-out a tick early', ('if intro == fade_start and not fade_out and', 'if intro == fade_start + 1 and not fade_out and'))
     add('all three', WORLD, 's7b: every player palette 1', ('e.pal_no = palette_for(e, asked_palettes[e.player_no] if e.player_no < asked_palettes.size() else 0, assigned)', 'e.pal_no = 1'))
     add('all three', WORLD, 's7b: the asked palette kept when the character has not got it', ('\tif idx < exists.size() and exists[idx]:\n\t\treturn pal', '\treturn pal'))
     add('all three', WORLD, 's7b: the timer still counted after the round', ('\tif intro == 0 and not assert_timer_freeze:\n\t\tif max_round_time > 0', '\tif intro <= 0 and not assert_timer_freeze:\n\t\tif max_round_time > 0'))
@@ -582,6 +582,19 @@ def swaps():
     add(PF, GODOT_GO, 's7b: LifeSet as LifeAdd', ('f.w.line("e.life_set(%s)", code)', 'f.w.line("e.life_add_value(%s)", code)'))
     add('interpreter', CTRL, 's8a: LifeSet as LifeAdd, in the interpreter', ('crun.life_set(Exp.eval_i(p[1][0], c))', 'crun.life_add_value(Exp.eval_i(p[1][0], c))'))
     add('all three', ENTITY, 's8a: LifeSet with no upper clamp', ('life = clampi(v, 0, life_max)', 'life = maxi(v, 0)'))
+    add('all three', WORLD, 's8b: the start life ignored',
+        ('e.life = clampi(asked, 0, e.life_max) if asked != -1 else e.life_max', 'e.life = e.life_max'))
+    add('all three', WORLD, 's8b: the start life not clamped',
+        ('e.life = clampi(asked, 0, e.life_max) if asked != -1 else e.life_max',
+         'e.life = asked if asked != -1 else e.life_max'))
+    add('all three', WORLD, 's8c: RoundNotOver\'s hold removed',
+        ('if not win_skipped and assert_round_not_over and intro == fade_start:\n\t\tintro += 1',
+         'if not win_skipped and assert_round_not_over and intro == fade_start:\n\t\tpass'))
+    add('all three', WORLD, 's8c: RoundNotOver ignored at the fade-out\'s start',
+        ('if intro == fade_start and not fade_out and (not assert_round_not_over or win_skipped):',
+         'if intro == fade_start and not fade_out:'))
+    add('all three', WORLD, 's8c: RoundNotOver\'s turn-back a tick late',
+        ('assert_round_not_over and intro == fade_start:', 'assert_round_not_over and intro == fade_start + 1:'))
     add(PF, TRIGGERS, 's7b: Lose read as Win', ('return e + ".lose()" }', 'return e + ".win()" }'))
     add(PF, TRIGGERS, 's7b: MatchOver read as false', ('return "e.world.match_over()" }', 'return "false" }'))
     add(PF, TRIGGERS, 's7b: LoseTime read as LoseKO', ('return e + ".lose_time()" }', 'return e + ".lose_ko()" }'))
@@ -725,6 +738,7 @@ def main():
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
               ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestRoundStartProbe|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags|TestTimeOverProbe)$'),
               ('probe', probe),  # apart: with them, trace passes the time limit
+              ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]

@@ -376,6 +376,7 @@ def main():
     checks = [('blend', lambda s, b: test_caught(s, '^(TestBlendCases|TestPalfxCases)$', b)),
               ('trace', lambda s, b: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestRoundStartProbe|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags|TestTimeOverProbe)$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
+              ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cam', lambda s, b: harness(s, 'cam', 'res://harness/camera_adapter.gd')),
               ('cmd', lambda s, b: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),

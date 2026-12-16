@@ -404,12 +404,11 @@ func TestBolaRatchet(t *testing.T) {
 // two (PosSet's y and z ported, its x not: "the controller PosSet" became "PosSet's parameter x"); the ratchet then
 // holds the sum over the reason and those split from it, so a split moves units between them and never adds one.
 var ratchetSplits = map[string]string{
-	"PosSet's parameter x, not ported yet":                     "the controller PosSet, not ported yet",
-	"AssertSpecial's flag invisible, not ported yet":           "the controller AssertSpecial, not ported yet",
-	"AssertSpecial's flag nojugglecheck, not ported yet":       "the controller AssertSpecial, not ported yet",
-	"AssertSpecial's flag noshadow, not ported yet":            "the controller AssertSpecial, not ported yet",
-	"AssertSpecial's parameter flag_g, not ported yet":         "the controller AssertSpecial, not ported yet",
-	"AssertSpecial's global flag roundnotover, not ported yet": "AssertSpecial's parameter flag_g, not ported yet",
+	"PosSet's parameter x, not ported yet":               "the controller PosSet, not ported yet",
+	"AssertSpecial's flag invisible, not ported yet":     "the controller AssertSpecial, not ported yet",
+	"AssertSpecial's flag nojugglecheck, not ported yet": "the controller AssertSpecial, not ported yet",
+	"AssertSpecial's flag noshadow, not ported yet":      "the controller AssertSpecial, not ported yet",
+	"AssertSpecial's parameter flag_g, not ported yet":   "the controller AssertSpecial, not ported yet",
 }
 
 // ratchetRose: the families (a reason and the reasons split from it, splits naming each child's parent) whose units

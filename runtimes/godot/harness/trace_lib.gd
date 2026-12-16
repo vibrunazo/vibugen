@@ -58,10 +58,10 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 # A world at the round's start, for a run from tick 0: a new player for each player of the trace's tick 0, the
 # characters named in player order, with what IKEMEN GO's Char.init and loading give it (its player number, team side
 # by parity, local scale and minus 3); the stage; the generator from the trace's seed line, the replay's seed; the
-# players' commands; then World.start_match, and the engine's frames before tick 0, which hold no key (probe 30), given
-# to the commands with the facing the reset left.
+# players' commands; each player's start life, the run's; then World.start_match, and the engine's frames before
+# tick 0, which hold no key (probe 30), given to the commands with the facing the reset left.
 static func world_at_start(trace_path: String, ticks: Dictionary, char_names: String, vm: bool, inputs := {},
-		stage_path := "") -> World:
+		stage_path := "", start_life := [-1, -1]) -> World:
 	InputReader.method = 0 # the pin's SOCDResolution (oracle/config/config.ini), not the runtime's shipped 4
 	var names := char_names.split(",")
 	var datas := {}
@@ -88,6 +88,7 @@ static func world_at_start(trace_path: String, ticks: Dictionary, char_names: St
 		world.add_player(e)
 	world.randseed = read_seed(trace_path)
 	seed_inputs(world, ticks)
+	world.start_life = start_life
 	world.start_match()
 	if not inputs.is_empty():
 		for e in world.players:

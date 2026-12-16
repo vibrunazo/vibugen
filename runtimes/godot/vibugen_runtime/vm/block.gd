@@ -7,6 +7,7 @@ const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Exp = preload("res://vibugen_runtime/vm/exp.gd")
 const Controllers = preload("res://vibugen_runtime/vm/controllers.gd")
+const Coverage = preload("res://vibugen_runtime/vm/coverage.gd")
 
 const MAX_INT32 := 2147483647
 
@@ -50,6 +51,10 @@ static func run_block(b: Dictionary, c: Entity, ps: Array) -> bool:
 		if ps[pi] > 0:
 			return false
 	var trigger: PackedByteArray = b["trigger"]
+	if Coverage.on: # a test's coverage line: the controllers whose trigger is evaluated here
+		for sc in b["children"]:
+			if sc.has("unit"):
+				Coverage.evaluated[sc["unit"]] = true
 	if trigger.size() > 0 and not Exp.eval_b(trigger, c):
 		return false
 	for sc in b["children"]:
@@ -59,6 +64,8 @@ static func run_block(b: Dictionary, c: Entity, ps: Array) -> bool:
 		else:
 			if not b["ctrls_ignorehitpause"] and c.hit_pause():
 				continue
+			if Coverage.on:
+				Coverage.ran[sc["unit"]] = true
 			if Controllers.run_controller(sc, c):
 				return true
 	if pi >= 0:

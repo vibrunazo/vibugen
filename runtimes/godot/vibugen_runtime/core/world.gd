@@ -44,6 +44,8 @@ var max_draws := [1, 1]
 # or for a character already on the other side the next palette not taken. A match falls back from a palette the
 # character does not have (start_match)
 var asked_palettes := [0, 0]
+# Each player's start life (a run's -pN.life, IKEMEN GO's ocd().life, main.go 281), -1 for none: the life maximum then
+var start_life := [-1, -1]
 # sys.maxRoundTime: config.ini's Time 99 counts of fight.def's time.framespercount 60 (main.lua 1064), LegacyTime off
 var max_round_time := 5940
 # A new world is a round under way: its countdown at 0, the fight call made, the timer full. Whoever runs a world from a
@@ -68,10 +70,12 @@ var winwait_time := 900
 var win_skipped := false
 var fade_out := false
 var post_match := false # sys.postMatchFlg: set only after a match, which is not ported yet
-# sys.specialFlag, the global AssertSpecial flags round flow reads (GSF_intro, GSF_timerfreeze): set by AssertSpecial,
-# cleared each tick before the characters run, so the countdown reads the ones asserted on the tick before
+# sys.specialFlag, the global AssertSpecial flags round flow reads (GSF_intro, GSF_timerfreeze, GSF_roundnotover): set
+# by AssertSpecial, cleared each tick before the characters run, so the countdown reads the ones asserted on the tick
+# before
 var assert_intro := false
 var assert_timer_freeze := false
+var assert_round_not_over := false
 # The drawing's global flags (GSF_nobardisplay, GSF_nobg, GSF_nofg, GSF_nomusic), set and cleared as the two above, for
 # whatever draws to read: the bars, the stage's background and foreground, the music. Nothing in vibugen draws them or
 # plays music yet (docs/vibugen-vs-ikemen.md)
@@ -170,8 +174,9 @@ func _init() -> void:
 
 
 # The match's first round, for the players added: each player's id (newCharId from lastCharId, HelperMax - 1, system.go
-# 2176 and 2204-2252), its palette (palette_for), its life at its maximum and its power at 0 (round 1, system.go
-# 4320-4340, single mode and the pin's life ratio of 1), then the round's reset.
+# 2176 and 2204-2252), its palette (palette_for), its life (its start life clamped to its maximum, or with none its
+# maximum) and its power at 0 (round 1, system.go 4320-4340, single mode and the pin's life ratio of 1), then the
+# round's reset.
 func start_match() -> void:
 	var last := maxi(0, helper_max - 1)
 	choose_palettes()
@@ -179,7 +184,8 @@ func start_match() -> void:
 		last += 1
 		e.id = last
 		e.life_max = int(e.constants["data.life"])
-		e.life = e.life_max
+		var asked: int = start_life[e.player_no] if e.player_no < start_life.size() else -1
+		e.life = clampi(asked, 0, e.life_max) if asked != -1 else e.life_max
 		e.power = 0
 	reset_round()
 
@@ -310,8 +316,11 @@ func step_round_state() -> void:
 # not ready (standing idle with control, or already posed) holds the countdown at rs4t; once none does, control is
 # taken from every player. Below rs4t winposetime counts down; at 0 a round with no winner counts a draw and the wait
 # ends; from then each alive, fighting player not in a hit pause and not yet posed goes, once, to 180 (win), 170 (lose)
-# or 175. winwaittime counts down on each of these ticks. The fight screen's win icons, its win counts and the end of
-# match dialogue are not ported: nothing in a round reads them. GSF_roundnotover is refused by the build.
+# or 175. winwaittime counts down on each of these ticks. GSF_roundnotover, asserted on the tick before, keeps the
+# fade-out from beginning (system.go 3377: unless the win poses were skipped, which stops the run first) and turns the
+# countdown back one tick at the fade-out's start (3486), so the round holds there while a character asserts it. The
+# fight screen's win icons, its win counts and the end of match dialogue are not ported: nothing in a round reads
+# them.
 func round_over_step() -> void:
 	var rs4t := -over_waittime
 	var fade_start := rs4t - 2 - maxi(over_time, fadeout_time) + fadeout_time # overTime() and the fade's duration
@@ -325,7 +334,7 @@ func round_over_step() -> void:
 	if not win_skipped and winpose_time < 0 and any_button():
 		Unported.reached("the win poses skipped (runRoundSkip: a button in the win poses)")
 		return
-	if intro == fade_start and not fade_out:
+	if intro == fade_start and not fade_out and (not assert_round_not_over or win_skipped):
 		Unported.reached("the round's fade-out, and the next round or the match's end after it")
 		return
 	if winpose_time > 0:
@@ -354,6 +363,8 @@ func round_over_step() -> void:
 				StateRunner.change_state(e, no, -1, -1, e.char_data) # selfState(no, -1, -1, -1)
 	if winwait_time > 0:
 		winwait_time -= 1
+	if not win_skipped and assert_round_not_over and intro == fade_start:
+		intro += 1
 
 
 # System.roundEnded (system.go 1796-1798)
@@ -563,6 +574,7 @@ func tick() -> void:
 	x_limits()
 	assert_intro = false # sys.specialFlag = 0 (system.go 2858): no pause reaches here
 	assert_timer_freeze = false
+	assert_round_not_over = false
 	assert_no_bar_display = false
 	assert_no_bg = false
 	assert_no_fg = false
