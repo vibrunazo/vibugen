@@ -212,6 +212,15 @@ character behind it**. In particular:
 This adds no line to the path between two characters. Step 1c lists anything else the hit check touches on the
 victim when it reads the 900 lines.
 
+**Step 1c.0's reading adds** (char.go 13432-13657, 10706-10790, 10792-11716, 12477-12673, read), on the victim: its
+get-hit values (`ghv`, reset but for those that stack, then set from the HitDef); its HitOverride slots and the slot
+chosen; its guard flag (`SCF_guard`) and `autoguard`, `noko`, `noguardko`; its state-change flags (`stchtmp`,
+`acttmp`), which decide whether a `p2stateno` lands; its hitpause and `unhittabletime`; its juggle record
+(`ghv.targetedBy`, read against the attacker's `airjuggle`); its target lists and the target buffer; `inguarddist`;
+its state type, which `forcestand`, `forcecrouch` and `autoguard` change; its z extent (`sizeDepth`); and, for fast
+recovery from lying down, its command buffer. Each is the entity's own field, read through the entity: none needs a
+character behind it.
+
 ## What the platformer spike settles
 
 The plan puts the first test at the end of Milestone 1. Its fixture is **five invented moves**, since nothing

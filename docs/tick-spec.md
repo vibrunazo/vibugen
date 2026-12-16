@@ -119,7 +119,8 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    character's distance truncated, one behind counted 30 further (`enemyNear` with `p2list`). The turn reads P2's x
    distance the same way (`rdDistX`, truncated to a whole number for a character older than MUGEN 1.0), so such a
    character turns only once P2 is a whole pixel behind [run: probe 53, Bola's P2 turns on tick 392 with P1 3.378
-   behind, not on 391 with 0.878]. [read: char.go
+   behind, not on 391 with 0.878; probe 54, a character older than 1.0 does not turn at 0.5 and turns at 1.5, and a
+   1.0 one, the control, turns at 0.5]. [read: char.go
    13236-13320, 6490-6559, 9089-9101, 14247-14340; run: probe 39, both players turn on tick 209 with right held, and the keys swap
    on it]
 3. **Every character prepares** (`actionPrepare`, char.go 11717): (`actionPrepare`, char.go 11717):
@@ -343,6 +344,87 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   late by the hitpause [run: probe 18, 8 ticks].
 - **The target's shake time counts down in its turns** from the next tick; on the tick its state reads 0, state 5000
   changes to 5001 (to 5030 with a y velocity or a fall) [run: probes 18 and 19; read: `data/common1.cns.zss` 5000].
+
+**The hit pass in full** (read for step 1c.0, char.go and system.go at v1.0.0; nothing below is run unless marked).
+
+- **Where it sits in the tick.** `System.action`: the round state (`stepRoundState`), the stage, the players' x
+  limits from the camera of the tick before, every entity's turn (`CharList.action`), then `globalCollision` and
+  `globalTick`, then the camera, then every entity held to the new limits (`xScreenBound`) [read: system.go
+  2794-2930]. `globalCollision` trades projectiles first (`tradeDetection`), then `CharList.collisionDetection`:
+  **push for every player, then the rebinding of those pushed, then player hit detection, then projectile hit
+  detection**, all in one order, `sortedOrder`: a player with a ReversalDef first, then one with a HitDef, then the
+  rest, each group by id [read: system.go 2677-2685, char.go 14158-14214]. So a hit sees positions after push and
+  before the camera and the screen bound; the round's checks of this tick (the countdown, the time over, the KO's
+  decision) ran before the turns, and see the hit only on the next tick. The runtime has the same order up to push
+  (`world.gd` `tick`, `global_collision`); hit detection is where it stops today.
+- **One getter against every attacker** (`hitDetectionPlayer`, char.go 13432-13657): the getter's being-hit flag
+  (`CSF_gethit`) is cleared, then each attacker in run order, not itself, not in standby, with an active attack
+  (`atktmp`) and whose HitDef's `affectteam` admits the getter:
+  - an attacker in move type A puts the getter in guard distance (`inguarddist`) when the x distance, times the
+    attacker's facing, is under `guard.dist` in front and over minus its back value; y and z count when 0;
+  - a helper's juggle points are inherited from its parent or root (`inheritJuggle`);
+  - **juggle**: the attack may land when `nojugglecheck` is asserted, or its `juggle` cost is at most the points the
+    getter has left against this attacker (`ghv.getJuggle`, from `airjuggle`), or, for an IKEMEN GO character, the
+    getter was not already hit this tick, or, for a MUGEN character, the getter is not yet its target;
+  - then: `hitonce` not spent, not already a target of this HitDef, the ReversalDef rule, and `hittableByChar`;
+    then the z overlap, then **Clsn1 of the attacker against Clsn2 of the getter** (`clsnCheck`, `p2clsncheck`);
+    then `hitResultCheck`, which gives 1 (hit), 2 (guard), a negative value for a ReversalDef or a hit of type
+    None, or 0 (no hit);
+  - on a hit or a guard the attacker's `MoveContact` type and time are set (`mctype`, `mctime` -1); on a hit of a
+    type other than None its hitpause is `max(1, pausetime[0] + hpfix)`, on a guard `max(1, guard.pausetime[0] +
+    hpfix)` (`hpfix` 1 for MUGEN 1.x and IKEMEN GO characters); `hitonce` above 0 is spent; `unhittabletime[0]`
+    is set; the counts of unique hits rise.
+- **Who wins when two attacks meet** (`hittableByChar`, char.go 10706-10790): an enemy that cannot be hit by the
+  attribute (`attrCheck`) wins; one whose HitDef already hit the getter loses; one with no valid attack loses; a
+  ReversalDef wins against a HitDef; then **priority**: the lower loses, the higher wins unless the lower's attack
+  also connects (`countercheck`); at equal priority the types decide (`Dodge`, `Miss` give way; `Hit` trades), and
+  two throws at equal priority with `unhittabletime` draw `Rand(0, 1)` for the winner [read].
+- **The hit's result on the getter** (`hitResultCheck`, char.go 10792-11716), in order:
+  - no hit when a projectile's owner is lying down, when `p2stateno` meets a getter already changing state, when
+    `p1stateno` meets an attacker already hit, or when the getter was already hit by a throw this tick;
+  - guard: possible when the attack is not `unguardable`, the getter's guard flag (`SCF_guard`) is set and it is not
+    already hit unguarded; an `autoguard` getter switches between high and low; the result is a guard when
+    `guardflag` matches the getter's state type (H standing, L crouching, A in the air; L-type lying not counted) and
+    the getter survives the guard damage, else a guard KO (`guardko`);
+  - `kill` (or `guard.kill`) is copied to the getter, and forced when earlier hits of this tick already reach its
+    life;
+  - **HitOverride**: the getter's first override slot whose time, attribute, SCA, `guardflag` and `guardflag.not`
+    match takes the hit; `missonoverride` (or a `p1stateno`/`p2stateno` with it, by default) makes the attack miss;
+  - **`p2stateno`**: the getter changes into the attacker's state (`stateChange1`, with the attacker's player number
+    unless `p2getp1state` is 0), in move type H;
+  - the getter's get-hit values (`ghv`) are reset but for those that stack, then set from the HitDef: attribute,
+    id, the guard velocities, the fall group, hit, slide and control times, the down recovery time (the getter's
+    `liedown.time` by default), the animation types, the min, max and snap distances, the rest that triggers read;
+  - the getter is flagged as being hit (`CSF_gethit`), takes the HitDef's friction, and **its damage** is computed
+    on it (`computeDamage`, the defence before the cap and the KO): life, and red life and dizzy points on a hit,
+    red life and guard points on a guard, the latter three off under the pin (below);
+  - the fall flag and the velocities (`ground.velocity`, `air.velocity`, `down.velocity`, guard velocities), power
+    (`getpower`, `givepower`), the counter-hit flag, score and combo counts, the spark's position (saved for
+    `MoveHitVar`), **the hit or guard sound** (`hitsound`, `guardsound`) and the spark; `hitonce` drops the
+    attacker's other targets; juggle points are inherited and spent; the two are added to each other's lists; low
+    and high animations flip when hit from behind; the target's palette effect and the screen shake start; the
+    corner push is set.
+- **The same tick's `Char.tick`** (char.go 12477-12673), for each entity in run order: the animation steps unless
+  in a pause or a hitpause (or `animatehitpause`); bind time steps; a HitDef that made contact updates its state
+  type; the targets this tick's hits added are taken from their buffer; `MoveContact`'s time becomes 1 and the hit
+  or guard count rises by `numhits`; **a getter flagged as being hit changes to its get-hit state**: move type H,
+  its hitpause cleared, then 150/152/154 when it guarded (by state type), 5080 lying on the ground, 5070 tripped,
+  5000 standing (forced standing or crouching by `forcestand`/`forcecrouch`; a crouching hit that kills goes to
+  5000), 5010 crouching, else 5020, each in the attacker's states when `p2getp1state` holds; a HitOverride's state
+  after that; then, outside a pause, **the hitpause counts down** (a MUGEN character's persistent counters are
+  reset when it ends during a ChangeState), and a getter lying down with `down.recover` shortens its recovery time
+  by `RandI(1, (time + 1) / 2)` on each tick a key is first pressed [read].
+- **The KO's slow motion.** At the round's KO, `sys.slowtime` takes `slow.time` (60 in the release's `fight.def`)
+  [read: system.go 2482]. While it is above 0, the round is over (intro below 0) and the timer is not at 0, each
+  frame's speed is multiplied by `slow.speed` (0.25), easing back to 1 over `slow.fadetime` (45), unless
+  `GSF_nokoslow` is asserted, and `slowtime` counts down [read: system.go 2925-2948]. It changes how many frames
+  make a logic tick (`addFrameTime(turbo)`, 4124), not what a tick does: a replay's inputs, which are by frame, land
+  on later ticks, and the T line's frame runs ahead of its tick. A character reads it only through IKEMEN GO's own
+  `GameVar(slowtime)` [read: bytecode.go 4094].
+- **Red life, dizzy and guard points are off under the pin.** Each is on only when the fight screen shows its bar
+  (`redLifeEnabled`, `dizzyEnabled`, `guardBreakEnabled`, char.go 8923-8975), which `main.lua` sets from
+  `Options.RedLife` (0, pinned), `Options.Dizzy` and `Options.GuardBreak` (0 in IKEMEN GO's defaults, which the pin
+  keeps) [read: main.lua 966, script.go 6556-6578, `defaultConfig.ini` 50-53].
 
 ## 11. The camera and the screen's bounds
 
