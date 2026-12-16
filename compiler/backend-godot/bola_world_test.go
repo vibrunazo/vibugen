@@ -61,10 +61,10 @@ var (
 const (
 	p43Seed = 312
 	p43Last = 1359
-	// bolaSkipsHeld is how many units testdata/bola-skips.txt holds: the list only shrinks, but for the one growth the
-	// orchestrator allowed (step 8, 2026-12-16): Bola's own NotHitBy in its poses 170 and 182 (normal.sts:38,
-	// win.sts:62), skipped by name in probe builds until hits, as vibugen's common 170 and 175
-	bolaSkipsHeld = 85
+	// bolaSkipsHeld is how many units testdata/bola-skips.txt holds: the list only shrinks. Step 1c.1 ported HitBy and
+	// NotHitBy, and four left it: Bola's own NotHitBy in its poses 170 and 182 (held by name from step 8), the
+	// NotHitBy of state 1700 (especial.sts:860) and state -2's HitBy (ss.sts:1614)
+	bolaSkipsHeld = 81
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.

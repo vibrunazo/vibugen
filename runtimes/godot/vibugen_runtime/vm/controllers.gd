@@ -144,6 +144,10 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _play_snd(ctrl["params"], c)
 		"hitDef":
 			return _hit_def(ctrl["params"], c)
+		"hitBy":
+			return _hit_by(ctrl["params"], c, false)
+		"notHitBy":
+			return _hit_by(ctrl["params"], c, true)
 		"screenBound":
 			return _screen_bound(ctrl["params"], c)
 		"width":
@@ -283,6 +287,28 @@ static func _play_snd(params: Array, c: Entity) -> bool:
 				Unported.reached("PlaySnd's parameter %d" % p[0])
 				return false
 	crun.play_sound()
+	return false
+
+
+# hitBy.Run and notHitBy.Run (bytecode.go 4999-5025), their runSub (4956-4997): slot, attr and time, then one set with
+# the last slot read. playerno, playerid and stack are IKEMEN GO's own and stop the run by name.
+static func _hit_by(params: Array, c: Entity, is_not: bool) -> bool:
+	var crun := _redirected(c, params, Op.hitBy_redirectid, "HitBy")
+	if crun == null:
+		return false
+	crun.hb_begin()
+	for p in params:
+		match p[0]:
+			Op.hitBy_slot:
+				crun.hb_slot = maxi(0, Exp.eval_i(p[1][0], c))
+			Op.hitBy_attr:
+				crun.hb_attr = Exp.eval_i(p[1][0], c)
+			Op.hitBy_time:
+				crun.hb_time = Exp.eval_i(p[1][0], c)
+			_:
+				Unported.reached("HitBy's parameter %d" % p[0])
+				return false
+	crun.hb_set(is_not)
 	return false
 
 

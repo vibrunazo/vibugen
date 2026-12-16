@@ -113,11 +113,20 @@ static func action_prepare(e: Entity) -> void:
 			e.player_push = true
 		e.push_priority = 0 # char.go 11798-11800
 		e.push_affect_team = 1
+		for hb in e.hitby: # the HitBy timers (char.go 11801-11810)
+			if hb[1] > 0:
+				hb[1] -= 1
+				if hb[1] == 0:
+					hb.assign([0, 0, false, 0, 0, false])
 	# AssertSpecial's flags (char.go 11847-11861), reset in hitpause too unless the working state's character (its own
 	# in actionPrepare, stWgi with minus 3) is from before MUGEN 1.0
 	if not e.char_data.before_mugen_1() or not e.hit_pause():
 		e.no_walk = false
 		e.no_auto_turn = false
+	# the unhittable timer (char.go 11911-11914), in hitpause too; dropTargets after it has no target to drop until a
+	# hit adds one, which stops the run first (target lists)
+	if e.unhittable_time > 0:
+		e.unhittable_time -= 1
 
 
 # Char.actionRun (char.go 11922-12192). Not ported yet: state 5110's and 140's own transitions; the animation frame it

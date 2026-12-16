@@ -15,7 +15,7 @@ import (
 // changeState's.
 var vmControllers = []string{"stateDef", "varSet", "posSet", "changeState", "changeAnim", "ctrlSet", "turn", "gravity",
 	"powerAdd", "powerSet", "posFreeze", "stateTypeSet", "assertSpecial", "varRandom", "playSnd", "screenBound",
-	"playerPush", "width", "varRangeSet", "lifeAdd", "lifeSet", "hitDef"}
+	"playerPush", "width", "varRangeSet", "lifeAdd", "lifeSet", "hitDef", "hitBy"}
 
 // VMTables writes runtimes/godot/vibugen_runtime/vm/opcodes.gd: IKEMEN GO's opcode values and the parameter ids of the
 // controllers the interpreter runs, from the cut compiler's own tables (cns.Opcodes, cns.ParamIDs).

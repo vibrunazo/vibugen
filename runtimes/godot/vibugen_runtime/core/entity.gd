@@ -92,6 +92,13 @@ var counter_hit := false
 var juggle := 0
 var targets := PackedInt32Array() # IKEMEN GO's c.targets: the ids of the entities it holds as targets; no HitDef adds one yet
 var hitdef: HitDef = HitDef.new() # c.hitdef: the HitDef the entity last ran
+# c.hitby: the HitBy and NotHitBy slots (char.go 1244-1251, 3362), each [flag, time, not, playerid, playerno, stack]:
+# cleared, its flag 0, playerid and playerno 0 (HitBy.clear zeroes it)
+var hitby := _cleared_hitby()
+var unhittable_time := 0 # c.unhittableTime: while above 0 no attack can hit it
+var hb_slot := -1 # hitBy.runSub's locals while its parameters are read, in the generated forms (hb_begin)
+var hb_attr := -1
+var hb_time := 1
 var hitdef_targets: Array[int] = [] # c.hitdefTargets: the ids its HitDef has hit
 var hitdef_targets_buffer: Array[int] = [] # c.hitdefTargetsBuffer: this tick's, taken into the above by Char.tick
 var p2_enemy_list: Array[int] = [] # p2EnemyList: the enemies by distance for P2, cached until the world marks it stale
@@ -1044,6 +1051,31 @@ func state_owner_player_no() -> int:
 	if state_owner != char_data:
 		Unported.reached("the state owner's player number in another character's state (custom states)")
 	return player_no
+
+
+# The HitBy slots cleared (HitBy.clear, char.go 1253-1255): eight, as Char.init's array holds them
+static func _cleared_hitby() -> Array:
+	var out := []
+	for i in 8:
+		out.append([0, 0, false, 0, 0, false])
+	return out
+
+
+# hitBy.runSub's start (bytecode.go 4957-4962): slot -1, attr -1, time 1; playerno, playerid and stack are IKEMEN GO's
+# own parameters, outside the scope, so they keep their defaults (-1, -1, false)
+func hb_begin() -> void:
+	hb_slot = -1
+	hb_attr = -1
+	hb_time = 1
+
+
+# hitBy.runSub's set (bytecode.go 4963-4975), called once after the parameters with the last slot read: nothing for a
+# slot below 0; a slot past the eight is slot 0
+func hb_set(is_not: bool) -> void:
+	if hb_slot < 0:
+		return
+	var slot := hb_slot if hb_slot < hitby.size() else 0
+	hitby[slot] = [hb_attr, hb_time, is_not, -1, -2, false]
 
 
 # hitDef.Run's start (bytecode.go 7972-7977): the HitDef reset; MUGEN 1.1's invertblend belongs with PalFX, refused

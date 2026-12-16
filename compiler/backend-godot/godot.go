@@ -517,7 +517,8 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true},
 	"Width":       {"edge": true, "player": true, "value": true},
 	"VarRangeSet": {"first": true, "last": true, "value": true, "fvalue": true},
-	"HitDef":      hitDefParams}
+	"HitDef":      hitDefParams, "HitBy": {"slot": true, "attr": true, "time": true},
+	"NotHitBy": {"slot": true, "attr": true, "time": true}}
 
 // hitDefParams are HitDef's parameters ported in step 1c.1 (oracle/probes/p55-hit.md lists them, and the steps that
 // port the rest), by the IR's names; any other is refused by name.
@@ -649,6 +650,15 @@ func actionRefusal(c *ir.Controller) string {
 		if c.Type == "HitDef" {
 			if why := hitDefRefusal(&p); why != "" {
 				return why
+			}
+		}
+		if (c.Type == "HitBy" || c.Type == "NotHitBy") && p.Name == "attr" {
+			fl := p.Values[0].Expr
+			if fl == nil || fl.Kind != "Flags" || fl.Form != "" {
+				return c.Type + "'s attr not literal flags"
+			}
+			if _, err := cns.ParamFlags("hitBy_attr", fl.Flags); err != nil {
+				return c.Type + "'s attr: " + err.Error()
 			}
 		}
 		if c.Type == "AssertSpecial" {
@@ -915,6 +925,22 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		}, func() { f.w.line("e.play_sound()") })
 	case "HitDef":
 		f.hitDef(c, fallback)
+	case "HitBy", "NotHitBy":
+		// hitBy.runSub (bytecode.go 4956-4997): slot, attr and time in stored order (MUGEN's value and value2 each
+		// store a slot and an attr), then one set with the last slot read
+		f.w.line("e.hb_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			switch p.Name {
+			case "slot":
+				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.hb_slot = maxi(0, %s)", code); done() })
+			case "attr":
+				v, _ := cns.ParamFlags("hitBy_attr", p.Values[0].Expr.Flags)
+				f.w.line("e.hb_attr = %d", v)
+				done()
+			case "time":
+				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.hb_time = %s", code); done() })
+			}
+		}, func() { f.w.line("e.hb_set(%t)", c.Type == "NotHitBy") })
 	case "PosFreeze":
 		// posFreeze.Run (bytecode.go 10271-10286): the flag, when the value is true
 		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {

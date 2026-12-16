@@ -1252,3 +1252,12 @@ const hitDef_unhittabletime := 137
 const hitDef_xaccel := 107
 const hitDef_yaccel := 108
 const hitDef_zaccel := 109
+
+# hitBy's parameters.
+const hitBy_attr := 0
+const hitBy_playerid := 1
+const hitBy_playerno := 2
+const hitBy_redirectid := 6
+const hitBy_slot := 3
+const hitBy_stack := 4
+const hitBy_time := 5

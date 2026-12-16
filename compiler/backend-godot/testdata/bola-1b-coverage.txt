@@ -1,4 +1,4 @@
 Milestone 1b, Bola's world runs (p43-coverage.txt, p46-coverage.txt, p53a-coverage.txt, p53b-coverage.txt)
 states Bola entered: 0 10 11 12 20 40 50 52 100 105 106 170 182 191 1700
-controllers run, of Bola's own states: 15 of 89: AssertSpecial, ChangeAnim, ChangeState, CtrlSet, PlaySnd, PlayerPush, PosAdd, PosSet, ScreenBound, VarAdd, VarRandom, VarRangeSet, VarSet, VelMul, VelSet
+controllers run, of Bola's own states: 16 of 89: AssertSpecial, ChangeAnim, ChangeState, CtrlSet, NotHitBy, PlaySnd, PlayerPush, PosAdd, PosSet, ScreenBound, VarAdd, VarRandom, VarRangeSet, VarSet, VelMul, VelSet
 triggers named in controllers reached, of Bola's own states: 48 of 132: Abs, Alive, Anim, AnimElemNo, AnimElemTime, AnimTime, AuthorName, Command, Cond, Const, Ctrl, FVar, Floor, GameTime, ID, IfElse, Life, MoveContact, MoveGuarded, MoveHit, MoveType, NumHelper, NumPartner, NumProj, NumTarget, P2BodyDist, P2Dist, P2Life, P2MoveType, P2Name, P2StateNo, P2StateType, Pos, Power, PrevStateNo, Random, RoundNo, RoundState, RoundsExisted, SelfAnimExist, Sin, StateNo, StateType, SysVar, Time, Var, Vel, Win

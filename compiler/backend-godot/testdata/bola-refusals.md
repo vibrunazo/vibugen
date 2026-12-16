@@ -5,19 +5,18 @@ lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refus
 A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead
 branches included; the first-reason column is what the build reports, for reading, not held.
 
-- Bola's own states: 77; with no reason in their entry or any of their controllers: 9
-- controllers: 859; with no reason: 595
-- units the build refuses: 301
+- Bola's own states: 77; with no reason in their entry or any of their controllers: 14
+- controllers: 859; with no reason: 611
+- units the build refuses: 285
 
 | Every | First | Reason |
 |---|---|---|
-| 40 | 0 | the expression form Flags |
 | 35 | 35 | the Statedef parameter juggle, not ported yet |
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
 | 27 | 24 | the redirect parent |
+| 23 | 0 | the expression form Flags |
 | 21 | 3 | the trigger Const size.yscale, not ported yet |
 | 16 | 16 | HitDef's parameter guardsound, not ported yet (step 1c.4) |
-| 16 | 15 | the controller NotHitBy, not ported yet |
 | 14 | 14 | the controller PalFX, not ported yet |
 | 13 | 9 | the controller DestroySelf, not ported yet |
 | 10 | 7 | the controller Explod, not ported yet |
@@ -61,7 +60,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 1 | 1 | the controller AttackMulSet, not ported yet |
 | 1 | 1 | the controller ClearClipboard, not ported yet |
 | 1 | 1 | the controller HitAdd, not ported yet |
-| 1 | 1 | the controller HitBy, not ported yet |
 | 1 | 0 | the controller ParentVarAdd, not ported yet |
 | 1 | 0 | the controller ParentVarSet, not ported yet |
 | 1 | 1 | the controller SprPriority, not ported yet |

@@ -82,7 +82,8 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 			exprReasons(c.Trigger, facts, func(w string) { add(unit, w) })
 			for _, p := range c.Params {
 				for _, v := range p.Values {
-					if (c.Type == "StateTypeSet" || c.Type == "AssertSpecial" || c.Type == "HitDef") && v.Expr != nil &&
+					if (c.Type == "StateTypeSet" || c.Type == "AssertSpecial" || c.Type == "HitDef" || c.Type == "HitBy" ||
+						c.Type == "NotHitBy") && v.Expr != nil &&
 						v.Expr.Kind == "Flags" {
 						continue // a constant flag, which the controller writes as it stands (its refusal is the action's)
 					}

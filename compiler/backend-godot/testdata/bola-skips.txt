@@ -12,11 +12,9 @@ especial.sts:593	the controller AfterImage, not ported yet; the expression form 
 especial.sts:6 the Statedef	the Statedef parameter juggle, not ported yet
 especial.sts:616	the controller HitDef, not ported yet; the expression form Flags
 especial.sts:75 the Statedef	the Statedef parameter juggle, not ported yet
-especial.sts:860	the controller NotHitBy, not ported yet; the expression form Flags
 normal.sts:110	the controller HitDef, not ported yet; the expression form Flags
 normal.sts:257 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:269	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:38	the controller NotHitBy, not ported yet; the expression form Flags	by name: NotHitBy in Bola's own 170, a pose; skipped in probe builds until hits (1c), as vibugen's common 170 and 175; remove with hits
 normal.sts:444 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:456	the controller HitDef, not ported yet; the expression form Flags
 normal.sts:504 the Statedef	the Statedef parameter juggle, not ported yet
@@ -47,7 +45,6 @@ ss.sts:145	the controller DisplayToClipboard, not ported yet
 ss.sts:151	the controller DisplayToClipboard, not ported yet
 ss.sts:1556	the controller BGPalFX, not ported yet	F only: changes F lines only (the background's palette effect), in a run Bola wins; measured on p53b: 369 lines, all F; port with PalFX in 1d
 ss.sts:157	the controller DisplayToClipboard, not ported yet
-ss.sts:1614	the controller HitBy, not ported yet; the expression form Flags
 ss.sts:163	the controller DisplayToClipboard, not ported yet
 ss.sts:1643	the trigger IsHomeTeam, not ported yet; the trigger MatchNo, not ported yet
 ss.sts:169	the controller DisplayToClipboard, not ported yet
@@ -87,4 +84,3 @@ ss.sts:894	the trigger GetHitVar hitcount, not ported yet
 ss.sts:909	the trigger GetHitVar hitcount, not ported yet
 ss.sts:91	the controller DisplayToClipboard, not ported yet
 ss.sts:97	the controller DisplayToClipboard, not ported yet
-win.sts:62	the controller NotHitBy, not ported yet; the expression form Flags	by name: NotHitBy in Bola's own 182, a pose; skipped in probe builds until hits (1c), as vibugen's common 170 and 175; remove with hits
