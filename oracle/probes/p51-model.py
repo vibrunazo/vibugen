@@ -20,6 +20,9 @@ with it. Written before the runs, from IKEMEN GO v1.0.0's source:
   intro at rs4t while winwaittime lasts; below rs4t winposetime counts down; at 0 a round with no winner counts a draw
   and winwaittime is set to 0; winwaittime counts down on every tick after the round's end while above 0.
 - No KO is modelled: life 0 stops the runtime's run by name, and no run here reaches it.
+- RoundNotOver (system.go 3377 and 3486), added after probe 53's runs for its corrected rows: asserted on the tick
+  before, it keeps the fade-out from starting unless the win poses were skipped, and turns intro back one tick at the
+  fade-out's start, so the round holds there.
 
 The timings are the release's data/fight.def [Round] values (oracle/config/release.sha256 pins them): start.waittime
 30, round.time 0, callfight.time 60, ctrl.time 50, over.hittime 10, over.waittime 45, over.wintime 45,
@@ -27,7 +30,8 @@ over.forcewintime 900 (IKEMEN GO's fixed default), over.time 300, fadeout.time 3
 is 30), clutch.threshold 10 (IKEMEN GO's default: the release sets none). The fade-out starts at
 rs4t - 2 - max(over.time, fade duration) + fade duration = -317.
 
-    python oracle/probes/p51-model.py <run> [--trace <trace>]       (run: a, b, c, d, e, p52, p53a, p53b, p49b, p50)
+    python oracle/probes/p51-model.py <run> [--trace <trace>]       (run: a, b, c, d, e, p52, p53a, p53b, p53a-after, p53b-after,
+                                                                      p49b, p50)
 
 With no trace, prints the predicted transitions. With a trace, compares every O field of every tick up to the last
 the model covers (the fade-out's start), and prints how many ticks and fields differ. Exits 1 on any difference.
@@ -67,6 +71,12 @@ RUNS = {
     # from tick 0 to 199; run b gives P2 a start life of 500 (-p2.life 500)
     'p53a': dict(maxtime=5940, matchwins=2, lifemax=1000, flag=range(0, 200)),
     'p53b': dict(maxtime=120, matchwins=2, lifemax=1000, flag=range(0, 200), life={1: [(0, 500)]}),
+    # Corrected after the runs (p53-movement.md, its results): state 191 asserts the intro flag on tick 200 as well,
+    # and in run b Bola's state 182 asserts RoundNotOver on every tick from 520 (read on the tick after, as the intro
+    # flag is), which holds the round at the fade-out's start. The rows above are the prediction made before the runs.
+    'p53a-after': dict(maxtime=5940, matchwins=2, lifemax=1000, flag=range(0, 201)),
+    'p53b-after': dict(maxtime=120, matchwins=2, lifemax=1000, flag=range(0, 201), life={1: [(0, 500)]},
+                       roundnotover=range(520, 100000)),
     'p49b': dict(maxtime=5940, matchwins=2, asked=(1, 2), pal=(1, 1), flag=range(0, 150)),
     'p50': dict(maxtime=5940, matchwins=2, asked=(1, 2), pal=(1, 1)),
 }
@@ -95,7 +105,7 @@ def predict(run, last):
     finish, winteam, wintype = 0, -1, [0, 0]
     winpose, winwait, wins, draws, effloss, fade = OVER_WINTIME, OVER_FORCEWINTIME, [0, 0], 0, [0, 0], 0
     round_phase, fight_phase, fight_timer, skipped = 0, 0, 0, False
-    freeze, flag = set(run.get('freeze', ())), set(run.get('flag', ()))
+    freeze, flag, rno = set(run.get('freeze', ())), set(run.get('flag', ())), set(run.get('roundnotover', ()))
     out = {}
 
     def md(i):
@@ -158,7 +168,7 @@ def predict(run, last):
                                 wins[i] += 1
                 if not skipped and winpose < 0 and run.get('button') == t:
                     intro, skipped = min(intro, FADE_START), True
-                if intro == FADE_START and not fade:
+                if intro == FADE_START and not fade and ((t - 1) not in rno or skipped):
                     fade = 1
                 if winpose > 0:
                     if winwait > 0 and intro == RS4T - 1:
@@ -172,6 +182,8 @@ def predict(run, last):
                     winwait = 0
                 if winwait > 0:
                     winwait -= 1
+                if not skipped and (t - 1) in rno and intro == FADE_START:
+                    intro += 1  # RoundNotOver: the fade-out cannot start, so the countdown turns back (system.go 3486)
         out[t] = dict(intro=intro, time=cur, finish=finish, winteam=winteam, wintype=tuple(wintype), winpose=winpose,
                       winwait=winwait, wins=tuple(wins), draws=draws, effloss=tuple(effloss), fade=fade, pal=pal,
                       maxtime=maxtime, matchwins=(matchwins, matchwins), maxdraws=(maxdraws, maxdraws), asked=asked)

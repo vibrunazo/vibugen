@@ -114,3 +114,13 @@ and state -3's Random VarSet (every tick), state -3's PlaySnd (on jumps, landing
 Random ChangeState and state 191's AssertSpecial Intro (the round's start). The world cannot run probe 43 to its end
 until the generator with VarRandom and Random, PlaySnd's parameters, and the Intro flag are ported, or the run is
 cut to before the first of them acts.
+
+## Later: the list's claim on Bola's own wins (2026-12-16)
+
+Probe 53's run b (Bola against Bola, P1 winning by time over) is the first run Bola wins. There state -2's BGPalFX
+(`ss.sts` 1556), on the list, changes the F lines (the background's palette effect while var(15), which Bola's win
+counts up, is 1 to 5): 369 lines, all F, every other line and the command states equal. By the orchestrator's ruling
+it stays, marked "F only" in the list, whose claim is now "no line the runtime compares": the runtime compares no F
+line until the PalFX family (1d). `bola-skips.py check` fails on any differing line of another letter, and on any
+line at all with the marked entries kept in. Two entries were added by ruling, marked "by name": Bola's NotHitBy in
+its poses 170 and 182, skipped in probe builds until hits (`p53-movement.md`).

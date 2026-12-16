@@ -194,3 +194,85 @@ Its row goes into `docs/port-map.md`. A swap and a plant that ignores it must fa
 - The coverage line (states entered, controllers and triggers exercised out of the 89 and the 127) is written by the
   trace test from the runs; a plant that drops a state from a run changes it.
 - Plants: a turn a tick late, the run's speed, a command name dropped, the start life ignored.
+
+## Results
+
+Run on 2026-12-16, after the page, the generator, the inputs, the expected facing and command states and the model's
+rows were committed. Stock, ours and headless wrote the same `T`, `E`, `P` and `V` lines on both runs (4,620 for run
+a, 2,400 for run b); pins stock `6c1cdc7412bfdcaf`, ours `b80c5cc06984cd86`, headless `dda684955cbdb1b5`.
+
+**Missed** (each kept as predicted above; the reason read after the run):
+- **Item 1: the intro flag lasts to tick 200, not 199.** State 191 runs on tick 200 before its ChangeState at
+  animtime 0, so it asserts the flag once more. The O line is a tick later than `p51-model.py p53a` and `p53b` from
+  tick 201 (control still on 312). With `flag=range(0, 201)` the model gives run a 0 differing fields on its 1,540
+  ticks, and run b 0 to tick 746.
+- **Item 2: P2 turns on tick 392, not 391.** Bola is a MUGEN character older than 1.0, and `rdDistX` (char.go
+  9093-9098), which `shouldFaceP2` reads, truncates the distance to a whole number: P1 0.878 behind on tick 391 is 0;
+  3.378 on tick 392 is 3. The expected facing (`p53a-facing.trace`) has P2 turned a tick early; no key is held on
+  that tick, so the command states do not show it.
+- **Item 9: the crouch.** 11 from tick 1462 and 0 from 1502, not 1461 and 1501: a two-tick animation's animtime
+  reaches 0 two ticks after it is entered, not one.
+- **Item 12: run b.** With the flag's tick, the time over is on 431 and the poses on 520. P1's state 180 sent it to
+  182 on the same tick (a draw of 100 or more). **State 182 asserts `RoundNotOver` on every tick** (`win.sts`, its
+  AssertSpecial with `trigger1 = 1`), so the round never fades out: intro stops at -316 from tick 746 to the run's end
+  (system.go 3486).
+
+**Held:** every other state of both players on every tick of run a (the crossover's 20, 40, 50 and 52, the walks,
+the run from 1222 to 1251, the hops' 105, 106 and 0, the jumps, the crouch's 10 and 12); every position to tick 398
+(P1 70.878 on tick 390, P2 at 70 to 398) and the first push on tick 399 (P1 109.189, P2 54.189); the landing on 407 and
+P1's turn on 422; both players in 191 under seed 4147; P2's life 500 from tick 0 in run b; no move type A in either
+run. **The command states** equal `p53a-expected.txt` and `p53b-expected.txt` on every name, tick and player, stock and
+headless (323,400 and 168,000 values).
+
+**Recorded:** the camera reaches -100 on tick 703 and 100 on 1016; P2 is at -245 (the left edge) from tick 710 and P1
+at 245 (the right edge) from 1022.
+
+**The runtime.** The slices are stored: every line of round 1 from tick 0, `traces/p53a-tev.trace` (to 1539) and
+`traces/p53b-tev.trace` (to 799), with their command states `p53/p53a.cmds` and `p53/p53b.cmds`. `TestBolaWorld53a`
+runs run a in the three forms from tick 0: C 323,400, E 36,960, G 1,540, K 15,400, O 18,480, R 1,540, W 42,511, Z 10
+compared, 0 differ, with nothing new ported. Run b reaches three units the build refuses, reported before any port
+(ruling 8.2 (iv)): `NotHitBy` in Bola's 170 (`normal.sts` 38) and 182 (`win.sts` 62), and 182's
+`AssertSpecial RoundNotOver` (`win.sts` 91).
+
+## After the ruling on run b (2026-12-16)
+
+The orchestrator's rulings on the four items (8.2 (iv)), each done before run b was compared:
+
+- **NotHitBy** in Bola's own 170 (`normal.sts` 38) and 182 (`win.sts` 62) is skipped by name in probe builds until
+  hits (1c), as vibugen's common 170 and 175 are: the skip list's one allowed growth, its two entries marked "by name"
+  with "remove with hits" (83 to 85 units).
+- **RoundNotOver is ported** (system.go 3377 and 3486): asserted on the tick before, it keeps the round's fade-out
+  from starting unless the win poses were skipped, and turns the countdown back one tick at the fade-out's start. The
+  win poses skipped while it holds stays a stop by name. Bola's refusals fall from 303 to 301: state 181's and 182's
+  AssertSpecials (`win.sts` 46 and 91), whose reason leaves the ratchet.
+- **The start life** (`-p2.life 500`) is a World setting the harness seeds from the run's flag (`life=-1,500`).
+- **The BGPalFX of Bola's state -2** (`ss.sts` 1556), which the list holds: it fires from tick 431 (P1's `win`, the
+  time over, counts var(15) up; the effect runs while it is 1 to 5), and changes the F lines only, which the runtime
+  does not compare until the PalFX family (1d). `bola-skips.py check` with every listed unit out at once: run b
+  differs on 369 lines, all F; every other line and the command states are equal; with the F-only entry kept in, it
+  is equal on every line (and run a, and probe 43, are equal on every line either way). The same var(15) fires state
+  -2's `PlaySnd` (`[state -2, mata snd]`, f5,4, freqmul 0.7) on tick 431, which the runtime compares on the Z lines.
+  **Run b's F lines are not compared.** The list's entry says so ("F only"), and its claim is now "no line the
+  runtime compares".
+
+**Corrected after the runs, not a prediction.** `p51-model.py` gains rows `p53a-after` and `p53b-after`: the intro
+flag to tick 200 (item 1's miss) and, in run b, RoundNotOver from tick 520 (Bola's 182), read on the tick after.
+They give 0 differing O fields on run a's 1,540 ticks and run b's 800. The rows `p53a` and `p53b` stay as the
+prediction made before the runs, and the four misses above stay as missed.
+
+**Run b reaches no fade-out**: Bola's 182 holds the round from tick 746 to the input's end, 799, where its slice
+ends. So run b does not cover the stop at the fade-out; probe 51 does.
+
+**In the runtime**, `TestBolaWorld53b`, from tick 0 to 799 in the three forms: C 168,000, E 19,200, G 800, K 8,000,
+O 9,600, R 800, W 21,363, Z 17 compared, 0 differ (the F lines not compared). P1 is in 182 and P2 in 170 from tick
+520; intro holds at -316 from 746.
+
+**The coverage line** (8.4), written by the test from the interpreter form's run (`vm/coverage.gd`: each of the
+character's own controllers whose trigger it evaluated, and each it ran) and compared with the stored one
+(`compiler/backend-godot/testdata/p53a-coverage.txt` and `p53b-coverage.txt`). The common states are vibugen's
+generated ones, which the interpreter does not run: their controllers are not counted. Run a: P1 in 0, 10, 11, 12,
+20, 40, 50, 52, 100, 105, 106, 191, P2 the same but 100; 12 of the 89 controllers run (AssertSpecial, ChangeAnim,
+ChangeState, CtrlSet, PlaySnd, PosSet, VarAdd, VarRandom, VarRangeSet, VarSet, VelMul, VelSet); 47 of the 132
+triggers read. Run b: P1 in 0, 20, 182, 191 (180 lies within tick 520), P2 in 0, 20, 170, 191; 9 controllers, 44
+triggers. Planted: run a's build with state 100 left out stops on tick 1222, and its coverage line (no 100, no VelMul)
+fails against the stored one.

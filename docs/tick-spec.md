@@ -35,14 +35,19 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    its start on the tick it steps from ctrl.time, and at 0 gives control, and state 0 to a player elsewhere. The intro
    flag it reads is the one asserted on the tick before: the global flags are cleared after it, before the characters
    run (item 3.3) [run: probe 49, the fight on tick 211 where a same-tick reading gives 210; the runtime equal on
-   probe 49's three runs from tick 0].
+   probe 49's three runs from tick 0]. A state that asserts the flag on every tick and leaves at animtime 0 by its own
+   ChangeState asserts it on its last tick too, since its controllers run in order (Bola's 191 to tick 200, its E
+   lines in state 0 from tick 200) [run: probe 53, the O line a tick later than a flag read to tick 199].
    The timer counts at intro 0 unless timerfreeze was asserted on the tick before. Once the round ends (on time over,
    the tick the timer reaches 0; on a KO, not ported), the decision is made on each tick until intro passes
    -over.hittime, from the lives of the tick before, and in the same tick intro steps below 0: the wins count at
    -over.hittime; at rs4t - 1 (rs4t = -over.waittime) a fighting player not standing idle with control holds intro at
    rs4t while winwaittime (over.forcewintime, counted from the round's end) lasts; control goes from every player once
    none holds it; winposetime counts down below rs4t, and at 0 a draw is counted and each player goes to 180, 170 or
-   175; the round's fade-out starts at -317 under the pin. From the time over the players' commands wait (inputWait):
+   175; the round's fade-out starts at -317 under the pin, unless RoundNotOver was asserted on the tick before and the
+   win poses were not skipped: then it does not start and intro turns back one tick, so the round holds at -316
+   while a character asserts it (system.go 3377, 3486) [run: probe 53's run b, Bola's win pose 182 asserting it
+   from tick 520, intro -316 from tick 746 to the run's end; the runtime equal from tick 0]. From the time over the players' commands wait (inputWait):
    their buffers reset each tick, unstepped [run: probe 51's five runs, every O field of every tick against
    `p51-model.py`; the runtime equal on the five runs from tick 0].
 2. **The stage** (`stage.action`).
@@ -111,7 +116,10 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    in state 52 at the end of its animation, turns to face P2 when P2 is behind it (`autoTurn`: animation 5 standing,
    6 crouching, then the facing and x velocity flip); the facing the keys are read with (`updateFBFlip`) comes after
    it, so `holdfwd` and `holdback` swap on the tick of the turn. P2 is the nearest enemy by x distance, a pre-1.0
-   character's distance truncated, one behind counted 30 further (`enemyNear` with `p2list`). [read: char.go
+   character's distance truncated, one behind counted 30 further (`enemyNear` with `p2list`). The turn reads P2's x
+   distance the same way (`rdDistX`, truncated to a whole number for a character older than MUGEN 1.0), so such a
+   character turns only once P2 is a whole pixel behind [run: probe 53, Bola's P2 turns on tick 392 with P1 3.378
+   behind, not on 391 with 0.878]. [read: char.go
    13236-13320, 6490-6559, 9089-9101, 14247-14340; run: probe 39, both players turn on tick 209 with right held, and the keys swap
    on it]
 3. **Every character prepares** (`actionPrepare`, char.go 11717): (`actionPrepare`, char.go 11717):
