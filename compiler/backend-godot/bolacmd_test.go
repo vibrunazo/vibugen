@@ -53,11 +53,11 @@ func _initialize() -> void:
 
 // TestBolaCommandProbe: probe 34 on the runtime (oracle/probes/p34-bola-commands.md). Bola's commands, as the backend
 // writes them (its states are refused, its commands are not), through the runtime's matcher on the replay's keys,
-// must read 1 on exactly the ticks IKEMEN GO's own matcher gives, for each of Bola's 99 names and both players: with P1
+// must read 1 on exactly the ticks IKEMEN GO's own matcher gives, for each of the 105 names and both players: with P1
 // facing right and P2 left throughout (p34-expected.txt, the prediction made before the run), and with each tick's
 // facing as stock's run had it (p34-expected-facing.txt, from the stored trace: Bola's dash carries P1 past P2 and it
-// turns, so B and F swap in the middle of commands). The configuration's names are left out: the committed build reads
-// the stand-in engine's data/common.cmd, not the release's, which the match itself checks against the same prediction.
+// turns, so B and F swap in the middle of commands). All 105 names IKEMEN GO reports are compared, the configuration's
+// included: the stand-in engine's data/common.cmd defines each name the release's adds to Bola's, as the release does.
 func TestBolaCommandProbe(t *testing.T) {
 	needGodot(t)
 	probes := filepath.Join("..", "..", "oracle", "probes")
@@ -71,13 +71,26 @@ func TestBolaCommandProbe(t *testing.T) {
 		t.Fatal("no commands.tres written")
 	}
 	frames := scriptFrames(t, filepath.Join(probes, "p34.input"))
-	var own []string
-	seen := map[string]bool{}
+	// every name IKEMEN GO reports (p34-expected.txt's P1 lines), each of which the build must define
+	defined := map[string]bool{}
 	for _, c := range ch.Commands {
-		if c.Origin == "character" && !seen[string(c.Name)] {
-			seen[string(c.Name)] = true
-			own = append(own, string(c.Name))
+		defined[string(c.Name)] = true
+	}
+	var own []string
+	eb, err := os.ReadFile(filepath.Join(probes, "p34-expected.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range strings.Split(strings.ReplaceAll(string(eb), "\r\n", "\n"), "\n") {
+		if m := regexp.MustCompile(`^p1 command "(.*)":`).FindStringSubmatch(l); m != nil {
+			if !defined[m[1]] {
+				t.Errorf("command %q: IKEMEN GO reports it, the build does not define it", m[1])
+			}
+			own = append(own, m[1])
 		}
+	}
+	if len(own) != 105 {
+		t.Fatalf("%d names in p34-expected.txt, 105 expected", len(own))
 	}
 	facing := traceFacingLeft(t, filepath.Join(probes, "p34", "p34.trace"))
 	for _, c := range []struct {

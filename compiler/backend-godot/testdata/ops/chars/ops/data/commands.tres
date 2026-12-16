@@ -18,24 +18,34 @@ commands = [
 ["recovery", 1, 1, 1, [], []],
 ; ops.cmd line 11 (the character's): name = "holdfwd"; command = /$F; time = 1
 ["holdfwd", 1, 1, 1, [0], [[false, false, [[3, true, false, true, 0]]]]],
-; common.cmd line 28 (the configuration's): name = "holdfwd"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+; common.cmd line 47 (the configuration's): name = "holdfwd"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
 ["holdfwd", 1, 1, 1, [], []],
 ; ops.cmd line 16 (the character's): name = "holdback"; command = /$B; time = 1
 ["holdback", 1, 1, 1, [0], [[false, false, [[2, true, false, true, 0]]]]],
-; common.cmd line 36 (the configuration's): name = "holdback"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+; common.cmd line 55 (the configuration's): name = "holdback"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
 ["holdback", 1, 1, 1, [], []],
 ; ops.cmd line 21 (the character's): name = "holdup"; command = /$U; time = 1
 ["holdup", 1, 1, 1, [0], [[false, false, [[0, true, false, true, 0]]]]],
-; common.cmd line 44 (the configuration's): name = "holdup"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+; common.cmd line 63 (the configuration's): name = "holdup"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
 ["holdup", 1, 1, 1, [], []],
 ; ops.cmd line 26 (the character's): name = "holddown"; command = /$D; time = 1
 ["holddown", 1, 1, 1, [0], [[false, false, [[1, true, false, true, 0]]]]],
-; common.cmd line 52 (the configuration's): name = "holddown"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+; common.cmd line 71 (the configuration's): name = "holddown"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
 ["holddown", 1, 1, 1, [], []],
 ; common.cmd line 3 (the configuration's): name = "vg common"; command = /F; time = 1
 ["vg common", 1, 1, 1, [0], [[false, false, [[3, true, false, false, 0]]]]],
 ; common.cmd line 14 (the configuration's): name = "menu"; command = ; time = 1
 ["menu", 1, 1, 1, [], []],
 ; common.cmd line 20 (the configuration's): name = "vg tag"; command = d; time = 1; buffer.hitpause = 0
-["vg tag", 1, 1, 1, [0], [[false, false, [[22, false, false, false, 0]]]]]
+["vg tag", 1, 1, 1, [0], [[false, false, [[22, false, false, false, 0]]]]],
+; common.cmd line 29 (the configuration's): name = "TagShiftBack"; command = d; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+["TagShiftBack", 1, 1, 1, [0], [[false, false, [[22, false, false, false, 0]]]]],
+; common.cmd line 37 (the configuration's): name = "TagShiftFwd"; command = w; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+["TagShiftFwd", 1, 1, 1, [0], [[false, false, [[23, false, false, false, 0]]]]],
+; common.cmd line 80 (the configuration's): name = "d"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+["d", 1, 1, 1, [], []],
+; common.cmd line 88 (the configuration's): name = "w"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+["w", 1, 1, 1, [], []],
+; common.cmd line 96 (the configuration's): name = "m"; command = ; time = 1; buffer.time = 1; buffer.hitpause = 1; buffer.pauseend = 1
+["m", 1, 1, 1, [], []]
 ]

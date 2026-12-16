@@ -23,6 +23,25 @@ command = d
 time = 1
 buffer.hitpause = 0
 
+; the release's two tag commands, copied from IKEMEN GO v1.0.0's data/common.cmd lines 14-28 under IKEMEN GO's MIT
+; licence (compiler/cns/LICENCE-IKEMEN-GO.txt): with them a character built in the tests has all the names a build
+; with the release's configuration has
+[Command]
+name = "TagShiftBack"
+command = d
+time = 1
+buffer.time = 1
+buffer.hitpause = 1
+buffer.pauseend = 1
+
+[Command]
+name = "TagShiftFwd"
+command = w
+time = 1
+buffer.time = 1
+buffer.hitpause = 1
+buffer.pauseend = 1
+
 ; blank, as the release defines them after its tag commands, for the common states' walking and crouching: a character
 ; that has none of its own still compiles state 20 and its like, and they never hold
 [Command]
@@ -51,6 +70,31 @@ buffer.pauseend = 1
 
 [Command]
 name = "holddown"
+command =
+time = 1
+buffer.time = 1
+buffer.hitpause = 1
+buffer.pauseend = 1
+
+; blank, as the release defines them after its button names, the three of those no benchmark character defines itself
+[Command]
+name = "d"
+command =
+time = 1
+buffer.time = 1
+buffer.hitpause = 1
+buffer.pauseend = 1
+
+[Command]
+name = "w"
+command =
+time = 1
+buffer.time = 1
+buffer.hitpause = 1
+buffer.pauseend = 1
+
+[Command]
+name = "m"
 command =
 time = 1
 buffer.time = 1

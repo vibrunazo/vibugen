@@ -127,12 +127,15 @@ vibugen -selfcheck
 ```
 
 The tests run under the pin too, in an engine folder of ours (`testdata/driver/engine`) that holds synthetic files
-where the release keeps its common ones, with their hash list. Its `data/common.cmd` defines four commands, which
+where the release keeps its common ones, with their hash list. Its `data/common.cmd` defines thirteen commands, which
 every character compiled in the tests gets from the configuration: `vg common` (on `/F`); `recovery` and `menu`,
-blank, as the release defines them; and `vg tag`, on IKEMEN GO's button `d` with IKEMEN GO's setting
-`buffer.hitpause`, as the release's tag commands use them, which the scope check must not report. A command trigger may name only a command a file defines: the compiler refuses
-any other ("Command doesn't exist"). So a fixture may read `recovery` and `menu` without defining them, and must
-define every other command it reads, `holdfwd`, `holdback`, `a`, `x` and `y` included: the release defines those
+blank, as the release defines them; `vg tag`, on IKEMEN GO's button `d` with IKEMEN GO's setting
+`buffer.hitpause`, which the scope check must not report; the release's own `TagShiftBack` and `TagShiftFwd` (on `d`
+and `w`), copied under IKEMEN GO's MIT licence; the four hold commands, blank; and `d`, `w` and `m`, blank. With them
+a character built in the tests has every name a build with the release's configuration has (probe 34's 105 for
+Bola). A command trigger may name only a command a file defines: the compiler refuses
+any other ("Command doesn't exist"). So a fixture may read `recovery`, `menu` and the hold commands without defining
+them, and must define every other command it reads, `a`, `x` and `y` included: the release defines those
 (blank) and the tests' folder does not.
 
 What the driver still does not do as the engine does, and why it cannot matter for a MUGEN character or what would

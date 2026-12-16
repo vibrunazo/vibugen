@@ -22,7 +22,7 @@ import (
 // reads, the generator (G), the sounds played (Z snd) and both players' command states (p43/p43.cmds). Bola leaves
 // out the units of testdata/bola-skips.txt (measured in IKEMEN GO), the units refused in states the compared ticks
 // never enter, state 106's MakeDust (an explod, 1c), as TestCommonProbe does, and 5900's RemapPal (p49-round.md). The
-// command states compared are Bola's own names', as TestBolaCommandProbe compares them.
+// command states compared are all 105 names', as TestBolaCommandProbe compares them.
 
 var (
 	p43Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p43-tev.trace")
@@ -251,19 +251,10 @@ func readCommands(t *testing.T, path string) map[int]map[string]string {
 
 // compareWorldExtra compares the runtime's G, Z and C lines with the oracle's on ticks seed+1 to last, G and Z where
 // the slice holds them.
-// own marks the names compared: Bola's own. The configuration's are left out, as TestBolaCommandProbe leaves them:
-// the build reads the stand-in engine's data/common.cmd, not the release's.
+// Every name of the command states is compared, the configuration's included (the stand-in engine's data/common.cmd
+// defines each name the release's adds to Bola's).
 func compareWorldExtra(c *comparison, got string, gen map[int]string, snd map[int][]string,
-	cmds map[int]map[string]string, own []bool, seed, last int) {
-	masked := func(bits string) string {
-		b := []byte(bits)
-		for i := range b {
-			if i >= len(own) || !own[i] {
-				b[i] = '-'
-			}
-		}
-		return string(b)
-	}
+	cmds map[int]map[string]string, seed, last int) {
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
 	gGen, gSnd, gCmd := map[int]string{}, map[int][]string{}, map[int]map[string]string{}
 	for _, l := range strings.Split(got, "\n") {
@@ -300,13 +291,9 @@ func compareWorldExtra(c *comparison, got string, gen map[int]string, snd map[in
 			}
 		}
 		for p, bits := range cmds[n] {
-			for _, o := range own {
-				if o {
-					c.compared["C"]++
-				}
-			}
-			if masked(gCmd[n][p]) != masked(bits) {
-				diff("tick %d C player %s: oracle %s, runtime %s", n, p, masked(bits), masked(gCmd[n][p]))
+			c.compared["C"] += len(bits)
+			if gCmd[n][p] != bits {
+				diff("tick %d C player %s: oracle %s, runtime %s", n, p, bits, gCmd[n][p])
 			}
 		}
 	}
@@ -355,17 +342,21 @@ func bolaWorld(t *testing.T, r bolaRun) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bolaNames := map[string]bool{}
+	defined := map[string]bool{}
 	for _, c := range bola.Commands {
-		if c.Origin == "character" {
-			bolaNames[string(c.Name)] = true
-		}
+		defined[string(c.Name)] = true
 	}
-	var own []bool
+	count := 0
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
-			own = append(own, bolaNames[l])
+			if !defined[l] {
+				t.Errorf("command %q: the slice names it, the build does not define it", l)
+			}
+			count++
 		}
+	}
+	if count != 105 {
+		t.Fatalf("%d names in %s, 105 expected", count, p34Names)
 	}
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
@@ -407,7 +398,7 @@ func bolaWorld(t *testing.T, r bolaRun) {
 			}
 			got, log, scriptError := runTrace(t, project(t, files), r.trace, "bola,vgcmd", r.seed, r.last, opts...)
 			c := compareTrace(oracle, got, nil, r.seed, r.last)
-			compareWorldExtra(&c, got, gen, snd, cmds, own, r.seed, r.last)
+			compareWorldExtra(&c, got, gen, snd, cmds, r.seed, r.last)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
 			}
