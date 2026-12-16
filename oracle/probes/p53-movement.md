@@ -255,6 +255,15 @@ The orchestrator's rulings on the four items (8.2 (iv)), each done before run b 
   **Run b's F lines are not compared.** The list's entry says so ("F only"), and its claim is now "no line the
   runtime compares".
 
+**What the runtime's tests do not compare**, of what the slices hold: the test compares the C, E, G, K, O, R, W and
+Z lines. It leaves out the F lines (the palette effects of the background and of all: in run b, the BGPalFX above,
+369 lines from tick 431), the L lines (each player's own palette effect, 3,080 in run a and 1,600 in run b, all
+disabled), and in run a 108 X lines (explods, animation 120: from tick 408, the landing dust the release's
+`system.zss` makes in state 52, an explod with id -1 that the plan carries from Milestone 0 to 1c; and from 1316 and
+1356, two ticks into each hop's state 106, its MakeDust, which the build skips by name). The dust and explods come
+with `Explod` (1c, the plan's carry-over, and 1d), the palette effects with the PalFX family (1d); each brings its
+lines into the comparison when it is ported.
+
 **Corrected after the runs, not a prediction.** `p51-model.py` gains rows `p53a-after` and `p53b-after`: the intro
 flag to tick 200 (item 1's miss) and, in run b, RoundNotOver from tick 520 (Bola's 182), read on the tick after.
 They give 0 differing O fields on run a's 1,540 ticks and run b's 800. The rows `p53a` and `p53b` stay as the
@@ -273,6 +282,8 @@ character's own controllers whose trigger it evaluated, and each it ran) and com
 generated ones, which the interpreter does not run: their controllers are not counted. Run a: P1 in 0, 10, 11, 12,
 20, 40, 50, 52, 100, 105, 106, 191, P2 the same but 100; 12 of the 89 controllers run (AssertSpecial, ChangeAnim,
 ChangeState, CtrlSet, PlaySnd, PosSet, VarAdd, VarRandom, VarRangeSet, VarSet, VelMul, VelSet); 47 of the 132
-triggers read. Run b: P1 in 0, 20, 182, 191 (180 lies within tick 520), P2 in 0, 20, 170, 191; 9 controllers, 44
+triggers named in controllers reached (every trigger named in the trigger of a controller whose trigger the
+interpreter evaluated, and in the parameters of one it ran, a short-circuited one included: named, not each
+evaluated). Run b: P1 in 0, 20, 182, 191 (180 lies within tick 520), P2 in 0, 20, 170, 191; 9 controllers, 44
 triggers. Planted: run a's build with state 100 left out stops on tick 1222, and its coverage line (no 100, no VelMul)
 fails against the stored one.

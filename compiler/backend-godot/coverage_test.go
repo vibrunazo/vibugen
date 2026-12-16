@@ -139,7 +139,7 @@ func coverageLine(t *testing.T, ch *ir.Character, got string, seed int) string {
 		return strings.Trim(fmt.Sprint(s), "[]")
 	}
 	return fmt.Sprintf("states entered: P1 %s; P2 %s\ncontrollers run, of the character's own states: %d of %d: %s\n"+
-		"triggers read, of the character's own states: %d of %d: %s\n", states(entered[0]), states(entered[1]),
+		"triggers named in controllers reached, of the character's own states: %d of %d: %s\n", states(entered[0]), states(entered[1]),
 		len(ran), len(ctrls), list(ran), len(read), len(trigs), list(read))
 }
 
