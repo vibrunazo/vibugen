@@ -33,6 +33,18 @@ var trigs = map[string]trig{
 	// OC_ex_roundsexisted (bytecode.go 3029-3030): Char.roundsExisted
 	"RoundsExisted": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".rounds_existed()" }},
 	"Vel x":         {k: kFloat, read: func(e string) string { return e + ".vel.x" }, scaled: true},
+	// OC_ex_win to OC_ex_matchno (bytecode.go 3001-3026): the round's end, against the entity's side (Char.win, lose,
+	// winKO, loseKO, winTime, loseTime, winPerfect, drawgame), sys.matchOver and sys.matchNo
+	"Win":        {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".win()" }},
+	"Lose":       {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".lose()" }},
+	"WinKO":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".win_ko()" }},
+	"LoseKO":     {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".lose_ko()" }},
+	"WinTime":    {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".win_time()" }},
+	"LoseTime":   {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".lose_time()" }},
+	"WinPerfect": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".win_perfect()" }},
+	"DrawGame":   {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".drawgame()" }},
+	"MatchOver":  {k: kBool, lo: 0, hi: 1, read: func(string) string { return "e.world.match_over()" }},
+	"MatchNo":    {k: kInt, lo: minI32, hi: maxI32, read: func(string) string { return "e.world.match_no" }},
 	"Const data.life": {k: kInt, lo: minI32, hi: maxI32,
 		read: func(e string) string { return e + `.constants["data.life"]` }},
 	"Const data.fall.defence_mul": {k: kFloat,

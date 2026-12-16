@@ -1,8 +1,5 @@
 # Bola's units the runtime may leave out of a world run: written by oracle/probes/bola-skips.py,
 # measured on probe 34's ours arm (p34-skips.md); do not edit. The list only shrinks.
-bola.cmd:766	the controller LifeAdd, not ported yet; the expression form CallerArgs
-bola.cmd:777	the controller LifeAdd, not ported yet; the expression form CallerArgs
-bola.cmd:788	the controller LifeAdd, not ported yet; the expression form CallerArgs
 especial.sts:120	the controller HitDef, not ported yet; the expression form Flags
 especial.sts:152	the controller HitDef, not ported yet; the expression form Flags
 especial.sts:32	the controller HitDef, not ported yet; the expression form Flags
@@ -44,7 +41,6 @@ ss.sts:1411	the controller Helper, not ported yet; the expression form Flags
 ss.sts:1448	the controller Helper, not ported yet; the expression form Flags
 ss.sts:145	the controller DisplayToClipboard, not ported yet
 ss.sts:151	the controller DisplayToClipboard, not ported yet
-ss.sts:1547	the trigger Win, not ported yet
 ss.sts:1556	the controller BGPalFX, not ported yet
 ss.sts:157	the controller DisplayToClipboard, not ported yet
 ss.sts:1614	the controller HitBy, not ported yet; the expression form Flags

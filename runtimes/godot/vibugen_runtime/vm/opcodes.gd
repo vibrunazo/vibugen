@@ -1098,3 +1098,13 @@ const varRangeSet_fvalue := 3
 const varRangeSet_last := 1
 const varRangeSet_redirectid := 4
 const varRangeSet_value := 2
+
+# lifeAdd's parameters.
+const lifeAdd_absolute := 0
+const lifeAdd_kill := 1
+const lifeAdd_redirectid := 3
+const lifeAdd_value := 2
+
+# lifeSet's parameters.
+const lifeSet_redirectid := 1
+const lifeSet_value := 0

@@ -233,6 +233,19 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   reader yet. Decided by the orchestrator (step 7), the owner told: reading a `fight.def` belongs with the screenpack
   work.
 
+## A palette asked for by no one, for two copies of one character
+
+- **IKEMEN GO**'s quick match (main.lua 975-989) gives a player the palette its `-pN.color` or `-pN.pal` flag asks
+  for, or palette 1, or, for a character already on the other side, the next palette not taken; it walks the command
+  line's flags with Lua's `pairs()`, in no fixed order, so two copies of one character with no flag get 1 and 2 either
+  way round from one launch to the next (spike S2 found it; `oracle/run.sh` passes `-p1.color 1 -p2.color 2` for that
+  reason). `Char.loadPalettes` then falls back to the first palette the character has (char.go 4530-4551).
+- **vibugen** (`World.palette_for`) applies the same rule in player order: P1 first. With a palette asked for, as on
+  every run of the oracle, the two agree; the fallback is IKEMEN GO's.
+- **Why:** a fixed order is the only reproducible choice; nothing in IKEMEN GO makes `pairs()`'s order meaningful.
+  Measured by probe 51 (asked 1 and 2: P1 1, P2 2, against stock) and probe 50 (vgvrs has no palette: both fall back
+  to 1, against stock). The no-flag case is read, not run: a run of it would not repeat.
+
 ## The drawing's global flags have no reader
 
 - **IKEMEN GO**'s AssertSpecial sets the global flags nobardisplay, nobg, nofg and nomusic, cleared each tick with the

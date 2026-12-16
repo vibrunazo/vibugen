@@ -13,6 +13,11 @@ const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
+const FT_TO := 3 # FinishType (fightscreen.go 15-20): time over, and a draw by it
+const FT_TODRAW := 4
+const WT_TIME := 4 # WinType (fightscreen.go 22-58): Time; SetPerfect adds WT_PNormal, SetClutch WT_CNormal
+const WT_PERFECT_ADD := 11
+const WT_CLUTCH_ADD := 19
 
 var players: Array[Entity] = [] # IKEMEN GO's sys.chars[i][0], in player order
 var helpers := {} # IKEMEN GO's sys.chars[i][1:], each player's helpers by player number; no controller adds one yet
@@ -24,7 +29,21 @@ var start_waittime := 30 # start.waittime
 var round_time := 0 # round.time: when the round call begins, in the fight screen's own ticks
 var callfight_time := 60 # callfight.time: how long the fight call waits after the round call begins
 var ctrl_time := 50 # ctrl.time
-var over_waittime := 45 # over.waittime: round state 4 below it (roundState); the round's end is not ported yet
+var over_waittime := 45 # over.waittime: round state 4 below it (roundState), the state the round's end waits for
+var over_hittime := 10 # over.hittime: the round's end is decided until the countdown passes it; the wins count at it
+var over_wintime := 45 # over.wintime: the win poses, this long into round state 4
+var over_forcewintime := 900 # over.forcewintime: how long round state 4 waits for a player not ready (fixed in IKEMEN GO)
+var over_time := 300 # over.time: how long after round state 4 the round's fade-out may begin
+var fadeout_time := 30 # fadeout.time: the round's fade-out, which has no animation under the pin: its duration
+var clutch_threshold := 10 # clutch.threshold: IKEMEN GO's default, which the release does not change
+# sys.matchWins and sys.maxDraws, by side: the wins a side needs and the draws it may reach (config.ini under the pin;
+# a run's -rounds and -draws change them, main.lua 1022-1031)
+var match_wins := [2, 2]
+var max_draws := [1, 1]
+# The palette each player was asked for (a run's -pN.color or -pN.pal, main.lua 975-989), 0 for none: then palette 1,
+# or for a character already on the other side the next palette not taken. A match falls back from a palette the
+# character does not have (start_match)
+var asked_palettes := [0, 0]
 # sys.maxRoundTime: config.ini's Time 99 counts of fight.def's time.framespercount 60 (main.lua 1064), LegacyTime off
 var max_round_time := 5940
 # A new world is a round under way: its countdown at 0, the fight call made, the timer full. Whoever runs a world from a
@@ -32,9 +51,22 @@ var max_round_time := 5940
 var intro := 0 # sys.intro: the round's countdown, which step_round_state steps
 var cur_round_time := 5940 # sys.curRoundTime: the round's timer, which steps once the countdown reaches 0
 var round_no := 1 # sys.roundNo: the match's round; only round 1 is ported
+var match_no := 1 # sys.matchNo: the match, counted from 1; only a first match is ported
 var rounds_existed := [0, 0] # sys.roundsExisted, by side: the rounds a side has finished, 0 in round 1
 var helper_max := 56 # config.ini's HelperMax: the players' ids follow it (sys.lastCharId, system.go 2204)
-var finish_type := 0 # sys.finishType: FT_NotYet, 0; only the round's end sets another, which is not ported yet
+var finish_type := 0 # sys.finishType: FT_NotYet 0, FT_TO 3, FT_TODraw 4 (a KO, FT_KO or FT_DKO, stops the run first)
+# The round's end (System.roundEndDecision and stepRoundState): the side that won (-1 for none), each side's win type
+# (WT_Normal 0, WT_Time 4, plus 11 for a perfect, 19 for a clutch), each side's effective loss, the wins and draws, the
+# win-pose and forced-win timers, whether the win poses were skipped, and whether the round's fade-out has begun
+var win_team := -1
+var win_type := [0, 0]
+var effective_loss := [false, false]
+var wins := [0, 0]
+var draws := 0
+var winpose_time := 45
+var winwait_time := 900
+var win_skipped := false
+var fade_out := false
 var post_match := false # sys.postMatchFlg: set only after a match, which is not ported yet
 # sys.specialFlag, the global AssertSpecial flags round flow reads (GSF_intro, GSF_timerfreeze): set by AssertSpecial,
 # cleared each tick before the characters run, so the countdown reads the ones asserted on the tick before
@@ -138,16 +170,51 @@ func _init() -> void:
 
 
 # The match's first round, for the players added: each player's id (newCharId from lastCharId, HelperMax - 1, system.go
-# 2176 and 2204-2252), its life at its maximum and its power at 0 (round 1, system.go 4320-4340, single mode and the
-# pin's life ratio of 1), then the round's reset.
+# 2176 and 2204-2252), its palette (palette_for), its life at its maximum and its power at 0 (round 1, system.go
+# 4320-4340, single mode and the pin's life ratio of 1), then the round's reset.
 func start_match() -> void:
 	var last := maxi(0, helper_max - 1)
+	choose_palettes()
 	for e in players:
 		last += 1
 		e.id = last
-		e.life = int(e.constants["data.life"])
+		e.life_max = int(e.constants["data.life"])
+		e.life = e.life_max
 		e.power = 0
 	reset_round()
+
+
+# Each player's palette, in player order (palette_for)
+func choose_palettes() -> void:
+	var assigned := {} # main.lua's t_assignedPals: by character, the palettes given so far, before the fallback
+	for e in players:
+		e.pal_no = palette_for(e, asked_palettes[e.player_no] if e.player_no < asked_palettes.size() else 0, assigned)
+
+
+# The palette a player gets (main.lua 975-989, then Char.loadPalettes, char.go 4530-4551): the one asked for, or with
+# none asked palette 1, or the next not taken by an earlier player of the same character; then, if the character does
+# not have it, the first palette it has, else 1. main.lua takes the command line's players in pairs() order, which is
+# not fixed, so with none asked two copies of one character get 1 and 2 either way round; vibugen goes in player order.
+func palette_for(e, asked: int, assigned: Dictionary) -> int:
+	var pal := asked
+	var taken: Dictionary = assigned.get(e.char_data.name_low, {}) # main.lua keys by the .def; its name stands for it
+	if pal <= 0:
+		pal = 1
+		if not taken.is_empty():
+			for i in range(1, 13):
+				if not taken.has(i):
+					pal = i
+					break
+	taken[pal] = true
+	assigned[e.char_data.name_low] = taken
+	var exists: Array = e.char_data.palette_exists
+	var idx := maxi(pal - 1, 0)
+	if idx < exists.size() and exists[idx]:
+		return pal
+	for i in exists.size():
+		if exists[i]:
+			return i + 1
+	return 1
 
 
 # System.resetRound (system.go 2452-2560) for the match's first round: the round's values (the finish, the countdown at
@@ -161,6 +228,13 @@ func reset_round() -> void:
 		Unported.reached("resetRound for a round after the first")
 		return
 	finish_type = 0
+	win_team = -1
+	win_type = [0, 0]
+	effective_loss = [false, false]
+	winpose_time = over_wintime
+	winwait_time = over_forcewintime
+	win_skipped = false
+	fade_out = false
 	intro = start_waittime + ctrl_time + 1
 	cur_round_time = max_round_time
 	round_display_phase = 0
@@ -194,11 +268,11 @@ func round_state() -> int:
 	return 3
 
 
-# System.stepRoundState (system.go 3273-3330), its part before the round ends: the countdown, held at ctrl.time + 1
-# while the intro flag was asserted on the tick before; at ctrl.time each player fighting back at its start
-# (posReset), at 0 each given control and, if elsewhere, state 0; then the round's timer. AssertSpecial's
-# nointroreset is refused by the build, so it is never set. The round's end (roundEnded, roundEndDecision) is not
-# ported: the world halts where the timer runs out (a KO stops the run in actionFinish first).
+# System.stepRoundState (system.go 3273-3492): the countdown, held at ctrl.time + 1 while the intro flag was asserted
+# on the tick before; at ctrl.time each player fighting back at its start (posReset), at 0 each alive player's over
+# flag cleared and each fighting one given control and, if elsewhere, state 0; then the round's timer; then, once the
+# round has ended (roundEnded, or roundEndDecision on this tick), the round's end (round_over_step). AssertSpecial's
+# nointroreset is refused by the build, so it is never set; a pause stops the run before the timer would wait on it.
 func step_round_state() -> void:
 	if not round_act():
 		return
@@ -214,17 +288,163 @@ func step_round_state() -> void:
 		intro -= 1
 		if intro == 0:
 			for e in players:
-				if e.alive() and e.actively_fighting():
-					e.ctrl = true
-					if e.state_no != 0:
-						StateRunner.change_state(e, 0, -1, 1, e.char_data) # selfState(0, -1, -1, 1)
-	if intro == 0 and not assert_timer_freeze: # supertime and pausetime: a pause stops the run before it
+				if e.alive():
+					e.over_alive = false
+					if e.actively_fighting():
+						e.ctrl = true
+						if e.state_no != 0:
+							StateRunner.change_state(e, 0, -1, 1, e.char_data) # selfState(0, -1, -1, 1)
+	if intro == 0 and not assert_timer_freeze:
 		if max_round_time > 0 and cur_round_time > 0:
 			cur_round_time -= 1
-		if max_round_time > 0 and cur_round_time == 0:
-			Unported.reached("the round's end: time over (roundEndDecision)")
-	if intro < 0:
-		Unported.reached("the round's end (stepRoundState after the round)")
+	if round_ended() or round_end_decision():
+		round_over_step()
+	elif intro < 0:
+		intro = 0
+
+
+# stepRoundState's part once the round has ended (system.go 3326-3492): the countdown steps below 0. At -over.hittime
+# the winners' wins count (the consecutive wins, which nothing reads, are not kept). A button once the win poses have
+# begun skips them, and the countdown reaching the fade-out's start begins the round's fade-out: both stop the run by
+# name, as does what follows (the next round, the match's end). At rs4t - 1, while winwaittime lasts, a fighting player
+# not ready (standing idle with control, or already posed) holds the countdown at rs4t; once none does, control is
+# taken from every player. Below rs4t winposetime counts down; at 0 a round with no winner counts a draw and the wait
+# ends; from then each alive, fighting player not in a hit pause and not yet posed goes, once, to 180 (win), 170 (lose)
+# or 175. winwaittime counts down on each of these ticks. The fight screen's win icons, its win counts and the end of
+# match dialogue are not ported: nothing in a round reads them. GSF_roundnotover is refused by the build.
+func round_over_step() -> void:
+	var rs4t := -over_waittime
+	var fade_start := rs4t - 2 - maxi(over_time, fadeout_time) + fadeout_time # overTime() and the fade's duration
+	intro -= 1
+	if intro == -over_hittime and finish_type != 0:
+		var winner := [effective_loss[1], effective_loss[0]]
+		if not winner[0] or not winner[1] or max_draws_reached(0) or max_draws_reached(1):
+			for i in 2:
+				if winner[i]:
+					wins[i] += 1
+	if not win_skipped and winpose_time < 0 and any_button():
+		Unported.reached("the win poses skipped (runRoundSkip: a button in the win poses)")
+		return
+	if intro == fade_start and not fade_out:
+		Unported.reached("the round's fade-out, and the next round or the match's end after it")
+		return
+	if winpose_time > 0:
+		if winwait_time > 0 and intro == rs4t - 1:
+			for e in players:
+				if not e.actively_fighting() or e.over_alive:
+					continue
+				if e.ctrl and e.move_type == "I" and e.state_type == "S":
+					continue
+				intro = rs4t # a player not ready holds round state 4 back
+				break
+		if intro == rs4t - 1:
+			for e in players:
+				e.ctrl = false
+	if intro < rs4t:
+		winpose_time -= 1
+	if winpose_time == 0:
+		if not (effective_loss[1] or effective_loss[0]): # no winner: a draw
+			draws += 1
+		winwait_time = 0
+	if winpose_time <= 0:
+		for e in players:
+			if not e.over_alive and e.alive() and e.actively_fighting() and not e.hit_pause():
+				e.over_alive = true
+				var no := 180 if e.win() else 170 if e.lose() else 175
+				StateRunner.change_state(e, no, -1, -1, e.char_data) # selfState(no, -1, -1, -1)
+	if winwait_time > 0:
+		winwait_time -= 1
+
+
+# System.roundEnded (system.go 1796-1798)
+func round_ended() -> bool:
+	return intro < -over_hittime
+
+
+# System.roundNoDamage (system.go 1801-1803): life does not change between -over.hittime and -over.waittime
+func round_no_damage() -> bool:
+	return intro < 0 and intro <= -over_hittime and intro >= -over_waittime
+
+
+# System.maxDrawsReached (system.go 1904-1907)
+func max_draws_reached(team: int) -> bool:
+	return max_draws[team] >= 0 and draws >= max_draws[team]
+
+
+# System.matchOver (system.go 1629-1633)
+func match_over() -> bool:
+	return wins[0] > 0 and wins[0] >= match_wins[0] or wins[1] > 0 and wins[1] >= match_wins[1]
+
+
+# The players of a side (playerNo & 1) on a team, single mode: simul, tag and turns are refused by the build
+func side_players(team: int) -> Array:
+	return players.filter(func(e) -> bool: return e.player_no & 1 == team and e.team_side != 0)
+
+
+# System.roundEndDecision (system.go 3495-3626) for a round ended by time over: each side's life over its maximum
+# compared, in float32, to a thousandth and as whether it is a full bar; the winner's win type made perfect (every life
+# of its side at its maximum) or clutch (each at most clutch.threshold percent of it); the finish, the winning side and
+# each side's effective loss. A side with no player alive is a KO, which stops the run by name (a KO is not ported;
+# actionFinish stops at life 0 before it). Whether the round has ended.
+func round_end_decision() -> bool:
+	if intro > 0:
+		return false
+	for team in 2:
+		var ko := true
+		for e in side_players(team):
+			if e.alive():
+				ko = false
+		if ko:
+			Unported.reached("the round's end by KO (roundEndDecision)")
+			return false
+	if cur_round_time == 0:
+		win_type = [WT_TIME, WT_TIME]
+		var l := [0.0, 0.0]
+		for team in 2:
+			for e in side_players(team):
+				l[team] = Support.f32(l[team] + Support.f32(Support.f32(float(e.life)) / Support.f32(float(e.life_max))))
+		if round(Support.f32(l[0] * 1000.0)) != round(Support.f32(l[1] * 1000.0)) or (l[0] >= 1.0) != (l[1] >= 1.0):
+			var winner := 1 if l[0] < l[1] else 0
+			if check_perfect(winner):
+				win_type[winner] += WT_PERFECT_ADD
+			elif check_clutch(winner):
+				win_type[winner] += WT_CLUTCH_ADD
+			finish_type = FT_TO
+			win_team = winner
+		else:
+			finish_type = FT_TODRAW
+			win_team = -1
+	if win_team < 0:
+		effective_loss = [max_draws_reached(0), max_draws_reached(1)]
+	else:
+		effective_loss = [win_team != 0, win_team != 1]
+	return cur_round_time == 0
+
+
+# roundEndDecision's checkPerfect: every player of the side on a team at its life's maximum
+func check_perfect(team: int) -> bool:
+	for e in side_players(team):
+		if e.life < e.life_max:
+			return false
+	return true
+
+
+# roundEndDecision's checkClutch: every player of the side at most clutch.threshold percent of its life's maximum
+func check_clutch(team: int) -> bool:
+	var ratio := Support.f32(float(clutch_threshold) / 100.0)
+	for e in side_players(team):
+		if Support.f32(float(e.life)) > Support.f32(Support.f32(float(e.life_max)) * ratio):
+			return false
+	return true
+
+
+# The replay's buttons this tick (ReplayFile.AnyButton, netplay.go 1073-1080): the players' keys stand for its
+# controllers
+func any_button() -> bool:
+	for e in players:
+		if e.input_held & ANY_BUTTON != 0:
+			return true
+	return false
 
 
 # FightScreenRound.act (fightscreen.go 3436-3509) before the round ends, at the pin's normal speed (tickFrame and
@@ -602,18 +822,22 @@ func action() -> bool:
 		if check_halt():
 			return true
 		i += 1
-	# actionFinish: not ported yet; its KO check acts at life 0.
+	# actionFinish (char.go 12180-12256): not ported yet but for its KO check, which acts at life 0, and the over flag,
+	# cleared while the entity is alive and the round has not ended
 	for e in run_order:
 		if e.life <= 0:
 			Unported.acting = e
 			Unported.reached("actionFinish: the KO check")
+		elif e.alive() and not round_ended():
+			e.over_alive = false
 	Unported.acting = null
 	return check_halt()
 
 
 # CharList.commandUpdate (char.go 13236-13319), for the players: the keys each holds this tick, read by its commands.
-# Not ported: the AI (its input and its cheat), helpers' own commands, and what stops the run here: a pause, the
-# automatic turn, the buffers' reset after the round (inputWait), and buffering through a hitpause.
+# After the round's end (inputWait) each player's buffers are reset and its commands not stepped. Not ported: the AI
+# (its input and its cheat), helpers' own commands, and what stops the run here: a pause and buffering through a
+# hitpause.
 func command_update() -> void:
 	for e in players:
 		if e.disabled:
@@ -629,8 +853,9 @@ func command_update() -> void:
 		if e.commands == null:
 			continue
 		e.commands.input_update(e.input_held, e.fb_flip)
-		if round_state() > 2:
-			Unported.reached("commandUpdate: the buffers' reset after the round (inputWait)")
+		if e.input_wait(): # after the round's end: the buffers reset, the commands not stepped
+			e.commands.buf_reset()
+			continue
 		if e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0:
 			Unported.reached("commandUpdate: command buffering in a hitpause")
 		e.commands.step()
@@ -639,7 +864,7 @@ func command_update() -> void:
 
 # CharList.update (char.go 13409-13429) and the part of Char.update (char.go 12314-12474) the next tick reads: the
 # interpolated position, then on each tick frame the old position takes the new one and the entity may act again
-# (minus 3); then Char.track. Binding, hit offsets, targets and the KO echo, which update also handles, do not arise
+# (minus 3) and its final defence is recomputed; then Char.track. Binding, hit offsets, targets and the KO echo, which update also handles, do not arise
 # yet.
 func char_update() -> void:
 	for e in run_order:
@@ -647,6 +872,8 @@ func char_update() -> void:
 			continue
 		e.interpolate()
 		e.minus = 3
+		# finalDefense (char.go 12424-12428): data.defence times the multipliers, all 1 here, over 100, in float32
+		e.final_defense = Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) / 100.0)
 		e.track()
 
 

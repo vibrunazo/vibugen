@@ -33,6 +33,8 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 	for e_line in ticks[seed_tick]["E"]:
 		var data: CharData = datas[names[mini(int(e_line[4]) - 1, names.size() - 1)]]
 		world.add_player(seed_player(e_line, ticks[seed_tick]["W"], data))
+	seed_inputs(world, ticks)
+	world.choose_palettes()
 	# the generator, from the seed tick's G line, which the headless observer writes at the tick's end
 	if not ticks[seed_tick]["G"].is_empty():
 		world.randseed = int(ticks[seed_tick]["G"][0][1])
@@ -85,6 +87,7 @@ static func world_at_start(trace_path: String, ticks: Dictionary, char_names: St
 			e.commands.add_rows(data.commands)
 		world.add_player(e)
 	world.randseed = read_seed(trace_path)
+	seed_inputs(world, ticks)
 	world.start_match()
 	if not inputs.is_empty():
 		for e in world.players:
@@ -92,6 +95,26 @@ static func world_at_start(trace_path: String, ticks: Dictionary, char_names: St
 				e.commands.input_update(0, e.facing < 0)
 				e.commands.step()
 	return world
+
+
+# The run's settings, which the World takes as inputs: from the trace's first O line (the headless observer's) its
+# round time, the wins and draws each side may reach, and the palette each player was asked for; a trace with no O
+# line keeps the World's settings, the pin's, and the palettes oracle/run.sh asks for on every run, 1 and 2. Nothing
+# right of the O line's bar is compared: the runtime writes these back from here.
+static func seed_inputs(world: World, ticks: Dictionary) -> void:
+	world.asked_palettes = [1, 2]
+	var keys := ticks.keys()
+	keys.sort()
+	for t in keys:
+		if ticks[t]["O"].is_empty():
+			continue
+		var o: PackedStringArray = ticks[t]["O"][0]
+		var at := func(name: String) -> int: return o.find(name)
+		world.max_round_time = int(o[at.call("maxtime") + 1])
+		world.match_wins = [int(o[at.call("matchwins") + 1]), int(o[at.call("matchwins") + 2])]
+		world.max_draws = [int(o[at.call("maxdraws") + 1]), int(o[at.call("maxdraws") + 2])]
+		world.asked_palettes = [int(o[at.call("asked") + 1]), int(o[at.call("asked") + 2])]
+		return
 
 
 # The replay's seed, from the trace's "# seed" line.
@@ -167,6 +190,7 @@ static func _char_data(char_name: String, vm: bool) -> CharData:
 	data.mugen_version = consts.MUGEN_VERSION
 	data.name_low = consts.NAME_LOW
 	data.author_low = consts.AUTHOR_LOW
+	data.palette_exists = consts.PALETTE_EXISTS
 	data.left_out = consts.LEFT_OUT
 	data.ikemen_version = consts.IKEMEN_VERSION
 	var anims := "res://chars/%s/data/animations.tres" % char_name
@@ -377,8 +401,8 @@ static func read_trace(path: String) -> Dictionary:
 		var f := l.strip_edges().split(" ")
 		if f[0] == "T":
 			cur = int(f[1])
-			ticks[cur] = {"T": f, "E": [], "W": [], "V": [], "G": [], "K": []}
-		elif cur >= 0 and f[0] in ["E", "W", "V", "G", "K"]:
+			ticks[cur] = {"T": f, "E": [], "W": [], "V": [], "G": [], "K": [], "O": []}
+		elif cur >= 0 and f[0] in ["E", "W", "V", "G", "K", "O"]:
 			ticks[cur][f[0]].append(f)
 	return ticks
 
@@ -418,8 +442,11 @@ static func seed_player(f: PackedStringArray, w_lines: Array, data: CharData) ->
 	if data.anims != null and data.anims.index_of(e.anim_no) >= 0:
 		e.anim = AnimClock.new(data.anims, data.anims.index_of(e.anim_no))
 		e.anim.known = false # the trace holds the action, not its clock
+	e.life_max = int(data.constants["data.life"])
 	e.life = int(f[16])
 	e.power = int(f[17])
+	# after a tick's update: data.defence / 100 in float32 (Char.update), the multipliers being 1
+	e.final_defense = Support.f32(Support.f32(float(data.constants["data.defence"])) / 100.0)
 	e.ctrl = f[18] == "1"
 	e.facing = f32_of(f[19])
 	e.hit_pause_time = int(f[20])
@@ -469,6 +496,16 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		names: PackedStringArray = PackedStringArray()) -> void:
 	out.store_line("T %d" % t)
 	out.store_line("R t=%d rs=%d" % [t, world.round_state()])
+	# the round's state, as the headless observer's O line has it, from the world's own fields (the settings after its
+	# bar come from the trace and are not compared)
+	var pal := [0, 0]
+	for e in world.players:
+		if e.player_no < 2:
+			pal[e.player_no] = e.pal_no
+	out.store_line("O t=%d intro=%d time=%d finish=%d winteam=%d wintype=%d,%d winpose=%d winwait=%d wins=%d,%d draws=%d effloss=%d,%d fade=%d pal=%d,%d" % [
+		t, world.intro, world.cur_round_time, world.finish_type, world.win_team, world.win_type[0], world.win_type[1],
+		world.winpose_time, world.winwait_time, world.wins[0], world.wins[1], world.draws, int(world.effective_loss[0]),
+		int(world.effective_loss[1]), int(world.fade_out), pal[0], pal[1]])
 	var c = world.camera
 	out.store_line("K t=%d camx=%s camy=%s scale=%s ywb=%s zidt=%s snap=%d prevl=%s prevr=%s prevh=%s prevlo=%s" % [t,
 		bits(c.pos[0]), bits(c.pos[1]), bits(c.scale), bits(c.ywithoutbound), bits(c.zoomindelaytime),

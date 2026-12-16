@@ -47,6 +47,19 @@ func _initialize() -> void:
 	e.local_scale = Support.f32(320.0 / data.localcoord.x)
 	e.minus = 3
 	world.add_player(e)
+	# a second side, disabled, as a stand-in: a side with no player is a KO in IKEMEN GO (roundEndDecision), which
+	# stops the run, and a disabled player takes no turn but stays alive
+	var p2 := Entity.new()
+	p2.char_data = data
+	p2.state_owner = data
+	p2.constants = data.constants
+	p2.id = 57
+	p2.player_no = 1
+	p2.team_side = 2
+	p2.life = 1000
+	p2.local_scale = e.local_scale
+	p2.disabled = true
+	world.add_player(p2)
 	var t := 0
 	for v in [%s]:
 		e.vars[1] = v

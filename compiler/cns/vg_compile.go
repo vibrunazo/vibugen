@@ -224,6 +224,12 @@ func vgRun(def string, mutate bool, eng *vgEngine) (*vgResult, error) {
 	pool := sys.stringPool[pn].List
 	name, author := vgDefInfo(cdef)
 	ch := &vgCharacter{Def: def, Name: name, Author: author, MugenVersion: sys.cgi[pn].mugenver, IkemenVersion: sys.cgi[pn].ikemenver}
+	// the palettes it has, as a match's Char.loadPalettes leaves them (vgPalettes, with the SFF read as the engine does)
+	if _, a, err := vgSprites(cdef, eng.Language, eng.PaletteMax); err != nil {
+		return nil, fmt.Errorf("palettes: %w", err)
+	} else {
+		ch.PaletteExists = a.PaletteTable.Exists
+	}
 	for _, s := range pool {
 		ch.StringPool = append(ch.StringPool, vgText(s))
 	}

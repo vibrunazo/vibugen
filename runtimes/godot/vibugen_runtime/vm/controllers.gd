@@ -94,6 +94,31 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 				for p in ctrl["params"]: # powerAdd.Run (bytecode.go 10139-10152): Char.powerAdd
 					if p[0] == Op.powerAdd_value:
 						crun.power_add(Exp.eval_i(p[1][0], c))
+		"lifeAdd":
+			var crun := _redirected(c, ctrl["params"], Op.lifeAdd_redirectid, "LifeAdd")
+			if crun != null:
+				# lifeAdd.Run (bytecode.go 10082-10106): absolute and kill as read so far (false and true), then for each
+				# value Char.lifeAdd, a heal by a MUGEN character made absolute (the controller's own state owner's
+				# version). The kill get-hit variable it also sets is read by nothing ported
+				var absolute := false
+				var kill := true
+				for p in ctrl["params"]:
+					match p[0]:
+						Op.lifeAdd_absolute:
+							absolute = Exp.eval_b(p[1][0], c)
+						Op.lifeAdd_kill:
+							kill = Exp.eval_b(p[1][0], c)
+						Op.lifeAdd_value:
+							var v := Exp.eval_i(p[1][0], c)
+							if v > 0 and c.state_owner.mugen_character():
+								absolute = true
+							crun.life_add(float(v), kill, absolute)
+		"lifeSet":
+			var crun := _redirected(c, ctrl["params"], Op.lifeSet_redirectid, "LifeSet")
+			if crun != null:
+				for p in ctrl["params"]: # lifeSet.Run (bytecode.go 10116-10130): Char.lifeSet
+					if p[0] == Op.lifeSet_value:
+						crun.life_set(Exp.eval_i(p[1][0], c))
 		"powerSet":
 			var crun := _redirected(c, ctrl["params"], Op.powerSet_redirectid, "PowerSet")
 			if crun != null:

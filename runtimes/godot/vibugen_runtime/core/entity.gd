@@ -21,6 +21,7 @@ const MC_GUARDED := 1
 const MC_REVERSED := 2
 const TM_SIMUL := 1
 const TM_TAG := 3
+const FT_KO := 1 # FinishType's KO: never set (a KO stops the run), read by WinKO and LoseKO
 const MAX_LOOP := 2500 # IKEMEN GO's MaxLoop (bytecode.go 15)
 
 var world: World
@@ -67,8 +68,15 @@ var p1_facing := 0.0
 var local_scale := 1.0
 
 var life := 0
+var life_max := 0 # lifeMax: data.life, the pin's life ratio being 1
 var power := 0
 var ctrl := false # SCF_ctrl
+var over_alive := false # SCF_over_alive: sent to its win or lose pose this round (the round's end, World.round_over_step)
+# finalDefense: the defence life is divided by, 1.0 from Char.init, then each tick data.defence / 100 in float32
+# (Char.update; DefenceMulSet, SuperPause's and the fall's multipliers are refused or never set, so they are 1)
+var final_defense := 1.0
+var la_absolute := false # LifeAdd's locals while its Run reads its parameters, in the generated forms (la_begin)
+var la_kill := true
 var hit_pause_time := 0
 var anim_no := 0 # animNo: the action in use, which a change into one the character does not have leaves
 var anim: AnimClock = null # its clock (anim); null before any
@@ -249,6 +257,92 @@ func alive() -> bool:
 	return not ko
 
 
+# Char.lifeAdd (char.go 8698-8736): nothing for 0; divided by the defence unless absolute; damage of at least 1;
+# rounded half away from zero; a sum that wraps past int32 is 0; without kill, life stays at 1 (a MUGEN character's
+# too when already at 0); then lifeSet. receivedDmg, which only the score reads, is not kept
+func life_add(add: float, kill: bool, absolute: bool) -> void:
+	if add == 0:
+		return
+	if not absolute:
+		add /= final_defense
+	if add > -1 and add < 0:
+		add = -1
+	var add_i := int(round(add))
+	var new_life := Support.i32(life + add_i)
+	if (add_i > 0 and new_life < life) or (add_i < 0 and new_life > life):
+		new_life = 0
+	if not kill and new_life <= 0:
+		new_life = 1 if life > 0 or state_owner.mugen_character() else 0
+	life_set(new_life)
+
+
+# lifeAdd.Run's start (bytecode.go 10088): absolute false, kill true
+func la_begin() -> void:
+	la_absolute = false
+	la_kill = true
+
+
+# lifeAdd.Run's value (bytecode.go 10096-10101): a heal by a MUGEN character made absolute, then Char.lifeAdd
+func life_add_value(v: int) -> void:
+	if v > 0 and state_owner.mugen_character():
+		la_absolute = true
+	life_add(float(v), la_kill, la_absolute)
+
+
+# Char.lifeSet (char.go 8738-8790): nothing for an alive entity in the round's no-damage time; clamped to 0 and the
+# maximum. Life 0 sets the win type and then the KO, which stops the run by name
+func life_set(v: int) -> void:
+	if alive() and world.round_no_damage():
+		return
+	life = clampi(v, 0, life_max)
+	if life == 0:
+		Unported.acting = self
+		Unported.reached("lifeSet: life 0 (the win type and the KO)")
+
+
+# Char.win, lose, drawgame, winKO, loseKO, winTime, loseTime, winPerfect (char.go 6357-6374, 5624-5637, 5427-5429):
+# the round's winning side against the entity's; a perfect win type is WT_PNormal (11) to WT_CNormal (19), not included
+func win() -> bool:
+	return team_side != 0 and world.win_team == player_no & 1
+
+
+func lose() -> bool:
+	return team_side != 0 and world.win_team == (~player_no) & 1
+
+
+func drawgame() -> bool:
+	return world.round_state() >= 3 and world.win_team < 0
+
+
+func win_ko() -> bool:
+	return win() and world.finish_type == FT_KO
+
+
+func lose_ko() -> bool:
+	return lose() and world.finish_type == FT_KO
+
+
+func win_time() -> bool:
+	return win() and world.finish_type == World.FT_TO
+
+
+func lose_time() -> bool:
+	return lose() and world.finish_type == World.FT_TO
+
+
+func win_perfect() -> bool:
+	var t: int = world.win_type[player_no & 1]
+	return win() and t >= 11 and t < 19
+
+
+# Char.inputWait (char.go 9297-9312): after a time over, and from round state 4 until the win poses, its commands wait
+# (AssertSpecial's postroundinput is not ported: the flag stops the run)
+func input_wait() -> bool:
+	if world.cur_round_time == 0:
+		return true
+	return world.intro <= -world.over_waittime and world.winpose_time >= 0
+
+
 # Char.roundsExisted (char.go 6095-6106): its side's rounds, or for one on no team the rounds before this one (the
 # Turns team members kept in the background, its other branch, are not ported: Turns is refused)
 func rounds_existed() -> int:
@@ -305,10 +399,9 @@ func get_power() -> int:
 
 # Char.setPower (char.go 8796-8807), on the entity it is called on (its power owner, from powerAdd and powerSet):
 # clamped to 0 and its power maximum (data.power); IKEMEN GO's max-power mode is off. Power does not change after
-# the round ends (sys.intro below 0), which needs round flow
+# the round ends (sys.intro below 0)
 func set_power(p: int) -> void:
-	if world.round_state() > 2:
-		Unported.reached("setPower after the round (round flow)")
+	if world.intro < 0:
 		return
 	power = clampi(p, 0, int(char_data.constants["data.power"]))
 

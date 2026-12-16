@@ -151,7 +151,7 @@ Each plant is in the runtime (or vibugen's common states), and must fail the run
 | absolute | ignored | b, d, e (c's -10000 still ends at 1 without kill) |
 | no damage from -10 to -45 | life changed there | a only (2997) |
 | power after the round | changed | a only (600) |
-| the jump blocked in round state 3 | not blocked | a only (state 40) |
+| the jump blocked in round state 3 | not blocked | none: a misreading, see below |
 | `-rounds 1` (matchwins, an input) | the default read | e only (MatchOver 0) |
 | `-time 2` (maxtime, an input) | the default read | every run |
 | the asked palette (an input) | ignored, every player 1 | every run (pal, var(25)) |
@@ -168,6 +168,13 @@ read it: **the timer rests on the headless build's O line**, plus what stock doe
 becomes 3 and Win, Lose or DrawGame change, which the timer's 0 causes. **Resting on the headless build's reading
 alone:** intro (beyond the round state it gives), winpose, winwait, effloss, fade and draws; the wins (but MatchOver
 in run e); the clutch and the non-perfect win types (WinClutch is IKEMEN GO's own).
+
+## Left out of the runtime's runs
+
+- **NotHitBy in the common states 170 and 175.** vibugen's common file keeps it, as the file is what IKEMEN GO runs in
+  the ours arm and what a character gets; the runtime's probe builds skip that controller by name (`commonSkip`, as
+  5900's RemapPal), because a hit stops the run in 1b and nothing reads the flag. It is ported with its reader, with
+  hits, in 1c. A character's own NotHitBy stays refused.
 
 ## What `-time 2` cannot show, and what no run reaches
 
@@ -207,6 +214,12 @@ model fail it: clutch.threshold 9 (run c, 317 ticks), over.forcewintime 899 (run
 - e: P2 2700 at 150; MatchOver 1 for both from 268; 180 and 170 at 348.
 
 Every run's MatchNo is 1, PalNo 1 for P1 and 2 for P2, WinKO and LoseKO 0, from tick 1.
+
+**A design row misread.** The page has run a's up press, in round state 3, show the jump blocked there (char.go
+11747). It cannot: on time over `Char.inputWait` (char.go 9297-9312) holds every player's commands from the timer's 0,
+resetting their buffers each tick without stepping them (commandUpdate, 13280-13284), so no up press reaches the jump
+key at all. Run a shows P1 staying in state 0, as expected, but for that reason; the plant "not blocked" fails no run,
+and the block stays unchecked until a KO ends a round (a KO does not start the input wait before over.waittime).
 
 The slices are stored, every line of round 1 from tick 0 to the tick the runtime stops on (the fade-out's start, or
 run e's skip): `traces/p51a-tev.trace` to `p51e-tev.trace`, 3.9 MB in all.

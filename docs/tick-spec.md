@@ -36,6 +36,15 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    flag it reads is the one asserted on the tick before: the global flags are cleared after it, before the characters
    run (item 3.3) [run: probe 49, the fight on tick 211 where a same-tick reading gives 210; the runtime equal on
    probe 49's three runs from tick 0].
+   The timer counts at intro 0 unless timerfreeze was asserted on the tick before. Once the round ends (on time over,
+   the tick the timer reaches 0; on a KO, not ported), the decision is made on each tick until intro passes
+   -over.hittime, from the lives of the tick before, and in the same tick intro steps below 0: the wins count at
+   -over.hittime; at rs4t - 1 (rs4t = -over.waittime) a fighting player not standing idle with control holds intro at
+   rs4t while winwaittime (over.forcewintime, counted from the round's end) lasts; control goes from every player once
+   none holds it; winposetime counts down below rs4t, and at 0 a draw is counted and each player goes to 180, 170 or
+   175; the round's fade-out starts at -317 under the pin. From the time over the players' commands wait (inputWait):
+   their buffers reset each tick, unstepped [run: probe 51's five runs, every O field of every tick against
+   `p51-model.py`; the runtime equal on the five runs from tick 0].
 2. **The stage** (`stage.action`).
 3. **Only on a tick frame:**
    1. The x and z limits for characters (`xmin`, `xmax`, from the camera and the stage's `screenleft` and

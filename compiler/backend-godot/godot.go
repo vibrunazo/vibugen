@@ -167,7 +167,8 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 	out.Refusals = append(out.Refusals, unportedCommands(ch.Commands, opts.FileName)...)
 	out.Files["chars/"+name+"/data/commands.tres"] = cmds
 	if ch.Constants != nil {
-		text, err := constantsFile(name, ch.Name, ch.Author, ch.Constants, ch.MugenVersion, ch.IkemenVersion, opts.LeftOutStates)
+		text, err := constantsFile(name, ch.Name, ch.Author, ch.PaletteExists, ch.Constants, ch.MugenVersion, ch.IkemenVersion,
+			opts.LeftOutStates)
 		if err != nil {
 			return out, err
 		}
@@ -508,6 +509,7 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"PosAdd": {"x": true, "y": true, "z": true}, "VelAdd": {"x": true, "y": true, "z": true},
 	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
+	"LifeAdd": {"absolute": true, "kill": true, "value": true}, "LifeSet": {"value": true},
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
 	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true, "flag_g": true},
 	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
@@ -707,6 +709,30 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 	case "Gravity":
 		// gravity.Run (bytecode.go 11404-11417): Char.gravity
 		f.w.line("e.gravity()")
+	case "LifeAdd":
+		// lifeAdd.Run (bytecode.go 10082-10106): absolute and kill, from false and true, then for value Char.lifeAdd, a
+		// heal by a MUGEN character made absolute; in stored order, its Run's locals being the entity's la_ fields
+		f.w.line("e.la_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			x := p.Values[0].Expr
+			switch p.Name {
+			case "absolute", "kill":
+				f.value(x, fallback, func(v val, fb string) {
+					code := fb + ".to_b()"
+					if fb == "" {
+						code = boolOf(v).code
+					}
+					f.w.line("e.la_%s = %s", p.Name, code)
+					f.release(v)
+					done()
+				})
+			case "value":
+				f.intParam(x, fallback, func(code string) { f.w.line("e.life_add_value(%s)", code); done() })
+			}
+		}, func() {})
+	case "LifeSet":
+		// lifeSet.Run (bytecode.go 10116-10130): Char.lifeSet
+		f.eachParam(c, fallback, []string{"value"}, 'i', func(_, code string) { f.w.line("e.life_set(%s)", code) })
 	case "PowerAdd", "PowerSet":
 		// powerAdd.Run and powerSet.Run (bytecode.go 10139-10152, 10162-10175): Char.powerAdd, Char.powerSet
 		call := map[string]string{"PowerAdd": "power_add", "PowerSet": "power_set"}[c.Type]
@@ -1118,7 +1144,7 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 // constantsFile writes the character's constants, as IKEMEN GO loads them (ir-spec.md section 2): before the scale
 // const() applies to the ones it marks; and its constants table, which the runtime reads where IKEMEN GO's own code
 // does (gi().constants).
-func constantsFile(name, defName, author string, c *ir.Constants, mugen [2]uint16, ikemen [3]uint16,
+func constantsFile(name, defName, author string, palettes []bool, c *ir.Constants, mugen [2]uint16, ikemen [3]uint16,
 	leftOut map[int32]string) ([]byte, error) {
 	var vals, scaled, table strings.Builder
 	for _, v := range c.Values {
@@ -1161,6 +1187,13 @@ func constantsFile(name, defName, author string, c *ir.Constants, mugen [2]uint1
 	fmt.Fprintf(&b, "const NAME_LOW := %s\n", textLit(ir.Text(strings.ToLower(defName))))
 	b.WriteString("\n# Its author, lowercased in the same way (gi().authorLow, char.go 3853), which AuthorName compares.\n")
 	fmt.Fprintf(&b, "const AUTHOR_LOW := %s\n", textLit(ir.Text(strings.ToLower(author))))
+	b.WriteString("\n# For palette number n+1, whether the character has it (gi().palInfo's exists, after Char.loadPalettes), which\n")
+	b.WriteString("# the palette a match asks for falls back on (char.go 4530-4551).\n")
+	var exists []string
+	for _, e := range palettes {
+		exists = append(exists, strconv.FormatBool(e))
+	}
+	fmt.Fprintf(&b, "const PALETTE_EXISTS := [%s]\n", strings.Join(exists, ", "))
 	b.WriteString("\n# The states this build left units out of because the run it was made for does not enter them: entering one\n")
 	b.WriteString("# halts the world (Options.LeftOutStates). A real build has none.\n")
 	var nos []int

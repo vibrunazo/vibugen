@@ -50,7 +50,7 @@ const (
 	p43Seed = 312
 	p43Last = 1359
 	// bolaSkipsHeld is how many units testdata/bola-skips.txt holds: the list only shrinks
-	bolaSkipsHeld = 87
+	bolaSkipsHeld = 83
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.

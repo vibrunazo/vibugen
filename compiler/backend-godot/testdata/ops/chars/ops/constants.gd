@@ -34,6 +34,10 @@ const NAME_LOW := "ops"
 # Its author, lowercased in the same way (gi().authorLow, char.go 3853), which AuthorName compares.
 const AUTHOR_LOW := "vibugen"
 
+# For palette number n+1, whether the character has it (gi().palInfo's exists, after Char.loadPalettes), which
+# the palette a match asks for falls back on (char.go 4530-4551).
+const PALETTE_EXISTS := [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+
 # The states this build left units out of because the run it was made for does not enter them: entering one
 # halts the world (Options.LeftOutStates). A real build has none.
 const LEFT_OUT := {}

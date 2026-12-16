@@ -110,11 +110,22 @@ func TestRoundStartProbe(t *testing.T) {
 // probeScenario runs one stored slice (run, as p44a) in the three forms against the characters named, P1 first, from
 // the seed tick, or from the round's start for -1.
 func probeScenario(t *testing.T, run string, names []string, chars map[string]*pushChar, seed int) {
+	probeScenarioStop(t, run, names, chars, seed, "")
+}
+
+// probeScenarioStop is probeScenario for a slice whose last tick is where the runtime stops by name: the world must
+// halt on that tick with a reason holding stop, and the ticks before it are compared. With stop "", the run must not
+// halt, and every tick is compared.
+func probeScenarioStop(t *testing.T, run string, names []string, chars map[string]*pushChar, seed int, stop string) {
 	trace := filepath.Join("..", "..", "oracle", "probes", "traces", run+"-tev.trace")
 	oracle := readOracle(t, trace)
 	last := 0
 	for tick := range oracle {
 		last = max(last, tick)
+	}
+	compareLast := last
+	if stop != "" {
+		compareLast = last - 1
 	}
 	inputs := replayKeys(t, run+".input")
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
@@ -142,9 +153,14 @@ func probeScenario(t *testing.T, run string, names []string, chars map[string]*p
 			}
 			got, log, scriptError := runTrace(t, project(t, files), trace, strings.Join(names, ","), seed, last,
 				opts...)
-			c := compareTrace(oracle, got, nil, seed, last)
-			if c.stop != "" {
+			c := compareTrace(oracle, got, nil, seed, compareLast)
+			switch {
+			case stop == "" && c.stop != "":
 				t.Errorf("the run stopped: %s", c.stop)
+			case stop != "" && !strings.Contains(c.stop, stop):
+				t.Errorf("the run should stop on tick %d by %q; it stopped by %q", last, stop, c.stop)
+			case stop != "" && !strings.HasPrefix(c.stop, fmt.Sprintf("%d ", last)):
+				t.Errorf("the run should stop on tick %d: %s", last, c.stop)
 			}
 			if scriptError {
 				t.Errorf("Godot reported errors:\n%s", log)
@@ -158,6 +174,27 @@ func probeScenario(t *testing.T, run string, names []string, chars map[string]*p
 				t.Error(d)
 			}
 		})
+	}
+}
+
+// TestTimeOverProbe: probe 51 (oracle/probes/p51-timeover.md) on the runtime, from the round's start, vgover on both
+// sides in its five runs, each in the three forms against its slice: the round's end by time over, the win types,
+// wins and draws, round state 4's wait, the win and lose poses, the round's triggers (in vgover's variables), LifeAdd,
+// the palettes, and the run's settings from the O line. Each run halts by name on its slice's last tick: the round's
+// fade-out (a to d) or the win poses skipped (e).
+func TestTimeOverProbe(t *testing.T) {
+	needGodot(t)
+	dir := filepath.Dir(withCommon(t, "vgover", "vgover.def"))
+	ch, bc, err := compileChild(t, filepath.Join(dir, "vgover.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	chars := map[string]*pushChar{"vgover": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
+	for _, r := range []struct{ run, stop string }{
+		{"p51a", "the round's fade-out"}, {"p51b", "the round's fade-out"}, {"p51c", "the round's fade-out"},
+		{"p51d", "the round's fade-out"}, {"p51e", "the win poses skipped"},
+	} {
+		t.Run(r.run, func(t *testing.T) { probeScenarioStop(t, r.run, []string{"vgover", "vgover"}, chars, -1, r.stop) })
 	}
 }
 

@@ -153,6 +153,29 @@ type oracleTick struct {
 	cam  [2]string
 	rs   string   // the T line's round state
 	k    []string // the headless observer's K line: scale, y target, zoom-in delay, snap, previous tracking
+	// the headless observer's O line, the round's state: each field left of its bar by name, a pair as "a,b" (the
+	// settings right of the bar are the World's inputs, never compared); nil where the trace has no O line
+	o map[string]string
+}
+
+// oPairs are the O line's fields that hold one value for each side.
+var oPairs = map[string]bool{"wintype": true, "wins": true, "effloss": true, "pal": true}
+
+// parseO reads an O line's fields left of its bar.
+func parseO(f []string) map[string]string {
+	m := map[string]string{}
+	for i := 1; i < len(f) && f[i] != "|"; {
+		if oPairs[f[i]] && i+2 < len(f) {
+			m[f[i]] = f[i+1] + "," + f[i+2]
+			i += 3
+		} else if i+1 < len(f) {
+			m[f[i]] = f[i+1]
+			i += 2
+		} else {
+			break
+		}
+	}
+	return m
 }
 
 func readOracle(t *testing.T, trace string) map[int]*oracleTick {
@@ -186,6 +209,8 @@ func readOracle(t *testing.T, trace string) map[int]*oracleTick {
 			slotOfID[f[3]] = slot
 		case "W":
 			cur.w[slotOfID[f[1]]] = f
+		case "O":
+			cur.o = parseO(f)
 		case "K": // K scale s ywb y zidt z snap n prev l r h lo
 			if len(f) == 14 {
 				cur.k = []string{f[2], f[4], f[6], f[8], f[10], f[11], f[12], f[13]}
@@ -263,7 +288,7 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
 	type gotTick struct {
 		e, w, v map[int]map[string]string
-		k       map[string]string
+		k, o    map[string]string
 		rs      string
 	}
 	ticks := map[int]*gotTick{}
@@ -293,6 +318,8 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 			ticks[n].k = m
 		case "R":
 			ticks[n].rs = m["rs"]
+		case "O":
+			ticks[n].o = m
 		}
 	}
 	eFields := []struct {
@@ -312,6 +339,18 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 		c.compared["R"]++
 		if g.rs != o.rs {
 			diff("tick %d round state: oracle %s, runtime %s", n, o.rs, g.rs)
+		}
+		// the round's state: the observer's O line where the trace has it, field by field, against the runtime's O
+		names := make([]string, 0, len(o.o))
+		for name := range o.o {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			c.compared["O"]++
+			if g.o[name] != o.o[name] {
+				diff("tick %d O %s: oracle %s, runtime %s", n, name, o.o[name], g.o[name])
+			}
 		}
 		// the camera: the T line's x and y, and the observer's K line where the trace has it, against the runtime's K
 		for i, name := range []string{"camx", "camy"} {

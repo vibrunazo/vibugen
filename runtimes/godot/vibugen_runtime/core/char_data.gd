@@ -11,6 +11,9 @@ var name := ""
 # strings.ToLower, as IKEMEN GO does (constants.gd's NAME_LOW)
 var name_low := ""
 var author_low := "" # its author, lowercased in the same way (gi().authorLow), which AuthorName compares
+# For palette number n+1, whether the character has it (gi().palInfo's exists, after Char.loadPalettes): the palette
+# a match asks for falls back on it (World.start_match). Empty: none, so palette 1
+var palette_exists: Array = []
 # The states a comparison's build left units out of because its run does not enter them (constants.gd's LEFT_OUT), by
 # number, with why: entering one is a branch not ported, so the world halts by name. A real build leaves out nothing
 var left_out := {}

@@ -99,6 +99,12 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 	world.ctrl_time = 30
 	world.over_waittime = 45
 	world.round_no = 0 # vg_exprs.go leaves sys.roundNo and sys.roundsExisted at Go's zero values
+	# and sys.winTeam, sys.winType, sys.wins and sys.matchWins: side 1 has won, with WT_Normal, and no side has a win
+	# (so a KO scenario's WinKO is true for side 1's players, and MatchOver false)
+	world.win_team = 0
+	world.win_type = [0, 0]
+	world.wins = [0, 0]
+	world.match_wins = [0, 0]
 	world.post_match = false
 	world.finish_type = 0
 	world.intro = 0

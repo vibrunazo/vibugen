@@ -65,9 +65,9 @@ static func action_prepare(e: Entity) -> void:
 		if e.ctrl:
 			if e.guard_flag and e.in_guard_dist and not e.in_guard_state() and e.state_type != "L" and b.b_buf > 0:
 				Unported.reached("actionPrepare: the guard start (state 120), which needs an attack in guard distance")
-			elif e.state_type == "S" and b.u_buf > 0:
-				if e.world.round_state() > 2:
-					Unported.reached("actionPrepare: the jump key after the round (round flow)")
+			elif e.state_type == "S" and b.u_buf > 0 and not (e.world.intro < 0 and e.world.intro > -e.world.over_waittime):
+				# no jump between the round's end and round state 4 (char.go 11747; AssertSpecial's postroundinput,
+				# which would allow it, is not ported)
 				if e.state_no != 40:
 					change_state(e, 40)
 			elif e.state_type == "A" and b.u_buf == 1 and \

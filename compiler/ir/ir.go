@@ -18,7 +18,10 @@ type Character struct {
 	// The .def's [Info] name, as Char.load reads it (char.go 3837, its quotes removed); P2Name compares it, lowercased
 	Name string `json:"name,omitempty"`
 	// Its [Info] author, as Char.load reads it (char.go 3846); AuthorName compares it, lowercased
-	Author        string    `json:"author,omitempty"`
+	Author string `json:"author,omitempty"`
+	// For palette number n+1, whether the character has it, as Char.loadPalettes leaves it (char.go 4440-4497): the
+	// SFF's palettes and the .def's palette files; the palette a match asks for falls back on it (char.go 4530-4551)
+	PaletteExists []bool    `json:"palette_exists,omitempty"`
 	MugenVersion  [2]uint16 `json:"mugenversion"`
 	IkemenVersion [3]uint16 `json:"ikemenversion"`
 	States        []State   `json:"states"`

@@ -553,6 +553,26 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 				push_f(c.p2_body_dist_x(p, oc))
 			else:
 				push_f(c.p2_body_dist_y(p, oc))
+		Op.OC_ex_win: # bytecode.go 3001-3026: the round's end, against the entity's side
+			push_b(c.win())
+		Op.OC_ex_winko:
+			push_b(c.win_ko())
+		Op.OC_ex_wintime:
+			push_b(c.win_time())
+		Op.OC_ex_winperfect:
+			push_b(c.win_perfect())
+		Op.OC_ex_lose:
+			push_b(c.lose())
+		Op.OC_ex_loseko:
+			push_b(c.lose_ko())
+		Op.OC_ex_losetime:
+			push_b(c.lose_time())
+		Op.OC_ex_drawgame:
+			push_b(c.drawgame())
+		Op.OC_ex_matchover:
+			push_b(c.world.match_over())
+		Op.OC_ex_matchno: # sys.matchNo: 1, the match being the first
+			push_i(c.world.match_no)
 		Op.OC_ex_roundno: # bytecode.go 3027-3028: sys.roundNo
 			push_i(c.world.round_no)
 		Op.OC_ex_roundsexisted: # bytecode.go 3029-3030: Char.roundsExisted
