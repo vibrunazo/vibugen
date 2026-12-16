@@ -500,11 +500,11 @@ func update_cur_frame() -> void:
 	cur_frame_known = anim.known
 
 
-# Char.getClsn (char.go 10211-10291) for group 2, with no ClsnOverride (not ported): the boxes of curFrame, or with
-# minus under 2, while the states run, of the animation's current element. Each box is [left, top, right, bottom].
-# Of a seeded clock, whose element the trace does not hold, the boxes are known only when every element of the action
-# has the same; otherwise the run stops.
-func clsn2() -> Array:
+# Char.getClsn (char.go 10211-10291) for group 1 (attack) or 2 (hurt), with no ClsnOverride (not ported): the boxes of
+# curFrame, or with minus under 2, while the states run, of the animation's current element. Each box is [left, top,
+# right, bottom]. Of a seeded clock, whose element the trace does not hold, the boxes are known only when every element
+# of the action has the same; otherwise the run stops.
+func clsn(group: int) -> Array:
 	var set: AnimClock.AnimSet = char_data.anims
 	var frame := cur_frame
 	var known := cur_frame_known
@@ -514,21 +514,23 @@ func clsn2() -> Array:
 	if frame < 0:
 		return []
 	if not known:
-		var first := _boxes(set, anim.base)
+		var first := _boxes(set, anim.base, group)
 		for i in range(1, anim.count):
-			if _boxes(set, anim.base + i) != first:
-				Unported.reached("the Clsn2 boxes of a seeded animation clock, whose element the trace does not hold")
+			if _boxes(set, anim.base + i, group) != first:
+				Unported.reached("the Clsn%d boxes of a seeded animation clock, whose element the trace does not hold" % group)
 				return []
 		return first
-	return _boxes(set, frame)
+	return _boxes(set, frame, group)
 
 
-static func _boxes(set: AnimClock.AnimSet, elem: int) -> Array:
+static func _boxes(set: AnimClock.AnimSet, elem: int, group: int) -> Array:
+	var starts: PackedInt32Array = set.clsn1_first if group == 1 else set.clsn2_first
+	var bits: PackedInt32Array = set.clsn1 if group == 1 else set.clsn2
 	var out := []
-	for k in range(set.clsn2_first[elem], set.clsn2_first[elem + 1]):
+	for k in range(starts[elem], starts[elem + 1]):
 		var box := []
 		for c in 4:
-			box.append(Support.f32_from_bits(set.clsn2[4 * k + c] & 0xFFFFFFFF))
+			box.append(Support.f32_from_bits(bits[4 * k + c] & 0xFFFFFFFF))
 		out.append(box)
 	return out
 

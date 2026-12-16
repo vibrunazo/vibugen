@@ -121,8 +121,8 @@ type decodedAssets struct {
 	anims    []struct { // animations.json, which the writer leaves out for a character with no animation file
 		No, Loopstart, Totaltime, Looptime, Prelooptime int
 		Frames                                          []struct {
-			Time  int
-			Clsn2 [][4]float32
+			Time         int
+			Clsn1, Clsn2 [][4]float32
 		}
 	}
 }
@@ -183,16 +183,19 @@ func roundTrip(name string, files map[string][]byte, d *decodedAssets) []string 
 				if t := an["times"][e]; t != f.Time {
 					errf("action %d, element %d: time %d, decoded %d", a.No, j+1, t, f.Time)
 				}
-				var boxes [][4]float32
-				for k := an["clsn2_first"][e]; k < an["clsn2_first"][e+1]; k++ {
-					var box [4]float32
-					for c := range box {
-						box[c] = math.Float32frombits(uint32(int32(an["clsn2"][4*k+c])))
+				for g, want := range [][][4]float32{f.Clsn1, f.Clsn2} {
+					name := fmt.Sprintf("clsn%d", g+1)
+					var boxes [][4]float32
+					for k := an[name+"_first"][e]; k < an[name+"_first"][e+1]; k++ {
+						var box [4]float32
+						for c := range box {
+							box[c] = math.Float32frombits(uint32(int32(an[name][4*k+c])))
+						}
+						boxes = append(boxes, box)
 					}
-					boxes = append(boxes, box)
-				}
-				if fmt.Sprint(boxes) != fmt.Sprint(f.Clsn2) && len(boxes)+len(f.Clsn2) > 0 {
-					errf("action %d, element %d: Clsn2 %v, decoded %v", a.No, j+1, boxes, f.Clsn2)
+					if fmt.Sprint(boxes) != fmt.Sprint(want) && len(boxes)+len(want) > 0 {
+						errf("action %d, element %d: Clsn%d %v, decoded %v", a.No, j+1, g+1, boxes, want)
+					}
 				}
 			}
 		}
@@ -390,6 +393,15 @@ func TestBakeRoundTrip(t *testing.T) {
 			"an element's time one more": func(f map[string][]byte) {
 				s := string(f[base+"data/animations.tres"])
 				m := regexp.MustCompile(`(?m)^times = PackedInt32Array\((-?\d+)`).FindStringSubmatchIndex(s)
+				n, _ := strconv.Atoi(s[m[2]:m[3]])
+				f[base+"data/animations.tres"] = []byte(s[:m[2]] + strconv.Itoa(n+1) + s[m[3]:])
+			},
+			"a Clsn1 edge moved": func(f map[string][]byte) {
+				s := string(f[base+"data/animations.tres"])
+				m := regexp.MustCompile(`(?m)^clsn1 = PackedInt32Array\((-?\d+)`).FindStringSubmatchIndex(s)
+				if m == nil {
+					return
+				}
 				n, _ := strconv.Atoi(s[m[2]:m[3]])
 				f[base+"data/animations.tres"] = []byte(s[:m[2]] + strconv.Itoa(n+1) + s[m[3]:])
 			},

@@ -200,11 +200,16 @@ func _run(w: World, k: Dictionary) -> String:
 			for e in es:
 				out.append(_char_state(e))
 			return " | ".join(out)
+		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
+			var a := _push_entity(w, k["chars"][0], 56)
+			var g := _push_entity(w, k["chars"][1], 57)
+			return "1" if w.clsn_check(a, g, 1, 2) else "0"
 	return "unknown kind"
 
 
-# A player for the push: the camera's fields, and its size box as actionRun leaves it, its constants, and an animation
-# of one element whose Clsn2 boxes are the case's, its clock known and its frame committed (minus 3: after its turn)
+# A player for the push and clsn kinds: the camera's fields, and its size box as actionRun leaves it, its constants, and
+# an animation of one element whose Clsn1 and Clsn2 boxes are the case's, its clock known and its frame committed
+# (minus 3: after its turn), or none when the case says so
 static func _push_entity(w: World, j: Dictionary, id: int) -> Entity:
 	var e := _entity(w, j, id)
 	var p: Dictionary = j["Push"]
@@ -224,16 +229,21 @@ static func _push_entity(w: World, j: Dictionary, id: int) -> Entity:
 	set.total_times = PackedInt32Array([-1])
 	set.loop_times = PackedInt32Array([0])
 	set.pre_loop_times = PackedInt32Array([0])
-	var boxes := PackedInt32Array()
-	var clsn2: Array = p["Clsn2"] if p["Clsn2"] != null else []
-	for b in clsn2:
-		for v in b:
-			boxes.append(("0x" + String(v)).hex_to_int())
-	set.clsn2_first = PackedInt32Array([0, clsn2.size()])
-	set.clsn2 = boxes
+	for group in [1, 2]:
+		var boxes := PackedInt32Array()
+		var list: Array = p["Clsn%d" % group] if p.get("Clsn%d" % group) != null else []
+		for b in list:
+			for v in b:
+				boxes.append(("0x" + String(v)).hex_to_int())
+		if group == 1:
+			set.clsn1_first = PackedInt32Array([0, list.size()])
+			set.clsn1 = boxes
+		else:
+			set.clsn2_first = PackedInt32Array([0, list.size()])
+			set.clsn2 = boxes
 	d.anims = set
 	e.char_data = d
-	e.anim = AnimClock.new(set, 0)
+	e.anim = null if p.get("NoAnim", false) else AnimClock.new(set, 0)
 	e.update_cur_frame()
 	e.player_push = p["PlayerPush"]
 	e.disabled = p["Disabled"]

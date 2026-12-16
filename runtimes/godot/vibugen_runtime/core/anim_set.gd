@@ -17,7 +17,11 @@ extends Resource
 @export var total_times := PackedInt32Array()
 @export var loop_times := PackedInt32Array()
 @export var pre_loop_times := PackedInt32Array()
-## Where each element's Clsn2 boxes begin in clsn2, in boxes, and one more entry: where the last element's end.
+## Where each element's Clsn1 boxes (attack) begin in clsn1, in boxes, and one more entry: where the last element's end.
+@export var clsn1_first := PackedInt32Array()
+## Every Clsn1 box as four float32s' bits (left, top, right, bottom), element after element.
+@export var clsn1 := PackedInt32Array()
+## Where each element's Clsn2 boxes (hurt) begin in clsn2, in boxes, and one more entry: where the last element's end.
 @export var clsn2_first := PackedInt32Array()
 ## Every Clsn2 box as four float32s' bits (left, top, right, bottom), element after element.
 @export var clsn2 := PackedInt32Array()

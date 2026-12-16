@@ -89,13 +89,14 @@ type widthOp struct {
 	V    []string
 }
 
-// pushProps is what CharList.pushDetection and the Clsn2 check read of a character beyond the camera's fields: its
-// size box as actionRun leaves it (sizeWidth front and back, sizeHeight top and bottom), its frame's Clsn2 boxes,
+// pushProps is what CharList.pushDetection and the Clsn check read of a character beyond the camera's fields: its
+// size box as actionRun leaves it (sizeWidth front and back, sizeHeight top and bottom), its frame's Clsn1 and Clsn2
+// boxes (the clsn kind reads the attacker's Clsn1),
 // [Size]'s scale, draw offset, weight and push factor, its localcoord's width (the Clsn scale's 320 over it), the push's
 // flag, priority and team, its team side and move type, and whether it is disabled.
 type pushProps struct {
 	Size                 [4]string
-	Clsn2                [][4]string
+	Clsn1, Clsn2         [][4]string
 	Xscale, Yscale       string
 	DrawOffset           [2]string
 	Weight               int32
@@ -105,10 +106,11 @@ type pushProps struct {
 	Priority, AffectTeam int32
 	Teamside             int
 	MoveType             string
+	NoAnim               bool `json:",omitempty"` // clsn: the character has no animation (the check's first gate)
 }
 
 type camCase struct {
-	Kind  string    `json:"kind"` // reset, seq, bound, track, interp, push
+	Kind  string    `json:"kind"` // reset, seq, bound, track, interp, push, clsn
 	Stage camStage  `json:"stage"`
 	Cam   [7]string `json:"cam,omitempty"` // seq: Pos x, Pos y, Scale, ywithoutbound, zoomindelaytime, then
 	// snapToTarget (0 or 1) and the prev* tracking as 4 more below
@@ -452,8 +454,15 @@ func makePushChar(cc camChar, id int32) *Char {
 	p := cc.Push
 	c.sizeWidth = [2]float32{f32(p.Size[0]), f32(p.Size[1])}
 	c.sizeHeight = [2]float32{f32(p.Size[2]), f32(p.Size[3])}
+	for _, b := range p.Clsn1 {
+		c.clsn1 = append(c.clsn1, [4]float32{f32(b[0]), f32(b[1]), f32(b[2]), f32(b[3])})
+	}
 	for _, b := range p.Clsn2 {
 		c.clsn2 = append(c.clsn2, [4]float32{f32(b[0]), f32(b[1]), f32(b[2]), f32(b[3])})
+	}
+	c.anim = &struct{}{}
+	if p.NoAnim {
+		c.anim = nil
 	}
 	// updateClsnScale (char.go 7827-7849) for the character's own animation, no multiplier: [Size]'s scale times
 	// animlocalscl, 320 over its localcoord (char.go 4682)
@@ -462,7 +471,6 @@ func makePushChar(cc camChar, id int32) *Char {
 	c.size.draw.offset = [2]float32{f32(p.DrawOffset[0]), f32(p.DrawOffset[1])}
 	c.size.weight, c.size.pushfactor = p.Weight, f32(p.Pushfactor)
 	c.pushPriority, c.pushAffectTeam, c.teamside = p.Priority, p.AffectTeam, p.Teamside
-	c.anim = &struct{}{}
 	c.ss.moveType = map[string]MoveType{"I": MT_I, "A": MT_A, "H": MT_H}[p.MoveType]
 	if p.PlayerPush {
 		c.csfFlags |= CSF_playerpush
@@ -782,6 +790,11 @@ func runCamCase(k camCase) (out string) {
 			o = append(o, charState(c))
 		}
 		return strings.Join(o, " | ")
+	case "clsn":
+		// a HitDef's box check (hitDetectionPlayer, char.go 13527): the attacker's Clsn1 against the getter's group
+		// p2clsncheck, 2 for a HitDef (char.go 975-981), with reqcheck
+		c, g := makePushChar(k.Chars[0], 56), makePushChar(k.Chars[1], 57)
+		return fmt.Sprint(Btoi(c.clsnCheck(g, 1, 2, true)))
 	}
 	panic("camera case kind " + k.Kind)
 }
@@ -910,6 +923,59 @@ func genCam(dir string) {
 		emit(k)
 		n++
 	}
+	// A HitDef's box check (step 1c.1): the attacker's Clsn1 against the getter's Clsn2, 4,000 random (either facing,
+	// [Size] scales of 1, 0.5, 2 and -1, localcoord 320 or 640, draw offsets, none to three boxes each, a character
+	// with no animation now and then), then 2,000 aimed so that a box edge of one lies exactly on one of the other's
+	clsnHit, clsnTouch := 0, 0
+	for i := 0; i < 6000; i++ {
+		chars := randPushChars(r, 2)
+		aimed := i >= 4000
+		for j := range chars {
+			p := chars[j].Push
+			p.Disabled, chars[j].Standby, p.NoAnim = false, false, !aimed && r.Intn(30) == 0
+			chars[j].Localscl = encF(320 / float32(p.Localcoord))
+		}
+		a := chars[0].Push
+		a.Clsn1 = nil
+		for j := r.Intn(5) - 1; j > 0; j-- {
+			l := float32(r.Intn(60) - 20)
+			t := float32(-r.Intn(90))
+			a.Clsn1 = append(a.Clsn1, [4]string{encF(l), encF(t), encF(l + float32(1+r.Intn(60))), encF(t + float32(1+r.Intn(60)))})
+		}
+		if aimed {
+			// one Clsn1 box and one Clsn2 box, scale 1 or 2, localcoord 320 or 640, whole positions; the getter placed
+			// so that its box's near edge is the attacker's far edge, or one pixel either side
+			g := chars[1].Push
+			for _, p := range []*pushProps{a, g} {
+				p.Xscale, p.Yscale = encF([]float32{1, 1, 2}[r.Intn(3)]), encF(1)
+				p.DrawOffset = [2]string{encF(0), encF(0)}
+			}
+			a.Clsn1 = [][4]string{{encF(5), encF(-70), encF(45), encF(-30)}}
+			g.Clsn2 = [][4]string{{encF(-15), encF(-80), encF(15), encF(0)}}
+			af, gf := []float32{1, -1}[r.Intn(2)], []float32{1, -1}[r.Intn(2)]
+			chars[0].Facing, chars[1].Facing = encF(af), encF(gf)
+			ax := float32(r.Intn(200) - 100)
+			chars[0].Pos = [3]string{encF(ax), encF(0), encF(0)}
+			chars[1].Pos[1], chars[1].Pos[2] = encF(0), encF(0)
+			als, gls := 320/float32(a.Localcoord), 320/float32(g.Localcoord)
+			asc, gsc := f32(a.Xscale)*als, f32(g.Xscale)*gls
+			// world x of the attacker's far edge, and the getter's near half-width (its box is symmetric)
+			far := ax*als + af*45*asc
+			half := 15 * gsc
+			gx := (far + af*half + af*float32(r.Intn(3)-1)) / gls
+			chars[1].Pos[0] = encF(gx)
+		}
+		k := camCase{Kind: "clsn", Stage: randStage(r), Chars: chars}
+		res := emit(k)
+		if res == "1" {
+			clsnHit++
+			if aimed {
+				clsnTouch++
+			}
+		}
+		n++
+	}
+	fmt.Printf("clsn: %d of 6000 cases connect, %d of them among the 2000 aimed at a shared edge\n", clsnHit, clsnTouch)
 	fmt.Printf("push, aimed: %d of 4000 cases push; of those, %d with the first two weights unequal, %d with a y gap "+
 		"about the height (that player pushed), %d with the player at its limit pushed, %d with three or four players\n",
 		tally[0], tally[1], tally[2], tally[3], tally[4])

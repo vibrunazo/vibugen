@@ -378,7 +378,11 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   attribute (`attrCheck`) wins; one whose HitDef already hit the getter loses; one with no valid attack loses; a
   ReversalDef wins against a HitDef; then **priority**: the lower loses, the higher wins unless the lower's attack
   also connects (`countercheck`); at equal priority the types decide (`Dodge`, `Miss` give way; `Hit` trades), and
-  two throws at equal priority with `unhittabletime` draw `Rand(0, 1)` for the winner [read].
+  `Rand(0, 1)` decides when the enemy's `unhittabletime[0]` is above 0, the getter's `hitonce` is not 0 and the
+  enemy's attack also connects (char.go 10776-10781). `unhittabletime` is IKEMEN GO's parameter (outside the scope):
+  for a MUGEN character it is its default, `pausetime[0] + 1` for both sides when the attribute is a throw (`AT`) and
+  for the target alone with a ReversalDef, -1 otherwise (char.go 983-998), and a throw's `hitonce` is 1 by default; so
+  under the scope the draw is between two throws [read].
 - **The hit's result on the getter** (`hitResultCheck`, char.go 10792-11716), in order:
   - no hit when a projectile's owner is lying down, when `p2stateno` meets a getter already changing state, when
     `p1stateno` meets an attacker already hit, or when the getter was already hit by a throw this tick;

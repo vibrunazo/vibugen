@@ -120,7 +120,7 @@ type Char struct {
 	pushPriority, pushAffectTeam int32
 	sizeDepth, offset, clsnScale [2]float32
 	clsnAngle                    float32
-	clsn2                        [][4]float32
+	clsn1, clsn2                 [][4]float32
 	anim                         *struct{} // not nil: the character has an animation
 	isclsnproxy                  bool
 	hitdef                       struct{ p2clsnrequire int32 }
@@ -144,17 +144,19 @@ func (c *Char) addY(float32) { panic("outside the cases' domain: hit off the gro
 // number (the runtime's change_anim does the same for an action that exists)
 func (c *Char) changeAnim(n int32, _ int, _ int32, _ string) { c.animNo = n }
 
-// getClsn: group 3, the size box, and group 2, the boxes the push cases give (the frame's, which the runtime reads from
-// its animation set: the trace tests check that choice), with no ClsnOverride (not ported: never set); group 1, the
-// attack boxes, no case reads
+// getClsn: group 3, the size box, and groups 1 and 2, the boxes the push and clsn cases give (the frame's, which the
+// runtime reads from its animation set: the trace tests check that choice), with no ClsnOverride (not ported: never
+// set)
 func (c *Char) getClsn(group int32) [][4]float32 {
 	switch group {
+	case 1:
+		return c.clsn1
 	case 2:
 		return c.clsn2
 	case 3:
 		return [][4]float32{c.sizeToBox()}
 	}
-	panic("outside the cases' domain: Clsn1")
+	panic("outside the cases' domain: a Clsn group other than 1, 2 or 3")
 }
 
 // flattenClsnProxies: no ClsnProxy (Helper's clsnproxy is IKEMEN GO's own), so the character alone

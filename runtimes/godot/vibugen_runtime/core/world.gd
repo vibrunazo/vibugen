@@ -696,7 +696,7 @@ func push_detection(getter: Entity) -> void:
 			continue
 		if overlap_x == 0: # and the z overlap, 0 with z off
 			continue
-		if not clsn_check(getter, c):
+		if not clsn_check(getter, c, 2, 2):
 			continue
 		c.pushed = true
 		getter.pushed = true
@@ -751,15 +751,16 @@ func push_detection(getter: Entity) -> void:
 		getter.set_pos_x(getter.pos.x, true)
 
 
-# Char.clsnCheck and clsnCheckSingle (char.go 10417-10511) for Clsn2 against Clsn2, of a and b, neither a ClsnProxy (not
-# ported), with no HitDef's p2clsnrequire (no HitDef runs), no projectile, and no Clsn angle (AngleDraw is not ported).
-func clsn_check(a: Entity, b: Entity) -> bool:
+# Char.clsnCheck and clsnCheckSingle (char.go 10417-10511) for a's boxes of group a_box (1 attack, 2 hurt) against b's of
+# group b_box, neither a ClsnProxy (not ported), with HitDef's p2clsnrequire at its default (IKEMEN GO's parameter,
+# outside the scope), no projectile, and no Clsn angle (AngleDraw is not ported).
+func clsn_check(a: Entity, b: Entity, a_box: int, b_box: int) -> bool:
 	if a.anim == null or b.anim == null:
 		return false
 	if a.standby or b.standby or a.disabled or b.disabled:
 		return false
-	var c1: Array = a.clsn2()
-	var c2: Array = b.clsn2()
+	var c1: Array = a.clsn(a_box)
+	var c2: Array = b.clsn(b_box)
 	if c1.is_empty() or c2.is_empty():
 		return false
 	var f := Support.f32
