@@ -27,7 +27,7 @@ over.forcewintime 900 (IKEMEN GO's fixed default), over.time 300, fadeout.time 3
 is 30), clutch.threshold 10 (IKEMEN GO's default: the release sets none). The fade-out starts at
 rs4t - 2 - max(over.time, fade duration) + fade duration = -317.
 
-    python oracle/probes/p51-model.py <run> [--trace <trace>]       (run: a, b, c, d, e, p49b, p50)
+    python oracle/probes/p51-model.py <run> [--trace <trace>]       (run: a, b, c, d, e, p52, p49b, p50)
 
 With no trace, prints the predicted transitions. With a trace, compares every O field of every tick up to the last
 the model covers (the fade-out's start), and prints how many ticks and fields differ. Exits 1 on any difference.
@@ -60,6 +60,9 @@ RUNS = {
     'c': dict(maxtime=120, matchwins=2, freeze=range(200, 230), life={0: [(150, 1)], 1: [(150, 299)]}),
     'd': dict(maxtime=120, matchwins=2, life={0: [(262, 2500)], 1: [(150, 2800)]}, not_ready={0: (250, None)}),
     'e': dict(maxtime=120, matchwins=1, life={1: [(150, 2700)]}, button=360),
+    # probe 52 (p52-lifeset.md): vgover's run f, LifeSet; P2's 5000 clamped to 3000 and its 100 in the no-damage time
+    # ignored leave it at 3000 throughout
+    'p52': dict(maxtime=120, matchwins=2, life={0: [(150, 1000), (262, 3000)]}),
     'p49b': dict(maxtime=5940, matchwins=2, asked=(1, 2), pal=(1, 1), flag=range(0, 150)),
     'p50': dict(maxtime=5940, matchwins=2, asked=(1, 2), pal=(1, 1)),
 }

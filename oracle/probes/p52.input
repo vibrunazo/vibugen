@@ -1,0 +1,6 @@
+# Probe 52 (p52-lifeset.md): down held at the start, without control, picks vgover's run f (LifeSet).
+seed 12345
+pmtime 0
+frames 600
+3-8 p1 D
+3-8 p2 D

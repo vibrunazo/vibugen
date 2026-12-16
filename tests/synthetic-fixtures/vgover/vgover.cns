@@ -86,6 +86,12 @@ type = VarSet
 trigger1 = gametime < 20 && command = "y"
 var(1) = 5
 
+; Probe 52 (oracle/probes/p52-lifeset.md): down held at the start, without control, picks run f
+[State -2, run f]
+type = VarSet
+trigger1 = gametime < 20 && command = "holddown"
+var(1) = 6
+
 ; Every tick, each player: the round's triggers
 [State -2, Win]
 type = VarSet
@@ -233,6 +239,29 @@ type = LifeAdd
 trigger1 = var(1) = 5 && teamside = 2 && gametime = 150
 absolute = 1
 value = -300
+
+; Run f (probe 52): LifeSet. P1 set to 1000 and P2 to 5000, which the maximum clamps to 3000: P2 wins by a perfect at
+; the time over; P1 set back to 3000 after it, while the round's end is decided: a draw; P2 set to 100 in the round's
+; no-damage time, which leaves it at 3000
+[State -2, f: P1 life set 1000]
+type = LifeSet
+trigger1 = var(1) = 6 && teamside = 1 && gametime = 150
+value = 1000
+
+[State -2, f: P2 life set 5000, above the maximum]
+type = LifeSet
+trigger1 = var(1) = 6 && teamside = 2 && gametime = 150
+value = 5000
+
+[State -2, f: P1 life set 3000, after the time over]
+type = LifeSet
+trigger1 = var(1) = 6 && teamside = 1 && gametime = 262
+value = 3000
+
+[State -2, f: P2 life set 100, in the no-damage time]
+type = LifeSet
+trigger1 = var(1) = 6 && teamside = 2 && gametime = 285
+value = 100
 
 ; Standing without control until the round's end takes the player out: run d's P1 is never ready for round state 4
 [Statedef 1000]
