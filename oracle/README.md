@@ -46,9 +46,12 @@ and `V`) equal a stock run's line for line.
 
 **When stock is rerun:**
 - once for every new scenario, before its first headless trace is stored;
-- for every stored scenario, whenever the cut (`spikes/s2/`), the pin (`config/`, `run.sh`, the tracer) or the
-  release changes.
-The pin hash in each trace's header names what it was made with. Stored traces are rerun when it changes.
+- after a change to the cut (`spikes/s2/`), the headless build, the pin (`config/`, `run.sh`, the tracer) or the
+  release: the headless build is checked against stock on the lines both write, on the probes of the step under way
+  and on the three byte-compared slices (p12, p15, p30). An older slice is rerun only when the change could alter a
+  line it stores, and the step's report names which were rerun. The reviewer reruns the step's probes on its own.
+
+The pin hash in each trace's header names what it was made with.
 
 No check parses a pin line. Three checks compare a stored slice byte for byte with a fresh headless run, header
 included, so their pin line moves with every change to the cut or the pin: probe 12's (`TestOpsStoredTrace`) and
