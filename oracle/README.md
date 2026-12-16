@@ -50,5 +50,11 @@ and `V`) equal a stock run's line for line.
   release changes.
 The pin hash in each trace's header names what it was made with. Stored traces are rerun when it changes.
 
+No check parses a pin line. Three checks compare a stored slice byte for byte with a fresh headless run, header
+included, so their pin line moves with every change to the cut or the pin: probe 12's (`TestOpsStoredTrace`) and
+probes 15 and 30 (`tests/full-run.sh`); those slices are regenerated with their pin line the only change. Every other
+slice keeps the pin line of the build it was stored with, and the trace tests read its `T`, `E`, `P`, `V` and `O`
+lines, not its header.
+
 **Nothing made from `kfm` or from the release's stage is stored.** The trace format is specified in
 `docs/tick-spec.md` (Milestone 0 step 3).
