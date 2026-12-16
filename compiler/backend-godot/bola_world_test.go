@@ -42,11 +42,12 @@ type bolaRun struct {
 }
 
 var (
-	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last, false, nil, ""}
+	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last, false, nil,
+		filepath.Join("testdata", "p43-coverage.txt")}
 	// Probe 46 (oracle/probes/p46-1700.md), its third run: Bola's state 1700 five times, with the camera, the screen
 	// bound and PosSet's x it reads; no command overlay
 	p46Run = bolaRun{"probe 46", filepath.Join("..", "..", "oracle", "probes", "traces", "p46-tev.trace"), "",
-		"p46.input", -1, 1449, false, nil, ""}
+		"p46.input", -1, 1449, false, nil, filepath.Join("testdata", "p46-coverage.txt")}
 	// Probe 53 (oracle/probes/p53-movement.md): Bola against Bola, movement only. Run a: the crossover, both edges and
 	// the camera's bounds, a run, hops, jumps, a crouch; run b: a time over with P2 started at life 500 (-p2.life 500)
 	p53aRun = bolaRun{"probe 53a", filepath.Join("..", "..", "oracle", "probes", "traces", "p53a-tev.trace"),
@@ -460,7 +461,7 @@ func bolaWorld(t *testing.T, r bolaRun) {
 			}
 			t.Logf("%s form: %s", form, c)
 			if form == "interpreter" && r.coverage != "" {
-				checkCoverage(t, r.coverage, coverageLine(t, bola, got, r.seed))
+				checkCoverage(t, r.coverage, coverageLine(t, bola, vgcmd, got, r.seed))
 			}
 			for i, d := range c.diffs {
 				if i == 15 {
