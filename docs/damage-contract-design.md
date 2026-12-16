@@ -2,7 +2,7 @@
 
 **State: design, 2026-12-11, after two review rounds and the owner's decisions** (the record is
 `docs/damage-contract-design-reviews.md`). Nothing here is built and nothing here has run. The plan's sections
-7.1, 7.5 and D4 are brought in line with it at the next plan commit. Statements about IKEMEN GO's hit code are
+7.1, 7.5 and D4 were brought in line with it on 2026-12-16. Statements about IKEMEN GO's hit code are
 from its source at v1.0.0: **read** means this session read the lines named; **read by reviewers** means reviewers
 read them and this session did not recheck. Step 1c reads the hit code in full.
 
@@ -260,4 +260,4 @@ merely contains a `TargetState` is not thereby a capture: a strike with an optio
 
 - The census told apart into the three kinds of custom state, with helpers', ReversalDef's and computed captures
   counted, and the disputed `enemynear` row settled.
-- The plan's 7.1, 7.5 and D4 text.
+- The contract of `apply_external_damage` (plan 7.1).
