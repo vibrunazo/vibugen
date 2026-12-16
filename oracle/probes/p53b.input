@@ -1,0 +1,8 @@
+# Probe 53, run b (p53-movement.md): Bola against Bola, the round ends by time over; flags -time 2 and
+# -p2.life 500. Written by p53-gen.py.
+seed 4147
+pmtime 0
+frames 800
+# both walk back on the same ticks: P1 L, P2 R
+330-389 p1 L
+330-389 p2 R

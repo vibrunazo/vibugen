@@ -1,0 +1,37 @@
+# Probe 53, run a (p53-movement.md): Bola against Bola, movement only. Written by p53-gen.py.
+seed 4147
+pmtime 0
+frames 1540
+# the crossover: P1 walks 18 ticks and jumps forward; no key held until both have landed and turned
+330-347 p1 R
+348 p1 UR
+# both walk back on the same ticks, from close: P1 faces left (back R), P2 faces right (back L)
+440-579 p1 R
+440-579 p2 L
+# the left edge and the camera's left bound: P2 walks back (L), P1 follows (L, forward)
+600-729 p1 L
+600-729 p2 L
+# both back again
+750-889 p1 R
+750-889 p2 L
+# the right edge and the camera's right bound: P1 walks back (R), P2 follows (R, forward)
+910-1039 p1 R
+910-1039 p2 R
+# both back again
+1060-1199 p1 R
+1060-1199 p2 L
+# P1 runs (FF facing left: L, L, then L held)
+1220 p1 L
+1222-1251 p1 L
+# P2 hops back (BB facing right: L, L)
+1280 p2 L
+1282 p2 L
+# P1 hops back (BB facing left: R, R)
+1320 p1 R
+1322 p1 R
+# a neutral jump by P1 and a back jump by P2 on the same tick
+1380 p1 U
+1380 p2 UL
+# both crouch
+1460-1499 p1 D
+1460-1499 p2 D

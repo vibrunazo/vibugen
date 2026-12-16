@@ -27,7 +27,7 @@ over.forcewintime 900 (IKEMEN GO's fixed default), over.time 300, fadeout.time 3
 is 30), clutch.threshold 10 (IKEMEN GO's default: the release sets none). The fade-out starts at
 rs4t - 2 - max(over.time, fade duration) + fade duration = -317.
 
-    python oracle/probes/p51-model.py <run> [--trace <trace>]       (run: a, b, c, d, e, p52, p49b, p50)
+    python oracle/probes/p51-model.py <run> [--trace <trace>]       (run: a, b, c, d, e, p52, p53a, p53b, p49b, p50)
 
 With no trace, prints the predicted transitions. With a trace, compares every O field of every tick up to the last
 the model covers (the fade-out's start), and prints how many ticks and fields differ. Exits 1 on any difference.
@@ -63,6 +63,10 @@ RUNS = {
     # probe 52 (p52-lifeset.md): vgover's run f, LifeSet; P2's 5000 clamped to 3000 and its 100 in the no-damage time
     # ignored leave it at 3000 throughout
     'p52': dict(maxtime=120, matchwins=2, life={0: [(150, 1000), (262, 3000)]}),
+    # probe 53 (p53-movement.md): Bola against Bola, whose life is 1000 and whose state 191 asserts the intro flag
+    # from tick 0 to 199; run b gives P2 a start life of 500 (-p2.life 500)
+    'p53a': dict(maxtime=5940, matchwins=2, lifemax=1000, flag=range(0, 200)),
+    'p53b': dict(maxtime=120, matchwins=2, lifemax=1000, flag=range(0, 200), life={1: [(0, 500)]}),
     'p49b': dict(maxtime=5940, matchwins=2, asked=(1, 2), pal=(1, 1), flag=range(0, 150)),
     'p50': dict(maxtime=5940, matchwins=2, asked=(1, 2), pal=(1, 1)),
 }
@@ -70,7 +74,7 @@ RUNS = {
 
 def life_at(run, player, tick):
     """The player's life at the end of the tick."""
-    v = LIFE_MAX
+    v = run.get('lifemax', LIFE_MAX)
     for t, life in run.get('life', {}).get(player, []):
         if tick >= t:
             v = life
@@ -104,13 +108,14 @@ def predict(run, last):
         if cur == 0:
             wintype = [WT_TIME, WT_TIME]
             life = [life_at(run, p, t - 1) for p in (0, 1)]
-            ratio = [f32(f32(life[p]) / f32(LIFE_MAX)) for p in (0, 1)]
+            lmax = run.get('lifemax', LIFE_MAX)
+            ratio = [f32(f32(life[p]) / f32(lmax)) for p in (0, 1)]
             if round(f32(ratio[0] * 1000) + 0.0) != round(f32(ratio[1] * 1000) + 0.0) or \
                     (ratio[0] >= 1.0) != (ratio[1] >= 1.0):
                 w = 1 if ratio[0] < ratio[1] else 0
-                if life[w] >= LIFE_MAX:
+                if life[w] >= lmax:
                     wintype[w] += WT_PERFECT_ADD
-                elif not f32(life[w]) > f32(f32(LIFE_MAX) * f32(CLUTCH_THRESHOLD / 100.0)):
+                elif not f32(life[w]) > f32(f32(lmax) * f32(CLUTCH_THRESHOLD / 100.0)):
                     wintype[w] += WT_CLUTCH_ADD
                 finish, winteam = FT_TO, w
             else:
