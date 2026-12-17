@@ -1,0 +1,4 @@
+# Probe 55 (p55-hit.md), run a: no button (probe 18's run); P1 attacks once, P2 stands.
+seed 12345
+pmtime 0
+frames 260

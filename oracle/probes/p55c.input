@@ -1,0 +1,6 @@
+# Probe 55 (p55-hit.md), run c: both press c; both attack on game time 200, then P1 at priority 4 and P2 at 3 on 300.
+seed 12345
+pmtime 0
+frames 400
+3-8 p1 c
+3-8 p2 c

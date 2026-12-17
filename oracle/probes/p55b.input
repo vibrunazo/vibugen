@@ -1,0 +1,7 @@
+# Probe 55 (p55-hit.md), run b: both press b; P2 holds down from tick 150; P1 attacks on game time 200.
+seed 12345
+pmtime 0
+frames 300
+3-8 p1 b
+3-8 p2 b
+150-299 p2 D

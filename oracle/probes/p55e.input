@@ -1,0 +1,6 @@
+# Probe 55 (p55-hit.md), run e: both press y; P2's LifeAdd of -0.5 on game time 200.
+seed 12345
+pmtime 0
+frames 240
+3-8 p1 y
+3-8 p2 y

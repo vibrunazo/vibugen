@@ -24,8 +24,13 @@ kept: the victim is one whole entity, its fields read through it.
 
 ## The traced runs
 
-The fixture is vghit (probe 18's), which gains a run picked by a button both players press at the start, as vgover
-did. vghit has no stored slice and no test, so nothing stored changes. Each run: stock, ours and headless on the lines
+The fixture is vghit (probe 18's), which gains a run picked by a button both players press on frames 3 to 8, as
+vgover did: none for run a (probe 18's run, unchanged), `b`, `c`, `x`, `y`, `z` and `a` for runs b to g, up held for run
+h. vghit has no stored slice and no test, so nothing stored changes. Its states for the runs: 210 (the attack of runs
+c and d, its box across the stage, priority 4), 211 and 212 (priority 4 and 3), 213 (run g's parameters), 220 (run
+f's, the box on the second element only, from its fifth tick), 230 and 231 (run h); its state -2 drives each run by
+game time, as each run below says. `vghit09.def` is vghit as a character older than MUGEN 1.0, for run h. Inputs:
+`p55a.input` to `p55h.input` and `p55h09.input` (run h with vghit09), all committed with the fixture before any run. Each run: stock, ours and headless on the lines
 both write; the three forms; a coverage line. Labels: the contact tick, states, life and power are on the E lines
 (stock); hitpause, shake time, positions, velocities and the generator are headless.
 
@@ -36,6 +41,26 @@ both write; the three forms; a coverage line. Labels: the contact tick, states, 
   event on the contact tick, P2 back in state 0 with control when `ground.hittime` is over. Recorded: P2's slide
   (`ground.velocity` -3, slowed by 0.6 a tick from `ground.slidetime`).
 - **b. A crouching hit**: P2 holds down; the same with 5010 and 5011, and state 11 at the end.
+
+  **The values on the contact tick, runs a and b** (read: char.go 10792-11716, 12477-12671; `vghit`'s HitDef: damage
+  50, animtype light, ground.type high, slidetime 6, hittime 10, velocity -3, pausetime 8, 10; P1 at -70 facing right,
+  MUGEN 1.0). Run a's contact tick is 140, run b's 200 (P2 crouching in state 11 from about tick 153).
+  - P2's GetHitVars set by the hit: hitshaketime 10, hittime 11 (10, plus 1 for a character that is not IKEMEN GO's,
+    char.go 11180), slidetime 6, ctrltime 10, xvel 3 (-3 times the attacker's facing, negated), yvel 0, groundtype 1
+    (high), animtype 0 (light), damage 50 (held until P2's next turn), hitcount 1, guarded 0, fall 0, playerid P1's
+    id. The cases of the hit kind compare every one of these against IKEMEN GO's own; in the traces, the shake time is
+    on the E line (*stock*: 10 on the contact tick, counting down from the next), the others show through what they
+    drive:
+  - P2 in 5000 (run a) or 5010 (run b), move type H, hitpause 0, on the contact tick (*stock, E*); P1's hitpause 8 on
+    it (9, `pausetime[0] + 1` for a MUGEN 1.0 character, counted down once by the same tick's `tick()`; *stock, E*);
+    P1's targets 1 (*stock, E*);
+  - P2's life 950 and the powers +35 (P1) and +30 (P2) on the next tick (*stock, E*);
+  - 5001 or 5011 on the tick the shake time reads 0 (contact + 11), its x velocity 3 away from P1 on that tick
+    (HitVelSet from xvel; *stock, E* velx, and *headless* W x), slowed by 0.6 a tick from the slide time;
+  - the hit time: one less each tick once the shake is 0, from contact + 10; HitOver on contact + 22, and P2 back in
+    state 0 (run a) or 11 (run b) with control on that tick (*stock, E*);
+  - P2's animation stays 5000 or 5020 through both states: vghit's get-hit actions never run out, so 5001's and
+    5011's change of animation at AnimTime 0 never comes (*stock, E*).
 - **c. Two hits on one tick**: both players attack on the same tick, equal priority, type `Hit`: both land, each in
   5000 on the contact tick. Then priorities 4 and 3 (P1 the higher): only P1's lands. Which getter the tick processes
   first: `sortedOrder` puts both (each with a HitDef) by id, P1 first; the result does not depend on it, because a

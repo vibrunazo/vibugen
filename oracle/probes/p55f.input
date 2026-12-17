@@ -1,0 +1,6 @@
+# Probe 55 (p55-hit.md), run f: both press z; P1 behind P2, facing left, attacks with its box on the second element.
+seed 12345
+pmtime 0
+frames 300
+3-8 p1 z
+3-8 p2 z

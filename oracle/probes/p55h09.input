@@ -1,0 +1,8 @@
+# Probe 55 (p55-hit.md), run h09: both hold up at the start; P1 attacks on game time 200 with a hitpause of 17 and presses
+# a on ticks 214 and 215, inside it; vghit09, older than MUGEN 1.0.
+seed 12345
+pmtime 0
+frames 300
+3-8 p1 U
+3-8 p2 U
+214-215 p1 a

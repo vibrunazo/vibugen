@@ -34,3 +34,18 @@ time = 1
 name = "y"
 command = y
 time = 1
+
+[Command]
+name = "b"
+command = b
+time = 1
+
+[Command]
+name = "c"
+command = c
+time = 1
+
+[Command]
+name = "z"
+command = z
+time = 1

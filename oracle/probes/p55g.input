@@ -1,0 +1,8 @@
+# Probe 55 (p55-hit.md), run g: both press a; P2 walks back to the screen's edge and crouches; P1 attacks on 400.
+seed 12345
+pmtime 0
+frames 480
+3-8 p1 a
+3-8 p2 a
+150-330 p2 R
+340-479 p2 D

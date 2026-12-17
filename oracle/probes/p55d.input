@@ -1,0 +1,6 @@
+# Probe 55 (p55-hit.md), run d: both press x; P2's NotHitBy, then HitBy, then neither, over P1's attacks.
+seed 12345
+pmtime 0
+frames 420
+3-8 p1 x
+3-8 p2 x
