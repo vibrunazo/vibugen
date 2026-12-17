@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Probes 41 and 42's checks of vibugen's common states in IKEMEN GO (p41-common.md, p42-common.md), written for
+"""Probes 41, 42 and 57's checks of vibugen's common states in IKEMEN GO (p41-common.md, p42-common.md, p57-gethit-common.md), written for
 vibugen: the plants each page names, and the controller-deletion sweep of common/vibugen-common.cns.
 
     python oracle/probes/stcommon-check.py <release> <work folder> <probe> reference|plants|sweep
 
-<probe> is p41 (Bola), p42 (vgcommon at 320) or p42-640 (vgcommon640). Every run is the probe's ours arm in the
+<probe> is p41 (Bola), p42 (vgcommon at 320), p42-640 (vgcommon640), or p57a or p57b (vggh, the get-hit states). Every run is the probe's ours arm in the
 headless build (VG_ENGINE=spikes/s2/headless/headless.exe, VG_STCOMMON), from the repository's root:
   - reference runs the unaltered file and keeps its trace as <work>/<probe>-reference.trace; plants and sweep need it;
   - plants runs each plant of the probe's page, one at a time, its change made in a copy of the file;
@@ -30,6 +30,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 COMMON = 'common/vibugen-common.cns'
 COPY = 'common/zz-check.cns'
 VGCOMMON = 'tests/synthetic-fixtures/vgcommon'
+VGGH = 'tests/synthetic-fixtures/vggh'
 ROUND_START = {5900, 190, 191}
 PROBES = {
     'p41': dict(input='oracle/probes/p41.input', chars=None, args=[], own='chars/bola-v1.1'),
@@ -37,6 +38,10 @@ PROBES = {
                 args=['-p1', 'vgcommon/vgcommon.def', '-p2', 'vgcommon/vgcommon.def'], own=VGCOMMON),
     'p42-640': dict(input='oracle/probes/p42.input', chars=VGCOMMON,
                     args=['-p1', 'vgcommon/vgcommon640.def', '-p2', 'vgcommon/vgcommon640.def'], own=VGCOMMON),
+    'p57a': dict(input='oracle/probes/p57a.input', chars=VGGH, args=['-p1', 'vggh/vggh.def', '-p2', 'vggh/vggh.def'],
+                 own=VGGH),
+    'p57b': dict(input='oracle/probes/p57b.input', chars=VGGH, args=['-p1', 'vggh/vggh.def', '-p2', 'vggh/vggh51.def'],
+                 own=VGGH),
 }
 STAND, CROUCH = 'const(movement.stand.friction.threshold)', 'const(movement.crouch.friction.threshold)'
 FLAGS = 'flag = nowalk\nflag2 = noautoturn'
@@ -53,6 +58,20 @@ PLANTS = {
             ('state 100: nowalk removed', (100, FLAGS, 'flag = noautoturn')),
             ('state 100: noautoturn removed', (100, FLAGS, 'flag = nowalk'))],
     'p42-640': [('state 50: > -2', (50, 'const240p(-2)', '-2'))],
+    'p57a': [('state 5000: high and low swapped', (5000, 'ifelse(gethitvar(groundtype) = 1, 5000, 5010)',
+                                                   'ifelse(gethitvar(groundtype) = 1, 5010, 5000)')),
+             ('state 5001: HitVelSet removed', (5001, 'type = HitVelSet\ntrigger1 = time = 0', 'type = Null\ntrigger1 = time = 0')),
+             ('state 5001: 0.6 made 0.5', (5001, 'x = .6', 'x = .5')),
+             ('state 5001: slide time with >', (5001, 'time >= gethitvar(slidetime)', 'time > gethitvar(slidetime)')),
+             ('state 5001: no +10 for a low hit', (5001, '5005 + 10 * (gethitvar(groundtype) = 2)', '5005')),
+             ('state 5010: base 5010', (5010, 'value = 5020 + gethitvar(animtype)', 'value = 5010 + gethitvar(animtype)')),
+             ('state 5011: ends in 0', (5011, 'value = 11\nctrl = 1', 'value = 0\nctrl = 1')),
+             ('state 5001: DefenceMulSet removed', (5001, 'type = DefenceMulSet', 'type = Null')),
+             ('state 5000: the animation held removed', (5000, 'type = ChangeAnim\ntrigger1 = time > 0', 'type = Null\ntrigger1 = time > 0')),
+             ('state 5000: airborne removed', (5000, 'type = StateTypeSet', 'type = Null')),
+             ('state 5000: the shake over always to 5001', (5000, ', 5030, 5001)', ', 5001, 5001)'))],
+    'p57b': [('state 5000: the 5051 branch removed', (5000, 'trigger1 = time = 0 && gethitvar(animtype) >= 4 && selfanimexist',
+                                                      'trigger1 = 0 && gethitvar(animtype) >= 4 && selfanimexist'))],
 }
 
 

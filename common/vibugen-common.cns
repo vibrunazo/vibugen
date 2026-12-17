@@ -2,8 +2,8 @@
 ; (MIT No Attribution), from the behaviour of IKEMEN GO v1.0.0's common states as its ZSS rewrite describes them
 ; (data/common1.cns.zss), so that a character behaves as it does under IKEMEN GO's own; a character that names
 ; Elecbyte's common1.cns gets this file instead. Milestone 1b step 4: movement (stand, crouch, walk, jump, land, run,
-; hop back), the round's start (5900, 190, 191) and its end by time over (170, 175: step 7, stop B). Guard, get-hit
-; and the KO come later.
+; hop back), the round's start (5900, 190, 191) and its end by time over (170, 175: step 7, stop B). Milestone 1c
+; step 1: the get-hit states for a hit with no fall (5000, 5001, 5010, 5011). Guard, the falls and the KO come later.
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; Standing. The turning animation (5) runs out before the standing one comes back; the y velocity goes on the first
@@ -412,6 +412,172 @@ ctrl = 0
 type = ChangeState
 trigger1 = time = 0
 value = 0
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, standing, shaking: still; on the first tick, the shaking animation: 5000 for a high hit, 5010 otherwise, plus the hit's animation type
+; for light, medium and hard; for back, 5030; for up and diagup, 5051 or 5052 when the character has it, else 5030. After
+; the first tick the animation is set again to itself. Airborne from the first tick if the hit carries a y velocity or a
+; fall, or whenever off the ground. When the shake is over: to 5030 with a y velocity or a fall, otherwise to 5001.
+[Statedef 5000]
+type = S
+movetype = H
+physics = N
+velset = 0, 0
+
+[State 5000, the shaking animation: light, medium, hard]
+type = ChangeAnim
+trigger1 = time = 0 && gethitvar(animtype) < 3
+value = ifelse(gethitvar(groundtype) = 1, 5000, 5010) + gethitvar(animtype)
+
+[State 5000, the shaking animation: back, or up and diagup with no animation of their own]
+type = ChangeAnim
+trigger1 = time = 0 && gethitvar(animtype) = 3
+trigger2 = time = 0 && gethitvar(animtype) >= 4 && !selfanimexist(5047 + gethitvar(animtype))
+value = 5030
+
+[State 5000, the shaking animation: up and diagup, their own]
+type = ChangeAnim
+trigger1 = time = 0 && gethitvar(animtype) >= 4 && selfanimexist(5047 + gethitvar(animtype))
+value = 5047 + gethitvar(animtype)
+
+[State 5000, the animation held]
+type = ChangeAnim
+trigger1 = time > 0
+value = anim
+
+[State 5000, airborne]
+type = StateTypeSet
+trigger1 = time = 0 && (gethitvar(yvel) != 0 || gethitvar(fall))
+trigger2 = pos y != 0
+statetype = A
+
+[State 5000, the shake over]
+type = ChangeState
+trigger1 = hitshakeover
+value = ifelse(gethitvar(yvel) != 0 || gethitvar(fall), 5030, 5001)
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, standing, knocked back: the hit's velocity on the first tick; when the animation runs out, the knock-back
+; animation: 5005, or 5015 for a low hit, plus the hit's animation type; from the slide time on, the x velocity slowed to 0.6 of itself
+; each tick; when the hit is over, still, the defence multiplier back to 1, and standing (state 0) with control.
+[Statedef 5001]
+type = S
+movetype = H
+physics = S
+
+[State 5001, the hit's velocity]
+type = HitVelSet
+trigger1 = time = 0
+x = 1
+
+[State 5001, the knock-back animation]
+type = ChangeAnim
+trigger1 = animtime = 0
+value = 5005 + 10 * (gethitvar(groundtype) = 2) + gethitvar(animtype)
+
+[State 5001, the slide slowed]
+type = VelMul
+trigger1 = time >= gethitvar(slidetime)
+x = .6
+
+[State 5001, the hit over: still]
+type = VelSet
+trigger1 = hitover
+x = 0
+
+[State 5001, the hit over: the defence multiplier]
+type = DefenceMulSet
+trigger1 = hitover
+value = 1
+
+[State 5001, the hit over: back]
+type = ChangeState
+trigger1 = hitover
+value = 0
+ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, crouching, shaking: still; on the first tick, the shaking animation: 5020, plus the hit's animation type
+; for light, medium and hard; for back, 5030; for up and diagup, 5051 or 5052 when the character has it, else 5030. After
+; the first tick the animation is set again to itself. Airborne from the first tick if the hit carries a y velocity or a
+; fall, or whenever off the ground. When the shake is over: to 5030 with a y velocity or a fall, otherwise to 5011.
+[Statedef 5010]
+type = C
+movetype = H
+physics = N
+velset = 0, 0
+
+[State 5010, the shaking animation: light, medium, hard]
+type = ChangeAnim
+trigger1 = time = 0 && gethitvar(animtype) < 3
+value = 5020 + gethitvar(animtype)
+
+[State 5010, the shaking animation: back, or up and diagup with no animation of their own]
+type = ChangeAnim
+trigger1 = time = 0 && gethitvar(animtype) = 3
+trigger2 = time = 0 && gethitvar(animtype) >= 4 && !selfanimexist(5047 + gethitvar(animtype))
+value = 5030
+
+[State 5010, the shaking animation: up and diagup, their own]
+type = ChangeAnim
+trigger1 = time = 0 && gethitvar(animtype) >= 4 && selfanimexist(5047 + gethitvar(animtype))
+value = 5047 + gethitvar(animtype)
+
+[State 5010, the animation held]
+type = ChangeAnim
+trigger1 = time > 0
+value = anim
+
+[State 5010, airborne]
+type = StateTypeSet
+trigger1 = time = 0 && (gethitvar(yvel) != 0 || gethitvar(fall))
+trigger2 = pos y != 0
+statetype = A
+
+[State 5010, the shake over]
+type = ChangeState
+trigger1 = hitshakeover
+value = ifelse(gethitvar(yvel) != 0 || gethitvar(fall), 5030, 5011)
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, crouching, knocked back: the hit's velocity on the first tick; when the animation runs out, the knock-back
+; animation: 5025, plus the hit's animation type; from the slide time on, the x velocity slowed to 0.6 of itself
+; each tick; when the hit is over, still, the defence multiplier back to 1, and crouching (state 11) with control.
+[Statedef 5011]
+type = C
+movetype = H
+physics = C
+
+[State 5011, the hit's velocity]
+type = HitVelSet
+trigger1 = time = 0
+x = 1
+
+[State 5011, the knock-back animation]
+type = ChangeAnim
+trigger1 = animtime = 0
+value = 5025 + gethitvar(animtype)
+
+[State 5011, the slide slowed]
+type = VelMul
+trigger1 = time >= gethitvar(slidetime)
+x = .6
+
+[State 5011, the hit over: still]
+type = VelSet
+trigger1 = hitover
+x = 0
+
+[State 5011, the hit over: the defence multiplier]
+type = DefenceMulSet
+trigger1 = hitover
+value = 1
+
+[State 5011, the hit over: back]
+type = ChangeState
+trigger1 = hitover
+value = 11
+ctrl = 1
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; The round's start: the variables cleared in the match's first round, the palette mapped, the intro in round 1,

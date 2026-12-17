@@ -59,7 +59,7 @@ func withCommon(t *testing.T, name, def string) string {
 func commonSkip(t *testing.T, ch *ir.Character) map[string]string {
 	t.Helper()
 	skip := map[string]string{}
-	dust, round := 0, 0
+	dust, round, gethit := 0, 0, 0
 	for _, st := range ch.States {
 		for _, c := range st.Controllers {
 			at := fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)
@@ -68,11 +68,15 @@ func commonSkip(t *testing.T, ch *ir.Character) map[string]string {
 				skip[at], dust = "MakeDust, an explod (1c, with Explod)", dust+1
 			case st.No == 5900 && c.Type == "RemapPal":
 				skip[at], round = "RemapPal, the palette's remap (not ported)", round+1
+			case (st.No == 5000 || st.No == 5001 || st.No == 5010 || st.No == 5011) && filepath.Base(c.File) == "common1.cns":
+				// entered only by a hit's result, which halts the runtime first, until step 1c.1's item c ports it
+				skip[at], gethit = "a get-hit state (hitResultCheck, step 1c.1 item c)", gethit+1
 			}
 		}
 	}
-	if dust != 1 || round != 1 {
-		t.Fatalf("%d MakeDust in state 106 and %d RemapPal in 5900, not 1 and 1", dust, round)
+	if dust != 1 || round != 1 || gethit%6 != 0 {
+		t.Fatalf("%d MakeDust in state 106, %d RemapPal in 5900 and %d controllers of the get-hit states 5000 to 5011, "+
+			"not 1, 1 and six to a state", dust, round, gethit)
 	}
 	return skip
 }

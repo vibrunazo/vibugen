@@ -72,4 +72,44 @@ the six animation types, high and low, standing and crouching, with and without 
 
 ## Results
 
-Not run yet.
+Run on 2026-12-16, after the page, the fixture and the inputs were committed (969f741), and after our four states
+were written.
+
+**1 held.** Ours equals stock on every line in all four pairs: stock IKEMEN GO 2,700 lines and headless 10,491 lines
+in each run, 0 differ. Stock IKEMEN GO equals headless on the T, E, P and V lines in all four arms.
+
+**2 held.** Every attack hit on its tick 180 + 60k. P2 was in 5000 or 5010 on that tick, then 5001 or 5011 on the
+tick after the shake (10 ticks of shake, or 6 for the medium hits), and back in 0 or 11 with control before the next
+attack.
+
+**3 failed as written, against both arms alike**: on the ground, the back, up and diagup hits show the hard
+animations (standing high 5002 then 5007; standing low 5012 then 5017; crouching 5022 then 5027), in both runs, with
+or without 5051 and 5052. My reading missed `Char.gethitAnimtype` (char.go 7879-7891): GetHitVar(animtype) is the
+HitDef's ground animation type, made hard (2) when that type is back or above and the hit has no y velocity. So
+5000's and 5010's branches for 5030 and for 5051 and 5052 are reached only by a hit with a y velocity, which belongs
+to the falls. Light, medium and hard held as predicted, standing and crouching.
+
+**4 is headless and was compared between the arms only** (W lines, 0 differ).
+
+**Plants** (`oracle/probes/stcommon-check.py`, probes p57a and p57b), each in our file alone, the ours arm headless:
+- caught as predicted: 5000's high and low bases swapped (80 lines), 5001's HitVelSet removed (8,106), 0.6 made 0.5
+  (3,060), the slide time with `>` (7,503), 5001's +10 for a low hit removed (16), 5010's base made 5010 (80), 5011's
+  end made 0 (24);
+- survived as predicted: the change to state type A, the shake's end always 5001 (no hit has a fall or a y velocity);
+- the 5051 branch removed (run b) survived. The page predicted it caught; the reason is `gethitAnimtype`, above;
+- recorded: DefenceMulSet removed survives (no traced line reads the defence multiplier); the ChangeAnim that holds
+  the shaking animation after time 0, removed, is caught (94 lines): the animation runs on while the shake lasts and
+  restarts each tick under that controller.
+
+**The controller-deletion sweep** of every state each run enters. The four get-hit states, identical in both runs:
+caught, every controller but these, which survive:
+- 5000's and 5010's ChangeAnims for back, up and diagup: not reachable on the ground without a y velocity
+  (`gethitAnimtype`);
+- 5000's and 5010's airborne StateTypeSet: no fall, no y velocity;
+- 5001's and 5011's DefenceMulSet: no traced line reads the multiplier;
+- 5001's VelSet at HitOver: state 0, entered on the same tick, stops an x velocity under the stand friction
+  threshold (3), and every standing knock-back has decayed under it by then. 5011's VelSet is caught: state 11 does
+  not stop it at once.
+
+These stay **unchecked** until a run reaches them (the falls, for the first two; a trace of the defence multiplier;
+a standing hit whose hit time ends before its slide has slowed under 3).
