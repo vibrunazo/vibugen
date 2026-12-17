@@ -1,0 +1,6 @@
+# Probe 56 (p56-guard-dist.md), run a: P1's attack (fixture state 200) on ticks 200 to 219; P2 holds back (right,
+# facing left) on ticks 230 to 259, after the attack, and must walk.
+seed 12345
+pmtime 0
+frames 280
+230-259 p2 R

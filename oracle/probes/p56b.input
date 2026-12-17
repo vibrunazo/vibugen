@@ -1,0 +1,6 @@
+# Probe 56 (p56-guard-dist.md), run b, the control: P2 holds back (right, facing left) on ticks 210 to 215, inside
+# P1's attack, and must start to guard.
+seed 12345
+pmtime 0
+frames 260
+210-215 p2 R

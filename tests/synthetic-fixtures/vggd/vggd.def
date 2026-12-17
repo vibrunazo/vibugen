@@ -1,0 +1,17 @@
+; A synthetic fixture character for the oracle (Milestone 1c step 1, probe 56: oracle/probes/p56-guard-dist.md),
+; written for vibugen: an attack that puts P2 in guard distance without touching it. Its sprites are the shared clean-room art
+; (clean.sff, drawn in code by compiler/fixtures); its actions are blank. Its common states are vibugen's in the ours
+; arm and the release's in stock.
+[Info]
+name = "vggd"
+displayname = "vggd"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vggd.cmd
+cns = vggd.cns
+st = vggd.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vggd.air
