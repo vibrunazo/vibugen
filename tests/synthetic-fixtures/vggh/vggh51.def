@@ -1,0 +1,19 @@
+; A clean-room fixture character for the oracle (Milestone 1c step 1, probe 57: oracle/probes/p57-gethit-common.md),
+; written for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common
+; states are the release's in stock and vibugen's in the ours arm. vggh.cns says what it does.
+; vggh51 is vggh with the actions 5051 and 5052, which the shaking state takes for
+; the animation types up and diagup when the character has them.
+[Info]
+name = "vggh51"
+displayname = "vggh51"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vggh.cmd
+cns = vggh.cns
+st = vggh.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vggh51.air
+sound = clean.snd

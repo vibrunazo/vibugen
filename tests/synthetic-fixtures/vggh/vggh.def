@@ -1,0 +1,17 @@
+; A clean-room fixture character for the oracle (Milestone 1c step 1, probe 57: oracle/probes/p57-gethit-common.md),
+; written for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common
+; states are the release's in stock and vibugen's in the ours arm. vggh.cns says what it does.
+[Info]
+name = "vggh"
+displayname = "vggh"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vggh.cmd
+cns = vggh.cns
+st = vggh.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vggh.air
+sound = clean.snd

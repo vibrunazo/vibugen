@@ -1,0 +1,221 @@
+; vggh51's actions: vggh's with 5051 and 5052 added, written for vibugen (probe 57: oracle/probes/p57-gethit-common.md): blank sprites; a body box on
+; each; the attack's box across the stage. The shaking and knock-back actions last two elements of 2 ticks, so
+; AnimTime reaches 0 inside the knock-back.
+
+; standing
+[Begin Action 0]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; turning
+[Begin Action 5]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; turning crouched
+[Begin Action 6]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; standing to crouching
+[Begin Action 10]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; crouching
+[Begin Action 11]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; crouching to standing
+[Begin Action 12]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; walking
+[Begin Action 20]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; walking back
+[Begin Action 21]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; the attack
+[Begin Action 200]
+Clsn1: 1
+ Clsn1[0] = 0, -40, 400, -30
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5000]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5001]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5002]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5005]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5006]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5007]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5008]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5009]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5010]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5011]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5012]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5015]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5016]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5017]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5018]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5019]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5020]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5021]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5022]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5025]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5026]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5027]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5028]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5029]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5030]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5051]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2
+
+[Begin Action 5052]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+0,0, 0,0, 2

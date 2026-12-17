@@ -1,0 +1,6 @@
+# Probe 57 (p57-gethit-common.md), run a: P1's twelve attacks come from its own state -2; P2 holds down from tick 530
+# to the end, so it is crouching for the last six.
+seed 12345
+pmtime 0
+frames 900
+530-899 p2 D

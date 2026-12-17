@@ -1,0 +1,425 @@
+; vggh, written for vibugen (Milestone 1c step 1, probe 57: oracle/probes/p57-gethit-common.md): vghit's constants
+; and, for P1 only, twelve attacks, one every 60 ticks from game time 180 (states 200 to 211): the six animation
+; types, high and low, standing and crouching for P2 (who holds down for the second six, from the input). Each
+; HitDef sends P2 into the get-hit states 5000 and 5001 (standing) or 5010 and 5011 (crouching) with no fall and no
+; y velocity; the attack's box reaches across the stage.
+; Constants: ordinary values, written for this fixture (as fx's).
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+
+[Statedef 200]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 200, the hit: light, high]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3
+
+[State 200, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 201]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 201, the hit: medium, high]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 6
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 4
+ground.hittime = 14
+ground.velocity = -5
+
+[State 201, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 202]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 202, the hit: hard, low]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = hard
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = low
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -2
+
+[State 202, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 203]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 203, the hit: back, high]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = back
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 5
+ground.hittime = 10
+ground.velocity = -4
+
+[State 203, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 204]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 204, the hit: up, high]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = up
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 5
+ground.hittime = 10
+ground.velocity = -4
+
+[State 204, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 205]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 205, the hit: diagup, low]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = diagup
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = low
+ground.slidetime = 5
+ground.hittime = 10
+ground.velocity = -4
+
+[State 205, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 206]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 206, the hit: light, high]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3
+
+[State 206, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 207]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 207, the hit: medium, high]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 6
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 4
+ground.hittime = 14
+ground.velocity = -5
+
+[State 207, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 208]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 208, the hit: hard, low]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = hard
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = low
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -2
+
+[State 208, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 209]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 209, the hit: back, high]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = back
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 5
+ground.hittime = 10
+ground.velocity = -4
+
+[State 209, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 210]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 210, the hit: up, high]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = up
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 5
+ground.hittime = 10
+ground.velocity = -4
+
+[State 210, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef 211]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 211, the hit: diagup, low]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 20
+animtype = diagup
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = low
+ground.slidetime = 5
+ground.hittime = 10
+ground.velocity = -4
+
+[State 211, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef -2]
+
+[State -2, the attacks: one every 60 ticks from game time 180, the k-th into state 200 + k]
+type = ChangeState
+trigger1 = teamside = 1 && roundstate = 2 && gametime >= 180 && gametime <= 840 && (gametime - 180) % 60 = 0
+value = 200 + (gametime - 180) / 60
