@@ -344,6 +344,13 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   late by the hitpause [run: probe 18, 8 ticks].
 - **The target's shake time counts down in its turns** from the next tick; on the tick its state reads 0, state 5000
   changes to 5001 (to 5030 with a y velocity or a fall) [run: probes 18 and 19; read: `data/common1.cns.zss` 5000].
+- **`GetHitVar(animtype)` is not always the HitDef's `animtype`**: `Char.gethitAnimtype` gives the fall's animation
+  type when the hit makes the target fall, the air one when the target is in the air, and otherwise the ground one,
+  made hard (2) when that type is back, up or diagup and the hit has no y velocity. So on the ground a back, up or
+  diagup hit with no y velocity shows the hard animations, standing and crouching, and the get-hit states' branches
+  for 5030 and for 5051 and 5052 are reached only with a y velocity [read: char.go 7879-7891, 11203-11207; run: probe
+  57, the ground rule, for back, up and diagup, high and low, standing and crouching, with and without 5051 and 5052;
+  the fall and air rules are read only].
 
 **The hit pass in full** (read for step 1c.0, char.go and system.go at v1.0.0; nothing below is run unless marked).
 
