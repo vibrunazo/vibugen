@@ -34,6 +34,11 @@ builds the rest.
 - **The target is IKEMEN GO v1.0.0, for its MUGEN-compatible part.** Where IKEMEN GO and Elecbyte's documentation
   differ, IKEMEN GO wins, and the difference goes into `docs/ikemen-vs-mugen.md`. Where vibugen differs from
   IKEMEN GO on purpose, it goes into `docs/vibugen-vs-ikemen.md`.
+- **Tick for tick is for the character, not for the match around it** (plan D12, the owner, 2026-12-16). A character's
+  own logic, and every value its triggers read, must equal IKEMEN GO tick for tick. The match shell (round intro,
+  timer, fade-out, next round, match end, win count, the KO's slow motion, win-pose timing, the camera) is built to
+  work, gives those triggers their values in IKEMEN GO's order, and is checked by the order of its events. Don't
+  spend a probe on a shell timing; say so when a shell value turns out to feed a character's logic.
 - **Read is not run.** Before you run a fixture, write down the answer you expect and where it comes from. Report
   "read" and "run" apart, and mark them apart in the specifications.
 - **A check that passes is not proof.** Prefer a check that could fail for the reason you care about: a byte round
