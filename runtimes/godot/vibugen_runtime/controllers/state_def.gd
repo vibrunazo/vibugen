@@ -4,6 +4,7 @@
 # Statedef's order.
 
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
+const Support = preload("res://vibugen_runtime/core/support.gd")
 
 
 # hitcountpersist 0: Char.clearHitCount (char.go 4630-4634)
@@ -19,10 +20,14 @@ static func clear_move_hit(e: Entity) -> void:
 	e.counter_hit = false
 
 
-# hitdefpersist 0: IKEMEN GO resets the HitDef and its guard distances. Not ported yet: the runtime has no HitDef
-# before hits are ported, and nothing a step-3 trace compares reads one.
-static func reset_hit_def(_e: Entity) -> void:
-	pass
+# hitdefpersist 0 (bytecode.go 4902-4909): the HitDef's reset, then its guard distances from the character's
+# attack.dist, which HitDef.reset keeps
+static func reset_hit_def(e: Entity) -> void:
+	e.hitdef.reset(e)
+	var k: Dictionary = e.constants
+	e.hitdef.guard_dist_x = [Support.f32(k["size.attack.dist"]), Support.f32(k["size.attack.dist.width.back"])]
+	e.hitdef.guard_dist_y = [Support.f32(k["size.attack.dist.height.top"]), Support.f32(k["size.attack.dist.height.bottom"])]
+	e.hitdef.guard_dist_z = [Support.f32(k["size.attack.dist.depth.top"]), Support.f32(k["size.attack.dist.depth.bottom"])]
 
 
 # anim: Char.changeAnim (Entity.change_anim)

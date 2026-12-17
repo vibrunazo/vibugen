@@ -5,7 +5,7 @@ states 5000 to 5011 are written and this page is reviewed). The hit pass it rest
 10. Two checks of step 1 need no engine run and are done already, each against IKEMEN GO's own code: the HitDef a
 character's text becomes (`TestHitDefStorage`, the expression driver's HitDef mode: 665 fields of five HitDefs in each
 form, 0 differ) and hit detection up to the hit's result (the camera cases' hit kind against IKEMEN GO's own
-`hitDetectionPlayer`, `hittableByChar`, `attrCheck` and the HitBy checks: 6,000 cases, 0 differ).
+`hitDetectionPlayer`, `hittableByChar`, `attrCheck` and the HitBy checks: 15,000 cases, 0 differ).
 
 ## What step 1 ports
 

@@ -1160,14 +1160,16 @@ func attr_check(getter, ghd, gstyp: String) -> bool:
 	if (ghd.hitflag & HitDef.HF_H == 0 and state_type == "S") or (ghd.hitflag & HitDef.HF_L == 0 and state_type == "C") or \
 			(ghd.hitflag & HitDef.HF_A == 0 and state_type == "A") or (ghd.hitflag & 8 == 0 and state_type == "L"):
 		return false
-	if ghd.hitflag & HitDef.HF_F == 0 and hit_tmp >= 2: # AssertSpecial's nofallhitflag is not ported
+	if ghd.hitflag & HitDef.HF_F == 0 and hit_tmp >= 2: # AssertSpecial's nofallhitflag arm is dropped: the backend refuses the flag (assertFlags)
 		return false
 	if ghd.hitflag & 64 != 0 and hit_tmp > 0: # "-"
 		return false
 	if ghd.hitflag & 128 != 0 and (hit_tmp <= 0 or in_guard_state()): # "+"
 		return false
 	var attr_sca: int = ghd.attr & HitDef.ST_MASK
-	if getter.state_owner.mugen_character():
+	# getter.stWgi(): at collision time minus is 2 or 3 (actionFinish, char.go 12254; update, 12472), so it is the
+	# entity's own character, not the owner of the state it is in
+	if getter.char_data.mugen_character():
 		attr_sca = {"S": HitDef.ST_S, "C": HitDef.ST_C, "A": HitDef.ST_A, "L": 8}[gstyp]
 	return _check_hitby_all_slots(getter.player_no, getter.id, ghd.attr, attr_sca)
 

@@ -688,6 +688,8 @@ func hit_detection_player(getter: Entity) -> void:
 		if c.helper_index != 0:
 			Unported.reached("hit detection: a helper's juggle points")
 			return
+		# canjuggle's first arm, AssertSpecial's nojugglecheck (ASF_nojugglecheck), is dropped: the flag is refused by the
+		# backend (assertFlags holds only nowalk and noautoturn), so it is never set
 		var can_juggle: bool = c.juggle <= getter.ghv_get_juggle(c.id, int(c.char_data.constants["data.airjuggle"])) or \
 				(not c.char_data.mugen_character() and getter.hit_tmp < 2) or \
 				(c.char_data.mugen_character() and not c.has_target(getter.id))
@@ -897,6 +899,7 @@ func action() -> bool:
 	# actionFinish (char.go 12180-12256): not ported yet but for its KO check, which acts at life 0, and the over flag,
 	# cleared while the entity is alive and the round has not ended
 	for e in run_order:
+		e.in_guard_dist = false # before hit detection sets it again (char.go 12208-12210)
 		if e.life <= 0:
 			Unported.acting = e
 			Unported.reached("actionFinish: the KO check")
@@ -948,8 +951,9 @@ func char_update() -> void:
 		e.final_defense = Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) / 100.0)
 		# an entity in move type H (char.go 12365-12399): hittmp from the fall flag (GetHitVar's fallflag, set only by a
 		# hit's result, which stops the run first: false); the fall mechanics of states 5070 and 5100 on their first tick
-		# (the fall defence and the fall count) stop by name. The first attack flag (sys.firstAttack, read only by IKEMEN
-		# GO's FirstAttack trigger) and the pause move times (SuperPause and Pause, refused) are not kept
+		# (the fall defence and the fall count) stop by name. The first attack flag (sys.firstAttack, char.go 12367-12371,
+		# read only by the FirstAttack trigger, IKEMEN GO's own and refused by the scope check) and the pause move times
+		# (12372-12377: SuperPause's and Pause's movetime, both controllers refused) are not kept
 		if e.move_type == "H":
 			e.hit_tmp = 1
 			if e.act_tmp > 0 and (e.state_no == 5070 or e.state_no == 5100) and e.state_time == 1:

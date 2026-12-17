@@ -53,4 +53,26 @@ the guard start and stops by name instead of walking, which the runtime's test c
 
 ## Results
 
-Not run yet.
+Run on 2026-12-16, after the page, the fixture and the inputs were committed (14ffb9f). Pins: stock
+`3b7cc6bb1af60961`, headless `6cb337a7c4766940`.
+
+**Every item held on stock.** Both runs: P1 in state 200, move type A, on ticks 200 to 219, state 0 with control from
+220. Run a: P2 in state 20 on ticks 230 to 259, state 0 on 260, never 120. Run b: P2 in state 120 on tick 210 (back to
+0 on 216, recorded only). Stock and headless write the same T and E lines on all of run a (560 E lines) and on run b
+to tick 209. From tick 210 on, run b's headless E lines differ from stock's only in the animation: headless enters 120
+with vibugen's common states, which have no state 120 yet, so its animation stays 0 (stock: 120). This is past the
+runtime's stop and is recorded only.
+
+**The runtime, before the fix, failed the probe in a way the page did not predict.** Run a passed and run b did not
+stop: the runtime never put P2 in guard distance at all. IKEMEN GO sets the HitDef's guard distances from
+`attack.dist` in stateDef.Run for `hitdefpersist = 0` (bytecode.go 4902-4909), on every state entry; the runtime's
+`reset_hit_def` was empty, so the guard distance stayed 0. The camera cases set it directly and could not see this. Both
+are now ported: the reset of `inguarddist` in actionFinish and the HitDef's reset on entry.
+
+**After the fix** (`TestGuardDistProbe`, three forms): run a 0 differ to tick 279; run b 0 differ to tick 209, and the
+runtime halts on tick 210 at the guard start by name. Plants, each caught in all three forms:
+- no reset in actionFinish: run a halts on tick 230 at the guard start instead of walking;
+- no guard distance from `attack.dist` on entry: run b does not halt on tick 210;
+- the front guard distance 20 short (140, P2's distance, not under it): run b does not halt.
+
+Stored slices: `traces/p56a-tev.trace` (every line, ticks 0 to 279) and `traces/p56b-tev.trace` (ticks 0 to 210).
