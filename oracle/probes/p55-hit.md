@@ -228,6 +228,50 @@ and stay unchecked until the run named: MoveContact's time (run h), updateStateT
 through a hitpause (run h), DefenceMulSet's hold back (vghit's value is 1), hittmp in move type H and its reset, and
 atktmp from the move type (read by no compared line in a and b).
 
+## Results of runs c to h
+
+Run on 2026-12-18, the page, the fixture and every input committed before (a11f5ab). Pins as runs a and b. Stock and
+the headless build with vibugen's common states write the same T and E lines on every run (c 1,200, d 1,260, e 720, f
+900, g 1,440, h and h09 900 each).
+
+**What failed first.** Three predictions did not hold, and one run could not show what it was built for:
+
+- **Run e**: no hit and no change at all; P2's life stays 1000. IKEMEN GO reads LifeAdd's value as an integer
+  (`exp[0].evalI`, bytecode.go 10096), so -0.5 is 0. The prediction read `Char.lifeAdd` (its minimum of 1) and not
+  the controller that feeds it. LifeAdd's minimum damage stays unchecked by a trace; the hit cases cover
+  computeDamage's minimum of 1 (60 cases).
+- **Run d**: NotHitBy (time 30 from game time 190) keeps P1's attack of 200 from landing through tick 219, as predicted
+  for the contact tick; then, the HitDef still active, it lands on tick 220, when the NotHitBy runs out. The same with
+  HitBy: the attack of 260 lands on 280. The attack of 330 lands on its first tick (340: P2 is reached once 210's box
+  comes out). The page predicted no contact for the first two attacks and did not see the HitDef outlasting the
+  NotHitBy and HitBy.
+- **Run g**: the attacker's push back from the corner does not show: P1 stays at x 59.75. P2, at x 119.75 when hit,
+  is not at the screen's edge. P2's facing, standing state (5000 from crouching, its animation 5010 kept), the hit
+  count, the hit time and the hitpause of 6 + 1 show as predicted; P1 turns to face away (p1facing -1) on tick 407,
+  after its hitpause.
+- **Run h and h09**: both take the same path. IKEMEN GO's persistent counters on a change of state during a hit pause
+  follow `ikemenver`, not `mugenversion` (char.go 6649-6670, 12645-12654), so a MUGEN 1.0 character and an older one
+  behave alike: the page's "the persistent counters' reset differs" was wrong. The runs differ only by hpfix: the
+  hitpause is 16 on the contact tick for vghit, 15 for vghit09. P1 enters 231 on the tick after contact, inside its
+  hitpause; var(10) goes up once, on the first tick after the hitpause (217; 216 for vghit09), and the key a pressed on
+  214 and 215 is read on that tick (232). The run cannot tell carried counters from cleared ones: 230's counter carried
+  into 231's persistent-4 VarAdd is 1, which runs it on the same tick a cleared one would, and the hitpause's end
+  clears them all for a MUGEN character anyway.
+
+**Held**: run c's two hits on tick 200, each player in 5000 on the contact tick with no hitpause (an attacker being hit
+gets none, char.go 13624-13626), life 950 and power 65 each on 201 (35 taken, 30 given), then only P1's priority-4 hit on 300.
+Which getter a tick processes first: sortedOrder puts both by id, P1 (id 56) first; the result is the same for both,
+as predicted. Run f's contact on the second element's first tick (224), P1 facing left at x 110, P2 pushed to the
+left.
+
+**The runtime** (`TestHitProbe`, the slices `traces/p55c-tev.trace` to `p55g-tev.trace`): runs c to g, all three
+forms, 0 differ to the last tick. Runs h and h09 stop by name on tick 201: "stateChange1: a change of state during a
+hit pause" (not ported; proposed to the orchestrator before porting, with a run that can tell its parts apart). Their
+traces are not stored yet. The plants of runs a and b against runs a to g: the same caught (run e catches none, run b
+fewer); still surviving: MoveContact's time and buffering through a hitpause (run h), updateStateType (no run hits
+twice with one HitDef in one state: run c's second hit is a new state's HitDef; unchecked), DefenceMulSet's hold back,
+hittmp in move type H and its reset (step 1c.2), atktmp from the move type.
+
 ## Each parameter of step 1 and what checks it
 
 | Parameter | Checked by | |

@@ -249,7 +249,7 @@ func TestHitProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	chars := map[string]*pushChar{"vghit": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
-	for _, run := range []string{"p55a", "p55b"} {
+	for _, run := range []string{"p55a", "p55b", "p55c", "p55d", "p55e", "p55f", "p55g"} {
 		t.Run(run, func(t *testing.T) { probeScenario(t, run, []string{"vghit", "vghit"}, chars, -1) })
 	}
 }
