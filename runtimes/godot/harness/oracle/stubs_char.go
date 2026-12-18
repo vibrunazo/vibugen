@@ -50,6 +50,9 @@ const (
 	SCF_disabled SystemCharFlag = 1 << iota
 	SCF_standby
 	SCF_over_ko
+	SCF_ko    // the hit cases: never set (a KO stops first)
+	SCF_dizzy // the hit cases: never set (IKEMEN GO's own)
+	SCF_guard // the hit cases set it: the getter's guard flag
 )
 
 type CharSpecialFlag uint32
@@ -80,10 +83,46 @@ const (
 	ASF_unguardable
 	ASF_nofallhitflag
 	ASF_nojugglecheck
+	// the hit's result reads these: AssertSpecial refuses them all, so never set
+	ASF_noko
+	ASF_noguardko
+	ASF_autoguard
+	ASF_nohitdamage
+	ASF_noguarddamage
+	ASF_noredlifedamage
+	ASF_nodizzypointsdamage
+	ASF_noguardpointsdamage
+	ASF_nokofall
+	ASF_nokovelocity
+	ASF_noscore
 )
 
 type charGlobal struct {
-	data       struct{ airjuggle int32 } // the hit cases set it ([Data]'s airjuggle)
+	data struct { // the hit cases set airjuggle and liedown.time; the sparks' and sounds' defaults go unread
+		airjuggle, sparkno, hitsound_channel, guardsound_channel int32
+		liedown                                                  struct{ time int32 }
+		guard                                                    struct{ sparkno int32 }
+	}
+	attackBase int32    // the hit cases set it ([Data]'s attack)
+	velocity   struct { // the KO's added velocity: a KO stops first, so unread
+		air struct {
+			gethit struct {
+				ko struct {
+					add  [2]float32
+					ymin float32
+				}
+			}
+		}
+		ground struct {
+			gethit struct {
+				ko struct {
+					xmul float32
+					add  [2]float32
+					ymin float32
+				}
+			}
+		}
+	}
 	ikemenver  [3]uint16
 	mugenver   [2]uint16
 	localcoord [2]int32           // the edge cases set it (screenWidth)
@@ -102,23 +141,28 @@ type charGlobal struct {
 type Char struct {
 	id, helperIndex, helperType int32
 	teamside                    int
-	ss                          struct {
-		no                 int32
-		moveType           MoveType
-		stateType, physics StateType
-	}
-	animNo   int32
-	playerNo int
-	size     struct {
+	ss                          stateStateStub
+	animNo                      int32
+	playerNo                    int
+	size                        struct {
 		standbox, crouchbox, airbox, downbox [4]float32
 		weight                               int32   // the push cases set them ([Size], IKEMEN GO's own keys: 100 and 1
 		pushfactor                           float32 // for a MUGEN character)
 		draw                                 struct{ offset [2]float32 }
+		attack                               struct {
+			dist  struct{ width, height, depth [2]float32 }
+			depth [2]float32
+		}
+		proj struct {
+			attack struct {
+				dist struct{ width, height, depth [2]float32 }
+			}
+		}
 	}
 	// sizeWidth and sizeHeight, as actionRun's reset leaves them (the body cases set them as it does)
 	sizeWidth, sizeHeight                      [2]float32
 	power, powerMax                            int32
-	mhv                                        struct{ cornerpush_veloff float32 }
+	mhv                                        MoveHitVar
 	ghv                                        GetHitVar
 	bindTime                                   int32
 	bindPos, bindPosAdd, pos, oldPos, interPos [3]float32
@@ -153,31 +197,33 @@ type Char struct {
 	hitdefTargets, targets []int32
 	inguarddist            bool
 	inheritJuggle          int32
+	// the hit's result reads and writes these (ikemen_hitresult.go): the hit cases set life, finalDefense, the
+	// attack multipliers and the version; the rest start as a new character's
+	life, mctime, hitPauseTime, sprPriority, fallTime, uniqHitCount, receivedHits int32
+	superMovetime, pauseMovetime                                                  int32
+	hoverIdx                                                                      int
+	stchtmp, hoverKeepState, hitdefContact, prevfallflag, kovelocity, counterHit  bool
+	mctype                                                                        MoveContact
+	hover                                                                         []HitOverride
+	hitdefTargetsBuffer                                                           []int32
+	attackMul                                                                     [4]float32
+	finalDefense                                                                  float64
+	palfx                                                                         *PalFX
+	p1facing                                                                      float32
+	vgSounds                                                                      [][4]int32
+	vgCtrl                                                                        bool
 }
 
-// GetHitVar: the get-hit values the copied code reads (char.go 1028-1110), named as IKEMEN GO names them
-type GetHitVar struct {
-	playerid, projid, hitshaketime, hitid int32
-	standfriction, crouchfriction         float32
-	targetedBy                            [][2]int32
+// StateState: the fields the copied code reads (char.go 3175-3195), with changeStateType and changeMoveType
+type stateStateStub struct {
+	no                 int32
+	moveType           MoveType
+	stateType, physics StateType
+	sb                 struct{ playerNo int }
 }
 
-// dropPlayerId: only addId calls it, which only a helper's juggle inheritance reaches (no helper in the cases)
-func (ghv *GetHitVar) dropPlayerId(int32) {
-	panic("outside the cases' domain: a helper's juggle inheritance")
-}
-
-// HitDef: the fields of IKEMEN GO's HitDef (char.go 549-683) the copied code reads, named as it names them
-type HitDef struct {
-	attr, reversal_attr, hitflag, guardflag, affectteam              int32
-	reversal_guardflag, reversal_guardflag_not, hitonce, priority    int32
-	chainid, playerid, p2clsncheck, p2clsnrequire, IgnoreReversalDef int32
-	teamside                                                         int
-	prioritytype                                                     TradeType
-	nochainid                                                        [8]int32
-	unhittabletime                                                   [2]int32
-	guard_dist_x, guard_dist_y, guard_dist_z, attack_depth           [2]float32
-}
+func (ss *stateStateStub) changeStateType(t StateType) { ss.stateType = t }
+func (ss *stateStateStub) changeMoveType(t MoveType)   { ss.moveType = t }
 
 // HitBy: char.go 1244-1251
 type HitBy struct {
@@ -188,14 +234,6 @@ type HitBy struct {
 	playerno int
 	stack    bool
 }
-
-type TradeType int32
-
-const (
-	TT_Hit TradeType = iota
-	TT_Miss
-	TT_Dodge
-)
 
 // parent and root: only a helper's juggle inheritance reaches them (no helper in the cases)
 func (c *Char) parent(bool) *Char { panic("outside the cases' domain: a helper") }

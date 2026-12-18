@@ -20,11 +20,12 @@ var haltLine = regexp.MustCompile(`HALT tick=(-?\d+) reason=(.*) signals=(\d+) s
 
 // TestHalt: a kind-2 stop (core/unported.gd, reached) halts the world on the tick it comes on, in an exported build,
 // where no script error exists to stop anything: the release export and the debug one, run through the kit. The
-// fixture vghalt counts its ticks in state 1000 and on the third enters state 1001, whose move type is H in physics S,
-// which reads a get-hit's stand friction posUpdate has not ported (physics S itself until Milestone 1b step 3; written
-// down before the first run: halt on the world's tick 3, reason "posUpdate: physics S", now "posUpdate: a get-hit's
-// stand friction", with the acting entity since, "(entity 56, player 1, state 1001)", one signal, state 1001, var(0) 3, x 2.0, the state's time 1 (actionRun counts it after posUpdate's
-// stop), nothing moved over ten ticks more, the halt still on tick 3, and minus 1, where actionRun leaves it: the
+// fixture vghalt counts its ticks in state 1000 and on the third enters state 140, whose own transitions actionRun has
+// not ported (physics S itself until Milestone 1b step 3, then a get-hit's stand friction until step 1c.1 ported it;
+// written down before the first run: halt on the world's tick 3, reason "posUpdate: physics S", then "posUpdate: a
+// get-hit's stand friction", now "actionRun: state 140's own transitions", reached just before posUpdate, with the
+// acting entity, "(entity 56, player 1, state 140)", one signal, state 140, var(0) 3, x 2.0 (the stop records and the
+// turn goes on: posUpdate runs), the state's time 1 (actionRun counts it after the stop), nothing moved over ten ticks more, the halt still on tick 3, and minus 1, where actionRun leaves it: the
 // halt drops the rest of the tick, whose charUpdate would set 3; and, written down before the run that added it, the
 // second player's var(0) 2: it acts after 56, and its turn in the halted tick does not run).
 func TestHalt(t *testing.T) {
@@ -69,7 +70,7 @@ func TestHalt(t *testing.T) {
 	}
 	tag := "vg-halt=" + root
 	appdata := filepath.Join(root, "appdata") // the game's user:// folder, not the user's own
-	want := []string{"3", "posUpdate: a get-hit's stand friction (entity 56, player 1, state 1001)", "1", "1001", "3", "2.0", "1", "false", "3", "1", "2"}
+	want := []string{"3", "actionRun: state 140's own transitions (entity 56, player 1, state 140)", "1", "140", "3", "2.0", "1", "false", "3", "1", "2"}
 	for _, mode := range []string{"release", "debug"} {
 		bin := filepath.Join(exports, mode, "halt.exe")
 		b, err := exec.Command(python(t), kitPy, "export", "Windows Desktop", bin, "--mode", mode, "--project", proj,

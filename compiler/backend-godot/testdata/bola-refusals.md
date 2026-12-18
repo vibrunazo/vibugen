@@ -6,8 +6,8 @@ A count is the units (controllers, and states' entries) that hold the reason, in
 branches included; the first-reason column is what the build reports, for reading, not held.
 
 - Bola's own states: 77; with no reason in their entry or any of their controllers: 14
-- controllers: 859; with no reason: 611
-- units the build refuses: 285
+- controllers: 859; with no reason: 621
+- units the build refuses: 273
 
 | Every | First | Reason |
 |---|---|---|
@@ -27,7 +27,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 8 | 8 | the controller ChangeAnim2, not ported yet |
 | 7 | 7 | AssertSpecial's flag invisible, not ported yet |
 | 6 | 6 | the trigger GetHitVar fall.damage, not ported yet |
-| 6 | 5 | the trigger GetHitVar hitcount, not ported yet |
 | 5 | 5 | AssertSpecial's flag noshadow, not ported yet |
 | 5 | 4 | HitDef's parameter p2stateno, not ported yet (step 1c.5) |
 | 5 | 5 | the controller BGPalFX, not ported yet |
@@ -45,17 +44,12 @@ branches included; the first-reason column is what the build reports, for readin
 | 3 | 3 | the controller BindToParent, not ported yet |
 | 3 | 3 | the redirect playerid |
 | 3 | 3 | the trigger Const size.attack.dist, not ported yet |
-| 3 | 0 | the trigger GetHitVar chainid, not ported yet |
 | 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
-| 3 | 3 | the trigger HitCount, not ported yet |
 | 3 | 3 | the trigger ProjGuardedTime, not ported yet |
 | 2 | 2 | the controller Offset, not ported yet |
 | 2 | 2 | the controller Pause, not ported yet |
 | 2 | 0 | the controller RemoveExplod, not ported yet |
 | 2 | 0 | the trigger Const size.head.pos.y, not ported yet |
-| 2 | 1 | the trigger GetHitVar damage, not ported yet |
-| 2 | 2 | the trigger GetHitVar xvel, not ported yet |
-| 2 | 0 | the trigger GetHitVar yvel, not ported yet |
 | 1 | 1 | AssertSpecial's flag nojugglecheck, not ported yet |
 | 1 | 1 | the controller AttackMulSet, not ported yet |
 | 1 | 1 | the controller ClearClipboard, not ported yet |
@@ -64,10 +58,8 @@ branches included; the first-reason column is what the build reports, for readin
 | 1 | 0 | the controller ParentVarSet, not ported yet |
 | 1 | 1 | the controller SprPriority, not ported yet |
 | 1 | 1 | the trigger Const size.head.pos.x, not ported yet |
-| 1 | 1 | the trigger GetHitVar hittime, not ported yet |
 | 1 | 1 | the trigger IsHomeTeam, not ported yet |
 | 1 | 1 | the trigger NumExplod, not ported yet |
-| 1 | 0 | the trigger UniqHitCount, not ported yet |
 
 Split reasons, each held together with the reason it was split from (ratchetSplits): the sum over a
 reason and those split from it may not rise.

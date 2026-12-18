@@ -51,6 +51,8 @@ func run_case(k: Dictionary) -> String:
 			e.local_scale = S.f32_from_hex(k["localscl"])
 			e.pos = Vector3(S.f32_from_hex(k["pos"][0]), S.f32_from_hex(k["pos"][1]), S.f32_from_hex(k["pos"][2]))
 			e.vel = Vector3(S.f32_from_hex(k["vel"][0]), S.f32_from_hex(k["vel"][1]), S.f32_from_hex(k["vel"][2]))
+			e.ghv.standfriction = S.f32_from_hex(k["ghvfriction"][0])
+			e.ghv.crouchfriction = S.f32_from_hex(k["ghvfriction"][1])
 			Unported.reason = ""
 			e.pos_update()
 			if Unported.reason != "":

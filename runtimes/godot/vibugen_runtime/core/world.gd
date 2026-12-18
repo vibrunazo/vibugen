@@ -12,6 +12,7 @@ const Support = preload("res://vibugen_runtime/core/support.gd")
 const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
+const HitResult = preload("res://vibugen_runtime/core/hit_result.gd")
 const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
 const FT_TO := 3 # FinishType (fightscreen.go 15-20): time over, and a draw by it
 const FT_TODRAW := 4
@@ -249,6 +250,10 @@ func reset_round() -> void:
 	fight_display_timer = 0
 	start_camera(stage)
 	for e in players:
+		e.ghv.reset(e) # clearState's (char.go 3548-3549): a new entity's get-hit values, offsets cleared
+		e.ghv.xoff = 0.0
+		e.ghv.yoff = 0.0
+		e.ghv.zoff = 0.0
 		e.pos_reset()
 		e.ctrl = false
 		if e.commands != null:
@@ -690,16 +695,19 @@ func hit_detection_player(getter: Entity) -> void:
 			return
 		# canjuggle's first arm, AssertSpecial's nojugglecheck (ASF_nojugglecheck), is dropped: the flag is refused by the
 		# backend (assertFlags holds only nowalk and noautoturn), so it is never set
-		var can_juggle: bool = c.juggle <= getter.ghv_get_juggle(c.id, int(c.char_data.constants["data.airjuggle"])) or \
+		var can_juggle: bool = c.juggle <= getter.ghv.get_juggle(c.id, int(c.char_data.constants["data.airjuggle"])) or \
 				(not c.char_data.mugen_character() and getter.hit_tmp < 2) or \
 				(c.char_data.mugen_character() and not c.has_target(getter.id))
 		if can_juggle and c.hitdef.hitonce >= 0 and not c.has_target_of_hitdef(getter.id) and \
 				(c.hitdef.reversal_attr <= 0 or not getter.has_target_of_hitdef(c.id)) and \
 				getter.hittable_by_char(c, c.hitdef, c.state_type, false):
 			if clsn_check(c, getter, 1, c.hitdef.p2clsncheck):
-				Unported.reached("hitResultCheck: a HitDef's hit (step 1c.1's next part)")
-				Unported.acting = null
-				return
+				var hit_result := HitResult.check(c, getter)
+				if Unported.reason != "":
+					Unported.acting = null
+					return
+				if hit_result != 0:
+					HitResult.after_hit(c, getter, hit_result)
 		Unported.acting = null
 
 
@@ -900,6 +908,10 @@ func action() -> bool:
 	# cleared while the entity is alive and the round has not ended
 	for e in run_order:
 		e.in_guard_dist = false # before hit detection sets it again (char.go 12208-12210)
+		if not e.pause_bool: # the hit's frame flags (char.go 12202-12205)
+			e.ghv.frame = false
+			e.mhv_frame = false
+		e.prev_fall_flag = e.ghv.fallflag # char.go 12213
 		if e.life <= 0:
 			Unported.acting = e
 			Unported.reached("actionFinish: the KO check")
@@ -911,8 +923,7 @@ func action() -> bool:
 
 # CharList.commandUpdate (char.go 13236-13319), for the players: the keys each holds this tick, read by its commands.
 # After the round's end (inputWait) each player's buffers are reset and its commands not stepped. Not ported: the AI
-# (its input and its cheat), helpers' own commands, and what stops the run here: a pause and buffering through a
-# hitpause.
+# (its input and its cheat), helpers' own commands, and a pause, which stops the run here.
 func command_update() -> void:
 	for e in players:
 		if e.disabled:
@@ -931,9 +942,11 @@ func command_update() -> void:
 		if e.input_wait(): # after the round's end: the buffers reset, the commands not stepped
 			e.commands.buf_reset()
 			continue
-		if e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0:
-			Unported.reached("commandUpdate: command buffering in a hitpause")
-		e.commands.step()
+		# buffering through a hitpause (char.go 13286-13312): the buffer times held, and a command completed in it read
+		# one tick longer, two for a character older than MUGEN 1.0 (stWgi here is the player's own: minus is not 0)
+		var hpbuf: bool = e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0
+		var winbuf: bool = hpbuf and e.char_data.before_mugen_1()
+		e.commands.step(hpbuf, int(hpbuf) + int(winbuf))
 	Unported.acting = null
 
 
@@ -947,8 +960,13 @@ func char_update() -> void:
 			continue
 		e.interpolate()
 		e.minus = 3
-		# finalDefense (char.go 12424-12428): data.defence times the multipliers, all 1 here, over 100, in float32
-		e.final_defense = Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) / 100.0)
+		# finalDefense (char.go 12424-12428): data.defence times DefenceMulSet's multiplier (not yet in force while its
+		# onhit holds it back outside move type H), the SuperPause and fall multipliers (1: refused, never set), over
+		# 100, in float32
+		var custom: float = e.custom_defense if not e.defense_mul_delay or e.move_type == "H" else 1.0
+		var d: float = Support.f32(Support.f32(Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) *
+				custom) * e.super_defense_mul) * e.fall_defense_mul)
+		e.final_defense = Support.f32(d / 100.0)
 		# an entity in move type H (char.go 12365-12399): hittmp from the fall flag (GetHitVar's fallflag, set only by a
 		# hit's result, which stops the run first: false); the fall mechanics of states 5070 and 5100 on their first tick
 		# (the fall defence and the fall count) stop by name. The first attack flag (sys.firstAttack, char.go 12367-12371,
@@ -969,7 +987,7 @@ func char_update() -> void:
 func global_tick() -> void:
 	for e in run_order:
 		Unported.acting = e
-		e.tick()
+		StateRunner.tick(e)
 	Unported.acting = null
 	match_time += 1
 

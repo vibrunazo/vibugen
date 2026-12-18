@@ -63,8 +63,10 @@ const (
 	p43Last = 1359
 	// bolaSkipsHeld is how many units testdata/bola-skips.txt holds: the list only shrinks. Step 1c.1 ported HitBy and
 	// NotHitBy, and four left it: Bola's own NotHitBy in its poses 170 and 182 (held by name from step 8), the
-	// NotHitBy of state 1700 (especial.sts:860) and state -2's HitBy (ss.sts:1614)
-	bolaSkipsHeld = 81
+	// NotHitBy of state 1700 (especial.sts:860) and state -2's HitBy (ss.sts:1614). Then the hit's result ported the
+	// triggers GetHitVar and HitCount, and nine left it: ss.sts:747 (GetHitVar hittime), 817, 831, 878, 894 and 909
+	// (GetHitVar hitcount), 848 and 868 (HitCount), and 1751 (GetHitVar damage)
+	bolaSkipsHeld = 72
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.

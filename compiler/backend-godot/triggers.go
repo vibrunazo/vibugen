@@ -73,6 +73,33 @@ var trigs = map[string]trig{
 	"MoveContact": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_contact()" }},
 	"MoveGuarded": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_guarded()" }},
 	"MoveHit":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_hit()" }},
+	// OC_hitcount, OC_uniqhitcount, OC_hitpausetime (bytecode.go 2242-2243, 2363-2364, 2251-2252); OC_hitover and
+	// OC_hitshakeover (2249-2254): Char.hitOver, the hit time below 0, and Char.hitShakeOver, the shake time at most 0
+	"HitCount":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".hit_count" }},
+	"UniqHitCount": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".unique_hit_count" }},
+	"HitPauseTime": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".hit_pause_time" }},
+	"HitOver":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return "(" + e + ".ghv.hittime < 0)" }},
+	"HitShakeOver": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return "(" + e + ".ghv.hitshaketime <= 0)" }},
+	// OC_ex_gethitvar_* (bytecode.go 3044-3117): the get-hit values as GetHitVar holds them; xvel, yvel and their
+	// adds times the entity's local scale over oc's; hitid and chainid are GetHitVar.chainId
+	"GetHitVar animtype":     {k: kInt, lo: -1, hi: 5, read: func(e string) string { return e + ".ghv.animtype" }},
+	"GetHitVar groundtype":   {k: kInt, lo: -1, hi: 4, read: func(e string) string { return e + ".ghv.groundtype" }},
+	"GetHitVar airtype":      {k: kInt, lo: -1, hi: 4, read: func(e string) string { return e + ".ghv.airtype" }},
+	"GetHitVar type":         {k: kInt, lo: -1, hi: 4, read: func(e string) string { return e + ".ghv.hit_type" }},
+	"GetHitVar damage":       {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.damage" }},
+	"GetHitVar hitcount":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.hitcount" }},
+	"GetHitVar fallcount":    {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.fallcount" }},
+	"GetHitVar hitshaketime": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.hitshaketime" }},
+	"GetHitVar hittime":      {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.hittime" }},
+	"GetHitVar slidetime":    {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.slidetime" }},
+	"GetHitVar ctrltime":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.ctrltime" }},
+	"GetHitVar chainid":      {k: kInt, lo: 0, hi: maxI32, read: func(e string) string { return e + ".ghv.chain_id()" }},
+	"GetHitVar fall":         {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fallflag" }},
+	"GetHitVar guarded":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.guarded" }},
+	"GetHitVar xvel":         {k: kFloat, read: func(e string) string { return e + ".ghv.xvel" }, scaled: true},
+	"GetHitVar yvel":         {k: kFloat, read: func(e string) string { return e + ".ghv.yvel" }, scaled: true},
+	"GetHitVar xveladd":      {k: kFloat, read: func(e string) string { return e + ".ghv.xveladd" }, scaled: true},
+	"GetHitVar yveladd":      {k: kFloat, read: func(e string) string { return e + ".ghv.yveladd" }, scaled: true},
 	// OC_numpartner (bytecode.go 2293-2294): Char.numPartner, the side's numSimul - 1 in simul and tag modes
 	"NumPartner": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".num_partner()" }},
 	// OC_numproj (bytecode.go 2295-2296): Char.numProj

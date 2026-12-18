@@ -89,6 +89,28 @@ type hitProps struct {
 	HitdefTargets, Targets                                []int32
 	GhvHitid, GhvPlayerid, GhvShake                       int32
 	GhvTargetedBy                                         [][2]int32
+	Res                                                   hitResProps
+}
+
+// hitResProps is what the hit's result reads beyond detection (step 1c.1's item c): the HitDef's other parameters as
+// the case gives them after HitDef.reset (the rest stay reset's), and the character's life, defence, attack, version,
+// guard flag, move type, a change of state pending and the get-hit values a hit before left. One parameter outside the
+// ported domain at most is set in a case (Out names it), so the stop the case reaches has one name.
+type hitResProps struct {
+	GroundType, Animtype, Damage, Hittime, Slidetime  int32
+	Pausetime, Hitsound                               [2]int32
+	GroundVelocity                                    [2]string
+	P1facing, P2facing, P1getp2facing                 int32
+	Forcestand, Forcecrouch, Numhits, Sparkno, Id     int32
+	Getpower, Givepower, P1sprpriority, P2sprpriority int32
+	Guardflag, Snaptime, P1stateno, Unhittable1       int32
+	Cornerpush, Mindist                               string
+	Kill, GroundFall, Score, Reversal                 bool
+	Life, Defence, Attack                             int32
+	Mugen10, Guarding, Changing, GetHit               bool
+	GhvGuarded                                        bool
+	GhvDamage, GhvHitcount                            int32
+	Out                                               string
 }
 
 type hitBySlot struct {
@@ -96,13 +118,11 @@ type hitBySlot struct {
 	Not, Stack bool
 }
 
-// vgHitReached is the attacker whose hit the copied hitDetectionPlayer reached (ikemen_hit.go), or -1
-var vgHitReached int32 = -1
-
 func makeHitChar(cc camChar, id int32) *Char {
 	c := makePushChar(cc, id)
 	h := cc.Hit
 	hd := &c.hitdef
+	hd.reset(c, nil)
 	hd.attr, hd.hitflag, hd.affectteam, hd.hitonce, hd.priority = h.Attr, h.Hitflag, h.Affectteam, h.Hitonce, h.Priority
 	hd.chainid, hd.prioritytype, hd.teamside, hd.nochainid = h.Chainid, TradeType(h.Prioritytype), h.Teamside, h.Nochainid
 	hd.unhittabletime, hd.playerid, hd.p2clsncheck = h.Unhittabletime, id, 2
@@ -123,7 +143,85 @@ func makeHitChar(cc camChar, id int32) *Char {
 	c.ghv.hitid, c.ghv.playerid, c.ghv.hitshaketime, c.ghv.targetedBy = h.GhvHitid, h.GhvPlayerid, h.GhvShake, h.GhvTargetedBy
 	c.playerNo = int(id - 56)
 	c.teamside = h.Teamside
+	x := h.Res
+	hd.ground_type, hd.animtype, hd.hitdamage, hd.ground_hittime = HitType(x.GroundType), Reaction(x.Animtype), x.Damage, x.Hittime
+	hd.ground_slidetime, hd.pausetime, hd.hitsound = x.Slidetime, x.Pausetime, x.Hitsound
+	hd.ground_velocity = [3]float32{f32(x.GroundVelocity[0]), f32(x.GroundVelocity[1]), 0}
+	hd.p1facing, hd.p2facing, hd.p1getp2facing = x.P1facing, x.P2facing, x.P1getp2facing
+	hd.forcestand, hd.forcecrouch, hd.numhits, hd.sparkno, hd.id = x.Forcestand, x.Forcecrouch, x.Numhits, x.Sparkno, x.Id
+	hd.hitgetpower, hd.hitgivepower, hd.p1sprpriority, hd.p2sprpriority = x.Getpower, x.Givepower, x.P1sprpriority, x.P2sprpriority
+	hd.guardflag, hd.snaptime, hd.p1stateno = x.Guardflag, x.Snaptime, x.P1stateno
+	hd.unhittabletime[1] = x.Unhittable1
+	hd.ground_cornerpush_veloff, hd.mindist[0] = f32(x.Cornerpush), f32(x.Mindist)
+	hd.kill, hd.ground_fall = x.Kill, x.GroundFall
+	hd.playerno, hd.statePN = c.playerNo, c.playerNo
+	if x.Score {
+		hd.score[0] = 1
+	}
+	if x.Reversal {
+		hd.reversal_attr = hd.attr
+	}
+	c.life, c.global.attackBase = x.Life, x.Attack
+	c.finalDefense = float64(float32(x.Defence) / 100)
+	c.global.data.liedown.time = 60
+	c.attackMul = [4]float32{1, 1, 1, 1}
+	if x.Mugen10 {
+		c.global.mugenver = [2]uint16{1, 0}
+	}
+	if x.Guarding {
+		c.scfFlags |= SCF_guard
+	}
+	if x.GetHit {
+		c.csfFlags |= CSF_gethit
+	}
+	c.stchtmp, c.hoverIdx = x.Changing, -1
+	if cc.BindTo >= 0 {
+		c.bindToId = int32(56 + cc.BindTo)
+	}
+	c.ss.sb.playerNo = c.playerNo
+	c.ghv.reset(c)
+	c.ghv.hitid, c.ghv.playerid, c.ghv.hitshaketime, c.ghv.targetedBy = h.GhvHitid, h.GhvPlayerid, h.GhvShake, h.GhvTargetedBy
+	c.ghv.guarded, c.ghv.damage, c.ghv.hitcount = x.GhvGuarded, x.GhvDamage, x.GhvHitcount
 	return c
+}
+
+// hitState: what a hit's result leaves on a character, the fields the runtime writes the same way (camera_adapter.gd)
+func hitState(c *Char) string {
+	g := &c.ghv
+	tb := ""
+	for _, v := range g.targetedBy {
+		tb += fmt.Sprintf("%d:%d,", v[0], v[1])
+	}
+	snd := ""
+	for _, v := range c.vgSounds {
+		snd += fmt.Sprintf("%d:%d:%d:%d,", v[0], v[1], v[2], v[3])
+	}
+	return fmt.Sprintf("mc %d %d hp %d tg %v hdtb %v hdt %v jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s "+
+		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s",
+		c.mctype, c.mctime, c.hitPauseTime, c.targets, c.hitdefTargetsBuffer, c.hitdefTargets, c.juggle, c.mhv.power, g.power,
+		c.uniqHitCount, c.receivedHits, Btoi(c.counterHit), c.unhittableTime, Btoi(c.hitdefContact), encF(c.p1facing), c.sprPriority,
+		Btoi(c.csf(CSF_gethit)), Btoi(c.stchtmp), snd, c.hitdef.hitonce, c.hitdef.attr,
+		g.hitshaketime, g.hittime, g.slidetime, g.ctrltime, encF(g.xvel), encF(g.yvel), g.groundtype, g.airtype, g.animtype,
+		g.damage, g.hitcount, g.hitid, g.playerid, g.playerno, g.teamside, g.attr, Btoi(g.guarded), Btoi(g.fallflag),
+		Btoi(g.kill), g.hitpower, g.hitdamage, g.facing, g.priority, g._type, tb, encF(g.xoff), encF(c.mhv.cornerpush_veloff),
+		encF(g.ground_velocity[0])) + hitStateFall(c)
+}
+
+// hitStateFall is the rest of what a hit's result writes and the hit cases read: the GetHitVar fields hitState leaves
+// out (the fall's, the accelerations, the frictions, the lying-down recovery, the life and guard sums), the
+// attacker's MoveHitVar spark offset and frame, and the getter's fall time
+func hitStateFall(c *Char) string {
+	g := &c.ghv
+	return fmt.Sprintf(" ghf %d %d %d %d %d %d %d %d %s %s %s %s %s %s %s %s %s %s %s %d %d %d %d %d %d %s %s %s %s %d %d %d %d %d %d %d "+
+		"%d %d %d mhv %d %d %d %s %s ft %d",
+		g.projid, g.guardflag, Btoi(g.keepstate), Btoi(g.forcestand), Btoi(g.forcecrouch), Btoi(g.p2getp1state),
+		Btoi(g.frame), Btoi(g.down_recover), encF(g.xaccel), encF(g.yaccel), encF(g.zaccel), encF(g.zvel), encF(g.yoff),
+		encF(g.zoff), encF(g.standfriction), encF(g.crouchfriction), encF(g.fall_xvelocity), encF(g.fall_yvelocity),
+		encF(g.fall_zvelocity), Btoi(g.fall_recover), g.fall_recovertime, g.fall_damage, Btoi(g.fall_kill),
+		g.fall_envshake_time, g.fall_envshake_ampl, encF(g.fall_envshake_freq), encF(g.fall_envshake_phase),
+		encF(g.fall_envshake_mul), encF(g.fall_envshake_dir), g.down_recovertime, g.airanimtype, g.fall_animtype,
+		g.redlife, g.dizzypoints, g.guardpower, g.guarddamage, g.hitredlife, g.guardredlife, g.fallcount,
+		Btoi(c.mhv.frame), c.mhv.playerid, c.mhv.playerno, encF(c.mhv.sparkxy[0]), encF(c.mhv.sparkxy[1]), c.fallTime)
 }
 
 // edgeProps is what the edge and screen triggers and the Width controller read of a character beyond the camera's
@@ -850,13 +948,16 @@ func runCamCase(k camCase) (out string) {
 		return strings.Join(o, " | ")
 	case "hit":
 		// collisionDetection's player hit detection (char.go 14158-14205): sortedOrder (a HitDef first, then by id),
-		// then hitDetectionPlayer for each getter, up to the first hit reached; then what the run leaves
+		// then hitDetectionPlayer for each getter, the hit's result included; then what the run leaves on each
+		// character, or the stop the case's one parameter outside the domain reached (hitOutReached)
 		var chars []*Char
 		for i, cc := range k.Chars {
 			chars = append(chars, makeHitChar(cc, int32(56+i)))
 		}
 		sys.charList.runOrder = chars
 		sys.randseed = 12345
+		sys.workingState = &workingStateStub{}
+		vgHitStop = nil
 		sorted := append([]*Char{}, chars...)
 		pr := func(c *Char) int32 { return Btoi(c.hitdef.attr > 0) }
 		sort.SliceStable(sorted, func(i, j int) bool {
@@ -865,17 +966,34 @@ func runCamCase(k camCase) (out string) {
 			}
 			return sorted[i].id < sorted[j].id
 		})
-		vgHitReached = -1
 		for _, g := range sorted {
 			sys.charList.hitDetectionPlayer(g)
-			if vgHitReached >= 0 {
-				break
-			}
 		}
 		sys.charList.runOrder = nil
-		o := []string{fmt.Sprint(vgHitReached), fmt.Sprint(sys.randseed)}
+		if hitDiag { // every stop IKEMEN GO's code met, not only the case's own
+			var met []string
+			for _, o := range []string{"guard", "none", "fall", "yvel", "ko", "spark", "score", "snaptime", "p1stateno",
+				"bind", "air", "lying"} {
+				if hitOutReached(o, chars) {
+					met = append(met, o)
+				}
+			}
+			if len(met) > 0 {
+				if os.Getenv("VG_HITDIAGSTATE") != "" {
+					st := ""
+					for _, c := range chars {
+						st += " | " + hitState(c)
+					}
+					return "stop " + strings.Join(met, ",") + st
+				}
+				return "stop " + strings.Join(met, ",")
+			}
+		} else if out := k.Chars[0].Hit.Res.Out; out != "" && hitOutReached(out, chars) {
+			return "stop " + out
+		}
+		o := []string{fmt.Sprint(sys.randseed)}
 		for _, c := range chars {
-			o = append(o, fmt.Sprintf("%d %d", Btoi(c.inguarddist), c.atktmp))
+			o = append(o, fmt.Sprintf("%d %d %s", Btoi(c.inguarddist), c.atktmp, hitState(c)))
 		}
 		return strings.Join(o, " | ")
 	case "clsn":
@@ -1090,6 +1208,8 @@ func genCam(dir string) {
 				p.Clsn1 = nil
 			}
 			chars[j].Hit = randHitProps(r, j, arms, aimed)
+			chars[j].Hit.Res = randHitRes(r, arms)
+			chars[j].BindTo = -1
 			chars[j].Hit.Atktmp = int8(Btoi(p.MoveType != "I")) // Char.update's atktmp (char.go 12411), no ReversalDef
 			if r.Intn(15) == 0 {
 				chars[j].Hit.Atktmp = -1 // a trade decided it on the tick before
@@ -1099,11 +1219,55 @@ func genCam(dir string) {
 				p.Clsn1 = [][4]string{{encF(0), encF(-70), encF(90), encF(-20)}}
 			}
 		}
+		out := ""
+		for _, c := range chars {
+			if c.Hit.StateType == "A" {
+				out = "air"
+			}
+		}
+		for j, c := range chars {
+			if c.Hit.StateType == "L" {
+				if out == "air" && !hitDiag {
+					chars[j].Hit.StateType = "S" // one parameter outside the domain
+				} else {
+					out = "lying"
+				}
+			}
+		}
+		if out == "" && r.Intn(4) == 0 {
+			// no ReversalDef: the runtime's stops for it are inside detection, where IKEMEN GO's code leaves no mark, and
+			// the backend refuses the controller
+			out = []string{"guard", "none", "fall", "yvel", "ko", "spark", "score", "snaptime", "p1stateno", "bind"}[r.Intn(10)]
+		}
+		arms["out="+out]++
+		if r.Intn(10) == 0 { // P1's mindist exactly at P2 (the comparison's edge)
+			chars[0].Hit.Res.Mindist = encF(f32(chars[1].Pos[0]) - f32(chars[0].Pos[0]))
+			arms["mindist=at P2"]++
+		}
+		guarding, kill := false, false
+		for j := range chars {
+			setHitOut(&chars[j], out, j)
+			guarding = guarding || chars[j].Hit.Res.Guarding
+			kill = kill || chars[j].Hit.Res.Kill
+		}
+		// outside the guard draw, a guard flag meets no guardflag; outside the KO draw, a killing hit meets full life
+		for j := range chars {
+			x := &chars[j].Hit.Res
+			if hitDiag {
+				break
+			}
+			if out != "guard" && guarding {
+				x.Guardflag = 0
+			}
+			if out != "ko" && kill {
+				x.Life = 1000
+			}
+		}
 		k := camCase{Kind: "hit", Stage: randStage(r), Chars: chars}
 		k.Stage.View, k.Stage.AutoZoom, k.Stage.ZoomActive = 0, false, false // a stage the fighting view runs on, no zoom
 		one := encF(1)
 		k.Stage.Ztopscale, k.Stage.Startzoom, k.Stage.Zoomin, k.Stage.Zoomout = one, one, one, one
-		if res := emit(k); !strings.HasPrefix(res, "-1 ") {
+		if res := emit(k); strings.Contains(res, "mc 0 -1 ") {
 			hitReached++
 		}
 		n++
@@ -1113,7 +1277,7 @@ func genCam(dir string) {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	fmt.Printf("hit: %d of 15000 cases reach a hit (3000 aimed at two attacks); inputs by arm:", hitReached)
+	fmt.Printf("hit: %d of 15000 cases land a hit (3000 aimed at two attacks); inputs by arm:", hitReached)
 	for _, key := range keys {
 		fmt.Printf(" %s %d;", key, arms[key])
 	}
@@ -1184,6 +1348,9 @@ func randHitProps(r *rand.Rand, j int, arms map[string]int, aimed bool) *hitProp
 	if throw || r.Intn(10) == 0 {
 		h.Unhittabletime = [2]int32{3, 3}
 	}
+	if r.Intn(8) == 0 {
+		h.Unhittabletime[0] = 0 // the attacker's own unhittable time cleared by its hit
+	}
 	h.GuardDistX = [2]string{encF([]float32{0, 60, 160}[r.Intn(3)]), encF([]float32{0, 0, 20}[r.Intn(3)])}
 	h.GuardDistY = [2]string{encF(0), encF(0)}
 	h.Hittmp = int8(r.Intn(3))
@@ -1228,4 +1395,125 @@ func randHitProps(r *rand.Rand, j int, arms map[string]int, aimed bool) *hitProp
 		h.GhvShake = int32(1 + r.Intn(3))
 	}
 	return h
+}
+
+// randHitRes draws what the hit's result reads (hitResProps), inside the ported domain, and counts each arm
+func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
+	pick := func(name string, opts ...int32) int32 {
+		o := opts[r.Intn(len(opts))]
+		arms[fmt.Sprintf("%s=%d", name, o)]++
+		return o
+	}
+	x := hitResProps{GroundType: pick("groundtype", 1, 1, 2), Animtype: pick("animtype", 0, 1, 2, 3, 4, 5),
+		Damage: pick("damage", 0, 1, 10, 50, 120), Hittime: pick("hittime", 0, 10, 14, -1),
+		Slidetime: int32(r.Intn(12)), Pausetime: [2]int32{int32(r.Intn(13)), int32(r.Intn(13))},
+		Hitsound:       [][2]int32{{-1, 0}, {0, 0}, {5, 3}}[r.Intn(3)],
+		GroundVelocity: [2]string{encF([]float32{-3, -5, 0, 2.5}[r.Intn(4)]), encF(0)},
+		P1facing:       pick("p1facing", 0, 0, 0, -1, 1), P2facing: pick("p2facing", 0, 0, 1, -1),
+		P1getp2facing: pick("p1getp2facing", 0, 0, 0, 1, -1), Forcestand: pick("forcestand", 0, 0, 1),
+		Forcecrouch: pick("forcecrouch", 0, 0, 1), Numhits: pick("numhits", 1, 1, 2), Sparkno: -1,
+		Id: pick("id", 0, 0, 9), Getpower: []int32{0, 35, -5}[r.Intn(3)], Givepower: []int32{0, 30, 7}[r.Intn(3)],
+		P1sprpriority: []int32{IErr, 2}[r.Intn(2)], P2sprpriority: []int32{0, -1}[r.Intn(2)],
+		Guardflag: []int32{0, 1, 2, 7}[r.Intn(4)], P1stateno: -1, Unhittable1: pick("unhittable1", -1, -1, 0, 5),
+		Cornerpush: encF([]float32{0, -7.5, 3}[r.Intn(3)]), Mindist: encF(float32(math.NaN())),
+		Kill: r.Intn(4) != 0, Life: pick("life", 1000, 1000, 60), Defence: pick("defence", 100, 100, 150, 50),
+		Attack: pick("attack", 100, 100, 80, 130, 30), Mugen10: r.Intn(3) != 0, Changing: r.Intn(10) == 0,
+		GetHit: r.Intn(10) == 0, GhvHitcount: int32(r.Intn(3))}
+	if r.Intn(5) == 0 {
+		x.Mindist = encF([]float32{20, -10}[r.Intn(2)])
+		arms["mindist=set"]++
+	}
+	if r.Intn(4) == 0 {
+		x.Guarding = true // a guard flag whose guardflag does not cover the state type: still a hit
+	}
+	if !x.Kill {
+		arms["kill=false"]++
+	}
+	return x
+}
+
+// setHitOut sets the one parameter outside the ported domain a case may hold (its stop's name), on both characters;
+// outside it, a guard flag never meets a guardflag that covers the getter's state type, and a hit never kills
+func setHitOut(cc *camChar, out string, j int) {
+	x := &cc.Hit.Res
+	x.Out = out
+	switch out {
+	case "guard":
+		x.Guarding, x.Guardflag = true, 7
+	case "reversal":
+		x.Reversal = true
+	case "none":
+		x.GroundType = 0
+	case "fall":
+		x.GroundFall = true
+	case "yvel":
+		x.GroundVelocity[1] = encF(-4)
+	case "ko":
+		x.Kill, x.Life, x.Damage = j == 1, 20, 50 // P1's hit kills only through P2's held damage
+		if j == 1 {                               // a getter whose held damage already reaches its life: kill forced (char.go 10898-10900)
+			x.GhvDamage = 20
+		}
+	case "spark":
+		x.Sparkno = 2
+	case "score":
+		x.Score = true
+	case "snaptime":
+		x.Snaptime = 3
+	case "p1stateno":
+		x.P1stateno = 300
+	case "bind":
+		cc.BindTo = 1 - j
+	}
+}
+
+// hitDiag: VG_HITDIAG set, the hit cases are drawn without keeping to one parameter outside the domain, and the
+// oracle names every stop IKEMEN GO's code met (a diagnostic of where the two sides' domains end; not a check)
+var hitDiag = os.Getenv("VG_HITDIAG") != ""
+
+// hitOutReached: whether the run reached the case's parameter outside the domain, read from what IKEMEN GO's own code
+// left (a contact is the attacker's MoveContact time set: mctime -1)
+func hitOutReached(out string, chars []*Char) bool {
+	for i, c := range chars {
+		g := chars[1-i]
+		contact := c.mctime == -1
+		switch out {
+		case "guard":
+			if contact && c.mctype == MC_Guarded {
+				return true
+			}
+		case "reversal":
+			if g.mctype == MC_Reversed {
+				return true
+			}
+		case "air", "lying":
+			st := map[string]StateType{"air": ST_A, "lying": ST_L}[out]
+			if contact && g.ss.stateType == st {
+				return true
+			}
+		case "none":
+			if contact && c.hitdef.ground_type == HT_None {
+				return true
+			}
+		case "fall":
+			if g.ghv.fallflag {
+				return true
+			}
+		case "yvel":
+			if g.ghv.yvel != 0 {
+				return true
+			}
+		case "ko":
+			if g.csf(CSF_gethit) && g.ghv.damage >= g.life && g.ghv.kill {
+				return true
+			}
+		}
+	}
+	names := map[string]string{"spark": "a hit spark", "score": "a score", "snaptime": "snaptime, a bind",
+		"p1stateno": "p1stateno or p2stateno", "bind": "a bind"}
+	for _, n := range vgHitStop {
+		if n == names[out] {
+			return true
+		}
+	}
+	return false
 }

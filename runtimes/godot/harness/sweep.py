@@ -213,12 +213,13 @@ def verdict(code, out):
 
 def probe_order():
     # Partition probes without duplication.
-    probes = {'push': 'TestPushProbe', 'random': 'TestVarRandomProbe', 'edge': 'TestEdgeProbe'}
+    probes = {'push': 'TestPushProbe', 'random': 'TestVarRandomProbe', 'edge': 'TestEdgeProbe', 'hit': 'TestHitProbe',
+              'guard': 'TestGuardDistProbe'}
     if '--first' not in sys.argv:
         return None, '^(' + '|'.join(probes.values()) + ')$'
     arg = sys.argv[sys.argv.index('--first') + 1:][:1]
     if not arg or arg[0] not in probes:
-        sys.exit('--first needs push, random or edge')
+        sys.exit('--first needs push, random, edge, hit or guard')
     first = probes.pop(arg[0])
     return (arg[0], '^' + first + '$'), '^(' + '|'.join(probes.values()) + ')$'
 

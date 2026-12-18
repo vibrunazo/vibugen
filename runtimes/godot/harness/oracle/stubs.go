@@ -51,6 +51,11 @@ type System struct {
 	turbo                   float32
 	specialFlag             GlobalSpecialFlag
 	logicSpeed              int32
+	// the hit's result reads these: no pause and no EnvShake in the cases
+	pausetime    int32
+	envShake     envShakeStub
+	fightScreen  fightScreenStub
+	workingState *workingStateStub
 }
 
 var sys System

@@ -1261,3 +1261,15 @@ const hitBy_redirectid := 6
 const hitBy_slot := 3
 const hitBy_stack := 4
 const hitBy_time := 5
+
+# hitVelSet's parameters.
+const hitVelSet_redirectid := 3
+const hitVelSet_x := 0
+const hitVelSet_y := 1
+const hitVelSet_z := 2
+
+# defenceMulSet's parameters.
+const defenceMulSet_mulType := 2
+const defenceMulSet_onHit := 1
+const defenceMulSet_redirectid := 3
+const defenceMulSet_value := 0

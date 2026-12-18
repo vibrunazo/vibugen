@@ -1,0 +1,313 @@
+# A hit's result: IKEMEN GO's Char.hitResultCheck (char.go 10792-11716) for a player's HitDef against a player, and
+# the end of CharList.hitDetectionPlayer that acts on it (13535-13657). A port of IKEMEN GO's code, under IKEMEN GO's
+# MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
+# standing or crouching, with no fall and no y velocity. Every other arm a character can reach stops the run by name
+# with its step (docs/port-map.md lists them): guard, a ReversalDef, a HitDef of type None, p1stateno and
+# p2stateno, KeepState, a getter in the air or lying down, a fall, a KO, a hit spark, a bind, an EnvShake or PalFX on
+# hit, a score.
+const Support = preload("res://vibugen_runtime/core/support.gd")
+const Unported = preload("res://vibugen_runtime/core/unported.gd")
+const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
+
+const MC_HIT := 0
+const HT_NONE := 0
+const HT_TRIP := 3
+
+
+static func _stop(what: String) -> int:
+	Unported.reached("hitResultCheck: " + what)
+	return 0
+
+
+# Char.hitResultCheck (char.go 10792-11716), c the attacker, for its own HitDef (no projectile)
+static func check(c, getter) -> int:
+	var hd = c.hitdef
+	var attack_mul: Array = c.attack_mul
+	# p2stateno's and p1stateno's early returns (10821-10834)
+	if getter.changing_state and getter.state_owner_player_no() != hd.state_pn:
+		if getter.get_hit:
+			if hd.p2stateno >= 0:
+				return 0
+		elif getter.act_tmp > 0:
+			return 0
+	if hd.p1stateno >= 0 and (c.get_hit or c.changing_state and c.state_owner_player_no() != hd.state_pn):
+		return 0
+	if getter.get_hit and getter.ghv.attr & HitDef.AT_AT != 0:
+		return 0
+	var getter_in_combo: bool = (getter.move_type == "H" or getter.get_hit) and not getter.ghv.guarded
+	# guard (10845-10882): AssertSpecial's unguardable and autoguard are refused, so never set
+	var canguard: bool = getter.guard_flag and (not getter.get_hit or getter.ghv.guarded)
+	var hit_result := 1
+	getter.ghv.kill = hd.kill
+	if canguard:
+		if hd.guardflag & HitDef.HF_H != 0 and getter.state_type == "S" or \
+				hd.guardflag & HitDef.HF_L != 0 and getter.state_type == "C" or \
+				hd.guardflag & HitDef.HF_A != 0 and getter.state_type == "A":
+			return _stop("guard, hitResult 2 (step 1c.4)")
+	# a ReversalDef or a hit of type None (10884-10895)
+	if hd.reversal_attr > 0:
+		return _stop("a ReversalDef (Milestone 2)")
+	if getter.state_type == "A":
+		return _stop("a getter in the air (step 1c.2, the falls)")
+	if hd.ground_type == HT_NONE:
+		return _stop("a HitDef of ground.type None")
+	if getter.ghv.damage >= getter.life:
+		getter.ghv.kill = true
+	# HitOverride (10904-10966): refused, so getter.hover is empty; p2stateno (10968-10983)
+	c.mhv_overridden = false
+	if hd.p2stateno >= 0:
+		return _stop("p2stateno (step 1c.5)")
+	var p2s := false
+	c.hitdef_targets_buffer.append(getter.id)
+	var ghvset: bool = not getter.get_hit or not getter.changing_state or p2s
+	var ghv = getter.ghv
+	if ghvset:
+		ghv.hitid = hd.id
+		ghv.playerno = hd.playerno
+		ghv.playerid = hd.playerid
+		ghv.teamside = hd.teamside
+		ghv.projid = hd.projid
+		ghv.keepstate = hd.keep_state
+		ghv.groundtype = hd.ground_type
+		ghv.airtype = hd.air_type
+		ghv.hit_type = ghv.groundtype
+		if hd.p1sprpriority != HitDef.IERR:
+			c.spr_priority = hd.p1sprpriority
+		getter.spr_priority = hd.p2sprpriority
+	# the attacker's facing (11015-11027)
+	var byf: float = c.facing
+	if hd.p1getp2facing != 0:
+		byf = getter.facing
+		if hd.p1getp2facing < 0:
+			byf *= -1
+	elif hd.p1facing < 0:
+		byf *= -1
+	# the getter hit (11029-11421)
+	# PlaySnd's stopongethit is refused, so no channel stops; a bind is not ported
+	if getter.bind_to_id == c.id:
+		return _stop("a getter bound to the attacker")
+	if hd.keep_state:
+		return _stop("KeepState")
+	if ghvset:
+		var scaleratio: float = Support.f32(c.local_scale / getter.local_scale)
+		ghv.selective_reset(getter)
+		ghv.attr = hd.attr
+		ghv.guardflag = hd.guardflag
+		ghv.hitid = hd.id
+		ghv.playerno = hd.playerno
+		ghv.playerid = hd.playerid
+		ghv.teamside = hd.teamside
+		ghv.projid = hd.projid
+		ghv.xaccel = Support.f32(Support.f32(hd.xaccel * scaleratio) * -byf)
+		ghv.yaccel = Support.f32(hd.yaccel * scaleratio)
+		ghv.zaccel = Support.f32(hd.zaccel * scaleratio)
+		ghv.groundtype = hd.ground_type
+		ghv.airtype = hd.air_type
+		if hd.forcenofall:
+			ghv.fallflag = false
+		ghv.hit_type = ghv.groundtype
+		ghv.guarded = false
+		ghv.hitshaketime = maxi(0, hd.pausetime[1])
+		ghv.slidetime = hd.ground_slidetime
+		ghv.p2getp1state = hd.p2getp1state
+		ghv.forcestand = hd.forcestand != 0
+		ghv.forcecrouch = hd.forcecrouch != 0
+		getter.fall_time = 0
+		if hd.unhittabletime[1] >= 0:
+			getter.unhittable_time = hd.unhittabletime[1]
+		ghv.fall_xvelocity = Support.f32(hd.fall_xvelocity * scaleratio)
+		ghv.fall_yvelocity = Support.f32(hd.fall_yvelocity * scaleratio)
+		ghv.fall_zvelocity = Support.f32(hd.fall_zvelocity * scaleratio)
+		ghv.fall_recover = hd.fall_recover
+		ghv.fall_recovertime = hd.fall_recovertime
+		ghv.fall_damage = hd.fall_damage
+		ghv.fall_kill = hd.fall_kill
+		ghv.fall_envshake_time = hd.fall_envshake_time
+		ghv.fall_envshake_freq = hd.fall_envshake_freq
+		ghv.fall_envshake_ampl = Support.i32_of(Support.f32(float(hd.fall_envshake_ampl) * scaleratio))
+		ghv.fall_envshake_phase = hd.fall_envshake_phase
+		ghv.fall_envshake_mul = hd.fall_envshake_mul
+		ghv.fall_envshake_dir = hd.fall_envshake_dir
+		if getter.state_type == "L":
+			return _stop("a getter lying down (step 1c.2, the falls)")
+		ghv.ctrltime = hd.ground_hittime
+		ghv.xvel = Support.f32(Support.f32(hd.ground_velocity[0] * scaleratio) * -byf)
+		ghv.yvel = Support.f32(hd.ground_velocity[1] * scaleratio)
+		ghv.zvel = Support.f32(hd.ground_velocity[2] * scaleratio)
+		ghv.fallflag = ghv.fallflag or hd.ground_fall
+		if ghv.fallflag:
+			return _stop("a hit with a fall (step 1c.2, the falls)")
+		if ghv.yvel != 0:
+			return _stop("a hit with a y velocity (step 1c.2, the falls)")
+		ghv.hittime = hd.ground_hittime
+		if ghv.hittime < 0:
+			ghv.hittime = 0
+		# a frame sooner to guard in IKEMEN GO than in MUGEN (11180): stWgi at collision time is the entity's own
+		if c.char_data.mugen_character() and ghv.hittime > 0:
+			ghv.hittime += 1
+		if getter_in_combo:
+			ghv.hitcount += 1
+		else:
+			ghv.hitcount = 1
+		ghv.down_recover = hd.down_recover
+		var liedown := int(getter.char_data.constants["data.liedown.time"])
+		if hd.down_recovertime < 0:
+			if ghv.down_recovertime > liedown or getter.state_type != "L":
+				ghv.down_recovertime = liedown
+		elif ghv.down_recovertime > hd.down_recovertime or getter.state_type != "L":
+			ghv.down_recovertime = hd.down_recovertime
+		ghv.groundanimtype = hd.animtype
+		ghv.airanimtype = hd.air_animtype
+		ghv.fall_animtype = hd.fall_animtype
+		ghv.animtype = getter.gethit_animtype()
+		_snap(c, getter, hd, byf, scaleratio)
+		if hd.snaptime != 0:
+			return _stop("snaptime, a bind")
+		for k in ["ground_velocity", "air_velocity", "down_velocity", "guard_velocity", "airguard_velocity"]:
+			var v: Array = hd.get(k)
+			ghv.set(k, [Support.f32(Support.f32(v[0] * scaleratio) * -byf), Support.f32(v[1] * scaleratio),
+				Support.f32(v[2] * scaleratio)])
+		ghv.priority = hd.priority
+	# a pause's move time (11302-11307): a pause stops the world first
+	if not p2s and not getter.get_hit:
+		getter.changing_state = false
+	getter.get_hit = true
+	ghv.frame = true
+	ghv.standfriction = hd.stand_friction
+	ghv.crouchfriction = hd.crouch_friction
+	# the damage (11335-11366): HitOverride is refused, so bnd; AssertSpecial's no-damage flags are refused. Red life,
+	# dizzy points and guard points are IKEMEN GO's own (their triggers are refused): held, never applied
+	var atk: float = Support.f32(attack_mul[0] * Support.f32(float(c.char_data.constants["data.attack"]) / 100.0))
+	ghv.damage += getter.compute_damage(hd.hitdamage, ghv.kill, false, atk, c, true)
+	var atk1: float = Support.f32(attack_mul[1] * Support.f32(float(c.char_data.constants["data.attack"]) / 100.0))
+	var atk2: float = Support.f32(attack_mul[2] * Support.f32(float(c.char_data.constants["data.attack"]) / 100.0))
+	ghv.redlife += getter.compute_damage(hd.hitredlife, true, false, atk1, c, true)
+	ghv.dizzypoints += getter.compute_damage(hd.dizzypoints, true, false, atk2, c, false)
+	ghv.hitpower += hd.hitgivepower
+	ghv.guardpower += hd.guardgivepower
+	ghv.hitdamage += getter.compute_damage(hd.hitdamage, true, false, atk, c, false)
+	ghv.guarddamage += getter.compute_damage(hd.guarddamage, true, false, atk, c, false)
+	ghv.hitredlife += getter.compute_damage(hd.hitredlife, true, false, atk1, c, false)
+	ghv.guardredlife += getter.compute_damage(hd.guardredlife, true, false, atk1, c, false)
+	# the KO (11376-11420): life would reach 0, measured after computeDamage; kill = 0 leaves 1
+	if ghvset and ghv.damage >= getter.life:
+		if ghv.kill or not getter.alive():
+			return _stop("a KO, life would reach 0 (step 1c.3)")
+		ghv.damage = getter.life - 1
+	# power (11423-11435), the counter hit (11438-11441), the counts and the score (11443-11461)
+	c.mhv_power += hd.hitgetpower
+	ghv.power += hd.hitgivepower
+	c.counter_hit = getter.move_type == "A"
+	getter.received_hits += hd.numhits # the fight screen's combo count is not ported
+	if not is_nan(hd.score[0]) or not is_nan(hd.score[1]):
+		return _stop("a HitDef's score")
+	# the spark's offset, kept for MoveHitVar (11464-11531), and the spark: an explod
+	var off := [0.0, 0.0, 0.0]
+	off[0] = Support.f32(Support.f32(getter.pos.x * getter.local_scale) - Support.f32(c.pos.x * c.local_scale))
+	if (c.facing < 0) != (getter.facing < 0):
+		off[0] = Support.f32(off[0] + Support.f32(Support.f32(getter.facing * getter.size_width[0]) * getter.local_scale))
+	else:
+		off[0] = Support.f32(off[0] - Support.f32(Support.f32(getter.facing * getter.size_width[1]) * getter.local_scale))
+	off[0] = Support.f32(off[0] * c.facing)
+	off[0] = Support.f32(off[0] - Support.f32(hd.sparkxy[0] * c.local_scale))
+	off[1] = Support.f32(off[1] + Support.f32(hd.sparkxy[1] * c.local_scale))
+	c.mhv_sparkxy = [Support.f32(off[0] / c.local_scale), Support.f32(off[1] / c.local_scale)]
+	if hd.sparkno >= 0:
+		return _stop("a hit spark (an explod, with Explod)")
+	if hd.hitsound[0] >= 0 and hd.hitsound[1] >= 0:
+		c.snd_ffx = hd.hitsound_ffx
+		c.snd_group = hd.hitsound[0]
+		c.snd_number = hd.hitsound[1]
+		c.snd_channel = hd.hitsound_channel
+		c.snd_freqmul = 1.0
+		c.play_sound()
+	# the targets (11576-11605): a helper stopped before detection reached here
+	if hd.hitonce > 0:
+		c.target_drop_keep(getter.id)
+	c.add_target(getter.id)
+	ghv.add_id(c.id, int(c.char_data.constants["data.airjuggle"]))
+	if not ghvset:
+		return hit_result
+	# the facings, the fall's juggle points, PalFX, EnvShake and the corner push (11611-11701)
+	getter.p1_facing = 0.0
+	if (hd.p1getp2facing != 0 or hd.p1facing < 0) and c.facing != byf:
+		c.p1_facing = byf
+	if hd.p2facing < 0:
+		getter.p1_facing = byf
+	elif hd.p2facing > 0:
+		getter.p1_facing = -byf
+	if getter.p1_facing == getter.facing:
+		getter.p1_facing = 0.0
+	ghv.facing = hd.p2facing
+	if hd.p1stateno >= 0:
+		return _stop("p1stateno (step 1c.5)")
+	if getter.prev_fall_flag:
+		return _stop("a hit on a falling getter (step 1c.2, the falls)")
+	# palfx.time: the HitDef's palfx parameters are refused (godot.go's hitDefLater), so it is 0
+	if hd.envshake_time > 0:
+		return _stop("EnvShake on hit (1d)")
+	c.mhv_cornerpush_veloff = Support.f32(hd.ground_cornerpush_veloff * c.facing)
+	_invert_xvel(c, getter)
+	return hit_result
+
+
+# minDist, maxDist and snap (11210-11264): the offsets a get-hit state may read
+static func _snap(c, getter, hd, byf: float, scaleratio: float) -> void:
+	var by_pos: Vector3 = c.pos
+	var snap := [NAN, NAN, NAN]
+	var gls: float = Support.f32(getter.local_scale / c.local_scale)
+	if not is_nan(hd.mindist[0]):
+		if byf < 0:
+			if getter.pos.x > Support.f32(by_pos.x - hd.mindist[0]):
+				snap[0] = Support.f32(by_pos.x - hd.mindist[0])
+		elif getter.pos.x < Support.f32(by_pos.x + hd.mindist[0]):
+			snap[0] = Support.f32(by_pos.x + hd.mindist[0])
+	if not is_nan(hd.maxdist[0]):
+		if byf < 0:
+			if Support.f32(getter.pos.x * gls) < Support.f32(by_pos.x - hd.maxdist[0]):
+				snap[0] = Support.f32(by_pos.x - hd.maxdist[0])
+		elif Support.f32(getter.pos.x * gls) > Support.f32(by_pos.x + hd.maxdist[0]):
+			snap[0] = Support.f32(by_pos.x + hd.maxdist[0])
+	if not is_nan(hd.mindist[1]) and Support.f32(getter.pos.y * gls) < Support.f32(by_pos.y + hd.mindist[1]):
+		snap[1] = Support.f32(by_pos.y + hd.mindist[1])
+	if not is_nan(hd.maxdist[1]) and Support.f32(getter.pos.y * gls) > Support.f32(by_pos.y + hd.maxdist[1]):
+		snap[1] = Support.f32(by_pos.y + hd.maxdist[1])
+	if not is_nan(hd.mindist[2]) and Support.f32(getter.pos.z * gls) < Support.f32(by_pos.z + hd.mindist[2]):
+		snap[2] = Support.f32(by_pos.z + hd.mindist[2])
+	if not is_nan(hd.maxdist[2]) and Support.f32(getter.pos.z * gls) > Support.f32(by_pos.z + hd.maxdist[2]):
+		snap[2] = Support.f32(by_pos.z + hd.maxdist[2])
+	if not is_nan(snap[0]):
+		getter.ghv.xoff = Support.f32(Support.f32(snap[0] * scaleratio) - getter.pos.x)
+	if not is_nan(snap[1]):
+		getter.ghv.yoff = Support.f32(Support.f32(snap[1] * scaleratio) - getter.pos.y)
+	if not is_nan(snap[2]):
+		getter.ghv.zoff = Support.f32(Support.f32(snap[2] * scaleratio) - getter.pos.z)
+
+
+# invertXvel (11612-11627): a getter facing the way the attack goes has its high and low swapped
+static func _invert_xvel(c, getter) -> void:
+	var byf: float = c.p1_facing if c.p1_facing != 0 else c.facing
+	if (getter.facing < 0) == (byf < 0):
+		var g = getter.ghv
+		if g.groundtype == 1 or g.groundtype == 2:
+			g.groundtype += 3 - g.groundtype * 2
+		if g.airtype == 1 or g.airtype == 2:
+			g.airtype += 3 - g.airtype * 2
+
+
+# CharList.hitDetectionPlayer after the boxes meet (char.go 13536-13650), for a hit (hitResult 1)
+static func after_hit(c, getter, hit_result: int) -> void:
+	var hpfix: bool = not c.char_data.mugen_character() or c.char_data.mugen_version[0] == 1
+	c.move_contact_type = MC_HIT
+	c.move_contact_time = -1
+	if not c.get_hit and c.hitdef.ground_type != HT_NONE:
+		c.hit_pause_time = maxi(1, c.hitdef.pausetime[0] + int(hpfix))
+	c.unique_hit_count += 1
+	if c.hitdef.hitonce > 0:
+		c.hitdef.hitonce = -1
+	c.hitdef_contact = true
+	c.mhv_frame = true
+	c.mhv_playerid = getter.id
+	c.mhv_playerno = getter.player_no
+	if c.hitdef.unhittabletime[0] >= 0:
+		c.unhittable_time = c.hitdef.unhittabletime[0]

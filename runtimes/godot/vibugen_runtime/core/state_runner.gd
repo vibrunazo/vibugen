@@ -181,18 +181,118 @@ static func action_run(e: Entity) -> void:
 				e.move_contact_time += 1
 		if not e.hit_pause(): # char.go 12051-12055: the frame collisions read (the ground level's reset not ported)
 			e.update_cur_frame()
-		# the get-hit values' block (char.go 12056-12106): no damage is held until the hit's result; outside a hitpause,
-		# in move type H the shake time counts down (the guarded counts and the fall time need a hit's result: not kept),
-		# and out of it the entity is no longer being hit (hittmp back to 0)
+		# the get-hit values (char.go 12056-12152): the held damage taken in move type H (KeepState is refused, so not
+		# kept); red life, dizzy points and guard points are IKEMEN GO's own, read by nothing a character may use, so
+		# dropped; then, outside a hitpause, in move type H the shake time counts down (a guard's counts are reset; the
+		# fall's time needs a fall), and out of it the values a hit left are cleared (Dizzy is IKEMEN GO's own, never
+		# set); the hit time counts down once the shake is over; an IKEMEN GO character's juggle points go outside an
+		# attack. 5110's recovery time and the projectiles' contact time are not ported (no state 5110, no projectile)
+		if e.ghv.damage != 0:
+			if e.move_type == "H":
+				e.life_add(-float(e.ghv.damage), true, true)
+			e.ghv.damage = 0
+		e.ghv.redlife = 0
+		e.ghv.dizzypoints = 0
+		e.ghv.guardpoints = 0
+		e.ghv.hitdamage = 0
+		e.ghv.guarddamage = 0
+		e.ghv.hitpower = 0
+		e.ghv.guardpower = 0
+		e.ghv.keepstate = false
 		if not e.hit_pause():
 			if e.move_type == "H":
-				if e.ghv_hitshaketime > 0:
-					e.ghv_hitshaketime -= 1
-			elif e.hit_tmp > 0:
-				e.hit_tmp = 0
+				if e.ghv.guarded:
+					e.received_hits = 0
+				if e.ghv.hitshaketime > 0:
+					e.ghv.hitshaketime -= 1
+				if e.ghv.fallflag:
+					e.fall_time += 1
+			else:
+				if e.hit_tmp > 0:
+					e.hit_tmp = 0
+				e.ghv.hitshaketime = 0
+				e.super_defense_mul = 1.0
+				e.fall_defense_mul = 1.0
+				e.ghv.fallflag = false
+				e.ghv.fallcount = 0
+				e.ghv.hitid = e.ghv.hitid >> 31
+				e.ghv.guardcount = 0
+				e.received_hits = 0
+				e.ghv.score = 0.0
+				e.ghv.down_recovertime = int(e.char_data.constants["data.liedown.time"])
+				e.ghv.fall_envshake_time = 0
+			if e.ghv.hitshaketime <= 0 and e.ghv.hittime >= 0:
+				e.ghv.hittime -= 1
+			if e.move_type != "A" and not e.state_owner.mugen_character():
+				e.juggle = 0
+	if e.ghv.power != 0: # char.go 12162-12169
+		e.power_add(e.ghv.power)
+		e.ghv.power = 0
+	if e.mhv_power != 0:
+		e.power_add(e.mhv_power)
+		e.mhv_power = 0
 	e.x_screen_bound() # char.go 12170; zDepthBound does nothing with z off (the stage's topbound equals its botbound)
 	e.act_tmp = -2 * int(e.pause_bool) + int(not e.pause_bool and not e.hit_pause()) - int(e.hit_pause())
 	e.minus = 1
+
+
+# Char.tick (char.go 12477-12671): the animation's step (acttmp, from before the collision, lets the contact tick's
+# animation step though the hit put the entity in hitpause); the HitDef's contact; the HitDef's targets taken from
+# this tick's buffer; MoveContact's time and the hit count; a hit's change into a get-hit state; the hitpause's count
+# down. Not ported: AssertSpecial's animatehitpause and animfreeze (refused), binds (never set), HitOverride
+# (refused); a get-hit change of state that stops by name: a pending change of state, a guard, lying down, a trip, a
+# getter in the air, p2getp1state; the end of a hitpause that a change of state inside it marked (run h's); the
+# fast recovery from lying down.
+static func tick(e: Entity) -> void:
+	if e.disabled:
+		return
+	if e.act_tmp > 0 or not e.pause_bool and not e.hit_pause():
+		e.update_cur_frame()
+		if e.anim != null:
+			e.anim.action()
+	if e.hitdef_contact:
+		if e.hitdef.hitonce != 0: # moveReversed: a ReversalDef, refused
+			e.hitdef.update_state_type(e.state_type)
+		e.hitdef_contact = false
+	if not e.hitdef_targets_buffer.is_empty():
+		e.hitdef_targets.append_array(e.hitdef_targets_buffer)
+		e.hitdef_targets_buffer.clear()
+	if e.move_contact_time < 0:
+		e.move_contact_time = 1
+		if e.move_contact_type == Entity.MC_HIT:
+			e.hit_count += e.hitdef.numhits
+		elif e.move_contact_type == Entity.MC_GUARDED:
+			e.guard_count += e.hitdef.numhits
+	if e.get_hit and not e.ghv.keepstate:
+		e.move_type = "H"
+		e.hit_pause_time = 0
+		if e.changing_state:
+			Unported.reached("Char.tick: a hit on an entity whose change of state is pending")
+		elif e.ghv.guarded:
+			Unported.reached("Char.tick: a guard's get-hit state (step 1c.4)")
+		elif e.state_type == "L" and e.pos.y == 0:
+			Unported.reached("Char.tick: a hit on an entity lying down (step 1c.2)")
+		elif e.ghv.hit_type == 3: # HT_Trip
+			Unported.reached("Char.tick: a trip (step 1c.2)")
+		elif e.ghv.p2getp1state:
+			Unported.reached("Char.tick: p2getp1state (step 1c.5)")
+		else:
+			if e.ghv.forcestand and e.state_type == "C":
+				e.state_type = "S"
+			elif e.ghv.forcecrouch and e.state_type == "S":
+				e.state_type = "C"
+			if e.state_type == "S" or e.state_type == "C" and e.ghv.damage >= e.life:
+				change_state(e, 5000, -1, 0)
+			elif e.state_type == "C":
+				change_state(e, 5010, -1, 0)
+			else:
+				Unported.reached("Char.tick: a hit on an entity in the air (step 1c.2)")
+	if not e.pause_bool and e.hit_pause_time > 0:
+		e.hit_pause_time -= 1
+		if e.hit_pause_time == 0 and e.hit_state_change:
+			Unported.reached("Char.tick: the end of a hitpause in which the state changed")
+	if e.ghv.down_recover and e.ghv.down_recovertime > 0 and (e.ghv.fallcount > 0 or e.state_type == "L"):
+		Unported.reached("Char.tick: the fast recovery from lying down (step 1c.2)")
 
 
 # Char.changeState (char.go 6758-6760), Char.selfState (6762-6770) and Char.changeStateEx (6727-6756): anim -1

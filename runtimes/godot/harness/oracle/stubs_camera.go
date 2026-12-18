@@ -18,6 +18,7 @@ type GlobalSpecialFlag uint32
 
 const (
 	GSF_camerafreeze GlobalSpecialFlag = 1 << iota
+	GSF_globalnoko                     // the hit's result reads it: AssertSpecial's global flags are refused, so never set
 )
 
 func (s *System) gsf(gsf GlobalSpecialFlag) bool { return s.specialFlag&gsf != 0 }

@@ -70,11 +70,11 @@ func add(c: Command) -> void:
 
 # Step: one tick of every command; a command that completes clears the others of its name, so that pressing a
 # button for each of them does not complete the same move again.
-func step() -> void:
+func step(hpbuf := false, extratime := 0) -> void:
 	var completed := {}
 	for group in commands:
 		for c: Command in group:
-			c.step(buffer)
+			c.step(buffer, hpbuf, extratime)
 			if c.complete_frame:
 				c.clear(false)
 				completed[c.name] = true

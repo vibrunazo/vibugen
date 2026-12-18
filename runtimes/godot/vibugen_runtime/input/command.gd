@@ -59,9 +59,12 @@ func clear(buf_reset: bool) -> void:
 	step_timers.fill(0)
 
 
-# Step: one tick of the command against the buffer.
-func step(ibuf: InputBuffer) -> void:
-	if cur_buf_time > 0:
+# Step: one tick of the command against the buffer. hpbuf: a hitpause holds the buffer time (input.pauseonhitpause);
+# extratime, the ticks it adds to the buffer time of a command completed (1 in a hitpause, 2 for a character older
+# than MUGEN 1.0). buffer.hitpause, IKEMEN GO's own (true by default), is not read: always true. A pause's buffering
+# (pausebuf) is not ported: a pause stops the run first
+func step(ibuf: InputBuffer, hpbuf := false, extratime := 0) -> void:
+	if cur_buf_time > 0 and not hpbuf:
 		cur_buf_time -= 1
 	if steps.is_empty():
 		return
@@ -115,7 +118,7 @@ func step(ibuf: InputBuffer) -> void:
 		return
 	clear(false)
 	if complete_frame:
-		cur_buf_time = maxi(cur_buf_time, max_buf_time)
+		cur_buf_time = maxi(cur_buf_time, max_buf_time + extratime)
 
 
 # GreaterCheckFail: whether a key the step does not name was pressed or released this tick.

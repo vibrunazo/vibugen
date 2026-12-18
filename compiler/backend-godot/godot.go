@@ -511,6 +511,7 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
 	"LifeAdd": {"absolute": true, "kill": true, "value": true}, "LifeSet": {"value": true},
+	"HitVelSet": {"x": true, "y": true, "z": true}, "DefenceMulSet": {"value": true},
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
 	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true, "flag_g": true},
 	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
@@ -824,6 +825,22 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				f.intParam(x, fallback, func(code string) { f.w.line("e.life_add_value(%s)", code); done() })
 			}
 		}, func() {})
+	case "HitVelSet":
+		// hitVelSet.Run (bytecode.go 10188-10212): for each axis given true, the velocity from the get-hit values, x
+		// times the facing
+		f.eachParam(c, fallback, []string{"x", "y", "z"}, 'b', func(a, code string) {
+			src := map[string]string{"x": "Support.f32(e.ghv.xvel * e.facing)", "y": "e.ghv.yvel", "z": "e.ghv.zvel"}[a]
+			f.w.line("if %s:", code)
+			f.w.ind++
+			f.w.line("e.vel.%s = %s", a, src)
+			f.w.ind--
+		})
+	case "DefenceMulSet":
+		// defenceMulSet.Run (bytecode.go 11059-11097): value from 1; a MUGEN character's multiplier divides and waits
+		// for a hit (onhit and multype are IKEMEN GO's own, refused by the scope check)
+		f.w.line("e.dm_value = 1.0")
+		f.eachParam(c, fallback, []string{"value"}, 'f', func(_, code string) { f.w.line("e.dm_value = %s", code) })
+		f.w.line("e.defence_mul_set()")
 	case "LifeSet":
 		// lifeSet.Run (bytecode.go 10116-10130): Char.lifeSet
 		f.eachParam(c, fallback, []string{"value"}, 'i', func(_, code string) { f.w.line("e.life_set(%s)", code) })

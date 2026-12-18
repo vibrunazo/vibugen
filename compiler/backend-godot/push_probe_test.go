@@ -238,6 +238,22 @@ func TestGuardDistProbe(t *testing.T) {
 	})
 }
 
+// TestHitProbe: probe 55's runs a and b (oracle/probes/p55-hit.md) on the runtime, in the three forms against their
+// slices: vghit's attack hits P2 standing (run a, contact on tick 140) and crouching (run b, tick 200), from the
+// hit's result through 5000 and 5001 (5010 and 5011) to state 0 (11) with control, vibugen's common states included.
+func TestHitProbe(t *testing.T) {
+	needGodot(t)
+	dir := filepath.Dir(withCommon(t, "vghit", "vghit.def"))
+	ch, bc, err := compileChild(t, filepath.Join(dir, "vghit.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	chars := map[string]*pushChar{"vghit": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
+	for _, run := range []string{"p55a", "p55b"} {
+		t.Run(run, func(t *testing.T) { probeScenario(t, run, []string{"vghit", "vghit"}, chars, -1) })
+	}
+}
+
 // uniq is names without repeats, in order.
 func uniq(names []string) []string {
 	var out []string

@@ -37,36 +37,38 @@ type jsonChar struct {
 }
 
 type charCase struct {
-	Kind     string     `json:"kind"`
-	Pos      [3]string  `json:"pos,omitempty"`
-	Vel      [3]string  `json:"vel,omitempty"`
-	Facing   string     `json:"facing,omitempty"`
-	Localscl string     `json:"localscl,omitempty"`
-	Physics  string     `json:"physics,omitempty"`
-	Move     string     `json:"move,omitempty"`   // posUpdate: the move type, I, H or A
-	Stand    string     `json:"stand,omitempty"`  // posUpdate: movement.stand.friction, crouch.friction, yaccel
-	Crouch   string     `json:"crouch,omitempty"` // (float32 bits)
-	Yaccel   string     `json:"yaccel,omitempty"`
-	Coord    int        `json:"coord,omitempty"` // posUpdate: the character's localcoord width
-	Width    int        `json:"width,omitempty"` // posUpdate: sys.gameWidth
-	Chars    []jsonChar `json:"chars,omitempty"`
-	C        int        `json:"c"`
-	N        int32      `json:"n"`
-	P2list   bool       `json:"p2list,omitempty"`  // near: which list
-	N1       int32      `json:"n1"`                // near: the first call's n, before the move
-	Changed  bool       `json:"changed,omitempty"` // near: whether the move is flagged (enemyNearChanged)
-	Backup   int32      `json:"backup,omitempty"`  // near: c's p2EnemyBackup
-	Target   int        `json:"target,omitempty"`  // near: whose rdDistX c reads
-	Mugen    [2]uint16  `json:"mugen"`             // near: c's mugenversion and ikemenversion
-	Ikemen   [3]uint16  `json:"ikemen"`
-	Type     string     `json:"type,omitempty"` // near: c's state type, S, C or A, and action, before autoTurn
-	Anim     int32      `json:"anim,omitempty"`
-	Axis     int        `json:"axis,omitempty"`  // setpos: 0, 1 or 2, the value, whether all, the old position, a helper
-	Value    string     `json:"value,omitempty"` // (float32 bits)
-	All      bool       `json:"all,omitempty"`
-	Old      [3]string  `json:"old,omitempty"`
-	Helper   int32      `json:"helper,omitempty"`
-	State    int32      `json:"state,omitempty"` // guardstate: the state number
+	Kind     string    `json:"kind"`
+	Pos      [3]string `json:"pos,omitempty"`
+	Vel      [3]string `json:"vel,omitempty"`
+	Facing   string    `json:"facing,omitempty"`
+	Localscl string    `json:"localscl,omitempty"`
+	Physics  string    `json:"physics,omitempty"`
+	Move     string    `json:"move,omitempty"`   // posUpdate: the move type, I, H or A
+	Stand    string    `json:"stand,omitempty"`  // posUpdate: movement.stand.friction, crouch.friction, yaccel
+	Crouch   string    `json:"crouch,omitempty"` // (float32 bits)
+	// posUpdate: GetHitVar's stand and crouch friction, the HitDef's (NaN, reset's, when it gave none; read in move type H)
+	GhvFriction [2]string  `json:"ghvfriction,omitempty"`
+	Yaccel      string     `json:"yaccel,omitempty"`
+	Coord       int        `json:"coord,omitempty"` // posUpdate: the character's localcoord width
+	Width       int        `json:"width,omitempty"` // posUpdate: sys.gameWidth
+	Chars       []jsonChar `json:"chars,omitempty"`
+	C           int        `json:"c"`
+	N           int32      `json:"n"`
+	P2list      bool       `json:"p2list,omitempty"`  // near: which list
+	N1          int32      `json:"n1"`                // near: the first call's n, before the move
+	Changed     bool       `json:"changed,omitempty"` // near: whether the move is flagged (enemyNearChanged)
+	Backup      int32      `json:"backup,omitempty"`  // near: c's p2EnemyBackup
+	Target      int        `json:"target,omitempty"`  // near: whose rdDistX c reads
+	Mugen       [2]uint16  `json:"mugen"`             // near: c's mugenversion and ikemenversion
+	Ikemen      [3]uint16  `json:"ikemen"`
+	Type        string     `json:"type,omitempty"` // near: c's state type, S, C or A, and action, before autoTurn
+	Anim        int32      `json:"anim,omitempty"`
+	Axis        int        `json:"axis,omitempty"`  // setpos: 0, 1 or 2, the value, whether all, the old position, a helper
+	Value       string     `json:"value,omitempty"` // (float32 bits)
+	All         bool       `json:"all,omitempty"`
+	Old         [3]string  `json:"old,omitempty"`
+	Helper      int32      `json:"helper,omitempty"`
+	State       int32      `json:"state,omitempty"` // guardstate: the state number
 	// power: each player's power, maximum (data.power) and side (teamside: 0, 1 or -1), the value added and the value
 	// set (by player C), sys.intro; power sharing on, as IKEMEN GO's defaultConfig.ini sets it and the pin leaves it
 	Powers []int32    `json:"powers,omitempty"`
@@ -133,10 +135,8 @@ func randChars(r *rand.Rand, n int) []jsonChar {
 func runCharCase(k charCase) string {
 	switch k.Kind {
 	case "posupdate":
-		if k.Move == "H" && (k.Physics == "S" || k.Physics == "C") {
-			return "stop"
-		}
 		c := &Char{localcoord: float32(k.Coord), facing: decF(k.Facing), localscl: decF(k.Localscl)}
+		c.ghv.standfriction, c.ghv.crouchfriction = decF(k.GhvFriction[0]), decF(k.GhvFriction[1])
 		for i := 0; i < 3; i++ {
 			c.pos[i], c.vel[i] = decF(k.Pos[i]), decF(k.Vel[i])
 		}
@@ -326,6 +326,11 @@ func genChar(dir string) {
 			Width: []int{320, 640, 1280, 427}[r.Intn(4)]}
 		if i%2 == 1 {
 			k.Physics = []string{"S", "C", "A"}[r.Intn(3)]
+		}
+		nan := encF(float32(math.NaN()))
+		k.GhvFriction = [2]string{nan, nan}
+		if r.Intn(3) == 0 { // a HitDef's stand and crouch friction
+			k.GhvFriction = [2]string{encF(randConst(r, 0.7)), encF(randConst(r, 0.6))}
 		}
 		for j := 0; j < 3; j++ {
 			k.Pos[j], k.Vel[j] = encF(randPosFloat(r)), encF(randPosFloat(r))

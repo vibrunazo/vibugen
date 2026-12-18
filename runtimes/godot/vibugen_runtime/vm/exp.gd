@@ -363,6 +363,16 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_i(c.move_guarded())
 			Op.OC_movehit:
 				push_i(c.move_hit())
+			Op.OC_hitcount: # bytecode.go 2242-2243, 2363-2364, 2251-2252, 2249-2254
+				push_i(c.hit_count)
+			Op.OC_uniqhitcount:
+				push_i(c.unique_hit_count)
+			Op.OC_hitpausetime:
+				push_i(c.hit_pause_time)
+			Op.OC_hitover:
+				push_b(c.ghv.hittime < 0)
+			Op.OC_hitshakeover:
+				push_b(c.ghv.hitshaketime <= 0)
 			Op.OC_random: # bytecode.go 2327-2328: Rand(0, 999), the world's generator
 				push_i(c.world.rand(0, 999))
 			Op.OC_numpartner: # bytecode.go 2293-2296
@@ -581,6 +591,42 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 			# over 320 times the value's ToF, in float32
 			var ratio := Support.f32(float(c.state_owner.localcoord.x) / 320.0)
 			set_top(Value.BV.new(Value.VT_FLOAT, Support.f32(ratio * top().to_f())))
+		Op.OC_ex_gethitvar_animtype: # bytecode.go 3044-3117: the get-hit values
+			push_i(c.ghv.animtype)
+		Op.OC_ex_gethitvar_groundtype:
+			push_i(c.ghv.groundtype)
+		Op.OC_ex_gethitvar_airtype:
+			push_i(c.ghv.airtype)
+		Op.OC_ex_gethitvar_type:
+			push_i(c.ghv.hit_type)
+		Op.OC_ex_gethitvar_damage:
+			push_i(c.ghv.damage)
+		Op.OC_ex_gethitvar_hitcount:
+			push_i(c.ghv.hitcount)
+		Op.OC_ex_gethitvar_fallcount:
+			push_i(c.ghv.fallcount)
+		Op.OC_ex_gethitvar_hitshaketime:
+			push_i(c.ghv.hitshaketime)
+		Op.OC_ex_gethitvar_hittime:
+			push_i(c.ghv.hittime)
+		Op.OC_ex_gethitvar_slidetime:
+			push_i(c.ghv.slidetime)
+		Op.OC_ex_gethitvar_ctrltime:
+			push_i(c.ghv.ctrltime)
+		Op.OC_ex_gethitvar_chainid:
+			push_i(c.ghv.chain_id())
+		Op.OC_ex_gethitvar_fall:
+			push_b(c.ghv.fallflag)
+		Op.OC_ex_gethitvar_guarded:
+			push_b(c.ghv.guarded)
+		Op.OC_ex_gethitvar_xvel:
+			push_f(Support.f32(c.ghv.xvel * Support.f32(c.local_scale / oc.local_scale)))
+		Op.OC_ex_gethitvar_yvel:
+			push_f(Support.f32(c.ghv.yvel * Support.f32(c.local_scale / oc.local_scale)))
+		Op.OC_ex_gethitvar_xveladd:
+			push_f(Support.f32(c.ghv.xveladd * Support.f32(c.local_scale / oc.local_scale)))
+		Op.OC_ex_gethitvar_yveladd:
+			push_f(Support.f32(c.ghv.yveladd * Support.f32(c.local_scale / oc.local_scale)))
 		_:
 			Unported.reached("the opcode %d in BytecodeExp.run_ex" % opc)
 			push(undefined())

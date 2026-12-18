@@ -84,46 +84,143 @@ both write; the three forms; a coverage line. Labels: the contact tick, states, 
 ## The hit cases and their plants
 
 The camera cases' hit kind: 15,000 cases of two players whose boxes mostly meet (3,000 of them aimed at two attacks
-with every gate of the getter open), each run through IKEMEN GO's own `hitDetectionPlayer` (copied verbatim up to the
-hit's result, `runtimes/godot/harness/oracle/ikemen_hit.go`) and the runtime's, in collisionDetection's order, up to the
-first hit reached; compared: the attacker reached, the generator's state, and each player's guard distance and
-`atktmp`. 0 of 15,000 differ (3,084 reach a hit). Each plant below makes one rule of the runtime's wrong; the count is
-the cases that then differ:
+with every gate of the getter open), each run through IKEMEN GO's own `hitDetectionPlayer` and `hitResultCheck`, copied
+verbatim (`runtimes/godot/harness/oracle/ikemen_hit.go`, `ikemen_hitresult.go`), and the runtime's, in
+collisionDetection's order, for every getter, the hit's result included. Compared, on each player: guard distance,
+`atktmp`, MoveContact's type and time, the hitpause, the targets, the HitDef's targets and this tick's buffer of them,
+the juggle points, both powers (MoveHitVar's and GetHitVar's), the unique hit count, received hits, the counter-hit
+flag, the unhittable time, the HitDef's contact flag, the p1facing to apply, the sprite priority, the get-hit flag, a
+change of state pending, the hit sound, the HitDef's hitonce and attr, and GetHitVar's shake time, hit time, slide
+time, control time, x and y velocity, ground and air type, animation type, damage, hit count, hit id, player id and
+number, team side, attribute, guarded, fall, kill, hit power, hit damage, facing, priority, type, the juggle record,
+x offset, and the corner push; and the generator's state. The return value is read as MoveContact's type and time.
+The cases draw the ground type, animation type (gethitAnimtype's arm for back and above with no y velocity), damage,
+hit time, slide time, pausetime, ground velocity, the attacker's facing and both p1facing, p2facing and p1getp2facing,
+forcestand and forcecrouch, numhits, the hit sound, the HitDef's id, both powers, both sprite priorities, guardflag,
+unhittabletime, the corner push, mindist (none, a value, or exactly at P2), kill, the getter's life, defence (50 to
+150), the attacker's attack (30 to 130), the version (older than 1.0, 1.0, IKEMEN GO), a guard flag that meets no
+guardflag, a change of state pending, and the get-hit values a hit before left. At most one parameter outside the
+ported domain is set in a case; when the run reaches it, both sides must name the same stop. 0 of 15,000 differ; 2,083
+land a hit. Every stop is reached, each with its count: guard 69, ground.type None 52, a fall 59, a y velocity 62, a
+KO 65, a hit spark 74, a score 61, snaptime 79, p1stateno 71, a bind 72, a getter in the air 125, lying down 78 (one
+run; the draws move them a little). Each case compares every field the hit's result writes on both characters: the
+GetHitVars, the attacker's MoveHitVar (power, spark offset, frame, player), the targets, the counts and the sound. The
+HitDef fields the draws leave at their defaults (the fall group, the accelerations, the frictions, sparkxy, maxdist,
+the y and z of minDist, down.recovertime, guard damage) equal what the reset leaves, so no case can tell their lines
+from nothing: docs/port-map.md lists them unchecked.
+
+A diagnostic run (`VG_HITDIAG=1`: the draws without that rule, the oracle naming every stop IKEMEN GO's code met): of
+15,000, 14,071 equal; 929 stop on both sides; none stops on one side and goes on to a hit on the other. 926 met several
+stops and the runtime's is among them (a guard's spark, a KO's fall flag, a lying getter's down velocity, a fall's
+y velocity of -0.001 are the second ones), and 3 are a guard against a HitDef of ground.type None, which IKEMEN GO makes
+hitResult -2 and records with no MoveContact, so the oracle's checks for both stops missed it; the runtime stops at
+the guard, which both sides test first (char.go 10862-10882 before 10884-10895).
+
+Each plant below makes one rule of the runtime's wrong; the count is the cases that then differ. Detection:
 
 | Plant | Cases that differ |
 |---|---|
-| hitflag H read as L | 137 |
-| hitflag F at hittmp 3, not 2 | 56 |
-| hitflag - at hittmp above 1 | 51 |
-| hitflag + without the guard states | 24 |
-| hitonce above 0, not at least 0 | 1,644 |
-| chainid from 1, not 0 | 36 |
-| nochainid without the attacker's id | 75 |
-| priority: the lower loses at equal priority too | 601 |
-| priority type: Miss not giving way | 173 |
-| NotHitBy: both attribute parts needed | 97 |
-| HitBy: either attribute part enough | 110 |
-| HitBy: the stacked slots alone | 12 |
-| affectteam: the team comparison inverted | 5,492 |
-| juggle points: less than, not at most | 44 |
-| unhittable from 2, not 1 | 89 |
-| guard distance: at most, not under | 48 |
-| an attacker's HitDef hits a target twice | 102 |
-| a MUGEN attacker's SCA from the HitDef, not its state type | 47 |
-| the IKEMEN GO juggle rule at hittmp 3 | 5 (thin) |
-| the trade's draw reversed | 30 |
-| sortedOrder by id alone | 3 (thin: it shows only in a guard distance set before the first hit stops the run) |
-| countercheck's atktmp at least 1 | 0: **equivalent**: it differs only for an attacker whose atktmp is 0, which detection skips before |
+| hitflag H read as L | 123 |
+| hitflag F at hittmp 3, not 2 | 54 |
+| hitflag - at hittmp above 1 | 44 |
+| hitflag + without the guard states | 22 |
+| hitonce above 0, not at least 0 | 1,611 |
+| chainid from 1, not 0 | 41 |
+| nochainid without the attacker's id | 67 |
+| priority: the lower loses at equal priority too | 618 |
+| priority type: Miss not giving way | 203 |
+| NotHitBy: both attribute parts needed | 117 |
+| HitBy: either attribute part enough | 124 |
+| HitBy: the stacked slots alone | 14 |
+| affectteam: the team comparison inverted | 5,439 |
+| juggle points: less than, not at most | 37 |
+| unhittable from 2, not 1 | 95 |
+| guard distance: at most, not under | 32 |
+| an attacker's HitDef hits a target twice | 76 |
+| a MUGEN attacker's SCA from the HitDef, not its state type | 63 |
+| the IKEMEN GO juggle rule at hittmp 3 | 6 (thin) |
+| the trade's draw reversed | 20 |
+| sortedOrder by id alone | 1 (thin) |
+| countercheck's atktmp at least 1 | 0: **equivalent** (detection skips an attacker whose atktmp is 0 before) |
 
-Inputs by arm (what the cases give each check, counted over the 30,000 players of the 15,000 cases; the oracle prints
-them on each run): attacks P1=false 2364, attacks P1=true 12636, attacks P2=false 6127, attacks P2=true 8873, chainid
-set=false 22396, chainid set=true 7604, hitby not=false 11407, hitby not=true 11232, hitdeftarget=true 3728, hitflag
-+=false 24967, hitflag +=true 5033, hitflag -=false 25075, hitflag -=true 4925, hitflag A=false 7533, hitflag A=true
-22467, hitflag D=false 7377, hitflag D=true 22623, hitflag F=false 7379, hitflag F=true 22621, hitflag H=false 7454,
-hitflag H=true 22546, hitflag L=false 7594, hitflag L=true 22406, hitonce=-1 6255, hitonce=0 12137, hitonce=1 11608,
-ikemen=false 24917, ikemen=true 5083, nochainid set=false 22445, nochainid set=true 7555, prioritytype=0 9941,
-prioritytype=1 10057, prioritytype=2 10002, statetype=A 5938, statetype=C 6051, statetype=L 5926, statetype=S 12085,
-target=true 4989, throw=false 24555, throw=true 5445, unhittable=0 22497, unhittable=1 3745, unhittable=2 3758.
+The hit's result:
+
+| Plant | Cases that differ |
+|---|---|
+| hit time + 1 for a MUGEN character dropped | 904 |
+| the x velocity's sign | 2,039 |
+| the shake time from pausetime[0] | 1,896 |
+| hpfix dropped | 1,309 |
+| the hit count not added in a combo | 51 |
+| p1getp2facing not negated | 451 |
+| p2facing's sign | 540 |
+| invertXvel's test inverted | 2,039 |
+| the damage not divided by the defence | 842 |
+| no minimum damage of 1 | 60 |
+| kill = 0 leaves 2, not 1 | 23 |
+| the attack constant dropped | 803 |
+| getpower from givepower | 1,843 |
+| the counter hit for any move type but I | 77 |
+| received hits by 1, not numhits | 783 |
+| no target added | 1,773 |
+| the juggle record from 0 | 1,346 |
+| unhittabletime[0] at 0 not applied | 17 |
+| hitonce not spent | 1,008 |
+| p2sprpriority not applied | 1,054 |
+| gethitAnimtype's hard rule from above back | 314 |
+| the corner push by the getter's facing | 1,647 |
+| the changing state's acttmp test | 71 |
+| the held damage not forcing kill | 31 |
+| unhittabletime[1] at 0 not applied | 0: **equivalent** (a getter that can be hit has an unhittable time of 0) |
+| mindist's edge with at most | 0: **equivalent** (at the edge the snap is the position: the offset is 0 either way) |
+| targetDrop for hitonce 0 too | 0: **equivalent with two players** (the only other target is the getter, kept) |
+| canguard without its gethit arm | 0: **unchecked**: a getter already hit in the same pass needs a third player |
+| "already hit by a throw" dropped | 0: **unchecked**, the same |
+| ghvset always | 0: **unchecked**, the same |
+
+Inputs by arm (what the cases give each check, counted over the 30,000 players of the 15,000 cases, and "out" over the
+cases; the oracle prints them on each run): animtype=0 5022, animtype=1 4941, animtype=2 4950, animtype=3 5045,
+animtype=4 5047, animtype=5 4995, attack=100 12094, attack=130 6042, attack=30 5968, attack=80 5896, attacks P1=false
+2418, attacks P1=true 12582, attacks P2=false 5936, attacks P2=true 9064, chainid set=false 22497, chainid set=true
+7503, damage=0 6024, damage=1 6076, damage=10 6040, damage=120 5962, damage=50 5898, defence=100 15029, defence=150
+7443, defence=50 7528, forcecrouch=0 20110, forcecrouch=1 9890, forcestand=0 20000, forcestand=1 10000, groundtype=1
+19948, groundtype=2 10052, hitby not=false 11213, hitby not=true 11224, hitdeftarget=true 3704, hitflag +=false 24947,
+hitflag +=true 5053, hitflag -=false 24907, hitflag -=true 5093, hitflag A=false 7475, hitflag A=true 22525, hitflag
+D=false 7490, hitflag D=true 22510, hitflag F=false 7408, hitflag F=true 22592, hitflag H=false 7587, hitflag H=true
+22413, hitflag L=false 7379, hitflag L=true 22621, hitonce=-1 6062, hitonce=0 12297, hitonce=1 11641, hittime=-1 7678,
+hittime=0 7407, hittime=10 7591, hittime=14 7324, id=0 20038, id=9 9962, ikemen=false 24961, ikemen=true 5039,
+kill=false 7491, life=1000 19928, life=60 10072, mindist=at P2 1532, mindist=set 6103, nochainid set=false 22467,
+nochainid set=true 7533, numhits=1 19929, numhits=2 10071, out= 5440, out=air 4372, out=bind 177, out=fall 174,
+out=guard 175, out=ko 198, out=lying 3400, out=none 185, out=p1stateno 174, out=score 202, out=snaptime 160, out=spark
+168, out=yvel 175, p1facing=-1 6074, p1facing=0 17932, p1facing=1 5994, p1getp2facing=-1 5898, p1getp2facing=0 18112,
+p1getp2facing=1 5990, p2facing=-1 7640, p2facing=0 15126, p2facing=1 7234, prioritytype=0 9847, prioritytype=1 9965,
+prioritytype=2 10188, statetype=A 6098, statetype=C 5983, statetype=L 5947, statetype=S 11972, target=true 4995,
+throw=false 24606, throw=true 5394, unhittable1=-1 15039, unhittable1=0 7519, unhittable1=5 7442, unhittable=0 22543,
+unhittable=1 3747, unhittable=2 3710.
+
+## Results of runs a and b
+
+Run on 2026-12-17, after the fixture, every input and the page were committed (a11f5ab). Pins: stock
+`771e599afd011a42`, headless `f9001f7cb935f4f9`. Stock IKEMEN GO and the headless build with vibugen's common states
+write the same T and E lines on both runs (run a to tick 259, run b to 299).
+
+**Every prediction held but one wording**, on the stock E lines: run a's contact on tick 140, run b's on 200; P2 in 5000
+(5010), move type H, hitpause 0, shake time 10 on the contact tick, counting down to 0 on contact + 10; P1's hitpause 8
+on the contact tick, 0 on contact + 8, and one target; P2's life 950 and the powers +35 (P1) and +30 (P2) on contact +
+1; 5001 (5011) on contact + 11; P2 in state 0 (11) with control on contact + 22 (ticks 162 and 222); P2's animation
+5000 (5020) throughout. The wording: on 5001's first tick the E line's x velocity is -2.55 (5011's -2.46), the 3
+HitVelSet gives already slowed once by the stand (crouch) friction in the same tick's physics; -3 times 0.85 and 0.82.
+Seen and not predicted: P1's target count goes to 0 on tick 162 (222), when P2 leaves move type H.
+
+**The runtime** (`TestHitProbe`, the slices `traces/p55a-tev.trace` and `p55b-tev.trace`): both runs, all three forms, 0
+differ on every compared line to the last tick. Two branches the first attempt reached by name and that are now
+ported: buffering commands through a hitpause (char.go 13286-13312, input.go 2435-2600) and the get-hit friction
+(char.go 9703-9715). Plants (`TestHitProbe` must fail): caught, each in all three forms, the tick's change into 5000,
+the hitpause's count down, the contact tick's animation step (acttmp), the HitDef targets taken from the buffer, the
+damage taken, the hit time's and the shake time's count down, both powers, the get-hit friction, prevfallflag. Survive,
+and stay unchecked until the run named: MoveContact's time (run h), updateStateType (a second hit: run c), buffering
+through a hitpause (run h), DefenceMulSet's hold back (vghit's value is 1), hittmp in move type H and its reset, and
+atktmp from the move type (read by no compared line in a and b).
 
 ## Each parameter of step 1 and what checks it
 

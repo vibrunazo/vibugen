@@ -592,8 +592,8 @@ func TestOpsTracePlants(t *testing.T) {
 		// in the interpreter (vibugen_runtime/vm), which runs ops's compiled bytes
 		{"a redirect kept past its opcode", "vibugen_runtime/vm/exp.gd", "\t\tc = oc\n\t\ti += 1\n", "\t\ti += 1\n", false},
 		{"sub's operands swapped", "vibugen_runtime/vm/exp.gd", "Value.sub(top(), v2)", "Value.sub(v2, top())", false},
-		{"VelSet's x written to y", "vibugen_runtime/vm/controllers.gd", "\t\t\t\tcrun.vel.x = Support.f32(",
-			"\t\t\t\tcrun.vel.y = Support.f32(", false},
+		{"VelSet's x written to y", "vibugen_runtime/vm/controllers.gd", "\t\t\t\tcrun.vel.x = Support.f32(Exp.eval_f(",
+			"\t\t\t\tcrun.vel.y = Support.f32(Exp.eval_f(", false},
 		// (ops stores no fractional sysfvar: reading only type 3's value as an int passes the comparison)
 		{"an fvar's value read as an int", "vibugen_runtime/vm/controllers.gd", "if var_type == 1 or var_type == 3:",
 			"if var_type == 3:", false},

@@ -3177,42 +3177,48 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 243
 	# value = (gethitvar(animtype) * 0 + 1) / 2
-	# Left out of this build: the trigger GetHitVar animtype is not ported yet
+	e.fvars[243] = float((e.ghv.animtype * 0 + 1) / 2)
 
 	# [State 1000, row 243 not]  ops.cns:1822
 	# type = VarSet
 	# trigger1 = 1
 	# v = 243
 	# value = !((gethitvar(animtype) * 0 + 1) / 2)
-	# Left out of this build: the trigger GetHitVar animtype is not ported yet
+	e.vars[243] = int((e.ghv.animtype * 0 + 1) / 2 == 0)
 
 	# [State 1000, row 244]  ops.cns:1828
 	# type = VarSet
 	# trigger1 = 1
 	# fv = 244
 	# value = (gethitvar(xveladd) * 0 + 1) / 2
-	# Left out of this build: the trigger GetHitVar xveladd is not ported yet
+	round_f32[0] = e.ghv.xveladd * 0.0
+	round_f32[0] = round_f32[0] + 1.0
+	round_f32[0] = round_f32[0] / 2.0
+	e.fvars[244] = round_f32[0]
 
 	# [State 1000, row 244 not]  ops.cns:1834
 	# type = VarSet
 	# trigger1 = 1
 	# v = 244
 	# value = !((gethitvar(xveladd) * 0 + 1) / 2)
-	# Left out of this build: the trigger GetHitVar xveladd is not ported yet
+	round_f32[0] = e.ghv.xveladd * 0.0
+	round_f32[0] = round_f32[0] + 1.0
+	round_f32[0] = round_f32[0] / 2.0
+	e.vars[244] = int(round_f32[0] == 0.0)
 
 	# [State 1000, row 245]  ops.cns:1840
 	# type = VarSet
 	# trigger1 = 1
 	# fv = 245
 	# value = (gethitvar(guarded) * 0 + 1) / 2
-	# Left out of this build: the trigger GetHitVar guarded is not ported yet
+	e.fvars[245] = float((int(e.ghv.guarded) * 0 + 1) / 2)
 
 	# [State 1000, row 245 not]  ops.cns:1846
 	# type = VarSet
 	# trigger1 = 1
 	# v = 245
 	# value = !((gethitvar(guarded) * 0 + 1) / 2)
-	# Left out of this build: the trigger GetHitVar guarded is not ported yet
+	e.vars[245] = int((int(e.ghv.guarded) * 0 + 1) / 2 == 0)
 
 	# [State 1000, row 246]  ops.cns:1852
 	# type = VarSet

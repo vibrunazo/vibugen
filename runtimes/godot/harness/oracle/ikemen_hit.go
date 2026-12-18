@@ -1,9 +1,8 @@
 // Copied verbatim from IKEMEN GO v1.0.0, src/char.go and src/common.go, at the lines named before each part, under
 // IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, beside this file): what the hit cases run of hit detection. The
 // runtime ports these (vibugen_runtime/core/world.gd's hit_detection_player, entity.gd's hittable_by_char, attr_check,
-// _check_hitby_slot, _check_hitby_all_slots, has_target, has_target_of_hitdef, ghv_get_juggle); the oracle links them.
-// hitDetectionPlayer is copied up to the hit's result (char.go 13432-13535), where the case records that it was reached
-// instead of calling hitResultCheck (vgHitReach); the lines after it need the hit's result, not ported in this part.
+// _check_hitby_slot, _check_hitby_all_slots, has_target, has_target_of_hitdef, GetHitVar.get_juggle); the oracle links them.
+// hitDetectionPlayer is copied whole (char.go 13432-13656); it calls the hit's result (ikemen_hitresult.go).
 
 package main
 
@@ -300,7 +299,7 @@ func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj boo
 	return true
 }
 
-// char.go 13432-13535, then the hit's result recorded (see above)
+// char.go 13432-13656
 func (cl *CharList) hitDetectionPlayer(getter *Char) {
 
 	// Stop outer loop if enemy is disabled
@@ -405,8 +404,122 @@ func (cl *CharList) hitDetectionPlayer(getter *Char) {
 
 				// If collision OK then get the hit type and act accordingly
 				if zok && c.clsnCheck(getter, 1, c.hitdef.p2clsncheck, true) {
-					vgHitReached = c.id
-					return
+					if hitResult := c.hitResultCheck(getter, nil); hitResult != 0 {
+						// Check if MoveContact should be updated
+						// Hit type None should also set MoveHit here
+						mvc := hitResult >= -1 || c.hitdef.reversal_attr > 0
+
+						// Attacker hitpauses were off by 1 frame in WinMugen. Mugen 1.0 fixed it
+						// The way this should actually happen is that WinMugen chars have 1 subtracted from their hitpause in bytecode.go
+						// But because of the order that events happen in in Ikemen, it must be fixed the other way around
+						hpfix := c.gi().ikemenver[0] != 0 || c.gi().ikemenver[1] != 0 || c.gi().mugenver[0] == 1
+
+						if Abs(hitResult) == 1 {
+							if mvc {
+								c.mctype = MC_Hit
+								c.mctime = -1
+							}
+							// Successful ReversalDef
+							if c.hitdef.reversal_attr > 0 {
+								c.mhv.power += c.hitdef.hitgetpower
+
+								// Precompute localcoord conversion factor
+								scaleratio := c.localscl / getter.localscl
+
+								// ReversalDef seems to set an arbitrary collection of get hit variables in Mugen
+								getter.hitdef.hitflag = 0
+								getter.mctype = MC_Reversed
+								getter.mctime = -1
+								getter.hitdefContact = true
+								getter.mhv.frame = true
+								getter.mhv.playerid = c.id
+								getter.mhv.playerno = c.playerNo
+								getter.hitdef.hitonce = -1 // Neutralize Hitdef
+
+								if c.hitdef.unhittabletime[1] >= 0 {
+									getter.unhittableTime = c.hitdef.unhittabletime[1] // 1
+								}
+
+								// Clear GetHitVars while stacking those that need it
+								getter.ghv.selectiveReset(getter)
+
+								getter.ghv.attr = c.hitdef.attr
+								getter.ghv.hitid = c.hitdef.id
+								getter.ghv.playerno = c.playerNo
+								getter.ghv.playerid = c.id
+								getter.ghv.teamside = c.hitdef.teamside
+								getter.fallTime = 0
+
+								// Fall flag
+								if c.hitdef.forcenofall {
+									getter.ghv.fallflag = false
+								} else if !getter.ghv.fallflag {
+									if getter.ss.stateType == ST_A {
+										getter.ghv.fallflag = c.hitdef.air_fall != 0
+									} else {
+										getter.ghv.fallflag = c.hitdef.ground_fall
+									}
+								}
+
+								// Fall group
+								getter.ghv.fall_animtype = c.hitdef.fall_animtype
+								getter.ghv.fall_xvelocity = c.hitdef.fall_xvelocity * scaleratio
+								getter.ghv.fall_yvelocity = c.hitdef.fall_yvelocity * scaleratio
+								getter.ghv.fall_zvelocity = c.hitdef.fall_zvelocity * scaleratio
+								getter.ghv.fall_recover = c.hitdef.fall_recover
+								getter.ghv.fall_recovertime = c.hitdef.fall_recovertime
+								getter.ghv.fall_damage = c.hitdef.fall_damage
+								getter.ghv.fall_kill = c.hitdef.fall_kill
+								getter.ghv.fall_envshake_time = c.hitdef.fall_envshake_time
+								getter.ghv.fall_envshake_freq = c.hitdef.fall_envshake_freq
+								getter.ghv.fall_envshake_ampl = int32(float32(c.hitdef.fall_envshake_ampl) * scaleratio)
+								getter.ghv.fall_envshake_phase = c.hitdef.fall_envshake_phase
+								getter.ghv.fall_envshake_mul = c.hitdef.fall_envshake_mul
+								getter.ghv.fall_envshake_dir = c.hitdef.fall_envshake_dir
+
+								getter.ghv.down_recover = c.hitdef.down_recover
+								if c.hitdef.down_recovertime < 0 {
+									getter.ghv.down_recovertime = getter.gi().data.liedown.time
+								} else {
+									getter.ghv.down_recovertime = c.hitdef.down_recovertime
+								}
+
+								getter.hitdefTargetsBuffer = append(getter.hitdefTargetsBuffer, c.id)
+								if getter.hittmp == 0 {
+									getter.hittmp = -1
+								}
+								if !getter.csf(CSF_gethit) {
+									getter.hitPauseTime = Max(1, c.hitdef.pausetime[1]+Btoi(hpfix))
+								}
+							}
+							if !c.csf(CSF_gethit) && (getter.ss.stateType == ST_A && c.hitdef.air_type != HT_None ||
+								getter.ss.stateType != ST_A && c.hitdef.ground_type != HT_None) {
+								c.hitPauseTime = Max(1, c.hitdef.pausetime[0]+Btoi(hpfix))
+								// In Mugen, the hitpause only actually takes effect in the next frame
+								// In Mugen, despite hit type None being supposed to apply hitpause, that doesn't happen
+								// Curiously, if a HitOverride is used the hitpause will be restored
+							}
+							c.uniqHitCount++
+						} else {
+							if mvc {
+								c.mctype = MC_Guarded
+								c.mctime = -1
+							}
+							if !c.csf(CSF_gethit) {
+								c.hitPauseTime = Max(1, c.hitdef.guard_pausetime[0]+Btoi(hpfix))
+							}
+						}
+						if c.hitdef.hitonce > 0 {
+							c.hitdef.hitonce = -1
+						}
+						c.hitdefContact = true
+						c.mhv.frame = true
+						c.mhv.playerid = getter.id
+						c.mhv.playerno = getter.playerNo
+						if c.hitdef.unhittabletime[0] >= 0 {
+							c.unhittableTime = c.hitdef.unhittabletime[0]
+						}
+					}
 				}
 			}
 		}

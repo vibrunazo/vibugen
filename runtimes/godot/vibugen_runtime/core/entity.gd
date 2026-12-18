@@ -16,6 +16,7 @@ const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
+const GetHitVar = preload("res://vibugen_runtime/core/get_hit_var.gd")
 # IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes num_partner reads (system.go 209-213)
 const MC_HIT := 0
 const MC_GUARDED := 1
@@ -96,15 +97,32 @@ var hitdef: HitDef = HitDef.new() # c.hitdef: the HitDef the entity last ran
 # cleared, its flag 0, playerid and playerno 0 (HitBy.clear zeroes it)
 var hitby := _cleared_hitby()
 var unhittable_time := 0 # c.unhittableTime: while above 0 no attack can hit it
+# What a hit's result sets (core/hit_result.gd): AttackMulSet is refused, so attackMul stays 1; MoveHitVar's fields
+# (mhv); hitdefContact; the fall's time and its flag the tick before; receivedHits; the defence multipliers, of which
+# DefenceMulSet sets customDefense and defenseMulDelay; bindToId (binds are not ported: 0)
+var attack_mul := [1.0, 1.0, 1.0, 1.0]
+var mhv_overridden := false
+var mhv_power := 0
+var mhv_cornerpush_veloff := 0.0
+var mhv_sparkxy := [0.0, 0.0]
+var mhv_frame := false
+var mhv_playerid := 0
+var mhv_playerno := 0
+var hitdef_contact := false
+var hit_state_change := false # hitStateChangeIdx != -1: the state changed inside a hitpause (refused: stateChange1 stops)
+var fall_time := 0
+var prev_fall_flag := false # prevfallflag: GetHitVar's fallflag as actionFinish left it
+var received_hits := 0
+var custom_defense := 1.0
+var dm_value := 1.0 # DefenceMulSet's value while its Run reads it, in the generated forms
+var defense_mul_delay := false
+var super_defense_mul := 1.0
+var fall_defense_mul := 1.0
+var bind_to_id := 0
 var atk_tmp := 0 # atktmp: 1 when its HitDef can hit (Char.update), 0 when it cannot, -1 when a trade decided it
 var hit_tmp := 0 # hittmp: 0 idle, 1 being hit, 2 falling, -1 hit by a ReversalDef
 var get_hit := false # CSF_gethit: hit this tick (hit detection sets it; cleared for each getter)
-# The get-hit values hit detection reads (GetHitVar's hitid, playerid, targetedBy and hitshaketime, char.go 1028-1110),
-# as GetHitVar.reset leaves them (char.go 1128-1146): no hit yet. The rest of GetHitVar comes with the hit's result.
-var ghv_hitid := -1
-var ghv_playerid := -1
-var ghv_targeted_by := [] # [id, juggle points left] for each attacker that holds it as a target
-var ghv_hitshaketime := 0
+var ghv: GetHitVar = GetHitVar.new() # c.ghv: the get-hit values; reset for a player by resetRound (clearState)
 var hb_slot := -1 # hitBy.runSub's locals while its parameters are read, in the generated forms (hb_begin)
 var hb_attr := -1
 var hb_time := 1
@@ -270,6 +288,68 @@ func auto_turn() -> void:
 		elif state_type == "C" and anim_no != 6:
 			change_anim(6)
 		set_facing(-facing)
+
+
+# Char.computeDamage (char.go 8667-8696), on the victim: the attack over the defence, at least 1, at most the life left
+# (bounds), short of a KO without kill (a MUGEN character's too at life 0), rounded half away from zero
+func compute_damage(damage: float, kill: bool, absolute: bool, atkmul: float, _attacker, bounds: bool) -> int:
+	if damage == 0 or not absolute and atkmul == 0:
+		return 0
+	if not absolute:
+		damage *= float(atkmul) / final_defense
+	if damage > 0 and damage < 1:
+		damage = 1
+	if bounds and damage > float(life):
+		damage = float(life)
+	if not kill and damage >= float(life):
+		if life > 0 or char_data.mugen_character():
+			damage = float(life - 1)
+	var r: float = round(damage) # math.Round, half away from zero; then F64toI32, clamped (common.go 334-342)
+	if r >= 2147483647.0:
+		return 2147483647
+	if r <= -2147483648.0:
+		return -2147483648
+	return int(r)
+
+
+# Char.gethitAnimtype (char.go 7879-7891)
+func gethit_animtype() -> int:
+	if ghv.fallflag:
+		return ghv.fall_animtype
+	if state_type == "A":
+		return ghv.airanimtype
+	if ghv.groundanimtype >= HitDef.RA_BACK and ghv.yvel == 0:
+		return 2 # RA_Hard
+	return ghv.groundanimtype
+
+
+# Char.addTarget (char.go 9869-9873)
+func add_target(target_id: int) -> void:
+	if not has_target(target_id):
+		targets.append(target_id)
+
+
+# Char.targetDrop(-1, keep, true) (char.go 8585-8599): every target but keep dropped, its hold on this one with it
+# (gethitBindClear: binds are not ported)
+func target_drop_keep(keep: int) -> void:
+	var kept := PackedInt32Array()
+	for tid in targets:
+		var t = world.player_by_id(tid)
+		if t == null:
+			continue
+		if t.id == keep:
+			kept.append(tid)
+		else:
+			t.ghv.drop_player_id(id)
+	targets = kept
+
+
+# defenceMulSet.Run's end (bytecode.go 11065-11095): for a MUGEN character (the state owner's version: stWgi while
+# the state runs) onHit and mulType 0, the multiplier 1 over the value, held back until a hit; otherwise the value
+func defence_mul_set() -> void:
+	var mugen: bool = state_owner.mugen_character()
+	custom_defense = Support.f32(1.0 / dm_value) if mugen else Support.f32(dm_value)
+	defense_mul_delay = mugen
 
 
 # Char.alive (char.go 5225-5227)
@@ -799,17 +879,17 @@ func interpolate() -> void:
 	pushed = false
 
 
-# Char.getStandFriction and getCrouchFriction (char.go 9703-9715): the character's, but a get-hit friction in move
-# type H, which needs hits (1c)
+# Char.getStandFriction and getCrouchFriction (char.go 9703-9715): the character's, but in move type H the HitDef's
+# get-hit friction when it gave one (not NaN). As IKEMEN GO writes it, the crouch friction's test reads the stand one
 func stand_friction() -> float:
-	if move_type == "H":
-		Unported.reached("posUpdate: a get-hit's stand friction")
+	if move_type == "H" and not is_nan(ghv.standfriction):
+		return ghv.standfriction
 	return char_data.constants["movement.stand.friction"]
 
 
 func crouch_friction() -> float:
-	if move_type == "H":
-		Unported.reached("posUpdate: a get-hit's crouch friction")
+	if move_type == "H" and not is_nan(ghv.standfriction):
+		return ghv.crouchfriction
 	return char_data.constants["movement.crouch.friction"]
 
 
@@ -875,22 +955,6 @@ func anim_elem_time(elem: int) -> int:
 # Char.selfAnimExist (char.go 5269-5274), for a defined number: whether the character has the action
 func self_anim_exist(no: int) -> bool:
 	return char_data.anims != null and char_data.anims.index_of(no) >= 0
-
-
-# Char.tick (char.go 12477-12671), its first part: the animation's step. Not ported: acttmp (a pause's move time,
-# from actionPrepare, which stops on a pause), AssertSpecial's animatehitpause and animfreeze (their flags are not
-# ported) and the rest of the tick: binds, the
-# change into a get-hit state, HitOverride, and fast recovery, none of which happen before hits; the hit pause's
-# count down stops the run.
-func tick() -> void:
-	if disabled:
-		return
-	if not pause_bool and not hit_pause():
-		update_cur_frame()
-		if anim != null:
-			anim.action()
-	if hit_pause_time > 0:
-		Unported.reached("Char.tick: the hit pause's count down")
 
 
 # Char.updateFBFlip (char.go 6508-6531): back is right while the entity faces left. With the constant
@@ -1087,14 +1151,6 @@ func hb_set(is_not: bool) -> void:
 	hitby[slot] = [hb_attr, hb_time, is_not, -1, -2, false]
 
 
-# GetHitVar.getJuggle (char.go 1214-1221): the juggle points left against the attacker id, or the default
-func ghv_get_juggle(attacker_id: int, default_juggle: int) -> int:
-	for v in ghv_targeted_by:
-		if v[0] == attacker_id:
-			return v[1]
-	return default_juggle
-
-
 # Char.hasTarget (char.go 9875-9882)
 func has_target(target_id: int) -> bool:
 	return targets.has(target_id)
@@ -1148,11 +1204,11 @@ func attr_check(getter, ghd, gstyp: String) -> bool:
 		return false
 	if ghd.attr <= 0 and ghd.reversal_attr <= 0:
 		return false
-	if ghd.chainid >= 0 and ghv_hitid != ghd.chainid:
+	if ghd.chainid >= 0 and ghv.hitid != ghd.chainid:
 		return false
-	if (not ghv_targeted_by.is_empty() and ghv_targeted_by[-1][0] == getter.id) or ghv_hitshaketime > 0:
+	if (not ghv.targeted_by.is_empty() and ghv.targeted_by[-1][0] == getter.id) or ghv.hitshaketime > 0:
 		for nci in ghd.nochainid:
-			if nci >= 0 and ghv_hitid == nci and ghv_playerid == ghd.playerid:
+			if nci >= 0 and ghv.hitid == nci and ghv.playerid == ghd.playerid:
 				return false
 	if ghd.reversal_attr > 0:
 		Unported.reached("attrCheck: a ReversalDef")

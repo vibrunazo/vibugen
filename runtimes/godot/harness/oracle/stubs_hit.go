@@ -1,0 +1,170 @@
+// What a hit's result needs beside the copied code (ikemen_hitresult.go): IKEMEN GO's constants, copied as they are
+// at the lines named, under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, beside this file), and stubs. A stub that
+// only a case outside the cases' domain reaches records its name in vgHitStop: the case reports it, and the runtime
+// must have stopped by a name of the same thing.
+
+package main
+
+// bytecode.go 30-50
+type AttackType int32
+
+const (
+	AT_NA AttackType = 1 << (iota + 6)
+	AT_NT
+	AT_NP
+	AT_SA
+	AT_ST
+	AT_SP
+	AT_HA
+	AT_HT
+	AT_HP
+	AT_AA  = AT_NA | AT_SA | AT_HA
+	AT_AT  = AT_NT | AT_ST | AT_HT
+	AT_AP  = AT_NP | AT_SP | AT_HP
+	AT_ALL = AT_AA | AT_AT | AT_AP
+	AT_AN  = AT_NA | AT_NT | AT_NP
+	AT_AS  = AT_SA | AT_ST | AT_SP
+	AT_AH  = AT_HA | AT_HT | AT_HP
+)
+
+// char.go 540-546
+type TradeType int32
+
+const (
+	TT_Hit TradeType = iota
+	TT_Miss
+	TT_Dodge
+)
+
+// char.go 3053-3059: MoveContact
+type MoveContact int32
+
+const (
+	MC_Hit MoveContact = iota
+	MC_Guarded
+	MC_Reversed
+)
+
+// vgHitStop: the names of what the case reached outside the domain, in order
+var vgHitStop []string
+
+func vgStopAt(name string) { vgHitStop = append(vgHitStop, name) }
+
+type Projectile struct {
+	hitdef          HitDef
+	playerno        int
+	id              int32
+	parentAttackMul [4]float32
+	pos             [3]float32
+	localscl        float32
+	facing          float32
+}
+
+// HitOverride: the fields hitResultCheck reads (char.go 1255-1271); refused, so a getter has none
+type HitOverride struct {
+	attr, guardflag, guardflag_not, stateno, time int32
+	playerNo                                      int
+	keepState, forceair, forceguard               bool
+}
+
+type envShakeStub struct {
+	time                                       int32
+	freq, ampl, phase, mul, dir, diradd, decay float32
+}
+
+func (es *envShakeStub) setDefaultPhase() {}
+func (es *envShakeStub) restart()         { vgStopAt("EnvShake on hit") }
+
+type fightScreenStub struct{}
+
+func (fs *fightScreenStub) addComboHits(int, int32) {} // the fight screen's combo count is not ported
+
+type PlaySndParams struct {
+	ffx                    string
+	group, number, channel int32
+	localScale             float32
+	xPos                   *float32
+	log                    bool
+}
+
+func newPlaySndParams() PlaySndParams { return PlaySndParams{} }
+
+// playSound: the hit sound, recorded as the runtime records it (its world's sound event)
+func (c *Char) playSound(p PlaySndParams) {
+	c.vgSounds = append(c.vgSounds, [4]int32{p.group, p.number, p.channel, int32(len(p.ffx))})
+}
+
+type SoundChannel struct{ stopOnGetHit bool }
+
+func (sc *SoundChannel) Reset() {}
+
+func (c *Char) getOwnChannels(int) []*SoundChannel { return nil } // PlaySnd's stopongethit is refused
+
+func (c *Char) resetBind()              { vgStopAt("a bind") }
+func (c *Char) gethitBindClear()        {}
+func (c *Char) isTargetBound() bool     { return false }
+func (c *Char) setBindToId(*Char, bool) { vgStopAt("snaptime, a bind") }
+func (c *Char) setBindTime(int32)       {}
+func (c *Char) stateChange1(no int32, pn int) bool {
+	vgStopAt("p1stateno or p2stateno")
+	return false
+}
+func (c *Char) selfState(int32, int32, int32, int32, string) { vgStopAt("a bind") }
+func (c *Char) setCtrl(b bool)                               { c.vgCtrl = b }
+func (c *Char) scoreAdd(float32)                             { vgStopAt("a score") }
+func (c *Char) pause() bool                                  { return false }
+func (c *Char) stateOwner() *Char                            { return c }
+func (c *Char) spawnExplod() (*Explod, int) {
+	vgStopAt("a hit spark")
+	return nil, -1
+}
+func (c *Char) commitExplod(int) {}
+
+type Explod struct {
+	animNo                       int32
+	anim_ffx                     string
+	layerno                      int32
+	sprpriority                  int32
+	ownpal                       bool
+	postype                      PosType
+	relativePos                  [3]float32
+	supermovetime, pausemovetime int32
+	scale                        [2]float32
+	anglerot                     [3]float32
+}
+
+func (e *Explod) setPos(*Char) {}
+
+type PosType int32
+
+const PT_P1 PosType = 0
+
+// common.go 112-119, 1746-1754
+func Sign[T int | int32 | int64 | float32 | float64](val T) (sig T) {
+	if val < 0 {
+		return -1
+	} else if val > 0 {
+		return 1
+	}
+	return 0
+}
+
+func SliceDelete[T any](slice []T, i int) []T {
+	if i < 0 || i >= len(slice) {
+		return slice
+	}
+	copy(slice[i:], slice[i+1:])
+	var zero T
+	slice[len(slice)-1] = zero // This only matters for pointers
+	return slice[:len(slice)-1]
+}
+
+// char.go 5225-5227
+func (c *Char) alive() bool {
+	return !c.scf(SCF_ko)
+}
+
+// the state finalizeParams reads its player from (sys.workingState): the hit cases set it to the attacker's
+type workingStateStub struct{ playerNo int }
+
+func (p *Projectile) owner() *Char { panic("outside the cases' domain: a projectile") }

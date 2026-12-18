@@ -52,8 +52,8 @@ stand.friction = .85
 crouch.friction = .82
 
 
-; State 1000 counts its ticks in var(0) and, on the third, changes to state 1001, whose physics is S: posUpdate's
-; branch for it is not ported, so the world halts on that tick (Unported.reached, a kind-2 stop).
+; State 1000 counts its ticks in var(0) and, on the third, changes to state 140, whose own transitions in actionRun are
+; not ported, so the world halts on that tick (Unported.reached, a kind-2 stop).
 [Statedef 1000]
 type = S
 movetype = I
@@ -68,22 +68,23 @@ trigger1 = 1
 v = 0
 value = var(0) + 1
 
-[State 1000, into physics S]
+[State 1000, into the halting state]
 type = ChangeState
 trigger1 = var(0) = 3
-value = 1001
+value = 140
 
 ; Moves at 2 a tick, from the tick it is entered: the halted tick moves the player once, and nothing after it does.
-; Move type H in physics S reads a get-hit's stand friction, which the runtime has not ported (hits are 1c's): the
-; branch the world halts on. (Until Milestone 1b step 3 it was physics S itself, ported there.)
-[Statedef 1001]
+; State 140 has transitions of its own in IKEMEN GO's actionRun, which the runtime has not ported: the branch the world
+; halts on. (Until Milestone 1b step 3 it was physics S itself, then a get-hit's stand friction in move type H, until
+; step 1c.1 ported it.)
+[Statedef 140]
 type = S
 movetype = H
 physics = S
 anim = 0
 ctrl = 0
 
-[State 1001, speed]
+[State 140, speed]
 type = VelSet
 trigger1 = 1
 x = 2

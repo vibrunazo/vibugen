@@ -306,3 +306,13 @@ static func _nan_set(v: float, src: float) -> float:
 # conversion to int32
 static func _times(k: float, damage: int) -> int:
 	return Support.i32_of(Support.f32(Support.f32(k) * Support.f32(float(damage))))
+
+
+# HitDef.updateStateType (char.go 1018-1022): the attribute's state type made the attacker's, and the attribute
+# negative, so the HitDef hits no more; the same for the ReversalDef's
+func update_state_type(state_type: String) -> void:
+	var types := {"S": ST_S, "C": ST_C, "A": ST_A, "L": 8}
+	var st: int = types[state_type]
+	attr = Support.i32((attr & ~ST_MASK) | st | IERR) # -1 << 31 is IErr's bits
+	reversal_attr = Support.i32(reversal_attr | IERR)
+	ltypehit = false

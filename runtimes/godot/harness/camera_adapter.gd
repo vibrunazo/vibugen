@@ -110,7 +110,7 @@ static func _char_state(e: Entity) -> String:
 func run_case(k: Dictionary) -> String:
 	var w := _world(k["stage"]) # a new world clears Unported's reason
 	var out := _run(w, k)
-	if Unported.reason != "" and k["kind"] != "hit": # the hit kind reads the reason itself (the hit's result reached)
+	if Unported.reason != "" and k["kind"] != "hit": # the hit kind names its stop itself (_hit_stop)
 		out = "stop"
 	w.free()
 	return out
@@ -200,23 +200,20 @@ func _run(w: World, k: Dictionary) -> String:
 			for e in es:
 				out.append(_char_state(e))
 			return " | ".join(out)
-		"hit": # player hit detection, in sortedOrder, up to the first hit reached (hitResultCheck stops by name)
+		"hit": # player hit detection, in sortedOrder, for every getter, the hit's result included; a stop by name
+			# becomes the token of the case's parameter outside the domain (_hit_stop)
 			var es: Array[Entity] = []
 			for i in k["chars"].size():
 				es.append(_hit_entity(w, k["chars"][i], 56 + i))
 			w.run_order = es
 			w.randseed = 12345 # the new world's Unported reason is clear
-			var reached := -1
 			for g in w.sorted_order():
 				w.hit_detection_player(g)
 				if Unported.reason != "":
-					if not Unported.reason.begins_with("hitResultCheck"):
-						return "stop " + Unported.reason
-					reached = int(Unported.acting_text.split(",")[0].trim_prefix("entity "))
-					break
-			var out := PackedStringArray([str(reached), str(w.randseed)])
+					return "stop " + _hit_stop(Unported.reason)
+			var out := PackedStringArray([str(w.randseed)])
 			for e in es:
-				out.append("%d %d" % [int(e.in_guard_dist), e.atk_tmp])
+				out.append("%d %d %s" % [int(e.in_guard_dist), e.atk_tmp, _hit_state(w, e)])
 			return " | ".join(out)
 		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
 			var a := _push_entity(w, k["chars"][0], 56)
@@ -225,17 +222,78 @@ func _run(w: World, k: Dictionary) -> String:
 	return "unknown kind"
 
 
+# The token of a stop by name in a hit case, as the oracle names the case's parameter outside the domain
+static func _hit_stop(reason: String) -> String:
+	for pair in [["guard, hitResult 2", "guard"], ["a HitDef of ground.type None", "none"], ["a hit with a fall", "fall"],
+			["a hit with a y velocity", "yvel"], ["a KO, life would reach 0", "ko"], ["a hit spark", "spark"],
+			["a HitDef's score", "score"], ["snaptime", "snaptime"], ["p1stateno", "p1stateno"],
+			["a getter bound to the attacker", "bind"], ["a getter in the air", "air"], ["a getter lying down", "lying"]]:
+		if reason.contains(pair[0]):
+			return pair[1]
+	return "? " + reason
+
+
+static func _ints(a) -> String:
+	var parts := PackedStringArray()
+	for v in a:
+		parts.append(str(v))
+	return "[" + " ".join(parts) + "]"
+
+
+# What a hit's result leaves on an entity, as the oracle's hitState writes it
+static func _hit_state(w: World, e: Entity) -> String:
+	var g = e.ghv
+	var tb := ""
+	for v in g.targeted_by:
+		tb += "%d:%d," % [v[0], v[1]]
+	var snd := ""
+	for ev in w.sound_events:
+		if ev[0] == e.id:
+			snd += "%d:%d:%d:%d," % [ev[2], ev[3], ev[4], String(ev[1]).length()]
+	var f := [e.move_contact_type, e.move_contact_time, e.hit_pause_time, _ints(e.targets), _ints(e.hitdef_targets_buffer),
+		_ints(e.hitdef_targets), e.juggle, e.mhv_power, g.power, e.unique_hit_count, e.received_hits, int(e.counter_hit),
+		e.unhittable_time, int(e.hitdef_contact), _h(e.p1_facing), e.spr_priority, int(e.get_hit), int(e.changing_state),
+		snd, e.hitdef.hitonce, e.hitdef.attr,
+		g.hitshaketime, g.hittime, g.slidetime, g.ctrltime, _h(g.xvel), _h(g.yvel), g.groundtype, g.airtype, g.animtype,
+		g.damage, g.hitcount, g.hitid, g.playerid, g.playerno, g.teamside, g.attr, int(g.guarded), int(g.fallflag),
+		int(g.kill), g.hitpower, g.hitdamage, g.facing, g.priority, g.hit_type, tb, _h(g.xoff), _h(e.mhv_cornerpush_veloff),
+		_h(g.ground_velocity[0])]
+	return ("mc %d %d hp %d tg %s hdtb %s hdt %s jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s " +
+		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s") % f + \
+		_hit_state_fall(e)
+
+
+# The rest of what a hit's result writes, as the oracle's hitStateFall writes it
+static func _hit_state_fall(e: Entity) -> String:
+	var g = e.ghv
+	var f := [g.projid, g.guardflag, int(g.keepstate), int(g.forcestand), int(g.forcecrouch), int(g.p2getp1state),
+		int(g.frame), int(g.down_recover), _h(g.xaccel), _h(g.yaccel), _h(g.zaccel), _h(g.zvel), _h(g.yoff),
+		_h(g.zoff), _h(g.standfriction), _h(g.crouchfriction), _h(g.fall_xvelocity), _h(g.fall_yvelocity),
+		_h(g.fall_zvelocity), int(g.fall_recover), g.fall_recovertime, g.fall_damage, int(g.fall_kill),
+		g.fall_envshake_time, g.fall_envshake_ampl, _h(g.fall_envshake_freq), _h(g.fall_envshake_phase),
+		_h(g.fall_envshake_mul), _h(g.fall_envshake_dir), g.down_recovertime, g.airanimtype, g.fall_animtype,
+		g.redlife, g.dizzypoints, g.guardpower, g.guarddamage, g.hitredlife, g.guardredlife, g.fallcount,
+		int(e.mhv_frame), e.mhv_playerid, e.mhv_playerno, _h(e.mhv_sparkxy[0]), _h(e.mhv_sparkxy[1]), e.fall_time]
+	return (" ghf %d %d %d %d %d %d %d %d %s %s %s %s %s %s %s %s %s %s %s %d %d %d %d %d %d %s %s %s %s %d %d %d %d %d %d %d " +
+		"%d %d %d mhv %d %d %d %s %s ft %d") % f
+
+
 # A player for the hit kind: the push's, then what hit detection reads (the case's hitProps)
 static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	var e := _push_entity(w, j, id)
 	var h: Dictionary = j["Hit"]
+	e.constants = e.char_data.constants # one dictionary, as a player's (trace_lib.gd)
 	e.char_data.constants["data.airjuggle"] = int(h["Airjuggle"])
 	if h["Ikemen"]:
 		e.char_data.ikemen_version = [1, 0, 0]
 	e.state_owner = e.char_data
 	e.player_no = id - 56
 	e.team_side = int(h["Teamside"])
+	for key in ["data.sparkno", "data.guard.sparkno", "data.hitsound.channel", "data.guardsound.channel",
+			"size.attack.depth.top", "size.attack.depth.bottom"]:
+		e.char_data.constants[key] = 0 # as the oracle's character holds them (zero), for HitDef.reset
 	var hd = e.hitdef
+	hd.reset(e)
 	hd.attr = int(h["Attr"])
 	hd.hitflag = int(h["Hitflag"])
 	hd.affectteam = int(h["Affectteam"])
@@ -266,12 +324,60 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	for v in (h["HitdefTargets"] if h["HitdefTargets"] != null else []):
 		e.hitdef_targets.append(int(v))
 	e.targets = PackedInt32Array(h["Targets"] if h["Targets"] != null else [])
-	e.ghv_hitid = int(h["GhvHitid"])
-	e.ghv_playerid = int(h["GhvPlayerid"])
-	e.ghv_hitshaketime = int(h["GhvShake"])
-	e.ghv_targeted_by = []
+	var x: Dictionary = h["Res"]
+	hd.ground_type = int(x["GroundType"])
+	hd.animtype = int(x["Animtype"])
+	hd.hitdamage = int(x["Damage"])
+	hd.ground_hittime = int(x["Hittime"])
+	hd.ground_slidetime = int(x["Slidetime"])
+	hd.pausetime = [int(x["Pausetime"][0]), int(x["Pausetime"][1])]
+	hd.hitsound = [int(x["Hitsound"][0]), int(x["Hitsound"][1])]
+	hd.ground_velocity = [_f(x["GroundVelocity"][0]), _f(x["GroundVelocity"][1]), 0.0]
+	hd.p1facing = int(x["P1facing"])
+	hd.p2facing = int(x["P2facing"])
+	hd.p1getp2facing = int(x["P1getp2facing"])
+	hd.forcestand = int(x["Forcestand"])
+	hd.forcecrouch = int(x["Forcecrouch"])
+	hd.numhits = int(x["Numhits"])
+	hd.sparkno = int(x["Sparkno"])
+	hd.id = int(x["Id"])
+	hd.hitgetpower = int(x["Getpower"])
+	hd.hitgivepower = int(x["Givepower"])
+	hd.p1sprpriority = int(x["P1sprpriority"])
+	hd.p2sprpriority = int(x["P2sprpriority"])
+	hd.guardflag = int(x["Guardflag"])
+	hd.snaptime = int(x["Snaptime"])
+	hd.p1stateno = int(x["P1stateno"])
+	hd.unhittabletime[1] = int(x["Unhittable1"])
+	hd.ground_cornerpush_veloff = _f(x["Cornerpush"])
+	hd.mindist[0] = _f(x["Mindist"])
+	hd.kill = x["Kill"]
+	hd.ground_fall = x["GroundFall"]
+	hd.playerno = e.player_no
+	hd.state_pn = e.player_no
+	if x["Score"]:
+		hd.score[0] = 1.0
+	e.life = int(x["Life"])
+	e.char_data.constants["data.attack"] = int(x["Attack"])
+	e.char_data.constants["data.liedown.time"] = 60
+	e.final_defense = S.f32(float(int(x["Defence"])) / 100.0)
+	e.char_data.mugen_version = [1, 0] if x["Mugen10"] else [0, 0]
+	e.guard_flag = x["Guarding"]
+	if x["GetHit"]:
+		e.get_hit = true
+	e.changing_state = x["Changing"]
+	if int(j["BindTo"]) >= 0:
+		e.bind_to_id = 56 + int(j["BindTo"])
+	e.ghv.reset(e)
+	e.ghv.guarded = x["GhvGuarded"]
+	e.ghv.damage = int(x["GhvDamage"])
+	e.ghv.hitcount = int(x["GhvHitcount"])
+	e.ghv.hitid = int(h["GhvHitid"])
+	e.ghv.playerid = int(h["GhvPlayerid"])
+	e.ghv.hitshaketime = int(h["GhvShake"])
+	e.ghv.targeted_by = []
 	for v in (h["GhvTargetedBy"] if h["GhvTargetedBy"] != null else []):
-		e.ghv_targeted_by.append([int(v[0]), int(v[1])])
+		e.ghv.targeted_by.append([int(v[0]), int(v[1])])
 	return e
 
 

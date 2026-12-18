@@ -50,7 +50,6 @@ ss.sts:1643	the trigger IsHomeTeam, not ported yet; the trigger MatchNo, not por
 ss.sts:169	the controller DisplayToClipboard, not ported yet
 ss.sts:1724	the expression form CallerArgs; the trigger GetHitVar damage, not ported yet; the trigger ProjContactTime, not ported yet; the trigger UniqHitCount, not ported yet
 ss.sts:175	the controller DisplayToClipboard, not ported yet
-ss.sts:1751	the trigger GetHitVar damage, not ported yet
 ss.sts:1776	the controller PalFX, not ported yet
 ss.sts:1785	the controller Pause, not ported yet
 ss.sts:181	the controller DisplayToClipboard, not ported yet
@@ -72,15 +71,7 @@ ss.sts:67	the controller DisplayToClipboard, not ported yet
 ss.sts:680	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
 ss.sts:705	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
 ss.sts:73	the controller DisplayToClipboard, not ported yet
-ss.sts:747	the trigger GetHitVar hittime, not ported yet; the trigger RoundNo, not ported yet
 ss.sts:79	the controller DisplayToClipboard, not ported yet
-ss.sts:817	the trigger GetHitVar hitcount, not ported yet
-ss.sts:831	the trigger GetHitVar hitcount, not ported yet
-ss.sts:848	the trigger HitCount, not ported yet
 ss.sts:85	the controller DisplayToClipboard, not ported yet
-ss.sts:868	the trigger HitCount, not ported yet
-ss.sts:878	the trigger GetHitVar hitcount, not ported yet
-ss.sts:894	the trigger GetHitVar hitcount, not ported yet
-ss.sts:909	the trigger GetHitVar hitcount, not ported yet
 ss.sts:91	the controller DisplayToClipboard, not ported yet
 ss.sts:97	the controller DisplayToClipboard, not ported yet

@@ -95,6 +95,32 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 				for p in ctrl["params"]: # powerAdd.Run (bytecode.go 10139-10152): Char.powerAdd
 					if p[0] == Op.powerAdd_value:
 						crun.power_add(Exp.eval_i(p[1][0], c))
+		"hitVelSet":
+			var crun := _redirected(c, ctrl["params"], Op.hitVelSet_redirectid, "HitVelSet")
+			if crun != null:
+				for p in ctrl["params"]: # hitVelSet.Run (bytecode.go 10188-10212)
+					match p[0]:
+						Op.hitVelSet_x:
+							if Exp.eval_b(p[1][0], c):
+								crun.vel.x = Support.f32(crun.ghv.xvel * crun.facing)
+						Op.hitVelSet_y:
+							if Exp.eval_b(p[1][0], c):
+								crun.vel.y = crun.ghv.yvel
+						Op.hitVelSet_z:
+							if Exp.eval_b(p[1][0], c):
+								crun.vel.z = crun.ghv.zvel
+		"defenceMulSet":
+			var crun := _redirected(c, ctrl["params"], Op.defenceMulSet_redirectid, "DefenceMulSet")
+			if crun != null:
+				# defenceMulSet.Run (bytecode.go 11059-11097): value from 1; onhit and multype from the version of the
+				# controller's own state owner (stWgi), which are IKEMEN GO's own parameters and refused
+				var val := 1.0
+				for p in ctrl["params"]:
+					if p[0] == Op.defenceMulSet_value:
+						val = Exp.eval_f(p[1][0], c)
+				var mugen: bool = c.state_owner.mugen_character()
+				crun.custom_defense = Support.f32(1.0 / val) if mugen else Support.f32(val)
+				crun.defense_mul_delay = mugen
 		"lifeAdd":
 			var crun := _redirected(c, ctrl["params"], Op.lifeAdd_redirectid, "LifeAdd")
 			if crun != null:
