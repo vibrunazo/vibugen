@@ -9,6 +9,10 @@ extends RefCounted
 const Support = preload("res://vibugen_runtime/core/support.gd")
 
 const RA_UNKNOWN := -1
+# What selectiveReset keeps, stacking over hits
+const _STACKED := ["guardko", "damage", "dizzypoints", "down_recovertime", "fallcount", "fallflag", "frame",
+	"guardcount", "guarddamage", "guardpoints", "guardpower", "targeted_by", "hitcount", "hitdamage", "hitpower", "kill",
+	"power"]
 
 var targeted_by := [] # [id, juggle points left] for each attacker that holds the character as a target
 var attr := 0
@@ -124,11 +128,6 @@ func reset(c) -> void:
 
 
 # GetHitVar.selectiveReset (char.go 1148-1192): reset, keeping what stacks over hits
-const _STACKED := ["guardko", "damage", "dizzypoints", "down_recovertime", "fallcount", "fallflag", "frame",
-	"guardcount", "guarddamage", "guardpoints", "guardpower", "targeted_by", "hitcount", "hitdamage", "hitpower", "kill",
-	"power"]
-
-
 func selective_reset(c) -> void:
 	var kept := {}
 	for k in _STACKED:
