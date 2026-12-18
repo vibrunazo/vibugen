@@ -108,9 +108,167 @@ type hitResProps struct {
 	Kill, GroundFall, Score, Reversal                 bool
 	Life, Defence, Attack                             int32
 	Mugen10, Guarding, Changing, GetHit               bool
-	GhvGuarded                                        bool
+	GhvGuarded, GhvFallflag                           bool
 	GhvDamage, GhvHitcount                            int32
 	Out                                               string
+	More                                              hitMore
+}
+
+// hitMore: the HitDef fields a case draws off their defaults one by one, each by the runtime's name (hit_def.gd), so
+// that a line copying one into the GetHitVars differs from no line: the fall group, the accelerations, the z
+// velocity, the frictions, the down recovery, the animation and air types, the guard and red-life values, sparkxy,
+// minDist's y and z and maxDist
+type hitMore struct {
+	Ints   map[string]int32  `json:",omitempty"`
+	Floats map[string]string `json:",omitempty"`
+	Bools  map[string]bool   `json:",omitempty"`
+}
+
+var hitMoreInts = []struct {
+	name string
+	opts []int32
+}{{"guarddamage", []int32{5, 40}}, {"dizzypoints", []int32{0, 30}}, {"hitredlife", []int32{0, 25}},
+	{"guardredlife", []int32{0, 15}}, {"guardgivepower", []int32{0, 12}}, {"fall_recovertime", []int32{0, 20}},
+	{"fall_damage", []int32{10, 70}}, {"fall_envshake_time", []int32{6, 15}}, {"fall_envshake_ampl", []int32{-4, 8}},
+	{"down_recovertime", []int32{0, 5, 90}}, {"air_animtype", []int32{0, 1, 2, 3, 4, 5}},
+	{"fall_animtype", []int32{0, 1, 2, 3, 4, 5}}, {"air_type", []int32{0, 1, 2, 3}}}
+
+var hitMoreFloats = []struct {
+	name string
+	opts []float32
+}{{"yaccel", []float32{0.35, -0.5}}, {"zaccel", []float32{0.2, -1}}, {"ground_velocity2", []float32{1.5, -2}},
+	{"fall_xvelocity", []float32{0, -2.5}}, {"fall_yvelocity", []float32{-6, 3}}, {"fall_zvelocity", []float32{1.25}},
+	{"fall_envshake_freq", []float32{30, 90.5}}, {"fall_envshake_phase", []float32{0, 45}},
+	{"fall_envshake_mul", []float32{0.5, 2}}, {"fall_envshake_dir", []float32{90, -45}},
+	{"stand_friction", []float32{0.85, 0}}, {"crouch_friction", []float32{0.82, 0}}, {"sparkxy0", []float32{12, -7.5}},
+	{"sparkxy1", []float32{-30, 4}}, {"maxdist0", []float32{40, 5}}, {"mindist1", []float32{-20, 10}},
+	{"maxdist1", []float32{-5, 30}}, {"mindist2", []float32{-3, 6}}, {"maxdist2", []float32{3, -6}}}
+
+var hitMoreBools = []struct {
+	name string
+	v    bool
+}{{"forcenofall", true}, {"p2getp1state", true}, {"down_recover", false}, {"fall_recover", false},
+	{"fall_kill", false}}
+
+// randHitMore draws each of hitMore's fields off its default one time in three, on its own
+func randHitMore(r *rand.Rand, arms map[string]int) hitMore {
+	m := hitMore{map[string]int32{}, map[string]string{}, map[string]bool{}}
+	for _, f := range hitMoreInts {
+		if r.Intn(3) == 0 {
+			m.Ints[f.name] = f.opts[r.Intn(len(f.opts))]
+			arms["more "+f.name]++
+		}
+	}
+	for _, f := range hitMoreFloats {
+		if r.Intn(3) == 0 {
+			m.Floats[f.name] = encF(f.opts[r.Intn(len(f.opts))])
+			arms["more "+f.name]++
+		}
+	}
+	for _, f := range hitMoreBools {
+		if r.Intn(3) == 0 {
+			m.Bools[f.name] = f.v
+			arms["more "+f.name]++
+		}
+	}
+	return m
+}
+
+// setHitMore writes a case's hitMore into the HitDef, each name to its field
+func setHitMore(hd *HitDef, m hitMore) {
+	for n, v := range m.Ints {
+		switch n {
+		case "guarddamage":
+			hd.guarddamage = v
+		case "dizzypoints":
+			hd.dizzypoints = v
+		case "hitredlife":
+			hd.hitredlife = v
+		case "guardredlife":
+			hd.guardredlife = v
+		case "guardgivepower":
+			hd.guardgivepower = v
+		case "fall_recovertime":
+			hd.fall_recovertime = v
+		case "fall_damage":
+			hd.fall_damage = v
+		case "fall_envshake_time":
+			hd.fall_envshake_time = v
+		case "fall_envshake_ampl":
+			hd.fall_envshake_ampl = v
+		case "down_recovertime":
+			hd.down_recovertime = v
+		case "air_animtype":
+			hd.air_animtype = Reaction(v)
+		case "fall_animtype":
+			hd.fall_animtype = Reaction(v)
+		case "air_type":
+			hd.air_type = HitType(v)
+		default:
+			panic("hitMore int " + n)
+		}
+	}
+	for n, e := range m.Floats {
+		v := f32(e)
+		switch n {
+		case "yaccel":
+			hd.yaccel = v
+		case "zaccel":
+			hd.zaccel = v
+		case "ground_velocity2":
+			hd.ground_velocity[2] = v
+		case "fall_xvelocity":
+			hd.fall_xvelocity = v
+		case "fall_yvelocity":
+			hd.fall_yvelocity = v
+		case "fall_zvelocity":
+			hd.fall_zvelocity = v
+		case "fall_envshake_freq":
+			hd.fall_envshake_freq = v
+		case "fall_envshake_phase":
+			hd.fall_envshake_phase = v
+		case "fall_envshake_mul":
+			hd.fall_envshake_mul = v
+		case "fall_envshake_dir":
+			hd.fall_envshake_dir = v
+		case "stand_friction":
+			hd.StandFriction = v
+		case "crouch_friction":
+			hd.CrouchFriction = v
+		case "sparkxy0":
+			hd.sparkxy[0] = v
+		case "sparkxy1":
+			hd.sparkxy[1] = v
+		case "maxdist0":
+			hd.maxdist[0] = v
+		case "mindist1":
+			hd.mindist[1] = v
+		case "maxdist1":
+			hd.maxdist[1] = v
+		case "mindist2":
+			hd.mindist[2] = v
+		case "maxdist2":
+			hd.maxdist[2] = v
+		default:
+			panic("hitMore float " + n)
+		}
+	}
+	for n, v := range m.Bools {
+		switch n {
+		case "forcenofall":
+			hd.forcenofall = v
+		case "p2getp1state":
+			hd.p2getp1state = v
+		case "down_recover":
+			hd.down_recover = v
+		case "fall_recover":
+			hd.fall_recover = v
+		case "fall_kill":
+			hd.fall_kill = v
+		default:
+			panic("hitMore bool " + n)
+		}
+	}
 }
 
 type hitBySlot struct {
@@ -154,6 +312,7 @@ func makeHitChar(cc camChar, id int32) *Char {
 	hd.unhittabletime[1] = x.Unhittable1
 	hd.ground_cornerpush_veloff, hd.mindist[0] = f32(x.Cornerpush), f32(x.Mindist)
 	hd.kill, hd.ground_fall = x.Kill, x.GroundFall
+	setHitMore(hd, x.More)
 	hd.playerno, hd.statePN = c.playerNo, c.playerNo
 	if x.Score {
 		hd.score[0] = 1
@@ -182,6 +341,7 @@ func makeHitChar(cc camChar, id int32) *Char {
 	c.ghv.reset(c)
 	c.ghv.hitid, c.ghv.playerid, c.ghv.hitshaketime, c.ghv.targetedBy = h.GhvHitid, h.GhvPlayerid, h.GhvShake, h.GhvTargetedBy
 	c.ghv.guarded, c.ghv.damage, c.ghv.hitcount = x.GhvGuarded, x.GhvDamage, x.GhvHitcount
+	c.ghv.fallflag = x.GhvFallflag
 	return c
 }
 
@@ -1263,6 +1423,13 @@ func genCam(dir string) {
 				x.Life = 1000
 			}
 		}
+		// a fall flag a hit before left, on a getter whose attacker's forcenofall clears it
+		for j := range chars {
+			if len(chars) == 2 && chars[1-j].Hit.Res.More.Bools["forcenofall"] && r.Intn(2) == 0 {
+				chars[j].Hit.Res.GhvFallflag = true
+				arms["fallflag before, forcenofall"]++
+			}
+		}
 		k := camCase{Kind: "hit", Stage: randStage(r), Chars: chars}
 		k.Stage.View, k.Stage.AutoZoom, k.Stage.ZoomActive = 0, false, false // a stage the fighting view runs on, no zoom
 		one := encF(1)
@@ -1418,7 +1585,7 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 		Cornerpush: encF([]float32{0, -7.5, 3}[r.Intn(3)]), Mindist: encF(float32(math.NaN())),
 		Kill: r.Intn(4) != 0, Life: pick("life", 1000, 1000, 60), Defence: pick("defence", 100, 100, 150, 50),
 		Attack: pick("attack", 100, 100, 80, 130, 30), Mugen10: r.Intn(3) != 0, Changing: r.Intn(10) == 0,
-		GetHit: r.Intn(10) == 0, GhvHitcount: int32(r.Intn(3))}
+		GetHit: r.Intn(10) == 0, GhvHitcount: int32(r.Intn(3)), More: randHitMore(r, arms)}
 	if r.Intn(5) == 0 {
 		x.Mindist = encF([]float32{20, -10}[r.Intn(2)])
 		arms["mindist=set"]++
@@ -1495,7 +1662,7 @@ func hitOutReached(out string, chars []*Char) bool {
 				return true
 			}
 		case "fall":
-			if g.ghv.fallflag {
+			if contact && g.ghv.fallflag {
 				return true
 			}
 		case "yvel":

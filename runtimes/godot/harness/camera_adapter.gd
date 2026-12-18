@@ -222,6 +222,28 @@ func _run(w: World, k: Dictionary) -> String:
 	return "unknown kind"
 
 
+# A case's hitMore (the oracle's setHitMore): each field by its name in hit_def.gd; an index after the name of an array
+static func _set_hit_more(hd, m: Dictionary) -> void:
+	var ints = m.get("Ints")
+	var floats = m.get("Floats")
+	var bools = m.get("Bools")
+	for n in (ints if ints != null else {}):
+		assert(n in hd, "hitMore int " + n)
+		hd.set(n, int(ints[n]))
+	for n in (floats if floats != null else {}):
+		var v := _f(floats[n])
+		var i := String(n).right(1)
+		if i.is_valid_int():
+			var arr: Array = hd.get(String(n).left(-1))
+			arr[int(i)] = v
+		else:
+			assert(n in hd, "hitMore float " + n)
+			hd.set(n, v)
+	for n in (bools if bools != null else {}):
+		assert(n in hd, "hitMore bool " + n)
+		hd.set(n, bools[n])
+
+
 # The token of a stop by name in a hit case, as the oracle names the case's parameter outside the domain
 static func _hit_stop(reason: String) -> String:
 	for pair in [["guard, hitResult 2", "guard"], ["a HitDef of ground.type None", "none"], ["a hit with a fall", "fall"],
@@ -353,6 +375,7 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	hd.mindist[0] = _f(x["Mindist"])
 	hd.kill = x["Kill"]
 	hd.ground_fall = x["GroundFall"]
+	_set_hit_more(hd, x["More"])
 	hd.playerno = e.player_no
 	hd.state_pn = e.player_no
 	if x["Score"]:
@@ -372,6 +395,7 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	e.ghv.guarded = x["GhvGuarded"]
 	e.ghv.damage = int(x["GhvDamage"])
 	e.ghv.hitcount = int(x["GhvHitcount"])
+	e.ghv.fallflag = x["GhvFallflag"]
 	e.ghv.hitid = int(h["GhvHitid"])
 	e.ghv.playerid = int(h["GhvPlayerid"])
 	e.ghv.hitshaketime = int(h["GhvShake"])

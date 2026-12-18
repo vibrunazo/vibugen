@@ -105,9 +105,15 @@ land a hit. Every stop is reached, each with its count: guard 69, ground.type No
 KO 65, a hit spark 74, a score 61, snaptime 79, p1stateno 71, a bind 72, a getter in the air 125, lying down 78 (one
 run; the draws move them a little). Each case compares every field the hit's result writes on both characters: the
 GetHitVars, the attacker's MoveHitVar (power, spark offset, frame, player), the targets, the counts and the sound. The
-HitDef fields the draws leave at their defaults (the fall group, the accelerations, the frictions, sparkxy, maxdist,
-the y and z of minDist, down.recovertime, guard damage) equal what the reset leaves, so no case can tell their lines
-from nothing: docs/port-map.md lists them unchecked.
+HitDef fields the first draws left at their defaults, equal to what the reset leaves, are drawn off them too, each
+one time in three on its own: the fall group, yaccel, zaccel, zvel, the frictions, down.recover and down.recovertime,
+air.animtype, fall.animtype, air.type, guard damage, red life, dizzy points, guard power, sparkxy, maxdist, minDist's y
+and z, p2getp1state, and forcenofall with a fall flag a hit before left on its getter (the oracle names a fall only
+after a contact). Then 0 of 50,000 differ, 2,066 of 15,000 land a hit. One plant per field, each caught: every copy
+into the GetHitVars deleted, 439 to 2,070; down.recovertime's `< 0` as `<= 0` 255; maxdist's x, y and z and minDist's
+y and z off 434, 375, 367, 303, 295; air.type's swap off 142; forcenofall off 454 (the others counted on the draw before
+the fall flag joined it). Survive: ghvset without `not changing_state`, the thrown return removed (a third player),
+computeDamage's `life > 0 or` a MUGEN character (a held damage below 0 at life 0).
 
 A diagnostic run (`VG_HITDIAG=1`: the draws without that rule, the oracle naming every stop IKEMEN GO's code met): of
 15,000, 14,071 equal; 929 stop on both sides; none stops on one side and goes on to a hit on the other. 926 met several

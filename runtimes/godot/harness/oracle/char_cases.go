@@ -328,9 +328,14 @@ func genChar(dir string) {
 			k.Physics = []string{"S", "C", "A"}[r.Intn(3)]
 		}
 		nan := encF(float32(math.NaN()))
+		// a HitDef's stand and crouch friction, each NaN (not given) or not on its own: getCrouchFriction tests the
+		// stand friction's NaN, so a case with one NaN and the other not tells the two apart
 		k.GhvFriction = [2]string{nan, nan}
-		if r.Intn(3) == 0 { // a HitDef's stand and crouch friction
-			k.GhvFriction = [2]string{encF(randConst(r, 0.7)), encF(randConst(r, 0.6))}
+		if r.Intn(2) == 0 {
+			k.GhvFriction[0] = encF(randConst(r, 0.7))
+		}
+		if r.Intn(2) == 0 {
+			k.GhvFriction[1] = encF(randConst(r, 0.6))
 		}
 		for j := 0; j < 3; j++ {
 			k.Pos[j], k.Vel[j] = encF(randPosFloat(r)), encF(randPosFloat(r))
