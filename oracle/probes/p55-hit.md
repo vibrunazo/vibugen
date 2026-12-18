@@ -238,7 +238,7 @@ the headless build with vibugen's common states write the same T and E lines on 
 
 - **Run e**: no hit and no change at all; P2's life stays 1000. IKEMEN GO reads LifeAdd's value as an integer
   (`exp[0].evalI`, bytecode.go 10096), so -0.5 is 0. The prediction read `Char.lifeAdd` (its minimum of 1) and not
-  the controller that feeds it. LifeAdd's minimum damage stays unchecked by a trace; the hit cases cover
+  the controller that feeds it. Run e no longer checks what it was built for; it stays as a run where nothing hits. LifeAdd's minimum damage stays unchecked by a trace (a value that reaches it needs a defence above 100 and a value of -1: a run for it is owed, or the row stays unchecked); the hit cases cover
   computeDamage's minimum of 1 (60 cases).
 - **Run d**: NotHitBy (time 30 from game time 190) keeps P1's attack of 200 from landing through tick 219, as predicted
   for the contact tick; then, the HitDef still active, it lands on tick 220, when the NotHitBy runs out. The same with
@@ -259,7 +259,7 @@ the headless build with vibugen's common states write the same T and E lines on 
   clears them all for a MUGEN character anyway.
 
 **Held**: run c's two hits on tick 200, each player in 5000 on the contact tick with no hitpause (an attacker being hit
-gets none, char.go 13624-13626), life 950 and power 65 each on 201 (35 taken, 30 given), then only P1's priority-4 hit on 300.
+gets none, char.go 13624-13626; but run c cannot show that arm: each player is also a getter, and Char.tick zeroes a getter's hitpause anyway, so that arm is left to the hit cases, 277), life 950 and power 65 each on 201 (35 taken, 30 given), then only P1's priority-4 hit on 300.
 Which getter a tick processes first: sortedOrder puts both by id, P1 (id 56) first; the result is the same for both,
 as predicted. Run f's contact on the second element's first tick (224), P1 facing left at x 110, P2 pushed to the
 left.
@@ -269,8 +269,117 @@ forms, 0 differ to the last tick. Runs h and h09 stop by name on tick 201: "stat
 hit pause" (not ported; proposed to the orchestrator before porting, with a run that can tell its parts apart). Their
 traces are not stored yet. The plants of runs a and b against runs a to g: the same caught (run e catches none, run b
 fewer); still surviving: MoveContact's time and buffering through a hitpause (run h), updateStateType (no run hits
-twice with one HitDef in one state: run c's second hit is a new state's HitDef; unchecked), DefenceMulSet's hold back,
+twice with one HitDef in one state: run c's second hit is a new state's HitDef; unchecked until the multi-hit work, Milestone 2's hit resolution family, where a HitDef hits again in one state), DefenceMulSet's hold back,
 hittmp in move type H and its reset (step 1c.2), atktmp from the move type.
+
+## Runs g2 and i: the corner push and the snap, expected before any run
+
+Run g could not show the corner push: the E line's x is relative to the camera, and P1's PosSet beside P2 drew the
+camera right, so P2 was no longer at the screen's edge. And until now the runtime wrote the corner push's velocity
+(MoveHitVar's `cornerpush_veloff`) and the snap's offsets (GetHitVar's `xoff`, `yoff`, `zoff`) without porting what
+reads them (checkCornerPush in posUpdate, char.go 9717-9790 and 9845-9850; Char.update's offsets, 12338-12350): a hit
+on a cornered getter or within minDist would have gone on wrong instead of stopping. Both are ported now, with
+exitTarget (10123-10139) and numTarget (5968-5983), and the runtime's trace comparison gains the E line's shake time
+and target count, which it did not compare before (so P1's targets going to 0 when P2 leaves move type H, seen in runs
+a to g, was checked in IKEMEN GO only).
+
+- **g2. A hit on a cornered getter** (`p55g2.input`, button s; state 214: a plain hit, `pausetime = 6, 9`,
+  `ground.cornerpush.veloff = -7.5`). Both walk right from tick 150 to 400 until P2 is held at the screen's right edge,
+  the camera at the stage's bound (100: the screen's edge at 245, so P2's E x is 145); P1 attacks on game time 420.
+  Expected (read: checkCornerPush and posUpdate; P1 is a MUGEN 1.0 character, so pushMul is 0.7 and the getter's shake
+  time does not hold it back): the contact on 420; P1's hitpause 6 on it (6 + 1, counted down once), 0 on 426; P1 does
+  not move in its hitpause (posUpdate runs only out of it); from 427, the first tick actionRun finds no hitpause, P1's
+  x moves back by 7.5, 5.25, 3.675, 2.5725, 1.80075 and 1.260525 (float32) on six ticks, 22.0587 in all, and then not
+  at all (0.88 is under 1 / originLs = 1, so the velocity is 0); P2's E x stays 145 throughout (its slide in 5001
+  pushes it into the edge, so it stays cornered); the camera does not move.
+- **i. The snap** (`p55i.input`, both holding back in the intro; state 215: a plain hit with `mindist = 150`). P1
+  attacks on game time 200 with the players at -70 and 70, 140 apart. Expected (read: hitResultCheck's minDist,
+  char.go 11216-11285, and Char.update's offsets): the contact on 200, P2's xoff 10 written by the hit; P2's E x 70 on
+  200 and 80 on 201, moved by Char.update on the tick after the contact (it runs before collision), the offset then 0;
+  nothing else of P2 moves until 5001 (210). P2 also runs DefenceMulSet with value 2 on game time 190: for a MUGEN character its
+  multiplier is 1 / 2 and held back (onhit) while P2 is not in move type H (bytecode.go 11065-11095, char.go
+  12423-12428), so the hit's damage is read with finalDefense 1: P2's life 950 on 201 (without the hold back, 900).
+
+## Run h2: a change of state inside a hitpause, expected before any run
+
+Run h cannot tell IKEMEN GO's handling of a MUGEN character's persistent counters on a change of state inside a
+hitpause from clearing them (see its results). Read: char.go 6630-6672 (stateChange1: the old state's counters copied
+by index into the new state's, the correction of the new state's top-level controllers, hitStateChangeIdx set to the
+index of the controller that changed state), 6677-6700 (the correction: a carried counter above 1 under a
+persistent-0 controller locks it; a locked counter under a persistent controller is reset to its persistent),
+bytecode.go 4575-4610 and 4728 (StateBlock.Run: in a hitpause, the block whose index is hitStateChangeIdx is skipped
+for a MUGEN character; a block without ignorehitpause returns before its counter is counted down), char.go 12641-12654
+(the hitpause's end clears every counter of a MUGEN character and drops the index). An IKEMEN GO character's counters
+are cleared on every change and the index is never set. Only the new state's ignorehitpause controllers can see any of
+this, for the rest of that hitpause.
+
+`p55h2.input` (both hold down in the intro), vghit (MUGEN 1.0) on both sides, and the same input with vghitik
+(ikemenversion 1.0) on both sides (run h2ik). State 240 (a hit, `pausetime = 16, 16`; index 1 a persistent-3 VarAdd of
+var(20), index 2 a persistent-5 VarAdd of var(21), both ignorehitpause; index 3 the ChangeState to 241 on
+`movecontact = 1`, ignorehitpause; index 4 a persistent-0 VarAdd of var(32), ignorehitpause) from game time 200; 241's
+ignorehitpause VarAdds: index 0 var(22) every tick, index 1 var(23), index 2 var(24) persistent 0, index 3 var(25),
+index 4 var(33) persistent 2, index 5 var(26) persistent 0. From game time 300, state
+242 (the same hit); vghit.cmd's state -1, its controller of index 0 (ignorehitpause), changes to 243 on
+`stateno = 242 && movecontact = 1`; 243's ignorehitpause VarAdds: index 0 var(27), index 1 var(28), index 2 var(30).
+vghit.cns has a state -1 of its own (two controllers that never run), compiled before vghit.cmd (compiler.go
+8344-8358), so in the merged state -1 vghit.cmd's controller comes third while keeping the index 0: IKEMEN GO numbers
+each [Statedef] section's controllers from 0 (compiler.go 6850, 6996) and appends a negative state's sections
+(6843-6845).
+
+Expected, vghit (read, the tick traced by hand through the code above): the contact on 200, P1's hitpause 16 on it, 0
+on 216. On 200, 240's own controllers run (var(20), var(21) and var(32) 1; index 4's counter then MaxInt32); index 3 counts
+down to -1, its trigger false. On
+201, in the hitpause: 240's index 0 (no ignorehitpause) leaves its counter at 1, index 1 counts 3 to 2 and index 2 5 to
+4 (both skip), index 3 changes to 241: the counters carried are 1, 2, 4, -2, MaxInt32; 241's index 2 (persistent 0) under 4 is
+locked, and its index 4 (persistent 2) under MaxInt32 is reset to 2; hitStateChangeIdx is 3. 241 runs on the same tick:
+
+- var(22) 1 on 201, one more each tick after;
+- var(23) 0 on 201 (2 counted to 1), 1 on 202, one more each tick after (the carried counter holds it back one tick);
+- var(24) 0 through the hitpause (locked), 1 on 217 after the hitpause's end clears the counters, and never more;
+- var(25) 0 through the hitpause (index 3 skipped), 1 on 217, one more each tick after;
+- var(33) 0 on 201 (2 counted to 1), 1 on 202, one more every second tick through the hitpause (8 on 216); the clear
+  makes it run on 217 (9), then every second tick (219, 221, ...);
+- var(26) 1 on 201 (nothing carried at index 5), 2 on 217 (the clear makes it run again), and never more.
+
+The second part: the contact on 300, hitpause 16 to 0 on 316; on 301 state -1's index 0 changes to 243 inside the
+hitpause (hitStateChangeIdx 0, 242's counters carried: 1 and -1); 243 runs on the same tick: var(28) 1 on 301, one more
+each tick; var(27) 0 through the hitpause (index 0 skipped), 1 on 317, one more each tick; var(30), at the changing
+controller's place in the merged list but not its index, 1 on 301 and one more each tick.
+
+Expected, vghitik (the IKEMEN GO character): every counter cleared on the change, no index, no clear at the end:
+var(22), var(23) and var(25) 1 on 201 and one more each tick; var(24) and var(26) 1 on 201 and never more; var(33)
+1 on 201 and one more every second tick (203, 205, ...); var(27) and
+var(28) 1 on 301 and one more each tick; var(30) the same. The rest of the two runs differs as IKEMEN GO characters do
+(the get-hit time's +1 is a MUGEN character's), and is compared as recorded, not predicted.
+
+Plants, each to fail `TestHitProbe` on the run named once the port is in (option C: a to d as accepted):
+- (a) the copy left out, the new state's counters cleared: var(23) from 201 (h2);
+- (a) a MUGEN character's persistence-1 ignorehitpause controller written without its counter test: var(23) from 201
+  (h2);
+- (b) the lock left out: var(24) 1 on 201 (h2);
+- (c) the skip left out: var(25) from 201, var(27) from 301 (h2);
+- (c) the index taken from the controller's place in the merged state -1 instead of IKEMEN GO's: var(30) skipped and
+  var(27) not (h2);
+- (c) the current index not set before state -1's changing controller (the last block's left in it): the wrong
+  controller of 243 skipped (h2);
+- (b) the correction's reset left out (the carried MaxInt32 kept under a persistent controller): var(33) 0 through
+  the hitpause (h2);
+- (d) the clear at the hitpause's end left out: var(24) 0 and var(26) 1 after 217 (h2);
+- the MUGEN path taken for an IKEMEN GO character: var(23), var(24), var(25), var(27) as vghit's (h2ik).
+Listed, not reachable by h2: dropping the index at the hitpause's end (the next stateChange1 sets or drops it before any skip can read it, see (1) in the
+report of 2026-12-18).
+
+## Run e2: LifeAdd's minimum damage, expected before any run
+
+Run e could not reach `Char.lifeAdd`'s minimum (char.go 8705-8708): its -0.5 was the integer 0. A value of -1 reaches
+it only through a final defence above 1, and IKEMEN GO rounds half away from zero (`math.Round`), so -0.5 would give
+-1 with or without the minimum: the damage must lie between -0.5 and 0. DefenceMulSet's `onhit` is refused by the
+scope check, so run e2 (`p55e2.input`, both holding forward in the intro) uses a MUGEN character's own hold back: P2's
+DefenceMulSet of 0.4 on game time 190 (multiplier 1 / 0.4 = 2.5, float32, in force once P2 is in move type H);
+probe 18's attack (state 200) on 200; P2's LifeAdd of -1 on 205, in its get-hit shake. Expected (read: bytecode.go
+10082-10107, 11059-11097; char.go 8698-8730, 12423-12428): the contact on 200 with the multiplier still held back (P2
+in move type I at char_update), so the hit's damage is 50 and P2's life 950 on 201; from 201 P2's final defence is
+2.5; on 205 the LifeAdd adds -1 / 2.5 = -0.4, raised to -1 by the minimum: life 949 on 205 (950 without the minimum).
 
 ## Each parameter of step 1 and what checks it
 

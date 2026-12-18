@@ -223,6 +223,252 @@ trigger1 = time = 30
 value = 0
 ctrl = 1
 
+; Run h2 (MUGEN's persistent counters on a change of state in a hitpause): 240 changes to 241 inside its hitpause
+; from its fourth controller (index 3); 241's controllers each show one part: index 0 every tick (the baseline),
+; index 1 under a carried waiting counter, index 2 a persistent-0 controller under a carried waiting counter,
+; index 3 the changing controller's index, index 4 a persistent-2 controller under a carried locked counter (240's
+; persistent-0 controller of index 4 ran on entry), index 5 a persistent-0 controller with nothing carried
+[Statedef 240]
+type = S
+movetype = A
+physics = S
+anim = 210
+ctrl = 0
+velset = 0, 0
+
+[State 240, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 16, 16
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3
+
+[State 240, a persistent-3 counter]
+type = VarAdd
+trigger1 = 1
+persistent = 3
+ignorehitpause = 1
+var(20) = 1
+
+[State 240, a persistent-5 counter]
+type = VarAdd
+trigger1 = 1
+persistent = 5
+ignorehitpause = 1
+var(21) = 1
+
+[State 240, inside the hitpause]
+type = ChangeState
+trigger1 = movecontact = 1
+ignorehitpause = 1
+value = 241
+
+[State 240, persistent 0, run once on entry]
+type = VarAdd
+trigger1 = 1
+persistent = 0
+ignorehitpause = 1
+var(32) = 1
+
+[Statedef 241]
+type = S
+movetype = A
+physics = S
+ctrl = 0
+
+[State 241, every tick]
+type = VarAdd
+trigger1 = 1
+ignorehitpause = 1
+var(22) = 1
+
+[State 241, under a carried persistent-3 counter]
+type = VarAdd
+trigger1 = 1
+ignorehitpause = 1
+var(23) = 1
+
+[State 241, persistent 0 under a carried persistent-5 counter]
+type = VarAdd
+trigger1 = 1
+persistent = 0
+ignorehitpause = 1
+var(24) = 1
+
+[State 241, at the changing controller's index]
+type = VarAdd
+trigger1 = 1
+ignorehitpause = 1
+var(25) = 1
+
+[State 241, persistent 2 under a carried locked counter]
+type = VarAdd
+trigger1 = 1
+persistent = 2
+ignorehitpause = 1
+var(33) = 1
+
+[State 241, persistent 0, nothing carried]
+type = VarAdd
+trigger1 = 1
+persistent = 0
+ignorehitpause = 1
+var(26) = 1
+
+[State 241, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; Run h2's second part: 242's hit; state -1 (vghit.cmd, its controller of index 0) changes to 243 inside the hitpause.
+; This file's own state -1 (two controllers that never run) is compiled before vghit.cmd's, so in the merged state -1
+; vghit.cmd's controller comes third and keeps the index 0: each [Statedef] section numbers its controllers from 0
+[Statedef -1]
+
+[State -1, never]
+type = VarSet
+trigger1 = stateno = 9999
+var(31) = 1
+
+[State -1, never either]
+type = VarSet
+trigger1 = stateno = 9999
+var(31) = 2
+
+[Statedef 242]
+type = S
+movetype = A
+physics = S
+anim = 210
+ctrl = 0
+velset = 0, 0
+
+[State 242, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 16, 16
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3
+
+[State 242, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+[Statedef 243]
+type = S
+movetype = A
+physics = S
+ctrl = 0
+
+[State 243, at state -1's changing controller's index]
+type = VarAdd
+trigger1 = 1
+ignorehitpause = 1
+var(27) = 1
+
+[State 243, every tick]
+type = VarAdd
+trigger1 = 1
+ignorehitpause = 1
+var(28) = 1
+
+[State 243, at the changing controller's place in the merged state -1]
+type = VarAdd
+trigger1 = 1
+ignorehitpause = 1
+var(30) = 1
+
+[State 243, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; Run g2: a plain hit whose corner push is -7.5 (the attacker pushed back while P2 is cornered)
+[Statedef 214]
+type = S
+movetype = A
+physics = S
+anim = 210
+ctrl = 0
+velset = 0, 0
+
+[State 214, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 6, 9
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3
+ground.cornerpush.veloff = -7.5
+
+[State 214, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; Run i: a plain hit with mindist 150 (P2, nearer, snapped 150 away)
+[Statedef 215]
+type = S
+movetype = A
+physics = S
+anim = 210
+ctrl = 0
+velset = 0, 0
+
+[State 215, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 6, 9
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3
+mindist = 150
+
+[State 215, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
 ; Run f: the box on the second element
 [Statedef 220]
 type = S
@@ -367,6 +613,26 @@ type = VarSet
 trigger1 = gametime < 20 && command = "holdup"
 var(1) = 8
 
+[State -2, run g2]
+type = VarSet
+trigger1 = gametime < 20 && command = "s"
+var(1) = 9
+
+[State -2, run h2]
+type = VarSet
+trigger1 = gametime < 20 && command = "holddown"
+var(1) = 11
+
+[State -2, run e2]
+type = VarSet
+trigger1 = gametime < 20 && command = "holdfwd"
+var(1) = 12
+
+[State -2, run i]
+type = VarSet
+trigger1 = gametime < 20 && command = "holdback"
+var(1) = 10
+
 ; Run a (no button): probe 18's attack
 [State -2, into the attack, once]
 type = ChangeState
@@ -449,3 +715,51 @@ value = 213
 type = ChangeState
 trigger1 = var(1) = 8 && teamside = 1 && gametime = 200
 value = 230
+
+; Run g2: both walk right (the input) until P2 is held at the screen's right edge, the camera at the stage's bound;
+; P1's attack on game time 420
+[State -2, run g2: the attack]
+type = ChangeState
+trigger1 = var(1) = 9 && teamside = 1 && gametime = 420
+value = 214
+
+; Run i: P2's DefenceMulSet of 2 on game time 190, held back (a MUGEN character's onhit) until P2 is hit
+[State -2, run i: DefenceMulSet]
+type = DefenceMulSet
+trigger1 = var(1) = 10 && teamside = 2 && gametime = 190
+value = 2
+
+; Run i: P1's attack on game time 200, the players 140 apart
+[State -2, run i: the attack]
+type = ChangeState
+trigger1 = var(1) = 10 && teamside = 1 && gametime = 200
+value = 215
+
+; Run h2: P1's attack on game time 200 (240), and on 300 (242)
+[State -2, run h2: the first attack]
+type = ChangeState
+trigger1 = var(1) = 11 && teamside = 1 && gametime = 200
+value = 240
+
+[State -2, run h2: the second attack]
+type = ChangeState
+trigger1 = var(1) = 11 && teamside = 1 && gametime = 300
+value = 242
+
+; Run e2: LifeAdd's minimum damage of 1. P2's DefenceMulSet of 0.4 on game time 190 (a MUGEN character's
+; multiplier 1 / 0.4, held back until P2 is hit); probe 18's attack on 200; P2's LifeAdd of -1 on 205, in move type H,
+; where its final defence is 2.5
+[State -2, run e2: DefenceMulSet]
+type = DefenceMulSet
+trigger1 = var(1) = 12 && teamside = 2 && gametime = 190
+value = 0.4
+
+[State -2, run e2: the attack]
+type = ChangeState
+trigger1 = var(1) = 12 && teamside = 1 && gametime = 200
+value = 200
+
+[State -2, run e2: LifeAdd]
+type = LifeAdd
+trigger1 = var(1) = 12 && teamside = 2 && gametime = 205
+value = -1

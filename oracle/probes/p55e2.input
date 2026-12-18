@@ -1,0 +1,7 @@
+# Probe 55 (p55-hit.md), run e2: both hold forward on frames 3 to 8 (in the intro, no control); P2's DefenceMulSet of
+# 0.4 on game time 190, P1's attack on 200, P2's LifeAdd of -1 on 205.
+seed 12345
+pmtime 0
+frames 240
+3-8 p1 R
+3-8 p2 L

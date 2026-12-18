@@ -1,0 +1,8 @@
+# Probe 55 (p55-hit.md), run h2: both hold down on frames 3 to 8 (in the intro, no control); P1 attacks on game time
+# 200 (state 240, a change of state from its own controller inside the hitpause) and 300 (state 242, a change from
+# state -1 inside the hitpause); vghit, MUGEN 1.0. With vghitik on both sides: run h2ik, the IKEMEN GO character.
+seed 12345
+pmtime 0
+frames 360
+3-8 p1 D
+3-8 p2 D

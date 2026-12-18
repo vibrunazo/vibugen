@@ -1,0 +1,9 @@
+# Probe 55 (p55-hit.md), run g2: both press s; both walk right until P2 is held at the screen's edge with the camera at
+# the stage's bound; P1 attacks on game time 420 with a corner push of -7.5.
+seed 12345
+pmtime 0
+frames 480
+3-8 p1 s
+3-8 p2 s
+150-400 p1 R
+150-400 p2 R

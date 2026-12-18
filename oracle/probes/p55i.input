@@ -1,0 +1,7 @@
+# Probe 55 (p55-hit.md), run i: both hold back on frames 3 to 8 (in the intro, no control); P1 attacks on game time 200
+# with mindist 150, the players 140 apart; P2's DefenceMulSet of 2 on 190.
+seed 12345
+pmtime 0
+frames 260
+3-8 p1 L
+3-8 p2 R

@@ -49,3 +49,17 @@ time = 1
 name = "z"
 command = z
 time = 1
+
+[Command]
+name = "s"
+command = s
+time = 1
+
+; Probe 55's run h2: a change of state from state -1 inside a hitpause (this controller's index is 0)
+[Statedef -1]
+
+[State -1, into 243 inside 242's hitpause]
+type = ChangeState
+trigger1 = stateno = 242 && movecontact = 1
+ignorehitpause = 1
+value = 243
