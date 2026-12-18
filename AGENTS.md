@@ -26,8 +26,13 @@ builds the rest.
   it with the evidence. Don't work around it and don't edit the plan yourself.
 - **The decisions in the first table of the plan's section 13 are the owner's.** Don't reopen them. Say so when one
   has a consequence the plan does not draw.
-- **Report at each checkpoint** (the end of each numbered step below, and before claiming a gate): what you ran,
-  what came out, what you only read and did not run, and what differs from the plan. Lead with what failed.
+- **Report at each checkpoint**: what you ran, what came out, what you only read and did not run, and what differs
+  from the plan. Lead with what failed.
+- **One stop per feature** (the owner, 2026-12-18): a checkpoint is the end of a feature (a clean hit, the falls,
+  the KO and the next round, guard, custom states), not of each part of one. Between stops, commit when the whole
+  full run passes and carry on; stop early only for a decision, a contradiction with the plan, or something silent
+  you found. The orchestrator reviews by reading and by planted errors of its own, and reruns the whole full run
+  only when a commit's report does not quote the run's last line or something it reads disagrees with the report.
 
 ## Rules
 
@@ -48,8 +53,8 @@ builds the rest.
 - **A check that skips is not a pass.** A test that needs Godot, the oracle or a folder beside the repository skips
   when it is missing, and `go test` still prints `ok`. Each report's final run turns skips into failures and says
   so.
-- **Say what no test catches.** After new runtime code, run the statement-deletion sweep
-  (`runtimes/godot/harness/sweep.py`) and mark every row of `docs/port-map.md` whose lines survive it "unchecked",
+- **Say what no test catches.** At the end of each feature, before its stop, run the statement-deletion sweep
+  (`runtimes/godot/harness/sweep.py`) over that feature's new runtime code, once, and mark every row of `docs/port-map.md` whose lines survive it "unchecked",
   until a fixture reads what they do. Report counts as distinct values that change, not as lines compared.
 - **A value written needs its readers.** When a ported function writes a value, list in its `docs/port-map.md` row
   every IKEMEN GO function that reads it: each reader is ported, stops the run by name, or is listed as not ported.
