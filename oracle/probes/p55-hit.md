@@ -381,6 +381,65 @@ probe 18's attack (state 200) on 200; P2's LifeAdd of -1 on 205, in its get-hit 
 in move type I at char_update), so the hit's damage is 50 and P2's life 950 on 201; from 201 P2's final defence is
 2.5; on 205 the LifeAdd adds -1 / 2.5 = -0.4, raised to -1 by the minimum: life 949 on 205 (950 without the minimum).
 
+## Results of runs g2, i, e2, h2 and h2ik
+
+Run on 2026-12-18 after the expectation was committed (58901c7). Stock and the headless build with vibugen's common
+states write the same T and E lines on every run (g2 1,440, i 780, e2 720, h2 and h2ik 1,080 each). Pins as runs a and
+b.
+
+**What failed first: two of h2's predictions, both read wrong.**
+
+- **A state entered inside a hitpause runs twice a tick until the hitpause ends.** stateChange2 does nothing in a
+  hitpause (char.go 6704-6705), so stchtmp stays set, and actionRun runs the current state a second time when it is
+  set (11993-11996), on every tick of the hitpause, for both characters. So each ignorehitpause controller of 241 runs
+  twice a tick from 201 to 216 (var(22) 2, 4, ... 32 on 216, then one a tick: 33 on 217), and every carried counter
+  shows half a tick sooner than predicted: var(23) 1 on 201 (the carried 2 counted down by the first run, 1 to 0 by
+  the second); var(33) 1 on 201 and one more each tick in the hitpause (the persistent 2 runs every second run), 17
+  on 217, then every second tick. What held as predicted, given the second run: var(24) 0 through the hitpause and 1
+  from 217 (the lock, then the clear); var(25) 0 through the hitpause, from 217 (the skipped index); var(26) 1 on 201
+  and 2 on 217 (the clear runs it again). h2ik as predicted but with the same second run: var(22), var(23) and
+  var(25) 2 on 201 and two more each tick of the hitpause; var(24) and var(26) 1, never more; var(33) one a tick in
+  the hitpause, then every second tick.
+- **A MUGEN character keeps only the first file's section of a negative state.** stateCompile stores a negative state
+  again only when `negoverride` is off (compiler.go 7110-7113), and it is on for a character with no ikemenversion;
+  the st files compile before the cmd. So vghit's state -1 is vghit.cns's two controllers that never run, vghit.cmd's
+  ChangeState is dropped, and h2's second part never happens: P1 stays in 242 through its hitpause, var(27), var(28)
+  and var(30) never set. For vghitik (an IKEMEN GO character, sections merged) the change from state -1 happens on 301
+  and var(27), var(28) and var(30) count from 301, two a tick in the hitpause. A duplicated index in a merged negative
+  state is therefore only an IKEMEN GO character's, which never sets hitStateChangeIdx: it cannot reach the skip.
+  The change from state -1 for a MUGEN character, and its index, are still unrun: a corrected fixture (the
+  ChangeState in vghit.cns's own state -1) is proposed to the orchestrator.
+
+**Held as predicted.** g2: the contact on 420; P1's hitpause 6 to 0 on 426; P1 still in it; from 427 P1's x moves
+back 7.5, 5.25, 3.675, 2.5725, 1.80075 and 1.260525 (117.62 to 95.5612 on 432), then not at all; P2 at 145 throughout,
+the camera at 100. i: P2's x 70 on 200, 80 on 201; life 950 on 201 (DefenceMulSet's multiplier held back). e2: life
+950 on 201, 949 on 205 (LifeAdd's minimum).
+
+**The runtime** (`TestHitProbe`, slices `traces/p55g2-tev.trace`, `p55i-tev.trace`, `p55e2-tev.trace`, and now
+comparing the E line's shake time and target count on every run): runs a to g, g2, i and e2, all three forms, 0
+differ. The first run of i differed on one value: the camera's tracked right edge on 201, because the runtime applied
+the hit's offsets after the position's interpolation, which IKEMEN GO does last in Char.update (char.go 12430-12441);
+fixed. The new fields add, as values that change: shake 11 and targets 2 on a, b, f and e2, 33 and 6 on c and d, 10
+and 2 on g, g2 and i, none on e. Plants, each in all three forms: exitTarget not called 98 lines (every run with a hit),
+the hit's x offset not applied 118 (i), the corner push not added 106 and not decayed 104 (g2), DefenceMulSet's hold
+back 59 (i, e2), the shake time not counted 835, the E line's shake or target count written as 0, 10 and 22. h2 and
+h2ik wait for option C's port (they stop by name on tick 201).
+
+## Run h2's second part, corrected: expected before its run
+
+The fixture's state -1 is now one section in vghit.cns: two controllers that never run, then (index 2) the
+ChangeState to 243 on `stateno = 242 && movecontact = 1`, ignorehitpause; vghit.cmd has no state -1. 243: index 0
+var(27), index 1 var(28), index 2 var(30), each an ignorehitpause VarAdd. The first part is unchanged, and so is its
+recorded result. Expected (read, with the second run a tick that a state entered inside a hitpause gets, char.go
+6704-6705 and 11993-11996): the contact on 300, P1's hitpause 16 to 0 on 316; on 301 state -1's index 2 changes to 243
+inside the hitpause (minus -1, so the change waits for actionRun's runs of the current state; 242's counters carried,
+hitStateChangeIdx 2); 243 runs twice on 301 (as the current state, then again because stchtmp stays set) and on every
+tick of the hitpause.
+
+- vghit: var(27) and var(28) 2 on 301, two more each tick to 32 on 316, then one a tick (33 on 317); var(30), at the
+  changing controller's index, 0 through the hitpause and 1 on 317, one more each tick.
+- vghitik: var(27), var(28) and var(30) alike, 2 on 301, 32 on 316, 33 on 317.
+
 ## Each parameter of step 1 and what checks it
 
 | Parameter | Checked by | |

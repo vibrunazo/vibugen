@@ -330,9 +330,9 @@ trigger1 = time = 40
 value = 0
 ctrl = 1
 
-; Run h2's second part: 242's hit; state -1 (vghit.cmd, its controller of index 0) changes to 243 inside the hitpause.
-; This file's own state -1 (two controllers that never run) is compiled before vghit.cmd's, so in the merged state -1
-; vghit.cmd's controller comes third and keeps the index 0: each [Statedef] section numbers its controllers from 0
+; Run h2's second part: 242's hit; state -1's third controller (index 2) changes to 243 inside the hitpause. A MUGEN
+; character keeps only the first file's section of a negative state (IKEMEN GO's stateCompile, negoverride), so the
+; whole state -1 is here
 [Statedef -1]
 
 [State -1, never]
@@ -344,6 +344,12 @@ var(31) = 1
 type = VarSet
 trigger1 = stateno = 9999
 var(31) = 2
+
+[State -1, into 243 inside 242's hitpause]
+type = ChangeState
+trigger1 = stateno = 242 && movecontact = 1
+ignorehitpause = 1
+value = 243
 
 [Statedef 242]
 type = S
@@ -381,7 +387,7 @@ movetype = A
 physics = S
 ctrl = 0
 
-[State 243, at state -1's changing controller's index]
+[State 243, index 0]
 type = VarAdd
 trigger1 = 1
 ignorehitpause = 1
@@ -393,7 +399,7 @@ trigger1 = 1
 ignorehitpause = 1
 var(28) = 1
 
-[State 243, at the changing controller's place in the merged state -1]
+[State 243, at state -1's changing controller's index (2)]
 type = VarAdd
 trigger1 = 1
 ignorehitpause = 1
