@@ -51,6 +51,10 @@ builds the rest.
 - **Say what no test catches.** After new runtime code, run the statement-deletion sweep
   (`runtimes/godot/harness/sweep.py`) and mark every row of `docs/port-map.md` whose lines survive it "unchecked",
   until a fixture reads what they do. Report counts as distinct values that change, not as lines compared.
+- **A value written needs its readers.** When a ported function writes a value, list in its `docs/port-map.md` row
+  every IKEMEN GO function that reads it: each reader is ported, stops the run by name, or is listed as not ported.
+  A sweep or a plant shows the write is right; neither shows that anything reads it. Revisit a comment that says
+  "not before X is ported" when X is ported.
 - **Stock IKEMEN GO is the reference; the headless build is the instrument.** After any change to the headless
   build, check it against stock on the trace lines both write.
 - **The runtime is ported by hand, function by function** (plan 7.4, D10). Every ported function is checked against
