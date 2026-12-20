@@ -1115,6 +1115,10 @@ func runCamCase(k camCase) (out string) {
 			chars = append(chars, makeHitChar(cc, int32(56+i)))
 		}
 		sys.charList.runOrder = chars
+		sys.charList.idMap = map[int32]*Char{} // playerID finds the case's own characters, not a kind before's
+		for _, c := range chars {
+			sys.charList.idMap[c.id] = c
+		}
 		sys.randseed = 12345
 		sys.workingState = &workingStateStub{}
 		vgHitStop = nil
@@ -1629,7 +1633,9 @@ func setHitOut(cc *camChar, out string, j int) {
 	case "p1stateno":
 		x.P1stateno = 300
 	case "bind":
-		cc.BindTo = 1 - j
+		// bound to the attacker, with no bind position: the bind controllers are refused, so distX's correction for a
+		// bound MUGEN character (char.go 8980-8991, which needs one) is not reached; the stop reads bindToId alone
+		cc.BindTo, cc.BindPos = 1-j, encF(float32(math.NaN()))
 	}
 }
 

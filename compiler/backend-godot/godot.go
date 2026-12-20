@@ -84,6 +84,7 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 		no            int32
 		file, fn      string
 		typ, mov, phy string
+		persistence   []int32 // a MUGEN character's: each controller's persistence by its index
 	}
 	var reg []entry
 	var notGenerated []string
@@ -110,7 +111,16 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 			continue
 		}
 		files[gd].WriteString(text)
-		reg = append(reg, entry{st.No, gd, fnName("state", st.No), st.StateType, st.MoveType, st.Physics})
+		var table []int32
+		if facts.mugen && st.No >= 0 {
+			table = make([]int32, st.Counters)
+			for _, c := range st.Controllers {
+				if c.PersistentIndex >= 0 && int(c.PersistentIndex) < len(table) {
+					table[c.PersistentIndex] = c.Persistent
+				}
+			}
+		}
+		reg = append(reg, entry{st.No, gd, fnName("state", st.No), st.StateType, st.MoveType, st.Physics, table})
 	}
 	for _, gd := range order {
 		var b strings.Builder
@@ -148,15 +158,31 @@ func Emit(ch *ir.Character, name string, opts Options) (*Output, error) {
 		}
 	}
 	sort.Slice(reg, func(i, j int) bool { return reg[i].no < reg[j].no })
-	b.WriteString("\n# state number: [state type, move type, physics, enter, run]; a negative state: [run]\n")
+	if facts.mugen {
+		b.WriteString("\n# state number: [state type, move type, physics, enter, run, its controllers' count and the persistence of each\n")
+		b.WriteString("# whose persistence is not 1, by index (a change of state inside a hit pause carries a MUGEN character's counters\n")
+		b.WriteString("# and corrects them by it)]; a negative state: [run]\n")
+	} else {
+		b.WriteString("\n# state number: [state type, move type, physics, enter, run]; a negative state: [run]\n")
+	}
 	b.WriteString("static var STATES := {\n")
 	for _, r := range reg {
 		c := constName(r.file)
 		if r.no < 0 {
 			fmt.Fprintf(&b, "\t%d: [%s.%s],\n", r.no, c, r.fn)
 		} else {
-			fmt.Fprintf(&b, "\t%d: [\"%s\", \"%s\", \"%s\", %s.%s, %s.%s],\n", r.no, r.typ, r.mov, r.phy, c,
-				fnName("enter", r.no), c, r.fn)
+			table := ""
+			if facts.mugen {
+				var ps []string
+				for i, v := range r.persistence {
+					if v != 1 {
+						ps = append(ps, fmt.Sprintf("%d: %d", i, v))
+					}
+				}
+				table = fmt.Sprintf(", {\"count\": %d, \"persistent\": {%s}}", len(r.persistence), strings.Join(ps, ", "))
+			}
+			fmt.Fprintf(&b, "\t%d: [\"%s\", \"%s\", \"%s\", %s.%s, %s.%s%s],\n", r.no, r.typ, r.mov, r.phy, c,
+				fnName("enter", r.no), c, r.fn, table)
 		}
 	}
 	b.WriteString("}\n")
@@ -221,7 +247,8 @@ type stateEmitter struct {
 	out       *Output
 	src       string
 	ch        charFacts
-	ignoresHP bool // the state's block runs in a hit pause: each controller's block tests it for itself
+	ignoresHP bool  // the state's block runs in a hit pause: each controller's block tests it for itself
+	no        int32 // the state's number
 }
 
 // state writes a state's entry function (for a state of 0 or more) and its run function, or an error naming each
@@ -240,12 +267,13 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 		b.WriteString(text)
 	}
 	f := newFn(s.ch)
+	s.no = st.No
 	s.ignoresHP = st.Block.IgnoreHitPause >= -1
 	// the persistence counters the state's blocks use: none in a negative state, whose controllers IKEMEN GO's compiler
 	// (the frontend's cut) stores with persistence 1, as it reads persistent only in a state numbered 0 or more
 	counters := int32(0)
 	for _, c := range st.Controllers {
-		if c.Persistent != 1 && c.PersistentIndex+1 > counters {
+		if (c.Persistent != 1 || s.carries(&c)) && c.PersistentIndex+1 > counters {
 			counters = c.PersistentIndex + 1
 		}
 	}
@@ -397,8 +425,18 @@ func (s *stateEmitter) controller(f *fn, c *ir.Controller) (refused string) {
 	return ""
 }
 
+// carries reports whether a controller of persistence 1 still needs its counter: a MUGEN character's controller that
+// runs in a hit pause, in a state of 0 or more, can be held back by a counter carried into the state by a change of
+// state inside the hit pause (char.go 6644-6670); other controllers of persistence 1 behave as with no counter.
+func (s *stateEmitter) carries(c *ir.Controller) bool {
+	return s.ch.mugen && s.no >= 0 && c.Persistent == 1 && c.IgnoreHitPause >= -1
+}
+
 // persistence says what a block's persistence means, for the comment beside its counter.
 func persistence(p int32) string {
+	if p == 1 {
+		return "persistent 1, its counter kept: a MUGEN character's, carried over a change of state in a hit pause"
+	}
 	if p == maxI32 {
 		return "persistent 0: once in each entry into the state"
 	}
@@ -415,8 +453,21 @@ func (s *stateEmitter) body(f *fn, c *ir.Controller, fallback bool) {
 		f.w.ind++
 		defer func() { f.w.ind-- }()
 	}
-	if c.Persistent != 1 {
-		f.w.line("if StateRunner.persist(counters, %d):  # %s", c.PersistentIndex, persistence(c.Persistent))
+	if s.ch.mugen && c.IgnoreHitPause >= -1 { // a MUGEN character's controller that runs in a hit pause
+		f.w.line("if not StateRunner.skipped(e, %d):  # MUGEN: not in the hit pause a change of state from index %d began",
+			c.PersistentIndex, c.PersistentIndex)
+		f.w.ind++
+		defer func() { f.w.ind-- }()
+		if c.Type == "ChangeState" || c.Type == "SelfState" {
+			f.w.line("e.current_sctrl_index = %d  # the index a change of state in a hit pause keeps", c.PersistentIndex)
+		}
+	}
+	persist := c.Persistent
+	if s.carries(c) {
+		persist = 1
+	}
+	if c.Persistent != 1 || s.carries(c) {
+		f.w.line("if StateRunner.persist(counters, %d):  # %s", c.PersistentIndex, persistence(persist))
 		f.w.ind++
 		defer func() { f.w.ind-- }()
 	}
@@ -434,7 +485,7 @@ func (s *stateEmitter) body(f *fn, c *ir.Controller, fallback bool) {
 			}
 			f.w.ind--
 		}
-		if c.Persistent != 1 && (guard || c.Type != "ChangeState") { // a ChangeState that ran returned: no reset
+		if (c.Persistent != 1 || s.carries(c)) && (guard || c.Type != "ChangeState") { // a ChangeState that ran returned: no reset
 			value := strconv.Itoa(int(c.Persistent))
 			if c.Persistent == maxI32 {
 				value = "StateRunner.MAX_INT32"

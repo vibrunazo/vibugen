@@ -328,7 +328,7 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 		float bool
 	}{{"state", 7, false}, {"statetype", 8, false}, {"movetype", 9, false}, {"vx", 12, true}, {"vy", 13, true},
 		{"anim", 14, false}, {"elem", 15, false}, {"life", 16, false}, {"power", 17, false}, {"ctrl", 18, false},
-		{"facing", 19, true}, {"hitpause", 20, false}}
+		{"facing", 19, true}, {"hitpause", 20, false}, {"shake", 22, false}, {"targets", 23, false}}
 	for n := seed + 1; n <= last; n++ {
 		o, g := oracle[n], ticks[n]
 		if g == nil {

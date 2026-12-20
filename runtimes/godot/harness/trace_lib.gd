@@ -437,7 +437,7 @@ static func seed_player(f: PackedStringArray, w_lines: Array, data: CharData) ->
 	e.state_type = f[8]
 	e.move_type = f[9]
 	var known: Array = data.states.get(e.state_no, [])
-	e.physics = known[2] if known.size() == 5 else "U" # a common state's physics is not in the registry
+	e.physics = known[2] if known.size() >= 5 else "U" # a common state's physics is not in the registry
 	e.vel = Vector3(f32_of(f[12]), f32_of(f[13]), 0.0)
 	e.anim_no = int(f[14])
 	if data.anims != null and data.anims.index_of(e.anim_no) >= 0:
@@ -524,9 +524,9 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 			out.store_line("C t=%d player=%d bits=%s" % [t, e.player_no + 1, b])
 	for slot in world.players.size():
 		var e: Entity = world.players[slot]
-		out.store_line("E t=%d slot=%d id=%d state=%d statetype=%s movetype=%s vx=%s vy=%s anim=%d elem=%d life=%d power=%d ctrl=%d facing=%s hitpause=%d" % [
+		out.store_line("E t=%d slot=%d id=%d state=%d statetype=%s movetype=%s vx=%s vy=%s anim=%d elem=%d life=%d power=%d ctrl=%d facing=%s hitpause=%d shake=%d targets=%d" % [
 			t, slot, e.id, e.state_no, e.state_type, e.move_type, bits(e.vel.x), bits(e.vel.y), e.anim_no, elem(e),
-			e.life, e.power, int(e.ctrl), bits(e.facing), e.hit_pause_time])
+			e.life, e.power, int(e.ctrl), bits(e.facing), e.hit_pause_time, e.ghv.hitshaketime, e.num_target(-1)])
 		var maps := []
 		for m in [e.vars, e.fvars, e.sysvars, e.sysfvars]:
 			var keys: Array = m.keys()

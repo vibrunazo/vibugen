@@ -47,7 +47,7 @@ static func _run_negative(e: Entity, no: int) -> void:
 # which comes with vibugen's own common states.
 static func _run_current(e: Entity) -> bool:
 	var entry: Array = e.state_owner.states.get(e.state_no, [])
-	if entry.size() != 5:
+	if entry.size() < 5:
 		Unported.reached("state %d, which is not generated (a common state)" % e.state_no)
 		return false
 	return entry[4].call(e, e.state_owner)
@@ -241,7 +241,7 @@ static func action_run(e: Entity) -> void:
 # this tick's buffer; MoveContact's time and the hit count; a hit's change into a get-hit state; the hitpause's count
 # down. Not ported: AssertSpecial's animatehitpause and animfreeze (refused), binds (never set), HitOverride
 # (refused); a get-hit change of state that stops by name: a pending change of state, a guard, lying down, a trip, a
-# getter in the air, p2getp1state; the end of a hitpause that a change of state inside it marked (run h's); the
+# getter in the air, p2getp1state; the
 # fast recovery from lying down.
 static func tick(e: Entity) -> void:
 	if e.disabled:
@@ -289,8 +289,10 @@ static func tick(e: Entity) -> void:
 				Unported.reached("Char.tick: a hit on an entity in the air (step 1c.2)")
 	if not e.pause_bool and e.hit_pause_time > 0:
 		e.hit_pause_time -= 1
-		if e.hit_pause_time == 0 and e.hit_state_change:
-			Unported.reached("Char.tick: the end of a hitpause in which the state changed")
+		if e.hit_pause_time == 0 and e.hit_state_change_idx != -1: # char.go 12645-12654
+			if e.char_data.mugen_character(): # stWgi in tick is the entity's own
+				e.persist_counters.fill(0)
+			e.hit_state_change_idx = -1
 	if e.ghv.down_recover and e.ghv.down_recovertime > 0 and (e.ghv.fallcount > 0 or e.state_type == "L"):
 		Unported.reached("Char.tick: the fast recovery from lying down (step 1c.2)")
 
@@ -318,8 +320,12 @@ static func change_state(e: Entity, no: int, anim := -1, ctrl := -1, owner: Char
 
 
 # Char.stateChange1 (char.go 6561-6676): the new state number, time 0, the states of owner (sys.cgi[pn]; null: the
-# state owner's), and the change waits for stateChange2. Not ported yet: a state owner of another localcoord, a change
-# during a hit pause, a state the owner does not have.
+# state owner's), and the change waits for stateChange2. The persistence counters (6630-6672): an IKEMEN GO character's
+# are emptied; a MUGEN character's too, except in a hit pause, where the old state's are carried into the new one by
+# index (cut or grown to the new state's controller count), corrected over its controllers (persistent_correction), and
+# the index of the controller that changed state is kept (hit_state_change_idx) until the hit pause ends (tick). stWgi
+# is the state owner's character in a state's own code (minus 0), the entity's own in a negative state's. Not ported
+# yet: a state owner of another localcoord, a state the owner does not have.
 static func state_change_1(e: Entity, no: int, owner: CharData = null) -> bool:
 	if change_state_nest >= MAX_LOOP:
 		Unported.reached("stateChange1: a state machine stuck in a loop")
@@ -332,16 +338,53 @@ static func state_change_1(e: Entity, no: int, owner: CharData = null) -> bool:
 	if e.state_owner.left_out.has(e.state_no): # a comparison's build that left this state's units out (CharData)
 		Unported.reached("state %d of %s, entered, whose build left out what it does not port: %s" % [e.state_no,
 			e.state_owner.name, e.state_owner.left_out[e.state_no]])
-	e.persist_counters = [] # make([]int32, n): the interpreter grows it with zeros
 	if 320.0 / e.state_owner.localcoord.x != e.local_scale:
 		Unported.reached("stateChange1: a state owner of another localcoord")
-	if e.hit_pause():
-		Unported.reached("stateChange1: a change of state during a hit pause")
+	var carried = e.persist_counters.duplicate() if e.hit_pause() else null
 	if not e.state_owner.states.has(e.state_no):
 		Unported.reached("stateChange1: state %d, which the state owner does not have" % e.state_no)
 		return false
+	var wgi: CharData = e.state_owner if e.minus == 0 else e.char_data
+	if not wgi.mugen_character():
+		e.persist_counters = [] # make([]int32, n): the forms grow it with zeros
+	elif carried != null:
+		var entry: Array = e.state_owner.states[e.state_no]
+		if entry.size() > 5: # the new state's controllers: carry, cut or grown to their count, and correct
+			var table: Dictionary = entry[5]
+			var n: int = table["count"]
+			var k: int = carried.size()
+			carried.resize(n)
+			for i in range(k, n):
+				carried[i] = 0
+			persistent_correction(carried, table["persistent"])
+		# a state with no table (vibugen's common states) has no ignorehitpause controller: what is carried shows to
+		# nothing before the hit pause's end clears it
+		e.persist_counters = carried
+		e.hit_state_change_idx = e.current_sctrl_index
+	else:
+		e.persist_counters = []
+		e.hit_state_change_idx = -1
 	e.changing_state = true
 	return true
+
+
+# Char.persistentChangeStateHitpauseCorrection (char.go 6677-6700), over the new state's controllers (all top-level in
+# a CNS state), persistence by index where it is not 1: a carried counter above 1 under a persistent-0 controller locks
+# it; a locked counter under any other is reset to its persistence.
+static func persistent_correction(ps: Array, persistent: Dictionary) -> void:
+	for i in ps.size():
+		var p: int = persistent.get(i, 1)
+		if p == MAX_INT32:
+			if ps[i] > 1:
+				ps[i] = MAX_INT32
+		elif ps[i] == MAX_INT32:
+			ps[i] = p
+
+
+# Whether a MUGEN character's controller of index i is skipped (StateBlock.Run, bytecode.go 4576-4582): in the hit
+# pause in which a change of state began from a controller of that index. Only a MUGEN character sets the index.
+static func skipped(e: Entity, i: int) -> bool:
+	return e.hit_state_change_idx >= 0 and e.hit_state_change_idx == i and e.hit_pause()
 
 
 # Char.stateChange2 (char.go 6704-6725) and StateBytecode.init (bytecode.go 15527-15556): the state's type, move type

@@ -91,7 +91,7 @@ var move_contact_time := 0 # mctime
 var move_contact_type := 0
 var counter_hit := false
 var juggle := 0
-var targets := PackedInt32Array() # IKEMEN GO's c.targets: the ids of the entities it holds as targets; no HitDef adds one yet
+var targets := PackedInt32Array() # IKEMEN GO's c.targets: the ids of the entities it holds as targets (addTarget, exitTarget)
 var hitdef: HitDef = HitDef.new() # c.hitdef: the HitDef the entity last ran
 # c.hitby: the HitBy and NotHitBy slots (char.go 1244-1251, 3362), each [flag, time, not, playerid, playerno, stack]:
 # cleared, its flag 0, playerid and playerno 0 (HitBy.clear zeroes it)
@@ -109,7 +109,8 @@ var mhv_frame := false
 var mhv_playerid := 0
 var mhv_playerno := 0
 var hitdef_contact := false
-var hit_state_change := false # hitStateChangeIdx != -1: the state changed inside a hitpause (refused: stateChange1 stops)
+var hit_state_change_idx := -1 # hitStateChangeIdx: a MUGEN character's controller that changed state in this hit pause
+var current_sctrl_index := -1 # currentSctrlIndex: the index of the block StateBlock.Run runs
 var fall_time := 0
 var prev_fall_flag := false # prevfallflag: GetHitVar's fallflag as actionFinish left it
 var received_hits := 0
@@ -770,12 +771,47 @@ func in_guard_state() -> bool:
 			(state_no >= 150 and state_no <= 155)
 
 
-# Char.posUpdate (char.go 9793-9867), for an entity unbound, not hit off the ground, and with no
-# corner push (no MoveHitVar has a corner-push velocity before hits are ported: checkCornerPush gives 0 and 1): the
-# position moves by the velocity, then physics S and C slow it by their friction (S stops it under 1 / originLs) and A
-# adds gravity.
+# Char.checkCornerPush (char.go 9717-9790): how far a hit's corner push moves the attacker this tick and what its
+# velocity is multiplied by after. SuperPause is refused, so sys.supertime is 0; AssertSpecial's nocornerpush is
+# refused, so the push always applies; a projectile never hits (projid -1). The reference getter is the last of the run
+# order that is a player in move type H hit by this entity. stWgi in actionRun's posUpdate (minus 0) is the state
+# owner's character.
+func check_corner_push() -> Array:
+	if mhv_cornerpush_veloff == 0.0:
+		return [0.0, 1.0]
+	var mul := 1.0
+	var any_found := false
+	var ikemen: bool = not state_owner.mugen_character()
+	for i in range(world.run_order.size() - 1, -1, -1):
+		var g = world.run_order[i]
+		if not g.player_type or g.move_type != "H" or g.ghv.playerid != id or g.ghv.projid >= 0:
+			continue
+		any_found = true
+		if ikemen and g.ghv.hitshaketime > 0:
+			continue
+		if not ikemen:
+			mul = 0.7
+		elif g.state_type == "C" or g.state_type == "L":
+			mul = g.crouch_friction()
+		else:
+			mul = g.stand_friction()
+		var next_x: float = Support.f32(Support.f32(g.pos.x + Support.f32(g.vel.x * g.facing)) * g.local_scale)
+		var cornered: bool = next_x <= world.xmin or next_x >= world.xmax
+		if not cornered or world.camera.view != 0 or not g.screen_bound:
+			continue
+		return [mhv_cornerpush_veloff, mul]
+	if not any_found:
+		return [0.0, 0.0]
+	return [0.0, mul]
+
+
+# Char.posUpdate (char.go 9793-9867), for an entity unbound and not hit off the ground: the position moves by the
+# velocity and the corner push (checkCornerPush), then physics S and C slow it by their friction (S stops it under
+# 1 / originLs) and A adds gravity; then the corner push's velocity is multiplied by its friction, and is 0 under
+# 1 / originLs.
 func pos_update() -> void:
-	var push_dist := 0.0
+	var push: Array = check_corner_push()
+	var push_dist: float = push[0]
 	old_pos = pos # every axis unbound: oldPos and interPos take pos
 	inter_pos = pos
 	if pos_freeze: # PosFreeze holds x at its old position (the corner push still applies) and y and z where they are
@@ -800,6 +836,10 @@ func pos_update() -> void:
 			vel.z = Support.f32(vel.z * friction)
 		"A":
 			gravity()
+	if mhv_cornerpush_veloff != 0.0:
+		mhv_cornerpush_veloff = Support.f32(mhv_cornerpush_veloff * float(push[1]))
+		if absf(mhv_cornerpush_veloff) < Support.f32(1.0 / origin_ls):
+			mhv_cornerpush_veloff = 0.0
 
 
 # The trigger Pos x (OC_pos_x, bytecode.go 2307-2308): x relative to the camera, in the units of oc, the character
@@ -1002,11 +1042,18 @@ func num_helper(id: int) -> int:
 
 
 # Char.numTarget (char.go 5968-5983): how many of the entity's targets were hit by the hit id asked (less than 0 for
-# any). No HitDef adds a target yet, so a target is a branch not ported, and the count is the empty list's.
+# any): a target counts for an id when it is a player or helper found by its id whose GetHitVar hitid is that id.
 func num_target(id: int) -> int:
-	if not targets.is_empty():
-		Unported.reached("numTarget(%d): an entity's targets" % id)
-	return targets.size()
+	var n := 0
+	for tid in targets:
+		if tid >= 0:
+			if id < 0:
+				n += 1
+			else:
+				var t = world.player_by_id(tid)
+				if t != null and t.ghv.hitid == id:
+					n += 1
+	return n
 
 
 # Char.moveContact, moveGuarded, moveHit (char.go 5639-5665): the time since the last contact of the kind asked, 0 for
@@ -1060,7 +1107,7 @@ func helper_trigger(id: int, idx: int):
 
 # Char.targetTrigger (char.go 5031-5054): the entity's target of the hit id asked (less than 0 for any) at the index
 # asked, or null. A negative index finds none (a warning on IKEMEN GO's console), as does an empty list (another
-# warning). No HitDef adds a target yet, so a target is a branch not ported.
+# warning). A target itself (the redirection to it) is not ported yet: it stops by name.
 func target_trigger(id: int, idx: int):
 	if idx < 0:
 		return null

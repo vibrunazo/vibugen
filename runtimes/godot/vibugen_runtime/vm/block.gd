@@ -37,12 +37,15 @@ static func run_state(e: Entity, _owner: CharData, state: Dictionary) -> bool:
 	return changed
 
 
-# StateBlock.Run (bytecode.go 4575-4732). Its first check, a block that changed the state during a hit pause, needs
-# c.hitStateChangeIdx >= 0, which only a change of state during a hit pause sets: that change stops the run
-# (state_runner.state_change_1), so the check never holds and is left out, with c.currentSctrlIndex, which only it
-# reads.
+# StateBlock.Run (bytecode.go 4575-4732): the block's index kept as the current one (for a change of state it makes);
+# for a MUGEN character (stWgi: the state owner's in a state's own code, the entity's own in a negative state), the
+# block skipped in the hit pause in which a change of state began from a block of its index.
 static func run_block(b: Dictionary, c: Entity, ps: Array) -> bool:
 	var pi: int = b["persistent_index"]
+	c.current_sctrl_index = pi
+	if c.hit_state_change_idx >= 0 and pi == c.hit_state_change_idx and c.hit_pause() and \
+			(c.state_owner if c.minus == 0 else c.char_data).mugen_character():
+		return false
 	if c.hit_pause() and b["ignorehitpause"] < -1:
 		return false
 	if pi >= 0:

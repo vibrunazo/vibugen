@@ -440,6 +440,23 @@ tick of the hitpause.
   changing controller's index, 0 through the hitpause and 1 on 317, one more each tick.
 - vghitik: var(27), var(28) and var(30) alike, 2 on 301, 32 on 316, 33 on 317.
 
+## Results of h2's corrected second part, and option C in the runtime
+
+Run on 2026-12-18 after 0bdbc6e. Stock and headless write the same T and E lines on h2 and h2ik (1,080 each). Every
+prediction of the corrected second part held: vghit's var(27) and var(28) 2 on 301, 32 on 316, 33 on 317; var(30) 0
+through the hitpause, 1 on 317, 2 on 318; vghitik's three alike from 301. The first part as recorded before.
+
+**The runtime** (option C, accepted 2026-12-18): stateChange1 carries a MUGEN character's counters by index into the
+state it enters in a hit pause, corrects them over the new state's controllers and keeps the changing controller's
+index; StateBlock.Run's current index and skip in the interpreter; the hit pause's end clears; the plain form writes,
+for a MUGEN character only, the skip test on each ignorehitpause controller, a counter test on each ignorehitpause
+controller of persistence 1 in a state of 0 or more, and the current index before each ignorehitpause ChangeState or
+SelfState; the registry gives a MUGEN character's states their controller count and each persistence not 1. An IKEMEN
+GO character's generated code is unchanged. `TestHitProbe` adds h2 (vghit) and h2ik (vghitik; `p55h2ik.input` is
+`p55h2.input`): all three forms, 0 differ to the last tick, the second run a tick in the hitpause included. Plants,
+each in the forms its code is in: the copy left out 318 lines, the lock 158, the reset 159, the skip 218, the current
+index 627, the counter test on persistence 1 159, the clear 409, the MUGEN path for an IKEMEN GO character 160 to 319.
+
 ## Each parameter of step 1 and what checks it
 
 | Parameter | Checked by | |

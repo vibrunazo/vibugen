@@ -22,13 +22,15 @@ static func pool_from(path: String) -> PackedStringArray:
 	return PackedStringArray(j.get("pool", []))
 
 
-# The registry: state number -> [state type, move type, physics, enter, run]; a negative state -> [run]. Only the
+# The registry: state number -> [state type, move type, physics, enter, run], and for a MUGEN character its
+# controllers' count and each persistence not 1 by index; a negative state -> [run]. Only the
 # character's own states: the common states come with vibugen's own.
 static func states_from(path: String) -> Dictionary:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	# BytecodeExp.pow's oldVersion, for the character whose states these are (sys.workingState's player)
 	var iv: Array = j["ikemenversion"]
 	var old_pow: bool = iv[0] == 0 and iv[1] == 0 and j["mugenversion"][0] != 1
+	var mugen: bool = iv[0] == 0 and iv[1] == 0
 	var out := {}
 	for s in j["states"]:
 		if s["origin"] != "character":
@@ -49,4 +51,10 @@ static func states_from(path: String) -> Dictionary:
 		else:
 			var enter := Controllers.enter.bind(Controllers.parse_params(_bytes(s["statedef"])), old_pow)
 			out[no] = [s["statetype"], s["movetype"], s["physics"], enter, run]
+			if mugen: # the controllers' count and each persistence not 1 by index: a change of state inside a hit pause
+				var persistent := {}
+				for c in ctrls:
+					if c["persistent"] != 1 and c["persistent_index"] >= 0:
+						persistent[c["persistent_index"]] = c["persistent"]
+				out[no].append({"count": int(s["persist_counters"]), "persistent": persistent})
 	return out

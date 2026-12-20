@@ -5,8 +5,10 @@
 const OpsCmd = preload("res://chars/ops/states/ops_cmd.gd")
 const OpsCns = preload("res://chars/ops/states/ops_cns.gd")
 
-# state number: [state type, move type, physics, enter, run]; a negative state: [run]
+# state number: [state type, move type, physics, enter, run, its controllers' count and the persistence of each
+# whose persistence is not 1, by index (a change of state inside a hit pause carries a MUGEN character's counters
+# and corrects them by it)]; a negative state: [run]
 static var STATES := {
 	-1: [OpsCmd.state_minus_1],
-	1000: ["S", "I", "N", OpsCns.enter_1000, OpsCns.state_1000],
+	1000: ["S", "I", "N", OpsCns.enter_1000, OpsCns.state_1000, {"count": 316, "persistent": {}}],
 }

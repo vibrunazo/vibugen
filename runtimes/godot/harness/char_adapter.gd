@@ -34,6 +34,42 @@ func _f3(v: Vector3) -> String:
 	return "%s,%s,%s" % [S.f32_hex(v.x), S.f32_hex(v.y), S.f32_hex(v.z)]
 
 
+# A posupdate case's corner push (the oracle's jsonCorner): the attacker's MoveHitVar velocity, PosFreeze, its state
+# owner's version, the players' limits, the camera's view, and the getters after it in the run order
+static func _corner(w: World, e: Entity, cp: Dictionary) -> void:
+	e.id = 56
+	e.mhv_cornerpush_veloff = S.f32_from_hex(cp["Veloff"])
+	e.pos_freeze = cp["Posfreeze"]
+	e.state_owner = e.char_data
+	e.char_data.ikemen_version = [1, 0, 0] if cp["Ikemen"] else [0, 0, 0]
+	w.xmin = S.f32_from_hex(cp["Xmin"])
+	w.xmax = S.f32_from_hex(cp["Xmax"])
+	w.camera.view = int(cp["View"])
+	var i := 0
+	for gj in cp["Getters"]:
+		var g := Entity.new()
+		w.add_player(g)
+		g.id = 57 + i
+		i += 1
+		g.player_type = gj["Player"]
+		g.move_type = gj["Move"]
+		g.state_type = gj["Type"]
+		g.ghv.playerid = 56 if gj["Mine"] else 99
+		g.ghv.projid = int(gj["Projid"])
+		g.ghv.hitshaketime = int(gj["Shake"])
+		g.pos = Vector3(S.f32_from_hex(gj["X"]), 0.0, 0.0)
+		g.vel = Vector3(S.f32_from_hex(gj["Vx"]), 0.0, 0.0)
+		g.facing = S.f32_from_hex(gj["Facing"])
+		g.local_scale = S.f32_from_hex(gj["Localscl"])
+		g.screen_bound = gj["Screenbound"]
+		g.char_data = CharData.new("getter", {}, {"movement.stand.friction": S.f32_from_hex(gj["Stand"]),
+			"movement.crouch.friction": S.f32_from_hex(gj["Crouch"])}, Vector2i(320, 240))
+		g.state_owner = g.char_data
+		g.constants = g.char_data.constants
+		g.ghv.standfriction = S.f32_from_hex(gj["GhvFriction"][0])
+		g.ghv.crouchfriction = S.f32_from_hex(gj["GhvFriction"][1])
+
+
 func run_case(k: Dictionary) -> String:
 	var w := World.new()
 	var out := ""
@@ -53,6 +89,9 @@ func run_case(k: Dictionary) -> String:
 			e.vel = Vector3(S.f32_from_hex(k["vel"][0]), S.f32_from_hex(k["vel"][1]), S.f32_from_hex(k["vel"][2]))
 			e.ghv.standfriction = S.f32_from_hex(k["ghvfriction"][0])
 			e.ghv.crouchfriction = S.f32_from_hex(k["ghvfriction"][1])
+			var cp = k.get("corner")
+			if cp != null:
+				_corner(w, e, cp)
 			Unported.reason = ""
 			e.pos_update()
 			if Unported.reason != "":
@@ -60,6 +99,8 @@ func run_case(k: Dictionary) -> String:
 			else:
 				out = "pos=%s old=%s vel=%s near=%s" % [_f3(e.pos), _f3(e.old_pos), _f3(e.vel),
 					"true" if w.enemy_near_changed else "false"]
+				if cp != null:
+					out += " cp=" + S.f32_hex(e.mhv_cornerpush_veloff)
 		"enemy":
 			var es: Array[Entity] = []
 			for j in k["chars"]:

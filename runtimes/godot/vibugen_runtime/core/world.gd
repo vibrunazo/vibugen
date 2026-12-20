@@ -13,6 +13,7 @@ const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const HitResult = preload("res://vibugen_runtime/core/hit_result.gd")
+const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
 const FT_TO := 3 # FinishType (fightscreen.go 15-20): time over, and a draw by it
 const FT_TODRAW := 4
@@ -952,12 +953,25 @@ func command_update() -> void:
 
 # CharList.update (char.go 13409-13429) and the part of Char.update (char.go 12314-12474) the next tick reads: the
 # interpolated position, then on each tick frame the old position takes the new one and the entity may act again
-# (minus 3) and its final defence is recomputed; then Char.track. Binding, hit offsets, targets and the KO echo, which update also handles, do not arise
-# yet.
+# (minus 3) and its final defence is recomputed; a getter acting again in move type H is moved by its hit's offsets
+# (minDist's and maxDist's snap); hittmp and the fall mechanics; leaving move type H takes it off its attackers' targets
+# (exitTarget); then Char.track. Binding and the KO echo, which update also handles, do not arise yet; the guard flag
+# from a guard state (char.go 12332-12334) waits for step 1c.4's guard states.
 func char_update() -> void:
 	for e in run_order:
 		if e.disabled:
 			continue
+		# the hit's offsets (char.go 12338-12350): a getter acting again in move type H moves by them, each once, before the interpolation
+		if e.act_tmp > 0 and e.move_type == "H":
+			if e.ghv.xoff != 0.0:
+				e.set_pos_x(Support.f32(e.pos.x + e.ghv.xoff))
+				e.ghv.xoff = 0.0
+			if e.ghv.yoff != 0.0:
+				e.set_pos_y(Support.f32(e.pos.y + e.ghv.yoff))
+				e.ghv.yoff = 0.0
+			if e.ghv.zoff != 0.0:
+				e.set_pos_z(Support.f32(e.pos.z + e.ghv.zoff))
+				e.ghv.zoff = 0.0
 		e.interpolate()
 		e.minus = 3
 		# finalDefense (char.go 12424-12428): data.defence times DefenceMulSet's multiplier (not yet in force while its
@@ -978,8 +992,27 @@ func char_update() -> void:
 				Unported.acting = e
 				Unported.reached("Char.update: the fall mechanics of state %d" % e.state_no)
 				Unported.acting = null
+		if e.move_type != "H" or e.state_no == 5150: # char.go 12404-12406
+			exit_target(e)
 		e.atk_tmp = int(e.move_type != "I" or e.hitdef.reversal_attr > 0) # char.go 12411
 		e.track()
+
+
+# Char.exitTarget (char.go 10123-10139): the entity leaves the target lists of the attackers that hit it. hittmp is
+# never below 0 (a ReversalDef is refused), and a binding is refused, so gethitBindClear has nothing to clear.
+func exit_target(c: Entity) -> void:
+	if c.hit_tmp < 0:
+		return
+	for hb in c.ghv.targeted_by:
+		var e := player_by_id(hb[0])
+		if e != null:
+			if e.hitdef.reversal_attr == 0 or e.hitdef.reversal_attr == HitDef.IERR:
+				var i := e.targets.find(c.id)
+				if i >= 0:
+					e.targets.remove_at(i)
+			else:
+				c.ghv.hitid = c.ghv.hitid >> 31
+	c.ghv.targeted_by.clear()
 
 
 # System.globalTick (system.go 3180-3191), its part for the players: CharList.tick (char.go 14216-14220), each entity's

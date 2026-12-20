@@ -78,6 +78,62 @@ type charCase struct {
 	Set    int32      `json:"set,omitempty"`
 	Intro  int32      `json:"intro,omitempty"`
 	Bodies []jsonBody `json:"bodies,omitempty"` // body: c and its P2
+	// posUpdate: a hit's corner push (checkCornerPush): the attacker's MoveHitVar velocity and the getters it reads
+	Corner *jsonCorner `json:"corner,omitempty"`
+}
+
+// jsonCorner is a posupdate case's corner push: the attacker's (id 56) cornerpush_veloff, PosFreeze, an IKEMEN GO
+// character or not (stWgi's ikemenver), sys.xmin and sys.xmax, the camera's view, and the getters in the run order
+// after it (float32 bits)
+type jsonCorner struct {
+	Veloff     string
+	Posfreeze  bool
+	Ikemen     bool
+	Xmin, Xmax string
+	View       int
+	Getters    []jsonGetter
+}
+
+// jsonGetter is a corner push's getter: a player or a helper of another type, its move type, whether its GetHitVar
+// playerid is the attacker's, its projid and hit shake time, its state type, x, x velocity, facing, local scale,
+// ScreenBound, [Movement]'s frictions and its GetHitVar frictions (float32 bits)
+type jsonGetter struct {
+	Player      bool
+	Move        string
+	Mine        bool
+	Projid      int32
+	Shake       int32
+	Type        string
+	X, Vx       string
+	Facing      string
+	Localscl    string
+	Screenbound bool
+	Stand       string
+	Crouch      string
+	GhvFriction [2]string
+}
+
+// randCorner draws a corner push around an attacker at x: getters near the limits or not, each check's two sides
+func randCorner(r *rand.Rand) *jsonCorner {
+	lim := []float32{-160, -150.5, 0, 150.5, 160}
+	k := &jsonCorner{Veloff: encF([]float32{0, -7.5, 3, -0.4, 12}[r.Intn(5)]), Posfreeze: r.Intn(5) == 0,
+		Ikemen: r.Intn(2) == 0, Xmin: encF(lim[r.Intn(2)]), Xmax: encF(lim[3+r.Intn(2)]), View: []int{0, 0, 0, 2}[r.Intn(4)]}
+	nan := encF(float32(math.NaN()))
+	for i := r.Intn(3); i >= 0; i-- {
+		g := jsonGetter{Player: r.Intn(6) != 0, Move: []string{"H", "H", "H", "I", "A"}[r.Intn(5)], Mine: r.Intn(5) != 0,
+			Projid: []int32{-1, -1, -1, 3}[r.Intn(4)], Shake: []int32{0, 0, 4}[r.Intn(3)],
+			Type: []string{"S", "C", "L", "A"}[r.Intn(4)], Facing: encF([]float32{1, -1}[r.Intn(2)]),
+			Localscl: encF([]float32{1, 1, 0.5, 2}[r.Intn(4)]), Screenbound: r.Intn(6) != 0,
+			Stand: encF(randConst(r, 0.85)), Crouch: encF(randConst(r, 0.82)), GhvFriction: [2]string{nan, nan}}
+		x := []float32{-160, -158, -150.5, 0, 150.5, 158, 160, 161}[r.Intn(8)]
+		g.Vx = encF([]float32{0, 0, 2.5, -2.5, 4}[r.Intn(5)])
+		g.X = encF(x / decF(g.Localscl))
+		if r.Intn(2) == 0 {
+			g.GhvFriction = [2]string{encF(randConst(r, 0.7)), encF(randConst(r, 0.6))}
+		}
+		k.Getters = append(k.Getters, g)
+	}
+	return k
 }
 
 // jsonBody is a body case's character: x and y, local scale, facing (float32 bits), state type and [Size]'s
@@ -147,9 +203,51 @@ func runCharCase(k charCase) string {
 		c.global.movement.yaccel = decF(k.Yaccel)
 		sys.charList.enemyNearChanged = false
 		sys.gameWidth = float32(k.Width)
+		// the corner push sets globals the other kinds read (the camera cases run after these in one -gen): put back
+		saved := [...]any{sys.charList.runOrder, sys.supertime, sys.cam.View, sys.xmin, sys.xmax}
+		defer func() {
+			sys.charList.runOrder, sys.supertime, sys.cam.View = saved[0].([]*Char), saved[1].(int32), saved[2].(CameraView)
+			sys.xmin, sys.xmax = saved[3].(float32), saved[4].(float32)
+		}()
+		sys.charList.runOrder, sys.supertime, sys.cam.View = nil, 0, Fighting_View
+		if cp := k.Corner; cp != nil {
+			c.id = 56
+			c.mhv.cornerpush_veloff = decF(cp.Veloff)
+			if cp.Posfreeze {
+				c.csfFlags |= CSF_posfreeze
+			}
+			if cp.Ikemen {
+				c.global.ikemenver = [3]uint16{1, 0, 0}
+			}
+			sys.xmin, sys.xmax, sys.cam.View = decF(cp.Xmin), decF(cp.Xmax), CameraView(cp.View)
+			sys.charList.runOrder = []*Char{c}
+			for i, gj := range cp.Getters {
+				g := &Char{id: int32(57 + i), facing: decF(gj.Facing), localscl: decF(gj.Localscl)}
+				if !gj.Player {
+					g.helperIndex, g.helperType = 1, 1
+				}
+				g.ss.moveType = map[string]MoveType{"I": MT_I, "H": MT_H, "A": MT_A}[gj.Move]
+				g.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A, "L": ST_L}[gj.Type]
+				g.ghv.playerid, g.ghv.projid, g.ghv.hitshaketime = 99, gj.Projid, gj.Shake
+				if gj.Mine {
+					g.ghv.playerid = 56
+				}
+				g.pos[0], g.vel[0] = decF(gj.X), decF(gj.Vx)
+				if gj.Screenbound {
+					g.csfFlags |= CSF_screenbound
+				}
+				g.global.movement.stand.friction, g.global.movement.crouch.friction = decF(gj.Stand), decF(gj.Crouch)
+				g.ghv.standfriction, g.ghv.crouchfriction = decF(gj.GhvFriction[0]), decF(gj.GhvFriction[1])
+				sys.charList.runOrder = append(sys.charList.runOrder, g)
+			}
+		}
 		c.posUpdate()
-		return fmt.Sprintf("pos=%s old=%s vel=%s near=%t", f3s(c.pos), f3s(c.oldPos), f3s(c.vel),
+		out := fmt.Sprintf("pos=%s old=%s vel=%s near=%t", f3s(c.pos), f3s(c.oldPos), f3s(c.vel),
 			sys.charList.enemyNearChanged)
+		if k.Corner != nil {
+			out += " cp=" + encF(c.mhv.cornerpush_veloff)
+		}
+		return out
 	case "enemy":
 		sys.chars = nil
 		var cs []*Char
@@ -339,6 +437,9 @@ func genChar(dir string) {
 		}
 		for j := 0; j < 3; j++ {
 			k.Pos[j], k.Vel[j] = encF(randPosFloat(r)), encF(randPosFloat(r))
+		}
+		if r.Intn(2) == 0 {
+			k.Corner = randCorner(r)
 		}
 		emit(k)
 		n++
