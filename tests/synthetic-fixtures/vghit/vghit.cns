@@ -279,6 +279,17 @@ persistent = 0
 ignorehitpause = 1
 var(32) = 1
 
+[State 240, persistence 1, no ignorehitpause (index 5)]
+type = VarAdd
+trigger1 = 1
+var(35) = 1
+
+[State 240, persistence 1, ignorehitpause (index 6)]
+type = VarAdd
+trigger1 = 1
+ignorehitpause = 1
+var(36) = 1
+
 [Statedef 241]
 type = S
 movetype = A
@@ -317,12 +328,19 @@ persistent = 2
 ignorehitpause = 1
 var(33) = 1
 
-[State 241, persistent 0, nothing carried]
+[State 241, persistent 0 under an ordinary persistence-1 controller's counter (index 5)]
 type = VarAdd
 trigger1 = 1
 persistent = 0
 ignorehitpause = 1
 var(26) = 1
+
+[State 241, persistent 0 under an ignorehitpause persistence-1 controller's counter (index 6)]
+type = VarAdd
+trigger1 = 1
+persistent = 0
+ignorehitpause = 1
+var(34) = 1
 
 [State 241, back to standing]
 type = ChangeState

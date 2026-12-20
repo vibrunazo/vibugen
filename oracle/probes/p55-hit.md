@@ -457,6 +457,25 @@ GO character's generated code is unchanged. `TestHitProbe` adds h2 (vghit) and h
 each in the forms its code is in: the copy left out 318 lines, the lock 158, the reset 159, the skip 218, the current
 index 627, the counter test on persistence 1 159, the clear 409, the MUGEN path for an IKEMEN GO character 160 to 319.
 
+## Run h2's third part: a carried 0 against a carried 1, expected before its run
+
+Option C rests on a claim: a counter carried as 0 and one carried as 1 behave alike, so the plain form may leave out
+the counter of a persistence-1 controller that does not ignore the hitpause (IKEMEN GO leaves 1 there after it runs,
+bytecode.go 4728-4729; the plain form has no counter, so 0). Only the correction's lock tells them apart (a counter
+above 1), and no run read it. State 240 gains, after its ChangeState, index 5 a VarAdd of var(35) with no
+ignorehitpause and index 6 one of var(36) with ignorehitpause, both persistence 1; state 241's index 5 (var(26),
+persistent 0) now has index 5's counter beneath it (1 in the interpreter, 0 in the plain form), and a new index 6, a
+persistent-0 ignorehitpause VarAdd of var(34), has index 6's (1 in every form). 241's return to standing moves to index
+7. Expected (read: the same lines as h2's first part):
+
+- vghit: var(35) and var(36) 1 on 200, never more (on 201 the change at index 3 comes before them); var(26) as before,
+  1 on 201 and 2 on 217; var(34) 1 on 201 (a carried 1 is not above 1: no lock; the second run of the tick finds
+  MaxInt32), 2 on 217 (the clear), never more.
+- vghitik: var(35) and var(36) as vghit's; var(34) 1 on 201, never more.
+
+A plant of the lock's test as `>= 1` locks var(34) in every form and var(26) in the interpreter: both 0 through the
+hitpause.
+
 ## Each parameter of step 1 and what checks it
 
 | Parameter | Checked by | |
