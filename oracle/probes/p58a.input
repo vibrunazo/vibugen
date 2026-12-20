@@ -1,0 +1,4 @@
+# Probe 58 (p58-falls.md), run a: no button; P1 launches P2 on game time 200 (a fall, no recovery).
+seed 12345
+pmtime 0
+frames 480

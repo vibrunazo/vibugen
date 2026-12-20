@@ -1,0 +1,17 @@
+; A clean-room fixture character for the oracle (probe 58, the falls), written for vibugen. Its
+; sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common states are IKEMEN GO's
+; own. vgfall.cns says what it does.
+[Info]
+name = "vgfall"
+displayname = "vgfall"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgfall.cmd
+cns = vgfall.cns
+st = vgfall.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgfall.air
+sound = clean.snd

@@ -1,0 +1,6 @@
+# Probe 58 (p58-falls.md), run b: both press b; the launch on 200, juggling hits on 220 and 240 (the third refused).
+seed 12345
+pmtime 0
+frames 400
+3-8 p1 b
+3-8 p2 b

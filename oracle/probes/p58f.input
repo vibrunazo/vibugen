@@ -1,0 +1,7 @@
+# Probe 58 (p58-falls.md), run f: both press z; a high fall on 200; P2 holds x (recovery) from 205 to 320.
+seed 12345
+pmtime 0
+frames 400
+3-8 p1 z
+3-8 p2 z
+205-320 p2 x

@@ -1,0 +1,271 @@
+; standing
+[Begin Action 0]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; turning
+[Begin Action 5]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 1
+
+; walking forward
+[Begin Action 20]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; walking back
+[Begin Action 21]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; the attack: its hit box reaches 160 forward, past the other player standing 140 away
+[Begin Action 200]
+Clsn1: 1
+ Clsn1[0] = 0, -40, 160, -30
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+200,0, 0,0, -1
+
+; standing get-hit, high, light (shaking)
+[Begin Action 5000]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; standing get-hit, high, medium
+[Begin Action 5001]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; standing get-hit, high, hard
+[Begin Action 5002]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; standing recover, high, light
+[Begin Action 5005]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; standing recover, high, medium
+[Begin Action 5006]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; standing recover, high, hard
+[Begin Action 5007]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+
+; Probe 55 (oracle/probes/p55-hit.md): crouching, the crouching get-hit actions, the attacks of runs c to h
+
+; standing to crouching
+[Begin Action 10]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; crouching
+[Begin Action 11]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; crouching to standing
+[Begin Action 12]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+[Begin Action 5010]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5011]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5012]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5015]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5016]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5017]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5020]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5021]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5022]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5025]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5026]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5027]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; an attack whose box reaches across the stage (runs c, d, g, h)
+[Begin Action 210]
+Clsn1: 1
+ Clsn1[0] = 0, -40, 400, -30
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+200,0, 0,0, -1
+
+; an attack whose box is on its second element only, from its fifth tick (run f)
+[Begin Action 220]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+200,0, 0,0, 4
+Clsn1: 1
+ Clsn1[0] = 0, -40, 400, -30
+200,0, 0,0, -1
+
+; Probe 58: P1's attacks, their box over the whole stage from the ground up, so a hit lands on an airborne getter too
+[Begin Action 250]
+Clsn1: 1
+ Clsn1[0] = 0, -300, 400, 10
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+200,0, 0,0, -1
+
+; air get-hit, knocked away (held)
+[Begin Action 5030]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; air get-hit, transition
+[Begin Action 5035]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 5
+
+; air get-hit, recovering
+[Begin Action 5040]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; air get-hit, falling
+[Begin Action 5050]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; air get-hit, falling further
+[Begin Action 5060]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; tripped, shaking
+[Begin Action 5070]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; downed get-hit, shaking
+[Begin Action 5080]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+; downed get-hit, knocked back
+[Begin Action 5081]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+; downed get-hit, knocked up
+[Begin Action 5090]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+; hitting the ground
+[Begin Action 5100]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, 3
+0,0, 0,0, 3
+
+; bouncing
+[Begin Action 5160]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+; lying down
+[Begin Action 5110]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+; lying down after a bounce
+[Begin Action 5170]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+; getting up
+[Begin Action 5120]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, 5
+0,0, 0,0, 5
+
+; recovering on the ground
+[Begin Action 5200]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; recovering in the air
+[Begin Action 5210]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1

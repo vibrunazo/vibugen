@@ -1,0 +1,6 @@
+# Probe 58 (p58-falls.md), run g: both press a; the launch on 200; three hits on the falling P2 (no F, "-", "+").
+seed 12345
+pmtime 0
+frames 450
+3-8 p1 a
+3-8 p2 a
