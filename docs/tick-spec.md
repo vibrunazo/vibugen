@@ -152,7 +152,11 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
       before left, except the facing: the automatic turn runs at the start of the player's turn, before state -3
       (char.go 13258-13267). [run: probe 48, every edge trigger recomputed from the tick before's W, T and K lines and
       the facing after the automatic turn, 0 of 56,120 differing]
-   3. **State -1**, if it runs its own states and has `keyctrl` 0.
+   3. **State -1**, if it runs its own states and has `keyctrl` 0. **A MUGEN character's negative state is the first
+      file's section only**: stateCompile stores a negative state again only for a character with ikemenversion
+      (`negoverride` off, compiler.go 7110-7113), and the st files compile before the cmd (8344-8358), so a cmd's
+      state -1 is dropped when an st file has one; an IKEMEN GO character's sections are merged. [run: probe 55 h2,
+      vghit.cmd's state -1 never ran for vghit (MUGEN 1.0) while vghit.cns had one, and ran for vghitik]
    4. **A buffered state change**, from a `ChangeState` in -3, -2 or -1, is applied.
    5. **The current state** runs. A `ChangeState` there runs the new state at once, in the same turn.
       [run: probe 10: 5900 changes to 190, and 190's change to 191 happens on the same tick]
@@ -164,6 +168,12 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    two map entries, Turns life recovery. [read: char.go 11975; data/system.zss] [run: probe 6, the dust shows as
    explods, animation 120, id -1]
 5. A state change buffered by +1 is applied, and the new state runs.
+6. **A state entered inside a hitpause runs twice a tick until the hitpause ends, and its Statedef waits for the
+   end.** stateChange2 does nothing in a hitpause (char.go 6704-6705), so the change stays buffered (stchtmp): the
+   state's own run (step 2.5) and the run after +1 (step 5, char.go 11993-11996) both run it on every tick of the
+   hitpause; its type, move type, physics and Statedef take effect on the first tick out of it. [run: probe 55 h2 and
+   h2ik, every ignorehitpause controller of the state entered inside P1's hitpause counted twice a tick from 201 to
+   216, once from 217, for a MUGEN and an IKEMEN GO character alike]
 6. Unless in hitpause, widths and heights go back to the constants', unless a `Width` or `Height` controller holds
    them: the box of the state type (standing, crouching and lying down `-ground.back, -height, ground.front, 0`, in
    the air `-air.back, -height, air.front, 0`) times (320 / localcoord) / local scale. [read: char.go 11996-12010,

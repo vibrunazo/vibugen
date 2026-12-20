@@ -252,10 +252,16 @@ func TestHitProbe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	c09, bc09, err := compileChild(t, filepath.Join(dir, "vghit09.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	chars := map[string]*pushChar{"vghit": {ch: ch, bc: bc, skip: commonSkip(t, ch)},
-		"vghitik": {ch: ik, bc: bcik, skip: commonSkip(t, ik)}}
+		"vghitik": {ch: ik, bc: bcik, skip: commonSkip(t, ik)}, "vghit09": {ch: c09, bc: bc09, skip: commonSkip(t, c09)}}
+	// run h with vghit as a character older than MUGEN 1.0 on both sides
+	t.Run("p55h09", func(t *testing.T) { probeScenario(t, "p55h09", []string{"vghit09", "vghit09"}, chars, -1) })
 	for _, run := range []string{"p55a", "p55b", "p55c", "p55d", "p55e", "p55f", "p55g", "p55g2", "p55i", "p55e2",
-		"p55h2"} {
+		"p55h", "p55h2"} {
 		t.Run(run, func(t *testing.T) { probeScenario(t, run, []string{"vghit", "vghit"}, chars, -1) })
 	}
 	// run h2 with vghit as an IKEMEN GO character on both sides (p55h2ik.input is p55h2.input)

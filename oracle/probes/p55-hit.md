@@ -476,6 +476,21 @@ persistent-0 ignorehitpause VarAdd of var(34), has index 6's (1 in every form). 
 A plant of the lock's test as `>= 1` locks var(34) in every form and var(26) in the interpreter: both 0 through the
 hitpause.
 
+## Results of h2's third part, and runs h and h09 in the runtime
+
+Run on 2026-12-20 after dfa94cf. Stock and headless write the same T and E lines on h, h09, h2 and h2ik. h2's third
+part held as predicted: var(35) and var(36) 1 on 200; var(34) 1 on 201 and 2 on 217 for vghit, 1 and never more for
+vghitik; var(26) as before. Runs h and h09 as recorded in their results above (their traces taken again on the current
+fixture: the same path).
+
+**The runtime**: `TestHitProbe` adds h, h09 (vghit09 on both sides), h2's third part: fourteen runs, all three forms, 0
+differ. Plants: MoveContact's time 195 lines (h, h09, h2, h2ik); buffering through a hitpause, the buffer time held
+(g2, h: 219 to 480); the lock at a carried 1 (`> 1` as `>= 1`) 318 lines, **in the interpreter only**. The plain form
+no longer sets a persistence-1 controller's counter back to 1 after it runs (the orchestrator's review: the line did
+nothing), so where IKEMEN GO and the interpreter carry 1 it carries 0 or less; the third part's "1 in every form" above
+holds for the interpreter alone. Under IKEMEN GO's rule (a counter above 1) 1 and what the plain form carries behave
+alike, which the third part shows in all three forms; only a rule that read a 1 would tell them apart.
+
 ## Each parameter of step 1 and what checks it
 
 | Parameter | Checked by | |

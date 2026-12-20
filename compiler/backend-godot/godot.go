@@ -435,7 +435,7 @@ func (s *stateEmitter) carries(c *ir.Controller) bool {
 // persistence says what a block's persistence means, for the comment beside its counter.
 func persistence(p int32) string {
 	if p == 1 {
-		return "persistent 1, its counter kept: a MUGEN character's, carried over a change of state in a hit pause"
+		return "persistent 1: a MUGEN character's counter, for one carried over a change of state in a hit pause"
 	}
 	if p == maxI32 {
 		return "persistent 0: once in each entry into the state"
@@ -485,7 +485,10 @@ func (s *stateEmitter) body(f *fn, c *ir.Controller, fallback bool) {
 			}
 			f.w.ind--
 		}
-		if (c.Persistent != 1 || s.carries(c)) && (guard || c.Type != "ChangeState") { // a ChangeState that ran returned: no reset
+		// the counter set to the persistence after the controller: not for persistence 1, whose counter (kept for one
+		// carried in) would only go back to 1, which behaves as the 0 or below it reaches without (a carried counter
+		// shows only when above 1)
+		if c.Persistent != 1 && (guard || c.Type != "ChangeState") { // a ChangeState that ran returned: no reset
 			value := strconv.Itoa(int(c.Persistent))
 			if c.Persistent == maxI32 {
 				value = "StateRunner.MAX_INT32"
