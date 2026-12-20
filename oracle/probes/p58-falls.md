@@ -161,4 +161,22 @@ counts 0 to 3, down recovery times around 10, the AssertSpecial flags at their d
 
 ## Results
 
-None yet.
+**First runs, 2026-12-20, after 86ce604.** Stock and the headless build with vibugen's common states write the same T
+and E lines on every run but for the E line's explod count: IKEMEN GO's 5100 and 5201 make an explod (the ground
+effect, the dust), which vibugen's skip until Explod (1d); NumExplod is not in the backend, so a character reading it is
+refused by name. Held as predicted: run a (5000, 5030, 5050, 5100, 5101, 5110, 5120 after 60 ticks in 5110, 0; life
+950), run b (the hits of 200 and 220 land, the third on 240 is refused: P2 stays in 5030), run d (5080 on 283, 5081,
+5110, 5120, 0; the down hit's damage 33, the 50 read through the fall defence multiplier of 1.5 the first fall set on
+5100's first tick), run f (5050 on 215, out of 5030 on its hit time of 3; 5210 on 226; 52 on 265), run g (no F and
+"-" miss on 234 and 236, "+" lands on 238: 5020 on 239; life 900). Run e: the change through 5050 and 5200 to 5201
+happens within the tick of landing (250), then 52 on 266. Runs e and f end in 52 and never reach 0: vgfall has no
+landing animation (action 47), so 52's animation never ends; the page predicted 0 for e.
+
+**What failed first: the fixture gave five HitDefs a key twice.** The lines every attack state shares hold
+`ground.type = high`, `ground.velocity = -3, -6` and `air.velocity = -3, -6`, and five states added their own value
+of one of them after it; IKEMEN GO keeps a parameter's first occurrence. So run c's 320 was no trip (P2 went through
+5000, 5030, 5040, 52 as an ordinary hit with a y velocity), and runs b (310's air velocity), e and f (340's and 350's
+ground velocity) and g (360 to 362's air velocity) ran with the shared velocities instead of their own: run e's low
+hop and run f's high one were not what the page describes, though their states came out as predicted. The fixture is
+corrected (each HitDef gives each key once, the state's own value) and committed before runs b, c, e, f and g run
+again; runs a and d are unchanged.

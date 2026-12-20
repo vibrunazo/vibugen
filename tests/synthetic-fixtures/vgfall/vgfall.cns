@@ -132,7 +132,6 @@ ground.type = high
 ground.slidetime = 6
 ground.hittime = 10
 ground.velocity = -3, -6
-air.velocity = -3, -6
 air.velocity = -2, -4
 fall = 1
 air.fall = 1
@@ -165,10 +164,8 @@ hitflag = MAF
 pausetime = 8, 10
 sparkno = -1
 hitsound = S0,0
-ground.type = high
 ground.slidetime = 6
 ground.hittime = 10
-ground.velocity = -3, -6
 air.velocity = -3, -6
 ground.type = trip
 ground.velocity = -2, -4
@@ -238,7 +235,6 @@ hitsound = S0,0
 ground.type = high
 ground.slidetime = 6
 ground.hittime = 10
-ground.velocity = -3, -6
 air.velocity = -3, -6
 ground.velocity = -2, -3
 air.hittime = 40
@@ -276,7 +272,6 @@ hitsound = S0,0
 ground.type = high
 ground.slidetime = 6
 ground.hittime = 10
-ground.velocity = -3, -6
 air.velocity = -3, -6
 ground.velocity = -2, -8
 air.hittime = 3
@@ -315,7 +310,6 @@ ground.type = high
 ground.slidetime = 6
 ground.hittime = 10
 ground.velocity = -3, -6
-air.velocity = -3, -6
 air.velocity = -2, -4
 
 [State 360, back to standing]
@@ -349,7 +343,6 @@ ground.type = high
 ground.slidetime = 6
 ground.hittime = 10
 ground.velocity = -3, -6
-air.velocity = -3, -6
 air.velocity = -2, -4
 
 [State 361, back to standing]
@@ -383,7 +376,6 @@ ground.type = high
 ground.slidetime = 6
 ground.hittime = 10
 ground.velocity = -3, -6
-air.velocity = -3, -6
 air.velocity = -2, -4
 
 [State 362, back to standing]
