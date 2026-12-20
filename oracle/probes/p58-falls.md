@@ -152,6 +152,29 @@ atktmp from the move type, run b (a move type A with a HitDef against a getter i
 y velocity reaches (5030, 5051/5052, an airborne StateTypeSet), runs a, e and f; DefenceMulSet's multiplier already run
 i; the fall defence multiplier, run d.
 
+## The version branches: runs h, h09, e09 and f09, expected before their run
+
+The orchestrator's decision (2026-12-20): vibugen's common states read the character's version with IKEMEN GO's own
+`mugenversion(major)` (bytecode.go 3464-3465: the entity's own character, `c.gi()`), which the scope check allows in
+vibugen's common file only (a character's own files still have it refused, and a test shows it); the backend folds it
+to the character's major version at emission, so a generated state holds only its character's branch, and the
+interpreter reads it from the character's data. Three states branch on it:
+
+- **5100**, for a character older than 1.0: with no fall y velocity and an x velocity above 1 on its first tick, the
+  x velocity is cut to 1 (before the 0.75).
+- **5201**: GameMakeAnim on time 1 for one older than 1.0, an explod on time 0 for a 1.0 one; both left out until 1d,
+  so no difference shows but the explod count.
+- **5210**: PosFreeze through time 3 for a 1.0 character only; on time 4, for one older than 1.0, the y velocity
+  halved when above 0, then 2 less when above -3, then 1 less when above -2, before the keys.
+
+`vgfall09.def` is vgfall as a character older than MUGEN 1.0. Run h (button s; state 370: `ground.velocity = 4, -6`,
+`fall = 1`, `fall.yvelocity = 0`) knocks P2 toward P1, so it lands in 5100 with an x velocity of 4 toward P1 and no
+bounce. Expected: vgfall (h) 5100's first tick sets x velocity to 4 times 0.75, 3, then 5110 on the same tick (no fall
+y velocity); vgfall09 (h09) cuts it to 1 first, 0.75. Runs e09 and f09 are runs e and f with vgfall09 on both sides:
+e09 as e but for what an older character changes elsewhere (its hitpause without the + 1, recorded, not predicted);
+f09's 5210 moves on times 1 to 3 (no PosFreeze) and its y velocity after time 4 is the add's, lowered by the older
+character's adjustments. Each against stock as the other runs.
+
 ## The cases
 
 hitResultCheck's fall arms and Char.update's fall mechanics against IKEMEN GO's own functions (copied verbatim, as

@@ -1,0 +1,6 @@
+# Probe 58 (p58-falls.md), run h: both press s; P1 knocks P2 toward itself, a fall with no bounce, on 200; vgfall, MUGEN 1.0.
+seed 12345
+pmtime 0
+frames 400
+3-8 p1 s
+3-8 p2 s

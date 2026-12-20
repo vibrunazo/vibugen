@@ -384,10 +384,47 @@ trigger1 = time = 30
 value = 0
 ctrl = 1
 
+; A fall toward the attacker with no bounce (runs h and h09)
+[Statedef 370]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 370, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = 4, -6
+air.velocity = 4, -6
+fall = 1
+air.fall = 1
+fall.recover = 0
+fall.yvelocity = 0
+
+[State 370, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
 [Statedef -2]
 
 ; Probe 58 picks its run by a button both players press on frames 3 to 8: none for run a, b, c, x, y, z, a for runs b
-; to g. vibugen's 5900 clears the variables on tick 0, so the button is read after it.
+; to g, s for run h. vibugen's 5900 clears the variables on tick 0, so the button is read after it.
 
 [State -2, run b]
 type = VarSet
@@ -418,6 +455,11 @@ var(1) = 6
 type = VarSet
 trigger1 = gametime < 20 && command = "a"
 var(1) = 7
+
+[State -2, run h]
+type = VarSet
+trigger1 = gametime < 20 && command = "s"
+var(1) = 8
 
 ; Runs a, b, d and g: the launching hit on game time 200
 [State -2, the launch]
@@ -479,3 +521,9 @@ value = 361
 type = ChangeState
 trigger1 = teamside = 1 && var(1) = 7 && var(3) > 0 && gametime = var(3) + 6
 value = 362
+
+; Run h: the fall toward the attacker with no bounce, on 200
+[State -2, run h: the fall]
+type = ChangeState
+trigger1 = teamside = 1 && var(1) = 8 && gametime = 200
+value = 370
