@@ -3,7 +3,8 @@
 Two Bolas (`chars/bola-v1.1`) on a plain floor in the vibugen runtime. Player 1 is on the keyboard, through the real
 command buffer. Player 2 stands still.
 
-- **Build:** `./build.sh` (Git Bash; needs Go). It compiles Bola with vibugen's common states into `chars/`, copies
+- **Build:** `bash examples/godot-fighting-arena/build.sh` from the repository's root, from PowerShell or Git Bash
+  (needs Go on PATH). It compiles Bola with vibugen's common states into `chars/`, copies
   the runtime into `vibugen_runtime/` and writes `arena/stage.json`, `arena/notes.json` and `arena/left_out.txt`
   (what this build leaves out, and which states stop on entry). These files are **built, not committed**: rerun the
   build after the runtime or the compiler changes.
@@ -13,4 +14,5 @@ command buffer. Player 2 stands still.
   positions, Clsn1 red, Clsn2 blue); F5 restarts the round.
 - Where the runtime stops by name (an unported branch, or a state this build left out), the reason is shown and
   printed, and the round starts again two seconds later. A state that runs with a unit left out, with no stop, says so
-  in yellow. Smoke test: `GODOT_BIN=... smoke/smoke.sh`. Screenshots: `smoke/capture.sh <folder>`.
+  in yellow. Smoke test: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.7.2. Screenshots of a scripted run:
+  `smoke/capture.sh <folder>`.

@@ -31,6 +31,8 @@ const KIND_INDEXED := 0
 var script_input: Callable
 ## Set by a test before the scene enters the tree: the first world's generator seed (0: a random one).
 var first_seed := 0
+## Set by a test: the round's time in ticks (0: the world's own, 99 seconds).
+var round_time := 0
 ## Every halt's reason since the scene started but the intro's (intro_restarts), for a test.
 var halts: PackedStringArray = []
 ## How many times the intro's pick stopped and the round started again at once.
@@ -94,8 +96,9 @@ func _exit_tree() -> void:
 		world = null
 
 
-# The demo's keys from the fight's start: a light punch (x) and a light kick (a) from afar, walk forward, crouch, jump
-# forward, and a light punch next to P2 (Bola's throw, state 800, which stops by name).
+# The demo's keys from the fight's start: a light punch (x) and a light kick (a) from afar, then walk forward into P2,
+# which is Bola's throw (forward held at body distance 5 or less, no button: bola.cmd's "Throw!"), state 800, which
+# stops by name; then crouch, jump forward and a light punch, after the restart.
 func _demo_keys(t: int) -> int:
 	if t >= 2 and t < 4:
 		return 1 << (CommandList.HELD_BUTTONS_SHIFT + 3)
@@ -149,6 +152,8 @@ func _new_world() -> void:
 	seed_now = first_seed if first_seed != 0 and halts.is_empty() and intro_restarts == 0 else randi_range(1, 0x7ffffffe)
 	world.randseed = seed_now
 	world.asked_palettes = [1, 2]
+	if round_time > 0:
+		world.max_round_time = round_time
 	world.start_match()
 	for e in world.players:
 		_remap[e.player_no] = _remap_for(e.pal_no)
@@ -238,7 +243,10 @@ func _check_states() -> void:
 		states_seen[e.player_no][e.state_no] = true
 		var key := str(e.state_no)
 		if e.state_no >= 0 and _notes.has(key):
-			_note_text = "P%d state %d runs without: %s" % [e.player_no + 1, e.state_no, "; ".join(_notes[key])]
+			var what: Array = _notes[key]
+			var no_hit := what.any(func(n: String) -> bool: return n.contains("HitDef"))
+			_note_text = "%sP%d state %d runs without: %s" % ["NO HIT (its HitDef is left out of this build). " if no_hit
+				else "", e.player_no + 1, e.state_no, "; ".join(what)]
 			_note_wait = NOTE_TICKS
 			print("arena: " + _note_text)
 
