@@ -1,0 +1,26 @@
+; The arena: Bola against Bola on a plain floor, played from the keyboard (README.md). Written for vibugen. The
+; character and the runtime are built into this project by build.sh, not committed.
+config_version=5
+
+[application]
+
+config/name="vibugen fighting arena"
+run/main_scene="res://arena/arena.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=1
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0

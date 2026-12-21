@@ -1,0 +1,10 @@
+# The owner's Godot kit (runtimes/godot/addons/godot_kit), as the arena uses it: the smoke test goes through its
+# scratch runner (smoke/smoke.sh), and `kit.py lint` checks the scene.
+[engine]
+version = "4.7.2"
+
+[lint]
+production_dirs = ["arena/"]
+disable = [
+    "hardcoded-load", # the built character's files are found by path, as the harness finds them
+]

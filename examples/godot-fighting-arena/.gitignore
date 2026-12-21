@@ -1,0 +1,12 @@
+# Built by build.sh from chars/bola-v1.1 and the runtime: never committed (README.md)
+/chars/
+/vibugen_runtime/
+/arena/stage.json
+/arena/left_out.txt
+/arena/notes.json
+# Godot's own
+/.godot/
+*.uid
+!/arena/*.uid
+/addons/
+/movies/
