@@ -43,13 +43,19 @@ static func check(c, getter) -> int:
 		if hd.guardflag & HitDef.HF_H != 0 and getter.state_type == "S" or \
 				hd.guardflag & HitDef.HF_L != 0 and getter.state_type == "C" or \
 				hd.guardflag & HitDef.HF_A != 0 and getter.state_type == "A":
-			return _stop("guard, hitResult 2 (step 1c.4)")
+			# the guard, unless the getter would not survive it (10871-10879): then a hit with the guard's kill flag
+			getter.ghv.kill = hd.guard_kill
+			var gatk: float = Support.f32(attack_mul[0] * Support.f32(float(c.char_data.constants["data.attack"]) / 100.0))
+			if getter.life > getter.compute_damage(hd.guarddamage, hd.guard_kill, false, gatk, c, true):
+				return _stop("guard, hitResult 2 (step 1c.4)")
+			getter.ghv.guardko = true
 	# a ReversalDef or a hit of type None (10884-10895)
 	if hd.reversal_attr > 0:
 		return _stop("a ReversalDef (Milestone 2)")
 	if getter.state_type == "A":
-		return _stop("a getter in the air (step 1c.2, the falls)")
-	if hd.ground_type == HT_NONE:
+		if hd.air_type == HT_NONE:
+			return _stop("a HitDef of air.type None")
+	elif hd.ground_type == HT_NONE:
 		return _stop("a HitDef of ground.type None")
 	if getter.ghv.damage >= getter.life:
 		getter.ghv.kill = true
@@ -70,7 +76,7 @@ static func check(c, getter) -> int:
 		ghv.keepstate = hd.keep_state
 		ghv.groundtype = hd.ground_type
 		ghv.airtype = hd.air_type
-		ghv.hit_type = ghv.groundtype
+		ghv.hit_type = ghv.airtype if getter.state_type == "A" else ghv.groundtype
 		if hd.p1sprpriority != HitDef.IERR:
 			c.spr_priority = hd.p1sprpriority
 		getter.spr_priority = hd.p2sprpriority
@@ -105,7 +111,7 @@ static func check(c, getter) -> int:
 		ghv.airtype = hd.air_type
 		if hd.forcenofall:
 			ghv.fallflag = false
-		ghv.hit_type = ghv.groundtype
+		ghv.hit_type = ghv.airtype if getter.state_type == "A" else ghv.groundtype
 		ghv.guarded = false
 		ghv.hitshaketime = maxi(0, hd.pausetime[1])
 		ghv.slidetime = hd.ground_slidetime
@@ -128,18 +134,31 @@ static func check(c, getter) -> int:
 		ghv.fall_envshake_phase = hd.fall_envshake_phase
 		ghv.fall_envshake_mul = hd.fall_envshake_mul
 		ghv.fall_envshake_dir = hd.fall_envshake_dir
-		if getter.state_type == "L":
-			return _stop("a getter lying down (step 1c.2, the falls)")
-		ghv.ctrltime = hd.ground_hittime
-		ghv.xvel = Support.f32(Support.f32(hd.ground_velocity[0] * scaleratio) * -byf)
-		ghv.yvel = Support.f32(hd.ground_velocity[1] * scaleratio)
-		ghv.zvel = Support.f32(hd.ground_velocity[2] * scaleratio)
-		ghv.fallflag = ghv.fallflag or hd.ground_fall
-		if ghv.fallflag:
-			return _stop("a hit with a fall (step 1c.2, the falls)")
-		if ghv.yvel != 0:
-			return _stop("a hit with a y velocity (step 1c.2, the falls)")
-		ghv.hittime = hd.ground_hittime
+		# the getter in the air, lying down, or on the ground (11133-11175)
+		if getter.state_type == "A":
+			ghv.hittime = hd.air_hittime
+			ghv.ctrltime = hd.air_hittime # MUGEN leaves the control time of an air hit as it is
+			_set_vel(ghv, hd.air_velocity, scaleratio, byf)
+			ghv.fallflag = ghv.fallflag or hd.air_fall != 0
+		elif getter.state_type == "L":
+			ghv.hittime = hd.down_hittime
+			ghv.ctrltime = hd.down_hittime
+			ghv.fallflag = ghv.fallflag or hd.ground_fall
+			if getter.pos.y == 0:
+				_set_vel(ghv, hd.down_velocity, scaleratio, byf)
+				if not hd.down_bounce and ghv.yvel != 0:
+					ghv.fall_xvelocity = NAN
+					ghv.fall_yvelocity = 0.0
+					ghv.fall_zvelocity = NAN
+			else:
+				_set_vel(ghv, hd.air_velocity, scaleratio, byf)
+		else:
+			ghv.ctrltime = hd.ground_hittime
+			_set_vel(ghv, hd.ground_velocity, scaleratio, byf)
+			ghv.fallflag = ghv.fallflag or hd.ground_fall
+			if ghv.fallflag and ghv.yvel == 0: # MUGEN's own workaround
+				ghv.yvel = Support.f32(Support.f32(-0.001) * scaleratio)
+			ghv.hittime = hd.air_hittime if ghv.yvel != 0 else hd.ground_hittime
 		if ghv.hittime < 0:
 			ghv.hittime = 0
 		# a frame sooner to guard in IKEMEN GO than in MUGEN (11180): stWgi at collision time is the entity's own
@@ -241,12 +260,21 @@ static func check(c, getter) -> int:
 	ghv.facing = hd.p2facing
 	if hd.p1stateno >= 0:
 		return _stop("p1stateno (step 1c.5)")
-	if getter.prev_fall_flag:
-		return _stop("a hit on a falling getter (step 1c.2, the falls)")
+	# the juggle points spent when the getter was falling before the hit or is after it (11655-11666): AssertSpecial's
+	# nojugglecheck is refused; the cost goes back to 0 either way
+	if getter.prev_fall_flag or ghv.fallflag:
+		var last: Array = ghv.targeted_by[ghv.targeted_by.size() - 1]
+		last[1] = Support.i32(last[1] - c.juggle)
+		c.juggle = 0
 	# palfx.time: the HitDef's palfx parameters are refused (godot.go's hitDefLater), so it is 0
 	if hd.envshake_time > 0:
 		return _stop("EnvShake on hit (1d)")
-	c.mhv_cornerpush_veloff = Support.f32(hd.ground_cornerpush_veloff * c.facing)
+	var veloff: float = hd.ground_cornerpush_veloff # standing or crouching; in the air, air's; lying, down's
+	if getter.state_type == "A":
+		veloff = hd.air_cornerpush_veloff
+	elif getter.state_type == "L":
+		veloff = hd.down_cornerpush_veloff
+	c.mhv_cornerpush_veloff = Support.f32(veloff * c.facing)
 	_invert_xvel(c, getter)
 	return hit_result
 
@@ -284,6 +312,14 @@ static func _snap(c, getter, hd, byf: float, scaleratio: float) -> void:
 		getter.ghv.zoff = Support.f32(Support.f32(snap[2] * scaleratio) - getter.pos.z)
 
 
+# A hit's velocity into the GetHitVars (11138-11165): x times the attacker's facing, negated; y and z as they are; each
+# scaled to the getter
+static func _set_vel(ghv, v: Array, scaleratio: float, byf: float) -> void:
+	ghv.xvel = Support.f32(Support.f32(v[0] * scaleratio) * -byf)
+	ghv.yvel = Support.f32(v[1] * scaleratio)
+	ghv.zvel = Support.f32(v[2] * scaleratio)
+
+
 # invertXvel (11612-11627): a getter facing the way the attack goes has its high and low swapped
 static func _invert_xvel(c, getter) -> void:
 	var byf: float = c.p1_facing if c.p1_facing != 0 else c.facing
@@ -300,7 +336,8 @@ static func after_hit(c, getter, hit_result: int) -> void:
 	var hpfix: bool = not c.char_data.mugen_character() or c.char_data.mugen_version[0] == 1
 	c.move_contact_type = MC_HIT
 	c.move_contact_time = -1
-	if not c.get_hit and c.hitdef.ground_type != HT_NONE:
+	if not c.get_hit and (getter.state_type == "A" and c.hitdef.air_type != HT_NONE or
+			getter.state_type != "A" and c.hitdef.ground_type != HT_NONE): # char.go 13624-13625
 		c.hit_pause_time = maxi(1, c.hitdef.pausetime[0] + int(hpfix))
 	c.unique_hit_count += 1
 	if c.hitdef.hitonce > 0:

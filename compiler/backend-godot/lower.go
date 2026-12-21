@@ -217,11 +217,14 @@ type charFacts struct {
 	oldPow bool  // its pow takes the old bit order
 	width  int32 // its localcoord's width
 	mugen  bool  // a MUGEN character (ikemenversion 0.0): its counters carry over a change of state in a hit pause
+	// its .def's mugenversion, major and minor (gi().mugenver), which MugenVersion reads
+	mugenMajor, mugenMinor uint16
 }
 
 func factsOf(ch *ir.Character) charFacts {
 	mugen := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0
-	facts := charFacts{oldPow: mugen && ch.MugenVersion[0] != 1, width: 320, mugen: mugen}
+	facts := charFacts{oldPow: mugen && ch.MugenVersion[0] != 1, width: 320, mugen: mugen,
+		mugenMajor: ch.MugenVersion[0], mugenMinor: ch.MugenVersion[1]}
 	if ch.Constants != nil { // a .def's [Info] with no localcoord gives 320
 		facts.width = ch.Constants.Localcoord[0]
 	}

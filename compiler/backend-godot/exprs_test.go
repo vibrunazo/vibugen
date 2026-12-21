@@ -323,7 +323,7 @@ type xPlayer struct {
 	DataLife   int32             `json:"data_life"`
 	DefenceMul uint32            `json:"defence_mul"`
 	Time       int32             `json:"time"`
-	Scaled     map[string]uint32 `json:"scaled"` // the scaled constants the backend ports (velocityConsts, movementConsts)
+	Scaled     map[string]uint32 `json:"scaled"` // the constants the backend ports (velocityConsts, movementConsts, plainConsts)
 	// step 3's second part: position, y velocity, control, the previous state, power, facing, state and move type,
 	// [Size]'s ground.back, ground.front, height, air.back, air.front (bits) and xscale (bits)
 	PosX      uint32    `json:"pos_x"`
@@ -419,6 +419,18 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 	// generator's arithmetic is checked for negative states too), and the names Bola's P2Name rows ask about
 	r5 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x6e))
 	r6 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x7f)) // stop C's fields, drawn apart so the others stay as they were
+	// the falls' constants (1c.2) from a seventh stream: drawn with the older ones' streams they shifted every run
+	// after them, and a run then put an edge value under cos (docs/vibugen-vs-ikemen.md)
+	r7 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x80))
+	pickF7 := func() uint32 {
+		if r7.Intn(2) == 0 {
+			return math.Float32bits(edgeFloats[r7.Intn(len(edgeFloats))])
+		}
+		return math.Float32bits(float32(r7.NormFloat64() * 10))
+	}
+	fallConst := func(name string) bool {
+		return strings.Contains(name, ".gethit.") || strings.HasPrefix(name, "movement.down.")
+	}
 	pickI := func() int32 {
 		if r.Intn(2) == 0 {
 			return edgeInts[r.Intn(len(edgeInts))]
@@ -472,6 +484,9 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 				DataLife: pickI(), DefenceMul: math.Float32bits([]float32{1, 2, 0.5, 1.5}[r.Intn(4)]), Time: pickI(),
 				Scaled: map[string]uint32{}}
 			for _, name := range velocityConsts {
+				if fallConst(name) {
+					continue
+				}
 				if strings.HasPrefix(name, "velocity.airjump.") {
 					p.Scaled[name] = pickF3()
 				} else {
@@ -479,7 +494,15 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 				}
 			}
 			for _, name := range movementConsts {
-				p.Scaled[name] = pickF3()
+				if !fallConst(name) {
+					p.Scaled[name] = pickF3()
+				}
+			}
+			// plainConsts are read unscaled, carried in the same map
+			for _, name := range append(append(append([]string{}, velocityConsts...), movementConsts...), plainConsts...) {
+				if fallConst(name) {
+					p.Scaled[name] = pickF7()
+				}
 			}
 			p.PosX, p.PosY, p.VelY, p.Ctrl, p.PrevNo, p.Power = pickF2(), pickF2(), pickF2(), r2.Intn(2) == 0, pickI2(),
 				pickI2()

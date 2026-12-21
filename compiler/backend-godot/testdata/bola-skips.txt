@@ -9,21 +9,13 @@ especial.sts:32	the controller HitDef, not ported yet; the expression form Flags
 especial.sts:401	the trigger ProjHitTime, not ported yet
 especial.sts:420	the controller Helper, not ported yet; the expression form Flags; the trigger Const size.head.pos.y, not ported yet; the trigger ProjHitTime, not ported yet
 especial.sts:593	the controller AfterImage, not ported yet; the expression form Flags
-especial.sts:6 the Statedef	the Statedef parameter juggle, not ported yet
 especial.sts:616	the controller HitDef, not ported yet; the expression form Flags
-especial.sts:75 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:110	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:257 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:269	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:444 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:456	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:504 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:516	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:786 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:805	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:837 the Statedef	the Statedef parameter juggle, not ported yet
 normal.sts:856	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:98 the Statedef	the Statedef parameter juggle, not ported yet
 over.sts:121	the controller AfterImage, not ported yet; the expression form Flags
 over.sts:72	the trigger Const size.yscale, not ported yet
 ss.sts:103	the controller DisplayToClipboard, not ported yet
@@ -62,7 +54,6 @@ ss.sts:1936	the controller AfterImage, not ported yet
 ss.sts:199	the controller DisplayToClipboard, not ported yet
 ss.sts:205	the controller ClearClipboard, not ported yet
 ss.sts:225	the controller DisplayToClipboard, not ported yet
-ss.sts:454	the trigger HitFall, not ported yet
 ss.sts:615	the trigger Const size.attack.dist, not ported yet
 ss.sts:630	the trigger Const size.attack.dist, not ported yet
 ss.sts:644	the trigger Const size.attack.dist, not ported yet

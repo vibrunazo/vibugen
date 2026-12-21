@@ -203,3 +203,21 @@ ground velocity) and g (360 to 362's air velocity) ran with the shared velocitie
 hop and run f's high one were not what the page describes, though their states came out as predicted. The fixture is
 corrected (each HitDef gives each key once, the state's own value) and committed before runs b, c, e, f and g run
 again; runs a and d are unchanged.
+
+**The runs on the corrected fixture, and the version branches, 2026-12-20, after e4378cf.** Stock and the headless
+build with vibugen's common states (now with the MugenVersion branches) write the same T and E lines on all eleven
+runs (a to h, e09, f09, h09), but for the explod count as before. Held: run c is a trip (5070 on 200, 5071, 5110 on 239,
+5120, 0); run e's low hop lands into 5201 on 236 (through 5050 and 5200 within the tick), then 52; run h lands in 5100 on
+250 and goes on to 5110 within the tick (no bounce), its x velocity 3 for vgfall (4 times 0.75), 0.75 for vgfall09
+(cut to 1 first), shown on 5110's first tick after its 0.85 as 2.55 and 0.6375; run f's 5210 holds vgfall in place on
+its times 1 to 3, while vgfall09 moves 0.65 a tick. Not reached: the older character's y velocity adjustments in
+5210's time 4 (the y velocity there is -4.63, under all three thresholds): unchecked. Runs a, b, d, f and g as in the
+first runs.
+
+**The runtime** (`TestFallProbe`, the slices `traces/p58a-tev.trace` to `p58h09-tev.trace`): all eleven runs in the
+three forms, 0 differ to the last tick, at the first run. The hit cases, their fall, y velocity, air and lying stops
+gone: 0 of 50,000 differ (2,169 of 15,000 land a hit) after two more ports the cases found: the corner push on hit
+chosen by the getter's state type (air's and down's cornerpush.veloff, char.go's "Cornerpush on hit"), the attacker's
+hitpause tested against air.type for an airborne getter (13624-13625), and the guard KO (10871-10879: a getter that
+would not survive guarding is hit, with the guard's kill flag) that the wider guard damage draws reach. The char cases
+0 of 22,203. A character's own file using MugenVersion is refused by the scope check (`TestMugenVersionRefused`).

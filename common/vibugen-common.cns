@@ -580,6 +580,696 @@ value = 11
 ctrl = 1
 
 ;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, in the air, shaking: still; on the first tick the shaking animation: 5051 for up or 5052 for diagup when the
+; character has it, 5030 for back, up and diagup otherwise, else 5000 for a high air type or 5010 otherwise, plus the
+; animation type; after the first tick the animation is set again to itself. When the shake is over, to 5030.
+[Statedef 5020]
+type = A
+movetype = H
+physics = N
+velset = 0, 0
+
+[State 5020, the shaking animation: up and diagup, their own]
+type = ChangeAnim
+trigger1 = time = 0 && gethitvar(animtype) >= 4 && selfanimexist(5047 + gethitvar(animtype))
+value = 5047 + gethitvar(animtype)
+
+[State 5020, the shaking animation: back, or up and diagup with no animation of their own]
+type = ChangeAnim
+trigger1 = time = 0 && gethitvar(animtype) = 3
+trigger2 = time = 0 && gethitvar(animtype) >= 4 && !selfanimexist(5047 + gethitvar(animtype))
+value = 5030
+
+[State 5020, the shaking animation: light, medium, hard]
+type = ChangeAnim
+trigger1 = time = 0 && gethitvar(animtype) < 3
+value = ifelse(gethitvar(airtype) = 1, 5000, 5010) + gethitvar(animtype)
+
+[State 5020, the animation held]
+type = ChangeAnim
+trigger1 = time > 0
+value = anim
+
+[State 5020, the shake over]
+type = ChangeState
+trigger1 = hitshakeover
+value = 5030
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, in the air, knocked away: the animation 5030 when it is not a get-hit one and the character has it; the
+; hit's velocity on the first tick, then the y velocity gains the hit's y acceleration each tick. When the hit is
+; over, or on landing (falling, at or below the get-hit ground level): to 5050 with a fall, else 5040. When the
+; animation runs out, to 5035.
+[Statedef 5030]
+type = A
+movetype = H
+physics = N
+ctrl = 0
+
+[State 5030, the animation]
+type = ChangeAnim
+trigger1 = anim != [5000, 5199] && selfanimexist(5030)
+value = 5030
+
+[State 5030, the hit's velocity]
+type = HitVelSet
+trigger1 = time = 0
+x = 1
+y = 1
+
+[State 5030, the y acceleration]
+type = VelAdd
+trigger1 = time > 0
+y = gethitvar(yaccel)
+
+[State 5030, over or landed, falling]
+type = ChangeState
+trigger1 = hitfall && (hitover || vel y > 0 && pos y >= const(movement.air.gethit.groundlevel))
+value = 5050
+
+[State 5030, over or landed, not falling]
+type = ChangeState
+trigger1 = !hitfall && (hitover || vel y > 0 && pos y >= const(movement.air.gethit.groundlevel))
+value = 5040
+
+[State 5030, the animation run out]
+type = ChangeState
+trigger1 = animtime = 0
+value = 5035
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, in the air, the transition: on the first tick the animation 5035 when the character has it and the
+; animation is not an up or diagup fall one (5051 to 5059) or 5090; after the first tick, the hit's y acceleration.
+; When the hit is over, the animation runs out, on landing, or on the first tick with an animation other than 5035:
+; to 5050 with a fall, else 5040.
+[Statedef 5035]
+type = A
+movetype = H
+physics = N
+
+[State 5035, the animation]
+type = ChangeAnim
+trigger1 = time = 0 && selfanimexist(5035) && anim != [5051, 5059] && anim != 5090
+value = 5035
+
+[State 5035, the y acceleration]
+type = VelAdd
+trigger1 = time > 0
+y = gethitvar(yaccel)
+
+[State 5035, onward, falling]
+type = ChangeState
+trigger1 = hitfall && (hitover || animtime = 0 || vel y > 0 && pos y >= const(movement.air.gethit.groundlevel))
+trigger2 = hitfall && time = 0 && anim != 5035
+value = 5050
+
+[State 5035, onward, not falling]
+type = ChangeState
+trigger1 = !hitfall && (hitover || animtime = 0 || vel y > 0 && pos y >= const(movement.air.gethit.groundlevel))
+trigger2 = !hitfall && time = 0 && anim != 5035
+value = 5040
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, in the air, recovering (not falling): dead, to 5050 without control; the animation 5040 when the last one
+; runs out (unless it is 5040) or on the first tick from another than 5035; when the hit is over, control and move
+; type idle; after the first tick, the hit's y acceleration; on landing at y 0, to 52.
+[Statedef 5040]
+type = A
+movetype = H
+physics = N
+
+[State 5040, dead]
+type = ChangeState
+trigger1 = !alive
+value = 5050
+ctrl = 0
+
+[State 5040, the animation]
+type = ChangeAnim
+trigger1 = animtime = 0 && anim != 5040
+trigger2 = time = 0 && anim != 5035
+value = 5040
+
+[State 5040, control when the hit is over]
+type = CtrlSet
+trigger1 = hitover
+value = 1
+
+[State 5040, idle when the hit is over]
+type = StateTypeSet
+trigger1 = hitover
+movetype = I
+
+[State 5040, the y acceleration]
+type = VelAdd
+trigger1 = time > 0
+y = gethitvar(yaccel)
+
+[State 5040, landed]
+type = ChangeState
+trigger1 = vel y > 0 && pos y >= 0
+value = 52
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, in the air, falling: the animation 5050 when 5035 runs out, or on the first tick unless already a fall one
+; (5051 to 5059, 5061 to 5069) or 5090; once, the fall's next animation (anim + 10) when the y velocity reaches 1 (for
+; 5050) or -2 (for 5051 to 5059) in 240p units and the character has it; after the first tick, the hit's y
+; acceleration. Alive, able to recover and pressing recovery: falling within the ground-recover threshold, to 5200;
+; with the y velocity above the air-recover threshold, to 5210. On landing (at y 0 for a 5051 to 5069 animation, else
+; at the get-hit ground level), to 5100.
+[Statedef 5050]
+type = A
+movetype = H
+physics = N
+
+[State 5050, the animation]
+type = ChangeAnim
+trigger1 = animtime = 0 && anim = 5035
+trigger2 = time = 0 && anim != 5035 && anim != [5051, 5059] && anim != [5061, 5069] && anim != 5090
+value = 5050
+
+[State 5050, the fall's next animation]
+type = ChangeAnim
+trigger1 = anim = [5050, 5059] && vel y >= ifelse(anim = 5050, const240p(1), const240p(-2)) && selfanimexist(anim + 10)
+persistent = 0
+value = anim + 10
+
+[State 5050, the y acceleration]
+type = VelAdd
+trigger1 = time > 0
+y = gethitvar(yaccel)
+
+[State 5050, recovering on the ground]
+type = ChangeState
+trigger1 = alive && canrecover && command = "recovery" && vel y > 0 && pos y >= const(movement.air.gethit.groundrecover.ground.threshold)
+value = 5200
+
+[State 5050, recovering in the air]
+type = ChangeState
+trigger1 = alive && canrecover && command = "recovery" && vel y > const(movement.air.gethit.airrecover.threshold)
+value = 5210
+
+[State 5050, landed]
+type = ChangeState
+trigger1 = vel y > 0 && pos y >= ifelse(anim = [5051, 5059] || anim = [5061, 5069], 0, const(movement.air.gethit.groundlevel))
+value = 5100
+
+;---------------------------------------------------------------------------------------------------------------------
+; Tripped, shaking: still, the animation 5070; when the shake is over, to 5071.
+[Statedef 5070]
+type = A
+movetype = H
+physics = N
+velset = 0, 0
+
+[State 5070, the animation]
+type = ChangeAnim
+trigger1 = 1
+value = 5070
+
+[State 5070, the shake over]
+type = ChangeState
+trigger1 = hitshakeover
+value = 5071
+
+;---------------------------------------------------------------------------------------------------------------------
+; Tripped, knocked away: the hit's velocity on the first tick, then the hit's y acceleration; on landing at the
+; trip's ground level, to 5110.
+[Statedef 5071]
+type = A
+movetype = H
+physics = N
+
+[State 5071, the hit's velocity]
+type = HitVelSet
+trigger1 = time = 0
+x = 1
+y = 1
+
+[State 5071, the y acceleration]
+type = VelAdd
+trigger1 = time > 0
+y = gethitvar(yaccel)
+
+[State 5071, landed]
+type = ChangeState
+trigger1 = vel y > 0 && pos y >= const(movement.air.gethit.trip.groundlevel)
+value = 5110
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, lying down, shaking: still; on the first tick the animation is chosen into sysvar(2): 5080 with no y
+; velocity, else 5090; when the character lies in a variant (5081 to 5089, 5111 to 5119) and has the same variant of
+; it, that variant; 5030 for a 5090 the character lacks. The animation is that one. When the shake is over: with no y
+; velocity, to 5081; else to 5030.
+[Statedef 5080]
+type = L
+movetype = H
+physics = N
+velset = 0, 0
+
+[State 5080, the animation chosen]
+type = VarSet
+trigger1 = time = 0
+sysvar(2) = ifelse(gethitvar(yvel) = 0, 5080, 5090)
+
+[State 5080, its variant]
+type = VarAdd
+trigger1 = time = 0 && (anim = [5081, 5089] || anim = [5111, 5119]) && selfanimexist(sysvar(2) + anim % 10)
+sysvar(2) = anim % 10
+
+[State 5080, no 5090]
+type = VarSet
+trigger1 = time = 0 && sysvar(2) = 5090 && !selfanimexist(5090)
+sysvar(2) = 5030
+
+[State 5080, the animation]
+type = ChangeAnim
+trigger1 = 1
+value = sysvar(2)
+
+[State 5080, the shake over, no y velocity]
+type = ChangeState
+trigger1 = hitshakeover && gethitvar(yvel) = 0
+value = 5081
+
+[State 5080, the shake over, a y velocity]
+type = ChangeState
+trigger1 = hitshakeover && gethitvar(yvel) != 0
+value = 5030
+
+;---------------------------------------------------------------------------------------------------------------------
+; Get-hit, lying down, knocked back: on the first tick the hit's x velocity, and sysvar(0) 1 (5110 then makes no
+; ground effect); when the hit is over, x velocity 0, to 5110.
+[Statedef 5081]
+type = L
+movetype = H
+physics = C
+
+[State 5081, the hit's velocity]
+type = HitVelSet
+trigger1 = time = 0
+x = 1
+
+[State 5081, no ground effect]
+type = VarSet
+trigger1 = time = 0
+sysvar(0) = 1
+
+[State 5081, the hit over]
+type = VelSet
+trigger1 = hitover
+x = 0
+
+[State 5081, to lying down]
+type = ChangeState
+trigger1 = hitover
+value = 5110
+
+;---------------------------------------------------------------------------------------------------------------------
+; Fallen, hitting the ground: on the first tick, for a character older than MUGEN 1.0 with no fall y velocity, an x
+; velocity above 1 cut to 1; the fall's shake, sysvar(1) the y velocity's floor, the animation 5100
+; (or its variant of a 5051 to 5069 fall when the character has it), y 0, still in y, x velocity times 0.75; with no
+; fall y velocity, to 5110. On the second tick the ground effect: its sound by the speed (an explod too, left out
+; until Explod). On the fourth, the fall's damage. Held in place each tick; when the animation runs out, to 5101.
+[Statedef 5100]
+type = L
+movetype = H
+physics = N
+
+[State 5100, an older character's x velocity]
+type = VelSet
+trigger1 = time = 0 && mugenversion(major) = 0 && gethitvar(fall.yvel) = 0 && vel x > 1
+x = 1
+
+[State 5100, the fall's shake]
+type = FallEnvShake
+trigger1 = time = 0
+
+[State 5100, the landing speed]
+type = VarSet
+trigger1 = time = 0
+sysvar(1) = floor(vel y)
+
+[State 5100, the animation]
+type = ChangeAnim
+trigger1 = time = 0
+value = ifelse((anim = [5051, 5059] || anim = [5061, 5069]) && selfanimexist(5100 + anim % 10), 5100 + anim % 10, 5100)
+
+[State 5100, on the ground]
+type = PosSet
+trigger1 = time = 0
+y = 0
+
+[State 5100, still in y]
+type = VelSet
+trigger1 = time = 0
+y = 0
+
+[State 5100, slowed]
+type = VelMul
+trigger1 = time = 0
+x = .75
+
+[State 5100, no bounce]
+type = ChangeState
+trigger1 = time = 0 && gethitvar(fall.yvel) = 0
+value = 5110
+
+[State 5100, the ground effect's sound]
+type = PlaySnd
+trigger1 = time = 1
+value = F7, (sysvar(1) > const240p(5)) + (sysvar(1) > const240p(14))
+
+[State 5100, the fall's damage]
+type = HitFallDamage
+trigger1 = time = 3
+
+[State 5100, held]
+type = PosFreeze
+trigger1 = 1
+
+[State 5100, the animation run out]
+type = ChangeState
+trigger1 = animtime = 0
+value = 5101
+
+;---------------------------------------------------------------------------------------------------------------------
+; Fallen, bouncing: on the first tick the animation 5160 (or its variant of a 5101 to 5109 one when the character has
+; it), the fall's bounce velocity, y at the bounce's offset and x moved by it; after the first tick the bounce's y
+; acceleration; on landing at the bounce's ground level, to 5110.
+[Statedef 5101]
+type = L
+movetype = H
+physics = N
+
+[State 5101, the animation]
+type = ChangeAnim
+trigger1 = time = 0
+value = ifelse(anim = [5101, 5109] && selfanimexist(5160 + anim % 10), 5160 + anim % 10, 5160)
+
+[State 5101, the bounce]
+type = HitFallVel
+trigger1 = time = 0
+
+[State 5101, the offset's y]
+type = PosSet
+trigger1 = time = 0
+y = const(movement.down.bounce.offset.y)
+
+[State 5101, the offset's x]
+type = PosAdd
+trigger1 = time = 0
+x = const(movement.down.bounce.offset.x)
+
+[State 5101, the bounce's y acceleration]
+type = VelAdd
+trigger1 = time > 0
+y = const(movement.down.bounce.yaccel)
+
+[State 5101, landed]
+type = ChangeState
+trigger1 = vel y > 0 && pos y >= const(movement.down.bounce.groundlevel)
+value = 5110
+
+;---------------------------------------------------------------------------------------------------------------------
+; Lying down: once, the lying variant of a 5081 to 5089 animation when the character has it. On the first tick the
+; fall's shake; the animation 5170 (or its variant of a 5161 to 5169 one) unless it is already a lying one; the fall's
+; damage; y 0; sysvar(1) the y velocity's floor when the fall has a y velocity; the ground effect's sound unless
+; sysvar(0); still in y. When the animation runs out or sysvar(0): once each, the lying variant of a 5171 to 5179
+; animation, and 5110 unless already a lying variant. Dead (then or lying), to 5150. sysvar(0) back to 0 on the first
+; tick; each tick x velocity times 0.85, and 0 under the friction threshold. Getting up (5120) is the engine's, when
+; the down recovery time is over.
+[Statedef 5110]
+type = L
+movetype = H
+physics = N
+
+[State 5110, the lying variant]
+type = ChangeAnim
+trigger1 = selfanimexist(5110 + anim % 10) && anim = [5081, 5089]
+persistent = 0
+value = 5110 + anim % 10
+
+[State 5110, the fall's shake]
+type = FallEnvShake
+trigger1 = time = 0
+
+[State 5110, the animation]
+type = ChangeAnim
+trigger1 = time = 0 && anim != [5110, 5119]
+value = ifelse(anim = [5161, 5169] && selfanimexist(5170 + anim % 10), 5170 + anim % 10, 5170)
+
+[State 5110, the fall's damage]
+type = HitFallDamage
+trigger1 = time = 0
+
+[State 5110, on the ground]
+type = PosSet
+trigger1 = time = 0
+y = 0
+
+[State 5110, the landing speed]
+type = VarSet
+trigger1 = time = 0 && gethitvar(fall.yvel) != 0
+sysvar(1) = floor(vel y)
+
+[State 5110, the ground effect's sound]
+type = PlaySnd
+trigger1 = time = 0 && !sysvar(0)
+value = F7, (sysvar(1) > const240p(5)) + (sysvar(1) > const240p(14))
+
+[State 5110, still in y]
+type = VelSet
+trigger1 = time = 0
+y = 0
+
+[State 5110, the lying variant after a bounce]
+type = ChangeAnim
+trigger1 = (animtime = 0 || sysvar(0)) && anim = [5171, 5179] && selfanimexist(5110 + anim % 10)
+persistent = 0
+value = 5110 + anim % 10
+
+[State 5110, lying]
+type = ChangeAnim
+trigger1 = (animtime = 0 || sysvar(0)) && anim != [5111, 5119]
+persistent = 0
+value = 5110
+
+[State 5110, defeated]
+type = ChangeState
+trigger1 = !alive && (animtime = 0 || sysvar(0) || anim = [5110, 5119])
+value = 5150
+
+[State 5110, sysvar(0) cleared]
+type = VarSet
+trigger1 = time = 0
+sysvar(0) = 0
+
+[State 5110, the slide slowed]
+type = VelMul
+trigger1 = 1
+x = .85
+
+[State 5110, the slide stopped]
+type = VelSet
+trigger1 = abs(vel x) < const(movement.down.friction.threshold)
+x = 0
+
+;---------------------------------------------------------------------------------------------------------------------
+; Getting up: on the first tick the animation 5120 (or its variant of a 5111 to 5119 one when the character has it),
+; x velocity 0. Not hittable for a tick, each tick. When the animation runs out: the fall flag set, throws not hitting
+; for 12 ticks, nothing hitting for 3 (as value2), and standing (state 0) with control.
+[Statedef 5120]
+type = L
+movetype = I
+physics = N
+
+[State 5120, the animation]
+type = ChangeAnim
+trigger1 = time = 0
+value = ifelse(anim = [5111, 5119] && selfanimexist(5120 + anim % 10), 5120 + anim % 10, 5120)
+
+[State 5120, still]
+type = VelSet
+trigger1 = time = 0
+x = 0
+
+[State 5120, not hittable]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
+
+[State 5120, the fall flag]
+type = HitFallSet
+trigger1 = animtime = 0
+value = 1
+
+[State 5120, no throw]
+type = NotHitBy
+trigger1 = animtime = 0
+value = , NT, ST, HT
+time = 12
+
+[State 5120, nothing]
+type = NotHitBy
+trigger1 = animtime = 0
+value2 = SCA
+time = 3
+
+[State 5120, standing]
+type = ChangeState
+trigger1 = animtime = 0
+value = 0
+ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; Recovering on the ground, still falling: the animation 5050 when 5035 runs out; after the first tick the hit's y
+; acceleration; on landing at the ground-recover level, to 5201 (SelfState).
+[Statedef 5200]
+type = A
+movetype = H
+physics = N
+
+[State 5200, the animation]
+type = ChangeAnim
+trigger1 = anim = 5035 && animtime = 0
+value = 5050
+
+[State 5200, the y acceleration]
+type = VelAdd
+trigger1 = time > 0
+y = gethitvar(yaccel)
+
+[State 5200, landed]
+type = SelfState
+trigger1 = vel y > 0 && pos y >= const(movement.air.gethit.groundrecover.groundlevel)
+value = 5201
+
+;---------------------------------------------------------------------------------------------------------------------
+; Recovering on the ground: on the first tick turned to P2 when it is behind (by more than 5 in 240p units), the
+; ground-recover velocity, y 0, a flash (PalFX, left out: no character logic reads it) and the dust (an explod, left
+; out until Explod). Not hittable for a tick, each tick. Physics A lands it in 52.
+[Statedef 5201]
+type = A
+movetype = H
+physics = A
+anim = 5200
+
+[State 5201, turned]
+type = Turn
+trigger1 = time = 0 && p2dist x < const240p(-5)
+
+[State 5201, the velocity]
+type = VelSet
+trigger1 = time = 0
+x = const(velocity.air.gethit.groundrecover.x)
+y = const(velocity.air.gethit.groundrecover.y)
+
+[State 5201, on the ground]
+type = PosSet
+trigger1 = time = 0
+y = 0
+
+[State 5201, not hittable]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; Recovering in the air: no control, move type idle. On the first tick a flash (PalFX, left out), held in place,
+; turned to P2 when it is behind (by more than 20 in 240p units), not hittable for 15 ticks; for a MUGEN 1 character,
+; held in place through the fourth tick. On the fifth (time 4): the velocity times the air-recover multiplier, plus its
+; add, for a character older than 1.0 a y velocity above 0 halved, then 2 less above -3 and 1 less above -2, plus up,
+; down, forward or back for the keys held; on time 20 control; from time 4 the air-recover y
+; acceleration each tick. On landing (falling, at y 0 or below), to 52 with control.
+[Statedef 5210]
+type = A
+movetype = I
+physics = N
+anim = 5210
+ctrl = 0
+
+[State 5210, held]
+type = PosFreeze
+trigger1 = time = 0
+trigger2 = time < 4 && mugenversion(major) = 1
+
+[State 5210, turned]
+type = Turn
+trigger1 = time = 0 && p2dist x < const240p(-20)
+
+[State 5210, not hittable]
+type = NotHitBy
+trigger1 = time = 0
+value = SCA
+time = 15
+
+[State 5210, the recovery's velocity]
+type = VelMul
+trigger1 = time = 4
+x = const(velocity.air.gethit.airrecover.mul.x)
+y = const(velocity.air.gethit.airrecover.mul.y)
+
+[State 5210, its add]
+type = VelAdd
+trigger1 = time = 4
+x = const(velocity.air.gethit.airrecover.add.x)
+y = const(velocity.air.gethit.airrecover.add.y)
+
+[State 5210, an older character: falling, halved]
+type = VelMul
+trigger1 = time = 4 && mugenversion(major) = 0 && vel y > 0
+y = .5
+
+[State 5210, an older character: 2 up]
+type = VelAdd
+trigger1 = time = 4 && mugenversion(major) = 0 && vel y > -3
+y = -2
+
+[State 5210, an older character: 1 more up]
+type = VelAdd
+trigger1 = time = 4 && mugenversion(major) = 0 && vel y > -2
+y = -1
+
+[State 5210, up]
+type = VelAdd
+trigger1 = time = 4 && command = "holdup"
+y = const(velocity.air.gethit.airrecover.up)
+
+[State 5210, down]
+type = VelAdd
+trigger1 = time = 4 && command = "holddown"
+y = const(velocity.air.gethit.airrecover.down)
+
+[State 5210, forward]
+type = VelAdd
+trigger1 = time = 4 && command = "holdfwd"
+x = const(velocity.air.gethit.airrecover.fwd)
+
+[State 5210, back]
+type = VelAdd
+trigger1 = time = 4 && command = "holdback"
+x = const(velocity.air.gethit.airrecover.back)
+
+[State 5210, control]
+type = CtrlSet
+trigger1 = time = 20
+value = 1
+
+[State 5210, the y acceleration]
+type = VelAdd
+trigger1 = time >= 4
+y = const(movement.air.gethit.airrecover.yaccel)
+
+[State 5210, landed]
+type = ChangeState
+trigger1 = vel y > 0 && pos y >= 0
+value = 52
+ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
 ; The round's start: the variables cleared in the match's first round, the palette mapped, the intro in round 1,
 ; otherwise standing.
 [Statedef 5900]

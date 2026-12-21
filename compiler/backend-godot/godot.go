@@ -566,6 +566,7 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
 	"LifeAdd": {"absolute": true, "kill": true, "value": true}, "LifeSet": {"value": true},
 	"HitVelSet": {"x": true, "y": true, "z": true}, "DefenceMulSet": {"value": true},
+	"HitFallVel": {"": true}, "HitFallDamage": {"": true}, "HitFallSet": {"value": true, "xvel": true, "yvel": true},
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
 	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true, "flag_g": true},
 	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
@@ -583,7 +584,11 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"ground_velocity_y": true, "ground_cornerpush_veloff": true, "yaccel": true, "hitsound": true, "sparkno": true,
 	"guard_sparkno": true, "id": true, "chainid": true, "nochainid": true, "hitonce": true, "kill": true,
 	"priority": true, "p1facing": true, "p1getp2facing": true, "p2facing": true, "p1sprpriority": true,
-	"p2sprpriority": true, "forcestand": true, "mindist": true, "maxdist": true, "snap": true, "sparkxy": true}
+	"p2sprpriority": true, "forcestand": true, "mindist": true, "maxdist": true, "snap": true, "sparkxy": true,
+	"air_type": true, "air_animtype": true, "fall": true, "air_fall": true, "fall_animtype": true, "fall_xvelocity": true,
+	"fall_yvelocity": true, "fall_recover": true, "fall_recovertime": true, "fall_damage": true, "air_velocity": true,
+	"air_hittime": true, "air_juggle": true, "down_velocity": true, "down_hittime": true, "down_bounce": true,
+	"air_cornerpush_veloff": true, "down_cornerpush_veloff": true, "forcenofall": true}
 
 // laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
 var laterControllers = map[string]string{"HitOverride": "Milestone 2", "ReversalDef": "Milestone 2"}
@@ -591,12 +596,6 @@ var laterControllers = map[string]string{"HitOverride": "Milestone 2", "Reversal
 // hitDefLater are HitDef's MUGEN parameters step 1c.1 does not port, each with the step that ports it
 // (oracle/probes/p55-hit.md); IKEMEN GO's own are refused by the scope check before the backend sees them.
 var hitDefLater = map[string]string{
-	"air_type": "step 1c.2", "air_animtype": "step 1c.2", "fall": "step 1c.2", "air_fall": "step 1c.2",
-	"fall_animtype": "step 1c.2", "fall_xvelocity": "step 1c.2", "fall_yvelocity": "step 1c.2",
-	"fall_recover": "step 1c.2", "fall_recovertime": "step 1c.2", "fall_damage": "step 1c.2",
-	"air_velocity": "step 1c.2", "air_hittime": "step 1c.2", "air_juggle": "step 1c.2", "down_velocity": "step 1c.2",
-	"down_hittime": "step 1c.2", "down_bounce": "step 1c.2", "air_cornerpush_veloff": "step 1c.2",
-	"down_cornerpush_veloff": "step 1c.2", "forcenofall": "step 1c.2",
 	"fall_kill":  "step 1c.3",
 	"guard_kill": "step 1c.4", "guard_pausetime": "step 1c.4", "guard_hittime": "step 1c.4",
 	"guard_slidetime": "step 1c.4", "guard_ctrltime": "step 1c.4", "airguard_ctrltime": "step 1c.4",
@@ -889,6 +888,32 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			f.w.line("e.vel.%s = %s", a, src)
 			f.w.ind--
 		})
+	case "HitFallVel":
+		// hitFallVel.Run (bytecode.go 11170-11184): Char.hitFallVel
+		f.w.line("e.hit_fall_vel()")
+	case "HitFallDamage":
+		// hitFallDamage.Run (bytecode.go 11147-11161): Char.hitFallDamage
+		f.w.line("e.hit_fall_damage()")
+	case "HitFallSet":
+		// hitFallSet.Run (bytecode.go 11196-11221): the parameters in stored order, value stopping those after it when
+		// nobody holds the entity as a target; then Char.hitFallSet
+		f.w.line("e.hfs_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			if p.Name == "value" {
+				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.hfs_value(%s)", code); done() })
+				return
+			}
+			axis := map[string]int{"xvel": 0, "yvel": 1}[p.Name]
+			f.value(p.Values[0].Expr, fallback, func(v val, fb string) {
+				code := fb + ".to_f()"
+				if fb == "" {
+					code = f.floatOf(v)
+					f.release(v)
+				}
+				f.w.line("e.hfs_velocity(%d, %s)", axis, code)
+				done()
+			})
+		}, func() { f.w.line("e.hfs_end()") })
 	case "DefenceMulSet":
 		// defenceMulSet.Run (bytecode.go 11059-11097): value from 1; a MUGEN character's multiplier divides and waits
 		// for a hit (onhit and multype are IKEMEN GO's own, refused by the scope check)
@@ -1291,6 +1316,12 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 			// stateDef.Run (bytecode.go 4911-4913): the drawing order, and layerNo 0 (there are no layers yet)
 			f.lower(p.Values[0].Expr, top, func(x val) {
 				f.w.line("e.spr_priority = %s", f.intOf(x).code)
+				f.release(x)
+			})
+		case "juggle":
+			// stateDef.Run (bytecode.go 4918-4919): the juggle points the state's attacks cost
+			f.lower(p.Values[0].Expr, top, func(x val) {
+				f.w.line("e.juggle = %s", f.intOf(x).code)
 				f.release(x)
 			})
 		case "poweradd":

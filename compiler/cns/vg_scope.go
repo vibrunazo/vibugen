@@ -3,7 +3,9 @@
 package cns
 
 import (
+	"bytes"
 	"fmt"
+	"os"
 	"regexp"
 	"slices"
 	"sort"
@@ -17,6 +19,23 @@ import (
 // does not document gets a key, and the key's state is data: vgScopeStates, generated from scopeNotes in
 // cut/gen/scope.go. An open key is a warning; a key with no state, or "out", fails the compile. What the engine's
 // configuration adds and the run's stand-in for stcommon are vibugen's to answer for and are not checked.
+
+// vgIsVibugenCommon reports whether a file is vibugen's own common states (common/vibugen-common.cns), by its bytes
+// against the file VG_VIBUGEN_COMMON names: the one file whose states may read IKEMEN GO's MugenVersion, to branch on
+// the character's version as IKEMEN GO's common states do. A character's own file is refused it, whatever its name;
+// with no VG_VIBUGEN_COMMON, every file is.
+func vgIsVibugenCommon(file string) bool {
+	path := os.Getenv("VG_VIBUGEN_COMMON")
+	if path == "" {
+		return false
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	got, err := os.ReadFile(file)
+	return err == nil && bytes.Equal(got, want)
+}
 
 // ScopeUse is one use outside MUGEN 1.1's documentation.
 type ScopeUse struct {
@@ -58,6 +77,9 @@ func vgScopeCheck(ch *ir.Character) []ScopeUse {
 	seen := map[ScopeUse]bool{}
 	var out []ScopeUse
 	add := func(key, file string, line int) {
+		if strings.HasPrefix(key, "trig:mugenversion") && vgIsVibugenCommon(file) {
+			return // vibugen's own common states read the character's version (the orchestrator's decision, 2026-12-20)
+		}
 		u := ScopeUse{Key: key, State: vgScopeState(key), File: file, Line: line}
 		if u.State != "in" && !seen[u] {
 			seen[u] = true

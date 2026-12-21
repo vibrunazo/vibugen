@@ -44,7 +44,12 @@ func childCmd(run string, env ...string) *exec.Cmd {
 		panic("a child of the backend's tests may not start a child of its own: " + strings.Join(env, " "))
 	}
 	cmd := exec.Command(os.Args[0], "-test.run="+run)
-	cmd.Env = append(append(os.Environ(), testChild+"=1"), env...)
+	common, err := filepath.Abs(filepath.Join("..", "..", "common", "vibugen-common.cns"))
+	if err != nil {
+		panic(err)
+	}
+	// vibugen's common file, the one whose states the scope check lets read MugenVersion
+	cmd.Env = append(append(os.Environ(), testChild+"=1", "VG_VIBUGEN_COMMON="+common), env...)
 	return cmd
 }
 

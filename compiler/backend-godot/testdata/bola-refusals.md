@@ -5,42 +5,38 @@ lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refus
 A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead
 branches included; the first-reason column is what the build reports, for reading, not held.
 
-- Bola's own states: 77; with no reason in their entry or any of their controllers: 14
-- controllers: 859; with no reason: 621
-- units the build refuses: 273
+- Bola's own states: 77; with no reason in their entry or any of their controllers: 16
+- controllers: 859; with no reason: 624
+- units the build refuses: 236
 
 | Every | First | Reason |
 |---|---|---|
-| 35 | 35 | the Statedef parameter juggle, not ported yet |
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
-| 27 | 24 | the redirect parent |
+| 27 | 25 | the redirect parent |
 | 23 | 0 | the expression form Flags |
 | 21 | 3 | the trigger Const size.yscale, not ported yet |
-| 16 | 16 | HitDef's parameter guardsound, not ported yet (step 1c.4) |
+| 20 | 20 | HitDef's parameter guardsound, not ported yet (step 1c.4) |
 | 14 | 14 | the controller PalFX, not ported yet |
 | 13 | 9 | the controller DestroySelf, not ported yet |
-| 10 | 7 | the controller Explod, not ported yet |
+| 10 | 8 | the controller Explod, not ported yet |
 | 10 | 9 | the controller Helper, not ported yet |
-| 9 | 6 | the controller EnvShake, not ported yet |
+| 9 | 7 | the controller EnvShake, not ported yet |
 | 9 | 9 | the controller SuperPause, not ported yet |
 | 8 | 8 | the controller AfterImage, not ported yet |
 | 8 | 8 | the controller ChangeAnim2, not ported yet |
 | 7 | 7 | AssertSpecial's flag invisible, not ported yet |
-| 6 | 6 | the trigger GetHitVar fall.damage, not ported yet |
 | 5 | 5 | AssertSpecial's flag noshadow, not ported yet |
-| 5 | 4 | HitDef's parameter p2stateno, not ported yet (step 1c.5) |
+| 5 | 5 | HitDef's parameter p2stateno, not ported yet (step 1c.5) |
 | 5 | 5 | the controller BGPalFX, not ported yet |
 | 5 | 5 | the controller TargetDrop, not ported yet |
 | 5 | 4 | the redirect root |
-| 5 | 1 | the trigger HitFall, not ported yet |
 | 5 | 5 | the trigger ProjContactTime, not ported yet |
 | 5 | 5 | the trigger ProjHitTime, not ported yet |
-| 4 | 4 | HitDef's parameter air_type, not ported yet (step 1c.2) |
 | 4 | 4 | HitDef's parameter p1stateno, not ported yet (step 1c.5) |
 | 4 | 4 | the controller MakeDust, not ported yet |
 | 4 | 4 | the controller Projectile, not ported yet |
 | 4 | 4 | the trigger Command under a redirect, not ported yet |
-| 3 | 2 | the controller AllPalFX, not ported yet |
+| 3 | 3 | the controller AllPalFX, not ported yet |
 | 3 | 3 | the controller BindToParent, not ported yet |
 | 3 | 3 | the redirect playerid |
 | 3 | 3 | the trigger Const size.attack.dist, not ported yet |

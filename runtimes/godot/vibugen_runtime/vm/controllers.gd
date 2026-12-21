@@ -109,6 +109,31 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 						Op.hitVelSet_z:
 							if Exp.eval_b(p[1][0], c):
 								crun.vel.z = crun.ghv.zvel
+		"hitFallVel":
+			var crun := _redirected(c, ctrl["params"], Op.hitFallVel_redirectid, "HitFallVel")
+			if crun != null:
+				crun.hit_fall_vel() # hitFallVel.Run (bytecode.go 11170-11184)
+		"hitFallDamage":
+			var crun := _redirected(c, ctrl["params"], Op.hitFallDamage_redirectid, "HitFallDamage")
+			if crun != null:
+				crun.hit_fall_damage() # hitFallDamage.Run (bytecode.go 11147-11161)
+		"hitFallSet":
+			var crun := _redirected(c, ctrl["params"], Op.hitFallSet_redirectid, "HitFallSet")
+			if crun != null:
+				# hitFallSet.Run (bytecode.go 11196-11221): the parameters in stored order, value stopping those after it
+				# when nobody holds the entity as a target; then Char.hitFallSet
+				crun.hfs_begin()
+				for p in ctrl["params"]:
+					match p[0]:
+						Op.hitFallSet_value:
+							crun.hfs_value(Exp.eval_i(p[1][0], c))
+						Op.hitFallSet_xvel:
+							if not crun.hfs_stopped:
+								crun.hfs_velocity(0, Exp.eval_f(p[1][0], c))
+						Op.hitFallSet_yvel:
+							if not crun.hfs_stopped:
+								crun.hfs_velocity(1, Exp.eval_f(p[1][0], c))
+				crun.hfs_end()
 		"defenceMulSet":
 			var crun := _redirected(c, ctrl["params"], Op.defenceMulSet_redirectid, "DefenceMulSet")
 			if crun != null:
@@ -441,6 +466,50 @@ static func _hit_def(params: Array, c: Entity) -> bool:
 				hd.ground_cornerpush_veloff = Exp.eval_f(v[0], c)
 			Op.hitDef_yaccel:
 				hd.yaccel = Exp.eval_f(v[0], c)
+			# the falls' parameters (hitDef.runSub, bytecode.go 7587-7594, 7622-7623, 7679-7692, 7708-7709, 7743-7762,
+			# 7815-7819)
+			Op.hitDef_air_type:
+				hd.air_type = Exp.eval_i(v[0], c)
+			Op.hitDef_air_animtype:
+				hd.air_animtype = Exp.eval_i(v[0], c)
+			Op.hitDef_fall_animtype:
+				hd.fall_animtype = Exp.eval_i(v[0], c)
+			Op.hitDef_air_juggle:
+				hd.air_juggle = Exp.eval_i(v[0], c)
+			Op.hitDef_forcenofall:
+				hd.forcenofall = Exp.eval_b(v[0], c)
+			Op.hitDef_fall_damage:
+				hd.fall_damage = Exp.eval_i(v[0], c)
+			Op.hitDef_fall_xvelocity:
+				hd.fall_xvelocity = Exp.eval_f(v[0], c)
+			Op.hitDef_fall_yvelocity:
+				hd.fall_yvelocity = Exp.eval_f(v[0], c)
+			Op.hitDef_fall_recover:
+				hd.fall_recover = Exp.eval_b(v[0], c)
+			Op.hitDef_fall_recovertime:
+				hd.fall_recovertime = Exp.eval_i(v[0], c)
+			Op.hitDef_down_hittime:
+				hd.down_hittime = Exp.eval_i(v[0], c)
+			Op.hitDef_air_hittime:
+				hd.air_hittime = Exp.eval_i(v[0], c)
+			Op.hitDef_fall:
+				hd.ground_fall = Exp.eval_b(v[0], c)
+			Op.hitDef_air_fall:
+				hd.air_fall = int(Exp.eval_b(v[0], c))
+			Op.hitDef_air_cornerpush_veloff:
+				hd.air_cornerpush_veloff = Exp.eval_f(v[0], c)
+			Op.hitDef_down_bounce:
+				hd.down_bounce = Exp.eval_b(v[0], c)
+			Op.hitDef_down_velocity:
+				hd.down_velocity[0] = Exp.eval_f(v[0], c)
+				if v.size() > 1:
+					hd.down_velocity[1] = Exp.eval_f(v[1], c)
+			Op.hitDef_down_cornerpush_veloff:
+				hd.down_cornerpush_veloff = Exp.eval_f(v[0], c)
+			Op.hitDef_air_velocity:
+				hd.air_velocity[0] = Exp.eval_f(v[0], c)
+				if v.size() > 1:
+					hd.air_velocity[1] = Exp.eval_f(v[1], c)
 			_:
 				Unported.reached("HitDef's parameter %d" % p[0])
 				return false

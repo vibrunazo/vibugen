@@ -104,6 +104,7 @@ var attack_mul := [1.0, 1.0, 1.0, 1.0]
 var mhv_overridden := false
 var mhv_power := 0
 var mhv_cornerpush_veloff := 0.0
+var down_hit_offset := false # downHitOffset: hit while lying on the ground with a y velocity; posUpdate moves it once
 var mhv_sparkxy := [0.0, 0.0]
 var mhv_frame := false
 var mhv_playerid := 0
@@ -805,7 +806,8 @@ func check_corner_push() -> Array:
 	return [0.0, mul]
 
 
-# Char.posUpdate (char.go 9793-9867), for an entity unbound and not hit off the ground: the position moves by the
+# Char.posUpdate (char.go 9793-9867), for an entity unbound: a hit off the ground moves it by the down get-hit offset
+# once; the position moves by the
 # velocity and the corner push (checkCornerPush), then physics S and C slow it by their friction (S stops it under
 # 1 / originLs) and A adds gravity; then the corner push's velocity is multiplied by its friction, and is 0 under
 # 1 / originLs.
@@ -814,6 +816,13 @@ func pos_update() -> void:
 	var push_dist: float = push[0]
 	old_pos = pos # every axis unbound: oldPos and interPos take pos
 	inter_pos = pos
+	if down_hit_offset: # a hit off the ground (char.go 9804-9815): movement.down.gethit.offset, scaled
+		var f := Support.f32
+		var scale: float = f.call(320.0 / float(char_data.localcoord.x))
+		add_x(f.call(f.call(f.call(float(char_data.constants["movement.down.gethit.offset.x"]) * scale) / local_scale) *
+				facing))
+		add_y(f.call(f.call(float(char_data.constants["movement.down.gethit.offset.y"]) * scale) / local_scale))
+		down_hit_offset = false
 	if pos_freeze: # PosFreeze holds x at its old position (the corner push still applies) and y and z where they are
 		set_pos_x(Support.f32(old_pos.x + push_dist))
 	else:
@@ -1039,6 +1048,68 @@ func num_helper(id: int) -> int:
 	if not helpers.is_empty():
 		Unported.reached("numHelper(%d): a player's helpers" % id)
 	return helpers.size()
+
+
+# Char.hitFallDamage (char.go 9343-9348): in move type H, the fall's damage taken (its kill flag, not absolute), then
+# none left
+func hit_fall_damage() -> void:
+	if move_type == "H":
+		life_add(-float(ghv.fall_damage), ghv.fall_kill, false)
+		ghv.fall_damage = 0
+
+
+# Char.hitFallVel (char.go 9350-9360): in move type H, the fall's bounce velocity (x and z only when the hit gave them)
+func hit_fall_vel() -> void:
+	if move_type == "H":
+		if not is_nan(ghv.fall_xvelocity):
+			vel.x = ghv.fall_xvelocity
+		vel.y = ghv.fall_yvelocity
+		if not is_nan(ghv.fall_zvelocity):
+			vel.z = ghv.fall_zvelocity
+
+
+# hitFallSet.Run's locals (bytecode.go 11202-11218): the fall flag to set (-1 none) and the fall velocities (NaN none);
+# value stops the parameters after it when nobody holds the entity as a target
+var hfs_flag := -1
+var hfs_vel := [NAN, NAN, NAN]
+var hfs_stopped := false
+
+
+func hfs_begin() -> void:
+	hfs_flag = -1
+	hfs_vel = [NAN, NAN, NAN]
+	hfs_stopped = false
+
+
+func hfs_value(f: int) -> void:
+	if hfs_stopped:
+		return
+	hfs_flag = f
+	if ghv.targeted_by.is_empty():
+		hfs_stopped = true
+
+
+func hfs_velocity(axis: int, v: float) -> void:
+	if not hfs_stopped:
+		hfs_vel[axis] = v
+
+
+# Char.hitFallSet (char.go 9362-9375)
+func hfs_end() -> void:
+	if hfs_flag >= 0:
+		ghv.fallflag = hfs_flag != 0
+	if not is_nan(hfs_vel[0]):
+		ghv.fall_xvelocity = hfs_vel[0]
+	if not is_nan(hfs_vel[1]):
+		ghv.fall_yvelocity = hfs_vel[1]
+	if not is_nan(hfs_vel[2]):
+		ghv.fall_zvelocity = hfs_vel[2]
+
+
+# Char.canRecover (char.go 5333-5335): the hit lets it recover from the fall, and its fall time has reached the hit's
+# recover time
+func can_recover() -> bool:
+	return ghv.fall_recover and fall_time >= ghv.fall_recovertime
 
 
 # Char.numTarget (char.go 5968-5983): how many of the entity's targets were hit by the hit id asked (less than 0 for

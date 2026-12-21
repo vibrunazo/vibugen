@@ -242,6 +242,48 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 				gi.movement.stand.friction_threshold = v
 			case "movement.crouch.friction.threshold":
 				gi.movement.crouch.friction_threshold = v
+			case "movement.air.gethit.groundlevel":
+				gi.movement.air.gethit.groundlevel = v
+			case "movement.air.gethit.groundrecover.ground.threshold":
+				gi.movement.air.gethit.groundrecover.ground.threshold = v
+			case "movement.air.gethit.groundrecover.groundlevel":
+				gi.movement.air.gethit.groundrecover.groundlevel = v
+			case "movement.air.gethit.airrecover.threshold":
+				gi.movement.air.gethit.airrecover.threshold = v
+			case "movement.air.gethit.airrecover.yaccel":
+				gi.movement.air.gethit.airrecover.yaccel = v
+			case "movement.air.gethit.trip.groundlevel":
+				gi.movement.air.gethit.trip.groundlevel = v
+			case "movement.down.bounce.offset.x":
+				gi.movement.down.bounce.offset[0] = v
+			case "movement.down.bounce.offset.y":
+				gi.movement.down.bounce.offset[1] = v
+			case "movement.down.bounce.yaccel":
+				gi.movement.down.bounce.yaccel = v
+			case "movement.down.bounce.groundlevel":
+				gi.movement.down.bounce.groundlevel = v
+			case "movement.down.friction.threshold":
+				gi.movement.down.friction_threshold = v
+			case "velocity.air.gethit.airrecover.add.x":
+				gi.velocity.air.gethit.airrecover.add[0] = v
+			case "velocity.air.gethit.airrecover.add.y":
+				gi.velocity.air.gethit.airrecover.add[1] = v
+			case "velocity.air.gethit.airrecover.back":
+				gi.velocity.air.gethit.airrecover.back = v
+			case "velocity.air.gethit.airrecover.down":
+				gi.velocity.air.gethit.airrecover.down = v
+			case "velocity.air.gethit.airrecover.fwd":
+				gi.velocity.air.gethit.airrecover.fwd = v
+			case "velocity.air.gethit.airrecover.up":
+				gi.velocity.air.gethit.airrecover.up = v
+			case "velocity.air.gethit.groundrecover.x":
+				gi.velocity.air.gethit.groundrecover[0] = v
+			case "velocity.air.gethit.groundrecover.y":
+				gi.velocity.air.gethit.groundrecover[1] = v
+			case "velocity.air.gethit.airrecover.mul.x":
+				gi.velocity.air.gethit.airrecover.mul[0] = v
+			case "velocity.air.gethit.airrecover.mul.y":
+				gi.velocity.air.gethit.airrecover.mul[1] = v
 			default:
 				panic("vg_exprs: no scaled constant " + name)
 			}

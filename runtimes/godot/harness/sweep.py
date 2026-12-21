@@ -213,13 +213,13 @@ def verdict(code, out):
 
 def probe_order():
     # Partition probes without duplication.
-    probes = {'push': 'TestPushProbe', 'random': 'TestVarRandomProbe', 'edge': 'TestEdgeProbe', 'hit': 'TestHitProbe',
+    probes = {'push': 'TestPushProbe', 'random': 'TestVarRandomProbe', 'edge': 'TestEdgeProbe',
               'guard': 'TestGuardDistProbe'}
     if '--first' not in sys.argv:
         return None, '^(' + '|'.join(probes.values()) + ')$'
     arg = sys.argv[sys.argv.index('--first') + 1:][:1]
     if not arg or arg[0] not in probes:
-        sys.exit('--first needs push, random, edge, hit or guard')
+        sys.exit('--first needs push, random, edge or guard')
     first = probes.pop(arg[0])
     return (arg[0], '^' + first + '$'), '^(' + '|'.join(probes.values()) + ')$'
 
@@ -375,7 +375,11 @@ def main():
 
     times = Timings(work, 'sweep')
     checks = [('blend', lambda s, b: test_caught(s, '^(TestBlendCases|TestPalfxCases)$', b)),
-              ('trace', lambda s, b: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestRoundStartProbe|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags|TestTimeOverProbe)$', b)),
+              ('trace', lambda s, b: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags)$', b)),
+              # apart: with the common states grown, the trace group passed the time limit (231 s, 2026-12-20)
+              ('trace2', lambda s, b: test_caught(s, '^(TestRoundStartProbe|TestTimeOverProbe)$', b)),
+              ('fall', lambda s, b: test_caught(s, '^TestFallProbe$', b)),  # apart: the time limit
+              ('hit', lambda s, b: test_caught(s, '^TestHitProbe$', b)),  # apart: the time limit
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),

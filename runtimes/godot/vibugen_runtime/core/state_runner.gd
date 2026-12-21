@@ -129,7 +129,7 @@ static func action_prepare(e: Entity) -> void:
 		e.unhittable_time -= 1
 
 
-# Char.actionRun (char.go 11922-12192). Not ported yet: state 5110's and 140's own transitions; the animation frame it
+# Char.actionRun (char.go 11922-12192). Not ported yet: state 140's own transition; the animation frame it
 # commits for hit detection (updateCurFrame), which collisions read; the get-hit values; the screen and depth bounds. A
 # tick that would reach one stops the run.
 static func action_run(e: Entity) -> void:
@@ -168,8 +168,12 @@ static func action_run(e: Entity) -> void:
 	e.reset_size()
 	if not e.pause_bool:
 		if not e.hit_pause():
-			if e.state_no == 5110 or e.state_no == 140:
-				Unported.reached("actionRun: state %d's own transitions" % e.state_no)
+			# getting up (12020-12023): at least a tick in 5110, the down recovery time over, alive (AssertSpecial's
+			# nogetupfromliedown is refused)
+			if e.state_no == 5110 and e.state_time >= 1 and e.ghv.down_recovertime <= 0 and e.alive():
+				change_state(e, 5120)
+			if e.state_no == 140:
+				Unported.reached("actionRun: state 140's own transitions")
 			e.pos_update()
 			# the landing (char.go 12031-12036): falling at or past the ground (no ground level, no platform: 0)
 			if e.physics == "A" and e.vel.y > 0 and e.pos.y >= 0 and e.state_no != 105:
@@ -186,7 +190,7 @@ static func action_run(e: Entity) -> void:
 		# dropped; then, outside a hitpause, in move type H the shake time counts down (a guard's counts are reset; the
 		# fall's time needs a fall), and out of it the values a hit left are cleared (Dizzy is IKEMEN GO's own, never
 		# set); the hit time counts down once the shake is over; an IKEMEN GO character's juggle points go outside an
-		# attack. 5110's recovery time and the projectiles' contact time are not ported (no state 5110, no projectile)
+		# attack; the down recovery time counted in 5110. The projectiles' contact time is not ported (no projectile)
 		if e.ghv.damage != 0:
 			if e.move_type == "H":
 				e.life_add(-float(e.ghv.damage), true, true)
@@ -223,6 +227,8 @@ static func action_run(e: Entity) -> void:
 				e.ghv.fall_envshake_time = 0
 			if e.ghv.hitshaketime <= 0 and e.ghv.hittime >= 0:
 				e.ghv.hittime -= 1
+			if e.ghv.down_recovertime > 0 and e.state_no == 5110: # char.go 12144-12146
+				e.ghv.down_recovertime -= 1
 			if e.move_type != "A" and not e.state_owner.mugen_character():
 				e.juggle = 0
 	if e.ghv.power != 0: # char.go 12162-12169
@@ -240,9 +246,9 @@ static func action_run(e: Entity) -> void:
 # animation step though the hit put the entity in hitpause); the HitDef's contact; the HitDef's targets taken from
 # this tick's buffer; MoveContact's time and the hit count; a hit's change into a get-hit state; the hitpause's count
 # down. Not ported: AssertSpecial's animatehitpause and animfreeze (refused), binds (never set), HitOverride
-# (refused); a get-hit change of state that stops by name: a pending change of state, a guard, lying down, a trip, a
-# getter in the air, p2getp1state; the
-# fast recovery from lying down.
+# (refused); the get-hit change into 5080 (lying on the ground), 5070 (a trip), 5000, 5010 or 5020 (in the air), and the
+# down hit's offset; the fast recovery from lying down. A get-hit change of state that stops by name: a pending change of
+# state, a guard, p2getp1state.
 static func tick(e: Entity) -> void:
 	if e.disabled:
 		return
@@ -270,12 +276,12 @@ static func tick(e: Entity) -> void:
 			Unported.reached("Char.tick: a hit on an entity whose change of state is pending")
 		elif e.ghv.guarded:
 			Unported.reached("Char.tick: a guard's get-hit state (step 1c.4)")
-		elif e.state_type == "L" and e.pos.y == 0:
-			Unported.reached("Char.tick: a hit on an entity lying down (step 1c.2)")
-		elif e.ghv.hit_type == 3: # HT_Trip
-			Unported.reached("Char.tick: a trip (step 1c.2)")
-		elif e.ghv.p2getp1state:
+		elif e.ghv.p2getp1state: # every get-hit state below in the attacker's states (12571-12575)
 			Unported.reached("Char.tick: p2getp1state (step 1c.5)")
+		elif e.state_type == "L" and e.pos.y == 0:
+			change_state(e, 5080, -1, 0)
+		elif e.ghv.hit_type == 3: # HT_Trip
+			change_state(e, 5070, -1, 0)
 		else:
 			if e.ghv.forcestand and e.state_type == "C":
 				e.state_type = "S"
@@ -286,15 +292,33 @@ static func tick(e: Entity) -> void:
 			elif e.state_type == "C":
 				change_state(e, 5010, -1, 0)
 			else:
-				Unported.reached("Char.tick: a hit on an entity in the air (step 1c.2)")
-	if not e.pause_bool and e.hit_pause_time > 0:
-		e.hit_pause_time -= 1
-		if e.hit_pause_time == 0 and e.hit_state_change_idx != -1: # char.go 12645-12654
-			if e.char_data.mugen_character(): # stWgi in tick is the entity's own
-				e.persist_counters.fill(0)
-			e.hit_state_change_idx = -1
-	if e.ghv.down_recover and e.ghv.down_recovertime > 0 and (e.ghv.fallcount > 0 or e.state_type == "L"):
-		Unported.reached("Char.tick: the fast recovery from lying down (step 1c.2)")
+				change_state(e, 5020, -1, 0)
+		# the down hit's offset, which posUpdate applies (12627-12630): the state type is still the old one, the change
+		# waiting for stateChange2
+		if e.state_type == "L" and e.pos.y == 0 and e.ghv.yvel != 0:
+			e.down_hit_offset = true
+	if not e.pause_bool:
+		if e.hit_pause_time > 0:
+			e.hit_pause_time -= 1
+			if e.hit_pause_time == 0 and e.hit_state_change_idx != -1: # char.go 12645-12654
+				if e.char_data.mugen_character(): # stWgi in tick is the entity's own
+					e.persist_counters.fill(0)
+				e.hit_state_change_idx = -1
+		# the fast recovery from lying down (12657-12669): a key pressed this tick shortens the down recovery time by a
+		# draw (AssertSpecial's nofastrecoverfromliedown is refused); the menu button does not count
+		if e.ghv.down_recover and e.ghv.down_recovertime > 0 and (e.ghv.fallcount > 0 or e.state_type == "L") and \
+				e.commands != null and _a_key_pressed(e.commands.buffer):
+			e.ghv.down_recovertime -= e.world.rand(1, (e.ghv.down_recovertime + 1) / 2)
+
+
+# Whether any key but the menu button was first pressed this tick (its buffer at 1): the directions, a to w
+static func _a_key_pressed(b) -> bool:
+	if b.b_buf == 1 or b.d_buf == 1 or b.f_buf == 1 or b.u_buf == 1:
+		return true
+	for i in 9: # a b c x y z s d w, not m
+		if b.button_buf[i] == 1:
+			return true
+	return false
 
 
 # Char.changeState (char.go 6758-6760), Char.selfState (6762-6770) and Char.changeStateEx (6727-6756): anim -1

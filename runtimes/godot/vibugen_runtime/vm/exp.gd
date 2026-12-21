@@ -371,6 +371,10 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_i(c.hit_pause_time)
 			Op.OC_hitover:
 				push_b(c.ghv.hittime < 0)
+			Op.OC_hitfall: # bytecode.go 2247-2248
+				push_b(c.ghv.fallflag)
+			Op.OC_canrecover: # bytecode.go 2192-2193
+				push_b(c.can_recover())
 			Op.OC_hitshakeover:
 				push_b(c.ghv.hitshaketime <= 0)
 			Op.OC_random: # bytecode.go 2327-2328: Rand(0, 999), the world's generator
@@ -523,6 +527,49 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			push_f(_velocity(c, oc, "movement.stand.friction.threshold"))
 		Op.OC_const_movement_crouch_friction_threshold:
 			push_f(_velocity(c, oc, "movement.crouch.friction.threshold"))
+		# the falls' constants (bytecode.go 2547-2566, 2691-2717): scaled as a velocity is
+		Op.OC_const_movement_air_gethit_groundlevel:
+			push_f(_velocity(c, oc, "movement.air.gethit.groundlevel"))
+		Op.OC_const_movement_air_gethit_groundrecover_ground_threshold:
+			push_f(_velocity(c, oc, "movement.air.gethit.groundrecover.ground.threshold"))
+		Op.OC_const_movement_air_gethit_groundrecover_groundlevel:
+			push_f(_velocity(c, oc, "movement.air.gethit.groundrecover.groundlevel"))
+		Op.OC_const_movement_air_gethit_airrecover_threshold:
+			push_f(_velocity(c, oc, "movement.air.gethit.airrecover.threshold"))
+		Op.OC_const_movement_air_gethit_airrecover_yaccel:
+			push_f(_velocity(c, oc, "movement.air.gethit.airrecover.yaccel"))
+		Op.OC_const_movement_air_gethit_trip_groundlevel:
+			push_f(_velocity(c, oc, "movement.air.gethit.trip.groundlevel"))
+		Op.OC_const_movement_down_bounce_offset_x:
+			push_f(_velocity(c, oc, "movement.down.bounce.offset.x"))
+		Op.OC_const_movement_down_bounce_offset_y:
+			push_f(_velocity(c, oc, "movement.down.bounce.offset.y"))
+		Op.OC_const_movement_down_bounce_yaccel:
+			push_f(_velocity(c, oc, "movement.down.bounce.yaccel"))
+		Op.OC_const_movement_down_bounce_groundlevel:
+			push_f(_velocity(c, oc, "movement.down.bounce.groundlevel"))
+		Op.OC_const_movement_down_friction_threshold:
+			push_f(_velocity(c, oc, "movement.down.friction.threshold"))
+		Op.OC_const_velocity_air_gethit_airrecover_add_x:
+			push_f(_velocity(c, oc, "velocity.air.gethit.airrecover.add.x"))
+		Op.OC_const_velocity_air_gethit_airrecover_add_y:
+			push_f(_velocity(c, oc, "velocity.air.gethit.airrecover.add.y"))
+		Op.OC_const_velocity_air_gethit_airrecover_back:
+			push_f(_velocity(c, oc, "velocity.air.gethit.airrecover.back"))
+		Op.OC_const_velocity_air_gethit_airrecover_down:
+			push_f(_velocity(c, oc, "velocity.air.gethit.airrecover.down"))
+		Op.OC_const_velocity_air_gethit_airrecover_fwd:
+			push_f(_velocity(c, oc, "velocity.air.gethit.airrecover.fwd"))
+		Op.OC_const_velocity_air_gethit_airrecover_up:
+			push_f(_velocity(c, oc, "velocity.air.gethit.airrecover.up"))
+		Op.OC_const_velocity_air_gethit_groundrecover_x:
+			push_f(_velocity(c, oc, "velocity.air.gethit.groundrecover.x"))
+		Op.OC_const_velocity_air_gethit_groundrecover_y:
+			push_f(_velocity(c, oc, "velocity.air.gethit.groundrecover.y"))
+		Op.OC_const_velocity_air_gethit_airrecover_mul_x: # bytecode.go 2557-2560: not scaled
+			push_f(c.constants["velocity.air.gethit.airrecover.mul.x"])
+		Op.OC_const_velocity_air_gethit_airrecover_mul_y: # bytecode.go 2557-2560: not scaled
+			push_f(c.constants["velocity.air.gethit.airrecover.mul.y"])
 		Op.OC_const_size_xscale: # bytecode.go 2481-2482
 			push_f(c.constants["size.xscale"])
 		Op.OC_const_size_ground_front: # bytecode.go 2487-2488: the stand box's front, scaled as a velocity is
@@ -623,6 +670,28 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 			push_f(Support.f32(c.ghv.xvel * Support.f32(c.local_scale / oc.local_scale)))
 		Op.OC_ex_gethitvar_yvel:
 			push_f(Support.f32(c.ghv.yvel * Support.f32(c.local_scale / oc.local_scale)))
+		Op.OC_ex_mugenversion_major: # bytecode.go 3464-3469: the entity's own character's, not the state owner's
+			push_i(c.char_data.mugen_version[0])
+		Op.OC_ex_mugenversion_minor:
+			push_i(c.char_data.mugen_version[1])
+		Op.OC_ex_gethitvar_yaccel: # bytecode.go 3102-3103
+			push_f(Support.f32(c.ghv.yaccel * Support.f32(c.local_scale / oc.local_scale)))
+		Op.OC_ex_gethitvar_fall_yvel: # bytecode.go 3126-3127
+			push_f(Support.f32(c.ghv.fall_yvelocity * Support.f32(c.local_scale / oc.local_scale)))
+		Op.OC_ex_gethitvar_fall_recover: # bytecode.go 3134-3141
+			push_b(c.ghv.fall_recover)
+		Op.OC_ex_gethitvar_fall_time:
+			push_i(c.fall_time)
+		Op.OC_ex_gethitvar_fall_recovertime:
+			push_i(c.ghv.fall_recovertime)
+		Op.OC_ex_gethitvar_fall_damage:
+			push_i(c.ghv.fall_damage)
+		Op.OC_ex_gethitvar_fall_kill:
+			push_b(c.ghv.fall_kill)
+		Op.OC_ex_gethitvar_down_recover: # bytecode.go 3226-3227, 3086-3087
+			push_b(c.ghv.down_recover)
+		Op.OC_ex_gethitvar_down_recovertime:
+			push_i(c.ghv.down_recovertime)
 		Op.OC_ex_gethitvar_xveladd:
 			push_f(Support.f32(c.ghv.xveladd * Support.f32(c.local_scale / oc.local_scale)))
 		Op.OC_ex_gethitvar_yveladd:

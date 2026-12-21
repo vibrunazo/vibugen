@@ -981,17 +981,25 @@ func char_update() -> void:
 		var d: float = Support.f32(Support.f32(Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) *
 				custom) * e.super_defense_mul) * e.fall_defense_mul)
 		e.final_defense = Support.f32(d / 100.0)
-		# an entity in move type H (char.go 12365-12399): hittmp from the fall flag (GetHitVar's fallflag, set only by a
-		# hit's result, which stops the run first: false); the fall mechanics of states 5070 and 5100 on their first tick
-		# (the fall defence and the fall count) stop by name. The first attack flag (sys.firstAttack, char.go 12367-12371,
-		# read only by the FirstAttack trigger, IKEMEN GO's own and refused by the scope check) and the pause move times
-		# (12372-12377: SuperPause's and Pause's movetime, both controllers refused) are not kept
+		# an entity in move type H (char.go 12365-12399): hittmp from the fall flag (2 while falling); on the first tick
+		# of states 5070 and 5100, the fall defence multiplier ((fall.defence_up + 100) / 100, gi().data.fall.defence_mul)
+		# and the fall count, and from the second fall into 5100 the down recovery time halved and, at 10 or less, a
+		# NotHitBy of everything for 180 ticks in slot 0 (AssertSpecial's nofalldefenceup and nofallcount are refused).
+		# The first attack flag (sys.firstAttack, char.go 12367-12371, read only by the FirstAttack trigger, IKEMEN GO's
+		# own and refused by the scope check) and the pause move times (12372-12377: SuperPause's and Pause's movetime,
+		# both controllers refused) are not kept
 		if e.move_type == "H":
-			e.hit_tmp = 1
+			e.hit_tmp = int(e.ghv.fallflag) + 1
 			if e.act_tmp > 0 and (e.state_no == 5070 or e.state_no == 5100) and e.state_time == 1:
-				Unported.acting = e
-				Unported.reached("Char.update: the fall mechanics of state %d" % e.state_no)
-				Unported.acting = null
+				var up: float = float(e.char_data.constants["data.fall.defence_up"])
+				e.fall_defense_mul = Support.f32(e.fall_defense_mul * Support.f32(Support.f32(up + 100.0) / 100.0))
+				e.ghv.fallcount += 1
+				if e.ghv.fallcount > 1 and e.state_no == 5100:
+					if e.ghv.down_recovertime > 0:
+						e.ghv.down_recovertime = int(floor(e.ghv.down_recovertime / 2.0))
+					if e.ghv.down_recovertime <= 10:
+						e.hitby[0][0] = ~(HitDef.ST_S | HitDef.ST_C | HitDef.ST_A) # ^int32(ST_SCA)
+						e.hitby[0][1] = 180
 		if e.move_type != "H" or e.state_no == 5150: # char.go 12404-12406
 			exit_target(e)
 		e.atk_tmp = int(e.move_type != "I" or e.hitdef.reversal_attr > 0) # char.go 12411

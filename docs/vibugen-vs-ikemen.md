@@ -37,7 +37,8 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   four-way check (`TestExprsFourWay`) leaves out no such run: it has none, by its seed's luck and not by design. Its
   scenarios hold ±1e30 among their edge values, and a run that puts one under `sin` or `cos` would differ from IKEMEN
   GO with the three arms agreeing (seen when step 3's second part first drew its new fields from the same stream:
-  `enemy, cos(vel x)` in the fixture ops). Its new fields since come from a stream of their own, which keeps the runs
+  `enemy, cos(vel x)` in the fixture ops, and again when the falls' constants were first drawn from the older
+  streams: ops640's scenario 16). Its new fields since come from a stream of their own, which keeps the runs
   it had; a run left out would have to be chosen by its inputs, before its result is seen.
 - **Possible in principle, not seen:** below 2^29 the libraries' float64 results differ in the last bit on about a
   quarter of the arguments (2,590,674 of 10 million for `sin`, 2,827,472 for `cos`). IKEMEN GO keeps only the float32,

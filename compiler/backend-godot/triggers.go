@@ -79,6 +79,8 @@ var trigs = map[string]trig{
 	"UniqHitCount": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".unique_hit_count" }},
 	"HitPauseTime": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".hit_pause_time" }},
 	"HitOver":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return "(" + e + ".ghv.hittime < 0)" }},
+	"HitFall":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fallflag" }},
+	"CanRecover":   {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".can_recover()" }},
 	"HitShakeOver": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return "(" + e + ".ghv.hitshaketime <= 0)" }},
 	// OC_ex_gethitvar_* (bytecode.go 3044-3117): the get-hit values as GetHitVar holds them; xvel, yvel and their
 	// adds times the entity's local scale over oc's; hitid and chainid are GetHitVar.chainId
@@ -100,6 +102,17 @@ var trigs = map[string]trig{
 	"GetHitVar yvel":         {k: kFloat, read: func(e string) string { return e + ".ghv.yvel" }, scaled: true},
 	"GetHitVar xveladd":      {k: kFloat, read: func(e string) string { return e + ".ghv.xveladd" }, scaled: true},
 	"GetHitVar yveladd":      {k: kFloat, read: func(e string) string { return e + ".ghv.yveladd" }, scaled: true},
+	"GetHitVar yaccel":       {k: kFloat, read: func(e string) string { return e + ".ghv.yaccel" }, scaled: true},
+	"GetHitVar fall.yvel":    {k: kFloat, read: func(e string) string { return e + ".ghv.fall_yvelocity" }, scaled: true},
+	"GetHitVar fall.recover": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fall_recover" }},
+	"GetHitVar fall.recovertime": {k: kInt, lo: minI32, hi: maxI32,
+		read: func(e string) string { return e + ".ghv.fall_recovertime" }},
+	"GetHitVar fall.damage":  {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.fall_damage" }},
+	"GetHitVar fall.kill":    {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fall_kill" }},
+	"GetHitVar fall.time":    {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".fall_time" }},
+	"GetHitVar down.recover": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.down_recover" }},
+	"GetHitVar down.recovertime": {k: kInt, lo: minI32, hi: maxI32,
+		read: func(e string) string { return e + ".ghv.down_recovertime" }},
 	// OC_numpartner (bytecode.go 2293-2294): Char.numPartner, the side's numSimul - 1 in simul and tag modes
 	"NumPartner": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".num_partner()" }},
 	// OC_numproj (bytecode.go 2295-2296): Char.numProj
@@ -159,7 +172,8 @@ var ocTrigs = map[string]struct {
 
 // movementConsts are the movement constants a character reaches (the common states'), each IKEMEN GO's
 // gi().movement field times (320 / c.localcoord) / oc.localscl (bytecode.go 2687-2690), as the velocity ones are.
-var movementConsts = []string{"movement.stand.friction.threshold", "movement.crouch.friction.threshold"}
+var movementConsts = []string{"movement.stand.friction.threshold", "movement.crouch.friction.threshold",
+	"movement.air.gethit.groundlevel", "movement.air.gethit.groundrecover.ground.threshold", "movement.air.gethit.groundrecover.groundlevel", "movement.air.gethit.airrecover.threshold", "movement.air.gethit.airrecover.yaccel", "movement.air.gethit.trip.groundlevel", "movement.down.bounce.offset.x", "movement.down.bounce.offset.y", "movement.down.bounce.yaccel", "movement.down.bounce.groundlevel", "movement.down.friction.threshold"}
 
 // velocityConsts are the velocity constants a character reaches (Bola's and the common states'), each IKEMEN GO's
 // gi().velocity field times (320 / c.localcoord) / oc.localscl (bytecode.go 2573-2680), read from the constants the
@@ -167,13 +181,22 @@ var movementConsts = []string{"movement.stand.friction.threshold", "movement.cro
 // constants are multipliers it does not scale; none of them is here.
 var velocityConsts = []string{"velocity.walk.fwd.x", "velocity.walk.back.x", "velocity.run.fwd.x", "velocity.run.back.x",
 	"velocity.run.back.y", "velocity.runjump.fwd.x", "velocity.jump.neu.x", "velocity.jump.fwd.x", "velocity.jump.back.x",
-	"velocity.jump.y", "velocity.airjump.neu.x", "velocity.airjump.fwd.x", "velocity.airjump.back.x", "velocity.airjump.y"}
+	"velocity.jump.y", "velocity.airjump.neu.x", "velocity.airjump.fwd.x", "velocity.airjump.back.x", "velocity.airjump.y",
+	"velocity.air.gethit.airrecover.add.x", "velocity.air.gethit.airrecover.add.y", "velocity.air.gethit.airrecover.back", "velocity.air.gethit.airrecover.down", "velocity.air.gethit.airrecover.fwd", "velocity.air.gethit.airrecover.up", "velocity.air.gethit.groundrecover.x", "velocity.air.gethit.groundrecover.y"}
+
+// plainConsts are the constants a character reaches that IKEMEN GO reads unscaled: the air recovery's velocity
+// multipliers (bytecode.go 2557-2560)
+var plainConsts = []string{"velocity.air.gethit.airrecover.mul.x", "velocity.air.gethit.airrecover.mul.y"}
 
 func init() {
 	for _, name := range append(append([]string{}, velocityConsts...), movementConsts...) {
 		name := name
 		trigs["Const "+name] = trig{k: kFloat, scaled: true,
 			read: func(e string) string { return e + `.constants["` + name + `"]` }}
+	}
+	for _, name := range plainConsts {
+		name := name
+		trigs["Const "+name] = trig{k: kFloat, read: func(e string) string { return e + `.constants["` + name + `"]` }}
 	}
 }
 
@@ -223,6 +246,15 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 	if ar, ok := mathFns[n.Name]; ok {
 		if len(n.Kids) != ar {
 			return fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))
+		}
+		return ""
+	}
+	if n.Name == "mugenversion" {
+		if n.Arg != "major" && n.Arg != "minor" || len(n.Kids) != 0 {
+			return "MugenVersion of " + n.Arg
+		}
+		if redirected {
+			return "MugenVersion under a redirect (the redirected character's version is not known at emission)"
 		}
 		return ""
 	}
@@ -280,6 +312,17 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 	if why := trigRefusal(n, cx.ent != cx.oc); why != "" {
 		panic(refusal(why))
+	}
+	if n.Name == "mugenversion" {
+		// OC_ex_mugenversion_major and _minor (bytecode.go 3464-3469): the character's own version (gi(), not the
+		// state owner's), which vibugen's common states read (the scope check allows it in that file only). The
+		// backend knows it, so it is a constant here: a generated state holds only its character's branch
+		v := f.ch.mugenMajor
+		if n.Arg == "minor" {
+			v = f.ch.mugenMinor
+		}
+		k(konst(cns.Int(int32(v))))
+		return
 	}
 	if ar, ok := mathFns[n.Name]; ok {
 		f.lower(n.Kids[0], cx, func(a val) {

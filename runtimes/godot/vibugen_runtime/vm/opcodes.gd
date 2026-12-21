@@ -1273,3 +1273,18 @@ const defenceMulSet_mulType := 2
 const defenceMulSet_onHit := 1
 const defenceMulSet_redirectid := 3
 const defenceMulSet_value := 0
+
+# hitFallVel's parameters.
+const hitFallVel_ := 0
+const hitFallVel_redirectid := 1
+
+# hitFallDamage's parameters.
+const hitFallDamage_ := 0
+const hitFallDamage_redirectid := 1
+
+# hitFallSet's parameters.
+const hitFallSet_redirectid := 4
+const hitFallSet_value := 0
+const hitFallSet_xvel := 1
+const hitFallSet_yvel := 2
+const hitFallSet_zvel := 3

@@ -268,6 +268,49 @@ func TestHitProbe(t *testing.T) {
 	t.Run("p55h2ik", func(t *testing.T) { probeScenario(t, "p55h2ik", []string{"vghitik", "vghitik"}, chars, -1) })
 }
 
+// TestFallProbe: probe 58's runs (oracle/probes/p58-falls.md) against their headless slices, in the three forms: vgfall
+// (MUGEN 1.0) in runs a to h, vgfall09 (older than 1.0) in e09, f09 and h09, each against itself, with vibugen's
+// common states.
+func TestFallProbe(t *testing.T) {
+	needGodot(t)
+	chars := map[string]*pushChar{}
+	for _, name := range []string{"vgfall", "vgfall09"} {
+		dir := filepath.Dir(withCommon(t, "vgfall", name+".def"))
+		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
+	}
+	for _, run := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "e09", "f09", "h09"} {
+		name := "vgfall"
+		if strings.HasSuffix(run, "09") {
+			name = "vgfall09"
+		}
+		t.Run("p58"+run, func(t *testing.T) { probeScenario(t, "p58"+run, []string{name, name}, chars, -1) })
+	}
+}
+
+// TestMugenVersionRefused: IKEMEN GO's MugenVersion, which vibugen's common states read, is refused by the scope check
+// in a character's own file (vgfall with a state of its own reading it).
+func TestMugenVersionRefused(t *testing.T) {
+	dir := filepath.Dir(withCommon(t, "vgfall", "vgfall.def"))
+	cns := filepath.Join(dir, "vgfall.cns")
+	b, err := os.ReadFile(cns)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b = append(b, []byte("\n[Statedef 900]\ntype = S\n\n[State 900, its own]\ntype = VarSet\ntrigger1 = mugenversion(major) = 1\nvar(5) = 1\n")...)
+	if err := os.WriteFile(cns, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = compileChild(t, filepath.Join(dir, "vgfall.def"))
+	if err == nil || !strings.Contains(strings.ToLower(err.Error()), "mugenversion") {
+		t.Fatalf("a character's own MugenVersion: %v, want the scope check's refusal", err)
+	}
+	t.Log(err)
+}
+
 // uniq is names without repeats, in order.
 func uniq(names []string) []string {
 	var out []string

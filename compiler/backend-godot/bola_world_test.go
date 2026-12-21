@@ -66,7 +66,7 @@ const (
 	// NotHitBy of state 1700 (especial.sts:860) and state -2's HitBy (ss.sts:1614). Then the hit's result ported the
 	// triggers GetHitVar and HitCount, and nine left it: ss.sts:747 (GetHitVar hittime), 817, 831, 878, 894 and 909
 	// (GetHitVar hitcount), 848 and 868 (HitCount), and 1751 (GetHitVar damage)
-	bolaSkipsHeld = 72
+	bolaSkipsHeld = 63
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.

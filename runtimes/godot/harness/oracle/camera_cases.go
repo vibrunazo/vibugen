@@ -131,7 +131,7 @@ var hitMoreInts = []struct {
 	{"guardredlife", []int32{0, 15}}, {"guardgivepower", []int32{0, 12}}, {"fall_recovertime", []int32{0, 20}},
 	{"fall_damage", []int32{10, 70}}, {"fall_envshake_time", []int32{6, 15}}, {"fall_envshake_ampl", []int32{-4, 8}},
 	{"down_recovertime", []int32{0, 5, 90}}, {"air_animtype", []int32{0, 1, 2, 3, 4, 5}},
-	{"fall_animtype", []int32{0, 1, 2, 3, 4, 5}}, {"air_type", []int32{0, 1, 2, 3}}}
+	{"fall_animtype", []int32{0, 1, 2, 3, 4, 5}}, {"air_type", []int32{1, 2, 3}}}
 
 var hitMoreFloats = []struct {
 	name string
@@ -1136,8 +1136,7 @@ func runCamCase(k camCase) (out string) {
 		sys.charList.runOrder = nil
 		if hitDiag { // every stop IKEMEN GO's code met, not only the case's own
 			var met []string
-			for _, o := range []string{"guard", "none", "fall", "yvel", "ko", "spark", "score", "snaptime", "p1stateno",
-				"bind", "air", "lying"} {
+			for _, o := range []string{"guard", "none", "ko", "spark", "score", "snaptime", "p1stateno", "bind"} {
 				if hitOutReached(o, chars) {
 					met = append(met, o)
 				}
@@ -1383,25 +1382,12 @@ func genCam(dir string) {
 				p.Clsn1 = [][4]string{{encF(0), encF(-70), encF(90), encF(-20)}}
 			}
 		}
+		// a getter in the air or lying down, a fall and a y velocity are ported (step 1c.2): no longer stops
 		out := ""
-		for _, c := range chars {
-			if c.Hit.StateType == "A" {
-				out = "air"
-			}
-		}
-		for j, c := range chars {
-			if c.Hit.StateType == "L" {
-				if out == "air" && !hitDiag {
-					chars[j].Hit.StateType = "S" // one parameter outside the domain
-				} else {
-					out = "lying"
-				}
-			}
-		}
-		if out == "" && r.Intn(4) == 0 {
+		if r.Intn(4) == 0 {
 			// no ReversalDef: the runtime's stops for it are inside detection, where IKEMEN GO's code leaves no mark, and
 			// the backend refuses the controller
-			out = []string{"guard", "none", "fall", "yvel", "ko", "spark", "score", "snaptime", "p1stateno", "bind"}[r.Intn(10)]
+			out = []string{"guard", "none", "ko", "spark", "score", "snaptime", "p1stateno", "bind"}[r.Intn(8)]
 		}
 		arms["out="+out]++
 		if r.Intn(10) == 0 { // P1's mindist exactly at P2 (the comparison's edge)
@@ -1426,6 +1412,19 @@ func genCam(dir string) {
 			if out != "ko" && kill {
 				x.Life = 1000
 			}
+		}
+		// half the guard draws: a guard the getter would not survive (guard damage 40 against life 20), so the hit lands
+		// with the guard's kill flag (char.go 10871-10879); the hit's own damage of 1 kills no one
+		if out == "guard" && r.Intn(2) == 0 {
+			for j := range chars {
+				x := &chars[j].Hit.Res
+				x.Life, x.Damage = 20, 1
+				if x.More.Ints == nil {
+					x.More.Ints = map[string]int32{}
+				}
+				x.More.Ints["guarddamage"] = 40
+			}
+			arms["guard KO"]++
 		}
 		// a fall flag a hit before left, on a getter whose attacker's forcenofall clears it
 		for j := range chars {
@@ -1579,7 +1578,7 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 		Damage: pick("damage", 0, 1, 10, 50, 120), Hittime: pick("hittime", 0, 10, 14, -1),
 		Slidetime: int32(r.Intn(12)), Pausetime: [2]int32{int32(r.Intn(13)), int32(r.Intn(13))},
 		Hitsound:       [][2]int32{{-1, 0}, {0, 0}, {5, 3}}[r.Intn(3)],
-		GroundVelocity: [2]string{encF([]float32{-3, -5, 0, 2.5}[r.Intn(4)]), encF(0)},
+		GroundVelocity: [2]string{encF([]float32{-3, -5, 0, 2.5}[r.Intn(4)]), encF([]float32{0, 0, -4, -6}[r.Intn(4)])},
 		P1facing:       pick("p1facing", 0, 0, 0, -1, 1), P2facing: pick("p2facing", 0, 0, 1, -1),
 		P1getp2facing: pick("p1getp2facing", 0, 0, 0, 1, -1), Forcestand: pick("forcestand", 0, 0, 1),
 		Forcecrouch: pick("forcecrouch", 0, 0, 1), Numhits: pick("numhits", 1, 1, 2), Sparkno: -1,
@@ -1589,7 +1588,8 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 		Cornerpush: encF([]float32{0, -7.5, 3}[r.Intn(3)]), Mindist: encF(float32(math.NaN())),
 		Kill: r.Intn(4) != 0, Life: pick("life", 1000, 1000, 60), Defence: pick("defence", 100, 100, 150, 50),
 		Attack: pick("attack", 100, 100, 80, 130, 30), Mugen10: r.Intn(3) != 0, Changing: r.Intn(10) == 0,
-		GetHit: r.Intn(10) == 0, GhvHitcount: int32(r.Intn(3)), More: randHitMore(r, arms)}
+		GetHit: r.Intn(10) == 0, GhvHitcount: int32(r.Intn(3)), More: randHitMore(r, arms),
+		GroundFall: r.Intn(4) == 0} // a fall and a y velocity, ported in step 1c.2, drawn as any other value
 	if r.Intn(5) == 0 {
 		x.Mindist = encF([]float32{20, -10}[r.Intn(2)])
 		arms["mindist=set"]++
@@ -1615,10 +1615,6 @@ func setHitOut(cc *camChar, out string, j int) {
 		x.Reversal = true
 	case "none":
 		x.GroundType = 0
-	case "fall":
-		x.GroundFall = true
-	case "yvel":
-		x.GroundVelocity[1] = encF(-4)
 	case "ko":
 		x.Kill, x.Life, x.Damage = j == 1, 20, 50 // P1's hit kills only through P2's held damage
 		if j == 1 {                               // a getter whose held damage already reaches its life: kill forced (char.go 10898-10900)
@@ -1658,21 +1654,9 @@ func hitOutReached(out string, chars []*Char) bool {
 			if g.mctype == MC_Reversed {
 				return true
 			}
-		case "air", "lying":
-			st := map[string]StateType{"air": ST_A, "lying": ST_L}[out]
-			if contact && g.ss.stateType == st {
-				return true
-			}
-		case "none":
-			if contact && c.hitdef.ground_type == HT_None {
-				return true
-			}
-		case "fall":
-			if contact && g.ghv.fallflag {
-				return true
-			}
-		case "yvel":
-			if g.ghv.yvel != 0 {
+		case "none": // the getter in the air is judged by the HitDef's air.type (char.go 10887-10893)
+			if contact && (g.ss.stateType != ST_A && c.hitdef.ground_type == HT_None ||
+				g.ss.stateType == ST_A && c.hitdef.air_type == HT_None) {
 				return true
 			}
 		case "ko":

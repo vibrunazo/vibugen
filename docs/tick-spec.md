@@ -434,7 +434,8 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   5000), 5010 crouching, else 5020, each in the attacker's states when `p2getp1state` holds; a HitOverride's state
   after that; then, outside a pause, **the hitpause counts down** (a MUGEN character's persistent counters are
   reset when it ends during a ChangeState), and a getter lying down with `down.recover` shortens its recovery time
-  by `RandI(1, (time + 1) / 2)` on each tick a key is first pressed [read].
+  by `RandI(1, (time + 1) / 2)` on each tick a key is first pressed [read; run: probe 58, the changes into 5080 (run
+  d), 5070 (run c) and 5020 (runs b and g); the fast recovery is still read: no run presses a key while lying].
 - **The KO's slow motion.** At the round's KO, `sys.slowtime` takes `slow.time` (60 in the release's `fight.def`)
   [read: system.go 2482]. While it is above 0, the round is over (intro below 0) and the timer is not at 0, each
   frame's speed is multiplied by `slow.speed` (0.25), easing back to 1 over `slow.fadetime` (45), unless

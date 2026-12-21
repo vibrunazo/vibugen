@@ -55,11 +55,12 @@ func withCommon(t *testing.T, name, def string) string {
 	return filepath.Join(dir, def)
 }
 
-// commonSkip names state 106's MakeDust and state 5900's RemapPal, which are not ported.
+// commonSkip names state 106's MakeDust, state 5900's RemapPal and the FallEnvShakes of 5100 and 5110, which are not
+// ported.
 func commonSkip(t *testing.T, ch *ir.Character) map[string]string {
 	t.Helper()
 	skip := map[string]string{}
-	dust, round := 0, 0
+	dust, round, shake := 0, 0, 0
 	for _, st := range ch.States {
 		for _, c := range st.Controllers {
 			at := fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)
@@ -68,11 +69,14 @@ func commonSkip(t *testing.T, ch *ir.Character) map[string]string {
 				skip[at], dust = "MakeDust, an explod (1c, with Explod)", dust+1
 			case st.No == 5900 && c.Type == "RemapPal":
 				skip[at], round = "RemapPal, the palette's remap (not ported)", round+1
+			case (st.No == 5100 || st.No == 5110) && c.Type == "FallEnvShake":
+				skip[at], shake = "FallEnvShake, an EnvShake (1d)", shake+1
 			}
 		}
 	}
-	if dust != 1 || round != 1 {
-		t.Fatalf("%d MakeDust in state 106 and %d RemapPal in 5900, not 1 and 1", dust, round)
+	if dust != 1 || round != 1 || shake != 2 {
+		t.Fatalf("%d MakeDust in state 106, %d RemapPal in 5900 and %d FallEnvShake in 5100 and 5110, not 1, 1 and 2",
+			dust, round, shake)
 	}
 	return skip
 }

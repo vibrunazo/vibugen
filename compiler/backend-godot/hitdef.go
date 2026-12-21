@@ -44,8 +44,22 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 			f.hdList(p, fallback, "f", []string{"ground_velocity[0] = %s"}, done)
 		case "ground_velocity_y":
 			f.hdList(p, fallback, "f", []string{"ground_velocity[1] = %s"}, done)
-		case "ground_cornerpush_veloff", "yaccel":
+		case "ground_cornerpush_veloff", "yaccel", "air_cornerpush_veloff", "down_cornerpush_veloff", "fall_xvelocity",
+			"fall_yvelocity":
 			f.hdList(p, fallback, "f", []string{p.Name + " = %s"}, done)
+		// the falls' parameters (hitDef.runSub, bytecode.go 7587-7594, 7622-7623, 7679-7692, 7708-7709, 7743-7762,
+		// 7815-7819)
+		case "air_type", "air_animtype", "fall_animtype", "air_hittime", "air_juggle", "down_hittime", "fall_damage",
+			"fall_recovertime":
+			f.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)
+		case "fall":
+			f.hdList(p, fallback, "b", []string{"ground_fall = %s"}, done)
+		case "air_fall":
+			f.hdList(p, fallback, "b", []string{"air_fall = int(%s)"}, done)
+		case "fall_recover", "down_bounce", "forcenofall":
+			f.hdList(p, fallback, "b", []string{p.Name + " = %s"}, done)
+		case "air_velocity", "down_velocity":
+			f.hdList(p, fallback, "ff", []string{p.Name + "[0] = %s", p.Name + "[1] = %s"}, done)
 		case "hitsound", "sparkno", "guard_sparkno":
 			var ffx ir.Text
 			if p.Values[0].Text != nil {
