@@ -36,7 +36,7 @@ layer per frame, `frame_00` and up, made of named vector shapes with live gradie
 controls the glow while it lasts. Each `ray_*` curve can be moved or deleted independently. Affinity has to be
 running with its MCP server on, and Python needs Pillow. With `VIBUGEN_DESIGN_DIR` naming the folder with the designs:
 
-    python tools/affinity/build.py              # export the frames of all five, after editing the designs
+    python tools/affinity/build.py              # export all five, and the display in ../hud, after editing the designs
     python tools/affinity/build.py hit_light    # only one
     python tools/affinity/build.py --clean      # remove the working folder it leaves on the Desktop
 

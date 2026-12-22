@@ -1,0 +1,46 @@
+{
+  "screen": [320, 240],
+  "pixels_per_unit": 6,
+  "life": {
+    "frame": {"file": "life_frame.png", "at": [11, 7], "size": [134, 18]},
+    "lost": {"file": "life_lost.png", "at": [16, 11], "size": [124, 10]},
+    "fill": {"file": "life_fill.png", "at": [16, 11], "size": [124, 10]},
+    "span": [16.67, 139.5],
+    "empties_from": "left"
+  },
+  "power": {
+    "frame": {"file": "power_frame.png", "at": [16, 19], "size": [81, 13]},
+    "fill": {"file": "power_fill.png", "at": [20, 23], "size": [72, 5]},
+    "span": [20.67, 91.83],
+    "empties_from": "right"
+  },
+  "round": {
+    "open": {"file": "round_open.png", "at": [126, 23], "size": [12, 12]},
+    "won": {"file": "round_won.png", "at": [126, 23], "size": [12, 12]},
+    "step": -9.0
+  },
+  "timer": {
+    "at": [143, 8],
+    "size": [20, 22],
+    "step": 14.0,
+    "digits": [
+      "digit_0.png",
+      "digit_1.png",
+      "digit_2.png",
+      "digit_3.png",
+      "digit_4.png",
+      "digit_5.png",
+      "digit_6.png",
+      "digit_7.png",
+      "digit_8.png",
+      "digit_9.png"
+    ]
+  },
+  "words": {
+    "round_1": {"file": "word_round_1.png", "at": [109, 69], "size": [102, 27]},
+    "round_2": {"file": "word_round_2.png", "at": [103, 69], "size": [114, 27]},
+    "final_round": {"file": "word_final_round.png", "at": [77, 69], "size": [166, 27]},
+    "fight": {"file": "word_fight.png", "at": [108, 66], "size": [104, 32]},
+    "ko": {"file": "word_ko.png", "at": [124, 62], "size": [73, 40]}
+  }
+}

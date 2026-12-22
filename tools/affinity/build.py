@@ -1,25 +1,28 @@
-"""Build the hit and guard sparks in Affinity from the scripts in this folder.
+"""Build the arena's hit and guard sparks and its on-screen display in Affinity from the scripts in this folder.
 
-    python tools/affinity/build.py                       # all five: export the frames of every design
-    python tools/affinity/build.py hit_light             # one of them
+    python tools/affinity/build.py                       # all six: export the pictures of every design
+    python tools/affinity/build.py hit_light             # one of them; the display is called hud
     python tools/affinity/build.py hit_light --force     # draw it again from its script, replacing the design
     python tools/affinity/build.py hit_light --preview   # draw it from its script, leave it in the working folder
-    python tools/affinity/build.py --check               # only check the frames that are there
+    python tools/affinity/build.py --check               # only check the pictures that are there
     python tools/affinity/build.py --clean               # remove the working folder
 
 VIBUGEN_DESIGN_DIR names the folder that keeps the designs. A design that is there is the source: it may hold hand
-edits, so its frames are exported as they are and the file is never written, unless --force is given. A design that is
-not there is drawn from its script first.
+edits, so its pictures are exported as they are and the file is never written, unless --force is given. Even then a
+design that was edited since it was drawn stays as it is. A design that is not there is drawn from its script first.
 
 Affinity needs to be running with its MCP server on (port 6767). Its scripts can only read and write on the Desktop,
-so the work happens in a folder there and the results are copied out of it. Each script starts with its settings:
+so the work happens in a folder there and the results are copied out of it. A spark's script starts with its settings:
 `// canvas:` in pixels, `// ticks:` for each frame at 60 a second, and `// blend:`. A frame added to a design by hand
-needs its ticks added there. effects/sparks.json is written from these lines.
+needs its ticks added there. effects/sparks.json is written from these lines. The display has settings of its own, and
+hud/hud.json is written from them and from where things are in the design; hud_screen.png in the working folder shows
+the pictures put together as the game does.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -30,19 +33,24 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 sys.dont_write_bytecode = True  # no __pycache__ in this folder
+import hud
 from affinity_mcp import Affinity, AffinityError
 
 HERE = Path(__file__).resolve().parent
-EFFECTS = HERE.parent.parent / "examples" / "godot-fighting-arena" / "effects"
+ARENA = HERE.parent.parent / "examples" / "godot-fighting-arena"
+EFFECTS = ARENA / "effects"
 WORK = Path.home() / "Desktop" / "vibugen_affinity_work"
 SPARKS = ["hit_light", "hit_medium", "hit_hard", "hit_super", "guard"]
-PIXELS_PER_UNIT = 4  # canvas pixels for each pixel of a 320x240 screen
+DESIGNS = [*SPARKS, hud.NAME]
+RECORD = "drawn.json"  # beside the designs: what each was when it was last drawn from its script
+PIXELS_PER_UNIT = 4  # a spark's canvas pixels for each pixel of a 320x240 screen
 
 EXPORT = """
+alone();
 doc = Document.load(`${WORK}/${NAME}.afdesign`);
 finish(`${WORK}/out/${NAME}.afdesign`, () => {
-  const names = frames().map(labelOf), wanted = TICKS.map((_, i) => `frame_${String(i).padStart(2, '0')}`);
-  if (names.join() !== wanted.join()) throw new Error(`the layers are ${names}, the ticks are for ${wanted}`);
+  const names = frames().map(labelOf).filter((name) => !name.startsWith('_'));
+  if ([...names].sort().join() !== [...LAYERS].sort().join()) throw new Error(`the layers are ${names}, and should be ${LAYERS}`);
   exportFrames();
 });
 """
@@ -54,6 +62,22 @@ def settings(name: str) -> dict:
     return {"canvas": int(found["canvas"]), "ticks": [int(n) for n in found["ticks"].split()], "blend": found["blend"].strip()}
 
 
+def constants(name: str) -> dict:
+    """What a design's script finds set: kit.js says what each means. LAYERS are the top-level layers it has to have."""
+    if name == hud.NAME:
+        display = hud.settings()
+        return {"CANVAS": display["canvas"], "ORIGIN": 0, "UNIT": display["unit"], "TICKS": [], "LAYERS": hud.LAYERS,
+                "DIGIT_STEP": display["digit_step"], "MARKER_STEP": display["marker_step"]}
+    spark = settings(name)
+    return {"CANVAS": [spark["canvas"]] * 2, "ORIGIN": spark["canvas"] / 2, "UNIT": PIXELS_PER_UNIT, "TICKS": spark["ticks"],
+            "LAYERS": [f"frame_{i:02}" for i in range(len(spark["ticks"]))]}
+
+
+def home(name: str) -> Path:
+    """The folder of the arena that a design's pictures go to."""
+    return ARENA / "hud" if name == hud.NAME else EFFECTS / name
+
+
 def designs() -> Path:
     folder = os.environ.get("VIBUGEN_DESIGN_DIR")
     if not folder:
@@ -63,8 +87,29 @@ def designs() -> Path:
     return Path(folder)
 
 
+def fingerprint(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def keep(name: str, drawn: Path) -> None:
+    """Puts a design just drawn into the designs' folder and notes what it was, so that a later edit can be told."""
+    design, record = designs() / f"{name}.afdesign", designs() / RECORD
+    shutil.copyfile(drawn, design)
+    known = json.loads(record.read_text(encoding="utf8")) if record.exists() else {}
+    record.write_text(json.dumps({**known, name: fingerprint(design)}, indent=2) + "\n", encoding="utf8", newline="\n")
+
+
+def edited(name: str) -> bool:
+    """True when the design that is there is not the one this program last put there, or nothing says that it is."""
+    design, record = designs() / f"{name}.afdesign", designs() / RECORD
+    known = json.loads(record.read_text(encoding="utf8")) if record.exists() else {}
+    return design.exists() and known.get(name) != fingerprint(design)
+
+
 def build(name: str, affinity: Affinity, preview: bool, force: bool) -> bool:
-    spark = settings(name)
+    if force and not preview and edited(name):
+        print(f"{name}: NOT drawn again: the design was changed by hand since. Move it away first to have it drawn anew")
+        return False
     out = WORK / "out"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
@@ -75,7 +120,36 @@ def build(name: str, affinity: Affinity, preview: bool, force: bool) -> bool:
     else:
         shutil.copy2(design, WORK / design.name)
         body = EXPORT
-    header = f"const WORK = '{WORK.as_posix()}', NAME = '{name}', CANVAS = {spark['canvas']}, UNIT = {PIXELS_PER_UNIT}, TICKS = {spark['ticks']};\n"
+    if not run_script(name, affinity, body, **constants(name)):
+        return False
+    made = finish_display(out) if name == hud.NAME else finish_spark(out)
+    if not check(name, made):
+        return False
+    if preview:
+        return True
+    images, target = sorted(made.glob("*.png")), home(name)
+    target.mkdir(parents=True, exist_ok=True)
+    for old in target.glob("*.png"):
+        if not (made / old.name).exists():
+            old.unlink()
+    changed = [image for image in images if not same_picture(image, target / image.name)]
+    for image in changed:
+        shutil.copyfile(image, target / image.name)
+    if name == hud.NAME:
+        shutil.copyfile(made / hud.INDEX, target / hud.INDEX)
+    print(f"{name}: {len(changed)} pictures changed")
+    if draw:
+        keep(name, out / design.name)
+        print(f"{name}: drew the design and its pictures")
+    else:
+        print(f"{name}: exported the design that is there (--force draws it again)")
+    return True
+
+
+def run_script(name: str, affinity: Affinity, body: str, **constants: object) -> bool:
+    """Runs kit.js and `body` in Affinity, with `constants` set in front of them."""
+    known = {"WORK": WORK.as_posix(), "NAME": name, **constants}
+    header = "const " + ", ".join(f"{key} = {json.dumps(value)}" for key, value in known.items()) + ";\n"
     try:
         said = affinity.run(header + (HERE / "kit.js").read_text(encoding="utf8") + body).strip()
     except AffinityError as error:
@@ -84,32 +158,43 @@ def build(name: str, affinity: Affinity, preview: bool, force: bool) -> bool:
     if f"{name}: saved" not in said:  # Affinity reports a script's error as ordinary output
         print(f"{name}: FAILED, nothing was changed")
         return False
-    images = sorted(out.glob("frame_*.png"))
-    for image in images:
-        # Affinity writes the time and its own name into the file; only the pixels are kept.
-        pixels = Image.open(image).convert("RGBA")
-        clean = Image.new("RGBA", pixels.size)
-        clean.paste(pixels)
-        clean.save(image, optimize=True)
-    if not check(name, out):
-        return False
-    if preview:
-        return True
-    target = EFFECTS / name
-    target.mkdir(parents=True, exist_ok=True)
-    for old in target.glob("frame_*.png"):
-        if not (out / old.name).exists():
-            old.unlink()
-    changed = [image for image in images if not same_picture(image, target / image.name)]
-    for image in changed:
-        shutil.copyfile(image, target / image.name)
-    print(f"{name}: {len(changed)} frames changed")
-    if draw:
-        shutil.copyfile(out / design.name, design)
-        print(f"{name}: drew the design and its frames")
-    else:
-        print(f"{name}: exported the design that is there (--force draws it again)")
     return True
+
+
+def finish_spark(out: Path) -> Path:
+    """A spark's frames are what Affinity exported."""
+    for image in out.glob("frame_*.png"):
+        save_pixels(Image.open(image), image)
+    return out
+
+
+def finish_display(out: Path) -> Path:
+    """The display's pictures are cut out of what Affinity exported. Shows them on a screen, in the working folder."""
+    made, parts = out / hud.NAME, hud.cut(out)
+    made.mkdir()
+    for part, (_, image) in parts.items():
+        save_pixels(image, made / f"{part}.png")
+    (made / hud.INDEX).write_text(tidy(hud.index(parts)) + "\n", encoding="utf8", newline="\n")
+    scene = out / "_scene.png"  # a design may have lost it: the game does not need it
+    hud.screen(parts, Image.open(scene) if scene.exists() else Image.new("RGBA", (hud.WIDTH, hud.HEIGHT), "#284838")).save(WORK / "hud_screen.png")
+    return made
+
+
+def tidy(value: object, depth: int = 0) -> str:
+    """JSON with everything that fits on a line on one line."""
+    line, step = json.dumps(value), "  " * (depth + 1)
+    if depth and len(line) <= 100 or not isinstance(value, (dict, list)):
+        return line
+    inner = [f"{json.dumps(key)}: {tidy(v, depth + 1)}" for key, v in value.items()] if isinstance(value, dict) else [tidy(v, depth + 1) for v in value]
+    left, right = "{}" if isinstance(value, dict) else "[]"
+    return f"{left}\n{step}" + f",\n{step}".join(inner) + f"\n{step[2:]}{right}"
+
+
+def save_pixels(image: Image.Image, path: Path) -> None:
+    """Affinity writes the time and its own name into a PNG; only the pixels are kept."""
+    clean = Image.new("RGBA", image.size)
+    clean.paste(image.convert("RGBA"))
+    clean.save(path, optimize=True)
 
 
 def same_picture(new: Path, old: Path) -> bool:
@@ -124,7 +209,11 @@ def same_picture(new: Path, old: Path) -> bool:
 
 
 def check(name: str, folder: Path) -> bool:
-    """Says what is wrong with the frames in `folder`: sizes, empty or repeated frames, anything touching the edge."""
+    """Says what is wrong with the pictures in `folder`; for a spark: sizes, empty or repeated frames, anything touching the edge."""
+    if name == hud.NAME:
+        faults = hud.check(folder)
+        print(f"{name}: {len(list(folder.glob('*.png')))} pictures, " + ("; ".join(faults) or "no faults"))
+        return not faults
     spark, faults, last = settings(name), [], None
     images = sorted(folder.glob("frame_*.png"))
     if len(images) != len(spark["ticks"]):
@@ -159,36 +248,33 @@ def write_index() -> None:
                 "blend": spark["blend"],
                 "frames": [{"file": f"{name}/frame_{i:02}.png", "ticks": ticks} for i, ticks in enumerate(spark["ticks"])],
             }
-    text = json.dumps(index, indent=2)
-    text = re.sub(r"\[\s+(\d+),\s+(\d+)\s+\]", r"[\1, \2]", text)
-    text = re.sub(r'\{\s+("file": "[^"]+"),\s+("ticks": \d+)\s+\}', r"{\1, \2}", text)
-    (EFFECTS / "sparks.json").write_text(text + "\n", encoding="utf8", newline="\n")
+    (EFFECTS / "sparks.json").write_text(tidy(index) + "\n", encoding="utf8", newline="\n")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("names", nargs="*", metavar="spark", help=f"any of {', '.join(SPARKS)}; all of them when none is named")
+    parser.add_argument("names", nargs="*", metavar="design", help=f"any of {', '.join(DESIGNS)}; all of them when none is named")
     parser.add_argument("--preview", action="store_true", help="draw only, and leave the results in the working folder")
     parser.add_argument("--force", action="store_true", help="draw designs that already exist again, replacing them")
-    parser.add_argument("--check", action="store_true", help="check the frames that are there, without Affinity")
+    parser.add_argument("--check", action="store_true", help="check the pictures that are there, without Affinity")
     parser.add_argument("--clean", action="store_true", help="remove the working folder")
     args = parser.parse_args()
-    unknown = set(args.names) - set(SPARKS)
+    unknown, names = set(args.names) - set(DESIGNS), args.names or DESIGNS
     if unknown:
-        parser.error(f"no such spark: {', '.join(sorted(unknown))}")
+        parser.error(f"no such design: {', '.join(sorted(unknown))}")
     good = True
     if args.check:
-        good = all([check(name, EFFECTS / name) for name in args.names or SPARKS])
+        good = all([check(name, home(name)) for name in names])
     elif args.names or not args.clean:
         if not args.preview:
             designs()
         try:
             with Affinity() as affinity:
-                good = all([build(name, affinity, args.preview, args.force) for name in args.names or SPARKS])
-        except AffinityError as error:
+                good = all([build(name, affinity, args.preview, args.force) for name in names])
+        except (AffinityError, ValueError) as error:
             print(error)
             good = False
-        if not args.preview:
+        if not args.preview and set(names) & set(SPARKS):
             write_index()
     if args.clean:
         shutil.rmtree(WORK, ignore_errors=True)

@@ -1,25 +1,31 @@
-// Drawing helpers shared by the spark scripts in this folder. build.py puts this file in front of each script and
-// runs both inside Affinity through its MCP server, after a line that sets:
+// Drawing helpers shared by the scripts in this folder. build.py puts this file in front of each script and runs both
+// inside Affinity through its MCP server, after a line that sets:
 //   WORK    the working folder on the Desktop, the only place Affinity scripts may read and write
-//   NAME    the spark
-//   CANVAS  the side of the square canvas, in pixels
+//   NAME    the design
+//   CANVAS  the width and height of the canvas, in pixels
+//   ORIGIN  the pixel, across and down, that positions are measured from
 //   UNIT    canvas pixels for each pixel of a 320x240 screen
-//   TICKS   how many ticks each frame shows, at 60 ticks a second
+//   TICKS   how many ticks each frame shows, at 60 ticks a second (none for the display)
+//   LAYERS  the names its top-level layers have to have
 //
-// Every length is in pixels of a 320x240 screen and every position is measured from the axis, the point where the hit
-// happened, which is the middle of the canvas. y points down. Angles are in degrees, 0 to the right, clockwise.
+// Every length is in pixels of a 320x240 screen. A spark's positions are measured from the axis, the point where the hit
+// happened, which is the middle of its square canvas; the display's from the screen's top left corner. y points down.
+// Angles are in degrees, 0 to the right, clockwise.
 'use strict';
 const { Document, FileExportArea, FileExportOptions, NewDocumentOptions } = require('/document.js');
 const { UnitType } = require('/units.js');
 const { RasterFormat } = require('/rasterobject.js');
-const { CurveBuilder, PolyCurve, Transform, WindingOrder } = require('/geometry.js');
-const { ContainerNodeDefinition, PolyCurveNodeDefinition } = require('/nodes.js');
-const { BlendMode, FillDescriptor, GradientFill, GradientFillType } = require('/fills.js');
+const { CurveBuilder, PolyCurve, Rectangle, Transform, WindingOrder } = require('/geometry.js');
+const { ShapeCornerType, ShapeRectangle } = require('/shapes.js');
+const { ArtTextNodeDefinition, ContainerNodeDefinition, PolyCurveNodeDefinition, ShapeNodeDefinition } = require('/nodes.js');
+const { BlendMode, FillDescriptor, GradientFill, GradientFillType, SolidFill } = require('/fills.js');
 const { ColourStop, Gradient, RGBA8 } = require('/colours.js');
 const { LineStyleDescriptor } = require('/linestyle.js');
 const { AddChildNodesCommandBuilder, DocumentCommand } = require('/commands.js');
 const { Selection } = require('/selections.js');
-const { GaussianBlurLayerEffect } = require('/layereffects.js');
+const { GaussianBlurLayerEffect, OuterShadowLayerEffect } = require('/layereffects.js');
+const { FontFamily } = require('/fonts.js');
+const { StoryBuilder } = require('/storybuilder.js');
 
 let doc = null;
 let parent = null; // the frame being drawn
@@ -44,18 +50,18 @@ const colour = (hex, alpha = 1) => {
   const v = parseInt(hex.slice(1), 16);
   return RGBA8((v >> 16) & 255, (v >> 8) & 255, v & 255, Math.round(clamp(alpha) * 255));
 };
-const px = (v) => v * UNIT + CANVAS / 2;
+const px = (v) => v * UNIT + ORIGIN;
 const run = (command) => { doc.executeCommand(command); return command; };
 const only = (node) => Selection.create(doc, [node]);
 const show = (node, visible) => run(DocumentCommand.createSetVisibility(only(node), visible));
 const frames = () => doc.currentSpread.children.toArray();
 const labelOf = (node) => node.userDescription || node.defaultDescription;
 
-/** Stops are [distance from the axis, colour, alpha]. Stretch vertically by aspect, then rotate in radians. */
-function radial(stops, aspect = 1, angle = 0) {
+/** Stops are [distance from `at`, colour, alpha]. Stretch vertically by aspect, then rotate in radians. */
+function radial(stops, aspect = 1, angle = 0, at = [0, 0]) {
   const reach = stops[stops.length - 1][0];
   const list = stops.map(([distance, hex, alpha]) => new ColourStop(colour(hex, alpha), distance / reach, 0.5, 0));
-  const place = Transform.createTranslate(px(0), px(0))
+  const place = Transform.createTranslate(px(at[0]), px(at[1]))
     .multiply(Transform.createRotate(angle)).multiply(Transform.createScale(reach * UNIT, reach * UNIT * aspect));
   return FillDescriptor.create(GradientFill.create(Gradient.create(list), GradientFillType.Elliptical), false, place, BlendMode.Normal, true);
 }
@@ -72,6 +78,7 @@ const opacity = (node, value) => run(DocumentCommand.createSetOpacity(only(node)
 
 /** Softens a layer with a live Gaussian blur. */
 function soften(node, radius) {
+  if (!radius) return;
   const effect = GaussianBlurLayerEffect.create();
   effect.radius = radius * UNIT;
   effect.enabled = true;
@@ -83,6 +90,7 @@ function addCurves(name, curves, fill, blur) {
   const node = add(definition, name, parent);
   run(DocumentCommand.createSetWindingMode(only(node), WindingOrder.NonZero)); // overlaps add up instead of cutting holes
   soften(node, blur);
+  return node;
 }
 
 /** Adds one named shape made of closed polygons, softened by `blur`. */
@@ -99,9 +107,121 @@ function shape(name, polygons, fill, blur) {
   addCurves(name, curves, fill, blur);
 }
 
-// ---------------------------------------------------------------- a whole spark
+// ---------------------------------------------------------------- the display's parts
 
-/** Exports every frame layer by itself. */
+const solid = (hex, alpha = 1) => FillDescriptor.create(SolidFill.create(colour(hex, alpha)), false, Transform.createIdentity(), BlendMode.Normal, true);
+
+/** Light from above: stops are [height on the screen, colour, alpha], from the top down. */
+function downward(stops) {
+  const top = stops[0][0], reach = stops[stops.length - 1][0] - top;
+  const list = stops.map(([y, hex, alpha = 1]) => new ColourStop(colour(hex, alpha), (y - top) / reach, 0.5, 0));
+  const place = Transform.createTranslate(px(0), px(top))
+    .multiply(Transform.createRotate(Math.PI / 2)).multiply(Transform.createScale(reach * UNIT, reach * UNIT));
+  return FillDescriptor.create(GradientFill.create(Gradient.create(list), GradientFillType.Linear), false, place, BlendMode.Normal, true);
+}
+
+/** Moves the sides of a convex shape, given clockwise, inwards by `by`, or outwards when it is negative. */
+function inset(points, by) {
+  const sides = points.map(([x, y], i) => {
+    const [x2, y2] = points[(i + 1) % points.length], long = Math.hypot(x2 - x, y2 - y);
+    const [dx, dy] = [(x2 - x) / long, (y2 - y) / long];
+    return { x: x - dy * by, y: y + dx * by, dx, dy };
+  });
+  return sides.map((b, i) => {
+    const a = sides[(i + sides.length - 1) % sides.length];
+    const t = ((b.x - a.x) * b.dy - (b.y - a.y) * b.dx) / (a.dx * b.dy - a.dy * b.dx);
+    return [a.x + a.dx * t, a.y + a.dy * t];
+  });
+}
+
+/** The part of a four-sided shape, given clockwise from its top left, between two shares of its height. */
+function band([a, b, c, d], from, to) {
+  const at = ([x, y], [x2, y2], k) => [mix(x, x2, k), mix(y, y2, k)];
+  return [at(a, d, from), at(b, c, from), at(b, c, to), at(a, d, to)];
+}
+
+/** Adds a named shape with straight sides and rounded corners. */
+function slab(name, points, radius, fill, blur = 0) {
+  const toward = ([x, y], [x2, y2], by) => {
+    const k = Math.min(0.5, by / Math.hypot(x2 - x, y2 - y));
+    return [mix(x, x2, k), mix(y, y2, k)];
+  };
+  const builder = CurveBuilder.create();
+  points.forEach((point, i) => {
+    const start = toward(point, points[(i + points.length - 1) % points.length], radius), end = toward(point, points[(i + 1) % points.length], radius);
+    if (i) builder.lineToXY(...start.map(px)); else builder.beginXY(...start.map(px));
+    builder.addBezierXY(...[toward(start, point, 0.55 * radius), toward(end, point, 0.55 * radius), end].flat().map(px));
+  });
+  builder.close();
+  const curves = PolyCurve.create();
+  curves.addCurve(builder.createCurve());
+  return addCurves(name, curves, fill, blur);
+}
+
+/** Adds a top-level layer that the shapes after it go into. */
+function layer(name) {
+  parent = add(ContainerNodeDefinition.create(name), name, doc.currentSpread);
+  return parent;
+}
+
+/** A rectangle with rounded corners that stays one in Affinity: its sides and its corner radius can be edited there. */
+function bar(name, x, y, w, h, radius, fill) {
+  const shape = ShapeRectangle.create();
+  const [across, down] = [w * UNIT, h * UNIT];
+  shape.setAbsoluteSizes(true, across, down);
+  for (const corner of [shape.topLeft, shape.topRight, shape.bottomLeft, shape.bottomRight])
+    corner.assign({ cornerType: ShapeCornerType.Round, radius: radius * UNIT }, across, down);
+  const box = new Rectangle(px(x), px(y), across, down);
+  return add(ShapeNodeDefinition.create(shape, box, fill, FillDescriptor.createNone(), LineStyleDescriptor.createDefault(0), null), name, parent);
+}
+
+/**
+ * A font's face by its name, such as Bold. Asked for one it does not have, Affinity draws another and says nothing, and
+ * the faces of a variable font all give the same weight.
+ */
+function face(family, style) {
+  const found = FontFamily.all.find((one) => one.name === family)?.fonts.find((one) => one.traitsName === style);
+  if (!found) throw new Error(`the font ${family} ${style} is not installed`);
+  return found;
+}
+
+/**
+ * Live text with its ink centered on x and its baseline at y. `size` is the font's em, in screen pixels; `tight` and
+ * `gap` are taken off after every character and off a space as well, as shares of the em.
+ */
+function text(name, words, x, y, size, family, style, fill, tight = 0, gap = 0) {
+  const builder = StoryBuilder.create();
+  builder.setToArtisticTextDefaultStyle(96, RasterFormat.RGBA8);
+  const look = builder.glyphAtts;
+  look.font = face(family, style);
+  look.height = size * UNIT;
+  look.brushFill = fill;
+  for (const run of words.split(/( )/)) {
+    look.characterSpacing = -tight - (run === ' ' ? gap : 0);
+    builder.setGlyphAtts(look);
+    builder.addText(run);
+  }
+  const node = add(ArtTextNodeDefinition.createFromStoryBuilder({ x: px(x), y: px(y) }, builder), name, parent);
+  const box = node.getSpreadBaseBox();
+  run(DocumentCommand.createTransform(only(node), Transform.createTranslate(px(x) - box.x - box.width / 2, 0)));
+  return node;
+}
+
+/** A soft edge all around a layer, live like the blurs. `solidity` is how far out it stays dense, from 0 to 1. */
+function halo(node, width, hex, alpha, solidity) {
+  const effect = OuterShadowLayerEffect.create();
+  effect.radius = width * UNIT;
+  effect.offset = 0;
+  effect.colour = colour(hex);
+  effect.opacity = alpha;
+  effect.intensity = solidity;
+  effect.enabled = true;
+  run(DocumentCommand.createSetOuterShadowLayerEffect(only(node), effect, 0));
+}
+
+// ---------------------------------------------------------------- a whole design
+
+/** Exports every top-level layer by itself, on the whole canvas. */
 function exportFrames() {
   const all = frames();
   for (const node of all) show(node, false);
@@ -110,7 +230,26 @@ function exportFrames() {
     doc.export(`${WORK}/out/${labelOf(node)}.png`, FileExportOptions.createWithPresetName('PNG'), FileExportArea.createForWholeDocument(), null);
     show(node, false);
   }
-  console.log(`${NAME}: exported ${all.length} frames`);
+  console.log(`${NAME}: exported ${all.length} layers`);
+}
+
+/** Only one session may work in Affinity at a time, and a document open there may be somebody's. */
+function alone() {
+  if (Document.all.length) throw new Error('a document is already open in Affinity: close it first, or ask whose it is');
+}
+
+/** Makes `doc` a new empty document of the canvas's size. */
+function begin() {
+  alone();
+  const options = NewDocumentOptions.createDefault();
+  options.units = UnitType.Pixel;
+  options.dpi = 96;
+  [options.width, options.height] = CANVAS;
+  options.rasterFormat = RasterFormat.RGBA8;
+  options.isTransparentBackground = true;
+  options.createArtboard = false;
+  options.marginsEnabled = false;
+  doc = Document.create(options);
 }
 
 /**
@@ -132,16 +271,7 @@ function finish(path, work) {
  * 0 to 1, and i its index. Then it exports the frames and saves the design with only frame `open` visible.
  */
 function spark(open, paint) {
-  const options = NewDocumentOptions.createDefault();
-  options.units = UnitType.Pixel;
-  options.dpi = 96;
-  options.width = CANVAS;
-  options.height = CANVAS;
-  options.rasterFormat = RasterFormat.RGBA8;
-  options.isTransparentBackground = true;
-  options.createArtboard = false;
-  options.marginsEnabled = false;
-  doc = Document.create(options);
+  begin();
   finish(`${WORK}/out/${NAME}.afdesign`, () => {
     const total = TICKS.reduce((sum, ticks) => sum + ticks, 0);
     let start = 0;
@@ -153,6 +283,20 @@ function spark(open, paint) {
     });
     exportFrames();
     show(frames()[open], true);
+  });
+}
+
+/**
+ * Draws a design of parts: `paint` adds the layers. Then it exports each and saves the design with the parts visible.
+ * Digits and words lie on top of each other, so of those only the ones named in `shown` are.
+ */
+function design(shown, paint) {
+  begin();
+  finish(`${WORK}/out/${NAME}.afdesign`, () => {
+    paint();
+    exportFrames();
+    for (const node of frames())
+      if (!/^(digit|word)_/.test(labelOf(node)) || shown.split(' ').includes(labelOf(node))) show(node, true);
   });
 }
 
