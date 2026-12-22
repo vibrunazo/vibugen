@@ -68,7 +68,7 @@ def constants(name: str) -> dict:
     if name == hud.NAME:
         display = hud.settings()
         return {"CANVAS": display["canvas"], "ORIGIN": 0, "UNIT": display["unit"], "TICKS": [], "LAYERS": hud.LAYERS,
-                "DIGIT_STEP": display["digit_step"], "MARKER_STEP": display["marker_step"]}
+                "DIGIT_STEP": display["digit_step"], "MARKER_STEP": display["marker_step"], "NAME_OUTLINE": display["name_outline"]}
     spark = settings(name)
     return {"CANVAS": [spark["canvas"]] * 2, "ORIGIN": spark["canvas"] / 2, "UNIT": PIXELS_PER_UNIT, "TICKS": spark["ticks"],
             "LAYERS": [f"frame_{i:02}" for i in range(len(spark["ticks"]))]}
@@ -76,7 +76,7 @@ def constants(name: str) -> dict:
 
 def home(name: str) -> Path:
     """The folder of the arena that a design's pictures go to."""
-    return ARENA / "hud" if name == hud.NAME else EFFECTS / name
+    return hud.HOME if name == hud.NAME else EFFECTS / name
 
 
 def designs() -> Path:
@@ -121,9 +121,10 @@ def build(name: str, affinity: Affinity, preview: bool, force: bool) -> bool:
     else:
         shutil.copy2(design, WORK / design.name)
         body = EXPORT
-    if not run_script(name, affinity, body, **constants(name)):
+    said = run_script(name, affinity, body, **constants(name))
+    if not said:
         return False
-    made = finish_display(out) if name == hud.NAME else finish_spark(out)
+    made = finish_display(out, said) if name == hud.NAME else finish_spark(out)
     if not check(name, made):
         return False
     if preview:
@@ -147,8 +148,8 @@ def build(name: str, affinity: Affinity, preview: bool, force: bool) -> bool:
     return True
 
 
-def run_script(name: str, affinity: Affinity, body: str, **constants: object) -> bool:
-    """Runs kit.js and `body` in Affinity, with `constants` set in front of them."""
+def run_script(name: str, affinity: Affinity, body: str, **constants: object) -> str:
+    """Runs kit.js and `body` in Affinity, with `constants` set in front of them. Gives what they said, or nothing if they failed."""
     known = {"WORK": WORK.as_posix(), "NAME": name, **constants}
     header = "const " + ", ".join(f"{key} = {json.dumps(value)}" for key, value in known.items()) + ";\n"
     try:
@@ -158,8 +159,8 @@ def run_script(name: str, affinity: Affinity, body: str, **constants: object) ->
     print(said)
     if f"{name}: saved" not in said:  # Affinity reports a script's error as ordinary output
         print(f"{name}: FAILED, nothing was changed")
-        return False
-    return True
+        return ""
+    return said
 
 
 def finish_spark(out: Path) -> Path:
@@ -169,15 +170,16 @@ def finish_spark(out: Path) -> Path:
     return out
 
 
-def finish_display(out: Path) -> Path:
+def finish_display(out: Path, said: str) -> Path:
     """The display's pictures are cut out of what Affinity exported. Shows them on a screen, in the working folder."""
     made, parts = out / hud.NAME, hud.cut(out)
+    told = hud.index(parts, json.loads(re.search(r"^text name (.+)$", said, re.M)[1]))
     made.mkdir()
     for part, (_, image) in parts.items():
         save_pixels(image, made / f"{part}.png")
-    (made / hud.INDEX).write_text(tidy(hud.index(parts)) + "\n", encoding="utf8", newline="\n")
+    (made / hud.INDEX).write_text(tidy(told) + "\n", encoding="utf8", newline="\n")
     scene = out / "_scene.png"  # a design may have lost it: the game does not need it
-    hud.screen(parts, Image.open(scene) if scene.exists() else Image.new("RGBA", (hud.WIDTH, hud.HEIGHT), "#284838")).save(WORK / "hud_screen.png")
+    hud.screen(told, parts, Image.open(scene) if scene.exists() else Image.new("RGBA", (hud.WIDTH, hud.HEIGHT), "#284838")).save(WORK / "hud_screen.png")
     return made
 
 

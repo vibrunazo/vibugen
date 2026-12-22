@@ -2,14 +2,17 @@
 // pixels per unit: 6
 // digit step: 14
 // marker step: -9
+// name outline: 0.67
 // The arena's display: bars, timer, round markers and round words, each where it stands on a 320x240 screen.
 // A top-level layer is one picture. Player 2's side is player 1's mirrored, so only player 1's is drawn, and the light
 // comes from straight above to suit both. The digits lie on top of each other at the tens' place, and the words on top
-// of each other. `_scene` is a fight to judge the rest against; a layer whose name starts with an underscore is not part
-// of the display.
+// of each other. `name` is no picture: the game writes the fighters' names itself, and this one shows where, how big and
+// in which font. `_scene` is a fight to judge the rest against; a layer whose name starts with an underscore is not part of
+// the display.
 const LIGHT = '#f4f6f8';
 const INK = '#0c1015'; // around everything light, so that a bright stage cannot wash it out
 const FONT = 'Permanent Marker', STYLE = 'Regular'; // Apache License 2.0
+const NAME_FONT = 'Protest Riot'; // SIL Open Font License 1.1; the game has to ship this one
 const CAPITAL = 0.73;  // the height of its capitals and digits, as a share of its size
 const MIDDLE = 160;
 
@@ -77,6 +80,8 @@ design('digit_9 word_final_round', () => {
   filling('power_fill', POWER_BAR, POWER_BED, POWER);
   marker('round_open', [132, 28.5], false);
   marker('round_won', [132, 28.5], true);
+  layer('name');
+  halo(text('text', 'Bola', 21, 37.6, 23 / 3, NAME_FONT, 'Regular', solid(LIGHT), 0), NAME_OUTLINE, INK, 1, 1);
 
   for (let n = 0; n < 10; n++) lettering(`digit_${n}`, `${n}`, MIDDLE - DIGIT_STEP / 2, 19, 16);
   for (const [name, words, height] of [['round_1', 'Round 1', 20], ['round_2', 'Round 2', 20],

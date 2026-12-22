@@ -11,30 +11,36 @@ import json
 import re
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 NAME = "hud"
 INDEX = "hud.json"
+HOME = HERE.parent.parent / "examples" / "godot-fighting-arena" / "hud"
 WINDOW = 3  # pixels of the arena's window for each unit
 WIDTH, HEIGHT = 320, 240
 WORDS = ["round_1", "round_2", "final_round", "fight", "ko"]
-LAYERS = ["life_frame", "life_lost", "life_fill", "power_frame", "power_fill", "round_open", "round_won",
-          *(f"digit_{n}" for n in range(10)), *(f"word_{word}" for word in WORDS)]
-EXAMPLE = {"life": (0.62, 0.34), "before": (0.8, 0.34), "power": (0.7, 0.25), "won": (1, 1), "time": 47, "word": "final_round"}
+FONT, FONT_FILE, FONT_LICENCE = "Protest Riot", "ProtestRiot-Regular.ttf", "ProtestRiot-OFL.txt"  # for the fighters' names
+PICTURES = ["life_frame", "life_lost", "life_fill", "power_frame", "power_fill", "round_open", "round_won",
+            *(f"digit_{n}" for n in range(10)), *(f"word_{word}" for word in WORDS)]
+LAYERS = [*PICTURES, "name"]
+EXAMPLE = {"life": (0.62, 0.34), "before": (0.8, 0.34), "power": (0.7, 0.25), "won": (1, 1), "time": 47, "word": "final_round",
+           "names": ("Bola", "Master Thunderfist")}
 
 
 def settings() -> dict:
     source = (HERE / f"{NAME}.js").read_text(encoding="utf8")
-    found = dict(re.findall(r"^// (canvas|pixels per unit|digit step|marker step): (.+)$", source, re.M))
+    found = dict(re.findall(r"^// (canvas|pixels per unit|digit step|marker step|name outline): (.+)$", source, re.M))
+    tones = dict(re.findall(r"^const (LIGHT|INK) = '(#\w+)'", source, re.M))
     return {"canvas": [int(n) for n in found["canvas"].split()], "unit": int(found["pixels per unit"]),
-            "digit_step": float(found["digit step"]), "marker_step": float(found["marker step"])}
+            "digit_step": float(found["digit step"]), "marker_step": float(found["marker step"]),
+            "name_outline": float(found["name outline"]), "light": tones["LIGHT"], "ink": tones["INK"]}
 
 
 def cut(folder: Path) -> dict[str, tuple[list[int], Image.Image]]:
     """Gives each layer's place, [x, y, width, height] in units, and its picture. The digits share one canvas."""
     unit = settings()["unit"]
-    layers = {path.stem: Image.open(path).convert("RGBA") for path in sorted(folder.glob("*.png")) if not path.stem.startswith("_")}
+    layers = {name: Image.open(folder / f"{name}.png").convert("RGBA") for name in PICTURES}
     boxes = {}
     for name, image in layers.items():
         box = image.getchannel("A").getbbox()
@@ -58,9 +64,19 @@ def span(parts: dict, name: str) -> list[float]:
     return [round(x + left / unit, 2), round(x + right / unit, 2)]
 
 
-def index(parts: dict) -> dict:
+def writing(sample: dict) -> dict:
+    """The place and the size of the fighters' names, in units, from what kit.js told of the sample in the design."""
+    if sample["font"] != FONT:
+        raise ValueError(f"the name in the design is in {sample['font']}, and the game's font is {FONT}")
+    x, y, _, h = sample["box"]
+    left, _, _, below = ImageFont.truetype(str(HOME / FONT_FILE), 1000).getbbox(sample["words"], anchor="ls")
+    unit, em = settings()["unit"], sample["em"]
+    return {"at": [round((x - left * em / 1000) / unit, 1), round((y + h - below * em / 1000) / unit, 1)], "font_size": round(em / unit, 2)}
+
+
+def index(parts: dict, sample: dict) -> dict:
     """What hud.json says: the places and sizes, in units, and how the bars, the timer and the markers move."""
-    set_up = settings()
+    set_up, name = settings(), writing(sample)
 
     def part(name: str) -> dict:
         x, y, w, h = parts[name][0]
@@ -78,6 +94,8 @@ def index(parts: dict) -> dict:
         "timer": {"at": digits["at"], "size": digits["size"], "step": set_up["digit_step"],
                   "digits": [f"digit_{n}.png" for n in range(10)]},
         "words": {word: part(f"word_{word}") for word in WORDS},
+        "name": {**name, "width": round(parts["round_open"][0][0] + set_up["marker_step"] - name["at"][0], 1), "font": FONT_FILE,
+                 "color": set_up["light"], "outline_color": set_up["ink"], "outline": set_up["name_outline"]},
     }
 
 
@@ -90,7 +108,8 @@ def check(folder: Path) -> list[str]:
     for group in ("life", "power", "round", "words"):
         sizes |= {part["file"]: part["size"] for part in told[group].values() if isinstance(part, dict)}
     there = {path.name for path in folder.glob("*.png")}
-    wanted = {f"{layer}.png" for layer in LAYERS}
+    wanted = {f"{name}.png" for name in PICTURES}
+    faults += [f"{name} is missing" for name in (told["name"]["font"], FONT_LICENCE) if not (HOME / name).exists()]
     faults += [f"{name} is missing" for name in sorted(wanted - there)] + [f"{name} is not part of the display" for name in sorted(there - wanted)]
     faults += [f"{INDEX} does not list {name}" for name in sorted(wanted - sizes.keys())]
     for name in sorted(there & sizes.keys()):
@@ -104,17 +123,16 @@ def check(folder: Path) -> list[str]:
     return faults
 
 
-def screen(parts: dict, scene: Image.Image, state: dict = EXAMPLE) -> Image.Image:
-    """One screen at the arena's window size, put together as the game does: cropped fills, player 2 mirrored."""
-    set_up = settings()
-    unit = set_up["unit"]
+def screen(told: dict, parts: dict, scene: Image.Image, state: dict = EXAMPLE) -> Image.Image:
+    """One screen at the arena's window size, put together by hud.json as the game does: cropped fills, player 2 mirrored."""
+    unit = told["pixels_per_unit"]
     view = scene.convert("RGBA").resize((WIDTH * WINDOW, HEIGHT * WINDOW), Image.Resampling.BOX)
 
     def put(name: str, player: int = 0, dx: float = 0, share: tuple[float, float] = (0, 1)) -> None:
         (x, y, w, h), image = parts[name]
         left, right = 0, image.width
         if share != (0, 1):  # part of a bar, cut to whole pixels of the window
-            start, end = span(parts, name)
+            start, end = told[name.split("_")[0]]["span"]
             left, right = (round((start + (end - start) * s - x) * WINDOW) * unit // WINDOW for s in share)
         if right <= left:
             return
@@ -126,6 +144,15 @@ def screen(parts: dict, scene: Image.Image, state: dict = EXAMPLE) -> Image.Imag
         small = piece.resize((piece.width * WINDOW // unit, piece.height * WINDOW // unit), Image.Resampling.BOX)
         view.alpha_composite(small, (round(at * WINDOW), y * WINDOW))
 
+    def write(words: str, player: int) -> None:
+        name = told["name"]
+        font = ImageFont.truetype(str(HOME / name["font"]), name["font_size"] * WINDOW)
+        if font.getlength(words) > name["width"] * WINDOW:
+            font = font.font_variant(size=font.size * name["width"] * WINDOW / font.getlength(words))
+        x, y = name["at"]
+        ImageDraw.Draw(view).text(((WIDTH - x if player else x) * WINDOW, y * WINDOW), words, font=font, fill=name["color"], anchor="rs" if player else "ls",
+                                  stroke_width=round(name["outline"] * WINDOW), stroke_fill=name["outline_color"])
+
     for player in (0, 1):
         life, before = state["life"][player], state["before"][player]
         put("life_frame", player)
@@ -134,9 +161,10 @@ def screen(parts: dict, scene: Image.Image, state: dict = EXAMPLE) -> Image.Imag
         put("power_frame", player)
         put("power_fill", player, share=(0, state["power"][player]))
         for n in range(2):
-            put("round_won" if n < state["won"][player] else "round_open", player, dx=n * set_up["marker_step"])
+            put("round_won" if n < state["won"][player] else "round_open", player, dx=n * told["round"]["step"])
+        write(state["names"][player], player)
     for n, digit in enumerate(f"{state['time']:02}"):
-        put(f"digit_{digit}", dx=n * set_up["digit_step"])
+        put(f"digit_{digit}", dx=n * told["timer"]["step"])
     if state["word"]:
         put(f"word_{state['word']}")
     return view.convert("RGB")

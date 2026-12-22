@@ -42,5 +42,14 @@
     "final_round": {"file": "word_final_round.png", "at": [77, 69], "size": [166, 27]},
     "fight": {"file": "word_fight.png", "at": [108, 66], "size": [104, 32]},
     "ko": {"file": "word_ko.png", "at": [124, 62], "size": [73, 40]}
+  },
+  "name": {
+    "at": [21.0, 37.6],
+    "font_size": 7.67,
+    "width": 96.0,
+    "font": "ProtestRiot-Regular.ttf",
+    "color": "#f4f6f8",
+    "outline_color": "#0c1015",
+    "outline": 0.67
   }
 }

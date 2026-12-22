@@ -186,25 +186,33 @@ function face(family, style) {
 }
 
 /**
- * Live text with its ink centered on x and its baseline at y. `size` is the font's em, in screen pixels; `tight` and
- * `gap` are taken off after every character and off a space as well, as shares of the em.
+ * Live text with its baseline at y. `size` is the font's em, in screen pixels. `anchor` is the share of its ink that lies
+ * to the left of x: 0.5 centers it there, 0 starts it there.
  */
-function text(name, words, x, y, size, family, style, fill, tight = 0, gap = 0) {
+function text(name, words, x, y, size, family, style, fill, anchor = 0.5) {
   const builder = StoryBuilder.create();
   builder.setToArtisticTextDefaultStyle(96, RasterFormat.RGBA8);
   const look = builder.glyphAtts;
   look.font = face(family, style);
   look.height = size * UNIT;
   look.brushFill = fill;
-  for (const run of words.split(/( )/)) {
-    look.characterSpacing = -tight - (run === ' ' ? gap : 0);
-    builder.setGlyphAtts(look);
-    builder.addText(run);
-  }
+  builder.setGlyphAtts(look);
+  builder.addText(words);
   const node = add(ArtTextNodeDefinition.createFromStoryBuilder({ x: px(x), y: px(y) }, builder), name, parent);
   const box = node.getSpreadBaseBox();
-  run(DocumentCommand.createTransform(only(node), Transform.createTranslate(px(x) - box.x - box.width / 2, 0)));
+  run(DocumentCommand.createTransform(only(node), Transform.createTranslate(px(x) - box.x - box.width * anchor, 0)));
   return node;
+}
+
+/** Tells build.py where the live text in the layer `label` is, how big and in which font: its em and its box, in pixels. */
+function tellText(label) {
+  const node = frames().find((one) => labelOf(one) === label).children.toArray().find((one) => one.isArtTextNode);
+  if (!node) throw new Error(`the layer ${label} has no live text`);
+  const [across, slant, , lean, down] = String(node.storyInterface.scalarDomainTransform).split(',').map(Number);
+  if (Math.abs(slant) + Math.abs(lean) + Math.abs(across - down) > 0.001) throw new Error(`the text in ${label} is turned or stretched`);
+  const look = node.story.getGlyphAtts(0), box = node.getSpreadBaseBox();
+  const told = { words: node.story.text, font: look.font.familyName, em: look.height * down, box: [box.x, box.y, box.width, box.height] };
+  console.log(`text ${label} ${JSON.stringify(told)}`);
 }
 
 /** A soft edge all around a layer, live like the blurs. `solidity` is how far out it stays dense, from 0 to 1. */
@@ -230,6 +238,7 @@ function exportFrames() {
     doc.export(`${WORK}/out/${labelOf(node)}.png`, FileExportOptions.createWithPresetName('PNG'), FileExportArea.createForWholeDocument(), null);
     show(node, false);
   }
+  if (LAYERS.includes('name')) tellText('name');
   console.log(`${NAME}: exported ${all.length} layers`);
 }
 
