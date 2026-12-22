@@ -311,6 +311,42 @@ trigger1 = time = 30
 value = 0
 ctrl = 1
 
+; Run k: a hit on a cornered getter whose HitDef writes guard.velocity and leaves ground.cornerpush.veloff out, so the
+; corner push is taken from the guard velocity, and writes the other two guard parameters
+[Statedef 208]
+type = S
+movetype = A
+physics = S
+anim = 210
+ctrl = 0
+velset = 0, 0
+
+[State 208, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 6, 9
+hitsound = S0,0
+guardsound = S0,1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3
+guard.velocity = -6
+airguard.velocity = -2, -1
+sparkno = S9002
+sparkxy = -10, -40
+
+[State 208, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
 [Statedef -2]
 
 ; no bars, so that a shot holds the stage, the players and the sparks
@@ -319,42 +355,53 @@ type = AssertSpecial
 trigger1 = 1
 flag = nobardisplay
 
+; the run: none pressed for the eight attacks, s by both players on frames 3 to 8 for run k
+[State -2, run k]
+type = VarSet
+trigger1 = gametime < 20 && command = "s"
+var(1) = 9
+
+[State -2, run k: the attack]
+type = ChangeState
+trigger1 = var(1) = 9 && teamside = 1 && gametime = 420
+value = 208
+
 [State -2, a]
 type = ChangeState
-trigger1 = teamside = 1 && gametime = 200
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 200
 value = 200
 
 [State -2, b]
 type = ChangeState
-trigger1 = teamside = 1 && gametime = 260
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 260
 value = 201
 
 [State -2, c]
 type = ChangeState
-trigger1 = teamside = 1 && gametime = 320
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 320
 value = 202
 
 [State -2, d]
 type = ChangeState
-trigger1 = teamside = 1 && gametime = 380
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 380
 value = 203
 
 [State -2, e]
 type = ChangeState
-trigger1 = teamside = 1 && gametime = 440
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 440
 value = 204
 
 [State -2, f]
 type = ChangeState
-trigger1 = teamside = 1 && gametime = 500
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 500
 value = 205
 
 [State -2, g]
 type = ChangeState
-trigger1 = gametime = 560
+trigger1 = var(1) = 0 && gametime = 560
 value = 206
 
 [State -2, h]
 type = ChangeState
-trigger1 = teamside = 2 && gametime = 620
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 620
 value = 207

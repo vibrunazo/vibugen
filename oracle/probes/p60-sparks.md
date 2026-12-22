@@ -28,9 +28,9 @@ are compared here because they are cheap to compare, not because a character's l
    element of time -1 never ends, and the spark stays until the round is reset (2366-2368).
 7. **A limit**: a player at `ExplodMax` explods gets no spark (7015).
 
-## The run
+## The run of eight attacks
 
-One run, no keys (`p60.input`). The fixture, `vgspark`, has eight attacks by game time. Each HitDef is active from its
+No keys (`p60.input`). The fixture, `vgspark`, has eight attacks by game time. Each HitDef is active from its
 state's first tick with its box already over the other player, so it lands on that tick. P1 stands at x -70 facing
 right, P2 at 70 facing left. The get-hit velocity is 0, so nobody is pushed, and no dust explod is made (system.zss makes
 it only for a getter that moved).
@@ -81,8 +81,32 @@ trace: the fight area, every pixel. The tolerance is probe 32's: 0 for the fill 
 
 No shot is taken while a common spark shows: its art is Elecbyte's and must not come into the repository.
 
-**Least sure**: that a spark shows on the hit's own tick, that its last tick is L - 1 after the hit, and P2's places in h
+**Least sure, of the run above**: that a spark shows on the hit's own tick, that its last tick is L - 1 after the hit, and P2's places in h
 (the two ticks its hit pause holds it).
+
+## Run k: the corner push taken from `guard.velocity`
+
+The sparks' step also stores `guardsound`, `guard.velocity` and `airguard.velocity`, which only a guarded hit uses, and a
+guarded hit still stops the run by name. One of them has a reader outside guard: for a character that is not IKEMEN GO's,
+a `ground.cornerpush.veloff` left out is `guard.velocity`'s x times 1.3 (char.go 919-926). So a written `guard.velocity`
+changes how far an ordinary hit in the corner pushes the attacker back.
+
+`p60k.input`: both press s on frames 3 to 8, then walk right until P2 is held at the screen's edge, as in probe 55's run
+g2, whose places it repeats (run there: P1 at 217.619995 and P2 at 245 when P1 attacks on tick 420). State 208's HitDef
+has `ground.velocity = -3`, `guard.velocity = -6`, `airguard.velocity = -2, -1`, `guardsound = S0,1`, `pausetime = 6, 9`,
+no `ground.cornerpush.veloff`, and `sparkno = S9002`.
+
+Expected:
+
+- the contact on 420, P2's life 990 on 421, P1's hitpause over on 426;
+- P1's x (the headless build's `W` line) from 427: 209.819992, 204.359985, 200.537979, 197.862579, 195.989807 and
+  194.678864 on 432, then no more. That is a push of 7.8 (6 x 1.3), slowed by 0.7 a tick until it is under 1. Taken
+  from `ground.velocity` in its place, it would be 3.9, and P1 would stop at 207.741318 on 430;
+- P2's x 245 throughout, and the camera at 100;
+- `X` lines: player 0, 9002, on 420 to 427 (8), and no other;
+- `Z` lines: the hit sound S0,0 on 420, and no S0,1.
+
+The storage check (`TestHitDefStorage`) gains all three parameters.
 
 ## What is not checked here
 
