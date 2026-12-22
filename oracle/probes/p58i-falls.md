@@ -72,7 +72,7 @@ Ticks are worked out from probe 58's traces and the velocities (y after n moves 
 - **i (8). A hit on the bounce.** Three ticks after P2 is seen in 5101 (260), y not 0: `air.velocity = -4, -5`, not
   `down.velocity = -1, -1`. Expected: 5020 (not 5080) on 260, no offset, 5030 on 271 with velocity -4, -5.
 - **j (9). Cornered, in the air; k (10). Cornered, lying.** Both walk right from 150 to 400 as probe 55's g2.
-  `ground.`, `air.` and `down.cornerpush.veloff` are -2, -6 and -9. Expected: in j, P1 moves back from 429 by 6, 4.2, 
+  `ground.`, `air.` and `down.cornerpush.veloff` are -2, -6 and -9. Expected: in j, P1 moves back from 429 by 6, 4.2,
   2.94, 2.058, 1.4406 and 1.00842; in k, from the end of its hitpause, by 9, 6.3, 4.41, 3.087, 2.1609, 1.51263 and 1.058841.
 - **l (11). HitFallSet.** On 150 P2, nobody's target, sets value 1, xvel 3 and yvel -2: value ends the parameters
   (11209-11211), so the flag is set for the tick (var(16) 1 on 150, 0 on 151) and fvar(0) does not become -2. Hit on 200
@@ -94,3 +94,40 @@ Ticks are worked out from probe 58's traces and the velocities (y after n moves 
 
 The get-up at `>= 0` (q), the fall count not counted (g, h), each surviving line of the sweep's list (the 86, by
 `--only`), and in the generated forms each fall parameter's line in the emitted HitDef.
+
+## Results in IKEMEN GO, 2026-12-21, after 341d1ca
+
+Twenty runs (the commit's "nineteen" miscounts them), stock and the headless build with vibugen's common states, with
+the page's variables traced: the same T, E and V lines on every tick of every run, but for the E line's explod count
+(probe 58's known difference: IKEMEN GO's 5100 and 5201 make an explod, vibugen's do not until 1d). No HitDef of the
+fixture gives a key twice.
+
+**Held as predicted**: a, b, b09, c, d, e, h, i, j, k, l, n, o, p, q, and g but for its x (below). To the tick and the
+value, among them: a's damage 13 on 264; b 2.55 and b09 -1.55 on 255; h's third fall, 6 ticks in 5110, the count 3, the
+last attack missing; j's 6, 4.2, 2.94, 2.058, 1.4406, 1.00842 from 429; k's 9 to 1.05884 from 512; n in 5120 on 319;
+q in 5120 on 278.
+
+**What the page had wrong**:
+
+- **m did not reach what it was made for: the attack landed in m as in mik.** Its idle tick was a state of its own, and
+  entering a state that leaves the move type other than A puts the juggle cost to 0 for every character
+  (`StateBytecode.init`, bytecode.go 15547-15551), before the tick's end does it for an IKEMEN GO character. The rule
+  of char.go 12147-12153 shows only when the move type leaves A inside a state: 470 now does it by StateTypeSet, and
+  471 is gone.
+- **r did not hold 5200.** x came on 259 with P2 at y 10.8, past 5200's landing line of 10: 5050, 5200 and 5201 in one
+  tick. r2 presses it on 256.
+- **f never enters 5035.** The hit's animation, 5001, does not run out before the hit's end on 259, so 5030 goes to 5040.
+  The rest held: var(16) 1 to 0 on 228, never 5100. Run c enters 5035.
+- **g's P2 is not moved in x by the down hit's offset, and nothing ever is.** `posUpdate` adds the offset to x (char.go
+  9811), then sets x from the position before it (9822 and below), with PosFreeze or without; y keeps its 9 only
+  because the hit's shake freezes the position. So `down.gethit.offset`'s x has no effect in IKEMEN GO, and no run can
+  read the runtime's line for it.
+
+## The two runs made again, expected before they are run
+
+- **m.** P1 enters 470 on 215, is idle in it from 216 and enters 472 on 217 with the cost still 14, over the 13 points
+  left: the attack is refused on every tick. P2 keeps 950 life and goes on as in n's first part: 5035 on 219, 5050 on
+  224, 5100 on 250, 5101 on 256, 5110 on 277. P1, with no hit pause, is back in 0 on 247.
+- **mik.** The end of 216 puts the cost to 0: the attack lands on 217, P2 in 5020 with 900 life from 5030 on 228 on.
+- **r2.** On 256 P2 is at y -13.5 when 5050 reads it, between -20 and 10: 5200 on 256, held on 257 and 258, and 5201 on
+  259 with r's own position and velocity (142.149994, -3.5; -0.15, -3.06), since 5200 falls as 5050 does.

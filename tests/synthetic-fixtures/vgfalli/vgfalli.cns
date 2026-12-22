@@ -549,7 +549,8 @@ trigger1 = time = 30
 value = 0
 ctrl = 1
 
-; A costly attack that hits nothing, then a tick of idle, then an attack that gives no cost (run m)
+; A costly attack that hits nothing, idle for a tick with no change of state (entering an idle state puts the juggle cost
+; to 0 for every character), then an attack that gives no cost (run m)
 [Statedef 470]
 type = S
 movetype = A
@@ -559,23 +560,14 @@ ctrl = 0
 velset = 0, 0
 juggle = 14
 
+[State 470, idle]
+type = StateTypeSet
+trigger1 = time = 1
+movetype = I
+
 [State 470, on]
 type = ChangeState
-trigger1 = time = 1
-value = 471
-
-; The tick of idle
-[Statedef 471]
-type = S
-movetype = I
-physics = S
-anim = 250
-ctrl = 0
-velset = 0, 0
-
-[State 471, on]
-type = ChangeState
-trigger1 = time = 1
+trigger1 = time = 2
 value = 472
 
 ; The attack that gives no juggle cost
