@@ -1,0 +1,16 @@
+; A clean-room fixture character for the oracle (probe 58i, what probe 58 left unread), written for vibugen. Its sprites
+; and sound are vgfall's; its common states are IKEMEN GO's own.
+[Info]
+name = "vgfalli"
+displayname = "vgfalli"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgfalli.cmd
+cns = vgfalli-const.cns
+st = vgfalli.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgfalli.air
+sound = clean.snd

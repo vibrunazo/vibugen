@@ -1,0 +1,6 @@
+# Probe 58i (p58i-falls.md), run l (vgfalli on both sides): the run number 11 by the buttons of the intro.
+seed 12345
+pmtime 0
+frames 1000
+3-8 p1 abs
+3-8 p2 abs

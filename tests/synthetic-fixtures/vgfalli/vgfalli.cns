@@ -1,0 +1,957 @@
+; Probe 58i (oracle/probes/p58i-falls.md): what probe 58's runs left unread. The constants are in vgfalli-const.cns.
+
+; The launching hit (runs g, h, i, k, m, n, o, q)
+[Statedef 300]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 300, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+fall = 1
+air.fall = 1
+fall.recover = 0
+
+[State 300, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; Every fall parameter, no recovery (run a)
+[Statedef 400]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 400, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -8
+air.velocity = -3, -6
+air.animtype = medium
+fall.animtype = hard
+fall = 1
+fall.recover = 0
+fall.xvelocity = 1.5
+fall.yvelocity = -5
+fall.damage = 20
+
+[State 400, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A late recovery (runs b, b09 and r)
+[Statedef 401]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 401, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -8
+air.velocity = -3, -6
+fall = 1
+fall.recover = 1
+fall.recovertime = 50
+
+[State 401, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A getter in the air, no fall (run c)
+[Statedef 402]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 402, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -2, -3
+air.type = low
+air.animtype = back
+fall = 0
+
+[State 402, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A getter in the air, a fall for the air alone (run d)
+[Statedef 403]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 403, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+air.animtype = hard
+fall.animtype = medium
+fall = 0
+air.fall = 1
+
+[State 403, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A getter in the air, no hit (run e)
+[Statedef 404]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 404, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+air.type = none
+
+[State 404, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A hit that takes the fall away (run f)
+[Statedef 405]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 405, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -2, -4
+fall = 0
+forcenofall = 1
+
+[State 405, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A getter lying down, thrown up, with a bounce (runs g and h)
+[Statedef 406]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 406, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAFD
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+down.velocity = -2, -5
+down.hittime = 10
+fall.recover = 0
+down.bounce = 1
+fall.xvelocity = -1
+fall.yvelocity = -3
+
+[State 406, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; The same, given up after 5 ticks (run h)
+[Statedef 407]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 407, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAFD
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+down.velocity = -2, -5
+down.hittime = 10
+fall.recover = 0
+down.bounce = 1
+fall.xvelocity = -1
+fall.yvelocity = -3
+
+[State 407, back to standing]
+type = ChangeState
+trigger1 = time = 5
+value = 0
+ctrl = 1
+
+; A getter lying down, thrown up, with no bounce (run o)
+[Statedef 408]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 408, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAFD
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+down.velocity = -2, -5
+down.hittime = 10
+fall.recover = 0
+down.bounce = 0
+fall.xvelocity = -1
+fall.yvelocity = -3
+
+[State 408, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A getter bouncing, off the ground (run i)
+[Statedef 409]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 409, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAFD
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -4, -5
+down.velocity = -1, -1
+down.hittime = 10
+fall.recover = 0
+
+[State 409, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A cornered getter, in the air and lying down (runs j and k)
+[Statedef 410]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 410, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAFD
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+ground.cornerpush.veloff = -2
+air.cornerpush.veloff = -6
+down.cornerpush.veloff = -9
+down.velocity = -2, 0
+down.hittime = 10
+
+[State 410, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A launch with no fall; P2 sets the fall itself (run l)
+[Statedef 411]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 411, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -8
+air.velocity = -3, -6
+fall = 0
+fall.recover = 0
+
+[State 411, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A launch with a fall and an x velocity for its bounce (run l)
+[Statedef 412]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 412, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+fall = 1
+fall.recover = 0
+fall.xvelocity = 1
+
+[State 412, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; No F: a falling getter is missed, unless its fall flag was taken away (run l)
+[Statedef 413]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 413, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MA
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -2, -4
+
+[State 413, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A costly attack that hits nothing, then a tick of idle, then an attack that gives no cost (run m)
+[Statedef 470]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 14
+
+[State 470, on]
+type = ChangeState
+trigger1 = time = 1
+value = 471
+
+; The tick of idle
+[Statedef 471]
+type = S
+movetype = I
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+
+[State 471, on]
+type = ChangeState
+trigger1 = time = 1
+value = 472
+
+; The attack that gives no juggle cost
+[Statedef 472]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+
+[State 472, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -2, -4
+fall = 1
+fall.recover = 0
+
+[State 472, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; Two hits, a change of state inside the first one's hit pause (run p)
+[Statedef 480]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 2
+
+[State 480, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, 0
+air.velocity = -3, -6
+
+[State 480, on]
+type = ChangeState
+trigger1 = movecontact
+value = 481
+ignorehitpause = 1
+
+; Its controller of the changing one's index counts, in hit pauses too
+[Statedef 481]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+
+[State 481, the hit]
+type = HitDef
+trigger1 = time = 5
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, 0
+air.velocity = -3, -6
+
+[State 481, the count]
+type = VarAdd
+trigger1 = 1
+var(30) = 1
+ignorehitpause = 1
+
+[State 481, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; P2 held in the air, 20 above the ground (runs c, d, e, j)
+[Statedef 600]
+type = A
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 600, in the air]
+type = PosSet
+trigger1 = time = 0
+y = -20
+
+; Standing: the character's own state 0 in place of the common one, still, so that its first tick can read the fall flag
+; 5120 leaves set (var(20))
+[Statedef 0]
+type = S
+physics = S
+
+[State 0, the animation]
+type = ChangeAnim
+trigger1 = anim != 0
+value = 0
+
+[State 0, the fall flag on the first tick]
+type = VarSet
+trigger1 = time = 0
+var(20) = 1 + gethitvar(fall)
+
+[Statedef -2]
+
+; The run is a number of four bits, a button both players press on frames 3 to 8 each: a 1, b 2, c 4, s 8. vibugen's 5900
+; clears the variables on tick 0, so the buttons are read after it.
+
+[State -2, button a]
+type = VarSet
+trigger1 = gametime < 20 && command = "a"
+var(3) = 1
+
+[State -2, button b]
+type = VarSet
+trigger1 = gametime < 20 && command = "b"
+var(4) = 2
+
+[State -2, button c]
+type = VarSet
+trigger1 = gametime < 20 && command = "c"
+var(5) = 4
+
+[State -2, button s]
+type = VarSet
+trigger1 = gametime < 20 && command = "s"
+var(6) = 8
+
+[State -2, the run]
+type = VarSet
+trigger1 = gametime = 20
+var(1) = var(3) + var(4) + var(5) + var(6)
+
+[State -2, the launch]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && (var(1) = 5 || var(1) = 6 || var(1) = 7 || var(1) = 8 || var(1) = 12 || var(1) = 13 || var(1) = 15) && gametime = 200
+value = 300
+
+[State -2, run a]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 0 && gametime = 200
+value = 400
+
+[State -2, runs b and r]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 1 && gametime = 200
+value = 401
+
+[State -2, runs c, d, e: P2 in the air]
+type = ChangeState
+trigger1 = teamside = 2 && gametime > 20 && (var(1) = 2 || var(1) = 3 || var(1) = 4) && gametime = 195
+value = 600
+
+[State -2, run c]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 2 && gametime = 200
+value = 402
+
+[State -2, run d]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 3 && gametime = 200
+value = 403
+
+[State -2, run e]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 4 && gametime = 200
+value = 404
+
+; What P2 is seen in, for the hits that follow it: var(7) counts its entries into the state, var(2) is the last one's
+; time, var(8) the state seen last
+
+[State -2, P2 seen]
+type = VarAdd
+trigger1 = teamside = 1 && gametime > 20 && p2stateno != var(8) && p2stateno = ifelse(var(1) = 5, 5050, ifelse(var(1) = 8, 5101, 5110))
+var(7) = 1
+
+[State -2, its time]
+type = VarSet
+trigger1 = teamside = 1 && gametime > 20 && p2stateno != var(8) && p2stateno = ifelse(var(1) = 5, 5050, ifelse(var(1) = 8, 5101, 5110))
+var(2) = gametime
+
+[State -2, the state seen last]
+type = VarSet
+trigger1 = teamside = 1 && gametime > 20
+var(8) = p2stateno
+
+[State -2, run f]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 5 && var(7) = 1 && gametime = var(2) + 2
+value = 405
+
+[State -2, run g]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 6 && var(7) = 1 && gametime = var(2) + 5
+value = 406
+
+[State -2, run h: twice]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 7 && var(7) = [1, 2] && gametime = var(2) + 10
+value = 406
+
+[State -2, run h: the third time]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 7 && var(7) = 3 && gametime = var(2) + 2
+value = 407
+
+[State -2, run o]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 15 && var(7) = 1 && gametime = var(2) + 5
+value = 408
+
+[State -2, run i]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 8 && var(7) = 1 && gametime = var(2) + 3
+value = 409
+
+[State -2, run j: P2 in the air]
+type = ChangeState
+trigger1 = teamside = 2 && gametime > 20 && var(1) = 9 && gametime = 415
+value = 600
+
+[State -2, run j]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 9 && gametime = 420
+value = 410
+
+[State -2, run k: the launch]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 10 && gametime = 420
+value = 300
+
+[State -2, run k]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 10 && var(7) = 1 && gametime = var(2) + 5
+value = 410
+
+[State -2, run l]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 11 && gametime = 200
+value = 411
+
+[State -2, run l, again]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 11 && (gametime = 500 || gametime = 800)
+value = 412
+
+[State -2, run l: no F]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 11 && gametime = 840
+value = 413
+
+[State -2, run m]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 12 && gametime = 215
+value = 470
+
+[State -2, run p]
+type = ChangeState
+trigger1 = teamside = 1 && gametime > 20 && var(1) = 14 && gametime = 200
+value = 480
+
+[State -2, run l: standing, nobody's target]
+type = HitFallSet
+trigger1 = teamside = 2 && var(1) = 11 && gametime = 150
+value = 1
+xvel = 3
+yvel = -2
+
+[State -2, run l: no value]
+type = HitFallSet
+trigger1 = teamside = 2 && var(1) = 11 && gametime < 400 && stateno = 5030 && time = 2
+yvel = -7
+
+[State -2, run l: a fall and an x velocity]
+type = HitFallSet
+trigger1 = teamside = 2 && var(1) = 11 && gametime < 400 && stateno = 5030 && time = 4
+value = 1
+xvel = 2
+
+[State -2, run l: a fall alone]
+type = HitFallSet
+trigger1 = teamside = 2 && var(1) = 11 && gametime = [500, 700] && stateno = 5030 && time = 2
+value = 1
+
+[State -2, run l: the fall taken away]
+type = HitFallSet
+trigger1 = teamside = 2 && var(1) = 11 && gametime > 800 && stateno = 5050 && time = 2
+value = 0
+
+; What the hit gave P2, read each tick, and P1's MoveHit
+
+[State -2, gethitvar(animtype)]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+var(10) = gethitvar(animtype)
+
+[State -2, gethitvar(fall.recover)]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+var(11) = gethitvar(fall.recover)
+
+[State -2, gethitvar(fall.recovertime)]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+var(12) = gethitvar(fall.recovertime)
+
+[State -2, gethitvar(fall.damage)]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+var(13) = gethitvar(fall.damage)
+
+[State -2, gethitvar(fall.kill)]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+var(14) = gethitvar(fall.kill)
+
+[State -2, gethitvar(fallcount)]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+var(15) = gethitvar(fallcount)
+
+[State -2, gethitvar(fall)]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+var(16) = gethitvar(fall)
+
+[State -2, gethitvar(airtype)]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+var(17) = gethitvar(airtype)
+
+[State -2, hitfall]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+var(18) = hitfall
+
+[State -2, gethitvar(fall.yvel)]
+type = VarSet
+trigger1 = teamside = 2 && gametime > 20
+fvar(0) = gethitvar(fall.yvel)
+
+[State -2, movehit]
+type = VarSet
+trigger1 = teamside = 1 && gametime > 20
+var(21) = movehit
