@@ -610,7 +610,8 @@ var hitDefLater = map[string]string{
 // hitDefFlagParams are HitDef's parameters whose value is packed flags, each the field it sets and the constant whose
 // flag values pack it
 var hitDefFlagParams = map[string]string{"attr": "attr", "guardflag": "guardflag", "hitflag": "hitflag",
-	"ground_type": "ground_type", "animtype": "animtype"}
+	"ground_type": "ground_type", "animtype": "animtype", "air_type": "air_type", "air_animtype": "air_animtype",
+	"fall_animtype": "fall_animtype"}
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets (ASF_nowalk and
 // ASF_noautoturn, which the hard-coded walk and the automatic turn read); any other flag is refused.

@@ -1,8 +1,10 @@
 ; vghd, written for vibugen (Milestone 1c step 1, compiler/backend-godot's TestHitDefStorage): vgover's constants, and
-; one HitDef in each of states 200 to 204, run once each by the check, which compares the HitDef the runtime holds with
+; one HitDef in each of states 200 to 206, run once each by the check, which compares the HitDef the runtime holds with
 ; the one IKEMEN GO's own hitDef.Run leaves. State 200 sets only attr (the defaults and finalizeParams); 201 sets every
 ; parameter step 1c.1 ports to a value other than its default; 202 is a super (the super constants for power) with
-; snap; 203 a throw (hitonce and unhittabletime by default); 204 reads a variable and gives single values.
+; snap; 203 a throw (hitonce and unhittabletime by default); 204 reads a variable and gives single values; 205
+; sets every parameter of the falls (step 1c.2) to a value other than its default; 206 gives their flags' other values
+; and single velocities.
 [Data]
 life = 3000
 power = 3000
@@ -139,3 +141,46 @@ damage = 10 + var(1)
 ground.velocity = -2
 mindist = 5
 pausetime = 4
+
+[Statedef 205]
+type = S
+
+[State 205, every parameter of the falls]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+animtype = Light
+ground.type = Low
+air.type = Trip
+air.animtype = Hard
+fall.animtype = Up
+fall = 1
+air.fall = 1
+fall.xvelocity = 1.5
+fall.yvelocity = -6.25
+fall.recover = 0
+fall.recovertime = 17
+fall.damage = 23
+air.velocity = -3.5, -2.25
+air.hittime = 31
+air.juggle = 6
+down.velocity = -1.75, -4.5
+down.hittime = 13
+down.bounce = 1
+air.cornerpush.veloff = -6
+down.cornerpush.veloff = -9
+forcenofall = 1
+
+[Statedef 206]
+type = S
+
+[State 206, the flags' other values and single velocities]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+air.type = None
+air.animtype = Back
+fall.animtype = DiagUp
+air.fall = 0
+air.velocity = -4
+down.velocity = -2

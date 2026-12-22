@@ -16,7 +16,7 @@ import (
 )
 
 // hitDefStates are vghd's states, one HitDef each (tests/synthetic-fixtures/vghd/vghd.cns says what each sets).
-var hitDefStates = []string{"200", "201", "202", "203", "204"}
+var hitDefStates = []string{"200", "201", "202", "203", "204", "205", "206"}
 
 // TestHitDefStorage: the HitDef a character's text becomes, against IKEMEN GO's own. For each of vghd's HitDefs, the
 // HitDef the runtime holds after the controller runs (harness/hitdef_run.gd), in the plain, fallback and interpreter

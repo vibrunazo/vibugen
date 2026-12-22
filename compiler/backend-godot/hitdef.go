@@ -49,8 +49,7 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 			f.hdList(p, fallback, "f", []string{p.Name + " = %s"}, done)
 		// the falls' parameters (hitDef.runSub, bytecode.go 7587-7594, 7622-7623, 7679-7692, 7708-7709, 7743-7762,
 		// 7815-7819)
-		case "air_type", "air_animtype", "fall_animtype", "air_hittime", "air_juggle", "down_hittime", "fall_damage",
-			"fall_recovertime":
+		case "air_hittime", "air_juggle", "down_hittime", "fall_damage", "fall_recovertime":
 			f.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)
 		case "fall":
 			f.hdList(p, fallback, "b", []string{"ground_fall = %s"}, done)
