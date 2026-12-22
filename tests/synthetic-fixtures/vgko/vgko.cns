@@ -505,7 +505,7 @@ fvar(35) = 2.5
 
 [State -2, P2 at 50]
 type = LifeSet
-trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10])
+trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10] || var(50) = [13, 15])
 value = 50
 
 [State -2, P1 at 50 (run g)]
@@ -533,6 +533,12 @@ type = LifeSet
 trigger1 = teamside = 1 && gametime = ifelse(var(50) = 7, 202, 203) && var(50) = [7, 8]
 value = 0
 
+[State -2, P1 at 0 in its own hit pause (run q)]
+type = LifeSet
+trigger1 = teamside = 1 && gametime = 202 && var(50) = 15
+value = 0
+ignorehitpause = 1
+
 ; What each run does
 
 [State -2, P2 in the air (run c)]
@@ -547,7 +553,7 @@ value = 610
 
 [State -2, the plain hit]
 type = ChangeState
-trigger1 = teamside = 1 && (var(50) = 0 || var(50) = 4 || var(50) = 9 || var(50) = 10) && gametime = 200
+trigger1 = teamside = 1 && (var(50) = 0 || var(50) = 4 || var(50) = 9 || var(50) = 10 || var(50) = [13, 15]) && gametime = 200
 value = 300
 
 [State -2, run b]
@@ -603,6 +609,16 @@ value = 307
 [State -2, run k2: no KO sound]
 type = AssertSpecial
 trigger1 = var(50) = 10
+flag = nokosnd
+
+[State -2, run o: no slow motion]
+type = AssertSpecial
+trigger1 = var(50) = 13
+flag = nokoslow
+
+[State -2, run p: the echo cut short]
+type = AssertSpecial
+trigger1 = var(50) = 14 && gametime = [230, 232]
 flag = nokosnd
 
 [State -2, run l1]

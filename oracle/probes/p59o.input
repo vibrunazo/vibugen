@@ -1,0 +1,8 @@
+# Probe 59 (p59-ko.md), run o (vgko on both sides): the run number 13 by the buttons of the intro;
+# P1's z in the win poses skips them.
+seed 12345
+pmtime 0
+frames 700
+3-8 p1 acs
+3-8 p2 acs
+345 p1 z

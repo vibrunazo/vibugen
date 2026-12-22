@@ -209,3 +209,20 @@ over flag not clearing the enemy lists; the double KO window one tick longer; th
 2. **A second round's trace** restarts its tick at 0, so a comparison keyed by tick must be keyed by round and tick.
 3. The winner losing its P2 after the loser's 5150 is character logic, tick for tick.
 4. The falls' other gaps were probe 58i's (p58i-falls.md), which is run.
+
+## Three more runs, expected before they are run
+
+Written after the runs above were read against IKEMEN GO and the runtime was ported, for what they leave unread:
+`nokoslow`, the echo cut short, a KO held back by the player's own hit pause, and the win poses skipped with a round
+after them. The run's number is 13 (o), 14 (p) and 15 (q). All three are run a with one thing changed, and what is not
+named here is run a's. The echo is counted in frames, and the headless trace writes a sound made after the action phase
+on the next tick's line: run a's echoes are on 218 and 241.
+
+| Run | What | Expected |
+|---|---|---|
+| o | `nokoslow` on every tick; P1's z on 345, in the win poses | One frame a tick throughout. The echoes 59 and 119 ticks after the KO, so on the lines of 261 and 321. P1 in 180 on 330. The press puts intro at -317 on 345; the round is over once it is below -345, so tick 374 is the round's last, and the second round starts after it: RoundNo 2, RoundsExisted 1, wins 1 0 |
+| p | `nokosnd` on game times 230 to 232 only | Sound 11,0 on 201 and its first echo on 218; no second echo |
+| q | P1's life to 0 on game time 202, inside its own hit pause (ticks 200 to 208) | P1's life 0 from 202, Alive 1 until its pause ends, KO'd on 209 (5030, control off). From runs f, h1 and h2, a tick count apart: 5050 on 210, 5100 on 222, 5101 on 228, 5110 on 249, 5150 on 257. The finish stays 1 and P1's Win stays 1, dead or not; no pose. P2's P2Life, P2StateNo and P2Dist are 0 from 258. P1's sound 11,0 on 209, its echoes on 225 and 261, from run a's frames |
+
+The least sure: whether `nokoslow` leaves anything else as run a has it (the camera takes one step a tick instead of
+several, and nothing vgko stores reads it).
