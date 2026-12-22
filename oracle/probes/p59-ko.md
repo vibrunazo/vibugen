@@ -226,3 +226,10 @@ on the next tick's line: run a's echoes are on 218 and 241.
 
 The least sure: whether `nokoslow` leaves anything else as run a has it (the camera takes one step a tick instead of
 several, and nothing vgko stores reads it).
+
+**A fourth, run r (number 16, button x), expected before it is run**: what a round leaves behind. Run a, with P2's
+DefenceMulSet of 2 once on game time 100 and sysvar(1) = 9 and sysfvar(1) = 1.5 on both, read back each tick into var(24)
+and fvar(6); in the second round P1 hits on game times 890 and 902 with run a's hit. The first round is run a's: a MUGEN
+character's DefenceMulSet waits for move type H, so the first hit still does 50. After it the second round starts on
+game time 588 (its tick is the game time less 588). There var(24) and fvar(6) are 0 again, and both hits do 50: life
+950 on 303 and 900 on 315. Were the defence kept, the second hit, on a P2 in move type H, would do 100.

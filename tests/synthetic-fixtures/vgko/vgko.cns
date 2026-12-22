@@ -450,7 +450,7 @@ velset = 0, 0
 
 [Statedef -2]
 
-; The run is a number of four bits, a button both players press on frames 3 to 8 each: a 1, b 2, c 4, s 8. vibugen's
+; The run is a number of five bits, a button both players press on frames 3 to 8 each: a 1, b 2, c 4, s 8, x 16. vibugen's
 ; 5900 clears the variables on tick 0, so the buttons are read after it. The number is kept in var(50), which the next round
 ; keeps; what follows it happens by GameTime, which the next round does not set back, so in the first round alone.
 
@@ -474,10 +474,15 @@ type = VarSet
 trigger1 = gametime < 20 && command = "s"
 var(6) = 8
 
+[State -2, button x]
+type = VarSet
+trigger1 = gametime < 20 && command = "x"
+var(8) = 16
+
 [State -2, the run]
 type = VarSet
 trigger1 = gametime = 20
-var(50) = var(3) + var(4) + var(5) + var(6)
+var(50) = var(3) + var(4) + var(5) + var(6) + var(8)
 
 ; What the next round clears (var(7), fvar(5)) and keeps (var(51), fvar(35))
 
@@ -505,7 +510,7 @@ fvar(35) = 2.5
 
 [State -2, P2 at 50]
 type = LifeSet
-trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10] || var(50) = [13, 15])
+trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10] || var(50) = [13, 16])
 value = 50
 
 [State -2, P1 at 50 (run g)]
@@ -553,7 +558,7 @@ value = 610
 
 [State -2, the plain hit]
 type = ChangeState
-trigger1 = teamside = 1 && (var(50) = 0 || var(50) = 4 || var(50) = 9 || var(50) = 10 || var(50) = [13, 15]) && gametime = 200
+trigger1 = teamside = 1 && (var(50) = 0 || var(50) = 4 || var(50) = 9 || var(50) = 10 || var(50) = [13, 16]) && gametime = 200
 value = 300
 
 [State -2, run b]
@@ -620,6 +625,38 @@ flag = nokoslow
 type = AssertSpecial
 trigger1 = var(50) = 14 && gametime = [230, 232]
 flag = nokosnd
+
+; Run r: what the first round leaves and the next must not have, and two hits there
+
+[State -2, run r: the defence]
+type = DefenceMulSet
+trigger1 = teamside = 2 && var(50) = 16 && gametime = 100
+value = 2
+
+[State -2, run r: a system variable]
+type = VarSet
+trigger1 = var(50) = 16 && gametime = 100
+sysvar(1) = 9
+
+[State -2, run r: a system float variable]
+type = VarSet
+trigger1 = var(50) = 16 && gametime = 100
+sysfvar(1) = 1.5
+
+[State -2, run r: the second round's two hits]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 16 && (gametime = 890 || gametime = 902)
+value = 300
+
+[State -2, run r: the system variable read]
+type = VarSet
+trigger1 = var(50) = 16
+var(24) = sysvar(1)
+
+[State -2, run r: the system float variable read]
+type = VarSet
+trigger1 = var(50) = 16
+fvar(6) = sysfvar(1)
 
 [State -2, run l1]
 type = ChangeState
