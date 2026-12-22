@@ -510,7 +510,7 @@ fvar(35) = 2.5
 
 [State -2, P2 at 50]
 type = LifeSet
-trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10] || var(50) = [13, 16])
+trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10] || var(50) = [13, 17])
 value = 50
 
 [State -2, P1 at 50 (run g)]
@@ -558,7 +558,7 @@ value = 610
 
 [State -2, the plain hit]
 type = ChangeState
-trigger1 = teamside = 1 && (var(50) = 0 || var(50) = 4 || var(50) = 9 || var(50) = 10 || var(50) = [13, 16]) && gametime = 200
+trigger1 = teamside = 1 && (var(50) = 0 || var(50) = 4 || var(50) = 9 || var(50) = 10 || var(50) = [13, 17]) && gametime = 200
 value = 300
 
 [State -2, run b]
@@ -657,6 +657,37 @@ var(24) = sysvar(1)
 type = VarSet
 trigger1 = var(50) = 16
 fvar(6) = sysfvar(1)
+
+; Run s: a second KO, which ends the match, and more that the first round leaves
+
+[State -2, run s: variables from 30 to 32]
+type = VarRangeSet
+trigger1 = var(50) = 17 && gametime = 110
+value = 5
+first = 30
+last = 32
+
+[State -2, run s: no attack hits P2]
+type = NotHitBy
+trigger1 = teamside = 2 && var(50) = 17 && gametime = 300
+value = SCA, AA, AT, AP
+time = 1000
+ignorehitpause = 1
+
+[State -2, run s: the second round's life]
+type = LifeSet
+trigger1 = teamside = 2 && var(50) = 17 && gametime = 880
+value = 50
+
+[State -2, run s: the second round's hit]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 17 && gametime = 890
+value = 300
+
+[State -2, run s: numtarget]
+type = VarSet
+trigger1 = var(50) = 17
+var(25) = numtarget
 
 [State -2, run l1]
 type = ChangeState

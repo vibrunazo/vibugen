@@ -1,0 +1,6 @@
+# Probe 59 (p59-ko.md), run s (vgko on both sides): the run number 17 by the buttons of the intro.
+seed 12345
+pmtime 0
+frames 1500
+3-8 p1 xa
+3-8 p2 xa

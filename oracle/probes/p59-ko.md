@@ -233,3 +233,22 @@ and fvar(6); in the second round P1 hits on game times 890 and 902 with run a's 
 character's DefenceMulSet waits for move type H, so the first hit still does 50. After it the second round starts on
 game time 588 (its tick is the game time less 588). There var(24) and fvar(6) are 0 again, and both hits do 50: life
 950 on 303 and 900 on 315. Were the defence kept, the second hit, on a P2 in move type H, would do 100.
+
+**A fifth, run s (number 17, buttons x and a), expected before it is run**: a second KO, which ends the match, and three more
+things a round leaves behind. The first round is run a's, and more happens in it that must not show there: a VarRangeSet
+of var(30) to var(32) to 5 on game time 110 by both, and P2's NotHitBy of every attack for 1000 ticks on 300, while it
+falls. Each tick var(25) keeps NumTarget. In the second round P2 is set to 50 on game time 880 and P1 hits with run a's
+hit on 890, tick 302, so everything run a does from 200 on comes 102 ticks later:
+
+| Life 0 | RoundState 3 | wins 2 0 | 5100 | 5110 | 5150 | RoundState 4 | 180 | Fade-out | The trace's last tick |
+|---|---|---|---|---|---|---|---|---|---|
+| 303 | 304 | 313 | 352 | 379 | 387 | 388 | 432 | 659 | 689 |
+
+- In the first round var(25) is 1 for P1 from 201 to 285 and 0 from 286: the lying defeated leave every target list, so
+  no target is left for the reset to drop. In the second it is 1 from 303 to 387.
+- var(7) and var(30) to var(32) are 0 from the second round's first tick: the reset clears from 0, wherever the
+  character's own VarRangeSet last began.
+- The hit lands though P2's NotHitBy had 410 ticks to go: the reset clears it.
+- The slow motion runs again, with run a's frames a tick, and P1 goes to its win pose again: both are once a round.
+- MatchOver is 1 for both from 313, so P2's animation goes 5140 then 5150 within tick 387, as in run n. Run n's trace
+  ends on 587, so this one on 689, the runtime one tick before it.
