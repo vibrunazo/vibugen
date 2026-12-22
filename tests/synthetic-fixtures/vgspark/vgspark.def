@@ -1,0 +1,17 @@
+; A clean-room fixture character for the hit sparks (Milestone 1c, probe 60: oracle/probes/p60-sparks.md), written for
+; vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common states are
+; IKEMEN GO's own. vgspark.cns says what it does; stage.def is its stage, vggold's fill colour and nothing else.
+[Info]
+name = "vgspark"
+displayname = "vgspark"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgspark.cmd
+cns = vgspark.cns
+st = vgspark.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgspark.air
+sound = clean.snd

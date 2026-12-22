@@ -1,0 +1,360 @@
+; Constants: ordinary values, written for this fixture (as fx's).
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 3
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; Probe 60 (oracle/probes/p60-sparks.md): eight attacks sixty ticks apart, by game time. Each HitDef is active from
+; its state's first tick, with its hit box already over the other player, so it lands at the end of that tick.
+
+; a: an own spark, from the character's action 9001; the guard spark names no action it has
+[Statedef 200]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 200, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 2, 2
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = 0
+sparkno = S9001
+guard.sparkno = S9004
+sparkxy = -10, -40
+
+[State 200, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; b: a common spark, 2
+[Statedef 201]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 201, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = 0
+sparkno = 2
+guard.sparkno = 40
+sparkxy = -10, -40
+
+[State 201, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; c: no spark (-1), beside a guard spark
+[Statedef 202]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 202, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = 0
+sparkno = -1
+guard.sparkno = S9002
+
+[State 202, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; d: no number written: [Data]'s sparkno, 3, a common one
+[Statedef 203]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 203, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = 0
+
+[State 203, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; e: a hit of type None (hitResult -1)
+[Statedef 204]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 204, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+hitsound = S0,0
+ground.type = none
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = 0
+sparkno = S9002
+guard.sparkno = S9004
+sparkxy = 0, -20
+
+[State 204, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; f: an own spark whose action does not exist
+[Statedef 205]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 205, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = 0
+sparkno = S9003
+
+[State 205, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; g: both players attack; the number is an expression: 9001 for P1, 9002 for P2
+[Statedef 206]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 206, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 2, 2
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = 0
+sparkno = S9000 + teamside
+sparkxy = -10, -40
+
+[State 206, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; h: P2 attacks alone, facing left and moving three units a tick
+[Statedef 207]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 3, 0
+
+[State 207, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 2, 2
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = 0
+sparkno = S9001
+guard.sparkno = S9004
+sparkxy = -10, -40
+
+[State 207, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+[Statedef -2]
+
+; no bars, so that a shot holds the stage, the players and the sparks
+[State -2, no bars]
+type = AssertSpecial
+trigger1 = 1
+flag = nobardisplay
+
+[State -2, a]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 200
+value = 200
+
+[State -2, b]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 260
+value = 201
+
+[State -2, c]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 320
+value = 202
+
+[State -2, d]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 380
+value = 203
+
+[State -2, e]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 440
+value = 204
+
+[State -2, f]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 500
+value = 205
+
+[State -2, g]
+type = ChangeState
+trigger1 = gametime = 560
+value = 206
+
+[State -2, h]
+type = ChangeState
+trigger1 = teamside = 2 && gametime = 620
+value = 207

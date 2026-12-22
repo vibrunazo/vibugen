@@ -1,0 +1,92 @@
+# Probe 60: hit sparks
+
+A step of Milestone 1c of its own, after the KO and before guard. **Everything here is read, not run**, until a results
+section says otherwise. IKEMEN GO's lines are at v1.0.0.
+
+**What this checks, and how exactly (plan D12).** No trigger reads a spark: its explod has id -1, and `matchId`
+(char.go 1849-1851) needs an id of 0 or more. Its offset is read, by `MoveHitVar(sparkx)` and `(sparky)`, and has been
+ported and checked since step 1c.1. So the spark is drawing: the tick it appears on, its number, its place and its end
+are compared here because they are cheap to compare, not because a character's logic needs them.
+
+## What IKEMEN GO does, read
+
+1. **Which number** (char.go 11541-11562). A hit whose result is 1 or -1 takes `sparkno`; any other (a guarded one) takes
+   `guard.sparkno`. **A hit of type None has result -1, so it makes a hit spark too.** A number below 0 makes none.
+2. **When**: in hit detection, on the hit's tick. The explods update after hit detection and after the players are held to
+   the screen (system.go 2918-2921), so a spark is already on the screen on the hit's tick.
+3. **Where** (11466-11515). Across: the getter's edge that faces the attacker, less `sparkxy`'s x, in the attacker's
+   facing; so a negative x goes into the getter. Up: `sparkxy`'s y from the **attacker's** height. The explod's place is the
+   attacker's (with its draw offset) plus that (1767-1787). Its first update takes the attacker's place once more, and
+   then the bind is over (`bindtime` 1, 1700): it follows nobody.
+4. **Which action** (1853-1890). With the prefix S, the attacker's own; with none, the common file's. An action that does
+   not exist makes the explod invalid, and it goes in its first update.
+5. **How it is drawn.** Layer 1, above both players. Its priority is the lowest an integer holds, so **any other explod of
+   layer 1 is drawn over it**: nothing here can show that, and the explod step must. In the attacker's palette, not
+   touched by its PalFX (`ownpal`), mirrored by its facing.
+6. **How long** (removetime -2). Until its action has played once: L ticks for an action of L ticks, the hit's tick
+   included. A hit pause does not hold it (`ignorehitpause`), nor SuperPause or Pause (move times -1). An action with an
+   element of time -1 never ends, and the spark stays until the round is reset (2366-2368).
+7. **A limit**: a player at `ExplodMax` explods gets no spark (7015).
+
+## The run
+
+One run, no keys (`p60.input`). The fixture, `vgspark`, has eight attacks by game time. Each HitDef is active from its
+state's first tick with its box already over the other player, so it lands on that tick. P1 stands at x -70 facing
+right, P2 at 70 facing left. The get-hit velocity is 0, so nobody is pushed, and no dust explod is made (system.zss makes
+it only for a getter that moved).
+
+| Attack | Tick | By | sparkno | guard.sparkno | sparkxy |
+|---|---|---|---|---|---|
+| a | 200 | P1 | S9001, 18 ticks | S9004, no such action | -10, -40 |
+| b | 260 | P1 | 2, common | 40 | -10, -40 |
+| c | 320 | P1 | -1 | S9002 | none |
+| d | 380 | P1 | not written; `[Data]`'s is 3, common | not written | none |
+| e | 440 | P1 | S9002, 8 ticks; `ground.type = none` | S9004 | 0, -20 |
+| f | 500 | P1 | S9003, no such action | not written | none |
+| g | 560 | both | `S9000 + teamside`: 9001 for P1, 9002 for P2 | not written | -10, -40 |
+| h | 620 | P2 alone, moving 3 a tick | S9001 | S9004 | -10, -40 |
+
+## Expected
+
+**The trace** (headless; its `X` lines give the player, the id, the owner and the action's number; the common actions'
+lengths are counted in the release's file: 14 ticks for 2, 17 for 3):
+
+| Attack | `X` lines |
+|---|---|
+| a | player 0, id -1, 9001, on 200 to 217 (18) |
+| b | player 0, 2, on 260 to 273 (14) |
+| c | none |
+| d | player 0, 3, on 380 to 396 (17) |
+| e | player 0, 9002, on 440 to 447 (8); P2 stays out of the get-hit states and loses no life |
+| f | none |
+| g | player 0, 9001, on 560 to 577 (18), and player 1, 9002, on 560 to 567 (8) |
+| h | player 1, 9001, on 620 to 637 (18) |
+
+101 `X` lines and no other in the run. Each of the other seven attacks takes 10 life from its getter (g from both), so
+P1 ends at 980 and P2 at 940.
+
+**The shots** (stock, asked for one tick later than the tick they show, probe 31):
+`VG_SHOT=206,209,215,566,626,629,635`. `p60-predict.py` computes the seven images from the page's own places, with no
+trace: the fight area, every pixel. The tolerance is probe 32's: 0 for the fill and opaque pixels, 1 for blended ones.
+
+| Tick | What it shows | Opaque pixels | Blended |
+|---|---|---|---|
+| 205 | a's first element, over P2, at 64, -40 | 45,972 | 0 |
+| 208 | its second element | 30,528 | 0 |
+| 214 | its third, added | 26,640 | 16,704 |
+| 565 | g: P1's 9001 at 64, -40, and P2's 9002, mirrored, at -64, -40 | 43,092 | 0 |
+| 625 | h's first element, mirrored, in P2's palette, at -64, -40; P2 has gone on to 58 | 45,972 | 0 |
+| 628 | its second; P2 at 49 | 30,528 | 0 |
+| 634 | its third; P2 at 31 | 26,640 | 16,704 |
+
+No shot is taken while a common spark shows: its art is Elecbyte's and must not come into the repository.
+
+**Least sure**: that a spark shows on the hit's own tick, that its last tick is L - 1 after the hit, and P2's places in h
+(the two ticks its hit pause holds it).
+
+## What is not checked here
+
+- The guard spark's use: with guard (1c.4). Here only that its number is never taken for a hit's.
+- The common actions' look. vibugen draws a placeholder of its own through one seam, which a game replaces.
+- Priority against other explods, `ExplodMax`, a spark during SuperPause, and one that never ends: read only.
+- A projectile's sparks, `sparkangle`, `sparkscale` and ReversalDef's: refused by name.

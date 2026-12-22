@@ -1,0 +1,4 @@
+# Probe 60 (p60-sparks.md): no key; both players' attacks go by game time.
+seed 12345
+pmtime 0
+frames 680

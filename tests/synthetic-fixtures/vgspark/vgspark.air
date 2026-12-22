@@ -1,0 +1,166 @@
+; standing
+[Begin Action 0]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; turning
+[Begin Action 5]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 1
+
+; walking forward
+[Begin Action 20]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; walking back
+[Begin Action 21]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; the attack: its hit box reaches 160 forward, past the other player standing 140 away
+[Begin Action 200]
+Clsn1: 1
+ Clsn1[0] = 0, -40, 160, -30
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+200,0, 0,0, -1
+
+; standing get-hit, high, light (shaking)
+[Begin Action 5000]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; standing get-hit, high, medium
+[Begin Action 5001]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; standing get-hit, high, hard
+[Begin Action 5002]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; standing recover, high, light
+[Begin Action 5005]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; standing recover, high, medium
+[Begin Action 5006]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; standing recover, high, hard
+[Begin Action 5007]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+
+; Probe 55 (oracle/probes/p55-hit.md): crouching, the crouching get-hit actions, the attacks of runs c to h
+
+; standing to crouching
+[Begin Action 10]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; crouching
+[Begin Action 11]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; crouching to standing
+[Begin Action 12]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+[Begin Action 5010]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5011]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5012]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5015]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5016]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5017]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5020]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5021]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5022]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5025]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5026]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5027]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; an attack whose box reaches across the stage (runs c, d, g, h)
+[Begin Action 210]
+Clsn1: 1
+ Clsn1[0] = 0, -40, 400, -30
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+200,0, 0,0, -1
+
+; the sparks (probe 60): 9001 three elements of six ticks, off the centre so that a mirrored one shows, the last added to
+; what is under it; 9002 one element of eight ticks. There is no action 9003 and no 9004.
+[Begin Action 9001]
+200,0, 20,-10, 6
+1000,0, 5,-3, 6
+200,0, 0,0, 6, , A
+
+[Begin Action 9002]
+1000,0, 0,0, 8
