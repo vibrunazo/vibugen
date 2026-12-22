@@ -237,7 +237,7 @@ game time 588 (its tick is the game time less 588). There var(24) and fvar(6) ar
 **A fifth, run s (number 17, buttons x and a), expected before it is run**: a second KO, which ends the match, and three more
 things a round leaves behind. The first round is run a's, and more happens in it that must not show there: a VarRangeSet
 of var(30) to var(32) to 5 on game time 110 by both, and P2's NotHitBy of every attack for 1000 ticks on 300, while it
-falls. Each tick var(25) keeps NumTarget. In the second round P2 is set to 50 on game time 880 and P1 hits with run a's
+lies (its `value2`: 5150's own NotHitBy takes the first slot every tick). Each tick var(25) keeps NumTarget. In the second round P2 is set to 50 on game time 880 and P1 hits with run a's
 hit on 890, tick 302, so everything run a does from 200 on comes 102 ticks later:
 
 | Life 0 | RoundState 3 | wins 2 0 | 5100 | 5110 | 5150 | RoundState 4 | 180 | Fade-out | The trace's last tick |

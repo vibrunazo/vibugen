@@ -670,7 +670,7 @@ last = 32
 [State -2, run s: no attack hits P2]
 type = NotHitBy
 trigger1 = teamside = 2 && var(50) = 17 && gametime = 300
-value = SCA, AA, AT, AP
+value2 = SCA, AA, AT, AP
 time = 1000
 ignorehitpause = 1
 
