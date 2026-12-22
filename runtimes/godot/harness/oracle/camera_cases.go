@@ -131,7 +131,7 @@ var hitMoreInts = []struct {
 	{"guardredlife", []int32{0, 15}}, {"guardgivepower", []int32{0, 12}}, {"fall_recovertime", []int32{0, 20}},
 	{"fall_damage", []int32{10, 70}}, {"fall_envshake_time", []int32{6, 15}}, {"fall_envshake_ampl", []int32{-4, 8}},
 	{"down_recovertime", []int32{0, 5, 90}}, {"air_animtype", []int32{0, 1, 2, 3, 4, 5}},
-	{"fall_animtype", []int32{0, 1, 2, 3, 4, 5}}, {"air_type", []int32{1, 2, 3}}}
+	{"fall_animtype", []int32{0, 1, 2, 3, 4, 5}}, {"air_type", []int32{0, 1, 2, 3}}}
 
 var hitMoreFloats = []struct {
 	name string
@@ -1136,7 +1136,7 @@ func runCamCase(k camCase) (out string) {
 		sys.charList.runOrder = nil
 		if hitDiag { // every stop IKEMEN GO's code met, not only the case's own
 			var met []string
-			for _, o := range []string{"guard", "none", "ko", "spark", "score", "snaptime", "p1stateno", "bind"} {
+			for _, o := range []string{"guard", "ko", "spark", "score", "snaptime", "p1stateno", "bind"} {
 				if hitOutReached(o, chars) {
 					met = append(met, o)
 				}
@@ -1387,7 +1387,7 @@ func genCam(dir string) {
 		if r.Intn(4) == 0 {
 			// no ReversalDef: the runtime's stops for it are inside detection, where IKEMEN GO's code leaves no mark, and
 			// the backend refuses the controller
-			out = []string{"guard", "none", "ko", "spark", "score", "snaptime", "p1stateno", "bind"}[r.Intn(8)]
+			out = []string{"guard", "ko", "spark", "score", "snaptime", "p1stateno", "bind"}[r.Intn(7)]
 		}
 		arms["out="+out]++
 		if r.Intn(10) == 0 { // P1's mindist exactly at P2 (the comparison's edge)
@@ -1574,7 +1574,7 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 		arms[fmt.Sprintf("%s=%d", name, o)]++
 		return o
 	}
-	x := hitResProps{GroundType: pick("groundtype", 1, 1, 2), Animtype: pick("animtype", 0, 1, 2, 3, 4, 5),
+	x := hitResProps{GroundType: pick("groundtype", 1, 1, 1, 2, 2, 0), Animtype: pick("animtype", 0, 1, 2, 3, 4, 5),
 		Damage: pick("damage", 0, 1, 10, 50, 120), Hittime: pick("hittime", 0, 10, 14, -1),
 		Slidetime: int32(r.Intn(12)), Pausetime: [2]int32{int32(r.Intn(13)), int32(r.Intn(13))},
 		Hitsound:       [][2]int32{{-1, 0}, {0, 0}, {5, 3}}[r.Intn(3)],
@@ -1608,13 +1608,19 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 func setHitOut(cc *camChar, out string, j int) {
 	x := &cc.Hit.Res
 	x.Out = out
+	if out == "guard" || out == "ko" {
+		// not of type None: a guard against one is hitResult -2, with no MoveContact to read the stop from, and one of type
+		// None never kills
+		x.GroundType = max(x.GroundType, 1)
+		if v, ok := x.More.Ints["air_type"]; ok && v == 0 {
+			x.More.Ints["air_type"] = 1
+		}
+	}
 	switch out {
 	case "guard":
 		x.Guarding, x.Guardflag = true, 7
 	case "reversal":
 		x.Reversal = true
-	case "none":
-		x.GroundType = 0
 	case "ko":
 		x.Kill, x.Life, x.Damage = j == 1, 20, 50 // P1's hit kills only through P2's held damage
 		if j == 1 {                               // a getter whose held damage already reaches its life: kill forced (char.go 10898-10900)
@@ -1652,11 +1658,6 @@ func hitOutReached(out string, chars []*Char) bool {
 			}
 		case "reversal":
 			if g.mctype == MC_Reversed {
-				return true
-			}
-		case "none": // the getter in the air is judged by the HitDef's air.type (char.go 10887-10893)
-			if contact && (g.ss.stateType != ST_A && c.hitdef.ground_type == HT_None ||
-				g.ss.stateType == ST_A && c.hitdef.air_type == HT_None) {
 				return true
 			}
 		case "ko":

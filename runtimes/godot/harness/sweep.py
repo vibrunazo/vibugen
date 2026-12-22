@@ -380,6 +380,9 @@ def main():
               ('trace2', lambda s, b: test_caught(s, '^(TestRoundStartProbe|TestTimeOverProbe)$', b)),
               ('hitdef', lambda s, b: test_caught(s, '^TestHitDefStorage$', b)),
               ('fall', lambda s, b: test_caught(s, '^TestFallProbe$', b)),  # apart: the time limit
+              # probe 58i's twenty runs in two groups: together they come near the time limit
+              ('fall58i', lambda s, b: test_caught(s, '^TestFallProbe58i$/^p58i(a|b|b09|r2|c|d|e|f|g|o)$', b)),
+              ('fall58i2', lambda s, b: test_caught(s, '^TestFallProbe58i$/^p58i(h|i|j|k|l|m|mik|n|p|q)$', b)),
               ('hit', lambda s, b: test_caught(s, '^TestHitProbe$', b)),  # apart: the time limit
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same

@@ -97,7 +97,7 @@ The get-up at `>= 0` (q), the fall count not counted (g, h), each surviving line
 
 ## Results in IKEMEN GO, 2026-12-21, after 341d1ca
 
-Twenty runs (the commit's "nineteen" miscounts them), stock and the headless build with vibugen's common states, with
+Twenty runs (341d1ca's "nineteen" miscounts them), stock and the headless build with vibugen's common states, with
 the page's variables traced: the same T, E and V lines on every tick of every run, but for the E line's explod count
 (probe 58's known difference: IKEMEN GO's 5100 and 5201 make an explod, vibugen's do not until 1d). No HitDef of the
 fixture gives a key twice.
@@ -123,7 +123,7 @@ q in 5120 on 278.
   because the hit's shake freezes the position. So `down.gethit.offset`'s x has no effect in IKEMEN GO, and no run can
   read the runtime's line for it.
 
-## The two runs made again, expected before they are run
+## The three runs made again, expected before they are run
 
 - **m.** P1 enters 470 on 215, is idle in it from 216 and enters 472 on 217 with the cost still 14, over the 13 points
   left: the attack is refused on every tick. P2 keeps 950 life and goes on as in n's first part: 5035 on 219, 5050 on
@@ -131,3 +131,58 @@ q in 5120 on 278.
 - **mik.** The end of 216 puts the cost to 0: the attack lands on 217, P2 in 5020 with 900 life from 5030 on 228 on.
 - **r2.** On 256 P2 is at y -13.5 when 5050 reads it, between -20 and 10: 5200 on 256, held on 257 and 258, and 5201 on
   259 with r's own position and velocity (142.149994, -3.5; -0.15, -3.06), since 5200 falls as 5050 does.
+
+**Run, 2026-12-21, after 3d8a56f: all three as expected**, stock and the headless build equal on T, E and V. m: P2 keeps
+950 life, every state on its tick, P1 back in 0 on 247. mik: 5020 on 217, 5030 on 228 with 900 life, the same E lines from
+217 on as its first run. r2: 5200 on 256 to 258, 5201 on 259.
+
+## The runtime
+
+`TestFallProbe58i`: the twenty runs (a, b, b09, c to g, r2, h to q, mik) in the three forms against the headless
+slices (`traces/p58i<run>-tev.trace`, the runs' traces without the page's variable lines). **The first run found two
+faults of the runtime, both older than this probe:**
+
+- **k: the corner push slowed by a 64-bit 0.7.** `check_corner_push` returned GDScript's 0.7 where IKEMEN GO's pushMul is
+  a float32, so a push could end one float32 step off: 416 values from tick 432 on (x 208.726578 against
+  208.726563). The 22,203 char cases never drew a push whose last digit it changes. A scan of the runtime for other
+  decimals not rounded to float32 finds none.
+- **e: a hit of type None stopped the run by name.** Listed as a stop since step 1c.1. It is ported now (hitResult -1,
+  char.go 10884-10895 and what follows it): no get-hit, damage, power, counter hit, corner push or hit pause, but
+  MoveHit, the target, the sound and the HitDef's facings. The hit cases draw ground.type and air.type None among
+  the others, their stop for it gone: 0 of 50,000 differ, 2,266 of 15,000 land a hit.
+
+With both: 60 runs, 0 differ, to the last tick.
+
+**Plants**, the plain form, values that differ:
+
+| Plant | Run and count |
+|---|---|
+| the get-up at `state_time >= 0` | q 141 (n and g 0: their liedown.time is not 0) |
+| the fall count never counted | g 430, h 2,032 |
+| the corner push's 0.7 in 64 bits | k 416 (j 0) |
+| air.type None as an ordinary hit | e 1,111 |
+| `air.type`'s emitted line dropped | e 1,240, c 119 |
+| `air.animtype`'s | c 176 (a and d 0: the fall's animation type hides it) |
+| `fall.animtype`'s | a 336, d 277 |
+| `fall.xvelocity`'s, `fall.yvelocity`'s | a 683, a 1,424 |
+| `fall.damage`'s, `fall.recover`'s, `fall.recovertime`'s | a 280, a 4,202, b 1,081 |
+| `down.bounce`'s | g 756, h 3,152 |
+| `air.cornerpush.veloff`'s, `down.cornerpush.veloff`'s | j 262, k 256 |
+| `air.fall`'s, `forcenofall`'s | d 2,922, f 1,988 |
+
+The first two are the errors that survived the falls' review. **`air.juggle` is the one of the ten parameters no run reads**:
+it acts for an IKEMEN GO character alone (char.go 1000-1006), and its stored value is checked by TestHitDefStorage.
+
+**The sweep again, over the 86 deletions nothing caught and the new lines of the type None arm** (93 in all, against these
+twenty runs and the hit cases, 2026-12-22): 69 caught, 0 not judged. Every new line is caught. The 24 left are all from
+the 86:
+
+- **Refused by the scope check, so no compiled character reaches them, 9**: fall.zvelocity (entity.gd 1067, 1068, 1105,
+  1106), forcecrouch (state_runner.gd 288, 289), GetHitVar's fall.time, down.recover and down.recovertime (exp.gd 684,
+  692, 694). One more, MugenVersion's minor part (exp.gd 676), is read by no line of the common file.
+- **Stops that wait for their steps, 7**: the guard's and guardko (hit_result.gd 54, 55; step 1c.4), the ReversalDef's
+  (57, 58), EnvShake on hit (149, 150), p2getp1state (state_runner.gd 280).
+- **Equivalent, 5**: HitFallSet's locals (entity.gd 1073, 1075, 1079, 1085, 1086). Each is set again before it is read:
+  the compiler always writes a value, -1 without one, and it is the first parameter.
+- **Unchecked, 2**: `air.juggle` in the interpreter (controllers.gd 478; the storage check reads it in the three forms),
+  and NotHitBy's flag of 180 (world.gd 1001: slot 0 already holds the same flag, from the common states' NotHitBy).

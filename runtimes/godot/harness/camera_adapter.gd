@@ -246,8 +246,8 @@ static func _set_hit_more(hd, m: Dictionary) -> void:
 
 # The token of a stop by name in a hit case, as the oracle names the case's parameter outside the domain
 static func _hit_stop(reason: String) -> String:
-	for pair in [["guard, hitResult 2", "guard"], ["a HitDef of ground.type None", "none"],
-			["a HitDef of air.type None", "none"], ["a KO, life would reach 0", "ko"], ["a hit spark", "spark"],
+	for pair in [["guard, hitResult 2", "guard"], 
+			["a KO, life would reach 0", "ko"], ["a hit spark", "spark"],
 			["a HitDef's score", "score"], ["snaptime", "snaptime"], ["p1stateno", "p1stateno"],
 			["a getter bound to the attacker", "bind"]]:
 		if reason.contains(pair[0]):

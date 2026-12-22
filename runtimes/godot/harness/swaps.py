@@ -746,6 +746,8 @@ def main():
               ('probe', probe),  # apart: with them, trace passes the time limit
               ('hitdef', '^(TestHitDefStorage|TestMugenVersionRefused)$'),
               ('fall', '^TestFallProbe$'),  # apart for the same reason
+              ('fall58i', '^TestFallProbe58i$/^p58i(a|b|b09|r2|c|d|e|f|g|o)$'),  # its twenty runs in two groups, for the same reason
+              ('fall58i2', '^TestFallProbe58i$/^p58i(h|i|j|k|l|m|mik|n|p|q)$'),
               ('hit', '^TestHitProbe$'),  # apart for the same reason
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),

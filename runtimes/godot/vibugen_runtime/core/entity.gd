@@ -791,7 +791,7 @@ func check_corner_push() -> Array:
 		if ikemen and g.ghv.hitshaketime > 0:
 			continue
 		if not ikemen:
-			mul = 0.7
+			mul = Support.f32(0.7)
 		elif g.state_type == "C" or g.state_type == "L":
 			mul = g.crouch_friction()
 		else:

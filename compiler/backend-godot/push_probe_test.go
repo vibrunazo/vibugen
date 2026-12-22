@@ -291,6 +291,31 @@ func TestFallProbe(t *testing.T) {
 	}
 }
 
+// TestFallProbe58i: probe 58i's runs (oracle/probes/p58i-falls.md) against their headless slices, in the three forms:
+// what probe 58's fixture leaves at its default or never enters. vgfalli (MUGEN 1.0) against itself; vgfalli09 (older)
+// in b09, vgfalliik (an IKEMEN GO character) in mik, vgfallq (liedown.time 0) in q.
+func TestFallProbe58i(t *testing.T) {
+	needGodot(t)
+	chars := map[string]*pushChar{}
+	for _, name := range []string{"vgfalli", "vgfalli09", "vgfalliik", "vgfallq"} {
+		dir := filepath.Dir(withCommon(t, "vgfalli", name+".def"))
+		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
+	}
+	defs := map[string]string{"b09": "vgfalli09", "mik": "vgfalliik", "q": "vgfallq"}
+	for _, run := range []string{"a", "b", "b09", "r2", "c", "d", "e", "f", "g", "o", "h", "i", "j", "k", "l", "m",
+		"mik", "n", "p", "q"} {
+		name := defs[run]
+		if name == "" {
+			name = "vgfalli"
+		}
+		t.Run("p58i"+run, func(t *testing.T) { probeScenario(t, "p58i"+run, []string{name, name}, chars, -1) })
+	}
+}
+
 // TestMugenVersionRefused: IKEMEN GO's MugenVersion, which vibugen's common states read, is refused by the scope check
 // in a character's own file (vgfall with a state of its own reading it).
 func TestMugenVersionRefused(t *testing.T) {
