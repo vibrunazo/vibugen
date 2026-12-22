@@ -1,0 +1,211 @@
+# Probe 59: the KO, in the runtime (step 1c.3)
+
+Step 1c.3 of Milestone 1c (plan section 11): life reaching 0, the KO's fall, lying defeated (5150), the round's end by
+KO, and the round after it. It stands on 1c.1 (probe 55, the clean hit), 1c.2 (probe 58, the falls) and 1b's round end
+by time over (probe 51). **Everything here is read, not run**, until a results section says otherwise. IKEMEN GO's lines
+are at v1.0.0.
+
+**What is tick for tick and what is not (plan D12).** The KO up to the loser's state is the character's logic: life,
+the KO flag, the fall, 5150, who P2 is afterwards, and every value a trigger reads (Alive, RoundState, Win, Lose, WinKO,
+LoseKO, WinPerfect, DrawGame, MatchOver, RoundNo, RoundsExisted), each on its tick. The fade-out, the next round's
+start and the match's end are the shell: built to work, compared as an order of events.
+
+## What IKEMEN GO does, read
+
+In the order of a KO by a hit that lands on tick T.
+
+1. **T, hit detection** (`hitResultCheck`). The damage is computed with the kill flag (`hd.kill`, or `hd.guard_kill` for
+   a guard that would not survive). A hit earlier in the same tick that already kills sets the flag to 1 (char.go
+   10897-10899). Without kill, `computeDamage` leaves 1 life (8687-8692). Then "Hit behavior on KO" (11382-11425), when
+   the damage reaches the life and kill holds, or the getter is already dead:
+   - the fall flag is set and the animation type is taken again, now the fall's (11385-11388);
+   - the KO velocity (11390-11421), for an entity with `kovelocity` (a player: 3517). In the air: x gains 2.5 away from
+     0, and a y at or below 0 gains -2 and is held at -3 or higher up. On the ground: x is first multiplied by 0.66 when
+     y is 0, then the same, with -6 for the y limit. Lying: none.
+2. **T, `Char.tick`**: the change to a get-hit state, a crouching getter to 5000 and not 5010 (12616-12619). Ported.
+3. **T + 1, `actionRun`**: the damage leaves the life (12056-12061, `lifeAdd` with kill). `lifeSet` at 0 (8738-8790)
+   writes the other side's win type, once, while the entity is alive: Suicide, Teammate, Cheese (a guard KO), Hyper,
+   Special, Throw or Normal.
+4. **T + 1, `actionFinish`** (12220-12243), outside a hit pause: the KO sound (group 11), the echo's timer, the KO flag,
+   control off. An entity not in move type H is sent to 5030 with the fall flag and state time 1, so 5030's HitVelSet
+   (time 0) does not run.
+5. **T + 2, `stepRoundState`**: `roundEndDecision` (system.go 3495-3626) finds a side with nobody alive: finish 1
+   (KO) or 2 (double KO), the winning side, a perfect or clutch win type. Intro goes to -1: RoundState 3.
+   - The finish is decided again only while intro is at or above -1, so on T + 2 and T + 3. **A second KO counts as a
+     double KO only when its flag is set by the end of T + 2.** The comment on `outroState` ("a possible double KO")
+     suggests all of over.hittime; the code does not.
+6. **The loser**: 5110's `!alive` branch to 5150. `actionFinish` sets the over flag on 5150's first tick (12249-12251;
+   it does not ask for a KO), and `Char.update` takes the entity off every target list (12404-12406).
+7. **RoundState 4** waits at intro -45 until each player has its over flag or stands idle with control (system.go
+   3383-3409): so the loser's fall sets the tick. 44 ticks later the winner goes to 180; a dead player gets no pose.
+8. **The next round** (`runNextRound`, 4349-4418; `resetRound`, 2452-2560), once intro is below -345: the round's number
+   and the rounds existed count up, life is full, then the reset. `prepareNextRound` (char.go 3619-3661) clears every
+   system variable, the system flags (KO, over, control), the multipliers and the targets; variables below
+   `IntPersistIndex` and `FloatPersistIndex` go to 0; power, the generator's state and GameTime stay.
+
+The KO's slow motion changes how many frames make a tick, not what a tick does (tick-spec section 10; probe 3).
+
+## Values written, and their readers
+
+The rule (docs/port-map.md): each value a ported function writes, with its IKEMEN GO readers.
+
+| Value | Read by (IKEMEN GO) | Here |
+|---|---|---|
+| SCF_ko | `alive()`: Alive; `lifeSet` (8739, 8748); the KO branch of a hit (11383); 5120 (12021); the screen bound and push flags (11791-11794); `roundEndDecision` (3529); control at the round's start (3300); the poses (3469) | the readers are ported and see it set for the first time |
+| SCF_ko | the KO echo (12446) | to port |
+| SCF_ko | `redLifeSet` (8872); stats, victory screen, fight screen | not ported: red life is off under the pin; no trigger reads the rest |
+| SCF_over_ko | P2's list (14287); round state 4's wait (3396) | to port, both. Setting it clears the enemy lists (4816) |
+| SCF_over_ko | the fight screen's combo (fightscreen.go 548, 5473), stats | not ported |
+| life 0 | Life, P2Life; `computeDamage` and `lifeAdd` at life 0; checkPerfect, checkClutch | ported, the arm at life 0 unchecked until now |
+| ghv.fallflag, animtype (the KO's) | probe 58's readers | ported |
+| ghv.xvel, yvel (the KO's) | HitVelSet, GetHitVar(xvel, yvel), `Char.tick`'s down hit | ported |
+| ghv.xveladd, yveladd | GetHitVar(xveladd, yveladd), in scope | the values to port; the triggers are ported and have read 0 until now |
+| ghv.kill | the KO branch; GetHitVar(kill), IKEMEN GO's own | ported; the trigger is refused by the scope check |
+| ghv.guardko | `lifeSet`'s win type (Cheese) | to port |
+| win type | WinPerfect (6373); WinClutch (refused); the win icons | WinPerfect ported; the icons not |
+| win trigger (3614-3632) | WinSpecial, WinHyper only (6381), both refused | not ported |
+| finish type, winning side, effective loss | Win, Lose, WinKO, LoseKO, DrawGame, RoundState; wins and draws; the next round | ported |
+| koEchoTimer | the echo (12445-12460) | to port, as sound events |
+| roundNo, roundsExisted | RoundNo, RoundsExisted; the palette reset (2527) | the triggers are ported; the count is new |
+| lastHitter, receivedDmg, consecutive wins | the score, IKEMEN GO's own | not kept |
+| slowtime | the frame's speed (2925-2940); GameVar(slowtime), refused | shell |
+
+**P2 after the KO is character logic.** From the tick after 5150's first, the winner has no P2: P2Life, P2StateNo and P2Dist
+are undefined, and a value stored from them is 0. EnemyNear still finds the loser (14291). The automatic turn falls back on
+the last P2 found (6540-6542).
+
+## What step 3 ports, and the stops it takes out
+
+| Stop, in `runtimes/godot/vibugen_runtime/core` | Goes with |
+|---|---|
+| hit_result.gd, "a KO, life would reach 0" | the KO branch of a hit |
+| entity.gd, "lifeSet: life 0" | the win type at life 0 |
+| world.gd, "actionFinish: the KO check" | the KO check, the over flag, the forced 5030, the sound and its echo |
+| world.gd, "the round's end by KO" | `roundEndDecision`'s KO half, the double KO |
+| world.gd, `candidates` and the wait for round state 4 | the over flag read in both |
+| world.gd, "resetRound for a round after the first", "the round's fade-out", "the win poses skipped" | shell: the fade-out, the next round, the match's end |
+
+- **Backend**: `fall.kill` (its refusal goes) and AssertSpecial's `nokosnd`. The `velocity.*.gethit.ko.*` constants must
+  reach the character's data: the compiler reads them (`compiler/cns/char.go`), and its constants list does not have
+  them.
+- **vibugen's common states**: 5150, new, written to behave as IKEMEN GO's: type L, move type H, physics N, no control,
+  sprite priority -3; on its first tick the lying-defeated animation 5140 (its variant kept) if the character has it,
+  else 5110 unless already lying; once, when the match is over, that animation plus 10; x velocity times 0.85, and 0
+  under the friction threshold, once; not hittable, a tick at a time.
+
+**Decided by the orchestrator, as proposed here** (counts: files of the local community characters, Bola and the MUGEN
+release's characters that assert the flag, every file type searched):
+- `noko`, 0 files: stays refused by name. IKEMEN GO's readers of it: the KO check, the guard KO, 5000 against 5010.
+- `nokoslow`, 2 files: ported as a flag on the world, which only the slow motion's speed reads. Refusing it would refuse
+  a character for something that changes the frame rate alone.
+- `nokosnd`, 24 files: ported.
+
+## The fixture
+
+`vgko` (new, MUGEN 1.0, written for vibugen) is vgfall's body, commands and constants, with these differences:
+- `KO.echo = 1` (no sound 11,0 is needed: the headless trace writes a sound's event before looking it up);
+  `IntPersistIndex = 40`, the run's number at var(50); `FloatPersistIndex = 30`. On game time 100 var(7), var(51),
+  fvar(5) and fvar(35) are written once, two below the indexes and two not.
+- **Action 5170 ends (8 ticks).** vgfall's never does, and 5110 goes to 5150 only when its animation ends (or after a
+  down hit): a dead vgfall would lie in 5110 until over.forcewintime (900).
+- Actions 5140, 5150, 170, 175 and 180, and a state 180. Clsn as vgfall's.
+- A state -2 that writes on every tick, for each player: Alive, Win, Lose, WinKO, LoseKO, WinPerfect, DrawGame,
+  MatchOver, RoundState, RoundNo, RoundsExisted, P2Life, P2StateNo, P2Dist x, `enemynear,stateno` and
+  GetHitVar(xveladd, yveladd), inside the E line's variable hash, so that stock's run checks them.
+- LifeSet on game time 150 gives P2 the life each run names. P1 attacks on 200 unless the run says otherwise.
+
+## The runs
+
+The run is a number, 0 to 12 in the table's order (n is run a's), by the buttons a (1), b (2), c (4) and s (8) both press
+in the intro (`p59<run>.input`). Each: stock against the headless build with vibugen's common states on the T, E, P and
+V lines; then the runtime's three forms against the headless trace. No input is given after the KO, since a record that
+falls in a frame with no tick is lost (probe 3): state -2 drives everything by game time.
+
+| Run | What | What it is for |
+|---|---|---|
+| a | P2 at 50, a hit of exactly 50, `ground.velocity = -4, 0`, no fall | the plain KO; a second round |
+| b | the same, `kill = 0` | life stops at 1 |
+| c | P2 in the air at y -60, `air.velocity = -2, -.5` | the air KO velocity, its y limit |
+| d | probe 58's run d, P2 set to 33 on 279 | a KO lying down |
+| e | P2 crouching | 5000, not 5010 |
+| f | P2 sets its own life to 0 on 200; P1 is put behind it on 270 | a KO outside move type H; the turn to a P2 that is gone |
+| g | both attack on 200, both at 50 | a double KO |
+| h1, h2 | run a with no hit pause for P1, whose life goes to 0 on 202 (h1) or 203 (h2) | the double KO's last tick |
+| k1, k2 | run a, then a second hit on 225 with `air.velocity = -3, -6`; `kill = 0` in k2, which asserts `nokosnd` | a hit on the dead |
+| l1, l2 | probe 58's run a, P2 at 100, `fall.damage = 75`; `fall.kill = 0` in l2 | a KO by the fall's damage |
+| n | run a with `-rounds 1` | the match's end; 5150's animation when it is over |
+
+## Expected, written before any run
+
+The ticks come from a small model of the fall's motion, which gives probe 58's run a its known landing (250). From
+there, probe 58's counts: 5101 six ticks after 5100, 5110 twenty-one after that, 5150 eight after that.
+
+| Run | Life 0 | RoundState 3 | 5100 | 5110 | 5150 | RoundState 4 | 180 | Fade-out |
+|---|---|---|---|---|---|---|---|---|
+| a, e, n | 201 | 202 | 250 | 277 | 285 | 286 | 330 | 557 |
+| c | 201 | 202 | 244 | 271 | 279 | 280 | 324 | 551 |
+| d | 284 | 285 | - | 305 | 305 | 330 | 374 | 601 |
+| f | 200 | 201 | 213 | 240 | 248 | 249 | 293 | 520 |
+| g | 201 | 202 | 250 | 277 | 285 | 286 | none | 557 |
+| h1, h2 | 201 | 202 | 250 | 277 | 285 | 286 | none | 557 |
+| k1 | 201 | 202 | 291 | 318 | 326 | 327 | 371 | 598 |
+| k2 | 201 | 202 | 282 | 309 | 317 | 318 | 362 | 589 |
+| l1 | 253 | 254 | 250 | 277 | 285 | 299 | 343 | 570 |
+
+- **a.** P2 in 5000 on 200, 5030 on 211 with velocity -5.14, -6 (-4 times 0.66, then -2.5; y 0 - 2, held at -6);
+  GetHitVar(xveladd) about -1.14 and yveladd -6. Alive 0
+  and control off from 201. Finish 1, winning side 0, win type 11 (Normal, perfect). Wins 1 0 on 211. Sound 11,0 on 201,
+  its echoes on 260 (volume 50) and 320 (volume 25). P1's P2Life, P2StateNo and P2Dist x are defined through 285
+  and 0 from 286; its `enemynear,stateno` is 5150 from 286. P2 is in animation 5140.
+- **a, the second round** (events in order): RoundNo 2 and RoundsExisted 1, both lives 1000, both alive, both at their
+  starts in 5900 then 0; variables below 40 at 0 before state -2 writes them (var(7) 0), var(50) and var(51) kept,
+  fvar(5) 0 and fvar(35) kept; P1's power kept; P1 has a P2
+  again. GameTime does not restart; the tick does.
+- **b.** Life 1 on 201, Alive 1, 5000 then 5001 then 0. RoundState stays 2.
+- **c.** 5020 on 200, 5030 on 211 with velocity -4.5, -3 (y -2.5, held at -3).
+- **d.** Damage 33 (50 over the fall's 1.5, held to the life left). No KO velocity. 5080 on 283, 5081 on 294, and 5110
+  goes on to 5150 within tick 305 (`sysvar(0)` is 1 after 5081). RoundState 4 does not wait here: P2 is over by 330.
+- **e.** 5000 on 200. The rest as a.
+- **f.** Forced to 5030 at the end of 200, no HitVelSet: P2 rises by nothing and falls from y 0 by 0.35 a tick. 5030
+  goes on to 5050 within tick 201 (its hit time is -1). Win type 17 (Suicide, perfect). P1, put past P2 on 270, turns on
+  271: P2 is gone from its list since 249, so the turn reads the last one found.
+- **g.** Finish 2, winning side -1, DrawGame 1 for both from 202, win types 19 and 19: each side at life 0 counts as a
+  clutch. No wins; draws 1 on 330.
+- **h1.** P1's flag is set at the end of 202: the finish is 1 on 202 and 2 from 203, and P1's Win is 1 on 202 alone.
+  **h2.** Set at the end of 203: the finish stays 1, P1 keeps its Win though dead, and gets no pose.
+- **k1.** Damage 0 at life 0 still takes the KO branch: 5020 on 225, 5030 on 236 with -5.5, -8.
+- **k2.** The damage is -1, so life goes to 1 on 226 with Alive still 0, no KO velocity, and the round's result stands.
+  No sound 11 at all.
+- **l1.** Life 50 on 201; the fall's damage 75 over 1.5 is 50, on 5100's time 3. The KO falls in move type H, so no
+  forced 5030: 5101 on 256 as always. **l2.** Life 1 on 253; 5120 on 337, 0 on 347.
+- **n.** Wins 1 0 on 211, MatchOver 1 for both from then; P2's animation goes 5140 then 5150 within tick 285. The match
+  ends instead of a second round.
+
+**The least sure**: run f's ticks (whether 5030's time 1 behaves as read), P1's pose in g and h, and k2's life.
+
+## The cases
+
+Against IKEMEN GO's own functions, copied verbatim into the harness as steps 1 and 2 did:
+- the hit cases' KO stop goes: lives near the damage, life 0, both kill flags, each state type, x and y velocities of
+  each sign and 0;
+- `lifeSet` at life 0: every arm of the win type, alive and dead, in and out of the no-damage time;
+- `actionFinish`'s KO check: life, move type, a hit pause, a pending change of state, `nokosnd`;
+- `roundEndDecision`: lives and KO flags of both sides, intro from 1 to -12, the timer at 0 together with a KO.
+
+Plants, each to be caught: the 0.66 left out; the y limit's sign; the getter's velocity sign read as the attacker's; the
+over flag not clearing the enemy lists; the double KO window one tick longer; the win type written for a dead entity.
+
+## What no run here covers
+
+- A guard KO in a trace: a guarding P2 needs 1c.4. The cases cover its win type.
+- A KO during P1's own hit pause (the check waits for its end): the cases only.
+- The echo cut short by a `nokosnd` asserted after the KO.
+- Teammate wins, helpers at life 0, Turns: not in the build.
+
+## Decided before the runs
+
+1. **The slow motion for whoever draws**: the world keeps `slowtime` and gives the speed as a value the game's loop may
+   use; `tick()` stays one tick.
+2. **A second round's trace** restarts its tick at 0, so a comparison keyed by tick must be keyed by round and tick.
+3. The winner losing its P2 after the loser's 5150 is character logic, tick for tick.
+4. The falls' other gaps were probe 58i's (p58i-falls.md), which is run.

@@ -1,0 +1,703 @@
+; Probe 59 (oracle/probes/p59-ko.md): the KO. The constants are vgfall's, but KO.echo and the two persist indexes.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 1
+volume = 0
+IntPersistIndex = 40
+FloatPersistIndex = 30
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+air.gethit.groundrecover = -.15, -3.5
+air.gethit.airrecover.mul = .5, .2
+air.gethit.airrecover.add = 0, -4.5
+air.gethit.airrecover.back = -1
+air.gethit.airrecover.fwd = 0
+air.gethit.airrecover.up = -2
+air.gethit.airrecover.down = 1.5
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+stand.friction.threshold = 2
+crouch.friction.threshold = .05
+air.gethit.groundlevel = 25
+air.gethit.groundrecover.ground.threshold = -20
+air.gethit.groundrecover.groundlevel = 10
+air.gethit.airrecover.threshold = -1
+air.gethit.airrecover.yaccel = .35
+air.gethit.trip.groundlevel = 15
+down.bounce.offset = 0, 20
+down.bounce.yaccel = .4
+down.bounce.groundlevel = 12
+down.friction.threshold = .05
+
+; The plain hit, no fall (runs a, e, g, k1, k2, n)
+[Statedef 300]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 300, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -4, 0
+air.velocity = -3, -6
+
+[State 300, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; The same with kill = 0 (run b)
+[Statedef 301]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 301, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -4, 0
+air.velocity = -3, -6
+kill = 0
+
+[State 301, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A hit in the air, a small y velocity (run c)
+[Statedef 302]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 302, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -2, -.5
+
+[State 302, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A launching hit with a fall (run d)
+[Statedef 303]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 303, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+fall = 1
+air.fall = 1
+fall.recover = 0
+
+[State 303, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A hit on a getter lying down (run d)
+[Statedef 304]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 304, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAFD
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+down.velocity = -2, 0
+down.hittime = 10
+
+[State 304, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; The plain hit with no hit pause for the attacker (runs h1, h2)
+[Statedef 305]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 305, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 0, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -4, 0
+air.velocity = -3, -6
+
+[State 305, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A second hit, on the dead (run k1)
+[Statedef 306]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 306, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+
+[State 306, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; The same with kill = 0 (run k2)
+[Statedef 307]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 307, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+kill = 0
+
+[State 307, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; A fall whose damage kills (run l1)
+[Statedef 308]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 308, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+fall = 1
+air.fall = 1
+fall.recover = 0
+fall.damage = 75
+
+[State 308, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; The same with fall.kill = 0 (run l2)
+[Statedef 309]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 0, 0
+juggle = 6
+
+[State 309, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -3, -6
+air.velocity = -3, -6
+fall = 1
+air.fall = 1
+fall.recover = 0
+fall.damage = 75
+fall.kill = 0
+
+[State 309, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; P2 held in the air, 60 above the ground (run c)
+[Statedef 600]
+type = A
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 600, in the air]
+type = PosSet
+trigger1 = time = 0
+y = -60
+
+; P2 crouching (run e)
+[Statedef 610]
+type = C
+movetype = I
+physics = C
+anim = 11
+ctrl = 0
+velset = 0, 0
+
+; The win pose
+[Statedef 180]
+type = S
+movetype = I
+physics = S
+anim = 180
+ctrl = 0
+velset = 0, 0
+
+[Statedef -2]
+
+; The run is a number of four bits, a button both players press on frames 3 to 8 each: a 1, b 2, c 4, s 8. vibugen's
+; 5900 clears the variables on tick 0, so the buttons are read after it. The number is kept in var(50), which the next round
+; keeps; what follows it happens by GameTime, which the next round does not set back, so in the first round alone.
+
+[State -2, button a]
+type = VarSet
+trigger1 = gametime < 20 && command = "a"
+var(3) = 1
+
+[State -2, button b]
+type = VarSet
+trigger1 = gametime < 20 && command = "b"
+var(4) = 2
+
+[State -2, button c]
+type = VarSet
+trigger1 = gametime < 20 && command = "c"
+var(5) = 4
+
+[State -2, button s]
+type = VarSet
+trigger1 = gametime < 20 && command = "s"
+var(6) = 8
+
+[State -2, the run]
+type = VarSet
+trigger1 = gametime = 20
+var(50) = var(3) + var(4) + var(5) + var(6)
+
+; What the next round clears (var(7), fvar(5)) and keeps (var(51), fvar(35))
+
+[State -2, below the index]
+type = VarSet
+trigger1 = gametime = 100
+var(7) = 77
+
+[State -2, at or above it]
+type = VarSet
+trigger1 = gametime = 100
+var(51) = 78
+
+[State -2, below the index, a float]
+type = VarSet
+trigger1 = gametime = 100
+fvar(5) = 1.5
+
+[State -2, at or above it, a float]
+type = VarSet
+trigger1 = gametime = 100
+fvar(35) = 2.5
+
+; The life each run gives
+
+[State -2, P2 at 50]
+type = LifeSet
+trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10])
+value = 50
+
+[State -2, P1 at 50 (run g)]
+type = LifeSet
+trigger1 = teamside = 1 && gametime = 150 && var(50) = 6
+value = 50
+
+[State -2, P2 at 100 (runs l1, l2)]
+type = LifeSet
+trigger1 = teamside = 2 && gametime = 150 && var(50) = [11, 12]
+value = 100
+
+[State -2, P2 at 33, lying (run d)]
+type = LifeSet
+trigger1 = teamside = 2 && gametime = 279 && var(50) = 3
+value = 33
+
+[State -2, P2 at 0 by itself (run f)]
+type = LifeSet
+trigger1 = teamside = 2 && gametime = 200 && var(50) = 5
+value = 0
+
+[State -2, P1 at 0 (runs h1, h2)]
+type = LifeSet
+trigger1 = teamside = 1 && gametime = ifelse(var(50) = 7, 202, 203) && var(50) = [7, 8]
+value = 0
+
+; What each run does
+
+[State -2, P2 in the air (run c)]
+type = ChangeState
+trigger1 = teamside = 2 && var(50) = 2 && gametime = 195
+value = 600
+
+[State -2, P2 crouching (run e)]
+type = ChangeState
+trigger1 = teamside = 2 && var(50) = 4 && gametime = 195
+value = 610
+
+[State -2, the plain hit]
+type = ChangeState
+trigger1 = teamside = 1 && (var(50) = 0 || var(50) = 4 || var(50) = 9 || var(50) = 10) && gametime = 200
+value = 300
+
+[State -2, run b]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 1 && gametime = 200
+value = 301
+
+[State -2, run c]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 2 && gametime = 200
+value = 302
+
+[State -2, run d]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 3 && gametime = 200
+value = 303
+
+[State -2, run d: P2 lying]
+type = VarSet
+trigger1 = teamside = 1 && var(50) = 3 && var(2) = 0 && p2stateno = 5110
+var(2) = gametime
+
+[State -2, run d: the down hit]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 3 && var(2) > 0 && gametime = var(2) + 5
+value = 304
+
+[State -2, run f: P1 past P2]
+type = PosSet
+trigger1 = teamside = 1 && var(50) = 5 && gametime = 270
+x = 130
+
+[State -2, run g: both]
+type = ChangeState
+trigger1 = var(50) = 6 && gametime = 200
+value = 300
+
+[State -2, runs h1 and h2]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = [7, 8] && gametime = 200
+value = 305
+
+[State -2, run k1: the second hit]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 9 && gametime = 225
+value = 306
+
+[State -2, run k2: the second hit]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 10 && gametime = 225
+value = 307
+
+[State -2, run k2: no KO sound]
+type = AssertSpecial
+trigger1 = var(50) = 10
+flag = nokosnd
+
+[State -2, run l1]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 11 && gametime = 200
+value = 308
+
+[State -2, run l2]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 12 && gametime = 200
+value = 309
+
+; What the KO and the round give each player, read each tick
+
+[State -2, alive]
+type = VarSet
+trigger1 = gametime > 20
+var(10) = alive
+
+[State -2, win]
+type = VarSet
+trigger1 = gametime > 20
+var(11) = win
+
+[State -2, lose]
+type = VarSet
+trigger1 = gametime > 20
+var(12) = lose
+
+[State -2, winko]
+type = VarSet
+trigger1 = gametime > 20
+var(13) = winko
+
+[State -2, loseko]
+type = VarSet
+trigger1 = gametime > 20
+var(14) = loseko
+
+[State -2, winperfect]
+type = VarSet
+trigger1 = gametime > 20
+var(15) = winperfect
+
+[State -2, drawgame]
+type = VarSet
+trigger1 = gametime > 20
+var(16) = drawgame
+
+[State -2, matchover]
+type = VarSet
+trigger1 = gametime > 20
+var(17) = matchover
+
+[State -2, roundstate]
+type = VarSet
+trigger1 = gametime > 20
+var(18) = roundstate
+
+[State -2, roundno]
+type = VarSet
+trigger1 = gametime > 20
+var(19) = roundno
+
+[State -2, roundsexisted]
+type = VarSet
+trigger1 = gametime > 20
+var(20) = roundsexisted
+
+[State -2, p2life]
+type = VarSet
+trigger1 = gametime > 20
+var(21) = p2life
+
+[State -2, p2stateno]
+type = VarSet
+trigger1 = gametime > 20
+var(22) = p2stateno
+
+[State -2, enemynear stateno]
+type = VarSet
+trigger1 = gametime > 20
+var(23) = enemynear,stateno
+
+[State -2, p2dist x]
+type = VarSet
+trigger1 = gametime > 20
+fvar(1) = p2dist x
+
+[State -2, gethitvar(xveladd)]
+type = VarSet
+trigger1 = gametime > 20
+fvar(2) = gethitvar(xveladd)
+
+[State -2, gethitvar(yveladd)]
+type = VarSet
+trigger1 = gametime > 20
+fvar(3) = gethitvar(yveladd)

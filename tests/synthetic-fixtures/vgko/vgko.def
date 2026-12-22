@@ -1,0 +1,16 @@
+; A clean-room fixture character for the oracle (probe 59, the KO), written for vibugen. Its sprites and sound are
+; vgfall's; its common states are IKEMEN GO's own. vgko.cns says what it does.
+[Info]
+name = "vgko"
+displayname = "vgko"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgko.cmd
+cns = vgko.cns
+st = vgko.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgko.air
+sound = clean.snd
