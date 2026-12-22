@@ -17,8 +17,9 @@ import (
 
 // floatLit writes a float32 so that GDScript holds exactly that value as its double.
 //
-// GDScript 4.7's parser does not read every decimal float exactly. Run: of the shortest decimals of k/10, k/100 and
-// k/1000 as float32 (0.10000000149011612 for 0.1), it misreads 2 % by a bit, and of random float32 values 14 %. It
+// GDScript's parser does not read every decimal float exactly (run in 4.7.2; 4.8 misreads as many of a like sample).
+// Of the shortest decimals of k/10, k/100 and k/1000 as float32 (0.10000000149011612 for 0.1), it misreads 2 % by a
+// bit, and of random float32 values 14 %. It
 // reads exactly every integer-valued literal below 10^15 and every exact dyadic decimal (2.5, 0.0009765625), 480,000
 // of them. So a float whose shortest decimal is its exact value, with few enough digits, is written as that decimal;
 // any other is a static variable of the file, made from its float32 bits and named after its shortest float32
@@ -119,7 +120,7 @@ func intLit(i int64) string { return strconv.FormatInt(i, 10) }
 func textLit(t ir.Text) string { return quoted(t, false) }
 
 // tresLit is the same string in a Godot text resource (.tres), whose reader takes \u00XX above \u007f as a byte of
-// UTF-8, not as a code point (Godot 4.7.2 reads "\u00e9" as U+FFFD): there a byte that is not part of UTF-8 is written
+// UTF-8, not as a code point (Godot 4.7.2 and 4.8 read "\u00e9" as U+FFFD): there a byte that is not part of UTF-8 is written
 // as the code point of its value itself, so the resource holds the string textLit's literal makes.
 func tresLit(t ir.Text) string { return quoted(t, true) }
 

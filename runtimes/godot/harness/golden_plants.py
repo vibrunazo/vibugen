@@ -10,7 +10,7 @@ error, not a catch, and fails the run.
 
     python runtimes/godot/harness/golden_plants.py <work folder>
 
-Needs Go (cgo off, GOEXPERIMENT=arenas), Python and GODOT_BIN, the Godot 4.7.2 engine, through the owner's kit, with
+Needs Go (cgo off, GOEXPERIMENT=arenas), Python and GODOT_BIN, the Godot 4.8 engine, through the owner's kit, with
 a display and a GPU renderer (the kit's capture). One plant at a time: the captures share the GPU.
 """
 import os
@@ -50,7 +50,7 @@ def run(cmd, cwd, env):
 def main():
     work = os.path.abspath(sys.argv[1])
     os.makedirs(work, exist_ok=True)
-    assert os.environ.get('GODOT_BIN'), 'GODOT_BIN must name the Godot 4.7.2 engine'
+    assert os.environ.get('GODOT_BIN'), 'GODOT_BIN must name the Godot 4.8 engine'
     env = dict(os.environ, CGO_ENABLED='0', GOEXPERIMENT='arenas')
     test = os.path.join(work, 'godot.test' + ('.exe' if os.name == 'nt' else ''))
     code, out = run(['go', 'test', '-c', '-o', test, './backend-godot'], os.path.join(REPO, 'compiler'), env)

@@ -4,7 +4,7 @@
 #
 #   tests/full-run.sh <IKEMEN GO v1.0.0 release folder> <IKEMEN GO source at v1.0.0> <scratch folder>
 #
-# Needs Go on PATH, Python, Git Bash's tools, and GODOT_BIN, the Godot 4.7.2 engine, which runs only through the
+# Needs Go on PATH, Python, Git Bash's tools, and GODOT_BIN, the Godot 4.8 engine, which runs only through the
 # owner's kit (runtimes/godot/addons/godot_kit). The tests' temporary folders go in the scratch folder, so every Godot
 # run names it, and the run fails if kit.py leftovers finds one still running at the end. In the scratch folder it
 # makes:
@@ -26,7 +26,7 @@ set -euo pipefail
 export CGO_ENABLED=0 GOEXPERIMENT=arenas VG_REQUIRE=1
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 REL="$(cd "$1" && pwd)"; SRC="$(cd "$2" && pwd)"; WORK="$(mkdir -p "$3" && cd "$3" && pwd)"
-: "${GODOT_BIN:?GODOT_BIN must name the Godot 4.7.2 engine}"
+: "${GODOT_BIN:?GODOT_BIN must name the Godot 4.8 engine}"
 win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 mkdir -p "$WORK/tmp"
 export TMP="$(win "$WORK/tmp")" TEMP="$(win "$WORK/tmp")" TMPDIR="$WORK/tmp"

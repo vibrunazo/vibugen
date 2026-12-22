@@ -225,7 +225,7 @@ func joinInts(v []int) string {
 }
 
 // uidDigits are the digits of Godot's uid text, base 34, most significant first (ResourceUID.id_to_text, measured on
-// Godot 4.7.2; TestUIDText checks it against Godot's own on every run). Godot reads characters outside them without
+// Godot 4.8; TestUIDText checks it against Godot's own on every run). Godot reads characters outside them without
 // an error but to other ids, so the text has to be exact.
 const uidDigits = "abcdefghijklmnopqrstuvwxy012345678"
 
@@ -253,7 +253,7 @@ func resUID(res string) int64 {
 	return int64(binary.BigEndian.Uint64(h[:8]) & (1<<63 - 1))
 }
 
-// uidFile is the uid file Godot keeps beside a script or a shader (<file>.uid, as Godot 4.7.2 writes it: the uid's
+// uidFile is the uid file Godot keeps beside a script or a shader (<file>.uid, as Godot 4.8 writes it: the uid's
 // text and a newline), with the uid vibugen gives its res:// path. An import keeps a uid file it finds; one it writes
 // itself is not the path's alone (measured: the same script at the same path got other uids in projects with other
 // files), so vibugen writes them all, and an import of a generated project adds nothing.
@@ -265,7 +265,7 @@ func needsUID(p string) bool {
 	return strings.HasSuffix(p, ".gd") || strings.HasSuffix(p, ".gdshader") || strings.HasSuffix(p, ".gdshaderinc")
 }
 
-// textureImport is the .import file for a PNG at a res:// path, as Godot 4.7.2 writes it with vibugen's settings, so an
+// textureImport is the .import file for a PNG at a res:// path, as Godot 4.8 writes it with vibugen's settings, so an
 // import leaves it as it is: lossless storage (compress/mode=0), no mipmaps, no colour written into transparent
 // texels (fix_alpha_border, which changes a palette entry whose alpha is 0), no premultiplying, no size limit, and no
 // switch to a GPU format when a 3D scene uses the texture (detect_3d). An index texture filtered or compressed would
@@ -291,6 +291,7 @@ dest_files=["%s"]
 
 compress/mode=0
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -299,6 +300,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

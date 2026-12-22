@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The arena's smoke test through the owner's kit: build.sh first, then the kit's import (the textures need it) and
-# smoke/smoke.gd under the scratch runner with --strict, so a script error fails it. Needs GODOT_BIN (Godot 4.7.2).
+# smoke/smoke.gd under the scratch runner with --strict, so a script error fails it. Needs GODOT_BIN (Godot 4.8).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 KIT=../../runtimes/godot/addons/godot_kit/kit.py

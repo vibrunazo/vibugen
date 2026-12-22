@@ -41,7 +41,7 @@ var (
 func needGodot(t *testing.T) {
 	t.Helper()
 	if os.Getenv("GODOT_BIN") == "" {
-		skipOrFail(t, "GODOT_BIN is not set: the kit needs the Godot 4.7.2 engine")
+		skipOrFail(t, "GODOT_BIN is not set: the kit needs the Godot 4.8 engine")
 	}
 	if python(t) == "" {
 		skipOrFail(t, "no Python for the kit: "+pythonErr.Error())

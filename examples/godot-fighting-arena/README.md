@@ -8,11 +8,11 @@ command buffer. Player 2 stands still.
   the runtime into `vibugen_runtime/` and writes `arena/stage.json`, `arena/notes.json` and `arena/left_out.txt`
   (what this build leaves out, and which states stop on entry). These files are **built, not committed**: rerun the
   build after the runtime or the compiler changes.
-- **Open:** open `examples/godot-fighting-arena/project.godot` in Godot 4.7.2 and press F5 (the editor imports
+- **Open:** open `examples/godot-fighting-arena/project.godot` in Godot 4.8 and press F5 (the editor imports
   the textures on first open).
 - **Keys:** arrows move; Z X C are the kicks a b c; A S D are the punches x y z; F1 shows the debug overlay (states,
   positions, Clsn1 red, Clsn2 blue); F5 restarts the round.
 - Where the runtime stops by name (an unported branch, or a state this build left out), the reason is shown and
   printed, and the round starts again two seconds later. A state that runs with a unit left out, with no stop, says so
-  in yellow. Smoke test: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.7.2. Screenshots of a scripted run:
+  in yellow. Smoke test: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.8. Screenshots of a scripted run:
   `smoke/capture.sh <folder>`.

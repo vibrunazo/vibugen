@@ -10,7 +10,7 @@ that errs twice is reported as not judged and fails the run. A hang the kit's ti
 
     python runtimes/godot/harness/cmd_plants.py <work folder> [--jobs <n>]
 
-Needs Go (cgo off), Python, and GODOT_BIN, the Godot 4.7.2 engine, which runs only through the owner's kit
+Needs Go (cgo off), Python, and GODOT_BIN, the Godot 4.8 engine, which runs only through the owner's kit
 (addons/godot_kit). Prints one line per plant with the count of cases that fail, and fails if kit.py leftovers then
 finds a Godot that names the work folder.
 """
@@ -62,7 +62,7 @@ PLANTS = [
 def main():
     work = os.path.abspath(sys.argv[1])
     os.makedirs(work, exist_ok=True)
-    assert os.environ.get('GODOT_BIN'), 'GODOT_BIN must name the Godot 4.7.2 engine'
+    assert os.environ.get('GODOT_BIN'), 'GODOT_BIN must name the Godot 4.8 engine'
     env = dict(os.environ, CGO_ENABLED='0')
     oracle = os.path.join(work, 'oracle' + ('.exe' if os.name == 'nt' else ''))
     assert run(['go', 'build', '-o', oracle, '.'], os.path.join(HERE, 'oracle'), env)[0] == 0

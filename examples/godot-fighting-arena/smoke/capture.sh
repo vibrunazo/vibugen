@@ -2,7 +2,7 @@
 # Screenshots of the arena's demo run (arena.gd, the "demo" argument: keys scripted, overlay on) through the owner's
 # kit, at the frames given (default: the intro, the fight's start, a walk, the light punch, a crouch, a jump), into
 # the folder given. The kit's capture runs only from addons/godot_kit inside the project, so a copy of it is put there,
-# as the golden-image test does (git-ignored, never changed). Needs a display, a GPU and GODOT_BIN (Godot 4.7.2).
+# as the golden-image test does (git-ignored, never changed). Needs a display, a GPU and GODOT_BIN (Godot 4.8).
 #   smoke/capture.sh <out folder> [frame ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."

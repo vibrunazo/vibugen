@@ -115,7 +115,7 @@ These folders sit next to the repository and are not part of it. Read them; neve
 | `../community-chars` | Community benchmark characters. Local use only |
 
 The cut needs Go, with cgo off and the `arenas` experiment on; `spikes/s0/build.sh` shows the environment. The
-Godot work needs Godot 4.7.2, named to the scripts and tests as `GODOT_BIN=`, and Python 3.11 or newer for the kit.
+Godot work needs Godot 4.8, named to the scripts and tests as `GODOT_BIN=`, and Python 3.11 or newer for the kit.
 
 ## Where to start: Milestone 1a
 

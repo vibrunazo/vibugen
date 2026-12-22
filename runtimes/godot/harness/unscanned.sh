@@ -5,7 +5,7 @@
 #
 #   runtimes/godot/harness/unscanned.sh <work folder>
 #
-# Needs Python and GODOT_BIN, the Godot 4.7.2 engine; Godot runs through the owner's kit (addons/godot_kit), never
+# Needs Python and GODOT_BIN, the Godot 4.8 engine; Godot runs through the owner's kit (addons/godot_kit), never
 # importing, so the project stays unscanned.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"

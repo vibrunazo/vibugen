@@ -6,7 +6,7 @@ ported function has its row in [docs/port-map.md](../../docs/port-map.md). This 
 own, where the differential harness runs: there `res://vibugen_runtime/` is the runtime itself.
 
 The backend writes, beside every script and shader it emits and every one of the runtime's it copies, the uid file
-Godot 4.7.2 keeps there (`<file>.uid`), with a uid hashed from its `res://` path, as it does for the textures' `.import`
+Godot 4.8 keeps there (`<file>.uid`), with a uid hashed from its `res://` path, as it does for the textures' `.import`
 files: an editor import of a generated project then rewrites and adds nothing (`TestTextureImport`, `TestBakeImport`,
 `TestSpriteSetFields`). Godot's own uid for a script is not its path's: the same script at the same path got other
 uids in projects with other files. No uid file is committed here.
@@ -80,7 +80,7 @@ caught, with or without the flags; the timings file's excerpt is how the next on
 excerpt shows no count of differences, script error, panic or timeout is run again alone before `docs/port-map.md`
 cites it.
 
-Go (cgo off), Python, and the Godot 4.7.2 engine as `GODOT_BIN` run them. Godot runs only through the owner's kit,
+Go (cgo off), Python, and the Godot 4.8 engine as `GODOT_BIN` run them. Godot runs only through the owner's kit,
 vendored at `addons/godot_kit` (`git subtree add --squash`; never changed here): its `scratch` runner kills the whole
 process tree at its timeout, ends a run at the first script error (`--strict`, exit 3), and takes Godot down when the
 process that started it dies (`--follow-parent`); `kit.py leftovers --needle <folder>` lists what is left.
@@ -93,8 +93,9 @@ that contradict vibugen's own: `hardcoded-load`, `long-function` and `missing-re
   never through a global class name. Godot learns global class names only from the editor's scan of a project, and a
   compiled character must run in a project the editor has not scanned: `harness/unscanned.sh` checks it. The
   runtime's types keep a `class_name` with the `Vibugen` prefix for people who open the project in the editor.
-- **Floats in generated code.** GDScript 4.7 does not read every decimal float literal exactly. Run: it misreads 2 %
-  of the shortest decimals of k/10, k/100 and k/1000 as float32, and 14 % of random float32 values, by a bit; it reads
+- **Floats in generated code.** GDScript does not read every decimal float literal exactly (run in 4.7.2; 4.8 misreads
+  as many of a like sample). It misreads 2 % of the shortest decimals of k/10, k/100 and k/1000 as float32, and 14 %
+  of random float32 values, by a bit; it reads
   exactly every integer-valued literal below 10^15 and every exact dyadic decimal, 480,000 of them. So the backend
   writes a float as a literal only where its shortest decimal is its exact value, and otherwise as a static variable
   made from its float32 bits (`Support.f32_from_bits`), named after its shortest decimal (`FLOAT_0_1`). GDScript also

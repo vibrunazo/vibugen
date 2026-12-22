@@ -16,7 +16,7 @@
 # and entity.gd.
 # math: Godot's math functions against Go's math
 # package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off),
-# Python, and GODOT_BIN, the Godot 4.7.2 engine; Godot runs through the owner's kit (addons/godot_kit), which ends a
+# Python, and GODOT_BIN, the Godot 4.8 engine; Godot runs through the owner's kit (addons/godot_kit), which ends a
 # run at a script error (exit 3) or its timeout (124). Exits non-zero when a result differs.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"

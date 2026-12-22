@@ -37,7 +37,7 @@ row's "first", the first line of its output that says what failed and a few arou
 --list only checks that every swap applies, and prints the count. --only runs the swaps whose "form: label" holds the
 text. --jobs runs n swaps at once, each in a slot folder of its own (<work>/w0, w1, ...): its runtime copy, its copy
 of compiler/ and test binary, its temporary folder and its Godot user folder. The table is the same for any n. Needs
-Go (cgo off, GOEXPERIMENT=arenas), Python, GODOT_BIN, the Godot 4.7.2 engine, which the tests run through the owner's
+Go (cgo off, GOEXPERIMENT=arenas), Python, GODOT_BIN, the Godot 4.8 engine, which the tests run through the owner's
 kit, and VG_EXPRS_DRIVER, the expression driver oracle/exprs/build.sh builds. A swap in Go builds the backend's tests
 again from a copy of compiler/; the copy's tests run in the repository's own folder. Writes <work>/swaps.md, one row
 per swap, prints the ones no check failed, and fails if kit.py leftovers then finds a Godot that names the work

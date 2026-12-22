@@ -39,7 +39,7 @@ only those lines of them. --jobs runs n mutants at once,
 each in a slot folder of its own (<work>/w0, w1, ...): its runtime copy, its results, its temporary folder and its
 Godot user folder. The table is the same for any n.
 
-Needs Go (cgo off, GOEXPERIMENT=arenas for the compiler), Python, GODOT_BIN, the Godot 4.7.2 engine, which runs only
+Needs Go (cgo off, GOEXPERIMENT=arenas for the compiler), Python, GODOT_BIN, the Godot 4.8 engine, which runs only
 through the owner's kit (addons/godot_kit), and VG_EXPRS_DRIVER, the expression driver oracle/exprs/build.sh builds.
 The duration depends on the checks each mutant reaches. It writes <work>/sweep.md, one row per mutant, prints the ones nothing
 caught, and fails if kit.py leftovers then finds a Godot that names the work folder.
@@ -333,7 +333,7 @@ def main():
         sys.exit('no mutations selected')
 
     first_group, probe = probe_order()
-    assert os.environ.get('GODOT_BIN'), 'GODOT_BIN must name the Godot 4.7.2 engine'
+    assert os.environ.get('GODOT_BIN'), 'GODOT_BIN must name the Godot 4.8 engine'
     env = dict(os.environ, CGO_ENABLED='0', GOEXPERIMENT='arenas')
     exe = '.exe' if os.name == 'nt' else ''
     oracle = os.path.join(work, 'oracle' + exe)

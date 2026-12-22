@@ -1,7 +1,7 @@
 # The owner's Godot kit (addons/godot_kit), as vibugen uses it: every Godot launch goes through its scratch runner, and
 # `kit.py lint` checks the runtime. The tests pass this file to the kit (--config) for their own temporary projects.
 [engine]
-version = "4.7.2"
+version = "4.8"
 auto_import = false # the harness's and the tests' projects are never scanned (plan 6.2, 7.2)
 
 [lint]

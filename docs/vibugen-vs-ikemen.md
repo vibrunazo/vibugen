@@ -32,7 +32,7 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   differences are about 2, the result's sign flipped (`sin` of -8.134322e34: Go -0.99999791, Godot 0.99999851).
   `tan`, `atan`, `exp` and `log` give Go's result on all of them. On the ten million ordinary arguments (8 million
   within ±1e4, 1 million within ±2π, 1 million within ±1e-3) none of the six differs as float32 [run:
-  `harness/run.sh <work> math`, Godot 4.7.2 on Windows x86_64; a cosine planted wrong on one argument fails it]. The
+  `harness/run.sh <work> math`, Godot 4.8 on Windows x86_64; a cosine planted wrong on one argument fails it]. The
   harness's operator cases leave out the 4,432 `sin` and `cos` cases from 2^29 up, of which 1,323 differ. The
   four-way check (`TestExprsFourWay`) leaves out no such run: it has none, by its seed's luck and not by design. Its
   scenarios hold ±1e30 among their edge values, and a run that puts one under `sin` or `cos` would differ from IKEMEN
