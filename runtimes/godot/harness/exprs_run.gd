@@ -182,6 +182,7 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		e.reset_size()
 		e.edge_width = [_f32(int(p["edge_width"][0])), _f32(int(p["edge_width"][1]))]
 		e.char_data.table = {"default.legacygamedistancespec": 1.0 if p["legacy"] else 0.0}
+		e.ghv.reset(e) # newChar's clearState (char.go 3548), which the world does for a player that enters it
 		world.add_player(e)
 		if int(p["slot"]) == int(sc["runner"]):
 			runner = e

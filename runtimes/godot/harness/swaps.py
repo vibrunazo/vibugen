@@ -371,8 +371,8 @@ def swaps():
     add('interpreter', EXP, 's4: const240p at 320 whatever the state owner\'s localcoord',
         ('Support.f32(float(c.state_owner.localcoord.x) / 320.0)', '1.0'))
     add(PF, TRIGGERS, 's4: const(movement.stand.friction.threshold) reads the crouch one',
-        ('read: func(e string) string { return e + `.constants["` + name + `"]` }}',
-         'read: func(e string) string { return e + `.constants["` + strings.Replace(name, "stand.", "crouch.", 1) + `"]` }}'))
+        ('scaled: true,\n\t\t\tread: func(e string) string { return e + `.constants["` + name + `"]` }}',
+         'scaled: true,\n\t\t\tread: func(e string) string { return e + `.constants["` + strings.Replace(name, "stand.", "crouch.", 1) + `"]` }}'))
     add('interpreter', EXP, 's4: the stand threshold reads the crouch one',
         ('push_f(_velocity(c, oc, "movement.stand.friction.threshold"))', 'push_f(_velocity(c, oc, "movement.crouch.friction.threshold"))'))
     add('interpreter', EXP, 's4: airjump.back.x reads airjump.fwd.x',
@@ -462,7 +462,7 @@ def swaps():
     add('all three', WORLD, 's6b: the push\'s x overlap of 0 kept', ('		if overlap_x == 0: # and the z overlap, 0 with z off', '		if false:'))
     add('all three', WORLD, 's6b: the push\'s factors swapped', ('			c_factor = f.call(f.call(average * float(gw)) / total)\n			g_factor = f.call(f.call(average * float(cw)) / total)', '			c_factor = f.call(f.call(average * float(cw)) / total)\n			g_factor = f.call(f.call(average * float(gw)) / total)'))
     add('all three', WORLD, 's6b: the push\'s direction reversed', ('		if tmp > 0:\n			if c.push_priority >= getter.push_priority:', '		if tmp < 0:\n			if c.push_priority >= getter.push_priority:'))
-    add('all three', WORLD, 's6b: the push without the Clsn2 check', ('		if not clsn_check(getter, c):\n			continue', '		pass'))
+    add('all three', WORLD, 's6b: the push without the Clsn2 check', ('		if not clsn_check(getter, c, 2, 2):\n			continue', '		pass'))
     add('all three', WORLD, 's6b: the push\'s clamp left out', ('		c.x_screen_bound()\n		getter.x_screen_bound()\n		c.set_pos_x', '		c.set_pos_x'))
     add('all three', WORLD, 's6b: the Clsn2 overlap\'s touching boxes apart', ('			if f.call(left1 + pos1[0]) <= f.call(right2 + pos2[0]) and', '			if f.call(left1 + pos1[0]) < f.call(right2 + pos2[0]) and'))
     add('all three', WORLD, 's6b: the Clsn2 overlap not mirrored by facing', ('		if facing1 < 0:\n			var t := l1', '		if facing1 > 1:\n			var t := l1'))
@@ -563,7 +563,7 @@ def swaps():
     add('all three', WORLD, 's7b: every player palette 1', ('e.pal_no = palette_for(e, asked_palettes[e.player_no] if e.player_no < asked_palettes.size() else 0, assigned)', 'e.pal_no = 1'))
     add('all three', WORLD, 's7b: the asked palette kept when the character has not got it', ('\tif idx < exists.size() and exists[idx]:\n\t\treturn pal', '\treturn pal'))
     add('all three', WORLD, 's7b: the timer still counted after the round', ('\tif intro == 0 and not assert_timer_freeze:\n\t\tif max_round_time > 0', '\tif intro <= 0 and not assert_timer_freeze:\n\t\tif max_round_time > 0'))
-    add('all three', WORLD, 's7b: the final defence not recomputed', ('\t\te.final_defense = Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) / 100.0)\n', '\t\tpass\n'))
+    add('all three', WORLD, 's7b: the final defence not recomputed', ('\t\te.final_defense = Support.f32(d / 100.0)\n', '\t\tpass\n'))
     add('all three', WORLD, 's7b: the over flag never cleared by actionFinish', ('\t\telif e.alive() and not round_ended():\n\t\t\te.over_alive = false', '\t\telif false:\n\t\t\te.over_alive = false'))
     add('all three', WORLD, 's7b: the commands not waiting after the time over', ('\t\tif e.input_wait(): # after the round\'s end: the buffers reset, the commands not stepped\n\t\t\te.commands.buf_reset()\n\t\t\tcontinue\n', ''))
     add('all three', ENTITY, 's7b: LifeAdd not divided by the defence', ('\tif not absolute:\n\t\tadd /= final_defense', '\tif false:\n\t\tadd /= final_defense'))
@@ -654,6 +654,10 @@ def swaps():
 
     # the command data all three forms read: each key written as its neighbour's code (U as D, B as F, a as N, ...)
     add('all three', COMMANDS, 'command keys: each written as its neighbour', ('\t\tkeyNum[k] = i\n', '\t\tkeyNum[k] = i ^ 1\n'))
+    # the common states' version branches (probe 58's runs h and h09)
+    add('plain+fallback', TRIGGERS, 'MugenVersion major folded as minor', ('v := f.ch.mugenMajor', 'v := f.ch.mugenMinor'))
+    add('interpreter', EXP, 'MugenVersion major read as minor',
+        ('push_i(c.char_data.mugen_version[0])', 'push_i(c.char_data.mugen_version[1])'))
     add('plain+fallback', TRIGGERS, 'Command negated', ('fmt.Sprintf("%s.command(%s)", cx.ent, textLit(n.Text[0]))',
                                                        'fmt.Sprintf("not %s.command(%s)", cx.ent, textLit(n.Text[0]))'))
 
@@ -736,8 +740,13 @@ def main():
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
     times = Timings(work, 'swaps')
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestRoundStartProbe|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags|TestTimeOverProbe)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags)$'),
+              # apart, as in sweep.py: the trace group passed the time limit (187 s, 2026-12-21)
+              ('trace2', '^(TestRoundStartProbe|TestTimeOverProbe)$'),
               ('probe', probe),  # apart: with them, trace passes the time limit
+              ('hitdef', '^(TestHitDefStorage|TestMugenVersionRefused)$'),
+              ('fall', '^TestFallProbe$'),  # apart for the same reason
+              ('hit', '^TestHitProbe$'),  # apart for the same reason
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),

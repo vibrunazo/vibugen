@@ -41,6 +41,7 @@ func TestOpsBench(t *testing.T) {
 		}
 	}
 
+	stagePath := strings.TrimPrefix(stageOption(t, oracleStage), "stage=")
 	bench := regexp.MustCompile(benchLine)
 	usPerTick := map[string]map[int][]float64{} // by "state/form", then by short (0) and long (1)
 	hashes := map[string]map[string]bool{}      // the states seen: after the warm ticks by group, at the end by form
@@ -57,7 +58,7 @@ func TestOpsBench(t *testing.T) {
 					}
 					out := filepath.Join(s.dirs[form], fmt.Sprintf("bench-%d-%d.trace", rep, n))
 					args := []string{trace, s.char, strconv.Itoa(seedTick), strconv.Itoa(lastTick), out,
-						strconv.Itoa(warm), strconv.Itoa(n)}
+						strconv.Itoa(warm), strconv.Itoa(n), stagePath}
 					if form == "interpreter" {
 						args = append(args, "vm")
 					}
@@ -72,7 +73,7 @@ func TestOpsBench(t *testing.T) {
 						}
 						b, _ := os.ReadFile(out)
 						if c := compareTrace(oracles[s.trace], string(b), s.leftOut[form], seedTick, lastTick); len(c.diffs) > 0 || c.stop != "" {
-							t.Fatalf("%s, %s: the traced ticks differ from the probe's: %s", s.name, form, c)
+							t.Fatalf("%s, %s: the traced ticks differ from the probe's: %s, the first %q", s.name, form, c, append(c.diffs, "")[0])
 						}
 					}
 					m := bench.FindStringSubmatch(log)

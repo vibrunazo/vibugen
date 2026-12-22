@@ -105,6 +105,11 @@ step "the compiler's tests"
 step "the harness's oracle tests"
 ( cd runtimes/godot/harness/oracle && VG_IKEMEN_SRC="$SRC/src" go test -count=1 ./... )
 
+step "the sweep's and the swap check's own tests, and every swap applies"
+( cd runtimes/godot/harness && python -B -m unittest test_mutations )
+python -B runtimes/godot/harness/swaps.py "$WORK/swaps" --list > "$WORK/swaps.txt"
+head -1 "$WORK/swaps.txt"
+
 step "the harness's cases"
 for kind in ops char cmd blend palfx math cam; do
   bash runtimes/godot/harness/run.sh "$WORK/harness" "$kind"

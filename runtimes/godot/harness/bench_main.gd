@@ -13,7 +13,7 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		var q = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('args') || ''")
 		a = PackedStringArray(str(q).split(","))
-	var line := TraceLib.bench(a[0], a[1], int(a[2]), int(a[3]), a[4], int(a[5]), int(a[6]), "vm" in a.slice(7))
+	var line := TraceLib.bench(a[0], a[1], int(a[2]), int(a[3]), a[4], int(a[5]), int(a[6]), a[7], "vm" in a.slice(8))
 	print(line)
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.parent.postMessage(%s, '*')" % JSON.stringify(line))

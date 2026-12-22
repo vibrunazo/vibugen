@@ -381,8 +381,8 @@ static func state_change_1(e: Entity, no: int, owner: CharData = null) -> bool:
 			for i in range(k, n):
 				carried[i] = 0
 			persistent_correction(carried, table["persistent"])
-		# a state with no table (vibugen's common states) has no ignorehitpause controller: what is carried shows to
-		# nothing before the hit pause's end clears it
+		# every state of a MUGEN character numbered 0 or more has its table, the common states compiled beside it
+		# included; one without (a state a test writes by hand) keeps what is carried as it is
 		e.persist_counters = carried
 		e.hit_state_change_idx = e.current_sctrl_index
 	else:

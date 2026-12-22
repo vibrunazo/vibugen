@@ -344,9 +344,9 @@ static func run_traced(world: World, ticks: Dictionary, from: int, last: int, ou
 # after the warm ticks> hash=<the end state's>", or "BENCH void: <why>" when the runtime stopped, stored a non-finite
 # float or a player left its state.
 static func bench(trace_path: String, char_name: String, seed_tick: int, last: int, out_path: String, warm: int,
-		timed: int, vm: bool) -> String:
+		timed: int, stage_path: String, vm: bool) -> String:
 	var ticks := read_trace(trace_path)
-	var world := world_from(ticks, char_name, seed_tick, vm)
+	var world := world_from(ticks, char_name, seed_tick, vm, {}, false, stage_path)
 	var out := FileAccess.open(out_path, FileAccess.WRITE)
 	var stop := run_traced(world, ticks, seed_tick, last, out, true)
 	if stop != "":
@@ -358,6 +358,7 @@ static func bench(trace_path: String, char_name: String, seed_tick: int, last: i
 	var states := []
 	for e in world.players:
 		states.append(e.state_no)
+	world.max_round_time = 0 # the timer stopped: its end would send the players to a time over in the middle of a timing
 	for i in warm:
 		world.tick()
 	var after_warm := state_hash(world)

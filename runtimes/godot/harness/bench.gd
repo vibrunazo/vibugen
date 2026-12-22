@@ -5,7 +5,7 @@
 #
 #   python runtimes/godot/addons/godot_kit/kit.py scratch harness/bench.gd --project <project> \
 #     --config runtimes/godot/godot_kit.toml --no-import --strict --fps 0 \
-#     -- <oracle trace> <character> <seed tick> <last tick> <out> <warm ticks> <timed ticks> [vm]
+#     -- <oracle trace> <character> <seed tick> <last tick> <out> <warm ticks> <timed ticks> <stage.json> [vm]
 extends SceneTree
 
 const TraceLib = preload("res://harness/trace_lib.gd")
@@ -13,6 +13,6 @@ const TraceLib = preload("res://harness/trace_lib.gd")
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
-	var line := TraceLib.bench(a[0], a[1], int(a[2]), int(a[3]), a[4], int(a[5]), int(a[6]), "vm" in a.slice(7))
+	var line := TraceLib.bench(a[0], a[1], int(a[2]), int(a[3]), a[4], int(a[5]), int(a[6]), a[7], "vm" in a.slice(8))
 	print(line)
 	quit(0 if line.begins_with("BENCH ticks=") else 1)

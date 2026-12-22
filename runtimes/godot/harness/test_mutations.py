@@ -114,8 +114,10 @@ class MutationTests(unittest.TestCase):
                     ('plain', 'runtimes/godot/case.gd', 'case', [('original', 'changed')])]))
             driver.main()
         rows = [json.loads(line) for line in (work / (driver.__name__ + '-timings.jsonl')).read_text().splitlines()]
-        groups = ['edge', 'blend', 'trace', 'probe'] + (
-            ['char', 'cam', 'cmd', 'fourway', 'ops', 'halt'] if driver is sweep else ['fourway', 'golden', 'compiler'])
+        groups = (['edge', 'blend', 'trace', 'trace2', 'hitdef', 'fall', 'hit', 'probe', 'bola53', 'char', 'cam', 'cmd',
+                   'fourway', 'ops', 'halt'] if driver is sweep else
+                  ['edge', 'blend', 'trace', 'trace2', 'probe', 'hitdef', 'fall', 'hit', 'bola53', 'fourway', 'golden',
+                   'compiler'])
         for slot in ['w0', 'w1']:
             self.assertEqual([r['group'] for r in rows if r['item'] == 'baseline' and r['slot'] == slot], groups)
         self.assertEqual([r['group'] for r in rows if r['item'] != 'baseline'],

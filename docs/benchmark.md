@@ -233,3 +233,47 @@ a branch not ported is in `docs/vibugen-vs-ikemen.md`.
 build: ops in the plain form, the short count (4000 ticks a run), seven runs of each, interleaved, the runtime and
 harness of commit 9aa9c7c against the halt's. Before, 450.3 to 456.0 µs a tick, median 454.6; after, 450.7 to 459.1,
 median 456.9: 0.5 % apart, the ranges overlapping, within this cell's spread in the table above.
+
+### Godot 4.8 beside 4.7.2, 2026-12-21
+
+The runtime now targets Godot 4.8 (4.8.stable.official.6b1d9928d). Before this day the benchmark did not run at all, in
+either version: the round timer, ported in step 1b, ran out in the middle of a timing, and the traced ticks were
+compared on the default stage, not the probes'. `TraceLib.bench` now stops the timer after the traced ticks and takes
+the stage. The editor builds, the runtime unchanged between them, timed as above (five rounds, 120 runs each), each
+with nothing else started on the machine:
+
+| State | Form | Timed ticks | 4.7.2, ms a tick: min, median | 4.8, ms a tick: min, median |
+|---|---|---|---|---|
+| ops | plain | 4000 | 0.6538, 0.8023 | 0.6433, 0.6647 |
+| ops | plain | 12000 | 0.6603, 0.7222 | 0.5612, 0.6182 |
+| ops | fallback | 600 | 3.0157, 3.8229 | 2.5662, 2.8224 |
+| ops | fallback | 1800 | 3.0738, 4.1123 | 2.4540, 2.6848 |
+| ops | interpreter | 120 | 19.1103, 21.8230 | 16.5361, 19.6778 |
+| ops | interpreter | 360 | 18.7631, 24.2274 | 16.0669, 18.0442 |
+| vgblock | plain | 100000 | 0.1674, 0.1887 | 0.1628, 0.1853 |
+| vgblock | plain | 300000 | 0.1691, 0.2003 | 0.1641, 0.1744 |
+| vgblock | fallback | 20000 | 0.2397, 0.2881 | 0.2193, 0.2348 |
+| vgblock | fallback | 60000 | 0.2940, 0.3180 | 0.2276, 0.2577 |
+| vgblock | interpreter | 3000 | 0.8625, 1.0879 | 0.7851, 0.8743 |
+| vgblock | interpreter | 9000 | 1.0197, 1.0989 | 0.7991, 0.8694 |
+| ops, baseline | plain | 120000 | 0.1131, 0.1238 | 0.1120, 0.1184 |
+| ops, baseline | plain | 360000 | 0.1157, 0.1311 | 0.1107, 0.1166 |
+| ops, baseline | fallback | 70000 | 0.1270, 0.1397 | 0.1239, 0.1431 |
+| ops, baseline | fallback | 210000 | 0.1351, 0.1521 | 0.1210, 0.1276 |
+| ops, baseline | interpreter | 24000 | 0.1708, 0.1855 | 0.1616, 0.1839 |
+| ops, baseline | interpreter | 72000 | 0.1817, 0.2040 | 0.1649, 0.1750 |
+| vgblock, baseline | plain | 120000 | 0.1127, 0.1183 | 0.1074, 0.1356 |
+| vgblock, baseline | plain | 360000 | 0.1167, 0.1339 | 0.1100, 0.1231 |
+| vgblock, baseline | fallback | 70000 | 0.1285, 0.1404 | 0.1232, 0.1290 (void: the two counts 15% apart) |
+| vgblock, baseline | fallback | 210000 | 0.1331, 0.1358 | 0.1250, 0.1518 (void: the two counts 15% apart) |
+| vgblock, baseline | interpreter | 24000 | 0.1704, 0.1983 | 0.1796, 0.1814 |
+| vgblock, baseline | interpreter | 72000 | 0.1816, 0.2222 | 0.1732, 0.2023 |
+
+Every traced tick equalled its probe's trace in both versions, and every form reached one end state. 4.8's minimum is
+the lower one in 23 of the 24 rows and its median in 21. Each version was timed once, one after the other and not
+interleaved, so this shows that 4.8 is not slower here, not by how much it is faster. An earlier 4.8 run is left out:
+Go builds ran on the machine during it, and three cells were void. The exported builds were not timed again.
+
+**The tick around the controllers costs more than in 1a**: the plain baseline, two players and no controller, is about
+0.11 ms at its fastest here and was 0.012 ms on 2026-12-11, before the camera, the push, the round and the hits were
+ported. The budget's half for that part is 2 ms, for six players and twenty helpers.

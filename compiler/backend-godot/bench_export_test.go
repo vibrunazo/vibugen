@@ -63,6 +63,13 @@ func TestExportBench(t *testing.T) {
 		}
 		files[strings.TrimPrefix(as, "res://")] = b
 	}
+	stagePath := strings.TrimPrefix(stageOption(t, oracleStage), "stage=")
+	stageData, err := os.ReadFile(stagePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const stageFile = "res://traces/stage.json"
+	files[strings.TrimPrefix(stageFile, "res://")] = stageData
 	for _, f := range []string{"trace_lib.gd", "bench_main.gd", "bench_main.tscn"} {
 		b, err := os.ReadFile(filepath.Join(harnessSrc, f))
 		if err != nil {
@@ -110,8 +117,8 @@ func TestExportBench(t *testing.T) {
 	bench := regexp.MustCompile(benchLine)
 	type ref struct{ traced, warm, end string }
 	refs := map[string]ref{}
-	args := func(s *benchState, form string, n int, trace, as, out string) []string {
-		a := []string{trace, as, strconv.Itoa(seedTick), strconv.Itoa(lastTick), out, strconv.Itoa(warm), strconv.Itoa(n)}
+	args := func(s *benchState, form string, n int, trace, stage, as, out string) []string {
+		a := []string{trace, as, strconv.Itoa(seedTick), strconv.Itoa(lastTick), out, strconv.Itoa(warm), strconv.Itoa(n), stage}
 		if form == "interpreter" {
 			a = append(a, "vm")
 		}
@@ -129,7 +136,7 @@ func TestExportBench(t *testing.T) {
 					t.Fatal(err)
 				}
 				log, code := runGodotWith(t, dir, "harness/bench.gd", 10*time.Minute, []string{"--fps", "0"},
-					args(s, form, s.counts[form][length], trace, s.char, filepath.Join(dir, "traced.txt"))...)
+					args(s, form, s.counts[form][length], trace, stagePath, s.char, filepath.Join(dir, "traced.txt"))...)
 				m := bench.FindStringSubmatch(log)
 				if code != 0 || m == nil {
 					t.Fatalf("editor build, %s: exit %d\n%s", runKey(s, form, length), code, tail(log, 20))
@@ -147,7 +154,7 @@ func TestExportBench(t *testing.T) {
 		if strict {
 			kitArgs = append(kitArgs, "--strict")
 		}
-		kitArgs = append(append(kitArgs, "--"), args(s, form, s.counts[form][length], traceFile[s.trace], name(s, form),
+		kitArgs = append(append(kitArgs, "--"), args(s, form, s.counts[form][length], traceFile[s.trace], stageFile, name(s, form),
 			"user://traced.txt")...)
 		cmd := exec.Command(python(t), append(kitArgs, tag)...)
 		cmd.Env = append(os.Environ(), "APPDATA="+appdata)
@@ -221,7 +228,7 @@ func TestExportBench(t *testing.T) {
 		for length := 0; length < 2; length++ {
 			for _, s := range states {
 				for _, form := range benchForms {
-					a := args(s, form, s.counts[form][length], traceFile[s.trace], name(s, form), "user://traced.txt")
+					a := args(s, form, s.counts[form][length], traceFile[s.trace], stageFile, name(s, form), "user://traced.txt")
 					runs = append(runs, fmt.Sprintf("[%q, %q]", runKey(s, form, length), strings.Join(a, ",")))
 					if rep == 0 {
 						r := refs[runKey(s, form, length)]

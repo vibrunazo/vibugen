@@ -378,6 +378,7 @@ def main():
               ('trace', lambda s, b: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags)$', b)),
               # apart: with the common states grown, the trace group passed the time limit (231 s, 2026-12-20)
               ('trace2', lambda s, b: test_caught(s, '^(TestRoundStartProbe|TestTimeOverProbe)$', b)),
+              ('hitdef', lambda s, b: test_caught(s, '^TestHitDefStorage$', b)),
               ('fall', lambda s, b: test_caught(s, '^TestFallProbe$', b)),  # apart: the time limit
               ('hit', lambda s, b: test_caught(s, '^TestHitProbe$', b)),  # apart: the time limit
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
