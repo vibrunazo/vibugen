@@ -41,7 +41,8 @@ running with its MCP server on, and Python needs Pillow. With `VIBUGEN_DESIGN_DI
     python tools/affinity/build.py --clean      # remove the working folder it leaves on the Desktop
 
 A design that is not in that folder is drawn from its script in `tools/affinity`. One that is there is never
-overwritten unless `--force` is given. The ticks are in the first lines of each script, and `sparks.json` is written
+overwritten unless `--force` is given, and not even then when it may hold hand edits: `drawn.json` beside the designs
+notes what each was when it was last drawn, and a design it does not know as it is stays. The ticks are in the first lines of each script, and `sparks.json` is written
 from them: a frame added to a design needs its ticks added there. `--check` looks for faults in the frames without
 Affinity.
 

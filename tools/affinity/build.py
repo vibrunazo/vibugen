@@ -9,7 +9,8 @@
 
 VIBUGEN_DESIGN_DIR names the folder that keeps the designs. A design that is there is the source: it may hold hand
 edits, so its pictures are exported as they are and the file is never written, unless --force is given. Even then a
-design that was edited since it was drawn stays as it is. A design that is not there is drawn from its script first.
+design stays as it is unless drawn.json beside it shows that nobody changed it since it was drawn. A design that is not
+there is drawn from its script first.
 
 Affinity needs to be running with its MCP server on (port 6767). Its scripts can only read and write on the Desktop,
 so the work happens in a folder there and the results are copied out of it. A spark's script starts with its settings:
@@ -108,7 +109,7 @@ def edited(name: str) -> bool:
 
 def build(name: str, affinity: Affinity, preview: bool, force: bool) -> bool:
     if force and not preview and edited(name):
-        print(f"{name}: NOT drawn again: the design was changed by hand since. Move it away first to have it drawn anew")
+        print(f"{name}: NOT drawn again: the design may hold hand edits, {RECORD} does not know it as it is. Move it away first to have it drawn anew")
         return False
     out = WORK / "out"
     shutil.rmtree(out, ignore_errors=True)
