@@ -252,3 +252,14 @@ hit on 890, tick 302, so everything run a does from 200 on comes 102 ticks later
 - The slow motion runs again, with run a's frames a tick, and P1 goes to its win pose again: both are once a round.
 - MatchOver is 1 for both from 313, so P2's animation goes 5140 then 5150 within tick 387, as in run n. Run n's trace
   ends on 587, so this one on 689, the runtime one tick before it.
+
+**A sixth, run t (run a's number 0, no change to the fixture), expected before it is run**: the winner's keys after a KO.
+P1 holds forward on ticks 262 to 267 and up on ticks 270 to 340 (records 348 to 353 and 356 to 426: the slow motion has
+put the record 86 past the tick by then). Everything not named here is run a's.
+
+- 262: P1 walks (state 20): the keys work after a KO, its control being back. 268: state 0 again.
+- 270 to 285: no jump, P1 stays in 0. The hard-coded jump is refused from the round's end until round state 4 (char.go
+  11747), though its up is read: the K line's count for up runs from 1 on 270 to 16 on 285.
+- 286 to 330: no jump either, for the other reason. Round state 4 lifts the refusal, but the commands wait from there
+  until the win poses (inputWait, 9297-9312) and the buffers are reset, so up reads 0.
+- 330: P1 in 180. From 331 up is read again, from 1, and does nothing: no control.

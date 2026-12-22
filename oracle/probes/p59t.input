@@ -1,0 +1,6 @@
+# Probe 59 (p59-ko.md), run t (vgko on both sides): run a (number 0, no button), then P1's forward and up after the KO.
+seed 12345
+pmtime 0
+frames 620
+348-353 p1 F
+356-426 p1 U
