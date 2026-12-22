@@ -416,6 +416,40 @@ trigger1 = time = 30
 value = 0
 ctrl = 1
 
+; Run u: the hit that kills, from a step forward, with a snap 100 before P1 and 12 up
+[Statedef 310]
+type = S
+movetype = A
+physics = S
+anim = 250
+ctrl = 0
+velset = 3, 0
+juggle = 6
+
+[State 310, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 50
+animtype = medium
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 10
+ground.velocity = -4, 0
+air.velocity = -3, -6
+snap = 100, -12
+
+[State 310, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
 ; P2 held in the air, 60 above the ground (run c)
 [Statedef 600]
 type = A
@@ -510,7 +544,7 @@ fvar(35) = 2.5
 
 [State -2, P2 at 50]
 type = LifeSet
-trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10] || var(50) = [13, 17])
+trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10] || var(50) = [13, 18])
 value = 50
 
 [State -2, P1 at 50 (run g)]
@@ -688,6 +722,12 @@ value = 300
 type = VarSet
 trigger1 = var(50) = 17
 var(25) = numtarget
+
+; Run u: the hit with a snap
+[State -2, run u]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 18 && gametime = 200
+value = 310
 
 [State -2, run l1]
 type = ChangeState

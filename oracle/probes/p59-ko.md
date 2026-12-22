@@ -266,3 +266,21 @@ only from P1's control coming back, 238, to 245. So, again before its run, forwa
 - 246 to 330: no jump either, for the other reason: the refusal is over, but the commands wait and their buffers are
   reset.
 - 330: P1 in 180. Up is read again from 331, and does nothing: no control.
+
+**A seventh, run u (number 18, buttons b and x), expected before it is run**: for two lines the KO's sweep showed no check
+reads: the snap's y offset (char.go 12344-12347; the runs so far snapped in x alone) and the end of a tick keeping the
+position it left (`oldPos = pos`, 12464), which only shows in the slow motion's frames while a player that was moving
+stands in a hit's pause. Run a's hit in a state of its own, 310: `velset = 3, 0`, `snap = 100, -12`. Read, not run:
+
+- 200: P1 at -67 (its velocity 3, before the friction of .85 leaves 2.55); the hit lands from there. P2 still at 70, 0,
+  in 5000.
+- 201: P2 at 33, -12: the snap is 100 before P1's -67, and 12 above P1's 0. Life 0, as in run a. It stays there to 210.
+- 201 to the end of P1's pause, 8 ticks: P1 at -67, in every frame of the slow motion too, so the camera's leftmost
+  player is -67. After it 2.55, 2.1675, 1.842, 1.566, 1.331 and 1.131 more, then nothing: under 1 the velocity is 0.
+  P1 ends at about -56.41.
+- 211: P2 in 5030 at 38.14, -18, with run a's velocity, -5.14 and -6. The height is run a's less 12 on each tick until it
+  lands: 25.35 on 249 there is 13.35 here, then 21 and 29 on 250 and 251, so 5100 on 252, two ticks after run a's.
+- The rest is run a's two ticks later: 5110 on 279, 5150 on 287, RoundState 4 on 288, 180 on 332. RoundState 3 (202), the
+  finish and the sounds stay on run a's ticks.
+- **The least sure**: whether P1 moves on the last tick of its pause or on the one after, and P2's x once the camera
+  moves (the trace's x is relative to it).
