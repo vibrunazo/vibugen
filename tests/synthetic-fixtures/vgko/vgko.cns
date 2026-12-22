@@ -540,11 +540,32 @@ type = VarSet
 trigger1 = gametime = 100
 fvar(35) = 2.5
 
+; Run v: the last ones it clears (var(39), fvar(29)) and the first it keeps (var(40), fvar(30))
+[State -2, the last below the index]
+type = VarSet
+trigger1 = var(50) = 19 && gametime = 100
+var(39) = 81
+
+[State -2, the index itself]
+type = VarSet
+trigger1 = var(50) = 19 && gametime = 100
+var(40) = 82
+
+[State -2, the last below the index, a float]
+type = VarSet
+trigger1 = var(50) = 19 && gametime = 100
+fvar(29) = 3.5
+
+[State -2, the index itself, a float]
+type = VarSet
+trigger1 = var(50) = 19 && gametime = 100
+fvar(30) = 4.5
+
 ; The life each run gives
 
 [State -2, P2 at 50]
 type = LifeSet
-trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10] || var(50) = [13, 18])
+trigger1 = teamside = 2 && gametime = 150 && (var(50) = [0, 2] || var(50) = 4 || var(50) = [6, 10] || var(50) = [13, 19])
 value = 50
 
 [State -2, P1 at 50 (run g)]
@@ -592,7 +613,7 @@ value = 610
 
 [State -2, the plain hit]
 type = ChangeState
-trigger1 = teamside = 1 && (var(50) = 0 || var(50) = 4 || var(50) = 9 || var(50) = 10 || var(50) = [13, 17]) && gametime = 200
+trigger1 = teamside = 1 && (var(50) = 0 || var(50) = 4 || var(50) = 9 || var(50) = 10 || var(50) = [13, 17] || var(50) = 19) && gametime = 200
 value = 300
 
 [State -2, run b]

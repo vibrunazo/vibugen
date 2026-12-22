@@ -284,3 +284,14 @@ stands in a hit's pause. Run a's hit in a state of its own, 310: `velset = 3, 0`
   finish and the sounds stay on run a's ticks.
 - **The least sure**: whether P1 moves on the last tick of its pause or on the one after, and P2's x once the camera
   moves (the trace's x is relative to it).
+
+**An eighth, run v (number 19, buttons a, b and x), expected before it is run**: for the bounds of what the next round clears.
+A planted error that clears one variable more (`IntPersistIndex` and `FloatPersistIndex` counted as cleared themselves) was
+failed by no check: the runs so far write var(7), var(51), fvar(5) and fvar(35), none of them beside an index. Run v is run a
+with four more, on game time 100: var(39) = 81, var(40) = 82, fvar(29) = 3.5 and fvar(30) = 4.5, under
+`IntPersistIndex = 40` and `FloatPersistIndex = 30`. Read, not run:
+
+- The first round is run a's, tick for tick, and ends with tick 586; only the four variables differ, from 100 on.
+- From the second round's first tick, for both players: var(39) and fvar(29) are 0, var(40) is 82 and fvar(30) 4.5. The
+  reset clears from 0 to the index less one (`resetRound`: system.go 2517-2518).
+- var(50), 19, and var(51), 78, are kept, var(7) is 0, fvar(5) 0 and fvar(35) 2.5, as in run a.
