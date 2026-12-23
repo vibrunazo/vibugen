@@ -104,6 +104,7 @@ var attack_mul := [1.0, 1.0, 1.0, 1.0]
 var mhv_overridden := false
 var mhv_power := 0
 var mhv_cornerpush_veloff := 0.0
+var offset := Vector2.ZERO # c.offset: the controller Offset's, times the entity's scale; emptied as each tick begins
 var down_hit_offset := false # downHitOffset: hit while lying on the ground with a y velocity; posUpdate moves it once
 var mhv_sparkxy := [0.0, 0.0]
 var mhv_frame := false
@@ -529,11 +530,11 @@ func prepare_round() -> void:
 
 # A hit's spark: spawnExplod and commitExplod (char.go 7011-7026, 7087-7160) as hitResultCheck's hitspark calls them,
 # offset from this character, forward and down. An action that does not exist makes none. ExplodMax is not ported
-func spawn_spark(no: int, ffx: String, offset: Array) -> void:
+func spawn_spark(no: int, ffx: String, place: Array) -> void:
 	var set = char_data.anims if ffx == "s" else world.common_anims
 	var index: int = set.index_of(no) if set != null else -1
 	if index >= 0:
-		explods.append(Explod.new(self, AnimClock.new(set, index), no, ffx, offset))
+		explods.append(Explod.new(self, AnimClock.new(set, index), no, ffx, place))
 
 
 # System.explodUpdate (system.go 3048-3067) for this player's: each updated, the ended ones removed
@@ -751,13 +752,15 @@ func clsn_scale() -> Array:
 		Support.f32(char_data.constants["size.yscale"] * anim_local)]
 
 
-# Char.offsetX, offsetY (char.go 10141-10147), with no offset of its own (only an IKEMEN GO controller sets it)
+# Char.offsetX, offsetY (char.go 10141-10147): [Size]'s draw.offset, forward, and the controller Offset's, to the right
+# whichever way the entity faces
 func offset_x() -> float:
-	return Support.f32(Support.f32(char_data.constants["size.draw.offset.x"]) * facing)
+	return Support.f32(Support.f32(Support.f32(char_data.constants["size.draw.offset.x"]) * facing) +
+		Support.f32(offset.x / local_scale))
 
 
 func offset_y() -> float:
-	return Support.f32(char_data.constants["size.draw.offset.y"])
+	return Support.f32(Support.f32(char_data.constants["size.draw.offset.y"]) + Support.f32(offset.y / local_scale))
 
 
 # Char.distY (char.go 9000-9012), unbound

@@ -612,6 +612,18 @@ def swaps():
     add('all three', WORLD, 'spark: updated from the tick after its hit', ('\t\te.update_explods(begins, ends)\n', '\t\tpass\n'),
         ('func frame() -> bool:\n', 'func frame() -> bool:\n\tfor e in players:\n\t\te.update_explods(true, true)\n'))
     add('interpreter', 'runtimes/godot/vibugen_runtime/vm/controllers.gd', 'spark: guard.velocity and airguard.velocity exchanged', ('hd.guard_velocity if p[0] == Op.hitDef_guard_velocity else hd.airguard_velocity', 'hd.guard_velocity if p[0] != Op.hitDef_guard_velocity else hd.airguard_velocity'))
+    # the controller Offset (labelled "offset:", oracle/probes/p61-offset.md)
+    add(PF, GODOT_GO, 'offset: x and y exchanged', ('Support.f32(%s * e.local_scale)", a, code)', 'Support.f32(%s * e.local_scale)", map[string]string{"x": "y", "y": "x"}[a], code)'))
+    add(I, CTRL, 'offset: x and y exchanged', ('\t\t\tOp.offset_x:\n', '\t\t\tOp.offset_y:\n'), ('\t\t\tOp.offset_y:\n\t\t\t\tcrun.offset.y', '\t\t\tOp.offset_x:\n\t\t\t\tcrun.offset.y'))
+    add(PF, GODOT_GO, 'offset: stored without the scale', ('Support.f32(%s * e.local_scale)", a, code)', 'Support.f32(%s)", a, code)'))
+    add(I, CTRL, 'offset: x stored without the scale', ('crun.offset.x = Support.f32(Exp.eval_f(p[1][0], c) * c.local_scale)', 'crun.offset.x = Support.f32(Exp.eval_f(p[1][0], c))'))
+    add(I, CTRL, 'offset: a y empties the x', ('\t\t\t\tcrun.offset.y = ', '\t\t\t\tcrun.offset.x = 0.0\n\t\t\t\tcrun.offset.y = '))
+    add('all three', ENTITY, 'offset: mirrored by the facing', ('Support.f32(offset.x / local_scale)', 'Support.f32(offset.x * facing / local_scale)'))
+    add('all three', ENTITY, 'offset: read without the scale', ('Support.f32(offset.x / local_scale)', 'Support.f32(offset.x)'))
+    add('all three', ENTITY, 'offset: y left out', (' + Support.f32(offset.y / local_scale)', ''))
+    add('all three', RUNNER, 'offset: never emptied', ('\t\te.offset = Vector2.ZERO\n', ''))
+    add('all three', RUNNER, 'offset: kept through a hit pause whatever the version', ('\t\te.offset = Vector2.ZERO\n', '\t\tif not e.hit_pause():\n\t\t\te.offset = Vector2.ZERO\n'))
+    add('all three', RUNNER, 'offset: emptied in a hit pause whatever the version', ('\tif not e.char_data.before_mugen_1() or not e.hit_pause():\n\t\te.offset = Vector2.ZERO\n', '\te.offset = Vector2.ZERO\n\tif not e.char_data.before_mugen_1() or not e.hit_pause():\n'))
     # step 1c.3 (labelled "ko:"): the KO, the frame clock and the round after (oracle/probes/p59-ko.md)
     HITRES = 'runtimes/godot/vibugen_runtime/core/hit_result.gd'
     add('all three', HITRES, 'ko: xmul left out', ('\t\tif not air and ghv.yvel == 0:', '\t\tif false:'))
@@ -810,7 +822,7 @@ def main():
               ('ko', '^TestKOProbe$/^p59(a|b|c|d|e|f|g|v)$'),  # its runs in two groups, for the same reason
               ('ko2', '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u|w)$'),
               ('hit', '^TestHitProbe$'),  # apart for the same reason
-              ('spark', '^TestSparkProbe$'),
+              ('spark', '^(TestSparkProbe|TestOffsetProbe)$'),
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),

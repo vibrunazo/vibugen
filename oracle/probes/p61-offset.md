@@ -76,3 +76,29 @@ no trace. Tolerance 0: every pixel is the fill or opaque.
 
 The commands: `VG_CHARS=tests/synthetic-fixtures/vgoffset`, `-s chars/vgoffset/stage.def`; the headless arms with
 `VG_STCOMMON=common/vibugen-common.cns`, the stock ones with `VG_SHOT=266,626` (p61) and `VG_SHOT=626` (p61o).
+
+## Results, run
+
+Stock and headless, all six runs:
+
+- Every case landed or missed as the table says, on its tick: P2 hit on 260, 380, 440, 500, 620, 680, 740 and 800 in
+  p61 and p61o, on 260, 440, 620, 680, 740 and 800 in p61w; P1 on 760 in p61, on 640, 700 and 760 in p61o, never in
+  p61w. The lives at the end: 920 and 990, 920 and 970, 940 and 1000.
+- l: 60 and 70 to 869; on 870 P1 is at 49 and P2 at 81, 32 apart, in one tick. In p61w 53 and 77 of the world's, 24
+  apart (P2's own number is 154).
+- Stock against headless: 0 of 2,880 T, E and P lines differ in each run.
+- The headless build's X lines: P1's 9001 on 260 to 277 in each run, 18 ticks.
+- The three shots equal their predictions exactly (`p32-check.py --exact`), 47,232, 30,528 and 30,528 opaque pixels. The
+  shot of p61o against p61's prediction, the picture without the offset, differs in 31,590 pixels.
+
+The traces in `traces/p61-tev.trace`, `p61o-tev.trace` and `p61w-tev.trace` are the headless runs', whole.
+
+**The runtime** (`TestOffsetProbe`) equals them in its three forms, and b's spark stands where the shot has it. It draws no
+picture there: the arena's smoke test checks that the picture moves.
+
+## What is not checked here
+
+- The rounding of the offset over `localscl` before the sum: every scale here and in the function cases is a power of
+  two, where the quotient is exact. Read only.
+- A projectile's boxes, the shadow, the reflection and the trigger `Offset`: not ported.
+- MUGEN itself. Elecbyte's documentation speaks of the drawing alone (`docs/ikemen-vs-mugen.md`).

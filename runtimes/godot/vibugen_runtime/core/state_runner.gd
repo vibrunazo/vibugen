@@ -118,9 +118,10 @@ static func action_prepare(e: Entity) -> void:
 				hb[1] -= 1
 				if hb[1] == 0:
 					hb.assign([0, 0, false, 0, 0, false])
-	# AssertSpecial's flags (char.go 11847-11861), reset in hitpause too unless the working state's character (its own
+	# The offset and AssertSpecial's flags (char.go 11847-11861), reset in hitpause too unless the working state's character (its own
 	# in actionPrepare, stWgi with minus 3) is from before MUGEN 1.0
 	if not e.char_data.before_mugen_1() or not e.hit_pause():
+		e.offset = Vector2.ZERO
 		e.no_walk = false
 		e.no_auto_turn = false
 	# the unhittable timer (char.go 11911-11914), in hitpause too; dropTargets after it has no target to drop until a

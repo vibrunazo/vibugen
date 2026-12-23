@@ -5,9 +5,9 @@ lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refus
 A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead
 branches included; the first-reason column is what the build reports, for reading, not held.
 
-- Bola's own states: 77; with no reason in their entry or any of their controllers: 29
-- controllers: 859; with no reason: 644
-- units the build refuses: 216
+- Bola's own states: 77; with no reason in their entry or any of their controllers: 31
+- controllers: 859; with no reason: 646
+- units the build refuses: 214
 
 | Every | First | Reason |
 |---|---|---|
@@ -45,7 +45,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 3 | 3 | the trigger Const size.attack.dist, not ported yet |
 | 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
 | 3 | 3 | the trigger ProjGuardedTime, not ported yet |
-| 2 | 2 | the controller Offset, not ported yet |
 | 2 | 2 | the controller Pause, not ported yet |
 | 2 | 0 | the controller RemoveExplod, not ported yet |
 | 2 | 0 | the trigger Const size.head.pos.y, not ported yet |

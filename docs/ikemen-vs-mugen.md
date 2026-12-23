@@ -179,3 +179,14 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
 Also read and found to agree: Width's values default to 0 when one or both are left out; `value` is ignored when
 `edge` or `player` is given, even empty (compiler_functions.go 2580-2614). ScreenPos is measured from the screen's left
 and top, as Elecbyte's details say (its first sentence says "top-right"), in the reading character's units.
+
+## Offset moves the boxes, not only the picture
+
+- **Elecbyte** (`docs/sctrls.html`, Offset): it "changes the player's display offset"; the player is drawn shifted from
+  its axis. Nothing is said of the collision boxes.
+- **IKEMEN GO:** the offset is added wherever a character's boxes are placed too (`offsetX`, `offsetY`, char.go
+  10141-10147, read by `clsnCheck`, 10509-10516), so it decides what an attack reaches, what reaches the character, and
+  whether two players push each other; and a spark is placed from it. Run: probe 61. MUGEN is not run here, so whether
+  it does the same is not known.
+- **Where it shows:** an attack that slides its picture back while the character moves forward (Bola's states 220 and
+  250) hits from where the picture is, not from where the character stands.

@@ -439,6 +439,7 @@ type pushProps struct {
 	Clsn1, Clsn2         [][4]string
 	Xscale, Yscale       string
 	DrawOffset           [2]string
+	Offset               [2]string // the controller Offset's, as offset.Run stores it: times the character's scale
 	Weight               int32
 	Pushfactor           string
 	Localcoord           int32
@@ -811,6 +812,7 @@ func makePushChar(cc camChar, id int32) *Char {
 	animlocalscl := 320 / float32(p.Localcoord)
 	c.clsnScale = [2]float32{f32(p.Xscale) * 1 * animlocalscl, f32(p.Yscale) * 1 * animlocalscl}
 	c.size.draw.offset = [2]float32{f32(p.DrawOffset[0]), f32(p.DrawOffset[1])}
+	c.offset = [2]float32{f32(p.Offset[0]), f32(p.Offset[1])}
 	c.size.weight, c.size.pushfactor = p.Weight, f32(p.Pushfactor)
 	c.pushPriority, c.pushAffectTeam, c.teamside = p.Priority, p.AffectTeam, p.Teamside
 	c.ss.moveType = map[string]MoveType{"I": MT_I, "A": MT_A, "H": MT_H}[p.MoveType]
@@ -844,6 +846,7 @@ func randPushChars(r *rand.Rand, n int) []camChar {
 			p.Teamside = 1 + r.Intn(2)
 		}
 		p.DrawOffset = [2]string{pick(0, 0, 0, 3, -2.5), pick(0, 0, 4)}
+		p.Offset = [2]string{pick(0, 0, 0, 4.3, -7.7), pick(0, 0, 6.1)}
 		p.Size = [4]string{pick(16, 15, 12, 0, 8), pick(15, 16, 12, 0, 20), pick(60, 60, 40, 0), pick(0, 0, 0, 5)}
 		for j := r.Intn(5) - 1; j > 0; j-- { // none on two fifths of them, else one to three boxes
 			l := float32(-r.Intn(30))
@@ -898,7 +901,7 @@ func randPushAimed(r *rand.Rand, n int, xmin, xmax float32) (out []camChar, yNea
 		p := &pushProps{Xscale: encF(1), Yscale: encF(1), Weight: w, Pushfactor: pick(1, 1, 0.5, 2), Localcoord: lc,
 			PlayerPush: true, Priority: []int32{0, 0, 0, 1, -1}[r.Intn(5)], AffectTeam: 1, Teamside: 1 + i%2,
 			MoveType: []string{"I", "I", "A", "H"}[r.Intn(4)]}
-		p.DrawOffset = [2]string{encF(0), encF(0)}
+		p.DrawOffset, p.Offset = [2]string{encF(0), encF(0)}, [2]string{encF(0), encF(0)}
 		p.Size = [4]string{encF(16), encF(15), encF(60), encF(0)}
 		p.Clsn2 = [][4]string{{encF(-20), encF(-70), encF(25), encF(0)}}
 		c.Push = p
@@ -1347,7 +1350,7 @@ func genCam(dir string) {
 			g := chars[1].Push
 			for _, p := range []*pushProps{a, g} {
 				p.Xscale, p.Yscale = encF([]float32{1, 1, 2}[r.Intn(3)]), encF(1)
-				p.DrawOffset = [2]string{encF(0), encF(0)}
+				p.DrawOffset, p.Offset = [2]string{encF(0), encF(0)}, [2]string{encF(0), encF(0)}
 			}
 			a.Clsn1 = [][4]string{{encF(5), encF(-70), encF(45), encF(-30)}}
 			g.Clsn2 = [][4]string{{encF(-15), encF(-80), encF(15), encF(0)}}

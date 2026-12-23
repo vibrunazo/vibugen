@@ -1037,6 +1037,11 @@ const powerSet_value := 0
 const posFreeze_redirectid := 1
 const posFreeze_value := 0
 
+# offset's parameters.
+const offset_redirectid := 2
+const offset_x := 0
+const offset_y := 1
+
 # stateTypeSet's parameters.
 const stateTypeSet_movetype := 1
 const stateTypeSet_physics := 2

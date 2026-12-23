@@ -185,6 +185,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 				for p in ctrl["params"]: # posFreeze.Run (bytecode.go 10271-10286): the flag when the value is true
 					if p[0] == Op.posFreeze_value and Exp.eval_b(p[1][0], c):
 						crun.pos_freeze = true
+		"offset":
+			return _offset(ctrl["params"], c)
 		"stateTypeSet":
 			return _state_type_set(ctrl["params"], c)
 		"assertSpecial":
@@ -631,6 +633,20 @@ static func _pos_add(params: Array, c: Entity) -> bool:
 				crun.add_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
 			Op.posSet_z:
 				crun.add_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
+	return false
+
+
+# offset.Run (bytecode.go 11632-11649): each of the two alone, times the scale of the character that runs it
+static func _offset(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.offset_redirectid, "Offset")
+	if crun == null:
+		return false
+	for p in params:
+		match p[0]:
+			Op.offset_x:
+				crun.offset.x = Support.f32(Exp.eval_f(p[1][0], c) * c.local_scale)
+			Op.offset_y:
+				crun.offset.y = Support.f32(Exp.eval_f(p[1][0], c) * c.local_scale)
 	return false
 
 

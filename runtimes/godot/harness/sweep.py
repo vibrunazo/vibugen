@@ -221,7 +221,7 @@ def probe_order():
     if arg == ['ko']:  # some of the KO's runs, before everything: they reach most of its lines
         return ('ko first', '^TestKOProbe$/^p59(a|c|h2|o|q)$'), '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['spark']:
-        return ('spark first', '^TestSparkProbe$'), '^(' + '|'.join(probes.values()) + ')$'
+        return ('spark first', '^(TestSparkProbe|TestOffsetProbe)$'), '^(' + '|'.join(probes.values()) + ')$'
     if not arg or arg[0] not in probes:
         sys.exit('--first needs push, random, edge, guard, ko or spark')
     first = probes.pop(arg[0])
@@ -393,7 +393,7 @@ def main():
               ('ko', lambda s, b: test_caught(s, '^TestKOProbe$/^p59(a|b|c|d|e|f|g|v)$', b)),  # apart, in two: the same
               ('ko2', lambda s, b: test_caught(s, '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u|w)$', b)),
               ('hit', lambda s, b: test_caught(s, '^TestHitProbe$', b)),  # apart: the time limit
-              ('spark', lambda s, b: test_caught(s, '^TestSparkProbe$', b)),
+              ('spark', lambda s, b: test_caught(s, '^(TestSparkProbe|TestOffsetProbe)$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),

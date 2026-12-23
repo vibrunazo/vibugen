@@ -564,6 +564,7 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"PosAdd": {"x": true, "y": true, "z": true}, "VelAdd": {"x": true, "y": true, "z": true},
 	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
+	"Offset":  {"x": true, "y": true},
 	"LifeAdd": {"absolute": true, "kill": true, "value": true}, "LifeSet": {"value": true},
 	"HitVelSet": {"x": true, "y": true, "z": true}, "DefenceMulSet": {"value": true},
 	"HitFallVel": {"": true}, "HitFallDamage": {"": true}, "HitFallSet": {"value": true, "xvel": true, "yvel": true},
@@ -1039,6 +1040,11 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {
 			f.w.line("if %s:", code)
 			f.w.line("\te.pos_freeze = true")
+		})
+	case "Offset":
+		// offset.Run (bytecode.go 11632-11649): each of the two alone, times the character's scale
+		f.eachParam(c, fallback, []string{"x", "y"}, 'f', func(a, code string) {
+			f.w.line("e.offset.%s = Support.f32(%s * e.local_scale)", a, code)
 		})
 	case "PlayerPush":
 		// playerPush.Run (bytecode.go 10612-10634): value sets or clears the push. priority and affectteam are IKEMEN

@@ -14,7 +14,7 @@ import (
 // velSet is IKEMEN GO's "type velSet posSet", and reads posSet's, as posAdd, velAdd and velMul do; selfState reads
 // changeState's.
 var vmControllers = []string{"stateDef", "varSet", "posSet", "changeState", "changeAnim", "ctrlSet", "turn", "gravity",
-	"powerAdd", "powerSet", "posFreeze", "stateTypeSet", "assertSpecial", "varRandom", "playSnd", "screenBound",
+	"powerAdd", "powerSet", "posFreeze", "offset", "stateTypeSet", "assertSpecial", "varRandom", "playSnd", "screenBound",
 	"playerPush", "width", "varRangeSet", "lifeAdd", "lifeSet", "hitDef", "hitBy",
 	"hitVelSet", "defenceMulSet", "hitFallVel", "hitFallDamage", "hitFallSet"}
 

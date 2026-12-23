@@ -364,7 +364,8 @@ func _place_entity(e: Entity, nodes: Array, view: Array) -> int:
 		return 0
 	var xs := e.facing * (-1.0 if _frames[k + 4] == 1 else 1.0)
 	var ys := -1.0 if _frames[k + 5] == 1 else 1.0
-	var axis := _screen(e.inter_pos.x + xs * _frames[k + 2], e.inter_pos.y + ys * _frames[k + 3], view)
+	var axis := _screen(e.inter_pos.x + e.offset_x() + xs * _frames[k + 2],
+		e.inter_pos.y + e.offset_y() + ys * _frames[k + 3], view)
 	var w := float(_sprite_set.rects[4 * i + 2])
 	var h := float(_sprite_set.rects[4 * i + 3])
 	var ax := float(_sprite_set.axes[2 * i])
@@ -435,11 +436,14 @@ func _draw_top() -> void:
 			Color(1, 0.35, 0.3))
 
 
-# The element's Clsn1 (red) and Clsn2 (blue) boxes, as the hit check reads them from the animation set.
+# The element's Clsn1 (red) and Clsn2 (blue) boxes, as the hit check reads them from the animation set, and the place the
+# entity stands (yellow), which the controller Offset does not move.
 func _draw_boxes(e: Entity, view: Array) -> void:
 	var an = _data.anims
 	if e.cur_frame < 0 or an == null:
 		return
+	var x := e.inter_pos.x + e.offset_x()
+	var y := e.inter_pos.y + e.offset_y()
 	for pair in [[an.clsn2_first, an.clsn2, Color(0.3, 0.5, 1)], [an.clsn1_first, an.clsn1, Color(1, 0.25, 0.25)]]:
 		var first: PackedInt32Array = pair[0]
 		var bits: PackedInt32Array = pair[1]
@@ -447,8 +451,8 @@ func _draw_boxes(e: Entity, view: Array) -> void:
 			continue
 		for b in range(first[e.cur_frame], first[e.cur_frame + 1]):
 			var v := bits.slice(4 * b, 4 * b + 4).to_byte_array().to_float32_array()
-			var a := _screen(e.inter_pos.x + e.facing * v[0], e.inter_pos.y + v[1], view)
-			var c := _screen(e.inter_pos.x + e.facing * v[2], e.inter_pos.y + v[3], view)
+			var a := _screen(x + e.facing * v[0], y + v[1], view)
+			var c := _screen(x + e.facing * v[2], y + v[3], view)
 			var r := Rect2(a, Vector2.ZERO).expand(c)
 			_top.draw_rect(r, Color(pair[2], 0.2))
 			_top.draw_rect(r, pair[2], false, 1.0)

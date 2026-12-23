@@ -426,6 +426,7 @@ static func _push_entity(w: World, j: Dictionary, id: int) -> Entity:
 	var p: Dictionary = j["Push"]
 	e.player_type = true
 	e.minus = 3
+	e.offset = Vector2(_f(p["Offset"][0]), _f(p["Offset"][1]))
 	e.size_width = [_f(p["Size"][0]), _f(p["Size"][1])]
 	e.size_height = [_f(p["Size"][2]), _f(p["Size"][3])]
 	var d := CharData.new("push", {}, {"size.xscale": _f(p["Xscale"]), "size.yscale": _f(p["Yscale"]),
