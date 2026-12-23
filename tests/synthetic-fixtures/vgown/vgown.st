@@ -290,3 +290,11 @@ velset = 0, 0
 type = LifeAdd
 trigger1 = time = 5
 value = -2000
+
+; the win pose
+[Statedef 180]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0

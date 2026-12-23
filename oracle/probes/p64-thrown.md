@@ -93,3 +93,26 @@ The whole table is `p64-check.py`.
 ## Not in this probe
 
 `TargetDrop` with more than one target (the function cases have it), `HitOverride`, `TargetBind`, `TargetState`, a helper.
+
+## Results (2026-12-23)
+
+**Run**: the three runs on stock and on the headless build with vibugen's common states, and on the headless build with
+IKEMEN GO's own.
+
+- **Stock against headless**: 0 of 7,104 T, E and P lines differ.
+- **vibugen's common states against IKEMEN GO's**: 20 lines of p64k differ, in the last field alone, the number of explods:
+  the dust of the fall in IKEMEN GO's 5100, which vibugen's does not make. Nothing else.
+- **As written**: 194 of the 196 values in p64 and in p64s, and all 20 of p64k.
+
+**What the page had wrong**: case c. vgownb is back in state 0 on T + 21, not T + 22, and let go a tick sooner with it. A MUGEN
+character's hit lasts a tick more than its `ground.hittime`, an IKEMEN GO character's does not (11180-11182); the table
+had taken probe 63's 22, where both are MUGEN characters. `p64-check.py` holds the correction.
+
+**The fixture changed after the first runs**, both times for p64k alone:
+
+- The actions 5100 and 5170 held for ever, so the second round's fall never reached 5150. They end now, and the run has 1400
+  frames in place of 1100. The first runs had shown all of p64k but the second round's end.
+- It had no state 180. IKEMEN GO goes there all the same; the runtime stops by name. With the state added, no line of the
+  three traces changed.
+
+The traces `traces/p64-tev.trace`, `p64s-tev.trace` and `p64k-tev.trace` are the headless runs' with vibugen's states, whole.

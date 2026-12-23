@@ -273,7 +273,8 @@ Clsn2Default: 1
 [Begin Action 5100]
 Clsn2Default: 1
  Clsn2[0] = -10, -50, 10, 0
-0,0, 0,0, -1
+0,0, 0,0, 3
+0,0, 0,0, 3
 
 [Begin Action 5101]
 Clsn2Default: 1
@@ -303,7 +304,7 @@ Clsn2Default: 1
 [Begin Action 5170]
 Clsn2Default: 1
  Clsn2[0] = -10, -50, 10, 0
-0,0, 0,0, -1
+0,0, 0,0, 8
 
 [Begin Action 201]
 Clsn1Default: 1
