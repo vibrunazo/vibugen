@@ -2,7 +2,7 @@
 # The differential harness: IKEMEN GO's own functions write the cases and their results, the runtime's port runs the
 # same cases in headless Godot, and the oracle compares the two bit for bit.
 #
-#   runtimes/godot/harness/run.sh <work folder> [ops|char|cmd|blend|palfx|cam|math]
+#   runtimes/godot/harness/run.sh <work folder> [ops|char|cmd|blend|palfx|cam|own|math]
 #
 # ops, the default: IKEMEN GO's operators against core/value.gd. char: its Char.posUpdate with physics, Char.enemy,
 # Char.isEnemyOf, CharList.updateRunOrder, CharList.enemyNear with Char.p2, shouldFaceP2, distX and rdDistX, the
@@ -13,7 +13,8 @@
 # its PalFX.getFinalPalFx, getSynFx and synthesize on random palette effects, against rendering/palfx.gd. cam: its
 # Camera (Reset, Init, action, Update) run tick after tick as System.action runs it, with the x limits, and
 # Char.xScreenBound, track and update's interpolation, on random stages and players, against core/camera.gd, world.gd
-# and entity.gd.
+# and entity.gd; its hit detection and what a hit writes; and the KO. own: a character in another's states: the change of state
+# with its units, by a throw's hit (p1stateno, p2stateno), alone, and on the tick after a hit; and the targets let go.
 # math: Godot's math functions against Go's math
 # package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off),
 # Python, and GODOT_BIN, the Godot 4.8 engine; Godot runs through the owner's kit (addons/godot_kit), which ends a
@@ -62,10 +63,15 @@ case "$KIND" in
     godot harness/runner.gd 600 res://harness/camera_adapter.gd cam "$(win "$WORK/cam.cases")" \
       "$(win "$WORK/cam.results")" 2> "$WORK/cam.log" | grep "cases in"
     "$WORK/oracle" -compare "$(win "$WORK/cam.expected")" "$(win "$WORK/cam.results")" ;;
+  own)
+    "$WORK/oracle" -own "$(win "$WORK")"
+    godot harness/runner.gd 300 res://harness/camera_adapter.gd own "$(win "$WORK/own.cases")" \
+      "$(win "$WORK/own.results")" 2> "$WORK/own.log" | grep "cases in"
+    "$WORK/oracle" -compare "$(win "$WORK/own.expected")" "$(win "$WORK/own.results")" ;;
   math)
     "$WORK/oracle" -math "$(win "$WORK")"
     godot harness/mathcheck.gd 600 "$(win "$WORK")" 2> "$WORK/math.log" ;;
   *)
-    echo "kind: ops, char, cmd, blend, palfx, cam or math" >&2
+    echo "kind: ops, char, cmd, blend, palfx, cam, own or math" >&2
     exit 2 ;;
 esac

@@ -32,8 +32,6 @@ func _initialize() -> void:
 		states = load("res://chars/vgflags/states/index.gd").STATES
 	var data := CharData.new("vgflags", states, consts.VALUES, consts.LOCALCOORD)
 	data.table = consts.TABLE
-	if vm:
-		data.pool = CharVM.pool_from("res://chars/vgflags/bytecode.json")
 	var world := World.new() # a round under way
 	var e := Entity.new()
 	e.char_data = data

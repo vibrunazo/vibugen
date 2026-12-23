@@ -10,7 +10,8 @@
 // and the common states' RemapPal and FallEnvShake (the screen's shake as a player lands; stopping on it, no round
 // would end by KO) are left out with no stop; any other refused unit is left out and its state named in
 // Options.LeftOutStates, so that entering it halts the world by name. A refused unit in a negative state (one that runs
-// every tick) cannot halt on entry: it is left out and listed, and the build says so.
+// every tick) cannot halt on entry: it is left out and listed, and the build says so. The changes into the supers of Bola's
+// throw (throwSupers) are left out too: two buttons in the hold would halt the round.
 //
 //	go -C build run .    (from examples/godot-fighting-arena, with CGO_ENABLED=0 and GOEXPERIMENT=arenas; see build.sh)
 package main
@@ -231,6 +232,40 @@ func fixture() (string, func(), error) {
 	return filepath.Join(dir, "bola.def"), cleanup, nil
 }
 
+// throwSupers are the states -1's changes of state go to from a hold, with two buttons and 1000 power, that would halt on
+// entry (SuperPause and more, not ported). holdStates are the ones they leave from, whose notes say so.
+var throwSupers = map[int32]string{814: "x and y", 815: "a and b"}
+var holdStates = []string{"810", "811", "812"}
+
+// leaveOutSupers leaves out the changes of state into throwSupers.
+func leaveOutSupers(ch *ir.Character, opts *godot.Options, notes map[string][]string) ([]string, error) {
+	var lines []string
+	for _, st := range ch.States {
+		for _, c := range st.Controllers {
+			if st.No != -1 || c.Type != "ChangeState" {
+				continue
+			}
+			for _, s := range c.Source {
+				no, err := strconv.Atoi(strings.TrimSpace(string(s.Text)))
+				buttons, ok := throwSupers[int32(no)]
+				if err != nil || !ok || !strings.EqualFold(s.Key, "value") {
+					continue
+				}
+				unit := fmt.Sprintf("%s:%d", path.Base(filepath.ToSlash(c.File)), c.Line)
+				opts.Skip[unit] = fmt.Sprintf("the throw's super, state %d, would halt the round", no)
+				lines = append(lines, fmt.Sprintf("left out, no stop: %s the change to state %d, the throw's super", unit, no))
+				for _, k := range holdStates {
+					notes[k] = append(notes[k], fmt.Sprintf("its super (%s with 1000 power, state %d)", buttons, no))
+				}
+			}
+		}
+	}
+	if len(lines) != len(throwSupers) {
+		return nil, fmt.Errorf("%d changes into the throw's supers found, not %d", len(lines), len(throwSupers))
+	}
+	return lines, nil
+}
+
 // emit writes Bola's states, leaving out what has no form yet (see the top of this file), and gives the lines of
 // left_out.txt and, by state, what was left out of it with no stop (notes.json, which the scene shows on entry).
 func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error) {
@@ -251,7 +286,10 @@ func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error
 	}
 	opts := godot.Options{FileName: func(p string) string { return path.Base(filepath.ToSlash(p)) },
 		Skip: map[string]string{}, LeftOutStates: map[int32]string{}}
-	var lines []string
+	lines, err := leaveOutSupers(ch, &opts, notes)
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	for round := 0; ; round++ {
 		out, err := godot.Emit(ch, "bola", opts)
 		if err == nil {

@@ -130,10 +130,10 @@ static func action_prepare(e: Entity) -> void:
 		e.no_crouch_guard = false
 		e.no_air_guard = false
 		e.unguardable = false
-	# the unhittable timer (char.go 11911-11914), in hitpause too; dropTargets after it has no target to drop until a
-	# hit adds one, which stops the run first (target lists)
+	# the unhittable timer (char.go 11911-11914), in hitpause too
 	if e.unhittable_time > 0:
 		e.unhittable_time -= 1
+	e.drop_targets()
 
 
 # Char.actionRun (char.go 11922-12192). What is not ported is said where it would be.
@@ -238,7 +238,7 @@ static func action_run(e: Entity) -> void:
 				e.ghv.hittime -= 1
 			if e.ghv.down_recovertime > 0 and e.state_no == 5110: # char.go 12144-12146
 				e.ghv.down_recovertime -= 1
-			if e.move_type != "A" and not e.state_owner.mugen_character():
+			if e.move_type != "A" and not e.st_wgi().mugen_character():
 				e.juggle = 0
 	if e.ghv.power != 0: # char.go 12162-12169
 		e.power_add(e.ghv.power)
@@ -255,9 +255,8 @@ static func action_run(e: Entity) -> void:
 # animation step though the hit put the entity in hitpause); the HitDef's contact; the HitDef's targets taken from
 # this tick's buffer; MoveContact's time and the hit count; a hit's change into a get-hit state; the hitpause's count
 # down. Not ported: AssertSpecial's animatehitpause and animfreeze (refused), binds (never set), HitOverride
-# (refused); the get-hit change into 5080 (lying on the ground), 5070 (a trip), 5000, 5010 or 5020 (in the air), and the
-# down hit's offset; the fast recovery from lying down. A get-hit change of state that stops by name: a pending change of
-# state, p2getp1state.
+# (refused); the get-hit change into 5080 (lying on the ground), 5070 (a trip), 5000, 5010 or 5020 (in the air), in the
+# attacker's states for a HitDef whose p2getp1state is 1, and the down hit's offset; the fast recovery from lying down.
 static func tick(e: Entity) -> void:
 	if e.disabled:
 		return
@@ -281,29 +280,35 @@ static func tick(e: Entity) -> void:
 	if e.get_hit and not e.ghv.keepstate:
 		e.move_type = "H"
 		e.hit_pause_time = 0
+		var lying: bool = e.state_type == "L" and e.pos.y == 0
+		var trip: bool = e.ghv.hit_type == 3 # HT_Trip
 		if e.changing_state:
-			Unported.reached("Char.tick: a hit on an entity whose change of state is pending")
+			# hit into a state by p2stateno: PrevStateNo reads as if the get-hit state had been between (12574-12589)
+			e.prev_state_no = 5080 if lying else 5070 if trip else 5000 if e.state_type == "S" else \
+					5010 if e.state_type == "C" else 5020
 		elif e.ghv.guarded and e.ghv.damage < e.life:
 			# a guarded hit (12590-12601), in the getter's own states whatever p2getp1state says. One that would take the last
 			# life is no guarded hit (hitResultCheck); two on one tick may together, and go on to the states of a hit
 			change_state(e, 150 if e.state_type == "S" else 152 if e.state_type == "C" else 154, -1, 0, e.char_data)
-		elif e.ghv.p2getp1state and not e.ghv.guarded: # every get-hit state below in the attacker's states (12571-12575)
-			Unported.reached("Char.tick: p2getp1state (step 1c.5)")
-		elif e.state_type == "L" and e.pos.y == 0:
-			change_state(e, 5080, -1, 0)
-		elif e.ghv.hit_type == 3: # HT_Trip
-			change_state(e, 5070, -1, 0)
-		else:
-			if e.ghv.forcestand and e.state_type == "C":
-				e.state_type = "S"
-			elif e.ghv.forcecrouch and e.state_type == "S":
-				e.state_type = "C"
-			if e.state_type == "S" or e.state_type == "C" and e.ghv.damage >= e.life:
-				change_state(e, 5000, -1, 0)
-			elif e.state_type == "C":
-				change_state(e, 5010, -1, 0)
+		else: # in the getter's own states, or the attacker's (12571-12573)
+			var owner: CharData = e.char_data
+			if e.ghv.p2getp1state and not e.ghv.guarded:
+				owner = e.world.char_data_of(e.ghv.playerno)
+			if lying:
+				change_state(e, 5080, -1, 0, owner)
+			elif trip:
+				change_state(e, 5070, -1, 0, owner)
 			else:
-				change_state(e, 5020, -1, 0)
+				if e.ghv.forcestand and e.state_type == "C":
+					e.state_type = "S"
+				elif e.ghv.forcecrouch and e.state_type == "S":
+					e.state_type = "C"
+				if e.state_type == "S" or e.state_type == "C" and e.ghv.damage >= e.life:
+					change_state(e, 5000, -1, 0, owner)
+				elif e.state_type == "C":
+					change_state(e, 5010, -1, 0, owner)
+				else:
+					change_state(e, 5020, -1, 0, owner)
 		# the down hit's offset, which posUpdate applies (12627-12630): the state type is still the old one, the change
 		# waiting for stateChange2
 		if e.state_type == "L" and e.pos.y == 0 and e.ghv.yvel != 0:
@@ -338,7 +343,7 @@ static func _a_key_pressed(b) -> bool:
 # A MUGEN character with control, standing or crouching, turns to face P2 first (AssertSpecial's nofacep2 is not
 # ported).
 static func change_state(e: Entity, no: int, anim := -1, ctrl := -1, owner: CharData = null) -> void:
-	if e.minus <= 0 and e.ctrl and e.world.round_state() <= 2 and e.state_owner.mugen_character() and \
+	if e.minus <= 0 and e.ctrl and e.world.round_state() <= 2 and e.st_wgi().mugen_character() and \
 			(e.state_type == "S" or e.state_type == "C"):
 		e.auto_turn()
 	if anim != -1:
@@ -359,8 +364,9 @@ static func change_state(e: Entity, no: int, anim := -1, ctrl := -1, owner: Char
 # are emptied; a MUGEN character's too, except in a hit pause, where the old state's are carried into the new one by
 # index (cut or grown to the new state's controller count), corrected over its controllers (persistent_correction), and
 # the index of the controller that changed state is kept (hit_state_change_idx) until the hit pause ends (tick). stWgi
-# is the state owner's character in a state's own code (minus 0), the entity's own in a negative state's. Not ported
-# yet: a state owner of another localcoord, a state the owner does not have.
+# is the state owner's character in a state's own code (minus 0), the entity's own in a negative state's. A state owner of
+# another localcoord changes the entity's units (change_scale). A state the owner does not have is not ported yet: it stops
+# by name.
 static func state_change_1(e: Entity, no: int, owner: CharData = null) -> bool:
 	if change_state_nest >= MAX_LOOP:
 		Unported.reached("stateChange1: a state machine stuck in a loop")
@@ -373,14 +379,13 @@ static func state_change_1(e: Entity, no: int, owner: CharData = null) -> bool:
 	if e.state_owner.left_out.has(e.state_no): # a comparison's build that left this state's units out (CharData)
 		Unported.reached("state %d of %s, entered, whose build left out what it does not port: %s" % [e.state_no,
 			e.state_owner.name, e.state_owner.left_out[e.state_no]])
-	if 320.0 / e.state_owner.localcoord.x != e.local_scale:
-		Unported.reached("stateChange1: a state owner of another localcoord")
+	if e.state_owner.local_scale != e.local_scale:
+		e.change_scale(e.state_owner.local_scale)
 	var carried = e.persist_counters.duplicate() if e.hit_pause() else null
 	if not e.state_owner.states.has(e.state_no):
 		Unported.reached("stateChange1: state %d, which the state owner does not have" % e.state_no)
 		return false
-	var wgi: CharData = e.state_owner if e.minus == 0 else e.char_data
-	if not wgi.mugen_character():
+	if not e.st_wgi().mugen_character():
 		e.persist_counters = [] # make([]int32, n): the forms grow it with zeros
 	elif carried != null:
 		var entry: Array = e.state_owner.states[e.state_no]

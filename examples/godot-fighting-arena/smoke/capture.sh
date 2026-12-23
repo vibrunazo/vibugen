@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Screenshots of the arena's demo run (arena.gd, the "demo" argument: keys scripted, overlay on) through the owner's
-# kit, at the frames given (default: the intro, the fight's start, a walk, the light punch, a crouch, a jump), into
+# kit, at the frames given (default: the intro, the light punch, the walk, the throw held, its strong punch, the fall, a crouch, a jump and its punch), into
 # the folder given. The kit's capture runs only from addons/godot_kit inside the project, so a copy of it is put there,
 # as the golden-image test does (git-ignored, never changed). Needs a display, a GPU and GODOT_BIN (Godot 4.8).
 # With "display" after the folder, the on-screen display's run instead (smoke/display_shots.gd): the round's word, both
@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$1"; shift
-SCENE=arena/arena.tscn RUN=demo FRAMES="200 330 362 378 384 430 470 485"
+SCENE=arena/arena.tscn RUN=demo FRAMES="200 326 378 436 470 500 593 658 695"
 if [ "${1:-}" = display ]; then
     shift
     SCENE=smoke/display_shots.tscn RUN=display FRAMES="240 460 540 1710"

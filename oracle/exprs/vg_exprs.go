@@ -81,6 +81,12 @@ type vgXPlayer struct {
 	EdgeWidth [2]uint32 `json:"edge_width"`
 	Legacy    bool      `json:"legacy"`
 	Name      string    `json:"name"` // the .def's name, which P2Name compares lowercased (gi().nameLow)
+	// step 1c.5: the slot of the character whose state it is in, which gives its local scale (stateChange1) and, where the
+	// version is asked in a state's own code (minus 0), its version; and a version of its own, where not the expressions'
+	Owner         int        `json:"owner"`
+	Minus         int8       `json:"minus"`
+	MugenVersion  *[2]uint16 `json:"mugenversion"`
+	IkemenVersion *[3]uint16 `json:"ikemenversion"`
 }
 
 type vgXScenario struct {
@@ -90,6 +96,7 @@ type vgXScenario struct {
 	NumSimul   [2]int32    `json:"numsimul"` // sys.numSimul by side
 	GameTime   int32       `json:"gametime"` // sys.matchTime, the prematch time 0
 	Runner     int         `json:"runner"`   // the slot of the player that runs the expression
+	CodeOf     int         `json:"codeof"`   // the slot of the player whose state's code runs (sys.workingState)
 	Players    []vgXPlayer `json:"players"`
 	// step 6's stop C: sys.xmin, sys.xmax, sys.cam.ScreenPos and sys.cam.Scale (bits)
 	XMin      uint32    `json:"xmin"`
@@ -177,6 +184,10 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		sys.chars[i] = nil
 	}
 	var runner *Char
+	coordOf := map[int]int32{}
+	for _, p := range s.Players {
+		coordOf[p.Slot] = p.LocalCoord
+	}
 	for _, p := range s.Players {
 		c := newChar(p.Slot, 0)
 		c.id = int32(p.Slot)
@@ -184,7 +195,7 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		c.life = p.Life
 		c.vel[0] = math.Float32frombits(p.VelX)
 		c.ss.no = p.StateNo
-		c.localscl = 320 / float32(p.LocalCoord)
+		c.localscl = 320 / float32(coordOf[p.Owner])
 		c.localcoord = float32(p.LocalCoord)
 		c.ss.time = p.Time
 		for k, v := range p.Vars {
@@ -201,12 +212,15 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		}
 		gi := &sys.cgi[p.Slot]
 		gi.mugenver, gi.ikemenver = ch.MugenVersion, ch.IkemenVersion
+		if p.MugenVersion != nil {
+			gi.mugenver, gi.ikemenver = *p.MugenVersion, *p.IkemenVersion
+		}
 		// the palette it was chosen with, which PalNo reads: 1, as the pin's quick match gives P1 (selectPalno,
 		// system.go 6268-6275, then the check against the palettes the character has, char.go 4530-4555)
 		gi.palno = 1
-		// its own character's localcoord, which constp reads through the state owner, itself (ss.sb.playerNo)
+		// its own character's localcoord, which constp reads through the state owner (ss.sb.playerNo)
 		gi.localcoord = [2]int32{p.LocalCoord, p.LocalCoord * 3 / 4}
-		c.ss.sb.playerNo = p.Slot
+		c.ss.sb.playerNo, c.minus = p.Owner, p.Minus
 		gi.data.life = p.DataLife
 		gi.data.fall.defence_mul = math.Float32frombits(p.DefenceMul)
 		for name, bits := range p.Scaled {
@@ -242,7 +256,9 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 				gi.velocity.airjump.neu[1] = v
 			case "movement.yaccel":
 				gi.movement.yaccel = v
-			case "size.attack.dist": // the character's own, not gi()'s
+			case "size.yscale": // the character's own, not gi()'s, as the one after
+				c.size.yscale = v
+			case "size.attack.dist":
 				c.size.attack.dist.width[0] = v
 			case "movement.stand.friction.threshold":
 				gi.movement.stand.friction_threshold = v
@@ -343,7 +359,7 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 	sys.cam.ScreenPos = [2]float32{math.Float32frombits(s.ScreenPos[0]), math.Float32frombits(s.ScreenPos[1])}
 	sys.cam.Scale = math.Float32frombits(s.CamScale)
 	// the running state's string pool (sys.stringPool[workingState.playerNo]), the character's
-	sys.stringPool[s.Runner] = StringPool{List: ch.Pool, Map: map[string]int{}}
+	sys.stringPool[s.CodeOf] = StringPool{List: ch.Pool, Map: map[string]int{}}
 	sys.matchTime = s.GameTime
 	// power sharing on, as IKEMEN GO's defaultConfig.ini sets it and the pin leaves it: a partner (slots 2 and 3)
 	// reads its side's first player's power
@@ -367,7 +383,7 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 	if got := sys.roundState(); got != s.RoundState {
 		panic(fmt.Sprintf("the scenario's round state %d set up as %d", s.RoundState, got))
 	}
-	sys.workingState = &StateBytecode{playerNo: s.Runner}
+	sys.workingState = &StateBytecode{playerNo: s.CodeOf}
 	sys.workingChar = runner
 	return runner
 }

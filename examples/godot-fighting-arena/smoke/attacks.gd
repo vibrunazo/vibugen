@@ -11,6 +11,9 @@
 # guard's, or the hit's (SOUNDS); Bola's own voice comes with each attack (VOICES); and a long sound of player 2's, put
 # there before the attack, ends with the first hit that is not guarded, and only then. It prints one ATTACK line for
 # each case and "ATTACKS ..." at the end, and quits 0, or 1 when a case went otherwise.
+# Then Bola's throw, made by walking into player 2, which no guard stops, and what he can do while he holds (THROWS):
+# each state of both players on its tick from the throw's hit, the life, the sounds, and the picture of the one held:
+# Bola's action for it, behind the thrower. One THROW line for each.
 extends SceneTree
 
 const Quiet = preload("res://smoke/quiet.gd")
@@ -76,6 +79,27 @@ const SOUNDS := {
 	"normal.sts:1116": ["hit_heavy", 1.0], "especial.sts:32": ["hit_hard", 1.0], "especial.sts:120": ["hit_hard", 1.0],
 	"especial.sts:152": ["hit_hard", 1.0], "especial.sts:616": ["hit_hard", 1.0],
 }
+# Bola's throw: the name, the buttons pressed while he holds as [tick, bits], player 1's and player 2's states, each with its
+# tick from the throw's hit ("/t": a state of the thrower's), player 2's life at the end, and player 1's sounds with
+# their ticks and pitches. All from IKEMEN GO's trace of the same throws (oracle/probes/p65-bola-throw.md). Player 2's end with
+# its first state of its own: before the hit and after that it steps back or crouches as its guard mode has it
+const THROWS := [
+	["held to the end", [], "800:-4 810:0 801:52 0:64", "820/t:0 0:51", 1000, [["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0]]],
+	["x", [[20, X]], "800:-4 810:0 811:20 810:23 801:75 0:87", "820/t:0 0:74", 985,
+		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_hard", 23, 1.5]]],
+	# with 1000 power these two are supers, which the build leaves out (build/main.go's throwSupers): x and a alone, as above
+	["x and y with a bar", [[20, X | Y]], "800:-4 810:0 811:20 810:23 801:75 0:87", "820/t:0 0:74", 985,
+		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_hard", 23, 1.5]], "state 814"],
+	["a and b with a bar", [[20, A | B]], "800:-4 810:0 811:20 810:23 801:75 0:87", "820/t:0 0:74", 985,
+		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_hard", 23, 1.5]], "state 815"],
+	["y", [[20, Y]], "800:-4 810:0 812:20 810:29 801:44 0:56", "820/t:0 5000:29", 950,
+		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_heavy", 29, 1.0]]],
+	["b", [[20, B]], "800:-4 810:0 813:20 810:29 801:44 0:56", "820/t:0 5000:29", 950,
+		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_heavy", 29, 1.0]]],
+]
+const THROW_FROM := 75.0 # the distance the walk starts at
+const THROW_TICKS := 130
+const HELD_ACTIONS := {820: 0, 821: 10, 822: 20, 823: 10} # bola.air's actions of the one held, each with its sprite of group 5010
 const COMMON_SOUNDS := "res://effects/sounds/"
 # Bola's own voice in each attack, its pitch (0: not checked, fvar(9)), its level and whether a hit on him ends it:
 # state -3's grunt on the second tick of a normal attack, which is on channel 0, and the specials' own, in
@@ -132,9 +156,12 @@ func _process(_delta: float) -> bool:
 		for c: Array in CASES:
 			_case = c
 			bad += int(not _throw(mode))
-		print("ATTACKS, player 2 %s: %d cases, %d not as expected" % [_arena.GUARD_NAMES[mode], CASES.size(),
-			bad - bad_before])
-	print("ATTACKS %d cases, %d not as expected: %s" % [CASES.size() * _arena.Guard.size(), bad,
+		for c: Array in THROWS:
+			bad += int(not _grab(c))
+		print("ATTACKS, player 2 %s: %d cases, %d not as expected" % [_arena.GUARD_NAMES[mode],
+			CASES.size() + THROWS.size(), bad - bad_before])
+	bad += int(not _order_right())
+	print("ATTACKS %d cases, %d not as expected: %s" % [(CASES.size() + THROWS.size()) * _arena.Guard.size() + 1, bad,
 		"PASS" if bad == 0 else "FAIL"])
 	_finish(1 if bad > 0 else 0)
 	return false
@@ -146,18 +173,105 @@ func _finish(code: int) -> void:
 	quit(code)
 
 
-func _throw(mode: int) -> bool:
+# A new round, run to the fight's start.
+func _new_round() -> void:
 	_arena.halts.clear()
 	_arena._halt_wait = 0 # the case before may have ended in a stop, which starts a new round after a while
 	_arena.intro_restarts = 0
 	_arena.states_seen = [{}, {}]
 	_arena._new_world()
-	var p1 = _arena.world.players[0]
-	var p2 = _arena.world.players[1]
 	var ticks := 0
 	while _arena.fight_ticks == 0 and ticks < LIMIT:
 		_arena._physics_process(0.0)
 		ticks += 1
+
+
+# Bola's throw and what he does while he holds.
+func _grab(c: Array) -> bool:
+	_case = [800, "", [[5, 40, R]]] # forward, until the throw: _keys
+	_new_round()
+	var p1 = _arena.world.players[0]
+	var p2 = _arena.world.players[1]
+	p1.set_pos_x(p2.pos.x - THROW_FROM, true)
+	if c.size() > 6:
+		p1.power = 1000
+	var noted: bool = c.size() < 7 # a super left out, said on screen
+	_arena._note_text = ""
+	_heard.clear()
+	var hit := -1 # the tick of the throw's hit
+	var states := [[], []]
+	var last := [p1.state_no, p2.state_no]
+	var sounds := []
+	var pictures := {} # the actions of the one held that were shown, and right
+	var wrong := 0 # ticks in the hold with another picture, or before the thrower's
+	while _arena.fight_ticks < THROW_TICKS and _arena.halts.is_empty():
+		_arena._physics_process(0.0)
+		var now: int = _arena.fight_ticks
+		noted = noted or _arena._note_text.contains(c[6])
+		for e in [p1, p2]:
+			var theirs := "/t" if e.state_owner != e.char_data else ""
+			if e.state_no != last[e.player_no]:
+				states[e.player_no].append([str(e.state_no) + theirs, now])
+				last[e.player_no] = e.state_no
+		if hit < 0 and p1.state_no == 810:
+			hit = now
+			_case[2] = c[1].map(func(k: Array) -> Array: return [hit + k[0] - 1, hit + k[0], k[1]])
+		for s: Array in _heard:
+			sounds.append([s, now])
+		_heard.clear()
+		if hit >= 0 and now > hit and p2.state_no == 820 and p2.state_owner != p2.char_data:
+			if _held_drawn(p1, p2):
+				pictures[p2.anim_no] = true
+			else:
+				wrong += 1
+	var got := states.map(func(l: Array) -> String: return " ".join(l.map(func(s: Array) -> String: return "%s:%d" % [s[0], s[1] - hit])))
+	var held: Array = states[1].filter(func(s: Array) -> bool: return hit >= 0 and s[1] >= hit)
+	var free: int = held.find_custom(func(s: Array) -> bool: return not s[0].ends_with("/t"))
+	got[1] = " ".join(held.slice(0, free + 1 if free >= 0 else held.size()).map(func(s: Array) -> String: return "%s:%d" % [s[0], s[1] - hit]))
+	got[0] = got[0].trim_prefix("20:%d " % (states[0][0][1] - hit if not states[0].is_empty() else 0)) # the walk
+	var sounds_ok: bool = sounds.size() == c[5].size()
+	for i in mini(sounds.size(), c[5].size()):
+		var w: Array = c[5][i]
+		var own: bool = w[0].begins_with("own ")
+		sounds_ok = sounds_ok and sounds[i][1] - hit == w[1] and _is_sound(sounds[i][0], OWN_SOUNDS if own else COMMON_SOUNDS,
+			[w[0].trim_prefix("own "), w[2], 1.0, w[0] == "own 7_0"])
+	var ok: bool = noted and got == [c[2], c[3]] and p2.life == c[4] and sounds_ok and wrong == 0 and pictures.keys() == [820] and \
+		_arena.halts.is_empty()
+	print("THROW %s%s: P1 [%s] P2 [%s] life=%d held pictures=%s%s sounds=%s%s stop=[%s] %s" % [c[0], "" if noted else " (its note not shown)", got[0], got[1], p2.life,
+		str(pictures.keys()), "" if wrong == 0 else " WRONG on %d ticks" % wrong,
+		str(sounds.map(func(s): return "%s pitch %.2f at %d" % [s[0][0].get_file(), s[0][1], s[1] - hit])), "" if sounds_ok else " WRONG",
+		"" if _arena.halts.is_empty() else _arena.halts[0], "ok" if ok else "NOT AS EXPECTED"])
+	return ok
+
+
+# Whether the player of the higher sprite priority is drawn in front, and of two alike the one whose turn comes first.
+func _order_right() -> bool:
+	var turns: Array = _arena.world.run_order
+	var ok := true
+	for c: Array in [[1, 0, 0], [0, 1, 1], [2, 2, 0]]: # the two's priorities, in the order of their turns, and who is in front
+		for i in 2:
+			turns[i].spr_priority = c[i]
+		_arena._place_sprites()
+		ok = ok and _arena._layers[turns[c[2]].player_no].get_index() == 1
+	print("ORDER of the players' pictures %s" % ("ok" if ok else "NOT AS EXPECTED"))
+	return ok
+
+
+# Whether the one held shows its own sprite for the thrower's action, and stands behind the thrower.
+func _held_drawn(thrower, held) -> bool:
+	var node: Sprite2D = _arena._sprites[held.player_no][0]
+	if held.anim_no not in HELD_ACTIONS or not node.visible or held.anim_char() == held.char_data:
+		return false
+	var i: int = _arena._sprite_index[5010 << 16 | HELD_ACTIONS[held.anim_no]]
+	var at := Vector2(_arena._sprite_set.rects[4 * i], _arena._sprite_set.rects[4 * i + 1])
+	return node.region_rect.position == at and \
+		_arena._layers[held.player_no].get_index() < _arena._layers[thrower.player_no].get_index()
+
+
+func _throw(mode: int) -> bool:
+	_new_round()
+	var p1 = _arena.world.players[0]
+	var p2 = _arena.world.players[1]
 	var life: int = p2.life
 	var hits := [] # the tick of each contact
 	var guarded := [] # whether each was guarded

@@ -6,6 +6,7 @@ class_name VibugenWorld
 extends Node
 
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
+const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
@@ -298,7 +299,7 @@ func reset_round() -> void:
 			e.vrs_last = int(e.constants[of[1]]) - 1
 			e.var_range_set(of[0], of[2])
 		if e.commands != null:
-			e.commands.buf_reset()
+			e.reset_commands()
 	for e in players:
 		var first := 0 # the actions are in number order, so the lowest is the first
 		var anims = e.char_data.anims
@@ -634,8 +635,19 @@ func run_camera(x: float, y: float, scl: float) -> void:
 	x_limits()
 
 
+# A player of the world. Its character is its own from here on (CharData.player_no says why); every player's keys are matched
+# against every other's commands.
 func add_player(e: Entity) -> void:
 	e.world = self
+	if e.char_data != null and e.char_data.player_no != e.player_no:
+		var own: CharData = e.char_data.for_player(e.player_no)
+		if e.state_owner == e.char_data:
+			e.state_owner = own
+		e.char_data = own
+	for other in players:
+		if other != null:
+			e.add_others_commands(other)
+			other.add_others_commands(e)
 	players.append(e)
 	run_order.append(e)
 	helpers[e.player_no] = []
@@ -1126,20 +1138,20 @@ func command_update() -> void:
 			Unported.reached("commandUpdate: a pause")
 		# the automatic turn: in state 52 only on its animation's last tick, for a MUGEN character
 		if e.helper_index == 0 and (e.ctrl or round_state() > 2) and (e.state_no in [0, 11, 20] or e.state_no == 52 and
-				(e.anim_time() == 0 or not e.state_owner.mugen_character())):
+				(e.anim_time() == 0 or not e.st_wgi().mugen_character())):
 			e.auto_turn()
 		e.update_fb_flip()
 		if e.commands == null:
 			continue
 		e.commands.input_update(e.input_held, e.fb_flip)
 		if e.input_wait(): # after the round's end: the buffers reset, the commands not stepped
-			e.commands.buf_reset()
+			e.reset_commands()
 			continue
 		# buffering through a hitpause (char.go 13286-13312): the buffer times held, and a command completed in it read
 		# one tick longer, two for a character older than MUGEN 1.0 (stWgi here is the player's own: minus is not 0)
 		var hpbuf: bool = e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0
 		var winbuf: bool = hpbuf and e.char_data.before_mugen_1()
-		e.commands.step(hpbuf, int(hpbuf) + int(winbuf))
+		e.step_commands(hpbuf, int(hpbuf) + int(winbuf))
 	Unported.acting = null
 
 
@@ -1296,6 +1308,14 @@ func player_by_id(id: int) -> Entity:
 	for e in run_order:
 		if e.id == id:
 			return null if e.disabled else e
+	return null
+
+
+# The character of a player, whose states another's may run (sys.cgi[pn])
+func char_data_of(pn: int) -> CharData:
+	for e in players:
+		if e != null and e.player_no == pn:
+			return e.char_data
 	return null
 
 

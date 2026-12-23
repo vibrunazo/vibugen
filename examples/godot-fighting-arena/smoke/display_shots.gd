@@ -24,4 +24,4 @@ func _script(t: int) -> int:
 		for b: Array in BLOWS[t]:
 			_arena.world.players[b[0]].life_add(b[1], true, true)
 			_arena.world.players[1 - b[0]].power_add(roundi(-2 * b[1]))
-	return HELD_R if t < 20 else 0 # not up to player 2: that is Bola's throw, which stops by name
+	return HELD_R if t < 20 else 0 # not up to player 2: that is Bola's throw

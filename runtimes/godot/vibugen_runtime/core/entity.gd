@@ -44,6 +44,9 @@ var run_first := false # AssertSpecial runfirst, cleared by the run order
 var run_last := false
 var pause_bool := false # held by a Pause or SuperPause this tick
 var commands: CommandList # its commands and their input buffer (IKEMEN GO's cmd); none where no input is given
+# Every other player's commands, by player number, matched against this one's keys (the rest of cmd): in a state of
+# another's, Command reads that one's. A player with the same commands as this one has no list of its own here
+var others_commands := {}
 var input_held := 0 # its keys this tick, as CommandList.input_update takes them, set by whoever runs the tick
 var fb_flip := false # back and forward swapped (fbFlip)
 
@@ -79,9 +82,12 @@ var over_alive := false # SCF_over_alive: sent to its win or lose pose this roun
 var final_defense := 1.0
 var la_absolute := false # LifeAdd's locals while its Run reads its parameters, in the generated forms (la_begin)
 var la_kill := true
+var td_exclude_id := -1 # targetDrop.Run's
+var td_keep_one := true
 var hit_pause_time := 0
 var anim_no := 0 # animNo: the action in use, which a change into one the character does not have leaves
 var anim: AnimClock = null # its clock (anim); null before any
+var anim_owner: CharData = null # whose table it comes from (animPN), once one was given: see anim_char
 var hit_count := 0
 var unique_hit_count := 0
 var guard_count := 0
@@ -184,7 +190,7 @@ var snd_channel := -1
 var snd_volume := 100
 var snd_freqmul := 1.0
 var snd_stop_on_get_hit := false
-var spr_priority := 0 # sprPriority: the drawing order, set by the Statedef and read by nothing ported yet
+var spr_priority := 0 # sprPriority: the drawing order, for whoever draws; set by the Statedef and a hit, read by nothing here
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
 # inguarddist: set by hit detection when an enemy in move type A has it in guard distance, cleared before each detection
 # (World.action_finish). A projectile's guard distance is not ported (the build refuses Projectile)
@@ -197,7 +203,7 @@ var sysvars := {}
 var sysfvars := {}
 
 # The character's constants, as const() reads them (char_data's)
-var constants := {}
+var constants := {} # const()'s values, in the units of the character whose state runs (CharData.constants_at)
 
 
 # Char.hitPause (char.go 9281-9283)
@@ -269,7 +275,7 @@ func dist_x(opp, oc) -> float:
 # number for a character written before MUGEN 1.0
 func rd_dist_x(rd, oc) -> float:
 	var dist := Support.f32(facing * dist_x(rd, oc))
-	if state_owner.before_mugen_1():
+	if st_wgi().before_mugen_1():
 		dist = float(Support.i32_of(dist))
 	return dist
 
@@ -314,7 +320,7 @@ func compute_damage(damage: float, kill: bool, absolute: bool, atkmul: float, _a
 	if bounds and damage > float(life):
 		damage = float(life)
 	if not kill and damage >= float(life):
-		if life > 0 or char_data.mugen_character():
+		if life > 0 or st_wgi().mugen_character():
 			damage = float(life - 1)
 	var r: float = round(damage) # math.Round, half away from zero; then F64toI32, clamped (common.go 334-342)
 	if r >= 2147483647.0:
@@ -341,8 +347,65 @@ func add_target(target_id: int) -> void:
 		targets.append(target_id)
 
 
+# targetDrop.Run's locals (bytecode.go 10056): excludeid -1, keepone true, before its parameters
+func td_begin() -> void:
+	td_exclude_id = -1
+	td_keep_one = true
+
+
+# targetDrop.Run's end (bytecode.go 10066-10069) and Char.targetDrop with no character to exclude (char.go 8601-8640): with
+# no excludeid every target is let go; with one, the targets whose last hit has that id stay, and of those keepone keeps one,
+# drawn from the generator even when there is only one. A bound target's own part waits for the binds
+func target_drop() -> void:
+	if targets.is_empty():
+		return
+	var kept := PackedInt32Array()
+	for tid in targets:
+		var t = world.player_by_id(tid)
+		if td_exclude_id < 0 or t != null and t.ghv.hitid == td_exclude_id:
+			kept.append(tid)
+		elif t != null:
+			_let_go(t)
+	targets = kept
+	if kept.is_empty() or td_exclude_id >= 0 and not td_keep_one:
+		return
+	var one := world.rand(0, kept.size() - 1) if td_exclude_id >= 0 else -1
+	targets = PackedInt32Array()
+	for i in kept.size():
+		if i == one:
+			targets.append(kept[i])
+		else:
+			var t = world.player_by_id(kept[i])
+			if t != null:
+				_let_go(t)
+
+
+# A target let go. One bound to a character that holds it (isTargetBound, char.go 7893-7895) loses its bind, and may go to
+# its own state 5050 (8595, 8612, 8630-8635): nothing binds yet (TargetBind, 1d), and one that is bound stops by name
+func _let_go(t) -> void:
+	if t.ghv.targeted_by.any(func(v: Array) -> bool: return absi(v[0]) == absi(t.bind_to_id)):
+		Unported.reached("targetDrop: a bound target let go")
+	t.ghv.drop_player_id(id)
+
+
+# Char.dropTargets (char.go 10087-10110), at the end of actionPrepare: a target neither in move type H nor about to change
+# state is let go before the attacker's states read its targets, one hit by a HitDef of type None first of all (the
+# others leave by exitTarget, a part of a tick earlier). The last target takes its place
+func drop_targets() -> void:
+	var i := 0
+	while i < targets.size():
+		var t = world.player_by_id(targets[i])
+		if t != null and t.move_type != "H" and not t.changing_state:
+			targets[i] = targets[targets.size() - 1]
+			targets.resize(targets.size() - 1)
+			if t.ghv.hit_type != 0:
+				t.ghv.hitid = -1
+		else:
+			i += 1
+
+
 # Char.targetDrop(-1, keep, true) (char.go 8585-8599): every target but keep dropped, its hold on this one with it
-# (gethitBindClear: binds are not ported)
+# (_let_go)
 func target_drop_keep(keep: int) -> void:
 	var kept := PackedInt32Array()
 	for tid in targets:
@@ -352,14 +415,14 @@ func target_drop_keep(keep: int) -> void:
 		if t.id == keep:
 			kept.append(tid)
 		else:
-			t.ghv.drop_player_id(id)
+			_let_go(t)
 	targets = kept
 
 
 # defenceMulSet.Run's end (bytecode.go 11065-11095): for a MUGEN character (the state owner's version: stWgi while
 # the state runs) onHit and mulType 0, the multiplier 1 over the value, held back until a hit; otherwise the value
 func defence_mul_set() -> void:
-	var mugen: bool = state_owner.mugen_character()
+	var mugen: bool = st_wgi().mugen_character()
 	custom_defense = Support.f32(1.0 / dm_value) if mugen else Support.f32(dm_value)
 	defense_mul_delay = mugen
 
@@ -384,7 +447,7 @@ func life_add(add: float, kill: bool, absolute: bool) -> void:
 	if (add_i > 0 and new_life < life) or (add_i < 0 and new_life > life):
 		new_life = 0
 	if not kill and new_life <= 0:
-		new_life = 1 if life > 0 or state_owner.mugen_character() else 0
+		new_life = 1 if life > 0 or st_wgi().mugen_character() else 0
 	life_set(new_life)
 
 
@@ -396,7 +459,7 @@ func la_begin() -> void:
 
 # lifeAdd.Run's value (bytecode.go 10096-10101): a heal by a MUGEN character made absolute, then Char.lifeAdd
 func life_add_value(v: int) -> void:
-	if v > 0 and state_owner.mugen_character():
+	if v > 0 and st_wgi().mugen_character():
 		la_absolute = true
 	life_add(float(v), la_kill, la_absolute)
 
@@ -671,7 +734,7 @@ func _size_box() -> Array:
 func reset_size() -> void:
 	if hit_pause():
 		return
-	var ratio := Support.f32(Support.f32(320.0 / float(char_data.localcoord.x)) / local_scale)
+	var ratio := Support.f32(char_data.local_scale / local_scale)
 	var b := _size_box()
 	if not width_set:
 		size_width = [Support.f32(b[2] * ratio), Support.f32(-b[0] * ratio)]
@@ -682,7 +745,7 @@ func reset_size() -> void:
 
 # Char.setWidth (char.go 7786-7795): the size's width, the state type's box plus front and back, and CSF_width
 func set_width(fw: float, bw: float) -> void:
-	var ratio := Support.f32(Support.f32(320.0 / float(char_data.localcoord.x)) / local_scale)
+	var ratio := Support.f32(char_data.local_scale / local_scale)
 	var b := _size_box()
 	size_width = [Support.f32(Support.f32(b[2] * ratio) + fw), Support.f32(Support.f32(-b[0] * ratio) + bw)]
 	width_set = true
@@ -725,7 +788,7 @@ func update_cur_frame() -> void:
 # right, bottom]. Of a seeded clock, whose element the trace does not hold, the boxes are known only when every element
 # of the action has the same; otherwise the run stops.
 func clsn(group: int) -> Array:
-	var set: AnimClock.AnimSet = char_data.anims
+	var set: AnimClock.AnimSet = anim_char().anims
 	var frame := cur_frame
 	var known := cur_frame_known
 	if minus < 2 and anim != null:
@@ -755,12 +818,12 @@ static func _boxes(set: AnimClock.AnimSet, elem: int, group: int) -> Array:
 	return out
 
 
-# Char.clsnScale (updateClsnScale, char.go 7827-7849) for the character's own animation with no clsnscale multiplier
-# (AssertSpecial's and Helper's are not ported): its [Size] scale times 320 over its localcoord
+# Char.clsnScale (updateClsnScale, char.go 7827-7849), with no clsnscale multiplier (AssertSpecial's and Helper's are not
+# ported): the [Size] scale of the character whose action it plays, times 320 over that one's localcoord
 func clsn_scale() -> Array:
-	var anim_local := Support.f32(320.0 / float(char_data.localcoord.x))
-	return [Support.f32(char_data.constants["size.xscale"] * anim_local),
-		Support.f32(char_data.constants["size.yscale"] * anim_local)]
+	var owner := anim_char()
+	return [Support.f32(owner.constants["size.xscale"] * owner.local_scale),
+		Support.f32(owner.constants["size.yscale"] * owner.local_scale)]
 
 
 # Char.offsetX, offsetY (char.go 10141-10147): [Size]'s draw.offset, forward, and the controller Offset's, to the right
@@ -784,7 +847,7 @@ func dist_y(opp, oc) -> float:
 # Char.rdDistY (char.go 9103-9115), for an entity that exists: truncated for a character written before MUGEN 1.0
 func rd_dist_y(rd, oc) -> float:
 	var dist := dist_y(rd, oc)
-	if state_owner.before_mugen_1():
+	if st_wgi().before_mugen_1():
 		dist = float(Support.i32_of(dist))
 	return dist
 
@@ -870,10 +933,15 @@ func game_width() -> float:
 	return Support.f32(w / world.camera.scale)
 
 
+# Char.constp (char.go 5418-5420) for Const240p: the state owner's localcoord width over 320 times the value
+func const240p(v: float) -> float:
+	return Support.f32(Support.f32(float(state_owner.localcoord.x) / 320.0) * v)
+
+
 # Char.p2BodyDistX (char.go 9125-9135), for a P2 that exists: truncated when mugenversion is not 1
 func p2_body_dist_x(p, oc) -> float:
 	var dist := Support.f32(facing * body_dist_x(p, oc))
-	if state_owner.mugen_version[0] != 1:
+	if st_wgi().mugen_version[0] != 1:
 		dist = float(Support.i32_of(dist))
 	return dist
 
@@ -881,7 +949,7 @@ func p2_body_dist_x(p, oc) -> float:
 # Char.p2BodyDistY (char.go 9137-9145), for a P2 that exists: for a MUGEN character (oc's) P2Dist y; an IKEMEN GO
 # character's bodyDistY is not ported
 func p2_body_dist_y(p, oc) -> float:
-	if not oc.state_owner.mugen_character():
+	if not oc.st_wgi().mugen_character():
 		Unported.reached("P2BodyDist y for an IKEMEN GO character")
 	return rd_dist_y(p, oc)
 
@@ -902,7 +970,7 @@ func check_corner_push() -> Array:
 		return [0.0, 1.0]
 	var mul := 1.0
 	var any_found := false
-	var ikemen: bool = not state_owner.mugen_character()
+	var ikemen: bool = not st_wgi().mugen_character()
 	for i in range(world.run_order.size() - 1, -1, -1):
 		var g = world.run_order[i]
 		if not g.player_type or g.move_type != "H" or g.ghv.playerid != id or g.ghv.projid >= 0:
@@ -938,7 +1006,7 @@ func pos_update() -> void:
 	inter_pos = pos
 	if down_hit_offset: # a hit off the ground (char.go 9804-9815): movement.down.gethit.offset, scaled
 		var f := Support.f32
-		var scale: float = f.call(320.0 / float(char_data.localcoord.x))
+		var scale: float = char_data.local_scale
 		add_x(f.call(f.call(f.call(float(char_data.constants["movement.down.gethit.offset.x"]) * scale) / local_scale) *
 				facing))
 		add_y(f.call(f.call(float(char_data.constants["movement.down.gethit.offset.y"]) * scale) / local_scale))
@@ -1063,24 +1131,40 @@ func crouch_friction() -> float:
 
 # Char.gravity (char.go 9699-9701)
 func gravity() -> void:
-	var scale := Support.f32(Support.f32(320.0 / float(char_data.localcoord.x)) / local_scale)
+	var scale := Support.f32(char_data.local_scale / local_scale)
 	vel.y = Support.f32(vel.y + Support.f32(char_data.constants["movement.yaccel"] * scale))
 
 
-# Char.changeAnim (char.go 4690-4716) and Char.changeAnimEx (char.go 4648-4688), for the character's own actions with
-# no animplayerno or spriteplayerno: a negative number other than -2 is action 0; an action the character does not
-# have changes nothing. IKEMEN GO's -2, an empty animation, is not ported.
+# The character whose table the current action comes from (IKEMEN GO's animPN): the entity's own, but another's after
+# ChangeAnim2 in a state of that one's. Its sprites are the entity's own either way (spritePN)
+func anim_char() -> CharData:
+	return anim_owner if anim_owner != null else char_data
+
+
+# Char.changeAnim (char.go 4690-4716), for the character's own actions with no animplayerno or spriteplayerno
 func change_anim(no: int) -> void:
+	_change_anim_of(char_data, no)
+
+
+# Char.changeAnim2 (char.go 4718-4725), with no readplayerid: an action of the character whose state runs
+func change_anim2(no: int) -> void:
+	_change_anim_of(state_owner, no)
+
+
+# Char.changeAnimEx (char.go 4648-4688) and the check of the number before it: a negative one other than -2 is action 0; an
+# action the owner does not have changes nothing. IKEMEN GO's -2, an empty animation, is not ported.
+func _change_anim_of(owner: CharData, no: int) -> void:
 	if no < 0 and no != -2:
 		no = 0
 	if no == -2:
 		Unported.reached("ChangeAnim to -2, IKEMEN GO's empty animation")
 		return
-	var index := char_data.anims.index_of(no) if char_data.anims != null else -1
+	var index := owner.anims.index_of(no) if owner.anims != null else -1
 	if index < 0:
 		return
-	anim = AnimClock.new(char_data.anims, index)
+	anim = AnimClock.new(owner.anims, index)
 	anim_no = no
+	anim_owner = owner
 	update_cur_frame() # char.go 4687, after updateClsnScale (see clsn_scale)
 
 
@@ -1120,6 +1204,12 @@ func anim_elem_time(elem: int) -> int:
 	return anim.elem_time(elem)
 
 
+# Char.animExist (char.go 5252-5267), for a defined number: whether the character whose action it plays has the action
+func anim_exist(no: int) -> bool:
+	var set := anim_char().anims
+	return set != null and set.index_of(no) >= 0
+
+
 # Char.selfAnimExist (char.go 5269-5274), for a defined number: whether the character has the action
 func self_anim_exist(no: int) -> bool:
 	return char_data.anims != null and char_data.anims.index_of(no) >= 0
@@ -1134,19 +1224,51 @@ func update_fb_flip() -> void:
 		Unported.reached("updateFBFlip: input.fbflipenemydistance %s, the distance to P2" % setting)
 
 
-# The command trigger (OC_command, bytecode.go 2194-2213, and Char.command, char.go 5343-5376), in the entity's own
-# state: whether one of the commands of that name is buffered; false for an entity with no commands, as IKEMEN GO's
-# c.cmd == nil (a run given no input has none). The AI's cheat is not ported: every entity is a player's, and none is
-# the AI's.
-func command(n: String) -> bool:
-	if commands == null:
+# The command trigger (OC_command, bytecode.go 2194-2213, and Char.command, char.go 5343-5376), asked by reader (oc: null for
+# the entity itself, or the one that redirects to it): whether a command of that name is buffered; false for an entity with
+# no commands, as IKEMEN GO's c.cmd == nil (a run given no input has none). For a MUGEN reader the name is looked up in the
+# commands of the reader's state owner, and the entity's keys are matched against those of its own state owner, at the
+# place the name had: the two lists differ when one is in a state of another's and the other is not, and the answer is then
+# the command at that place, whatever its name (probe 63, case f). The AI's cheat is not ported: every entity is a
+# player's, and none is the AI's.
+func command(n: String, reader = null) -> bool:
+	if commands == null or not key_ctrl:
 		return false
-	if state_owner != char_data:
-		Unported.reached("the trigger Command in another player's state")
-		return false
-	if not key_ctrl:
-		return false
-	return commands.get_state(n)
+	var named := player_no
+	var matched := player_no
+	var oc = self if reader == null else reader
+	if n != "recovery" and oc.st_wgi().mugen_character():
+		named = oc.state_owner_player_no()
+		matched = state_owner_player_no()
+	var place: int = commands_of(named).names.get(n, -1)
+	return commands_of(matched).at(place)
+
+
+# This entity's keys matched against a player's commands (IKEMEN GO's c.cmd[pn])
+func commands_of(pn: int) -> CommandList:
+	return others_commands.get(pn, commands)
+
+
+# Matches this entity's keys against another player's commands too, as IKEMEN GO makes a list for every player
+# (char.go 12524-12534), all on one input buffer; but not a second time against the same commands
+func add_others_commands(other) -> void:
+	if commands != null and other.char_data.commands != char_data.commands:
+		var list := CommandList.new(commands.buffer)
+		list.add_rows(other.char_data.commands)
+		others_commands[other.player_no] = list
+
+
+# The commands stepped, every player's, and their buffers reset (char.go 13291-13312)
+func step_commands(hpbuf := false, extratime := 0) -> void:
+	commands.step(hpbuf, extratime)
+	for list: CommandList in others_commands.values():
+		list.step(hpbuf, extratime)
+
+
+func reset_commands() -> void:
+	commands.buf_reset()
+	for list: CommandList in others_commands.values():
+		list.buf_reset()
 
 
 # Char.isHelper (char.go 5513-5545): whether the entity is a helper, of the id and index asked (MinInt32 for any). A
@@ -1296,13 +1418,17 @@ func helper_trigger(id: int, idx: int):
 
 
 # Char.targetTrigger (char.go 5031-5054): the entity's target of the hit id asked (less than 0 for any) at the index
-# asked, or null. A negative index finds none (a warning on IKEMEN GO's console), as does an empty list (another
-# warning). A target itself (the redirection to it) is not ported yet: it stops by name.
+# asked, or null. A negative index finds none (a warning on IKEMEN GO's console), as does a list without it (another).
 func target_trigger(id: int, idx: int):
 	if idx < 0:
 		return null
-	if not targets.is_empty():
-		Unported.reached("target(%d, %d): an entity's targets" % [id, idx])
+	var count := 0
+	for tid in targets:
+		var t = world.player_by_id(tid)
+		if t != null and (id < 0 or id == t.ghv.hitid):
+			if count == idx:
+				return t
+			count += 1
 	return null
 
 
@@ -1355,12 +1481,26 @@ func var_random() -> void:
 		vars[vr_v] = r
 
 
-# The player number of the character whose state runs (stateOwner().playerNo): the entity's own while it runs its own
-# states; a state of another character's (custom states, 1c.5) stops by name
+# The player number of the character whose state runs (ss.sb.playerNo, stateOwner().playerNo)
 func state_owner_player_no() -> int:
-	if state_owner != char_data:
-		Unported.reached("the state owner's player number in another character's state (custom states)")
-	return player_no
+	return player_no if state_owner == char_data else state_owner.player_no
+
+
+# Char.stateChange1's change of units (char.go 6572-6614), for a state of a character of another localcoord: what the entity
+# holds in its units, times the old local scale over the new one. No bind is ported, and the depths do nothing with z off
+func change_scale(scale: float) -> void:
+	var ratio := Support.f32(local_scale / scale)
+	pos *= ratio
+	old_pos = pos
+	inter_pos = pos
+	vel *= ratio
+	for k in ["xvel", "yvel", "zvel", "fall_xvelocity", "fall_yvelocity", "fall_zvelocity", "xaccel", "yaccel", "zaccel"]:
+		ghv.set(k, Support.f32(ghv.get(k) * ratio))
+	for pair: Array in [size_width, size_height, edge_width]:
+		pair[0] = Support.f32(pair[0] * ratio)
+		pair[1] = Support.f32(pair[1] * ratio)
+	local_scale = scale
+	constants = char_data.constants_at(scale)
 
 
 # The HitBy slots cleared (HitBy.clear, char.go 1253-1255): eight, as Char.init's array holds them

@@ -207,7 +207,7 @@ func reset(c) -> void:
 # HitDef.finalizeParams (char.go 835-1017) for a character's HitDef: the owner's references, the defaults that depend
 # on other parameters, power from damage, snap into min and max distance, p2clsncheck, unhittabletime and air.juggle.
 func finalize(c) -> void:
-	var gi = c.state_owner # stWgi: the character whose state runs
+	var gi = c.st_wgi()
 	var ikemen: bool = gi.ikemen_version[0] != 0 or gi.ikemen_version[1] != 0
 	isprojectile = false
 	state_pn = c.state_owner_player_no()

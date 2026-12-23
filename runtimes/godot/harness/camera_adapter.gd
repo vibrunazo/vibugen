@@ -10,6 +10,7 @@ const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const TraceLib = preload("res://harness/trace_lib.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
+const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const S := preload("res://vibugen_runtime/core/support.gd")
 const KO_VELOCITY := ["velocity.ground.gethit.ko.xmul", "velocity.ground.gethit.ko.add.x", "velocity.ground.gethit.ko.add.y",
 	"velocity.ground.gethit.ko.ymin", "velocity.air.gethit.ko.add.x", "velocity.air.gethit.ko.add.y",
@@ -209,7 +210,11 @@ func _run(w: World, k: Dictionary) -> String:
 			var es: Array[Entity] = []
 			for i in k["chars"].size():
 				es.append(_hit_entity(w, k["chars"][i], 56 + i))
+			w.players = es
 			w.run_order = es
+			for i in es.size():
+				_set_own(w, es[i], k["chars"][i])
+			_swap_anims(k["chars"], es)
 			w.common_anims = TraceLib.common_set("0:5,2:5") # the common sparks the cases name
 			w.randseed = 12345 # the new world's Unported reason is clear
 			for g in w.sorted_order():
@@ -218,10 +223,12 @@ func _run(w: World, k: Dictionary) -> String:
 					return "stop " + _hit_stop(Unported.reason)
 			var out := PackedStringArray([str(w.randseed)])
 			for e in es:
-				out.append("%d %d %s" % [int(e.in_guard_dist), e.atk_tmp, _hit_state(w, e)])
+				out.append("%d %d %s%s" % [int(e.in_guard_dist), e.atk_tmp, _hit_state(w, e), _own_state(e)])
 			return " | ".join(out)
 		"ko":
 			return _run_ko(w, k)
+		"change", "gethit", "targets", "version":
+			return _run_own(w, k)
 		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
 			var a := _push_entity(w, k["chars"][0], 56)
 			var g := _push_entity(w, k["chars"][1], 57)
@@ -258,7 +265,7 @@ static func _set_hit_more(hd, m: Dictionary) -> void:
 
 # The token of a stop by name in a hit case, as the oracle names the case's parameter outside the domain
 static func _hit_stop(reason: String) -> String:
-	for pair in [["a HitDef's score", "score"], ["snaptime", "snaptime"], ["p1stateno", "p1stateno"],
+	for pair in [["a HitDef's score", "score"], ["snaptime", "snaptime"],
 			["a getter bound to the attacker", "bind"]]:
 		if reason.contains(pair[0]):
 			return pair[1]
@@ -437,6 +444,172 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	for v in (h["GhvTargetedBy"] if h["GhvTargetedBy"] != null else []):
 		e.ghv.targeted_by.append([int(v[0]), int(v[1])])
 	return e
+
+
+# What a change of state reads and writes beyond the hit's fields (the case's ownProps), as own_cases.go's setOwn: once both
+# players are in the world, since a state's owner is found there
+static func _set_own(w: World, e: Entity, j: Dictionary) -> void:
+	var x = j.get("Own")
+	e.char_data.player_no = e.player_no
+	if x == null:
+		e.char_data.states = _states({"300": []})
+		return
+	e.char_data.states = _states(x["States"])
+	e.state_owner = w.char_data_of(int(x["Owner"]))
+	e.constants = e.char_data.constants_at(e.local_scale)
+	e.hitdef.state_pn = int(x["StatePN"])
+	e.state_no = int(x["No"])
+	e.prev_state_no = int(x["Prevno"])
+	e.state_time = int(x["Time"])
+	e.ctrl = x["Ctrl"]
+	e.hitdef.p2stateno = int(x["P2stateno"])
+	e.hitdef.p2getp1state = x["P2getp1state"]
+	e.hit_pause_time = int(x["HitPauseTime"])
+	for i in OWN_GHV.size():
+		e.ghv.set(OWN_GHV[i], _f(x["Ghv"][i]))
+	e.persist_counters = []
+	for v in (x["Counters"] if x["Counters"] != null else []):
+		e.persist_counters.append(int(v))
+	e.current_sctrl_index = int(x["CurIdx"])
+	e.hit_state_change_idx = int(x["ChangeIdx"])
+	e.minus = int(x["Minus"])
+
+
+const OWN_GHV := ["xvel", "yvel", "zvel", "fall_xvelocity", "fall_yvelocity", "fall_zvelocity", "xaccel", "yaccel", "zaccel"]
+
+
+# A player's states as a change of state reads them: each one's controllers by their persistence where it is not 1
+static func _states(table: Dictionary) -> Dictionary:
+	var out := {}
+	for no in table:
+		var persistent := {}
+		var ps: Array = table[no] if table[no] != null else []
+		for i in ps.size():
+			if int(ps[i]) != 1:
+				persistent[i] = int(ps[i])
+		out[int(no)] = ["S", "I", "N", Callable(), Callable(), {"count": ps.size(), "persistent": persistent}]
+	return out
+
+
+# Each entity shows its action's owner's one action, as ChangeAnim2 leaves it (own_cases.go's swapAnims)
+static func _swap_anims(js: Array, es: Array[Entity]) -> void:
+	for i in es.size():
+		if js[i].get("Own") != null:
+			es[i].anim_owner = es[int(js[i]["Own"]["AnimOwner"])].char_data
+			es[i].anim = AnimClock.new(es[i].anim_owner.anims, 0)
+			es[i].update_cur_frame()
+
+
+# What a change of state leaves on an entity, as own_cases.go's ownState writes it
+static func _own_state(e: Entity) -> String:
+	var fs := [e.local_scale, e.pos.x, e.pos.y, e.pos.z, e.old_pos.x, e.old_pos.y, e.old_pos.z, e.inter_pos.x, e.inter_pos.y,
+		e.inter_pos.z, e.vel.x, e.vel.y, e.vel.z, e.size_width[0], e.size_width[1], e.size_height[0], e.size_height[1],
+		e.edge_width[0], e.edge_width[1]]
+	for key in OWN_GHV:
+		fs.append(e.ghv.get(key))
+	var out := PackedStringArray()
+	for f in fs:
+		out.append(_h(f))
+	var ps := e.persist_counters.duplicate() # without its last zeros: the forms grow an emptied list with them
+	while not ps.is_empty() and ps.back() == 0:
+		ps.pop_back()
+	return " own %d %d %d of %d ctl %d mt %s ps %s ci %d %s" % [e.state_no, e.prev_state_no, e.state_time,
+		e.state_owner_player_no(), int(e.ctrl), e.move_type, _ints(ps), e.hit_state_change_idx, " ".join(out)]
+
+
+# The change, gethit and targets kinds, as own_cases.go's runOwn: the change of state alone, the change a hit makes on the
+# tick after it, through the whole tick (an entity with no pause, contact or key does nothing else in it that is
+# compared), and the targets let go
+static func _run_own(w: World, k: Dictionary) -> String:
+	var es: Array[Entity] = []
+	for i in k["chars"].size():
+		es.append(_hit_entity(w, k["chars"][i], 56 + i))
+	w.players = es
+	w.run_order = es.duplicate()
+	w.randseed = 12345
+	for i in es.size():
+		_set_own(w, es[i], k["chars"][i])
+	var e := es[0]
+	var op = k.get("Op")
+	match k["kind"]:
+		"change":
+			var ok := StateRunner.state_change_1(e, int(op["No"]), w.char_data_of(int(op["Pn"])))
+			return "%d %d%s" % [int(ok), int(e.changing_state), _own_state(e)]
+		"gethit":
+			var x: Dictionary = k["chars"][0]["Own"]
+			e.ghv.hit_type = int(x["GhvType"])
+			e.ghv.playerno = int(x["GhvPlayerno"])
+			e.ghv.p2getp1state = x["P2getp1state"]
+			e.ghv.forcestand = x["Forcestand"]
+			e.ghv.forcecrouch = x["Forcecrouch"]
+			e.pause_bool = true # the hit pause's count down is after the part compared
+			StateRunner.tick(e)
+			return "%d %d %s %d%s" % [int(e.changing_state), e.hit_pause_time, e.state_type, int(e.down_hit_offset),
+				_own_state(e)]
+		"version":
+			return _run_version(w, e, op)
+	var targets: Array = op["Targets"] if op["Targets"] != null else []
+	for i in targets.size():
+		var t: Dictionary = targets[i]
+		var g := Entity.new()
+		g.world = w
+		g.id = 60 + i
+		g.move_type = t["MoveType"]
+		g.changing_state = t["Changing"]
+		g.ghv.hitid = int(t["Hitid"])
+		g.ghv.hit_type = int(t["HitType"])
+		g.bind_to_id = int(t["Bound"])
+		g.ghv.targeted_by = []
+		for v in (t["TargetedBy"] if t["TargetedBy"] != null else []):
+			g.ghv.targeted_by.append([int(v[0]), int(v[1])])
+		w.run_order.append(g)
+	e.targets = PackedInt32Array(op["List"] if op["List"] != null else [])
+	if op["Drop"]:
+		e.drop_targets()
+	else:
+		e.td_begin()
+		e.td_exclude_id = int(op["Exclude"])
+		e.td_keep_one = op["Keepone"]
+		e.target_drop()
+	var out := PackedStringArray(["%d %s" % [w.randseed, _ints(e.targets)]])
+	for i in targets.size():
+		var g: Entity = w.run_order[es.size() + i]
+		var tb := ""
+		for v in g.ghv.targeted_by:
+			tb += "%d:%d," % [v[0], v[1]]
+		out.append("%d %s" % [g.ghv.hitid, tb])
+	return " | ".join(out)
+
+
+# What goes by the character's version, or by its state's owner's while a state's own code runs, as the generated code calls it
+static func _run_version(w: World, e: Entity, op: Dictionary) -> String:
+	match op["What"]:
+		"lifeadd":
+			w.intro = 0
+			e.life_max = 1000
+			e.la_begin()
+			e.la_kill = op["Kill"]
+			e.la_absolute = op["Absolute"]
+			e.life_add_value(int(op["Value"]))
+			return str(e.life)
+		"defence":
+			e.dm_value = _f(op["F"])
+			e.defence_mul_set()
+			return "%s %d" % [_h(e.custom_defense), int(e.defense_mul_delay)]
+	var hd = e.hitdef
+	hd.attr = int(op["Value"])
+	hd.ground_hittime = 11
+	hd.ground_slidetime = 7
+	hd.guard_hittime = -2147483648 # IErr: not given
+	hd.air_juggle = 4
+	hd.ground_velocity[0] = -5.0
+	hd.guard_velocity[0] = _f(op["F"])
+	hd.ground_cornerpush_veloff = NAN
+	e.juggle = 9
+	for key in ["attack.lifetopowermul", "gethit.lifetopowermul", "lifetodizzypointsmul", "lifetoguardpointsmul", "lifetoredlifemul"]:
+		e.char_data.table["default." + key] = 0.0 # as the oracle's character reads them: it has none
+	hd.finalize(e)
+	return "%d %s %d %d" % [hd.guard_hittime, _h(hd.ground_cornerpush_veloff), e.juggle, hd.state_pn]
 
 
 # A player for the push and clsn kinds: the camera's fields, and its size box as actionRun leaves it, its constants, and

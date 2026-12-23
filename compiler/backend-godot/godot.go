@@ -266,6 +266,7 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 		}
 		b.WriteString(text)
 	}
+	s.ch.foreign = st.No == -2
 	f := newFn(s.ch)
 	s.no = st.No
 	s.ignoresHP = st.Block.IgnoreHitPause >= -1
@@ -561,6 +562,7 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"VarAdd": {"index": true, "varType": true, "value": true, "sctrltype": true},
 	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true, "ctrl": true, "anim": true}, "null": {},
 	"ChangeAnim": {"elem": true, "value": true}, "PosSet": {"x": true, "y": true, "z": true},
+	"ChangeAnim2": {"elem": true, "value": true}, "TargetDrop": {"excludeid": true, "keepone": true},
 	"PosAdd": {"x": true, "y": true, "z": true}, "VelAdd": {"x": true, "y": true, "z": true},
 	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
@@ -592,7 +594,8 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"air_cornerpush_veloff": true, "down_cornerpush_veloff": true, "forcenofall": true,
 	"guardsound": true, "guard_velocity": true, "airguard_velocity": true, "guard_kill": true, "guard_pausetime": true,
 	"guard_hittime": true, "guard_slidetime": true, "guard_ctrltime": true, "airguard_ctrltime": true,
-	"guard_dist_x": true, "guard_cornerpush_veloff": true, "airguard_cornerpush_veloff": true} // the guard's: step 1c.4
+	"guard_dist_x": true, "guard_cornerpush_veloff": true, "airguard_cornerpush_veloff": true, // the guard's: step 1c.4
+	"p1stateno": true, "p2stateno": true, "p2getp1state": true} // the custom states': step 1c.5
 
 // laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
 var laterControllers = map[string]string{"HitOverride": "Milestone 2", "ReversalDef": "Milestone 2"}
@@ -600,7 +603,6 @@ var laterControllers = map[string]string{"HitOverride": "Milestone 2", "Reversal
 // hitDefLater are HitDef's MUGEN parameters step 1c.1 does not port, each with the step that ports it
 // (oracle/probes/p55-hit.md); IKEMEN GO's own are refused by the scope check before the backend sees them.
 var hitDefLater = map[string]string{
-	"p1stateno": "step 1c.5", "p2stateno": "step 1c.5", "p2getp1state": "step 1c.5",
 	"palfx_time": "1d", "palfx_color": "1d", "palfx_add": "1d", "palfx_mul": "1d", "palfx_sinadd": "1d",
 	"palfx_invertall": "1d", "envshake_time": "1d", "envshake_ampl": "1d", "envshake_freq": "1d",
 	"envshake_phase": "1d", "fall_envshake_time": "1d", "fall_envshake_ampl": "1d", "fall_envshake_freq": "1d",
@@ -1184,17 +1186,38 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			})
 		}
 		next(0)
-	case "ChangeAnim":
+	case "TargetDrop":
+		// targetDrop.Run (bytecode.go 10050-10071): excludeid and keepone, from -1 and true, then Char.targetDrop
+		f.w.line("e.td_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			f.value(p.Values[0].Expr, fallback, func(v val, fb string) {
+				switch {
+				case p.Name == "excludeid" && fb != "":
+					f.w.line("e.td_exclude_id = %s.to_i()", fb)
+				case p.Name == "excludeid":
+					f.w.line("e.td_exclude_id = %s", f.intOf(v).code)
+				case fb != "":
+					f.w.line("e.td_keep_one = %s.to_b()", fb)
+				default:
+					f.w.line("e.td_keep_one = %s", boolOf(v).code)
+				}
+				f.release(v)
+				done()
+			})
+		}, func() { f.w.line("e.target_drop()") })
+	case "ChangeAnim", "ChangeAnim2":
 		// changeAnim.Run (bytecode.go 5480-5524): elem, if given, then value, which changes the animation
 		// (Char.changeAnim) and then, if elem was given, sets the element (Char.setAnimElem). elemtime is IKEMEN GO's
-		// only, outside the scope (scope-table.md).
+		// only, outside the scope (scope-table.md). changeAnim2.Run (5529-5567) is the same with Char.changeAnim2: an
+		// action of the state owner's.
+		method := map[string]string{"ChangeAnim": "change_anim", "ChangeAnim2": "change_anim2"}[c.Type]
 		change := func(elem string, held ...val) {
-			f.value(animExpr(param(c, "value"), "ChangeAnim's value"), fallback, func(x val, fb string) {
+			f.value(animExpr(param(c, "value"), c.Type+"'s value"), fallback, func(x val, fb string) {
 				anim := fb + ".to_i()"
 				if fb == "" {
 					anim = f.intOf(x).code
 				}
-				f.w.line("e.change_anim(%s)", anim)
+				f.w.line("e.%s(%s)", method, anim)
 				if elem != "" {
 					f.w.line("e.set_anim_elem(%s)", elem)
 				}

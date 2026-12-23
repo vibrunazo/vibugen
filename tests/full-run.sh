@@ -18,7 +18,7 @@
 #   stored run checked against them;
 # then runs the compiler's tests (the Godot backend's each in a process of its own, four at a time:
 # runtimes/godot/harness/backend_tests.py; probes 32 and 33's golden images among them, which need a display and a GPU
-# renderer), the harness's oracle tests (VG_IKEMEN_SRC), the harness's seven kinds of cases in three groups at once, the
+# renderer), the harness's oracle tests (VG_IKEMEN_SRC), the harness's eight kinds of cases in three groups at once, the
 # load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, the example arena
 # built from the tree and its smoke test (examples/godot-fighting-arena/smoke/smoke.sh), and the cut's
 # reproduction, and checks that the trace binary is still the one every pin names. It may run on a tree with
@@ -116,7 +116,7 @@ head -1 "$WORK/swaps.txt"
 
 step "the harness's cases"
 cases() { for kind in "$@"; do bash runtimes/godot/harness/run.sh "$WORK/harness-$1" "$kind" || return 1; done; }
-cases ops char cmd > "$WORK/cases-ops.txt" 2>&1 & ops=$!
+cases ops char cmd own > "$WORK/cases-ops.txt" 2>&1 & ops=$!
 cases blend palfx math > "$WORK/cases-blend.txt" 2>&1 & blend=$!
 cases cam > "$WORK/cases-cam.txt" 2>&1 & cam=$!
 failed=

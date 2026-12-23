@@ -73,7 +73,7 @@ var _sprites: Array = [[], []] # each player's pass nodes
 var _materials := {}
 var _remap: Array = [[], []]
 var _last_state := [-1, -1]
-var _layer: Node2D
+var _layers: Array = [] # each player's node, whose children are its pass nodes; _place_sprites orders the two
 var _display: Display
 var _name := ""
 var _sparks: Sparks # the common sparks' actions and pictures
@@ -96,8 +96,11 @@ func _ready() -> void:
 	_frames = PackedInt32Array(fj["frames"])
 	_notes = JSON.parse_string(FileAccess.get_file_as_string("res://arena/notes.json"))
 	_stage_data = JSON.parse_string(FileAccess.get_file_as_string("res://arena/stage.json"))
-	_layer = Node2D.new()
-	add_child(_layer)
+	var players := Node2D.new()
+	add_child(players)
+	for n in 2:
+		_layers.append(Node2D.new())
+		players.add_child(_layers[n])
 	_sparks = Sparks.new()
 	_sounds = Sounds.new()
 	add_child(_sounds)
@@ -125,8 +128,8 @@ func _exit_tree() -> void:
 
 
 # The demo's keys from the fight's start: a light punch (x) and a light kick (a) from afar, then walk forward into P2,
-# which is Bola's throw (forward held at body distance 5 or less, no button: bola.cmd's "Throw!"), state 800, which
-# stops by name; then crouch, jump forward and a light punch, after the restart.
+# which is Bola's throw (forward held at body distance 5 or less, no button: bola.cmd's "Throw!"), a light punch and a
+# strong one while he holds P2, which throws it down; then crouch, jump forward and a light punch.
 func _demo_keys(t: int) -> int:
 	if t >= 2 and t < 4:
 		return 1 << (CommandList.HELD_BUTTONS_SHIFT + 3)
@@ -134,11 +137,15 @@ func _demo_keys(t: int) -> int:
 		return 1 << CommandList.HELD_BUTTONS_SHIFT
 	if t >= 55 and t < 95:
 		return CommandList.HELD_R
-	if t >= 100 and t < 130:
+	if t >= 130 and t < 132:
+		return 1 << (CommandList.HELD_BUTTONS_SHIFT + 3)
+	if t >= 150 and t < 152:
+		return 1 << (CommandList.HELD_BUTTONS_SHIFT + 4)
+	if t >= 260 and t < 290:
 		return CommandList.HELD_D
-	if t >= 150 and t < 155:
+	if t >= 310 and t < 315:
 		return CommandList.HELD_U | CommandList.HELD_R
-	if t >= 215 and t < 218:
+	if t >= 375 and t < 378:
 		return 1 << (CommandList.HELD_BUTTONS_SHIFT + 3)
 	return 0
 
@@ -348,8 +355,17 @@ func _show() -> void:
 	_top.queue_redraw()
 
 
+# Each player's picture, the lower sprite priority at the back (a thrower stands before the one it holds), and of two
+# alike the one whose turn comes later (IKEMEN GO's DrawList.draw, anim.go 1370-1390, and CharList.cueDraw).
 func _place_sprites() -> void:
 	var view := _view()
+	var order := range(world.run_order.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var by: int = world.run_order[a].spr_priority - world.run_order[b].spr_priority
+		return by < 0 or by == 0 and a > b)
+	for i in order.size():
+		var node: Node2D = _layers[world.run_order[order[i]].player_no]
+		node.get_parent().move_child(node, i)
 	for e in world.players:
 		var nodes: Array = _sprites[e.player_no]
 		var used := _place_entity(e, nodes, view)
@@ -379,7 +395,9 @@ func _place_sparks(view: Array) -> void:
 		s.position = _screen(sparks[i].pos.x, sparks[i].pos.y, view)
 
 
-# Sets the pass nodes of an entity's current element; gives how many it used.
+# Sets the pass nodes of an entity's current element; gives how many it used. An action shown by ChangeAnim2 is the
+# thrower's, with the sprites of the one thrown: both players are Bola here, so one list of elements and one set of
+# sprites serve. A game of two characters takes the elements from e.anim_char()'s and the sprites from its own.
 func _place_entity(e: Entity, nodes: Array, view: Array) -> int:
 	var f := e.cur_frame
 	if f < 0 or (f + 1) * _stride > _frames.size():
@@ -410,7 +428,7 @@ func _place_entity(e: Entity, nodes: Array, view: Array) -> int:
 			var n := Sprite2D.new()
 			n.centered = false
 			n.region_enabled = true
-			_layer.add_child(n)
+			_layers[e.player_no].add_child(n)
 			nodes.append(n)
 		var s: Sprite2D = nodes[used]
 		used += 1
@@ -466,10 +484,10 @@ func _draw_top() -> void:
 			Color(1, 0.35, 0.3))
 
 
-# The element's Clsn1 (red) and Clsn2 (blue) boxes, as the hit check reads them from the animation set, and the place the
-# entity stands (yellow), which the controller Offset does not move.
+# The element's Clsn1 (red) and Clsn2 (blue) boxes, as the hit check reads them from the animation set of the action's
+# owner, and the place the entity stands (yellow), which the controller Offset does not move.
 func _draw_boxes(e: Entity, view: Array) -> void:
-	var an = _data.anims
+	var an = e.anim_char().anims
 	if e.cur_frame < 0 or an == null:
 		return
 	var x := e.inter_pos.x + e.offset_x()

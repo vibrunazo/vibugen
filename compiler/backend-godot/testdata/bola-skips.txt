@@ -7,7 +7,6 @@ especial.sts:401	the trigger ProjHitTime, not ported yet
 especial.sts:420	the controller Helper, not ported yet; the expression form Flags; the trigger Const size.head.pos.y, not ported yet; the trigger ProjHitTime, not ported yet
 especial.sts:593	the controller AfterImage, not ported yet; the expression form Flags
 over.sts:121	the controller AfterImage, not ported yet; the expression form Flags
-over.sts:72	the trigger Const size.yscale, not ported yet
 ss.sts:103	the controller DisplayToClipboard, not ported yet
 ss.sts:109	the controller DisplayToClipboard, not ported yet
 ss.sts:115	the controller DisplayToClipboard, not ported yet

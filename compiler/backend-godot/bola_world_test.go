@@ -56,6 +56,13 @@ var (
 	p53bRun = bolaRun{"probe 53b", filepath.Join("..", "..", "oracle", "probes", "traces", "p53b-tev.trace"),
 		filepath.Join("..", "..", "oracle", "probes", "p53", "p53b.cmds"), "p53b.input", -1, 799, true,
 		[]string{"life=-1,500"}, filepath.Join("testdata", "p53b-coverage.txt")}
+	// Probe 65 (oracle/probes/p65-bola-throw.md): Bola throws Bola. Run a: the hold run out, broken by the thrown one's
+	// buttons, followed by x and y, by b, and one by P2; run b: P2, started at life 20, killed in the hold, and the next
+	// round (its ticks count on from the first round's last)
+	p65aRun = bolaRun{"probe 65a", filepath.Join("..", "..", "oracle", "probes", "traces", "p65a-tev.trace"), "",
+		"p65a.input", -1, 1329, true, nil, filepath.Join("testdata", "p65a-coverage.txt")}
+	p65bRun = bolaRun{"probe 65b", filepath.Join("..", "..", "oracle", "probes", "traces", "p65b-tev.trace"), "",
+		"p65b.input", -1, 943, true, []string{"life=-1,20"}, filepath.Join("testdata", "p65b-coverage.txt")}
 )
 
 const (
@@ -67,8 +74,9 @@ const (
 	// triggers GetHitVar and HitCount, and nine left it: ss.sts:747 (GetHitVar hittime), 817, 831, 878, 894 and 909
 	// (GetHitVar hitcount), 848 and 868 (HitCount), and 1751 (GetHitVar damage). The hit spark let ten HitDefs leave it
 	// (states 200, 210, 230, 240, 430, 440, 1000, 1100's two and 1220). The guard ported Const(size.attack.dist), and
-	// three left it: its own guards of state -2 (ss.sts:615, 630 and 644), which only its computer player starts
-	bolaSkipsHeld = 50
+	// three left it: its own guards of state -2 (ss.sts:615, 630 and 644), which only its computer player starts. Custom
+	// states ported Const(size.yscale), and one left it: a run's jump speed in state 40 (over.sts:72)
+	bolaSkipsHeld = 49
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.
@@ -226,6 +234,8 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 			skip[u] = "MakeDust, an explod (1d): the X lines alone show it, which TestSparkProbe alone compares"
 		case strings.HasPrefix(u, "common1.cns:") && st == 5900 && typeOf[u] == "RemapPal":
 			skip[u] = "RemapPal, the palette's remap: identity under the pin, ported with the drawing (p49-round.md)"
+		case strings.HasPrefix(u, "common1.cns:") && (st == 5100 || st == 5110) && typeOf[u] == "FallEnvShake":
+			skip[u] = "FallEnvShake, an EnvShake (1d), as commonSkip leaves it out"
 		default:
 			cannot = append(cannot, u)
 		}
@@ -347,6 +357,12 @@ func TestBolaWorld53a(t *testing.T) { bolaWorld(t, p53aRun) }
 
 func TestBolaWorld53b(t *testing.T) { bolaWorld(t, p53bRun) }
 
+// TestBolaWorld65a and TestBolaWorld65b: probe 65's two runs, Bola's throw (states 800, 810 to 813 and 801, and its 820
+// and 821 on the one thrown), against Bola, in the three forms.
+func TestBolaWorld65a(t *testing.T) { bolaWorld(t, p65aRun) }
+
+func TestBolaWorld65b(t *testing.T) { bolaWorld(t, p65bRun) }
+
 // bolaWorld runs a probe in Bola's world in the three forms and compares every tick after its seed.
 func bolaWorld(t *testing.T, r bolaRun) {
 	needGodot(t)
@@ -383,7 +399,7 @@ func bolaWorld(t *testing.T, r bolaRun) {
 	oracle := readOracle(t, r.trace)
 	gen, snd := worldExtra(t, r.trace)
 	cmds := readCommands(t, r.cmds)
-	inputs := replayKeys(t, r.input)
+	inputs := keysByFrame(t, replayKeys(t, r.input), oracle)
 	names, err := filepath.Abs(p34Names)
 	if err != nil {
 		t.Fatal(err)

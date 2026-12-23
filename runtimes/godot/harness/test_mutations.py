@@ -146,6 +146,7 @@ class MutationTests(unittest.TestCase):
             stack.enter_context(patch.object(sys, 'argv', argv))
             stack.enter_context(patch.dict(os.environ, GODOT_BIN='unused'))
             stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            stack.enter_context(patch.object(sweep, 'run', run))  # cases_verdict's, which swaps.py calls too
             stack.enter_context(patch.multiple(driver, REPO=str(tmp), GODOT_ROOT=str(rt), run=run))
             if driver is sweep:
                 stack.enter_context(patch.multiple(driver, FILES=['case.gd'],
@@ -155,9 +156,9 @@ class MutationTests(unittest.TestCase):
                     ('plain', 'runtimes/godot/case.gd', 'case', [('original', 'changed')])]))
             driver.main()
         rows = [json.loads(line) for line in (work / (driver.__name__ + '-timings.jsonl')).read_text().splitlines()]
-        groups = (['edge', 'blend', 'trace', 'trace2', 'trace3', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'probe', 'bola53', 'char', 'cam', 'cmd',
+        groups = (['edge', 'blend', 'trace', 'trace2', 'trace3', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'custom', 'probe', 'bola53', 'char', 'cam', 'own', 'cmd',
                    'fourway', 'ops', 'halt'] if driver is sweep else
-                  ['edge', 'blend', 'trace', 'trace2', 'trace3', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'bola53', 'fourway', 'golden',
+                  ['edge', 'blend', 'trace', 'trace2', 'trace3', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'custom', 'own', 'char', 'bola53', 'fourway', 'golden',
                    'compiler'])
         for slot in ['w0', 'w1']:
             ran = [r['group'] for r in rows if r['item'] == 'baseline' and r['slot'] == slot]

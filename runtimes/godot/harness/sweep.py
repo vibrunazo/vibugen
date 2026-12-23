@@ -15,6 +15,7 @@ first, and stops at the first that catches it:
     seeded clock) and the early stops of vglogic's controllers (TestLogicForms);
   char: the harness's Char cases (run.sh <work> char);
   cam: the harness's camera and screen-bound cases (run.sh <work> cam), first for core/camera.gd;
+  own: the harness's cases of a character in another's states (run.sh <work> own);
   cmd: the harness's command matcher cases (run.sh <work> cmd), first for a file in vibugen_runtime/input;
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
   ops: the harness's operator cases (run.sh <work> ops);
@@ -26,7 +27,7 @@ fails the run. A timeout among other runs is not judged there: the mutant runs a
 and a timeout there is a catch, named with (timeout, alone); a pass or a fail there is taken as it is. A timeout is the
 run's own limit (TIMEOUT), the kit's watchdog, or a Go test's report of either (WATCHDOG).
 
-    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark] [--failfast]
+    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -224,8 +225,10 @@ def probe_order():
         return ('guard first', '^(TestGuardProbe|TestGuardDistProbe)$'), '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['spark']:
         return ('spark first', '^(TestSparkProbe|TestOffsetProbe)$'), '^(' + '|'.join(probes.values()) + ')$'
+    if arg == ['custom']:
+        return ('custom first', '^TestCustomStateProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if not arg or arg[0] not in probes:
-        sys.exit('--first needs push, random, edge, guard, ko or spark')
+        sys.exit('--first needs push, random, edge, guard, ko, spark or custom')
     first = probes.pop(arg[0])
     return (arg[0], '^' + first + '$'), '^(' + '|'.join(probes.values()) + ')$'
 
@@ -243,6 +246,10 @@ _seen = threading.local()
 
 def keep(out):
     _seen.out = out
+
+
+def kept():
+    return _seen.out
 
 
 # The lines that say what failed, in the order they are looked for. A harness line or a watchdog anywhere; then, in the
@@ -319,6 +326,29 @@ def run(cmd, cwd, env=None):
         return 'timeout', ''
 
 
+def cases_verdict(work, oracle, env, slot, kind, adapter):
+    """A kind of the harness's cases (<work>/<kind>.cases and .expected, the oracle's), run on the slot's runtime copy
+    through the kit and compared by the oracle. swaps.py runs one kind of them too."""
+    res = os.path.join(slot, kind + '.results')
+    if os.path.exists(res):
+        os.remove(res)
+    code, out = run([sys.executable, KIT, 'scratch', 'harness/runner.gd', '--project', os.path.join(slot, 'rt'),
+                     '--no-import', '--strict', '--follow-parent', '--timeout', '120', '--', adapter, kind,
+                     os.path.join(work, kind + '.cases'), res, 'vg-work=' + slot], work, slot_env(env, slot))
+    keep(out)
+    if code in ('timeout', 124):
+        return 'timeout'
+    if code == 3:
+        return 'fail'  # a script error
+    if code == 2 or not os.path.exists(res):
+        return 'error'  # the kit never ran Godot, or Godot wrote nothing
+    if code != 0:
+        return 'error'
+    compare, cout = run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)
+    keep(cout)
+    return {0: 'pass', 1: 'fail'}.get(compare, 'error')
+
+
 def main():
     work = os.path.abspath(sys.argv[1])
     os.makedirs(work, exist_ok=True)
@@ -350,24 +380,7 @@ def main():
     assert run(['go', 'test', '-c', '-o', test, './backend-godot'], os.path.join(REPO, 'compiler'), env)[0] == 0
 
     def harness(slot, kind, adapter):
-        res = os.path.join(slot, kind + '.results')
-        if os.path.exists(res):
-            os.remove(res)
-        code, out = run([sys.executable, KIT, 'scratch', 'harness/runner.gd', '--project', os.path.join(slot, 'rt'),
-                       '--no-import', '--strict', '--follow-parent', '--timeout', '120', '--', adapter, kind,
-                       os.path.join(work, kind + '.cases'), res, 'vg-work=' + slot], work, slot_env(env, slot))
-        keep(out)
-        if code in ('timeout', 124):
-            return 'timeout'
-        if code == 3:
-            return 'fail'  # a script error
-        if code == 2 or not os.path.exists(res):
-            return 'error'  # the kit never ran Godot, or Godot wrote nothing
-        if code != 0:
-            return 'error'
-        compare, cout = run([oracle, '-compare', os.path.join(work, kind + '.expected'), res], work)
-        keep(cout)
-        return {0: 'pass', 1: 'fail'}.get(compare, 'error')
+        return cases_verdict(work, oracle, env, slot, kind, adapter)
 
     def test_caught(slot, pattern, baseline, own_appdata=False):
         """own_appdata keeps the user's APPDATA, where the editor finds its export templates: for a test that exports,
@@ -397,10 +410,12 @@ def main():
               ('hit', lambda s, b: test_caught(s, '^TestHitProbe$', b)),  # apart: the time limit
               ('spark', lambda s, b: test_caught(s, '^(TestSparkProbe|TestOffsetProbe)$', b)),
               ('guard', lambda s, b: test_caught(s, '^TestGuardProbe$', b)),
+              ('custom', lambda s, b: test_caught(s, '^TestCustomStateProbe$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cam', lambda s, b: harness(s, 'cam', 'res://harness/camera_adapter.gd')),
+              ('own', lambda s, b: harness(s, 'own', 'res://harness/camera_adapter.gd')),
               ('cmd', lambda s, b: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
               ('fourway', lambda s, b: test_caught(s, '^TestExprsFourWay$/none', b)),
               ('ops', lambda s, b: harness(s, 'ops', 'res://harness/value_adapter.gd'))]

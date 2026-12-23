@@ -347,6 +347,12 @@ type xPlayer struct {
 	// GameWidth read
 	EdgeWidth [2]uint32 `json:"edge_width"`
 	Legacy    bool      `json:"legacy"`
+	// step 1c.5: the slot of the character whose state it is in; whether it runs a negative state (Char.minus); and
+	// its versions, where it is another character than the expressions'
+	Owner         int        `json:"owner"`
+	Minus         int8       `json:"minus"`
+	MugenVersion  *[2]uint16 `json:"mugenversion"`
+	IkemenVersion *[3]uint16 `json:"ikemenversion"`
 }
 
 type xScenario struct {
@@ -356,6 +362,7 @@ type xScenario struct {
 	NumSimul   [2]int32  `json:"numsimul"` // the players of a simul or tag side
 	GameTime   int32     `json:"gametime"` // sys.matchTime, the prematch time 0
 	Runner     int       `json:"runner"`
+	CodeOf     int       `json:"codeof"` // the slot of the player whose state's code runs
 	Players    []xPlayer `json:"players"`
 	// step 6's stop C: the players' x limits and the camera's screen position and scale (bits), which the edge
 	// triggers, ScreenPos and GameWidth read
@@ -437,6 +444,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 		}
 		return math.Float32bits(float32(r8.NormFloat64() * 100))
 	}
+	r9 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xa2)) // [Size]'s yscale (step 1c.5), apart for the same reason
 	fallConst := func(name string) bool {
 		return strings.Contains(name, ".gethit.") || strings.HasPrefix(name, "movement.down.")
 	}
@@ -472,7 +480,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 		case 7:
 			pickI = func() int32 { return []int32{math.MaxInt32, math.MinInt32}[r.Intn(2)] }
 		}
-		s := xScenario{RoundState: int32(i % 5), Runner: (i / 3) % 2, GameTime: pickI2()}
+		s := xScenario{RoundState: int32(i % 5), Runner: (i / 3) % 2, CodeOf: (i / 3) % 2, GameTime: pickI2()}
 		s.RandSeed = []int32{1, 12345, math.MaxInt32, math.MaxInt32 - 1, 127773, -1, math.MinInt32, 0,
 			int32(r5.Uint32())}[r5.Intn(9)]
 		for side := range s.TMode {
@@ -488,7 +496,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 		}
 		sort.Ints(slots)
 		for _, slot := range slots {
-			p := xPlayer{Slot: slot, TeamSide: slot % 2, Life: pickI(), VelX: pickF(), StateNo: pickI(), LocalCoord: width,
+			p := xPlayer{Slot: slot, Owner: slot, TeamSide: slot % 2, Life: pickI(), VelX: pickF(), StateNo: pickI(), LocalCoord: width,
 				Vars: map[int32]int32{}, FVars: map[int32]uint32{}, SysVars: map[int32]int32{}, SysFVars: map[int32]uint32{},
 				DataLife: pickI(), DefenceMul: math.Float32bits([]float32{1, 2, 0.5, 1.5}[r.Intn(4)]), Time: pickI(),
 				Scaled: map[string]uint32{}}
@@ -515,6 +523,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 			}
 			p.Scaled["movement.yaccel"], p.Scaled["size.attack.dist"] = pickF8(), pickF8()
 			p.InGuardDist = r8.Intn(2) == 0
+			p.Scaled["size.yscale"] = math.Float32bits([]float32{1, 0.5, 2, 0.8}[r9.Intn(4)])
 			p.PosX, p.PosY, p.VelY, p.Ctrl, p.PrevNo, p.Power = pickF2(), pickF2(), pickF2(), r2.Intn(2) == 0, pickI2(),
 				pickI2()
 			p.Facing = []int32{1, -1}[r2.Intn(2)]
@@ -564,6 +573,62 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 		s.XMin, s.XMax = math.Float32bits(cam-145), math.Float32bits(cam+145)
 		s.ScreenPos = [2]uint32{math.Float32bits(cam - 160/scale), math.Float32bits(float32(r6.Intn(60)-30) - 200)}
 		s.CamScale = math.Float32bits(scale)
+		out = append(out, s)
+	}
+	return out
+}
+
+// thrown makes n scenarios for a character's expressions in another's state, on a stream of their own (step 1c.5). With
+// numbered, the expressions are of the character's numbered states and an enemy runs them: the runner is another
+// character, of another localcoord and version, thrown into a state of the expressions' character, an enemy of its own. Without,
+// they are of its state -2, which it runs while an enemy, of another localcoord and version, owns the state it is in.
+// The other players are half the time in a state of someone else's too.
+func thrown(name string, ch xChar, width int32, read map[string]map[int32]bool, n int, numbered bool) []xScenario {
+	h := fnv.New64a()
+	h.Write([]byte(fmt.Sprint(name, " thrown ", numbered)))
+	r := rand.New(rand.NewSource(int64(h.Sum64())))
+	versions := []struct {
+		mugen  [2]uint16
+		ikemen [3]uint16
+	}{{mugen: [2]uint16{0, 0}}, {mugen: [2]uint16{1, 0}}, {mugen: [2]uint16{1, 1}}, {mugen: [2]uint16{1, 0}, ikemen: [3]uint16{1, 0, 0}}}
+	var out []xScenario
+	for _, s := range scenarios(fmt.Sprint(name, " thrown ", numbered), width, read, 3*n) {
+		if len(out) == n {
+			break
+		}
+		enemy := -1
+		for _, p := range s.Players {
+			if p.TeamSide != s.Runner%2 {
+				enemy = p.Slot
+			}
+		}
+		if enemy < 0 {
+			continue
+		}
+		if numbered {
+			s.CodeOf = enemy
+		}
+		for i := range s.Players {
+			p := &s.Players[i]
+			p.LocalCoord = width
+			if p.Slot != s.CodeOf {
+				for p.LocalCoord == width {
+					p.LocalCoord = []int32{320, 640, 1280, 427}[r.Intn(4)]
+				}
+				v := versions[r.Intn(len(versions))]
+				p.MugenVersion, p.IkemenVersion = &v.mugen, &v.ikemen
+			}
+			if r.Intn(2) == 0 {
+				p.Owner = s.Players[r.Intn(len(s.Players))].Slot
+			}
+			p.Minus = []int8{0, 3}[r.Intn(2)]
+			if p.Slot == s.Runner {
+				p.Owner, p.Minus = enemy, 0
+				if !numbered {
+					p.Minus = -2
+				}
+			}
+		}
 		out = append(out, s)
 	}
 	return out
@@ -660,6 +725,12 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 		litSeen := map[string]bool{}
 		read := map[string]map[int32]bool{"vars": {}, "fvars": {}, "sysvars": {}, "sysfvars": {}}
 		ci := len(chars)
+		var others [2]struct { // the expressions of its numbered states and of its state -2, each once, run in another's state
+			nodes []*ir.Node
+			xs    []xExpr
+			trig  []bool
+			seen  map[string]bool
+		}
 		for _, x := range all {
 			lit, ok := true, true
 			for _, op := range x.ops {
@@ -684,6 +755,24 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 				fw.trig = append(fw.trig, appliesArcSine(x.ops))
 				nodes = append(nodes, x.node)
 				varsRead(x.node, read)
+				var no int
+				if _, err := fmt.Sscanf(x.key, "state %d", &no); err != nil {
+					t.Fatal(err)
+				}
+				if no >= 0 || no == -2 {
+					o := &others[map[bool]int{true: 0, false: 1}[no >= 0]]
+					if !o.seen[b64] {
+						if o.seen == nil {
+							o.seen = map[string]bool{}
+						}
+						o.seen[b64] = true
+						key := map[bool]string{true: ", run by the character thrown", false: ", run in the thrower's state"}[no >= 0]
+						o.xs = append(o.xs, xExpr{Key: name + " " + x.key + key, Char: ci + 2 + map[bool]int{true: 0, false: 1}[no >= 0],
+							Fn: len(o.nodes), Bytes: b64})
+						o.trig = append(o.trig, appliesArcSine(x.ops))
+						o.nodes = append(o.nodes, x.node)
+					}
+				}
 				seen := map[string]bool{}
 				for _, op := range x.ops {
 					if !seen[op] {
@@ -696,7 +785,7 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 		facts := factsOf(ch)
 		// emit writes one entry's plain and fallback files and appends its forms, logging what the backend refuses:
 		// its expressions are the last len(ns) of fw.xs
-		emit := func(c int, ns []*ir.Node) map[ExprForm]int {
+		emit := func(c int, ns []*ir.Node, facts charFacts) map[ExprForm]int {
 			plain, fs, why, err := ExprFuncs(ns, facts, false)
 			if err != nil {
 				t.Fatal(err)
@@ -717,14 +806,25 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 			}
 			return count
 		}
-		count := emit(ci, nodes)
+		count := emit(ci, nodes, facts)
 		chars = append(chars, xChar{name, bc.MugenVersion, bc.IkemenVersion, bc.Pool})
 		fw.scs = append(fw.scs, scenarios(name, facts.width, read, 20))
 		fw.xs = append(fw.xs, litXs...)
 		fw.trig = append(fw.trig, litTrig...)
-		litCount := emit(ci+1, litNodes)
+		litCount := emit(ci+1, litNodes, facts)
 		chars = append(chars, xChar{name + " literals", bc.MugenVersion, bc.IkemenVersion, bc.Pool})
 		fw.scs = append(fw.scs, scenarios(name+" literals", facts.width, read, 1))
+		for k, o := range others {
+			fw.xs, fw.trig = append(fw.xs, o.xs...), append(fw.trig, o.trig...)
+			f := facts
+			f.foreign = k == 1 // as godot.go writes state -2
+			c := emit(ci+2+k, o.nodes, f)
+			who := xChar{name + []string{" thrown", " in the thrower's state"}[k], bc.MugenVersion, bc.IkemenVersion, bc.Pool}
+			chars = append(chars, who)
+			fw.scs = append(fw.scs, thrown(name, who, facts.width, read, []int{8, 16}[k], k == 0))
+			t.Logf("%s: %d expressions once each on %d runs: plain %d, fallback %d, refused %d", who.Name, len(o.xs),
+				len(o.xs)*len(fw.scs[ci+2+k]), c[ExprPlain], c[ExprFallback], c[ExprRefused])
+		}
 		// vglogic exists for and_then and or_else: none of its expressions may go unchecked, or be checked only in the
 		// fallback form, or the plain form's early stops would pass unseen
 		if n := len(all) - literal - len(nodes); name == "vglogic" && (n != 0 || count[ExprRefused] != 0 ||
@@ -959,7 +1059,7 @@ func TestExprsFourWay(t *testing.T) {
 		{"the plain form reads life plus 1", "plain", "exprs/c*_plain.gd", "e.life", "(e.life + 1)"},
 		{"the fallback form reads life plus 1", "fallback", "exprs/c*_fallback.gd", "e.life", "(e.life + 1)"},
 		{"the set-up ignores localcoord 640", "interpreter", "harness/exprs_run.gd",
-			`e.local_scale = Support.f32(320.0 / float(int(p["localcoord"])))`, "e.local_scale = 1.0"},
+			`e.local_scale = e.state_owner.local_scale`, "e.local_scale = 1.0"},
 		{"the set-up reads defence_mul as the trigger's value", "interpreter", "harness/exprs_run.gd",
 			`Support.f32(1.0 / _f32(int(p["defence_mul"])))`, `_f32(int(p["defence_mul"]))`},
 		{"the set-up's state time off by one", "interpreter", "harness/exprs_run.gd",

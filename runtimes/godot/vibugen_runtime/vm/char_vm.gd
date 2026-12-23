@@ -16,12 +16,6 @@ static func _block(b: Dictionary, children: Array) -> Dictionary:
 		"trigger": _bytes(b.get("trigger", "")), "children": children}
 
 
-# The compiled bytes' string pool, which OC_command reads a command's name from.
-static func pool_from(path: String) -> PackedStringArray:
-	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return PackedStringArray(j.get("pool", []))
-
-
 # The registry: state number -> [state type, move type, physics, enter, run], and for a MUGEN character its
 # controllers' count and each persistence not 1 by index; a negative state -> [run]. Only the
 # character's own states: the common states come with vibugen's own.
@@ -31,6 +25,7 @@ static func states_from(path: String) -> Dictionary:
 	var iv: Array = j["ikemenversion"]
 	var old_pow: bool = iv[0] == 0 and iv[1] == 0 and j["mugenversion"][0] != 1
 	var mugen: bool = iv[0] == 0 and iv[1] == 0
+	var pool := PackedStringArray(j.get("pool", [])) # the compiled bytes' string pool, which they read names from
 	var out := {}
 	for s in j["states"]:
 		if s["origin"] != "character":
@@ -43,13 +38,13 @@ static func states_from(path: String) -> Dictionary:
 					"unit": "%s:%d" % [c["file"], int(c["line"])]})
 			ctrls.append(_block(c, children))
 		var no := int(s["no"])
-		var state := {"no": no, "old_pow": old_pow, "block": _block(s["block"], ctrls), "counters": {},
+		var state := {"no": no, "old_pow": old_pow, "pool": pool, "block": _block(s["block"], ctrls), "counters": {},
 			"counter_count": int(s["persist_counters"])}
 		var run := Block.run_state.bind(state)
 		if no < 0:
 			out[no] = [run]
 		else:
-			var enter := Controllers.enter.bind(Controllers.parse_params(_bytes(s["statedef"])), old_pow)
+			var enter := Controllers.enter.bind(Controllers.parse_params(_bytes(s["statedef"])), old_pow, pool)
 			out[no] = [s["statetype"], s["movetype"], s["physics"], enter, run]
 			if mugen: # the controllers' count and each persistence not 1 by index: a change of state inside a hit pause
 				var persistent := {}

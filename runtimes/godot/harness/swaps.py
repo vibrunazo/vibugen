@@ -16,7 +16,7 @@ of an ifelse or a cond. The places:
 Each swap must fail a check of behaviour, cheapest first (the golden image, which needs a display and a GPU
 renderer, last): the blend and palette-effect cases (TestBlendCases, TestPalfxCases), the trace tests (TestOpsTrace in its three forms,
 TestNonFiniteProbe, TestBlockProbe, TestCommandProbe, TestAnimProbe and TestAnimSeedStop) with the controller-level check of the early stops
-(TestLogicForms), then the four-way expression check (TestExprsFourWay,
+(TestLogicForms), the harness's cases of a character in another's states (run.sh <work> own), then the four-way expression check (TestExprsFourWay,
 without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
 A check that could not run (the kit did not start or run Godot, Godot died, a test skipped, a harness run wrote nothing) is an
@@ -27,7 +27,7 @@ Every swap must apply to the files as they are, with --only or without: one that
 swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
 <work>/baseline-<slot>-<check>.log, which nothing removes.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark] [--failfast]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -49,7 +49,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from sweep import Timings, excerpt, finish, probe_order, test_args, GODOT_ROOT, REPO, in_slots, jobs, run, say, slot_env, verdict
+from sweep import Timings, cases_verdict, excerpt, finish, kept, probe_order, test_args, GODOT_ROOT, HERE, REPO, in_slots, jobs, run, say, slot_env, verdict
 
 EXP = 'runtimes/godot/vibugen_runtime/vm/exp.gd'
 CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
@@ -68,6 +68,8 @@ RUNNER = 'runtimes/godot/vibugen_runtime/core/state_runner.gd'
 HIT_RESULT = 'runtimes/godot/vibugen_runtime/core/hit_result.gd'
 HIT_DEF = 'runtimes/godot/vibugen_runtime/core/hit_def.gd'
 HITDEF_GO = 'compiler/backend-godot/hitdef.go'
+CHAR_DATA = 'runtimes/godot/vibugen_runtime/core/char_data.gd'
+BLOCK = 'runtimes/godot/vibugen_runtime/vm/block.gd'
 
 CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
        ('ge', 'le'), ('le', 'ge')]
@@ -110,8 +112,8 @@ def swaps():
     for a, b in CMP + ARITH + BITS + LOGIC:
         add('interpreter', EXP, f'OC {a} calls {b}', (f'Value.{a}(top(), v2)', f'Value.{b}(top(), v2)'))
     add('interpreter', EXP, 'OC pow calls mul', ('Value.pow_(top(), v2, old_pow)', 'Value.mul(top(), v2)'))
-    add('interpreter', EXP, 'OC command negated', ('push_b(c.command(oc.state_owner.pool[be.decode_s32(i)]))',
-                                                   'push_b(not c.command(oc.state_owner.pool[be.decode_s32(i)]))'))
+    add('interpreter', EXP, 'OC command negated', ('push_b(c.command(pool[be.decode_s32(i)], oc))',
+                                                   'push_b(not c.command(pool[be.decode_s32(i)], oc))'))
     for a, b in UNARY:
         add('interpreter', EXP, f'OC {a} calls {b}', (f'Value.{a}(top())', f'Value.{b}(top())'))
     for form in RANGES:
@@ -188,7 +190,7 @@ def swaps():
 
     # the plain form's triggers of step 7: Time and the velocity constants (triggers.go)
     add('plain', TRIGGERS, 'Time read as the state number', ('return e + ".state_time"', 'return e + ".state_no"'))
-    add('plain', TRIGGERS, 'the velocity constants unscaled', ('trig{k: kFloat, scaled: true,', 'trig{k: kFloat, scaled: false,'))
+    add('plain', TRIGGERS, 'the velocity constants unscaled', ('if (t.scaled || t.constant != "") && cx.ent != cx.oc {', 'if t.scaled && cx.ent != cx.oc {'))
     add('plain', TRIGGERS, "NumHelper of an undefined id as the count's", ('method: "num_helper", undef: true}', 'method: "num_helper", undef: false}'))
 
     # the plain form's math functions: triggers.go's mathFn
@@ -244,8 +246,8 @@ def swaps():
     add('interpreter', EXP, 'clock: OC animelemtime answered by animelemno', ('float(c.anim_elem_time(elem))', 'float(c.anim_elem_no(elem))'))
     add('interpreter', EXP, 'clock: OC animelemno defined where animelemtime is', ('if c.anim_elem_no_defined(at)', 'if c.anim_elem_time_defined(at)'))
     add('interpreter', EXP, 'clock: OC selfanimexist of an undefined number answered',
-        ('\t\t\t\tif not top().is_undefined():\n\t\t\t\t\tset_top(Value.BV.new(Value.VT_BOOL',
-         '\t\t\t\tif true:\n\t\t\t\t\tset_top(Value.BV.new(Value.VT_BOOL'))
+        ('\t\t\t\tif not top().is_undefined():\n\t\t\t\t\tset_top(Value.BV.new(Value.VT_BOOL, float(c.self_anim_exist(',
+         '\t\t\t\tif true:\n\t\t\t\t\tset_top(Value.BV.new(Value.VT_BOOL, float(c.self_anim_exist('))
     add('interpreter', EXP, 'clock: OC jsf8 never skips', ('stays the result\n\t\t\t\tif not top().is_undefined():',
                                                   'stays the result\n\t\t\t\tif true:'))
     add('interpreter', CTRL, 'clock: ChangeAnim: the element not set', ('\t\t\t\t\tcrun.set_anim_elem(elem)', '\t\t\t\t\tpass'))
@@ -291,9 +293,9 @@ def swaps():
     add(I, EXP, '3b: ID reads the player number', ('push_i(c.id)', 'push_i(c.player_no)'))
     add(PF, TRIGGERS, '3b: GameTime one ahead', ('return "e.world.match_time" }', 'return "(e.world.match_time + 1)" }'))
     add(I, EXP, '3b: GameTime one ahead', ('push_i(c.world.match_time)', 'push_i(c.world.match_time + 1)'))
-    add(PF, TRIGGERS, '3b: size.ground.front reads ground.back', ('return e + `.constants["size.ground.front"]` }', 'return e + `.constants["size.ground.back"]` }'))
+    add(PF, TRIGGERS, '3b: size.ground.front reads ground.back', ('\t\ttrigs["Const "+name] = trig{k: kFloat, constant: name,', '\t\tif name == "size.ground.front" {\n\t\t\tname = "size.ground.back"\n\t\t}\n\t\ttrigs[strings.Replace("Const "+name, "size.ground.back", "size.ground.front", 1)] = trig{k: kFloat, constant: name,'))
     add(I, EXP, '3b: size.ground.front reads ground.back', ('push_f(_velocity(c, oc, "size.ground.front"))', 'push_f(_velocity(c, oc, "size.ground.back"))'))
-    add(PF, TRIGGERS, '3b: size.height reads air.back', ('return e + `.constants["size.height"]` }', 'return e + `.constants["size.air.back"]` }'))
+    add(PF, TRIGGERS, '3b: size.height reads air.back', ('\t\ttrigs["Const "+name] = trig{k: kFloat, constant: name,', '\t\tif name == "size.height" {\n\t\t\tname = "size.air.back"\n\t\t}\n\t\ttrigs[strings.Replace("Const "+name, "size.air.back", "size.height", 1)] = trig{k: kFloat, constant: name,'))
     add(I, EXP, '3b: size.height reads air.back', ('push_f(_velocity(c, oc, "size.height"))', 'push_f(_velocity(c, oc, "size.air.back"))'))
     add(PF, TRIGGERS, '3b: size.xscale reads ground.front', ('return e + `.constants["size.xscale"]` }', 'return e + `.constants["size.ground.front"]` }'))
     add(I, EXP, '3b: size.xscale reads ground.front', ('push_f(c.constants["size.xscale"])', 'push_f(c.constants["size.ground.front"])'))
@@ -309,7 +311,7 @@ def swaps():
     add(I, EXP, '3b: P2BodyDist y as P2Dist x', ('\t\t\telse:\n\t\t\t\tpush_f(c.p2_body_dist_y(p, oc))', '\t\t\telse:\n\t\t\t\tpush_f(c.rd_dist_x(p, oc))'))
     add(PF, LOWER, '3b: the p2 redirect to the caller', ('find("p2", cx.ent+".p2()")', 'find("p2", cx.ent)'))
     add(I, EXP, '3b: the p2 redirect to the caller', ('\t\t\t\tc = c.p2()\n\t\t\t\tif c != null:', '\t\t\t\tc = c\n\t\t\t\tif c != null:'))
-    add(PF, LOWER, '3b: enemynear one further', ('search = fmt.Sprintf("%s.world.enemy_near(%s, %s, false)", cx.ent, cx.ent, code)', 'search = fmt.Sprintf("%s.world.enemy_near(%s, %s + 1, false)", cx.ent, cx.ent, code)'))
+    add(PF, LOWER, '3b: enemynear one further', ('return fmt.Sprintf("%s.world.enemy_near(%s, %s, false)", ent, ent, id)', 'return fmt.Sprintf("%s.world.enemy_near(%s, %s + 1, false)", ent, ent, id)'))
     add(I, EXP, '3b: enemynear one further', ('c = c.world.enemy_near(c, pop().to_i(), false)', 'c = c.world.enemy_near(c, pop().to_i() + 1, false)'))
     # the controllers and the Statedef's parameters
     add(PF, GODOT_GO, '3b: VelAdd multiplies', ('op := map[string]string{"VelAdd": "+", "VelMul": "*"}[c.Type]', 'op := map[string]string{"VelAdd": "*", "VelMul": "*"}[c.Type]'))
@@ -350,9 +352,9 @@ def swaps():
     add(PF, LOWER, 'rv: a := of fvar, sysvar or sysfvar gives a read of its variable, a var\'s the value stored',
         ('\tf.w.line("e.%s[%d] = %s", m, i, stored.code)\n\treturn stored', '\tf.w.line("e.%s[%d] = %s", m, i, stored.code)\n\tif name != "Var" {\n\t\tf.release(stored)\n\t\treturn varRead(name, "e", i)\n\t}\n\treturn stored'))
     add(PF, LOWER, 'rv: only a var read stored across its :=, not fvar, sysvar or sysfvar',
-        ('if cx.ent == "e" && f.assigned[assignedKey(n.Kind, i)] {', 'if cx.ent == "e" && n.Kind == "Var" && f.assigned[assignedKey(n.Kind, i)] {'))
+        ('if (cx.ent == "e" || mayBeSelf(cx.ent)) && f.assigned[assignedKey(n.Kind, i)] {', 'if (cx.ent == "e" || mayBeSelf(cx.ent)) && n.Kind == "Var" && f.assigned[assignedKey(n.Kind, i)] {'))
     add(PF, LOWER, 'rv: a variable read left as an expression across its :=',
-        ('if cx.ent == "e" && f.assigned[assignedKey(n.Kind, i)] {', 'if false && f.assigned[assignedKey(n.Kind, i)] {'))
+        ('if (cx.ent == "e" || mayBeSelf(cx.ent)) && f.assigned[assignedKey(n.Kind, i)] {', 'if false && f.assigned[assignedKey(n.Kind, i)] {'))
     add(PF, GODOT_GO, 'rv: VelAdd and VelMul write y before x',
         ("f.eachParam(c, fallback, []string{\"x\", \"y\", \"z\"}, 'f', func(a, code string) {\n\t\t\tf.w.line(\"e.vel.%s",
          "f.eachParam(c, fallback, []string{\"y\", \"x\", \"z\"}, 'f', func(a, code string) {\n\t\t\tf.w.line(\"e.vel.%s"))
@@ -371,11 +373,11 @@ def swaps():
     add(PF, IR_GO, 'cf: -0 written as +0', ('return []byte(`-0.0`), nil', 'return []byte(`0`), nil'))
     # step 4's constants (labelled "s4:"): const240p, the friction thresholds, the air jump's velocities
     add(PF, TRIGGERS, 's4: const240p folds at 320 whatever the localcoord', ('float32(f.ch.width) / 320 * x', 'float32(320) / 320 * x'))
-    add('interpreter', EXP, 's4: const240p at 320 whatever the state owner\'s localcoord',
-        ('Support.f32(float(c.state_owner.localcoord.x) / 320.0)', '1.0'))
+    add('all three', ENTITY, 's4: const240p at 320 whatever the state owner\'s localcoord',
+        ('Support.f32(float(state_owner.localcoord.x) / 320.0)', '1.0'))
     add(PF, TRIGGERS, 's4: const(movement.stand.friction.threshold) reads the crouch one',
-        ('scaled: true,\n\t\t\tread: func(e string) string { return e + `.constants["` + name + `"]` }}',
-         'scaled: true,\n\t\t\tread: func(e string) string { return e + `.constants["` + strings.Replace(name, "stand.", "crouch.", 1) + `"]` }}'))
+        ('constant: name,\n\t\t\tread: func(e string) string { return e + `.constants["` + name + `"]` }}',
+         'constant: name,\n\t\t\tread: func(e string) string { return e + `.constants["` + strings.Replace(name, "stand.", "crouch.", 1) + `"]` }}'))
     add('interpreter', EXP, 's4: the stand threshold reads the crouch one',
         ('push_f(_velocity(c, oc, "movement.stand.friction.threshold"))', 'push_f(_velocity(c, oc, "movement.crouch.friction.threshold"))'))
     add('interpreter', EXP, 's4: airjump.back.x reads airjump.fwd.x',
@@ -409,8 +411,7 @@ def swaps():
         ('\tvar side := player_no & 1\n\tif (world.team_mode', '\tvar side := 1 - (player_no & 1)\n\tif (world.team_mode'))
     add('all three', ENTITY, 's5: helper finds the entity itself',
         ('Unported.reached("helper(%d, %d): a player\'s helpers" % [id, idx])\n\treturn null', 'Unported.reached("helper(%d, %d): a player\'s helpers" % [id, idx])\n\treturn self'))
-    add('all three', ENTITY, 's5: target finds the entity itself',
-        ('Unported.reached("target(%d, %d): an entity\'s targets" % [id, idx])\n\treturn null', 'Unported.reached("target(%d, %d): an entity\'s targets" % [id, idx])\n\treturn self'))
+    add('all three', ENTITY, 's5: target finds the entity itself where there is none', ('\t\t\tcount += 1\n\treturn null', '\t\t\tcount += 1\n\treturn self'))
     add('all three', ENTITY, 's5: MoveHit\'s Abs not wrapped to 32 bits',
         ('return Support.i32(absi(move_contact_time)) if move_contact_type == MC_HIT else 0', 'return absi(move_contact_time) if move_contact_type == MC_HIT else 0'))
     add(PF, TRIGGERS, 's5: MoveGuarded reads MoveHit', ('return e + ".move_guarded()"', 'return e + ".move_hit()"'))
@@ -420,7 +421,7 @@ def swaps():
     add(PF, LOWER, 's5: a target found is the caller, in lower.go', ('f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, code(id), code(idx))', 'f.w.line("%s = %s # %s %s %s", local, cx.ent, n.Name, code(id), code(idx))'))
     add(PF, FALLBACK, 's5: a target found is the caller, in fallback.go', ('f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, id, idx)', 'f.w.line("%s = %s # %s %s %s", local, cx.ent, n.Name, id, idx)'))
     # step 5's world part (labelled "s5w:"): the generator, VarRandom, Random, P2Name, CallerArgs and PlaySnd
-    add(PF, TRIGGERS, 's5w: a redirected const240p folds with the caller\'s width', ('if cx.ent != cx.oc { // under a redirect', 'if false { // under a redirect'))
+    add(PF, TRIGGERS, 's5w: a redirected const240p folds with the caller\'s width', ('&& cx.ent == "e" && !f.ch.foreign {', '&& !f.ch.foreign {'))
     add('all three', WORLD, 's5w: the generator without the zero state\'s correction',
         ('randseed = Support.i32(randseed + IMAX - (1 if randseed == 0 else 0))', 'randseed = Support.i32(randseed + IMAX)'))
     add('all three', WORLD, 's5w: the generator\'s multiplier',
@@ -470,7 +471,7 @@ def swaps():
     add('all three', WORLD, 's6b: the Clsn2 overlap\'s touching boxes apart', ('			if f.call(left1 + pos1[0]) <= f.call(right2 + pos2[0]) and', '			if f.call(left1 + pos1[0]) < f.call(right2 + pos2[0]) and'))
     add('all three', WORLD, 's6b: the Clsn2 overlap not mirrored by facing', ('		if facing1 < 0:\n			var t := l1', '		if facing1 > 1:\n			var t := l1'))
     add('all three', WORLD, 's6b: the push of the same side', ('		if c.team_side == getter.team_side:', '		if c.team_side != getter.team_side:'))
-    add('all three', ENTITY, 's6b: the Clsn scale without the localcoord', ('	return [Support.f32(char_data.constants["size.xscale"] * anim_local),', '	return [Support.f32(char_data.constants["size.xscale"]),'))
+    add('all three', ENTITY, 's6b: the Clsn scale without the localcoord', ('	return [Support.f32(owner.constants["size.xscale"] * owner.local_scale),', '	return [Support.f32(owner.constants["size.xscale"]),'))
     add('all three', ENTITY, 's6b: the frame read from the clock after the turn', ('	if minus < 2 and anim != null:', '	if minus < 4 and anim != null:'))
     # step 6's stop C (labelled "s6c:"): the edge and screen triggers, GameWidth, Width, VarRandom's default range
     add('all three', ENTITY, 's6c: FrontEdgeDist not mirrored by facing', ('func front_edge_dist() -> float:\n\tif facing > 0:', 'func front_edge_dist() -> float:\n\tif facing > -2:'))
@@ -568,7 +569,7 @@ def swaps():
     add('all three', WORLD, 's7b: the timer still counted after the round', ('\tif intro == 0 and not assert_timer_freeze:\n\t\tif max_round_time > 0', '\tif intro <= 0 and not assert_timer_freeze:\n\t\tif max_round_time > 0'))
     add('all three', WORLD, 's7b: the final defence not recomputed', ('\te.final_defense = Support.f32(d / 100.0)\n', '\tpass\n'))
     add('all three', WORLD, 's7b: the over flag never cleared by actionFinish', ('\t\te.over_alive = false\n\t\te.over_ko = false\n\tif e.state_no', '\t\tpass\n\tif e.state_no'))
-    add('all three', WORLD, 's7b: the commands not waiting after the time over', ('\t\tif e.input_wait(): # after the round\'s end: the buffers reset, the commands not stepped\n\t\t\te.commands.buf_reset()\n\t\t\tcontinue\n', ''))
+    add('all three', WORLD, 's7b: the commands not waiting after the time over', ('\t\tif e.input_wait(): # after the round\'s end: the buffers reset, the commands not stepped\n\t\t\te.reset_commands()\n\t\t\tcontinue\n', ''))
     add('all three', ENTITY, 's7b: LifeAdd not divided by the defence', ('\tif not absolute:\n\t\tadd /= final_defense', '\tif false:\n\t\tadd /= final_defense'))
     add('all three', ENTITY, 's7b: LifeAdd\'s kill ignored', ('if not kill and new_life <= 0:', 'if false and new_life <= 0:'))
     add('all three', ENTITY, 's7b: LifeAdd\'s absolute ignored', ('\tif not absolute:\n\t\tadd /= final_defense', '\tif true:\n\t\tadd /= final_defense'))
@@ -578,8 +579,8 @@ def swaps():
     add('all three', ENTITY, 's7b: WinPerfect from a clutch', ('return win() and t >= 11 and t < 19', 'return win() and t >= 19'))
     add('all three', ENTITY, 's7b: DrawGame from round state 2', ('return world.round_state() >= 3 and world.win_team < 0', 'return world.round_state() >= 2 and world.win_team < 0'))
     add('all three', ENTITY, 's7b: WinTime on any finish', ('return win() and world.finish_type == World.FT_TO', 'return win()'))
-    add('plain+fallback', ENTITY, 's7b: a heal not made absolute', ('\tif v > 0 and state_owner.mugen_character():\n\t\tla_absolute = true', '\tif false:\n\t\tla_absolute = true'))
-    add('interpreter', CTRL, 's7b: a heal not made absolute, in the interpreter', ('if v > 0 and c.state_owner.mugen_character():', 'if false:'))
+    add('plain+fallback', ENTITY, 's7b: a heal not made absolute', ('\tif v > 0 and st_wgi().mugen_character():\n\t\tla_absolute = true', '\tif false:\n\t\tla_absolute = true'))
+    add('interpreter', CTRL, 's7b: a heal not made absolute, in the interpreter', ('if v > 0 and c.st_wgi().mugen_character():', 'if false:'))
     add('interpreter', CTRL, 's7b: LifeAdd\'s kill as absolute, in the interpreter', ('\t\t\t\t\t\t\tkill = Exp.eval_b(p[1][0], c)', '\t\t\t\t\t\t\tabsolute = Exp.eval_b(p[1][0], c)'))
     add(PF, GODOT_GO, 's7b: LifeAdd\'s kill as absolute', ('\t\t\t\t\tf.w.line("e.la_%s = %s", p.Name, code)', '\t\t\t\t\tf.w.line("e.la_absolute = %s", code)'))
     add(PF, GODOT_GO, 's7b: LifeSet as LifeAdd', ('f.w.line("e.life_set(%s)", code)', 'f.w.line("e.life_add_value(%s)", code)'))
@@ -661,7 +662,7 @@ def swaps():
     add('all three', WORLD, 'ko: the fall counted on every frame', ('\t\tif begins:\n\t\t\tupdate_tick(e)\n', '\t\tif true:\n\t\t\tupdate_tick(e)\n'))
     add('all three', WORLD, 'ko: nokoslow never cleared', ('\t\tassert_no_ko_slow = false\n\t\tif action', '\t\tif action'))
     add('all three', WORLD, 'ko: held to the screen on a tick\'s last frame only', ('CharList.xScreenBound (char.go 13402-13406)\n\t\te.x_screen_bound()\n', 'CharList.xScreenBound (char.go 13402-13406)\n\t\tif ends:\n\t\t\te.x_screen_bound()\n'))
-    add('all three', WORLD, 'ko: the buffers kept into the next round', ('\t\t\te.commands.buf_reset()\n\tfor e in players:', '\t\t\tpass\n\tfor e in players:'))
+    add('all three', WORLD, 'ko: the buffers kept into the next round', ('\t\t\te.reset_commands()\n\tfor e in players:', '\t\t\tpass\n\tfor e in players:'))
     add('interpreter', CTRL, 'ko: fall.kill ignored, in the interpreter', ('\t\t\t\thd.fall_kill = Exp.eval_b(v[0], c)', '\t\t\t\tpass'))
     add('interpreter', CTRL, 'ko: nokosnd as nokoslow, in the interpreter', ('\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_snd = enable', '\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_slow = enable'))
     add('interpreter', CTRL, 'ko: nokoslow ignored, in the interpreter', ('\t\t\t\t\t\tc.world.assert_no_ko_slow = enable', '\t\t\t\t\t\tpass'))
@@ -686,6 +687,118 @@ def swaps():
     add('all three', HARNESS_LIB, 's7b: O\'s effloss written for the other side', ('int(world.effective_loss[0]),\n\t\tint(world.effective_loss[1])', 'int(world.effective_loss[1]),\n\t\tint(world.effective_loss[0])'))
     add('all three', HARNESS_LIB, 's7b: O\'s pal written for the other side', ('int(world.fade_out), pal[0], pal[1]])', 'int(world.fade_out), pal[1], pal[0]])'))
     add('all three', HARNESS_LIB, 's7b: O\'s finish written as winteam', ('world.cur_round_time, world.finish_type, world.win_team', 'world.cur_round_time, world.win_team, world.win_team'))
+    # step 1c.5's custom states: whose states, units, constants, commands, actions and version an entity in a state of
+    # another's has, the targets, and the parameters and controllers of a throw
+    A3 = 'all three'
+    add(A3, HIT_RESULT, 'custom: p2stateno in the getter\'s own states', ('var owner = c.world.char_data_of(hd.state_pn) if hd.p2getp1state else getter.char_data', 'var owner = getter.char_data'))
+    add(A3, HIT_RESULT, 'custom: p2stateno in the attacker\'s states whatever p2getp1state', ('var owner = c.world.char_data_of(hd.state_pn) if hd.p2getp1state else getter.char_data', 'var owner = c.world.char_data_of(hd.state_pn)'))
+    add(A3, HIT_RESULT, 'custom: p2stateno in the attacker\'s own states, not the HitDef\'s owner\'s', ('var owner = c.world.char_data_of(hd.state_pn) if', 'var owner = c.char_data if'))
+    add(A3, HIT_RESULT, 'custom: p2stateno on a guarded hit', ('if unguarded and hd.p2stateno >= 0 and', 'if hd.p2stateno >= 0 and'))
+    add(A3, HIT_RESULT, 'custom: p2stateno 0 taken as none', ('if unguarded and hd.p2stateno >= 0 and', 'if unguarded and hd.p2stateno > 0 and'))
+    add(A3, HIT_RESULT, 'custom: the thrown not in move type H', ('\t\t\tgetter.move_type = "H"\n\t\t\tgetter.ctrl = false\n\t\t\tp2s = true', '\t\t\tgetter.ctrl = false\n\t\t\tp2s = true'))
+    add(A3, HIT_RESULT, 'custom: the thrown keeps control', ('\t\t\tgetter.ctrl = false\n\t\t\tp2s = true', '\t\t\tp2s = true'))
+    add(A3, HIT_RESULT, 'custom: the change by p2stateno not remembered', ('\t\t\tgetter.ctrl = false\n\t\t\tp2s = true', '\t\t\tgetter.ctrl = false'))
+    add(A3, HIT_RESULT, 'custom: p1stateno in the attacker\'s own states', ('StateRunner.state_change_1(c, hd.p1stateno, c.world.char_data_of(hd.state_pn))', 'StateRunner.state_change_1(c, hd.p1stateno, c.char_data)'))
+    add(A3, HIT_RESULT, 'custom: p1stateno 0 taken as none', ('if hd.p1stateno >= 0 and StateRunner', 'if hd.p1stateno > 0 and StateRunner'))
+    add(A3, HIT_RESULT, 'custom: the thrower keeps control', ('c.world.char_data_of(hd.state_pn)):\n\t\tc.ctrl = false\n', 'c.world.char_data_of(hd.state_pn)):\n\t\tpass\n'))
+    add(A3, RUNNER, 'custom: a pending change of state overwritten by the get-hit state', ('\t\tif e.changing_state:\n\t\t\t# hit into', '\t\tif false:\n\t\t\t# hit into'))
+    add(A3, RUNNER, 'custom: PrevStateNo of a throw left', ('\t\t\te.prev_state_no = 5080 if lying else 5070 if trip else 5000 if e.state_type == "S" else \\\n\t\t\t\t\t5010 if e.state_type == "C" else 5020\n', '\t\t\tpass\n'))
+    add(A3, RUNNER, 'custom: PrevStateNo of a lying throw as standing', ('5080 if lying else 5070 if trip else 5000 if e.state_type == "S" else \\\n', '5070 if trip else 5000 if e.state_type == "S" else \\\n'))
+    add(A3, RUNNER, 'custom: PrevStateNo of a trip into a state', ('5080 if lying else 5070 if trip else 5000 if', '5080 if lying else 5000 if'))
+    add(A3, RUNNER, 'custom: PrevStateNo of a crouching throw as in the air', ('\t\t\t\t\t5010 if e.state_type == "C" else 5020\n', '\t\t\t\t\t5020\n'))
+    add(A3, RUNNER, 'custom: PrevStateNo of an air throw as crouching', ('\t\t\t\t\t5010 if e.state_type == "C" else 5020\n', '\t\t\t\t\t5010\n'))
+    add(A3, RUNNER, 'custom: the get-hit states always the getter\'s own', ('if e.ghv.p2getp1state and not e.ghv.guarded:', 'if false:'))
+    for no in ('5080', '5070', '5000', '5010', '5020'):
+        add(A3, RUNNER, f'custom: {no} in the state owner\'s states', (f'change_state(e, {no}, -1, 0, owner)', f'change_state(e, {no}, -1, 0)'))
+    add(A3, RUNNER, 'custom: a guarded hit in the state owner\'s states', ('else 154, -1, 0, e.char_data)', 'else 154, -1, 0)'))
+    add(A3, RUNNER, 'custom: no change of units', ('\t\te.change_scale(e.state_owner.local_scale)\n', '\t\tpass\n'))
+    add(A3, RUNNER, 'custom: its own -3 in another\'s state', ('if e.state_owner == e.char_data and e.player_type:', 'if e.player_type:'))
+    add(A3, RUNNER, 'custom: its own -1 in another\'s state', ('if e.state_owner == e.char_data and e.key_ctrl:', 'if e.key_ctrl:'))
+    add(A3, RUNNER, 'custom: the counters by the state owner\'s version in a negative state', ('\tif not e.st_wgi().mugen_character():', '\tif not e.state_owner.mugen_character():'))
+    add(A3, ENTITY, 'custom: a target in move type H let go', ('t != null and t.move_type != "H" and not t.changing_state:', 't != null and not t.changing_state:'))
+    add(A3, ENTITY, 'custom: a target about to change state let go', ('t != null and t.move_type != "H" and not t.changing_state:', 't != null and t.move_type != "H":'))
+    add(A3, ENTITY, 'custom: the hit id kept by a target let go', ('\t\t\tif t.ghv.hit_type != 0:\n\t\t\t\tt.ghv.hitid = -1\n', ''))
+    add(A3, ENTITY, 'custom: the hit id cleared for a hit of type None too', ('\t\t\tif t.ghv.hit_type != 0:\n\t\t\t\tt.ghv.hitid = -1\n', '\t\t\tt.ghv.hitid = -1\n'))
+    for field, line in (('the place', '\tpos *= ratio\n'), ('the place before', '\told_pos = pos\n\tinter_pos = pos\n\tvel *= ratio\n'), ('the velocity', '\tvel *= ratio\n'),
+                        ('the hit\'s velocities', '\t\tghv.set(k, Support.f32(ghv.get(k) * ratio))\n'), ('the sizes', '\t\tpair[0] = Support.f32(pair[0] * ratio)\n\t\tpair[1] = Support.f32(pair[1] * ratio)\n'),
+                        ('the local scale', '\tlocal_scale = scale\n'), ('the constants', '\tconstants = char_data.constants_at(scale)\n')):
+        new = {'the place before': '\tvel *= ratio\n'}.get(field, line[:len(line) - len(line.lstrip('\t'))] + 'pass\n')
+        add(A3, ENTITY, f'custom: {field} not in the owner\'s units', (line, new))
+    for k in ('xvel', 'yvel', 'zvel', 'fall_xvelocity', 'fall_yvelocity', 'fall_zvelocity', 'xaccel', 'yaccel', 'zaccel'):
+        add(A3, ENTITY, f'custom: the hit\'s {k} not in the owner\'s units', ('for k in ["xvel", "yvel", "zvel", "fall_xvelocity", "fall_yvelocity", "fall_zvelocity", "xaccel", "yaccel", "zaccel"]:',
+            'for k in [' + ', '.join(f'"{x}"' for x in ('xvel', 'yvel', 'zvel', 'fall_xvelocity', 'fall_yvelocity', 'fall_zvelocity', 'xaccel', 'yaccel', 'zaccel') if x != k) + ']:'))
+    for k in ('size_width', 'size_height', 'edge_width'):
+        add(A3, ENTITY, f'custom: {k} not in the owner\'s units', ('for pair: Array in [size_width, size_height, edge_width]:', 'for pair: Array in [' + ', '.join(x for x in ('size_width', 'size_height', 'edge_width') if x != k) + ']:'))
+    add(A3, CHAR_DATA, 'custom: the constants scaled the other way', ('Support.f32(local_scale / scale)', 'Support.f32(scale / local_scale)'))
+    # not planted, for no character shows them yet: the release of targets at the tick's start (drop_targets' call), which needs a
+    # target hit by a ReversalDef (probe 64, case e); and the reset of the lists of the others' commands at a round's start,
+    # which are asked only in another's state, when their buffers have long run out
+    add(A3, ENTITY, 'custom: Command\'s name in the entity\'s own list', ('\t\tnamed = oc.state_owner_player_no()\n', ''))
+    add(A3, ENTITY, 'custom: Command\'s name in the list of the redirected\'s owner', ('\t\tnamed = oc.state_owner_player_no()\n', '\t\tnamed = state_owner_player_no()\n'))
+    add(A3, ENTITY, 'custom: Command matched in the entity\'s own list', ('\t\tmatched = state_owner_player_no()\n', ''))
+    add(A3, ENTITY, 'custom: Command\'s place in the list of its name', ('return commands_of(matched).at(place)', 'return commands_of(named).at(place)'))
+    add(A3, ENTITY, 'custom: Command "recovery" as any other', ('if n != "recovery" and oc.st_wgi()', 'if oc.st_wgi()'))
+    add(A3, ENTITY, 'custom: Command by the version of the redirected', ('if n != "recovery" and oc.st_wgi()', 'if n != "recovery" and st_wgi()'))
+    add(A3, ENTITY, 'custom: Command by an IKEMEN GO reader too', (' and oc.st_wgi().mugen_character():\n\t\tnamed', ':\n\t\tnamed'))
+    add(A3, ENTITY, 'custom: the others\' lists not stepped', ('\tfor list: CommandList in others_commands.values():\n\t\tlist.step(hpbuf, extratime)\n', '\tpass\n'))
+    add(A3, ENTITY, 'custom: the state owner\'s number always the entity\'s', ('return player_no if state_owner == char_data else state_owner.player_no', 'return player_no'))
+    add(A3, ENTITY, 'custom: ChangeAnim2 from the entity\'s own actions', ('\t_change_anim_of(state_owner, no)\n', '\t_change_anim_of(char_data, no)\n'))
+    add(A3, ENTITY, 'custom: ChangeAnim from the state owner\'s actions', ('\t_change_anim_of(char_data, no)\n', '\t_change_anim_of(state_owner, no)\n'))
+    add(A3, ENTITY, 'custom: the action\'s owner not kept', ('\tanim_owner = owner\n', ''))
+    add(A3, ENTITY, 'custom: the boxes from the entity\'s own table', ('var set: AnimClock.AnimSet = anim_char().anims', 'var set: AnimClock.AnimSet = char_data.anims'))
+    add(A3, ENTITY, 'custom: the boxes at the entity\'s own scale', ('\tvar owner := anim_char()\n', '\tvar owner := char_data\n'))
+    add(A3, ENTITY, 'custom: AnimExist in the entity\'s own table', ('\tvar set := anim_char().anims\n\treturn set != null', '\tvar set := char_data.anims\n\treturn set != null'))
+    add(A3, ENTITY, 'custom: Const240p by the entity\'s own localcoord', ('float(state_owner.localcoord.x) / 320.0', 'float(char_data.localcoord.x) / 320.0'))
+    add(PF, GODOT_GO, 'custom: Const240p folded in state -2', ('s.ch.foreign = st.No == -2', 's.ch.foreign = false'))
+    add(A3, ENTITY, 'custom: target of any hit id', ('(id < 0 or id == t.ghv.hitid)', 'true'))
+    add(A3, ENTITY, 'custom: target of the hit id below 0 only', ('(id < 0 or id == t.ghv.hitid)', 'id == t.ghv.hitid'))
+    add(A3, ENTITY, 'custom: TargetDrop keeps no one', ('if td_exclude_id < 0 or t != null and t.ghv.hitid == td_exclude_id:', 'if td_exclude_id < 0:'))
+    add(A3, ENTITY, 'custom: TargetDrop keeps everyone', ('if td_exclude_id < 0 or t != null and t.ghv.hitid == td_exclude_id:', 'if true:'))
+    add(A3, ENTITY, 'custom: TargetDrop without excludeid drops no one', ('\tvar one := world.rand(0, kept.size() - 1) if td_exclude_id >= 0 else -1\n', '\tif td_exclude_id < 0:\n\t\treturn\n\tvar one := world.rand(0, kept.size() - 1)\n'))
+    add(A3, ENTITY, 'custom: TargetDrop draws no number for one target', ('\tvar one := world.rand(0, kept.size() - 1) if td_exclude_id >= 0 else -1\n', '\tvar one := (world.rand(0, kept.size() - 1) if kept.size() > 1 else 0) if td_exclude_id >= 0 else -1\n'))
+    add(A3, ENTITY, 'custom: TargetDrop keeps one whatever keepone', ('if kept.is_empty() or td_exclude_id >= 0 and not td_keep_one:', 'if kept.is_empty():'))
+    add(PF, ENTITY, 'custom: TargetDrop\'s excludeid kept from the one before', ('\ttd_exclude_id = -1\n\ttd_keep_one = true\n', '\ttd_keep_one = true\n'))
+    add(PF, GODOT_GO, 'custom: TargetDrop\'s keepone ignored', ('f.w.line("e.td_keep_one = %s", boolOf(v).code)', 'f.w.line("pass")'))
+    add('interpreter', CTRL, 'custom: TargetDrop\'s keepone ignored, in the interpreter', ('crun.td_keep_one = Exp.eval_b(p[1][0], c)', 'pass'))
+    add(PF, GODOT_GO, 'custom: ChangeAnim2 as ChangeAnim', ('"ChangeAnim2": "change_anim2"}', '"ChangeAnim2": "change_anim"}'))
+    add('interpreter', CTRL, 'custom: ChangeAnim2 as ChangeAnim, in the interpreter', ('return _change_anim(ctrl["params"], c, true)', 'return _change_anim(ctrl["params"], c)'))
+    add(PF, HITDEF_GO, 'custom: p2stateno leaves p2getp1state', ('f.w.line("e.hitdef.p2getp1state = true")', 'f.w.line("pass")'))
+    add('interpreter', CTRL, 'custom: p2stateno leaves p2getp1state, in the interpreter', ('\t\t\t\thd.p2stateno = Exp.eval_i(v[0], c)\n\t\t\t\thd.p2getp1state = true\n', '\t\t\t\thd.p2stateno = Exp.eval_i(v[0], c)\n'))
+    add(PF, HITDEF_GO, 'custom: p1stateno and p2stateno swapped', ('[]string{"p1stateno = %s"}', '[]string{"p2stateno = %s"}'), ('[]string{"p2stateno = %s"}, func', '[]string{"p1stateno = %s"}, func'))
+    add('interpreter', CTRL, 'custom: p1stateno as p2stateno, in the interpreter', ('hd.p1stateno = Exp.eval_i(v[0], c)', 'hd.p2stateno = Exp.eval_i(v[0], c)'))
+    add(PF, HITDEF_GO, 'custom: p2getp1state ignored', ('[]string{"p2getp1state = %s"}', '[]string{"p2getp1state = %s or true"}'))
+    add('interpreter', CTRL, 'custom: p2getp1state ignored, in the interpreter', ('hd.p2getp1state = Exp.eval_b(v[0], c)', 'pass'))
+    add(PF, LOWER, 'custom: playerid of the one after', ('return fmt.Sprintf("%s.world.player_by_id(%s)", ent, id)', 'return fmt.Sprintf("%s.world.player_by_id(%s + 1)", ent, id)'))
+    add('interpreter', EXP, 'custom: playerid of the one after, in the interpreter', ('c = c.world.player_by_id(pop().to_i())', 'c = c.world.player_by_id(pop().to_i() + 1)'))
+    add(PF, LOWER, 'custom: a variable read through playerid left as an expression across its :=', ('if (cx.ent == "e" || mayBeSelf(cx.ent)) && f.', 'if cx.ent == "e" && f.'))
+    add(PF, TRIGGERS, 'custom: Command through a redirect asked by its target', ('oc = ", " + cx.oc', 'oc = ""'))
+    add('interpreter', EXP, 'custom: Command through a redirect asked by its target, in the interpreter', ('push_b(c.command(pool[be.decode_s32(i)], oc))', 'push_b(c.command(pool[be.decode_s32(i)], c))'))
+    add(PF, TRIGGERS, 'custom: size.yscale reads size.xscale', ('return e + `.constants["size.yscale"]` }', 'return e + `.constants["size.xscale"]` }'))
+    add('interpreter', EXP, 'custom: size.yscale reads size.xscale, in the interpreter', ('push_f(c.constants["size.yscale"])', 'push_f(c.constants["size.xscale"])'))
+    add(PF, TRIGGERS, 'custom: AnimExist as SelfAnimExist', ('method: "anim_exist"', 'method: "self_anim_exist"'))
+    add('interpreter', EXP, 'custom: AnimExist as SelfAnimExist, in the interpreter', ('float(c.anim_exist(', 'float(c.self_anim_exist('))
+    add(PF, TRIGGERS, 'custom: a constant through a redirect at its reader\'s scale', ('scale, code = cx.ent+".char_data", fmt.Sprintf(', 'scale, code = cx.oc, fmt.Sprintf('))
+    add('interpreter', EXP, 'custom: a constant by the scale of the state, in the interpreter', ('Support.f32(c.char_data.local_scale / oc.local_scale)', 'Support.f32(c.local_scale / oc.local_scale)'))
+    add('interpreter', BLOCK, 'custom: the names of another state\'s character, in the interpreter', ('\tExp.pool = state["pool"]\n', '\tif Exp.pool.is_empty():\n\t\tExp.pool = state["pool"]\n'))
+    add('interpreter', CTRL, 'custom: the names of another state\'s character in a Statedef, in the interpreter', ('\tExp.pool = pool\n', ''))
+    for what, fn, old in (('P2Dist x', 'rd_dist_x', '\tvar dist := Support.f32(facing * dist_x(rd, oc))\n\tif st_wgi()'), ('P2Dist y', 'rd_dist_y', '\tvar dist := dist_y(rd, oc)\n\tif st_wgi()'),
+                          ('P2BodyDist x', 'p2_body_dist_x', '\tif st_wgi().mugen_version[0] != 1:'), ('DefenceMulSet', '', '\tvar mugen: bool = st_wgi().mugen_character()'),
+                          ('LifeAdd\'s kill', '', 'life > 0 or st_wgi().mugen_character() else 0'), ('LifeAdd\'s absolute', '', '\tif v > 0 and st_wgi()'), ('the corner push', '', '\tvar ikemen: bool = not st_wgi()'),
+                          ('a damage that may not kill', '', '\t\tif life > 0 or st_wgi().mugen_character():')):
+        # not planted, for they change nothing: the corner push runs in the states' code alone (minus 0), where st_wgi is the state
+        # owner's; compute_damage in hit detection alone, where it is the entity's own
+        if what != 'the corner push':
+            add(A3, ENTITY, f'custom: {what} by the state owner\'s version', (old, old.replace('st_wgi()', 'state_owner')))
+        if what != 'a damage that may not kill':
+            add(A3, ENTITY, f'custom: {what} by the entity\'s own version', (old, old.replace('st_wgi()', 'char_data')))
+    for what, old in (('DefenceMulSet', 'var mugen: bool = c.st_wgi().mugen_character()'), ('LifeAdd\'s absolute', 'if v > 0 and c.st_wgi().mugen_character():')):
+        for whose, by in (('state owner\'s', 'state_owner'), ('entity\'s own', 'char_data')):
+            add('interpreter', CTRL, f'custom: {what} by the {whose} version, in the interpreter', (old, old.replace('st_wgi()', by)))
+    add(A3, ENTITY, 'custom: P2BodyDist y by the entity\'s own version', ('if not oc.st_wgi().mugen_character():', 'if not oc.char_data.mugen_character():'))
+    add(A3, HIT_DEF, 'custom: the HitDef finished by the entity\'s own version', ('var gi = c.st_wgi()', 'var gi = c.char_data'))
+    add(A3, WORLD, 'custom: the players share one character', ('\t\tvar own: CharData = e.char_data.for_player(e.player_no)\n', '\t\tvar own: CharData = e.char_data\n'))
+    add(A3, WORLD, 'custom: the later player\'s keys not matched against the earlier\'s commands', ('\t\t\te.add_others_commands(other)\n', ''))
+    add(A3, WORLD, 'custom: the earlier player\'s keys not matched against the later\'s commands', ('\t\t\tother.add_others_commands(e)\n', ''))
     # step 1c.4's guard: the guard flag, the start, the hit's result, the get-hit states' choice, state 140's end, the four
     # AssertSpecial flags, the HitDef parameters and the two triggers
     add('all three', RUNNER, 'guard: the guard start on the held key without guard distance', ('if e.guard_flag and e.in_guard_dist and not e.in_guard_state() and e.state_type != "L" and b.b_buf > 0:', 'if e.guard_flag and not e.in_guard_state() and e.state_type != "L" and b.b_buf > 0:'))
@@ -745,8 +858,8 @@ def swaps():
     add('interpreter', CTRL, 'guard: guard.dist of one value keeps the back\'s, in the interpreter', ('\t\t\t\thd.set_guard_dist(1, Exp.eval_f(v[1], c) if v.size() > 1 else 0.0)', '\t\t\t\tif v.size() > 1:\n\t\t\t\t\thd.set_guard_dist(1, Exp.eval_f(v[1], c))'))
     add('interpreter', EXP, 'guard: movement.yaccel unscaled, in the interpreter', ('push_f(_velocity(c, oc, "movement.yaccel"))', 'push_f(c.constants["movement.yaccel"])'))
     add(PF, TRIGGERS, 'guard: movement.yaccel read as the down bounce\'s',
-        ('scaled: true,\n\t\t\tread: func(e string) string { return e + `.constants["` + name + `"]` }}',
-         'scaled: true,\n\t\t\tread: func(e string) string { return e + `.constants["` + strings.Replace(name, "movement.yaccel", "movement.down.bounce.yaccel", 1) + `"]` }}'))
+        ('constant: name,\n\t\t\tread: func(e string) string { return e + `.constants["` + name + `"]` }}',
+         'constant: name,\n\t\t\tread: func(e string) string { return e + `.constants["` + strings.Replace(name, "movement.yaccel", "movement.down.bounce.yaccel", 1) + `"]` }}'))
     for a, b in (('guard_kill', 'kill'), ('guard_hittime', 'guard_slidetime'), ('guard_slidetime', 'guard_hittime'), ('guard_ctrltime', 'airguard_ctrltime'),
                  ('airguard_ctrltime', 'guard_ctrltime'), ('guard_cornerpush_veloff', 'airguard_cornerpush_veloff'), ('airguard_cornerpush_veloff', 'guard_cornerpush_veloff')):
         read = {'guard_kill': 'eval_b', 'guard_cornerpush_veloff': 'eval_f', 'airguard_cornerpush_veloff': 'eval_f'}.get(a, 'eval_i')
@@ -754,7 +867,6 @@ def swaps():
     add('interpreter', CTRL, 'guard: guard.pausetime\'s second into its first, in the interpreter', ('hd.guard_pausetime[1] = Exp.eval_i(v[1], c)', 'hd.guard_pausetime[0] = Exp.eval_i(v[1], c)'))
     add(PF, TRIGGERS, 'guard: InGuardDist read as the guard flag', ('return e + ".in_guard_dist"', 'return e + ".guard_flag"'))
     add('interpreter', EXP, 'guard: InGuardDist read as the guard flag, in the interpreter', ('push_b(c.in_guard_dist)', 'push_b(c.guard_flag)'))
-    add(PF, TRIGGERS, 'guard: Const(size.attack.dist) unscaled', ('"Const size.attack.dist": {k: kFloat, scaled: true,', '"Const size.attack.dist": {k: kFloat,'))
     add('interpreter', EXP, 'guard: Const(size.attack.dist) unscaled, in the interpreter', ('push_f(_velocity(c, oc, "size.attack.dist"))', 'push_f(c.constants["size.attack.dist"])'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
@@ -796,11 +908,11 @@ def swaps():
     # the command data all three forms read: each key written as its neighbour's code (U as D, B as F, a as N, ...)
     add('all three', COMMANDS, 'command keys: each written as its neighbour', ('\t\tkeyNum[k] = i\n', '\t\tkeyNum[k] = i ^ 1\n'))
     # the common states' version branches (probe 58's runs h and h09)
-    add('plain+fallback', TRIGGERS, 'MugenVersion major folded as minor', ('v := f.ch.mugenMajor', 'v := f.ch.mugenMinor'))
+    add('plain+fallback', TRIGGERS, 'MugenVersion major read as minor, in the written forms', ('\t\ti := 0\n\t\tif n.Arg == "minor" {', '\t\ti := 1\n\t\tif n.Arg == "minor" {'))
     add('interpreter', EXP, 'MugenVersion major read as minor',
         ('push_i(c.char_data.mugen_version[0])', 'push_i(c.char_data.mugen_version[1])'))
-    add('plain+fallback', TRIGGERS, 'Command negated', ('fmt.Sprintf("%s.command(%s)", cx.ent, textLit(n.Text[0]))',
-                                                       'fmt.Sprintf("not %s.command(%s)", cx.ent, textLit(n.Text[0]))'))
+    add('plain+fallback', TRIGGERS, 'Command negated', ('fmt.Sprintf("%s.command(%s%s)", cx.ent, textLit(n.Text[0]), oc)',
+                                                       'fmt.Sprintf("not %s.command(%s%s)", cx.ent, textLit(n.Text[0]), oc)'))
 
     # the fallback form: fallback.go
     for a, b in CMP + ARITH + BITS + LOGIC + UNARY:
@@ -825,6 +937,10 @@ def apply(text, pairs):
             raise ValueError(f'{old!r} occurs {text.count(old)} times')
         text = text.replace(old, new)
     return text
+
+
+# in place of a test's pattern: kinds of the harness's own cases, which are no Go test, each with its adapter
+CASES = {'own': 'res://harness/camera_adapter.gd', 'char': 'res://harness/char_adapter.gd'}
 
 
 def main():
@@ -854,6 +970,7 @@ def main():
     env = dict(os.environ, CGO_ENABLED='0', GOEXPERIMENT='arenas', VG_REQUIRE='1')
     exe = '.exe' if os.name == 'nt' else ''
     base = os.path.join(work, 'base.test' + exe)
+    oracle = os.path.join(work, 'oracle' + exe)
     tests_dir = os.path.join(REPO, 'compiler', 'backend-godot')
 
     def fresh_rt(slot):
@@ -869,10 +986,14 @@ def main():
             raise RuntimeError('the backend tests did not build:\n' + log)
 
     def check(slot, binary, pattern, baseline):
-        tenv = slot_env(dict(env, VG_RUNTIME_SRC=os.path.join(slot, 'rt', 'vibugen_runtime'),
-                                  VG_HARNESS_SRC=os.path.join(slot, 'rt', 'harness')), slot)
-        code, out = run(test_args(binary, pattern, baseline), tests_dir, tenv)
-        v = verdict(code, out)
+        if pattern in CASES:
+            v = cases_verdict(work, oracle, env, slot, pattern, CASES[pattern])
+            out = kept()
+        else:
+            tenv = slot_env(dict(env, VG_RUNTIME_SRC=os.path.join(slot, 'rt', 'vibugen_runtime'),
+                                      VG_HARNESS_SRC=os.path.join(slot, 'rt', 'harness')), slot)
+            code, out = run(test_args(binary, pattern, baseline), tests_dir, tenv)
+            v = verdict(code, out)
         if v in ('pass', 'timeout'):
             return v, '', out
         # the line that says what failed: the excerpt's first (sweep.excerpt), in the failing test's own lines
@@ -896,6 +1017,9 @@ def main():
               ('hit', '^TestHitProbe$'),  # apart for the same reason
               ('spark', '^(TestSparkProbe|TestOffsetProbe)$'),
               ('guard', '^TestGuardProbe$'),
+              ('custom', '^TestCustomStateProbe$'),
+              ('own', 'own'),
+              ('char', 'char'),
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
@@ -945,6 +1069,10 @@ def main():
     for slot in slots:
         copy_compiler(slot)
     build(os.path.join(slots[0], 'compiler'), base)  # from a copy, as each Go swap's binary is
+    for cmd, where in ((['go', 'build', '-o', oracle, '.'], os.path.join(HERE, 'oracle')), ([oracle, '-gen', work], work), ([oracle, '-own', work], work)):
+        code, log = run(cmd, where, env)
+        if code != 0:
+            raise RuntimeError('the oracle did not write its cases:\n' + log)
     no_golden = False
     with concurrent.futures.ThreadPoolExecutor(len(slots)) as pool:
         for slot, failed in zip(slots, pool.map(failing, slots)):

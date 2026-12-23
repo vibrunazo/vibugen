@@ -43,10 +43,9 @@ import (
 //	a slot                    cannot happen: a store writes      cannot happen                      the used flags: a held
 //	                          no slot                                                               slot is not allocated
 //
-// For later: a redirect that can resolve to the entity itself (root, parent, playerid, helper) would make a read
-// through it a read of this entity's variables, and the test cx.ent == "e" in the variable read too narrow. Not
-// reachable today: enemy, p2 and enemynear never give the entity itself, and helper and target find no one (no
-// helper or target exists yet, and the runtime stops where one would be found).
+// A redirect that can give the entity itself makes a read through it a read of this entity's variables: playerid does, and
+// a variable read through it is stored as this entity's own are (mayBeSelf). enemy, p2, enemynear and target never give the
+// entity itself (no one is their own target), and helper finds no one (no helper exists yet). For later: root and parent.
 
 // kind is IKEMEN GO's value tag.
 type kind int
@@ -216,15 +215,15 @@ type fn struct {
 type charFacts struct {
 	oldPow bool  // its pow takes the old bit order
 	width  int32 // its localcoord's width
-	mugen  bool  // a MUGEN character (ikemenversion 0.0): its counters carry over a change of state in a hit pause
-	// its .def's mugenversion, major and minor (gi().mugenver), which MugenVersion reads
-	mugenMajor, mugenMinor uint16
+	// the code is the character's state -2 (or an expression that may be): it also runs while the character is in a state
+	// of another's, so that what it reads from the state's owner is known only at run time
+	foreign bool
+	mugen   bool // a MUGEN character (ikemenversion 0.0): its counters carry over a change of state in a hit pause
 }
 
 func factsOf(ch *ir.Character) charFacts {
 	mugen := ch.IkemenVersion[0] == 0 && ch.IkemenVersion[1] == 0
-	facts := charFacts{oldPow: mugen && ch.MugenVersion[0] != 1, width: 320, mugen: mugen,
-		mugenMajor: ch.MugenVersion[0], mugenMinor: ch.MugenVersion[1]}
+	facts := charFacts{oldPow: mugen && ch.MugenVersion[0] != 1, width: 320, mugen: mugen}
 	if ch.Constants != nil { // a .def's [Info] with no localcoord gives 320
 		facts.width = ch.Constants.Localcoord[0]
 	}
@@ -472,7 +471,7 @@ func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
 			v := varRead(n.Kind, cx.ent, i)
 			// a variable the same code assigns with := is read into a slot at once: IKEMEN GO pushes its value here,
 			// and a read left as an expression would see the assignment written before the expression is
-			if cx.ent == "e" && f.assigned[assignedKey(n.Kind, i)] {
+			if (cx.ent == "e" || mayBeSelf(cx.ent)) && f.assigned[assignedKey(n.Kind, i)] {
 				v = f.store(v.k == kFloat, v.code)
 			}
 			k(v)
@@ -976,7 +975,7 @@ func (f *fn) redirect(n *ir.Node, cx ctx, k func(val)) {
 // redirectTarget writes the search for a redirect's target into a local of its own, on each path the id's lowering
 // takes, and goes on with the local: OC_enemy's Char.enemy (bytecode.go 1978-1984), OC_p2's Char.p2 (2006-2011),
 // OC_enemynear's Char.enemyNearTrigger (1985-1990), which is enemyNear without the P2 list (its log of a missing
-// enemy is a message only). The id is the stack's ToI, 0 when undefined.
+// enemy is a message only), OC_playerid's Char.playerIDTrigger (1992-1998). The id is the stack's ToI, 0 when undefined.
 func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 	if why := redirectRefusal(n, cx.redirected); why != "" {
 		panic(refusal(why))
@@ -997,7 +996,7 @@ func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 	f.lower(n.Kids[0], cx, func(id val) {
 		// a constant id has the local of its id; a variable id one of its own, since the body's value may still be an
 		// unwritten expression on that local when a later search of the same kind runs
-		base := map[string]string{"enemy": "enemy", "enemynear": "enemy_near"}[n.Name]
+		base := redirectNames[n.Name]
 		local, code := fmt.Sprintf("%s_n%d", base, f.sites), "0"
 		switch {
 		case id.konst != nil:
@@ -1008,16 +1007,29 @@ func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 		if id.konst == nil {
 			f.sites++
 		}
-		search := fmt.Sprintf("Redirect.enemy(%s, %s)", cx.ent, code)
-		if n.Name == "enemynear" {
-			search = fmt.Sprintf("%s.world.enemy_near(%s, %s, false)", cx.ent, cx.ent, code)
-		}
 		f.targets[local] = true
-		f.w.line("%s = %s", local, search)
+		f.w.line("%s = %s", local, redirectSearch(n.Name, cx.ent, code))
 		f.release(id)
 		k(local)
 	})
 }
+
+// redirectNames are the redirects of one argument, each with the name its local begins with.
+var redirectNames = map[string]string{"enemy": "enemy", "enemynear": "enemy_near", "playerid": "player_id"}
+
+// redirectSearch is the call that finds the target of one of them, from ent.
+func redirectSearch(name, ent, id string) string {
+	switch name {
+	case "enemynear":
+		return fmt.Sprintf("%s.world.enemy_near(%s, %s, false)", ent, ent, id)
+	case "playerid":
+		return fmt.Sprintf("%s.world.player_by_id(%s)", ent, id)
+	}
+	return fmt.Sprintf("Redirect.enemy(%s, %s)", ent, id)
+}
+
+// mayBeSelf reports whether a redirect's local may be the entity that redirects.
+func mayBeSelf(local string) bool { return strings.HasPrefix(local, redirectNames["playerid"]) }
 
 // pairTarget is redirectTarget for the redirects of two arguments, the id then the index (IKEMEN GO's compiler pushes
 // -1 and 0 for target without them, and 0 for helper's index): OC_helper's Char.helperTrigger and OC_target's
@@ -1048,14 +1060,14 @@ func (f *fn) pairTarget(n *ir.Node, cx ctx, k func(local string)) {
 }
 
 // redirectRefusal is why the backend cannot write a redirect wherever it stands, or "": a redirect inside another, or
-// one to anything but enemy(n), p2, enemynear(n), helper(id, index) and target(id, index). Whether n is a constant
+// one to anything but enemy(n), p2, enemynear(n), playerid(n), helper(id, index) and target(id, index). Whether n is a constant
 // shows only as it is lowered.
 func redirectRefusal(n *ir.Node, redirected bool) string {
 	if redirected {
 		return "a redirect inside a redirect"
 	}
 	switch n.Name {
-	case "enemy", "enemynear":
+	case "enemy", "enemynear", "playerid":
 		if len(n.Kids) != 1 {
 			return n.Name + " without one argument"
 		}

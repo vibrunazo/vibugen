@@ -159,36 +159,36 @@ func exprReasons(n *ir.Node, ch charFacts, add func(string)) {
 	if n == nil {
 		return
 	}
-	var walk func(n *ir.Node, redirected, inCaller bool)
-	walk = func(n *ir.Node, redirected, inCaller bool) {
+	var walk func(n *ir.Node, redirected bool)
+	walk = func(n *ir.Node, redirected bool) {
 		if n == nil {
 			return
 		}
 		switch n.Kind {
 		case "Trigger":
-			add(trigRefusal(n, redirected && !inCaller))
+			add(trigRefusal(n))
 		case "Redirect":
 			add(redirectRefusal(n, redirected))
 			for _, k := range n.Kids {
-				walk(k, redirected, inCaller)
+				walk(k, redirected)
 			}
 			if b := n.Body; b != nil {
 				switch b.Kind {
 				case "InCaller":
 					for _, k := range b.Kids {
-						walk(k, true, true)
+						walk(k, true)
 					}
 				case "RunIn":
 					if len(b.Kids) != 1 {
 						add("a redirected run of more than one expression")
 					}
 					for _, k := range b.Kids {
-						walk(k, true, false)
+						walk(k, true)
 					}
 				case "CallerArgs":
 					add("a redirected trigger's arguments")
 				default:
-					walk(b, true, false)
+					walk(b, true)
 				}
 			}
 			return
@@ -201,10 +201,10 @@ func exprReasons(n *ir.Node, ch charFacts, add func(string)) {
 			add("the expression form " + n.Kind)
 		}
 		for _, k := range n.Kids {
-			walk(k, redirected, inCaller)
+			walk(k, redirected)
 		}
 	}
-	walk(n, false, false)
+	walk(n, false)
 	f := newFn(ch)
 	_, err := f.attempt("x", func() error {
 		// the build's budget (Options.MaxPaths): with none, the lowering splits without limit, which on a trigger

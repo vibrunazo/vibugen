@@ -97,6 +97,7 @@ const (
 	ASF_nokofall
 	ASF_nokovelocity
 	ASF_noscore
+	ASF_nofacep2 // a change of state in a character's own code reads it: refused too
 )
 
 type charGlobal struct {
@@ -211,6 +212,9 @@ type Char struct {
 	hitdefTargetsBuffer                                                           []int32
 	attackMul                                                                     [4]float32
 	finalDefense                                                                  float64
+	customDefense                                                                 float32
+	defenseMulDelay                                                               bool
+	receivedDmg                                                                   int32
 	palfx                                                                         *PalFX
 	p1facing                                                                      float32
 	vgSounds                                                                      string
@@ -220,15 +224,20 @@ type Char struct {
 	pauseBool, ownpal, immortal   bool
 	minus                         int8
 	zScale                        float32
-	vgCtrl                        bool
+	// a change of state reads or writes these (ikemen_state.go), with the ghv's fields and the units above
+	name                                 string
+	edgeDepth                            [2]float32
+	hitStateChangeIdx, currentSctrlIndex int32
+	vgCtrl                               bool
 }
 
 // StateState: the fields the copied code reads (char.go 3175-3195), with changeStateType and changeMoveType
 type stateStateStub struct {
-	no, time           int32
-	moveType           MoveType
-	stateType, physics StateType
-	sb                 struct{ playerNo int }
+	no, prevno, time       int32
+	moveType, prevMoveType MoveType
+	storeMoveType          bool
+	stateType, physics     StateType
+	sb                     StateBytecode // stubs_state.go
 }
 
 func (ss *stateStateStub) changeStateType(t StateType) { ss.stateType = t }
@@ -254,11 +263,20 @@ func (c *Char) asf(f AssertSpecialFlag) bool { return c.asfFlags&f != 0 }
 func (c *Char) unsetASF(f AssertSpecialFlag) { c.asfFlags &^= f }
 func (c *Char) warn() string                 { return "" }
 func (c *Char) gi() *charGlobal              { return &c.global }
-func (c *Char) stWgi() *charGlobal           { return &c.global }
-func (c *Char) stOgi() *charGlobal           { return &c.global } // the cases' characters run their own states
+func (c *Char) stOgi() *charGlobal           { return c.stateOwner().gi() } // char.go 3669-3671
 func (c *Char) setCSF(f CharSpecialFlag)     { c.csfFlags |= f }
 func (c *Char) unsetCSF(f CharSpecialFlag)   { c.csfFlags &^= f }
-func (c *Char) hitPause() bool               { return c.hitPauseOn }
+
+// stWgi: char.go 3679-3685
+func (c *Char) stWgi() *charGlobal {
+	if c.minus == 0 {
+		return c.stOgi()
+	}
+	return c.gi()
+}
+
+// hitPause: char.go 9281-9283, or as a case of a kind that has no hit pause time sets it
+func (c *Char) hitPause() bool { return c.hitPauseOn || sys.vgOwners && c.hitPauseTime > 0 }
 
 func (c *Char) addX(float32) { panic("outside the cases' domain: hit off the ground") }
 func (c *Char) addY(float32) { panic("outside the cases' domain: hit off the ground") }

@@ -71,6 +71,19 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _change_state(ctrl["params"], c)
 		"changeAnim":
 			return _change_anim(ctrl["params"], c)
+		"changeAnim2":
+			return _change_anim(ctrl["params"], c, true)
+		"targetDrop":
+			var crun := _redirected(c, ctrl["params"], Op.targetDrop_redirectid, "TargetDrop")
+			if crun != null:
+				crun.td_begin() # targetDrop.Run (bytecode.go 10050-10071), then Char.targetDrop
+				for p in ctrl["params"]:
+					match p[0]:
+						Op.targetDrop_excludeid:
+							crun.td_exclude_id = Exp.eval_i(p[1][0], c)
+						Op.targetDrop_keepone:
+							crun.td_keep_one = Exp.eval_b(p[1][0], c)
+				crun.target_drop()
 		"selfState":
 			return _change_state(ctrl["params"], c, true)
 		"posAdd":
@@ -149,7 +162,7 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 				for p in ctrl["params"]:
 					if p[0] == Op.defenceMulSet_value:
 						val = Exp.eval_f(p[1][0], c)
-				var mugen: bool = c.state_owner.mugen_character()
+				var mugen: bool = c.st_wgi().mugen_character()
 				crun.custom_defense = Support.f32(1.0 / val) if mugen else Support.f32(val)
 				crun.defense_mul_delay = mugen
 		"lifeAdd":
@@ -168,7 +181,7 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 							kill = Exp.eval_b(p[1][0], c)
 						Op.lifeAdd_value:
 							var v := Exp.eval_i(p[1][0], c)
-							if v > 0 and c.state_owner.mugen_character():
+							if v > 0 and c.st_wgi().mugen_character():
 								absolute = true
 							crun.life_add(float(v), kill, absolute)
 		"lifeSet":
@@ -264,8 +277,7 @@ static func _width(params: Array, c: Entity) -> bool:
 	var crun := _redirected(c, params, Op.width_redirectid, "Width")
 	if crun == null:
 		return false
-	var redirscale := Support.f32(Support.f32(320.0 / float(c.char_data.localcoord.x)) /
-			Support.f32(320.0 / float(crun.char_data.localcoord.x)))
+	var redirscale := Support.f32(c.char_data.local_scale / crun.char_data.local_scale)
 	for p in params:
 		if p[0] != Op.width_edge and p[0] != Op.width_player and p[0] != Op.width_value:
 			continue
@@ -394,6 +406,13 @@ static func _hit_def(params: Array, c: Entity) -> bool:
 				hd.animtype = Exp.eval_i(v[0], c)
 			Op.hitDef_affectteam:
 				hd.affectteam = Exp.eval_i(v[0], c)
+			Op.hitDef_p1stateno: # bytecode.go 7662-7668: p2stateno makes p2getp1state 1, which a value of its own replaces
+				hd.p1stateno = Exp.eval_i(v[0], c)
+			Op.hitDef_p2stateno:
+				hd.p2stateno = Exp.eval_i(v[0], c)
+				hd.p2getp1state = true
+			Op.hitDef_p2getp1state:
+				hd.p2getp1state = Exp.eval_b(v[0], c)
 			Op.hitDef_id:
 				hd.id = maxi(0, Exp.eval_i(v[0], c))
 			Op.hitDef_chainid:
@@ -775,9 +794,10 @@ static func _flag(names: Dictionary, v: int, what: String) -> String:
 
 # changeAnim.Run (bytecode.go 5480-5524): elem comes before value, which changes the animation and then, if elem was
 # given, sets the element. Not ported: elemtime (IKEMEN GO's only, outside the scope), animplayerno, spriteplayerno,
-# readplayerid, and an anim from a common file.
-static func _change_anim(params: Array, c: Entity) -> bool:
-	var crun := _redirected(c, params, Op.changeAnim_redirectid, "ChangeAnim")
+# readplayerid, and an anim from a common file. changeAnim2.Run (5529-5567) is the same but for whose action it is: the
+# state owner's.
+static func _change_anim(params: Array, c: Entity, of_state_owner := false) -> bool:
+	var crun := _redirected(c, params, Op.changeAnim_redirectid, "ChangeAnim2" if of_state_owner else "ChangeAnim")
 	if crun == null:
 		return false
 	var elem := 0
@@ -790,7 +810,10 @@ static func _change_anim(params: Array, c: Entity) -> bool:
 			Op.changeAnim_value:
 				if p[1][0].get_string_from_utf8() != "":
 					Unported.reached("ChangeAnim's anim from a common file")
-				crun.change_anim(Exp.eval_i(p[1][1], c))
+				if of_state_owner:
+					crun.change_anim2(Exp.eval_i(p[1][1], c))
+				else:
+					crun.change_anim(Exp.eval_i(p[1][1], c))
 				if setelem:
 					crun.set_anim_elem(elem)
 			_:
@@ -800,8 +823,9 @@ static func _change_anim(params: Array, c: Entity) -> bool:
 
 # stateDef.Run (bytecode.go 4891-4942), from StateBytecode.init, which sets sys.workingState first: the Statedef's
 # parameters, in stored order
-static func enter(e: Entity, params: Array, old_pow: bool) -> void:
+static func enter(e: Entity, params: Array, old_pow: bool, pool: PackedStringArray) -> void:
 	Exp.old_pow = old_pow
+	Exp.pool = pool
 	for p in params:
 		match p[0]:
 			Op.stateDef_hitcountpersist:

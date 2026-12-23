@@ -14,6 +14,8 @@ const Op = preload("res://vibugen_runtime/vm/opcodes.gd")
 static var stack: Array = []
 # sys.workingState's owner takes pow's old bit order (BytecodeExp.pow's oldVersion)
 static var old_pow := false
+# sys.workingState's string pool, its player's (BytecodeExp.ReadPoolStringAt), which the names and texts are read from
+static var pool := PackedStringArray()
 
 
 # BytecodeStack.Push, PushI, PushF and PushB (bytecode.go 1192-1219)
@@ -142,6 +144,14 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				var idx := pop().to_i()
 				var asked := pop().to_i()
 				c = c.helper_trigger(asked, idx) if opc == Op.OC_helper else c.target_trigger(asked, idx)
+				if c != null:
+					i += 5
+					continue
+				else:
+					push(undefined())
+					i = _jump_to_next(be, i)
+			Op.OC_playerid: # bytecode.go 1992-1998: Char.playerIDTrigger
+				c = c.world.player_by_id(pop().to_i())
 				if c != null:
 					i += 5
 					continue
@@ -301,6 +311,9 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				var elem := top().to_i()
 				set_top(Value.BV.new(Value.VT_INT, float(c.anim_elem_time(elem))) if c.anim_elem_time_defined(elem)
 						else undefined())
+			Op.OC_animexist: # bytecode.go 2174-2175: undefined kept
+				if not top().is_undefined():
+					set_top(Value.BV.new(Value.VT_BOOL, float(c.anim_exist(top().to_i()))))
 			Op.OC_selfanimexist: # bytecode.go 2343-2344: undefined kept
 				if not top().is_undefined():
 					set_top(Value.BV.new(Value.VT_BOOL, float(c.self_anim_exist(top().to_i()))))
@@ -321,15 +334,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 							count = c.num_proj_id(asked)
 					set_top(Value.BV.new(Value.VT_INT, float(count)))
 			Op.OC_command:
-				# OC_command (bytecode.go 2194-2213): the name, from the string pool of the state's owner, which is the
-				# entity's own (Entity.command stops in another's)
-				if c.commands == null:
-					push_b(false) # IKEMEN GO's c.cmd == nil
-				elif c != oc:
-					Unported.reached("the trigger Command under a redirect")
-					return undefined()
-				else:
-					push_b(c.command(oc.state_owner.pool[be.decode_s32(i)]))
+				# OC_command (bytecode.go 2194-2213): Char.command, asked by oc
+				push_b(c.command(pool[be.decode_s32(i)], oc))
 				i += 4
 			Op.OC_teamside:
 				push_i(c.team_side) # IKEMEN GO's teamside + 1, which team_side already is
@@ -576,6 +582,8 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			push_f(c.constants["velocity.air.gethit.airrecover.mul.y"])
 		Op.OC_const_size_xscale: # bytecode.go 2481-2482
 			push_f(c.constants["size.xscale"])
+		Op.OC_const_size_yscale: # bytecode.go 2483-2484
+			push_f(c.constants["size.yscale"])
 		Op.OC_const_size_attack_dist_width_front: # bytecode.go 2495-2496
 			push_f(_velocity(c, oc, "size.attack.dist"))
 		Op.OC_const_size_ground_front: # bytecode.go 2487-2488: the stand box's front, scaled as a velocity is
@@ -583,13 +591,13 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 		Op.OC_const_size_height: # bytecode.go 2493-2494: minus the stand box's top, size.height
 			push_f(_velocity(c, oc, "size.height"))
 		Op.OC_const_p2name: # bytecode.go 2727-2730: c.p2() (which records the P2 found), then its lowercased name
-			# against the text from the running state's string pool (sys.workingState's), false with no P2
+			# against the text, false with no P2
 			var p2 = c.p2()
-			var name: String = oc.state_owner.pool[be.decode_s32(i)]
+			var name: String = pool[be.decode_s32(i)]
 			i += 4
 			push_b(p2 != null and p2.char_data.name_low == name)
 		Op.OC_const_authorname: # bytecode.go 2718-2720: its own lowercased author against the text, as P2Name's
-			var author: String = oc.state_owner.pool[be.decode_s32(i)]
+			var author: String = pool[be.decode_s32(i)]
 			i += 4
 			push_b(c.char_data.author_low == author)
 		_:
@@ -642,8 +650,7 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 			push_i(c.rounds_existed())
 		Op.OC_ex_const240p: # bytecode.go 3035-3036 and Char.constp (char.go 5418-5420): the state owner's localcoord width
 			# over 320 times the value's ToF, in float32
-			var ratio := Support.f32(float(c.state_owner.localcoord.x) / 320.0)
-			set_top(Value.BV.new(Value.VT_FLOAT, Support.f32(ratio * top().to_f())))
+			set_top(Value.BV.new(Value.VT_FLOAT, c.const240p(top().to_f())))
 		Op.OC_ex_gethitvar_animtype: # bytecode.go 3044-3117: the get-hit values
 			push_i(c.ghv.animtype)
 		Op.OC_ex_gethitvar_groundtype:
@@ -708,7 +715,7 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 	return i
 
 
-# A velocity constant (bytecode.go 2603-2680): gi().velocity's field times (320 / c.localcoord) / oc.localscl, where
-# 320 / c.localcoord is c's local scale as the runtime computes it for every entity, each step rounded to float32
+# A velocity constant (bytecode.go 2603-2680): gi().velocity's field times (320 / c.localcoord) / oc.localscl: c's own
+# value and its own localcoord's scale, whoever's state it is in, over oc's scale, each step rounded to float32
 static func _velocity(c: Entity, oc: Entity, key: String) -> float:
-	return Support.f32(c.constants[key] * Support.f32(c.local_scale / oc.local_scale))
+	return Support.f32(c.char_data.constants[key] * Support.f32(c.char_data.local_scale / oc.local_scale))

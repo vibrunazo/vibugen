@@ -11,4 +11,4 @@ func Error(s string) error { return errors.New(s) }
 
 // LogMessage: where ApplyBackwardCompatibility logs its warnings (it prints them through appendToConsole too, which
 // stubs_char.go has); nothing compared reads them.
-func LogMessage(string) {}
+func LogMessage(string, ...any) {}

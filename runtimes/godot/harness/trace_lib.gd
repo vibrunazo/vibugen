@@ -32,7 +32,11 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 	var world := World.new()
 	for e_line in ticks[seed_tick]["E"]:
 		var data: CharData = datas[names[mini(int(e_line[4]) - 1, names.size() - 1)]]
-		world.add_player(seed_player(e_line, ticks[seed_tick]["W"], data))
+		var e := seed_player(e_line, ticks[seed_tick]["W"], data)
+		if not inputs.is_empty():
+			e.commands = CommandList.new(InputBuffer.new())
+			e.commands.add_rows(data.commands)
+		world.add_player(e)
 	seed_inputs(world, ticks)
 	world.choose_palettes()
 	# the generator, from the seed tick's G line, which the headless observer writes at the tick's end
@@ -50,8 +54,6 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 	seed_camera(world, ticks, seed_tick, stage_path)
 	if not inputs.is_empty():
 		for e in world.players:
-			e.commands = CommandList.new(InputBuffer.new())
-			e.commands.add_rows(e.char_data.commands)
 			_replay_commands(e, ticks, inputs, seed_tick)
 	return world
 
@@ -95,7 +97,7 @@ static func world_at_start(trace_path: String, ticks: Dictionary, char_names: St
 		for e in world.players:
 			for f in int(ticks[0]["T"][2]):
 				e.commands.input_update(0, e.facing < 0)
-				e.commands.step()
+				e.step_commands()
 	return world
 
 
@@ -214,8 +216,6 @@ static func _char_data(char_name: String, vm: bool) -> CharData:
 	var anims := "res://chars/%s/data/animations.tres" % char_name
 	if ResourceLoader.exists(anims):
 		data.anims = load(anims)
-	if vm:
-		data.pool = CharVM.pool_from("res://chars/%s/bytecode.json" % char_name)
 	var commands := "res://chars/%s/data/commands.tres" % char_name
 	if ResourceLoader.exists(commands):
 		data.commands = load(commands).commands
@@ -266,7 +266,7 @@ static func _replay_commands(e: Entity, ticks: Dictionary, inputs: Dictionary, s
 	var facing := f32_of(_e_line(ticks[0], e.id)[19])
 	for f in int(ticks[0]["T"][2]):
 		e.commands.input_update(0, facing < 0)
-		e.commands.step()
+		e.step_commands()
 	for t in range(0, seed_tick + 1):
 		var line := _e_line(ticks[t], e.id)
 		if t > 0 and f32_of(line[19]) != facing:
@@ -274,7 +274,7 @@ static func _replay_commands(e: Entity, ticks: Dictionary, inputs: Dictionary, s
 		if int(line[20]) > 0 or int(ticks[t]["T"][3]) > 2:
 			Unported.reached("the replayed ticks: a hit pause or the round's end on tick %d" % t)
 		e.commands.input_update(inputs[t][e.player_no], facing < 0)
-		e.commands.step()
+		e.step_commands()
 
 
 static func _e_line(tick: Dictionary, id: int) -> PackedStringArray:

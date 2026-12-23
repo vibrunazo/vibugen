@@ -30,6 +30,8 @@ command buffer. Player 2 stands still, or guards.
   Master ends in a limiter (`default_bus_layout.tres`), for two loud sounds at once pass full scale.
 - Smoke test: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.8. It also measures the display against the world, and
   throws each of Bola's attacks a key can reach at a player 2 that stands still, guards standing and guards crouching,
-  and prints what came of it: the hit or the guard, its spark and its sound. Screenshots of a scripted run:
+  and prints what came of it: the hit or the guard, its spark and its sound. It makes Bola's throw too (walk into player 2
+  with forward held), and what he can do while he holds: x or a hits and holds on, y and b throw down. The hold's two supers
+  (x and y, or a and b, with 1000 power) are left out of the build, and the screen says so. Screenshots of a scripted run:
   `smoke/capture.sh <folder>`, of the display: `smoke/capture.sh <folder> display`, of
   a spark on each side: `smoke/capture.sh <folder> sparks`, and of both guards: `smoke/capture.sh <folder> guard`.

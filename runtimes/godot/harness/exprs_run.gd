@@ -23,49 +23,54 @@ func _initialize() -> void:
 	var xf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[0]))
 	var scs: Array = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
 	var world := World.new()
+	var exprs: Array = xf["exprs"]
+	var by_char := {} # each character's expressions, by index
+	for ei in exprs.size():
+		by_char.get_or_add(int(exprs[ei]["char"]), []).append(ei)
 	for arm in ["interpreter", "plain", "fallback"]:
 		var out := FileAccess.open(args[2] + "." + arm, FileAccess.WRITE)
-		var scripts := {}
-		var exprs: Array = xf["exprs"]
-		for ei in exprs.size():
-			var x: Dictionary = exprs[ei]
-			var ci := int(x["char"])
+		for ci: int in by_char:
 			var ch: Dictionary = xf["chars"][ci]
-			var be := Marshalls.base64_to_raw(x["bytes"])
-			var fn_name := "x_%d" % int(x["fn"])
-			var script: GDScript = null
-			if arm != "interpreter":
-				var path := "res://exprs/c%d_%s.gd" % [ci, arm]
-				if not scripts.has(path):
-					scripts[path] = load(path)
-				script = scripts[path]
-			# BytecodeExp.pow's oldVersion, for the character whose expression it is
-			var old_pow: bool = ch["ikemenversion"][0] == 0 and ch["ikemenversion"][1] == 0 and ch["mugenversion"][0] != 1
-			var char_scs: Array = scs[ci]
-			for si in char_scs.size():
-				var sc: Dictionary = char_scs[si]
-				var e := _set_up(world, sc, ch)
-				Unported.reason = ""
-				Exp.stack.clear()
-				var tag := 0
-				var value := 0.0
-				var line := ""
-				if arm == "interpreter":
-					Exp.old_pow = old_pow
-					var v = Exp.run(be, e)
-					if not Exp.stack.is_empty():
-						line = "STACK %d" % Exp.stack.size()
-					tag = v.vtype
-					value = v.value
-				else:
-					var r: Array = script.call(fn_name, e)
-					tag = int(r[0])
-					value = float(r[1])
-				if Unported.reason != "":
-					line = "STOP " + Unported.reason
-				elif line == "":
-					line = "%d %s%s seed=%d" % [tag, _bits64(value), _stores(world, sc), world.randseed]
-				out.store_line("%d %d %s" % [ei, si, line])
+			var script: GDScript = load("res://exprs/c%d_%s.gd" % [ci, arm]) if arm != "interpreter" else null
+			# BytecodeExp.pow's oldVersion, for the character whose expressions they are
+			Exp.old_pow = ch["ikemenversion"][0] == 0 and ch["ikemenversion"][1] == 0 and ch["mugenversion"][0] != 1
+			Exp.pool = PackedStringArray(ch["pool"] if ch["pool"] != null else [])
+			var code := {}
+			for ei: int in by_char[ci]:
+				code[ei] = Marshalls.base64_to_raw(exprs[ei]["bytes"])
+			for si in (scs[ci] as Array).size():
+				var sc: Dictionary = scs[ci][si]
+				# the players serve every expression that stores nothing: what else a run moves, the generator and the
+				# enemy lists' staleness, is set again before each
+				var e: Entity = null
+				for ei: int in by_char[ci]:
+					if e == null:
+						e = _set_up(world, sc, ch)
+					world.randseed = int(sc["randseed"])
+					world.enemy_near_changed = true
+					Unported.reason = ""
+					Exp.stack.clear()
+					var tag := 0
+					var value := 0.0
+					var line := ""
+					if arm == "interpreter":
+						var v = Exp.run(code[ei], e)
+						if not Exp.stack.is_empty():
+							line = "STACK %d" % Exp.stack.size()
+						tag = v.vtype
+						value = v.value
+					else:
+						var r: Array = script.call("x_%d" % int(exprs[ei]["fn"]), e)
+						tag = int(r[0])
+						value = float(r[1])
+					var stores := _stores(world, sc)
+					if Unported.reason != "":
+						line = "STOP " + Unported.reason
+					elif line == "":
+						line = "%d %s%s seed=%d" % [tag, _bits64(value), stores, world.randseed]
+					out.store_line("%d %d %s" % [ei, si, line])
+					if stores != "" or line.begins_with("STOP"):
+						e = null
 		out.close()
 	world.free()
 	quit(0)
@@ -138,8 +143,10 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		# vg_exprs.go's newChar: no animation (anim nil, animNo 0) and an empty animation table
 		e.char_data = CharData.new("scenario", {}, {}, Vector2i(int(p["localcoord"]), 240))
 		e.char_data.mugen_version = [int(ch["mugenversion"][0]), int(ch["mugenversion"][1])]
-		e.char_data.pool = PackedStringArray(ch["pool"] if ch["pool"] != null else [])
 		e.char_data.ikemen_version = [int(ch["ikemenversion"][0]), int(ch["ikemenversion"][1]), int(ch["ikemenversion"][2])]
+		if p["mugenversion"] != null: # another character than the expressions'
+			e.char_data.mugen_version = [int(p["mugenversion"][0]), int(p["mugenversion"][1])]
+			e.char_data.ikemen_version = [int(p["ikemenversion"][0]), int(p["ikemenversion"][1]), int(p["ikemenversion"][2])]
 		e.state_owner = e.char_data
 		e.id = int(p["slot"])
 		e.player_no = int(p["slot"])
@@ -148,7 +155,6 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		e.vel.x = _f32(int(p["vel_x"]))
 		e.state_no = int(p["stateno"])
 		e.state_time = int(p["time"])
-		e.local_scale = Support.f32(320.0 / float(int(p["localcoord"])))
 		for k in p["vars"]:
 			e.vars[int(k)] = int(p["vars"][k])
 		for k in p["fvars"]:
@@ -162,7 +168,7 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		for k in p["scaled"]:
 			e.constants[k] = _f32(int(p["scaled"][k]))
 		# step 3's second part: position, y velocity, control, the previous state, power, facing, the types, [Size],
-		# and the widths and heights actionRun's reset gives them
+		# the widths and heights of actionRun's reset come last
 		e.pos = Vector3(_f32(int(p["pos_x"])), _f32(int(p["pos_y"])), 0.0)
 		e.vel.y = _f32(int(p["vel_y"]))
 		e.ctrl = p["ctrl"]
@@ -180,13 +186,22 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 			e.constants[size_keys[i]] = _f32(int(p["size"][i]))
 		e.constants["size.xscale"] = _f32(int(p["xscale"]))
 		e.char_data.constants = e.constants
-		e.reset_size()
-		e.edge_width = [_f32(int(p["edge_width"][0])), _f32(int(p["edge_width"][1]))]
 		e.char_data.table = {"default.legacygamedistancespec": 1.0 if p["legacy"] else 0.0}
 		e.ghv.reset(e) # newChar's clearState (char.go 3548), which the world does for a player that enters it
 		world.add_player(e)
 		if int(p["slot"]) == int(sc["runner"]):
 			runner = e
+	# each in its state's owner's units and with its constants in them, as stateChange1 leaves it; the sizes after, as
+	# actionRun's reset gives them
+	for i in world.players.size():
+		var e: Entity = world.players[i]
+		var p: Dictionary = sc["players"][i]
+		e.minus = int(p["minus"])
+		e.state_owner = world.char_data_of(int(p["owner"]))
+		e.local_scale = e.state_owner.local_scale
+		e.constants = e.char_data.constants_at(e.local_scale)
+		e.reset_size()
+		e.edge_width = [_f32(int(p["edge_width"][0])), _f32(int(p["edge_width"][1]))]
 	return runner
 
 

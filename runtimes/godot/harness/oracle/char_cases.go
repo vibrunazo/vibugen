@@ -89,6 +89,7 @@ type jsonCorner struct {
 	Veloff     string
 	Posfreeze  bool
 	Ikemen     bool
+	Thrown     bool // in the state of another, whose version Ikemen says and its own is not (step 1c.5)
 	Xmin, Xmax string
 	View       int
 	Getters    []jsonGetter
@@ -216,8 +217,16 @@ func runCharCase(k charCase) string {
 			if cp.Posfreeze {
 				c.csfFlags |= CSF_posfreeze
 			}
-			if cp.Ikemen {
+			if cp.Ikemen != cp.Thrown {
 				c.global.ikemenver = [3]uint16{1, 0, 0}
+			}
+			if cp.Thrown {
+				o := &Char{playerNo: 1}
+				if cp.Ikemen {
+					o.global.ikemenver = [3]uint16{1, 0, 0}
+				}
+				c.ss.sb.playerNo, sys.chars, sys.vgOwners = 1, [][]*Char{{c}, {o}}, true
+				defer func() { sys.chars, sys.vgOwners = nil, false }()
 			}
 			sys.xmin, sys.xmax, sys.cam.View = decF(cp.Xmin), decF(cp.Xmax), CameraView(cp.View)
 			sys.charList.runOrder = []*Char{c}
@@ -404,6 +413,7 @@ func f3s(a [3]float32) string { return encF(a[0]) + "," + encF(a[1]) + "," + enc
 
 func genChar(dir string) {
 	r := rand.New(rand.NewSource(20261211))
+	r2 := rand.New(rand.NewSource(20261224)) // whose state a corner push is in, apart so that the other cases keep their values
 	cases, err := os.Create(filepath.Join(dir, "char.cases"))
 	check(err)
 	exp, err := os.Create(filepath.Join(dir, "char.expected"))
@@ -440,6 +450,7 @@ func genChar(dir string) {
 		}
 		if r.Intn(2) == 0 {
 			k.Corner = randCorner(r)
+			k.Corner.Thrown = r2.Intn(2) == 0
 		}
 		emit(k)
 		n++

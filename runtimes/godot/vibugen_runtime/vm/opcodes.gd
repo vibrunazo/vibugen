@@ -1293,3 +1293,8 @@ const hitFallSet_value := 0
 const hitFallSet_xvel := 1
 const hitFallSet_yvel := 2
 const hitFallSet_zvel := 3
+
+# targetDrop's parameters.
+const targetDrop_excludeid := 0
+const targetDrop_keepone := 1
+const targetDrop_redirectid := 2

@@ -12,11 +12,11 @@ import (
 
 // vmControllers name the parameter ids of the controllers the interpreter runs by the Go type that declares them:
 // velSet is IKEMEN GO's "type velSet posSet", and reads posSet's, as posAdd, velAdd and velMul do; selfState reads
-// changeState's.
+// changeState's, and changeAnim2 changeAnim's.
 var vmControllers = []string{"stateDef", "varSet", "posSet", "changeState", "changeAnim", "ctrlSet", "turn", "gravity",
 	"powerAdd", "powerSet", "posFreeze", "offset", "stateTypeSet", "assertSpecial", "varRandom", "playSnd", "screenBound",
 	"playerPush", "width", "varRangeSet", "lifeAdd", "lifeSet", "hitDef", "hitBy",
-	"hitVelSet", "defenceMulSet", "hitFallVel", "hitFallDamage", "hitFallSet"}
+	"hitVelSet", "defenceMulSet", "hitFallVel", "hitFallDamage", "hitFallSet", "targetDrop"}
 
 // VMTables writes runtimes/godot/vibugen_runtime/vm/opcodes.gd: IKEMEN GO's opcode values and the parameter ids of the
 // controllers the interpreter runs, from the cut compiler's own tables (cns.Opcodes, cns.ParamIDs).

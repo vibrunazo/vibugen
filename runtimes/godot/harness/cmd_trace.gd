@@ -37,7 +37,7 @@ func _initialize() -> void:
 			e.commands.add_rows(data.commands)
 			for k in int(ticks[order[0]]["T"][2]):
 				e.commands.input_update(0, e.facing < 0)
-				e.commands.step()
+				e.step_commands()
 			world.add_player(e)
 	var out := FileAccess.open(args[3], FileAccess.WRITE)
 	for t in order:

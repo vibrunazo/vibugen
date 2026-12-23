@@ -36,6 +36,15 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 		case "numhits", "ground_hittime", "ground_slidetime", "chainid", "p1facing", "p1getp2facing", "p2facing",
 			"p1sprpriority", "p2sprpriority":
 			f.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)
+		case "p1stateno":
+			f.hdList(p, fallback, "i", []string{"p1stateno = %s"}, done)
+		case "p2stateno": // the getter goes into the attacker's states, unless a p2getp1state after it says otherwise (7664-7668)
+			f.hdList(p, fallback, "i", []string{"p2stateno = %s"}, func() {
+				f.w.line("e.hitdef.p2getp1state = true")
+				done()
+			})
+		case "p2getp1state":
+			f.hdList(p, fallback, "b", []string{"p2getp1state = %s"}, done)
 		case "id":
 			f.hdList(p, fallback, "i", []string{"id = maxi(0, %s)"}, done)
 		case "pausetime", "guard_pausetime":

@@ -3,10 +3,11 @@
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
 # standing, crouching, in the air or lying down, with a fall or without, a KO, a guarded hit (hitResult 2), and a hit of
 # type None (hitResult -1). Every other arm a character can reach stops the run by name with its step (docs/port-map.md
-# lists them): a ReversalDef, p1stateno and p2stateno, KeepState, a bind, an EnvShake or PalFX on hit, a score.
+# lists them): a ReversalDef, KeepState, a bind, an EnvShake or PalFX on hit, a score.
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
+const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 
 const MC_HIT := 0
 const MC_GUARDED := 1
@@ -63,12 +64,17 @@ static func check(c, getter) -> int:
 		hit_result = -hit_result
 	if getter.ghv.damage >= getter.life:
 		getter.ghv.kill = true
-	# HitOverride (10904-10966): refused, so getter.hover is empty; p2stateno (10968-10983)
+	# HitOverride (10904-10966): refused, so getter.hover is empty; p2stateno (10968-10983), a change of state made here and
+	# now, into the states of the character whose HitDef it is, or the getter's own with p2getp1state 0
 	c.mhv_overridden = false
 	var unguarded: bool = absi(hit_result) == 1
-	if unguarded and hd.p2stateno >= 0:
-		return _stop("p2stateno (step 1c.5)")
 	var p2s := false
+	if unguarded and hd.p2stateno >= 0 and not hd.keep_state:
+		var owner = c.world.char_data_of(hd.state_pn) if hd.p2getp1state else getter.char_data
+		if StateRunner.state_change_1(getter, hd.p2stateno, owner):
+			getter.move_type = "H"
+			getter.ctrl = false
+			p2s = true
 	c.hitdef_targets_buffer.append(getter.id)
 	var ghvset: bool = not getter.get_hit or not getter.changing_state or p2s
 	var ghv = getter.ghv
@@ -141,7 +147,7 @@ static func check(c, getter) -> int:
 
 
 # hitResultCheck's part for a hit not guarded (11638-11703), one of type None included: the facings, the fall's juggle
-# points, PalFX, EnvShake and the corner push. False when the run stopped by name.
+# points, p1stateno, PalFX, EnvShake and the corner push. False when the run stopped by name.
 static func _after_unguarded(c, getter, byf: float, hit_result: int) -> bool:
 	var hd = c.hitdef
 	var ghv = getter.ghv
@@ -154,8 +160,8 @@ static func _after_unguarded(c, getter, byf: float, hit_result: int) -> bool:
 	if getter.p1_facing == getter.facing:
 		getter.p1_facing = 0.0
 	ghv.facing = hd.p2facing
-	if hd.p1stateno >= 0:
-		return _stop_hit("p1stateno (step 1c.5)")
+	if hd.p1stateno >= 0 and StateRunner.state_change_1(c, hd.p1stateno, c.world.char_data_of(hd.state_pn)):
+		c.ctrl = false
 	# the juggle points spent when the getter was falling before the hit or is after it (11655-11666): AssertSpecial's
 	# nojugglecheck is refused; the cost goes back to 0 either way
 	if getter.prev_fall_flag or ghv.fallflag:

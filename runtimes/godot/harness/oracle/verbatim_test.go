@@ -1,7 +1,7 @@
 package main
 
 // "Copied verbatim" as a check: each part of ikemen_ops.go, ikemen_char.go, ikemen_cmd.go, ikemen_blend.go,
-// ikemen_palfx.go, ikemen_camera.go, ikemen_push.go, ikemen_edge.go, ikemen_hit.go, ikemen_hitresult.go and ikemen_ko.go, and the compiler's compiler/stage/ikemen_stage.go, the lines between one "// <file> <lines>" marker and the next (or the line
+// ikemen_palfx.go, ikemen_camera.go, ikemen_push.go, ikemen_edge.go, ikemen_hit.go, ikemen_hitresult.go, ikemen_ko.go and ikemen_state.go, and the compiler's compiler/stage/ikemen_stage.go, the lines between one "// <file> <lines>" marker and the next (or the line
 // "// end of copy"), must be the lines it cites from IKEMEN GO's source at v1.0.0, unchanged. Written for vibugen.
 //
 //	VG_IKEMEN_SRC=<ikemen-go-src/src> go test -run Verbatim -v
@@ -121,7 +121,7 @@ func TestVerbatim(t *testing.T) {
 	total := 0
 	for _, f := range []string{"ikemen_ops.go", "ikemen_char.go", "ikemen_cmd.go", "ikemen_blend.go", "ikemen_palfx.go",
 		"ikemen_camera.go", "ikemen_push.go", "ikemen_edge.go", "ikemen_hit.go",
-		"ikemen_hitresult.go", "ikemen_ko.go", filepath.Join("..", "..", "..", "..", "compiler", "stage", "ikemen_stage.go")} {
+		"ikemen_hitresult.go", "ikemen_ko.go", "ikemen_state.go", filepath.Join("..", "..", "..", "..", "compiler", "stage", "ikemen_stage.go")} {
 		ps, err := parts(f)
 		if err != nil {
 			t.Fatal(err)

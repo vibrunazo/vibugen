@@ -23,10 +23,15 @@ type BytecodeExp struct{}
 type cgiVersions struct {
 	ikemenver [3]uint16
 	mugenver  [2]uint16
-	name      string // only Command.ApplyBackwardCompatibility's printed warning reads it
+	name      string                  // only Command.ApplyBackwardCompatibility's printed warning reads it
+	states    map[int32]StateBytecode // the hit, change and gethit cases set it: a change of state
 }
 
 type System struct {
+	vgOwners         bool // chars holds each player at its number, and a state's owner is found there (stateOwner)
+	changeStateNest  int32
+	ignoreMostErrors bool // true: the log is not written
+
 	cgi        [2]cgiVersions
 	charList   CharList
 	chars      [][]*Char

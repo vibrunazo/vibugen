@@ -20,6 +20,7 @@ const MAX_INT32 := 2147483647
 # zeros, and run_state grows the array with zeros to the state's count.
 static func run_state(e: Entity, _owner: CharData, state: Dictionary) -> bool:
 	Exp.old_pow = state["old_pow"] # sys.workingState = sb
+	Exp.pool = state["pool"]
 	var ps: Array
 	if state["no"] < 0:
 		ps = state["counters"].get_or_add(e.player_no, [])
@@ -44,7 +45,7 @@ static func run_block(b: Dictionary, c: Entity, ps: Array) -> bool:
 	var pi: int = b["persistent_index"]
 	c.current_sctrl_index = pi
 	if c.hit_state_change_idx >= 0 and pi == c.hit_state_change_idx and c.hit_pause() and \
-			(c.state_owner if c.minus == 0 else c.char_data).mugen_character():
+			c.st_wgi().mugen_character():
 		return false
 	if c.hit_pause() and b["ignorehitpause"] < -1:
 		return false

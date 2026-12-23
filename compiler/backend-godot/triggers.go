@@ -17,6 +17,9 @@ type trig struct {
 	lo, hi int64
 	read   func(ent string) string
 	scaled bool // a distance or a velocity: multiplied by the entity's local scale over oc's (IKEMEN GO's c.localscl / oc.localscl)
+	// a constant IKEMEN GO multiplies by (320 / the character's localcoord) / oc's local scale: the entity's constants
+	// hold it so for its own scale (CharData.constants_at), and under a redirect it is the character's own value times that
+	constant string
 }
 
 // trigs are the triggers of step 3, keyed by the IR's Name, then " " and its Arg when it has one. Any other trigger
@@ -132,18 +135,9 @@ var trigs = map[string]trig{
 	"GameTime": {k: kInt, lo: minI32, hi: maxI32, read: func(string) string { return "e.world.match_time" }},
 	// OC_const_size_xscale (bytecode.go 2481-2482): unscaled
 	"Const size.xscale": {k: kFloat, read: func(e string) string { return e + `.constants["size.xscale"]` }},
+	"Const size.yscale": {k: kFloat, read: func(e string) string { return e + `.constants["size.yscale"]` }}, // 2483-2484
 	// OC_inguarddist (bytecode.go 2264-2265)
 	"InGuardDist": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".in_guard_dist" }},
-	// OC_const_size_attack_dist_width_front (bytecode.go 2495-2496): scaled as the box's sizes below are
-	"Const size.attack.dist": {k: kFloat, scaled: true,
-		read: func(e string) string { return e + `.constants["size.attack.dist"]` }},
-	// OC_const_size_ground_front and OC_const_size_height (bytecode.go 2487-2494): the stand box's front and height
-	// times (320 / localcoord) / oc's local scale, which is the local scale over oc's: a character's local scale is
-	// 320 / its localcoord (another localcoord stops the run, stateChange1)
-	"Const size.ground.front": {k: kFloat, scaled: true,
-		read: func(e string) string { return e + `.constants["size.ground.front"]` }},
-	"Const size.height": {k: kFloat, scaled: true,
-		read: func(e string) string { return e + `.constants["size.height"]` }},
 }
 
 // flagTrigs are the triggers that compare a state's type with the one flag they name (StateType = S): OC_statetype
@@ -189,14 +183,24 @@ var velocityConsts = []string{"velocity.walk.fwd.x", "velocity.walk.back.x", "ve
 	"velocity.jump.y", "velocity.airjump.neu.x", "velocity.airjump.fwd.x", "velocity.airjump.back.x", "velocity.airjump.y",
 	"velocity.air.gethit.airrecover.add.x", "velocity.air.gethit.airrecover.add.y", "velocity.air.gethit.airrecover.back", "velocity.air.gethit.airrecover.down", "velocity.air.gethit.airrecover.fwd", "velocity.air.gethit.airrecover.up", "velocity.air.gethit.groundrecover.x", "velocity.air.gethit.groundrecover.y"}
 
+// sizeConsts are the sizes a character reaches that are scaled as the velocities are: OC_const_size_attack_dist_width_front
+// (bytecode.go 2495-2496), and OC_const_size_ground_front and OC_const_size_height (2487-2494), the stand box's
+var sizeConsts = []string{"size.attack.dist", "size.ground.front", "size.height"}
+
+// scaledConsts are the constants const() scales, as the runtime lists them too (core/char_data.gd's SCALED,
+// TestScaledConstants).
+func scaledConsts() []string {
+	return append(append(append([]string{}, velocityConsts...), movementConsts...), sizeConsts...)
+}
+
 // plainConsts are the constants a character reaches that IKEMEN GO reads unscaled: the air recovery's velocity
 // multipliers (bytecode.go 2557-2560)
 var plainConsts = []string{"velocity.air.gethit.airrecover.mul.x", "velocity.air.gethit.airrecover.mul.y"}
 
 func init() {
-	for _, name := range append(append([]string{}, velocityConsts...), movementConsts...) {
+	for _, name := range scaledConsts() {
 		name := name
-		trigs["Const "+name] = trig{k: kFloat, scaled: true,
+		trigs["Const "+name] = trig{k: kFloat, constant: name,
 			read: func(e string) string { return e + `.constants["` + name + `"]` }}
 	}
 	for _, name := range plainConsts {
@@ -230,6 +234,8 @@ var argTrigs = map[string]argTrig{
 	// for a time before the animation's start, and Char.animElemTime, undefined for an element it does not have
 	"AnimElemNo":   {n: 1, k: kInt, lo: 0, hi: maxI32, method: "anim_elem_no", defined: "anim_elem_no_defined"},
 	"AnimElemTime": {n: 1, k: kInt, lo: minI32, hi: maxI32, method: "anim_elem_time", defined: "anim_elem_time_defined"},
+	// OC_animexist (bytecode.go 2174-2175): Char.animExist, whether the character whose action it plays has it
+	"AnimExist": {n: 1, k: kBool, lo: 0, hi: 1, method: "anim_exist", undef: true},
 	// OC_selfanimexist (bytecode.go 2343-2344): Char.selfAnimExist, undefined for an undefined number
 	"SelfAnimExist": {n: 1, k: kBool, lo: 0, hi: 1, method: "self_anim_exist", undef: true},
 }
@@ -245,9 +251,8 @@ func trigKey(n *ir.Node) string {
 	return n.Name
 }
 
-// trigRefusal is why the backend cannot write a trigger as it stands, or "": its name, its arguments, or a command
-// read under a redirect.
-func trigRefusal(n *ir.Node, redirected bool) string {
+// trigRefusal is why the backend cannot write a trigger as it stands, or "": its name or its arguments.
+func trigRefusal(n *ir.Node) string {
 	if ar, ok := mathFns[n.Name]; ok {
 		if len(n.Kids) != ar {
 			return fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))
@@ -257,9 +262,6 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 	if n.Name == "mugenversion" {
 		if n.Arg != "major" && n.Arg != "minor" || len(n.Kids) != 0 {
 			return "MugenVersion of " + n.Arg
-		}
-		if redirected {
-			return "MugenVersion under a redirect (the redirected character's version is not known at emission)"
 		}
 		return ""
 	}
@@ -284,9 +286,6 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 	if n.Name == "Command" {
 		if len(n.Text) != 1 || len(n.Kids) != 0 {
 			return "a command trigger without one name"
-		}
-		if redirected {
-			return "the trigger Command under a redirect, not ported yet"
 		}
 		return ""
 	}
@@ -315,18 +314,17 @@ func trigRefusal(n *ir.Node, redirected bool) string {
 }
 
 func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
-	if why := trigRefusal(n, cx.ent != cx.oc); why != "" {
+	if why := trigRefusal(n); why != "" {
 		panic(refusal(why))
 	}
 	if n.Name == "mugenversion" {
-		// OC_ex_mugenversion_major and _minor (bytecode.go 3464-3469): the character's own version (gi(), not the
-		// state owner's), which vibugen's common states read (the scope check allows it in that file only). The
-		// backend knows it, so it is a constant here: a generated state holds only its character's branch
-		v := f.ch.mugenMajor
+		// OC_ex_mugenversion_major and _minor (bytecode.go 3464-3469): the entity's own character's version (gi(), not the
+		// state owner's), which vibugen's common states read (the scope check allows it in that file only)
+		i := 0
 		if n.Arg == "minor" {
-			v = f.ch.mugenMinor
+			i = 1
 		}
-		k(konst(cns.Int(int32(v))))
+		k(val{k: kInt, code: fmt.Sprintf("%s.char_data.mugen_version[%d]", cx.ent, i), lo: 0, hi: 65535})
 		return
 	}
 	if ar, ok := mathFns[n.Name]; ok {
@@ -341,18 +339,7 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 	}
 	if n.Name == "Const240p" {
 		f.lower(n.Kids[0], cx, func(a val) {
-			if cx.ent != cx.oc { // under a redirect: the target's state owner, read at run time (see const240p)
-				x := "0.0" // ToF of undefined
-				if a.k != kUndef {
-					x = f.floatOf(a)
-				}
-				v := f.store(true, fmt.Sprintf("Support.f32(Support.f32(float(%s.state_owner.localcoord.x) / 320.0) * %s)",
-					cx.ent, x))
-				f.release(a)
-				k(v)
-				return
-			}
-			k(f.const240p(a))
+			f.const240p(a, cx, k)
 		})
 		return
 	}
@@ -377,8 +364,12 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		return
 	}
 	if n.Name == "Command" {
-		// Char.command through OC_command (bytecode.go 2194-2213): the entity's own command of that name, buffered
-		k(val{k: kBool, code: fmt.Sprintf("%s.command(%s)", cx.ent, textLit(n.Text[0])), lo: 0, hi: 1})
+		// Char.command through OC_command (bytecode.go 2194-2213): a command of that name, buffered; oc says whose name it is
+		oc := ""
+		if cx.ent != cx.oc {
+			oc = ", " + cx.oc
+		}
+		k(val{k: kBool, code: fmt.Sprintf("%s.command(%s%s)", cx.ent, textLit(n.Text[0]), oc), lo: 0, hi: 1})
 		return
 	}
 	if a, ok := argTrigs[n.Name]; ok {
@@ -407,8 +398,12 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 	t := trigs[trigKey(n)]
 	code := t.read(cx.ent)
 	if t.k == kFloat {
-		if t.scaled && cx.ent != cx.oc {
-			s := f.store(true, fmt.Sprintf("%s.local_scale / %s.local_scale", cx.ent, cx.oc))
+		if (t.scaled || t.constant != "") && cx.ent != cx.oc {
+			scale := cx.ent
+			if t.constant != "" {
+				scale, code = cx.ent+".char_data", fmt.Sprintf("%s.char_data.constants[%q]", cx.ent, t.constant)
+			}
+			s := f.store(true, fmt.Sprintf("%s.local_scale / %s.local_scale", scale, cx.oc))
 			f.w.line("%s = %s * %s", s.code, code, s.code)
 			k(s)
 			return
@@ -563,20 +558,23 @@ func (f *fn) p2Target(ent string) string {
 
 // const240p is OC_ex_const240p (bytecode.go 3035-3036): Char.constp(320, the argument's ToF), the state owner's
 // localcoord width over 320 times the value, in float32 (char.go 5418-5420); ToF gives 0 for undefined, so the result
-// is always defined. stOgi is the gi of the owner of the entity's current state (char.go 3669-3671, 4894-4897), which
-// can be another character's: a character's own states -2 and -4 run while it is in another character's custom state
-// (char.go 11927-11951), and under a redirect it is the target's state owner. Under a redirect the trigger reads the
-// target's state owner at run time (Milestone 1b step 5, with CallerArgs: its argument runs in the caller), checked by
-// the four-way's row against an enemy at the other localcoord. Unredirected, custom states are not reached (1c), so the
-// owner is the character the code was written for, and a constant argument folds with its width; revisit with custom
-// states. Every unredirected use seen takes a constant; a computed one is refused.
-func (f *fn) const240p(a val) val {
-	if a.k != kUndef && a.konst == nil {
-		panic(refusal("Const240p of a value computed at run time, not ported yet"))
+// is always defined. stOgi is the gi of the owner of the entity's current state (char.go 3669-3671, 4894-4897). In a
+// numbered state that is the character the code was written for, and in its -1 and -3 too, which it runs only in its own
+// states: a constant argument folds with its width. Its -2 also runs while it is in another's state
+// (charFacts.foreign), and a redirect reaches an entity in any state: both read the owner at run time
+// (Entity.const240p), as does an argument not known here.
+func (f *fn) const240p(a val, cx ctx, k func(val)) {
+	if (a.konst != nil || a.k == kUndef) && cx.ent == "e" && !f.ch.foreign {
+		x := float32(0)
+		if a.konst != nil {
+			x = a.konst.ToF()
+		}
+		k(konst(cns.Float(float32(f.ch.width) / 320 * x)))
+		return
 	}
-	x := float32(0)
-	if a.konst != nil {
-		x = a.konst.ToF()
+	x := "0.0"
+	if a.k != kUndef {
+		x = f.floatOf(a)
 	}
-	return konst(cns.Float(float32(f.ch.width) / 320 * x))
+	k(f.store(true, fmt.Sprintf("%s.const240p(%s)", cx.ent, x), a))
 }

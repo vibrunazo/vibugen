@@ -143,7 +143,7 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 			return a
 		}
 		if a, ok := argTrigs[n.Name]; ok { // argTrigger's: each argument run in order, then the method on their ToI
-			if why := trigRefusal(n, cx.ent != cx.oc); why != "" {
+			if why := trigRefusal(n); why != "" {
 				panic(refusal(why))
 			}
 			var ints []string
@@ -171,7 +171,7 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 			return out
 		}
 		if m, ok := p2Trigs[trigKey(n)]; ok { // c.p2(), then the distance, or undefined with no P2
-			if why := trigRefusal(n, cx.ent != cx.oc); why != "" {
+			if why := trigRefusal(n); why != "" {
 				panic(refusal(why))
 			}
 			local := f.p2Target(cx.ent)
@@ -230,7 +230,7 @@ func (f *fn) fbRedirect(n *ir.Node, cx ctx) string {
 		}
 		f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, id, idx)
 	} else {
-		base := map[string]string{"enemy": "enemy", "enemynear": "enemy_near"}[n.Name]
+		base := redirectNames[n.Name]
 		local = base + "_n"
 		var id string
 		if v, ok := f.pure(n.Kids[0], cx); ok && v.konst != nil { // a constant id is written as it stands
@@ -238,11 +238,7 @@ func (f *fn) fbRedirect(n *ir.Node, cx ctx) string {
 		} else {
 			id = f.fb(n.Kids[0], cx) + ".to_i()"
 		}
-		if n.Name == "enemy" {
-			f.w.line("%s = Redirect.enemy(%s, %s)", local, cx.ent, id)
-		} else {
-			f.w.line("%s = %s.world.enemy_near(%s, %s, false)", local, cx.ent, cx.ent, id)
-		}
+		f.w.line("%s = %s", local, redirectSearch(n.Name, cx.ent, id))
 	}
 	f.targets[local] = true
 	out := f.fbLocal("Value.BV.new()")

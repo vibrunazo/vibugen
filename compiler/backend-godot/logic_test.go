@@ -39,8 +39,6 @@ func _initialize() -> void:
 		states = load("res://chars/vglogic/states/index.gd").STATES
 	var data := CharData.new("vglogic", states, consts.VALUES, consts.LOCALCOORD)
 	data.table = consts.TABLE
-	if vm:
-		data.pool = CharVM.pool_from("res://chars/vglogic/bytecode.json")
 	var world := World.new()
 	var e := Entity.new()
 	e.char_data = data

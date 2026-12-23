@@ -69,6 +69,7 @@ type camChar struct {
 	EdgeP                      *edgeProps `json:",omitempty"` // edge: what the edge triggers and Width read
 	Hit                        *hitProps  `json:",omitempty"` // hit: what hit detection reads besides Push
 	Ko                         *koProps   `json:",omitempty"` // ko: what the KO's functions read
+	Own                        *ownProps  `json:",omitempty"` // hit, change, gethit: whose states it is in (own_cases.go)
 }
 
 // hitProps is what hit detection reads of a character beyond the push's fields (step 1c.1): its HitDef as
@@ -408,6 +409,7 @@ func makeHitChar(cc camChar, id int32) *Char {
 	c.ghv.hitid, c.ghv.playerid, c.ghv.hitshaketime, c.ghv.targetedBy = h.GhvHitid, h.GhvPlayerid, h.GhvShake, h.GhvTargetedBy
 	c.ghv.guarded, c.ghv.damage, c.ghv.hitcount = x.GhvGuarded, x.GhvDamage, x.GhvHitcount
 	c.ghv.fallflag = x.GhvFallflag
+	setOwn(c, cc)
 	return c
 }
 
@@ -495,7 +497,7 @@ type pushProps struct {
 }
 
 type camCase struct {
-	Kind  string    `json:"kind"` // reset, seq, bound, track, interp, push, clsn, edge, hit, ko
+	Kind  string    `json:"kind"` // reset, seq, bound, track, interp, push, clsn, edge, hit, ko, change, gethit, targets
 	Stage camStage  `json:"stage"`
 	Cam   [7]string `json:"cam,omitempty"` // seq: Pos x, Pos y, Scale, ywithoutbound, zoomindelaytime, then
 	// snapToTarget (0 or 1) and the prev* tracking as 4 more below
@@ -509,6 +511,7 @@ type camCase struct {
 	Track [6]string `json:"tracking,omitempty"`  // track: the camera's tracking before the call
 	Spd   string    `json:"spd,omitempty"`       // interp: how far into its tick the frame is
 	Round *koRound  `json:",omitempty"`          // ko: the round
+	Op    *ownOp    `json:",omitempty"`          // change, targets: what is run
 }
 
 func f32(s string) float32 {
@@ -1189,11 +1192,15 @@ func runCamCase(k camCase) (out string) {
 		for i, cc := range k.Chars {
 			chars = append(chars, makeHitChar(cc, int32(56+i)))
 		}
+		swapAnims(k.Chars, chars)
 		sys.charList.runOrder = chars
 		sys.charList.idMap = map[int32]*Char{} // playerID finds the case's own characters, not a kind before's
+		sys.chars, sys.vgOwners, sys.ignoreMostErrors = nil, true, true
 		for _, c := range chars {
 			sys.charList.idMap[c.id] = c
+			sys.chars = append(sys.chars, []*Char{c})
 		}
+		defer func() { sys.vgOwners, sys.chars = false, nil }()
 		sys.randseed = 12345
 		sys.workingState = &workingStateStub{}
 		vgHitStop = nil
@@ -1211,7 +1218,7 @@ func runCamCase(k camCase) (out string) {
 		sys.charList.runOrder = nil
 		if hitDiag { // every stop IKEMEN GO's code met, not only the case's own
 			var met []string
-			for _, o := range []string{"score", "snaptime", "p1stateno", "bind"} {
+			for _, o := range []string{"score", "snaptime", "bind"} {
 				if hitOutReached(o, chars) {
 					met = append(met, o)
 				}
@@ -1231,11 +1238,13 @@ func runCamCase(k camCase) (out string) {
 		}
 		o := []string{fmt.Sprint(sys.randseed)}
 		for _, c := range chars {
-			o = append(o, fmt.Sprintf("%d %d %s", Btoi(c.inguarddist), c.atktmp, hitState(c)))
+			o = append(o, fmt.Sprintf("%d %d %s%s", Btoi(c.inguarddist), c.atktmp, hitState(c), ownState(c)))
 		}
 		return strings.Join(o, " | ")
 	case "ko":
 		return runKo(k)
+	case "change", "gethit", "targets", "version":
+		return runOwn(k)
 	case "clsn":
 		// a HitDef's box check (hitDetectionPlayer, char.go 13527): the attacker's Clsn1 against the getter's group
 		// p2clsncheck, 2 for a HitDef (char.go 975-981), with reqcheck
@@ -1245,21 +1254,31 @@ func runCamCase(k camCase) (out string) {
 	panic("camera case kind " + k.Kind)
 }
 
-func genCam(dir string) {
-	r := rand.New(rand.NewSource(20261214))
-	cases, err := os.Create(filepath.Join(dir, "cam.cases"))
+// camCases opens the files of a kind of cases run through runCamCase: emit runs a case and writes it with its result
+func camCases(dir, kind string) (emit func(camCase) string, done func()) {
+	cases, err := os.Create(filepath.Join(dir, kind+".cases"))
 	check(err)
-	exp, err := os.Create(filepath.Join(dir, "cam.expected"))
+	exp, err := os.Create(filepath.Join(dir, kind+".expected"))
 	check(err)
 	cw, ew := bufio.NewWriter(cases), bufio.NewWriter(exp)
-	emit := func(k camCase) string {
-		b, err := json.Marshal(k)
-		check(err)
-		fmt.Fprintln(cw, string(b))
-		res := runCamCase(k)
-		fmt.Fprintln(ew, res)
-		return res
-	}
+	return func(k camCase) string {
+			b, err := json.Marshal(k)
+			check(err)
+			fmt.Fprintln(cw, string(b))
+			res := runCamCase(k)
+			fmt.Fprintln(ew, res)
+			return res
+		}, func() {
+			check(cw.Flush())
+			check(ew.Flush())
+			check(cases.Close())
+			check(exp.Close())
+		}
+}
+
+func genCam(dir string) {
+	r := rand.New(rand.NewSource(20261214))
+	emit, done := camCases(dir, "cam")
 	n := 0
 	for i := 0; i < 2000; i++ {
 		emit(camCase{Kind: "reset", Stage: randStage(r)})
@@ -1478,6 +1497,9 @@ func genCam(dir string) {
 		for j := range chars {
 			setHitOut(&chars[j], out, j)
 		}
+		if out == "p1stateno" { // ported (step 1c.5): the attacker goes on to a state of its own
+			chars[0].Hit.Res.Out, chars[1].Hit.Res.Out = "", ""
+		}
 		// a guard the getter would not survive (guard damage 40 against life 20), so the hit lands with the guard's kill
 		// flag (char.go 10871-10879); the hit's own damage of 1 kills no one
 		if r.Intn(8) == 0 {
@@ -1538,11 +1560,7 @@ func genCam(dir string) {
 		}
 		n++
 	}
-	var keys []string
-	for key := range arms {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
+	keys := sortedKeys(arms)
 	fmt.Printf("hit: %d of 15000 cases land a hit (3000 aimed at two attacks); inputs by arm:", hitReached)
 	for _, key := range keys {
 		fmt.Printf(" %s %d;", key, arms[key])
@@ -1552,10 +1570,7 @@ func genCam(dir string) {
 		"about the height (that player pushed), %d with the player at its limit pushed, %d with three or four players\n",
 		tally[0], tally[1], tally[2], tally[3], tally[4])
 	n += genKo(r, emit)
-	check(cw.Flush())
-	check(ew.Flush())
-	cases.Close()
-	exp.Close()
+	done()
 	fmt.Printf("%d camera cases\n", n)
 }
 
@@ -1741,11 +1756,27 @@ func hitOutReached(out string, chars []*Char) bool {
 		return chars[0].mctype == MC_Reversed || chars[1].mctype == MC_Reversed
 	}
 	names := map[string]string{"score": "a score", "snaptime": "snaptime, a bind",
-		"p1stateno": "p1stateno or p2stateno", "bind": "a bind"}
+		"bind": "a bind"}
 	for _, n := range vgHitStop {
 		if n == names[out] {
 			return true
 		}
 	}
 	return false
+}
+
+func sortedKeys(m map[string]int) []string {
+	var keys []string
+	for key := range m {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func printArms(m map[string]int) {
+	for _, key := range sortedKeys(m) {
+		fmt.Printf(" %s %d;", key, m[key])
+	}
+	fmt.Println()
 }
