@@ -12,6 +12,7 @@ branches included; the first-reason column is what the build reports, for readin
 | Every | First | Reason |
 |---|---|---|
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
+| 27 | 0 | HitDef's sparkno other than -1: a spark, an explod (Explod, 1d) |
 | 27 | 25 | the redirect parent |
 | 23 | 0 | the expression form Flags |
 | 21 | 3 | the trigger Const size.yscale, not ported yet |
@@ -20,18 +21,25 @@ branches included; the first-reason column is what the build reports, for readin
 | 13 | 9 | the controller DestroySelf, not ported yet |
 | 10 | 8 | the controller Explod, not ported yet |
 | 10 | 9 | the controller Helper, not ported yet |
+| 9 | 0 | HitDef's parameter airguard_velocity, not ported yet (step 1c.4) |
 | 9 | 7 | the controller EnvShake, not ported yet |
 | 9 | 9 | the controller SuperPause, not ported yet |
 | 8 | 8 | the controller AfterImage, not ported yet |
 | 8 | 8 | the controller ChangeAnim2, not ported yet |
 | 7 | 7 | AssertSpecial's flag invisible, not ported yet |
+| 7 | 0 | HitDef's parameter guard_dist_x, not ported yet (step 1c.4) |
+| 7 | 5 | HitDef's parameter p2stateno, not ported yet (step 1c.5) |
 | 5 | 5 | AssertSpecial's flag noshadow, not ported yet |
-| 5 | 5 | HitDef's parameter p2stateno, not ported yet (step 1c.5) |
+| 5 | 0 | HitDef's parameter guard_velocity, not ported yet (step 1c.4) |
 | 5 | 5 | the controller BGPalFX, not ported yet |
 | 5 | 5 | the controller TargetDrop, not ported yet |
 | 5 | 4 | the redirect root |
 | 5 | 5 | the trigger ProjContactTime, not ported yet |
 | 5 | 5 | the trigger ProjHitTime, not ported yet |
+| 4 | 0 | HitDef's guard_sparkno other than -1: a spark, an explod (Explod, 1d) |
+| 4 | 0 | HitDef's parameter envshake_ampl, not ported yet (1d) |
+| 4 | 0 | HitDef's parameter envshake_freq, not ported yet (1d) |
+| 4 | 0 | HitDef's parameter envshake_time, not ported yet (1d) |
 | 4 | 4 | HitDef's parameter p1stateno, not ported yet (step 1c.5) |
 | 4 | 4 | the controller MakeDust, not ported yet |
 | 4 | 4 | the controller Projectile, not ported yet |

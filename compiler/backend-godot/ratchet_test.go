@@ -68,7 +68,9 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 			if checkBlock(c.Block, "the controller") != "" {
 				add(unit, persistenceKey)
 			}
-			add(unit, actionRefusal(c))
+			for _, why := range actionReasons(c) {
+				add(unit, why)
+			}
 			if c.Type == "VarSet" {
 				for _, name := range []string{"index", "varType", "sctrltype"} {
 					p := param(c, name)
@@ -93,6 +95,46 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 		}
 	}
 	return out
+}
+
+// actionReasons is every reason actionRefusal has against a controller: actionRefusal returns at the first, so each
+// parameter is judged alone, and the controller's type with none.
+func actionReasons(c *ir.Controller) []string {
+	seen, out := map[string]bool{}, []string{}
+	for i := -1; i < len(c.Params); i++ {
+		one := *c
+		one.Params = nil
+		if i >= 0 {
+			one.Params = c.Params[i : i+1]
+		}
+		if why := actionRefusal(&one); why != "" && !seen[why] {
+			seen[why] = true
+			out = append(out, why)
+		}
+	}
+	return out
+}
+
+// TestCensusEveryReason: a controller with two refusals has both in the census. The build stops at the first, and until
+// 2026-12-22 the census did too: Bola's guardsound hid its hit sparks.
+func TestCensusEveryReason(t *testing.T) {
+	number := func(n int64) []ir.Value { return []ir.Value{{Expr: &ir.Node{Kind: "Int", Int: n}}} }
+	hd := ir.Controller{Type: "HitDef", Line: 5, Params: []ir.Param{{Name: "guardsound", Values: number(6)},
+		{Name: "sparkno", Values: number(2)}}}
+	ch := &ir.Character{States: []ir.State{{No: 200, Origin: "character", File: "a.cns", Line: 1,
+		Controllers: []ir.Controller{hd}}}}
+	got := censusReasons(ch)["a.cns:5"]
+	for _, name := range []string{"guardsound", "sparkno"} {
+		one := hd
+		for _, p := range hd.Params {
+			if p.Name == name {
+				one.Params = []ir.Param{p}
+			}
+		}
+		if why := actionRefusal(&one); why == "" || !got[why] {
+			t.Errorf("the census of a HitDef with two refusals lacks %s's: %q; it has %v", name, why, got)
+		}
+	}
 }
 
 // refusalText is a refusal's own text, without the "<where>: " the build puts before it.
