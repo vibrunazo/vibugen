@@ -9,11 +9,11 @@
 # player 2 a unit back on every other tick of its shake. A guard stops an attack or not by its guardflag (THROUGH),
 # and a guarded one shows the guard's spark. Each contact makes one common sound, which a player must start: the
 # guard's, or the hit's (SOUNDS); Bola's own voice comes with each attack (VOICES); and a long sound of player 2's, put
-# there before the attack, ends with the first hit that is not guarded, and only then. It prints one ATTACK line for each case and "ATTACKS ..." at the end, and
-# quits 0, or 1 when a case went otherwise.
+# there before the attack, ends with the first hit that is not guarded, and only then. It prints one ATTACK line for
+# each case and "ATTACKS ..." at the end, and quits 0, or 1 when a case went otherwise.
 extends SceneTree
 
-const Quit = preload("res://smoke/quit.gd")
+const Quiet = preload("res://smoke/quiet.gd")
 const SEED := 1220211399 # the smoke test's (smoke.gd)
 const LIMIT := 900 # ticks for the round's intro
 const TICKS := 90 # ticks an attack is watched for
@@ -136,8 +136,14 @@ func _process(_delta: float) -> bool:
 			bad - bad_before])
 	print("ATTACKS %d cases, %d not as expected: %s" % [CASES.size() * _arena.Guard.size(), bad,
 		"PASS" if bad == 0 else "FAIL"])
-	Quit.after_sounds(self, _arena, 1 if bad > 0 else 0)
+	_finish(1 if bad > 0 else 0)
 	return false
+
+
+# Ends the run, once the sounds have gone; the callback that called it goes on returning false until then
+func _finish(code: int) -> void:
+	await Quiet.silence(self, _arena)
+	quit(code)
 
 
 func _throw(mode: int) -> bool:

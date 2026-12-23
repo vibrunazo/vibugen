@@ -1,11 +1,12 @@
 # The arena's smoke test, written for vibugen, run by smoke/smoke.sh through the kit's scratch runner: the main scene
 # loads, runs its round's intro, then 120 ticks of the fight with player 1's keys scripted: walk forward 30, crouch
 # 20, nothing 10, jump straight up (up for 5, then nothing for 35), walk back 20. It passes when nothing halted, no
-# script error was logged (the runner's --strict), the pinned seed's intro did not stop, and player 1 entered walk (20), crouch (11), jump start (40) and
-# the air (50) and its x moved. It prints "SMOKE ..." with what it saw and quits 0, or 1 when a check failed.
+# script error was logged (the runner's --strict), the pinned seed's intro did not stop, and player 1 entered walk
+# (20), crouch (11), jump start (40) and the air (50) and its x moved. It prints "SMOKE ..." with what it saw and
+# quits 0, or 1 when a check failed.
 extends SceneTree
 
-const Quit = preload("res://smoke/quit.gd")
+const Quiet = preload("res://smoke/quiet.gd")
 const HELD_U := 1
 const HELD_D := 2
 const HELD_L := 4
@@ -69,5 +70,11 @@ func _physics_process(_delta: float) -> bool:
 	print("SMOKE seed=%d restarts=%d ticks=%d fight=%d p1_states=%s moved=%.1f %s" % [_arena.seed_now, _arena.intro_restarts, _ticks, _arena.fight_ticks, str(seen), moved,
 		"PASS" if fails.is_empty() else "FAIL: " + "; ".join(fails)])
 	_done = true
-	Quit.after_sounds(self, _arena, 0 if fails.is_empty() else 1)
+	_finish(0 if fails.is_empty() else 1)
 	return false
+
+
+# Ends the run, once the sounds have gone; the callback that called it goes on returning false until then
+func _finish(code: int) -> void:
+	await Quiet.silence(self, _arena)
+	quit(code)

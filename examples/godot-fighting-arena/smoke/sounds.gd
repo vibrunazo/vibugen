@@ -7,7 +7,7 @@
 # quits 0, or 1 when a check failed.
 extends SceneTree
 
-const Quit = preload("res://smoke/quit.gd")
+const Quiet = preload("res://smoke/quiet.gd")
 const COMMON := {[5, 0]: "hit_light.wav", [5, 1]: "hit_medium.wav", [5, 2]: "hit_hard.wav", [5, 3]: "hit_heavy.wav",
 	[5, 4]: "hit_slam.wav", [6, 0]: "guard.wav", [7, 0]: "land_light.wav", [7, 1]: "land_medium.wav",
 	[7, 2]: "land_hard.wav", [20, 0]: "super.wav"}
@@ -79,13 +79,14 @@ func _process(_delta: float) -> bool:
 	_check("hit_light, 300 ms, ends after 18 frames", before == ["hit_light.wav"] and _on(0) == [])
 	_fresh()
 	_play([_ask(p1, "f", 7, 1, 5)])
-	_arena.world.match_time += 1
-	var many := []
-	for i in 31:
-		many.append(_ask(p1, "f", 7, 2))
-	_play(many + [_ask(p1, "f", 7, 0)])
-	_check("with 32 sounding, the oldest on no channel goes", _on(0).size() == 32 and _on(0)[0] == "land_medium.wav" and
-		_on(0)[1] == "land_light.wav")
+	for i in 33: # each a tick later than the one before: 31 fill the places, then two more
+		_arena.world.match_time += 1
+		_play([_ask(p1, "f", 7, 2 if i < 31 else 0)])
+	_check("with 32 sounding, the oldest on no channel goes", _on(0) == ["land_medium.wav", "land_light.wav",
+		"land_light.wav"] + range(29).map(func(_i): return "land_hard.wav"))
+	_fresh()
+	_play([_ask(p1, "f", 7, 2, 32), _ask(p1, "f", 7, 1, 32), _ask(p1, "f", 7, 2, 31), _ask(p1, "f", 7, 0, 31)])
+	_check("a channel of 32 or more is no channel", _on(0) == ["land_hard.wav", "land_medium.wav", "land_light.wav"])
 	_fresh()
 	_play([_ask(p1, "f", 5, 9), _ask(p1, "", 11, 0), _ask(p1, "gx", 5, 0), _ask(p1, "f", -1, 0)])
 	_check("a sound no list has is silent", _started == [null, null, null] and _on(0) == [])
@@ -103,8 +104,14 @@ func _process(_delta: float) -> bool:
 		[e.id, "", -1, 0, 0, 1.0, 100, true]])
 
 	print("SOUNDS %d checks, %d failed: %s" % [_checks, _bad, "PASS" if _bad == 0 else "FAIL"])
-	Quit.after_sounds(self, _arena, 1 if _bad > 0 else 0)
+	_finish(1 if _bad > 0 else 0)
 	return false
+
+
+# Ends the run, once the sounds have gone; the callback that called it goes on returning false until then
+func _finish(code: int) -> void:
+	await Quiet.silence(self, _arena)
+	quit(code)
 
 
 func _ask(id: int, prefix: String, group: int, number: int, channel := -1, freqmul := 1.0, volume := 100, stops := false) -> Array:
