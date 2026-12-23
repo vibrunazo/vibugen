@@ -3,11 +3,18 @@
 # kit, at the frames given (default: the intro, the fight's start, a walk, the light punch, a crouch, a jump), into
 # the folder given. The kit's capture runs only from addons/godot_kit inside the project, so a copy of it is put there,
 # as the golden-image test does (git-ignored, never changed). Needs a display, a GPU and GODOT_BIN (Godot 4.8).
-#   smoke/capture.sh <out folder> [frame ...]
+# With "display" after the folder, the on-screen display's run instead (smoke/display_shots.gd): the round's word, both
+# life bars part empty, the KO, and round 2.
+#   smoke/capture.sh <out folder> [display] [frame ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$1"; shift
-FRAMES=("${@:-200 330 362 378 384 430 470 485}")
+SCENE=arena/arena.tscn RUN=demo FRAMES="200 330 362 378 384 430 470 485"
+if [ "${1:-}" = display ]; then
+    shift
+    SCENE=smoke/display_shots.tscn RUN=display FRAMES="240 460 540 1710"
+fi
+[ $# -gt 0 ] && FRAMES="$*"
 rm -rf addons/godot_kit && mkdir -p addons && cp -r ../../runtimes/godot/addons/godot_kit addons/godot_kit
 KIT=addons/godot_kit/kit.py
 for i in $(seq 120); do
@@ -16,7 +23,7 @@ for i in $(seq 120); do
     sleep 1
 done
 args=()
-for F in ${FRAMES[@]}; do
+for F in $FRAMES; do
     args+=(--at "$(python -c "print(($F - 0.5) / 60)")" --output "$OUT/arena_$F.png")
 done
-python "$KIT" capture scene arena/arena.tscn --scene-camera --project . --config godot_kit.toml --full-res "${args[@]}" -- demo
+python "$KIT" capture scene "$SCENE" --scene-camera --project . --config godot_kit.toml --full-res "${args[@]}" -- "$RUN"

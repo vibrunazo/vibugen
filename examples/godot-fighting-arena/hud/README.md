@@ -1,7 +1,7 @@
 # The on-screen display
 
 Life and power bars, the timer's digits, the round markers and the round words, as separate pictures the game puts
-together. `hud.json` says where each goes. Nothing in the arena draws them yet.
+together. `hud.json` says where each goes, and `arena/display.gd` draws them.
 
 | Pictures | What |
 |---|---|

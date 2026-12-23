@@ -1,7 +1,9 @@
 # The arena's main scene, written for vibugen: two Bolas in the runtime's world (vibugen_runtime/core/world.gd) on
 # the stage of Bola's golden image, player 1 on the keyboard through the real command buffer, player 2 standing still.
-# The world is set up as the harness's world_at_start sets it up (runtimes/godot/harness/trace_lib.gd) and ticked at
-# 60 Hz. Drawing is this scene's own (plan D12: the match shell only has to work): each player's element sprite from
+# The world is set up as the harness's world_at_start sets it up (runtimes/godot/harness/trace_lib.gd) and runs a frame
+# 60 times a second (World.frame): a tick each, but for a KO's slow motion, where a tick takes up to four and the players
+# are drawn on their way through it (inter_pos). When a match is over, the next begins.
+# Drawing is this scene's own (plan D12: the match shell only has to work): each player's element sprite from
 # the baked sprite set, placed as probe 32's prediction places it (oracle/probes/p32-predict.py), each pass with
 # Blend.material_for. Where the world halts (a branch the runtime has not ported, or a state this build left out), the
 # reason is shown and printed, and after two seconds both players start again.
@@ -15,6 +17,7 @@ const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 const Blend = preload("res://vibugen_runtime/rendering/blend.gd")
+const Display = preload("res://arena/display.gd")
 
 const CHAR_NAME := "bola"
 const HOLD_AFTER_HALT := 120 # ticks the halt's reason stays on screen before the restart
@@ -33,6 +36,8 @@ var script_input: Callable
 var first_seed := 0
 ## Set by a test: the round's time in ticks (0: the world's own, 99 seconds).
 var round_time := 0
+## Matches played to their end since the scene started, for a test.
+var matches_ended := 0
 ## Every halt's reason since the scene started but the intro's (intro_restarts), for a test.
 var halts: PackedStringArray = []
 ## How many times the intro's pick stopped and the round started again at once.
@@ -62,6 +67,8 @@ var _materials := {}
 var _remap: Array = [[], []]
 var _last_state := [-1, -1]
 var _layer: Node2D
+var _display: Display
+var _name := ""
 var _top: Node2D
 var _font: Font
 
@@ -80,6 +87,9 @@ func _ready() -> void:
 	_stage_data = JSON.parse_string(FileAccess.get_file_as_string("res://arena/stage.json"))
 	_layer = Node2D.new()
 	add_child(_layer)
+	_name = FileAccess.get_file_as_string("res://chars/%s/data/display_name.txt" % CHAR_NAME)
+	_display = Display.new()
+	add_child(_display)
 	_top = Node2D.new()
 	add_child(_top)
 	_top.draw.connect(_draw_top)
@@ -157,12 +167,13 @@ func _new_world() -> void:
 	world.start_match()
 	for e in world.players:
 		_remap[e.player_no] = _remap_for(e.pal_no)
+	_display.begin(world, [_name, _name])
 	_last_state = [-1, -1]
 	fight_ticks = 0
 	_halt_text = ""
 	if world.check_halt():
 		_on_halt()
-	_place_sprites()
+	_show()
 
 
 func _physics_process(_delta: float) -> void:
@@ -177,22 +188,26 @@ func _physics_process(_delta: float) -> void:
 		return
 	var fighting := world.round_state() == 2
 	var held := 0
-	if fighting:
-		held = script_input.call(fight_ticks) if script_input.is_valid() else _keyboard()
+	if script_input.is_valid():
+		held = script_input.call(fight_ticks) if fighting else 0
+	elif world.round_state() >= 2: # after the KO too: the winner can still walk, and a button skips the win pose
+		held = _keyboard()
 	# no key in the intro: a button there would skip it, which the runtime does not port (World.intro_skip)
 	world.players[0].input_held = held
 	world.players[1].input_held = 0
-	world.tick()
-	if fighting:
+	if world.frame() and fighting: # it began a tick
 		fight_ticks += 1
-	if world.halt_reason != "":
+	world.sound_events.clear() # here the frame's sounds would be played: nothing plays them yet
+	if world.post_match:
+		matches_ended += 1
+		_new_world()
+	elif world.halt_reason != "":
 		_on_halt()
 	else:
 		_check_states()
 	if _note_wait > 0:
 		_note_wait -= 1
-	_place_sprites()
-	_top.queue_redraw()
+	_show()
 
 
 func _keyboard() -> int:
@@ -291,6 +306,12 @@ func _screen(x: float, y: float, view: Array) -> Vector2:
 	return Vector2(640 + view[2] * (x - view[0]), 600 + view[2] * (y - view[1]))
 
 
+func _show() -> void:
+	_place_sprites()
+	_display.show_world()
+	_top.queue_redraw()
+
+
 func _place_sprites() -> void:
 	var view := _view()
 	for e in world.players:
@@ -311,7 +332,7 @@ func _place_entity(e: Entity, nodes: Array, view: Array) -> int:
 		return 0
 	var xs := e.facing * (-1.0 if _frames[k + 4] == 1 else 1.0)
 	var ys := -1.0 if _frames[k + 5] == 1 else 1.0
-	var axis := _screen(e.pos.x + xs * _frames[k + 2], e.pos.y + ys * _frames[k + 3], view)
+	var axis := _screen(e.inter_pos.x + xs * _frames[k + 2], e.inter_pos.y + ys * _frames[k + 3], view)
 	var w := float(_sprite_set.rects[4 * i + 2])
 	var h := float(_sprite_set.rects[4 * i + 3])
 	var ax := float(_sprite_set.axes[2 * i])
@@ -359,8 +380,8 @@ func _draw_top() -> void:
 	var view := _view()
 	var ground := _screen(0, 0, view).y
 	_top.draw_line(Vector2(160, ground), Vector2(1120, ground), Color(1, 1, 1, 0.25), 1.0)
+	# the lines stand on the screen's last rows, the keys' the last, under the players' feet and clear of the display
 	var lines := PackedStringArray()
-	lines.append("arrows move   Z X C kicks (a b c)   A S D punches (x y z)   F1 debug overlay   F5 restart")
 	if _overlay:
 		for e in world.players:
 			lines.append("P%d state %d  anim %d  pos %.1f, %.1f  vel %.2f, %.2f  ctrl %s  life %d  %s%s" % [e.player_no + 1,
@@ -368,16 +389,17 @@ func _draw_top() -> void:
 		lines.append("round state %d  tick %d  camera %.1f, %.1f" % [world.round_state(), world.ticks, view[0], view[1]])
 		for e in world.players:
 			_draw_boxes(e, view)
-	var y := 20.0
+	lines.append("arrows move   Z X C kicks (a b c)   A S D punches (x y z)   F1 debug overlay   F5 restart")
+	var y := 712.0 - 18.0 * (lines.size() - 1)
+	if _note_wait > 0:
+		_top.draw_string(_font, Vector2(168, y - 18), _note_text.left(150), HORIZONTAL_ALIGNMENT_LEFT, 944, 14,
+			Color(1, 0.85, 0.3))
 	for l in lines:
 		_top.draw_string(_font, Vector2(168, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 		y += 18
-	if _note_wait > 0:
-		_top.draw_string(_font, Vector2(168, y + 6), _note_text.left(150), HORIZONTAL_ALIGNMENT_LEFT, 944, 14,
-			Color(1, 0.85, 0.3))
 	if _halt_text != "":
-		_top.draw_rect(Rect2(160, 300, 960, 80), Color(0, 0, 0, 0.75))
-		_top.draw_multiline_string(_font, Vector2(176, 328), _halt_text, HORIZONTAL_ALIGNMENT_LEFT, 928, 16, -1,
+		_top.draw_rect(Rect2(160, 320, 960, 80), Color(0, 0, 0, 0.75))
+		_top.draw_multiline_string(_font, Vector2(176, 348), _halt_text, HORIZONTAL_ALIGNMENT_LEFT, 928, 16, -1,
 			Color(1, 0.35, 0.3))
 
 
@@ -393,11 +415,11 @@ func _draw_boxes(e: Entity, view: Array) -> void:
 			continue
 		for b in range(first[e.cur_frame], first[e.cur_frame + 1]):
 			var v := bits.slice(4 * b, 4 * b + 4).to_byte_array().to_float32_array()
-			var a := _screen(e.pos.x + e.facing * v[0], e.pos.y + v[1], view)
-			var c := _screen(e.pos.x + e.facing * v[2], e.pos.y + v[3], view)
+			var a := _screen(e.inter_pos.x + e.facing * v[0], e.inter_pos.y + v[1], view)
+			var c := _screen(e.inter_pos.x + e.facing * v[2], e.inter_pos.y + v[3], view)
 			var r := Rect2(a, Vector2.ZERO).expand(c)
 			_top.draw_rect(r, Color(pair[2], 0.2))
 			_top.draw_rect(r, pair[2], false, 1.0)
-	var o := _screen(e.pos.x, e.pos.y, view)
+	var o := _screen(e.inter_pos.x, e.inter_pos.y, view)
 	_top.draw_line(o - Vector2(6, 0), o + Vector2(6, 0), Color.YELLOW)
 	_top.draw_line(o - Vector2(0, 6), o + Vector2(0, 6), Color.YELLOW)

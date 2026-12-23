@@ -10,9 +10,15 @@ command buffer. Player 2 stands still.
   build after the runtime or the compiler changes.
 - **Open:** open `examples/godot-fighting-arena/project.godot` in Godot 4.8 and press F5 (the editor imports
   the textures on first open).
+- **On screen:** the pictures of `hud/`, placed by `hud/hud.json` and drawn by `arena/display.gd`: each side's life, with the
+  life just lost in brown until it shrinks away, power, name and won rounds; the timer; and the words ROUND 1, ROUND 2,
+  FINAL ROUND, FIGHT and K.O. Everything is read from the world. TIME OVER, DRAW and a third round that is not the final
+  one have no picture and are written in the names' font. A KO's slow motion shows, and a new match begins when one is
+  over.
 - **Keys:** arrows move; Z X C are the kicks a b c; A S D are the punches x y z; F1 shows the debug overlay (states,
   positions, Clsn1 red, Clsn2 blue); F5 restarts the round.
 - Where the runtime stops by name (an unported branch, or a state this build left out), the reason is shown and
   printed, and the round starts again two seconds later. A state that runs with a unit left out, with no stop, says so
-  in yellow. Smoke test: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.8. Screenshots of a scripted run:
-  `smoke/capture.sh <folder>`.
+  in yellow.
+- Smoke test, which also measures the display against the world: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.8.
+  Screenshots of a scripted run: `smoke/capture.sh <folder>`, and of the display: `smoke/capture.sh <folder> display`.

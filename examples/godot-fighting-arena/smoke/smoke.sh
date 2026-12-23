@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The arena's smoke test through the owner's kit: build.sh first, then the kit's import (the textures need it) and
-# smoke/smoke.gd under the scratch runner with --strict, so a script error fails it. Needs GODOT_BIN (Godot 4.8).
+# smoke/smoke.gd and smoke/display.gd (the on-screen display) under the scratch runner with --strict, so a script error
+# fails either. Needs GODOT_BIN (Godot 4.8).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 KIT=../../runtimes/godot/addons/godot_kit/kit.py
@@ -12,3 +13,4 @@ for i in $(seq 120); do
 done
 python "$KIT" import --project . --config godot_kit.toml
 python "$KIT" scratch smoke/smoke.gd --project . --config godot_kit.toml --strict --timeout 60
+python "$KIT" scratch smoke/display.gd --project . --config godot_kit.toml --strict --timeout 120

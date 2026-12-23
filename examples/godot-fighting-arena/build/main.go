@@ -1,13 +1,15 @@
 // The arena's build, written for vibugen: compiles Bola (chars/bola-v1.1) with vibugen's common states into this
 // Godot project, as the backend's world tests do (compiler/backend-godot, bolaWorldFixture and compile), and writes
 // beside it what the arena's scene needs that the backend does not write yet: each animation element's sprite, offset,
-// flips and blending (data/frames.json), the stage's numbers (stage.json) and what this build left out (left_out.txt).
+// flips and blending (data/frames.json), its display name (data/display_name.txt), the stage's numbers (stage.json) and
+// what this build left out (left_out.txt).
 //
 // The vibugen program refuses Bola as a whole while any of its units has no form yet. A playable build cannot wait for
 // that, so this one leaves units out, as the world tests do: the units of compiler/backend-godot/testdata/bola-skips.txt
-// and the common states' MakeDust and RemapPal are left out with no stop; any other refused unit is left out and its
-// state named in Options.LeftOutStates, so that entering it halts the world by name. A refused unit in a negative state
-// (one that runs every tick) cannot halt on entry: it is left out and listed, and the build says so.
+// and the common states' MakeDust, RemapPal and FallEnvShake (the screen's shake as a player lands; stopping on it, no
+// round would end by KO) are left out with no stop; any other refused unit is left out and its state named in
+// Options.LeftOutStates, so that entering it halts the world by name. A refused unit in a negative state (one that runs
+// every tick) cannot halt on entry: it is left out and listed, and the build says so.
 //
 //	go -C build run .    (from examples/godot-fighting-arena, with CGO_ENABLED=0 and GOEXPERIMENT=arenas; see build.sh)
 package main
@@ -96,6 +98,11 @@ func build() error {
 	}
 	frames, n := framesJSON(a.Anims)
 	out.Files["chars/bola/data/frames.json"] = frames
+	name, err := displayName(def)
+	if err != nil {
+		return err
+	}
+	out.Files["chars/bola/data/display_name.txt"] = []byte(name)
 	if want := elementCount(baked.Files["chars/bola/data/animations.tres"]); want != n {
 		return fmt.Errorf("frames.json has %d elements, animations.tres %d: they must agree", n, want)
 	}
@@ -142,6 +149,21 @@ func build() error {
 		len(paths), out.Plain, out.Fallback, len(out.Skipped), n, len(files))
 	fmt.Println("arena: what this build leaves out is in arena/left_out.txt")
 	return nil
+}
+
+// displayName reads the name the .def gives for the screen, which no trigger reads and the IR leaves out.
+func displayName(def string) (string, error) {
+	b, err := os.ReadFile(def)
+	if err != nil {
+		return "", err
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		k, v, ok := strings.Cut(strings.SplitN(l, ";", 2)[0], "=")
+		if ok && strings.EqualFold(strings.TrimSpace(k), "displayname") {
+			return strings.Trim(strings.TrimSpace(v), `"`), nil
+		}
+	}
+	return "", fmt.Errorf("%s: no displayname", filepath.Base(def))
 }
 
 // fixture copies Bola into a temporary folder with vibugen's common states beside it as common1.cns, the name its
@@ -240,7 +262,8 @@ func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error
 					k := strconv.Itoa(int(st))
 					notes[k] = append(notes[k], fmt.Sprintf("%s %s: left out", unit, why))
 				}
-			case st == 106 && typeOf[unit] == "MakeDust", st == 5900 && typeOf[unit] == "RemapPal":
+			case st == 106 && typeOf[unit] == "MakeDust", st == 5900 && typeOf[unit] == "RemapPal",
+				(st == 5100 || st == 5110) && typeOf[unit] == "FallEnvShake":
 				opts.Skip[unit] = "not ported: " + why
 				lines = append(lines, fmt.Sprintf("left out, no stop: %s %s", unit, why))
 			case known && st >= 0:

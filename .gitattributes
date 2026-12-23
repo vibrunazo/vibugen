@@ -12,3 +12,5 @@ common/** text=auto eol=lf
 docs/scope-table.md text eol=lf
 docs/controller-schema.md text eol=lf
 docs/version-rules.md text eol=lf
+# Godot writes these with LF: any other ending shows every one of them as changed after a run.
+*.import text eol=lf
