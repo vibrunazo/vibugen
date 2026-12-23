@@ -1,0 +1,140 @@
+; Constants: ordinary values, written for this fixture; every length differs from the other character's in the world.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 3
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1.25
+yscale = 0.8
+ground.back = 15
+ground.front = 16
+air.back = 11
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.5
+walk.back = -2.25
+run.fwd = 4.5, 0
+run.back = -4.5, -3.75
+jump.neu = 0, -8.5
+jump.back = -2.5
+jump.fwd = 2.5
+runjump.back = -2.5, -8
+runjump.fwd = 4, -8
+airjump.neu = 0, -8
+airjump.back = -2.5
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = 0.5
+stand.friction = .85
+crouch.friction = .82
+
+; Probe 64 (oracle/probes/p64-thrown.md): what vgowna runs in its own negative states. The states are vgown.st's.
+[Statedef -3]
+
+[State -3, counted]
+type = VarAdd
+trigger1 = 1
+var(2) = 1
+
+; What vgowna reads and does on every tick from its own state -2, thrown or not
+[Statedef -2]
+
+[State -2, counted]
+type = VarAdd
+trigger1 = 1
+var(1) = 1
+
+[State -2, the command recovery]
+type = VarSet
+trigger1 = 1
+var(4) = command = "recovery"
+
+[State -2, the command lp]
+type = VarSet
+trigger1 = 1
+var(5) = command = "lp"
+
+[State -2, P2Name]
+type = VarSet
+trigger1 = 1
+var(11) = (p2name = "vgowna") + 2 * (p2name = "vgownb")
+
+[State -2, P2Dist y]
+type = VarSet
+trigger1 = 1
+var(6) = floor(p2dist y * 100)
+
+[State -2, its targets]
+type = VarSet
+trigger1 = 1
+var(7) = numtarget + 10 * numtarget(77) + 100 * numtarget(55)
+
+[State -2, a variable read by its own id before it is written]
+type = VarSet
+trigger1 = 1
+var(8) = (playerid(id), var(9)) * 100 + (var(9) := gametime % 7)
+
+[State -2, life back, thrown]
+type = LifeAdd
+trigger1 = stateno = 1020 && time = 18
+value = 24
+
+[State -2, its defence, thrown]
+type = DefenceMulSet
+trigger1 = stateno = 1020 && time = 22
+value = 4
+
+[State -2, the ticks of the fight]
+type = VarSet
+trigger1 = 1
+var(50) = ifelse(roundstate = 2, var(50) + 1, 0)
+
+[State -2, both back to their places]
+type = PosSet
+trigger1 = var(50) = 16
+trigger2 = gametime = 190
+trigger3 = gametime = 290
+trigger4 = gametime = 390
+trigger5 = gametime = 490
+x = ifelse(teamside = 1, const240p(-60.125), const240p(60.125))
+
+[State -2, kill]
+type = ChangeState
+triggerall = stateno = 0 && ctrl
+trigger1 = command = "kill"
+value = 340
+
+[State -2, throw]
+type = ChangeState
+triggerall = stateno = 0 && ctrl
+trigger1 = command = "throw"
+value = 310
+
+[State -2, hit]
+type = ChangeState
+triggerall = stateno = 0 && ctrl
+trigger1 = command = "hit"
+value = 330

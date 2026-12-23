@@ -1,0 +1,19 @@
+; A clean-room fixture pair for a character in another's states (Milestone 1c, probe 64: oracle/probes/p64-thrown.md),
+; written for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures.
+; vgownb is older than MUGEN 1.0, at localcoord 640. The states both share are vgown.st.
+[Info]
+name = "vgownb"
+displayname = "vgownb"
+mugenversion = 04,14,2001
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgownb.cmd
+cns = vgownb.cns
+st = vgownb.cns
+st1 = vgown.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgownb.air
+sound = clean.snd

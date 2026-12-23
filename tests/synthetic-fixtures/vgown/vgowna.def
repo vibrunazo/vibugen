@@ -1,0 +1,19 @@
+; A clean-room fixture pair for a character in another's states (Milestone 1c, probe 64: oracle/probes/p64-thrown.md),
+; written for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures.
+; vgowna is an IKEMEN GO character, at localcoord 320. The states both share are vgown.st.
+[Info]
+name = "vgowna"
+displayname = "vgowna"
+mugenversion = 1.1
+ikemenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgowna.cmd
+cns = vgowna.cns
+st = vgowna.cns
+st1 = vgown.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgowna.air
+sound = clean.snd

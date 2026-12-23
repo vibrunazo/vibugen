@@ -1,0 +1,95 @@
+# Probe 64: what probe 63 left out of a character in another's states
+
+Milestone 1c's fifth step. Errors planted in the runtime that neither probe 63, the function cases nor the expression
+check saw gave the list. The reading and the expectations were written before any run; the results are at the end.
+IKEMEN GO's lines are char.go's at v1.0.0 unless another file is named.
+
+## What IKEMEN GO does, read
+
+1. **The negative states** (11927-11953): in another's state a character runs its own -2 and skips its own -3 and -1. The
+   test is made before each, so the tick that brings it home (SelfState) has skipped them too.
+2. **Command** (bytecode.go 2194-2213): for a MUGEN reader, probe 63's rule 7. "recovery" is always the asked character's own
+   command. An IKEMEN GO reader (by rule 6 of probe 63, the state owner's version in a numbered state) asks for the
+   asked character's own too.
+3. **`P2Dist y`** is cut to a whole number as `P2Dist x` is, for a version before 1.0.
+4. **`LifeAdd`** (bytecode.go 10082-10106, 8698-8736): the value is divided by the defence, but a MUGEN character's positive one is not.
+   **`DefenceMulSet`** (bytecode.go 11059-11097): the value is the multiplier; for a MUGEN character 1 over it, held back
+   while it is not in move type H. Whose version: by the state the controller is in.
+5. **`TargetDrop`** (8585-8640): with `excludeID`, the targets whose last hit has another id go; then, with `keepone` (1 when
+   not given), one of the rest is picked by a draw, made for a single one too. Without `excludeID`, all go.
+6. **A target that has left move type H** is let go at the start of the next tick, before anyone's states (10088-10110,
+   called at 11915).
+7. **`target(id)`**: only a target whose last hit has that id.
+8. **`:=`** inside an expression stores when it is reached: what was read before it keeps the old value.
+9. **A Statedef's own parameters** (`poweradd`) belong to the state owner's code: its names, its version.
+10. **A KO in another's state**: a character in move type H stays where it is (12220-12243); any other goes to its own
+    5030, on its second tick. The win type (8738-8790) is the hit's in move type H (Throw); outside it, one is written
+    only when the state's owner is the character itself (Suicide) or on its side, so here it stays Normal. A win with
+    full life is its perfect kind.
+11. **The next round** puts everyone in its own states.
+
+## The fixture
+
+`vgowna` is an IKEMEN GO character at localcoord 320, `vgownb` one older than MUGEN 1.0 at 640. They share `vgown.st`, each
+with its own copy, and probe 63's sizes, actions and places. Their names stand in a different order in their code, so a name
+read from the wrong character's list is another name.
+
+| | vgowna | vgownb |
+|---|---|---|
+| "lp" | the key a, fifth | the key b, tenth |
+| "recovery" | the key x, sixth | the key c, ninth |
+
+The key z throws (state 310), s hits (330), z and s together make the throw that kills (340). The thrown one presses a from
+T + 5, b from T + 10, c from T + 15 and x from T + 20, 4 ticks each.
+
+- **p64**: vgowna is player 1; it throws at 204 and hits at 404; vgownb throws at 304 and hits at 504.
+- **p64s**: the players swapped. The same table is expected.
+- **p64k**: vgowna kills with the throw at 204, and vgownb lies in the thrower's 5150 (1060). In the second round vgownb,
+  30 ticks into the fight, throws vgowna into a state of move type I that takes all its life (1070).
+
+## Expected
+
+The states, as in probe 63 (`/t`: the other character's), T being the key's tick:
+
+| Case | Attacker | Attacked |
+|---|---|---|
+| a, 204: vgowna throws | 310:0 1010:2 0:47 | 1020/t:2 0:33 |
+| b, 304: vgownb throws | 310:0 1010:2 0:46 | 1020/t:2 0:33 |
+| c, 404: vgowna hits | 330:0 0:44 | 5000:2 5001:9 0:22 |
+| d, 504: vgownb hits | 330:0 0:43 | 5000:2 5001:9 0:22 |
+| k, 204: vgowna kills | 340:0 1010:2 0:47 | 1060/t:2 5150/t:23, to the round's end |
+| k, round 2 | 350:0 1010:2 | 1070/t:2 5030:8 ... |
+
+**The thrown character**, its own state -2 first and the thrower's state second:
+
+| | vgownb thrown (a) | vgowna thrown (b) |
+|---|---|---|
+| "lp" is true while | a, b | a, b |
+| "recovery" is true while | c, c | x, x |
+| `P2Dist y`, raised by 10.25 | 10, 10.25 | 10.25, 10 |
+| `poweradd` by P2's name | 30 | 70 |
+| life: the hit's 10 (T + 3) | 990 | 990 |
+| `LifeAdd -100` at a defence set to 2 (T + 15) | 940 | 790 |
+| `LifeAdd 30` (T + 17) | 955 | 820 |
+| `LifeAdd 24` from -2 (T + 21) | 979 | 868 |
+| `LifeAdd -40` at a defence set to 4 from -2 (T + 27) | 819 | 858 |
+| ticks its -3 and its -1 miss | 31 | 31 |
+
+**The thrower**, of its target: `target(77), StateNo` 1020 and `target(55), StateNo` 0; "lp" on b for both; "recovery" on c
+for vgowna, on x for vgownb; `P2Dist y` by the target's own version, 10 and 10.25.
+`NumTarget` is 1 until the third TargetDrop, seen by its -2 a tick later: 0 from T + 32 (a) and T + 31 (b).
+The random generator moves once between T + 8 and T + 45: at the second TargetDrop, T + 29 (a) and T + 28 (b).
+
+**After the ordinary hits**, `NumTarget` in the attacker's -2 is 1 to T + 22 and 0 from T + 23, whoever goes first.
+
+**`(playerID(ID), var(9)) * 100 + (var(9) := GameTime % 7)`**: 405 on tick 215, 600 on tick 315.
+
+**k**: life 0 on T + 3, the win type Throw (5) on that tick, its perfect kind (16) by the round's end. The second round's first tick
+has both characters in their own states with 1000 life. There: life 0 and 5030, its own, on T + 8, no win type written
+(0), 11 by the round's end; wins 1 and 1, and a third round.
+
+The whole table is `p64-check.py`.
+
+## Not in this probe
+
+`TargetDrop` with more than one target (the function cases have it), `HitOverride`, `TargetBind`, `TargetState`, a helper.

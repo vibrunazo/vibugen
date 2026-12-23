@@ -1,0 +1,16 @@
+# Probe 64 (p64-thrown.md): p64 with the players swapped, vgownb against vgowna. The attacks' keys, and those of whoever is thrown.
+seed 12345
+pmtime 0
+frames 570
+204-205 p2 z
+209-212 p1 a
+214-217 p1 b
+219-222 p1 c
+224-227 p1 x
+304-305 p1 z
+309-312 p2 a
+314-317 p2 b
+319-322 p2 c
+324-327 p2 x
+404-405 p2 s
+504-505 p1 s
