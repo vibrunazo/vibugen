@@ -1,0 +1,10 @@
+# Probe 62, run l (p62-guard.md): a guard on landing in b and f, and one in the air in s, after noairguard; P2's keys.
+seed 12345
+pmtime 0
+frames 1722
+237 p2 U
+280-282 p2 R
+548 p2 U
+591-594 p2 R
+1651 p2 U
+1661-1664 p2 R

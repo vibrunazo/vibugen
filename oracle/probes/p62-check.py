@@ -81,6 +81,11 @@ RUN_C = '20:150 120:421 130:425 150:428 151:438 130:452'
 # run k: P2 from the attack to the round's end
 RUN_K = '20:195 120:201 130:205 5000:208 5030:217'
 
+# run l: P2 from its last ordinary hit before each case to the end of the case, and its life after it
+RUN_L = [('b', '0:234 40:237 50:240 52:279 150:280 151:289 140:297 0:302', 234, 340),
+         ('f', '0:538 40:548 50:551 52:590 150:592 151:602 140:616 0:621', 538, 640),
+         ('s', '0:1596 40:1651 50:1654 154:1662 155:1672 52:1700 0:1706', 1596, 1715)]
+
 
 def read(path):
     """P2's state, both lives and powers by tick, from the E lines; the world's x from the W lines."""
@@ -178,6 +183,13 @@ def main():
     elif run == 'p62k':
         bad += compare('k', RUN_K, segments(e, 195, 230), 0)
         print(bad, 'differences; life', [(t, e[t]['2'][1]) for t in (207, 208, 209)])
+    elif run == 'p62l':
+        for n, want, first, last in RUN_L:
+            bad += compare(n, want, segments(e, first, last), 0)
+            if e[last]['2'][1] != 988:
+                bad += 1
+                print(f'{n}: P2 at {e[last]["2"][1]} life, expected 988')
+        print(len(RUN_L), 'cases,', bad, 'differences')
     sys.exit(1 if bad else 0)
 
 

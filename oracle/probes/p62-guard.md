@@ -113,6 +113,24 @@ back on its ticks 148 to 183 (frames 827 to 862 of the input). P1 attacks there 
 control and cannot guard, and on 153. Expected of P2: `5000:75 5001:84 0:97 20:148 120:154 150:159 151:169 20:180 0:184`, 12
 life lost to the second, GetHitVar(guarded) 0 to 159 and 1 from 160.
 
+## Run l, a guard on landing, and noairguard gone a while
+
+*Written after the swap check, before this run*: two rules no case above reads. Leaving out "or state 52" from the guard
+flag (11961), or the reset of `noairguard`, changed nothing in the other five runs. Run l is run p62's fixture and attacks
+with other keys for P2, who stands idle through the other cases and is hit by them.
+
+A landing puts P2 in 52 after the flag of its tick is set (12034 against 11961), with no control for three ticks. Back is
+pressed on the tick after the landing, so only "or state 52" lets it guard. A jump pressed on N is in 50 on N + 3 and in 52
+on N + 42 (run p62, case z).
+
+| Case | Keys | P2's states, by tick | Without the rule |
+|---|---|---|---|
+| b, T = 280, the hit on 280 | up on 237, back 280 to 282 | 0:234 40:237 50:240 52:279 150:280 151:289 140:297 0:302 | 5000 on 280 |
+| f, T = 584, the hit on 592 | up on 548, back 591 to 594 | 0:538 40:548 50:551 52:590 150:592 151:602 140:616 0:621 | 5000 on 592 |
+| s, T = 1662, the hit on 1662; `noairguard` was last asserted on 1588, in r | up on 1651, back 1661 to 1664 | 0:1596 40:1651 50:1654 154:1662 155:1672 52:1700 0:1706 | 5020 on 1662 |
+
+P2 loses 12 in each. In s it is at -59.76 when hit and falls back from there at -4, .44 more each tick: 28 ticks.
+
 ## The shots, stock, run p62
 
 | Tick | What it shows | Opaque pixels |
