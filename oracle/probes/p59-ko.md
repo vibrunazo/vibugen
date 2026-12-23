@@ -325,7 +325,24 @@ came out as written, but on ticks one later in the second round; run t, in its s
 written, its variables on every tick; its first round differs from run a's in one thing the page did not name, the run
 number's own variables: var(3), var(4), var(8) and var(50).
 
-What was predicted wrong:
+**Run w** (2026-12-22): stock against the headless build, 0 of 3,290 lines differ on T, E, P and V. Every tick, frame
+count, camera place and variable of its table came out as written; nothing was predicted wrong. The runtime's three forms
+against the headless trace, all of the first round and 48 ticks of the second: 0 differ. The five errors, planted one at
+a time, fail it in each form, first where the table says:
+
+| Planted | First difference | Values that differ, a form |
+|---|---|---|
+| the fall counted on every frame | 244, P1 in 5120 | 5,302 |
+| `nokoslow` never cleared | 229, the camera's y | 52 |
+| 5150 without its NotHitBy | 313, P2 in 5080 | 2,150 |
+| held to the screen on a tick's last frame only | 207, the camera's leftmost | 2,011 |
+| the buffers kept into the next round | the second round's first tick, var(52) | 49 |
+
+Its first form, with P2 standing still, did not show the fourth error: held at the edge while the camera came *towards* it,
+P1 is put right by the clamp of the tick's start. The camera has to leave P1 behind, which takes a player off the screen.
+A key alone shows the fifth, and only as a press begun before the round's change: an empty buffer reads it as new.
+
+What was predicted wrong, in the runs before it:
 
 | Where | Predicted | Run | Why |
 |---|---|---|---|

@@ -626,6 +626,11 @@ def swaps():
     add('all three', WORLD, 'ko: one variable fewer cleared', ('e.vrs_last = int(e.constants[of[1]]) - 1', 'e.vrs_last = int(e.constants[of[1]]) - 2'))
     add('all three', WORLD, 'ko: the life not filled for the next round', ('\t\te.life = e.life_max\n\treset_round()', '\t\tpass\n\treset_round()'))
     add('all three', WORLD, 'ko: RoundsExisted not counted', ('\t\trounds_existed[i] += 1\n', '\t\tpass\n'))
+    # what the review of the KO showed no run read; run w was written for these
+    add('all three', WORLD, 'ko: the fall counted on every frame', ('\t\tif begins:\n\t\t\tupdate_tick(e)\n', '\t\tif true:\n\t\t\tupdate_tick(e)\n'))
+    add('all three', WORLD, 'ko: nokoslow never cleared', ('\t\tassert_no_ko_slow = false\n\t\tif action', '\t\tif action'))
+    add('all three', WORLD, 'ko: held to the screen on a tick\'s last frame only', ('CharList.xScreenBound (char.go 13402-13406)\n\t\te.x_screen_bound()\n', 'CharList.xScreenBound (char.go 13402-13406)\n\t\tif ends:\n\t\t\te.x_screen_bound()\n'))
+    add('all three', WORLD, 'ko: the buffers kept into the next round', ('\t\t\te.commands.buf_reset()\n\tfor e in players:', '\t\t\tpass\n\tfor e in players:'))
     add('interpreter', CTRL, 'ko: fall.kill ignored, in the interpreter', ('\t\t\t\thd.fall_kill = Exp.eval_b(v[0], c)', '\t\t\t\tpass'))
     add('interpreter', CTRL, 'ko: nokosnd as nokoslow, in the interpreter', ('\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_snd = enable', '\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_slow = enable'))
     add('interpreter', CTRL, 'ko: nokoslow ignored, in the interpreter', ('\t\t\t\t\t\tc.world.assert_no_ko_slow = enable', '\t\t\t\t\t\tpass'))
@@ -786,7 +791,7 @@ def main():
               ('fall58i', '^TestFallProbe58i$/^p58i(a|b|b09|r2|c|d|e|f|g|o)$'),  # its twenty runs in two groups, for the same reason
               ('fall58i2', '^TestFallProbe58i$/^p58i(h|i|j|k|l|m|mik|n|p|q)$'),
               ('ko', '^TestKOProbe$/^p59(a|b|c|d|e|f|g|v)$'),  # its runs in two groups, for the same reason
-              ('ko2', '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u)$'),
+              ('ko2', '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u|w)$'),
               ('hit', '^TestHitProbe$'),  # apart for the same reason
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),

@@ -215,9 +215,9 @@ differs on 844,982 and `cos` on 845,048, the others on none (`docs/vibugen-vs-ik
 | `core/entity.gd`'s `life_set`, at life 0; `over_ko`, `ko` | `Char.lifeSet`'s win type: suicide, teammate, guard KO, hyper, special, throw, normal | char.go 8738-8794, 4813-4827 | the ko cases (8,000), 0 differ, each win type but the refused ones; probe 59's runs f, h1, h2, l1, l2, q. Eight plants, each caught. The win trigger, lastHitter and receivedDmg are not kept: their readers are refused or IKEMEN GO's score. **Run in no trace**: a guard KO (step 1c.4), a teammate's (no teams) |
 | `core/world.gd`'s `action_finish`, `candidates` | `Char.actionFinish`: the KO, its sound, the change to 5030 and the loss of control; the over flags in 5150, which clear the enemy lists; `enemyNear`'s skip of a player so flagged, for P2 only | char.go 12180-12256, 14281-14293 | the ko cases; probe 59 (P2Life, P2StateNo and P2Dist undefined from the tick after 5150 begins). Plants, each caught: the KO in a hit pause or a pause, 5030 over a pending change, the flags cleared after the round, the enemy lists kept, `data.ko.echo` ignored. A swap that never clears the flags before the round's end is caught by nothing: **equivalent**, since they are set only after it and `prepare_round` clears them |
 | `core/world.gd`'s `round_end_decision`, `win_type_add` | `System.roundEndDecision` for a KO: a side with no one alive, the double KO within over.hittime, perfect and clutch added once | system.go 3495-3633; fightscreen.go 54-64 | the ko cases, the countdown drawn about each comparison; probe 59's runs a, g, h1 and h2 (the double KO and its last tick), l1 and n. Plants, each caught: a perfect made twice, a tick longer, no perfect, clutch at exactly the threshold |
-| `core/world.gd`'s `frame`, `tick`, `start_clock`, `add_frame_time`, `frame_speed`, `tick_interpolation`; the settings `slow_time`, `slow_speed`, `slow_fadetime` | the loop's frames: `resetFrameTime`, `addFrameTime`, `tickFrame`, `tickNextFrame`, `tickInterpolation`, and the KO's slow motion in `System.action`. A tick is one call and up to 4 of IKEMEN GO's frames: the camera, the interpolation and the screen's bounds run on each, and the next tick's ScreenPos and edge distances follow them | system.go 2597-2651, 2925-2948, 4095-4124 | probe 59: the frames of every tick, and the camera to the bit, in 22 runs; run o without the slow motion (`nokoslow`) |
+| `core/world.gd`'s `frame`, `tick`, `start_clock`, `add_frame_time`, `frame_speed`, `tick_interpolation`; the settings `slow_time`, `slow_speed`, `slow_fadetime` | the loop's frames: `resetFrameTime`, `addFrameTime`, `tickFrame`, `tickNextFrame`, `tickInterpolation`, and the KO's slow motion in `System.action`. A tick is one call and up to 4 of IKEMEN GO's frames: the camera, the interpolation and the screen's bounds run on each, and the next tick's ScreenPos and edge distances follow them | system.go 2597-2651, 2925-2948, 4095-4124 | probe 59: the frames of every tick, and the camera to the bit, in 23 runs; run o without the slow motion (`nokoslow`), run w without it for three ticks, and the only check of `update_tick`'s and the screen bounds' place among a tick's frames |
 | `core/world.gd`'s `char_update`, `core/entity.gd`'s `play_ko_sound`, `ko_echo_timer`; the assertion `nokosnd` | the KO's sound 11,0 and its two echoes, 60 frames apart | char.go 12445-12460, 12194-12255 | probe 59's Z lines: a, h1 and the rest, run p (`nokosnd` before an echo) |
-| `core/world.gd`'s `run_next_round`, `round_over`, `reset_round`; `core/entity.gd`'s `prepare_round` | `System.runNextRound`, `roundOver`, `resetRound` for a round after the first, with what it resets of each player | system.go 4349-4418, 1891-1893, 2452-2560 | probe 59's runs a, o, r, s and v, run s through a whole second round to its KO; run v is the only check of the bounds of the variables cleared (IntPersistIndex, FloatPersistIndex); run r is the only check of the system float variables and DefenceMulSet's multiplier, run s of the HitBy slots, the slow motion's count, the frame clock's restart and VarRangeSet's first. Runs n and s: the match's end |
+| `core/world.gd`'s `run_next_round`, `round_over`, `reset_round`; `core/entity.gd`'s `prepare_round` | `System.runNextRound`, `roundOver`, `resetRound` for a round after the first, with what it resets of each player | system.go 4349-4418, 1891-1893, 2452-2560 | probe 59's runs a, o, r, s and v, run s through a whole second round to its KO; run v is the only check of the bounds of the variables cleared (IntPersistIndex, FloatPersistIndex); run r is the only check of the system float variables and DefenceMulSet's multiplier, run w of the command buffers; run s of the HitBy slots, the slow motion's count, the frame clock's restart and VarRangeSet's first. Runs n and s: the match's end |
 | `vm/controllers.gd`'s and the backend's fall.kill, `nokosnd`, `nokoslow` | hitDef's fall.kill; AssertSpecial's two global flags | bytecode.go 7618; system.go 2858 | probe 59's runs l1 and l2 (fall.kill), k2 and p (`nokosnd`), o (`nokoslow`), in the three forms |
 
 **The sweep over the KO's new lines** (2026-12-22, 289 statements of `entity.gd`, `world.gd`, `hit_result.gd`,
@@ -237,20 +237,18 @@ runs s and u, written for them, catch 7. The 95 that no check fails, sorted by r
 - **Unchecked, 3**: `prepare_round`'s reset of GetHitVar(xoff), (yoff) and (zoff), which would show only for a snap in the
   round's last tick.
 
-**The review's plants** (2026-12-22: 16 in the KO's code, each against probe 59's 22 runs): 7 caught, 9 not. Five show gaps;
-the code there is right by reading only:
+**The review's plants** (2026-12-22: 16 in the KO's code, each against probe 59's first 22 runs): 7 caught, 9 not. Five showed
+gaps. **Run w** was written for them, and with it each is caught, in the three forms:
 
-- **Unchecked: `update_tick` run once a tick, not once a frame.** Runs f, h1, h2 and q have a player fall into 5100 in the
-  slow motion, on ticks of 3 and 4 frames, and nothing they record shows the fall counted once a frame. For a player
-  still alive that would shorten the down recovery time.
-- **Unchecked: `assert_no_ko_slow` cleared each tick.** Run o asserts `nokoslow` through the whole slow motion; no run
-  asserts it and then stops.
-- **Unchecked: 5150's NotHitBy** (`common/vibugen-common.cns`): no run attacks a player lying defeated.
-- **Unchecked: `x_screen_bound` on every frame.** No run has a player held at the screen's edge while the camera moves in
-  the slow motion.
-- **Unchecked: `reset_round`'s `buf_reset()` for a second round.** From the round's end to the win poses `input_wait` keeps the
-  buffers empty; after them they fill again, and no run presses a key just before the next round (run o's, 31 frames
-  before it, is the nearest).
+- `update_tick` run once a tick, not once a frame: a living player's fall into 5100 in the slow motion, which would count
+  up to four times and shorten the down recovery time.
+- `assert_no_ko_slow` cleared each tick: `nokoslow` asserted for three ticks, then not.
+- 5150's NotHitBy (`common/vibugen-common.cns`): a hit on a player lying defeated. The swap check cannot plant this one, as it
+  changes no common state: planted by hand.
+- `x_screen_bound` on every frame: a player at the screen's edge while the camera leaves it behind. While the camera comes
+  towards the player, or stands, the clamp of the tick's start does it all.
+- `reset_round`'s `buf_reset()` for a second round: a key held across the change of round. `input_wait` empties the buffers only
+  until the win poses begin.
 
 The other four need no run. `prepare_round`'s reset of `fall_defense_mul` is **equivalent**: every tick outside move type H
 sets it to 1. So are its `targets.clear()` and the old position taken on every frame, as above; the second moves only

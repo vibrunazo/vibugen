@@ -389,7 +389,7 @@ def main():
               ('fall58i', lambda s, b: test_caught(s, '^TestFallProbe58i$/^p58i(a|b|b09|r2|c|d|e|f|g|o)$', b)),
               ('fall58i2', lambda s, b: test_caught(s, '^TestFallProbe58i$/^p58i(h|i|j|k|l|m|mik|n|p|q)$', b)),
               ('ko', lambda s, b: test_caught(s, '^TestKOProbe$/^p59(a|b|c|d|e|f|g|v)$', b)),  # apart, in two: the same
-              ('ko2', lambda s, b: test_caught(s, '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u)$', b)),
+              ('ko2', lambda s, b: test_caught(s, '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u|w)$', b)),
               ('hit', lambda s, b: test_caught(s, '^TestHitProbe$', b)),  # apart: the time limit
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same

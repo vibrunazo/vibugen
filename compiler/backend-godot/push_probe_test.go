@@ -316,11 +316,12 @@ func TestFallProbe58i(t *testing.T) {
 }
 
 // TestKOProbe: probe 59 (oracle/probes/p59-ko.md) on the runtime, from the round's start, vgko against itself in the
-// probe's twenty-two runs, each in the three forms against its slice: life reaching 0 by a hit on the ground, in the air,
+// probe's twenty-three runs, each in the three forms against its slice: life reaching 0 by a hit on the ground, in the air,
 // lying down and crouching, by a fall's damage and by LifeSet; the KO's velocity, its fall and lying defeated; a double
 // KO and its last tick; a hit on one KO'd already; the winner losing its P2; the slow motion's frames; the round's end,
-// and in runs a, o, r, s and v the round after it, with what it clears of the variables. Run n's match is one round and run s's ends with its second KO: each ends
-// in place of the slice's last tick.
+// and in runs a, o, r, s, v and w the round after it, with what it clears of the variables. Run w: a living player's fall,
+// the screen's edge, nokoslow asserted for a while, a hit on the lying defeated, and a key held into the next round. Run
+// n's match is one round and run s's ends with its second KO: each ends in place of the slice's last tick.
 func TestKOProbe(t *testing.T) {
 	needGodot(t)
 	dir := filepath.Dir(withCommon(t, "vgko", "vgko.def"))
@@ -331,7 +332,7 @@ func TestKOProbe(t *testing.T) {
 	chars := map[string]*pushChar{"vgko": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
 	names := []string{"vgko", "vgko"}
 	for _, run := range []string{"a", "b", "c", "d", "e", "f", "g", "h1", "h2", "k1", "k2", "l1", "l2", "n",
-		"o", "p", "q", "r", "s", "t", "u", "v"} {
+		"o", "p", "q", "r", "s", "t", "u", "v", "w"} {
 		stop := ""
 		if run == "n" || run == "s" {
 			stop = "the match is over"
