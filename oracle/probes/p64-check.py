@@ -14,7 +14,9 @@ T = dict(a=204, b=304, c=404, d=504, e=604)
 # IKEMEN GO character lasts a tick less than a MUGEN character's (char.go 11180-11182), which the page had missed
 STATES = dict(a=('A', '310:0 1010:2 0:47', '1020/t:2 0:33'), b=('B', '310:0 1010:2 0:46', '1020/t:2 0:33'),
               c=('A', '330:0 0:44', '5000:2 5001:9 0:21'), d=('B', '330:0 0:43', '5000:2 5001:9 0:22'), e=('A', '360:0 0:40', '1090/t:2 0:18'))
-# (case, tick after T): variables of the one attacked: 4 to 11 its own state -2's, 20 to 24 the thrower's state's
+# (case, tick after T): variables of the one attacked: 4 to 13 its own state -2's, 20 to 24 the thrower's state's. var(13), the
+# hit's id, was first written 55, 55, -1 and -1: outside a get-hit state it is back at 0 (char.go 12116), and the release
+# at the tick's start, which would make it -1, does not come (ATTACKER's e)
 THROWN = {
     ('a', 6): {4: 0, 5: 1, 6: 0, 11: 1, 20: 30, 21: 0, 22: 0, 23: 0, 24: 1},
     ('a', 11): {4: 0, 5: 0, 6: 1000, 8: 405, 10: 1, 13: 77, 21: 0, 22: 1, 23: 1025},
@@ -22,16 +24,17 @@ THROWN = {
     ('b', 6): {4: 0, 5: 1, 6: 0, 11: 2, 20: 70, 21: 0, 22: 0, 23: 0, 24: 2},
     ('b', 11): {4: 0, 5: 0, 6: 1025, 8: 600, 10: 0, 13: 77, 21: 0, 22: 1, 23: 1000},
     ('b', 16): {4: 0, 5: 0, 21: 0, 22: 0}, ('b', 21): {4: 1, 5: 0, 21: 1, 22: 0},
-    ('c', 23): {13: 55}, ('e', 2): {13: 55}, ('e', 3): {13: -1}, ('e', 20): {13: -1},
+    ('c', 23): {13: 0}, ('e', 2): {13: 0}, ('e', 3): {13: 77}, ('e', 20): {13: 0},
 }
-# (case, tick after T): variables of the attacker: 7 its targets, 30 to 34 what it reads of its target
+# (case, tick after T): variables of the attacker: 7 its targets, 30 to 34 what it reads of its target. e at T + 3 was first
+# written 0: a target whose change of state is still to run is kept (char.go 10096)
 ATTACKER = {
     ('a', 8): {7: 11, 30: 1020, 31: 0, 32: 0, 33: 0}, ('a', 11): {32: 0, 33: 1, 34: 1000}, ('a', 16): {32: 1, 33: 0},
     ('a', 21): {32: 0, 33: 0}, ('a', 31): {7: 11}, ('a', 32): {7: 0},
     ('b', 8): {7: 11, 30: 1020, 31: 0, 32: 0, 33: 0}, ('b', 11): {32: 0, 33: 1, 34: 1025}, ('b', 16): {32: 0, 33: 0},
     ('b', 21): {32: 1, 33: 0}, ('b', 30): {7: 11}, ('b', 31): {7: 0},
     ('c', 8): {7: 101}, ('c', 21): {7: 101}, ('c', 22): {7: 0}, ('d', 8): {7: 101}, ('d', 22): {7: 101}, ('d', 23): {7: 0},
-    ('e', 2): {7: 0}, ('e', 3): {7: 0}, ('e', 4): {7: 0},
+    ('e', 2): {7: 0}, ('e', 3): {7: 11}, ('e', 4): {7: 0},
 }
 LIFE = dict(a={2: 1000, 3: 990, 14: 990, 15: 940, 16: 940, 17: 955, 21: 979, 26: 979, 27: 819},
             b={2: 1000, 3: 990, 14: 990, 15: 790, 16: 790, 17: 820, 21: 868, 26: 868, 27: 858}, c={2: 819, 3: 809}, d={2: 858, 3: 848},

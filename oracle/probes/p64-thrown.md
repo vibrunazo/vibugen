@@ -131,3 +131,14 @@ had taken probe 63's 22, where both are MUGEN characters. `p64-check.py` holds t
   three traces changed.
 
 The traces `traces/p64-tev.trace`, `p64s-tev.trace` and `p64k-tev.trace` are the headless runs' with vibugen's states, whole.
+
+**The second form** (case e, the compared `:=`): the same arms.
+
+- Stock against headless: 0 of 7,584 T, E and P lines differ. vibugen's common states against IKEMEN GO's: p64k's 20, as before.
+- **As written**: 209 of 214 values in p64 and in p64s, and p64k's 20.
+- **What was wrong is rule 6 for case e.** On T + 3 the target is still in the list, `NumTarget` 1, and its
+  `GetHitVar(chainid)` is 77. A change of state made in hit detection is pending until the character's own turn
+  (`stchtmp`, 6674), and a target with one is kept (10096). It then leaves by itself at the end of that tick. So **the release at the start of a
+  tick finds nothing to do** in what the runtime has: it needs a target hit by a ReversalDef (13618), or a disabled
+  one. The function cases compare it; nothing shows where it is called from.
+- `GetHitVar(chainid)` is 0 outside a get-hit state (12116), not the last hit's.
