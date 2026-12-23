@@ -39,8 +39,11 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    ChangeState asserts it on its last tick too, since its controllers run in order (Bola's 191 to tick 200, its E
    lines in state 0 from tick 200) [run: probe 53, the O line a tick later than a flag read to tick 199].
    The timer counts at intro 0 unless timerfreeze was asserted on the tick before. Once the round ends (on time over,
-   the tick the timer reaches 0; on a KO, not ported), the decision is made on each tick until intro passes
-   -over.hittime, from the lives of the tick before, and in the same tick intro steps below 0: the wins count at
+   the tick the timer reaches 0; on a KO, the tick after the last player of a side has its KO flag, which
+   `actionFinish` sets at life 0 outside a hit pause), the decision is made on each tick until intro passes
+   -over.hittime, from the lives of the tick before; a KO decides the finish and the winning side only while intro is
+   at or above -1, so a second KO makes a double KO only when its flag is set by the end of the first of those ticks
+   [run: probe 59, runs h1 and h2]. In the same tick intro steps below 0: the wins count at
    -over.hittime; at rs4t - 1 (rs4t = -over.waittime) a fighting player not standing idle with control holds intro at
    rs4t while winwaittime (over.forcewintime, counted from the round's end) lasts; control goes from every player once
    none holds it; winposetime counts down below rs4t, and at 0 a draw is counted and each player goes to 180, 170 or
@@ -439,9 +442,14 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
 - **The KO's slow motion.** At the round's KO, `sys.slowtime` takes `slow.time` (60 in the release's `fight.def`)
   [read: system.go 2482]. While it is above 0, the round is over (intro below 0) and the timer is not at 0, each
   frame's speed is multiplied by `slow.speed` (0.25), easing back to 1 over `slow.fadetime` (45), unless
-  `GSF_nokoslow` is asserted, and `slowtime` counts down [read: system.go 2925-2948]. It changes how many frames
-  make a logic tick (`addFrameTime(turbo)`, 4124), not what a tick does: a replay's inputs, which are by frame, land
-  on later ticks, and the T line's frame runs ahead of its tick. A character reads it only through IKEMEN GO's own
+  `GSF_nokoslow` is asserted, and `slowtime` counts down [read: system.go 2925-2948]. A logic tick then takes up to 4
+  frames (`addFrameTime(turbo)`, 4124): a replay's inputs, which are by frame, land on later ticks, and the T line's
+  frame runs ahead of its tick. The states run once a tick, on its first frame, and the collisions and `Char.tick` on its
+  last; but **`CharList.update` (the interpolation, the camera's tracking, the KO sound's echo), the camera and
+  `CharList.xScreenBound` run on every frame**. So the camera takes several of its smoothing steps in one tick, and
+  what the next tick reads from it (the x limits, ScreenPos, the edge distances) is not what one step a tick gives; and
+  the echo, counted in frames, comes 17 and 40 ticks after the KO, not 59 and 119 [run: probe 59, the T, K and Z lines;
+  run o, `nokoslow`, 59 and 119]. A character reads the slow motion itself only through IKEMEN GO's own
   `GameVar(slowtime)` [read: bytecode.go 4094].
 - **Red life, dizzy and guard points are off under the pin.** Each is on only when the fight screen shows its bar
   (`redLifeEnabled`, `dizzyEnabled`, `guardBreakEnabled`, char.go 8923-8975), which `main.lua` sets from

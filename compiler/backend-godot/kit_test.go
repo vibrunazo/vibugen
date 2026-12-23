@@ -65,7 +65,7 @@ func python(t *testing.T) string {
 // runGodot runs script (a path in the project dir) through the kit, with args after -- and then the project's folder
 // as a tag (vg-project=<dir>: the kit runs Godot with --path ., so only a forwarded argument lets kit.py leftovers
 // find the run), and gives what the kit and Godot printed and the exit code: the script's own, or kitScriptError or
-// kitTimedOut. A run the kit never started fails the test. The project is never imported, so one the editor never
+// kitTimedOut. A run the kit never started, and one that died, fail the test. The project is never imported, so one the editor never
 // scanned stays so.
 func runGodot(t *testing.T, dir, script string, timeout time.Duration, args ...string) (string, int) {
 	t.Helper()
@@ -89,6 +89,12 @@ func runGodotWith(t *testing.T, dir, script string, timeout time.Duration, kitFl
 	}
 	if code == kitNeverRan {
 		t.Fatalf("the kit did not run %s:\n%s", script, tail(string(out), 20))
+	}
+	// Any other code is no script's (they quit with 0 or 1) nor the kit's: the engine died, or the kit did (Python exits
+	// 1). Neither says anything of what the test checks, so sweep.py and swaps.py read this line as an error, no catch.
+	if code != 0 && code != 1 && code != kitScriptError && code != kitTimedOut ||
+		code == 1 && strings.Contains(string(out), "Traceback (most recent call last)") {
+		t.Fatalf("Godot died in %s: exit %d (%#x):\n%s", script, code, uint32(code), tail(string(out), 20))
 	}
 	return string(out), code
 }

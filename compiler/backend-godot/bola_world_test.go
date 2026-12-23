@@ -240,13 +240,14 @@ func worldExtra(t *testing.T, trace string) (map[int]string, map[int][]string) {
 		t.Fatal(err)
 	}
 	gen, snd := map[int]string{}, map[int][]string{}
-	cur := -1
+	cur, keys := -1, newTickKeys()
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		f := strings.Fields(l)
 		switch {
 		case len(f) == 0:
 		case f[0] == "T":
-			cur, _ = strconv.Atoi(f[1])
+			n, _ := strconv.Atoi(f[1])
+			cur = keys.next(n)
 		case f[0] == "G" && len(f) == 2:
 			gen[cur] = f[1]
 		case f[0] == "Z" && len(f) == 8 && f[1] == "snd": // Z snd <id> <ffx><group>,<number> ch <channel> freqmul <f>

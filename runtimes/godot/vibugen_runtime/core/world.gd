@@ -15,9 +15,20 @@ const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const HitResult = preload("res://vibugen_runtime/core/hit_result.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
-const FT_TO := 3 # FinishType (fightscreen.go 15-20): time over, and a draw by it
+const FT_KO := 1 # FinishType (fightscreen.go 15-20): a KO, a double KO, time over, and a draw by it
+const FT_DKO := 2
+const FT_TO := 3
 const FT_TODRAW := 4
-const WT_TIME := 4 # WinType (fightscreen.go 22-58): Time; SetPerfect adds WT_PNormal, SetClutch WT_CNormal
+# WinType (fightscreen.go 24-52); SetPerfect adds WT_PNormal to one below WT_Perfect, SetClutch WT_CNormal
+const WT_NORMAL := 0
+const WT_SPECIAL := 1
+const WT_HYPER := 2
+const WT_CHEESE := 3
+const WT_TIME := 4
+const WT_THROW := 5
+const WT_SUICIDE := 6
+const WT_TEAMMATE := 7
+const WT_PERFECT := 8
 const WT_PERFECT_ADD := 11
 const WT_CLUTCH_ADD := 19
 
@@ -54,13 +65,13 @@ var max_round_time := 5940
 # round's start sets the countdown (reset_round); a trace's seed sets it from the trace's round states
 var intro := 0 # sys.intro: the round's countdown, which step_round_state steps
 var cur_round_time := 5940 # sys.curRoundTime: the round's timer, which steps once the countdown reaches 0
-var round_no := 1 # sys.roundNo: the match's round; only round 1 is ported
+var round_no := 1 # sys.roundNo: the match's round
 var match_no := 1 # sys.matchNo: the match, counted from 1; only a first match is ported
 var rounds_existed := [0, 0] # sys.roundsExisted, by side: the rounds a side has finished, 0 in round 1
 var helper_max := 56 # config.ini's HelperMax: the players' ids follow it (sys.lastCharId, system.go 2204)
-var finish_type := 0 # sys.finishType: FT_NotYet 0, FT_TO 3, FT_TODraw 4 (a KO, FT_KO or FT_DKO, stops the run first)
+var finish_type := 0 # sys.finishType: FT_NotYet 0, FT_KO 1, FT_DKO 2, FT_TO 3, FT_TODraw 4
 # The round's end (System.roundEndDecision and stepRoundState): the side that won (-1 for none), each side's win type
-# (WT_Normal 0, WT_Time 4, plus 11 for a perfect, 19 for a clutch), each side's effective loss, the wins and draws, the
+# (the WT_ constants, plus 11 for a perfect, 19 for a clutch), each side's effective loss, the wins and draws, the
 # win-pose and forced-win timers, whether the win poses were skipped, and whether the round's fade-out has begun
 var win_team := -1
 var win_type := [0, 0]
@@ -71,7 +82,23 @@ var winpose_time := 45
 var winwait_time := 900
 var win_skipped := false
 var fade_out := false
-var post_match := false # sys.postMatchFlg: set only after a match, which is not ported yet
+var post_match := false # sys.postMatchFlg: the match is over, and the world runs no more
+# The KO's slow motion (FightScreenRound's slow.time, slow.speed and slow.fadetime, fight.def under the pin), and
+# sys.slowtime, the ticks of it left, which counts down from the KO on
+var slow_time := 60
+var slow_speed := 0.25
+var slow_fadetime := 45
+var slowtime := 60
+# The frame clock (sys.tickCount, oldTickCount, tickCountF, lastTick, nextAddTime, turbo; addFrameTime, system.go
+# 2626): a frame adds the speed to the clock, and a tick begins on the frame after it passes a whole number. At speed 1
+# each frame is a tick; in the slow motion a tick takes several, and the camera, the screen's bounds and the KO's echo
+# step on each. turbo is the speed for whoever draws (1 but in the slow motion)
+var tick_count := 0
+var old_tick_count := -1
+var tick_count_f := 0.0
+var last_tick := 0.0
+var next_add_time := 1.0
+var turbo := 1.0
 # sys.specialFlag, the global AssertSpecial flags round flow reads (GSF_intro, GSF_timerfreeze, GSF_roundnotover): set
 # by AssertSpecial, cleared each tick before the characters run, so the countdown reads the ones asserted on the tick
 # before
@@ -85,6 +112,10 @@ var assert_no_bar_display := false
 var assert_no_bg := false
 var assert_no_fg := false
 var assert_no_music := false
+# The KO's two (GSF_nokosnd, which the KO's sound and its echo read, and GSF_nokoslow, which the slow motion's speed
+# reads), set and cleared as the others
+var assert_no_ko_snd := false
+var assert_no_ko_slow := false
 # FightScreenRound's two calls (fightscreen.go 3436-3674), as far as they gate the countdown: their phases and timers.
 # Their animations, sounds and drawing are not ported; a phase never reaches 2 here, which only the round call's and
 # the fight call's animations end, and which nothing in the countdown reads
@@ -121,7 +152,7 @@ var num_simul := [2, 2]
 var randseed := 0
 const IMAX := 2147483647 # IKEMEN GO's IMax
 # The sounds played since whoever runs the world last emptied the list, in order: each [entity id, prefix, group,
-# number, channel, freqmul], what Char.playSound is given (PlaySndParams). The audio is not ported
+# number, channel, freqmul, volume], what Char.playSound is given (PlaySndParams). The audio is not ported
 var sound_events: Array = []
 
 # Random (common.go 30-37): the next state of the generator (Park and Miller's, by Schrage's method), which is also
@@ -159,8 +190,11 @@ func rand_i(x: int, y: int) -> int:
 ## Emitted once, on the tick the world halts: where the runtime reached a branch it has not ported (core/unported.gd),
 ## with why and the world's tick it came on. The world runs no tick after it; a game may show the reason.
 signal halted(reason: String, at_tick: int)
+## Emitted once, when the match is over and its last round has ended. The world runs no tick after it.
+signal match_ended()
 
 var ticks := 0 # the ticks this world has begun, the one it halted on included
+var frames := 0 # and the frames: more than the ticks once a KO's slow motion has run
 var halt_reason := "" # why the world halted, and which entity was acting if one was; "" while it runs
 var halt_tick := -1 # the tick it halted on: 0 when the stop came before its first tick
 
@@ -225,16 +259,16 @@ func palette_for(e, asked: int, assigned: Dictionary) -> int:
 	return 1
 
 
-# System.resetRound (system.go 2452-2560) for the match's first round: the round's values (the finish, the countdown at
-# start.waittime + ctrl.time + 1, the timer full), the fight screen's calls reset (FightScreenRound.reset), the
-# camera's Init, then each player back at its start without control, its command buffers reset, and in state 5900
-# with its first animation (action 0, else the lowest it has), control 0. A player's minus is 3 here, as Char.init
-# leaves it, so 5900 runs on the first tick. What resetRound clears that a new entity already holds clear (clearState,
-# prepareNextRound, the variables) needs a round after the first, which is not ported.
+# System.resetRound (system.go 2452-2560), for the match's first round and each after it: the frame clock and the
+# round's values (the finish, the slow motion, the countdown at start.waittime + ctrl.time + 1, the timer full), the
+# fight screen's calls reset (FightScreenRound.reset), the camera's Init, then each player made ready
+# (Entity.prepare_round), its variables below intpersistindex and floatpersistindex cleared and its command buffers
+# reset, and in state 5900 with its first animation (action 0, else the lowest it has), control 0. A player's minus is
+# 3 here, as Char.init and the tick before leave it, so 5900 runs on the first tick. The palette's reset is the first
+# round's alone; the stage's reset and its swap are not ported (nothing of the stage changes in a round yet).
 func reset_round() -> void:
-	if round_no != 1:
-		Unported.reached("resetRound for a round after the first")
-		return
+	start_clock(-1)
+	slowtime = slow_time
 	finish_type = 0
 	win_team = -1
 	win_type = [0, 0]
@@ -251,12 +285,11 @@ func reset_round() -> void:
 	fight_display_timer = 0
 	start_camera(stage)
 	for e in players:
-		e.ghv.reset(e) # clearState's (char.go 3548-3549): a new entity's get-hit values, offsets cleared
-		e.ghv.xoff = 0.0
-		e.ghv.yoff = 0.0
-		e.ghv.zoff = 0.0
-		e.pos_reset()
-		e.ctrl = false
+		e.prepare_round()
+		for of in [[e.vars, "data.intpersistindex", 0], [e.fvars, "data.floatpersistindex", 0.0]]:
+			e.vrs_first = 0
+			e.vrs_last = int(e.constants[of[1]]) - 1
+			e.var_range_set(of[0], of[2])
 		if e.commands != null:
 			e.commands.buf_reset()
 	for e in players:
@@ -265,6 +298,40 @@ func reset_round() -> void:
 		if anims != null and anims.index_of(0) < 0 and not anims.numbers.is_empty():
 			first = anims.numbers[0]
 		StateRunner.change_state(e, 5900, first, 0, e.char_data) # selfState(5900, firstAnim, -1, 0)
+
+
+# The frame clock as resetFrameTime leaves it (system.go 2646-2651) for tick -1, or as it stands once tick has run at
+# speed 1, for a world set up in the middle of a round
+func start_clock(tick_run: int) -> void:
+	old_tick_count = tick_run
+	tick_count = tick_run + 1
+	tick_count_f = float(tick_count)
+	last_tick = tick_count_f
+	next_add_time = 1.0
+	turbo = 1.0
+
+
+# System.runNextRound (system.go 4349-4418) in single mode, before a tick: once the round is over, the next one (the
+# round's number and the rounds each side has finished counted up, every life full, the reset), or, with the match over,
+# its end. A round not over does nothing.
+func run_next_round() -> void:
+	if not round_over():
+		return
+	if match_over():
+		post_match = true
+		match_ended.emit()
+		return
+	round_no += 1
+	for i in 2:
+		rounds_existed[i] += 1
+	for e in players:
+		e.life = e.life_max
+	reset_round()
+
+
+# System.roundOver (system.go 1891-1893)
+func round_over() -> bool:
+	return intro < -(over_waittime + maxi(over_time, fadeout_time))
 
 
 # System.roundState (system.go 1822-1837), from the countdown
@@ -317,13 +384,13 @@ func step_round_state() -> void:
 
 # stepRoundState's part once the round has ended (system.go 3326-3492): the countdown steps below 0. At -over.hittime
 # the winners' wins count (the consecutive wins, which nothing reads, are not kept). A button once the win poses have
-# begun skips them, and the countdown reaching the fade-out's start begins the round's fade-out: both stop the run by
-# name, as does what follows (the next round, the match's end). At rs4t - 1, while winwaittime lasts, a fighting player
-# not ready (standing idle with control, or already posed) holds the countdown at rs4t; once none does, control is
-# taken from every player. Below rs4t winposetime counts down; at 0 a round with no winner counts a draw and the wait
+# begun skips them: the countdown goes to the fade-out's start. There the round's fade-out begins (fade_out, for
+# whoever draws; it lasts fadeout_time frames), and the next round or the match's end follows it (run_next_round). At
+# rs4t - 1, while winwaittime lasts, a fighting player not ready (standing idle with control, already posed, or lying
+# defeated: its over flags) holds the countdown at rs4t; once none does, control is taken from every player. Below rs4t winposetime counts down; at 0 a round with no winner counts a draw and the wait
 # ends; from then each alive, fighting player not in a hit pause and not yet posed goes, once, to 180 (win), 170 (lose)
 # or 175. winwaittime counts down on each of these ticks. GSF_roundnotover, asserted on the tick before, keeps the
-# fade-out from beginning (system.go 3377: unless the win poses were skipped, which stops the run first) and turns the
+# fade-out from beginning (system.go 3377: unless the win poses were skipped) and turns the
 # countdown back one tick at the fade-out's start (3486), so the round holds there while a character asserts it. The
 # fight screen's win icons, its win counts and the end of match dialogue are not ported: nothing in a round reads
 # them.
@@ -338,15 +405,14 @@ func round_over_step() -> void:
 				if winner[i]:
 					wins[i] += 1
 	if not win_skipped and winpose_time < 0 and any_button():
-		Unported.reached("the win poses skipped (runRoundSkip: a button in the win poses)")
-		return
+		intro = mini(intro, fade_start)
+		win_skipped = true
 	if intro == fade_start and not fade_out and (not assert_round_not_over or win_skipped):
-		Unported.reached("the round's fade-out, and the next round or the match's end after it")
-		return
+		fade_out = true
 	if winpose_time > 0:
 		if winwait_time > 0 and intro == rs4t - 1:
 			for e in players:
-				if not e.actively_fighting() or e.over_alive:
+				if not e.actively_fighting() or e.over_alive or e.over_ko:
 					continue
 				if e.ctrl and e.move_type == "I" and e.state_type == "S":
 					continue
@@ -398,22 +464,32 @@ func side_players(team: int) -> Array:
 	return players.filter(func(e) -> bool: return e.player_no & 1 == team and e.team_side != 0)
 
 
-# System.roundEndDecision (system.go 3495-3626) for a round ended by time over: each side's life over its maximum
-# compared, in float32, to a thousandth and as whether it is a full bar; the winner's win type made perfect (every life
-# of its side at its maximum) or clutch (each at most clutch.threshold percent of it); the finish, the winning side and
-# each side's effective loss. A side with no player alive is a KO, which stops the run by name (a KO is not ported;
-# actionFinish stops at life 0 before it). Whether the round has ended.
+# WinType.SetPerfect and SetClutch (fightscreen.go 54-64), for a side's win type: once, on one that is neither yet
+func win_type_add(team: int, add: int) -> void:
+	if win_type[team] < WT_PERFECT:
+		win_type[team] += add
+
+
+# System.roundEndDecision (system.go 3495-3626). KO: a side with no player alive has lost; the other side's win type
+# (Char.lifeSet wrote it at life 0) is made perfect (every life of its side at its maximum) or clutch (each at most
+# clutch.threshold percent of it). Time over: each side's life over its maximum compared, in float32, to a thousandth
+# and as whether it is a full bar; the winner's win type made perfect or clutch. While the countdown is at -1 or above,
+# so on the round end's first two ticks, a KO decides the finish and the winning side, both sides KO'd a double KO with
+# none. Then each side's effective loss. Whether the round has ended. The win triggers (3614-3632), which only
+# WinSpecial and WinHyper read, are not kept: both are refused by the scope check.
 func round_end_decision() -> bool:
 	if intro > 0:
 		return false
+	var ko := [true, true]
 	for team in 2:
-		var ko := true
 		for e in side_players(team):
 			if e.alive():
-				ko = false
-		if ko:
-			Unported.reached("the round's end by KO (roundEndDecision)")
-			return false
+				ko[team] = false
+		if ko[team]:
+			if check_perfect(1 - team):
+				win_type_add(1 - team, WT_PERFECT_ADD)
+			elif check_clutch(1 - team):
+				win_type_add(1 - team, WT_CLUTCH_ADD)
 	if cur_round_time == 0:
 		win_type = [WT_TIME, WT_TIME]
 		var l := [0.0, 0.0]
@@ -423,19 +499,22 @@ func round_end_decision() -> bool:
 		if round(Support.f32(l[0] * 1000.0)) != round(Support.f32(l[1] * 1000.0)) or (l[0] >= 1.0) != (l[1] >= 1.0):
 			var winner := 1 if l[0] < l[1] else 0
 			if check_perfect(winner):
-				win_type[winner] += WT_PERFECT_ADD
+				win_type_add(winner, WT_PERFECT_ADD)
 			elif check_clutch(winner):
-				win_type[winner] += WT_CLUTCH_ADD
+				win_type_add(winner, WT_CLUTCH_ADD)
 			finish_type = FT_TO
 			win_team = winner
 		else:
 			finish_type = FT_TODRAW
 			win_team = -1
+	if intro >= -1 and (ko[0] or ko[1]):
+		finish_type = FT_DKO if ko[0] and ko[1] else FT_KO
+		win_team = -1 if ko[0] and ko[1] else int(ko[0])
 	if win_team < 0:
 		effective_loss = [max_draws_reached(0), max_draws_reached(1)]
 	else:
 		effective_loss = [win_team != 0, win_team != 1]
-	return cur_round_time == 0
+	return ko[0] or ko[1] or cur_round_time == 0
 
 
 # roundEndDecision's checkPerfect: every player of the side on a team at its life's maximum
@@ -556,53 +635,120 @@ func add_player(e: Entity) -> void:
 	projectiles[e.player_no] = []
 
 
-# One tick of System.action (system.go 2794), the steps ported: the camera's x, y and scale captured and its tracking
-# reset, the players' x limits from the camera, every entity's actions (CharList.action), the per-frame update and the
-# camera's tracking (charUpdate), collision while nothing attacks (globalCollision), the next frame's tick
-# (globalTick, 3180-3191), as tickNextFrame holds at normal speed, then the camera (run_camera) and every entity held
-# to the new limits (CharList.xScreenBound). The rest of the tick is not ported yet: the round state's own steps,
-# pauses, palette effects, player push and explods (docs/tick-spec.md section 2); player push has no stop, so a run
-# IKEMEN GO pushes goes on unpushed (stop B of step 6 ports it). A halted world runs none, and a tick that reaches a
-# branch not ported ends at the next check: the rest of that entity's turn runs, the rest of the tick does not.
+# The next tick of the game: IKEMEN GO's frames (frame) up to the first of a new tick, that one included. At speed 1
+# that is one frame, which is the whole tick. In the KO's slow motion it is the rest of the tick before and the new
+# one's first frame: its states have run, and its hits come with its last frame, in the next call. That is where the
+# oracle's trace is taken, too.
 func tick() -> void:
-	if halt_reason != "":
-		return
-	ticks += 1
+	while halt_reason == "" and not post_match:
+		if frame():
+			return
+
+
+# One frame of the fight's loop (system.go 4095-4124): the next round when one is due (run_next_round), System.action
+# (2794), then the clock. A frame that begins a tick runs, in this order, the round's step, the players' x limits from
+# the camera, and every entity's actions (CharList.action); every frame runs the per-frame update (charUpdate) and,
+# after it, the camera from its place at the frame's start (run_camera) and every entity held to the new limits
+# (CharList.xScreenBound); a frame that ends a tick runs between those the collisions (globalCollision) and the
+# entities' tick (globalTick), and at its end the speed of the frames to come (frame_speed). Whoever draws the slow
+# motion calls this 60 times a second in place of tick. The rest of a frame is not ported: pauses, palette effects
+# and explods (docs/tick-spec.md section 2). Whether it began a tick. A halted world runs none, and a frame that
+# reaches a branch not ported ends at the next check: the rest of that entity's turn runs, the rest of the frame does
+# not.
+func frame() -> bool:
+	if halt_reason != "" or post_match:
+		return false
+	frames += 1
+	var begins := old_tick_count < tick_count # System.tickFrame (system.go 2597)
+	if begins:
+		run_next_round()
+		if post_match:
+			return false
+	var ends := int(Support.f32(tick_count_f + next_add_time)) > tick_count # System.tickNextFrame (2603)
+	if begins:
+		ticks += 1
 	if check_halt(): # a stop between ticks: in a draw, or in the code that set the world up
-		return
+		return begins
 	var x: float = camera.pos[0]
 	var y: float = camera.pos[1]
 	var scl := Support.f32(camera.scale / camera.base_scale())
 	camera.reset_tracking()
-	step_round_state()
+	if begins:
+		# only here: once the round has ended, act holds the countdown on any other frame (fightscreen.go 3477), and
+		# before that every frame is a tick
+		step_round_state()
+		if check_halt():
+			return true
+		x_limits()
+		assert_intro = false # sys.specialFlag = 0 (system.go 2858): no pause reaches here
+		assert_timer_freeze = false
+		assert_round_not_over = false
+		assert_no_bar_display = false
+		assert_no_bg = false
+		assert_no_fg = false
+		assert_no_music = false
+		assert_no_ko_snd = false
+		assert_no_ko_slow = false
+		if action():
+			return true
+	char_update(begins, ends)
 	if check_halt():
-		return
-	x_limits()
-	assert_intro = false # sys.specialFlag = 0 (system.go 2858): no pause reaches here
-	assert_timer_freeze = false
-	assert_round_not_over = false
-	assert_no_bar_display = false
-	assert_no_bg = false
-	assert_no_fg = false
-	assert_no_music = false
-	if action():
-		return
-	char_update()
-	if check_halt():
-		return
-	global_collision()
-	if check_halt():
-		return
-	global_tick()
-	if check_halt():
-		return
+		return begins
+	if ends:
+		global_collision()
+		if check_halt():
+			return begins
+		global_tick()
+		if check_halt():
+			return begins
 	run_camera(x, y, scl)
-	intro_skip()
-	if check_halt():
-		return
+	if ends:
+		intro_skip()
+		if check_halt():
+			return begins
 	for e in run_order: # CharList.xScreenBound (char.go 13402-13406)
 		e.x_screen_bound()
+	if ends:
+		turbo = frame_speed()
+	add_frame_time(turbo)
 	check_halt()
+	return begins
+
+
+# The speed of the frames to come (system.go 2925-2948), from the frame that ends a tick: 1, or in the KO's slow motion
+# slow.speed, rising to 1 over the last slow.fadetime ticks of it, unless nokoslow is asserted. The slow motion lasts
+# slow.time ticks from the round's end by KO (getSlowtime, 3193-3198)
+func frame_speed() -> float:
+	var speed := 1.0
+	if slowtime > 0 and intro < 0 and cur_round_time != 0:
+		if not assert_no_ko_slow:
+			var slow := Support.f32(slow_speed)
+			if slowtime < slow_fadetime:
+				var ratio := Support.f32(float(slow_fadetime - slowtime) / float(slow_fadetime))
+				slow = Support.f32(slow + Support.f32(Support.f32(1.0 - slow) * ratio))
+			speed = slow
+		slowtime -= 1
+	return speed
+
+
+# System.addFrameTime (system.go 2626-2644), t the speed of the frame after next
+func add_frame_time(t: float) -> void:
+	old_tick_count = tick_count
+	if int(tick_count_f) > tick_count:
+		tick_count += 1
+		return
+	tick_count_f = Support.f32(tick_count_f + next_add_time)
+	if int(tick_count_f) > tick_count:
+		tick_count += 1
+		last_tick = tick_count_f
+	next_add_time = t
+
+
+# System.tickInterpolation (system.go 2609-2620), TickInterpolation on, its default: how far into its tick a frame is
+func tick_interpolation(ends: bool) -> float:
+	if ends:
+		return 1.0
+	return clampf(Support.f32(Support.f32(tick_count_f - last_tick) + next_add_time), 0.0, 1.0)
 
 
 # Halts the world if the runtime has reached a branch it has not ported since the world began: records why and the
@@ -905,21 +1051,44 @@ func action() -> bool:
 		if check_halt():
 			return true
 		i += 1
-	# actionFinish (char.go 12180-12256): not ported yet but for its KO check, which acts at life 0, and the over flag,
-	# cleared while the entity is alive and the round has not ended
 	for e in run_order:
-		e.in_guard_dist = false # before hit detection sets it again (char.go 12208-12210)
-		if not e.pause_bool: # the hit's frame flags (char.go 12202-12205)
-			e.ghv.frame = false
-			e.mhv_frame = false
-		e.prev_fall_flag = e.ghv.fallflag # char.go 12213
-		if e.life <= 0:
-			Unported.acting = e
-			Unported.reached("actionFinish: the KO check")
-		elif e.alive() and not round_ended():
-			e.over_alive = false
+		Unported.acting = e
+		action_finish(e)
 	Unported.acting = null
 	return check_halt()
+
+
+# Char.actionFinish (char.go 12180-12256): the frame flags, the guard distance (hit detection sets it again) and the
+# fall flag as it is before hit detection; then, outside a hit pause, the KO of a living entity at life 0: the KO's
+# sound (11, 0) and its echo's timer unless nokosnd is asserted, the KO flag, control off, and a player not in move
+# type H and not changing state sent to 5030, falling, with state time 1 (so 5030's HitVelSet does not run). Then the
+# over flags: cleared while alive with life and the round not ended; an entity in 5150 is out of the round, KO'd or
+# not, which makes every enemy list stale (setSCF, char.go 4811-4817; unsetSCF of both flags at once does not).
+# AssertSpecial's globalnoko, noko and noguardko are refused by the build.
+func action_finish(e: Entity) -> void:
+	if not e.pause_bool:
+		e.ghv.frame = false
+		e.mhv_frame = false
+	e.in_guard_dist = false
+	e.prev_fall_flag = e.ghv.fallflag
+	if not e.hit_pause() and not e.pause_bool and e.alive() and e.life <= 0:
+		if not assert_no_ko_snd:
+			e.play_ko_sound(100)
+			if int(e.constants["data.ko.echo"]) != 0:
+				e.ko_echo_timer = 1
+		e.ko = true
+		e.ctrl = false
+		if not e.changing_state and e.helper_index == 0 and e.move_type != "H":
+			e.ghv.fallflag = true
+			StateRunner.change_state(e, 5030, -1, 0, e.char_data) # selfState(5030, -1, -1, 0)
+			e.state_time = 1
+	if e.alive() and e.life > 0 and not round_ended():
+		e.over_alive = false
+		e.over_ko = false
+	if e.state_no == 5150 and not e.over_ko:
+		e.over_ko = true
+		if e.player_type:
+			enemy_near_changed = true
 
 
 # CharList.commandUpdate (char.go 13236-13319), for the players: the keys each holds this tick, read by its commands.
@@ -951,59 +1120,76 @@ func command_update() -> void:
 	Unported.acting = null
 
 
-# CharList.update (char.go 13409-13429) and the part of Char.update (char.go 12314-12474) the next tick reads: the
-# interpolated position, then on each tick frame the old position takes the new one and the entity may act again
-# (minus 3) and its final defence is recomputed; a getter acting again in move type H is moved by its hit's offsets
-# (minDist's and maxDist's snap); hittmp and the fall mechanics; leaving move type H takes it off its attackers' targets
-# (exitTarget); then Char.track. Binding and the KO echo, which update also handles, do not arise yet; the guard flag
-# from a guard state (char.go 12332-12334) waits for step 1c.4's guard states.
-func char_update() -> void:
+# CharList.update (char.go 13409-13429) and the part of Char.update (char.go 12314-12474) the next tick reads, every
+# frame: on the frame that begins a tick, update_tick; then the interpolated position and the KO sound's echo, counted in
+# frames; on the frame that ends the tick (tickNextFrame) the old position takes the new one and the entity may act
+# again (minus 3); then Char.track. Binding, which update also handles, does not arise yet; the guard flag from a guard
+# state (char.go 12332-12334) waits for step 1c.4's guard states.
+func char_update(begins: bool, ends: bool) -> void:
 	for e in run_order:
 		if e.disabled:
 			continue
-		# the hit's offsets (char.go 12338-12350): a getter acting again in move type H moves by them, each once, before the interpolation
-		if e.act_tmp > 0 and e.move_type == "H":
-			if e.ghv.xoff != 0.0:
-				e.set_pos_x(Support.f32(e.pos.x + e.ghv.xoff))
-				e.ghv.xoff = 0.0
-			if e.ghv.yoff != 0.0:
-				e.set_pos_y(Support.f32(e.pos.y + e.ghv.yoff))
-				e.ghv.yoff = 0.0
-			if e.ghv.zoff != 0.0:
-				e.set_pos_z(Support.f32(e.pos.z + e.ghv.zoff))
-				e.ghv.zoff = 0.0
-		e.interpolate()
-		e.minus = 3
-		# finalDefense (char.go 12424-12428): data.defence times DefenceMulSet's multiplier (not yet in force while its
-		# onhit holds it back outside move type H), the SuperPause and fall multipliers (1: refused, never set), over
-		# 100, in float32
-		var custom: float = e.custom_defense if not e.defense_mul_delay or e.move_type == "H" else 1.0
-		var d: float = Support.f32(Support.f32(Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) *
-				custom) * e.super_defense_mul) * e.fall_defense_mul)
-		e.final_defense = Support.f32(d / 100.0)
-		# an entity in move type H (char.go 12365-12399): hittmp from the fall flag (2 while falling); on the first tick
-		# of states 5070 and 5100, the fall defence multiplier ((fall.defence_up + 100) / 100, gi().data.fall.defence_mul)
-		# and the fall count, and from the second fall into 5100 the down recovery time halved and, at 10 or less, a
-		# NotHitBy of everything for 180 ticks in slot 0 (AssertSpecial's nofalldefenceup and nofallcount are refused).
-		# The first attack flag (sys.firstAttack, char.go 12367-12371, read only by the FirstAttack trigger, IKEMEN GO's
-		# own and refused by the scope check) and the pause move times (12372-12377: SuperPause's and Pause's movetime,
-		# both controllers refused) are not kept
-		if e.move_type == "H":
-			e.hit_tmp = int(e.ghv.fallflag) + 1
-			if e.act_tmp > 0 and (e.state_no == 5070 or e.state_no == 5100) and e.state_time == 1:
-				var up: float = float(e.char_data.constants["data.fall.defence_up"])
-				e.fall_defense_mul = Support.f32(e.fall_defense_mul * Support.f32(Support.f32(up + 100.0) / 100.0))
-				e.ghv.fallcount += 1
-				if e.ghv.fallcount > 1 and e.state_no == 5100:
-					if e.ghv.down_recovertime > 0:
-						e.ghv.down_recovertime = int(floor(e.ghv.down_recovertime / 2.0))
-					if e.ghv.down_recovertime <= 10:
-						e.hitby[0][0] = ~(HitDef.ST_S | HitDef.ST_C | HitDef.ST_A) # ^int32(ST_SCA)
-						e.hitby[0][1] = 180
-		if e.move_type != "H" or e.state_no == 5150: # char.go 12404-12406
-			exit_target(e)
-		e.atk_tmp = int(e.move_type != "I" or e.hitdef.reversal_attr > 0) # char.go 12411
+		if begins:
+			update_tick(e)
+		e.interpolate(tick_interpolation(ends))
+		if e.ko_echo_timer > 0: # the KO sound's echo (char.go 12445-12460): twice, 60 frames apart, quieter
+			if not e.ko or assert_no_ko_snd:
+				e.ko_echo_timer = 0
+			else:
+				if e.ko_echo_timer == 60 or e.ko_echo_timer == 120:
+					e.play_ko_sound(100 * (240 - (e.ko_echo_timer + 60)) / 240)
+				e.ko_echo_timer += 1
+		if ends:
+			e.old_pos = e.pos
+			e.pushed = false
+			e.minus = 3
 		e.track()
+
+
+# Char.update's part of the frame that begins a tick (char.go 12318-12429): the final defence; a getter acting again
+# in move type H moved by its hit's offsets (minDist's and maxDist's snap); hittmp and the fall mechanics; leaving move
+# type H takes it off its attackers' targets (exitTarget)
+func update_tick(e: Entity) -> void:
+	# the hit's offsets (char.go 12338-12350): a getter acting again in move type H moves by them, each once, before the interpolation
+	if e.act_tmp > 0 and e.move_type == "H":
+		if e.ghv.xoff != 0.0:
+			e.set_pos_x(Support.f32(e.pos.x + e.ghv.xoff))
+			e.ghv.xoff = 0.0
+		if e.ghv.yoff != 0.0:
+			e.set_pos_y(Support.f32(e.pos.y + e.ghv.yoff))
+			e.ghv.yoff = 0.0
+		if e.ghv.zoff != 0.0:
+			e.set_pos_z(Support.f32(e.pos.z + e.ghv.zoff))
+			e.ghv.zoff = 0.0
+	# finalDefense (char.go 12424-12428): data.defence times DefenceMulSet's multiplier (not yet in force while its
+	# onhit holds it back outside move type H), the SuperPause and fall multipliers (1: refused, never set), over
+	# 100, in float32
+	var custom: float = e.custom_defense if not e.defense_mul_delay or e.move_type == "H" else 1.0
+	var d: float = Support.f32(Support.f32(Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) *
+			custom) * e.super_defense_mul) * e.fall_defense_mul)
+	e.final_defense = Support.f32(d / 100.0)
+	# an entity in move type H (char.go 12365-12399): hittmp from the fall flag (2 while falling); on the first tick
+	# of states 5070 and 5100, the fall defence multiplier ((fall.defence_up + 100) / 100, gi().data.fall.defence_mul)
+	# and the fall count, and from the second fall into 5100 the down recovery time halved and, at 10 or less, a
+	# NotHitBy of everything for 180 ticks in slot 0 (AssertSpecial's nofalldefenceup and nofallcount are refused).
+	# The first attack flag (sys.firstAttack, char.go 12367-12371, read only by the FirstAttack trigger, IKEMEN GO's
+	# own and refused by the scope check) and the pause move times (12372-12377: SuperPause's and Pause's movetime,
+	# both controllers refused) are not kept
+	if e.move_type == "H":
+		e.hit_tmp = int(e.ghv.fallflag) + 1
+		if e.act_tmp > 0 and (e.state_no == 5070 or e.state_no == 5100) and e.state_time == 1:
+			var up: float = float(e.char_data.constants["data.fall.defence_up"])
+			e.fall_defense_mul = Support.f32(e.fall_defense_mul * Support.f32(Support.f32(up + 100.0) / 100.0))
+			e.ghv.fallcount += 1
+			if e.ghv.fallcount > 1 and e.state_no == 5100:
+				if e.ghv.down_recovertime > 0:
+					e.ghv.down_recovertime = int(floor(e.ghv.down_recovertime / 2.0))
+				if e.ghv.down_recovertime <= 10:
+					e.hitby[0][0] = ~(HitDef.ST_S | HitDef.ST_C | HitDef.ST_A) # ^int32(ST_SCA)
+					e.hitby[0][1] = 180
+	if e.move_type != "H" or e.state_no == 5150: # char.go 12404-12406
+		exit_target(e)
+	e.atk_tmp = int(e.move_type != "I" or e.hitdef.reversal_attr > 0) # char.go 12411
 
 
 # Char.exitTarget (char.go 10123-10139): the entity leaves the target lists of the attackers that hit it. hittmp is
@@ -1066,13 +1252,13 @@ func enemy_near(c: Entity, n: int, p2list: bool) -> Entity:
 
 
 # The one candidates function (the damage contract's question): the entities c may take as an enemy, from
-# CharList.enemyNear's loop: player-type entities that are c's enemies, for P2 those not in standby nor KO'd and out
-# (SCF_over_ko: not ported, round flow sets it, step 7), for enemynear the players
+# CharList.enemyNear's loop (char.go 14281-14293): player-type entities that are c's enemies, for P2 those not in
+# standby nor out of the round (SCF_over_ko: lying defeated in 5150), for enemynear the players
 func candidates(c: Entity, p2list: bool) -> Array[Entity]:
 	var out: Array[Entity] = []
 	for e in run_order:
 		if e.player_type and Redirect.is_enemy_of(c, e):
-			if p2list and not e.standby or not p2list and e.helper_index == 0:
+			if p2list and not e.standby and not e.over_ko or not p2list and e.helper_index == 0:
 				out.append(e)
 	return out
 

@@ -151,6 +151,43 @@ func replayKeys(t *testing.T, input string) string {
 	return path
 }
 
+// keysByFrame renumbers replayKeys' lines, one a record, by the tick that reads them: the record of the tick's first
+// frame, counted from the trace's first tick. They are the same number until a KO's slow motion gives a tick several
+// frames, whose other records no tick reads.
+func keysByFrame(t *testing.T, path string, oracle map[int]*oracleTick) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	records := map[int]string{}
+	for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		n, keys, _ := strings.Cut(l, " ")
+		record, err := strconv.Atoi(n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		records[record] = keys
+	}
+	var ticks []int
+	for tick := range oracle {
+		ticks = append(ticks, tick)
+	}
+	sort.Ints(ticks)
+	shift := oracle[ticks[0]].n - ticks[0]
+	var w strings.Builder
+	for _, tick := range ticks {
+		if keys, ok := records[oracle[tick].n-shift]; ok {
+			fmt.Fprintf(&w, "%d %s\n", tick, keys)
+		}
+	}
+	out := path + "-ticks"
+	if err := os.WriteFile(out, []byte(w.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
 // replayFrames decodes an IKEMEN GO v1.0.0 replay (netplay.go; oracle/driver/replay): "IKRPLCFG", a uint16 format
 // version, a uint32 length and a JSON header; "IKRPLSYN", the int32 seed and the int32 prematch time; then for each
 // frame, eight controllers' uint16 input bits and six bytes of analog axes, little-endian.

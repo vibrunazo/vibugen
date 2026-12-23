@@ -55,7 +55,7 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 			f.hdList(p, fallback, "b", []string{"ground_fall = %s"}, done)
 		case "air_fall":
 			f.hdList(p, fallback, "b", []string{"air_fall = int(%s)"}, done)
-		case "fall_recover", "down_bounce", "forcenofall":
+		case "fall_recover", "fall_kill", "down_bounce", "forcenofall":
 			f.hdList(p, fallback, "b", []string{p.Name + " = %s"}, done)
 		case "air_velocity", "down_velocity":
 			f.hdList(p, fallback, "ff", []string{p.Name + "[0] = %s", p.Name + "[1] = %s"}, done)

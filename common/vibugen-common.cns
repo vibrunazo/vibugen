@@ -3,7 +3,8 @@
 ; (data/common1.cns.zss), so that a character behaves as it does under IKEMEN GO's own; a character that names
 ; Elecbyte's common1.cns gets this file instead. Milestone 1b step 4: movement (stand, crouch, walk, jump, land, run,
 ; hop back), the round's start (5900, 190, 191) and its end by time over (170, 175: step 7, stop B). Milestone 1c
-; step 1: the get-hit states for a hit with no fall (5000, 5001, 5010, 5011). Guard, the falls and the KO come later.
+; steps 1 to 3: the get-hit states (5000 to 5081), the falls, lying, getting up and recovering (5100 to 5120, 5200 to
+; 5210), and lying defeated (5150). Guard comes later.
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; Standing. The turning animation (5) runs out before the standing one comes back; the y velocity goes on the first
@@ -1122,6 +1123,57 @@ type = ChangeState
 trigger1 = animtime = 0
 value = 0
 ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; Lying defeated, where a fall ends once the player is KO'd (from 5110). On the first tick the animation 5140, or its
+; variant of a 5111 to 5119 or 5171 to 5179 one, when the character has it; without it 5110, unless already lying in
+; one. Once the match is over that animation plus 10 (5150 to 5159), when the character has it, once. Each tick x
+; velocity times 0.85, and 0 under the friction threshold, once. Not hittable for a tick, each tick. The engine reads
+; this state's number: the player is then out of the round (P2 no longer finds it).
+[Statedef 5150]
+type = L
+movetype = H
+physics = N
+ctrl = 0
+sprpriority = -3
+
+[State 5150, the variant]
+type = ChangeAnim
+trigger1 = time = 0 && (anim = [5111, 5119] || anim = [5171, 5179]) && selfanimexist(5140 + anim % 10)
+value = 5140 + anim % 10
+
+[State 5150, the animation]
+type = ChangeAnim
+trigger1 = time = 0 && anim != [5140, 5149] && selfanimexist(5140)
+value = 5140
+
+[State 5150, without one]
+type = ChangeAnim
+trigger1 = time = 0 && anim != [5110, 5119] && anim != [5140, 5159]
+value = 5110
+
+[State 5150, the match over]
+type = ChangeAnim
+trigger1 = matchover && anim = [5140, 5149] && selfanimexist(anim + 10)
+persistent = 0
+value = anim + 10
+
+[State 5150, the slide slowed]
+type = VelMul
+trigger1 = 1
+x = .85
+
+[State 5150, the slide stopped]
+type = VelSet
+trigger1 = abs(vel x) < const(movement.down.friction.threshold)
+persistent = 0
+x = 0
+
+[State 5150, not hittable]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; Recovering on the ground, still falling: the animation 5050 when 5035 runs out; after the first tick the hit's y

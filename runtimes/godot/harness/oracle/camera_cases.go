@@ -68,6 +68,7 @@ type camChar struct {
 	Push                       *pushProps `json:",omitempty"` // push: what pushDetection reads besides the above
 	EdgeP                      *edgeProps `json:",omitempty"` // edge: what the edge triggers and Width read
 	Hit                        *hitProps  `json:",omitempty"` // hit: what hit detection reads besides Push
+	Ko                         *koProps   `json:",omitempty"` // ko: what the KO's functions read
 }
 
 // hitProps is what hit detection reads of a character beyond the push's fields (step 1c.1): its HitDef as
@@ -110,6 +111,8 @@ type hitResProps struct {
 	Mugen10, Guarding, Changing, GetHit               bool
 	GhvGuarded, GhvFallflag                           bool
 	GhvDamage, GhvHitcount                            int32
+	Ko                                                bool      // KO'd before this hit
+	KoVel                                             [7]string // velocity.ground.gethit.ko: xmul, add x and y, ymin; air: add x and y, ymin
 	Out                                               string
 	More                                              hitMore
 }
@@ -137,6 +140,7 @@ var hitMoreFloats = []struct {
 	name string
 	opts []float32
 }{{"yaccel", []float32{0.35, -0.5}}, {"zaccel", []float32{0.2, -1}}, {"ground_velocity2", []float32{1.5, -2}},
+	{"air_velocity0", []float32{-2.5, 4}}, {"air_velocity1", []float32{-6, 3}},
 	{"fall_xvelocity", []float32{0, -2.5}}, {"fall_yvelocity", []float32{-6, 3}}, {"fall_zvelocity", []float32{1.25}},
 	{"fall_envshake_freq", []float32{30, 90.5}}, {"fall_envshake_phase", []float32{0, 45}},
 	{"fall_envshake_mul", []float32{0.5, 2}}, {"fall_envshake_dir", []float32{90, -45}},
@@ -215,6 +219,10 @@ func setHitMore(hd *HitDef, m hitMore) {
 			hd.yaccel = v
 		case "zaccel":
 			hd.zaccel = v
+		case "air_velocity0":
+			hd.air_velocity[0] = v
+		case "air_velocity1":
+			hd.air_velocity[1] = v
 		case "ground_velocity2":
 			hd.ground_velocity[2] = v
 		case "fall_xvelocity":
@@ -328,11 +336,18 @@ func makeHitChar(cc camChar, id int32) *Char {
 		c.global.mugenver = [2]uint16{1, 0}
 	}
 	if x.Guarding {
-		c.scfFlags |= SCF_guard
+		c.systemFlag |= SCF_guard
 	}
 	if x.GetHit {
 		c.csfFlags |= CSF_gethit
 	}
+	if x.Ko {
+		c.systemFlag |= SCF_ko
+	}
+	c.kovelocity = true // a player's (char.go 3517)
+	gv, av := &c.global.velocity.ground.gethit.ko, &c.global.velocity.air.gethit.ko
+	gv.xmul, gv.add, gv.ymin = f32(x.KoVel[0]), [2]float32{f32(x.KoVel[1]), f32(x.KoVel[2])}, f32(x.KoVel[3])
+	av.add, av.ymin = [2]float32{f32(x.KoVel[4]), f32(x.KoVel[5])}, f32(x.KoVel[6])
 	c.stchtmp, c.hoverIdx = x.Changing, -1
 	if cc.BindTo >= 0 {
 		c.bindToId = int32(56 + cc.BindTo)
@@ -373,7 +388,7 @@ func hitState(c *Char) string {
 func hitStateFall(c *Char) string {
 	g := &c.ghv
 	return fmt.Sprintf(" ghf %d %d %d %d %d %d %d %d %s %s %s %s %s %s %s %s %s %s %s %d %d %d %d %d %d %s %s %s %s %d %d %d %d %d %d %d "+
-		"%d %d %d mhv %d %d %d %s %s ft %d",
+		"%d %d %d mhv %d %d %d %s %s ft %d ko %s %s",
 		g.projid, g.guardflag, Btoi(g.keepstate), Btoi(g.forcestand), Btoi(g.forcecrouch), Btoi(g.p2getp1state),
 		Btoi(g.frame), Btoi(g.down_recover), encF(g.xaccel), encF(g.yaccel), encF(g.zaccel), encF(g.zvel), encF(g.yoff),
 		encF(g.zoff), encF(g.standfriction), encF(g.crouchfriction), encF(g.fall_xvelocity), encF(g.fall_yvelocity),
@@ -381,7 +396,8 @@ func hitStateFall(c *Char) string {
 		g.fall_envshake_time, g.fall_envshake_ampl, encF(g.fall_envshake_freq), encF(g.fall_envshake_phase),
 		encF(g.fall_envshake_mul), encF(g.fall_envshake_dir), g.down_recovertime, g.airanimtype, g.fall_animtype,
 		g.redlife, g.dizzypoints, g.guardpower, g.guarddamage, g.hitredlife, g.guardredlife, g.fallcount,
-		Btoi(c.mhv.frame), c.mhv.playerid, c.mhv.playerno, encF(c.mhv.sparkxy[0]), encF(c.mhv.sparkxy[1]), c.fallTime)
+		Btoi(c.mhv.frame), c.mhv.playerid, c.mhv.playerno, encF(c.mhv.sparkxy[0]), encF(c.mhv.sparkxy[1]), c.fallTime,
+		encF(g.xveladd), encF(g.yveladd))
 }
 
 // edgeProps is what the edge and screen triggers and the Width controller read of a character beyond the camera's
@@ -426,7 +442,7 @@ type pushProps struct {
 }
 
 type camCase struct {
-	Kind  string    `json:"kind"` // reset, seq, bound, track, interp, push, clsn
+	Kind  string    `json:"kind"` // reset, seq, bound, track, interp, push, clsn, edge, hit, ko
 	Stage camStage  `json:"stage"`
 	Cam   [7]string `json:"cam,omitempty"` // seq: Pos x, Pos y, Scale, ywithoutbound, zoomindelaytime, then
 	// snapToTarget (0 or 1) and the prev* tracking as 4 more below
@@ -438,6 +454,8 @@ type camCase struct {
 	Xmax  string    `json:"xmax,omitempty"`
 	Bound [2]string `json:"leftright,omitempty"` // bound: the stage's leftbound and rightbound
 	Track [6]string `json:"tracking,omitempty"`  // track: the camera's tracking before the call
+	Spd   string    `json:"spd,omitempty"`       // interp: how far into its tick the frame is
+	Round *koRound  `json:",omitempty"`          // ko: the round
 }
 
 func f32(s string) float32 {
@@ -749,7 +767,7 @@ func makeChar(c camChar, id int32) *Char {
 	flag(c.MoveY, CSF_movecamera_y)
 	flag(c.Posfreeze, CSF_posfreeze)
 	if c.Standby {
-		ch.scfFlags |= SCF_standby
+		ch.systemFlag |= SCF_standby
 	}
 	return ch
 }
@@ -792,7 +810,7 @@ func makePushChar(cc camChar, id int32) *Char {
 		c.csfFlags |= CSF_playerpush
 	}
 	if p.Disabled {
-		c.scfFlags |= SCF_disabled
+		c.systemFlag |= SCF_disabled
 	}
 	return c
 }
@@ -1080,7 +1098,9 @@ func runCamCase(k camCase) (out string) {
 		return strings.Join(o, " ")
 	case "interp":
 		c := makeChar(k.Chars[0], 0)
+		vgInterpolation = f32(k.Spd)
 		c.interpolate()
+		vgInterpolation = 1
 		return charState(c)
 	case "edge":
 		return runEdge(k)
@@ -1136,7 +1156,7 @@ func runCamCase(k camCase) (out string) {
 		sys.charList.runOrder = nil
 		if hitDiag { // every stop IKEMEN GO's code met, not only the case's own
 			var met []string
-			for _, o := range []string{"guard", "ko", "spark", "score", "snaptime", "p1stateno", "bind"} {
+			for _, o := range []string{"guard", "spark", "score", "snaptime", "p1stateno", "bind"} {
 				if hitOutReached(o, chars) {
 					met = append(met, o)
 				}
@@ -1159,6 +1179,8 @@ func runCamCase(k camCase) (out string) {
 			o = append(o, fmt.Sprintf("%d %d %s", Btoi(c.inguarddist), c.atktmp, hitState(c)))
 		}
 		return strings.Join(o, " | ")
+	case "ko":
+		return runKo(k)
 	case "clsn":
 		// a HitDef's box check (hitDetectionPlayer, char.go 13527): the attacker's Clsn1 against the getter's group
 		// p2clsncheck, 2 for a HitDef (char.go 975-981), with reqcheck
@@ -1227,7 +1249,7 @@ func genCam(dir string) {
 		t := randTicks(r, 1)[0]
 		emit(camCase{Kind: "track", Stage: k.Stage, Chars: []camChar{randCamChar(r), randCamChar(r)},
 			Track: [6]string{t.Leftest, t.Rightest, t.Highest, t.Lowest, t.Leftvel, t.Rightvel}})
-		emit(camCase{Kind: "interp", Stage: k.Stage, Chars: []camChar{randCamChar(r)}})
+		emit(camCase{Kind: "interp", Spd: encF([]float32{1, 0.25, 0.7, 0.99609375}[r.Intn(4)]), Stage: k.Stage, Chars: []camChar{randCamChar(r)}})
 		n += 4
 	}
 	// The push: two players, or three (one of them the other's partner), near enough that most size boxes overlap
@@ -1387,20 +1409,19 @@ func genCam(dir string) {
 		if r.Intn(4) == 0 {
 			// no ReversalDef: the runtime's stops for it are inside detection, where IKEMEN GO's code leaves no mark, and
 			// the backend refuses the controller
-			out = []string{"guard", "ko", "spark", "score", "snaptime", "p1stateno", "bind"}[r.Intn(7)]
+			out = []string{"guard", "spark", "score", "snaptime", "p1stateno", "bind"}[r.Intn(6)]
 		}
 		arms["out="+out]++
 		if r.Intn(10) == 0 { // P1's mindist exactly at P2 (the comparison's edge)
 			chars[0].Hit.Res.Mindist = encF(f32(chars[1].Pos[0]) - f32(chars[0].Pos[0]))
 			arms["mindist=at P2"]++
 		}
-		guarding, kill := false, false
+		guarding := false
 		for j := range chars {
 			setHitOut(&chars[j], out, j)
 			guarding = guarding || chars[j].Hit.Res.Guarding
-			kill = kill || chars[j].Hit.Res.Kill
 		}
-		// outside the guard draw, a guard flag meets no guardflag; outside the KO draw, a killing hit meets full life
+		// outside the guard draw, a guard flag meets no guardflag
 		for j := range chars {
 			x := &chars[j].Hit.Res
 			if hitDiag {
@@ -1408,9 +1429,6 @@ func genCam(dir string) {
 			}
 			if out != "guard" && guarding {
 				x.Guardflag = 0
-			}
-			if out != "ko" && kill {
-				x.Life = 1000
 			}
 		}
 		// half the guard draws: a guard the getter would not survive (guard damage 40 against life 20), so the hit lands
@@ -1455,6 +1473,7 @@ func genCam(dir string) {
 	fmt.Printf("push, aimed: %d of 4000 cases push; of those, %d with the first two weights unequal, %d with a y gap "+
 		"about the height (that player pushed), %d with the player at its limit pushed, %d with three or four players\n",
 		tally[0], tally[1], tally[2], tally[3], tally[4])
+	n += genKo(r, emit)
 	check(cw.Flush())
 	check(ew.Flush())
 	cases.Close()
@@ -1578,7 +1597,7 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 		Damage: pick("damage", 0, 1, 10, 50, 120), Hittime: pick("hittime", 0, 10, 14, -1),
 		Slidetime: int32(r.Intn(12)), Pausetime: [2]int32{int32(r.Intn(13)), int32(r.Intn(13))},
 		Hitsound:       [][2]int32{{-1, 0}, {0, 0}, {5, 3}}[r.Intn(3)],
-		GroundVelocity: [2]string{encF([]float32{-3, -5, 0, 2.5}[r.Intn(4)]), encF([]float32{0, 0, -4, -6}[r.Intn(4)])},
+		GroundVelocity: [2]string{encF([]float32{-3, -5, 0, 2.5}[r.Intn(4)]), encF([]float32{0, 0, -4, -6, 3}[r.Intn(5)])},
 		P1facing:       pick("p1facing", 0, 0, 0, -1, 1), P2facing: pick("p2facing", 0, 0, 1, -1),
 		P1getp2facing: pick("p1getp2facing", 0, 0, 0, 1, -1), Forcestand: pick("forcestand", 0, 0, 1),
 		Forcecrouch: pick("forcecrouch", 0, 0, 1), Numhits: pick("numhits", 1, 1, 2), Sparkno: -1,
@@ -1586,10 +1605,21 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 		P1sprpriority: []int32{IErr, 2}[r.Intn(2)], P2sprpriority: []int32{0, -1}[r.Intn(2)],
 		Guardflag: []int32{0, 1, 2, 7}[r.Intn(4)], P1stateno: -1, Unhittable1: pick("unhittable1", -1, -1, 0, 5),
 		Cornerpush: encF([]float32{0, -7.5, 3}[r.Intn(3)]), Mindist: encF(float32(math.NaN())),
-		Kill: r.Intn(4) != 0, Life: pick("life", 1000, 1000, 60), Defence: pick("defence", 100, 100, 150, 50),
+		Kill: r.Intn(4) != 0, Life: pick("life", 1000, 1000, 60, 60, 0), Defence: pick("defence", 100, 100, 150, 50),
 		Attack: pick("attack", 100, 100, 80, 130, 30), Mugen10: r.Intn(3) != 0, Changing: r.Intn(10) == 0,
 		GetHit: r.Intn(10) == 0, GhvHitcount: int32(r.Intn(3)), More: randHitMore(r, arms),
 		GroundFall: r.Intn(4) == 0} // a fall and a y velocity, ported in step 1c.2, drawn as any other value
+	for i, o := range [7][]float32{{0.66, 0.66, 1, 0.3}, {-2.5, -2.5, 0, 1.7}, {-2, -2, 0, 3}, {-6, -6, -3, 1}, {-2.5, -2.5, 0.7},
+		{-2, -2, 1.5}, {-3, -3, -7}} { // the defaults, and values of a character's own
+		x.KoVel[i] = encF(o[r.Intn(len(o))])
+	}
+	if x.Life == 0 && r.Intn(4) != 0 || r.Intn(20) == 0 {
+		x.Ko = true
+		arms["KO'd before"]++
+	}
+	if r.Intn(8) == 0 {
+		x.GhvDamage = []int32{20, 60, 1000}[r.Intn(3)] // held damage: 1000 alone reaches a life
+	}
 	if r.Intn(5) == 0 {
 		x.Mindist = encF([]float32{20, -10}[r.Intn(2)])
 		arms["mindist=set"]++
@@ -1604,13 +1634,12 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 }
 
 // setHitOut sets the one parameter outside the ported domain a case may hold (its stop's name), on both characters;
-// outside it, a guard flag never meets a guardflag that covers the getter's state type, and a hit never kills
+// outside it, a guard flag never meets a guardflag that covers the getter's state type
 func setHitOut(cc *camChar, out string, j int) {
 	x := &cc.Hit.Res
 	x.Out = out
-	if out == "guard" || out == "ko" {
-		// not of type None: a guard against one is hitResult -2, with no MoveContact to read the stop from, and one of type
-		// None never kills
+	if out == "guard" {
+		// not of type None: a guard against one is hitResult -2, with no MoveContact to read the stop from
 		x.GroundType = max(x.GroundType, 1)
 		if v, ok := x.More.Ints["air_type"]; ok && v == 0 {
 			x.More.Ints["air_type"] = 1
@@ -1621,11 +1650,6 @@ func setHitOut(cc *camChar, out string, j int) {
 		x.Guarding, x.Guardflag = true, 7
 	case "reversal":
 		x.Reversal = true
-	case "ko":
-		x.Kill, x.Life, x.Damage = j == 1, 20, 50 // P1's hit kills only through P2's held damage
-		if j == 1 {                               // a getter whose held damage already reaches its life: kill forced (char.go 10898-10900)
-			x.GhvDamage = 20
-		}
 	case "spark":
 		x.Sparkno = 2
 	case "score":
@@ -1658,10 +1682,6 @@ func hitOutReached(out string, chars []*Char) bool {
 			}
 		case "reversal":
 			if g.mctype == MC_Reversed {
-				return true
-			}
-		case "ko":
-			if g.csf(CSF_gethit) && g.ghv.damage >= g.life && g.ghv.kill {
 				return true
 			}
 		}

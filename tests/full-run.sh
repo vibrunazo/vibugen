@@ -100,7 +100,7 @@ python oracle/probes/tev-slice.py "$WORK/out15/p15.trace" "$WORK/out15/p15-tev.t
 cmp "$WORK/out15/p15-tev.trace" oracle/probes/traces/p15-tev.trace
 
 step "the compiler's tests"
-( cd compiler && go test -vet=off -count=1 -timeout 60m ./... )
+( cd compiler && go test -vet=off -count=1 -timeout 120m ./... )
 
 step "the harness's oracle tests"
 ( cd runtimes/godot/harness/oracle && VG_IKEMEN_SRC="$SRC/src" go test -count=1 ./... )

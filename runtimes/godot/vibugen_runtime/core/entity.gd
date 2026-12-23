@@ -23,7 +23,6 @@ const MC_GUARDED := 1
 const MC_REVERSED := 2
 const TM_SIMUL := 1
 const TM_TAG := 3
-const FT_KO := 1 # FinishType's KO: never set (a KO stops the run), read by WinKO and LoseKO
 const MAX_LOOP := 2500 # IKEMEN GO's MaxLoop (bytecode.go 15)
 
 var world: World
@@ -159,7 +158,9 @@ var act_tmp := 0 # acttmp: above 0 when its turn ran outside a pause and a hitpa
 # actionPrepare after the hard-coded keys read them
 var no_walk := false
 var no_auto_turn := false
-var ko := false # SCF_ko: set by actionFinish's KO check at life 0, which stops the run (core/world.gd): never set
+var ko := false # SCF_ko: set by actionFinish's KO check at life 0 (World.action_finish)
+var over_ko := false # SCF_over_ko: out of the round, lying defeated in 5150 (World.action_finish); P2 passes it over
+var ko_echo_timer := 0 # koEchoTimer: the frames since the KO's sound, plus 1, while its echo is due; 0 for none
 # PlaySnd's parameters while its Run reads them (newPlaySndParams, sound.go 1374-1382): snd_begin sets the defaults,
 # play_sound hands them on. Of PlaySndParams only those PlaySnd's ported parameters set
 var vr_v := 0 # VarRandom's locals while its Run reads its parameters (vr_begin, var_random)
@@ -392,14 +393,33 @@ func life_add_value(v: int) -> void:
 
 
 # Char.lifeSet (char.go 8738-8790): nothing for an alive entity in the round's no-damage time; clamped to 0 and the
-# maximum. Life 0 sets the win type and then the KO, which stops the run by name
+# maximum. Life 0 of a living player writes the other side's win type: its own doing (Suicide), its side's (Teammate:
+# no player of a side can hit another here), a guard that did not save it (Cheese), a hyper, a special, a throw or
+# none of those (Normal). The KO itself is World.action_finish's. lastHitter, which only the score reads, is not kept
 func life_set(v: int) -> void:
 	if alive() and world.round_no_damage():
 		return
 	life = clampi(v, 0, life_max)
-	if life == 0:
-		Unported.acting = self
-		Unported.reached("lifeSet: life 0 (the win type and the KO)")
+	if life != 0 or not player_type or team_side == 0 or not alive() or helper_index != 0:
+		return
+	var by: int = state_owner_player_no() if move_type != "H" else ghv.playerno
+	var other := (~player_no) & 1
+	if by == player_no:
+		world.win_type[other] = World.WT_SUICIDE
+	elif by >= 0 and by & 1 == player_no & 1:
+		world.win_type[other] = World.WT_TEAMMATE
+	elif move_type != "H": # in a state of the other side's: the win type stays as it was
+		return
+	elif ghv.guardko:
+		world.win_type[other] = World.WT_CHEESE
+	elif ghv.attr & HitDef.AT_AH != 0:
+		world.win_type[other] = World.WT_HYPER
+	elif ghv.attr & HitDef.AT_AS != 0:
+		world.win_type[other] = World.WT_SPECIAL
+	elif ghv.attr & HitDef.AT_AT != 0:
+		world.win_type[other] = World.WT_THROW
+	else:
+		world.win_type[other] = World.WT_NORMAL
 
 
 # Char.win, lose, drawgame, winKO, loseKO, winTime, loseTime, winPerfect (char.go 6357-6374, 5624-5637, 5427-5429):
@@ -417,11 +437,11 @@ func drawgame() -> bool:
 
 
 func win_ko() -> bool:
-	return win() and world.finish_type == FT_KO
+	return win() and world.finish_type == World.FT_KO
 
 
 func lose_ko() -> bool:
-	return lose() and world.finish_type == FT_KO
+	return lose() and world.finish_type == World.FT_KO
 
 
 func win_time() -> bool:
@@ -435,6 +455,73 @@ func lose_time() -> bool:
 func win_perfect() -> bool:
 	var t: int = world.win_type[player_no & 1]
 	return win() and t >= 11 and t < 19
+
+
+# The entity made ready for a round (System.resetRound's part for each player, system.go 2512-2518): its targets
+# dropped, back at its start without control, then Char.clearState (char.go 3546-3571) and Char.prepareNextRound
+# (3619-3661), what each clears and is kept here. The rest goes on from the round before: life and power, the state's
+# number (PrevStateNo in 5900), the animation, the last P2 found. prepareNextRound's flags that actionPrepare sets
+# again before anything reads them (the screen bound, the push, the camera's) are left as they are.
+func prepare_round() -> void:
+	targets.clear()
+	pos_reset()
+	# clearState
+	state_type = "S"
+	move_type = "I"
+	physics = "N"
+	hitdef.reset(self)
+	ghv.reset(self)
+	ghv.xoff = 0.0
+	ghv.yoff = 0.0
+	ghv.zoff = 0.0
+	mhv_overridden = false
+	mhv_power = 0
+	mhv_cornerpush_veloff = 0.0
+	mhv_sparkxy = [0.0, 0.0]
+	mhv_frame = false
+	mhv_playerid = 0
+	mhv_playerno = 0
+	hitby = _cleared_hitby()
+	move_contact_type = 0
+	move_contact_time = 0
+	hitdef_contact = false
+	fall_time = 0
+	hit_state_change_idx = -1
+	push_affect_team = 1
+	# prepareNextRound: the system variables, and CharSystemVar's fields
+	sysvars.clear()
+	sysfvars.clear()
+	air_jump_count = 0
+	no_walk = false
+	no_auto_turn = false
+	hit_count = 0
+	guard_count = 0
+	unique_hit_count = 0
+	unhittable_time = 0
+	hit_pause_time = 0
+	ctrl = false # systemFlag
+	ko = false
+	over_alive = false
+	over_ko = false
+	guard_flag = false
+	standby = false
+	get_hit = false # specialFlag
+	pos_freeze = false
+	width_set = false
+	width_edge_set = false
+	spr_priority = 0
+	received_hits = 0
+	reset_size()
+	attack_mul = [1.0, 1.0, 1.0, 1.0]
+	fall_defense_mul = 1.0
+	super_defense_mul = 1.0
+	custom_defense = 1.0
+	defense_mul_delay = false
+	final_defense = float(char_data.constants["data.defence"]) / 100.0
+	counter_hit = false
+	old_pos = pos
+	inter_pos = pos
+	enemy_near_clear()
 
 
 # Char.inputWait (char.go 9297-9312): after a time over, and from round state 4 until the win poses, its commands wait
@@ -916,16 +1003,15 @@ func track() -> void:
 		cam.lowest = Camera.gmax(f.call(inter_pos.y * local_scale), cam.lowest)
 
 
-# Char.update's interpolation of the position (char.go 12431-12442), at normal speed (tickInterpolation 1), then the
-# reset on the tick next frame (12462-12469)
-func interpolate() -> void:
+# Char.update's interpolation of the position (char.go 12431-12442), spd of the way into the tick (World's
+# tick_interpolation: 1 at normal speed, less on the frames of a KO's slow motion)
+func interpolate(spd: float) -> void:
 	if act_tmp > 0:
-		var spd := 0.0 if pushed else 1.0
+		if pushed:
+			spd = 0.0
 		if not pos_freeze:
 			for i in 3:
 				inter_pos[i] = Support.f32(pos[i] - Support.f32(Support.f32(pos[i] - old_pos[i]) * Support.f32(1.0 - spd)))
-	old_pos = pos
-	pushed = false
 
 
 # Char.getStandFriction and getCrouchFriction (char.go 9703-9715): the character's, but in move type H the HitDef's
@@ -1416,7 +1502,12 @@ func snd_set_freqmul(x: float) -> void:
 # Char.playSound, as far as what it is given: recorded as the world's sound event, which the headless observer writes
 # as its first act (spikes/s2/driver/s2_observe.go, vgSoundEvent). Playing the sound is not ported
 func play_sound() -> void:
-	world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul])
+	world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul, snd_volume])
+
+
+# The KO's sound, 11,0 of the character's own (char.go 12224-12229, 12450-12456)
+func play_ko_sound(volume: int) -> void:
+	world.sound_events.append([id, "", 11, 0, -1, 1.0, volume])
 
 
 # Char.numProjID (char.go 5950-5966): how many of the player's projectiles have the id asked (a negative one is 0,

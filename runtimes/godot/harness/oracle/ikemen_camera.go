@@ -738,8 +738,8 @@ func (s *System) xLimits() {
 // end of copy
 }
 
-// interpolate holds Char.update's interpolation of the position (in update, after its tick-frame part), and the
-// reset on a tick next frame that follows it. Written for vibugen around the copy.
+// interpolate holds Char.update's interpolation of the position (in update, after its tick-frame part). Written for
+// vibugen around the copy.
 func (c *Char) interpolate() {
 // char.go 12431-12442
 	// Update position interpolation
@@ -755,8 +755,4 @@ func (c *Char) interpolate() {
 		}
 	}
 // end of copy
-	if sys.tickNextFrame() {
-		c.oldPos = c.pos
-		c.pushed = false
-	}
 }

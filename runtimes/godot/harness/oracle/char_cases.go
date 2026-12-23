@@ -159,10 +159,10 @@ func randPosFloat(r *rand.Rand) float32 {
 func (j jsonChar) char() *Char {
 	c := &Char{id: j.ID, teamside: j.TeamSide, helperIndex: j.Helper}
 	if j.Disabled {
-		c.scfFlags |= SCF_disabled
+		c.systemFlag |= SCF_disabled
 	}
 	if j.Standby {
-		c.scfFlags |= SCF_standby
+		c.systemFlag |= SCF_standby
 	}
 	c.ss.moveType = map[string]MoveType{"I": MT_I, "H": MT_H, "A": MT_A}[j.Move]
 	if j.First {

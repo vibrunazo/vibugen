@@ -228,11 +228,19 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   there; a World with no inputs keeps the pin's values.
 - **vibugen** takes them as world settings at those values: `World.start_waittime`, `round_time`, `callfight_time`,
   `ctrl_time`, `over_waittime` and `max_round_time`, and for the round's end `over_hittime`, `over_wintime`,
-  `over_forcewintime`, `over_time`, `fadeout_time`, `clutch_threshold`, `match_wins` and `max_draws`. No screenpack is
-  read.
+  `over_forcewintime`, `over_time`, `fadeout_time`, `clutch_threshold`, `match_wins` and `max_draws`, and for the KO's
+  slow motion `slow_time` 60, `slow_speed` 0.25 and `slow_fadetime` 45. No screenpack is read.
 - **Why:** a screenpack is a game's presentation, not a character's or a stage's data, and vibugen has no screenpack
   reader yet. Decided by the orchestrator (step 7), the owner told: reading a `fight.def` belongs with the screenpack
   work.
+
+## The match's last tick
+
+- **IKEMEN GO**, when the round is over and the match with it, holds one tick more before it leaves the fight, with
+  every character's states run on it [run: probe 59's run n, tick 587].
+- **vibugen** ends the match in place of that tick: `World.tick()` runs nothing more and the world emits `match_ended`.
+- **Why:** the match around the character is built to work, not tick for tick (plan D12), and no later tick reads what
+  a character does on that one.
 
 ## A palette asked for by no one, for two copies of one character
 

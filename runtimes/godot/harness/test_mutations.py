@@ -32,7 +32,7 @@ class MutationTests(unittest.TestCase):
                 (0, 'PASS\n', 'error'), (0, PASS + 'testing: warning: no tests to run', 'error'),
                 (0, PASS.replace('TestCase', 'TestExprsFourWay') + 'testing: warning: no tests to run', 'pass'),
                 (1, FAIL + '    --- SKIP: TestOther', 'error'), (0, PASS + '--- SKIP: TestOther', 'error'),
-                (1, FAIL + 'the kit did not run', 'error'), (1, FAIL + 'VG_REQUIRE=1, and this check cannot run', 'error'),
+                (1, FAIL + 'the kit did not run', 'error'), (1, FAIL + 'Godot died in x.gd: exit 7', 'error'), (1, FAIL + 'VG_REQUIRE=1, and this check cannot run', 'error'),
                 ('timeout', '', 'timeout'), (1, FAIL + 'exit status 124', 'timeout')]:
             self.assertEqual(sweep.verdict(code, out), expected, out)
 
@@ -56,6 +56,8 @@ class MutationTests(unittest.TestCase):
         self.assertEqual(sweep.excerpt(logged).splitlines()[0], '    b_test.go:4: want 1, got 2')
         logged = logged.replace('want 1, got 2', 'plain form: 3 differ')
         self.assertEqual(sweep.excerpt(logged).splitlines()[0], '    b_test.go:4: plain form: 3 differ')
+        # a stop by name, before the count of the ticks it left out
+        self.assertIn('the run stopped: STOP 4', sweep.excerpt(logged.replace('    b_test.go:4', '    b_test.go:3: the run stopped: STOP 4'+chr(10)+'    b_test.go:4')).splitlines()[0])
         # a panic printed by a passing test is not one either
         self.assertEqual(sweep.excerpt(PASS + 'panic: printed\n' + logged).splitlines()[0],
                          '    b_test.go:4: plain form: 3 differ')
@@ -70,7 +72,7 @@ class MutationTests(unittest.TestCase):
 
     def test_drivers(self):
         for driver in [sweep, swaps]:
-            for outcome in ['survive', 'catch', 'timeout', 'timeout-once']:
+            for outcome in ['survive', 'catch', 'timeout', 'timeout-once', 'baseline-error-once']:
                 for failfast in [True, False]:
                     with self.subTest(driver=driver.__name__, outcome=outcome, failfast=failfast), \
                             tempfile.TemporaryDirectory() as tmp:
@@ -94,6 +96,9 @@ class MutationTests(unittest.TestCase):
             changed = (Path(env['VG_RUNTIME_SRC']).parent / 'case.gd').read_text().strip() == 'changed'
             if ('-test.failfast' in cmd) != (changed and failfast) or '-test.v' not in cmd:
                 raise AssertionError(cmd)
+            if not changed and outcome == 'baseline-error-once' and not hung:
+                hung.append(cmd)
+                return 0, ''  # no test's PASS: the harness failed
             if changed and outcome == 'catch':
                 return 1, CAUGHT
             if changed and (outcome == 'timeout' or outcome == 'timeout-once' and not hung):
@@ -114,14 +119,16 @@ class MutationTests(unittest.TestCase):
                     ('plain', 'runtimes/godot/case.gd', 'case', [('original', 'changed')])]))
             driver.main()
         rows = [json.loads(line) for line in (work / (driver.__name__ + '-timings.jsonl')).read_text().splitlines()]
-        groups = (['edge', 'blend', 'trace', 'trace2', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'hit', 'probe', 'bola53', 'char', 'cam', 'cmd',
+        groups = (['edge', 'blend', 'trace', 'trace2', 'trace3', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'probe', 'bola53', 'char', 'cam', 'cmd',
                    'fourway', 'ops', 'halt'] if driver is sweep else
-                  ['edge', 'blend', 'trace', 'trace2', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'hit', 'bola53', 'fourway', 'golden',
+                  ['edge', 'blend', 'trace', 'trace2', 'trace3', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'bola53', 'fourway', 'golden',
                    'compiler'])
         for slot in ['w0', 'w1']:
-            self.assertEqual([r['group'] for r in rows if r['item'] == 'baseline' and r['slot'] == slot], groups)
+            ran = [r['group'] for r in rows if r['item'] == 'baseline' and r['slot'] == slot]
+            again = [r['group'] for r in rows if r['item'] == 'baseline' and r['slot'] == slot and r['verdict'] == 'error']
+            self.assertEqual(ran, again + groups)
         self.assertEqual([r['group'] for r in rows if r['item'] != 'baseline'],
-                         {'survive': groups, 'catch': ['edge'], 'timeout': ['edge', 'edge'],
+                         {'survive': groups, 'baseline-error-once': groups, 'catch': ['edge'], 'timeout': ['edge', 'edge'],
                           'timeout-once': ['edge'] + groups}[outcome])
         # what a check that did not pass printed, in its row; nothing in a row that passed
         for r in rows:
@@ -129,17 +136,20 @@ class MutationTests(unittest.TestCase):
                 self.assertNotIn('first', r)
             elif r['verdict'] == 'fail':
                 self.assertEqual(r['first'].splitlines()[0], '    case_test.go:7: plain form: compared E 10; 3 differ')
+            elif outcome == 'baseline-error-once':
+                self.assertEqual((r['item'], r['verdict']), ('baseline', 'error'))
             else:
                 self.assertEqual(r['verdict'], 'timeout')
                 self.assertIn('no output', r['first'])
         self.assertEqual(sum('first' in r for r in rows),
-                         {'survive': 0, 'catch': 1, 'timeout': 2, 'timeout-once': 1}[outcome])
+                         {'survive': 0, 'catch': 1, 'timeout': 2, 'timeout-once': 1, 'baseline-error-once': 1}[outcome])
         alone = [r['item'].endswith(' (alone)') for r in rows if r['item'] != 'baseline']
         self.assertEqual(alone, [False] + [True] * (len(alone) - 1) if outcome.startswith('timeout') else
                          [False] * len(alone))
         table = (work / (driver.__name__ + '.md')).read_text()
         self.assertIn('Made with --first edge', table)
-        want = {'survive': 'nothing', 'catch': 'edge', 'timeout': 'edge (timeout, alone)', 'timeout-once': 'nothing'}
+        want = {'survive': 'nothing', 'catch': 'edge', 'timeout': 'edge (timeout, alone)', 'timeout-once': 'nothing',
+                'baseline-error-once': 'nothing'}
         self.assertRegex(table, r'\| ' + re.escape(want[outcome]) + r' \|')
 
     def test_finish_order(self):

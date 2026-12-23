@@ -8,7 +8,7 @@ package main
 
 import "math"
 
-// char.go 518-539: Reaction and HitType
+// char.go 518-538: Reaction and HitType
 type Reaction int32
 
 const (
@@ -508,7 +508,7 @@ func (hd *HitDef) updateStateType(stateType StateType) {
 	hd.ltypehit = false
 }
 
-// char.go 1034-1116: GetHitVar
+// char.go 1034-1115: GetHitVar
 type GetHitVar struct {
 	targetedBy           [][2]int32 // ID, current juggle
 	attr                 int32
@@ -823,7 +823,7 @@ func (c *Char) addTarget(id int32) {
 	}
 }
 
-// char.go 10792-11716: Char.hitResultCheck
+// char.go 10792-11715: Char.hitResultCheck
 func (c *Char) hitResultCheck(getter *Char, proj *Projectile) (hitResult int32) {
 
 	// Player hit check

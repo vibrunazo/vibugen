@@ -586,7 +586,7 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"priority": true, "p1facing": true, "p1getp2facing": true, "p2facing": true, "p1sprpriority": true,
 	"p2sprpriority": true, "forcestand": true, "mindist": true, "maxdist": true, "snap": true, "sparkxy": true,
 	"air_type": true, "air_animtype": true, "fall": true, "air_fall": true, "fall_animtype": true, "fall_xvelocity": true,
-	"fall_yvelocity": true, "fall_recover": true, "fall_recovertime": true, "fall_damage": true, "air_velocity": true,
+	"fall_yvelocity": true, "fall_recover": true, "fall_recovertime": true, "fall_damage": true, "fall_kill": true, "air_velocity": true,
 	"air_hittime": true, "air_juggle": true, "down_velocity": true, "down_hittime": true, "down_bounce": true,
 	"air_cornerpush_veloff": true, "down_cornerpush_veloff": true, "forcenofall": true}
 
@@ -596,7 +596,6 @@ var laterControllers = map[string]string{"HitOverride": "Milestone 2", "Reversal
 // hitDefLater are HitDef's MUGEN parameters step 1c.1 does not port, each with the step that ports it
 // (oracle/probes/p55-hit.md); IKEMEN GO's own are refused by the scope check before the backend sees them.
 var hitDefLater = map[string]string{
-	"fall_kill":  "step 1c.3",
 	"guard_kill": "step 1c.4", "guard_pausetime": "step 1c.4", "guard_hittime": "step 1c.4",
 	"guard_slidetime": "step 1c.4", "guard_ctrltime": "step 1c.4", "airguard_ctrltime": "step 1c.4",
 	"guard_velocity": "step 1c.4", "airguard_velocity": "step 1c.4", "guard_dist_x": "step 1c.4",
@@ -619,10 +618,11 @@ var assertFlags = map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_
 
 // assertGlobalFlags are AssertSpecial's global flags that are ported, each the world's field it sets: GSF_intro, which
 // holds the round's countdown, GSF_timerfreeze, which stops its timer, GSF_roundnotover, which holds the round's
-// fade-out, and the drawing's four, which whatever draws reads; any other is refused.
+// fade-out, GSF_nokosnd, which silences the KO's sound, GSF_nokoslow, which the slow motion's speed reads, and the
+// drawing's four, which whatever draws reads; any other is refused.
 var assertGlobalFlags = map[string]string{"intro": "assert_intro", "timerfreeze": "assert_timer_freeze",
 	"nobardisplay": "assert_no_bar_display", "nobg": "assert_no_bg", "nofg": "assert_no_fg", "nomusic": "assert_no_music",
-	"roundnotover": "assert_round_not_over"}
+	"nokosnd": "assert_no_ko_snd", "nokoslow": "assert_no_ko_slow", "roundnotover": "assert_round_not_over"}
 
 // eachParam evaluates the controller's parameters of names, those it has, in that order (IKEMEN GO's compiled order,
 // in which its Run reads them), each as a float ('f'), an int ('i') or a bool ('b'), and has write put the effect of

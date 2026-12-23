@@ -19,7 +19,7 @@ TestNonFiniteProbe, TestBlockProbe, TestCommandProbe, TestAnimProbe and TestAnim
 (TestLogicForms), then the four-way expression check (TestExprsFourWay,
 without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
-A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
+A check that could not run (the kit did not start or run Godot, Godot died, a test skipped, a harness run wrote nothing) is an
 error, not a catch: the swap runs once more, and one that errs twice is reported as not judged and fails the run. A
 timeout among other runs is not judged there: the swap runs again at the end alone, one job, nothing else running, and
 a timeout there is a catch, named with (timeout, alone); a pass or a fail there is taken as it is.
@@ -27,7 +27,7 @@ Every swap must apply to the files as they are, with --only or without: one that
 swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
 <work>/baseline-<slot>-<check>.log, which nothing removes.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random] [--failfast]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|ko] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -441,7 +441,7 @@ def swaps():
     add('interpreter', EXP, 's5w: OC_nordrun run in the target', ('push(run(be.slice(i + 4, i + 4 + l), oc))\n\t\t\t\ti = _jump_to_next(be, i) + 1', 'push(run(be.slice(i + 4, i + 4 + l), c))\n\t\t\t\ti = _jump_to_next(be, i) + 1'))
     add('all three', ENTITY, 's5w: PlaySnd\'s channel -1 by default dropped', ('\tsnd_channel = -1\n\tsnd_volume = 100', '\tsnd_channel = 0\n\tsnd_volume = 100'))
     add('all three', ENTITY, 's5w: freqmul not clamped', ('\tsnd_freqmul = lo if x < lo else (5.0 if x > 5.0 else x)', '\tsnd_freqmul = x'))
-    add('all three', ENTITY, 's5w: the sound event without the channel', ('world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul])', 'world.sound_events.append([id, snd_ffx, snd_group, snd_number, -1, snd_freqmul])'))
+    add('all three', ENTITY, 's5w: the sound event without the channel', ('world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul, snd_volume])', 'world.sound_events.append([id, snd_ffx, snd_group, snd_number, -1, snd_freqmul, snd_volume])'))
     add(PF, GODOT_GO, 's5w: PlaySnd\'s number into its group', ('f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_number = %s", code); done() })', 'f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_group = %s", code); done() })'))
     add('interpreter', CTRL, 's5w: PlaySnd\'s number into its group, in the interpreter', ('\t\t\t\t\tcrun.snd_number = Exp.eval_i(p[1][2], c)', '\t\t\t\t\tcrun.snd_group = Exp.eval_i(p[1][2], c)'))
     # step 6's stop A (labelled "s6a:"): ScreenBound's parameters, PosSet's x and the trigger Pos x
@@ -558,13 +558,13 @@ def swaps():
     add('all three', WORLD, 's7b: the winner sent to 170, the loser to 180', ('var no := 180 if e.win() else 170 if e.lose() else 175', 'var no := 170 if e.win() else 180 if e.lose() else 175'))
     add('all three', WORLD, 's7b: a draw sent to 170', ('else 170 if e.lose() else 175', 'else 170 if e.lose() else 170'))
     add('all three', WORLD, 's7b: the effective loss of the winner', ('effective_loss = [win_team != 0, win_team != 1]', 'effective_loss = [win_team == 0, win_team == 1]'))
-    add('all three', WORLD, 's7b: the win poses not skipped', ('\t\tUnported.reached("the win poses skipped (runRoundSkip: a button in the win poses)")\n\t\treturn\n', '\t\tpass\n'))
+    add('all three', WORLD, 's7b: the win poses not skipped', ('\t\tintro = mini(intro, fade_start)\n\t\twin_skipped = true\n', '\t\tpass\n'))
     add('all three', WORLD, 's7b: the fade-out a tick early', ('if intro == fade_start and not fade_out and', 'if intro == fade_start + 1 and not fade_out and'))
     add('all three', WORLD, 's7b: every player palette 1', ('e.pal_no = palette_for(e, asked_palettes[e.player_no] if e.player_no < asked_palettes.size() else 0, assigned)', 'e.pal_no = 1'))
     add('all three', WORLD, 's7b: the asked palette kept when the character has not got it', ('\tif idx < exists.size() and exists[idx]:\n\t\treturn pal', '\treturn pal'))
     add('all three', WORLD, 's7b: the timer still counted after the round', ('\tif intro == 0 and not assert_timer_freeze:\n\t\tif max_round_time > 0', '\tif intro <= 0 and not assert_timer_freeze:\n\t\tif max_round_time > 0'))
-    add('all three', WORLD, 's7b: the final defence not recomputed', ('\t\te.final_defense = Support.f32(d / 100.0)\n', '\t\tpass\n'))
-    add('all three', WORLD, 's7b: the over flag never cleared by actionFinish', ('\t\telif e.alive() and not round_ended():\n\t\t\te.over_alive = false', '\t\telif false:\n\t\t\te.over_alive = false'))
+    add('all three', WORLD, 's7b: the final defence not recomputed', ('\te.final_defense = Support.f32(d / 100.0)\n', '\tpass\n'))
+    add('all three', WORLD, 's7b: the over flag never cleared by actionFinish', ('\t\te.over_alive = false\n\t\te.over_ko = false\n\tif e.state_no', '\t\tpass\n\tif e.state_no'))
     add('all three', WORLD, 's7b: the commands not waiting after the time over', ('\t\tif e.input_wait(): # after the round\'s end: the buffers reset, the commands not stepped\n\t\t\te.commands.buf_reset()\n\t\t\tcontinue\n', ''))
     add('all three', ENTITY, 's7b: LifeAdd not divided by the defence', ('\tif not absolute:\n\t\tadd /= final_defense', '\tif false:\n\t\tadd /= final_defense'))
     add('all three', ENTITY, 's7b: LifeAdd\'s kill ignored', ('if not kill and new_life <= 0:', 'if false and new_life <= 0:'))
@@ -595,6 +595,41 @@ def swaps():
          'if intro == fade_start and not fade_out:'))
     add('all three', WORLD, 's8c: RoundNotOver\'s turn-back a tick late',
         ('assert_round_not_over and intro == fade_start:', 'assert_round_not_over and intro == fade_start + 1:'))
+    # step 1c.3 (labelled "ko:"): the KO, the frame clock and the round after (oracle/probes/p59-ko.md)
+    HITRES = 'runtimes/godot/vibugen_runtime/core/hit_result.gd'
+    add('all three', HITRES, 'ko: xmul left out', ('\t\tif not air and ghv.yvel == 0:', '\t\tif false:'))
+    add('all three', HITRES, 'ko: xmul in the air too', ('\t\tif not air and ghv.yvel == 0:', '\t\tif air and ghv.yvel == 0:'))
+    add('all three', HITRES, 'ko: the air and ground velocities swapped', ('"velocity.air.gethit.ko." if air else', '"velocity.air.gethit.ko." if not air else'))
+    add('all three', HITRES, 'ko: x added towards the attacker', ('con[pre + "add.x"] * (1.0 if ghv.xvel > 0 else -1.0)', 'con[pre + "add.x"] * (-1.0 if ghv.xvel > 0 else 1.0)'))
+    add('all three', HITRES, 'ko: the y limit from the other side', ('if ghv.yvel > con[pre + "ymin"]:', 'if ghv.yvel < con[pre + "ymin"]:'))
+    add('all three', HITRES, 'ko: a lying getter thrown', ('\tif getter.state_type != "L":\n\t\tvar air', '\tif true:\n\t\tvar air'))
+    add('all three', HITRES, 'ko: xveladd the other way', ('ghv.xveladd = Support.f32(ghv.xvel - x0)', 'ghv.xveladd = Support.f32(x0 - ghv.xvel)'))
+    add('all three', HITRES, 'ko: no fall forced', ('static func _ko(getter) -> void:\n\tvar ghv = getter.ghv\n\tghv.fallflag = true', 'static func _ko(getter) -> void:\n\tvar ghv = getter.ghv'))
+    add('all three', WORLD, 'ko: P2 kept after 5150', ('not e.standby and not e.over_ko or', 'not e.standby or'))
+    add('all three', WORLD, 'ko: the enemy lists not cleared by the over flag', ('\t\tif e.player_type:\n\t\t\tenemy_near_changed = true\n', '\t\tpass\n'))
+    add('all three', WORLD, 'ko: a double KO a tick longer', ('if intro >= -1 and (ko[0] or ko[1]):', 'if intro >= -2 and (ko[0] or ko[1]):'))
+    add('all three', WORLD, 'ko: a double KO a tick shorter', ('if intro >= -1 and (ko[0] or ko[1]):', 'if intro >= 0 and (ko[0] or ko[1]):'))
+    add('all three', WORLD, 'ko: the loser wins', ('else int(ko[0])\n', 'else int(ko[1])\n'))
+    add('all three', WORLD, 'ko: round state 4 waiting for the KO\'d', ('or e.over_alive or e.over_ko:', 'or e.over_alive:'))
+    add('all three', WORLD, 'ko: a KO outside move type H not sent to 5030', ('if not e.changing_state and e.helper_index == 0 and e.move_type != "H":', 'if false:'))
+    add('all three', WORLD, 'ko: 5030 at state time 0', ('\t\t\te.state_time = 1\n', '\t\t\tpass\n'))
+    add('all three', WORLD, 'ko: control kept', ('\t\te.ko = true\n\t\te.ctrl = false\n', '\t\te.ko = true\n'))
+    add('all three', WORLD, 'ko: the sound whatever nokosnd', ('\t\tif not assert_no_ko_snd:\n', '\t\tif true:\n'))
+    add('all three', WORLD, 'ko: the echo a frame late', ('if e.ko_echo_timer == 60 or', 'if e.ko_echo_timer == 61 or'))
+    add('all three', WORLD, 'ko: no slow motion', ('\t\t\tspeed = slow\n', '\t\t\tpass\n'))
+    add('all three', WORLD, 'ko: the slow motion not fading', ('if slowtime < slow_fadetime:', 'if false:'))
+    add('all three', WORLD, 'ko: the slow motion a tick longer', ('if slowtime > 0 and intro < 0', 'if slowtime >= 0 and intro < 0'))
+    add('all three', WORLD, 'ko: the camera moved on a tick\'s last frame only', ('\trun_camera(x, y, scl)\n\tif ends:', '\tif ends:\n\t\trun_camera(x, y, scl)\n\tif ends:'))
+    add('all three', WORLD, 'ko: the position not interpolated', ('\tif ends:\n\t\treturn 1.0\n\treturn clampf(', '\treturn 1.0\n\treturn clampf('))
+    add('all three', WORLD, 'ko: the variables all kept into the next round', ('\t\t\te.var_range_set(of[0], of[2])\n', '\t\t\tpass\n'))
+    add('all three', WORLD, 'ko: one variable more cleared', ('e.vrs_last = int(e.constants[of[1]]) - 1', 'e.vrs_last = int(e.constants[of[1]])'))
+    add('all three', WORLD, 'ko: one variable fewer cleared', ('e.vrs_last = int(e.constants[of[1]]) - 1', 'e.vrs_last = int(e.constants[of[1]]) - 2'))
+    add('all three', WORLD, 'ko: the life not filled for the next round', ('\t\te.life = e.life_max\n\treset_round()', '\t\tpass\n\treset_round()'))
+    add('all three', WORLD, 'ko: RoundsExisted not counted', ('\t\trounds_existed[i] += 1\n', '\t\tpass\n'))
+    add('interpreter', CTRL, 'ko: fall.kill ignored, in the interpreter', ('\t\t\t\thd.fall_kill = Exp.eval_b(v[0], c)', '\t\t\t\tpass'))
+    add('interpreter', CTRL, 'ko: nokosnd as nokoslow, in the interpreter', ('\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_snd = enable', '\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_slow = enable'))
+    add('interpreter', CTRL, 'ko: nokoslow ignored, in the interpreter', ('\t\t\t\t\t\tc.world.assert_no_ko_slow = enable', '\t\t\t\t\t\tpass'))
+    add(PF, GODOT_GO, 'ko: nokosnd and nokoslow swapped', ('"nokosnd": "assert_no_ko_snd", "nokoslow": "assert_no_ko_slow"', '"nokosnd": "assert_no_ko_slow", "nokoslow": "assert_no_ko_snd"'))
     add(PF, TRIGGERS, 's7b: Lose read as Win', ('return e + ".lose()" }', 'return e + ".win()" }'))
     add(PF, TRIGGERS, 's7b: MatchOver read as false', ('return "e.world.match_over()" }', 'return "false" }'))
     add(PF, TRIGGERS, 's7b: LoseTime read as LoseKO', ('return e + ".lose_time()" }', 'return e + ".lose_ko()" }'))
@@ -740,14 +775,18 @@ def main():
     # the compiler's own checks run last, so that a plant a behaviour check catches is reported as caught by it
     times = Timings(work, 'swaps')
     checks = [('blend', '^(TestBlendCases|TestPalfxCases)$'),
-              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags)$'),
+              ('trace', '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags)$'),
               # apart, as in sweep.py: the trace group passed the time limit (187 s, 2026-12-21)
+              # and trace3 apart too: trace passed it again with six jobs, 2026-12-22
               ('trace2', '^(TestRoundStartProbe|TestTimeOverProbe)$'),
+              ('trace3', '^(TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$'),
               ('probe', probe),  # apart: with them, trace passes the time limit
               ('hitdef', '^(TestHitDefStorage|TestMugenVersionRefused)$'),
               ('fall', '^TestFallProbe$'),  # apart for the same reason
               ('fall58i', '^TestFallProbe58i$/^p58i(a|b|b09|r2|c|d|e|f|g|o)$'),  # its twenty runs in two groups, for the same reason
               ('fall58i2', '^TestFallProbe58i$/^p58i(h|i|j|k|l|m|mik|n|p|q)$'),
+              ('ko', '^TestKOProbe$/^p59(a|b|c|d|e|f|g|v)$'),  # its runs in two groups, for the same reason
+              ('ko2', '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u)$'),
               ('hit', '^TestHitProbe$'),  # apart for the same reason
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),
@@ -785,6 +824,9 @@ def main():
         failed = []
         for name, pattern in checks:
             v, _, out = times.measure(slot, 'baseline', name, check, slot, base, pattern, True)
+            if v == 'error' and name != 'golden':  # the harness failed, not a check: once more, as for a swap
+                say(f'{os.path.basename(slot)}: baseline {name} error, run again')
+                v, _, out = times.measure(slot, 'baseline', name, check, slot, base, pattern, True)
             if v != 'pass':
                 failed.append((name, v))
                 log = os.path.join(work, f'baseline-{os.path.basename(slot)}-{name}.log')

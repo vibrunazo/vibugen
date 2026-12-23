@@ -10,6 +10,9 @@ const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const S := preload("res://vibugen_runtime/core/support.gd")
+const KO_VELOCITY := ["velocity.ground.gethit.ko.xmul", "velocity.ground.gethit.ko.add.x", "velocity.ground.gethit.ko.add.y",
+	"velocity.ground.gethit.ko.ymin", "velocity.air.gethit.ko.add.x", "velocity.air.gethit.ko.add.y",
+	"velocity.air.gethit.ko.ymin"]
 
 
 static func _f(h) -> float:
@@ -180,7 +183,7 @@ func _run(w: World, k: Dictionary) -> String:
 			return " ".join(out)
 		"interp":
 			var e := _entity(w, k["chars"][0], 0)
-			e.interpolate()
+			e.interpolate(_f(k["spd"]))
 			return _char_state(e)
 		"edge":
 			return _run_edge(w, k)
@@ -215,6 +218,8 @@ func _run(w: World, k: Dictionary) -> String:
 			for e in es:
 				out.append("%d %d %s" % [int(e.in_guard_dist), e.atk_tmp, _hit_state(w, e)])
 			return " | ".join(out)
+		"ko":
+			return _run_ko(w, k)
 		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
 			var a := _push_entity(w, k["chars"][0], 56)
 			var g := _push_entity(w, k["chars"][1], 57)
@@ -247,7 +252,7 @@ static func _set_hit_more(hd, m: Dictionary) -> void:
 # The token of a stop by name in a hit case, as the oracle names the case's parameter outside the domain
 static func _hit_stop(reason: String) -> String:
 	for pair in [["guard, hitResult 2", "guard"], 
-			["a KO, life would reach 0", "ko"], ["a hit spark", "spark"],
+			["a hit spark", "spark"],
 			["a HitDef's score", "score"], ["snaptime", "snaptime"], ["p1stateno", "p1stateno"],
 			["a getter bound to the attacker", "bind"]]:
 		if reason.contains(pair[0]):
@@ -295,9 +300,10 @@ static func _hit_state_fall(e: Entity) -> String:
 		g.fall_envshake_time, g.fall_envshake_ampl, _h(g.fall_envshake_freq), _h(g.fall_envshake_phase),
 		_h(g.fall_envshake_mul), _h(g.fall_envshake_dir), g.down_recovertime, g.airanimtype, g.fall_animtype,
 		g.redlife, g.dizzypoints, g.guardpower, g.guarddamage, g.hitredlife, g.guardredlife, g.fallcount,
-		int(e.mhv_frame), e.mhv_playerid, e.mhv_playerno, _h(e.mhv_sparkxy[0]), _h(e.mhv_sparkxy[1]), e.fall_time]
+		int(e.mhv_frame), e.mhv_playerid, e.mhv_playerno, _h(e.mhv_sparkxy[0]), _h(e.mhv_sparkxy[1]), e.fall_time,
+		_h(g.xveladd), _h(g.yveladd)]
 	return (" ghf %d %d %d %d %d %d %d %d %s %s %s %s %s %s %s %s %s %s %s %d %d %d %d %d %d %s %s %s %s %d %d %d %d %d %d %d " +
-		"%d %d %d mhv %d %d %d %s %s ft %d") % f
+		"%d %d %d mhv %d %d %d %s %s ft %d ko %s %s") % f
 
 
 # A player for the hit kind: the push's, then what hit detection reads (the case's hitProps)
@@ -388,6 +394,9 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	e.guard_flag = x["Guarding"]
 	if x["GetHit"]:
 		e.get_hit = true
+	e.ko = x["Ko"]
+	for i in KO_VELOCITY.size():
+		e.char_data.constants[KO_VELOCITY[i]] = _f(x["KoVel"][i])
 	e.changing_state = x["Changing"]
 	if int(j["BindTo"]) >= 0:
 		e.bind_to_id = 56 + int(j["BindTo"])
@@ -518,4 +527,73 @@ static func _run_edge(w: World, k: Dictionary) -> String:
 	e.width_edge_set = false
 	e.reset_size()
 	out.append(_widths(e))
+	return " | ".join(out)
+
+
+# The ko kind, as oracle/ko_cases.go's runKo: each player's life set (Char.lifeSet), then the end of its action
+# (actionFinish), then the round's decision (roundEndDecision)
+static func _run_ko(w: World, k: Dictionary) -> String:
+	var r: Dictionary = k["Round"]
+	w.intro = int(r["Intro"])
+	w.cur_round_time = int(r["Time"])
+	w.clutch_threshold = int(r["Clutch"])
+	w.draws = int(r["Draws"])
+	w.max_draws = [int(r["MaxDraws"][0]), int(r["MaxDraws"][1])]
+	w.finish_type = int(r["Finish"])
+	w.win_team = int(r["WinTeam"])
+	w.win_type = [int(r["WinType"][0]), int(r["WinType"][1])]
+	w.assert_no_ko_snd = r["NoKoSnd"]
+	var es: Array[Entity] = []
+	for i in k["chars"].size():
+		var e := _entity(w, k["chars"][i], 56 + i)
+		var p: Dictionary = k["chars"][i]["Ko"]
+		e.local_scale = 1.0
+		e.char_data = CharData.new("ko", {5030: ["A", "H", "N", null, null]}, {"data.ko.echo": int(p["Echo"])},
+			Vector2i(320, 240))
+		e.constants = e.char_data.constants
+		e.state_owner = e.char_data
+		e.minus = 1
+		e.player_no = i
+		e.team_side = int(p["Teamside"]) + 1
+		e.life = int(p["Life"])
+		e.life_max = int(p["LifeMax"])
+		e.ko = p["Ko"]
+		e.over_ko = p["OverKo"]
+		e.over_alive = p["OverAlive"]
+		e.ctrl = p["Ctrl"]
+		e.state_no = int(p["StateNo"])
+		e.state_time = 7
+		e.move_type = String(p["MoveType"])
+		e.changing_state = p["Changing"]
+		e.pause_bool = p["Pause"]
+		e.hit_pause_time = 1 if p["HitPause"] else 0
+		e.ghv.playerno = int(p["GhvPlayerno"])
+		e.ghv.attr = int(p["GhvAttr"])
+		e.ghv.guardko = p["GuardKo"]
+		e.ghv.fallflag = p["Fall"]
+		e.ghv.frame = true
+		e.mhv_frame = true
+		e.in_guard_dist = true
+		es.append(e)
+	w.players = es
+	w.run_order = es
+	w.enemy_near_changed = false
+	for i in es.size():
+		if k["chars"][i]["Ko"]["Set"]:
+			es[i].life_set(int(k["chars"][i]["Ko"]["To"]))
+	for e in es:
+		w.action_finish(e)
+	var out := PackedStringArray()
+	for e in es:
+		var snd := ""
+		for ev in w.sound_events:
+			if ev[0] == e.id:
+				snd += "%d:%d:%d:%d," % [ev[2], ev[3], ev[4], String(ev[1]).length()]
+		out.append("%d %d %d %d %d %d %d %d %d %d %d %d %d %s" % [e.life, int(e.ko), int(e.over_ko), int(e.over_alive),
+			int(e.ctrl), e.state_no, e.state_time, e.ko_echo_timer, int(e.ghv.fallflag), int(e.prev_fall_flag),
+			int(e.ghv.frame), int(e.mhv_frame), int(e.in_guard_dist), snd])
+	var near := int(w.enemy_near_changed)
+	var ended := int(w.round_end_decision())
+	out.append("%d %d %d %d %d %d %d %d" % [near, ended, w.finish_type, w.win_team, w.win_type[0], w.win_type[1],
+		int(w.effective_loss[0]), int(w.effective_loss[1])])
 	return " | ".join(out)

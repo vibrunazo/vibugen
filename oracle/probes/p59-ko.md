@@ -295,3 +295,87 @@ with four more, on game time 100: var(39) = 81, var(40) = 82, fvar(29) = 3.5 and
 - From the second round's first tick, for both players: var(39) and fvar(29) are 0, var(40) is 82 and fvar(30) 4.5. The
   reset clears from 0 to the index less one (`resetRound`: system.go 2517-2518).
 - var(50), 19, and var(51), 78, are kept, var(7) is 0, fvar(5) 0 and fvar(35) 2.5, as in run a.
+
+## Results
+
+**Run in IKEMEN GO.** All twenty-two runs, stock against the headless build with vibugen's common states (5150 now
+written): 0 lines differ on T, E, P and V. In the tables above, every tick of every row came out as written but the ones
+below. The second round of run a is as expected, item by item; run o's too, on the tick it was expected. Runs r and s
+came out as written, but on ticks one later in the second round; run t, in its second form, and run u as written. Run v as
+written, its variables on every tick; its first round differs from run a's in one thing the page did not name, the run
+number's own variables: var(3), var(4), var(8) and var(50).
+
+What was predicted wrong:
+
+| Where | Predicted | Run | Why |
+|---|---|---|---|
+| k2 | life 1 on 226, no KO velocity, then 282, 309, 317, 318, 362 | life stays 0; everything as k1 (5100 on 291, 5150 on 326) but the sound | The damage held since the first hit already reaches life 0, so the second hit's kill is forced to 1 (step 1 of the reading, which I did not apply): the KO's velocity is given again |
+| a and the rest | the echoes on 260 and 320 | 218 and 241: 17 and 40 ticks after the KO | `koEchoTimer` counts frames, since `Char.update` runs on each, and the slow motion gives a tick up to 4 |
+| a | GetHitVar(xveladd) -1.14 | +1.14 for P2, -1.14 for run g's P1 | the velocity is relative to the getter's facing |
+| h1, h2 | nothing said | P1, KO'd by itself, is in 5050 one tick after 5030, as run f's P2 | - |
+| o | the echoes on the lines of 261 and 321 | 260 and 320 | a sound made on a tick's first frame is on that tick's line; only one made on a later frame of it is on the next |
+| q | P1's second echo on 261 | 260 | the same |
+| r, s | the second round from game time 588, so run r's lives on 303 and 315, and run s 102 ticks after run a | from 587: run r's 950 on 304 and 900 on 316; run s 103 ticks after run a, its last tick 690 | the first round ends one tick sooner than I counted. Run r's was first recorded here as written, which it was not |
+| t, first form | the winner's keys work until round state 4 | only until the countdown reaches -45, tick 246 | it is held at -45 while the loser falls, and inputWait begins there |
+| s | P1's var(25) is 1 from 201 (304) | from 209 (312) | state -2 does not run in P1's own hit pause; P1 has its target all the while |
+| `velocity.*.gethit.ko.*` | missing from the compiler's constants | they were there | misread |
+
+**The KO's slow motion is not only a matter of drawing.** The page's reading ("changes how many frames make a tick, not
+what a tick does") is wrong: IKEMEN GO moves the camera, interpolates and holds every player to the screen's bounds on
+every frame. The camera therefore takes several smoothing steps in a tick, and the next tick's x limits, ScreenPos and
+edge distances follow it (docs/tick-spec.md section 10). So `World.tick()` is still one tick a call, but it runs IKEMEN
+GO's frames; `World.frame()` runs one, for whoever draws the slow motion.
+
+**Run in the runtime** (`TestKOProbe`): the twenty-two runs in the three forms against the headless traces, from tick 0,
+on the T line with the frames each tick took, E, G, K, O, R, W and the sounds: 0 differ. Runs a, o, r, s and v go on into the
+second round. The matches of runs n and s end, and the runtime ends them in place of the trace's last tick (587, and 690:
+IKEMEN GO holds one tick more; the shell, plan D12). Probes 51 and 52 now compare through their slices' last ticks, the fade-out's start and the
+skipped poses, where the runtime used to stop: 0 differ.
+
+**The cases** (`run.sh <work> cam`): 58,000, 0 differ. The hit cases no longer stop at a KO, and draw life 0, a getter
+KO'd before, held damage and the KO's velocities; 8,000 new `ko` cases run `lifeSet`, `actionFinish` and
+`roundEndDecision`, copied word for word (every win type but the refused ones, each finish, two to four players). The
+interpolation's cases now draw how far into the tick the frame is. `TestVerbatim` checks the two files of the hit's copies
+too, which its list had left out since step 1c.1: the code was IKEMEN GO's, five cited ranges were off by a line.
+
+**Plants through the cases**: 25 errors in the ported KO, one at a time. 24 were caught, by 38 to 3,669 cases; one, the y
+velocity added when the hit throws down, by none, as no case threw down. The cases now draw such hits on the ground and
+in the air (velocities off their defaults), and 118 catch it. Run r was written for the same reason: `prepare_round`'s
+reset of the system float variables, and of DefenceMulSet's multiplier, is caught by it alone. Run s was written for what
+the sweep then left: the reset of the HitBy slots, of the slow motion's count and of where a VarRangeSet begins, each
+caught by it alone. Its NotHitBy was first in the slot
+5150's own takes every tick, and showed nothing; it is in the second. Run t was written for two swaps nothing caught, the
+jump allowed after the round and the commands not waiting: each is caught by it alone. It showed an error of the harness's, too: a replay's records were
+given to the runtime by the tick's number, which a KO's slow motion leaves behind (no run had pressed a key after one).
+They are now taken by the trace's frames.
+
+**The sweep** over the KO's 289 new statements: 95 are failed by no check, 52 of them equivalent, 25 the match shell's or a
+stop's bookkeeping, 15 a later step's or refused, 3 unchecked (docs/port-map.md lists them). Run u was written for four of
+its lines: it catches the snap's three. The fourth, the old position kept at a tick's end, it does not: a player in a hit's
+pause is not interpolated at all, and any other has it set by posUpdate first, so the line changes nothing. Ten older lines
+the port map did not account for were judged again against the KO's checks: nine are caught, and the tenth is the stop at a
+state the owner does not have (`state_change_1`), unchecked since step 1a.
+Five of the sweep's catches are a time limit reached with no other check running, and each is a true endless loop, by the
+code: the clock's step left out, or `tick` never told that a new tick began (two lines), and the slow motion's speed, the
+clock's speed or `turbo` begun as the integer 0 (three lines), which GDScript then keeps an integer, so that the slow
+motion's 0.25 becomes 0 and the clock stands still. Those three runs' traces end within two ticks of
+the KO.
+
+**The planted errors** (`swaps.py --only "ko: "`): 32, of which 29 fail a check of a run. The other three:
+- *control kept* after the KO: no run shows it, since each KO'd player is without control already or goes to 5030, which
+  takes it. The function cases do: 729 of the 8,000 `ko` cases differ with it planted (the swap check does not run them).
+- *one variable more cleared* at the next round: a gap. Run v was written for it, and it, and one variable fewer, now fail
+  it in all three forms, 108 values each.
+- *the slow motion a tick longer*: equivalent under the pin. On that tick the fade is complete, 45 of 45, and the speed is
+  .25 + .75 = 1. It would show only with a `slow.fadetime` of 0.
+
+The round's sixty (`--only "s7b: "`), planted again now that a KO ends a round: 56 fail a check of a run. *Clutch above the
+threshold* fails 195 of the `ko` cases. *The over flag never cleared by actionFinish* is equivalent (docs/port-map.md).
+*A draw sent to 170* and, in the harness, *the palettes asked for as none* are the match shell's and no check fails them.
+None of the 92 rests on a time limit.
+
+**A check that ended without saying why.** On one run in some thousands Godot, or the kit, ended before its first tick
+with no error printed. `runTrace` looked only for the kit's timeout and its script error, so the test failed on an empty
+trace, which a sweep or a swap would count as a catch. An exit that is not the script's own is now a harness failure with
+its code and its log, which sweep.py and swaps.py try again and never count. Since then five have been named, all with code
+0xc06d007f (docs/godot-failures.md, 5); whether the ones before were the same is not known.

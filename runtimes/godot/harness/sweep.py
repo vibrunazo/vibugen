@@ -20,13 +20,13 @@ first, and stops at the first that catches it:
   ops: the harness's operator cases (run.sh <work> ops);
   halt: the halt in a release and a debug export (TestHalt), last for every file, as it exports twice.
 A mutant none catches is a line nothing checks yet.
-A check that could not run (the kit did not start or run Godot, a test skipped, a harness run wrote nothing) is an
-error, not a catch: the mutant runs once more, and one that errs twice is reported as not judged and fails the run. A
-timeout among other runs is not judged there: the mutant runs again at the end alone, one job, nothing else running,
+A check that could not run (the kit did not start or run Godot, Godot died, a test skipped, a harness run wrote
+nothing) is an error, not a catch: the mutant runs once more, and one that errs twice is reported as not judged and
+fails the run. A timeout among other runs is not judged there: the mutant runs again at the end alone, one job, nothing else running,
 and a timeout there is a catch, named with (timeout, alone); a pass or a fail there is taken as it is. A timeout is the
 run's own limit (TIMEOUT), the kit's watchdog, or a Go test's report of either (WATCHDOG).
 
-    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random] [--failfast]
+    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|ko] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -67,7 +67,7 @@ FILES = sorted(os.path.relpath(os.path.join(d, f), GODOT_ROOT).replace(os.sep, '
                if f.endswith('.gd') and f != 'opcodes.gd')
 SKIP = re.compile(r'^\s*(#|$|func |static func |else:|extends |class_name |const |var \w+ *(:=|:|=)|return\b|for |match |pass\b)')
 FUNC = re.compile(r'^\s*(static )?func \w+\(.*\)\s*(-> *([\w.]+))?\s*:')
-TIMEOUT = 180
+TIMEOUT = 300  # seconds a check may take: a hang's limit, not a slow machine's (at 180 a busy one timed out unaltered code)
 
 
 def mutants(path):
@@ -182,7 +182,7 @@ def leftovers(work):
 
 
 # Lines that say the harness itself failed, not a check: a run that prints one is an error, never a catch.
-HARNESS_FAILED = re.compile(r'the kit did not (start|run)|kit\.py leftovers:|is not set|no Python for the kit')
+HARNESS_FAILED = re.compile(r'the kit did not (start|run)|Godot died |kit\.py leftovers:|is not set|no Python for the kit')
 # Lines that say a Godot run inside a Go test hit a watchdog: the kit's own message when it kills a run
 # (addons/godot_kit/cli/scratch.py, "Godot timed out after N seconds and was killed"), its exit code 124 as Go's exec
 # reports it, the trace tests' own message for that code (trace_test.go, "the run did not finish in time"), and Go's
@@ -218,8 +218,10 @@ def probe_order():
     if '--first' not in sys.argv:
         return None, '^(' + '|'.join(probes.values()) + ')$'
     arg = sys.argv[sys.argv.index('--first') + 1:][:1]
+    if arg == ['ko']:  # some of the KO's runs, before everything: they reach most of its lines
+        return ('ko first', '^TestKOProbe$/^p59(a|c|h2|o|q)$'), '^(' + '|'.join(probes.values()) + ')$'
     if not arg or arg[0] not in probes:
-        sys.exit('--first needs push, random, edge or guard')
+        sys.exit('--first needs push, random, edge, guard or ko')
     first = probes.pop(arg[0])
     return (arg[0], '^' + first + '$'), '^(' + '|'.join(probes.values()) + ')$'
 
@@ -241,11 +243,12 @@ def keep(out):
 
 # The lines that say what failed, in the order they are looked for. A harness line or a watchdog anywhere; then, in the
 # first failing test's own lines (from its === RUN to its --- FAIL, as a passing test may log a count of differences it
-# expects), a panic, a script error, a count of differences that is not 0, a skip; then that test's first message line
-# (file.go:line:, above its --- FAIL); with no --- FAIL (a binary that died), the same looked for in the whole output.
+# expects), a panic, a script error, a stop by name, a count of differences that is not 0, a skip; then that
+# test's first message line (file.go:line:, above its --- FAIL); with no --- FAIL (a binary that died), the same looked for in the whole output.
 SAYS_WHAT_FAILED_ANYWHERE = [HARNESS_FAILED, WATCHDOG]
 SAYS_WHAT_FAILED_IN_TEST = [re.compile(p) for p in (
-    r'^panic: ', r'SCRIPT ERROR|Parse Error', r'\b[1-9]\d* (runs )?differ\b', r'--- SKIP:|VG_REQUIRE=1')]
+    r'^panic: ', r'SCRIPT ERROR|Parse Error', r'the run (stopped|should stop)',
+    r'\b[1-9]\d* (runs )?differ\b', r'--- SKIP:|VG_REQUIRE=1')]
 GO_FAIL = re.compile(r'^\s*--- FAIL: (\S+)')
 GO_MESSAGE = re.compile(r'^\s+\S+\.go:\d+: ')
 
@@ -375,14 +378,18 @@ def main():
 
     times = Timings(work, 'sweep')
     checks = [('blend', lambda s, b: test_caught(s, '^(TestBlendCases|TestPalfxCases)$', b)),
-              ('trace', lambda s, b: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags)$', b)),
+              ('trace', lambda s, b: test_caught(s, '^(TestOpsTrace|TestNonFiniteProbe|TestBlockProbe|TestCommandProbe|TestAnimProbe|TestAnimSeedStop|TestPhysProbe|TestPhysProbe40|TestAttackStop|TestLogicForms|TestIntroSkipHalt|TestVarRangeSetProbe|TestGlobalFlags)$', b)),
               # apart: with the common states grown, the trace group passed the time limit (231 s, 2026-12-20)
+              # and trace3 apart too: trace passed it again with six jobs, 2026-12-22
               ('trace2', lambda s, b: test_caught(s, '^(TestRoundStartProbe|TestTimeOverProbe)$', b)),
+              ('trace3', lambda s, b: test_caught(s, '^(TestCommonProbe|TestCommonProbe640|TestBolaWorld|TestBolaWorld46|TestCameraProbe|TestCameraProbe640|TestCameraSeedMoved)$', b)),
               ('hitdef', lambda s, b: test_caught(s, '^TestHitDefStorage$', b)),
               ('fall', lambda s, b: test_caught(s, '^TestFallProbe$', b)),  # apart: the time limit
               # probe 58i's twenty runs in two groups: together they come near the time limit
               ('fall58i', lambda s, b: test_caught(s, '^TestFallProbe58i$/^p58i(a|b|b09|r2|c|d|e|f|g|o)$', b)),
               ('fall58i2', lambda s, b: test_caught(s, '^TestFallProbe58i$/^p58i(h|i|j|k|l|m|mik|n|p|q)$', b)),
+              ('ko', lambda s, b: test_caught(s, '^TestKOProbe$/^p59(a|b|c|d|e|f|g|v)$', b)),  # apart, in two: the same
+              ('ko2', lambda s, b: test_caught(s, '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u)$', b)),
               ('hit', lambda s, b: test_caught(s, '^TestHitProbe$', b)),  # apart: the time limit
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
@@ -408,6 +415,9 @@ def main():
         order = order + [('halt', lambda s, b: test_caught(s, '^TestHalt$', b, own_appdata=True))]
         for name, c in order:
             v = times.measure(slot, item, name, c, slot, all_checks)
+            if v == 'error' and item == 'baseline':  # the harness failed, not a check: once more, as for a mutant
+                say(f'{os.path.basename(slot)}: {item} {name} error, run again')
+                v = times.measure(slot, item, name, c, slot, all_checks)
             if v in ('error', 'timeout'):
                 say(f'{os.path.basename(slot)}: {item} {name} {v}')
                 return (name,) if v == 'timeout' else None

@@ -526,9 +526,7 @@ func (cl *CharList) hitDetectionPlayer(getter *Char) {
 	}
 }
 
-// common.go 25-28 (IMax), 30-37, 43-45
-const IMax = int32(^uint32(0) >> 1)
-
+// common.go 30-37, 43-45: Random and Rand
 func Random() int32 {
 	w := sys.randseed / 127773
 	sys.randseed = (sys.randseed-w*127773)*16807 - w*2836
@@ -542,7 +540,7 @@ func Rand(min, max int32) int32 {
 	return min + Random()/(IMax/(max-min+1)+1)
 }
 
-// system.go 2082-2091
+// system.go 2082-2090
 func (s *System) zAxisOverlap(posz1, top1, bot1, localscl1, posz2, top2, bot2, localscl2 float32) bool {
 	if s.zEnabled() {
 		if (posz1+bot1)*localscl1 < (posz2-top2)*localscl2 ||

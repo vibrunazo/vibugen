@@ -44,6 +44,7 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 	# the match time from the T line's GameTime (the prematch time is 0), and the widths and heights the seed tick's
 	# actionRun left, from each player's state type as the trace has it
 	world.match_time = int(ticks[seed_tick]["T"][5])
+	world.start_clock(seed_tick)
 	for e in world.players:
 		e.reset_size()
 	seed_camera(world, ticks, seed_tick, stage_path)
@@ -328,6 +329,8 @@ static func run_traced(world: World, ticks: Dictionary, from: int, last: int, ou
 		for e in world.players:
 			e.input_held = inputs[t][e.player_no] if inputs.has(t) else 0
 		world.tick()
+		if world.post_match: # the match ended in place of tick t
+			return "STOP %d the match is over" % t
 		var why := world.halt_reason
 		if why == "" and check_non_finite:
 			why = non_finite(world)
@@ -393,16 +396,20 @@ static func state_hash(world: World) -> String:
 	return " ".join(parts).md5_text()
 
 
-# The trace's lines by tick: "T" its T line, "E", "W" and "V" lists of theirs, each split into fields.
+# The trace's lines by tick: "T" its T line, "E", "W" and "V" lists of theirs, each split into fields. A round after the
+# first starts its ticks at 0 again: they are numbered on from the last round's.
 static func read_trace(path: String) -> Dictionary:
 	var ticks := {}
 	var cur := -1
+	var base := 0
 	for l in FileAccess.get_file_as_string(path).split("\n", false):
 		if l.begins_with("#"):
 			continue
 		var f := l.strip_edges().split(" ")
 		if f[0] == "T":
-			cur = int(f[1])
+			if base + int(f[1]) <= cur:
+				base = cur + 1
+			cur = base + int(f[1])
 			ticks[cur] = {"T": f, "E": [], "W": [], "V": [], "G": [], "K": [], "O": []}
 		elif cur >= 0 and f[0] in ["E", "W", "V", "G", "K", "O"]:
 			ticks[cur][f[0]].append(f)
@@ -497,7 +504,7 @@ static func elem(e: Entity) -> int:
 static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		names: PackedStringArray = PackedStringArray()) -> void:
 	out.store_line("T %d" % t)
-	out.store_line("R t=%d rs=%d" % [t, world.round_state()])
+	out.store_line("R t=%d rs=%d frame=%d" % [t, world.round_state(), world.frames])
 	# the round's state, as the headless observer's O line has it, from the world's own fields (the settings after its
 	# bar come from the trace and are not compared)
 	var pal := [0, 0]

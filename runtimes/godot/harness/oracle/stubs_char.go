@@ -50,9 +50,11 @@ const (
 	SCF_disabled SystemCharFlag = 1 << iota
 	SCF_standby
 	SCF_over_ko
-	SCF_ko    // the hit cases: never set (a KO stops first)
+	SCF_ko    // the hit cases set it: a getter KO'd before
 	SCF_dizzy // the hit cases: never set (IKEMEN GO's own)
 	SCF_guard // the hit cases set it: the getter's guard flag
+	SCF_ctrl
+	SCF_over_alive
 )
 
 type CharSpecialFlag uint32
@@ -100,11 +102,12 @@ const (
 type charGlobal struct {
 	data struct { // the hit cases set airjuggle and liedown.time; the sparks' and sounds' defaults go unread
 		airjuggle, sparkno, hitsound_channel, guardsound_channel int32
+		ko                                                       struct{ echo int32 } // the ko cases set it
 		liedown                                                  struct{ time int32 }
 		guard                                                    struct{ sparkno int32 }
 	}
 	attackBase int32    // the hit cases set it ([Data]'s attack)
-	velocity   struct { // the KO's added velocity: a KO stops first, so unread
+	velocity   struct { // the KO's added velocity: the hit cases set it
 		air struct {
 			gethit struct {
 				ko struct {
@@ -169,7 +172,7 @@ type Char struct {
 	vel                                        [3]float32
 	downHitOffset                              bool
 	localcoord, localscl, facing               float32
-	scfFlags                                   SystemCharFlag
+	systemFlag                                 SystemCharFlag
 	csfFlags                                   CharSpecialFlag
 	asfFlags                                   AssertSpecialFlag
 	enemyNearList, p2EnemyList                 []int32
@@ -211,12 +214,17 @@ type Char struct {
 	palfx                                                                         *PalFX
 	p1facing                                                                      float32
 	vgSounds                                                                      [][4]int32
-	vgCtrl                                                                        bool
+	// the ko cases set these
+	lifeMax, redLife, koEchoTimer int32
+	pauseBool, ownpal, immortal   bool
+	minus                         int8
+	zScale                        float32
+	vgCtrl                        bool
 }
 
 // StateState: the fields the copied code reads (char.go 3175-3195), with changeStateType and changeMoveType
 type stateStateStub struct {
-	no                 int32
+	no, time           int32
 	moveType           MoveType
 	stateType, physics StateType
 	sb                 struct{ playerNo int }
@@ -239,7 +247,7 @@ type HitBy struct {
 func (c *Char) parent(bool) *Char { panic("outside the cases' domain: a helper") }
 func (c *Char) root(bool) *Char   { panic("outside the cases' domain: a helper") }
 
-func (c *Char) scf(f SystemCharFlag) bool    { return c.scfFlags&f != 0 }
+func (c *Char) scf(f SystemCharFlag) bool    { return c.systemFlag&f != 0 }
 func (c *Char) csf(f CharSpecialFlag) bool   { return c.csfFlags&f != 0 }
 func (c *Char) asf(f AssertSpecialFlag) bool { return c.asfFlags&f != 0 }
 func (c *Char) unsetASF(f AssertSpecialFlag) { c.asfFlags &^= f }

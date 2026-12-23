@@ -133,12 +133,17 @@ func runTrace(t *testing.T, dir, trace, name string, seed, last int, options ...
 		options = append(options, stageOption(t, oracleStage))
 	}
 	out := filepath.Join(dir, "godot.trace")
-	log, code := runGodot(t, dir, "harness/trace_run.gd", time.Minute,
+	// the limit is a hang's: a Bola run takes the interpreter 25 to 46 seconds beside other programs, and once passed 60
+	log, code := runGodot(t, dir, "harness/trace_run.gd", 3*time.Minute,
 		append([]string{oracle, name, strconv.Itoa(seed), strconv.Itoa(last), out}, options...)...)
 	if code == kitTimedOut {
 		t.Errorf("the run did not finish in time")
 	}
 	b, _ := os.ReadFile(out)
+	if code == 1 && !strings.Contains(string(b), "STOP ") || code == 0 && len(b) == 0 {
+		// The runner quits with 1 only after it wrote the stop (trace_run.gd): this run ended before it
+		t.Fatalf("Godot died before the runner's end: exit %d, a trace of %d bytes:\n%s", code, len(b), tail(log, 20))
+	}
 	if _, err := os.Stat(filepath.Join(dir, ".godot")); err == nil {
 		t.Errorf("the run made a .godot folder: the project was scanned")
 	}
@@ -152,6 +157,7 @@ type oracleTick struct {
 	v    map[int]map[string]string
 	cam  [2]string
 	rs   string   // the T line's round state
+	n    int      // and its frame counter
 	k    []string // the headless observer's K line: scale, y target, zoom-in delay, snap, previous tracking
 	// the headless observer's O line, the round's state: each field left of its bar by name, a pair as "a,b" (the
 	// settings right of the bar are the World's inputs, never compared); nil where the trace has no O line
@@ -178,8 +184,23 @@ func parseO(f []string) map[string]string {
 	return m
 }
 
+// tickKeys numbers a trace's ticks: a round after the first starts its ticks at 0 again, and they are numbered on from
+// the last round's, as the trace runner does (TraceLib.read_trace).
+type tickKeys struct{ base, cur int }
+
+func newTickKeys() *tickKeys { return &tickKeys{cur: -1} }
+
+func (k *tickKeys) next(tick int) int {
+	if k.base+tick <= k.cur {
+		k.base = k.cur + 1
+	}
+	k.cur = k.base + tick
+	return k.cur
+}
+
 func readOracle(t *testing.T, trace string) map[int]*oracleTick {
 	t.Helper()
+	keys := newTickKeys()
 	b, err := os.ReadFile(trace)
 	if err != nil {
 		t.Fatal(err)
@@ -201,8 +222,9 @@ func readOracle(t *testing.T, trace string) map[int]*oracleTick {
 			}
 			if len(f) > 3 {
 				cur.rs = f[3]
+				cur.n, _ = strconv.Atoi(f[2])
 			}
-			ticks[n] = cur
+			ticks[keys.next(n)] = cur
 		case "E":
 			slot, _ := strconv.Atoi(f[2])
 			cur.e[slot] = f
@@ -290,6 +312,7 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 		e, w, v map[int]map[string]string
 		k, o    map[string]string
 		rs      string
+		n       int
 	}
 	ticks := map[int]*gotTick{}
 	for _, l := range strings.Split(got, "\n") {
@@ -318,6 +341,7 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 			ticks[n].k = m
 		case "R":
 			ticks[n].rs = m["rs"]
+			ticks[n].n, _ = strconv.Atoi(m["frame"])
 		case "O":
 			ticks[n].o = m
 		}
@@ -339,6 +363,13 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 		c.compared["R"]++
 		if g.rs != o.rs {
 			diff("tick %d round state: oracle %s, runtime %s", n, o.rs, g.rs)
+		}
+		// the frames from the tick before to this one: more than one in a KO's slow motion
+		if n > seed+1 && oracle[n-1] != nil && ticks[n-1] != nil {
+			c.compared["T"]++
+			if want, have := o.n-oracle[n-1].n, g.n-ticks[n-1].n; want != have {
+				diff("tick %d frames since the tick before: oracle %d, runtime %d", n, want, have)
+			}
 		}
 		// the round's state: the observer's O line where the trace has it, field by field, against the runtime's O
 		names := make([]string, 0, len(o.o))

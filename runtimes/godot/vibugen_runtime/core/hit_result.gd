@@ -1,9 +1,9 @@
 # A hit's result: IKEMEN GO's Char.hitResultCheck (char.go 10792-11716) for a player's HitDef against a player, and
 # the end of CharList.hitDetectionPlayer that acts on it (13535-13657). A port of IKEMEN GO's code, under IKEMEN GO's
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
-# standing, crouching, in the air or lying down, with a fall or without, and a hit of type None (hitResult -1). Every
+# standing, crouching, in the air or lying down, with a fall or without, a KO, and a hit of type None (hitResult -1). Every
 # other arm a character can reach stops the run by name with its step (docs/port-map.md lists them): guard, a
-# ReversalDef, p1stateno and p2stateno, KeepState, a KO, a hit spark, a bind, an EnvShake or PalFX on hit, a score.
+# ReversalDef, p1stateno and p2stateno, KeepState, a hit spark, a bind, an EnvShake or PalFX on hit, a score.
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
@@ -289,14 +289,45 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 	# the KO (11376-11420): life would reach 0, measured after computeDamage; kill = 0 leaves 1
 	if ghvset and ghv.damage >= getter.life:
 		if ghv.kill or not getter.alive():
-			return _stop_hit("a KO, life would reach 0 (step 1c.3)")
-		ghv.damage = getter.life - 1
+			_ko(getter)
+		else:
+			ghv.damage = getter.life - 1
 	# power (11423-11435), the counter hit (11438-11441) and the counts (11443-11449)
 	c.mhv_power += hd.hitgetpower
 	ghv.power += hd.hitgivepower
 	c.counter_hit = getter.move_type == "A"
 	getter.received_hits += hd.numhits # the fight screen's combo count is not ported
 	return true
+
+
+# "Hit behavior on KO" (11382-11421), for a hit that takes the getter's life to 0 or lands on one KO'd already: it
+# falls, its animation type is the fall's, and a player gets the KO's velocity. In the air: x grows by the character's
+# air.gethit.ko.add (away from 0; none at 0), and a y of 0 or upward by its y, held at air.gethit.ko.ymin or higher
+# up. On the ground the same with ground.gethit.ko's, x first times its xmul when the hit has no y velocity. Lying
+# down: none. What it adds is kept for GetHitVar(xveladd) and (yveladd). AssertSpecial's nokofall and nokovelocity are
+# refused by the build
+static func _ko(getter) -> void:
+	var ghv = getter.ghv
+	ghv.fallflag = true
+	ghv.animtype = getter.gethit_animtype()
+	if getter.helper_index != 0: # kovelocity (3517, 3521)
+		return
+	var x0: float = ghv.xvel
+	var y0: float = ghv.yvel
+	if getter.state_type != "L":
+		var air: bool = getter.state_type == "A"
+		var con: Dictionary = getter.char_data.constants
+		var pre := "velocity.air.gethit.ko." if air else "velocity.ground.gethit.ko."
+		if not air and ghv.yvel == 0:
+			ghv.xvel = Support.f32(ghv.xvel * con[pre + "xmul"])
+		if ghv.xvel != 0:
+			ghv.xvel = Support.f32(ghv.xvel - con[pre + "add.x"] * (1.0 if ghv.xvel > 0 else -1.0))
+		if ghv.yvel <= 0:
+			ghv.yvel = Support.f32(ghv.yvel + con[pre + "add.y"])
+			if ghv.yvel > con[pre + "ymin"]:
+				ghv.yvel = con[pre + "ymin"]
+	ghv.xveladd = Support.f32(ghv.xvel - x0)
+	ghv.yveladd = Support.f32(ghv.yvel - y0)
 
 
 # minDist, maxDist and snap (11210-11264): the offsets a get-hit state may read

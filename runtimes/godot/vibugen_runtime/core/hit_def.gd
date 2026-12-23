@@ -15,11 +15,14 @@ const ST_C := 2
 const ST_A := 4
 const ST_MASK := 63
 const AT_NT := 1 << 7
+const AT_SA := 1 << 9
 const AT_ST := 1 << 10
+const AT_SP := 1 << 11
 const AT_HA := 1 << 12
 const AT_HT := 1 << 13
 const AT_HP := 1 << 14
 const AT_AT := AT_NT | AT_ST | AT_HT
+const AT_AS := AT_SA | AT_ST | AT_SP
 const AT_AH := AT_HA | AT_HT | AT_HP
 # Hit flags (bytecode.go 61-73)
 const HF_H := 1

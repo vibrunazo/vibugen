@@ -119,6 +119,7 @@ func probeScenario(t *testing.T, run string, names []string, chars map[string]*p
 func probeScenarioStop(t *testing.T, run string, names []string, chars map[string]*pushChar, seed int, stop string) {
 	trace := filepath.Join("..", "..", "oracle", "probes", "traces", run+"-tev.trace")
 	oracle := readOracle(t, trace)
+	gen, snd := worldExtra(t, trace)
 	last := 0
 	for tick := range oracle {
 		last = max(last, tick)
@@ -127,7 +128,7 @@ func probeScenarioStop(t *testing.T, run string, names []string, chars map[strin
 	if stop != "" {
 		compareLast = last - 1
 	}
-	inputs := replayKeys(t, run+".input")
+	inputs := keysByFrame(t, replayKeys(t, run+".input"), oracle)
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
 			files := map[string][]byte{}
@@ -154,6 +155,7 @@ func probeScenarioStop(t *testing.T, run string, names []string, chars map[strin
 			got, log, scriptError := runTrace(t, project(t, files), trace, strings.Join(names, ","), seed, last,
 				opts...)
 			c := compareTrace(oracle, got, nil, seed, compareLast)
+			compareWorldExtra(&c, got, gen, snd, nil, seed, compareLast)
 			switch {
 			case stop == "" && c.stop != "":
 				t.Errorf("the run stopped: %s", c.stop)
@@ -180,8 +182,8 @@ func probeScenarioStop(t *testing.T, run string, names []string, chars map[strin
 // TestTimeOverProbe: probe 51 (oracle/probes/p51-timeover.md) on the runtime, from the round's start, vgover on both
 // sides in its five runs, each in the three forms against its slice: the round's end by time over, the win types,
 // wins and draws, round state 4's wait, the win and lose poses, the round's triggers (in vgover's variables), LifeAdd,
-// the palettes, and the run's settings from the O line. Each run halts by name on its slice's last tick: the round's
-// fade-out (a to d) or the win poses skipped (e). Probe 52 (oracle/probes/p52-lifeset.md) is vgover's run f, LifeSet:
+// the palettes, and the run's settings from the O line. Each slice's last tick is the round's fade-out (a to d) or the
+// win poses skipped (e), where the runtime stopped before step 1c.3. Probe 52 (oracle/probes/p52-lifeset.md) is vgover's run f, LifeSet:
 // set, clamped to the maximum, changing the round's end while it is decided, and ignored in the no-damage time.
 func TestTimeOverProbe(t *testing.T) {
 	needGodot(t)
@@ -191,11 +193,8 @@ func TestTimeOverProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	chars := map[string]*pushChar{"vgover": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
-	for _, r := range []struct{ run, stop string }{
-		{"p51a", "the round's fade-out"}, {"p51b", "the round's fade-out"}, {"p51c", "the round's fade-out"},
-		{"p51d", "the round's fade-out"}, {"p51e", "the win poses skipped"}, {"p52", "the round's fade-out"},
-	} {
-		t.Run(r.run, func(t *testing.T) { probeScenarioStop(t, r.run, []string{"vgover", "vgover"}, chars, -1, r.stop) })
+	for _, run := range []string{"p51a", "p51b", "p51c", "p51d", "p51e", "p52"} {
+		t.Run(run, func(t *testing.T) { probeScenario(t, run, []string{"vgover", "vgover"}, chars, -1) })
 	}
 }
 
@@ -313,6 +312,31 @@ func TestFallProbe58i(t *testing.T) {
 			name = "vgfalli"
 		}
 		t.Run("p58i"+run, func(t *testing.T) { probeScenario(t, "p58i"+run, []string{name, name}, chars, -1) })
+	}
+}
+
+// TestKOProbe: probe 59 (oracle/probes/p59-ko.md) on the runtime, from the round's start, vgko against itself in the
+// probe's twenty-two runs, each in the three forms against its slice: life reaching 0 by a hit on the ground, in the air,
+// lying down and crouching, by a fall's damage and by LifeSet; the KO's velocity, its fall and lying defeated; a double
+// KO and its last tick; a hit on one KO'd already; the winner losing its P2; the slow motion's frames; the round's end,
+// and in runs a, o, r, s and v the round after it, with what it clears of the variables. Run n's match is one round and run s's ends with its second KO: each ends
+// in place of the slice's last tick.
+func TestKOProbe(t *testing.T) {
+	needGodot(t)
+	dir := filepath.Dir(withCommon(t, "vgko", "vgko.def"))
+	ch, bc, err := compileChild(t, filepath.Join(dir, "vgko.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	chars := map[string]*pushChar{"vgko": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
+	names := []string{"vgko", "vgko"}
+	for _, run := range []string{"a", "b", "c", "d", "e", "f", "g", "h1", "h2", "k1", "k2", "l1", "l2", "n",
+		"o", "p", "q", "r", "s", "t", "u", "v"} {
+		stop := ""
+		if run == "n" || run == "s" {
+			stop = "the match is over"
+		}
+		t.Run("p59"+run, func(t *testing.T) { probeScenarioStop(t, "p59"+run, names, chars, -1, stop) })
 	}
 }
 

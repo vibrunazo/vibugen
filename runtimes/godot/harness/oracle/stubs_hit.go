@@ -50,6 +50,9 @@ var vgHitStop []string
 
 func vgStopAt(name string) { vgHitStop = append(vgHitStop, name) }
 
+// common.go 26: IMax, Random's
+const IMax = int32(^uint32(0) >> 1)
+
 type Projectile struct {
 	hitdef          HitDef
 	playerno        int
@@ -75,7 +78,7 @@ type envShakeStub struct {
 func (es *envShakeStub) setDefaultPhase() {}
 func (es *envShakeStub) restart()         { vgStopAt("EnvShake on hit") }
 
-type fightScreenStub struct{}
+type fightScreenStub struct{ round fightRoundStub }
 
 func (fs *fightScreenStub) addComboHits(int, int32) {} // the fight screen's combo count is not ported
 
@@ -87,7 +90,7 @@ type PlaySndParams struct {
 	log                    bool
 }
 
-func newPlaySndParams() PlaySndParams { return PlaySndParams{} }
+func newPlaySndParams() PlaySndParams { return PlaySndParams{group: -1, channel: -1, localScale: 1} } // sound.go 906-914
 
 // playSound: the hit sound, recorded as the runtime records it (its world's sound event)
 func (c *Char) playSound(p PlaySndParams) {
@@ -109,11 +112,17 @@ func (c *Char) stateChange1(no int32, pn int) bool {
 	vgStopAt("p1stateno or p2stateno")
 	return false
 }
-func (c *Char) selfState(int32, int32, int32, int32, string) { vgStopAt("a bind") }
-func (c *Char) setCtrl(b bool)                               { c.vgCtrl = b }
-func (c *Char) scoreAdd(float32)                             { vgStopAt("a score") }
-func (c *Char) pause() bool                                  { return false }
-func (c *Char) stateOwner() *Char                            { return c }
+func (c *Char) selfState(no, _, _, ctrl int32, _ string) {
+	if no == 5030 { // the KO of a character not in a get-hit state (actionFinish): the change's own checks are the traces'
+		c.ss.no, c.ss.time, c.vgCtrl = no, 0, ctrl != 0
+		return
+	}
+	vgStopAt("a bind")
+}
+func (c *Char) setCtrl(b bool)    { c.vgCtrl = b }
+func (c *Char) scoreAdd(float32)  { vgStopAt("a score") }
+func (c *Char) pause() bool       { return false }
+func (c *Char) stateOwner() *Char { return c }
 func (c *Char) spawnExplod() (*Explod, int) {
 	vgStopAt("a hit spark")
 	return nil, -1

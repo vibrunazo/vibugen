@@ -18,6 +18,7 @@ type GlobalSpecialFlag uint32
 
 const (
 	GSF_camerafreeze GlobalSpecialFlag = 1 << iota
+	GSF_nokosnd                        // the ko cases set it
 	GSF_globalnoko                     // the hit's result reads it: AssertSpecial's global flags are refused, so never set
 )
 
@@ -29,7 +30,10 @@ func (s *System) debugPaused() bool { return false }
 // gameLogicSpeed: 60 plus the configured game speed (system.go 4424-4428); a case sets it.
 func (s *System) gameLogicSpeed() int32 { return s.logicSpeed }
 
-// tickNextFrame and tickInterpolation: at normal speed every frame is a tick frame, and the interpolation is 1
+// tickNextFrame and tickInterpolation: at normal speed every frame is a tick frame, and the interpolation is 1; in a
+// KO's slow motion a tick is several frames, and an interp case sets how far into it the frame is
 // (system.go 2609-2613).
 func (s *System) tickNextFrame() bool        { return true }
-func (s *System) tickInterpolation() float32 { return 1 }
+func (s *System) tickInterpolation() float32 { return vgInterpolation }
+
+var vgInterpolation float32 = 1

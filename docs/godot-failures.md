@@ -45,3 +45,34 @@ same trace tests) found its own baseline passing. Nothing was changed before the
 caught. `kit.py
 leftovers` found no process after either run. Unexplained: an empty log means the test binary's output was lost or
 never written, not that a test failed.
+
+## 5. Five launches that died with 0xc06d007f (Milestone 1c step 3, 2026-12-22): unexplained
+
+Five launches of `trace_run.gd` died on one day with exit code 3228369023, 0xc06d007f, which Windows gives when a library
+loaded late lacks a procedure asked of it. Each was in the baseline of a sweep or a swap check, six jobs, on the unaltered
+runtime, and each time the other forms of the same run, and the same check in the other workers, passed:
+
+| | Worker | Run |
+|---|---|---|
+| 1 | 5 | probe 58i's run c, fallback |
+| 2 | 0 | the hit probe's run h2ik, plain |
+| 3 | 2 | the non-finite probe, fallback, 0.45 seconds after its start |
+| 4 | 3 | a run of the push probe |
+| 5 | 2 | probe 58's run g, fallback |
+
+That is 5 in 998 timed checks that day, each of many launches. The step's other sweeps and its lone swap run had none in
+3,351. Godot's own logs hold only its version line, and Windows' event log has no entry. Not seen before in this repository.
+
+- **Read** from the headers of Godot's two executables: neither has a delay-import table, so neither can raise this code
+  itself. A library loaded into the process did (inferred).
+- **Run**: in 444 looks at headless Godot processes that ran as they should, over 40 seconds, the 44 libraries loaded were
+  all Microsoft's, 35 of them with such a table, and none was a graphics driver's or another program's. So it is most
+  likely one of Windows' own; which one, and why now, is not known.
+- **Looked at and not taken for the cause**: memory (16 GB free, 60 GB left to commit); a warning of Windows' that every
+  UDP port was in use, logged about when the second launch died, but also every day or two before with no launch lost.
+- **Not measured**: what else ran at each moment. Another program used about six of the machine's 24 logical processors on
+  average from 13 minutes before the first death to ten minutes after the second; no link is shown.
+
+The harness named each as its own failure and not as a catch, as it should, but the first one ended the whole run: since
+then `sweep.py` and `swaps.py` run a baseline check once more when the harness, not a check, failed, and say so, as they
+already did for a mutant. The full run does not: such a death fails it, and it is started again.

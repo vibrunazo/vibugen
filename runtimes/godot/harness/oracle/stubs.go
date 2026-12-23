@@ -38,8 +38,11 @@ type System struct {
 	gameWidth  float32 // system.go 68
 	cfg        struct {
 		Input   struct{ SOCDResolution int } // each command case sets it, 0 to 4
-		Options struct{ Team struct{ PowerShare bool } }
-		Config  struct{ ZoomActive bool } // each camera case sets it
+		Options struct {
+			Team       struct{ PowerShare, LifeShare bool }
+			Simul, Tag struct{ LoseOnKO bool }
+		}
+		Config struct{ ZoomActive bool } // each camera case sets it
 	}
 	intro        int32   // the power cases set it, above or below 0
 	maxPowerMode bool    // off, as the pin runs
@@ -56,6 +59,16 @@ type System struct {
 	envShake     envShakeStub
 	fightScreen  fightScreenStub
 	workingState *workingStateStub
+	// the KO's (stubs_ko.go): each ko case sets them
+	curRoundTime, draws int32
+	maxDraws, numSimul  [2]int32
+	finishType          FinishType
+	winTeam             int
+	winType, winTrigger [2]WinType
+	effectiveLoss       [2]bool
+	lastHitter          [2]int
+	tmode               [2]TeamMode
+	aiLevel             [MaxSimul * 2]float32
 }
 
 var sys System
