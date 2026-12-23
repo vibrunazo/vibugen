@@ -1,0 +1,585 @@
+; Constants: ordinary values, written for this fixture (as fx's).
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 3
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; Probe 61 (oracle/probes/p61-offset.md): twelve cases sixty ticks apart, by game time. The players stand at -70 and 70 and
+; no hit moves them. What an offset does is read from what a hit box reaches: P1's attacks 200 and 202 stop short of P2.
+
+; a: nothing reaches: the control
+[Statedef 200]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 200, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 2, 2
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 6
+ground.velocity = 0
+sparkno = -1
+sparkxy = -10, -40
+
+[State 200, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; b: the attacker's offset takes its box to the other player; its spark goes with it
+[Statedef 201]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 201, the offset]
+type = Offset
+trigger1 = 1
+x = 40
+
+[State 201, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 2, 2
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 6
+ground.velocity = 0
+sparkno = S9001
+sparkxy = -10, -40
+
+[State 201, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; c: the attacker's offset takes a box that would reach away
+[Statedef 202]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 202, the offset]
+type = Offset
+trigger1 = 1
+x = -120
+
+[State 202, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 2, 2
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 6
+ground.velocity = 0
+sparkno = -1
+sparkxy = -10, -40
+
+[State 202, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; d: the getter's offset, to the left of the screen whichever way it faces, takes it into a box that ends short
+[Statedef 210]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 210, the offset]
+type = Offset
+trigger1 = 1
+x = -40
+
+[State 210, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; e: the same by 80, which a localcoord 640 character needs for the same place
+[Statedef 211]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 211, the offset]
+type = Offset
+trigger1 = 1
+x = -80
+
+[State 211, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; f: two controllers, x and y: each keeps what the other set
+[Statedef 203]
+type = S
+movetype = A
+physics = N
+anim = 202
+ctrl = 0
+velset = 0, 0
+
+[State 203, the offset]
+type = Offset
+trigger1 = 1
+x = 40
+
+[State 203, the offset]
+type = Offset
+trigger1 = 1
+y = 80
+
+[State 203, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 2, 2
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 6
+ground.velocity = 0
+sparkno = -1
+sparkxy = -10, -40
+
+[State 203, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; g: an offset of one tick is gone on the next
+[Statedef 204]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 204, the offset]
+type = Offset
+trigger1 = time = 0
+x = 40
+
+[State 204, the hit]
+type = HitDef
+trigger1 = time = 3
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 2, 2
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 6
+ground.velocity = 0
+sparkno = -1
+sparkxy = -10, -40
+
+[State 204, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; h: set on the hit's tick, before the hit pause. The other player attacks 20 ticks into it, 28 short of P1
+[Statedef 205]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 205, the offset]
+type = Offset
+trigger1 = time = 0
+x = 40
+
+[State 205, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 40, 0
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 3
+ground.hittime = 5
+ground.velocity = 0
+sparkno = -1
+sparkxy = -10, -40
+
+[State 205, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; i: set once in the hit pause, on its tenth tick
+[Statedef 206]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 206, the offset]
+type = Offset
+trigger1 = gametime = 690
+x = 40
+ignorehitpause = 1
+
+[State 206, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 40, 0
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 3
+ground.hittime = 5
+ground.velocity = 0
+sparkno = -1
+sparkxy = -10, -40
+
+[State 206, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; j: set on every tick of the hit pause
+[Statedef 207]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 207, the offset]
+type = Offset
+trigger1 = hitpausetime > 0
+x = 40
+ignorehitpause = 1
+
+[State 207, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 40, 0
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 3
+ground.hittime = 5
+ground.velocity = 0
+sparkno = -1
+sparkxy = -10, -40
+
+[State 207, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; k: as h, but the hit pause is over when the other player attacks
+[Statedef 208]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 208, the offset]
+type = Offset
+trigger1 = time = 0
+x = 40
+
+[State 208, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 10, 0
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 3
+ground.hittime = 5
+ground.velocity = 0
+sparkno = -1
+sparkxy = -10, -40
+
+[State 208, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; l: beside the other player, with its Clsn2 box taken away for ten ticks: player push needs both boxes to meet
+[Statedef 209]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 209, into the other player]
+type = PosAdd
+trigger1 = time = 0
+x = 130
+
+[State 209, the offset]
+type = Offset
+trigger1 = time < 10
+x = -60
+
+[State 209, back to standing]
+type = ChangeState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
+; the other player's attack in h to k
+[Statedef 212]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 212, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 2, 2
+hitsound = S0,0
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 6
+ground.velocity = 0
+sparkno = -1
+sparkxy = -10, -40
+
+[State 212, back to standing]
+type = ChangeState
+trigger1 = time = 6
+value = 0
+ctrl = 1
+
+[Statedef -2]
+
+; no bars, so that a shot holds the stage, the players and the sparks
+[State -2, no bars]
+type = AssertSpecial
+trigger1 = 1
+flag = nobardisplay
+
+[State -2, a]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 200
+value = 200
+
+[State -2, b]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 260
+value = 201
+
+[State -2, c]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 320
+value = 202
+
+[State -2, d]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 380
+value = 200
+
+[State -2, d, the getter]
+type = ChangeState
+trigger1 = teamside = 2 && gametime = 380
+value = 210
+
+[State -2, e]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 440
+value = 200
+
+[State -2, e, the getter]
+type = ChangeState
+trigger1 = teamside = 2 && gametime = 440
+value = 211
+
+[State -2, f]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 500
+value = 203
+
+[State -2, g]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 560
+value = 204
+
+[State -2, h]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 620
+value = 205
+
+[State -2, h, the other player's attack]
+type = ChangeState
+trigger1 = teamside = 2 && gametime = 640
+value = 212
+
+[State -2, i]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 680
+value = 206
+
+[State -2, i, the other player's attack]
+type = ChangeState
+trigger1 = teamside = 2 && gametime = 700
+value = 212
+
+[State -2, j]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 740
+value = 207
+
+[State -2, j, the other player's attack]
+type = ChangeState
+trigger1 = teamside = 2 && gametime = 760
+value = 212
+
+[State -2, k]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 800
+value = 208
+
+[State -2, k, the other player's attack]
+type = ChangeState
+trigger1 = teamside = 2 && gametime = 820
+value = 212
+
+[State -2, l]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 860
+value = 209

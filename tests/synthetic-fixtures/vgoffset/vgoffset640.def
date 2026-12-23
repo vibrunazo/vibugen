@@ -1,0 +1,19 @@
+; A clean-room fixture character for the controller Offset (Milestone 1c, probe 61: oracle/probes/p61-offset.md), written
+; for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common states are
+; IKEMEN GO's own. vgoffset.cns says what it does; stage.def is its stage. vgoffset640 is vgoffset at localcoord
+; 640: its boxes and its offsets are half the world's.
+[Info]
+name = "vgoffset640"
+displayname = "vgoffset640"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgoffset.cmd
+cns = vgoffset.cns
+st = vgoffset.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgoffset.air
+sound = clean.snd

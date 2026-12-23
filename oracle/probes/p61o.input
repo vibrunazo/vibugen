@@ -1,0 +1,4 @@
+# Probe 61 (p61-offset.md): no key; every case goes by game time.
+seed 12345
+pmtime 0
+frames 960
