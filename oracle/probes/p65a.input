@@ -1,24 +1,24 @@
 # Probe 65 (p65-bola-throw.md), run a: Bola throws Bola by walking in.
-seed 12345
+seed 4147
 pmtime 0
-frames 1200
+frames 1330
 # 1: held until it lets go
-200-240 p1 R
+330-370 p1 R
 # 2: broken by the thrown one's buttons
-330-331 p1 R
-349 p2 a
-352 p2 b
-355 p2 c
-358 p2 x
-361 p2 y
-364 p2 z
+460-461 p1 R
+479 p2 a
+482 p2 b
+485 p2 c
+488 p2 x
+491 p2 y
+494 p2 z
 # 3: x, then y
-410-411 p1 R
-434 p1 x
-450 p1 y
+540-541 p1 R
+564 p1 x
+580 p1 y
 # 4: b
-680-705 p1 R
-726 p1 b
+810-835 p1 R
+856 p1 b
 # 5: player 2 throws, then x
-960-1000 p2 L
-1020 p2 x
+1090-1130 p2 L
+1150 p2 x

@@ -42,3 +42,21 @@ one's from h + 1.
 - **b**: the win type is Throw (5) on 279; a second round starts, both in their own states with full life (player 2's 20).
 
 `p65-check.py` holds the table.
+
+## Results
+
+Stock, headless with vibugen's common states, and headless with IKEMEN GO's own. Stock against headless: 0 of 6,822 T, E and
+P lines differ. vibugen's common states against IKEMEN GO's: 60 lines, each in its last field alone, the explods (the
+fall's dust).
+
+- **The inputs moved.** In the first run they were pressed before the round gives control (tick 312), and nothing of the
+  table could happen. Every key now comes 130 ticks later, and so does every tick above: h of a1 is 372 in the trace. The
+  seed is probe 53's, 4147: with the first one player 2 drew Bola's other intro, which needs a helper.
+- **As written**: every state and its tick, the lives, the actions of a2, the win type, the second round. The two throws that
+  were left to the trace: a4's on 694 (824 in the trace) and a5's on 969 (1099).
+- **Wrong, 4 values**:
+  - The thrown one shows action 820 from h + 1, not from h: its new state runs first on its own next turn. (The page says
+    so of its state's time, and not of its action.)
+  - `p2facing = 1` turns the one hit to face its attacker (char.go 11645), not the way its attacker faces. Here it changes
+    nothing: the two already face each other. Two of the four.
+  - The start life of `-p2.life` is the first round's only (system.go 4323): the second starts at 1000.

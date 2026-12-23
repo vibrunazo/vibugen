@@ -6,6 +6,9 @@ the headless build.
 """
 import sys
 
+# every tick below is the page's, from the first run's inputs; those were pressed before the round gave control, and all of
+# them come this much later since
+LATER = 130
 # (first tick, last tick, player): the states entered in between, "state:tick", "/t" while it is the other's
 STATES = {
     'p65a': {(190, 325, 1): '20:200 800:238 810:242 801:294 0:306', (190, 325, 2): '820/t:242 0:293',
@@ -17,8 +20,10 @@ STATES = {
 }
 LIFE = {'p65a': {(437, 2): 1000, (438, 2): 985, (459, 2): 985, (460, 2): 935, (735, 2): 935, (736, 2): 885, (1023, 1): 1000, (1024, 1): 985},
         'p65b': {(265, 2): 20, (266, 2): 5, (278, 2): 5, (279, 2): 0}}
-ANIM = {'p65a': {241: 0, 242: 820, 348: 820, 349: 821, 352: 822, 355: 823, 358: 820, 361: 821}, 'p65b': {242: 820}}
-FACING = {'p65a': {241: -1, 242: 1, 292: 1}, 'p65b': {}}
+# first written with action 820 on 242, the hit's own tick, and facing 1: the thrown one's state first runs a tick later, and
+# p2facing = 1 turns it to face its thrower (char.go 11645), as it stood
+ANIM = {'p65a': {241: 0, 242: 0, 243: 820, 348: 820, 349: 821, 352: 822, 355: 823, 358: 820, 361: 821}, 'p65b': {242: 0, 243: 820}}
+FACING = {'p65a': {241: -1, 242: -1, 292: -1}, 'p65b': {}}
 
 
 def main():
@@ -27,9 +32,9 @@ def main():
     for l in open(path, encoding='utf-8', errors='replace'):
         f = l.split()
         if f and f[0] == 'T':
-            if tick is None or int(f[1]) < tick:
+            if tick is None or int(f[1]) == 0:
                 rnd += 1
-            tick = int(f[1])
+            tick = int(f[1]) - (LATER if rnd == 1 else 0)
         elif f and f[0] == 'E' and f[4] in '12' and f[5] == '0':
             e[rnd, tick, int(f[4])] = dict(state=f[7] + ('' if f[6] == f[3] else '/t'), life=int(f[16]), anim=int(f[14]), facing=int(f[19]))
         elif f and f[0] == 'O':
@@ -72,7 +77,8 @@ def main():
         check('a second round', True, rnd >= 2)
         if rnd >= 2:
             first = min(t for r, t, p in e if r == 2)
-            check('its first tick', (False, 1000, False, 20), tuple(x for p in (1, 2) for x in (e[2, first, p]['state'].endswith('/t'), e[2, first, p]['life'])))
+            # first written 20 for player 2: a start life is the first round's only (system.go 4323)
+            check('its first tick', (False, 1000, False, 1000), tuple(x for p in (1, 2) for x in (e[2, first, p]['state'].endswith('/t'), e[2, first, p]['life'])))
     print(f'{run}: {checks} checks, {bad} differ')
     return bad > 0
 
