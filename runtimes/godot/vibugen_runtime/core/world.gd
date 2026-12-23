@@ -792,7 +792,6 @@ func check_halt() -> bool:
 # Projectile), and hit detection (CharList.collisionDetection) has nothing to do while no entity attacks. An entity in
 # move type A attacks even with no HitDef active: IKEMEN GO's hit detection then puts an enemy within its hitdef's guard
 # distance in guard distance (inguarddist, char.go 13451-13486), which the hard-coded keys and the guard flag read.
-# Neither is ported (1c), so an entity in move type A stops the run here, where IKEMEN GO would detect.
 func global_collision() -> void:
 	# CharList.collisionDetection (char.go 14158-14214): sortedOrder, then the push for each player as the getter,
 	# rebindIfPushed (a binding is refused, so it does nothing), then player hit detection, each in sortedOrder. No
@@ -863,7 +862,7 @@ func hit_detection_player(getter: Entity) -> void:
 			Unported.reached("hit detection: a helper's juggle points")
 			return
 		# canjuggle's first arm, AssertSpecial's nojugglecheck (ASF_nojugglecheck), is dropped: the flag is refused by the
-		# backend (assertFlags holds only nowalk and noautoturn), so it is never set
+		# backend (assertFlags does not hold it), so it is never set
 		var can_juggle: bool = c.juggle <= getter.ghv.get_juggle(c.id, int(c.char_data.constants["data.airjuggle"])) or \
 				(not c.char_data.mugen_character() and getter.hit_tmp < 2) or \
 				(c.char_data.mugen_character() and not c.has_target(getter.id))
@@ -1145,8 +1144,7 @@ func command_update() -> void:
 # CharList.update (char.go 13409-13429) and the part of Char.update (char.go 12314-12474) the next tick reads, every
 # frame: on the frame that begins a tick, update_tick; then the interpolated position and the KO sound's echo, counted in
 # frames; on the frame that ends the tick (tickNextFrame) the old position takes the new one and the entity may act
-# again (minus 3); then Char.track. Binding, which update also handles, does not arise yet; the guard flag from a guard
-# state (char.go 12332-12334) waits for step 1c.4's guard states.
+# again (minus 3); then Char.track. Binding, which update also handles, does not arise yet.
 func char_update(begins: bool, ends: bool) -> void:
 	for e in run_order:
 		if e.disabled:
@@ -1168,10 +1166,13 @@ func char_update(begins: bool, ends: bool) -> void:
 		e.track()
 
 
-# Char.update's part of the frame that begins a tick (char.go 12318-12429): the final defence; a getter acting again
+# Char.update's part of the frame that begins a tick (char.go 12318-12429): the final defence; the guard flag of an
+# entity acting in a guard state, back held or not and whatever its no-guard flags (12332-12334); a getter acting again
 # in move type H moved by its hit's offsets (minDist's and maxDist's snap); hittmp and the fall mechanics; leaving move
 # type H takes it off its attackers' targets (exitTarget)
 func update_tick(e: Entity) -> void:
+	if e.act_tmp > 0 and e.in_guard_state():
+		e.guard_flag = true
 	# the hit's offsets (char.go 12338-12350): a getter acting again in move type H moves by them, each once, before the interpolation
 	if e.act_tmp > 0 and e.move_type == "H":
 		if e.ghv.xoff != 0.0:

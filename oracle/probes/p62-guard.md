@@ -153,3 +153,64 @@ second round of run k.
 
 The commands: `VG_CHARS=tests/synthetic-fixtures/vgguard`, `-s chars/vgguard/stage.def`; `VG_STCOMMON=common/vibugen-common.cns`
 for vibugen's states; `VG_SHOT=217,2185` on p62's stock run.
+
+## Results (2026-12-23)
+
+**Run.** The first five runs, each on stock, on the headless build, and on the headless build with vibugen's common states.
+
+- Stock against headless: 0 T, E and P lines differ, of 7,314 in p62, p62o and p62w, 2,040 in p62c and 2,442 in p62k.
+- Headless against headless with vibugen's states: 0 differ in four runs. In p62k 20 E lines differ, on 257 to 266 and
+  283 to 292, in their last field alone, `NumExplod`: the ground effect of the landing in 5100, an explod vibugen's
+  states leave out until Explod is ported (their comment says so). It is not the guard's, and the page should not have
+  asked for it; the backend refuses `NumExplod` until then, so no character reads the difference.
+- As written: every life, both powers, every value and tick of the trigger table, the four flags' cases, run c's
+  places, the tick each hit or guarded hit comes on, and in run k 5000 on 208, 5030 on 217 and win type 3 from 209.
+- Probe 56's run b: 0 of 780 T, E and P lines differ, 120 on 210 and 0 on 216.
+
+**What the page had wrong**: P2's states between the hits, in 25 of the 27 cases, one tick in run c and one in run k.
+Three rules, each then read in the source:
+
+1. 120, 10, 12 and 52 last the whole length of their animation, not one tick less: `AnimTime` is the time less the
+   total (anim.go 485), 0 only after the last tick. So 130 comes a tick later, and in h, i and j the hit finds P2
+   still in 120.
+2. The push back takes P2 out of the 160 of guard distance. When control returns it walks back (the walk reads
+   `inguarddist`, 11770) or stands, and does not guard on. A standing guard slides to 160.8 from P1 in a, a crouching
+   one, whose friction is greater, to 159.3 in c: c alone guards on, in 131. b goes through 130 into 140 on one tick.
+3. With control, down pressed or let go in a guard state goes through the engine's own 10 or 12 first (actionPrepare,
+   11758-11767). In o the guard's start puts P2 back in 120 on the same tick, from the beginning of its animation; in
+   d and q back is let go on that tick too, and P2 stands up through 12. So 130 and 131 never change into each other
+   by their own controllers here.
+
+`p62-check.py` now holds the states as IKEMEN GO has them. They were filled from the headless trace after the rules
+were read, so for that trace its 0 differences say nothing; for the other fourteen they do. The first version is in
+the commit before the runs.
+
+**Run l**, written after the other five and before its own run: 0 differences in all three traces, and 0 of 5,166 T, E and
+P lines differ between them. The runtime without "or state 52" has P2 in 5000 on 280, and without the reset of
+`noairguard` in 5020 on 1662, as the table says.
+
+**Run k's second round**: the guard on 159, the life and `GetHitVar(guarded)` as written. Wrong: 130 on 183, 140 on
+184 and 0 on 189, not a walk from 180; the attack there is h's, whose `guard.dist` is 320, so P2 is still inside it.
+
+**The shots.** 216 equals its prediction exactly, 43,344 opaque pixels. 2184 did not, for two mistakes of the page,
+each then corrected by a rule read in the source, and equals the corrected one exactly, 47,232 opaque pixels:
+
+- `sparkxy`'s x is taken from the getter's edge toward the attacker (probe 60), so 42 more is 42 nearer the attacker:
+  22, not 106.
+- while `hitshaketime` is above 0, the getter is drawn a unit away from its facing on each odd tick of its state
+  (char.go 13010-13013). 2184 is such a tick, 216 is not. Only the picture moves. The arena did not do it for any hit;
+  it does now.
+
+The traces `traces/p62-tev.trace`, `p62o-tev.trace`, `p62w-tev.trace`, `p62c-tev.trace`, `p62k-tev.trace` and
+`p62l-tev.trace` are the headless runs' with vibugen's states, whole.
+
+**The runtime** (`TestGuardProbe`), in the three forms: 0 differ in the six runs, the sparks' places on the two
+shots' ticks among them. The comparison leaves out the dust `system.zss` makes while a hit character slides on the
+ground (1,485 X lines in p62), since the backend drops that file (docs/tick-spec.md, state +1).
+
+## What is not checked here
+
+- 130 to 131 and back by their own ChangeState: only without control, or with `nocrouch`, `nostand` or
+  `nohardcodedkeys`.
+- A second attacker on the same tick (10847), and a guarded HitDef of type None: the function cases alone.
+- Guard points, red life and `autoguard`: off or refused. MUGEN was not run.

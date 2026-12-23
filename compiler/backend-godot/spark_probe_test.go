@@ -13,10 +13,11 @@ import (
 	"testing"
 )
 
-// sparkPlaces are the sparks of probe 60's and 61's shots (SCENES in oracle/probes/p60-predict.py and p61-predict.py),
+// sparkPlaces are the sparks of the shots of probes 60 to 62 (SCENES in oracle/probes/p60-predict.py to p62-predict.py),
 // by run and tick: slot, x, y, facing and element. IKEMEN GO's shots equal the images computed from these pixel for
 // pixel, so a runtime whose sparks stand here draws them where IKEMEN GO does. Where two show, sparkOrder is the back
 // one's owner, then the front's.
+// The places are the world's: on p62's tick 2184 the camera stands at 100, so the shot has the spark at 22.
 var sparkPlaces = map[string]map[int][]string{
 	"p60": {
 		205: {place(0, 64, -40, 1, 1)}, 208: {place(0, 64, -40, 1, 2)}, 214: {place(0, 64, -40, 1, 3)},
@@ -25,6 +26,7 @@ var sparkPlaces = map[string]map[int][]string{
 	},
 	"p60o": {240: {place(0, 8, -46, 1, 2), place(1, -8, -46, -1, 2)}},
 	"p61":  {265: {place(0, 104, -40, 1, 1)}},
+	"p62":  {216: {place(0, 64, -40, 1, 1)}, 2184: {place(0, 122, -40, 1, 1)}},
 }
 
 var sparkOrder = map[string]map[int]string{"p60o": {240: "56,57"}}
@@ -99,6 +101,7 @@ func readSparks(t *testing.T, run string) (map[int][]string, int) {
 		t.Fatal(err)
 	}
 	out := map[int][]string{}
+	dust := 0
 	cur, keys := -1, newTickKeys()
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		f := strings.Fields(l)
@@ -107,9 +110,15 @@ func readSparks(t *testing.T, run string) (map[int][]string, int) {
 		case f[0] == "T":
 			n, _ := strconv.Atoi(f[1])
 			cur = keys.next(n)
+		case f[0] == "X" && f[2] == "-1" && f[5] == "120":
+			// the dust of system.zss, which the backend drops (docs/tick-spec.md, state +1)
+			dust++
 		case f[0] == "X": // X <player> <id> <owner> anim <action>
 			out[cur] = append(out[cur], strings.Join([]string{f[1], f[2], f[3], f[5]}, " "))
 		}
+	}
+	if dust > 0 {
+		t.Logf("%s: %d X lines of system.zss's ground dust left out", run, dust)
 	}
 	if len(out) == 0 {
 		t.Fatalf("%s: the slice holds no X line", run)

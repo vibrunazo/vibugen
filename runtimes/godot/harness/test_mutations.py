@@ -5,11 +5,13 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
+import backend_tests
 import swaps
 import sweep
 
@@ -61,6 +63,40 @@ class MutationTests(unittest.TestCase):
         # a panic printed by a passing test is not one either
         self.assertEqual(sweep.excerpt(PASS + 'panic: printed\n' + logged).splitlines()[0],
                          '    b_test.go:4: plain form: 3 differ')
+
+    def test_backend_tests(self):
+        """One test's result is a pass only for exit 0 and its own single PASS; only a measurement may skip."""
+        for name, code, out, expected in [
+                ('TestCase', 0, PASS, 'pass'), ('TestCase', 1, FAIL, 'fail'), ('TestCase', 1, PASS, 'fail'),
+                ('TestCase', 0, 'PASS\n', 'fail'), ('TestOther', 0, PASS, 'fail'), ('TestCase', 0, PASS + PASS, 'fail'),
+                ('TestCase', 0, PASS.replace('--- PASS', '--- SKIP'), 'fail'),
+                ('TestCase', 0, PASS + '    --- SKIP: TestCase/one\n', 'fail'),
+                ('TestLoadTime', 0, '--- SKIP: TestLoadTime (0.00s)\nPASS\n', 'asked')]:
+            self.assertEqual(backend_tests.verdict(name, code, out), expected, out)
+
+    def test_backend_run(self):
+        """The runner ends with 0 only when every test the binary lists passes, and runs each once."""
+        asked = backend_tests.ASKED
+        names = sorted(asked | backend_tests.OWN_APPDATA | set(backend_tests.LONG)) + ['TestNew']
+        for failing in [None, 'TestNew']:
+            ran = []
+
+            def run(cmd, **kw):
+                if '-test.list' in cmd:
+                    return subprocess.CompletedProcess(cmd, 0, '\n'.join(names) + '\n', '')
+                if cmd[0] == 'go':
+                    return subprocess.CompletedProcess(cmd, 0, '', '')
+                name = cmd[cmd.index('-test.run') + 1].strip('^$')
+                ran.append(name)
+                result = 'SKIP' if name in asked else 'FAIL' if name == failing else 'PASS'
+                return subprocess.CompletedProcess(cmd, int(result == 'FAIL'), f'--- {result}: {name} (0.00s)\n', '')
+
+            with tempfile.TemporaryDirectory() as tmp, patch.object(sys, 'argv', ['script', tmp]), \
+                    patch.object(backend_tests.subprocess, 'run', run), contextlib.redirect_stdout(io.StringIO()), \
+                    self.assertRaises(SystemExit) as end:
+                backend_tests.main()
+            self.assertEqual(end.exception.code, int(failing is not None))
+            self.assertEqual(sorted(ran), sorted(names))
 
     def test_partition(self):
         for name in ['edge', 'push', 'random']:
@@ -119,9 +155,9 @@ class MutationTests(unittest.TestCase):
                     ('plain', 'runtimes/godot/case.gd', 'case', [('original', 'changed')])]))
             driver.main()
         rows = [json.loads(line) for line in (work / (driver.__name__ + '-timings.jsonl')).read_text().splitlines()]
-        groups = (['edge', 'blend', 'trace', 'trace2', 'trace3', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'probe', 'bola53', 'char', 'cam', 'cmd',
+        groups = (['edge', 'blend', 'trace', 'trace2', 'trace3', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'probe', 'bola53', 'char', 'cam', 'cmd',
                    'fourway', 'ops', 'halt'] if driver is sweep else
-                  ['edge', 'blend', 'trace', 'trace2', 'trace3', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'bola53', 'fourway', 'golden',
+                  ['edge', 'blend', 'trace', 'trace2', 'trace3', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'bola53', 'fourway', 'golden',
                    'compiler'])
         for slot in ['w0', 'w1']:
             ran = [r['group'] for r in rows if r['item'] == 'baseline' and r['slot'] == slot]

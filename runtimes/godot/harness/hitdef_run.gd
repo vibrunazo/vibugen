@@ -36,6 +36,10 @@ func _initialize() -> void:
 		e.id = 56
 		e.local_scale = Support.f32(320.0 / data.localcoord.x)
 		world.add_player(e)
+		# as vg_hitdef.go sets them: what an earlier HitDef of the state may have left
+		e.hitdef.guard_dist_x = [160.0, 30.0]
+		e.hitdef.guard_dist_y = [1000.0, 900.0]
+		e.hitdef.guard_dist_z = [4.0, 5.0]
 		Unported.reason = ""
 		data.states[no][4].call(e, data)
 		if Unported.reason != "":

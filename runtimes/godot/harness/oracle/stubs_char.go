@@ -85,7 +85,7 @@ const (
 	ASF_unguardable
 	ASF_nofallhitflag
 	ASF_nojugglecheck
-	// the hit's result reads these: AssertSpecial refuses them all, so never set
+	// the hit's result reads these too: AssertSpecial refuses them all, so never set
 	ASF_noko
 	ASF_noguardko
 	ASF_autoguard

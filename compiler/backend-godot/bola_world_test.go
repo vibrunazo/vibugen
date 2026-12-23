@@ -66,8 +66,9 @@ const (
 	// NotHitBy of state 1700 (especial.sts:860) and state -2's HitBy (ss.sts:1614). Then the hit's result ported the
 	// triggers GetHitVar and HitCount, and nine left it: ss.sts:747 (GetHitVar hittime), 817, 831, 878, 894 and 909
 	// (GetHitVar hitcount), 848 and 868 (HitCount), and 1751 (GetHitVar damage). The hit spark let ten HitDefs leave it
-	// (states 200, 210, 230, 240, 430, 440, 1000, 1100's two and 1220)
-	bolaSkipsHeld = 53
+	// (states 200, 210, 230, 240, 430, 440, 1000, 1100's two and 1220). The guard ported Const(size.attack.dist), and
+	// three left it: its own guards of state -2 (ss.sts:615, 630 and 644), which only its computer player starts
+	bolaSkipsHeld = 50
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.

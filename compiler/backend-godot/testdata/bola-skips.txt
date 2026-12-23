@@ -44,9 +44,6 @@ ss.sts:1936	the controller AfterImage, not ported yet
 ss.sts:199	the controller DisplayToClipboard, not ported yet
 ss.sts:205	the controller ClearClipboard, not ported yet
 ss.sts:225	the controller DisplayToClipboard, not ported yet
-ss.sts:615	the trigger Const size.attack.dist, not ported yet
-ss.sts:630	the trigger Const size.attack.dist, not ported yet
-ss.sts:644	the trigger Const size.attack.dist, not ported yet
 ss.sts:660	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
 ss.sts:67	the controller DisplayToClipboard, not ported yet
 ss.sts:680	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet

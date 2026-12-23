@@ -590,7 +590,9 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"fall_yvelocity": true, "fall_recover": true, "fall_recovertime": true, "fall_damage": true, "fall_kill": true, "air_velocity": true,
 	"air_hittime": true, "air_juggle": true, "down_velocity": true, "down_hittime": true, "down_bounce": true,
 	"air_cornerpush_veloff": true, "down_cornerpush_veloff": true, "forcenofall": true,
-	"guardsound": true, "guard_velocity": true, "airguard_velocity": true} // these three stored: their use is guard's
+	"guardsound": true, "guard_velocity": true, "airguard_velocity": true, "guard_kill": true, "guard_pausetime": true,
+	"guard_hittime": true, "guard_slidetime": true, "guard_ctrltime": true, "airguard_ctrltime": true,
+	"guard_dist_x": true, "guard_cornerpush_veloff": true, "airguard_cornerpush_veloff": true} // the guard's: step 1c.4
 
 // laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
 var laterControllers = map[string]string{"HitOverride": "Milestone 2", "ReversalDef": "Milestone 2"}
@@ -598,9 +600,6 @@ var laterControllers = map[string]string{"HitOverride": "Milestone 2", "Reversal
 // hitDefLater are HitDef's MUGEN parameters step 1c.1 does not port, each with the step that ports it
 // (oracle/probes/p55-hit.md); IKEMEN GO's own are refused by the scope check before the backend sees them.
 var hitDefLater = map[string]string{
-	"guard_kill": "step 1c.4", "guard_pausetime": "step 1c.4", "guard_hittime": "step 1c.4",
-	"guard_slidetime": "step 1c.4", "guard_ctrltime": "step 1c.4", "airguard_ctrltime": "step 1c.4",
-	"guard_dist_x": "step 1c.4", "guard_cornerpush_veloff": "step 1c.4", "airguard_cornerpush_veloff": "step 1c.4",
 	"p1stateno": "step 1c.5", "p2stateno": "step 1c.5", "p2getp1state": "step 1c.5",
 	"palfx_time": "1d", "palfx_color": "1d", "palfx_add": "1d", "palfx_mul": "1d", "palfx_sinadd": "1d",
 	"palfx_invertall": "1d", "envshake_time": "1d", "envshake_ampl": "1d", "envshake_freq": "1d",
@@ -613,9 +612,12 @@ var hitDefFlagParams = map[string]string{"attr": "attr", "guardflag": "guardflag
 	"ground_type": "ground_type", "animtype": "animtype", "air_type": "air_type", "air_animtype": "air_animtype",
 	"fall_animtype": "fall_animtype"}
 
-// assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets (ASF_nowalk and
-// ASF_noautoturn, which the hard-coded walk and the automatic turn read); any other flag is refused.
-var assertFlags = map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn"}
+// assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets: ASF_nowalk and ASF_noautoturn,
+// which the hard-coded walk and the automatic turn read, the three no-guard flags, which the guard flag reads, and
+// ASF_unguardable, which hitResultCheck reads on the attacker; any other flag is refused.
+var assertFlags = map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn",
+	"nostandguard": "no_stand_guard", "nocrouchguard": "no_crouch_guard", "noairguard": "no_air_guard",
+	"unguardable": "unguardable"}
 
 // assertGlobalFlags are AssertSpecial's global flags that are ported, each the world's field it sets: GSF_intro, which
 // holds the round's countdown, GSF_timerfreeze, which stops its timer, GSF_roundnotover, which holds the round's

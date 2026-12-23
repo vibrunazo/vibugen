@@ -357,6 +357,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))
 			Op.OC_alive: # bytecode.go 2166-2167
 				push_b(c.alive())
+			Op.OC_inguarddist: # bytecode.go 2264-2265
+				push_b(c.in_guard_dist)
 			Op.OC_movecontact: # bytecode.go 2276-2281
 				push_i(c.move_contact())
 			Op.OC_moveguarded:
@@ -523,6 +525,8 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			push_f(_velocity(c, oc, "velocity.airjump.back.x"))
 		Op.OC_const_velocity_airjump_y:
 			push_f(_velocity(c, oc, "velocity.airjump.y"))
+		Op.OC_const_movement_yaccel: # bytecode.go 2681-2682: scaled as a velocity is
+			push_f(_velocity(c, oc, "movement.yaccel"))
 		Op.OC_const_movement_stand_friction_threshold: # bytecode.go 2687-2690: scaled as a velocity is
 			push_f(_velocity(c, oc, "movement.stand.friction.threshold"))
 		Op.OC_const_movement_crouch_friction_threshold:
@@ -572,6 +576,8 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			push_f(c.constants["velocity.air.gethit.airrecover.mul.y"])
 		Op.OC_const_size_xscale: # bytecode.go 2481-2482
 			push_f(c.constants["size.xscale"])
+		Op.OC_const_size_attack_dist_width_front: # bytecode.go 2495-2496
+			push_f(_velocity(c, oc, "size.attack.dist"))
 		Op.OC_const_size_ground_front: # bytecode.go 2487-2488: the stand box's front, scaled as a velocity is
 			push_f(_velocity(c, oc, "size.ground.front"))
 		Op.OC_const_size_height: # bytecode.go 2493-2494: minus the stand box's top, size.height

@@ -76,3 +76,7 @@ runtime halts on tick 210 at the guard start by name. Plants, each caught in all
 - the front guard distance 20 short (140, P2's distance, not under it): run b does not halt.
 
 Stored slices: `traces/p56a-tev.trace` (every line, ticks 0 to 279) and `traces/p56b-tev.trace` (ticks 0 to 210).
+
+**Since the guard is ported** (step 1c.4, 2026-12-23): run b no longer stops. Its headless trace was made again with vibugen's
+common states, which now hold the guard's, and is stored whole, ticks 0 to 259: 0 of 780 T, E and P lines differ between stock and headless. The runtime equals it in the
+three forms. A runtime without the reset in actionFinish now fails run a by starting the guard on tick 230.

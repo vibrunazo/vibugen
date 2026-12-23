@@ -132,6 +132,11 @@ var trigs = map[string]trig{
 	"GameTime": {k: kInt, lo: minI32, hi: maxI32, read: func(string) string { return "e.world.match_time" }},
 	// OC_const_size_xscale (bytecode.go 2481-2482): unscaled
 	"Const size.xscale": {k: kFloat, read: func(e string) string { return e + `.constants["size.xscale"]` }},
+	// OC_inguarddist (bytecode.go 2264-2265)
+	"InGuardDist": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".in_guard_dist" }},
+	// OC_const_size_attack_dist_width_front (bytecode.go 2495-2496): scaled as the box's sizes below are
+	"Const size.attack.dist": {k: kFloat, scaled: true,
+		read: func(e string) string { return e + `.constants["size.attack.dist"]` }},
 	// OC_const_size_ground_front and OC_const_size_height (bytecode.go 2487-2494): the stand box's front and height
 	// times (320 / localcoord) / oc's local scale, which is the local scale over oc's: a character's local scale is
 	// 320 / its localcoord (another localcoord stops the run, stateChange1)
@@ -172,7 +177,7 @@ var ocTrigs = map[string]struct {
 
 // movementConsts are the movement constants a character reaches (the common states'), each IKEMEN GO's
 // gi().movement field times (320 / c.localcoord) / oc.localscl (bytecode.go 2687-2690), as the velocity ones are.
-var movementConsts = []string{"movement.stand.friction.threshold", "movement.crouch.friction.threshold",
+var movementConsts = []string{"movement.yaccel", "movement.stand.friction.threshold", "movement.crouch.friction.threshold",
 	"movement.air.gethit.groundlevel", "movement.air.gethit.groundrecover.ground.threshold", "movement.air.gethit.groundrecover.groundlevel", "movement.air.gethit.airrecover.threshold", "movement.air.gethit.airrecover.yaccel", "movement.air.gethit.trip.groundlevel", "movement.down.bounce.offset.x", "movement.down.bounce.offset.y", "movement.down.bounce.yaccel", "movement.down.bounce.groundlevel", "movement.down.friction.threshold"}
 
 // velocityConsts are the velocity constants a character reaches (Bola's and the common states'), each IKEMEN GO's

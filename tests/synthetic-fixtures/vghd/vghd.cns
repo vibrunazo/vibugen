@@ -1,10 +1,10 @@
 ; vghd, written for vibugen (Milestone 1c step 1, compiler/backend-godot's TestHitDefStorage): vgover's constants, and
-; one HitDef in each of states 200 to 206, run once each by the check, which compares the HitDef the runtime holds with
+; one HitDef in each of states 200 to 211, run once each by the check, which compares the HitDef the runtime holds with
 ; the one IKEMEN GO's own hitDef.Run leaves. State 200 sets only attr (the defaults and finalizeParams); 201 sets every
 ; parameter step 1c.1 ports to a value other than its default; 202 is a super (the super constants for power) with
 ; snap; 203 a throw (hitonce and unhittabletime by default); 204 reads a variable and gives single values; 205
 ; sets every parameter of the falls (step 1c.2) to a value other than its default; 206 gives their flags' other values
-; and single velocities.
+; and single velocities; 207 and 208 the sparks and what they brought; 209 to 211 the guard's parameters.
 [Data]
 life = 3000
 power = 3000
@@ -216,3 +216,49 @@ guard.sparkno = S9004
 guardsound = 6
 guard.velocity = -4
 airguard.velocity = -1.75
+
+; the guard step (probe 62): the guard's own parameters, each with every value
+[Statedef 209]
+type = S
+
+[State 209, every parameter of the guard]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+guard.kill = 0
+guard.pausetime = 7 + var(1), 9
+guard.hittime = 21
+guard.slidetime = 18
+guard.ctrltime = 23
+airguard.ctrltime = 27
+guard.dist = 71.5, 12
+guard.cornerpush.veloff = -7.5
+airguard.cornerpush.veloff = -3.25
+
+; one value each, where the back distance goes to 0; the defaults that follow the guard's own (guard.slidetime and
+; guard.ctrltime from guard.hittime, airguard.ctrltime and airguard.cornerpush.veloff from the ground's)
+[Statedef 210]
+type = S
+
+[State 210, single values]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+pausetime = 4, 5
+ground.hittime = 14
+guard.pausetime = 3
+guard.hittime = 16
+guard.dist = 45
+guard.cornerpush.veloff = -2.5
+
+; a guard distance below 0 is not taken, on either side
+[Statedef 211]
+type = S
+
+[State 211, negative guard distances]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+guard.slidetime = 11
+guard.ctrltime = 13
+guard.dist = -20, -30

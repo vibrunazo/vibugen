@@ -107,9 +107,11 @@ type hitResProps struct {
 	Guardflag, Snaptime, P1stateno, Unhittable1       int32
 	Cornerpush, Mindist                               string
 	Kill, GroundFall, Score, Reversal                 bool
-	SparkOwn                                          bool // sparkno has the prefix S
+	SparkOwn                                          bool      // sparkno has the prefix S
+	SoundFfx                                          [2]string // the prefixes of hitsound and guardsound
 	Life, Defence, Attack                             int32
 	Mugen10, Guarding, Changing, GetHit               bool
+	Unguardable                                       bool // the attacker asserts it
 	GhvGuarded, GhvFallflag                           bool
 	GhvDamage, GhvHitcount                            int32
 	Ko                                                bool      // KO'd before this hit
@@ -135,7 +137,11 @@ var hitMoreInts = []struct {
 	{"guardredlife", []int32{0, 15}}, {"guardgivepower", []int32{0, 12}}, {"fall_recovertime", []int32{0, 20}},
 	{"fall_damage", []int32{10, 70}}, {"fall_envshake_time", []int32{6, 15}}, {"fall_envshake_ampl", []int32{-4, 8}},
 	{"down_recovertime", []int32{0, 5, 90}}, {"air_animtype", []int32{0, 1, 2, 3, 4, 5}},
-	{"fall_animtype", []int32{0, 1, 2, 3, 4, 5}}, {"air_type", []int32{0, 1, 2, 3}}}
+	{"fall_animtype", []int32{0, 1, 2, 3, 4, 5}}, {"air_type", []int32{0, 1, 2, 3}},
+	{"guard_hittime", []int32{0, 13, -2}}, {"guard_slidetime", []int32{0, 9}}, {"guard_ctrltime", []int32{4, 17}},
+	{"airguard_ctrltime", []int32{3, 21}}, {"guard_pausetime0", []int32{0, 6}}, {"guard_pausetime1", []int32{0, 11, -3}},
+	{"guardgetpower", []int32{0, 15, -4}}, {"guardpoints", []int32{0, 45}}, {"guard_sparkno", []int32{-1, 0, 2}},
+	{"guardsound0", []int32{0, 6}}, {"guardsound1", []int32{0, 1}}}
 
 var hitMoreFloats = []struct {
 	name string
@@ -147,31 +153,40 @@ var hitMoreFloats = []struct {
 	{"fall_envshake_mul", []float32{0.5, 2}}, {"fall_envshake_dir", []float32{90, -45}},
 	{"stand_friction", []float32{0.85, 0}}, {"crouch_friction", []float32{0.82, 0}}, {"sparkxy0", []float32{12, -7.5}},
 	{"sparkxy1", []float32{-30, 4}}, {"maxdist0", []float32{40, 5}}, {"mindist1", []float32{-20, 10}},
-	{"maxdist1", []float32{-5, 30}}, {"mindist2", []float32{-3, 6}}, {"maxdist2", []float32{3, -6}}}
+	{"maxdist1", []float32{-5, 30}}, {"mindist2", []float32{-3, 6}}, {"maxdist2", []float32{3, -6}},
+	{"guard_velocity0", []float32{-5.5, 2}}, {"guard_velocity1", []float32{-1.5, 0.5}}, {"guard_velocity2", []float32{0.75}},
+	{"airguard_velocity0", []float32{-3.5, 1}}, {"airguard_velocity1", []float32{-4.5, 2}},
+	{"airguard_velocity2", []float32{-0.5}}, {"guard_cornerpush_veloff", []float32{-6.5, 4}},
+	{"airguard_cornerpush_veloff", []float32{-8.5, 1.5}}}
 
 var hitMoreBools = []struct {
 	name string
 	v    bool
 }{{"forcenofall", true}, {"p2getp1state", true}, {"down_recover", false}, {"fall_recover", false},
-	{"fall_kill", false}}
+	{"fall_kill", false}, {"guard_kill", false}}
 
-// randHitMore draws each of hitMore's fields off its default one time in three, on its own
+// randHitMore draws each of hitMore's fields off its default one time in three, on its own; the guard's, which only a
+// guarded hit reads, two times in three
 func randHitMore(r *rand.Rand, arms map[string]int) hitMore {
 	m := hitMore{map[string]int32{}, map[string]string{}, map[string]bool{}}
+	drawn := func(name string) bool {
+		n := r.Intn(3)
+		return n == 0 || n == 1 && strings.Contains(name, "guard")
+	}
 	for _, f := range hitMoreInts {
-		if r.Intn(3) == 0 {
+		if drawn(f.name) {
 			m.Ints[f.name] = f.opts[r.Intn(len(f.opts))]
 			arms["more "+f.name]++
 		}
 	}
 	for _, f := range hitMoreFloats {
-		if r.Intn(3) == 0 {
+		if drawn(f.name) {
 			m.Floats[f.name] = encF(f.opts[r.Intn(len(f.opts))])
 			arms["more "+f.name]++
 		}
 	}
 	for _, f := range hitMoreBools {
-		if r.Intn(3) == 0 {
+		if drawn(f.name) {
 			m.Bools[f.name] = f.v
 			arms["more "+f.name]++
 		}
@@ -209,6 +224,24 @@ func setHitMore(hd *HitDef, m hitMore) {
 			hd.fall_animtype = Reaction(v)
 		case "air_type":
 			hd.air_type = HitType(v)
+		case "guard_hittime":
+			hd.guard_hittime = v
+		case "guard_slidetime":
+			hd.guard_slidetime = v
+		case "guard_ctrltime":
+			hd.guard_ctrltime = v
+		case "airguard_ctrltime":
+			hd.airguard_ctrltime = v
+		case "guard_pausetime0", "guard_pausetime1":
+			hd.guard_pausetime[n[len(n)-1]-'0'] = v
+		case "guardgetpower":
+			hd.guardgetpower = v
+		case "guardpoints":
+			hd.guardpoints = v
+		case "guard_sparkno":
+			hd.guard_sparkno = v
+		case "guardsound0", "guardsound1":
+			hd.guardsound[n[len(n)-1]-'0'] = v
 		default:
 			panic("hitMore int " + n)
 		}
@@ -258,6 +291,14 @@ func setHitMore(hd *HitDef, m hitMore) {
 			hd.mindist[2] = v
 		case "maxdist2":
 			hd.maxdist[2] = v
+		case "guard_velocity0", "guard_velocity1", "guard_velocity2":
+			hd.guard_velocity[n[len(n)-1]-'0'] = v
+		case "airguard_velocity0", "airguard_velocity1", "airguard_velocity2":
+			hd.airguard_velocity[n[len(n)-1]-'0'] = v
+		case "guard_cornerpush_veloff":
+			hd.guard_cornerpush_veloff = v
+		case "airguard_cornerpush_veloff":
+			hd.airguard_cornerpush_veloff = v
 		default:
 			panic("hitMore float " + n)
 		}
@@ -274,6 +315,8 @@ func setHitMore(hd *HitDef, m hitMore) {
 			hd.fall_recover = v
 		case "fall_kill":
 			hd.fall_kill = v
+		case "guard_kill":
+			hd.guard_kill = v
 		default:
 			panic("hitMore bool " + n)
 		}
@@ -319,6 +362,7 @@ func makeHitChar(cc camChar, id int32) *Char {
 	if x.SparkOwn {
 		hd.sparkno_ffx = "s"
 	}
+	hd.hitsound_ffx, hd.guardsound_ffx = x.SoundFfx[0], x.SoundFfx[1]
 	hd.hitgetpower, hd.hitgivepower, hd.p1sprpriority, hd.p2sprpriority = x.Getpower, x.Givepower, x.P1sprpriority, x.P2sprpriority
 	hd.guardflag, hd.snaptime, hd.p1stateno = x.Guardflag, x.Snaptime, x.P1stateno
 	hd.unhittabletime[1] = x.Unhittable1
@@ -341,6 +385,9 @@ func makeHitChar(cc camChar, id int32) *Char {
 	}
 	if x.Guarding {
 		c.systemFlag |= SCF_guard
+	}
+	if x.Unguardable {
+		c.asfFlags |= ASF_unguardable
 	}
 	if x.GetHit {
 		c.csfFlags |= CSF_gethit
@@ -396,7 +443,7 @@ func hitState(c *Char) string {
 func hitStateFall(c *Char) string {
 	g := &c.ghv
 	return fmt.Sprintf(" ghf %d %d %d %d %d %d %d %d %s %s %s %s %s %s %s %s %s %s %s %d %d %d %d %d %d %s %s %s %s %d %d %d %d %d %d %d "+
-		"%d %d %d mhv %d %d %d %s %s ft %d ko %s %s",
+		"%d %d %d mhv %d %d %d %s %s ft %d ko %s %s gd %d %d %d",
 		g.projid, g.guardflag, Btoi(g.keepstate), Btoi(g.forcestand), Btoi(g.forcecrouch), Btoi(g.p2getp1state),
 		Btoi(g.frame), Btoi(g.down_recover), encF(g.xaccel), encF(g.yaccel), encF(g.zaccel), encF(g.zvel), encF(g.yoff),
 		encF(g.zoff), encF(g.standfriction), encF(g.crouchfriction), encF(g.fall_xvelocity), encF(g.fall_yvelocity),
@@ -405,7 +452,7 @@ func hitStateFall(c *Char) string {
 		encF(g.fall_envshake_mul), encF(g.fall_envshake_dir), g.down_recovertime, g.airanimtype, g.fall_animtype,
 		g.redlife, g.dizzypoints, g.guardpower, g.guarddamage, g.hitredlife, g.guardredlife, g.fallcount,
 		Btoi(c.mhv.frame), c.mhv.playerid, c.mhv.playerno, encF(c.mhv.sparkxy[0]), encF(c.mhv.sparkxy[1]), c.fallTime,
-		encF(g.xveladd), encF(g.yveladd))
+		encF(g.xveladd), encF(g.yveladd), g.guardcount, g.guardpoints, Btoi(g.guardko))
 }
 
 // edgeProps is what the edge and screen triggers and the Width controller read of a character beyond the camera's
@@ -1167,7 +1214,7 @@ func runCamCase(k camCase) (out string) {
 		sys.charList.runOrder = nil
 		if hitDiag { // every stop IKEMEN GO's code met, not only the case's own
 			var met []string
-			for _, o := range []string{"guard", "score", "snaptime", "p1stateno", "bind"} {
+			for _, o := range []string{"score", "snaptime", "p1stateno", "bind"} {
 				if hitOutReached(o, chars) {
 					met = append(met, o)
 				}
@@ -1383,6 +1430,7 @@ func genCam(dir string) {
 	// printed so a branch no case reaches shows
 	var arms = map[string]int{}
 	hitReached := 0
+	rg := rand.New(rand.NewSource(20261223)) // the guard's later additions, drawn apart so the cases stay as they were
 	for i := 0; i < 15000; i++ {
 		aimed := i >= 12000 // both attack, every gate of the getter open: the trades, priorities and throws
 		chars := randPushChars(r, 2)
@@ -1412,6 +1460,9 @@ func genCam(dir string) {
 			}
 			if aimed {
 				p.MoveType, chars[j].Hit.Atktmp, chars[j].Standby = "A", 1, false
+				if r.Intn(2) == 0 { // against a guard of any state type
+					chars[j].Hit.Res.Guarding, chars[j].Hit.Res.Guardflag = true, 7
+				}
 				p.Clsn1 = [][4]string{{encF(0), encF(-70), encF(90), encF(-20)}}
 			}
 		}
@@ -1420,34 +1471,22 @@ func genCam(dir string) {
 		if r.Intn(4) == 0 {
 			// no ReversalDef: the runtime's stops for it are inside detection, where IKEMEN GO's code leaves no mark, and
 			// the backend refuses the controller
-			out = []string{"guard", "score", "snaptime", "p1stateno", "bind"}[r.Intn(5)]
+			out = []string{"score", "snaptime", "p1stateno", "bind"}[r.Intn(4)]
 		}
 		arms["out="+out]++
 		if r.Intn(10) == 0 { // P1's mindist exactly at P2 (the comparison's edge)
 			chars[0].Hit.Res.Mindist = encF(f32(chars[1].Pos[0]) - f32(chars[0].Pos[0]))
 			arms["mindist=at P2"]++
 		}
-		guarding := false
 		for j := range chars {
 			setHitOut(&chars[j], out, j)
-			guarding = guarding || chars[j].Hit.Res.Guarding
 		}
-		// outside the guard draw, a guard flag meets no guardflag
-		for j := range chars {
-			x := &chars[j].Hit.Res
-			if hitDiag {
-				break
-			}
-			if out != "guard" && guarding {
-				x.Guardflag = 0
-			}
-		}
-		// half the guard draws: a guard the getter would not survive (guard damage 40 against life 20), so the hit lands
-		// with the guard's kill flag (char.go 10871-10879); the hit's own damage of 1 kills no one
-		if out == "guard" && r.Intn(2) == 0 {
+		// a guard the getter would not survive (guard damage 40 against life 20), so the hit lands with the guard's kill
+		// flag (char.go 10871-10879); the hit's own damage of 1 kills no one
+		if r.Intn(8) == 0 {
 			for j := range chars {
 				x := &chars[j].Hit.Res
-				x.Life, x.Damage = 20, 1
+				x.Life, x.Damage, x.Guarding, x.Guardflag = 20, 1, true, 7
 				if x.More.Ints == nil {
 					x.More.Ints = map[string]int32{}
 				}
@@ -1462,12 +1501,43 @@ func genCam(dir string) {
 				arms["fallflag before, forcenofall"]++
 			}
 		}
+		// the two sounds' prefixes, told apart by their length (playSound's record); a fall flag a hit before left, on a
+		// getter that may guard, which a guarded hit clears (char.go 11104)
+		for j := range chars {
+			ffx := []string{"f", "", "own"}
+			chars[j].Hit.Res.SoundFfx = [2]string{ffx[rg.Intn(3)], ffx[rg.Intn(3)]}
+			if chars[j].Hit.Res.Guarding && rg.Intn(3) == 0 {
+				chars[j].Hit.Res.GhvFallflag = true
+				arms["fallflag before, guarding"]++
+			}
+		}
+		// a second hit on one tick that may not kill: the damage held is under the life and the two together reach it, so
+		// 1 of life is left (char.go 11423), whether the second is guarded or not
+		if rg.Intn(12) == 0 {
+			for j := range chars {
+				x := &chars[j].Hit.Res
+				x.GetHit, x.Changing, x.GhvDamage, x.Life, x.Ko = true, false, 15, 20, false
+				x.Damage, x.Kill = 10, false
+				if x.More.Ints == nil {
+					x.More.Ints = map[string]int32{}
+				}
+				if x.More.Bools == nil {
+					x.More.Bools = map[string]bool{}
+				}
+				x.More.Ints["guarddamage"], x.More.Bools["guard_kill"] = 10, false
+			}
+			arms["a second hit, kill=0"]++
+		}
 		k := camCase{Kind: "hit", Stage: randStage(r), Chars: chars}
 		k.Stage.View, k.Stage.AutoZoom, k.Stage.ZoomActive = 0, false, false // a stage the fighting view runs on, no zoom
 		one := encF(1)
 		k.Stage.Ztopscale, k.Stage.Startzoom, k.Stage.Zoomin, k.Stage.Zoomout = one, one, one, one
-		if res := emit(k); strings.Contains(res, "mc 0 -1 ") {
+		res := emit(k)
+		if strings.Contains(res, "mc 0 -1 ") || strings.Contains(res, "mc 1 -1 ") {
 			hitReached++
+		}
+		if strings.Contains(res, "mc 1 -1 ") {
+			arms["a guarded hit"]++
 		}
 		n++
 	}
@@ -1635,30 +1705,19 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 		x.Mindist = encF([]float32{20, -10}[r.Intn(2)])
 		arms["mindist=set"]++
 	}
-	if r.Intn(4) == 0 {
-		x.Guarding = true // a guard flag whose guardflag does not cover the state type: still a hit
-	}
+	x.Guarding, x.Unguardable = r.Intn(2) == 0, r.Intn(8) == 0
+	x.GhvGuarded = r.Intn(3) == 0 // the hit before was guarded: on this tick (GetHit) or an earlier one
 	if !x.Kill {
 		arms["kill=false"]++
 	}
 	return x
 }
 
-// setHitOut sets the one parameter outside the ported domain a case may hold (its stop's name), on both characters;
-// outside it, a guard flag never meets a guardflag that covers the getter's state type
+// setHitOut sets the one parameter outside the ported domain a case may hold (its stop's name), on both characters
 func setHitOut(cc *camChar, out string, j int) {
 	x := &cc.Hit.Res
 	x.Out = out
-	if out == "guard" {
-		// not of type None: a guard against one is hitResult -2, with no MoveContact to read the stop from
-		x.GroundType = max(x.GroundType, 1)
-		if v, ok := x.More.Ints["air_type"]; ok && v == 0 {
-			x.More.Ints["air_type"] = 1
-		}
-	}
 	switch out {
-	case "guard":
-		x.Guarding, x.Guardflag = true, 7
 	case "reversal":
 		x.Reversal = true
 	case "score":
@@ -1679,21 +1738,10 @@ func setHitOut(cc *camChar, out string, j int) {
 var hitDiag = os.Getenv("VG_HITDIAG") != ""
 
 // hitOutReached: whether the run reached the case's parameter outside the domain, read from what IKEMEN GO's own code
-// left (a contact is the attacker's MoveContact time set: mctime -1)
+// left
 func hitOutReached(out string, chars []*Char) bool {
-	for i, c := range chars {
-		g := chars[1-i]
-		contact := c.mctime == -1
-		switch out {
-		case "guard":
-			if contact && c.mctype == MC_Guarded {
-				return true
-			}
-		case "reversal":
-			if g.mctype == MC_Reversed {
-				return true
-			}
-		}
+	if out == "reversal" {
+		return chars[0].mctype == MC_Reversed || chars[1].mctype == MC_Reversed
 	}
 	names := map[string]string{"score": "a score", "snaptime": "snaptime, a bind",
 		"p1stateno": "p1stateno or p2stateno", "bind": "a bind"}

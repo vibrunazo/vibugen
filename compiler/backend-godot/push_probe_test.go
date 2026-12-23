@@ -231,8 +231,8 @@ func TestTurnProbe(t *testing.T) {
 // TestGuardDistProbe: probe 56 (oracle/probes/p56-guard-dist.md) on the runtime, in the three forms against its two
 // slices. vggd's attack (move type A with a HitDef, ticks 200 to 219) puts P2 in guard distance and never touches it.
 // Run a: P2 holds back from tick 230 and walks, because actionFinish cleared the flag the attack set (char.go 12210);
-// a flag that stuck would reach the guard start on tick 230 and halt. Run b, the control: P2 holds back on tick 210,
-// inside the attack, and the runtime halts at the guard start by name on that tick.
+// a flag that stuck would start the guard on tick 230. Run b, the control: P2 holds back on tick 210, inside the attack,
+// and is in state 120 on that tick, the slice's last.
 func TestGuardDistProbe(t *testing.T) {
 	needGodot(t)
 	dir := filepath.Dir(withCommon(t, "vggd", "vggd.def"))
@@ -242,9 +242,7 @@ func TestGuardDistProbe(t *testing.T) {
 	}
 	chars := map[string]*pushChar{"vggd": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}
 	t.Run("p56a", func(t *testing.T) { probeScenario(t, "p56a", []string{"vggd", "vggd"}, chars, -1) })
-	t.Run("p56b", func(t *testing.T) {
-		probeScenarioStop(t, "p56b", []string{"vggd", "vggd"}, chars, -1, "the guard start (state 120)")
-	})
+	t.Run("p56b", func(t *testing.T) { probeScenario(t, "p56b", []string{"vggd", "vggd"}, chars, -1) })
 }
 
 // TestHitProbe: probe 55's runs a and b (oracle/probes/p55-hit.md) on the runtime, in the three forms against their

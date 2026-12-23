@@ -167,9 +167,11 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    5. **The current state** runs. A `ChangeState` there runs the new state at once, in the same turn.
       [run: probe 10: 5900 changes to 190, and 190's change to 191 happens on the same tick]
 3. **The guard flag** is set when the entity could guard (control or state 52, move type I, or already guarding; the
-   back key held or auto-guard; a state type it may guard in). A player with control in guard distance then goes to
-   state 120. [read: char.go 11959-11978; run: probe 39 with no attack on either side, so never in guard distance:
-   the start of a guard is a reached stop in the runtime until 1c]
+   back key held or auto-guard; a state type it may guard in, its no-guard flag not asserted). Guard distance is not
+   asked for: a player walking back guards an attack that hits on its first tick, straight from state 20. A player with
+   control in guard distance then goes to state 120. At the end of the tick `Char.update` sets the flag again for any
+   entity in a guard state, back held or not and whatever the no-guard flags (char.go 12332-12334), so the push back of
+   one guard always guards the next hit. [read: char.go 11959-11978; run: probe 62, cases b, p to t and w]
 4. **State +1**, always. It is stored as state -10, and under the pin holds `system.zss`'s +1: z hit velocity, dust,
    two map entries, Turns life recovery. [read: char.go 11975; data/system.zss] [run: probe 6, the dust shows as
    explods, animation 120, id -1]
@@ -379,7 +381,7 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   rest, each group by id [read: system.go 2677-2685, char.go 14158-14214]. So a hit sees positions after push and
   before the camera and the screen bound; the round's checks of this tick (the countdown, the time over, the KO's
   decision) ran before the turns, and see the hit only on the next tick. The runtime has the same order up to push
-  (`world.gd` `tick`, `global_collision`); hit detection is where it stops today.
+  (`world.gd` `tick`, `global_collision`).
 - **One getter against every attacker** (`hitDetectionPlayer`, char.go 13432-13657): the getter's being-hit flag
   (`CSF_gethit`) is cleared, then each attacker in run order, not itself, not in standby, with an active attack
   (`atktmp`) and whose HitDef's `affectteam` admits the getter:
@@ -412,7 +414,8 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   - guard: possible when the attack is not `unguardable`, the getter's guard flag (`SCF_guard`) is set and it is not
     already hit unguarded; an `autoguard` getter switches between high and low; the result is a guard when
     `guardflag` matches the getter's state type (H standing, L crouching, A in the air; L-type lying not counted) and
-    the getter survives the guard damage, else a guard KO (`guardko`);
+    the getter survives the guard damage, else a guard KO (`guardko`): an ordinary hit, with `guard.kill` for `kill`
+    [run: probe 62, its cases and run k, whose KO is of win type Cheese];
   - `kill` (or `guard.kill`) is copied to the getter, and forced when earlier hits of this tick already reach its
     life;
   - **HitOverride**: the getter's first override slot whose time, attribute, SCA, `guardflag` and `guardflag.not`
@@ -435,7 +438,7 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   in a pause or a hitpause (or `animatehitpause`); bind time steps; a HitDef that made contact updates its state
   type; the targets this tick's hits added are taken from their buffer; `MoveContact`'s time becomes 1 and the hit
   or guard count rises by `numhits`; **a getter flagged as being hit changes to its get-hit state**: move type H,
-  its hitpause cleared, then 150/152/154 when it guarded (by state type), 5080 lying on the ground, 5070 tripped,
+  its hitpause cleared, then 150/152/154 when it guarded (by state type) [run: probe 62], 5080 lying on the ground, 5070 tripped,
   5000 standing (forced standing or crouching by `forcestand`/`forcecrouch`; a crouching hit that kills goes to
   5000), 5010 crouching, else 5020, each in the attacker's states when `p2getp1state` holds; a HitOverride's state
   after that; then, outside a pause, **the hitpause counts down** (a MUGEN character's persistent counters are

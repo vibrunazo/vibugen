@@ -1,5 +1,6 @@
 # The arena's main scene, written for vibugen: two Bolas in the runtime's world (vibugen_runtime/core/world.gd) on
-# the stage of Bola's golden image, player 1 on the keyboard through the real command buffer, player 2 standing still.
+# the stage of Bola's golden image, player 1 on the keyboard through the real command buffer, player 2 standing still or
+# guarding (the G key), through its own command buffer.
 # The world is set up as the harness's world_at_start sets it up (runtimes/godot/harness/trace_lib.gd) and runs a frame
 # 60 times a second (World.frame): a tick each, but for a KO's slow motion, where a tick takes up to four and the players
 # are drawn on their way through it (inter_pos). When a match is over, the next begins.
@@ -29,6 +30,8 @@ const FILL := Color8(40, 72, 56) # the stage's bgclearcolor
 # CommandList.input_update's bits: U 1, D 2, L 4, R 8, then the buttons a, b, c, x, y, z from bit 4
 const BUTTON_KEYS := [KEY_Z, KEY_X, KEY_C, KEY_A, KEY_S, KEY_D] # a, b, c, x, y, z
 const KIND_INDEXED := 0
+enum Guard { NONE, STANDING, CROUCHING }
+const GUARD_NAMES := ["stands still", "guards standing", "guards crouching"]
 
 ## Set by a test before the scene enters the tree: called with the tick's number from the fight's start, gives
 ## player 1's held bits instead of the keyboard.
@@ -43,6 +46,8 @@ var matches_ended := 0
 var halts: PackedStringArray = []
 ## How many times the intro's pick stopped and the round started again at once.
 var intro_restarts := 0
+## How player 2 defends itself: the G key steps through the three.
+var guard_mode := Guard.NONE
 ## The seed of the world running now.
 var seed_now := 0
 ## The states each player entered, for a test.
@@ -62,7 +67,7 @@ var _halt_wait := 0
 var _note_text := ""
 var _note_wait := 0
 var _overlay := false
-var _overlay_key_down := false
+var _keys_down := {} # the arena's own keys (F1, G) held on the last frame
 var _sprites: Array = [[], []] # each player's pass nodes
 var _materials := {}
 var _remap: Array = [[], []]
@@ -187,7 +192,10 @@ func _new_world() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	_read_overlay_key()
+	if _key_pressed(KEY_F1):
+		_overlay = not _overlay
+	if _key_pressed(KEY_G):
+		guard_mode = (guard_mode + 1) % Guard.size() as Guard
 	if Input.is_physical_key_pressed(KEY_F5) and _halt_wait == 0:
 		_new_world()
 	if _halt_wait > 0:
@@ -204,7 +212,7 @@ func _physics_process(_delta: float) -> void:
 		held = _keyboard()
 	# no key in the intro: a button there would skip it, which the runtime does not port (World.intro_skip)
 	world.players[0].input_held = held
-	world.players[1].input_held = 0
+	world.players[1].input_held = _guard_keys() if fighting else 0
 	if world.frame() and fighting: # it began a tick
 		fight_ticks += 1
 	world.sound_events.clear() # here the frame's sounds would be played: nothing plays them yet
@@ -236,11 +244,23 @@ func _keyboard() -> int:
 	return bits
 
 
-func _read_overlay_key() -> void:
-	var down := Input.is_physical_key_pressed(KEY_F1)
-	if down and not _overlay_key_down:
-		_overlay = not _overlay
-	_overlay_key_down = down
+# Player 2's keys while it guards: back only while player 1 attacks, or it would walk away; down all the time when it
+# guards crouching.
+func _guard_keys() -> int:
+	if guard_mode == Guard.NONE:
+		return 0
+	var held := CommandList.HELD_D if guard_mode == Guard.CROUCHING else 0
+	if world.players[0].move_type == "A":
+		held |= CommandList.HELD_R if world.players[1].facing < 0 else CommandList.HELD_L
+	return held
+
+
+# Whether one of the arena's own keys went down on this frame.
+func _key_pressed(key: Key) -> bool:
+	var down := Input.is_physical_key_pressed(key)
+	var before: bool = _keys_down.get(key, false)
+	_keys_down[key] = down
+	return down and not before
 
 
 func _on_halt() -> void:
@@ -364,7 +384,10 @@ func _place_entity(e: Entity, nodes: Array, view: Array) -> int:
 		return 0
 	var xs := e.facing * (-1.0 if _frames[k + 4] == 1 else 1.0)
 	var ys := -1.0 if _frames[k + 5] == 1 else 1.0
-	var axis := _screen(e.inter_pos.x + e.offset_x() + xs * _frames[k + 2],
+	# A character shaking from a hit, guarded or not, is drawn a unit back on each odd tick of its state (IKEMEN GO's
+	# char.go 13010-13013). Only the picture moves.
+	var shake := e.facing if e.ghv.hitshaketime > 0 and e.state_time & 1 else 0.0
+	var axis := _screen(e.inter_pos.x + e.offset_x() - shake + xs * _frames[k + 2],
 		e.inter_pos.y + e.offset_y() + ys * _frames[k + 3], view)
 	var w := float(_sprite_set.rects[4 * i + 2])
 	var h := float(_sprite_set.rects[4 * i + 3])
@@ -422,6 +445,7 @@ func _draw_top() -> void:
 		lines.append("round state %d  tick %d  camera %.1f, %.1f" % [world.round_state(), world.ticks, view[0], view[1]])
 		for e in world.players:
 			_draw_boxes(e, view)
+	lines.append("G: player 2 " + GUARD_NAMES[guard_mode])
 	lines.append("arrows move   Z X C kicks (a b c)   A S D punches (x y z)   F1 debug overlay   F5 restart")
 	var y := 712.0 - 18.0 * (lines.size() - 1)
 	if _note_wait > 0:

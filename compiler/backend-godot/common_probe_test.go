@@ -90,6 +90,7 @@ func TestCommonProbe640(t *testing.T) { commonProbe(t, "vgcommon640.def", p42Tra
 // last.
 func commonProbe(t *testing.T, def, trace string) {
 	needGodot(t)
+	name := charName(def) // its own animations are kept by this name
 	ch, bc, err := compileChild(t, commonFixture(t, def))
 	if err != nil {
 		t.Fatal(err)
@@ -99,18 +100,18 @@ func commonProbe(t *testing.T, def, trace string) {
 	inputs := replayKeys(t, "p42.input")
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
-			out, err := Emit(ch, "vgcommon", Options{Skip: skip, Fallback: form == "fallback"})
+			out, err := Emit(ch, name, Options{Skip: skip, Fallback: form == "fallback"})
 			if err != nil {
 				t.Fatalf("%v: %v", err, out.Refusals)
 			}
 			files, opts := out.Files, []string{"inputs=" + inputs}
 			if form == "interpreter" {
-				files = map[string][]byte{"chars/vgcommon/constants.gd": out.Files["chars/vgcommon/constants.gd"],
-					"chars/vgcommon/bytecode.json":      skipBytecode(t, bc, skip),
-					"chars/vgcommon/data/commands.tres": out.Files["chars/vgcommon/data/commands.tres"]}
+				files = map[string][]byte{"chars/" + name + "/constants.gd": out.Files["chars/"+name+"/constants.gd"],
+					"chars/" + name + "/bytecode.json":      skipBytecode(t, bc, skip),
+					"chars/" + name + "/data/commands.tres": out.Files["chars/"+name+"/data/commands.tres"]}
 				opts = append(opts, "vm")
 			}
-			got, log, scriptError := runTrace(t, project(t, files), trace, "vgcommon", seedTick, p42Last, opts...)
+			got, log, scriptError := runTrace(t, project(t, files), trace, name, seedTick, p42Last, opts...)
 			c := compareTrace(oracle, got, nil, seedTick, p42Last)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)

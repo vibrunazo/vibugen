@@ -235,8 +235,13 @@ static func _set_hit_more(hd, m: Dictionary) -> void:
 	var floats = m.get("Floats")
 	var bools = m.get("Bools")
 	for n in (ints if ints != null else {}):
-		assert(n in hd, "hitMore int " + n)
-		hd.set(n, int(ints[n]))
+		var at := String(n).right(1)
+		if at.is_valid_int():
+			var list: Array = hd.get(String(n).left(-1))
+			list[int(at)] = int(ints[n])
+		else:
+			assert(n in hd, "hitMore int " + n)
+			hd.set(n, int(ints[n]))
 	for n in (floats if floats != null else {}):
 		var v := _f(floats[n])
 		var i := String(n).right(1)
@@ -253,8 +258,7 @@ static func _set_hit_more(hd, m: Dictionary) -> void:
 
 # The token of a stop by name in a hit case, as the oracle names the case's parameter outside the domain
 static func _hit_stop(reason: String) -> String:
-	for pair in [["guard, hitResult 2", "guard"], 
-			["a HitDef's score", "score"], ["snaptime", "snaptime"], ["p1stateno", "p1stateno"],
+	for pair in [["a HitDef's score", "score"], ["snaptime", "snaptime"], ["p1stateno", "p1stateno"],
 			["a getter bound to the attacker", "bind"]]:
 		if reason.contains(pair[0]):
 			return pair[1]
@@ -304,9 +308,9 @@ static func _hit_state_fall(e: Entity) -> String:
 		_h(g.fall_envshake_mul), _h(g.fall_envshake_dir), g.down_recovertime, g.airanimtype, g.fall_animtype,
 		g.redlife, g.dizzypoints, g.guardpower, g.guarddamage, g.hitredlife, g.guardredlife, g.fallcount,
 		int(e.mhv_frame), e.mhv_playerid, e.mhv_playerno, _h(e.mhv_sparkxy[0]), _h(e.mhv_sparkxy[1]), e.fall_time,
-		_h(g.xveladd), _h(g.yveladd)]
+		_h(g.xveladd), _h(g.yveladd), g.guardcount, g.guardpoints, int(g.guardko)]
 	return (" ghf %d %d %d %d %d %d %d %d %s %s %s %s %s %s %s %s %s %s %s %d %d %d %d %d %d %s %s %s %s %d %d %d %d %d %d %d " +
-		"%d %d %d mhv %d %d %d %s %s ft %d ko %s %s") % f
+		"%d %d %d mhv %d %d %d %s %s ft %d ko %s %s gd %d %d %d") % f
 
 
 # A player for the hit kind: the push's, then what hit detection reads (the case's hitProps)
@@ -372,6 +376,8 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	hd.numhits = int(x["Numhits"])
 	hd.sparkno = int(x["Sparkno"])
 	hd.sparkno_ffx = "s" if x["SparkOwn"] else "f"
+	hd.hitsound_ffx = String(x["SoundFfx"][0])
+	hd.guardsound_ffx = String(x["SoundFfx"][1])
 	hd.id = int(x["Id"])
 	hd.hitgetpower = int(x["Getpower"])
 	hd.hitgivepower = int(x["Givepower"])
@@ -396,6 +402,7 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	e.final_defense = S.f32(float(int(x["Defence"])) / 100.0)
 	e.char_data.mugen_version = [1, 0] if x["Mugen10"] else [0, 0]
 	e.guard_flag = x["Guarding"]
+	e.unguardable = x["Unguardable"]
 	if x["GetHit"]:
 		e.get_hit = true
 	e.ko = x["Ko"]

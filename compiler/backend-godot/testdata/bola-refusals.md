@@ -6,8 +6,8 @@ A count is the units (controllers, and states' entries) that hold the reason, in
 branches included; the first-reason column is what the build reports, for reading, not held.
 
 - Bola's own states: 77; with no reason in their entry or any of their controllers: 31
-- controllers: 859; with no reason: 646
-- units the build refuses: 214
+- controllers: 859; with no reason: 649
+- units the build refuses: 211
 
 | Every | First | Reason |
 |---|---|---|
@@ -24,7 +24,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 8 | 8 | the controller AfterImage, not ported yet |
 | 8 | 8 | the controller ChangeAnim2, not ported yet |
 | 7 | 7 | AssertSpecial's flag invisible, not ported yet |
-| 7 | 0 | HitDef's parameter guard_dist_x, not ported yet (step 1c.4) |
 | 7 | 5 | HitDef's parameter p2stateno, not ported yet (step 1c.5) |
 | 5 | 5 | AssertSpecial's flag noshadow, not ported yet |
 | 5 | 5 | the controller BGPalFX, not ported yet |
@@ -42,7 +41,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 3 | 3 | the controller AllPalFX, not ported yet |
 | 3 | 3 | the controller BindToParent, not ported yet |
 | 3 | 3 | the redirect playerid |
-| 3 | 3 | the trigger Const size.attack.dist, not ported yet |
 | 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
 | 3 | 3 | the trigger ProjGuardedTime, not ported yet |
 | 2 | 2 | the controller Pause, not ported yet |

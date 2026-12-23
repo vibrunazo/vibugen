@@ -26,7 +26,7 @@ fails the run. A timeout among other runs is not judged there: the mutant runs a
 and a timeout there is a catch, named with (timeout, alone); a pass or a fail there is taken as it is. A timeout is the
 run's own limit (TIMEOUT), the kit's watchdog, or a Go test's report of either (WATCHDOG).
 
-    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|ko|spark] [--failfast]
+    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -220,6 +220,8 @@ def probe_order():
     arg = sys.argv[sys.argv.index('--first') + 1:][:1]
     if arg == ['ko']:  # some of the KO's runs, before everything: they reach most of its lines
         return ('ko first', '^TestKOProbe$/^p59(a|c|h2|o|q)$'), '^(' + '|'.join(probes.values()) + ')$'
+    if arg == ['guard']:
+        return ('guard first', '^(TestGuardProbe|TestGuardDistProbe)$'), '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['spark']:
         return ('spark first', '^(TestSparkProbe|TestOffsetProbe)$'), '^(' + '|'.join(probes.values()) + ')$'
     if not arg or arg[0] not in probes:
@@ -394,6 +396,7 @@ def main():
               ('ko2', lambda s, b: test_caught(s, '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u|w)$', b)),
               ('hit', lambda s, b: test_caught(s, '^TestHitProbe$', b)),  # apart: the time limit
               ('spark', lambda s, b: test_caught(s, '^(TestSparkProbe|TestOffsetProbe)$', b)),
+              ('guard', lambda s, b: test_caught(s, '^TestGuardProbe$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),

@@ -157,10 +157,16 @@ var push_affect_team := 1
 var cur_frame := -1 # curFrame: the element collisions read, as an index into the animation set's arrays; -1 none
 var cur_frame_known := true # false while the animation's clock is a seed's, which the trace does not hold
 var act_tmp := 0 # acttmp: above 0 when its turn ran outside a pause and a hitpause (actionRun)
-# AssertSpecial's flags (assertFlag) of those ported, ASF_nowalk and ASF_noautoturn: set by AssertSpecial, cleared in
-# actionPrepare after the hard-coded keys read them
+# AssertSpecial's flags (assertFlag) of those ported: set by AssertSpecial, cleared in actionPrepare after the hard-coded
+# keys read them. The three no-guard flags are read by the guard flag (actionRun), unguardable, the attacker's, by
+# hitResultCheck
 var no_walk := false
 var no_auto_turn := false
+var no_stand_guard := false
+var no_crouch_guard := false
+var no_air_guard := false
+var unguardable := false
+var prev_no_stand_guard := false # prevNoStandGuard: the flag as it was before its last reset, which the walk reads
 var ko := false # SCF_ko: set by actionFinish's KO check at life 0 (World.action_finish)
 var over_ko := false # SCF_over_ko: out of the round, lying defeated in 5150 (World.action_finish); P2 passes it over
 var ko_echo_timer := 0 # koEchoTimer: the frames since the KO's sound, plus 1, while its echo is due; 0 for none
@@ -179,9 +185,8 @@ var snd_volume := 100
 var snd_freqmul := 1.0
 var spr_priority := 0 # sprPriority: the drawing order, set by the Statedef and read by nothing ported yet
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
-# inguarddist: set by hit detection when an enemy in move type A (or a projectile) has it in guard distance. Hit
-# detection is not ported (1c): an entity in move type A stops the run there (World.global_collision), and the build
-# refuses Projectile, so it stays false
+# inguarddist: set by hit detection when an enemy in move type A has it in guard distance, cleared before each detection
+# (World.action_finish). A projectile's guard distance is not ported (the build refuses Projectile)
 var in_guard_dist := false
 
 # The variables: maps with no upper index, as IKEMEN GO's (an unset one reads 0)
@@ -498,6 +503,11 @@ func prepare_round() -> void:
 	air_jump_count = 0
 	no_walk = false
 	no_auto_turn = false
+	no_stand_guard = false
+	no_crouch_guard = false
+	no_air_guard = false
+	unguardable = false
+	prev_no_stand_guard = false
 	hit_count = 0
 	guard_count = 0
 	unique_hit_count = 0

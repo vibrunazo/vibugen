@@ -5,7 +5,8 @@
 # as the golden-image test does (git-ignored, never changed). Needs a display, a GPU and GODOT_BIN (Godot 4.8).
 # With "display" after the folder, the on-screen display's run instead (smoke/display_shots.gd): the round's word, both
 # life bars part empty, the KO, and round 2. With "sparks", smoke/spark_shots.gd: a hit from each side.
-#   smoke/capture.sh <out folder> [display|sparks] [frame ...]
+# With "guard", smoke/guard_shots.gd: an attack guarded standing and one guarded crouching.
+#   smoke/capture.sh <out folder> [display|sparks|guard] [frame ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$1"; shift
@@ -16,6 +17,9 @@ if [ "${1:-}" = display ]; then
 elif [ "${1:-}" = sparks ]; then
     shift
     SCENE=smoke/spark_shots.tscn RUN=sparks FRAMES="331 446"
+elif [ "${1:-}" = guard ]; then
+    shift
+    SCENE=smoke/guard_shots.tscn RUN=guard FRAMES="331 446"
 fi
 [ $# -gt 0 ] && FRAMES="$*"
 rm -rf addons/godot_kit && mkdir -p addons && cp -r ../../runtimes/godot/addons/godot_kit addons/godot_kit

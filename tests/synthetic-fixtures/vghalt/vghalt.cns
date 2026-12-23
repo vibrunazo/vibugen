@@ -52,8 +52,8 @@ stand.friction = .85
 crouch.friction = .82
 
 
-; State 1000 counts its ticks in var(0) and, on the third, changes to state 140, whose own transitions in actionRun are
-; not ported, so the world halts on that tick (Unported.reached, a kind-2 stop).
+; State 1000 counts its ticks in var(0) and, on the third, changes to state 200, whose ChangeAnim reaches a branch not
+; ported, so the world halts on that tick (Unported.reached, a kind-2 stop).
 [Statedef 1000]
 type = S
 movetype = I
@@ -71,20 +71,24 @@ value = var(0) + 1
 [State 1000, into the halting state]
 type = ChangeState
 trigger1 = var(0) = 3
-value = 140
+value = 200
 
 ; Moves at 2 a tick, from the tick it is entered: the halted tick moves the player once, and nothing after it does.
-; State 140 has transitions of its own in IKEMEN GO's actionRun, which the runtime has not ported: the branch the world
-; halts on. (Until Milestone 1b step 3 it was physics S itself, then a get-hit's stand friction in move type H, until
-; step 1c.1 ported it.)
-[Statedef 140]
+; Its animation number is -2, IKEMEN GO's own empty animation, which the runtime has not ported: the branch the world
+; halts on, and one no step ports for a MUGEN character. The number is computed, so the compiler cannot see it.
+[Statedef 200]
 type = S
-movetype = H
-physics = S
+movetype = I
+physics = N
 anim = 0
 ctrl = 0
 
-[State 140, speed]
+[State 200, speed]
 type = VelSet
 trigger1 = 1
 x = 2
+
+[State 200, the empty animation]
+type = ChangeAnim
+trigger1 = 1
+value = var(0) - 5

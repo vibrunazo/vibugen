@@ -180,6 +180,17 @@ Also read and found to agree: Width's values default to 0 when one or both are l
 `edge` or `player` is given, even empty (compiler_functions.go 2580-2614). ScreenPos is measured from the screen's left
 and top, as Elecbyte's details say (its first sentence says "top-right"), in the reading character's units.
 
+## guard.hittime follows ground.slidetime, and airguard.cornerpush.veloff the ground's
+
+- **Elecbyte** (`docs/sctrls.html`, HitDef): `guard.hittime` "defaults to same value as" `ground.hittime`, and
+  `airguard.cornerpush.veloff` defaults to `guard.cornerpush.veloff`.
+- **IKEMEN GO:** `finalizeParams` gives a character with no `ikemenversion` its `ground.slidetime` for the first
+  (char.go 880-884; its comment says MUGEN does not do what its documentation says), and any character its
+  `ground.cornerpush.veloff` for the second (932). Run: the HitDef that IKEMEN GO's own `hitDef.Run` leaves
+  (`TestHitDefStorage`, state 210), and probe 62's case b. MUGEN is not run here.
+- **Where it shows:** an attack that gives neither holds a guarding opponent for the length of its slide; one that gives
+  `guard.cornerpush.veloff` alone pushes its attacker back by another amount when the guard was in the air.
+
 ## Offset moves the boxes, not only the picture
 
 - **Elecbyte** (`docs/sctrls.html`, Offset): it "changes the player's display offset"; the player is drawn shifted from

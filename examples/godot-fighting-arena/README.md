@@ -1,7 +1,7 @@
 # The fighting arena
 
 Two Bolas (`chars/bola-v1.1`) on a plain floor in the vibugen runtime. Player 1 is on the keyboard, through the real
-command buffer. Player 2 stands still.
+command buffer. Player 2 stands still, or guards.
 
 - **Build:** `bash examples/godot-fighting-arena/build.sh` from the repository's root, from PowerShell or Git Bash
   (needs Go on PATH). It compiles Bola with vibugen's common states into `chars/`, copies
@@ -15,8 +15,9 @@ command buffer. Player 2 stands still.
   FINAL ROUND, FIGHT and K.O. Everything is read from the world. TIME OVER, DRAW and a third round that is not the final
   one have no picture and are written in the names' font. A KO's slow motion shows, and a new match begins when one is
   over.
-- **Keys:** arrows move; Z X C are the kicks a b c; A S D are the punches x y z; F1 shows the debug overlay (states,
-  positions, Clsn1 red, Clsn2 blue); F5 restarts the round.
+- **Keys:** arrows move; Z X C are the kicks a b c; A S D are the punches x y z; G steps player 2 through standing
+  still, guarding standing and guarding crouching (the line above the keys says which); F1 shows the debug overlay
+  (states, positions, Clsn1 red, Clsn2 blue); F5 restarts the round.
 - Where the runtime stops by name (an unported branch, or a state this build left out), the reason is shown and
   printed, and the round starts again two seconds later. A state that runs with a unit left out, with no stop, says so
   in yellow.
@@ -24,6 +25,7 @@ command buffer. Player 2 stands still.
   a game with art of its own changes that file. A common number with no art shows a magenta
   square; a number that is no common one shows nothing, as in IKEMEN GO.
 - Smoke test: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.8. It also measures the display against the world, and
-  throws each of Bola's attacks a key can reach once and prints what came of it. Screenshots of a scripted run:
-  `smoke/capture.sh <folder>`, of the display: `smoke/capture.sh <folder> display`, and of
-  a spark on each side: `smoke/capture.sh <folder> sparks`.
+  throws each of Bola's attacks a key can reach at a player 2 that stands still, guards standing and guards crouching,
+  and prints what came of it. Screenshots of a scripted run:
+  `smoke/capture.sh <folder>`, of the display: `smoke/capture.sh <folder> display`, of
+  a spark on each side: `smoke/capture.sh <folder> sparks`, and of both guards: `smoke/capture.sh <folder> guard`.

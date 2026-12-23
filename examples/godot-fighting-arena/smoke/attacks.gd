@@ -1,12 +1,14 @@
-# Every attack of Bola's that a key can reach, thrown once in the arena, written for vibugen, run by smoke/smoke.sh
-# through the kit's scratch runner. Each HitDef of the states 200 to 640 and of the specials 1000, 1100 and 1220 has a
-# case: a new round, player 1 put at a distance from player 2 (who stands still), the keys of its command, and what is
-# expected of it: that it lands and its own spark shows, or the reason it stops by name. The jumping punches 600 and
-# 610 never land on a standing opponent (measured in this runtime only): 600's boxes come down to the head only in the
-# last tick of the jump, and reach it from 52 or nearer, where the players push each other 55 apart. For the two, player 2
-# is held in the air. In 220 and 250 the controller Offset moves the picture back as the player moves forward: the arena
-# must draw it there. It prints one ATTACK line for each case and "ATTACKS ..." at the end, and quits 0, or 1 when a case
-# went otherwise.
+# Every attack of Bola's that a key can reach, thrown in the arena at a player 2 that stands still, guards standing
+# and guards crouching, written for vibugen, run by smoke/smoke.sh through the kit's scratch runner. Each HitDef of
+# the states 200 to 640 and of the specials 1000, 1100 and 1220 has a case: a new round, player 1 put at a distance
+# from player 2 (who stands still), the keys of its command, and what is expected of it: that it lands and its own
+# spark shows, or the reason it stops by name. The jumping punches 600 and 610 never land on a standing opponent
+# (measured in this runtime only): 600's boxes come down to the head only in the last tick of the jump, and reach it
+# from 52 or nearer, where the players push each other 55 apart. For the two, player 2 is held in the air. In 220 and
+# 250 the controller Offset moves the picture back as the player moves forward: the arena must draw it there, and
+# player 2 a unit back on every other tick of its shake. A guard stops an attack or not by its guardflag (THROUGH),
+# and a guarded one shows the guard's spark. It prints one ATTACK line for each case and "ATTACKS ..." at the end, and
+# quits 0, or 1 when a case went otherwise.
 extends SceneTree
 
 const SEED := 1220211399 # the smoke test's (smoke.gd)
@@ -48,6 +50,19 @@ const CASES := [
 	[1220, "especial.sts:616", [[5, 8, D], [8, 11, D | R], [11, 14, R], [14, 16, A]], 75, 2, 0],
 ]
 
+# The attacks a guard does not stop, by the arena's guard mode, each as state, or state and hit: from their guardflags in
+# normal.sts and especial.sts. The low kicks and the low punch of 400, 430 and 440 pass a standing guard; the second hit
+# of 220 and the jumping attacks a crouching one
+const THROUGH := {1: [400, 430, 440], 2: [[220, 2], 600, 610, 630, 640]}
+# Bola's boxes (bola.air) are 81 high when he stands and 38 when he guards crouching or in the air, so against a guard:
+# the light punch, whose box ends 46 above the ground, passes over the crouching one; player 2 is held higher for the
+# jumping punches; and the other attacks of a jump come later in it, on the way down to a crouching player 2
+const PASSES_OVER := {2: [200]}
+const GUARD_LOWER := 55.0
+const LATER_WHEN_CROUCHING := {"normal.sts:1063": 37, "normal.sts:1116": 37, "especial.sts:152": 26}
+# The sparks a guarded attack may show: the fireball punch (1000) names 40 on every third tick and 200 on the others
+const GUARD_SPARKS := {1000: [40, 200]}
+
 var _arena
 var _case: Array
 var _done := false
@@ -63,7 +78,10 @@ func _initialize() -> void:
 func _keys(t: int) -> int:
 	var held := 0
 	for k: Array in _case[2]:
-		if t >= k[0] and t < k[1]:
+		var late := 0
+		if _arena.guard_mode == _arena.Guard.CROUCHING and k[2] != U:
+			late = LATER_WHEN_CROUCHING.get(_case[1], 0)
+		if t >= k[0] + late and t < k[1] + late:
 			held = k[2]
 	return held
 
@@ -75,15 +93,21 @@ func _process(_delta: float) -> bool:
 	_done = true
 	_arena.set_physics_process(false)
 	var bad := 0
-	for c: Array in CASES:
-		_case = c
-		bad += int(not _throw())
-	print("ATTACKS %d cases, %d not as expected: %s" % [CASES.size(), bad, "PASS" if bad == 0 else "FAIL"])
+	for mode: int in _arena.Guard.size():
+		_arena.guard_mode = mode
+		var bad_before := bad
+		for c: Array in CASES:
+			_case = c
+			bad += int(not _throw(mode))
+		print("ATTACKS, player 2 %s: %d cases, %d not as expected" % [_arena.GUARD_NAMES[mode], CASES.size(),
+			bad - bad_before])
+	print("ATTACKS %d cases, %d not as expected: %s" % [CASES.size() * _arena.Guard.size(), bad,
+		"PASS" if bad == 0 else "FAIL"])
 	quit(1 if bad > 0 else 0)
 	return true
 
 
-func _throw() -> bool:
+func _throw(mode: int) -> bool:
 	_arena.halts.clear()
 	_arena._halt_wait = 0 # the case before may have ended in a stop, which starts a new round after a while
 	_arena.intro_restarts = 0
@@ -96,25 +120,31 @@ func _throw() -> bool:
 		_arena._physics_process(0.0)
 		ticks += 1
 	var life: int = p2.life
-	var hits := [] # the tick of each fall of player 2's life
+	var hits := [] # the tick of each contact
+	var guarded := [] # whether each was guarded
 	var which: int = _case[7] if _case.size() > 7 else 1
+	var through: bool = mode == 0 or _case[0] in THROUGH[mode] or [_case[0], which] in THROUGH[mode]
 	var sparks := [] # each spark made, in order
 	var shown_for := {} # the ticks a sprite showed for it
 	var most := 0
 	var slid := 0.0 # the furthest the Offset has moved the picture
 	var drawn := true
+	var shaken := 0 # the ticks player 2 was drawn off its place by its shake
 	while _arena.fight_ticks < TICKS and _arena.halts.is_empty():
 		if _arena.fight_ticks == maxi(_case[5], 1):
 			p1.set_pos_x(p2.pos.x - _case[3], true)
 		if _case.size() > 6 and _case[6] != ON_GROUND and hits.is_empty():
-			p2.set_pos_y(_case[6])
-		var before: int = p2.life
+			p2.set_pos_y(_case[6] - (GUARD_LOWER if mode > 0 else 0.0))
+		var before: int = p1.move_contact_time
 		_arena._physics_process(0.0)
-		if p2.life < before:
+		if p1.move_contact_time == 1 and before != 1:
 			hits.append(_arena.fight_ticks)
+			guarded.append(p1.move_contact_type == p1.MC_GUARDED)
 		if p1.offset != Vector2.ZERO:
 			slid = maxf(slid, absf(p1.offset.x))
 			drawn = drawn and _offset_drawn(p1)
+		if p2.ghv.hitshaketime > 0 and p2.state_time & 1:
+			shaken += int(_shake_drawn(p2))
 		var shown := 0
 		for s: Sprite2D in _arena._spark_layer.get_children():
 			shown += int(s.visible)
@@ -128,15 +158,32 @@ func _throw() -> bool:
 	var ok := false
 	if _case[4] is String:
 		ok = stop.contains(_case[4])
+	elif _case[0] in PASSES_OVER.get(mode, []):
+		ok = entered and stop == "" and hits.is_empty() and sparks.is_empty()
 	else:
+		var expected: Array = [_case[4]] if through else GUARD_SPARKS.get(_case[0], [40])
 		ok = entered and stop == "" and hits.size() >= which and sparks.size() >= which and \
-			sparks[which - 1].anim_no == _case[4]
-	ok = ok and drawn and (slid > 0.0) == (_case[0] in [220, 250])
-	print("ATTACK %d %s hit %d entered=%s landed=%s life=%d->%d sparks=%s at_once=%d slid=%.0f%s stop=[%s] %s" % [_case[0],
-		_case[1], which, entered, str(hits), life, p2.life,
+			guarded[which - 1] == not through and sparks[which - 1].anim_no in expected
+	ok = ok and drawn and (shaken > 0) == not hits.is_empty() and (slid > 0.0) == (_case[0] in [220, 250])
+	print("ATTACK %d %s hit %d entered=%s landed=%s guarded=%s life=%d->%d sparks=%s at_once=%d slid=%.0f%s shaken=%d stop=[%s] %s" % [_case[0],
+		_case[1], which, entered, str(hits), str(guarded), life, p2.life,
 		str(sparks.map(func(s): return "%d: %d ticks" % [s.anim_no, shown_for[s]])), most, slid,
-		"" if drawn else " NOT DRAWN", stop, "ok" if ok else "NOT AS EXPECTED"])
+		"" if drawn else " NOT DRAWN", shaken, stop, "ok" if ok else "NOT AS EXPECTED"])
 	return ok
+
+
+# Whether the arena's picture of a shaking character stands a unit further back than it would a tick later.
+func _shake_drawn(e) -> bool:
+	var nodes: Array = _arena._sprites[e.player_no]
+	if nodes.is_empty() or not nodes[0].visible:
+		return false
+	var at: Vector2 = nodes[0].position
+	e.state_time += 1
+	_arena._place_entity(e, nodes, _arena._view())
+	var moved: Vector2 = (at - nodes[0].position) / _arena._view()[2]
+	e.state_time -= 1
+	_arena._place_entity(e, nodes, _arena._view())
+	return moved.distance_to(Vector2(-e.facing, 0)) < 0.01
 
 
 # Whether the arena's picture of an entity stands its offset away from where it would with none.

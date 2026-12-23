@@ -38,18 +38,26 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 			f.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)
 		case "id":
 			f.hdList(p, fallback, "i", []string{"id = maxi(0, %s)"}, done)
-		case "pausetime":
-			f.hdList(p, fallback, "ii", []string{"pausetime[0] = %s", "pausetime[1] = %s"}, done)
+		case "pausetime", "guard_pausetime":
+			f.hdList(p, fallback, "ii", []string{p.Name + "[0] = %s", p.Name + "[1] = %s"}, done)
+		case "guard_dist_x": // one value sets the back distance to 0 (bytecode.go 7767-7780)
+			f.hdList(p, fallback, "ff", []string{"set_guard_dist(0, %s)", "set_guard_dist(1, %s)"}, func() {
+				if len(p.Values) == 1 {
+					f.w.line("e.hitdef.set_guard_dist(1, 0.0)")
+				}
+				done()
+			})
 		case "ground_velocity_x":
 			f.hdList(p, fallback, "f", []string{"ground_velocity[0] = %s"}, done)
 		case "ground_velocity_y":
 			f.hdList(p, fallback, "f", []string{"ground_velocity[1] = %s"}, done)
 		case "ground_cornerpush_veloff", "yaccel", "air_cornerpush_veloff", "down_cornerpush_veloff", "fall_xvelocity",
-			"fall_yvelocity":
+			"fall_yvelocity", "guard_cornerpush_veloff", "airguard_cornerpush_veloff":
 			f.hdList(p, fallback, "f", []string{p.Name + " = %s"}, done)
 		// the falls' parameters (hitDef.runSub, bytecode.go 7587-7594, 7622-7623, 7679-7692, 7708-7709, 7743-7762,
 		// 7815-7819)
-		case "air_hittime", "air_juggle", "down_hittime", "fall_damage", "fall_recovertime":
+		case "air_hittime", "air_juggle", "down_hittime", "fall_damage", "fall_recovertime",
+			"guard_hittime", "guard_slidetime", "guard_ctrltime", "airguard_ctrltime":
 			f.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)
 		case "fall":
 			f.hdList(p, fallback, "b", []string{"ground_fall = %s"}, done)
@@ -81,8 +89,8 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 			f.hdList(p, fallback, "b", []string{"hitonce = int(%s)"}, done)
 		case "forcestand":
 			f.hdList(p, fallback, "b", []string{"forcestand = int(%s)"}, done)
-		case "kill":
-			f.hdList(p, fallback, "b", []string{"kill = %s"}, done)
+		case "kill", "guard_kill":
+			f.hdList(p, fallback, "b", []string{p.Name + " = %s"}, done)
 		case "priority":
 			typ := int64(0)
 			if len(p.Values) > 1 {

@@ -3,8 +3,8 @@
 ; (data/common1.cns.zss), so that a character behaves as it does under IKEMEN GO's own; a character that names
 ; Elecbyte's common1.cns gets this file instead. Milestone 1b step 4: movement (stand, crouch, walk, jump, land, run,
 ; hop back), the round's start (5900, 190, 191) and its end by time over (170, 175: step 7, stop B). Milestone 1c
-; steps 1 to 3: the get-hit states (5000 to 5081), the falls, lying, getting up and recovering (5100 to 5120, 5200 to
-; 5210), and lying defeated (5150). Guard comes later.
+; steps 1 to 4: the get-hit states (5000 to 5081), the falls, lying, getting up and recovering (5100 to 5120, 5200 to
+; 5210), lying defeated (5150), and the guard (120 to 155).
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; Standing. The turning animation (5) runs out before the standing one comes back; the y velocity goes on the first
@@ -348,6 +348,378 @@ type = ChangeState
 trigger1 = time = 7
 value = 0
 ctrl = 1
+
+;---------------------------------------------------------------------------------------------------------------------
+; Guard. The engine starts it, on state 120, for a player with control that holds back while an attack is in guard
+; distance, and ends it itself from state 140 (to standing, crouching or falling). Between the two, these states follow
+; the hold: down held crouches, down let go stands; with back let go, or no attack in guard distance, 140.
+
+; Raising the guard: 120 standing, 121 crouching, 122 in the air; the animation over, the guard held.
+[Statedef 120]
+type = U
+physics = U
+
+[State 120, down held]
+type = StateTypeSet
+trigger1 = statetype = S && command = "holddown"
+statetype = C
+physics = C
+
+[State 120, down let go]
+type = StateTypeSet
+trigger1 = statetype = C && command != "holddown"
+statetype = S
+physics = S
+
+[State 120, the animation]
+type = ChangeAnim
+trigger1 = time = 0
+value = ifelse(statetype = A, 122, ifelse(statetype = C, 121, 120))
+
+[State 120, standing]
+type = StateTypeSet
+trigger1 = time = 0 && statetype = S
+physics = S
+
+[State 120, crouching]
+type = StateTypeSet
+trigger1 = time = 0 && statetype = C
+physics = C
+
+[State 120, in the air]
+type = StateTypeSet
+trigger1 = time = 0 && statetype = A
+physics = A
+
+[State 120, raised]
+type = ChangeState
+trigger1 = animtime = 0
+value = ifelse(statetype = A, 132, ifelse(statetype = C, 131, 130))
+
+[State 120, over]
+type = ChangeState
+trigger1 = command != "holdback" || !inguarddist
+value = 140
+
+; Guarding, standing.
+[Statedef 130]
+type = S
+physics = S
+
+[State 130, the animation]
+type = ChangeAnim
+trigger1 = anim != 130
+value = 130
+
+[State 130, down held]
+type = ChangeState
+trigger1 = command = "holddown"
+value = 131
+
+[State 130, over]
+type = ChangeState
+trigger1 = command != "holdback" || !inguarddist
+value = 140
+
+; Guarding, crouching.
+[Statedef 131]
+type = C
+physics = C
+
+[State 131, the animation]
+type = ChangeAnim
+trigger1 = anim != 131
+value = 131
+
+[State 131, down let go]
+type = ChangeState
+trigger1 = command != "holddown"
+value = 130
+
+[State 131, over]
+type = ChangeState
+trigger1 = command != "holdback" || !inguarddist
+value = 140
+
+; Guarding, in the air, with the character's own fall. On the ground: the standing guard if it still guards, else the
+; landing (52).
+[Statedef 132]
+type = A
+physics = N
+
+[State 132, the animation]
+type = ChangeAnim
+trigger1 = anim != 132
+value = 132
+
+[State 132, falling]
+type = VelAdd
+trigger1 = 1
+y = const(movement.yaccel)
+
+[State 132, down]
+type = VarSet
+trigger1 = 1
+sysvar(0) = pos y >= 0 && vel y > 0
+
+[State 132, down: still]
+type = VelSet
+trigger1 = sysvar(0)
+y = 0
+
+[State 132, down: on the ground]
+type = PosSet
+trigger1 = sysvar(0)
+y = 0
+
+[State 132, down: what follows]
+type = ChangeState
+trigger1 = sysvar(0)
+value = ifelse(command = "holdback" && inguarddist, 130, 52)
+
+[State 132, over]
+type = ChangeState
+trigger1 = command != "holdback" || !inguarddist
+value = 140
+
+; Lowering the guard, with control: 140 standing, 141 crouching, 142 in the air. The engine leaves this state when the
+; animation is over.
+[Statedef 140]
+type = U
+physics = U
+ctrl = 1
+
+[State 140, down held]
+type = StateTypeSet
+trigger1 = statetype = S && command = "holddown"
+statetype = C
+physics = C
+
+[State 140, down let go]
+type = StateTypeSet
+trigger1 = statetype = C && command != "holddown"
+statetype = S
+physics = S
+
+[State 140, the animation]
+type = ChangeAnim
+trigger1 = time = 0
+value = ifelse(statetype = A, 142, ifelse(statetype = C, 141, 140))
+
+[State 140, standing]
+type = StateTypeSet
+trigger1 = time = 0 && statetype = S
+physics = S
+
+[State 140, crouching]
+type = StateTypeSet
+trigger1 = time = 0 && statetype = C
+physics = C
+
+[State 140, in the air]
+type = StateTypeSet
+trigger1 = time = 0 && statetype = A
+physics = A
+
+; A hit guarded, standing: the shake, its animation held on its first element. Then pushed back, standing or crouching
+; as down is held.
+[Statedef 150]
+type = S
+movetype = H
+physics = N
+velset = 0, 0
+
+[State 150, the animation held]
+type = ChangeAnim
+trigger1 = 1
+value = 150
+
+[State 150, the shake over]
+type = ChangeState
+trigger1 = hitshakeover
+value = ifelse(command = "holddown", 153, 151)
+
+[State 150, down held]
+type = StateTypeSet
+trigger1 = statetype = S && command = "holddown"
+statetype = C
+physics = C
+
+[State 150, down let go]
+type = StateTypeSet
+trigger1 = statetype = C && command != "holddown"
+statetype = S
+physics = S
+
+; A hit guarded, standing: pushed back until the slide time, control back on the control time, and guarding again when
+; the hit is over.
+[Statedef 151]
+type = S
+movetype = H
+physics = S
+anim = 150
+
+[State 151, the hit's velocity]
+type = HitVelSet
+trigger1 = time = 0
+x = 1
+
+[State 151, the slide over]
+type = VelSet
+trigger1 = time = gethitvar(slidetime) || hitover
+x = 0
+
+[State 151, control]
+type = CtrlSet
+trigger1 = time = gethitvar(ctrltime)
+value = 1
+
+[State 151, down held]
+type = StateTypeSet
+trigger1 = statetype = S && command = "holddown"
+statetype = C
+physics = C
+
+[State 151, down let go]
+type = StateTypeSet
+trigger1 = statetype = C && command != "holddown"
+statetype = S
+physics = S
+
+[State 151, over]
+type = ChangeState
+trigger1 = hitover
+value = 130
+ctrl = 1
+
+; A hit guarded, crouching: the shake.
+[Statedef 152]
+type = C
+movetype = H
+physics = N
+velset = 0, 0
+
+[State 152, the animation held]
+type = ChangeAnim
+trigger1 = 1
+value = 151
+
+[State 152, the shake over]
+type = ChangeState
+trigger1 = hitshakeover
+value = ifelse(command = "holddown", 153, 151)
+
+[State 152, down held]
+type = StateTypeSet
+trigger1 = statetype = S && command = "holddown"
+statetype = C
+physics = C
+
+[State 152, down let go]
+type = StateTypeSet
+trigger1 = statetype = C && command != "holddown"
+statetype = S
+physics = S
+
+; A hit guarded, crouching: pushed back, as 151.
+[Statedef 153]
+type = C
+movetype = H
+physics = C
+anim = 151
+
+[State 153, the hit's velocity]
+type = HitVelSet
+trigger1 = time = 0
+x = 1
+
+[State 153, the slide over]
+type = VelSet
+trigger1 = time = gethitvar(slidetime) || hitover
+x = 0
+
+[State 153, control]
+type = CtrlSet
+trigger1 = time = gethitvar(ctrltime)
+value = 1
+
+[State 153, down held]
+type = StateTypeSet
+trigger1 = statetype = S && command = "holddown"
+statetype = C
+physics = C
+
+[State 153, down let go]
+type = StateTypeSet
+trigger1 = statetype = C && command != "holddown"
+statetype = S
+physics = S
+
+[State 153, over]
+type = ChangeState
+trigger1 = hitover
+value = 131
+ctrl = 1
+
+; A hit guarded in the air: the shake.
+[Statedef 154]
+type = A
+movetype = H
+physics = N
+velset = 0, 0
+
+[State 154, the animation held]
+type = ChangeAnim
+trigger1 = 1
+value = 152
+
+[State 154, the shake over]
+type = ChangeState
+trigger1 = hitshakeover
+value = 155
+
+; A hit guarded in the air: knocked away, falling, until the ground.
+[Statedef 155]
+type = A
+movetype = H
+physics = N
+anim = 152
+
+[State 155, the hit's velocity]
+type = HitVelSet
+trigger1 = time = 0
+x = 1
+y = 1
+
+[State 155, control]
+type = CtrlSet
+trigger1 = time = gethitvar(ctrltime)
+value = 1
+
+[State 155, falling]
+type = VelAdd
+trigger1 = 1
+y = const(movement.yaccel)
+
+[State 155, down]
+type = VarSet
+trigger1 = 1
+sysvar(0) = pos y >= 0 && vel y > 0
+
+[State 155, down: still]
+type = VelSet
+trigger1 = sysvar(0)
+y = 0
+
+[State 155, down: on the ground]
+type = PosSet
+trigger1 = sysvar(0)
+y = 0
+
+[State 155, down: what follows]
+type = ChangeState
+trigger1 = sysvar(0)
+value = ifelse(command = "holdback" && inguarddist, 130, 52)
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; Losing by time over: the lose pose, standing still, not to be hit.

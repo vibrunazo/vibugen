@@ -55,7 +55,7 @@ static func _run_current(e: Entity) -> bool:
 
 # Char.actionPrepare (char.go 11717-11835), for an entity a pause does not hold (the world stops on a pause): the
 # hard-coded keys, then the air jumps' count. Not ported: AssertSpecial's flags that switch keys off, other than
-# nowalk (never set), the AI's keys, and the rest of actionPrepare (the per-tick flags, the HitBy, HitOverride and
+# nowalk (refused, so never set), the AI's keys, and the rest of actionPrepare (the per-tick flags, the HitBy, HitOverride and
 # shader timers, the pause move times), which no ported controller sets yet.
 static func action_prepare(e: Entity) -> void:
 	if e.minus != 3 or e.disabled:
@@ -64,7 +64,7 @@ static func action_prepare(e: Entity) -> void:
 		var b := e.commands.buffer
 		if e.ctrl:
 			if e.guard_flag and e.in_guard_dist and not e.in_guard_state() and e.state_type != "L" and b.b_buf > 0:
-				Unported.reached("actionPrepare: the guard start (state 120), which needs an attack in guard distance")
+				change_state(e, 120)
 			elif e.state_type == "S" and b.u_buf > 0 and not (e.world.intro < 0 and e.world.intro > -e.world.over_waittime):
 				# no jump between the round's end and round state 4 (char.go 11747; AssertSpecial's postroundinput,
 				# which would allow it, is not ported)
@@ -84,8 +84,9 @@ static func action_prepare(e: Entity) -> void:
 			elif e.state_type == "C" and b.d_buf <= 0:
 				if e.state_no != 12:
 					change_state(e, 12)
-			elif not e.no_walk and e.state_type == "S" and ((b.f_buf > 0) != (not e.in_guard_dist and b.b_buf > 0)):
-				if e.state_no != 20: # prevNoStandGuard is AssertSpecial's nostandguard, never set
+			elif not e.no_walk and e.state_type == "S" and ((b.f_buf > 0) !=
+					((not e.in_guard_dist or e.prev_no_stand_guard) and b.b_buf > 0)):
+				if e.state_no != 20:
 					change_state(e, 20)
 		if e.state_no == 20 and (b.b_buf > 0) == (b.f_buf > 0):
 			change_state(e, 0)
@@ -118,21 +119,24 @@ static func action_prepare(e: Entity) -> void:
 				hb[1] -= 1
 				if hb[1] == 0:
 					hb.assign([0, 0, false, 0, 0, false])
-	# The offset and AssertSpecial's flags (char.go 11847-11861), reset in hitpause too unless the working state's character (its own
-	# in actionPrepare, stWgi with minus 3) is from before MUGEN 1.0
+	e.prev_no_stand_guard = e.no_stand_guard # char.go 11843-11846, in hitpause too
+	# The offset and AssertSpecial's flags (char.go 11847-11861), reset in hitpause too unless the working state's
+	# character (its own in actionPrepare, stWgi with minus 3) is from before MUGEN 1.0
 	if not e.char_data.before_mugen_1() or not e.hit_pause():
 		e.offset = Vector2.ZERO
 		e.no_walk = false
 		e.no_auto_turn = false
+		e.no_stand_guard = false
+		e.no_crouch_guard = false
+		e.no_air_guard = false
+		e.unguardable = false
 	# the unhittable timer (char.go 11911-11914), in hitpause too; dropTargets after it has no target to drop until a
 	# hit adds one, which stops the run first (target lists)
 	if e.unhittable_time > 0:
 		e.unhittable_time -= 1
 
 
-# Char.actionRun (char.go 11922-12192). Not ported yet: state 140's own transition; the animation frame it
-# commits for hit detection (updateCurFrame), which collisions read; the get-hit values; the screen and depth bounds. A
-# tick that would reach one stops the run.
+# Char.actionRun (char.go 11922-12192). What is not ported is said where it would be.
 static func action_run(e: Entity) -> void:
 	if e.minus != 3 or e.disabled:
 		return
@@ -151,15 +155,17 @@ static func action_run(e: Entity) -> void:
 		state_change_2(e)
 		e.minus = 0
 		_run_current(e)
-	# the guard flag (char.go 11959-11967): with control (or in state 52) and move type I, or guarding, back held, in a
-	# state type that may guard (AssertSpecial's autoguard and no-guard flags are not ported: never set)
+	# the guard flag (char.go 11960-11969): with control (or in state 52) and move type I, or guarding, back held, in a
+	# state type that may guard and whose no-guard flag is not asserted. Not in guard distance alone: a player walking back
+	# guards a hit that comes before the guard starts. AssertSpecial's autoguard is IKEMEN GO's own, refused
 	e.guard_flag = false
 	if ((e.ctrl or e.state_no == 52) and e.move_type == "I" or e.in_guard_state()) and e.commands != null and \
-			e.commands.buffer.b_buf > 0 and e.state_type in ["S", "C", "A"]:
+			e.commands.buffer.b_buf > 0 and (e.state_type == "S" and not e.no_stand_guard or
+			e.state_type == "C" and not e.no_crouch_guard or e.state_type == "A" and not e.no_air_guard):
 		e.guard_flag = true
 	if not e.pause_bool and e.key_ctrl and e.commands != null and e.ctrl and e.helper_index == 0:
 		if e.in_guard_dist and e.guard_flag and not e.in_guard_state() and e.commands.buffer.b_buf > 0:
-			Unported.reached("actionRun: the guard start (state 120), which needs an attack in guard distance")
+			change_state(e, 120)
 	e.minus = -4
 	_run_negative(e, -10)
 	e.minus = 0
@@ -173,8 +179,10 @@ static func action_run(e: Entity) -> void:
 			# nogetupfromliedown is refused)
 			if e.state_no == 5110 and e.state_time >= 1 and e.ghv.down_recovertime <= 0 and e.alive():
 				change_state(e, 5120)
-			if e.state_no == 140:
-				Unported.reached("actionRun: state 140's own transitions")
+			# the guard's end (12024-12028): state 140 as old as its animation is long (an endless one is -1 long: at once),
+			# to standing, crouching or falling
+			while e.state_no == 140 and (e.anim == null or e.state_time >= e.anim.total_time):
+				change_state(e, 11 if e.state_type == "C" else 51 if e.state_type == "A" else 0)
 			e.pos_update()
 			# the landing (char.go 12031-12036): falling at or past the ground (no ground level, no platform: 0)
 			if e.physics == "A" and e.vel.y > 0 and e.pos.y >= 0 and e.state_no != 105:
@@ -249,7 +257,7 @@ static func action_run(e: Entity) -> void:
 # down. Not ported: AssertSpecial's animatehitpause and animfreeze (refused), binds (never set), HitOverride
 # (refused); the get-hit change into 5080 (lying on the ground), 5070 (a trip), 5000, 5010 or 5020 (in the air), and the
 # down hit's offset; the fast recovery from lying down. A get-hit change of state that stops by name: a pending change of
-# state, a guard, p2getp1state.
+# state, p2getp1state.
 static func tick(e: Entity) -> void:
 	if e.disabled:
 		return
@@ -275,9 +283,11 @@ static func tick(e: Entity) -> void:
 		e.hit_pause_time = 0
 		if e.changing_state:
 			Unported.reached("Char.tick: a hit on an entity whose change of state is pending")
-		elif e.ghv.guarded:
-			Unported.reached("Char.tick: a guard's get-hit state (step 1c.4)")
-		elif e.ghv.p2getp1state: # every get-hit state below in the attacker's states (12571-12575)
+		elif e.ghv.guarded and e.ghv.damage < e.life:
+			# a guarded hit (12590-12601), in the getter's own states whatever p2getp1state says. One that would take the last
+			# life is no guarded hit (hitResultCheck); two on one tick may together, and go on to the states of a hit
+			change_state(e, 150 if e.state_type == "S" else 152 if e.state_type == "C" else 154, -1, 0, e.char_data)
+		elif e.ghv.p2getp1state and not e.ghv.guarded: # every get-hit state below in the attacker's states (12571-12575)
 			Unported.reached("Char.tick: p2getp1state (step 1c.5)")
 		elif e.state_type == "L" and e.pos.y == 0:
 			change_state(e, 5080, -1, 0)

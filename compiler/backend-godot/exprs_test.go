@@ -338,10 +338,11 @@ type xPlayer struct {
 	Size      [5]uint32 `json:"size"`
 	XScale    uint32    `json:"xscale"`
 	// step 5: the contact fields MoveContact, MoveGuarded and MoveHit read
-	MCType  int32  `json:"mctype"`
-	MCTime  int32  `json:"mctime"`
-	Name    string `json:"name"`    // the .def's name, which P2Name compares
-	NameLow string `json:"namelow"` // lowercased by Go's strings.ToLower, as IKEMEN GO's loader does
+	MCType      int32  `json:"mctype"`
+	MCTime      int32  `json:"mctime"`
+	Name        string `json:"name"`        // the .def's name, which P2Name compares
+	NameLow     string `json:"namelow"`     // lowercased by Go's strings.ToLower, as IKEMEN GO's loader does
+	InGuardDist bool   `json:"inguarddist"` // the guard's (step 1c.4)
 	// step 6's stop C: Width's edge (edgeWidth, bits) and default.legacygamedistancespec, which the edge triggers and
 	// GameWidth read
 	EdgeWidth [2]uint32 `json:"edge_width"`
@@ -428,6 +429,14 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 		}
 		return math.Float32bits(float32(r7.NormFloat64() * 10))
 	}
+	// the guard's: movement.yaccel, size.attack.dist and InGuardDist (step 1c.4), drawn apart for the same reason
+	r8 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0x91))
+	pickF8 := func() uint32 {
+		if r8.Intn(2) == 0 {
+			return math.Float32bits(edgeFloats[r8.Intn(len(edgeFloats))])
+		}
+		return math.Float32bits(float32(r8.NormFloat64() * 100))
+	}
 	fallConst := func(name string) bool {
 		return strings.Contains(name, ".gethit.") || strings.HasPrefix(name, "movement.down.")
 	}
@@ -494,7 +503,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 				}
 			}
 			for _, name := range movementConsts {
-				if !fallConst(name) {
+				if !fallConst(name) && name != "movement.yaccel" {
 					p.Scaled[name] = pickF3()
 				}
 			}
@@ -504,6 +513,8 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 					p.Scaled[name] = pickF7()
 				}
 			}
+			p.Scaled["movement.yaccel"], p.Scaled["size.attack.dist"] = pickF8(), pickF8()
+			p.InGuardDist = r8.Intn(2) == 0
 			p.PosX, p.PosY, p.VelY, p.Ctrl, p.PrevNo, p.Power = pickF2(), pickF2(), pickF2(), r2.Intn(2) == 0, pickI2(),
 				pickI2()
 			p.Facing = []int32{1, -1}[r2.Intn(2)]

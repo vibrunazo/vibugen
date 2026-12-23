@@ -92,6 +92,10 @@ func vgHDSetUp(hf *vgHDFile) *Char {
 	gi.data.hitsound_channel = hf.Data["data.hitsound.channel"]
 	gi.data.guardsound_channel = hf.Data["data.guardsound.channel"]
 	c.size.attack.depth = hf.AttackDepth
+	// the guard distances an earlier HitDef of the state may have left: a HitDef keeps what it does not set
+	c.hitdef.guard_dist_x = [2]float32{160, 30}
+	c.hitdef.guard_dist_y = [2]float32{1000, 900}
+	c.hitdef.guard_dist_z = [2]float32{4, 5}
 	c.ss.sb.playerNo = 0
 	sys.chars[0] = []*Char{c}
 	return c

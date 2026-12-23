@@ -15,6 +15,10 @@ const Op = preload("res://vibugen_runtime/vm/opcodes.gd")
 # AssertSpecialFlag's values of the two flags ported (char.go 49-109, an iota from 1)
 const ASF_NOAUTOTURN := 4
 const ASF_NOWALK := 256
+const ASF_NOAIRGUARD := 2
+const ASF_NOCROUCHGUARD := 8
+const ASF_NOSTANDGUARD := 128
+const ASF_UNGUARDABLE := 512
 # GlobalSpecialFlag's values of those ported (char.go 119-139, an iota of bits from 1)
 const GSF_INTRO := 4
 const GSF_NOBARDISPLAY := 8
@@ -399,6 +403,27 @@ static func _hit_def(params: Array, c: Entity) -> bool:
 					hd.nochainid[i] = Exp.eval_i(v[i], c)
 			Op.hitDef_kill:
 				hd.kill = Exp.eval_b(v[0], c)
+			Op.hitDef_guard_kill:
+				hd.guard_kill = Exp.eval_b(v[0], c)
+			Op.hitDef_guard_pausetime:
+				hd.guard_pausetime[0] = Exp.eval_i(v[0], c)
+				if v.size() > 1:
+					hd.guard_pausetime[1] = Exp.eval_i(v[1], c)
+			Op.hitDef_guard_hittime:
+				hd.guard_hittime = Exp.eval_i(v[0], c)
+			Op.hitDef_guard_slidetime:
+				hd.guard_slidetime = Exp.eval_i(v[0], c)
+			Op.hitDef_guard_ctrltime:
+				hd.guard_ctrltime = Exp.eval_i(v[0], c)
+			Op.hitDef_airguard_ctrltime:
+				hd.airguard_ctrltime = Exp.eval_i(v[0], c)
+			Op.hitDef_guard_dist_x:
+				hd.set_guard_dist(0, Exp.eval_f(v[0], c))
+				hd.set_guard_dist(1, Exp.eval_f(v[1], c) if v.size() > 1 else 0.0)
+			Op.hitDef_guard_cornerpush_veloff:
+				hd.guard_cornerpush_veloff = Exp.eval_f(v[0], c)
+			Op.hitDef_airguard_cornerpush_veloff:
+				hd.airguard_cornerpush_veloff = Exp.eval_f(v[0], c)
 			Op.hitDef_hitonce:
 				hd.hitonce = int(Exp.eval_b(v[0], c))
 			Op.hitDef_getpower:
@@ -698,12 +723,20 @@ static func _assert_special(params: Array, c: Entity) -> bool:
 		match p[0]:
 			Op.assertSpecial_enabled:
 				enable = Exp.eval_b(p[1][0], c)
-			Op.assertSpecial_flag: # evalI64 of a constant: the two ported fit an int32 (appendValue writes them so)
+			Op.assertSpecial_flag: # evalI64 of a constant: those ported fit an int32 (appendValue writes them so)
 				match Exp.eval_i(p[1][0], c):
 					ASF_NOWALK:
 						crun.no_walk = enable
 					ASF_NOAUTOTURN:
 						crun.no_auto_turn = enable
+					ASF_NOAIRGUARD:
+						crun.no_air_guard = enable
+					ASF_NOCROUCHGUARD:
+						crun.no_crouch_guard = enable
+					ASF_NOSTANDGUARD:
+						crun.no_stand_guard = enable
+					ASF_UNGUARDABLE:
+						crun.unguardable = enable
 					var other:
 						Unported.reached("AssertSpecial's flag %d" % other)
 			Op.assertSpecial_flag_g:

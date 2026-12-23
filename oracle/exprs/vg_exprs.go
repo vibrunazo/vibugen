@@ -75,6 +75,8 @@ type vgXPlayer struct {
 	// step 5's contact fields: mctype (MC_Hit 0, MC_Guarded 1, MC_Reversed 2) and mctime
 	MCType int32 `json:"mctype"`
 	MCTime int32 `json:"mctime"`
+	// the guard's (step 1c.4): Char.inguarddist
+	InGuardDist bool `json:"inguarddist"`
 	// step 6's stop C: edgeWidth (bits) and default.legacygamedistancespec
 	EdgeWidth [2]uint32 `json:"edge_width"`
 	Legacy    bool      `json:"legacy"`
@@ -238,6 +240,10 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 				gi.velocity.airjump.back = v
 			case "velocity.airjump.y":
 				gi.velocity.airjump.neu[1] = v
+			case "movement.yaccel":
+				gi.movement.yaccel = v
+			case "size.attack.dist": // the character's own, not gi()'s
+				c.size.attack.dist.width[0] = v
 			case "movement.stand.friction.threshold":
 				gi.movement.stand.friction_threshold = v
 			case "movement.crouch.friction.threshold":
@@ -296,6 +302,7 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		}
 		c.ss.prevno, c.power, c.facing = p.PrevNo, p.Power, float32(p.Facing)
 		c.mctype, c.mctime = MoveContact(p.MCType), p.MCTime
+		c.inguarddist = p.InGuardDist
 		gi.name, gi.nameLow = p.Name, strings.ToLower(p.Name)
 		c.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A}[p.StateType]
 		c.ss.moveType = map[string]MoveType{"I": MT_I, "A": MT_A, "H": MT_H}[p.MoveType]

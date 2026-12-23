@@ -311,6 +311,13 @@ static func _times(k: float, damage: int) -> int:
 	return Support.i32_of(Support.f32(Support.f32(k) * Support.f32(float(damage))))
 
 
+# guard.dist (bytecode.go 7767-7780): how near in front (side 0) or behind (1) an opponent may already guard; a negative
+# one is ignored
+func set_guard_dist(side: int, distance: float) -> void:
+	if distance >= 0:
+		guard_dist_x[side] = distance
+
+
 # HitDef.updateStateType (char.go 1018-1022): the attribute's state type made the attacker's, and the attribute
 # negative, so the HitDef hits no more; the same for the ReversalDef's
 func update_state_type(state_type: String) -> void:

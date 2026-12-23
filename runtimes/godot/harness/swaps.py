@@ -27,7 +27,7 @@ Every swap must apply to the files as they are, with --only or without: one that
 swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
 <work>/baseline-<slot>-<check>.log, which nothing removes.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|ko|spark] [--failfast]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -65,6 +65,9 @@ CLOCK = 'runtimes/godot/vibugen_runtime/core/anim_clock.gd'
 ENTITY = 'runtimes/godot/vibugen_runtime/core/entity.gd'
 WORLD = 'runtimes/godot/vibugen_runtime/core/world.gd'
 RUNNER = 'runtimes/godot/vibugen_runtime/core/state_runner.gd'
+HIT_RESULT = 'runtimes/godot/vibugen_runtime/core/hit_result.gd'
+HIT_DEF = 'runtimes/godot/vibugen_runtime/core/hit_def.gd'
+HITDEF_GO = 'compiler/backend-godot/hitdef.go'
 
 CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
        ('ge', 'le'), ('le', 'ge')]
@@ -384,7 +387,7 @@ def swaps():
     add('all three', RUNNER, 's4: AssertSpecial\'s flags never cleared',
         ('\t\te.no_walk = false\n\t\te.no_auto_turn = false\n', '\t\tpass\n'))
     add(PF, GODOT_GO, 's4: AssertSpecial\'s nowalk and noautoturn swapped',
-        ('map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn"}', 'map[string]string{"nowalk": "no_auto_turn", "noautoturn": "no_walk"}'))
+        ('"nowalk": "no_walk", "noautoturn": "no_auto_turn"', '"nowalk": "no_auto_turn", "noautoturn": "no_walk"'))
     add('interpreter', CTRL, 's4: AssertSpecial\'s nowalk and noautoturn swapped',
         ('const ASF_NOAUTOTURN := 4\nconst ASF_NOWALK := 256', 'const ASF_NOAUTOTURN := 256\nconst ASF_NOWALK := 4'))
     # step 5's reads (labelled "s5:"): the contact triggers, NumPartner, and the helper and target redirects
@@ -607,7 +610,7 @@ def swaps():
     add('all three', CLOCK, 'spark: an endless action ends', ('if total_time != -1 and cur_time >= total_time:\n\t\tloop_end = true', 'if cur_time >= total_time:\n\t\tloop_end = true'))
     add('all three', ENTITY, 'spark: own and common actions exchanged', ('char_data.anims if ffx == "s" else world.common_anims', 'char_data.anims if ffx != "s" else world.common_anims'))
     add('all three', ENTITY, 'spark: kept into the next round', ('\texplods.clear() # clearPlayerAssets', '\tpass # clearPlayerAssets'))
-    add('all three', 'runtimes/godot/vibugen_runtime/core/hit_result.gd', 'spark: the getter\'s', ('\t\tc.spawn_spark(', '\t\tgetter.spawn_spark('))
+    add('all three', HIT_RESULT, 'spark: the getter\'s', ('\t\tc.spawn_spark(', '\t\tgetter.spawn_spark('))
     add('all three', WORLD, 'spark: the older behind', ('\tout.reverse()\n\treturn out\n', '\treturn out\n'))
     add('all three', WORLD, 'spark: updated from the tick after its hit', ('\t\te.update_explods(begins, ends)\n', '\t\tpass\n'),
         ('func frame() -> bool:\n', 'func frame() -> bool:\n\tfor e in players:\n\t\te.update_explods(true, true)\n'))
@@ -625,15 +628,14 @@ def swaps():
     add('all three', RUNNER, 'offset: kept through a hit pause whatever the version', ('\t\te.offset = Vector2.ZERO\n', '\t\tif not e.hit_pause():\n\t\t\te.offset = Vector2.ZERO\n'))
     add('all three', RUNNER, 'offset: emptied in a hit pause whatever the version', ('\tif not e.char_data.before_mugen_1() or not e.hit_pause():\n\t\te.offset = Vector2.ZERO\n', '\te.offset = Vector2.ZERO\n\tif not e.char_data.before_mugen_1() or not e.hit_pause():\n'))
     # step 1c.3 (labelled "ko:"): the KO, the frame clock and the round after (oracle/probes/p59-ko.md)
-    HITRES = 'runtimes/godot/vibugen_runtime/core/hit_result.gd'
-    add('all three', HITRES, 'ko: xmul left out', ('\t\tif not air and ghv.yvel == 0:', '\t\tif false:'))
-    add('all three', HITRES, 'ko: xmul in the air too', ('\t\tif not air and ghv.yvel == 0:', '\t\tif air and ghv.yvel == 0:'))
-    add('all three', HITRES, 'ko: the air and ground velocities swapped', ('"velocity.air.gethit.ko." if air else', '"velocity.air.gethit.ko." if not air else'))
-    add('all three', HITRES, 'ko: x added towards the attacker', ('con[pre + "add.x"] * (1.0 if ghv.xvel > 0 else -1.0)', 'con[pre + "add.x"] * (-1.0 if ghv.xvel > 0 else 1.0)'))
-    add('all three', HITRES, 'ko: the y limit from the other side', ('if ghv.yvel > con[pre + "ymin"]:', 'if ghv.yvel < con[pre + "ymin"]:'))
-    add('all three', HITRES, 'ko: a lying getter thrown', ('\tif getter.state_type != "L":\n\t\tvar air', '\tif true:\n\t\tvar air'))
-    add('all three', HITRES, 'ko: xveladd the other way', ('ghv.xveladd = Support.f32(ghv.xvel - x0)', 'ghv.xveladd = Support.f32(x0 - ghv.xvel)'))
-    add('all three', HITRES, 'ko: no fall forced', ('static func _ko(getter) -> void:\n\tvar ghv = getter.ghv\n\tghv.fallflag = true', 'static func _ko(getter) -> void:\n\tvar ghv = getter.ghv'))
+    add('all three', HIT_RESULT, 'ko: xmul left out', ('\t\tif not air and ghv.yvel == 0:', '\t\tif false:'))
+    add('all three', HIT_RESULT, 'ko: xmul in the air too', ('\t\tif not air and ghv.yvel == 0:', '\t\tif air and ghv.yvel == 0:'))
+    add('all three', HIT_RESULT, 'ko: the air and ground velocities swapped', ('"velocity.air.gethit.ko." if air else', '"velocity.air.gethit.ko." if not air else'))
+    add('all three', HIT_RESULT, 'ko: x added towards the attacker', ('con[pre + "add.x"] * (1.0 if ghv.xvel > 0 else -1.0)', 'con[pre + "add.x"] * (-1.0 if ghv.xvel > 0 else 1.0)'))
+    add('all three', HIT_RESULT, 'ko: the y limit from the other side', ('if ghv.yvel > con[pre + "ymin"]:', 'if ghv.yvel < con[pre + "ymin"]:'))
+    add('all three', HIT_RESULT, 'ko: a lying getter thrown', ('\tif getter.state_type != "L":\n\t\tvar air', '\tif true:\n\t\tvar air'))
+    add('all three', HIT_RESULT, 'ko: xveladd the other way', ('ghv.xveladd = Support.f32(ghv.xvel - x0)', 'ghv.xveladd = Support.f32(x0 - ghv.xvel)'))
+    add('all three', HIT_RESULT, 'ko: no fall forced', ('static func _ko(getter) -> void:\n\tvar ghv = getter.ghv\n\tghv.fallflag = true', 'static func _ko(getter) -> void:\n\tvar ghv = getter.ghv'))
     add('all three', WORLD, 'ko: P2 kept after 5150', ('not e.standby and not e.over_ko or', 'not e.standby or'))
     add('all three', WORLD, 'ko: the enemy lists not cleared by the over flag', ('\t\tif e.player_type:\n\t\t\tenemy_near_changed = true\n', '\t\tpass\n'))
     add('all three', WORLD, 'ko: a double KO a tick longer', ('if intro >= -1 and (ko[0] or ko[1]):', 'if intro >= -2 and (ko[0] or ko[1]):'))
@@ -684,6 +686,76 @@ def swaps():
     add('all three', HARNESS_LIB, 's7b: O\'s effloss written for the other side', ('int(world.effective_loss[0]),\n\t\tint(world.effective_loss[1])', 'int(world.effective_loss[1]),\n\t\tint(world.effective_loss[0])'))
     add('all three', HARNESS_LIB, 's7b: O\'s pal written for the other side', ('int(world.fade_out), pal[0], pal[1]])', 'int(world.fade_out), pal[1], pal[0]])'))
     add('all three', HARNESS_LIB, 's7b: O\'s finish written as winteam', ('world.cur_round_time, world.finish_type, world.win_team', 'world.cur_round_time, world.win_team, world.win_team'))
+    # step 1c.4's guard: the guard flag, the start, the hit's result, the get-hit states' choice, state 140's end, the four
+    # AssertSpecial flags, the HitDef parameters and the two triggers
+    add('all three', RUNNER, 'guard: the guard start on the held key without guard distance', ('if e.guard_flag and e.in_guard_dist and not e.in_guard_state() and e.state_type != "L" and b.b_buf > 0:', 'if e.guard_flag and not e.in_guard_state() and e.state_type != "L" and b.b_buf > 0:'))
+    add('all three', RUNNER, 'guard: the start after the state run left out', ('\t\tif e.in_guard_dist and e.guard_flag and not e.in_guard_state() and e.commands.buffer.b_buf > 0:\n\t\t\tchange_state(e, 120)', '\t\tpass'))
+    add('all three', RUNNER, 'guard: the walk back in guard distance', ('((not e.in_guard_dist or e.prev_no_stand_guard) and b.b_buf > 0)', '(b.b_buf > 0)'))
+    add('all three', RUNNER, 'guard: the walk back whatever nostandguard', ('((not e.in_guard_dist or e.prev_no_stand_guard) and b.b_buf > 0)', '(not e.in_guard_dist and b.b_buf > 0)'))
+    add('all three', RUNNER, 'guard: nostandguard never reset', ('\t\te.no_stand_guard = false\n', ''))
+    add('all three', RUNNER, 'guard: nocrouchguard never reset', ('\t\te.no_crouch_guard = false\n', ''))
+    add('all three', RUNNER, 'guard: noairguard never reset', ('\t\te.no_air_guard = false\n', ''))
+    add('all three', RUNNER, 'guard: unguardable never reset', ('\t\te.unguardable = false\n', ''))
+    add('all three', RUNNER, 'guard: no guard flag without control in state 52', ('((e.ctrl or e.state_no == 52) and e.move_type == "I"', '(e.ctrl and e.move_type == "I"'))
+    add('all three', RUNNER, 'guard: the guard flag kept with back let go', ('\te.guard_flag = false\n\tif ((e.ctrl', '\tif ((e.ctrl'))
+    add('all three', RUNNER, 'guard: standing whatever nostandguard', ('(e.state_type == "S" and not e.no_stand_guard or', '(e.state_type == "S" or'))
+    add('all three', RUNNER, 'guard: crouching whatever nocrouchguard', ('e.state_type == "C" and not e.no_crouch_guard or', 'e.state_type == "C" or'))
+    add('all three', RUNNER, 'guard: in the air whatever noairguard', ('or e.state_type == "A" and not e.no_air_guard)', 'or e.state_type == "A")'))
+    add('all three', RUNNER, 'guard: state 140 a tick later', ('e.state_time >= e.anim.total_time)', 'e.state_time > e.anim.total_time)'))
+    add('all three', RUNNER, 'guard: state 140 crouching ends standing', ('change_state(e, 11 if e.state_type == "C" else 51 if', 'change_state(e, 51 if'))
+    add('all three', RUNNER, 'guard: state 140 in the air ends standing', ('change_state(e, 11 if e.state_type == "C" else 51 if e.state_type == "A" else 0)', 'change_state(e, 11 if e.state_type == "C" else 0)'))
+    add('all three', RUNNER, 'guard: a crouching guard hit standing', ('change_state(e, 150 if e.state_type == "S" else 152 if e.state_type == "C" else 154,', 'change_state(e, 154 if e.state_type == "A" else 150,'))
+    add('all three', RUNNER, 'guard: an air guard hit standing', ('change_state(e, 150 if e.state_type == "S" else 152 if e.state_type == "C" else 154,', 'change_state(e, 152 if e.state_type == "C" else 150,'))
+    add('all three', RUNNER, 'guard: control kept through a guarded hit', ('else 154, -1, 0, e.char_data)', 'else 154, -1, -1, e.char_data)'))
+    add('all three', WORLD, 'guard: no guard flag from a guard state', ('\tif e.act_tmp > 0 and e.in_guard_state():\n\t\te.guard_flag = true\n', ''))
+    add('all three', HIT_RESULT, 'guard: unguardable ignored', ('not c.unguardable and getter.guard_flag', 'getter.guard_flag'))
+    add('all three', HIT_RESULT, 'guard: unguardable read on the getter', ('not c.unguardable and getter.guard_flag', 'not getter.unguardable and getter.guard_flag'))
+    add('all three', HIT_RESULT, 'guard: a guard of exactly the life', ('if getter.life > getter.compute_damage(hd.guarddamage', 'if getter.life >= getter.compute_damage(hd.guarddamage'))
+    add('all three', HIT_RESULT, 'guard: a guard no one survives still guards', ('\t\t\t\tgetter.ghv.guardko = true\n', '\t\t\t\tgetter.ghv.guardko = true\n\t\t\t\thit_result = 2\n'))
+    add('all three', HIT_RESULT, 'guard: kill, not guard.kill', ('getter.ghv.kill = hd.guard_kill', 'getter.ghv.kill = hd.kill'))
+    add('all three', HIT_RESULT, 'guard: type None guarded as a hit', ('hit_result = -hit_result', 'hit_result = -1'))
+    add('all three', HIT_RESULT, 'guard: the hit\'s spark', ('hd.sparkno if unguarded else hd.guard_sparkno', 'hd.sparkno'))
+    add('all three', HIT_RESULT, 'guard: the hit\'s sound', ('hd.hitsound if unguarded else hd.guardsound', 'hd.hitsound'))
+    add('all three', HIT_RESULT, 'guard: the hit\'s sound\'s source', ('hd.hitsound_ffx if unguarded else hd.guardsound_ffx', 'hd.hitsound_ffx'))
+    add('all three', HIT_RESULT, 'guard: the hit\'s spark\'s source', ('hd.sparkno_ffx if unguarded else hd.guard_sparkno_ffx', 'hd.sparkno_ffx'))
+    add('all three', HIT_RESULT, 'guard: the ground\'s corner push in the air', ('hd.airguard_cornerpush_veloff if getter.state_type == "A" else hd.guard_cornerpush_veloff', 'hd.guard_cornerpush_veloff'))
+    add('all three', HIT_RESULT, 'guard: no y snap in the air', ('_snap(c, getter, hd, byf, scaleratio, not guarded or getter.state_type == "A")', '_snap(c, getter, hd, byf, scaleratio, not guarded)'))
+    add('all three', HIT_RESULT, 'guard: a y snap on the ground', ('_snap(c, getter, hd, byf, scaleratio, not guarded or getter.state_type == "A")', '_snap(c, getter, hd, byf, scaleratio, true)'))
+    add('all three', HIT_RESULT, 'guard: the hit\'s damage', ('hd.guarddamage if guarded else hd.hitdamage', 'hd.hitdamage'))
+    add('all three', HIT_RESULT, 'guard: the hit\'s red life', ('hd.guardredlife if guarded else hd.hitredlife', 'hd.hitredlife'))
+    add('all three', HIT_RESULT, 'guard: the attacker\'s power as for a hit', ('hd.guardgetpower if guarded else hd.hitgetpower', 'hd.hitgetpower'))
+    add('all three', HIT_RESULT, 'guard: the getter\'s power as for a hit', ('hd.guardgivepower if guarded else hd.hitgivepower', 'hd.hitgivepower'))
+    add('all three', HIT_RESULT, 'guard: counted as a received hit', ('\tif guarded:\n\t\treturn true\n', ''))
+    add('all three', HIT_RESULT, 'guard: the attacker\'s own guard pause for the getter', ('maxi(0, hd.guard_pausetime[1])', 'maxi(0, hd.guard_pausetime[0])'))
+    add('all three', HIT_RESULT, 'guard: the hit time below 0 kept', ('maxi(0, hd.guard_hittime)', 'hd.guard_hittime'))
+    add('all three', HIT_RESULT, 'guard: the ground\'s control time in the air', ('hd.airguard_ctrltime if air else hd.guard_ctrltime', 'hd.guard_ctrltime'))
+    add('all three', HIT_RESULT, 'guard: the ground\'s velocity in the air', ('hd.airguard_velocity if air else hd.guard_velocity', 'hd.guard_velocity'))
+    add('all three', HIT_RESULT, 'guard: a fall kept through a guard', ('\tghv.fallflag = false\n\tghv.guardcount += 1\n', '\tghv.guardcount += 1\n'))
+    add('all three', HIT_RESULT, 'guard: the guard count left', ('\tghv.guardcount += 1\n', ''))
+    add('all three', HIT_RESULT, 'guard: MoveContact set by a guarded hit of type None', ('if hit_result >= -1:', 'if hit_result >= -2:'))
+    add('all three', HIT_RESULT, 'guard: a guarded hit as MoveHit', ('MC_GUARDED if hit_result == 2 else MC_HIT', 'MC_HIT'))
+    add('all three', HIT_RESULT, 'guard: the hit\'s pause for the attacker', ('c.hitdef.guard_pausetime[0] + int(hpfix)', 'c.hitdef.pausetime[0] + int(hpfix)'))
+    add('all three', HIT_DEF, 'guard: a negative guard distance taken', ('\tif distance >= 0:\n\t\tguard_dist_x', '\tif true:\n\t\tguard_dist_x'))
+    add(PF, GODOT_GO, 'guard: nostandguard and nocrouchguard swapped', ('"nostandguard": "no_stand_guard", "nocrouchguard": "no_crouch_guard"', '"nostandguard": "no_crouch_guard", "nocrouchguard": "no_stand_guard"'))
+    add(PF, GODOT_GO, 'guard: noairguard and unguardable swapped', ('"noairguard": "no_air_guard",\n\t"unguardable": "unguardable"', '"noairguard": "unguardable",\n\t"unguardable": "no_air_guard"'))
+    add('interpreter', CTRL, 'guard: nostandguard and nocrouchguard swapped, in the interpreter', ('const ASF_NOCROUCHGUARD := 8\nconst ASF_NOSTANDGUARD := 128', 'const ASF_NOCROUCHGUARD := 128\nconst ASF_NOSTANDGUARD := 8'))
+    add('interpreter', CTRL, 'guard: noairguard and unguardable swapped, in the interpreter', ('const ASF_NOAIRGUARD := 2\n', 'const ASF_NOAIRGUARD := 512\n'), ('const ASF_UNGUARDABLE := 512', 'const ASF_UNGUARDABLE := 2'))
+    add(PF, HITDEF_GO, 'guard: guard.dist\'s two values swapped', ('"set_guard_dist(0, %s)", "set_guard_dist(1, %s)"', '"set_guard_dist(1, %s)", "set_guard_dist(0, %s)"'))
+    add(PF, HITDEF_GO, 'guard: guard.dist of one value keeps the back\'s', ('f.w.line("e.hitdef.set_guard_dist(1, 0.0)")', 'f.w.line("pass")'))
+    add('interpreter', CTRL, 'guard: guard.dist of one value keeps the back\'s, in the interpreter', ('\t\t\t\thd.set_guard_dist(1, Exp.eval_f(v[1], c) if v.size() > 1 else 0.0)', '\t\t\t\tif v.size() > 1:\n\t\t\t\t\thd.set_guard_dist(1, Exp.eval_f(v[1], c))'))
+    add('interpreter', EXP, 'guard: movement.yaccel unscaled, in the interpreter', ('push_f(_velocity(c, oc, "movement.yaccel"))', 'push_f(c.constants["movement.yaccel"])'))
+    add(PF, TRIGGERS, 'guard: movement.yaccel read as the down bounce\'s',
+        ('scaled: true,\n\t\t\tread: func(e string) string { return e + `.constants["` + name + `"]` }}',
+         'scaled: true,\n\t\t\tread: func(e string) string { return e + `.constants["` + strings.Replace(name, "movement.yaccel", "movement.down.bounce.yaccel", 1) + `"]` }}'))
+    for a, b in (('guard_kill', 'kill'), ('guard_hittime', 'guard_slidetime'), ('guard_slidetime', 'guard_hittime'), ('guard_ctrltime', 'airguard_ctrltime'),
+                 ('airguard_ctrltime', 'guard_ctrltime'), ('guard_cornerpush_veloff', 'airguard_cornerpush_veloff'), ('airguard_cornerpush_veloff', 'guard_cornerpush_veloff')):
+        read = {'guard_kill': 'eval_b', 'guard_cornerpush_veloff': 'eval_f', 'airguard_cornerpush_veloff': 'eval_f'}.get(a, 'eval_i')
+        add('interpreter', CTRL, f'guard: {a} into {b}, in the interpreter', (f'hd.{a} = Exp.{read}(v[0], c)', f'hd.{b} = Exp.{read}(v[0], c)'))
+    add('interpreter', CTRL, 'guard: guard.pausetime\'s second into its first, in the interpreter', ('hd.guard_pausetime[1] = Exp.eval_i(v[1], c)', 'hd.guard_pausetime[0] = Exp.eval_i(v[1], c)'))
+    add(PF, TRIGGERS, 'guard: InGuardDist read as the guard flag', ('return e + ".in_guard_dist"', 'return e + ".guard_flag"'))
+    add('interpreter', EXP, 'guard: InGuardDist read as the guard flag, in the interpreter', ('push_b(c.in_guard_dist)', 'push_b(c.guard_flag)'))
+    add(PF, TRIGGERS, 'guard: Const(size.attack.dist) unscaled', ('"Const size.attack.dist": {k: kFloat, scaled: true,', '"Const size.attack.dist": {k: kFloat,'))
+    add('interpreter', EXP, 'guard: Const(size.attack.dist) unscaled, in the interpreter', ('push_f(_velocity(c, oc, "size.attack.dist"))', 'push_f(c.constants["size.attack.dist"])'))
     gs = '[]string{"vars", "fvars", "sysvars", "sysfvars"}[typ]'
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
@@ -823,6 +895,7 @@ def main():
               ('ko2', '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u|w)$'),
               ('hit', '^TestHitProbe$'),  # apart for the same reason
               ('spark', '^(TestSparkProbe|TestOffsetProbe)$'),
+              ('guard', '^TestGuardProbe$'),
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
