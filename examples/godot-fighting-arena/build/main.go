@@ -6,7 +6,7 @@
 //
 // The vibugen program refuses Bola as a whole while any of its units has no form yet. A playable build cannot wait for
 // that, so this one leaves units out, as the world tests do: the units of compiler/backend-godot/testdata/bola-skips.txt
-// every MakeDust (an explod no hit depends on; only NumExplod counts it, which Bola reads in one intro state that halts),
+// every MakeDust (an explod no hit depends on and no trigger can find: it has no id, so NumExplod passes it by),
 // and the common states' RemapPal and FallEnvShake (the screen's shake as a player lands; stopping on it, no round
 // would end by KO) are left out with no stop; any other refused unit is left out and its state named in
 // Options.LeftOutStates, so that entering it halts the world by name. A refused unit in a negative state (one that runs
