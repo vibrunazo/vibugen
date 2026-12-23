@@ -6,6 +6,9 @@
     "hit_heavy": {"group": 5, "number": 3, "file": "hit_heavy.wav"},
     "hit_slam": {"group": 5, "number": 4, "file": "hit_slam.wav"},
     "guard": {"group": 6, "number": 0, "file": "guard.wav"},
+    "land_light": {"group": 7, "number": 0, "file": "land_light.wav"},
+    "land_medium": {"group": 7, "number": 1, "file": "land_medium.wav"},
+    "land_hard": {"group": 7, "number": 2, "file": "land_hard.wav"},
     "super": {"group": 20, "number": 0, "file": "super.wav"}
   }
 }
