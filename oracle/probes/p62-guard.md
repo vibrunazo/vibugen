@@ -108,6 +108,11 @@ Both press a in the intro. P2 has 12 life; the guarded hit takes 12. It does not
 217. P1 wins with win type Cheese: 3, or 14 with the perfect bonus, since P1 was not hit. A second round
 follows, in which P2 can guard again.
 
+*Added after the first runs, before this one*: they held no key in that second round, so nothing guarded in it. Now P2 holds
+back on its ticks 148 to 183 (frames 827 to 862 of the input). P1 attacks there on 67, before the fight starts, when P2 has no
+control and cannot guard, and on 153. Expected of P2: `5000:75 5001:84 0:97 20:148 120:154 150:159 151:169 20:180 0:184`, 12
+life lost to the second, GetHitVar(guarded) 0 to 159 and 1 from 160.
+
 ## The shots, stock, run p62
 
 | Tick | What it shows | Opaque pixels |
