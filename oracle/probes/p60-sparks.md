@@ -155,8 +155,9 @@ Expected:
   pixels, none blended. With the two sparks the other way round 4,608 pixels would differ; with no offset on the
   sparks 26,559; with P2's not mirrored 6,354.
 
-A first run of o, of 600 frames, ended on tick 513, still in round 1: the slow motion takes frames that are no ticks. All it
-reached was as expected, but it could not show the sparks gone in round 2. The input now has 900 frames; the
+Two runs before the one that counts, both short of round 2. With 600 frames the run ended on tick 513. With 900 it
+ended on 813, with P2 in state 5100 since 302: this art has no action for that state, so nothing ends it, and the round
+waits. Now `vgsparko` sends a dead P2 on to 5150 after 20 ticks. All they reached was as expected, and the
 expectation is unchanged but for the dust, which it had left out.
 
 ## What is not checked here

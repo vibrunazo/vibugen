@@ -139,3 +139,9 @@ value = 200
 type = ChangeState
 trigger1 = teamside = 1 && gametime = 260
 value = 201
+
+; This art has no action for state 5100, which a dead player would never leave: on to 5150, so that the round ends
+[State -2, P2 lies dead]
+type = ChangeState
+trigger1 = !alive && stateno = 5100 && time = 20
+value = 5150
