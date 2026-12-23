@@ -51,7 +51,8 @@ def main():
         if name in OWN_APPDATA and 'APPDATA' in os.environ:
             env['APPDATA'] = os.environ['APPDATA']
         start = time.time()
-        p = subprocess.run([binary, '-test.run', f'^{name}$', '-test.count', '1', '-test.v', '-test.timeout', '60m'],
+        p = subprocess.run([binary, '-test.run', f'^{name}$', '-test.count', '1', '-test.v', '-test.timeout', '60m',
+                            '-test.parallel', '3'],  # TestExprsFourWay's plants
                            cwd=package, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace')
         out = p.stdout + p.stderr
         with open(os.path.join(work, name + '.log'), 'w', encoding='utf-8') as f:

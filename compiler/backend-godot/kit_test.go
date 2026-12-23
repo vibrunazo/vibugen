@@ -75,10 +75,25 @@ func runGodot(t *testing.T, dir, script string, timeout time.Duration, args ...s
 // runGodotWith is runGodot with more of the kit's own flags, such as --fps 0 for a timing run.
 func runGodotWith(t *testing.T, dir, script string, timeout time.Duration, kitFlags []string, args ...string) (string, int) {
 	t.Helper()
+	return runGodotEnv(t, dir, script, timeout, kitFlags, nil, args...)
+}
+
+// userFolder is the environment that gives a launch a Godot user folder of its own. Godot writes its log there by
+// project name, and the test projects have none, so launches of one process that run side by side each need one.
+func userFolder(t *testing.T) []string {
+	t.Helper()
+	dir := t.TempDir()
+	return append(os.Environ(), "APPDATA="+dir, "XDG_DATA_HOME="+dir)
+}
+
+// runGodotEnv is runGodotWith in the environment env, the test's own when nil.
+func runGodotEnv(t *testing.T, dir, script string, timeout time.Duration, kitFlags, env []string, args ...string) (string, int) {
+	t.Helper()
 	needGodot(t)
 	flags := append([]string{kitPy, "scratch", script, "--project", dir, "--config", kitConfig, "--no-import", "--strict",
 		"--follow-parent", "--timeout", strconv.Itoa(int(timeout.Seconds()))}, kitFlags...)
 	cmd := exec.Command(python(t), append(append(append(flags, "--"), args...), "vg-project="+dir)...)
+	cmd.Env = env
 	out, err := cmd.CombinedOutput()
 	code := 0
 	var exit *exec.ExitError

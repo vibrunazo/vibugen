@@ -797,8 +797,12 @@ func appliesArcSine(ops []string) bool {
 func (fw *fourWay) godotArms(t *testing.T, files map[string][]byte) (map[string][]string, int, []string, int) {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "godot")
-	log, code := runGodot(t, project(t, files), "harness/exprs_run.gd", 5*time.Minute, fw.exprsPath, fw.scsPath, out)
-	if code != 0 { // a script error (the kit's 3), a timeout (124) or the script's own failure
+	log, code := runGodotEnv(t, project(t, files), "harness/exprs_run.gd", 10*time.Minute, nil, userFolder(t), fw.exprsPath,
+		fw.scsPath, out)
+	if code == kitTimedOut { // says nothing of what the arms compute, so it is no catch of a plant either
+		t.Fatalf("Godot timed out:\n%s", tail(log, 40))
+	}
+	if code != 0 { // a script error (the kit's 3) or the script's own failure
 		return map[string][]string{"godot": {fmt.Sprintf("Godot: exit %d\n%s", code, tail(log, 40))}}, 0, nil, 0
 	}
 	diffs, refused, plainNaN := map[string][]string{}, 0, []string(nil)
@@ -1002,6 +1006,7 @@ func TestExprsFourWay(t *testing.T) {
 			names = append(names, p.name)
 		}
 		t.Run("plants: "+strings.Join(names, "; "), func(t *testing.T) {
+			t.Parallel() // each launch only reads fw, and has a project and a user folder of its own
 			files := map[string][]byte{}
 			for k, v := range fw.files {
 				files[k] = v
