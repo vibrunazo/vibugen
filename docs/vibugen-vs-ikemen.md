@@ -19,6 +19,9 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   there is no value to match: two stock runs of the same replay can differ in it. Nothing a character can read depends
   on it (no MUGEN trigger reads whether a sound plays), and the oracle runs with `-nosound` (`docs/pin-vs-stock.md`), so
   no trace shows it.
+- **The runtime plays nothing itself**: it hands the game each sound a character asks for (`World.sound_events`). The
+  example arena plays them by IKEMEN GO's rules for channels and levels (`arena/sounds.gd`), but in the middle: IKEMEN GO
+  moves a sound to the side its character stands on (`StereoEffects`, on by default; sound.go 930-966) [read].
 
 ## Sine and cosine from 2^29 up
 

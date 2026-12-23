@@ -79,13 +79,9 @@ func runKo(k camCase) string {
 	}
 	var out []string
 	for _, c := range chars {
-		snd := ""
-		for _, v := range c.vgSounds {
-			snd += fmt.Sprintf("%d:%d:%d:%d,", v[0], v[1], v[2], v[3])
-		}
 		out = append(out, fmt.Sprintf("%d %d %d %d %d %d %d %d %d %d %d %d %d %s", c.life, Btoi(c.scf(SCF_ko)),
 			Btoi(c.scf(SCF_over_ko)), Btoi(c.scf(SCF_over_alive)), Btoi(c.scf(SCF_ctrl)), c.ss.no, c.ss.time, c.koEchoTimer,
-			Btoi(c.ghv.fallflag), Btoi(c.prevfallflag), Btoi(c.ghv.frame), Btoi(c.mhv.frame), Btoi(c.inguarddist), snd))
+			Btoi(c.ghv.fallflag), Btoi(c.prevfallflag), Btoi(c.ghv.frame), Btoi(c.mhv.frame), Btoi(c.inguarddist), c.vgSounds))
 	}
 	near := Btoi(sys.charList.enemyNearChanged)
 	ended := Btoi(sys.roundEndDecision())

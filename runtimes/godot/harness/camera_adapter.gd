@@ -272,16 +272,27 @@ static func _ints(a) -> String:
 	return "[" + " ".join(parts) + "]"
 
 
+# The sounds an entity played, and where a hit stopped its earlier ones, as the oracle's playSound and SoundChannel
+# record them
+static func _sounds(w: World, e: Entity) -> String:
+	var out := ""
+	for ev in w.sound_events:
+		if ev[0] != e.id:
+			continue
+		if ev.size() > 1 and ev[7]:
+			out += "a hit's sound that a hit stops,"
+		out += "stop," if ev.size() == 1 else "%d:%d:%d:%d:%d:%s," % [ev[2], ev[3], ev[4], String(ev[1]).length(), ev[6],
+			_h(ev[5])]
+	return out
+
+
 # What a hit's result leaves on an entity, as the oracle's hitState writes it
 static func _hit_state(w: World, e: Entity) -> String:
 	var g = e.ghv
 	var tb := ""
 	for v in g.targeted_by:
 		tb += "%d:%d," % [v[0], v[1]]
-	var snd := ""
-	for ev in w.sound_events:
-		if ev[0] == e.id:
-			snd += "%d:%d:%d:%d," % [ev[2], ev[3], ev[4], String(ev[1]).length()]
+	var snd := _sounds(w, e)
 	for x in e.explods:
 		snd += " spark %d:%d:%s:%s:%s:%s" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x._relative.x), _h(x._relative.y), _h(x.facing)]
 	var f := [e.move_contact_type, e.move_contact_time, e.hit_pause_time, _ints(e.targets), _ints(e.hitdef_targets_buffer),
@@ -378,6 +389,9 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	hd.sparkno_ffx = "s" if x["SparkOwn"] else "f"
 	hd.hitsound_ffx = String(x["SoundFfx"][0])
 	hd.guardsound_ffx = String(x["SoundFfx"][1])
+	e.snd_volume = 109 # what a PlaySnd before the hit left: none of it is the hit's
+	e.snd_freqmul = 1.5
+	e.snd_stop_on_get_hit = true
 	hd.id = int(x["Id"])
 	hd.hitgetpower = int(x["Getpower"])
 	hd.hitgivepower = int(x["Givepower"])
@@ -597,10 +611,7 @@ static func _run_ko(w: World, k: Dictionary) -> String:
 		w.action_finish(e)
 	var out := PackedStringArray()
 	for e in es:
-		var snd := ""
-		for ev in w.sound_events:
-			if ev[0] == e.id:
-				snd += "%d:%d:%d:%d," % [ev[2], ev[3], ev[4], String(ev[1]).length()]
+		var snd := _sounds(w, e)
 		out.append("%d %d %d %d %d %d %d %d %d %d %d %d %d %s" % [e.life, int(e.ko), int(e.over_ko), int(e.over_alive),
 			int(e.ctrl), e.state_no, e.state_time, e.ko_echo_timer, int(e.ghv.fallflag), int(e.prev_fall_flag),
 			int(e.ghv.frame), int(e.mhv_frame), int(e.in_guard_dist), snd])

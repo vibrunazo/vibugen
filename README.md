@@ -21,7 +21,7 @@ here:
 | [docs/vibugen-initial-plan.md](docs/vibugen-initial-plan.md) | The architecture and implementation plan, with the first milestone's results |
 | [compiler](compiler/cns/README.md) | The frontend: IKEMEN GO's own character compiler, cut out of the engine, and a decoder that turns what it compiles into vibugen's intermediate form |
 | [runtimes/godot](runtimes/godot/README.md) | The start of the Godot runtime, with the checks that compare it against IKEMEN GO's own code |
-| [examples/godot-fighting-arena](examples/godot-fighting-arena/README.md) | Two Bolas in a playable fight, with the project's own sparks and on-screen display (its sounds are not played yet) |
+| [examples/godot-fighting-arena](examples/godot-fighting-arena/README.md) | Two Bolas in a playable fight, with the project's own sparks, sounds and on-screen display |
 | [oracle](oracle/README.md) | How IKEMEN GO is run from scripted inputs to record, tick by tick, what a character does |
 | [docs/ir-spec.md](docs/ir-spec.md), [docs/tick-spec.md](docs/tick-spec.md) | The intermediate form, and the order in which IKEMEN GO does things each tick |
 | [tests/synthetic-fixtures](tests/synthetic-fixtures) | Small test characters made for this project |

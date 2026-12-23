@@ -116,11 +116,11 @@ static func check(c, getter) -> int:
 		c.spawn_spark(sparkno, hd.sparkno_ffx if unguarded else hd.guard_sparkno_ffx, c.mhv_sparkxy)
 	var sound: Array = hd.hitsound if unguarded else hd.guardsound
 	if sound[0] >= 0 and sound[1] >= 0:
+		c.snd_begin()
 		c.snd_ffx = hd.hitsound_ffx if unguarded else hd.guardsound_ffx
 		c.snd_group = sound[0]
 		c.snd_number = sound[1]
 		c.snd_channel = hd.hitsound_channel if unguarded else hd.guardsound_channel
-		c.snd_freqmul = 1.0
 		c.play_sound()
 	# the targets (11576-11605): a helper stopped before detection reached here
 	if hd.hitonce > 0:
@@ -183,7 +183,9 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 	var attack_mul: Array = c.attack_mul
 	var ghv = getter.ghv
 	# the getter hit (11029-11421)
-	# PlaySnd's stopongethit is refused, so no channel stops; a bind is not ported
+	if not guarded:
+		getter.stop_sounds_on_get_hit()
+	# a bind is not ported
 	if getter.bind_to_id == c.id:
 		return _stop_hit("a getter bound to the attacker")
 	if hd.keep_state:

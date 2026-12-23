@@ -5,6 +5,7 @@
 # the air (50) and its x moved. It prints "SMOKE ..." with what it saw and quits 0, or 1 when a check failed.
 extends SceneTree
 
+const Quit = preload("res://smoke/quit.gd")
 const HELD_U := 1
 const HELD_D := 2
 const HELD_L := 4
@@ -16,6 +17,7 @@ var _arena
 var _ticks := 0
 var _start_x := 0.0
 var _started := false
+var _done := false
 
 
 func _initialize() -> void:
@@ -40,6 +42,8 @@ func _keys(t: int) -> int:
 
 
 func _physics_process(_delta: float) -> bool:
+	if _done:
+		return false
 	_ticks += 1
 	if not _started and _arena.fight_ticks > 0:
 		_started = true
@@ -64,5 +68,6 @@ func _physics_process(_delta: float) -> bool:
 	seen.sort()
 	print("SMOKE seed=%d restarts=%d ticks=%d fight=%d p1_states=%s moved=%.1f %s" % [_arena.seed_now, _arena.intro_restarts, _ticks, _arena.fight_ticks, str(seen), moved,
 		"PASS" if fails.is_empty() else "FAIL: " + "; ".join(fails)])
-	quit(0 if fails.is_empty() else 1)
-	return true
+	_done = true
+	Quit.after_sounds(self, _arena, 0 if fails.is_empty() else 1)
+	return false

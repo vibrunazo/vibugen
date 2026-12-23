@@ -985,7 +985,7 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		})
 	case "PlaySnd":
 		// playSnd.Run (bytecode.go 5103-5190), as far as ported: value (its prefix, then group and number), channel,
-		// volume and freqmul, in stored order; then Char.playSound, recorded as the world's sound event (no audio)
+		// volume and freqmul, in stored order; then Char.playSound, recorded as the world's sound event
 		f.w.line("e.snd_begin()")
 		f.params(c, fallback, func(p *ir.Param, done func()) {
 			switch p.Name {
@@ -1004,7 +1004,7 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 					f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_number = %s", code); done() })
 				})
 			case "channel":
-				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.snd_channel = %s", code); done() })
+				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.snd_set_channel(%s)", code); done() })
 			case "volume":
 				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.snd_add_volume(%s)", code); done() })
 			case "freqmul":

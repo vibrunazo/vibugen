@@ -538,6 +538,8 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		int(c.snap_to_target), bits(c.prev_leftest), bits(c.prev_rightest), bits(c.prev_highest), bits(c.prev_lowest)])
 	out.store_line("G t=%d seed=%d" % [t, world.randseed])
 	for s in world.sound_events:
+		if s.size() == 1: # a hit stopped the entity's flagged sounds: no Z line, the observer writes none
+			continue
 		out.store_line("Z t=%d snd id=%d ffx=%s group=%d number=%d channel=%d freqmul=%s" % [t, s[0], s[1], s[2], s[3],
 			s[4], bits(s[5])])
 	world.sound_events.clear()

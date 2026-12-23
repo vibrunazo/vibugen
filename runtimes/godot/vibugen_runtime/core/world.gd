@@ -154,7 +154,9 @@ var num_simul := [2, 2]
 var randseed := 0
 const IMAX := 2147483647 # IKEMEN GO's IMax
 # The sounds played since whoever runs the world last emptied the list, in order: each [entity id, prefix, group,
-# number, channel, freqmul, volume], what Char.playSound is given (PlaySndParams). The audio is not ported
+# number, channel, freqmul, volume, whether a hit on the entity stops it], what Char.playSound is given
+# (PlaySndParams), and [entity id] alone where such a hit came. Playing them is the game's: the example arena's
+# arena/sounds.gd does
 var sound_events: Array = []
 ## The common actions (the fight screen's, IKEMEN GO's prefix f): a HitDef's sparkno with no S names one of these. The
 ## game gives its own, for it draws them; a hit whose number is not here makes no spark.

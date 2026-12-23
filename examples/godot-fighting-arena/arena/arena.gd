@@ -20,6 +20,7 @@ const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 const Blend = preload("res://vibugen_runtime/rendering/blend.gd")
 const Display = preload("res://arena/display.gd")
 const Sparks = preload("res://arena/sparks.gd")
+const Sounds = preload("res://arena/sounds.gd")
 
 const CHAR_NAME := "bola"
 const HOLD_AFTER_HALT := 120 # ticks the halt's reason stays on screen before the restart
@@ -76,6 +77,7 @@ var _layer: Node2D
 var _display: Display
 var _name := ""
 var _sparks: Sparks # the common sparks' actions and pictures
+var _sounds: Sounds
 var _spark_layer: Node2D # above both players; its children are the sparks' sprites, reused
 var _add_material := CanvasItemMaterial.new()
 var _top: Node2D
@@ -97,6 +99,8 @@ func _ready() -> void:
 	_layer = Node2D.new()
 	add_child(_layer)
 	_sparks = Sparks.new()
+	_sounds = Sounds.new()
+	add_child(_sounds)
 	_spark_layer = Node2D.new()
 	_spark_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR # their pictures are drawn at 3/4 of their size
 	add_child(_spark_layer)
@@ -159,6 +163,7 @@ func _char_data() -> CharData:
 func _new_world() -> void:
 	if world != null:
 		world.free()
+	_sounds.stop_all()
 	world = World.new() # its _init forgets the last world's halt (Unported.clear)
 	world.stage = Stage.from_data(_stage_data)
 	world.common_anims = _sparks
@@ -215,7 +220,8 @@ func _physics_process(_delta: float) -> void:
 	world.players[1].input_held = _guard_keys() if fighting else 0
 	if world.frame() and fighting: # it began a tick
 		fight_ticks += 1
-	world.sound_events.clear() # here the frame's sounds would be played: nothing plays them yet
+	_sounds.play(world)
+	world.sound_events.clear()
 	if world.post_match:
 		matches_ended += 1
 		_new_world()

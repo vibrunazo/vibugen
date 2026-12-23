@@ -170,19 +170,20 @@ var prev_no_stand_guard := false # prevNoStandGuard: the flag as it was before i
 var ko := false # SCF_ko: set by actionFinish's KO check at life 0 (World.action_finish)
 var over_ko := false # SCF_over_ko: out of the round, lying defeated in 5150 (World.action_finish); P2 passes it over
 var ko_echo_timer := 0 # koEchoTimer: the frames since the KO's sound, plus 1, while its echo is due; 0 for none
-# PlaySnd's parameters while its Run reads them (newPlaySndParams, sound.go 1374-1382): snd_begin sets the defaults,
-# play_sound hands them on. Of PlaySndParams only those PlaySnd's ported parameters set
 var vr_v := 0 # VarRandom's locals while its Run reads its parameters (vr_begin, var_random)
 var vrs_first := 0 # VarRangeSet's locals while its Run reads its parameters (vrs_begin, var_range_set)
 var vrs_last := 59
 var vr_lo := 0
 var vr_hi := 1000
+# PlaySnd's parameters while its Run reads them, or those of a hit's sound (newPlaySndParams, sound.go 1374-1382):
+# snd_begin sets the defaults, play_sound hands them on. Of PlaySndParams only those PlaySnd's ported parameters set
 var snd_ffx := ""
 var snd_group := -1
 var snd_number := 0
 var snd_channel := -1
 var snd_volume := 100
 var snd_freqmul := 1.0
+var snd_stop_on_get_hit := false
 var spr_priority := 0 # sprPriority: the drawing order, set by the Statedef and read by nothing ported yet
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
 # inguarddist: set by hit detection when an enemy in move type A has it in guard distance, cleared before each detection
@@ -1518,6 +1519,14 @@ func snd_begin() -> void:
 	snd_channel = -1
 	snd_volume = 100
 	snd_freqmul = 1.0
+	snd_stop_on_get_hit = false
+
+
+# playSnd_channel (bytecode.go 5126-5130): a sound on channel 0 stops when its character is hit
+func snd_set_channel(x: int) -> void:
+	snd_channel = x
+	if x == 0:
+		snd_stop_on_get_hit = true
 
 
 # playSnd_volume (bytecode.go 5136-5137): the volume plus the value times 25/128, converted to int32 as Go converts
@@ -1532,14 +1541,22 @@ func snd_set_freqmul(x: float) -> void:
 
 
 # Char.playSound, as far as what it is given: recorded as the world's sound event, which the headless observer writes
-# as its first act (spikes/s2/driver/s2_observe.go, vgSoundEvent). Playing the sound is not ported
+# as its first act (spikes/s2/driver/s2_observe.go, vgSoundEvent). Playing it is the game's (the example arena's
+# arena/sounds.gd)
 func play_sound() -> void:
-	world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul, snd_volume])
+	world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul, snd_volume,
+		snd_stop_on_get_hit])
+
+
+# What a hit that is not guarded does to the sounds of the character hit (char.go 11034-11043): those a get-hit stops
+# end. Recorded among the sounds, in order, for whoever plays them
+func stop_sounds_on_get_hit() -> void:
+	world.sound_events.append([id])
 
 
 # The KO's sound, 11,0 of the character's own (char.go 12224-12229, 12450-12456)
 func play_ko_sound(volume: int) -> void:
-	world.sound_events.append([id, "", 11, 0, -1, 1.0, volume])
+	world.sound_events.append([id, "", 11, 0, -1, 1.0, volume, false])
 
 
 # Char.numProjID (char.go 5950-5966): how many of the player's projectiles have the id asked (a negative one is 0,

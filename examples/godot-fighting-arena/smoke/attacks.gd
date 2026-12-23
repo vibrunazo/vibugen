@@ -7,10 +7,13 @@
 # from 52 or nearer, where the players push each other 55 apart. For the two, player 2 is held in the air. In 220 and
 # 250 the controller Offset moves the picture back as the player moves forward: the arena must draw it there, and
 # player 2 a unit back on every other tick of its shake. A guard stops an attack or not by its guardflag (THROUGH),
-# and a guarded one shows the guard's spark. It prints one ATTACK line for each case and "ATTACKS ..." at the end, and
+# and a guarded one shows the guard's spark. Each contact makes one common sound, which a player must start: the
+# guard's, or the hit's (SOUNDS); Bola's own voice comes with each attack (VOICES); and a long sound of player 2's, put
+# there before the attack, ends with the first hit that is not guarded, and only then. It prints one ATTACK line for each case and "ATTACKS ..." at the end, and
 # quits 0, or 1 when a case went otherwise.
 extends SceneTree
 
+const Quit = preload("res://smoke/quit.gd")
 const SEED := 1220211399 # the smoke test's (smoke.gd)
 const LIMIT := 900 # ticks for the round's intro
 const TICKS := 90 # ticks an attack is watched for
@@ -62,8 +65,31 @@ const GUARD_LOWER := 55.0
 const LATER_WHEN_CROUCHING := {"normal.sts:1063": 37, "normal.sts:1116": 37, "especial.sts:152": 26}
 # The sparks a guarded attack may show: the fireball punch (1000) names 40 on every third tick and 200 on the others
 const GUARD_SPARKS := {1000: [40, 200]}
+# The sound of each HitDef's hit and its pitch, from normal.sts and especial.sts: the PlaySnd of the same state that
+# waits for MoveHit, or the HitDef's own hitsound (the specials: 5,2 and var(30), 0 for the weak ones thrown here)
+const SOUNDS := {
+	"normal.sts:110": ["hit_light", 1.0], "normal.sts:269": ["hit_light", 0.9], "normal.sts:396": ["hit_hard", 1.0],
+	"normal.sts:416": ["hit_medium", 1.0], "normal.sts:456": ["hit_medium", 1.0], "normal.sts:516": ["hit_medium", 0.9],
+	"normal.sts:619": ["hit_hard", 1.0], "normal.sts:639": ["hit_medium", 1.0], "normal.sts:697": ["hit_light", 1.0],
+	"normal.sts:746": ["hit_heavy", 1.0], "normal.sts:805": ["hit_medium", 1.0], "normal.sts:856": ["hit_hard", 1.0],
+	"normal.sts:945": ["hit_light", 1.0], "normal.sts:999": ["hit_heavy", 1.0], "normal.sts:1063": ["hit_medium", 1.0],
+	"normal.sts:1116": ["hit_heavy", 1.0], "especial.sts:32": ["hit_hard", 1.0], "especial.sts:120": ["hit_hard", 1.0],
+	"especial.sts:152": ["hit_hard", 1.0], "especial.sts:616": ["hit_hard", 1.0],
+}
+const COMMON_SOUNDS := "res://effects/sounds/"
+# Bola's own voice in each attack, its pitch (0: not checked, fvar(9)), its level and whether a hit on him ends it:
+# state -3's grunt on the second tick of a normal attack, which is on channel 0, and the specials' own, in
+# especial.sts. 1220's has volume = 50, which is 109 of 100 to IKEMEN GO: the hit's sound after it must be at 100 again
+const OWN_SOUNDS := "res://chars/bola/sounds/"
+const VOICES := {1000: ["0_0", 1.0, 1.0, false], 1100: ["7_1", 1.1, 1.0, false], 1220: ["0_1", 1.4, 279.0 / 256.0, false]}
+const GRUNT := ["7_0", 0.0, 1.0, true]
+# The fireball punch hits on every tick while it is out, which move_contact_time shows as one contact: its hits are
+# counted by the life each takes, 2, or 1 when guarded
+const EVERY_TICK := 1000
+const LONG_CHANNEL := 9 # Bola uses 0 and 1
 
 var _arena
+var _heard: Array = [] # each sound player 1 asked for in the case: its file, pitch, level, whether a hit ends it and whether it started
 var _case: Array
 var _done := false
 
@@ -73,6 +99,12 @@ func _initialize() -> void:
 	_arena.script_input = _keys
 	_arena.first_seed = SEED
 	root.add_child(_arena)
+
+
+func _hear(ev: Array, player: AudioStreamPlayer) -> void:
+	if ev[0] == _arena.world.players[0].id and _arena.fight_ticks > 0:
+		_heard.append(["none, asked for %s%d,%d" % [ev[1], ev[2], ev[3]], 0.0, 0.0, false, false] if player == null else
+			[player.stream.resource_path, player.pitch_scale, db_to_linear(player.volume_db), ev[7], player.playing])
 
 
 func _keys(t: int) -> int:
@@ -89,9 +121,10 @@ func _keys(t: int) -> int:
 # All cases in the first frame: the arena's own tick is called here, not by the engine, so nothing waits for 60 Hz.
 func _process(_delta: float) -> bool:
 	if _done:
-		return true
+		return false
 	_done = true
 	_arena.set_physics_process(false)
+	_arena._sounds.asked.connect(_hear)
 	var bad := 0
 	for mode: int in _arena.Guard.size():
 		_arena.guard_mode = mode
@@ -103,8 +136,8 @@ func _process(_delta: float) -> bool:
 			bad - bad_before])
 	print("ATTACKS %d cases, %d not as expected: %s" % [CASES.size() * _arena.Guard.size(), bad,
 		"PASS" if bad == 0 else "FAIL"])
-	quit(1 if bad > 0 else 0)
-	return true
+	Quit.after_sounds(self, _arena, 1 if bad > 0 else 0)
+	return false
 
 
 func _throw(mode: int) -> bool:
@@ -130,16 +163,21 @@ func _throw(mode: int) -> bool:
 	var slid := 0.0 # the furthest the Offset has moved the picture
 	var drawn := true
 	var shaken := 0 # the ticks player 2 was drawn off its place by its shake
+	var cut := [] # by contact: whether player 2's long sound has ended by then
+	_heard.clear()
 	while _arena.fight_ticks < TICKS and _arena.halts.is_empty():
 		if _arena.fight_ticks == maxi(_case[5], 1):
 			p1.set_pos_x(p2.pos.x - _case[3], true)
 		if _case.size() > 6 and _case[6] != ON_GROUND and hits.is_empty():
 			p2.set_pos_y(_case[6] - (GUARD_LOWER if mode > 0 else 0.0))
+		if _arena.fight_ticks == 1: # it lasts 10 s at a tenth of its pitch
+			_arena.world.sound_events.append([p2.id, "", 7, 1, LONG_CHANNEL, 0.1, 100, true])
 		var before: int = p1.move_contact_time
 		_arena._physics_process(0.0)
 		if p1.move_contact_time == 1 and before != 1:
 			hits.append(_arena.fight_ticks)
 			guarded.append(p1.move_contact_type == p1.MC_GUARDED)
+			cut.append(_arena._sounds.sounding(1, LONG_CHANNEL).is_empty())
 		if p1.offset != Vector2.ZERO:
 			slid = maxf(slid, absf(p1.offset.x))
 			drawn = drawn and _offset_drawn(p1)
@@ -165,11 +203,39 @@ func _throw(mode: int) -> bool:
 		ok = entered and stop == "" and hits.size() >= which and sparks.size() >= which and \
 			guarded[which - 1] == not through and sparks[which - 1].anim_no in expected
 	ok = ok and drawn and (shaken > 0) == not hits.is_empty() and (slid > 0.0) == (_case[0] in [220, 250])
-	print("ATTACK %d %s hit %d entered=%s landed=%s guarded=%s life=%d->%d sparks=%s at_once=%d slid=%.0f%s shaken=%d stop=[%s] %s" % [_case[0],
+	var contacts := _heard.filter(func(s): return s[0].begins_with(COMMON_SOUNDS + "hit_") or s[0].begins_with(COMMON_SOUNDS + "guard"))
+	var contacts_due: int = hits.size() if _case[0] != EVERY_TICK else (life - p2.life) / (2 if through else 1)
+	var voice: Array = VOICES.get(_case[0], GRUNT)
+	var sounds_ok := contacts.size() == contacts_due and _heard.any(_is_sound.bind(OWN_SOUNDS, voice))
+	if not hits.is_empty() and contacts.size() >= which:
+		var want: Array = SOUNDS[_case[1]] if through else ["guard", 1.0]
+		sounds_ok = sounds_ok and _is_sound(contacts[which - 1], COMMON_SOUNDS, want + [1.0, false])
+	for i in hits.size(): # once a hit is not guarded, the long sound is over
+		sounds_ok = sounds_ok and cut[i] == guarded.slice(0, i + 1).has(false)
+	sounds_ok = sounds_ok and (guarded.has(false) or not _arena._sounds.sounding(1, LONG_CHANNEL).is_empty())
+	ok = ok and sounds_ok
+	print("ATTACK %d %s hit %d entered=%s landed=%s guarded=%s life=%d->%d sparks=%s at_once=%d slid=%.0f%s shaken=%d sounds=%s%s stop=[%s] %s" % [_case[0],
 		_case[1], which, entered, str(hits), str(guarded), life, p2.life,
 		str(sparks.map(func(s): return "%d: %d ticks" % [s.anim_no, shown_for[s]])), most, slid,
-		"" if drawn else " NOT DRAWN", shaken, stop, "ok" if ok else "NOT AS EXPECTED"])
+		"" if drawn else " NOT DRAWN", shaken, _heard_text(), "" if sounds_ok else " WRONG", stop, "ok" if ok else "NOT AS EXPECTED"])
 	return ok
+
+
+# Whether a sound heard started, and is the one expected: its name in the folder, its pitch (0: any), its
+# level and whether a hit ends it
+func _is_sound(heard: Array, folder: String, want: Array) -> bool:
+	return heard[0] == folder + want[0] + ".wav" and (want[1] == 0.0 or is_equal_approx(heard[1], want[1])) and \
+		absf(heard[2] - want[2]) < 0.001 and heard[3] == want[3] and heard[4]
+
+
+# The sounds heard, each with its pitch and how many times it came
+func _heard_text() -> String:
+	var times := {}
+	for s: Array in _heard:
+		var text := "%s pitch %.2f level %.2f%s" % [s[0].trim_prefix("res://").trim_suffix(".wav"), s[1], s[2],
+			"" if s[4] else " NOT STARTED"]
+		times[text] = times.get(text, 0) + 1
+	return str(times.keys().map(func(k): return k if times[k] == 1 else "%s (%d times)" % [k, times[k]]))
 
 
 # Whether the arena's picture of a shaking character stands a unit further back than it would a tick later.

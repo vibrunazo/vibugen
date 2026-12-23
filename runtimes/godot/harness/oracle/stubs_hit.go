@@ -5,6 +5,8 @@
 
 package main
 
+import "fmt"
+
 // bytecode.go 30-50
 type AttackType int32
 
@@ -85,23 +87,35 @@ func (fs *fightScreenStub) addComboHits(int, int32) {} // the fight screen's com
 type PlaySndParams struct {
 	ffx                    string
 	group, number, channel int32
+	volume                 int32
+	freqMul                float32
 	localScale             float32
 	xPos                   *float32
 	log                    bool
 }
 
-func newPlaySndParams() PlaySndParams { return PlaySndParams{group: -1, channel: -1, localScale: 1} } // sound.go 906-914
+// newPlaySndParams (sound.go 1374-1382)
+func newPlaySndParams() PlaySndParams {
+	return PlaySndParams{group: -1, channel: -1, volume: 100, freqMul: 1, localScale: 1}
+}
 
 // playSound: the hit sound, recorded as the runtime records it (its world's sound event)
 func (c *Char) playSound(p PlaySndParams) {
-	c.vgSounds = append(c.vgSounds, [4]int32{p.group, p.number, p.channel, int32(len(p.ffx))})
+	c.vgSounds += fmt.Sprintf("%d:%d:%d:%d:%d:%s,", p.group, p.number, p.channel, len(p.ffx), p.volume, encF(p.freqMul))
 }
 
-type SoundChannel struct{ stopOnGetHit bool }
+// SoundChannel: what a hit stops of a character's sounds, recorded among those it plays
+type SoundChannel struct {
+	stopOnGetHit bool
+	owner        *Char
+}
 
-func (sc *SoundChannel) Reset() {}
+func (sc *SoundChannel) Reset() { sc.owner.vgSounds += "stop," }
 
-func (c *Char) getOwnChannels(int) []*SoundChannel { return nil } // PlaySnd's stopongethit is refused
+// getOwnChannels: one sound that stops on a get-hit, as a PlaySnd on channel 0 leaves it, always playing
+func (c *Char) getOwnChannels(int) []*SoundChannel {
+	return []*SoundChannel{{stopOnGetHit: true, owner: c}}
+}
 
 func (c *Char) resetBind()              { vgStopAt("a bind") }
 func (c *Char) gethitBindClear()        {}

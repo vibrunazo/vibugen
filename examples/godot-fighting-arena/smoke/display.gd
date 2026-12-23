@@ -4,6 +4,7 @@
 # hud/hud.json's numbers put it, written out here again for each side. It prints DISPLAY lines and quits 0, or 1.
 extends SceneTree
 
+const Quit = preload("res://smoke/quit.gd")
 const SEED := 1220211399 # the smoke test's (smoke.gd)
 const LIMIT := 3000 # frames a part may take
 
@@ -33,7 +34,7 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	if _done:
-		return true
+		return false
 	_done = true
 	_arena.set_physics_process(false)
 	_display = _arena._display
@@ -45,8 +46,8 @@ func _process(_delta: float) -> bool:
 		_fails.append("halted: " + _arena.halts[0])
 	print("DISPLAY %d checks, %d failed: %s" % [_checks, _fails.size(), "PASS" if _fails.is_empty() else
 		"FAIL\n  " + "\n  ".join(_fails.slice(0, 12))])
-	quit(0 if _fails.is_empty() else 1)
-	return true
+	Quit.after_sounds(self, _arena, 0 if _fails.is_empty() else 1)
+	return false
 
 
 # Life and power at several values, each side's own, the life lost shrinking away, and the timer on every frame

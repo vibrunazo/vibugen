@@ -55,7 +55,16 @@ type Assets struct {
 	Sprites  []AssetSprite // in group, then number, order
 	Palettes [][]uint32    // the palette list a match draws from, each as long as the character's file makes it
 	PaletteTable
-	Anims []AssetAnim // in number order (DecodeAssets; vgSprites leaves them out)
+	Anims  []AssetAnim  // in number order (DecodeAssets; vgSprites leaves them out)
+	Sounds []AssetSound // in group, then number, order (DecodeAssets)
+}
+
+// AssetSound is one sound of the character's own .snd, as readSound keeps it: a whole WAV file, which decodes to
+// Samples samples a channel.
+type AssetSound struct {
+	Group, Number                  int32
+	Rate, Channels, Bytes, Samples int // Bytes: of one sample of one channel
+	Wav                            []byte
 }
 
 // AssetSprite is one sprite as decoded.
@@ -327,6 +336,38 @@ func vgSprites(def, lang string, paletteMax int) (*Sff, *Assets, error) {
 	return sff, a, nil
 }
 
+// vgSounds reads the character's own .snd, the .def's sound; none is no sounds.
+func vgSounds(def string, files map[string]string) ([]AssetSound, error) {
+	name := files["sound"]
+	if name == "" {
+		return nil, nil
+	}
+	var snd *Snd
+	err := LoadFile(&name, []string{def, "", "data/"}, "", func(filename string) error {
+		var e error
+		snd, e = LoadSnd(filename)
+		return e
+	})
+	if err != nil {
+		return nil, fmt.Errorf("snd: %w", err)
+	}
+	var out []AssetSound
+	for k, s := range snd.table {
+		if s == nil { // it does not decode to its end: IKEMEN GO keeps it as no sound (readSound)
+			continue
+		}
+		out = append(out, AssetSound{Group: k[0], Number: k[1], Rate: int(s.format.SampleRate),
+			Channels: s.format.NumChannels, Bytes: s.format.Precision, Samples: s.length, Wav: s.wavData})
+	}
+	sort.Slice(out, func(a, b int) bool {
+		if out[a].Group != out[b].Group {
+			return out[a].Group < out[b].Group
+		}
+		return out[a].Number < out[b].Number
+	})
+	return out, nil
+}
+
 func vgWriteAssets(def, dir string, commonAir []string, lang string, paletteMax int) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -362,33 +403,17 @@ func vgWriteAssets(def, dir string, commonAir []string, lang string, paletteMax 
 	if err := vgWriteJSON(filepath.Join(dir, "palette_table.json"), a.PaletteTable); err != nil {
 		return err
 	}
-	if name := files["sound"]; name != "" {
-		var snd *Snd
-		err := LoadFile(&name, []string{def, "", "data/"}, "", func(filename string) error {
-			var e error
-			snd, e = LoadSnd(filename)
-			return e
-		})
+	if files["sound"] != "" {
+		sounds, err := vgSounds(def, files)
 		if err != nil {
-			return fmt.Errorf("snd: %w", err)
+			return err
 		}
-		var keys [][2]int32
-		for k := range snd.table {
-			keys = append(keys, k)
-		}
-		sort.Slice(keys, func(a, b int) bool {
-			if keys[a][0] != keys[b][0] {
-				return keys[a][0] < keys[b][0]
-			}
-			return keys[a][1] < keys[b][1]
-		})
 		var bin []byte
 		var out []vgSoundOut
-		for _, k := range keys {
-			s := snd.table[k]
-			out = append(out, vgSoundOut{Group: k[0], Number: k[1], SampleRate: int(s.format.SampleRate),
-				NumChannels: s.format.NumChannels, Precision: s.format.Precision, BinOffset: len(bin), BinLen: len(s.wavData)})
-			bin = append(bin, s.wavData...)
+		for _, s := range sounds {
+			out = append(out, vgSoundOut{Group: s.Group, Number: s.Number, SampleRate: s.Rate, NumChannels: s.Channels,
+				Precision: s.Bytes, BinOffset: len(bin), BinLen: len(s.Wav)})
+			bin = append(bin, s.Wav...)
 		}
 		if err := os.WriteFile(filepath.Join(dir, "sounds.bin"), bin, 0o644); err != nil {
 			return err

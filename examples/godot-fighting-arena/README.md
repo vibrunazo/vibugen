@@ -24,8 +24,12 @@ command buffer. Player 2 stands still, or guards.
 - A hit shows a spark, from `effects/`. `arena/sparks.gd` gives the world its common sparks and the scene their pictures:
   a game with art of its own changes that file. A common number with no art shows a magenta
   square; a number that is no common one shows nothing, as in IKEMEN GO.
+- Sound: `arena/sounds.gd` plays what the characters ask for, common sounds from `effects/sounds/` and Bola's own, which
+  the build takes out of his `.snd` into `chars/bola/sounds/`: a game with sounds of its own changes those folders. A
+  sound no list has is silent, and is said once in the output (Bola has none for a KO). The Fight bus is 6 dB down and
+  Master ends in a limiter (`default_bus_layout.tres`), for two loud sounds at once pass full scale.
 - Smoke test: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.8. It also measures the display against the world, and
   throws each of Bola's attacks a key can reach at a player 2 that stands still, guards standing and guards crouching,
-  and prints what came of it. Screenshots of a scripted run:
+  and prints what came of it: the hit or the guard, its spark and its sound. Screenshots of a scripted run:
   `smoke/capture.sh <folder>`, of the display: `smoke/capture.sh <folder> display`, of
   a spark on each side: `smoke/capture.sh <folder> sparks`, and of both guards: `smoke/capture.sh <folder> guard`.

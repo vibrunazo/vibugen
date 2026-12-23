@@ -444,7 +444,7 @@ def swaps():
     add('interpreter', EXP, 's5w: OC_nordrun run in the target', ('push(run(be.slice(i + 4, i + 4 + l), oc))\n\t\t\t\ti = _jump_to_next(be, i) + 1', 'push(run(be.slice(i + 4, i + 4 + l), c))\n\t\t\t\ti = _jump_to_next(be, i) + 1'))
     add('all three', ENTITY, 's5w: PlaySnd\'s channel -1 by default dropped', ('\tsnd_channel = -1\n\tsnd_volume = 100', '\tsnd_channel = 0\n\tsnd_volume = 100'))
     add('all three', ENTITY, 's5w: freqmul not clamped', ('\tsnd_freqmul = lo if x < lo else (5.0 if x > 5.0 else x)', '\tsnd_freqmul = x'))
-    add('all three', ENTITY, 's5w: the sound event without the channel', ('world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul, snd_volume])', 'world.sound_events.append([id, snd_ffx, snd_group, snd_number, -1, snd_freqmul, snd_volume])'))
+    add('all three', ENTITY, 's5w: the sound event without the channel', ('world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul, snd_volume,', 'world.sound_events.append([id, snd_ffx, snd_group, snd_number, -1, snd_freqmul, snd_volume,'))
     add(PF, GODOT_GO, 's5w: PlaySnd\'s number into its group', ('f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_number = %s", code); done() })', 'f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_group = %s", code); done() })'))
     add('interpreter', CTRL, 's5w: PlaySnd\'s number into its group, in the interpreter', ('\t\t\t\t\tcrun.snd_number = Exp.eval_i(p[1][2], c)', '\t\t\t\t\tcrun.snd_group = Exp.eval_i(p[1][2], c)'))
     # step 6's stop A (labelled "s6a:"): ScreenBound's parameters, PosSet's x and the trigger Pos x

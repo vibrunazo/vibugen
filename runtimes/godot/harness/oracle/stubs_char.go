@@ -213,7 +213,7 @@ type Char struct {
 	finalDefense                                                                  float64
 	palfx                                                                         *PalFX
 	p1facing                                                                      float32
-	vgSounds                                                                      [][4]int32
+	vgSounds                                                                      string
 	vgExplods                                                                     []*Explod
 	// the ko cases set these
 	lifeMax, redLife, koEchoTimer int32

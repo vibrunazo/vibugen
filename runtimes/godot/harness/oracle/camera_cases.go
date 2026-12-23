@@ -418,10 +418,7 @@ func hitState(c *Char) string {
 	for _, v := range g.targetedBy {
 		tb += fmt.Sprintf("%d:%d,", v[0], v[1])
 	}
-	snd := ""
-	for _, v := range c.vgSounds {
-		snd += fmt.Sprintf("%d:%d:%d:%d,", v[0], v[1], v[2], v[3])
-	}
+	snd := c.vgSounds
 	for _, e := range c.vgExplods {
 		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
 			encF(e.relativePos[1]), encF(e.facing))

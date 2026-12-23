@@ -337,7 +337,7 @@ static func _play_snd(params: Array, c: Entity) -> bool:
 				if p[1].size() > 2:
 					crun.snd_number = Exp.eval_i(p[1][2], c)
 			Op.playSnd_channel:
-				crun.snd_channel = Exp.eval_i(p[1][0], c)
+				crun.snd_set_channel(Exp.eval_i(p[1][0], c))
 			Op.playSnd_volume:
 				crun.snd_add_volume(Exp.eval_i(p[1][0], c))
 			Op.playSnd_freqmul:

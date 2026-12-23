@@ -1,8 +1,8 @@
 // The arena's build, written for vibugen: compiles Bola (chars/bola-v1.1) with vibugen's common states into this
 // Godot project, as the backend's world tests do (compiler/backend-godot, bolaWorldFixture and compile), and writes
 // beside it what the arena's scene needs that the backend does not write yet: each animation element's sprite, offset,
-// flips and blending (data/frames.json), its display name (data/display_name.txt), the stage's numbers (stage.json) and
-// what this build left out (left_out.txt).
+// flips and blending (data/frames.json), its own sounds (sounds/), its display name (data/display_name.txt), the
+// stage's numbers (stage.json) and what this build left out (left_out.txt).
 //
 // The vibugen program refuses Bola as a whole while any of its units has no form yet. A playable build cannot wait for
 // that, so this one leaves units out, as the world tests do: the units of compiler/backend-godot/testdata/bola-skips.txt
@@ -99,6 +99,9 @@ func build() error {
 	}
 	frames, n := framesJSON(a.Anims)
 	out.Files["chars/bola/data/frames.json"] = frames
+	if err := addSounds(out.Files, a.Sounds); err != nil {
+		return err
+	}
 	name, err := displayName(def)
 	if err != nil {
 		return err
@@ -149,6 +152,31 @@ func build() error {
 	fmt.Printf("arena: %d files of Bola (%d controllers plain, %d fallback, %d left out), %d animation elements, the runtime's %d files\n",
 		len(paths), out.Plain, out.Fallback, len(out.Skipped), n, len(files))
 	fmt.Println("arena: what this build leaves out is in arena/left_out.txt")
+	return nil
+}
+
+// addSounds writes the character's own sounds as the .snd holds them, one WAV each, and beside them the list the
+// arena's sounds.gd reads, in the shape of the common sounds' (effects/sounds/sounds.json), with what each must decode
+// to, for the smoke test.
+func addSounds(files map[string][]byte, sounds []cns.AssetSound) error {
+	type entry struct {
+		Group   int32  `json:"group"`
+		Number  int32  `json:"number"`
+		File    string `json:"file"`
+		Rate    int    `json:"rate"`
+		Samples int    `json:"samples"`
+	}
+	list := map[string]entry{}
+	for _, s := range sounds {
+		name := fmt.Sprintf("%d_%d", s.Group, s.Number)
+		list[name] = entry{s.Group, s.Number, name + ".wav", s.Rate, s.Samples}
+		files["chars/bola/sounds/"+name+".wav"] = s.Wav
+	}
+	b, err := json.MarshalIndent(map[string]any{"sounds": list}, "", "\t")
+	if err != nil {
+		return err
+	}
+	files["chars/bola/sounds/sounds.json"] = append(b, '\n')
 	return nil
 }
 

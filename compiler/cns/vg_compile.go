@@ -152,7 +152,11 @@ func DecodeAssets(def string, eng *Engine) (*Assets, error) {
 	if err != nil {
 		return nil, err
 	}
-	anims, _, err := vgAnims(cdef, vgFiles(cdef, eng.e.Language), sff, vgAirFiles(cdef, eng.e))
+	files := vgFiles(cdef, eng.e.Language)
+	if a.Sounds, err = vgSounds(cdef, files); err != nil {
+		return nil, err
+	}
+	anims, _, err := vgAnims(cdef, files, sff, vgAirFiles(cdef, eng.e))
 	for _, an := range anims {
 		file := an.file
 		if rel, err := filepath.Rel(filepath.Dir(cdef), file); err == nil {
