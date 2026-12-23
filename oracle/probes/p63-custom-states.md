@@ -106,3 +106,23 @@ The whole table is `p63-check.py`, which compares a trace of the headless build 
 - A throw against a throw: probe 26 ran it on IKEMEN GO; it is compared with the runtime in this step.
 - A KO in a state of the other's, and a HitDef from a state -2 while thrown.
 - `HitOverride`, `TargetBind`, `TargetState`, a helper.
+
+## Results (2026-12-23)
+
+**Run.** Both runs on stock and on the headless build with vibugen's common states, and on the headless build with IKEMEN
+GO's own.
+
+- Stock against headless, and vibugen's common states against IKEMEN GO's: 0 of 4,350 T, E and P lines differ, in each run.
+- **As written**: 172 of the 176 values in each run: every state and its tick, every state owner, every trigger.
+
+**What the page or its checker had wrong**, each then read in the source:
+
+1. **The throw of n takes no life.** A hit's damage waits for the character's next tick and is taken only in move type H
+   (12056-12058). The state n throws into is an attack, so the 10 are dropped: A ends at 925 and B at 905.
+2. **A `W` line gives the place in the character's own units of that tick**, the thrower's while it is thrown. The checker
+   compared it as the world's. The place itself was right.
+
+`p63-check.py` holds both corrections; the first version is in the commit before the runs.
+
+The traces `traces/p63-tev.trace` and `p63s-tev.trace` are the headless runs' with vibugen's states, whole;
+`p26-tev.trace` and `p26b-tev.trace` are probe 26's two runs, made again the same way.

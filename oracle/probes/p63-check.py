@@ -56,9 +56,14 @@ TARGET = {
     ('A', 'f', 11): {30: 0}, ('B', 'f', 11): {30: 0},
     ('A', 'f', 16): {30: 1}, ('B', 'f', 16): {30: 1},  # the key c, though neither calls it "swap"
 }
-# (attacker, tick after T of case a): the thrown character's place in the world, for the side it stands on
+# (attacker, tick after T of case a): the thrown character's place in the world, for the side it stands on. A W line has it
+# in the character's units of that tick, the thrower's here (UNIT): the first run showed it, the checker had read the
+# world's
 PLACES = {('A', 24): (92.125, -28), ('A', 32): (92.125, 0), ('B', 24): (76.125, -14), ('B', 32): (76.125, 0)}
-LIFE = {'A': 915, 'B': 895}
+UNIT = {'A': 1.0, 'B': 0.5}
+# 10 more than first written: the throw of n takes nothing. A hit's damage is taken on the next tick, and only in move type H
+# (char.go 12056-12058); the thrown character is in an attack by then. The page had missed the rule
+LIFE = {'A': 925, 'B': 905}
 IDS = {'1': '56', '2': '57'}
 
 
@@ -105,7 +110,7 @@ def main():
     for (at, dt), (x, y) in PLACES.items():
         p = 'BA'['AB'.index(at)]
         got = w[TICKS[at]['a'] + dt][IDS[who[p]]]
-        check(f'{at} a T+{dt}, vgcus{p.lower()} place', (x if who[p] == '2' else -x, y), (round(got[0], 3), round(got[1], 3)))
+        check(f'{at} a T+{dt}, vgcus{p.lower()} place', (x if who[p] == '2' else -x, y), (round(got[0] * UNIT[at], 3), round(got[1] * UNIT[at], 3)))
     for p, v in LIFE.items():
         check(f'vgcus{p.lower()} life', v, e[max(e)][who[p]][1])
     print(f'{run}: {checks} checks, {bad} differ')
