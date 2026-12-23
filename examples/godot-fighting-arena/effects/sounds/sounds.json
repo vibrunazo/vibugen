@@ -1,0 +1,11 @@
+{
+  "sounds": {
+    "hit_light": {"group": 5, "number": 0, "file": "hit_light.wav"},
+    "hit_medium": {"group": 5, "number": 1, "file": "hit_medium.wav"},
+    "hit_hard": {"group": 5, "number": 2, "file": "hit_hard.wav"},
+    "hit_heavy": {"group": 5, "number": 3, "file": "hit_heavy.wav"},
+    "hit_slam": {"group": 5, "number": 4, "file": "hit_slam.wav"},
+    "guard": {"group": 6, "number": 0, "file": "guard.wav"},
+    "super": {"group": 20, "number": 0, "file": "super.wav"}
+  }
+}

@@ -28,7 +28,7 @@ matches IKEMEN GO tick for tick. No real character compiles to Godot yet. What i
 ## Licence
 
 vibugen's own code is under [MIT No Attribution](LICENSE). The documents in `docs/`, the characters in `chars/` and
-the sparks in `examples/godot-fighting-arena/effects/` are dedicated to the public domain under
+the sparks and sounds in `examples/godot-fighting-arena/effects/` are dedicated to the public domain under
 [CC0 1.0](LICENSE-CC0.md).
 
 Code copied or ported from another project keeps that project's licence and notice beside it: IKEMEN GO's (MIT) in
