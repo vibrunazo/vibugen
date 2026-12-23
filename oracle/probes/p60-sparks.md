@@ -148,10 +148,16 @@ Expected:
 - `X` lines: player 1, 9005, from 150, and player 0, 9005, from 200, both to the last tick of round 1; player 0, 9001, on
   260 to 277; none from round 2's first tick on;
 - P1 at 990 from 151; P2 at 10 from 201 and at 0 from 261;
+- stock and headless alike but for the E line's explod count while the ground's dust shows (state 5100's, about ten
+  ticks after P2 lands: probe 58);
 - the shot of tick 240 (`VG_SHOT=241`, stock): both players standing at -62 and 62, 6 up; P1's spark at 8, -46 and P2's,
   mirrored, at -8, -46, both in their second element, P2's over P1's. `p60-predict.py` computes it: 56,448 opaque
   pixels, none blended. With the two sparks the other way round 4,608 pixels would differ; with no offset on the
   sparks 26,559; with P2's not mirrored 6,354.
+
+A first run of o, of 600 frames, ended on tick 513, still in round 1: the slow motion takes frames that are no ticks. All it
+reached was as expected, but it could not show the sparks gone in round 2. The input now has 900 frames; the
+expectation is unchanged but for the dust, which it had left out.
 
 ## What is not checked here
 
