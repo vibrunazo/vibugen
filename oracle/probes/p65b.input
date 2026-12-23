@@ -1,0 +1,7 @@
+# Probe 65 (p65-bola-throw.md), run b: the thrown Bola, started at life 20, killed in the throw by two x.
+seed 12345
+pmtime 0
+frames 900
+200-240 p1 R
+262 p1 x
+275 p1 x
