@@ -237,6 +237,25 @@ runs s and u, written for them, catch 7. The 95 that no check fails, sorted by r
 - **Unchecked, 3**: `prepare_round`'s reset of GetHitVar(xoff), (yoff) and (zoff), which would show only for a snap in the
   round's last tick.
 
+**The review's plants** (2026-12-22: 16 in the KO's code, each against probe 59's 22 runs): 7 caught, 9 not. Five show gaps;
+the code there is right by reading only:
+
+- **Unchecked: `update_tick` run once a tick, not once a frame.** Runs f, h1, h2 and q have a player fall into 5100 in the
+  slow motion, on ticks of 3 and 4 frames, and nothing they record shows the fall counted once a frame. For a player
+  still alive that would shorten the down recovery time.
+- **Unchecked: `assert_no_ko_slow` cleared each tick.** Run o asserts `nokoslow` through the whole slow motion; no run
+  asserts it and then stops.
+- **Unchecked: 5150's NotHitBy** (`common/vibugen-common.cns`): no run attacks a player lying defeated.
+- **Unchecked: `x_screen_bound` on every frame.** No run has a player held at the screen's edge while the camera moves in
+  the slow motion.
+- **Unchecked: `reset_round`'s `buf_reset()` for a second round.** From the round's end to the win poses `input_wait` keeps the
+  buffers empty; after them they fill again, and no run presses a key just before the next round (run o's, 31 frames
+  before it, is the nearest).
+
+The other four need no run. `prepare_round`'s reset of `fall_defense_mul` is **equivalent**: every tick outside move type H
+sets it to 1. So are its `targets.clear()` and the old position taken on every frame, as above; the second moves only
+what is drawn. The echoes' volumes, 50 and 25, are read only: the Z line holds no volume, and a volume is presentation.
+
 `vm/opcodes.gd` holds IKEMEN GO's opcode values and the parameter ids of the four controllers the interpreter runs. It
 is written by `compiler/backend-godot` (`VMTables`) from the cut compiler's own tables, and `TestVMTables` keeps it
 equal to them. Each of its 981 names occurs in `bytecode.go` as IKEMEN GO spells it, case included; that was checked
