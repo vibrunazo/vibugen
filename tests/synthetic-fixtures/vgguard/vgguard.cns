@@ -1,0 +1,2046 @@
+; Constants: ordinary values, written for this fixture (as fx's).
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 3
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; Probe 62 (oracle/probes/p62-guard.md): guarding. P1's attacks come by game time from its own state -2; P2's guards come
+; from the keys of the input file, through the engine's own guard and the common states. The players are put back at -70
+; and 70 before each case. A HitDef takes 40, 12 guarded; its other values differ from every default.
+
+; a: a standing guard, raised first
+[Statedef 300]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 300, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = S9001
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 300, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; b: a walk back straight into a hit; no guard parameter but the common spark
+[Statedef 301]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 301, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 301, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; c: a crouching guard against a low attack
+[Statedef 302]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 302, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = L
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 302, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; d: a crouching guard against a high attack: hit
+[Statedef 303]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 303, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = H
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 303, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; e: a standing guard against a low attack: hit
+[Statedef 304]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 304, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = L
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 304, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; f: down held in the shake of a standing guard, let go in the push back
+[Statedef 305]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 305, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 305, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; g: down let go in the shake of a crouching guard
+[Statedef 306]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 306, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = HL
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 306, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; h: a guard in the air, back held to the ground
+[Statedef 307]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 307, the hit]
+type = HitDef
+trigger1 = time = 6
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+guard.dist = 320
+
+[State 307, back to standing]
+type = ChangeState
+trigger1 = time = 62
+value = 0
+ctrl = 1
+
+; i: the same, back let go before the ground
+[Statedef 308]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 308, the hit]
+type = HitDef
+trigger1 = time = 6
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+guard.dist = 320
+
+[State 308, back to standing]
+type = ChangeState
+trigger1 = time = 62
+value = 0
+ctrl = 1
+
+; j: a guard in the air against an attack of guardflag HL: hit
+[Statedef 309]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 309, the hit]
+type = HitDef
+trigger1 = time = 6
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = HL
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 309, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; k: a guard in the air that nothing hits, held to the ground
+[Statedef 310]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 310, the hit]
+type = HitDef
+trigger1 = time = 6
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+guard.dist = 320
+
+[State 310, back to standing]
+type = ChangeState
+trigger1 = time = 50
+value = 0
+ctrl = 1
+
+; l: the same, let go in the air
+[Statedef 311]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 311, the hit]
+type = HitDef
+trigger1 = time = 6
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+guard.dist = 320
+
+[State 311, back to standing]
+type = ChangeState
+trigger1 = time = 50
+value = 0
+ctrl = 1
+
+; m: guard.dist = 140, the distance itself: no guard, a walk back
+[Statedef 312]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 312, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+guard.dist = 140
+
+[State 312, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; n: guard.dist = 141: a guard
+[Statedef 313]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 313, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+guard.dist = 141
+
+[State 313, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; o: no hit: down held and let go in 120, 130, 131 and 140
+[Statedef 314]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+velset = 0, 0
+
+[State 314, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 314, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; p: nostandguard while back is pressed in guard distance: it walks, and is hit
+[Statedef 315]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 315, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 315, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; q: nocrouchguard: hit
+[Statedef 316]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 316, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 316, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; r: noairguard: hit
+[Statedef 317]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 317, the hit]
+type = HitDef
+trigger1 = time = 6
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 317, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; s: nostandguard on the tick before the hit alone: guarded
+[Statedef 318]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 318, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 318, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; t: nostandguard on the tick of the hit alone: hit
+[Statedef 319]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 319, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 319, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; u: unguardable against a guard already held: hit
+[Statedef 320]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 320, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 320, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; v: unguardable on the tick before the hit alone: guarded
+[Statedef 321]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 321, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 321, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; w: a second hit in the push back, with back let go and nostandguard: guarded
+[Statedef 322]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 322, the first hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 322, the second hit]
+type = HitDef
+trigger1 = time = 22
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 322, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; x: a second hit nothing guards, in the push back
+[Statedef 323]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 323, the first hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 323, the second hit]
+type = HitDef
+trigger1 = time = 22
+attr = S, NA
+damage = 40, 12
+animtype = light
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 323, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; y: a second HitDef that reads MoveGuarded
+[Statedef 324]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 324, the first hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = 0
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 324, the second hit]
+type = HitDef
+trigger1 = time = 22
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = S9001
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5 - (moveguarded > 4)
+airguard.velocity = -1, -4
+sparkxy = -10 + 3 * moveguarded, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 324, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; z: a jump out of the push back once control is back
+[Statedef 325]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 325, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 30
+guard.slidetime = 6
+guard.ctrltime = 4
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 325, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; aa: guard.kill = 0 at 5 life
+[Statedef 326]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 326, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+guard.kill = 0
+
+[State 326, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; run c, the corner: guard.cornerpush.veloff given
+[Statedef 340]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 340, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+guard.cornerpush.veloff = -7
+
+[State 340, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; run c: none given
+[Statedef 341]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 341, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 341, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; run c: in the air, airguard.cornerpush.veloff given
+[Statedef 342]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 342, the hit]
+type = HitDef
+trigger1 = time = 6
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+guard.dist = 320
+airguard.cornerpush.veloff = -4
+
+[State 342, back to standing]
+type = ChangeState
+trigger1 = time = 62
+value = 0
+ctrl = 1
+
+; run k: a guard that does not save the life
+[Statedef 343]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 343, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 14
+guard.slidetime = 6
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 343, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+[Statedef 180]
+type = S
+movetype = I
+physics = S
+anim = 180
+ctrl = 0
+velset = 0, 0
+
+[Statedef -2]
+
+; no bars, so that a shot holds the stage, the players and the sparks
+[State -2, no bars]
+type = AssertSpecial
+trigger1 = 1
+flag = nobardisplay
+
+; the run: none pressed for the cases, s by both players on frames 3 to 8 for run c, a for run k
+[State -2, run c]
+type = VarSet
+trigger1 = gametime < 20 && command = "s"
+var(1) = 9
+
+[State -2, run k]
+type = VarSet
+trigger1 = gametime < 20 && command = "a"
+var(1) = 8
+
+; what the traces read of the guard on every tick
+[State -2, in guard distance]
+type = VarSet
+trigger1 = 1
+var(10) = inguarddist
+
+[State -2, guarded]
+type = VarSet
+trigger1 = 1
+var(11) = gethitvar(guarded)
+
+[State -2, the hits of a combo]
+type = VarSet
+trigger1 = 1
+var(12) = gethitvar(hitcount)
+
+[State -2, since a guarded contact]
+type = VarSet
+trigger1 = 1
+var(13) = moveguarded
+
+[State -2, since any contact, and since a hit]
+type = VarSet
+trigger1 = 1
+var(14) = movecontact * 1000 + movehit
+
+[State -2, the hit's times]
+type = VarSet
+trigger1 = 1
+var(15) = gethitvar(hittime) * 10000 + gethitvar(slidetime) * 100 + gethitvar(ctrltime)
+
+[State -2, the attack distance]
+type = VarSet
+trigger1 = 1
+var(16) = const(size.attack.dist)
+
+[State -2, a: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 190
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, b: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 266
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, c: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 342
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, d: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 418
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, e: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 494
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, f: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 570
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, g: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 646
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, h: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 722
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, i: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 820
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, j: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 918
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, k: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1022
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, l: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1106
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, m: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1190
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, n: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1254
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, o: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1318
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, p: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1392
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, q: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1468
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, r: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1544
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, s: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1648
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, t: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1724
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, u: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1800
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, v: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1876
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, w: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 1952
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, x: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 2046
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, y: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 2140
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, z: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 2238
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, aa: back to its place]
+type = PosSet
+trigger1 = var(1) = 0 && gametime = 2342
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, a: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 190
+value = 1000
+
+[State -2, b: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 266
+value = 1000
+
+[State -2, c: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 342
+value = 1000
+
+[State -2, d: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 418
+value = 1000
+
+[State -2, e: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 494
+value = 1000
+
+[State -2, f: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 570
+value = 1000
+
+[State -2, g: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 646
+value = 1000
+
+[State -2, h: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 722
+value = 1000
+
+[State -2, i: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 820
+value = 1000
+
+[State -2, j: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 918
+value = 1000
+
+[State -2, k: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1022
+value = 1000
+
+[State -2, l: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1106
+value = 1000
+
+[State -2, m: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1190
+value = 1000
+
+[State -2, n: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1254
+value = 1000
+
+[State -2, o: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1318
+value = 1000
+
+[State -2, p: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1392
+value = 1000
+
+[State -2, q: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1468
+value = 1000
+
+[State -2, r: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1544
+value = 1000
+
+[State -2, s: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1648
+value = 1000
+
+[State -2, t: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1724
+value = 1000
+
+[State -2, u: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1800
+value = 1000
+
+[State -2, v: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1876
+value = 1000
+
+[State -2, w: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1952
+value = 1000
+
+[State -2, x: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 2046
+value = 1000
+
+[State -2, y: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 2140
+value = 1000
+
+[State -2, z: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 2238
+value = 1000
+
+[State -2, aa: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 2342
+value = 1000
+
+[State -2, aa, low: life]
+type = LifeSet
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 2355
+value = 5
+
+[State -2, p: nostandguard]
+type = AssertSpecial
+trigger1 = var(1) = 0 && teamside = 2 && gametime = [1400, 1426]
+flag = nostandguard
+
+[State -2, q: nocrouchguard]
+type = AssertSpecial
+trigger1 = var(1) = 0 && teamside = 2 && gametime = [1468, 1502]
+flag = nocrouchguard
+
+[State -2, r: noairguard]
+type = AssertSpecial
+trigger1 = var(1) = 0 && teamside = 2 && gametime = [1554, 1588]
+flag = noairguard
+
+[State -2, s: nostandguard]
+type = AssertSpecial
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1661
+flag = nostandguard
+
+[State -2, t: nostandguard]
+type = AssertSpecial
+trigger1 = var(1) = 0 && teamside = 2 && gametime = 1738
+flag = nostandguard
+
+[State -2, u: unguardable]
+type = AssertSpecial
+trigger1 = var(1) = 0 && teamside = 1 && gametime = [1814, 1844]
+flag = unguardable
+
+[State -2, v: unguardable]
+type = AssertSpecial
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1897
+flag = unguardable
+
+[State -2, w: nostandguard]
+type = AssertSpecial
+trigger1 = var(1) = 0 && teamside = 2 && gametime = [1977, 2006]
+flag = nostandguard
+
+[State -2, a]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 204
+value = 300
+
+[State -2, b]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 280
+value = 301
+
+[State -2, c]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 356
+value = 302
+
+[State -2, d]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 432
+value = 303
+
+[State -2, e]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 508
+value = 304
+
+[State -2, f]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 584
+value = 305
+
+[State -2, g]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 660
+value = 306
+
+[State -2, h]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 746
+value = 307
+
+[State -2, i]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 844
+value = 308
+
+[State -2, j]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 942
+value = 309
+
+[State -2, k]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1046
+value = 310
+
+[State -2, l]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1130
+value = 311
+
+[State -2, m]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1204
+value = 312
+
+[State -2, n]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1268
+value = 313
+
+[State -2, o]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1332
+value = 314
+
+[State -2, p]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1406
+value = 315
+
+[State -2, q]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1482
+value = 316
+
+[State -2, r]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1568
+value = 317
+
+[State -2, s]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1662
+value = 318
+
+[State -2, t]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1738
+value = 319
+
+[State -2, u]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1814
+value = 320
+
+[State -2, v]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1890
+value = 321
+
+[State -2, w]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 1966
+value = 322
+
+[State -2, x]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 2060
+value = 323
+
+[State -2, y]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 2154
+value = 324
+
+[State -2, z]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 2252
+value = 325
+
+[State -2, aa]
+type = ChangeState
+trigger1 = var(1) = 0 && teamside = 1 && gametime = 2356
+value = 326
+
+[State -2, run c, 340]
+type = ChangeState
+trigger1 = var(1) = 9 && teamside = 1 && gametime = 420
+value = 340
+
+[State -2, run c, 341]
+type = ChangeState
+trigger1 = var(1) = 9 && teamside = 1 && gametime = 500
+value = 341
+
+[State -2, run c, 342]
+type = ChangeState
+trigger1 = var(1) = 9 && teamside = 1 && gametime = 580
+value = 342
+
+[State -2, run k: little life left]
+type = LifeSet
+trigger1 = var(1) = 8 && teamside = 2 && gametime = 199
+value = 12
+
+[State -2, run k]
+type = ChangeState
+trigger1 = var(1) = 8 && teamside = 1 && gametime = 200
+value = 343

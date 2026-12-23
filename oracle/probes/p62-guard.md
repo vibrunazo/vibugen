@@ -1,0 +1,132 @@
+# Probe 62: the guard
+
+Milestone 1c's fourth step. The reading and the expectations were written before any run; the results are at the end.
+IKEMEN GO's lines are char.go's at v1.0.0 unless another file is named.
+
+## What IKEMEN GO does, read
+
+1. **Guard distance** (13455-13486). In hit detection, an attacker in move type A puts each opponent within its HitDef's
+   `guard.dist` in guard distance for the next tick. Strictly within: at the distance itself it is not. Before any HitDef
+   the distance is the character's `attack.dist`, 160 by default. `guard.dist` with one value sets the back distance to 0.
+2. **May it guard** (11961-11969), once a tick, a hit pause included: control or state 52 in move type I, or any guard
+   state; back held; and not the no-guard flag of its own state type. **This does not ask for guard distance**, so a
+   player walking back guards an attack that hits on its first tick, straight from state 20.
+3. **The guard's start** (11741, 11974): with control, in guard distance, out of the guard states and not lying: 120.
+4. **In a guard state the answer is always yes** at the end of the tick (12332-12334), back held or not, flag or not. So a
+   second hit that comes in the push back is guarded with back let go.
+5. **Is the hit guarded** (10846): the answer above, no `unguardable` on the attacker, and the HitDef's guard flag for the
+   getter's state type.
+6. **A guarded hit** (11084-11107, 11357-11379, 11556-11572, 11705-11713): `guard.pausetime`, `.hittime`, `.slidetime`,
+   `.ctrltime`, `guard.velocity`; in the air `airguard.ctrltime` and `airguard.velocity`. The second value of `damage`,
+   `getpower` and `givepower`. `guard.sparkno`, `guardsound`, `guard.cornerpush.veloff`. For a MUGEN character
+   `guard.hittime` is `ground.slidetime` when absent (881), where Elecbyte's documentation says `ground.hittime`.
+7. **The state** (12590-12601): 150 standing, 152 crouching, 154 in the air, unless the guard's damage kills: then the
+   get-hit states of an ordinary hit, and win type Cheese (8759).
+8. **The guard's end** (12024-12028): the engine leaves 140 itself when its animation is over, to 0, 11 or 51.
+
+## The fixture
+
+`vgguard`, P1 at -70 facing right and P2 at 70 facing left, put back there before each case. P1 attacks by game time; P2
+guards by the keys of the input, through the engine's own guard. The attack's box is 200 across, from 10 to 160 above the
+ground. Unless a case says so, its HitDef comes on the state's time 8 (6 against a guard in the air), with
+`guardflag = MA`, damage 40 and 12, `pausetime` 6 and 8, `guard.pausetime` 5 and 9, `guard.hittime` 14, `guard.slidetime` 6,
+`guard.ctrltime` 10, `airguard.ctrltime` 7, `guard.velocity` -5, `airguard.velocity` -1, -4. Every number
+differs from the default it would have, so a value read from the wrong parameter shows. The animations 120 to 142 last 5
+ticks.
+
+## The cases, runs p62, p62o and p62w
+
+The attack starts on tick T. P2's states are written `state:first tick after T`; "..." is where the page expects nothing
+exact. The same table, with what differs in the other two runs, is in `p62-check.py`, which compares a trace with it.
+
+| Case | T | What | P2's states | Life lost |
+|---|---|---|---|---|
+| a | 204 | a standing guard, raised first | 120:2 130:6 150:8 151:18 130:32 140:46 0:51 | 12 |
+| b | 280 | a walk back straight into a hit; no guard parameter but the common spark | 20:-5 150:0 151:9 130:17 140:31 0:36 | 12 |
+| c | 356 | a crouching guard against a low attack | 10:-12 11:-10 120:1 131:5 152:8 153:18 131:32 140:46 11:51 12:56 0:58 | 12 |
+| d | 432 | a crouching guard against a high attack: hit | 10:-12 11:-10 120:1 131:5 5010:8 5011:17 120:30 140:31 0:36 | 40 |
+| e | 508 | a standing guard against a low attack: hit | 20:-5 120:1 130:5 5000:8 5001:17 120:30 140:31 0:36 | 40 |
+| f | 584 | down held in the shake of a standing guard, let go in the push back | 20:-5 120:1 130:5 150:8 153:18 130:32 140:46 0:51 | 12 |
+| g | 660 | down let go in the shake of a crouching guard | 10:-12 11:-10 120:1 131:5 152:8 151:18 130:32 140:46 0:51 | 12 |
+| h | 746 | a guard in the air, back held to the ground | 40:-10 50:-7 120:1 132:5 154:6 155:16 130:46 140:55 0:60 | 12 |
+| i | 844 | the same, back let go before the ground | 40:-10 50:-7 120:1 132:5 154:6 155:16 52:46 0:51 | 12 |
+| j | 942 | a guard in the air against an attack of guardflag HL: hit | 40:-10 50:-7 120:1 132:5 5020:6 ... | 40 |
+| k | 1046 | a guard in the air that nothing hits, held to the ground | 40:-10 50:-7 120:1 132:5 130:31 140:46 0:51 | 0 |
+| l | 1130 | the same, let go in the air | 40:-10 50:-7 120:1 132:5 140:9 51:14 ... | 0 |
+| m | 1204 | guard.dist = 140, the distance itself: no guard, a walk back | 20:3 0:15 | 0 |
+| n | 1268 | guard.dist = 141: a guard | 120:3 130:7 140:15 0:20 | 0 |
+| o | 1332 | no hit: down held and let go in 120, 130, 131 and 140 | 120:3 130:7 131:12 130:18 140:25 10:27 11:29 12:35 0:37 | 0 |
+| p | 1406 | nostandguard while back is pressed in guard distance: it walks, and is hit | 20:3 5000:8 5001:17 120:30 140:31 0:36 | 40 |
+| q | 1482 | nocrouchguard: hit | 10:-12 11:-10 5010:8 5011:17 120:30 140:31 0:36 | 40 |
+| r | 1568 | noairguard: hit | 40:-10 50:-7 5020:6 ... | 40 |
+| s | 1662 | nostandguard on the tick before the hit alone: guarded | 20:-5 150:0 151:10 130:24 140:31 0:36 | 12 |
+| t | 1738 | nostandguard on the tick of the hit alone: hit | 20:-5 5000:0 5001:9 120:22 130:26 140:31 0:36 | 40 |
+| u | 1814 | unguardable against a guard already held: hit | 20:-5 120:1 130:5 5000:8 5001:17 120:30 140:31 0:36 | 40 |
+| v | 1890 | unguardable on the tick before the hit alone: guarded | 20:-5 120:1 130:5 150:8 151:18 140:32 0:37 | 12 |
+| w | 1966 | a second hit in the push back, with back let go and nostandguard: guarded | 20:-5 120:1 130:5 150:8 151:18 150:27 151:37 140:51 0:56 | 24 |
+| x | 2060 | a second hit nothing guards, in the push back | 20:-5 120:1 130:5 150:8 151:18 5000:27 5001:36 0:49 | 52 |
+| y | 2154 | a second HitDef that reads MoveGuarded | 120:2 130:6 150:8 151:18 150:27 151:37 140:51 20:52 0:61 | 24 |
+| z | 2252 | a jump out of the push back once control is back | 20:-5 120:1 130:5 150:8 151:18 40:26 50:29 ... | 12 |
+| aa | 2356 | guard.kill = 0 at 5 life | 20:-5 120:1 130:5 150:8 151:18 140:32 0:37 | 4, of 5 |
+
+- **p62**, `vgguard` (1.0) against itself: the table.
+- **p62o**, `vgguard09` (04,14,2001) against itself: P1's pause is a tick shorter, so its attack ends, and a second hit
+  comes, one tick sooner. Everything else as p62.
+- **p62w**, `vgguard` against `vgguard640` as P2: the same knock away against half the fall in the world's units, so h and i
+  come down 44 ticks after 155 starts and not 30, when back is let go: both land in 52.
+- **At the end of each**: P2 at 1 life (aa: `guard.kill = 0` leaves 1 of 5), P1 at 1000; P1's power 430 and P2's 308, from 16
+  guarded hits (10 and 8) and 9 others (30 and 20).
+
+**The flags.** p, q and r: each flag refuses a guard its state type would allow. s and v: a flag on the tick before alone
+does nothing. t and u: on the tick of the hit it does. w: `nostandguard` does not refuse a guard in a guard state.
+
+**What the triggers give**, recorded in variables on every tick, with the ticks in `p62-check.py`:
+
+| Variable | Trigger | Expected |
+|---|---|---|
+| 10 | `InGuardDist` | P2: 1 from T + 1 while P1 attacks; in m 0 throughout |
+| 11 | `GetHitVar(guarded)` | 1 from the tick after a guarded hit until the next hit that is not |
+| 12 | `GetHitVar(hitcount)` | 1 from d's hit to the end: a guarded hit does not touch it, and x's second hit starts at 1 again, since a guard is not being in a combo (10841) |
+| 13 | `MoveGuarded` | P1: 1 on the first tick after its hit pause, then one more each tick to 32, the attack's last; 0 after an ordinary hit. In the pause state -2 does not run, and records nothing |
+| 14 | `MoveContact` times 1000, and `MoveHit` | the first as 13 for either contact; the second 0 after a guard |
+| 15 | hit, slide and control time | 14, 6 and 10; in b 8, 8 and 8; in h and i the control time 7; the hit time counts down |
+| 16 | `Const(size.attack.dist)` | 160 for each, the 640 one too: the file's value is its own |
+
+**y.** The second HitDef reads `MoveGuarded` on the state's time 22, 14 there. Its spark is at -10 + 42 from the usual
+place, and its velocity -6.
+
+## Run c, the corner
+
+Both press s in the intro, then walk right until P2 is held at 245 and P1 has pushed as far as it goes. Three guarded
+attacks on 420, 500 and 580, the last against P2 in the air. The guard does not move P2, so P1 is pushed back:
+`guard.cornerpush.veloff = -7`; none given, `guard.velocity`'s -5 times 1.3; `airguard.cornerpush.veloff = -4`. P1's places
+from 434, 514 and 592 are in `p62-check.py`. P2's states: `20:150 120:421 130:425 150:428 151:438 130:452` and on.
+
+## Run k, a KO through the guard
+
+Both press a in the intro. P2 has 12 life; the guarded hit takes 12. It does not go to 150 but to 5000, on 208, and 5030 on
+217. P1 wins with win type Cheese: 3, or 14 with the perfect bonus, since P1 was not hit. A second round
+follows, in which P2 can guard again.
+
+## The shots, stock, run p62
+
+| Tick | What it shows | Opaque pixels |
+|---|---|---|
+| 216 | a, in the shake: P2 in 150, held on its first element; the spark `S9001` at 64, -40 | 43,344 |
+| 2184 | y, the second shake: the spark at 106, -40 | 47,232 |
+
+Each asked for one tick later (probe 31), computed by `p62-predict.py` from the places above.
+
+## Which run checks what
+
+Stock and headless with IKEMEN GO's own common states, then headless with vibugen's (`common/vibugen-common.cns`): the T, E
+and P lines of each must be equal. Then the runtime's three forms against the headless trace.
+
+Probe 56's run b (`p56-guard-dist.md`) is made again too, headless with vibugen's states, which had no state 120 when its
+trace was stored. Expected: its T and E lines equal stock's on all of its 260 ticks, P2 in 120 on 210 and in 0 again on 216.
+
+**Least sure**: the ticks h, i and k land on; run c's places, which come from a model of the friction; the
+second round of run k.
+
+The commands: `VG_CHARS=tests/synthetic-fixtures/vgguard`, `-s chars/vgguard/stage.def`; `VG_STCOMMON=common/vibugen-common.cns`
+for vibugen's states; `VG_SHOT=217,2185` on p62's stock run.

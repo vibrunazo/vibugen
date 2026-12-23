@@ -1,0 +1,7 @@
+# Probe 62 (p62-guard.md), run k: both press a; P2 holds back against an attack whose guard takes the last of its life.
+seed 12345
+pmtime 0
+frames 900
+3-8 p1 a
+3-8 p2 a
+195-260 p2 R

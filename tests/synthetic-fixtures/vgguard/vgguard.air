@@ -1,0 +1,382 @@
+; Written for vibugen: the fixture's actions, of one body box each; clean.sff has two pictures.
+
+[Begin Action 0]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 1
+
+[Begin Action 20]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 21]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5000]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5001]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5002]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5005]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+[Begin Action 5006]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+[Begin Action 5007]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+[Begin Action 10]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+[Begin Action 11]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 12]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+[Begin Action 5010]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5011]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5012]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5015]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5016]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5017]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5020]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5021]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5022]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5025]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5026]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5027]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5030]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5035]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 5
+
+[Begin Action 5040]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5050]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5060]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5070]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5080]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+[Begin Action 5081]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+[Begin Action 5090]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+[Begin Action 5100]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, 3
+0,0, 0,0, 3
+
+[Begin Action 5160]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+[Begin Action 5110]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+[Begin Action 5170]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, 8
+
+[Begin Action 5120]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, 5
+0,0, 0,0, 5
+
+[Begin Action 5200]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5210]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 5140]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+[Begin Action 5150]
+Clsn2Default: 1
+ Clsn2[0] = -30, -15, 30, 0
+0,0, 0,0, -1
+
+[Begin Action 170]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 175]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 180]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; an attack that reaches nobody
+[Begin Action 200]
+Clsn1: 1
+ Clsn1[0] = 0, -40, 20, -30
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+200,0, 0,0, -1
+
+; an attack 200 across, from 10 to 160 above the ground
+[Begin Action 201]
+Clsn1: 1
+ Clsn1[0] = 0, -160, 200, -10
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+200,0, 0,0, -1
+
+; the jump's start
+[Begin Action 40]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 3
+
+; rising
+[Begin Action 41]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; rising, forward
+[Begin Action 42]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; rising, back
+[Begin Action 43]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; falling
+[Begin Action 44]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; falling, forward
+[Begin Action 45]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; falling, back
+[Begin Action 46]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; landing
+[Begin Action 47]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 6
+
+; raising the guard, standing
+[Begin Action 120]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+200,0, 0,0, 3
+
+; raising the guard, crouching
+[Begin Action 121]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+200,0, 0,0, 3
+
+; raising the guard, in the air
+[Begin Action 122]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+200,0, 0,0, 3
+
+; guarding, standing
+[Begin Action 130]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; guarding, crouching
+[Begin Action 131]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; guarding, in the air
+[Begin Action 132]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+; lowering the guard, standing
+[Begin Action 140]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+200,0, 0,0, 3
+
+; lowering the guard, crouching
+[Begin Action 141]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+200,0, 0,0, 3
+
+; lowering the guard, in the air
+[Begin Action 142]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+200,0, 0,0, 3
+
+; a guarded hit, standing
+[Begin Action 150]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+200,0, 0,0, 3
+
+; a guarded hit, crouching
+[Begin Action 151]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+200,0, 0,0, 3
+
+; a guarded hit, in the air
+[Begin Action 152]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, 2
+200,0, 0,0, 3
+
+; a spark: one element, held 18 ticks
+[Begin Action 9001]
+200,0, 0,0, 18

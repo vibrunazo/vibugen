@@ -1,0 +1,19 @@
+; A clean-room fixture character for the guard (Milestone 1c, probe 62: oracle/probes/p62-guard.md), written
+; for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. Its common states are
+; IKEMEN GO's own. vgguard.cns says what it does; stage.def is its stage. vgguard640 is vgguard at localcoord
+; 640: every length it has is half the world's.
+[Info]
+name = "vgguard640"
+displayname = "vgguard640"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgguard.cmd
+cns = vgguard.cns
+st = vgguard.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgguard.air
+sound = clean.snd

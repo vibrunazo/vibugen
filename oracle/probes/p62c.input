@@ -1,0 +1,10 @@
+# Probe 62 (p62-guard.md), run c: both press s; both walk right until P2 is held at the screen's edge, and P2 keeps back
+# held; it jumps before the third attack.
+seed 12345
+pmtime 0
+frames 680
+3-8 p1 s
+3-8 p2 s
+150-400 p1 R
+150-660 p2 R
+570 p2 U
