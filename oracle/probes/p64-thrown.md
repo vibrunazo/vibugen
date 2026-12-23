@@ -94,6 +94,21 @@ The whole table is `p64-check.py`.
 
 `TargetDrop` with more than one target (the function cases have it), `HitOverride`, `TargetBind`, `TargetState`, a helper.
 
+## Added after the first results, before the run that shows it
+
+The first form left two planted errors unseen. A target is let go at the end of the tick as well, by the target itself
+(`exitTarget`, 12404-12406), which hid the release of rule 6 in case c. And the generated code stores a product at once, so
+rule 8's line read the right value either way.
+
+- **e, 604: vgowna throws with `pausetime = 0, 0` into a state of move type I** (360, 1090). The end of the tick is before the
+  hit, so only rule 6's release acts first: on T + 3 `NumTarget` is 0 already, and the target's
+  `GetHitVar(chainid)`, 55 from case c on T + 2, is -1 (10101-10103). States: 360:0 0:40, and 1090/t:2 0:18. The hit
+  takes no life. vgownb has missed 47 of its -3 and -1 by tick 649.
+- `GetHitVar(chainid)` is 77 in a and b at T + 11, 55 in c at T + 23.
+- **`(playerID(ID), var(12)) < (var(12) := GameTime % 7)`**: 1 on tick 215, 0 on tick 315.
+
+p64 and p64s have 650 frames for it. Nothing else of the tables changes.
+
 ## Results (2026-12-23)
 
 **Run**: the three runs on stock and on the headless build with vibugen's common states, and on the headless build with

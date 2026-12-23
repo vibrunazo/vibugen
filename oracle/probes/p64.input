@@ -1,7 +1,7 @@
 # Probe 64 (p64-thrown.md): vgowna against vgownb. The attacks' keys, and those of whoever is thrown.
 seed 12345
 pmtime 0
-frames 570
+frames 650
 204-205 p1 z
 209-212 p2 a
 214-217 p2 b

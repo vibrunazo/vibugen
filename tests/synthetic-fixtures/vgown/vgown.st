@@ -135,6 +135,39 @@ trigger1 = time = 40
 value = 0
 ctrl = 1
 
+; e: a throw with no pause into a state that is no get-hit state
+[Statedef 360]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 360, the attack]
+type = HitDef
+trigger1 = time = 2
+attr = S, NT
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+p2stateno = 1090
+id = 77
+getpower = 0, 0
+givepower = 0, 0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 360, done]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
 ; the thrower: what it reads of its target, and the target let go
 [Statedef 1010]
 type = S
@@ -290,6 +323,20 @@ velset = 0, 0
 type = LifeAdd
 trigger1 = time = 5
 value = -2000
+
+; e: thrown, and at once in no get-hit state
+[Statedef 1090]
+type = S
+movetype = I
+physics = N
+ctrl = 0
+velset = 0, 0
+
+[State 1090, done]
+type = SelfState
+trigger1 = time = 15
+value = 0
+ctrl = 1
 
 ; the win pose
 [Statedef 180]

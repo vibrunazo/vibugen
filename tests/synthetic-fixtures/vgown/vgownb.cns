@@ -97,6 +97,16 @@ type = VarSet
 trigger1 = 1
 var(8) = (playerid(id), var(9)) * 100 + (var(9) := gametime % 7)
 
+[State -2, the same, compared]
+type = VarSet
+trigger1 = 1
+var(10) = (playerid(id), var(12)) < (var(12) := gametime % 7)
+
+[State -2, the id of the last hit taken]
+type = VarSet
+trigger1 = 1
+var(13) = gethitvar(chainid)
+
 [State -2, life back, thrown]
 type = LifeAdd
 trigger1 = stateno = 1020 && time = 18
@@ -119,6 +129,7 @@ trigger2 = gametime = 190
 trigger3 = gametime = 290
 trigger4 = gametime = 390
 trigger5 = gametime = 490
+trigger6 = gametime = 590
 x = ifelse(teamside = 1, const240p(-60.125), const240p(60.125))
 
 [State -2, the second round]
