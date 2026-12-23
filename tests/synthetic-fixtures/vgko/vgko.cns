@@ -585,7 +585,7 @@ value = 33
 
 [State -2, P2 at 0 by itself (run f)]
 type = LifeSet
-trigger1 = teamside = 2 && gametime = 200 && var(50) = 5
+trigger1 = teamside = 2 && gametime = 200 && (var(50) = 5 || var(50) = 20)
 value = 0
 
 [State -2, P1 at 0 (runs h1, h2)]
@@ -749,6 +749,49 @@ var(25) = numtarget
 type = ChangeState
 trigger1 = teamside = 1 && var(50) = 18 && gametime = 200
 value = 310
+
+; Run w: P1, alive, falls in the slow motion, flung to the screen's edge; the slow motion broken off for three ticks; a hit
+; on the lying defeated; and the presses of a, counted where the next round keeps them
+[State -2, run w: P2's hit]
+type = ChangeState
+trigger1 = teamside = 2 && var(50) = 20 && gametime = 160
+value = 303
+
+[State -2, run w: P1 flung back]
+type = VelSet
+trigger1 = teamside = 1 && var(50) = 20 && gametime = 202
+x = -12
+
+[State -2, run w: P2 off the screen's other side, the camera after it]
+type = ScreenBound
+trigger1 = teamside = 2 && var(50) = 20 && gametime = [206, 216]
+value = 0
+movecamera = 1, 1
+
+[State -2, run w: P2 flung back]
+type = VelSet
+trigger1 = teamside = 2 && var(50) = 20 && gametime = 206
+x = -8
+
+[State -2, run w: no slow motion for three ticks]
+type = AssertSpecial
+trigger1 = var(50) = 20 && gametime = [225, 227]
+flag = nokoslow
+
+[State -2, run w: P1 beside P2]
+type = PosSet
+trigger1 = teamside = 1 && var(50) = 20 && gametime = 312
+x = 30
+
+[State -2, run w: the hit on the lying]
+type = ChangeState
+trigger1 = teamside = 1 && var(50) = 20 && gametime = 313
+value = 304
+
+[State -2, run w: the presses of a]
+type = VarAdd
+trigger1 = var(50) = 20 && gametime > 100 && command = "a"
+var(52) = 1
 
 [State -2, run l1]
 type = ChangeState

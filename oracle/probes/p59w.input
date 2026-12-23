@@ -1,0 +1,8 @@
+# Probe 59 (p59-ko.md), run w (vgko on both sides, number 20: c and x): P1's a held across the change of round, ticks
+# 604 of the first round to 5 of the second.
+seed 12345
+pmtime 0
+frames 740
+3-8 p1 xc
+3-8 p2 xc
+686-696 p1 a

@@ -296,6 +296,26 @@ with four more, on game time 100: var(39) = 81, var(40) = 82, fvar(29) = 3.5 and
   reset clears from 0 to the index less one (`resetRound`: system.go 2517-2518).
 - var(50), 19, and var(51), 78, are kept, var(7) is 0, fvar(5) 0 and fvar(35) 2.5, as in run a.
 
+**A ninth, run w (number 20, buttons c and x), expected before it is run**: the five things the review's plants showed no run
+reads (docs/port-map.md). The ticks and positions below were computed by the runtime, before IKEMEN GO ran it, so they
+are what the port reads out of the source, not a second reading of it. Nobody attacks on 200. P2 throws run d's falling
+hit at P1 on 160 and dies by itself on 200, as in run f, so the round is over from 201 and P1 falls in the slow motion,
+alive.
+
+| What | When | Expected | With the error |
+|---|---|---|---|
+| The fall counted once a tick | P1 in 5100 on 210, a tick of 4 frames | one fall: the down recovery time stays 60 (`liedown.time`). 5101 on 216, 5110 on 237, 5120 on 297, 0 on 307, RoundState 4 on 308 | counted on each frame it is four falls, the time halved three times: up by 244 |
+| Held to the screen on every frame | P1, flung left at 12 a tick from 202, is at the screen's edge from 205. From 206 P2 flies right at 8 a tick with ScreenBound off and the camera after it, so the camera moves away from P1 and takes it along | P1 at -214.75 on 206, -211.75 on 207, -204 on 208, then 8 a tick to -172 on 212, and -164.25 from 214; the camera at -71.5 on 206, -66.75, -59, then 8 a tick to -27 on 212, and -19.25 from 214 | the camera is elsewhere from 207: it follows P1 where it was |
+| `nokoslow` for three ticks | asserted on game times 225 to 227 | 3 frames a tick to 226, 1 a tick on 227 to 229, 2 on 230: the slow motion comes back, further on | 1 a tick to the end |
+| 5150's NotHitBy | P2 in 5150 from 248. P1, put beside it on 312, throws run d's second hit, which takes the lying (`hitflag = MAFD`), on 313 | nothing: P2 stays in 5150, P1 has no target | P2 hit on 313 |
+| The buffers emptied by the next round | a held from tick 604 through the round's end, 608, to tick 5 of the second round | a new press: var(52), which counts the presses of a, is 1 from 604 and 2 from the second round's first tick (the runtime's 609) | one long press: var(52) stays 1 |
+
+- P1 goes to its win pose, 180, on 352. The second round starts 22 ticks later than run a's (586 is run a's last tick, 608
+  this one's), as RoundState 4 does.
+- The sounds: 11,0 on 200, its echoes on 217 and 242.
+- **The least sure**: P2, dead and falling, off the screen (ScreenBound was only run on the living), and the camera's
+  steps while it follows both.
+
 ## Results
 
 **Run in IKEMEN GO.** All twenty-two runs, stock against the headless build with vibugen's common states (5150 now
