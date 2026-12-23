@@ -164,3 +164,8 @@ Clsn2Default: 1
 
 [Begin Action 9002]
 1000,0, 0,0, 8
+
+; run o's spark: its last element holds for ever
+[Begin Action 9005]
+1000,0, 0,0, 6
+200,0, 0,0, -1

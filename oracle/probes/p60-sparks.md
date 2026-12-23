@@ -1,7 +1,7 @@
 # Probe 60: hit sparks
 
-A step of Milestone 1c of its own, after the KO and before guard. **Everything here is read, not run**, until a results
-section says otherwise. IKEMEN GO's lines are at v1.0.0.
+A step of Milestone 1c of its own, after the KO and before guard. The reading and the expectations were
+written before any run; the results are at the end. IKEMEN GO's lines are at v1.0.0.
 
 **What this checks, and how exactly (plan D12).** No trigger reads a spark: its explod has id -1, and `matchId`
 (char.go 1849-1851) needs an id of 0 or more. Its offset is read, by `MoveHitVar(sparkx)` and `(sparky)`, and has been
@@ -108,9 +108,54 @@ Expected:
 
 The storage check (`TestHitDefStorage`) gains all three parameters.
 
+## Results in IKEMEN GO
+
+**Run**, stock and headless. Everything above came out as written:
+
+- Stock against headless, the T, E, P and V lines: 0 of 2,040 differ, and 0 of 1,440 for run k.
+- The 101 `X` lines, each attack's on the ticks predicted, and no other. A spark shows on the hit's own tick, and its last
+  tick is L - 1 after it. Attack e, of type None, makes its spark and leaves its getter alone. P1 ends at 980, P2 at 940.
+- Run k: P1's six places to the last digit, P2 at 245, P2's life 990 on 421, the `X` lines on 420 to 427, and one sound,
+  S0,0.
+- The seven shots equal the prediction exactly, the blended pixels too (`p32-check.py --exact`).
+
+**What the page left out: the stage.** The shots need the fixture's own (`-s chars/vgspark/stage.def`), whose fill the
+prediction uses. A first run without it, on vibugen's oracle stage, had a black fill; the two differ in nothing else.
+
+**A shot can show the tick before the one it should.** In that first run the shot for tick 628 showed tick 627: 0 pixels
+differ from an image computed with P2 at 52. In a second run one shot of the seven was lost, which `run.sh` reports. The
+third had all seven right. The cause was not measured. So a shot is evidence only beside a prediction or a trace that
+would show it a tick off.
+
+## Run o: an offset, two sparks that never end, and a KO
+
+Written after the runs above and before this one. `vgsparko` is vgspark's art with `draw.offset = 8, -6` and three
+attacks by game time: P2's on tick 150 and P1's on 200, each with `sparkno = S9005`, whose last element holds for ever,
+and `sparkxy = 54, -40`, which puts both sparks in the middle of the stage; then P1's on 260, with `S9001`, 18 ticks.
+P2 starts at 20 life (`-p2.life 20`), so the third attack is the KO.
+
+What it adds, read:
+
+- the draw offset moves a spark as it moves its attacker (1777-1778, 1990-1991);
+- an action whose last element is -1 never sets `loopend` (anim.go 824-827), so its spark stays, a KO and the win poses
+  included, until the next round's reset (system.go 2512, 2368);
+- a KO's slow motion runs several frames a tick, and a spark counts ticks: 9001's still lasts 18;
+- **of two sparks the newer is drawn first, so the older covers it.** The explods are queued oldest first
+  (system.go 3088-3116), and among sprites of one priority the draw list puts the later one behind (anim.go 1388-1389).
+
+Expected:
+
+- `X` lines: player 1, 9005, from 150, and player 0, 9005, from 200, both to the last tick of round 1; player 0, 9001, on
+  260 to 277; none from round 2's first tick on;
+- P1 at 990 from 151; P2 at 10 from 201 and at 0 from 261;
+- the shot of tick 240 (`VG_SHOT=241`, stock): both players standing at -62 and 62, 6 up; P1's spark at 8, -46 and P2's,
+  mirrored, at -8, -46, both in their second element, P2's over P1's. `p60-predict.py` computes it: 56,448 opaque
+  pixels, none blended. With the two sparks the other way round 4,608 pixels would differ; with no offset on the
+  sparks 26,559; with P2's not mirrored 6,354.
+
 ## What is not checked here
 
 - The guard spark's use: with guard (1c.4). Here only that its number is never taken for a hit's.
 - The common actions' look. vibugen draws a placeholder of its own through one seam, which a game replaces.
-- Priority against other explods, `ExplodMax`, a spark during SuperPause, and one that never ends: read only.
+- Priority against other explods, `ExplodMax` and a spark during SuperPause: read only.
 - A projectile's sparks, `sparkangle`, `sparkscale` and ReversalDef's: refused by name.

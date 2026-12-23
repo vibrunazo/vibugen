@@ -34,6 +34,10 @@ SCENES += [(565, [(1, -70, 0, BODY, 1, 1), (2, 70, 0, BODY, 1, -1)],
             [(1, 64, -40, 9001, 1, 1), (2, -64, -40, 9002, 1, -1)])]
 SCENES += [(620 + k, [(1, -70, 0, BODY, 1, 1), (2, h_x(k), 0, ATTACK, 1, -1)], [(2, -64, -40, 9001, k // 6 + 1, -1)])
            for k in (5, 8, 14)]
+# run o: vgsparko's draw.offset, 8 forward and 6 up, on everything; both sparks in their last element, P1's, the newer,
+# drawn first and so behind P2's
+SCENES += [(240, [(1, -62, -6, BODY, 1, 1), (2, 62, -6, BODY, 1, -1)],
+            [(1, 8, -46, 9005, 2, 1), (2, -8, -46, 9005, 2, -1)])]
 
 
 def lines(entities):

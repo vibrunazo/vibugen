@@ -1,0 +1,4 @@
+# Probe 60, run o (p60-sparks.md): no key; the attacks go by game time.
+seed 12345
+pmtime 0
+frames 600

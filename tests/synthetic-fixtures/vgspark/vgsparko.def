@@ -1,0 +1,16 @@
+; vgspark's art and commands with another set of constants and states, for probe 60's run o (oracle/probes/p60-sparks.md):
+; a drawing offset, two sparks that never end, one over the other, and a spark through a KO. Written for vibugen.
+[Info]
+name = "vgsparko"
+displayname = "vgsparko"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgspark.cmd
+cns = vgsparko.cns
+st = vgsparko.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgspark.air
+sound = clean.snd
