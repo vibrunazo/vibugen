@@ -3,7 +3,7 @@
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
 # standing, crouching, in the air or lying down, with a fall or without, a KO, and a hit of type None (hitResult -1). Every
 # other arm a character can reach stops the run by name with its step (docs/port-map.md lists them): guard, a
-# ReversalDef, p1stateno and p2stateno, KeepState, a hit spark, a bind, an EnvShake or PalFX on hit, a score.
+# ReversalDef, p1stateno and p2stateno, KeepState, a bind, an EnvShake or PalFX on hit, a score.
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
@@ -99,7 +99,7 @@ static func check(c, getter) -> int:
 	# the score (11450-11461)
 	if not is_nan(hd.score[0]) or not is_nan(hd.score[1]):
 		return _stop("a HitDef's score")
-	# the spark's offset, kept for MoveHitVar (11464-11531), and the spark: an explod
+	# the spark's offset, kept for MoveHitVar (11464-11531), and the spark (11533-11539, 11541-11545)
 	var off := [0.0, 0.0, 0.0]
 	off[0] = Support.f32(Support.f32(getter.pos.x * getter.local_scale) - Support.f32(c.pos.x * c.local_scale))
 	if (c.facing < 0) != (getter.facing < 0):
@@ -111,7 +111,7 @@ static func check(c, getter) -> int:
 	off[1] = Support.f32(off[1] + Support.f32(hd.sparkxy[1] * c.local_scale))
 	c.mhv_sparkxy = [Support.f32(off[0] / c.local_scale), Support.f32(off[1] / c.local_scale)]
 	if hd.sparkno >= 0:
-		return _stop("a hit spark (an explod, with Explod)")
+		c.spawn_spark(hd.sparkno, hd.sparkno_ffx, c.mhv_sparkxy)
 	if hd.hitsound[0] >= 0 and hd.hitsound[1] >= 0:
 		c.snd_ffx = hd.hitsound_ffx
 		c.snd_group = hd.hitsound[0]

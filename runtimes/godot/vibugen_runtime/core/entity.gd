@@ -17,6 +17,7 @@ const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const GetHitVar = preload("res://vibugen_runtime/core/get_hit_var.gd")
+const Explod = preload("res://vibugen_runtime/core/explod.gd")
 # IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes num_partner reads (system.go 209-213)
 const MC_HIT := 0
 const MC_GUARDED := 1
@@ -106,6 +107,7 @@ var mhv_cornerpush_veloff := 0.0
 var down_hit_offset := false # downHitOffset: hit while lying on the ground with a y velocity; posUpdate moves it once
 var mhv_sparkxy := [0.0, 0.0]
 var mhv_frame := false
+var explods: Array[Explod] = [] # sys.explods[playerNo], in the order made: its hits' sparks, the only ones ported
 var mhv_playerid := 0
 var mhv_playerno := 0
 var hitdef_contact := false
@@ -458,12 +460,13 @@ func win_perfect() -> bool:
 
 
 # The entity made ready for a round (System.resetRound's part for each player, system.go 2512-2518): its targets
-# dropped, back at its start without control, then Char.clearState (char.go 3546-3571) and Char.prepareNextRound
+# dropped and its explods removed, back at its start without control, then Char.clearState (char.go 3546-3571) and Char.prepareNextRound
 # (3619-3661), what each clears and is kept here. The rest goes on from the round before: life and power, the state's
 # number (PrevStateNo in 5900), the animation, the last P2 found. prepareNextRound's flags that actionPrepare sets
 # again before anything reads them (the screen bound, the push, the camera's) are left as they are.
 func prepare_round() -> void:
 	targets.clear()
+	explods.clear() # clearPlayerAssets (2347-2374)
 	pos_reset()
 	# clearState
 	state_type = "S"
@@ -522,6 +525,22 @@ func prepare_round() -> void:
 	old_pos = pos
 	inter_pos = pos
 	enemy_near_clear()
+
+
+# A hit's spark: spawnExplod and commitExplod (char.go 7011-7026, 7087-7160) as hitResultCheck's hitspark calls them,
+# offset from this character, forward and down. An action that does not exist makes none. ExplodMax is not ported
+func spawn_spark(no: int, ffx: String, offset: Array) -> void:
+	var set = char_data.anims if ffx == "s" else world.common_anims
+	var index: int = set.index_of(no) if set != null else -1
+	if index >= 0:
+		explods.append(Explod.new(self, AnimClock.new(set, index), no, ffx, offset))
+
+
+# System.explodUpdate (system.go 3048-3067) for this player's: each updated, the ended ones removed
+func update_explods(begins: bool, ends: bool) -> void:
+	for i in range(explods.size() - 1, -1, -1):
+		if not explods[i].update(self, begins, ends):
+			explods.remove_at(i)
 
 
 # Char.inputWait (char.go 9297-9312): after a time over, and from round state 4 until the win poses, its commands wait

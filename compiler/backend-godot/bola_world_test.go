@@ -21,7 +21,7 @@ import (
 // every tick from 0 to 1359 against the stored ours slice: the round state, the E fields and W lines compareTrace
 // reads, the generator (G), the sounds played (Z snd) and both players' command states (p43/p43.cmds). Bola leaves
 // out the units of testdata/bola-skips.txt (measured in IKEMEN GO), the units refused in states the compared ticks
-// never enter, state 106's MakeDust (an explod, 1c), as TestCommonProbe does, and 5900's RemapPal (p49-round.md). The
+// never enter, state 106's MakeDust (an explod, 1d), as TestCommonProbe does, and 5900's RemapPal (p49-round.md). The
 // command states compared are all 105 names', as TestBolaCommandProbe compares them.
 
 var (
@@ -65,8 +65,9 @@ const (
 	// NotHitBy, and four left it: Bola's own NotHitBy in its poses 170 and 182 (held by name from step 8), the
 	// NotHitBy of state 1700 (especial.sts:860) and state -2's HitBy (ss.sts:1614). Then the hit's result ported the
 	// triggers GetHitVar and HitCount, and nine left it: ss.sts:747 (GetHitVar hittime), 817, 831, 878, 894 and 909
-	// (GetHitVar hitcount), 848 and 868 (HitCount), and 1751 (GetHitVar damage)
-	bolaSkipsHeld = 63
+	// (GetHitVar hitcount), 848 and 868 (HitCount), and 1751 (GetHitVar damage). The hit spark let ten HitDefs leave it
+	// (states 200, 210, 230, 240, 430, 440, 1000, 1100's two and 1220)
+	bolaSkipsHeld = 53
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.
@@ -221,7 +222,7 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 			skip[strings.TrimSuffix(u, " the Statedef")] = "in a state the compared ticks do not enter"
 			leftOut[st] = r.name + "'s run does not enter it"
 		case strings.HasPrefix(u, "common1.cns:") && st == 106 && typeOf[u] == "MakeDust":
-			skip[u] = "MakeDust, an explod (1c), which no compared line reads"
+			skip[u] = "MakeDust, an explod (1d): the X lines alone show it, which TestSparkProbe alone compares"
 		case strings.HasPrefix(u, "common1.cns:") && st == 5900 && typeOf[u] == "RemapPal":
 			skip[u] = "RemapPal, the palette's remap: identity under the pin, ported with the drawing (p49-round.md)"
 		default:

@@ -3,19 +3,9 @@
 # shrinks. A third field marks an entry kept by the orchestrator's ruling: "F only" changes the F lines (palette
 # effects, which the runtime does not compare until the PalFX family, 1d) and no other; "by name" is skipped in probe
 # builds by name and changes no line. bola-skips.py check fails on any line of any other letter.
-especial.sts:120	the controller HitDef, not ported yet; the expression form Flags
-especial.sts:152	the controller HitDef, not ported yet; the expression form Flags
-especial.sts:32	the controller HitDef, not ported yet; the expression form Flags
 especial.sts:401	the trigger ProjHitTime, not ported yet
 especial.sts:420	the controller Helper, not ported yet; the expression form Flags; the trigger Const size.head.pos.y, not ported yet; the trigger ProjHitTime, not ported yet
 especial.sts:593	the controller AfterImage, not ported yet; the expression form Flags
-especial.sts:616	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:110	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:269	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:456	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:516	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:805	the controller HitDef, not ported yet; the expression form Flags
-normal.sts:856	the controller HitDef, not ported yet; the expression form Flags
 over.sts:121	the controller AfterImage, not ported yet; the expression form Flags
 over.sts:72	the trigger Const size.yscale, not ported yet
 ss.sts:103	the controller DisplayToClipboard, not ported yet

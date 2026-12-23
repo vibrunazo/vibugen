@@ -15,7 +15,7 @@ import (
 // stands, walks, crouches, jumps, air-jumps, runs and hops back through vibugen's own common states
 // (common/vibugen-common.cns, beside it under the name its stcommon gives, as oracle/run.sh's VG_STCOMMON puts it), with
 // the replay's keys. Each form runs from tick 139 of the ours arm's stored headless trace and compares every tick to the
-// trace's last. Left out, with the reason named: state 106's MakeDust (an explod, 1c) and state 5900's controllers
+// trace's last. Left out, with the reason named: state 106's MakeDust (an explod, 1d; the X lines alone show it, which this does not compare) and state 5900's controllers
 // (round flow, step 7; 5900 runs only in the round's first tick, before the seed).
 
 var (
@@ -66,7 +66,7 @@ func commonSkip(t *testing.T, ch *ir.Character) map[string]string {
 			at := fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)
 			switch {
 			case st.No == 106 && c.Type == "MakeDust":
-				skip[at], dust = "MakeDust, an explod (1c, with Explod)", dust+1
+				skip[at], dust = "MakeDust, an explod (1d, with Explod)", dust+1
 			case st.No == 5900 && c.Type == "RemapPal":
 				skip[at], round = "RemapPal, the palette's remap (not ported)", round+1
 			case (st.No == 5100 || st.No == 5110) && c.Type == "FallEnvShake":

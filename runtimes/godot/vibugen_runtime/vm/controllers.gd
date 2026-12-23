@@ -418,6 +418,16 @@ static func _hit_def(params: Array, c: Entity) -> bool:
 				hd.hitsound[0] = Exp.eval_i(v[1], c)
 				if v.size() > 2:
 					hd.hitsound[1] = Exp.eval_i(v[2], c)
+			# a guarded hit's, which stops the run by name; guard_velocity's x is also ground_cornerpush_veloff's default
+			Op.hitDef_guardsound:
+				hd.guardsound_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
+				hd.guardsound[0] = Exp.eval_i(v[1], c)
+				if v.size() > 2:
+					hd.guardsound[1] = Exp.eval_i(v[2], c)
+			Op.hitDef_guard_velocity, Op.hitDef_airguard_velocity:
+				var gv: Array = hd.guard_velocity if p[0] == Op.hitDef_guard_velocity else hd.airguard_velocity
+				for i in mini(3, v.size()):
+					gv[i] = Exp.eval_f(v[i], c)
 			Op.hitDef_priority:
 				hd.priority = Exp.eval_i(v[0], c)
 				hd.prioritytype = Exp.eval_i(v[1], c)

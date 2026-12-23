@@ -117,6 +117,13 @@ func probeScenario(t *testing.T, run string, names []string, chars map[string]*p
 // halt on that tick with a reason holding stop, and the ticks before it are compared. With stop "", the run must not
 // halt, and every tick is compared.
 func probeScenarioStop(t *testing.T, run string, names []string, chars map[string]*pushChar, seed int, stop string) {
+	probeScenarioWith(t, run, names, chars, seed, stop, nil, nil)
+}
+
+// probeScenarioWith is probeScenarioStop with options of the run's own for the harness (life=...) and a comparison of
+// its own (nil for none), given each form's trace.
+func probeScenarioWith(t *testing.T, run string, names []string, chars map[string]*pushChar, seed int, stop string,
+	options []string, more func(c *comparison, got string)) {
 	trace := filepath.Join("..", "..", "oracle", "probes", "traces", run+"-tev.trace")
 	oracle := readOracle(t, trace)
 	gen, snd := worldExtra(t, trace)
@@ -148,7 +155,7 @@ func probeScenarioStop(t *testing.T, run string, names []string, chars map[strin
 					files["chars/"+name+"/bytecode.json"] = skipBytecode(t, c.bc, c.skip)
 				}
 			}
-			opts := []string{"inputs=" + inputs}
+			opts := append([]string{"inputs=" + inputs}, options...)
 			if form == "interpreter" {
 				opts = append(opts, "vm")
 			}
@@ -156,6 +163,9 @@ func probeScenarioStop(t *testing.T, run string, names []string, chars map[strin
 				opts...)
 			c := compareTrace(oracle, got, nil, seed, compareLast)
 			compareWorldExtra(&c, got, gen, snd, nil, seed, compareLast)
+			if more != nil {
+				more(&c, got)
+			}
 			switch {
 			case stop == "" && c.stop != "":
 				t.Errorf("the run stopped: %s", c.stop)

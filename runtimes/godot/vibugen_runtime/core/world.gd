@@ -14,6 +14,8 @@ const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const HitResult = preload("res://vibugen_runtime/core/hit_result.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
+const AnimSet = preload("res://vibugen_runtime/core/anim_set.gd")
+const Explod = preload("res://vibugen_runtime/core/explod.gd")
 const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
 const FT_KO := 1 # FinishType (fightscreen.go 15-20): a KO, a double KO, time over, and a draw by it
 const FT_DKO := 2
@@ -154,6 +156,9 @@ const IMAX := 2147483647 # IKEMEN GO's IMax
 # The sounds played since whoever runs the world last emptied the list, in order: each [entity id, prefix, group,
 # number, channel, freqmul, volume], what Char.playSound is given (PlaySndParams). The audio is not ported
 var sound_events: Array = []
+## The common actions (the fight screen's, IKEMEN GO's prefix f): a HitDef's sparkno with no S names one of these. The
+## game gives its own, for it draws them; a hit whose number is not here makes no spark.
+var common_anims: AnimSet = null
 
 # Random (common.go 30-37): the next state of the generator (Park and Miller's, by Schrage's method), which is also
 # the draw. Each product stays inside int32 for any state, as in Go; integer division truncates toward zero in both.
@@ -649,10 +654,10 @@ func tick() -> void:
 # (2794), then the clock. A frame that begins a tick runs, in this order, the round's step, the players' x limits from
 # the camera, and every entity's actions (CharList.action); every frame runs the per-frame update (charUpdate) and,
 # after it, the camera from its place at the frame's start (run_camera) and every entity held to the new limits
-# (CharList.xScreenBound); a frame that ends a tick runs between those the collisions (globalCollision) and the
+# (CharList.xScreenBound), then the explods; a frame that ends a tick runs between those the collisions (globalCollision) and the
 # entities' tick (globalTick), and at its end the speed of the frames to come (frame_speed). Whoever draws the slow
-# motion calls this 60 times a second in place of tick. The rest of a frame is not ported: pauses, palette effects
-# and explods (docs/tick-spec.md section 2). Whether it began a tick. A halted world runs none, and a frame that
+# motion calls this 60 times a second in place of tick. The rest of a frame is not ported: pauses and palette
+# effects (docs/tick-spec.md section 2). Whether it began a tick. A halted world runs none, and a frame that
 # reaches a branch not ported ends at the next check: the rest of that entity's turn runs, the rest of the frame does
 # not.
 func frame() -> bool:
@@ -708,11 +713,28 @@ func frame() -> bool:
 			return begins
 	for e in run_order: # CharList.xScreenBound (char.go 13402-13406)
 		e.x_screen_bound()
+	for e in players: # System.explodUpdate (system.go 2920-2921): after hit detection, which makes sparks
+		e.update_explods(begins, ends)
 	if ends:
 		turbo = frame_speed()
 	add_frame_time(turbo)
 	check_halt()
 	return begins
+
+
+# The explods in the order they are drawn, the first at the back: the newest, and of one tick's the later player's.
+# System.explodCueDraw (system.go 3070-3119, whose ontop explods only the Explod controller makes) adds the older ones
+# first, and DrawList.draw (anim.go 1331-1391) puts what was added later behind, at one priority
+func explod_draw_order() -> Array[Explod]:
+	var out: Array[Explod] = []
+	for e in players:
+		for x in e.explods:
+			var at := out.size()
+			while at > 0 and out[at - 1].timestamp > x.timestamp:
+				at -= 1
+			out.insert(at, x)
+	out.reverse()
+	return out
 
 
 # The speed of the frames to come (system.go 2925-2948), from the frame that ends a tick: 1, or in the KO's slow motion

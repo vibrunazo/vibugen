@@ -59,15 +59,15 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 			f.hdList(p, fallback, "b", []string{p.Name + " = %s"}, done)
 		case "air_velocity", "down_velocity":
 			f.hdList(p, fallback, "ff", []string{p.Name + "[0] = %s", p.Name + "[1] = %s"}, done)
-		case "hitsound", "sparkno", "guard_sparkno":
+		case "hitsound", "guardsound", "sparkno", "guard_sparkno":
 			var ffx ir.Text
 			if p.Values[0].Text != nil {
 				ffx = *p.Values[0].Text
 			}
 			f.w.line("e.hitdef.%s_ffx = %s", p.Name, textLit(ffx))
 			rest := &ir.Param{Name: p.Name, Values: p.Values[1:]}
-			if p.Name == "hitsound" {
-				f.hdList(rest, fallback, "ii", []string{"hitsound[0] = %s", "hitsound[1] = %s"}, done)
+			if p.Name == "hitsound" || p.Name == "guardsound" {
+				f.hdList(rest, fallback, "ii", []string{p.Name + "[0] = %s", p.Name + "[1] = %s"}, done)
 			} else {
 				f.hdList(rest, fallback, "i", []string{p.Name + " = %s"}, done)
 			}
@@ -93,7 +93,7 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 				f.w.line("e.hitdef.prioritytype = %d", typ)
 				done()
 			})
-		case "mindist", "maxdist":
+		case "mindist", "maxdist", "guard_velocity", "airguard_velocity":
 			f.hdList(p, fallback, "fff", []string{p.Name + "[0] = %s", p.Name + "[1] = %s", p.Name + "[2] = %s"}, done)
 		case "snap":
 			f.hdList(p, fallback, "fffi", []string{"snap[0] = %s", "snap[1] = %s", "snap[2] = %s", "snaptime = %s"}, done)

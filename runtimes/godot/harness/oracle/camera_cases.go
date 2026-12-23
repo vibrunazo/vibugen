@@ -107,6 +107,7 @@ type hitResProps struct {
 	Guardflag, Snaptime, P1stateno, Unhittable1       int32
 	Cornerpush, Mindist                               string
 	Kill, GroundFall, Score, Reversal                 bool
+	SparkOwn                                          bool // sparkno has the prefix S
 	Life, Defence, Attack                             int32
 	Mugen10, Guarding, Changing, GetHit               bool
 	GhvGuarded, GhvFallflag                           bool
@@ -315,6 +316,9 @@ func makeHitChar(cc camChar, id int32) *Char {
 	hd.ground_velocity = [3]float32{f32(x.GroundVelocity[0]), f32(x.GroundVelocity[1]), 0}
 	hd.p1facing, hd.p2facing, hd.p1getp2facing = x.P1facing, x.P2facing, x.P1getp2facing
 	hd.forcestand, hd.forcecrouch, hd.numhits, hd.sparkno, hd.id = x.Forcestand, x.Forcecrouch, x.Numhits, x.Sparkno, x.Id
+	if x.SparkOwn {
+		hd.sparkno_ffx = "s"
+	}
 	hd.hitgetpower, hd.hitgivepower, hd.p1sprpriority, hd.p2sprpriority = x.Getpower, x.Givepower, x.P1sprpriority, x.P2sprpriority
 	hd.guardflag, hd.snaptime, hd.p1stateno = x.Guardflag, x.Snaptime, x.P1stateno
 	hd.unhittabletime[1] = x.Unhittable1
@@ -370,6 +374,10 @@ func hitState(c *Char) string {
 	snd := ""
 	for _, v := range c.vgSounds {
 		snd += fmt.Sprintf("%d:%d:%d:%d,", v[0], v[1], v[2], v[3])
+	}
+	for _, e := range c.vgExplods {
+		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
+			encF(e.relativePos[1]), encF(e.facing))
 	}
 	return fmt.Sprintf("mc %d %d hp %d tg %v hdtb %v hdt %v jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s "+
 		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s",
@@ -1156,7 +1164,7 @@ func runCamCase(k camCase) (out string) {
 		sys.charList.runOrder = nil
 		if hitDiag { // every stop IKEMEN GO's code met, not only the case's own
 			var met []string
-			for _, o := range []string{"guard", "spark", "score", "snaptime", "p1stateno", "bind"} {
+			for _, o := range []string{"guard", "score", "snaptime", "p1stateno", "bind"} {
 				if hitOutReached(o, chars) {
 					met = append(met, o)
 				}
@@ -1409,7 +1417,7 @@ func genCam(dir string) {
 		if r.Intn(4) == 0 {
 			// no ReversalDef: the runtime's stops for it are inside detection, where IKEMEN GO's code leaves no mark, and
 			// the backend refuses the controller
-			out = []string{"guard", "spark", "score", "snaptime", "p1stateno", "bind"}[r.Intn(6)]
+			out = []string{"guard", "score", "snaptime", "p1stateno", "bind"}[r.Intn(5)]
 		}
 		arms["out="+out]++
 		if r.Intn(10) == 0 { // P1's mindist exactly at P2 (the comparison's edge)
@@ -1600,7 +1608,7 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 		GroundVelocity: [2]string{encF([]float32{-3, -5, 0, 2.5}[r.Intn(4)]), encF([]float32{0, 0, -4, -6, 3}[r.Intn(5)])},
 		P1facing:       pick("p1facing", 0, 0, 0, -1, 1), P2facing: pick("p2facing", 0, 0, 1, -1),
 		P1getp2facing: pick("p1getp2facing", 0, 0, 0, 1, -1), Forcestand: pick("forcestand", 0, 0, 1),
-		Forcecrouch: pick("forcecrouch", 0, 0, 1), Numhits: pick("numhits", 1, 1, 2), Sparkno: -1,
+		Forcecrouch: pick("forcecrouch", 0, 0, 1), Numhits: pick("numhits", 1, 1, 2), Sparkno: pick("sparkno", -1, -1, 0, 2),
 		Id: pick("id", 0, 0, 9), Getpower: []int32{0, 35, -5}[r.Intn(3)], Givepower: []int32{0, 30, 7}[r.Intn(3)],
 		P1sprpriority: []int32{IErr, 2}[r.Intn(2)], P2sprpriority: []int32{0, -1}[r.Intn(2)],
 		Guardflag: []int32{0, 1, 2, 7}[r.Intn(4)], P1stateno: -1, Unhittable1: pick("unhittable1", -1, -1, 0, 5),
@@ -1608,7 +1616,7 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 		Kill: r.Intn(4) != 0, Life: pick("life", 1000, 1000, 60, 60, 0), Defence: pick("defence", 100, 100, 150, 50),
 		Attack: pick("attack", 100, 100, 80, 130, 30), Mugen10: r.Intn(3) != 0, Changing: r.Intn(10) == 0,
 		GetHit: r.Intn(10) == 0, GhvHitcount: int32(r.Intn(3)), More: randHitMore(r, arms),
-		GroundFall: r.Intn(4) == 0} // a fall and a y velocity, ported in step 1c.2, drawn as any other value
+		SparkOwn: r.Intn(2) == 0, GroundFall: r.Intn(4) == 0} // a fall and a y velocity, ported in step 1c.2, drawn as any other value
 	for i, o := range [7][]float32{{0.66, 0.66, 1, 0.3}, {-2.5, -2.5, 0, 1.7}, {-2, -2, 0, 3}, {-6, -6, -3, 1}, {-2.5, -2.5, 0.7},
 		{-2, -2, 1.5}, {-3, -3, -7}} { // the defaults, and values of a character's own
 		x.KoVel[i] = encF(o[r.Intn(len(o))])
@@ -1650,8 +1658,6 @@ func setHitOut(cc *camChar, out string, j int) {
 		x.Guarding, x.Guardflag = true, 7
 	case "reversal":
 		x.Reversal = true
-	case "spark":
-		x.Sparkno = 2
 	case "score":
 		x.Score = true
 	case "snaptime":
@@ -1686,7 +1692,7 @@ func hitOutReached(out string, chars []*Char) bool {
 			}
 		}
 	}
-	names := map[string]string{"spark": "a hit spark", "score": "a score", "snaptime": "snaptime, a bind",
+	names := map[string]string{"score": "a score", "snaptime": "snaptime, a bind",
 		"p1stateno": "p1stateno or p2stateno", "bind": "a bind"}
 	for _, n := range vgHitStop {
 		if n == names[out] {

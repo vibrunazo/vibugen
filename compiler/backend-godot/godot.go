@@ -588,7 +588,8 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"air_type": true, "air_animtype": true, "fall": true, "air_fall": true, "fall_animtype": true, "fall_xvelocity": true,
 	"fall_yvelocity": true, "fall_recover": true, "fall_recovertime": true, "fall_damage": true, "fall_kill": true, "air_velocity": true,
 	"air_hittime": true, "air_juggle": true, "down_velocity": true, "down_hittime": true, "down_bounce": true,
-	"air_cornerpush_veloff": true, "down_cornerpush_veloff": true, "forcenofall": true}
+	"air_cornerpush_veloff": true, "down_cornerpush_veloff": true, "forcenofall": true,
+	"guardsound": true, "guard_velocity": true, "airguard_velocity": true} // these three stored: their use is guard's
 
 // laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
 var laterControllers = map[string]string{"HitOverride": "Milestone 2", "ReversalDef": "Milestone 2"}
@@ -598,8 +599,7 @@ var laterControllers = map[string]string{"HitOverride": "Milestone 2", "Reversal
 var hitDefLater = map[string]string{
 	"guard_kill": "step 1c.4", "guard_pausetime": "step 1c.4", "guard_hittime": "step 1c.4",
 	"guard_slidetime": "step 1c.4", "guard_ctrltime": "step 1c.4", "airguard_ctrltime": "step 1c.4",
-	"guard_velocity": "step 1c.4", "airguard_velocity": "step 1c.4", "guard_dist_x": "step 1c.4",
-	"guard_cornerpush_veloff": "step 1c.4", "airguard_cornerpush_veloff": "step 1c.4", "guardsound": "step 1c.4",
+	"guard_dist_x": "step 1c.4", "guard_cornerpush_veloff": "step 1c.4", "airguard_cornerpush_veloff": "step 1c.4",
 	"p1stateno": "step 1c.5", "p2stateno": "step 1c.5", "p2getp1state": "step 1c.5",
 	"palfx_time": "1d", "palfx_color": "1d", "palfx_add": "1d", "palfx_mul": "1d", "palfx_sinadd": "1d",
 	"palfx_invertall": "1d", "envshake_time": "1d", "envshake_ampl": "1d", "envshake_freq": "1d",
@@ -733,8 +733,8 @@ func actionRefusal(c *ir.Controller) string {
 }
 
 // hitDefRefusal is why the backend cannot write one of a HitDef's ported parameters as given, or "": a flag parameter
-// whose flags are not one literal set; affectteam other than its default E (Simul and Tag, Milestone 2); a spark other
-// than none (an explod: skipped by name until Explod, 1d); priority's type not one literal flag.
+// whose flags are not one literal set; affectteam other than its default E (Simul and Tag, Milestone 2); priority's
+// type not one literal flag.
 func hitDefRefusal(p *ir.Param) string {
 	if _, ok := hitDefFlagParams[p.Name]; ok {
 		fl := p.Values[0].Expr
@@ -749,10 +749,6 @@ func hitDefRefusal(p *ir.Param) string {
 	case "affectteam":
 		if x := p.Values[0].Expr; x == nil || x.Kind != "Int" || x.Int != 1 {
 			return "HitDef's affectteam other than E, not ported yet (Simul and Tag, Milestone 2)"
-		}
-	case "sparkno", "guard_sparkno":
-		if x := p.Values[len(p.Values)-1].Expr; x == nil || x.Kind != "Int" || x.Int != -1 {
-			return "HitDef's " + p.Name + " other than -1: a spark, an explod (Explod, 1d)"
 		}
 	case "priority":
 		if len(p.Values) > 1 {

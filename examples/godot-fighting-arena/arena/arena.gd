@@ -18,6 +18,7 @@ const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 const Blend = preload("res://vibugen_runtime/rendering/blend.gd")
 const Display = preload("res://arena/display.gd")
+const Sparks = preload("res://arena/sparks.gd")
 
 const CHAR_NAME := "bola"
 const HOLD_AFTER_HALT := 120 # ticks the halt's reason stays on screen before the restart
@@ -69,6 +70,9 @@ var _last_state := [-1, -1]
 var _layer: Node2D
 var _display: Display
 var _name := ""
+var _sparks: Sparks # the common sparks' actions and pictures
+var _spark_layer: Node2D # above both players; its children are the sparks' sprites, reused
+var _add_material := CanvasItemMaterial.new()
 var _top: Node2D
 var _font: Font
 
@@ -87,6 +91,11 @@ func _ready() -> void:
 	_stage_data = JSON.parse_string(FileAccess.get_file_as_string("res://arena/stage.json"))
 	_layer = Node2D.new()
 	add_child(_layer)
+	_sparks = Sparks.new()
+	_spark_layer = Node2D.new()
+	_spark_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR # their pictures are drawn at 3/4 of their size
+	add_child(_spark_layer)
+	_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_name = FileAccess.get_file_as_string("res://chars/%s/data/display_name.txt" % CHAR_NAME)
 	_display = Display.new()
 	add_child(_display)
@@ -147,6 +156,7 @@ func _new_world() -> void:
 		world.free()
 	world = World.new() # its _init forgets the last world's halt (Unported.clear)
 	world.stage = Stage.from_data(_stage_data)
+	world.common_anims = _sparks
 	for n in 2:
 		var e := Entity.new()
 		e.char_data = _data
@@ -319,6 +329,28 @@ func _place_sprites() -> void:
 		var used := _place_entity(e, nodes, view)
 		for j in range(used, nodes.size()):
 			nodes[j].visible = false
+	_place_sparks(view)
+
+
+# One sprite for each spark, the first at the back, on its place and mirrored about it when its attacker faces left.
+func _place_sparks(view: Array) -> void:
+	var sparks := world.explod_draw_order()
+	while _spark_layer.get_child_count() < sparks.size():
+		var n := Sprite2D.new()
+		n.centered = false
+		_spark_layer.add_child(n)
+	for i in _spark_layer.get_child_count():
+		var s: Sprite2D = _spark_layer.get_child(i)
+		s.visible = i < sparks.size()
+		if not s.visible:
+			continue
+		var picture := _sparks.picture(sparks[i])
+		var k: float = view[2] / _sparks.pixels_per_unit
+		s.texture = picture["texture"]
+		s.offset = -picture["axis"]
+		s.material = _add_material if picture["add"] else null
+		s.scale = Vector2(k * sparks[i].facing, k)
+		s.position = _screen(sparks[i].pos.x, sparks[i].pos.y, view)
 
 
 # Sets the pass nodes of an entity's current element; gives how many it used.

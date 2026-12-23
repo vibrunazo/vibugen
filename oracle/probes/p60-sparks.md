@@ -124,7 +124,7 @@ prediction uses. A first run without it, on vibugen's oracle stage, had a black 
 
 **A shot can show the tick before the one it should.** In that first run the shot for tick 628 showed tick 627: 0 pixels
 differ from an image computed with P2 at 52. In a second run one shot of the seven was lost, which `run.sh` reports. The
-third had all seven right. The cause was not measured. So a shot is evidence only beside a prediction or a trace that
+third had all seven right, and so had the last run, whose traces are the stored ones. The cause was not measured. So a shot is evidence only beside a prediction or a trace that
 would show it a tick off.
 
 ## Run o: an offset, two sparks that never end, and a KO
@@ -174,6 +174,13 @@ runtime does not port that. It has nothing to do with a spark, so `vgsparko` get
 velocity, no action named). Expected: nothing changes. P1 has had no control since before 367, stands at speed 0 in action
 0 and keeps it, so every T, E, P and X line of the three stored traces comes out again byte for byte; the header's hash of
 the fixture alone differs. Runs p60 and p60k play `vgspark.def`, which this does not touch, and are made again for that hash.
+
+**Results, run**, stock and headless, all six runs: as expected. 0 of the 22,767 stored lines of the three traces change; the
+header's hash does. Stock against headless as before: 0 of 2,040, 0 of 1,440, and 10 of 2,442, the ground's dust. The eight
+shots equal their predictions exactly.
+
+The traces in `traces/p60-tev.trace`, `p60k-tev.trace` and `p60o-tev.trace` are the headless runs', made again together with
+the fixture as it now is; without the V lines.
 
 ## What is not checked here
 

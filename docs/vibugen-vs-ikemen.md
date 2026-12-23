@@ -265,3 +265,14 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **Why:** characters assert them in their intros (in 24 to 54 of the benchmark characters), so refusing them would
   refuse those intros, though the flags change nothing a character computes. The trace cannot see them: the headless
   observer does not print the global flags. Decided by the orchestrator (step 7).
+
+## The common sparks are the game's own
+
+- **IKEMEN GO** takes a HitDef's spark with no `S` from its fight screen's effects (the release's `data/fightfx.air`
+  and `.sff`): number 2 lasts 14 ticks there and number 3 lasts 17 [run: probe 60].
+- **vibugen** takes it from the actions the game gives, `World.common_anims`, and with none given, or no such number in
+  them, makes no spark. The arena gives vibugen's own five (`examples/godot-fighting-arena/effects`), for the numbers 0,
+  1, 2, 3 and 40, each of its own length, and a placeholder for the other fourteen numbers the release has. A number the
+  release does not have makes no spark in either: Bola names 200 for "none this time".
+- **Why:** the release's files are not vibugen's to ship, and a game wants its own look. No trigger sees a hit's spark
+  (its id is -1, and NumExplod counts ids of 0 or more), so its length changes nothing a character computes.

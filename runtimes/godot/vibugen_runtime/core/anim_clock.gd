@@ -18,6 +18,7 @@ var cur_elem := 0 # curelem, from 0
 var cur_elem_time := 0 # curelemtime
 var cur_time := 0 # curtime
 var known := true
+var loop_end := false # loopend: the action has played through once; an explod ends by it
 
 
 func _init(s: AnimSet, index: int) -> void:
@@ -125,6 +126,12 @@ func _update_clock() -> void:
 			Unported.reached("an action whose time before its loop start is negative (UpdateSprite)")
 
 
+# Animation.UpdateSprite (anim.go 654-672): the element whose sprite is shown, as an index into the set's arrays
+func update_sprite() -> int:
+	_update_clock()
+	return base + cur_elem
+
+
 # Animation.SetAnimElem (anim.go 587-619), with element time 0: elem from 1, which Char.setAnimElem has checked
 func set_elem(elem: int) -> void:
 	_check()
@@ -133,6 +140,7 @@ func set_elem(elem: int) -> void:
 		cur_elem = 0
 	cur_elem_time = 0
 	_update_clock()
+	loop_end = false
 	cur_time = 0 # elem_time reads it: 0 first
 	cur_time = -elem_time(cur_elem + 1) + cur_elem_time
 
@@ -156,6 +164,8 @@ func action() -> void:
 	if total_time != -1 and cur_time >= total_time:
 		cur_time = total_time - loop_time
 	cur_time += 1
+	if total_time != -1 and cur_time >= total_time:
+		loop_end = true
 
 
 # Action's next: the element after this one, past those of 0 ticks or less, unless the action holds on its last

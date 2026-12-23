@@ -6,8 +6,9 @@
 //
 // The vibugen program refuses Bola as a whole while any of its units has no form yet. A playable build cannot wait for
 // that, so this one leaves units out, as the world tests do: the units of compiler/backend-godot/testdata/bola-skips.txt
-// and the common states' MakeDust, RemapPal and FallEnvShake (the screen's shake as a player lands; stopping on it, no
-// round would end by KO) are left out with no stop; any other refused unit is left out and its state named in
+// every MakeDust (an explod no hit depends on; only NumExplod counts it, which Bola reads in one intro state that halts),
+// and the common states' RemapPal and FallEnvShake (the screen's shake as a player lands; stopping on it, no round
+// would end by KO) are left out with no stop; any other refused unit is left out and its state named in
 // Options.LeftOutStates, so that entering it halts the world by name. A refused unit in a negative state (one that runs
 // every tick) cannot halt on entry: it is left out and listed, and the build says so.
 //
@@ -262,7 +263,7 @@ func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error
 					k := strconv.Itoa(int(st))
 					notes[k] = append(notes[k], fmt.Sprintf("%s %s: left out", unit, why))
 				}
-			case st == 106 && typeOf[unit] == "MakeDust", st == 5900 && typeOf[unit] == "RemapPal",
+			case known && typeOf[unit] == "MakeDust", st == 5900 && typeOf[unit] == "RemapPal",
 				(st == 5100 || st == 5110) && typeOf[unit] == "FallEnvShake":
 				opts.Skip[unit] = "not ported: " + why
 				lines = append(lines, fmt.Sprintf("left out, no stop: %s %s", unit, why))

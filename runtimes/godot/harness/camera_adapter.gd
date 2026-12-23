@@ -8,6 +8,7 @@ const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
+const TraceLib = preload("res://harness/trace_lib.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const S := preload("res://vibugen_runtime/core/support.gd")
 const KO_VELOCITY := ["velocity.ground.gethit.ko.xmul", "velocity.ground.gethit.ko.add.x", "velocity.ground.gethit.ko.add.y",
@@ -209,6 +210,7 @@ func _run(w: World, k: Dictionary) -> String:
 			for i in k["chars"].size():
 				es.append(_hit_entity(w, k["chars"][i], 56 + i))
 			w.run_order = es
+			w.common_anims = TraceLib.common_set("0:5,2:5") # the common sparks the cases name
 			w.randseed = 12345 # the new world's Unported reason is clear
 			for g in w.sorted_order():
 				w.hit_detection_player(g)
@@ -252,7 +254,6 @@ static func _set_hit_more(hd, m: Dictionary) -> void:
 # The token of a stop by name in a hit case, as the oracle names the case's parameter outside the domain
 static func _hit_stop(reason: String) -> String:
 	for pair in [["guard, hitResult 2", "guard"], 
-			["a hit spark", "spark"],
 			["a HitDef's score", "score"], ["snaptime", "snaptime"], ["p1stateno", "p1stateno"],
 			["a getter bound to the attacker", "bind"]]:
 		if reason.contains(pair[0]):
@@ -277,6 +278,8 @@ static func _hit_state(w: World, e: Entity) -> String:
 	for ev in w.sound_events:
 		if ev[0] == e.id:
 			snd += "%d:%d:%d:%d," % [ev[2], ev[3], ev[4], String(ev[1]).length()]
+	for x in e.explods:
+		snd += " spark %d:%d:%s:%s:%s:%s" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x._relative.x), _h(x._relative.y), _h(x.facing)]
 	var f := [e.move_contact_type, e.move_contact_time, e.hit_pause_time, _ints(e.targets), _ints(e.hitdef_targets_buffer),
 		_ints(e.hitdef_targets), e.juggle, e.mhv_power, g.power, e.unique_hit_count, e.received_hits, int(e.counter_hit),
 		e.unhittable_time, int(e.hitdef_contact), _h(e.p1_facing), e.spr_priority, int(e.get_hit), int(e.changing_state),
@@ -368,6 +371,7 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	hd.forcecrouch = int(x["Forcecrouch"])
 	hd.numhits = int(x["Numhits"])
 	hd.sparkno = int(x["Sparkno"])
+	hd.sparkno_ffx = "s" if x["SparkOwn"] else "f"
 	hd.id = int(x["Id"])
 	hd.hitgetpower = int(x["Getpower"])
 	hd.hitgivepower = int(x["Givepower"])

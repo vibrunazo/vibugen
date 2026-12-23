@@ -5,23 +5,20 @@ lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refus
 A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead
 branches included; the first-reason column is what the build reports, for reading, not held.
 
-- Bola's own states: 77; with no reason in their entry or any of their controllers: 16
-- controllers: 859; with no reason: 624
-- units the build refuses: 236
+- Bola's own states: 77; with no reason in their entry or any of their controllers: 29
+- controllers: 859; with no reason: 644
+- units the build refuses: 216
 
 | Every | First | Reason |
 |---|---|---|
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
-| 27 | 0 | HitDef's sparkno other than -1: a spark, an explod (Explod, 1d) |
 | 27 | 25 | the redirect parent |
 | 23 | 0 | the expression form Flags |
 | 21 | 3 | the trigger Const size.yscale, not ported yet |
-| 20 | 20 | HitDef's parameter guardsound, not ported yet (step 1c.4) |
 | 14 | 14 | the controller PalFX, not ported yet |
 | 13 | 9 | the controller DestroySelf, not ported yet |
 | 10 | 8 | the controller Explod, not ported yet |
 | 10 | 9 | the controller Helper, not ported yet |
-| 9 | 0 | HitDef's parameter airguard_velocity, not ported yet (step 1c.4) |
 | 9 | 7 | the controller EnvShake, not ported yet |
 | 9 | 9 | the controller SuperPause, not ported yet |
 | 8 | 8 | the controller AfterImage, not ported yet |
@@ -30,13 +27,11 @@ branches included; the first-reason column is what the build reports, for readin
 | 7 | 0 | HitDef's parameter guard_dist_x, not ported yet (step 1c.4) |
 | 7 | 5 | HitDef's parameter p2stateno, not ported yet (step 1c.5) |
 | 5 | 5 | AssertSpecial's flag noshadow, not ported yet |
-| 5 | 0 | HitDef's parameter guard_velocity, not ported yet (step 1c.4) |
 | 5 | 5 | the controller BGPalFX, not ported yet |
 | 5 | 5 | the controller TargetDrop, not ported yet |
 | 5 | 4 | the redirect root |
 | 5 | 5 | the trigger ProjContactTime, not ported yet |
 | 5 | 5 | the trigger ProjHitTime, not ported yet |
-| 4 | 0 | HitDef's guard_sparkno other than -1: a spark, an explod (Explod, 1d) |
 | 4 | 0 | HitDef's parameter envshake_ampl, not ported yet (1d) |
 | 4 | 0 | HitDef's parameter envshake_freq, not ported yet (1d) |
 | 4 | 0 | HitDef's parameter envshake_time, not ported yet (1d) |

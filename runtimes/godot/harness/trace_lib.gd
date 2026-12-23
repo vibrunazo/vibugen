@@ -119,6 +119,22 @@ static func seed_inputs(world: World, ticks: Dictionary) -> void:
 		return
 
 
+# The common actions a run is given, "<number>:<ticks>,...": each of one element, for the sparks' numbers and lengths
+static func common_set(list: String) -> AnimClock.AnimSet:
+	var set := AnimClock.AnimSet.new()
+	for item in list.split(","):
+		var v := item.split(":")
+		set.numbers.append(int(v[0]))
+		set.first.append(set.times.size())
+		set.times.append(int(v[1]))
+		set.loop_starts.append(0)
+		set.total_times.append(int(v[1]))
+		set.loop_times.append(int(v[1]))
+		set.pre_loop_times.append(0)
+	set.first.append(set.times.size())
+	return set
+
+
 # The replay's seed, from the trace's "# seed" line.
 static func read_seed(path: String) -> int:
 	for l in FileAccess.get_file_as_string(path).split("\n", false):
@@ -499,8 +515,9 @@ static func elem(e: Entity) -> int:
 
 
 # One tick of the runtime's trace: E, W and V lines for the comparison, the generator at the tick's end (G), each sound
-# played in it (Z, emptying the world's list), and, given names, each player's command states as the command overlay
-# writes them (C: 1 or 0 for each name, in order).
+# played in it (Z, emptying the world's list), each explod (X, as the headless observer's, with its place, facing and
+# element) and, of two or more, the owners in drawing order (DRAWN), and, given names, each player's command states as
+# the command overlay writes them (C: 1 or 0 for each name, in order).
 static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		names: PackedStringArray = PackedStringArray()) -> void:
 	out.store_line("T %d" % t)
@@ -524,6 +541,15 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		out.store_line("Z t=%d snd id=%d ffx=%s group=%d number=%d channel=%d freqmul=%s" % [t, s[0], s[1], s[2], s[3],
 			s[4], bits(s[5])])
 	world.sound_events.clear()
+	for e in world.players:
+		for x in e.explods:
+			out.store_line("X t=%d slot=%d id=-1 owner=%d anim=%d x=%s y=%s facing=%s elem=%d" % [t, e.player_no, x.owner_id,
+				x.anim_no, bits(x.pos.x), bits(x.pos.y), bits(x.facing), x.cur_frame - x.anim.base + 1])
+	var order := PackedStringArray()
+	for x in world.explod_draw_order():
+		order.append(str(x.owner_id))
+	if order.size() > 1:
+		out.store_line("DRAWN t=%d back_to_front=%s" % [t, ",".join(order)])
 	if not names.is_empty():
 		for e in world.players:
 			var b := ""

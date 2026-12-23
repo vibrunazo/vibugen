@@ -20,5 +20,10 @@ command buffer. Player 2 stands still.
 - Where the runtime stops by name (an unported branch, or a state this build left out), the reason is shown and
   printed, and the round starts again two seconds later. A state that runs with a unit left out, with no stop, says so
   in yellow.
-- Smoke test, which also measures the display against the world: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.8.
-  Screenshots of a scripted run: `smoke/capture.sh <folder>`, and of the display: `smoke/capture.sh <folder> display`.
+- A hit shows a spark, from `effects/`. `arena/sparks.gd` gives the world its common sparks and the scene their pictures:
+  a game with art of its own changes that file. A common number with no art shows a magenta
+  square; a number that is no common one shows nothing, as in IKEMEN GO.
+- Smoke test: `smoke/smoke.sh` with `GODOT_BIN` naming Godot 4.8. It also measures the display against the world, and
+  throws each of Bola's attacks a key can reach once and prints what came of it. Screenshots of a scripted run:
+  `smoke/capture.sh <folder>`, of the display: `smoke/capture.sh <folder> display`, and of
+  a spark on each side: `smoke/capture.sh <folder> sparks`.

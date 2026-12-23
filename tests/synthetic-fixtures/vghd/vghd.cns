@@ -184,3 +184,35 @@ fall.animtype = DiagUp
 air.fall = 0
 air.velocity = -4
 down.velocity = -2
+
+; the hit sparks' step (probe 60): the spark numbers with a prefix and by an expression, and guard's parameters that
+; are stored before guard is ported, each with every value
+[Statedef 207]
+type = S
+
+[State 207, an own spark, the guard's parameters]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+ground.velocity = -3, -2
+sparkno = S9000 + var(1)
+guard.sparkno = 41
+guardsound = S5, 3
+guard.velocity = -6.5, -1.25
+airguard.velocity = -2.75, -3.5
+
+; one value each, and guard.velocity's x the default of ground.cornerpush.veloff
+[Statedef 208]
+type = S
+
+[State 208, single values]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+ground.velocity = -3
+air.velocity = -1.5, -4
+sparkno = 3
+guard.sparkno = S9004
+guardsound = 6
+guard.velocity = -4
+airguard.velocity = -1.75

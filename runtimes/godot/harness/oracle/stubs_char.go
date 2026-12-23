@@ -214,6 +214,7 @@ type Char struct {
 	palfx                                                                         *PalFX
 	p1facing                                                                      float32
 	vgSounds                                                                      [][4]int32
+	vgExplods                                                                     []*Explod
 	// the ko cases set these
 	lifeMax, redLife, koEchoTimer int32
 	pauseBool, ownpal, immortal   bool

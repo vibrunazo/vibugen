@@ -4,8 +4,8 @@
 # the folder given. The kit's capture runs only from addons/godot_kit inside the project, so a copy of it is put there,
 # as the golden-image test does (git-ignored, never changed). Needs a display, a GPU and GODOT_BIN (Godot 4.8).
 # With "display" after the folder, the on-screen display's run instead (smoke/display_shots.gd): the round's word, both
-# life bars part empty, the KO, and round 2.
-#   smoke/capture.sh <out folder> [display] [frame ...]
+# life bars part empty, the KO, and round 2. With "sparks", smoke/spark_shots.gd: a hit from each side.
+#   smoke/capture.sh <out folder> [display|sparks] [frame ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$1"; shift
@@ -13,6 +13,9 @@ SCENE=arena/arena.tscn RUN=demo FRAMES="200 330 362 378 384 430 470 485"
 if [ "${1:-}" = display ]; then
     shift
     SCENE=smoke/display_shots.tscn RUN=display FRAMES="240 460 540 1710"
+elif [ "${1:-}" = sparks ]; then
+    shift
+    SCENE=smoke/spark_shots.tscn RUN=sparks FRAMES="331 446"
 fi
 [ $# -gt 0 ] && FRAMES="$*"
 rm -rf addons/godot_kit && mkdir -p addons && cp -r ../../runtimes/godot/addons/godot_kit addons/godot_kit

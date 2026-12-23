@@ -27,7 +27,7 @@ Every swap must apply to the files as they are, with --only or without: one that
 swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
 <work>/baseline-<slot>-<check>.log, which nothing removes.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|ko] [--failfast]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|ko|spark] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -595,6 +595,23 @@ def swaps():
          'if intro == fade_start and not fade_out:'))
     add('all three', WORLD, 's8c: RoundNotOver\'s turn-back a tick late',
         ('assert_round_not_over and intro == fade_start:', 'assert_round_not_over and intro == fade_start + 1:'))
+    # the hit spark (labelled "spark:", oracle/probes/p60-sparks.md).
+    # `sparkno >= 0` made `> 0` is not here: no trace has a spark 0, and the hit cases, which this does not run, catch it
+    EXPLOD = 'runtimes/godot/vibugen_runtime/core/explod.gd'
+    add('all three', EXPLOD, 'spark: x not mirrored', ('Vector2(offset[0] * facing, offset[1])', 'Vector2(offset[0], offset[1])'))
+    add('all three', EXPLOD, 'spark: it follows its attacker', ('\t\t\t_bind_time -= 1\n', '\t\t\tpass\n'))
+    add('all three', EXPLOD, 'spark: the attacker\'s drawing offset left out', (' + Support.f32(Support.f32(c.offset_x() * s) / s)', ''))
+    add('all three', EXPLOD, 'spark: the element of the tick after', ('\t\tcur_frame = anim.update_sprite()\n\tif ends:', '\t\tpass\n\tif ends:'),
+        ('\t\tanim.action()\n', '\t\tanim.action()\n\t\tcur_frame = anim.update_sprite()\n'))
+    add('all three', CLOCK, 'spark: its action ends a tick late', ('cur_time >= total_time:\n\t\tloop_end = true', 'cur_time > total_time:\n\t\tloop_end = true'))
+    add('all three', CLOCK, 'spark: an endless action ends', ('if total_time != -1 and cur_time >= total_time:\n\t\tloop_end = true', 'if cur_time >= total_time:\n\t\tloop_end = true'))
+    add('all three', ENTITY, 'spark: own and common actions exchanged', ('char_data.anims if ffx == "s" else world.common_anims', 'char_data.anims if ffx != "s" else world.common_anims'))
+    add('all three', ENTITY, 'spark: kept into the next round', ('\texplods.clear() # clearPlayerAssets', '\tpass # clearPlayerAssets'))
+    add('all three', 'runtimes/godot/vibugen_runtime/core/hit_result.gd', 'spark: the getter\'s', ('\t\tc.spawn_spark(', '\t\tgetter.spawn_spark('))
+    add('all three', WORLD, 'spark: the older behind', ('\tout.reverse()\n\treturn out\n', '\treturn out\n'))
+    add('all three', WORLD, 'spark: updated from the tick after its hit', ('\t\te.update_explods(begins, ends)\n', '\t\tpass\n'),
+        ('func frame() -> bool:\n', 'func frame() -> bool:\n\tfor e in players:\n\t\te.update_explods(true, true)\n'))
+    add('interpreter', 'runtimes/godot/vibugen_runtime/vm/controllers.gd', 'spark: guard.velocity and airguard.velocity exchanged', ('hd.guard_velocity if p[0] == Op.hitDef_guard_velocity else hd.airguard_velocity', 'hd.guard_velocity if p[0] != Op.hitDef_guard_velocity else hd.airguard_velocity'))
     # step 1c.3 (labelled "ko:"): the KO, the frame clock and the round after (oracle/probes/p59-ko.md)
     HITRES = 'runtimes/godot/vibugen_runtime/core/hit_result.gd'
     add('all three', HITRES, 'ko: xmul left out', ('\t\tif not air and ghv.yvel == 0:', '\t\tif false:'))
@@ -793,6 +810,7 @@ def main():
               ('ko', '^TestKOProbe$/^p59(a|b|c|d|e|f|g|v)$'),  # its runs in two groups, for the same reason
               ('ko2', '^TestKOProbe$/^p59(h1|h2|k1|k2|l1|l2|n|o|p|q|r|s|t|u|w)$'),
               ('hit', '^TestHitProbe$'),  # apart for the same reason
+              ('spark', '^TestSparkProbe$'),
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),

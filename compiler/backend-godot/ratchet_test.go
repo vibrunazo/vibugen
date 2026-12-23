@@ -116,15 +116,16 @@ func actionReasons(c *ir.Controller) []string {
 }
 
 // TestCensusEveryReason: a controller with two refusals has both in the census. The build stops at the first, and until
-// 2026-12-22 the census did too: Bola's guardsound hid its hit sparks.
+// 2026-12-22 the census did too: Bola's guardsound hid its hit sparks. The two names are no parameter's, so that no
+// port takes their refusal away.
 func TestCensusEveryReason(t *testing.T) {
 	number := func(n int64) []ir.Value { return []ir.Value{{Expr: &ir.Node{Kind: "Int", Int: n}}} }
-	hd := ir.Controller{Type: "HitDef", Line: 5, Params: []ir.Param{{Name: "guardsound", Values: number(6)},
-		{Name: "sparkno", Values: number(2)}}}
+	hd := ir.Controller{Type: "HitDef", Line: 5, Params: []ir.Param{{Name: "refused_one", Values: number(6)},
+		{Name: "refused_two", Values: number(2)}}}
 	ch := &ir.Character{States: []ir.State{{No: 200, Origin: "character", File: "a.cns", Line: 1,
 		Controllers: []ir.Controller{hd}}}}
 	got := censusReasons(ch)["a.cns:5"]
-	for _, name := range []string{"guardsound", "sparkno"} {
+	for _, name := range []string{"refused_one", "refused_two"} {
 		one := hd
 		for _, p := range hd.Params {
 			if p.Name == name {
