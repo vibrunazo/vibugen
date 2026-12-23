@@ -160,6 +160,21 @@ ended on 813, with P2 in state 5100 since 302: this art has no action for that s
 waits. Now `vgsparko` sends a dead P2 on to 5150 after 20 ticks. All they reached was as expected, and the
 expectation is unchanged but for the dust, which it had left out.
 
+**Results, run**, stock and headless:
+
+- The 916 `X` lines as expected: P2's 9005 on 150 to 623 and P1's on 200 to 623, round 1's last tick; 9001 on 260 to 277,
+  18 ticks, through the slow motion; none in round 2, from its tick 0.
+- P1 at 990 from 151, P2 at 10 from 201 and at 0 from 261. Stock against headless, 10 of 2,442 T, E and P lines differ,
+  each in the explod count alone, on 303 to 312.
+- The shot of 240 equals the prediction exactly, 56,448 opaque pixels: the newer spark is behind the older.
+
+**A fourth form of run o, expected before it is run.** The runtime, given the trace above, equals it to tick 366 and stops by
+name on 367: P1 goes to its win pose, state 180, which `vgsparko` does not have. IKEMEN GO goes on with an empty state; the
+runtime does not port that. It has nothing to do with a spark, so `vgsparko` gets a state 180 (type S, no control, no
+velocity, no action named). Expected: nothing changes. P1 has had no control since before 367, stands at speed 0 in action
+0 and keeps it, so every T, E, P and X line of the three stored traces comes out again byte for byte; the header's hash of
+the fixture alone differs. Runs p60 and p60k play `vgspark.def`, which this does not touch, and are made again for that hash.
+
 ## What is not checked here
 
 - The guard spark's use: with guard (1c.4). Here only that its number is never taken for a hit's.

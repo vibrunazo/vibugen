@@ -118,6 +118,14 @@ trigger1 = time = 30
 value = 0
 ctrl = 1
 
+; The win pose, in the stance's action
+[Statedef 180]
+type = S
+movetype = I
+physics = S
+ctrl = 0
+velset = 0, 0
+
 [Statedef -2]
 
 [State -2, no bars]
