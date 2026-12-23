@@ -1,0 +1,170 @@
+; Constants: ordinary values, written for this fixture; every length differs from the other character's in the world.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 3
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 0.75
+yscale = 1.25
+ground.back = 28
+ground.front = 30
+air.back = 20
+air.front = 22
+height = 120
+attack.dist = 320
+proj.attack.dist = 180
+proj.doscale = 0
+head.pos = -10, -180
+mid.pos = -10, -120
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 5
+walk.back = -4.5
+run.fwd = 9, 0
+run.back = -9, -7.5
+jump.neu = 0, -17
+jump.back = -5
+jump.fwd = 5
+runjump.back = -5, -16
+runjump.fwd = 8, -16
+airjump.neu = 0, -16
+airjump.back = -5
+airjump.fwd = 5
+
+[Movement]
+airjump.num = 1
+airjump.height = 70
+yaccel = 1
+stand.friction = .85
+crouch.friction = .82
+
+; Probe 63 (oracle/probes/p63-custom-states.md): vgcusb's attacks, by game time, and what it reads on every tick from its own
+; state -2, thrown or not. The states are vgcus.st's.
+[Statedef -2]
+
+[State -2, the power's exponent]
+type = VarSet
+trigger1 = 1
+var(0) = 6
+
+[State -2, the command]
+type = VarSet
+trigger1 = 1
+var(10) = command = "swap"
+
+[State -2, P2Dist x]
+type = VarSet
+trigger1 = 1
+var(11) = floor(p2dist x * 100)
+
+[State -2, GameWidth]
+type = VarSet
+trigger1 = 1
+var(12) = floor(gamewidth)
+
+[State -2, Const240p]
+type = VarSet
+trigger1 = 1
+var(13) = floor(const240p(100))
+
+[State -2, a whole power]
+type = VarSet
+trigger1 = 1
+var(14) = 2 ** var(0)
+
+[State -2, P2BodyDist x]
+type = VarSet
+trigger1 = 1
+var(15) = floor(p2bodydist x * 100)
+
+[State -2, the actions there are]
+type = VarSet
+trigger1 = 1
+var(16) = animexist(700) + 2 * selfanimexist(700) + 4 * animexist(701) + 8 * selfanimexist(701)
+
+[State -2, P2Name]
+type = VarSet
+trigger1 = 1
+var(17) = (p2name = "vgcusa") + 2 * (p2name = "vgcusb")
+
+[State -2, its own walk]
+type = VarSet
+trigger1 = 1
+var(18) = floor(const(velocity.walk.fwd.x) * 100)
+
+[State -2, Vel x]
+type = VarSet
+trigger1 = 1
+var(19) = floor(vel x * 100)
+
+[State -2, both back to their places]
+type = PosSet
+trigger1 = gametime = 190
+trigger2 = gametime = 290
+trigger3 = gametime = 390
+trigger4 = gametime = 470
+trigger5 = gametime = 570
+trigger6 = gametime = 670
+trigger7 = gametime = 750
+trigger8 = gametime = 830
+trigger9 = gametime = 910
+trigger10 = gametime = 990
+trigger11 = gametime = 1090
+trigger12 = gametime = 1190
+trigger13 = gametime = 1270
+trigger14 = gametime = 1350
+x = ifelse(teamside = 1, const240p(-60.125), const240p(60.125))
+
+[State -2, a]
+type = ChangeState
+trigger1 = gametime = 304
+value = 310
+
+[State -2, c]
+type = ChangeState
+trigger1 = gametime = 924
+value = 320
+
+[State -2, d]
+type = ChangeState
+trigger1 = gametime = 1004
+value = 330
+
+[State -2, e]
+type = ChangeState
+trigger1 = gametime = 1104
+value = 340
+
+[State -2, f]
+type = ChangeState
+trigger1 = gametime = 1204
+value = 350
+
+[State -2, g]
+type = ChangeState
+trigger1 = gametime = 1284
+value = 360
+
+[State -2, n]
+type = ChangeState
+trigger1 = gametime = 1364
+value = 370
+
+[State -2, out of the other's states after its d]
+type = SelfState
+trigger1 = gametime = 544
+value = 0
+ctrl = 1

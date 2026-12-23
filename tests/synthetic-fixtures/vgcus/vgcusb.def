@@ -1,0 +1,19 @@
+; A clean-room fixture pair for custom states and throws (Milestone 1c, probe 63: oracle/probes/p63-custom-states.md),
+; written for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures.
+; vgcusb is of MUGEN 1.0, at localcoord 640. The states both share are vgcus.st.
+[Info]
+name = "vgcusb"
+displayname = "vgcusb"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgcusb.cmd
+cns = vgcusb.cns
+st = vgcusb.cns
+st1 = vgcus.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgcusb.air
+sound = clean.snd
