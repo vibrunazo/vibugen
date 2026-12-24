@@ -14,7 +14,8 @@
 # Camera (Reset, Init, action, Update) run tick after tick as System.action runs it, with the x limits, and
 # Char.xScreenBound, track and update's interpolation, on random stages and players, against core/camera.gd, world.gd
 # and entity.gd; its hit detection and what a hit writes; and the KO. own: a character in another's states: the change of state
-# with its units, by a throw's hit (p1stateno, p2stateno), alone, and on the tick after a hit; and the targets let go.
+# with its units, by a throw's hit (p1stateno, p2stateno), alone, and on the tick after a hit; the targets let go; and
+# the binds and what a character does to its targets, step after step.
 # math: Godot's math functions against Go's math
 # package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off),
 # Python, and GODOT_BIN, the Godot 4.8 engine; Godot runs through the owner's kit (addons/godot_kit), which ends a

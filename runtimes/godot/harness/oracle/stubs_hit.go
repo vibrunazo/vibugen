@@ -117,19 +117,8 @@ func (c *Char) getOwnChannels(int) []*SoundChannel {
 	return []*SoundChannel{{stopOnGetHit: true, owner: c}}
 }
 
-func (c *Char) resetBind() { vgStopAt("a bind") }
-
-// char.go 7893-7895 and 10081-10085
-func (c *Char) isTargetBound() bool { return c.ghv.idMatch(c.bindToId) }
-func (c *Char) gethitBindClear() {
-	if c.isTargetBound() {
-		c.resetBind()
-	}
-}
-func (c *Char) setBindToId(*Char, bool) { vgStopAt("snaptime, a bind") }
-func (c *Char) setBindTime(int32)       {}
 func (c *Char) selfState(no, anim, _, ctrl int32, ffx string) {
-	if sys.vgOwners { // the gethit cases' guarded hits (char.go 6762-6770, with no readplayerid)
+	if sys.vgOwners { // the gethit and bind cases' (char.go 6762-6770, with no readplayerid)
 		c.changeStateEx(no, c.playerNo, anim, ctrl, ffx)
 		return
 	}
@@ -137,11 +126,14 @@ func (c *Char) selfState(no, anim, _, ctrl int32, ffx string) {
 		c.ss.no, c.ss.time, c.vgCtrl = no, 0, ctrl != 0
 		return
 	}
-	vgStopAt("a bind")
+	panic("outside the cases' domain: a character's own state")
 }
 func (c *Char) setCtrl(b bool)   { c.vgCtrl = b }
 func (c *Char) scoreAdd(float32) { vgStopAt("a score") }
-func (c *Char) pause() bool      { return false }
+
+// IKEMEN GO's own bars, which the runtime does not keep
+func (c *Char) redLifeAdd(float64, bool)     {}
+func (c *Char) dizzyPointsAdd(float64, bool) {}
 
 // spawnExplod, setPos and commitExplod: the spark recorded as the runtime keeps it (its Entity.explods). setPos holds
 // pPos's lines that a spark's first update does not write over (char.go 1768-1770). commitExplod drops one whose action

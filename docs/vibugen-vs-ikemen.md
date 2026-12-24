@@ -70,6 +70,24 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   them, found no `asin` or `acos` at all (nor `tan`, `ln`, `log` or `exp`) [read: the owner's census, made from
   third-party characters and not kept in this repository]. The owner dropped the branch on that evidence (plan D10).
 
+## A distance that is no number
+
+- **IKEMEN GO**: a HitDef's `snap` with a time holds the getter on the axes on which it moved it. Held on x alone, its offset on y
+  is NaN, and `Char.distY` adds it for a character held in a MUGEN character's state, for it asks for x's bind only
+  (char.go 9005-9010). `P2Dist y`, `P2BodyDist y` and the others through `distY` are then undefined: 0 in a comparison or in
+  arithmetic, kept through a range and `floor`, and 0 once stored in an int variable [read; run: probe 66's case i].
+- **vibugen**: the fallback form and the interpreter keep IKEMEN GO's undefined and equal it. The plain form computes with
+  the NaN: a comparison with it is false, arithmetic gives NaN, and `floor` stored in an int variable gives -2147483648 [run:
+  probe 66's case i, two variables in the plain form on ticks 925 to 930, six values in each of the runs p66 and p66s,
+  which `TestBindProbe` states exactly; every other value of the case is equal].
+- **For which characters:** one hit by such a snap while it already stands at the snap's height, during the hold, when the state it
+  is in reads a y distance. Of 68 local characters two write a snap with a time [read, counted locally]. One of them reaches the
+  case: its snap has a y of 0 and a time of 1, so two characters standing on the ground are held on x alone for that tick. The other's
+  hits only characters in the air, where the two heights are rarely equal. Which state reads the distance then is the one hit's own to
+  say: 58 of the 67 folders searched read a y distance somewhere. No such pair has been run.
+- **Why not match it:** the plain form's value is a number or a NaN by its type, so matching means a test on every y
+  distance read, in every state of every character, for this case. The owner's to decide.
+
 ## Division of a none-typed value by a float between -1 and 1
 
 - **IKEMEN GO** panics: `div` takes the int path when its left operand is none-typed (not undefined: `IsUndefined` is

@@ -1298,3 +1298,38 @@ const hitFallSet_zvel := 3
 const targetDrop_excludeid := 0
 const targetDrop_keepone := 1
 const targetDrop_redirectid := 2
+
+# targetBind's parameters.
+const targetBind_id := 0
+const targetBind_index := 1
+const targetBind_pos := 3
+const targetBind_redirectid := 4
+const targetBind_time := 2
+
+# targetState's parameters.
+const targetState_id := 0
+const targetState_index := 1
+const targetState_redirectid := 3
+const targetState_value := 2
+
+# targetFacing's parameters.
+const targetFacing_id := 0
+const targetFacing_index := 1
+const targetFacing_redirectid := 3
+const targetFacing_value := 2
+
+# targetLifeAdd's parameters.
+const targetLifeAdd_absolute := 2
+const targetLifeAdd_dizzy := 4
+const targetLifeAdd_id := 0
+const targetLifeAdd_index := 1
+const targetLifeAdd_kill := 3
+const targetLifeAdd_redirectid := 7
+const targetLifeAdd_redlife := 5
+const targetLifeAdd_value := 6
+
+# targetPowerAdd's parameters.
+const targetPowerAdd_id := 0
+const targetPowerAdd_index := 1
+const targetPowerAdd_redirectid := 3
+const targetPowerAdd_value := 2

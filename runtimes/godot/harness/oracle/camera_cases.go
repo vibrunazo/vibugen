@@ -7,7 +7,7 @@ package main
 // copies read varies, around the values of the stages the probes use, and the window's height, the logic speed and
 // the zoom switch with them. Each case is a JSON line; the expected result is a text line the runtime's adapter
 // (harness/camera_adapter.gd) writes the same way. A case the port stops on (the Follow or Free view; a stage that
-// zooms; track with a binding, which the build refuses) expects "stop".
+// zooms) expects "stop".
 
 import (
 	"bufio"
@@ -63,7 +63,7 @@ type camChar struct {
 	Posfreeze, Pushed          bool
 	Acttmp                     int8
 	BindTime                   int32
-	BindPos                    string     // x only: NaN or not
+	BindPos, BindAdd           [3]string  // NaN on an axis that is not held
 	BindTo                     int        // -1: no character bound to; else the index of the other character
 	Push                       *pushProps `json:",omitempty"` // push: what pushDetection reads besides the above
 	EdgeP                      *edgeProps `json:",omitempty"` // edge: what the edge triggers and Width read
@@ -433,7 +433,7 @@ func hitState(c *Char) string {
 		g.hitshaketime, g.hittime, g.slidetime, g.ctrltime, encF(g.xvel), encF(g.yvel), g.groundtype, g.airtype, g.animtype,
 		g.damage, g.hitcount, g.hitid, g.playerid, g.playerno, g.teamside, g.attr, Btoi(g.guarded), Btoi(g.fallflag),
 		Btoi(g.kill), g.hitpower, g.hitdamage, g.facing, g.priority, g._type, tb, encF(g.xoff), encF(c.mhv.cornerpush_veloff),
-		encF(g.ground_velocity[0])) + hitStateFall(c)
+		encF(g.ground_velocity[0])) + hitStateFall(c) + bindOf(c)
 }
 
 // hitStateFall is the rest of what a hit's result writes and the hit cases read: the GetHitVar fields hitState leaves
@@ -772,12 +772,15 @@ func randTicks(r *rand.Rand, n int) []camTick {
 	return out
 }
 
+// noPlace is a bind's offset on no axis
+var noPlace = [3]string{encF(float32(math.NaN())), encF(float32(math.NaN())), encF(float32(math.NaN()))}
+
 func randCamChar(r *rand.Rand) camChar {
 	pick := func(fs ...float32) string { return encF(fs[r.Intn(len(fs))]) }
 	c := camChar{Facing: pick(1, -1), Localscl: pick(1, 0.5, 2), Screenbound: r.Intn(4) != 0,
 		Stagebound: r.Intn(3) != 0, MoveX: r.Intn(4) != 0, MoveY: r.Intn(4) != 0, Standby: r.Intn(10) == 0,
 		Posfreeze: r.Intn(8) == 0, Pushed: r.Intn(3) == 0, Acttmp: int8(r.Intn(4) - 1), BindTo: -1,
-		BindPos: encF(float32(math.NaN()))}
+		BindPos: noPlace, BindAdd: [3]string{encF(0), encF(0), encF(0)}}
 	for j := 0; j < 3; j++ {
 		c.Pos[j] = encF(float32(r.Intn(1200)-600) + float32(r.Intn(100))/16)
 		c.OldPos[j] = encF(f32(c.Pos[j]) + float32(r.Intn(21)-10)*0.3)
@@ -795,7 +798,7 @@ func randCamChar(r *rand.Rand) camChar {
 	if r.Intn(4) == 0 {
 		c.BindTime = int32(1 + r.Intn(5))
 		if r.Intn(2) == 0 {
-			c.BindPos = encF(3)
+			c.BindPos[0] = encF(3)
 		}
 		if r.Intn(2) == 0 {
 			c.BindTo = 1
@@ -810,7 +813,9 @@ func makeChar(c camChar, id int32) *Char {
 	for j := 0; j < 3; j++ {
 		ch.pos[j], ch.oldPos[j], ch.interPos[j], ch.vel[j] = f32(c.Pos[j]), f32(c.OldPos[j]), f32(c.InterPos[j]), f32(c.Vel[j])
 	}
-	ch.bindPos[0] = f32(c.BindPos)
+	for j := range ch.bindPos {
+		ch.bindPos[j], ch.bindPosAdd[j] = f32(c.BindPos[j]), f32(c.BindAdd[j])
+	}
 	ch.edgeWidth = [2]float32{f32(c.Edge[0]), f32(c.Edge[1])}
 	flag := func(on bool, f CharSpecialFlag) {
 		if on {
@@ -980,7 +985,7 @@ func randEdgeChar(r *rand.Rand, xmin, xmax float32) camChar {
 		p.Ops = append(p.Ops, op)
 	}
 	ls := 320 / float32(p.Localcoord)
-	c := camChar{Facing: pick(1, -1), Localscl: encF(ls), BindTo: -1, BindPos: encF(float32(math.NaN()))}
+	c := camChar{Facing: pick(1, -1), Localscl: encF(ls), BindTo: -1, BindPos: noPlace, BindAdd: [3]string{encF(0), encF(0), encF(0)}}
 	var x float32
 	switch r.Intn(3) {
 	case 0: // at or near the left limit
@@ -1134,12 +1139,12 @@ func runCamCase(k camCase) (out string) {
 		c.xScreenBound()
 		return charState(c)
 	case "track":
-		if k.Stage.View != 0 || k.Chars[0].BindTime > 0 {
+		if k.Stage.View != 0 {
 			return "stop"
 		}
 		c := makeChar(k.Chars[0], 0)
 		other := makeChar(k.Chars[1], 1)
-		sys.chars = [][]*Char{{c}, {other}}
+		sys.chars, sys.charList.idMap = [][]*Char{{c}, {other}}, map[int32]*Char{0: c, 1: other}
 		if k.Chars[0].BindTo >= 0 {
 			c.bindToId = 1
 		}
@@ -1218,7 +1223,7 @@ func runCamCase(k camCase) (out string) {
 		sys.charList.runOrder = nil
 		if hitDiag { // every stop IKEMEN GO's code met, not only the case's own
 			var met []string
-			for _, o := range []string{"score", "snaptime", "bind"} {
+			for _, o := range []string{"score"} {
 				if hitOutReached(o, chars) {
 					met = append(met, o)
 				}
@@ -1243,7 +1248,7 @@ func runCamCase(k camCase) (out string) {
 		return strings.Join(o, " | ")
 	case "ko":
 		return runKo(k)
-	case "change", "gethit", "targets", "version":
+	case "change", "gethit", "targets", "version", "bind":
 		return runOwn(k)
 	case "clsn":
 		// a HitDef's box check (hitDetectionPlayer, char.go 13527): the attacker's Clsn1 against the getter's group
@@ -1447,6 +1452,7 @@ func genCam(dir string) {
 	var arms = map[string]int{}
 	hitReached := 0
 	rg := rand.New(rand.NewSource(20261223)) // the guard's later additions, drawn apart so the cases stay as they were
+	rb := rand.New(rand.NewSource(20261225)) // and the binds'
 	for i := 0; i < 15000; i++ {
 		aimed := i >= 12000 // both attack, every gate of the getter open: the trades, priorities and throws
 		chars := randPushChars(r, 2)
@@ -1487,7 +1493,7 @@ func genCam(dir string) {
 		if r.Intn(4) == 0 {
 			// no ReversalDef: the runtime's stops for it are inside detection, where IKEMEN GO's code leaves no mark, and
 			// the backend refuses the controller
-			out = []string{"score", "snaptime", "p1stateno", "bind"}[r.Intn(4)]
+			out = []string{"score", "", "p1stateno", ""}[r.Intn(4)]
 		}
 		arms["out="+out]++
 		if r.Intn(10) == 0 { // P1's mindist exactly at P2 (the comparison's edge)
@@ -1518,6 +1524,11 @@ func genCam(dir string) {
 			if len(chars) == 2 && chars[1-j].Hit.Res.More.Bools["forcenofall"] && r.Intn(2) == 0 {
 				chars[j].Hit.Res.GhvFallflag = true
 				arms["fallflag before, forcenofall"]++
+			}
+		}
+		if len(chars) == 2 { // a snap with a time, and a getter the attacker, or the getter, holds already
+			for j := range chars {
+				randBind(rb, &chars[j], 1-j, arms)
 			}
 		}
 		// the two sounds' prefixes, told apart by their length (playSound's record); a fall flag a hit before left, on a
@@ -1725,6 +1736,48 @@ func randHitRes(r *rand.Rand, arms map[string]int) hitResProps {
 	return x
 }
 
+// randBind draws what a hit reads and writes of a bind: the attacker's snap time and its snap on each axis, and whether the
+// character is held by the other already, on which axes and for how long
+func randBind(r *rand.Rand, cc *camChar, other int, arms map[string]int) {
+	x := &cc.Hit.Res
+	if r.Intn(3) == 0 {
+		x.Snaptime = []int32{1, 5, -1, -7}[r.Intn(4)]
+		arms["snaptime"]++
+	}
+	if r.Intn(3) == 0 {
+		x.Mindist = encF([]float32{20, -10, 35.5}[r.Intn(3)])
+		if x.More.Floats == nil {
+			x.More.Floats = map[string]string{}
+		}
+		x.More.Floats["maxdist0"] = x.Mindist
+		if y := encF([]float32{-12.25, 0, 30}[r.Intn(3)]); r.Intn(2) == 0 {
+			x.More.Floats["mindist1"], x.More.Floats["maxdist1"] = y, y
+		}
+	}
+	if r.Intn(4) == 0 {
+		cc.BindTo, cc.BindTime = other, []int32{0, 1, 4, -1}[r.Intn(4)]
+		if r.Intn(4) == 0 {
+			cc.BindTo = 2 // by a third character, which the case does not hold
+		}
+		for i := range cc.BindPos {
+			cc.BindPos[i], cc.BindAdd[i] = encF(float32(r.Intn(121)-60)*0.35), encF(float32(r.Intn(3)-1)*4.1)
+			if r.Intn(3) == 0 {
+				cc.BindPos[i] = noPlace[i]
+			}
+		}
+		arms["held before"]++
+	}
+}
+
+// bindOf: a character's bind, as camera_adapter.gd's _bind writes it
+func bindOf(c *Char) string {
+	s := fmt.Sprintf(" bind %d %d", c.bindToId, c.bindTime)
+	for i := range c.bindPos {
+		s += " " + encF(c.bindPos[i]) + "+" + encF(c.bindPosAdd[i])
+	}
+	return s
+}
+
 // setHitOut sets the one parameter outside the ported domain a case may hold (its stop's name), on both characters
 func setHitOut(cc *camChar, out string, j int) {
 	x := &cc.Hit.Res
@@ -1734,14 +1787,8 @@ func setHitOut(cc *camChar, out string, j int) {
 		x.Reversal = true
 	case "score":
 		x.Score = true
-	case "snaptime":
-		x.Snaptime = 3
 	case "p1stateno":
 		x.P1stateno = 300
-	case "bind":
-		// bound to the attacker, with no bind position: the bind controllers are refused, so distX's correction for a
-		// bound MUGEN character (char.go 8980-8991, which needs one) is not reached; the stop reads bindToId alone
-		cc.BindTo, cc.BindPos = 1-j, encF(float32(math.NaN()))
 	}
 }
 
@@ -1755,8 +1802,7 @@ func hitOutReached(out string, chars []*Char) bool {
 	if out == "reversal" {
 		return chars[0].mctype == MC_Reversed || chars[1].mctype == MC_Reversed
 	}
-	names := map[string]string{"score": "a score", "snaptime": "snaptime, a bind",
-		"bind": "a bind"}
+	names := map[string]string{"score": "a score"}
 	for _, n := range vgHitStop {
 		if n == names[out] {
 			return true

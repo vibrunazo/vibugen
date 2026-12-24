@@ -32,7 +32,7 @@ type System struct {
 	changeStateNest  int32
 	ignoreMostErrors bool // true: the log is not written
 
-	cgi        [2]cgiVersions
+	cgi        [3]cgiVersions
 	charList   CharList
 	chars      [][]*Char
 	supertime  int32

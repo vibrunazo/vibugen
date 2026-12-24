@@ -163,6 +163,7 @@ func probeScenarioWith(t *testing.T, run string, names []string, chars map[strin
 				opts...)
 			c := compareTrace(oracle, got, nil, seed, compareLast)
 			compareWorldExtra(&c, got, gen, snd, nil, seed, compareLast)
+			c.form = form
 			if more != nil {
 				more(&c, got)
 			}

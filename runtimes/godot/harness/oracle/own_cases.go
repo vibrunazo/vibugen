@@ -34,8 +34,9 @@ type ownProps struct {
 	Forcestand, Forcecrouch bool
 }
 
-// ownOp is what a change or targets case runs: the change's state and owner, or the targets let go
+// ownOp is what a change, targets or bind case runs: the change's state and owner, the targets let go, or the binds' steps
 type ownOp struct {
+	Steps       []bindStep `json:",omitempty"`
 	No, Exclude int32
 	Pn          int
 	Keepone     bool
@@ -55,7 +56,8 @@ type ownTarget struct {
 	Changing   bool
 	Hitid      int32
 	HitType    int32
-	Bound      int32 // whom it is bound to, 0 for none: letting it go stops the runtime
+	Bound      int32 // whom it is held by, 0 for nobody
+	BoundTime  int32
 	TargetedBy [][2]int32
 }
 
@@ -172,6 +174,8 @@ func runOwn(k camCase) string {
 		c.tickGetHit()
 		st := map[StateType]string{ST_S: "S", ST_C: "C", ST_A: "A", ST_L: "L"}[c.ss.stateType]
 		return fmt.Sprintf("%d %d %s %d%s", Btoi(c.stchtmp), c.hitPauseTime, st, Btoi(c.downHitOffset), ownState(c))
+	case "bind":
+		return runBind(c, chars, k)
 	case "version": // what goes by the character's version, or by its state's owner's while a state's own code runs
 		c.minus = k.Chars[0].Own.Minus
 		switch k.Op.What {
@@ -196,11 +200,12 @@ func runOwn(k camCase) string {
 	}
 	// targets: the others by id after the character, each with its own hit's marks
 	for i, t := range k.Op.Targets {
-		g := &Char{id: int32(60 + i)}
+		g := &Char{id: int32(60 + i), localscl: c.localscl, localcoord: c.localcoord}
 		g.ss.moveType = map[string]MoveType{"I": MT_I, "A": MT_A, "H": MT_H}[t.MoveType]
 		g.stchtmp, g.ghv.hitid, g.ghv._type = t.Changing, t.Hitid, HitType(t.HitType)
 		g.ghv.targetedBy = append([][2]int32{}, t.TargetedBy...)
-		g.bindToId = t.Bound
+		g.bindToId, g.bindTime, g.minus = t.Bound, t.BoundTime, 3
+		g.hitStateChangeIdx, g.currentSctrlIndex = -1, -1
 		chars = append(chars, g)
 		sys.charList.idMap[g.id] = g
 	}
@@ -208,11 +213,7 @@ func runOwn(k camCase) string {
 	if k.Op.Drop {
 		c.dropTargets()
 	} else {
-		vgHitStop, sys.vgOwners = nil, false // a bound target's change to 5050 does nothing here: the case is a stop
 		c.targetDrop(k.Op.Exclude, -1, k.Op.Keepone)
-		if len(vgHitStop) > 0 {
-			return "stop"
-		}
 	}
 	o := []string{fmt.Sprint(sys.randseed, " ", c.targets)}
 	for _, g := range chars[len(k.Chars):] {
@@ -220,7 +221,8 @@ func runOwn(k camCase) string {
 		for _, v := range g.ghv.targetedBy {
 			tb += fmt.Sprintf("%d:%d,", v[0], v[1])
 		}
-		o = append(o, fmt.Sprintf("%d %s", g.ghv.hitid, tb))
+		o = append(o, fmt.Sprintf("%d %s to %d %d st %d %d %d", g.ghv.hitid, tb, g.bindToId, g.bindTime, g.ss.no, g.ss.prevno,
+			Btoi(g.stchtmp)))
 	}
 	return strings.Join(o, " | ")
 }
@@ -255,11 +257,11 @@ func drawOwn(r *rand.Rand, chars []camChar, nos []int32, arms map[string]int) {
 			Time: int32(r.Intn(9)), Ctrl: r.Intn(2) == 0, P2stateno: -1, CurIdx: int32(r.Intn(5) - 1),
 			ChangeIdx: int32(r.Intn(4) - 1), Minus: 3, States: ownStates(r, nos)}
 		if r.Intn(3) == 0 {
-			x.Owner = 1 - j
+			x.Owner = (j + 1) % len(chars)
 			arms["in the other's state"]++
 		}
 		if r.Intn(4) == 0 {
-			x.AnimOwner = 1 - j
+			x.AnimOwner = (j + 1) % len(chars)
 			arms["the other's action"]++
 		}
 		for i := r.Intn(5); i > 0; i-- {
@@ -291,6 +293,37 @@ func drawOwn(r *rand.Rand, chars []camChar, nos []int32, arms map[string]int) {
 	}
 }
 
+// drawChars draws n characters whose boxes meet, each second one facing the others, the first's HitDef mostly landing
+func drawChars(r *rand.Rand, n int, attack bool) []camChar {
+	chars := randPushChars(r, n)
+	at := float32(r.Intn(200) - 100)
+	for j := range chars {
+		p := chars[j].Push
+		p.Disabled, chars[j].Standby, p.NoAnim = false, false, false
+		p.DrawOffset, p.Offset = [2]string{encF(0), encF(0)}, [2]string{encF(0), encF(0)}
+		chars[j].Pos = [3]string{encF(at + float32(j)*float32(20+r.Intn(40))), encF(0), encF(0)}
+		for i := range chars[j].Vel {
+			chars[j].Vel[i] = encF(float32(r.Intn(25)-12) * 0.4)
+		}
+		chars[j].Facing = encF([]float32{1, -1}[j%2])
+		p.Clsn1 = [][4]string{{encF(0), encF(-70), encF(float32(50 + r.Intn(60))), encF(-20)}}
+		p.Clsn2 = [][4]string{{encF(-20), encF(-80), encF(20), encF(0)}}
+		chars[j].Hit = randHitProps(r, j, map[string]int{}, true)
+		chars[j].Hit.Res = randHitRes(r, map[string]int{})
+		chars[j].BindTo, chars[j].BindTime, chars[j].BindPos = -1, 0, noPlace
+		p.MoveType, chars[j].Hit.Atktmp = "A", 1
+		if attack && j == 1 && r.Intn(3) != 0 { // the second mostly only takes the hit
+			chars[j].Hit.Attr, chars[j].Hit.Atktmp = 0, 0
+			p.MoveType = []string{"I", "I", "H", "A"}[r.Intn(4)]
+		}
+		if r.Intn(3) != 0 {
+			chars[j].Hit.Res.Guarding = false
+		}
+		chars[j].Hit.Res.SoundFfx = [2]string{"f", "f"}
+	}
+	return chars
+}
+
 // genOwn draws the hit cases with own fields and the change, gethit and targets cases
 func genOwn(dir string) {
 	r := rand.New(rand.NewSource(20261224))
@@ -303,35 +336,10 @@ func genOwn(dir string) {
 		return s
 	}
 	draw := func(attack bool) []camChar { // two characters whose boxes meet, the first's HitDef mostly landing
-		chars := randPushChars(r, 2)
-		at := float32(r.Intn(200) - 100)
-		for j := range chars {
-			p := chars[j].Push
-			p.Disabled, chars[j].Standby, p.NoAnim = false, false, false
-			p.DrawOffset, p.Offset = [2]string{encF(0), encF(0)}, [2]string{encF(0), encF(0)}
-			chars[j].Pos = [3]string{encF(at + float32(j)*float32(20+r.Intn(40))), encF(0), encF(0)}
-			for i := range chars[j].Vel {
-				chars[j].Vel[i] = encF(float32(r.Intn(25)-12) * 0.4)
-			}
-			chars[j].Facing = encF([]float32{1, -1}[j])
-			p.Clsn1 = [][4]string{{encF(0), encF(-70), encF(float32(50 + r.Intn(60))), encF(-20)}}
-			p.Clsn2 = [][4]string{{encF(-20), encF(-80), encF(20), encF(0)}}
-			chars[j].Hit = randHitProps(r, j, map[string]int{}, true)
-			chars[j].Hit.Res = randHitRes(r, map[string]int{})
-			chars[j].BindTo = -1
-			p.MoveType, chars[j].Hit.Atktmp = "A", 1
-			if attack && j == 1 && r.Intn(3) != 0 { // the second mostly only takes the hit
-				chars[j].Hit.Attr, chars[j].Hit.Atktmp = 0, 0
-				p.MoveType = []string{"I", "I", "H", "A"}[r.Intn(4)]
-			}
-			if r.Intn(3) != 0 {
-				chars[j].Hit.Res.Guarding = false
-			}
-			chars[j].Hit.Res.SoundFfx = [2]string{"f", "f"}
-		}
-		return chars
+		return drawChars(r, 2, attack)
 	}
 	changed, threw, went := 0, 0, 0
+	rb, held := rand.New(rand.NewSource(20261227)), map[string]int{} // the binds, drawn apart so the cases stay as they were
 	for i := 0; i < 8000; i++ {
 		chars := draw(true)
 		drawOwn(r, chars, []int32{0, 300, 310, 5000}, arms)
@@ -353,6 +361,10 @@ func genOwn(dir string) {
 			} else {
 				x.P2getp1state = chars[j].Hit.Res.More.Bools["p2getp1state"]
 			}
+			randBind(rb, &chars[j], 1-j, held)
+			if rb.Intn(6) == 0 {
+				chars[j].Acttmp = -2
+			}
 		}
 		res := emit(camCase{Kind: "hit", Stage: stage(), Chars: chars})
 		if strings.Contains(res, "mc 0 -1 ") {
@@ -368,6 +380,8 @@ func genOwn(dir string) {
 	}
 	fmt.Printf("own hits: %d of 8000 cases land a hit; %d throw the getter into p2stateno, %d take the attacker to p1stateno\n",
 		changed, threw, went)
+	fmt.Print("own hits, by character:")
+	printArms(held)
 	units := 0
 	for i := 0; i < 5000; i++ {
 		chars := draw(false)
@@ -414,10 +428,15 @@ func genOwn(dir string) {
 	left := map[string]int{}
 	for i := 0; i < 5000; i++ {
 		chars := draw(false)[:1]
+		chars[0].Own = plainOwn([]int32{0, 5050})
+		chars[0].Localscl = encF(320 / float32(chars[0].Push.Localcoord))
 		op := &ownOp{Exclude: int32(r.Intn(4) - 1), Keepone: r.Intn(3) != 0, Drop: r.Intn(2) == 0}
 		for j := r.Intn(5); j > 0; j-- {
 			t := ownTarget{MoveType: []string{"I", "A", "H", "H"}[r.Intn(4)], Changing: r.Intn(3) == 0, Hitid: int32(r.Intn(4) - 1),
 				HitType: int32(r.Intn(4)), Bound: []int32{0, 0, 0, 0, 0, 0, 56, 57}[r.Intn(8)]}
+			if t.Bound != 0 {
+				t.BoundTime = int32(r.Intn(4) - 1)
+			}
 			for _, id := range []int32{56, 57} {
 				if r.Intn(2) == 0 {
 					t.TargetedBy = append(t.TargetedBy, [2]int32{id, int32(r.Intn(16))})
@@ -437,8 +456,8 @@ func genOwn(dir string) {
 		}
 		what := map[bool]string{true: "dropTargets", false: "targetDrop"}[op.Drop]
 		how := map[bool]string{true: "lets some go", false: "keeps all"}[now < len(op.List)]
-		if res == "stop" {
-			how = "stops on a bound one"
+		if strings.Contains(res, " st 5050 ") {
+			how += ", one into 5050"
 		}
 		left[what+" "+how]++
 		n++
@@ -468,10 +487,23 @@ func genOwn(dir string) {
 	}
 	fmt.Print("version, 4000 cases; the two versions apart:")
 	printArms(apart)
+	n += genBind(rand.New(rand.NewSource(20261226)), stage, emit)
 	fmt.Print("own fields, by character:")
 	printArms(arms)
 	done()
 	fmt.Printf("%d own cases\n", n)
+}
+
+// plainOwn is a character in its own state 0, with the states of the numbers given, of no controllers
+func plainOwn(nos []int32) *ownProps {
+	x := &ownProps{P2stateno: -1, CurIdx: -1, ChangeIdx: -1, Minus: 3, States: map[int32][]int32{}}
+	for i := range x.Ghv {
+		x.Ghv[i] = encF(0)
+	}
+	for _, no := range nos {
+		x.States[no] = nil
+	}
+	return x
 }
 
 func without(m map[string]bool, key string) map[string]bool {

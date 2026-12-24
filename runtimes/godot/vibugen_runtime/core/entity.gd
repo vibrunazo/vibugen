@@ -17,6 +17,7 @@ const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const GetHitVar = preload("res://vibugen_runtime/core/get_hit_var.gd")
+const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
 # IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes num_partner reads (system.go 209-213)
 const MC_HIT := 0
@@ -84,6 +85,12 @@ var la_absolute := false # LifeAdd's locals while its Run reads its parameters, 
 var la_kill := true
 var td_exclude_id := -1 # targetDrop.Run's
 var td_keep_one := true
+var tg_id := -1 # the Run locals of TargetBind, TargetState, TargetLifeAdd, TargetFacing and TargetPowerAdd (tg_begin)
+var tg_value := 0
+var tg_time := 1
+var tg_pos := Vector3.ZERO
+var tg_kill := true
+var tg_absolute := false
 var hit_pause_time := 0
 var anim_no := 0 # animNo: the action in use, which a change into one the character does not have leaves
 var anim: AnimClock = null # its clock (anim); null before any
@@ -105,7 +112,7 @@ var hitby := _cleared_hitby()
 var unhittable_time := 0 # c.unhittableTime: while above 0 no attack can hit it
 # What a hit's result sets (core/hit_result.gd): AttackMulSet is refused, so attackMul stays 1; MoveHitVar's fields
 # (mhv); hitdefContact; the fall's time and its flag the tick before; receivedHits; the defence multipliers, of which
-# DefenceMulSet sets customDefense and defenseMulDelay; bindToId (binds are not ported: 0)
+# DefenceMulSet sets customDefense and defenseMulDelay
 var attack_mul := [1.0, 1.0, 1.0, 1.0]
 var mhv_overridden := false
 var mhv_power := 0
@@ -128,7 +135,14 @@ var dm_value := 1.0 # DefenceMulSet's value while its Run reads it, in the gener
 var defense_mul_delay := false
 var super_defense_mul := 1.0
 var fall_defense_mul := 1.0
-var bind_to_id := 0
+# The bind of a target (setBindToId, setBindTime, char.go 3261-3265): who holds it, -1 for nobody; for how many ticks, 0 for
+# not at all, below 0 without end; where from the holder, along the holder's facing, an axis that is not held being NaN; and
+# what its own PosAdd and PosSet added to that this tick. bindFacing is 0 whenever it is read, since TargetBind and the snap
+# set it to 0 after setBindToId; BindToParent, BindToRoot and BindToTarget, which give it others, are not ported
+var bind_to_id := -1
+var bind_time := 0
+var bind_pos := Vector3.ZERO
+var bind_pos_add := Vector3.ZERO
 var atk_tmp := 0 # atktmp: 1 when its HitDef can hit (Char.update), 0 when it cannot, -1 when a trade decided it
 var hit_tmp := 0 # hittmp: 0 idle, 1 being hit, 2 falling, -1 hit by a ReversalDef
 var get_hit := false # CSF_gethit: hit this tick (hit detection sets it; cleared for each getter)
@@ -260,10 +274,15 @@ func enemy_near_clear() -> void:
 	enemy_near_list.clear()
 
 
-# Char.distX (char.go 8977-8998), unbound (no bind is ported): opp's x minus this one's, in oc's local scale, 0 within
-# 0.0001
+# Char.distX (char.go 8977-8998): opp's x minus this one's, in oc's local scale, 0 within 0.0001. In a state of a MUGEN
+# character's, one that is held is where its holder has it, with what it added itself, and not where it stands
 func dist_x(opp, oc) -> float:
 	var cpos := Support.f32(pos.x * local_scale)
+	if bind_to_id > 0 and not is_nan(bind_pos.x) and st_wgi().mugen_character():
+		var bt = world.player_by_id(bind_to_id)
+		if bt != null:
+			cpos = Support.f32(Support.f32(bt.pos.x * bt.local_scale) +
+					Support.f32(Support.f32(bt.facing * Support.f32(bind_pos.x + bind_pos_add.x)) * local_scale))
 	var opos := Support.f32(opp.pos.x * opp.local_scale)
 	var dist := Support.f32(Support.f32(opos - cpos) / oc.local_scale)
 	if absf(dist) < Support.f32(0.0001):
@@ -355,7 +374,8 @@ func td_begin() -> void:
 
 # targetDrop.Run's end (bytecode.go 10066-10069) and Char.targetDrop with no character to exclude (char.go 8601-8640): with
 # no excludeid every target is let go; with one, the targets whose last hit has that id stay, and of those keepone keeps one,
-# drawn from the generator even when there is only one. A bound target's own part waits for the binds
+# drawn from the generator even when there is only one. One let go by keepone, or with every other, goes to its own state 5050
+# if it was held and this character was hit on the last tick (8628-8633)
 func target_drop() -> void:
 	if targets.is_empty():
 		return
@@ -377,15 +397,164 @@ func target_drop() -> void:
 		else:
 			var t = world.player_by_id(kept[i])
 			if t != null:
+				if get_hit and t.is_target_bound():
+					StateRunner.change_state(t, 5050, -1, -1, t.char_data)
 				_let_go(t)
 
 
-# A target let go. One bound to a character that holds it (isTargetBound, char.go 7893-7895) loses its bind, and may go to
-# its own state 5050 (8595, 8612, 8630-8635): nothing binds yet (TargetBind, 1d), and one that is bound stops by name
+# A target let go: out of its bind (gethitBindClear, char.go 10081-10085), then this character out of those that hold it
 func _let_go(t) -> void:
-	if t.ghv.targeted_by.any(func(v: Array) -> bool: return absi(v[0]) == absi(t.bind_to_id)):
-		Unported.reached("targetDrop: a bound target let go")
+	t.gethit_bind_clear()
 	t.ghv.drop_player_id(id)
+
+
+# The start of the Run of TargetBind, TargetState, TargetFacing, TargetLifeAdd and TargetPowerAdd (bytecode.go 9690-9895,
+# 10016-10040): any target, one tick, no offset, kill true, absolute false; value has no default, for each needs one
+func tg_begin() -> void:
+	tg_id = -1
+	tg_value = 0
+	tg_time = 1
+	tg_pos = Vector3.ZERO
+	tg_kill = true
+	tg_absolute = false
+
+
+# Char.getTarget (char.go 8338-8364) with no index, which is IKEMEN GO's own: the targets that exist, with an id of 0 or more
+# those last hit by a HitDef of that id
+func _targets_asked() -> Array:
+	var out := []
+	for tid in targets:
+		var t = world.player_by_id(tid)
+		if t != null and (tg_id < 0 or t.ghv.hitid == tg_id):
+			out.append(t)
+	return out
+
+
+# Char.targetBind (char.go 8381-8393): each target held by this one, at the offset in its own units. As IKEMEN GO writes it,
+# the offset is scaled again for each target, not from the first
+func target_bind() -> void:
+	var at := tg_pos
+	for t in _targets_asked():
+		t.set_bind_to(self)
+		t.set_bind_time(tg_time)
+		at *= Support.f32(local_scale / t.local_scale)
+		t.bind_pos = at
+
+
+# Char.targetState (char.go 8516-8529): each target without control into a state of the state owner's, or from state -2 or -4
+# of this character's own; nothing for a state below 0. The change waits for the target's own turn
+func target_state() -> void:
+	if tg_value < 0:
+		return
+	var owner: CharData = char_data if minus == -2 or minus == -4 else state_owner
+	for t in _targets_asked():
+		t.ctrl = false
+		StateRunner.state_change_1(t, tg_value, owner)
+
+
+# Char.targetFacing (char.go 8366-8379): each target turned as this one faces, or against it for a value below 0; 0 does nothing
+func target_facing() -> void:
+	if tg_value == 0:
+		return
+	for t in _targets_asked():
+		t.set_facing(facing if tg_value > 0 else -facing)
+
+
+# Char.targetLifeAdd (char.go 8429-8459): the value as damage, over the target's defence, taken at once; its kill stays among
+# the get-hit values, where only the trigger GetHitVar(kill), IKEMEN GO's own, would read it before the next hit writes its
+# own. Red life and dizzy points are IKEMEN GO's own too: not kept
+func target_life_add() -> void:
+	if tg_value == 0:
+		return
+	for t in _targets_asked():
+		t.life_add(-float(t.compute_damage(-float(tg_value), tg_kill, tg_absolute, 1.0, self, true)), true, true)
+		t.ghv.kill = tg_kill
+
+
+# Char.targetPowerAdd (char.go 8461-8470): to each target that is a player
+func target_power_add() -> void:
+	for t in _targets_asked():
+		if t.player_type:
+			t.power_add(tg_value)
+
+
+# Char.isTargetBound (char.go 7893-7895), GetHitVar(isbound) too: held by one of those that have it as a target
+func is_target_bound() -> bool:
+	return ghv.id_match(bind_to_id)
+
+
+# Char.setBindToId (char.go 9923-9940) for a target's bind: held by to, which this one stops holding
+func set_bind_to(to) -> void:
+	bind_to_id = to.id
+	if to.bind_to_id == id:
+		to.reset_bind()
+
+
+# Char.setBindTime (char.go 9909-9915): 0 ends the bind
+func set_bind_time(time: int) -> void:
+	if time == 0:
+		reset_bind()
+		return
+	bind_time = time
+
+
+# Char.resetBind (char.go 9917-9921): the offset stays, and nothing reads it
+func reset_bind() -> void:
+	bind_time = 0
+	bind_to_id = -1
+
+
+# Char.gethitBindClear (char.go 10081-10085)
+func gethit_bind_clear() -> void:
+	if is_target_bound():
+		reset_bind()
+
+
+# Char.updateBinding (char.go 9942-9978), called at the end of the holder's turn: a bind whose time ran out goes only now, so
+# that isbound lasts until here; another gives this one the holder's velocity, a number that keeps its size in other units,
+# x along the holder's facing, and its place
+func update_binding() -> void:
+	if bind_time == 0 and bind_to_id > 0:
+		reset_bind()
+	if bind_to_id < 0:
+		return
+	var bt = world.player_by_id(bind_to_id)
+	if bt == null:
+		reset_bind()
+		return
+	if bt.has_target(id):
+		if not is_nan(bind_pos.x):
+			vel.x = Support.f32(Support.f32(facing * bt.facing) * bt.vel.x)
+		if not is_nan(bind_pos.y):
+			vel.y = bt.vel.y
+		if not is_nan(bind_pos.z):
+			vel.z = bt.vel.z
+	_bind_to_player(bt)
+
+
+# Char.bindToPlayer (char.go 9981-10016): on each axis that is held, the holder's place plus the offset, x along its facing;
+# the old and the drawn place as far behind as the holder's are; and no offset of a hit left to apply
+func _bind_to_player(bt) -> void:
+	if not is_nan(bind_pos.x):
+		set_pos_x(Support.f32(Support.f32(Support.f32(bt.pos.x * bt.local_scale) / local_scale) +
+				Support.f32(bt.facing * Support.f32(bind_pos.x + bind_pos_add.x))), true)
+		inter_pos.x = Support.f32(inter_pos.x + Support.f32(bt.inter_pos.x - bt.pos.x))
+		old_pos.x = Support.f32(old_pos.x + Support.f32(bt.old_pos.x - bt.pos.x))
+		pushed = pushed or bt.pushed
+		ghv.xoff = 0.0
+	if not is_nan(bind_pos.y):
+		set_pos_y(Support.f32(Support.f32(Support.f32(bt.pos.y * bt.local_scale) / local_scale) +
+				Support.f32(bind_pos.y + bind_pos_add.y)), true)
+		inter_pos.y = Support.f32(inter_pos.y + Support.f32(bt.inter_pos.y - bt.pos.y))
+		old_pos.y = Support.f32(old_pos.y + Support.f32(bt.old_pos.y - bt.pos.y))
+		ghv.yoff = 0.0
+	if not is_nan(bind_pos.z):
+		set_pos_z(Support.f32(Support.f32(Support.f32(bt.pos.z * bt.local_scale) / local_scale) +
+				Support.f32(bind_pos.z + bind_pos_add.z)), true)
+		inter_pos.z = Support.f32(inter_pos.z + Support.f32(bt.inter_pos.z - bt.pos.z))
+		old_pos.z = Support.f32(old_pos.z + Support.f32(bt.old_pos.z - bt.pos.z))
+		pushed = pushed or bt.pushed
+		ghv.zoff = 0.0
 
 
 # Char.dropTargets (char.go 10087-10110), at the end of actionPrepare: a target neither in move type H nor about to change
@@ -531,8 +700,8 @@ func win_perfect() -> bool:
 
 # The entity made ready for a round (System.resetRound's part for each player, system.go 2512-2518): its targets
 # dropped and its explods removed, back at its start without control, then Char.clearState (char.go 3546-3571) and Char.prepareNextRound
-# (3619-3661), what each clears and is kept here. The rest goes on from the round before: life and power, the state's
-# number (PrevStateNo in 5900), the animation, the last P2 found. prepareNextRound's flags that actionPrepare sets
+# (3619-3661), what each clears and is kept here. The rest goes on from the round before: life and power, the animation, the
+# last P2 found. The state is 0 until state 5900 (3226), whose PrevStateNo is so 0. prepareNextRound's flags that actionPrepare sets
 # again before anything reads them (the screen bound, the push, the camera's) are left as they are.
 func prepare_round() -> void:
 	targets.clear()
@@ -542,6 +711,7 @@ func prepare_round() -> void:
 	state_type = "S"
 	move_type = "I"
 	physics = "N"
+	state_no = 0
 	hitdef.reset(self)
 	ghv.reset(self)
 	ghv.xoff = 0.0
@@ -584,6 +754,9 @@ func prepare_round() -> void:
 	guard_flag = false
 	standby = false
 	get_hit = false # specialFlag
+	reset_bind()
+	bind_pos = Vector3.ZERO
+	bind_pos_add = Vector3.ZERO
 	pos_freeze = false
 	width_set = false
 	width_edge_set = false
@@ -840,6 +1013,11 @@ func offset_y() -> float:
 # Char.distY (char.go 9000-9012), unbound
 func dist_y(opp, oc) -> float:
 	var cpos := Support.f32(pos.y * local_scale)
+	if bind_to_id > 0 and not is_nan(bind_pos.x) and st_wgi().mugen_character(): # as dist_x: x's test here too (9005)
+		var bt = world.player_by_id(bind_to_id)
+		if bt != null:
+			cpos = Support.f32(Support.f32(bt.pos.y * bt.local_scale) +
+					Support.f32(Support.f32(bind_pos.y + bind_pos_add.y) * local_scale))
 	var opos := Support.f32(opp.pos.y * opp.local_scale)
 	return Support.f32(Support.f32(opos - cpos) / oc.local_scale)
 
@@ -1002,21 +1180,38 @@ func check_corner_push() -> Array:
 func pos_update() -> void:
 	var push: Array = check_corner_push()
 	var push_dist: float = push[0]
-	old_pos = pos # every axis unbound: oldPos and interPos take pos
-	inter_pos = pos
+	# an axis on which it is held is moved by its holder alone (update_binding); on the others the old place is this one
+	var free_x := bind_time == 0 or is_nan(bind_pos.x)
+	var free_y := bind_time == 0 or is_nan(bind_pos.y)
+	var free_z := bind_time == 0 or is_nan(bind_pos.z)
+	if free_x:
+		old_pos.x = pos.x
+		inter_pos.x = pos.x
+	if free_y:
+		old_pos.y = pos.y
+		inter_pos.y = pos.y
+	if free_z:
+		old_pos.z = pos.z
+		inter_pos.z = pos.z
 	if down_hit_offset: # a hit off the ground (char.go 9804-9815): movement.down.gethit.offset, scaled
 		var f := Support.f32
 		var scale: float = char_data.local_scale
-		add_x(f.call(f.call(f.call(float(char_data.constants["movement.down.gethit.offset.x"]) * scale) / local_scale) *
-				facing))
-		add_y(f.call(f.call(float(char_data.constants["movement.down.gethit.offset.y"]) * scale) / local_scale))
+		if free_x:
+			add_x(f.call(f.call(f.call(float(char_data.constants["movement.down.gethit.offset.x"]) * scale) / local_scale) *
+					facing))
+		if free_y:
+			add_y(f.call(f.call(float(char_data.constants["movement.down.gethit.offset.y"]) * scale) / local_scale))
 		down_hit_offset = false
 	if pos_freeze: # PosFreeze holds x at its old position (the corner push still applies) and y and z where they are
-		set_pos_x(Support.f32(old_pos.x + push_dist))
+		if free_x:
+			set_pos_x(Support.f32(old_pos.x + push_dist))
 	else:
-		set_pos_x(Support.f32(Support.f32(old_pos.x + Support.f32(vel.x * facing)) + push_dist))
-		set_pos_y(Support.f32(old_pos.y + vel.y))
-		set_pos_z(Support.f32(old_pos.z + vel.z))
+		if free_x:
+			set_pos_x(Support.f32(Support.f32(old_pos.x + Support.f32(vel.x * facing)) + push_dist))
+		if free_y:
+			set_pos_y(Support.f32(old_pos.y + vel.y))
+		if free_z:
+			set_pos_z(Support.f32(old_pos.z + vel.z))
 	var origin_ls := Support.f32(local_scale * Support.f32(320.0 / world.game_width))
 	match physics:
 		"S":
@@ -1037,6 +1232,7 @@ func pos_update() -> void:
 		mhv_cornerpush_veloff = Support.f32(mhv_cornerpush_veloff * float(push[1]))
 		if absf(mhv_cornerpush_veloff) < Support.f32(1.0 / origin_ls):
 			mhv_cornerpush_veloff = 0.0
+	bind_pos_add = Vector3.ZERO
 
 
 # The trigger Pos x (OC_pos_x, bytecode.go 2307-2308): x relative to the camera, in the units of oc, the character
@@ -1046,11 +1242,50 @@ func pos_x_of(oc: VibugenEntity) -> float:
 			Support.f32(world.camera.pos[0] / oc.local_scale))
 
 
-# PosSet's x (posSet.Run, bytecode.go 5797-5798), unredirected, where redirscale is exactly 1: the camera's x in this
-# entity's units plus the value, with the old position too. A binding's offset is not ported: the build refuses the
-# binding controllers.
+# posSet.Run (bytecode.go 5786-5816), unredirected, where redirscale is exactly 1: x is the camera's x in this entity's
+# units plus the value, y is from the ground (no ground level, no platform: 0), each with the old position too. One that is
+# held adds the place itself to its bind's offset, as if it were an offset
 func pos_set_x(v: float) -> void:
-	set_pos_x(Support.f32(Support.f32(world.camera.pos[0] / local_scale) + v), true)
+	var x := Support.f32(Support.f32(world.camera.pos[0] / local_scale) + v)
+	set_pos_x(x, true)
+	if _held_on(bind_pos.x):
+		bind_pos_add.x = x
+
+
+func pos_set_y(y: float) -> void:
+	set_pos_y(y, true)
+	if _held_on(bind_pos.y):
+		bind_pos_add.y = y
+
+
+func pos_set_z(z: float) -> void:
+	set_pos_z(z, true)
+	if _held_on(bind_pos.z):
+		bind_pos_add.z = z
+
+
+# posAdd.Run (bytecode.go 5828-5853): addX, addY, addZ, and for one that is held the same into its bind's offset. As IKEMEN GO
+# writes it, z goes into x's, and asks for x's bind (5847-5848)
+func pos_add_x(x: float) -> void:
+	add_x(x)
+	if _held_on(bind_pos.x):
+		bind_pos_add.x = x
+
+
+func pos_add_y(y: float) -> void:
+	add_y(y)
+	if _held_on(bind_pos.y):
+		bind_pos_add.y = y
+
+
+func pos_add_z(z: float) -> void:
+	add_z(z)
+	if _held_on(bind_pos.x):
+		bind_pos_add.x = z
+
+
+func _held_on(at: float) -> bool:
+	return bind_to_id > 0 and not is_nan(at) and world.player_by_id(bind_to_id) != null
 
 
 # Char.xScreenBound (char.go 10031-10051), with trackableByCamera (10027-10029) true in the fighting view: x held within
@@ -1076,8 +1311,7 @@ func x_screen_bound() -> void:
 
 
 # Char.track (char.go 12257-12311): widens the camera's reach to this entity's interpolated x with its edges, taking
-# the edge entity's velocity, and to its y. Not ported: a binding (BindToParent and the like are refused), so canmove
-# is acttmp above 0 and no PosFreeze.
+# the edge entity's velocity, and to its y. One that cannot move, or is held on x, gives its holder's velocity, or 0.
 func track() -> void:
 	var cam = world.camera
 	if cam.view != 0:
@@ -1092,13 +1326,14 @@ func track() -> void:
 			edge_right = f.call(-t)
 		var char_left: float = f.call(f.call(inter_pos.x * local_scale) + f.call(edge_left * local_scale))
 		var char_right: float = f.call(f.call(inter_pos.x * local_scale) + f.call(edge_right * local_scale))
-		var can_move := act_tmp > 0 and not pos_freeze
+		var can_move := act_tmp > 0 and not pos_freeze and (bind_time == 0 or is_nan(bind_pos.x))
+		var mover = self if can_move else world.player_by_id(bind_to_id) if bind_to_id != -1 else null
 		if char_left < cam.leftest:
 			cam.leftest = char_left
-			cam.leftestvel = f.call(f.call(vel.x * local_scale) * facing) if can_move else 0.0
+			cam.leftestvel = f.call(f.call(mover.vel.x * mover.local_scale) * mover.facing) if mover != null else 0.0
 		if char_right > cam.rightest:
 			cam.rightest = char_right
-			cam.rightestvel = f.call(f.call(vel.x * local_scale) * facing) if can_move else 0.0
+			cam.rightestvel = f.call(f.call(mover.vel.x * mover.local_scale) * mover.facing) if mover != null else 0.0
 	if move_camera_y and not standby and not is_inf(pos.y):
 		cam.highest = Camera.gmin(f.call(inter_pos.y * local_scale), cam.highest)
 		cam.lowest = Camera.gmax(f.call(inter_pos.y * local_scale), cam.lowest)
@@ -1487,7 +1722,8 @@ func state_owner_player_no() -> int:
 
 
 # Char.stateChange1's change of units (char.go 6572-6614), for a state of a character of another localcoord: what the entity
-# holds in its units, times the old local scale over the new one. No bind is ported, and the depths do nothing with z off
+# holds in its units, times the old local scale over the new one (of the bind's offset x and y alone, 6610-6611). The depths
+# do nothing with z off
 func change_scale(scale: float) -> void:
 	var ratio := Support.f32(local_scale / scale)
 	pos *= ratio
@@ -1499,6 +1735,8 @@ func change_scale(scale: float) -> void:
 	for pair: Array in [size_width, size_height, edge_width]:
 		pair[0] = Support.f32(pair[0] * ratio)
 		pair[1] = Support.f32(pair[1] * ratio)
+	bind_pos.x *= ratio
+	bind_pos.y *= ratio
 	local_scale = scale
 	constants = char_data.constants_at(scale)
 

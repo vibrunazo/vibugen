@@ -563,7 +563,10 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true, "ctrl": true, "anim": true}, "null": {},
 	"ChangeAnim": {"elem": true, "value": true}, "PosSet": {"x": true, "y": true, "z": true},
 	"ChangeAnim2": {"elem": true, "value": true}, "TargetDrop": {"excludeid": true, "keepone": true},
-	"PosAdd": {"x": true, "y": true, "z": true}, "VelAdd": {"x": true, "y": true, "z": true},
+	"TargetBind": {"id": true, "time": true, "pos": true}, "TargetState": {"id": true, "value": true},
+	"TargetFacing": {"id": true, "value": true}, "TargetPowerAdd": {"id": true, "value": true},
+	"TargetLifeAdd": {"id": true, "value": true, "kill": true, "absolute": true},
+	"PosAdd":        {"x": true, "y": true, "z": true}, "VelAdd": {"x": true, "y": true, "z": true},
 	"VelMul": {"x": true, "y": true, "z": true}, "CtrlSet": {"value": true}, "Turn": {"": true}, "Gravity": {"": true},
 	"PowerAdd": {"value": true}, "PowerSet": {"value": true}, "PosFreeze": {"value": true},
 	"Offset":  {"x": true, "y": true},
@@ -836,10 +839,9 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		}
 		f.changeState(c, fallback, owner)
 	case "PosAdd":
-		// posAdd.Run (bytecode.go 5822-5853): Char.addX, addY, addZ, the redirect's scale 1 with no redirectid (and no
-		// bind: BindToTarget is not ported)
+		// posAdd.Run (bytecode.go 5822-5853), the redirect's scale 1 with no redirectid
 		f.eachParam(c, fallback, []string{"x", "y", "z"}, 'f', func(a, code string) {
-			f.w.line("e.add_%s(%s)", a, code)
+			f.w.line("e.pos_add_%s(%s)", a, code)
 		})
 	case "VelAdd", "VelMul":
 		// velAdd.Run and velMul.Run (bytecode.go 5882-5900, 5906-5923)
@@ -1115,31 +1117,10 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			}
 		}
 	case "PosSet":
-		// posSet.Run (bytecode.go 5786-5816): x from the camera's position (Entity.pos_set_x), y from the ground (no
-		// ground level, no platform: 0) and z, each with the old position too, in IKEMEN GO's compiled order
-		var axes []string
-		for _, a := range []string{"x", "y", "z"} {
-			if param(c, a) != nil {
-				axes = append(axes, a)
-			}
-		}
-		set := map[string]string{"x": "e.pos_set_x(%s)", "y": "e.set_pos_y(%s, true)", "z": "e.set_pos_z(%s, true)"}
-		var next func(int)
-		next = func(i int) {
-			if i == len(axes) {
-				return
-			}
-			f.value(param(c, axes[i]).Values[0].Expr, fallback, func(v val, fb string) {
-				if fb != "" {
-					f.w.line(set[axes[i]], fb+".to_f()")
-				} else {
-					f.w.line(set[axes[i]], f.floatOf(v))
-					f.release(v)
-				}
-				next(i + 1)
-			})
-		}
-		next(0)
+		// posSet.Run (bytecode.go 5786-5816), in IKEMEN GO's compiled order
+		f.eachParam(c, fallback, []string{"x", "y", "z"}, 'f', func(a, code string) {
+			f.w.line("e.pos_set_%s(%s)", a, code)
+		})
 	case "ScreenBound":
 		// screenBound.Run (bytecode.go 10223-10262): value sets or clears the screen bound; movecamera the camera's
 		// tracking in x and, with a second value, in y, which is cleared without one; stagebound the stage bound. The
@@ -1205,6 +1186,21 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				done()
 			})
 		}, func() { f.w.line("e.target_drop()") })
+	case "TargetBind", "TargetState", "TargetFacing", "TargetLifeAdd", "TargetPowerAdd":
+		// their Run functions (bytecode.go 9690-9895, 10016-10040): the parameters in stored order, then the Char function
+		call := map[string]string{"TargetBind": "target_bind", "TargetState": "target_state", "TargetFacing": "target_facing",
+			"TargetLifeAdd": "target_life_add", "TargetPowerAdd": "target_power_add"}[c.Type]
+		f.w.line("e.tg_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			switch p.Name {
+			case "pos":
+				f.list(p, fallback, "fff", []string{"e.tg_pos.x = %s", "e.tg_pos.y = %s", "e.tg_pos.z = %s"}, done)
+			case "kill", "absolute":
+				f.list(p, fallback, "b", []string{"e.tg_" + p.Name + " = %s"}, done)
+			default:
+				f.list(p, fallback, "i", []string{"e.tg_" + p.Name + " = %s"}, done)
+			}
+		}, func() { f.w.line("e.%s()", call) })
 	case "ChangeAnim", "ChangeAnim2":
 		// changeAnim.Run (bytecode.go 5480-5524): elem, if given, then value, which changes the animation
 		// (Char.changeAnim) and then, if elem was given, sets the element (Char.setAnimElem). elemtime is IKEMEN GO's

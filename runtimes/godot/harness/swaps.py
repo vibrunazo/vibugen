@@ -16,7 +16,8 @@ of an ifelse or a cond. The places:
 Each swap must fail a check of behaviour, cheapest first (the golden image, which needs a display and a GPU
 renderer, last): the blend and palette-effect cases (TestBlendCases, TestPalfxCases), the trace tests (TestOpsTrace in its three forms,
 TestNonFiniteProbe, TestBlockProbe, TestCommandProbe, TestAnimProbe and TestAnimSeedStop) with the controller-level check of the early stops
-(TestLogicForms), the harness's cases of a character in another's states (run.sh <work> own), then the four-way expression check (TestExprsFourWay,
+(TestLogicForms), the harness's cases of a character in another's states (run.sh <work> own), of a character's moves (char)
+and of the camera, the hits and the KO (cam), then the four-way expression check (TestExprsFourWay,
 without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
 A check that could not run (the kit did not start or run Godot, Godot died, a test skipped, a harness run wrote nothing) is an
@@ -27,7 +28,7 @@ Every swap must apply to the files as they are, with --only or without: one that
 swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
 <work>/baseline-<slot>-<check>.log, which nothing removes.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom] [--failfast]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -70,6 +71,7 @@ HIT_DEF = 'runtimes/godot/vibugen_runtime/core/hit_def.gd'
 HITDEF_GO = 'compiler/backend-godot/hitdef.go'
 CHAR_DATA = 'runtimes/godot/vibugen_runtime/core/char_data.gd'
 BLOCK = 'runtimes/godot/vibugen_runtime/vm/block.gd'
+GET_HIT_VAR = 'runtimes/godot/vibugen_runtime/core/get_hit_var.gd'
 
 CMP = [('gt', 'ge'), ('ge', 'gt'), ('lt', 'le'), ('le', 'lt'), ('eq', 'ne'), ('ne', 'eq'), ('gt', 'lt'), ('lt', 'gt'),
        ('ge', 'le'), ('le', 'ge')]
@@ -261,10 +263,128 @@ def swaps():
     add('all three', CLOCK, 'clock: AnimElemTime counts the element itself', ('for i in maxi(0, elem) - 1:', 'for i in maxi(0, elem):'))
     add('all three', CLOCK, 'clock: a last element of -1 ticks not held', ('if total_time != -1 or cur_elem < count - 1:', 'if true:'))
     add('all three', CLOCK, 'clock: elements of 0 ticks not passed over', ('\tif _time(cur_elem) <= 0:\n\t\t_next()', '\tif _time(cur_elem) < 0:\n\t\t_next()'))
+    # the bind of a target and the five controllers of a target (step 1d.1, labelled "bind:"): who is asked, what is written, in
+    # what order, each bound and each axis
+    add('all three', ENTITY, 'bind: any id asked whatever the target', ('if t != null and (tg_id < 0 or t.ghv.hitid == tg_id):', 'if t != null:'))
+    add('all three', ENTITY, 'bind: id 0 asks for any target', ('if t != null and (tg_id < 0 or t.ghv.hitid == tg_id):', 'if t != null and (tg_id <= 0 or t.ghv.hitid == tg_id):'))
+    add('all three', ENTITY, 'bind: the time 0 unless given', ('\ttg_time = 1\n', '\ttg_time = 0\n'))
+    add('all three', ENTITY, 'bind: kill 0 unless given', ('\ttg_kill = true\n', '\ttg_kill = false\n'))
+    add('all three', ENTITY, 'bind: absolute unless given', ('\ttg_absolute = false\n', '\ttg_absolute = true\n'))
+    add('all three', ENTITY, 'bind: the offset in the units of the held one', ('\t\tat *= Support.f32(local_scale / t.local_scale)\n', ''))
+    add('all three', ENTITY, 'bind: the offset scaled from the first for each target', ('\t\tat *= Support.f32(local_scale / t.local_scale)\n\t\tt.bind_pos = at', '\t\tt.bind_pos = at * Support.f32(local_scale / t.local_scale)'))
+    add('all three', ENTITY, 'bind: TargetState with control kept', ('\t\tt.ctrl = false\n\t\tStateRunner.state_change_1(t, tg_value, owner)', '\t\tStateRunner.state_change_1(t, tg_value, owner)'))
+    add('all three', ENTITY, 'bind: TargetState to a state below 0', ('\tif tg_value < 0:\n\t\treturn\n\tvar owner', '\tvar owner'))
+    add('all three', ENTITY, "bind: TargetState into the state owner's from -2", ('char_data if minus == -2 or minus == -4 else state_owner', 'char_data if minus == -4 else state_owner'))
+    add('all three', ENTITY, "bind: TargetState into the state owner's from -4", ('char_data if minus == -2 or minus == -4 else state_owner', 'char_data if minus == -2 else state_owner'))
+    add('all three', ENTITY, 'bind: TargetState into its own from any state', ('char_data if minus == -2 or minus == -4 else state_owner', 'char_data'))
+    add('all three', ENTITY, 'bind: TargetFacing of 0 turns it', ('\tif tg_value == 0:\n\t\treturn\n\tfor t in _targets_asked():\n\t\tt.set_facing', '\tfor t in _targets_asked():\n\t\tt.set_facing'))
+    add('all three', ENTITY, 'bind: TargetFacing the other way', ('t.set_facing(facing if tg_value > 0 else -facing)', 't.set_facing(-facing if tg_value > 0 else facing)'))
+    add('all three', ENTITY, 'bind: TargetLifeAdd as absolute', ('-float(tg_value), tg_kill, tg_absolute, 1.0', '-float(tg_value), tg_kill, true, 1.0'))
+    add('all three', ENTITY, 'bind: TargetLifeAdd that may kill', ('-float(tg_value), tg_kill, tg_absolute, 1.0', '-float(tg_value), true, tg_absolute, 1.0'))
+    add('all three', ENTITY, 'bind: TargetLifeAdd past the life left', ('tg_absolute, 1.0, self, true)', 'tg_absolute, 1.0, self, false)'))
+    add('all three', ENTITY, 'bind: TargetLifeAdd through the defence twice', ('self, true)), true, true)', 'self, true)), true, false)'))
+    add('all three', ENTITY, 'bind: TargetLifeAdd without its kill kept', ('\t\tt.ghv.kill = tg_kill\n', ''))
+    add('all three', ENTITY, 'bind: the holder kept held by the one it binds', ('\tif to.bind_to_id == id:\n\t\tto.reset_bind()\n', ''))
+    add('all three', ENTITY, 'bind: a time of 0 kept as a bind', ('\tif time == 0:\n\t\treset_bind()\n\t\treturn\n', ''))
+    add('all three', ENTITY, 'bind: a bind that ends goes on being held', ('\tbind_time = 0\n\tbind_to_id = -1\n', '\tbind_time = 0\n'))
+    add('all three', ENTITY, 'bind: a bind out of time places it once more', ('\tif bind_time == 0 and bind_to_id > 0:\n\t\treset_bind()\n', ''))
+    add('all three', ENTITY, 'bind: the speed of one no longer a target', ('\tif bt.has_target(id):\n\t\tif not is_nan(bind_pos.x):', '\tif true:\n\t\tif not is_nan(bind_pos.x):'))
+    add('all three', ENTITY, "bind: the holder's speed whatever the facings", ('vel.x = Support.f32(Support.f32(facing * bt.facing) * bt.vel.x)', 'vel.x = bt.vel.x'))
+    add('all three', ENTITY, 'bind: the speed on x its own', ('\t\t\tvel.x = Support.f32(Support.f32(facing * bt.facing) * bt.vel.x)', '\t\t\tpass'))
+    add('all three', ENTITY, 'bind: the speed on y its own', ('\t\t\tvel.y = bt.vel.y', '\t\t\tpass'))
+    add('all three', ENTITY, 'bind: the speed on z its own', ('\t\t\tvel.z = bt.vel.z', '\t\t\tpass'))
+    add('all three', ENTITY, "bind: the offset whatever the holder's facing", ('Support.f32(bt.facing * Support.f32(bind_pos.x + bind_pos_add.x))), true)', 'Support.f32(bind_pos.x + bind_pos_add.x)), true)'))
+    add('all three', ENTITY, 'bind: its own x move left out of the place', ('Support.f32(bind_pos.x + bind_pos_add.x))), true)', 'bind_pos.x)), true)'))
+    add('all three', ENTITY, 'bind: the drawn place on x its own', ('\t\tinter_pos.x = Support.f32(inter_pos.x + Support.f32(bt.inter_pos.x - bt.pos.x))\n', ''))
+    add('all three', ENTITY, 'bind: the old place on x its own', ('\t\told_pos.x = Support.f32(old_pos.x + Support.f32(bt.old_pos.x - bt.pos.x))\n', ''))
+    add('all three', ENTITY, "bind: a hit's offset on x left", ('\t\tghv.xoff = 0.0\n', ''))
+    add('all three', ENTITY, 'bind: free on x though held', ('\tvar free_x := bind_time == 0 or is_nan(bind_pos.x)\n', '\tvar free_x := true\n'))
+    add('all three', ENTITY, 'bind: held on x with no time left', ('\tvar free_x := bind_time == 0 or is_nan(bind_pos.x)\n', '\tvar free_x := is_nan(bind_pos.x)\n'))
+    add('all three', ENTITY, 'bind: held on x with no offset there', ('\tvar free_x := bind_time == 0 or is_nan(bind_pos.x)\n', '\tvar free_x := bind_time == 0\n'))
+    add('all three', ENTITY, 'bind: its own y move left out of the place', ('Support.f32(bind_pos.y + bind_pos_add.y)), true)', 'bind_pos.y), true)'))
+    add('all three', ENTITY, 'bind: the drawn place on y its own', ('\t\tinter_pos.y = Support.f32(inter_pos.y + Support.f32(bt.inter_pos.y - bt.pos.y))\n', ''))
+    add('all three', ENTITY, 'bind: the old place on y its own', ('\t\told_pos.y = Support.f32(old_pos.y + Support.f32(bt.old_pos.y - bt.pos.y))\n', ''))
+    add('all three', ENTITY, "bind: a hit's offset on y left", ('\t\tghv.yoff = 0.0\n', ''))
+    add('all three', ENTITY, 'bind: free on y though held', ('\tvar free_y := bind_time == 0 or is_nan(bind_pos.y)\n', '\tvar free_y := true\n'))
+    add('all three', ENTITY, 'bind: held on y with no time left', ('\tvar free_y := bind_time == 0 or is_nan(bind_pos.y)\n', '\tvar free_y := is_nan(bind_pos.y)\n'))
+    add('all three', ENTITY, 'bind: held on y with no offset there', ('\tvar free_y := bind_time == 0 or is_nan(bind_pos.y)\n', '\tvar free_y := bind_time == 0\n'))
+    add('all three', ENTITY, 'bind: its own z move left out of the place', ('Support.f32(bind_pos.z + bind_pos_add.z)), true)', 'bind_pos.z), true)'))
+    add('all three', ENTITY, 'bind: the drawn place on z its own', ('\t\tinter_pos.z = Support.f32(inter_pos.z + Support.f32(bt.inter_pos.z - bt.pos.z))\n', ''))
+    add('all three', ENTITY, 'bind: the old place on z its own', ('\t\told_pos.z = Support.f32(old_pos.z + Support.f32(bt.old_pos.z - bt.pos.z))\n', ''))
+    add('all three', ENTITY, "bind: a hit's offset on z left", ('\t\tghv.zoff = 0.0\n', ''))
+    add('all three', ENTITY, 'bind: free on z though held', ('\tvar free_z := bind_time == 0 or is_nan(bind_pos.z)\n', '\tvar free_z := true\n'))
+    add('all three', ENTITY, 'bind: held on z with no time left', ('\tvar free_z := bind_time == 0 or is_nan(bind_pos.z)\n', '\tvar free_z := is_nan(bind_pos.z)\n'))
+    add('all three', ENTITY, 'bind: held on z with no offset there', ('\tvar free_z := bind_time == 0 or is_nan(bind_pos.z)\n', '\tvar free_z := bind_time == 0\n'))
+    add('all three', ENTITY, 'bind: pushed on x not taken over', ('\t\tpushed = pushed or bt.pushed\n\t\tghv.xoff = 0.0', '\t\tghv.xoff = 0.0'))
+    add('all three', ENTITY, 'bind: pushed on z not taken over', ('\t\tpushed = pushed or bt.pushed\n\t\tghv.zoff = 0.0', '\t\tghv.zoff = 0.0'))
+    add('all three', ENTITY, 'bind: what it added kept past its own move', ('\tbind_pos_add = Vector3.ZERO\n\n\n', '\n\n'))
+    add('all three', ENTITY, 'bind: PosSet x not added', ('\tif _held_on(bind_pos.x):\n\t\tbind_pos_add.x = x\n\n\nfunc pos_set_y', '\n\nfunc pos_set_y'))
+    add('all three', ENTITY, 'bind: PosSet y not added', ('\tif _held_on(bind_pos.y):\n\t\tbind_pos_add.y = y\n\n\nfunc pos_set_z', '\n\nfunc pos_set_z'))
+    add('all three', ENTITY, 'bind: PosSet z not added', ('\t\tbind_pos_add.z = z\n', '\t\tpass\n'))
+    add('all three', ENTITY, 'bind: PosAdd x not added', ('\tadd_x(x)\n\tif _held_on(bind_pos.x):\n\t\tbind_pos_add.x = x\n', '\tadd_x(x)\n'))
+    add('all three', ENTITY, 'bind: PosAdd y not added', ('\tadd_y(y)\n\tif _held_on(bind_pos.y):\n\t\tbind_pos_add.y = y\n', '\tadd_y(y)\n'))
+    add('all three', ENTITY, 'bind: PosAdd z into z', ('\tif _held_on(bind_pos.x):\n\t\tbind_pos_add.x = z\n', '\tif _held_on(bind_pos.x):\n\t\tbind_pos_add.z = z\n'))
+    add('all three', ENTITY, "bind: PosAdd z by z's bind", ('\tif _held_on(bind_pos.x):\n\t\tbind_pos_add.x = z\n', '\tif _held_on(bind_pos.z):\n\t\tbind_pos_add.x = z\n'))
+    add('all three', ENTITY, 'bind: added on an axis that is not held', ('return bind_to_id > 0 and not is_nan(at) and', 'return bind_to_id > 0 and'))
+    add('all three', ENTITY, 'bind: added by one nobody holds', ('return bind_to_id > 0 and not is_nan(at) and world.player_by_id(bind_to_id) != null', 'return not is_nan(at)'))
+    add('all three', ENTITY, 'bind: P2Dist x from where it stands', ('\tif bind_to_id > 0 and not is_nan(bind_pos.x) and st_wgi().mugen_character():\n', '\tif false:\n'))
+    add('all three', ENTITY, 'bind: P2Dist x so for an IKEMEN GO character', ('\tif bind_to_id > 0 and not is_nan(bind_pos.x) and st_wgi().mugen_character():\n', '\tif bind_to_id > 0 and not is_nan(bind_pos.x):\n'))
+    add('all three', ENTITY, "bind: P2Dist x whatever the holder's facing", ('Support.f32(Support.f32(bt.facing * Support.f32(bind_pos.x + bind_pos_add.x)) * local_scale))', 'Support.f32(Support.f32(bind_pos.x + bind_pos_add.x) * local_scale))'))
+    add('all three', ENTITY, 'bind: P2Dist y from where it stands', ('\tif bind_to_id > 0 and not is_nan(bind_pos.x) and st_wgi().mugen_character(): # as dist_x', '\tif false: # as dist_x'))
+    add('all three', ENTITY, "bind: P2Dist y by y's bind", ('\tif bind_to_id > 0 and not is_nan(bind_pos.x) and st_wgi().mugen_character(): # as dist_x', '\tif bind_to_id > 0 and not is_nan(bind_pos.y) and st_wgi().mugen_character(): # as dist_x'))
+    add('all three', ENTITY, 'bind: the offset kept in the old units on x', ('\tbind_pos.x *= ratio\n', ''))
+    add('all three', ENTITY, 'bind: the offset kept in the old units on y', ('\tbind_pos.y *= ratio\n', ''))
+    add('all three', ENTITY, 'bind: let go by a hit holder without 5050', ('\t\t\t\tif get_hit and t.is_target_bound():\n', '\t\t\t\tif false:\n'))
+    add('all three', ENTITY, 'bind: let go by any holder into 5050', ('\t\t\t\tif get_hit and t.is_target_bound():\n', '\t\t\t\tif t.is_target_bound():\n'))
+    add('all three', ENTITY, 'bind: let go but still held', ('\tt.gethit_bind_clear()\n', ''))
+    add('all three', ENTITY, 'bind: still held on a new round', ('\treset_bind()\n\tbind_pos = Vector3.ZERO\n', '\tbind_pos = Vector3.ZERO\n'))
+    add('all three', ENTITY, 'bind: the state kept on a new round', ('\tstate_no = 0\n', ''))
+    add('all three', ENTITY, "bind: the camera follows its own speed, not the holder's", ('and (bind_time == 0 or is_nan(bind_pos.x))\n', '\n'))
+    add('all three', RUNNER, 'bind: the held one not placed', ('\tif not e.pause_bool:\n\t\tplace_held(e)\n', ''))
+    add('all three', RUNNER, 'bind: the held one placed in a pause too', ('\tif not e.pause_bool:\n\t\tplace_held(e)\n', '\tplace_held(e)\n'))
+    add('all three', RUNNER, "bind: the held one placed before the screen's edge", ('\te.x_screen_bound() # char.go 12170', '\tif not e.pause_bool:\n\t\tplace_held(e)\n\te.x_screen_bound() # char.go 12170'), ('\tif not e.pause_bool:\n\t\tplace_held(e)\n\te.act_tmp', '\te.act_tmp'))
+    add('all three', RUNNER, 'bind: any target placed', ('\t\tif t != null and t.bind_to_id == e.id:\n', '\t\tif t != null:\n'))
+    add('all three', RUNNER, 'bind: a bind without end counts down', ('\tif e.bind_time > 0:\n\t\ttick_bind(e)', '\tif e.bind_time != 0:\n\t\ttick_bind(e)'))
+    add('all three', RUNNER, 'bind: a hit holder still holds', ('\tif bt == null or bt.get_hit:\n', '\tif bt == null:\n'))
+    add('all three', RUNNER, 'bind: 5050, still held', ('\t\tchange_state(e, 5050, -1, -1, e.char_data)\n\t\te.gethit_bind_clear()\n', '\t\tchange_state(e, 5050, -1, -1, e.char_data)\n'))
+    add('all three', RUNNER, "bind: into the state owner's 5050", ('\t\tchange_state(e, 5050, -1, -1, e.char_data)\n\t\te.gethit', '\t\tchange_state(e, 5050)\n\t\te.gethit'))
+    add('all three', RUNNER, "bind: the time counts in the holder's pause", ('\telif bt.act_tmp > -2: # not Char.pause\n', '\telse:\n'))
+    add('all three', RUNNER, 'bind: the time goes by two', ('\t\te.bind_time -= 1\n', '\t\te.bind_time -= 2\n'))
+    add('all three', HIT_RESULT, "bind: still held after the holder's hit", ('\t\tgetter.reset_bind()\n', '\t\tpass\n'))
+    add('all three', HIT_RESULT, 'bind: a hit by anyone ends the bind', ('\tif getter.bind_to_id == c.id: #', '\tif true: #'))
+    add('all three', HIT_RESULT, 'bind: a snap with a time holds nobody', ('\t\t\tgetter.set_bind_to(c)\n', ''))
+    add('all three', HIT_RESULT, "bind: a snap's time without the one more", ('hd.snaptime + int(hd.snaptime > 0 and c.act_tmp > -2)', 'hd.snaptime'))
+    add('all three', HIT_RESULT, 'bind: a snap without end with one more', ('int(hd.snaptime > 0 and c.act_tmp > -2)', 'int(c.act_tmp > -2)'))
+    add('all three', HIT_RESULT, "bind: a snap's one more in a pause too", ('int(hd.snaptime > 0 and c.act_tmp > -2)', 'int(hd.snaptime > 0)'))
+    add('all three', HIT_RESULT, 'bind: a snap holds on every axis', ('NAN if is_nan(snap[i]) else Support.f32(hd.mindist[i] * scaleratio)', 'Support.f32(hd.mindist[i] * scaleratio)'))
+    add('all three', HIT_RESULT, "bind: a snap's offset in the attacker's units", ('NAN if is_nan(snap[i]) else Support.f32(hd.mindist[i] * scaleratio)', 'NAN if is_nan(snap[i]) else hd.mindist[i]'))
+    add('all three', WORLD, 'bind: still held once hit by another', ('\tc.gethit_bind_clear()\n', ''))
+    add('all three', GET_HIT_VAR, "bind: held by an id's opposite not known", ('\t\tif v[0] == id or v[0] == -id:\n\t\t\treturn true', '\t\tif v[0] == id:\n\t\t\treturn true'))
+    add('interpreter', EXP, 'bind: isbound negated', ('push_b(c.is_target_bound())', 'push_b(not c.is_target_bound())'))
+    add('plain', TRIGGERS, 'bind: isbound negated', ('return e + ".is_target_bound()"', 'return "not " + e + ".is_target_bound()"'))
+    add('plain+fallback', GODOT_GO, 'bind: TargetBind runs TargetState', ('"TargetBind": "target_bind"', '"TargetBind": "target_state"'))
+    add('interpreter', CTRL, 'bind: TargetBind runs TargetState', ('\t\t"targetBind":\n\t\t\tcrun.target_bind()', '\t\t"targetBind":\n\t\t\tcrun.target_state()'))
+    add('plain+fallback', GODOT_GO, 'bind: TargetState runs TargetFacing', ('"TargetState": "target_state"', '"TargetState": "target_facing"'))
+    add('interpreter', CTRL, 'bind: TargetState runs TargetFacing', ('\t\t"targetState":\n\t\t\tcrun.target_state()', '\t\t"targetState":\n\t\t\tcrun.target_facing()'))
+    add('plain+fallback', GODOT_GO, 'bind: TargetFacing runs TargetLifeAdd', ('"TargetFacing": "target_facing"', '"TargetFacing": "target_life_add"'))
+    add('interpreter', CTRL, 'bind: TargetFacing runs TargetLifeAdd', ('\t\t"targetFacing":\n\t\t\tcrun.target_facing()', '\t\t"targetFacing":\n\t\t\tcrun.target_life_add()'))
+    add('plain+fallback', GODOT_GO, 'bind: TargetLifeAdd runs TargetPowerAdd', ('"TargetLifeAdd": "target_life_add"', '"TargetLifeAdd": "target_power_add"'))
+    add('interpreter', CTRL, 'bind: TargetLifeAdd runs TargetPowerAdd', ('\t\t"targetLifeAdd":\n\t\t\tcrun.target_life_add()', '\t\t"targetLifeAdd":\n\t\t\tcrun.target_power_add()'))
+    add('plain+fallback', GODOT_GO, 'bind: TargetPowerAdd runs TargetBind', ('"TargetPowerAdd": "target_power_add"', '"TargetPowerAdd": "target_bind"'))
+    add('interpreter', CTRL, 'bind: TargetPowerAdd runs TargetBind', ('\t\t"targetPowerAdd":\n\t\t\tcrun.target_power_add()', '\t\t"targetPowerAdd":\n\t\t\tcrun.target_bind()'))
+    add('plain+fallback', GODOT_GO, 'bind: pos y into x', ('"e.tg_pos.y = %s"', '"e.tg_pos.x = %s"'))
+    add('plain+fallback', GODOT_GO, 'bind: pos z into y', ('"e.tg_pos.z = %s"', '"e.tg_pos.y = %s"'))
+    add('interpreter', CTRL, 'bind: pos all into x', ('crun.tg_pos[i] = Exp.eval_f(p[1][i], c)', 'crun.tg_pos[0] = Exp.eval_f(p[1][i], c)'))
+    add('plain+fallback', GODOT_GO, 'bind: kill and absolute as each other', ('f.list(p, fallback, "b", []string{"e.tg_" + p.Name + " = %s"}, done)', 'f.list(p, fallback, "b", []string{"e.tg_" + map[string]string{"kill": "absolute", "absolute": "kill"}[p.Name] + " = %s"}, done)'))
+    add('interpreter', CTRL, 'bind: kill into absolute', ('crun.tg_kill = Exp.eval_b(x, c)', 'crun.tg_absolute = Exp.eval_b(x, c)'))
+    add('interpreter', CTRL, 'bind: absolute into kill', ('crun.tg_absolute = Exp.eval_b(x, c)', 'crun.tg_kill = Exp.eval_b(x, c)'))
+    add('interpreter', CTRL, 'bind: time into value', ('crun.tg_time = Exp.eval_i(x, c)', 'crun.tg_value = Exp.eval_i(x, c)'))
+    add('plain+fallback', GODOT_GO, "bind: the parameters' start left out", ('\t\tf.w.line("e.tg_begin()")\n', ''))
+    add('interpreter', CTRL, "bind: the parameters' start left out", ('\tcrun.tg_begin()\n', ''))
     # the movement mechanics (1b step 3, part 1, labelled "phys:"): PosSet's axes, and each part's decisions
-    add('plain+fallback', GODOT_GO, 'phys: PosSet y written as z', ('"y": "e.set_pos_y(%s, true)"', '"y": "e.set_pos_z(%s, true)"'))
-    add('interpreter', CTRL, 'phys: PosSet y as z', ('crun.set_pos_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)',
-                                                     'crun.set_pos_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)'))
+    add('plain+fallback', GODOT_GO, 'phys: PosSet y written as z', ('\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)', '\t\t\tif a == "y" {\n\t\t\t\ta = "z"\n\t\t\t}\n\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)'))
+    add('interpreter', CTRL, 'phys: PosSet y as z', ('crun.pos_set_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))',
+                                                     'crun.pos_set_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))'))
     add('all three', ENTITY, 'phys: the turn when P2 is ahead, not behind', ('return e != null and rd_dist_x(e, self) < 0', 'return e != null and rd_dist_x(e, self) > 0'))
     add('all three', WORLD, 'phys: the turn after the facing read for the keys', ('\t\t\te.auto_turn()\n\t\te.update_fb_flip()', '\t\t\tpass\n\t\te.update_fb_flip()\n\t\tif e.helper_index == 0 and e.ctrl and e.state_no in [0, 11, 20]:\n\t\t\te.auto_turn()'))
     add('all three', RUNNER, 'phys: the brake while walking, not when both or neither held', ('if e.state_no == 20 and (b.b_buf > 0) == (b.f_buf > 0):', 'if e.state_no == 20 and (b.b_buf > 0) != (b.f_buf > 0):'))
@@ -318,8 +438,8 @@ def swaps():
     add(PF, GODOT_GO, '3b: VelMul adds', ('op := map[string]string{"VelAdd": "+", "VelMul": "*"}[c.Type]', 'op := map[string]string{"VelAdd": "+", "VelMul": "+"}[c.Type]'))
     add(I, CTRL, '3b: VelAdd multiplies', ('return _vel_add_mul(ctrl["params"], c, ctrl["type"] == "velMul")', 'return _vel_add_mul(ctrl["params"], c, true)'))
     add(I, CTRL, '3b: VelMul adds', ('return _vel_add_mul(ctrl["params"], c, ctrl["type"] == "velMul")', 'return _vel_add_mul(ctrl["params"], c, false)'))
-    add(PF, GODOT_GO, '3b: PosAdd against the facing', ('f.w.line("e.add_%s(%s)", a, code)', 'f.w.line("e.add_%s(-(%s))", a, code)'))
-    add(I, CTRL, '3b: PosAdd x against the facing', ('crun.add_x(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))', 'crun.add_x(Support.f32(-Exp.eval_f(p[1][0], c) * redirscale))'))
+    add(PF, GODOT_GO, '3b: PosAdd against the facing', ('f.w.line("e.pos_add_%s(%s)", a, code)', 'f.w.line("e.pos_add_%s(-(%s))", a, code)'))
+    add(I, CTRL, '3b: PosAdd x against the facing', ('crun.pos_add_x(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))', 'crun.pos_add_x(Support.f32(-Exp.eval_f(p[1][0], c) * redirscale))'))
     add(PF, GODOT_GO, '3b: CtrlSet negated', ('func(_, code string) { f.w.line("e.ctrl = %s", code) })', 'func(_, code string) { f.w.line("e.ctrl = not %s", code) })'))
     add(I, CTRL, '3b: CtrlSet negated', ('crun.ctrl = Exp.eval_b(p[1][0], c)', 'crun.ctrl = not Exp.eval_b(p[1][0], c)'))
     add(PF, GODOT_GO, '3b: PowerAdd sets', ('call := map[string]string{"PowerAdd": "power_add", "PowerSet": "power_set"}[c.Type]', 'call := map[string]string{"PowerAdd": "power_set", "PowerSet": "power_set"}[c.Type]'))
@@ -336,7 +456,7 @@ def swaps():
     add(I, CTRL, '3b: facep2 without shouldFaceP2', ('if Exp.eval_b(p[1][0], e) and e.should_face_p2():', 'if Exp.eval_b(p[1][0], e):'))
     add(PF, GODOT_GO, '3b: poweradd sets', ('f.w.line("e.power_add(%s)", f.intOf(x).code)', 'f.w.line("e.power_set(%s)", f.intOf(x).code)'))
     add(I, CTRL, '3b: poweradd sets', ('\t\t\t\te.power_add(Exp.eval_i(p[1][0], e))', '\t\t\t\te.power_set(Exp.eval_i(p[1][0], e))'))
-    add('all three', ENTITY, '3b: PosFreeze leaves y moving', ('\t\tset_pos_x(Support.f32(old_pos.x + push_dist))\n', '\t\tset_pos_x(Support.f32(old_pos.x + push_dist))\n\t\tset_pos_y(Support.f32(old_pos.y + vel.y))\n'))
+    add('all three', ENTITY, '3b: PosFreeze leaves y moving', ('\t\t\tset_pos_x(Support.f32(old_pos.x + push_dist))\n', '\t\t\tset_pos_x(Support.f32(old_pos.x + push_dist))\n\t\tset_pos_y(Support.f32(old_pos.y + vel.y))\n'))
     add('all three', RUNNER, '3b: PosFreeze never cleared', ('\tif not e.hit_pause():\n\t\te.pos_freeze = false\n', '\tif not e.hit_pause():\n\t\tpass\n'))
     # the review of step 3 (labelled "rv:"): a redirect's id, and three plants of the review
     add(PF, LOWER, 'rv: a redirect searched with id 1 whatever the path',
@@ -455,8 +575,7 @@ def swaps():
     add('interpreter', CTRL, 's6a: ScreenBound\'s value into the stage bound, in the interpreter', ('\t\t\t\tcrun.screen_bound = Exp.eval_b(p[1][0], c)', '\t\t\t\tcrun.stage_bound = Exp.eval_b(p[1][0], c)'))
     add('interpreter', CTRL, 's6a: ScreenBound\'s movecamera x into y, in the interpreter', ('\t\t\t\tcrun.move_camera_x = Exp.eval_b(p[1][0], c)\n\t\t\t\tcrun.move_camera_y = Exp.eval_b(p[1][1], c) if p[1].size() > 1 else false', '\t\t\t\tcrun.move_camera_y = Exp.eval_b(p[1][0], c)'))
     add('interpreter', CTRL, 's6a: ScreenBound\'s movecamera with no y keeps it, in the interpreter', ('if p[1].size() > 1 else false', 'if p[1].size() > 1 else true'))
-    add(PF, ENTITY, 's6a: PosSet\'s x without the camera', ('set_pos_x(Support.f32(Support.f32(world.camera.pos[0] / local_scale) + v), true)', 'set_pos_x(v, true)'))
-    add('interpreter', CTRL, 's6a: PosSet\'s x without the camera, in the interpreter', ('crun.set_pos_x(Support.f32(Support.f32(c.world.camera.pos[0] / crun.local_scale) +', 'crun.set_pos_x(Support.f32(0.0 +'))
+    add('all three', ENTITY, 's6a: PosSet\'s x without the camera', ('var x := Support.f32(Support.f32(world.camera.pos[0] / local_scale) + v)', 'var x := v'))
     add('all three', ENTITY, 's6a: Pos x with the camera added', ('Support.f32(world.camera.pos[0] / oc.local_scale))', '-Support.f32(world.camera.pos[0] / oc.local_scale))'))
     add('interpreter', EXP, 's6a: OC_pos_x as y', ('push_f(c.pos_x_of(oc))', 'push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))'))
     # step 6's stop B (labelled "s6b:"): PlayerPush, the push's tests, factors and direction, the Clsn2 overlap
@@ -808,6 +927,7 @@ def swaps():
     add('all three', RUNNER, 'guard: the start after the state run left out', ('\t\tif e.in_guard_dist and e.guard_flag and not e.in_guard_state() and e.commands.buffer.b_buf > 0:\n\t\t\tchange_state(e, 120)', '\t\tpass'))
     add('all three', RUNNER, 'guard: the walk back in guard distance', ('((not e.in_guard_dist or e.prev_no_stand_guard) and b.b_buf > 0)', '(b.b_buf > 0)'))
     add('all three', RUNNER, 'guard: the walk back whatever nostandguard', ('((not e.in_guard_dist or e.prev_no_stand_guard) and b.b_buf > 0)', '(not e.in_guard_dist and b.b_buf > 0)'))
+    add('all three', RUNNER, 'guard: the walk back by nostandguard of the tick itself', ('((not e.in_guard_dist or e.prev_no_stand_guard) and b.b_buf > 0)', '((not e.in_guard_dist or e.no_stand_guard) and b.b_buf > 0)'))
     add('all three', RUNNER, 'guard: nostandguard never reset', ('\t\te.no_stand_guard = false\n', ''))
     add('all three', RUNNER, 'guard: nocrouchguard never reset', ('\t\te.no_crouch_guard = false\n', ''))
     add('all three', RUNNER, 'guard: noairguard never reset', ('\t\te.no_air_guard = false\n', ''))
@@ -943,7 +1063,7 @@ def apply(text, pairs):
 
 
 # in place of a test's pattern: kinds of the harness's own cases, which are no Go test, each with its adapter
-CASES = {'own': 'res://harness/camera_adapter.gd', 'char': 'res://harness/char_adapter.gd'}
+CASES = {'own': 'res://harness/camera_adapter.gd', 'cam': 'res://harness/camera_adapter.gd', 'char': 'res://harness/char_adapter.gd'}
 
 
 def main():
@@ -1021,8 +1141,10 @@ def main():
               ('spark', '^(TestSparkProbe|TestOffsetProbe)$'),
               ('guard', '^TestGuardProbe$'),
               ('custom', '^TestCustomStateProbe$'),
+              ('bind', '^TestBindProbe$'),
               ('own', 'own'),
               ('char', 'char'),
+              ('cam', 'cam'),
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),

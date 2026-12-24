@@ -106,6 +106,8 @@ a `PosAdd` goes along the character's own facing, and P2 faces left; and a hit t
 which is `hitPauseTime` alone, the pause of its own hit (9281). So its own move runs and clears what it added. x was added for the
 rule itself, which v does not reach. w was as written on every tick.
 
+**Run**, with x: 179 checks, 0 differences; stock, headless and headless with IKEMEN GO's own states agree on all 1,260 T, E and P lines.
+
 **Least sure, in the runs before it**: how the push of u and the clamp of t fall within the tick; that P2 is up again in time in l and q; run t's order
 at the round's end.
 
@@ -131,7 +133,7 @@ them:
 2. What the one held adds with its own `PosAdd` and `PosSet` never reaches the place. It is read by `P2Dist` for the rest of
    its own turn, whose end clears it (9865), and the holder places it before (n) or after (o). So in o every place has the plain
    offset, and `P2Dist` in state -2 is the same for both characters. It would reach the place from a `PosAdd` with
-   `ignorehitpause` in the held one's own hit pause, in which 9865 does not run (read, not run), or from IKEMEN GO's `redirectid`.
+   `ignorehitpause` in the held one's own hit pause, in which 9865 does not run (run: case x of run e), or from IKEMEN GO's `redirectid`.
 3. The screen's edge is 15 from its border (the stage's `screenleft`, probe 62's run c), and in t the first clamp brings P2 to 9.5
    from the holder: they push each other, twice in that tick, 8.75 and 4.375, and the holder stands at 126.875 from then on.
 
@@ -147,5 +149,5 @@ made again without it: nothing else in a T, E or P line changed, and the counts 
 In case i P2 is held on x alone. `P2Dist y` is then no number for a MUGEN character's state (9005-9007 add the bind's
 y, which is NaN), and IKEMEN GO reads it as undefined: 0 in the variable.
 
-The traces `traces/p66-tev.trace`, `p66s-tev.trace`, `p66k-tev.trace` and `p66t-tev.trace` are the headless runs' with vibugen's states,
+The traces `traces/p66-tev.trace`, `p66s-tev.trace`, `p66k-tev.trace` `p66t-tev.trace` and `p66e-tev.trace` are the headless runs' with vibugen's states,
 whole.

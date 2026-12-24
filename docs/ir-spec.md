@@ -318,7 +318,8 @@ operators, read).
 undefined, which the next operator reads as 0, where plain float arithmetic gives NaN. The Godot backend's plain form
 (`compiler/backend-godot/lower.go`) is therefore equal to IKEMEN GO's for finite values only. Nothing here is decided:
 a probe with its answers written first is owed (a row that stores +inf, then `inf - inf`, then `(inf - inf) + 1`,
-and a VarAdd that adds infinities), run in both the plain and the fallback form.
+and a VarAdd that adds infinities), run in both the plain and the fallback form. One trigger gives a NaN by itself, `P2Dist y` of a
+character held on x alone (`docs/vibugen-vs-ikemen.md`, "A distance that is no number") [run: probe 66].
 
 **Each operator with an undefined operand.** *Run* rows are probe 12's (`oracle/probes/p12-operators.md`), with 5 on the
 other side. Probe 11 ran `+`, `=`, a range, `!` and `abs`.

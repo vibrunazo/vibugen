@@ -100,6 +100,7 @@ var trigs = map[string]trig{
 	"GetHitVar ctrltime":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.ctrltime" }},
 	"GetHitVar chainid":      {k: kInt, lo: 0, hi: maxI32, read: func(e string) string { return e + ".ghv.chain_id()" }},
 	"GetHitVar fall":         {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fallflag" }},
+	"GetHitVar isbound":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".is_target_bound()" }},
 	"GetHitVar guarded":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.guarded" }},
 	"GetHitVar xvel":         {k: kFloat, read: func(e string) string { return e + ".ghv.xvel" }, scaled: true},
 	"GetHitVar yvel":         {k: kFloat, read: func(e string) string { return e + ".ghv.yvel" }, scaled: true},

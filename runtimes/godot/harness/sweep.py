@@ -27,7 +27,7 @@ fails the run. A timeout among other runs is not judged there: the mutant runs a
 and a timeout there is a catch, named with (timeout, alone); a pass or a fail there is taken as it is. A timeout is the
 run's own limit (TIMEOUT), the kit's watchdog, or a Go test's report of either (WATCHDOG).
 
-    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom] [--failfast]
+    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -227,8 +227,10 @@ def probe_order():
         return ('spark first', '^(TestSparkProbe|TestOffsetProbe)$'), '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['custom']:
         return ('custom first', '^TestCustomStateProbe$'), '^(' + '|'.join(probes.values()) + ')$'
+    if arg == ['bind']:
+        return ('bind first', '^TestBindProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if not arg or arg[0] not in probes:
-        sys.exit('--first needs push, random, edge, guard, ko, spark or custom')
+        sys.exit('--first needs push, random, edge, guard, ko, spark, custom or bind')
     first = probes.pop(arg[0])
     return (arg[0], '^' + first + '$'), '^(' + '|'.join(probes.values()) + ')$'
 
@@ -411,6 +413,7 @@ def main():
               ('spark', lambda s, b: test_caught(s, '^(TestSparkProbe|TestOffsetProbe)$', b)),
               ('guard', lambda s, b: test_caught(s, '^TestGuardProbe$', b)),
               ('custom', lambda s, b: test_caught(s, '^TestCustomStateProbe$', b)),
+              ('bind', lambda s, b: test_caught(s, '^TestBindProbe$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),

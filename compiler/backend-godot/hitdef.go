@@ -122,9 +122,18 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 	}, func() { f.w.line("e.hd_finish()") })
 }
 
-// hdList evaluates a parameter's values in order, as many as it has and forms holds, each as kinds says ('i' int,
-// 'f' float, 'b' bool), and writes e.hitdef.<form> for each as soon as it is evaluated, as runSub does; then done.
+// hdList is list for the HitDef's fields: it writes e.hitdef.<form>.
 func (f *fn) hdList(p *ir.Param, fallback bool, kinds string, forms []string, done func()) {
+	var full []string
+	for _, form := range forms {
+		full = append(full, "e.hitdef."+form)
+	}
+	f.list(p, fallback, kinds, full, done)
+}
+
+// list evaluates a parameter's values in order, as many as it has and forms holds, each as kinds says ('i' int, 'f'
+// float, 'b' bool), and writes each one's form as soon as it is evaluated, as IKEMEN GO's Run callbacks do; then done.
+func (f *fn) list(p *ir.Param, fallback bool, kinds string, forms []string, done func()) {
 	var next func(int)
 	next = func(i int) {
 		if i == len(p.Values) || i == len(forms) {
@@ -143,7 +152,7 @@ func (f *fn) hdList(p *ir.Param, fallback bool, kinds string, forms []string, do
 			default:
 				code = boolOf(v).code
 			}
-			f.w.line("e.hitdef."+forms[i], code)
+			f.w.line(forms[i], code)
 			f.release(v)
 			next(i + 1)
 		})

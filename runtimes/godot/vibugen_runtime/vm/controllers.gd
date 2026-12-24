@@ -84,6 +84,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 						Op.targetDrop_keepone:
 							crun.td_keep_one = Exp.eval_b(p[1][0], c)
 				crun.target_drop()
+		"targetBind", "targetState", "targetFacing", "targetLifeAdd", "targetPowerAdd":
+			_target(ctrl["type"], ctrl["params"], c)
 		"selfState":
 			return _change_state(ctrl["params"], c, true)
 		"posAdd":
@@ -623,12 +625,11 @@ static func _pos_set(params: Array, c: Entity) -> bool:
 	for p in params:
 		match p[0]:
 			Op.posSet_x:
-				crun.set_pos_x(Support.f32(Support.f32(c.world.camera.pos[0] / crun.local_scale) +
-						Support.f32(Exp.eval_f(p[1][0], c) * redirscale)), true)
+				crun.pos_set_x(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
 			Op.posSet_y:
-				crun.set_pos_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)
+				crun.pos_set_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
 			Op.posSet_z:
-				crun.set_pos_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale), true)
+				crun.pos_set_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
 	return false
 
 
@@ -662,8 +663,52 @@ static func _change_state(params: Array, c: Entity, self_state := false) -> bool
 	return stop
 
 
-# posAdd.Run (bytecode.go 5822-5853): Char.addX, addY, addZ times the redirect's scale (no bind: BindToTarget is not
-# ported)
+# targetBind.Run, targetState.Run, targetFacing.Run, targetLifeAdd.Run and targetPowerAdd.Run (bytecode.go 9690-9895,
+# 10016-10040): the parameters in stored order, then the Char function; an index is IKEMEN GO's own
+static func _target(type: String, params: Array, c: Entity) -> void:
+	var ids := {"targetBind": [Op.targetBind_id, Op.targetBind_redirectid],
+		"targetState": [Op.targetState_id, Op.targetState_redirectid],
+		"targetFacing": [Op.targetFacing_id, Op.targetFacing_redirectid],
+		"targetLifeAdd": [Op.targetLifeAdd_id, Op.targetLifeAdd_redirectid],
+		"targetPowerAdd": [Op.targetPowerAdd_id, Op.targetPowerAdd_redirectid]}
+	var crun := _redirected(c, params, ids[type][1], type[0].to_upper() + type.substr(1))
+	if crun == null:
+		return
+	crun.tg_begin()
+	for p in params:
+		var x: PackedByteArray = p[1][0]
+		if p[0] == ids[type][0]:
+			crun.tg_id = Exp.eval_i(x, c)
+			continue
+		match [type, p[0]]:
+			["targetBind", Op.targetBind_time]:
+				crun.tg_time = Exp.eval_i(x, c)
+			["targetBind", Op.targetBind_pos]:
+				for i in p[1].size():
+					crun.tg_pos[i] = Exp.eval_f(p[1][i], c)
+			["targetState", Op.targetState_value], ["targetFacing", Op.targetFacing_value], \
+			["targetLifeAdd", Op.targetLifeAdd_value], ["targetPowerAdd", Op.targetPowerAdd_value]:
+				crun.tg_value = Exp.eval_i(x, c)
+			["targetLifeAdd", Op.targetLifeAdd_kill]:
+				crun.tg_kill = Exp.eval_b(x, c)
+			["targetLifeAdd", Op.targetLifeAdd_absolute]:
+				crun.tg_absolute = Exp.eval_b(x, c)
+			_:
+				Unported.reached("%s's parameter %d" % [type, p[0]])
+	match type:
+		"targetBind":
+			crun.target_bind()
+		"targetState":
+			crun.target_state()
+		"targetFacing":
+			crun.target_facing()
+		"targetLifeAdd":
+			crun.target_life_add()
+		"targetPowerAdd":
+			crun.target_power_add()
+
+
+# posAdd.Run (bytecode.go 5822-5853): x, y and z times the redirect's scale (Entity.pos_add_x and the others)
 static func _pos_add(params: Array, c: Entity) -> bool:
 	var crun := _redirected(c, params, Op.posSet_redirectid, "PosAdd")
 	if crun == null:
@@ -672,11 +717,11 @@ static func _pos_add(params: Array, c: Entity) -> bool:
 	for p in params:
 		match p[0]:
 			Op.posSet_x:
-				crun.add_x(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
+				crun.pos_add_x(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
 			Op.posSet_y:
-				crun.add_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
+				crun.pos_add_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
 			Op.posSet_z:
-				crun.add_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
+				crun.pos_add_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
 	return false
 
 

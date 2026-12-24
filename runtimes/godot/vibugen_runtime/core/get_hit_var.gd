@@ -150,6 +150,14 @@ func get_juggle(attacker_id: int, default_juggle: int) -> int:
 	return default_juggle
 
 
+# GetHitVar.idMatch (char.go 1205-1212): the id, or its opposite, among those that hold the character
+func id_match(id: int) -> bool:
+	for v in targeted_by:
+		if v[0] == id or v[0] == -id:
+			return true
+	return false
+
+
 # GetHitVar.dropPlayerId (char.go 1223-1230)
 func drop_player_id(id: int) -> void:
 	for i in targeted_by.size():

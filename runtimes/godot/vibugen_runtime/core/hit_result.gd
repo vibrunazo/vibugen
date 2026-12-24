@@ -3,7 +3,7 @@
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
 # standing, crouching, in the air or lying down, with a fall or without, a KO, a guarded hit (hitResult 2), and a hit of
 # type None (hitResult -1). Every other arm a character can reach stops the run by name with its step (docs/port-map.md
-# lists them): a ReversalDef, KeepState, a bind, an EnvShake or PalFX on hit, a score.
+# lists them): a ReversalDef, KeepState, an EnvShake or PalFX on hit, a score.
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
@@ -191,9 +191,8 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 	# the getter hit (11029-11421)
 	if not guarded:
 		getter.stop_sounds_on_get_hit()
-	# a bind is not ported
-	if getter.bind_to_id == c.id:
-		return _stop_hit("a getter bound to the attacker")
+	if getter.bind_to_id == c.id: # a hit by its holder ends the bind (11044-11046)
+		getter.reset_bind()
 	if hd.keep_state:
 		return _stop_hit("KeepState")
 	if ghvset:
@@ -222,9 +221,12 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 		ghv.airanimtype = hd.air_animtype
 		ghv.fall_animtype = hd.fall_animtype
 		ghv.animtype = getter.gethit_animtype()
-		_snap(c, getter, hd, byf, scaleratio, not guarded or getter.state_type == "A")
-		if hd.snaptime != 0:
-			return _stop_hit("snaptime, a bind")
+		var snap := _snap(c, getter, hd, byf, scaleratio, not guarded or getter.state_type == "A")
+		if hd.snaptime != 0: # a snap with a time binds the getter, on the axes on which it moved it (11277-11297)
+			getter.set_bind_to(c)
+			getter.set_bind_time(hd.snaptime + int(hd.snaptime > 0 and c.act_tmp > -2))
+			for i in 3:
+				getter.bind_pos[i] = NAN if is_nan(snap[i]) else Support.f32(hd.mindist[i] * scaleratio)
 		for k in ["ground_velocity", "air_velocity", "down_velocity", "guard_velocity", "airguard_velocity"]:
 			var v: Array = hd.get(k)
 			ghv.set(k, [Support.f32(Support.f32(v[0] * scaleratio) * -byf), Support.f32(v[1] * scaleratio),
@@ -387,8 +389,8 @@ static func _ko(getter) -> void:
 
 
 # minDist, maxDist and snap (11210-11264): the offsets a get-hit state may read; snap_y false for a guard on the ground,
-# which none moves in y (11242)
-static func _snap(c, getter, hd, byf: float, scaleratio: float, snap_y: bool) -> void:
+# which none moves in y (11242). It returns the place on each axis, NaN where the getter stays
+static func _snap(c, getter, hd, byf: float, scaleratio: float, snap_y: bool) -> Array:
 	var by_pos: Vector3 = c.pos
 	var snap := [NAN, NAN, NAN]
 	var gls: float = Support.f32(getter.local_scale / c.local_scale)
@@ -418,6 +420,7 @@ static func _snap(c, getter, hd, byf: float, scaleratio: float, snap_y: bool) ->
 		getter.ghv.yoff = Support.f32(Support.f32(snap[1] * scaleratio) - getter.pos.y)
 	if not is_nan(snap[2]):
 		getter.ghv.zoff = Support.f32(Support.f32(snap[2] * scaleratio) - getter.pos.z)
+	return snap
 
 
 # A hit's velocity into the GetHitVars (11138-11165): x times the attacker's facing, negated; y and z as they are; each

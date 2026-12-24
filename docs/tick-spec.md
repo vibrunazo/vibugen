@@ -83,7 +83,7 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
       [run: probe 34, ticks 732 to 785]. That a step that long clears a character with boxes too, since pushing only
       parts boxes that overlap after it [run: probe 44e, a PosAdd of 200 past a player with boxes, no push].
    2. `globalTick`: the stage, every character's `tick` in the run order (char.go 12477: first the animation's step,
-      unless held by a pause or in hitpause without `animatehitpause`; then bindings, the get-hit timers), every
+      unless held by a pause or in hitpause without `animatehitpause`; then the bind's time, section 4, the get-hit timers), every
       projectile's `tick`, then `matchTime++`. So a trigger reads the clock the previous tick's step left, and the
       trace (section 7) shows it after this tick's step. [run: probe 35; GameTime: probe 39, the T line's game time
       after tick n is what tick n + 1's triggers read]
@@ -206,6 +206,24 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    `animatehitpause`). The animation itself steps later, in `globalTick` (section 2, 6.2), after every entity's turn
    and the collisions. [read: char.go 12051-12054, 12477-12495; corrected after probe 35, Milestone 1b step 2]
 9. Damage held in the get-hit values is applied.
+10. The entity is held to the screen's edges (section 11, 2). Then, unless held by a pause, **it places the targets that
+    are bound to it**, past those edges too: each is given its velocity, a number that keeps its size in other units, x
+    along the facing, and its place of this moment plus the offset, along its facing, on each axis that is held; the old
+    and the drawn place as far behind as its own. So one held is at its holder's place of the same tick, whichever of the
+    two runs first, and in the holder's hit pause too. A bind whose time has run out ends here and not before, so
+    `GetHitVar(isbound)` holds until the end of the holder's next turn. [read: char.go 12171-12187, 9909-10016; run:
+    probe 66, every case]
+
+**One that is held** (a target's bind: `TargetBind`, or a HitDef's snap with a time): its own position update leaves an axis
+that is held where it is; its `PosAdd` and `PosSet` move it at once and `P2Dist` counts them until its own turn ends, where
+they are forgotten (9866), so they never reach the place, but for one case: in the pause of its own hit, whose controllers
+have `ignorehitpause`, it does not move, and its holder places it with what it added. The shake of a hit it took is no such
+pause (9281). `P2Dist` in a MUGEN character's state is measured from the holder's place plus the offset, not from where it
+stands. The time counts down in `Char.tick`, after the animation's step, while it is above 0 and the holder is not held by a
+pause; below 0 it lasts. If the holder was hit on that tick, the one held goes to its own state 5050 instead, but only with
+a time above 0. A bind ends too with its time set to 0, with `TargetDrop`, when the one held leaves move type H, and when the
+holder hits it again; binding the holder ends its hold. [read: char.go 9793-9866, 8977-9012, 12497-12522, 8585-8640, 10123-10139,
+11044-11046, 9923-9940; bytecode.go 5785-5853; run: probe 66, cases a to u and runs k, t and e]
 
 So a later entity in the run order sees an earlier one's new position and state on the same tick.
 

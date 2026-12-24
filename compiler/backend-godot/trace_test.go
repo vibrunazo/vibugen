@@ -301,6 +301,7 @@ type comparison struct {
 	compared map[string]int
 	diffs    []string
 	stop     string
+	form     string // the form that ran, where a test's own comparison asks (probeScenarioWith)
 }
 
 // compareTrace compares the runtime's trace with the oracle's on ticks seedTick+1 to lastTick. leftOut are variable

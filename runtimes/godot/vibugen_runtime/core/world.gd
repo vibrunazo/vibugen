@@ -808,7 +808,8 @@ func check_halt() -> bool:
 # distance in guard distance (inguarddist, char.go 13451-13486), which the hard-coded keys and the guard flag read.
 func global_collision() -> void:
 	# CharList.collisionDetection (char.go 14158-14214): sortedOrder, then the push for each player as the getter,
-	# rebindIfPushed (a binding is refused, so it does nothing), then player hit detection, each in sortedOrder. No
+	# rebindIfPushed (14146-14155: one held whose holder was pushed and it was not; a push marks both, so it takes a third
+	# body and is not ported), then player hit detection, each in sortedOrder. No
 	# projectile exists (the build refuses Projectile), so projectile hit detection has nothing to do.
 	var sorted := sorted_order()
 	push_all(sorted)
@@ -1158,7 +1159,8 @@ func command_update() -> void:
 # CharList.update (char.go 13409-13429) and the part of Char.update (char.go 12314-12474) the next tick reads, every
 # frame: on the frame that begins a tick, update_tick; then the interpolated position and the KO sound's echo, counted in
 # frames; on the frame that ends the tick (tickNextFrame) the old position takes the new one and the entity may act
-# again (minus 3); then Char.track. Binding, which update also handles, does not arise yet.
+# again (minus 3); then Char.track. The binding update handles is that of one its holder does not have as a target (12328):
+# BindToParent's, BindToRoot's and BindToTarget's, not ported.
 func char_update(begins: bool, ends: bool) -> void:
 	for e in run_order:
 		if e.disabled:
@@ -1230,7 +1232,7 @@ func update_tick(e: Entity) -> void:
 
 
 # Char.exitTarget (char.go 10123-10139): the entity leaves the target lists of the attackers that hit it. hittmp is
-# never below 0 (a ReversalDef is refused), and a binding is refused, so gethitBindClear has nothing to clear.
+# never below 0 (a ReversalDef is refused). One held by any of them is let go.
 func exit_target(c: Entity) -> void:
 	if c.hit_tmp < 0:
 		return
@@ -1243,6 +1245,7 @@ func exit_target(c: Entity) -> void:
 					e.targets.remove_at(i)
 			else:
 				c.ghv.hitid = c.ghv.hitid >> 31
+	c.gethit_bind_clear()
 	c.ghv.targeted_by.clear()
 
 

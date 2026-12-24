@@ -278,9 +278,6 @@ func (c *Char) stWgi() *charGlobal {
 // hitPause: char.go 9281-9283, or as a case of a kind that has no hit pause time sets it
 func (c *Char) hitPause() bool { return c.hitPauseOn || sys.vgOwners && c.hitPauseTime > 0 }
 
-func (c *Char) addX(float32) { panic("outside the cases' domain: hit off the ground") }
-func (c *Char) addY(float32) { panic("outside the cases' domain: hit off the ground") }
-
 // changeAnim: the cases give the character actions 5 and 6, which autoTurn changes to, so the change only sets the
 // number (the runtime's change_anim does the same for an action that exists)
 func (c *Char) changeAnim(n int32, _ int, _ int32, _ string) { c.animNo = n }

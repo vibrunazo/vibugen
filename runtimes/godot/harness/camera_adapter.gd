@@ -99,6 +99,10 @@ static func _entity(w: World, j: Dictionary, id: int) -> Entity:
 	e.move_camera_y = j["MoveY"]
 	e.pos_freeze = j["Posfreeze"]
 	e.standby = j["Standby"]
+	e.bind_time = int(j["BindTime"])
+	for i in 3:
+		e.bind_pos[i] = _f(j["BindPos"][i])
+		e.bind_pos_add[i] = _f(j["BindAdd"][i])
 	return e
 
 
@@ -168,9 +172,13 @@ func _run(w: World, k: Dictionary) -> String:
 			e.x_screen_bound()
 			return _char_state(e)
 		"track":
-			if cam.view != 0 or int(k["chars"][0]["BindTime"]) > 0:
+			if cam.view != 0:
 				return "stop"
 			var e := _entity(w, k["chars"][0], 0)
+			w.players = [e, _entity(w, k["chars"][1], 1)] as Array[Entity]
+			w.run_order = w.players
+			if int(k["chars"][0]["BindTo"]) >= 0:
+				e.bind_to_id = 1
 			var tr: Array = k["tracking"]
 			cam.leftest = _f(tr[0])
 			cam.rightest = _f(tr[1])
@@ -227,7 +235,7 @@ func _run(w: World, k: Dictionary) -> String:
 			return " | ".join(out)
 		"ko":
 			return _run_ko(w, k)
-		"change", "gethit", "targets", "version":
+		"change", "gethit", "targets", "version", "bind":
 			return _run_own(w, k)
 		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
 			var a := _push_entity(w, k["chars"][0], 56)
@@ -265,8 +273,7 @@ static func _set_hit_more(hd, m: Dictionary) -> void:
 
 # The token of a stop by name in a hit case, as the oracle names the case's parameter outside the domain
 static func _hit_stop(reason: String) -> String:
-	for pair in [["a HitDef's score", "score"], ["snaptime", "snaptime"],
-			["a getter bound to the attacker", "bind"]]:
+	for pair in [["a HitDef's score", "score"]]:
 		if reason.contains(pair[0]):
 			return pair[1]
 	return "? " + reason
@@ -312,7 +319,15 @@ static func _hit_state(w: World, e: Entity) -> String:
 		_h(g.ground_velocity[0])]
 	return ("mc %d %d hp %d tg %s hdtb %s hdt %s jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s " +
 		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s") % f + \
-		_hit_state_fall(e)
+		_hit_state_fall(e) + _bind(e)
+
+
+# An entity's bind, as camera_cases.go's bindOf writes it
+static func _bind(e: Entity) -> String:
+	var out := " bind %d %d" % [e.bind_to_id, e.bind_time]
+	for i in 3:
+		out += " " + _h(e.bind_pos[i]) + "+" + _h(e.bind_pos_add[i])
+	return out
 
 
 # The rest of what a hit's result writes, as the oracle's hitStateFall writes it
@@ -548,6 +563,8 @@ static func _run_own(w: World, k: Dictionary) -> String:
 				_own_state(e)]
 		"version":
 			return _run_version(w, e, op)
+		"bind":
+			return _run_bind(w, es, op["Steps"])
 	var targets: Array = op["Targets"] if op["Targets"] != null else []
 	for i in targets.size():
 		var t: Dictionary = targets[i]
@@ -558,7 +575,12 @@ static func _run_own(w: World, k: Dictionary) -> String:
 		g.changing_state = t["Changing"]
 		g.ghv.hitid = int(t["Hitid"])
 		g.ghv.hit_type = int(t["HitType"])
+		g.char_data = e.char_data
+		g.state_owner = e.char_data
+		g.local_scale = e.local_scale
+		g.minus = 3
 		g.bind_to_id = int(t["Bound"])
+		g.bind_time = int(t["BoundTime"])
 		g.ghv.targeted_by = []
 		for v in (t["TargetedBy"] if t["TargetedBy"] != null else []):
 			g.ghv.targeted_by.append([int(v[0]), int(v[1])])
@@ -577,7 +599,98 @@ static func _run_own(w: World, k: Dictionary) -> String:
 		var tb := ""
 		for v in g.ghv.targeted_by:
 			tb += "%d:%d," % [v[0], v[1]]
-		out.append("%d %s" % [g.ghv.hitid, tb])
+		out.append("%d %s to %d %d st %d %d %d" % [g.ghv.hitid, tb, g.bind_to_id, g.bind_time, g.state_no, g.prev_state_no,
+			int(g.changing_state)])
+	return " | ".join(out)
+
+
+# All that a bind step may change of an entity, as bind_cases.go's bindChar writes it
+static func _bind_char(e: Entity) -> String:
+	var tb := ""
+	for v in e.ghv.targeted_by:
+		tb += "%d:%d," % [v[0], v[1]]
+	return "%d f %s off %s %s %s pushed %d life %d pow %d kill %d gh %d ch %d dh %d hid %d tb %s tg %s%s%s" % [e.id, _h(e.facing),
+		_h(e.ghv.xoff), _h(e.ghv.yoff), _h(e.ghv.zoff), int(e.pushed), e.life, e.power, int(e.ghv.kill), int(e.get_hit),
+		int(e.changing_state), int(e.down_hit_offset), e.ghv.hitid, tb, _ints(e.targets), _bind(e), _own_state(e)]
+
+
+static func _dist(f: float) -> String:
+	return "nan" if is_nan(f) else _h(f)
+
+
+# The binds' steps, as bind_cases.go's runBind takes them: each through the call the generated code or the tick makes
+static func _run_bind(w: World, es: Array[Entity], steps: Array) -> String:
+	w.intro = 0
+	w.game_width = 320.0
+	var last := []
+	for e in es:
+		e.life_max = 1000
+		e.char_data.constants["data.power"] = 3000
+		e.power = 500
+		e.physics = "N"
+		e.ghv.xoff = 3.0
+		e.ghv.yoff = 5.0
+		e.ghv.zoff = 7.0
+		e.char_data.constants["movement.down.gethit.offset.x"] = 0.0
+		e.char_data.constants["movement.down.gethit.offset.y"] = 15.0
+		last.append(_bind_char(e))
+	var out := PackedStringArray()
+	for s in steps:
+		var e := es[int(s["C"])]
+		for g in es:
+			g.minus = 3
+		e.minus = int(s["Minus"])
+		var at := [_f(s["At"][0]), _f(s["At"][1]), _f(s["At"][2])]
+		var line: String = s["What"]
+		e.tg_begin()
+		e.tg_id = int(s["Id"])
+		e.tg_value = int(s["Value"])
+		match s["What"]:
+			"bind":
+				e.tg_time = int(s["Time"])
+				e.tg_pos = Vector3(at[0], at[1], at[2])
+				e.target_bind()
+			"state":
+				e.target_state()
+			"facing":
+				e.target_facing()
+			"life":
+				e.tg_kill = s["Kill"]
+				e.tg_absolute = s["On"]
+				e.target_life_add()
+			"power":
+				e.target_power_add()
+			"set":
+				w.camera.pos[0] = _f(s["Cam"])
+				e.call(["pos_set_x", "pos_set_y", "pos_set_z"][int(s["Axis"])], at[int(s["Axis"])])
+			"add":
+				e.call(["pos_add_x", "pos_add_y", "pos_add_z"][int(s["Axis"])], at[int(s["Axis"])])
+			"place":
+				StateRunner.place_held(e)
+			"tick":
+				if e.bind_time > 0:
+					StateRunner.tick_bind(e)
+			"move":
+				e.down_hit_offset = s["On"]
+				e.pos_update()
+			"drop":
+				e.td_begin()
+				e.td_exclude_id = int(s["Id"])
+				e.td_keep_one = s["On"]
+				e.target_drop()
+			"exit":
+				w.exit_target(e)
+			"gethit":
+				e.get_hit = s["On"]
+			"dist":
+				var o := es[int(s["Other"])]
+				line += " " + _dist(e.dist_x(o, e)) + " " + _dist(e.dist_y(o, o))
+		for i in es.size():
+			var now := _bind_char(es[i])
+			if now != last[i]:
+				last[i] = now
+				line += " / " + now
+		out.append(line)
 	return " | ".join(out)
 
 

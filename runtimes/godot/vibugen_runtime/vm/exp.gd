@@ -693,6 +693,8 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 			push_f(Support.f32(c.ghv.fall_yvelocity * Support.f32(c.local_scale / oc.local_scale)))
 		Op.OC_ex_gethitvar_fall_recover: # bytecode.go 3134-3141
 			push_b(c.ghv.fall_recover)
+		Op.OC_ex_gethitvar_isbound: # bytecode.go 3114-3115
+			push_b(c.is_target_bound())
 		Op.OC_ex_gethitvar_fall_time:
 			push_i(c.fall_time)
 		Op.OC_ex_gethitvar_fall_recovertime:

@@ -247,14 +247,39 @@ static func action_run(e: Entity) -> void:
 		e.power_add(e.mhv_power)
 		e.mhv_power = 0
 	e.x_screen_bound() # char.go 12170; zDepthBound does nothing with z off (the stage's topbound equals its botbound)
+	if not e.pause_bool:
+		place_held(e)
 	e.act_tmp = -2 * int(e.pause_bool) + int(not e.pause_bool and not e.hit_pause()) - int(e.hit_pause())
 	e.minus = 1
+
+
+# The end of Char.actionRun outside a pause (char.go 12173-12187): those it holds, put where it now is, past the screen's edge too
+static func place_held(e: Entity) -> void:
+	for tid in e.targets:
+		var t = e.world.player_by_id(tid)
+		if t != null and t.bind_to_id == e.id:
+			t.update_binding()
+
+
+# The bind's time in Char.tick (char.go 12497-12522), for one that is held: by a character that was hit this tick, it goes to its
+# own state 5050, unless the bind has no end; otherwise the time counts down, and the bind itself goes at the end of the holder's
+# next turn (update_binding). A bind that is not a target's comes with BindToParent, BindToRoot and BindToTarget
+static func tick_bind(e: Entity) -> void:
+	if not e.is_target_bound():
+		Unported.reached("a bind to one that does not hold the character as a target")
+		return
+	var bt = e.world.player_by_id(e.bind_to_id)
+	if bt == null or bt.get_hit:
+		change_state(e, 5050, -1, -1, e.char_data)
+		e.gethit_bind_clear()
+	elif bt.act_tmp > -2: # not Char.pause
+		e.bind_time -= 1
 
 
 # Char.tick (char.go 12477-12671): the animation's step (acttmp, from before the collision, lets the contact tick's
 # animation step though the hit put the entity in hitpause); the HitDef's contact; the HitDef's targets taken from
 # this tick's buffer; MoveContact's time and the hit count; a hit's change into a get-hit state; the hitpause's count
-# down. Not ported: AssertSpecial's animatehitpause and animfreeze (refused), binds (never set), HitOverride
+# down. Not ported: AssertSpecial's animatehitpause and animfreeze (refused), HitOverride
 # (refused); the get-hit change into 5080 (lying on the ground), 5070 (a trip), 5000, 5010 or 5020 (in the air), in the
 # attacker's states for a HitDef whose p2getp1state is 1, and the down hit's offset; the fast recovery from lying down.
 static func tick(e: Entity) -> void:
@@ -264,6 +289,8 @@ static func tick(e: Entity) -> void:
 		e.update_cur_frame()
 		if e.anim != null:
 			e.anim.action()
+	if e.bind_time > 0:
+		tick_bind(e)
 	if e.hitdef_contact:
 		if e.hitdef.hitonce != 0: # moveReversed: a ReversalDef, refused
 			e.hitdef.update_state_type(e.state_type)
