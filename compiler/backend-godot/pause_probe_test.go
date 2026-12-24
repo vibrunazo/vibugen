@@ -12,8 +12,8 @@ import (
 
 // TestPauseProbe: probe 67 (oracle/probes/p67-pauses.md) on the runtime in the three forms: Pause, SuperPause and HitAdd
 // between an IKEMEN GO character and a MUGEN one of different localcoords, each the first player in one run (p67, p67s), and a
-// round held by RoundNotOver whose last hit comes in a super pause, with the round after it (p67t); and whose picture the boxes of a
-// held character are (p67u). Beside what every probe
+// round held by RoundNotOver whose last hit comes in a super pause, with the round after it (p67t); whose picture the boxes of a
+// held character are (p67u); and the Width and the states -4 and +1 of a held one (p67v). Beside what every probe
 // compares, PauseTime among it: each spark on every tick, the SuperPauses' included, against the headless build's X lines. Left
 // out is the variable that keeps NumExplod, a trigger not ported yet.
 func TestPauseProbe(t *testing.T) {
@@ -37,7 +37,7 @@ func TestPauseProbe(t *testing.T) {
 	}
 	for _, r := range []struct{ run, p1, p2, stop string }{{"p67", "vgpausea", "vgpauseb", ""},
 		{"p67s", "vgpauseb", "vgpausea", ""}, {"p67t", "vgpausea", "vgpauseb", "the match is over"},
-		{"p67u", "vgpausea", "vgpauseb", ""}} {
+		{"p67u", "vgpausea", "vgpauseb", ""}, {"p67v", "vgpausea", "vgpauseb", ""}} {
 		t.Run(r.run, func(t *testing.T) {
 			t.Parallel() // each run has a project and a user folder of its own
 			var want map[int][]string

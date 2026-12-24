@@ -538,7 +538,7 @@ listed on probe 45's page.
 1. **Two timers for the whole match**, SuperPause's and Pause's; the second waits while the first runs. A call on tick T holds from
    T + 1 to T + time.
 2. **A character is held** unless it has a move time left of the kind that runs. One that is held runs states -4 and +1 alone, does
-   not move and is still hit. Nothing of its own counts down but its unhittable time. Its move time counts down on its
+   not move and is still hit. What the start of a turn clears it keeps, its Width among it, so it pushes with the width of its last turn. Nothing of its own counts down but its unhittable time. Its move time counts down on its
    own turns, not in its hitpause.
 3. **A later call replaces the one that runs**, a shorter one too, and time 0 ends it. Of two on one tick by two characters the longer
    holds, whichever comes first; one from another's state always holds. A call that is not taken still gives its caller

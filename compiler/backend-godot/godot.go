@@ -606,7 +606,7 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"envshake_time": true, "envshake_freq": true, "envshake_phase": true, "envshake_ampl": true} // step 1d.2a
 
 // laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
-var laterControllers = map[string]string{"HitOverride": "Milestone 2", "ReversalDef": "Milestone 2"}
+var laterControllers = map[string]string{"HitOverride": "step 1d.3", "ReversalDef": "step 1d.3"}
 
 // hitDefLater are HitDef's MUGEN parameters step 1c.1 does not port, each with the step that ports it
 // (oracle/probes/p55-hit.md); IKEMEN GO's own are refused by the scope check before the backend sees them.
