@@ -560,7 +560,7 @@ func (f *fn) p2Target(ent string) string {
 // localcoord width over 320 times the value, in float32 (char.go 5418-5420); ToF gives 0 for undefined, so the result
 // is always defined. stOgi is the gi of the owner of the entity's current state (char.go 3669-3671, 4894-4897). In a
 // numbered state that is the character the code was written for, and in its -1 and -3 too, which it runs only in its own
-// states: a constant argument folds with its width. Its -2 also runs while it is in another's state
+// states: a constant argument folds with its width. Its -2 and -4 also run while it is in another's state
 // (charFacts.foreign), and a redirect reaches an entity in any state: both read the owner at run time
 // (Entity.const240p), as does an argument not known here.
 func (f *fn) const240p(a val, cx ctx, k func(val)) {

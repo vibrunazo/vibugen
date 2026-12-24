@@ -266,7 +266,7 @@ func (s *stateEmitter) state(st *ir.State) (string, error) {
 		}
 		b.WriteString(text)
 	}
-	s.ch.foreign = st.No == -2
+	s.ch.foreign = st.No == -2 || st.No == -4
 	f := newFn(s.ch)
 	s.no = st.No
 	s.ignoresHP = st.Block.IgnoreHitPause >= -1

@@ -215,8 +215,8 @@ type fn struct {
 type charFacts struct {
 	oldPow bool  // its pow takes the old bit order
 	width  int32 // its localcoord's width
-	// the code is the character's state -2 (or an expression that may be): it also runs while the character is in a state
-	// of another's, so that what it reads from the state's owner is known only at run time
+	// the code is the character's state -2 or -4 (or an expression that may be): it also runs while the character is in a
+	// state of another's, so that what it reads from the state's owner is known only at run time
 	foreign bool
 	mugen   bool // a MUGEN character (ikemenversion 0.0): its counters carry over a change of state in a hit pause
 }

@@ -138,3 +138,10 @@ var(50), as its -2 reads it into var(13).
 so, thrown, 100 for B and 200 for A. Of the other lines nothing changes but the hash of the variables. The engine has a -4 of its own
 (`system.zss`, which the runs keep): it adds `GetHitVar(xaccel)`, 0 here, in the states 5030 to 5200 and holds a `keepstate`,
 which neither has, so no line can show whether it runs beside the character's.
+
+**Run (2026-12-23), the three arms again, both ways round: as written.** 178 checks each, 0 differ. Stock against headless
+and vibugen's common states against IKEMEN GO's: 0 of 4,350 T, E and P lines differ in each. Against the traces of before,
+only the hash of the variables changes, on 2,898 lines, and var(50) is new. The stored traces are these runs'.
+
+**The runtime** had it wrong in the plain and the fallback form: 306 values in each run (var(50) and the hash while thrown).
+The interpreter was right. With the compiler's fix, 0 differ in the three forms.
