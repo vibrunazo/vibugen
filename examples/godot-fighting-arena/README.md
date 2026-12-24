@@ -22,7 +22,7 @@ command buffer. Player 2 stands still, or guards.
   printed, and the round starts again two seconds later. A state that runs with a unit left out, with no stop, says so
   in yellow.
 - The fight is drawn by `arena/view.gd`, in the order and at the places the runtime gives: the stage, the characters, their
-  afterimages and the explods. The stage is one plain colour, which stands for its pictures: BGPalFX and AllPalFX show on it.
+  afterimages and the explods. The stage is one plain colour, which stands for its pictures: BGPalFX and AllPalFX show on it, and a super's pause darkens it.
   Shadows are not drawn yet.
 - A hit shows a spark, from `effects/`. `arena/sparks.gd` gives the world its common sparks and the scene their pictures:
   a game with art of its own changes that file. A common number with no art shows a magenta

@@ -611,7 +611,7 @@ def swaps():
                         ('GetHitVar(fall.envshake.ampl) the other way', 'float(ghv.fall_envshake_ampl)) * Support.f32(local_scale / oc.local_scale)', 'float(ghv.fall_envshake_ampl)) * Support.f32(oc.local_scale / local_scale)')):
         add('all three', ENTITY, 'explod: ' + label, (a, b))
     add('all three', RUNNER, 'explod: a slide\'s dust before state +1', ('\t\te.slide_dust()\n', ''), ('\t_run_negative(e, -10)\n', '\tif not e.pause_bool:\n\t\te.slide_dust()\n\t_run_negative(e, -10)\n'))
-    add('all three', RUNNER, 'explod: no tick since the last dust', ('\t\t\te.dust_count += 1', '\t\t\te.dust_count += 0'))
+    add('all three', RUNNER, 'explod: no tick since the last dust', ('\t\te.dust_count += 1', '\t\t\te.dust_count += 0'))
     # where one stands, how it moves, when it goes, and in what order they are drawn (the cases, harness/oracle/explod_cases.go)
     for label, a, b in (('a common action without its palette', '\tif ffx != "" and ffx != "s":\n\t\town_pal = true\n', ''), ('facing 0 turns it', 'relative_facing = -1.0 if v < 0', 'relative_facing = -1.0 if v <= 0'),
                         ('vfacing 0 turns it', '\tvfacing = -1.0 if v < 0', '\tvfacing = -1.0 if v <= 0'), ('ontop stays on the layer', '\t\tlayer = 1\n', ''),
@@ -720,6 +720,12 @@ def swaps():
     add('all three', HIT_RESULT, 'effect: a HitDef\'s for ever not given', ('hd.palfx.time > 0', 'hd.palfx.time > 1'))
     add('all three', WORLD, 'effect: AllPalFX not stepped', ('\t\tall_palfx.step()', '\t\tpass'))
     add('all three', WORLD, 'effect: BGPalFX not stepped', ('\t\tbg_palfx.step()\n', ''))
+    for who in ('all', 'bg'):
+        add('all three', WORLD, f'effect: {who}_palfx held by a pause', (f'\t\t{who}_palfx.step()', f'\t\tif super_time <= 0 and pause_time <= 0:\n\t\t\t{who}_palfx.step()'))
+    add('all three', WORLD, 'effect: a held character\'s goes on', ('\tif not e.pause_bool:\n\t\te.palfx.step()\n', '\te.palfx.step()\n\tif not e.pause_bool:\n'))
+    add('all three', HIT_DEF, 'effect: a HitDef keeps the last one\'s', ('\t\t\tset(p["name"], v.duplicate()', '\t\t\tif p["name"] != "palfx": set(p["name"], v.duplicate()'))
+    add('all three', RUNNER, 'effect: the dust\'s count waits in a hit pause', ('\t\te.dust_count += 1', '\t\tif not e.hit_pause(): e.dust_count += 1'))
+    add('all three', RUNNER, 'effect: the dust\'s count goes on while held', ('\t\te.dust_count += 1', '\te.dust_count += 1'))
     add('all three', WORLD, 'effect: a round begins with the last one\'s', ('\tall_palfx.clear() # resetGblEffect (2256-2265)\n\tbg_palfx.clear()\n', ''))
     add('all three', WORLD, 'effect: PalFX not stepped', ('\t\te.palfx.step()\n', '\t\tpass\n'))
     # the movement mechanics (1b step 3, part 1, labelled "phys:"): PosSet's axes, and each part's decisions

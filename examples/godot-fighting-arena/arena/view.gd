@@ -4,8 +4,8 @@
 #
 # A character's pictures go through the runtime's sprite shader, so its palette, its blends and its palette effects are IKEMEN GO's. The
 # common actions' are the arena's own (sparks.gd), in true colours, of which a palette effect changes only the brightness (its mul). The
-# plain colour stands for the pictures a stage would have, so BGPalFX and AllPalFX show on it, which in IKEMEN GO they do on a stage's
-# pictures alone; the shake moves the ground's line, as it would those pictures.
+# plain colour and the ground's line stand for the pictures a stage would have, so BGPalFX and AllPalFX show on them and a SuperPause
+# darkens them, which in IKEMEN GO is so of a stage's pictures and not of its plain colour; the shake moves the line, as it would those.
 extends Node2D
 
 const World = preload("res://vibugen_runtime/core/world.gd")
@@ -99,7 +99,7 @@ func sprites_of(what: Object) -> Array:
 	return []
 
 
-## The colour the stage is drawn in.
+## The colour the stage is drawn in: its own through the palette effects, and that darkened.
 func stage_color(color: Color) -> Color:
 	var effect := PalFx.get_final(_world.bg_palfx, _world.all_palfx, Blend.TT_NONE, [255, 0])
 	var c := color
@@ -110,7 +110,7 @@ func stage_color(color: Color) -> Color:
 		rgb = Vector3.ONE - rgb
 	rgb = rgb.lerp(Vector3.ONE * (rgb.x + rgb.y + rgb.z) / 3.0, effect["gray"])
 	for i in 3:
-		rgb[i] = clampf((rgb[i] + effect["add"][i]) * effect["mult"][i], 0.0, 1.0)
+		rgb[i] = clampf((rgb[i] + effect["add"][i]) * effect["mult"][i], 0.0, 1.0) * _light()
 	return Color(rgb.x, rgb.y, rgb.z, color.a)
 
 
@@ -188,10 +188,14 @@ func _put(s: Sprite2D, item: DrawOrder.Item, place: Vector2, size: Vector2) -> v
 		s.scale = _scale * size
 
 
-# How bright it is drawn (system.go 3635-3641): in a SuperPause with darken, half, but for the one who made it. IKEMEN GO darkens a
-# stage's pictures too, but not its plain colour, which is all this one has.
+# How bright the stage is drawn (system.go 3635-3641): in a SuperPause with darken, half.
+func _light() -> float:
+	return _world.super_brightness if _world.super_time > 0 else 1.0
+
+
+# How bright a thing on it is: the same, but for what is the SuperPause's maker's.
 func _brightness(item: DrawOrder.Item) -> float:
-	return _world.super_brightness if _world.super_time > 0 and not item.undarkened() else 1.0
+	return 1.0 if item.undarkened() else _light()
 
 
 func _next_sprite() -> Sprite2D:

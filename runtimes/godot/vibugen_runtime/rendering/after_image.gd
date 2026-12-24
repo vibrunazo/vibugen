@@ -2,7 +2,7 @@
 # top of vibugen_runtime). Every timegap ticks the character's picture is kept, length of them at most, and of those kept every framegap-th
 # is drawn behind the character, each further back in the colours of the next step of a palette effect. Drawing only: nothing a character
 # reads comes from here. The world has each character's cue run at the end of a frame (Entity.cue_after_images), and whoever draws takes
-# drawn. Left out: IKEMEN GO's most a player may show on a frame, 128 (AfterImageMax), which 60 of one character do not reach.
+# drawn. Left out: IKEMEN GO's most a player may show on a frame, 512 in the release's settings (AfterImageMax), which 60 of one character do not reach.
 extends RefCounted
 
 const Support = preload("res://vibugen_runtime/core/support.gd")

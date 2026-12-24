@@ -1,6 +1,6 @@
 # What the arena draws of a character's effects, written for vibugen, run by smoke/smoke.sh through the kit's scratch runner: the
-# afterimages, the flash of the whole screen, the screen's shake, a body hidden and the pictures of a super's start and of the dust, all from
-# Bola's own moves, and what a new round clears.
+# afterimages, the flash of the whole screen, the stage darkened by a super, the screen's shake, a body hidden and the pictures of a super's
+# start and of the dust, all from Bola's own moves, a shake through a pause, and what a new round clears.
 # Everything is measured from the nodes that are drawn, their places, pictures, order and shaders, and compared with what Bola's code asks
 # for, worked out here by hand, and with the ticks of IKEMEN GO's trace of the same super (oracle/probes/p68-bola-supers.md, run a). It
 # prints EFFECTS lines and quits 0, or 1.
@@ -34,6 +34,9 @@ const FLASHES := [[108, 5, 60.0, 10], [138, 10, 120.0, 20], [229, 20, 200.0, 40]
 # shake is done (system.go 2872, 2684); they begin the EnvShakes of 816 and 817 anew. Each HitDef has envshake.time = 10, freq = 30 and ampl = 20, and a hit's shake fades in even steps (char.go 11686)
 const SHAKES := [62, 109, 139, 230]
 const SHAKE_TICKS := 10
+# The stage is drawn at half its light while its SuperPauses run, 814's of 32 ticks and 817's of 40, each from the tick after the state's
+# first (in the trace they hold player 2 on 393 to 424 and 561 to 600, and the throw hits on 372)
+const DARK := [[21, 32], [189, 40]]
 # Bola is not drawn from 814's AssertSpecial invisible, on its 17th tick (it begins 20 after the throw's hit, and a super pause of 32 and a
 # hit pause of 24 hold it), to the start of 819: the action of 816 and 817 has no picture
 const HIDDEN := [92, 262]
@@ -65,7 +68,9 @@ func _process(_delta: float) -> bool:
 	_view = _arena._view
 	_afterimages()
 	_super()
-	_dust()
+	_dust(1.0)
+	_dust(-1.0)
+	_shake_in_a_pause()
 	_own_effect()
 	_a_new_round()
 	if not _arena.halts.is_empty():
@@ -131,6 +136,7 @@ func _super() -> void:
 	var flashed := []
 	var shook := []
 	var hidden := []
+	var darkened := 0
 	var moved := 0 # explods seen to move with the stage
 	var art := {}
 	while (hit < 0 or _arena.fight_ticks < hit + SUPER_END) and _arena.fight_ticks < LIMIT and _arena.halts.is_empty():
@@ -149,7 +155,14 @@ func _super() -> void:
 			if now >= f[0] and now < f[0] + f[1]:
 				add = int(f[2] * sin(TAU * (now - f[0]) / f[3]))
 				flashed.append(now)
-		_same("the stage's colour at %d" % now, _view._fill.color.to_html(), Color8(mini(40 + add, 255), mini(72 + add, 255), mini(56 + add, 255)).to_html())
+		var light := 1.0
+		for d: Array in DARK:
+			if now >= d[0] and now < d[0] + d[1]:
+				light = 0.5
+				darkened += 1
+		_same("the stage's colour at %d" % now, _view._fill.color.to_html(),
+			Color8(int(mini(40 + add, 255) * light), int(mini(72 + add, 255) * light), int(mini(56 + add, 255) * light)).to_html())
+		_near("the light of the ground's line at %d" % now, _view._ground.color.g, light, 0.001)
 		for e in [p1, p2]:
 			for s: Sprite2D in _view.sprites_of(e):
 				_near("P%d's flash at %d" % [e.player_no + 1, now], s.material.get_shader_parameter("add").y * 255.0, add)
@@ -157,29 +170,61 @@ func _super() -> void:
 		for from: int in SHAKES:
 			var k := now - from
 			if k >= 0 and k < SHAKE_TICKS:
-				shake = 20.0 * sin(deg_to_rad(30.0 * k)) * (SHAKE_TICKS - k) / SHAKE_TICKS
+				shake = _shake_at(k)
 				shook.append(now)
 		moved += _shaken(now, shake)
 		_see_art(100, art)
 		if _view.sprites_of(p1).is_empty():
 			hidden.append(now)
-	print("EFFECTS a super: %d ticks of flash, %d of shake, which moved %d explods, hidden from %s to %s" % [flashed.size(), shook.size(), moved,
+	print("EFFECTS a super: %d ticks of flash, %d dark, %d of shake, which moved %d explods, hidden from %s to %s" % [flashed.size(), darkened, shook.size(), moved,
 		hidden.front(), hidden.back()])
-	_same("the super was seen", hit >= 0 and shook.size() == 40 and flashed.size() == 35 and moved > 0, true)
+	_same("the super was seen", hit >= 0 and shook.size() == 40 and flashed.size() == 35 and darkened == 72 and moved > 0, true)
 	_same("Bola hidden", hidden, range(HIDDEN[0], HIDDEN[1] + 1))
 	_check_art(100, art)
 
 
-# The dust of the low strong kick, 440
-func _dust() -> void:
+# How far that shake moves the picture on its k-th tick, in units of the screen
+func _shake_at(k: int) -> float:
+	return 20.0 * sin(deg_to_rad(30.0 * k)) * (SHAKE_TICKS - k) / SHAKE_TICKS
+
+
+# The same shake goes on in a super pause and in a pause, which hold everyone
+func _shake_in_a_pause() -> void:
+	for timer: String in ["super_time", "pause_time"]:
+		_new_round()
+		var world = _arena.world
+		world.env_shake.clear()
+		world.env_shake.time = SHAKE_TICKS
+		world.env_shake.freq = 30.0
+		world.env_shake.ampl = 20.0
+		world.env_shake.decay = 1.0
+		world.env_shake.start()
+		world.super_brightness = 1.0
+		world.set(timer, 2 * SHAKE_TICKS)
+		for k in SHAKE_TICKS + 2:
+			_arena._physics_process(0.0)
+			_same("%s runs" % timer, world.get(timer) > 0, true)
+			_shaken(k, _shake_at(k) if k < SHAKE_TICKS else 0.0)
+
+
+# The dust of the low strong kick, 440, its maker facing right (1) and left (-1), which mirrors the picture
+func _dust(facing: float) -> void:
 	_new_round()
-	_arena.world.players[0].set_pos_x(_arena.world.players[1].pos.x - 200.0, true) # too far to hit, which would hold it
+	var p1 = _arena.world.players[0]
+	var p2 = _arena.world.players[1]
+	if facing < 0:
+		p2.set_pos_x(p2.pos.x - 170.0, true)
+	p1.set_pos_x(p2.pos.x - 200.0 * facing, true) # too far to hit, which would hold it
 	for t in range(5, 40):
 		_keys_now[t] = D | (B if t in [20, 21] else 0) # as attacks.gd's
 	var art := {}
 	while _arena.fight_ticks < 120 and _arena.halts.is_empty():
 		_arena._physics_process(0.0)
 		_see_art(120, art)
+		for x in art:
+			for s: Sprite2D in _view.sprites_of(x):
+				_same("a dust's picture, its maker facing %d" % facing, signf(s.scale.x), facing)
+	_same("who makes the dust faces", p1.facing, facing)
 	_check_art(120, art)
 
 

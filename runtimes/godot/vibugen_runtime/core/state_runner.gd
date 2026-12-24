@@ -223,7 +223,8 @@ static func action_run(e: Entity) -> void:
 		# dropped; then, outside a hitpause, in move type H the shake time counts down (a guard's counts are reset; the
 		# fall's time needs a fall), and out of it the values a hit left are cleared (Dizzy is IKEMEN GO's own, never
 		# set); the hit time counts down once the shake is over; an IKEMEN GO character's juggle points go outside an
-		# attack; the down recovery time counted in 5110. The projectiles' contact time is not ported (no projectile)
+		# attack; the down recovery time counted in 5110. After it, in a hit pause too, the count for the dust, and
+		# the projectiles' contact time, which is not ported (no projectile)
 		if e.ghv.damage != 0:
 			if e.move_type == "H":
 				e.life_add(-float(e.ghv.damage), true, true)
@@ -264,7 +265,7 @@ static func action_run(e: Entity) -> void:
 				e.ghv.down_recovertime -= 1
 			if e.move_type != "A" and not e.st_wgi().mugen_character():
 				e.juggle = 0
-			e.dust_count += 1 # char.go 12158
+		e.dust_count += 1 # char.go 12158, in a hit pause too
 	if e.ghv.power != 0: # char.go 12162-12169
 		e.power_add(e.ghv.power)
 		e.ghv.power = 0

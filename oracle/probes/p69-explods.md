@@ -76,13 +76,15 @@ Run `p69r` (both press a): two that never end, and a blow that ends the round. T
 
 ## What no case shows
 
-Where an explod stands and moves, its scale, facing, order and palette: drawing. `removeongethit` of one whose owner is hit in a pause. A hit on one in a guard state that does not guard it.
+Where an explod stands and moves, its scale, facing, order and palette: drawing. The screen's shake in a pause (15), which no line of a trace has. `removeongethit` of one whose owner is hit in a pause. A hit on one in a guard state that does not guard it.
 
 ## Results (2026-12-24)
 
 **Run** on the headless build and on stock with vibugen's common states, and on the headless build with IKEMEN GO's own. `VG_CHARS=tests/synthetic-fixtures/vgexplod`,
 `VG_STCOMMON=common/vibugen-common.cns`. Run p69: 19,818 checks, 0 differences, with either common states. Run p69r: 1,613 checks, 0 differences, the same. Stock against headless: 0 of
 2,592 and 4,842 lines.
+
+**Run again with V to Y**, the same three ways: p69 25,593 checks, p69r 1,613, 0 differences; stock against headless 0 of 3,132 and 4,842 lines. No line of the two stored traces changed but the pin.
 
 **What was read wrong**, and is corrected above:
 
