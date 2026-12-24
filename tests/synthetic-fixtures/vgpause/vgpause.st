@@ -1735,6 +1735,55 @@ type = PosSet
 trigger1 = time = 0
 x = ifelse(teamside = 1, const240p(-5), const240p(5)) - camerapos x
 
+; run v, W: a pause whose caller moves, and comes near the held one in the middle of it
+[Statedef 499]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 499, far]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-100) - camerapos x
+
+[State 499, 12, moving]
+type = Pause
+trigger1 = time = 9
+time = 12
+movetime = 12
+
+[State 499, 10 apart]
+type = PosSet
+trigger1 = time = 14
+x = const240p(-5) - camerapos x
+
+[State 499, the other's way to its edge, less the width it has there]
+type = VarSet
+trigger1 = 1
+var(26) = enemynear, backedgebodydist
+
+; run v, W: the second, wider by 20 each way on each of its turns
+[Statedef 561]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 561, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(5) - camerapos x
+
+[State 561, wider]
+type = Width
+trigger1 = 1
+value = const240p(20), const240p(20)
+
 ; the win pose
 [Statedef 180]
 type = S
@@ -1742,6 +1791,21 @@ movetype = I
 physics = S
 anim = 0
 ctrl = 0
+
+; run v: the two states that run on a tick a character is held too, IKEMEN GO's own
+[Statedef -4]
+
+[State -4, run v]
+type = VarAdd
+trigger1 = var(1) = 4
+var(27) = 1
+
+[Statedef +1]
+
+[State +1, run v]
+type = VarAdd
+trigger1 = var(1) = 4
+var(28) = 1
 
 ; What both read and do on every tick they are not held
 [Statedef -2]
@@ -1755,6 +1819,11 @@ flag = nobardisplay
 type = VarSet
 trigger1 = gametime < 20 && command = "a"
 var(1) = 3
+
+[State -2, run v]
+type = VarSet
+trigger1 = gametime < 20 && command = "c"
+var(1) = 4
 
 [State -2, run t]
 type = VarSet
@@ -2305,4 +2374,14 @@ value = ifelse(teamside = 1, 497, 560)
 [State -2, run u, V]
 type = ChangeState
 trigger1 = var(1) = 3 && gametime = 264
+value = ifelse(teamside = 1, 498, 560)
+
+[State -2, run v, W]
+type = ChangeState
+trigger1 = var(1) = 4 && gametime = 204
+value = ifelse(teamside = 1, 499, 561)
+
+[State -2, run v, N]
+type = ChangeState
+trigger1 = var(1) = 4 && gametime = 264
 value = ifelse(teamside = 1, 498, 560)

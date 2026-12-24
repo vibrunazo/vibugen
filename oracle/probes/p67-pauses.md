@@ -127,6 +127,29 @@ has it where it always is. P1 calls a Pause of 12, with no move time.
 
 With the boxes of the picture the animation is at, U would push on T + 10.
 
+## Run p67v: what a held character's last turn leaves it, and the two states that run
+
+Added after the review of the port, which planted two errors that no case saw; written before its own run. Both press c.
+
+Read: the flags of a turn (`specialFlag`, char.go 11787, and Width's two among them) are cleared in `actionPrepare` under `!pauseBool`, so a held
+character keeps those of its last turn, and the widths with them: `actionRun` puts back only a width whose flag is not set (12001-12006), held or not. State -4 and
+state +1 run outside `!pauseBool` (11927-11930, 11986-11989), on every tick.
+
+**W**, T = 204. P2 stands at 5 and makes itself wider by 20 each way on each of its turns, the edge's width with it (`value`). P1 stands at -100 and calls a Pause of 12 on T + 9, with a
+move time of 12; on T + 14 it is at -5, 10 from P2.
+
+- P2 is held 10-21 and P1 never.
+- The push parts them on T + 14 by the held one's wider body: 16 + (15 + 20) = 51 apart, 20.5 each, so -25.5 and 25.5, and there they stay. With the width put back it would be 31.
+- P2's distance to its back edge less the width it has there, which P1 reads on each turn: 160 - 5 - 20 = 135 from T + 2 to T + 14, held or not; then
+  160 - 25.5 - 20 = 114.5, read as 114. With the width put back it would be 155 from T + 11.
+
+**N**, T = 264. P1 calls a Pause of 12 with no move time: both held 11-22.
+
+- In W and in N a count in state -4 and one in state +1 go up by one on every tick, on the held ones too.
+
+A held one's PosFreeze is left out: nothing reads that flag while acttmp is not above 0 (12274, 12437; `posUpdate` is not run), and its next turn clears it.
+The push's priority and its team are IKEMEN GO's own parameters of PlayerPush, which the scope refuses.
+
 ## What no case shows
 
 `pausebg` and `darken` are drawing, and so is the place of the spark: the trace has its number and its ticks, not where it stands. `brightness` is IKEMEN GO's own.

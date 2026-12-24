@@ -2,7 +2,7 @@
 """Probe 67's expectation as data (p67-pauses.md), written for vibugen before any run, and its comparison with a trace of the
 headless build.
 
-    p67-check.py <p67, p67s, p67t or p67u> <headless trace>
+    p67-check.py <p67, p67s, p67t, p67u or p67v> <headless trace>
 
 vgpausea is an IKEMEN GO character at localcoord 320 with defence 80, vgpauseb a MUGEN 1.0 one at 640 with defence 125; in p67
 and p67t vgpausea is P1, in p67s P2. Every tick below counts from its case's tick T. It prints what differs, then a count.
@@ -310,8 +310,34 @@ def picture_run(c):
             c.say(1, n, 'apart', 31.0 if n >= apart else 10.0, x[1] - x[0])
 
 
+
+def width_run(c):
+    c.round, c.last = 1, 40
+    c.name, c.t0 = 'W', 204
+    c.held(1)
+    c.held(2, (10, 21))
+    for n in range(1, c.last + 1):
+        x = [c.get(p, n, 'x') for p in (1, 2)]
+        c.say(1, n, 'x', -100.0 if n < 14 else -25.5, x[0])
+        c.say(2, n, 'x', 5.0 if n < 14 else 25.5, x[1])
+        if n > 1:
+            c.eq(1, n, 26, 135 if n < 15 else 114)
+    both_states(c)
+    c.name, c.t0 = 'N', 264
+    for p in (1, 2):
+        c.held(p, (11, 22))
+    both_states(c)
+
+
+def both_states(c):
+    for p in (1, 2):
+        for n in range(1, c.last + 1):
+            for v in (27, 28):
+                c.say(p, n, f'var({v})', c.get(p, n - 1, v) + 1, c.get(p, n, v))
+
+
 run, path = sys.argv[1:3]
 c = Check(Trace(path), 2 if run == 'p67s' else 1)
-{'p67t': round_run, 'p67u': picture_run}.get(run, main_run)(c)
+{'p67t': round_run, 'p67u': picture_run, 'p67v': width_run}.get(run, main_run)(c)
 print(f'{run}: {c.done} checks, {c.bad} differ')
 sys.exit(c.bad != 0)
