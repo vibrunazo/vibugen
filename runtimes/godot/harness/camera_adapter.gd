@@ -463,6 +463,7 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	hd.kill = x["Kill"]
 	hd.ground_fall = x["GroundFall"]
 	hd.reversal_attr = int(x.get("RevAttr", 0))
+	e.fall_time = int(x.get("FallTime", 0))
 	_set_hit_more(hd, x["More"])
 	hd.playerno = e.player_no
 	hd.state_pn = e.player_no
@@ -484,6 +485,7 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	for s in x.get("Over", []):
 		e.hover[int(s["Slot"])] = [int(s["Attr"]), int(s["State"]), int(s["Time"]), s["Air"]]
 	e.hover_idx = int(x.get("OverTook", 0)) - 1
+	e.mhv_overridden = e.hover_idx >= 0
 	if int(j["BindTo"]) >= 0:
 		e.bind_to_id = 56 + int(j["BindTo"])
 	e.ghv.reset(e)

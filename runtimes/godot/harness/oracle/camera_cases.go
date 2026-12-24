@@ -119,6 +119,7 @@ type hitResProps struct {
 	GhvGuarded, GhvFallflag                           bool
 	GhvDamage, GhvHitcount                            int32
 	Ko                                                bool      // KO'd before this hit
+	FallTime                                          int32     `json:",omitempty"` // the ticks since it began to fall
 	KoVel                                             [7]string // velocity.ground.gethit.ko: xmul, add x and y, ymin; air: add x and y, ymin
 	Out                                               string
 	More                                              hitMore
@@ -161,6 +162,7 @@ func setOver(c *Char, x hitResProps) {
 		c.hover[s.Slot] = HitOverride{attr: s.Attr, stateno: s.State, time: s.Time, forceair: s.Air, guardflag: IErr, guardflag_not: IErr, playerNo: c.playerNo}
 	}
 	c.hoverIdx = int(x.OverTook) - 1
+	c.mhv.overridden = x.OverTook > 0 // what a hit before left
 }
 
 // overOf: a character's HitOverride slots and the one that took the hit, as camera_adapter.gd's _over writes them
@@ -445,6 +447,7 @@ func makeHitChar(cc camChar, id int32) *Char {
 		hd.score[0] = 1
 	}
 	hd.reversal_attr = x.RevAttr
+	c.fallTime = x.FallTime
 	c.life, c.global.attackBase = x.Life, x.Attack
 	c.finalDefense = float64(float32(x.Defence) / 100)
 	c.global.data.liedown.time = 60
@@ -1927,6 +1930,7 @@ func randReversal(r *rand.Rand, chars []camChar, aimed bool, arms map[string]int
 			x.More.Floats = map[string]string{}
 		}
 		x.More.Floats["sparkxy1"] = encF([]float32{0, -12.5, 7}[r.Intn(3)])
+		x.FallTime = int32(r.Intn(3)) * 4
 		if r.Intn(4) == 0 {
 			x.More.Ints["air_type"] = 0
 			arms["air type None"]++

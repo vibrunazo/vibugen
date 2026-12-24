@@ -66,12 +66,18 @@ func _initialize() -> void:
 		elif no >= FIRST_OVERRIDE: # as vg_hitdef.go's vgOverrideLines sets them
 			for i in 8:
 				e.hover[i] = [9, 8, 7, true]
+			e.ho_slot = 5 # what another HitOverride left behind it
+			e.ho_attr = 4
+			e.ho_state = 3
+			e.ho_time = 2
+			e.ho_force_air = true
 			world.randseed = 12345
 		elif no >= FIRST_EFFECT:
 			_before_effect(world, e)
 		elif no >= FIRST_EXPLOD:
 			_before_explod(world, e)
-		data.states[no][4].call(e, data)
+		if data.states[no][4].call(e, data): # a change of state: the rest of the state would not run
+			out.store_line("%d STOP the controller ended its state" % no)
 		if Unported.reason != "":
 			out.store_line("%d STOP %s" % [no, Unported.reason])
 		elif leaves_hitdef:
