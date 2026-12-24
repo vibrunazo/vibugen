@@ -1,7 +1,8 @@
 # Probe 68 (p68-bola-supers.md), run b: Bola's 815 from the hold, whole, then 814 by player 2 with no key after it.
 seed 4147
 pmtime 0
-frames 1300
+frames 1200
 330-370 p1 R
-392 p1 a b
-850-1050 p2 L
+392 p1 ab
+850-917 p2 R
+939 p2 xy

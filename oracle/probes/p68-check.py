@@ -6,15 +6,17 @@ the headless build.
 """
 import sys
 
+# Corrected after the first run (the page's results say why): the ground reached 3 and 5 ticks sooner, 52 between 819 and 0, 815's end
+# with the other's getting up, and no power from a super's hits.
 # (first tick, last tick, player): the states entered in between, "state:tick", "/t" while it is the other's
 STATES = {
-    'p68a': {(375, 634, 1): '814:392 816:469 817:560', (375, 612, 2): '822/t:433 827/t:601',
-             (634, 690, 1): '819:635 0:670', (612, 613, 2): '5035:613'},
-    'p68b': {(375, 750, 1): '815:392 819:699 0:734', (375, 684, 2): '823/t:433 5110:684'},
+    'p68a': {(375, 634, 1): '814:392 816:469 817:560', (375, 609, 2): '822/t:433 827/t:601',
+             (634, 690, 1): '819:635 52:669 0:684', (609, 611, 2): '5035:610'},
+    'p68b': {(375, 750, 1): '815:392 819:690 52:724 0:739', (375, 684, 2): '823/t:433 5110:684'},
 }
 LIFE = {'p68a': {(433, 2): 1000, (434, 2): 980, (480, 2): 980, (481, 2): 975, (510, 2): 975, (511, 2): 965, (601, 2): 965, (602, 2): 905},
         'p68b': {(433, 2): 1000, (434, 2): 950, (493, 2): 950, (494, 2): 942, (503, 2): 942, (504, 2): 934, (593, 2): 870, (594, 2): 862, (613, 2): 862, (614, 2): 852}}
-POWER = {'p68a': {(391, 1): 3000, (392, 1): 2000, (479, 1): 2014, (509, 1): 2017, (559, 1): 2024, (560, 1): 1024},
+POWER = {'p68a': {(391, 1): 3000, (392, 1): 2000, (479, 1): 2000, (509, 1): 2000, (559, 1): 2000, (560, 1): 1000},
          'p68b': {(391, 1): 3000, (392, 1): 2000}}
 SUPERS = {'p68a': [(392, 1, 32), (560, 1, 40)], 'p68b': [(392, 1, 32)]}  # first tick, player, ticks of its pause
 
@@ -83,7 +85,7 @@ def main():
                       [e[t + i, 1]['life'] for i in (41, 42)] + [e[t + 102 + 10 * i, 1]['life'] for i in range(11)] + [e[t + 221, 1]['life'], e[t + 222, 1]['life']])
             else:
                 check('814 and what it does', f'816:{t + 77} 819', ' '.join(states(t, t + 118, 2).split(':819')[0].split(' ')[:1] + ['819' if '819' in states(t, t + 118, 2) else '']))
-                check('the other', f'822/t:{t + 41} 5035:{t + 115}', states(t, t + 115, 1))
+                check('the other', f'822/t:{t + 41} 5050:{t + 110}', states(t, t + 110, 1))
                 check('its life', [1000, 980], [e[t + 41, 1]['life'], e[t + 42, 1]['life']])
     print(f'{run}: {checks} checks, {bad} differ; {len(sparks)} X lines')
     return bad > 0

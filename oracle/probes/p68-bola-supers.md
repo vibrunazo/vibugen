@@ -53,3 +53,21 @@ hit its time is one more than on the hit.
   gives: its walk begins on 800 (a) and 850 (b), and its key is then set to h + 20.
 
 `p68-check.py` holds the table.
+
+## Results (2026-12-24)
+
+Stock, headless with vibugen's common states, and headless with IKEMEN GO's own. Stock against headless: 0 of 7,392 T, E and P lines
+differ. vibugen's common states against IKEMEN GO's: 67 E lines, each in the number of explods alone (the falls' dust), as in
+probe 65.
+
+- **The inputs.** Player 2 holds player 1 from 886 in a and from 919 in b, where it has to walk right, not left: 815's end puts Bola
+  on the far side. Its keys are on 906 and 939. The frames were cut to what the page reads.
+- **As written**: every super's tick, pause and sound; every hit, its tick and its life; the eleven LifeAdds and the KO on T + 222.
+- **Wrong, five things**, none of them a rule of the pauses:
+  - A super's hits give no power: the HitDef's attribute is a hyper attack's, whose share of the damage is 0 (`super.attack.lifetopowermul`).
+  - One thrown into a custom state moves while its hit shakes it; only the common states hold it still. So the ground comes 5 ticks sooner
+    after 814 (5050, by way of 5035, on T + 110) and 3 sooner after 817 (610).
+  - 819 ends in the air's landing, state 52, 15 ticks, not in 0.
+  - 815 ends when the other gets up (5120, move type I) and is no target any more: 690, before its own time.
+
+The traces, in `traces/`, `p68a-tev.trace` and `p68b-tev.trace`, are the headless runs' with vibugen's states, whole.
