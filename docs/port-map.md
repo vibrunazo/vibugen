@@ -556,9 +556,11 @@ the states' code alone, where the two are one), and a damage that may not kill b
 hit detection alone).
 
 **The sweep over the custom states' new lines** (2026-12-23, 162 statements of `char_data.gd`, `entity.gd`, `hit_result.gd`,
-`state_runner.gd`, `world.gd`, `block.gd`, `controllers.gd` and `exp.gd`): 151 caught, 11 not. It ran in two passes, the
-checks that see custom states first and the others on what was left; `TestBolaWorldLeftOut` and `TestBolaWorld65a` and
-`b`, which `sweep.py` does not run, were added by hand. The 11, sorted by reading:
+`state_runner.gd`, `world.gd`, `block.gd`, `controllers.gd` and `exp.gd`): 151 caught, two of them by a run that never ended,
+alone too; 11 not. It ran `sweep.py`'s checks in another order, those that see custom states first and the others on what was
+left, with `TestBolaWorldLeftOut`, `TestBolaWorld65a` and `TestBolaWorld65b`, which `sweep.py` does not hold: run as it is,
+it would count otherwise. Of the 11, six met every check: the equivalent `constants_at`, the stop, and the four unchecked. The
+five other equivalent ones met six checks (custom, own, fourway, char, cmd and Bola's throw) and are sorted by reading:
 
 - **Equivalent, 6**: the values `player_no`, `td_exclude_id` and `td_keep_one` start with, always set before they are read;
   `constants_at`'s answer at the character's own scale (the ratio is 1); `target_drop`'s return with no target (2 lines).
