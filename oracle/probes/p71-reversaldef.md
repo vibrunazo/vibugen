@@ -36,8 +36,8 @@ A ReversalDef is a HitDef that answers another's: it hits an attack, not a body.
 ## The fixture
 
 `tests/synthetic-fixtures/vgrev`: `vgreva`, an IKEMEN GO character at localcoord 320, and `vgrevb`, a MUGEN 1.0 one at 640, which share `vgrev.st`. Player 1 is S, player 2 R; both have 100 of
-attack and defence, and stand 60 apart, each one's Clsn1 across the other's. The ReversalDef has damage 100, `pausetime = 8, 12`, `numhits = 2`, 30 and 10 of power, turns S
-and colours it for 4 ticks. State +1 keeps MoveReversed, NumTarget, MoveHit, MoveContact, HitCount, PrevStateNo, HitDefAttr = S, NA, GetHitVar(isbound) and GetHitVar(fall), in a hit pause too.
+attack and defence, and stand 60 apart, each one's Clsn1 across the other's. The ReversalDef has damage 100, `pausetime = 8, 12`, `numhits = 2`, 30 and 10 of power, and colours S
+for 4 ticks. State +1 keeps MoveReversed, NumTarget, MoveHit, MoveContact, HitCount, PrevStateNo, HitDefAttr = S, NA, GetHitVar(isbound) and GetHitVar(fall), in a hit pause too.
 
 - **p71**: `vgreva` strikes `vgrevb`. **p71x**: the other way round.
 - **p71k**: two rounds: a reversal, a blow of S's that kills R, and case C in the second round.
@@ -50,7 +50,7 @@ hit pauses, S coloured; no life lost; on the next tick 30 and 0 of power, S's Mo
 | Case | T | What it does | Expected |
 |---|---|---|---|
 | A | 204 | R strikes S, which no one has reversed: a blow of no type, on T + 12 one with `nochainid = 0` | a target for one tick; then S is hit on T + 12 |
-| B | 244 | a blow of priority 7; `p1stateno` | reversed on T + 4, R in 570; S turned once it is free |
+| B | 244 | a blow of priority 7; `p1stateno`, `p2facing = -1` | reversed on T + 4, R in 570; S turned once it is free |
 | C | 284 | A again | the first blow lands, the second never does |
 | D | 324 | `reversal.attr = S, SA, HA` | R is hit |
 | E | 364 | `reversal.attr = C, NA`, the blow S, NA | R is hit |
@@ -62,7 +62,7 @@ hit pauses, S coloured; no life lost; on the next tick 30 and 0 of power, S's Mo
 | K | 604 | one ReversalDef, `pausetime = 0, 0`; S strikes on T + 4 and T + 16 | reversed on T + 4, no one held; R is hit on T + 16 |
 | L | 644 | the same, the ReversalDef on every tick | reversed twice, HitCount 2, then 4 |
 | M | 684 | an empty ReversalDef on T + 3 | R is hit |
-| N | 724 | `pausetime = 4, 12`; R's HitDef from T + 5 on, in its own pause | reversed; S is hit on T + 9 |
+| N | 724 | `pausetime = 4, 12`, R of move type A; its HitDef from T + 5 on, in its own pause | reversed; S is hit on T + 9 |
 | O | 764 | the same with `0, 0` | S is hit on T + 5 |
 | P | 804 | `attr = S, NT`, `pausetime = 4, 0`; S strikes on every tick from T + 5 | reversed; R is hit on T + 9 |
 | Q | 844 | the same without `attr` | R is hit on T + 5 |
@@ -78,5 +78,10 @@ hit pauses, S coloured; no life lost; on the next tick 30 and 0 of power, S's Mo
 | AA | 1244 | `0, 0`; R's 572 binds S for 5 ticks, 45 before it, and goes back at 3 a tick | S put there on T + 5 alone; it stands until T + 9, then goes at R's number; GetHitVar(isbound) 1 to the end |
 | AB | 1284 | R's 575 binds S for 20 ticks; S strikes on T + 12 | R is hit, S in its own 5050 on that tick |
 | AC | 1324 | S is of move type I | nothing |
+
+**Corrected after a first run**, and committed again before the second. The rules above and the table's right column stayed as they were; the first run's differences came from the fixture:
+the ReversalDef turned S round in every case, so that its second blow (K, P, Q, AB) struck the other way: only B turns it now. In N, R was of move type I until its pause ended, for the new
+state's own type comes with its first turn, and a HitDef of one in move type I is not active; and with `persistent = 0` it ran once, in the pause, and was forgotten as the state began.
+In AA the two bodies meet at about T + 20 in p71: the places are compared up to T + 17.
 
 In p71k: B on 204, then 5000 and the round's end; in the second round C as above.

@@ -157,8 +157,9 @@ def p71(tr, unit):
     a.say(5, "player 2's targets, on this tick and the next", [1, 0], [a.at(5, 2)['targets'], a.at(6, 2)['targets']])
     speed = {1: 6 * 2, 2: 3}[unit]  # the binder's speed as a number of its own units, taken as one of player 1's
     for n in range(6, 31):  # held where it was put while the bind's time runs, then off at that speed
-        a.say(n, "player 1's way since the bind", speed * max(0, n - 9), x(n, 1) - x(5, 1))
-        a.say(n, "player 2's way since the bind", 6 * (n - 5), x(n, 2) - x(5, 2))
+        if n <= 17:  # before the two meet
+            a.say(n, "player 1's way since the bind", speed * max(0, n - 9), x(n, 1) - x(5, 1))
+            a.say(n, "player 2's way since the bind", 6 * (n - 5), x(n, 2) - x(5, 2))
         a.say(n, "player 1's GetHitVar(isbound) and state", [1, a.own(1)], a.var(n, 1, BOUND) + [a.at(n, 1)['state']])
     b = c['AB']
     b.rev(4, to=HOLD, stops=(0, 0))
