@@ -306,7 +306,7 @@ def picture_run(c):
             c.held(p, (first, first + 11))
             c.column(p, (first, 12, 12))
         for n in range(c.last + 1):
-            x = [c.get(p, n, 'x') / c.units(p) for p in (1, 2)]
+            x = [c.get(p, n, 'x') for p in (1, 2)]
             c.say(1, n, 'apart', 31.0 if n >= apart else 10.0, x[1] - x[0])
 
 
