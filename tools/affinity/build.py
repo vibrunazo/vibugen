@@ -41,7 +41,8 @@ HERE = Path(__file__).resolve().parent
 ARENA = HERE.parent.parent / "examples" / "godot-fighting-arena"
 EFFECTS = ARENA / "effects"
 WORK = Path.home() / "Desktop" / "vibugen_affinity_work"
-SPARKS = ["hit_light", "hit_medium", "hit_hard", "hit_super", "guard", "super_start", "dust"]
+SPARKS = ["hit_light", "hit_medium", "hit_hard", "hit_super", "guard", "super_start", "dust",
+          "land_light", "land_medium", "land_hard"]
 DESIGNS = [*SPARKS, hud.NAME]
 RECORD = "drawn.json"  # beside the designs: what each was when it was last drawn from its script
 PIXELS_PER_UNIT = 4  # a spark's canvas pixels for each pixel of a 320x240 screen

@@ -325,6 +325,45 @@ function curve(name, start, segments, fill, blur) {
   addCurves(name, curves, fill, blur);
 }
 
+// ---------------------------------------------------------------- landing dust
+
+/** Measure time between the first and last poses. Even on a hard fall the dust spreads in the first few ticks.
+ * It starts at `from` of its reach: light and medium dust is drawn behind the body, and must come out from under it. */
+function landing(k, from, lift, alpha, paint) {
+  const total = TICKS.reduce((sum, ticks) => sum + ticks, 0);
+  const first = TICKS[0] / 2, last = total - TICKS[TICKS.length - 1] / 2;
+  const t = clamp((k * total - first) / (last - first));
+  const travel = 1 - (1 - t) ** (1 + total * 0.16);
+  const swell = 1 - (1 - t) ** 1.8;
+  const rise = lift * t * t;
+  const blur = mix(0.46, 1.45, t);
+
+  function side(name, reach, width, height, lean) {
+    const edge = Math.abs(reach) * mix(from, 1, travel);
+    const span = width * mix(0.48, 1, swell);
+    const high = height * mix(0.22, 1, swell);
+    const fill = downward([
+      [-rise - high, '#fafafa'], [-rise - high * 0.55, '#e9e9e9'], [-rise, '#cbcbcb'],
+    ]);
+    // Measure each lobe from the tail towards the outer edge. The crest rolls forward.
+    return (part, start, to, size) => {
+      const x = edge - span * (1 - start), w = span * (to - start), h = high * size;
+      const crest = mix(0.45, lean, swell);
+      const p = (u, v) => [Math.sign(reach) * (x + u * w), -rise - v * h];
+      curve('lobe_' + name + '_' + part, p(0, 0.12), [
+        [p(0, 0.56), p(crest - 0.32, 1), p(crest, 1)],
+        [p(crest + 0.26, 1), p(1, 0.76), p(1, 0.36)],
+        [p(1, 0.06), p(0.87, 0), p(0.63, 0)],
+        [p(0.31, 0), p(0, -0.02), p(0, 0.12)],
+      ], fill, blur);
+    };
+  }
+  paint(side);
+  opacity(parent, alpha);
+}
+
+// ---------------------------------------------------------------- sparks
+
 /** Let the light fall away inside the curve. Stretch only the faint outer stops for a heavier hit. */
 function body(w, h, tilt, intensity = 1) {
   const angle = tilt * Math.PI / 180;
