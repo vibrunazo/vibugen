@@ -221,3 +221,14 @@ chosen by the getter's state type (air's and down's cornerpush.veloff, char.go's
 hitpause tested against air.type for an airborne getter (13624-13625), and the guard KO (10871-10879: a getter that
 would not survive guarding is hit, with the guard's kill flag) that the wider guard damage draws reach. The char cases
 0 of 22,203. A character's own file using MugenVersion is refused by the scope check (`TestMugenVersionRefused`).
+
+## The flash of a recovery: what is expected (1d.2b, 2026-12-24)
+
+5201 and 5210 get their PalFX, `time = 3`, `add = 128, 128, 128`, on the state's first tick. Seven stored runs enter one of them, player 2 each time:
+e and e09 (5201 on 236), f and f09 (5210 on 232), 58i's b and b09 (5210 on 251) and r2 (5201 on 259). Expected of their reruns, from `palFX.runSub`
+(bytecode.go 5932-6017) and `PalFX.step` (image.go 278-349), which runs after the controllers on each tick:
+
+- Only player 2's L lines change, from that tick T on, and the pins of the common states' file.
+- On T, T+1 and T+2 the effect is on, with 2, 1 and 0 ticks left: `add` and `eadd` 128 three times, `mul` and `emul` 256, `color` and `ecolor` 1. On T+3 it is off, and keeps every other
+  value to the run's end.
+- With the release's own common states (local runs, not stored) the L lines are the same.
