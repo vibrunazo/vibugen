@@ -30,7 +30,8 @@ type pauseStart struct {
 	Delay                                  bool
 	StateNo, StateTime, Fallcount, Recover int32
 	Hits                                   [3]int32
-	Buffers                                bool // it buffers its commands through a hit pause (input.pauseonhitpause)
+	Buffers                                bool      // it buffers its commands through a hit pause (input.pauseonhitpause)
+	Offset                                 [3]string // its hit's offsets, still to be added to its place
 }
 
 // pauseStep is one step (What) of character C. Time and Move are a pause's; End its endcmdbuftime; On and F SuperPause's
@@ -55,11 +56,12 @@ func pauseChar(c *Char) string {
 		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s:%d", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
 			encF(e.relativePos[1]), encF(e.facing), e.sprpriority)
 	}
-	return fmt.Sprintf("%d mt %d %d prev %d %d dark %d ut %d pb %d at %d super %s %s fall %s def %s hits %d %d %d ht %d ak %d fc %d dr %d hb %d %d tg %v pt %d%s",
+	return fmt.Sprintf("%d mt %d %d prev %d %d dark %d ut %d pb %d at %d super %s %s fall %s def %s hits %d %d %d ht %d ak %d fc %d dr %d hb %d %d tg %v pt %d pos %s %s %s%s",
 		c.id, c.superMovetime, c.pauseMovetime, c.prevSuperMovetime, c.prevPauseMovetime, c.ignoreDarkenTime,
 		c.unhittableTime, Btoi(c.pauseBool), c.acttmp, encF(c.superDefenseMul), encF(c.superDefenseMulBuffer),
 		encF(c.fallDefenseMul), encF(float32(c.finalDefense)), c.hitCount, c.uniqHitCount, c.receivedHits, c.hittmp, c.atktmp,
-		c.ghv.fallcount, c.ghv.down_recovertime, c.hitby[0].flag, c.hitby[0].time, c.targets, c.pauseTimeTrigger(), snd)
+		c.ghv.fallcount, c.ghv.down_recovertime, c.hitby[0].flag, c.hitby[0].time, c.targets, c.pauseTimeTrigger(),
+		encF(c.pos[0]), encF(c.pos[1]), encF(c.pos[2]), snd)
 }
 
 func pauseWorld() string {
@@ -98,6 +100,7 @@ func runPause(chars []*Char, op *pauseOp) string {
 		}
 		c.hitCount, c.uniqHitCount, c.receivedHits = x.Hits[0], x.Hits[1], x.Hits[2]
 		c.ghv.fallcount, c.ghv.down_recovertime = x.Fallcount, x.Recover
+		c.ghv.xoff, c.ghv.yoff, c.ghv.zoff = f32(x.Offset[0]), f32(x.Offset[1]), f32(x.Offset[2])
 		last[i] = pauseChar(c)
 	}
 	world := pauseWorld()
@@ -150,6 +153,8 @@ func runPause(chars []*Char, op *pauseOp) string {
 func genPause(r *rand.Rand, stage func() camStage, emit func(camCase) string) int {
 	const cases = 6000
 	rc := rand.New(rand.NewSource(20261232)) // the commands' steps, drawn apart so the others stay as they were
+	ro := rand.New(rand.NewSource(20261233)) // and the hits' offsets
+	off := func() string { return encF([]float32{0, 0, 12.5, -7.3}[ro.Intn(4)]) }
 	arms, own := map[string]int{}, map[string]int{}
 	of := func(vs ...int32) int32 { return vs[r.Intn(len(vs))] }
 	mul := func(vs ...float32) string { return encF(vs[r.Intn(len(vs))]) }
@@ -177,7 +182,7 @@ func genPause(r *rand.Rand, stage func() camStage, emit func(camCase) string) in
 				Mul:   [4]string{mul(1, 1, 1.5), mul(1, 1, 1.5, 0.3), mul(1, 1, 1.5), mul(1, 1, 0.7, 2)},
 				Delay: r.Intn(2) == 0, StateNo: of(0, 5070, 5100, 5150), StateTime: of(0, 1, 1), Fallcount: of(0, 1, 2),
 				Recover: of(-3, 0, 9, 20, 21, 60), Hits: [3]int32{of(0, math.MaxInt32), of(0, math.MaxInt32), of(0, 0, 4, math.MaxInt32)},
-				Buffers: rc.Intn(2) == 0})
+				Buffers: rc.Intn(2) == 0, Offset: [3]string{off(), off(), off()}})
 		}
 		for a := range chars {
 			for b := range chars {

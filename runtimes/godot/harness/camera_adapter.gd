@@ -714,11 +714,12 @@ static func _pause_char(e: Entity) -> String:
 	for x in e.explods:
 		snd += " spark %d:%d:%s:%s:%s:%s:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x._relative.x), _h(x._relative.y), _h(x.facing),
 			x.priority]
-	return "%d mt %d %d prev %d %d dark %d ut %d pb %d at %d super %s %s fall %s def %s hits %d %d %d ht %d ak %d fc %d dr %d hb %d %d tg %s pt %d%s" % [
+	return "%d mt %d %d prev %d %d dark %d ut %d pb %d at %d super %s %s fall %s def %s hits %d %d %d ht %d ak %d fc %d dr %d hb %d %d tg %s pt %d pos %s %s %s%s" % [
 		e.id, e.super_move_time, e.pause_move_time, e.prev_super_move_time, e.prev_pause_move_time, e.ignore_darken_time,
 		e.unhittable_time, int(e.pause_bool), e.act_tmp, _h(e.super_defense_mul), _h(e.super_defense_mul_buffer),
 		_h(e.fall_defense_mul), _h(e.final_defense), e.hit_count, e.unique_hit_count, e.received_hits, e.hit_tmp, e.atk_tmp,
-		e.ghv.fallcount, e.ghv.down_recovertime, e.hitby[0][0], e.hitby[0][1], _ints(e.targets), e.pause_time_left(), snd]
+		e.ghv.fallcount, e.ghv.down_recovertime, e.hitby[0][0], e.hitby[0][1], _ints(e.targets), e.pause_time_left(),
+		_h(e.pos.x), _h(e.pos.y), _h(e.pos.z), snd]
 
 
 # A character's commands that only say how they were stepped (World.command_update)
@@ -778,6 +779,9 @@ static func _run_pause(w: World, es: Array[Entity], op: Dictionary) -> String:
 		e.received_hits = int(x["Hits"][2])
 		e.ghv.fallcount = int(x["Fallcount"])
 		e.ghv.down_recovertime = int(x["Recover"])
+		e.ghv.xoff = _f(x["Offset"][0])
+		e.ghv.yoff = _f(x["Offset"][1])
+		e.ghv.zoff = _f(x["Offset"][2])
 		e.key_ctrl = false # its keys change its state, which the traces see
 		e.commands = SaidCommands.new()
 		e.char_data.table["input.pauseonhitpause"] = 1.0 if x["Buffers"] else 0.0

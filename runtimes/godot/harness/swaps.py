@@ -522,6 +522,7 @@ def swaps():
     add('interpreter', CTRL, "pause: SuperPause's poweradd left out, in the interpreter", ('\t\t\tOp.superPause_poweradd:\n\t\t\t\tcrun.power_add(Exp.eval_i(x, c))', '\t\t\tOp.superPause_poweradd:\n\t\t\t\tpass'))
     add('interpreter', CTRL, "pause: SuperPause's unhittable the other way, in the interpreter", ('crun.sp_unhittable = Exp.eval_b(x, c)', 'crun.sp_unhittable = not Exp.eval_b(x, c)'))
     add('interpreter', CTRL, "pause: SuperPause's sound: its group as its number, in the interpreter", ('\t\t\t\tcrun.snd_group = Exp.eval_i(p[1][1], c)\n\t\t\t\tif p[1].size() > 2:\n\t\t\t\t\tcrun.snd_number = Exp.eval_i(p[1][2], c)\n\t\t\t\tcrun.play_sound()\n\t\t\t_:\n\t\t\t\tUnported.reached("SuperPause', '\t\t\t\tcrun.snd_number = Exp.eval_i(p[1][1], c)\n\t\t\t\tif p[1].size() > 2:\n\t\t\t\t\tcrun.snd_group = Exp.eval_i(p[1][2], c)\n\t\t\t\tcrun.play_sound()\n\t\t\t_:\n\t\t\t\tUnported.reached("SuperPause'))
+    add('all three', WORLD, "pause: a hit's offsets do not wait for the turn of one that is held", ('\tif e.act_tmp > 0 and e.move_type == "H":\n\t\tif e.ghv.xoff', '\tif e.move_type == "H":\n\t\tif e.ghv.xoff'))
     # the screen's shake as a hit sets it (1d step 2a)
     add('all three', HIT_RESULT, 'pause: a hit shakes no screen', ('\t\tc.world.env_shake.start_hit(hd, c.local_scale)\n', '\t\tpass\n'))
     add('all three', HIT_RESULT, 'pause: a shake of no time shakes', ('\tif hd.envshake_time > 0:\n', '\tif hd.envshake_time != 0:\n'))

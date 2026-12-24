@@ -695,8 +695,8 @@ func tick() -> void:
 # after it, the camera from its place at the frame's start (run_camera) and every entity held to the new limits
 # (CharList.xScreenBound), then the explods; a frame that ends a tick runs between those the collisions (globalCollision) and the
 # entities' tick (globalTick), and at its end the speed of the frames to come (frame_speed). Whoever draws the slow
-# motion calls this 60 times a second in place of tick. The rest of a frame is not ported: pauses and palette
-# effects (docs/tick-spec.md section 2). Whether it began a tick. A halted world runs none, and a frame that
+# motion calls this 60 times a second in place of tick. Of the rest of a frame the palette effects are
+# not ported (docs/tick-spec.md section 2). Whether it began a tick. A halted world runs none, and a frame that
 # reaches a branch not ported ends at the next check: the rest of that entity's turn runs, the rest of the frame does
 # not.
 func frame() -> bool:

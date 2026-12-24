@@ -255,6 +255,25 @@ func (c *Char) preparePause() {
 
 // updateHurt: Char.update's part for a character in move type H, and its defence, in the frame that begins a tick
 func (c *Char) updateHurt() {
+// char.go 12331-12331: update, what only one that acts does
+		if c.acttmp > 0 {
+// char.go 12338-12351: update, the hit's offsets
+			if c.ss.moveType == MT_H {
+				if c.ghv.xoff != 0 {
+					c.setPosX(c.pos[0]+c.ghv.xoff, false)
+					c.ghv.xoff = 0
+				}
+				if c.ghv.yoff != 0 {
+					c.setPosY(c.pos[1]+c.ghv.yoff, false)
+					c.ghv.yoff = 0
+				}
+				if c.ghv.zoff != 0 {
+					c.setPosZ(c.pos[2]+c.ghv.zoff, false)
+					c.ghv.zoff = 0
+				}
+			}
+// char.go 12364-12364: update
+		}
 // char.go 12366-12428: update, from move type H to the final defence
 		if c.ss.moveType == MT_H {
 			// Set opposing team's First Attack flag

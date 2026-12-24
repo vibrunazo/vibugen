@@ -61,7 +61,9 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
       previous tick starts (`supertimebuffer`, `pausetimebuffer`). So a pause starts on the tick after the
       controller that called it [run: probe 3: the kamehameha's SuperPause runs on tick 340, and P2's pause time is
       32 on tick 341]. IKEMEN GO's own comment says MUGEN starts it in the same frame, after all characters have run.
-   3. Global special flags reset, except `nokoslow` and `timerfreeze` during a pause.
+      What a pause holds: section 12.
+   3. Global special flags reset, except `nokoslow` and `timerfreeze` during a pause [run: probe 67t, a held character's
+      RoundNotOver no longer holds the round].
    4. **Every character's actions: `charList.action()`** (section 3).
    5. Global palette effects step (`allPalFX`, `bgPalFX`), then screen shake and zoom.
 4. **Every frame:** `charUpdate`. Destroyed characters are removed, on tick frames only; every character runs
@@ -126,8 +128,8 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    1.0 one, the control, turns at 0.5]. [read: char.go
    13236-13320, 6490-6559, 9089-9101, 14247-14340; run: probe 39, both players turn on tick 209 with right held, and the keys swap
    on it]
-3. **Every character prepares** (`actionPrepare`, char.go 11717): (`actionPrepare`, char.go 11717):
-   - whether it is held by a pause (`pauseBool`);
+3. **Every character prepares** (`actionPrepare`, char.go 11717):
+   - whether it is held by a pause (`pauseBool`): then nothing else here but its unhittable time (section 12);
    - for players with control, the hard-coded keys, the first that applies: start guarding (120); jump (40, standing,
      up held, not in 40); air jump (45, airborne, up just pressed, at or above `airjump.height`, jumps left); crouch
      (10, standing, down held; x velocity 0 unless in state 100); stand (12, crouching, down not held); walk (20,
@@ -504,7 +506,7 @@ verticalfollow 0.2, floortension 0, screenleft and screenright 15, no zoom).
    push it is the position as posUpdate begins, after the state's controllers and before the velocity's step
    (posUpdate sets it, char.go 9803; `update` keeps it while `pushed`, 12432-12441) [run: probe 44g, the camera replayed with that reading on 298 ticks, 0 differ; with the
    position after the turn, 21 differ; probe 44h, a PosAdd on each tick after a push: the K line's tracker is the
-   position after the PosAdd on all 37 such ticks, never the position at the start of the turn]. The interpolation reads a pause and a hitpause (acttmp), not reached before 1c.
+   position after the PosAdd on all 37 such ticks, never the position at the start of the turn]. The interpolation waits in a pause and in a hitpause (acttmp).
 4. **Collision** (push among it: probe 44), then **`Camera.action`**, the fighting view with no zoom: the target edges
    move so that the leftest is `tension` inside the left edge and the rightest inside the right, within minLeft and
    maxRight; a span wider than the screen is narrowed keeping the players `screenleft` and `screenright` inside the
@@ -530,6 +532,30 @@ planted in the runtime changes 160 values of probe 43's world].
 
 The T line's camera x and y are `sys.cam.Pos` after `Update`. What the camera carries across ticks, for a seed, is
 listed on probe 45's page.
+
+## 12. A pause [read: char.go 9155-9253, 11717-11920, 12338-12428, 13236-13319; run: probe 67, each rule; probe 68]
+
+1. **Two timers for the whole match**, SuperPause's and Pause's; the second waits while the first runs. A call on tick T holds from
+   T + 1 to T + time.
+2. **A character is held** unless it has a move time left of the kind that runs. One that is held runs states -4 and +1 alone, does
+   not move and is still hit. Nothing of its own counts down but its unhittable time. Its move time counts down on its
+   own turns, not in its hitpause.
+3. **A later call replaces the one that runs**, a shorter one too, and time 0 ends it. Of two on one tick by two characters the longer
+   holds, whichever comes first; one from another's state always holds. A call that is not taken still gives its caller
+   the move time, and still writes `endcmdbuftime`.
+4. **A character in move type H has no move time** once no pause runs: one that calls a pause then is held with the rest. A hit
+   in a pause gives the one that is hit its shake as a move time.
+5. **Damage waits for the turn of the one that is hit**, so in a pause it adds up, and the KO with it.
+6. **`p2defmul`** is multiplied into the defence of every opponent that is in move type H at the end of the tick, after the
+   hit of that very tick, and lasts until its first turn out of it. Written as 0 or less, or not written, it is
+   `super.targetdefencemul`, 1.5.
+7. **Commands**: keys are read in a pause. A command found while a character is held is there on the first tick after it only when it
+   was found in the last `endcmdbuftime` ticks; more than the pause's time counts as 0. The automatic turn waits.
+8. **The guard**: a held character guards when it holds back, with no guard state to pass through, and what it asserted on its last turn
+   (NoStandGuard, Unguardable) lasts.
+9. **The corner does not push** while a super pause runs, and does in a pause.
+10. **SuperPause also** makes its caller unhittable for its time and one tick more (`unhittable = 0` leaves it out), gives power
+    and plays its sound at once, and makes an explod, common action 100 unless told, that no pause holds and NumExplod does not count.
 
 ## What this page does not yet cover
 
