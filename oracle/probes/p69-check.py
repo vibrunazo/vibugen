@@ -45,8 +45,9 @@ EXPLODS = dict(
     M=[(1, -1, 120, n, n + 27, 'u') for n in (0, 3, 6, 12, 20, 24)],
     N=[(2, -1, 120, n, n + 27, 'u') for n in (3, 6, 9, 11, 13, 15, 17, 20, 23, 26, 29, 32)],
     K=[(2, -1, 120, 3, 30, 'u')],
-    V=[], W=[], X=[],
-    Y=[(1, -1, 120, n, n + 27, 'u') for n in (0, 17, 26, 35)])
+    V=[], W=[],
+    X=[(1, -1, 120, 0, 35, 'u'), (1, -1, 120, 17, 44, 'u'), (1, -1, 120, 26, 53, 'u')],
+    Y=[(1, -1, 120, n, n + 27, 'u') for n in (0, 14, 23, 32)])
 DRAWS = dict(C={5: 2, 7: 1, 9: 2, 11: 5, 13: 2}, L={**{n: 1 for n in range(32)}, 34: 1})
 # the palette effects: what is left of each one's time at a tick's end, from the case's first tick, and whether it is on; the last goes on
 timed = lambda *times: [(True, t) for t in times] + [(False, 0)]

@@ -1207,7 +1207,7 @@ trigger1 = time = 0
 time = 14
 add = 0, 0, 20
 
-; X: through a pause of the other's
+; X: through a pause of the other's, and the dust's count too
 [Statedef 417]
 type = S
 movetype = I
@@ -1233,6 +1233,16 @@ type = PalFX
 trigger1 = time = 0
 time = 14
 add = 0, 0, 10
+
+[State 417, the count begins]
+type = MakeDust
+trigger1 = time = 0
+spacing = 1
+
+[State 417, 9 of its turns]
+type = MakeDust
+trigger1 = time > 0
+spacing = 9
 
 [Statedef 505]
 type = S
@@ -1266,7 +1276,7 @@ type = MakeDust
 trigger1 = time = 0
 spacing = 1
 
-[State 418, 9 of its turns]
+[State 418, 9 ticks]
 type = MakeDust
 trigger1 = time > 0
 spacing = 9

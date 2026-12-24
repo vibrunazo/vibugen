@@ -61,8 +61,8 @@ that is no number, before the tick's states and after them. Action 30 never ends
 | K | 814 | a hit that leaves a fall's shake of 15 ticks, 70, -6, 45; FallEnvShake on T + 9 | GetHitVar gives 15, 70, -6, 45, from T + 9 on 0, 70, -6, 45. One dust on T + 3 |
 | V | 874 | a hit on T + 6 with a palette effect of 6 ticks (64, -32, 8; 200, 128, 256), a hit on T + 26 without one | P2's: 6 left and not yet on at the end of T + 6, on from T + 7 with 5, on with 0 on T + 12, off from T + 13; the second hit changes nothing of it |
 | W | 924 | PalFX of 14 ticks on each, AllPalFX and BGPalFX of 14, on T; P1's SuperPause 10, 4 on T + 3 | each has 13 at the end of T and one less a tick, but P1's stays 6 on T + 8 to 13 and P2's 10 on T + 4 to 13, while they are held; the two over the screen go on: 0 on T + 13, off on T + 14 |
-| X | 964 | PalFX on P1, AllPalFX and BGPalFX, 14 each, on T; P2's Pause 8 on T + 3 | P1's stays 10 on T + 4 to 11; the two over the screen go on |
-| Y | 1004 | MakeDust on T, then on each tick with a spacing of 9; a hit of P1's on T + 5 stops it for 8 | the hit pause does not count: T, T + 17, T + 26, T + 35 |
+| X | 964 | PalFX on P1, AllPalFX and BGPalFX, 14 each, on T; P2's Pause 8 on T + 3; P1's MakeDust on T, then on each tick with a spacing of 9 | P1's stays 10 on T + 4 to 11; the two over the screen go on. The pause does not count for the dust, and holds the one there is: T to 35, T + 17, T + 26 |
+| Y | 1004 | MakeDust on T, then on each tick with a spacing of 9; a hit of P1's on T + 5 stops it for 8 | the hit pause counts: T, T + 14, T + 23, T + 32 |
 
 V to Y were added on 2026-12-24, after the review of the step broke four things that no check saw. What they rest on, read:
 
@@ -70,7 +70,7 @@ V to Y were added on 2026-12-24, after the review of the step broke four things 
     (image.go 262-266), and a step does that first and then takes one from the time (346-349): so it is on for as many ticks as its time, on the last with 0 left.
 14. A character's effect is stepped at the end of its actions, unless a pause holds it (12198-12202); its hit pause does not stop it.
 15. AllPalFX, BGPalFX and the screen's shake are stepped on every tick, in a pause too (system.go 2869-2872). No trace has the shake: the arena's test looks at it.
-16. The count for the dust rises after the states of a character that is neither held nor in its hit pause (12084-12158), before the tick's hits are checked.
+16. The count for the dust rises after the states of a character that no pause holds (12018, 12158), before the tick's hits are checked: in its hit pause too, whose test (12088) ends before it.
 
 Run `p69r` (both press a): two that never end, and a blow that ends the round. They live to round 1's last tick, and round 2 has none from its first.
 
@@ -88,6 +88,8 @@ Where an explod stands and moves, its scale, facing, order and palette: drawing.
 
 - One that is hit goes on with its states, and their time, while it shakes. So D's explods are made on T + 3 and T + 6; the page had them wait for the shake's end.
 - **A character put into the state of one with another localcoord has its place in new units, and rule 10 takes that for a slide**: one dust, in D, N and K, without a move. It is drawing alone.
+- **The dust's count goes up in a hit pause** (run, case Y: dust on T + 14, not T + 17). The page had said it waits, and so did vibugen's runtime, wrongly, until this case; the review had
+  read it the same way. The count stands after the end of the hit pause's test, not in it.
 - K's amplitude: -6, not -12, for the state change comes before the shake is written.
 - The states after a hit with no shake: 5001 and 151, not 5000 and 150.
 
