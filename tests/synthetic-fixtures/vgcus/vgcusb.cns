@@ -53,6 +53,14 @@ crouch.friction = .82
 
 ; Probe 63 (oracle/probes/p63-custom-states.md): vgcusb's attacks, by game time, and what it reads on every tick from its own
 ; state -2, thrown or not. The states are vgcus.st's.
+[Statedef -4]
+
+; read as state -2 reads var(13): this state runs while the character is thrown too
+[State -4, Const240p]
+type = VarSet
+trigger1 = 1
+var(50) = floor(const240p(100))
+
 [Statedef -2]
 
 [State -2, the power's exponent]

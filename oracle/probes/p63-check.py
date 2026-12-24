@@ -107,6 +107,11 @@ def main():
             got = w[TICKS[at][case] + dt][IDS[who[p]]][2]
             for n, v in vs.items():
                 check(f'{at} {case} T+{dt}, vgcus{p.lower()} var({n})', v, got.get(n, 0))
+    # state -4 (added after the first runs): its Const240p equals the one state -2 reads, on every line of both
+    lines = [(t, i, v[2]) for t, by in w.items() for i, v in by.items() if t is not None]
+    apart = [(t, i) for t, i, v in lines if v.get(50, 0) != v.get(13, 0)]
+    check('var(50) and var(13), W lines apart', [], apart[:5])
+    check('var(50), its values', [100, 200], sorted({v[50] for t, i, v in lines if 50 in v}))
     for (at, dt), (x, y) in PLACES.items():
         p = 'BA'['AB'.index(at)]
         got = w[TICKS[at]['a'] + dt][IDS[who[p]]]

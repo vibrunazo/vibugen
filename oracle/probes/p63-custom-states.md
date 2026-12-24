@@ -126,3 +126,15 @@ GO's own.
 
 The traces `traces/p63-tev.trace` and `p63s-tev.trace` are the headless runs' with vibugen's states, whole;
 `p26-tev.trace` and `p26b-tev.trace` are probe 26's two runs, made again the same way.
+
+## State -4 (added after the runs above; written before its own run)
+
+IKEMEN GO runs a character's state -4 on every turn, in another's states too (char.go 11927-11930), just before -3 and -2, and
+`Const240p` reads the state's owner (5418-5420, 3669-3671). Vibugen's compiler had taken -4 for a state that runs in the
+character's own states alone, and wrote its own width in. So each of the two has a state -4 that reads `Const240p(100)` into
+var(50), as its -2 reads it into var(13).
+
+**Expected**, in both runs again: var(50) equals var(13) on every `W` line of both characters, one that has neither included;
+so, thrown, 100 for B and 200 for A. Of the other lines nothing changes but the hash of the variables. The engine has a -4 of its own
+(`system.zss`, which the runs keep): it adds `GetHitVar(xaccel)`, 0 here, in the states 5030 to 5200 and holds a `keepstate`,
+which neither has, so no line can show whether it runs beside the character's.
