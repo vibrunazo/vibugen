@@ -244,7 +244,7 @@ func _run(w: World, k: Dictionary) -> String:
 			return " | ".join(out)
 		"ko":
 			return _run_ko(w, k)
-		"change", "gethit", "targets", "version", "bind", "pause":
+		"change", "gethit", "targets", "version", "bind", "pause", "explods":
 			return _run_own(w, k)
 		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
 			var a := _push_entity(w, k["chars"][0], 56)
@@ -317,8 +317,8 @@ static func _hit_state(w: World, e: Entity) -> String:
 		tb += "%d:%d," % [v[0], v[1]]
 	var snd := _sounds(w, e)
 	for x in e.explods:
-		snd += " spark %d:%d:%s:%s:%s:%s:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x._relative.x), _h(x._relative.y), _h(x.facing),
-			x.priority]
+		snd += " spark %d:%d:%s:%s:%s:%s:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x.relative.x), _h(x.relative.y), _h(x.facing),
+			x.sprpriority]
 	var f := [e.move_contact_type, e.move_contact_time, e.hit_pause_time, _ints(e.targets), _ints(e.hitdef_targets_buffer),
 		_ints(e.hitdef_targets), e.juggle, e.mhv_power, g.power, e.unique_hit_count, e.received_hits, int(e.counter_hit),
 		e.unhittable_time, int(e.hitdef_contact), _h(e.p1_facing), e.spr_priority, int(e.get_hit), int(e.changing_state),
@@ -579,6 +579,8 @@ static func _run_own(w: World, k: Dictionary) -> String:
 			return _run_bind(w, es, op["Steps"])
 		"pause":
 			return _run_pause(w, es, op["Pause"])
+		"explods":
+			return _run_explods(w, es, op["Explods"])
 	var targets: Array = op["Targets"] if op["Targets"] != null else []
 	for i in targets.size():
 		var t: Dictionary = targets[i]
@@ -712,8 +714,8 @@ static func _run_bind(w: World, es: Array[Entity], steps: Array) -> String:
 static func _pause_char(e: Entity) -> String:
 	var snd := ""
 	for x in e.explods:
-		snd += " spark %d:%d:%s:%s:%s:%s:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x._relative.x), _h(x._relative.y), _h(x.facing),
-			x.priority]
+		snd += " spark %d:%d:%s:%s:%s:%s:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x.relative.x), _h(x.relative.y), _h(x.facing),
+			x.sprpriority]
 	return "%d mt %d %d prev %d %d dark %d ut %d pb %d at %d super %s %s fall %s def %s hits %d %d %d ht %d ak %d fc %d dr %d hb %d %d tg %s pt %d pos %s %s %s%s" % [
 		e.id, e.super_move_time, e.pause_move_time, e.prev_super_move_time, e.prev_pause_move_time, e.ignore_darken_time,
 		e.unhittable_time, int(e.pause_bool), e.act_tmp, _h(e.super_defense_mul), _h(e.super_defense_mul_buffer),
@@ -840,6 +842,157 @@ static func _run_pause(w: World, es: Array[Entity], op: Dictionary) -> String:
 			w.command_update()
 			for g in es:
 				line += " / " + (g.commands as SaidCommands).said
+		out.append(line)
+	return " | ".join(out)
+
+
+# A set of a case's actions, their totals as IKEMEN GO's reader computes them (anim.go 413-435)
+static func _actions(j: Dictionary) -> AnimClock.AnimSet:
+	var set := AnimClock.AnimSet.new()
+	for no in j:
+		var times := PackedInt32Array(j[no]["Times"])
+		var loop := int(j[no]["Loop"])
+		var total := -1
+		var looping := 0
+		var before := 0
+		if times[-1] != -1:
+			total = 0
+			for i in times.size():
+				total += times[i]
+				if i < loop:
+					before += times[i]
+				else:
+					looping += times[i]
+		set.numbers.append(int(no))
+		set.first.append(set.times.size())
+		set.times.append_array(times)
+		set.loop_starts.append(loop)
+		set.total_times.append(total)
+		set.loop_times.append(looping)
+		set.pre_loop_times.append(before)
+	set.first.append(set.times.size())
+	return set
+
+
+static func _v3(v) -> Vector3:
+	return Vector3(_f(v[0]), _f(v[1]), _f(v[2]))
+
+
+static func _h3(v: Vector3) -> String:
+	return "%s,%s,%s" % [_h(v.x), _h(v.y), _h(v.z)]
+
+
+# All that the runtime keeps of an explod but its look, as explod_cases.go's explodState writes it
+static func _explod_state(x) -> String:
+	return "%d of %d %d%s t %d at %d to %d %d %s%d rm %d pos %s %s %s in %s rel %s off %s v %s f %s %s %s pr %d %d held %d an %d %d %d %d" % [
+		x.id, x.owner_id, x.anim_no, x.anim_ffx, x.time, x.timestamp, x.bind_id, x.bind_time, x.postype, int(x.on_screen),
+		x.remove_time, _h3(x.pos), _h3(x.old_pos), _h3(x.new_pos), _h3(x.inter_pos), _h3(x.relative), _h3(x.offset), _h3(x.velocity),
+		_h(x.facing), _h(x.relative_facing), _h(x.vfacing), x.sprpriority, x.layer, int(x.held), x.anim.cur_elem, x.anim.cur_elem_time,
+		x.anim.cur_time, int(x.anim.loop_end)]
+
+
+# The explods' steps, as explod_cases.go's runExplods takes them: each through the call the generated code or the tick makes
+static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
+	w.game_width = _f(op["Width"])
+	w.match_time = int(op["Tick"])
+	w.common_anims = _actions(op["Common"])
+	w.tick_count_f = 0.0
+	w.last_tick = 0.0
+	for i in es.size():
+		es[i].char_data.mugen_version = [int(op["Mugen"][i][0]), int(op["Mugen"][i][1])]
+		es[i].char_data.anims = _actions(op["Actions"][i])
+	var last := {}
+	var out := PackedStringArray()
+	for s in op["Steps"]:
+		var e := es[int(s["C"])]
+		var line: String = s["What"]
+		match s["What"]:
+			"make":
+				if e.explod_begin():
+					var x = e.explod
+					var j: Dictionary = s["Made"]
+					x.id = int(j["Id"])
+					x.anim_no = int(j["Anim"])
+					x.anim_ffx = j["Ffx"]
+					x.sprpriority = int(j["Prio"])
+					x.layer = int(j["Layer"])
+					x.ontop = j["Ontop"]
+					x.under = j["Under"]
+					x.bind_time = int(j["Bind"])
+					x.remove_time = int(j["Remove"])
+					x.super_move_time = int(j["Supermove"])
+					x.pause_move_time = int(j["Pausemove"])
+					x.relative = _v3(j["Pos"])
+					x.velocity = _v3(j["Vel"])
+					x.accel = _v3(j["Accel"])
+					x.scale = Vector2(_f(j["Scale"][0]), _f(j["Scale"][1]))
+					x.relative_facing = _f(j["Facing"])
+					x.vfacing = _f(j["Vfacing"])
+					x.remove_on_get_hit = j["OnHit"]
+					x.ignore_hit_pause = j["Hitpause"]
+					x.postype = j["Postype"]
+					e.explod_end()
+			"frame":
+				w.next_add_time = _f(s["Spd"])
+				for g in es:
+					g.update_explods(s["Begins"], s["Ends"])
+				if s["Ends"]:
+					w.match_time += 1
+			"pauses":
+				w.super_time = int(s["Super"])
+				w.pause_time = int(s["Pause"])
+			"char":
+				e.pos = _v3(s["Places"][0])
+				e.inter_pos = _v3(s["Places"][1])
+				e.offset = Vector2(_f(s["Places"][2][0]), _f(s["Places"][2][1]))
+				e.act_tmp = int(s["Acttmp"])
+				e.state_no = int(s["State"])
+				e.get_hit = s["Hit"]
+			"remove":
+				e.remove_explods(int(s["Id"]))
+			"dust":
+				e.dust_count = int(s["Acttmp"])
+				var at := _v3(s["Places"][0])
+				e.make_dust(at.x, at.y, at.z, int(s["Id"]))
+			"fall":
+				var g = e.ghv
+				g.fall_envshake_time = int(s["Shake"][0])
+				g.fall_envshake_ampl = int(s["Shake"][1])
+				g.fall_envshake_freq = _f(s["Wave"][0])
+				g.fall_envshake_phase = _f(s["Wave"][1])
+				g.fall_envshake_mul = _f(s["Wave"][2])
+				g.fall_envshake_dir = _f(s["Wave"][3])
+				g.fall_envshake_diradd = _f(s["Wave"][4])
+				g.fall_envshake_decay = _f(s["Wave"][5])
+				var shake = w.env_shake
+				shake.clear()
+				shake.time = 77
+				e.fall_env_shake()
+				e.fall_env_shake()
+				line += " %d %d %s %s %s %s %s %s %s left %d" % [shake.time, shake.cur_time, _h(shake.ampl), _h(shake.freq), _h(shake.phase),
+						_h(shake.mul), _h(shake.dir), _h(shake.diradd), _h(shake.decay), g.fall_envshake_time]
+				for oc in es:
+					line += " %d" % e.fall_shake_ampl(oc)
+		var names := {}
+		for p in es.size():
+			var l := es[p].explods
+			for i in l.size():
+				names[l[i]] = "%d.%d" % [p, i]
+				var now := _explod_state(l[i])
+				if now != last.get(l[i], ""):
+					last[l[i]] = now
+					line += " / %d.%d %s" % [p, i, now]
+			line += " / %d: %d" % [p, l.size()]
+			for id in [-1, 0, 1]:
+				line += " %d" % es[p].num_explod(id)
+		if s["What"] == "frame":
+			var drawn := PackedStringArray()
+			for x in w.explod_draw_order():
+				var at: Vector2 = x.draw_pos()
+				var size: Vector2 = x.draw_scale()
+				drawn.append("%s %s %s %s %s %s %d" % [names[x], _h(at.x), _h(at.y), _h(size.x), _h(size.y), _h(x.action_scale()),
+						int(x.on_screen)])
+			line += " / drawn " + "; ".join(drawn)
 		out.append(line)
 	return " | ".join(out)
 

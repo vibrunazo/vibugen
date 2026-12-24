@@ -25,6 +25,3 @@ func (c *Char) redLifeEnabled() bool { return false } // the pin's: no red life
 
 // updateZScale: z is off, and nothing compared reads the scale
 func (s *System) updateZScale(float32, float32) float32 { return 1 }
-
-// step: the ko cases' characters have no palette effect
-func (pf *PalFX) step() { panic("outside the cases' domain: a palette effect in a ko case") }

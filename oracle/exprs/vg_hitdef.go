@@ -15,6 +15,8 @@
 //
 // A Pause or a SuperPause (step 1d.2a) runs the same way, with an enemy beside the character, and its lines are what it
 // wrote: on the two characters, on sys and, for a SuperPause, its spark. What it is to set again when it is not given holds another value before.
+//
+// An Explod or a MakeDust (step 1d.2b) runs the same way too, and its lines are the explod it made.
 
 package main
 
@@ -40,7 +42,7 @@ type vgHDFile struct {
 	AttackDepth   [2]float32         `json:"attack_depth"`
 	Controllers   []struct {
 		State  int32  `json:"state"`
-		Type   string `json:"type"` // hitDef, pause or superPause
+		Type   string `json:"type"` // hitDef, pause, superPause, explod or makeDust
 		Params string `json:"params"`
 	} `json:"controllers"`
 }
@@ -67,6 +69,12 @@ func vgHitDefs(inPath, outPath string) error {
 			return err
 		}
 		c := vgHDSetUp(&hf)
+		if ctl.Type == "explod" || ctl.Type == "makeDust" {
+			for _, line := range vgExplodLines(c, ctl.Type, StateControllerBase(raw)) {
+				fmt.Fprintf(w, "%d %s\n", ctl.State, line)
+			}
+			continue
+		}
 		if ctl.Type != "hitDef" {
 			for _, line := range vgPauseLines(c, ctl.Type, StateControllerBase(raw)) {
 				fmt.Fprintf(w, "%d %s\n", ctl.State, line)
@@ -140,6 +148,73 @@ func vgPauseLines(c *Char, typ string, sc StateControllerBase) []string {
 	for i, x := range sys.explods[0] {
 		out = append(out, fmt.Sprintf("spark%d %d %q %s,%s %d", i, x.animNo, x.anim_ffx, f(x.relativePos[0]), f(x.relativePos[1]), x.sprpriority))
 	}
+	sort.Strings(out)
+	return out
+}
+
+// vgInAnothers puts c in a state of the other character's, whose version is the one asked for: c's own is the other of MUGEN 1.0 and 1.1
+func vgInAnothers(c *Char) {
+	sys.cgi[1].mugenver, sys.cgi[1].ikemenver = sys.cgi[0].mugenver, sys.cgi[0].ikemenver
+	sys.cgi[0].mugenver[1] = 1 - sys.cgi[0].mugenver[1]
+	c.ss.sb.playerNo, c.minus = 1, 0
+}
+
+// vgExplodLines runs an Explod of c's, or a MakeDust 2 or 3 ticks after the last, and gives the explod, by name. c has the actions 5 and 6, and the common
+// ones are 2 and 120.
+func vgExplodLines(c *Char, typ string, sc StateControllerBase) []string {
+	e := newChar(1, 0)
+	sys.charList.clear() // which takes the ids of those there are
+	c.id, e.id, e.teamside = 56, 57, 1
+	c.pos, c.facing, c.offset = [3]float32{10.1, 0.3, 0}, 1, [2]float32{2, 3}
+	e.pos, e.facing = [3]float32{60.7, -5.2, 0}, -1
+	sys.chars[1] = []*Char{e}
+	sys.charList.add(c)
+	sys.charList.add(e)
+	sys.cfg.Config.ExplodMax = 16
+	sys.explods[0] = nil
+	vgInAnothers(c)
+	e.localcoord, e.localscl, e.ghv.fall_envshake_ampl = 640, 0.5, 9
+	sys.randseed = 12345
+	sys.matchTime = 9
+	sys.cgi[0].sff, sys.cgi[0].palettedata = newSff(), newPaldata()
+	sys.cgi[0].localcoord = [2]int32{int32(c.localcoord), 240}
+	action := func() *Animation {
+		a := newAnimation(sys.cgi[0].sff, &sys.cgi[0].palettedata.palList)
+		a.frames = []AnimFrame{*newAnimFrame()}
+		return a
+	}
+	sys.cgi[0].animTable = NewAnimationTable()
+	sys.cgi[0].animTable.anims[5], sys.cgi[0].animTable.anims[6] = action(), action()
+	sys.ffx = map[string]*FightFx{"f": newFightFx()}
+	sys.ffx["f"].animTable = NewAnimationTable()
+	sys.ffx["f"].animTable.anims[2], sys.ffx["f"].animTable.anims[120] = action(), action()
+	c.size.draw.offset, e.size.draw.offset = [2]float32{1.5, 2.25}, [2]float32{1.5, 2.25}
+	c.makeDustSpacing = 2
+	if typ == "makeDust" {
+		makeDust(sc).Run(c, nil)
+	} else {
+		explod(sc).Run(c, nil)
+	}
+	if len(sys.explods[0]) == 0 {
+		return []string{"explods 0", fmt.Sprintf("dust %d", c.makeDustSpacing)}
+	}
+	x := sys.explods[0][0]
+	f := func(v interface{}) string { return vgHDValue(reflect.ValueOf(v)) }
+	out := []string{
+		fmt.Sprintf("explods %d", len(sys.explods[0])), fmt.Sprintf("dust %d", c.makeDustSpacing), fmt.Sprintf("randseed %d", sys.randseed),
+		fmt.Sprintf("explod.id %d", x.id), fmt.Sprintf("explod.of %d at %d", x.ownerId, x.timestamp),
+		fmt.Sprintf("explod.anim %q %d", x.anim_ffx, x.animNo),
+		"explod.postype " + []string{"P1", "P2", "Front", "Back", "Left", "Right", "None"}[x.postype],
+		fmt.Sprintf("explod.on_screen %v", x.space == Space_screen),
+		"explod.relative " + f(x.relativePos), "explod.offset " + f(x.offset), "explod.pos " + f(x.pos) + " " + f(x.oldPos) + " " + f(x.newPos),
+		"explod.velocity " + f(x.velocity), "explod.accel " + f(x.accel), "explod.scale " + f(x.scale),
+		"explod.facing " + f(x.facing) + " " + f(x.relativef) + " " + f(x.vfacing), fmt.Sprintf("explod.bind %d %d", x.bindId, x.bindtime),
+		fmt.Sprintf("explod.times %d %d %d", x.removetime, x.supermovetime, x.pausemovetime),
+		fmt.Sprintf("explod.sprpriority %d", x.sprpriority), fmt.Sprintf("explod.layer %d", x.layerno),
+		fmt.Sprintf("explod.ontop %v", x.ontop), fmt.Sprintf("explod.under %v", x.under),
+		"explod.trans " + []string{"none", "add", "sub", "subadd", "default"}[x.trans] + " " + f(x.alpha),
+		fmt.Sprintf("explod.ownpal %v", x.ownpal), "explod.shadow " + f(x.shadow),
+		fmt.Sprintf("explod.removeongethit %v", x.removeongethit), fmt.Sprintf("explod.ignorehitpause %v", x.ignorehitpause)}
 	sort.Strings(out)
 	return out
 }

@@ -19,6 +19,10 @@ const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const GetHitVar = preload("res://vibugen_runtime/core/get_hit_var.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
+
+## The explods a player may have at once (IKEMEN GO's ExplodMax, its default).
+const EXPLOD_MAX := 512
+
 # IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes num_partner reads (system.go 209-213)
 const MC_HIT := 0
 const MC_GUARDED := 1
@@ -136,7 +140,13 @@ var offset := Vector2.ZERO # c.offset: the controller Offset's, times the entity
 var down_hit_offset := false # downHitOffset: hit while lying on the ground with a y velocity; posUpdate moves it once
 var mhv_sparkxy := [0.0, 0.0]
 var mhv_frame := false
-var explods: Array[Explod] = [] # sys.explods[playerNo], in the order made: the sparks of its hits and its SuperPauses, the only ones ported
+var explods: Array[Explod] = [] # sys.explods[playerNo], in the order made: its Explods, its dust, the sparks of its hits and SuperPauses
+var explod: Explod = null # the one whose parameters an Explod is reading (explod_begin)
+var dust_count := 0 # makeDustSpacing: the ticks it has acted since its last dust
+var dust_pos := Vector3.ZERO # makeDust.Run's locals (dust_begin)
+var dust_every := 3
+var dust_last_x := 0.0 # where it was at its last state +1, on the stage (slide_dust)
+var dust_last_z := 0.0
 var mhv_playerid := 0
 var mhv_playerno := 0
 var hitdef_contact := false
@@ -899,26 +909,144 @@ func prepare_round() -> void:
 	defense_mul_delay = false
 	final_defense = float(char_data.constants["data.defence"]) / 100.0
 	counter_hit = false
+	dust_count = 0
 	old_pos = pos
 	inter_pos = pos
 	enemy_near_clear()
 
 
-# The spark of a hit or of a SuperPause: spawnExplod and commitExplod (char.go 7011-7026, 7087-7160) as hitResultCheck's
-# hitspark and superPause.Run call them, offset from this character, forward and down; priority is its place among the
-# sparks (Explod.priority). An action that does not exist makes none. ExplodMax is not ported
-func spawn_spark(no: int, ffx: String, place: Array, priority: int) -> void:
-	var set = char_data.anims if ffx == "s" else world.common_anims
-	var index: int = set.index_of(no) if set != null else -1
+# The start of explod.Run (bytecode.go 6186-6212): one more explod, whose parameters then go into explod; none, and no parameter is
+# read, when the character has as many as it may (Char.spawnExplod, char.go 7011-7026). For a character of MUGEN 1.1's states its pos is
+# measured from the stage's middle, unless postype says from what
+func explod_begin() -> bool:
+	if explods.size() >= EXPLOD_MAX:
+		return false
+	explod = Explod.new(self)
+	explod.id = 0
+	var v: Array = st_wgi().mugen_version
+	if v[0] == 1 and v[1] == 1:
+		explod.postype = "None"
+	return true
+
+
+# random (6253-6263): the axis's part of pos, moved by up to half of size either way. It draws for a size of 0 too
+func explod_random(axis: int, size: float) -> void:
+	var half := Support.f32(size / 2.0)
+	explod.relative[axis] = Support.f32(explod.relative[axis] + world.rand_f(-half, half))
+
+
+# Its end (6498-6502)
+func explod_end() -> void:
+	explod.place(self)
+	_commit_explod(explod)
+
+
+# Char.commitExplod (char.go 7087-7160): with an action that does not exist there is no explod. The action is this character's own in
+# another's state too (animPN)
+func _commit_explod(x: Explod) -> void:
+	var actions = char_data.anims if x.anim_ffx == "" or x.anim_ffx == "s" else world.common_anims
+	var index: int = actions.index_of(x.anim_no) if actions != null else -1
 	if index >= 0:
-		explods.append(Explod.new(self, AnimClock.new(set, index), no, ffx, place, priority))
+		x.start(actions, index)
+		explods.append(x)
+
+
+# Char.numExplod, through getMultipleExplods and matchId (char.go 5687-5697, 7029-7061, 1849-1851): those with this id, or for one below
+# 0 all but the engine's own. The explods of a helper would be its own: helpers are Milestone 2's
+func num_explod(id_asked: int) -> int:
+	var n := 0
+	for x in explods:
+		if x.id >= 0 and (id_asked < 0 or x.id == id_asked):
+			n += 1
+	return n
+
+
+# Char.removeExplod (char.go 7175-7200), the same ones, at once
+func remove_explods(id_asked: int) -> void:
+	for i in range(explods.size() - 1, -1, -1):
+		if explods[i].id >= 0 and (id_asked < 0 or explods[i].id == id_asked):
+			explods.remove_at(i)
+
+
+# The spark of a hit or of a SuperPause, as hitResultCheck's hitspark and superPause.Run make it (char.go 11535-11563, bytecode.go
+# 10534-10548): offset from this character, forward and down, on the front layer, held by no pause
+func spawn_spark(no: int, ffx: String, at: Array, priority: int) -> void:
+	if explods.size() >= EXPLOD_MAX:
+		return
+	var x := Explod.new(self)
+	x.set_anim(ffx, no)
+	x.own_pal = true
+	x.layer = 1
+	x.sprpriority = priority
+	x.relative = Vector3(at[0], at[1], 0)
+	x.super_move_time = -1
+	x.pause_move_time = -1
+	x.place(self)
+	_commit_explod(x)
+
+
+# makeDust.Run (bytecode.go 10916-10967): its parameters go into dust_pos and dust_every
+func dust_begin() -> void:
+	dust_pos = Vector3.ZERO
+	dust_every = 3
+
+
+# From the axis, whatever [Size]'s draw.offset says. A pos2 makes nothing: its turn comes with the count just put back to 0
+func dust_end() -> void:
+	make_dust(Support.f32(dust_pos.x - char_data.constants["size.draw.offset.x"]),
+			Support.f32(dust_pos.y - char_data.constants["size.draw.offset.y"]), dust_pos.z, dust_every)
+
+
+# Char.makeDust (char.go 9314-9341): common action 120 in front of all else on the characters' layer, once in so many of the ticks the
+# character acts. AssertSpecial's nomakedust is IKEMEN GO's own, and refused
+func make_dust(x: float, y: float, z: float, every: int) -> void:
+	if dust_count < maxi(1, every):
+		return
+	dust_count = 0
+	if explods.size() >= EXPLOD_MAX:
+		return
+	var dust := Explod.new(self)
+	dust.set_anim("f", 120)
+	dust.sprpriority = Support.I32_MAX
+	dust.relative = Vector3(x, y, z)
+	dust.place(self)
+	_commit_explod(dust)
+
+
+# The dust of a slide, which IKEMEN GO makes in state +1 of its own system.zss, after the character's: in move type H on the ground,
+# or in state 52, when the character is one of its units or more from where that state last had it, and no pause runs
+func slide_dust() -> void:
+	var x := Support.f32(pos_x_of(self) + camera_pos_x())
+	if world.pause_time == 0 and world.super_time == 0 and pos.y == 0 and \
+			(move_type == "H" and (state_type == "S" or state_type == "C") or state_no == 52) and \
+			(absf(Support.f32(x - dust_last_x)) >= 1 or absf(Support.f32(pos.z - dust_last_z)) >= 1):
+		dust_begin()
+		dust_end()
+	dust_last_x = x
+	dust_last_z = pos.z
+
+
+# fallEnvShake.Run (bytecode.go 11107-11134): the shake the last hit left for the fall begins, once
+func fall_env_shake() -> void:
+	if ghv.fall_envshake_time > 0:
+		world.env_shake.start_fall(ghv, local_scale)
+		ghv.fall_envshake_time = 0
+
+
+# GetHitVar(fall.envshake.ampl) (bytecode.go 3148-3151), in the units of oc, the character whose code reads it
+func fall_shake_ampl(oc: VibugenEntity) -> int:
+	return Support.i32_of(Support.f32(Support.f32(float(ghv.fall_envshake_ampl)) * Support.f32(local_scale / oc.local_scale)))
 
 
 # System.explodUpdate (system.go 3048-3067) for this player's: each updated, the ended ones removed
 func update_explods(begins: bool, ends: bool) -> void:
-	for i in range(explods.size() - 1, -1, -1):
-		if not explods[i].update(self, begins, ends):
-			explods.remove_at(i)
+	var over := false
+	for x in explods:
+		if not x.update(self, begins, ends):
+			x.anim = null
+			over = true
+	if over:
+		explods.assign(explods.filter(func(x: Explod) -> bool: return x.anim != null))
 
 
 # Char.inputWait (char.go 9297-9312): after a time over, and from round state 4 until the win poses, its commands wait

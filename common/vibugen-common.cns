@@ -1262,8 +1262,8 @@ value = 5110
 ; Fallen, hitting the ground: on the first tick, for a character older than MUGEN 1.0 with no fall y velocity, an x
 ; velocity above 1 cut to 1; the fall's shake, sysvar(1) the y velocity's floor, the animation 5100
 ; (or its variant of a 5051 to 5069 fall when the character has it), y 0, still in y, x velocity times 0.75; with no
-; fall y velocity, to 5110. On the second tick the ground effect: its sound by the speed (an explod too, left out
-; until Explod). On the fourth, the fall's damage. Held in place each tick; when the animation runs out, to 5101.
+; fall y velocity, to 5110. On the second tick the ground effect: its sound and its common action by the speed, behind
+; the character or, when fast, in front. On the fourth, the fall's damage. Held in place each tick; when the animation runs out, to 5101.
 [Statedef 5100]
 type = L
 movetype = H
@@ -1307,6 +1307,15 @@ x = .75
 type = ChangeState
 trigger1 = time = 0 && gethitvar(fall.yvel) = 0
 value = 5110
+
+[State 5100, the ground effect]
+type = Explod
+trigger1 = time = 1
+anim = F(60 + (sysvar(1) > const240p(5)) + (sysvar(1) > const240p(14)))
+postype = p1
+pos = 0, -pos y
+bindtime = 0
+sprpriority = ifelse(sysvar(1) > const240p(14), 10, -10)
 
 [State 5100, the ground effect's sound]
 type = PlaySnd
@@ -1367,7 +1376,7 @@ value = 5110
 ;---------------------------------------------------------------------------------------------------------------------
 ; Lying down: once, the lying variant of a 5081 to 5089 animation when the character has it. On the first tick the
 ; fall's shake; the animation 5170 (or its variant of a 5161 to 5169 one) unless it is already a lying one; the fall's
-; damage; y 0; sysvar(1) the y velocity's floor when the fall has a y velocity; the ground effect's sound unless
+; damage; y 0; sysvar(1) the y velocity's floor when the fall has a y velocity; the ground effect (5100's) unless
 ; sysvar(0); still in y. When the animation runs out or sysvar(0): once each, the lying variant of a 5171 to 5179
 ; animation, and 5110 unless already a lying variant. Dead (then or lying), to 5150. sysvar(0) back to 0 on the first
 ; tick; each tick x velocity times 0.85, and 0 under the friction threshold. Getting up (5120) is the engine's, when
@@ -1405,6 +1414,15 @@ y = 0
 type = VarSet
 trigger1 = time = 0 && gethitvar(fall.yvel) != 0
 sysvar(1) = floor(vel y)
+
+[State 5110, the ground effect]
+type = Explod
+trigger1 = time = 0 && !sysvar(0)
+anim = F(60 + (sysvar(1) > const240p(5)) + (sysvar(1) > const240p(14)))
+postype = p1
+pos = 0, -pos y
+bindtime = 0
+sprpriority = ifelse(sysvar(1) > const240p(14), 10, -10)
 
 [State 5110, the ground effect's sound]
 type = PlaySnd
@@ -1572,8 +1590,8 @@ value = 5201
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; Recovering on the ground: on the first tick turned to P2 when it is behind (by more than 5 in 240p units), the
-; ground-recover velocity, y 0, a flash (PalFX, left out: no character logic reads it) and the dust (an explod, left
-; out until Explod). Not hittable for a tick, each tick. Physics A lands it in 52.
+; ground-recover velocity, y 0, a flash (PalFX, left out: no character logic reads it) and the dust, which for a character
+; older than MUGEN 1.0 comes a tick later. Not hittable for a tick, each tick. Physics A lands it in 52.
 [Statedef 5201]
 type = A
 movetype = H
@@ -1594,6 +1612,16 @@ y = const(velocity.air.gethit.groundrecover.y)
 type = PosSet
 trigger1 = time = 0
 y = 0
+
+[State 5201, dust]
+type = Explod
+trigger1 = time = 0 && mugenversion(major) = 1
+trigger2 = time = 1 && mugenversion(major) = 0
+anim = F60
+postype = p1
+pos = 0, ifelse(mugenversion(major) = 1, -floor(vel y), 0)
+bindtime = 0
+sprpriority = -10
 
 [State 5201, not hittable]
 type = NotHitBy

@@ -19,9 +19,9 @@ import (
 // Probe 43 (oracle/probes/p43-turns.md) in the runtime's world: Bola (P1) and vgcmd (P2), each with vibugen's common
 // states beside it, in the three forms, from the round's start (World.start_match) with the replay's keys, compared on
 // every tick from 0 to 1359 against the stored ours slice: the round state, the E fields and W lines compareTrace
-// reads, the generator (G), the sounds played (Z snd) and both players' command states (p43/p43.cmds). Bola leaves
+// reads, the generator (G), the sounds played (Z snd), the explods (X) and both players' command states (p43/p43.cmds). Bola leaves
 // out the units of testdata/bola-skips.txt (measured in IKEMEN GO), the units refused in states the compared ticks
-// never enter, state 106's MakeDust (an explod, 1d), as TestCommonProbe does, and 5900's RemapPal (p49-round.md). The
+// never enter, and 5900's RemapPal (p49-round.md). The
 // command states compared are all 105 names', as TestBolaCommandProbe compares them.
 
 var (
@@ -204,8 +204,8 @@ func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 // what they set.
 var (
 	holdSupers   = map[int32]bool{814: true, 815: true, 816: true, 817: true, 822: true, 823: true, 827: true}
-	superEffects = map[string]bool{"AfterImage": true, "AllPalFX": true, "Explod": true, "EnvShake": true,
-		"MakeDust": true, "AssertSpecial": true, "DisplayToClipboard": true}
+	superEffects = map[string]bool{"AfterImage": true, "AllPalFX": true, "EnvShake": true, "AssertSpecial": true,
+		"DisplayToClipboard": true}
 )
 
 // drawnFlagsOnly: whether an AssertSpecial is refused for its drawing flags alone, invisible and noshadow.
@@ -257,12 +257,8 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 			// a state not entered: all its Statedef's parameters, by the header's own key, as for a controller
 			skip[strings.TrimSuffix(u, " the Statedef")] = "in a state the compared ticks do not enter"
 			leftOut[st] = r.name + "'s run does not enter it"
-		case strings.HasPrefix(u, "common1.cns:") && st == 106 && typeOf[u] == "MakeDust":
-			skip[u] = "MakeDust, an explod (1d): the X lines alone show it, which TestSparkProbe alone compares"
 		case strings.HasPrefix(u, "common1.cns:") && st == 5900 && typeOf[u] == "RemapPal":
 			skip[u] = "RemapPal, the palette's remap: identity under the pin, ported with the drawing (p49-round.md)"
-		case strings.HasPrefix(u, "common1.cns:") && (st == 5100 || st == 5110) && typeOf[u] == "FallEnvShake":
-			skip[u] = "FallEnvShake, an EnvShake (1d), as commonSkip leaves it out"
 		case holdSupers[st] && superEffects[typeOf[u]] && (typeOf[u] != "AssertSpecial" || drawnFlagsOnly(rs)):
 			skip[u] = typeOf[u] + ", an effect of a super from the hold: drawing alone (1d step 2b)"
 		default:
@@ -273,14 +269,21 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 	return skip, cannot, leftOut
 }
 
-// worldExtra reads, from a stored slice, each tick's generator and sounds played, as the runtime's trace writes them.
-func worldExtra(t *testing.T, trace string) (map[int]string, map[int][]string) {
+// extras are what a stored slice holds beside its entities, by tick, as the runtime's trace writes it: the generator, the sounds
+// played, and the explods as "slot id owner action", in the order they are kept.
+type extras struct {
+	gen          map[int]string
+	snd, explods map[int][]string
+}
+
+// worldExtra reads a stored slice's extras.
+func worldExtra(t *testing.T, trace string) extras {
 	t.Helper()
 	b, err := os.ReadFile(trace)
 	if err != nil {
 		t.Fatal(err)
 	}
-	gen, snd := map[int]string{}, map[int][]string{}
+	x := extras{map[int]string{}, map[int][]string{}, map[int][]string{}}
 	cur, keys := -1, newTickKeys()
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		f := strings.Fields(l)
@@ -290,12 +293,14 @@ func worldExtra(t *testing.T, trace string) (map[int]string, map[int][]string) {
 			n, _ := strconv.Atoi(f[1])
 			cur = keys.next(n)
 		case f[0] == "G" && len(f) == 2:
-			gen[cur] = f[1]
+			x.gen[cur] = f[1]
+		case f[0] == "X": // X <player> <id> <owner> anim <action>
+			x.explods[cur] = append(x.explods[cur], strings.Join([]string{f[1], f[2], f[3], f[5]}, " "))
 		case f[0] == "Z" && len(f) == 8 && f[1] == "snd": // Z snd <id> <ffx><group>,<number> ch <channel> freqmul <f>
-			snd[cur] = append(snd[cur], fmt.Sprintf("%s %s ch %s freqmul %s", f[2], f[3], f[5], f32Pattern(f[7])))
+			x.snd[cur] = append(x.snd[cur], fmt.Sprintf("%s %s ch %s freqmul %s", f[2], f[3], f[5], f32Pattern(f[7])))
 		}
 	}
-	return gen, snd
+	return x
 }
 
 // readCommands reads a probe's command states (p43/p43.cmds): by tick, by player, the names' bits; none without a file.
@@ -322,14 +327,14 @@ func readCommands(t *testing.T, path string) map[int]map[string]string {
 	return out
 }
 
-// compareWorldExtra compares the runtime's G, Z and C lines with the oracle's on ticks seed+1 to last, G and Z where
+// compareWorldExtra compares the runtime's G, Z, X and C lines with the oracle's on ticks seed+1 to last, G, Z and X where
 // the slice holds them.
 // Every name of the command states is compared, the configuration's included (the stand-in engine's data/common.cmd
 // defines each name the release's adds to Bola's).
-func compareWorldExtra(c *comparison, got string, gen map[int]string, snd map[int][]string,
+func compareWorldExtra(c *comparison, got string, want extras,
 	cmds map[int]map[string]string, seed, last int) {
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
-	gGen, gSnd, gCmd := map[int]string{}, map[int][]string{}, map[int]map[string]string{}
+	gGen, gSnd, gExp, gCmd := map[int]string{}, map[int][]string{}, map[int][]string{}, map[int]map[string]string{}
 	for _, l := range strings.Split(got, "\n") {
 		f := strings.Fields(l)
 		if len(f) == 0 {
@@ -343,6 +348,8 @@ func compareWorldExtra(c *comparison, got string, gen map[int]string, snd map[in
 		case "Z":
 			gSnd[n] = append(gSnd[n], fmt.Sprintf("%s %s%s,%s ch %s freqmul %s", m["id"], m["ffx"], m["group"],
 				m["number"], m["channel"], m["freqmul"]))
+		case "X":
+			gExp[n] = append(gExp[n], strings.Join([]string{m["slot"], m["id"], m["owner"], m["anim"]}, " "))
 		case "C":
 			if gCmd[n] == nil {
 				gCmd[n] = map[string]string{}
@@ -351,16 +358,20 @@ func compareWorldExtra(c *comparison, got string, gen map[int]string, snd map[in
 		}
 	}
 	for n := seed + 1; n <= last; n++ {
-		// a slice holds every line from its tick 139 only (its T, E and V lines from 0): the generator and the sounds
-		// are compared on the ticks it holds them
-		if _, held := gen[n]; held {
+		// a slice holds every line from its tick 139 only (its T, E and V lines from 0): the generator, the sounds and the
+		// explods are compared on the ticks it holds them
+		if _, held := want.gen[n]; held {
 			c.compared["G"]++
-			if gGen[n] != gen[n] {
-				diff("tick %d G: oracle %s, runtime %s", n, gen[n], gGen[n])
+			if gGen[n] != want.gen[n] {
+				diff("tick %d G: oracle %s, runtime %s", n, want.gen[n], gGen[n])
 			}
-			c.compared["Z"] += len(snd[n])
-			if strings.Join(gSnd[n], "; ") != strings.Join(snd[n], "; ") {
-				diff("tick %d Z: oracle [%s], runtime [%s]", n, strings.Join(snd[n], "; "), strings.Join(gSnd[n], "; "))
+			c.compared["Z"] += len(want.snd[n])
+			if a, b := strings.Join(want.snd[n], "; "), strings.Join(gSnd[n], "; "); a != b {
+				diff("tick %d Z: oracle [%s], runtime [%s]", n, a, b)
+			}
+			c.compared["X"] += len(want.explods[n])
+			if a, b := strings.Join(want.explods[n], "; "), strings.Join(gExp[n], "; "); a != b {
+				diff("tick %d X: oracle [%s], runtime [%s]", n, a, b)
 			}
 		}
 		for p, bits := range cmds[n] {
@@ -431,7 +442,7 @@ func bolaWorld(t *testing.T, r bolaRun) {
 		}
 	}
 	oracle := readOracle(t, r.trace)
-	gen, snd := worldExtra(t, r.trace)
+	extra := worldExtra(t, r.trace)
 	cmds := readCommands(t, r.cmds)
 	inputs := keysByFrame(t, replayKeys(t, r.input), oracle)
 	names, err := filepath.Abs(p34Names)
@@ -507,7 +518,7 @@ func bolaWorld(t *testing.T, r bolaRun) {
 			}
 			got, log, scriptError := runTrace(t, project(t, files), r.trace, chars, r.seed, r.last, opts...)
 			c := compareTrace(oracle, got, nil, r.seed, r.last)
-			compareWorldExtra(&c, got, gen, snd, cmds, r.seed, r.last)
+			compareWorldExtra(&c, got, extra, cmds, r.seed, r.last)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
 			}

@@ -35,9 +35,13 @@ func (s *System) debugPaused() bool { return false }
 func (s *System) gameLogicSpeed() int32 { return s.logicSpeed }
 
 // tickNextFrame and tickInterpolation: at normal speed every frame is a tick frame, and the interpolation is 1; in a
-// KO's slow motion a tick is several frames, and an interp case sets how far into it the frame is
-// (system.go 2609-2613).
-func (s *System) tickNextFrame() bool        { return true }
+// KO's slow motion a tick is several frames, and an interp or an explod case sets how far into it the frame is, and an
+// explod case whether it begins or ends its tick (system.go 2601-2613).
+func (s *System) tickNextFrame() bool        { return vgEnds }
+func (s *System) tickFrame() bool            { return vgBegins }
 func (s *System) tickInterpolation() float32 { return vgInterpolation }
 
-var vgInterpolation float32 = 1
+var (
+	vgInterpolation  float32 = 1
+	vgBegins, vgEnds         = true, true // an explod case's frame sets them
+)

@@ -359,3 +359,140 @@ type = S
 type = Pause
 trigger1 = 1
 time = 14
+
+[Statedef 221]
+type = S
+
+[State 221, Explod, every parameter]
+type = Explod
+trigger1 = 1
+anim = 5
+id = 7 + var(1)
+postype = back
+facing = -1
+vfacing = -1
+pos = 12.5, -31
+random = 40, 20
+velocity = 1.25, -2.5
+accel = 0.1, 0.35
+scale = 1.5, 0.75
+bindtime = 4
+removetime = 33
+supermovetime = 11
+pausemovetime = 12
+sprpriority = 6
+under = 1
+shadow = 10, 20, 30
+removeongethit = 1
+trans = addalpha
+alpha = 200, 100
+ownpal = 1
+ignorehitpause = 0
+
+[Statedef 222]
+type = S
+
+[State 222, Explod, its action alone]
+type = Explod
+trigger1 = 1
+anim = 5
+
+[Statedef 223]
+type = S
+
+[State 223, Explod, what a later one overrides]
+type = Explod
+trigger1 = 1
+anim = F2
+id = -4
+postype = left
+facing = 0
+vfacing = 3
+pos = -7
+random = 9
+vel = 3
+scale = 0.5
+sprpriority = 5
+ontop = 1
+supermove = 1
+supermovetime = 8
+shadow = -1
+ownpal = 0
+trans = sub
+
+[Statedef 224]
+type = S
+
+[State 224, Explod, those overridden in another order]
+type = Explod
+trigger1 = 1
+ignorehitpause = 1
+supermovetime = 8
+supermove = 0
+ownpal = 1
+sprpriority = -3
+ontop = 0
+anim = S6
+trans = addalpha
+alpha = 300, -5
+postype = front
+velocity = 1, 2
+vel = 3, 4
+vfacing = 0
+pausemovetime = (enemy, GetHitVar(fall.envshake.ampl))
+
+[Statedef 225]
+type = S
+
+[State 225, Explod, on the other character]
+type = Explod
+trigger1 = 1
+postype = p2
+anim = 5
+trans = add
+removetime = -1
+bindtime = -1
+pos = 0.1, 0.2
+accel = -0.3
+
+[Statedef 226]
+type = S
+
+[State 226, Explod, on the right of the screen]
+type = Explod
+trigger1 = 1
+postype = right
+anim = 5
+trans = none
+ontop = 1
+sprpriority = 9
+random = 0, 0.7
+
+[Statedef 227]
+type = S
+
+[State 227, Explod, on its own character]
+type = Explod
+trigger1 = 1
+postype = p1
+anim = 5
+trans = add1
+pos = -3.3, 4.4
+id = 2.9
+
+[Statedef 228]
+type = S
+
+[State 228, MakeDust, every parameter]
+type = MakeDust
+trigger1 = 1
+pos = 3.5, -4
+pos2 = 5, 6
+spacing = 2 + var(1)
+
+[Statedef 229]
+type = S
+
+[State 229, MakeDust, no parameter]
+type = MakeDust
+trigger1 = 1

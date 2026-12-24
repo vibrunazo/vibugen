@@ -3,16 +3,21 @@
 vibugen follows IKEMEN GO v1.0.0 (plan, goal 2). Each difference found is listed here, with where it was found
 and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" below means Elecbyte's documentation.
 
-## NumExplod without an id ignores explods that have no id
+## NumExplod does not count the explods the engine makes
 
-- **Elecbyte** (`docs/trigger.html`, NumExplod): with no id, NumExplod counts all of the player's explods.
-- **IKEMEN GO:** `numExplod` counts the explods that `Explod.matchId` accepts, and `matchId` requires
-  `e.id >= 0` (char.go). An `Explod` controller without an `id` gets id -1 (`Explod.clear`). So `NumExplod`
-  without an id counts only the explods made with an id of 0 or more. Read in source, not run.
-- **Where it shows:** Bola's intro state 6000 (`chars/bola-v1.1/PROG/intro.sts`, around line 189) makes explods
-  with no id. It then changes to state 0 on `!numexplod`, `RoundState != 0` and `!animtime`. By Elecbyte's
-  wording it waits until those explods are removed (`removetime = 48`); in IKEMEN GO `!numexplod` is true at once.
-  The same applies to IKEMEN GO's own dust (`makeDust`, id -1), which no character can count (probe 6).
+- **Elecbyte** (`docs/trigger.html`, NumExplod): with no id, NumExplod counts all of the player's explods. It does not say whether a hit's
+  spark or MakeDust's dust is one.
+- **IKEMEN GO:** those are explods too, a slide's dust as well, but with the id -1, and `Explod.matchId` asks for an id of 0 or more
+  (char.go 1849). So NumExplod counts none of them, RemoveExplod takes none, and no character can tell that they are there. An `Explod` with
+  no `id` is counted: its id is 0, and an id below 0 becomes 0 (bytecode.go 6199, 6242). Run: probe 69, cases A and M.
+- An earlier version of this page said that an Explod with no id is not counted. That was read in `Explod.clear`, and `explod.Run` sets the
+  id after it.
+
+## MakeDust's second cloud never shows
+
+- **Elecbyte** (`docs/sctrls.html`, MakeDust): `pos2` is where a second cloud is drawn at the same time as the first.
+- **IKEMEN GO:** the two are made one after the other through one count of ticks, `makeDustSpacing`, which the first puts back to 0, so
+  the second finds it below `spacing`, always (char.go 9314-9328, bytecode.go 10957-10963). Run: probe 69, case M.
 
 ## A Pause or SuperPause starts on the next tick
 

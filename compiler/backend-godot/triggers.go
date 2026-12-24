@@ -111,10 +111,15 @@ var trigs = map[string]trig{
 	"GetHitVar fall.recover": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fall_recover" }},
 	"GetHitVar fall.recovertime": {k: kInt, lo: minI32, hi: maxI32,
 		read: func(e string) string { return e + ".ghv.fall_recovertime" }},
-	"GetHitVar fall.damage":  {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.fall_damage" }},
-	"GetHitVar fall.kill":    {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fall_kill" }},
-	"GetHitVar fall.time":    {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".fall_time" }},
-	"GetHitVar down.recover": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.down_recover" }},
+	"GetHitVar fall.damage": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ghv.fall_damage" }},
+	"GetHitVar fall.kill":   {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fall_kill" }},
+	// what the last hit left for the fall's shake (bytecode.go 3142-3151): the amplitude in the units of whoever reads it, made whole
+	"GetHitVar fall.envshake.time": {k: kInt, lo: minI32, hi: maxI32,
+		read: func(e string) string { return e + ".ghv.fall_envshake_time" }},
+	"GetHitVar fall.envshake.freq":  {k: kFloat, read: func(e string) string { return e + ".ghv.fall_envshake_freq" }},
+	"GetHitVar fall.envshake.phase": {k: kFloat, read: func(e string) string { return e + ".ghv.fall_envshake_phase" }},
+	"GetHitVar fall.time":           {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".fall_time" }},
+	"GetHitVar down.recover":        {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.down_recover" }},
 	"GetHitVar down.recovertime": {k: kInt, lo: minI32, hi: maxI32,
 		read: func(e string) string { return e + ".ghv.down_recovertime" }},
 	// OC_numpartner (bytecode.go 2293-2294): Char.numPartner, the side's numSimul - 1 in simul and tag modes
@@ -162,13 +167,14 @@ var ocTrigs = map[string]struct {
 	k    kind
 	read func(e, oc string) string
 }{
-	"FrontEdgeDist":     {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".front_edge_dist(), " + oc + ")" }},
-	"BackEdgeDist":      {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".back_edge_dist(), " + oc + ")" }},
-	"FrontEdgeBodyDist": {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".front_edge_body_dist(), " + oc + ")" }},
-	"BackEdgeBodyDist":  {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".back_edge_body_dist(), " + oc + ")" }},
-	"ScreenPos x":       {kFloat, func(e, oc string) string { return e + ".screen_pos_x_of(" + oc + ")" }},
-	"ScreenPos y":       {kFloat, func(e, oc string) string { return e + ".screen_pos_y_of(" + oc + ")" }},
-	"CameraPos x":       {kFloat, func(_, oc string) string { return oc + ".camera_pos_x()" }},
+	"FrontEdgeDist":                {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".front_edge_dist(), " + oc + ")" }},
+	"BackEdgeDist":                 {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".back_edge_dist(), " + oc + ")" }},
+	"FrontEdgeBodyDist":            {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".front_edge_body_dist(), " + oc + ")" }},
+	"BackEdgeBodyDist":             {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".back_edge_body_dist(), " + oc + ")" }},
+	"ScreenPos x":                  {kFloat, func(e, oc string) string { return e + ".screen_pos_x_of(" + oc + ")" }},
+	"ScreenPos y":                  {kFloat, func(e, oc string) string { return e + ".screen_pos_y_of(" + oc + ")" }},
+	"GetHitVar fall.envshake.ampl": {kInt, func(e, oc string) string { return e + ".fall_shake_ampl(" + oc + ")" }},
+	"CameraPos x":                  {kFloat, func(_, oc string) string { return oc + ".camera_pos_x()" }},
 }
 
 // movementConsts are the movement constants a character reaches (the common states'), each IKEMEN GO's
@@ -231,6 +237,8 @@ var argTrigs = map[string]argTrig{
 	"IsHelper":  {n: 2, k: kBool, lo: 0, hi: 1, method: "is_helper"},
 	"NumHelper": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_helper", undef: true},
 	"NumTarget": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_target", undef: true},
+	// OC_numexplod (bytecode.go 2286-2287)
+	"NumExplod": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_explod", undef: true},
 	"NumProjID": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_proj_id", undef: true},
 	// OC_animelemno and OC_animelemtime (bytecode.go 2170-2173): the argument by ToI, then Char.animElemNo, undefined
 	// for a time before the animation's start, and Char.animElemTime, undefined for an element it does not have

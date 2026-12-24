@@ -189,6 +189,8 @@ static func action_run(e: Entity) -> void:
 			change_state(e, 120)
 	e.minus = -4
 	_run_negative(e, -10)
+	if not e.hit_pause():
+		e.slide_dust()
 	e.minus = 0
 	if not e.pause_bool and e.changing_state:
 		state_change_2(e)
@@ -261,6 +263,7 @@ static func action_run(e: Entity) -> void:
 				e.ghv.down_recovertime -= 1
 			if e.move_type != "A" and not e.st_wgi().mugen_character():
 				e.juggle = 0
+			e.dust_count += 1 # char.go 12158
 	if e.ghv.power != 0: # char.go 12162-12169
 		e.power_add(e.ghv.power)
 		e.ghv.power = 0

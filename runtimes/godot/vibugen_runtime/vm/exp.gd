@@ -321,7 +321,7 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				var index := pop().to_i()
 				var id := pop().to_i()
 				push_b(c.is_helper(id, index))
-			Op.OC_numhelper, Op.OC_numtarget, Op.OC_numprojid: # bytecode.go 2291-2300: *Top(), undefined kept
+			Op.OC_numhelper, Op.OC_numtarget, Op.OC_numprojid, Op.OC_numexplod: # bytecode.go 2286-2300: *Top(), undefined kept
 				if not top().is_undefined():
 					var asked := top().to_i()
 					var count: int
@@ -330,6 +330,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 							count = c.num_helper(asked)
 						Op.OC_numtarget:
 							count = c.num_target(asked)
+						Op.OC_numexplod:
+							count = c.num_explod(asked)
 						_:
 							count = c.num_proj_id(asked)
 					set_top(Value.BV.new(Value.VT_INT, float(count)))
@@ -705,6 +707,14 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 			push_i(c.ghv.fall_damage)
 		Op.OC_ex_gethitvar_fall_kill:
 			push_b(c.ghv.fall_kill)
+		Op.OC_ex_gethitvar_fall_envshake_time: # bytecode.go 3142-3151
+			push_i(c.ghv.fall_envshake_time)
+		Op.OC_ex_gethitvar_fall_envshake_freq:
+			push_f(c.ghv.fall_envshake_freq)
+		Op.OC_ex_gethitvar_fall_envshake_phase:
+			push_f(c.ghv.fall_envshake_phase)
+		Op.OC_ex_gethitvar_fall_envshake_ampl:
+			push_i(c.fall_shake_ampl(oc))
 		Op.OC_ex_gethitvar_down_recover: # bytecode.go 3226-3227, 3086-3087
 			push_b(c.ghv.down_recover)
 		Op.OC_ex_gethitvar_down_recovertime:

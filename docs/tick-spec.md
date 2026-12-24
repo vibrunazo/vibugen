@@ -328,7 +328,7 @@ only, the observer's line kinds and how hit repeats show.
 | `W`, one per player and helper | id, world x, world y, and the `var`, `fvar`, `sysvar` and `sysfvar` maps, sorted by index |
 | `L`, one per player and helper | id, its own palette effect: `none`, or enabled, time left, the sine periods (`cycle`) and phases (`sintime`), `add`, `mul`, `sinadd`, `color`, `hue`, `invertall`, then the effective values its last step set (`eadd`, `emul`, `ecolor`, `ehue`, `einvertall`) |
 | `J`, one per projectile in the engine's list | player number, projectile id, owner's id, then its state (`active`, `hit`, `cancel`, `removing`), remaining hitpause, x, y: unlike `P`, it shows a projectile after its hit until the engine removes it [run: probe 19] |
-| `X`, one per live explod | player number, explod id (-1 when none was given), owner's id, animation |
+| `X`, one per live explod | player number, explod id (0 when none was given; -1 for the engine's own: sparks, dust), owner's id, animation |
 | `F` | the global palette effects (`allPalFX`, `bgPalFX`): enabled, time, colour, add, mul |
 | `Z` | the events since the last tick: a sound (`snd`: owner id, prefix, group and number, channel, then `freqmul`), or a hit-check result (`hit`: attacker id, target id, `char` or `proj` and the projectile id, result). A hit can repeat on later ticks while contact lasts; the `E` lines show whether it landed |
 

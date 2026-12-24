@@ -38,6 +38,7 @@ type ownProps struct {
 type ownOp struct {
 	Steps       []bindStep `json:",omitempty"`
 	Pause       *pauseOp   `json:",omitempty"`
+	Explods     *explodOp  `json:",omitempty"`
 	No, Exclude int32
 	Pn          int
 	Keepone     bool
@@ -160,6 +161,7 @@ func runOwn(k camCase) string {
 		sys.chars = append(sys.chars, []*Char{c})
 	}
 	sys.vgOwners = true
+	vgNoExplods(len(chars))
 	sys.randseed = 12345
 	defer func() {
 		sys.vgOwners, sys.chars, sys.charList.runOrder = false, nil, nil
@@ -179,6 +181,8 @@ func runOwn(k camCase) string {
 		return runBind(c, chars, k)
 	case "pause":
 		return runPause(chars, k.Op.Pause)
+	case "explods":
+		return runExplods(chars, k.Op.Explods)
 	case "version": // what goes by the character's version, or by its state's owner's while a state's own code runs
 		c.minus = k.Chars[0].Own.Minus
 		switch k.Op.What {
@@ -497,6 +501,7 @@ func genOwn(dir string) {
 	printArms(apart)
 	n += genBind(rand.New(rand.NewSource(20261226)), stage, emit)
 	n += genPause(rand.New(rand.NewSource(20261228)), stage, emit)
+	n += genExplods(rand.New(rand.NewSource(20261234)), stage, emit)
 	fmt.Print("own fields, by character:")
 	printArms(arms)
 	done()

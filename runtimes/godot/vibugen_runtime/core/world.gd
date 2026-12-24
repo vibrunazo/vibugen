@@ -202,6 +202,12 @@ func rand(lo: int, hi: int) -> int:
 	return Support.i32(lo + random() / Support.i32(IMAX / size + 1))
 
 
+# RandF (common.go 64-66): x plus the draw's part of y - x, every step a float32
+func rand_f(x: float, y: float) -> float:
+	var part := Support.f32(Support.f32(float(random())) * Support.f32(y - x))
+	return Support.f32(x + Support.f32(part / Support.f32(float(IMAX))))
+
+
 # RandI (common.go 51-63): Rand with its bounds in either order, and through 64 bits where their distance passes
 # IMax (Go's uint32(x - y) > uint32(IMax): the distance wrapped negative)
 func rand_i(x: int, y: int) -> int:
@@ -727,6 +733,7 @@ func frame() -> bool:
 		step_pauses()
 		if action():
 			return true
+		env_shake.update()
 	char_update(begins, ends)
 	if check_halt():
 		return begins
@@ -744,7 +751,7 @@ func frame() -> bool:
 			return begins
 	for e in run_order: # CharList.xScreenBound (char.go 13402-13406)
 		e.x_screen_bound()
-	for e in players: # System.explodUpdate (system.go 2920-2921): after hit detection, which makes sparks
+	for e in players: # System.explodUpdate (system.go 2920-2921): after hit detection, which makes sparks and hits explods' owners
 		e.update_explods(begins, ends)
 	if ends:
 		turbo = frame_speed()
@@ -779,21 +786,39 @@ func step_pauses() -> void:
 	assert_no_ko_snd = false
 
 
-# The explods in the order they are drawn, the first at the back: by priority, the lowest first (a hit's spark has the lowest
-# there is, a SuperPause's 0); of one priority the newest first, and of one tick's the later player's.
-# System.explodCueDraw (system.go 3070-3119, whose ontop explods only the Explod controller makes) adds the older ones
-# first, and DrawList.draw (anim.go 1331-1391) puts what was added later behind, at one priority
+# The explods in the order they are drawn, the first at the back: those under the characters, those among them (layer 0: whoever
+# draws puts each character in by its own priority, in front of the explods of the same), then those in front (layer 1); in each, by
+# priority, the lowest first (a hit's spark has the lowest there is, a SuperPause's 0); of one priority the newest first, and of
+# one tick's the later player's; then, in front of those, the ontop ones, the other way round.
+# System.explodCueDraw (system.go 3070-3119) adds the ontop ones first, the newest of them before the others, then the rest, the older
+# ones first, and DrawList.draw (anim.go 1331-1391) puts what was added later behind, at one priority
 func explod_draw_order() -> Array[Explod]:
 	var out: Array[Explod] = []
 	for e in players:
 		for x in e.explods:
 			var at := out.size()
-			while at > 0 and (out[at - 1].priority < x.priority or
-					out[at - 1].priority == x.priority and out[at - 1].timestamp > x.timestamp):
+			while at > 0 and _drawn_before(out[at - 1], x):
 				at -= 1
 			out.insert(at, x)
 	out.reverse()
 	return out
+
+
+# Whether a, made by an earlier player or before b by the same one, is drawn before b, which is so in front of it
+static func _drawn_before(a: Explod, b: Explod) -> bool:
+	var a_at := a.layer * 2 - int(a.under and a.layer == 0)
+	var b_at := b.layer * 2 - int(b.under and b.layer == 0)
+	if a_at != b_at:
+		return a_at < b_at
+	var a_priority := a.draw_priority()
+	var b_priority := b.draw_priority()
+	if a_priority != b_priority:
+		return a_priority < b_priority
+	if a.ontop != b.ontop: # the ontop ones are added first, so in front
+		return b.ontop
+	if a.ontop:
+		return a.timestamp <= b.timestamp
+	return a.timestamp > b.timestamp
 
 
 # The speed of the frames to come (system.go 2925-2948), from the frame that ends a tick: 1, or in the KO's slow motion

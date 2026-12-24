@@ -3,7 +3,7 @@
 # headless observer: G generator, W world pos and all variables, J projectiles, X explods, F palette effects, Z events
 # a Z hit line is one non-zero result of the engine's hit check: at most one per attacker, target and projectile id
 # per tick; the same three on later ticks may be one hit still in contact; whether it landed shows in the E lines
-# pin 1d5ce2bd1e59b1f5
+# pin dc78566a73a0bb51
 # seed 12345
 T 0 2 0 1 1 -0 0
 E 0 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
@@ -3621,7 +3621,7 @@ X 1 -1 57 anim 9005
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 303 386 3 1 303 -0 0
 E 303 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 303 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 303 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -42 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 858 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3631,11 +3631,12 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 Z snd 57 f7,1 ch -1 freqmul 1
 T 304 388 3 1 305 -0 0
 E 304 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 304 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 304 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -43 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 857 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3645,10 +3646,11 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 305 389 3 1 306 -0 0
 E 305 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 305 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 305 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -44 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 856 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3658,10 +3660,11 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 306 390 3 1 306 -0 0
 E 306 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 306 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 306 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -45 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 855 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3671,10 +3674,11 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 307 392 3 1 308 -0 0
 E 307 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 307 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 307 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -45 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 854 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3684,10 +3688,11 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 308 393 3 1 308 -0 0
 E 308 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 308 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 308 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -45 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 853 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3697,10 +3702,11 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 309 395 3 1 310 -0 0
 E 309 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 309 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 309 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -45 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 852 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3710,10 +3716,11 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 310 396 3 1 311 -0 0
 E 310 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 310 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 310 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -45 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 851 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3723,10 +3730,11 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 311 397 3 1 312 -0 0
 E 311 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 311 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 311 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -45 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 850 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3736,10 +3744,11 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 312 398 3 1 312 -0 0
 E 312 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0
-E 312 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 0
+E 312 1 57 2 0 57 5100 L H 70 0 0 0 0 1 0 19 0 -1 0 0 0 0 00000 0 2053226930 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
 O intro -45 time 5817 finish 1 winteam 0 wintype 0 0 winpose 45 winwait 849 wins 1 0 draws 0 effloss 0 1 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -3749,6 +3758,7 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 X 0 -1 56 anim 9005
 X 1 -1 57 anim 9005
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 313 400 3 1 314 -0 0
 E 313 0 56 1 0 56 0 S I -70 0 0 0 0 1 990 20 1 1 0 0 0 1 00000 0 2053226930 0

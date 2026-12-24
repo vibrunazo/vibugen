@@ -28,14 +28,8 @@ func TestGuardProbe(t *testing.T) {
 		{"p62c", "vgguard", "vgguard"}, {"p62k", "vgguard", "vgguard"},
 		{"p62l", "vgguard", "vgguard"}, {"p62g", "vgguard", "vgguard"}} {
 		t.Run(r.run, func(t *testing.T) {
-			if r.run == "p62c" || r.run == "p62k" || r.run == "p62g" { // no spark in these
-				probeScenario(t, r.run, []string{r.p1, r.p2}, chars, -1)
-				return
-			}
-			want, last := readSparks(t, r.run)
-			opts := []string{"common=40:12"} // the common spark case b names, as long as the release's
-			probeScenarioWith(t, r.run, []string{r.p1, r.p2}, chars, -1, "", opts, func(c *comparison, got string) {
-				compareSparks(c, got, want, last, sparkPlaces[r.run], nil)
+			probeScenarioWith(t, r.run, []string{r.p1, r.p2}, chars, -1, "", nil, func(c *comparison, got string) {
+				compareSparks(c, got, sparkPlaces[r.run], nil)
 			})
 		})
 	}

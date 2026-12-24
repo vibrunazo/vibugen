@@ -4,6 +4,8 @@
 
 package main
 
+import "math"
+
 // image.go 27-46: PalFXDef
 type PalFXDef struct {
 	time        int32
@@ -200,4 +202,153 @@ func (pf *PalFX) synthesize(pfx *PalFX, blendMode TransType, alpha [2]int32) {
 		}
 	}
 
+}
+
+// image.go 209-349: PalFX.sinAdd, sinMul, sinColor, sinHueshift, interpolationUpdate, refresh, tickTimers and step
+func (pf *PalFX) sinAdd(color *[3]int32) {
+	if pf.cycletime[0] > 1 {
+		st := 2 * math.Pi * float64(pf.sintime[0])
+		if pf.cycletime[0] == 2 {
+			st += math.Pi / 2
+		}
+		sin := math.Sin(st / float64(pf.cycletime[0]))
+		for i := range *color {
+			(*color)[i] += int32(sin * float64(pf.sinadd[i]))
+		}
+	}
+}
+
+func (pf *PalFX) sinMul(color *[3]int32) {
+	if pf.cycletime[1] > 1 {
+		st := 2 * math.Pi * float64(pf.sintime[1])
+		if pf.cycletime[1] == 2 {
+			st += math.Pi / 2
+		}
+		sin := math.Sin(st / float64(pf.cycletime[1]))
+		for i := range *color {
+			(*color)[i] += int32(sin * float64(pf.sinmul[i]))
+		}
+	}
+}
+
+func (pf *PalFX) sinColor(color *float32) {
+	if pf.cycletime[2] > 1 {
+		st := 2 * math.Pi * float64(pf.sintime[2])
+		if pf.cycletime[2] == 2 {
+			st += math.Pi / 2.0
+		}
+		sin := math.Sin(st / float64(pf.cycletime[2]))
+
+		(*color) += float32(sin * (float64(pf.sincolor) / 256.0))
+
+	}
+}
+
+func (pf *PalFX) sinHueshift(color *float32) {
+	if pf.cycletime[3] > 1 {
+		st := 2 * math.Pi * float64(pf.sintime[3])
+		if pf.cycletime[3] == 2 {
+			st += math.Pi / 2.0
+		}
+		sin := math.Sin(st / float64(pf.cycletime[3]))
+
+		(*color) += float32(sin * (float64(pf.sinhue) / 512.0))
+
+	}
+}
+
+func (pf *PalFX) interpolationUpdate() {
+	if pf.eiTime < pf.itime {
+		pf.eiTime++
+	}
+	t := float32(pf.eiTime) / float32(pf.itime)
+	for i := 0; i < 3; i++ {
+		pf.eiMul[i] = int32(Lerp(float32(pf.imul[i+3]), float32(pf.imul[i]), t))
+		pf.eMul[i] = int32(float32(pf.eiMul[i]) * float32(pf.mul[i]) / 256)
+		pf.eiAdd[i] = int32(Lerp(float32(pf.iadd[i+3]), float32(pf.iadd[i]), t))
+		pf.eAdd[i] = pf.eiAdd[i] + pf.add[i]
+	}
+	pf.eiColor = Lerp(pf.icolor[1], pf.icolor[0], t)
+	pf.eColor = pf.eiColor * pf.color
+	pf.eiHue = Lerp(pf.ihue[1], pf.ihue[0], t)
+	pf.eHue = pf.eiHue + pf.hue
+}
+
+// Updates the effective values. Does not step timers
+// Explods need this separation because they appear at tickFrame() but their PalFX only updates at tickNextFrame()
+func (pf *PalFX) refresh() {
+	pf.enable = pf.time != 0
+	if !pf.enable {
+		return
+	}
+
+	pf.eInterpolate = pf.interpolate
+
+	if pf.eInterpolate {
+		// Calculate interpolated values
+		t := float32(0)
+		if pf.itime > 0 {
+			t = float32(pf.eiTime) / float32(pf.itime)
+		}
+		for i := 0; i < 3; i++ {
+			pf.eiMul[i] = int32(Lerp(float32(pf.imul[i+3]), float32(pf.imul[i]), t))
+			pf.eMul[i] = int32(float32(pf.eiMul[i]) * float32(pf.mul[i]) / 256)
+			pf.eiAdd[i] = int32(Lerp(float32(pf.iadd[i+3]), float32(pf.iadd[i]), t))
+			pf.eAdd[i] = pf.eiAdd[i] + pf.add[i]
+		}
+		pf.eiColor = Lerp(pf.icolor[1], pf.icolor[0], t)
+		pf.eColor = pf.eiColor * pf.color
+		pf.eiHue = Lerp(pf.ihue[1], pf.ihue[0], t)
+		pf.eHue = pf.eiHue + pf.hue
+	} else {
+		// Static values
+		pf.eMul = pf.mul
+		pf.eAdd = pf.add
+		pf.eColor = pf.color
+		pf.eHue = pf.hue
+	}
+
+	pf.eAllowNeg = pf.allowNeg
+	pf.eInvertall = pf.invertall
+	if pf.invertblend <= -2 && pf.eInvertall {
+		pf.eInvertblend = 3
+	} else {
+		pf.eInvertblend = pf.invertblend
+	}
+
+	// Sin effects
+	pf.sinAdd(&pf.eAdd)
+	pf.sinMul(&pf.eMul)
+	pf.sinColor(&pf.eColor)
+	pf.sinHueshift(&pf.eHue)
+}
+
+// Only responsible for stepping the timers
+func (pf *PalFX) tickTimers() {
+	if !pf.enable || !sys.tickFrame() {
+		return
+	}
+	for i := 0; i < 4; i++ {
+		if pf.cycletime[i] > 0 {
+			pf.sintime[i] = (pf.sintime[i] + 1) % pf.cycletime[i]
+		}
+	}
+	if pf.eInterpolate && pf.eiTime < pf.itime {
+		pf.eiTime++
+	}
+	if pf.time > 0 {
+		pf.time--
+	}
+}
+
+// The main PalFX update call
+func (pf *PalFX) step() {
+	pf.refresh()
+	pf.tickTimers()
+}
+
+// common.go 132-135: Lerp
+func Lerp(x, y, a float32) float32 {
+	//return float32(x + (y - x) * Clamp(a, 0, 1))
+	return float32((1-a)*x + a*y)
 }

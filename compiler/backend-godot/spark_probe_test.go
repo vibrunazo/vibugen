@@ -5,7 +5,6 @@ package godot
 import (
 	"fmt"
 	"math"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -55,13 +54,12 @@ func TestSparkProbe(t *testing.T) {
 	for _, r := range []struct{ run, name, life string }{
 		{"p60", "vgspark", ""}, {"p60k", "vgspark", ""}, {"p60o", "vgsparko", "life=-1,20"}} {
 		t.Run(r.run, func(t *testing.T) {
-			opts := []string{"common=2:14,3:17"} // the common sparks the fixture names, as long as the release's
+			var opts []string
 			if r.life != "" {
 				opts = append(opts, r.life)
 			}
-			want, last := readSparks(t, r.run)
 			probeScenarioWith(t, r.run, []string{r.name, r.name}, chars, -1, "", opts, func(c *comparison, got string) {
-				compareSparks(c, got, want, last, sparkPlaces[r.run], sparkOrder[r.run])
+				compareSparks(c, got, sparkPlaces[r.run], sparkOrder[r.run])
 			})
 		})
 	}
@@ -85,53 +83,18 @@ func TestOffsetProbe(t *testing.T) {
 	for _, r := range []struct{ run, p1, p2 string }{
 		{"p61", "vgoffset", "vgoffset"}, {"p61o", "vgoffset09", "vgoffset09"}, {"p61w", "vgoffset", "vgoffset640"}} {
 		t.Run(r.run, func(t *testing.T) {
-			want, last := readSparks(t, r.run)
 			probeScenarioWith(t, r.run, []string{r.p1, r.p2}, chars, -1, "", nil, func(c *comparison, got string) {
-				compareSparks(c, got, want, last, sparkPlaces[r.run], nil)
+				compareSparks(c, got, sparkPlaces[r.run], nil)
 			})
 		})
 	}
 }
 
-// readSparks reads a slice's X lines, by tick, as "slot id owner action", and its last tick.
-func readSparks(t *testing.T, run string) (map[int][]string, int) {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "..", "oracle", "probes", "traces", run+"-tev.trace"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	out := map[int][]string{}
-	dust := 0
-	cur, keys := -1, newTickKeys()
-	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
-		f := strings.Fields(l)
-		switch {
-		case len(f) == 0:
-		case f[0] == "T":
-			n, _ := strconv.Atoi(f[1])
-			cur = keys.next(n)
-		case f[0] == "X" && f[2] == "-1" && f[5] == "120":
-			// the dust of system.zss, which the backend drops (docs/tick-spec.md, state +1)
-			dust++
-		case f[0] == "X": // X <player> <id> <owner> anim <action>
-			out[cur] = append(out[cur], strings.Join([]string{f[1], f[2], f[3], f[5]}, " "))
-		}
-	}
-	if dust > 0 {
-		t.Logf("%s: %d X lines of system.zss's ground dust left out", run, dust)
-	}
-	if len(out) == 0 {
-		t.Fatalf("%s: the slice holds no X line", run)
-	}
-	return out, cur
-}
-
-// compareSparks compares the runtime's sparks with the slice's on every tick to last, and their places and order with
-// the shots' on theirs.
-func compareSparks(c *comparison, got string, want map[int][]string, last int, places map[int][]string,
-	order map[int]string) {
+// compareSparks compares the runtime's explods' places and order with the shots' on their ticks. Which there are, every probe
+// compares (compareWorldExtra).
+func compareSparks(c *comparison, got string, places map[int][]string, order map[int]string) {
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
-	sparks, at, drawn := map[int][]string{}, map[int][]string{}, map[int]string{}
+	at, drawn := map[int][]string{}, map[int]string{}
 	for _, l := range strings.Split(got, "\n") {
 		f := strings.Fields(l)
 		if len(f) == 0 || f[0] != "X" && f[0] != "DRAWN" {
@@ -143,14 +106,7 @@ func compareSparks(c *comparison, got string, want map[int][]string, last int, p
 			drawn[n] = m["back_to_front"]
 			continue
 		}
-		sparks[n] = append(sparks[n], strings.Join([]string{m["slot"], m["id"], m["owner"], m["anim"]}, " "))
 		at[n] = append(at[n], strings.Join([]string{m["slot"], m["x"], m["y"], m["facing"], m["elem"]}, " "))
-	}
-	for n := 0; n <= last; n++ {
-		c.compared["X"] += len(want[n])
-		if a, b := strings.Join(want[n], "; "), strings.Join(sparks[n], "; "); a != b {
-			diff("tick %d X: oracle [%s], runtime [%s]", n, a, b)
-		}
 	}
 	var ticks []int
 	for n := range places {

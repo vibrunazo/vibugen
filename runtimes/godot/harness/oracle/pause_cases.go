@@ -52,7 +52,10 @@ type pauseStep struct {
 // pauseChar: all that a step may change of a character, as camera_adapter.gd's _pause_char writes it
 func pauseChar(c *Char) string {
 	snd := ""
-	for _, e := range c.vgExplods {
+	for _, e := range sys.explods[c.playerNo] {
+		if e.id == IErr { // its action does not exist: it goes with the next update
+			continue
+		}
 		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s:%d", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
 			encF(e.relativePos[1]), encF(e.facing), e.sprpriority)
 	}

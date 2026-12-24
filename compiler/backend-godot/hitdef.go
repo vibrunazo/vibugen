@@ -74,12 +74,12 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 			f.hdList(p, fallback, "b", []string{"air_fall = int(%s)"}, done)
 		case "fall_recover", "fall_kill", "down_bounce", "forcenofall":
 			f.hdList(p, fallback, "b", []string{p.Name + " = %s"}, done)
-		case "envshake_time", "envshake_ampl": // the shake's (hitDef.runSub, bytecode.go 7865-7872)
+		case "envshake_time", "envshake_ampl", "fall_envshake_time", "fall_envshake_ampl": // the shakes' (hitDef.runSub, bytecode.go 7865-7888)
 			f.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)
-		case "envshake_freq":
-			f.hdList(p, fallback, "f", []string{"envshake_freq = maxf(%s, 0.0)"}, done)
-		case "envshake_phase":
-			f.hdList(p, fallback, "f", []string{"envshake_phase = %s"}, done)
+		case "envshake_freq", "fall_envshake_freq":
+			f.hdList(p, fallback, "f", []string{p.Name + " = maxf(%s, 0.0)"}, done)
+		case "envshake_phase", "fall_envshake_phase":
+			f.hdList(p, fallback, "f", []string{p.Name + " = %s"}, done)
 		case "air_velocity", "down_velocity":
 			f.hdList(p, fallback, "ff", []string{p.Name + "[0] = %s", p.Name + "[1] = %s"}, done)
 		case "hitsound", "guardsound", "sparkno", "guard_sparkno":

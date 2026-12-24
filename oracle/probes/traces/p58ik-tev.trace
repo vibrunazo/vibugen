@@ -3,7 +3,7 @@
 # headless observer: G generator, W world pos and all variables, J projectiles, X explods, F palette effects, Z events
 # a Z hit line is one non-zero result of the engine's hit check: at most one per attacker, target and projectile id
 # per tick; the same three on later ticks may be one hit still in contact; whether it landed shows in the E lines
-# pin 11f5b20022e3273a
+# pin 0188f59e77f02a30
 # seed 12345
 T 0 2 0 1 1 -0 0
 E 0 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 1754500543 0
@@ -5190,7 +5190,7 @@ L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 471 473 2 1 472 100 0
 E 471 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1367156694 0
-E 471 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 471 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5608 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5198,11 +5198,12 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5100,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 Z snd 57 f7,1 ch -1 freqmul 1
 T 472 474 2 1 473 100 0
 E 472 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1367156694 0
-E 472 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 472 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5607 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5210,10 +5211,11 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5100,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 473 475 2 1 474 100 0
 E 473 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1367156694 0
-E 473 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 2 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 473 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 2 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5606 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5221,10 +5223,11 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5100,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 474 476 2 1 475 100 0
 E 474 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1367156694 0
-E 474 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 2 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 474 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 2 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5605 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5232,10 +5235,11 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5100,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 475 477 2 1 476 100 0
 E 475 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1367156694 0
-E 475 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 2 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 475 1 57 2 0 57 5100 L H 145 0 -2.25 0 5100 2 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5604 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5243,10 +5247,11 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5100,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 476 478 2 1 477 100 0
 E 476 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1367156694 0
-E 476 1 57 2 0 57 5101 L H 145 20 -2.25 -4.5 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 476 1 57 2 0 57 5101 L H 145 20 -2.25 -4.5 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 20
 O intro 0 time 5603 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5254,10 +5259,11 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5100,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 20 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 477 479 2 1 478 100 0
 E 477 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 823916526 0
-E 477 1 57 2 0 57 5101 L H 145 15.8999996 -2.25 -4.0999999 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 477 1 57 2 0 57 5101 L H 145 15.8999996 -2.25 -4.0999999 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 15.8999996
 O intro 0 time 5602 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5265,10 +5271,11 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5101,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 15.8999996 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 478 480 2 1 479 100 0
 E 478 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 823916526 0
-E 478 1 57 2 0 57 5101 L H 145 12.1999998 -2.25 -3.69999981 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 478 1 57 2 0 57 5101 L H 145 12.1999998 -2.25 -3.69999981 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 12.1999998
 O intro 0 time 5601 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5276,10 +5283,11 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5101,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 12.1999998 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 479 481 2 1 480 100 0
 E 479 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 823916526 0
-E 479 1 57 2 0 57 5101 L H 145 8.89999962 -2.25 -3.29999971 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 479 1 57 2 0 57 5101 L H 145 8.89999962 -2.25 -3.29999971 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 8.89999962
 O intro 0 time 5600 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5287,10 +5295,11 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5101,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 8.89999962 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 480 482 2 1 481 100 0
 E 480 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 823916526 0
-E 480 1 57 2 0 57 5101 L H 145 6 -2.25 -2.89999962 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 480 1 57 2 0 57 5101 L H 145 6 -2.25 -2.89999962 5160 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 6
 O intro 0 time 5599 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5298,6 +5307,7 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5101,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 6 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {1=7} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 61
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 481 483 2 1 482 100 0
 E 481 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 823916526 0
@@ -5477,7 +5487,7 @@ L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 497 499 2 1 498 100 0
 E 497 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 823916526 0
-E 497 1 57 2 0 57 5110 L H 145 0 -1.91250002 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 497 1 57 2 0 57 5110 L H 145 0 -1.91250002 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5582 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5485,11 +5495,12 @@ W 56 x 208.726578 y 0 vars {1=10,4=2,6=8,8=5101,20=1,21=0} fvars {} sysvars {} s
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 Z snd 57 f7,0 ch -1 freqmul 1
 T 498 500 2 1 499 100 0
 E 498 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1253669417 0
-E 498 1 57 2 0 57 5110 L H 145 0 -1.62562501 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 498 1 57 2 0 57 5110 L H 145 0 -1.62562501 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5581 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5497,10 +5508,11 @@ W 56 x 208.726578 y 0 vars {1=10,2=498,4=2,6=8,7=1,8=5110,20=1,21=0} fvars {} sy
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 499 501 2 1 500 100 0
 E 499 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1253669417 0
-E 499 1 57 2 0 57 5110 L H 145 0 -1.38178134 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 499 1 57 2 0 57 5110 L H 145 0 -1.38178134 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5580 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5508,10 +5520,11 @@ W 56 x 208.726578 y 0 vars {1=10,2=498,4=2,6=8,7=1,8=5110,20=1,21=0} fvars {} sy
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 500 502 2 1 501 100 0
 E 500 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1253669417 0
-E 500 1 57 2 0 57 5110 L H 145 0 -1.17451417 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 500 1 57 2 0 57 5110 L H 145 0 -1.17451417 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5579 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5519,10 +5532,11 @@ W 56 x 208.726578 y 0 vars {1=10,2=498,4=2,6=8,7=1,8=5110,20=1,21=0} fvars {} sy
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 501 503 2 1 502 100 0
 E 501 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1253669417 0
-E 501 1 57 2 0 57 5110 L H 145 0 -0.99833709 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 501 1 57 2 0 57 5110 L H 145 0 -0.99833709 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5578 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5530,10 +5544,11 @@ W 56 x 208.726578 y 0 vars {1=10,2=498,4=2,6=8,7=1,8=5110,20=1,21=0} fvars {} sy
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 502 504 2 1 503 100 0
 E 502 0 56 1 0 56 0 S I 108.726578 0 0 0 0 1 1000 35 1 1 0 0 0 1 00000 0 1253669417 0
-E 502 1 57 2 0 57 5110 L H 145 0 -0.848586559 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 0
+E 502 1 57 2 0 57 5110 L H 145 0 -0.848586559 0 5170 1 950 30 0 -1 0 0 0 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5577 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5541,10 +5556,11 @@ W 56 x 208.726578 y 0 vars {1=10,2=498,4=2,6=8,7=1,8=5110,20=1,21=0} fvars {} sy
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 503 505 2 1 504 100 0
 E 503 0 56 1 0 56 410 S A 108.726578 0 0 0 250 1 1000 35 0 1 8 0 0 1 00000 0 1253669417 0
-E 503 1 57 2 0 57 5080 L H 145 0 -0.721298575 0 5170 1 950 30 0 -1 0 0 10 0 00000 0 864840471 0
+E 503 1 57 2 0 57 5080 L H 145 0 -0.721298575 0 5170 1 950 30 0 -1 0 0 10 0 00000 0 864840471 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5576 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5552,12 +5568,13 @@ W 56 x 208.726578 y 0 vars {1=10,2=498,4=2,6=8,7=1,8=5110,20=1,21=0} fvars {} sy
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=0,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 Z snd 56 s0,0 ch -1 freqmul 1
 Z hit 56 57 char -1 result 1
 T 504 506 2 1 505 100 0
 E 504 0 56 1 0 56 410 S A 108.726578 0 0 0 250 1 1000 70 0 1 7 0 0 1 00000 0 1253669417 0
-E 504 1 57 2 0 57 5080 L H 145 0 0 0 5080 1 917 60 0 -1 0 0 9 0 00000 0 321600303 0
+E 504 1 57 2 0 57 5080 L H 145 0 0 0 5080 1 917 60 0 -1 0 0 9 0 00000 0 321600303 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5575 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5565,10 +5582,11 @@ W 56 x 208.726578 y 0 vars {1=10,2=498,4=2,6=8,7=1,8=5110,20=1,21=0} fvars {} sy
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=1,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3,2=5080} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 505 507 2 1 506 100 0
 E 505 0 56 1 0 56 410 S A 108.726578 0 0 0 250 1 1000 70 0 1 6 0 0 1 00000 0 1253669417 0
-E 505 1 57 2 0 57 5080 L H 145 0 0 0 5080 1 917 60 0 -1 0 0 8 0 00000 0 321600303 0
+E 505 1 57 2 0 57 5080 L H 145 0 0 0 5080 1 917 60 0 -1 0 0 8 0 00000 0 321600303 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5574 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5576,10 +5594,11 @@ W 56 x 208.726578 y 0 vars {1=10,2=498,4=2,6=8,7=1,8=5110,20=1,21=0} fvars {} sy
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=1,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3,2=5080} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 506 508 2 1 507 100 0
 E 506 0 56 1 0 56 410 S A 108.726578 0 0 0 250 1 1000 70 0 1 5 0 0 1 00000 0 1253669417 0
-E 506 1 57 2 0 57 5080 L H 145 0 0 0 5080 1 917 60 0 -1 0 0 7 0 00000 0 321600303 0
+E 506 1 57 2 0 57 5080 L H 145 0 0 0 5080 1 917 60 0 -1 0 0 7 0 00000 0 321600303 1
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev 208.726578 245 0 0
 O intro 0 time 5573 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 0 0 draws 0 effloss 0 0 fade 0 pal 1 2 | maxtime 5940 matchwins 2 2 maxdraws 1 1 asked 1 2
@@ -5587,6 +5606,7 @@ W 56 x 208.726578 y 0 vars {1=10,2=498,4=2,6=8,7=1,8=5110,20=1,21=0} fvars {} sy
 W 57 x 245 y 0 vars {1=10,4=2,6=8,10=3,11=1,12=4,13=0,14=1,15=1,16=1,17=1,18=1,20=1} fvars {0=-4.5} sysvars {0=0,1=3,2=5080} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+X 1 0 57 anim 60
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 507 509 2 1 508 100 0
 E 507 0 56 1 0 56 410 S A 108.726578 0 0 0 250 1 1000 70 0 1 4 0 0 1 00000 0 1253669417 0

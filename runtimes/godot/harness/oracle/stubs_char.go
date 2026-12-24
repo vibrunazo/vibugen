@@ -97,6 +97,7 @@ const (
 	ASF_noguardpointsdamage
 	ASF_nokofall
 	ASF_nokovelocity
+	ASF_nomakedust
 	ASF_noscore
 	ASF_nofacep2        // a change of state in a character's own code reads it: refused too
 	ASF_nofalldefenceup // Char.update reads these two: refused too
@@ -229,7 +230,8 @@ type Char struct {
 	palfx                                                                        *PalFX
 	p1facing                                                                     float32
 	vgSounds                                                                     string
-	vgExplods                                                                    []*Explod
+	makeDustSpacing                                                              int
+	layerNo                                                                      int32 // 0: IKEMEN GO's own parameter
 	// the ko cases set these
 	lifeMax, redLife, koEchoTimer int32
 	pauseBool, ownpal, immortal   bool

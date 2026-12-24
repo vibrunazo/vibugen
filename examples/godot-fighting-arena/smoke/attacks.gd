@@ -29,6 +29,7 @@ const B := 1 << 5
 const X := 1 << 7
 const Y := 1 << 8
 const HELD_UP := -60.0
+const DUST := 120 # the common action of MakeDust, which 440 makes before it hits
 const ON_GROUND := 0.0 # not held
 # state, HitDef's line, keys as [from, to, bits] in ticks of the fight, distance to player 2, the spark expected or the
 # reason of the stop, the tick player 1 is put at that distance (0: at once; in a jump, later), player 2's height, and
@@ -346,6 +347,8 @@ func _throw(mode: int) -> bool:
 			shown += int(s.visible)
 		most = maxi(most, shown)
 		for i in mini(shown, p1.explods.size()):
+			if p1.explods[i].anim_no == DUST:
+				continue
 			if p1.explods[i] not in sparks:
 				sparks.append(p1.explods[i])
 			shown_for[p1.explods[i]] = shown_for.get(p1.explods[i], 0) + 1

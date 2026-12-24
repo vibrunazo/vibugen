@@ -4,6 +4,7 @@ package godot
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,11 +23,15 @@ var hitDefStates = []string{"200", "201", "202", "203", "204", "205", "206", "20
 // pauseStates are the ones with a SuperPause or a Pause instead (step 1d.2a)
 var pauseStates = []string{"214", "215", "216", "217", "218", "219", "220"}
 
+// explodStates are the ones with an Explod or a MakeDust (step 1d.2b)
+var explodStates = []string{"221", "222", "223", "224", "225", "226", "227", "228", "229"}
+
 // TestHitDefStorage: the HitDef a character's text becomes, against IKEMEN GO's own. For each of vghd's HitDefs, the
 // HitDef the runtime holds after the controller runs (harness/hitdef_run.gd), in the plain, fallback and interpreter
 // forms, field by field against the one IKEMEN GO's hitDef.Run leaves on a fresh character (oracle/exprs/vg_hitdef.go,
 // in the expression driver: VG_EXPRS_DRIVER). Every field of the runtime's HitDef must be one of IKEMEN GO's.
-// Its Pauses and SuperPauses the same way, by what their Run writes on the two characters and the match, and the spark.
+// Its Pauses and SuperPauses the same way, by what their Run writes on the two characters and the match, and the spark; and its
+// Explods, by the explod they make. All of it twice: as the MUGEN 1.0 character it is, and as one of 1.1.
 func TestHitDefStorage(t *testing.T) {
 	needGodot(t)
 	driver := os.Getenv("VG_EXPRS_DRIVER")
@@ -38,11 +43,20 @@ func TestHitDefStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := hitDefIkemen(t, driver, ch, bc)
-	states := append(append([]string{}, hitDefStates...), pauseStates...)
+	states := append(append(append([]string{}, hitDefStates...), pauseStates...), explodStates...)
 	skip := commonSkip(t, ch)
-	for _, form := range []string{"plain", "fallback", "interpreter"} {
-		t.Run(form, func(t *testing.T) {
+	wants := map[uint16]map[string]map[string]string{}
+	for _, minor := range []uint16{0, 1} {
+		ch.MugenVersion = [2]uint16{1, minor}
+		wants[minor] = hitDefIkemen(t, driver, ch, bc)
+	}
+	for _, r := range []struct {
+		form  string
+		minor uint16
+	}{{"plain", 0}, {"fallback", 0}, {"interpreter", 0}, {"plain", 1}, {"fallback", 1}, {"interpreter", 1}} {
+		form, want := r.form, wants[r.minor]
+		t.Run(fmt.Sprintf("%s, 1.%d", form, r.minor), func(t *testing.T) {
+			ch.MugenVersion = [2]uint16{1, r.minor}
 			out, err := Emit(ch, "vghd", Options{Skip: skip, Fallback: form == "fallback"})
 			if err != nil {
 				t.Fatalf("%v: %v", err, out.Refusals)
@@ -101,7 +115,7 @@ func TestHitDefStorage(t *testing.T) {
 				}
 			}
 			sort.Strings(missing)
-			t.Logf("%s form: %d fields of %d HitDefs and pauses compared, %d differ; IKEMEN GO's fields the runtime does not keep: %v",
+			t.Logf("%s form: %d fields of %d HitDefs, pauses and explods compared, %d differ; IKEMEN GO's fields the runtime does not keep: %v",
 				form, compared, len(states), differ, missing)
 		})
 	}
@@ -175,13 +189,13 @@ func hitDefIkemen(t *testing.T, driver string, c *ir.Character, bc []byte) map[s
 	}
 	for _, st := range bcj.States {
 		for _, cc := range st.Controllers {
-			if cc.Type == "hitDef" || (cc.Type == "pause" || cc.Type == "superPause") && st.No >= 214 {
+			if cc.Type == "hitDef" || (cc.Type == "pause" || cc.Type == "superPause" || cc.Type == "explod" || cc.Type == "makeDust") && st.No >= 214 && st.No < 300 {
 				in.Controllers = append(in.Controllers, ctl{st.No, cc.Type, cc.Params})
 			}
 		}
 	}
-	if n := len(hitDefStates) + len(pauseStates); len(in.Controllers) != n {
-		t.Fatalf("%d HitDefs and pauses in the compiled bytes, %d expected", len(in.Controllers), n)
+	if n := len(hitDefStates) + len(pauseStates) + len(explodStates); len(in.Controllers) != n {
+		t.Fatalf("%d HitDefs, pauses and explods in the compiled bytes, %d expected", len(in.Controllers), n)
 	}
 	dir := t.TempDir()
 	inPath, outPath := filepath.Join(dir, "hitdef.json"), filepath.Join(dir, "hitdef.out")

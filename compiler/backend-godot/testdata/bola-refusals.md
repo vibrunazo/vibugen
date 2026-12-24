@@ -5,18 +5,17 @@ lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refus
 A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead
 branches included; the first-reason column is what the build reports, for reading, not held.
 
-- Bola's own states: 77; with no reason in their entry or any of their controllers: 40
-- controllers: 859; with no reason: 693
-- units the build refuses: 167
+- Bola's own states: 77; with no reason in their entry or any of their controllers: 41
+- controllers: 859; with no reason: 706
+- units the build refuses: 154
 
 | Every | First | Reason |
 |---|---|---|
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
 | 27 | 25 | the redirect parent |
-| 23 | 0 | the expression form Flags |
+| 19 | 0 | the expression form Flags |
 | 14 | 14 | the controller PalFX, not ported yet |
 | 13 | 9 | the controller DestroySelf, not ported yet |
-| 10 | 8 | the controller Explod, not ported yet |
 | 10 | 9 | the controller Helper, not ported yet |
 | 9 | 7 | the controller EnvShake, not ported yet |
 | 8 | 8 | the controller AfterImage, not ported yet |
@@ -26,13 +25,11 @@ branches included; the first-reason column is what the build reports, for readin
 | 5 | 4 | the redirect root |
 | 5 | 5 | the trigger ProjContactTime, not ported yet |
 | 5 | 5 | the trigger ProjHitTime, not ported yet |
-| 4 | 4 | the controller MakeDust, not ported yet |
 | 4 | 4 | the controller Projectile, not ported yet |
 | 3 | 3 | the controller AllPalFX, not ported yet |
 | 3 | 3 | the controller BindToParent, not ported yet |
 | 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
 | 3 | 3 | the trigger ProjGuardedTime, not ported yet |
-| 2 | 0 | the controller RemoveExplod, not ported yet |
 | 2 | 0 | the trigger Const size.head.pos.y, not ported yet |
 | 1 | 1 | AssertSpecial's flag nojugglecheck, not ported yet |
 | 1 | 1 | the controller AttackMulSet, not ported yet |
@@ -42,7 +39,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 1 | 1 | the controller SprPriority, not ported yet |
 | 1 | 1 | the trigger Const size.head.pos.x, not ported yet |
 | 1 | 1 | the trigger IsHomeTeam, not ported yet |
-| 1 | 1 | the trigger NumExplod, not ported yet |
 
 Split reasons, each held together with the reason it was split from (ratchetSplits): the sum over a
 reason and those split from it may not rise.

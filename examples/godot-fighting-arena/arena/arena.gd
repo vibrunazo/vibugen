@@ -391,8 +391,8 @@ func _place_sparks(view: Array) -> void:
 		s.texture = picture["texture"]
 		s.offset = -picture["axis"]
 		s.material = _add_material if picture["add"] else null
-		s.scale = Vector2(k * sparks[i].facing, k)
-		s.position = _screen(sparks[i].pos.x, sparks[i].pos.y, view)
+		s.scale = Vector2(k * sparks[i].true_facing(), k)
+		s.position = _screen(sparks[i].inter_pos.x, sparks[i].inter_pos.y, view)
 
 
 # Sets the pass nodes of an entity's current element; gives how many it used. An action shown by ChangeAnim2 is the

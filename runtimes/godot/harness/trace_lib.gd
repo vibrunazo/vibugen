@@ -123,7 +123,11 @@ static func seed_inputs(world: World, ticks: Dictionary) -> void:
 		return
 
 
-# The common actions a run is given, "<number>:<ticks>,...": each of one element, for the sparks' numbers and lengths
+# The common actions the fixtures name and how many ticks the release's last, which the runs' traces come from
+const RELEASE_COMMON := "0:14,1:14,2:14,3:17,11:18,40:12,60:10,61:10,62:17,100:30,120:27"
+
+
+# A list's common actions, "<number>:<ticks>,...": each of one element, for the explods' numbers and lengths
 static func common_set(list: String) -> AnimClock.AnimSet:
 	var set := AnimClock.AnimSet.new()
 	for item in list.split(","):
@@ -547,8 +551,8 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 	world.sound_events.clear()
 	for e in world.players:
 		for x in e.explods:
-			out.store_line("X t=%d slot=%d id=-1 owner=%d anim=%d x=%s y=%s facing=%s elem=%d" % [t, e.player_no, x.owner_id,
-				x.anim_no, bits(x.pos.x), bits(x.pos.y), bits(x.facing), x.cur_frame - x.anim.base + 1])
+			out.store_line("X t=%d slot=%d id=%d owner=%d anim=%d x=%s y=%s facing=%s elem=%d" % [t, e.player_no, x.id, x.owner_id,
+				x.anim_no, bits(x.inter_pos.x), bits(x.inter_pos.y), bits(x.true_facing()), x.cur_frame - x.anim.base + 1])
 	var order := PackedStringArray()
 	for x in world.explod_draw_order():
 		order.append(str(x.owner_id))

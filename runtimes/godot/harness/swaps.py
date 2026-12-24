@@ -28,7 +28,7 @@ Every swap must apply to the files as they are, with --only or without: one that
 swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
 <work>/baseline-<slot>-<check>.log, which nothing removes.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause] [--failfast]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause|explod] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -537,13 +537,107 @@ def swaps():
     add('all three', SHAKE, "pause: the shake's decay taken from the HitDef", ('\tdecay = 1.0\n', '\tdecay = hd.envshake_decay\n'))
     add('all three', SHAKE, 'pause: a phase of 90 from above 90 only', ('freq >= 90.0', 'freq > 90.0'))
     add('all three', SHAKE, 'pause: a phase given is not taken', ('\tif is_nan(phase):', '\tif true:'))
-    add('all three', SHAKE, 'pause: the shake never starts', ('\tcur_time = time # restart', '\tpass # restart'))
-    add('plain+fallback', HITDEF_GO, "pause: the shake's time and size swapped", ('\t\t\tf.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)\n\t\tcase "envshake_freq":', '\t\t\tother := map[string]string{"envshake_time": "envshake_ampl", "envshake_ampl": "envshake_time"}\n\t\t\tf.hdList(p, fallback, "i", []string{other[p.Name] + " = %s"}, done)\n\t\tcase "envshake_freq":'))
-    add('plain+fallback', HITDEF_GO, "pause: the shake's frequency below 0", ('envshake_freq = maxf(%s, 0.0)', 'envshake_freq = %s'))
-    add('plain+fallback', HITDEF_GO, "pause: the shake's phase for its frequency", ('"envshake_phase = %s"', '"envshake_freq = %s"'))
-    add('interpreter', CTRL, "pause: the shake's frequency below 0, in the interpreter", ('maxf(Exp.eval_f(v[0], c), 0.0)', 'Exp.eval_f(v[0], c)'))
+    add('all three', SHAKE, 'pause: the shake never starts', ('\t\tcur_time = time\n', '\t\tpass\n'))
+    add('plain+fallback', HITDEF_GO, "pause: the shake's time and size swapped", ('\t\t\tf.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)\n\t\tcase "envshake_freq"', '\t\t\tother := map[string]string{"envshake_time": "envshake_ampl", "envshake_ampl": "envshake_time", "fall_envshake_time": "fall_envshake_ampl", "fall_envshake_ampl": "fall_envshake_time"}\n\t\t\tf.hdList(p, fallback, "i", []string{other[p.Name] + " = %s"}, done)\n\t\tcase "envshake_freq"'))
+    add('plain+fallback', HITDEF_GO, "pause: the shake's frequency below 0", ('p.Name + " = maxf(%s, 0.0)"', 'p.Name + " = %s"'))
+    add('plain+fallback', HITDEF_GO, "pause: the shake's phase for its frequency", ('case "envshake_phase", "fall_envshake_phase":\n\t\t\tf.hdList(p, fallback, "f", []string{p.Name + " = %s"}, done)', 'case "envshake_phase", "fall_envshake_phase":\n\t\t\tf.hdList(p, fallback, "f", []string{strings.Replace(p.Name, "phase", "freq", 1) + " = %s"}, done)'))
+    add('interpreter', CTRL, "pause: the shake's frequency below 0, in the interpreter", ('hd.envshake_freq = maxf(Exp.eval_f(v[0], c), 0.0)', 'hd.envshake_freq = Exp.eval_f(v[0], c)'))
     add('interpreter', CTRL, "pause: the shake's time for its size, in the interpreter", ('hd.envshake_ampl = Exp.eval_i(v[0], c)', 'hd.envshake_time = Exp.eval_i(v[0], c)'))
     add('interpreter', CTRL, "pause: the shake's phase for its frequency, in the interpreter", ('hd.envshake_phase = Exp.eval_f(v[0], c)', 'hd.envshake_freq = Exp.eval_f(v[0], c)'))
+    # the explods (1d step 2b; "spark:" holds those a hit's spark shows): the parameters, in the writers and in the interpreter
+    EXPLOD = 'runtimes/godot/vibugen_runtime/core/explod.gd'
+    for label, a, b in (('bindtime for removetime', '"bind_time = %s"', '"remove_time = %s"'), ('removetime for bindtime', '"remove_time = %s"', '"bind_time = %s"'),
+                        ('supermovetime for pausemovetime', '"super_move_time = %s"', '"pause_move_time = %s"'),
+                        ('pausemovetime for supermovetime', '"pause_move_time = %s"', '"super_move_time = %s"'),
+                        ('sprpriority for the layer', '"sprpriority = %s"', '"layer = %s"'), ('facing for vfacing', '"set_facing(%s)"', '"set_vfacing(%s)"'),
+                        ('vfacing for facing', '"set_vfacing(%s)"', '"set_facing(%s)"'), ('supermove the other way', '-1 if %s else 0', '0 if %s else -1'),
+                        ('ontop leaves the priority', '"set_ontop(%s)"', '"ontop = %s"'), ('under for ontop', '"under = %s"', '"ontop = %s"'),
+                        ('removeongethit for ignorehitpause', '"remove_on_get_hit = %s"', '"ignore_hit_pause = %s"'),
+                        ('ignorehitpause for removeongethit', '"ignore_hit_pause = %s"', '"remove_on_get_hit = %s"'),
+                        ('ownpal not taken', '"own_pal = %s"', '"under = %s"'), ('velocity for accel', '"velocity": "velocity"', '"velocity": "accel"'),
+                        ('accel for velocity', '"accel": "accel"', '"accel": "velocity"'), ('scale for pos', '"scale": "scale"', '"scale": "relative"'),
+                        ('y for x', '{at + ".x = %s", at + ".y = %s"', '{at + ".y = %s", at + ".x = %s"'), ('random\'s axes', 'explod_random(0, %s)", "e.explod_random(1', 'explod_random(1, %s)", "e.explod_random(0'),
+                        ('the shadow\'s green for its red', '"e.explod.shadow.x = %s", "e.explod.shadow.y', '"e.explod.shadow.y = %s", "e.explod.shadow.x'),
+                        ('alpha\'s two exchanged', '"e.explod.alpha.x = clampi(%s, 0, 255)", "e.explod.alpha.y', '"e.explod.alpha.y = clampi(%s, 0, 255)", "e.explod.alpha.x'),
+                        ('alpha not bounded', 'constantIn(p.Values[i].Expr, 0, 255)', 'true'), ('an id below 0 kept', 'constantIn(id.Values[0].Expr, 0, math.MaxInt32)', 'constantIn(id.Values[0].Expr, math.MinInt32, math.MaxInt32)'),
+                        ('trans not taken', 'f.w.line("e.explod.trans = %q", oneFlag(p, 2))', ''), ('postype not taken', 'f.w.line("e.explod.postype = %q", oneFlag(p, 0))', ''),
+                        ('the action\'s prefix not taken', 'textLit(prefixOf(p)), code', '`""`, code'), ('MakeDust\'s y for x', '{"e.dust_pos.x = %s", "e.dust_pos.y', '{"e.dust_pos.y = %s", "e.dust_pos.x'),
+                        ('MakeDust\'s spacing not taken', '"e.dust_every = %s"', '"e.dust_pos.z = float(%s)"')):
+        add('plain+fallback', 'compiler/backend-godot/effects.go', 'explod: ' + label, (a, b))
+    add('plain+fallback', GODOT_GO, 'explod: RemoveExplod takes them all', ('f.w.line("e.remove_explods(%s)", code)', 'f.w.line("e.remove_explods(mini(-1, %s))", code)'))
+    add('plain+fallback', TRIGGERS, 'explod: NumExplod counts the targets', ('method: "num_explod"', 'method: "num_target"'))
+    for name, other in (('time', 'ampl'), ('freq', 'phase'), ('phase', 'freq')):
+        add('plain+fallback', TRIGGERS, f'explod: GetHitVar(fall.envshake.{name}) reads the {other}', (f'e + ".ghv.fall_envshake_{name}"', f'e + ".ghv.fall_envshake_{other}"'))
+        add('interpreter', EXP, f'explod: GetHitVar(fall.envshake.{name}) reads the {other}, in the interpreter', (f'(c.ghv.fall_envshake_{name})', f'(c.ghv.fall_envshake_{other})'))
+    add('plain+fallback', TRIGGERS, "explod: GetHitVar(fall.envshake.ampl) in its own units", ('".fall_shake_ampl(" + oc + ")"', '".fall_shake_ampl(" + e + ")"'))
+    add('interpreter', EXP, "explod: GetHitVar(fall.envshake.ampl) in its own units, in the interpreter", ('c.fall_shake_ampl(oc)', 'c.fall_shake_ampl(c)'))
+    add('interpreter', EXP, 'explod: NumExplod counts the targets, in the interpreter', ('count = c.num_explod(asked)', 'count = c.num_target(asked)'))
+    for label, a, b in (('bindtime for removetime', 'made.bind_time = ', 'made.remove_time = '), ('removetime for bindtime', 'made.remove_time = ', 'made.bind_time = '),
+                        ('supermovetime for pausemovetime', 'made.super_move_time = Exp', 'made.pause_move_time = Exp'),
+                        ('pausemovetime for supermovetime', 'made.pause_move_time = Exp', 'made.super_move_time = Exp'),
+                        ('sprpriority for the layer', 'made.sprpriority = ', 'made.layer = '), ('facing for vfacing', 'made.set_facing(', 'made.set_vfacing('),
+                        ('vfacing for facing', 'made.set_vfacing(', 'made.set_facing('), ('supermove the other way', '-1 if Exp.eval_b(v[0], c) else 0', '0 if Exp.eval_b(v[0], c) else -1'),
+                        ('ontop leaves the priority', 'made.set_ontop(Exp.eval_b(v[0], c))', 'made.ontop = Exp.eval_b(v[0], c)'), ('under for ontop', 'made.under = ', 'made.ontop = '),
+                        ('removeongethit for ignorehitpause', 'made.remove_on_get_hit = ', 'made.ignore_hit_pause = '),
+                        ('ignorehitpause for removeongethit', 'made.ignore_hit_pause = ', 'made.remove_on_get_hit = '), ('ownpal not taken', 'made.own_pal = ', 'made.under = '),
+                        ('velocity for accel', 'made.velocity[i]', 'made.accel[i]'), ('accel for velocity', 'made.accel[i]', 'made.velocity[i]'), ('scale for pos', 'made.scale[i]', 'made.relative[i]'),
+                        ('y for x', 'made.relative[i] = ', 'made.relative[1 - i] = '), ('random\'s axes', 'crun.explod_random(i, ', 'crun.explod_random(1 - i, '),
+                        ('the shadow\'s blue for its red', 'made.shadow[i]', 'made.shadow[2 - i]'),
+                        ('alpha\'s two exchanged', 'made.alpha.x = clampi(Exp.eval_i(v[0], c), 0, 255)', 'made.alpha.x = clampi(Exp.eval_i(v[1], c), 0, 255)'),
+                        ('alpha not bounded', 'made.alpha.y = clampi(Exp.eval_i(v[1], c), 0, 255)', 'made.alpha.y = Exp.eval_i(v[1], c)'),
+                        ('an id below 0 kept', 'made.id = maxi(0, Exp.eval_i(v[0], c))', 'made.id = Exp.eval_i(v[0], c)'), ('trans add for none', '["none", "add", "sub", "subadd", "default"]', '["add", "none", "sub", "subadd", "default"]'),
+                        ('postype P2 for P1', '["P1", "P2", "Front", "Back", "Left", "Right", "None"]', '["P2", "P1", "Front", "Back", "Left", "Right", "None"]'),
+                        ('postype Front for Back', '["P1", "P2", "Front", "Back", "Left", "Right", "None"]', '["P1", "P2", "Back", "Front", "Left", "Right", "None"]'),
+                        ('postype Left for Right', '["P1", "P2", "Front", "Back", "Left", "Right", "None"]', '["P1", "P2", "Front", "Back", "Right", "Left", "None"]'),
+                        ('the action\'s prefix not taken', 'made.set_anim(v[0].get_string_from_utf8(), ', 'made.set_anim("", '), ('MakeDust\'s y for x', 'crun.dust_pos[i]', 'crun.dust_pos[1 - i]'),
+                        ('MakeDust\'s spacing not taken', 'crun.dust_every = Exp', 'var _every := Exp'), ('RemoveExplod takes them all', 'asked = Exp.eval_i(p[1][0], c)\n\t\t\t\t\telse:\n\t\t\t\t\t\tUnported.reached("RemoveExplod', 'asked = -1\n\t\t\t\t\telse:\n\t\t\t\t\t\tUnported.reached("RemoveExplod')):
+        add('interpreter', CTRL, f'explod: {label}, in the interpreter', (a, b))
+    # what makes one, and what takes one away
+    for label, a, b in (('its id the engine\'s own', '\texplod.id = 0\n', ''), ('postype P1 for a 1.1 character too', 'if v[0] == 1 and v[1] == 1:\n\t\texplod.postype', 'if false:\n\t\texplod.postype'),
+                        ('postype None by the character\'s own version', 'var v: Array = st_wgi().mugen_version\n\tif v[0] == 1 and v[1] == 1:\n\t\texplod', 'var v: Array = char_data.mugen_version\n\tif v[0] == 1 and v[1] == 1:\n\t\texplod'),
+                        ('one more than there may be', 'const EXPLOD_MAX := 512', 'const EXPLOD_MAX := 513'), ('random as far as its whole size', 'Support.f32(size / 2.0)', 'size'),
+                        ('random one way only', 'world.rand_f(-half, half)', 'world.rand_f(0.0, half)'), ('the state\'s owner\'s action', 'var actions = char_data.anims if x.anim_ffx', 'var actions = state_owner.anims if x.anim_ffx'),
+                        ('an S action among the common ones', 'if x.anim_ffx == "" or x.anim_ffx == "s" else', 'if x.anim_ffx == "" else'),
+                        ('NumExplod counts the engine\'s own', 'if x.id >= 0 and (id_asked < 0', 'if (id_asked < 0'), ('NumExplod(0) counts them all', 'if x.id >= 0 and (id_asked < 0', 'if x.id >= 0 and (id_asked <= 0'),
+                        ('RemoveExplod takes the engine\'s own', 'if explods[i].id >= 0 and (id_asked < 0', 'if (id_asked < 0'), ('RemoveExplod of 0 takes them all', 'if explods[i].id >= 0 and (id_asked < 0', 'if explods[i].id >= 0 and (id_asked <= 0'),
+                        ('dust a tick later', 'if dust_count < maxi(1, every):', 'if dust_count <= maxi(1, every):'), ('dust of a spacing of 0 on every tick', 'maxi(1, every)', 'every'), ('dust from the count on', '\tdust_count = 0\n\tif explods', '\tif explods'),
+                        ('dust behind', 'dust.sprpriority = Support.I32_MAX', 'dust.sprpriority = 0'), ('dust the engine counts', '\tdust.relative = Vector3(x, y, z)\n', '\tdust.relative = Vector3(x, y, z)\n\tdust.id = 0\n'),
+                        ('dust\'s draw.offset left in', 'make_dust(Support.f32(dust_pos.x - char_data.constants["size.draw.offset.x"])', 'make_dust(Support.f32(dust_pos.x)'),
+                        ('a slide\'s dust in a pause', 'if world.pause_time == 0 and world.super_time == 0', 'if world.super_time == 0'), ('a slide\'s dust in a super pause', 'if world.pause_time == 0 and world.super_time == 0', 'if world.pause_time == 0'),
+                        ('a slide\'s dust in the air', 'world.super_time == 0 and pos.y == 0', 'world.super_time == 0'), ('a slide\'s dust lying', '(state_type == "S" or state_type == "C")', '(state_type == "S" or state_type == "C" or state_type == "L")'),
+                        ('no dust crouching', '(state_type == "S" or state_type == "C")', '(state_type == "S")'), ('no dust in state 52', ' or state_no == 52)', ')'), ('a slide\'s dust of any move', 'dust_last_x)) >= 1 or', 'dust_last_x)) > 0 or'),
+                        ('a slide\'s dust from the tick after', '\tdust_last_x = x\n', '\tif dust_count == 0:\n\t\tdust_last_x = x\n'),
+                        ('a fall shakes the screen again', '\t\tghv.fall_envshake_time = 0\n', ''), ('a fall\'s shake in one unit', 'world.env_shake.start_fall(ghv, local_scale)', 'world.env_shake.start_fall(ghv, 1.0)'),
+                        ('GetHitVar(fall.envshake.ampl) the other way', 'float(ghv.fall_envshake_ampl)) * Support.f32(local_scale / oc.local_scale)', 'float(ghv.fall_envshake_ampl)) * Support.f32(oc.local_scale / local_scale)')):
+        add('all three', ENTITY, 'explod: ' + label, (a, b))
+    add('all three', RUNNER, 'explod: a slide\'s dust before state +1', ('\t\te.slide_dust()\n', ''), ('\t_run_negative(e, -10)\n', '\tif not e.pause_bool:\n\t\te.slide_dust()\n\t_run_negative(e, -10)\n'))
+    add('all three', RUNNER, 'explod: no tick since the last dust', ('\t\t\te.dust_count += 1', '\t\t\te.dust_count += 0'))
+    # where one stands, how it moves, when it goes, and in what order they are drawn (the cases, harness/oracle/explod_cases.go)
+    for label, a, b in (('a common action without its palette', '\tif ffx != "" and ffx != "s":\n\t\town_pal = true\n', ''), ('facing 0 turns it', 'relative_facing = -1.0 if v < 0', 'relative_facing = -1.0 if v <= 0'),
+                        ('vfacing 0 turns it', '\tvfacing = -1.0 if v < 0', '\tvfacing = -1.0 if v <= 0'), ('ontop stays on the layer', '\t\tlayer = 1\n', ''),
+                        ('ontop keeps the priority', '\t\tsprpriority = 0\n', ''), ('P2\'s from itself', '\t\t\t\t_place_at(p2)', '\t\t\t\t_place_at(c)'), ('postype None from itself', '\t\t"None":\n\t\t\tpass', '\t\t"None":\n\t\t\t_place_at(c)'),
+                        ('Front on the stage', '\t\t\ton_screen = true\n', ''), ('Front behind it', 'postype = "Right" if c.facing > 0', 'postype = "Right" if c.facing < 0'),
+                        ('Back does not turn it', '\t\t\t\tfacing = c.facing\n', ''), ('Back in front of it', 'postype = "Left" if c.facing > 0', 'postype = "Left" if c.facing < 0'),
+                        ('Back does not turn its x', '\t\t\t\tif postype == "Right":\n\t\t\t\t\trelative.x *= -1\n', ''), ('the screen\'s width in units of 320', 'Support.f32(Support.f32(c.world.game_width / local_scale) / 2.0)', 'Support.f32(c.world.game_width / 2.0)'),
+                        ('Left on the right', 'if postype == "Left":', 'if postype != "Left":'), ('bound to its owner whoever it is at', '\tbind_id = p.id\n', '\tbind_id = owner_id\n'), ('its x not turned', '\trelative.x *= p.facing\n', ''),
+                        ('its y without the drawing offset', 'p.pos.y + p.offset_y()', 'p.pos.y'), ('ends a tick late', 'time >= remove_time or', 'time > remove_time or'), ('removetime -2 for ever', 'remove_time <= -2 and anim.loop_end', 'remove_time < -2 and anim.loop_end'),
+                        ('ends as the tick ends', 'if begins and (remove_time', 'if ends and (remove_time'), ('stays when it is hit', 'if remove_on_get_hit and c.get_hit', 'if remove_on_get_hit and not c.get_hit'), ('goes when it guards', ' and not c.in_guard_state()', ''),
+                        ('held from the frame after', '\t\theld = _is_held(c)\n\tif not held:\n', '\t\theld = false\n\tif not held:\n'), ('bound on the screen', 'if bind_time != 0 and (not on_screen or _before_1_1):', 'if bind_time != 0:'),
+                        ('never bound on the screen', 'if bind_time != 0 and (not on_screen or _before_1_1):', 'if bind_time != 0 and not on_screen:'), ('bound for ever is not', 'if bind_time != 0 and', 'if bind_time > 0 and'),
+                        ('bound to the place of the tick\'s end', '_in_own_units(p.inter_pos.x, p)', '_in_own_units(p.pos.x, p)'), ('it moves by whole ticks', 'pos = new_pos - (new_pos - old_pos) * Support.f32(1.0 - c.world.tick_interpolation(ends))', 'pos = new_pos'),
+                        ('a held one moves on', '\t\t\told_pos = pos\n\t\t\tnew_pos = pos\n\t\telse:', '\t\t\tpass\n\t\telse:'), ('no older', '\t\t\ttime += 1\n', ''), ('bound a tick longer', 'if bind_time > 0:\n', 'if bind_time > 1:\n'),
+                        ('its speed not turned', 'velocity.x * facing', 'velocity.x'), ('faster before it moves', '\t\t\tnew_pos = pos + Vector3(velocity.x * facing, velocity.y, velocity.z)\n\t\t\tvelocity += accel\n', '\t\t\tvelocity += accel\n\t\t\tnew_pos = pos + Vector3(velocity.x * facing, velocity.y, velocity.z)\n'),
+                        ('another\'s units taken for its own', 'Support.f32(Support.f32(v * p.local_scale) / local_scale)', 'v'), ('held in a super pause at supermovetime + 1', 'super_move_time >= 0 and time >= super_move_time', 'super_move_time >= 0 and time > super_move_time'),
+                        ('held in a pause at pausemovetime + 1', 'pause_move_time >= 0 and time >= pause_move_time', 'pause_move_time >= 0 and time > pause_move_time'), ('supermovetime -2 held', 'super_move_time < -2', 'super_move_time < -1'),
+                        ('pausemovetime -3 free', 'pause_move_time < -2', 'pause_move_time < -3'), ('a super pause lets the pause hold too', '\telif w.pause_time > 0:', '\tif w.pause_time > 0:'), ('held by no hit pause', 'c.act_tmp % 2 < 0', 'false'), ('held in a pause as in a hit pause', 'c.act_tmp % 2 < 0', 'c.act_tmp < 0'),
+                        ('drawn in its owner\'s units', 'return Vector2(inter_pos.x * local_scale, inter_pos.y * local_scale)', 'return Vector2(inter_pos.x, inter_pos.y)'), ('as big in another\'s state as there', '_picture_scale = c.char_data.local_scale', '_picture_scale = c.local_scale'),
+                        ('its picture never turned', '_picture_scale * true_facing() * scale.x', '_picture_scale * scale.x'), ('its picture never upside down', '_picture_scale * vfacing * scale.y', '_picture_scale * scale.y'), ('a facing of its own alone', 'return facing * relative_facing', 'return relative_facing'),
+                        ('its depth left out of the order', 'Support.i32(sprpriority + Support.i32_of(Support.f32(inter_pos.z * local_scale)))', 'sprpriority'), ('a common picture as big as its owner\'s', 'return 1.0 if anim_ffx == "" or anim_ffx == "s" else _common_scale', 'return 1.0')):
+        add('all three', EXPLOD, 'explod: ' + label, (a, b))
+    for label, a, b in (('under on the front layer too', 'int(a.under and a.layer == 0)', 'int(a.under)'), ('under in front', '\tvar a_at := a.layer * 2 - int', '\tvar a_at := a.layer * 2 + int'), ('the higher behind', 'return a_priority < b_priority', 'return a_priority > b_priority'),
+                        ('the ontop ones behind', 'return b.ontop', 'return a.ontop'), ('the newer ontop one behind', 'return a.timestamp <= b.timestamp', 'return a.timestamp > b.timestamp'), ('of one tick, the earlier ontop one in front', 'return a.timestamp <= b.timestamp', 'return a.timestamp < b.timestamp'),
+                        ('of one tick, the later one in front', 'return a.timestamp > b.timestamp', 'return a.timestamp >= b.timestamp')):
+        add('all three', WORLD, 'explod: ' + label, (a, b))
     # the movement mechanics (1b step 3, part 1, labelled "phys:"): PosSet's axes, and each part's decisions
     add('plain+fallback', GODOT_GO, 'phys: PosSet y written as z', ('\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)', '\t\t\tif a == "y" {\n\t\t\t\ta = "z"\n\t\t\t}\n\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)'))
     add('interpreter', CTRL, 'phys: PosSet y as z', ('crun.pos_set_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))',
@@ -883,15 +977,11 @@ def swaps():
         ('assert_round_not_over and intro == fade_start:', 'assert_round_not_over and intro == fade_start + 1:'))
     # the hit spark (labelled "spark:", oracle/probes/p60-sparks.md).
     # `sparkno >= 0` made `> 0` is not here: no trace has a spark 0, and the hit cases, which this does not run, catch it
-    EXPLOD = 'runtimes/godot/vibugen_runtime/core/explod.gd'
-    add('all three', EXPLOD, 'spark: x not mirrored', ('Vector2(offset[0] * facing, offset[1])', 'Vector2(offset[0], offset[1])'))
-    add('all three', EXPLOD, 'spark: it follows its attacker', ('\t\t\t_bind_time -= 1\n', '\t\t\tpass\n'))
-    add('all three', EXPLOD, 'spark: the attacker\'s drawing offset left out', (' + Support.f32(Support.f32(c.offset_x() * s) / s)', ''))
-    add('all three', EXPLOD, 'spark: the element of the tick after', ('\t\tcur_frame = anim.update_sprite()\n\tif ends:', '\t\tpass\n\tif ends:'),
-        ('\t\tanim.action()\n', '\t\tanim.action()\n\t\tcur_frame = anim.update_sprite()\n'))
+    add('all three', EXPLOD, 'spark: the attacker\'s drawing offset left out', ('p.pos.x + p.offset_x()', 'p.pos.x'))
+    add('all three', EXPLOD, 'spark: the element of the tick after', ('\t\tif begins:\n\t\t\tcur_frame = anim.update_sprite()\n', ''),
+        ('\t\t\tanim.action()\n', '\t\t\tanim.action()\n\t\t\tcur_frame = anim.update_sprite()\n'))
     add('all three', CLOCK, 'spark: its action ends a tick late', ('cur_time >= total_time:\n\t\tloop_end = true', 'cur_time > total_time:\n\t\tloop_end = true'))
     add('all three', CLOCK, 'spark: an endless action ends', ('if total_time != -1 and cur_time >= total_time:\n\t\tloop_end = true', 'if cur_time >= total_time:\n\t\tloop_end = true'))
-    add('all three', ENTITY, 'spark: own and common actions exchanged', ('char_data.anims if ffx == "s" else world.common_anims', 'char_data.anims if ffx != "s" else world.common_anims'))
     add('all three', ENTITY, 'spark: kept into the next round', ('\texplods.clear() # clearPlayerAssets', '\tpass # clearPlayerAssets'))
     add('all three', HIT_RESULT, 'spark: the getter\'s', ('\t\tc.spawn_spark(', '\t\tgetter.spawn_spark('))
     add('all three', WORLD, 'spark: the older behind', ('\tout.reverse()\n\treturn out\n', '\treturn out\n'))
@@ -1306,6 +1396,7 @@ def main():
               ('custom', '^TestCustomStateProbe$'),
               ('bind', '^TestBindProbe$'),
               ('pause', '^TestPauseProbe$'),
+              ('explod', '^TestExplodProbe$'),
               ('own', 'own'),
               ('char', 'char'),
               ('cam', 'cam'),

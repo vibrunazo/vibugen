@@ -99,8 +99,8 @@ func unportedCommands(cs []ir.Command, fileName func(string) string) []string {
 }
 
 // transStops is whether an animation element's blending reaches Blend.passes's SubAdd stop (rendering/blend.gd):
-// alpha_to_blend keeps an element's own SubAdd, and gives another only from a controller's trans, which the backend
-// refuses until Trans and Explod are ported.
+// alpha_to_blend keeps an element's own SubAdd, and gives another only from a controller's trans: an Explod's, whose
+// SubAdd effectRefusal refuses, or a Trans's, a controller not ported yet.
 func transStops(t cns.TransType) bool { return t == cns.TT_subadd }
 
 // unportedAnims are the refusals for the animations the character draws from, its own and the configuration's.

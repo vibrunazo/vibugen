@@ -128,8 +128,11 @@ def p69(tr):
 def p69r(tr):
     own = lambda key: sorted(x for x in tr.x[key] if x[1] >= 0)
     first = [k for k in tr.at if k[0] == 1 and k[1] >= 204]
+    entered = {n: min(k[1] for k in first if tr.at[k][2]['state'] == n) for n in (5100, 5110)}
+    lands = {(2, 0, 61): entered[5100] + 1, (2, 0, 60): entered[5110]}  # the KO'd one's, on 5100's second tick and 5110's first
     for k in first:
-        say('r', k[1] - 204, 'the explods', [(1, 1, 30), (1, 2, 30)], own(k))
+        ground = [x for x, t in lands.items() if t <= k[1] < t + 10]
+        say('r', k[1] - 204, 'the explods', sorted([(1, 1, 30), (1, 2, 30)] + ground), own(k))
     second = sorted(k for k in tr.at if k[0] == 2)
     say('r', first[-1][1] - 204, "P2's life", 0, tr.at[first[-1]][2]['life'])
     say('r', 0, 'a second round of 100 ticks', True, len(second) > 100)

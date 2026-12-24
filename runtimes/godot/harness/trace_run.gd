@@ -5,7 +5,7 @@
 #   python runtimes/godot/addons/godot_kit/kit.py scratch harness/trace_run.gd --project <project> \
 #     --config runtimes/godot/godot_kit.toml --no-import --strict \
 #     -- <oracle trace> <character>[,<character>...] <seed tick> <last tick> <out> [vm] [nonfinite] [inputs=<file>]
-#     [history] [names=<file>] [stage=<stage data>] [life=<P1's>,<P2's>] [power=<P1's>,<P2's>] [common=<number>:<ticks>,...]
+#     [history] [names=<file>] [stage=<stage data>] [life=<P1's>,<P2's>] [power=<P1's>,<P2's>]
 #
 # With vm, the character's states are IKEMEN GO's compiled form (chars/<character>/bytecode.json), run by the
 # interpreter (vibugen_runtime/vm), not its generated states. With nonfinite, a non-finite float stored is not a stop
@@ -15,8 +15,8 @@
 # each tick also writes each player's state of each command named in the file (one a line), as C lines. With stage,
 # the camera and the screen bounds take that stage's numbers, as compiler/stage writes them from its .def; without,
 # IKEMEN GO's default stage's. With life, each player's start life, the run's -p1.life and -p2.life, -1 for none: an
-# input to the run, as its round time is (World.start_life), and power each player's start power (World.start_power). With common, the common actions and their lengths, which a
-# hit's spark names (World.common_anims). With coverage (and vm), the trace ends with a U line for
+# input to the run, as its round time is (World.start_life), and power each player's start power (World.start_power). The common
+# actions are as long as the release's (TraceLib.RELEASE_COMMON). With coverage (and vm), the trace ends with a U line for
 # each controller of the characters' own states whose trigger the interpreter evaluated ("U eval <file>:<line>") and
 # each it ran ("U ran <file>:<line>"), for the test's coverage line.
 #
@@ -41,7 +41,6 @@ func _initialize() -> void:
 	var stage_path := ""
 	var life := [-1, -1]
 	var power := [-1, -1]
-	var common := ""
 	for o in options:
 		if o.begins_with("inputs="):
 			inputs = TraceLib.read_inputs(o.trim_prefix("inputs="))
@@ -51,8 +50,6 @@ func _initialize() -> void:
 		elif o.begins_with("power="):
 			var v := o.trim_prefix("power=").split(",")
 			power = [int(v[0]), int(v[1])]
-		elif o.begins_with("common="):
-			common = o.trim_prefix("common=")
 		elif o.begins_with("stage="):
 			stage_path = o.trim_prefix("stage=")
 		elif o.begins_with("names="):
@@ -67,8 +64,7 @@ func _initialize() -> void:
 	else:
 		world = TraceLib.world_from(ticks, args[1], seed_tick, "vm" in options, inputs, "history" in options,
 				stage_path)
-	if common != "":
-		world.common_anims = TraceLib.common_set(common)
+	world.common_anims = TraceLib.common_set(TraceLib.RELEASE_COMMON)
 	var stop := ""
 	var out := FileAccess.open(args[4], FileAccess.WRITE)
 	if world.check_halt(): # a stop while the world was set up: the command replay's

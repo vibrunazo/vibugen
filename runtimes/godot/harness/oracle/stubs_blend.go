@@ -4,13 +4,19 @@ package main
 // Animation that alphaToBlend reads, each set by a blend case, and the renderer's uniform setter, which only SubAdd's
 // passes call and the runtime does not port (a stop by name).
 
-// Animation: the fields alphaToBlend reads (anim.go 214-262), each a blend case's.
+// Animation: the fields alphaToBlend reads (anim.go 214-262), each a blend case's, and those of its clock, an explod case's
+// (ikemen_explod.go), with whether the case says it is a common one.
 type Animation struct {
-	transType                  TransType
-	curtrans                   TransType
-	srcAlpha, dstAlpha         int16
-	interpolate_blend_srcalpha float32
-	interpolate_blend_dstalpha float32
+	frames                                            []AnimFrame
+	loopstart, curtime, curelem, curelemtime, drawidx int32
+	totaltime, looptime, prelooptime                  int32
+	start_scale                                       [2]float32
+	newframe, loopend, vgCommonFX                     bool
+	transType                                         TransType
+	curtrans                                          TransType
+	srcAlpha, dstAlpha                                int16
+	interpolate_blend_srcalpha                        float32
+	interpolate_blend_dstalpha                        float32
 }
 
 type blendGfx struct{}

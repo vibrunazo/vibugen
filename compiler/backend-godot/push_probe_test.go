@@ -126,7 +126,7 @@ func probeScenarioWith(t *testing.T, run string, names []string, chars map[strin
 	options []string, more func(c *comparison, got string)) {
 	trace := filepath.Join("..", "..", "oracle", "probes", "traces", run+"-tev.trace")
 	oracle := readOracle(t, trace)
-	gen, snd := worldExtra(t, trace)
+	extra := worldExtra(t, trace)
 	last := 0
 	for tick := range oracle {
 		last = max(last, tick)
@@ -162,7 +162,7 @@ func probeScenarioWith(t *testing.T, run string, names []string, chars map[strin
 			got, log, scriptError := runTrace(t, project(t, files), trace, strings.Join(names, ","), seed, last,
 				opts...)
 			c := compareTrace(oracle, got, nil, seed, compareLast)
-			compareWorldExtra(&c, got, gen, snd, nil, seed, compareLast)
+			compareWorldExtra(&c, got, extra, nil, seed, compareLast)
 			c.form = form
 			if more != nil {
 				more(&c, got)

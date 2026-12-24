@@ -15,8 +15,8 @@ import (
 // stands, walks, crouches, jumps, air-jumps, runs and hops back through vibugen's own common states
 // (common/vibugen-common.cns, beside it under the name its stcommon gives, as oracle/run.sh's VG_STCOMMON puts it), with
 // the replay's keys. Each form runs from tick 139 of the ours arm's stored headless trace and compares every tick to the
-// trace's last. Left out, with the reason named: state 106's MakeDust (an explod, 1d; the X lines alone show it, which this does not compare) and state 5900's controllers
-// (round flow, step 7; 5900 runs only in the round's first tick, before the seed).
+// trace's last, the generator, the sounds and the explods with it. Left out, with the reason named: state 5900's RemapPal
+// (5900 runs only in the round's first tick, before the seed).
 
 var (
 	p42Trace    = filepath.Join("..", "..", "oracle", "probes", "traces", "p42-tev.trace")
@@ -55,28 +55,21 @@ func withCommon(t *testing.T, name, def string) string {
 	return filepath.Join(dir, def)
 }
 
-// commonSkip names state 106's MakeDust, state 5900's RemapPal and the FallEnvShakes of 5100 and 5110, which are not
-// ported.
+// commonSkip names state 5900's RemapPal, which is not ported.
 func commonSkip(t *testing.T, ch *ir.Character) map[string]string {
 	t.Helper()
 	skip := map[string]string{}
-	dust, round, shake := 0, 0, 0
+	round := 0
 	for _, st := range ch.States {
 		for _, c := range st.Controllers {
 			at := fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)
-			switch {
-			case st.No == 106 && c.Type == "MakeDust":
-				skip[at], dust = "MakeDust, an explod (1d, with Explod)", dust+1
-			case st.No == 5900 && c.Type == "RemapPal":
+			if st.No == 5900 && c.Type == "RemapPal" {
 				skip[at], round = "RemapPal, the palette's remap (not ported)", round+1
-			case (st.No == 5100 || st.No == 5110) && c.Type == "FallEnvShake":
-				skip[at], shake = "FallEnvShake, an EnvShake (1d)", shake+1
 			}
 		}
 	}
-	if dust != 1 || round != 1 || shake != 2 {
-		t.Fatalf("%d MakeDust in state 106, %d RemapPal in 5900 and %d FallEnvShake in 5100 and 5110, not 1, 1 and 2",
-			dust, round, shake)
+	if round != 1 {
+		t.Fatalf("%d RemapPal in state 5900, not 1", round)
 	}
 	return skip
 }
@@ -98,6 +91,7 @@ func commonProbe(t *testing.T, def, trace string) {
 	skip := commonSkip(t, ch)
 	oracle := readOracle(t, trace)
 	inputs := replayKeys(t, "p42.input")
+	extra := worldExtra(t, trace)
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
 			out, err := Emit(ch, name, Options{Skip: skip, Fallback: form == "fallback"})
@@ -113,6 +107,7 @@ func commonProbe(t *testing.T, def, trace string) {
 			}
 			got, log, scriptError := runTrace(t, project(t, files), trace, name, seedTick, p42Last, opts...)
 			c := compareTrace(oracle, got, nil, seedTick, p42Last)
+			compareWorldExtra(&c, got, extra, nil, seedTick, p42Last)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
 			}

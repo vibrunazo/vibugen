@@ -96,6 +96,22 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 				for p in ctrl["params"]: # hitAdd.Run (bytecode.go 11608-11624): Char.hitAdd
 					if p[0] == Op.hitAdd_value:
 						crun.hit_add(Exp.eval_i(p[1][0], c))
+		"explod":
+			_explod(ctrl["params"], c)
+		"removeExplod":
+			var crun := _redirected(c, ctrl["params"], Op.removeExplod_redirectid, "RemoveExplod")
+			if crun != null:
+				var asked := -1
+				for p in ctrl["params"]: # removeExplod.Run (bytecode.go 11529-11548)
+					if p[0] == Op.removeExplod_id:
+						asked = Exp.eval_i(p[1][0], c)
+					else:
+						Unported.reached("RemoveExplod's parameter %d" % p[0])
+				crun.remove_explods(asked)
+		"makeDust":
+			_make_dust(ctrl["params"], c)
+		"fallEnvShake":
+			c.fall_env_shake()
 		"selfState":
 			return _change_state(ctrl["params"], c, true)
 		"posAdd":
@@ -570,6 +586,14 @@ static func _hit_def(params: Array, c: Entity) -> bool:
 				hd.air_fall = int(Exp.eval_b(v[0], c))
 			Op.hitDef_air_cornerpush_veloff:
 				hd.air_cornerpush_veloff = Exp.eval_f(v[0], c)
+			Op.hitDef_fall_envshake_time:
+				hd.fall_envshake_time = Exp.eval_i(v[0], c)
+			Op.hitDef_fall_envshake_freq:
+				hd.fall_envshake_freq = maxf(Exp.eval_f(v[0], c), 0.0)
+			Op.hitDef_fall_envshake_phase:
+				hd.fall_envshake_phase = Exp.eval_f(v[0], c)
+			Op.hitDef_fall_envshake_ampl:
+				hd.fall_envshake_ampl = Exp.eval_i(v[0], c)
 			Op.hitDef_envshake_time:
 				hd.envshake_time = Exp.eval_i(v[0], c)
 			Op.hitDef_envshake_freq:
@@ -788,6 +812,95 @@ static func _super_pause(params: Array, c: Entity) -> void:
 			_:
 				Unported.reached("SuperPause's parameter %d" % p[0])
 	crun.super_pause()
+
+
+# explod.Run (bytecode.go 6186-6502): the parameters in stored order, then its place and its action
+static func _explod(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.explod_redirectid, "Explod")
+	if crun == null or not crun.explod_begin():
+		return
+	var made := crun.explod
+	for p in params:
+		var v: Array = p[1]
+		match p[0]:
+			Op.explod_anim:
+				made.set_anim(v[0].get_string_from_utf8(), Exp.eval_i(v[1], c))
+			Op.explod_ownpal:
+				made.own_pal = Exp.eval_b(v[0], c)
+			Op.explod_id:
+				made.id = maxi(0, Exp.eval_i(v[0], c))
+			Op.explod_facing:
+				made.set_facing(Exp.eval_i(v[0], c))
+			Op.explod_vfacing:
+				made.set_vfacing(Exp.eval_i(v[0], c))
+			Op.explod_pos:
+				for i in v.size():
+					made.relative[i] = Exp.eval_f(v[i], c)
+			Op.explod_random:
+				for i in v.size():
+					crun.explod_random(i, Exp.eval_f(v[i], c))
+			Op.explod_postype:
+				made.postype = ["P1", "P2", "Front", "Back", "Left", "Right", "None"][Exp.eval_i(v[0], c)]
+			Op.explod_velocity:
+				for i in v.size():
+					made.velocity[i] = Exp.eval_f(v[i], c)
+			Op.explod_accel:
+				for i in v.size():
+					made.accel[i] = Exp.eval_f(v[i], c)
+			Op.explod_scale:
+				for i in v.size():
+					made.scale[i] = Exp.eval_f(v[i], c)
+			Op.explod_bindtime:
+				made.bind_time = Exp.eval_i(v[0], c)
+			Op.explod_removetime:
+				made.remove_time = Exp.eval_i(v[0], c)
+			Op.explod_supermove:
+				made.super_move_time = -1 if Exp.eval_b(v[0], c) else 0
+			Op.explod_supermovetime:
+				made.super_move_time = Exp.eval_i(v[0], c)
+			Op.explod_pausemovetime:
+				made.pause_move_time = Exp.eval_i(v[0], c)
+			Op.explod_sprpriority:
+				made.sprpriority = Exp.eval_i(v[0], c)
+			Op.explod_ontop:
+				made.set_ontop(Exp.eval_b(v[0], c))
+			Op.explod_under:
+				made.under = Exp.eval_b(v[0], c)
+			Op.explod_shadow:
+				for i in v.size():
+					made.shadow[i] = Exp.eval_i(v[i], c)
+			Op.explod_removeongethit:
+				made.remove_on_get_hit = Exp.eval_b(v[0], c)
+			Op.explod_trans:
+				made.alpha.x = clampi(Exp.eval_i(v[0], c), 0, 255)
+				made.alpha.y = clampi(Exp.eval_i(v[1], c), 0, 255)
+				made.trans = ["none", "add", "sub", "subadd", "default"][Exp.eval_i(v[2], c)] # rendering/blend.gd's order
+			Op.explod_ignorehitpause:
+				made.ignore_hit_pause = Exp.eval_b(v[0], c)
+			_:
+				Unported.reached("Explod's parameter %d" % p[0])
+	crun.explod_end()
+
+
+# makeDust.Run (bytecode.go 10916-10967)
+static func _make_dust(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.makeDust_redirectid, "MakeDust")
+	if crun == null:
+		return
+	crun.dust_begin()
+	for p in params:
+		match p[0]:
+			Op.makeDust_spacing:
+				crun.dust_every = Exp.eval_i(p[1][0], c)
+			Op.makeDust_pos:
+				for i in p[1].size():
+					crun.dust_pos[i] = Exp.eval_f(p[1][i], c)
+			Op.makeDust_pos2: # read, and never shown (Entity.dust_end)
+				for x in p[1]:
+					Exp.eval_f(x, c)
+			_:
+				Unported.reached("MakeDust's parameter %d" % p[0])
+	crun.dust_end()
 
 
 # posAdd.Run (bytecode.go 5822-5853): x, y and z times the redirect's scale (Entity.pos_add_x and the others)

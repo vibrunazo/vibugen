@@ -302,3 +302,22 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   release does not have makes no spark in either: Bola names 200 for "none this time".
 - **Why:** the release's files are not vibugen's to ship, and a game wants its own look. No trigger sees a hit's spark
   (its id is -1, and NumExplod counts ids of 0 or more), so its length changes nothing a character computes.
+- **Where a character can see it:** an Explod of a common action (`anim = F120`) is counted by NumExplod while it lasts, so
+  there the game's own length is what the character reads. A game that wants a character to count as in IKEMEN GO gives the
+  common action the release's length. Bola's intro 6000 does count: it ends when none of its explods is left. One of them is
+  the common action 0, made on the same tick as one of its own that lasts 36, so any length up to 36 changes nothing [read].
+
+## No shadows
+
+- **IKEMEN GO** draws a shadow for each character, unless `noshadow` is asserted, and for an Explod with a `shadow`.
+- **vibugen** draws none yet. `noshadow` is accepted and has nothing to take away; an Explod's `shadow` is kept on it for whoever draws.
+- **Why:** they come with the stage's own drawing (Milestone 2). No trigger reads one.
+
+## An explod whose action does not exist holds no place
+
+- **IKEMEN GO** makes the explod first and looks for its action last. With none it marks the explod as gone, and clears it away when the explods are next
+  updated (char.go 7087-7098, system.go 3048-3067). Until then it is one of the 512 a player may have.
+- **vibugen** never keeps it.
+- **What differs:** how many explods a player may still make, when it is at the limit and one it made on that very tick had no action. Measured with the
+  explod cases (`harness/oracle/explod_cases.go`): one such explod, then 512 more before a frame, leaves 511 in IKEMEN GO and 512 here. The random draws are the same.
+- **Why no character reaches it:** it takes 512 live explods, and a bad action number on the tick the limit is met.

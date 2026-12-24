@@ -17,6 +17,7 @@ const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const TraceLib = preload("res://harness/trace_lib.gd")
 const FIRST_PAUSE := 214 # vghd's first state with a SuperPause or a Pause instead of a HitDef
+const FIRST_EXPLOD := 221 # and its first with an Explod or a MakeDust
 
 
 func _initialize() -> void:
@@ -44,9 +45,17 @@ func _initialize() -> void:
 		Unported.reason = ""
 		if no >= FIRST_PAUSE:
 			_before_pause(world, e)
+		if no >= FIRST_EXPLOD: # in a state of a character of the version asked for, as vgInAnothers: its own is the other
+			e.char_data = TraceLib._char_data(args[0], args[1] == "vm")
+			e.char_data.mugen_version = [1, 1 - int(data.mugen_version[1])]
+		if no >= FIRST_EXPLOD:
+			_before_explod(world, e)
 		data.states[no][4].call(e, data)
 		if Unported.reason != "":
 			out.store_line("%d STOP %s" % [no, Unported.reason])
+		elif no >= FIRST_EXPLOD:
+			for l in _explod_lines(world, e):
+				out.store_line("%d %s" % [no, l])
 		elif no >= FIRST_PAUSE:
 			for l in _pause_lines(world, e):
 				out.store_line("%d %s" % [no, l])
@@ -103,8 +112,52 @@ static func _pause_lines(world, e) -> PackedStringArray:
 			"p2defmul " + _value(world.players[1].super_defense_mul_buffer)])
 	for i in e.explods.size():
 		var x = e.explods[i]
-		out.append("spark%d %d \"%s\" %s,%s %d" % [i, x.anim_no, x.anim_ffx, _value(x._relative.x), _value(x._relative.y), x.priority])
+		out.append("spark%d %d \"%s\" %s,%s %d" % [i, x.anim_no, x.anim_ffx, _value(x.relative.x), _value(x.relative.y), x.sprpriority])
 	return out
+
+
+# As vg_hitdef.go's vgExplodLines sets them
+static func _before_explod(world, e) -> void:
+	world.game_width = 320.0
+	world.match_time = 9
+	world.randseed = 12345
+	e.pos = Vector3(10.1, 0.3, 0)
+	e.facing = 1.0
+	e.offset = Vector2(2, 3)
+	e.constants["size.draw.offset.x"] = 1.5
+	e.constants["size.draw.offset.y"] = 2.25
+	e.dust_count = 2
+	world.common_anims = TraceLib.common_set("2:5,120:5")
+	world.players[1].pos = Vector3(60.7, -5.2, 0)
+	world.players[1].facing = -1.0
+	world.players[1].local_scale = 0.5
+	world.players[1].ghv.fall_envshake_ampl = 9
+
+
+# The explod it made, as vgExplodLines writes IKEMEN GO's
+static func _explod_lines(world, e) -> PackedStringArray:
+	var out := PackedStringArray(["explods %d" % e.explods.size(), "dust %d" % e.dust_count])
+	if e.explods.is_empty():
+		return out
+	out.append("randseed %d" % world.randseed)
+	var x = e.explods[0]
+	out.append_array(["explod.id %d" % x.id, "explod.of %d at %d" % [x.owner_id, x.timestamp],
+			"explod.anim \"%s\" %d" % [x.anim_ffx, x.anim_no], "explod.postype " + x.postype, "explod.on_screen %s" % x.on_screen,
+			"explod.relative " + _values(x.relative), "explod.offset " + _values(x.offset),
+			"explod.pos %s %s %s" % [_values(x.pos), _values(x.old_pos), _values(x.new_pos)], "explod.velocity " + _values(x.velocity),
+			"explod.accel " + _values(x.accel), "explod.scale %s,%s" % [_value(x.scale.x), _value(x.scale.y)],
+			"explod.facing %s %s %s" % [_value(x.facing), _value(x.relative_facing), _value(x.vfacing)],
+			"explod.bind %d %d" % [x.bind_id, x.bind_time],
+			"explod.times %d %d %d" % [x.remove_time, x.super_move_time, x.pause_move_time], "explod.sprpriority %d" % x.sprpriority,
+			"explod.layer %d" % x.layer, "explod.ontop %s" % x.ontop, "explod.under %s" % x.under,
+			"explod.trans %s %d,%d" % [x.trans, x.alpha.x, x.alpha.y], "explod.ownpal %s" % x.own_pal,
+			"explod.shadow %d,%d,%d" % [x.shadow.x, x.shadow.y, x.shadow.z], "explod.removeongethit %s" % x.remove_on_get_hit,
+			"explod.ignorehitpause %s" % x.ignore_hit_pause])
+	return out
+
+
+static func _values(v: Vector3) -> String:
+	return "%s,%s,%s" % [_value(v.x), _value(v.y), _value(v.z)]
 
 
 static func _value(v) -> String:

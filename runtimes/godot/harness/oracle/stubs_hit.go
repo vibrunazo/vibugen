@@ -127,45 +127,6 @@ func (c *Char) scoreAdd(float32) { vgStopAt("a score") }
 func (c *Char) redLifeAdd(float64, bool)     {}
 func (c *Char) dizzyPointsAdd(float64, bool) {}
 
-// spawnExplod, setPos and commitExplod: the spark recorded as the runtime keeps it (its Entity.explods). setPos holds
-// pPos's lines that a spark's first update does not write over (char.go 1768-1770). commitExplod drops one whose action
-// does not exist, as the first update does: the adapter's character has action 0 alone, and the common set 0 and 2
-func (c *Char) spawnExplod() (*Explod, int) {
-	c.vgExplods = append(c.vgExplods, &Explod{ownerId: c.id})
-	return c.vgExplods[len(c.vgExplods)-1], len(c.vgExplods) - 1
-}
-
-func (e *Explod) setPos(c *Char) {
-	e.facing = c.facing
-	e.relativePos[0] *= c.facing
-}
-
-func (c *Char) commitExplod(i int) {
-	if e := c.vgExplods[i]; e.anim_ffx == "s" && e.animNo != 0 {
-		c.vgExplods = c.vgExplods[:i]
-	}
-}
-
-type Explod struct {
-	ownerId                      int32
-	facing                       float32
-	animNo                       int32
-	anim_ffx                     string
-	layerno                      int32
-	sprpriority                  int32
-	ownpal                       bool
-	postype                      PosType
-	relativePos                  [3]float32
-	supermovetime, pausemovetime int32
-	removetime                   int32
-	scale                        [2]float32
-	anglerot                     [3]float32
-}
-
-type PosType int32
-
-const PT_P1 PosType = 0
-
 // common.go 112-119, 1746-1754
 func Sign[T int | int32 | int64 | float32 | float64](val T) (sig T) {
 	if val < 0 {

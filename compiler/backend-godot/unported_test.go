@@ -342,8 +342,8 @@ func _initialize() -> void:
 
 // TestUnportedTrans: the SubAdd detector fires wherever the runtime's blending stops for an animation element. Each
 // trans type an element can hold (cns.TransType, which rendering/blend.gd numbers alike), with frame alphas 0, 1, 127,
-// 128, 255 and 256 each side, goes through Blend.alpha_to_blend as a draw with no trans of its own (only a Trans or
-// Explod controller gives one, and the backend refuses both) and then Blend.passes. The runtime must stop exactly
+// 128, 255 and 256 each side, goes through Blend.alpha_to_blend as a draw with no trans of its own (only an Explod gives
+// one, never SubAdd, and Trans, which the backend refuses) and then Blend.passes. The runtime must stop exactly
 // where transStops says.
 func TestUnportedTrans(t *testing.T) {
 	needGodot(t)

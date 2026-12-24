@@ -40,14 +40,25 @@ type System struct {
 	zmin, zmax float32
 	randseed   int32 // the hit cases set it: the generator Rand draws from (a trade of two throws)
 	stage      stageStub
-	gameWidth  float32 // system.go 68
-	cfg        struct {
+	// the explods' (stubs_explod.go)
+	explods         [][]*Explod
+	explodDrawOrder []*Explod
+	spriteList      DrawList
+	matchTime       int32
+	frameSkip       bool
+	vgCommon        map[int32]vgAction   // the common actions
+	vgActions       []map[int32]vgAction // each player's
+	gameWidth       float32              // system.go 68
+	cfg             struct {
 		Input   struct{ SOCDResolution int } // each command case sets it, 0 to 4
 		Options struct {
 			Team       struct{ PowerShare, LifeShare bool }
 			Simul, Tag struct{ LoseOnKO bool }
 		}
-		Config struct{ ZoomActive bool } // each camera case sets it
+		Config struct {
+			ZoomActive bool // each camera case sets it
+			ExplodMax  int
+		}
 	}
 	intro        int32   // the power cases set it, above or below 0
 	maxPowerMode bool    // off, as the pin runs

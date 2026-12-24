@@ -439,7 +439,10 @@ func hitState(c *Char) string {
 		tb += fmt.Sprintf("%d:%d,", v[0], v[1])
 	}
 	snd := c.vgSounds
-	for _, e := range c.vgExplods {
+	for _, e := range sys.explods[c.playerNo] {
+		if e.id == IErr { // its action does not exist: it goes with the next update
+			continue
+		}
 		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s:%d", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
 			encF(e.relativePos[1]), encF(e.facing), e.sprpriority)
 	}
@@ -1238,6 +1241,7 @@ func runCamCase(k camCase) (out string) {
 		sys.charList.runOrder = chars
 		sys.charList.idMap = map[int32]*Char{} // playerID finds the case's own characters, not a kind before's
 		sys.chars, sys.vgOwners, sys.ignoreMostErrors = nil, true, true
+		vgNoExplods(len(chars))
 		for _, c := range chars {
 			sys.charList.idMap[c.id] = c
 			sys.chars = append(sys.chars, []*Char{c})
@@ -1291,7 +1295,7 @@ func runCamCase(k camCase) (out string) {
 		return strings.Join(o, " | ")
 	case "ko":
 		return runKo(k)
-	case "change", "gethit", "targets", "version", "bind", "pause":
+	case "change", "gethit", "targets", "version", "bind", "pause", "explods":
 		return runOwn(k)
 	case "clsn":
 		// a HitDef's box check (hitDetectionPlayer, char.go 13527): the attacker's Clsn1 against the getter's group

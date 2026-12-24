@@ -584,7 +584,8 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"Pause":    {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true},
 	"SuperPause": {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true, "darken": true, "anim": true,
 		"pos": true, "p2defmul": true, "poweradd": true, "unhittable": true, "sound": true},
-	"HitAdd": {"value": true}}
+	"HitAdd": {"value": true}, "Explod": explodParams, "RemoveExplod": {"id": true},
+	"MakeDust": {"spacing": true, "pos": true, "pos2": true}, "FallEnvShake": {"": true}}
 
 // hitDefParams are HitDef's parameters ported in step 1c.1 (oracle/probes/p55-hit.md lists them, and the steps that
 // port the rest), by the IR's names; any other is refused by name.
@@ -603,7 +604,8 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"guard_hittime": true, "guard_slidetime": true, "guard_ctrltime": true, "airguard_ctrltime": true,
 	"guard_dist_x": true, "guard_cornerpush_veloff": true, "airguard_cornerpush_veloff": true, // the guard's: step 1c.4
 	"p1stateno": true, "p2stateno": true, "p2getp1state": true, // the custom states': step 1c.5
-	"envshake_time": true, "envshake_freq": true, "envshake_phase": true, "envshake_ampl": true} // step 1d.2a
+	"envshake_time": true, "envshake_freq": true, "envshake_phase": true, "envshake_ampl": true, // step 1d.2a
+	"fall_envshake_time": true, "fall_envshake_freq": true, "fall_envshake_phase": true, "fall_envshake_ampl": true}
 
 // laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
 var laterControllers = map[string]string{"HitOverride": "step 1d.3", "ReversalDef": "step 1d.3"}
@@ -612,8 +614,7 @@ var laterControllers = map[string]string{"HitOverride": "step 1d.3", "ReversalDe
 // (oracle/probes/p55-hit.md); IKEMEN GO's own are refused by the scope check before the backend sees them.
 var hitDefLater = map[string]string{
 	"palfx_time": "1d", "palfx_color": "1d", "palfx_add": "1d", "palfx_mul": "1d", "palfx_sinadd": "1d",
-	"palfx_invertall": "1d", "fall_envshake_time": "1d", "fall_envshake_ampl": "1d", "fall_envshake_freq": "1d",
-	"fall_envshake_phase": "1d"}
+	"palfx_invertall": "1d"}
 
 // hitDefFlagParams are HitDef's parameters whose value is packed flags, each the field it sets and the constant whose
 // flag values pack it
@@ -718,6 +719,9 @@ func actionRefusal(c *ir.Controller) string {
 			if why := hitDefRefusal(&p); why != "" {
 				return why
 			}
+		}
+		if why := effectRefusal(c, &p); why != "" {
+			return why
 		}
 		if (c.Type == "HitBy" || c.Type == "NotHitBy") && p.Name == "attr" {
 			fl := p.Values[0].Expr
@@ -1218,6 +1222,18 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		}, func() { f.w.line("e.set_pause_time(e.sp_time, e.sp_move_time)") })
 	case "SuperPause":
 		f.superPause(c, fallback)
+	case "Explod":
+		f.explod(c, fallback)
+	case "RemoveExplod":
+		// removeExplod.Run (bytecode.go 11529-11548): an id below 0, as with none given, takes them all
+		if param(c, "id") == nil {
+			f.w.line("e.remove_explods(-1)")
+		}
+		f.eachParam(c, fallback, []string{"id"}, 'i', func(_, code string) { f.w.line("e.remove_explods(%s)", code) })
+	case "MakeDust":
+		f.makeDust(c, fallback)
+	case "FallEnvShake":
+		f.w.line("e.fall_env_shake()")
 	case "HitAdd":
 		// hitAdd.Run (bytecode.go 11608-11624): Char.hitAdd
 		f.eachParam(c, fallback, []string{"value"}, 'i', func(_, code string) { f.w.line("e.hit_add(%s)", code) })

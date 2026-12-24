@@ -69,7 +69,7 @@ Where an explod stands and moves, its scale, facing, order and palette: drawing.
 ## Results (2026-12-24)
 
 **Run** on the headless build and on stock with vibugen's common states, and on the headless build with IKEMEN GO's own. `VG_CHARS=tests/synthetic-fixtures/vgexplod`,
-`VG_STCOMMON=common/vibugen-common.cns`. Run p69: 19,818 checks, 0 differences, with either common states. Run p69r: 1,613 checks, 0 differences with vibugen's. Stock against headless: 0 of
+`VG_STCOMMON=common/vibugen-common.cns`. Run p69: 19,818 checks, 0 differences, with either common states. Run p69r: 1,613 checks, 0 differences, the same. Stock against headless: 0 of
 2,592 and 4,842 lines.
 
 **What was read wrong**, and is corrected above:
@@ -84,5 +84,7 @@ round; the X line counts players from 0. `air.velocity` had been written `air_ve
 
 **Found by the run with IKEMEN GO's own common states** (p69r, 20 differences): the landing of a fall (5100, 5110) makes an Explod of common action 60 to 62 with no id, so NumExplod counts it for
 its 10 ticks; for a character older than MUGEN 1.0 it is a GameMakeAnim, whose id is 0 as well (bytecode.go 7227); 5201 does the like. vibugen's common states had left it out until Explod.
+Now they make it, and the checker expects it. The 54 stored traces with such a landing were run again: beside the explods, their number and, in p67t and p69r, the variables that keep NumExplod,
+no line changed. All 57 runs with a fall give the same X lines with IKEMEN GO's own common states as with vibugen's, and no other line differs but the palette's in 5201 and 5210 (their flash, PalFX).
 
 The traces `traces/p69-tev.trace` and `p69r-tev.trace` are the headless runs' with vibugen's states, whole.

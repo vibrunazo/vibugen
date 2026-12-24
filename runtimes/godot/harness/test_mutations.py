@@ -156,9 +156,9 @@ class MutationTests(unittest.TestCase):
                     ('plain', 'runtimes/godot/case.gd', 'case', [('original', 'changed')])]))
             driver.main()
         rows = [json.loads(line) for line in (work / (driver.__name__ + '-timings.jsonl')).read_text().splitlines()]
-        groups = (['edge', 'blend', 'trace', 'trace2', 'trace3', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'custom', 'bind', 'pause', 'probe', 'bola53', 'char', 'cam', 'own', 'cmd',
+        groups = (['edge', 'blend', 'trace', 'trace2', 'trace3', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'custom', 'bind', 'pause', 'explod', 'probe', 'bola53', 'char', 'cam', 'own', 'cmd',
                    'fourway', 'ops', 'halt'] if driver is sweep else
-                  ['edge', 'blend', 'trace', 'trace2', 'trace3', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'custom', 'bind', 'pause', 'own', 'char', 'cam', 'bola53', 'fourway', 'golden',
+                  ['edge', 'blend', 'trace', 'trace2', 'trace3', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'custom', 'bind', 'pause', 'explod', 'own', 'char', 'cam', 'bola53', 'fourway', 'golden',
                    'compiler'])
         for slot in ['w0', 'w1']:
             ran = [r['group'] for r in rows if r['item'] == 'baseline' and r['slot'] == slot]
