@@ -145,3 +145,21 @@ only the hash of the variables changes, on 2,898 lines, and var(50) is new. The 
 
 **The runtime** had it wrong in the plain and the fallback form: 306 values in each run (var(50) and the hash while thrown).
 The interpreter was right. With the compiler's fix, 0 differ in the three forms.
+
+## A key pressed in the pause (added after the runs above; written before its own run)
+
+A review of the runtime planted the other's command list stepped without the hit pause's longer buffer, and nothing saw it.
+
+**Read.** In a character's hit pause its commands' time does not run down (input.go 2449), and one completed then lasts a tick
+more after it, two for a character older than MUGEN 1.0 (char.go 13290-13311, input.go 2599), in the lists of every player's
+commands alike. Which pause: `Char.hitPause` is `hitPauseTime > 0` (9281-9283), the pause of the one who **hits**. One that is
+hit has `hitshaketime` in its place, so it gets no longer buffer. The case that has both, a pause of its own and
+another's state, is n: the thrown character hits back.
+
+**Added**: in n the thrown character presses the thrower's "swap" for two ticks inside its own pause: vgcusb the key a from
+T + 11 to T + 12, vgcusa the key b from T + 10 to T + 11. By the stored traces the pause holds vgcusb's states to T + 13
+and vgcusa's to T + 12.
+
+**Expected**, `Command = "swap"` in the state 1081 (var(20)) and in its own -2 (var(10)): for vgcusb 1 on T + 14 and 0 on
+T + 15; for vgcusa, the older one, 1 on T + 13 and T + 14 and 0 on T + 15. Without the longer buffer all are 0. Nothing else
+of the tables changes.

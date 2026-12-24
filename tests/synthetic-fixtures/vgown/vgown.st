@@ -187,6 +187,11 @@ type = VarSet
 trigger1 = numtarget
 var(31) = target(55), stateno
 
+[State 1010, a target of the hit 0]
+type = VarSet
+trigger1 = numtarget
+var(35) = target(0), stateno
+
 [State 1010, its command recovery]
 type = VarSet
 trigger1 = numtarget

@@ -98,6 +98,8 @@ def main():
             for (case, dt), vs in table.items():
                 p = STATES[case][0]
                 got = w[1, T[case] + dt][who['BA'['AB'.index(p)] if thrown else p]]
+                if not thrown and 30 in vs:  # target(0), added after the first runs: read, and no target
+                    check(f'{case} T+{dt}, the attacker, var(35)', 0, got.get(35))
                 for n, v in vs.items():
                     check(f'{case} T+{dt}, {"the one attacked" if thrown else "the attacker"}, var({n})', v, got.get(n, 0))
         for t, both in MISSED.items():

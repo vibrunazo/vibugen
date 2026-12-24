@@ -145,3 +145,9 @@ The traces `traces/p64-tev.trace`, `p64s-tev.trace` and `p64k-tev.trace` are the
 
 **The runtime**: `TestCustomStateProbe`, the three runs in the three forms: 18,200, 18,200 and 34,384 E fields, 28,597, 28,597
 and 41,630 W values, 0 differ.
+
+## `target(0)` (added after the runs above; written before its own run)
+
+`Char.targetTrigger` (char.go 5031-5054) takes any target for an id below 0 only; 0 is an id like another. The thrower's state
+1010 reads `target(0), StateNo` into var(35) while it has its target, whose hit's id is 77. **Expected**: set, and 0, where
+`target(77), StateNo` is 1020, in the cases a and b. Nothing else changes but the hash of the variables.
