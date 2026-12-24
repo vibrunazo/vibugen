@@ -139,7 +139,7 @@ Before a step that is more than a day's work, send the orchestrator a short prop
    refusals are held by a ratchet (`compiler/backend-godot/testdata/bola-refusals.md`).
 
 **Milestones 1a, 1b and 1c are done** (1b's gate and what it leaves out, and what 1c leaves unchecked, are in plan
-section 11). **1d is under way**: the binds, the pauses and `HitAdd` are done; next are the effects Bola's supers need,
+section 11). **1d is under way**: the binds, the pauses, `HitAdd` and the effects Bola's supers need are done; next are
 `HitOverride` and `ReversalDef`, then `kfm` against `kfm`. Its steps and their order are in plan section 11. Send the
 orchestrator a proposal before starting each.
 
