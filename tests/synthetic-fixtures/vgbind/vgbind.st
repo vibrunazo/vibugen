@@ -2098,6 +2098,74 @@ trigger1 = time = 40
 value = 0
 ctrl = 1
 
+; run e, y: an offset left out, and one of one number, after one with two
+[Statedef 345]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 345, the throw]
+type = HitDef
+trigger1 = time = 0
+attr = S, NT
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+id = 77
+p1stateno = 1045
+p2stateno = 1100
+getpower = 0, 0
+givepower = 0, 0
+ground.type = high
+ground.slidetime = 40
+ground.hittime = 30
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 345, done]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; run e, y: neither pushes the other
+[Statedef 1045]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 1045, no push]
+type = PlayerPush
+trigger1 = 1
+value = 0
+
+[State 1045, both numbers]
+type = TargetBind
+trigger1 = time = [2, 4]
+pos = const240p(30.25), const240p(-20.5)
+
+[State 1045, none]
+type = TargetBind
+trigger1 = time = [5, 7]
+
+[State 1045, x alone]
+type = TargetBind
+trigger1 = time = [8, 10]
+pos = const240p(20)
+
+[State 1045, done]
+type = ChangeState
+trigger1 = time = 45
+value = 0
+ctrl = 1
+
 ; the win pose
 [Statedef 180]
 type = S
@@ -2188,7 +2256,7 @@ trigger19 = var(1) = 0 && gametime = 1990
 trigger20 = var(1) = 0 && gametime = 2080
 trigger21 = var(1) = 0 && gametime = 2170
 trigger22 = var(1) > 0 && var(50) = 16
-trigger23 = var(1) = 4 && (var(50) = 106 || var(50) = 196)
+trigger23 = var(1) = 4 && (var(50) = 106 || var(50) = 196 || var(50) = 286)
 x = ifelse(teamside = 1, const240p(-60), const240p(60))
 y = 0
 
@@ -2357,6 +2425,11 @@ value = 343
 type = ChangeState
 trigger1 = var(1) = 4 && teamside = 1 && var(50) = 210
 value = 344
+
+[State -2, run e, y]
+type = ChangeState
+trigger1 = var(1) = 4 && teamside = 1 && var(50) = 300
+value = 345
 
 [State -2, the second round]
 type = ChangeState

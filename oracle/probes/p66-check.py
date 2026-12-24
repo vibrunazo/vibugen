@@ -336,7 +336,7 @@ def one_hold(c, run):
 def run_e(c):
     """v: the held one's own PosAdd while a hit shakes it, never seen by the holder. w: the holder is stopped at the screen's
     edge, 15 from the border, before it places the one it holds. x: the same PosAdd in the pause of the held one's own hit, n = 5
-    to 12, reaches the place."""
+    to 12, reaches the place. y: an offset left out, or its y, is 0, whatever the bind before it had."""
     start = {e[2]['var'].get(50): t for (r, t), e in c.tr.at.items() if r == 1}
     t = start[30]
     x = c.tr.at[(1, t - 15)]['cam'] - 60 + 30.25
@@ -359,6 +359,11 @@ def run_e(c):
         c.place('x', 1, t + 1 + n, x - 30.25, 0)
         c.place('x', 2, t + 1 + n, x + 7 * kept - 7 * own, -20.5 - 3 * (kept + own))
         c.eq('x', 2, t + 1 + n, 'state', 1114)
+    t = start[300]
+    x = c.tr.at[(1, t - 15)]['cam'] - 60
+    for n in range(2, 11):
+        c.place('y', 1, t + 1 + n, x, 0)
+        c.place('y', 2, t + 1 + n, *((x + 30.25, -20.5) if n < 5 else (x, 0) if n < 8 else (x + 20, 0)))
 
 
 def main():
