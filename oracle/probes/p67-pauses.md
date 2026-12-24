@@ -169,6 +169,7 @@ the line that names its files' hash differs.
 
 **Case S's sound is 1, 1 since 2026-12-24** (it was 1, 0): the deletion sweep showed that no run reads the number of a SuperPause's sound, for each was 0.
 Expected, before the run: the character's own sound 1, 1 on T + 3 (superPause.Run reads the number as the third value, bytecode.go 10522-10529),
-and every other line of the traces as it was.
+and every other line of the traces as it was. Run: so in p67 and p67s, on the headless build and on stock (p67, 10,392 lines, 0 differ); the four
+traces differ from the ones before in that line and the files' hash alone.
 
 The traces `traces/p67-tev.trace`, `p67s-tev.trace`, `p67t-tev.trace` and `p67u-tev.trace` are the headless runs' with vibugen's states, whole.
