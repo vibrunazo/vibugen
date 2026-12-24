@@ -16,9 +16,9 @@
 #   commands);
 #   probe 34's two predictions, made again from IKEMEN GO's own matcher, which must equal the committed ones, and its
 #   stored run checked against them;
-# then runs the compiler's tests (the Godot backend's each in a process of its own, four at a time:
+# then runs the compiler's tests (the Godot backend's each in a process of its own, six at a time:
 # runtimes/godot/harness/backend_tests.py; probes 32 and 33's golden images among them, which need a display and a GPU
-# renderer), the harness's oracle tests (VG_IKEMEN_SRC), the harness's eight kinds of cases in three groups at once, the
+# renderer), the harness's oracle tests (VG_IKEMEN_SRC), the harness's eight kinds of cases in five groups at once, the
 # load of every runtime script in a project the editor never scanned, the kit's lint of the runtime, the example arena
 # built from the tree and its smoke test (examples/godot-fighting-arena/smoke/smoke.sh), and the cut's
 # reproduction, and checks that the trace binary is still the one every pin names. It may run on a tree with
@@ -104,7 +104,7 @@ cmp "$WORK/out15/p15-tev.trace" oracle/probes/traces/p15-tev.trace
 step "the compiler's tests"
 others="$(cd compiler && go list ./... | grep -v '/backend-godot$')"
 ( cd compiler && go test -vet=off -count=1 -timeout 120m $others )
-python -B runtimes/godot/harness/backend_tests.py "$WORK/backend" --jobs 4 # each of its tests, four at a time
+python -B runtimes/godot/harness/backend_tests.py "$WORK/backend" --jobs 6 # each of its tests, six at a time, as the sweeps run them
 
 step "the harness's oracle tests"
 ( cd runtimes/godot/harness/oracle && VG_IKEMEN_SRC="$SRC/src" go test -count=1 ./... )
@@ -116,14 +116,10 @@ head -1 "$WORK/swaps.txt"
 
 step "the harness's cases"
 cases() { for kind in "$@"; do bash runtimes/godot/harness/run.sh "$WORK/harness-$1" "$kind" || return 1; done; }
-cases ops char cmd own > "$WORK/cases-ops.txt" 2>&1 & ops=$!
-cases blend palfx math > "$WORK/cases-blend.txt" 2>&1 & blend=$!
-cases cam > "$WORK/cases-cam.txt" 2>&1 & cam=$!
-failed=
-wait $ops || failed="$failed ops"
-wait $blend || failed="$failed blend"
-wait $cam || failed="$failed cam"
-cat "$WORK/cases-ops.txt" "$WORK/cases-blend.txt" "$WORK/cases-cam.txt"
+groups=(ops "char cmd" own "blend palfx math" cam) pids=() failed=
+for g in "${groups[@]}"; do cases $g > "$WORK/cases-${g%% *}.txt" 2>&1 & pids+=($!); done
+for i in "${!groups[@]}"; do wait "${pids[$i]}" || failed="$failed ${groups[$i]%% *}"; done
+for g in "${groups[@]}"; do cat "$WORK/cases-${g%% *}.txt"; done
 [ -z "$failed" ] || { echo "the cases failed in the group of:$failed" >&2; exit 1; }
 
 step "the runtime in a project the editor never scanned"

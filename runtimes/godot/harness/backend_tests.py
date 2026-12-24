@@ -18,8 +18,9 @@ import sweep
 
 ASKED = {'TestOpsBench', 'TestExportBench', 'TestLoadTime'}  # VG_BENCH, VG_BENCH_EXPORT, VG_LOADTIME
 OWN_APPDATA = {'TestHalt'}  # exports a game: the templates are in the user's folder; its projects have names of their own
-LONG = ['TestExprsFourWay', 'TestFallProbe58i', 'TestKOProbe', 'TestGuardProbe', 'TestHitProbe', 'TestFallProbe',
-        'TestBindProbe', 'TestGoldenImage']  # started first, so that no long one runs alone at the end; the order changes no result
+LONG = ['TestKOProbe', 'TestGuardProbe', 'TestFallProbe58i', 'TestExprsFourWay', 'TestBindProbe', 'TestPauseProbe',
+        'TestGoldenImage', 'TestHitProbe', 'TestFallProbe', 'TestEdgeProbe', 'TestCustomStateProbe', 'TestPushProbe',
+        'TestBolaWorld53a', 'TestTimeOverProbe']  # started first, the longest before the others, so that no long one runs alone at the end; the order changes no result
 
 
 def verdict(name, code, out):
