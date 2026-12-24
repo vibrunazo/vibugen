@@ -272,6 +272,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			return _hit_by(ctrl["params"], c, false)
 		"notHitBy":
 			return _hit_by(ctrl["params"], c, true)
+		"hitOverride":
+			return _hit_override(ctrl["params"], c)
 		"screenBound":
 			return _screen_bound(ctrl["params"], c)
 		"width":
@@ -432,6 +434,32 @@ static func _hit_by(params: Array, c: Entity, is_not: bool) -> bool:
 				Unported.reached("HitBy's parameter %d" % p[0])
 				return false
 	crun.hb_set(is_not)
+	return false
+
+
+# hitOverride.Run (bytecode.go 10350-10410); forceguard, keepstate, guardflag and guardflag.not are IKEMEN GO's own and stop
+# the run by name.
+static func _hit_override(params: Array, c: Entity) -> bool:
+	var crun := _redirected(c, params, Op.hitOverride_redirectid, "HitOverride")
+	if crun == null:
+		return false
+	crun.ho_begin()
+	for p in params:
+		match p[0]:
+			Op.hitOverride_attr:
+				crun.ho_attr = Exp.eval_i(p[1][0], c)
+			Op.hitOverride_slot:
+				crun.ho_slot = Exp.eval_i(p[1][0], c)
+			Op.hitOverride_stateno:
+				crun.ho_state = Exp.eval_i(p[1][0], c)
+			Op.hitOverride_time:
+				crun.ho_time = Exp.eval_i(p[1][0], c)
+			Op.hitOverride_forceair:
+				crun.ho_force_air = Exp.eval_b(p[1][0], c)
+			_:
+				Unported.reached("HitOverride's parameter %d" % p[0])
+				return false
+	crun.ho_set()
 	return false
 
 

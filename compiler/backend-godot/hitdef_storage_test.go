@@ -31,9 +31,12 @@ var explodStates = []string{"221", "222", "223", "224", "225", "226", "227", "22
 var effectStates = []string{"230", "231", "232", "233", "234", "235", "236", "237", "238", "239", "240", "241", "242", "243", "244",
 	"245", "246", "247"}
 
-// effectTypes are IKEMEN GO's types of those, and of the pauses and the explods
+// overrideStates are the ones with a HitOverride (step 1d.3)
+var overrideStates = []string{"248", "249", "250", "251", "252", "253", "254", "255"}
+
+// effectTypes are IKEMEN GO's types of those, and of the pauses, the explods and the HitOverrides
 var effectTypes = map[string]bool{"pause": true, "superPause": true, "explod": true, "makeDust": true, "palFX": true, "allPalFX": true,
-	"bgPalFX": true, "assertSpecial": true, "afterImage": true, "afterImageTime": true, "envShake": true}
+	"bgPalFX": true, "assertSpecial": true, "afterImage": true, "afterImageTime": true, "envShake": true, "hitOverride": true}
 
 // TestLeavesTrace: a value IKEMEN GO works out twice, or for nothing, is refused by name when working it out draws a random or assigns to
 // a variable (effects.go's leavesTrace): the period of a palette effect's sine, and a MakeDust's pos2
@@ -84,7 +87,7 @@ func TestLeavesTrace(t *testing.T) {
 // forms, field by field against the one IKEMEN GO's hitDef.Run leaves on a fresh character (oracle/exprs/vg_hitdef.go,
 // in the expression driver: VG_EXPRS_DRIVER). Every field of the runtime's HitDef must be one of IKEMEN GO's.
 // Its Pauses and SuperPauses the same way, by what their Run writes on the two characters and the match, and the spark; and its
-// Explods, by the explod they make, and its palette effects, afterimages and shakes. All of it twice: as the MUGEN 1.0 character it is, and as one of 1.1.
+// Explods, by the explod they make, its palette effects, afterimages and shakes, and its HitOverrides, by the slots. All of it twice: as the MUGEN 1.0 character it is, and as one of 1.1.
 func TestHitDefStorage(t *testing.T) {
 	needGodot(t)
 	driver := os.Getenv("VG_EXPRS_DRIVER")
@@ -96,7 +99,7 @@ func TestHitDefStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	states := slices.Concat(hitDefStates, pauseStates, explodStates, effectStates)
+	states := slices.Concat(hitDefStates, pauseStates, explodStates, effectStates, overrideStates)
 	skip := commonSkip(t, ch)
 	wants := map[uint16]map[string]map[string]string{}
 	for _, minor := range []uint16{0, 1} {
@@ -247,7 +250,7 @@ func hitDefIkemen(t *testing.T, driver string, c *ir.Character, bc []byte) map[s
 			}
 		}
 	}
-	if n := len(hitDefStates) + len(pauseStates) + len(explodStates) + len(effectStates); len(in.Controllers) != n {
+	if n := len(hitDefStates) + len(pauseStates) + len(explodStates) + len(effectStates) + len(overrideStates); len(in.Controllers) != n {
 		t.Fatalf("%d HitDefs, pauses and effects in the compiled bytes, %d expected", len(in.Controllers), n)
 	}
 	dir := t.TempDir()

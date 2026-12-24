@@ -227,6 +227,18 @@ func (c *Char) preparePause() {
 				}
 			}
 // end of copy
+// char.go 11811-11820: actionPrepare, the HitOverride timers
+			// HitOverride timers
+			// In Mugen they decrease even during hitpause. However no issues have arised from not doing that yet
+			for i := range c.hover {
+				if c.hover[i].time > 0 {
+					c.hover[i].time--
+					if c.hover[i].time == 0 {
+						c.hover[i].clear()
+					}
+				}
+			}
+// end of copy
 // char.go 11827-11833: actionPrepare, its move time
 			if sys.supertime > 0 {
 				if c.superMovetime > 0 {

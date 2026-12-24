@@ -17,7 +17,7 @@
 // wrote: on the two characters, on sys and, for a SuperPause, its spark. What it is to set again when it is not given holds another value before.
 //
 // An Explod or a MakeDust (step 1d.2b) runs the same way too, and its lines are the explod it made; and a PalFX, an AllPalFX, a BGPalFX, an
-// AfterImage, an AfterImageTime or an EnvShake, whose lines are all that any of them writes.
+// AfterImage, an AfterImageTime or an EnvShake, whose lines are all that any of them writes. A HitOverride's (step 1d.3) are the eight slots.
 
 package main
 
@@ -43,7 +43,7 @@ type vgHDFile struct {
 	AttackDepth   [2]float32         `json:"attack_depth"`
 	Controllers   []struct {
 		State  int32  `json:"state"`
-		Type   string `json:"type"` // hitDef, pause, superPause, explod, makeDust, palFX, allPalFX, bgPalFX, afterImage, afterImageTime or envShake
+		Type   string `json:"type"` // hitDef, pause, superPause, explod, makeDust, palFX, allPalFX, bgPalFX, afterImage, afterImageTime, envShake or hitOverride
 		Params string `json:"params"`
 	} `json:"controllers"`
 }
@@ -78,6 +78,12 @@ func vgHitDefs(inPath, outPath string) error {
 		}
 		if effect := vgEffects(ctl.Type, StateControllerBase(raw)); effect != nil {
 			for _, line := range vgEffectLines(c, effect) {
+				fmt.Fprintf(w, "%d %s\n", ctl.State, line)
+			}
+			continue
+		}
+		if ctl.Type == "hitOverride" {
+			for _, line := range vgOverrideLines(c, hitOverride(raw)) {
 				fmt.Fprintf(w, "%d %s\n", ctl.State, line)
 			}
 			continue
@@ -158,6 +164,20 @@ func vgPauseLines(c *Char, typ string, sc StateControllerBase) []string {
 		out = append(out, fmt.Sprintf("spark%d %d %q %s,%s %d", i, x.animNo, x.anim_ffx, f(x.relativePos[0]), f(x.relativePos[1]), x.sprpriority))
 	}
 	sort.Strings(out)
+	return out
+}
+
+// vgOverrideLines runs a HitOverride of c's, whose slots each hold something else before, and gives the eight
+func vgOverrideLines(c *Char, sc hitOverride) []string {
+	for i := range c.hover {
+		c.hover[i] = HitOverride{attr: 9, stateno: 8, time: 7, forceair: true, guardflag: IErr, guardflag_not: IErr}
+	}
+	sys.randseed = 12345
+	sc.Run(c, nil)
+	out := []string{fmt.Sprintf("randseed %d", sys.randseed)}
+	for i, ho := range c.hover {
+		out = append(out, fmt.Sprintf("slot%d %d %d %d %v", i, ho.attr, ho.stateno, ho.time, ho.forceair))
+	}
 	return out
 }
 

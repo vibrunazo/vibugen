@@ -1309,6 +1309,7 @@ func update_tick(e: Entity) -> void:
 	if e.move_type != "H" or e.state_no == 5150: # char.go 12404-12406
 		exit_target(e)
 	e.atk_tmp = int(e.move_type != "I" or e.hitdef.reversal_attr > 0) # char.go 12411
+	e.hover_idx = -1 # 12412
 	# SuperPause's p2defmul, for one already in move type H (12414-12422)
 	if e.super_defense_mul_buffer != 1.0:
 		if e.move_type == "H":

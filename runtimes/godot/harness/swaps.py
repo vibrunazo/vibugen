@@ -16,7 +16,7 @@ of an ifelse or a cond. The places:
 Each swap must fail a check of behaviour, cheapest first (the golden image, which needs a display and a GPU
 renderer, last): the blend and palette-effect cases (TestBlendCases, TestPalfxCases), the trace tests (TestOpsTrace in its three forms,
 TestNonFiniteProbe, TestBlockProbe, TestCommandProbe, TestAnimProbe and TestAnimSeedStop) with the controller-level check of the early stops
-(TestLogicForms), the harness's cases of a character in another's states (run.sh <work> own), of a character's moves (char)
+(TestLogicForms), the harness's cases of a character in another's states, step after step and of what is drawn (run.sh <work> own, turns and drawn), of a character's moves (char)
 and of the camera, the hits and the KO (cam), then the four-way expression check (TestExprsFourWay,
 without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
@@ -28,7 +28,7 @@ Every swap must apply to the files as they are, with --only or without: one that
 swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
 <work>/baseline-<slot>-<check>.log, which nothing removes.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause|explod] [--failfast]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause|explod|override] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -611,7 +611,7 @@ def swaps():
                         ('GetHitVar(fall.envshake.ampl) the other way', 'float(ghv.fall_envshake_ampl)) * Support.f32(local_scale / oc.local_scale)', 'float(ghv.fall_envshake_ampl)) * Support.f32(oc.local_scale / local_scale)')):
         add('all three', ENTITY, 'explod: ' + label, (a, b))
     add('all three', RUNNER, 'explod: a slide\'s dust before state +1', ('\t\te.slide_dust()\n', ''), ('\t_run_negative(e, -10)\n', '\tif not e.pause_bool:\n\t\te.slide_dust()\n\t_run_negative(e, -10)\n'))
-    add('all three', RUNNER, 'explod: no tick since the last dust', ('\t\te.dust_count += 1', '\t\t\te.dust_count += 0'))
+    add('all three', RUNNER, 'explod: no tick since the last dust', ('\t\te.dust_count += 1', '\t\te.dust_count += 0'))
     # where one stands, how it moves, when it goes, and in what order they are drawn (the cases, harness/oracle/explod_cases.go)
     for label, a, b in (('a common action without its palette', '\tif ffx != "" and ffx != "s":\n\t\town_pal = true\n', ''), ('facing 0 turns it', 'relative_facing = -1.0 if v < 0', 'relative_facing = -1.0 if v <= 0'),
                         ('vfacing 0 turns it', '\tvfacing = -1.0 if v < 0', '\tvfacing = -1.0 if v <= 0'), ('ontop stays on the layer', '\t\tlayer = 1\n', ''),
@@ -1155,11 +1155,11 @@ def swaps():
     add(A3, HIT_RESULT, 'custom: p2stateno in the getter\'s own states', ('var owner = c.world.char_data_of(hd.state_pn) if hd.p2getp1state else getter.char_data', 'var owner = getter.char_data'))
     add(A3, HIT_RESULT, 'custom: p2stateno in the attacker\'s states whatever p2getp1state', ('var owner = c.world.char_data_of(hd.state_pn) if hd.p2getp1state else getter.char_data', 'var owner = c.world.char_data_of(hd.state_pn)'))
     add(A3, HIT_RESULT, 'custom: p2stateno in the attacker\'s own states, not the HitDef\'s owner\'s', ('var owner = c.world.char_data_of(hd.state_pn) if', 'var owner = c.char_data if'))
-    add(A3, HIT_RESULT, 'custom: p2stateno on a guarded hit', ('if unguarded and hd.p2stateno >= 0 and', 'if hd.p2stateno >= 0 and'))
-    add(A3, HIT_RESULT, 'custom: p2stateno 0 taken as none', ('if unguarded and hd.p2stateno >= 0 and', 'if unguarded and hd.p2stateno > 0 and'))
-    add(A3, HIT_RESULT, 'custom: the thrown not in move type H', ('\t\t\tgetter.move_type = "H"\n\t\t\tgetter.ctrl = false\n\t\t\tp2s = true', '\t\t\tgetter.ctrl = false\n\t\t\tp2s = true'))
-    add(A3, HIT_RESULT, 'custom: the thrown keeps control', ('\t\t\tgetter.ctrl = false\n\t\t\tp2s = true', '\t\t\tp2s = true'))
-    add(A3, HIT_RESULT, 'custom: the change by p2stateno not remembered', ('\t\t\tgetter.ctrl = false\n\t\t\tp2s = true', '\t\t\tgetter.ctrl = false'))
+    add(A3, HIT_RESULT, 'custom: p2stateno on a guarded hit', ('elif absi(hit_result) == 1 and hd.p2stateno >= 0 and', 'elif hd.p2stateno >= 0 and'))
+    add(A3, HIT_RESULT, 'custom: p2stateno 0 taken as none', ('elif absi(hit_result) == 1 and hd.p2stateno >= 0 and', 'elif absi(hit_result) == 1 and hd.p2stateno > 0 and'))
+    add(A3, HIT_RESULT, 'custom: the thrown not in move type H', ('\t\t\t\tgetter.move_type = "H"\n\t\t\t\tgetter.ctrl = false\n', '\t\t\t\tgetter.ctrl = false\n'))
+    add(A3, HIT_RESULT, 'custom: the thrown keeps control', ('\t\t\t\tgetter.ctrl = false\n\t\t\t\tp2s = true\n', '\t\t\t\tp2s = true\n'))
+    add(A3, HIT_RESULT, 'custom: the change by p2stateno not remembered', ('\t\t\t\tgetter.ctrl = false\n\t\t\t\tp2s = true\n', '\t\t\t\tgetter.ctrl = false\n'))
     add(A3, HIT_RESULT, 'custom: p1stateno in the attacker\'s own states', ('StateRunner.state_change_1(c, hd.p1stateno, c.world.char_data_of(hd.state_pn))', 'StateRunner.state_change_1(c, hd.p1stateno, c.char_data)'))
     add(A3, HIT_RESULT, 'custom: p1stateno 0 taken as none', ('if hd.p1stateno >= 0 and StateRunner', 'if hd.p1stateno > 0 and StateRunner'))
     add(A3, HIT_RESULT, 'custom: the thrower keeps control', ('c.world.char_data_of(hd.state_pn)):\n\t\tc.ctrl = false\n', 'c.world.char_data_of(hd.state_pn)):\n\t\tpass\n'))
@@ -1292,7 +1292,7 @@ def swaps():
     add('all three', HIT_RESULT, 'guard: a guard of exactly the life', ('if getter.life > getter.compute_damage(hd.guarddamage', 'if getter.life >= getter.compute_damage(hd.guarddamage'))
     add('all three', HIT_RESULT, 'guard: a guard no one survives still guards', ('\t\t\t\tgetter.ghv.guardko = true\n', '\t\t\t\tgetter.ghv.guardko = true\n\t\t\t\thit_result = 2\n'))
     add('all three', HIT_RESULT, 'guard: kill, not guard.kill', ('getter.ghv.kill = hd.guard_kill', 'getter.ghv.kill = hd.kill'))
-    add('all three', HIT_RESULT, 'guard: type None guarded as a hit', ('hit_result = -hit_result', 'hit_result = -1'))
+    add('all three', HIT_RESULT, 'guard: type None guarded as a hit', (' == HT_NONE:\n\t\thit_result = -hit_result', ' == HT_NONE:\n\t\thit_result = -1'))
     add('all three', HIT_RESULT, 'guard: the hit\'s spark', ('hd.sparkno if unguarded else hd.guard_sparkno', 'hd.sparkno'))
     add('all three', HIT_RESULT, 'guard: the hit\'s sound', ('hd.hitsound if unguarded else hd.guardsound', 'hd.hitsound'))
     add('all three', HIT_RESULT, 'guard: the hit\'s sound\'s source', ('hd.hitsound_ffx if unguarded else hd.guardsound_ffx', 'hd.hitsound_ffx'))
@@ -1410,6 +1410,65 @@ def swaps():
         ('f.w.line("if %s%s.to_b():", goOn, v)', 'f.w.line("if not %s%s.to_b():", goOn, v)'))
     add('fallback', FALLBACK, 'cond branches swapped', ('out, f.fb(n.Kids[1], cx))', 'out, f.fb(n.Kids[@], cx))'),
         ('out, f.fb(n.Kids[2], cx))', 'out, f.fb(n.Kids[1], cx))'), ('out, f.fb(n.Kids[@], cx))', 'out, f.fb(n.Kids[2], cx))'))
+    # HitOverride (step 1d.3): the controller in its forms, the slot asked, what it makes of the hit, its timers and its state.
+    # not planted, for nothing can show them yet: the test for a getter already hit and changed this tick (10903), which needs a
+    # third attacker, a helper; and what a cleared slot holds besides its time
+    ho = {'attr': 'attr', 'slot': 'slot', 'stateno': 'state', 'time': 'time', 'forceair': 'force_air'}
+    for param, field in ho.items():
+        ev = 'eval_b' if param == 'forceair' else 'eval_i'
+        add('interpreter', CTRL, f'override: {param} not read', (f'\t\t\t\tcrun.ho_{field} = Exp.{ev}(p[1][0], c)\n', '\t\t\t\tpass\n'))
+        if param != 'attr':
+            add(PF, GODOT_GO, f'override: {param} written to another', (f'"{param}": "ho_{field}"', f'"{param}": "ho_attr"'))
+    add(PF, GODOT_GO, 'override: attr not written', ('\t\t\t\tf.w.line("e.ho_attr = %d", v)\n', '\t\t\t\tf.w.line("pass # %d", v)\n'))
+    for field, was, to in (('slot', '0', '1'), ('attr', '0', '-1'), ('state', '-1', '0'), ('time', '1', '2'), ('force_air', 'false', 'true')):
+        add(A3, ENTITY, f'override: {field} begins as {to}', (f'\tho_{field} = {was}\n', f'\tho_{field} = {to}\n'))
+    add(A3, ENTITY, 'override: the last slot as the first', ('ho_slot if ho_slot >= 0 and ho_slot <= 7 else 0', 'ho_slot if ho_slot >= 0 and ho_slot < 7 else 0'))
+    add(A3, ENTITY, 'override: a slot past the eight as the last', ('ho_slot if ho_slot >= 0 and ho_slot <= 7 else 0', 'clampi(ho_slot, 0, 7)'))
+    add(A3, ENTITY, 'override: a slot below 0 counted from the end', ('ho_slot if ho_slot >= 0 and ho_slot <= 7 else 0', 'ho_slot if ho_slot <= 7 else 0'))
+    add(A3, ENTITY, 'override: time -1 as 1', ('1 if ho_time < -1 or ho_time == 0 else ho_time', '1 if ho_time <= 0 else ho_time'))
+    add(A3, ENTITY, 'override: a time below -1 kept', ('1 if ho_time < -1 or ho_time == 0 else ho_time', '1 if ho_time == 0 else ho_time'))
+    add(A3, ENTITY, 'override: a time of 0 kept', ('1 if ho_time < -1 or ho_time == 0 else ho_time', '1 if ho_time < -1 else ho_time'))
+    add(A3, ENTITY, 'override: the slots kept into a new round', ('\thover = _cleared_hover()\n', ''))
+    taken = 'if ho[2] != 0 and ho[0] & type != 0 and ho[0] & from != 0:'
+    add(A3, HIT_RESULT, 'override: a slot without time asked', (taken, 'if ho[0] & type != 0 and ho[0] & from != 0:'))
+    add(A3, HIT_RESULT, 'override: a slot without end not asked', (taken, 'if ho[2] > 0 and ho[0] & type != 0 and ho[0] & from != 0:'))
+    add(A3, HIT_RESULT, 'override: any type of attack', (taken, 'if ho[2] != 0 and ho[0] & from != 0:'))
+    add(A3, HIT_RESULT, 'override: from any state', (taken, 'if ho[2] != 0 and ho[0] & type != 0:'))
+    add(A3, HIT_RESULT, 'override: the HitDef\'s S, C or A, not the attacker\'s', (taken, 'if ho[2] != 0 and ho[0] & type != 0 and ho[0] & c.hitdef.attr & HitDef.ST_MASK != 0:'))
+    for a, b in (('S', 'C'), ('C', 'S'), ('A', 'S')):
+        add(A3, HIT_RESULT, f'override: an attacker in {a} as one in {b}', (f'"{a}": HitDef.ST_{a}', f'"{a}": HitDef.ST_{b}'))
+    add(A3, HIT_RESULT, 'override: a lying attacker as a standing one', ('"L": 8}[c.state_type]', '"L": HitDef.ST_S}[c.state_type]'))
+    add(A3, HIT_RESULT, 'override: the last slot that takes it', ('\t\t\treturn i\n\treturn -1\n', '\t\t\ttook = i\n\treturn took\n'),
+        ('\tfor i in getter.hover.size():\n', '\tvar took := -1\n\tfor i in getter.hover.size():\n'))
+    add(A3, HIT_RESULT, 'override: a HitDef with p1stateno taken', ('if hd.p1stateno >= 0 or hd.p2stateno >= 0:', 'if hd.p2stateno >= 0:'))
+    add(A3, HIT_RESULT, 'override: a HitDef with p2stateno taken', ('if hd.p1stateno >= 0 or hd.p2stateno >= 0:', 'if hd.p1stateno >= 0:'))
+    add(A3, HIT_RESULT, 'override: a miss only for a p1stateno above 0', ('if hd.p1stateno >= 0 or hd.p2stateno >= 0:', 'if hd.p1stateno > 0 or hd.p2stateno >= 0:'))
+    add(A3, HIT_RESULT, 'override: a miss only for a p2stateno above 0', ('if hd.p1stateno >= 0 or hd.p2stateno >= 0:', 'if hd.p1stateno >= 0 or hd.p2stateno > 0:'))
+    add(A3, HIT_RESULT, 'override: the hit not marked as taken', ('\t\t\tc.mhv_overridden = true\n', ''))
+    add(A3, HIT_RESULT, 'override: always the first slot\'s', ('\t\t\tgetter.hover_idx = slot\n', '\t\t\tgetter.hover_idx = 0\n'))
+    add(A3, HIT_RESULT, 'override: the result as it was', ('hit_result = _overridden(getter, hd, hit_result)', '_overridden(getter, hd, hit_result)'))
+    add(A3, HIT_RESULT, 'override: a slot\'s hit before one with p2stateno still its', ('\t\t\t\tgetter.hover_idx = -1\n', ''))
+    add(A3, HIT_RESULT, 'override: a target all the same', ('\tif not overridden:\n', '\tif true:\n'))
+    add(A3, HIT_RESULT, 'override: the facings and velocities of a hit all the same', ('\tif overridden: # 11632-11635\n', '\tif false: # 11632-11635\n'))
+    add(A3, HIT_RESULT, 'override: without forceair as with it', ('\tif getter.hover[getter.hover_idx][3]:\n', '\tif true:\n'))
+    add(A3, HIT_RESULT, 'override: forceair keeps a hit the air\'s type None would not be', ('if hit_result > 0 and hd.air_type == HT_NONE or \\\n', 'if false or \\\n'))
+    add(A3, HIT_RESULT, 'override: forceair keeps a type None the air\'s is not', ('hit_result < 0 and hd.ground_type == HT_NONE and hd.air_type != HT_NONE:', 'false:'))
+    add(A3, HIT_RESULT, 'override: forceair whatever the ground\'s type', ('hit_result < 0 and hd.ground_type == HT_NONE and hd.air_type != HT_NONE:', 'hit_result < 0 and hd.air_type != HT_NONE:'))
+    add(A3, HIT_RESULT, 'override: forceair puts one that guarded in the air too', ('\t\tif absi(hit_result) == 1:\n\t\t\tgetter.state_type = "A"\n', '\t\tgetter.state_type = "A"\n'))
+    add(A3, HIT_RESULT, 'override: forceair leaves it on the ground', ('\t\tif absi(hit_result) == 1:\n\t\t\tgetter.state_type = "A"\n', ''))
+    add(A3, HIT_RESULT, 'override: a guarded hit stays guarded', ('\treturn 1 if hit_result > 0 else hit_result\n', '\treturn hit_result\n'))
+    add(A3, HIT_RESULT, 'override: a type None becomes a hit', ('\treturn 1 if hit_result > 0 else hit_result\n', '\treturn 1\n'))
+    add(A3, HIT_RESULT, 'override: a snap binds it all the same', ('if hd.snaptime != 0 and getter.hover_idx < 0:', 'if hd.snaptime != 0:'))
+    add(A3, HIT_RESULT, 'override: the damage kept to the life left', ('\t\t\tbnd = false\n', '\t\t\tbnd = true\n'))
+    add(A3, HIT_RESULT, 'override: the damage kept to the life left by the slot that took it alone', ('\tfor ho in getter.hover:\n\t\tif ho[2] != 0:\n', '\tfor ho in getter.hover:\n\t\tif getter.hover_idx >= 0:\n'))
+    add(A3, HIT_RESULT, 'override: the red life kept to the life left', ('true, false, atk1, c, bnd)', 'true, false, atk1, c, true)'))
+    add(A3, HIT_RESULT, 'override: its hits counted all the same', ('\tif getter.hover_idx < 0:\n\t\tgetter.received_hits', '\tif true:\n\t\tgetter.received_hits'))
+    add(A3, RUNNER, 'override: the timers stand', ('\t\t\t\tho[2] -= 1\n', '\t\t\t\tpass\n'))
+    add(A3, RUNNER, 'override: a time without end counted', ('\t\t\tif ho[2] > 0:\n', '\t\t\tif ho[2] != 0:\n'))
+    add(A3, RUNNER, 'override: no state', ('\tif e.hover_idx >= 0 and e.hover[e.hover_idx][1] >= 0:\n', '\tif false:\n'))
+    add(A3, RUNNER, 'override: state 0 as none', ('e.hover[e.hover_idx][1] >= 0:\n', 'e.hover[e.hover_idx][1] > 0:\n'))
+    add(A3, RUNNER, 'override: the state in the states it is in', ('state_change_1(e, e.hover[e.hover_idx][1], e.char_data)', 'state_change_1(e, e.hover[e.hover_idx][1], e.state_owner)'))
+    add(A3, WORLD, 'override: the slot that took a hit kept for the next tick', ('\te.hover_idx = -1 # 12412\n', ''))
     return out
 
 
@@ -1422,7 +1481,7 @@ def apply(text, pairs):
 
 
 # in place of a test's pattern: kinds of the harness's own cases, which are no Go test, each with its adapter
-CASES = {'own': 'res://harness/camera_adapter.gd', 'cam': 'res://harness/camera_adapter.gd', 'char': 'res://harness/char_adapter.gd'}
+CASES = {'own': 'res://harness/camera_adapter.gd', 'turns': 'res://harness/camera_adapter.gd', 'drawn': 'res://harness/camera_adapter.gd', 'cam': 'res://harness/camera_adapter.gd', 'char': 'res://harness/char_adapter.gd'}
 
 
 def main():
@@ -1503,7 +1562,10 @@ def main():
               ('bind', '^TestBindProbe$'),
               ('pause', '^TestPauseProbe$'),
               ('explod', '^TestExplodProbe$'),
+              ('override', '^TestHitOverrideProbe$'),
               ('own', 'own'),
+              ('turns', 'turns'),
+              ('drawn', 'drawn'),
               ('char', 'char'),
               ('cam', 'cam'),
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason

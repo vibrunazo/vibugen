@@ -122,6 +122,10 @@ var hitdef: HitDef = HitDef.new() # c.hitdef: the HitDef the entity last ran
 # c.hitby: the HitBy and NotHitBy slots (char.go 1244-1251, 3362), each [flag, time, not, playerid, playerno, stack]:
 # cleared, its flag 0, playerid and playerno 0 (HitBy.clear zeroes it)
 var hitby := _cleared_hitby()
+# c.hover: the HitOverride slots (char.go 1257-1271, 3363), each [attribute, state number, time, forceair], cleared [0, -1, 0,
+# false]; -1 is a time without end. hover_idx is the slot that took this tick's hit (hoverIdx), -1 none: Char.tick reads it
+var hover := _cleared_hover()
+var hover_idx := -1
 var unhittable_time := 0 # c.unhittableTime: while above 0 no attack can hit it
 # The ticks it may still move in a super pause and in a pause (superMovetime, pauseMovetime), and what they were as this tick
 # began, which only PauseTime reads (pause_time_left); and the ticks it is drawn bright in a super pause's darkness
@@ -178,6 +182,11 @@ var ghv: GetHitVar = GetHitVar.new() # c.ghv: the get-hit values; reset for a pl
 var hb_slot := -1 # hitBy.runSub's locals while its parameters are read, in the generated forms (hb_begin)
 var hb_attr := -1
 var hb_time := 1
+var ho_slot := 0 # hitOverride.Run's, the same (ho_begin)
+var ho_attr := 0
+var ho_state := -1
+var ho_time := 1
+var ho_force_air := false
 var hitdef_targets: Array[int] = [] # c.hitdefTargets: the ids its HitDef has hit
 var hitdef_targets_buffer: Array[int] = [] # c.hitdefTargetsBuffer: this tick's, taken into the above by Char.tick
 var p2_enemy_list: Array[int] = [] # p2EnemyList: the enemies by distance for P2, cached until the world marks it stale
@@ -863,6 +872,7 @@ func prepare_round() -> void:
 	mhv_playerid = 0
 	mhv_playerno = 0
 	hitby = _cleared_hitby()
+	hover = _cleared_hover()
 	move_contact_type = 0
 	move_contact_time = 0
 	hitdef_contact = false
@@ -2097,6 +2107,31 @@ func hb_set(is_not: bool) -> void:
 		return
 	var slot := hb_slot if hb_slot < hitby.size() else 0
 	hitby[slot] = [hb_attr, hb_time, is_not, -1, -2, false]
+
+
+# The HitOverride slots cleared (HitOverride.clear, char.go 1269-1271)
+static func _cleared_hover() -> Array:
+	var out := []
+	for i in 8:
+		out.append([0, -1, 0, false])
+	return out
+
+
+# hitOverride.Run's start (bytecode.go 10356-10359): slot 0, no attribute, no state, time 1. forceguard, keepstate, guardflag
+# and guardflag.not are IKEMEN GO's own parameters, outside the scope
+func ho_begin() -> void:
+	ho_slot = 0
+	ho_attr = 0
+	ho_state = -1
+	ho_time = 1
+	ho_force_air = false
+
+
+# hitOverride.Run's end (10396-10407), with its clamps (10365-10376): a slot outside the eight is slot 0; a time of 0 or below -1
+# is 1. The slot is written whole. The state is one of the character's own (playerNo is always its own: no RedirectID)
+func ho_set() -> void:
+	hover[ho_slot if ho_slot >= 0 and ho_slot <= 7 else 0] = [ho_attr, ho_state, 1 if ho_time < -1 or ho_time == 0 else ho_time,
+			ho_force_air]
 
 
 # Char.hasTarget (char.go 9875-9882)

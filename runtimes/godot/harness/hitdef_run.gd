@@ -19,6 +19,7 @@ const TraceLib = preload("res://harness/trace_lib.gd")
 const FIRST_PAUSE := 214 # vghd's first state with a SuperPause or a Pause instead of a HitDef
 const FIRST_EXPLOD := 221 # and its first with an Explod or a MakeDust
 const FIRST_EFFECT := 230 # and with a palette effect, an afterimage or a shake
+const FIRST_OVERRIDE := 248 # and with a HitOverride
 const IMAGE_TIMES := [238, 239] # those with an AfterImageTime
 const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
 
@@ -51,7 +52,11 @@ func _initialize() -> void:
 		if no < FIRST_PAUSE or no >= FIRST_EXPLOD: # in a state of a character of the version asked for, as vgInAnothers: its own is the other
 			e.char_data = TraceLib._char_data(args[0], args[1] == "vm")
 			e.char_data.mugen_version = [1, 1 - int(data.mugen_version[1])]
-		if no >= FIRST_EFFECT:
+		if no >= FIRST_OVERRIDE: # as vg_hitdef.go's vgOverrideLines sets them
+			for i in 8:
+				e.hover[i] = [9, 8, 7, true]
+			world.randseed = 12345
+		elif no >= FIRST_EFFECT:
 			_before_effect(world, e)
 		elif no >= FIRST_EXPLOD:
 			_before_explod(world, e)
@@ -67,6 +72,10 @@ func _initialize() -> void:
 		data.states[no][4].call(e, data)
 		if Unported.reason != "":
 			out.store_line("%d STOP %s" % [no, Unported.reason])
+		elif no >= FIRST_OVERRIDE:
+			out.store_line("%d randseed %d" % [no, world.randseed])
+			for i in 8:
+				out.store_line("%d slot%d %d %d %d %s" % ([no, i] + e.hover[i]))
 		elif no >= FIRST_EFFECT:
 			var lines := _effect_lines(world, e)
 			if no in IMAGE_TIMES: # without afterimages its value is not even worked out

@@ -580,8 +580,9 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"Width":       {"edge": true, "player": true, "value": true},
 	"VarRangeSet": {"first": true, "last": true, "value": true, "fvalue": true},
 	"HitDef":      hitDefParams, "HitBy": {"slot": true, "attr": true, "time": true},
-	"NotHitBy": {"slot": true, "attr": true, "time": true},
-	"Pause":    {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true},
+	"NotHitBy":    {"slot": true, "attr": true, "time": true},
+	"HitOverride": {"attr": true, "slot": true, "stateno": true, "time": true, "forceair": true},
+	"Pause":       {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true},
 	"SuperPause": {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true, "darken": true, "anim": true,
 		"pos": true, "p2defmul": true, "poweradd": true, "unhittable": true, "sound": true},
 	"HitAdd": {"value": true}, "Explod": explodParams, "RemoveExplod": {"id": true},
@@ -610,8 +611,11 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"fall_envshake_time": true, "fall_envshake_freq": true, "fall_envshake_phase": true, "fall_envshake_ampl": true,
 	"palfx.time": true, "color": true, "add": true, "mul": true, "sinadd": true, "invertall": true} // palfx's: 1d.2b
 
+// attrFlags are the controllers whose attr is a hit attribute of literal flags, each with the constant that packs it
+var attrFlags = map[string]string{"HitBy": "hitBy_attr", "NotHitBy": "hitBy_attr", "HitOverride": "hitOverride_attr"}
+
 // laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
-var laterControllers = map[string]string{"HitOverride": "step 1d.3", "ReversalDef": "step 1d.3"}
+var laterControllers = map[string]string{"ReversalDef": "step 1d.3"}
 
 // hitDefFlagParams are HitDef's parameters whose value is packed flags, each the field it sets and the constant whose
 // flag values pack it
@@ -722,12 +726,12 @@ func actionRefusal(c *ir.Controller) string {
 		if why := effectRefusal(c, &p); why != "" {
 			return why
 		}
-		if (c.Type == "HitBy" || c.Type == "NotHitBy") && p.Name == "attr" {
+		if konst := attrFlags[c.Type]; konst != "" && p.Name == "attr" {
 			fl := p.Values[0].Expr
 			if fl == nil || fl.Kind != "Flags" || fl.Form != "" {
 				return c.Type + "'s attr not literal flags"
 			}
-			if _, err := cns.ParamFlags("hitBy_attr", fl.Flags); err != nil {
+			if _, err := cns.ParamFlags(konst, fl.Flags); err != nil {
 				return c.Type + "'s attr: " + err.Error()
 			}
 		}
@@ -1041,13 +1045,30 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			case "slot":
 				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.hb_slot = maxi(0, %s)", code); done() })
 			case "attr":
-				v, _ := cns.ParamFlags("hitBy_attr", p.Values[0].Expr.Flags)
+				v, _ := cns.ParamFlags(attrFlags[c.Type], p.Values[0].Expr.Flags)
 				f.w.line("e.hb_attr = %d", v)
 				done()
 			case "time":
 				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.hb_time = %s", code); done() })
 			}
 		}, func() { f.w.line("e.hb_set(%t)", c.Type == "NotHitBy") })
+	case "HitOverride":
+		// hitOverride.Run (bytecode.go 10350-10410): each parameter in stored order, then the slot written whole
+		f.w.line("e.ho_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			if p.Name == "attr" {
+				v, _ := cns.ParamFlags(attrFlags[c.Type], p.Values[0].Expr.Flags)
+				f.w.line("e.ho_attr = %d", v)
+				done()
+				return
+			}
+			as := byte('i')
+			if p.Name == "forceair" {
+				as = 'b'
+			}
+			field := map[string]string{"slot": "ho_slot", "stateno": "ho_state", "time": "ho_time", "forceair": "ho_force_air"}[p.Name]
+			f.eachParam(c, fallback, []string{p.Name}, as, func(_, code string) { f.w.line("e.%s = %s", field, code); done() })
+		}, func() { f.w.line("e.ho_set()") })
 	case "PosFreeze":
 		// posFreeze.Run (bytecode.go 10271-10286): the flag, when the value is true
 		f.eachParam(c, fallback, []string{"value"}, 'b', func(_, code string) {

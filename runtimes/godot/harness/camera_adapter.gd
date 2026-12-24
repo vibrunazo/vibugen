@@ -342,7 +342,17 @@ static func _hit_state(w: World, e: Entity) -> String:
 		_h(g.ground_velocity[0])]
 	return ("mc %d %d hp %d tg %s hdtb %s hdt %s jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s " +
 		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s") % f + \
-		_hit_state_fall(e) + _bind(e) + " mt %d %d" % [e.super_move_time, e.pause_move_time]
+		_hit_state_fall(e) + _bind(e) + " mt %d %d" % [e.super_move_time, e.pause_move_time] + \
+		_over(e) + " %d %d" % [int(e.mhv_overridden), {"S": 1, "C": 2, "A": 4, "L": 8}[e.state_type]]
+
+
+# An entity's HitOverride slots and the one that took the hit, as camera_cases.go's overOf writes them
+static func _over(e: Entity) -> String:
+	var out := " over %d" % e.hover_idx
+	for i in e.hover.size():
+		if e.hover[i] != [0, -1, 0, false]:
+			out += " %d:%d:%d:%d:%d" % [i, e.hover[i][0], e.hover[i][1], e.hover[i][2], int(e.hover[i][3])]
+	return out
 
 
 # An entity's bind, as camera_cases.go's bindOf writes it
@@ -470,6 +480,9 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	for i in KO_VELOCITY.size():
 		e.char_data.constants[KO_VELOCITY[i]] = _f(x["KoVel"][i])
 	e.changing_state = x["Changing"]
+	for s in x.get("Over", []):
+		e.hover[int(s["Slot"])] = [int(s["Attr"]), int(s["State"]), int(s["Time"]), s["Air"]]
+	e.hover_idx = int(x.get("OverTook", 0)) - 1
 	if int(j["BindTo"]) >= 0:
 		e.bind_to_id = 56 + int(j["BindTo"])
 	e.ghv.reset(e)
@@ -736,7 +749,7 @@ static func _pause_char(e: Entity) -> String:
 		e.unhittable_time, int(e.pause_bool), e.act_tmp, _h(e.super_defense_mul), _h(e.super_defense_mul_buffer),
 		_h(e.fall_defense_mul), _h(e.final_defense), e.hit_count, e.unique_hit_count, e.received_hits, e.hit_tmp, e.atk_tmp,
 		e.ghv.fallcount, e.ghv.down_recovertime, e.hitby[0][0], e.hitby[0][1], _ints(e.targets), e.pause_time_left(),
-		_h(e.pos.x), _h(e.pos.y), _h(e.pos.z), snd]
+		_h(e.pos.x), _h(e.pos.y), _h(e.pos.z), snd] + _over(e)
 
 
 # A character's commands that only say how they were stepped (World.command_update)

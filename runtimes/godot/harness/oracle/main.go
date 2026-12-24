@@ -34,7 +34,7 @@ func main() {
 	blendDir := flag.String("blend", "", "write the blend cases and the expected results alone into this folder")
 	palfxDir := flag.String("palfx", "", "write the palette-effect cases and the expected results alone into this folder")
 	camDir := flag.String("cam", "", "write the camera cases and the expected results alone into this folder")
-	ownDir := flag.String("own", "", "write the cases of a character in another's states alone into this folder")
+	ownDir := flag.String("own", "", "write the cases of a character in another's states (own), step after step (turns) and of what is drawn (drawn) into this folder")
 	flag.Parse()
 	switch {
 	case *keycodes:

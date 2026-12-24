@@ -439,7 +439,9 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   - `kill` (or `guard.kill`) is copied to the getter, and forced when earlier hits of this tick already reach its
     life;
   - **HitOverride**: the getter's first override slot whose time, attribute, SCA, `guardflag` and `guardflag.not`
-    match takes the hit; `missonoverride` (or a `p1stateno`/`p2stateno` with it, by default) makes the attack miss;
+    match takes the hit; `missonoverride` (or a `p1stateno`/`p2stateno` with it, by default) makes the attack miss.
+    The SCA is the attacker's state type, not its HitDef's. The hit does everything else to the getter, guarded or not,
+    but it makes it no target, binds it to nobody and turns it nowhere [run: probe 70; `guardflag` read];
   - **`p2stateno`**: the getter changes into the attacker's state (`stateChange1`, with the attacker's player number
     unless `p2getp1state` is 0), in move type H. Its code runs first on its own next turn, so on the hit's tick it is in
     the new state with its old action [run: probes 63 to 65]. While it is in another's states its own -3 and -1 do not
@@ -463,7 +465,7 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   its hitpause cleared, then 150/152/154 when it guarded (by state type) [run: probe 62], 5080 lying on the ground, 5070 tripped,
   5000 standing (forced standing or crouching by `forcestand`/`forcecrouch`; a crouching hit that kills goes to
   5000), 5010 crouching, else 5020, each in the attacker's states when `p2getp1state` holds; a HitOverride's state
-  after that; then, outside a pause, **the hitpause counts down** (a MUGEN character's persistent counters are
+  after that, in the getter's own states, so that PrevStateNo reads the get-hit state [run: probe 70]; then, outside a pause, **the hitpause counts down** (a MUGEN character's persistent counters are
   reset when it ends during a ChangeState), and a getter lying down with `down.recover` shortens its recovery time
   by `RandI(1, (time + 1) / 2)` on each tick a key is first pressed [read; run: probe 58, the changes into 5080 (run
   d), 5070 (run c) and 5020 (runs b and g); the fast recovery is still read: no run presses a key while lying].

@@ -223,7 +223,7 @@ type Char struct {
 	hoverIdx                                                                     int
 	stchtmp, hoverKeepState, hitdefContact, prevfallflag, kovelocity, counterHit bool
 	mctype                                                                       MoveContact
-	hover                                                                        []HitOverride
+	hover                                                                        [8]HitOverride
 	hitdefTargetsBuffer                                                          []int32
 	attackMul                                                                    [4]float32
 	finalDefense                                                                 float64

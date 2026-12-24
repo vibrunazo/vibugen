@@ -715,3 +715,89 @@ type = EnvShake
 trigger1 = 1
 time = 9
 phase = -300
+
+[Statedef 248]
+type = S
+
+[State 248, HitOverride, nothing but what it takes and where it leads]
+type = HitOverride
+trigger1 = 1
+attr = SCA, AA
+stateno = 560
+
+[Statedef 249]
+type = S
+
+[State 249, HitOverride, the last slot, for good]
+type = HitOverride
+trigger1 = 1
+attr = S, NA, SP
+slot = 7
+stateno = 5
+time = -1
+forceair = 1
+
+[Statedef 250]
+type = S
+
+[State 250, HitOverride, a slot past the eight, a time below -1]
+type = HitOverride
+trigger1 = 1
+attr = CA, HA
+slot = 8
+stateno = 0
+time = -2
+
+[Statedef 251]
+type = S
+
+[State 251, HitOverride, a slot below 0, no time]
+type = HitOverride
+trigger1 = 1
+attr = A, NT
+slot = -1
+stateno = -3
+time = 0
+forceair = 2
+
+[Statedef 252]
+type = S
+
+[State 252, HitOverride, what no hit fits]
+type = HitOverride
+trigger1 = 1
+attr =
+time = 3
+
+[Statedef 253]
+type = S
+
+[State 253, HitOverride, worked out]
+type = HitOverride
+trigger1 = 1
+attr = SC, AP
+slot = 1 + 1
+stateno = 100 + 7.9
+time = 2 * 3
+forceair = 0.4
+
+[Statedef 254]
+type = S
+
+[State 254, HitOverride, drawn, in the order IKEMEN GO works them out]
+type = HitOverride
+trigger1 = 1
+attr = SCA, AA
+forceair = random % 2
+time = 1 + random % 90
+stateno = random
+slot = random % 8
+
+[Statedef 255]
+type = S
+
+[State 255, HitOverride, no attr: an active slot that takes nothing]
+type = HitOverride
+trigger1 = 1
+slot = 2
+time = 4

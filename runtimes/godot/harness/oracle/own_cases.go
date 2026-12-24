@@ -334,7 +334,8 @@ func drawChars(r *rand.Rand, n int, attack bool) []camChar {
 	return chars
 }
 
-// genOwn draws the hit cases with own fields and the change, gethit and targets cases
+// genOwn draws the hit cases with own fields and the change, gethit, targets and version cases (own.cases), and the ones that go step after
+// step: the binds and the pauses (turns.cases), and the explods and the drawn effects (drawn.cases)
 func genOwn(dir string) {
 	r := rand.New(rand.NewSource(20261224))
 	emit, done := camCases(dir, "own")
@@ -353,6 +354,7 @@ func genOwn(dir string) {
 	rp := rand.New(rand.NewSource(20261229))                          // and the pauses
 	rs, shook := rand.New(rand.NewSource(20261231)), map[string]int{} // and the screen's shake
 	rf := rand.New(rand.NewSource(20270102))                          // and the palette effect
+	ro, over := rand.New(rand.NewSource(20261237)), map[string]int{}  // and the HitOverride slots
 	for i := 0; i < 8000; i++ {
 		chars := draw(true)
 		drawOwn(r, chars, []int32{0, 300, 310, 5000}, arms)
@@ -378,6 +380,7 @@ func genOwn(dir string) {
 			if rb.Intn(6) == 0 {
 				chars[j].Acttmp = -2
 			}
+			randOver(ro, &chars[j].Hit.Res, []int32{0, 300, 310}, over)
 			chars[j].Hit.MoveTimes = [2]int32{[]int32{0, 0, 3, 40}[rp.Intn(4)], []int32{0, 0, 3, 40}[rp.Intn(4)]}
 			randShake(rs, chars[j].Hit.Res.More, shook)
 		}
@@ -431,6 +434,8 @@ func genOwn(dir string) {
 		h.Res.Life, h.Res.GhvDamage = []int32{1000, 60}[r.Intn(2)], []int32{0, 20, 60}[r.Intn(3)]
 		x.GhvType, x.GhvPlayerno, x.P2getp1state = int32(r.Intn(4)), r.Intn(2), r.Intn(2) == 0
 		x.Forcestand, x.Forcecrouch, x.HitPauseTime = r.Intn(4) == 0, r.Intn(4) == 0, int32(r.Intn(3))
+		x.States[0] = nil // a slot's state may be 0, which is one
+		randOver(ro, &chars[0].Hit.Res, []int32{0, 150, 5000, 5010, 5070}, over)
 		res := strings.Fields(emit(camCase{Kind: "gethit", Stage: stage(), Chars: chars}))
 		if h.Res.GetHit {
 			what := "into"
@@ -507,14 +512,20 @@ func genOwn(dir string) {
 	}
 	fmt.Print("version, 4000 cases; the two versions apart:")
 	printArms(apart)
-	n += genBind(rand.New(rand.NewSource(20261226)), stage, emit)
-	n += genPause(rand.New(rand.NewSource(20261228)), stage, emit)
-	n += genExplods(rand.New(rand.NewSource(20261234)), stage, emit)
-	n += genEffects(rand.New(rand.NewSource(20261235)), stage, emit)
 	fmt.Print("own fields, by character:")
 	printArms(arms)
+	fmt.Print("HitOverride slots, of those hit:")
+	printArms(over)
 	done()
-	fmt.Printf("%d own cases\n", n)
+	emit, done = camCases(dir, "turns")
+	n += genBind(rand.New(rand.NewSource(20261226)), stage, emit)
+	n += genPause(rand.New(rand.NewSource(20261228)), stage, emit)
+	done()
+	emit, done = camCases(dir, "drawn")
+	n += genExplods(rand.New(rand.NewSource(20261234)), stage, emit)
+	n += genEffects(rand.New(rand.NewSource(20261235)), stage, emit)
+	done()
+	fmt.Printf("%d cases of own, turns and drawn\n", n)
 }
 
 // plainOwn is a character in its own state 0, with the states of the numbers given, of no controllers

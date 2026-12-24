@@ -65,12 +65,19 @@ type Projectile struct {
 	facing          float32
 }
 
-// HitOverride: the fields hitResultCheck reads (char.go 1255-1271); refused, so a getter has none
+// HitOverride: a slot, its fields as IKEMEN GO's (char.go 1257-1267)
 type HitOverride struct {
 	attr, guardflag, guardflag_not, stateno, time int32
 	playerNo                                      int
 	keepState, forceair, forceguard               bool
 }
+
+// char.go 1269-1271: HitOverride.clear
+func (ho *HitOverride) clear() {
+	*ho = HitOverride{stateno: -1, playerNo: -1}
+}
+
+// end of copy
 
 type fightScreenStub struct{ round fightRoundStub }
 

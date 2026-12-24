@@ -17,6 +17,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -120,6 +121,56 @@ type hitResProps struct {
 	KoVel                                             [7]string // velocity.ground.gethit.ko: xmul, add x and y, ymin; air: add x and y, ymin
 	Out                                               string
 	More                                              hitMore
+	Over                                              []overSlot `json:",omitempty"` // its HitOverride slots
+	OverTook                                          int32      `json:",omitempty"` // the one that took a hit this tick: 1 and on; 0 none
+}
+
+// overSlot is a HitOverride slot: which of the eight, what the controller stores there
+type overSlot struct {
+	Slot, Attr, State, Time int32
+	Air                     bool
+}
+
+// randOver gives a character, two times in three, one to three HitOverride slots; it draws from a source of its own, so that the
+// cases stay as they were but for them. states are the numbers a slot leads to
+func randOver(r *rand.Rand, x *hitResProps, states []int32, arms map[string]int) {
+	if r.Intn(3) == 0 {
+		return
+	}
+	for n := 1 + r.Intn(3); n > 0; n-- {
+		s := overSlot{Slot: int32(r.Intn(8)), Attr: []int32{1, 2, 4, 8, 7, 7, 7}[r.Intn(7)] | []int32{0x3fc0, 0x3fc0, 0x3fc0, 64, 512, 4096, 128}[r.Intn(7)],
+			State: append(states, -1)[r.Intn(len(states)+1)], Time: []int32{-1, -1, 1, 3, 0}[r.Intn(5)], Air: r.Intn(3) == 0}
+		x.Over = append(x.Over, s)
+		if r.Intn(4) == 0 {
+			x.OverTook = 1 + s.Slot
+		}
+	}
+	arms["with HitOverride slots"]++
+}
+
+// slotTook finds a hit that a slot took in what a hit case writes (hitState's end)
+var slotTook = regexp.MustCompile(` over [0-7]( \d:\S+)* 1 \d own `)
+
+// setOver puts a case's slots on the character
+func setOver(c *Char, x hitResProps) {
+	for i := range c.hover {
+		c.hover[i].clear()
+	}
+	for _, s := range x.Over {
+		c.hover[s.Slot] = HitOverride{attr: s.Attr, stateno: s.State, time: s.Time, forceair: s.Air, guardflag: IErr, guardflag_not: IErr, playerNo: c.playerNo}
+	}
+	c.hoverIdx = int(x.OverTook) - 1
+}
+
+// overOf: a character's HitOverride slots and the one that took the hit, as camera_adapter.gd's _over writes them
+func overOf(c *Char) string {
+	s := fmt.Sprintf(" over %d", c.hoverIdx)
+	for i, ho := range c.hover {
+		if ho.attr != 0 || ho.stateno != -1 || ho.time != 0 || ho.forceair {
+			s += fmt.Sprintf(" %d:%d:%d:%d:%d", i, ho.attr, ho.stateno, ho.time, Btoi(ho.forceair))
+		}
+	}
+	return s
 }
 
 // hitMore: the HitDef fields a case draws off their defaults one by one, each by the runtime's name (hit_def.gd), so
@@ -418,7 +469,8 @@ func makeHitChar(cc camChar, id int32) *Char {
 	gv, av := &c.global.velocity.ground.gethit.ko, &c.global.velocity.air.gethit.ko
 	gv.xmul, gv.add, gv.ymin = f32(x.KoVel[0]), [2]float32{f32(x.KoVel[1]), f32(x.KoVel[2])}, f32(x.KoVel[3])
 	av.add, av.ymin = [2]float32{f32(x.KoVel[4]), f32(x.KoVel[5])}, f32(x.KoVel[6])
-	c.stchtmp, c.hoverIdx = x.Changing, -1
+	c.stchtmp = x.Changing
+	setOver(c, x)
 	if cc.BindTo >= 0 {
 		c.bindToId = int32(56 + cc.BindTo)
 	}
@@ -454,7 +506,8 @@ func hitState(c *Char) string {
 		g.hitshaketime, g.hittime, g.slidetime, g.ctrltime, encF(g.xvel), encF(g.yvel), g.groundtype, g.airtype, g.animtype,
 		g.damage, g.hitcount, g.hitid, g.playerid, g.playerno, g.teamside, g.attr, Btoi(g.guarded), Btoi(g.fallflag),
 		Btoi(g.kill), g.hitpower, g.hitdamage, g.facing, g.priority, g._type, tb, encF(g.xoff), encF(c.mhv.cornerpush_veloff),
-		encF(g.ground_velocity[0])) + hitStateFall(c) + bindOf(c) + fmt.Sprintf(" mt %d %d", c.superMovetime, c.pauseMovetime)
+		encF(g.ground_velocity[0])) + hitStateFall(c) + bindOf(c) + fmt.Sprintf(" mt %d %d", c.superMovetime, c.pauseMovetime) +
+		overOf(c) + fmt.Sprintf(" %d %d", Btoi(c.mhv.overridden), c.ss.stateType)
 }
 
 // hitStateFall is the rest of what a hit's result writes and the hit cases read: the GetHitVar fields hitState leaves
@@ -1512,6 +1565,7 @@ func genCam(dir string) {
 	hitReached := 0
 	rg := rand.New(rand.NewSource(20261223)) // the guard's later additions, drawn apart so the cases stay as they were
 	rb := rand.New(rand.NewSource(20261225)) // and the binds'
+	ro := rand.New(rand.NewSource(20261236)) // and the HitOverride slots
 	for i := 0; i < 15000; i++ {
 		aimed := i >= 12000 // both attack, every gate of the getter open: the trades, priorities and throws
 		chars := randPushChars(r, 2)
@@ -1617,6 +1671,9 @@ func genCam(dir string) {
 			}
 			arms["a second hit, kill=0"]++
 		}
+		for j := range chars {
+			randOver(ro, &chars[j].Hit.Res, []int32{0, 300}, arms)
+		}
 		k := camCase{Kind: "hit", Stage: randStage(r), Chars: chars}
 		k.Stage.View, k.Stage.AutoZoom, k.Stage.ZoomActive = 0, false, false // a stage the fighting view runs on, no zoom
 		one := encF(1)
@@ -1627,6 +1684,9 @@ func genCam(dir string) {
 		}
 		if strings.Contains(res, "mc 1 -1 ") {
 			arms["a guarded hit"]++
+		}
+		if slotTook.MatchString(res) {
+			arms["a hit a slot took"]++
 		}
 		n++
 	}

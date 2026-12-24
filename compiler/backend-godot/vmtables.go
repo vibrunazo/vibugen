@@ -15,7 +15,7 @@ import (
 // changeState's, and changeAnim2 changeAnim's.
 var vmControllers = []string{"stateDef", "varSet", "posSet", "changeState", "changeAnim", "ctrlSet", "turn", "gravity",
 	"powerAdd", "powerSet", "posFreeze", "offset", "stateTypeSet", "assertSpecial", "varRandom", "playSnd", "screenBound",
-	"playerPush", "width", "varRangeSet", "lifeAdd", "lifeSet", "hitDef", "hitBy",
+	"playerPush", "width", "varRangeSet", "lifeAdd", "lifeSet", "hitDef", "hitBy", "hitOverride",
 	"hitVelSet", "defenceMulSet", "hitFallVel", "hitFallDamage", "hitFallSet", "targetDrop",
 	"targetBind", "targetState", "targetFacing", "targetLifeAdd", "targetPowerAdd", "pause", "superPause", "hitAdd",
 	"explod", "removeExplod", "makeDust", "palFX", "afterImage", "afterImageTime", "envShake"}

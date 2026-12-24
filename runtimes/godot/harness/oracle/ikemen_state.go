@@ -306,6 +306,16 @@ func (c *Char) tickGetHit() {
 		}
 	}
 // end of copy
+// char.go 12632-12639: Char.tick, the HitOverride's state
+	// Change to HitOverride state
+	// This doesn't actually require getting hit
+	// https://github.com/ikemen-engine/Ikemen-GO/issues/2262
+	if c.hoverIdx >= 0 && c.hoverIdx < len(c.hover) && !c.hoverKeepState {
+		if c.hover[c.hoverIdx].stateno >= 0 {
+			c.stateChange1(c.hover[c.hoverIdx].stateno, c.hover[c.hoverIdx].playerNo)
+		}
+	}
+// end of copy
 }
 
 // char.go 8698-8736: Char.lifeAdd

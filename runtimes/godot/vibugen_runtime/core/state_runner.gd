@@ -76,8 +76,8 @@ static func action_prepare(e: Entity) -> void:
 
 
 # actionPrepare's part for one that no pause holds (char.go 11738-11902): the hard-coded keys, the air jumps' count, the
-# per-tick flags, the HitBy timers, its move time, the offset and AssertSpecial's flags. Not ported: AssertSpecial's flags that
-# switch keys off, other than nowalk (refused, so never set), the AI's keys, and the HitOverride and shader timers.
+# per-tick flags, the HitBy and HitOverride timers, its move time, the offset and AssertSpecial's flags. Not ported: AssertSpecial's flags that
+# switch keys off, other than nowalk (refused, so never set), the AI's keys, and the shader's timer.
 static func _prepare_turn(e: Entity) -> void:
 	if e.key_ctrl and e.commands != null and e.helper_index == 0:
 		var b := e.commands.buffer
@@ -138,6 +138,11 @@ static func _prepare_turn(e: Entity) -> void:
 				hb[1] -= 1
 				if hb[1] == 0:
 					hb.assign([0, 0, false, 0, 0, false])
+		for ho in e.hover: # the HitOverride timers (char.go 11811-11820)
+			if ho[2] > 0:
+				ho[2] -= 1
+				if ho[2] == 0:
+					ho.assign([0, -1, 0, false])
 		# the move time of the pause that runs (char.go 11826-11833): it waits for the end of a hit pause
 		if e.world.super_time > 0:
 			if e.super_move_time > 0:
@@ -305,8 +310,7 @@ static func tick_bind(e: Entity) -> void:
 # Char.tick (char.go 12477-12671): the animation's step (acttmp, from before the collision, lets the contact tick's
 # animation step though the hit put the entity in hitpause); the HitDef's contact; the HitDef's targets taken from
 # this tick's buffer; MoveContact's time and the hit count; a hit's change into a get-hit state; the hitpause's count
-# down. Not ported: AssertSpecial's animatehitpause and animfreeze (refused), HitOverride
-# (refused); the get-hit change into 5080 (lying on the ground), 5070 (a trip), 5000, 5010 or 5020 (in the air), in the
+# down. Not ported: AssertSpecial's animatehitpause and animfreeze (refused). The get-hit change into 5080 (lying on the ground), 5070 (a trip), 5000, 5010 or 5020 (in the air), in the
 # attacker's states for a HitDef whose p2getp1state is 1, and the down hit's offset; the fast recovery from lying down.
 static func tick(e: Entity) -> void:
 	if e.disabled:
@@ -366,6 +370,10 @@ static func tick(e: Entity) -> void:
 		# waiting for stateChange2
 		if e.state_type == "L" and e.pos.y == 0 and e.ghv.yvel != 0:
 			e.down_hit_offset = true
+	# the state of the HitOverride slot that took the hit (12632-12638), after the get-hit change, and without one for a hit of
+	# type None
+	if e.hover_idx >= 0 and e.hover[e.hover_idx][1] >= 0:
+		state_change_1(e, e.hover[e.hover_idx][1], e.char_data)
 	if not e.pause_bool:
 		if e.hit_pause_time > 0:
 			e.hit_pause_time -= 1

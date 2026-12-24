@@ -3,7 +3,7 @@
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
 # standing, crouching, in the air or lying down, with a fall or without, a KO, a guarded hit (hitResult 2), and a hit of
 # type None (hitResult -1). Every other arm a character can reach stops the run by name with its step (docs/port-map.md
-# lists them): a ReversalDef, KeepState, a score.
+# lists them): a ReversalDef, KeepState, a score. HitOverride's slots are asked here too, and Char.tick changes the state.
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
@@ -64,17 +64,28 @@ static func check(c, getter) -> int:
 		hit_result = -hit_result
 	if getter.ghv.damage >= getter.life:
 		getter.ghv.kill = true
-	# HitOverride (10904-10966): refused, so getter.hover is empty; p2stateno (10968-10983), a change of state made here and
-	# now, into the states of the character whose HitDef it is, or the getter's own with p2getp1state 0
-	c.mhv_overridden = false
-	var unguarded: bool = absi(hit_result) == 1
+	# where the hit sends the getter, unless one of this tick has already changed its state (10903-10986)
 	var p2s := false
-	if unguarded and hd.p2stateno >= 0 and not hd.keep_state:
-		var owner = c.world.char_data_of(hd.state_pn) if hd.p2getp1state else getter.char_data
-		if StateRunner.state_change_1(getter, hd.p2stateno, owner):
-			getter.move_type = "H"
-			getter.ctrl = false
-			p2s = true
+	if not getter.changing_state or not getter.get_hit:
+		var slot := _override_slot(c, getter)
+		c.mhv_overridden = false
+		if slot >= 0:
+			# with p1stateno or p2stateno the HitDef misses (10930-10936; missonoverride is IKEMEN GO's own: -1)
+			if hd.p1stateno >= 0 or hd.p2stateno >= 0:
+				return 0
+			c.mhv_overridden = true
+			getter.hover_idx = slot
+			hit_result = _overridden(getter, hd, hit_result)
+		elif absi(hit_result) == 1 and hd.p2stateno >= 0 and not hd.keep_state:
+			# p2stateno (10968-10983), a change of state made here and now, into the states of the character whose HitDef it is,
+			# or the getter's own with p2getp1state 0
+			var owner = c.world.char_data_of(hd.state_pn) if hd.p2getp1state else getter.char_data
+			if StateRunner.state_change_1(getter, hd.p2stateno, owner):
+				getter.move_type = "H"
+				getter.ctrl = false
+				p2s = true
+				getter.hover_idx = -1
+	var unguarded: bool = absi(hit_result) == 1
 	c.hitdef_targets_buffer.append(getter.id)
 	var ghvset: bool = not getter.get_hit or not getter.changing_state or p2s
 	var ghv = getter.ghv
@@ -129,15 +140,19 @@ static func check(c, getter) -> int:
 		c.snd_number = sound[1]
 		c.snd_channel = hd.hitsound_channel if unguarded else hd.guardsound_channel
 		c.play_sound()
-	# the targets (11576-11605): a helper stopped before detection reached here
-	if hd.hitonce > 0:
-		c.target_drop_keep(getter.id)
-	c.add_target(getter.id)
-	ghv.add_id(c.id, int(c.char_data.constants["data.airjuggle"]))
+	# the targets (11576-11605): a helper stopped before detection reached here. One that a HitOverride takes is none
+	var overridden: bool = getter.hover_idx >= 0
+	if not overridden:
+		if hd.hitonce > 0:
+			c.target_drop_keep(getter.id)
+		c.add_target(getter.id)
+		ghv.add_id(c.id, int(c.char_data.constants["data.airjuggle"]))
 	if not ghvset:
 		return hit_result
 	getter.p1_facing = 0.0
-	if unguarded:
+	if overridden: # 11632-11635
+		pass
+	elif unguarded:
 		if not _after_unguarded(c, getter, byf, hit_result):
 			return 0
 	elif hit_result == 2: # the corner push of a guard, standing, crouching or in the air (11705-11713)
@@ -145,6 +160,30 @@ static func check(c, getter) -> int:
 		c.mhv_cornerpush_veloff = Support.f32(veloff * c.facing)
 	_invert_xvel(c, getter)
 	return hit_result
+
+
+# The getter's first HitOverride slot that takes the attack (char.go 10906-10944), or -1: one that is active, shares the attack's
+# type, and whose S, C and A hold the attacker's state type, not its HitDef's. guardflag and guardflag.not are IKEMEN GO's own
+static func _override_slot(c, getter) -> int:
+	var type: int = c.hitdef.attr & ~HitDef.ST_MASK
+	var from: int = {"S": HitDef.ST_S, "C": HitDef.ST_C, "A": HitDef.ST_A, "L": 8}[c.state_type]
+	for i in getter.hover.size():
+		var ho: Array = getter.hover[i]
+		if ho[2] != 0 and ho[0] & type != 0 and ho[0] & from != 0:
+			return i
+	return -1
+
+
+# What the slot in hover_idx makes of the hit's result (char.go 10946-10966): forceair settles whether it is one of type None by
+# the air's type, then puts a getter that did not guard in the air; and a guarded hit is a hit
+static func _overridden(getter, hd, hit_result: int) -> int:
+	if getter.hover[getter.hover_idx][3]:
+		if hit_result > 0 and hd.air_type == HT_NONE or \
+				hit_result < 0 and hd.ground_type == HT_NONE and hd.air_type != HT_NONE:
+			hit_result = -hit_result
+		if absi(hit_result) == 1:
+			getter.state_type = "A"
+	return 1 if hit_result > 0 else hit_result
 
 
 # hitResultCheck's part for a hit not guarded (11638-11703), one of type None included: the facings, the fall's juggle
@@ -224,7 +263,8 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 		ghv.fall_animtype = hd.fall_animtype
 		ghv.animtype = getter.gethit_animtype()
 		var snap := _snap(c, getter, hd, byf, scaleratio, not guarded or getter.state_type == "A")
-		if hd.snaptime != 0: # a snap with a time binds the getter, on the axes on which it moved it (11277-11297)
+		# a snap with a time binds the getter, on the axes on which it moved it (11277-11297), unless a HitOverride takes it
+		if hd.snaptime != 0 and getter.hover_idx < 0:
 			getter.set_bind_to(c)
 			getter.set_bind_time(hd.snaptime + int(hd.snaptime > 0 and c.act_tmp > -2))
 			for i in 3:
@@ -245,13 +285,19 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 	ghv.frame = true
 	ghv.standfriction = hd.stand_friction
 	ghv.crouchfriction = hd.crouch_friction
-	# the damage (11335-11366): HitOverride is refused, so bnd; AssertSpecial's no-damage flags are refused. Red life,
-	# dizzy points and guard points are IKEMEN GO's own (their triggers are refused): held, never applied
+	# the damage (11335-11366), more than the life left only while a HitOverride slot is active, whatever it takes (bnd).
+	# AssertSpecial's no-damage flags are refused. Red life, dizzy points and guard points are IKEMEN GO's own (their
+	# triggers are refused): held, never applied
+	var bnd := true
+	for ho in getter.hover:
+		if ho[2] != 0:
+			bnd = false
+			break
 	var atk: float = Support.f32(attack_mul[0] * Support.f32(float(c.char_data.constants["data.attack"]) / 100.0))
-	ghv.damage += getter.compute_damage(hd.guarddamage if guarded else hd.hitdamage, ghv.kill, false, atk, c, true)
+	ghv.damage += getter.compute_damage(hd.guarddamage if guarded else hd.hitdamage, ghv.kill, false, atk, c, bnd)
 	var atk1: float = Support.f32(attack_mul[1] * Support.f32(float(c.char_data.constants["data.attack"]) / 100.0))
 	var atk2: float = Support.f32(attack_mul[2] * Support.f32(float(c.char_data.constants["data.attack"]) / 100.0))
-	ghv.redlife += getter.compute_damage(hd.guardredlife if guarded else hd.hitredlife, true, false, atk1, c, true)
+	ghv.redlife += getter.compute_damage(hd.guardredlife if guarded else hd.hitredlife, true, false, atk1, c, bnd)
 	if guarded:
 		var atk3: float = Support.f32(attack_mul[3] * Support.f32(float(c.char_data.constants["data.attack"]) / 100.0))
 		ghv.guardpoints += getter.compute_damage(hd.guardpoints, true, false, atk3, c, false)
@@ -275,7 +321,8 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 	if guarded:
 		return true
 	c.counter_hit = getter.move_type == "A"
-	getter.received_hits += hd.numhits # the fight screen's combo count is not ported
+	if getter.hover_idx < 0:
+		getter.received_hits += hd.numhits # the fight screen's combo count is not ported
 	return true
 
 

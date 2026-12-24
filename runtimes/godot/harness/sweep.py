@@ -15,7 +15,7 @@ first, and stops at the first that catches it:
     seeded clock) and the early stops of vglogic's controllers (TestLogicForms);
   char: the harness's Char cases (run.sh <work> char);
   cam: the harness's camera and screen-bound cases (run.sh <work> cam), first for core/camera.gd;
-  own: the harness's cases of a character in another's states (run.sh <work> own);
+  own, turns, drawn: the harness's cases of a character in another's states, step after step, and of what is drawn (run.sh <work> own, ...);
   cmd: the harness's command matcher cases (run.sh <work> cmd), first for a file in vibugen_runtime/input;
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
   ops: the harness's operator cases (run.sh <work> ops);
@@ -27,7 +27,7 @@ fails the run. A timeout among other runs is not judged there: the mutant runs a
 and a timeout there is a catch, named with (timeout, alone); a pass or a fail there is taken as it is. A timeout is the
 run's own limit (TIMEOUT), the kit's watchdog, or a Go test's report of either (WATCHDOG).
 
-    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause|explod] [--failfast]
+    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause|explod|override] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -233,8 +233,10 @@ def probe_order():
         return ('pause first', '^TestPauseProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['explod']:
         return ('explod first', '^TestExplodProbe$'), '^(' + '|'.join(probes.values()) + ')$'
+    if arg == ['override']:
+        return ('override first', '^TestHitOverrideProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if not arg or arg[0] not in probes:
-        sys.exit('--first needs push, random, edge, guard, ko, spark, custom, bind, pause or explod')
+        sys.exit('--first needs push, random, edge, guard, ko, spark, custom, bind, pause, explod or override')
     first = probes.pop(arg[0])
     return (arg[0], '^' + first + '$'), '^(' + '|'.join(probes.values()) + ')$'
 
@@ -420,6 +422,7 @@ def main():
               ('bind', lambda s, b: test_caught(s, '^TestBindProbe$', b)),
               ('pause', lambda s, b: test_caught(s, '^TestPauseProbe$', b)),
               ('explod', lambda s, b: test_caught(s, '^TestExplodProbe$', b)),
+              ('override', lambda s, b: test_caught(s, '^TestHitOverrideProbe$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
               ('bola65', lambda s, b: test_caught(s, '^(TestBolaWorld65a|TestBolaWorld65b)$', b)),  # the throw, a KO and the next round
@@ -427,6 +430,8 @@ def main():
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cam', lambda s, b: harness(s, 'cam', 'res://harness/camera_adapter.gd')),
               ('own', lambda s, b: harness(s, 'own', 'res://harness/camera_adapter.gd')),
+              ('turns', lambda s, b: harness(s, 'turns', 'res://harness/camera_adapter.gd')),
+              ('drawn', lambda s, b: harness(s, 'drawn', 'res://harness/camera_adapter.gd')),
               ('cmd', lambda s, b: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
               ('fourway', lambda s, b: test_caught(s, '^TestExprsFourWay$/none', b)),
               ('ops', lambda s, b: harness(s, 'ops', 'res://harness/value_adapter.gd'))]

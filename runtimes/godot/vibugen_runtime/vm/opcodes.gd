@@ -1267,6 +1267,18 @@ const hitBy_slot := 3
 const hitBy_stack := 4
 const hitBy_time := 5
 
+# hitOverride's parameters.
+const hitOverride_attr := 0
+const hitOverride_forceair := 4
+const hitOverride_forceguard := 5
+const hitOverride_guardflag := 6
+const hitOverride_guardflag_not := 7
+const hitOverride_keepstate := 8
+const hitOverride_redirectid := 9
+const hitOverride_slot := 1
+const hitOverride_stateno := 2
+const hitOverride_time := 3
+
 # hitVelSet's parameters.
 const hitVelSet_redirectid := 3
 const hitVelSet_x := 0

@@ -64,7 +64,7 @@ func pauseChar(c *Char) string {
 		c.unhittableTime, Btoi(c.pauseBool), c.acttmp, encF(c.superDefenseMul), encF(c.superDefenseMulBuffer),
 		encF(c.fallDefenseMul), encF(float32(c.finalDefense)), c.hitCount, c.uniqHitCount, c.receivedHits, c.hittmp, c.atktmp,
 		c.ghv.fallcount, c.ghv.down_recovertime, c.hitby[0].flag, c.hitby[0].time, c.targets, c.pauseTimeTrigger(),
-		encF(c.pos[0]), encF(c.pos[1]), encF(c.pos[2]), snd)
+		encF(c.pos[0]), encF(c.pos[1]), encF(c.pos[2]), snd) + overOf(c)
 }
 
 func pauseWorld() string {
@@ -157,6 +157,7 @@ func genPause(r *rand.Rand, stage func() camStage, emit func(camCase) string) in
 	const cases = 6000
 	rc := rand.New(rand.NewSource(20261232)) // the commands' steps, drawn apart so the others stay as they were
 	ro := rand.New(rand.NewSource(20261233)) // and the hits' offsets
+	rv := rand.New(rand.NewSource(20261238)) // and the HitOverride slots
 	off := func() string { return encF([]float32{0, 0, 12.5, -7.3}[ro.Intn(4)]) }
 	arms, own := map[string]int{}, map[string]int{}
 	of := func(vs ...int32) int32 { return vs[r.Intn(len(vs))] }
@@ -180,6 +181,7 @@ func genPause(r *rand.Rand, stage func() camStage, emit func(camCase) string) in
 			}
 			h.UnhittableTime = of(0, 0, 1, 6)
 			chars[j].Acttmp = int8(of(-2, 0, 1, 1))
+			randOver(rv, &h.Res, []int32{0, 5050}, own)
 			op.Chars = append(op.Chars, pauseStart{Move: [2]int32{of(0, 0, 1, 7), of(0, 0, 1, 7)}, Prev: [2]int32{of(0, 0, 3), of(0, 0, 3)},
 				Dark: of(0, 1, 9), HitPause: of(0, 0, 0, 3), Defence: of(100, 80, 125, 0), DefenceUp: of(50, 0, 33),
 				Mul:   [4]string{mul(1, 1, 1.5), mul(1, 1, 1.5, 0.3), mul(1, 1, 1.5), mul(1, 1, 0.7, 2)},
