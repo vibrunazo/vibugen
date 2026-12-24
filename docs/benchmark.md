@@ -292,3 +292,36 @@ started on the machine:
 | the same, one held by the other for good, 45 apart | – | 127.1, 127.7, 128.6 |
 
 Nobody held, the two agree within 0.1 µs, inside the spread of a cell. One held costs about 9 µs a tick, for whoever is held at that moment.
+
+### The tick before and after the effects, 2026-12-24
+
+Step 1d.2 put afterimages, explods and their pauses on the path of every tick. Timed the same way (the editor build of 4.8, the
+plain form, ops against ops with no controller at all, 20,000 ticks a run after 300 discarded), all arms alternating in one run of
+seven rounds. The rule was fixed before the run: it counts when every arm's slowest round is at most 4 % above its fastest and the
+load of the whole processor has a median of at most 10 % and never passes 20 %. It gave 3.4 % at worst, 6 % and 17 %.
+
+| World | µs a tick: min, median, max | Against the free one's median |
+|---|---|---|
+| the binds' commit, c2761e3 | 118.4, 119.1, 120.1 | |
+| before the effects, 61cd8f9 | 118.2, 118.8, 119.4 | |
+| after them, 757c872, nothing shown | 118.2, 118.3, 120.3 | |
+| after, 10 explods for each player that never end | 162.8, 163.9, 168.4 | + 45.6: 2.3 for an explod |
+| after, an afterimage on each player that never ends | 141.8, 142.6, 144.1 | + 24.3: 12.2 for a character |
+
+**With nothing shown the effects cost nothing** that this can see. The figures are this day's and not to be set beside the section
+above: there the same commit, c2761e3, gave a median of 111.2 on this world, here 119.1.
+
+The order in which things are drawn is worked out once a frame, not a tick (`DrawOrder.of`), and was timed apart, as what it
+adds to a tick that calls it each time:
+
+| World | Things drawn | µs a tick with it: min, median, max | What it adds, by the medians |
+|---|---|---|---|
+| nothing shown | 2 | 123.2, 124.1, 125.1 | 5.8 |
+| the afterimages | 12 | 162.3, 163.5, 164.8 | 20.9 |
+| the explods | 22 | 221.6, 223.4, 227.0 | 59.5 |
+
+**Against the budget**, a sum and not a measurement. The part of the tick outside the controllers has 2 ms for 6 players and 20
+helpers. At half of 118.3 µs each, 26 of them take 1.54 ms; an afterimage on each of the 6 players adds 0.07 and 100 explods 0.23:
+**1.84 ms, inside the 2, with little left**. It takes the cost to grow in a straight line and a helper to cost
+what a player does. The tests of every pair of characters grow faster than that. No world of 26 has been timed, nor this tick in
+the release build.
