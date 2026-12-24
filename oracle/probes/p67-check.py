@@ -318,10 +318,10 @@ def width_run(c):
     c.held(2, (10, 21))
     for n in range(1, c.last + 1):
         x = [c.get(p, n, 'x') for p in (1, 2)]
-        c.say(1, n, 'x', -100.0 if n < 14 else -25.5, x[0])
-        c.say(2, n, 'x', 5.0 if n < 14 else 25.5, x[1])
+        c.say(1, n, 'x', -100.0 if n < 14 else -20.5, x[0])
+        c.say(2, n, 'x', 5.0 if n < 14 else 20.5, x[1])
         if n > 1:
-            c.eq(1, n, 26, 135 if n < 15 else 114)
+            c.eq(1, n, 26, 120 if n < 15 else 104)
     both_states(c)
     c.name, c.t0 = 'N', 264
     for p in (1, 2):

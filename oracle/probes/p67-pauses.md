@@ -139,9 +139,10 @@ state +1 run outside `!pauseBool` (11927-11930, 11986-11989), on every tick.
 move time of 12; on T + 14 it is at -5, 10 from P2.
 
 - P2 is held 10-21 and P1 never.
-- The push parts them on T + 14 by the held one's wider body: 16 + (15 + 20) = 51 apart, 20.5 each, so -25.5 and 25.5, and there they stay. With the width put back it would be 31.
-- P2's distance to its back edge less the width it has there, which P1 reads on each turn: 160 - 5 - 20 = 135 from T + 2 to T + 14, held or not; then
-  160 - 25.5 - 20 = 114.5, read as 114. With the width put back it would be 155 from T + 11.
+- The push parts them on T + 14 by what the two bodies overlap. The held one's, 5 - 35 to 5 + 34, holds the whole of P1's, -20 to 11, so 31: 41 apart, at -20.5 and 20.5, and there they stay,
+  for the boxes no longer meet. With the width put back the overlap is 21, and they end 31 apart.
+- P2's distance to its back edge less the width it has there, which P1 reads on each turn: 160, less the stage's margin of 15, less 5 and 20 = 120 from T + 2 to T + 14, held or not; then
+  145 - 20.5 - 20 = 104.5, read as 104. With the width put back it would be 140 from T + 11.
 
 **N**, T = 264. P1 calls a Pause of 12 with no move time: both held 11-22.
 
@@ -195,4 +196,8 @@ Expected, before the run: the character's own sound 1, 1 on T + 3 (superPause.Ru
 and every other line of the traces as it was. Run: so in p67 and p67s, on the headless build and on stock (p67, 10,392 lines, 0 differ); the four
 traces differ from the ones before in that line and the files' hash alone.
 
-The traces `traces/p67-tev.trace`, `p67s-tev.trace`, `p67t-tev.trace` and `p67u-tev.trace` are the headless runs' with vibugen's states, whole.
+**Run p67v**, 2026-12-24, after its section was committed: 599 checks, 0 differences, on the headless build with vibugen's common states and with IKEMEN GO's
+own; stock against headless 0 of 990 lines. At first 93 differed, from two slips of the page in W's numbers, corrected above; the rule was as read. It had the push part
+them by 41, more than P1 is wide (51 apart, at -25.5 and 25.5), and it left the stage's margin of 15 out of the distance to the edge (135 and 114). N and the two states' counts were as written.
+
+The traces `traces/p67-tev.trace`, `p67s-tev.trace`, `p67t-tev.trace`, `p67u-tev.trace` and `p67v-tev.trace` are the headless runs' with vibugen's states, whole.
