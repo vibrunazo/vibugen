@@ -1,0 +1,19 @@
+; A clean-room fixture pair for HitOverride (Milestone 1d, probe 70: oracle/probes/p70-hitoverride.md), written
+; for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vgslota is
+; an IKEMEN GO character, at localcoord 320. The states both share are vgslot.st.
+[Info]
+name = "vgslota"
+displayname = "vgslota"
+mugenversion = 1.1
+ikemenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgslota.cmd
+cns = vgslota.cns
+st = vgslota.cns
+st1 = vgslot.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgslota.air
+sound = clean.snd

@@ -1,0 +1,19 @@
+; A clean-room fixture pair for HitOverride (Milestone 1d, probe 70: oracle/probes/p70-hitoverride.md), written
+; for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vgslotb is
+; a MUGEN 1.0 character, at localcoord 640. The states both share are vgslot.st.
+[Info]
+name = "vgslotb"
+displayname = "vgslotb"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgslotb.cmd
+cns = vgslotb.cns
+st = vgslotb.cns
+st1 = vgslot.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgslotb.air
+sound = clean.snd

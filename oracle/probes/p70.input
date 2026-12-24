@@ -1,0 +1,7 @@
+# Probe 70 (p70-hitoverride.md): vgslota strikes, vgslotb has the slots. P2 holds back in cases F, G and Q.
+seed 12345
+pmtime 0
+frames 1324
+407-418 p2 R
+447-458 p2 R
+847-858 p2 R
