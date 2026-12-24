@@ -71,11 +71,12 @@ var trigs = map[string]trig{
 	"Vel y": {k: kFloat, read: func(e string) string { return e + ".vel.y" }, scaled: true},
 	// OC_alive (bytecode.go 2166-2167): Char.alive, not KO
 	"Alive": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".alive()" }},
-	// OC_movecontact, OC_moveguarded, OC_movehit (bytecode.go 2276-2281): the contact time of the kind (Char.moveContact,
-	// moveGuarded, moveHit), whose Abs leaves MinInt32 negative
-	"MoveContact": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_contact()" }},
-	"MoveGuarded": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_guarded()" }},
-	"MoveHit":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_hit()" }},
+	// OC_movecontact, OC_moveguarded, OC_movehit, OC_movereversed (bytecode.go 2276-2283): the contact time of the kind
+	// (Char.moveContact, moveGuarded, moveHit, moveReversed), whose Abs leaves MinInt32 negative
+	"MoveContact":  {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_contact()" }},
+	"MoveGuarded":  {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_guarded()" }},
+	"MoveHit":      {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_hit()" }},
+	"MoveReversed": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".move_reversed()" }},
 	// OC_hitcount, OC_uniqhitcount, OC_hitpausetime (bytecode.go 2242-2243, 2363-2364, 2251-2252); OC_hitover and
 	// OC_hitshakeover (2249-2254): Char.hitOver, the hit time below 0, and Char.hitShakeOver, the shake time at most 0
 	"HitCount":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".hit_count" }},
@@ -311,6 +312,12 @@ func trigRefusal(n *ir.Node) string {
 		}
 		return ""
 	}
+	if n.Name == "HitDefAttr" {
+		if _, err := cns.ParamFlags("hitDef_attr", n.Flags); err != nil || n.Form != "" || len(n.Kids) != 0 {
+			return fmt.Sprintf("HitDefAttr with the flags %v", n.Flags)
+		}
+		return ""
+	}
 	if _, ok := p2Trigs[trigKey(n)]; ok && len(n.Kids) == 0 {
 		return ""
 	}
@@ -388,6 +395,11 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 	}
 	if ft, ok := flagTrigs[n.Name]; ok {
 		k(val{k: kBool, code: fmt.Sprintf("%s.%s == %q", cx.ent, ft.field, n.Flags[0]), lo: 0, hi: 1})
+		return
+	}
+	if n.Name == "HitDefAttr" { // OC_hitdefattr (bytecode.go 2244-2246): Entity.hit_def_attr, with the flags packed as HitDef's attr
+		v, _ := cns.ParamFlags("hitDef_attr", n.Flags)
+		k(val{k: kBool, code: fmt.Sprintf("%s.hit_def_attr(%d)", cx.ent, v), lo: 0, hi: 1})
 		return
 	}
 	if m, ok := p2Trigs[trigKey(n)]; ok { // c.p2(), then the distance, or undefined with no P2

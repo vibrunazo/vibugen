@@ -340,6 +340,7 @@ type xPlayer struct {
 	// step 5: the contact fields MoveContact, MoveGuarded and MoveHit read
 	MCType      int32  `json:"mctype"`
 	MCTime      int32  `json:"mctime"`
+	HitDefAttr  int32  `json:"hitdefattr"`  // step 1d.3: the HitDef's attribute, which HitDefAttr reads
 	Name        string `json:"name"`        // the .def's name, which P2Name compares
 	NameLow     string `json:"namelow"`     // lowercased by Go's strings.ToLower, as IKEMEN GO's loader does
 	InGuardDist bool   `json:"inguarddist"` // the guard's (step 1c.4)
@@ -444,7 +445,8 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 		}
 		return math.Float32bits(float32(r8.NormFloat64() * 100))
 	}
-	r9 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xa2)) // [Size]'s yscale (step 1c.5), apart for the same reason
+	r9 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xa2))  // [Size]'s yscale (step 1c.5), apart for the same reason
+	r10 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xd3)) // the HitDef's attribute (step 1d.3), apart for the same reason
 	fallConst := func(name string) bool {
 		return strings.Contains(name, ".gethit.") || strings.HasPrefix(name, "movement.down.")
 	}
@@ -533,6 +535,11 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 			}
 			p.XScale = math.Float32bits([]float32{1, 0.5, 2}[r2.Intn(3)])
 			p.MCType, p.MCTime = int32(r4.Intn(3)), pickI4()
+			// none, one or two state types, with one attack, two or none; and spent, which keeps them under the sign
+			p.HitDefAttr = []int32{0, 1, 1, 2, 4, 3, 7}[r10.Intn(7)] | []int32{0, 64, 64, 512, 4096, 128, 64 | 4096}[r10.Intn(7)]
+			if r10.Intn(3) == 0 {
+				p.HitDefAttr |= math.MinInt32
+			}
 			p.Name = []string{"Bola", "pokebola", "vgcmd", "", "ÉCLAIR", "İl"}[r5.Intn(6)]
 			p.NameLow = strings.ToLower(p.Name)
 			p.EdgeWidth = [2]uint32{math.Float32bits([]float32{0, 0, 30, 12.5, -5}[r6.Intn(5)]),

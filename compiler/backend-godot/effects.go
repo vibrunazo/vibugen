@@ -54,7 +54,7 @@ func effectRefusal(c *ir.Controller, p *ir.Param) string {
 		if n := oneFlag(p, 2); !transNames[n] {
 			return c.Type + "'s trans " + strconv.Quote(n) + ", not ported yet"
 		}
-	case "PalFX sinadd", "AllPalFX sinadd", "BGPalFX sinadd", "HitDef sinadd":
+	case "PalFX sinadd", "AllPalFX sinadd", "BGPalFX sinadd", "HitDef sinadd", "ReversalDef sinadd":
 		if len(p.Values) > 3 && leavesTrace(p.Values[3].Expr) { // IKEMEN GO works it out twice, and first
 			return c.Type + "'s sinadd with a period that draws a random or assigns"
 		}

@@ -1324,7 +1324,7 @@ func update_tick(e: Entity) -> void:
 
 
 # Char.exitTarget (char.go 10123-10139): the entity leaves the target lists of the attackers that hit it. hittmp is
-# never below 0 (a ReversalDef is refused). One held by any of them is let go.
+# below 0 for one a ReversalDef has reversed, which leaves none. One held by any of them is let go.
 func exit_target(c: Entity) -> void:
 	if c.hit_tmp < 0:
 		return

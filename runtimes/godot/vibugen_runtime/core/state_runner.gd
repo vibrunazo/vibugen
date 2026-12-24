@@ -168,6 +168,8 @@ static func action_run(e: Entity) -> void:
 	if e.minus != 3 or e.disabled:
 		return
 	e.minus = -4
+	if not e.hit_pause():
+		e.gethit_x_accel()
 	_run_negative(e, -4)
 	if not e.pause_bool:
 		e.minus = -3
@@ -294,10 +296,14 @@ static func place_held(e: Entity) -> void:
 
 # The bind's time in Char.tick (char.go 12497-12522), for one that is held: by a character that was hit this tick, it goes to its
 # own state 5050, unless the bind has no end; otherwise the time counts down, and the bind itself goes at the end of the holder's
-# next turn (update_binding). A bind that is not a target's comes with BindToParent, BindToRoot and BindToTarget
+# next turn (update_binding). One a ReversalDef's owner still holds, though it has left that one's hit, is not target bound: its time
+# counts by its own pause, and its bind goes at once
 static func tick_bind(e: Entity) -> void:
 	if not e.is_target_bound():
-		Unported.reached("a bind to one that does not hold the character as a target")
+		if e.act_tmp > -2: # not Char.pause
+			e.bind_time -= 1
+			if e.bind_time == 0:
+				e.reset_bind()
 		return
 	var bt = e.world.player_by_id(e.bind_to_id)
 	if bt == null or bt.get_hit:
@@ -322,7 +328,7 @@ static func tick(e: Entity) -> void:
 	if e.bind_time > 0:
 		tick_bind(e)
 	if e.hitdef_contact:
-		if e.hitdef.hitonce != 0: # moveReversed: a ReversalDef, refused
+		if e.hitdef.hitonce != 0 or e.move_reversed() != 0:
 			e.hitdef.update_state_type(e.state_type)
 		e.hitdef_contact = false
 	if not e.hitdef_targets_buffer.is_empty():

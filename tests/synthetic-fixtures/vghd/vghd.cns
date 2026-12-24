@@ -6,7 +6,8 @@
 ; sets every parameter of the falls (step 1c.2) to a value other than its default; 206 gives their flags' other values
 ; and single velocities; 207 and 208 the sparks and what they brought; 209 to 211 the guard's parameters; 212 and 213 the
 ; shake's; 198 and 199 its palette effect. States 214 to 220 have a SuperPause or a Pause instead, 221 to 229 an Explod or a MakeDust, 230 to
-; 244 a palette effect, afterimages or a shake, compared by what they write, and 245 the flags of AssertSpecial that whoever draws reads.
+; 244 a palette effect, afterimages or a shake, compared by what they write, and 245 the flags of AssertSpecial that whoever draws reads; 248 to 255 a
+; HitOverride. 256 to 271 are 198 to 213 again as a ReversalDef, and 272 and 273 a ReversalDef's own.
 [Data]
 life = 3000
 power = 3000
@@ -801,3 +802,266 @@ type = HitOverride
 trigger1 = 1
 slot = 2
 time = 4
+
+[Statedef 256]
+type = S
+
+[State 256, ReversalDef, HitDef, every palette parameter]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+palfx.time = 30
+palfx.color = 128
+palfx.add = 32, 0, -16
+palfx.mul = 200, 256, 100
+palfx.sinadd = 64, 32, 16, -10
+palfx.invertall = 1
+
+[Statedef 257]
+type = S
+
+[State 257, ReversalDef, HitDef, a time alone]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+palfx.time = 5 + var(1)
+
+[Statedef 258]
+type = S
+
+[State 258, ReversalDef, attr alone]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+
+[Statedef 259]
+type = S
+
+[State 259, ReversalDef, every parameter of step 1c.1]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = C, SA
+guardflag = MA
+hitflag = HL
+affectteam = E
+ground.type = Low
+animtype = Medium
+damage = 30, 7
+getpower = 40, 5
+givepower = 20, 3
+numhits = 2
+pausetime = 6, 9
+ground.hittime = 14
+ground.slidetime = 11
+ground.velocity = -4.5, -2
+ground.cornerpush.veloff = -7.5
+yaccel = .5
+hitsound = 5, 2
+sparkno = -1
+guard.sparkno = -1
+id = 9
+chainid = 3
+nochainid = 4, 5
+hitonce = 1
+kill = 0
+priority = 5, Miss
+p1facing = -1
+p1getp2facing = 1
+p2facing = 1
+p1sprpriority = 2
+p2sprpriority = -1
+forcestand = 1
+mindist = 10, -5
+maxdist = 40, 3
+sparkxy = -7, 12
+
+[Statedef 260]
+type = S
+
+[State 260, ReversalDef, a super with snap]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = A, HA
+damage = 100
+hitsound = S3, 1
+priority = 2, Dodge
+snap = 15, -3, 0, 4
+
+[Statedef 261]
+type = S
+
+[State 261, ReversalDef, a throw]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NT
+damage = 25
+pausetime = 3, 3
+
+[Statedef 262]
+type = S
+
+[State 262, ReversalDef, a variable and single values]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+damage = 10 + var(1)
+ground.velocity = -2
+mindist = 5
+pausetime = 4
+
+[Statedef 263]
+type = S
+
+[State 263, ReversalDef, every parameter of the falls]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+animtype = Light
+ground.type = Low
+air.type = Trip
+air.animtype = Hard
+fall.animtype = Up
+fall = 1
+air.fall = 1
+fall.xvelocity = 1.5
+fall.yvelocity = -6.25
+fall.recover = 0
+fall.recovertime = 17
+fall.damage = 23
+air.velocity = -3.5, -2.25
+air.hittime = 31
+air.juggle = 6
+down.velocity = -1.75, -4.5
+down.hittime = 13
+down.bounce = 1
+air.cornerpush.veloff = -6
+down.cornerpush.veloff = -9
+forcenofall = 1
+
+[Statedef 264]
+type = S
+
+[State 264, ReversalDef, the flags' other values and single velocities]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+air.type = None
+air.animtype = Back
+fall.animtype = DiagUp
+air.fall = 0
+air.velocity = -4
+down.velocity = -2
+
+[Statedef 265]
+type = S
+
+[State 265, ReversalDef, an own spark, the guard's parameters]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+ground.velocity = -3, -2
+sparkno = S9000 + var(1)
+guard.sparkno = 41
+guardsound = S5, 3
+guard.velocity = -6.5, -1.25
+airguard.velocity = -2.75, -3.5
+
+[Statedef 266]
+type = S
+
+[State 266, ReversalDef, single values]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+ground.velocity = -3
+air.velocity = -1.5, -4
+sparkno = 3
+guard.sparkno = S9004
+guardsound = 6
+guard.velocity = -4
+airguard.velocity = -1.75
+
+[Statedef 267]
+type = S
+
+[State 267, ReversalDef, every parameter of the guard]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+guard.kill = 0
+guard.pausetime = 7 + var(1), 9
+guard.hittime = 21
+guard.slidetime = 18
+guard.ctrltime = 23
+airguard.ctrltime = 27
+guard.dist = 71.5, 12
+guard.cornerpush.veloff = -7.5
+airguard.cornerpush.veloff = -3.25
+
+[Statedef 268]
+type = S
+
+[State 268, ReversalDef, single values]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+pausetime = 4, 5
+ground.hittime = 14
+guard.pausetime = 3
+guard.hittime = 16
+guard.dist = 45
+guard.cornerpush.veloff = -2.5
+
+[Statedef 269]
+type = S
+
+[State 269, ReversalDef, negative guard distances]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+guard.slidetime = 11
+guard.ctrltime = 13
+guard.dist = -20, -30
+
+[Statedef 270]
+type = S
+
+[State 270, ReversalDef, every parameter of the shake]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+envshake.time = 7 + var(1)
+envshake.freq = 92.5
+envshake.ampl = -6
+envshake.phase = 33.25
+
+[Statedef 271]
+type = S
+
+[State 271, ReversalDef, a negative frequency]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = S, NA
+envshake.time = 4
+envshake.freq = -3.5
+
+[Statedef 272]
+type = S
+
+[State 272, ReversalDef, a HitDef's attr with it, and where both go]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = SCA, NA, SA, HP, AT
+attr = A, SP
+p1stateno = 100 + var(1)
+p2stateno = 120
+p2getp1state = 0
+
+[Statedef 273]
+type = S
+
+[State 273, ReversalDef, where the other goes, in the reverser's states]
+type = ReversalDef
+trigger1 = 1
+reversal.attr = C, AA
+p2stateno = 130

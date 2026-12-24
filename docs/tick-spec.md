@@ -150,8 +150,8 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
 ## 4. One entity's turn: `Char.actionRun()` [read: char.go 11922]
 
 1. **State -4**, always. Under the pin it holds `system.zss`'s -4:
-   - in get-hit states 5030, 5035, 5040, 5050, 5071 and 5200, x velocity gets `getHitVar(xAccel)`, which a MUGEN
-     HitDef leaves at 0;
+   - in get-hit states 5030, 5035, 5040, 5050, 5071 and 5200, after their first tick and outside a pause, the x and z
+     velocities get `getHitVar(xAccel)` and `(zAccel)`, which a MUGEN HitDef leaves at 0: a velocity of -0 becomes 0 [run: probe 71];
    - IKEMEN GO's `keepstate` hit pause.
    [read: data/system.zss]
 2. Unless held by a pause:
@@ -418,10 +418,16 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   - on a hit or a guard the attacker's `MoveContact` type and time are set (`mctype`, `mctime` -1); on a hit of a
     type other than None its hitpause is `max(1, pausetime[0] + hpfix)`, on a guard `max(1, guard.pausetime[0] +
     hpfix)` (`hpfix` 1 for MUGEN 1.x and IKEMEN GO characters); `hitonce` above 0 is spent; `unhittabletime[0]`
-    is set; the counts of unique hits rise.
+    is set; the counts of unique hits rise;
+  - **on a reversal** (13552-13622) the attacker takes no damage and keeps its state: its HitDef is spent, its contact is a
+    reversed one (`MoveReversed`; its `MoveContact` reads 0), it cannot be hit for `pausetime[0]` + 1 ticks, its
+    get-hit values take the fall group and the reverser's ids, and it waits `max(1, pausetime[1] + hpfix)`; `hittmp`
+    becomes -1, so that it leaves no target list. The reverser gets a hit's `MoveHit`, count, target and `p1stateno`, and
+    its ReversalDef is not spent while `hitonce` is 0, but does not take the same attacker twice [run: probe 71].
 - **Who wins when two attacks meet** (`hittableByChar`, char.go 10706-10790): an enemy that cannot be hit by the
   attribute (`attrCheck`) wins; one whose HitDef already hit the getter loses; one with no valid attack loses; a
-  ReversalDef wins against a HitDef; then **priority**: the lower loses, the higher wins unless the lower's attack
+  ReversalDef wins against a HitDef of any priority that has its attribute, Clsn1 against Clsn1, and does not ask its
+  hit flags or NotHitBy [run: probe 71]; of two ReversalDefs one must have a HitDef's `attr` too; then **priority**: the lower loses, the higher wins unless the lower's attack
   also connects (`countercheck`); at equal priority the types decide (`Dodge`, `Miss` give way; `Hit` trades), and
   `Rand(0, 1)` decides when the enemy's `unhittabletime[0]` is above 0, the getter's `hitonce` is not 0 and the
   enemy's attack also connects (char.go 10776-10781). `unhittabletime` is IKEMEN GO's parameter (outside the scope):

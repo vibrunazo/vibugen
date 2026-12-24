@@ -16,9 +16,9 @@ import (
 func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 	f.w.line("e.hd_begin()")
 	f.params(c, fallback, func(p *ir.Param, done func()) {
-		if field, ok := hitDefFlagParams[p.Name]; ok {
-			v, _ := cns.ParamFlags("hitDef_"+p.Name, p.Values[0].Expr.Flags)
-			f.w.line("e.hitdef.%s = %d", field, v)
+		if konst, ok := hitDefFlagParams[p.Name]; ok {
+			v, _ := cns.ParamFlags(konst, p.Values[0].Expr.Flags)
+			f.w.line("e.hitdef.%s = %d", p.Name, v)
 			done()
 			return
 		}

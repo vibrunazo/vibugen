@@ -355,6 +355,7 @@ func genOwn(dir string) {
 	rs, shook := rand.New(rand.NewSource(20261231)), map[string]int{} // and the screen's shake
 	rf := rand.New(rand.NewSource(20270102))                          // and the palette effect
 	ro, over := rand.New(rand.NewSource(20261237)), map[string]int{}  // and the HitOverride slots
+	rv := rand.New(rand.NewSource(20261239))                          // and the ReversalDef of one that lets its targets go
 	for i := 0; i < 8000; i++ {
 		chars := draw(true)
 		drawOwn(r, chars, []int32{0, 300, 310, 5000}, arms)
@@ -455,6 +456,7 @@ func genOwn(dir string) {
 		chars := draw(false)[:1]
 		chars[0].Own = plainOwn([]int32{0, 5050})
 		chars[0].Localscl = encF(320 / float32(chars[0].Push.Localcoord))
+		chars[0].Hit.Res.RevAttr = holderReversal(rv)
 		op := &ownOp{Exclude: int32(r.Intn(4) - 1), Keepone: r.Intn(3) != 0, Drop: r.Intn(2) == 0}
 		for j := r.Intn(5); j > 0; j-- {
 			t := ownTarget{MoveType: []string{"I", "A", "H", "H"}[r.Intn(4)], Changing: r.Intn(3) == 0, Hitid: int32(r.Intn(4) - 1),

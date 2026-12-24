@@ -330,20 +330,20 @@ static func _hit_state(w: World, e: Entity) -> String:
 		tb += "%d:%d," % [v[0], v[1]]
 	var snd := _sounds(w, e)
 	for x in e.explods:
-		snd += " spark %d:%d:%s:%s:%s:%s:%d:%d:%d:%d:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x.relative.x), _h(x.relative.y), _h(x.facing),
-			x.sprpriority, x.layer, int(x.own_pal), x.super_move_time, x.pause_move_time]
+		snd += " spark %d:%d:%s:%s:%s:%s:%d:%d:%d:%d:%d:%d:%s:%s" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x.relative.x), _h(x.relative.y), _h(x.facing),
+			x.sprpriority, x.layer, int(x.own_pal), x.super_move_time, x.pause_move_time, x.bind_id, _h(x.pos.x), _h(x.pos.y)]
 	var f := [e.move_contact_type, e.move_contact_time, e.hit_pause_time, _ints(e.targets), _ints(e.hitdef_targets_buffer),
 		_ints(e.hitdef_targets), e.juggle, e.mhv_power, g.power, e.unique_hit_count, e.received_hits, int(e.counter_hit),
 		e.unhittable_time, int(e.hitdef_contact), _h(e.p1_facing), e.spr_priority, int(e.get_hit), int(e.changing_state),
-		snd, e.hitdef.hitonce, e.hitdef.attr,
+		snd, e.hitdef.hitonce, e.hitdef.attr, e.hitdef.hitflag, e.hitdef.reversal_attr,
 		g.hitshaketime, g.hittime, g.slidetime, g.ctrltime, _h(g.xvel), _h(g.yvel), g.groundtype, g.airtype, g.animtype,
 		g.damage, g.hitcount, g.hitid, g.playerid, g.playerno, g.teamside, g.attr, int(g.guarded), int(g.fallflag),
 		int(g.kill), g.hitpower, g.hitdamage, g.facing, g.priority, g.hit_type, tb, _h(g.xoff), _h(e.mhv_cornerpush_veloff),
 		_h(g.ground_velocity[0])]
 	return ("mc %d %d hp %d tg %s hdtb %s hdt %s jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s " +
-		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s") % f + \
+		"hd %d %d %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s") % f + \
 		_hit_state_fall(e) + _bind(e) + " mt %d %d" % [e.super_move_time, e.pause_move_time] + \
-		_over(e) + " %d %d" % [int(e.mhv_overridden), {"S": 1, "C": 2, "A": 4, "L": 8}[e.state_type]]
+		_over(e) + " %d %d ht %d" % [int(e.mhv_overridden), {"S": 1, "C": 2, "A": 4, "L": 8}[e.state_type], e.hit_tmp]
 
 
 # An entity's HitOverride slots and the one that took the hit, as camera_cases.go's overOf writes them
@@ -462,6 +462,7 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	hd.mindist[0] = _f(x["Mindist"])
 	hd.kill = x["Kill"]
 	hd.ground_fall = x["GroundFall"]
+	hd.reversal_attr = int(x.get("RevAttr", 0))
 	_set_hit_more(hd, x["More"])
 	hd.playerno = e.player_no
 	hd.state_pn = e.player_no

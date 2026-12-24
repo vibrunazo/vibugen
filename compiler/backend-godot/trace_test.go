@@ -600,7 +600,7 @@ func TestOpsTracePlants(t *testing.T) {
 	}{
 		{"P2 runs before P1", "vibugen_runtime/core/world.gd", "return a.id < b.id)", "return a.id > b.id)", false},
 		{"posUpdate before the states", "vibugen_runtime/core/state_runner.gd",
-			"\te.minus = -4\n\t_run_negative(e, -4)\n", "\te.pos_update()\n\te.minus = -4\n\t_run_negative(e, -4)\n", false},
+			"\te.minus = -4\n\tif not e.hit_pause():\n", "\te.pos_update()\n\te.minus = -4\n\tif not e.hit_pause():\n", false},
 		{"state -1 after the current state", "vibugen_runtime/core/state_runner.gd",
 			"\t\te.minus = -1\n\t\tif e.state_owner == e.char_data and e.key_ctrl:\n\t\t\t_run_negative(e, -1)\n" +
 				"\t\tstate_change_2(e)\n\t\te.minus = 0\n\t\t_run_current(e)\n",

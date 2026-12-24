@@ -34,12 +34,18 @@ var effectStates = []string{"230", "231", "232", "233", "234", "235", "236", "23
 // overrideStates are the ones with a HitOverride (step 1d.3)
 var overrideStates = []string{"248", "249", "250", "251", "252", "253", "254", "255"}
 
+// reversalStates are the ones with a ReversalDef (step 1d.3), which leaves a HitDef as one does
+var reversalStates = []string{"256", "257", "258", "259", "260", "261", "262", "263", "264", "265", "266", "267", "268", "269", "270", "271",
+	"272", "273"}
+
 // effectTypes are IKEMEN GO's types of those, and of the pauses, the explods and the HitOverrides
 var effectTypes = map[string]bool{"pause": true, "superPause": true, "explod": true, "makeDust": true, "palFX": true, "allPalFX": true,
-	"bgPalFX": true, "assertSpecial": true, "afterImage": true, "afterImageTime": true, "envShake": true, "hitOverride": true}
+	"bgPalFX": true, "assertSpecial": true, "afterImage": true, "afterImageTime": true, "envShake": true, "hitOverride": true,
+	"reversalDef": true}
 
 // TestLeavesTrace: a value IKEMEN GO works out twice, or for nothing, is refused by name when working it out draws a random or assigns to
-// a variable (effects.go's leavesTrace): the period of a palette effect's sine, and a MakeDust's pos2
+// a variable (effects.go's leavesTrace): the period of a palette effect's sine, a HitDef's and a ReversalDef's too, and a
+// MakeDust's pos2
 func TestLeavesTrace(t *testing.T) {
 	for _, value := range []string{"1 + random", "1 + (var(5) := 3)"} {
 		def := withCommon(t, "vghd", "vghd.def")
@@ -52,13 +58,17 @@ func TestLeavesTrace(t *testing.T) {
 		for _, r := range [][2]string{{"pos2 = 5, 6", "pos2 = 5, "}, {"palfx.sinadd = 64, 32, 16, -10", "palfx.sinadd = 64, 32, 16, "},
 			{"\nsinadd = 64, 32, 16, 10", "\nsinadd = 64, 32, 16, "}, {"\nsinadd = 1, 2, 3, -4", "\nsinadd = 1, 2, 3, "},
 			{"PalFX, worked out]\ntype = PalFX", "PalFX, worked out]\ntype = BGPalFX"}, {"6, -8 - var(1)", "6, "}} {
-			if strings.Count(text, r[0]) != 1 {
+			times := 1
+			if strings.HasPrefix(r[0], "palfx.") { // a HitDef's, and the ReversalDef's with its text
+				times = 2
+			}
+			if strings.Count(text, r[0]) != times {
 				t.Fatalf("%q is %d times in vghd.cns", r[0], strings.Count(text, r[0]))
 			}
 			if strings.HasSuffix(r[1], ", ") {
 				r[1] += value
 			}
-			text = strings.Replace(text, r[0], r[1], 1)
+			text = strings.ReplaceAll(text, r[0], r[1])
 		}
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
@@ -75,7 +85,7 @@ func TestLeavesTrace(t *testing.T) {
 		sort.Strings(got)
 		period := "'s sinadd with a period that draws a random or assigns"
 		want := []string{"AllPalFX" + period, "BGPalFX" + period, "HitDef" + period, "MakeDust's pos2 with a value that draws a random or assigns",
-			"PalFX" + period}
+			"PalFX" + period, "ReversalDef" + period}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: refused %q, not %q", value, out.Refusals, want)
 		}
@@ -87,7 +97,7 @@ func TestLeavesTrace(t *testing.T) {
 // forms, field by field against the one IKEMEN GO's hitDef.Run leaves on a fresh character (oracle/exprs/vg_hitdef.go,
 // in the expression driver: VG_EXPRS_DRIVER). Every field of the runtime's HitDef must be one of IKEMEN GO's.
 // Its Pauses and SuperPauses the same way, by what their Run writes on the two characters and the match, and the spark; and its
-// Explods, by the explod they make, its palette effects, afterimages and shakes, and its HitOverrides, by the slots. All of it twice: as the MUGEN 1.0 character it is, and as one of 1.1.
+// Explods, by the explod they make, its palette effects, afterimages and shakes, and its HitOverrides, by the slots; its ReversalDefs, as HitDefs. All of it twice: as the MUGEN 1.0 character it is, and as one of 1.1.
 func TestHitDefStorage(t *testing.T) {
 	needGodot(t)
 	driver := os.Getenv("VG_EXPRS_DRIVER")
@@ -99,7 +109,7 @@ func TestHitDefStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	states := slices.Concat(hitDefStates, pauseStates, explodStates, effectStates, overrideStates)
+	states := slices.Concat(hitDefStates, pauseStates, explodStates, effectStates, overrideStates, reversalStates)
 	skip := commonSkip(t, ch)
 	wants := map[uint16]map[string]map[string]string{}
 	for _, minor := range []uint16{0, 1} {
@@ -160,7 +170,7 @@ func TestHitDefStorage(t *testing.T) {
 				if len(got[s]) == 0 {
 					t.Errorf("state %s: the runtime wrote no field", s)
 				}
-				if s >= pauseStates[0] && len(got[s]) != len(want[s]) {
+				if s >= pauseStates[0] && s < reversalStates[0] && len(got[s]) != len(want[s]) {
 					t.Errorf("state %s: %d values, IKEMEN GO %d: %v, %v", s, len(got[s]), len(want[s]), got[s], want[s])
 				}
 			}
@@ -250,7 +260,8 @@ func hitDefIkemen(t *testing.T, driver string, c *ir.Character, bc []byte) map[s
 			}
 		}
 	}
-	if n := len(hitDefStates) + len(pauseStates) + len(explodStates) + len(effectStates) + len(overrideStates); len(in.Controllers) != n {
+	if n := len(hitDefStates) + len(pauseStates) + len(explodStates) + len(effectStates) + len(overrideStates) +
+		len(reversalStates); len(in.Controllers) != n {
 		t.Fatalf("%d HitDefs, pauses and effects in the compiled bytes, %d expected", len(in.Controllers), n)
 	}
 	dir := t.TempDir()

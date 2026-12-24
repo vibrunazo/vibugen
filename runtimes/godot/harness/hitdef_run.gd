@@ -20,6 +20,7 @@ const FIRST_PAUSE := 214 # vghd's first state with a SuperPause or a Pause inste
 const FIRST_EXPLOD := 221 # and its first with an Explod or a MakeDust
 const FIRST_EFFECT := 230 # and with a palette effect, an afterimage or a shake
 const FIRST_OVERRIDE := 248 # and with a HitOverride
+const FIRST_REVERSAL := 256 # and with a ReversalDef, which leaves a HitDef as the first ones do
 const IMAGE_TIMES := [238, 239] # those with an AfterImageTime
 const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
 
@@ -47,20 +48,13 @@ func _initialize() -> void:
 		e.hitdef.guard_dist_y = [1000.0, 900.0]
 		e.hitdef.guard_dist_z = [4.0, 5.0]
 		Unported.reason = ""
-		if no >= FIRST_PAUSE:
+		var leaves_hitdef := no < FIRST_PAUSE or no >= FIRST_REVERSAL
+		if not leaves_hitdef:
 			_before_pause(world, e)
 		if no < FIRST_PAUSE or no >= FIRST_EXPLOD: # in a state of a character of the version asked for, as vgInAnothers: its own is the other
 			e.char_data = TraceLib._char_data(args[0], args[1] == "vm")
 			e.char_data.mugen_version = [1, 1 - int(data.mugen_version[1])]
-		if no >= FIRST_OVERRIDE: # as vg_hitdef.go's vgOverrideLines sets them
-			for i in 8:
-				e.hover[i] = [9, 8, 7, true]
-			world.randseed = 12345
-		elif no >= FIRST_EFFECT:
-			_before_effect(world, e)
-		elif no >= FIRST_EXPLOD:
-			_before_explod(world, e)
-		elif no < FIRST_PAUSE: # the other, whose state it is
+		if leaves_hitdef: # the other, whose state it is
 			var other := Entity.new()
 			other.char_data = data
 			other.state_owner = data
@@ -69,9 +63,31 @@ func _initialize() -> void:
 			other.id = 57
 			world.add_player(other)
 			e.state_owner = other.char_data
+		elif no >= FIRST_OVERRIDE: # as vg_hitdef.go's vgOverrideLines sets them
+			for i in 8:
+				e.hover[i] = [9, 8, 7, true]
+			world.randseed = 12345
+		elif no >= FIRST_EFFECT:
+			_before_effect(world, e)
+		elif no >= FIRST_EXPLOD:
+			_before_explod(world, e)
 		data.states[no][4].call(e, data)
 		if Unported.reason != "":
 			out.store_line("%d STOP %s" % [no, Unported.reason])
+		elif leaves_hitdef:
+			var lines := PackedStringArray()
+			for p in e.hitdef.get_property_list():
+				if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+					var v = e.hitdef.get(p["name"])
+					if p["name"] == "teamside":
+						v = int(v) - 1
+					if p["name"] == "palfx":
+						lines.append("palfx " + ("none" if v == null else _palfx_def(v)))
+						continue
+					lines.append("%s %s" % [p["name"], _value(v)])
+			lines.sort()
+			for l in lines:
+				out.store_line("%d %s" % [no, l])
 		elif no >= FIRST_OVERRIDE:
 			out.store_line("%d randseed %d" % [no, world.randseed])
 			for i in 8:
@@ -87,22 +103,8 @@ func _initialize() -> void:
 		elif no >= FIRST_EXPLOD:
 			for l in _explod_lines(world, e):
 				out.store_line("%d %s" % [no, l])
-		elif no >= FIRST_PAUSE:
-			for l in _pause_lines(world, e):
-				out.store_line("%d %s" % [no, l])
 		else:
-			var lines := PackedStringArray()
-			for p in e.hitdef.get_property_list():
-				if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-					var v = e.hitdef.get(p["name"])
-					if p["name"] == "teamside":
-						v = int(v) - 1
-					if p["name"] == "palfx":
-						lines.append("palfx " + ("none" if v == null else _palfx_def(v)))
-						continue
-					lines.append("%s %s" % [p["name"], _value(v)])
-			lines.sort()
-			for l in lines:
+			for l in _pause_lines(world, e):
 				out.store_line("%d %s" % [no, l])
 		world.free()
 	out.close()

@@ -2,8 +2,8 @@
 # the end of CharList.hitDetectionPlayer that acts on it (13535-13657). A port of IKEMEN GO's code, under IKEMEN GO's
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
 # standing, crouching, in the air or lying down, with a fall or without, a KO, a guarded hit (hitResult 2), and a hit of
-# type None (hitResult -1). Every other arm a character can reach stops the run by name with its step (docs/port-map.md
-# lists them): a ReversalDef, KeepState, a score. HitOverride's slots are asked here too, and Char.tick changes the state.
+# type None (hitResult -1), and a ReversalDef that reverses an attack (-1 too). Every other arm a character can reach stops the run by
+# name with its step (docs/port-map.md lists them): KeepState, a score. HitOverride's slots are asked here too, and Char.tick changes the state.
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
@@ -11,6 +11,7 @@ const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 
 const MC_HIT := 0
 const MC_GUARDED := 1
+const MC_REVERSED := 2
 const HT_NONE := 0
 const HT_TRIP := 3
 
@@ -58,9 +59,7 @@ static func check(c, getter) -> int:
 			else:
 				getter.ghv.guardko = true
 	# a ReversalDef, or a hit of type None: hitResult -1, or -2 when guarded (10884-10895)
-	if hd.reversal_attr > 0:
-		return _stop("a ReversalDef (Milestone 2)")
-	if (hd.air_type if getter.state_type == "A" else hd.ground_type) == HT_NONE:
+	if hd.reversal_attr > 0 or (hd.air_type if getter.state_type == "A" else hd.ground_type) == HT_NONE:
 		hit_result = -hit_result
 	if getter.ghv.damage >= getter.life:
 		getter.ghv.kill = true
@@ -114,24 +113,35 @@ static func check(c, getter) -> int:
 		byf *= -1
 	if hit_result > 0 and not _get_hit(c, getter, byf, ghvset, p2s, getter_in_combo, hit_result == 2):
 		return 0
+	# the hits received (11451-11455): a reversal adds its numhits too, where one of type None adds none. The fight screen's combo
+	# count is not ported
+	if unguarded and (ghvset or getter.get_hit) and getter.hover_idx < 0 and \
+			(hd.air_type if getter.state_type == "A" else hd.ground_type) != HT_NONE:
+		getter.received_hits += hd.numhits
 	# the score (11450-11461)
 	if unguarded and (not is_nan(hd.score[0]) or not is_nan(hd.score[1])):
 		return _stop("a HitDef's score")
 	# the spark's offset, kept for MoveHitVar (11464-11531), then the hit's spark and sound or the guard's (11538-11572)
+	# A reversal measures it from the one reversed to the reverser, and adds the y of the reversed HitDef's (11497-11499, 11541)
 	var off := [0.0, 0.0, 0.0]
-	off[0] = Support.f32(Support.f32(getter.pos.x * getter.local_scale) - Support.f32(c.pos.x * c.local_scale))
-	if (c.facing < 0) != (getter.facing < 0):
-		off[0] = Support.f32(off[0] + Support.f32(Support.f32(getter.facing * getter.size_width[0]) * getter.local_scale))
+	var reversal: bool = hd.reversal_attr > 0
+	var p1 = getter if reversal else c
+	var p2 = c if reversal else getter
+	off[0] = Support.f32(Support.f32(p2.pos.x * p2.local_scale) - Support.f32(p1.pos.x * p1.local_scale))
+	if (p1.facing < 0) != (p2.facing < 0):
+		off[0] = Support.f32(off[0] + Support.f32(Support.f32(p2.facing * p2.size_width[0]) * p2.local_scale))
 	else:
-		off[0] = Support.f32(off[0] - Support.f32(Support.f32(getter.facing * getter.size_width[1]) * getter.local_scale))
-	off[0] = Support.f32(off[0] * c.facing)
+		off[0] = Support.f32(off[0] - Support.f32(Support.f32(p2.facing * p2.size_width[1]) * p2.local_scale))
+	off[0] = Support.f32(off[0] * p1.facing)
 	off[0] = Support.f32(off[0] - Support.f32(hd.sparkxy[0] * c.local_scale))
 	off[1] = Support.f32(off[1] + Support.f32(hd.sparkxy[1] * c.local_scale))
+	if reversal:
+		off[1] = Support.f32(off[1] + Support.f32(getter.hitdef.sparkxy[1] * c.local_scale))
 	c.mhv_sparkxy = [Support.f32(off[0] / c.local_scale), Support.f32(off[1] / c.local_scale)]
 	var sparkno: int = hd.sparkno if unguarded else hd.guard_sparkno
 	if sparkno >= 0:
 		c.spawn_spark(sparkno, hd.sparkno_ffx if unguarded else hd.guard_sparkno_ffx, c.mhv_sparkxy,
-				Support.I32_MIN)
+				Support.I32_MIN, p1)
 	var sound: Array = hd.hitsound if unguarded else hd.guardsound
 	if sound[0] >= 0 and sound[1] >= 0:
 		c.snd_begin()
@@ -318,11 +328,8 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 	# power (11423-11435), the counter hit (11438-11441) and the counts (11443-11449)
 	c.mhv_power += hd.guardgetpower if guarded else hd.hitgetpower
 	ghv.power += hd.guardgivepower if guarded else hd.hitgivepower
-	if guarded:
-		return true
-	c.counter_hit = getter.move_type == "A"
-	if getter.hover_idx < 0:
-		getter.received_hits += hd.numhits # the fight screen's combo count is not ported
+	if not guarded:
+		c.counter_hit = getter.move_type == "A"
 	return true
 
 
@@ -355,19 +362,7 @@ static func _hit_values(c, getter, byf: float, scaleratio: float, getter_in_comb
 	getter.fall_time = 0
 	if hd.unhittabletime[1] >= 0:
 		getter.unhittable_time = hd.unhittabletime[1]
-	ghv.fall_xvelocity = Support.f32(hd.fall_xvelocity * scaleratio)
-	ghv.fall_yvelocity = Support.f32(hd.fall_yvelocity * scaleratio)
-	ghv.fall_zvelocity = Support.f32(hd.fall_zvelocity * scaleratio)
-	ghv.fall_recover = hd.fall_recover
-	ghv.fall_recovertime = hd.fall_recovertime
-	ghv.fall_damage = hd.fall_damage
-	ghv.fall_kill = hd.fall_kill
-	ghv.fall_envshake_time = hd.fall_envshake_time
-	ghv.fall_envshake_freq = hd.fall_envshake_freq
-	ghv.fall_envshake_ampl = Support.i32_of(Support.f32(float(hd.fall_envshake_ampl) * scaleratio))
-	ghv.fall_envshake_phase = hd.fall_envshake_phase
-	ghv.fall_envshake_mul = hd.fall_envshake_mul
-	ghv.fall_envshake_dir = hd.fall_envshake_dir
+	_fall_values(ghv, hd, scaleratio)
 	# the getter in the air, lying down, or on the ground (11133-11175)
 	if getter.state_type == "A":
 		ghv.hittime = hd.air_hittime
@@ -409,6 +404,23 @@ static func _hit_values(c, getter, byf: float, scaleratio: float, getter_in_comb
 			ghv.down_recovertime = liedown
 	elif ghv.down_recovertime > hd.down_recovertime or getter.state_type != "L":
 		ghv.down_recovertime = hd.down_recovertime
+
+
+# The fall's group, of a hit (11117-11131) and of a reversal (13587-13601)
+static func _fall_values(ghv, hd, scaleratio: float) -> void:
+	ghv.fall_xvelocity = Support.f32(hd.fall_xvelocity * scaleratio)
+	ghv.fall_yvelocity = Support.f32(hd.fall_yvelocity * scaleratio)
+	ghv.fall_zvelocity = Support.f32(hd.fall_zvelocity * scaleratio)
+	ghv.fall_recover = hd.fall_recover
+	ghv.fall_recovertime = hd.fall_recovertime
+	ghv.fall_damage = hd.fall_damage
+	ghv.fall_kill = hd.fall_kill
+	ghv.fall_envshake_time = hd.fall_envshake_time
+	ghv.fall_envshake_freq = hd.fall_envshake_freq
+	ghv.fall_envshake_ampl = Support.i32_of(Support.f32(float(hd.fall_envshake_ampl) * scaleratio))
+	ghv.fall_envshake_phase = hd.fall_envshake_phase
+	ghv.fall_envshake_mul = hd.fall_envshake_mul
+	ghv.fall_envshake_dir = hd.fall_envshake_dir
 
 
 # "Hit behavior on KO" (11382-11421), for a hit that takes the getter's life to 0 or lands on one KO'd already: it
@@ -496,16 +508,19 @@ static func _invert_xvel(c, getter) -> void:
 
 
 # CharList.hitDetectionPlayer after the boxes meet (char.go 13536-13650), for a hit (hitResult 1), one of type None (-1),
-# a guarded one (2) and a guarded one of type None (-2, which leaves the attacker's last contact as it was, but pauses it)
+# a guarded one (2) and a guarded one of type None (-2, which leaves the attacker's last contact as it was, but pauses it). A
+# ReversalDef's contact counts guarded or not, and not guarded it does its part to the one reversed
 static func after_hit(c, getter, hit_result: int) -> void:
 	var hpfix: bool = not c.char_data.mugen_character() or c.char_data.mugen_version[0] == 1
-	if hit_result >= -1:
-		c.move_contact_type = MC_GUARDED if hit_result == 2 else MC_HIT
+	if hit_result >= -1 or c.hitdef.reversal_attr > 0:
+		c.move_contact_type = MC_GUARDED if absi(hit_result) == 2 else MC_HIT
 		c.move_contact_time = -1
 	if absi(hit_result) == 2:
 		if not c.get_hit: # char.go 13632-13640
 			c.hit_pause_time = maxi(1, c.hitdef.guard_pausetime[0] + int(hpfix))
 	else:
+		if c.hitdef.reversal_attr > 0:
+			_reversed(c, getter, hpfix)
 		if not c.get_hit and (getter.state_type == "A" and c.hitdef.air_type != HT_NONE or
 				getter.state_type != "A" and c.hitdef.ground_type != HT_NONE): # char.go 13624-13625
 			c.hit_pause_time = maxi(1, c.hitdef.pausetime[0] + int(hpfix))
@@ -518,3 +533,43 @@ static func after_hit(c, getter, hit_result: int) -> void:
 	c.mhv_playerno = getter.player_no
 	if c.hitdef.unhittabletime[0] >= 0:
 		c.unhittable_time = c.hitdef.unhittabletime[0]
+
+
+# What a ReversalDef does to the one whose attack it reverses (char.go 13552-13622): its HitDef is spent (hitflag 0, hitonce -1), its last
+# contact is a reversed one, it cannot be hit for a time, its GetHitVars take the reverser and the fall's group and keep what they
+# stacked, the reverser is counted as hit by its HitDef, hittmp -1 marks it as reversed, and it waits its pause
+static func _reversed(c, getter, hpfix: bool) -> void:
+	var hd = c.hitdef
+	var ghv = getter.ghv
+	c.mhv_power += hd.hitgetpower
+	getter.hitdef.hitflag = 0
+	getter.move_contact_type = MC_REVERSED
+	getter.move_contact_time = -1
+	getter.hitdef_contact = true
+	getter.mhv_frame = true
+	getter.mhv_playerid = c.id
+	getter.mhv_playerno = c.player_no
+	getter.hitdef.hitonce = -1
+	if hd.unhittabletime[1] >= 0:
+		getter.unhittable_time = hd.unhittabletime[1]
+	ghv.selective_reset(getter)
+	ghv.attr = hd.attr
+	ghv.hitid = hd.id
+	ghv.playerno = c.player_no
+	ghv.playerid = c.id
+	ghv.teamside = hd.teamside
+	getter.fall_time = 0
+	if hd.forcenofall:
+		ghv.fallflag = false
+	elif not ghv.fallflag:
+		ghv.fallflag = hd.air_fall != 0 if getter.state_type == "A" else hd.ground_fall
+	ghv.fall_animtype = hd.fall_animtype
+	_fall_values(ghv, hd, Support.f32(c.local_scale / getter.local_scale))
+	ghv.down_recover = hd.down_recover
+	ghv.down_recovertime = hd.down_recovertime if hd.down_recovertime >= 0 else \
+			int(getter.char_data.constants["data.liedown.time"])
+	getter.hitdef_targets_buffer.append(c.id)
+	if getter.hit_tmp == 0:
+		getter.hit_tmp = -1
+	if not getter.get_hit:
+		getter.hit_pause_time = maxi(1, Support.i32(hd.pausetime[1] + int(hpfix)))

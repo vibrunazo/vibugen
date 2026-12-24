@@ -706,8 +706,10 @@ func _bind_to_player(bt) -> void:
 
 # Char.dropTargets (char.go 10087-10110), at the end of actionPrepare: a target neither in move type H nor about to change
 # state is let go before the attacker's states read its targets, one hit by a HitDef of type None first of all (the
-# others leave by exitTarget, a part of a tick earlier). The last target takes its place
+# others leave by exitTarget, a part of a tick earlier). The last target takes its place. One with a ReversalDef keeps its own
 func drop_targets() -> void:
+	if hitdef.reversal_attr != 0 and hitdef.reversal_attr != HitDef.IERR:
+		return
 	var i := 0
 	while i < targets.size():
 		var t = world.player_by_id(targets[i])
@@ -936,11 +938,15 @@ func prepare_round() -> void:
 	enemy_near_clear()
 
 
-# The start of hitDef.Run's palette effect for the one it hits: none until a parameter asks for it, then HitDef.reset's (char.go 825-828)
+# The start of hitDef.Run's palette effect for the one it hits: none until a parameter asks for it, then HitDef.reset's (char.go 825-828).
+# reversalDef.Run has no part for MUGEN 1.1's inverted blend; its attribute is stored before any other parameter
 func hd_palfx() -> PalFx:
 	if hitdef.palfx == null:
 		hitdef.palfx = PalFx.new()
-		hitdef.palfx.begin(st_wgi())
+		if hitdef.reversal_attr == 0:
+			hitdef.palfx.begin(st_wgi())
+		else:
+			hitdef.palfx.clear(true)
 		hitdef.palfx.mul = Vector3i(255, 255, 255)
 	return hitdef.palfx
 
@@ -1049,8 +1055,8 @@ func remove_explods(id_asked: int) -> void:
 
 
 # The spark of a hit or of a SuperPause, as hitResultCheck's hitspark and superPause.Run make it (char.go 11535-11563, bytecode.go
-# 10534-10548): offset from this character, forward and down, on the front layer, held by no pause
-func spawn_spark(no: int, ffx: String, at: Array, priority: int) -> void:
+# 10534-10548): offset from this character, or from the one its ReversalDef reversed, forward and down, on the front layer, held by no pause
+func spawn_spark(no: int, ffx: String, at: Array, priority: int, from = self) -> void:
 	if explods.size() >= EXPLOD_MAX:
 		return
 	var x := Explod.new(self)
@@ -1061,7 +1067,7 @@ func spawn_spark(no: int, ffx: String, at: Array, priority: int) -> void:
 	x.relative = Vector3(at[0], at[1], 0)
 	x.super_move_time = -1
 	x.pause_move_time = -1
-	x.place(self)
+	x.place(from)
 	_commit_explod(x)
 
 
@@ -1091,6 +1097,14 @@ func make_dust(x: float, y: float, z: float, every: int) -> void:
 	dust.relative = Vector3(x, y, z)
 	dust.place(self)
 	_commit_explod(dust)
+
+
+# The get-hit acceleration in x and z, which IKEMEN GO adds in state -4 of its own system.zss. A MUGEN HitDef has none, so all a
+# character has of it is that a velocity of -0 becomes 0
+func gethit_x_accel() -> void:
+	if state_time > 0 and state_no in [5030, 5035, 5040, 5050, 5071, 5200] and pause_time_left() == 0:
+		vel.x = Support.f32(vel.x + ghv.xaccel)
+		vel.z = Support.f32(vel.z + ghv.zaccel)
 
 
 # The dust of a slide, which IKEMEN GO makes in state +1 of its own system.zss, after the character's: in move type H on the ground,
@@ -1962,6 +1976,18 @@ func move_hit() -> int:
 	return Support.i32(absi(move_contact_time)) if move_contact_type == MC_HIT else 0
 
 
+# Char.hitDefAttr (char.go 5501-5503) and HitDef.testAttr (1024-1027): in move type A, whether the HitDef's attribute shares a state type
+# and an attack with the flags asked. One that has hit still answers: its attribute is negative, and that bit is no attack
+func hit_def_attr(flags: int) -> bool:
+	var both: int = hitdef.attr & flags
+	return move_type == "A" and both & HitDef.ST_MASK != 0 and both & ~HitDef.ST_MASK & ~HitDef.IERR != 0
+
+
+# Char.moveReversed (char.go 5667-5672)
+func move_reversed() -> int:
+	return Support.i32(absi(move_contact_time)) if move_contact_type == MC_REVERSED else 0
+
+
 # Char.numPartner (char.go 5936-5941): the player's partners, numSimul - 1 of its side, in simul and tag modes only,
 # and 0 for an entity of no side. The side is the player number's parity, as IKEMEN GO's playerNo&1.
 func num_partner() -> int:
@@ -2178,7 +2204,7 @@ func _check_hitby_all_slots(getter_no: int, getter_id: int, ghd_attr: int, attr_
 	return non_stack_hit
 
 
-# Char.attrCheck (char.go 10599-10704) for a HitDef (no ReversalDef: refused): whether the attacker's HitDef ghd may
+# Char.attrCheck (char.go 10599-10704): whether the attacker's HitDef or ReversalDef ghd may
 # hit this entity at all: not while unhittable; not with no attribute; chainid and nochainid against the last hit
 # taken; the hitflag against this entity's state type and its being hit or falling (H, L, A, D; F, -, +); then the
 # HitBy and NotHitBy slots, with the attacker's state type as the attribute's SCA for a MUGEN attacker
@@ -2193,9 +2219,11 @@ func attr_check(getter, ghd, gstyp: String) -> bool:
 		for nci in ghd.nochainid:
 			if nci >= 0 and ghv.hitid == nci and ghv.playerid == ghd.playerid:
 				return false
+	# a ReversalDef asks only this entity's HitDef (10631-10661): valid, active, and of its attribute. Its guardflags and
+	# ignorereversaldef are IKEMEN GO's own, refused
 	if ghd.reversal_attr > 0:
-		Unported.reached("attrCheck: a ReversalDef")
-		return false
+		var both: int = hitdef.attr & ghd.reversal_attr
+		return hitdef.attr > 0 and atk_tmp != 0 and both & HitDef.ST_MASK != 0 and both & ~HitDef.ST_MASK != 0
 	if (ghd.hitflag & HitDef.HF_H == 0 and state_type == "S") or (ghd.hitflag & HitDef.HF_L == 0 and state_type == "C") or \
 			(ghd.hitflag & HitDef.HF_A == 0 and state_type == "A") or (ghd.hitflag & 8 == 0 and state_type == "L"):
 		return false
@@ -2213,9 +2241,10 @@ func attr_check(getter, ghd, gstyp: String) -> bool:
 	return _check_hitby_all_slots(getter.player_no, getter.id, ghd.attr, attr_sca)
 
 
-# Char.hittableByChar (char.go 10706-10790) for HitDefs (a ReversalDef is refused): whether the attacker getter's
+# Char.hittableByChar (char.go 10706-10790): whether the attacker getter's
 # HitDef ghd hits this entity c, when c may be attacking too. c wins when ghd cannot hit it at all; loses when its own
-# HitDef already hit getter, or when it has no valid attack; else by priority: the lower loses, the higher wins unless
+# HitDef already hit getter, or when it has no valid attack; a ReversalDef beats a HitDef that does not connect with it too, and of two
+# the one asked first wins where both connect; else by priority: the lower loses, the higher wins unless
 # its own attack also connects (countercheck), and at equal priority by the trade types, with Rand(0, 1) deciding two
 # attacks that both connect when c's unhittabletime[0] is above 0 and getter's hitonce is not 0 (throws)
 func hittable_by_char(getter, ghd, gst: String, proj: bool) -> bool:
@@ -2230,8 +2259,14 @@ func hittable_by_char(getter, ghd, gst: String, proj: bool) -> bool:
 			return false
 		return (getter.atk_tmp >= 0 or not has_target(getter.id)) and not getter.has_target_of_hitdef(id) and \
 				getter.attr_check(self, hitdef, state_type) and world.clsn_check(self, getter, 1, hitdef.p2clsncheck)
-	if hitdef.reversal_attr > 0 or ghd.reversal_attr > 0:
-		Unported.reached("hittableByChar: a ReversalDef")
+	if hitdef.reversal_attr > 0:
+		if ghd.reversal_attr > 0: # 10741-10748
+			if countercheck.call():
+				atk_tmp = -1
+				return getter.atk_tmp < 0
+			return true
+		return not countercheck.call()
+	if ghd.reversal_attr > 0: # 10752-10754
 		return true
 	if hitdef.priority < ghd.priority:
 		return true

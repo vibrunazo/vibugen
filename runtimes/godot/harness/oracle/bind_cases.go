@@ -118,10 +118,16 @@ func runBind(_ *Char, chars []*Char, k camCase) string {
 	return strings.Join(out, " | ")
 }
 
+// holderReversal draws reversal_attr for one that holds targets: none, a ReversalDef, one that is spent, or what a spent HitDef leaves
+func holderReversal(r *rand.Rand) int32 {
+	return []int32{0, 0, IErr, 7 | 0x3fc0, (7 | 0x3fc0) | IErr}[r.Intn(5)]
+}
+
 // genBind draws the bind cases
 func genBind(r *rand.Rand, stage func() camStage, emit func(camCase) string) int {
 	const cases = 6000
 	arms, own := map[string]int{}, map[string]int{}
+	rv := rand.New(rand.NewSource(20261240)) // the ReversalDefs, drawn apart so the cases stay as they were
 	num := func() string { return encF(float32(r.Intn(241)-120) * 0.35) }
 	for i := 0; i < cases; i++ {
 		chars := drawChars(r, 3, false)
@@ -131,6 +137,7 @@ func genBind(r *rand.Rand, stage func() camStage, emit func(camCase) string) int
 			h.Ikemen = r.Intn(4) == 0
 			h.Targets, h.GhvTargetedBy, h.GhvHitid = nil, nil, int32(r.Intn(3)-1)
 			h.Res.GetHit, h.Res.Ko = r.Intn(4) == 0, false
+			h.Res.RevAttr = holderReversal(rv)
 			h.Res.Life = []int32{1000, 60, 1}[r.Intn(3)]
 			chars[j].Acttmp = []int8{-2, 0, 1, 1}[r.Intn(4)]
 			chars[j].Facing = encF([]float32{1, -1}[r.Intn(2)])
@@ -190,6 +197,14 @@ func genBind(r *rand.Rand, stage func() camStage, emit func(camCase) string) int
 				s.Minus = []int8{-1, -2, -3, -4, 1}[r.Intn(5)]
 			}
 			op.Steps = append(op.Steps, s)
+			if s.What == "exit" && rv.Intn(2) == 0 { // the two who may hold it bind it again: one with a ReversalDef still has it on its list
+				for o := 1; o < 3; o++ {
+					op.Steps = append(op.Steps, bindStep{What: "bind", C: (s.C + o) % 3, Id: -1, Time: int32(1 + rv.Intn(3)), At: s.At, Minus: -2, Cam: s.Cam, Other: s.C})
+				}
+				for t := 1 + rv.Intn(3); t > 0; t-- {
+					op.Steps = append(op.Steps, bindStep{What: "tick", C: s.C, At: s.At, Minus: 3, Cam: s.Cam, Other: s.Other})
+				}
+			}
 			if s.What == "add" || s.What == "set" { // read before its own posUpdate clears it
 				t := s
 				t.What = "dist"

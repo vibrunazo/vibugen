@@ -375,6 +375,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_i(c.move_guarded())
 			Op.OC_movehit:
 				push_i(c.move_hit())
+			Op.OC_movereversed:
+				push_i(c.move_reversed())
 			Op.OC_hitcount: # bytecode.go 2242-2243, 2363-2364, 2251-2252, 2249-2254
 				push_i(c.hit_count)
 			Op.OC_uniqhitcount:
@@ -415,6 +417,9 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 			Op.OC_movetype: # bytecode.go 2284-2286: the operand shifted by 15 (MT_I 1, MT_H 2, MT_A 4)
 				push_b(c.move_type == {1: "I", 2: "H", 4: "A"}.get(be[i], ""))
 				i += 1
+			Op.OC_hitdefattr: # bytecode.go 2244-2246
+				push_b(c.hit_def_attr(be.decode_s32(i)))
+				i += 4
 			Op.OC_var:
 				set_top(var_get(c, top().to_i(), "vars"))
 			Op.OC_sysvar:

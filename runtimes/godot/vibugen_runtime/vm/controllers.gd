@@ -267,7 +267,9 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 		"playSnd":
 			return _play_snd(ctrl["params"], c)
 		"hitDef":
-			return _hit_def(ctrl["params"], c)
+			return _hit_def(ctrl["params"], c, Op.hitDef_redirectid, "HitDef")
+		"reversalDef":
+			return _hit_def(ctrl["params"], c, Op.reversalDef_redirectid, "ReversalDef")
 		"hitBy":
 			return _hit_by(ctrl["params"], c, false)
 		"notHitBy":
@@ -464,9 +466,10 @@ static func _hit_override(params: Array, c: Entity) -> bool:
 
 
 # hitDef.Run (bytecode.go 7966-8002) for the parameters step 1c.1 ports (the backend's hitDefParams): the reset, each
-# parameter as runSub stores it (7577-7964), then finalizeParams. Any other parameter stops the run by name.
-static func _hit_def(params: Array, c: Entity) -> bool:
-	var crun := _redirected(c, params, Op.hitDef_redirectid, "HitDef")
+# parameter as runSub stores it (7577-7964), then finalizeParams; and reversalDef.Run (8011-8036), the same with reversal.attr. Any other
+# parameter stops the run by name.
+static func _hit_def(params: Array, c: Entity, redirect: int, what: String) -> bool:
+	var crun := _redirected(c, params, redirect, what)
 	if crun == null:
 		return false
 	crun.hd_begin()
@@ -476,6 +479,8 @@ static func _hit_def(params: Array, c: Entity) -> bool:
 		match p[0]:
 			Op.hitDef_attr:
 				hd.attr = Exp.eval_i(v[0], c)
+			Op.reversalDef_reversal_attr:
+				hd.reversal_attr = Exp.eval_i(v[0], c)
 			Op.hitDef_guardflag:
 				hd.guardflag = Exp.eval_i(v[0], c)
 			Op.hitDef_hitflag:
@@ -668,7 +673,7 @@ static func _hit_def(params: Array, c: Entity) -> bool:
 					hd.air_velocity[1] = Exp.eval_f(v[1], c)
 			_:
 				if p[0] > Op.palFX_hue:
-					Unported.reached("HitDef's parameter %d" % p[0])
+					Unported.reached("%s's parameter %d" % [what, p[0]])
 					return false
 				_palfx_param(crun.hd_palfx(), p, c)
 	crun.hd_finish()

@@ -16,6 +16,7 @@ package godot
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"path"
 	"regexp"
 	"sort"
@@ -579,7 +580,7 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true},
 	"Width":       {"edge": true, "player": true, "value": true},
 	"VarRangeSet": {"first": true, "last": true, "value": true, "fvalue": true},
-	"HitDef":      hitDefParams, "HitBy": {"slot": true, "attr": true, "time": true},
+	"HitDef":      hitDefParams, "ReversalDef": reversalDefParams, "HitBy": {"slot": true, "attr": true, "time": true},
 	"NotHitBy":    {"slot": true, "attr": true, "time": true},
 	"HitOverride": {"attr": true, "slot": true, "stateno": true, "time": true, "forceair": true},
 	"Pause":       {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true},
@@ -611,17 +612,22 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"fall_envshake_time": true, "fall_envshake_freq": true, "fall_envshake_phase": true, "fall_envshake_ampl": true,
 	"palfx.time": true, "color": true, "add": true, "mul": true, "sinadd": true, "invertall": true} // palfx's: 1d.2b
 
+// reversalDefParams are ReversalDef's: its own reversal.attr, and every one of HitDef's, which its Run hands on to HitDef's (step 1d.3).
+// Its two guardflags are IKEMEN GO's own
+var reversalDefParams = func() map[string]bool {
+	params := maps.Clone(hitDefParams)
+	params["reversal_attr"] = true
+	return params
+}()
+
 // attrFlags are the controllers whose attr is a hit attribute of literal flags, each with the constant that packs it
 var attrFlags = map[string]string{"HitBy": "hitBy_attr", "NotHitBy": "hitBy_attr", "HitOverride": "hitOverride_attr"}
 
-// laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
-var laterControllers = map[string]string{"ReversalDef": "step 1d.3"}
-
-// hitDefFlagParams are HitDef's parameters whose value is packed flags, each the field it sets and the constant whose
-// flag values pack it
-var hitDefFlagParams = map[string]string{"attr": "attr", "guardflag": "guardflag", "hitflag": "hitflag",
-	"ground_type": "ground_type", "animtype": "animtype", "air_type": "air_type", "air_animtype": "air_animtype",
-	"fall_animtype": "fall_animtype"}
+// hitDefFlagParams are HitDef's and ReversalDef's parameters whose value is packed flags, each the constant whose flag values pack it;
+// each sets the field of its name
+var hitDefFlagParams = map[string]string{"attr": "hitDef_attr", "guardflag": "hitDef_guardflag", "hitflag": "hitDef_hitflag",
+	"ground_type": "hitDef_ground_type", "animtype": "hitDef_animtype", "air_type": "hitDef_air_type",
+	"air_animtype": "hitDef_air_animtype", "fall_animtype": "hitDef_fall_animtype", "reversal_attr": "reversalDef_reversal_attr"}
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets: ASF_nowalk and ASF_noautoturn,
 // which the hard-coded walk and the automatic turn read, the three no-guard flags, which the guard flag reads, and
@@ -709,18 +715,15 @@ func (f *fn) intParam(x *ir.Node, fallback bool, write func(code string)) {
 func actionRefusal(c *ir.Controller) string {
 	ok := actionParams[c.Type]
 	if ok == nil {
-		if step := laterControllers[c.Type]; step != "" {
-			return "the controller " + c.Type + ", not ported yet (" + step + ")"
-		}
 		return "the controller " + c.Type + ", not ported yet"
 	}
 	for _, p := range c.Params {
 		if !ok[p.Name] {
 			return c.Type + "'s parameter " + p.Name + ", not ported yet"
 		}
-		if c.Type == "HitDef" {
+		if c.Type == "HitDef" || c.Type == "ReversalDef" {
 			if why := hitDefRefusal(&p); why != "" {
-				return why
+				return c.Type + "'s " + why
 			}
 		}
 		if why := effectRefusal(c, &p); why != "" {
@@ -751,28 +754,28 @@ func actionRefusal(c *ir.Controller) string {
 	return ""
 }
 
-// hitDefRefusal is why the backend cannot write one of a HitDef's ported parameters as given, or "": a flag parameter
+// hitDefRefusal is why the backend cannot write one of a HitDef's or ReversalDef's ported parameters as given, or "": a flag parameter
 // whose flags are not one literal set; affectteam other than its default E (Simul and Tag, Milestone 2); priority's
 // type not one literal flag.
 func hitDefRefusal(p *ir.Param) string {
-	if _, ok := hitDefFlagParams[p.Name]; ok {
+	if konst, ok := hitDefFlagParams[p.Name]; ok {
 		fl := p.Values[0].Expr
 		if fl == nil || fl.Kind != "Flags" || fl.Form != "" {
-			return "HitDef's " + p.Name + " not literal flags"
+			return p.Name + " not literal flags"
 		}
-		if _, err := cns.ParamFlags("hitDef_"+p.Name, fl.Flags); err != nil {
-			return "HitDef's " + p.Name + ": " + err.Error()
+		if _, err := cns.ParamFlags(konst, fl.Flags); err != nil {
+			return p.Name + ": " + err.Error()
 		}
 	}
 	switch p.Name {
 	case "affectteam":
 		if x := p.Values[0].Expr; x == nil || x.Kind != "Int" || x.Int != 1 {
-			return "HitDef's affectteam other than E, not ported yet (Simul and Tag, Milestone 2)"
+			return "affectteam other than E, not ported yet (Simul and Tag, Milestone 2)"
 		}
 	case "priority":
 		if len(p.Values) > 1 {
 			if fl := p.Values[1].Expr; fl == nil || fl.Kind != "Flags" || len(fl.Flags) != 1 {
-				return "HitDef's priority type not one literal flag"
+				return "priority type not one literal flag"
 			}
 		}
 	}
@@ -1034,7 +1037,7 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				})
 			}
 		}, func() { f.w.line("e.play_sound()") })
-	case "HitDef":
+	case "HitDef", "ReversalDef":
 		f.hitDef(c, fallback)
 	case "HitBy", "NotHitBy":
 		// hitBy.runSub (bytecode.go 4956-4997): slot, attr and time in stored order (MUGEN's value and value2 each

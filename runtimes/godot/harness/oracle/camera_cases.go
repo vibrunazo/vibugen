@@ -109,7 +109,8 @@ type hitResProps struct {
 	Getpower, Givepower, P1sprpriority, P2sprpriority int32
 	Guardflag, Snaptime, P1stateno, Unhittable1       int32
 	Cornerpush, Mindist                               string
-	Kill, GroundFall, Score, Reversal                 bool
+	Kill, GroundFall, Score                           bool
+	RevAttr                                           int32     `json:",omitempty"` // reversal.attr: a ReversalDef
 	SparkOwn                                          bool      // sparkno has the prefix S
 	SoundFfx                                          [2]string // the prefixes of hitsound and guardsound
 	Life, Defence, Attack                             int32
@@ -443,9 +444,7 @@ func makeHitChar(cc camChar, id int32) *Char {
 	if x.Score {
 		hd.score[0] = 1
 	}
-	if x.Reversal {
-		hd.reversal_attr = hd.attr
-	}
+	hd.reversal_attr = x.RevAttr
 	c.life, c.global.attackBase = x.Life, x.Attack
 	c.finalDefense = float64(float32(x.Defence) / 100)
 	c.global.data.liedown.time = 60
@@ -495,19 +494,20 @@ func hitState(c *Char) string {
 		if e.id == IErr { // its action does not exist: it goes with the next update
 			continue
 		}
-		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s:%d:%d:%d:%d:%d", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
-			encF(e.relativePos[1]), encF(e.facing), e.sprpriority, e.layerno, Btoi(e.ownpal), e.supermovetime, e.pausemovetime)
+		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s:%d:%d:%d:%d:%d:%d:%s:%s", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
+			encF(e.relativePos[1]), encF(e.facing), e.sprpriority, e.layerno, Btoi(e.ownpal), e.supermovetime, e.pausemovetime,
+			e.bindId, encF(e.pos[0]), encF(e.pos[1]))
 	}
 	return fmt.Sprintf("mc %d %d hp %d tg %v hdtb %v hdt %v jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s "+
-		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s",
+		"hd %d %d %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s",
 		c.mctype, c.mctime, c.hitPauseTime, c.targets, c.hitdefTargetsBuffer, c.hitdefTargets, c.juggle, c.mhv.power, g.power,
 		c.uniqHitCount, c.receivedHits, Btoi(c.counterHit), c.unhittableTime, Btoi(c.hitdefContact), encF(c.p1facing), c.sprPriority,
-		Btoi(c.csf(CSF_gethit)), Btoi(c.stchtmp), snd, c.hitdef.hitonce, c.hitdef.attr,
+		Btoi(c.csf(CSF_gethit)), Btoi(c.stchtmp), snd, c.hitdef.hitonce, c.hitdef.attr, c.hitdef.hitflag, c.hitdef.reversal_attr,
 		g.hitshaketime, g.hittime, g.slidetime, g.ctrltime, encF(g.xvel), encF(g.yvel), g.groundtype, g.airtype, g.animtype,
 		g.damage, g.hitcount, g.hitid, g.playerid, g.playerno, g.teamside, g.attr, Btoi(g.guarded), Btoi(g.fallflag),
 		Btoi(g.kill), g.hitpower, g.hitdamage, g.facing, g.priority, g._type, tb, encF(g.xoff), encF(c.mhv.cornerpush_veloff),
 		encF(g.ground_velocity[0])) + hitStateFall(c) + bindOf(c) + fmt.Sprintf(" mt %d %d", c.superMovetime, c.pauseMovetime) +
-		overOf(c) + fmt.Sprintf(" %d %d", Btoi(c.mhv.overridden), c.ss.stateType)
+		overOf(c) + fmt.Sprintf(" %d %d ht %d", Btoi(c.mhv.overridden), c.ss.stateType, c.hittmp)
 }
 
 // hitStateFall is the rest of what a hit's result writes and the hit cases read: the GetHitVar fields hitState leaves
@@ -1284,7 +1284,7 @@ func runCamCase(k camCase) (out string) {
 		}
 		return strings.Join(o, " | ")
 	case "hit":
-		// collisionDetection's player hit detection (char.go 14158-14205): sortedOrder (a HitDef first, then by id),
+		// collisionDetection's player hit detection (char.go 14158-14205): sortedOrder (a ReversalDef first, then a HitDef, then by id),
 		// then hitDetectionPlayer for each getter, the hit's result included; then what the run leaves on each
 		// character, or the stop the case's one parameter outside the domain reached (hitOutReached)
 		var chars []*Char
@@ -1312,7 +1312,12 @@ func runCamCase(k camCase) (out string) {
 		sys.workingState = &workingStateStub{}
 		vgHitStop = nil
 		sorted := append([]*Char{}, chars...)
-		pr := func(c *Char) int32 { return Btoi(c.hitdef.attr > 0) }
+		pr := func(c *Char) int { // getPr, 14168-14176
+			if c.hitdef.reversal_attr > 0 {
+				return 2
+			}
+			return int(Btoi(c.hitdef.attr > 0))
+		}
 		sort.SliceStable(sorted, func(i, j int) bool {
 			if pr(sorted[i]) != pr(sorted[j]) {
 				return pr(sorted[i]) > pr(sorted[j])
@@ -1566,8 +1571,14 @@ func genCam(dir string) {
 	rg := rand.New(rand.NewSource(20261223)) // the guard's later additions, drawn apart so the cases stay as they were
 	rb := rand.New(rand.NewSource(20261225)) // and the binds'
 	ro := rand.New(rand.NewSource(20261236)) // and the HitOverride slots
-	for i := 0; i < 15000; i++ {
+	rr := rand.New(rand.NewSource(20261238)) // and the ReversalDefs': cases of their own, after the others
+	reversals := map[string]int{}
+	for i := 0; i < 23000; i++ {
 		aimed := i >= 12000 // both attack, every gate of the getter open: the trades, priorities and throws
+		r, arms := r, arms
+		if i >= 15000 {
+			r, arms, aimed = rr, reversals, i%2 == 0
+		}
 		chars := randPushChars(r, 2)
 		x := float32(r.Intn(200) - 100)
 		for j := range chars {
@@ -1604,8 +1615,6 @@ func genCam(dir string) {
 		// a getter in the air or lying down, a fall and a y velocity are ported (step 1c.2): no longer stops
 		out := ""
 		if r.Intn(4) == 0 {
-			// no ReversalDef: the runtime's stops for it are inside detection, where IKEMEN GO's code leaves no mark, and
-			// the backend refuses the controller
 			out = []string{"score", "", "p1stateno", ""}[r.Intn(4)]
 		}
 		arms["out="+out]++
@@ -1674,12 +1683,24 @@ func genCam(dir string) {
 		for j := range chars {
 			randOver(ro, &chars[j].Hit.Res, []int32{0, 300}, arms)
 		}
+		if i >= 15000 {
+			randReversal(r, chars, aimed, arms)
+		}
 		k := camCase{Kind: "hit", Stage: randStage(r), Chars: chars}
 		k.Stage.View, k.Stage.AutoZoom, k.Stage.ZoomActive = 0, false, false // a stage the fighting view runs on, no zoom
 		one := encF(1)
 		k.Stage.Ztopscale, k.Stage.Startzoom, k.Stage.Zoomin, k.Stage.Zoomout = one, one, one, one
 		res := emit(k)
-		if strings.Contains(res, "mc 0 -1 ") || strings.Contains(res, "mc 1 -1 ") {
+		if i >= 15000 {
+			for j, s := range strings.Split(res, " | ") {
+				if strings.Contains(s, "mc 2 -1 ") {
+					arms["reversed"]++
+					if chars[j-1].Hit.Res.RevAttr > 0 {
+						arms["reversed, a ReversalDef itself"]++
+					}
+				}
+			}
+		} else if strings.Contains(res, "mc 0 -1 ") || strings.Contains(res, "mc 1 -1 ") {
 			hitReached++
 		}
 		if strings.Contains(res, "mc 1 -1 ") {
@@ -1695,6 +1716,9 @@ func genCam(dir string) {
 	for _, key := range keys {
 		fmt.Printf(" %s %d;", key, arms[key])
 	}
+	fmt.Println()
+	fmt.Print("reversals, 8000 cases, inputs and results by arm:")
+	printArms(reversals)
 	fmt.Println()
 	fmt.Printf("push, aimed: %d of 4000 cases push; of those, %d with the first two weights unequal, %d with a y gap "+
 		"about the height (that player pushed), %d with the player at its limit pushed, %d with three or four players\n",
@@ -1888,6 +1912,72 @@ func randBind(r *rand.Rand, cc *camChar, other int, arms map[string]int) {
 	}
 }
 
+// randReversal gives one of the two, or both, a ReversalDef: alone or with a HitDef's attr, of every attribute or of some; and draws
+// what it reads of the two: the one reversed marked so already, its type None in the air, the y of the spark, a target of the HitDef. One that
+// is aimed mostly takes every attribute, with nothing before it in the way. A HitDef may be spent, and one of the two at another scale
+func randReversal(r *rand.Rand, chars []camChar, aimed bool, arms map[string]int) {
+	who := []int{1, 1, 2, 2, 3}[r.Intn(5)]
+	for j := range chars {
+		h := chars[j].Hit
+		x := &h.Res
+		if x.More.Ints == nil {
+			x.More.Ints = map[string]int32{}
+		}
+		if x.More.Floats == nil {
+			x.More.Floats = map[string]string{}
+		}
+		x.More.Floats["sparkxy1"] = encF([]float32{0, -12.5, 7}[r.Intn(3)])
+		if r.Intn(4) == 0 {
+			x.More.Ints["air_type"] = 0
+			arms["air type None"]++
+		}
+		if r.Intn(6) == 0 {
+			h.Hittmp = -1
+			arms["hittmp -1"]++
+		}
+		if r.Intn(10) == 0 { // reversed by the other before, or having hit it
+			h.HitdefTargets = []int32{int32(57 - j)}
+			arms["a target of its HitDef"]++
+		}
+		if r.Intn(8) == 0 { // the two at two local scales
+			chars[j].Push.Localcoord, chars[j].Localscl = 640, encF(0.5)
+			arms["at 640"]++
+		}
+		if who&(1<<j) == 0 {
+			if h.Attr == 0 && r.Intn(4) != 0 { // the other mostly attacks
+				h.Attr, h.Atktmp = []int32{1, 2, 4}[r.Intn(3)]|[]int32{64, 512, 4096, 128}[r.Intn(4)], 1
+			}
+			continue
+		}
+		x.RevAttr = []int32{7, 7, 7, 1, 2, 6}[r.Intn(6)] | []int32{0x3fc0, 0x3fc0, 64, 576, 4096}[r.Intn(5)]
+		if r.Intn(20) == 0 {
+			x.RevAttr = IErr // one that is spent
+		}
+		if aimed && r.Intn(4) != 0 {
+			x.RevAttr, x.Changing, h.HitdefTargets, h.Atktmp = 7|0x3fc0, false, nil, 1
+			chars[1-j].Hit.Res.Changing, chars[1-j].Hit.HitdefTargets = false, nil
+		}
+		if r.Intn(4) != 0 {
+			h.Attr = 0
+		} else {
+			arms["with a HitDef's attr"]++
+		}
+		if h.Atktmp == 0 && r.Intn(8) != 0 { // Char.update's: a ReversalDef is active in any move type
+			h.Atktmp = 1
+		}
+		if r.Intn(6) == 0 {
+			x.P1stateno = 300
+		}
+	}
+	for j := range chars {
+		if h := chars[j].Hit; h.Attr > 0 && r.Intn(8) == 0 { // a HitDef that is spent keeps its attribute under the sign (updateStateType)
+			h.Attr |= IErr
+			arms["a spent HitDef"]++
+		}
+	}
+	arms[fmt.Sprintf("by %s", []string{"", "P1", "P2", "both"}[who])]++
+}
+
 // bindOf: a character's bind, as camera_adapter.gd's _bind writes it
 func bindOf(c *Char) string {
 	s := fmt.Sprintf(" bind %d %d", c.bindToId, c.bindTime)
@@ -1902,8 +1992,6 @@ func setHitOut(cc *camChar, out string, j int) {
 	x := &cc.Hit.Res
 	x.Out = out
 	switch out {
-	case "reversal":
-		x.Reversal = true
 	case "score":
 		x.Score = true
 	case "p1stateno":
@@ -1918,9 +2006,6 @@ var hitDiag = os.Getenv("VG_HITDIAG") != ""
 // hitOutReached: whether the run reached the case's parameter outside the domain, read from what IKEMEN GO's own code
 // left
 func hitOutReached(out string, chars []*Char) bool {
-	if out == "reversal" {
-		return chars[0].mctype == MC_Reversed || chars[1].mctype == MC_Reversed
-	}
 	names := map[string]string{"score": "a score"}
 	for _, n := range vgHitStop {
 		if n == names[out] {

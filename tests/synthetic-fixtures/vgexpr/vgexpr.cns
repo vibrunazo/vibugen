@@ -304,3 +304,33 @@ type = VarSet
 trigger1 = 1
 v = 90
 value = palno
+
+[State 1000, row 91: MoveReversed]
+type = VarSet
+trigger1 = 1
+v = 91
+value = movereversed
+
+[State 1000, row 92: MoveContact, 0 for a reversal]
+type = VarSet
+trigger1 = 1
+v = 92
+value = movecontact
+
+[State 1000, row 93: HitDefAttr of any attack]
+type = VarSet
+trigger1 = 1
+v = 93
+value = hitdefattr = SCA, AA, AT, AP
+
+[State 1000, row 94: HitDefAttr of one state type and two attacks]
+type = VarSet
+trigger1 = 1
+v = 94
+value = hitdefattr = S, NA, SP
+
+[State 1000, row 95: HitDefAttr of two state types and the throws]
+type = VarSet
+trigger1 = 1
+v = 95
+value = hitdefattr = CA, AT

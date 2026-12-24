@@ -17,7 +17,8 @@
 // wrote: on the two characters, on sys and, for a SuperPause, its spark. What it is to set again when it is not given holds another value before.
 //
 // An Explod or a MakeDust (step 1d.2b) runs the same way too, and its lines are the explod it made; and a PalFX, an AllPalFX, a BGPalFX, an
-// AfterImage, an AfterImageTime or an EnvShake, whose lines are all that any of them writes. A HitOverride's (step 1d.3) are the eight slots.
+// AfterImage, an AfterImageTime or an EnvShake, whose lines are all that any of them writes. A HitOverride's (step 1d.3) are the eight slots; a
+// ReversalDef's the HitDef it leaves.
 
 package main
 
@@ -43,7 +44,7 @@ type vgHDFile struct {
 	AttackDepth   [2]float32         `json:"attack_depth"`
 	Controllers   []struct {
 		State  int32  `json:"state"`
-		Type   string `json:"type"` // hitDef, pause, superPause, explod, makeDust, palFX, allPalFX, bgPalFX, afterImage, afterImageTime, envShake or hitOverride
+		Type   string `json:"type"` // hitDef, pause, superPause, explod, makeDust, palFX, allPalFX, bgPalFX, afterImage, afterImageTime, envShake, hitOverride or reversalDef
 		Params string `json:"params"`
 	} `json:"controllers"`
 }
@@ -88,7 +89,7 @@ func vgHitDefs(inPath, outPath string) error {
 			}
 			continue
 		}
-		if ctl.Type != "hitDef" {
+		if ctl.Type != "hitDef" && ctl.Type != "reversalDef" {
 			for _, line := range vgPauseLines(c, ctl.Type, StateControllerBase(raw)) {
 				fmt.Fprintf(w, "%d %s\n", ctl.State, line)
 			}
@@ -96,7 +97,11 @@ func vgHitDefs(inPath, outPath string) error {
 		}
 		sys.chars[1] = []*Char{newChar(1, 0)}
 		vgInAnothers(c)
-		hitDef(StateControllerBase(raw)).Run(c, nil)
+		if ctl.Type == "reversalDef" {
+			reversalDef(raw).Run(c, nil)
+		} else {
+			hitDef(StateControllerBase(raw)).Run(c, nil)
+		}
 		for _, line := range vgHDFields(&c.hitdef) {
 			fmt.Fprintf(w, "%d %s\n", ctl.State, line)
 		}

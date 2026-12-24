@@ -28,7 +28,7 @@ Every swap must apply to the files as they are, with --only or without: one that
 swap the table cannot apply checks nothing. The output of each check the unaltered code fails is kept in
 <work>/baseline-<slot>-<check>.log, which nothing removes.
 
-    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause|explod|override] [--failfast]
+    python runtimes/godot/harness/swaps.py <work folder> [--list] [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause|explod|override|reversal] [--failfast]
 
 --first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
@@ -356,7 +356,11 @@ def swaps():
     add('all three', RUNNER, 'bind: 5050, still held', ('\t\tchange_state(e, 5050, -1, -1, e.char_data)\n\t\te.gethit_bind_clear()\n', '\t\tchange_state(e, 5050, -1, -1, e.char_data)\n'))
     add('all three', RUNNER, "bind: into the state owner's 5050", ('\t\tchange_state(e, 5050, -1, -1, e.char_data)\n\t\te.gethit', '\t\tchange_state(e, 5050)\n\t\te.gethit'))
     add('all three', RUNNER, "bind: the time counts in the holder's pause", ('\telif bt.act_tmp > -2: # not Char.pause\n', '\telse:\n'))
-    add('all three', RUNNER, 'bind: the time goes by two', ('\t\te.bind_time -= 1\n', '\t\te.bind_time -= 2\n'))
+    add('all three', RUNNER, 'bind: the time goes by two', ('\telif bt.act_tmp > -2: # not Char.pause\n\t\te.bind_time -= 1\n', '\telif bt.act_tmp > -2: # not Char.pause\n\t\te.bind_time -= 2\n'))
+    free = '\t\tif e.act_tmp > -2: # not Char.pause\n\t\t\te.bind_time -= 1\n\t\t\tif e.bind_time == 0:\n\t\t\t\te.reset_bind()\n'
+    for label, to in (('its time kept', free.replace('-= 1', '-= 0')), ('its time in a pause too', free.replace('e.act_tmp > -2', 'true')),
+                      ('its bind kept at 0', free.replace('e.reset_bind()', 'pass')), ('its bind gone a tick early', free.replace('== 0', '<= 1'))):
+        add('all three', RUNNER, 'bind: one not target bound, ' + label, (free, to))
     add('all three', HIT_RESULT, "bind: still held after the holder's hit", ('\t\tgetter.reset_bind()\n', '\t\tpass\n'))
     add('all three', HIT_RESULT, 'bind: a hit by anyone ends the bind', ('\tif getter.bind_to_id == c.id: #', '\tif true: #'))
     add('all three', HIT_RESULT, 'bind: a snap with a time holds nobody', ('\t\t\tgetter.set_bind_to(c)\n', ''))
@@ -483,7 +487,7 @@ def swaps():
     add('all three', HIT_RESULT, 'pause: one hit in a super pause stays held', ('getter.super_move_time = maxi(getter.super_move_time, ghv.hitshaketime)', 'pass'))
     add('all three', HIT_RESULT, 'pause: one hit in a pause stays held', ('getter.pause_move_time = maxi(getter.pause_move_time, ghv.hitshaketime)', 'pass'))
     add('all three', HIT_RESULT, 'pause: one hit in a super pause moves for its shake alone', ('maxi(getter.super_move_time, ghv.hitshaketime)', 'ghv.hitshaketime'))
-    add('all three', HIT_RESULT, "pause: a hit's spark over a super's", ('c.mhv_sparkxy,\n\t\t\t\tSupport.I32_MIN)', 'c.mhv_sparkxy,\n\t\t\t\t1)'))
+    add('all three', HIT_RESULT, "pause: a hit's spark over a super's", ('c.mhv_sparkxy,\n\t\t\t\tSupport.I32_MIN, p1)', 'c.mhv_sparkxy,\n\t\t\t\t1, p1)'))
     add('plain+fallback', GODOT_GO, "pause: Pause's time into its move time", ('\t\t\tcase "time":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)\n\t\t\tcase "movetime":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)\n\t\t\tcase "pausebg":\n\t\t\t\tf.list(p, fallback, "b", []string{"e.world.pause_bg', '\t\t\tcase "time":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)\n\t\t\tcase "movetime":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)\n\t\t\tcase "pausebg":\n\t\t\t\tf.list(p, fallback, "b", []string{"e.world.pause_bg'))
     add('plain+fallback', GODOT_GO, "pause: Pause's move time into its time", ('\t\t\tcase "time":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)\n\t\t\tcase "movetime":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)\n\t\t\tcase "pausebg":\n\t\t\t\tf.list(p, fallback, "b", []string{"e.world.pause_bg', '\t\t\tcase "time":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)\n\t\t\tcase "movetime":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)\n\t\t\tcase "pausebg":\n\t\t\t\tf.list(p, fallback, "b", []string{"e.world.pause_bg'))
     add('plain+fallback', GODOT_GO, "pause: Pause's endcmdbuftime as the super's", ('"e.world.pause_end_cmd_buf_time = %s"', '"e.world.super_end_cmd_buf_time = %s"'))
@@ -1304,15 +1308,15 @@ def swaps():
     add('all three', HIT_RESULT, 'guard: the hit\'s red life', ('hd.guardredlife if guarded else hd.hitredlife', 'hd.hitredlife'))
     add('all three', HIT_RESULT, 'guard: the attacker\'s power as for a hit', ('hd.guardgetpower if guarded else hd.hitgetpower', 'hd.hitgetpower'))
     add('all three', HIT_RESULT, 'guard: the getter\'s power as for a hit', ('hd.guardgivepower if guarded else hd.hitgivepower', 'hd.hitgivepower'))
-    add('all three', HIT_RESULT, 'guard: counted as a received hit', ('\tif guarded:\n\t\treturn true\n', ''))
+    add('all three', HIT_RESULT, 'guard: counted as a received hit', ('\tif unguarded and (ghvset or getter.get_hit) and getter.hover_idx < 0', '\tif (ghvset or getter.get_hit) and getter.hover_idx < 0'))
     add('all three', HIT_RESULT, 'guard: the attacker\'s own guard pause for the getter', ('maxi(0, hd.guard_pausetime[1])', 'maxi(0, hd.guard_pausetime[0])'))
     add('all three', HIT_RESULT, 'guard: the hit time below 0 kept', ('maxi(0, hd.guard_hittime)', 'hd.guard_hittime'))
     add('all three', HIT_RESULT, 'guard: the ground\'s control time in the air', ('hd.airguard_ctrltime if air else hd.guard_ctrltime', 'hd.guard_ctrltime'))
     add('all three', HIT_RESULT, 'guard: the ground\'s velocity in the air', ('hd.airguard_velocity if air else hd.guard_velocity', 'hd.guard_velocity'))
     add('all three', HIT_RESULT, 'guard: a fall kept through a guard', ('\tghv.fallflag = false\n\tghv.guardcount += 1\n', '\tghv.guardcount += 1\n'))
     add('all three', HIT_RESULT, 'guard: the guard count left', ('\tghv.guardcount += 1\n', ''))
-    add('all three', HIT_RESULT, 'guard: MoveContact set by a guarded hit of type None', ('if hit_result >= -1:', 'if hit_result >= -2:'))
-    add('all three', HIT_RESULT, 'guard: a guarded hit as MoveHit', ('MC_GUARDED if hit_result == 2 else MC_HIT', 'MC_HIT'))
+    add('all three', HIT_RESULT, 'guard: MoveContact set by a guarded hit of type None', ('if hit_result >= -1 or c.hitdef.reversal_attr > 0:', 'if true:'))
+    add('all three', HIT_RESULT, 'guard: a guarded hit as MoveHit', ('MC_GUARDED if absi(hit_result) == 2 else MC_HIT', 'MC_HIT'))
     add('all three', HIT_RESULT, 'guard: the hit\'s pause for the attacker', ('c.hitdef.guard_pausetime[0] + int(hpfix)', 'c.hitdef.pausetime[0] + int(hpfix)'))
     add('all three', HIT_DEF, 'guard: a negative guard distance taken', ('\tif distance >= 0:\n\t\tguard_dist_x', '\tif true:\n\t\tguard_dist_x'))
     add(PF, GODOT_GO, 'guard: nostandguard and nocrouchguard swapped', ('"nostandguard": "no_stand_guard", "nocrouchguard": "no_crouch_guard"', '"nostandguard": "no_crouch_guard", "nocrouchguard": "no_stand_guard"'))
@@ -1462,13 +1466,90 @@ def swaps():
     add(A3, HIT_RESULT, 'override: the damage kept to the life left', ('\t\t\tbnd = false\n', '\t\t\tbnd = true\n'))
     add(A3, HIT_RESULT, 'override: the damage kept to the life left by the slot that took it alone', ('\tfor ho in getter.hover:\n\t\tif ho[2] != 0:\n', '\tfor ho in getter.hover:\n\t\tif getter.hover_idx >= 0:\n'))
     add(A3, HIT_RESULT, 'override: the red life kept to the life left', ('true, false, atk1, c, bnd)', 'true, false, atk1, c, true)'))
-    add(A3, HIT_RESULT, 'override: its hits counted all the same', ('\tif getter.hover_idx < 0:\n\t\tgetter.received_hits', '\tif true:\n\t\tgetter.received_hits'))
+    add(A3, HIT_RESULT, 'override: its hits counted all the same', ('getter.get_hit) and getter.hover_idx < 0 and', 'getter.get_hit) and'))
     add(A3, RUNNER, 'override: the timers stand', ('\t\t\t\tho[2] -= 1\n', '\t\t\t\tpass\n'))
     add(A3, RUNNER, 'override: a time without end counted', ('\t\t\tif ho[2] > 0:\n', '\t\t\tif ho[2] != 0:\n'))
     add(A3, RUNNER, 'override: no state', ('\tif e.hover_idx >= 0 and e.hover[e.hover_idx][1] >= 0:\n', '\tif false:\n'))
     add(A3, RUNNER, 'override: state 0 as none', ('e.hover[e.hover_idx][1] >= 0:\n', 'e.hover[e.hover_idx][1] > 0:\n'))
     add(A3, RUNNER, 'override: the state in the states it is in', ('state_change_1(e, e.hover[e.hover_idx][1], e.char_data)', 'state_change_1(e, e.hover[e.hover_idx][1], e.state_owner)'))
     add(A3, WORLD, 'override: the slot that took a hit kept for the next tick', ('\te.hover_idx = -1 # 12412\n', ''))
+    # one of _reversed's own lines away: most stand in a hit's code too, so the whole function is what is replaced
+    after = Path(os.path.join(REPO, HIT_RESULT)).read_text(encoding='utf-8')
+    after = after[after.index('static func _reversed('):]
+
+    def reversed_without(line):
+        assert after.count(f'\t{line}\n') == 1, line
+        return (after, after.replace(f'\t{line}\n', '\tpass\n'))
+
+    # ReversalDef (step 1d.3): which attack it meets, what it does to the two, its target list, its two triggers and its spark
+    rev = [
+        ('any type of attack', ENTITY, 'both & HitDef.ST_MASK != 0 and both & ~HitDef.ST_MASK != 0', 'both & HitDef.ST_MASK != 0'),
+        ('from any state', ENTITY, 'both & HitDef.ST_MASK != 0 and both & ~HitDef.ST_MASK != 0', 'both & ~HitDef.ST_MASK != 0'),
+        ('a spent HitDef reversed', ENTITY, 'return hitdef.attr > 0 and atk_tmp != 0 and both', 'return hitdef.attr != 0 and atk_tmp != 0 and both'),
+        ('a HitDef not active reversed', ENTITY, 'return hitdef.attr > 0 and atk_tmp != 0 and both', 'return hitdef.attr > 0 and both'),
+        ('against one no attack is asked of', ENTITY, 'if ghd.attr <= 0 and ghd.reversal_attr <= 0:', 'if ghd.attr <= 0:'),
+        ('one alone has no valid attack', ENTITY, '(hitdef.attr <= 0 or state_type == "L") and hitdef.reversal_attr <= 0:', '(hitdef.attr <= 0 or state_type == "L"):'),
+        ('hit by a HitDef all the same', ENTITY, '\t\t\treturn true\n\t\treturn not countercheck.call()\n\tif ghd.reversal_attr > 0', '\t\t\treturn true\n\t\treturn true\n\tif ghd.reversal_attr > 0'),
+        ('never hit by a HitDef', ENTITY, '\t\t\treturn true\n\t\treturn not countercheck.call()\n\tif ghd.reversal_attr > 0', '\t\t\treturn true\n\t\treturn false\n\tif ghd.reversal_attr > 0'),
+        ('two of them as one against a HitDef', ENTITY, '\t\tif ghd.reversal_attr > 0: # 10741-10748\n', '\t\tif false: # 10741-10748\n'),
+        ('the second of two may still act', ENTITY, '\t\t\t\tatk_tmp = -1\n\t\t\t\treturn getter.atk_tmp < 0\n\t\t\treturn true\n', '\t\t\t\treturn getter.atk_tmp < 0\n\t\t\treturn true\n'),
+        ('two of them, the first loses', ENTITY, '\t\t\t\tatk_tmp = -1\n\t\t\t\treturn getter.atk_tmp < 0\n\t\t\treturn true\n', '\t\t\t\tatk_tmp = -1\n\t\t\t\treturn true\n\t\t\treturn true\n'),
+        ('two of them, the one that does not connect stands', ENTITY, '\t\t\t\treturn getter.atk_tmp < 0\n\t\t\treturn true\n', '\t\t\t\treturn getter.atk_tmp < 0\n\t\t\treturn false\n'),
+        ('its priority asked', ENTITY, '\tif ghd.reversal_attr > 0: # 10752-10754\n', '\tif false: # 10752-10754\n'),
+        ('its targets dropped as a HitDef\'s', ENTITY, '\tif hitdef.reversal_attr != 0 and hitdef.reversal_attr != HitDef.IERR:\n', '\tif false:\n'),
+        ('a spent one keeps its targets', ENTITY, '\tif hitdef.reversal_attr != 0 and hitdef.reversal_attr != HitDef.IERR:\n', '\tif hitdef.reversal_attr != 0:\n'),
+        ('its palette effect begins as a HitDef\'s', ENTITY, '\t\tif hitdef.reversal_attr == 0:\n', '\t\tif true:\n'),
+        ('HitDefAttr in any move type', ENTITY, 'return move_type == "A" and both', 'return both'),
+        ('HitDefAttr of any state type', ENTITY, 'both & HitDef.ST_MASK != 0 and both & ~HitDef.ST_MASK & ~HitDef.IERR != 0', 'both & ~HitDef.ST_MASK & ~HitDef.IERR != 0'),
+        ('HitDefAttr of any attack', ENTITY, 'both & HitDef.ST_MASK != 0 and both & ~HitDef.ST_MASK & ~HitDef.IERR != 0', 'both & HitDef.ST_MASK != 0'),
+        ('MoveReversed of any contact', ENTITY, 'if move_contact_type == MC_REVERSED else 0', 'if move_contact_type != 0 else 0'),
+        ('MoveContact counts it', ENTITY, 'if move_contact_type != MC_REVERSED else 0', 'if true else 0'),
+        ('the acceleration of a get-hit state not added', RUNNER, '\t\te.gethit_x_accel()\n', '\t\tpass\n'),
+        ('by id among the HitDefs', WORLD, '\t\tif c.hitdef.reversal_attr > 0:\n\t\t\treturn 2\n', '\t\tif c.hitdef.reversal_attr > 0:\n\t\t\treturn 1\n'),
+        ('after the HitDefs', WORLD, '\t\tif c.hitdef.reversal_attr > 0:\n\t\t\treturn 2\n', '\t\tif c.hitdef.reversal_attr > 0:\n\t\t\treturn 0\n'),
+        ('against one that has hit it', WORLD, '(c.hitdef.reversal_attr <= 0 or not getter.has_target_of_hitdef(c.id)) and ', 'true and '),
+        ('active in move type A or H alone', WORLD, 'int(e.move_type != "I" or e.hitdef.reversal_attr > 0)', 'int(e.move_type != "I")'),
+        ('one reversed leaves the target lists', WORLD, '\tif c.hit_tmp < 0:\n\t\treturn\n\tfor hb in', '\tfor hb in'),
+        ('its target list left as a HitDef\'s is', WORLD, 'if e.hitdef.reversal_attr == 0 or e.hitdef.reversal_attr == HitDef.IERR:', 'if true:'),
+        ('a holder places every one bound to it', RUNNER, '\tfor tid in e.targets:\n\t\tvar t = e.world.player_by_id(tid)\n\t\tif t != null and t.bind_to_id == e.id:', '\tfor t in e.world.players:\n\t\tif t != null and t.bind_to_id == e.id:'),
+        ('a hit like any other', HIT_RESULT, 'if hd.reversal_attr > 0 or (hd.air_type', 'if (hd.air_type'),
+        ('its numhits not received', HIT_RESULT, '\t\t\t(hd.air_type if getter.state_type == "A" else hd.ground_type) != HT_NONE:\n\t\tgetter.received_hits', '\t\t\thit_result > 0:\n\t\tgetter.received_hits'),
+        ('its numhits received of type None too', HIT_RESULT, '\t\t\t(hd.air_type if getter.state_type == "A" else hd.ground_type) != HT_NONE:\n\t\tgetter.received_hits', '\t\t\ttrue:\n\t\tgetter.received_hits'),
+        ('the spark from the reverser', HIT_RESULT, 'var p1 = getter if reversal else c\n\tvar p2 = c if reversal else getter', 'var p1 = c\n\tvar p2 = getter'),
+        ('the spark placed at the reverser', HIT_RESULT, 'Support.I32_MIN, p1)', 'Support.I32_MIN)'),
+        ('the spark without the reversed one\'s y', HIT_RESULT, '\tif reversal:\n\t\toff[1]', '\tif false:\n\t\toff[1]'),
+        ('its guarded contact not counted', HIT_RESULT, 'if hit_result >= -1 or c.hitdef.reversal_attr > 0:', 'if hit_result >= -1:'),
+        ('its guarded contact as a hit', HIT_RESULT, 'MC_GUARDED if absi(hit_result) == 2 else MC_HIT', 'MC_GUARDED if hit_result == 2 else MC_HIT'),
+        ('nothing done to the one reversed', HIT_RESULT, '\t\t\t_reversed(c, getter, hpfix)\n', '\t\t\tpass\n'),
+        ('a fallen one reversed stands up', HIT_RESULT, '\telif not ghv.fallflag:\n\t\tghv.fallflag = hd.air_fall', '\telse:\n\t\tghv.fallflag = hd.air_fall'),
+        ('the fall of the ground in the air', HIT_RESULT, 'ghv.fallflag = hd.air_fall != 0 if getter.state_type == "A" else hd.ground_fall', 'ghv.fallflag = hd.ground_fall'),
+        ('the fall of the air on the ground', HIT_RESULT, 'ghv.fallflag = hd.air_fall != 0 if getter.state_type == "A" else hd.ground_fall', 'ghv.fallflag = hd.air_fall != 0'),
+        ('forcenofall not read', HIT_RESULT, '\tif hd.forcenofall:\n\t\tghv.fallflag = false\n\telif not ghv', '\tif not ghv'),
+        ('the fall in its own units', HIT_RESULT, '_fall_values(ghv, hd, Support.f32(c.local_scale / getter.local_scale))', '_fall_values(ghv, hd, 1.0)'),
+        ('down.recovertime always the character\'s', HIT_RESULT, 'ghv.down_recovertime = hd.down_recovertime if hd.down_recovertime >= 0 else', 'ghv.down_recovertime = hd.down_recovertime if false else'),
+        ('a down.recovertime of 0 as none', HIT_RESULT, 'if hd.down_recovertime >= 0 else \\\n\t\t\tint(', 'if hd.down_recovertime > 0 else \\\n\t\t\tint('),
+        ('one hit already marked as reversed', HIT_RESULT, '\tif getter.hit_tmp == 0:\n\t\tgetter.hit_tmp = -1\n', '\tgetter.hit_tmp = -1\n'),
+        ('the pause of one that was hit too', HIT_RESULT, '\tif not getter.get_hit:\n\t\tgetter.hit_pause_time = maxi(1, Support', '\tif true:\n\t\tgetter.hit_pause_time = maxi(1, Support'),
+        ('the pause may be 0', HIT_RESULT, 'getter.hit_pause_time = maxi(1, Support.i32(hd.pausetime[1] + int(hpfix)))', 'getter.hit_pause_time = maxi(0, Support.i32(hd.pausetime[1] + int(hpfix)))'),
+        ('the pause a tick short', HIT_RESULT, 'hd.pausetime[1] + int(hpfix)', 'hd.pausetime[1]'),
+        ('the pause is the reverser\'s own', HIT_RESULT, 'Support.i32(hd.pausetime[1] + int(hpfix))', 'Support.i32(hd.pausetime[0] + int(hpfix))'),
+        ('the unhittabletime of -1 given', HIT_RESULT, '\tif hd.unhittabletime[1] >= 0:\n\t\tgetter.unhittable_time = hd.unhittabletime[1]\n\tghv.selective', '\tif true:\n\t\tgetter.unhittable_time = hd.unhittabletime[1]\n\tghv.selective'),
+        ('Clsn2 of the attacker', HIT_DEF, 'p2clsncheck = 1 if reversal_attr != 0 else 2', 'p2clsncheck = 2'),
+        ('no time unhittable by default', HIT_DEF, '\t\tif reversal_attr != 0:\n\t\t\tunhittabletime[1] = extra\n', ''),
+    ]
+    for label, path, old, to in rev:
+        add(A3, path, 'reversal: ' + label, (old, to))
+    for line in ('c.mhv_power += hd.hitgetpower', 'getter.hitdef.hitflag = 0', 'getter.move_contact_type = MC_REVERSED', 'getter.move_contact_time = -1',
+                 'getter.hitdef_contact = true', 'getter.mhv_frame = true', 'getter.mhv_playerid = c.id', 'getter.mhv_playerno = c.player_no',
+                 'getter.hitdef.hitonce = -1', 'ghv.selective_reset(getter)', 'ghv.attr = hd.attr', 'ghv.hitid = hd.id', 'ghv.playerno = c.player_no',
+                 'ghv.playerid = c.id', 'ghv.teamside = hd.teamside', 'getter.fall_time = 0', 'ghv.fall_animtype = hd.fall_animtype',
+                 'ghv.down_recover = hd.down_recover', 'getter.hitdef_targets_buffer.append(c.id)'):
+        add(A3, HIT_RESULT, f'reversal: without {line}', reversed_without(line))
+    add('interpreter', CTRL, 'reversal: reversal.attr not stored', ('\t\t\t\thd.reversal_attr = Exp.eval_i(v[0], c)\n', '\t\t\t\tpass\n'))
+    add('interpreter', EXP, 'reversal: MoveReversed as MoveHit', ('push_i(c.move_reversed())', 'push_i(c.move_hit())'))
+    add('interpreter', EXP, 'reversal: HitDefAttr\'s flags not skipped', ('push_b(c.hit_def_attr(be.decode_s32(i)))\n\t\t\t\ti += 4\n', 'push_b(c.hit_def_attr(be.decode_s32(i)))\n'))
+    add(PF, TRIGGERS, 'reversal: MoveReversed as MoveHit', ('return e + ".move_reversed()"', 'return e + ".move_hit()"'))
+    add(PF, GODOT_GO, 'reversal: reversal.attr packed as nothing', ('"reversal_attr": "reversalDef_reversal_attr"}', '"reversal_attr": "hitDef_guardflag"}'))
     return out
 
 
@@ -1563,6 +1644,7 @@ def main():
               ('pause', '^TestPauseProbe$'),
               ('explod', '^TestExplodProbe$'),
               ('override', '^TestHitOverrideProbe$'),
+              ('reversal', '^TestReversalDefProbe$'),
               ('own', 'own'),
               ('turns', 'turns'),
               ('drawn', 'drawn'),

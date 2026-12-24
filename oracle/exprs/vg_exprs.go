@@ -75,6 +75,8 @@ type vgXPlayer struct {
 	// step 5's contact fields: mctype (MC_Hit 0, MC_Guarded 1, MC_Reversed 2) and mctime
 	MCType int32 `json:"mctype"`
 	MCTime int32 `json:"mctime"`
+	// step 1d.3's: hitdef.attr, which HitDefAttr reads
+	HitDefAttr int32 `json:"hitdefattr"`
 	// the guard's (step 1c.4): Char.inguarddist
 	InGuardDist bool `json:"inguarddist"`
 	// step 6's stop C: edgeWidth (bits) and default.legacygamedistancespec
@@ -317,7 +319,7 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 			c.unsetSCF(SCF_ctrl)
 		}
 		c.ss.prevno, c.power, c.facing = p.PrevNo, p.Power, float32(p.Facing)
-		c.mctype, c.mctime = MoveContact(p.MCType), p.MCTime
+		c.mctype, c.mctime, c.hitdef.attr = MoveContact(p.MCType), p.MCTime, p.HitDefAttr
 		c.inguarddist = p.InGuardDist
 		gi.name, gi.nameLow = p.Name, strings.ToLower(p.Name)
 		c.ss.stateType = map[string]StateType{"S": ST_S, "C": ST_C, "A": ST_A}[p.StateType]
