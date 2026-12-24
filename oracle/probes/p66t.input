@@ -1,0 +1,6 @@
+# Probe 66 (p66-binds.md), run t: both press b; the time runs out in the hold (-time 2), and the round after it.
+seed 12345
+pmtime 0
+frames 1500
+3-8 p1 b
+3-8 p2 b

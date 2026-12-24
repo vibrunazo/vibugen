@@ -1,0 +1,6 @@
+# Probe 66 (p66-binds.md), run k: both press a; a KO by TargetLifeAdd in the hold, and the round after it.
+seed 12345
+pmtime 0
+frames 1500
+3-8 p1 a
+3-8 p2 a

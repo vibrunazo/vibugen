@@ -1,0 +1,321 @@
+; vgbindb's actions, written for vibugen; clean.sff has two pictures.
+
+[Begin Action 0]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 6]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 10]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 11]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 12]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 20]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 21]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 40]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 41]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 42]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 43]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 47]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 120]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 121]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 122]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 130]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 131]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 132]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 140]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 141]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 142]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 5
+
+[Begin Action 150]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 151]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 152]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5000]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5001]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5002]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5005]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5006]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5007]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5010]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5011]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5012]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5015]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5016]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5017]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5020]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5021]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5022]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5025]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5026]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5027]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5030]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5035]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5040]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5050]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5051]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5060]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5061]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5070]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5080]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5081]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5090]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5100]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 3
+0,0, 0,0, 3
+
+[Begin Action 5101]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5110]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5120]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5150]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5160]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 5170]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 8
+
+[Begin Action 201]
+Clsn1Default: 1
+ Clsn1[0] = 10, -200, 272, 0
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, -1
+
+[Begin Action 202]
+Clsn2Default: 1
+ Clsn2[0] = -20, -100, 20, 0
+0,0, 0,0, 4
+0,0, 0,0, 4
+0,0, 0,0, -1

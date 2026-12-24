@@ -1,0 +1,19 @@
+; A clean-room fixture pair for the binds and the target controllers (Milestone 1d, probe 66: oracle/probes/p66-binds.md), written
+; for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vgbinda is
+; an IKEMEN GO character, at localcoord 320. The states both share are vgbind.st.
+[Info]
+name = "vgbinda"
+displayname = "vgbinda"
+mugenversion = 1.1
+ikemenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgbinda.cmd
+cns = vgbinda.cns
+st = vgbinda.cns
+st1 = vgbind.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgbinda.air
+sound = clean.snd
