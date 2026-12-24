@@ -66,10 +66,10 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   `sparkno`, `hitsound`, `p1stateno`, `p2stateno`) besides its own, and its notes add `sparkxy`, as an offset to the
   sparkxy of the hit it reverses.
 - **IKEMEN GO:** its compile function reads every HitDef parameter for a ReversalDef, and its Run function hands each
-  one, other than its own three, to HitDef's (`reversalDef.Run`, `hitDef.runSub`). So a ReversalDef that writes
-  `priority` or `numhits` applies them in IKEMEN GO. Whether IKEMEN GO's `sparkxy` is an offset, as documented, is not
-  checked. Read in source, not run. What MUGEN does with the other parameters is not documented. Characters do write
-  them, so the scope table lists this as an open decision (`docs/scope-table.md`).
+  one, other than its own three, to HitDef's (`reversalDef.Run`, `hitDef.runSub`). Those that reach the reversed one or the reverser in
+  `hitResultCheck` count: run in probe 71 are `numhits`, `getpower`, `p2facing`, `fall`, `ground.type` and a palette effect; `damage`, `priority`, `hitflag`,
+  `givepower` and `p1facing` do nothing there. Of the reversed HitDef's `sparkxy` only the y is added to the spark's place (char.go 11497-11499; read).
+  What MUGEN does with the other parameters is not documented. Characters do write them.
 
 ## PlaySnd applies `volume` whatever the character's version
 

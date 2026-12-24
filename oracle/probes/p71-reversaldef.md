@@ -86,3 +86,19 @@ In P and Q S struck without end and was still held when the next case was to beg
 In AA the two bodies meet at about T + 20 in p71: the places are compared up to T + 17.
 
 In p71k: B on 204, then 5000 and the round's end; in the second round C as above.
+
+## Results (2026-12-24)
+
+**Run** on the headless build and on stock with vibugen's common states, and on the headless build with IKEMEN GO's own; `VG_CHARS=tests/synthetic-fixtures/vgrev`,
+`VG_STCOMMON=common/vibugen-common.cns`; p71k with `-rounds 2`. The third run of p71 and p71x is the one that counts; p71k's first was already right.
+
+| Run | Checks | Differ, with either common states | Stock against headless, lines that differ |
+|---|---|---|---|
+| p71 | 978 | 0 | 0 of 4,092 |
+| p71x | 978 | 0 | 0 of 4,092 |
+| p71k | 107 | 0 | 0 of 5,142 |
+
+All thirteen rules came out as they were read. **Not reached by a case, read only**: `chainid`, which counts for a ReversalDef too; a ReversalDef against one in the air whose `air.type` is None (rule 11's
+other half); the spark, which stands at S from R's side; the shake; the juggle points S loses for a fall. The function cases have them.
+
+The traces `traces/p71-tev.trace`, `p71x-tev.trace` and `p71k-tev.trace` are the headless runs' with vibugen's states, whole.
