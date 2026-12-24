@@ -40,7 +40,7 @@ that is no number, before the tick's states and after them. Action 30 never ends
 
 ## Expected
 
-`p69-check.py` holds every explod of the run: its owner, id, action, first tick and last, and compares the X lines, NumExplod and the generator's draws on every tick.
+`p69-check.py` holds every explod of the run: its owner, id, action, first tick and last, and compares the X lines, NumExplod and the generator's draws on every tick, and in V, W and X the palette effects.
 
 | Case | T | What it does | Expected |
 |---|---|---|---|
@@ -59,6 +59,18 @@ that is no number, before the tick's states and after them. Action 30 never ends
 | M | 724 | MakeDust on each tick to T + 7; with `pos2` on T + 12; with no parameter on T + 20, 21, 24 and 26 | T, T + 3, T + 6; one on T + 12; T + 20, T + 24. Each lasts 27 ticks and no RemoveExplod takes it |
 | N | 764 | the second slides from T + 3 in move type H, 4 of its units a tick, then 1.5 from T + 28, 0.75 from T + 34; MakeDust with 2 on T + 11 to 18, with 5 on T + 19 to 27 | the slide's on T + 3, 6, 9; MakeDust's on 11, 13, 15, 17; the slide's on 20, 23, 26, 29, 32, and none after |
 | K | 814 | a hit that leaves a fall's shake of 15 ticks, 70, -6, 45; FallEnvShake on T + 9 | GetHitVar gives 15, 70, -6, 45, from T + 9 on 0, 70, -6, 45. One dust on T + 3 |
+| V | 874 | a hit on T + 6 with a palette effect of 6 ticks (64, -32, 8; 200, 128, 256), a hit on T + 26 without one | P2's: 6 left and not yet on at the end of T + 6, on from T + 7 with 5, on with 0 on T + 12, off from T + 13; the second hit changes nothing of it |
+| W | 924 | PalFX of 14 ticks on each, AllPalFX and BGPalFX of 14, on T; P1's SuperPause 10, 4 on T + 3 | each has 13 at the end of T and one less a tick, but P1's stays 6 on T + 8 to 13 and P2's 10 on T + 4 to 13, while they are held; the two over the screen go on: 0 on T + 13, off on T + 14 |
+| X | 964 | PalFX on P1, AllPalFX and BGPalFX, 14 each, on T; P2's Pause 8 on T + 3 | P1's stays 10 on T + 4 to 11; the two over the screen go on |
+| Y | 1004 | MakeDust on T, then on each tick with a spacing of 9; a hit of P1's on T + 5 stops it for 8 | the hit pause does not count: T, T + 17, T + 26, T + 35 |
+
+V to Y were added on 2026-12-24, after the review of the step broke four things that no check saw. What they rest on, read:
+
+13. A hit puts its HitDef's palette effect on the one hit when its time is above 0 (11673-11676), and a HitDef starts from the defaults, with a time of 0. The next step puts it on
+    (image.go 262-266), and a step does that first and then takes one from the time (346-349): so it is on for as many ticks as its time, on the last with 0 left.
+14. A character's effect is stepped at the end of its actions, unless a pause holds it (12198-12202); its hit pause does not stop it.
+15. AllPalFX, BGPalFX and the screen's shake are stepped on every tick, in a pause too (system.go 2869-2872). No trace has the shake: the arena's test looks at it.
+16. The count for the dust rises after the states of a character that is neither held nor in its hit pause (12084-12158), before the tick's hits are checked.
 
 Run `p69r` (both press a): two that never end, and a blow that ends the round. They live to round 1's last tick, and round 2 has none from its first.
 

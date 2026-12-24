@@ -1093,6 +1093,201 @@ air.velocity = -2, -3
 guard.sparkno = -1
 fall = 1
 
+; V: a hit with a palette effect, and one without after it
+[Statedef 415]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 415, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-40) - camerapos x
+
+[State 415, in colours]
+type = HitDef
+trigger1 = time = 6
+attr = S, NA
+damage = 10, 10
+animtype = light
+hitflag = MAF
+guardflag = MA
+pausetime = 0, 0
+sparkno = -1
+ground.type = high
+ground.slidetime = 5
+ground.hittime = 10
+ground.velocity = 0
+air.velocity = -2, -3
+guard.sparkno = -1
+palfx.time = 6
+palfx.add = 64, -32, 8
+palfx.mul = 200, 128, 256
+
+[State 415, without]
+type = HitDef
+trigger1 = time = 26
+attr = S, NA
+damage = 10, 10
+animtype = light
+hitflag = MAF
+guardflag = MA
+pausetime = 0, 0
+sparkno = -1
+ground.type = high
+ground.slidetime = 5
+ground.hittime = 10
+ground.velocity = 0
+air.velocity = -2, -3
+guard.sparkno = -1
+
+; V and Y: hit where it stands
+[Statedef 503]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 503, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(20) - camerapos x
+
+; W: the palette effects through a super pause, its caller moving for a part of it
+[Statedef 416]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 416, AllPalFX]
+type = AllPalFX
+trigger1 = time = 0
+time = 14
+add = 10, 0, 0
+
+[State 416, BGPalFX]
+type = BGPalFX
+trigger1 = time = 0
+time = 14
+add = 0, 10, 0
+
+[State 416, PalFX]
+type = PalFX
+trigger1 = time = 0
+time = 14
+add = 0, 0, 10
+
+[State 416, 10, 4]
+type = SuperPause
+trigger1 = time = 3
+time = 10
+movetime = 4
+anim = -1
+p2defmul = 1
+
+[Statedef 504]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 504, PalFX]
+type = PalFX
+trigger1 = time = 0
+time = 14
+add = 0, 0, 20
+
+; X: through a pause of the other's
+[Statedef 417]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 417, AllPalFX]
+type = AllPalFX
+trigger1 = time = 0
+time = 14
+add = 10, 0, 0
+
+[State 417, BGPalFX]
+type = BGPalFX
+trigger1 = time = 0
+time = 14
+add = 0, 10, 0
+
+[State 417, PalFX]
+type = PalFX
+trigger1 = time = 0
+time = 14
+add = 0, 0, 10
+
+[Statedef 505]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 505, 8]
+type = Pause
+trigger1 = time = 3
+time = 8
+
+; Y: the dust's count through a hit pause
+[Statedef 418]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 418, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-40) - camerapos x
+
+[State 418, the count begins]
+type = MakeDust
+trigger1 = time = 0
+spacing = 1
+
+[State 418, 9 of its turns]
+type = MakeDust
+trigger1 = time > 0
+spacing = 9
+
+[State 418, 8]
+type = HitDef
+trigger1 = time = 5
+attr = S, NA
+damage = 10, 10
+animtype = light
+hitflag = MAF
+guardflag = MA
+pausetime = 8, 8
+sparkno = -1
+ground.type = high
+ground.slidetime = 5
+ground.hittime = 10
+ground.velocity = 0
+air.velocity = -2, -3
+guard.sparkno = -1
+
 ; the win pose
 [Statedef 180]
 type = S
@@ -1427,6 +1622,66 @@ ctrl = 0
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 814
 value = ifelse(teamside = 1, 413, 500)
+
+[State -2, none left before V]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 864
+
+[State -2, before V]
+type = ChangeState
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 864
+value = ifelse(teamside = 1, 450, 500)
+ctrl = 0
+
+[State -2, V]
+type = ChangeState
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 874
+value = ifelse(teamside = 1, 415, 503)
+
+[State -2, none left before W]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 914
+
+[State -2, before W]
+type = ChangeState
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 914
+value = ifelse(teamside = 1, 450, 500)
+ctrl = 0
+
+[State -2, W]
+type = ChangeState
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 924
+value = ifelse(teamside = 1, 416, 504)
+
+[State -2, none left before X]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 954
+
+[State -2, before X]
+type = ChangeState
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 954
+value = ifelse(teamside = 1, 450, 500)
+ctrl = 0
+
+[State -2, X]
+type = ChangeState
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 964
+value = ifelse(teamside = 1, 417, 505)
+
+[State -2, none left before Y]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 994
+
+[State -2, before Y]
+type = ChangeState
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 994
+value = ifelse(teamside = 1, 450, 500)
+ctrl = 0
+
+[State -2, Y]
+type = ChangeState
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 1004
+value = ifelse(teamside = 1, 418, 503)
 
 [State -2, run r]
 type = ChangeState
