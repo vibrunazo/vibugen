@@ -11,10 +11,12 @@ IKEMEN GO's lines are char.go's at v1.0.0 unless another file is named.
    the earlier one's (9936-9939).
 2. **It is applied at the end of the holder's own turn** (12171-12187), after its clamp to the screen: the one held is
    put at the holder's place of that moment plus the offset along the holder's facing, and given the holder's velocity
-   as a number, whatever the units (9942-9978). The holder moves after that, so the one held stays a tick behind.
+   as a number, whatever the units (9942-9978). The holder moves after that, so the one held stays a tick behind. (Wrong: the
+   holder has moved by then, 12029. See the results.)
 3. **While the time is not 0 the one held does not move by its velocity** (9793-9866), on each axis that is held: a snap
    may hold x alone. Its own `PosAdd` and `PosSet` move it at once, and are also added to the bind's offset until
-   the end of the tick (bytecode.go 5785-5853): if the holder runs later in the tick, the one held is placed with it.
+   the end of the tick (bytecode.go 5785-5853): if the holder runs later in the tick, the one held is placed with it. (Wrong:
+   the one held forgets it at the end of its own turn, 9865.)
    `PosSet`'s x is added as it is, a place and not an offset.
 4. **The time** (12497-12522) runs down at the end of each tick, the holder's hit pause included. At 0 the bind is still there
    for `isbound` until the holder's next turn ends (9942-9948). A time below 0 lasts.
@@ -91,3 +93,34 @@ at the round's end.
 
 The commands: `VG_CHARS=tests/synthetic-fixtures/vgbind`, `VG_STCOMMON=common/vibugen-common.cns`, p66t with `-time 2`.
 Each run on stock and on the headless build; p66 and p66s also with IKEMEN GO's own common states.
+
+## Results (2026-12-24)
+
+**Run.** Each of the four on the headless build and on stock with vibugen's common states, and on the headless build with
+IKEMEN GO's own.
+
+- Stock against headless: 0 of 22,266 T, E and P lines differ. Headless against headless with IKEMEN GO's own states: 40 E lines
+  differ in each of p66 and p66s, in the last field alone, `NumExplod`: the ground effect of a landing, as in probe 62.
+- As written: every state, owner, life, power, facing and `isbound`; the bind's length for each time; the hit pause; 5050 in l and q
+  with the states before it; the later bind of two; the units; `P2Dist` of n; the win types; the second rounds.
+
+**What the page had wrong**, each then read in the source. The first run differed in 479 and 514 of its checks for the first of
+them:
+
+1. The holder moves before it places the one it holds: `posUpdate` is called inside `actionRun` (12029), before
+   the block of rule 2. So the one held is at the holder's place of the same tick, not of the tick before. X(n) in the
+   table is the place after the holder's move.
+2. What the one held adds with its own `PosAdd` and `PosSet` never reaches the place. It is read by `P2Dist` for the rest of
+   its own turn, whose end clears it (9865), and the holder places it before (n) or after (o). So in o every place has the plain
+   offset, and `P2Dist` in state -2 is the same for both characters. Only a `PosAdd` by someone else, with
+   IKEMEN GO's `redirectid`, could reach it.
+3. The screen's edge is 15 from its border (the stage's `screenleft`, probe 62's run c), and in t the first clamp brings P2 to 9.5
+   from the holder: they push each other, twice in that tick, 8.75 and 4.375, and the holder stands at 126.875 from then on.
+
+Two slips of the fixture, corrected after that first run: the get-up animation had no end, so that P2 was still on the ground in m;
+and `var(1)`, which chooses the run, goes back to 0 in the second round. Run k has 1,700 frames, for the round waits 900
+ticks for P2, which never leaves its state. `p66-check.py` holds the corrected places. They were written from the rules, and
+only the camera's place is read from the trace.
+
+The traces `traces/p66-tev.trace`, `p66s-tev.trace`, `p66k-tev.trace` and `p66t-tev.trace` are the headless runs' with vibugen's states,
+whole.

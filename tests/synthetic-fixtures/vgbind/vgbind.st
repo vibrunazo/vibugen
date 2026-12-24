@@ -1895,6 +1895,11 @@ type = VarSet
 trigger1 = 1
 var(25) = gethitvar(kill)
 
+[State -2, the rounds after the first]
+type = VarSet
+trigger1 = roundno > 1
+var(1) = 3
+
 [State -2, the ticks of the fight]
 type = VarSet
 trigger1 = 1

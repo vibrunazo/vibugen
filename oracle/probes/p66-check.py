@@ -77,7 +77,7 @@ def main_run(c):
     H, D = 1, 2  # the one that holds and the one held, but in o
     vw = 1.5 / c.units(H)  # the holder's velocity in the world
     u = c.units(H)
-    X = lambda n: -60 + vw * n  # the holder's x while its state runs on time n; at that tick's end it is X(n + 1)
+    X = lambda n: -60 + vw * (n + 1)  # the holder's x at the end of its turn on time n: it moves, then places the one it holds
     S = lambda name, n: T[name] + 1 + n
     # a
     for n in range(2, 12):
@@ -103,9 +103,9 @@ def main_run(c):
         c.eq('c', D, S('c', n), 'state', 1100 if n < 8 else 1101)
         c.eq('c', D, S('c', n), 20, 1)
         c.eq('c', H, S('c', n), 23, 1)
-    for n in range(12, 20):  # let go, it keeps the velocity it was given while the holder stands
+    for n in range(12, 17):  # let go, it keeps the velocity it was given while the holder stands
         c.place('c', D, S('c', n), X(11) - 30.25 + vw * (n - 11), -20.5)
-        c.place('c', H, S('c', n), X(12))
+        c.place('c', H, S('c', n), X(11))
         c.eq('c', D, S('c', n), 20, 0)
     c.eq('c', H, S('c', 13), 23, 0)
     # d
@@ -154,9 +154,9 @@ def main_run(c):
     # i: on x alone
     for k in range(1, 9):
         c.eq('i', D, T['i'] + k, 20, int(k < 7))
-        c.place('i', D, T['i'] + k, -60 + vw * (k - 1) + 40, -2 * max(0, k - 1))
+        c.place('i', D, T['i'] + k, -60 + vw * k + 40, -2 * max(0, k - 1))
     for k in (11, 12):
-        c.place('i', D, T['i'] + k, -60 + vw * 9 + 40, -18)  # still from its own time 10
+        c.place('i', D, T['i'] + k, -60 + vw * 10 + 40, -18)  # still from its own time 10
     # j and k: hit again on n = 5
     for name in 'jk':
         s = S(name, 5)
@@ -166,9 +166,9 @@ def main_run(c):
         c.eq(name, D, s, 'state', 5020)
         c.eq(name, H, s, 'pause', 6)
         for k in range(1, 6):
-            c.place(name, H, s + k, X(6))
+            c.place(name, H, s + k, X(5))
             c.eq(name, D, s + k, 20, int(name == 'k'))
-            c.place(name, D, s + k, *((X(6) + 20.25, -10.5) if name == 'k' else (X(5) + 30.25, -20.5)))
+            c.place(name, D, s + k, *((X(5) + 20.25, -10.5) if name == 'k' else (X(5) + 30.25, -20.5)))
         r = s + 6 + 2  # the pause is six ticks; the state's time 6 runs after it, and its time 7 binds again
         for k in range(4):
             c.place(name, D, r + k, X(7 + k) + 35.5, -25)
@@ -186,7 +186,7 @@ def main_run(c):
     c.eq('l', D, S('l', 4), 'owner', D)
     c.eq('l', D, S('l', 158), 'state', 0)
     for n in range(5, 40):  # still held, through the holder's own get-hit states
-        c.place('m', D, S('m', n), c.get(H, S('m', n - 1), 'x') + 30.25, -20.5)
+        c.place('m', D, S('m', n), c.get(H, S('m', n), 'x') + 30.25, -20.5)
         c.eq('m', D, S('m', n), 20, 1)
     c.eq('m', D, S('m', 40), 'state', 0)
     c.eq('m', D, S('m', 41), 20, 0)
@@ -201,18 +201,17 @@ def main_run(c):
     c.eq('n', D, S('n', 4), 32, int(2350 * u))
     c.eq('n', D, S('n', 6), 31, int((40.25 if mugen else 10 - X(6)) * 100 * u))
     c.eq('n', D, S('n', 6), 32, int((50.5 if mugen else 30) * 100 * u))
-    # o: P2 holds and runs after P1
+    # o: P2 holds and runs after P1, whose own turn's end forgets what its PosAdd and PosSet added: the place never has it
     H2, D2 = 2, 1
     mugen, vw, u = c.a != H2, 1.5 / c.units(H2), c.units(H2)
-    Y = lambda n: 60 - vw * n
+    Y = lambda n: 60 - vw * (n + 1)
     for n in range(2, 40):
-        out = {8: 37.25, 10: 40.25}.get(n, 30.25)
-        c.place('o', D2, S('o', n), Y(n) - out, {8: -23.5, 10: -50.5}.get(n, -20.5))
-        c.eq('o', D2, S('o', n), 20, int(n in (3,) or n > 5))
-        if n > 2:  # it runs before the holder places it: IKEMEN GO's own character reads its place of the tick before
-            c.eq('o', D2, S('o', n), 21, int((30.25 if mugen and n != 4 and n != 5 else {9: 37.25, 11: 40.25}.get(n, 30.25) - vw) * 100 * u))
-    c.eq('o', D2, S('o', 8), 31, int((37.25 if mugen else 23.25 - vw) * 100 * u))
-    c.eq('o', D2, S('o', 10), 31, int((40.25 if mugen else Y(10) - 10) * 100 * u))
+        c.place('o', D2, S('o', n), Y(n) - 30.25, -20.5)
+        c.eq('o', D2, S('o', n), 20, int(n == 3 or n > 5))
+        if n > 2:
+            c.eq('o', D2, S('o', n), 21, int(3025 * u))
+    c.eq('o', D2, S('o', 8), 31, int((37.25 if mugen else 23.25) * 100 * u))
+    c.eq('o', D2, S('o', 10), 31, int((40.25 if mugen else Y(9) - 10) * 100 * u))
     c.eq('o', D2, S('o', 8), 32, int(2350 * u))
     c.eq('o', D2, S('o', 10), 32, int((50.5 if mugen else 30) * 100 * u))
     # p: each binds the other; the later one's holds
@@ -271,21 +270,29 @@ def main_run(c):
         c.eq('s', D, S('s', n), 25, v)
     c.eq('s', D, S('s', 20), 'state', 1100)
     c.place('s', D, S('s', 20), 60, 0)
-    # t: its own turn ends with the clamp to the screen's edge, which moves with the camera
+    # t: its own turn ends with the clamp to the screen's edge, 15 from the border, which moves with the camera. PosSet's x is
+    # from the camera. The first clamp leaves it 9.5 from the holder: the two push each other, twice in the tick, for
+    # the clamp puts the one held back in between: 8.75, then half of what is left
     u = c.units(H)
+    at = c.tr.at[(1, S('t', 0))]['cam'] + 140
+    c.place('t', H, S('t', 1), at)
+    pushed = at - 8.75 - 4.375
     for n in range(2, 15):
-        c.place('t', D, S('t', n), min(180, c.tr.at[(1, S('t', n - 1))]['cam'] + 160), -20.5)
+        edge = c.tr.at[(1, S('t', n - 1))]['cam'] + 145
+        c.place('t', H, S('t', n), pushed)
+        c.place('t', D, S('t', n), min((at if n == 2 else pushed) + 40, edge), -20.5)
         c.eq('t', D, S('t', n), 21, 4000 * u)
         if n > 2:
-            c.eq('t', H, S('t', n), 21, int((c.get(D, S('t', n - 1), 'x') - 140) * 100 * u))
+            c.eq('t', H, S('t', n), 21, int((c.get(D, S('t', n - 1), 'x') - pushed) * 100 * u))
     # u: pushed apart by half of what overlaps; the holder yields each time, for the one held is put back
     lap = 21 if c.a == H else 22
+    at = c.tr.at[(1, T['u'] - 15)]['cam'] - 60
     for n in range(2, 6):
-        c.place('u', H, S('u', n), -60)
-        c.place('u', D, S('u', n), -55, 0)
+        c.place('u', H, S('u', n), at)
+        c.place('u', D, S('u', n), at + 5, 0)
     for n in range(6, 10):
-        c.place('u', H, S('u', n), -60 - lap / 2 * (n - 5))
-        c.place('u', D, S('u', n), -60 - lap / 2 * (n - 6) + 5 + lap / 2, 0)
+        c.place('u', H, S('u', n), at - lap / 2 * (n - 5))
+        c.place('u', D, S('u', n), at - lap / 2 * (n - 6) + 5 + lap / 2, 0)
 
 
 def second_round(c):
@@ -295,9 +302,9 @@ def second_round(c):
     first = min(t for r, t in c.tr.at if r == 2)
     for k in range(first, t):
         c.eq('the second round', 2, k, 20, 0)
-    vw = 1.5 / c.units(1)
+    vw = 1.5 / c.units(1)  # after 5 it is not held, and keeps the holder's velocity
     for n in range(2, 14):
-        c.place('the second round', 2, t + 1 + n, -60 + vw * min(n, 5) + 30.25 + vw * max(0, n - 5), -20.5)
+        c.place('the second round', 2, t + 1 + n, -60 + vw * (n + 1) + 30.25, -20.5)
         c.eq('the second round', 2, t + 1 + n, 20, int(n < 6))
 
 
