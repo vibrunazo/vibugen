@@ -245,3 +245,11 @@ third was only read. Both press b in the intro; P2's keys are `p62g.input`'s. T 
   T + 6, 78.159 from T + 9. With the flag of the last tick P2 would stay at 70.
 - **ge**: control is 0 from T + 9 to T + 24 and 1 again from T + 25.
 - P2 loses 12 in ga and 12 in gb.
+
+**Run (2026-12-23)**, on stock, on the headless build with vibugen's common states and with IKEMEN GO's own: 0 of 1,710 T, E
+and P lines differ between them. As written but for one state: in gd P2 is in 130 on T + 10, where 120's five ticks end;
+the page had left it out. The places, the velocities, the control and the lives are as written. Run p62, made again on the
+changed fixture, gives its stored trace.
+
+**The runtime** (`TestGuardProbe`), in the three forms: 0 differ in run g. Planted: the walk with the flag of the tick itself,
+112 values differ; `|| HitOver` left out of 151, 1,579; of 153, 136.
