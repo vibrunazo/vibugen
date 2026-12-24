@@ -40,7 +40,7 @@ func start_hit(hd, scale: float) -> void:
 	dir = hd.envshake_dir
 	diradd = 0.0
 	decay = 1.0
-	_start()
+	start()
 
 
 # A fall's (fallEnvShake.Run, bytecode.go 11116-11131), ghv the get-hit values the hit left it in
@@ -53,10 +53,15 @@ func start_fall(ghv, scale: float) -> void:
 	dir = ghv.fall_envshake_dir
 	diradd = ghv.fall_envshake_diradd
 	decay = ghv.fall_envshake_decay
-	_start()
+	start()
 
 
-func _start() -> void:
+# The controller EnvShake's ampl (envShake.Run, bytecode.go 10309-10312), whose parameters go into the fields after a clear; then start
+func set_ampl(x: int, scale: float) -> void:
+	ampl = Support.f32(float(Support.i32_of(Support.f32(Support.f32(float(x)) * scale))))
+
+
+func start() -> void:
 	if is_nan(phase): # setDefaultPhase (6700-6708)
 		phase = 90.0 if freq >= 90.0 else 0.0
 	if time <= 0: # restart (6692-6698)

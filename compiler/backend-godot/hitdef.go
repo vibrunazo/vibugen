@@ -4,6 +4,7 @@ package godot
 
 import (
 	"fmt"
+	"strings"
 
 	"vibugen/compiler/cns"
 	"vibugen/compiler/ir"
@@ -123,6 +124,10 @@ func (f *fn) hitDef(c *ir.Controller, fallback bool) {
 		case "sparkxy":
 			f.hdList(p, fallback, "ff", []string{"sparkxy[0] = %s", "sparkxy[1] = %s"}, done)
 		default:
+			if name := strings.TrimPrefix(p.Name, "palfx."); palfxParams[name] { // the IR names palfx's first in full, the rest without it
+				f.palfxParam(p, name, "e.hd_palfx()", fallback, done)
+				return
+			}
 			panic("HitDef's parameter " + p.Name + " past the refusal")
 		}
 	}, func() { f.w.line("e.hd_finish()") })

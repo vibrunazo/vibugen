@@ -1,6 +1,7 @@
 # The blending's side of runner.gd, written for vibugen: runs a case the oracle wrote (oracle/blend_cases.go) through
 # the runtime's Blend.alpha_to_blend and Blend.passes, and writes the result as the oracle writes IKEMEN GO's: the mode
-# and alphas, then each pass's blend and alpha (float32 bits), or "stop" where the runtime stops by name.
+# and alphas, then each pass's blend, alpha (float32 bits) and, but for the darkening one, palette effect, or "stop" where the runtime
+# stops by name.
 extends RefCounted
 
 const Blend := preload("res://vibugen_runtime/rendering/blend.gd")
@@ -15,10 +16,21 @@ func run_case(k: Dictionary) -> String:
 		S.f32_from_bits(int(k["isrc"])), S.f32_from_bits(int(k["idst"])), S.f32_from_bits(int(k["bright"])))
 	var head := "%d %d %d|" % b
 	Unported.reason = ""
-	var ps: Array = Blend.passes(b[0], b[1], b[2])
+	var effect: Dictionary = Blend.NO_EFFECT.duplicate(true)
+	effect["neg"] = k["neg"]
+	effect["invblend"] = int(k["invblend"])
+	for i in 3:
+		effect["add"][i] = S.f32_from_bits(int(k["add"][i]))
+		effect["mult"][i] = S.f32_from_bits(int(k["mult"][i]))
+	var ps: Array = Blend.passes(b[0], b[1], b[2], effect)
 	if Unported.reason != "":
 		return head + "stop"
 	var out := PackedStringArray()
 	for p: Array in ps:
-		out.append("%s:%s" % [NAMES[p[0]], S.f32_hex(p[1])])
+		var one := "%s:%s" % [NAMES[p[0]], S.f32_hex(p[1])]
+		if p[0] != Blend.PASS_DIM:
+			one += ":%d" % int(p[2]["neg"])
+			for i in 3:
+				one += ":%s:%s" % [S.f32_hex(p[2]["add"][i] + 0.0), S.f32_hex(p[2]["mult"][i])]
+		out.append(one)
 	return head + ",".join(out)

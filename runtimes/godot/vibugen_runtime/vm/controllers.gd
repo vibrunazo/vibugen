@@ -19,7 +19,10 @@ const ASF_NOAIRGUARD := 2
 const ASF_NOCROUCHGUARD := 8
 const ASF_NOSTANDGUARD := 128
 const ASF_UNGUARDABLE := 512
+const ASF_INVISIBLE := 1
+const ASF_NOSHADOW := 64
 # GlobalSpecialFlag's values of those ported (char.go 119-139, an iota of bits from 1)
+const GSF_GLOBALNOSHADOW := 2
 const GSF_INTRO := 4
 const GSF_NOBARDISPLAY := 8
 const GSF_NOBG := 16
@@ -29,6 +32,7 @@ const GSF_NOKOSND := 128
 const GSF_NOMUSIC := 256
 const GSF_ROUNDNOTOVER := 512
 const GSF_TIMERFREEZE := 1024
+const TRANS := ["none", "add", "sub", "subadd", "default"] # the kinds of transparency, in rendering/blend.gd's order
 
 
 # A packed parameter list, as StateControllerBase.run walks it (bytecode.go 4818-4839): id, count, then each value's
@@ -110,6 +114,26 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 				crun.remove_explods(asked)
 		"makeDust":
 			_make_dust(ctrl["params"], c)
+		"palFX":
+			_pal_fx(ctrl["params"], c)
+		"allPalFX": # allPalFX.Run (bytecode.go 6054-6063)
+			c.world.all_palfx.clear()
+			for p in ctrl["params"]:
+				_palfx_param(c.world.all_palfx, p, c)
+		"bgPalFX": # bgPalFX.Run (bytecode.go 6072-6111)
+			c.world.bg_palfx.begin_stage()
+			for p in ctrl["params"]:
+				_palfx_param(c.world.bg_palfx, p, c)
+		"afterImage":
+			_after_image(ctrl["params"], c)
+		"afterImageTime": # afterImageTime.Run (bytecode.go 7422-7448)
+			var crun := _redirected(c, ctrl["params"], Op.afterImageTime_redirectid, "AfterImageTime")
+			if crun != null and crun.has_after_image():
+				for p in ctrl["params"]:
+					if p[0] == Op.afterImageTime_time:
+						crun.after_image.set_time(Exp.eval_i(p[1][0], c))
+		"envShake":
+			_env_shake(ctrl["params"], c)
 		"fallEnvShake":
 			c.fall_env_shake()
 		"selfState":
@@ -615,8 +639,10 @@ static func _hit_def(params: Array, c: Entity) -> bool:
 				if v.size() > 1:
 					hd.air_velocity[1] = Exp.eval_f(v[1], c)
 			_:
-				Unported.reached("HitDef's parameter %d" % p[0])
-				return false
+				if p[0] > Op.palFX_hue:
+					Unported.reached("HitDef's parameter %d" % p[0])
+					return false
+				_palfx_param(crun.hd_palfx(), p, c)
 	crun.hd_finish()
 	return false
 
@@ -874,7 +900,7 @@ static func _explod(params: Array, c: Entity) -> void:
 			Op.explod_trans:
 				made.alpha.x = clampi(Exp.eval_i(v[0], c), 0, 255)
 				made.alpha.y = clampi(Exp.eval_i(v[1], c), 0, 255)
-				made.trans = ["none", "add", "sub", "subadd", "default"][Exp.eval_i(v[2], c)] # rendering/blend.gd's order
+				made.trans = TRANS[Exp.eval_i(v[2], c)]
 			Op.explod_ignorehitpause:
 				made.ignore_hit_pause = Exp.eval_b(v[0], c)
 			_:
@@ -895,12 +921,111 @@ static func _make_dust(params: Array, c: Entity) -> void:
 			Op.makeDust_pos:
 				for i in p[1].size():
 					crun.dust_pos[i] = Exp.eval_f(p[1][i], c)
-			Op.makeDust_pos2: # read, and never shown (Entity.dust_end)
-				for x in p[1]:
-					Exp.eval_f(x, c)
+			Op.makeDust_pos2: # never shown (Entity.dust_end); one with a random value, which would draw it, is refused
+				pass
 			_:
 				Unported.reached("MakeDust's parameter %d" % p[0])
 	crun.dust_end()
+
+
+# palFX.Run (bytecode.go 6019-6050)
+static func _pal_fx(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.palFX_redirectid, "PalFX")
+	if crun == null:
+		return
+	crun.palfx.begin(c.st_wgi())
+	for p in params:
+		_palfx_param(crun.palfx, p, c)
+
+
+# palFX.runSub (bytecode.go 5948-6017), one parameter of a palette effect
+static func _palfx_param(fx: Object, p: Array, c: Entity) -> void:
+	var v: Array = p[1]
+	match p[0]:
+		Op.palFX_time:
+			fx.time = Exp.eval_i(v[0], c)
+		Op.palFX_color:
+			fx.set_color(Exp.eval_f(v[0], c))
+		Op.palFX_add:
+			for i in 3:
+				fx.add[i] = Exp.eval_i(v[i], c)
+		Op.palFX_mul:
+			for i in 3:
+				fx.mul[i] = Exp.eval_i(v[i], c)
+		Op.palFX_sinadd:
+			for i in 3:
+				fx.sinadd[i] = Exp.eval_i(v[i], c)
+			fx.set_sin_period(Exp.eval_i(v[3], c) if v.size() > 3 else 0) # IKEMEN GO reads it first, and twice: a random one is refused
+		Op.palFX_invertall:
+			fx.invertall = Exp.eval_b(v[0], c)
+		_:
+			Unported.reached("a palette effect's parameter %d" % p[0])
+
+
+# afterImage.Run (bytecode.go 7385-7413)
+static func _after_image(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.afterImage_redirectid, "AfterImage")
+	if crun == null:
+		return
+	crun.after_image_begin()
+	var ai := crun.after_image
+	for p in params:
+		var v: Array = p[1]
+		match p[0]:
+			Op.afterImage_time:
+				ai.time = Exp.eval_i(v[0], c)
+			Op.afterImage_length:
+				ai.length = Exp.eval_i(v[0], c)
+			Op.afterImage_timegap:
+				ai.timegap = maxi(1, Exp.eval_i(v[0], c))
+			Op.afterImage_framegap:
+				ai.framegap = Exp.eval_i(v[0], c)
+			Op.afterImage_trans:
+				ai.alpha = Vector2i(Exp.eval_i(v[0], c), Exp.eval_i(v[1], c)) # trans's own: the parameter alpha is outside the scope
+				ai.trans = TRANS[Exp.eval_i(v[2], c)]
+			Op.afterImage_palcolor:
+				ai.set_color(Exp.eval_i(v[0], c))
+			Op.afterImage_palinvertall:
+				ai.pal_invert = Exp.eval_b(v[0], c)
+			Op.afterImage_palbright:
+				for i in v.size():
+					ai.pal_bright[i] = Exp.eval_i(v[i], c)
+			Op.afterImage_palcontrast:
+				for i in v.size():
+					ai.pal_contrast[i] = Exp.eval_i(v[i], c)
+			Op.afterImage_palpostbright:
+				for i in v.size():
+					ai.pal_postbright[i] = Exp.eval_i(v[i], c)
+			Op.afterImage_paladd:
+				for i in v.size():
+					ai.pal_add[i] = Exp.eval_i(v[i], c)
+			Op.afterImage_palmul:
+				for i in v.size():
+					ai.pal_mul[i] = Exp.eval_f(v[i], c)
+			Op.afterImage_ignorehitpause:
+				ai.ignore_hit_pause = Exp.eval_b(v[0], c)
+			_:
+				Unported.reached("AfterImage's parameter %d" % p[0])
+	ai.setup()
+
+
+# envShake.Run (bytecode.go 10302-10337): the shake set anew
+static func _env_shake(params: Array, c: Entity) -> void:
+	var shake := c.world.env_shake
+	shake.clear()
+	for p in params:
+		match p[0]:
+			Op.envShake_time:
+				shake.time = Exp.eval_i(p[1][0], c)
+			Op.envShake_ampl:
+				shake.set_ampl(Exp.eval_i(p[1][0], c), c.local_scale)
+			Op.envShake_freq:
+				shake.freq = maxf(0.0, Exp.eval_f(p[1][0], c))
+			Op.envShake_phase:
+				shake.phase = clampf(Exp.eval_f(p[1][0], c), -180.0, 180.0)
+			_:
+				Unported.reached("EnvShake's parameter %d" % p[0])
+	shake.start()
 
 
 # posAdd.Run (bytecode.go 5822-5853): x, y and z times the redirect's scale (Entity.pos_add_x and the others)
@@ -996,6 +1121,10 @@ static func _assert_special(params: Array, c: Entity) -> bool:
 						crun.no_stand_guard = enable
 					ASF_UNGUARDABLE:
 						crun.unguardable = enable
+					ASF_INVISIBLE:
+						crun.invisible = enable
+					ASF_NOSHADOW:
+						pass # no shadow is drawn yet
 					var other:
 						Unported.reached("AssertSpecial's flag %d" % other)
 			Op.assertSpecial_flag_g:
@@ -1018,6 +1147,8 @@ static func _assert_special(params: Array, c: Entity) -> bool:
 						c.world.assert_no_ko_snd = enable
 					GSF_ROUNDNOTOVER:
 						c.world.assert_round_not_over = enable
+					GSF_GLOBALNOSHADOW:
+						pass # no shadow is drawn yet
 					var other:
 						Unported.reached("AssertSpecial's global flag %d" % other)
 			_:

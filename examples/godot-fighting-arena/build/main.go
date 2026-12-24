@@ -6,12 +6,10 @@
 //
 // The vibugen program refuses Bola as a whole while any of its units has no form yet. A playable build cannot wait for
 // that, so this one leaves units out, as the world tests do: the units of compiler/backend-godot/testdata/bola-skips.txt
-// every MakeDust (an explod no hit depends on and no trigger can find: it has no id, so NumExplod passes it by),
-// and the common states' RemapPal and FallEnvShake (the screen's shake as a player lands; stopping on it, no round
-// would end by KO) are left out with no stop; any other refused unit is left out and its state named in
+// every DisplayToClipboard (debug text, which the arena does not show) and the common states' RemapPal are left out with no
+// stop; any other refused unit is left out and its state named in
 // Options.LeftOutStates, so that entering it halts the world by name. A refused unit in a negative state (one that runs
-// every tick) cannot halt on entry: it is left out and listed, and the build says so. The effects of the supers from Bola's
-// hold (superEffects) are left out with no stop as well.
+// every tick) cannot halt on entry: it is left out and listed, and the build says so.
 //
 //	go -C build run .    (from examples/godot-fighting-arena, with CGO_ENABLED=0 and GOEXPERIMENT=arenas; see build.sh)
 package main
@@ -232,24 +230,6 @@ func fixture() (string, func(), error) {
 	return filepath.Join(dir, "bola.def"), cleanup, nil
 }
 
-// holdSupers are the states of the supers from Bola's hold, its own (814 to 817) and the ones it puts the other in (822,
-// 823 and 827). superEffects are the controllers left out of them with no stop, each with what the player does not see:
-// drawing alone, but for DisplayToClipboard, debug text. They leave this list when 1d's step 2b ports them.
-var (
-	holdSupers   = map[int32]bool{814: true, 815: true, 816: true, 817: true, 822: true, 823: true, 827: true}
-	superEffects = map[string]string{"AfterImage": "its afterimages", "AllPalFX": "the flash of the whole screen",
-		"Explod": "a picture of its own (an explod)", "EnvShake": "the screen's shake", "MakeDust": "its dust",
-		"AssertSpecial": "its body hidden, or its shadow", "DisplayToClipboard": "debug text"}
-)
-
-// superEffect says what a refused unit of holdSupers would show, or "" when it is not one to leave out with no stop
-func superEffect(st int32, typ, why string) string {
-	if !holdSupers[st] || typ == "AssertSpecial" && !strings.Contains(why, "flag invisible") && !strings.Contains(why, "flag noshadow") {
-		return ""
-	}
-	return superEffects[typ]
-}
-
 // emit writes Bola's states, leaving out what has no form yet (see the top of this file), and gives the lines of
 // left_out.txt and, by state, what was left out of it with no stop (notes.json, which the scene shows on entry).
 func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error) {
@@ -310,15 +290,9 @@ func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error
 					k := strconv.Itoa(int(st))
 					notes[k] = append(notes[k], fmt.Sprintf("%s %s: left out", unit, why))
 				}
-			case known && typeOf[unit] == "MakeDust", st == 5900 && typeOf[unit] == "RemapPal",
-				(st == 5100 || st == 5110) && typeOf[unit] == "FallEnvShake":
+			case known && typeOf[unit] == "DisplayToClipboard", st == 5900 && typeOf[unit] == "RemapPal":
 				opts.Skip[unit] = "not ported: " + why
 				lines = append(lines, fmt.Sprintf("left out, no stop: %s %s", unit, why))
-			case known && superEffect(st, typeOf[unit], why) != "":
-				opts.Skip[unit] = "an effect of a super, not ported: " + why
-				lines = append(lines, fmt.Sprintf("left out, no stop (a super's effect): %s %s", unit, why))
-				k := strconv.Itoa(int(st))
-				notes[k] = append(notes[k], fmt.Sprintf("%s: left out", superEffect(st, typeOf[unit], why)))
 			case known && st >= 0:
 				opts.Skip[unit] = why
 				if whole, isDef := strings.CutSuffix(unit, " the Statedef"); isDef {

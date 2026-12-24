@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Measures which of Bola's units the runtime may leave out of a world run (p34-skips.md), written for vibugen: a unit
 the build refuses is taken out of a copy of Bola, and probe 34's ours arm run in IKEMEN GO; the unit may be left out
-only if every line of the run stays as it was (an entry the orchestrator's ruling marks "F only" may change the F
-lines, which the runtime does not compare, and no other: check below).
+only if every line of the run stays as it was.
 
     python oracle/probes/bola-skips.py <release> <work folder> <census> <input> reference|measure|plant|check [<unit>...]
 
@@ -20,9 +19,8 @@ the command overlay (VG_CMDS=oracle/probes/p34-names.txt), from the repository's
     which only sets a variable): it must be found to change the run alone, or no list is written. It writes the units
     that may be left out to compiler/backend-godot/testdata/bola-skips.txt;
   - plant takes out the units named, together, and reports whether the run differs (a plant must);
-  - check takes out, at once, every unit of the committed list but those marked "F only" (the list's third field),
-    and the run must equal the reference on every line; then every unit, and the run may differ on F lines (palette
-    effects, which the runtime does not compare) and no other. It reports the lines that differ by their letter.
+  - check takes out, at once, every unit of the committed list, and the run must equal the reference on every line. It
+    reports the lines that differ by their letter.
 A run equals the reference when every line of its trace (T, E, W, G, P, X and the rest, all but comments) and of its
 command states is the same. Each run prints one line: equal, differs (how many lines, and the first), or invalid: a
 unit whose text cannot be found in Bola's files, a run that exits non-zero, or one that writes no trace. An invalid
@@ -50,9 +48,7 @@ EVERY_TICK = {-1, -2, -3}
 JUGGLE = 'the Statedef parameter juggle, not ported yet'
 HEADER = ('# Bola\'s units the runtime may leave out of a world run: written by oracle/probes/bola-skips.py,\n'
           '# measured on probe 34\'s ours arm (p34-skips.md) to change no line the runtime compares; do not edit. The list only\n'
-          '# shrinks. A third field marks an entry kept by the orchestrator\'s ruling: "F only" changes the F lines (palette\n'
-          '# effects, which the runtime does not compare until the PalFX family, 1d) and no other; "by name" is skipped in probe\n'
-          '# builds by name and changes no line. bola-skips.py check fails on any line of any other letter.\n')
+          '# shrinks. bola-skips.py check fails on any line that changes.\n')
 # The planted candidate: a controller the build writes (state -3's VarSet of var(27), every tick of round state 2),
 # which only sets a variable that nothing in this run reads. measure must find it changes the run, on W lines alone.
 PLANTED = 'ss.sts:1709'
@@ -189,9 +185,8 @@ def main():
     ref_trace, ref_cmds = os.path.join(work, 'reference.trace'), os.path.join(work, 'reference.cmds')
     runs = [0]
 
-    def judge(units, label, allow=''):
-        """Runs with units taken out: True when the run differs (on a line whose letter is not in allow), False when
-        equal; exits on an invalid run."""
+    def judge(units, label):
+        """Runs with units taken out: True when the run differs, False when equal; exits on an invalid run."""
         cut = {}
         for u in units:
             name, line = u.split()[0].rsplit(':', 1)
@@ -208,7 +203,7 @@ def main():
         v = verdict(want, got)
         by = letters(want, got)
         print(f'{label} | {v}' + (f' | by letter: {by}' if by else ''), flush=True)
-        return any(k not in allow for k in by)
+        return bool(by)
 
     try:
         if what == 'reference':
@@ -230,12 +225,7 @@ def main():
             with open(os.path.join(REPO, OUT), encoding='utf-8') as f:
                 rows = [l.split('\t') for l in f.read().splitlines() if l and not l.startswith('#')]
             listed = [r[0] for r in rows]
-            f_only = [r[0] for r in rows if len(r) > 2 and r[2].startswith('F only')]
-            rest = [u for u in listed if u not in f_only]
-            bad = judge(rest, f'check: the {len(rest)} units of the list not marked F only, out at once')
-            if f_only:
-                bad = judge(listed, f'check: all {len(listed)} units out at once, F lines allowed', 'F') or bad
-            if bad:
+            if judge(listed, f'check: the {len(listed)} units of the list out at once'):
                 sys.exit(1)
             return
         entered = {int(l.split()[7]) for l in want[0] if l.startswith('E ') and l.split()[2] == '0'}

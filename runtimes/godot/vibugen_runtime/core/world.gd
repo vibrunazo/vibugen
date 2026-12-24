@@ -18,6 +18,7 @@ const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const AnimSet = preload("res://vibugen_runtime/core/anim_set.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
 const EnvShake = preload("res://vibugen_runtime/core/env_shake.gd")
+const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
 const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
 const FT_KO := 1 # FinishType (fightscreen.go 15-20): a KO, a double KO, time over, and a draw by it
 const FT_DKO := 2
@@ -138,6 +139,8 @@ var pause_player_no := 0
 var pause_end_cmd_buf_time := 0
 var pause_bg := false
 var env_shake := EnvShake.new() # the screen's shake (sys.envShake)
+var all_palfx := PalFx.new() # the palette effect over everything (sys.allPalFX), the controller AllPalFX's
+var bg_palfx := PalFx.new() # and over the stage (sys.bgPalFX), BGPalFX's
 # FightScreenRound's two calls (fightscreen.go 3436-3674), as far as they gate the countdown: their phases and timers.
 # Their animations, sounds and drawing are not ported; a phase never reaches 2 here, which only the round call's and
 # the fight call's animations end, and which nothing in the countdown reads
@@ -303,7 +306,9 @@ func palette_for(e, asked: int, assigned: Dictionary) -> int:
 func reset_round() -> void:
 	start_clock(-1)
 	slowtime = slow_time
-	env_shake.clear() # resetGblEffect (2256-2265)
+	all_palfx.clear() # resetGblEffect (2256-2265)
+	bg_palfx.clear()
+	env_shake.clear()
 	super_time = 0
 	super_time_buffer = 0
 	pause_time = 0
@@ -701,8 +706,8 @@ func tick() -> void:
 # after it, the camera from its place at the frame's start (run_camera) and every entity held to the new limits
 # (CharList.xScreenBound), then the explods; a frame that ends a tick runs between those the collisions (globalCollision) and the
 # entities' tick (globalTick), and at its end the speed of the frames to come (frame_speed). Whoever draws the slow
-# motion calls this 60 times a second in place of tick. Of the rest of a frame the palette effects are
-# not ported (docs/tick-spec.md section 2). Whether it began a tick. A halted world runs none, and a frame that
+# motion calls this 60 times a second in place of tick. At its end each character's afterimages are worked out, for whoever draws.
+# Whether it began a tick. A halted world runs none, and a frame that
 # reaches a branch not ported ends at the next check: the rest of that entity's turn runs, the rest of the frame does
 # not.
 func frame() -> bool:
@@ -733,6 +738,8 @@ func frame() -> bool:
 		step_pauses()
 		if action():
 			return true
+		all_palfx.step() # in a pause too, as the two after it (system.go 2869-2872)
+		bg_palfx.step()
 		env_shake.update()
 	char_update(begins, ends)
 	if check_halt():
@@ -756,6 +763,9 @@ func frame() -> bool:
 	if ends:
 		turbo = frame_speed()
 	add_frame_time(turbo)
+	var next_ends := int(Support.f32(tick_count_f + next_add_time)) > tick_count
+	for e in run_order: # CharList.cueDraw (system.go 4203, after addFrameTime): of the frame to come
+		e.cue_after_images(next_ends)
 	check_halt()
 	return begins
 
@@ -1171,6 +1181,7 @@ func action() -> bool:
 # AssertSpecial's globalnoko, noko and noguardko are refused by the build.
 func action_finish(e: Entity) -> void:
 	if not e.pause_bool:
+		e.palfx.step()
 		e.ghv.frame = false
 		e.mhv_frame = false
 	e.in_guard_dist = false

@@ -553,14 +553,14 @@ def swaps():
                         ('vfacing for facing', '"set_vfacing(%s)"', '"set_facing(%s)"'), ('supermove the other way', '-1 if %s else 0', '0 if %s else -1'),
                         ('ontop leaves the priority', '"set_ontop(%s)"', '"ontop = %s"'), ('under for ontop', '"under = %s"', '"ontop = %s"'),
                         ('removeongethit for ignorehitpause', '"remove_on_get_hit = %s"', '"ignore_hit_pause = %s"'),
-                        ('ignorehitpause for removeongethit', '"ignore_hit_pause = %s"', '"remove_on_get_hit = %s"'),
+                        ('ignorehitpause for removeongethit', '"ignorehitpause": "ignore_hit_pause = %s"', '"ignorehitpause": "remove_on_get_hit = %s"'),
                         ('ownpal not taken', '"own_pal = %s"', '"under = %s"'), ('velocity for accel', '"velocity": "velocity"', '"velocity": "accel"'),
                         ('accel for velocity', '"accel": "accel"', '"accel": "velocity"'), ('scale for pos', '"scale": "scale"', '"scale": "relative"'),
-                        ('y for x', '{at + ".x = %s", at + ".y = %s"', '{at + ".y = %s", at + ".x = %s"'), ('random\'s axes', 'explod_random(0, %s)", "e.explod_random(1', 'explod_random(1, %s)", "e.explod_random(0'),
+                        ('y for x', '"fff", []string{at + ".x = %s", at + ".y = %s"', '"fff", []string{at + ".y = %s", at + ".x = %s"'), ('random\'s axes', 'explod_random(0, %s)", "e.explod_random(1', 'explod_random(1, %s)", "e.explod_random(0'),
                         ('the shadow\'s green for its red', '"e.explod.shadow.x = %s", "e.explod.shadow.y', '"e.explod.shadow.y = %s", "e.explod.shadow.x'),
-                        ('alpha\'s two exchanged', '"e.explod.alpha.x = clampi(%s, 0, 255)", "e.explod.alpha.y', '"e.explod.alpha.y = clampi(%s, 0, 255)", "e.explod.alpha.x'),
+                        ('alpha\'s two exchanged', 'at + ".alpha.x = clampi(%s, 0, 255)", at + ".alpha.y', 'at + ".alpha.y = clampi(%s, 0, 255)", at + ".alpha.x'),
                         ('alpha not bounded', 'constantIn(p.Values[i].Expr, 0, 255)', 'true'), ('an id below 0 kept', 'constantIn(id.Values[0].Expr, 0, math.MaxInt32)', 'constantIn(id.Values[0].Expr, math.MinInt32, math.MaxInt32)'),
-                        ('trans not taken', 'f.w.line("e.explod.trans = %q", oneFlag(p, 2))', ''), ('postype not taken', 'f.w.line("e.explod.postype = %q", oneFlag(p, 0))', ''),
+                        ('trans not taken', 'f.w.line("%s.trans = %q", at, oneFlag(p, 2))', ''), ('postype not taken', 'f.w.line("e.explod.postype = %q", oneFlag(p, 0))', ''),
                         ('the action\'s prefix not taken', 'textLit(prefixOf(p)), code', '`""`, code'), ('MakeDust\'s y for x', '{"e.dust_pos.x = %s", "e.dust_pos.y', '{"e.dust_pos.y = %s", "e.dust_pos.x'),
                         ('MakeDust\'s spacing not taken', '"e.dust_every = %s"', '"e.dust_pos.z = float(%s)"')):
         add('plain+fallback', 'compiler/backend-godot/effects.go', 'explod: ' + label, (a, b))
@@ -638,6 +638,90 @@ def swaps():
                         ('the ontop ones behind', 'return b.ontop', 'return a.ontop'), ('the newer ontop one behind', 'return a.timestamp <= b.timestamp', 'return a.timestamp > b.timestamp'), ('of one tick, the earlier ontop one in front', 'return a.timestamp <= b.timestamp', 'return a.timestamp < b.timestamp'),
                         ('of one tick, the later one in front', 'return a.timestamp > b.timestamp', 'return a.timestamp >= b.timestamp')):
         add('all three', WORLD, 'explod: ' + label, (a, b))
+    # the palette effects, the afterimages and the shake (step 1d.2b, labelled "effect:"): each parameter, bound and flag of the two forms, then
+    # what they come to on each tick
+    AFTER_IMAGE = 'runtimes/godot/vibugen_runtime/rendering/after_image.gd'
+    for label, a, b in (('time for the period', 'fx + ".time = %s"', 'fx + ".sin_period = %s"'), ('the colour in 256ths not divided', 'fx + ".set_color(%s)"', 'fx + ".color = %s"'),
+                        ('add for mul', 'fx+"."+name, done', 'fx+".add", done'), ('invertall not taken', 'fx + ".invertall = %s"', 'fx + ".enable = %s"'),
+                        ('sinadd as add', 'fx+".sinadd", func()', 'fx+".add", func()'), ('the wave as it stands', 'fx + ".set_sin_period(%s)"', 'fx + ".sin_period = absi(%s)"'),
+                        ('a constant colour\'s green for its red', 'three.Values[0].Expr.Int, three.Values[1].Expr.Int, three', 'three.Values[1].Expr.Int, three.Values[0].Expr.Int, three'),
+                        ('a colour\'s green for its red', '{at + ".x = %s", at + ".y = %s", at + ".z = %s"}, done)\n}', '{at + ".y = %s", at + ".x = %s", at + ".z = %s"}, done)\n}'),
+                        ('PalFX keeps what was', '"PalFX": "begin(e.st_wgi())"', '"PalFX": "enable = true"'), ('PalFX by the character\'s own version', '"begin(e.st_wgi())"', '"begin(e.char_data)"'),
+                        ('AllPalFX on the character', '"AllPalFX": "e.world.all_palfx"', '"AllPalFX": "e.palfx"'), ('BGPalFX on everything', '"BGPalFX": "e.world.bg_palfx"', '"BGPalFX": "e.world.all_palfx"'),
+                        ('AllPalFX\'s blend inverted as a character\'s', '"AllPalFX": "clear()"', '"AllPalFX": "begin(e.st_wgi())"'), ('BGPalFX\'s blend as everything\'s', '"begin_stage()"', '"clear()"'),
+                        ('afterimages\' time for their length', 'at + "time = %s"}, done)\n\t\tcase "length"', 'at + "length = %s"}, done)\n\t\tcase "length"'),
+                        ('length for framegap', 'at + p.Name + " = %s"', 'at + "length = %s"'), ('timegap 0 kept', 'constantIn(p.Values[0].Expr, 1, math.MaxInt32)', 'constantIn(p.Values[0].Expr, 0, math.MaxInt32)'),
+                        ('a timegap worked out not bounded', '"timegap = maxi(1, %s)"', '"timegap = %s"'), ('palcolor not taken', 'at + "set_color(%s)"', 'at + "count = %s"'),
+                        ('palinvertall not taken', 'at + "pal_invert = %s"', 'at + "ignore_hit_pause = %s"'), ('ignorehitpause not taken', 'at + "ignore_hit_pause = %s"', 'at + "pal_invert = %s"'),
+                        ('every colour the added one', 'at+"pal_"+p.Name[len("pal"):]', 'at+"pal_add"'), ('palmul\'s green for its red', 'at + "pal_mul.x = %s", at + "pal_mul.y', 'at + "pal_mul.y = %s", at + "pal_mul.x'),
+                        ('no steps made', '"e.after_image.setup()"', '"pass"'), ('the shake\'s size as it stands', '"set_ampl(%s, e.local_scale)"', '"ampl = float(%s)"'),
+                        ('freq below 0', '"freq = maxf(0.0, %s)"', '"freq = %s"'), ('phase past a half turn', '"phase = clampf(%s, -180.0, 180.0)"', '"phase = %s"'), ('phase below minus a half turn', 'clampf(%s, -180.0,', 'clampf(%s, -360.0,'),
+                        ('the shake\'s time not taken', '"i", "time = %s"', '"i", "cur_time = %s"'), ('the shake keeps what was', 'f.w.line(at + "clear()")', ''), ('the shake never starts', 'f.w.line(at + "start()")', '')):
+        add('plain+fallback', 'compiler/backend-godot/effects.go', 'effect: ' + label, (a, b))
+    add('plain+fallback', HITDEF_GO, 'effect: a HitDef\'s on the attacker', ('"e.hd_palfx()"', '"e.palfx"'))
+    add('plain+fallback', GODOT_GO, 'effect: invisible not taken', ('"invisible": "invisible"', '"invisible": noShadow'))
+    for label, a, b in (('time for the period', '\t\t\tfx.time = Exp', '\t\t\tfx.sin_period = Exp'), ('the colour not divided', 'fx.set_color(Exp.eval_f(v[0], c))', 'fx.color = Exp.eval_f(v[0], c)'),
+                        ('add for mul', 'fx.mul[i] = ', 'fx.add[i] = '), ('mul for add', 'fx.add[i] = ', 'fx.mul[i] = '), ('sinadd as add', 'fx.sinadd[i] = ', 'fx.add[i] = '),
+                        ('the wave as it stands', 'fx.set_sin_period(Exp.eval_i(v[3], c) if v.size() > 3 else 0)', 'fx.sin_period = absi(Exp.eval_i(v[3], c) if v.size() > 3 else 0)'), ('invertall not taken', 'fx.invertall = Exp', 'fx.enable = Exp'),
+                        ('PalFX by the character\'s own version', 'crun.palfx.begin(c.st_wgi())', 'crun.palfx.begin(c.char_data)'), ('AllPalFX keeps what was', '\t\t\tc.world.all_palfx.clear()\n', ''),
+                        ('AllPalFX on the character', '_palfx_param(c.world.all_palfx, p, c)', '_palfx_param(c.palfx, p, c)'), ('BGPalFX on everything', '_palfx_param(c.world.bg_palfx, p, c)', '_palfx_param(c.world.all_palfx, p, c)'),
+                        ('BGPalFX\'s blend as everything\'s', 'c.world.bg_palfx.begin_stage()', 'c.world.bg_palfx.clear()'), ('a HitDef\'s on the attacker', '_palfx_param(crun.hd_palfx(), p, c)', '_palfx_param(crun.palfx, p, c)'),
+                        ('afterimages\' time for their length', '\t\t\t\tai.time = ', '\t\t\t\tai.length = '), ('length for framegap', 'ai.framegap = ', 'ai.length = '), ('framegap for length', 'ai.length = ', 'ai.framegap = '),
+                        ('timegap 0 kept', 'ai.timegap = maxi(1, Exp.eval_i(v[0], c))', 'ai.timegap = Exp.eval_i(v[0], c)'), 
+                        ('alpha\'s two exchanged', 'Vector2i(Exp.eval_i(v[0], c), Exp.eval_i(v[1], c)) # trans', 'Vector2i(Exp.eval_i(v[1], c), Exp.eval_i(v[0], c)) # trans'), ('trans not taken', 'ai.trans = TRANS[Exp.eval_i(v[2], c)]', 'Exp.eval_i(v[2], c)'),
+                        ('palcolor not taken', 'ai.set_color(Exp.eval_i(v[0], c))', 'Exp.eval_i(v[0], c)'), ('palinvertall not taken', 'ai.pal_invert = Exp.eval_b(v[0], c)', 'Exp.eval_b(v[0], c)'),
+                        ('palbright for palcontrast', 'ai.pal_bright[i]', 'ai.pal_contrast[i]'), ('palcontrast for palbright', 'ai.pal_contrast[i]', 'ai.pal_bright[i]'), ('palpostbright for paladd', 'ai.pal_postbright[i]', 'ai.pal_add[i]'),
+                        ('paladd for palpostbright', 'ai.pal_add[i]', 'ai.pal_postbright[i]'), ('palmul\'s green for its red', 'ai.pal_mul[i] = Exp.eval_f(v[i], c)', 'ai.pal_mul[(i + 1) % 3] = Exp.eval_f(v[i], c)'),
+                        ('ignorehitpause not taken', 'ai.ignore_hit_pause = Exp', 'ai.pal_invert = Exp'), ('no steps made', '\tai.setup()\n', ''), ('AfterImageTime not taken', 'crun.after_image.set_time(Exp.eval_i(p[1][0], c))', 'Exp.eval_i(p[1][0], c)'),
+                        ('AfterImageTime worked out without afterimages', 'if crun != null and crun.has_after_image():', 'if crun != null and Exp.eval_i(ctrl["params"][-1][1][0], c) != -77 and crun.has_after_image():'),
+                        ('the shake\'s size in one unit', 'shake.set_ampl(Exp.eval_i(p[1][0], c), c.local_scale)', 'shake.set_ampl(Exp.eval_i(p[1][0], c), 1.0)'), ('freq below 0', 'maxf(0.0, Exp.eval_f(p[1][0], c))', 'Exp.eval_f(p[1][0], c)'),
+                        ('phase past a half turn', 'clampf(Exp.eval_f(p[1][0], c), -180.0, 180.0)', 'Exp.eval_f(p[1][0], c)'), ('the shake\'s time not taken', 'shake.time = Exp', 'shake.cur_time = Exp'),
+                        ('the shake keeps what was', '\tshake.clear()\n', ''), ('the shake never starts', '\tshake.start()\n', ''), ('invisible not taken', 'crun.invisible = enable', 'pass')):
+        add('interpreter', CTRL, f'effect: {label}, in the interpreter', (a, b))
+    # what they come to: PalFx, AfterImage, EnvShake, and where a turn and a frame run them
+    for label, a, b in (('no 1.1 character\'s blend inverted', 'return -2 if eleven and', 'return 0 if eleven and'), ('an IKEMEN GO character\'s inverted too', ' and owner.ikemen_version[0] == 0 and owner.ikemen_version[1] == 0', ''),
+                        ('the stage\'s blend as a character\'s', '\tinvertblend = -3\n', '\tinvertblend = -2\n'), ('the wave begins the same way below 0', '\tif ticks < 0:\n\t\tsinadd = -sinadd\n', ''),
+                        ('color in 255ths', 'color = Support.f32(x / 256.0)', 'color = Support.f32(x / 255.0)'), ('a hit gives no time', '\ttime = from.time\n', ''), ('a hit gives no colour', '\tcolor = from.color\n', ''),
+                        ('a hit gives no add', '\tadd = from.add\n', ''), ('a hit gives no mul', '\tmul = from.mul\n', ''), ('a hit gives no wave', '\tsinadd = from.sinadd\n', ''), ('a hit gives no period', '\tsin_period = from.sin_period\n', ''),
+                        ('a hit does not invert', '\tinvertall = from.invertall\n', ''), ('a hit\'s blend not inverted', '\tinvertblend = from.invertblend\n', ''), ('the wave does not go on', 'sin_time = (sin_time + 1) % sin_period', 'pass'),
+                        ('no tick less', '\tif time > 0:\n\t\ttime -= 1\n', ''), ('one for ever ends', 'enable = time != 0', 'enable = time > 0'), ('no wave of two ticks', '\t\tif sin_period == 2:\n\t\t\tangle += PI / 2.0\n', ''),
+                        ('no wave below three ticks', 'if sin_period > 1:', 'if sin_period > 2:'), ('the wave rounded, not cut', 'int(wave * sinadd[i])', 'roundi(wave * sinadd[i])'), ('the blend as it stands', '3 if invertblend <= -2 and invertall else invertblend\n\tif', 'invertblend\n\tif'),
+                        ('this tick\'s mul the last one\'s', '\te_mul = mul\n\te_add = add\n\te_color = color\n\te_hue = hue\n\te_allow', '\te_add = add\n\te_color = color\n\te_hue = hue\n\te_allow'),
+                        ('no colours worked out as MUGEN does', 'e_allow_neg = allow_neg', 'e_allow_neg = false')):
+        add('all three', PALFX, 'effect: ' + label, (a, b))
+    for label, a, b in (('more than there may be', 'const MAX_LENGTH := 60', 'const MAX_LENGTH := 61'), ('AfterImageTime 1 is one tick', '0 if ticks == 1 else ticks', 'ticks'), ('AfterImageTime goes on from there', '\ttime = 0 if ticks == 1 else ticks\n\tclock = 0\n', '\ttime = 0 if ticks == 1 else ticks\n'),
+                        ('palcolor past 256', 'clampi(x, 0, 256)', 'maxi(x, 0)'), ('palcolor below 0', 'clampi(x, 0, 256)', 'mini(x, 256)'), ('length below 0', 'clampi(length, 0, MAX_LENGTH)', 'mini(length, MAX_LENGTH)'),
+                        ('no place for one of none', 'kept.resize(maxi(1, length))', 'kept.resize(length)'), ('palpostbright on every step', 'if i == 1 else 0', 'if i >= 1 else 0'), ('palpostbright on the first', '\t\tif i > 0:\n', '\t\tif i >= 0:\n'),
+                        ('palmul in float64', 'Support.f32(Support.f32(float(contrast[j])) * pal_mul[j])', 'float(contrast[j]) * snappedf(pal_mul[j], 0.0001)'), ('the steps not inverted', '\t\tfx.e_invertall = pal_invert\n', ''),
+                        ('their blend as it stands', '3 if invertblend <= -2 and pal_invert else invertblend', 'invertblend'), ('those for ever end', '(time < 0 or clock <', '(time < -9 or clock <'), ('active a tick longer', 'clock < timegap * length + time - 1', 'clock <= timegap * length + time - 1'),
+                        ('framegap 0 active', 'framegap >= 1', 'framegap >= 0'), ('every one drawn', '/ framegap * framegap', '/ framegap'), ('the one kept first not drawn', 'range(framegap, last + 1, framegap)', 'range(framegap, last, framegap)'),
+                        ('before the character', '\t\tif p.priority >= now.priority: # never before the character\n\t\t\tp.priority = now.priority - 2\n', ''), ('the last drawn a gap longer', '(time - 2) / timegap + 1', '(time - 2) / timegap + 2'),
+                        ('the steps of one priority', 'one.priority -= step', 'pass'), ('kept as near as the character', '\t\tp.priority -= 2\n', ''),
+                        ('one kept every tick', '\t\twait = timegap\n', ''), ('its clock stands', '\tclock += 1\n', '')):
+        add('all three', AFTER_IMAGE, 'effect: ' + label, (a, b))
+    for label, a, b in (('the size not cut', 'ampl = Support.f32(float(Support.i32_of(Support.f32(Support.f32(float(x)) * scale))))', 'ampl = Support.f32(Support.f32(float(x)) * scale)'), ('a tick longer', '\tif cur_time <= 0:\n\t\tif time', '\tif cur_time < 0:\n\t\tif time'),
+                        ('it never goes back', '\t\tif time > 0:\n\t\t\tclear()\n\t\treturn\n', '\t\treturn\n'), ('from the tick after', 'var elapsed := float(time - cur_time)', 'var elapsed := float(time - cur_time + 1)'),
+                        ('its phase left out', 'Support.f32(phase + Support.f32(freq * elapsed))', 'Support.f32(freq * elapsed)'), ('it does not turn', 'Support.f32(dir + Support.f32(diradd * elapsed))', 'dir'), ('mul every tick', 'floorf(Support.f32(freq * elapsed) / 360.0)', 'elapsed'),
+                        ('no decay', '\tif decay != 0:\n\t\tfactor *= pow(float(cur_time) / float(time), decay)\n', ''), ('its direction the other way', 'towards = -(towards * PI / 180.0)', 'towards = towards * PI / 180.0'),
+                        ('x for y', 'Vector2(size * sin(towards), size * cos(towards))', 'Vector2(size * cos(towards), size * sin(towards))'), ('it does not count down', '\tcur_time -= 1\n', '')):
+        add('all three', SHAKE, 'effect: ' + label, (a, b))
+    for label, a, b in (('a HitDef\'s by the character\'s own version', 'hitdef.palfx.begin(st_wgi())', 'hitdef.palfx.begin(char_data)'), ('a HitDef\'s mul 256', 'hitdef.palfx.mul = Vector3i(255, 255, 255)', 'pass'),
+                        ('afterimages by the character\'s own version', 'AfterImage.new(st_wgi())', 'AfterImage.new(char_data)'),
+                        ('ended ones stay', '\tif not after_image.active():\n\t\tafter_image = null\n\t\treturn\n', '\tif not after_image.active():\n\t\treturn\n'),
+                        ('kept on every frame', 'after_image.cue(now, ends and (', 'after_image.cue(now, (ends or true) and ('), ('kept while a pause holds it', '(act_tmp > 0 or hit_pause()', '(true or hit_pause()'),
+                        ('never kept in a hit pause', ' or hit_pause() and after_image.ignore_hit_pause', ''), ('kept in every hit pause', 'hit_pause() and after_image.ignore_hit_pause', 'hit_pause()'),
+                        ('kept where a hit shook it', 'now.place = _picture_pos()', 'now.place = draw_pos()'), ('always undarkened', 'now.undarkened = ignore_darken_time > 0', 'now.undarkened = true'), ('kept as if of priority 0', '\tnow.priority = spr_priority\n', ''),
+                        ('kept facing right', '\tnow.facing = facing\n', ''), ('a hit does not shake it', 'if ghv.hitshaketime > 0 and state_time & 1:', 'if false:'), ('shaken on the even ticks', 'ghv.hitshaketime > 0 and state_time & 1:', 'ghv.hitshaketime > 0 and not state_time & 1:'),
+                        ('shaken ahead', '\t\tat.x -= facing\n', '\t\tat.x += facing\n'), ('drawn in its own units', 'Vector2(Support.f32(inter_pos.x * local_scale) +', 'Vector2(inter_pos.x +'), ('without its Offset', '+ Support.f32(offset_x() * local_scale)', ''),
+                        ('as big as in the other\'s state', 'return Vector2(Support.f32(char_data.local_scale * facing)', 'return Vector2(Support.f32(local_scale * facing)'), ('drawn facing right', 'Support.f32(char_data.local_scale * facing) *', 'char_data.local_scale *'),
+                        ('without its xscale', ' * constants["size.xscale"], char_data', ', char_data'), ('without its yscale', 'char_data.local_scale * constants["size.yscale"])', 'char_data.local_scale)')):
+        add('all three', ENTITY, 'effect: ' + label, (a, b))
+    add('all three', HIT_RESULT, 'effect: a hit\'s effect on the attacker', ('getter.palfx.take(hd.palfx)', 'hd.palfx.take(getter.palfx)'))
+    add('all three', HIT_RESULT, 'effect: a HitDef\'s for ever not given', ('hd.palfx.time > 0', 'hd.palfx.time > 1'))
+    add('all three', WORLD, 'effect: AllPalFX not stepped', ('\t\tall_palfx.step()', '\t\tpass'))
+    add('all three', WORLD, 'effect: BGPalFX not stepped', ('\t\tbg_palfx.step()\n', ''))
+    add('all three', WORLD, 'effect: a round begins with the last one\'s', ('\tall_palfx.clear() # resetGblEffect (2256-2265)\n\tbg_palfx.clear()\n', ''))
+    add('all three', WORLD, 'effect: PalFX not stepped', ('\t\te.palfx.step()\n', '\t\tpass\n'))
     # the movement mechanics (1b step 3, part 1, labelled "phys:"): PosSet's axes, and each part's decisions
     add('plain+fallback', GODOT_GO, 'phys: PosSet y written as z', ('\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)', '\t\t\tif a == "y" {\n\t\t\t\ta = "z"\n\t\t\t}\n\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)'))
     add('interpreter', CTRL, 'phys: PosSet y as z', ('crun.pos_set_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))',
@@ -1248,19 +1332,35 @@ def swaps():
     add('plain+fallback', GODOT_GO, 'VarSet: var and sysvar swapped', (gs, '[]string{"sysvars", "fvars", "vars", "sysfvars"}[typ]'))
     add('plain+fallback', GODOT_GO, 'VarSet: fvar and sysfvar swapped', (gs, '[]string{"vars", "sysfvars", "sysvars", "fvars"}[typ]'))
     # the blending every draw goes through: rendering/blend.gd, each pass's blend, alpha and bound
-    add('rendering', BLEND, 'sub at full alpha: subtract as add', ('out.append([PASS_SUB, 1.0])', 'out.append([PASS_ADD, 1.0])'))
-    add('rendering', BLEND, 'sub with alpha: subtract as add', ('out.append([PASS_SUB, src])', 'out.append([PASS_ADD, src])'))
-    add('rendering', BLEND, 'opaque: drawn over as added', ('out.append([PASS_MIX, 1.0])', 'out.append([PASS_ADD, 1.0])'))
-    add('rendering', BLEND, 'add at full alpha: added as drawn over', ('\t\tout.append([PASS_ADD, 1.0])', '\t\tout.append([PASS_MIX, 1.0])'))
-    add('rendering', BLEND, 'add with alpha: added as drawn over', ('out.append([PASS_ADD, src])', 'out.append([PASS_MIX, src])'))
-    add('rendering', BLEND, 'sub: the darkening by dst, not 1 - dst', ('\n\t\t\tout.append([PASS_DIM, Support.f32(1.0 - dst)])',
-                                                                    '\n\t\t\tout.append([PASS_DIM, dst])'))
-    add('rendering', BLEND, 'add: the darkening by dst, not 1 - dst', ('\n\t\tout.append([PASS_DIM, Support.f32(1.0 - dst)])',
-                                                                    '\n\t\tout.append([PASS_DIM, dst])'))
+    add('rendering', BLEND, 'sub at full alpha: subtract as add', ('out.append([sub, 1.0, ', 'out.append([add, 1.0, '))
+    add('rendering', BLEND, 'sub with alpha: subtract as add', ('out.append([sub, src, ', 'out.append([add, src, '))
+    add('rendering', BLEND, 'opaque: drawn over as added', ('out.append([PASS_MIX, 1.0, ', 'out.append([PASS_ADD, 1.0, '))
+    add('rendering', BLEND, 'add at full alpha: added as drawn over', ('\t\tout.append([add, 1.0, ', '\t\tout.append([PASS_MIX, 1.0, '))
+    add('rendering', BLEND, 'add with alpha: added as drawn over', ('out.append([PASS_SUB if turned else PASS_ADD, src, ', 'out.append([PASS_SUB if turned else PASS_MIX, src, '))
+    add('rendering', BLEND, 'sub: the darkening by dst, not 1 - dst', ('\n\t\t\tout.append([PASS_DIM, Support.f32(1.0 - dst), ',
+                                                                    '\n\t\t\tout.append([PASS_DIM, dst, '))
+    add('rendering', BLEND, 'add: the darkening by dst, not 1 - dst', ('\n\t\tout.append([PASS_DIM, Support.f32(1.0 - dst), ',
+                                                                    '\n\t\tout.append([PASS_DIM, dst, '))
     add('rendering', BLEND, 'src + dst = 255, not 256', ('if sa + da == 256:', 'if sa + da == 255:'))
     add('rendering', BLEND, 'none\'s dst kept, add\'s dropped', ('if mode == TT_NONE:\n\t\tdst = 0.0', 'if mode == TT_ADD:\n\t\tdst = 0.0'))
     add('rendering', BLEND, 'a default draw takes none, not its frame\'s mode', ('\t\tmode = cur\n', '\t\tmode = TT_NONE\n'))
     add('rendering', BLEND, 'src clamped to 256', ('clampi(sa, 0, 255)', 'clampi(sa, 0, 256)'))
+    # what an effect that inverts does to a draw's passes
+    for label, a, b in (('adding stays adding', 'var add := PASS_SUB if invblend >= 1 else PASS_ADD', 'var add := PASS_ADD'), ('subtracting stays subtracting', 'var sub := PASS_ADD if invblend >= 1 else PASS_SUB', 'var sub := PASS_SUB'),
+                        ('turned from 2 up alone', 'var add := PASS_SUB if invblend >= 1', 'var add := PASS_SUB if invblend >= 2'), ('an alpha\'s add turned with any dst', 'invblend >= 1 and dst == 1.0', 'invblend >= 1'),
+                        ('an alpha\'s add turned round for 1 too', 'if turned and invblend >= 2:', 'if turned:'), ('the brighter one for 1', '(invblend <= -1 or invblend >= 2)', '(invblend <= -1 or invblend >= 1)'),
+                        ('no brighter one below 0', '(invblend <= -1 or invblend >= 2)', '(invblend >= 2)'), ('the brighter one at full alpha', ' and src < 1.0:', ':'), ('its sum without the alphas', 'Support.f32(sum - both)', 'sum'),
+                        ('its least 256', ', 512.0) / 128.0', ', 256.0) / 128.0'), ('squared, not cubed', 'pow(more, 3.0)', 'pow(more, 2.0)'), ('its mul not dimmed', 'Support.f32(effect["mult"][i] * src)', 'effect["mult"][i]'),
+                        ('by src alone', 'Support.f32(both * Support', 'Support.f32(src * Support'), ('the add not turned round', 'out["add"][i] = -out["add"][i]', 'pass'), ('inverted twice', 'if out["invblend"] == 3:', 'if out["invblend"] == 4:')):
+        add('all three', BLEND, 'effect: in the blend, ' + label, (a, b))
+    # the order a frame is drawn in: rendering/draw_order.gd
+    for label, a, b in (('an explod in front of the character of its priority', 'of_characters[next].priority < item.priority', 'of_characters[next].priority <= item.priority'),
+                        ('the front layer among the characters', 'x.layer > 0 or not x.under and', 'not x.under and'), ('under among them', 'x.layer > 0 or not x.under and of', 'x.layer > 0 or of'),
+                        ('the later turn in front', 'items[at - 1].priority >= item.priority', 'items[at - 1].priority > item.priority'), ('a hidden one drawn', 'if not e.invisible:', 'if true:'),
+                        ('a hidden one\'s afterimages not drawn', 'if e.after_image != null:', 'if e.after_image != null and not e.invisible:'), ('afterimages of the character\'s priority', 'item.priority = item.image.priority', 'item.priority = e.spr_priority'),
+                        ('a character of no priority', 'item.priority = e.spr_priority', 'item.priority = 0'), ('an explod darkened by its own pause', 'return entity.ignore_darken_time > 0', 'return explod == null and entity.ignore_darken_time > 0'),
+                        ('an afterimage as dark as its character', 'return image.undarkened', 'return entity.ignore_darken_time > 0')):
+        add('all three', 'runtimes/godot/vibugen_runtime/rendering/draw_order.gd', 'effect: in the order, ' + label, (a, b))
     # the palette effects the shader takes: rendering/palfx.gd's bounds, divisors, operators and branches
     add('rendering', PALFX, 'PalFX add over 256, not 255', ('Support.f32(float(p.e_add[i])) / 255.0', 'Support.f32(float(p.e_add[i])) / 256.0'))
     add('rendering', PALFX, 'PalFX negative mult over 256, not 512', (') / 512.0)', ') / 256.0)'))
@@ -1272,7 +1372,7 @@ def swaps():
     add('rendering', PALFX, 'PalFX stacked mult over 255, not 256', ('* pfx.e_mul[i]) / 256', '* pfx.e_mul[i]) / 255'))
     add('rendering', PALFX, 'PalFX invertall stacked as equal, not different', ('e_invertall = e_invertall != pfx.e_invertall', 'e_invertall = e_invertall == pfx.e_invertall'))
     add('rendering', PALFX, 'PalFX the alpha test: both, not either', ('(alpha[0] != 0 or alpha[1] != 0)', '(alpha[0] != 0 and alpha[1] != 0)'))
-    add('rendering', PALFX, 'PalFX clear: mul 255, not 256', ('mul = PackedInt32Array([256, 256, 256])', 'mul = PackedInt32Array([255, 255, 255])'))
+    add('rendering', PALFX, 'PalFX clear: mul 255, not 256', ('mul = Vector3i(256, 256, 256)', 'mul = Vector3i(255, 255, 255)'))
 
     # each pass's shader: SHADER_OF, which only the golden image reads
     mix, addsh, sub = ('preload("res://vibugen_runtime/rendering/palette_palfx_%s.gdshader")' % m for m in ('mix', 'add', 'sub'))
@@ -1401,6 +1501,8 @@ def main():
               ('char', 'char'),
               ('cam', 'cam'),
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
+              ('bola65', '^(TestBolaWorld65a|TestBolaWorld65b)$'),  # the throw, a KO and the next round
+              ('bola68', '^(TestBolaWorld68a|TestBolaWorld68b)$'),  # the supers and their effects
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]

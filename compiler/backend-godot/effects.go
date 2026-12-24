@@ -10,7 +10,8 @@ import (
 	"vibugen/compiler/ir"
 )
 
-// The controllers of the effects: Explod, RemoveExplod, MakeDust, FallEnvShake.
+// The controllers of the effects: Explod, RemoveExplod, MakeDust, FallEnvShake, PalFX, AllPalFX, BGPalFX, AfterImage, AfterImageTime and
+// EnvShake.
 
 // explodParams are Explod's parameters the backend writes. angle, yangle, xangle, bindid, space, remappal and the palfx.
 // and afterimage. families are in MUGEN 1.1's documentation or IKEMEN GO's alone, and no known character writes them.
@@ -18,6 +19,15 @@ var explodParams = map[string]bool{"id": true, "postype": true, "facing": true, 
 	"velocity": true, "accel": true, "scale": true, "bindtime": true, "removetime": true, "supermove": true,
 	"supermovetime": true, "pausemovetime": true, "sprpriority": true, "ontop": true, "under": true, "shadow": true,
 	"removeongethit": true, "trans": true, "ownpal": true, "anim": true, "ignorehitpause": true}
+
+// palfxParams are the parameters of a palette effect: PalFX's, AllPalFX's and BGPalFX's, and a HitDef's after palfx. The rest are IKEMEN
+// GO's own (docs/scope-table.md).
+var palfxParams = map[string]bool{"time": true, "color": true, "add": true, "mul": true, "sinadd": true, "invertall": true}
+
+// afterImageParams are AfterImage's. palinvertall is written for the MUGEN 1.1 characters that ask for it.
+var afterImageParams = map[string]bool{"afterimage.time": true, "length": true, "timegap": true, "framegap": true, "trans": true, "palcolor": true,
+	"palinvertall": true, "palbright": true, "palcontrast": true, "palpostbright": true, "paladd": true, "palmul": true,
+	"ignorehitpause": true}
 
 // posTypes are an Explod's postypes, by the runtime's names for them (Explod.place)
 var posTypes = map[string]bool{"P1": true, "P2": true, "Front": true, "Back": true, "Left": true, "Right": true, "None": true}
@@ -40,9 +50,13 @@ func effectRefusal(c *ir.Controller, p *ir.Param) string {
 		if n := oneFlag(p, 0); !posTypes[n] {
 			return "Explod's postype " + strconv.Quote(n)
 		}
-	case "Explod trans":
+	case "Explod trans", "AfterImage trans":
 		if n := oneFlag(p, 2); !transNames[n] {
-			return "Explod's trans " + strconv.Quote(n) + ", not ported yet"
+			return c.Type + "'s trans " + strconv.Quote(n) + ", not ported yet"
+		}
+	case "PalFX sinadd", "AllPalFX sinadd", "BGPalFX sinadd", "HitDef sinadd":
+		if len(p.Values) > 3 && draws(p.Values[3].Expr) { // IKEMEN GO works it out twice, and first
+			return c.Type + "'s sinadd with a random period"
 		}
 	case "MakeDust pos2":
 		for _, v := range p.Values {
@@ -112,19 +126,7 @@ func (f *fn) explod(c *ir.Controller, fallback bool) {
 		case "shadow":
 			f.list(p, fallback, "iii", []string{"e.explod.shadow.x = %s", "e.explod.shadow.y = %s", "e.explod.shadow.z = %s"}, done)
 		case "trans":
-			alphas := *p
-			alphas.Values = p.Values[:2]
-			forms := []string{"e.explod.alpha.x = clampi(%s, 0, 255)", "e.explod.alpha.y = clampi(%s, 0, 255)"}
-			for i := range forms {
-				if constantIn(p.Values[i].Expr, 0, 255) {
-					forms[i] = strings.Replace(forms[i], "clampi(%s, 0, 255)", "%s", 1)
-				}
-			}
-			f.list(&alphas, fallback, "ii", forms,
-				func() {
-					f.w.line("e.explod.trans = %q", oneFlag(p, 2))
-					done()
-				})
+			f.trans(p, fallback, "e.explod", done)
 		case "anim":
 			f.intParam(p.Values[1].Expr, fallback, func(code string) {
 				f.w.line("e.explod.set_anim(%s, %s)", textLit(prefixOf(p)), code)
@@ -135,6 +137,126 @@ func (f *fn) explod(c *ir.Controller, fallback bool) {
 		}
 	}, func() { f.w.line("e.explod_end()") })
 	f.w.ind--
+}
+
+// trans writes a parameter trans of an Explod or an AfterImage into at: its two alphas and its kind
+func (f *fn) trans(p *ir.Param, fallback bool, at string, done func()) {
+	alphas := *p
+	alphas.Values = p.Values[:2]
+	forms := []string{at + ".alpha.x = clampi(%s, 0, 255)", at + ".alpha.y = clampi(%s, 0, 255)"}
+	for i := range forms {
+		if constantIn(p.Values[i].Expr, 0, 255) {
+			forms[i] = strings.Replace(forms[i], "clampi(%s, 0, 255)", "%s", 1)
+		}
+	}
+	f.list(&alphas, fallback, "ii", forms, func() {
+		f.w.line("%s.trans = %q", at, oneFlag(p, 2))
+		done()
+	})
+}
+
+// colour writes a red, a green and a blue, those the parameter has, into the vector at; in one line when all three are constants
+func (f *fn) colour(p *ir.Param, fallback bool, at string, done func()) {
+	three := *p
+	if len(three.Values) > 3 {
+		three.Values = three.Values[:3]
+	}
+	constant := len(three.Values) == 3
+	for _, v := range three.Values {
+		constant = constant && constantIn(v.Expr, math.MinInt32, math.MaxInt32)
+	}
+	if constant && !fallback {
+		f.w.line("%s = Vector3i(%d, %d, %d)", at, three.Values[0].Expr.Int, three.Values[1].Expr.Int, three.Values[2].Expr.Int)
+		done()
+		return
+	}
+	f.list(&three, fallback, "iii", []string{at + ".x = %s", at + ".y = %s", at + ".z = %s"}, done)
+}
+
+// palfxParam writes one parameter of a palette effect, name, into fx (palFX.runSub, bytecode.go 5948-6017)
+func (f *fn) palfxParam(p *ir.Param, name, fx string, fallback bool, done func()) {
+	switch name {
+	case "time":
+		f.list(p, fallback, "i", []string{fx + ".time = %s"}, done)
+	case "color":
+		f.list(p, fallback, "f", []string{fx + ".set_color(%s)"}, done)
+	case "invertall":
+		f.list(p, fallback, "b", []string{fx + ".invertall = %s"}, done)
+	case "add", "mul":
+		f.colour(p, fallback, fx+"."+name, done)
+	case "sinadd":
+		f.colour(p, fallback, fx+".sinadd", func() {
+			period := *p
+			period.Values = p.Values[3:]
+			f.list(&period, fallback, "i", []string{fx + ".set_sin_period(%s)"}, done)
+		})
+	default:
+		panic("the palette effect's parameter " + name + " past the refusal")
+	}
+}
+
+// palfx writes palFX.Run, allPalFX.Run and bgPalFX.Run (bytecode.go 6019-6111): the effect set anew, on the character, on everything or on
+// the stage
+func (f *fn) palfx(c *ir.Controller, fallback bool) {
+	fx := map[string]string{"PalFX": "e.palfx", "AllPalFX": "e.world.all_palfx", "BGPalFX": "e.world.bg_palfx"}[c.Type]
+	f.w.line("%s.%s", fx, map[string]string{"PalFX": "begin(e.st_wgi())", "AllPalFX": "clear()", "BGPalFX": "begin_stage()"}[c.Type])
+	f.params(c, fallback, func(p *ir.Param, done func()) { f.palfxParam(p, p.Name, fx, fallback, done) }, func() {})
+}
+
+// afterImage writes afterImage.Run (bytecode.go 7385-7413)
+func (f *fn) afterImage(c *ir.Controller, fallback bool) {
+	const at = "e.after_image."
+	f.w.line("e.after_image_begin()")
+	f.params(c, fallback, func(p *ir.Param, done func()) {
+		switch p.Name {
+		case "afterimage.time":
+			f.list(p, fallback, "i", []string{at + "time = %s"}, done)
+		case "length", "framegap":
+			f.list(p, fallback, "i", []string{at + p.Name + " = %s"}, done)
+		case "timegap":
+			form := at + "timegap = maxi(1, %s)"
+			if constantIn(p.Values[0].Expr, 1, math.MaxInt32) {
+				form = at + "timegap = %s"
+			}
+			f.list(p, fallback, "i", []string{form}, done)
+		case "trans":
+			f.trans(p, fallback, "e.after_image", done)
+		case "palcolor":
+			f.list(p, fallback, "i", []string{at + "set_color(%s)"}, done)
+		case "palinvertall":
+			f.list(p, fallback, "b", []string{at + "pal_invert = %s"}, done)
+		case "ignorehitpause":
+			f.list(p, fallback, "b", []string{at + "ignore_hit_pause = %s"}, done)
+		case "palbright", "palcontrast", "palpostbright", "paladd":
+			f.colour(p, fallback, at+"pal_"+p.Name[len("pal"):], done)
+		case "palmul":
+			f.list(p, fallback, "fff", []string{at + "pal_mul.x = %s", at + "pal_mul.y = %s", at + "pal_mul.z = %s"}, done)
+		default:
+			panic("AfterImage's parameter " + p.Name + " past the refusal")
+		}
+	}, func() { f.w.line("e.after_image.setup()") })
+}
+
+// envShake writes envShake.Run (bytecode.go 10302-10337)
+func (f *fn) envShake(c *ir.Controller, fallback bool) {
+	const at = "e.world.env_shake."
+	f.w.line(at + "clear()")
+	f.params(c, fallback, func(p *ir.Param, done func()) {
+		kind, form := "f", ""
+		switch p.Name {
+		case "time":
+			kind, form = "i", "time = %s"
+		case "ampl":
+			kind, form = "i", "set_ampl(%s, e.local_scale)"
+		case "freq":
+			form = "freq = maxf(0.0, %s)"
+		case "phase":
+			form = "phase = clampf(%s, -180.0, 180.0)"
+		default:
+			panic("EnvShake's parameter " + p.Name + " past the refusal")
+		}
+		f.list(p, fallback, kind, []string{at + form}, done)
+	}, func() { f.w.line(at + "start()") })
 }
 
 // makeDust writes makeDust.Run (bytecode.go 10916-10967)

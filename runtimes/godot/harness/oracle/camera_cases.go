@@ -443,8 +443,8 @@ func hitState(c *Char) string {
 		if e.id == IErr { // its action does not exist: it goes with the next update
 			continue
 		}
-		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s:%d", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
-			encF(e.relativePos[1]), encF(e.facing), e.sprpriority)
+		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s:%d:%d:%d:%d:%d", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
+			encF(e.relativePos[1]), encF(e.facing), e.sprpriority, e.layerno, Btoi(e.ownpal), e.supermovetime, e.pausemovetime)
 	}
 	return fmt.Sprintf("mc %d %d hp %d tg %v hdtb %v hdt %v jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s "+
 		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s",
@@ -526,14 +526,15 @@ type camCase struct {
 	Ticks []camTick `json:"ticks,omitempty"`
 	Chars []camChar `json:"chars,omitempty"` // bound, track, interp: the first is the one run; track adds a bound-to;
 	// push: every player, in run order, each with its push fields
-	Xmin   string    `json:"xmin,omitempty"` // bound: the limits
-	Xmax   string    `json:"xmax,omitempty"`
-	Bound  [2]string `json:"leftright,omitempty"` // bound: the stage's leftbound and rightbound
-	Track  [6]string `json:"tracking,omitempty"`  // track: the camera's tracking before the call
-	Spd    string    `json:"spd,omitempty"`       // interp: how far into its tick the frame is
-	Round  *koRound  `json:",omitempty"`          // ko: the round
-	Op     *ownOp    `json:",omitempty"`          // change, targets: what is run
-	Pauses [2]int32  // hit: sys.supertime and sys.pausetime
+	Xmin   string      `json:"xmin,omitempty"` // bound: the limits
+	Xmax   string      `json:"xmax,omitempty"`
+	Bound  [2]string   `json:"leftright,omitempty"` // bound: the stage's leftbound and rightbound
+	Track  [6]string   `json:"tracking,omitempty"`  // track: the camera's tracking before the call
+	Spd    string      `json:"spd,omitempty"`       // interp: how far into its tick the frame is
+	Round  *koRound    `json:",omitempty"`          // ko: the round
+	Op     *ownOp      `json:",omitempty"`          // change, targets: what is run
+	Pauses [2]int32    // hit: sys.supertime and sys.pausetime
+	Fx     []*effectFx `json:",omitempty"` // hit: each one's HitDef's palette effect
 }
 
 func f32(s string) float32 {
@@ -890,7 +891,7 @@ func makePushChar(cc camChar, id int32) *Char {
 	for _, b := range p.Clsn2 {
 		c.clsn2 = append(c.clsn2, [4]float32{f32(b[0]), f32(b[1]), f32(b[2]), f32(b[3])})
 	}
-	c.anim = &struct{}{}
+	c.anim = &Animation{}
 	if p.NoAnim {
 		c.anim = nil
 	}
@@ -1239,6 +1240,10 @@ func runCamCase(k camCase) (out string) {
 		}
 		swapAnims(k.Chars, chars)
 		sys.charList.runOrder = chars
+		for i, x := range k.Fx {
+			chars[i].hitdef.palfx, chars[i].palfx = x.def(), newPalFX()
+			chars[i].palfx.time, chars[i].palfx.add, chars[i].palfx.sintime[0] = 9, [3]int32{1, 2, 3}, 4 // of an earlier one
+		}
 		sys.charList.idMap = map[int32]*Char{} // playerID finds the case's own characters, not a kind before's
 		sys.chars, sys.vgOwners, sys.ignoreMostErrors = nil, true, true
 		vgNoExplods(len(chars))
@@ -1292,10 +1297,15 @@ func runCamCase(k camCase) (out string) {
 		es := &sys.envShake
 		o = append(o, fmt.Sprintf("shake %d %s %s %s %s %s %s %s %d", es.time, encF(es.freq), encF(es.ampl), encF(es.phase),
 			encF(es.mul), encF(es.dir), encF(es.diradd), encF(es.decay), es.curTime))
+		for i := range k.Fx {
+			p := chars[i].palfx
+			o = append(o, fmt.Sprintf("palfx %d %d add %v mul %v sinadd %v %d color %s invert %d %d neg %d", p.time, p.sintime[0], p.add, p.mul, p.sinadd,
+				p.cycletime[0], encF(p.color), Btoi(p.invertall), p.invertblend, Btoi(p.allowNeg)))
+		}
 		return strings.Join(o, " | ")
 	case "ko":
 		return runKo(k)
-	case "change", "gethit", "targets", "version", "bind", "pause", "explods":
+	case "change", "gethit", "targets", "version", "bind", "pause", "explods", "effects":
 		return runOwn(k)
 	case "clsn":
 		// a HitDef's box check (hitDetectionPlayer, char.go 13527): the attacker's Clsn1 against the getter's group

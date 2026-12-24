@@ -3,7 +3,7 @@
 # headless observer: G generator, W world pos and all variables, J projectiles, X explods, F palette effects, Z events
 # a Z hit line is one non-zero result of the engine's hit check: at most one per attacker, target and projectile id
 # per tick; the same three on later ticks may be one hit still in contact; whether it landed shows in the E lines
-# pin 8922744e44695500
+# pin ca25fe2cdc357c15
 # seed 12345
 T 0 2 0 1 1 -0 0
 E 0 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
@@ -2568,7 +2568,7 @@ O intro 0 time 5847 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 112 y -94.5000153 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable true time 2 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 233 235 2 1 234 4 -19.0300045
 E 233 0 56 1 0 56 350 S A -74 0 0 0 250 1 1000 35 0 1 0 0 0 0 00000 0 446014819 0
@@ -2579,7 +2579,7 @@ O intro 0 time 5846 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 114 y -95.1500168 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable true time 1 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 234 236 2 1 235 6 -19.1600037
 E 234 0 56 1 0 56 350 S A -76 0 0 0 250 1 1000 35 0 1 0 0 0 0 00000 0 446014819 0
@@ -2590,7 +2590,7 @@ O intro 0 time 5845 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 116 y -95.8000183 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable true time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 235 237 2 1 236 8 -19.2900047
 E 235 0 56 1 0 56 350 S A -78 0 0 0 250 1 1000 35 0 1 0 0 0 0 00000 0 446014819 0
@@ -2601,7 +2601,7 @@ O intro 0 time 5844 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 118 y -96.4500198 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 236 238 2 1 237 9 -19.6203156
 E 236 0 56 1 0 56 350 S A -79 0 0 0 250 1 1000 35 0 1 0 0 0 0 00000 0 446014819 0
@@ -2612,7 +2612,7 @@ O intro 0 time 5843 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 119 y -100.730019 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 237 239 2 1 238 10 -20.1264648
 E 237 0 56 1 0 56 0 S I -80 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2623,7 +2623,7 @@ O intro 0 time 5842 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 120 y -104.660019 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 238 240 2 1 239 11 -20.7135887
 E 238 0 56 1 0 56 0 S I -81 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2634,7 +2634,7 @@ O intro 0 time 5841 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 121 y -108.240021 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 239 241 2 1 240 12 -21.3234329
 E 239 0 56 1 0 56 0 S I -82 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2645,7 +2645,7 @@ O intro 0 time 5840 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 122 y -111.470024 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 240 242 2 1 241 13 -21.9202156
 E 240 0 56 1 0 56 0 S I -83 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2656,7 +2656,7 @@ O intro 0 time 5839 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 123 y -114.350021 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 241 243 2 1 242 14 -22.4819698
 E 241 0 56 1 0 56 0 S I -84 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2667,7 +2667,7 @@ O intro 0 time 5838 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 124 y -116.88002 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 242 244 2 1 243 15 -22.9951973
 E 242 0 56 1 0 56 0 S I -85 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2678,7 +2678,7 @@ O intro 0 time 5837 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 125 y -119.06002 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 243 245 2 1 244 16 -23.4516144
 E 243 0 56 1 0 56 0 S I -86 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2689,7 +2689,7 @@ O intro 0 time 5836 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 126 y -120.890022 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 244 246 2 1 245 17 -23.8461304
 E 244 0 56 1 0 56 0 S I -87 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2700,7 +2700,7 @@ O intro 0 time 5835 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 127 y -122.370026 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 245 247 2 1 246 18 -24.175621
 E 245 0 56 1 0 56 0 S I -88 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2711,7 +2711,7 @@ O intro 0 time 5834 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 128 y -123.500023 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 246 248 2 1 247 19 -24.4381676
 E 246 0 56 1 0 56 0 S I -89 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2722,7 +2722,7 @@ O intro 0 time 5833 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 129 y -124.280022 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 247 249 2 1 248 20 -24.9420052
 E 247 0 56 1 0 56 0 S I -90 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2733,7 +2733,7 @@ O intro 0 time 5832 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 130 y -124.710022 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 248 250 2 1 249 21 -24.9580059
 E 248 0 56 1 0 56 0 S I -91 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2744,7 +2744,7 @@ O intro 0 time 5831 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 131 y -124.790024 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 249 251 2 1 250 22 -24.9040051
 E 249 0 56 1 0 56 0 S I -92 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2755,7 +2755,7 @@ O intro 0 time 5830 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 132 y -124.520027 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 250 252 2 1 251 23 -24.7800045
 E 250 0 56 1 0 56 0 S I -93 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2766,7 +2766,7 @@ O intro 0 time 5829 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 133 y -123.900024 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 251 253 2 1 252 24 -24.5860043
 E 251 0 56 1 0 56 0 S I -94 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2777,7 +2777,7 @@ O intro 0 time 5828 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 134 y -122.930023 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 252 254 2 1 253 25 -24.3220043
 E 252 0 56 1 0 56 0 S I -95 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2788,7 +2788,7 @@ O intro 0 time 5827 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 135 y -121.610023 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 253 255 2 1 254 26 -23.9880047
 E 253 0 56 1 0 56 0 S I -96 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2799,7 +2799,7 @@ O intro 0 time 5826 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 136 y -119.940025 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 254 256 2 1 255 27 -23.5840054
 E 254 0 56 1 0 56 0 S I -97 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2810,7 +2810,7 @@ O intro 0 time 5825 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 137 y -117.920029 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 255 257 2 1 256 28 -23.1100063
 E 255 0 56 1 0 56 0 S I -98 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2821,7 +2821,7 @@ O intro 0 time 5824 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 138 y -115.550026 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 256 258 2 1 257 29 -22.9000912
 E 256 0 56 1 0 56 0 S I -99 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2832,7 +2832,7 @@ O intro 0 time 5823 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 139 y -112.830025 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 257 259 2 1 258 30 -22.5342503
 E 257 0 56 1 0 56 0 S I -100 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2843,7 +2843,7 @@ O intro 0 time 5822 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 140 y -109.760025 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 258 260 2 1 259 31 -22.045639
 E 258 0 56 1 0 56 0 S I -101 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2854,7 +2854,7 @@ O intro 0 time 5821 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 141 y -106.340027 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 259 261 2 1 260 32 -21.4546204
 E 259 0 56 1 0 56 0 S I -102 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2865,7 +2865,7 @@ O intro 0 time 5820 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 142 y -102.57003 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 260 262 2 1 261 33 -20.7737007
 E 260 0 56 1 0 56 0 S I -103 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2876,7 +2876,7 @@ O intro 0 time 5819 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 143 y -98.4500275 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 261 263 2 1 262 34 -20.0105591
 E 261 0 56 1 0 56 0 S I -104 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2887,7 +2887,7 @@ O intro 0 time 5818 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 144 y -93.9800262 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 262 264 2 1 263 35 -19.1699104
 E 262 0 56 1 0 56 0 S I -105 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2898,7 +2898,7 @@ O intro 0 time 5817 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 145 y -89.1600266 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 263 265 2 1 264 36 -18.2546539
 E 263 0 56 1 0 56 0 S I -106 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2909,7 +2909,7 @@ O intro 0 time 5816 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 146 y -83.9900284 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 264 266 2 1 265 37 -17.2665653
 E 264 0 56 1 0 56 0 S I -107 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2920,7 +2920,7 @@ O intro 0 time 5815 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 147 y -78.4700317 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 265 267 2 1 266 38 -16.2067375
 E 265 0 56 1 0 56 0 S I -108 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2931,7 +2931,7 @@ O intro 0 time 5814 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 148 y -72.6000366 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 266 268 2 1 267 39 -15.0758438
 E 266 0 56 1 0 56 0 S I -109 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2942,7 +2942,7 @@ O intro 0 time 5813 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 149 y -66.3800354 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 267 269 2 1 268 40 -13.8742933
 E 267 0 56 1 0 56 0 S I -110 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2953,7 +2953,7 @@ O intro 0 time 5812 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 150 y -59.8100357 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 268 270 2 1 269 40.5 -12.6023407
 E 268 0 56 1 0 56 0 S I -110.5 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2964,7 +2964,7 @@ O intro 0 time 5811 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 151 y -52.8900375 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 269 271 2 1 270 41 -11.2601395
 E 269 0 56 1 0 56 0 S I -111 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2975,7 +2975,7 @@ O intro 0 time 5810 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 152 y -45.6200409 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 270 272 2 1 271 41.5 -9.8477869
 E 270 0 56 1 0 56 0 S I -111.5 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2986,7 +2986,7 @@ O intro 0 time 5809 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 153 y -38.000042 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 271 273 2 1 272 42 -8.36534214
 E 271 0 56 1 0 56 0 S I -112 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -2997,7 +2997,7 @@ O intro 0 time 5808 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 154 y -30.0300446 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 272 274 2 1 273 42.5 -6.81283903
 E 272 0 56 1 0 56 0 S I -112.5 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3008,7 +3008,7 @@ O intro 0 time 5807 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 155 y -21.7100468 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 273 275 2 1 274 43 -5.19030094
 E 273 0 56 1 0 56 0 S I -113 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3019,7 +3019,7 @@ O intro 0 time 5806 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 156 y -13.0400486 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 274 276 2 1 275 43.5 -3.49774122
 E 274 0 56 1 0 56 0 S I -113.5 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3030,7 +3030,7 @@ O intro 0 time 5805 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 157 y -4.02005005 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 275 277 2 1 276 44 -2.14805055
 E 275 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3041,7 +3041,7 @@ O intro 0 time 5804 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 5.34994888 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 276 278 2 1 277 44 -1.31917155
 E 276 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3052,7 +3052,7 @@ O intro 0 time 5803 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 277 279 2 1 278 44 -0.810136259
@@ -3064,7 +3064,7 @@ O intro 0 time 5802 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 278 280 2 1 279 44 -0.497525007
@@ -3076,7 +3076,7 @@ O intro 0 time 5801 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 279 281 2 1 280 44 0
@@ -3088,7 +3088,7 @@ O intro 0 time 5800 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 280 282 2 1 281 44 0
@@ -3100,7 +3100,7 @@ O intro 0 time 5799 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 281 283 2 1 282 44 0
@@ -3112,7 +3112,7 @@ O intro 0 time 5798 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 282 284 2 1 283 44 0
@@ -3124,7 +3124,7 @@ O intro 0 time 5797 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 283 285 2 1 284 44 0
@@ -3136,7 +3136,7 @@ O intro 0 time 5796 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 284 286 2 1 285 44 0
@@ -3148,7 +3148,7 @@ O intro 0 time 5795 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 285 287 2 1 286 44 0
@@ -3160,7 +3160,7 @@ O intro 0 time 5794 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 286 288 2 1 287 44 0
@@ -3172,7 +3172,7 @@ O intro 0 time 5793 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 287 289 2 1 288 44 0
@@ -3184,7 +3184,7 @@ O intro 0 time 5792 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 288 290 2 1 289 44 0
@@ -3196,7 +3196,7 @@ O intro 0 time 5791 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 289 291 2 1 290 44 0
@@ -3208,7 +3208,7 @@ O intro 0 time 5790 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 290 292 2 1 291 44 0
@@ -3220,7 +3220,7 @@ O intro 0 time 5789 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 291 293 2 1 292 44 0
@@ -3232,7 +3232,7 @@ O intro 0 time 5788 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 292 294 2 1 293 44 0
@@ -3244,7 +3244,7 @@ O intro 0 time 5787 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 293 295 2 1 294 44 0
@@ -3256,7 +3256,7 @@ O intro 0 time 5786 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 294 296 2 1 295 44 0
@@ -3268,7 +3268,7 @@ O intro 0 time 5785 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 295 297 2 1 296 44 0
@@ -3280,7 +3280,7 @@ O intro 0 time 5784 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 296 298 2 1 297 44 0
@@ -3292,7 +3292,7 @@ O intro 0 time 5783 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 297 299 2 1 298 44 0
@@ -3304,7 +3304,7 @@ O intro 0 time 5782 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 298 300 2 1 299 44 0
@@ -3316,7 +3316,7 @@ O intro 0 time 5781 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 299 301 2 1 300 44 0
@@ -3328,7 +3328,7 @@ O intro 0 time 5780 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 300 302 2 1 301 44 0
@@ -3340,7 +3340,7 @@ O intro 0 time 5779 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 301 303 2 1 302 44 0
@@ -3352,7 +3352,7 @@ O intro 0 time 5778 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 302 304 2 1 303 44 0
@@ -3364,7 +3364,7 @@ O intro 0 time 5777 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 X 1 -1 57 anim 120
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 303 305 2 1 304 44 0
@@ -3376,7 +3376,7 @@ O intro 0 time 5776 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 304 306 2 1 305 44 0
 E 304 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3387,7 +3387,7 @@ O intro 0 time 5775 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 305 307 2 1 306 44 0
 E 305 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3398,7 +3398,7 @@ O intro 0 time 5774 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 306 308 2 1 307 44 0
 E 306 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3409,7 +3409,7 @@ O intro 0 time 5773 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 307 309 2 1 308 44 0
 E 307 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3420,7 +3420,7 @@ O intro 0 time 5772 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 308 310 2 1 309 44 0
 E 308 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3431,7 +3431,7 @@ O intro 0 time 5771 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 309 311 2 1 310 44 0
 E 309 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3442,7 +3442,7 @@ O intro 0 time 5770 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 310 312 2 1 311 44 0
 E 310 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3453,7 +3453,7 @@ O intro 0 time 5769 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 311 313 2 1 312 44 0
 E 311 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3464,7 +3464,7 @@ O intro 0 time 5768 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 312 314 2 1 313 44 0
 E 312 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3475,7 +3475,7 @@ O intro 0 time 5767 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 313 315 2 1 314 44 0
 E 313 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3486,7 +3486,7 @@ O intro 0 time 5766 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 314 316 2 1 315 44 0
 E 314 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3497,7 +3497,7 @@ O intro 0 time 5765 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 315 317 2 1 316 44 0
 E 315 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3508,7 +3508,7 @@ O intro 0 time 5764 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 316 318 2 1 317 44 0
 E 316 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3519,7 +3519,7 @@ O intro 0 time 5763 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 317 319 2 1 318 44 0
 E 317 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3530,7 +3530,7 @@ O intro 0 time 5762 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 318 320 2 1 319 44 0
 E 318 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3541,7 +3541,7 @@ O intro 0 time 5761 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 319 321 2 1 320 44 0
 E 319 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3552,7 +3552,7 @@ O intro 0 time 5760 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 320 322 2 1 321 44 0
 E 320 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3563,7 +3563,7 @@ O intro 0 time 5759 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 321 323 2 1 322 44 0
 E 321 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3574,7 +3574,7 @@ O intro 0 time 5758 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 322 324 2 1 323 44 0
 E 322 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3585,7 +3585,7 @@ O intro 0 time 5757 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 323 325 2 1 324 44 0
 E 323 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3596,7 +3596,7 @@ O intro 0 time 5756 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 324 326 2 1 325 44 0
 E 324 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3607,7 +3607,7 @@ O intro 0 time 5755 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 325 327 2 1 326 44 0
 E 325 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3618,7 +3618,7 @@ O intro 0 time 5754 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 326 328 2 1 327 44 0
 E 326 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3629,7 +3629,7 @@ O intro 0 time 5753 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 327 329 2 1 328 44 0
 E 327 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3640,7 +3640,7 @@ O intro 0 time 5752 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 328 330 2 1 329 44 0
 E 328 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3651,7 +3651,7 @@ O intro 0 time 5751 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 329 331 2 1 330 44 0
 E 329 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3662,7 +3662,7 @@ O intro 0 time 5750 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 330 332 2 1 331 44 0
 E 330 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3673,7 +3673,7 @@ O intro 0 time 5749 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 331 333 2 1 332 44 0
 E 331 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3684,7 +3684,7 @@ O intro 0 time 5748 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 332 334 2 1 333 44 0
 E 332 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3695,7 +3695,7 @@ O intro 0 time 5747 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 333 335 2 1 334 44 0
 E 333 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3706,7 +3706,7 @@ O intro 0 time 5746 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 334 336 2 1 335 44 0
 E 334 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3717,7 +3717,7 @@ O intro 0 time 5745 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 335 337 2 1 336 44 0
 E 335 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3728,7 +3728,7 @@ O intro 0 time 5744 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 336 338 2 1 337 44 0
 E 336 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3739,7 +3739,7 @@ O intro 0 time 5743 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 337 339 2 1 338 44 0
 E 337 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3750,7 +3750,7 @@ O intro 0 time 5742 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 338 340 2 1 339 44 0
 E 338 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3761,7 +3761,7 @@ O intro 0 time 5741 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 339 341 2 1 340 44 0
 E 339 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3772,7 +3772,7 @@ O intro 0 time 5740 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 340 342 2 1 341 44 0
 E 340 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3783,7 +3783,7 @@ O intro 0 time 5739 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 341 343 2 1 342 44 0
 E 341 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3794,7 +3794,7 @@ O intro 0 time 5738 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 342 344 2 1 343 44 0
 E 342 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3805,7 +3805,7 @@ O intro 0 time 5737 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 343 345 2 1 344 44 0
 E 343 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3816,7 +3816,7 @@ O intro 0 time 5736 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 344 346 2 1 345 44 0
 E 344 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3827,7 +3827,7 @@ O intro 0 time 5735 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 345 347 2 1 346 44 0
 E 345 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3838,7 +3838,7 @@ O intro 0 time 5734 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 346 348 2 1 347 44 0
 E 346 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3849,7 +3849,7 @@ O intro 0 time 5733 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 347 349 2 1 348 44 0
 E 347 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3860,7 +3860,7 @@ O intro 0 time 5732 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 348 350 2 1 349 44 0
 E 348 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3871,7 +3871,7 @@ O intro 0 time 5731 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 349 351 2 1 350 44 0
 E 349 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3882,7 +3882,7 @@ O intro 0 time 5730 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 350 352 2 1 351 44 0
 E 350 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3893,7 +3893,7 @@ O intro 0 time 5729 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 351 353 2 1 352 44 0
 E 351 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3904,7 +3904,7 @@ O intro 0 time 5728 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 352 354 2 1 353 44 0
 E 352 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3915,7 +3915,7 @@ O intro 0 time 5727 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 353 355 2 1 354 44 0
 E 353 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3926,7 +3926,7 @@ O intro 0 time 5726 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 354 356 2 1 355 44 0
 E 354 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3937,7 +3937,7 @@ O intro 0 time 5725 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 355 357 2 1 356 44 0
 E 355 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3948,7 +3948,7 @@ O intro 0 time 5724 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 356 358 2 1 357 44 0
 E 356 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3959,7 +3959,7 @@ O intro 0 time 5723 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 357 359 2 1 358 44 0
 E 357 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3970,7 +3970,7 @@ O intro 0 time 5722 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 358 360 2 1 359 44 0
 E 358 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3981,7 +3981,7 @@ O intro 0 time 5721 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 359 361 2 1 360 44 0
 E 359 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -3992,7 +3992,7 @@ O intro 0 time 5720 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 360 362 2 1 361 44 0
 E 360 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4003,7 +4003,7 @@ O intro 0 time 5719 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 361 363 2 1 362 44 0
 E 361 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4014,7 +4014,7 @@ O intro 0 time 5718 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 362 364 2 1 363 44 0
 E 362 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4025,7 +4025,7 @@ O intro 0 time 5717 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 363 365 2 1 364 44 0
 E 363 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4036,7 +4036,7 @@ O intro 0 time 5716 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 364 366 2 1 365 44 0
 E 364 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4047,7 +4047,7 @@ O intro 0 time 5715 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 365 367 2 1 366 44 0
 E 365 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4058,7 +4058,7 @@ O intro 0 time 5714 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 366 368 2 1 367 44 0
 E 366 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4069,7 +4069,7 @@ O intro 0 time 5713 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 367 369 2 1 368 44 0
 E 367 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4080,7 +4080,7 @@ O intro 0 time 5712 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 368 370 2 1 369 44 0
 E 368 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4091,7 +4091,7 @@ O intro 0 time 5711 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 369 371 2 1 370 44 0
 E 369 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4102,7 +4102,7 @@ O intro 0 time 5710 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 370 372 2 1 371 44 0
 E 370 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4113,7 +4113,7 @@ O intro 0 time 5709 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 371 373 2 1 372 44 0
 E 371 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4124,7 +4124,7 @@ O intro 0 time 5708 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 372 374 2 1 373 44 0
 E 372 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4135,7 +4135,7 @@ O intro 0 time 5707 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 373 375 2 1 374 44 0
 E 373 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4146,7 +4146,7 @@ O intro 0 time 5706 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 374 376 2 1 375 44 0
 E 374 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4157,7 +4157,7 @@ O intro 0 time 5705 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 375 377 2 1 376 44 0
 E 375 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4168,7 +4168,7 @@ O intro 0 time 5704 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 376 378 2 1 377 44 0
 E 376 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4179,7 +4179,7 @@ O intro 0 time 5703 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 377 379 2 1 378 44 0
 E 377 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4190,7 +4190,7 @@ O intro 0 time 5702 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 378 380 2 1 379 44 0
 E 378 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4201,7 +4201,7 @@ O intro 0 time 5701 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 379 381 2 1 380 44 0
 E 379 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4212,7 +4212,7 @@ O intro 0 time 5700 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 380 382 2 1 381 44 0
 E 380 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4223,7 +4223,7 @@ O intro 0 time 5699 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 381 383 2 1 382 44 0
 E 381 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4234,7 +4234,7 @@ O intro 0 time 5698 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 382 384 2 1 383 44 0
 E 382 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4245,7 +4245,7 @@ O intro 0 time 5697 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 383 385 2 1 384 44 0
 E 383 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4256,7 +4256,7 @@ O intro 0 time 5696 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 384 386 2 1 385 44 0
 E 384 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4267,7 +4267,7 @@ O intro 0 time 5695 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 385 387 2 1 386 44 0
 E 385 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4278,7 +4278,7 @@ O intro 0 time 5694 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 386 388 2 1 387 44 0
 E 386 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4289,7 +4289,7 @@ O intro 0 time 5693 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 387 389 2 1 388 44 0
 E 387 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4300,7 +4300,7 @@ O intro 0 time 5692 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 388 390 2 1 389 44 0
 E 388 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4311,7 +4311,7 @@ O intro 0 time 5691 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 389 391 2 1 390 44 0
 E 389 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4322,7 +4322,7 @@ O intro 0 time 5690 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 390 392 2 1 391 44 0
 E 390 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4333,7 +4333,7 @@ O intro 0 time 5689 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 391 393 2 1 392 44 0
 E 391 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4344,7 +4344,7 @@ O intro 0 time 5688 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 392 394 2 1 393 44 0
 E 392 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4355,7 +4355,7 @@ O intro 0 time 5687 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 393 395 2 1 394 44 0
 E 393 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4366,7 +4366,7 @@ O intro 0 time 5686 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 394 396 2 1 395 44 0
 E 394 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4377,7 +4377,7 @@ O intro 0 time 5685 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 395 397 2 1 396 44 0
 E 395 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4388,7 +4388,7 @@ O intro 0 time 5684 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 396 398 2 1 397 44 0
 E 396 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4399,7 +4399,7 @@ O intro 0 time 5683 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 397 399 2 1 398 44 0
 E 397 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4410,7 +4410,7 @@ O intro 0 time 5682 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 398 400 2 1 399 44 0
 E 398 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4421,7 +4421,7 @@ O intro 0 time 5681 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 399 401 2 1 400 44 0
 E 399 0 56 1 0 56 0 S I -114 0 0 0 0 1 1000 35 1 1 0 0 0 0 00000 0 446014819 0
@@ -4432,5 +4432,5 @@ O intro 0 time 5680 finish 0 winteam -1 wintype 0 0 winpose 45 winwait 900 wins 
 W 56 x -70 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 W 57 x 158 y 0 vars {1=6} fvars {} sysvars {} sysfvars {}
 L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
-L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
+L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [128 128 128] mul [256 256 256] sinadd [0 0 0] color 1 hue 0 invertall false eadd [128 128 128] emul [256 256 256] ecolor 1 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]

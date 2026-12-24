@@ -3,7 +3,7 @@
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
 # standing, crouching, in the air or lying down, with a fall or without, a KO, a guarded hit (hitResult 2), and a hit of
 # type None (hitResult -1). Every other arm a character can reach stops the run by name with its step (docs/port-map.md
-# lists them): a ReversalDef, KeepState, a PalFX on hit, a score.
+# lists them): a ReversalDef, KeepState, a score.
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
@@ -169,7 +169,8 @@ static func _after_unguarded(c, getter, byf: float, hit_result: int) -> bool:
 		var last: Array = ghv.targeted_by[ghv.targeted_by.size() - 1]
 		last[1] = Support.i32(last[1] - c.juggle)
 		c.juggle = 0
-	# palfx.time: the HitDef's palfx parameters are refused (godot.go's hitDefLater), so it is 0
+	if hd.palfx != null and hd.palfx.time > 0:
+		getter.palfx.take(hd.palfx)
 	if hd.envshake_time > 0:
 		c.world.env_shake.start_hit(hd, c.local_scale)
 	var veloff: float = hd.ground_cornerpush_veloff # standing or crouching; in the air, air's; lying, down's

@@ -86,6 +86,8 @@ const (
 	ASF_unguardable
 	ASF_nofallhitflag
 	ASF_nojugglecheck
+	ASF_invisible
+	ASF_drawunder
 	// the hit's result reads these too: AssertSpecial refuses them all, so never set
 	ASF_noko
 	ASF_noguardko
@@ -159,6 +161,7 @@ type Char struct {
 		weight                               int32   // the push cases set them ([Size], IKEMEN GO's own keys: 100 and 1
 		pushfactor                           float32 // for a MUGEN character)
 		draw                                 struct{ offset [2]float32 }
+		xscale, yscale                       float32 // the image cases set them
 		attack                               struct {
 			dist  struct{ width, height, depth [2]float32 }
 			depth [2]float32
@@ -196,7 +199,7 @@ type Char struct {
 	sizeDepth, offset, clsnScale [2]float32
 	clsnAngle                    float32
 	clsn1, clsn2                 [][4]float32
-	anim                         *struct{} // not nil: the character has an animation
+	anim                         *Animation // not nil: the character has an animation
 	isclsnproxy                  bool
 	hitdef                       HitDef
 	// the hit cases set these: the attack and hit temporaries, the juggle points the attacker's state costs, the
@@ -237,6 +240,12 @@ type Char struct {
 	pauseBool, ownpal, immortal   bool
 	minus                         int8
 	zScale                        float32
+	// the image cases set these, but for trans, alpha and angleDrawScale: Trans and AngleDraw are not ported
+	aimg           *AfterImage
+	animBackup     *Animation
+	trans          TransType
+	alpha          [2]int32
+	angleDrawScale [2]float32
 	// a change of state reads or writes these (ikemen_state.go), with the ghv's fields and the units above
 	name                                 string
 	edgeDepth                            [2]float32
@@ -274,6 +283,7 @@ func (c *Char) scf(f SystemCharFlag) bool    { return c.systemFlag&f != 0 }
 func (c *Char) csf(f CharSpecialFlag) bool   { return c.csfFlags&f != 0 }
 func (c *Char) asf(f AssertSpecialFlag) bool { return c.asfFlags&f != 0 }
 func (c *Char) unsetASF(f AssertSpecialFlag) { c.asfFlags &^= f }
+func (c *Char) setASF(f AssertSpecialFlag)   { c.asfFlags |= f }
 func (c *Char) warn() string                 { return "" }
 func (c *Char) gi() *charGlobal              { return &c.global }
 func (c *Char) stOgi() *charGlobal           { return c.stateOwner().gi() } // char.go 3669-3671

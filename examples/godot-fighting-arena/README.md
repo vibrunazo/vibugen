@@ -21,6 +21,9 @@ command buffer. Player 2 stands still, or guards.
 - Where the runtime stops by name (an unported branch, or a state this build left out), the reason is shown and
   printed, and the round starts again two seconds later. A state that runs with a unit left out, with no stop, says so
   in yellow.
+- The fight is drawn by `arena/view.gd`, in the order and at the places the runtime gives: the stage, the characters, their
+  afterimages and the explods. The stage is one plain colour, which stands for its pictures: BGPalFX and AllPalFX show on it.
+  Shadows are not drawn yet.
 - A hit shows a spark, from `effects/`. `arena/sparks.gd` gives the world its common sparks and the scene their pictures:
   a game with art of its own changes that file. A common number with no art shows a magenta
   square; a number that is no common one shows nothing, as in IKEMEN GO.
@@ -32,7 +35,9 @@ command buffer. Player 2 stands still, or guards.
   throws each of Bola's attacks a key can reach at a player 2 that stands still, guards standing and guards crouching,
   and prints what came of it: the hit or the guard, its spark and its sound. It makes Bola's throw too (walk into player 2
   with forward held), and what he can do while he holds: x or a hits and holds on, y and b throw down. The hold's supers
-  (x and y, or a and b, with 1000 power, and down with x and y in the first) run without their effects (afterimages, flashes,
-  the screen's shake and their own pictures), and the screen says so. Their spark has no art yet: a magenta square. Screenshots of a scripted run:
+  (x and y, or a and b, with 1000 power, and down with x and y in the first) show their effects, which `smoke/effects.gd` measures:
+  the afterimages, the flashes of the whole screen, the screen's shake and Bola hidden, and that a super's start (100) and the dust
+  (120) show their own pictures. A fall's effects (60 to 62) and the throw's spark (11) have no art yet: magenta squares.
+  Screenshots of a scripted run:
   `smoke/capture.sh <folder>`, of the display: `smoke/capture.sh <folder> display`, of
   a spark on each side: `smoke/capture.sh <folder> sparks`, and of both guards: `smoke/capture.sh <folder> guard`.

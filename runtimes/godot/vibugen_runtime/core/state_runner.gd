@@ -155,6 +155,7 @@ static func _prepare_turn(e: Entity) -> void:
 		e.no_crouch_guard = false
 		e.no_air_guard = false
 		e.unguardable = false
+		e.invisible = false
 
 
 # Char.actionRun (char.go 11922-12192). What is not ported is said where it would be.

@@ -19,6 +19,8 @@ const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const GetHitVar = preload("res://vibugen_runtime/core/get_hit_var.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
+const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
+const AfterImage = preload("res://vibugen_runtime/rendering/after_image.gd")
 
 ## The explods a player may have at once (IKEMEN GO's ExplodMax, its default).
 const EXPLOD_MAX := 512
@@ -202,16 +204,19 @@ var push_priority := 0 # pushPriority and pushAffectTeam: reset each tick by act
 var push_affect_team := 1
 var cur_frame := -1 # curFrame: the element collisions read, as an index into the animation set's arrays; -1 none
 var cur_frame_known := true # false while the animation's clock is a seed's, which the trace does not hold
+var palfx := PalFx.new() # its palette effect, and that of its explods without a palette of their own
+var after_image: AfterImage # its afterimages; null when it has none
 var act_tmp := 0 # acttmp: above 0 when its turn ran outside a pause and a hitpause (actionRun)
 # AssertSpecial's flags (assertFlag) of those ported: set by AssertSpecial, cleared in actionPrepare after the hard-coded
 # keys read them. The three no-guard flags are read by the guard flag (actionRun), unguardable, the attacker's, by
-# hitResultCheck
+# hitResultCheck; invisible, by whoever draws
 var no_walk := false
 var no_auto_turn := false
 var no_stand_guard := false
 var no_crouch_guard := false
 var no_air_guard := false
 var unguardable := false
+var invisible := false # its picture is not drawn; its afterimages are
 var prev_no_stand_guard := false # prevNoStandGuard: the flag as it was before its last reset, which the walk reads
 var ko := false # SCF_ko: set by actionFinish's KO check at life 0 (World.action_finish)
 var over_ko := false # SCF_over_ko: out of the round, lying defeated in 5150 (World.action_finish); P2 passes it over
@@ -874,6 +879,7 @@ func prepare_round() -> void:
 	no_crouch_guard = false
 	no_air_guard = false
 	unguardable = false
+	invisible = false
 	prev_no_stand_guard = false
 	hit_count = 0
 	guard_count = 0
@@ -912,7 +918,69 @@ func prepare_round() -> void:
 	dust_count = 0
 	old_pos = pos
 	inter_pos = pos
+	if rounds_existed() > 0: # 3639-3655
+		palfx.clear()
+	else:
+		palfx = PalFx.new()
+	after_image = null
 	enemy_near_clear()
+
+
+# The start of hitDef.Run's palette effect for the one it hits: none until a parameter asks for it, then HitDef.reset's (char.go 825-828)
+func hd_palfx() -> PalFx:
+	if hitdef.palfx == null:
+		hitdef.palfx = PalFx.new()
+		hitdef.palfx.begin(st_wgi())
+		hitdef.palfx.mul = Vector3i(255, 255, 255)
+	return hitdef.palfx
+
+
+# afterImage.Run's start (bytecode.go 7385-7401): new ones, always, in place of those there are
+func after_image_begin() -> void:
+	after_image = AfterImage.new(st_wgi())
+
+
+# afterImageTime.Run (7422-7448): whether it has any to change; without, not even its value is worked out
+func has_after_image() -> bool:
+	return after_image != null
+
+
+# Char.cueDraw's part on afterimages (char.go 12935, 13001-13008), once a frame, after everything has moved. ends: the frame to come
+# ends its tick, on which a picture is kept, unless a pause holds the character
+func cue_after_images(ends: bool) -> void:
+	if after_image == null or anim == null:
+		return
+	if not after_image.active():
+		after_image = null
+		return
+	var now := AfterImage.Picture.new()
+	now.element = cur_frame
+	now.owner = anim_char()
+	now.place = _picture_pos()
+	now.size = draw_scale()
+	now.facing = facing
+	now.priority = spr_priority
+	now.undarkened = ignore_darken_time > 0
+	after_image.cue(now, ends and (act_tmp > 0 or hit_pause() and after_image.ignore_hit_pause))
+
+
+# Where a character's picture is drawn (Char.cueDraw, char.go 12887-12888, 13010-13013), in units of the 320-wide screen: a hit shakes it
+# back by one on every other tick
+func draw_pos() -> Vector2:
+	var at := _picture_pos()
+	if ghv.hitshaketime > 0 and state_time & 1:
+		at.x -= facing
+	return at
+
+
+func _picture_pos() -> Vector2:
+	return Vector2(Support.f32(inter_pos.x * local_scale) + Support.f32(offset_x() * local_scale),
+			Support.f32(inter_pos.y * local_scale) + Support.f32(offset_y() * local_scale))
+
+
+# and at what size (12892-12901): its own, whoever's state it is in. x is below 0 when it faces left
+func draw_scale() -> Vector2:
+	return Vector2(Support.f32(char_data.local_scale * facing) * constants["size.xscale"], char_data.local_scale * constants["size.yscale"])
 
 
 # The start of explod.Run (bytecode.go 6186-6212): one more explod, whose parameters then go into explod; none, and no parameter is
@@ -926,6 +994,8 @@ func explod_begin() -> bool:
 	var v: Array = st_wgi().mugen_version
 	if v[0] == 1 and v[1] == 1:
 		explod.postype = "None"
+		if PalFx.default_blend(st_wgi()) != 0: # its character's own palette effect, until the next PalFX
+			palfx.invertblend = -2
 	return true
 
 

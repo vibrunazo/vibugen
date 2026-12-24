@@ -585,10 +585,12 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"SuperPause": {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true, "darken": true, "anim": true,
 		"pos": true, "p2defmul": true, "poweradd": true, "unhittable": true, "sound": true},
 	"HitAdd": {"value": true}, "Explod": explodParams, "RemoveExplod": {"id": true},
-	"MakeDust": {"spacing": true, "pos": true, "pos2": true}, "FallEnvShake": {"": true}}
+	"MakeDust": {"spacing": true, "pos": true, "pos2": true}, "FallEnvShake": {"": true},
+	"PalFX": palfxParams, "AllPalFX": palfxParams, "BGPalFX": palfxParams, "AfterImage": afterImageParams,
+	"AfterImageTime": {"time": true}, "EnvShake": {"time": true, "ampl": true, "freq": true, "phase": true}}
 
-// hitDefParams are HitDef's parameters ported in step 1c.1 (oracle/probes/p55-hit.md lists them, and the steps that
-// port the rest), by the IR's names; any other is refused by name.
+// hitDefParams are HitDef's parameters ported since step 1c.1 (oracle/probes/p55-hit.md lists them), by the IR's names; any other is
+// refused by name, and IKEMEN GO's own by the scope check before the backend sees them.
 var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": true, "affectteam": true,
 	"ground_type": true, "animtype": true, "damage": true, "getpower": true, "givepower": true, "numhits": true,
 	"pausetime": true, "ground_hittime": true, "ground_slidetime": true, "ground_velocity_x": true,
@@ -605,16 +607,11 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"guard_dist_x": true, "guard_cornerpush_veloff": true, "airguard_cornerpush_veloff": true, // the guard's: step 1c.4
 	"p1stateno": true, "p2stateno": true, "p2getp1state": true, // the custom states': step 1c.5
 	"envshake_time": true, "envshake_freq": true, "envshake_phase": true, "envshake_ampl": true, // step 1d.2a
-	"fall_envshake_time": true, "fall_envshake_freq": true, "fall_envshake_phase": true, "fall_envshake_ampl": true}
+	"fall_envshake_time": true, "fall_envshake_freq": true, "fall_envshake_phase": true, "fall_envshake_ampl": true,
+	"palfx.time": true, "color": true, "add": true, "mul": true, "sinadd": true, "invertall": true} // palfx's: 1d.2b
 
 // laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
 var laterControllers = map[string]string{"HitOverride": "step 1d.3", "ReversalDef": "step 1d.3"}
-
-// hitDefLater are HitDef's MUGEN parameters step 1c.1 does not port, each with the step that ports it
-// (oracle/probes/p55-hit.md); IKEMEN GO's own are refused by the scope check before the backend sees them.
-var hitDefLater = map[string]string{
-	"palfx_time": "1d", "palfx_color": "1d", "palfx_add": "1d", "palfx_mul": "1d", "palfx_sinadd": "1d",
-	"palfx_invertall": "1d"}
 
 // hitDefFlagParams are HitDef's parameters whose value is packed flags, each the field it sets and the constant whose
 // flag values pack it
@@ -624,10 +621,14 @@ var hitDefFlagParams = map[string]string{"attr": "attr", "guardflag": "guardflag
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets: ASF_nowalk and ASF_noautoturn,
 // which the hard-coded walk and the automatic turn read, the three no-guard flags, which the guard flag reads, and
-// ASF_unguardable, which hitResultCheck reads on the attacker; any other flag is refused.
+// ASF_unguardable, which hitResultCheck reads on the attacker, and ASF_invisible, which whatever draws reads. noshadow and
+// globalnoshadow are accepted and set nothing: no shadow is drawn yet (docs/vibugen-vs-ikemen.md). Any other flag is refused.
 var assertFlags = map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn",
 	"nostandguard": "no_stand_guard", "nocrouchguard": "no_crouch_guard", "noairguard": "no_air_guard",
-	"unguardable": "unguardable"}
+	"unguardable": "unguardable", "invisible": "invisible", "noshadow": noShadow}
+
+// noShadow stands for a flag about the shadows, which nothing draws
+const noShadow = "(shadow)"
 
 // assertGlobalFlags are AssertSpecial's global flags that are ported, each the world's field it sets: GSF_intro, which
 // holds the round's countdown, GSF_timerfreeze, which stops its timer, GSF_roundnotover, which holds the round's
@@ -635,7 +636,8 @@ var assertFlags = map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_
 // drawing's four, which whatever draws reads; any other is refused.
 var assertGlobalFlags = map[string]string{"intro": "assert_intro", "timerfreeze": "assert_timer_freeze",
 	"nobardisplay": "assert_no_bar_display", "nobg": "assert_no_bg", "nofg": "assert_no_fg", "nomusic": "assert_no_music",
-	"nokosnd": "assert_no_ko_snd", "nokoslow": "assert_no_ko_slow", "roundnotover": "assert_round_not_over"}
+	"nokosnd": "assert_no_ko_snd", "nokoslow": "assert_no_ko_slow", "roundnotover": "assert_round_not_over",
+	"globalnoshadow": noShadow}
 
 // eachParam evaluates the controller's parameters of names, those it has, in that order (IKEMEN GO's compiled order,
 // in which its Run reads them), each as a float ('f'), an int ('i') or a bool ('b'), and has write put the effect of
@@ -710,9 +712,6 @@ func actionRefusal(c *ir.Controller) string {
 	}
 	for _, p := range c.Params {
 		if !ok[p.Name] {
-			if step := hitDefLater[p.Name]; c.Type == "HitDef" && step != "" {
-				return "HitDef's parameter " + p.Name + ", not ported yet (" + step + ")"
-			}
 			return c.Type + "'s parameter " + p.Name + ", not ported yet"
 		}
 		if c.Type == "HitDef" {
@@ -943,11 +942,15 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		// assertSpecial.Run (bytecode.go 5035-5078): each flag set, the entity's or the world's (flag_g), enabled being
 		// true (the parameter is refused)
 		for _, p := range c.Params {
+			flag, at, fields := p.Values[0].Expr.Flags[0], "e.", assertFlags
 			if p.Name == "flag_g" {
-				f.w.line("e.world.%s = true", assertGlobalFlags[p.Values[0].Expr.Flags[0]])
-			} else {
-				f.w.line("e.%s = true", assertFlags[p.Values[0].Expr.Flags[0]])
+				at, fields = "e.world.", assertGlobalFlags
 			}
+			if fields[flag] == noShadow {
+				f.w.line("pass # %s: no shadow is drawn yet", flag)
+				continue
+			}
+			f.w.line("%s%s = true", at, fields[flag])
 		}
 	case "VarRangeSet":
 		// varRangeSet.Run (bytecode.go 11233-11258): first and last, from 0 and 59, then value or fvalue, in stored order,
@@ -1232,6 +1235,18 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.eachParam(c, fallback, []string{"id"}, 'i', func(_, code string) { f.w.line("e.remove_explods(%s)", code) })
 	case "MakeDust":
 		f.makeDust(c, fallback)
+	case "PalFX", "AllPalFX", "BGPalFX":
+		f.palfx(c, fallback)
+	case "AfterImage":
+		f.afterImage(c, fallback)
+	case "AfterImageTime":
+		// afterImageTime.Run (bytecode.go 7422-7448)
+		f.w.line("if e.has_after_image():")
+		f.w.ind++
+		f.eachParam(c, fallback, []string{"time"}, 'i', func(_, code string) { f.w.line("e.after_image.set_time(%s)", code) })
+		f.w.ind--
+	case "EnvShake":
+		f.envShake(c, fallback)
 	case "FallEnvShake":
 		f.w.line("e.fall_env_shake()")
 	case "HitAdd":

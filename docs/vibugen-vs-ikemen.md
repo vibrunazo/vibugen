@@ -321,3 +321,23 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **What differs:** how many explods a player may still make, when it is at the limit and one it made on that very tick had no action. Measured with the
   explod cases (`harness/oracle/explod_cases.go`): one such explod, then 512 more before a frame, leaves 511 in IKEMEN GO and 512 here. The random draws are the same.
 - **Why no character reaches it:** it takes 512 live explods, and a bad action number on the tick the limit is met.
+
+## A flash's and a shake's sine
+
+- **IKEMEN GO** works out a palette effect's sine (`sinadd`) and a shake's with Go's `math.Sin`, in float64.
+- **vibugen** calls Godot's `sin`. The two may differ in the last bit of a float64. `sinadd` is cut to a whole number afterwards, so a last bit shows only where
+  the product is a whole number but for that bit. The effect cases (`harness/oracle/effect_cases.go`) draw periods, times and sizes a character may write: every
+  colour is equal, and every shake to the bit as a float32, but for those within 1e-12 of 0, where the sine meets its root.
+- **Why:** it is drawing alone: one step of 256 in a colour, or far less than a pixel.
+
+## How many afterimages there may be
+
+- **IKEMEN GO** draws at most `AfterImageMax` afterimages for a player in a frame, 512 in the release's settings (char.go 1551), helpers' included.
+- **vibugen** has no such bound but each one's own, 60 kept.
+- **Why no character reaches it:** one character draws 60 at most: it would take a player and eight helpers, each with the longest afterimages at once.
+
+## A palette effect whose sine has a random period
+
+- **IKEMEN GO** works out `sinadd`'s fourth value twice, and before the other three (bytecode.go 5964-5976): with a `random` in it the generator moves on twice.
+- **vibugen** refuses it by name, in PalFX, AllPalFX, BGPalFX and a HitDef.
+- **Why:** none of the benchmark or community characters writes one.

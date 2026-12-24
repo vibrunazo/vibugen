@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -17,7 +18,7 @@ import (
 )
 
 // hitDefStates are vghd's states, one HitDef each (tests/synthetic-fixtures/vghd/vghd.cns says what each sets).
-var hitDefStates = []string{"200", "201", "202", "203", "204", "205", "206", "207", "208", "209", "210", "211",
+var hitDefStates = []string{"198", "199", "200", "201", "202", "203", "204", "205", "206", "207", "208", "209", "210", "211",
 	"212", "213"}
 
 // pauseStates are the ones with a SuperPause or a Pause instead (step 1d.2a)
@@ -26,12 +27,20 @@ var pauseStates = []string{"214", "215", "216", "217", "218", "219", "220"}
 // explodStates are the ones with an Explod or a MakeDust (step 1d.2b)
 var explodStates = []string{"221", "222", "223", "224", "225", "226", "227", "228", "229"}
 
+// effectStates are the ones with a palette effect, an afterimage, a shake or a drawn flag (step 1d.2b)
+var effectStates = []string{"230", "231", "232", "233", "234", "235", "236", "237", "238", "239", "240", "241", "242", "243", "244",
+	"245", "246", "247"}
+
+// effectTypes are IKEMEN GO's types of those, and of the pauses and the explods
+var effectTypes = map[string]bool{"pause": true, "superPause": true, "explod": true, "makeDust": true, "palFX": true, "allPalFX": true,
+	"bgPalFX": true, "assertSpecial": true, "afterImage": true, "afterImageTime": true, "envShake": true}
+
 // TestHitDefStorage: the HitDef a character's text becomes, against IKEMEN GO's own. For each of vghd's HitDefs, the
 // HitDef the runtime holds after the controller runs (harness/hitdef_run.gd), in the plain, fallback and interpreter
 // forms, field by field against the one IKEMEN GO's hitDef.Run leaves on a fresh character (oracle/exprs/vg_hitdef.go,
 // in the expression driver: VG_EXPRS_DRIVER). Every field of the runtime's HitDef must be one of IKEMEN GO's.
 // Its Pauses and SuperPauses the same way, by what their Run writes on the two characters and the match, and the spark; and its
-// Explods, by the explod they make. All of it twice: as the MUGEN 1.0 character it is, and as one of 1.1.
+// Explods, by the explod they make, and its palette effects, afterimages and shakes. All of it twice: as the MUGEN 1.0 character it is, and as one of 1.1.
 func TestHitDefStorage(t *testing.T) {
 	needGodot(t)
 	driver := os.Getenv("VG_EXPRS_DRIVER")
@@ -43,7 +52,7 @@ func TestHitDefStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	states := append(append(append([]string{}, hitDefStates...), pauseStates...), explodStates...)
+	states := slices.Concat(hitDefStates, pauseStates, explodStates, effectStates)
 	skip := commonSkip(t, ch)
 	wants := map[uint16]map[string]map[string]string{}
 	for _, minor := range []uint16{0, 1} {
@@ -115,7 +124,7 @@ func TestHitDefStorage(t *testing.T) {
 				}
 			}
 			sort.Strings(missing)
-			t.Logf("%s form: %d fields of %d HitDefs, pauses and explods compared, %d differ; IKEMEN GO's fields the runtime does not keep: %v",
+			t.Logf("%s form: %d fields of %d HitDefs, pauses and effects compared, %d differ; IKEMEN GO's fields the runtime does not keep: %v",
 				form, compared, len(states), differ, missing)
 		})
 	}
@@ -189,13 +198,13 @@ func hitDefIkemen(t *testing.T, driver string, c *ir.Character, bc []byte) map[s
 	}
 	for _, st := range bcj.States {
 		for _, cc := range st.Controllers {
-			if cc.Type == "hitDef" || (cc.Type == "pause" || cc.Type == "superPause" || cc.Type == "explod" || cc.Type == "makeDust") && st.No >= 214 && st.No < 300 {
+			if cc.Type == "hitDef" || effectTypes[cc.Type] && st.No >= 214 && st.No < 300 {
 				in.Controllers = append(in.Controllers, ctl{st.No, cc.Type, cc.Params})
 			}
 		}
 	}
-	if n := len(hitDefStates) + len(pauseStates) + len(explodStates); len(in.Controllers) != n {
-		t.Fatalf("%d HitDefs, pauses and explods in the compiled bytes, %d expected", len(in.Controllers), n)
+	if n := len(hitDefStates) + len(pauseStates) + len(explodStates) + len(effectStates); len(in.Controllers) != n {
+		t.Fatalf("%d HitDefs, pauses and effects in the compiled bytes, %d expected", len(in.Controllers), n)
 	}
 	dir := t.TempDir()
 	inPath, outPath := filepath.Join(dir, "hitdef.json"), filepath.Join(dir, "hitdef.out")

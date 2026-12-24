@@ -232,3 +232,6 @@ e and e09 (5201 on 236), f and f09 (5210 on 232), 58i's b and b09 (5210 on 251) 
 - On T, T+1 and T+2 the effect is on, with 2, 1 and 0 ticks left: `add` and `eadd` 128 three times, `mul` and `emul` 256, `color` and `ecolor` 1. On T+3 it is off, and keeps every other
   value to the run's end.
 - With the release's own common states (local runs, not stored) the L lines are the same.
+
+**Run, 2026-12-24, after 7a9ea21.** All as expected on the seven runs [run]: beside the pin only player 2's L lines differ, 164 of e's and e09's, 168 of f's and
+f09's, 149 of 58i b's and b09's and 141 of r2's, each from its tick T to the end; and all 800 L lines of each run are the same with the release's own common states.

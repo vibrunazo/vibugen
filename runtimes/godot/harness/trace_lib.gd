@@ -308,6 +308,8 @@ static func read_inputs(path: String) -> Dictionary:
 # call made in both; the timer has stepped once for each tick of round state 2 the trace holds up to the seed. Any other
 # seed stops the run, as the countdown's value cannot be known from it.
 static func seed_round(world: World, ticks: Dictionary, seed_tick: int) -> void:
+	world.all_palfx.clear() # as the round began
+	world.bg_palfx.clear()
 	var rs := int(ticks[seed_tick]["T"][3])
 	if rs == 2:
 		world.intro = 0
@@ -520,9 +522,17 @@ static func elem(e: Entity) -> int:
 	return e.anim_elem_no(-1) if e.anim_elem_no_defined(-1) else 0
 
 
+# A palette effect as the observer's L and F lines name its parts: what was asked for, and what it comes to on this tick
+static func palette_effect(p) -> String:
+	var three := func(v: Vector3i) -> String: return "%d,%d,%d" % [v.x, v.y, v.z]
+	return "enable=%s time=%d cycle=%d sintime=%d add=%s mul=%s sinadd=%s color=%s invertall=%s eadd=%s emul=%s ecolor=%s einvertall=%s" % [
+		p.enable, p.time, p.sin_period, p.sin_time, three.call(p.add), three.call(p.mul), three.call(p.sinadd), bits(p.color), p.invertall,
+		three.call(p.e_add), three.call(p.e_mul), bits(p.e_color), p.e_invertall]
+
+
 # One tick of the runtime's trace: E, W and V lines for the comparison, the generator at the tick's end (G), each sound
-# played in it (Z, emptying the world's list), each explod (X, as the headless observer's, with its place, facing and
-# element) and, of two or more, the owners in drawing order (DRAWN), and, given names, each player's command states as
+# played in it (Z, emptying the world's list), each player's palette effect and the match's two (L and F), each explod (X, as
+# the headless observer's, with its place, facing and element) and, of two or more, the owners in drawing order (DRAWN), and, given names, each player's command states as
 # the command overlay writes them (C: 1 or 0 for each name, in order).
 static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		names: PackedStringArray = PackedStringArray()) -> void:
@@ -549,6 +559,10 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		out.store_line("Z t=%d snd id=%d ffx=%s group=%d number=%d channel=%d freqmul=%s" % [t, s[0], s[1], s[2], s[3],
 			s[4], bits(s[5])])
 	world.sound_events.clear()
+	for e in world.players:
+		out.store_line("L t=%d id=%d %s" % [t, e.id, palette_effect(e.palfx)])
+	for name in ["all", "bg"]:
+		out.store_line("F t=%d of=%s %s" % [t, name, palette_effect(world.all_palfx if name == "all" else world.bg_palfx)])
 	for e in world.players:
 		for x in e.explods:
 			out.store_line("X t=%d slot=%d id=%d owner=%d anim=%d x=%s y=%s facing=%s elem=%d" % [t, e.player_no, x.id, x.owner_id,

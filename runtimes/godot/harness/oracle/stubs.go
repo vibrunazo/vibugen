@@ -56,8 +56,9 @@ type System struct {
 			Simul, Tag struct{ LoseOnKO bool }
 		}
 		Config struct {
-			ZoomActive bool // each camera case sets it
-			ExplodMax  int
+			ZoomActive    bool // each camera case sets it
+			ExplodMax     int
+			AfterImageMax int32 // 128, as defaultConfig.ini sets it: the image cases set it
 		}
 	}
 	intro        int32   // the power cases set it, above or below 0
@@ -77,9 +78,11 @@ type System struct {
 	superendcmdbuftime, pauseendcmdbuftime int32
 	firstAttack                            [3]int // written, never compared
 	// the hit's result reads these
-	envShake     EnvShake
-	fightScreen  fightScreenStub
-	workingState *workingStateStub
+	envShake        EnvShake
+	bgPalFX         *PalFX
+	afterImageCount [3]int32
+	fightScreen     fightScreenStub
+	workingState    *workingStateStub
 	// the KO's (stubs_ko.go): each ko case sets them
 	curRoundTime, draws int32
 	maxDraws, numSimul  [2]int32

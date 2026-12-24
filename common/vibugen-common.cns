@@ -1590,7 +1590,7 @@ value = 5201
 
 ;---------------------------------------------------------------------------------------------------------------------
 ; Recovering on the ground: on the first tick turned to P2 when it is behind (by more than 5 in 240p units), the
-; ground-recover velocity, y 0, a flash (PalFX, left out: no character logic reads it) and the dust, which for a character
+; ground-recover velocity, y 0, a flash of the character's colours and the dust, which for a character
 ; older than MUGEN 1.0 comes a tick later. Not hittable for a tick, each tick. Physics A lands it in 52.
 [Statedef 5201]
 type = A
@@ -1613,6 +1613,12 @@ type = PosSet
 trigger1 = time = 0
 y = 0
 
+[State 5201, flash]
+type = PalFX
+trigger1 = time = 0
+time = 3
+add = 128, 128, 128
+
 [State 5201, dust]
 type = Explod
 trigger1 = time = 0 && mugenversion(major) = 1
@@ -1630,7 +1636,7 @@ value = SCA
 time = 1
 
 ;---------------------------------------------------------------------------------------------------------------------
-; Recovering in the air: no control, move type idle. On the first tick a flash (PalFX, left out), held in place,
+; Recovering in the air: no control, move type idle. On the first tick a flash of the character's colours, held in place,
 ; turned to P2 when it is behind (by more than 20 in 240p units), not hittable for 15 ticks; for a MUGEN 1 character,
 ; held in place through the fourth tick. On the fifth (time 4): the velocity times the air-recover multiplier, plus its
 ; add, for a character older than 1.0 a y velocity above 0 halved, then 2 less above -3 and 1 less above -2, plus up,
@@ -1642,6 +1648,12 @@ movetype = I
 physics = N
 anim = 5210
 ctrl = 0
+
+[State 5210, flash]
+type = PalFX
+trigger1 = time = 0
+time = 3
+add = 128, 128, 128
 
 [State 5210, held]
 type = PosFreeze

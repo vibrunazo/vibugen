@@ -124,3 +124,9 @@ it stays, marked "F only" in the list, whose claim is now "no line the runtime c
 line until the PalFX family (1d). `bola-skips.py check` fails on any differing line of another letter, and on any
 line at all with the marked entries kept in. Two entries were added by ruling, marked "by name": Bola's NotHitBy in
 its poses 170 and 182, skipped in probe builds until hits (`p53-movement.md`).
+
+## Later: the palette effects compared (1d.2b, 2026-12-24)
+
+The runtime has PalFX, AllPalFX, BGPalFX and AfterImage, and its tests compare the L and F lines. The five units of the list they
+alone kept there have left it (46 to 41): the three AfterImages, state -2's PalFX and its BGPalFX, the one entry marked "F only".
+So the list's claim is "no line of the run" again, and `bola-skips.py check` allows none.

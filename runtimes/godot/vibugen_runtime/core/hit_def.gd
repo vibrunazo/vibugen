@@ -170,12 +170,13 @@ var unhittabletime := [IERR, IERR]
 var stand_friction := NAN
 var crouch_friction := NAN
 var keep_state := false
+var palfx: Object = null # the palette effect of the one hit (Entity.hd_palfx); null for none, as IKEMEN GO's with a time of 0
 var ignore_reversal_def := 0
 
 
 # HitDef.reset (char.go 685-833) for a character's HitDef (no projectile): every field back to its default, keeping the
 # guard distances, which change only when given (hitdefpersist 0 resets them, in actionPrepare); the character's
-# HitDef targets cleared. palfx's defaults (mul 255, color 1) belong with PalFX, which is refused, so it is not kept.
+# HitDef targets cleared.
 func reset(c) -> void:
 	var origin_ls: float
 	if c.char_data.table.get("default.legacyfallyvelyaccel", 0.0) == 1:

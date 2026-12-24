@@ -21,11 +21,13 @@ type explodOp struct {
 	Mugen   [][2]uint16
 	Actions []map[int32]vgAction
 	Common  map[int32]vgAction
+	Images  []bool // whether a character has afterimages
+	Order   []int  // the run order
 	Steps   []explodStep
 }
 
 // explodStep is one step (What) of character C. make: Made; frame: Begins, Ends, Spd (how far into its tick it is); pauses: Super and
-// Pause; char: Places (where it is, where it is drawn, its offset), Acttmp, Hit, State; remove: Id; dust: Places' first, Id its
+// Pause; char: Places (where it is, where it is drawn, its offset), Acttmp, Hit, State, Prio, Dark (ignoreDarkenTime), Invisible; remove: Id; dust: Places' first, Id its
 // spacing, after so many ticks (Acttmp) the character has acted; fall: the shake the last hit left for its fall, Shake: time and ampl, and
 // Wave: freq, phase, mul, dir, diradd and decay
 type explodStep struct {
@@ -39,6 +41,9 @@ type explodStep struct {
 	Acttmp       int8
 	Hit          bool
 	State, Id    int32
+	Prio         int32
+	Dark         int32
+	Invisible    bool
 	Shake        [2]int32
 	Wave         [6]string
 }
@@ -50,7 +55,7 @@ type explodMade struct {
 	Pos, Vel, Accel                                           [3]string
 	Scale                                                     [2]string
 	Facing, Vfacing                                           string
-	Ontop, Under, OnHit, Hitpause                             bool
+	Ontop, Under, OnHit, Hitpause, OwnPal                     bool
 }
 
 var explodPostypes = []string{"P1", "P2", "Front", "Back", "Left", "Right", "None"}
@@ -68,15 +73,30 @@ func explodState(e *Explod) string {
 		e.anim.curelem, e.anim.curelemtime, e.anim.curtime, Btoi(e.anim.loopend))
 }
 
-// explodsDrawn: the sprites the frame adds, sorted as each pass draws them (system.go 3684-3781), by player and place among its explods
+// explodsDrawn: the sprites the frame adds, sorted as each pass draws them (system.go 3684-3781): an explod by player and place among its
+// explods, a character by its place, an afterimage by its character's and its step's; the last number, but an afterimage's, says whose
+// palette effect it takes: 11 and up a character's, 0 none's
 func explodsDrawn() string {
 	names := map[*Animation]string{}
+	images := map[*PalFX]string{}
+	for i, l := range sys.chars {
+		names[l[0].anim] = fmt.Sprintf("P%d", i)
+		if l[0].aimg != nil {
+			for n, p := range l[0].aimg.palfx {
+				images[p] = fmt.Sprintf("P%d~%d", i, n)
+			}
+		}
+	}
 	for p, l := range sys.explods {
 		for i, e := range l {
 			names[e.anim] = fmt.Sprintf("%d.%d", p, i)
 		}
 	}
 	sys.spriteList = sys.spriteList[:0]
+	sys.afterImageCount = [3]int32{}
+	for _, c := range sys.charList.runOrder { // CharList.cueDraw (char.go 14224-14228)
+		c.cueDraw()
+	}
 	sys.explodCueDraw()
 	var out []string
 	for _, pass := range []struct {
@@ -87,8 +107,20 @@ func explodsDrawn() string {
 		sys.spriteList.draw(pass.layer, pass.under, 0, 0, 1)
 		for _, i := range vgDrawn {
 			s := sys.spriteList[i]
-			out = append(out, fmt.Sprintf("%s %s %s %s %s %s %d", names[s.anim], encF(s.pos[0]), encF(s.pos[1]), encF(s.scl[0]), encF(s.scl[1]),
-				encF(s.anim.start_scale[0]), Btoi(s.screen)))
+			name, image := images[s.pfx]
+			if !image {
+				name = names[s.anim]
+			}
+			if image {
+				out = append(out, fmt.Sprintf("%s %d", name, Btoi(s.undarken)))
+				continue
+			}
+			if name[0] == 'P' {
+				out = append(out, fmt.Sprintf("%s %d %d", name, Btoi(s.undarken), s.pfx.eAdd[0]))
+				continue
+			}
+			out = append(out, fmt.Sprintf("%s %s %s %s %s %s %d %d %d", names[s.anim], encF(s.pos[0]), encF(s.pos[1]), encF(s.scl[0]), encF(s.scl[1]),
+				encF(s.anim.start_scale[0]), Btoi(s.screen), Btoi(s.undarken), s.pfx.eAdd[0]))
 		}
 	}
 	return strings.Join(out, "; ")
@@ -103,8 +135,21 @@ func runExplods(chars []*Char, op *explodOp) string {
 	}()
 	sys.gameWidth, sys.matchTime = f32(op.Width), op.Tick
 	sys.explods, sys.vgActions, sys.vgCommon = make([][]*Explod, len(chars)), op.Actions, op.Common
+	sys.cfg.Config.AfterImageMax = 128
+	sys.charList.runOrder = nil
+	for _, i := range op.Order {
+		sys.charList.runOrder = append(sys.charList.runOrder, chars[i])
+	}
 	for i, c := range chars {
 		c.global.mugenver = op.Mugen[i]
+		c.anim, c.palfx, c.aimg, c.trans, c.zScale = &Animation{spr: &Sprite{}}, newPalFX(), nil, TT_default, 1
+		c.size.xscale, c.size.yscale, c.angleDrawScale, c.sprPriority, c.ignoreDarkenTime = 1, 1, [2]float32{1, 1}, 0, 0
+		c.palfx.eAdd[0] = int32(11 + i)
+		if op.Images[i] {
+			c.aimg = newAfterImage()
+			c.aimg.time, c.aimg.length, c.aimg.framegap = -1, 3, 1
+			c.aimg.setup(c)
+		}
 	}
 	last := map[*Explod]string{}
 	var out []string
@@ -123,7 +168,7 @@ func runExplods(chars []*Char, op *explodOp) string {
 			e.bindtime, e.removetime, e.supermovetime, e.pausemovetime = x.Bind, x.Remove, x.Supermove, x.Pausemove
 			e.relativePos, e.velocity, e.accel = f32s3(x.Pos), f32s3(x.Vel), f32s3(x.Accel)
 			e.scale, e.relativef, e.vfacing = [2]float32{f32(x.Scale[0]), f32(x.Scale[1])}, f32(x.Facing), f32(x.Vfacing)
-			e.removeongethit, e.ignorehitpause = x.OnHit, x.Hitpause
+			e.removeongethit, e.ignorehitpause, e.ownpal = x.OnHit, x.Hitpause, x.OwnPal
 			for n, name := range explodPostypes {
 				if name == x.Postype {
 					e.postype = PosType(n)
@@ -141,7 +186,12 @@ func runExplods(chars []*Char, op *explodOp) string {
 			sys.supertime, sys.pausetime = s.Super, s.Pause
 		case "char":
 			c.pos, c.interPos, c.offset = f32s3(s.Places[0]), f32s3(s.Places[1]), [2]float32{f32(s.Places[2][0]), f32(s.Places[2][1])}
-			c.acttmp, c.ss.no = s.Acttmp, s.State
+			c.acttmp, c.ss.no, c.sprPriority = s.Acttmp, s.State, s.Prio
+			c.ignoreDarkenTime = s.Dark
+			c.unsetASF(ASF_invisible)
+			if s.Invisible {
+				c.setASF(ASF_invisible)
+			}
 			c.unsetCSF(CSF_gethit)
 			if s.Hit {
 				c.setCSF(CSF_gethit)
@@ -219,9 +269,11 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 		drawOwn(r, chars, []int32{0, 5050}, own)
 		op := &explodOp{Width: fl(320, 320, 427, 640), Tick: of(1, 300)}
 		op.Common = map[int32]vgAction{0: action(), 120: action()}
+		op.Order = r.Perm(3)
 		for range chars {
 			op.Mugen = append(op.Mugen, [][2]uint16{{1, 1}, {1, 0}, {0, 5}, {0, 0}}[r.Intn(4)])
 			op.Actions = append(op.Actions, map[int32]vgAction{0: action(), 1: action()})
+			op.Images = append(op.Images, r.Intn(3) == 0)
 		}
 		place := func() (p [3][3]string) {
 			p[0] = [3]string{at(300, 0.7), at(100, 0.7), encF(0)}
@@ -239,7 +291,7 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 				Pos: [3]string{at(60, 0.7), at(60, 0.7), encF(0)}, Vel: [3]string{at(9, 0.35), at(9, 0.35), encF(0)},
 				Accel: [3]string{fl(0, 0.1, -0.33), fl(0, 0.1, 0.45), encF(0)}, Scale: [2]string{fl(1, 0.5, 1.3), fl(1, 0.7)},
 				Facing: fl(1, -1), Vfacing: fl(1, 1, -1), Ontop: r.Intn(5) == 0, Under: r.Intn(4) == 0,
-				OnHit: r.Intn(3) == 0, Hitpause: r.Intn(3) != 0}
+				OnHit: r.Intn(3) == 0, Hitpause: r.Intn(3) != 0, OwnPal: r.Intn(3) == 0}
 			return explodStep{What: "make", C: c, Made: x}
 		}
 		for n := 14 + r.Intn(10); n > 0; n-- {
@@ -257,6 +309,7 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 				s.What, s.Super, s.Pause = "pauses", of(0, 0, 9), of(0, 0, 9)
 			case d < 18:
 				s.What, s.Places, s.Acttmp, s.Hit, s.State = "char", place(), int8(of(-2, -1, 0, 1, 1)), r.Intn(2) == 0, of(0, 5000, 150, 120)
+				s.Prio, s.Dark, s.Invisible = of(0, 1, 3, -2), of(0, 0, 4), r.Intn(4) == 0
 			case d < 19:
 				s.What, s.Id = "remove", of(-1, 0, 1, 7)
 			default:
@@ -275,7 +328,7 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 				s.Made.Anim, s.Made.Ffx = 0, ""
 				op.Steps = append(op.Steps, s)
 			}
-			op.Steps = append(op.Steps, explodStep{What: "remove", C: i % 3, Id: 1}, make1(i%3), explodStep{What: "frame", Begins: true, Ends: true, Spd: encF(1)})
+			op.Steps = append(op.Steps, explodStep{What: "dust", C: i % 3, Places: place(), Acttmp: 3, Id: 1}, explodStep{What: "remove", C: i % 3, Id: 1}, make1(i%3), explodStep{What: "frame", Begins: true, Ends: true, Spd: encF(1)})
 		}
 		res := emit(camCase{Kind: "explods", Stage: stage(), Chars: chars, Op: &ownOp{Explods: op}})
 		drawn := 0

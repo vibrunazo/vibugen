@@ -14,15 +14,15 @@ static func _palfx(j: Dictionary):
 	p.e_allow_neg = j["eallowneg"]
 	p.e_invertall = j["einvertall"]
 	p.e_invertblend = int(j["einvertblend"])
-	p.e_add = PackedInt32Array([int(j["eadd"][0]), int(j["eadd"][1]), int(j["eadd"][2])])
-	p.e_mul = PackedInt32Array([int(j["emul"][0]), int(j["emul"][1]), int(j["emul"][2])])
+	p.e_add = Vector3i(int(j["eadd"][0]), int(j["eadd"][1]), int(j["eadd"][2]))
+	p.e_mul = Vector3i(int(j["emul"][0]), int(j["emul"][1]), int(j["emul"][2]))
 	p.e_color = S.f32_from_bits(int(j["ecolor"]))
 	p.e_hue = S.f32_from_bits(int(j["ehue"]))
 	p.invertall = j["invertall"]
 	p.invertblend = int(j["invertblend"])
 	p.allow_neg = j["allowneg"]
-	p.add = PackedInt32Array([int(j["add"][0]), int(j["add"][1]), int(j["add"][2])])
-	p.mul = PackedInt32Array([int(j["mul"][0]), int(j["mul"][1]), int(j["mul"][2])])
+	p.add = Vector3i(int(j["add"][0]), int(j["add"][1]), int(j["add"][2]))
+	p.mul = Vector3i(int(j["mul"][0]), int(j["mul"][1]), int(j["mul"][2]))
 	p.color = S.f32_from_bits(int(j["color"]))
 	p.hue = S.f32_from_bits(int(j["hue"]))
 	return p

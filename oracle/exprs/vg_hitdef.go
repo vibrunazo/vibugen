@@ -16,7 +16,8 @@
 // A Pause or a SuperPause (step 1d.2a) runs the same way, with an enemy beside the character, and its lines are what it
 // wrote: on the two characters, on sys and, for a SuperPause, its spark. What it is to set again when it is not given holds another value before.
 //
-// An Explod or a MakeDust (step 1d.2b) runs the same way too, and its lines are the explod it made.
+// An Explod or a MakeDust (step 1d.2b) runs the same way too, and its lines are the explod it made; and a PalFX, an AllPalFX, a BGPalFX, an
+// AfterImage, an AfterImageTime or an EnvShake, whose lines are all that any of them writes.
 
 package main
 
@@ -42,7 +43,7 @@ type vgHDFile struct {
 	AttackDepth   [2]float32         `json:"attack_depth"`
 	Controllers   []struct {
 		State  int32  `json:"state"`
-		Type   string `json:"type"` // hitDef, pause, superPause, explod or makeDust
+		Type   string `json:"type"` // hitDef, pause, superPause, explod, makeDust, palFX, allPalFX, bgPalFX, afterImage, afterImageTime or envShake
 		Params string `json:"params"`
 	} `json:"controllers"`
 }
@@ -75,12 +76,20 @@ func vgHitDefs(inPath, outPath string) error {
 			}
 			continue
 		}
+		if effect := vgEffects(ctl.Type, StateControllerBase(raw)); effect != nil {
+			for _, line := range vgEffectLines(c, effect) {
+				fmt.Fprintf(w, "%d %s\n", ctl.State, line)
+			}
+			continue
+		}
 		if ctl.Type != "hitDef" {
 			for _, line := range vgPauseLines(c, ctl.Type, StateControllerBase(raw)) {
 				fmt.Fprintf(w, "%d %s\n", ctl.State, line)
 			}
 			continue
 		}
+		sys.chars[1] = []*Char{newChar(1, 0)}
+		vgInAnothers(c)
 		hitDef(StateControllerBase(raw)).Run(c, nil)
 		for _, line := range vgHDFields(&c.hitdef) {
 			fmt.Fprintf(w, "%d %s\n", ctl.State, line)
@@ -152,6 +161,79 @@ func vgPauseLines(c *Char, typ string, sc StateControllerBase) []string {
 	return out
 }
 
+// vgEffects is a palette effect's, an afterimage's or a shake's controller, or nil
+func vgEffects(typ string, sc StateControllerBase) StateController {
+	switch typ {
+	case "palFX":
+		return palFX(sc)
+	case "allPalFX":
+		return allPalFX(sc)
+	case "bgPalFX":
+		return bgPalFX(sc)
+	case "afterImage":
+		return afterImage(sc)
+	case "afterImageTime":
+		return afterImageTime(sc)
+	case "envShake":
+		return envShake(sc)
+	case "assertSpecial":
+		return assertSpecial(sc)
+	}
+	return nil
+}
+
+// vgPalfxDef is what was asked of a palette effect; one without a time is read by nothing
+func vgPalfxDef(d *PalFXDef) string {
+	if d.time == 0 {
+		return "none"
+	}
+	return fmt.Sprintf("%d color %s add %v mul %v sinadd %v %d invert %v %d", d.time, vgHDValue(reflect.ValueOf(d.color)), d.add, d.mul,
+		d.sinadd, d.cycletime[0], d.invertall, d.invertblend)
+}
+
+// vgEffectLines runs a controller of c's, once with afterimages under way and, for what that changes, once without, and gives all that the
+// six controllers write. Before it runs each holds something else.
+func vgEffectLines(c *Char, sc StateController) []string {
+	before := PalFXDef{time: 7, color: 0.5, add: [3]int32{1, 2, 3}, mul: [3]int32{4, 5, 6}, sinadd: [3]int32{7, 8, 9}, cycletime: [4]int32{10}}
+	c.palfx, sys.allPalFX, sys.bgPalFX = newPalFX(), newPalFX(), newPalFX()
+	for _, p := range []*PalFX{c.palfx, sys.allPalFX, sys.bgPalFX} {
+		p.PalFXDef, p.sintime[0] = before, 3
+	}
+	c.ownpal, c.localscl = true, 0.75
+	sys.chars[1] = []*Char{newChar(1, 0)}
+	vgInAnothers(c)
+	sys.envShake = EnvShake{time: 5, freq: 6, ampl: 7, phase: 8, mul: 9, dir: 10, diradd: 11, decay: 12, curTime: 4, curOffset: [2]float32{13, 14}}
+	c.aimg = newAfterImage()
+	c.aimg.time, c.aimg.length, c.aimg.timecount = 5, 2, 4
+	c.aimg.setup(c)
+	sys.randseed = 12345
+	sc.Run(c, nil)
+	f := func(v interface{}) string { return vgHDValue(reflect.ValueOf(v)) }
+	fx := func(p *PalFX) string {
+		return fmt.Sprintf("%s neg %v sintime %d", vgPalfxDef(&p.PalFXDef), p.allowNeg, p.sintime[0])
+	}
+	ai, es := c.aimg, &sys.envShake
+	out := []string{fmt.Sprintf("randseed %d", sys.randseed), fmt.Sprintf("invisible %v", c.asf(ASF_invisible)), "palfx " + fx(c.palfx), "all_palfx " + fx(sys.allPalFX), "bg_palfx " + fx(sys.bgPalFX),
+		fmt.Sprintf("image.times %d %d", ai.time, ai.timecount), fmt.Sprintf("image.length %d gaps %d %d", ai.length, ai.timegap, ai.framegap),
+		"image.trans " + []string{"none", "add", "sub", "subadd", "default"}[ai.trans] + fmt.Sprintf(" %d,%d", ai.alpha[0], ai.alpha[1]),
+		fmt.Sprintf("image.ignorehitpause %v", ai.ignorehitpause), fmt.Sprintf("image.places %d", len(ai.imgs)),
+		fmt.Sprintf("shake.time %d %d", es.time, es.curTime), "shake.wave " + f([]float32{es.freq, es.ampl, es.phase}),
+		"shake.more " + f([]float32{es.mul, es.dir, es.diradd, es.decay}), "shake.offset " + f(es.curOffset)}
+	for i, p := range ai.palfx {
+		if int32(i) < ai.length {
+			out = append(out, fmt.Sprintf("image.step%d %s add %v mul %v invert %v %d %d neg %v", i, f(p.eColor), p.eAdd, p.eMul, p.eInvertall,
+				p.eInvertblend, p.invertblend, p.eAllowNeg))
+		}
+	}
+	if t, ok := sc.(afterImageTime); ok { // without afterimages its value is not even worked out
+		c.aimg = nil
+		t.Run(c, nil)
+		out = append(out, fmt.Sprintf("without %v %d", c.aimg == nil, sys.randseed))
+	}
+	sort.Strings(out)
+	return out
+}
+
 // vgInAnothers puts c in a state of the other character's, whose version is the one asked for: c's own is the other of MUGEN 1.0 and 1.1
 func vgInAnothers(c *Char) {
 	sys.cgi[1].mugenver, sys.cgi[1].ikemenver = sys.cgi[0].mugenver, sys.cgi[0].ikemenver
@@ -159,7 +241,7 @@ func vgInAnothers(c *Char) {
 	c.ss.sb.playerNo, c.minus = 1, 0
 }
 
-// vgExplodLines runs an Explod of c's, or a MakeDust 2 or 3 ticks after the last, and gives the explod, by name. c has the actions 5 and 6, and the common
+// vgExplodLines runs an Explod of c's, or a MakeDust 2 ticks after the last, 3 in a state of version 1.1, and gives the explod, by name. c has the actions 5 and 6, and the common
 // ones are 2 and 120.
 func vgExplodLines(c *Char, typ string, sc StateControllerBase) []string {
 	e := newChar(1, 0)
@@ -189,19 +271,20 @@ func vgExplodLines(c *Char, typ string, sc StateControllerBase) []string {
 	sys.ffx["f"].animTable = NewAnimationTable()
 	sys.ffx["f"].animTable.anims[2], sys.ffx["f"].animTable.anims[120] = action(), action()
 	c.size.draw.offset, e.size.draw.offset = [2]float32{1.5, 2.25}, [2]float32{1.5, 2.25}
-	c.makeDustSpacing = 2
+	c.makeDustSpacing = 2 + int(sys.cgi[1].mugenver[1])
+	c.palfx = newPalFX()
 	if typ == "makeDust" {
 		makeDust(sc).Run(c, nil)
 	} else {
 		explod(sc).Run(c, nil)
 	}
 	if len(sys.explods[0]) == 0 {
-		return []string{"explods 0", fmt.Sprintf("dust %d", c.makeDustSpacing)}
+		return []string{"explods 0", fmt.Sprintf("dust %d", c.makeDustSpacing), fmt.Sprintf("palfx.invertblend %d", c.palfx.invertblend)}
 	}
 	x := sys.explods[0][0]
 	f := func(v interface{}) string { return vgHDValue(reflect.ValueOf(v)) }
 	out := []string{
-		fmt.Sprintf("explods %d", len(sys.explods[0])), fmt.Sprintf("dust %d", c.makeDustSpacing), fmt.Sprintf("randseed %d", sys.randseed),
+		fmt.Sprintf("palfx.invertblend %d", c.palfx.invertblend), fmt.Sprintf("explods %d", len(sys.explods[0])), fmt.Sprintf("dust %d", c.makeDustSpacing), fmt.Sprintf("randseed %d", sys.randseed),
 		fmt.Sprintf("explod.id %d", x.id), fmt.Sprintf("explod.of %d at %d", x.ownerId, x.timestamp),
 		fmt.Sprintf("explod.anim %q %d", x.anim_ffx, x.animNo),
 		"explod.postype " + []string{"P1", "P2", "Front", "Back", "Left", "Right", "None"}[x.postype],
@@ -219,7 +302,7 @@ func vgExplodLines(c *Char, typ string, sc StateControllerBase) []string {
 	return out
 }
 
-// vgHDFields is every field of the HitDef but palfx (PalFX's, refused) as "name value", by name.
+// vgHDFields is every field of the HitDef as "name value", by name.
 func vgHDFields(hd *HitDef) []string {
 	v := reflect.ValueOf(hd).Elem()
 	t := v.Type()
@@ -227,6 +310,7 @@ func vgHDFields(hd *HitDef) []string {
 	for i := 0; i < t.NumField(); i++ {
 		name := vgHDSnake(t.Field(i).Name)
 		if name == "palfx" {
+			out = append(out, "palfx "+vgPalfxDef(&hd.palfx))
 			continue
 		}
 		out = append(out, name+" "+vgHDValue(v.Field(i)))

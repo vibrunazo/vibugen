@@ -18,6 +18,9 @@ const Support = preload("res://vibugen_runtime/core/support.gd")
 const TraceLib = preload("res://harness/trace_lib.gd")
 const FIRST_PAUSE := 214 # vghd's first state with a SuperPause or a Pause instead of a HitDef
 const FIRST_EXPLOD := 221 # and its first with an Explod or a MakeDust
+const FIRST_EFFECT := 230 # and with a palette effect, an afterimage or a shake
+const IMAGE_TIMES := [238, 239] # those with an AfterImageTime
+const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
 
 
 func _initialize() -> void:
@@ -45,14 +48,33 @@ func _initialize() -> void:
 		Unported.reason = ""
 		if no >= FIRST_PAUSE:
 			_before_pause(world, e)
-		if no >= FIRST_EXPLOD: # in a state of a character of the version asked for, as vgInAnothers: its own is the other
+		if no < FIRST_PAUSE or no >= FIRST_EXPLOD: # in a state of a character of the version asked for, as vgInAnothers: its own is the other
 			e.char_data = TraceLib._char_data(args[0], args[1] == "vm")
 			e.char_data.mugen_version = [1, 1 - int(data.mugen_version[1])]
-		if no >= FIRST_EXPLOD:
+		if no >= FIRST_EFFECT:
+			_before_effect(world, e)
+		elif no >= FIRST_EXPLOD:
 			_before_explod(world, e)
+		elif no < FIRST_PAUSE: # the other, whose state it is
+			var other := Entity.new()
+			other.char_data = data
+			other.state_owner = data
+			other.constants = data.constants
+			other.player_no = 1
+			other.id = 57
+			world.add_player(other)
+			e.state_owner = other.char_data
 		data.states[no][4].call(e, data)
 		if Unported.reason != "":
 			out.store_line("%d STOP %s" % [no, Unported.reason])
+		elif no >= FIRST_EFFECT:
+			var lines := _effect_lines(world, e)
+			if no in IMAGE_TIMES: # without afterimages its value is not even worked out
+				e.after_image = null
+				data.states[no][4].call(e, data)
+				lines.append("without %s %d" % [e.after_image == null, world.randseed])
+			for l in lines:
+				out.store_line("%d %s" % [no, l])
 		elif no >= FIRST_EXPLOD:
 			for l in _explod_lines(world, e):
 				out.store_line("%d %s" % [no, l])
@@ -66,6 +88,9 @@ func _initialize() -> void:
 					var v = e.hitdef.get(p["name"])
 					if p["name"] == "teamside":
 						v = int(v) - 1
+					if p["name"] == "palfx":
+						lines.append("palfx " + ("none" if v == null else _palfx_def(v)))
+						continue
 					lines.append("%s %s" % [p["name"], _value(v)])
 			lines.sort()
 			for l in lines:
@@ -116,6 +141,68 @@ static func _pause_lines(world, e) -> PackedStringArray:
 	return out
 
 
+# As vg_hitdef.go's vgEffectLines sets them
+static func _before_effect(world, e) -> void:
+	e.local_scale = 0.75
+	for fx in [e.palfx, world.all_palfx, world.bg_palfx]:
+		fx.time = 7
+		fx.color = 0.5
+		fx.add = Vector3i(1, 2, 3)
+		fx.mul = Vector3i(4, 5, 6)
+		fx.sinadd = Vector3i(7, 8, 9)
+		fx.sin_period = 10
+		fx.sin_time = 3
+	var shake = world.env_shake
+	shake.time = 5
+	shake.freq = 6.0
+	shake.ampl = 7.0
+	shake.phase = 8.0
+	shake.mul = 9.0
+	shake.dir = 10.0
+	shake.diradd = 11.0
+	shake.decay = 12.0
+	shake.cur_time = 4
+	shake.offset = Vector2(13, 14)
+	e.after_image = Entity.AfterImage.new()
+	e.after_image.time = 5
+	e.after_image.length = 2
+	e.after_image.clock = 4
+	e.after_image.setup()
+	world.randseed = 12345
+
+
+# All that the six controllers write, as vgEffectLines writes IKEMEN GO's
+static func _effect_lines(world, e) -> PackedStringArray:
+	var ai = e.after_image
+	var es = world.env_shake
+	var out := PackedStringArray(["randseed %d" % world.randseed, "invisible %s" % e.invisible, "palfx " + _palfx(e.palfx), "all_palfx " + _palfx(world.all_palfx),
+			"bg_palfx " + _palfx(world.bg_palfx), "image.times %d %d" % [ai.time, ai.clock],
+			"image.length %d gaps %d %d" % [ai.length, ai.timegap, ai.framegap], "image.trans %s %d,%d" % [ai.trans, ai.alpha.x, ai.alpha.y],
+			"image.ignorehitpause %s" % ai.ignore_hit_pause, "image.places %d" % ai.kept.size(),
+			"shake.time %d %d" % [es.time, es.cur_time], "shake.wave " + _value([es.freq, es.ampl, es.phase]),
+			"shake.more " + _value([es.mul, es.dir, es.diradd, es.decay]), "shake.offset " + _value([es.offset.x, es.offset.y])])
+	for i in ai.steps.size():
+		var p = ai.steps[i]
+		out.append("image.step%d %s add %s mul %s invert %s %d %d neg %s" % [i, _value(p.e_color), _colour(p.e_add), _colour(p.e_mul),
+				p.e_invertall, p.e_invertblend, p.invertblend, p.e_allow_neg])
+	return out
+
+
+static func _palfx(p) -> String:
+	return "%s neg %s sintime %d" % [_palfx_def(p), p.allow_neg, p.sin_time]
+
+
+static func _palfx_def(p) -> String:
+	if p.time == 0:
+		return "none"
+	return "%d color %s add %s mul %s sinadd %s %d invert %s %d" % [p.time, _value(p.color), _colour(p.add), _colour(p.mul), _colour(p.sinadd),
+			p.sin_period, p.invertall, p.invertblend]
+
+
+static func _colour(v: Vector3i) -> String:
+	return "[%d %d %d]" % [v.x, v.y, v.z]
+
+
 # As vg_hitdef.go's vgExplodLines sets them
 static func _before_explod(world, e) -> void:
 	world.game_width = 320.0
@@ -126,7 +213,9 @@ static func _before_explod(world, e) -> void:
 	e.offset = Vector2(2, 3)
 	e.constants["size.draw.offset.x"] = 1.5
 	e.constants["size.draw.offset.y"] = 2.25
-	e.dust_count = 2
+	e.dust_count = 2 + e.st_wgi().mugen_version[1]
+	e.dust_pos = Vector3(7, 8, 0) # an earlier MakeDust's
+	e.dust_every = 9
 	world.common_anims = TraceLib.common_set("2:5,120:5")
 	world.players[1].pos = Vector3(60.7, -5.2, 0)
 	world.players[1].facing = -1.0
@@ -136,7 +225,7 @@ static func _before_explod(world, e) -> void:
 
 # The explod it made, as vgExplodLines writes IKEMEN GO's
 static func _explod_lines(world, e) -> PackedStringArray:
-	var out := PackedStringArray(["explods %d" % e.explods.size(), "dust %d" % e.dust_count])
+	var out := PackedStringArray(["explods %d" % e.explods.size(), "dust %d" % e.dust_count, "palfx.invertblend %d" % e.palfx.invertblend])
 	if e.explods.is_empty():
 		return out
 	out.append("randseed %d" % world.randseed)

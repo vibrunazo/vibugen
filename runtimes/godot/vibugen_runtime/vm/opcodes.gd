@@ -1439,3 +1439,59 @@ const makeDust_pos := 1
 const makeDust_pos2 := 2
 const makeDust_redirectid := 3
 const makeDust_spacing := 0
+
+# palFX's parameters.
+const palFX_add := 2
+const palFX_color := 1
+const palFX_hue := 10
+const palFX_invertall := 8
+const palFX_invertblend := 9
+const palFX_mul := 3
+const palFX_redirectid := 11
+const palFX_sinadd := 4
+const palFX_sincolor := 6
+const palFX_sinhue := 7
+const palFX_sinmul := 5
+const palFX_time := 0
+
+# afterImage's parameters.
+const afterImage_add := 2
+const afterImage_color := 1
+const afterImage_framegap := 15
+const afterImage_hue := 10
+const afterImage_ignorehitpause := 25
+const afterImage_invertall := 8
+const afterImage_invertblend := 9
+const afterImage_length := 13
+const afterImage_mul := 3
+const afterImage_paladd := 23
+const afterImage_palbright := 20
+const afterImage_palcolor := 16
+const afterImage_palcontrast := 21
+const afterImage_palhue := 17
+const afterImage_palinvertall := 18
+const afterImage_palinvertblend := 19
+const afterImage_palmul := 24
+const afterImage_palpostbright := 22
+const afterImage_redirectid := 26
+const afterImage_sinadd := 4
+const afterImage_sincolor := 6
+const afterImage_sinhue := 7
+const afterImage_sinmul := 5
+const afterImage_time := 11
+const afterImage_timegap := 14
+const afterImage_trans := 12
+
+# afterImageTime's parameters.
+const afterImageTime_redirectid := 1
+const afterImageTime_time := 0
+
+# envShake's parameters.
+const envShake_ampl := 1
+const envShake_decay := 7
+const envShake_dir := 5
+const envShake_diradd := 6
+const envShake_freq := 2
+const envShake_mul := 3
+const envShake_phase := 4
+const envShake_time := 0

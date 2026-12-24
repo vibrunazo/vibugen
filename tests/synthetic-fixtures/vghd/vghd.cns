@@ -5,7 +5,8 @@
 ; snap; 203 a throw (hitonce and unhittabletime by default); 204 reads a variable and gives single values; 205
 ; sets every parameter of the falls (step 1c.2) to a value other than its default; 206 gives their flags' other values
 ; and single velocities; 207 and 208 the sparks and what they brought; 209 to 211 the guard's parameters; 212 and 213 the
-; shake's. States 214 to 220 have a SuperPause or a Pause instead, compared by what it writes.
+; shake's; 198 and 199 its palette effect. States 214 to 220 have a SuperPause or a Pause instead, 221 to 229 an Explod or a MakeDust, 230 to
+; 244 a palette effect, afterimages or a shake, compared by what they write, and 245 the flags of AssertSpecial that whoever draws reads.
 [Data]
 life = 3000
 power = 3000
@@ -496,3 +497,221 @@ type = S
 [State 229, MakeDust, no parameter]
 type = MakeDust
 trigger1 = 1
+
+; The palette effects, the afterimages and the shake (step 1d.2b)
+
+[Statedef 198]
+type = S
+
+[State 198, HitDef, every palette parameter]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+palfx.time = 30
+palfx.color = 128
+palfx.add = 32, 0, -16
+palfx.mul = 200, 256, 100
+palfx.sinadd = 64, 32, 16, -10
+palfx.invertall = 1
+
+[Statedef 199]
+type = S
+
+[State 199, HitDef, a time alone]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+palfx.time = 5 + var(1)
+
+[Statedef 230]
+type = S
+
+[State 230, PalFX, every parameter]
+type = PalFX
+trigger1 = 1
+time = 20
+color = 128
+add = 32, 0, -16
+mul = 200, 256, 100
+sinadd = 64, 32, 16, 10
+invertall = 1
+
+[Statedef 231]
+type = S
+
+[State 231, PalFX, worked out]
+type = PalFX
+trigger1 = 1
+time = -1 - var(1)
+color = 100.5 + var(1)
+add = random % 50, 2 + var(1), random % 50
+mul = 256 + var(1), random % 256, 7
+sinadd = random % 50, 5 + var(1), 6, -8 - var(1)
+
+[Statedef 232]
+type = S
+
+[State 232, PalFX, a sine without a period]
+type = PalFX
+trigger1 = 1
+time = 3
+sinadd = 9, 8, 7
+
+[Statedef 233]
+type = S
+
+[State 233, AllPalFX]
+type = AllPalFX
+trigger1 = 1
+time = 12
+color = 0
+add = 10, 20, 30
+sinadd = 1, 2, 3, -4
+invertall = 1
+
+[Statedef 234]
+type = S
+
+[State 234, BGPalFX]
+type = BGPalFX
+trigger1 = 1
+time = 13
+mul = 10, 20, 30
+invertall = 1
+
+[Statedef 235]
+type = S
+
+[State 235, AfterImage, no parameter]
+type = AfterImage
+trigger1 = 1
+
+[Statedef 236]
+type = S
+
+[State 236, AfterImage, every parameter]
+type = AfterImage
+trigger1 = 1
+time = 40
+length = 6
+timegap = 2
+framegap = 3
+trans = add1
+palcolor = 200
+palinvertall = 1
+palbright = 5, 6, 7
+palcontrast = 250, 200, 150
+palpostbright = 3, 2, 1
+paladd = 10, -20, 30
+palmul = .9, .8, 1.1
+ignorehitpause = 0
+
+[Statedef 237]
+type = S
+
+[State 237, AfterImage, worked out and out of bounds]
+type = AfterImage
+trigger1 = 1
+time = -1 - var(1)
+length = 70 + var(1)
+timegap = var(1)
+framegap = 1 + var(1)
+trans = sub
+palcolor = 300 + var(1)
+palbright = 5 + var(1)
+palcontrast = 250, 200 + var(1)
+paladd = random % 9, 1
+palmul = .5 + var(1)
+
+[Statedef 238]
+type = S
+
+[State 238, AfterImageTime, 1]
+type = AfterImageTime
+trigger1 = 1
+time = 1
+
+[Statedef 239]
+type = S
+
+[State 239, AfterImageTime, at random]
+type = AfterImageTime
+trigger1 = 1
+time = 2 + random % 50
+
+[Statedef 240]
+type = S
+
+[State 240, EnvShake, every parameter]
+type = EnvShake
+trigger1 = 1
+time = 20
+freq = 100
+ampl = -7
+phase = 45
+
+[Statedef 241]
+type = S
+
+[State 241, EnvShake, a time and a freq]
+type = EnvShake
+trigger1 = 1
+time = 9
+freq = 90
+
+[Statedef 242]
+type = S
+
+[State 242, EnvShake, worked out and out of bounds]
+type = EnvShake
+trigger1 = 1
+time = 6 + var(1)
+freq = -5 + var(1)
+ampl = 11 + var(1)
+phase = 300 + var(1)
+
+[Statedef 243]
+type = S
+
+[State 243, EnvShake, no time]
+type = EnvShake
+trigger1 = 1
+time = 0
+ampl = 5
+
+[Statedef 244]
+type = S
+
+[State 244, AfterImage, none kept]
+type = AfterImage
+trigger1 = 1
+time = 9
+length = -2
+
+[Statedef 245]
+type = S
+
+[State 245, AssertSpecial, what is drawn of it]
+type = AssertSpecial
+trigger1 = 1
+flag = noshadow
+flag2 = invisible
+flag3 = globalnoshadow
+
+[Statedef 246]
+type = S
+
+[State 246, AfterImage, a timegap of none]
+type = AfterImage
+trigger1 = 1
+time = 9
+timegap = 0
+
+[Statedef 247]
+type = S
+
+[State 247, EnvShake, a phase below a half turn]
+type = EnvShake
+trigger1 = 1
+time = 9
+phase = -300

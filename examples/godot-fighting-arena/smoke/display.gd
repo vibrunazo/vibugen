@@ -95,9 +95,9 @@ func _match_to_its_end() -> void:
 	var between := 0 # frames that begin no tick and yet move the loser's sprite: it is drawn on its way
 	for i in 40:
 		var t: int = world.ticks
-		var at: Vector2 = _arena._sprites[1][0].position
+		var at: Vector2 = _arena._view.sprites_of(world.players[1])[0].position
 		_frame()
-		between += int(world.ticks == t and _arena._sprites[1][0].position != at)
+		between += int(world.ticks == t and _arena._view.sprites_of(world.players[1])[0].position != at)
 	_same("the falling loser moves between ticks, on %d frames" % between, between >= 20, true)
 	_same("40 frames of the slow motion are 10 to 13 ticks", world.ticks - ticks >= 10 and world.ticks - ticks <= 13, true)
 	_same("the slow motion's frames", world.frames - frames, 40)

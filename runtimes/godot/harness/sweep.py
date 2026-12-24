@@ -422,6 +422,8 @@ def main():
               ('explod', lambda s, b: test_caught(s, '^TestExplodProbe$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
+              ('bola65', lambda s, b: test_caught(s, '^(TestBolaWorld65a|TestBolaWorld65b)$', b)),  # the throw, a KO and the next round
+              ('bola68', lambda s, b: test_caught(s, '^(TestBolaWorld68a|TestBolaWorld68b)$', b)),  # the supers and their effects
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cam', lambda s, b: harness(s, 'cam', 'res://harness/camera_adapter.gd')),
               ('own', lambda s, b: harness(s, 'own', 'res://harness/camera_adapter.gd')),

@@ -1,0 +1,345 @@
+# What the arena draws of a character's effects, written for vibugen, run by smoke/smoke.sh through the kit's scratch runner: the
+# afterimages, the flash of the whole screen, the screen's shake, a body hidden and the pictures of a super's start and of the dust, all from
+# Bola's own moves, and what a new round clears.
+# Everything is measured from the nodes that are drawn, their places, pictures, order and shaders, and compared with what Bola's code asks
+# for, worked out here by hand, and with the ticks of IKEMEN GO's trace of the same super (oracle/probes/p68-bola-supers.md, run a). It
+# prints EFFECTS lines and quits 0, or 1.
+extends SceneTree
+
+const Quiet = preload("res://smoke/quiet.gd")
+const SEED := 1220211399 # the smoke test's (smoke.gd)
+const LIMIT := 3000
+const FILL := Color8(40, 72, 56)
+const FLOOR := 600.0 # the ground's row, the camera at rest
+const PIXELS := 3.0
+const U := 1
+const D := 2
+const R := 8
+const A := 1 << 4
+const B := 1 << 5
+const X := 1 << 7
+const Y := 1 << 8
+
+# 1220 with the weak kick (especial.sts:593): AfterImage, time = 5, length = 10, timegap and framegap 1, paladd -30, palmul 1, trans add. The
+# n-th tick after it shows this many, the nearest the picture of one tick before, or of n - 3 once more than four have been kept: a picture
+# is shown for four ticks (AfterImage.recAndCue, char.go 1547-1595)
+const IMAGES := [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1, 0, 0]
+const IMAGE_ADD := -30.0
+
+# The super from Bola's hold with x and y, and the keys run a presses in it: ticks after the throw's hit, as attacks.gd's
+const SUPER := [[20, X | Y], [108, R | X], [138, U | Y], [188, D | X | Y]]
+# Its flashes: the first tick, how many, the sine's height and its period (816's and 817's AllPalFX, normal.sts); the ticks are the trace's
+const FLASHES := [[108, 5, 60.0, 10], [138, 10, 120.0, 20], [229, 20, 200.0, 40]]
+# Its shakes begin on these ticks: a tick after each hit lands, 814's slam and those of 816 and 817, for a hit is checked once the tick's
+# shake is done (system.go 2872, 2684); they begin the EnvShakes of 816 and 817 anew. Each HitDef has envshake.time = 10, freq = 30 and ampl = 20, and a hit's shake fades in even steps (char.go 11686)
+const SHAKES := [62, 109, 139, 230]
+const SHAKE_TICKS := 10
+# Bola is not drawn from 814's AssertSpecial invisible, on its 17th tick (it begins 20 after the throw's hit, and a super pause of 32 and a
+# hit pause of 24 hold it), to the start of 819: the action of 816 and 817 has no picture
+const HIDDEN := [92, 262]
+const SUPER_END := 280
+# The common actions with a picture that no hit makes, and how many frames and ticks each has (effects/README.md): the first of a super's
+# own, which SuperPause makes, and one of MakeDust's
+const ART := {100: ["super_start", 12, 30], 120: ["dust", 9, 27]}
+
+var _arena
+var _view
+var _done := false
+var _fails := PackedStringArray()
+var _checks := 0
+var _keys_now := {} # by fight tick
+
+
+func _initialize() -> void:
+	_arena = load("res://arena/arena.tscn").instantiate()
+	_arena.script_input = func(t: int) -> int: return _keys_now.get(t, 0)
+	_arena.first_seed = SEED
+	root.add_child(_arena)
+
+
+func _process(_delta: float) -> bool:
+	if _done:
+		return false
+	_done = true
+	_arena.set_physics_process(false)
+	_view = _arena._view
+	_afterimages()
+	_super()
+	_dust()
+	_own_effect()
+	_a_new_round()
+	if not _arena.halts.is_empty():
+		_fails.append("halted: " + _arena.halts[0])
+	print("EFFECTS %d checks, %d failed: %s" % [_checks, _fails.size(), "PASS" if _fails.is_empty() else
+		"FAIL\n  " + "\n  ".join(_fails.slice(0, 16))])
+	_finish(0 if _fails.is_empty() else 1)
+	return false
+
+
+# Ends the run, once the sounds have gone; the callback that called it goes on returning false until then
+func _finish(code: int) -> void:
+	await Quiet.silence(self, _arena)
+	quit(code)
+
+
+# How many afterimages there are on each tick, where each stands, its picture, its colours, and that it is behind the one before it
+func _afterimages() -> void:
+	_new_round()
+	for k: Array in [[5, 8, D], [8, 11, D | R], [11, 14, R], [14, 16, A]]:
+		for t in range(k[0], k[1]):
+			_keys_now[t] = k[2]
+	var p1 = _arena.world.players[0]
+	p1.set_pos_x(_arena.world.players[1].pos.x - 200.0, true) # too far to hit, which would hold them
+	var kept := [] # player 1's own picture on every tick, on the stage
+	var from := -1
+	var counts := []
+	while _arena.fight_ticks < 60 and counts.size() < IMAGES.size() and _arena.halts.is_empty():
+		_arena._physics_process(0.0)
+		kept.append(_picture(_view.sprites_of(p1)[0]))
+		if from < 0:
+			if p1.state_no == 1220:
+				from = kept.size() - 1
+			continue
+		var n: int = kept.size() - 1 - from
+		var images := _images_of(p1)
+		counts.append(images.size())
+		var front: int = _view.sprites_of(p1)[0].get_index()
+		for i in images.size():
+			var s: Sprite2D = images[i]
+			var back := maxi(1, n - 3) + i # how many ticks ago
+			_same("the picture of the afterimage %d on tick %d" % [i + 1, n], _picture(s)[0], kept[-1 - back][0])
+			_near("its place", _picture(s)[1].distance_to(kept[-1 - back][1]), 0.0)
+			_near("its size", s.scale.x, kept[-1 - back][2])
+			_same("it is behind the nearer one, or the character", s.get_index() < front, true)
+			front = s.get_index()
+			_near("its colours", s.material.get_shader_parameter("add").x * 255.0, IMAGE_ADD * (back - 1))
+			_same("it is added", s.material.shader.resource_path.get_file(), "palette_palfx_add.gdshader")
+	print("EFFECTS afterimages on each tick of 1220: %s" % str(counts))
+	_same("how many afterimages", counts, IMAGES)
+
+
+# Bola's super: its flashes, its shakes, and his body hidden while its afterimages show
+func _super() -> void:
+	_new_round()
+	var p1 = _arena.world.players[0]
+	var p2 = _arena.world.players[1]
+	p1.set_pos_x(p2.pos.x - 75.0, true)
+	p1.power = 3000 # as in the trace: 814 takes 1000 and 817 the same again
+	for t in range(5, 40):
+		_keys_now[t] = R
+	var hit := -1
+	var flashed := []
+	var shook := []
+	var hidden := []
+	var moved := 0 # explods seen to move with the stage
+	var art := {}
+	while (hit < 0 or _arena.fight_ticks < hit + SUPER_END) and _arena.fight_ticks < LIMIT and _arena.halts.is_empty():
+		_arena._physics_process(0.0)
+		if hit < 0:
+			if p1.state_no != 810:
+				continue
+			hit = _arena.fight_ticks
+			_keys_now.clear()
+			for k: Array in SUPER:
+				_keys_now[hit + k[0] - 1] = k[1]
+			_explod_on_screen(p1)
+		var now: int = _arena.fight_ticks - hit
+		var add := 0
+		for f: Array in FLASHES:
+			if now >= f[0] and now < f[0] + f[1]:
+				add = int(f[2] * sin(TAU * (now - f[0]) / f[3]))
+				flashed.append(now)
+		_same("the stage's colour at %d" % now, _view._fill.color.to_html(), Color8(mini(40 + add, 255), mini(72 + add, 255), mini(56 + add, 255)).to_html())
+		for e in [p1, p2]:
+			for s: Sprite2D in _view.sprites_of(e):
+				_near("P%d's flash at %d" % [e.player_no + 1, now], s.material.get_shader_parameter("add").y * 255.0, add)
+		var shake := 0.0
+		for from: int in SHAKES:
+			var k := now - from
+			if k >= 0 and k < SHAKE_TICKS:
+				shake = 20.0 * sin(deg_to_rad(30.0 * k)) * (SHAKE_TICKS - k) / SHAKE_TICKS
+				shook.append(now)
+		moved += _shaken(now, shake)
+		_see_art(100, art)
+		if _view.sprites_of(p1).is_empty():
+			hidden.append(now)
+	print("EFFECTS a super: %d ticks of flash, %d of shake, which moved %d explods, hidden from %s to %s" % [flashed.size(), shook.size(), moved,
+		hidden.front(), hidden.back()])
+	_same("the super was seen", hit >= 0 and shook.size() == 40 and flashed.size() == 35 and moved > 0, true)
+	_same("Bola hidden", hidden, range(HIDDEN[0], HIDDEN[1] + 1))
+	_check_art(100, art)
+
+
+# The dust of the low strong kick, 440
+func _dust() -> void:
+	_new_round()
+	_arena.world.players[0].set_pos_x(_arena.world.players[1].pos.x - 200.0, true) # too far to hit, which would hold it
+	for t in range(5, 40):
+		_keys_now[t] = D | (B if t in [20, 21] else 0) # as attacks.gd's
+	var art := {}
+	while _arena.fight_ticks < 120 and _arena.halts.is_empty():
+		_arena._physics_process(0.0)
+		_see_art(120, art)
+	_check_art(120, art)
+
+
+# A character's own palette effect is in what is drawn of it, and of it alone
+func _own_effect() -> void:
+	_new_round()
+	var p1 = _arena.world.players[0]
+	p1.palfx.begin(p1.char_data)
+	p1.palfx.time = 3
+	p1.palfx.add = Vector3i(51, -102, 0)
+	p1.palfx.mul = Vector3i(128, 256, 512)
+	p1.palfx.color = 0.25
+	p1.palfx.invertall = true
+	for tick in 4:
+		_arena._physics_process(0.0)
+		for e in _arena.world.players:
+			var on: bool = e == p1 and tick < 3
+			var m: ShaderMaterial = _view.sprites_of(e)[0].material
+			var what := "P%d on tick %d of its effect, " % [e.player_no + 1, tick]
+			_near(what + "red added", m.get_shader_parameter("add").x, 0.2 if on else 0.0, 0.001)
+			_near(what + "green added", m.get_shader_parameter("add").y, -0.4 if on else 0.0, 0.001)
+			_near(what + "red times", m.get_shader_parameter("mult").x, 0.5 if on else 1.0, 0.001)
+			_near(what + "blue times", m.get_shader_parameter("mult").z, 2.0 if on else 1.0, 0.001)
+			_near(what + "gray", m.get_shader_parameter("gray"), 0.75 if on else 0.0, 0.001)
+			_same(what + "inverted", m.get_shader_parameter("neg"), on)
+
+
+# Adds the picture each explod of a common action shows now to those it has shown, by explod
+func _see_art(no: int, shown: Dictionary) -> void:
+	for x in _arena.world.players[0].explods:
+		if x.anim_ffx != "f" or x.anim_no != no:
+			continue
+		var sprites: Array = _view.sprites_of(x)
+		if not sprites.is_empty():
+			shown.get_or_add(x, []).append(sprites[0].texture.resource_path)
+
+
+# That the common action was seen, each time with every frame of its own picture in order, for its ticks
+func _check_art(no: int, shown: Dictionary) -> void:
+	var name: String = ART[no][0]
+	print("EFFECTS the common %d, %s: seen %d times" % [no, name, shown.size()])
+	_same("%s was seen" % name, shown.is_empty(), false)
+	for paths: Array in shown.values():
+		_same("%s's ticks" % name, paths.size(), ART[no][2])
+		var frames := []
+		for p in paths:
+			if p not in frames:
+				frames.append(p)
+		_same("%s's pictures" % name, frames, range(ART[no][1]).map(func(i: int) -> String: return "res://effects/%s/frame_%02d.png" % [name, i]))
+
+
+# That everything on the stage is drawn up by the shake, in units of the screen, and what is on the screen is not; gives how many explods
+# moved. The place without it is what the arena draws when there is none
+func _shaken(now: int, shake: float) -> int:
+	var world = _arena.world
+	var with := _places()
+	var own: Vector2 = world.env_shake.offset
+	world.env_shake.offset = Vector2.ZERO
+	_arena._show()
+	var without := _places()
+	world.env_shake.offset = own
+	_arena._show()
+	var explods := 0
+	for what in with:
+		var still: bool = what.begins_with("the life") if what is String else what.on_screen
+		_near("%s at %d moves" % [what if what is String else "an explod on the screen" if still else "an explod", now],
+			with[what].distance_to(without[what] - Vector2(0, 0.0 if still else PIXELS * shake)), 0.0)
+		explods += int(what is Object and not still and shake != 0.0)
+	return explods
+
+
+# Where each thing is drawn: the ground, the characters, the explods and the bars
+func _places() -> Dictionary:
+	var out := {"the ground": _view._ground.position}
+	for pair: Array in _view.drawn:
+		if pair[0].explod != null:
+			out[pair[0].explod] = pair[1][0].position
+	for e in _arena.world.players:
+		for s: Sprite2D in _view.sprites_of(e):
+			out["P%d" % (e.player_no + 1)] = s.position
+	for side in 2:
+		out["the life %d" % side] = _arena._display._fills[side]["life"].global_position
+	return out
+
+
+# One that stands on the screen, which no shake moves: the common action 1 again and again, at the left edge
+func _explod_on_screen(e) -> void:
+	e.explod_begin()
+	e.explod.set_anim("f", 1)
+	e.explod.postype = "Left"
+	e.explod.relative = Vector3(30, 40, 0)
+	e.explod.remove_time = -1
+	e.explod_end()
+
+
+# A shake, a flash and afterimages that would go on for long are gone on a new round's first frame, and the players stand on the ground
+func _a_new_round() -> void:
+	_new_round()
+	var world = _arena.world
+	world.players[1].life_add(-2000.0, true, true)
+	world.env_shake.time = 100000
+	world.env_shake.ampl = 15.0
+	world.env_shake.start()
+	world.all_palfx.time = 100000
+	world.all_palfx.enable = true
+	world.all_palfx.add = Vector3i(50, 50, 50)
+	var p2 = world.players[1]
+	var most := 0.0
+	var images := 0
+	var bright := false
+	for i in LIMIT:
+		_arena._physics_process(1.0 / 60.0)
+		if p2.state_no == 5150 and not p2.has_after_image(): # on the ground: Bola's own code ends those of one still falling
+			p2.after_image_begin()
+			p2.after_image.set_time(-1)
+			p2.after_image.setup()
+		if world.round_no == 2 or not _arena.halts.is_empty():
+			break
+		images = maxi(images, _images_of(p2).size())
+		most = maxf(most, absf(_view._ground.position.y - (FLOOR - 0.5) + _view._scale * float(world.camera.pos[1])))
+		bright = bright or _view._fill.color.to_html() == Color8(90, 122, 106).to_html()
+	print("EFFECTS a new round: the shake reached %.1f pixels before it" % most)
+	# 15 units, at 60 degrees a tick: 15 * sin(60) * 3 pixels at most
+	_near("the shake before it", most, 38.97)
+	_same("the round ended bright", bright, true)
+	_same("the afterimages before it and in round 2", [images > 0, _images_of(p2).size()], [true, 0])
+	_near("the ground of round 2", _view._ground.position.y, FLOOR - 0.5 - _view._scale * float(world.camera.pos[1]))
+	_same("the colour of round 2", _view._fill.color.to_html(), FILL.to_html())
+
+
+func _new_round() -> void:
+	_keys_now.clear()
+	_arena._new_world()
+	for i in LIMIT:
+		if _arena.fight_ticks > 0:
+			return
+		_arena._physics_process(0.0)
+
+
+# A character's afterimages, the nearest first
+func _images_of(e) -> Array:
+	var out := []
+	for pair: Array in _view.drawn:
+		if pair[0].image != null and pair[0].entity == e:
+			out.push_front(pair[1][0])
+	return out
+
+
+# What a sprite shows, and its place and size on the stage whatever the camera does
+func _picture(s: Sprite2D) -> Array:
+	return [[s.texture, s.region_rect], (s.position - _view.on_screen(0, 0)) / _view._scale, s.scale.x]
+
+
+func _same(what: String, got, want) -> void:
+	_checks += 1
+	if got != want:
+		_fails.append("%s: %s, not %s" % [what, str(got), str(want)])
+
+
+func _near(what: String, got: float, want: float, within := 0.1) -> void:
+	_checks += 1
+	if absf(got - want) > within:
+		_fails.append("%s: %.3f, not %.3f" % [what, got, want])

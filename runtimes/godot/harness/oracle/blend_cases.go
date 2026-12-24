@@ -23,6 +23,11 @@ type blendCaseJ struct {
 	ISrc       uint32 `json:"isrc"`   // the frame's alphas as interpolated (float32 bits)
 	IDst       uint32 `json:"idst"`   //
 	Brightness uint32 `json:"bright"` // sys.brightness (float32 bits)
+	// the draw's palette effect as the shader takes it (ShaderPalFX): float32 bits
+	Neg      bool      `json:"neg"`
+	Add      [3]uint32 `json:"add"`
+	Mult     [3]uint32 `json:"mult"`
+	Invblend int32     `json:"invblend"`
 }
 
 // blendPass names a pass's GL blend as the runtime's constants do; another blend is written out in full, so that it
@@ -35,14 +40,14 @@ func blendPass(eq BlendEquation, src, dst BlendFunc) string {
 		return "add"
 	case eq == BlendReverseSubtract && src == BlendSrcAlpha && dst == BlendOne:
 		return "sub"
-	case eq == BlendAdd && src == BlendZero && dst == BlendOneMinusSrcAlpha:
+	case src == BlendZero && dst == BlendOneMinusSrcAlpha: // with nothing to add or subtract, either equation gives the same
 		return "dim"
 	}
 	return fmt.Sprintf("eq%d/%d/%d", eq, src, dst)
 }
 
 // blendResult is a case's result: the mode and alphas alphaToBlend gives, then the passes, each its blend and alpha
-// (float32 bits), or "stop" for SubAdd, which the runtime does not port.
+// (float32 bits) and, but for the darkening one, which has no colour, the effect it is drawn in; or "stop" for SubAdd, which the runtime does not port.
 func blendResult(c blendCaseJ) string {
 	a := &Animation{transType: TransType(c.Trans), curtrans: TransType(c.Cur), srcAlpha: c.Src, dstAlpha: c.Dst,
 		interpolate_blend_srcalpha: math.Float32frombits(c.ISrc), interpolate_blend_dstalpha: math.Float32frombits(c.IDst)}
@@ -53,9 +58,19 @@ func blendResult(c blendCaseJ) string {
 		return head + "stop"
 	}
 	var ps []string
-	spfx := ShaderPalFX{mult: [3]float32{1, 1, 1}}
+	spfx := ShaderPalFX{neg: c.Neg, invblend: c.Invblend}
+	for i := range spfx.add {
+		spfx.add[i], spfx.mult[i] = math.Float32frombits(c.Add[i]), math.Float32frombits(c.Mult[i])
+	}
 	renderWithBlending(func(eq BlendEquation, src, dst BlendFunc, al float32) {
-		ps = append(ps, fmt.Sprintf("%s:%08x", blendPass(eq, src, dst), math.Float32bits(al)))
+		p := fmt.Sprintf("%s:%08x", blendPass(eq, src, dst), math.Float32bits(al))
+		if src != BlendZero {
+			p += fmt.Sprintf(":%d", Btoi(spfx.neg))
+			for i := range spfx.add {
+				p += fmt.Sprintf(":%08x:%08x", math.Float32bits(spfx.add[i]+0), math.Float32bits(spfx.mult[i])) // + 0: no -0
+			}
+		}
+		ps = append(ps, p)
 	}, mode, alpha, true, &spfx, false)
 	return head + strings.Join(ps, ",")
 }
@@ -90,6 +105,14 @@ func genBlend(dir string) {
 			}
 		}
 		c.Brightness = math.Float32bits(b)
+		c.Mult = [3]uint32{math.Float32bits(1), math.Float32bits(1), math.Float32bits(1)}
+		if r.Intn(4) > 0 {
+			c.Neg, c.Invblend = r.Intn(2) == 0, int32(r.Intn(7)-3)
+			for i := range c.Add {
+				c.Add[i] = math.Float32bits(float32([]int{0, r.Intn(511) - 255, r.Intn(1500)}[r.Intn(3)]) / 255)
+				c.Mult[i] = math.Float32bits(float32(r.Intn(600)) / 256)
+			}
+		}
 		res := blendResult(c)
 		results[res[strings.Index(res, "|")+1:]]++
 		j, err := json.Marshal(c)

@@ -88,12 +88,12 @@ const THROWS := [
 	["held to the end", [], "800:-4 810:0 801:52 0:64", "820/t:0 0:51", 1000, [["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0]]],
 	["x", [[20, X]], "800:-4 810:0 811:20 810:23 801:75 0:87", "820/t:0 0:74", 985,
 		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_hard", 23, 1.5]]],
-	# with 1000 power these two are supers (oracle/probes/p68-bola-supers.md, run b), whose effects the build leaves out and
-	# says so (build/main.go's superEffects). The sounds are those up to the tick the other is free
+	# with 1000 power these two are supers (oracle/probes/p68-bola-supers.md, run b), whose effects smoke/effects.gd measures. The
+	# sounds are those up to the tick the other is free
 	["x and y with a bar", [[20, X | Y]], "800:-4 810:0 814:20 816:97 819:131 52:165 0:180", "820/t:0 822/t:61 5050:130", 953,
-		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["super", 20, 1.0], ["hit_slam", 61, 0.9], ["own 7_0", 91, 2.0]], "state 814"],
+		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["super", 20, 1.0], ["hit_slam", 61, 0.9], ["own 7_0", 91, 2.0]], 1000],
 	["a and b with a bar", [[20, A | B]], "800:-4 810:0 815:20 819:318 52:352 0:367", "820/t:0 823/t:61 5110:312", 852,
-		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["super", 20, 1.0], ["hit_slam", 61, 0.9], ["own 7_0", 91, 2.0]], "state 815"],
+		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["super", 20, 1.0], ["hit_slam", 61, 0.9], ["own 7_0", 91, 2.0]], 1000],
 	["y", [[20, Y]], "800:-4 810:0 812:20 810:29 801:44 0:56", "820/t:0 5000:29", 950,
 		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_heavy", 29, 1.0]]],
 	["b", [[20, B]], "800:-4 810:0 813:20 810:29 801:44 0:56", "820/t:0 5000:29", 950,
@@ -198,11 +198,9 @@ func _grab(c: Array) -> bool:
 	var p2 = _arena.world.players[1]
 	p1.set_pos_x(p2.pos.x - THROW_FROM, true)
 	if c.size() > 6:
-		p1.power = 1000
-	var noted: bool = c.size() < 7 # a super's effects left out, said on screen
+		p1.power = c[6]
 	var end: int = SUPER_TICKS if c.size() > 6 else THROW_TICKS
 	var dark := 0 # ticks player 2 was drawn darker, and player 1 not
-	_arena._note_text = ""
 	_heard.clear()
 	var hit := -1 # the tick of the throw's hit
 	var states := [[], []]
@@ -213,7 +211,6 @@ func _grab(c: Array) -> bool:
 	while _arena.fight_ticks < end and _arena.halts.is_empty():
 		_arena._physics_process(0.0)
 		var now: int = _arena.fight_ticks
-		noted = noted or _arena._note_text.contains(c[6])
 		for e in [p1, p2]:
 			var theirs := "/t" if e.state_owner != e.char_data else ""
 			if e.state_no != last[e.player_no]:
@@ -244,10 +241,10 @@ func _grab(c: Array) -> bool:
 		var own: bool = w[0].begins_with("own ")
 		sounds_ok = sounds_ok and sounds[i][1] - hit == w[1] and _is_sound(sounds[i][0], OWN_SOUNDS if own else COMMON_SOUNDS,
 			[w[0].trim_prefix("own "), w[2], 1.0, w[0] == "own 7_0" and w[2] == 0.0]) # state -3's grunt is on channel 0
-	var ok: bool = noted and got == [c[2], c[3]] and p2.life == c[4] and sounds_ok and wrong == 0 and pictures.keys() == [820] and \
+	var ok: bool = got == [c[2], c[3]] and p2.life == c[4] and sounds_ok and wrong == 0 and pictures.keys() == [820] and \
 		dark == (SUPER_DARK if c.size() > 6 else 0) and \
 		_arena.halts.is_empty()
-	print("THROW %s%s: P1 [%s] P2 [%s] life=%d held pictures=%s%s darker=%d sounds=%s%s stop=[%s] %s" % [c[0], "" if noted else " (its note not shown)", got[0], got[1], p2.life,
+	print("THROW %s: P1 [%s] P2 [%s] life=%d held pictures=%s%s darker=%d sounds=%s%s stop=[%s] %s" % [c[0], got[0], got[1], p2.life,
 		str(pictures.keys()), "" if wrong == 0 else " WRONG on %d ticks" % wrong, dark,
 		str(sounds.map(func(s): return "%s pitch %.2f at %d" % [s[0][0].get_file(), s[0][1], s[1] - hit])), "" if sounds_ok else " WRONG",
 		"" if _arena.halts.is_empty() else _arena.halts[0], "ok" if ok else "NOT AS EXPECTED"])
@@ -261,10 +258,15 @@ func _order_right() -> bool:
 	for c: Array in [[1, 0, 0], [0, 1, 1], [2, 2, 0]]: # the two's priorities, in the order of their turns, and who is in front
 		for i in 2:
 			turns[i].spr_priority = c[i]
-		_arena._place_sprites()
-		ok = ok and _arena._layers[turns[c[2]].player_no].get_index() == 1
+		_arena._view.show_world()
+		ok = ok and _in_front(turns[c[2]], turns[1 - c[2]])
 	print("ORDER of the players' pictures %s" % ("ok" if ok else "NOT AS EXPECTED"))
 	return ok
+
+
+# Whether every sprite of one player's picture is in front of the other's
+func _in_front(one, other) -> bool:
+	return _arena._view.sprites_of(one)[0].get_index() > _arena._view.sprites_of(other)[-1].get_index()
 
 
 # The sparks' order, from the back (system.go 3070-3119 and anim.go 1331-1391, read): a hit's behind a SuperPause's, whatever
@@ -292,19 +294,18 @@ func _sparks_order_right() -> bool:
 
 # How bright a player's picture is drawn, 1 or less; 1 when it has none
 func _drawn_at(e) -> float:
-	var shown: Array = _arena._sprites[e.player_no].filter(func(n: Sprite2D) -> bool: return n.visible)
+	var shown: Array = _arena._view.sprites_of(e)
 	return shown[-1].material.get_shader_parameter("alpha") if not shown.is_empty() else 1.0 # the pass that has the colours
 
 
 # Whether the one held shows its own sprite for the thrower's action, and stands behind the thrower.
 func _held_drawn(thrower, held) -> bool:
-	var node: Sprite2D = _arena._sprites[held.player_no][0]
-	if held.anim_no not in HELD_ACTIONS or not node.visible or held.anim_char() == held.char_data:
+	var nodes: Array = _arena._view.sprites_of(held)
+	if held.anim_no not in HELD_ACTIONS or nodes.is_empty() or held.anim_char() == held.char_data:
 		return false
-	var i: int = _arena._sprite_index[5010 << 16 | HELD_ACTIONS[held.anim_no]]
-	var at := Vector2(_arena._sprite_set.rects[4 * i], _arena._sprite_set.rects[4 * i + 1])
-	return node.region_rect.position == at and \
-		_arena._layers[held.player_no].get_index() < _arena._layers[thrower.player_no].get_index()
+	var i: int = _arena._view.sprite_index[5010 << 16 | HELD_ACTIONS[held.anim_no]]
+	var rects: PackedInt32Array = _arena._view._sprite_set.rects
+	return nodes[0].region_rect.position == Vector2(rects[4 * i], rects[4 * i + 1]) and _in_front(thrower, held)
 
 
 func _throw(mode: int) -> bool:
@@ -342,16 +343,14 @@ func _throw(mode: int) -> bool:
 			drawn = drawn and _offset_drawn(p1)
 		if p2.ghv.hitshaketime > 0 and p2.state_time & 1:
 			shaken += int(_shake_drawn(p2))
-		var shown := 0
-		for s: Sprite2D in _arena._spark_layer.get_children():
-			shown += int(s.visible)
+		var shown: int = _arena._view.drawn.filter(func(pair: Array) -> bool: return pair[0].explod != null and not pair[1].is_empty()).size()
 		most = maxi(most, shown)
-		for i in mini(shown, p1.explods.size()):
-			if p1.explods[i].anim_no == DUST:
+		for x in p1.explods:
+			if x.anim_no == DUST or _arena._view.sprites_of(x).is_empty():
 				continue
-			if p1.explods[i] not in sparks:
-				sparks.append(p1.explods[i])
-			shown_for[p1.explods[i]] = shown_for.get(p1.explods[i], 0) + 1
+			if x not in sparks:
+				sparks.append(x)
+			shown_for[x] = shown_for.get(x, 0) + 1
 	var entered: bool = _arena.states_seen[0].has(_case[0])
 	var stop: String = "" if _arena.halts.is_empty() else _arena.halts[0]
 	var ok := false
@@ -399,30 +398,31 @@ func _heard_text() -> String:
 	return str(times.keys().map(func(k): return k if times[k] == 1 else "%s (%d times)" % [k, times[k]]))
 
 
+# Where a character's picture is drawn as it is now, in units of the stage; null when it is not
+func _place_of(e) -> Variant:
+	_arena._view.show_world()
+	var nodes: Array = _arena._view.sprites_of(e)
+	return null if nodes.is_empty() else nodes[0].position / _arena._view._scale
+
+
 # Whether the arena's picture of a shaking character stands a unit further back than it would a tick later.
 func _shake_drawn(e) -> bool:
-	var nodes: Array = _arena._sprites[e.player_no]
-	if nodes.is_empty() or not nodes[0].visible:
+	var at = _place_of(e)
+	if at == null:
 		return false
-	var at: Vector2 = nodes[0].position
 	e.state_time += 1
-	_arena._place_entity(e, nodes, _arena._view())
-	var moved: Vector2 = (at - nodes[0].position) / _arena._view()[2]
+	var moved: Vector2 = at - _place_of(e)
 	e.state_time -= 1
-	_arena._place_entity(e, nodes, _arena._view())
 	return moved.distance_to(Vector2(-e.facing, 0)) < 0.01
 
 
 # Whether the arena's picture of an entity stands its offset away from where it would with none.
 func _offset_drawn(e) -> bool:
-	var nodes: Array = _arena._sprites[e.player_no]
-	if nodes.is_empty() or not nodes[0].visible:
+	var at = _place_of(e)
+	if at == null:
 		return true
-	var at: Vector2 = nodes[0].position
 	var own: Vector2 = e.offset
 	e.offset = Vector2.ZERO
-	_arena._place_entity(e, nodes, _arena._view())
-	var moved: Vector2 = (at - nodes[0].position) / _arena._view()[2]
+	var moved: Vector2 = at - _place_of(e)
 	e.offset = own
-	_arena._place_entity(e, nodes, _arena._view())
 	return moved.distance_to(own / e.local_scale) < 0.01

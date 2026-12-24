@@ -4,6 +4,7 @@
 extends RefCounted
 
 const World = preload("res://vibugen_runtime/core/world.gd")
+const DrawOrder = preload("res://vibugen_runtime/rendering/draw_order.gd")
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const CharData = preload("res://vibugen_runtime/core/char_data.gd")
@@ -228,6 +229,14 @@ func _run(w: World, k: Dictionary) -> String:
 			w.run_order = es
 			for i in es.size():
 				_set_own(w, es[i], k["chars"][i])
+			for i in k.get("Fx", []).size():
+				es[i].hitdef.palfx = Entity.PalFx.new()
+				es[i].hitdef.palfx.clear(true)
+				_ask_effect(es[i].hitdef.palfx, k["Fx"][i])
+				es[i].hitdef.palfx.invertblend = int(k["Fx"][i]["Blend"])
+				es[i].palfx.time = 9
+				es[i].palfx.add = Vector3i(1, 2, 3)
+				es[i].palfx.sin_time = 4
 			_swap_anims(k["chars"], es)
 			w.common_anims = TraceLib.common_set("0:5,2:5") # the common sparks the cases name
 			w.randseed = 12345 # the new world's Unported reason is clear
@@ -241,10 +250,14 @@ func _run(w: World, k: Dictionary) -> String:
 			var es2 = w.env_shake
 			out.append("shake %d %s %s %s %s %s %s %s %d" % [es2.time, _h(es2.freq), _h(es2.ampl), _h(es2.phase), _h(es2.mul),
 					_h(es2.dir), _h(es2.diradd), _h(es2.decay), es2.cur_time])
+			for i in k.get("Fx", []).size():
+				var p = es[i].palfx
+				out.append("palfx %d %d add %s mul %s sinadd %s %d color %s invert %d %d neg %d" % [p.time, p.sin_time, _colours(p.add), _colours(p.mul),
+						_colours(p.sinadd), p.sin_period, _h(p.color), int(p.invertall), p.invertblend, int(p.allow_neg)])
 			return " | ".join(out)
 		"ko":
 			return _run_ko(w, k)
-		"change", "gethit", "targets", "version", "bind", "pause", "explods":
+		"change", "gethit", "targets", "version", "bind", "pause", "explods", "effects":
 			return _run_own(w, k)
 		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
 			var a := _push_entity(w, k["chars"][0], 56)
@@ -317,8 +330,8 @@ static func _hit_state(w: World, e: Entity) -> String:
 		tb += "%d:%d," % [v[0], v[1]]
 	var snd := _sounds(w, e)
 	for x in e.explods:
-		snd += " spark %d:%d:%s:%s:%s:%s:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x.relative.x), _h(x.relative.y), _h(x.facing),
-			x.sprpriority]
+		snd += " spark %d:%d:%s:%s:%s:%s:%d:%d:%d:%d:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x.relative.x), _h(x.relative.y), _h(x.facing),
+			x.sprpriority, x.layer, int(x.own_pal), x.super_move_time, x.pause_move_time]
 	var f := [e.move_contact_type, e.move_contact_time, e.hit_pause_time, _ints(e.targets), _ints(e.hitdef_targets_buffer),
 		_ints(e.hitdef_targets), e.juggle, e.mhv_power, g.power, e.unique_hit_count, e.received_hits, int(e.counter_hit),
 		e.unhittable_time, int(e.hitdef_contact), _h(e.p1_facing), e.spr_priority, int(e.get_hit), int(e.changing_state),
@@ -581,6 +594,8 @@ static func _run_own(w: World, k: Dictionary) -> String:
 			return _run_pause(w, es, op["Pause"])
 		"explods":
 			return _run_explods(w, es, op["Explods"])
+		"effects":
+			return _run_effects(w, es, op["Effects"])
 	var targets: Array = op["Targets"] if op["Targets"] != null else []
 	for i in targets.size():
 		var t: Dictionary = targets[i]
@@ -901,6 +916,17 @@ static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
 	for i in es.size():
 		es[i].char_data.mugen_version = [int(op["Mugen"][i][0]), int(op["Mugen"][i][1])]
 		es[i].char_data.anims = _actions(op["Actions"][i])
+		es[i].anim = Entity.AnimClock.new(_actions({"0": {"Times": [-1], "Loop": 0}}), 0)
+		es[i].palfx.e_add.x = 11 + i
+		if op["Images"][i]:
+			es[i].after_image = Entity.AfterImage.new(es[i].char_data)
+			es[i].after_image.time = -1
+			es[i].after_image.length = 3
+			es[i].after_image.framegap = 1
+			es[i].after_image.setup()
+	w.run_order.clear()
+	for i in op["Order"]:
+		w.run_order.append(es[int(i)])
 	var last := {}
 	var out := PackedStringArray()
 	for s in op["Steps"]:
@@ -930,6 +956,7 @@ static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
 					x.vfacing = _f(j["Vfacing"])
 					x.remove_on_get_hit = j["OnHit"]
 					x.ignore_hit_pause = j["Hitpause"]
+					x.own_pal = j["OwnPal"]
 					x.postype = j["Postype"]
 					e.explod_end()
 			"frame":
@@ -948,6 +975,9 @@ static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
 				e.act_tmp = int(s["Acttmp"])
 				e.state_no = int(s["State"])
 				e.get_hit = s["Hit"]
+				e.spr_priority = int(s["Prio"])
+				e.ignore_darken_time = int(s["Dark"])
+				e.invisible = s["Invisible"]
 			"remove":
 				e.remove_explods(int(s["Id"]))
 			"dust":
@@ -987,12 +1017,154 @@ static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
 				line += " %d" % es[p].num_explod(id)
 		if s["What"] == "frame":
 			var drawn := PackedStringArray()
-			for x in w.explod_draw_order():
+			for g in w.run_order:
+				g.cue_after_images(s["Ends"])
+			for item in DrawOrder.of(w):
+				if item.image != null:
+					drawn.append("P%d~%d %d" % [es.find(item.entity), item.step, int(item.undarkened())])
+					continue
+				var fx = item.palfx()
+				var whose: int = 0 if fx == null else fx.e_add.x
+				if item.explod == null:
+					drawn.append("P%d %d %d" % [es.find(item.entity), int(item.undarkened()), whose])
+					continue
+				var x = item.explod
 				var at: Vector2 = x.draw_pos()
 				var size: Vector2 = x.draw_scale()
-				drawn.append("%s %s %s %s %s %s %d" % [names[x], _h(at.x), _h(at.y), _h(size.x), _h(size.y), _h(x.action_scale()),
-						int(x.on_screen)])
+				drawn.append("%s %s %s %s %s %s %d %d %d" % [names[x], _h(at.x), _h(at.y), _h(size.x), _h(size.y), _h(x.action_scale()),
+						int(x.on_screen), int(item.undarkened()), whose])
 			line += " / drawn " + "; ".join(drawn)
+		out.append(line)
+	return " | ".join(out)
+
+
+static func _i3(v) -> Vector3i:
+	return Vector3i(int(v[0]), int(v[1]), int(v[2]))
+
+
+static func _colours(v: Vector3i) -> String:
+	return "[%d %d %d]" % [v.x, v.y, v.z]
+
+
+static func _effect_state(p) -> String:
+	return "%d %d %d add %s mul %s color %s invert %d %d neg %d" % [int(p.enable), p.time, p.sin_time, _colours(p.e_add), _colours(p.e_mul),
+			_h(p.e_color), int(p.e_invertall), p.e_invertblend, int(p.e_allow_neg)]
+
+
+static func _ask_effect(p, j: Dictionary) -> void:
+	if not j["NoTime"]:
+		p.time = int(j["Time"])
+	p.color = _f(j["Color"])
+	p.add = _i3(j["Add"])
+	p.mul = _i3(j["Mul"])
+	p.sinadd = _i3(j["Sinadd"])
+	p.sin_period = int(j["Period"])
+	p.invertall = j["Invert"]
+
+
+# The palette effects', the afterimages' and the shake's steps, as effect_cases.go's runEffects takes them
+static func _run_effects(w: World, es: Array[Entity], op: Dictionary) -> String:
+	const KINDS := ["none", "add", "sub", "subadd", "default"]
+	for i in es.size():
+		var e := es[i]
+		e.char_data.mugen_version = [int(op["Mugen"][i][0]), int(op["Mugen"][i][1])]
+		e.local_scale = _f(op["Localscl"][i])
+		e.constants["size.xscale"] = _f(op["Xscale"][i][0])
+		e.constants["size.yscale"] = _f(op["Xscale"][i][1])
+		e.anim = Entity.AnimClock.new(_actions({"0": {"Times": [-1], "Loop": 0}}), 0)
+	var out := PackedStringArray()
+	for s in op["Steps"]:
+		var e := es[int(s["C"])]
+		var line: String = s["What"]
+		match s["What"]:
+			"palfx":
+				var j: Dictionary = s["Fx"]
+				var p = [e.palfx, w.all_palfx, w.bg_palfx][int(s["On"])]
+				match int(s["On"]):
+					0:
+						p.begin(e.char_data)
+					1:
+						p.clear()
+					2:
+						p.begin_stage()
+				_ask_effect(p, j)
+			"images":
+				var j: Dictionary = s["Images"]
+				e.after_image = Entity.AfterImage.new(e.char_data)
+				var ai := e.after_image
+				ai.time = int(j["Time"])
+				ai.length = int(j["Length"])
+				ai.timegap = int(j["Timegap"])
+				ai.framegap = int(j["Framegap"])
+				ai.trans = KINDS[int(j["Trans"])]
+				ai.alpha = Vector2i(int(j["Alpha"][0]), int(j["Alpha"][1]))
+				ai.set_color(int(j["Color"]))
+				ai.pal_invert = j["Invert"]
+				ai.pal_bright = _i3(j["Bright"])
+				ai.pal_contrast = _i3(j["Contrast"])
+				ai.pal_postbright = _i3(j["Postbright"])
+				ai.pal_add = _i3(j["Add"])
+				ai.pal_mul = _v3(j["Mul"])
+				ai.ignore_hit_pause = j["Hitpause"]
+				ai.setup()
+			"imagetime":
+				if e.has_after_image():
+					e.after_image.time = int(s["Time"])
+					e.after_image.clock = 0
+			"shake":
+				var shake = w.env_shake
+				shake.clear()
+				shake.time = int(s["Time"])
+				shake.ampl = _f(s["Wave"][0])
+				shake.freq = _f(s["Wave"][1])
+				shake.phase = _f(s["Wave"][2])
+				shake.mul = _f(s["Pos"][0])
+				shake.dir = _f(s["Pos"][1])
+				shake.diradd = _f(s["Offset"][0])
+				shake.decay = _f(s["Offset"][1])
+				shake.start()
+			"char":
+				e.inter_pos = Vector3(_f(s["Pos"][0]), _f(s["Pos"][1]), 0)
+				e.offset = Vector2(_f(s["Offset"][0]), _f(s["Offset"][1]))
+				e.facing = _f(s["Facing"])
+				e.spr_priority = int(s["Prio"])
+				e.cur_frame = int(s["Elem"])
+				e.act_tmp = int(s["Acttmp"])
+				e.hit_pause_time = int(s["Hitpause"])
+				e.ghv.hitshaketime = int(s["Shaken"])
+				e.state_time = int(s["StateTime"])
+				e.ignore_darken_time = int(s["Darken"])
+				e.invisible = s["Invisible"]
+				e.pause_bool = s["Paused"]
+			"tick":
+				for x in es:
+					if not x.pause_bool:
+						x.palfx.step()
+					line += " / " + _effect_state(x.palfx)
+				w.all_palfx.step()
+				w.bg_palfx.step()
+				w.env_shake.update()
+				var shake = w.env_shake
+				line += " / %s / %s / shake %d %d %s %s" % [_effect_state(w.all_palfx), _effect_state(w.bg_palfx), shake.time, shake.cur_time,
+						_h(0.0 if absf(shake.offset.x) < 1e-12 else shake.offset.x), _h(0.0 if absf(shake.offset.y) < 1e-12 else shake.offset.y)]
+			"cue":
+				for i in es.size():
+					var x := es[i]
+					x.cue_after_images(s["Ends"])
+					line += " / %d %d" % [i, int(x.after_image != null)]
+					if x.after_image != null:
+						for pair in x.after_image.drawn:
+							var d = pair[0]
+							var p = x.after_image.steps[pair[1]]
+							line += " ; %d at %s %s f %s pr %d dark %d t %d [%d %d] add %s mul %s color %s invert %d %d size %s %s" % [d.element,
+									_h(d.place.x), _h(d.place.y), _h(d.facing), d.priority, int(d.undarkened), KINDS.find(x.after_image.trans),
+									x.after_image.alpha.x, x.after_image.alpha.y, _colours(p.e_add), _colours(p.e_mul), _h(p.e_color),
+									int(p.e_invertall), p.e_invertblend, _h(d.size.x), _h(d.size.y)]
+					if not x.invisible:
+						var at := x.draw_pos()
+						var size := x.draw_scale()
+						line += " ; %d at %s %s f %s pr %d dark %d size %s %s" % [x.cur_frame, _h(at.x), _h(at.y), _h(x.facing), x.spr_priority,
+								int(x.ignore_darken_time > 0), _h(size.x), _h(size.y)]
 		out.append(line)
 	return " | ".join(out)
 

@@ -17,6 +17,7 @@ type Animation struct {
 	srcAlpha, dstAlpha                                int16
 	interpolate_blend_srcalpha                        float32
 	interpolate_blend_dstalpha                        float32
+	spr                                               *Sprite // nil: the picture's palette is not compared
 }
 
 type blendGfx struct{}

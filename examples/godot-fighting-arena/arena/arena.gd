@@ -4,9 +4,7 @@
 # The world is set up as the harness's world_at_start sets it up (runtimes/godot/harness/trace_lib.gd) and runs a frame
 # 60 times a second (World.frame): a tick each, but for a KO's slow motion, where a tick takes up to four and the players
 # are drawn on their way through it (inter_pos). When a match is over, the next begins.
-# Drawing is this scene's own (plan D12: the match shell only has to work): each player's element sprite from
-# the baked sprite set, placed as probe 32's prediction places it (oracle/probes/p32-predict.py), each pass with
-# Blend.material_for. Where the world halts (a branch the runtime has not ported, or a state this build left out), the
+# The drawing is view.gd's, the bars display.gd's. Where the world halts (a branch the runtime has not ported, or a state this build left out), the
 # reason is shown and printed, and after two seconds both players start again.
 extends Node2D
 
@@ -17,9 +15,8 @@ const Support = preload("res://vibugen_runtime/core/support.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
-const Blend = preload("res://vibugen_runtime/rendering/blend.gd")
 const Display = preload("res://arena/display.gd")
-const Sparks = preload("res://arena/sparks.gd")
+const View = preload("res://arena/view.gd")
 const Sounds = preload("res://arena/sounds.gd")
 
 const CHAR_NAME := "bola"
@@ -27,10 +24,8 @@ const HOLD_AFTER_HALT := 120 # ticks the halt's reason stays on screen before th
 const NOTE_TICKS := 150
 const DEMO_SEED := 1220211399 # a seed whose intro does not stop (smoke/smoke.gd uses it too)
 const INTRO_PICK_TICKS := 2 # a halt this early is the intro's random pick
-const FILL := Color8(40, 72, 56) # the stage's bgclearcolor
 # CommandList.input_update's bits: U 1, D 2, L 4, R 8, then the buttons a, b, c, x, y, z from bit 4
 const BUTTON_KEYS := [KEY_Z, KEY_X, KEY_C, KEY_A, KEY_S, KEY_D] # a, b, c, x, y, z
-const KIND_INDEXED := 0
 enum Guard { NONE, STANDING, CROUCHING }
 const GUARD_NAMES := ["stands still", "guards standing", "guards crouching"]
 
@@ -57,10 +52,6 @@ var fight_ticks := 0 # ticks run since the fight began (round state 2), this wor
 var world: World
 
 var _data: CharData
-var _sprite_set: Resource
-var _frames := PackedInt32Array()
-var _stride := 9
-var _sprite_index := {}
 var _notes := {}
 var _stage_data := {}
 var _halt_text := ""
@@ -69,17 +60,11 @@ var _note_text := ""
 var _note_wait := 0
 var _overlay := false
 var _keys_down := {} # the arena's own keys (F1, G) held on the last frame
-var _sprites: Array = [[], []] # each player's pass nodes
-var _materials := {}
-var _remap: Array = [[], []]
 var _last_state := [-1, -1]
-var _layers: Array = [] # each player's node, whose children are its pass nodes; _place_sprites orders the two
 var _display: Display
 var _name := ""
-var _sparks: Sparks # the common sparks' actions and pictures
+var _view: View # the stage and all that is on it
 var _sounds: Sounds
-var _spark_layer: Node2D # above both players; its children are the sparks' sprites, reused
-var _add_material := CanvasItemMaterial.new()
 var _top: Node2D
 var _font: Font
 
@@ -88,26 +73,12 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
 	_font = ThemeDB.fallback_font
 	_data = _char_data()
-	_sprite_set = load("res://chars/%s/data/sprites.tres" % CHAR_NAME)
-	for i in _sprite_set.groups.size():
-		_sprite_index[_sprite_set.groups[i] << 16 | _sprite_set.numbers[i]] = i
-	var fj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chars/%s/data/frames.json" % CHAR_NAME))
-	_stride = int(fj["stride"])
-	_frames = PackedInt32Array(fj["frames"])
 	_notes = JSON.parse_string(FileAccess.get_file_as_string("res://arena/notes.json"))
 	_stage_data = JSON.parse_string(FileAccess.get_file_as_string("res://arena/stage.json"))
-	var players := Node2D.new()
-	add_child(players)
-	for n in 2:
-		_layers.append(Node2D.new())
-		players.add_child(_layers[n])
-	_sparks = Sparks.new()
+	_view = View.new(CHAR_NAME)
+	add_child(_view)
 	_sounds = Sounds.new()
 	add_child(_sounds)
-	_spark_layer = Node2D.new()
-	_spark_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR # their pictures are drawn at 3/4 of their size
-	add_child(_spark_layer)
-	_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_name = FileAccess.get_file_as_string("res://chars/%s/data/display_name.txt" % CHAR_NAME)
 	_display = Display.new()
 	add_child(_display)
@@ -173,7 +144,7 @@ func _new_world() -> void:
 	_sounds.stop_all()
 	world = World.new() # its _init forgets the last world's halt (Unported.clear)
 	world.stage = Stage.from_data(_stage_data)
-	world.common_anims = _sparks
+	world.common_anims = _view.sparks
 	for n in 2:
 		var e := Entity.new()
 		e.char_data = _data
@@ -192,8 +163,7 @@ func _new_world() -> void:
 	if round_time > 0:
 		world.max_round_time = round_time
 	world.start_match()
-	for e in world.players:
-		_remap[e.player_no] = _remap_for(e.pal_no)
+	_view.begin(world)
 	_display.begin(world, [_name, _name])
 	_last_state = [-1, -1]
 	fight_ticks = 0
@@ -309,172 +279,24 @@ func _check_states() -> void:
 			print("arena: " + _note_text)
 
 
-# Each palette's row for a player given pal_no at the round's start (Char.remapPal from 1,1 to 1,pal_no), as probe
-# 32's prediction takes it: the world does not run RemapPal yet, so the scene does.
-func _remap_for(pal_no: int) -> Array:
-	var ss = _sprite_set
-	var remap := []
-	for r in ss.palette_lengths.size():
-		remap.append(r)
-	var src := -1
-	var dst := -1
-	for k in range(0, ss.palette_table.size(), 3):
-		if ss.palette_table[k] == 1 and ss.palette_table[k + 1] == 1:
-			src = ss.palette_table[k + 2]
-		if ss.palette_table[k] == 1 and ss.palette_table[k + 1] == pal_no:
-			dst = ss.palette_table[k + 2]
-	if src < 0 or dst < 0:
-		return remap
-	remap[src] = dst
-	for key in ss.duplicates:
-		if int(key) == src:
-			for d in ss.duplicates[key]:
-				remap[int(d)] = dst
-	if ss.sff_version == 1:
-		for gn in [0, 9000 << 16]:
-			if _sprite_index.has(gn):
-				remap[ss.palettes[_sprite_index[gn]]] = dst
-	return remap
-
-
-func _view() -> Array:
-	var cam = world.camera
-	var s := 1.0
-	if cam.base_scale() > 0 and cam.scale > 0:
-		s = cam.scale / cam.base_scale()
-	return [float(cam.pos[0]), float(cam.pos[1]), 3.0 * s]
-
-
-func _screen(x: float, y: float, view: Array) -> Vector2:
-	return Vector2(640 + view[2] * (x - view[0]), 600 + view[2] * (y - view[1]))
-
-
 func _show() -> void:
-	_place_sprites()
+	_view.show_world()
 	_display.show_world()
 	_top.queue_redraw()
-
-
-# Each player's picture, the lower sprite priority at the back (a thrower stands before the one it holds), and of two
-# alike the one whose turn comes later (IKEMEN GO's DrawList.draw, anim.go 1370-1390, and CharList.cueDraw).
-func _place_sprites() -> void:
-	var view := _view()
-	var order := range(world.run_order.size())
-	order.sort_custom(func(a: int, b: int) -> bool:
-		var by: int = world.run_order[a].spr_priority - world.run_order[b].spr_priority
-		return by < 0 or by == 0 and a > b)
-	for i in order.size():
-		var node: Node2D = _layers[world.run_order[order[i]].player_no]
-		node.get_parent().move_child(node, i)
-	for e in world.players:
-		var nodes: Array = _sprites[e.player_no]
-		var used := _place_entity(e, nodes, view)
-		for j in range(used, nodes.size()):
-			nodes[j].visible = false
-	_place_sparks(view)
-
-
-# One sprite for each spark, the first at the back, on its place and mirrored about it when its attacker faces left.
-func _place_sparks(view: Array) -> void:
-	var sparks := world.explod_draw_order()
-	while _spark_layer.get_child_count() < sparks.size():
-		var n := Sprite2D.new()
-		n.centered = false
-		_spark_layer.add_child(n)
-	for i in _spark_layer.get_child_count():
-		var s: Sprite2D = _spark_layer.get_child(i)
-		s.visible = i < sparks.size()
-		if not s.visible:
-			continue
-		var picture := _sparks.picture(sparks[i])
-		var k: float = view[2] / _sparks.pixels_per_unit
-		s.texture = picture["texture"]
-		s.offset = -picture["axis"]
-		s.material = _add_material if picture["add"] else null
-		s.scale = Vector2(k * sparks[i].true_facing(), k)
-		s.position = _screen(sparks[i].inter_pos.x, sparks[i].inter_pos.y, view)
-
-
-# Sets the pass nodes of an entity's current element; gives how many it used. An action shown by ChangeAnim2 is the
-# thrower's, with the sprites of the one thrown: both players are Bola here, so one list of elements and one set of
-# sprites serve. A game of two characters takes the elements from e.anim_char()'s and the sprites from its own.
-func _place_entity(e: Entity, nodes: Array, view: Array) -> int:
-	var f := e.cur_frame
-	if f < 0 or (f + 1) * _stride > _frames.size():
-		return 0
-	var k := f * _stride
-	var i: int = _sprite_index.get(_frames[k] << 16 | _frames[k + 1], -1)
-	if i < 0 or _sprite_set.kinds[i] != KIND_INDEXED:
-		return 0
-	var xs := e.facing * (-1.0 if _frames[k + 4] == 1 else 1.0)
-	var ys := -1.0 if _frames[k + 5] == 1 else 1.0
-	# A character shaking from a hit, guarded or not, is drawn a unit back on each odd tick of its state (IKEMEN GO's
-	# char.go 13010-13013). Only the picture moves.
-	var shake := e.facing if e.ghv.hitshaketime > 0 and e.state_time & 1 else 0.0
-	var axis := _screen(e.inter_pos.x + e.offset_x() - shake + xs * _frames[k + 2],
-		e.inter_pos.y + e.offset_y() + ys * _frames[k + 3], view)
-	var w := float(_sprite_set.rects[4 * i + 2])
-	var h := float(_sprite_set.rects[4 * i + 3])
-	var ax := float(_sprite_set.axes[2 * i])
-	var ay := float(_sprite_set.axes[2 * i + 1])
-	var at := Vector2(axis.x - view[2] * (ax if xs > 0 else w - ax), axis.y - view[2] * (ay if ys > 0 else h - ay))
-	var trans := _frames[k + 6]
-	var b: Array = Blend.alpha_to_blend(trans, trans, _frames[k + 7], _frames[k + 8], float(_frames[k + 7]),
-		float(_frames[k + 8]), _brightness(e))
-	var row: int = _remap[e.player_no][_sprite_set.palettes[i]]
-	var used := 0
-	for p: Array in Blend.passes(b[0], b[1], b[2]):
-		if used == nodes.size():
-			var n := Sprite2D.new()
-			n.centered = false
-			n.region_enabled = true
-			_layers[e.player_no].add_child(n)
-			nodes.append(n)
-		var s: Sprite2D = nodes[used]
-		used += 1
-		s.visible = true
-		s.texture = _sprite_set.atlases[_sprite_set.atlas_of[i]]
-		s.region_rect = Rect2(_sprite_set.rects[4 * i], _sprite_set.rects[4 * i + 1], w, h)
-		s.flip_h = xs < 0
-		s.flip_v = ys < 0
-		s.scale = Vector2(view[2], view[2])
-		s.position = at
-		s.material = _material(p, row)
-	return used
-
-
-# How bright a player is drawn (system.go 3635-3641): in a SuperPause with darken, half, but for the one who made it. IKEMEN GO
-# darkens a stage's pictures too, but not its plain colour, which is all this one has.
-func _brightness(e: Entity) -> float:
-	return world.super_brightness if world.super_time > 0 and e.ignore_darken_time <= 0 else 1.0
-
-
-func _material(p: Array, row: int) -> ShaderMaterial:
-	var key := "%d/%d/%s" % [p[0], row, str(p[1])]
-	if not _materials.has(key):
-		_materials[key] = Blend.material_for(p, _sprite_set.palette_bank, row)
-	return _materials[key]
-
-
-func _draw() -> void:
-	draw_rect(Rect2(160, 0, 960, 720), FILL)
 
 
 func _draw_top() -> void:
 	_top.draw_rect(Rect2(0, 0, 160, 720), Color.BLACK) # the 4:3 stage's sides: sprites past them are not shown
 	_top.draw_rect(Rect2(1120, 0, 160, 720), Color.BLACK)
-	var view := _view()
-	var ground := _screen(0, 0, view).y
-	_top.draw_line(Vector2(160, ground), Vector2(1120, ground), Color(1, 1, 1, 0.25), 1.0)
 	# the lines stand on the screen's last rows, the keys' the last, under the players' feet and clear of the display
 	var lines := PackedStringArray()
 	if _overlay:
 		for e in world.players:
 			lines.append("P%d state %d  anim %d  pos %.1f, %.1f  vel %.2f, %.2f  ctrl %s  life %d  %s%s" % [e.player_no + 1,
 				e.state_no, e.anim_no, e.pos.x, e.pos.y, e.vel.x, e.vel.y, str(e.ctrl), e.life, e.state_type, e.move_type])
-		lines.append("round state %d  tick %d  camera %.1f, %.1f" % [world.round_state(), world.ticks, view[0], view[1]])
+		lines.append("round state %d  tick %d  camera %.1f, %.1f" % [world.round_state(), world.ticks, world.camera.pos[0], world.camera.pos[1]])
 		for e in world.players:
-			_draw_boxes(e, view)
+			_draw_boxes(e)
 	lines.append("G: player 2 " + GUARD_NAMES[guard_mode])
 	lines.append("arrows move   Z X C kicks (a b c)   A S D punches (x y z)   F1 debug overlay   F5 restart")
 	var y := 712.0 - 18.0 * (lines.size() - 1)
@@ -492,7 +314,7 @@ func _draw_top() -> void:
 
 # The element's Clsn1 (red) and Clsn2 (blue) boxes, as the hit check reads them from the animation set of the action's
 # owner, and the place the entity stands (yellow), which the controller Offset does not move.
-func _draw_boxes(e: Entity, view: Array) -> void:
+func _draw_boxes(e: Entity) -> void:
 	var an = e.anim_char().anims
 	if e.cur_frame < 0 or an == null:
 		return
@@ -505,11 +327,11 @@ func _draw_boxes(e: Entity, view: Array) -> void:
 			continue
 		for b in range(first[e.cur_frame], first[e.cur_frame + 1]):
 			var v := bits.slice(4 * b, 4 * b + 4).to_byte_array().to_float32_array()
-			var a := _screen(x + e.facing * v[0], y + v[1], view)
-			var c := _screen(x + e.facing * v[2], y + v[3], view)
+			var a := _view.on_screen(x + e.facing * v[0], y + v[1])
+			var c := _view.on_screen(x + e.facing * v[2], y + v[3])
 			var r := Rect2(a, Vector2.ZERO).expand(c)
 			_top.draw_rect(r, Color(pair[2], 0.2))
 			_top.draw_rect(r, pair[2], false, 1.0)
-	var o := _screen(e.inter_pos.x, e.inter_pos.y, view)
+	var o := _view.on_screen(e.inter_pos.x, e.inter_pos.y)
 	_top.draw_line(o - Vector2(6, 0), o + Vector2(6, 0), Color.YELLOW)
 	_top.draw_line(o - Vector2(0, 6), o + Vector2(0, 6), Color.YELLOW)

@@ -287,3 +287,7 @@ interpreter evaluated, and in the parameters of one it ran, a short-circuited on
 evaluated). Run b: P1 in 0, 20, 182, 191 (180 lies within tick 520), P2 in 0, 20, 170, 191; 9 controllers, 44
 triggers. Planted: run a's build with state 100 left out stops on tick 1222, and its coverage line (no 100, no VelMul)
 fails against the stored one.
+
+## Later: the F and L lines compared (1d.2b, 2026-12-24)
+
+`TestBolaWorld53a` and `53b` compare them now. Run b's 369 lines with Bola's BGPalFX, from tick 431, are the runtime's own: 0 differ.

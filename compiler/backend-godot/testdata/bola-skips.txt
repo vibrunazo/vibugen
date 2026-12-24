@@ -1,12 +1,8 @@
 # Bola's units the runtime may leave out of a world run: written by oracle/probes/bola-skips.py,
 # measured on probe 34's ours arm (p34-skips.md) to change no line the runtime compares; do not edit. The list only
-# shrinks. A third field marks an entry kept by the orchestrator's ruling: "F only" changes the F lines (palette
-# effects, which the runtime does not compare until the PalFX family, 1d) and no other; "by name" is skipped in probe
-# builds by name and changes no line. bola-skips.py check fails on any line of any other letter.
+# shrinks. bola-skips.py check fails on any line that changes.
 especial.sts:401	the trigger ProjHitTime, not ported yet
 especial.sts:420	the controller Helper, not ported yet; the expression form Flags; the trigger Const size.head.pos.y, not ported yet; the trigger ProjHitTime, not ported yet
-especial.sts:593	the controller AfterImage, not ported yet; the expression form Flags
-over.sts:121	the controller AfterImage, not ported yet; the expression form Flags
 ss.sts:103	the controller DisplayToClipboard, not ported yet
 ss.sts:109	the controller DisplayToClipboard, not ported yet
 ss.sts:115	the controller DisplayToClipboard, not ported yet
@@ -24,19 +20,16 @@ ss.sts:1411	the controller Helper, not ported yet; the expression form Flags
 ss.sts:1448	the controller Helper, not ported yet; the expression form Flags
 ss.sts:145	the controller DisplayToClipboard, not ported yet
 ss.sts:151	the controller DisplayToClipboard, not ported yet
-ss.sts:1556	the controller BGPalFX, not ported yet	F only: changes F lines only (the background's palette effect), in a run Bola wins; measured on p53b: 369 lines, all F; port with PalFX in 1d
 ss.sts:157	the controller DisplayToClipboard, not ported yet
 ss.sts:163	the controller DisplayToClipboard, not ported yet
 ss.sts:1643	the trigger IsHomeTeam, not ported yet; the trigger MatchNo, not ported yet
 ss.sts:169	the controller DisplayToClipboard, not ported yet
 ss.sts:1724	the expression form CallerArgs; the trigger GetHitVar damage, not ported yet; the trigger ProjContactTime, not ported yet; the trigger UniqHitCount, not ported yet
 ss.sts:175	the controller DisplayToClipboard, not ported yet
-ss.sts:1776	the controller PalFX, not ported yet
 ss.sts:181	the controller DisplayToClipboard, not ported yet
 ss.sts:1824	AssertSpecial's flag nojugglecheck, not ported yet
 ss.sts:187	the controller DisplayToClipboard, not ported yet
 ss.sts:193	the controller DisplayToClipboard, not ported yet
-ss.sts:1936	the controller AfterImage, not ported yet
 ss.sts:199	the controller DisplayToClipboard, not ported yet
 ss.sts:205	the controller ClearClipboard, not ported yet
 ss.sts:225	the controller DisplayToClipboard, not ported yet

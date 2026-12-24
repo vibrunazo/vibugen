@@ -82,19 +82,13 @@ const (
 	// (states 200, 210, 230, 240, 430, 440, 1000, 1100's two and 1220). The guard ported Const(size.attack.dist), and
 	// three left it: its own guards of state -2 (ss.sts:615, 630 and 644), which only its computer player starts. Custom
 	// states ported Const(size.yscale), and one left it: a run's jump speed in state 40 (over.sts:72). The pauses let three
-	// leave it: state -2's own Pause and its two SuperPauses (ss.sts:1785, 1871 and 1884)
-	bolaSkipsHeld = 46
+	// leave it: state -2's own Pause and its two SuperPauses (ss.sts:1785, 1871 and 1884). The palette effects and
+	// the afterimages let five: three AfterImages (especial.sts:593, over.sts:121, ss.sts:1936) and state -2's PalFX and BGPalFX
+	bolaSkipsHeld = 41
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.
 func readSkipList(t *testing.T) []string {
-	units, _ := readSkipNotes(t)
-	return units
-}
-
-// readSkipNotes gives the units of testdata/bola-skips.txt, in order, and each one's ruling note (its third field: "F
-// only: ..." or "by name: ..."), where it has one.
-func readSkipNotes(t *testing.T) ([]string, map[string]string) {
 	t.Helper()
 	f, err := os.Open(skipList)
 	if err != nil {
@@ -102,20 +96,16 @@ func readSkipNotes(t *testing.T) ([]string, map[string]string) {
 	}
 	defer f.Close()
 	var out []string
-	notes := map[string]string{}
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		l := sc.Text()
 		if l == "" || strings.HasPrefix(l, "#") {
 			continue
 		}
-		f := strings.SplitN(l, "\t", 3)
-		out = append(out, f[0])
-		if len(f) == 3 {
-			notes[f[0]] = f[2]
-		}
+		unit, _, _ := strings.Cut(l, "\t")
+		out = append(out, unit)
 	}
-	return out, notes
+	return out
 }
 
 // TestBolaSkipList: every unit of the list is still one the build refuses (a unit ported since must leave the list),
@@ -199,32 +189,15 @@ func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 }
 
 // holdSupers are the states of Bola's supers from the hold, its own (814 to 817) and the ones it puts the other in (822,
-// 823 and 827). superEffects are the controllers left out of them by name until 1d's step 2b ports them, which takes
-// every one out of this list again: drawing alone, and DisplayToClipboard, debug text. No trigger the runs evaluate reads
-// what they set.
-var (
-	holdSupers   = map[int32]bool{814: true, 815: true, 816: true, 817: true, 822: true, 823: true, 827: true}
-	superEffects = map[string]bool{"AfterImage": true, "AllPalFX": true, "EnvShake": true, "AssertSpecial": true,
-		"DisplayToClipboard": true}
-)
-
-// drawnFlagsOnly: whether an AssertSpecial is refused for its drawing flags alone, invisible and noshadow.
-func drawnFlagsOnly(reasons map[string]bool) bool {
-	for r := range reasons {
-		if !strings.Contains(r, "flag invisible") && !strings.Contains(r, "flag noshadow") {
-			return false
-		}
-	}
-	return true
-}
+// 823 and 827). Their DisplayToClipboard, debug text, is left out of them.
+var holdSupers = map[int32]bool{814: true, 815: true, 816: true, 817: true, 822: true, 823: true, 827: true}
 
 // bolaWorldSkip gives what Bola's build leaves out, by the backend's keys, and the units the run would need that it
 // cannot leave out.
 func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string, []string, map[int32]string) {
 	t.Helper()
 	listed := map[string]bool{}
-	units, notes := readSkipNotes(t)
-	for _, u := range units {
+	for _, u := range readSkipList(t) {
 		listed[u] = true
 	}
 	entered := enteredStates(t, r)
@@ -249,8 +222,6 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 		}
 		st, known := stateOf[u]
 		switch {
-		case listed[u] && notes[u] != "":
-			skip[u] = notes[u]
 		case listed[u]:
 			skip[u] = "measured in IKEMEN GO to change no line the runtime compares (oracle/probes/p34-skips.md)"
 		case known && st >= 0 && !entered[st]:
@@ -259,8 +230,8 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 			leftOut[st] = r.name + "'s run does not enter it"
 		case strings.HasPrefix(u, "common1.cns:") && st == 5900 && typeOf[u] == "RemapPal":
 			skip[u] = "RemapPal, the palette's remap: identity under the pin, ported with the drawing (p49-round.md)"
-		case holdSupers[st] && superEffects[typeOf[u]] && (typeOf[u] != "AssertSpecial" || drawnFlagsOnly(rs)):
-			skip[u] = typeOf[u] + ", an effect of a super from the hold: drawing alone (1d step 2b)"
+		case holdSupers[st] && typeOf[u] == "DisplayToClipboard":
+			skip[u] = "DisplayToClipboard, debug text"
 		default:
 			cannot = append(cannot, u)
 		}
@@ -270,10 +241,37 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 }
 
 // extras are what a stored slice holds beside its entities, by tick, as the runtime's trace writes it: the generator, the sounds
-// played, and the explods as "slot id owner action", in the order they are kept.
+// played, the explods as "slot id owner action", in the order they are kept, and the palette effects, each player's (L) and the
+// match's two (F), as "whose field value".
 type extras struct {
-	gen          map[int]string
-	snd, explods map[int][]string
+	gen                   map[int]string
+	snd, explods, palette map[int][]string
+}
+
+// paletteFields reads an observer's palette effect, "enable false time 0 cycle [0 0 0 0] ...", into "whose field value" as the
+// runtime's trace has them: of the four sine periods and phases the first, sinadd's, for the others and hue are IKEMEN GO's own.
+func paletteFields(whose string, f []string) []string {
+	var out []string
+	for i := 0; i < len(f); {
+		name, v := f[i], []string{}
+		for i++; i < len(f); i++ {
+			v = append(v, strings.Trim(f[i], "[]"))
+			if len(v) == 1 && !strings.HasPrefix(f[i], "[") || strings.HasSuffix(f[i], "]") {
+				i++
+				break
+			}
+		}
+		switch name {
+		case "hue", "ehue":
+			continue
+		case "cycle", "sintime":
+			v = v[:1]
+		case "color", "ecolor":
+			v[0] = f32Pattern(v[0])
+		}
+		out = append(out, whose+" "+name+" "+strings.Join(v, ","))
+	}
+	return out
 }
 
 // worldExtra reads a stored slice's extras.
@@ -283,7 +281,7 @@ func worldExtra(t *testing.T, trace string) extras {
 	if err != nil {
 		t.Fatal(err)
 	}
-	x := extras{map[int]string{}, map[int][]string{}, map[int][]string{}}
+	x := extras{map[int]string{}, map[int][]string{}, map[int][]string{}, map[int][]string{}}
 	cur, keys := -1, newTickKeys()
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		f := strings.Fields(l)
@@ -296,6 +294,13 @@ func worldExtra(t *testing.T, trace string) extras {
 			x.gen[cur] = f[1]
 		case f[0] == "X": // X <player> <id> <owner> anim <action>
 			x.explods[cur] = append(x.explods[cur], strings.Join([]string{f[1], f[2], f[3], f[5]}, " "))
+		case f[0] == "L" && len(f) > 3:
+			x.palette[cur] = append(x.palette[cur], paletteFields("L "+f[1], f[2:])...)
+		case f[0] == "F" && len(f) > 3: // F all ... | bg ...
+			for _, of := range strings.Split(strings.TrimPrefix(l, "F "), " | ") {
+				g := strings.Fields(of)
+				x.palette[cur] = append(x.palette[cur], paletteFields("F "+g[0], g[1:])...)
+			}
 		case f[0] == "Z" && len(f) == 8 && f[1] == "snd": // Z snd <id> <ffx><group>,<number> ch <channel> freqmul <f>
 			x.snd[cur] = append(x.snd[cur], fmt.Sprintf("%s %s ch %s freqmul %s", f[2], f[3], f[5], f32Pattern(f[7])))
 		}
@@ -327,7 +332,7 @@ func readCommands(t *testing.T, path string) map[int]map[string]string {
 	return out
 }
 
-// compareWorldExtra compares the runtime's G, Z, X and C lines with the oracle's on ticks seed+1 to last, G, Z and X where
+// compareWorldExtra compares the runtime's G, Z, X, L, F and C lines with the oracle's on ticks seed+1 to last, all but C where
 // the slice holds them.
 // Every name of the command states is compared, the configuration's included (the stand-in engine's data/common.cmd
 // defines each name the release's adds to Bola's).
@@ -335,6 +340,7 @@ func compareWorldExtra(c *comparison, got string, want extras,
 	cmds map[int]map[string]string, seed, last int) {
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
 	gGen, gSnd, gExp, gCmd := map[int]string{}, map[int][]string{}, map[int][]string{}, map[int]map[string]string{}
+	gPal := map[int]map[string]string{}
 	for _, l := range strings.Split(got, "\n") {
 		f := strings.Fields(l)
 		if len(f) == 0 {
@@ -350,6 +356,13 @@ func compareWorldExtra(c *comparison, got string, want extras,
 				m["number"], m["channel"], m["freqmul"]))
 		case "X":
 			gExp[n] = append(gExp[n], strings.Join([]string{m["slot"], m["id"], m["owner"], m["anim"]}, " "))
+		case "L", "F":
+			if gPal[n] == nil {
+				gPal[n] = map[string]string{}
+			}
+			for name, v := range m {
+				gPal[n][f[0]+" "+m["id"]+m["of"]+" "+name] = v
+			}
 		case "C":
 			if gCmd[n] == nil {
 				gCmd[n] = map[string]string{}
@@ -372,6 +385,13 @@ func compareWorldExtra(c *comparison, got string, want extras,
 			c.compared["X"] += len(want.explods[n])
 			if a, b := strings.Join(want.explods[n], "; "), strings.Join(gExp[n], "; "); a != b {
 				diff("tick %d X: oracle [%s], runtime [%s]", n, a, b)
+			}
+			for _, l := range want.palette[n] {
+				i := strings.LastIndex(l, " ")
+				c.compared[l[:1]]++
+				if have := gPal[n][l[:i]]; have != l[i+1:] {
+					diff("tick %d %s: oracle %s, runtime %s", n, l[:i], l[i+1:], have)
+				}
 			}
 		}
 		for p, bits := range cmds[n] {
@@ -403,7 +423,7 @@ func TestBolaWorld65a(t *testing.T) { bolaWorld(t, p65aRun) }
 
 func TestBolaWorld65b(t *testing.T) { bolaWorld(t, p65bRun) }
 
-// TestBolaWorld68a and b: Bola's supers from the hold (probe 68), with 1d step 2b's effects left out of them.
+// TestBolaWorld68a and b: Bola's supers from the hold (probe 68), their effects among what is compared.
 func TestBolaWorld68a(t *testing.T) { bolaWorld(t, p68aRun) }
 
 func TestBolaWorld68b(t *testing.T) { bolaWorld(t, p68bRun) }

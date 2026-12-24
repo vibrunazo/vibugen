@@ -39,6 +39,7 @@ type ownOp struct {
 	Steps       []bindStep `json:",omitempty"`
 	Pause       *pauseOp   `json:",omitempty"`
 	Explods     *explodOp  `json:",omitempty"`
+	Effects     *effectOp  `json:",omitempty"`
 	No, Exclude int32
 	Pn          int
 	Keepone     bool
@@ -183,6 +184,8 @@ func runOwn(k camCase) string {
 		return runPause(chars, k.Op.Pause)
 	case "explods":
 		return runExplods(chars, k.Op.Explods)
+	case "effects":
+		return runEffects(chars, k.Op.Effects)
 	case "version": // what goes by the character's version, or by its state's owner's while a state's own code runs
 		c.minus = k.Chars[0].Own.Minus
 		switch k.Op.What {
@@ -349,6 +352,7 @@ func genOwn(dir string) {
 	rb, held := rand.New(rand.NewSource(20261227)), map[string]int{}  // the binds, drawn apart so the cases stay as they were
 	rp := rand.New(rand.NewSource(20261229))                          // and the pauses
 	rs, shook := rand.New(rand.NewSource(20261231)), map[string]int{} // and the screen's shake
+	rf := rand.New(rand.NewSource(20270102))                          // and the palette effect
 	for i := 0; i < 8000; i++ {
 		chars := draw(true)
 		drawOwn(r, chars, []int32{0, 300, 310, 5000}, arms)
@@ -378,7 +382,11 @@ func genOwn(dir string) {
 			randShake(rs, chars[j].Hit.Res.More, shook)
 		}
 		pauses := [2]int32{[]int32{0, 0, 20}[rp.Intn(3)], []int32{0, 0, 20}[rp.Intn(3)]}
-		res := emit(camCase{Kind: "hit", Stage: stage(), Chars: chars, Pauses: pauses})
+		var fx []*effectFx
+		for range chars {
+			fx = append(fx, randFx(rf))
+		}
+		res := emit(camCase{Kind: "hit", Stage: stage(), Chars: chars, Pauses: pauses, Fx: fx})
 		if strings.Contains(res, "mc 0 -1 ") {
 			changed++
 			if chars[0].Own.P2stateno >= 0 && strings.Contains(strings.Split(res, " | ")[2], fmt.Sprintf(" own %d ", chars[0].Own.P2stateno)) {
@@ -502,6 +510,7 @@ func genOwn(dir string) {
 	n += genBind(rand.New(rand.NewSource(20261226)), stage, emit)
 	n += genPause(rand.New(rand.NewSource(20261228)), stage, emit)
 	n += genExplods(rand.New(rand.NewSource(20261234)), stage, emit)
+	n += genEffects(rand.New(rand.NewSource(20261235)), stage, emit)
 	fmt.Print("own fields, by character:")
 	printArms(arms)
 	done()
@@ -528,6 +537,14 @@ func without(m map[string]bool, key string) map[string]bool {
 		}
 	}
 	return out
+}
+
+// randFx draws a HitDef's palette effect; with a time of 0 or below the one hit keeps its own
+func randFx(r *rand.Rand) *effectFx {
+	of := func(vs ...int32) int32 { return vs[r.Intn(len(vs))] }
+	three := func(n int32) [3]int32 { return [3]int32{r.Int31n(n), -r.Int31n(n), r.Int31n(n)} }
+	return &effectFx{Time: of(1, 5, 20, 0, -1), Period: of(0, 1, 7, 30), Color: encF([]float32{1, 0, 0.5}[r.Intn(3)]), Add: three(256), Mul: three(300),
+		Sinadd: three(128), Invert: r.Intn(3) == 0, Blend: of(0, -2)}
 }
 
 // randShake draws a HitDef's shake, two hits in three with one: each of its fields off its default one time in two, the

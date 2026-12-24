@@ -36,8 +36,11 @@ func newSpriteData() *SpriteData { return &SpriteData{} }
 
 func (sd *SpriteData) isBlank() bool { return sd.scl[0] == 0 || sd.scl[1] == 0 || sd.anim == nil }
 
-// AfterImage: no explod of the runtime has one
-type AfterImage struct{}
+// Sprite: an animation has none here
+type Sprite struct{}
+
+// MaxAimgLength (char.go 12)
+const MaxAimgLength = 60
 
 // vgDrawn: what DrawList.draw last sorted, as places in the list
 var vgDrawn []int
