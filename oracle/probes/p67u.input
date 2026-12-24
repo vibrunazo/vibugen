@@ -1,0 +1,6 @@
+# Probe 67 (p67-pauses.md), run u: both press a.
+seed 12345
+pmtime 0
+frames 330
+3-8 p1 a
+3-8 p2 a

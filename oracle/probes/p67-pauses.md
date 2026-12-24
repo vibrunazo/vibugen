@@ -108,6 +108,25 @@ turn, for 400 turns, and then calls a SuperPause of 600. Expected:
 - P2's defence is its own again: the first hit takes 60 over the defence;
 - a last hit in a Pause of 20, 20, on T + 8: P2 has its life until T + 25, the round state is 2 until then, and the KO is on T + 26.
 
+## Run p67u: whose picture a held character has
+
+Added after the other runs, when the port's planted errors showed that no case reads this; written before its own run. Both press a.
+
+Read: a character's boxes in a push or a hit are those of the picture it committed on its last turn (`updateCurFrame`, 12051-12055 and 12481-12488,
+getClsn 10211-10291), not of the one its animation has gone on to. `Char.tick` commits the picture and then goes on; a held character
+commits nothing (`actionRun`'s commit is under `!pauseBool`) and does not go on either. So in a pause that begins as its animation passes to the
+next picture, it keeps the boxes of the one before to the pause's end.
+
+P2 stands 10 from P1, near enough for a push of 21, but the first picture of its action, 10 ticks long, has its Clsn2 out of reach; the second
+has it where it always is. P1 calls a Pause of 12, with no move time.
+
+| Case | T | The call | Expected |
+|---|---|---|---|
+| U | 204 | T + 9, the first picture's last tick | both held 10-21; 10 apart to T + 21, 31 from T + 22 |
+| V | 264 | T + 10 | pushed on T + 10, before the pause: 31 apart from there; both held 11-22 |
+
+With the boxes of the picture the animation is at, U would push on T + 10.
+
 ## What no case shows
 
 `pausebg` and `darken` are drawing, and so is the place of the spark: the trace has its number and its ticks, not where it stands. `brightness` is IKEMEN GO's own.
@@ -130,7 +149,7 @@ IKEMEN GO's own. `VG_CHARS=tests/synthetic-fixtures/vgpause`, `VG_STCOMMON=commo
 
 1. O: the push moves the two by the overlap once, half each. In p67 the box of the one held lies inside its holder's at one end, so that the overlap
    (21) is less than the way out (22). The one unit left is not pushed out on the next tick: the push also asks that the two's Clsn2
-   touch (13982), and they no longer do.
+   touch (14000), and they no longer do.
 2. y: in p67s P2, on its way, touches P1 a tick sooner than written.
 
 **Slips of the fixture and of the checker**, corrected after the first runs; no expected value was changed for them:
@@ -139,7 +158,7 @@ IKEMEN GO's own. `VG_CHARS=tests/synthetic-fixtures/vgpause`, `VG_STCOMMON=commo
 - `SelfState` ends state -2, so the life of the next case was not put back: it is the last of the three now.
 - In A and B P2 pressed back a tick before T and had walked a step on T - 1. S's state does not walk; the checker had it walk.
 - Run t: the first hit pushed P2 out of the last one's reach. P1's state had no end, and a round's win poses wait for a winner with control
-  (system.go 3399), up to 900 ticks: the round was held by that and not by RoundNotOver. It ends now, and P1 asserts the flag for
+  (system.go 3401), up to 900 ticks: the round was held by that and not by RoundNotOver. It ends now, and P1 asserts the flag for
   400 turns, not 300, so that the round has reached the point the flag holds. And in the second round the variables are 0 again,
   so that run p67's cases began there.
 

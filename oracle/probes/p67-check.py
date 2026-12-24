@@ -2,7 +2,7 @@
 """Probe 67's expectation as data (p67-pauses.md), written for vibugen before any run, and its comparison with a trace of the
 headless build.
 
-    p67-check.py <p67, p67s or p67t> <headless trace>
+    p67-check.py <p67, p67s, p67t or p67u> <headless trace>
 
 vgpausea is an IKEMEN GO character at localcoord 320 with defence 80, vgpauseb a MUGEN 1.0 one at 640 with defence 125; in p67
 and p67t vgpausea is P1, in p67s P2. Every tick below counts from its case's tick T. It prints what differs, then a count.
@@ -299,8 +299,19 @@ def round_run(c):
         c.say(2, n, 'round state', 2, tr.state[(2, c.t0 + n)])
 
 
+def picture_run(c):
+    c.round, c.last = 1, 40
+    for c.name, c.t0, first, apart in (('U', 204, 10, 22), ('V', 264, 11, 10)):
+        for p in (1, 2):
+            c.held(p, (first, first + 11))
+            c.column(p, (first, 12, 12))
+        for n in range(c.last + 1):
+            x = [c.get(p, n, 'x') / c.units(p) for p in (1, 2)]
+            c.say(1, n, 'apart', 31.0 if n >= apart else 10.0, x[1] - x[0])
+
+
 run, path = sys.argv[1:3]
 c = Check(Trace(path), 2 if run == 'p67s' else 1)
-(round_run if run == 'p67t' else main_run)(c)
+{'p67t': round_run, 'p67u': picture_run}.get(run, main_run)(c)
 print(f'{run}: {c.done} checks, {c.bad} differ')
 sys.exit(c.bad != 0)

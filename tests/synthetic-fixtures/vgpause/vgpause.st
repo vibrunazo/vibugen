@@ -1683,6 +1683,58 @@ trigger1 = time = 60
 value = 0
 ctrl = 1
 
+; run u, U: a pause called on the last tick of the second's first picture
+[Statedef 497]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 497, 10 apart]
+type = PosSet
+trigger1 = time = 0
+x = ifelse(teamside = 1, const240p(-5), const240p(5)) - camerapos x
+
+[State 497, 12]
+type = Pause
+trigger1 = time = 9
+time = 12
+
+; run u, V: the same a tick later
+[Statedef 498]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 498, 10 apart]
+type = PosSet
+trigger1 = time = 0
+x = ifelse(teamside = 1, const240p(-5), const240p(5)) - camerapos x
+
+[State 498, 12]
+type = Pause
+trigger1 = time = 10
+time = 12
+
+; run u: the second, whose first picture has its box out of reach
+[Statedef 556]
+type = S
+movetype = I
+physics = N
+anim = 7
+ctrl = 0
+velset = 0, 0
+
+[State 556, 10 apart]
+type = PosSet
+trigger1 = time = 0
+x = ifelse(teamside = 1, const240p(-5), const240p(5)) - camerapos x
+
 ; the win pose
 [Statedef 180]
 type = S
@@ -1698,6 +1750,11 @@ ctrl = 0
 type = AssertSpecial
 trigger1 = 1
 flag = nobardisplay
+
+[State -2, run u]
+type = VarSet
+trigger1 = gametime < 20 && command = "a"
+var(1) = 3
 
 [State -2, run t]
 type = VarSet
@@ -2239,3 +2296,13 @@ p2defmul = 1
 type = ChangeState
 trigger1 = var(1) = 2 && teamside = 1 && roundno = 2 && var(51) = 30
 value = 496
+
+[State -2, run u, U]
+type = ChangeState
+trigger1 = var(1) = 3 && gametime = 204
+value = ifelse(teamside = 1, 497, 556)
+
+[State -2, run u, V]
+type = ChangeState
+trigger1 = var(1) = 3 && gametime = 264
+value = ifelse(teamside = 1, 498, 556)
