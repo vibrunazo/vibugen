@@ -163,3 +163,10 @@ and vgcusa's to T + 12.
 **Expected**, `Command = "swap"` in the state 1081 (var(20)) and in its own -2 (var(10)): for vgcusb 1 on T + 14 and 0 on
 T + 15; for vgcusa, the older one, 1 on T + 13 and T + 14 and 0 on T + 15. Without the longer buffer all are 0. Nothing else
 of the tables changes.
+
+**Run (2026-12-23), the three arms again, both ways round: as written.** 192 checks each, 0 differ. Stock against headless
+and vibugen's common states against IKEMEN GO's: 0 of 4,350 T, E and P lines differ in each. Against the traces of before,
+9 lines differ, all from the two keys: the fields of the keys held and of the variables' hash, and var(10) and var(20). The
+stored traces are these runs'.
+
+**The runtime** had it right: 0 differ in the three forms. The planted error (`list.step(false, 0)`) gives 6 differing values.

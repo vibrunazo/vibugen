@@ -151,3 +151,9 @@ and 41,630 W values, 0 differ.
 `Char.targetTrigger` (char.go 5031-5054) takes any target for an id below 0 only; 0 is an id like another. The thrower's state
 1010 reads `target(0), StateNo` into var(35) while it has its target, whose hit's id is 77. **Expected**: set, and 0, where
 `target(77), StateNo` is 1020, in the cases a and b. Nothing else changes but the hash of the variables.
+
+**Run (2026-12-23), the three arms again: as written.** 216 checks in p64 and in p64s, 20 in p64k, 0 differ. Stock against
+headless: 0 of 7,584 T, E and P lines differ. vibugen's common states against IKEMEN GO's: p64k's 20, as before. Against
+the traces of before only var(35) is new, on the `W` lines. The stored traces are these runs'.
+
+**The runtime** had it right: 0 differ in the three forms. The planted error (`id <= 0` for `id < 0`) is caught.
