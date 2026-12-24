@@ -207,6 +207,9 @@ func _run(w: World, k: Dictionary) -> String:
 			var es: Array[Entity] = []
 			for i in k["chars"].size():
 				es.append(_push_entity(w, k["chars"][i], 56 + i))
+				if int(k["chars"][i]["BindTo"]) >= 0:
+					es[i].bind_to_id = 56 + int(k["chars"][i]["BindTo"])
+			w.players = es
 			w.run_order = es
 			w.push_all(w.sorted_order())
 			var out := PackedStringArray()

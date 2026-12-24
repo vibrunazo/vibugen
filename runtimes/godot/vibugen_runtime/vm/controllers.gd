@@ -615,8 +615,8 @@ static func _screen_bound(params: Array, c: Entity) -> bool:
 
 
 # posSet.Run (bytecode.go 5786-5816): x from the camera's position, y from the ground (no ground level, no platform:
-# 0) and z, each with the old position too (setPosX, setPosY, setPosZ with all). A binding's offset, which x, y and z
-# also set, is not ported: the build refuses the binding controllers.
+# 0) and z, each with the old position too (setPosX, setPosY, setPosZ with all); for one that is held, the bind's offset
+# too (Entity.pos_set_x and the others).
 static func _pos_set(params: Array, c: Entity) -> bool:
 	var crun := _redirected(c, params, Op.posSet_redirectid, "PosSet")
 	if crun == null:

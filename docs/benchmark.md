@@ -277,3 +277,18 @@ Go builds ran on the machine during it, and three cells were void. The exported 
 **The tick around the controllers costs more than in 1a**: the plain baseline, two players and no controller, is about
 0.11 ms at its fastest here and was 0.012 ms on 2026-12-11, before the camera, the push, the round and the hits were
 ported. The budget's half for that part is 2 ms, for six players and twenty helpers.
+
+### The tick before and after the binds, 2026-12-24
+
+The binds (step 1d.1) put a test of a held character on the path of every tick. Timed with a script of the moment, not kept,
+on the editor build of 4.8 in the plain form: the runtime and harness of commit e7148c9 against those of c2761e3, two
+worlds of two players with no controller at all, 30,000 ticks a run after 300 discarded, nine rounds interleaved, nothing else
+started on the machine:
+
+| World | Before, µs a tick: min, median, max | After |
+|---|---|---|
+| ops against ops, its baseline | 110.4, 111.1, 111.8 | 110.6, 111.2, 111.7 |
+| `vgbinda` against `vgbindb`, every controller left out | 117.7, 118.4, 119.1 | 117.6, 118.3, 119.0 |
+| the same, one held by the other for good, 45 apart | – | 127.1, 127.7, 128.6 |
+
+Nobody held, the two agree within 0.1 µs, inside the spread of a cell. One held costs about 9 µs a tick, for whoever is held at that moment.

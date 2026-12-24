@@ -844,6 +844,19 @@ func charState(c *Char) string {
 	return strings.Join(out, " ")
 }
 
+// holdSome has one in five held on x by another, at an offset of either sign whatever side it stands on: which way the push
+// goes is read from where the bind puts it (distX).
+func holdSome(r *rand.Rand, chars []camChar) {
+	for i := range chars {
+		c := &chars[i]
+		c.BindTo, c.BindTime, c.BindPos = -1, 0, noPlace
+		if r.Intn(5) == 0 {
+			c.BindTo, c.BindTime = (i+1+r.Intn(len(chars)-1))%len(chars), int32(1+r.Intn(3))
+			c.BindPos[0], c.BindAdd[0] = encF(float32(r.Intn(81)-40)*0.75), encF(float32(r.Intn(3)-1)*4.1)
+		}
+	}
+}
+
 func makePushChar(cc camChar, id int32) *Char {
 	c := makeChar(cc, id)
 	p := cc.Push
@@ -1174,8 +1187,13 @@ func runCamCase(k camCase) (out string) {
 		sys.xmin, sys.xmax = f32(k.Xmin), f32(k.Xmax)
 		sys.stage.leftbound, sys.stage.rightbound = f32(k.Bound[0]), f32(k.Bound[1])
 		var chars []*Char
+		sys.charList.idMap = map[int32]*Char{}
 		for i, cc := range k.Chars {
-			chars = append(chars, makePushChar(cc, int32(56+i)))
+			c := makePushChar(cc, int32(56+i))
+			if cc.BindTo >= 0 {
+				c.bindToId = int32(56 + cc.BindTo)
+			}
+			chars, sys.charList.idMap[c.id] = append(chars, c), c
 		}
 		sys.charList.runOrder = chars
 		// collisionDetection's sortedOrder with no HitDef or ReversalDef (char.go 14146-14191): by id, which run
@@ -1183,7 +1201,7 @@ func runCamCase(k camCase) (out string) {
 		for _, g := range chars {
 			sys.charList.pushDetection(g)
 		}
-		sys.charList.runOrder = nil
+		sys.charList.runOrder, sys.charList.idMap = nil, nil
 		var o []string
 		for _, c := range chars {
 			o = append(o, charState(c))
@@ -1335,6 +1353,7 @@ func genCam(dir string) {
 	pushed := 0
 	for i := 0; i < 4000; i++ {
 		k := camCase{Kind: "push", Stage: randStage(r), Chars: randPushChars(r, 2+r.Intn(4)/3)}
+		holdSome(r, k.Chars)
 		x := float32(r.Intn(400) - 200)
 		k.Xmin, k.Xmax = encF(x-145), encF(x+145)
 		k.Bound = [2]string{encF(float32(-r.Intn(1200))), encF(float32(r.Intn(1200)))}
@@ -1350,6 +1369,7 @@ func genCam(dir string) {
 	for i := 0; i < 4000; i++ {
 		x := float32(r.Intn(400) - 200)
 		chars, yNear, atLimit := randPushAimed(r, 2+r.Intn(3), x-145, x+145)
+		holdSome(r, chars)
 		k := camCase{Kind: "push", Stage: randStage(r), Chars: chars}
 		k.Stage.View, k.Stage.AutoZoom, k.Stage.ZoomActive = 0, false, false // a stage the push runs on
 		one := encF(1)

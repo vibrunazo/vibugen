@@ -340,6 +340,12 @@ def swaps():
     add('all three', ENTITY, 'bind: still held on a new round', ('\treset_bind()\n\tbind_pos = Vector3.ZERO\n', '\tbind_pos = Vector3.ZERO\n'))
     add('all three', ENTITY, 'bind: the state kept on a new round', ('\tstate_no = 0\n', ''))
     add('all three', ENTITY, "bind: the camera follows its own speed, not the holder's", ('and (bind_time == 0 or is_nan(bind_pos.x))\n', '\n'))
+    for label, one, tabs, line in (  # who reads distX, each as if nobody were held (distX itself otherwise: 0 within 0.0001)
+            ('pushed from where a held one stands', 'getter', '\t\t', 'var tmp: float = getter.dist_x(c, getter)'),
+            ('a guard distance from where a held attacker stands', 'c', '\t\t\t', 'var dist_x := Support.f32(c.dist_x(getter, c) * c.facing)'),
+            ('the nearest enemy from where a held one stands', 'c', '\t\t', 'var dist_x := Support.f32(c.dist_x(e, c) * c.facing)')):
+        add('all three', WORLD, 'bind: ' + label, ('\n' + tabs + line + '\n',
+            f'\n{tabs}var held_by: int = {one}.bind_to_id\n{tabs}{one}.bind_to_id = -1\n{tabs}{line}\n{tabs}{one}.bind_to_id = held_by\n'))
     add('all three', RUNNER, 'bind: the held one not placed', ('\tif not e.pause_bool:\n\t\tplace_held(e)\n', ''))
     add('all three', RUNNER, 'bind: the held one placed in a pause too', ('\tif not e.pause_bool:\n\t\tplace_held(e)\n', '\tplace_held(e)\n'))
     add('all three', RUNNER, "bind: the held one placed before the screen's edge", ('\te.x_screen_bound() # char.go 12170', '\tif not e.pause_bool:\n\t\tplace_held(e)\n\te.x_screen_bound() # char.go 12170'), ('\tif not e.pause_bool:\n\t\tplace_held(e)\n\te.act_tmp', '\te.act_tmp'))

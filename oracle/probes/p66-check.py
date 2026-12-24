@@ -337,7 +337,7 @@ def run_e(c):
     """v: the held one's own PosAdd while a hit shakes it, never seen by the holder. w: the holder is stopped at the screen's
     edge, 15 from the border, before it places the one it holds. x: the same PosAdd in the pause of the held one's own hit, n = 5
     to 12, reaches the place. y: an offset left out, or its y, is 0, whatever the bind before it had."""
-    start = {e[2]['var'].get(50): t for (r, t), e in c.tr.at.items() if r == 1}
+    start = {e[1]['var'].get(50): t for (r, t), e in c.tr.at.items() if r == 1}  # P1's count: P2's stands still in x's pause
     t = start[30]
     x = c.tr.at[(1, t - 15)]['cam'] - 60 + 30.25
     for n in range(2, 13):

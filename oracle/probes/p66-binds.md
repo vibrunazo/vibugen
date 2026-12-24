@@ -110,6 +110,8 @@ rule itself, which v does not reach. w was as written on every tick.
 **Run**, with x: 179 checks, 0 differences; stock, headless and headless with IKEMEN GO's own states agree on all 1,260 T, E and P lines.
 
 y was added after that, for the deletion sweep: the line that sets the offset back to 0 could go, and no run saw it.
+**Run**, with y: 215 checks, 0 differences, and the three agree on all 1,530 lines. The checker's first count, 9, was its own slip:
+it took y's tick from P2's count of the fight's ticks, which stands still in the pause of x.
 
 **Least sure, in the runs before it**: how the push of u and the clamp of t fall within the tick; that P2 is up again in time in l and q; run t's order
 at the round's end.

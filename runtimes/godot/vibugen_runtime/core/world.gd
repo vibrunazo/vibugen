@@ -895,7 +895,7 @@ func hit_detection_player(getter: Entity) -> void:
 
 
 # CharList.pushDetection (char.go 13846-14142), with z off (the stage's zmin equals its zmax: no z check, no z push),
-# no ClsnOverride (a size box is always found), no binding (distX's bound branch; refused), and AssertSpecial's
+# no ClsnOverride (a size box is always found), one that is held read from where its holder has it (distX), and AssertSpecial's
 # sizepushonly not ported (never set): every other player that pushes, of the other side by default, whose size box
 # overlaps the getter's on y and x and whose Clsn2 boxes overlap the getter's, is pushed apart from it along x by the
 # overlap, shared by the push priority, weight and factor; each then clamped by xScreenBound and its interpolation reset.

@@ -596,12 +596,26 @@ that is not a target's, not ported. `bindPos`: the same but the last two, and st
 bindToPlayer, ported. **`ghv.kill` as TargetLifeAdd writes it has no reader a MUGEN character can reach**: the trigger
 GetHitVar(kill) is IKEMEN GO's own, outside the scope, and hitResultCheck's three readers (11346, 11361, 11383) come after it has
 written the hit's own (10864, 10872, 10898). It is kept for the trigger's sake and compared by the bind cases. The life, power,
-facing, state and control a target is given: their own rows' readers.
+facing, state and control a target is given: their own rows' readers. `distX` and `distY` are themselves read by more than the triggers:
+which way a push goes (14055) and the guard distance of a held attacker (13461), both checked by the camera's cases (`cam`), one in five of
+whose pushes holds a character; the choice of the nearest enemy (14297), **unchecked** for one that is held, for it takes a third
+character; `shouldFaceP2` (6545), **unchecked** for one that is held; and BindToTarget (8422) and `updateFBFlip` (6524), not ported.
 
-**Planted errors** (`swaps.py --only "bind: "`, 116): 112 fail a check. The four that do not: the bind placed in a pause too, above; the
+**Planted errors** (`swaps.py --only "bind: "`, 119): 114 fail a check. The five that do not: the nearest enemy, above; the bind placed in a pause too, above; the
 holder's speed given to one it no longer has as a target, for the only caller goes through the holder's targets
 (it matters once BindToParent, BindToRoot or BindToTarget calls it); TargetLifeAdd's damage not limited to the life that is left, which
 `life_add` limits again; and `id_match`'s opposite of an id, which IKEMEN GO never keeps (char.go 9906, 11605, 13493, 13500).
+
+**The deletion sweep** (2026-12-24, 179 statements of this step's): 155 are caught. Of the other 24, a run was added for one, the offset
+that `tg_begin` sets back to 0 (run e's y). Nothing a character can do reaches or shows the rest:
+
+- `tg_begin`'s value and the fields' first values (6), which the parameters or `tg_begin` always write first; the `return` after
+  `set_bind_time`'s reset; `update_binding`'s two early returns (5), for its only caller is the holder, which exists; the bind's
+  offsets at a round's start (2), which the next bind writes.
+- The stops by name (4) and a `redirectid` that finds nobody (2): no file in the scope compiles to them.
+- PosSet's and PosAdd's z in the interpreter (2): the parameter is IKEMEN GO's own (`docs/scope-table.md`). So is PosAdd's z
+  into x's offset, which only the bind cases run.
+- The x of a down hit's offset, now asked for only when x is free (1): in IKEMEN GO it has no effect (`oracle/probes/p58i-falls.md`).
 
 **kfm's throw**, run locally on 2026-12-24 and not kept, as AGENTS.md's licence rule has it: three throws, forward and back, by either
 player, 1,500 ticks, of `kfm` against `kfm`, against `kfm720` and the other way round, with vibugen's common states. In
