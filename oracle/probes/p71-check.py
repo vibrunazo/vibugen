@@ -50,7 +50,7 @@ def say(name, n, what, want, got):
     done += 1
     if want != got:
         bad += 1
-        if bad <= 60:
+        if bad <= 20:
             print(f'{name}: T + {n}, {what}: expected {want}, got {got}')
 
 

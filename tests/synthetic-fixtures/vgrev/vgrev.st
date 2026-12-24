@@ -1063,7 +1063,7 @@ palfx.time = 4
 palfx.add = 64, 0, 0
 p1stateno = 571
 
-; P: a ReversalDef with the attr of a throw; a blow on every tick
+; P: a ReversalDef with the attr of a throw; a blow on every tick until one lands
 [Statedef 415]
 type = S
 movetype = A
@@ -1078,9 +1078,10 @@ trigger1 = time = 0
 x = const240p(-40) - camerapos x
 y = 0
 
-[State 415, a blow on every tick]
+[State 415, a blow on every tick until one lands]
 type = HitDef
 trigger1 = time >= 5
+trigger1 = !movehit
 attr = S, NA
 damage = 100, 40
 animtype = light
@@ -1161,9 +1162,10 @@ trigger1 = time = 0
 x = const240p(-40) - camerapos x
 y = 0
 
-[State 416, a blow on every tick]
+[State 416, a blow on every tick until one lands]
 type = HitDef
 trigger1 = time >= 5
+trigger1 = !movehit
 attr = S, NA
 damage = 100, 40
 animtype = light

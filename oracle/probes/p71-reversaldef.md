@@ -64,7 +64,7 @@ hit pauses, S coloured; no life lost; on the next tick 30 and 0 of power, S's Mo
 | M | 684 | an empty ReversalDef on T + 3 | R is hit |
 | N | 724 | `pausetime = 4, 12`, R of move type A; its HitDef from T + 5 on, in its own pause | reversed; S is hit on T + 9 |
 | O | 764 | the same with `0, 0` | S is hit on T + 5 |
-| P | 804 | `attr = S, NT`, `pausetime = 4, 0`; S strikes on every tick from T + 5 | reversed; R is hit on T + 9 |
+| P | 804 | `attr = S, NT`, `pausetime = 4, 0`; S strikes on every tick from T + 5 until a blow lands | reversed; R is hit on T + 9 |
 | Q | 844 | the same without `attr` | R is hit on T + 5 |
 | R | 884 | R is hit into 573 by a slot; 573 has a ReversalDef, S's HitDef is still up | nothing more |
 | S | 924 | two ReversalDefs, S's with `attr = S, NA` | S is reversed, on T |
@@ -79,9 +79,10 @@ hit pauses, S coloured; no life lost; on the next tick 30 and 0 of power, S's Mo
 | AB | 1284 | R's 575 binds S for 20 ticks; S strikes on T + 12 | R is hit, S in its own 5050 on that tick |
 | AC | 1324 | S is of move type I | nothing |
 
-**Corrected after a first run**, and committed again before the second. The rules above and the table's right column stayed as they were; the first run's differences came from the fixture:
+**Corrected after a first run and a second**, and committed again before the next. The rules above and the table's right column stayed as they were; the differences came from the fixture:
 the ReversalDef turned S round in every case, so that its second blow (K, P, Q, AB) struck the other way: only B turns it now. In N, R was of move type I until its pause ended, for the new
 state's own type comes with its first turn, and a HitDef of one in move type I is not active; and with `persistent = 0` it ran once, in the pause, and was forgotten as the state began.
+In P and Q S struck without end and was still held when the next case was to begin.
 In AA the two bodies meet at about T + 20 in p71: the places are compared up to T + 17.
 
 In p71k: B on 204, then 5000 and the round's end; in the second round C as above.
