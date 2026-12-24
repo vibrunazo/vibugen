@@ -1,0 +1,6 @@
+# Probe 67 (p67-pauses.md), run t: both press b; two rounds.
+seed 12345
+pmtime 0
+frames 1500
+3-8 p1 b
+3-8 p2 b

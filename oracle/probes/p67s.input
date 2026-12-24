@@ -1,0 +1,14 @@
+# Probe 67 (p67-pauses.md), run p67s: the same with the two characters changed over. P2 holds back in A and B, P1 in C and D; P2 presses a in G to K.
+seed 12345
+pmtime 0
+frames 3464
+1953-1994 p2 R
+2033-2074 p2 R
+2114-2154 p1 L
+2194-2234 p1 L
+2284-2284 p2 a
+2294-2294 p2 a
+2344-2344 p2 a
+2384-2384 p2 a
+2444-2444 p2 a
+2494-2494 p2 a

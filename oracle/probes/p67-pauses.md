@@ -1,0 +1,115 @@
+# Probe 67: Pause, SuperPause and HitAdd
+
+Milestone 1d's step 2a. The reading and the expectations were written before any run; the results are at the end. IKEMEN GO's
+lines are char.go's at v1.0.0 unless another file is named.
+
+## What IKEMEN GO does, read
+
+1. **Two timers for the whole match** (system.go 2837-2853), `supertime` and `pausetime`. At the start of a tick the super
+   pause's counts down, and the pause's only when no super pause runs; then what was asked for on the tick before starts. So a call on
+   tick T holds from T + 1 to T + time, and a pause waits for a super pause that covers it.
+2. **Who is held** (11717-11735): a player whose move time is 0, by its super pause's move time while a super pause runs, else by the
+   other. A held player runs none of its states but -4 and +1, does not move, and counts nothing down but its unhittable time (11912).
+   The move time counts down on its own turns, but not in its hit pause (11826-11833).
+3. **A call** (9155-9199) is buffered as `^time`. It is taken when it is longer than what another player buffered on the same
+   tick; when the player that asked last asks again, whatever the length; and when it comes from another's state. So
+   one that runs is replaced by any later call, a shorter one too; time 0 ends it; a negative time starts nothing,
+   but wipes out what the same player asked for earlier on the tick.
+4. **What a call does even when it is not taken**: its own move time (0 when longer than the pause; one less when that kind of
+   pause already runs), and for a super pause unhittable for time + 1 ticks, and `p2defmul`. It also writes
+   `endcmdbuftime` before the test (bytecode.go 10432, 10487), so one that is not taken still changes the other's.
+5. **A caller in move type H loses its move time** on the same tick when no pause runs (12374). A hit in a pause gives the one
+   that is hit its shake as a move time, if that is more (11317-11321).
+6. **Damage is taken in the one hit's own turn** (12055), so in a pause without a shake it waits and adds up, a KO too.
+7. **`p2defmul`** (9203-9211, 12415-12424): 1.5 when not written or not above 0; multiplied into every opponent's buffer, and from there into its
+   defence at the end of the tick, only if it is in move type H by then. The hit of that very tick comes after. It lasts until it
+   has a turn out of move type H (12113).
+8. **PauseTime** (6037-6046) is the timer that holds the player: 0 while it moves. When both run it is the larger, each counted only
+   if its own move time was 0.
+9. **Commands in a pause** (13256-13312, input.go 2435): inputs are read; a command found while a player is held lasts to the first tick
+   after the pause only if it is found in the last `endcmdbuftime` ticks of it. One longer than the pause counts as 0. The automatic turn
+   waits.
+10. **The guard flag is worked out in a pause** (11960), from the buttons and the flags a held player asserted on its last turn (11740-11835
+    is not run for it): so it guards while it is held, without a guard state, and its NoStandGuard or Unguardable lasts.
+11. **The corner does not push while a super pause runs** (9724), and does in a pause.
+12. **The global AssertSpecial flags are cleared on every tick of a pause** but NoKOSlow and TimerFreeze (system.go 2858-2863), and one that is
+    held asserts none: so RoundNotOver from a held player does not hold the round.
+13. **SuperPause** (bytecode.go 10463-10553): 30 ticks when no time is written; `anim` 100 of the common effects, at `pos` from the
+    caller, over the players, not held by the pause, with an id that NumExplod does not count; `poweradd` and the sound at once. A number with no S is a common one.
+14. **HitAdd** (7521-7553): added to HitCount and UniqHitCount, with a target or with none; 0 does nothing.
+
+## The fixture
+
+`vgpause`: `vgpausea`, an IKEMEN GO character at localcoord 320 with defence 80, and `vgpauseb`, a MUGEN 1.0 one at 640 with
+defence 125, with the same states, each its own copy. In p67 `vgpausea` is P1, in p67s P2, so each rule is seen with either as
+the caller. Both are put back to -60 and 60, in state 0 and with their life, before each case. P1 walks forward 1.5 and P2
+backward 1, in their own units, so that every tick on which one is held shows; `var(50)` counts the ticks on which each has its
+turn. All pauses are called on T + 3 unless the case says so, with `anim = -1` and `p2defmul = 1`.
+
+## The cases, runs p67 and p67s
+
+"P1 4-23" means that P1 is held from T + 4 to T + 23. `p67-check.py` holds each tick of each case: who has its turn, PauseTime, and
+where they stand.
+
+| Case | T | What | Expected |
+|---|---|---|---|
+| a | 204 | SuperPause 20, move time 5 | P1 9-23, P2 4-23; P1's PauseTime 0 on 4-8, then 15 |
+| b | 264 | Pause 20, move time 20 | P2 4-23, P1 never |
+| c | 324 | Pause with no time and move time 3, on T + 1; Pause 12, move time 13 | nothing; both 4-15 |
+| d | 374 | SuperPause 30, 10; from the caller again 8, 3 on T + 8 | the new one replaces it: P2 4-16; P1 moves on 4-10, held 11-16 |
+| e | 424 | Pause 10, 8; 20, 4 on T + 6; 0 on T + 9 | P2 4-9, P1 never |
+| f | 474 | Pause 20, 10; -5, 2 on T + 6 | the timer goes on, the move time is gone: P1 7-23, P2 4-23 |
+| g | 524 | SuperPause 20, then 6, 2, on one tick | the later: P1 6-9, P2 4-9 |
+| h | 564 | SuperPause 20, 5, then -1, on one tick | nobody is held |
+| i, j | 604, 654 | P1 10, 4 and P2 16, 2 on one tick; and the other way round; P1 runs first | 16 either way, each with its own move time: 8-19 and 6-19 |
+| k, l | 704, 754 | the same, P2 runs first | the same |
+| m | 804 | P1 10, 4; then P2 20 and -1 on the same tick; P2 8 on T + 10 | no pause on T + 4; P2 11-18; P1, whose 4 was never used, 15-18 |
+| n | 854 | P1 20; then P2, thrown, 6, 4 from P1's state 1120, both on T + 4 | 6, for both: 5-10. P2 is in move type H, so its 4 is gone |
+| o | 904 | the same with P2 in a state of its own | 20 for both |
+| p | 954 | P2 in move type H, Pause 10, 5 | both 4-13 |
+| q | 1004 | P1 Pause 12 and SuperPause 8, 3 on one tick | the super pause first, then the whole pause: P1 7-23, P2 4-23. PauseTime 12 on 4-12, for P1 while it moves too |
+| r | 1064 | Pause 12, 3 and SuperPause 8 | P1 4-11 and 15-23, P2 4-23. P1's PauseTime 8 to 1, then 0, then 9 |
+| s | 1124 | Pause 40, 25; a hit on T + 8, pausetime 4, 10 | P2 4-8, moves for its shake, 19-43, still in 5000; P1's four ticks of hit pause are added to its move time: 33-43 |
+| t | 1234 | the same with pausetime 0, 0, and a second hit on T + 14 | P2 4-43; both damages on T + 44; its PrevStateNo is 5000 there |
+| u | 1344 | Pause 40, 30; a hit on T + 8 into P1's 1121, whose SuperPause 12, 6 runs on T + 12 | P1 13-24 and 46-55; P2 4-8, 19-24 (its super move time) and 29-55 (what was left of its shake) |
+| v | 1464 | hits of 60 on T, T + 12 and T + 23; SuperPause with no p2defmul on T + 5; with 2 and with 1.25 on T + 16 | 60, 60 / 1.5, 60 / 3.75, over the defence |
+| w | 1574 | the first hit and the SuperPause on one tick; again on T + 8; p2defmul 0 on T + 12, a hit on T + 17; one on T + 93, after it stood up | 60, 60, 60 / 1.5, 60 |
+| x | 1704 | P1 walks into the attack of P2, who is held, with SuperPause 20, 20 | hit on T + 24, when it is no longer unhittable |
+| y | 1784 | the same with `unhittable = 0`; the attack has a snap of 60 for 8 ticks | hit on T + 6. The bind's time and P2's hit pause wait for the end of the pause: P1 held to T + 31 |
+| z | 1874 | as x, and SuperPause 0 on T + 8 | the pause ends and P1 is hit on T + 8 |
+| A | 1954 | Pause 30, 20; P1 attacks on T + 6; P2 holds back | P2 guards, in state 150 on T + 6, and moves for 6 ticks |
+| B | 2034 | the same, P2 with NoStandGuard to its last turn | hit |
+| C | 2114 | P2 attacks and asserts Unguardable; P1's Pause 20, 20; P1 holds back, and cannot be hit before T + 8 | hit on T + 8 |
+| D | 2194 | the same without it | guards |
+| G | 2274 | SuperPause 20, endcmdbuftime 5; P2 presses a on T + 10 and T + 20 | its command is there on T + 24 alone |
+| H | 2324 | with none; a on T + 20 | never |
+| I | 2374 | P1 20 with 5, P2 10 with 15; a on T + 10 | 20 ticks, and P2's 15: there on T + 24 |
+| J | 2424 | Pause 20 with 25; a on T + 20 | never |
+| K | 2474 | Pause 20 with 5; a on T + 20 | there on T + 24 |
+| L | 2524 | SuperPause 20, 10; P1 goes to the other side on T + 6 | P2 turns on T + 24 |
+| M | 2584 | P1 hits on T, pausetime 8, 12; Pause 6 in its hit pause, on T + 4 | both 5-10, and the hit pause and the shake go on after |
+| N | 2664 | the same with 12, 3 | P1's hit pause runs on, its 3 ticks come after it: 12-16. P2 5-16 |
+| O | 2754 | P1 holds P2 at 5; the two push each other from T + 7; Pause 12 on T + 9 | each of P1's turns puts P2 at 5 and the push parts them to 27, 11 each; still and apart in the pause |
+| P | 2814 | P2's Pause 1 from state -2 on every turn to T + 20 | both held on every second tick |
+| Q | 2864 | P1's SuperPause 1, 1 on every turn to T + 14 | P1 is held on every third tick, P2 on two of three |
+| R | 2914 | a hit; HitAdd 3, -1, 0, on T + 3, 5, 7; 4 on T + 70 with no target | HitCount and UniqHitCount 1, 4, 3, 3, 7, each a tick later |
+| S | 3014 | SuperPause with a place, a sound and 250 power and nothing else; on its next turn, T + 34, one with `anim = S5`, the sound 20, 0 and -50 | action 100 for its 30 ticks from T + 3, action 5 for 5; both held 30 ticks |
+| T | 3094 | P2 cannot be hit for 10 ticks from T + 2; P1's Pause 30, 28 and an attack on T + 20 | P2's time waits: hit on T + 42 |
+| E | 3184 | in the corner of the stage: a hit on T + 62 with `ground.cornerpush.veloff = -6`, SuperPause 10, 10 on T + 64 | the push stops on T + 65-74 and goes on after |
+| F | 3314 | the same with Pause | it does not stop |
+
+## Run p67t: the round's end, and the next round
+
+Both press b. P1 hits P2; a SuperPause with `p2defmul = 4`; a last hit, KO on T + 13. From then on P1 asserts RoundNotOver on every
+turn, for 300 turns, and then calls a SuperPause of 600. Expected:
+
+- the round is held as long as P1 has its turns, and ends within 200 ticks of the pause's start (rule 12);
+- in the second round nobody is held, though the 600 ticks were not over;
+- P2's defence is its own again: the first hit takes 60 over the defence;
+- a last hit in a Pause of 20, 20, on T + 8: P2 has its life until T + 25, the round state is 2 until then, and the KO is on T + 26.
+
+## What no case shows
+
+`pausebg` and `darken` are drawing, and so is the place of the spark: the trace has its number and its ticks, not where it stands. `brightness` is IKEMEN GO's own.
+HitAdd's other write, the hits a target has received, is read by IKEMEN GO's own ReceivedHits and by the combo counter on the screen.
+The round's timer stands still in a pause (system.go 3318): the match around the characters (plan D12).

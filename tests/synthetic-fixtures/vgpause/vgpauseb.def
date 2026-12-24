@@ -1,0 +1,19 @@
+; A clean-room fixture pair for the pauses and HitAdd (Milestone 1d, probe 67: oracle/probes/p67-pauses.md), written
+; for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vgpauseb is
+; a MUGEN 1.0 character, at localcoord 640. The states both share are vgpause.st.
+[Info]
+name = "vgpauseb"
+displayname = "vgpauseb"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgpauseb.cmd
+cns = vgpauseb.cns
+st = vgpauseb.cns
+st1 = vgpause.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgpauseb.air
+sound = clean.snd
