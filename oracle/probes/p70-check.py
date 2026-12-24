@@ -84,7 +84,7 @@ def f(tr, name, t0, unit, want, rnd=1):
     say(name, c, "P2's hit pause", 0, now['stop'])
     held = slot in (I, FREE)
     say(name, c + 1, "P2's move type", 'I' if held else 'H', then['move'])
-    say(name, c + 1, "P2's PrevStateNo", {5000: before['state']}.get(dest, w['prev']) if not w.get('custom') else before['state'], v.get(15, 0))
+    say(name, c + 1, "P2's PrevStateNo", before['state'] if dest == 5000 else w['prev'], v.get(15, 0))
     say(name, c + 1, "GetHitVar(damage)", w['dmg'] if hit else 0, v.get(10, 0))
     say(name, c + 2, "GetHitVar(damage)", 0, at(c + 2, 2)['var'].get(10, 0))
     say(name, c, "P2's life", w['life'], now['life'])

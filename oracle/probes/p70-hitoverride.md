@@ -57,7 +57,7 @@ the life, the power, the place, the facing and what state +1 kept. A case begins
 | H | 484 | slots 0 (C, NA), 1 (S, SA), 2 and 5 (S, NA) | slot 2's |
 | I | 524 | the HitDef says C, NA, the attacker stands; slots 0 (C, NA) and 1 (S, NA) | slot 1's |
 | J | 564 | `p1stateno`, against a slot of 10 made on T | nothing on T + 4 to 9; on T + 10 player 1 in 470, player 2 in 5000 |
-| K | 604 | `p2stateno`, the same | nothing on T + 4 to 9; on T + 10 in 1100 of player 1's |
+| K | 604 | `p2stateno`, the same | nothing on T + 4 to 9; on T + 10 in 1100 of player 1's, PrevStateNo 5000 |
 | L | 644 | slot -3 of time 0, made on T + 4 | 560: it is slot 0, for that tick |
 | M | 684 | time 1, made on T + 3 | gone: as A |
 | N | 724 | player 2's blow on T + 2 stops it for 10 ticks, and its slot of 2 is made on that tick; player 1's own slot has it strike back on T + 6 | 560 on T + 6: the slot stood still. Player 1, in a state of move type A, lost no life |
@@ -81,3 +81,22 @@ only: GetHitVar(damage) 100, life 0.
 
 What this cannot see: the juggle points and the received hits (function cases), the shake and the spark (drawing), a projectile (not ported). A pause that ends while a slot stands still, and
 a slot written over by another, are left to the function cases too.
+
+## Results (2026-12-24)
+
+**Run** on the headless build and on stock with vibugen's common states, and on the headless build with IKEMEN GO's own; `VG_CHARS=tests/synthetic-fixtures/vgslot`,
+`VG_STCOMMON=common/vibugen-common.cns`; p70k with `-rounds 2`.
+
+| Run | Checks | Differ, with either common states | Stock against headless, lines that differ |
+|---|---|---|---|
+| p70 | 677 | 1, then 0 | 0 of 3,972 |
+| p70x | 677 | 1, then 0 | 0 of 3,972 |
+| p70k | 71 | 0 | 0 of 4,929 |
+
+All twelve rules came out as they were read. **The one difference was the page's**: in K it had PrevStateNo as the state the character was in; one hit into a state by `p2stateno` reads
+5000 there (char.go 12574-12589), which vibugen's runtime has had since the custom states.
+
+**Two slips of the fixture, corrected before p70k's run counted**: the run was too short for a second round, and the count of that round's ticks stood still in player 1's hit pause,
+so that the two characters changed state 8 ticks apart. p70 and p70x never read that count.
+
+The traces `traces/p70-tev.trace`, `p70x-tev.trace` and `p70k-tev.trace` are the headless runs' with vibugen's states, whole.

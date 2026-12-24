@@ -2195,6 +2195,7 @@ value = ifelse(teamside = 1, 440, 540)
 type = VarAdd
 trigger1 = roundno = 2 && roundstate = 2
 var(4) = 1
+ignorehitpause = 1
 
 [State -2, run k, a blow]
 type = ChangeState

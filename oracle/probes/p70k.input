@@ -1,6 +1,6 @@
 # Probe 70 (p70-hitoverride.md): both press a: two rounds, each ended by a blow.
 seed 12345
 pmtime 0
-frames 900
+frames 1800
 3-8 p1 a
 3-8 p2 a

@@ -47,6 +47,19 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   the headless build. This is the plan's first named difference (6.2). The Elecbyte side is read in its
   documentation, not run in MUGEN.
 
+## A HitOverride makes a HitDef with p2stateno miss, whoever's states it names
+
+- **Elecbyte** (`docs/sctrls.html`, HitOverride): a matching HitDef does not affect one with an active override when it has a `p1stateno`, or
+  when its `p2getp1state` is 1.
+- **IKEMEN GO:** when it has a `p1stateno` or a `p2stateno` of 0 or more (char.go 10932-10935); `p2getp1state` is not looked at. So a HitDef with
+  no `p2stateno`, whose `p2getp1state` is 1 by default, is overridden, and one with `p2stateno` and `p2getp1state = 0` misses. Run: probe 70,
+  cases C, J and K; the last was read.
+
+## A slot of HitOverride waits in its character's hit pause
+
+- **MUGEN**, per IKEMEN GO's own comment (char.go 11812): the slots' times go down in a hit pause too. Not run here.
+- **IKEMEN GO:** they stand still in the character's own hit pause and while a pause holds it. Run: probe 70, cases N and O.
+
 ## ReversalDef takes all of HitDef's parameters
 
 - **Elecbyte** (`docs/sctrls.html`, ReversalDef): a ReversalDef takes five of HitDef's parameters (`pausetime`,
