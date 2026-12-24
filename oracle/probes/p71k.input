@@ -1,0 +1,6 @@
+# Probe 71 (p71-reversaldef.md): both press a: a reversal, a blow that ends the round, and case A again in the second round.
+seed 12345
+pmtime 0
+frames 1800
+3-8 p1 a
+3-8 p2 a

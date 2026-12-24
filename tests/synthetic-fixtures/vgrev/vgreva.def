@@ -1,0 +1,19 @@
+; A clean-room fixture pair for ReversalDef (Milestone 1d, probe 71: oracle/probes/p71-reversaldef.md), written
+; for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vgreva is
+; an IKEMEN GO character, at localcoord 320. The states both share are vgrev.st.
+[Info]
+name = "vgreva"
+displayname = "vgreva"
+mugenversion = 1.1
+ikemenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgreva.cmd
+cns = vgreva.cns
+st = vgreva.cns
+st1 = vgrev.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgreva.air
+sound = clean.snd

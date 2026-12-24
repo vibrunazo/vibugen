@@ -1,0 +1,19 @@
+; A clean-room fixture pair for ReversalDef (Milestone 1d, probe 71: oracle/probes/p71-reversaldef.md), written
+; for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vgrevb is
+; a MUGEN 1.0 character, at localcoord 640. The states both share are vgrev.st.
+[Info]
+name = "vgrevb"
+displayname = "vgrevb"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgrevb.cmd
+cns = vgrevb.cns
+st = vgrevb.cns
+st1 = vgrev.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgrevb.air
+sound = clean.snd
