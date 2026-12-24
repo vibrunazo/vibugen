@@ -306,7 +306,7 @@ ground.type = high
 ground.slidetime = 5
 ground.hittime = 10
 ground.velocity = 0
-air_velocity = -2, -3
+air.velocity = -2, -3
 guard.sparkno = -1
 
 ; E: hit on T + 6
@@ -409,7 +409,7 @@ ground.type = high
 ground.slidetime = 5
 ground.hittime = 10
 ground.velocity = 0
-air_velocity = -2, -3
+air.velocity = -2, -3
 guard.sparkno = -1
 p2stateno = 1100
 id = 78
@@ -740,7 +740,7 @@ ground.type = high
 ground.slidetime = 5
 ground.hittime = 10
 ground.velocity = 0
-air_velocity = -2, -3
+air.velocity = -2, -3
 guard.sparkno = -1
 
 ; L: as many as there can be, 512, 16 a tick; the first of each 16 draws one
@@ -931,7 +931,7 @@ ground.type = high
 ground.slidetime = 5
 ground.hittime = 10
 ground.velocity = 0
-air_velocity = -2, -3
+air.velocity = -2, -3
 guard.sparkno = -1
 p2stateno = 1101
 id = 78
@@ -998,7 +998,7 @@ ground.type = high
 ground.slidetime = 5
 ground.hittime = 10
 ground.velocity = 0
-air_velocity = -2, -3
+air.velocity = -2, -3
 guard.sparkno = -1
 p2stateno = 1102
 id = 78
@@ -1089,7 +1089,7 @@ ground.type = high
 ground.slidetime = 5
 ground.hittime = 10
 ground.velocity = 0
-air_velocity = -2, -3
+air.velocity = -2, -3
 guard.sparkno = -1
 fall = 1
 
@@ -1203,20 +1203,24 @@ type = VarSet
 trigger1 = gametime < 20 && command = "a"
 var(1) = 1
 
+[State -2, none left before A]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 194
+
 [State -2, before A]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 194
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before A]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 194
-
 [State -2, A]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 204
 value = ifelse(teamside = 1, 400, 500)
+
+[State -2, none left before B]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 234
 
 [State -2, before B]
 type = ChangeState
@@ -1224,14 +1228,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 234
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before B]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 234
-
 [State -2, B]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 244
 value = ifelse(teamside = 1, 401, 500)
+
+[State -2, none left before C]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 274
 
 [State -2, before C]
 type = ChangeState
@@ -1239,14 +1243,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 274
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before C]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 274
-
 [State -2, C]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 284
 value = ifelse(teamside = 1, 402, 500)
+
+[State -2, none left before E]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 314
 
 [State -2, before E]
 type = ChangeState
@@ -1254,14 +1258,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 314
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before E]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 314
-
 [State -2, E]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 324
 value = ifelse(teamside = 1, 403, 501)
+
+[State -2, none left before G]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 354
 
 [State -2, before G]
 type = ChangeState
@@ -1269,14 +1273,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 354
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before G]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 354
-
 [State -2, G]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 364
 value = ifelse(teamside = 1, 403, 502)
+
+[State -2, none left before D]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 404
 
 [State -2, before D]
 type = ChangeState
@@ -1284,14 +1288,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 404
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before D]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 404
-
 [State -2, D]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 414
 value = ifelse(teamside = 1, 404, 500)
+
+[State -2, none left before P]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 464
 
 [State -2, before P]
 type = ChangeState
@@ -1299,14 +1303,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 464
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before P]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 464
-
 [State -2, P]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 474
 value = ifelse(teamside = 1, 405, 500)
+
+[State -2, none left before Q]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 504
 
 [State -2, before Q]
 type = ChangeState
@@ -1314,14 +1318,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 504
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before Q]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 504
-
 [State -2, Q]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 514
 value = ifelse(teamside = 1, 406, 500)
+
+[State -2, none left before R]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 544
 
 [State -2, before R]
 type = ChangeState
@@ -1329,14 +1333,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 544
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before R]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 544
-
 [State -2, R]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 554
 value = ifelse(teamside = 1, 407, 500)
+
+[State -2, none left before S]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 584
 
 [State -2, before S]
 type = ChangeState
@@ -1344,14 +1348,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 584
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before S]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 584
-
 [State -2, S]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 594
 value = ifelse(teamside = 1, 408, 500)
+
+[State -2, none left before H]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 624
 
 [State -2, before H]
 type = ChangeState
@@ -1359,14 +1363,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 624
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before H]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 624
-
 [State -2, H]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 634
 value = ifelse(teamside = 1, 409, 500)
+
+[State -2, none left before L]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 664
 
 [State -2, before L]
 type = ChangeState
@@ -1374,14 +1378,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 664
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before L]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 664
-
 [State -2, L]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 674
 value = ifelse(teamside = 1, 410, 500)
+
+[State -2, none left before M]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 714
 
 [State -2, before M]
 type = ChangeState
@@ -1389,14 +1393,14 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 714
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before M]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 714
-
 [State -2, M]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 724
 value = ifelse(teamside = 1, 411, 500)
+
+[State -2, none left before N]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 754
 
 [State -2, before N]
 type = ChangeState
@@ -1404,24 +1408,20 @@ trigger1 = var(1) = 0 && roundno = 1 && gametime = 754
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
 
-[State -2, none left before N]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 754
-
 [State -2, N]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 764
 value = ifelse(teamside = 1, 412, 500)
+
+[State -2, none left before K]
+type = RemoveExplod
+trigger1 = var(1) = 0 && roundno = 1 && gametime = 804
 
 [State -2, before K]
 type = ChangeState
 trigger1 = var(1) = 0 && roundno = 1 && gametime = 804
 value = ifelse(teamside = 1, 450, 500)
 ctrl = 0
-
-[State -2, none left before K]
-type = RemoveExplod
-trigger1 = var(1) = 0 && roundno = 1 && gametime = 804
 
 [State -2, K]
 type = ChangeState

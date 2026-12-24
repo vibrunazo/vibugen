@@ -27,10 +27,9 @@ moves and how it looks nothing reads: that is checked against IKEMEN GO's own fu
 9. **MakeDust** (9314-9341, bytecode.go 10916-10967) makes common action 120 when `makeDustSpacing`, one more on every tick the character acts (12158), has
    reached `spacing` (3), and starts the count again. **A `pos2` never shows**: its turn comes after the count was put back to 0 for `pos`, and a spacing is at least 1.
 10. **The dust of a slide** (`data/system.zss`, state +1; probe 24) uses the same count, with 3, after the character's own states: in move type H standing or crouching, or in state 52, at y 0, when it is one of its own units
-    or more from where it was at the last state +1, and no pause runs. It is of the match's own states, and IKEMEN GO's kind of thing: MUGEN makes that dust in its
-    engine.
+    or more from where it was at the last state +1, and no pause runs. MUGEN makes that dust in its engine.
 11. **FallEnvShake** (bytecode.go 11107-11134) starts the shake the last hit left for the fall and puts GetHitVar(fall.envshake.time) to 0; the
-    other three stay. The amplitude is in the units of the one hit (11129).
+    other three stay. The amplitude is in the units of the one hit (11129), once a `p2stateno` has put it in the first's state.
 12. A round's end lets explods be; the next round has none (`clearPlayerAssets`, 2347-2374).
 
 ## The fixture
@@ -50,7 +49,7 @@ that is no number, before the tick's states and after them. Action 30 never ends
 | C | 284 | actions 9999, F9999, F3, S77; `random` with two axes, one, two and no action, a random size and place, a size of 0 | the first two make none; draws 2, 1, 2, 5, 2 |
 | E | 324 | the second, with three, is hit on T + 6 | the one with `removeongethit` lives past T + 5, the others stay |
 | G | 364 | the same, but it guards | all stay |
-| D | 414 | thrown on T + 2 into a state of the first's, with a shake of 8: action 77, 78; `removeongethit` in the shake and after | 77 makes none; 78 on T + 11; neither other is taken: the flag lasts for the tick of the hit |
+| D | 414 | thrown on T + 2 into a state of the first's, with a shake of 8: action 77, 78; `removeongethit` in the shake and after | 77 makes none; 78 and the one in the shake on T + 3, the one after three ticks on T + 6; neither is taken: the flag lasts for the tick of the hit. One dust on T + 3 |
 | P | 474 | a super pause of 10 on T + 3; seven of 12 ticks made on T: nothing said, `supermovetime` 5, -1, -2, -3, `supermove`, `pausemovetime` -1 | held 10, 9, 0, 0, 10, 0, 10 |
 | Q | 514 | a pause of 10; five: nothing said, `pausemovetime` 5, -1, -3, `supermovetime` -1 | held 10, 9, 0, 10, 10 |
 | R | 554 | a super pause of 12 on T + 3 whose caller moves; made on T + 3 before the call and after it with `supermovetime` 4, and on T + 5 four: nothing said, 4, `removetime` 0, the action of 6 ticks | held 12, 9, 11, 7, past none, 11 |
@@ -58,11 +57,32 @@ that is no number, before the tick's states and after them. Action 30 never ends
 | H | 634 | a hit of the first's on T + 5 stops it for 8: nothing said, `ignorehitpause` 0, 1 | held 0, 8, 0 |
 | L | 674 | 16 a tick, the first of each 16 with `random`; all removed on T + 34, and one made | 512 past T + 31, no more; one draw a tick to T + 31, none on T + 32 and T + 33, one on T + 34 |
 | M | 724 | MakeDust on each tick to T + 7; with `pos2` on T + 12; with no parameter on T + 20, 21, 24 and 26 | T, T + 3, T + 6; one on T + 12; T + 20, T + 24. Each lasts 27 ticks and no RemoveExplod takes it |
-| N | 764 | the second slides from T + 3 in move type H, 4 of its units a tick, then 1.5 from T + 28, 0.75 from T + 34; MakeDust with 2 on T + 11 to 18, with 5 on T + 19 to 27 | the slide's on T + 4, 7, 10; MakeDust's on 12, 14, 16, 18; the slide's on 21, 24, 27, 30, 33, and none after |
-| K | 814 | a hit that leaves a fall's shake of 15 ticks, 70, -6, 45; FallEnvShake on T + 9 | GetHitVar gives 15, 70, -12, 45, from T + 9 on 0, 70, -12, 45 |
+| N | 764 | the second slides from T + 3 in move type H, 4 of its units a tick, then 1.5 from T + 28, 0.75 from T + 34; MakeDust with 2 on T + 11 to 18, with 5 on T + 19 to 27 | the slide's on T + 3, 6, 9; MakeDust's on 11, 13, 15, 17; the slide's on 20, 23, 26, 29, 32, and none after |
+| K | 814 | a hit that leaves a fall's shake of 15 ticks, 70, -6, 45; FallEnvShake on T + 9 | GetHitVar gives 15, 70, -6, 45, from T + 9 on 0, 70, -6, 45. One dust on T + 3 |
 
 Run `p69r` (both press a): two that never end, and a blow that ends the round. They live to round 1's last tick, and round 2 has none from its first.
 
 ## What no case shows
 
 Where an explod stands and moves, its scale, facing, order and palette: drawing. `removeongethit` of one whose owner is hit in a pause. A hit on one in a guard state that does not guard it.
+
+## Results (2026-12-24)
+
+**Run** on the headless build and on stock with vibugen's common states, and on the headless build with IKEMEN GO's own. `VG_CHARS=tests/synthetic-fixtures/vgexplod`,
+`VG_STCOMMON=common/vibugen-common.cns`. Run p69: 19,818 checks, 0 differences, with either common states. Run p69r: 1,613 checks, 0 differences with vibugen's. Stock against headless: 0 of
+2,592 and 4,842 lines.
+
+**What was read wrong**, and is corrected above:
+
+- One that is hit goes on with its states, and their time, while it shakes. So D's explods are made on T + 3 and T + 6; the page had them wait for the shake's end.
+- **A character put into the state of one with another localcoord has its place in new units, and rule 10 takes that for a slide**: one dust, in D, N and K, without a move. It is drawing alone.
+- K's amplitude: -6, not -12, for the state change comes before the shake is written.
+- The states after a hit with no shake: 5001 and 151, not 5000 and 150.
+
+And three slips of the fixture and of the checker, corrected before the runs above: state -2 changed the state before its RemoveExplod, which so never ran; run r was too short for a second
+round; the X line counts players from 0. `air.velocity` had been written `air_velocity`, which IKEMEN GO passes over.
+
+**Found by the run with IKEMEN GO's own common states** (p69r, 20 differences): the landing of a fall (5100, 5110) makes an Explod of common action 60 to 62 with no id, so NumExplod counts it for
+its 10 ticks; for a character older than MUGEN 1.0 it is a GameMakeAnim, whose id is 0 as well (bytecode.go 7227); 5201 does the like. vibugen's common states had left it out until Explod.
+
+The traces `traces/p69-tev.trace` and `p69r-tev.trace` are the headless runs' with vibugen's states, whole.

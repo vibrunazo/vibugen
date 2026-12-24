@@ -15,10 +15,10 @@ import sys
 T = dict(A=204, B=244, C=284, E=324, G=364, D=414, P=474, Q=514, R=554, S=594, H=634, L=674, M=724, N=764, K=814)
 END = 864
 STARTS = sorted(T.values()) + [END]
-FOREVER = 'c'  # one that never ends goes with the RemoveExplod 10 ticks before the next case
 
 
 def left(name):
+    """When one that never ends goes: with the RemoveExplod 10 ticks before the next case."""
     return STARTS[STARTS.index(T[name]) + 1] - 10 - T[name]
 
 
@@ -31,7 +31,7 @@ EXPLODS = dict(
        (1, 5, 30, 11, 14, 'u'), (1, 5, 30, 13, 16, 'u')],
     E=[(2, 1, 30, 0, 6, 'u'), (2, 2, 30, 0, left('E'), 'c'), (2, 3, 30, 0, left('E'), 'c')],
     G=[(2, 1, 30, 0, left('G'), 'c'), (2, 2, 30, 0, left('G'), 'c')],
-    D=[(2, 3, 30, 3, 33, 'u'), (2, 2, 78, 11, 41, 'u'), (2, 4, 30, 14, 34, 'u')],
+    D=[(2, 3, 30, 3, 33, 'u'), (2, 2, 78, 3, 33, 'u'), (2, 4, 30, 6, 26, 'u'), (2, -1, 120, 3, 30, 'u')],
     P=[(1, i + 1, 30, 0, 12 + held, 'u') for i, held in enumerate((10, 9, 0, 0, 10, 0, 10))],
     Q=[(1, i + 1, 30, 0, 12 + held, 'u') for i, held in enumerate((10, 9, 0, 10, 10))],
     R=[(1, 1, 30, 3, 21, 'u'), (1, 2, 30, 3, 18, 'u'), (1, 3, 30, 5, 22, 'u'), (1, 4, 30, 5, 18, 'u'), (1, 5, 30, 5, 5, 'u'),
@@ -40,8 +40,8 @@ EXPLODS = dict(
     H=[(1, 1, 30, 0, 10, 'u'), (1, 2, 30, 0, 18, 'u'), (1, 3, 30, 0, 10, 'u')],
     L=[(1, 9, 30, n, 34, 'c') for n in range(32) for _ in range(16)] + [(1, 1, 30, 34, 36, 'u')],
     M=[(1, -1, 120, n, n + 27, 'u') for n in (0, 3, 6, 12, 20, 24)],
-    N=[(2, -1, 120, n, n + 27, 'u') for n in (4, 7, 10, 12, 14, 16, 18, 21, 24, 27, 30, 33)],
-    K=[])
+    N=[(2, -1, 120, n, n + 27, 'u') for n in (3, 6, 9, 11, 13, 15, 17, 20, 23, 26, 29, 32)],
+    K=[(2, -1, 120, 3, 30, 'u')])
 DRAWS = dict(C={5: 2, 7: 1, 9: 2, 11: 5, 13: 2}, L={**{n: 1 for n in range(32)}, 34: 1})
 COUNTS = (None, 0, -1, 3, 9)  # NumExplod's ids in var(10) to var(14), and in var(20) to var(24)
 
@@ -68,7 +68,7 @@ class Trace:
                     e[m] = dict((int(k), float(v)) for k, v in (
                         p.split('=') for p in s[s.index(f' {m}s {{') + len(m) + 4:].split('}')[0].replace(',', ' ').split()))
             elif f[0] == 'X':
-                self.x[key].append((int(f[1]), int(f[2]), int(f[5])))
+                self.x[key].append((int(f[1]) + 1, int(f[2]), int(f[5])))
             elif f[0] == 'G':
                 self.g[key] = int(f[1])
 
@@ -117,12 +117,12 @@ def p69(tr):
             say(c, n, 'draws', DRAWS.get(c, {}).get(n, 0), draws(tr.g[(1, t - 1)], tr.g[(1, t)]))
     at = lambda c, n, p: tr.at[(1, T[c] + n)][p]
     say('E', 6, "P2's life", [1000, True], [at('E', 5, 2)['life'], at('E', 7, 2)['life'] < 1000])
-    say('E', 7, "P2's state", 5000, at('E', 7, 2)['state'])
-    say('G', 7, "P2's state", 150, at('G', 7, 2)['state'])
+    say('E', 7, "P2's state", 5001, at('E', 7, 2)['state'])
+    say('G', 7, "P2's state", 151, at('G', 7, 2)['state'])
     say('D', 3, "P2's state", 1100, at('D', 3, 2)['state'])
     for n in range(3, 17):
         e = at('K', n, 2)
-        say('K', n, 'the fall\'s shake', [15 if n < 9 else 0, 70, -12, 45], [e['var'].get(5, 0), e['fvar'].get(6, 0), e['var'].get(7, 0), e['fvar'].get(8, 0)])
+        say('K', n, 'the fall\'s shake', [15 if n < 9 else 0, 70, -6, 45], [e['var'].get(5, 0), e['fvar'].get(6, 0), e['var'].get(7, 0), e['fvar'].get(8, 0)])
 
 
 def p69r(tr):
