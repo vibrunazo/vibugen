@@ -1,10 +1,11 @@
 ; vghd, written for vibugen (Milestone 1c step 1, compiler/backend-godot's TestHitDefStorage): vgover's constants, and
-; one HitDef in each of states 200 to 211, run once each by the check, which compares the HitDef the runtime holds with
+; one HitDef in each of states 200 to 213, run once each by the check, which compares the HitDef the runtime holds with
 ; the one IKEMEN GO's own hitDef.Run leaves. State 200 sets only attr (the defaults and finalizeParams); 201 sets every
 ; parameter step 1c.1 ports to a value other than its default; 202 is a super (the super constants for power) with
 ; snap; 203 a throw (hitonce and unhittabletime by default); 204 reads a variable and gives single values; 205
 ; sets every parameter of the falls (step 1c.2) to a value other than its default; 206 gives their flags' other values
-; and single velocities; 207 and 208 the sparks and what they brought; 209 to 211 the guard's parameters.
+; and single velocities; 207 and 208 the sparks and what they brought; 209 to 211 the guard's parameters; 212 and 213 the
+; shake's. States 214 to 220 have a SuperPause or a Pause instead, compared by what it writes.
 [Data]
 life = 3000
 power = 3000
@@ -262,3 +263,99 @@ attr = S, NA
 guard.slidetime = 11
 guard.ctrltime = 13
 guard.dist = -20, -30
+
+; the screen's shake (1d step 2a): every parameter MUGEN has, then a frequency below 0, which goes to 0
+[Statedef 212]
+type = S
+
+[State 212, every parameter of the shake]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+envshake.time = 7 + var(1)
+envshake.freq = 92.5
+envshake.ampl = -6
+envshake.phase = 33.25
+
+[Statedef 213]
+type = S
+
+[State 213, a negative frequency]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+envshake.time = 4
+envshake.freq = -3.5
+
+; the pauses (1d step 2a): each controller once with every parameter off its default, once with none, and the values that
+; go another way: a common action with no S, one place, a p2defmul of 0, darken on
+[Statedef 214]
+type = S
+
+[State 214, SuperPause, every parameter]
+type = SuperPause
+trigger1 = 1
+time = 25 + var(1)
+movetime = 11
+pausebg = 0
+endcmdbuftime = 7
+darken = 0
+anim = S5
+pos = 12.5, -31
+p2defmul = 1.75
+poweradd = 130
+unhittable = 0
+
+[Statedef 215]
+type = S
+
+[State 215, SuperPause, no parameter]
+type = SuperPause
+trigger1 = 1
+
+[Statedef 216]
+type = S
+
+[State 216, SuperPause, the other ways]
+type = SuperPause
+trigger1 = 1
+time = 9
+darken = 1
+anim = 2
+pos = -4.5
+p2defmul = 0
+
+[Statedef 217]
+type = S
+
+[State 217, SuperPause without a spark]
+type = SuperPause
+trigger1 = 1
+movetime = 6
+anim = -1
+
+[Statedef 218]
+type = S
+
+[State 218, Pause, every parameter]
+type = Pause
+trigger1 = 1
+time = 14
+movetime = 5
+pausebg = 0
+endcmdbuftime = 9
+
+[Statedef 219]
+type = S
+
+[State 219, Pause, no parameter]
+type = Pause
+trigger1 = 1
+
+[Statedef 220]
+type = S
+
+[State 220, Pause, its time alone]
+type = Pause
+trigger1 = 1
+time = 14

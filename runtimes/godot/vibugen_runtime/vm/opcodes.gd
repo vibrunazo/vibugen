@@ -1333,3 +1333,29 @@ const targetPowerAdd_id := 0
 const targetPowerAdd_index := 1
 const targetPowerAdd_redirectid := 3
 const targetPowerAdd_value := 2
+
+# pause's parameters.
+const pause_endcmdbuftime := 3
+const pause_movetime := 1
+const pause_pausebg := 2
+const pause_redirectid := 4
+const pause_time := 0
+
+# superPause's parameters.
+const superPause_anim := 6
+const superPause_brightness := 5
+const superPause_darken := 4
+const superPause_endcmdbuftime := 3
+const superPause_movetime := 1
+const superPause_p2defmul := 8
+const superPause_pausebg := 2
+const superPause_pos := 7
+const superPause_poweradd := 9
+const superPause_redirectid := 12
+const superPause_sound := 11
+const superPause_time := 0
+const superPause_unhittable := 10
+
+# hitAdd's parameters.
+const hitAdd_redirectid := 1
+const hitAdd_value := 0

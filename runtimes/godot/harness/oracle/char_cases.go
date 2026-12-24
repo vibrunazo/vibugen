@@ -92,6 +92,7 @@ type jsonCorner struct {
 	Thrown     bool // in the state of another, whose version Ikemen says and its own is not (step 1c.5)
 	Xmin, Xmax string
 	View       int
+	Super      int32 // sys.supertime: none is pushed while it runs
 	Getters    []jsonGetter
 }
 
@@ -212,6 +213,7 @@ func runCharCase(k charCase) string {
 		}()
 		sys.charList.runOrder, sys.supertime, sys.cam.View = nil, 0, Fighting_View
 		if cp := k.Corner; cp != nil {
+			sys.supertime = cp.Super
 			c.id = 56
 			c.mhv.cornerpush_veloff = decF(cp.Veloff)
 			if cp.Posfreeze {
@@ -451,6 +453,7 @@ func genChar(dir string) {
 		if r.Intn(2) == 0 {
 			k.Corner = randCorner(r)
 			k.Corner.Thrown = r2.Intn(2) == 0
+			k.Corner.Super = []int32{0, 0, 0, 0, 25}[r2.Intn(5)]
 		}
 		emit(k)
 		n++

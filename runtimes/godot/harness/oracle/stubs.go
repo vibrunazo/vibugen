@@ -59,9 +59,14 @@ type System struct {
 	turbo                   float32
 	specialFlag             GlobalSpecialFlag
 	logicSpeed              int32
-	// the hit's result reads these: no pause and no EnvShake in the cases
-	pausetime    int32
-	envShake     envShakeStub
+	// the pauses: the pause cases set them, and the own group's hit cases and the corner push's the first of each
+	pausetime                              int32
+	supertimebuffer, pausetimebuffer       int32
+	superplayerno, pauseplayerno           int
+	superendcmdbuftime, pauseendcmdbuftime int32
+	firstAttack                            [3]int // written, never compared
+	// the hit's result reads these
+	envShake     EnvShake
 	fightScreen  fightScreenStub
 	workingState *workingStateStub
 	// the KO's (stubs_ko.go): each ko case sets them

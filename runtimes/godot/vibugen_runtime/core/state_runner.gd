@@ -53,13 +53,32 @@ static func _run_current(e: Entity) -> bool:
 	return entry[4].call(e, e.state_owner)
 
 
-# Char.actionPrepare (char.go 11717-11835), for an entity a pause does not hold (the world stops on a pause): the
-# hard-coded keys, then the air jumps' count. Not ported: AssertSpecial's flags that switch keys off, other than
-# nowalk (refused, so never set), the AI's keys, and the rest of actionPrepare (the per-tick flags, the HitBy, HitOverride and
-# shader timers, the pause move times), which no ported controller sets yet.
+# Char.actionPrepare (char.go 11717-11920): whether a pause holds the entity this tick: a super pause while one runs, else a
+# pause, unless it has a move time of that kind left; what one that is not held prepares; then what counts down in a
+# pause too. That it was held a tick ago with a move time is kept for PauseTime, IKEMEN GO's own trigger, which only the trace reads
 static func action_prepare(e: Entity) -> void:
 	if e.minus != 3 or e.disabled:
 		return
+	if e.world.super_time > 0:
+		e.pause_bool = e.super_move_time == 0
+	else:
+		e.pause_bool = e.world.pause_time > 0 and e.pause_move_time == 0
+	e.prev_super_move_time = e.super_move_time
+	e.prev_pause_move_time = e.pause_move_time
+	e.act_tmp = -2 if e.pause_bool else 0
+	if not e.pause_bool:
+		_prepare_turn(e)
+	if e.ignore_darken_time > 0:
+		e.ignore_darken_time -= 1
+	if e.unhittable_time > 0:
+		e.unhittable_time -= 1
+	e.drop_targets()
+
+
+# actionPrepare's part for one that no pause holds (char.go 11738-11902): the hard-coded keys, the air jumps' count, the
+# per-tick flags, the HitBy timers, its move time, the offset and AssertSpecial's flags. Not ported: AssertSpecial's flags that
+# switch keys off, other than nowalk (refused, so never set), the AI's keys, and the HitOverride and shader timers.
+static func _prepare_turn(e: Entity) -> void:
 	if e.key_ctrl and e.commands != null and e.helper_index == 0:
 		var b := e.commands.buffer
 		if e.ctrl:
@@ -119,6 +138,12 @@ static func action_prepare(e: Entity) -> void:
 				hb[1] -= 1
 				if hb[1] == 0:
 					hb.assign([0, 0, false, 0, 0, false])
+		# the move time of the pause that runs (char.go 11826-11833): it waits for the end of a hit pause
+		if e.world.super_time > 0:
+			if e.super_move_time > 0:
+				e.super_move_time -= 1
+		elif e.world.pause_time > 0 and e.pause_move_time > 0:
+			e.pause_move_time -= 1
 	e.prev_no_stand_guard = e.no_stand_guard # char.go 11843-11846, in hitpause too
 	# The offset and AssertSpecial's flags (char.go 11847-11861), reset in hitpause too unless the working state's
 	# character (its own in actionPrepare, stWgi with minus 3) is from before MUGEN 1.0
@@ -130,10 +155,6 @@ static func action_prepare(e: Entity) -> void:
 		e.no_crouch_guard = false
 		e.no_air_guard = false
 		e.unguardable = false
-	# the unhittable timer (char.go 11911-11914), in hitpause too
-	if e.unhittable_time > 0:
-		e.unhittable_time -= 1
-	e.drop_targets()
 
 
 # Char.actionRun (char.go 11922-12192). What is not ported is said where it would be.
@@ -249,7 +270,7 @@ static func action_run(e: Entity) -> void:
 	e.x_screen_bound() # char.go 12170; zDepthBound does nothing with z off (the stage's topbound equals its botbound)
 	if not e.pause_bool:
 		place_held(e)
-	e.act_tmp = -2 * int(e.pause_bool) + int(not e.pause_bool and not e.hit_pause()) - int(e.hit_pause())
+	e.act_tmp += int(e.act_tmp > -2 and not e.hit_pause()) - int(e.hit_pause()) # above -2: not Char.pause
 	e.minus = 1
 
 

@@ -16,12 +16,17 @@ import (
 )
 
 // hitDefStates are vghd's states, one HitDef each (tests/synthetic-fixtures/vghd/vghd.cns says what each sets).
-var hitDefStates = []string{"200", "201", "202", "203", "204", "205", "206", "207", "208", "209", "210", "211"}
+var hitDefStates = []string{"200", "201", "202", "203", "204", "205", "206", "207", "208", "209", "210", "211",
+	"212", "213"}
+
+// pauseStates are the ones with a SuperPause or a Pause instead (step 1d.2a)
+var pauseStates = []string{"214", "215", "216", "217", "218", "219", "220"}
 
 // TestHitDefStorage: the HitDef a character's text becomes, against IKEMEN GO's own. For each of vghd's HitDefs, the
 // HitDef the runtime holds after the controller runs (harness/hitdef_run.gd), in the plain, fallback and interpreter
 // forms, field by field against the one IKEMEN GO's hitDef.Run leaves on a fresh character (oracle/exprs/vg_hitdef.go,
 // in the expression driver: VG_EXPRS_DRIVER). Every field of the runtime's HitDef must be one of IKEMEN GO's.
+// Its Pauses and SuperPauses the same way, by what their Run writes on the two characters and the match, and the spark.
 func TestHitDefStorage(t *testing.T) {
 	needGodot(t)
 	driver := os.Getenv("VG_EXPRS_DRIVER")
@@ -34,6 +39,7 @@ func TestHitDefStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := hitDefIkemen(t, driver, ch, bc)
+	states := append(append([]string{}, hitDefStates...), pauseStates...)
 	skip := commonSkip(t, ch)
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
@@ -56,7 +62,7 @@ func TestHitDefStorage(t *testing.T) {
 			dir := project(t, files)
 			res := filepath.Join(dir, "hitdef.out")
 			log, code := runGodot(t, dir, "harness/hitdef_run.gd", time.Minute,
-				append([]string{"vghd", arm, res}, hitDefStates...)...)
+				append([]string{"vghd", arm, res}, states...)...)
 			if code != 0 {
 				t.Fatalf("exit %d\n%s", code, tail(log, 20))
 			}
@@ -66,7 +72,7 @@ func TestHitDefStorage(t *testing.T) {
 			}
 			got := hitDefLines(t, string(b))
 			compared, differ := 0, 0
-			for _, s := range hitDefStates {
+			for _, s := range states {
 				for name, v := range got[s] {
 					w, ok := want[s][name]
 					if !ok {
@@ -84,6 +90,9 @@ func TestHitDefStorage(t *testing.T) {
 				if len(got[s]) == 0 {
 					t.Errorf("state %s: the runtime wrote no field", s)
 				}
+				if s >= pauseStates[0] && len(got[s]) != len(want[s]) {
+					t.Errorf("state %s: %d values, IKEMEN GO %d: %v, %v", s, len(got[s]), len(want[s]), got[s], want[s])
+				}
 			}
 			var missing []string
 			for name := range want[hitDefStates[0]] {
@@ -92,8 +101,8 @@ func TestHitDefStorage(t *testing.T) {
 				}
 			}
 			sort.Strings(missing)
-			t.Logf("%s form: %d fields of %d HitDefs compared, %d differ; IKEMEN GO's fields the runtime does not keep: %v",
-				form, compared, len(hitDefStates), differ, missing)
+			t.Logf("%s form: %d fields of %d HitDefs and pauses compared, %d differ; IKEMEN GO's fields the runtime does not keep: %v",
+				form, compared, len(states), differ, missing)
 		})
 	}
 }
@@ -137,6 +146,7 @@ func hitDefIkemen(t *testing.T, driver string, c *ir.Character, bc []byte) map[s
 	}
 	type ctl struct {
 		State  int32  `json:"state"`
+		Type   string `json:"type"`
 		Params string `json:"params"`
 	}
 	in := struct {
@@ -165,13 +175,13 @@ func hitDefIkemen(t *testing.T, driver string, c *ir.Character, bc []byte) map[s
 	}
 	for _, st := range bcj.States {
 		for _, cc := range st.Controllers {
-			if cc.Type == "hitDef" {
-				in.Controllers = append(in.Controllers, ctl{st.No, cc.Params})
+			if cc.Type == "hitDef" || (cc.Type == "pause" || cc.Type == "superPause") && st.No >= 214 {
+				in.Controllers = append(in.Controllers, ctl{st.No, cc.Type, cc.Params})
 			}
 		}
 	}
-	if len(in.Controllers) != len(hitDefStates) {
-		t.Fatalf("%d HitDef controllers in the compiled bytes, %d expected", len(in.Controllers), len(hitDefStates))
+	if n := len(hitDefStates) + len(pauseStates); len(in.Controllers) != n {
+		t.Fatalf("%d HitDefs and pauses in the compiled bytes, %d expected", len(in.Controllers), n)
 	}
 	dir := t.TempDir()
 	inPath, outPath := filepath.Join(dir, "hitdef.json"), filepath.Join(dir, "hitdef.out")

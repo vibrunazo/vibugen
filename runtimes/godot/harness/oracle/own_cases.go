@@ -37,6 +37,7 @@ type ownProps struct {
 // ownOp is what a change, targets or bind case runs: the change's state and owner, the targets let go, or the binds' steps
 type ownOp struct {
 	Steps       []bindStep `json:",omitempty"`
+	Pause       *pauseOp   `json:",omitempty"`
 	No, Exclude int32
 	Pn          int
 	Keepone     bool
@@ -176,6 +177,8 @@ func runOwn(k camCase) string {
 		return fmt.Sprintf("%d %d %s %d%s", Btoi(c.stchtmp), c.hitPauseTime, st, Btoi(c.downHitOffset), ownState(c))
 	case "bind":
 		return runBind(c, chars, k)
+	case "pause":
+		return runPause(chars, k.Op.Pause)
 	case "version": // what goes by the character's version, or by its state's owner's while a state's own code runs
 		c.minus = k.Chars[0].Own.Minus
 		switch k.Op.What {
@@ -339,7 +342,9 @@ func genOwn(dir string) {
 		return drawChars(r, 2, attack)
 	}
 	changed, threw, went := 0, 0, 0
-	rb, held := rand.New(rand.NewSource(20261227)), map[string]int{} // the binds, drawn apart so the cases stay as they were
+	rb, held := rand.New(rand.NewSource(20261227)), map[string]int{}  // the binds, drawn apart so the cases stay as they were
+	rp := rand.New(rand.NewSource(20261229))                          // and the pauses
+	rs, shook := rand.New(rand.NewSource(20261231)), map[string]int{} // and the screen's shake
 	for i := 0; i < 8000; i++ {
 		chars := draw(true)
 		drawOwn(r, chars, []int32{0, 300, 310, 5000}, arms)
@@ -365,8 +370,11 @@ func genOwn(dir string) {
 			if rb.Intn(6) == 0 {
 				chars[j].Acttmp = -2
 			}
+			chars[j].Hit.MoveTimes = [2]int32{[]int32{0, 0, 3, 40}[rp.Intn(4)], []int32{0, 0, 3, 40}[rp.Intn(4)]}
+			randShake(rs, chars[j].Hit.Res.More, shook)
 		}
-		res := emit(camCase{Kind: "hit", Stage: stage(), Chars: chars})
+		pauses := [2]int32{[]int32{0, 0, 20}[rp.Intn(3)], []int32{0, 0, 20}[rp.Intn(3)]}
+		res := emit(camCase{Kind: "hit", Stage: stage(), Chars: chars, Pauses: pauses})
 		if strings.Contains(res, "mc 0 -1 ") {
 			changed++
 			if chars[0].Own.P2stateno >= 0 && strings.Contains(strings.Split(res, " | ")[2], fmt.Sprintf(" own %d ", chars[0].Own.P2stateno)) {
@@ -488,6 +496,7 @@ func genOwn(dir string) {
 	fmt.Print("version, 4000 cases; the two versions apart:")
 	printArms(apart)
 	n += genBind(rand.New(rand.NewSource(20261226)), stage, emit)
+	n += genPause(rand.New(rand.NewSource(20261228)), stage, emit)
 	fmt.Print("own fields, by character:")
 	printArms(arms)
 	done()
@@ -514,4 +523,29 @@ func without(m map[string]bool, key string) map[string]bool {
 		}
 	}
 	return out
+}
+
+// randShake draws a HitDef's shake, two hits in three with one: each of its fields off its default one time in two, the
+// time below 0 at times (then the screen does not shake), and the two that a hit does not read (diradd and decay)
+func randShake(r *rand.Rand, m hitMore, drawn map[string]int) {
+	if r.Intn(3) == 0 {
+		return
+	}
+	m.Ints["envshake_time"] = []int32{1, 8, 25, -3}[r.Intn(4)]
+	drawn["envshake_time"]++
+	if r.Intn(2) == 0 {
+		m.Ints["envshake_ampl"] = []int32{-7, 9, 5}[r.Intn(3)]
+		drawn["envshake_ampl"]++
+	}
+	for _, f := range []struct {
+		name string
+		opts []float32
+	}{{"envshake_freq", []float32{0, 30.5, 89.5, 90, 178}}, {"envshake_phase", []float32{0, 45.5, 90}},
+		{"envshake_mul", []float32{0.5, 2}}, {"envshake_dir", []float32{90, -45}},
+		{"envshake_diradd", []float32{3}}, {"envshake_decay", []float32{0, 0.5}}} {
+		if r.Intn(2) == 0 {
+			m.Floats[f.name] = encF(f.opts[r.Intn(len(f.opts))])
+			drawn[f.name]++
+		}
+	}
 }

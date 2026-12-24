@@ -86,6 +86,16 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 				crun.target_drop()
 		"targetBind", "targetState", "targetFacing", "targetLifeAdd", "targetPowerAdd":
 			_target(ctrl["type"], ctrl["params"], c)
+		"pause":
+			_pause(ctrl["params"], c)
+		"superPause":
+			_super_pause(ctrl["params"], c)
+		"hitAdd":
+			var crun := _redirected(c, ctrl["params"], Op.hitAdd_redirectid, "HitAdd")
+			if crun != null:
+				for p in ctrl["params"]: # hitAdd.Run (bytecode.go 11608-11624): Char.hitAdd
+					if p[0] == Op.hitAdd_value:
+						crun.hit_add(Exp.eval_i(p[1][0], c))
 		"selfState":
 			return _change_state(ctrl["params"], c, true)
 		"posAdd":
@@ -560,6 +570,14 @@ static func _hit_def(params: Array, c: Entity) -> bool:
 				hd.air_fall = int(Exp.eval_b(v[0], c))
 			Op.hitDef_air_cornerpush_veloff:
 				hd.air_cornerpush_veloff = Exp.eval_f(v[0], c)
+			Op.hitDef_envshake_time:
+				hd.envshake_time = Exp.eval_i(v[0], c)
+			Op.hitDef_envshake_freq:
+				hd.envshake_freq = maxf(Exp.eval_f(v[0], c), 0.0)
+			Op.hitDef_envshake_phase:
+				hd.envshake_phase = Exp.eval_f(v[0], c)
+			Op.hitDef_envshake_ampl:
+				hd.envshake_ampl = Exp.eval_i(v[0], c)
 			Op.hitDef_down_bounce:
 				hd.down_bounce = Exp.eval_b(v[0], c)
 			Op.hitDef_down_velocity:
@@ -706,6 +724,70 @@ static func _target(type: String, params: Array, c: Entity) -> void:
 			crun.target_life_add()
 		"targetPowerAdd":
 			crun.target_power_add()
+
+
+# pause.Run (bytecode.go 10421-10447): the parameters in stored order, then Char.setPauseTime
+static func _pause(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.pause_redirectid, "Pause")
+	if crun == null:
+		return
+	crun.pause_begin()
+	for p in params:
+		var x: PackedByteArray = p[1][0]
+		match p[0]:
+			Op.pause_time:
+				crun.sp_time = Exp.eval_i(x, c)
+			Op.pause_movetime:
+				crun.sp_move_time = Exp.eval_i(x, c)
+			Op.pause_pausebg:
+				crun.world.pause_bg = Exp.eval_b(x, c)
+			Op.pause_endcmdbuftime:
+				crun.world.pause_end_cmd_buf_time = Exp.eval_i(x, c)
+	crun.set_pause_time(crun.sp_time, crun.sp_move_time)
+
+
+# superPause.Run (bytecode.go 10463-10553): the parameters in stored order, poweradd and sound taking effect as they are
+# read, then its spark and Char.setSuperPauseTime; brightness is IKEMEN GO's own and stops the run by name
+static func _super_pause(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.superPause_redirectid, "SuperPause")
+	if crun == null:
+		return
+	crun.sp_begin()
+	for p in params:
+		var x: PackedByteArray = p[1][0]
+		match p[0]:
+			Op.superPause_time:
+				crun.sp_time = Exp.eval_i(x, c)
+			Op.superPause_movetime:
+				crun.sp_move_time = Exp.eval_i(x, c)
+			Op.superPause_pausebg:
+				crun.world.super_pause_bg = Exp.eval_b(x, c)
+			Op.superPause_endcmdbuftime:
+				crun.world.super_end_cmd_buf_time = Exp.eval_i(x, c)
+			Op.superPause_darken:
+				crun.world.super_brightness = 0.5 if Exp.eval_b(x, c) else 1.0
+			Op.superPause_anim:
+				crun.sp_ffx = x.get_string_from_utf8()
+				crun.sp_anim = Exp.eval_i(p[1][1], c)
+			Op.superPause_pos:
+				for i in p[1].size():
+					crun.sp_pos[i] = Exp.eval_f(p[1][i], c)
+			Op.superPause_p2defmul:
+				crun.sp_set_p2_def_mul(Exp.eval_f(x, c))
+			Op.superPause_poweradd:
+				crun.power_add(Exp.eval_i(x, c))
+			Op.superPause_unhittable:
+				crun.sp_unhittable = Exp.eval_b(x, c)
+			Op.superPause_sound:
+				crun.snd_begin()
+				crun.snd_ffx = x.get_string_from_utf8()
+				crun.snd_group = Exp.eval_i(p[1][1], c)
+				if p[1].size() > 2:
+					crun.snd_number = Exp.eval_i(p[1][2], c)
+				crun.play_sound()
+			_:
+				Unported.reached("SuperPause's parameter %d" % p[0])
+	crun.super_pause()
 
 
 # posAdd.Run (bytecode.go 5822-5853): x, y and z times the redirect's scale (Entity.pos_add_x and the others)

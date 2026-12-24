@@ -63,6 +63,12 @@ var (
 		"p65a.input", -1, 1329, true, nil, filepath.Join("testdata", "p65a-coverage.txt")}
 	p65bRun = bolaRun{"probe 65b", filepath.Join("..", "..", "oracle", "probes", "traces", "p65b-tev.trace"), "",
 		"p65b.input", -1, 943, true, []string{"life=-1,20"}, filepath.Join("testdata", "p65b-coverage.txt")}
+	// Probe 68 (oracle/probes/p68-bola-supers.md): Bola's supers from the hold, both players with 3000 power. Run a: 814,
+	// 816 and 817 by P1, then 815 by P2, which kills P1, started at life 140; run b: 815 whole by P1, then 814 by P2
+	p68aRun = bolaRun{"probe 68a", filepath.Join("..", "..", "oracle", "probes", "traces", "p68a-tev.trace"), "",
+		"p68a.input", -1, 1263, true, []string{"life=140,-1", "power=3000,3000"}, filepath.Join("testdata", "p68a-coverage.txt")}
+	p68bRun = bolaRun{"probe 68b", filepath.Join("..", "..", "oracle", "probes", "traces", "p68b-tev.trace"), "",
+		"p68b.input", -1, 1199, true, []string{"power=3000,3000"}, filepath.Join("testdata", "p68b-coverage.txt")}
 )
 
 const (
@@ -75,8 +81,9 @@ const (
 	// (GetHitVar hitcount), 848 and 868 (HitCount), and 1751 (GetHitVar damage). The hit spark let ten HitDefs leave it
 	// (states 200, 210, 230, 240, 430, 440, 1000, 1100's two and 1220). The guard ported Const(size.attack.dist), and
 	// three left it: its own guards of state -2 (ss.sts:615, 630 and 644), which only its computer player starts. Custom
-	// states ported Const(size.yscale), and one left it: a run's jump speed in state 40 (over.sts:72)
-	bolaSkipsHeld = 49
+	// states ported Const(size.yscale), and one left it: a run's jump speed in state 40 (over.sts:72). The pauses let three
+	// leave it: state -2's own Pause and its two SuperPauses (ss.sts:1785, 1871 and 1884)
+	bolaSkipsHeld = 46
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.
@@ -191,6 +198,26 @@ func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 	return out
 }
 
+// holdSupers are the states of Bola's supers from the hold, its own (814 to 817) and the ones it puts the other in (822,
+// 823 and 827). superEffects are the controllers left out of them by name until 1d's step 2b ports them, which takes
+// every one out of this list again: drawing alone, and DisplayToClipboard, debug text. No trigger the runs evaluate reads
+// what they set.
+var (
+	holdSupers   = map[int32]bool{814: true, 815: true, 816: true, 817: true, 822: true, 823: true, 827: true}
+	superEffects = map[string]bool{"AfterImage": true, "AllPalFX": true, "Explod": true, "EnvShake": true,
+		"MakeDust": true, "AssertSpecial": true, "DisplayToClipboard": true}
+)
+
+// drawnFlagsOnly: whether an AssertSpecial is refused for its drawing flags alone, invisible and noshadow.
+func drawnFlagsOnly(reasons map[string]bool) bool {
+	for r := range reasons {
+		if !strings.Contains(r, "flag invisible") && !strings.Contains(r, "flag noshadow") {
+			return false
+		}
+	}
+	return true
+}
+
 // bolaWorldSkip gives what Bola's build leaves out, by the backend's keys, and the units the run would need that it
 // cannot leave out.
 func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string, []string, map[int32]string) {
@@ -236,6 +263,8 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 			skip[u] = "RemapPal, the palette's remap: identity under the pin, ported with the drawing (p49-round.md)"
 		case strings.HasPrefix(u, "common1.cns:") && (st == 5100 || st == 5110) && typeOf[u] == "FallEnvShake":
 			skip[u] = "FallEnvShake, an EnvShake (1d), as commonSkip leaves it out"
+		case holdSupers[st] && superEffects[typeOf[u]] && (typeOf[u] != "AssertSpecial" || drawnFlagsOnly(rs)):
+			skip[u] = typeOf[u] + ", an effect of a super from the hold: drawing alone (1d step 2b)"
 		default:
 			cannot = append(cannot, u)
 		}
@@ -362,6 +391,11 @@ func TestBolaWorld53b(t *testing.T) { bolaWorld(t, p53bRun) }
 func TestBolaWorld65a(t *testing.T) { bolaWorld(t, p65aRun) }
 
 func TestBolaWorld65b(t *testing.T) { bolaWorld(t, p65bRun) }
+
+// TestBolaWorld68a and b: Bola's supers from the hold (probe 68), with 1d step 2b's effects left out of them.
+func TestBolaWorld68a(t *testing.T) { bolaWorld(t, p68aRun) }
+
+func TestBolaWorld68b(t *testing.T) { bolaWorld(t, p68bRun) }
 
 // bolaWorld runs a probe in Bola's world in the three forms and compares every tick after its seed.
 func bolaWorld(t *testing.T, r bolaRun) {

@@ -14,6 +14,9 @@ const Unported := preload("res://vibugen_runtime/core/unported.gd")
 
 const FLIP := 1 << 14
 const RESET := 1 << 15
+const HIT_PAUSE := 1 << 16
+const PAUSE := 1 << 17
+const EXTRA := 1 << 18
 
 var full := OS.get_environment("VG_CMD_FULL") != ""
 
@@ -38,7 +41,8 @@ func run_case(k: Dictionary) -> String:
 		if held & RESET != 0:
 			cl.buf_reset()
 		else:
-			cl.step()
+			var hold := held & (HIT_PAUSE | PAUSE) != 0
+			cl.step(hold, int(hold) + int(held & EXTRA != 0))
 		if Unported.reason != "":
 			return "stop"
 		lines.append(_state(cl, names))

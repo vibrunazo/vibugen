@@ -3,7 +3,7 @@
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
 # standing, crouching, in the air or lying down, with a fall or without, a KO, a guarded hit (hitResult 2), and a hit of
 # type None (hitResult -1). Every other arm a character can reach stops the run by name with its step (docs/port-map.md
-# lists them): a ReversalDef, KeepState, an EnvShake or PalFX on hit, a score.
+# lists them): a ReversalDef, KeepState, a PalFX on hit, a score.
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
@@ -119,7 +119,8 @@ static func check(c, getter) -> int:
 	c.mhv_sparkxy = [Support.f32(off[0] / c.local_scale), Support.f32(off[1] / c.local_scale)]
 	var sparkno: int = hd.sparkno if unguarded else hd.guard_sparkno
 	if sparkno >= 0:
-		c.spawn_spark(sparkno, hd.sparkno_ffx if unguarded else hd.guard_sparkno_ffx, c.mhv_sparkxy)
+		c.spawn_spark(sparkno, hd.sparkno_ffx if unguarded else hd.guard_sparkno_ffx, c.mhv_sparkxy,
+				Support.I32_MIN)
 	var sound: Array = hd.hitsound if unguarded else hd.guardsound
 	if sound[0] >= 0 and sound[1] >= 0:
 		c.snd_begin()
@@ -170,7 +171,7 @@ static func _after_unguarded(c, getter, byf: float, hit_result: int) -> bool:
 		c.juggle = 0
 	# palfx.time: the HitDef's palfx parameters are refused (godot.go's hitDefLater), so it is 0
 	if hd.envshake_time > 0:
-		return _stop_hit("EnvShake on hit (1d)")
+		c.world.env_shake.start_hit(hd, c.local_scale)
 	var veloff: float = hd.ground_cornerpush_veloff # standing or crouching; in the air, air's; lying, down's
 	if getter.state_type == "A":
 		veloff = hd.air_cornerpush_veloff
@@ -232,7 +233,11 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 			ghv.set(k, [Support.f32(Support.f32(v[0] * scaleratio) * -byf), Support.f32(v[1] * scaleratio),
 				Support.f32(v[2] * scaleratio)])
 		ghv.priority = hd.priority
-	# a pause's move time (11302-11307): a pause stops the world first
+	# a hit in a pause lets the getter move for as long as it shakes (11317-11322)
+	if c.world.super_time > 0:
+		getter.super_move_time = maxi(getter.super_move_time, ghv.hitshaketime)
+	elif c.world.pause_time > 0:
+		getter.pause_move_time = maxi(getter.pause_move_time, ghv.hitshaketime)
 	if not p2s and not getter.get_hit:
 		getter.changing_state = false
 	getter.get_hit = true

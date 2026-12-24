@@ -91,6 +91,7 @@ type hitProps struct {
 	HitdefTargets, Targets                                []int32
 	GhvHitid, GhvPlayerid, GhvShake                       int32
 	GhvTargetedBy                                         [][2]int32
+	MoveTimes                                             [2]int32 // superMovetime, pauseMovetime
 	Res                                                   hitResProps
 }
 
@@ -213,6 +214,10 @@ func setHitMore(hd *HitDef, m hitMore) {
 			hd.fall_recovertime = v
 		case "fall_damage":
 			hd.fall_damage = v
+		case "envshake_time":
+			hd.envshake_time = v
+		case "envshake_ampl":
+			hd.envshake_ampl = v
 		case "fall_envshake_time":
 			hd.fall_envshake_time = v
 		case "fall_envshake_ampl":
@@ -266,6 +271,18 @@ func setHitMore(hd *HitDef, m hitMore) {
 			hd.fall_yvelocity = v
 		case "fall_zvelocity":
 			hd.fall_zvelocity = v
+		case "envshake_freq":
+			hd.envshake_freq = v
+		case "envshake_phase":
+			hd.envshake_phase = v
+		case "envshake_mul":
+			hd.envshake_mul = v
+		case "envshake_dir":
+			hd.envshake_dir = v
+		case "envshake_diradd":
+			hd.envshake_diradd = v
+		case "envshake_decay":
+			hd.envshake_decay = v
 		case "fall_envshake_freq":
 			hd.fall_envshake_freq = v
 		case "fall_envshake_phase":
@@ -352,6 +369,7 @@ func makeHitChar(cc camChar, id int32) *Char {
 	}
 	c.hitdefTargets, c.targets = h.HitdefTargets, h.Targets
 	c.ghv.hitid, c.ghv.playerid, c.ghv.hitshaketime, c.ghv.targetedBy = h.GhvHitid, h.GhvPlayerid, h.GhvShake, h.GhvTargetedBy
+	c.superMovetime, c.pauseMovetime = h.MoveTimes[0], h.MoveTimes[1]
 	c.playerNo = int(id - 56)
 	c.teamside = h.Teamside
 	x := h.Res
@@ -422,8 +440,8 @@ func hitState(c *Char) string {
 	}
 	snd := c.vgSounds
 	for _, e := range c.vgExplods {
-		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
-			encF(e.relativePos[1]), encF(e.facing))
+		snd += fmt.Sprintf(" spark %d:%d:%s:%s:%s:%s:%d", e.ownerId, e.animNo, e.anim_ffx, encF(e.relativePos[0]),
+			encF(e.relativePos[1]), encF(e.facing), e.sprpriority)
 	}
 	return fmt.Sprintf("mc %d %d hp %d tg %v hdtb %v hdt %v jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s "+
 		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s",
@@ -433,7 +451,7 @@ func hitState(c *Char) string {
 		g.hitshaketime, g.hittime, g.slidetime, g.ctrltime, encF(g.xvel), encF(g.yvel), g.groundtype, g.airtype, g.animtype,
 		g.damage, g.hitcount, g.hitid, g.playerid, g.playerno, g.teamside, g.attr, Btoi(g.guarded), Btoi(g.fallflag),
 		Btoi(g.kill), g.hitpower, g.hitdamage, g.facing, g.priority, g._type, tb, encF(g.xoff), encF(c.mhv.cornerpush_veloff),
-		encF(g.ground_velocity[0])) + hitStateFall(c) + bindOf(c)
+		encF(g.ground_velocity[0])) + hitStateFall(c) + bindOf(c) + fmt.Sprintf(" mt %d %d", c.superMovetime, c.pauseMovetime)
 }
 
 // hitStateFall is the rest of what a hit's result writes and the hit cases read: the GetHitVar fields hitState leaves
@@ -505,13 +523,14 @@ type camCase struct {
 	Ticks []camTick `json:"ticks,omitempty"`
 	Chars []camChar `json:"chars,omitempty"` // bound, track, interp: the first is the one run; track adds a bound-to;
 	// push: every player, in run order, each with its push fields
-	Xmin  string    `json:"xmin,omitempty"` // bound: the limits
-	Xmax  string    `json:"xmax,omitempty"`
-	Bound [2]string `json:"leftright,omitempty"` // bound: the stage's leftbound and rightbound
-	Track [6]string `json:"tracking,omitempty"`  // track: the camera's tracking before the call
-	Spd   string    `json:"spd,omitempty"`       // interp: how far into its tick the frame is
-	Round *koRound  `json:",omitempty"`          // ko: the round
-	Op    *ownOp    `json:",omitempty"`          // change, targets: what is run
+	Xmin   string    `json:"xmin,omitempty"` // bound: the limits
+	Xmax   string    `json:"xmax,omitempty"`
+	Bound  [2]string `json:"leftright,omitempty"` // bound: the stage's leftbound and rightbound
+	Track  [6]string `json:"tracking,omitempty"`  // track: the camera's tracking before the call
+	Spd    string    `json:"spd,omitempty"`       // interp: how far into its tick the frame is
+	Round  *koRound  `json:",omitempty"`          // ko: the round
+	Op     *ownOp    `json:",omitempty"`          // change, targets: what is run
+	Pauses [2]int32  // hit: sys.supertime and sys.pausetime
 }
 
 func f32(s string) float32 {
@@ -1225,6 +1244,9 @@ func runCamCase(k camCase) (out string) {
 		}
 		defer func() { sys.vgOwners, sys.chars = false, nil }()
 		sys.randseed = 12345
+		sys.envShake.clear()
+		sys.supertime, sys.pausetime = k.Pauses[0], k.Pauses[1]
+		defer func() { sys.supertime, sys.pausetime = 0, 0 }()
 		sys.workingState = &workingStateStub{}
 		vgHitStop = nil
 		sorted := append([]*Char{}, chars...)
@@ -1263,10 +1285,13 @@ func runCamCase(k camCase) (out string) {
 		for _, c := range chars {
 			o = append(o, fmt.Sprintf("%d %d %s%s", Btoi(c.inguarddist), c.atktmp, hitState(c), ownState(c)))
 		}
+		es := &sys.envShake
+		o = append(o, fmt.Sprintf("shake %d %s %s %s %s %s %s %s %d", es.time, encF(es.freq), encF(es.ampl), encF(es.phase),
+			encF(es.mul), encF(es.dir), encF(es.diradd), encF(es.decay), es.curTime))
 		return strings.Join(o, " | ")
 	case "ko":
 		return runKo(k)
-	case "change", "gethit", "targets", "version", "bind":
+	case "change", "gethit", "targets", "version", "bind", "pause":
 		return runOwn(k)
 	case "clsn":
 		// a HitDef's box check (hitDetectionPlayer, char.go 13527): the attacker's Clsn1 against the getter's group

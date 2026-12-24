@@ -11,6 +11,7 @@ const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const TraceLib = preload("res://harness/trace_lib.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
+const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const S := preload("res://vibugen_runtime/core/support.gd")
 const KO_VELOCITY := ["velocity.ground.gethit.ko.xmul", "velocity.ground.gethit.ko.add.x", "velocity.ground.gethit.ko.add.y",
 	"velocity.ground.gethit.ko.ymin", "velocity.air.gethit.ko.add.x", "velocity.air.gethit.ko.add.y",
@@ -219,6 +220,8 @@ func _run(w: World, k: Dictionary) -> String:
 		"hit": # player hit detection, in sortedOrder, for every getter, the hit's result included; a stop by name
 			# becomes the token of the case's parameter outside the domain (_hit_stop)
 			var es: Array[Entity] = []
+			w.super_time = int(k["Pauses"][0])
+			w.pause_time = int(k["Pauses"][1])
 			for i in k["chars"].size():
 				es.append(_hit_entity(w, k["chars"][i], 56 + i))
 			w.players = es
@@ -235,10 +238,13 @@ func _run(w: World, k: Dictionary) -> String:
 			var out := PackedStringArray([str(w.randseed)])
 			for e in es:
 				out.append("%d %d %s%s" % [int(e.in_guard_dist), e.atk_tmp, _hit_state(w, e), _own_state(e)])
+			var es2 = w.env_shake
+			out.append("shake %d %s %s %s %s %s %s %s %d" % [es2.time, _h(es2.freq), _h(es2.ampl), _h(es2.phase), _h(es2.mul),
+					_h(es2.dir), _h(es2.diradd), _h(es2.decay), es2.cur_time])
 			return " | ".join(out)
 		"ko":
 			return _run_ko(w, k)
-		"change", "gethit", "targets", "version", "bind":
+		"change", "gethit", "targets", "version", "bind", "pause":
 			return _run_own(w, k)
 		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
 			var a := _push_entity(w, k["chars"][0], 56)
@@ -311,7 +317,8 @@ static func _hit_state(w: World, e: Entity) -> String:
 		tb += "%d:%d," % [v[0], v[1]]
 	var snd := _sounds(w, e)
 	for x in e.explods:
-		snd += " spark %d:%d:%s:%s:%s:%s" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x._relative.x), _h(x._relative.y), _h(x.facing)]
+		snd += " spark %d:%d:%s:%s:%s:%s:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x._relative.x), _h(x._relative.y), _h(x.facing),
+			x.priority]
 	var f := [e.move_contact_type, e.move_contact_time, e.hit_pause_time, _ints(e.targets), _ints(e.hitdef_targets_buffer),
 		_ints(e.hitdef_targets), e.juggle, e.mhv_power, g.power, e.unique_hit_count, e.received_hits, int(e.counter_hit),
 		e.unhittable_time, int(e.hitdef_contact), _h(e.p1_facing), e.spr_priority, int(e.get_hit), int(e.changing_state),
@@ -322,7 +329,7 @@ static func _hit_state(w: World, e: Entity) -> String:
 		_h(g.ground_velocity[0])]
 	return ("mc %d %d hp %d tg %s hdtb %s hdt %s jg %d pw %d %d uhc %d rh %d ch %d ut %d hc %d p1f %s spr %d gh %d st %d snd %s " +
 		"hd %d %d ghv %d %d %d %d %s %s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %s %s %s %s") % f + \
-		_hit_state_fall(e) + _bind(e)
+		_hit_state_fall(e) + _bind(e) + " mt %d %d" % [e.super_move_time, e.pause_move_time]
 
 
 # An entity's bind, as camera_cases.go's bindOf writes it
@@ -385,6 +392,8 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	e.hit_tmp = int(h["Hittmp"])
 	e.juggle = int(h["Juggle"])
 	e.unhittable_time = int(h["UnhittableTime"])
+	e.super_move_time = int(h["MoveTimes"][0])
+	e.pause_move_time = int(h["MoveTimes"][1])
 	e.state_type = String(h["StateType"])
 	e.state_no = int(h["StateNo"])
 	var slots: Array = h["Hitby"] if h["Hitby"] != null else []
@@ -568,6 +577,8 @@ static func _run_own(w: World, k: Dictionary) -> String:
 			return _run_version(w, e, op)
 		"bind":
 			return _run_bind(w, es, op["Steps"])
+		"pause":
+			return _run_pause(w, es, op["Pause"])
 	var targets: Array = op["Targets"] if op["Targets"] != null else []
 	for i in targets.size():
 		var t: Dictionary = targets[i]
@@ -693,6 +704,138 @@ static func _run_bind(w: World, es: Array[Entity], steps: Array) -> String:
 			if now != last[i]:
 				last[i] = now
 				line += " / " + now
+		out.append(line)
+	return " | ".join(out)
+
+
+# All that a pause step may change of an entity, as pause_cases.go's pauseChar writes it
+static func _pause_char(e: Entity) -> String:
+	var snd := ""
+	for x in e.explods:
+		snd += " spark %d:%d:%s:%s:%s:%s:%d" % [x.owner_id, x.anim_no, x.anim_ffx, _h(x._relative.x), _h(x._relative.y), _h(x.facing),
+			x.priority]
+	return "%d mt %d %d prev %d %d dark %d ut %d pb %d at %d super %s %s fall %s def %s hits %d %d %d ht %d ak %d fc %d dr %d hb %d %d tg %s pt %d%s" % [
+		e.id, e.super_move_time, e.pause_move_time, e.prev_super_move_time, e.prev_pause_move_time, e.ignore_darken_time,
+		e.unhittable_time, int(e.pause_bool), e.act_tmp, _h(e.super_defense_mul), _h(e.super_defense_mul_buffer),
+		_h(e.fall_defense_mul), _h(e.final_defense), e.hit_count, e.unique_hit_count, e.received_hits, e.hit_tmp, e.atk_tmp,
+		e.ghv.fallcount, e.ghv.down_recovertime, e.hitby[0][0], e.hitby[0][1], _ints(e.targets), e.pause_time_left(), snd]
+
+
+# A character's commands that only say how they were stepped (World.command_update)
+class SaidCommands extends CommandList:
+	var said := ""
+
+	func _init() -> void:
+		super(null)
+
+	func input_update(_held: int, _fb_flip: bool) -> void:
+		pass
+
+	func step(hold := false, extratime := 0) -> void:
+		said = "%d %d" % [int(hold), extratime]
+
+
+# The two pauses and the global flags, as pause_cases.go's pauseWorld writes them
+static func _pause_world(w: World) -> String:
+	return "%d %d %d %d / %d %d %d %d / %d %d %d %d" % [w.super_time, w.super_time_buffer, w.super_player_no, w.super_end_cmd_buf_time,
+		w.pause_time, w.pause_time_buffer, w.pause_player_no, w.pause_end_cmd_buf_time, int(w.assert_no_ko_slow),
+		int(w.assert_timer_freeze), int(w.assert_intro), int(w.assert_round_not_over)]
+
+
+# The pauses' steps, as pause_cases.go's runPause takes them: each through the call the generated code or the tick makes
+static func _run_pause(w: World, es: Array[Entity], op: Dictionary) -> String:
+	w.intro = 0
+	w.super_time = int(op["Super"][0])
+	w.super_time_buffer = int(op["Super"][1])
+	w.super_player_no = int(op["Super"][2])
+	w.super_end_cmd_buf_time = int(op["Super"][3])
+	w.pause_time = int(op["Pause"][0])
+	w.pause_time_buffer = int(op["Pause"][1])
+	w.pause_player_no = int(op["Pause"][2])
+	w.pause_end_cmd_buf_time = int(op["Pause"][3])
+	w.common_anims = TraceLib.common_set("0:5,100:5") # a common action 7 does not exist
+	var last := []
+	for i in es.size():
+		var e := es[i]
+		var x: Dictionary = op["Chars"][i]
+		e.super_move_time = int(x["Move"][0])
+		e.pause_move_time = int(x["Move"][1])
+		e.prev_super_move_time = int(x["Prev"][0])
+		e.prev_pause_move_time = int(x["Prev"][1])
+		e.ignore_darken_time = int(x["Dark"])
+		e.hit_pause_time = int(x["HitPause"])
+		e.super_defense_mul = _f(x["Mul"][0])
+		e.super_defense_mul_buffer = _f(x["Mul"][1])
+		e.fall_defense_mul = _f(x["Mul"][2])
+		e.custom_defense = _f(x["Mul"][3])
+		e.defense_mul_delay = x["Delay"]
+		e.char_data.constants["data.defence"] = int(x["Defence"])
+		e.char_data.constants["data.fall.defence_up"] = int(x["DefenceUp"])
+		e.state_no = int(x["StateNo"])
+		e.state_time = int(x["StateTime"])
+		e.hit_count = int(x["Hits"][0])
+		e.unique_hit_count = int(x["Hits"][1])
+		e.received_hits = int(x["Hits"][2])
+		e.ghv.fallcount = int(x["Fallcount"])
+		e.ghv.down_recovertime = int(x["Recover"])
+		e.key_ctrl = false # its keys change its state, which the traces see
+		e.commands = SaidCommands.new()
+		e.char_data.table["input.pauseonhitpause"] = 1.0 if x["Buffers"] else 0.0
+		e.char_data.table["input.fbflipenemydistance"] = -1.0 # the engine's default
+		last.append(_pause_char(e))
+	var world_last := _pause_world(w)
+	var out := PackedStringArray()
+	for s in op["Steps"]:
+		var e := es[int(s["C"])]
+		var line: String = s["What"]
+		match s["What"]:
+			"pause":
+				w.pause_end_cmd_buf_time = int(s["End"])
+				e.set_pause_time(int(s["Time"]), int(s["Move"]))
+			"super":
+				w.super_end_cmd_buf_time = int(s["End"])
+				e.sp_time = int(s["Time"])
+				e.sp_move_time = int(s["Move"])
+				e.sp_unhittable = s["On"]
+				e.sp_p2_def_mul = _f(s["F"])
+				e.sp_anim = int(s["Anim"])
+				e.sp_ffx = s["Ffx"]
+				e.sp_pos = Vector3(_f(s["At"][0]), _f(s["At"][1]), 0.0)
+				e.super_pause()
+			"flags":
+				w.assert_no_ko_slow = true
+				w.assert_timer_freeze = true
+				w.assert_intro = true
+				w.assert_round_not_over = true
+			"timers":
+				w.step_pauses()
+			"prepare":
+				e.minus = 3
+				StateRunner.action_prepare(e)
+			"update":
+				w.update_tick(e)
+			"hitadd":
+				e.hit_add(int(s["Time"]))
+			"state":
+				e.move_type = s["Ffx"]
+				e.state_no = int(s["Time"])
+				e.state_time = int(s["Move"])
+				e.hit_pause_time = int(s["End"])
+		for i in es.size():
+			var now := _pause_char(es[i])
+			if now != last[i]:
+				last[i] = now
+				line += " / " + now
+		var now_world := _pause_world(w)
+		if now_world != world_last:
+			world_last = now_world
+			line += " / world " + now_world
+		if s["What"] == "commands":
+			for g in es:
+				g.no_auto_turn = true # the turn itself is the char cases'; what lets it happen is what buffers no command
+			w.command_update()
+			for g in es:
+				line += " / " + (g.commands as SaidCommands).said
 		out.append(line)
 	return " | ".join(out)
 

@@ -32,12 +32,9 @@ ss.sts:169	the controller DisplayToClipboard, not ported yet
 ss.sts:1724	the expression form CallerArgs; the trigger GetHitVar damage, not ported yet; the trigger ProjContactTime, not ported yet; the trigger UniqHitCount, not ported yet
 ss.sts:175	the controller DisplayToClipboard, not ported yet
 ss.sts:1776	the controller PalFX, not ported yet
-ss.sts:1785	the controller Pause, not ported yet
 ss.sts:181	the controller DisplayToClipboard, not ported yet
 ss.sts:1824	AssertSpecial's flag nojugglecheck, not ported yet
 ss.sts:187	the controller DisplayToClipboard, not ported yet
-ss.sts:1871	the controller SuperPause, not ported yet
-ss.sts:1884	the controller SuperPause, not ported yet; the expression form CallerArgs
 ss.sts:193	the controller DisplayToClipboard, not ported yet
 ss.sts:1936	the controller AfterImage, not ported yet
 ss.sts:199	the controller DisplayToClipboard, not ported yet

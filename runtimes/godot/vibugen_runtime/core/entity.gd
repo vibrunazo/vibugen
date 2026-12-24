@@ -79,7 +79,7 @@ var power := 0
 var ctrl := false # SCF_ctrl
 var over_alive := false # SCF_over_alive: sent to its win or lose pose this round (the round's end, World.round_over_step)
 # finalDefense: the defence life is divided by, 1.0 from Char.init, then each tick data.defence / 100 in float32
-# (Char.update; DefenceMulSet, SuperPause's and the fall's multipliers are refused or never set, so they are 1)
+# times DefenceMulSet's, SuperPause's and the fall's multipliers (World.update_tick)
 var final_defense := 1.0
 var la_absolute := false # LifeAdd's locals while its Run reads its parameters, in the generated forms (la_begin)
 var la_kill := true
@@ -91,6 +91,13 @@ var tg_time := 1
 var tg_pos := Vector3.ZERO
 var tg_kill := true
 var tg_absolute := false
+var sp_time := 0 # the Run locals of SuperPause and Pause (sp_begin, pause_begin), of which Pause has the first two
+var sp_move_time := 0
+var sp_unhittable := true
+var sp_p2_def_mul := 1.0
+var sp_anim := -1
+var sp_ffx := ""
+var sp_pos := Vector3.ZERO
 var hit_pause_time := 0
 var anim_no := 0 # animNo: the action in use, which a change into one the character does not have leaves
 var anim: AnimClock = null # its clock (anim); null before any
@@ -110,6 +117,14 @@ var hitdef: HitDef = HitDef.new() # c.hitdef: the HitDef the entity last ran
 # cleared, its flag 0, playerid and playerno 0 (HitBy.clear zeroes it)
 var hitby := _cleared_hitby()
 var unhittable_time := 0 # c.unhittableTime: while above 0 no attack can hit it
+# The ticks it may still move in a super pause and in a pause (superMovetime, pauseMovetime), and what they were as this tick
+# began, which only PauseTime reads (pause_time_left); and the ticks it is drawn bright in a super pause's darkness
+# (ignoreDarkenTime), for whoever draws
+var super_move_time := 0
+var pause_move_time := 0
+var prev_super_move_time := 0
+var prev_pause_move_time := 0
+var ignore_darken_time := 0
 # What a hit's result sets (core/hit_result.gd): AttackMulSet is refused, so attackMul stays 1; MoveHitVar's fields
 # (mhv); hitdefContact; the fall's time and its flag the tick before; receivedHits; the defence multipliers, of which
 # DefenceMulSet sets customDefense and defenseMulDelay
@@ -121,7 +136,7 @@ var offset := Vector2.ZERO # c.offset: the controller Offset's, times the entity
 var down_hit_offset := false # downHitOffset: hit while lying on the ground with a y velocity; posUpdate moves it once
 var mhv_sparkxy := [0.0, 0.0]
 var mhv_frame := false
-var explods: Array[Explod] = [] # sys.explods[playerNo], in the order made: its hits' sparks, the only ones ported
+var explods: Array[Explod] = [] # sys.explods[playerNo], in the order made: the sparks of its hits and its SuperPauses, the only ones ported
 var mhv_playerid := 0
 var mhv_playerno := 0
 var hitdef_contact := false
@@ -134,6 +149,7 @@ var custom_defense := 1.0
 var dm_value := 1.0 # DefenceMulSet's value while its Run reads it, in the generated forms
 var defense_mul_delay := false
 var super_defense_mul := 1.0
+var super_defense_mul_buffer := 1.0 # superDefenseMulBuffer: the other side's p2defmul since its last update, multiplied up
 var fall_defense_mul := 1.0
 # The bind of a target (setBindToId, setBindTime, char.go 3261-3265): who holds it, -1 for nobody; for how many ticks, 0 for
 # not at all, below 0 without end; where from the holder, along the holder's facing, an axis that is not held being NaN; and
@@ -417,6 +433,113 @@ func tg_begin() -> void:
 	tg_pos = Vector3.ZERO
 	tg_kill = true
 	tg_absolute = false
+
+
+# pause.Run's start (bytecode.go 10427-10428)
+func pause_begin() -> void:
+	sp_time = 0
+	sp_move_time = 0
+	world.pause_bg = true
+	world.pause_end_cmd_buf_time = 0
+
+
+# superPause.Run's start (bytecode.go 10469-10484): 30 ticks, unhittable, the stage at half its light and standing still, its
+# spark the common action 100 at this character's axis
+func sp_begin() -> void:
+	sp_time = 30
+	sp_move_time = 0
+	sp_unhittable = true
+	sp_p2_def_mul = Support.f32(char_data.table["super.targetdefencemul"])
+	sp_anim = 100
+	sp_ffx = "f"
+	sp_pos = Vector3.ZERO
+	world.super_brightness = 0.5
+	world.super_pause_bg = true
+	world.super_end_cmd_buf_time = 0
+
+
+# superPause_p2defmul (bytecode.go 10515-10519): a value of 0 or less leaves the character's own
+func sp_set_p2_def_mul(x: float) -> void:
+	if x > 0:
+		sp_p2_def_mul = x
+
+
+# superPause.Run's end (bytecode.go 10531-10550): its spark, behind no other, then Char.setSuperPauseTime
+func super_pause() -> void:
+	if sp_anim >= 0:
+		spawn_spark(sp_anim, sp_ffx, [sp_pos.x, sp_pos.y], 0)
+	set_super_pause_time(sp_time, sp_move_time, sp_unhittable, sp_p2_def_mul)
+
+
+# Char.setPauseTime (char.go 9155-9171): the pause that begins on the next tick, unless one another player asked for on this
+# tick is as long: a player's own, or one asked for from a state of another's, replaces it whatever its length. Then this
+# character's move time, none if it is longer than the pause; one tick less while a pause runs, for this tick was counted
+func set_pause_time(t: int, move: int) -> void:
+	if ~t < world.pause_time_buffer or world.pause_player_no == player_no or player_no != state_owner_player_no():
+		world.pause_time_buffer = ~t
+		world.pause_player_no = player_no
+		if world.pause_end_cmd_buf_time < 0 or world.pause_end_cmd_buf_time > t:
+			world.pause_end_cmd_buf_time = 0
+	pause_move_time = maxi(0, move)
+	if pause_move_time > t:
+		pause_move_time = 0
+	elif world.pause_time > 0 and pause_move_time > 0:
+		pause_move_time -= 1
+
+
+# Char.setSuperPauseTime (char.go 9173-9213): the same for a super pause; then, for one tick more, since the pause begins on the
+# next, the ticks no attack can hit this character and those it is drawn bright; and p2defmul for every character of
+# another side, taken by the next update of each (World.update_tick). propagateIgnoreDarkenTime reaches only helpers
+func set_super_pause_time(t: int, move: int, unhittable: bool, p2_def_mul: float) -> void:
+	if ~t < world.super_time_buffer or world.super_player_no == player_no or player_no != state_owner_player_no():
+		world.super_time_buffer = ~t
+		world.super_player_no = player_no
+		if world.super_end_cmd_buf_time < 0 or world.super_end_cmd_buf_time > t:
+			world.super_end_cmd_buf_time = 0
+	super_move_time = maxi(0, move)
+	if super_move_time > t:
+		super_move_time = 0
+	elif world.super_time > 0 and super_move_time > 0:
+		super_move_time -= 1
+	var with_this := Support.i32(t + int(t > 0))
+	if unhittable:
+		unhittable_time = with_this
+	ignore_darken_time = with_this
+	if p2_def_mul != 1.0:
+		for e in world.players:
+			if e.team_side != team_side:
+				e.super_defense_mul_buffer = Support.f32(e.super_defense_mul_buffer * p2_def_mul)
+
+
+# Char.pauseTimeTrigger (char.go 6035-6044), IKEMEN GO's PauseTime, which the traces hold: the ticks left of the pause that
+# holds this character, the longer of the two; 0 for one that moved in it as this tick began
+func pause_time_left() -> int:
+	var p := 0
+	if world.super_time > 0 and prev_super_move_time == 0:
+		p = world.super_time
+	if world.pause_time > 0 and prev_pause_move_time == 0 and p < world.pause_time:
+		p = world.pause_time
+	return p
+
+
+# Char.hitAdd (char.go 7521-7553): hits added to this character's counts (HitCount and UniqHitCount), and to those received
+# by its first target that exists or, when it holds none, by each player of the other side that has some or is in move
+# type H. received_hits is read by the fight screen's combo count, which is not ported, and by nothing a character reads
+func hit_add(h: int) -> void:
+	if h == 0:
+		return
+	hit_count = Support.i32(hit_count + h)
+	unique_hit_count = Support.i32(unique_hit_count + h)
+	if not targets.is_empty():
+		for tid in targets:
+			var t = world.player_by_id(tid)
+			if t != null:
+				t.received_hits = Support.i32(t.received_hits + h)
+				break
+	elif team_side != 0:
+		for e in world.players:
+			if e.player_type and team_side - 1 != (e.player_no & 1) and (e.received_hits != 0 or e.move_type == "H"):
+				e.received_hits = Support.i32(e.received_hits + h)
 
 
 # Char.getTarget (char.go 8338-8364) with no index, which is IKEMEN GO's own: the targets that exist, with an id of 0 or more
@@ -746,6 +869,11 @@ func prepare_round() -> void:
 	guard_count = 0
 	unique_hit_count = 0
 	unhittable_time = 0
+	super_move_time = 0
+	pause_move_time = 0
+	prev_super_move_time = 0
+	prev_pause_move_time = 0
+	ignore_darken_time = 0
 	hit_pause_time = 0
 	ctrl = false # systemFlag
 	ko = false
@@ -766,6 +894,7 @@ func prepare_round() -> void:
 	attack_mul = [1.0, 1.0, 1.0, 1.0]
 	fall_defense_mul = 1.0
 	super_defense_mul = 1.0
+	super_defense_mul_buffer = 1.0
 	custom_defense = 1.0
 	defense_mul_delay = false
 	final_defense = float(char_data.constants["data.defence"]) / 100.0
@@ -775,13 +904,14 @@ func prepare_round() -> void:
 	enemy_near_clear()
 
 
-# A hit's spark: spawnExplod and commitExplod (char.go 7011-7026, 7087-7160) as hitResultCheck's hitspark calls them,
-# offset from this character, forward and down. An action that does not exist makes none. ExplodMax is not ported
-func spawn_spark(no: int, ffx: String, place: Array) -> void:
+# The spark of a hit or of a SuperPause: spawnExplod and commitExplod (char.go 7011-7026, 7087-7160) as hitResultCheck's
+# hitspark and superPause.Run call them, offset from this character, forward and down; priority is its place among the
+# sparks (Explod.priority). An action that does not exist makes none. ExplodMax is not ported
+func spawn_spark(no: int, ffx: String, place: Array, priority: int) -> void:
 	var set = char_data.anims if ffx == "s" else world.common_anims
 	var index: int = set.index_of(no) if set != null else -1
 	if index >= 0:
-		explods.append(Explod.new(self, AnimClock.new(set, index), no, ffx, place))
+		explods.append(Explod.new(self, AnimClock.new(set, index), no, ffx, place, priority))
 
 
 # System.explodUpdate (system.go 3048-3067) for this player's: each updated, the ended ones removed
@@ -1010,7 +1140,7 @@ func offset_y() -> float:
 	return Support.f32(Support.f32(char_data.constants["size.draw.offset.y"]) + Support.f32(offset.y / local_scale))
 
 
-# Char.distY (char.go 9000-9012), unbound
+# Char.distY (char.go 9000-9012), with the offset of one held in a MUGEN character's state
 func dist_y(opp, oc) -> float:
 	var cpos := Support.f32(pos.y * local_scale)
 	if bind_to_id > 0 and not is_nan(bind_pos.x) and st_wgi().mugen_character(): # as dist_x: x's test here too (9005)
@@ -1100,6 +1230,11 @@ func screen_pos_y_of(oc) -> float:
 	return Support.f32(Support.f32(Support.f32(pos.y * local_scale) - world.camera.screen_pos[1]) / oc.local_scale)
 
 
+# CameraPos x (bytecode.go 2186-2187): the camera's place in this entity's units
+func camera_pos_x() -> float:
+	return Support.f32(world.camera.pos[0] / local_scale)
+
+
 # OC_gamewidth (bytecode.go 2234-2241): Char.gameWidth (char.go 5462-5464), the state owner's localcoord width over
 # the camera's scale; the screen width alone for a MUGEN 1.0 character (the working state's) whose
 # default.legacygamedistancespec is 1
@@ -1139,12 +1274,12 @@ func in_guard_state() -> bool:
 
 
 # Char.checkCornerPush (char.go 9717-9790): how far a hit's corner push moves the attacker this tick and what its
-# velocity is multiplied by after. SuperPause is refused, so sys.supertime is 0; AssertSpecial's nocornerpush is
+# velocity is multiplied by after: nothing in a super pause (a pause does not stop it). AssertSpecial's nocornerpush is
 # refused, so the push always applies; a projectile never hits (projid -1). The reference getter is the last of the run
 # order that is a player in move type H hit by this entity. stWgi in actionRun's posUpdate (minus 0) is the state
 # owner's character.
 func check_corner_push() -> Array:
-	if mhv_cornerpush_veloff == 0.0:
+	if mhv_cornerpush_veloff == 0.0 or world.super_time != 0:
 		return [0.0, 1.0]
 	var mul := 1.0
 	var any_found := false
@@ -1494,10 +1629,10 @@ func add_others_commands(other) -> void:
 
 
 # The commands stepped, every player's, and their buffers reset (char.go 13291-13312)
-func step_commands(hpbuf := false, extratime := 0) -> void:
-	commands.step(hpbuf, extratime)
+func step_commands(hold := false, extratime := 0) -> void:
+	commands.step(hold, extratime)
 	for list: CommandList in others_commands.values():
-		list.step(hpbuf, extratime)
+		list.step(hold, extratime)
 
 
 func reset_commands() -> void:

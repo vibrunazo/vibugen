@@ -64,7 +64,8 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 # players' commands; each player's start life, the run's; then World.start_match, and the engine's frames before
 # tick 0, which hold no key (probe 30), given to the commands with the facing the reset left.
 static func world_at_start(trace_path: String, ticks: Dictionary, char_names: String, vm: bool, inputs := {},
-		stage_path := "", start_life := [-1, -1]) -> World:
+		stage_path := "", start_life := [-1, -1],
+		start_power := [-1, -1]) -> World:
 	InputReader.method = 0 # the pin's SOCDResolution (oracle/config/config.ini), not the runtime's shipped 4
 	var names := char_names.split(",")
 	var datas := {}
@@ -92,6 +93,7 @@ static func world_at_start(trace_path: String, ticks: Dictionary, char_names: St
 	world.randseed = read_seed(trace_path)
 	seed_inputs(world, ticks)
 	world.start_life = start_life
+	world.start_power = start_power
 	world.start_match()
 	if not inputs.is_empty():
 		for e in world.players:
@@ -560,9 +562,10 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 			out.store_line("C t=%d player=%d bits=%s" % [t, e.player_no + 1, b])
 	for slot in world.players.size():
 		var e: Entity = world.players[slot]
-		out.store_line("E t=%d slot=%d id=%d state=%d statetype=%s movetype=%s vx=%s vy=%s anim=%d elem=%d life=%d power=%d ctrl=%d facing=%s hitpause=%d shake=%d targets=%d" % [
+		out.store_line("E t=%d slot=%d id=%d state=%d statetype=%s movetype=%s vx=%s vy=%s anim=%d elem=%d life=%d power=%d ctrl=%d facing=%s hitpause=%d pausetime=%d shake=%d targets=%d" % [
 			t, slot, e.id, e.state_no, e.state_type, e.move_type, bits(e.vel.x), bits(e.vel.y), e.anim_no, elem(e),
-			e.life, e.power, int(e.ctrl), bits(e.facing), e.hit_pause_time, e.ghv.hitshaketime, e.num_target(-1)])
+			e.life, e.power, int(e.ctrl), bits(e.facing), e.hit_pause_time, e.pause_time_left(), e.ghv.hitshaketime,
+			e.num_target(-1)])
 		var maps := []
 		for m in [e.vars, e.fvars, e.sysvars, e.sysfvars]:
 			var keys: Array = m.keys()

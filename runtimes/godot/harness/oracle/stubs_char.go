@@ -15,6 +15,7 @@ const (
 	ST_N
 	ST_U
 	ST_MASK = 1<<iota - 1
+	ST_SCA  = ST_S | ST_C | ST_A
 )
 
 // IErr: an int parameter not given (common.go)
@@ -97,7 +98,9 @@ const (
 	ASF_nokofall
 	ASF_nokovelocity
 	ASF_noscore
-	ASF_nofacep2 // a change of state in a character's own code reads it: refused too
+	ASF_nofacep2        // a change of state in a character's own code reads it: refused too
+	ASF_nofalldefenceup // Char.update reads these two: refused too
+	ASF_nofallcount
 )
 
 type charGlobal struct {
@@ -106,9 +109,11 @@ type charGlobal struct {
 		ko                                                       struct{ echo int32 } // the ko cases set it
 		liedown                                                  struct{ time int32 }
 		guard                                                    struct{ sparkno int32 }
+		fall                                                     struct{ defence_mul float32 } // the pause cases set it
 	}
-	attackBase int32    // the hit cases set it ([Data]'s attack)
-	velocity   struct { // the KO's added velocity: the hit cases set it
+	defenceBase int32    // the pause cases set it ([Data]'s defence)
+	attackBase  int32    // the hit cases set it ([Data]'s attack)
+	velocity    struct { // the KO's added velocity: the hit cases set it
 		air struct {
 			gethit struct {
 				ko struct {
@@ -205,20 +210,26 @@ type Char struct {
 	// attack multipliers and the version; the rest start as a new character's
 	life, mctime, hitPauseTime, sprPriority, fallTime, uniqHitCount, receivedHits int32
 	superMovetime, pauseMovetime                                                  int32
-	hoverIdx                                                                      int
-	stchtmp, hoverKeepState, hitdefContact, prevfallflag, kovelocity, counterHit  bool
-	mctype                                                                        MoveContact
-	hover                                                                         []HitOverride
-	hitdefTargetsBuffer                                                           []int32
-	attackMul                                                                     [4]float32
-	finalDefense                                                                  float64
-	customDefense                                                                 float32
-	defenseMulDelay                                                               bool
-	receivedDmg                                                                   int32
-	palfx                                                                         *PalFX
-	p1facing                                                                      float32
-	vgSounds                                                                      string
-	vgExplods                                                                     []*Explod
+	// the pause cases set these
+	hitCount, ignoreDarkenTime, prevSuperMovetime, prevPauseMovetime             int32
+	superDefenseMul, superDefenseMulBuffer, fallDefenseMul                       float32
+	cmd                                                                          *struct{} // not nil: it has commands, as a player has
+	children                                                                     []int32   // none: no helper in the cases
+	platformPosY, groundAngle                                                    float32   // written, never compared
+	hoverIdx                                                                     int
+	stchtmp, hoverKeepState, hitdefContact, prevfallflag, kovelocity, counterHit bool
+	mctype                                                                       MoveContact
+	hover                                                                        []HitOverride
+	hitdefTargetsBuffer                                                          []int32
+	attackMul                                                                    [4]float32
+	finalDefense                                                                 float64
+	customDefense                                                                float32
+	defenseMulDelay                                                              bool
+	receivedDmg                                                                  int32
+	palfx                                                                        *PalFX
+	p1facing                                                                     float32
+	vgSounds                                                                     string
+	vgExplods                                                                    []*Explod
 	// the ko cases set these
 	lifeMax, redLife, koEchoTimer int32
 	pauseBool, ownpal, immortal   bool

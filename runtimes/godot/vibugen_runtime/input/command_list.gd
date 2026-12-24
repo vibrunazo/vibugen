@@ -3,7 +3,7 @@
 # vibugen under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).
 #
 # Not ported: the rest of InputUpdate, where the input comes from (the AI, a replay, the network, a local pad) and
-# AssertInput and ShiftInput, IKEMEN GO's only; Step's AI and pause arguments (command.gd says why).
+# AssertInput and ShiftInput, IKEMEN GO's only; Step's AI argument (command.gd says why).
 extends RefCounted
 
 const Command := preload("res://vibugen_runtime/input/command.gd")
@@ -70,11 +70,11 @@ func add(c: Command) -> void:
 
 # Step: one tick of every command; a command that completes clears the others of its name, so that pressing a
 # button for each of them does not complete the same move again.
-func step(hpbuf := false, extratime := 0) -> void:
+func step(hold := false, extratime := 0) -> void:
 	var completed := {}
 	for group in commands:
 		for c: Command in group:
-			c.step(buffer, hpbuf, extratime)
+			c.step(buffer, hold, extratime)
 			if c.complete_frame:
 				c.clear(false)
 				completed[c.name] = true

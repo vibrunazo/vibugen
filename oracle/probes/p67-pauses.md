@@ -157,14 +157,14 @@ IKEMEN GO's own. `VG_CHARS=tests/synthetic-fixtures/vgpause`, `VG_STCOMMON=commo
 - `PosSet` counts from the camera, which L leaves at 10: the places are now set less `camerapos x`, and P1's in E and F at 72 from it.
 - `SelfState` ends state -2, so the life of the next case was not put back: it is the last of the three now.
 - In A and B P2 pressed back a tick before T and had walked a step on T - 1. S's state does not walk; the checker had it walk.
-
-**Run p67u**, the same day, after the page's section was committed: 406 checks, 0 differences, on the headless build with vibugen's common states and with IKEMEN GO's
-own; stock against headless 0 of 990 lines. Two slips, neither in an expected value: the second player's state had the number of
-another (556, now 560), and the checker divided the places by the character's units twice. The other three runs were made again with the changed fixture: only
-the line that names its files' hash differs.
 - Run t: the first hit pushed P2 out of the last one's reach. P1's state had no end, and a round's win poses wait for a winner with control
   (system.go 3401), up to 900 ticks: the round was held by that and not by RoundNotOver. It ends now, and P1 asserts the flag for
   400 turns, not 300, so that the round has reached the point the flag holds. And in the second round the variables are 0 again,
   so that run p67's cases began there.
 
-The traces `traces/p67-tev.trace`, `p67s-tev.trace` and `p67t-tev.trace` are the headless runs' with vibugen's states, whole.
+**Run p67u**, the same day, after the page's section was committed: 406 checks, 0 differences, on the headless build with vibugen's common states and with IKEMEN GO's
+own; stock against headless 0 of 990 lines. Two slips, neither in an expected value: the second player's state had the number of
+another (556, now 560), and the checker divided the places by the character's units twice. The other three runs were made again with the changed fixture: only
+the line that names its files' hash differs.
+
+The traces `traces/p67-tev.trace`, `p67s-tev.trace`, `p67t-tev.trace` and `p67u-tev.trace` are the headless runs' with vibugen's states, whole.

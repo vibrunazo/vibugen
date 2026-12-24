@@ -420,7 +420,7 @@ func _place_entity(e: Entity, nodes: Array, view: Array) -> int:
 	var at := Vector2(axis.x - view[2] * (ax if xs > 0 else w - ax), axis.y - view[2] * (ay if ys > 0 else h - ay))
 	var trans := _frames[k + 6]
 	var b: Array = Blend.alpha_to_blend(trans, trans, _frames[k + 7], _frames[k + 8], float(_frames[k + 7]),
-		float(_frames[k + 8]), 1.0)
+		float(_frames[k + 8]), _brightness(e))
 	var row: int = _remap[e.player_no][_sprite_set.palettes[i]]
 	var used := 0
 	for p: Array in Blend.passes(b[0], b[1], b[2]):
@@ -441,6 +441,12 @@ func _place_entity(e: Entity, nodes: Array, view: Array) -> int:
 		s.position = at
 		s.material = _material(p, row)
 	return used
+
+
+# How bright a player is drawn (system.go 3635-3641): in a SuperPause with darken, half, but for the one who made it. IKEMEN GO
+# darkens a stage's pictures too, but not its plain colour, which is all this one has.
+func _brightness(e: Entity) -> float:
+	return world.super_brightness if world.super_time > 0 and e.ignore_darken_time <= 0 else 1.0
 
 
 func _material(p: Array, row: int) -> ShaderMaterial:

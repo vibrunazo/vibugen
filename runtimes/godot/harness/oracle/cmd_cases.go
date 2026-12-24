@@ -42,6 +42,10 @@ const (
 const (
 	inFlip  = 1 << 14
 	inReset = 1 << 15
+	// what holds the commands' buffer this tick, and the tick more a hit pause gives a character from before MUGEN 1.0
+	inHitPause = 1 << 16
+	inPause    = 1 << 17
+	inExtra    = 1 << 18
 )
 
 type cmdStepJ struct {
@@ -234,14 +238,15 @@ func cmdToJ(c *Command, src string) cmdJ {
 }
 
 // cmdTick runs one tick of input through the list: the input update of a character's commands, then BufReset on a
-// tick with no input, or Step (not the AI, no hitpause or pause buffering).
+// tick with no input, or Step (not the AI), in a hit pause or a pause that buffers when the tick says so (char.go 13308-13315).
 func cmdTick(cl *CommandList, in int) {
 	inputUpdate(cl.Buffer, in)
 	if in&inReset != 0 {
 		cl.BufReset()
 		return
 	}
-	cl.Step(false, false, false, false, 0)
+	hpbuf, pausebuf := in&inHitPause != 0, in&inPause != 0
+	cl.Step(false, false, hpbuf, pausebuf, Btoi(hpbuf || pausebuf)+Btoi(in&inExtra != 0))
 }
 
 // inputUpdate is the end of CommandList.InputUpdate for a character: B and F from L and R by the facing flag, SOCD,
@@ -637,6 +642,7 @@ func perturb(r *rand.Rand, ticks []int, stepTicks []int, defs []cmdDef) ([]int, 
 
 func genCmd(dir string) {
 	r := rand.New(rand.NewSource(20261211))
+	rp, held := rand.New(rand.NewSource(20261230)), 0 // the pauses, drawn apart
 	cases, err := os.Create(filepath.Join(dir, "cmd.cases"))
 	check(err)
 	exp, err := os.Create(filepath.Join(dir, "cmd.expected"))
@@ -734,6 +740,16 @@ func genCmd(dir string) {
 		if len(ticks) > 200 {
 			ticks = ticks[:200]
 		}
+		if rp.Intn(3) == 0 { // a hit pause or a pause, or two, at any time
+			ticks = append([]int(nil), ticks...)
+			for i := rp.Intn(2); i >= 0; i-- {
+				hold := pick(rp, []int{inHitPause, inHitPause | inExtra, inPause})
+				for at, end := rp.Intn(len(ticks)), 1+rp.Intn(20); at < len(ticks) && end > 0; at, end = at+1, end-1 {
+					ticks[at] |= hold
+				}
+			}
+			held++
+		}
 		result, ever := runCmdCase(defs, socd, ticks, nil)
 		c := cmdCaseJ{Kind: "cmd", Socd: socd, Ticks: ticks}
 		for _, d := range defs {
@@ -796,6 +812,6 @@ func genCmd(dir string) {
 	fmt.Printf("cmd: %d distinct cases (%d repeats left out), %d with a command that completed, %d where the "+
 		"first definition did; the solver completed %d first definitions on IKEMEN GO's matcher and could not "+
 		"complete %d; perturbations %v; %d distinct keys (key, /, ~, $, a charge) and %d distinct matcher states "+
-		"after a tick; and %d cases that stop\n", n, dup, anyMatch, targetMatch, solved, unsolvable, kinds, len(forms),
-		len(states), nstop)
+		"after a tick; %d cases with a pause; and %d cases that stop\n", n, dup, anyMatch, targetMatch, solved, unsolvable, kinds, len(forms),
+		len(states), held, nstop)
 }

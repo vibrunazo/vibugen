@@ -3,9 +3,8 @@
 # ported for vibugen under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).
 #
 # Not ported: what the scope refuses never reaches it ("|" stops; the settings buffer.hitpause, buffer.pauseend and
-# buffer.shared are always IKEMEN GO's default, on), and the caller's part of Step: the AI's ways (its ai and isHelper
-# arguments) and buffering through a hitpause or a pause (hpbuf, pausebuf, extratime), which come with the steps that
-# port those (docs/port-map.md). IKEMEN GO's cursteptime is set and never read, and is not kept.
+# buffer.shared are always IKEMEN GO's default, on), and the AI's part of Step (its ai and isHelper arguments). IKEMEN
+# GO's cursteptime is set and never read, and is not kept.
 extends RefCounted
 
 const CommandKey := preload("res://vibugen_runtime/input/command_key.gd")
@@ -59,12 +58,12 @@ func clear(buf_reset: bool) -> void:
 	step_timers.fill(0)
 
 
-# Step: one tick of the command against the buffer. hpbuf: a hitpause holds the buffer time (input.pauseonhitpause);
-# extratime, the ticks it adds to the buffer time of a command completed (1 in a hitpause, 2 for a character older
-# than MUGEN 1.0). buffer.hitpause, IKEMEN GO's own (true by default), is not read: always true. A pause's buffering
-# (pausebuf) is not ported: a pause stops the run first
-func step(ibuf: InputBuffer, hpbuf := false, extratime := 0) -> void:
-	if cur_buf_time > 0 and not hpbuf:
+# Step: one tick of the command against the buffer. hold: a hitpause (input.pauseonhitpause) or the end of a pause
+# (endcmdbuftime) holds the buffer time: IKEMEN GO's hpbuf or its pausebuf; extratime, the ticks it adds to the buffer time of
+# a command completed (1 in either, 2 in a hitpause for a character older than MUGEN 1.0). buffer.hitpause and
+# buffer.pauseend, IKEMEN GO's own (true by default), are not read: always true.
+func step(ibuf: InputBuffer, hold := false, extratime := 0) -> void:
+	if cur_buf_time > 0 and not hold:
 		cur_buf_time -= 1
 	if steps.is_empty():
 		return

@@ -20,6 +20,10 @@ const (
 	GSF_camerafreeze GlobalSpecialFlag = 1 << iota
 	GSF_nokosnd                        // the ko cases set it
 	GSF_globalnoko                     // the hit's result reads it: AssertSpecial's global flags are refused, so never set
+	GSF_nokoslow                       // the pause cases set these: the two that last through a pause, and two that do not
+	GSF_timerfreeze
+	GSF_intro
+	GSF_roundnotover
 )
 
 func (s *System) gsf(gsf GlobalSpecialFlag) bool { return s.specialFlag&gsf != 0 }

@@ -17,6 +17,7 @@ const HitResult = preload("res://vibugen_runtime/core/hit_result.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const AnimSet = preload("res://vibugen_runtime/core/anim_set.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
+const EnvShake = preload("res://vibugen_runtime/core/env_shake.gd")
 const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
 const FT_KO := 1 # FinishType (fightscreen.go 15-20): a KO, a double KO, time over, and a draw by it
 const FT_DKO := 2
@@ -62,6 +63,8 @@ var max_draws := [1, 1]
 var asked_palettes := [0, 0]
 # Each player's start life (a run's -pN.life, IKEMEN GO's ocd().life, main.go 281), -1 for none: the life maximum then
 var start_life := [-1, -1]
+# The power each player starts the match with (IKEMEN GO's -p1.power, system.go 4335-4336); -1 for none
+var start_power := [-1, -1]
 # sys.maxRoundTime: config.ini's Time 99 counts of fight.def's time.framespercount 60 (main.lua 1064), LegacyTime off
 var max_round_time := 5940
 # A new world is a round under way: its countdown at 0, the fight call made, the timer full. Whoever runs a world from a
@@ -119,6 +122,22 @@ var assert_no_music := false
 # reads), set and cleared as the others
 var assert_no_ko_snd := false
 var assert_no_ko_slow := false
+# The match's two pauses, SuperPause's and Pause's (step_pauses): the ticks left of each; what was asked for on this tick,
+# its time's complement while it waits for the next, 0 or above when nothing does; the player who asked last; how many of
+# its last ticks keep a held player's commands; whether the stage's animation stands still (stage.go 1808) and how bright the
+# stage is (system.go 3639), for whatever draws them
+var super_time := 0
+var super_time_buffer := 0
+var super_player_no := 0
+var super_end_cmd_buf_time := 0
+var super_pause_bg := false
+var super_brightness := 0.0
+var pause_time := 0
+var pause_time_buffer := 0
+var pause_player_no := 0
+var pause_end_cmd_buf_time := 0
+var pause_bg := false
+var env_shake := EnvShake.new() # the screen's shake (sys.envShake)
 # FightScreenRound's two calls (fightscreen.go 3436-3674), as far as they gate the countdown: their phases and timers.
 # Their animations, sounds and drawing are not ported; a phase never reaches 2 here, which only the round call's and
 # the fight call's animations end, and which nothing in the countdown reads
@@ -219,7 +238,7 @@ func _init() -> void:
 
 # The match's first round, for the players added: each player's id (newCharId from lastCharId, HelperMax - 1, system.go
 # 2176 and 2204-2252), its palette (palette_for), its life (its start life clamped to its maximum, or with none its
-# maximum) and its power at 0 (round 1, system.go 4320-4340, single mode and the pin's life ratio of 1), then the
+# maximum) and its power (its start power clamped to its maximum, or 0; round 1, system.go 4320-4340, single mode and the pin's life ratio of 1), then the
 # round's reset.
 func start_match() -> void:
 	var last := maxi(0, helper_max - 1)
@@ -230,7 +249,8 @@ func start_match() -> void:
 		e.life_max = int(e.constants["data.life"])
 		var asked: int = start_life[e.player_no] if e.player_no < start_life.size() else -1
 		e.life = clampi(asked, 0, e.life_max) if asked != -1 else e.life_max
-		e.power = 0
+		var power: int = start_power[e.player_no] if e.player_no < start_power.size() else -1
+		e.power = clampi(power, 0, int(e.constants["data.power"])) if power != -1 else 0
 	reset_round()
 
 
@@ -277,6 +297,11 @@ func palette_for(e, asked: int, assigned: Dictionary) -> int:
 func reset_round() -> void:
 	start_clock(-1)
 	slowtime = slow_time
+	env_shake.clear() # resetGblEffect (2256-2265)
+	super_time = 0
+	super_time_buffer = 0
+	pause_time = 0
+	pause_time_buffer = 0
 	finish_type = 0
 	win_team = -1
 	win_type = [0, 0]
@@ -359,7 +384,7 @@ func round_state() -> int:
 # on the tick before; at ctrl.time each player fighting back at its start (posReset), at 0 each alive player's over
 # flag cleared and each fighting one given control and, if elsewhere, state 0; then the round's timer; then, once the
 # round has ended (roundEnded, or roundEndDecision on this tick), the round's end (round_over_step). AssertSpecial's
-# nointroreset is refused by the build, so it is never set; a pause stops the run before the timer would wait on it.
+# nointroreset is refused by the build, so it is never set. The timer waits for the end of a pause.
 func step_round_state() -> void:
 	if not round_act():
 		return
@@ -381,7 +406,7 @@ func step_round_state() -> void:
 						e.ctrl = true
 						if e.state_no != 0:
 							StateRunner.change_state(e, 0, -1, 1, e.char_data) # selfState(0, -1, -1, 1)
-	if intro == 0 and not assert_timer_freeze:
+	if intro == 0 and not assert_timer_freeze and super_time <= 0 and pause_time <= 0:
 		if max_round_time > 0 and cur_round_time > 0:
 			cur_round_time -= 1
 	if round_ended() or round_end_decision():
@@ -699,15 +724,7 @@ func frame() -> bool:
 		if check_halt():
 			return true
 		x_limits()
-		assert_intro = false # sys.specialFlag = 0 (system.go 2858): no pause reaches here
-		assert_timer_freeze = false
-		assert_round_not_over = false
-		assert_no_bar_display = false
-		assert_no_bg = false
-		assert_no_fg = false
-		assert_no_music = false
-		assert_no_ko_snd = false
-		assert_no_ko_slow = false
+		step_pauses()
 		if action():
 			return true
 	char_update(begins, ends)
@@ -736,7 +753,34 @@ func frame() -> bool:
 	return begins
 
 
-# The explods in the order they are drawn, the first at the back: the newest, and of one tick's the later player's.
+# The pauses' part of System.action (system.go 2836-2864): a tick less of the super pause's time, or, when none runs, of the
+# pause's; then what was asked for on the tick before begins, in place of what ran; then the global AssertSpecial flags
+# cleared (sys.specialFlag), but for two of them that last through a pause
+func step_pauses() -> void:
+	if super_time > 0:
+		super_time -= 1
+	elif pause_time > 0:
+		pause_time -= 1
+	if super_time_buffer < 0:
+		super_time_buffer = ~super_time_buffer
+		super_time = super_time_buffer
+	if pause_time_buffer < 0:
+		pause_time_buffer = ~pause_time_buffer
+		pause_time = pause_time_buffer
+	if super_time <= 0 and pause_time <= 0:
+		assert_timer_freeze = false
+		assert_no_ko_slow = false
+	assert_intro = false
+	assert_round_not_over = false
+	assert_no_bar_display = false
+	assert_no_bg = false
+	assert_no_fg = false
+	assert_no_music = false
+	assert_no_ko_snd = false
+
+
+# The explods in the order they are drawn, the first at the back: by priority, the lowest first (a hit's spark has the lowest
+# there is, a SuperPause's 0); of one priority the newest first, and of one tick's the later player's.
 # System.explodCueDraw (system.go 3070-3119, whose ontop explods only the Explod controller makes) adds the older ones
 # first, and DrawList.draw (anim.go 1331-1391) puts what was added later behind, at one priority
 func explod_draw_order() -> Array[Explod]:
@@ -744,7 +788,8 @@ func explod_draw_order() -> Array[Explod]:
 	for e in players:
 		for x in e.explods:
 			var at := out.size()
-			while at > 0 and out[at - 1].timestamp > x.timestamp:
+			while at > 0 and (out[at - 1].priority < x.priority or
+					out[at - 1].priority == x.priority and out[at - 1].timestamp > x.timestamp):
 				at -= 1
 			out.insert(at, x)
 	out.reverse()
@@ -1073,8 +1118,6 @@ func action() -> bool:
 		return true
 	for e in run_order:
 		Unported.acting = e
-		if e.pause_bool:
-			Unported.reached("actionPrepare: a pause")
 		StateRunner.action_prepare(e)
 	Unported.acting = null
 	if check_halt():
@@ -1129,16 +1172,16 @@ func action_finish(e: Entity) -> void:
 
 # CharList.commandUpdate (char.go 13236-13319), for the players: the keys each holds this tick, read by its commands.
 # After the round's end (inputWait) each player's buffers are reset and its commands not stepped. Not ported: the AI
-# (its input and its cheat), helpers' own commands, and a pause, which stops the run here.
+# (its input and its cheat) and helpers' own commands.
 func command_update() -> void:
 	for e in players:
 		if e.disabled:
 			continue
 		Unported.acting = e
-		if e.pause_bool:
-			Unported.reached("commandUpdate: a pause")
+		# whether a pause will hold it (char.go 13255-13260)
+		var act: bool = e.super_move_time != 0 if super_time > 0 else pause_time <= 0 or e.pause_move_time != 0
 		# the automatic turn: in state 52 only on its animation's last tick, for a MUGEN character
-		if e.helper_index == 0 and (e.ctrl or round_state() > 2) and (e.state_no in [0, 11, 20] or e.state_no == 52 and
+		if act and e.helper_index == 0 and (e.ctrl or round_state() > 2) and (e.state_no in [0, 11, 20] or e.state_no == 52 and
 				(e.anim_time() == 0 or not e.st_wgi().mugen_character())):
 			e.auto_turn()
 		e.update_fb_flip()
@@ -1152,7 +1195,13 @@ func command_update() -> void:
 		# one tick longer, two for a character older than MUGEN 1.0 (stWgi here is the player's own: minus is not 0)
 		var hpbuf: bool = e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0
 		var winbuf: bool = hpbuf and e.char_data.before_mugen_1()
-		e.step_commands(hpbuf, int(hpbuf) + int(winbuf))
+		# buffering through the end of a pause (13298-13308): a command found while held in its last endcmdbuftime ticks
+		var pausebuf := false
+		if super_time > 0:
+			pausebuf = not act and super_time <= super_end_cmd_buf_time
+		elif pause_time > 0:
+			pausebuf = not act and pause_time <= pause_end_cmd_buf_time
+		e.step_commands(hpbuf or pausebuf, int(hpbuf or pausebuf) + int(winbuf))
 	Unported.acting = null
 
 
@@ -1200,21 +1249,16 @@ func update_tick(e: Entity) -> void:
 		if e.ghv.zoff != 0.0:
 			e.set_pos_z(Support.f32(e.pos.z + e.ghv.zoff))
 			e.ghv.zoff = 0.0
-	# finalDefense (char.go 12424-12428): data.defence times DefenceMulSet's multiplier (not yet in force while its
-	# onhit holds it back outside move type H), the SuperPause and fall multipliers (1: refused, never set), over
-	# 100, in float32
-	var custom: float = e.custom_defense if not e.defense_mul_delay or e.move_type == "H" else 1.0
-	var d: float = Support.f32(Support.f32(Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) *
-			custom) * e.super_defense_mul) * e.fall_defense_mul)
-	e.final_defense = Support.f32(d / 100.0)
 	# an entity in move type H (char.go 12365-12399): hittmp from the fall flag (2 while falling); on the first tick
 	# of states 5070 and 5100, the fall defence multiplier ((fall.defence_up + 100) / 100, gi().data.fall.defence_mul)
 	# and the fall count, and from the second fall into 5100 the down recovery time halved and, at 10 or less, a
 	# NotHitBy of everything for 180 ticks in slot 0 (AssertSpecial's nofalldefenceup and nofallcount are refused).
 	# The first attack flag (sys.firstAttack, char.go 12367-12371, read only by the FirstAttack trigger, IKEMEN GO's
-	# own and refused by the scope check) and the pause move times (12372-12377: SuperPause's and Pause's movetime,
-	# both controllers refused) are not kept
+	# own and refused by the scope check) is not kept. With no pause running it loses its move times (12373-12376)
 	if e.move_type == "H":
+		if super_time <= 0 and pause_time <= 0:
+			e.super_move_time = 0
+			e.pause_move_time = 0
 		e.hit_tmp = int(e.ghv.fallflag) + 1
 		if e.act_tmp > 0 and (e.state_no == 5070 or e.state_no == 5100) and e.state_time == 1:
 			var up: float = float(e.char_data.constants["data.fall.defence_up"])
@@ -1229,6 +1273,17 @@ func update_tick(e: Entity) -> void:
 	if e.move_type != "H" or e.state_no == 5150: # char.go 12404-12406
 		exit_target(e)
 	e.atk_tmp = int(e.move_type != "I" or e.hitdef.reversal_attr > 0) # char.go 12411
+	# SuperPause's p2defmul, for one already in move type H (12414-12422)
+	if e.super_defense_mul_buffer != 1.0:
+		if e.move_type == "H":
+			e.super_defense_mul = Support.f32(e.super_defense_mul * e.super_defense_mul_buffer)
+		e.super_defense_mul_buffer = 1.0
+	# finalDefense (char.go 12424-12428): data.defence times DefenceMulSet's multiplier (not yet in force while its
+	# onhit holds it back outside move type H), the SuperPause and fall multipliers, over 100, in float32
+	var custom: float = e.custom_defense if not e.defense_mul_delay or e.move_type == "H" else 1.0
+	var d: float = Support.f32(Support.f32(Support.f32(Support.f32(float(e.char_data.constants["data.defence"])) *
+			custom) * e.super_defense_mul) * e.fall_defense_mul)
+	e.final_defense = Support.f32(d / 100.0)
 
 
 # Char.exitTarget (char.go 10123-10139): the entity leaves the target lists of the attackers that hit it. hittmp is

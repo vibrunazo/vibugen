@@ -87,11 +87,12 @@ const THROWS := [
 	["held to the end", [], "800:-4 810:0 801:52 0:64", "820/t:0 0:51", 1000, [["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0]]],
 	["x", [[20, X]], "800:-4 810:0 811:20 810:23 801:75 0:87", "820/t:0 0:74", 985,
 		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_hard", 23, 1.5]]],
-	# with 1000 power these two are supers, which the build leaves out (build/main.go's throwSupers): x and a alone, as above
-	["x and y with a bar", [[20, X | Y]], "800:-4 810:0 811:20 810:23 801:75 0:87", "820/t:0 0:74", 985,
-		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_hard", 23, 1.5]], "state 814"],
-	["a and b with a bar", [[20, A | B]], "800:-4 810:0 811:20 810:23 801:75 0:87", "820/t:0 0:74", 985,
-		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_hard", 23, 1.5]], "state 815"],
+	# with 1000 power these two are supers (oracle/probes/p68-bola-supers.md, run b), whose effects the build leaves out and
+	# says so (build/main.go's superEffects). The sounds are those up to the tick the other is free
+	["x and y with a bar", [[20, X | Y]], "800:-4 810:0 814:20 816:97 819:131 52:165 0:180", "820/t:0 822/t:61 5050:130", 953,
+		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["super", 20, 1.0], ["hit_slam", 61, 0.9], ["own 7_0", 91, 2.0]], "state 814"],
+	["a and b with a bar", [[20, A | B]], "800:-4 810:0 815:20 819:318 52:352 0:367", "820/t:0 823/t:61 5110:312", 852,
+		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["super", 20, 1.0], ["hit_slam", 61, 0.9], ["own 7_0", 91, 2.0]], "state 815"],
 	["y", [[20, Y]], "800:-4 810:0 812:20 810:29 801:44 0:56", "820/t:0 5000:29", 950,
 		[["own 0_2", 0, 1.0], ["own 7_0", 13, 0.0], ["hit_heavy", 29, 1.0]]],
 	["b", [[20, B]], "800:-4 810:0 813:20 810:29 801:44 0:56", "820/t:0 5000:29", 950,
@@ -99,6 +100,8 @@ const THROWS := [
 ]
 const THROW_FROM := 75.0 # the distance the walk starts at
 const THROW_TICKS := 130
+const SUPER_TICKS := 450
+const SUPER_DARK := 32 # the ticks of 814's and 815's SuperPause
 const HELD_ACTIONS := {820: 0, 821: 10, 822: 20, 823: 10} # bola.air's actions of the one held, each with its sprite of group 5010
 const COMMON_SOUNDS := "res://effects/sounds/"
 # Bola's own voice in each attack, its pitch (0: not checked, fvar(9)), its level and whether a hit on him ends it:
@@ -160,8 +163,8 @@ func _process(_delta: float) -> bool:
 			bad += int(not _grab(c))
 		print("ATTACKS, player 2 %s: %d cases, %d not as expected" % [_arena.GUARD_NAMES[mode],
 			CASES.size() + THROWS.size(), bad - bad_before])
-	bad += int(not _order_right())
-	print("ATTACKS %d cases, %d not as expected: %s" % [(CASES.size() + THROWS.size()) * _arena.Guard.size() + 1, bad,
+	bad += int(not _order_right()) + int(not _sparks_order_right())
+	print("ATTACKS %d cases, %d not as expected: %s" % [(CASES.size() + THROWS.size()) * _arena.Guard.size() + 2, bad,
 		"PASS" if bad == 0 else "FAIL"])
 	_finish(1 if bad > 0 else 0)
 	return false
@@ -195,7 +198,9 @@ func _grab(c: Array) -> bool:
 	p1.set_pos_x(p2.pos.x - THROW_FROM, true)
 	if c.size() > 6:
 		p1.power = 1000
-	var noted: bool = c.size() < 7 # a super left out, said on screen
+	var noted: bool = c.size() < 7 # a super's effects left out, said on screen
+	var end: int = SUPER_TICKS if c.size() > 6 else THROW_TICKS
+	var dark := 0 # ticks player 2 was drawn darker, and player 1 not
 	_arena._note_text = ""
 	_heard.clear()
 	var hit := -1 # the tick of the throw's hit
@@ -204,7 +209,7 @@ func _grab(c: Array) -> bool:
 	var sounds := []
 	var pictures := {} # the actions of the one held that were shown, and right
 	var wrong := 0 # ticks in the hold with another picture, or before the thrower's
-	while _arena.fight_ticks < THROW_TICKS and _arena.halts.is_empty():
+	while _arena.fight_ticks < end and _arena.halts.is_empty():
 		_arena._physics_process(0.0)
 		var now: int = _arena.fight_ticks
 		noted = noted or _arena._note_text.contains(c[6])
@@ -219,6 +224,7 @@ func _grab(c: Array) -> bool:
 		for s: Array in _heard:
 			sounds.append([s, now])
 		_heard.clear()
+		dark += int(_drawn_at(p2) < _drawn_at(p1))
 		if hit >= 0 and now > hit and p2.state_no == 820 and p2.state_owner != p2.char_data:
 			if _held_drawn(p1, p2):
 				pictures[p2.anim_no] = true
@@ -229,16 +235,19 @@ func _grab(c: Array) -> bool:
 	var free: int = held.find_custom(func(s: Array) -> bool: return not s[0].ends_with("/t"))
 	got[1] = " ".join(held.slice(0, free + 1 if free >= 0 else held.size()).map(func(s: Array) -> String: return "%s:%d" % [s[0], s[1] - hit]))
 	got[0] = got[0].trim_prefix("20:%d " % (states[0][0][1] - hit if not states[0].is_empty() else 0)) # the walk
+	if c.size() > 6 and free >= 0:
+		sounds = sounds.filter(func(s: Array) -> bool: return s[1] < held[free][1])
 	var sounds_ok: bool = sounds.size() == c[5].size()
 	for i in mini(sounds.size(), c[5].size()):
 		var w: Array = c[5][i]
 		var own: bool = w[0].begins_with("own ")
 		sounds_ok = sounds_ok and sounds[i][1] - hit == w[1] and _is_sound(sounds[i][0], OWN_SOUNDS if own else COMMON_SOUNDS,
-			[w[0].trim_prefix("own "), w[2], 1.0, w[0] == "own 7_0"])
+			[w[0].trim_prefix("own "), w[2], 1.0, w[0] == "own 7_0" and w[2] == 0.0]) # state -3's grunt is on channel 0
 	var ok: bool = noted and got == [c[2], c[3]] and p2.life == c[4] and sounds_ok and wrong == 0 and pictures.keys() == [820] and \
+		dark == (SUPER_DARK if c.size() > 6 else 0) and \
 		_arena.halts.is_empty()
-	print("THROW %s%s: P1 [%s] P2 [%s] life=%d held pictures=%s%s sounds=%s%s stop=[%s] %s" % [c[0], "" if noted else " (its note not shown)", got[0], got[1], p2.life,
-		str(pictures.keys()), "" if wrong == 0 else " WRONG on %d ticks" % wrong,
+	print("THROW %s%s: P1 [%s] P2 [%s] life=%d held pictures=%s%s darker=%d sounds=%s%s stop=[%s] %s" % [c[0], "" if noted else " (its note not shown)", got[0], got[1], p2.life,
+		str(pictures.keys()), "" if wrong == 0 else " WRONG on %d ticks" % wrong, dark,
 		str(sounds.map(func(s): return "%s pitch %.2f at %d" % [s[0][0].get_file(), s[0][1], s[1] - hit])), "" if sounds_ok else " WRONG",
 		"" if _arena.halts.is_empty() else _arena.halts[0], "ok" if ok else "NOT AS EXPECTED"])
 	return ok
@@ -255,6 +264,35 @@ func _order_right() -> bool:
 		ok = ok and _arena._layers[turns[c[2]].player_no].get_index() == 1
 	print("ORDER of the players' pictures %s" % ("ok" if ok else "NOT AS EXPECTED"))
 	return ok
+
+
+# The sparks' order, from the back (system.go 3070-3119 and anim.go 1331-1391, read): a hit's behind a SuperPause's, whatever
+# their ages; of two hits' the newer behind; of two of one tick the later player's behind.
+func _sparks_order_right() -> bool:
+	var p: Array = _arena.world.players
+	const HIT := -2147483648
+	var ok := true
+	# each spark: its player, priority and tick; then the order wanted
+	for c: Array in [[[[0, 0, 5], [1, HIT, 3]], [1, 0]], [[[0, HIT, 5], [1, 0, 3]], [0, 1]], [[[0, HIT, 3], [0, HIT, 5]], [1, 0]],
+			[[[0, HIT, 5], [1, HIT, 3]], [0, 1]], [[[0, HIT, 4], [1, HIT, 4]], [1, 0]]]:
+		var made := []
+		p[0].explods.clear()
+		p[1].explods.clear()
+		for s: Array in c[0]:
+			p[s[0]].spawn_spark(0, "f", [0.0, 0.0], s[1])
+			made.append(p[s[0]].explods[-1])
+			made[-1].timestamp = s[2]
+		ok = ok and _arena.world.explod_draw_order().map(func(x) -> int: return made.find(x)) == c[1]
+	p[0].explods.clear()
+	p[1].explods.clear()
+	print("ORDER of the sparks %s" % ("ok" if ok else "NOT AS EXPECTED"))
+	return ok
+
+
+# How bright a player's picture is drawn, 1 or less; 1 when it has none
+func _drawn_at(e) -> float:
+	var shown: Array = _arena._sprites[e.player_no].filter(func(n: Sprite2D) -> bool: return n.visible)
+	return shown[-1].material.get_shader_parameter("alpha") if not shown.is_empty() else 1.0 # the pass that has the colours
 
 
 # Whether the one held shows its own sprite for the thrower's action, and stands behind the thrower.

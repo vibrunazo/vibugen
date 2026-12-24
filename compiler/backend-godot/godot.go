@@ -580,7 +580,11 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"Width":       {"edge": true, "player": true, "value": true},
 	"VarRangeSet": {"first": true, "last": true, "value": true, "fvalue": true},
 	"HitDef":      hitDefParams, "HitBy": {"slot": true, "attr": true, "time": true},
-	"NotHitBy": {"slot": true, "attr": true, "time": true}}
+	"NotHitBy": {"slot": true, "attr": true, "time": true},
+	"Pause":    {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true},
+	"SuperPause": {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true, "darken": true, "anim": true,
+		"pos": true, "p2defmul": true, "poweradd": true, "unhittable": true, "sound": true},
+	"HitAdd": {"value": true}}
 
 // hitDefParams are HitDef's parameters ported in step 1c.1 (oracle/probes/p55-hit.md lists them, and the steps that
 // port the rest), by the IR's names; any other is refused by name.
@@ -598,7 +602,8 @@ var hitDefParams = map[string]bool{"attr": true, "guardflag": true, "hitflag": t
 	"guardsound": true, "guard_velocity": true, "airguard_velocity": true, "guard_kill": true, "guard_pausetime": true,
 	"guard_hittime": true, "guard_slidetime": true, "guard_ctrltime": true, "airguard_ctrltime": true,
 	"guard_dist_x": true, "guard_cornerpush_veloff": true, "airguard_cornerpush_veloff": true, // the guard's: step 1c.4
-	"p1stateno": true, "p2stateno": true, "p2getp1state": true} // the custom states': step 1c.5
+	"p1stateno": true, "p2stateno": true, "p2getp1state": true, // the custom states': step 1c.5
+	"envshake_time": true, "envshake_freq": true, "envshake_phase": true, "envshake_ampl": true} // step 1d.2a
 
 // laterControllers name the step that ports a controller hit resolution reaches but step 1c does not port.
 var laterControllers = map[string]string{"HitOverride": "Milestone 2", "ReversalDef": "Milestone 2"}
@@ -607,8 +612,7 @@ var laterControllers = map[string]string{"HitOverride": "Milestone 2", "Reversal
 // (oracle/probes/p55-hit.md); IKEMEN GO's own are refused by the scope check before the backend sees them.
 var hitDefLater = map[string]string{
 	"palfx_time": "1d", "palfx_color": "1d", "palfx_add": "1d", "palfx_mul": "1d", "palfx_sinadd": "1d",
-	"palfx_invertall": "1d", "envshake_time": "1d", "envshake_ampl": "1d", "envshake_freq": "1d",
-	"envshake_phase": "1d", "fall_envshake_time": "1d", "fall_envshake_ampl": "1d", "fall_envshake_freq": "1d",
+	"palfx_invertall": "1d", "fall_envshake_time": "1d", "fall_envshake_ampl": "1d", "fall_envshake_freq": "1d",
 	"fall_envshake_phase": "1d"}
 
 // hitDefFlagParams are HitDef's parameters whose value is packed flags, each the field it sets and the constant whose
@@ -994,11 +998,7 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.params(c, fallback, func(p *ir.Param, done func()) {
 			switch p.Name {
 			case "value":
-				var ffx ir.Text
-				if p.Values[0].Text != nil {
-					ffx = *p.Values[0].Text
-				}
-				f.w.line("e.snd_ffx = %s", textLit(ffx))
+				f.w.line("e.snd_ffx = %s", textLit(prefixOf(p)))
 				f.intParam(p.Values[1].Expr, fallback, func(code string) {
 					f.w.line("e.snd_group = %s", code)
 					if len(p.Values) < 3 {
@@ -1201,6 +1201,26 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				f.list(p, fallback, "i", []string{"e.tg_" + p.Name + " = %s"}, done)
 			}
 		}, func() { f.w.line("e.%s()", call) })
+	case "Pause":
+		// pause.Run (bytecode.go 10421-10447): the parameters in stored order, then Char.setPauseTime
+		f.w.line("e.pause_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			switch p.Name {
+			case "time":
+				f.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)
+			case "movetime":
+				f.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)
+			case "pausebg":
+				f.list(p, fallback, "b", []string{"e.world.pause_bg = %s"}, done)
+			case "endcmdbuftime":
+				f.list(p, fallback, "i", []string{"e.world.pause_end_cmd_buf_time = %s"}, done)
+			}
+		}, func() { f.w.line("e.set_pause_time(e.sp_time, e.sp_move_time)") })
+	case "SuperPause":
+		f.superPause(c, fallback)
+	case "HitAdd":
+		// hitAdd.Run (bytecode.go 11608-11624): Char.hitAdd
+		f.eachParam(c, fallback, []string{"value"}, 'i', func(_, code string) { f.w.line("e.hit_add(%s)", code) })
 	case "ChangeAnim", "ChangeAnim2":
 		// changeAnim.Run (bytecode.go 5480-5524): elem, if given, then value, which changes the animation
 		// (Char.changeAnim) and then, if elem was given, sets the element (Char.setAnimElem). elemtime is IKEMEN GO's
@@ -1237,6 +1257,55 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			}
 		})
 	}
+}
+
+// superPause writes superPause.Run (bytecode.go 10463-10553): the parameters in stored order, poweradd and sound taking
+// effect as they are read, then its spark and Char.setSuperPauseTime. brightness is IKEMEN GO's own, outside the scope
+// (scope-table.md); an anim or a sound given without a prefix is a common one (the compiler's prefix f).
+func (f *fn) superPause(c *ir.Controller, fallback bool) {
+	f.w.line("e.sp_begin()")
+	f.params(c, fallback, func(p *ir.Param, done func()) {
+		switch p.Name {
+		case "time":
+			f.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)
+		case "movetime":
+			f.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)
+		case "pausebg":
+			f.list(p, fallback, "b", []string{"e.world.super_pause_bg = %s"}, done)
+		case "endcmdbuftime":
+			f.list(p, fallback, "i", []string{"e.world.super_end_cmd_buf_time = %s"}, done)
+		case "darken":
+			f.list(p, fallback, "b", []string{"e.world.super_brightness = 0.5 if %s else 1.0"}, done)
+		case "anim":
+			f.w.line("e.sp_ffx = %s", textLit(prefixOf(p)))
+			f.intParam(p.Values[1].Expr, fallback, func(code string) { f.w.line("e.sp_anim = %s", code); done() })
+		case "pos":
+			f.list(p, fallback, "fff", []string{"e.sp_pos.x = %s", "e.sp_pos.y = %s", "e.sp_pos.z = %s"}, done)
+		case "p2defmul":
+			f.list(p, fallback, "f", []string{"e.sp_set_p2_def_mul(%s)"}, done)
+		case "poweradd":
+			f.list(p, fallback, "i", []string{"e.power_add(%s)"}, done)
+		case "unhittable":
+			f.list(p, fallback, "b", []string{"e.sp_unhittable = %s"}, done)
+		case "sound":
+			f.w.line("e.snd_begin()")
+			f.w.line("e.snd_ffx = %s", textLit(prefixOf(p)))
+			numbers := *p
+			numbers.Values = p.Values[1:]
+			f.list(&numbers, fallback, "ii", []string{"e.snd_group = %s", "e.snd_number = %s"}, func() {
+				f.w.line("e.play_sound()")
+				done()
+			})
+		}
+	}, func() { f.w.line("e.super_pause()") })
+}
+
+// prefixOf is the prefix an action's or a sound's parameter starts with, the compiler's first value for it
+func prefixOf(p *ir.Param) ir.Text {
+	if p.Values[0].Text == nil {
+		return nil
+	}
+	return *p.Values[0].Text
 }
 
 // animExpr gives an anim parameter's number, refusing an anim from a common file (an F or S prefix).

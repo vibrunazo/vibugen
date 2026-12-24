@@ -357,6 +357,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_f(c.screen_pos_x_of(oc))
 			Op.OC_screenpos_y:
 				push_f(c.screen_pos_y_of(oc))
+			Op.OC_camerapos_x: # bytecode.go 2186-2187
+				push_f(oc.camera_pos_x())
 			Op.OC_gamewidth: # bytecode.go 2234-2241
 				push_f(c.game_width())
 			Op.OC_pos_y: # bytecode.go 2309-2310: above the ground level and the platform, both 0

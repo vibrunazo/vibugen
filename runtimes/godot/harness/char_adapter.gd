@@ -45,6 +45,7 @@ static func _corner(w: World, e: Entity, cp: Dictionary) -> void:
 	if cp["Thrown"]:
 		e.state_owner = CharData.new("owner", {}, {}, Vector2i(320, 240))
 		e.state_owner.ikemen_version = [1, 0, 0] if cp["Ikemen"] else [0, 0, 0]
+	w.super_time = int(cp["Super"])
 	w.xmin = S.f32_from_hex(cp["Xmin"])
 	w.xmax = S.f32_from_hex(cp["Xmax"])
 	w.camera.view = int(cp["View"])

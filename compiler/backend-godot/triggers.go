@@ -156,7 +156,7 @@ var p2Trigs = map[string]string{"P2Dist x": "rd_dist_x", "P2Dist y": "rd_dist_y"
 
 // ocTrigs are triggers whose bytecode case reads oc as well as the entity: the four edge distances, each its Char
 // method's value times c.localscl / oc.localscl made an int32 (bytecode.go 2180-2183, 2220-2223:
-// Entity.edge_trigger), and ScreenPos x and y, over oc's local scale (2337-2340). Each gives the method that is
+// Entity.edge_trigger), and ScreenPos x and y and CameraPos x, over oc's local scale (2337-2340, 2186-2187). Each gives the method that is
 // called with oc, the entity's own reading inside it where there is one.
 var ocTrigs = map[string]struct {
 	k    kind
@@ -168,6 +168,7 @@ var ocTrigs = map[string]struct {
 	"BackEdgeBodyDist":  {kInt, func(e, oc string) string { return e + ".edge_trigger(" + e + ".back_edge_body_dist(), " + oc + ")" }},
 	"ScreenPos x":       {kFloat, func(e, oc string) string { return e + ".screen_pos_x_of(" + oc + ")" }},
 	"ScreenPos y":       {kFloat, func(e, oc string) string { return e + ".screen_pos_y_of(" + oc + ")" }},
+	"CameraPos x":       {kFloat, func(_, oc string) string { return oc + ".camera_pos_x()" }},
 }
 
 // movementConsts are the movement constants a character reaches (the common states'), each IKEMEN GO's

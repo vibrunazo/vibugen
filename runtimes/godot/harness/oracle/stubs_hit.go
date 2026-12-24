@@ -72,14 +72,6 @@ type HitOverride struct {
 	keepState, forceair, forceguard               bool
 }
 
-type envShakeStub struct {
-	time                                       int32
-	freq, ampl, phase, mul, dir, diradd, decay float32
-}
-
-func (es *envShakeStub) setDefaultPhase() {}
-func (es *envShakeStub) restart()         { vgStopAt("EnvShake on hit") }
-
 type fightScreenStub struct{ round fightRoundStub }
 
 func (fs *fightScreenStub) addComboHits(int, int32) {} // the fight screen's combo count is not ported
@@ -165,6 +157,7 @@ type Explod struct {
 	postype                      PosType
 	relativePos                  [3]float32
 	supermovetime, pausemovetime int32
+	removetime                   int32
 	scale                        [2]float32
 	anglerot                     [3]float32
 }

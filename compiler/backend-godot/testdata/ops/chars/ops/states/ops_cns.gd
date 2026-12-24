@@ -3303,14 +3303,22 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 250
 	# value = (camerapos x * 0 + 1) / 2
-	# Left out of this build: the trigger CameraPos x is not ported yet
+	round_f32[0] = e.camera_pos_x()
+	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = round_f32[0] + 1.0
+	round_f32[0] = round_f32[0] / 2.0
+	e.fvars[250] = round_f32[0]
 
 	# [State 1000, row 250 not]  ops.cns:1906
 	# type = VarSet
 	# trigger1 = 1
 	# v = 250
 	# value = !((camerapos x * 0 + 1) / 2)
-	# Left out of this build: the trigger CameraPos x is not ported yet
+	round_f32[0] = e.camera_pos_x()
+	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = round_f32[0] + 1.0
+	round_f32[0] = round_f32[0] / 2.0
+	e.vars[250] = int(round_f32[0] == 0.0)
 
 	# [State 1000, row 251]  ops.cns:1912
 	# type = VarSet
