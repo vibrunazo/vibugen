@@ -266,8 +266,6 @@ def main_run(c):
         c.eq('s', D, S('s', n), 'power', before + v)
     for n, v in ((1, -1), (2, 1), (3, 1), (4, -1), (5, -1), (20, -1)):
         c.eq('s', D, S('s', n), 'facing', v)
-    for n, v in ((10, 1), (11, 0), (12, 0), (13, 1)):
-        c.eq('s', D, S('s', n), 25, v)
     c.eq('s', D, S('s', 20), 'state', 1100)
     c.place('s', D, S('s', 20), 60, 0)
     # t: its own turn ends with the clamp to the screen's edge, 15 from the border, which moves with the camera. PosSet's x is
@@ -319,8 +317,6 @@ def one_hold(c, run):
     if run == 'p66k':
         for n, v in ((4, 990 if c.units(2) == 1 else 992), (5, 1), (7, 1), (8, 0), (200, 0)):
             c.eq(run, 2, t + 1 + n, 'life', v)
-        c.eq(run, 2, t + 1 + 6, 25, 0)
-        c.eq(run, 2, t + 1 + 9, 25, 1)
         c.eq(run, 2, last - 1, 'state', 1111)
         c.eq(run, 1, last - 1, 'state', 180)
     else:

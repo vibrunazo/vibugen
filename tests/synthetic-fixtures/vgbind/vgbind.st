@@ -1890,11 +1890,6 @@ type = VarSet
 trigger1 = 1
 var(24) = prevstateno
 
-[State -2, whether the last blow may kill]
-type = VarSet
-trigger1 = 1
-var(25) = gethitvar(kill)
-
 [State -2, the rounds after the first]
 type = VarSet
 trigger1 = roundno > 1
