@@ -242,7 +242,7 @@ def main_run(c):
     for n in range(c.last + 1):
         key = (1, c.t0 + n)
         c.say(1, n, 'explods', [(0, -1, 100)] if 3 <= n <= 32 else [(0, -1, 5)] if 34 <= n <= 38 else [], c.tr.x[key])
-        c.say(1, n, 'sounds', [(1, 's1,0')] if n == 3 else [(1, 'f20,0')] if n == 34 else [], c.tr.z[key])
+        c.say(1, n, 'sounds', [(1, 's1,1')] if n == 3 else [(1, 'f20,0')] if n == 34 else [], c.tr.z[key])
     # T: NotHitBy's time waits
     both('T', [(32, 33)], [(4, 33)], [(32, 2, 2)], [(4, 30, 30)], 0, None)
     c.from_to(2, 'state', (0, 555), (42, 5000), (43, None))

@@ -1407,7 +1407,7 @@ velset = 0, 0
 type = SuperPause
 trigger1 = time = 3
 pos = const240p(40), const240p(-50)
-sound = S1, 0
+sound = S1, 1
 poweradd = 250
 
 [State 492, an action of its own, a common sound]

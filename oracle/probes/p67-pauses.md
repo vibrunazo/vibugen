@@ -167,4 +167,8 @@ own; stock against headless 0 of 990 lines. Two slips, neither in an expected va
 another (556, now 560), and the checker divided the places by the character's units twice. The other three runs were made again with the changed fixture: only
 the line that names its files' hash differs.
 
+**Case S's sound is 1, 1 since 2026-12-24** (it was 1, 0): the deletion sweep showed that no run reads the number of a SuperPause's sound, for each was 0.
+Expected, before the run: the character's own sound 1, 1 on T + 3 (superPause.Run reads the number as the third value, bytecode.go 10522-10529),
+and every other line of the traces as it was.
+
 The traces `traces/p67-tev.trace`, `p67s-tev.trace`, `p67t-tev.trace` and `p67u-tev.trace` are the headless runs' with vibugen's states, whole.
