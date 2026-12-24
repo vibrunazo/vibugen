@@ -5,7 +5,7 @@ rights to:
 
 - the documents in `docs/`;
 - the characters in `chars/`, which are the work of this project's author;
-- the hit and guard sparks in `examples/godot-fighting-arena/effects/`;
+- the hit and guard sparks, the super's starting flash and the dust in `examples/godot-fighting-arena/effects/`;
 - the common sounds in `examples/godot-fighting-arena/effects/sounds/`;
 - the pictures of the on-screen display in `examples/godot-fighting-arena/hud/`, but not the font beside them, which is
   under the SIL Open Font License (`ProtestRiot-OFL.txt` there).

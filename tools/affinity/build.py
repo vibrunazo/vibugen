@@ -1,6 +1,6 @@
-"""Build the arena's hit and guard sparks and its on-screen display in Affinity from the scripts in this folder.
+"""Build the arena's sparks, its dust and its on-screen display in Affinity from the scripts in this folder.
 
-    python tools/affinity/build.py                       # all six: export the pictures of every design
+    python tools/affinity/build.py                       # all of them: export the pictures of every design
     python tools/affinity/build.py hit_light             # one of them; the display is called hud
     python tools/affinity/build.py hit_light --force     # draw it again from its script, replacing the design
     python tools/affinity/build.py hit_light --preview   # draw it from its script, leave it in the working folder
@@ -41,7 +41,7 @@ HERE = Path(__file__).resolve().parent
 ARENA = HERE.parent.parent / "examples" / "godot-fighting-arena"
 EFFECTS = ARENA / "effects"
 WORK = Path.home() / "Desktop" / "vibugen_affinity_work"
-SPARKS = ["hit_light", "hit_medium", "hit_hard", "hit_super", "guard"]
+SPARKS = ["hit_light", "hit_medium", "hit_hard", "hit_super", "guard", "super_start", "dust"]
 DESIGNS = [*SPARKS, hud.NAME]
 RECORD = "drawn.json"  # beside the designs: what each was when it was last drawn from its script
 PIXELS_PER_UNIT = 4  # a spark's canvas pixels for each pixel of a 320x240 screen
