@@ -174,13 +174,14 @@ def main_run(c):
     c.from_to(1, 'life', (0, 1000), (25, 1000 - c.hurt(1, 40)))
     c.from_to(2, 'hitpause', (23, 0), (24, 2), (25, 1), (26, 0))
     both('y', [], [(4, 23)], [], [(4, 20, 20)], None, None)
-    c.from_to(1, 'state', (0, 451), (6, 5000), (7, None))
-    c.from_to(1, 'life', (0, 1000), (7, 1000 - c.hurt(1, 40)))
-    c.from_to(2, 'hitpause', (5, 0), (6, 3), (24, 2), (25, 1), (26, 0))
-    c.from_to(1, 25, (0, 0), (7, 1), (32, 0))
-    for n in range(c.last + 1):
+    h = 6 if c.a == 1 else 5  # the attacker of p67s walks twice as fast in the world, and reaches it a tick sooner
+    c.from_to(1, 'state', (0, 451), (h, 5000), (h + 1, None))
+    c.from_to(1, 'life', (0, 1000), (h + 1, 1000 - c.hurt(1, 40)))
+    c.from_to(2, 'hitpause', (h - 1, 0), (h, 3), (24, 2), (25, 1), (26, 0))
+    c.from_to(1, 25, (0, 0), (h + 1, 1), (32, 0))
+    for n in range(46):
         c.eq(2, n, 'x', 60.0 - v2 * (min(n, 3) + 1 + max(0, n - 26)))
-        if n >= 7:
+        if n > h:
             c.eq(1, n, 'x', -v2 * (4 + max(0, min(n, 31) - 26)))
         else:
             c.eq(1, n, 'x', float(-100 + 5 * max(0, n - 3)))
@@ -219,12 +220,13 @@ def main_run(c):
     c.from_to(1, 'hitpause', (0, 8), (1, 7), (2, 6), (3, 5), (4, 4), (5, 3), (6, 2), (7, 1), (8, 0))
     c.from_to(2, 'shake', (4, 8), (17, 7), (18, 6), (19, 5), (20, 4), (21, 3), (22, 2), (23, 1), (24, 0), (25, None))
     c.from_to(2, 'state', (0, 5000), (25, 5001), (31, None))
-    # O: the one held is pushed off its holder in a pause: 27 apart, their two widths
+    # O: the one held is pushed off its holder in a pause: by the whole overlap, 21 with vgpausea as the holder, else 22
     both('O', [(10, 21)], [(10, 21)], [(10, 12, 12)], [(10, 12, 12)], None, None)
+    d = 21 if c.a == 1 else 22
     for n in range(3, 31):
         k = max(0, min(n, 9) - 6) + max(0, min(n, 24) - 21)
-        c.eq(1, n, 'x', -60.0 - 11 * k)
-        c.eq(2, n, 'x', -60.0 - 11 * k + (27 if 7 <= n <= 24 else 5))
+        c.eq(1, n, 'x', -60.0 - d / 2 * k)
+        c.eq(2, n, 'x', -60.0 - d / 2 * k + 5 + (d if 7 <= n <= 24 else 0))
     even = [(n, n) for n in range(4, 21, 2)], [(n, 1, 1) for n in range(4, 21, 2)]
     both('P', even[0], even[0], even[1], even[1])
     both('Q', [(n, n) for n in (5, 8, 11, 14)], [(n, n + 1) for n in (4, 7, 10, 13)], [(n, 1, 1) for n in (5, 8, 11, 14)],
@@ -234,7 +236,7 @@ def main_run(c):
     for var in (21, 22):
         c.from_to(1, var, (1, 1), (4, 4), (6, 3), (71, 7))
     # S: the spark, the sound, the power
-    both('S', [(4, 33), (35, 38)], [(4, 33), (35, 38)], [(4, 30, 30), (35, 4, 4)], [(4, 30, 30), (35, 4, 4)])
+    both('S', [(4, 33), (35, 38)], [(4, 33), (35, 38)], [(4, 30, 30), (35, 4, 4)], [(4, 30, 30), (35, 4, 4)], 0)
     c.from_to(1, 'power', (0, 0), (3, 250), (34, 200))
     c.from_to(1, 23, (0, 0))
     for n in range(c.last + 1):
@@ -273,7 +275,7 @@ def round_run(c):
     c.held(2, (6, 7))
     c.from_to(2, 'life', (0, 1000), (1, 1000 - c.hurt(2, 10)), (13, 0))
     over = min(t for (r, t), s in tr.state.items() if r == 1 and s == 3)
-    call = next(t for (r, t), e in sorted(tr.at.items()) if r == 1 and e[1]['var'].get(52, 0) == 300)
+    call = next(t for (r, t), e in sorted(tr.at.items()) if r == 1 and e[1]['var'].get(52, 0) == 400)
     last = max(t for r, t in tr.at if r == 1)
     print(f'round 1: over from tick {over}, the pause called on {call}, the last tick {last}')
     c.t0 = call

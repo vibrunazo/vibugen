@@ -75,7 +75,7 @@ where they stand.
 | v | 1464 | hits of 60 on T, T + 12 and T + 23; SuperPause with no p2defmul on T + 5; with 2 and with 1.25 on T + 16 | 60, 60 / 1.5, 60 / 3.75, over the defence |
 | w | 1574 | the first hit and the SuperPause on one tick; again on T + 8; p2defmul 0 on T + 12, a hit on T + 17; one on T + 93, after it stood up | 60, 60, 60 / 1.5, 60 |
 | x | 1704 | P1 walks into the attack of P2, who is held, with SuperPause 20, 20 | hit on T + 24, when it is no longer unhittable |
-| y | 1784 | the same with `unhittable = 0`; the attack has a snap of 60 for 8 ticks | hit on T + 6. The bind's time and P2's hit pause wait for the end of the pause: P1 held to T + 31 |
+| y | 1784 | the same with `unhittable = 0`; the attack has a snap of 60 for 8 ticks | hit on T + 6 (p67s: T + 5, for its attacker walks twice as fast in the world). The bind's time and P2's hit pause wait for the end of the pause: P1 held to T + 31 |
 | z | 1874 | as x, and SuperPause 0 on T + 8 | the pause ends and P1 is hit on T + 8 |
 | A | 1954 | Pause 30, 20; P1 attacks on T + 6; P2 holds back | P2 guards, in state 150 on T + 6, and moves for 6 ticks |
 | B | 2034 | the same, P2 with NoStandGuard to its last turn | hit |
@@ -89,7 +89,7 @@ where they stand.
 | L | 2524 | SuperPause 20, 10; P1 goes to the other side on T + 6 | P2 turns on T + 24 |
 | M | 2584 | P1 hits on T, pausetime 8, 12; Pause 6 in its hit pause, on T + 4 | both 5-10, and the hit pause and the shake go on after |
 | N | 2664 | the same with 12, 3 | P1's hit pause runs on, its 3 ticks come after it: 12-16. P2 5-16 |
-| O | 2754 | P1 holds P2 at 5; the two push each other from T + 7; Pause 12 on T + 9 | each of P1's turns puts P2 at 5 and the push parts them to 27, 11 each; still and apart in the pause |
+| O | 2754 | P1 holds P2 at 5; the two push each other from T + 7; Pause 12 on T + 9 | each of P1's turns puts P2 at 5 and the push parts them by the overlap, 21 in p67 and 22 in p67s, half each; still and apart in the pause |
 | P | 2814 | P2's Pause 1 from state -2 on every turn to T + 20 | both held on every second tick |
 | Q | 2864 | P1's SuperPause 1, 1 on every turn to T + 14 | P1 is held on every third tick, P2 on two of three |
 | R | 2914 | a hit; HitAdd 3, -1, 0, on T + 3, 5, 7; 4 on T + 70 with no target | HitCount and UniqHitCount 1, 4, 3, 3, 7, each a tick later |
@@ -101,7 +101,7 @@ where they stand.
 ## Run p67t: the round's end, and the next round
 
 Both press b. P1 hits P2; a SuperPause with `p2defmul = 4`; a last hit, KO on T + 13. From then on P1 asserts RoundNotOver on every
-turn, for 300 turns, and then calls a SuperPause of 600. Expected:
+turn, for 400 turns, and then calls a SuperPause of 600. Expected:
 
 - the round is held as long as P1 has its turns, and ends within 200 ticks of the pause's start (rule 12);
 - in the second round nobody is held, though the 600 ticks were not over;
@@ -113,3 +113,34 @@ turn, for 300 turns, and then calls a SuperPause of 600. Expected:
 `pausebg` and `darken` are drawing, and so is the place of the spark: the trace has its number and its ticks, not where it stands. `brightness` is IKEMEN GO's own.
 HitAdd's other write, the hits a target has received, is read by IKEMEN GO's own ReceivedHits and by the combo counter on the screen.
 The round's timer stands still in a pause (system.go 3318): the match around the characters (plan D12).
+
+## Results (2026-12-24)
+
+**Run.** Each of the three on the headless build and on stock with vibugen's common states, and on the headless build with
+IKEMEN GO's own. `VG_CHARS=tests/synthetic-fixtures/vgpause`, `VG_STCOMMON=common/vibugen-common.cns`.
+
+- Stock against headless: 0 of 24,342 T, E and P lines differ. Headless against headless with IKEMEN GO's own states: 0 in p67 and
+  p67s; in p67t 44 E lines, in the last two fields alone, the number of explods and the variables that hold it: the ground effect
+  of the KO's fall, as in probe 62.
+- `p67-check.py`: 17,017 checks in each of p67 and p67s and 597 in p67t, 0 differences.
+- **Every rule above is as read.** The round of p67t was held for 400 ticks, went on from the first tick of the pause, and was over 31 ticks
+  after the call; nothing of the pause's 570 other ticks was left in the next one.
+
+**What the page had wrong**, all in what surrounds the pauses:
+
+1. O: the push moves the two by the overlap once, half each. In p67 the box of the one held lies inside its holder's at one end, so that the overlap
+   (21) is less than the way out (22). The one unit left is not pushed out on the next tick: the push also asks that the two's Clsn2
+   touch (13982), and they no longer do.
+2. y: in p67s P2, on its way, touches P1 a tick sooner than written.
+
+**Slips of the fixture and of the checker**, corrected after the first runs; no expected value was changed for them:
+
+- `PosSet` counts from the camera, which L leaves at 10: the places are now set less `camerapos x`, and P1's in E and F at 72 from it.
+- `SelfState` ends state -2, so the life of the next case was not put back: it is the last of the three now.
+- In A and B P2 pressed back a tick before T and had walked a step on T - 1. S's state does not walk; the checker had it walk.
+- Run t: the first hit pushed P2 out of the last one's reach. P1's state had no end, and a round's win poses wait for a winner with control
+  (system.go 3399), up to 900 ticks: the round was held by that and not by RoundNotOver. It ends now, and P1 asserts the flag for
+  400 turns, not 300, so that the round has reached the point the flag holds. And in the second round the variables are 0 again,
+  so that run p67's cases began there.
+
+The traces `traces/p67-tev.trace`, `p67s-tev.trace` and `p67t-tev.trace` are the headless runs' with vibugen's states, whole.

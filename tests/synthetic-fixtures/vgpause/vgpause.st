@@ -1494,7 +1494,7 @@ velset = 0, 0
 [State 470, at the edge of the stage]
 type = PosSet
 trigger1 = time < 60
-x = const240p(172)
+x = const240p(72)
 
 [State 470, the hit]
 type = HitDef
@@ -1536,7 +1536,7 @@ velset = 0, 0
 [State 471, at the edge of the stage]
 type = PosSet
 trigger1 = time < 60
-x = const240p(172)
+x = const240p(72)
 
 [State 471, the hit]
 type = HitDef
@@ -1589,7 +1589,7 @@ givepower = 0, 0
 ground.type = high
 ground.slidetime = 40
 ground.hittime = 30
-ground.velocity = -4
+ground.velocity = 0
 air.velocity = -2, -3
 
 [State 495, p2defmul 4]
@@ -1617,6 +1617,12 @@ ground.slidetime = 40
 ground.hittime = 30
 ground.velocity = -4
 air.velocity = -2, -3
+
+[State 495, back]
+type = ChangeState
+trigger1 = time = 60
+value = 0
+ctrl = 1
 
 ; run t: the second round, the last hit in a pause
 [Statedef 496]
@@ -1671,6 +1677,12 @@ ground.hittime = 30
 ground.velocity = -4
 air.velocity = -2, -3
 
+[State 496, back]
+type = ChangeState
+trigger1 = time = 60
+value = 0
+ctrl = 1
+
 ; the win pose
 [Statedef 180]
 type = S
@@ -1690,6 +1702,7 @@ flag = nobardisplay
 [State -2, run t]
 type = VarSet
 trigger1 = gametime < 20 && command = "b"
+trigger2 = roundno = 2
 var(1) = 2
 
 [State -2, its turns]
@@ -1744,8 +1757,8 @@ type = VarSet
 trigger1 = 1
 var(3) = gametime - 2864
 
-[State -2, both back to state 0]
-type = SelfState
+[State -2, both back to their places]
+type = PosSet
 trigger1 = var(1) = 0 && gametime = 190
 trigger2 = var(1) = 0 && gametime = 250
 trigger3 = var(1) = 0 && gametime = 310
@@ -1792,8 +1805,8 @@ trigger43 = var(1) = 0 && gametime = 3000
 trigger44 = var(1) = 0 && gametime = 3080
 trigger45 = var(1) = 0 && gametime = 3170
 trigger46 = var(1) = 0 && gametime = 3300
-value = 0
-ctrl = 1
+x = ifelse(teamside = 1, const240p(-60), const240p(60)) - camerapos x
+y = 0
 
 [State -2, their life back]
 type = LifeSet
@@ -1845,8 +1858,8 @@ trigger45 = var(1) = 0 && gametime = 3170
 trigger46 = var(1) = 0 && gametime = 3300
 value = 1000
 
-[State -2, both back to their places]
-type = PosSet
+[State -2, both back to state 0]
+type = SelfState
 trigger1 = var(1) = 0 && gametime = 190
 trigger2 = var(1) = 0 && gametime = 250
 trigger3 = var(1) = 0 && gametime = 310
@@ -1893,8 +1906,8 @@ trigger43 = var(1) = 0 && gametime = 3000
 trigger44 = var(1) = 0 && gametime = 3080
 trigger45 = var(1) = 0 && gametime = 3170
 trigger46 = var(1) = 0 && gametime = 3300
-x = ifelse(teamside = 1, const240p(-60), const240p(60))
-y = 0
+value = 0
+ctrl = 1
 
 [State -2, both back to their places]
 type = PosSet
@@ -1944,7 +1957,7 @@ trigger43 = var(1) = 0 && gametime = 3009
 trigger44 = var(1) = 0 && gametime = 3089
 trigger45 = var(1) = 0 && gametime = 3179
 trigger46 = var(1) = 0 && gametime = 3309
-x = ifelse(teamside = 1, const240p(-60), const240p(60))
+x = ifelse(teamside = 1, const240p(-60), const240p(60)) - camerapos x
 y = 0
 
 [State -2, a]
@@ -2217,7 +2230,7 @@ flag = roundnotover
 
 [State -2, run t: the one that holds it is held]
 type = SuperPause
-trigger1 = var(1) = 2 && teamside = 1 && var(52) = 300
+trigger1 = var(1) = 2 && teamside = 1 && var(52) = 400
 time = 600
 anim = -1
 p2defmul = 1
