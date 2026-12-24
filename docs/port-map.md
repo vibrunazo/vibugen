@@ -752,7 +752,7 @@ HitDef's attribute, one in eight characters at 640; in 1,097 an attack is revers
 
 | Runtime | Ports | IKEMEN GO | Checked by |
 |---|---|---|---|
-| the controller ReversalDef in the three forms (`godot.go`'s `reversalDefParams`, `vm/controllers.gd`'s `_hit_def`); `core/entity.gd`'s `hd_palfx` for one | `reversalDef.Run`: `reversal.attr`, and every parameter of HitDef's | bytecode.go 8011-8038 | storage, at 1.0 and 1.1; probe 71 |
+| the controller ReversalDef in the three forms (`godot.go`'s `reversalDefParams`, `vm/controllers.gd`'s `_hit_def`); `core/entity.gd`'s `hd_palfx` for one | `reversalDef.Run`: `reversal.attr`, and every parameter of HitDef's | bytecode.go 8011-8038 | storage, at 1.0 and 1.1; probe 71. **Unchecked** (sweep): the interpreter's stop on a parameter it does not know |
 | `core/entity.gd`'s `attr_check` and `hittable_by_char`, `core/world.gd`'s `sorted_order`, `char_update`'s atktmp and `hit_detection_player`'s test of the reversed one's targets | the ReversalDef's arms of `attrCheck`, `hittableByChar`, `getPr`, `Char.update` and `hitDetectionPlayer` | char.go 10631-10661, 10740-10754, 14168-14170, 12411, 13520 | the hit cases; probe 71 |
 | `core/hit_result.gd`'s `check` (hitResult -1 or -2, the hits received, the spark measured from the reversed one and placed at it) | `Char.hitResultCheck`'s | char.go 10885, 11451-11455, 11497-11499, 11541-11545, 11558-11562 | the hit cases; probe 71 |
 | `core/hit_result.gd`'s `after_hit`, `_reversed`, `_fall_values` | what `hitDetectionPlayer` does to the two once it has met the attack | char.go 13539-13640 | the hit cases; probe 71. The unhittable time a reversal gives is written from 0 up: from 1 up is the same, since one that is unhittable is not reversed |
