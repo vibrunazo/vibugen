@@ -1507,6 +1507,51 @@ trigger1 = time = 40
 value = 0
 ctrl = 1
 
+; run g, ga and gb: a guard whose slide time is longer than its hit time
+[Statedef 350]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 350, the hit]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 40, 12
+animtype = light
+guardflag = MA
+hitflag = MAF
+getpower = 30, 10
+givepower = 20, 8
+pausetime = 6, 8
+sparkno = -1
+guard.pausetime = 5, 9
+guard.sparkno = -1
+guard.hittime = 6
+guard.slidetime = 20
+guard.dist = 320
+guard.ctrltime = 10
+airguard.ctrltime = 7
+guard.velocity = -5
+airguard.velocity = -1, -4
+sparkxy = -10, -40
+hitsound = S0,0
+guardsound = S0,0
+ground.type = high
+ground.slidetime = 8
+ground.hittime = 12
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 350, back to standing]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
 [Statedef 180]
 type = S
 movetype = I
@@ -1523,11 +1568,16 @@ type = AssertSpecial
 trigger1 = 1
 flag = nobardisplay
 
-; the run: none pressed for the cases, s by both players on frames 3 to 8 for run c, a for run k
+; the run: none pressed for the cases, s by both players on frames 3 to 8 for run c, a for run k, b for run g
 [State -2, run c]
 type = VarSet
 trigger1 = gametime < 20 && command = "s"
 var(1) = 9
+
+[State -2, run g]
+type = VarSet
+trigger1 = gametime < 20 && command = "b"
+var(1) = 7
 
 [State -2, run k]
 type = VarSet
@@ -2044,3 +2094,68 @@ value = 12
 type = ChangeState
 trigger1 = var(1) = 8 && teamside = 1 && gametime = 200
 value = 343
+
+[State -2, run g, ga: back to its place]
+type = PosSet
+trigger1 = var(1) = 7 && gametime = 196
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, run g, gb: back to its place]
+type = PosSet
+trigger1 = var(1) = 7 && gametime = 286
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, run g, gc: back to its place]
+type = PosSet
+trigger1 = var(1) = 7 && gametime = 376
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, run g, gd: back to its place]
+type = PosSet
+trigger1 = var(1) = 7 && gametime = 436
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, run g, ge: back to its place]
+type = PosSet
+trigger1 = var(1) = 7 && gametime = 496
+x = ifelse(teamside = 1, const240p(-70), const240p(70))
+
+[State -2, run g, gc: nostandguard]
+type = AssertSpecial
+trigger1 = var(1) = 7 && teamside = 2 && gametime = [394, 398]
+flag = nostandguard
+
+[State -2, run g, gd: nostandguard]
+type = AssertSpecial
+trigger1 = var(1) = 7 && teamside = 2 && gametime = [451, 453]
+flag = nostandguard
+
+[State -2, run g, ge: no control]
+type = CtrlSet
+trigger1 = var(1) = 7 && teamside = 2 && gametime = 519
+value = 0
+
+[State -2, run g, ga]
+type = ChangeState
+trigger1 = var(1) = 7 && teamside = 1 && gametime = 210
+value = 350
+
+[State -2, run g, gb]
+type = ChangeState
+trigger1 = var(1) = 7 && teamside = 1 && gametime = 300
+value = 350
+
+[State -2, run g, gc]
+type = ChangeState
+trigger1 = var(1) = 7 && teamside = 1 && gametime = 390
+value = 314
+
+[State -2, run g, gd]
+type = ChangeState
+trigger1 = var(1) = 7 && teamside = 1 && gametime = 450
+value = 314
+
+[State -2, run g, ge]
+type = ChangeState
+trigger1 = var(1) = 7 && teamside = 1 && gametime = 510
+value = 314

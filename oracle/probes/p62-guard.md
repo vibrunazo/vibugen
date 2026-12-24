@@ -210,7 +210,38 @@ ground (1,485 X lines in p62), since the backend drops that file (docs/tick-spec
 
 ## What is not checked here
 
-- 130 to 131 and back by their own ChangeState: only without control, or with `nocrouch`, `nostand` or
-  `nohardcodedkeys`.
+- 130 to 131 and back by their own ChangeState with `nocrouch`, `nostand` or `nohardcodedkeys`, IKEMEN GO's own flags. Without
+  control: run g.
 - A second attacker on the same tick (10847), and a guarded HitDef of type None: the function cases alone.
 - Guard points, red life and `autoguard`: off or refused. MUGEN was not run.
+
+## Run g, three rules no run above reads
+
+*Added on 2026-12-23, written before its own run.* The review of the guard planted two errors nothing caught, and the
+third was only read. Both press b in the intro; P2's keys are `p62g.input`'s. T is the tick P1 attacks on.
+
+1. **The slide ends with the hit** (the common states 151 and 153: `time = GetHitVar(slidetime) || HitOver`). Here
+   `guard.hittime` is 6 and `guard.slidetime` 20, so only `HitOver` can end it. The attack is a's with `guard.dist = 320`, so that
+   P2 guards on. Standing, the friction of .85 stops a velocity below 1 by itself (9835), which the default hit time hid.
+2. **The walk back in guard distance asks for the flag of the tick before the last** (11770, 11846): `prevNoStandGuard` is
+   saved from the flag after the walk's own test, so a `nostandguard` first asserted on a tick lets the walk start two ticks
+   later, and one last asserted on a tick still lets it start two ticks later.
+3. **130 and 131 change into each other by their own controllers** only without control: with it the engine's own 10 and 12
+   come first (rule 3 of the results above). Every way into 130 and 131 gives control or keeps it, so it takes a `CtrlSet`
+   on a guarding character. A player's key alone does not reach it.
+
+| Case | T | What | P2's states |
+|---|---|---|---|
+| ga | 210 | standing, the slide longer than the hit | 0:-14 20:-5 120:1 130:6 150:8 151:18 130:24 140:46 0:51 |
+| gb | 300 | the same, crouching | 0:-14 10:-12 11:-9 120:1 131:6 152:8 153:18 131:24 140:46 11:51 12:56 0:59 |
+| gc | 390 | `nostandguard` from T + 4 to T + 8, back from T + 5 to T + 12 | 0:-14 20:6 120:9 140:13 0:18 |
+| gd | 450 | `nostandguard` from T + 1 to T + 3, back from T + 5 to T + 12 | 0:-14 120:5 140:13 0:18 |
+| ge | 510 | no hit: control taken on T + 9, down from T + 12 to T + 17, back from T + 3 to T + 24 | 0:-14 120:3 130:8 131:12 130:18 140:25 0:30 |
+
+- **ga**: P2's velocity is -5 times .85 to the sixth, -1.88575, after T + 23, and 0 on T + 24, where P2 is where it was. **gb**:
+  -5 times .82 to the sixth, -1.52003, then the same.
+- **gc**: P2 is at 76.6 on T + 8, three steps of 2.2 from 70. With the flag of the last tick it would walk on T + 5.
+- **gd**: the walk starts and the guard takes it over on the same tick, so only the place shows it: 72.2 on T + 5, 74.07 on
+  T + 6, 78.159 from T + 9. With the flag of the last tick P2 would stay at 70.
+- **ge**: control is 0 from T + 9 to T + 24 and 1 again from T + 25.
+- P2 loses 12 in ga and 12 in gb.

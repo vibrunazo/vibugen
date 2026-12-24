@@ -88,6 +88,16 @@ RUN_L = [('b', '0:234 40:237 50:240 52:279 150:280 151:289 140:297 0:302', 234, 
          ('f', '0:538 40:548 50:551 52:590 150:592 151:602 140:616 0:621', 538, 640),
          ('s', '0:1596 40:1651 50:1654 154:1662 155:1672 52:1700 0:1706', 1596, 1715)]
 
+# run g: P2's states by case; then (tick, P2's x, its velocity, its control), None where the page gives none
+RUN_G = [('ga', 210, 51, '0:-14 20:-5 120:1 130:6 150:8 151:18 130:24 140:46 0:51'),
+         ('gb', 300, 59, '0:-14 10:-12 11:-9 120:1 131:6 152:8 153:18 131:24 140:46 11:51 12:56 0:59'),
+         ('gc', 390, 40, '0:-14 20:6 120:9 140:13 0:18'), ('gd', 450, 40, '0:-14 120:5 140:13 0:18'),
+         ('ge', 510, 40, '0:-14 120:3 130:8 131:12 130:18 140:25 0:30')]
+VALUES_G = [(233, None, -1.88575, None), (234, None, 0, None), (323, None, -1.52003, None), (324, None, 0, None),
+            (395, 70, None, None), (398, 76.6, None, None), (455, 72.2, None, None), (456, 74.07, None, None),
+            (459, 78.159, None, None), (470, 78.159, None, None),
+            (518, None, None, 1), (519, None, None, 0), (534, None, None, 0), (535, None, None, 1)]
+
 
 def read(path, round_no='1'):
     """P2's state, both lives and powers by tick of one round, from the E lines; the world's x from the W lines."""
@@ -198,6 +208,30 @@ def main():
                 bad += 1
                 print(f'{n}: P2 at {e[last]["2"][1]} life, expected 988')
         print(len(RUN_L), 'cases,', bad, 'differences')
+    elif run == 'p62g':
+        for n, at, last, want in RUN_G:
+            bad += compare(n, want, segments(e, at - 14, at + last), at)
+        full = {}
+        for l in open(sys.argv[2], encoding='utf-8', errors='replace'):
+            f = l.split()
+            if f and f[0] == 'T':
+                tick = int(f[1])
+            elif f and f[0] == 'E' and f[4] == '2':
+                full[tick] = (float(f[10]), float(f[12]), int(f[18]))
+        for t, *want in VALUES_G:
+            for what, a, b in zip(('x', 'velocity', 'control'), want, full[t]):
+                if a is not None and abs(a - b) > 0.0005:
+                    bad += 1
+                    print(f'tick {t}: P2\'s {what} expected {a}, got {b}')
+        for t in (234, 324):
+            if full[t][0] != full[t - 1][0]:
+                bad += 1
+                print(f'tick {t}: P2 slides on, from {full[t - 1][0]} to {full[t][0]}')
+        for t, v in ((209, 1000), (299, 988), (389, 976), (569, 976)):
+            if e[t]['2'][1] != v:
+                bad += 1
+                print(f'tick {t}: P2 at {e[t]["2"][1]} life, expected {v}')
+        print(len(RUN_G), 'cases,', bad, 'differences')
     sys.exit(1 if bad else 0)
 
 

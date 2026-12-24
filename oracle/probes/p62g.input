@@ -1,0 +1,13 @@
+# Probe 62 (p62-guard.md), run g: both press b; three rules of the guard no other run reads. P2's keys.
+seed 12345
+pmtime 0
+frames 570
+3-8 p1 b
+3-8 p2 b
+205-255 p2 R
+288-345 p2 DR
+346-355 p2 D
+395-402 p2 R
+455-462 p2 R
+513-534 p2 R
+522-527 p2 D
