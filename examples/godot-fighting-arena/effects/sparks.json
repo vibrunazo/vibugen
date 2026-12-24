@@ -76,6 +76,41 @@
         {"file": "guard/frame_06.png", "ticks": 2},
         {"file": "guard/frame_07.png", "ticks": 2}
       ]
+    },
+    "super_start": {
+      "size": [576, 576],
+      "axis": [288, 288],
+      "blend": "add",
+      "frames": [
+        {"file": "super_start/frame_00.png", "ticks": 3},
+        {"file": "super_start/frame_01.png", "ticks": 2},
+        {"file": "super_start/frame_02.png", "ticks": 3},
+        {"file": "super_start/frame_03.png", "ticks": 2},
+        {"file": "super_start/frame_04.png", "ticks": 3},
+        {"file": "super_start/frame_05.png", "ticks": 2},
+        {"file": "super_start/frame_06.png", "ticks": 3},
+        {"file": "super_start/frame_07.png", "ticks": 2},
+        {"file": "super_start/frame_08.png", "ticks": 3},
+        {"file": "super_start/frame_09.png", "ticks": 2},
+        {"file": "super_start/frame_10.png", "ticks": 2},
+        {"file": "super_start/frame_11.png", "ticks": 3}
+      ]
+    },
+    "dust": {
+      "size": [160, 160],
+      "axis": [80, 80],
+      "blend": "mix",
+      "frames": [
+        {"file": "dust/frame_00.png", "ticks": 3},
+        {"file": "dust/frame_01.png", "ticks": 3},
+        {"file": "dust/frame_02.png", "ticks": 3},
+        {"file": "dust/frame_03.png", "ticks": 3},
+        {"file": "dust/frame_04.png", "ticks": 3},
+        {"file": "dust/frame_05.png", "ticks": 3},
+        {"file": "dust/frame_06.png", "ticks": 3},
+        {"file": "dust/frame_07.png", "ticks": 3},
+        {"file": "dust/frame_08.png", "ticks": 3}
+      ]
     }
   }
 }

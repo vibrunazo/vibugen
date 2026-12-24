@@ -1,4 +1,4 @@
-# Hit and guard sparks
+# Hit and guard sparks, super starts and dust
 
 Each hit opens with a small hot white center, a soft glow and four uneven rays that fade through pale cream.
 The first frame is the biggest and brightest. A heavier blow has a wider glow and longer rays.
@@ -8,35 +8,42 @@ The hard hit starts with a tall flash and flattens into a wide, level streak. On
 out as thin streaks. The center goes out after five ticks. A guard is a thin upright sliver of cool white that
 grows taller while it fades.
 
-| Spark | For | Frames | Ticks |
+At the start of a super move, thin white streaks slide in from different directions. The wide ends are the
+brightest. Only a tiny glint stays for the last five ticks. When a foot lands or slides, a small puff of pale
+dust swells, rises a little and drifts back as it fades.
+
+| Effect | For | Frames | Ticks |
 |---|---|---|---|
 | `hit_light` | a light hit | 7 | 12 |
 | `hit_medium` | a medium hit | 7 | 10 |
 | `hit_hard` | a hard hit | 9 | 13 |
 | `hit_super` | a super hit | 9 | 10 |
 | `guard` | a blocked hit | 8 | 13 |
+| `super_start` | the start of a super move | 12 | 30 |
+| `dust` | a landing or a slide | 9 | 27 |
 
 ## Reading `sparks.json`
 
-- `ticks_per_second` (60) and `pixels_per_unit` (4) hold for all sparks. One unit is a pixel of a 320x240 screen. This
+- `ticks_per_second` (60) and `pixels_per_unit` (4) hold for all effects. One unit is a pixel of a 320x240 screen. This
   arena draws a unit as 3 pixels times the camera's zoom, so a frame is drawn there at 3/4 of its size times the zoom.
-  Use the linear texture filter for the sparks: at a scale like that, nearest leaves jagged edges.
-- `sparks.<name>.frames` lists the pictures in order, each with the `ticks` it stays. A spark plays once.
-- `size` is the canvas, the same for every frame of a spark. `axis` is where the hit happened, in pixels from the top
-  left corner of the canvas; it is the corner between four pixels, not the middle of one.
-- `blend` sets how to draw each spark. The four hits use `add` to add the light of each pixel to the scene in
-  proportion to its alpha. Guard uses `mix` for normal alpha blending. All five use straight alpha.
-- The pictures are drawn for an attacker who faces right. Mirror them around the axis when the attacker faces left. It
+  Use the linear texture filter for the effects. At a scale like that, nearest leaves jagged edges.
+- `sparks.<name>.frames` lists the pictures in order, each with the `ticks` it stays. Each effect plays once.
+- `size` is the canvas, the same for every frame of an effect. `axis` is the point to place at the hit, the glint
+  or the foot, in pixels from the top left corner of the canvas. It is the corner between four pixels.
+- `blend` sets how to draw each effect. The four hits and `super_start` use `add` to add the light of each pixel to
+  the scene in proportion to its alpha. Guard and dust use `mix` for normal alpha blending. All seven use straight alpha.
+- The pictures are drawn for a fighter who faces right. Mirror them around the axis when the fighter faces left. It
   matters most for `guard`: the sliver bows towards the attacker.
 
 ## Rebuilding
 
 The designs are native Affinity files (`hit_light.afdesign` and so on), kept outside this repository. Each has one
 layer per frame, `frame_00` and up, made of named vector shapes with live gradients and blurs. The `body` curve
-controls the glow while it lasts. Each `ray_*` curve can be moved or deleted independently. Affinity has to be
-running with its MCP server on, and Python needs Pillow. With `VIBUGEN_DESIGN_DIR` naming the folder with the designs:
+controls the glow while it lasts. Each `ray_*`, `streak_*` or `lobe_*` curve can be moved or deleted independently.
+Affinity has to be running with its MCP server on, and Python needs Pillow. With `VIBUGEN_DESIGN_DIR` naming the
+folder with the designs:
 
-    python tools/affinity/build.py              # export all five, and the display in ../hud, after editing the designs
+    python tools/affinity/build.py              # export all seven, and the display in ../hud, after editing the designs
     python tools/affinity/build.py hit_light    # only one
     python tools/affinity/build.py --clean      # remove the working folder it leaves on the Desktop
 
