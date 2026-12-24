@@ -86,7 +86,12 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   hits only characters in the air, where the two heights are rarely equal. Which state reads the distance then is the one hit's own to
   say: 58 of the 67 folders searched read a y distance somewhere. No such pair has been run.
 - **Why not match it:** the plain form's value is a number or a NaN by its type, so matching means a test on every y
-  distance read, in every state of every character, for this case. The owner's to decide.
+  distance read, in every state of every character, for this case. Returning 0 there would be right in a comparison and in
+  arithmetic, and wrong in a range that holds 0, where the NaN is right: of about 1,900 y distance reads in the local characters 1,223
+  are ranges [read: the orchestrator's text search, 2026-12-24]. Left as it is (the orchestrator's decision, 2026-12-24; the owner can
+  overturn it).
+- **What follows from it:** a NaN stored in a float variable, a velocity or a position stays there. The trace runner stops on
+  it; a game does not.
 
 ## Division of a none-typed value by a float between -1 and 1
 
