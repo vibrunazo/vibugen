@@ -1,0 +1,10 @@
+# Probe 68 (p68-bola-supers.md), run a: Bola's 814, 816 and 817 from the hold, then 815 by player 2, which kills.
+seed 4147
+pmtime 0
+frames 1500
+330-370 p1 R
+392 p1 x y
+480 p1 R x
+510 p1 U y
+560 p1 D x y
+800-1000 p2 L
