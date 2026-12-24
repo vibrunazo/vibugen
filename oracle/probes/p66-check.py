@@ -2,7 +2,7 @@
 """Probe 66's expectation as data (p66-binds.md), written for vibugen before any run, and its comparison with a trace of the
 headless build.
 
-    p66-check.py <p66, p66s, p66k or p66t> <headless trace>
+    p66-check.py <p66, p66s, p66k, p66t or p66e> <headless trace>
 
 vgbinda is an IKEMEN GO character at localcoord 320, vgbindb a MUGEN 1.0 one at 640; in p66 vgbinda is P1, in p66s P2. Places
 are the world's: a trace's are in the units of the state's owner. A case starts on its tick T with the attack, which hits on
@@ -333,10 +333,31 @@ def one_hold(c, run):
     second_round(c)
 
 
+def run_e(c):
+    """v: the held one's own PosAdd in its hit pause of 8, n = 0 to 7, reaches the place. w: the holder is stopped at the screen's
+    edge, 15 from the border, before it places the one it holds."""
+    start = {e[2]['var'].get(50): t for (r, t), e in c.tr.at.items() if r == 1}
+    t = start[30]
+    x = c.tr.at[(1, t - 15)]['cam'] - 60 + 30.25
+    for n in range(2, 13):
+        kept = 1 if 3 <= n <= 8 else 0  # what it added on the tick before, which its own move clears from n = 8 on
+        c.place('v', 1, t + 1 + n, x - 30.25, 0)
+        c.place('v', 2, t + 1 + n, x + 7 * (1 + kept), -20.5 - 3 * (1 + kept))
+        c.eq('v', 2, t + 1 + n, 'state', 1113)
+    t = start[120]
+    for n in range(1, 10):
+        edge = c.tr.at[(1, t + n)]['cam'] + 145
+        c.place('w', 1, t + 1 + n, edge)
+        if n > 1:
+            c.place('w', 2, t + 1 + n, edge - 40, -20.5)
+            c.eq('w', 2, t + 1 + n, 20, 1)
+    c.eq('w', 2, t + 11, 20, 0)
+
+
 def main():
     run, tr = sys.argv[1], Trace(sys.argv[2])
     c = Check(tr, 2 if run == 'p66s' else 1)
-    main_run(c) if run in ('p66', 'p66s') else one_hold(c, run)
+    main_run(c) if run in ('p66', 'p66s') else run_e(c) if run == 'p66e' else one_hold(c, run)
     print(c.done, 'checks,', c.bad, 'differences')
     sys.exit(1 if c.bad else 0)
 

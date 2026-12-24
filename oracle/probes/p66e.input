@@ -1,0 +1,6 @@
+# Probe 66 (p66-binds.md), run e: both press c; a held character's own PosAdd in its hit pause, and a holder at the screen's edge.
+seed 12345
+pmtime 0
+frames 330
+3-8 p1 c
+3-8 p2 c

@@ -1839,6 +1839,156 @@ trigger1 = time = 90
 value = 0
 ctrl = 1
 
+; run e, v: the one held moves itself in its own hit pause
+[Statedef 342]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 342, the throw]
+type = HitDef
+trigger1 = time = 0
+attr = S, NT
+damage = 10
+hitflag = MAF
+pausetime = 0, 8
+sparkno = -1
+id = 77
+p1stateno = 1042
+p2stateno = 1113
+getpower = 0, 0
+givepower = 0, 0
+ground.type = high
+ground.slidetime = 40
+ground.hittime = 30
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 342, done]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; run e, v: held anew on every tick, past the end of the pause
+[Statedef 1042]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 1042, held]
+type = TargetBind
+trigger1 = time = [2, 12]
+pos = const240p(30.25), const240p(-20.5)
+
+[State 1042, done]
+type = ChangeState
+trigger1 = time = 45
+value = 0
+ctrl = 1
+
+; run e, v: PosAdd of its own, in the pause too
+[Statedef 1113]
+type = A
+movetype = H
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 1113, moved]
+type = PosAdd
+trigger1 = gethitvar(isbound)
+x = const240p(7)
+y = const240p(-3)
+ignorehitpause = 1
+
+[State 1113, bound]
+type = VarSet
+trigger1 = 1
+var(30) = gethitvar(isbound)
+
+[State 1113, P2Dist x]
+type = VarSet
+trigger1 = 1
+var(31) = floor(p2dist x * 100)
+
+[State 1113, P2Dist y]
+type = VarSet
+trigger1 = 1
+var(32) = floor(p2dist y * 100)
+
+[State 1113, done]
+type = SelfState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; run e, w: held behind one that the screen's edge stops
+[Statedef 343]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 343, the throw]
+type = HitDef
+trigger1 = time = 0
+attr = S, NT
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+id = 77
+p1stateno = 1043
+p2stateno = 1100
+getpower = 0, 0
+givepower = 0, 0
+ground.type = high
+ground.slidetime = 40
+ground.hittime = 30
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 343, done]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; run e, w: past the edge on every tick; the offset has a third number
+[Statedef 1043]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 1043, past the edge]
+type = PosSet
+trigger1 = time = [1, 9]
+x = const240p(200)
+
+[State 1043, held]
+type = TargetBind
+trigger1 = time = [2, 9]
+pos = const240p(-40), const240p(-20.5), const240p(4)
+
+[State 1043, done]
+type = ChangeState
+trigger1 = time = 45
+value = 0
+ctrl = 1
+
 ; the win pose
 [Statedef 180]
 type = S
@@ -1864,6 +2014,11 @@ var(1) = 1
 type = VarSet
 trigger1 = gametime < 20 && command = "b"
 var(1) = 2
+
+[State -2, run e]
+type = VarSet
+trigger1 = gametime < 20 && command = "c"
+var(1) = 4
 
 [State -2, bound]
 type = VarSet
@@ -1924,6 +2079,7 @@ trigger19 = var(1) = 0 && gametime = 1990
 trigger20 = var(1) = 0 && gametime = 2080
 trigger21 = var(1) = 0 && gametime = 2170
 trigger22 = var(1) > 0 && var(50) = 16
+trigger23 = var(1) = 4 && var(50) = 106
 x = ifelse(teamside = 1, const240p(-60), const240p(60))
 y = 0
 
@@ -2077,6 +2233,16 @@ value = 340
 type = ChangeState
 trigger1 = var(1) = 2 && teamside = 1 && roundno = 1 && var(50) = 90
 value = 341
+
+[State -2, run e, v]
+type = ChangeState
+trigger1 = var(1) = 4 && teamside = 1 && var(50) = 30
+value = 342
+
+[State -2, run e, w]
+type = ChangeState
+trigger1 = var(1) = 4 && teamside = 1 && var(50) = 120
+value = 343
 
 [State -2, the second round]
 type = ChangeState

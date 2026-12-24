@@ -1,4 +1,4 @@
-; vgbindb's commands: a chooses run k and b run t.
+; vgbindb's commands: a chooses run k, b run t and c run e.
 [Command]
 name = "holdfwd"
 command = /$F
@@ -27,6 +27,11 @@ time = 1
 [Command]
 name = "b"
 command = b
+time = 1
+
+[Command]
+name = "c"
+command = c
 time = 1
 
 [Command]
