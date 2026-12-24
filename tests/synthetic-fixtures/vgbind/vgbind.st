@@ -1839,7 +1839,7 @@ trigger1 = time = 90
 value = 0
 ctrl = 1
 
-; run e, v: the one held moves itself in its own hit pause
+; run e, v: the one held moves itself while the hit shakes it
 [Statedef 342]
 type = S
 movetype = A
@@ -1873,7 +1873,7 @@ trigger1 = time = 40
 value = 0
 ctrl = 1
 
-; run e, v: held anew on every tick, past the end of the pause
+; run e, v: held anew on every tick, past the end of the shake
 [Statedef 1042]
 type = S
 movetype = A
@@ -1893,7 +1893,7 @@ trigger1 = time = 45
 value = 0
 ctrl = 1
 
-; run e, v: PosAdd of its own, in the pause too
+; run e, v: PosAdd of its own on every tick
 [Statedef 1113]
 type = A
 movetype = H
@@ -1989,6 +1989,115 @@ trigger1 = time = 45
 value = 0
 ctrl = 1
 
+; run e, x: the one held hits the holder, and moves itself in the pause of its own hit
+[Statedef 344]
+type = S
+movetype = A
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 344, the throw]
+type = HitDef
+trigger1 = time = 0
+attr = S, NT
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+id = 77
+p1stateno = 1044
+p2stateno = 1114
+getpower = 0, 0
+givepower = 0, 0
+ground.type = high
+ground.slidetime = 40
+ground.hittime = 30
+ground.velocity = -4
+air.velocity = -2, -3
+
+[State 344, done]
+type = ChangeState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
+; run e, x: held for good
+[Statedef 1044]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 1044, held for good]
+type = TargetBind
+trigger1 = time = 2
+pos = const240p(30.25), const240p(-20.5)
+time = -1
+
+[State 1044, done]
+type = ChangeState
+trigger1 = time = 45
+value = 0
+ctrl = 1
+
+; run e, x: its own hit, and PosAdd in the pause of it
+[Statedef 1114]
+type = A
+movetype = H
+physics = N
+anim = 201
+ctrl = 0
+velset = 0, 0
+
+[State 1114, its own hit]
+type = HitDef
+trigger1 = time = 4
+attr = S, NA
+damage = 5
+hitflag = MAF
+pausetime = 8, 0
+sparkno = -1
+id = 79
+getpower = 0, 0
+givepower = 0, 0
+ground.type = high
+ground.slidetime = 40
+ground.hittime = 10
+ground.velocity = 0
+air.velocity = -2, -3
+
+[State 1114, moved]
+type = PosAdd
+trigger1 = hitpausetime > 0
+x = const240p(7)
+y = const240p(-3)
+ignorehitpause = 1
+
+[State 1114, bound]
+type = VarSet
+trigger1 = 1
+var(30) = gethitvar(isbound)
+
+[State 1114, P2Dist x]
+type = VarSet
+trigger1 = 1
+var(31) = floor(p2dist x * 100)
+
+[State 1114, P2Dist y]
+type = VarSet
+trigger1 = 1
+var(32) = floor(p2dist y * 100)
+
+[State 1114, done]
+type = SelfState
+trigger1 = time = 40
+value = 0
+ctrl = 1
+
 ; the win pose
 [Statedef 180]
 type = S
@@ -2079,7 +2188,7 @@ trigger19 = var(1) = 0 && gametime = 1990
 trigger20 = var(1) = 0 && gametime = 2080
 trigger21 = var(1) = 0 && gametime = 2170
 trigger22 = var(1) > 0 && var(50) = 16
-trigger23 = var(1) = 4 && var(50) = 106
+trigger23 = var(1) = 4 && (var(50) = 106 || var(50) = 196)
 x = ifelse(teamside = 1, const240p(-60), const240p(60))
 y = 0
 
@@ -2243,6 +2352,11 @@ value = 342
 type = ChangeState
 trigger1 = var(1) = 4 && teamside = 1 && var(50) = 120
 value = 343
+
+[State -2, run e, x]
+type = ChangeState
+trigger1 = var(1) = 4 && teamside = 1 && var(50) = 210
+value = 344
 
 [State -2, the second round]
 type = ChangeState

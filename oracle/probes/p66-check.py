@@ -334,15 +334,15 @@ def one_hold(c, run):
 
 
 def run_e(c):
-    """v: the held one's own PosAdd in its hit pause of 8, n = 0 to 7, reaches the place. w: the holder is stopped at the screen's
-    edge, 15 from the border, before it places the one it holds."""
+    """v: the held one's own PosAdd while a hit shakes it, never seen by the holder. w: the holder is stopped at the screen's
+    edge, 15 from the border, before it places the one it holds. x: the same PosAdd in the pause of the held one's own hit, n = 5
+    to 12, reaches the place."""
     start = {e[2]['var'].get(50): t for (r, t), e in c.tr.at.items() if r == 1}
     t = start[30]
     x = c.tr.at[(1, t - 15)]['cam'] - 60 + 30.25
     for n in range(2, 13):
-        kept = 1 if 3 <= n <= 8 else 0  # what it added on the tick before, which its own move clears from n = 8 on
         c.place('v', 1, t + 1 + n, x - 30.25, 0)
-        c.place('v', 2, t + 1 + n, x + 7 * (1 + kept), -20.5 - 3 * (1 + kept))
+        c.place('v', 2, t + 1 + n, x - 7, -23.5)
         c.eq('v', 2, t + 1 + n, 'state', 1113)
     t = start[120]
     for n in range(1, 10):
@@ -352,6 +352,13 @@ def run_e(c):
             c.place('w', 2, t + 1 + n, edge - 40, -20.5)
             c.eq('w', 2, t + 1 + n, 20, 1)
     c.eq('w', 2, t + 11, 20, 0)
+    t = start[210]
+    x = c.tr.at[(1, t - 15)]['cam'] - 60 + 30.25
+    for n in range(2, 20):
+        kept, own = int(6 <= n <= 13), int(5 <= n <= 12)  # what it added on the tick before, which its own move clears on 13
+        c.place('x', 1, t + 1 + n, x - 30.25, 0)
+        c.place('x', 2, t + 1 + n, x + 7 * kept - 7 * own, -20.5 - 3 * (kept + own))
+        c.eq('x', 2, t + 1 + n, 'state', 1114)
 
 
 def main():

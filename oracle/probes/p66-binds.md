@@ -91,14 +91,20 @@ and only then the poses come, 180 and 170: type 15. The second round as k's.
 ## Run e, two rules no run above reads (added after them, written before its run)
 
 Planted errors in the runtime showed it: with the holder's clamp to the screen after the bind instead of before it, and with an offset's
-third number written into the second, every run above still passed. Both press c; the same throw on the fight's ticks 30 and 120.
+third number written into the second, every run above still passed. Both press c; the same throw on the fight's ticks 30, 120 and 210.
 
 | Case | What | Expected |
 |---|---|---|
-| v | P2 in a hit pause of 8, n = 0 to 7, with a `PosAdd` 7, -3 with `ignorehitpause` on each tick it is held; bound anew on n = 2 to 12 at 30.25, -20.5 | On 2 the plain offset and its own 7, -3. On 3 to 8 that twice, 44.25, -26.5: what it added is written, not summed (bytecode.go 5832), and stays until its own move clears it (9865), which the pause keeps from running; on 8 the holder still places it before that move. From 9 on once again |
+| v | P2 in a hit pause of 8, n = 0 to 7, with a `PosAdd` 7, -3 with `ignorehitpause` on each tick it is held; bound anew on n = 2 to 12 at 30.25, -20.5 | On 2 the plain offset and its own 7, -3. On 3 to 8 that twice, 44.25, -26.5: what it added is written, not summed (bytecode.go 5836), and stays until its own move clears it (9865), which the pause keeps from running; on 8 the holder still places it before that move. From 9 on once again |
 | w | P1's PosSet 200 from the camera on n = 1 to 9; P2 bound on 2 to 9 at -40, -20.5, 4 | P1 stopped at the edge, 145 from the camera of the tick before, and P2 at 40 behind that place: 12171 comes after the clamp. Placed before it, P2 would be stopped at the edge itself. The third number is z, which changes nothing here |
+| x | P2, bound with -1 on 2, hits P1 on n = 4 with a pause of 8 of its own, n = 5 to 12, and has the `PosAdd` of v on each of its ticks | On 5 the plain offset and its own step, 7 to its left and 3 up: 23.25, -23.5. On 6 to 12 P1 places it with 7, -3 along P1's facing, and it takes its own step again: 30.25, -26.5. On 13 it is placed so once more and takes none: 37.25, -23.5. From 14 on the plain offset |
 
-**Least sure**: on which tick of v the pause ends for P2.
+**Least sure**: on which tick the pause ends for P2.
+
+**v was wrong** (its first run, before x was written). P2 stood at 23.25, -23.5 on every tick from 2 to 12. Two mistakes:
+a `PosAdd` goes along the character's own facing, and P2 faces left; and a hit that shakes a character does not put it in `hitPause()`,
+which is `hitPauseTime` alone, the pause of its own hit (9281). So its own move runs and clears what it added. x was added for the
+rule itself, which v does not reach. w was as written on every tick.
 
 **Least sure, in the runs before it**: how the push of u and the clamp of t fall within the tick; that P2 is up again in time in l and q; run t's order
 at the round's end.
