@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Probe 69's expectation as data (p69-explods.md), written for vibugen before any run, and its comparison with a trace of the
+headless build.
+
+    p69-check.py <p69 or p69r> <headless trace>
+
+vgexploda is P1, vgexplodb P2. EXPLODS holds every explod of run p69: who has it, its id and its action, the tick of its case
+it is made on, the one it goes on, and what takes it: `u` the update at that tick's end, so that the tick's own triggers still
+count it, or `c` a RemoveExplod, so that those after it do not. On every tick of every case it compares the X lines with the
+explods that live past the tick, NumExplod as state -4 (before a tick's states) and state +1 (after them) read it with those
+that live then, and the number of draws the generator made. It prints what differs, then a count.
+"""
+import sys
+
+T = dict(A=204, B=244, C=284, E=324, G=364, D=414, P=474, Q=514, R=554, S=594, H=634, L=674, M=724, N=764, K=814)
+END = 864
+STARTS = sorted(T.values()) + [END]
+FOREVER = 'c'  # one that never ends goes with the RemoveExplod 10 ticks before the next case
+
+
+def left(name):
+    return STARTS[STARTS.index(T[name]) + 1] - 10 - T[name]
+
+
+EXPLODS = dict(
+    A=[(1, 0, 30, 0, 10, 'c'), (1, 3, 30, 0, 5, 'c'), (1, 0, 30, 0, 10, 'c'), (1, 4, 31, 9, 10, 'c'), (1, 0, 30, 12, 14, 'c'),
+       (1, 6, 30, 12, 14, 'c'), (1, 6, 30, 16, 18, 'c')],
+    B=[(1, 1, 31, 0, 0, 'u'), (1, 2, 31, 0, 1, 'u'), (1, 3, 31, 0, 5, 'u'), (1, 4, 31, 0, 20, 'c'), (1, 5, 31, 0, 6, 'u'),
+       (1, 6, 31, 0, 6, 'u'), (1, 7, 30, 0, 20, 'c'), (1, 8, 31, 3, 9, 'u')],
+    C=[(1, 2, 30, 0, 20, 'c'), (1, 3, 3, 2, 6, 'u'), (1, 4, 77, 2, 6, 'u'), (1, 5, 30, 5, 8, 'u'), (1, 5, 30, 7, 10, 'u'),
+       (1, 5, 30, 11, 14, 'u'), (1, 5, 30, 13, 16, 'u')],
+    E=[(2, 1, 30, 0, 6, 'u'), (2, 2, 30, 0, left('E'), 'c'), (2, 3, 30, 0, left('E'), 'c')],
+    G=[(2, 1, 30, 0, left('G'), 'c'), (2, 2, 30, 0, left('G'), 'c')],
+    D=[(2, 3, 30, 3, 33, 'u'), (2, 2, 78, 11, 41, 'u'), (2, 4, 30, 14, 34, 'u')],
+    P=[(1, i + 1, 30, 0, 12 + held, 'u') for i, held in enumerate((10, 9, 0, 0, 10, 0, 10))],
+    Q=[(1, i + 1, 30, 0, 12 + held, 'u') for i, held in enumerate((10, 9, 0, 10, 10))],
+    R=[(1, 1, 30, 3, 21, 'u'), (1, 2, 30, 3, 18, 'u'), (1, 3, 30, 5, 22, 'u'), (1, 4, 30, 5, 18, 'u'), (1, 5, 30, 5, 5, 'u'),
+       (1, 6, 31, 5, 22, 'u')],
+    S=[(1, 1, 30, 3, 21, 'u'), (1, 2, 30, 3, 18, 'u'), (1, 3, 30, 5, 22, 'u'), (1, 4, 30, 5, 18, 'u')],
+    H=[(1, 1, 30, 0, 10, 'u'), (1, 2, 30, 0, 18, 'u'), (1, 3, 30, 0, 10, 'u')],
+    L=[(1, 9, 30, n, 34, 'c') for n in range(32) for _ in range(16)] + [(1, 1, 30, 34, 36, 'u')],
+    M=[(1, -1, 120, n, n + 27, 'u') for n in (0, 3, 6, 12, 20, 24)],
+    N=[(2, -1, 120, n, n + 27, 'u') for n in (4, 7, 10, 12, 14, 16, 18, 21, 24, 27, 30, 33)],
+    K=[])
+DRAWS = dict(C={5: 2, 7: 1, 9: 2, 11: 5, 13: 2}, L={**{n: 1 for n in range(32)}, 34: 1})
+COUNTS = (None, 0, -1, 3, 9)  # NumExplod's ids in var(10) to var(14), and in var(20) to var(24)
+
+
+class Trace:
+    def __init__(self, path):
+        self.at, self.x, self.g = {}, {}, {}
+        key = None
+        for l in open(path, encoding='utf-8', errors='replace'):
+            f = l.split()
+            if not f:
+                continue
+            if f[0] == 'T':
+                key = (int(f[4]), int(f[1]))
+                self.at[key], self.x[key] = {}, []
+            elif key is None:
+                continue
+            elif f[0] == 'E':
+                self.at[key][int(f[4])] = dict(id=f[3], state=int(f[7]), life=int(f[16]))
+            elif f[0] == 'W':
+                s = ' '.join(f)
+                e = next(e for e in self.at[key].values() if e['id'] == f[1])
+                for m in ('var', 'fvar'):
+                    e[m] = dict((int(k), float(v)) for k, v in (
+                        p.split('=') for p in s[s.index(f' {m}s {{') + len(m) + 4:].split('}')[0].replace(',', ' ').split()))
+            elif f[0] == 'X':
+                self.x[key].append((int(f[1]), int(f[2]), int(f[5])))
+            elif f[0] == 'G':
+                self.g[key] = int(f[1])
+
+
+def draws(a, b):
+    """How many draws take the generator from a to b (common.go's Random), or None when more than 40."""
+    for n in range(41):
+        if a == b:
+            return n
+        hi, lo = a // 127773, a % 127773
+        a = 16807 * lo - 2836 * hi
+        a = a if a > 0 else a + 2147483647
+
+
+bad = done = 0
+
+
+def say(name, n, what, want, got):
+    global bad, done
+    done += 1
+    if want != got:
+        bad += 1
+        if bad <= 60:
+            print(f'{name}: T + {n}, {what}: expected {want}, got {got}')
+
+
+def p69(tr):
+    every = [(p, i, a, T[c] + made, T[c] + gone, how) for c, l in EXPLODS.items() for p, i, a, made, gone, how in l]
+    count = lambda p, i, alive: sum(e[0] == p and e[1] >= 0 and (i is None or i < 0 or e[1] == i) for e in alive)
+    for c, t0 in T.items():
+        for t in range(t0, STARTS[STARTS.index(t0) + 1]):
+            n = t - t0
+            now, was = tr.at[(1, t)], [e for e in every if e[3] < t <= e[4]]
+            say(c, n, 'the explods', sorted(e[:3] for e in every if e[3] <= t < e[4]), sorted(tr.x[(1, t)]))
+            after = [e for e in every if e[3] <= t and (e[4] > t or e[4] == t and e[5] == 'u')]
+            for p in (1, 2):
+                v = now[p]['var']
+                for k, i in enumerate(COUNTS):
+                    say(c, n, f"P{p}'s NumExplod({'' if i is None else i}) before the states", count(p, i, was), v.get(10 + k, 0))
+                    say(c, n, f"P{p}'s NumExplod({'' if i is None else i}) after them", count(p, i, after), v.get(20 + k, 0))
+                other = {count(3 - p, 1, was), count(3 - p, 1, after)}  # as the other has run its states, or not yet
+                for k in (15, 25):
+                    say(c, n, f"P{p}'s EnemyNear, NumExplod(1)", True, v.get(k, 0) in other)
+                for k in (16, 26):
+                    say(c, n, f"P{p}'s NumExplod of no number", 0, v.get(k, 0))
+            say(c, n, 'draws', DRAWS.get(c, {}).get(n, 0), draws(tr.g[(1, t - 1)], tr.g[(1, t)]))
+    at = lambda c, n, p: tr.at[(1, T[c] + n)][p]
+    say('E', 6, "P2's life", [1000, True], [at('E', 5, 2)['life'], at('E', 7, 2)['life'] < 1000])
+    say('E', 7, "P2's state", 5000, at('E', 7, 2)['state'])
+    say('G', 7, "P2's state", 150, at('G', 7, 2)['state'])
+    say('D', 3, "P2's state", 1100, at('D', 3, 2)['state'])
+    for n in range(3, 17):
+        e = at('K', n, 2)
+        say('K', n, 'the fall\'s shake', [15 if n < 9 else 0, 70, -12, 45], [e['var'].get(5, 0), e['fvar'].get(6, 0), e['var'].get(7, 0), e['fvar'].get(8, 0)])
+
+
+def p69r(tr):
+    own = lambda key: sorted(x for x in tr.x[key] if x[1] >= 0)
+    first = [k for k in tr.at if k[0] == 1 and k[1] >= 204]
+    for k in first:
+        say('r', k[1] - 204, 'the explods', [(1, 1, 30), (1, 2, 30)], own(k))
+    second = sorted(k for k in tr.at if k[0] == 2)
+    say('r', first[-1][1] - 204, "P2's life", 0, tr.at[first[-1]][2]['life'])
+    say('r', 0, 'a second round of 100 ticks', True, len(second) > 100)
+    for k in second:
+        say('r', k[1], 'the explods of round 2', [], own(k))
+        say('r', k[1], "P1's NumExplod in round 2", [0, 0], [tr.at[k][1]['var'].get(10, 0), tr.at[k][1]['var'].get(20, 0)])
+
+
+run, path = sys.argv[1:3]
+{'p69': p69, 'p69r': p69r}[run](Trace(path))
+print(f'{run}: {done} checks, {bad} differ')
+sys.exit(bad != 0)

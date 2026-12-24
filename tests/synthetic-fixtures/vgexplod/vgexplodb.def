@@ -1,0 +1,19 @@
+; A clean-room fixture pair for the explods (Milestone 1d, probe 69: oracle/probes/p69-explods.md), written
+; for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vgexplodb is
+; a MUGEN 1.0 character, at localcoord 640. The states both share are vgexplod.st.
+[Info]
+name = "vgexplodb"
+displayname = "vgexplodb"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgexplodb.cmd
+cns = vgexplodb.cns
+st = vgexplodb.cns
+st1 = vgexplod.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgexplodb.air
+sound = clean.snd

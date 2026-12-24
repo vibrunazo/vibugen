@@ -1,0 +1,6 @@
+# Probe 69 (p69-explods.md), run r: both press a; two rounds.
+seed 12345
+pmtime 0
+frames 1300
+3-8 p1 a
+3-8 p2 a

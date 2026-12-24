@@ -1,0 +1,68 @@
+# Probe 69: Explod, RemoveExplod, NumExplod, MakeDust and a fall's shake
+
+Milestone 1d's step 2b: the part of the effects that a character's own logic can read. The reading and the expectations were written before any run; the
+results are at the end. IKEMEN GO's lines are char.go's at v1.0.0 unless another file is named.
+
+What a character can read of an explod is that it exists (NumExplod), and what making one takes from the random generator. Where it stands, how it
+moves and how it looks nothing reads: that is checked against IKEMEN GO's own functions, not here.
+
+## What IKEMEN GO does, read
+
+1. **Every Explod has an id of 0 or more** (bytecode.go 6199, 6242): 0 when none is given, 0 for one below 0. -1 is what the engine's own have: a
+   hit's spark, a SuperPause's, MakeDust's (1693, 9331-9341).
+2. **NumExplod** counts the explods the character itself made (`ownerId`) with that id; an id below 0, as with none given, counts all of them with an id of 0 or more (1849, 5687-5697).
+   So the engine's own are never counted, and an Explod with no id is. `docs/ikemen-vs-mugen.md` says the opposite of the last; to be corrected
+   when this has run.
+3. **RemoveExplod** takes the same ones away at once (7175-7200), for the triggers of the very tick; an id below 0 is as none.
+4. **An action that does not exist makes no explod** (7087-7098), but only after every parameter is read, so `random` has drawn. A prefix chooses the common
+   actions, S or none the character's own: the one's that makes it, in another's state too (`animPN`, 1697; 7284-7295).
+5. **The end of a tick** (`Explod.update`, 1941-2156, after the hits are checked), in this order: gone when `removetime` is 0 or more and it has lived that long, or
+   below -1 when its action has ended once; gone when `removeongethit` is set and its owner is hit on that tick, unless the owner is then in a guard state;
+   else a tick older, unless it is held. So one of `removetime` n is seen by the tick's own triggers, and lives past n ticks: with 0, past none.
+6. **Held** (1911-1939): while a super pause runs, when `supermovetime` is 0 or more and it is at least that old, or below -2; while a pause runs, by `pausemovetime`
+   the same; and with `ignorehitpause = 0` in its owner's hit pause. `supermove = 1` is a `supermovetime` of -1. The default is 0: held from the start. One that is held
+   gets no older, but rule 5's two tests come first and still take it.
+7. **`random`** (bytecode.go 6253-6263) draws once for each axis given, of a size of 0 too, after the value itself is read and after `pos`.
+8. **512 of a player's explods at most** (`ExplodMax`; 7011-7017). One more makes none, and reads no parameter: nothing is drawn.
+9. **MakeDust** (9314-9341, bytecode.go 10916-10967) makes common action 120 when `makeDustSpacing`, one more on every tick the character acts (12158), has
+   reached `spacing` (3), and starts the count again. **A `pos2` never shows**: its turn comes after the count was put back to 0 for `pos`, and a spacing is at least 1.
+10. **The dust of a slide** (`data/system.zss`, state +1; probe 24) uses the same count, with 3, after the character's own states: in move type H standing or crouching, or in state 52, at y 0, when it is one of its own units
+    or more from where it was at the last state +1, and no pause runs. It is of the match's own states, and IKEMEN GO's kind of thing: MUGEN makes that dust in its
+    engine.
+11. **FallEnvShake** (bytecode.go 11107-11134) starts the shake the last hit left for the fall and puts GetHitVar(fall.envshake.time) to 0; the
+    other three stay. The amplitude is in the units of the one hit (11129).
+12. A round's end lets explods be; the next round has none (`clearPlayerAssets`, 2347-2374).
+
+## The fixture
+
+`tests/synthetic-fixtures/vgexplod`: `vgexploda`, an IKEMEN GO character at localcoord 320, and `vgexplodb`, a MUGEN 1.0 one at 640, which share
+`vgexplod.st`. States -4 and +1, which run on every tick, read NumExplod with no id, with 0, -1, 3 and 9, of the enemy with 1, and of an id
+that is no number, before the tick's states and after them. Action 30 never ends, 31 ends after 6 ticks; 77 is the first's alone, 78 the second's.
+
+## Expected
+
+`p69-check.py` holds every explod of the run: its owner, id, action, first tick and last, and compares the X lines, NumExplod and the generator's draws on every tick.
+
+| Case | T | What it does | Expected |
+|---|---|---|---|
+| A | 204 | ids: none, 3, -5; RemoveExplod of 3, of 9, of -5, of none; one made, removed and made again on one tick | 0, 3, 0; 9 takes none; -5 takes all; the last made stays |
+| B | 244 | `removetime` 0, 1, 5, -1, -2, -3 with the action of 6 ticks; none with either action | past 0, 1, 5 ticks, for ever, 6, 6; for ever, 6 |
+| C | 284 | actions 9999, F9999, F3, S77; `random` with two axes, one, two and no action, a random size and place, a size of 0 | the first two make none; draws 2, 1, 2, 5, 2 |
+| E | 324 | the second, with three, is hit on T + 6 | the one with `removeongethit` lives past T + 5, the others stay |
+| G | 364 | the same, but it guards | all stay |
+| D | 414 | thrown on T + 2 into a state of the first's, with a shake of 8: action 77, 78; `removeongethit` in the shake and after | 77 makes none; 78 on T + 11; neither other is taken: the flag lasts for the tick of the hit |
+| P | 474 | a super pause of 10 on T + 3; seven of 12 ticks made on T: nothing said, `supermovetime` 5, -1, -2, -3, `supermove`, `pausemovetime` -1 | held 10, 9, 0, 0, 10, 0, 10 |
+| Q | 514 | a pause of 10; five: nothing said, `pausemovetime` 5, -1, -3, `supermovetime` -1 | held 10, 9, 0, 10, 10 |
+| R | 554 | a super pause of 12 on T + 3 whose caller moves; made on T + 3 before the call and after it with `supermovetime` 4, and on T + 5 four: nothing said, 4, `removetime` 0, the action of 6 ticks | held 12, 9, 11, 7, past none, 11 |
+| S | 594 | a pause of 12, the same but the last two | held 12, 9, 11, 7 |
+| H | 634 | a hit of the first's on T + 5 stops it for 8: nothing said, `ignorehitpause` 0, 1 | held 0, 8, 0 |
+| L | 674 | 16 a tick, the first of each 16 with `random`; all removed on T + 34, and one made | 512 past T + 31, no more; one draw a tick to T + 31, none on T + 32 and T + 33, one on T + 34 |
+| M | 724 | MakeDust on each tick to T + 7; with `pos2` on T + 12; with no parameter on T + 20, 21, 24 and 26 | T, T + 3, T + 6; one on T + 12; T + 20, T + 24. Each lasts 27 ticks and no RemoveExplod takes it |
+| N | 764 | the second slides from T + 3 in move type H, 4 of its units a tick, then 1.5 from T + 28, 0.75 from T + 34; MakeDust with 2 on T + 11 to 18, with 5 on T + 19 to 27 | the slide's on T + 4, 7, 10; MakeDust's on 12, 14, 16, 18; the slide's on 21, 24, 27, 30, 33, and none after |
+| K | 814 | a hit that leaves a fall's shake of 15 ticks, 70, -6, 45; FallEnvShake on T + 9 | GetHitVar gives 15, 70, -12, 45, from T + 9 on 0, 70, -12, 45 |
+
+Run `p69r` (both press a): two that never end, and a blow that ends the round. They live to round 1's last tick, and round 2 has none from its first.
+
+## What no case shows
+
+Where an explod stands and moves, its scale, facing, order and palette: drawing. `removeongethit` of one whose owner is hit in a pause. A hit on one in a guard state that does not guard it.
