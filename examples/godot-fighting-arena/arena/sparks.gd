@@ -5,8 +5,9 @@
 extends "res://vibugen_runtime/core/anim_set.gd"
 
 const FOLDER := "res://effects/"
-const NUMBERS := {"hit_light": 0, "hit_medium": 1, "hit_hard": 2, "hit_super": 3, "guard": 40, "super_start": 100, "dust": 120} # as MUGEN
-# numbers them
+# as MUGEN numbers them
+const NUMBERS := {"hit_light": 0, "hit_medium": 1, "hit_hard": 2, "hit_super": 3, "guard": 40, "land_light": 60, "land_medium": 61,
+	"land_hard": 62, "super_start": 100, "dust": 120}
 # every number MUGEN 1.1's and IKEMEN GO's common animations hold
 const COMMON: Array[int] = [0, 1, 2, 3, 10, 11, 12, 40, 60, 61, 62, 70, 71, 72, 100, 101, 102, 120, 130]
 const PLACEHOLDER := -1 # its number here

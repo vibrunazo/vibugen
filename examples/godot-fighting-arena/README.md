@@ -37,7 +37,8 @@ command buffer. Player 2 stands still, or guards.
   with forward held), and what he can do while he holds: x or a hits and holds on, y and b throw down. The hold's supers
   (x and y, or a and b, with 1000 power, and down with x and y in the first) show their effects, which `smoke/effects.gd` measures:
   the afterimages, the flashes of the whole screen, the screen's shake and Bola hidden, and that a super's start (100) and the dust
-  (120) show their own pictures. A fall's effects (60 to 62) and the throw's spark (11) have no art yet: magenta squares.
+  (120) show their own pictures, and so do the three falls (60 to 62). The throw's spark (11) has no art yet: a magenta
+  square.
   Screenshots of a scripted run:
   `smoke/capture.sh <folder>`, of the display: `smoke/capture.sh <folder> display`, of
   a spark on each side: `smoke/capture.sh <folder> sparks`, and of both guards: `smoke/capture.sh <folder> guard`.
