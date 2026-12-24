@@ -336,8 +336,18 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **vibugen** has no such bound but each one's own, 60 kept.
 - **Why no character reaches it:** one character draws 60 at most: it would take a player and eight helpers, each with the longest afterimages at once.
 
-## A palette effect whose sine has a random period
+## A sprite at a fraction of a pixel
 
-- **IKEMEN GO** works out `sinadd`'s fourth value twice, and before the other three (bytecode.go 5964-5976): with a `random` in it the generator moves on twice.
-- **vibugen** refuses it by name, in PalFX, AllPalFX, BGPalFX and a HitDef.
+- **IKEMEN GO**'s picture blends the first pixel column of each texel with the texel to its left, by about a fifth, when a body stands at a fraction of a pixel.
+- **vibugen** draws every pixel of a texel in the texel's own colour.
+- **Measured** [run]: Bola's throw in the release and in the arena with both players at the same positions (x 11.69 and 71.69, 3 pixels a unit), the spark's part left out: 5,899 of
+  286,920 pixels differ on one tick (302 of them by more than 8, 59 at most) and 879 of 229,800 on another (9 at most). Every one of player 1's is in the first of a texel's three columns.
+  Two other ticks, one with nothing but the stage in the part compared, are equal. The golden images are exact: their sprites stand on whole pixels.
+- **Why IKEMEN GO does it: not found.** Its `MSAA` is 0 in that run and its sprites are sampled nearest.
+- **What it changes:** the look of an edge, by one pixel. No value a character reads.
+
+## A palette effect whose sine has a period that draws a random or assigns
+
+- **IKEMEN GO** works out `sinadd`'s fourth value twice, and before the other three (bytecode.go 5964-5976): with a `random` in it the generator moves on twice, and an assignment (`:=`) is made twice. A MakeDust's `pos2` is worked out and makes no dust.
+- **vibugen** refuses both by name, in PalFX, AllPalFX, BGPalFX, a HitDef and `pos2`; any other value there it does not work out a second time, nor `pos2`'s at all.
 - **Why:** none of the benchmark or community characters writes one.

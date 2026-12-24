@@ -55,13 +55,13 @@ func effectRefusal(c *ir.Controller, p *ir.Param) string {
 			return c.Type + "'s trans " + strconv.Quote(n) + ", not ported yet"
 		}
 	case "PalFX sinadd", "AllPalFX sinadd", "BGPalFX sinadd", "HitDef sinadd":
-		if len(p.Values) > 3 && draws(p.Values[3].Expr) { // IKEMEN GO works it out twice, and first
-			return c.Type + "'s sinadd with a random period"
+		if len(p.Values) > 3 && leavesTrace(p.Values[3].Expr) { // IKEMEN GO works it out twice, and first
+			return c.Type + "'s sinadd with a period that draws a random or assigns"
 		}
 	case "MakeDust pos2":
 		for _, v := range p.Values {
-			if draws(v.Expr) {
-				return "MakeDust's pos2 with a random value"
+			if leavesTrace(v.Expr) {
+				return "MakeDust's pos2 with a value that draws a random or assigns"
 			}
 		}
 	}
@@ -73,16 +73,16 @@ func constantIn(n *ir.Node, lo, hi int64) bool {
 	return n != nil && n.Kind == "Int" && n.Int >= lo && n.Int <= hi
 }
 
-// draws is whether an expression takes from the random generator
-func draws(n *ir.Node) bool {
+// leavesTrace is whether working an expression out does more than give its value: it takes from the random generator, or assigns to a variable (:=)
+func leavesTrace(n *ir.Node) bool {
 	if n == nil {
 		return false
 	}
-	if n.Kind == "Trigger" && n.Name == "Random" || draws(n.Body) {
+	if n.Kind == "Trigger" && n.Name == "Random" || n.Kind == "Assign" || leavesTrace(n.Body) {
 		return true
 	}
 	for _, k := range n.Kids {
-		if draws(k) {
+		if leavesTrace(k) {
 			return true
 		}
 	}

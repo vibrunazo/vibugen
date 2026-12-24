@@ -35,6 +35,50 @@ var effectStates = []string{"230", "231", "232", "233", "234", "235", "236", "23
 var effectTypes = map[string]bool{"pause": true, "superPause": true, "explod": true, "makeDust": true, "palFX": true, "allPalFX": true,
 	"bgPalFX": true, "assertSpecial": true, "afterImage": true, "afterImageTime": true, "envShake": true}
 
+// TestLeavesTrace: a value IKEMEN GO works out twice, or for nothing, is refused by name when working it out draws a random or assigns to
+// a variable (effects.go's leavesTrace): the period of a palette effect's sine, and a MakeDust's pos2
+func TestLeavesTrace(t *testing.T) {
+	for _, value := range []string{"1 + random", "1 + (var(5) := 3)"} {
+		def := withCommon(t, "vghd", "vghd.def")
+		path := filepath.Join(filepath.Dir(def), "vghd.cns")
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(b)
+		for _, r := range [][2]string{{"pos2 = 5, 6", "pos2 = 5, "}, {"palfx.sinadd = 64, 32, 16, -10", "palfx.sinadd = 64, 32, 16, "},
+			{"\nsinadd = 64, 32, 16, 10", "\nsinadd = 64, 32, 16, "}, {"\nsinadd = 1, 2, 3, -4", "\nsinadd = 1, 2, 3, "},
+			{"PalFX, worked out]\ntype = PalFX", "PalFX, worked out]\ntype = BGPalFX"}, {"6, -8 - var(1)", "6, "}} {
+			if strings.Count(text, r[0]) != 1 {
+				t.Fatalf("%q is %d times in vghd.cns", r[0], strings.Count(text, r[0]))
+			}
+			if strings.HasSuffix(r[1], ", ") {
+				r[1] += value
+			}
+			text = strings.Replace(text, r[0], r[1], 1)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		ch, _, err := compileChild(t, def)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, _ := Emit(ch, "vghd", Options{Skip: commonSkip(t, ch)})
+		got := []string{}
+		for _, r := range out.Refusals {
+			got = append(got, r[strings.LastIndex(r, ": ")+2:])
+		}
+		sort.Strings(got)
+		period := "'s sinadd with a period that draws a random or assigns"
+		want := []string{"AllPalFX" + period, "BGPalFX" + period, "HitDef" + period, "MakeDust's pos2 with a value that draws a random or assigns",
+			"PalFX" + period}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: refused %q, not %q", value, out.Refusals, want)
+		}
+	}
+}
+
 // TestHitDefStorage: the HitDef a character's text becomes, against IKEMEN GO's own. For each of vghd's HitDefs, the
 // HitDef the runtime holds after the controller runs (harness/hitdef_run.gd), in the plain, fallback and interpreter
 // forms, field by field against the one IKEMEN GO's hitDef.Run leaves on a fresh character (oracle/exprs/vg_hitdef.go,

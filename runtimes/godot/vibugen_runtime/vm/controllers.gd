@@ -921,7 +921,7 @@ static func _make_dust(params: Array, c: Entity) -> void:
 			Op.makeDust_pos:
 				for i in p[1].size():
 					crun.dust_pos[i] = Exp.eval_f(p[1][i], c)
-			Op.makeDust_pos2: # never shown (Entity.dust_end); one with a random value, which would draw it, is refused
+			Op.makeDust_pos2: # never shown (Entity.dust_end); one that draws a random or assigns is refused
 				pass
 			_:
 				Unported.reached("MakeDust's parameter %d" % p[0])
@@ -955,7 +955,7 @@ static func _palfx_param(fx: Object, p: Array, c: Entity) -> void:
 		Op.palFX_sinadd:
 			for i in 3:
 				fx.sinadd[i] = Exp.eval_i(v[i], c)
-			fx.set_sin_period(Exp.eval_i(v[3], c) if v.size() > 3 else 0) # IKEMEN GO reads it first, and twice: a random one is refused
+			fx.set_sin_period(Exp.eval_i(v[3], c) if v.size() > 3 else 0) # IKEMEN GO works it out first, and twice: one that draws a random or assigns is refused
 		Op.palFX_invertall:
 			fx.invertall = Exp.eval_b(v[0], c)
 		_:
