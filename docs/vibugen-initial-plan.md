@@ -797,8 +797,8 @@ What differs from the list above: no observation patch was written, because S2's
      - **An undefined distance is left as it is in the plain form** (the orchestrator, 2026-12-24; the owner's to overturn; `docs/vibugen-vs-ikemen.md`). A character held on x alone reads `P2Dist y` as undefined. The plain form has a NaN: right in a range, which is how two reads in three are written in the local characters (1,223 of about 1,900), and wrong in a comparison or in arithmetic. A 0 would be right there and wrong in a range that holds 0. One local character of 68 can cause it, for one tick.
      - **Not checked** (`docs/port-map.md`): that a pause leaves the held one where it is (step 2a), and what takes a third body or a helper. **Stops by name:** a bind to a character that does not have the held one as its target, which comes with `BindToParent`, `BindToRoot` and `BindToTarget`.
      - **The baseline tick** (7.2) is the same before and after the binds, 111 µs for two players; two different characters take 118 µs, and 128 while one holds the other.
-  2. **What Bola's supers need,** so that the arena shows them, in two stops (2026-12-24):
-     - **2a, what decides the fight:** `Pause`, `SuperPause`, `HitAdd`.
+  2. **What Bola's supers need,** in two stops (2026-12-24). The arena then shows the two supers of his hold (814 and 815, with 816 and 817 after them). His others (3000, 3020, 3100 and 3200) also need `Projectile` or `Helper` and what goes with them, which are Milestone 2's.
+     - **2a, what decides the fight:** `Pause`, `SuperPause` with its spark's explod, `HitAdd`. The arena opens the hold's supers at its end, with what 2b ports left out by name for that one stop.
      - **2b, what is seen:** `PalFX`, `AllPalFX`, `BGPalFX`, `AfterImage`, `EnvShake`, and `Explod` with the rest of the first FightFX pack. `Explod` is not only seen: `NumExplod` reads it, a state's logic waits on it, and it is compared tick for tick.
   3. **`HitOverride` and `ReversalDef`,** moved here from Milestone 2: `kfm`'s states 1300 to 1350 use both, and the exit gate runs its specials.
   4. `kfm` against `kfm` and `kfm` against `kfm720`.
