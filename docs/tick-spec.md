@@ -267,8 +267,8 @@ The draws, and when they fire:
 | `random` trigger (`Rand(0, 999)`), `VarRandom` (`RandI`), the `random` function | when the controller or expression runs, in the entity's turn | run: probes 2, 5, 10 |
 | A stage's music starting (`Music.tryPlay`, `RandI(0, 0)`) | once, before the intros, only if the stage names music | run: one more draw on the release's stage |
 | `Explod`, `ModifyExplod`, `GameMakeAnim` random offsets (`RandF`) | when the controller runs | read: bytecode.go 6256, 6739, 7244 |
-| Simultaneous hits (`hittableByChar`, `Rand(0, 1)`) | in hit detection, when both hit each other | read: char.go 10780 |
-| Keeping one target (`targetDrop`, `keepone`) | when targets are dropped | read: char.go 8622 |
+| Simultaneous hits (`hittableByChar`, `Rand(0, 1)`) | in hit detection, when both hit each other | run: probes 26 and 26b, two throws |
+| Keeping one target (`targetDrop`, `keepone`) | when `TargetDrop` runs with an `excludeid`, one target left or more | run: probes 25 and 64 |
 | Lie-down recovery from presses (`RandI`) | in the character's `tick`, while lying down | read: char.go 12668 |
 | `AssertCommand`'s random command | when the controller runs | read: char.go 5393 |
 | AI cheat and AI input (`commandUpdate`, `AiInput.Update`) | each tick, for AI-controlled players only | read: char.go 13249, input.go 1893 |
@@ -407,7 +407,7 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   enemy's attack also connects (char.go 10776-10781). `unhittabletime` is IKEMEN GO's parameter (outside the scope):
   for a MUGEN character it is its default, `pausetime[0] + 1` for both sides when the attribute is a throw (`AT`) and
   for the target alone with a ReversalDef, -1 otherwise (char.go 983-998), and a throw's `hitonce` is 1 by default; so
-  under the scope the draw is between two throws [read].
+  under the scope the draw is between two throws [run: probes 26 and 26b, both outcomes, on the runtime too].
 - **The hit's result on the getter** (`hitResultCheck`, char.go 10792-11716), in order:
   - no hit when a projectile's owner is lying down, when `p2stateno` meets a getter already changing state, when
     `p1stateno` meets an attacker already hit, or when the getter was already hit by a throw this tick;
@@ -421,7 +421,9 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   - **HitOverride**: the getter's first override slot whose time, attribute, SCA, `guardflag` and `guardflag.not`
     match takes the hit; `missonoverride` (or a `p1stateno`/`p2stateno` with it, by default) makes the attack miss;
   - **`p2stateno`**: the getter changes into the attacker's state (`stateChange1`, with the attacker's player number
-    unless `p2getp1state` is 0), in move type H;
+    unless `p2getp1state` is 0), in move type H. Its code runs first on its own next turn, so on the hit's tick it is in
+    the new state with its old action [run: probes 63 to 65]. While it is in another's states its own -3 and -1 do not
+    run, and its -2 does. Its place, speeds and sizes go into the owner's units with the change, and back with the next;
   - the getter's get-hit values (`ghv`) are reset but for those that stack, then set from the HitDef: attribute,
     id, the guard velocities, the fall group, hit, slide and control times, the down recovery time (the getter's
     `liedown.time` by default), the animation types, the min, max and snap distances, the rest that triggers read;

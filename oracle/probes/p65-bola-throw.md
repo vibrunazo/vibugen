@@ -60,3 +60,9 @@ fall's dust).
   - `p2facing = 1` turns the one hit to face its attacker (char.go 11645), not the way its attacker faces. Here it changes
     nothing: the two already face each other. Two of the four.
   - The start life of `-p2.life` is the first round's only (system.go 4323): the second starts at 1000.
+
+The traces, in `traces/`, `p65a-tev.trace` and `p65b-tev.trace`, are the headless runs' with vibugen's states, whole.
+
+**The runtime**: Bola's world runs both (`TestBolaWorld65a`, `TestBolaWorld65b`), in the plain, fallback and interpreter forms:
+37,240 and 26,432 E fields, 39,748 and 26,709 W values, 34 sounds, the generator on every tick, 0 differ. Bola's
+814 to 817 stay out: they stop on SuperPause and the like (1d).

@@ -142,3 +142,6 @@ The traces `traces/p64-tev.trace`, `p64s-tev.trace` and `p64k-tev.trace` are the
   tick finds nothing to do** in what the runtime has: it needs a target hit by a ReversalDef (13618), or a disabled
   one. The function cases compare it; nothing shows where it is called from.
 - `GetHitVar(chainid)` is 0 outside a get-hit state (12116), not the last hit's.
+
+**The runtime**: `TestCustomStateProbe`, the three runs in the three forms: 18,200, 18,200 and 34,384 E fields, 28,597, 28,597
+and 41,630 W values, 0 differ.
