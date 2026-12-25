@@ -547,7 +547,8 @@ The prototype's states -1 and -2 are 5.2 % and 4.8 % apart and do not count; the
 
 - Arm 7 2,241 µs, about 2,300 expected; a controller 0.98 µs, 1.00 expected; the three states 95 µs, 100 expected; arms 4 and 4d the same within what the rounds differ. **Two of Bola's 1,002 controllers** are written with `Value` objects, 8 or fewer expected: both
   for a parameter, none for a trigger.
-- **The flat and broken lines cost nothing that can be measured**, nor do the reads that are always made now: arm 7 is 26 µs less than the prototype's, which is within what the rounds differ.
+- **The flat and broken lines cost nothing that shows**: arm 7 is 26 µs less than the prototype's, which is within what the rounds differ. It is a sum, not the lines alone: the prototype nests its lines and leaves out reads that are always made now, but it
+  makes a search with the same constant id again, and its runtime is `abc`, not `bc`.
 - All of Bola's states are 8,235 lines of code; 15,687 before, 10,503 with the prototype.
 
 **With every controller in: sums, not measurements**, for the 1,812 a tick that the budget counts, at 0.98 µs:
@@ -557,5 +558,5 @@ The prototype's states -1 and -2 are 5.2 % and 4.8 % apart and do not count; the
 | six Bolas and 20 helpers | 1,199 (arm 4) | about 5.3 ms | **about 3.0 ms** | 4 |
 | six different characters and 20 helpers | 2,296 (arm 4d) | about 6.4 | **about 4.1** | none of its own |
 
-**The next thing to try, not done: a cheaper command read.** It was to be done only if a controller still cost more than 1.10 µs. A read by name costs 0.96 µs, `p2` 0.45. With no key pressed, the 55 reads or so a tick (the prototype's count) come to 53 of the three states' 95 µs:
+**The next thing to try, not done: a cheaper command read.** It was to be done only if a controller still cost more than 1.10 µs. A read by name costs 0.96 µs, `p2` 0.45. With no key pressed, the 55 reads or so a tick (the prototype's count, not taken again) would come to 53 of the three states' 95 µs:
 the name is looked up each time, for the player that owns the state and again for the one that runs it.
