@@ -87,6 +87,12 @@ type = PosSet
 trigger1 = 1
 x = ifelse(teamside = 1, var(2), ifelse(id = 57, -60, 70))
 
+; what tells P2 from P4 in a read of P2Life
+[State 1100, P2's life]
+type = LifeSet
+trigger1 = var(1) = 1 && id = 57
+value = 900
+
 [State 1100, no push]
 type = PlayerPush
 trigger1 = 1
@@ -101,12 +107,12 @@ trigger1 = var(59) = 1 && p2dist x > 0
 v = 31
 value = 1
 
-; case 2: P2 with arithmetic under it, right of a false &&
+; case 2: P2Life with arithmetic on it, right of a false &&
 [State 1100, thrown away 2]
 type = VarSet
 triggerall = teamside = 1
 triggerall = var(1) = 31
-trigger1 = var(59) = 1 && (p2, pos x * 2 > 5)
+trigger1 = var(59) = 1 && p2life * 2 > 5
 v = 32
 value = 1
 
@@ -119,12 +125,12 @@ trigger1 = var(59) = 0 || p2dist x > 0
 v = 33
 value = 1
 
-; case 4: P2 with arithmetic under it, right of a true ||
+; case 4: P2Life with arithmetic on it, right of a true ||
 [State 1100, thrown away 4]
 type = VarSet
 triggerall = teamside = 1
 triggerall = var(1) = 51
-trigger1 = var(59) = 0 || (p2, pos x * 2 > 5)
+trigger1 = var(59) = 0 || p2life * 2 > 5
 v = 34
 value = 1
 
@@ -182,63 +188,63 @@ type = VarSet
 triggerall = teamside = 1
 trigger1 = var(1) = 11
 v = 10
-value = p2, id
+value = p2life
 
 [State 1100, P2 after 1]
 type = VarSet
 triggerall = teamside = 1
 trigger1 = var(1) = 21
 v = 11
-value = p2, id
+value = p2life
 
 [State 1100, P2 after 2]
 type = VarSet
 triggerall = teamside = 1
 trigger1 = var(1) = 31
 v = 12
-value = p2, id
+value = p2life
 
 [State 1100, P2 after 3]
 type = VarSet
 triggerall = teamside = 1
 trigger1 = var(1) = 41
 v = 13
-value = p2, id
+value = p2life
 
 [State 1100, P2 after 4]
 type = VarSet
 triggerall = teamside = 1
 trigger1 = var(1) = 51
 v = 14
-value = p2, id
+value = p2life
 
 [State 1100, P2 after 5]
 type = VarSet
 triggerall = teamside = 1
 trigger1 = var(1) = 61
 v = 15
-value = p2, id
+value = p2life
 
 [State 1100, P2 after 6]
 type = VarSet
 triggerall = teamside = 1
 trigger1 = var(1) = 71
 v = 16
-value = p2, id
+value = p2life
 
 [State 1100, P2 after 7]
 type = VarSet
 triggerall = teamside = 1
 trigger1 = var(1) = 81
 v = 17
-value = p2, id
+value = p2life
 
 [State 1100, P2 after 8]
 type = VarSet
 triggerall = teamside = 1
 trigger1 = var(1) = 91
 v = 18
-value = p2, id
+value = p2life
 
 [State 1100, EnemyNear after]
 type = VarSet
@@ -251,51 +257,52 @@ value = enemynear, id
 type = Turn
 trigger1 = teamside = 1 && var(1) >= 11 && var(1) <= 101 && var(1) % 10 = 1
 
-; the count shown to a trace that writes no variables: P1's height, 0 for P2 (57) and -10 for P4 (58), from each case to the next
+; the count shown to a trace that writes no variables: P1's height, 0 for P2 (life 900) and -10 for P4 (1000), from each case to the next; for EnemyNear
+; 0 for P2's id (57)
 [State 1100, shown 0]
 type = PosSet
 trigger1 = teamside = 1 && var(1) = 11
-y = -10 * (var(10) - 57)
+y = -(var(10) - 900) / 10
 
 [State 1100, shown 1]
 type = PosSet
 trigger1 = teamside = 1 && var(1) = 21
-y = -10 * (var(11) - 57)
+y = -(var(11) - 900) / 10
 
 [State 1100, shown 2]
 type = PosSet
 trigger1 = teamside = 1 && var(1) = 31
-y = -10 * (var(12) - 57)
+y = -(var(12) - 900) / 10
 
 [State 1100, shown 3]
 type = PosSet
 trigger1 = teamside = 1 && var(1) = 41
-y = -10 * (var(13) - 57)
+y = -(var(13) - 900) / 10
 
 [State 1100, shown 4]
 type = PosSet
 trigger1 = teamside = 1 && var(1) = 51
-y = -10 * (var(14) - 57)
+y = -(var(14) - 900) / 10
 
 [State 1100, shown 5]
 type = PosSet
 trigger1 = teamside = 1 && var(1) = 61
-y = -10 * (var(15) - 57)
+y = -(var(15) - 900) / 10
 
 [State 1100, shown 6]
 type = PosSet
 trigger1 = teamside = 1 && var(1) = 71
-y = -10 * (var(16) - 57)
+y = -(var(16) - 900) / 10
 
 [State 1100, shown 7]
 type = PosSet
 trigger1 = teamside = 1 && var(1) = 81
-y = -10 * (var(17) - 57)
+y = -(var(17) - 900) / 10
 
 [State 1100, shown 8]
 type = PosSet
 trigger1 = teamside = 1 && var(1) = 91
-y = -10 * (var(18) - 57)
+y = -(var(18) - 900) / 10
 
 [State 1100, shown 9]
 type = PosSet

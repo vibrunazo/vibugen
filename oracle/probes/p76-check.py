@@ -2,8 +2,9 @@
 
     python oracle/probes/p76-check.py <out>/p76.trace
 
-P1's height shows each case on any trace; its variables, on a trace that writes them (V lines), are compared too.
+P1's height shows each case on any trace; its variables, on a trace that writes them (the headless build's W lines), are compared too.
 """
+import re
 import sys
 
 FIRST = 140  # the tick of the clock's 1
@@ -15,8 +16,9 @@ for line in open(sys.argv[1], encoding="utf-8"):
     f = line.split()
     if f[0] == "E" and f[2] == "0":
         heights[int(f[1])] = (int(f[7]), float(f[11]))
-    elif f[0] == "V" and f[2] == "0":
-        variables[int(f[1])] = {int(k): int(v) for k, v in (x.split("=") for x in f[3:] if x.split("=")[0].isdigit())}
+        tick = int(f[1])
+    elif f[0] == "W" and f[1] == "56":
+        variables[tick] = {int(k): int(v) for k, v in re.findall(r"(\d+)[:=](-?\d+)", re.search(r" vars \{(.*?)\}", line)[1])}
 bad = seen = 0
 for case, want in enumerate(READ):
     tick = FIRST + 10 + 10 * case

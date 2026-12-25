@@ -26,7 +26,7 @@ VG_STCOMMON=common/vibugen-common.cns VG_CHARS=tests/synthetic-fixtures/vgnear b
   -p1 vgnear/vgnear.def -p2 vgnear/vgnear.def -p4 vgnear/vgnear.def -tmode2 1 -s chars/vgnear/stage.def
 ```
 
-with `-vgvars 1` on the headless build (`VG_ENGINE`), and once on stock.
+on the headless build (`VG_ENGINE`) and on stock. `python oracle/probes/p76-check.py <out>/p76.trace` compares.
 
 ## Expected, written before the run
 
