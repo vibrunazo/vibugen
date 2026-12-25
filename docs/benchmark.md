@@ -5,7 +5,7 @@ plan answers it with a benchmark against a budget stated before measuring. This 
 derived and what step 4 of Milestone 1a measures against it, with its caveats, all written before the first timing.
 The timings follow, under their own heading.
 
-**No world on this page before its last section has a command list** (found on 2026-12-24, after all of its timings up to that day): the benchmark's worlds are
+**No world on this page before "The tick of a world of 26" has a command list** (found on 2026-12-24, after all of its timings up to that day): the benchmark's worlds are
 built without inputs, so their players have no commands and `World.command_update` passes them by. Every tick timed here is therefore
 too short by the command matching, the baselines among them. What is a difference between two of them stands: the cost per controller, of a
 held character, of an explod and an afterimage, and the comparison of the forms, the builds and the Godot versions.
@@ -515,3 +515,47 @@ is one that changes nothing.
 The figures are the prototype's. The reads it left out cost something (27 of Bola's lines read P2 or EnemyNear right of a `||` or `&&`); a search with the same constant id twice in one
 trigger is made once, which saves about as much. Least sure of: the conditions written over several lines and one level deep; if that costs measurable time it stays, unless arm 7 misses
 its limit.
+
+### Results (2026-12-25)
+
+`before` is 64f9832, `after` is 7f9c394, and the prototype's export of the last timing ran beside them in arm 7 and in the states alone. The arms were timed on a quiet machine by the rule above: calm 25 minutes after the start, 17 rounds thrown
+away and run again (the others had used 1.03 to 1.86 cores), and in the 63 kept they used 0.42 cores in the median and 0.98 at most. All versions reached the same end state in every arm. Medians of seven rounds, release export, µs a tick:
+
+| Arm | Before | **After** | Prototype | Limit |
+|---|---|---|---|---|
+| 1c, two and a fight's keys | 198.7 | **197.5** | | |
+| 4, six and 20 stand-ins, effects | 1,207.1 | **1,199.3** | | 2,000: **met, by 40 %** |
+| 4d, the same, six different | 2,311.9 | **2,295.8** | | none of its own |
+| 7, arm 4 with Bola's controllers running | 3,590.8 | **2,241.2** | 2,267.2 | 4,000: **met, by 44 %** |
+| a controller (7 less 4, over 1,060) | 2.25 | **0.98** | 1.01 | 1.10 |
+
+No arm is more than 3.9 % between its slowest and its fastest round, so each counts by the page's 4 % rule.
+
+One Bola with no key pressed, the states that run on every tick called alone:
+
+| | Controllers | Before | **After** | Prototype |
+|---|---|---|---|---|
+| state -1 | 52 | 251.4 µs | **59.1** | 60.3 |
+| state -2 | 115 | 53.7 | **15.5** | 17.7 |
+| state -3 | 14 | 26.5 | **20.4** | 20.7 |
+| together | 181 | **331.6** | **95.0** | 98.7 |
+
+These were timed twice. The first time the 45 minutes had passed, two rounds with 1.8 cores of other work were kept, and `after`'s state -1 was 13 % apart: it does not count. The second time every round kept the rule (5 thrown away, 0.80 cores at most).
+The prototype's states -1 and -2 are 5.2 % and 4.8 % apart and do not count; they are only beside the others here.
+
+**Against what was expected:**
+
+- Arm 7 2,241 µs, about 2,300 expected; a controller 0.98 µs, 1.00 expected; the three states 95 µs, 100 expected; arms 4 and 4d the same within what the rounds differ. **Two of Bola's 1,002 controllers** are written with `Value` objects, 8 or fewer expected: both
+  for a parameter, none for a trigger.
+- **The flat and broken lines cost nothing that can be measured**, nor do the reads that are always made now: arm 7 is 26 µs less than the prototype's, which is within what the rounds differ.
+- All of Bola's states are 8,235 lines of code; 15,687 before, 10,503 with the prototype.
+
+**With every controller in: sums, not measurements**, for the 1,812 a tick that the budget counts, at 0.98 µs:
+
+| World | Outside the controllers | Before | **After** | Limit |
+|---|---|---|---|---|
+| six Bolas and 20 helpers | 1,199 (arm 4) | about 5.3 ms | **about 3.0 ms** | 4 |
+| six different characters and 20 helpers | 2,296 (arm 4d) | about 6.4 | **about 4.1** | none of its own |
+
+**The next thing to try, not done: a cheaper command read.** It was to be done only if a controller still cost more than 1.10 µs. A read by name costs 0.96 µs, `p2` 0.45. With no key pressed, the 55 reads or so a tick (the prototype's count) come to 53 of the three states' 95 µs:
+the name is looked up each time, for the player that owns the state and again for the one that runs it.
