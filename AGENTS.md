@@ -139,9 +139,9 @@ Before a step that is more than a day's work, send the orchestrator a short prop
    refusals are held by a ratchet (`compiler/backend-godot/testdata/bola-refusals.md`).
 
 **Milestones 1a, 1b and 1c are done** (1b's gate and what it leaves out, and what 1c leaves unchecked, are in plan
-section 11). **1d is under way**: the binds, the pauses, `HitAdd` and the effects Bola's supers need are done; next are
-`HitOverride` and `ReversalDef`, then `kfm` against `kfm`. Its steps and their order are in plan section 11. Send the
-orchestrator a proposal before starting each.
+section 11). **1d is under way**: the binds, the pauses, `HitAdd`, the effects Bola's supers need,
+`HitOverride` and `ReversalDef` are done; next is `kfm` against `kfm`. Its steps and their order are in plan section 11.
+Send the orchestrator a proposal before starting each.
 
 What is still only read, not run, is listed at the end of `docs/tick-spec.md` and in the plan's section 13. Settle
 each with a fixture before building on it. `vibugen`'s own common states are needed before any comparison
