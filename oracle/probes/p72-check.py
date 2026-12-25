@@ -1,6 +1,6 @@
-"""Probe 72's check (p72-sprpriority.md), written for vibugen: the S lines of a trace, and who is in front in the shots.
+"""Probe 72's check (p72-sprpriority.md), written for vibugen: the S lines of the drawing-order overlay, and who is in front in the shots.
 
-    python oracle/probes/p72-check.py <trace> [<the shots' folder>]
+    python oracle/probes/p72-check.py <out>/p72.spr [<the shots' folder>]
 
 Who is in front is measured, not predicted: the pixels where the two bodies are over each other, against the colours each body shows alone.
 """

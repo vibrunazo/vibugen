@@ -23,11 +23,11 @@ are at the end. IKEMEN GO's lines are v1.0.0's.
 2, so that 8 units of each body are over the other. `var(1)`, the clock, is 1 on the tick state 1100 is entered, 140.
 
 ```bash
-V='VG_CHARS=tests/synthetic-fixtures/vgspr VG_STCOMMON=<the common states>'
+V='VG_CHARS=tests/synthetic-fixtures/vgspr VG_STCOMMON=<the common states> VG_SPR=1'
 T=148,156,166,176,186,196,206,216,224,228,236,246,256,266,276
-env $V VG_SHOT=$T bash oracle/run.sh <release> <run> oracle/probes/p72.input <out> -p1 vgspr/vgspr.def -p2 vgspr/vgspr.def -s chars/vgspr/stage.def -vgvars 1 -vgspr 1
+env $V VG_SHOT=$T bash oracle/run.sh <release> <run> oracle/probes/p72.input <out> -p1 vgspr/vgspr.def -p2 vgspr/vgspr.def -s chars/vgspr/stage.def -vgvars 1
 env $V VG_ENGINE=<headless> bash oracle/run.sh <release> <run 2> oracle/probes/p72.input <out 2> (the same)
-python oracle/probes/p72-check.py <out>/p72.trace <out>
+python oracle/probes/p72-check.py <out>/p72.spr <out>
 ```
 
 ## Expected
@@ -52,4 +52,19 @@ From the clock's value on, at the tick's end; the picture of tick N is the shot 
 | 121 | and I again | 4 | 4 | P1, from 122 | 265 |
 | 131 | P2: 1 | 4 | 1 | P1 | 275 |
 
-Least sure of: that a hit's two are set at the end of the very tick of the HitDef; and the equal ones, since IKEMEN GO's own comment there says "Place newer sprites first".
+## Results (2026-12-24)
+
+The first run's values came from the tracer itself. Its file is in the hash every trace names, so a line added there makes every stored trace one of another configuration (the full
+run said so). They now come from an overlay of their own (`driver/spr.lua`, `VG_SPR`), and the runs were made again with it: the same values.
+
+**Run** on stock and on the headless build, with vibugen's common states. Every value is as expected, 320 of 320, on both, in every run; the lines both write are the same (1,500 of the
+trace, 600 of the overlay); and in each of the 15 pictures all 4,608 pixels where the bodies are over each other are the expected player's.
+
+**Two of eight stock runs had a picture of the wrong tick** (255 and 265 in one, 175 in another; the traces were the same), on a machine whose processor was 98 % busy with other
+work. Read, in `System.await` (system.go 848-905): IKEMEN GO takes the picture after it has swapped its buffers, so it is of an earlier frame, on a quiet machine the last tick's (probe 31);
+and more than 17 ms behind it draws no frame for up to 250 ms, so the earlier frame can be many ticks old. Each wrong picture showed what the ticks before the last change had. A run with
+pictures wants a quiet machine, and one that disagrees is run again before it is believed: here six runs agree with each other and with the values.
+
+The runtime gives the same in its three forms (`TestSprPriorityProbe`): the priorities, and who is drawn in front on the pictures' ticks. Nine errors planted in it are all caught.
+
+Least sure of, before the run: that a hit's two are set at the end of the very tick of the HitDef; and the equal ones, since IKEMEN GO's own comment there says "Place newer sprites first".
