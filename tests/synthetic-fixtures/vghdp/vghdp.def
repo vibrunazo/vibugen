@@ -1,0 +1,15 @@
+; A synthetic fixture character for a HitDef that outlives its state (probe 75: oracle/probes/p75-hitdefpersist.md), written for
+; vibugen: a Statedef's hitdefpersist, by a number, by an expression and left out. The clean-room art of compiler/fixtures.
+[Info]
+name = "vghdp"
+displayname = "vghdp"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vghdp.cmd
+cns = vghdp.cns
+st = vghdp.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vghdp.air

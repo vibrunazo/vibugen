@@ -1,0 +1,465 @@
+; vghdp's states, written for vibugen. Constants: the same as vgblock's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; Every tick. var(1), the clock, counts from 1 on the tick P1 enters 1000. The records are read before the state's own code runs, so they
+; are of the tick before: var(3), whether the HitDef is one of attr SCA, NA; var(4), of attr S, NA; var(5), MoveContact.
+[Statedef -2]
+
+[State -2, the clock]
+type = VarAdd
+trigger1 = var(1) > 0
+v = 1
+value = 1
+
+[State -2, any]
+type = VarSet
+trigger1 = 1
+v = 3
+value = 0
+
+[State -2, any]
+type = VarSet
+trigger1 = HitDefAttr = SCA, NA
+v = 3
+value = 1
+
+[State -2, standing]
+type = VarSet
+trigger1 = 1
+v = 4
+value = 0
+
+[State -2, standing]
+type = VarSet
+trigger1 = HitDefAttr = S, NA
+v = 4
+value = 1
+
+[State -2, contact]
+type = VarSet
+trigger1 = 1
+v = 5
+value = MoveContact
+
+; P2 waits to be hit, its place taken again after each hit
+[Statedef 2000]
+type = S
+movetype = I
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+[State 2000, its place]
+type = PosSet
+trigger1 = 1
+x = 20
+
+; P1 between the cases
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+[State 1000, the clock starts]
+type = VarSet
+trigger1 = var(1) = 0
+v = 1
+value = 1
+
+[State 1000, its place]
+type = PosSet
+trigger1 = 1
+x = -20
+
+[State 1000, a]
+type = ChangeState
+trigger1 = var(1) = 11
+value = 1100
+
+[State 1000, b]
+type = ChangeState
+trigger1 = var(1) = 71
+value = 1110
+
+[State 1000, c]
+type = ChangeState
+trigger1 = var(1) = 131
+value = 1120
+
+[State 1000, d]
+type = VarSet
+trigger1 = var(1) = 191
+v = 2
+value = 1
+
+[State 1000, d]
+type = ChangeState
+trigger1 = var(1) = 191
+value = 1130
+
+[State 1000, e]
+type = VarSet
+trigger1 = var(1) = 251
+v = 2
+value = 0
+
+[State 1000, e]
+type = ChangeState
+trigger1 = var(1) = 251
+value = 1130
+
+[State 1000, f]
+type = ChangeState
+trigger1 = var(1) = 311
+value = 1140
+
+[State 1000, g]
+type = ChangeState
+trigger1 = var(1) = 371
+value = 1150
+
+[State 1000, h]
+type = ChangeState
+trigger1 = var(1) = 431
+value = 1160
+
+; a: no box, and the next state keeps the HitDef
+[Statedef 1100]
+type = S
+movetype = A
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+[State 1100, the HitDef]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+ground.type = High
+ground.slidetime = 4
+ground.hittime = 8
+ground.velocity = 0
+
+[State 1100, on]
+type = ChangeState
+trigger1 = time = 3
+value = 1101
+
+[Statedef 1101]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+velset = 0, 0
+hitdefpersist = 1
+
+[State 1101, back]
+type = ChangeState
+trigger1 = time = 20
+value = 1000
+
+; b: the next state says nothing
+[Statedef 1110]
+type = S
+movetype = A
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+[State 1110, the HitDef]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+ground.type = High
+ground.slidetime = 4
+ground.hittime = 8
+ground.velocity = 0
+
+[State 1110, on]
+type = ChangeState
+trigger1 = time = 3
+value = 1111
+
+[Statedef 1111]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+velset = 0, 0
+
+[State 1111, back]
+type = ChangeState
+trigger1 = time = 20
+value = 1000
+
+; c: the next state says 0
+[Statedef 1120]
+type = S
+movetype = A
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+[State 1120, the HitDef]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+ground.type = High
+ground.slidetime = 4
+ground.hittime = 8
+ground.velocity = 0
+
+[State 1120, on]
+type = ChangeState
+trigger1 = time = 3
+value = 1121
+
+[Statedef 1121]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+velset = 0, 0
+hitdefpersist = 0
+
+[State 1121, back]
+type = ChangeState
+trigger1 = time = 20
+value = 1000
+
+; d and e: the next state says var(2)
+[Statedef 1130]
+type = S
+movetype = A
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+[State 1130, the HitDef]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+ground.type = High
+ground.slidetime = 4
+ground.hittime = 8
+ground.velocity = 0
+
+[State 1130, on]
+type = ChangeState
+trigger1 = time = 3
+value = 1131
+
+[Statedef 1131]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+velset = 0, 0
+hitdefpersist = var(2)
+
+[State 1131, back]
+type = ChangeState
+trigger1 = time = 20
+value = 1000
+
+; f: it hits, and the next state keeps it
+[Statedef 1140]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+velset = 0, 0
+
+[State 1140, the HitDef]
+type = HitDef
+trigger1 = time = 0
+attr = C, NA
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+ground.type = High
+ground.slidetime = 4
+ground.hittime = 8
+ground.velocity = 0
+
+[State 1140, on]
+type = ChangeState
+trigger1 = time = 30
+value = 1141
+
+[Statedef 1141]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+velset = 0, 0
+hitdefpersist = 1
+
+[State 1141, back]
+type = ChangeState
+trigger1 = time = 20
+value = 1000
+
+; g: no box, and a state in the air keeps it
+[Statedef 1150]
+type = S
+movetype = A
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+[State 1150, the HitDef]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+ground.type = High
+ground.slidetime = 4
+ground.hittime = 8
+ground.velocity = 0
+
+[State 1150, on]
+type = ChangeState
+trigger1 = time = 3
+value = 1151
+
+[Statedef 1151]
+type = A
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+velset = 0, 0
+hitdefpersist = 1
+
+[State 1151, back]
+type = ChangeState
+trigger1 = time = 20
+value = 1000
+
+; h: as f, with hitonce
+[Statedef 1160]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+velset = 0, 0
+
+[State 1160, the HitDef]
+type = HitDef
+trigger1 = time = 0
+attr = C, NA
+damage = 10
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+ground.type = High
+ground.slidetime = 4
+ground.hittime = 8
+ground.velocity = 0
+hitonce = 1
+
+[State 1160, on]
+type = ChangeState
+trigger1 = time = 30
+value = 1161
+
+[Statedef 1161]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+velset = 0, 0
+hitdefpersist = 1
+
+[State 1161, back]
+type = ChangeState
+trigger1 = time = 20
+value = 1000

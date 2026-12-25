@@ -1,0 +1,4 @@
+# Probe 75 (p75-hitdefpersist.md): vghdp against itself. P1 goes through its cases by a clock; no button is pressed.
+seed 12345
+pmtime 0
+frames 660
