@@ -67,6 +67,10 @@ func step(ibuf: InputBuffer, hold := false, extratime := 0) -> void:
 		cur_buf_time -= 1
 	if steps.is_empty():
 		return
+	# An idle command, no step done and no time running, waits for its first step: nothing below changes it before that. Vibugen's own
+	# shortcut, not IKEMEN GO's, whose Step goes through every step of every command. A "|" stops the run below, where it always did.
+	if cur_time == 0 and not completed.has(true) and not steps[0].or_logic and not _keys_match(steps[0], ibuf):
+		return
 	# count each completed step's time; a step completed longer than steptime ago is undone
 	var any_done := false
 	for i in steps.size():
@@ -88,17 +92,7 @@ func step(ibuf: InputBuffer, hold := false, extratime := 0) -> void:
 		if s.or_logic:
 			Unported.written("command.or", "'|' in a command (IKEMEN GO's only)")
 			return
-		# every key of the step: a key held reads above 0, any other reads 1 on its tick, and a charge must be long
-		# enough
-		var input_matched := true
-		for k in s.keys:
-			var t := ibuf.state(k.key, k.tilde, k.dollar)
-			var key_ok := t > 0 if k.slash else t == 1
-			if key_ok and k.charge_time > 1 and ibuf.state_charge(k.key, k.tilde, k.dollar) < k.charge_time:
-				key_ok = false
-			if not key_ok:
-				input_matched = false
-				break
+		var input_matched := _keys_match(s, ibuf)
 		if s.greater and i > 0 and steps.size() >= 2 and completed[i - 1] and not completed[i]:
 			if greater_check_fail(i, ibuf):
 				input_matched = false
@@ -118,6 +112,18 @@ func step(ibuf: InputBuffer, hold := false, extratime := 0) -> void:
 	clear(false)
 	if complete_frame:
 		cur_buf_time = maxi(cur_buf_time, max_buf_time + extratime)
+
+
+# Step's loop over a step's keys: a key held reads above 0, any other reads 1 on its tick, and a charge must be long enough.
+# It ends at the first key that does not match, so a key after it is never asked.
+static func _keys_match(s: Step, ibuf: InputBuffer) -> bool:
+	for k in s.keys:
+		var t := ibuf.readings[k.place] if k.place >= 0 else ibuf.state(k.key, k.tilde, k.dollar)
+		if t <= 0 or not k.slash and t != 1:
+			return false
+		if k.charge_time > 1 and ibuf.state_charge(k.key, k.tilde, k.dollar) < k.charge_time:
+			return false
+	return true
 
 
 # GreaterCheckFail: whether a key the step does not name was pressed or released this tick.

@@ -34,6 +34,7 @@ var slash := false # "/": held
 var tilde := false # "~": released
 var dollar := false # "$": the direction, alone or in a diagonal
 var charge_time := 0 # "~30": held at least that long before the release
+var place := -1 # where the input buffer keeps what this key reads (InputBuffer.readings); -1: it is asked each time
 
 
 func _init(p_key: int, p_slash: bool, p_tilde: bool, p_dollar: bool, p_charge_time: int) -> void:

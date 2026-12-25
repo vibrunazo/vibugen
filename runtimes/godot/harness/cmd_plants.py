@@ -22,6 +22,7 @@ from sweep import GODOT_ROOT, HERE, KIT, in_slots, jobs, leftovers, run, say, sl
 
 CMD = 'vibugen_runtime/input/command.gd'
 BUF = 'vibugen_runtime/input/input_buffer.gd'
+LIST = 'vibugen_runtime/input/command_list.gd'
 SOCD = 'vibugen_runtime/input/input_reader.gd'
 
 # (label, file, the text, what it becomes, None or why no case can tell it apart)
@@ -32,9 +33,8 @@ PLANTS = [
      'if max_step_time > 0 and step_timers[i] >= max_step_time:', None),
     ('a charge < as <=', CMD, 'ibuf.state_charge(k.key, k.tilde, k.dollar) < k.charge_time:',
      'ibuf.state_charge(k.key, k.tilde, k.dollar) <= k.charge_time:', None),
-    ('charge_time > 1 as > 0', CMD, 'if key_ok and k.charge_time > 1 and', 'if key_ok and k.charge_time > 0 and', None),
-    ('a press == 1 as >= 1', CMD, 'var key_ok := t > 0 if k.slash else t == 1',
-     'var key_ok := t > 0 if k.slash else t >= 1', None),
+    ('charge_time > 1 as > 0', CMD, 'if k.charge_time > 1 and', 'if k.charge_time > 0 and', None),
+    ('a press == 1 as >= 1', CMD, 'if t <= 0 or not k.slash and t != 1:', 'if t <= 0:', None),
     ('no curtime reset at step 0', CMD, 'if i == 0:\n\t\t\t\tcur_time = 0', 'if false:\n\t\t\t\tcur_time = 0', None),
     ('the previous step kept on a match', CMD, 'if i > 0:\n\t\t\t\tcompleted[i - 1] = false',
      'if false:\n\t\t\t\tcompleted[i - 1] = false', None),
@@ -54,6 +54,32 @@ PLANTS = [
     ("$UF's charge reads B for F", BUF, 'return mini(u_prev, f_prev)', 'return mini(u_prev, b_prev)', None),
     ('a charge without the int32 wrap', BUF, 'return maxi(0, mini(S.i32(-conflict), held))',
      'return maxi(0, mini(-conflict, held))', None),
+    # an idle command's early way out (Command.step)
+    ('idle: out before the buffer time counts down', CMD, 'if cur_buf_time > 0 and not hold:',
+     'if not steps.is_empty() and cur_time == 0 and not completed.has(true) and not steps[0].or_logic and not _keys_match(steps[0], ibuf):\n\t\treturn\n\tif cur_buf_time > 0 and not hold:', None),
+    ('idle: the buffer time counts down in a pause', CMD, 'if cur_buf_time > 0 and not hold:',
+     'if cur_buf_time > 0 and (not hold or cur_time == 0 and not completed.has(true)):', None),
+    ('idle: by the first step alone', CMD, 'if cur_time == 0 and not completed.has(true) and not steps', 'if not steps', None),
+    ('idle: by the time alone', CMD, 'if cur_time == 0 and not completed.has(true) and', 'if cur_time == 0 and', None),
+    ('idle: by the steps alone', CMD, 'if cur_time == 0 and not completed.has(true) and', 'if not completed.has(true) and', None),
+    ('idle: the first step as a press only', CMD, 'and not _keys_match(steps[0], ibuf):',
+     'and steps[0].keys.any(func(k: CommandKey) -> bool: return ibuf.state(k.key, k.tilde, k.dollar) != 1):', None),
+    ('idle: the first step without "~"', CMD, 'and not _keys_match(steps[0], ibuf):',
+     'and steps[0].keys.any(func(k: CommandKey) -> bool: return ibuf.state(k.key, false, k.dollar) <= 0):', None),
+    ('idle: the first step by its first key', CMD, 'and not _keys_match(steps[0], ibuf):',
+     'and (steps[0].keys.is_empty() or ibuf.state(steps[0].keys[0].key, steps[0].keys[0].tilde, steps[0].keys[0].dollar) <= 0):', None),
+    ('idle: "|" does not stop', CMD, ' and not steps[0].or_logic and', ' and', None),
+    # what each named key reads, worked out once a tick (InputBuffer.readings)
+    ('readings: before the buttons are read', BUF,
+     '\tfor i in 10:\n\t\tbutton_buf[i] = _advance(buttons & (1 << i) != 0, button_buf[i])\n\t_read_keys()\n',
+     '\t_read_keys()\n\tfor i in 10:\n\t\tbutton_buf[i] = _advance(buttons & (1 << i) != 0, button_buf[i])\n', None),
+    ('readings: kept through a reset', BUF, '\treader.reset()\n\t_read_keys()\n', '\treader.reset()\n',
+     'nothing is stepped between a reset and the next tick\'s input, which works the readings out again'),
+    ('readings: "~" and "$" share a place', BUF, 'int(k.tilde) << 1 | int(k.dollar)', 'int(k.tilde or k.dollar)', None),
+    ('readings: "$" is not told apart', BUF, ' | int(k.dollar)\n', '\n', None),
+    ('readings: a second list takes the first one\'s places', LIST, '\tbuffer = p_buffer\n',
+     '\tbuffer = p_buffer\n\tbuffer._places.clear()\n\tbuffer._named.clear()\n', None),
+    ('readings: a refused key has a place', BUF, '\tif CommandKey.is_ikemen_only(k.key):\n\t\treturn -1\n', '', None),
     ('SOCD methods 1 and 3 swapped', SOCD, '1: # the one held last', '3: # the one held last', None),
 ]
 

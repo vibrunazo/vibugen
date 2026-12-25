@@ -60,6 +60,9 @@ static func command_of(row: Array) -> Command:
 
 
 func add(c: Command) -> void:
+	for s in c.steps:
+		for k in s.keys:
+			k.place = buffer.place_of(k)
 	var i: int = names.get(c.name, -1)
 	if i < 0 or i >= commands.size():
 		i = commands.size()

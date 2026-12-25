@@ -29,6 +29,30 @@ var n_prev := 0
 var button_buf := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) # a b c x y z s d w m
 var button_prev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 
+# What each key that a command names reads this tick, worked out once for every list on this buffer. Vibugen's own shortcut: IKEMEN
+# GO's Step asks State for each key of each command. Whatever changes the times above works the readings out again.
+var readings := PackedInt32Array()
+var _named: Array[CommandKey] = [] # the key of each reading
+var _places := {} # a key's number, "~" and "$", to its place in the two
+
+
+# The place of a key's reading. A key that is IKEMEN GO's only has none: it stops the run when its turn comes, not before.
+func place_of(k: CommandKey) -> int:
+	if CommandKey.is_ikemen_only(k.key):
+		return -1
+	var form := k.key << 2 | int(k.tilde) << 1 | int(k.dollar)
+	if not _places.has(form):
+		_places[form] = _named.size()
+		_named.append(k)
+		readings.append(state(k.key, k.tilde, k.dollar))
+	return _places[form]
+
+
+func _read_keys() -> void:
+	for i in _named.size():
+		var k := _named[i]
+		readings[i] = state(k.key, k.tilde, k.dollar)
+
 
 func reset() -> void:
 	u_buf = 0
@@ -44,6 +68,7 @@ func reset() -> void:
 	button_buf.fill(0)
 	button_prev.fill(0)
 	reader.reset()
+	_read_keys()
 
 
 # updateInputTime: the directions as they reach the buffer, and the buttons as bits, a in bit 0 to m in bit 9.
@@ -61,6 +86,7 @@ func update_input_time(u: bool, d: bool, b: bool, f: bool, buttons: int) -> void
 	n_buf = _advance(not (u or d or b or f), n_buf)
 	for i in 10:
 		button_buf[i] = _advance(buttons & (1 << i) != 0, button_buf[i])
+	_read_keys()
 
 
 static func _advance(held: bool, buf: int) -> int:
