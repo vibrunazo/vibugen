@@ -1,0 +1,7 @@
+# Probe 73 (p73-kfm.md), run m: a match of one round: P2 KOs P1 with a normal. Written by p73-gen.py.
+seed 12345
+pmtime 0
+frames 1140
+200-250 p1 R
+200-250 p2 L
+260-260 p2 b

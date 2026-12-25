@@ -32,6 +32,24 @@ walks back 10, jumps 11, crouches and presses 11, presses 14, gives one of its o
 **Least sure of**: the falls that end in 5200 or 5210 (the tick a press is taken on); 600 to 640 on one that stands (the height); two contacts on one tick, whose frames are counted from the animations; the frames of
 the second round; and which generated fights reach a KO.
 
+## What the first run on IKEMEN GO put right
+
+The tables below are the corrected ones; those of the first run are in the commit before this page's second one. Every miss came in all three pairs alike, and every one was an error of the keys or of the
+reading, not of IKEMEN GO or the runtime (which had not run yet):
+
+- **b**: 400 and 440 missed: the crouch was let go before the case's window ended. **c**: 610 and 640 on one that stands, and guarded: the window was too short.
+- **e**: 1020 leaves the two at each other's side, so every later command was the wrong way round: it comes last now, and the corner is the left one. The eight later specials went to a run of their own, **n**:
+  P2 was beaten before the last.
+- **f**: 1050 then 1055: the press came before 1051 had begun. **g**: P2's 3000 out of its 200 gave 1000, whose motion it holds: it is out of 400 now.
+- **h, k**: a winner's 180 goes to 181 on its first tick, so no tick ends in it. The life options act on the first round only, so the second round's KO needed more hits than were given: the KO of a whole match is
+  a run of its own, **m**. **l**: a draw by time puts both in 170, not in 175.
+- **i**: 1010 throws too low for 5210; 1110 is used. The throw's 800 is left on the tick it is entered.
+
+Added after it: **t** (the throw), **u** (the counters) and **v** (what the coverage of the runs before showed as not reached). Their states were written down before their run, but committed only after it. Nine
+of **u**'s 49 expectations were wrong and were set to what IKEMEN GO did: a counter pressed too late, and keys that give another command as well.
+
+The generated fights got their options after the first run too: seed 2 with 3,000 power, seed 3 with 300 life, seed 4 with both. Without them none of the four reached a KO in `kk`.
+
 **p73a**, the movement.
 
 | Frame | Case | P1 | P2 |
@@ -59,35 +77,35 @@ the second round; and which generated fights reach a KO.
 | Frame | Case | P1 | P2 |
 |---|---|---|---|
 | 200 | 200 missed | 200 0 | -; not 5000 5001 150 152 |
-| 270 | 200 hits | 200 | 5000 5001 0 |
-| 375 | 200 guarded, standing | 200 | 150 151; not 5000 5001 |
-| 475 | 210 missed | 210 0 | -; not 5000 5001 150 152 |
-| 545 | 210 hits | 210 | 5000 5001 0 |
-| 650 | 210 guarded, standing | 210 | 150 151; not 5000 5001 |
-| 750 | 230 missed | 230 0 | -; not 5000 5001 150 152 |
-| 820 | 230 hits | 230 | 5000 5001 0 |
-| 925 | 230 guarded, standing | 230 | 150 151; not 5000 5001 |
-| 1025 | 240 missed | 240 0 | -; not 5000 5001 150 152 |
-| 1095 | 240 hits | 240 | 5000 5001 0 |
-| 1200 | 240 guarded, standing | 240 | 150 151; not 5000 5001 |
-| 1300 | 400 missed | 400 11 | -; not 5000 5001 150 152 |
-| 1370 | 400 hits | 400 | 5000 5001 0 |
-| 1475 | 400 guarded, crouching | 400 | 152 153; not 5000 5001 |
-| 1575 | 410 missed | 410 11 | -; not 5000 5001 150 152 |
-| 1645 | 410 hits | 410 | 5000 5001 0 |
-| 1750 | 410 guarded, crouching | 410 | 152 153; not 5000 5001 |
-| 1850 | 430 missed | 430 11 | -; not 5000 5001 150 152 |
-| 1920 | 430 hits | 430 | 5000 5001 0 |
-| 2025 | 430 guarded, crouching | 430 | 152 153; not 5000 5001 |
-| 2125 | 440 missed | 440 11 | -; not 5000 5001 150 152 |
-| 2195 | 440 hits | 440 | 5070 5071 5110 5120 |
-| 2345 | 440 guarded, crouching | 440 | 152 153; not 5000 5001 |
-| 2445 | 200 on a crouching one | 200 | 10 11 |
-| 2550 | 240 on a crouching one | 240 | 10 11 5010 5011 11 |
-| 2655 | 240 guarded crouching | 240 | 152 153; not 5000 5001 |
-| 2760 | 410 guarded standing | 410 | 150 151; not 5000 5001 |
-| 2860 | 200 into 210 | 200 210 | 5000 5001 0 |
-| 2980 | 400 into 440 | 400 440 | 5070 5071 5110 5120 |
+| 300 | 200 hits | 200 | 5000 5001 0 |
+| 405 | 200 guarded, standing | 200 | 150 151; not 5000 5001 |
+| 505 | 210 missed | 210 0 | -; not 5000 5001 150 152 |
+| 605 | 210 hits | 210 | 5000 5001 0 |
+| 710 | 210 guarded, standing | 210 | 150 151; not 5000 5001 |
+| 810 | 230 missed | 230 0 | -; not 5000 5001 150 152 |
+| 910 | 230 hits | 230 | 5000 5001 0 |
+| 1015 | 230 guarded, standing | 230 | 150 151; not 5000 5001 |
+| 1115 | 240 missed | 240 0 | -; not 5000 5001 150 152 |
+| 1215 | 240 hits | 240 | 5000 5001 0 |
+| 1320 | 240 guarded, standing | 240 | 150 151; not 5000 5001 |
+| 1420 | 400 missed | 400 11 | -; not 5000 5001 150 152 |
+| 1520 | 400 hits | 400 | 5000 5001 0 |
+| 1625 | 400 guarded, crouching | 400 | 152 153; not 5000 5001 |
+| 1725 | 410 missed | 410 11 | -; not 5000 5001 150 152 |
+| 1825 | 410 hits | 410 | 5000 5001 0 |
+| 1930 | 410 guarded, crouching | 410 | 152 153; not 5000 5001 |
+| 2030 | 430 missed | 430 11 | -; not 5000 5001 150 152 |
+| 2130 | 430 hits | 430 | 5000 5001 0 |
+| 2235 | 430 guarded, crouching | 430 | 152 153; not 5000 5001 |
+| 2335 | 440 missed | 440 11 | -; not 5000 5001 150 152 |
+| 2435 | 440 hits | 440 | 5070 5071 5110 5120 |
+| 2585 | 440 guarded, crouching | 440 | 152 153; not 5000 5001 |
+| 2685 | 200 on a crouching one | 200 | 10 11 |
+| 2790 | 240 on a crouching one | 240 | 10 11 5010 5011 11 |
+| 2895 | 240 guarded crouching | 240 | 152 153; not 5000 5001 |
+| 3000 | 410 guarded standing | 410 | 150 151; not 5000 5001 |
+| 3100 | 200 into 210 | 200 210 | 5000 5001 0 |
+| 3220 | 400 into 440 | 400 440 | 5070 5071 5110 5120 |
 
 **p73c**, the normals in the air: missed, on one that stands, that jumps, and that guards on the ground and in the air.
 
@@ -95,25 +113,25 @@ the second round; and which generated fights reach a KO.
 |---|---|---|---|
 | 200 | 600 missed | 40 50 600 52 0 | -; not 5000 5001 |
 | 290 | 600 on one that stands | 40 50 600 52 0 | 5000 5001 0 |
-| 420 | 600 on one that jumps | 40 50 600 | 40 50 5020 5030 |
-| 610 | 600 guarded standing | 40 50 600 52 0 | 150 151; not 5000 5001 |
-| 740 | 600 guarded in the air | 40 50 600 52 0 | 40 50 132 154 155; not 5020 |
-| 870 | 610 missed | 40 50 610 52 0 | -; not 5000 5001 |
-| 960 | 610 on one that stands | 40 50 610 52 0 | 5000 5001 0 |
-| 1090 | 610 on one that jumps | 40 50 610 | 40 50 5020 5030 |
-| 1280 | 610 guarded standing | 40 50 610 52 0 | 150 151; not 5000 5001 |
-| 1410 | 610 guarded in the air | 40 50 610 52 0 | 40 50 132 154 155; not 5020 |
-| 1540 | 630 missed | 40 50 630 52 0 | -; not 5000 5001 |
-| 1630 | 630 on one that stands | 40 50 630 52 0 | 5000 5001 0 |
-| 1760 | 630 on one that jumps | 40 50 630 | 40 50 5020 5030 |
-| 1950 | 630 guarded standing | 40 50 630 52 0 | 150 151; not 5000 5001 |
-| 2080 | 630 guarded in the air | 40 50 630 52 0 | 40 50 132 154 155; not 5020 |
-| 2210 | 640 missed | 40 50 640 52 0 | -; not 5000 5001 |
-| 2300 | 640 on one that stands | 40 50 640 52 0 | 5000 5001 0 |
-| 2430 | 640 on one that jumps | 40 50 640 | 40 50 5020 5030 |
-| 2620 | 640 guarded standing | 40 50 640 52 0 | 150 151; not 5000 5001 |
-| 2750 | 640 guarded in the air | 40 50 640 52 0 | 40 50 132 154 155; not 5020 |
-| 2880 | 600 into 610 | 600 610 | 5020 |
+| 450 | 600 on one that jumps | 40 50 600 | 40 50 5020 5030 |
+| 640 | 600 guarded standing | 40 50 600 52 0 | 150 151; not 5000 5001 |
+| 800 | 600 guarded in the air | 40 50 600 52 0 | 40 50 132 154 155; not 5020 |
+| 930 | 610 missed | 40 50 610 52 0 | -; not 5000 5001 |
+| 1020 | 610 on one that stands | 40 50 610 52 0 | 5000 5001 0 |
+| 1180 | 610 on one that jumps | 40 50 610 | 40 50 5020 5030 |
+| 1370 | 610 guarded standing | 40 50 610 52 0 | 150 151; not 5000 5001 |
+| 1530 | 610 guarded in the air | 40 50 610 52 0 | 40 50 132 154 155; not 5020 |
+| 1660 | 630 missed | 40 50 630 52 0 | -; not 5000 5001 |
+| 1750 | 630 on one that stands | 40 50 630 52 0 | 5000 5001 0 |
+| 1910 | 630 on one that jumps | 40 50 630 | 40 50 5020 5030 |
+| 2100 | 630 guarded standing | 40 50 630 52 0 | 150 151; not 5000 5001 |
+| 2260 | 630 guarded in the air | 40 50 630 52 0 | 40 50 132 154 155; not 5020 |
+| 2390 | 640 missed | 40 50 640 52 0 | -; not 5000 5001 |
+| 2480 | 640 on one that stands | 40 50 640 52 0 | 5000 5001 0 |
+| 2640 | 640 on one that jumps | 40 50 640 | 40 50 5020 5030 |
+| 2830 | 640 guarded standing | 40 50 640 52 0 | 150 151; not 5000 5001 |
+| 2990 | 640 guarded in the air | 40 50 640 52 0 | 40 50 132 154 155; not 5020 |
+| 3120 | 600 into 610 | 600 610 | 5020 |
 
 **p73d**, two attacks on one tick, a normal cancelled, juggling to the last point, hits in both corners.
 
@@ -141,27 +159,32 @@ the second round; and which generated fights reach a KO.
 | 3010 | P2's 240 guarded in the left corner | 150 151 | 240 |
 | 3110 | P2's 1000 in the left corner | 5050 | 1000 |
 
-**p73e**, the specials that hit.
+**p73e**, the first seven specials that hit.
 
 | Frame | Case | P1 | P2 |
 |---|---|---|---|
 | 200 | 1000 hits | 1000 | 5000 |
 | 450 | 1010 hits | 1010 | 5000 |
-| 700 | 1020 hits | 1020 | 1025 1026 |
-| 950 | 1050 hits | 1050 1051 | 5000 |
-| 1200 | 1060 hits | 1060 1061 | 5000 |
-| 1450 | 1070 hits | 1070 1071 | 5000 |
-| 1700 | 1100 hits | 1100 | 5000 |
-| 1950 | 1110 hits | 1110 | 5000 |
-| 2200 | 1120 hits | 1120 | 5000 |
-| 2450 | 1200 hits | 1200 | 5000 |
-| 2700 | 1210 hits | 1210 | 5000 |
-| 2950 | 1220 hits | 1220 | 5000 |
-| 3200 | 1400 hits | 1400 | 5000 |
-| 3450 | 1410 hits | 1410 | 5000 |
-| 3700 | 1420 hits | 1420 | 5000 |
-| 3950 | P2 to the right corner | 20 | 20 |
-| 4140 | 1020 hits in the corner: P2 off the wall | 1020 | 1025 1026 1027 1028 |
+| 700 | 1050 hits | 1050 1051 | 5000 |
+| 950 | 1060 hits | 1060 1061 | 5000 |
+| 1200 | 1070 hits | 1070 1071 | 5000 |
+| 1450 | 1100 hits | 1100 | 5000 |
+| 1700 | 1110 hits | 1110 | 5000 |
+
+**p73n**, the other eight.
+
+| Frame | Case | P1 | P2 |
+|---|---|---|---|
+| 200 | 1120 hits | 1120 | 5000 |
+| 450 | 1200 hits | 1200 | 5000 |
+| 700 | 1210 hits | 1210 | 5000 |
+| 950 | 1220 hits | 1220 | 5000 |
+| 1200 | 1400 hits | 1400 | 5000 |
+| 1450 | 1410 hits | 1410 | 5000 |
+| 1700 | 1420 hits | 1420 | 5000 |
+| 1950 | 1020 hits | 1020 | 1025 1026 |
+| 2200 | P2 to the left corner | 20 | 20 |
+| 2390 | 1020 hits in the corner: P2 off the wall | 1020 | 1025 1026 1027 1028 |
 
 **p73f**, the specials that are guarded, and missed.
 
@@ -169,19 +192,19 @@ the second round; and which generated fights reach a KO.
 |---|---|---|---|
 | 200 | 1000 guarded | 1000 | 150 151 |
 | 370 | 1010 guarded | 1010 | 150 151 |
-| 540 | 1020 guarded | 1020 | 150 151 |
-| 710 | 1050 guarded | 1050 1051 | 150 151 |
-| 880 | 1060 guarded | 1060 1061 | 150 151 |
-| 1050 | 1070 guarded | 1070 1071 | 150 151 |
-| 1220 | 1100 guarded | 1100 | 150 151 |
-| 1390 | 1110 guarded | 1110 | 150 151 |
-| 1560 | 1120 guarded | 1120 | 150 151 |
-| 1730 | 1200 guarded | 1200 | 150 151 |
-| 1900 | 1210 guarded | 1210 | 150 151 |
-| 2070 | 1220 guarded | 1220 | 150 151 |
-| 2240 | 1400 guarded | 1400 | 150 151 |
-| 2410 | 1410 guarded | 1410 | 150 151 |
-| 2580 | 1420 guarded | 1420 | 150 151 |
+| 540 | 1050 guarded | 1050 1051 | 150 151 |
+| 710 | 1060 guarded | 1060 1061 | 150 151 |
+| 880 | 1070 guarded | 1070 1071 | 150 151 |
+| 1050 | 1100 guarded | 1100 | 150 151 |
+| 1220 | 1110 guarded | 1110 | 150 151 |
+| 1390 | 1120 guarded | 1120 | 150 151 |
+| 1560 | 1200 guarded | 1200 | 150 151 |
+| 1730 | 1210 guarded | 1210 | 150 151 |
+| 1900 | 1220 guarded | 1220 | 150 151 |
+| 2070 | 1400 guarded | 1400 | 150 151 |
+| 2240 | 1410 guarded | 1410 | 150 151 |
+| 2410 | 1420 guarded | 1420 | 150 151 |
+| 2580 | 1020 guarded | 1020 | 150 151 |
 | 2750 | 1050, then 1055 | 1050 1055 1056 | - |
 | 3000 | 1070, then 1075 | 1070 1075 1056 | - |
 
@@ -194,27 +217,33 @@ the second round; and which generated fights reach a KO.
 | 860 | P2's 3000 guarded | 150 151 | 3000 |
 | 1120 | 3000 while P2 is in 240 | 3000 | 240 |
 | 1450 | P2's 3050 while P1 is in the air | 40 50 | 3050 |
-| 1780 | P2's 3000 out of its 200 that hit: P1 in its hit pause | 5000 | 200 3000 |
+| 1780 | P2's 3000 out of its 400 that hit, while P1 still shakes | 5000 | 400 3000 |
 
 **p73h**, a super that KOs, the next round, P2's KO of P1 in it, the last round's win.
 
 | Frame | Case | P1 | P2 |
 |---|---|---|---|
-| 200 | 3000 KOs P2 | 3000 180 181 | 5150 |
+| 200 | 3000 KOs P2 | 3000 181 | 5150 |
 | 900 | the second round: they meet | 0 | 0 |
-| 1160 | P2 KOs P1 with 240s | 5150 | 240 180 181 |
+| 1160 | hits in the second round | 5000 5001 0 | 240 0 |
+
+**p73m**, a match of one round: P2 KOs P1 with a normal.
+
+| Frame | Case | P1 | P2 |
+|---|---|---|---|
+| 200 | 240 KOs P1, and the match ends | 5150 | 240 181 |
 
 **p73k**, the time over with P2 at half its life.
 
 | Frame | Case | P1 | P2 |
 |---|---|---|---|
-| 200 | nobody moves for 120 ticks | 180 181 | 170 |
+| 200 | nobody moves for 120 ticks | 181 | 170 |
 
 **p73l**, the time over with both the same.
 
 | Frame | Case | P1 | P2 |
 |---|---|---|---|
-| 200 | nobody moves for 120 ticks | 175 | 175 |
+| 200 | nobody moves for 120 ticks | 170 | 170 |
 
 **p73i**, falls: got up from, recovered from near the ground and in the air, the taunt.
 
@@ -222,15 +251,62 @@ the second round; and which generated fights reach a KO.
 |---|---|---|---|
 | 200 | 1000 fells P2: it lies and gets up | 1000 | 5000 5050 5100 5110 5120 0 |
 | 460 | the same, P2 presses for its recovery | 1000 | 5050 5200 |
-| 720 | 1010, recovered in the air | 1010 | 5050 5210 |
+| 720 | 1110, recovered in the air | 1110 | 5050 5210 |
 | 980 | P2 fells P1, which taunts afterwards | 5050 5110 5120 0 195 0 | 1000 |
 | 1310 | P1 taunts and is hit out of it | 195 5000 | 240 |
-| 1440 | the throw thrown, recovered from | 800 810 | 820 821 |
+| 1440 | the throw thrown, recovered from | 810 | 820 821 |
 
 **p73j**, the engine's own draws: buttons pressed lying down, two throws on one tick.
 
 | Frame | Case | P1 | P2 |
 |---|---|---|---|
 | 200 | P2 lies and presses | 1000 | 5110 5120 |
-| 460 | two throws on one tick | 800 | 800 |
+| 460 | two throws on one tick | - | - |
 | 790 | 440 trips P1, which presses | 5070 5110 5120 | 440 |
+
+**p73t**, the throw: forward, backward, by the other, recovered from high and low.
+
+| Frame | Case | P1 | P2 |
+|---|---|---|---|
+| 200 | P1 throws forward | 810 | 820 821 5100 5110 5120 0 |
+| 530 | P1 throws backward: they change sides | 810 | 820 821 5100 5110 5120 0 |
+| 860 | P2 throws P1 | 820 821 5100 5110 5120 0 | 810 |
+| 1190 | P2 recovers as soon as it can | 810 | 820 821 |
+
+**p73u**, the counters: standing, crouching, in the air, missed, one out of another, one left into the guard, by either player.
+
+| Frame | Case | P1 | P2 |
+|---|---|---|---|
+| 200 | 200, countered 0 ticks later | 1300 | 200 |
+| 310 | 200, countered 3 ticks later | 5000 | 200 |
+| 420 | 210, countered 1 ticks later | 1300 | 210 |
+| 530 | 210, countered 5 ticks later | 1300 | 210 |
+| 640 | 230, countered 2 ticks later | 1300 | 230 |
+| 750 | 240, countered 6 ticks later | 1310 | 240 |
+| 860 | a counter left into the guard | 1300 1310 130 | 210 |
+| 980 | a second counter out of the first | 1300 1310 1300 | 210 |
+| 1150 | 400, countered low 0 ticks later | 1100 | 400 |
+| 1270 | 400, countered low 3 ticks later | 5010 | 400 |
+| 1390 | 410, countered low 2 ticks later | 1320 | 410 |
+| 1510 | 430, countered low 3 ticks later | 1330 | 430 |
+| 1630 | 600, countered in the air 1 ticks later | 1340 | 600 |
+| 1760 | 600, countered in the air 2 ticks later | 1350 | 600 |
+| 1890 | 600, countered in the air 4 ticks later | 5020 | 600 |
+| 2020 | 610, countered in the air 2 ticks later | 1340 | 610 |
+| 2150 | 610, countered in the air 4 ticks later | 1340 | 610 |
+| 2280 | 630, countered in the air 2 ticks later | 1350 | 630 |
+| 2410 | 640, countered in the air 4 ticks later | 1340 | 640 |
+| 2540 | 640, countered in the air 6 ticks later | 5020 | 640 |
+| 2670 | P1's 200, countered by P2 | 200 | 1300 |
+| 2780 | P1's 210, countered by P2 | 210 | 1300 |
+| 2890 | P1's 400, countered low by P2 | 400 | 1320 |
+| 3010 | P1's 610, countered in the air by P2 | 610 | 1340 |
+| 3140 | a counter in the air, and another on landing | 1340 1351 1300 | - |
+
+**p73v**, what the runs above left.
+
+| Frame | Case | P1 | P2 |
+|---|---|---|---|
+| 200 | 1060, then 1055 | 1060 1061 1055 1056 | - |
+| 450 | P2 is hit in its hop back | 240 | 105 5020 |
+| 620 | P2 is hit out of 1000 | 240 0 | 1000 5000 |

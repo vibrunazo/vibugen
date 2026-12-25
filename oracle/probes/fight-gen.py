@@ -1,11 +1,12 @@
 """A generated fight: both players' keys drawn from a seed, for runs that meet orders nobody writes a scenario for.
 
-  python oracle/probes/fight-gen.py <P1's .cmd> <P2's .cmd> <seed> <frames> <out.input> [<first frame with a key>]
+  python oracle/probes/fight-gen.py <P1's .cmd> <P2's .cmd> <seed> <frames> <out.input> [<first frame with a key> [<never>]]
 
 Each player does one thing after another, drawn by weight: walk towards the other, walk back (which guards), jump, crouch and
 press, press while standing, give one of its character's own commands (read from its .cmd, so nothing of a character is kept
 here), press what it likes for a while, or stand. Forward is the side it starts on, so a player that has crossed the other walks
-and gives its commands the wrong way round until it is crossed again: that is wanted too. The generator is written out here
+and gives its commands the wrong way round until it is crossed again: that is wanted too. <never>, such as xy,ab,Db, are keys no
+player holds together: for a character whose move on them is not compiled yet. The generator is written out here
 (the minimal standard one), so that a seed gives the same fight under any Python."""
 import re
 import sys
@@ -99,15 +100,30 @@ def player(draw, cmds, forward, first, frames):
     return out
 
 
+def without(events, never):
+    """The events, less the buttons that would complete a set of keys that is never held."""
+    held, out = {}, []
+    for f, t, keys in events:
+        for ban in never:
+            if any(set(ban) <= held.get(i, set()) | set(keys) for i in range(f, t + 1)):
+                keys = "".join(k for k in keys if k not in ban or k.isupper())
+        if keys:
+            out.append((f, t, keys))
+            for i in range(f, t + 1):
+                held.setdefault(i, set()).update(keys)
+    return out
+
+
 def main():
     a = sys.argv[1:]
     seed, frames = int(a[2]), int(a[3])
     first = int(a[5]) if len(a) > 5 else 200
+    never = a[6].split(",") if len(a) > 6 else []
     draw = Draw(seed)
     lines = ["# A generated fight (fight-gen.py), seed %d, %d frames" % (seed, frames), "seed %d" % seed, "pmtime 0", "frames %d" % frames]
     held = []
     for p, path, forward in (("p1", a[0], "R"), ("p2", a[1], "L")):
-        held += [(f, t, p, k) for f, t, k in player(draw, commands(path), forward, first, frames)]
+        held += [(f, t, p, k) for f, t, k in without(player(draw, commands(path), forward, first, frames), never)]
     for f, t, p, k in sorted(held):
         lines.append("%d-%d %s %s" % (f, t, p, k) if t > f else "%d %s %s" % (f, p, k))
     with open(a[4], "w", encoding="ascii", newline="\n") as o:

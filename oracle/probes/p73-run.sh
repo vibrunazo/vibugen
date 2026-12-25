@@ -12,8 +12,8 @@ rel="$(cd "$1" && pwd)"; exe="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; 
 cd "$repo"
 python oracle/probes/p73-gen.py "$work"
 for f in "$work"/p73?.input; do cmp "$f" "oracle/probes/$(basename "$f")"; done
-seeds="1 2 3 4"
-for s in $seeds; do echo "p73s$s||" >> "$work/p73.runs"; done
+power="-p1.power 3000 -p2.power 3000" life="-p1.life 300 -p2.life 300" # the generated fights, by seed; the start life holds for the first round
+printf '%s\n' "p73s1|||" "p73s2|$power|power=3000,3000|" "p73s3|$life|life=300,300|" "p73s4|$power $life|power=3000,3000 life=300,300|" >> "$work/p73.runs"
 up="$(realpath --relative-to="$repo" "$chars")"
 pair() { # <pair> <P1> <P2>
   local name flags
