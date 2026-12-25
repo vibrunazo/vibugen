@@ -1,0 +1,17 @@
+; A synthetic fixture character for the drawing order of two players (probe 72: oracle/probes/p72-sprpriority.md), written
+; for vibugen: SprPriority, a Statedef's sprpriority and a HitDef's two. The clean-room art of compiler/fixtures: the
+; standing body in palette 1,1 for P1 and 1,2 for P2, one over the other. The fight screen's bars are off. stage.def is
+; vggold's: no elements, a fill colour.
+[Info]
+name = "vgspr"
+displayname = "vgspr"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgspr.cmd
+cns = vgspr.cns
+st = vgspr.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgspr.air

@@ -1,0 +1,17 @@
+; The standing body (sprite 0,0) alone, with its hurt box; 20 has an attack box over the other's body too.
+[Begin Action 0]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 10]
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1
+
+[Begin Action 20]
+Clsn1Default: 1
+ Clsn1[0] = 0, -64, 24, 0
+Clsn2Default: 1
+ Clsn2[0] = -12, -64, 12, 0
+0,0, 0,0, -1

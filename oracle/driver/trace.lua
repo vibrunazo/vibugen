@@ -19,6 +19,7 @@
 --
 -- -vgvars <i,j,f8,...> adds after each E line a "V tick slot i=value ..." line with those var() values; an f
 -- before the number means fvar().
+-- -vgspr 1 adds after each E line an "S tick slot value" line: sprPriority(), the entity's place in the drawing order.
 -- -vgdraw <tick> is for probe 5 only: after that tick's lines the tracer calls getRandom() once and writes
 -- "R tick value". It changes the run: getRandom() advances the generator.
 
@@ -28,6 +29,7 @@ local vgVars = {}
 for v in string.gmatch(getCommandLineValue('-vgvars') or '', '[f]?%d+') do
 	table.insert(vgVars, v)
 end
+local vgSpr = getCommandLineValue('-vgspr') == '1'
 local out = nil
 
 local function b(v)
@@ -77,6 +79,9 @@ local function entity(tick, slot)
 			end
 		end
 		out:write(table.concat(v, ' ') .. '\n')
+	end
+	if vgSpr then
+		out:write(table.concat({'S', tick, slot, sprPriority()}, ' ') .. '\n')
 	end
 end
 

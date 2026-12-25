@@ -1,0 +1,253 @@
+; vgspr's states, written for vibugen. Constants: the same as vgblock's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; Every tick, from the first: the fight screen's bars off.
+[Statedef -2]
+
+[State -2, no bars]
+type = AssertSpecial
+trigger1 = 1
+flag = nobardisplay
+
+; The probe's clock (probe 72: oracle/probes/p72-sprpriority.md): var(1) counts the ticks from 1, on the first that state
+; 1100 or a later one is entered with. State -2 runs in the other's states too, so P2's goes on while P1 holds it.
+[State -2, the clock]
+type = VarAdd
+trigger1 = var(1) > 0
+v = 1
+value = 1
+
+; Both, from the round's start: the players overlap, P1 8 units to the left of the middle and P2 8 to the right.
+[Statedef 1100]
+type = S
+movetype = I
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+sprpriority = 1
+
+[State 1100, the clock starts]
+type = VarSet
+trigger1 = var(1) = 0
+v = 1
+value = 1
+
+[State 1100, overlap]
+type = PosSet
+trigger1 = 1
+x = ifelse(teamside = 1, -8, 8)
+
+[State 1100, no push]
+type = PlayerPush
+trigger1 = 1
+value = 0
+
+[State 1100, P1 2]
+type = SprPriority
+trigger1 = teamside = 1 && var(1) = 11
+value = 2
+
+[State 1100, no value]
+type = SprPriority
+trigger1 = teamside = 1 && var(1) = 21
+
+[State 1100, below 0]
+type = SprPriority
+trigger1 = teamside = 2 && var(1) = 31
+value = -1
+
+; a number with a fraction: cut to -1
+[State 1100, a fraction]
+type = SprPriority
+trigger1 = teamside = 1 && var(1) = 41
+value = -1.9
+
+; twice in one tick: the later one stays
+[State 1100, twice, 1]
+type = SprPriority
+trigger1 = teamside = 1 && var(1) = 51
+value = 7
+
+[State 1100, twice, 2]
+type = SprPriority
+trigger1 = teamside = 1 && var(1) = 51
+value = -3
+
+; a Statedef without the parameter leaves it
+[State 1100, P1 on]
+type = ChangeState
+trigger1 = teamside = 1 && var(1) = 61
+value = 1200
+
+; P1's: three HitDefs. The first gives both priorities and takes P2 into 1300; the second gives none; the third the other way round
+[Statedef 1200]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+
+[State 1200, overlap]
+type = PosSet
+trigger1 = 1
+x = -8
+
+[State 1200, no push]
+type = PlayerPush
+trigger1 = 1
+value = 0
+
+[State 1200, both]
+type = HitDef
+trigger1 = var(1) = 71
+attr = S, NA
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+p1sprpriority = 5
+p2sprpriority = -2
+p2stateno = 1300
+ground.velocity = 0
+
+[State 1200, none]
+type = HitDef
+trigger1 = var(1) = 81
+attr = S, NA
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+p2stateno = 1300
+ground.velocity = 0
+
+; the old name of p1sprpriority
+[State 1200, the other way round]
+type = HitDef
+trigger1 = var(1) = 91
+attr = S, NA
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+sprpriority = -4
+p2sprpriority = 3
+p2stateno = 1300
+ground.velocity = 0
+
+[State 1200, on]
+type = ChangeState
+trigger1 = var(1) = 101
+value = 1400
+
+; P2 while P1 holds it
+[Statedef 1300]
+type = S
+movetype = H
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+[State 1300, overlap]
+type = PosSet
+trigger1 = 1
+x = 8
+
+[State 1300, no push]
+type = PlayerPush
+trigger1 = 1
+value = 0
+
+; in the other's state it is P2's own that is set
+[State 1300, its own]
+type = SprPriority
+trigger1 = var(1) = 86
+value = 6
+
+[State 1300, back]
+type = SelfState
+trigger1 = var(1) = 101
+value = 1400
+
+; Both at 4, by the Statedef: which is in front is whose turn is first, and one that attacks has it
+[Statedef 1400]
+type = S
+movetype = I
+physics = N
+anim = 10
+ctrl = 0
+sprpriority = 3 + 1
+
+[State 1400, overlap]
+type = PosSet
+trigger1 = 1
+x = ifelse(teamside = 1, -8, 8)
+
+[State 1400, no push]
+type = PlayerPush
+trigger1 = 1
+value = 0
+
+[State 1400, P2 attacks]
+type = StateTypeSet
+trigger1 = teamside = 2 && var(1) = 111
+movetype = A
+
+[State 1400, P2 stops]
+type = StateTypeSet
+trigger1 = teamside = 2 && var(1) = 121
+movetype = I
+
+[State 1400, P2 back]
+type = SprPriority
+trigger1 = teamside = 2 && var(1) = 131
+value = 1

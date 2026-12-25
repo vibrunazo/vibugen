@@ -1,0 +1,4 @@
+# Probe 72 (p72-sprpriority.md): vgspr against itself. Once the round starts both enter state 1100, which needs no button.
+seed 12345
+pmtime 0
+frames 300
