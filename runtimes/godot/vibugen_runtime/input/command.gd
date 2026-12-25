@@ -77,10 +77,6 @@ func step(ibuf: InputBuffer, hold := false, extratime := 0) -> void:
 		cur_buf_time -= 1
 	if steps.is_empty():
 		return
-	# An idle command, no step done and no time running, waits for its first step: nothing below changes it before that. Vibugen's own
-	# shortcut, not IKEMEN GO's, whose Step goes through every step of every command. A "|" stops the run below, where it always did.
-	if cur_time == 0 and not completed.has(true) and not steps[0].or_logic and not _keys_match(steps[0], ibuf):
-		return
 	# count each completed step's time; a step completed longer than steptime ago is undone
 	var any_done := false
 	for i in steps.size():

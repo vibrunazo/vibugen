@@ -412,7 +412,7 @@ The release export's end states equal the editor build's in every arm, and the d
 
 ## The speed step: the command matcher (2026-12-25)
 
-**Written before the timing.** The world, the arms and the rule are those of the world of 26 above; no limit is changed. The runtime's three shortcuts (`docs/port-map.md`): A, an idle command leaves at once; B, each key is read once a tick;
+**Written before the timing**, down to the results. The world, the arms and the rule are those of the world of 26 above; no limit is changed. The runtime's three shortcuts (`docs/port-map.md`): A, an idle command leaves at once; B, each key is read once a tick;
 C, a command at rest is stepped only on a tick its first step matches.
 
 **Versions**, alternating in one session, each its own release export: `old`, the runtime before the step (59777fc); `ab` (52c8abd); `abc` (8c142a4); `bc`, the last without A's way out, which C may have made needless; `c`, C alone. A sixth, `abcT`, in arm 7 only, is
@@ -438,3 +438,54 @@ C stays only if it saves at least half of what is expected of it: 145 of arm 4's
 **A controller's cost.** Bola's controllers cost about 2.0 µs each where 1.06 was expected. Counted in the generated code, not timed: 112 of Bola's 1,002 controllers are written with a `Value` object for each operand, and 90 of the 112 are in
 the states -1, -2 and -3, which run on every tick: 90 of the 181 there. The generator writes a trigger that way when it would split into more than four paths, and an `&&` between trigger lines splits when one side is a number, as `movecontact` is,
 though a trigger is only ever asked whether it is zero. The timing calls the three states alone, in both ways of writing, and the calls that their triggers make.
+
+### Results (2026-12-25)
+
+A quiet run by the rule above: the machine was calm 6 minutes after the start, 5 rounds were thrown away and run again (the others had used 1.3 to 2.3 cores), and in the 147 kept they used 0.31 cores in the median and 0.95 at most.
+Every version reached the same end state in every arm. Medians of seven rounds, release export, µs a tick:
+
+| Arm | `old` | `ab` | `abc` | **`bc`, what is kept** | `c` | Limit |
+|---|---|---|---|---|---|---|
+| 1c, two and a fight's keys | 472.8 | 301.8 | 199.2 | **196.7** | 208.6 | |
+| 4, six and 20 stand-ins, effects | 2,038.1 | 1,531.2 | 1,204.8 | **1,196.5** | 1,229.0 | 2,000: **met, by 40 %** |
+| 4d, the same, six different | 7,884.9 | 4,423.9 | 2,339.9 | **2,298.6** | 2,893.5 | none of its own |
+| 7, arm 4 with Bola's controllers running | 4,372.9 | 3,845.8 | 3,501.3 | **3,496.4** | 3,543.0 | 4,000: **met, by 13 %** |
+| each list more (4d less 4, over 30) | 194.9 | 96.4 | 37.8 | **36.7** | 55.5 | |
+
+**What does not count by the page's 4 % rule:** 4d's `ab` (10.0 % between its slowest and fastest round), `bc` (5.3 %) and `abc` (4.6 %). Every other arm is at most 3.9 % apart. 4d has no limit, and what is concluded from it below is
+larger than the spread.
+
+**Less was reached than expected** in the sums: arm 4 970 expected, 1,197 reached; 4d 1,590 and 2,299; arm 7 3,150 and 3,496. A list costs 37 µs, not 22. The code before the step is also slower here than in the first timing (arm 4 2,038 µs, not 1,954, which
+is over its limit; arm 7 4,373, not 4,135). Whether that is the machine or what kfm's step added was not separated.
+
+**What stays.** C saves 326 µs in arm 4 and 2,084 in 4d (`ab` less `abc`), where 145 and 860 were asked. Without B (`c`) 4d costs 595 µs more and arm 4 33, both more than the rounds differ: B stays. Without A (`bc`) no arm costs more: A is out of the code.
+What is in the repository now is `bc`, byte for byte the runtime that was timed.
+
+### Where a controller's time goes
+
+In the same quiet machine, medians of seven, release export: one Bola with no key pressed, the states that run on every tick called alone.
+
+| | Controllers | written with `Value` objects | As generated today | With the prototype |
+|---|---|---|---|---|
+| state -1 | 52 | 38 | 251.2 µs | 59.8 µs |
+| state -2 | 115 | 47 | 53.3 | 17.9 |
+| state -3 | 14 | 5 | 26.4 | 20.8 |
+| together | 181 | 90 | **330.9** | **98.5** |
+| arm 7 | | | 3,501 | **2,270** |
+
+What a trigger calls, µs each: a `Value` made 0.37, `||` of two of them 0.22, **a command read by name 0.96**, `p2` 0.45, `enemynear` 0.33, `movecontact` 0.08, the test of a changed state's hit pause 0.08, a variable 0.03, the state's number 0.02.
+
+- **The `Value` objects are the larger part.** State -1's 38 controllers written with them come to about 6 µs each, a plain one to about 1.1.
+- **Reading commands is nearly all that is left of state -1:** about 60 reads a tick with no key pressed (counted), at 0.96 µs. The name is looked up each time, for the player that owns the state and again for the one that runs it.
+- **The prototype** writes a trigger as what it is asked, whether it holds: one expression where it can, else one local, `holds`, set by a few lines. 8 of Bola's 1,002 controllers are still written with objects, not 112, and all of Bola's
+  states are 10,503 lines of code, not 15,687. It is not in the repository. Run on it in a copy: arm 7 ends in the same state; 100 of the 101 backend tests pass, every comparison with IKEMEN GO among them, and the one that fails counts how
+  many controllers are written which way. kfm's matches were not run on it.
+
+**With every controller in: sums, not measurements.** Arm 7 less arm 4, over the 1,060 or so controllers visited, is 2.17 µs a controller today and 1.00 with the prototype. For the 1,812 a tick that the budget counts:
+
+| World | Outside the controllers | As generated today | With the prototype | Limit |
+|---|---|---|---|---|
+| six Bolas and 20 helpers | 1,197 (arm 4) | **about 5.1 ms** | **about 3.0 ms** | 4 |
+| six different characters and 20 helpers | 2,299 (arm 4d) | about 6.2 | about 4.1 | none of its own |
+
+The controllers not compiled yet, 107 of Bola's, are taken to cost what the others do.
