@@ -48,7 +48,33 @@ tick is the match's end, where the runtime stops as expected. On IKEMEN GO all 1
 | vibugen's common states, counted apart | 44 of 48 | 44 of 48 |
 | their controllers | 205 of 250 | 205 of 250 |
 
-**Not reached, and why:**
+Run by run, `kfm` against itself, both players together. In the scripted runs `k7` and `7k` reach the same as each other, and P1's part is that of `kk` or a little less.
+
+| Run | Own states of 57 | Own controllers of 356 | Kinds of 35 | Triggers of 32 | Common states of 48 |
+|---|---|---|---|---|---|
+| a | 1 | 12 | 6 | 15 | 12 |
+| b | 9 | 47 | 11 | 15 | 21 |
+| c | 5 | 23 | 8 | 15 | 19 |
+| d | 8 | 50 | 11 | 15 | 17 |
+| e | 12 | 73 | 16 | 17 | 15 |
+| f | 23 | 166 | 18 | 19 | 19 |
+| g | 6 | 41 | 14 | 16 | 22 |
+| h | 4 | 31 | 14 | 15 | 13 |
+| i | 8 | 58 | 18 | 20 | 17 |
+| j | 6 | 35 | 10 | 15 | 16 |
+| k | 3 | 12 | 7 | 15 | 1 |
+| l | 2 | 10 | 7 | 15 | 1 |
+| m | 3 | 16 | 9 | 15 | 10 |
+| n | 13 | 102 | 23 | 26 | 13 |
+| t | 5 | 40 | 17 | 20 | 8 |
+| u | 20 | 97 | 19 | 18 | 18 |
+| v | 7 | 36 | 10 | 18 | 21 |
+| s1 | 27 | 161 | 21 | 19 | 37 |
+| s2 | 33 | 210 | 33 | 31 | 29 |
+| s3 | 31 | 162 | 26 | 26 | 31 |
+| s4 | 20 | 118 | 19 | 16 | 30 |
+
+**Not reached, and why** (the reasons are read, in `kfm`'s files and vibugen's common states):
 
 - **Entered, but no tick ends in them**, for each goes on at time 0: 180 (to 181), and of the common states 175 (to 170, for one with no pose for a draw), 190 (to 191) and 5900 (to 190). What they do shows in what follows.
 - **5081**: no HitDef of theirs hits one that lies. The kind **Null** is one controller of `kfm`'s with no effect.
@@ -59,9 +85,16 @@ tick is the match's end, where the runtime stops as expected. On IKEMEN GO all 1
 **What the first comparison found**, both in the harness and neither in the runtime: its list of the release's common animations was short of eight, so explods of `kfm`'s that name one of them were missing (30 and 60 values in three
 of the runs); and it did not expect the stop at a match's end. The list holds all of them now, for every probe.
 
-**Errors planted in the runtime**, one at a time, the plain form. 15 in the shared code: these matches catch 5 (who targets a player, kept after its hit; an input buffer not held in a hit pause; juggle points taken twice; a press that does not
-shorten lying down; lying down that never ends), and checks of the full run catch the same 5. 5 in what only `kfm` uses of the characters here (`hitdefpersist`, HitDefAttr, the two body distances to an edge): these matches catch 3. Probe 48 catches one of the 3
-too; the other two are `hitdefpersist`'s, which by a text search no fixture used, and probe 75 was made for them. So of these 20, the full run catches every one that `kfm` does.
+**Errors planted in the runtime**, 20, one at a time, the plain form; each that these matches catch, and each they miss, was then run against checks of the full run.
+
+| | Errors | These matches catch | Checks of the full run catch |
+|---|---|---|---|
+| in the code every character uses | 15 | 5 | 14 |
+| in what only `kfm` uses of the characters here | 5 | 3 | 4 before this step, 5 with probe 75 |
+
+- **Caught here**: who targets a player, kept after its hit; an input buffer not held in a hit pause; juggle points taken twice; a press that does not shorten lying down; lying down that never ends; BackEdgeBodyDist without the width; a Statedef's
+  `hitdefpersist = 1` not read; every `hitdefpersist` read as 1. Of these only `hitdefpersist = 1` not read was caught by nothing else, and by reading, not by a run: no fixture had one. Probe 75 was made for it.
+- **Caught by nothing**: the juggle points spent when the one hit was falling on the tick before but is not after the hit. By reading only a HitDef with `forcenofall` can show it.
 
 ## What the first run on IKEMEN GO put right
 

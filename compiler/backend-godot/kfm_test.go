@@ -117,6 +117,10 @@ func TestKfmMatches(t *testing.T) {
 								ticks += last + 1
 								for _, name := range uniq(players) {
 									seen[name].add(t, chars[name].ch, got, players, name)
+									one := newKfmSeen()
+									one.add(t, chars[name].ch, got, players, name)
+									counts, _, _ := strings.Cut(one.line(t, chars[name].ch), "\n")
+									t.Logf("this run, %s: %s", name, counts)
 								}
 							}
 						})
