@@ -1,0 +1,4 @@
+# Probe 76 (p76-nearest.md): vgnear against a simul team of two of itself. No button is pressed.
+seed 12345
+pmtime 0
+frames 400

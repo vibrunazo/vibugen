@@ -1,0 +1,15 @@
+; A synthetic fixture character for the list of the nearest enemies (probe 76: oracle/probes/p76-nearest.md), written for
+; vibugen: one player against two, one on each side of it. The clean-room art of compiler/fixtures; stage.def is vgspr's.
+[Info]
+name = "vgnear"
+displayname = "vgnear"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgnear.cmd
+cns = vgnear.cns
+st = vgnear.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgnear.air

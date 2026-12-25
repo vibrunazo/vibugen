@@ -491,3 +491,27 @@ What a trigger calls, µs each: a `Value` made 0.37, `||` of two of them 0.22, *
 | six different characters and 20 helpers | 2,299 (arm 4d) | about 6.2 | about 4.1 | none of its own |
 
 The controllers not compiled yet, 107 of Bola's, are taken to cost what the others do.
+
+## The controllers' triggers, written as what they are asked (2026-12-25)
+
+A controller's trigger is only asked whether it holds. The plain form keeps the value's kind on every path instead, and past four paths it gives up. From now on a trigger is one
+condition, or a local (`holds_1`) set by a few lines. Written before the generator is changed:
+
+**What may be left out.** IKEMEN GO works out both sides of a `||` or `&&` inside one trigger line. GDScript stops at the side that decides, so a read that changes something must not
+stand where it can be skipped: P2 in every form, EnemyNear, `random` and `:=` (`oracle/probes/p76-nearest.md` has where each is in the source). A search such as `p2 = e.p2()` is a
+statement anyway: it goes before the line's condition and is always made. Only where a line needs an `if` of its own may its right side stand inside it, and only when every read in it
+is one that changes nothing.
+
+**Expected**, before and after in one session under the last timing's rule for a machine others use:
+
+| | Before | After |
+|---|---|---|
+| Arm 4, arm 4d (no controller of a character's own runs) | 1,197 and 2,299 µs a tick | the same, within what the rounds differ |
+| Arm 7 (limit 4,000) | 3,496 | about 2,300 |
+| A controller in arm 7 | 2.17 µs | about 1.00 |
+| States -1, -2 and -3, one idle Bola | 331 µs | about 100 |
+| Bola's controllers written with `Value` objects | 112 of 1,002 | 8 or fewer |
+
+The figures are the prototype's. The reads it left out cost something (27 of Bola's lines read P2 or EnemyNear right of a `||` or `&&`); a search with the same constant id twice in one
+trigger is made once, which saves about as much. Least sure of: the conditions written over several lines and one level deep; if that costs measurable time it stays, unless arm 7 misses
+its limit.
