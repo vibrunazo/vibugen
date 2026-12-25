@@ -1,12 +1,14 @@
 # What the arena draws of a character's effects, written for vibugen, run by smoke/smoke.sh through the kit's scratch runner: the
 # afterimages, the flash of the whole screen, the stage darkened by a super, the screen's shake, a body hidden and the pictures of a super's
-# start and of the dust, all from Bola's own moves, a shake through a pause, and what a new round clears.
+# start and of the dust, all from Bola's own moves, the dust of a light, a medium and a hard fall, a shake through a pause, and what a new
+# round clears.
 # Everything is measured from the nodes that are drawn, their places, pictures, order and shaders, and compared with what Bola's code asks
 # for, worked out here by hand, and with the ticks of IKEMEN GO's trace of the same super (oracle/probes/p68-bola-supers.md, run a). It
 # prints EFFECTS lines and quits 0, or 1.
 extends SceneTree
 
 const Quiet = preload("res://smoke/quiet.gd")
+const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const SEED := 1220211399 # the smoke test's (smoke.gd)
 const LIMIT := 3000
 const FILL := Color8(40, 72, 56)
@@ -42,8 +44,11 @@ const DARK := [[21, 32], [189, 40]]
 const HIDDEN := [92, 262]
 const SUPER_END := 280
 # The common actions with a picture that no hit makes, and how many frames and ticks each has (effects/README.md): the first of a super's
-# own, which SuperPause makes, and one of MakeDust's
-const ART := {100: ["super_start", 12, 30], 120: ["dust", 9, 27]}
+# own, which SuperPause makes, one of MakeDust's, and the three of a fall, which the common states 5100 and 5110 make
+const ART := {60: ["land_light", 8, 10], 61: ["land_medium", 8, 10], 62: ["land_hard", 10, 17], 100: ["super_start", 12, 30], 120: ["dust", 9, 27]}
+# Which one a fall makes: from how high it begins, how fast, and whether its dust is in front of the body. The states' own steps are landing
+# speeds over 5 and over 14, rounded down; these land at 4, 9 and 17
+const FALLS := {60: [-1.0, 0.0, false], 61: [-60.0, 6.0, false], 62: [-100.0, 14.5, true]}
 
 var _arena
 var _view
@@ -70,6 +75,7 @@ func _process(_delta: float) -> bool:
 	_super()
 	_dust(1.0)
 	_dust(-1.0)
+	_falls()
 	_shake_in_a_pause()
 	_own_effect()
 	_a_new_round()
@@ -228,6 +234,40 @@ func _dust(facing: float) -> void:
 	_check_art(120, art)
 
 
+# The dust of a fall, once for each of the three. Player 1's crouching blow hits; the body is then put into the fall by hand, at the height
+# and speed that land as FALLS says, and stays down until the dust is over
+func _falls() -> void:
+	for no: int in FALLS:
+		_new_round()
+		var p1 = _arena.world.players[0]
+		var p2 = _arena.world.players[1]
+		p1.set_pos_x(p2.pos.x - 70.0, true)
+		for t in range(5, 16):
+			_keys_now[t] = D | (X if t > 10 else 0)
+		var fell := false
+		var art := {}
+		while _arena.fight_ticks < 100 and _arena.halts.is_empty():
+			_arena._physics_process(0.0)
+			if not fell and p2.state_no == 5001:
+				fell = true
+				StateRunner.change_state(p2, 5050)
+				p2.ghv.fallflag = true
+				p2.ghv.yaccel = 0.35
+				p2.ghv.fall_yvelocity = 0.0 # no bounce
+				p2.ghv.fall_recover = false
+				p2.ghv.down_recovertime = 45
+				p2.vel.x = 0.0
+				p2.set_pos_y(FALLS[no][0], true)
+				p2.vel.y = FALLS[no][1]
+			_see_art(no, art, p2)
+			for x in p2.explods:
+				_same("the fall's common action", x.anim_no, no)
+				if x in art and not _view.sprites_of(x).is_empty():
+					_same("%s is in front of the body" % ART[no][0], _view.sprites_of(x)[0].get_index() > _view.sprites_of(p2)[0].get_index(), FALLS[no][2])
+		_same("how many the fall of %d made" % no, art.size(), 1)
+		_check_art(no, art)
+
+
 # A character's own palette effect is in what is drawn of it, and of it alone
 func _own_effect() -> void:
 	_new_round()
@@ -252,9 +292,9 @@ func _own_effect() -> void:
 			_same(what + "inverted", m.get_shader_parameter("neg"), on)
 
 
-# Adds the picture each explod of a common action shows now to those it has shown, by explod
-func _see_art(no: int, shown: Dictionary) -> void:
-	for x in _arena.world.players[0].explods:
+# Adds the picture each explod of a common action shows now to those it has shown, by explod; player 1's when nobody is named
+func _see_art(no: int, shown: Dictionary, owner = _arena.world.players[0]) -> void:
+	for x in owner.explods:
 		if x.anim_ffx != "f" or x.anim_no != no:
 			continue
 		var sprites: Array = _view.sprites_of(x)
