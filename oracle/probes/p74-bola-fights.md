@@ -24,3 +24,9 @@ by what IKEMEN GO did with them: 8, 10, 12 and 14 are the first four whose intro
 **0 values differ** in any run or form, and no run stops by name. IKEMEN GO's runs were made first, to choose the seeds; only their states were looked at.
 
 **Least sure of**: two attacks on one tick, hits in the air by moves no probe has used, and the second round, which begins with whatever the first left.
+
+## Result, 2026-12-25
+
+Run: as expected. **0 values differ** in the four runs, in the plain form, the fallback and the interpreter, and none stops (`TestBolaWorld74a` to `d`, commit 5335064). Nothing was corrected on the way.
+
+Between them the four enter the states and run the controllers that `compiler/backend-godot/testdata/p74a-coverage.txt` to `p74d-coverage.txt` list; the tests hold those lines.

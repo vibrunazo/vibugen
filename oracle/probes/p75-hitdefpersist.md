@@ -39,4 +39,14 @@ python oracle/probes/p75-check.py <out>/p75.trace
 
 The runtime: 0 values differ, in the three forms.
 
-**Least sure of**: h's two reads, for the spent mark is a bit of the attr itself; and the tick of the hit in a, d and g, the one the next state is entered on or the one after.
+**Least sure of**, before the run: h's two reads, for the spent mark is a bit of the attr itself; and the tick of the hit in a, d and g, the one the next state is entered on or the one after.
+
+## Results (2026-12-25)
+
+**Run** on stock and on the headless build, once each: all eight cases are as expected on both, and the lines both write (660 T, 1,320 E, 1,320 V) are the same. In a, d and g P2 is in 5000 at the end of the tick the
+next state is entered on: the HitDef hits on that very tick. h's spent mark does not show in HitDefAttr, as read.
+
+The runtime gives the same in its three forms (`TestHitDefPersistProbe`): 0 values differ. Six errors planted in it, all caught by this probe alone: a 1 that is not read, a 0 that keeps the HitDef, the
+expression the other way round, both of the first two in the interpreter, and a HitDef without `hitonce` that is spent on contact.
+
+**Not covered**: the guard distances of a HitDef that is kept (nobody guards here), and a ReversalDef that is kept.

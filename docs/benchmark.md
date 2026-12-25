@@ -391,11 +391,19 @@ count at all (arms up to 58.6 % apart, the load up to 41 %) and is there for the
 
 **What it is made of**, in the release export, by subtraction:
 
-- **A command list of 101 commands costs about 186 µs a tick** for each player that steps it, three times the 60 guessed, whether keys are pressed or not (1b, 1c). Six of them are 1,110 of arm 4's 1,954 µs.
+- **Bola's command list costs about 186 µs a tick** (its 101 commands and the 13 of the configuration's own file) for each player that steps it, three times the 60 guessed, and 170 with no key pressed (1b). Six of them are 1,110 of arm 4's 1,954 µs.
 - **Six different characters step 36 lists**, for every player keeps each other character's list too, as IKEMEN GO does, to have it when it is put in that one's states. The 30 more are the 5,535 µs between 4 and 4d.
 - **Bola's controllers cost about 2.0 µs each**, not 1.06: 2,180 µs for about 1,060 visited by the six players and the stand-ins' own few. 107 of Bola's are left out because they are not compiled yet; the budget
   counts 1,812 a tick.
 - **Six different characters fighting** were not timed. 4d and the controllers of arm 7 add up to about **9,700 µs**, of the 16,667 a frame has.
+
+**With every controller in: sums, not measurements.** At 2.06 µs for each of the 1,812 controllers a tick the budget counts (232 for a player, 21 for a helper):
+
+| World | Outside the controllers | Controllers | Sum |
+|---|---|---|---|
+| six Bolas and 20 helpers | 1,954 (arm 4) | 3,733 | **about 5.7 ms** |
+| six different characters and 20 helpers | 7,489 (arm 4d) | 3,733 | **about 11.2 ms** |
+| two different characters, no helpers | 91 (arm 1a) and four lists, 745 | 956 | **about 1.8 ms** |
 
 **An error in the set-up**, found before anything was concluded: the stand-ins were given a player's `keyctrl`, so each ran Bola's state -1 on every tick, which a helper does not unless its controller asks for it
 (char.go 3522, 11948). It made arm 7 11,074 µs in the editor build and 7,940 in the release export. Those two runs are void, and every arm was timed again.

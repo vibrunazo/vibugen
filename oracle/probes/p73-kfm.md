@@ -32,6 +32,37 @@ walks back 10, jumps 11, crouches and presses 11, presses 14, gives one of its o
 **Least sure of**: the falls that end in 5200 or 5210 (the tick a press is taken on); 600 to 640 on one that stands (the height); two contacts on one tick, whose frames are counted from the animations; the frames of
 the second round; and which generated fights reach a KO.
 
+## Result, last run on 2026-12-25 with the code of commit 5335064
+
+**0 values differ.** 21 runs, each as `kk`, `k7` and `7k`, in the plain form, the fallback and the interpreter: 189 comparisons, 148,721 ticks in each form, 44.4 million values. No run stops by name but **m**, whose last
+tick is the match's end, where the runtime stops as expected. On IKEMEN GO all 1,014 expectations of the scripted runs are met.
+
+**Reached**, by all runs together, in each of the two characters:
+
+| | `kfm` | `kfm720` |
+|---|---|---|
+| own states | 56 of 57 | 56 of 57 |
+| own controllers | 342 of 356 | 342 of 355 |
+| their kinds | 34 of 35 | 34 of 34 |
+| their triggers | 32 of 32 | 32 of 32 |
+| vibugen's common states, counted apart | 44 of 48 | 44 of 48 |
+| their controllers | 205 of 250 | 205 of 250 |
+
+**Not reached, and why:**
+
+- **Entered, but no tick ends in them**, for each goes on at time 0: 180 (to 181), and of the common states 175 (to 170, for one with no pose for a draw), 190 (to 191) and 5900 (to 190). What they do shows in what follows.
+- **5081**: no HitDef of theirs hits one that lies. The kind **Null** is one controller of `kfm`'s with no effect.
+- **Cannot run**: 1028's three ChangeAnims ask for animations the character does not have; 1300's second HitOverride compares the time with the result of a comparison and is never true.
+- **Nobody did it**: the thrown one let go before the throw ends (820), or recovering close to the ground (821); 1026 landing with no wall reached, and 1027 facing the wall it hits; a low counter that meets nothing (1320, two), a
+  low counter and one in the air left into the guard (1330, 1350), and a low one on landing from one in the air (1351). Their kinds and triggers all run elsewhere.
+
+**What the first comparison found**, both in the harness and neither in the runtime: its list of the release's common animations was short of eight, so explods of `kfm`'s that name one of them were missing (30 and 60 values in three
+of the runs); and it did not expect the stop at a match's end. The list holds all of them now, for every probe.
+
+**Errors planted in the runtime**, one at a time, the plain form. 15 in the shared code: these matches catch 5 (who targets a player, kept after its hit; an input buffer not held in a hit pause; juggle points taken twice; a press that does not
+shorten lying down; lying down that never ends), and checks of the full run catch the same 5. 5 in what only `kfm` uses of the characters here (`hitdefpersist`, HitDefAttr, the two body distances to an edge): these matches catch 3. Probe 48 catches one of the 3
+too; the other two are `hitdefpersist`'s, which by a text search no fixture used, and probe 75 was made for them. So of these 20, the full run catches every one that `kfm` does.
+
 ## What the first run on IKEMEN GO put right
 
 The tables below are the corrected ones; those of the first run are in the commit before this page's second one. Every miss came in all three pairs alike, and every one was an error of the keys or of the

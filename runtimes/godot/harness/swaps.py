@@ -939,6 +939,13 @@ def swaps():
     add('all three', HIT_RESULT, 'spr: a hit without the striker\'s sets it to 0', ('		if hd.p1sprpriority != HitDef.IERR:\n			c.spr_priority = hd.p1sprpriority', '		c.spr_priority = hd.p1sprpriority if hd.p1sprpriority != HitDef.IERR else 0'))
     add('all three', HIT_RESULT, 'spr: a hit leaves that of the one hit', ('		getter.spr_priority = hd.p2sprpriority\n', ''))
     add('all three', 'runtimes/godot/vibugen_runtime/rendering/draw_order.gd', 'spr: at one priority the later turn\'s in front', ('items[at - 1].priority >= item.priority', 'items[at - 1].priority > item.priority'))
+    # a HitDef that outlives its state (labelled "persist:"): a Statedef's hitdefpersist
+    add(PF, GODOT_GO, 'persist: hitdefpersist 1 not read', ('				case v.konst != nil && v.konst.ToB():\n				case v.konst != nil:', '				case v.konst != nil && v.konst.ToB() && p.Name != "hitdefpersist":\n				case v.konst != nil:'))
+    add(PF, GODOT_GO, 'persist: every hitdefpersist keeps it', ('				case v.konst != nil && v.konst.ToB():\n				case v.konst != nil:', '				case v.konst != nil && (v.konst.ToB() || p.Name == "hitdefpersist"):\n				case v.konst != nil:'))
+    add(PF, GODOT_GO, 'persist: by an expression, the other way round', ('f.w.line("if not %s:", in(boolOf(v), pNot, false))\n					f.w.line("\\tStateDef.%s(e)", call)', 'f.w.line("if %s:", in(boolOf(v), pNot, false))\n					f.w.line("\\tStateDef.%s(e)", call)'))
+    add('interpreter', CTRL, 'persist: hitdefpersist not read, in the interpreter', ('				if not Exp.eval_b(p[1][0], e):\n					StateDef.reset_hit_def(e)', '				StateDef.reset_hit_def(e)'))
+    add('interpreter', CTRL, 'persist: every hitdefpersist keeps it, in the interpreter', ('				if not Exp.eval_b(p[1][0], e):\n					StateDef.reset_hit_def(e)', '				pass'))
+    add('all three', RUNNER, 'persist: a HitDef without hitonce is spent too', ('\t\tif e.hitdef.hitonce != 0 or e.move_reversed() != 0:\n', '\t\tif true:\n'))
     # step 6's stop B (labelled "s6b:"): PlayerPush, the push's tests, factors and direction, the Clsn2 overlap
     add(PF, GODOT_GO, 's6b: PlayerPush\'s value inverted', ('f.w.line("e.player_push = %s", code)', 'f.w.line("e.player_push = not (%s)", code)'))
     add('interpreter', CTRL, 's6b: PlayerPush\'s value inverted, in the interpreter', ('crun.player_push = Exp.eval_b(p[1][0], c)', 'crun.player_push = not Exp.eval_b(p[1][0], c)'))
@@ -1665,6 +1672,7 @@ def main():
               ('override', '^TestHitOverrideProbe$'),
               ('reversal', '^TestReversalDefProbe$'),
               ('sprpriority', '^TestSprPriorityProbe$'),
+              ('persist', '^TestHitDefPersistProbe$'),
               ('own', 'own'),
               ('turns', 'turns'),
               ('drawn', 'drawn'),

@@ -239,8 +239,10 @@ def probe_order():
         return ('reversal first', '^TestReversalDefProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['sprpriority']:
         return ('sprpriority first', '^TestSprPriorityProbe$'), '^(' + '|'.join(probes.values()) + ')$'
+    if arg == ['persist']:
+        return ('persist first', '^TestHitDefPersistProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if not arg or arg[0] not in probes:
-        sys.exit('--first needs push, random, edge, guard, ko, spark, custom, bind, pause, explod, override or reversal')
+        sys.exit('--first needs push, random, edge, guard, ko, spark, custom, bind, pause, explod, override, reversal, sprpriority or persist')
     first = probes.pop(arg[0])
     return (arg[0], '^' + first + '$'), '^(' + '|'.join(probes.values()) + ')$'
 
@@ -429,6 +431,7 @@ def main():
               ('override', lambda s, b: test_caught(s, '^TestHitOverrideProbe$', b)),
               ('reversal', lambda s, b: test_caught(s, '^TestReversalDefProbe$', b)),
               ('sprpriority', lambda s, b: test_caught(s, '^TestSprPriorityProbe$', b)),
+              ('persist', lambda s, b: test_caught(s, '^TestHitDefPersistProbe$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
               ('bola65', lambda s, b: test_caught(s, '^(TestBolaWorld65a|TestBolaWorld65b)$', b)),  # the throw, a KO and the next round
