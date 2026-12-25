@@ -367,3 +367,37 @@ guess allows; it stands as it was sent for review.
 rounded: arm 4 against the 2 ms of the tick outside the controllers, arm 7 against the whole 4 ms, and arm 4d beside arm 4, since six
 different characters are what a game has. One that is over in the editor build is timed in the release export before anything is concluded,
 for the budget is held against that. One that is over there too goes to the project's owner. Nothing is made faster in this step.
+
+#### Result, 2026-12-25: arm 7 misses its limit in the release export
+
+Medians of seven rounds, µs a tick. The release export is the build that decides; it was timed twice and the two runs agree within 1 %. The second is shown.
+
+| Arm | World | Expected (editor) | Editor | **Release export** | Its rounds | Limit |
+|---|---|---|---|---|---|---|
+| 1a | two players, no commands | 118 | 123.2 | 90.6 | 90.1 to 91.4 | |
+| 1b | two, no key pressed | below 1c | 531.1 | 431.0 | 426.6 to 432.5 | |
+| 1c | two, a fight's keys | 240 | 576.5 | 463.1 | 461.2 to 467.3 | |
+| 2 | six | 730 | 1,672.3 | 1,352.4 | 1,343.5 to 1,366.8 | |
+| 3 | six and 20 stand-ins | 1,700 | 2,247.3 | 1,780.1 | 1,767.4 to 1,789.6 | |
+| **4** | the same, with effects | 2,000 | 2,511.9 | **1,954.2** | 1,944.6 to 1,966.0 | 2,000: **met, by 2 %** |
+| **4d** | the same, **six different characters** | 3,800 | 9,722.6 | **7,488.9** | 7,402.9 to 7,588.7 | beside arm 4: **3.8 times it** |
+| 5 | 26 players | 4,500 | 8,073.2 | 6,373.7 | 6,289.5 to 6,541.3 | |
+| 6 | Bola and `vgcmd` | 270 | 675.0 | 541.6 | 537.4 to 543.9 | |
+| **7** | arm 4 with Bola's controllers running | 3,200 | 5,611.5 | **4,134.6** | 4,106.6 to 4,135.5 | 4,000: **missed, by 3.4 %**, in every round |
+
+**Whether the runs count.** By the letter none does, and the rule is not loosened for it. Release, second run (shown): the load's median 6 %, at most 15 %, every arm at most 2.5 % apart but arm 5, which was 4.004 %.
+Release, first run: every arm at most 2.3 % apart, the load's median 6 %, but one of its 139 samples was 23 %. In both, every round of arm 7 is over its limit and every round of arm 4 under. The editor build's run does not
+count at all (arms up to 58.6 % apart, the load up to 41 %) and is there for the order of size.
+
+**What it is made of**, in the release export, by subtraction:
+
+- **A command list of 101 commands costs about 186 µs a tick** for each player that steps it, three times the 60 guessed, whether keys are pressed or not (1b, 1c). Six of them are 1,110 of arm 4's 1,954 µs.
+- **Six different characters step 36 lists**, for every player keeps each other character's list too, as IKEMEN GO does, to have it when it is put in that one's states. The 30 more are the 5,535 µs between 4 and 4d.
+- **Bola's controllers cost about 2.0 µs each**, not 1.06: 2,180 µs for about 1,060 visited by the six players and the stand-ins' own few. 107 of Bola's are left out because they are not compiled yet; the budget
+  counts 1,812 a tick.
+- **Six different characters fighting** were not timed. 4d and the controllers of arm 7 add up to about **9,700 µs**, of the 16,667 a frame has.
+
+**An error in the set-up**, found before anything was concluded: the stand-ins were given a player's `keyctrl`, so each ran Bola's state -1 on every tick, which a helper does not unless its controller asks for it
+(char.go 3522, 11948). It made arm 7 11,074 µs in the editor build and 7,940 in the release export. Those two runs are void, and every arm was timed again.
+
+The release export's end states equal the editor build's in every arm, and the debug export ran arms 1c, 4d and 7 with no script error (that was before the set-up was corrected). The timing's scripts are not in the repository.
