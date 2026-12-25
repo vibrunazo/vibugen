@@ -5,6 +5,7 @@ package godot
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"strings"
 
@@ -18,8 +19,9 @@ import (
 // An expression is lowered in continuation-passing style. Each value has, on each path through the generated code,
 // one IKEMEN GO tag (int, float, bool or undefined) known when the code is written. Where a fact known only at run
 // time decides a tag (whether a redirect finds its target, whether a divisor is 0, which branch an ifelse takes when
-// its branches' tags differ), the code splits with an if, and the rest of the controller is written once in each
-// branch. Past Options.MaxPaths such paths, the controller is written in the fallback form instead (fallback.go).
+// its branches' tags differ), the code splits with an if, and what follows of the expression, and of what it is for, is
+// written once in each branch. Past Options.MaxPaths such paths, the controller is written in the fallback form instead
+// (fallback.go). A trigger is only asked whether it holds, so its splits copy nothing of its controller (holds.go).
 //
 // The value model is ir-spec.md section 6. These forms equal IKEMEN GO's for finite values: a float that becomes
 // infinite or NaN is not followed here (the harness stops where one is stored).
@@ -105,6 +107,12 @@ type val struct {
 	owns   []slot     // the scratch slots its code reads, held until the value is used
 	tern   *tern      // an ifelse of two constants: c, then a or b
 	truth  int8       // its truth where the path knows it and not its number: 1 true, -1 false, 0 not known
+	// a bool's opposite where GDScript has a plain way to write it (x == 0 for x != 0), and that code's precedence
+	neg     string
+	negPrec int
+	// what is so when this bool is true: tests that nothing changes while a controller is worked out (whether a redirect
+	// found its target)
+	implies []string
 }
 
 type tern struct {
@@ -191,7 +199,8 @@ func (w *writer) line(format string, a ...any) {
 		w.lines = append(w.lines, "")
 		return
 	}
-	w.lines = append(w.lines, strings.Repeat("\t", w.ind)+fmt.Sprintf(format, a...))
+	text := strings.NewReplacer(lineBreak, " ", opBreak, " ").Replace(fmt.Sprintf(format, a...))
+	w.lines = append(w.lines, strings.Repeat("\t", w.ind)+text)
 }
 
 // fn is the state function being written.
@@ -203,11 +212,17 @@ type fn struct {
 	sites        int             // variable-id redirect sites numbered so far, each with a local of its own
 	assigned     map[string]bool // the variables the code being lowered assigns with :=, by assignedKey
 	pathsLeft    int             // the paths the attempt may still split into, the current one included; 0: no limit
-	splits       int             // the splits the code being written is inside
+	maxPaths     int             // what pathsLeft starts from: for each part of a trigger, and for the controller's own work
 	ch           charFacts       // what the code reads from the character it is written for
 	fallbackVars int             // fallback locals declared
 	holes        []val           // the values the UndefinedGuards being written tested, innermost last
 	fbHoles      []string        // the fallback form's
+	// a trigger, as holds.go writes it
+	answers  int               // the locals that keep whether a trigger holds, declared so far
+	found    map[string]string // the searches made on every path to the code being written, by local; nil outside a trigger
+	choosing bool              // a condition is written as one expression: split joins its arms (choose)
+	got      *val              // what the condition being written gives
+	facts    map[string]bool   // the tests decided on the way to the code being written, of those val.implies names
 }
 
 // charFacts is what the code written for a character reads from that character, the owner of every state it runs
@@ -232,7 +247,7 @@ func factsOf(ch *ir.Character) charFacts {
 
 func newFn(ch charFacts) *fn {
 	return &fn{w: &writer{}, used: map[bool][]bool{true: nil, false: nil}, size: map[bool]int{},
-		targets: map[string]bool{}, ch: ch}
+		targets: map[string]bool{}, ch: ch, maxPaths: defaultMaxPaths}
 }
 
 // fnState is what a failed attempt at a controller must not leave behind.
@@ -241,10 +256,11 @@ type fnState struct {
 	size         map[bool]int
 	targets      map[string]bool
 	fallbackVars int
+	answers      int
 }
 
 func (f *fn) snapshot() fnState {
-	s := fnState{used: map[bool][]bool{}, size: map[bool]int{}, targets: map[string]bool{}, fallbackVars: f.fallbackVars}
+	s := fnState{used: map[bool][]bool{}, size: map[bool]int{}, targets: map[string]bool{}, fallbackVars: f.fallbackVars, answers: f.answers}
 	for k, v := range f.used {
 		s.used[k] = append([]bool(nil), v...)
 	}
@@ -258,7 +274,7 @@ func (f *fn) snapshot() fnState {
 }
 
 func (f *fn) restore(s fnState) {
-	f.used, f.size, f.targets, f.fallbackVars = s.used, s.size, s.targets, s.fallbackVars
+	f.used, f.size, f.targets, f.fallbackVars, f.answers = s.used, s.size, s.targets, s.fallbackVars, s.answers
 }
 
 func (f *fn) alloc(f32 bool) slot {
@@ -302,6 +318,7 @@ func (f *fn) attempt(at string, body func() error) (lines []string, err error) {
 	f.pathsLeft = 0
 	defer func() {
 		f.pathsLeft = outerPaths // an attempt inside another gives the outer one its budget back
+		f.choosing, f.found, f.facts = false, nil, nil
 		if r := recover(); r != nil {
 			switch r := r.(type) {
 			case refusal:
@@ -324,35 +341,94 @@ func (f *fn) attempt(at string, body func() error) (lines []string, err error) {
 	return f.w.lines, nil
 }
 
-// split writes "if cond:" with t in its branch and e in the else branch. Both arms start from the same scratch state,
-// and each runs the rest of the expression and its continuation: the slots are restored between the arms only, since
-// restoring them after the second would undo the releases its continuation made.
-func (f *fn) split(cond string, t, e func()) {
+// split writes "if cond:" with t in its branch and e in the else branch, leaving out one that writes nothing. Both arms
+// start from the same scratch state, and each runs the rest of the expression and its continuation: the slots are restored
+// between the arms only, since restoring them after the second would undo the releases its continuation made. In a
+// condition written as one expression, the arms are joined into it instead (choose).
+func (f *fn) split(cond val, t, e func()) {
+	fact := ""
+	if len(cond.implies) > 0 {
+		fact = cond.implies[0]
+	}
+	if b, ok := f.facts[fact]; ok { // decided already
+		if b {
+			t()
+		} else {
+			e()
+		}
+		return
+	}
 	// Each split adds one path. The budget is checked before the continuation is written twice, since the
-	// continuation can hold the rest of a long trigger: past it, the attempt gives up (errFallback)
+	// continuation can hold the rest of a long expression: past it, the attempt gives up (errFallback)
 	if f.pathsLeft == 1 {
 		panic(errFallback)
 	}
 	if f.pathsLeft > 1 {
 		f.pathsLeft--
 	}
-	save := map[bool][]bool{true: append([]bool(nil), f.used[true]...), false: append([]bool(nil), f.used[false]...)}
-	branch := func(b func()) {
-		f.w.ind++
-		f.splits++
-		defer func() { f.splits-- }()
-		n := len(f.w.lines)
-		b()
-		if len(f.w.lines) == n {
-			f.w.line("pass")
-		}
-		f.w.ind--
+	if f.choosing {
+		f.choose(cond, t, e)
+		return
 	}
-	f.w.line("if %s:", cond)
-	branch(t)
+	save := map[bool][]bool{true: append([]bool(nil), f.used[true]...), false: append([]bool(nil), f.used[false]...)}
+	found, outer := f.found, f.w
+	branch := func(b func()) []string {
+		f.w, f.found = &writer{ind: outer.ind + 1}, maps.Clone(found)
+		b()
+		return f.w.lines
+	}
+	var then, other []string
+	f.given(fact, true, func() { then = branch(t) })
 	f.used = save
-	f.w.line("else:")
-	branch(e)
+	f.given(fact, false, func() { other = branch(e) })
+	f.w, f.found = outer, found
+	if len(then) == 0 {
+		if len(other) == 0 {
+			return
+		}
+		cond, then, other = notOf(cond), other, nil
+	}
+	f.w.line("if %s:", cond.code)
+	f.w.lines = append(f.w.lines, then...)
+	if len(other) > 0 {
+		f.w.line("else:")
+		f.w.lines = append(f.w.lines, other...)
+	}
+}
+
+// given runs what is written where a fact is known; one without a name is none.
+func (f *fn) given(fact string, is bool, run func()) {
+	if fact == "" {
+		run()
+		return
+	}
+	known := f.facts
+	f.facts = maps.Clone(known)
+	if f.facts == nil {
+		f.facts = map[string]bool{}
+	}
+	f.facts[fact] = is
+	run()
+	f.facts = known
+}
+
+// exists is the test of a redirect's local. Whether a search finds someone does not change while a controller is worked
+// out: what a controller does before all its parameters are read (a move, for p2) can only change whom it finds.
+func exists(local string) val {
+	return val{k: kBool, code: local + " != null", lo: 0, hi: 1, prec: pCmp, neg: local + " == null", negPrec: pCmp,
+		implies: []string{local}}
+}
+
+// search writes "local = code", a redirect's search, unless the same one has been made on every path to here.
+func (f *fn) search(local, code string) {
+	f.targets[local] = true
+	if f.found != nil && f.found[local] == code {
+		return
+	}
+	f.w.line("%s = %s", local, code)
+	if f.found != nil {
+		f.found[local] = code
+	}
 }
 
 // store writes "slot = code" into a new slot and gives the value it holds.
@@ -432,11 +508,19 @@ func boolOf(v val) val {
 	case v.k == kBool:
 		return v
 	case v.k == kInt:
-		return val{k: kBool, code: in(v, pCmp, false) + " != 0", lo: 0, hi: 1, prec: pCmp, owns: v.owns}
+		return compare(in(v, pCmp, false), "!=", "==", "0", v.owns)
 	case v.k == kFloat:
-		return val{k: kBool, code: in(v, pCmp, false) + " != 0.0", lo: 0, hi: 1, prec: pCmp, owns: v.owns}
+		return compare(in(v, pCmp, false), "!=", "==", "0.0", v.owns)
 	}
 	return konst(cns.Bool(false))
+}
+
+// opposites are the comparisons that hold where the other does not, of finite values.
+var opposites = map[string]string{"Eq": "Ne", "Ne": "Eq", "Lt": "Ge", "Ge": "Lt", "Gt": "Le", "Le": "Gt"}
+
+// compare is x op y, whose opposite is x other y.
+func compare(x, op, other, y string, owns []slot) val {
+	return val{k: kBool, code: x + " " + op + " " + y, lo: 0, hi: 1, prec: pCmp, neg: x + " " + other + " " + y, negPrec: pCmp, owns: owns}
 }
 
 // loweredKinds are the expression forms lower writes; any other is refused by name.
@@ -517,7 +601,7 @@ func (f *fn) lower(n *ir.Node, cx ctx, k func(val)) {
 				return
 			}
 			f.release(c)
-			f.split(boolOf(c).code, func() { f.lower(n.Kids[1], cx, k) }, func() { f.lower(n.Kids[2], cx, k) })
+			f.split(boolOf(c), func() { f.lower(n.Kids[1], cx, k) }, func() { f.lower(n.Kids[2], cx, k) })
 		})
 	case "AndThen", "OrElse":
 		f.shortCircuit(n, cx, k)
@@ -605,9 +689,9 @@ func (f *fn) shortCircuit(n *ir.Node, cx ctx, k func(val)) {
 			k(decided)
 		}
 		if orElse {
-			f.split(boolOf(c).code, stop, goOn)
+			f.split(boolOf(c), stop, goOn)
 		} else {
-			f.split(boolOf(c).code, goOn, stop)
+			f.split(boolOf(c), goOn, stop)
 		}
 	})
 }
@@ -617,15 +701,16 @@ func (f *fn) shortCircuit(n *ir.Node, cx ctx, k func(val)) {
 func (f *fn) pure(n *ir.Node, cx ctx) (v val, ok bool) {
 	// a probe has the same limit as the expression it probes, so that a large operand cannot expand unchecked, and
 	// gives back what it spent: only the real lowering is charged
-	outer, save, budget := f.w, f.snapshot(), f.pathsLeft
-	f.w = &writer{ind: outer.ind}
+	outer, save, budget, choosing, found := f.w, f.snapshot(), f.pathsLeft, f.choosing, maps.Clone(f.found)
+	f.w, f.choosing = &writer{ind: outer.ind}, false
 	defer func() {
-		f.pathsLeft = budget
+		f.pathsLeft, f.choosing = budget, choosing
 		written := len(f.w.lines)
 		f.w = outer
 		if !ok || written != 0 {
 			ok = false
 			f.restore(save)
+			f.found = found // a search it wrote is not made
 		}
 	}()
 	var got []val
@@ -765,7 +850,7 @@ func (f *fn) binary(op string, a, b val, k func(val)) {
 		} else {
 			x, y = f.intOf(a), f.intOf(b)
 		}
-		k(val{k: kBool, code: infix(op, x, y), lo: 0, hi: 1, prec: pCmp, owns: owns(x, y)})
+		k(val{k: kBool, code: infix(op, x, y), lo: 0, hi: 1, prec: pCmp, neg: infix(opposites[op], x, y), negPrec: pCmp, owns: owns(x, y)})
 	case "BitAnd", "BitOr", "BitXor":
 		x, y := f.intOf(a), f.intOf(b)
 		lo, hi := int64(minI32), int64(maxI32)
@@ -824,14 +909,14 @@ func (f *fn) nonZero(y val, asInt bool, then func(), k func(val), operands ...va
 		then()
 		return
 	}
-	var zero string
+	var zero val
 	switch {
 	case y.k == kFloat && !asInt:
-		zero = in(y, pCmp, false) + " == 0.0"
+		zero = compare(in(y, pCmp, false), "==", "!=", "0.0", y.owns)
 	case y.k == kBool:
-		zero = "not " + in(y, pNot, false)
+		zero = notOf(y)
 	default:
-		zero = in(y, pCmp, false) + " == 0"
+		zero = compare(in(y, pCmp, false), "==", "!=", "0", y.owns)
 	}
 	f.split(zero, func() {
 		f.release(operands...)
@@ -890,14 +975,7 @@ func (f *fn) unary(op string, v val, k func(val)) {
 		x := f.intOf(v)
 		k(val{k: kInt, code: "~" + in(x, pUnary, false), lo: ^x.hi, hi: ^x.lo, prec: pUnary, owns: x.owns})
 	case "Not":
-		switch v.k {
-		case kInt:
-			k(val{k: kBool, code: in(v, pCmp, false) + " == 0", lo: 0, hi: 1, prec: pCmp, owns: v.owns})
-		case kFloat:
-			k(val{k: kBool, code: in(v, pCmp, false) + " == 0.0", lo: 0, hi: 1, prec: pCmp, owns: v.owns})
-		default:
-			k(val{k: kBool, code: "not " + in(v, pNot, false), lo: 0, hi: 1, prec: pNot, owns: v.owns})
-		}
+		k(notOf(boolOf(v)))
 	}
 }
 
@@ -948,7 +1026,7 @@ func (f *fn) ifElse(c, a, b val, k func(val)) {
 	cond := boolOf(c)
 	if a.k != b.k {
 		f.release(c)
-		f.split(cond.code, func() { f.release(b); k(a) }, func() { f.release(a); k(b) }) // each path, the arm it does not use
+		f.split(cond, func() { f.release(b); k(a) }, func() { f.release(a); k(b) }) // each path, the arm it does not use
 		return
 	}
 	if a.k == kUndef {
@@ -968,7 +1046,7 @@ func (f *fn) ifElse(c, a, b val, k func(val)) {
 // makes the whole term undefined and skips it (ir-spec.md section 7).
 func (f *fn) redirect(n *ir.Node, cx ctx, k func(val)) {
 	f.redirectTarget(n, cx, func(local string) {
-		f.split(local+" != null", func() { f.redirectBody(n.Body, local, cx, k) }, func() { k(undef()) })
+		f.split(exists(local), func() { f.redirectBody(n.Body, local, cx, k) }, func() { k(undef()) })
 	})
 }
 
@@ -980,13 +1058,9 @@ func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 	if why := redirectRefusal(n, cx.redirected); why != "" {
 		panic(refusal(why))
 	}
-	find := func(local, code string) {
-		f.targets[local] = true
-		f.w.line("%s = %s", local, code)
-		k(local)
-	}
 	if n.Name == "p2" {
-		find("p2", cx.ent+".p2()")
+		f.search("p2", cx.ent+".p2()")
+		k("p2")
 		return
 	}
 	if n.Name == "helper" || n.Name == "target" {
@@ -1007,8 +1081,7 @@ func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 		if id.konst == nil {
 			f.sites++
 		}
-		f.targets[local] = true
-		f.w.line("%s = %s", local, redirectSearch(n.Name, cx.ent, code))
+		f.search(local, redirectSearch(n.Name, cx.ent, code))
 		f.release(id)
 		k(local)
 	})
@@ -1050,8 +1123,7 @@ func (f *fn) pairTarget(n *ir.Node, cx ctx, k func(local string)) {
 			} else {
 				f.sites++
 			}
-			f.targets[local] = true
-			f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, code(id), code(idx))
+			f.search(local, fmt.Sprintf("%s.%s_trigger(%s, %s)", cx.ent, n.Name, code(id), code(idx)))
 			f.release(id)
 			f.release(idx)
 			k(local)

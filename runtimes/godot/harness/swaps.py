@@ -6,7 +6,8 @@ range's bound from inclusive to exclusive or back, a variable family to another 
 of an ifelse or a cond. The places:
   interpreter: runtimes/godot/vibugen_runtime/vm/exp.gd's dispatch, and vm/controllers.gd's VarSet;
   plain: compiler/backend-godot/lower.go (gdOps, rangeOps, the logical and unary writers, ifelse, cond) and
-    triggers.go's mathFn (the math functions);
+    triggers.go's mathFn (the math functions); holds.go, which writes a trigger as what it is asked: what may be left
+    out, what a decided test implies, each comparison's opposite;
   fallback: compiler/backend-godot/fallback.go (fbOps, fbRanges, ifelse, cond);
   plain+fallback: lower.go's varMaps, godot.go's VarSet and triggers.go's Command, which both forms use; and the
     interpreter's OC_command: the Command trigger negated;
@@ -16,7 +17,7 @@ of an ifelse or a cond. The places:
 Each swap must fail a check of behaviour, cheapest first (the golden image, which needs a display and a GPU
 renderer, last): the blend and palette-effect cases (TestBlendCases, TestPalfxCases), the trace tests (TestOpsTrace in its three forms,
 TestNonFiniteProbe, TestBlockProbe, TestCommandProbe, TestAnimProbe and TestAnimSeedStop) with the controller-level check of the early stops
-(TestLogicForms), the harness's cases of a character in another's states, step after step and of what is drawn (run.sh <work> own, turns and drawn), of a character's moves (char)
+(TestLogicForms), the triggers with two enemies and the random ones (TestNearestProbe, TestTriggerShapes), the harness's cases of a character in another's states, step after step and of what is drawn (run.sh <work> own, turns and drawn), of a character's moves (char)
 and of the camera, the hits and the KO (cam), then the four-way expression check (TestExprsFourWay,
 without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
@@ -56,6 +57,7 @@ EXP = 'runtimes/godot/vibugen_runtime/vm/exp.gd'
 CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
 LOWER = 'compiler/backend-godot/lower.go'
 FALLBACK = 'compiler/backend-godot/fallback.go'
+HOLDS = 'compiler/backend-godot/holds.go'
 GODOT_GO = 'compiler/backend-godot/godot.go'
 IR_GO = 'compiler/ir/ir.go'
 TRIGGERS = 'compiler/backend-godot/triggers.go'
@@ -161,15 +163,15 @@ def swaps():
     add('plain', LOWER, 'int neg written as ~', ('f.intResult("-"+in(x, pUnary, false)', 'f.intResult("~"+in(x, pUnary, false)'))
     add('plain', LOWER, 'float neg dropped', ('code: "-" + in(v, pUnary, false)', 'code: "" + in(v, pUnary, false)'))
     add('plain', LOWER, 'bitnot written as -', ('code: "~" + in(x, pUnary, false)', 'code: "-" + in(x, pUnary, false)'))
-    add('plain', LOWER, 'int ! written as != 0', ('in(v, pCmp, false) + " == 0", lo', 'in(v, pCmp, false) + " != 0", lo'))
+    add('plain', LOWER, 'int ! written as != 0', ('"!=", "==", "0", v.owns)', '"!=", "!=", "0", v.owns)'))
     add('plain', LOWER, 'float ! written as != 0.0',
-        ('in(v, pCmp, false) + " == 0.0", lo', 'in(v, pCmp, false) + " != 0.0", lo'))
-    add('plain', LOWER, 'bool ! dropped', ('code: "not " + in(v, pNot, false)', 'code: "" + in(v, pNot, false)'))
+        ('"!=", "==", "0.0", v.owns)', '"!=", "!=", "0.0", v.owns)'))
+    add('plain', HOLDS, 'bool ! dropped', ('r.code, r.prec = "not "+v.code, pNot', 'r.code, r.prec = v.code, v.prec'))
     add('plain', LOWER, 'ifelse branches swapped',
         ('in(a, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(b, pTernary, true)',
          'in(b, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(a, pTernary, true)'))
     add('plain', LOWER, 'ifelse of two kinds: branches swapped',
-        ('f.split(cond.code, func() { f.release(b); k(a) }, func() { f.release(a); k(b) })', 'f.split(cond.code, func() { f.release(a); k(b) }, func() { f.release(b); k(a) })'))
+        ('f.split(cond, func() { f.release(b); k(a) }, func() { f.release(a); k(b) })', 'f.split(cond, func() { f.release(a); k(b) }, func() { f.release(b); k(a) })'))
     add('plain', LOWER, 'cond branches swapped',
         ('func() { f.lower(n.Kids[1], cx, k) }, func() { f.lower(n.Kids[2], cx, k) })',
          'func() { f.lower(n.Kids[2], cx, k) }, func() { f.lower(n.Kids[1], cx, k) })'))
@@ -183,9 +185,9 @@ def swaps():
     add('plain', LOWER, 'and_then of two bools: its right side unparenthesised',
         ('" and " + in(r, pAnd, true)', '" and " + r.code'))
     add('plain', LOWER, 'and_then: the right side on the path where the left decides',
-        ('f.split(boolOf(c).code, goOn, stop)', 'f.split(boolOf(c).code, stop, goOn)'))
+        ('f.split(boolOf(c), goOn, stop)', 'f.split(boolOf(c), stop, goOn)'))
     add('plain', LOWER, 'or_else: the right side on the path where the left decides',
-        ('f.split(boolOf(c).code, stop, goOn)', 'f.split(boolOf(c).code, goOn, stop)'))
+        ('f.split(boolOf(c), stop, goOn)', 'f.split(boolOf(c), goOn, stop)'))
     add('plain', LOWER, 'the deciding bool negated', ('decided = konst(cns.Bool(orElse))', 'decided = konst(cns.Bool(!orElse))'))
     add('plain', LOWER, "and_then: the deciding int as 1", ('decided = konst(cns.Int(0))', 'decided = konst(cns.Int(1))'))
     add('plain', LOWER, "or_else: the deciding operand's truth as false", ('\t\t\tdecided.truth = 1\n', '\t\t\tdecided.truth = -1\n'))
@@ -780,7 +782,7 @@ def swaps():
     add(I, EXP, '3b: P2Dist x as P2BodyDist x', ('elif opc == Op.OC_ex_p2dist_x:\n\t\t\t\tpush_f(c.rd_dist_x(p, oc))', 'elif opc == Op.OC_ex_p2dist_x:\n\t\t\t\tpush_f(c.p2_body_dist_x(p, oc))'))
     add(I, EXP, '3b: P2Dist y as P2Dist x', ('push_f(c.rd_dist_y(p, oc))', 'push_f(c.rd_dist_x(p, oc))'))
     add(I, EXP, '3b: P2BodyDist y as P2Dist x', ('\t\t\telse:\n\t\t\t\tpush_f(c.p2_body_dist_y(p, oc))', '\t\t\telse:\n\t\t\t\tpush_f(c.rd_dist_x(p, oc))'))
-    add(PF, LOWER, '3b: the p2 redirect to the caller', ('find("p2", cx.ent+".p2()")', 'find("p2", cx.ent)'))
+    add(PF, LOWER, '3b: the p2 redirect to the caller', ('f.search("p2", cx.ent+".p2()")', 'f.search("p2", cx.ent)'))
     add(I, EXP, '3b: the p2 redirect to the caller', ('\t\t\t\tc = c.p2()\n\t\t\t\tif c != null:', '\t\t\t\tc = c\n\t\t\t\tif c != null:'))
     add(PF, LOWER, '3b: enemynear one further', ('return fmt.Sprintf("%s.world.enemy_near(%s, %s, false)", ent, ent, id)', 'return fmt.Sprintf("%s.world.enemy_near(%s, %s + 1, false)", ent, ent, id)'))
     add(I, EXP, '3b: enemynear one further', ('c = c.world.enemy_near(c, pop().to_i(), false)', 'c = c.world.enemy_near(c, pop().to_i() + 1, false)'))
@@ -830,7 +832,7 @@ def swaps():
         ("f.eachParam(c, fallback, []string{\"x\", \"y\", \"z\"}, 'f', func(a, code string) {\n\t\t\tf.w.line(\"e.vel.%s",
          "f.eachParam(c, fallback, []string{\"y\", \"x\", \"z\"}, 'f', func(a, code string) {\n\t\t\tf.w.line(\"e.vel.%s"))
     # the three compiler fixes (labelled "cf:")
-    add(PF, LOWER, 'cf: no restore between the arms', ('\tbranch(t)\n\tf.used = save\n\tf.w.line("else:")', '\tbranch(t)\n\t_ = save\n\tf.w.line("else:")'))
+    add(PF, LOWER, 'cf: no restore between the arms', ('\tf.used = save\n\tf.given(fact, false', '\t_ = save\n\tf.given(fact, false'))
     add(PF, LOWER, 'cf: a mixed ifElse releases the arm it uses',
         ('func() { f.release(b); k(a) }, func() { f.release(a); k(b) })', 'func() { f.release(a); k(a) }, func() { f.release(b); k(b) })'))
     add(PF, LOWER, 'cf: a mixed ifElse releases neither arm (the old code)',
@@ -840,8 +842,55 @@ def swaps():
          'func() { f.release(a); f.release(b); k(a) }, func() { f.release(a); f.release(b); k(b) })'))
     add(PF, LOWER, 'cf: the budget never stops', ('\tif f.pathsLeft == 1 {\n\t\tpanic(errFallback)', '\tif false {\n\t\tpanic(errFallback)'))
     add(PF, LOWER, 'cf: the budget off by one', ('\tif f.pathsLeft == 1 {\n\t\tpanic(errFallback)', '\tif f.pathsLeft == 2 {\n\t\tpanic(errFallback)'))
-    add(PF, LOWER, 'cf: a probe keeps what it spent', ('\tdefer func() {\n\t\tf.pathsLeft = budget\n', '\tdefer func() {\n\t\t_ = budget\n'))
+    add(PF, LOWER, 'cf: a probe keeps what it spent', ('f.pathsLeft, f.choosing = budget, choosing', '_, f.choosing = budget, choosing'))
     add(PF, IR_GO, 'cf: -0 written as +0', ('return []byte(`-0.0`), nil', 'return []byte(`0`), nil'))
+    # a trigger written as what it is asked (holds.go): what may be left out, what is asked of each part, and how the
+    # parts are joined
+    quiet = '"enemy": true, "playerid": true, "helper": true, "target": true,'
+    for name in ('p2', 'enemynear', 'Random', 'P2Dist', 'P2BodyDist', 'P2Name'):
+        add('plain', HOLDS, f'holds: a read of {name} left out as one that changes nothing', (quiet, f'{quiet} "{name}": true,'))
+    for label, pair in {
+        'an assignment left out as one that changes nothing': ('if n.Kind == "Assign" || (n.Kind', 'if (n.Kind'),
+        '! asked for as its part is': ('return f.asks(n.Kids[0], cx, !want)', 'return f.asks(n.Kids[0], cx, want)'),
+        '! of undefined holds': ('\tif x.k == kUndef {\n\t\treturn konst(cns.Bool(false))', '\tif x.k == kUndef {\n\t\treturn konst(cns.Bool(!want))'),
+        '! of a constant as the constant': ('return konst(cns.Bool(b == want))', 'return konst(cns.Bool(b))'),
+        '! of a value as the value': ('\t} else {\n\t\treturn notOf(v)\n\t}', '\t} else {\n\t\treturn v\n\t}'),
+        'and written as or': ('op, p := "and ", pAnd', 'op, p := "or ", pOr'),
+        'or written as and': ('op, p = "or ", pOr', 'op, p = "and ", pAnd'),
+        'a constant that decides drops out': ('if p[0].konst.ToB() == or {', 'if p[0].konst.ToB() != or {'),
+        '! of && or || dropped': ('\t\tif !want {\n\t\t\tv = notOf(v)\n\t\t}', '\t\tif false {\n\t\t\tv = notOf(v)\n\t\t}'),
+        '! of && or || dropped, over several lines': ('if !want {\n\t\t\t\tf.w.line("%s = not %s"', 'if false {\n\t\t\t\tf.w.line("%s = not %s"'),
+        'a statement of a later line made though one before decides': ('if len(f.w.lines) != before {', 'if false && before > 0 {'),
+        'an ifelse read the other way round in a condition: its test': ('case tok && eok && tk, eok && !ek && !tok:', 'case tok && eok && !tk, eok && !ek && !tok:'),
+        'a condition true with its test: and for or': ('v = join(f, true, cond, ev, " ")', 'v = join(f, false, cond, ev, " ")'),
+        'a condition false with its test: the test for its opposite': ('v = join(f, false, notOf(cond), ev, " ")', 'v = join(f, false, cond, ev, " ")'),
+        'a condition true without its test: the test for its opposite': ('v = join(f, true, notOf(cond), tv, " ")', 'v = join(f, true, cond, tv, " ")'),
+        'a condition with two arms: swapped': ('in(tv, pTernary, false) + " if "', 'in(ev, pTernary, false) + " if "'),
+        'the later parts run when one has decided': ('map[bool]string{true: "not ", false: ""}[or]', 'map[bool]string{true: "", false: "not "}[or]'),
+        "the local's value on a later part's path taken the other way": ('h.now = map[bool]int8{true: -1, false: 1}[or]', 'h.now = map[bool]int8{true: 1, false: -1}[or]'),
+        'what an or implies taken as known': ('\t\t\tif !or { // what runs after this', '\t\t\tif true { // what runs after this'),
+        'what the left side of a || implies taken as known': ('\t\tvar b val\n\t\tif n.Kind == "Or" {', '\t\tvar b val\n\t\tif false {'),
+        'a || said to imply what its sides do': ('\tif !or {\n\t\tv.implies =', '\tif true {\n\t\tv.implies ='),
+        'a search one part made taken as made after the run': ('f.found, f.facts = first, facts', 'f.facts = facts\n\t_ = first'),
+        'a right side that is not quiet inside an if, in a run': ('case n.Kind == eager && isQuiet(n.Kids[1]):', 'case n.Kind == eager:'),
+    }.items():
+        add('plain', HOLDS, 'holds: ' + label, pair)
+    add('plain', HOLDS, 'holds: a right side that is not quiet inside an if', ('\t\tif isQuiet(n.Kids[1]) {', '\t\tif true {'),
+        ('case n.Kind == eager && isQuiet(n.Kids[1]):', 'case n.Kind == eager:'))
+    add('plain', HOLDS, 'holds: ! of the value of the side that decided, taken as a bool',
+        ('\t\tif !want {\n\t\t\tpanic(errChoice)', '\t\tif false {\n\t\t\tpanic(errChoice)'),
+        ('\t\treturn join(f, or, a, b, lineBreak)', '\t\tif v := join(f, or, a, b, lineBreak); want {\n\t\t\treturn v\n\t\t} else {\n\t\t\treturn notOf(v)\n\t\t}'))
+    for label, pair in {
+        'a search made on one path taken as made on both': ('f.w, f.found = outer, found\n', 'f.w = outer\n'),
+        "a search in a probe's lines taken as made": ('\t\t\tf.found = found // a search it wrote', '\t\t\t_ = found // a search it wrote'),
+        'an empty branch: the other under the same test': ('cond, then, other = notOf(cond), other, nil', 'cond, then, other = cond, other, nil'),
+        **{f"{op}'s opposite {to}": (f'"{op}": "{other}"', f'"{op}": "{to}"') for op, other, to in (
+            ('Eq', 'Ne', 'Eq'), ('Ne', 'Eq', 'Ne'), ('Lt', 'Ge', 'Gt'), ('Ge', 'Lt', 'Le'), ('Gt', 'Le', 'Lt'), ('Le', 'Gt', 'Ge'))},
+        'a test decided already, the other way': ('\t\tif b {\n\t\t\tt()\n\t\t} else {\n\t\t\te()', '\t\tif !b {\n\t\t\tt()\n\t\t} else {\n\t\t\te()'),
+    }.items():
+        add('plain', LOWER, 'holds: ' + label, pair)
+    add(PF, TRIGGERS, 'holds: a comparison read by a trigger without its precedence', ('hi: t.hi, prec: t.prec}', 'hi: t.hi}'))
+    add('plain', TRIGGERS, "holds: P2Name's and without its precedence", ('lo: 0, hi: 1, prec: pAnd})', 'lo: 0, hi: 1})'))
     # step 4's constants (labelled "s4:"): const240p, the friction thresholds, the air jump's velocities
     add(PF, TRIGGERS, 's4: const240p folds at 320 whatever the localcoord', ('float32(f.ch.width) / 320 * x', 'float32(320) / 320 * x'))
     add('all three', ENTITY, 's4: const240p at 320 whatever the state owner\'s localcoord',
@@ -889,7 +938,7 @@ def swaps():
     add('interpreter', EXP, 's5: OC_movehit reads MoveContact', ('\t\t\tOp.OC_movehit:\n\t\t\t\tpush_i(c.move_hit())', '\t\t\tOp.OC_movehit:\n\t\t\t\tpush_i(c.move_contact())'))
     add('interpreter', EXP, 's5: OC_numproj reads NumPartner', ('\t\t\tOp.OC_numproj:\n\t\t\t\tpush_i(c.num_proj())', '\t\t\tOp.OC_numproj:\n\t\t\t\tpush_i(c.num_partner())'))
     add('interpreter', EXP, 's5: a target found is the caller', ('c.helper_trigger(asked, idx) if opc == Op.OC_helper else c.target_trigger(asked, idx)', 'c.helper_trigger(asked, idx) if opc == Op.OC_helper else c'))
-    add(PF, LOWER, 's5: a target found is the caller, in lower.go', ('f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, code(id), code(idx))', 'f.w.line("%s = %s # %s %s %s", local, cx.ent, n.Name, code(id), code(idx))'))
+    add(PF, LOWER, 's5: a target found is the caller, in lower.go', ('fmt.Sprintf("%s.%s_trigger(%s, %s)", cx.ent, n.Name, code(id), code(idx))', 'fmt.Sprintf("%s # %s %s %s", cx.ent, n.Name, code(id), code(idx))'))
     add(PF, FALLBACK, 's5: a target found is the caller, in fallback.go', ('f.w.line("%s = %s.%s_trigger(%s, %s)", local, cx.ent, n.Name, id, idx)', 'f.w.line("%s = %s # %s %s %s", local, cx.ent, n.Name, id, idx)'))
     # step 5's world part (labelled "s5w:"): the generator, VarRandom, Random, P2Name, CallerArgs and PlaySnd
     add(PF, TRIGGERS, 's5w: a redirected const240p folds with the caller\'s width', ('&& cx.ent == "e" && !f.ch.foreign {', '&& !f.ch.foreign {'))
@@ -910,7 +959,7 @@ def swaps():
     add(PF, TRIGGERS, 's5w: Random from 0 to 1000', ('k(f.store(false, cx.ent+".world.rand(0, 999)"))', 'k(f.store(false, cx.ent+".world.rand(0, 1000)"))'))
     add(PF, TRIGGERS, 's5w: Random left as an expression', ('k(f.store(false, cx.ent+".world.rand(0, 999)"))', 'k(val{k: kInt, code: cx.ent + ".world.rand(0, 999)", lo: 0, hi: 999})'))
     add('interpreter', EXP, 's5w: OC_random from 0 to 1000', ('push_i(c.world.rand(0, 999))', 'push_i(c.world.rand(0, 1000))'))
-    add(PF, TRIGGERS, 's5w: P2Name true with no P2', ('"(%s != null and %s.char_data.name_low == %s)"', '"(%s == null or %s.char_data.name_low == %s)"'))
+    add(PF, TRIGGERS, 's5w: P2Name true with no P2', ('"%s != null and %s.char_data.name_low == %s"', '"(%s == null or %s.char_data.name_low == %s)"'))
     add('interpreter', EXP, 's5w: OC_const_p2name reads the entity\'s own name', ('push_b(p2 != null and p2.char_data.name_low == name)', 'push_b(p2 != null and c.char_data.name_low == name)'))
     add(PF, LOWER, 's5w: CallerArgs run in the target', ('f.lower(n.Kids[0], ctx{ent: cx.oc, oc: cx.oc, redirected: cx.redirected}, k)', 'f.lower(n.Kids[0], cx, k)'))
     add('interpreter', EXP, 's5w: OC_nordrun run in the target', ('push(run(be.slice(i + 4, i + 4 + l), oc))\n\t\t\t\ti = _jump_to_next(be, i) + 1', 'push(run(be.slice(i + 4, i + 4 + l), c))\n\t\t\t\ti = _jump_to_next(be, i) + 1'))
@@ -1021,7 +1070,7 @@ def swaps():
     add(PF, GODOT_GO, 's7a: AuthorName against the author as written', ('textLit(ir.Text(strings.ToLower(author)))', 'textLit(ir.Text(author))'))
     add(PF, TRIGGERS, 's7a: RoundNo read as the round before', ('return "e.world.round_no" }', 'return "e.world.round_no - 1" }'))
     add(PF, TRIGGERS, 's7a: RoundsExisted read as RoundNo', ('return e + ".rounds_existed()" }', 'return e + ".world.round_no" }'))
-    add(PF, TRIGGERS, 's7a: AuthorName against the name', ('code: fmt.Sprintf("%s.char_data.author_low == %s", cx.ent', 'code: fmt.Sprintf("%s.char_data.name_low == %s", cx.ent'))
+    add(PF, TRIGGERS, 's7a: AuthorName against the name', ('compare(cx.ent+".char_data.author_low"', 'compare(cx.ent+".char_data.name_low"'))
     add('interpreter', CTRL, 's7a: the global flags nobg and nofg swapped, in the interpreter', ('\t\t\t\t\tGSF_NOBG:\n\t\t\t\t\t\tc.world.assert_no_bg = enable', '\t\t\t\t\tGSF_NOBG:\n\t\t\t\t\t\tc.world.assert_no_fg = enable'))
     add('interpreter', CTRL, 's7a: the global flag intro as timerfreeze, in the interpreter', ('\t\t\t\t\tGSF_INTRO:\n\t\t\t\t\t\tc.world.assert_intro = enable', '\t\t\t\t\tGSF_INTRO:\n\t\t\t\t\t\tc.world.assert_timer_freeze = enable'))
     add('interpreter', CTRL, 's7a: VarRangeSet\'s first and last swapped, in the interpreter', ('\t\t\tOp.varRangeSet_first:\n\t\t\t\tcrun.vrs_first', '\t\t\tOp.varRangeSet_first:\n\t\t\t\tcrun.vrs_last'))
@@ -1685,6 +1734,7 @@ def main():
               ('bola68', '^(TestBolaWorld68a|TestBolaWorld68b)$'),  # the supers and their effects
               ('bola74', '^(TestBolaWorld74a|TestBolaWorld74c)$'),  # generated fights, in two groups for the same reason
               ('bola74b', '^(TestBolaWorld74b|TestBolaWorld74d)$'),
+              ('holds', '^(TestNearestProbe|TestTriggerShapes)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]

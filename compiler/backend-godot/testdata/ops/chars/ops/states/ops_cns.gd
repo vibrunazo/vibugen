@@ -40,9 +40,9 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	var round_f32 := PackedFloat32Array([0.0])
 	# A store into wrap_i32 wraps to 32 bits, as Go's int32 arithmetic does.
 	var wrap_i32 := PackedInt32Array([0])
-	var e_p2: Entity = null
 	var enemy: Entity = null
 	var enemy_1: Entity = null
+	var p2: Entity = null
 
 	# [State 1000, speed]  ops.cns:65
 	# type = VelSet
@@ -421,7 +421,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) = 5)
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[112] = int(not enemy_1.life == 5)
+		e.vars[112] = int(enemy_1.life != 5)
 	else:
 		e.vars[112] = 1
 
@@ -443,7 +443,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 = (enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[113] = int(not 5 == enemy_1.life)
+		e.vars[113] = int(5 != enemy_1.life)
 	else:
 		e.vars[113] = 1
 
@@ -465,7 +465,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) != 5)
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[114] = int(not enemy_1.life != 5)
+		e.vars[114] = int(enemy_1.life == 5)
 	else:
 		e.vars[114] = 0
 
@@ -487,7 +487,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 != (enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[115] = int(not 5 != enemy_1.life)
+		e.vars[115] = int(5 == enemy_1.life)
 	else:
 		e.vars[115] = 0
 
@@ -509,7 +509,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) < 5)
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[116] = int(not enemy_1.life < 5)
+		e.vars[116] = int(enemy_1.life >= 5)
 	else:
 		e.vars[116] = 0
 
@@ -531,7 +531,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 < (enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[117] = int(not 5 < enemy_1.life)
+		e.vars[117] = int(5 >= enemy_1.life)
 	else:
 		e.vars[117] = 1
 
@@ -553,7 +553,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) > 5)
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[118] = int(not enemy_1.life > 5)
+		e.vars[118] = int(enemy_1.life <= 5)
 	else:
 		e.vars[118] = 1
 
@@ -575,7 +575,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 > (enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[119] = int(not 5 > enemy_1.life)
+		e.vars[119] = int(5 <= enemy_1.life)
 	else:
 		e.vars[119] = 0
 
@@ -597,7 +597,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) <= 5)
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[120] = int(not enemy_1.life <= 5)
+		e.vars[120] = int(enemy_1.life > 5)
 	else:
 		e.vars[120] = 0
 
@@ -619,7 +619,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 <= (enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[121] = int(not 5 <= enemy_1.life)
+		e.vars[121] = int(5 > enemy_1.life)
 	else:
 		e.vars[121] = 1
 
@@ -641,7 +641,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) >= 5)
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[122] = int(not enemy_1.life >= 5)
+		e.vars[122] = int(enemy_1.life < 5)
 	else:
 		e.vars[122] = 1
 
@@ -663,7 +663,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 >= (enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[123] = int(not 5 >= enemy_1.life)
+		e.vars[123] = int(5 < enemy_1.life)
 	else:
 		e.vars[123] = 0
 
@@ -821,7 +821,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) && 5)
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[130] = int(not enemy_1.life != 0)
+		e.vars[130] = int(enemy_1.life == 0)
 	else:
 		e.vars[130] = 1
 
@@ -843,7 +843,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 && (enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[131] = int(not enemy_1.life != 0)
+		e.vars[131] = int(enemy_1.life == 0)
 	else:
 		e.vars[131] = 1
 
@@ -898,7 +898,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = (enemy(1), life) ^^ 5
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.fvars[134] = float(not enemy_1.life != 0)
+		e.fvars[134] = float(enemy_1.life == 0)
 	else:
 		e.fvars[134] = 1.0
 
@@ -909,7 +909,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) ^^ 5)
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[134] = int(not not enemy_1.life != 0)
+		e.vars[134] = int(enemy_1.life != 0)
 	else:
 		e.vars[134] = 0
 
@@ -920,7 +920,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = 5 ^^ (enemy(1), life)
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.fvars[135] = float(not enemy_1.life != 0)
+		e.fvars[135] = float(enemy_1.life == 0)
 	else:
 		e.fvars[135] = 1.0
 
@@ -931,7 +931,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 ^^ (enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[135] = int(not not enemy_1.life != 0)
+		e.vars[135] = int(enemy_1.life != 0)
 	else:
 		e.vars[135] = 0
 
@@ -1001,7 +1001,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(!(enemy(1), life))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[138] = int(not enemy_1.life == 0)
+		e.vars[138] = int(enemy_1.life != 0)
 	else:
 		e.vars[138] = 0
 
@@ -1338,7 +1338,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) != [0,10])
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[153] = int(not not (0 <= enemy_1.life and enemy_1.life <= 10))
+		e.vars[153] = int(0 <= enemy_1.life and enemy_1.life <= 10)
 	else:
 		e.vars[153] = 0
 
@@ -1360,7 +1360,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 != [(enemy(1), life),10])
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[154] = int(not not (enemy_1.life <= 5 and 5 <= 10))
+		e.vars[154] = int(enemy_1.life <= 5 and 5 <= 10)
 	else:
 		e.vars[154] = 0
 
@@ -1382,7 +1382,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 != [0,(enemy(1), life)])
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[155] = int(not not (0 <= 5 and 5 <= enemy_1.life))
+		e.vars[155] = int(0 <= 5 and 5 <= enemy_1.life)
 	else:
 		e.vars[155] = 0
 
@@ -1404,7 +1404,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) != [0,10))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[156] = int(not not (0 <= enemy_1.life and enemy_1.life < 10))
+		e.vars[156] = int(0 <= enemy_1.life and enemy_1.life < 10)
 	else:
 		e.vars[156] = 0
 
@@ -1426,7 +1426,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 != [(enemy(1), life),10))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[157] = int(not not (enemy_1.life <= 5 and 5 < 10))
+		e.vars[157] = int(enemy_1.life <= 5 and 5 < 10)
 	else:
 		e.vars[157] = 0
 
@@ -1448,7 +1448,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 != [0,(enemy(1), life)))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[158] = int(not not (0 <= 5 and 5 < enemy_1.life))
+		e.vars[158] = int(0 <= 5 and 5 < enemy_1.life)
 	else:
 		e.vars[158] = 0
 
@@ -1470,7 +1470,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) != (0,10])
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[159] = int(not not (0 < enemy_1.life and enemy_1.life <= 10))
+		e.vars[159] = int(0 < enemy_1.life and enemy_1.life <= 10)
 	else:
 		e.vars[159] = 0
 
@@ -1492,7 +1492,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 != ((enemy(1), life),10])
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[160] = int(not not (enemy_1.life < 5 and 5 <= 10))
+		e.vars[160] = int(enemy_1.life < 5 and 5 <= 10)
 	else:
 		e.vars[160] = 0
 
@@ -1514,7 +1514,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 != (0,(enemy(1), life)])
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[161] = int(not not (0 < 5 and 5 <= enemy_1.life))
+		e.vars[161] = int(0 < 5 and 5 <= enemy_1.life)
 	else:
 		e.vars[161] = 0
 
@@ -1536,7 +1536,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !((enemy(1), life) != (0,10))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[162] = int(not not (0 < enemy_1.life and enemy_1.life < 10))
+		e.vars[162] = int(0 < enemy_1.life and enemy_1.life < 10)
 	else:
 		e.vars[162] = 0
 
@@ -1558,7 +1558,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 != ((enemy(1), life),10))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[163] = int(not not (enemy_1.life < 5 and 5 < 10))
+		e.vars[163] = int(enemy_1.life < 5 and 5 < 10)
 	else:
 		e.vars[163] = 0
 
@@ -1580,7 +1580,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# value = !(5 != (0,(enemy(1), life)))
 	enemy_1 = Redirect.enemy(e, 1)
 	if enemy_1 != null:
-		e.vars[164] = int(not not (0 < 5 and 5 < enemy_1.life))
+		e.vars[164] = int(0 < 5 and 5 < enemy_1.life)
 	else:
 		e.vars[164] = 0
 
@@ -1652,7 +1652,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 169
 	# value = !(life / 200 != [5,10])
-	e.vars[169] = int(not not (5 <= e.life / 200 and e.life / 200 <= 10))
+	e.vars[169] = int(5 <= e.life / 200 and e.life / 200 <= 10)
 
 	# [State 1000, row 170]  ops.cns:940
 	# type = VarSet
@@ -1666,7 +1666,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 170
 	# value = !(life / 200 != [5,10))
-	e.vars[170] = int(not not (5 <= e.life / 200 and e.life / 200 < 10))
+	e.vars[170] = int(5 <= e.life / 200 and e.life / 200 < 10)
 
 	# [State 1000, row 171]  ops.cns:952
 	# type = VarSet
@@ -1680,7 +1680,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 171
 	# value = !(life / 200 != (5,10])
-	e.vars[171] = int(not not (5 < e.life / 200 and e.life / 200 <= 10))
+	e.vars[171] = int(5 < e.life / 200 and e.life / 200 <= 10)
 
 	# [State 1000, row 172]  ops.cns:964
 	# type = VarSet
@@ -1694,7 +1694,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 172
 	# value = !(life / 200 != (5,10))
-	e.vars[172] = int(not not (5 < e.life / 200 and e.life / 200 < 10))
+	e.vars[172] = int(5 < e.life / 200 and e.life / 200 < 10)
 
 	# [State 1000, row 173]  ops.cns:976
 	# type = VarSet
@@ -2452,7 +2452,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 208
 	# value = !(life && 7)
-	e.vars[208] = int(not e.life != 0)
+	e.vars[208] = int(e.life == 0)
 
 	# [State 1000, row 209]  ops.cns:1408
 	# type = VarSet
@@ -2482,7 +2482,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# v = 210
 	# value = !((life - 1000) && 7)
 	wrap_i32[0] = e.life - 1000
-	e.vars[210] = int(not wrap_i32[0] != 0)
+	e.vars[210] = int(wrap_i32[0] == 0)
 
 	# [State 1000, row 211]  ops.cns:1432
 	# type = VarSet
@@ -3083,10 +3083,9 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 239
 	# value = (p2bodydist x * 0 + 1) / 2
-	e_p2 = e.p2()
-	if e_p2 != null:
-		round_f32[0] = e.p2_body_dist_x(e_p2, e)
-		round_f32[0] = round_f32[0] * 0.0
+	p2 = e.p2()
+	if p2 != null:
+		round_f32[0] = e.p2_body_dist_x(p2, e) * 0.0
 		round_f32[0] = round_f32[0] + 1.0
 		round_f32[0] = round_f32[0] / 2.0
 		e.fvars[239] = round_f32[0]
@@ -3098,10 +3097,9 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 239
 	# value = !((p2bodydist x * 0 + 1) / 2)
-	e_p2 = e.p2()
-	if e_p2 != null:
-		round_f32[0] = e.p2_body_dist_x(e_p2, e)
-		round_f32[0] = round_f32[0] * 0.0
+	p2 = e.p2()
+	if p2 != null:
+		round_f32[0] = e.p2_body_dist_x(p2, e) * 0.0
 		round_f32[0] = round_f32[0] + 1.0
 		round_f32[0] = round_f32[0] / 2.0
 		e.vars[239] = int(round_f32[0] == 0.0)
@@ -3113,10 +3111,9 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 240
 	# value = (p2bodydist y * 0 + 1) / 2
-	e_p2 = e.p2()
-	if e_p2 != null:
-		round_f32[0] = e.p2_body_dist_y(e_p2, e)
-		round_f32[0] = round_f32[0] * 0.0
+	p2 = e.p2()
+	if p2 != null:
+		round_f32[0] = e.p2_body_dist_y(p2, e) * 0.0
 		round_f32[0] = round_f32[0] + 1.0
 		round_f32[0] = round_f32[0] / 2.0
 		e.fvars[240] = round_f32[0]
@@ -3128,10 +3125,9 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 240
 	# value = !((p2bodydist y * 0 + 1) / 2)
-	e_p2 = e.p2()
-	if e_p2 != null:
-		round_f32[0] = e.p2_body_dist_y(e_p2, e)
-		round_f32[0] = round_f32[0] * 0.0
+	p2 = e.p2()
+	if p2 != null:
+		round_f32[0] = e.p2_body_dist_y(p2, e) * 0.0
 		round_f32[0] = round_f32[0] + 1.0
 		round_f32[0] = round_f32[0] / 2.0
 		e.vars[240] = int(round_f32[0] == 0.0)
@@ -3225,8 +3221,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 246
 	# value = (pos x * 0 + 1) / 2
-	round_f32[0] = e.pos_x_of(e)
-	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = e.pos_x_of(e) * 0.0
 	round_f32[0] = round_f32[0] + 1.0
 	round_f32[0] = round_f32[0] / 2.0
 	e.fvars[246] = round_f32[0]
@@ -3236,8 +3231,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 246
 	# value = !((pos x * 0 + 1) / 2)
-	round_f32[0] = e.pos_x_of(e)
-	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = e.pos_x_of(e) * 0.0
 	round_f32[0] = round_f32[0] + 1.0
 	round_f32[0] = round_f32[0] / 2.0
 	e.vars[246] = int(round_f32[0] == 0.0)
@@ -3281,8 +3275,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 249
 	# value = (screenpos x * 0 + 1) / 2
-	round_f32[0] = e.screen_pos_x_of(e)
-	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = e.screen_pos_x_of(e) * 0.0
 	round_f32[0] = round_f32[0] + 1.0
 	round_f32[0] = round_f32[0] / 2.0
 	e.fvars[249] = round_f32[0]
@@ -3292,8 +3285,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 249
 	# value = !((screenpos x * 0 + 1) / 2)
-	round_f32[0] = e.screen_pos_x_of(e)
-	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = e.screen_pos_x_of(e) * 0.0
 	round_f32[0] = round_f32[0] + 1.0
 	round_f32[0] = round_f32[0] / 2.0
 	e.vars[249] = int(round_f32[0] == 0.0)
@@ -3303,8 +3295,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 250
 	# value = (camerapos x * 0 + 1) / 2
-	round_f32[0] = e.camera_pos_x()
-	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = e.camera_pos_x() * 0.0
 	round_f32[0] = round_f32[0] + 1.0
 	round_f32[0] = round_f32[0] / 2.0
 	e.fvars[250] = round_f32[0]
@@ -3314,8 +3305,7 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 250
 	# value = !((camerapos x * 0 + 1) / 2)
-	round_f32[0] = e.camera_pos_x()
-	round_f32[0] = round_f32[0] * 0.0
+	round_f32[0] = e.camera_pos_x() * 0.0
 	round_f32[0] = round_f32[0] + 1.0
 	round_f32[0] = round_f32[0] / 2.0
 	e.vars[250] = int(round_f32[0] == 0.0)
@@ -3325,10 +3315,9 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 251
 	# value = (p2dist x * 0 + 1) / 2
-	e_p2 = e.p2()
-	if e_p2 != null:
-		round_f32[0] = e.rd_dist_x(e_p2, e)
-		round_f32[0] = round_f32[0] * 0.0
+	p2 = e.p2()
+	if p2 != null:
+		round_f32[0] = e.rd_dist_x(p2, e) * 0.0
 		round_f32[0] = round_f32[0] + 1.0
 		round_f32[0] = round_f32[0] / 2.0
 		e.fvars[251] = round_f32[0]
@@ -3340,10 +3329,9 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# v = 251
 	# value = !((p2dist x * 0 + 1) / 2)
-	e_p2 = e.p2()
-	if e_p2 != null:
-		round_f32[0] = e.rd_dist_x(e_p2, e)
-		round_f32[0] = round_f32[0] * 0.0
+	p2 = e.p2()
+	if p2 != null:
+		round_f32[0] = e.rd_dist_x(p2, e) * 0.0
 		round_f32[0] = round_f32[0] + 1.0
 		round_f32[0] = round_f32[0] / 2.0
 		e.vars[251] = int(round_f32[0] == 0.0)

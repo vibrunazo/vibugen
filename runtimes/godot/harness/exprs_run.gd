@@ -1,13 +1,14 @@
 # The Godot arms of the four-way expression check (Milestone 1a step 4): every expression, on each of its character's
-# scenarios, run by the interpreter on IKEMEN GO's compiled bytes and by the generated plain and fallback functions
-# (exprs/c<char>_plain.gd, exprs/c<char>_fallback.gd, from compiler/backend-godot's ExprFuncs). Written for vibugen.
+# scenarios, run by the interpreter on IKEMEN GO's compiled bytes and by the generated plain and fallback functions, and
+# by the one that writes it as a controller's trigger (exprs/c<char>_plain.gd, _fallback.gd and _trigger.gd, from
+# compiler/backend-godot's ExprFuncs). Written for vibugen.
 #
 #   python runtimes/godot/addons/godot_kit/kit.py scratch harness/exprs_run.gd --project <project> \
 #     --config runtimes/godot/godot_kit.toml --no-import --strict -- <exprs.json> <scenarios.json> <out>
 #
-# It writes <out>.interpreter, <out>.plain and <out>.fallback, a line a run, as oracle/exprs/vg_exprs.go writes
+# It writes <out>.interpreter, <out>.plain, <out>.fallback and <out>.trigger, a line a run, as oracle/exprs/vg_exprs.go writes
 # IKEMEN GO's: the expression's index, the scenario's, the value's tag and its 64 bits, then each variable the run
-# stored. A run that reaches a branch the runtime has not ported writes STOP and why.
+# stored, the generator's state and the lists of the nearest enemies it left. A run that reaches a branch the runtime has not ported writes STOP and why.
 extends SceneTree
 
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
@@ -27,7 +28,7 @@ func _initialize() -> void:
 	var by_char := {} # each character's expressions, by index
 	for ei in exprs.size():
 		by_char.get_or_add(int(exprs[ei]["char"]), []).append(ei)
-	for arm in ["interpreter", "plain", "fallback"]:
+	for arm in ["interpreter", "plain", "fallback", "trigger"]:
 		var out := FileAccess.open(args[2] + "." + arm, FileAccess.WRITE)
 		for ci: int in by_char:
 			var ch: Dictionary = xf["chars"][ci]
@@ -48,6 +49,8 @@ func _initialize() -> void:
 						e = _set_up(world, sc, ch)
 					world.randseed = int(sc["randseed"])
 					world.enemy_near_changed = true
+					for p in world.players:
+						p.p2_enemy_backup = 0
 					Unported.reason = ""
 					Exp.stack.clear()
 					var tag := 0
@@ -67,7 +70,7 @@ func _initialize() -> void:
 					if Unported.reason != "":
 						line = "STOP " + Unported.reason
 					elif line == "":
-						line = "%d %s%s seed=%d" % [tag, _bits64(value), stores, world.randseed]
+						line = "%d %s%s seed=%d near=%s" % [tag, _bits64(value), stores, world.randseed, _near(world, sc)]
 					out.store_line("%d %d %s" % [ei, si, line])
 					if stores != "" or line.begins_with("STOP"):
 						e = null
@@ -204,6 +207,19 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		e.reset_size()
 		e.edge_width = [_f32(int(p["edge_width"][0])), _f32(int(p["edge_width"][1]))]
 	return runner
+
+
+# The lists of the nearest enemies as the run left them: each player's for P2, its for enemynear and the last P2 it found; or
+# stale, when no read has made one (vg_exprs.go's vgXNear).
+func _near(world: World, sc: Dictionary) -> String:
+	if world.enemy_near_changed:
+		return "stale"
+	var out := PackedStringArray()
+	for i in (sc["players"] as Array).size():
+		var e: Entity = world.players[i]
+		out.append("%d:%s/%s/%d" % [int(sc["players"][i]["slot"]), ",".join(e.p2_enemy_list.map(str)),
+				",".join(e.enemy_near_list.map(str)), e.p2_enemy_backup])
+	return ";".join(out)
 
 
 # The variables whose value differs from the scenario's, in slot, map and index order (vg_exprs.go's vgXStores).

@@ -699,13 +699,33 @@ type fourWay struct {
 	trig                    []bool // the expression applies asin or acos (docs/vibugen-vs-ikemen.md)
 	scs                     [][]xScenario
 	forms                   []ExprForm
+	asked                   map[ExprForm]int // the same expressions written as triggers: how many took each form
 	ikemen                  map[[2]int]string
+}
+
+// holds is a run's line as a trigger gives it: only whether it holds, ToB of the value, false when undefined; what the run
+// stored, drew and left in the enemy lists as it was.
+func holds(line string) string {
+	f := strings.Fields(line)
+	if len(f) < 2 {
+		return line
+	}
+	bits, err := strconv.ParseUint(f[1], 16, 64)
+	if err != nil {
+		return line
+	}
+	v := 0.0
+	if f[0] != "4" && math.Float64frombits(bits) != 0 {
+		v = 1
+	}
+	f[0], f[1] = "3", fmt.Sprintf("%016x", math.Float64bits(v))
+	return strings.Join(f, " ")
 }
 
 func prepareFourWay(t *testing.T, driver string) *fourWay {
 	t.Helper()
 	ported := portedOps(t)
-	fw := &fourWay{dir: t.TempDir(), files: map[string][]byte{}}
+	fw := &fourWay{dir: t.TempDir(), files: map[string][]byte{}, asked: map[ExprForm]int{}}
 	var chars []xChar
 	census := map[string]int{} // how many checked expressions hold each opcode or shape name
 	for _, def := range exprDefs(t) {
@@ -793,14 +813,22 @@ func prepareFourWay(t *testing.T, driver string) *fourWay {
 		// emit writes one entry's plain and fallback files and appends its forms, logging what the backend refuses:
 		// its expressions are the last len(ns) of fw.xs
 		emit := func(c int, ns []*ir.Node, facts charFacts) map[ExprForm]int {
-			plain, fs, why, err := ExprFuncs(ns, facts, false)
+			plain, fs, why, err := ExprFuncs(ns, facts, ExprPlain)
 			if err != nil {
 				t.Fatal(err)
 			}
-			fallback, _, _, err := ExprFuncs(ns, facts, true)
+			fallback, _, _, err := ExprFuncs(ns, facts, ExprFallback)
 			if err != nil {
 				t.Fatal(err)
 			}
+			trigger, asked, _, err := ExprFuncs(ns, facts, ExprTrigger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range asked {
+				fw.asked[f]++
+			}
+			fw.files[fmt.Sprintf("exprs/c%d_trigger.gd", c)] = trigger
 			fw.files[fmt.Sprintf("exprs/c%d_plain.gd", c)] = plain
 			fw.files[fmt.Sprintf("exprs/c%d_fallback.gd", c)] = fallback
 			fw.forms = append(fw.forms, fs...)
@@ -914,9 +942,15 @@ func (fw *fourWay) godotArms(t *testing.T, files map[string][]byte) (map[string]
 	}
 	diffs, refused, plainNaN := map[string][]string{}, 0, []string(nil)
 	outside := map[[2]int]map[string]string{} // by run, each arm's result where asin or acos left [-1, 1]
-	for _, arm := range []string{"interpreter", "plain", "fallback"} {
+	for _, arm := range []string{"interpreter", "plain", "fallback", "trigger"} {
 		got := readRuns(t, out+"."+arm)
 		for k, want := range fw.ikemen {
+			if arm == "trigger" {
+				if fw.trig[k[0]] && strings.HasPrefix(want, "4 ") {
+					continue // asin or acos outside [-1, 1], as below
+				}
+				want = holds(want)
+			}
 			if arm != "interpreter" && fw.forms[k[0]] == ExprRefused {
 				if arm == "plain" {
 					refused++
@@ -924,9 +958,9 @@ func (fw *fourWay) godotArms(t *testing.T, files map[string][]byte) (map[string]
 				continue
 			}
 			if g, ok := got[k]; !ok || !sameRun(want, g) {
-				if arm == "plain" && strings.HasPrefix(fw.xs[k[0]].Key, "vgnan ") {
-					plainNaN = append(plainNaN, fmt.Sprintf("%s scenario %d: IKEMEN GO %q, plain %q (%s)",
-						fw.xs[k[0]].Key, k[1], want, g, map[bool]string{true: "not finite", false: "finite"}[nonFinite(g)]))
+				if (arm == "plain" || arm == "trigger") && strings.HasPrefix(fw.xs[k[0]].Key, "vgnan ") {
+					plainNaN = append(plainNaN, fmt.Sprintf("%s scenario %d: IKEMEN GO %q, %s %q (%s)",
+						fw.xs[k[0]].Key, k[1], want, arm, g, map[bool]string{true: "not finite", false: "finite"}[nonFinite(g)]))
 					continue
 				}
 				if ok && fw.trig[k[0]] && strings.HasPrefix(want, "4 ") && !strings.HasPrefix(g, "4 ") {
@@ -1016,7 +1050,7 @@ func TestExprsFourWay(t *testing.T) {
 		}
 		seen := map[string]bool{}
 		for si := 0; si < n; si++ {
-			seen[fw.ikemen[[2]int{ei, si}]] = true
+			seen[strings.SplitN(fw.ikemen[[2]int{ei, si}], " near=", 2)[0]] = true
 		}
 		distinct += len(seen)
 		if len(seen) == 1 {
@@ -1030,11 +1064,13 @@ func TestExprsFourWay(t *testing.T) {
 	t.Logf("left out of the plain and fallback arms: %d runs of the expressions the backend refuses", refused)
 	t.Logf("left out of every arm: %d runs where asin or acos had an argument outside [-1, 1] (IKEMEN GO undefined, "+
 		"Godot's clamped; the arms agree)", outside)
+	t.Logf("written as triggers: %d as conditions, %d in the fallback form, %d refused", fw.asked[ExprTrigger], fw.asked[ExprFallback],
+		fw.asked[ExprRefused])
 	t.Logf("the plain form differs on %d runs of vgnan, the fixture made to give NaN:", len(plainNaN))
 	for _, d := range plainNaN {
 		t.Log("  " + d)
 	}
-	for _, arm := range []string{"godot", "interpreter", "plain", "fallback"} {
+	for _, arm := range []string{"godot", "interpreter", "plain", "fallback", "trigger"} {
 		if arm != "godot" {
 			t.Logf("%s: %d runs differ", arm, len(diffs[arm]))
 		}
@@ -1075,6 +1111,9 @@ func TestExprsFourWay(t *testing.T) {
 			`e.constants[k] = _f32(int(p["scaled"][k]))`, `e.constants[k] = _f32(int(p["scaled"]["velocity.walk.fwd.x"]))`},
 		{"the plain form reads walk.back for walk.fwd", "plain", "exprs/c*_plain.gd",
 			`.constants["velocity.walk.fwd.x"]`, `.constants["velocity.walk.back.x"]`},
+		{"the trigger form reads life plus 1", "trigger", "exprs/c*_trigger.gd", "e.life", "(e.life + 1)"},
+		{"the trigger form's P2 with its order not kept", "trigger", "exprs/c*_trigger.gd", "p2 = e.p2()",
+			"p2 = e.world.enemy_near(e, 0, true)"},
 		{"the interpreter's velocities unscaled", "interpreter", "vibugen_runtime/vm/exp.gd",
 			"Support.f32(c.local_scale / oc.local_scale)", "1.0"},
 	}
@@ -1165,7 +1204,7 @@ func TestExprsFourWay(t *testing.T) {
 			if setUp(l[0]) {
 				return
 			}
-			for _, arm := range []string{"interpreter", "plain", "fallback"} {
+			for _, arm := range []string{"interpreter", "plain", "fallback", "trigger"} {
 				if !planted[arm] {
 					if len(diffs[arm]) > 0 {
 						t.Errorf("the %s arm, with no plant in this launch, differs on %d runs; first: %s", arm,
@@ -1202,7 +1241,7 @@ func TestBranchScratch(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err := Emit(ch, "vgslots", Options{})
-	if err != nil || out.Plain != 43 || out.Fallback != 1 {
+	if err != nil || out.Plain != 44 || out.Fallback != 0 {
 		t.Fatalf("plain %d, fallback %d, refusals %v, err %v", out.Plain, out.Fallback, out.Refusals, err)
 	}
 }

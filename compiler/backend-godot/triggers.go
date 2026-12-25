@@ -16,6 +16,7 @@ type trig struct {
 	k      kind
 	lo, hi int64
 	read   func(ent string) string
+	prec   int  // the precedence of read's outermost operator, where it has one
 	scaled bool // a distance or a velocity: multiplied by the entity's local scale over oc's (IKEMEN GO's c.localscl / oc.localscl)
 	// a constant IKEMEN GO multiplies by (320 / the character's localcoord) / oc's local scale: the entity's constants
 	// hold it so for its own scale (CharData.constants_at), and under a redirect it is the character's own value times that
@@ -82,10 +83,10 @@ var trigs = map[string]trig{
 	"HitCount":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".hit_count" }},
 	"UniqHitCount": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".unique_hit_count" }},
 	"HitPauseTime": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".hit_pause_time" }},
-	"HitOver":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return "(" + e + ".ghv.hittime < 0)" }},
+	"HitOver":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.hittime < 0" }, prec: pCmp},
 	"HitFall":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fallflag" }},
 	"CanRecover":   {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".can_recover()" }},
-	"HitShakeOver": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return "(" + e + ".ghv.hitshaketime <= 0)" }},
+	"HitShakeOver": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.hitshaketime <= 0" }, prec: pCmp},
 	// OC_ex_gethitvar_* (bytecode.go 3044-3117): the get-hit values as GetHitVar holds them; xvel, yvel and their
 	// adds times the entity's local scale over oc's; hitid and chainid are GetHitVar.chainId
 	"GetHitVar animtype":     {k: kInt, lo: -1, hi: 5, read: func(e string) string { return e + ".ghv.animtype" }},
@@ -370,14 +371,14 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		// OC_const_p2name (bytecode.go 2727-2730): c.p2(), which records the P2 found, then whether its name, lowercased
 		// when loaded, is the text, lowercased when compiled; false with no P2, never undefined
 		local := f.p2Target(cx.ent)
-		k(val{k: kBool, code: fmt.Sprintf("(%s != null and %s.char_data.name_low == %s)", local, local, textLit(n.Text[0])),
-			lo: 0, hi: 1})
+		k(val{k: kBool, code: fmt.Sprintf("%s != null and %s.char_data.name_low == %s", local, local, textLit(n.Text[0])),
+			lo: 0, hi: 1, prec: pAnd})
 		return
 	}
 	if n.Name == "AuthorName" {
 		// OC_const_authorname (bytecode.go 2718-2720): whether its author, lowercased when loaded, is the text, lowercased
 		// when compiled
-		k(val{k: kBool, code: fmt.Sprintf("%s.char_data.author_low == %s", cx.ent, textLit(n.Text[0])), lo: 0, hi: 1})
+		k(compare(cx.ent+".char_data.author_low", "==", "!=", textLit(n.Text[0]), nil))
 		return
 	}
 	if n.Name == "Command" {
@@ -394,7 +395,7 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		return
 	}
 	if ft, ok := flagTrigs[n.Name]; ok {
-		k(val{k: kBool, code: fmt.Sprintf("%s.%s == %q", cx.ent, ft.field, n.Flags[0]), lo: 0, hi: 1})
+		k(compare(cx.ent+"."+ft.field, "==", "!=", fmt.Sprintf("%q", n.Flags[0]), nil))
 		return
 	}
 	if n.Name == "HitDefAttr" { // OC_hitdefattr (bytecode.go 2244-2246): Entity.hit_def_attr, with the flags packed as HitDef's attr
@@ -404,17 +405,17 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 	}
 	if m, ok := p2Trigs[trigKey(n)]; ok { // c.p2(), then the distance, or undefined with no P2
 		local := f.p2Target(cx.ent)
-		f.split(local+" != null", func() {
-			k(f.store(true, fmt.Sprintf("%s.%s(%s, %s)", cx.ent, m, local, cx.oc)))
+		f.split(exists(local), func() {
+			k(val{k: kFloat, code: fmt.Sprintf("%s.%s(%s, %s)", cx.ent, m, local, cx.oc)}) // rounded there
 		}, func() { k(undef()) })
 		return
 	}
 	if m, ok := ocTrigs[trigKey(n)]; ok { // read with oc: the edge distances made int32, the screen position
-		k(f.store(m.k == kFloat, m.read(cx.ent, cx.oc)))
+		k(val{k: m.k, code: m.read(cx.ent, cx.oc), lo: minI32, hi: maxI32}) // rounded, or made an int32, there
 		return
 	}
 	if trigKey(n) == "Pos x" {
-		k(f.store(true, fmt.Sprintf("%s.pos_x_of(%s)", cx.ent, cx.oc)))
+		k(val{k: kFloat, code: fmt.Sprintf("%s.pos_x_of(%s)", cx.ent, cx.oc)}) // rounded there
 		return
 	}
 	t := trigs[trigKey(n)]
@@ -433,7 +434,7 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		k(val{k: kFloat, code: code})
 		return
 	}
-	k(val{k: t.k, code: code, lo: t.lo, hi: t.hi})
+	k(val{k: t.k, code: code, lo: t.lo, hi: t.hi, prec: t.prec})
 }
 
 // argTrigger writes a trigger with arguments: each argument run in order, as IKEMEN GO's bytecode pushes them, then the
@@ -469,7 +470,7 @@ func (f *fn) argTrigger(n *ir.Node, a argTrig, cx ctx, k func(val)) {
 			k(v)
 			return
 		}
-		f.split(fmt.Sprintf("not %s.%s(%s)", cx.ent, a.defined, codes[0]), func() {
+		f.split(notOf(val{k: kBool, code: fmt.Sprintf("%s.%s(%s)", cx.ent, a.defined, codes[0]), owns: owns(args...)}), func() {
 			f.release(args...)
 			k(undef())
 		}, func() { k(v) })
@@ -548,12 +549,12 @@ func (f *fn) mathFn(name string, a, b val, k func(val)) {
 
 // positive runs then when every value is more than 0, as ln and log require, and gives undefined otherwise.
 func (f *fn) positive(vs []val, then func(), k func(val)) {
-	var conds []string
+	var conds []val
 	for _, v := range vs {
 		if v.konst != nil && v.konst.ToF() > 0 || v.k == kInt && v.lo > 0 {
 			continue
 		}
-		conds = append(conds, in(v, pCmp, false)+" <= 0")
+		conds = append(conds, val{k: kBool, code: in(v, pCmp, false) + " <= 0", prec: pCmp, owns: v.owns})
 	}
 	if len(conds) == 0 {
 		then()
@@ -561,7 +562,7 @@ func (f *fn) positive(vs []val, then func(), k func(val)) {
 	}
 	cond := conds[0]
 	if len(conds) == 2 {
-		cond = conds[0] + " or " + conds[1]
+		cond = join(f, true, cond, conds[1], " ")
 	}
 	f.split(cond, func() {
 		f.release(vs...)
@@ -572,9 +573,11 @@ func (f *fn) positive(vs []val, then func(), k func(val)) {
 // p2Target writes the search for ent's P2 (Char.p2) into a local of its own, named for the entity it is searched from,
 // and gives the local.
 func (f *fn) p2Target(ent string) string {
-	local := ent + "_p2"
-	f.targets[local] = true
-	f.w.line("%s = %s.p2()", local, ent)
+	local := "p2" // the redirect's too
+	if ent != "e" {
+		local = ent + "_p2"
+	}
+	f.search(local, ent+".p2()")
 	return local
 }
 

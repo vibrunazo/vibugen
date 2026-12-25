@@ -77,7 +77,7 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   (char.go 9005-9010). `P2Dist y`, `P2BodyDist y` and the others through `distY` are then undefined: 0 in a comparison or in
   arithmetic, kept through a range and `floor`, and 0 once stored in an int variable [read; run: probe 66's case i].
 - **vibugen**: the fallback form and the interpreter keep IKEMEN GO's undefined and equal it. The plain form computes with
-  the NaN: a comparison with it is false, arithmetic gives NaN, and `floor` stored in an int variable gives -2147483648 [run:
+  the NaN: a comparison with it is false (so is `!` of one, which is written as the opposite comparison), arithmetic gives NaN, and `floor` stored in an int variable gives -2147483648 [run:
   probe 66's case i, two variables in the plain form on ticks 925 to 930, six values in each of the runs p66 and p66s,
   which `TestBindProbe` states exactly; every other value of the case is equal].
 - **For which characters:** one hit by such a snap while it already stands at the snap's height, during the hold, when the state it

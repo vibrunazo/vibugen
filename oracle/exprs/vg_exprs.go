@@ -178,7 +178,29 @@ func vgXRun(be BytecodeExp, s *vgXScenario, ch vgXChar) (out string) {
 		return fmt.Sprintf("STACK %d", n)
 	}
 	// the generator's state after the run: a draw (Random) moves it, and the arms must draw the same number of times
-	return fmt.Sprintf("%d %016x%s seed=%d", v.vtype, math.Float64bits(v.value), vgXStores(s), sys.randseed)
+	// and so must the lists of the nearest enemies, which a read of P2 or EnemyNear makes
+	return fmt.Sprintf("%d %016x%s seed=%d near=%s", v.vtype, math.Float64bits(v.value), vgXStores(s), sys.randseed, vgXNear(s))
+}
+
+// vgXNear is each player's list for P2, its list for EnemyNear and the last P2 it found (CharList.enemyNear, Char.p2), or stale
+// when the run read none, so that the next read empties them.
+func vgXNear(s *vgXScenario) string {
+	if sys.charList.enemyNearChanged {
+		return "stale"
+	}
+	ids := func(l []int32) string {
+		t := make([]string, len(l))
+		for i, id := range l {
+			t[i] = fmt.Sprint(id)
+		}
+		return strings.Join(t, ",")
+	}
+	var out []string
+	for _, p := range s.Players {
+		c := sys.chars[p.Slot][0]
+		out = append(out, fmt.Sprintf("%d:%s/%s/%d", p.Slot, ids(c.p2EnemyList), ids(c.enemyNearList), c.p2EnemyBackup))
+	}
+	return strings.Join(out, ";")
 }
 
 func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {

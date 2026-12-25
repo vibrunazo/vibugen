@@ -28,7 +28,7 @@ import (
 	"vibugen/compiler/ir"
 )
 
-// defaultMaxPaths is Options.MaxPaths's default: the paths one controller's plain form may split into.
+// defaultMaxPaths is Options.MaxPaths's default.
 const defaultMaxPaths = 4
 
 // Options changes what Emit writes.
@@ -46,8 +46,8 @@ type Options struct {
 	LeftOutStates map[int32]string
 	// Fallback writes every controller in the fallback form.
 	Fallback bool
-	// MaxPaths is how many paths the plain form may split one controller into before it is written in the fallback
-	// form instead. 0 means 4.
+	// MaxPaths is how many paths the plain form may split one part of a trigger, what the controller does, or one
+	// Statedef parameter into before it is written in the fallback form instead. 0 means 4.
 	MaxPaths int
 }
 
@@ -394,7 +394,7 @@ func (s *stateEmitter) controller(f *fn, c *ir.Controller) (refused string) {
 	try := func(fallback bool) ([]string, error) {
 		return f.attempt(at+" "+c.Type, func() error {
 			if !fallback { // the plain form's budget, spent at each split (fn.split)
-				f.pathsLeft = s.opts.MaxPaths
+				f.pathsLeft, f.maxPaths = s.opts.MaxPaths, s.opts.MaxPaths
 			}
 			s.body(f, c, fallback)
 			return nil
@@ -503,6 +503,12 @@ func (s *stateEmitter) body(f *fn, c *ir.Controller, fallback bool) {
 		return
 	}
 	if fallback {
+		if !s.opts.Fallback { // the trigger is plain still, unless it is what has no plain form
+			if lines, err := f.attempt("", func() error { f.when(c.Trigger, act); return nil }); err == nil {
+				f.w.lines = append(f.w.lines, lines...)
+				return
+			}
+		}
 		t := f.fb(c.Trigger, top)
 		f.w.line("if %s.to_b():", t)
 		f.w.ind++
@@ -510,23 +516,7 @@ func (s *stateEmitter) body(f *fn, c *ir.Controller, fallback bool) {
 		f.w.ind--
 		return
 	}
-	f.lower(c.Trigger, top, func(t val) {
-		f.release(t)
-		b, ok := known(t)
-		switch {
-		case ok && b:
-			act()
-		case ok && f.splits > 0:
-			f.w.line("pass  # its triggers are false on this path")
-		case ok:
-			f.w.line("pass  # its triggers are always false")
-		default:
-			f.w.line("if %s:", boolOf(t).code)
-			f.w.ind++
-			act()
-			f.w.ind--
-		}
-	})
+	f.when(c.Trigger, act)
 }
 
 func param(c *ir.Controller, name string) *ir.Param {
