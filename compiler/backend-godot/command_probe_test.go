@@ -128,6 +128,12 @@ func replayKeys(t *testing.T, input string) string {
 	if log, err := exec.Command(tool, "-out", replay, script).CombinedOutput(); err != nil {
 		t.Fatalf("writing the replay: %v\n%s", err, log)
 	}
+	return replayText(t, replay)
+}
+
+// replayText writes a replay's frames as TraceLib.read_inputs reads them.
+func replayText(t *testing.T, replay string) string {
+	t.Helper()
 	b, err := os.ReadFile(replay)
 	if err != nil {
 		t.Fatal(err)
@@ -144,7 +150,7 @@ func replayKeys(t *testing.T, input string) string {
 		}
 		w.WriteString("\n")
 	}
-	path := filepath.Join(dir, "probe.keys")
+	path := filepath.Join(t.TempDir(), "probe.keys")
 	if err := os.WriteFile(path, []byte(w.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -1091,6 +1091,11 @@ const playerPush_priority := 1
 const playerPush_redirectid := 3
 const playerPush_value := 0
 
+# sprPriority's parameters.
+const sprPriority_layerno := 1
+const sprPriority_redirectid := 2
+const sprPriority_value := 0
+
 # width's parameters.
 const width_edge := 0
 const width_player := 1

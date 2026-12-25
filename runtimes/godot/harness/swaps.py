@@ -929,6 +929,16 @@ def swaps():
     add('all three', ENTITY, 's6a: PosSet\'s x without the camera', ('var x := Support.f32(Support.f32(world.camera.pos[0] / local_scale) + v)', 'var x := v'))
     add('all three', ENTITY, 's6a: Pos x with the camera added', ('Support.f32(world.camera.pos[0] / oc.local_scale))', '-Support.f32(world.camera.pos[0] / oc.local_scale))'))
     add('interpreter', EXP, 's6a: OC_pos_x as y', ('push_f(c.pos_x_of(oc))', 'push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))'))
+    # the drawing order (labelled "spr:"): SprPriority, a Statedef's and a hit's
+    add(PF, GODOT_GO, 'spr: SprPriority with no value leaves it', ('f.w.line("e.spr_priority = 0")', 'f.w.line("pass")'))
+    add(PF, GODOT_GO, 'spr: SprPriority adds', ('			f.w.line("e.spr_priority = %s", code)\n', '			f.w.line("e.spr_priority += %s", code)\n'))
+    add('interpreter', CTRL, 'spr: SprPriority with no value leaves it, in the interpreter', ('				var v := 0\n				for p in ctrl["params"]:\n					if p[0] == Op.sprPriority_value:', '				var v := crun.spr_priority\n				for p in ctrl["params"]:\n					if p[0] == Op.sprPriority_value:'))
+    add('interpreter', CTRL, 'spr: SprPriority adds, in the interpreter', ('				crun.spr_priority = v\n', '				crun.spr_priority += v\n'))
+    add(PF, GODOT_GO, 'spr: a Statedef\'s adds', ('f.w.line("e.spr_priority = %s", f.intOf(x).code)', 'f.w.line("e.spr_priority += %s", f.intOf(x).code)'))
+    add('interpreter', CTRL, 'spr: a Statedef\'s adds, in the interpreter', ('e.spr_priority = Exp.eval_i(p[1][0], e)', 'e.spr_priority += Exp.eval_i(p[1][0], e)'))
+    add('all three', HIT_RESULT, 'spr: a hit without the striker\'s sets it to 0', ('		if hd.p1sprpriority != HitDef.IERR:\n			c.spr_priority = hd.p1sprpriority', '		c.spr_priority = hd.p1sprpriority if hd.p1sprpriority != HitDef.IERR else 0'))
+    add('all three', HIT_RESULT, 'spr: a hit leaves that of the one hit', ('		getter.spr_priority = hd.p2sprpriority\n', ''))
+    add('all three', 'runtimes/godot/vibugen_runtime/rendering/draw_order.gd', 'spr: at one priority the later turn\'s in front', ('items[at - 1].priority >= item.priority', 'items[at - 1].priority > item.priority'))
     # step 6's stop B (labelled "s6b:"): PlayerPush, the push's tests, factors and direction, the Clsn2 overlap
     add(PF, GODOT_GO, 's6b: PlayerPush\'s value inverted', ('f.w.line("e.player_push = %s", code)', 'f.w.line("e.player_push = not (%s)", code)'))
     add('interpreter', CTRL, 's6b: PlayerPush\'s value inverted, in the interpreter', ('crun.player_push = Exp.eval_b(p[1][0], c)', 'crun.player_push = not Exp.eval_b(p[1][0], c)'))
@@ -1654,6 +1664,7 @@ def main():
               ('explod', '^TestExplodProbe$'),
               ('override', '^TestHitOverrideProbe$'),
               ('reversal', '^TestReversalDefProbe$'),
+              ('sprpriority', '^TestSprPriorityProbe$'),
               ('own', 'own'),
               ('turns', 'turns'),
               ('drawn', 'drawn'),
@@ -1662,6 +1673,8 @@ def main():
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('bola65', '^(TestBolaWorld65a|TestBolaWorld65b)$'),  # the throw, a KO and the next round
               ('bola68', '^(TestBolaWorld68a|TestBolaWorld68b)$'),  # the supers and their effects
+              ('bola74', '^(TestBolaWorld74a|TestBolaWorld74c)$'),  # generated fights, in two groups for the same reason
+              ('bola74b', '^(TestBolaWorld74b|TestBolaWorld74d)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]

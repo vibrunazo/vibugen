@@ -69,7 +69,17 @@ var (
 		"p68a.input", -1, 1263, true, []string{"life=140,-1", "power=3000,3000"}, filepath.Join("testdata", "p68a-coverage.txt")}
 	p68bRun = bolaRun{"probe 68b", filepath.Join("..", "..", "oracle", "probes", "traces", "p68b-tev.trace"), "",
 		"p68b.input", -1, 1199, true, []string{"power=3000,3000"}, filepath.Join("testdata", "p68b-coverage.txt")}
+	// Probe 74 (oracle/probes/p74-bola-fights.md): four generated fights, Bola against Bola, by keys nobody chose
+	p74aRun = p74("a", 2399)
+	p74bRun = p74("b", 2399, "power=3000,3000")
+	p74cRun = p74("c", 2313, "life=120,120")
+	p74dRun = p74("d", 2313, "power=3000,3000", "life=120,120")
 )
+
+func p74(run string, last int, opts ...string) bolaRun {
+	return bolaRun{"probe 74" + run, filepath.Join("..", "..", "oracle", "probes", "traces", "p74"+run+"-tev.trace"), "",
+		"p74" + run + ".input", -1, last, true, opts, filepath.Join("testdata", "p74"+run+"-coverage.txt")}
+}
 
 const (
 	p43Seed = 312
@@ -427,6 +437,15 @@ func TestBolaWorld65b(t *testing.T) { bolaWorld(t, p65bRun) }
 func TestBolaWorld68a(t *testing.T) { bolaWorld(t, p68aRun) }
 
 func TestBolaWorld68b(t *testing.T) { bolaWorld(t, p68bRun) }
+
+// TestBolaWorld74a to d: generated fights (probe 74), two of them with a KO and the next round.
+func TestBolaWorld74a(t *testing.T) { bolaWorld(t, p74aRun) }
+
+func TestBolaWorld74b(t *testing.T) { bolaWorld(t, p74bRun) }
+
+func TestBolaWorld74c(t *testing.T) { bolaWorld(t, p74cRun) }
+
+func TestBolaWorld74d(t *testing.T) { bolaWorld(t, p74dRun) }
 
 // bolaWorld runs a probe in Bola's world in the three forms and compares every tick after its seed.
 func bolaWorld(t *testing.T, r bolaRun) {

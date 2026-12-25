@@ -133,8 +133,9 @@ func runTrace(t *testing.T, dir, trace, name string, seed, last int, options ...
 		options = append(options, stageOption(t, oracleStage))
 	}
 	out := filepath.Join(dir, "godot.trace")
-	// the limit is a hang's: a Bola run takes the interpreter 25 to 46 seconds beside other programs, and once passed 60
-	log, code := runGodot(t, dir, "harness/trace_run.gd", 3*time.Minute,
+	// the limit is a hang's, not a slow machine's: probe 67s takes the interpreter 64 seconds alone, 72 to 169 beside
+	// other programs, and once passed 180
+	log, code := runGodot(t, dir, "harness/trace_run.gd", 5*time.Minute,
 		append([]string{oracle, name, strconv.Itoa(seed), strconv.Itoa(last), out}, options...)...)
 	if code == kitTimedOut {
 		t.Errorf("the run did not finish in time")

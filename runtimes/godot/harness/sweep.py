@@ -237,6 +237,8 @@ def probe_order():
         return ('override first', '^TestHitOverrideProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['reversal']:
         return ('reversal first', '^TestReversalDefProbe$'), '^(' + '|'.join(probes.values()) + ')$'
+    if arg == ['sprpriority']:
+        return ('sprpriority first', '^TestSprPriorityProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if not arg or arg[0] not in probes:
         sys.exit('--first needs push, random, edge, guard, ko, spark, custom, bind, pause, explod, override or reversal')
     first = probes.pop(arg[0])
@@ -426,10 +428,13 @@ def main():
               ('explod', lambda s, b: test_caught(s, '^TestExplodProbe$', b)),
               ('override', lambda s, b: test_caught(s, '^TestHitOverrideProbe$', b)),
               ('reversal', lambda s, b: test_caught(s, '^TestReversalDefProbe$', b)),
+              ('sprpriority', lambda s, b: test_caught(s, '^TestSprPriorityProbe$', b)),
               ('probe', lambda s, b: test_caught(s, probe, b)),  # apart: the time limit
               ('bola53', lambda s, b: test_caught(s, '^(TestBolaWorld53a|TestBolaWorld53b)$', b)),  # apart: the same
               ('bola65', lambda s, b: test_caught(s, '^(TestBolaWorld65a|TestBolaWorld65b)$', b)),  # the throw, a KO and the next round
               ('bola68', lambda s, b: test_caught(s, '^(TestBolaWorld68a|TestBolaWorld68b)$', b)),  # the supers and their effects
+              ('bola74', lambda s, b: test_caught(s, '^(TestBolaWorld74a|TestBolaWorld74c)$', b)),  # generated fights
+              ('bola74b', lambda s, b: test_caught(s, '^(TestBolaWorld74b|TestBolaWorld74d)$', b)),
               ('char', lambda s, b: harness(s, 'char', 'res://harness/char_adapter.gd')),
               ('cam', lambda s, b: harness(s, 'cam', 'res://harness/camera_adapter.gd')),
               ('own', lambda s, b: harness(s, 'own', 'res://harness/camera_adapter.gd')),

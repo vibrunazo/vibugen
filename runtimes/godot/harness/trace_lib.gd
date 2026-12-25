@@ -14,6 +14,7 @@ const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 const InputReader = preload("res://vibugen_runtime/input/input_reader.gd")
+const DrawOrder = preload("res://vibugen_runtime/rendering/draw_order.gd")
 
 
 # The world of the character's players at the seed tick: its generated states, or with vm its compiled bytes run by
@@ -123,8 +124,9 @@ static func seed_inputs(world: World, ticks: Dictionary) -> void:
 		return
 
 
-# The common actions the fixtures name and how many ticks the release's last, which the runs' traces come from
-const RELEASE_COMMON := "0:14,1:14,2:14,3:17,11:18,40:12,60:10,61:10,62:17,100:30,120:27"
+# Every common action of the release's, which the runs' traces come from, and how many ticks it lasts. All of them: an Explod that names one that
+# is not here is made by IKEMEN GO and not by the runtime, as one that names none that exists
+const RELEASE_COMMON := "0:14,1:14,2:14,3:17,10:20,11:18,12:18,40:12,60:10,61:10,62:17,70:15,71:15,72:15,100:30,101:31,102:31,120:27,130:22"
 
 
 # A list's common actions, "<number>:<ticks>,...": each of one element, for the explods' numbers and lengths
@@ -594,6 +596,12 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 			maps.append("{" + ",".join(kv) + "}")
 		out.store_line("W t=%d slot=%d id=%d x=%s y=%s vars=%s fvars=%s sysvars=%s sysfvars=%s" % [t, slot, e.id,
 			bits(e.pos.x), bits(e.pos.y), maps[0], maps[1], maps[2], maps[3]])
+		out.store_line("S t=%d slot=%d sprpriority=%d" % [t, slot, e.spr_priority])
+	var in_front := PackedStringArray() # the players' own pictures, from the back to the front
+	for item in DrawOrder.of(world):
+		if item.explod == null and item.image == null:
+			in_front.append(str(item.entity.player_no + 1))
+	out.store_line("FRONT t=%d back_to_front=%s" % [t, ",".join(in_front)])
 	for v in v_lines:
 		var e: Entity = world.players[int(v[2])]
 		var kv := []

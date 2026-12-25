@@ -244,7 +244,7 @@ var snd_channel := -1
 var snd_volume := 100
 var snd_freqmul := 1.0
 var snd_stop_on_get_hit := false
-var spr_priority := 0 # sprPriority: the drawing order, for whoever draws; set by the Statedef and a hit, read by nothing here
+var spr_priority := 0 # sprPriority: the drawing order, for whoever draws (rendering/draw_order.gd); set by the Statedef, SprPriority and a hit
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
 # inguarddist: set by hit detection when an enemy in move type A has it in guard distance, cleared before each detection
 # (World.action_finish). A projectile's guard distance is not ported (the build refuses Projectile)

@@ -286,6 +286,17 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 				for p in ctrl["params"]: # playerPush.Run (bytecode.go 10612-10634): value sets or clears the push
 					if p[0] == Op.playerPush_value:
 						crun.player_push = Exp.eval_b(p[1][0], c)
+		"sprPriority":
+			var crun := _redirected(c, ctrl["params"], Op.sprPriority_redirectid, "SprPriority")
+			if crun != null: # sprPriority.Run (bytecode.go 9594-9614): 0 with no value; and layerNo 0, there are no layers yet
+				var v := 0
+				for p in ctrl["params"]:
+					if p[0] == Op.sprPriority_value:
+						v = Exp.eval_i(p[1][0], c)
+					elif p[0] == Op.sprPriority_layerno:
+						Unported.reached("SprPriority's layerno")
+						return false
+				crun.spr_priority = v
 		_:
 			Unported.reached("the controller %s" % ctrl["type"])
 	return false

@@ -578,6 +578,7 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true, "flag_g": true},
 	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
 	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true},
+	"SprPriority": {"value": true},
 	"Width":       {"edge": true, "player": true, "value": true},
 	"VarRangeSet": {"first": true, "last": true, "value": true, "fvalue": true},
 	"HitDef":      hitDefParams, "ReversalDef": reversalDefParams, "HitBy": {"slot": true, "attr": true, "time": true},
@@ -1082,6 +1083,15 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		// offset.Run (bytecode.go 11632-11649): each of the two alone, times the character's scale
 		f.eachParam(c, fallback, []string{"x", "y"}, 'f', func(a, code string) {
 			f.w.line("e.offset.%s = Support.f32(%s * e.local_scale)", a, code)
+		})
+	case "SprPriority":
+		// sprPriority.Run (bytecode.go 9594-9614): the drawing order, 0 with no value, and layerNo 0 (there are no layers
+		// yet: a layerno is refused)
+		if param(c, "value") == nil {
+			f.w.line("e.spr_priority = 0")
+		}
+		f.eachParam(c, fallback, []string{"value"}, 'i', func(_, code string) {
+			f.w.line("e.spr_priority = %s", code)
 		})
 	case "PlayerPush":
 		// playerPush.Run (bytecode.go 10612-10634): value sets or clears the push. priority and affectteam are IKEMEN

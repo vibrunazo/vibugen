@@ -6,8 +6,8 @@ A count is the units (controllers, and states' entries) that hold the reason, in
 branches included; the first-reason column is what the build reports, for reading, not held.
 
 - Bola's own states: 77; with no reason in their entry or any of their controllers: 53
-- controllers: 859; with no reason: 754
-- units the build refuses: 106
+- controllers: 859; with no reason: 755
+- units the build refuses: 105
 
 | Every | First | Reason |
 |---|---|---|
@@ -29,7 +29,6 @@ branches included; the first-reason column is what the build reports, for readin
 | 1 | 1 | the controller ClearClipboard, not ported yet |
 | 1 | 0 | the controller ParentVarAdd, not ported yet |
 | 1 | 0 | the controller ParentVarSet, not ported yet |
-| 1 | 1 | the controller SprPriority, not ported yet |
 | 1 | 1 | the trigger Const size.head.pos.x, not ported yet |
 | 1 | 1 | the trigger IsHomeTeam, not ported yet |
 
