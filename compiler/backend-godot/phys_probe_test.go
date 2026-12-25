@@ -176,7 +176,7 @@ func skipBytecode(t *testing.T, bc []byte, skip map[string]string) []byte {
 			st["controllers"] = kept
 		}
 	}
-	if n == 0 {
+	if n == 0 && len(skip) > 0 {
 		t.Fatal("no controller of the compiled bytes was left out")
 	}
 	b, err := json.Marshal(j)

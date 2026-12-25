@@ -79,6 +79,7 @@ type cmdCaseJ struct {
 	Kind  string `json:"kind"`
 	Socd  int    `json:"socd"`
 	Cmds  []cmdJ `json:"cmds"`
+	Other []cmdJ `json:"other,omitempty"` // a second list on the same buffer, as a player keeps one for each player's commands
 	Ticks []int  `json:"ticks"`
 }
 
@@ -237,16 +238,18 @@ func cmdToJ(c *Command, src string) cmdJ {
 	return j
 }
 
-// cmdTick runs one tick of input through the list: the input update of a character's commands, then BufReset on a
+// cmdTick runs one tick of input through a player's lists, which share a buffer: the input update of a character's commands, then BufReset of each on a
 // tick with no input, or Step (not the AI), in a hit pause or a pause that buffers when the tick says so (char.go 13308-13315).
-func cmdTick(cl *CommandList, in int) {
-	inputUpdate(cl.Buffer, in)
-	if in&inReset != 0 {
-		cl.BufReset()
-		return
-	}
+func cmdTick(lists []*CommandList, in int) {
+	inputUpdate(lists[0].Buffer, in)
 	hpbuf, pausebuf := in&inHitPause != 0, in&inPause != 0
-	cl.Step(false, false, hpbuf, pausebuf, Btoi(hpbuf || pausebuf)+Btoi(in&inExtra != 0))
+	for _, cl := range lists {
+		if in&inReset != 0 {
+			cl.BufReset()
+		} else {
+			cl.Step(false, false, hpbuf, pausebuf, Btoi(hpbuf || pausebuf)+Btoi(in&inExtra != 0))
+		}
+	}
 }
 
 // inputUpdate is the end of CommandList.InputUpdate for a character: B and F from L and R by the facing flag, SOCD,
@@ -305,30 +308,108 @@ func cmdState(cl *CommandList, names []string) string {
 	return sb.String()
 }
 
-// runCmdCase runs a case through IKEMEN GO's code: the result line and the names whose state was ever true. Each
-// tick's state goes into states, when given.
-func runCmdCase(defs []cmdDef, socd int, ticks []int, states map[[16]byte]bool) (string, map[string]bool) {
-	sys.cfg.Input.SOCDResolution = socd
-	cl := NewCommandList(NewInputBuffer())
-	for _, d := range defs {
-		cl.Add(compileCmd(d))
+// cmdArms counts what a tick did to a list's commands, by what a faster matcher could get wrong: was is every command before the tick.
+func cmdArms(arms map[string]int, cl *CommandList, was map[*Command]Command, in int) {
+	underWay := func(c *Command) bool {
+		for _, v := range c.completed {
+			if v {
+				return true
+			}
+		}
+		return c.curtime > 0
 	}
-	names := make([]string, len(cl.Commands))
-	for n, i := range cl.Names {
-		names[i] = n
+	for _, g := range cl.Commands {
+		done := false // a command of the name completed: its buffer time went up, or is full again
+		for k := range g {
+			b := was[&g[k]]
+			done = done || g[k].curbuftime > b.curbuftime || g[k].curbuftime == b.curbuftime && b.curbuftime > 0 && in&(inHitPause|inPause) == 0
+		}
+		for k := range g {
+			c, b := &g[k], was[&g[k]]
+			before := underWay(&b)
+			switch {
+			case in&inReset != 0:
+				if before || b.curbuftime > 0 {
+					arms["reset while one is under way or buffered"]++
+				}
+				continue
+			case before && !underWay(c) && done && c.curbuftime <= b.curbuftime && len(g) > 1:
+				arms["one under way cleared by another of its name"]++
+			}
+			if !before && len(c.steps) > 0 {
+				first := true
+				for _, key := range c.steps[0].keys {
+					t := cl.Buffer.State(key)
+					first = first && (t == 1 || key.slash && t > 0) && (key.chargetime <= 1 || cl.Buffer.StateCharge(key) >= key.chargetime)
+				}
+				if first && !underWay(c) && c.curbuftime < b.curbuftime+1 && len(c.steps) > 1 {
+					arms["begun and undone on one tick"]++
+				}
+				if !first && len(c.steps) == 1 && b.curbuftime > 0 && c.steps[0].keys[0].key != 0 && cl.Buffer.State(c.steps[0].keys[0]) > 1 {
+					arms["one step, its key held after"]++
+				}
+				if !first && b.curbuftime > 0 && in&(inHitPause|inPause) != 0 {
+					arms["an idle one's buffer time held"]++
+				}
+				if !first && b.curbuftime > c.curbuftime {
+					arms["an idle one's buffer time counted down"]++
+				}
+			}
+		}
+	}
+}
+
+// runCmdCase runs a case through IKEMEN GO's code, a list or two on one buffer: the result line and the names whose state was ever true.
+// Each tick's state goes into states and what it did into arms, when given.
+func runCmdCase(defs [][]cmdDef, socd int, ticks []int, states map[[16]byte]bool, arms map[string]int) (string, map[string]bool) {
+	sys.cfg.Input.SOCDResolution = socd
+	var lists []*CommandList
+	var names [][]string
+	for _, ds := range defs {
+		cl := NewCommandList(NewInputBuffer())
+		if len(lists) > 0 {
+			cl.Buffer = lists[0].Buffer
+		}
+		for _, d := range ds {
+			cl.Add(compileCmd(d))
+		}
+		ns := make([]string, len(cl.Commands))
+		for n, i := range cl.Names {
+			ns[i] = n
+		}
+		lists, names = append(lists, cl), append(names, ns)
 	}
 	var lines []string
 	ever := map[string]bool{}
 	for _, in := range ticks {
-		cmdTick(cl, in)
-		lines = append(lines, cmdState(cl, names))
+		var was []map[*Command]Command
+		if arms != nil {
+			for _, cl := range lists {
+				m := map[*Command]Command{}
+				for _, g := range cl.Commands {
+					for k := range g {
+						m[&g[k]] = withCopies(g[k])
+					}
+				}
+				was = append(was, m)
+			}
+		}
+		cmdTick(lists, in)
+		var parts []string
+		for i, cl := range lists {
+			parts = append(parts, cmdState(cl, names[i]))
+			if arms != nil {
+				cmdArms(arms, cl, was[i], in)
+			}
+			for _, n := range names[i] {
+				if cl.GetState(n) {
+					ever[n] = true
+				}
+			}
+		}
+		lines = append(lines, strings.Join(parts, "//"))
 		if states != nil {
 			states[md5.Sum([]byte(lines[len(lines)-1]))] = true
-		}
-		for _, n := range names {
-			if cl.GetState(n) {
-				ever[n] = true
-			}
 		}
 	}
 	text := strings.Join(lines, "\n")
@@ -658,7 +739,7 @@ func genCmd(dir string) {
 	states := map[[16]byte]bool{} // the distinct matcher states after a tick
 	forms := map[[5]int32]bool{}  // the distinct keys: key, slash, tilde, dollar, and whether it has a charge
 	n, dup, solved, unsolvable, anyMatch, targetMatch := 0, 0, 0, 0, 0, 0
-	kinds := map[string]int{}
+	kinds, arms := map[string]int{}, map[string]int{}
 	write := func(c cmdCaseJ, result string) {
 		b, err := json.Marshal(c)
 		check(err)
@@ -750,7 +831,7 @@ func genCmd(dir string) {
 			}
 			held++
 		}
-		result, ever := runCmdCase(defs, socd, ticks, nil)
+		result, ever := runCmdCase([][]cmdDef{defs}, socd, ticks, nil, nil)
 		c := cmdCaseJ{Kind: "cmd", Socd: socd, Ticks: ticks}
 		for _, d := range defs {
 			cm := compileCmd(d)
@@ -762,7 +843,7 @@ func genCmd(dir string) {
 			continue
 		}
 		seen[string(key)] = true
-		runCmdCase(defs, socd, ticks, states)
+		runCmdCase([][]cmdDef{defs}, socd, ticks, states, arms)
 		for _, cj := range c.Cmds {
 			for _, st := range cj.Steps {
 				for _, k := range st.Keys {
@@ -779,6 +860,105 @@ func genCmd(dir string) {
 		}
 		write(c, result)
 		n++
+	}
+	// what a faster matcher could get wrong, drawn apart: two lists on one buffer, two commands of one name of which one completes on the way to
+	// the other, a command of one step whose key stays held, and a step the scope refuses that is never asked for, since the one before is not done
+	rf := rand.New(rand.NewSource(20261226))
+	fast := map[string]int{}
+	for nf := 0; nf < 6000; {
+		kind := pick(rf, []string{"two lists", "two lists", "one name", "held", "refused step not reached"})
+		lists := [][]cmdDef{{randDef(rf, "t")}}
+		socd := 0
+		var press string // the button a refused step waits for: no tick has it
+		switch kind {
+		case "two lists":
+			for i, nd := 0, rf.Intn(3); i < nd; i++ {
+				lists[0] = append(lists[0], randDef(rf, fmt.Sprintf("o%d", i)))
+			}
+			other := []cmdDef{randDef(rf, pick(rf, []string{"t", "o0", "u"}))}
+			for i, nd := 0, rf.Intn(3); i < nd; i++ {
+				other = append(other, randDef(rf, fmt.Sprintf("o%d", i)))
+			}
+			if rf.Intn(3) == 0 { // the same command in both, with a time of its own
+				other[0].src = lists[0][0].src
+			}
+			lists = append(lists, other)
+		case "one name":
+			d := lists[0][0]
+			d.src += ", " + pick(rf, []string{"a", "b", "x", ">c", "F", "~D", "/B"})
+			lists[0] = append(lists[0], d)
+			if rf.Intn(2) == 0 {
+				lists[0][0], lists[0][1] = lists[0][1], lists[0][0]
+			}
+		case "held":
+			lists[0][0].src = randKey(rf)
+		case "refused step not reached":
+			press = randButton(rf)
+			lists[0][0].src = press + ", " + pick(rf, []string{"N", "L", "/R", "~UL", "x|y", "/10a", "L+x"})
+			if rf.Intn(2) == 0 { // the refused key in the first step, behind the button
+				lists[0][0].src = press + "+" + pick(rf, []string{"N", "L", "/R", "~UL", "/10a"}) + pick(rf, []string{"", ", a", ", F"})
+			}
+			lists[0] = append(lists[0], randDef(rf, "o0"))
+		}
+		s := &solver{ib: NewInputBuffer(), cmd: withCopies(compileCmd(lists[0][len(lists[0])-1])), flip: rf.Intn(2) == 0}
+		if kind == "two lists" || kind == "held" {
+			s.cmd = withCopies(compileCmd(lists[0][0]))
+		}
+		sys.cfg.Input.SOCDResolution = socd
+		s.solve(rf)
+		if kind == "two lists" {
+			s.cmd = withCopies(compileCmd(lists[1][0]))
+			s.solve(rf)
+		}
+		steps := s.stepTicks
+		for i, nt := 0, 2+rf.Intn(25); i < nt; i++ {
+			if kind == "held" {
+				s.commit(s.dirs, s.btns)
+			} else {
+				s.commit(s.dirs*rf.Intn(2), s.btns*rf.Intn(2))
+			}
+		}
+		ticks := s.ticks
+		if rf.Intn(2) == 0 {
+			ticks, _ = perturb(rf, ticks, steps, lists[0])
+		}
+		if len(ticks) > 200 {
+			ticks = ticks[:200]
+		}
+		if rf.Intn(3) == 0 {
+			ticks[rf.Intn(len(ticks))] |= inReset
+		}
+		if rf.Intn(3) == 0 {
+			hold := pick(rf, []int{inHitPause, inHitPause | inExtra, inPause})
+			for at, end := rf.Intn(len(ticks)), 1+rf.Intn(20); at < len(ticks) && end > 0; at, end = at+1, end-1 {
+				ticks[at] |= hold
+			}
+		}
+		if press != "" {
+			for i := range ticks {
+				ticks[i] &^= inButtons * keyButton(compileCmd(cmdDef{name: "p", src: press}).steps[0].keys[0].key)
+			}
+		}
+		c := cmdCaseJ{Kind: "cmd", Socd: socd, Ticks: ticks}
+		for i, ds := range lists {
+			for _, d := range ds {
+				cm := compileCmd(d)
+				if i == 0 {
+					c.Cmds = append(c.Cmds, cmdToJ(&cm, d.src))
+				} else {
+					c.Other = append(c.Other, cmdToJ(&cm, d.src))
+				}
+			}
+		}
+		key, _ := json.Marshal(c)
+		if seen[string(key)] {
+			continue
+		}
+		seen[string(key)] = true
+		result, _ := runCmdCase(lists, socd, ticks, states, arms)
+		write(c, result)
+		fast[kind]++
+		nf++
 	}
 	// what the scope refuses, where the first tick reaches it: the port stops
 	// (the stick held at F, or at D and F for "/2DF", with a and x: a charge after "/" reaches StateCharge; and F
@@ -803,6 +983,17 @@ func genCmd(dir string) {
 			}
 			write(cmdCaseJ{Kind: "cmdstop", Socd: r.Intn(5), Cmds: []cmdJ{cmdToJ(&cm, d.src)}, Ticks: ticks}, "stop")
 			nstop++
+			// the same as a later step, and behind another key of the first: the port stops once that one is pressed, on the third tick
+			for _, join := range []string{", ", "+"} {
+				if k := cm.steps[0].keys[0].key; join == "+" && (len(cm.steps) > 1 || cm.steps[0].orLogic || k < CK_L || k > CK_N || k > CK_R && k < CK_UL) {
+					continue // not refused as soon as it is asked: a charge while held, "|", or a later step
+				}
+				later := cmdDef{name: "t", src: "b" + join + src, legacy: d.legacy}
+				lcm := compileCmd(later)
+				first := append([]int{0, 0, inButtons << 1}, ticks...)
+				write(cmdCaseJ{Kind: "cmdstop", Cmds: []cmdJ{cmdToJ(&lcm, later.src)}, Ticks: first}, "stop")
+				nstop++
+			}
 		}
 	}
 	check(cw.Flush())
@@ -812,6 +1003,6 @@ func genCmd(dir string) {
 	fmt.Printf("cmd: %d distinct cases (%d repeats left out), %d with a command that completed, %d where the "+
 		"first definition did; the solver completed %d first definitions on IKEMEN GO's matcher and could not "+
 		"complete %d; perturbations %v; %d distinct keys (key, /, ~, $, a charge) and %d distinct matcher states "+
-		"after a tick; %d cases with a pause; and %d cases that stop\n", n, dup, anyMatch, targetMatch, solved, unsolvable, kinds, len(forms),
-		len(states), held, nstop)
+		"after a tick; %d cases with a pause; %v more for what a faster matcher could get wrong; commands and ticks with %v; and %d cases that stop\n",
+		n, dup, anyMatch, targetMatch, solved, unsolvable, kinds, len(forms), len(states), held, fast, arms, nstop)
 }

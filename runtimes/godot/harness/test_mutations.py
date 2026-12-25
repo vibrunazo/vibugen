@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 import backend_tests
+import cmd_plants
 import swaps
 import sweep
 
@@ -63,6 +64,12 @@ class MutationTests(unittest.TestCase):
         # a panic printed by a passing test is not one either
         self.assertEqual(sweep.excerpt(PASS + 'panic: printed\n' + logged).splitlines()[0],
                          '    b_test.go:4: plain form: 3 differ')
+
+    def test_cmd_plants_apply(self):
+        for label, path, old, new, _ in cmd_plants.PLANTS:
+            text = (Path(cmd_plants.GODOT_ROOT) / path).read_text(encoding='utf-8')
+            self.assertEqual(text.count(old), 1, label)
+            self.assertNotEqual(old, new, label)
 
     def test_backend_tests(self):
         """One test's result is a pass only for exit 0 and its own single PASS; only a measurement may skip."""
@@ -158,7 +165,7 @@ class MutationTests(unittest.TestCase):
         rows = [json.loads(line) for line in (work / (driver.__name__ + '-timings.jsonl')).read_text().splitlines()]
         groups = (['edge', 'blend', 'trace', 'trace2', 'trace3', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'custom', 'bind', 'pause', 'explod', 'override', 'reversal', 'sprpriority', 'persist', 'probe', 'bola53', 'bola65', 'bola68', 'bola74', 'bola74b', 'char', 'cam', 'own', 'turns', 'drawn', 'cmd',
                    'fourway', 'ops', 'halt'] if driver is sweep else
-                  ['edge', 'blend', 'trace', 'trace2', 'trace3', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'custom', 'bind', 'pause', 'explod', 'override', 'reversal', 'sprpriority', 'persist', 'own', 'turns', 'drawn', 'char', 'cam', 'bola53', 'bola65', 'bola68', 'bola74', 'bola74b', 'fourway', 'golden',
+                  ['edge', 'blend', 'trace', 'trace2', 'trace3', 'probe', 'hitdef', 'fall', 'fall58i', 'fall58i2', 'ko', 'ko2', 'hit', 'spark', 'guard', 'custom', 'bind', 'pause', 'explod', 'override', 'reversal', 'sprpriority', 'persist', 'own', 'turns', 'drawn', 'char', 'cam', 'cmd', 'bola53', 'bola65', 'bola68', 'bola74', 'bola74b', 'fourway', 'golden',
                    'compiler'])
         for slot in ['w0', 'w1']:
             ran = [r['group'] for r in rows if r['item'] == 'baseline' and r['slot'] == slot]

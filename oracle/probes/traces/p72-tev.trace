@@ -3,12 +3,12 @@
 # headless observer: G generator, W world pos and all variables, J projectiles, X explods, F palette effects, Z events
 # a Z hit line is one non-zero result of the engine's hit check: at most one per attacker, target and projectile id
 # per tick; the same three on later ticks may be one hit still in contact; whether it landed shows in the E lines
-# pin ba77970298f0d2a9
+# pin f1f9a1b0cf9f8b51
 # seed 12345
 T 0 2 0 1 1 -0 0
-E 0 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 0 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 0 0 1=0
-E 0 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 0 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 0 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -19,9 +19,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 1 3 0 1 2 -0 0
-E 1 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 1 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 1 0 1=0
-E 1 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 1 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 1 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -32,9 +32,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 2 4 0 1 3 -0 0
-E 2 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 2 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 2 0 1=0
-E 2 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 2 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 2 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -45,9 +45,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 3 5 0 1 4 -0 0
-E 3 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 3 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 3 0 1=0
-E 3 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 3 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 3 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -58,9 +58,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 4 6 0 1 5 -0 0
-E 4 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 4 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 4 0 1=0
-E 4 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 4 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 4 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -71,9 +71,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 5 7 0 1 6 -0 0
-E 5 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 5 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 5 0 1=0
-E 5 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 5 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 5 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -84,9 +84,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 6 8 0 1 7 -0 0
-E 6 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 6 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 6 0 1=0
-E 6 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 6 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 6 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -97,9 +97,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 7 9 0 1 8 -0 0
-E 7 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 7 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 7 0 1=0
-E 7 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 7 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 7 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -110,9 +110,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 8 10 0 1 9 -0 0
-E 8 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 8 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 8 0 1=0
-E 8 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 8 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 8 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -123,9 +123,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 9 11 0 1 10 -0 0
-E 9 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 9 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 9 0 1=0
-E 9 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 9 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 9 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -136,9 +136,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 10 12 0 1 11 -0 0
-E 10 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 10 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 10 0 1=0
-E 10 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 10 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 10 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -149,9 +149,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 11 13 0 1 12 -0 0
-E 11 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 11 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 11 0 1=0
-E 11 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 11 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 11 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -162,9 +162,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 12 14 0 1 13 -0 0
-E 12 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 12 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 12 0 1=0
-E 12 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 12 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 12 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -175,9 +175,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 13 15 0 1 14 -0 0
-E 13 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 13 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 13 0 1=0
-E 13 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 13 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 13 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -188,9 +188,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 14 16 0 1 15 -0 0
-E 14 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 14 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 14 0 1=0
-E 14 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 14 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 14 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -201,9 +201,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 15 17 0 1 16 -0 0
-E 15 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 15 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 15 0 1=0
-E 15 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 15 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 15 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -214,9 +214,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 16 18 0 1 17 -0 0
-E 16 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 16 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 16 0 1=0
-E 16 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 16 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 16 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -227,9 +227,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 17 19 0 1 18 -0 0
-E 17 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 17 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 17 0 1=0
-E 17 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 17 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 17 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -240,9 +240,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 18 20 0 1 19 -0 0
-E 18 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 18 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 18 0 1=0
-E 18 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 18 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 18 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -253,9 +253,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 19 21 0 1 20 -0 0
-E 19 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 19 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 19 0 1=0
-E 19 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 19 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 19 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -266,9 +266,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 20 22 0 1 21 -0 0
-E 20 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 20 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 20 0 1=0
-E 20 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 20 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 20 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -279,9 +279,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 21 23 0 1 22 -0 0
-E 21 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 21 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 21 0 1=0
-E 21 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 21 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 21 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -292,9 +292,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 22 24 0 1 23 -0 0
-E 22 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 22 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 22 0 1=0
-E 22 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 22 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 22 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -305,9 +305,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 23 25 0 1 24 -0 0
-E 23 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 23 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 23 0 1=0
-E 23 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 23 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 23 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -318,9 +318,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 24 26 0 1 25 -0 0
-E 24 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 24 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 24 0 1=0
-E 24 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 24 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 24 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -331,9 +331,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 25 27 0 1 26 -0 0
-E 25 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 25 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 25 0 1=0
-E 25 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 25 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 25 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -344,9 +344,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 26 28 0 1 27 -0 0
-E 26 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 26 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 26 0 1=0
-E 26 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 26 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 26 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -357,9 +357,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 27 29 0 1 28 -0 0
-E 27 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 27 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 27 0 1=0
-E 27 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 27 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 27 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -370,9 +370,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 28 30 0 1 29 -0 0
-E 28 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 28 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 28 0 1=0
-E 28 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 28 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 28 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -383,9 +383,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 29 31 1 1 30 -0 0
-E 29 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 29 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 29 0 1=0
-E 29 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 29 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 29 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -396,9 +396,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 30 32 1 1 31 -0 0
-E 30 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 30 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 30 0 1=0
-E 30 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 30 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 30 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -409,9 +409,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 31 33 1 1 32 -0 0
-E 31 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 31 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 31 0 1=0
-E 31 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 31 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 31 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -422,9 +422,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 32 34 1 1 33 -0 0
-E 32 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 32 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 32 0 1=0
-E 32 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 32 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 32 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -435,9 +435,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 33 35 1 1 34 -0 0
-E 33 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 33 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 33 0 1=0
-E 33 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 33 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 33 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -448,9 +448,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 34 36 1 1 35 -0 0
-E 34 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 34 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 34 0 1=0
-E 34 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 34 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 34 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -461,9 +461,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 35 37 1 1 36 -0 0
-E 35 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 35 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 35 0 1=0
-E 35 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 35 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 35 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -474,9 +474,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 36 38 1 1 37 -0 0
-E 36 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 36 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 36 0 1=0
-E 36 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 36 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 36 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -487,9 +487,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 37 39 1 1 38 -0 0
-E 37 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 37 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 37 0 1=0
-E 37 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 37 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 37 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -500,9 +500,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 38 40 1 1 39 -0 0
-E 38 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 38 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 38 0 1=0
-E 38 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 38 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 38 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -513,9 +513,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 39 41 1 1 40 -0 0
-E 39 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 39 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 39 0 1=0
-E 39 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 39 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 39 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -526,9 +526,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 40 42 1 1 41 -0 0
-E 40 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 40 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 40 0 1=0
-E 40 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 40 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 40 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -539,9 +539,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 41 43 1 1 42 -0 0
-E 41 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 41 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 41 0 1=0
-E 41 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 41 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 41 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -552,9 +552,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 42 44 1 1 43 -0 0
-E 42 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 42 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 42 0 1=0
-E 42 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 42 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 42 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -565,9 +565,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 43 45 1 1 44 -0 0
-E 43 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 43 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 43 0 1=0
-E 43 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 43 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 43 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -578,9 +578,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 44 46 1 1 45 -0 0
-E 44 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 44 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 44 0 1=0
-E 44 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 44 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 44 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -591,9 +591,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 45 47 1 1 46 -0 0
-E 45 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 45 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 45 0 1=0
-E 45 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 45 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 45 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -604,9 +604,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 46 48 1 1 47 -0 0
-E 46 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 46 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 46 0 1=0
-E 46 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 46 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 46 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -617,9 +617,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 47 49 1 1 48 -0 0
-E 47 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 47 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 47 0 1=0
-E 47 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 47 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 47 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -630,9 +630,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 48 50 1 1 49 -0 0
-E 48 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 48 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 48 0 1=0
-E 48 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 48 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 48 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -643,9 +643,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 49 51 1 1 50 -0 0
-E 49 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 49 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 49 0 1=0
-E 49 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 49 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 49 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -656,9 +656,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 50 52 1 1 51 -0 0
-E 50 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 50 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 50 0 1=0
-E 50 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 50 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 50 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -669,9 +669,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 51 53 1 1 52 -0 0
-E 51 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 51 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 51 0 1=0
-E 51 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 51 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 51 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -682,9 +682,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 52 54 1 1 53 -0 0
-E 52 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 52 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 52 0 1=0
-E 52 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 52 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 52 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -695,9 +695,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 53 55 1 1 54 -0 0
-E 53 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 53 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 53 0 1=0
-E 53 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 53 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 53 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -708,9 +708,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 54 56 1 1 55 -0 0
-E 54 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 54 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 54 0 1=0
-E 54 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 54 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 54 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -721,9 +721,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 55 57 1 1 56 -0 0
-E 55 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 55 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 55 0 1=0
-E 55 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 55 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 55 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -734,9 +734,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 56 58 1 1 57 -0 0
-E 56 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 56 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 56 0 1=0
-E 56 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 56 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 56 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -747,9 +747,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 57 59 1 1 58 -0 0
-E 57 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 57 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 57 0 1=0
-E 57 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 57 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 57 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -760,9 +760,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 58 60 1 1 59 -0 0
-E 58 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 58 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 58 0 1=0
-E 58 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 58 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 58 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -773,9 +773,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 59 61 1 1 60 -0 0
-E 59 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 59 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 59 0 1=0
-E 59 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 59 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 59 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -786,9 +786,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 60 62 1 1 61 -0 0
-E 60 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 60 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 60 0 1=0
-E 60 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 60 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 60 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -799,9 +799,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 61 63 1 1 62 -0 0
-E 61 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 61 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 61 0 1=0
-E 61 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 61 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 61 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -812,9 +812,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 62 64 1 1 63 -0 0
-E 62 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 62 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 62 0 1=0
-E 62 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 62 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 62 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -825,9 +825,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 63 65 1 1 64 -0 0
-E 63 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 63 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 63 0 1=0
-E 63 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 63 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 63 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -838,9 +838,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 64 66 1 1 65 -0 0
-E 64 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 64 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 64 0 1=0
-E 64 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 64 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 64 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -851,9 +851,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 65 67 1 1 66 -0 0
-E 65 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 65 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 65 0 1=0
-E 65 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 65 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 65 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -864,9 +864,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 66 68 1 1 67 -0 0
-E 66 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 66 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 66 0 1=0
-E 66 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 66 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 66 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -877,9 +877,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 67 69 1 1 68 -0 0
-E 67 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 67 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 67 0 1=0
-E 67 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 67 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 67 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -890,9 +890,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 68 70 1 1 69 -0 0
-E 68 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 68 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 68 0 1=0
-E 68 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 68 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 68 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -903,9 +903,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 69 71 1 1 70 -0 0
-E 69 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 69 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 69 0 1=0
-E 69 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 69 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 69 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -916,9 +916,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 70 72 1 1 71 -0 0
-E 70 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 70 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 70 0 1=0
-E 70 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 70 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 70 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -929,9 +929,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 71 73 1 1 72 -0 0
-E 71 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 71 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 71 0 1=0
-E 71 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 71 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 71 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -942,9 +942,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 72 74 1 1 73 -0 0
-E 72 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 72 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 72 0 1=0
-E 72 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 72 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 72 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -955,9 +955,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 73 75 1 1 74 -0 0
-E 73 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 73 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 73 0 1=0
-E 73 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 73 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 73 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -968,9 +968,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 74 76 1 1 75 -0 0
-E 74 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 74 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 74 0 1=0
-E 74 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 74 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 74 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -981,9 +981,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 75 77 1 1 76 -0 0
-E 75 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 75 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 75 0 1=0
-E 75 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 75 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 75 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -994,9 +994,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 76 78 1 1 77 -0 0
-E 76 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 76 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 76 0 1=0
-E 76 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 76 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 76 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1007,9 +1007,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 77 79 1 1 78 -0 0
-E 77 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 77 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 77 0 1=0
-E 77 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 77 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 77 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1020,9 +1020,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 78 80 1 1 79 -0 0
-E 78 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 78 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 78 0 1=0
-E 78 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 78 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 78 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1033,9 +1033,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 79 81 1 1 80 -0 0
-E 79 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 79 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 79 0 1=0
-E 79 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 79 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 79 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1046,9 +1046,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 80 82 1 1 81 -0 0
-E 80 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 80 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 80 0 1=0
-E 80 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 80 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 80 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1059,9 +1059,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 81 83 1 1 82 -0 0
-E 81 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 81 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 81 0 1=0
-E 81 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 81 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 81 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1072,9 +1072,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 82 84 1 1 83 -0 0
-E 82 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 82 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 82 0 1=0
-E 82 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 82 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 82 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1085,9 +1085,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 83 85 1 1 84 -0 0
-E 83 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 83 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 83 0 1=0
-E 83 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 83 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 83 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1098,9 +1098,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 84 86 1 1 85 -0 0
-E 84 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 84 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 84 0 1=0
-E 84 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 84 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 84 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1111,9 +1111,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 85 87 1 1 86 -0 0
-E 85 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 85 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 85 0 1=0
-E 85 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 85 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 85 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1124,9 +1124,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 86 88 1 1 87 -0 0
-E 86 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 86 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 86 0 1=0
-E 86 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 86 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 86 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1137,9 +1137,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 87 89 1 1 88 -0 0
-E 87 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 87 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 87 0 1=0
-E 87 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 87 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 87 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1150,9 +1150,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 88 90 1 1 89 -0 0
-E 88 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 88 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 88 0 1=0
-E 88 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 88 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 88 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1163,9 +1163,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 89 91 1 1 90 -0 0
-E 89 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 89 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 89 0 1=0
-E 89 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 89 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 89 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1176,9 +1176,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 90 92 1 1 91 -0 0
-E 90 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 90 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 90 0 1=0
-E 90 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 90 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 90 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1189,9 +1189,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 91 93 1 1 92 -0 0
-E 91 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 91 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 91 0 1=0
-E 91 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 91 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 91 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1202,9 +1202,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 92 94 1 1 93 -0 0
-E 92 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 92 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 92 0 1=0
-E 92 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 92 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 92 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1215,9 +1215,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 93 95 1 1 94 -0 0
-E 93 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 93 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 93 0 1=0
-E 93 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 93 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 93 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1228,9 +1228,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 94 96 1 1 95 -0 0
-E 94 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 94 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 94 0 1=0
-E 94 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 94 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 94 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1241,9 +1241,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 95 97 1 1 96 -0 0
-E 95 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 95 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 95 0 1=0
-E 95 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 95 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 95 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1254,9 +1254,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 96 98 1 1 97 -0 0
-E 96 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 96 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 96 0 1=0
-E 96 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 96 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 96 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1267,9 +1267,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 97 99 1 1 98 -0 0
-E 97 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 97 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 97 0 1=0
-E 97 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 97 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 97 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1280,9 +1280,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 98 100 1 1 99 -0 0
-E 98 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 98 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 98 0 1=0
-E 98 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 98 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 98 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1293,9 +1293,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 99 101 1 1 100 -0 0
-E 99 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 99 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 99 0 1=0
-E 99 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 99 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 99 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1306,9 +1306,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 100 102 1 1 101 -0 0
-E 100 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 100 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 100 0 1=0
-E 100 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 100 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 100 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1319,9 +1319,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 101 103 1 1 102 -0 0
-E 101 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 101 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 101 0 1=0
-E 101 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 101 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 101 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1332,9 +1332,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 102 104 1 1 103 -0 0
-E 102 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 102 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 102 0 1=0
-E 102 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 102 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 102 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1345,9 +1345,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 103 105 1 1 104 -0 0
-E 103 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 103 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 103 0 1=0
-E 103 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 103 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 103 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1358,9 +1358,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 104 106 1 1 105 -0 0
-E 104 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 104 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 104 0 1=0
-E 104 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 104 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 104 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1371,9 +1371,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 105 107 1 1 106 -0 0
-E 105 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 105 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 105 0 1=0
-E 105 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 105 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 105 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1384,9 +1384,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 106 108 1 1 107 -0 0
-E 106 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 106 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 106 0 1=0
-E 106 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 106 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 106 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1397,9 +1397,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 107 109 1 1 108 -0 0
-E 107 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 107 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 107 0 1=0
-E 107 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 107 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 107 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1410,9 +1410,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 108 110 1 1 109 -0 0
-E 108 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 108 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 108 0 1=0
-E 108 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 108 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 108 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1423,9 +1423,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 109 111 1 1 110 -0 0
-E 109 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 109 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 109 0 1=0
-E 109 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 109 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 109 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1436,9 +1436,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 110 112 1 1 111 -0 0
-E 110 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 110 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 110 0 1=0
-E 110 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 110 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 110 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1449,9 +1449,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 111 113 1 1 112 -0 0
-E 111 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 111 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 111 0 1=0
-E 111 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 111 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 111 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1462,9 +1462,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 112 114 1 1 113 -0 0
-E 112 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 112 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 112 0 1=0
-E 112 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 112 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 112 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1475,9 +1475,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 113 115 1 1 114 -0 0
-E 113 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 113 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 113 0 1=0
-E 113 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 113 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 113 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1488,9 +1488,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 114 116 1 1 115 -0 0
-E 114 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 114 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 114 0 1=0
-E 114 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 114 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 114 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1501,9 +1501,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 115 117 1 1 116 -0 0
-E 115 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 115 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 115 0 1=0
-E 115 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 115 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 115 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1514,9 +1514,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 116 118 1 1 117 -0 0
-E 116 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 116 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 116 0 1=0
-E 116 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 116 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 116 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1527,9 +1527,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 117 119 1 1 118 -0 0
-E 117 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 117 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 117 0 1=0
-E 117 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 117 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 117 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1540,9 +1540,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 118 120 1 1 119 -0 0
-E 118 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 118 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 118 0 1=0
-E 118 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 118 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 118 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1553,9 +1553,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 119 121 1 1 120 -0 0
-E 119 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 119 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 119 0 1=0
-E 119 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 119 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 119 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1566,9 +1566,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 120 122 1 1 121 -0 0
-E 120 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 120 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 120 0 1=0
-E 120 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 120 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 120 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1579,9 +1579,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 121 123 1 1 122 -0 0
-E 121 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 121 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 121 0 1=0
-E 121 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 121 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 121 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1592,9 +1592,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 122 124 1 1 123 -0 0
-E 122 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 122 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 122 0 1=0
-E 122 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 122 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 122 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1605,9 +1605,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 123 125 1 1 124 -0 0
-E 123 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 123 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 123 0 1=0
-E 123 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 123 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 123 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1618,9 +1618,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 124 126 1 1 125 -0 0
-E 124 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 124 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 124 0 1=0
-E 124 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 124 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 124 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1631,9 +1631,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 125 127 1 1 126 -0 0
-E 125 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 125 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 125 0 1=0
-E 125 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 125 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 125 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1644,9 +1644,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 126 128 1 1 127 -0 0
-E 126 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 126 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 126 0 1=0
-E 126 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 126 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 126 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1657,9 +1657,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 127 129 1 1 128 -0 0
-E 127 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 127 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 127 0 1=0
-E 127 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 127 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 127 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1670,9 +1670,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 128 130 1 1 129 -0 0
-E 128 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 128 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 128 0 1=0
-E 128 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 128 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 128 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1683,9 +1683,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 129 131 1 1 130 -0 0
-E 129 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 129 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 129 0 1=0
-E 129 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 129 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 129 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1696,9 +1696,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 130 132 1 1 131 -0 0
-E 130 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 130 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 130 0 1=0
-E 130 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 130 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 130 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1709,9 +1709,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 131 133 1 1 132 -0 0
-E 131 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 131 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 131 0 1=0
-E 131 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 131 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 131 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1722,9 +1722,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 132 134 1 1 133 -0 0
-E 132 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 132 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 132 0 1=0
-E 132 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 132 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 132 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1735,9 +1735,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 133 135 1 1 134 -0 0
-E 133 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 133 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 133 0 1=0
-E 133 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 133 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 133 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1748,9 +1748,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 134 136 1 1 135 -0 0
-E 134 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 134 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 134 0 1=0
-E 134 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 134 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 134 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1761,9 +1761,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 135 137 1 1 136 -0 0
-E 135 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 135 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 135 0 1=0
-E 135 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 135 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 135 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1774,9 +1774,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 136 138 1 1 137 -0 0
-E 136 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 136 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 136 0 1=0
-E 136 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 136 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 136 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1787,9 +1787,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 137 139 1 1 138 -0 0
-E 137 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 137 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 137 0 1=0
-E 137 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 137 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 137 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1800,9 +1800,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 138 140 1 1 139 -0 0
-E 138 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 138 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 138 0 1=0
-E 138 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 138 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 138 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0
@@ -1813,9 +1813,9 @@ L 56 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 
 L 57 enable false time 0 cycle [0 0 0 0] sintime [0 0 0 0] add [0 0 0] mul [0 0 0] sinadd [0 0 0] color 0 hue 0 invertall false eadd [0 0 0] emul [0 0 0] ecolor 0 ehue 0 einvertall false
 F all enable false time 0 color 1 add [0 0 0] mul [256 256 256] | bg enable false time 0 color 1 add [0 0 0] mul [256 256 256]
 T 139 141 1 1 140 -0 0
-E 139 0 56 1 0 56 0 S I -70 0 0 0 0 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
+E 139 0 56 1 0 56 191 S I -70 0 0 0 10 1 1000 0 0 1 0 0 0 0 00000 0 2053226930 0
 V 139 0 1=0
-E 139 1 57 2 0 57 0 S I 70 0 0 0 0 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
+E 139 1 57 2 0 57 191 S I 70 0 0 0 10 1 1000 0 0 -1 0 0 0 0 00000 0 2053226930 0
 V 139 1 1=0
 G 12345
 K scale 1 ywb 0 zidt 0 snap 0 prev -70 70 0 0

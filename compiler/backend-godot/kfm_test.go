@@ -56,7 +56,11 @@ func TestKfmMatches(t *testing.T) {
 			for pair, players := range map[string][]string{"kk": {"kfm", "kfm"}, "k7": {"kfm", "kfm720"}, "7k": {"kfm720", "kfm"}} {
 				trace := filepath.Join(work, pair, f[0]+".trace")
 				if _, err := os.Stat(trace); err != nil {
-					t.Logf("%s %s: no trace, not compared", pair, f[0])
+					if os.Getenv("VG_REQUIRE") == "1" {
+						t.Errorf("VG_REQUIRE=1, and %s %s has no trace", pair, f[0])
+					} else {
+						t.Logf("%s %s: no trace, not compared", pair, f[0])
+					}
 					continue
 				}
 				t.Run(pair+"/"+f[0], func(t *testing.T) {

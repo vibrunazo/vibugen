@@ -8,5 +8,5 @@ time = 1
 
 [State -1, the probe]
 type = ChangeState
-trigger1 = roundstate = 2 && stateno != [1100, 1499]
+trigger1 = roundstate = 2 && movetype != H && stateno != [1100, 1499]
 value = 1100

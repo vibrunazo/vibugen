@@ -70,7 +70,7 @@ The runtime gives the same in its three forms (`TestSprPriorityProbe`): the prio
 ## A second round (p72b), written before its run
 
 The review of step 1d.4 took the clear at a round's start out of the runtime and nothing failed: p72 has one round. `p72b.input` is p72 with 1,000 frames. On the clock's 171, past p72's end, P1 beats P2 with one hit of 1,000. While the
-round is over (`roundstate > 2`) state -2 sets both priorities on every tick, P1's to 7 and P2's to 3. The common Statedef 0 says `sprpriority = 0`, so only the ticks before it is entered can show what a round begins with.
+round is over (`roundstate > 2`) state -2 sets both priorities on every tick, P1's to 7 and P2's to 3. The common Statedef 0 says `sprpriority = 0`, so only the ticks before it is entered can show what a round begins with. The common 5900 enters it on the first tick of every round but the first, so vgspr has a 5900 and an intro, 191, of its own, which last to the fight and say nothing of it.
 
 Expected, after p72's table:
 
@@ -82,5 +82,11 @@ Expected, after p72's table:
 | from its tick 140 | p72's table again, for the variables are cleared too | |
 
 P2 falls after the KO, and states 5100, 5110 and 5150 have a priority of their own: on the tick one is entered P2 has that one. The runtime: 0 values differ, in the three forms.
+
+**Result** (2026-12-25), stock and the headless build alike: as expected at the round's last tick, 1,512, at the second round's ticks 0 to 139 and from 140 on. P2 never leaves 5100, which has no animation here, so the round ends by its longest wait.
+Not as expected: P2 has 3 on the tick it enters 5100 too. The reading was wrong: the priority there is the dust's, an explod's, and not the Statedef's. The runtime gives the same in its three forms, and without the clear at a round's start 280 values differ.
+
+It took four corrections of the fixture before the run could show it: P2's own state -1 took it out of the hit; the run was too short; vgspr had no state 180, which every character brings; and the common 5900 went to state 0 on the
+second round's first tick, which hid the error planted. The runs of p72 were made again with each, and its values are the same: before the fight both are in 191 now instead of 0.
 
 Least sure of, before p72's run: that a hit's two are set at the end of the very tick of the HitDef; and the equal ones, since IKEMEN GO's own comment there says "Place newer sprites first".

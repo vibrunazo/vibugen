@@ -3,7 +3,8 @@
 # tick, and writes the matcher's state after every tick as the oracle writes IKEMEN GO's (cmdState), as a digest, or
 # whole when VG_CMD_FULL is set. Harness code, not part of the runtime: the order of a tick (the input update, then
 # BufReset on a tick with no input, else Step) mirrors the oracle's cmdTick, from CharList.commandUpdate (char.go
-# 13277-13312).
+# 13277-13312). A case with "other" has a second list on the same buffer, as an entity keeps one for each player's
+# commands (Entity.step_commands).
 extends RefCounted
 
 const InputReader := preload("res://vibugen_runtime/input/input_reader.gd")
@@ -27,25 +28,34 @@ static func _bit(v: bool) -> String:
 
 func run_case(k: Dictionary) -> String:
 	InputReader.method = int(k["socd"])
-	var cl := CommandList.new(InputBuffer.new())
-	cl.add_rows(k["cmds"])
-	var names := PackedStringArray()
-	names.resize(cl.commands.size())
-	for n: String in cl.names:
-		names[cl.names[n]] = n
+	var lists: Array[CommandList] = []
+	var names: Array[PackedStringArray] = []
+	for rows: Array in ([k["cmds"], k["other"]] if k.has("other") else [k["cmds"]]):
+		var cl := CommandList.new(lists[0].buffer if lists else InputBuffer.new())
+		cl.add_rows(rows)
+		var ns := PackedStringArray()
+		ns.resize(cl.commands.size())
+		for n: String in cl.names:
+			ns[cl.names[n]] = n
+		lists.append(cl)
+		names.append(ns)
 	Unported.reason = ""
 	var lines := PackedStringArray()
 	for t in k["ticks"]:
 		var held := int(t)
-		cl.input_update(held & 0x3fff, held & FLIP != 0)
-		if held & RESET != 0:
-			cl.buf_reset()
-		else:
-			var hold := held & (HIT_PAUSE | PAUSE) != 0
-			cl.step(hold, int(hold) + int(held & EXTRA != 0))
+		lists[0].input_update(held & 0x3fff, held & FLIP != 0)
+		for cl in lists:
+			if held & RESET != 0:
+				cl.buf_reset()
+			else:
+				var hold := held & (HIT_PAUSE | PAUSE) != 0
+				cl.step(hold, int(hold) + int(held & EXTRA != 0))
 		if Unported.reason != "":
 			return "stop"
-		lines.append(_state(cl, names))
+		var parts := PackedStringArray()
+		for i in lists.size():
+			parts.append(_state(lists[i], names[i]))
+		lines.append("//".join(parts))
 	var text := "\n".join(lines)
 	if full:
 		return text.replace("\n", ";")

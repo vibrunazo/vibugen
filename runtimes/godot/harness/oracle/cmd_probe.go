@@ -185,7 +185,7 @@ func cmdProbe(charCmd, commonCmd, script string, preframes int, all bool, facing
 			if p == 1 {
 				in = inFlip
 			}
-			cmdTick(cl, in)
+			cmdTick([]*CommandList{cl}, in)
 		}
 		var facing map[int][2]float64
 		if facingTrace != "" {
@@ -202,7 +202,7 @@ func cmdProbe(charCmd, commonCmd, script string, preframes int, all bool, facing
 			} else if p == 1 { // P2 faces left: back and forward are R and L
 				in |= inFlip
 			}
-			cmdTick(cl, in)
+			cmdTick([]*CommandList{cl}, in)
 			for _, n := range ns {
 				if cl.GetState(vars[n]) {
 					on[n] = append(on[n], t)

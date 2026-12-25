@@ -289,3 +289,33 @@ type = ChangeState
 trigger1 = time = 20
 value = 0
 ctrl = 1
+
+; The win pose, which every character brings itself
+[Statedef 180]
+type = S
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+; Every round begins with an intro that lasts to the fight and says nothing of the priority: the common 5900 goes to state 0 from the second round
+; on, whose Statedef sets it and would hide what the round begins with
+[Statedef 5900]
+type = S
+
+[State 5900, the intro]
+type = ChangeState
+trigger1 = 1
+value = 191
+
+[Statedef 191]
+type = S
+physics = N
+anim = 10
+ctrl = 0
+velset = 0, 0
+
+[State 191, to the fight]
+type = ChangeState
+trigger1 = roundstate = 2
+value = 0

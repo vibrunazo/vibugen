@@ -939,6 +939,7 @@ def swaps():
     add('all three', HIT_RESULT, 'spr: a hit without the striker\'s sets it to 0', ('		if hd.p1sprpriority != HitDef.IERR:\n			c.spr_priority = hd.p1sprpriority', '		c.spr_priority = hd.p1sprpriority if hd.p1sprpriority != HitDef.IERR else 0'))
     add('all three', HIT_RESULT, 'spr: a hit leaves that of the one hit', ('		getter.spr_priority = hd.p2sprpriority\n', ''))
     add('all three', 'runtimes/godot/vibugen_runtime/rendering/draw_order.gd', 'spr: at one priority the later turn\'s in front', ('items[at - 1].priority >= item.priority', 'items[at - 1].priority > item.priority'))
+    add('all three', ENTITY, 'spr: a round begins with the last one\'s', ('\tspr_priority = 0\n', ''))
     # a HitDef that outlives its state (labelled "persist:"): a Statedef's hitdefpersist
     add(PF, GODOT_GO, 'persist: hitdefpersist 1 not read', ('				case v.konst != nil && v.konst.ToB():\n				case v.konst != nil:', '				case v.konst != nil && v.konst.ToB() && p.Name != "hitdefpersist":\n				case v.konst != nil:'))
     add(PF, GODOT_GO, 'persist: every hitdefpersist keeps it', ('				case v.konst != nil && v.konst.ToB():\n				case v.konst != nil:', '				case v.konst != nil && (v.konst.ToB() || p.Name == "hitdefpersist"):\n				case v.konst != nil:'))
@@ -1588,7 +1589,7 @@ def apply(text, pairs):
 
 
 # in place of a test's pattern: kinds of the harness's own cases, which are no Go test, each with its adapter
-CASES = {'own': 'res://harness/camera_adapter.gd', 'turns': 'res://harness/camera_adapter.gd', 'drawn': 'res://harness/camera_adapter.gd', 'cam': 'res://harness/camera_adapter.gd', 'char': 'res://harness/char_adapter.gd'}
+CASES = {'own': 'res://harness/camera_adapter.gd', 'turns': 'res://harness/camera_adapter.gd', 'drawn': 'res://harness/camera_adapter.gd', 'cam': 'res://harness/camera_adapter.gd', 'char': 'res://harness/char_adapter.gd', 'cmd': 'res://harness/cmd_adapter.gd'}
 
 
 def main():
@@ -1678,6 +1679,7 @@ def main():
               ('drawn', 'drawn'),
               ('char', 'char'),
               ('cam', 'cam'),
+              ('cmd', 'cmd'),
               ('bola53', '^(TestBolaWorld53a|TestBolaWorld53b)$'),  # apart for the same reason
               ('bola65', '^(TestBolaWorld65a|TestBolaWorld65b)$'),  # the throw, a KO and the next round
               ('bola68', '^(TestBolaWorld68a|TestBolaWorld68b)$'),  # the supers and their effects
