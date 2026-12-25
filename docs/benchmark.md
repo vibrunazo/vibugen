@@ -409,3 +409,28 @@ count at all (arms up to 58.6 % apart, the load up to 41 %) and is there for the
 (char.go 3522, 11948). It made arm 7 11,074 µs in the editor build and 7,940 in the release export. Those two runs are void, and every arm was timed again.
 
 The release export's end states equal the editor build's in every arm, and the debug export ran arms 1c, 4d and 7 with no script error (that was before the set-up was corrected). The timing's scripts are not in the repository.
+
+## The speed step: the command matcher (2026-12-25)
+
+**Written before the timing.** The world, the arms and the rule are those of the world of 26 above; no limit is changed. The runtime's three shortcuts (`docs/port-map.md`): A, an idle command leaves at once; B, each key is read once a tick;
+C, a command at rest is stepped only on a tick its first step matches.
+
+**Versions**, alternating in one session, each its own release export: `old`, the runtime before the step (59777fc); `ab` (52c8abd); `abc` (8c142a4); `bc`, the last without A's way out, which C may have made needless. A fifth, `abcT`, is
+not in the repository: the runtime of `abc`, with Bola's triggers written another way by a prototype of the generator (below). Arms 1c, 4, 4d and 7, seven rounds. All versions must reach the same end state in each arm, or the run stops.
+
+**Expected**, release, µs a tick, from the proposal of the step, worked out from the first timing's 186 µs a list and before any of it was built:
+
+| | old | ab | abc | Limit |
+|---|---|---|---|---|
+| one of Bola's lists | 186 | 70 | 22 | |
+| arm 4 | 1,954 | 1,260 | 970 | 2,000 |
+| arm 4d | 7,489 | 3,310 | 1,590 | none of its own |
+| arm 7 | 4,135 | 3,440 | 3,150 | 4,000 |
+
+C stays only if it saves at least half of what is expected of it: 145 of arm 4's 290, 860 of 4d's 1,720. `bc` is expected to equal `abc`; if it does, A's way out comes out of the code.
+
+**What was seen before this was written:** each version's arms were run once on a busy machine, to compare their end states, which are equal. Those times were seen. They are not results, and the expectations above are older than they are.
+
+**A controller's cost.** Bola's controllers cost about 2.0 µs each where 1.06 was expected. Counted in the generated code, not timed: 112 of Bola's 1,002 controllers are written with a `Value` object for each operand, and 90 of the 112 are in
+the states -1, -2 and -3, which run on every tick: 90 of the 181 there. The generator writes a trigger that way when it would split into more than four paths, and an `&&` between trigger lines splits when one side is a number, as `movecontact` is,
+though a trigger is only ever asked whether it is zero. The timing calls the three states alone, in both ways of writing, and the calls that their triggers make.
