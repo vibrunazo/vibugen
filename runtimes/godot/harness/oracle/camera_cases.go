@@ -93,6 +93,7 @@ type hitProps struct {
 	GhvHitid, GhvPlayerid, GhvShake                       int32
 	GhvTargetedBy                                         [][2]int32
 	MoveTimes                                             [2]int32 // superMovetime, pauseMovetime
+	Contact                                               [2]int32 // mctype and mctime, an earlier contact's
 	Res                                                   hitResProps
 }
 
@@ -424,6 +425,7 @@ func makeHitChar(cc camChar, id int32) *Char {
 	c.hitdefTargets, c.targets = h.HitdefTargets, h.Targets
 	c.ghv.hitid, c.ghv.playerid, c.ghv.hitshaketime, c.ghv.targetedBy = h.GhvHitid, h.GhvPlayerid, h.GhvShake, h.GhvTargetedBy
 	c.superMovetime, c.pauseMovetime = h.MoveTimes[0], h.MoveTimes[1]
+	c.mctype, c.mctime = MoveContact(h.Contact[0]), h.Contact[1]
 	c.playerNo = int(id - 56)
 	c.teamside = h.Teamside
 	x := h.Res
@@ -1363,6 +1365,11 @@ func runCamCase(k camCase) (out string) {
 			o = append(o, fmt.Sprintf("palfx %d %d add %v mul %v sinadd %v %d color %s invert %d %d neg %d", p.time, p.sintime[0], p.add, p.mul, p.sinadd,
 				p.cycletime[0], encF(p.color), Btoi(p.invertall), p.invertblend, Btoi(p.allowNeg)))
 		}
+		for _, c := range chars { // and what the tick after makes of it
+			c.tickContact()
+			o = append(o, fmt.Sprintf("tick %d %d %d %d hdtb %v hdt %v mc %d %d hits %d %d", Btoi(c.hitdefContact), c.hitdef.attr, c.hitdef.reversal_attr,
+				Btoi(c.hitdef.ltypehit), c.hitdefTargetsBuffer, c.hitdefTargets, c.mctype, c.mctime, c.hitCount, c.guardCount))
+		}
 		return strings.Join(o, " | ")
 	case "ko":
 		return runKo(k)
@@ -1977,6 +1984,16 @@ func randReversal(r *rand.Rand, chars []camChar, aimed bool, arms map[string]int
 		if h := chars[j].Hit; h.Attr > 0 && r.Intn(8) == 0 { // a HitDef that is spent keeps its attribute under the sign (updateStateType)
 			h.Attr |= IErr
 			arms["a spent HitDef"]++
+		}
+		if r.Intn(4) == 0 { // an earlier contact, one that was reversed among them, whose HitDef may have no end to its hits now
+			chars[j].Hit.Contact = [2]int32{int32(r.Intn(4)), int32(r.Intn(5))}
+			if chars[j].Hit.Contact[0] == int32(MC_Reversed) && r.Intn(2) == 0 {
+				chars[j].Hit.Hitonce = 0
+			}
+			arms["an earlier contact"]++
+		}
+		if r.Intn(4) == 0 { // one its HitDef has met before, who is no longer there
+			chars[j].Hit.HitdefTargets = append(append([]int32{}, chars[j].Hit.HitdefTargets...), 90)
 		}
 	}
 	arms[fmt.Sprintf("by %s", []string{"", "P1", "P2", "both"}[who])]++

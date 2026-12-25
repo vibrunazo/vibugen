@@ -5,6 +5,11 @@ plan answers it with a benchmark against a budget stated before measuring. This 
 derived and what step 4 of Milestone 1a measures against it, with its caveats, all written before the first timing.
 The timings follow, under their own heading.
 
+**No world on this page has a command list** (found on 2026-12-24, after all of its timings up to that day): the benchmark's worlds are
+built without inputs, so their players have no commands and `World.command_update` passes them by. Every tick timed here is therefore
+too short by the command matching, the baselines among them. What is a difference between two of them stands: the cost per controller, of a
+held character, of an explod and an afterimage, and the comparison of the forms, the builds and the Godot versions.
+
 ## The budget, set on 2026-12-10 before any timing
 
 From plan 7.2: the world tick for 6 players and 20 helpers takes at most **4 ms on desktop** and **8 ms in a web
@@ -87,6 +92,7 @@ Generated code stays unless it misses the budget and the interpreter meets it (p
    can differ between the two: the editor build keeps the debug checks the release template leaves out. The desktop
    timings below name the binary they ran on, and only the exported builds' are held against the budget.
    A desktop export is a Godot launch like the web one, and waits for the same ruling.
+9. **No commands** (added on 2026-12-24): the worlds have no command list, as the note at the top says.
 
 ## Timings
 
@@ -155,7 +161,7 @@ forms differ by far more than that.
 
 Each pair is the short count's and the long count's. Ops's fallback figures subtract the void fallback baseline, about 1% of them. On ops the fallback form costs about five times the plain form,
 and the interpreter about thirty times. The plain form's vgblock figure is void: its controllers cost so little that
-the tick's own 15 µs is most of what is timed.
+the tick's own 15 µs (with no command matching) is most of what is timed.
 
 ### The exported builds, 2026-12-11
 
@@ -274,7 +280,7 @@ the lower one in 23 of the 24 rows and its median in 21. Each version was timed 
 interleaved, so this shows that 4.8 is not slower here, not by how much it is faster. An earlier 4.8 run is left out:
 Go builds ran on the machine during it, and three cells were void. The exported builds were not timed again.
 
-**The tick around the controllers costs more than in 1a**: the plain baseline, two players and no controller, is about
+**The tick around the controllers costs more than in 1a**: the plain baseline, two players with no controller and no commands, is about
 0.11 ms at its fastest here and was 0.012 ms on 2026-12-11, before the camera, the push, the round and the hits were
 ported. The budget's half for that part is 2 ms, for six players and twenty helpers.
 
@@ -282,7 +288,7 @@ ported. The budget's half for that part is 2 ms, for six players and twenty help
 
 The binds (step 1d.1) put a test of a held character on the path of every tick. Timed with a script of the moment, not kept,
 on the editor build of 4.8 in the plain form: the runtime and harness of commit e7148c9 against those of c2761e3, two
-worlds of two players with no controller at all, 30,000 ticks a run after 300 discarded, nine rounds interleaved, nothing else
+worlds of two players with no controller at all and no commands, 30,000 ticks a run after 300 discarded, nine rounds interleaved, nothing else
 started on the machine:
 
 | World | Before, µs a tick: min, median, max | After |
@@ -296,7 +302,7 @@ Nobody held, the two agree within 0.1 µs, inside the spread of a cell. One held
 ### The tick before and after the effects, 2026-12-24
 
 Step 1d.2 put afterimages, explods and their pauses on the path of every tick. Timed the same way (the editor build of 4.8, the
-plain form, ops against ops with no controller at all, 20,000 ticks a run after 300 discarded), all arms alternating in one run of
+plain form, ops against ops with no controller at all and no commands, 20,000 ticks a run after 300 discarded), all arms alternating in one run of
 seven rounds. The rule was fixed before the run: it counts when every arm's slowest round is at most 4 % above its fastest and the
 load of the whole processor has a median of at most 10 % and never passes 20 %. It gave 3.4 % at worst, 6 % and 17 %.
 
@@ -320,8 +326,8 @@ adds to a tick that calls it each time:
 | the afterimages | 12 | 162.3, 163.5, 164.8 | 20.9 |
 | the explods | 22 | 221.6, 223.4, 227.0 | 59.5 |
 
-**Against the budget**, a sum and not a measurement. The part of the tick outside the controllers has 2 ms for 6 players and 20
+**Against the budget**, a sum and not a measurement, and **too low: it holds no command matching**, whose cost was not known on that day. The part of the tick outside the controllers has 2 ms for 6 players and 20
 helpers. At half of 118.3 µs each, 26 of them take 1.54 ms; an afterimage on each of the 6 players adds 0.07 and 100 explods 0.23:
-**1.84 ms, inside the 2, with little left**. It takes the cost to grow in a straight line and a helper to cost
+1.84 ms of the 2 without the commands, so it does not show that the budget is met. It takes the cost to grow in a straight line and a helper to cost
 what a player does. The tests of every pair of characters grow faster than that. No world of 26 has been timed, nor this tick in
 the release build.

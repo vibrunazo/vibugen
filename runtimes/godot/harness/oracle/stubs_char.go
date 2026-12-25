@@ -215,7 +215,7 @@ type Char struct {
 	life, mctime, hitPauseTime, sprPriority, fallTime, uniqHitCount, receivedHits int32
 	superMovetime, pauseMovetime                                                  int32
 	// the pause cases set these
-	hitCount, ignoreDarkenTime, prevSuperMovetime, prevPauseMovetime             int32
+	hitCount, guardCount, ignoreDarkenTime, prevSuperMovetime, prevPauseMovetime             int32
 	superDefenseMul, superDefenseMulBuffer, fallDefenseMul                       float32
 	cmd                                                                          *struct{} // not nil: it has commands, as a player has
 	children                                                                     []int32   // none: no helper in the cases

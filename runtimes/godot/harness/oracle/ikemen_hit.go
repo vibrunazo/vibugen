@@ -550,3 +550,42 @@ func (s *System) zAxisOverlap(posz1, top1, bot1, localscl1, posz2, top2, bot2, l
 	}
 	return true
 }
+
+// char.go 5667-5672
+func (c *Char) moveReversed() int32 {
+	if c.mctype == MC_Reversed {
+		return Abs(c.mctime)
+	}
+	return 0
+}
+
+// end of copy
+
+// tickContact: the part of Char.tick on what the tick's hits left
+func (c *Char) tickContact() {
+// char.go 12537-12559
+	if c.hitdefContact {
+		if c.hitdef.hitonce != 0 || c.moveReversed() != 0 {
+			c.hitdef.updateStateType(c.ss.stateType)
+		}
+		c.hitdefContact = false
+	} else if c.hitdef.ltypehit {
+		c.hitdef.attr = c.hitdef.attr&^int32(ST_MASK) | int32(c.ss.stateType)
+		c.hitdef.ltypehit = false
+	}
+	// Get Hitdef targets from the buffer. Using a buffer mitigates processing order errors
+	// https://github.com/ikemen-engine/Ikemen-GO/issues/1798
+	if len(c.hitdefTargetsBuffer) > 0 {
+		c.hitdefTargets = append(c.hitdefTargets, c.hitdefTargetsBuffer...)
+		c.hitdefTargetsBuffer = c.hitdefTargetsBuffer[:0]
+	}
+	if c.mctime < 0 {
+		c.mctime = 1
+		if c.mctype == MC_Hit {
+			c.hitCount += c.hitdef.numhits
+		} else if c.mctype == MC_Guarded {
+			c.guardCount += c.hitdef.numhits
+		}
+	}
+// end of copy
+}

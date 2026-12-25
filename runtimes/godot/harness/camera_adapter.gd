@@ -254,6 +254,11 @@ func _run(w: World, k: Dictionary) -> String:
 				var p = es[i].palfx
 				out.append("palfx %d %d add %s mul %s sinadd %s %d color %s invert %d %d neg %d" % [p.time, p.sin_time, _colours(p.add), _colours(p.mul),
 						_colours(p.sinadd), p.sin_period, _h(p.color), int(p.invertall), p.invertblend, int(p.allow_neg)])
+			for e in es: # and what the tick after makes of it
+				StateRunner.tick_contact(e)
+				out.append("tick %d %d %d %d hdtb %s hdt %s mc %d %d hits %d %d" % [int(e.hitdef_contact), e.hitdef.attr, e.hitdef.reversal_attr,
+						int(e.hitdef.ltypehit), _ints(e.hitdef_targets_buffer), _ints(e.hitdef_targets), e.move_contact_type, e.move_contact_time,
+						e.hit_count, e.guard_count])
 			return " | ".join(out)
 		"ko":
 			return _run_ko(w, k)
@@ -426,6 +431,8 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	e.hitdef_targets.clear()
 	for v in (h["HitdefTargets"] if h["HitdefTargets"] != null else []):
 		e.hitdef_targets.append(int(v))
+	e.move_contact_type = int(h["Contact"][0])
+	e.move_contact_time = int(h["Contact"][1])
 	e.targets = PackedInt32Array(h["Targets"] if h["Targets"] != null else [])
 	var x: Dictionary = h["Res"]
 	hd.ground_type = int(x["GroundType"])

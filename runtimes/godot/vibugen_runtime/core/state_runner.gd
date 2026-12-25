@@ -294,6 +294,24 @@ static func place_held(e: Entity) -> void:
 			t.update_binding()
 
 
+# Char.tick's part on what this tick's hits left (char.go 12537-12559): a HitDef or ReversalDef that made contact is spent, unless
+# its hitonce is 0; the buffered targets join the HitDef's; MoveContact's time and the hit count
+static func tick_contact(e: Entity) -> void:
+	if e.hitdef_contact:
+		if e.hitdef.hitonce != 0 or e.move_reversed() != 0:
+			e.hitdef.update_state_type(e.state_type)
+		e.hitdef_contact = false
+	if not e.hitdef_targets_buffer.is_empty():
+		e.hitdef_targets.append_array(e.hitdef_targets_buffer)
+		e.hitdef_targets_buffer.clear()
+	if e.move_contact_time < 0:
+		e.move_contact_time = 1
+		if e.move_contact_type == Entity.MC_HIT:
+			e.hit_count += e.hitdef.numhits
+		elif e.move_contact_type == Entity.MC_GUARDED:
+			e.guard_count += e.hitdef.numhits
+
+
 # The bind's time in Char.tick (char.go 12497-12522), for one that is held: by a character that was hit this tick, it goes to its
 # own state 5050, unless the bind has no end; otherwise the time counts down, and the bind itself goes at the end of the holder's
 # next turn (update_binding). One a ReversalDef's owner still holds, though it has left that one's hit, is not target bound: its time
@@ -327,19 +345,7 @@ static func tick(e: Entity) -> void:
 			e.anim.action()
 	if e.bind_time > 0:
 		tick_bind(e)
-	if e.hitdef_contact:
-		if e.hitdef.hitonce != 0 or e.move_reversed() != 0:
-			e.hitdef.update_state_type(e.state_type)
-		e.hitdef_contact = false
-	if not e.hitdef_targets_buffer.is_empty():
-		e.hitdef_targets.append_array(e.hitdef_targets_buffer)
-		e.hitdef_targets_buffer.clear()
-	if e.move_contact_time < 0:
-		e.move_contact_time = 1
-		if e.move_contact_type == Entity.MC_HIT:
-			e.hit_count += e.hitdef.numhits
-		elif e.move_contact_type == Entity.MC_GUARDED:
-			e.guard_count += e.hitdef.numhits
+	tick_contact(e)
 	if e.get_hit and not e.ghv.keepstate:
 		e.move_type = "H"
 		e.hit_pause_time = 0
