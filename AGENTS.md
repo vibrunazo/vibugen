@@ -140,8 +140,8 @@ Before a step that is more than a day's work, send the orchestrator a short prop
 
 **Milestones 1a, 1b and 1c are done** (1b's gate and what it leaves out, and what 1c leaves unchecked, are in plan
 section 11). **1d is under way**: the binds, the pauses, `HitAdd`, the effects Bola's supers need,
-`HitOverride`, `ReversalDef` and `kfm` against `kfm` are done; next is the speed step,
-then the platformer spike. Its steps and their order are in plan section 11.
+`HitOverride`, `ReversalDef` and `kfm` against `kfm` are done; the speed step is under way (its command
+lists are done, its controllers are next), then the platformer spike. Its steps and their order are in plan section 11.
 Send the orchestrator a proposal before starting each.
 
 What is still only read, not run, is listed at the end of `docs/tick-spec.md` and in the plan's section 13. Settle
