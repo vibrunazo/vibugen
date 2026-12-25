@@ -151,7 +151,7 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
 
 1. **State -4**, always. Under the pin it holds `system.zss`'s -4:
    - in get-hit states 5030, 5035, 5040, 5050, 5071 and 5200, after their first tick and outside a pause, the x and z
-     velocities get `getHitVar(xAccel)` and `(zAccel)`, which a MUGEN HitDef leaves at 0: a velocity of -0 becomes 0 [run: probe 71];
+     velocities get `getHitVar(xAccel)` and `(zAccel)`, which a MUGEN HitDef leaves at 0: a velocity of -0 becomes 0 [run: probe 71, in 5050 and not on its first tick; the other states and the pauses: read];
    - IKEMEN GO's `keepstate` hit pause.
    [read: data/system.zss]
 2. Unless held by a pause:

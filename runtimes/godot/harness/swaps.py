@@ -1505,6 +1505,8 @@ def swaps():
         ('MoveReversed of any contact', ENTITY, 'if move_contact_type == MC_REVERSED else 0', 'if move_contact_type != 0 else 0'),
         ('MoveContact counts it', ENTITY, 'if move_contact_type != MC_REVERSED else 0', 'if true else 0'),
         ('the acceleration of a get-hit state not added', RUNNER, '\t\te.gethit_x_accel()\n', '\t\tpass\n'),
+        ('the acceleration of a get-hit state on its first tick', ENTITY, 'if state_time > 0 and state_no in [5030', 'if state_time >= 0 and state_no in [5030'),
+        ('the acceleration of a get-hit state, not in 5050', ENTITY, 'state_no in [5030, 5035, 5040, 5050, 5071, 5200] and pause', 'state_no in [5030, 5035, 5040, 5071, 5200] and pause'),
         ('by id among the HitDefs', WORLD, '\t\tif c.hitdef.reversal_attr > 0:\n\t\t\treturn 2\n', '\t\tif c.hitdef.reversal_attr > 0:\n\t\t\treturn 1\n'),
         ('after the HitDefs', WORLD, '\t\tif c.hitdef.reversal_attr > 0:\n\t\t\treturn 2\n', '\t\tif c.hitdef.reversal_attr > 0:\n\t\t\treturn 0\n'),
         ('against one that has hit it', WORLD, '(c.hitdef.reversal_attr <= 0 or not getter.has_target_of_hitdef(c.id)) and ', 'true and '),
