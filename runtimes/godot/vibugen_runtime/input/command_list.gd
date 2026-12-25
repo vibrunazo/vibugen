@@ -21,6 +21,11 @@ var buffer: InputBuffer
 var names := {} # a command's name to its index in commands
 var commands: Array[Array] = [] # each name's commands, in the order they were added
 
+# Vibugen's own shortcut, not IKEMEN GO's, whose Step goes through every command: a command at rest is stepped only on a tick its first step
+# matches, and each different first step is asked once for all the commands that begin with it.
+var _beginnings := {} # a first step's keys to the commands that begin with it
+var _awake: Array[Command] = [] # the commands not at rest
+
 
 func _init(p_buffer: InputBuffer) -> void:
 	buffer = p_buffer
@@ -69,21 +74,38 @@ func add(c: Command) -> void:
 		commands.append([])
 	commands[i].append(c)
 	names[c.name] = i
+	if c.steps.is_empty(): # a definition IKEMEN GO could not read: it never completes
+		return
+	var first := [c.steps[0].or_logic]
+	for k in c.steps[0].keys:
+		first.append([k.key, k.slash, k.tilde, k.dollar, k.charge_time])
+	if not _beginnings.has(first):
+		_beginnings[first] = [] as Array[Command]
+	_beginnings[first].append(c)
 
 
 # Step: one tick of every command; a command that completes clears the others of its name, so that pressing a
 # button for each of them does not complete the same move again.
 func step(hold := false, extratime := 0) -> void:
+	var due := _awake
+	for waiting: Array[Command] in _beginnings.values():
+		if Command.begins(waiting[0].steps[0], buffer):
+			for c in waiting:
+				if c.at_rest(): # the others are awake
+					due.append(c)
 	var completed := {}
-	for group in commands:
-		for c: Command in group:
-			c.step(buffer, hold, extratime)
-			if c.complete_frame:
-				c.clear(false)
-				completed[c.name] = true
-				c.complete_frame = false
+	for c in due:
+		c.step(buffer, hold, extratime)
+		if c.complete_frame:
+			c.clear(false)
+			completed[c.name] = true
+			c.complete_frame = false
 	for n: String in completed:
 		clear_name(n)
+	_awake = []
+	for c in due:
+		if not c.at_rest():
+			_awake.append(c)
 
 
 # ClearName: the commands of a name not completed this tick lose their progress and keep their buffer time.
@@ -100,6 +122,7 @@ func buf_reset() -> void:
 	for group in commands:
 		for c: Command in group:
 			c.clear(true)
+	_awake.clear()
 
 
 # At, as the command trigger reads it (Char.command, char.go 5343-5376, its loop over At): whether a command of the

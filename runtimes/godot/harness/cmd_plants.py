@@ -80,6 +80,19 @@ PLANTS = [
     ('readings: a second list takes the first one\'s places', LIST, '\tbuffer = p_buffer\n',
      '\tbuffer = p_buffer\n\tbuffer._places.clear()\n\tbuffer._named.clear()\n', None),
     ('readings: a refused key has a place', BUF, '\tif CommandKey.is_ikemen_only(k.key):\n\t\treturn -1\n', '', None),
+    # commands at rest, grouped by their first step (CommandList.step)
+    ('at rest: a buffered command is not stepped', CMD, 'return cur_buf_time <= 0 and cur_time == 0 and', 'return cur_time == 0 and', None),
+    ('at rest: by the steps alone', CMD, 'return cur_buf_time <= 0 and cur_time == 0 and', 'return cur_buf_time <= 0 and', None),
+    ('at rest: by the time alone', CMD, 'cur_time == 0 and not completed.has(true)\n', 'cur_time == 0\n', None),
+    ('at rest: "|" does not stop', CMD, 'return first.or_logic or _keys_match(first, ibuf)', 'return not first.or_logic and _keys_match(first, ibuf)', None),
+    ('at rest: an awake command stepped twice', LIST, 'if c.at_rest(): # the others are awake', 'if true:', None),
+    ('at rest: only the first of a group', LIST, '\t\t\tfor c in waiting:\n', '\t\t\tfor c in waiting.slice(0, 1):\n', None),
+    ('at rest: a reset leaves them awake', LIST, '\t_awake.clear()\n', '', None),
+    ('at rest: "/" is not told apart', LIST, 'k.key, k.slash, k.tilde, k.dollar, k.charge_time', 'k.key, k.tilde, k.dollar, k.charge_time', None),
+    ('at rest: "~" is not told apart', LIST, 'k.key, k.slash, k.tilde, k.dollar, k.charge_time', 'k.key, k.slash, k.dollar, k.charge_time', None),
+    ('at rest: "$" is not told apart', LIST, 'k.key, k.slash, k.tilde, k.dollar, k.charge_time', 'k.key, k.slash, k.tilde, k.charge_time', None),
+    ('at rest: a charge is not told apart', LIST, 'k.key, k.slash, k.tilde, k.dollar, k.charge_time', 'k.key, k.slash, k.tilde, k.dollar', None),
+    ('at rest: "|" is not told apart', LIST, 'var first := [c.steps[0].or_logic]', 'var first := []', None),
     ('SOCD methods 1 and 3 swapped', SOCD, '1: # the one held last', '3: # the one held last', None),
 ]
 

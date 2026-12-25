@@ -58,6 +58,16 @@ func clear(buf_reset: bool) -> void:
 	step_timers.fill(0)
 
 
+# Whether the command waits for its first step with nothing done, nothing timed and nothing buffered: a tick without that step leaves it as it is.
+func at_rest() -> bool:
+	return cur_buf_time <= 0 and cur_time == 0 and not completed.has(true)
+
+
+# Whether a command at rest has to be stepped this tick: its first step matches, or stops the run ("|").
+static func begins(first: Step, ibuf: InputBuffer) -> bool:
+	return first.or_logic or _keys_match(first, ibuf)
+
+
 # Step: one tick of the command against the buffer. hold: a hitpause (input.pauseonhitpause) or the end of a pause
 # (endcmdbuftime) holds the buffer time: IKEMEN GO's hpbuf or its pausebuf; extratime, the ticks it adds to the buffer time of
 # a command completed (1 in either, 2 in a hitpause for a character older than MUGEN 1.0). buffer.hitpause and

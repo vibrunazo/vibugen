@@ -960,12 +960,25 @@ func genCmd(dir string) {
 		fast[kind]++
 		nf++
 	}
+	nstop := 0
+	// "|" beside a command of the same keys joined by "+": the run stops all the same
+	for _, keys := range [][2]string{{"x", "y"}, {"F", "a"}, {"~D", "b"}} {
+		for _, first := range []string{"+", "|"} {
+			c := cmdCaseJ{Kind: "cmdstop", Ticks: []int{0, 0, 0}}
+			for i, join := range []string{first, map[string]string{"+": "|", "|": "+"}[first]} {
+				d := cmdDef{name: fmt.Sprintf("t%d", i), src: keys[0] + join + keys[1]}
+				cm := compileCmd(d)
+				c.Cmds = append(c.Cmds, cmdToJ(&cm, d.src))
+			}
+			write(c, "stop")
+			nstop++
+		}
+	}
 	// what the scope refuses, where the first tick reaches it: the port stops
 	// (the stick held at F, or at D and F for "/2DF", with a and x: a charge after "/" reaches StateCharge; and F
 	// alone for "F, >x+L", where the ">" check meets L)
 	stops := []string{"N", "$N", "~N", "~$N", "L", "R", "UL", "UR", "DL", "DR", "~L", "$R", "/30F", "/5$F", "/10a",
 		"F|x", "a|b", "/2DF", "F, >x+L"}
-	nstop := 0
 	for _, src := range stops {
 		hold := inR | inButtons | inButtons<<3
 		switch src {
