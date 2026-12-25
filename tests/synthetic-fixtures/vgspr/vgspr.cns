@@ -67,6 +67,12 @@ trigger1 = var(1) > 0
 v = 1
 value = 1
 
+; Run p72b: from the KO on both hold a priority to the round's last tick, for the next round's start to clear
+[State -2, held past the KO]
+type = SprPriority
+trigger1 = roundstate > 2
+value = ifelse(teamside = 1, 7, 3)
+
 ; Both, from the round's start: the players overlap, P1 8 units to the left of the middle and P2 8 to the right.
 [Statedef 1100]
 type = S
@@ -251,3 +257,35 @@ movetype = I
 type = SprPriority
 trigger1 = teamside = 2 && var(1) = 131
 value = 1
+
+; Run p72b, past the end of p72: P1 beats P2 with one hit
+[State 1400, the last hit]
+type = ChangeState
+trigger1 = teamside = 1 && var(1) = 171
+value = 1410
+
+[Statedef 1410]
+type = S
+movetype = A
+physics = N
+anim = 20
+ctrl = 0
+
+[State 1410, the hit]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+damage = 1000
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+ground.type = High
+ground.slidetime = 4
+ground.hittime = 8
+ground.velocity = 0
+
+[State 1410, back]
+type = ChangeState
+trigger1 = time = 20
+value = 0
+ctrl = 1

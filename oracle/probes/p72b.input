@@ -1,0 +1,4 @@
+# Probe 72's second run (p72-sprpriority.md): vgspr against itself past the end of p72, a KO and the next round's start. No button is pressed.
+seed 12345
+pmtime 0
+frames 1000

@@ -67,4 +67,20 @@ pictures wants a quiet machine, and one that disagrees is run again before it is
 
 The runtime gives the same in its three forms (`TestSprPriorityProbe`): the priorities, and who is drawn in front on the pictures' ticks. Nine errors planted in it are all caught.
 
-Least sure of, before the run: that a hit's two are set at the end of the very tick of the HitDef; and the equal ones, since IKEMEN GO's own comment there says "Place newer sprites first".
+## A second round (p72b), written before its run
+
+The review of step 1d.4 took the clear at a round's start out of the runtime and nothing failed: p72 has one round. `p72b.input` is p72 with 1,000 frames. On the clock's 171, past p72's end, P1 beats P2 with one hit of 1,000. While the
+round is over (`roundstate > 2`) state -2 sets both priorities on every tick, P1's to 7 and P2's to 3. The common Statedef 0 says `sprpriority = 0`, so only the ticks before it is entered can show what a round begins with.
+
+Expected, after p72's table:
+
+| When | P1 | P2 |
+|---|---|---|
+| to the clock's 170, tick 309 | 4 | 1 |
+| the round's last tick | 7 | 3 |
+| the second round's ticks 0 to 139 | 0 | 0 |
+| from its tick 140 | p72's table again, for the variables are cleared too | |
+
+P2 falls after the KO, and states 5100, 5110 and 5150 have a priority of their own: on the tick one is entered P2 has that one. The runtime: 0 values differ, in the three forms.
+
+Least sure of, before p72's run: that a hit's two are set at the end of the very tick of the HitDef; and the equal ones, since IKEMEN GO's own comment there says "Place newer sprites first".
