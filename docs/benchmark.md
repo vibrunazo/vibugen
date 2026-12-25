@@ -5,7 +5,7 @@ plan answers it with a benchmark against a budget stated before measuring. This 
 derived and what step 4 of Milestone 1a measures against it, with its caveats, all written before the first timing.
 The timings follow, under their own heading.
 
-**No world on this page has a command list** (found on 2026-12-24, after all of its timings up to that day): the benchmark's worlds are
+**No world on this page before its last section has a command list** (found on 2026-12-24, after all of its timings up to that day): the benchmark's worlds are
 built without inputs, so their players have no commands and `World.command_update` passes them by. Every tick timed here is therefore
 too short by the command matching, the baselines among them. What is a difference between two of them stands: the cost per controller, of a
 held character, of an explod and an afterimage, and the comparison of the forms, the builds and the Godot versions.
@@ -331,3 +331,39 @@ helpers. At half of 118.3 µs each, 26 of them take 1.54 ms; an afterimage on ea
 1.84 ms of the 2 without the commands, so it does not show that the budget is met. It takes the cost to grow in a straight line and a helper to cost
 what a player does. The tests of every pair of characters grow faster than that. No world of 26 has been timed, nor this tick in
 the release build.
+
+### The tick of a world of 26, 2026-12-24
+
+**Written and committed before any timing.** What the budget is about, for the first time in one world and with commands: 6 players and 20
+helpers. No Helper controller exists yet, so a helper is a **stand-in**: a character in the world with its player's number and side, which is
+no player and has no commands of its own, standing in state 0 above the fight, where every check is made of it and no box meets its own. (One
+that is hit or attacks stops the run by name: a helper's juggle points.)
+
+The plain form, the editor build of 4.8, on Bola (101 commands) and, in one arm, `vgcmd` (26). In all arms but the last every controller is
+left out and the players stand without control, so that what is timed is the tick around the controllers. The keys, where there are any, are
+two generated fights' a pair of players, each player its own (`oracle/probes/fight-gen.py`, seeds 1 to 13, 3,000 ticks): walks, jumps, guards,
+buttons and Bola's own commands. From the round's start, 300 ticks and then 300 more are discarded.
+
+| Arm | World | Expected, µs a tick |
+|---|---|---|
+| 1a | two players, no commands | 118, the figure above |
+| 1b | the same with commands, no key pressed | below 1c |
+| 1c | the same, a fight's keys | 240 |
+| 2 | six players | 730 |
+| 3 | six players and 20 stand-ins | 1,700 |
+| **4** | the same, an afterimage on each player and 100 explods, none of which end | **2,000** |
+| **4d** | the same, the six of them different characters: Bola under six names, each with one command's name changed, so that each player steps six lists, as IKEMEN GO does | **3,800** |
+| 5 | 26 players: the pushing of 338 pairs, 18 in arm 3 | 4,500 |
+| 6 | Bola and `vgcmd`: what one more list of 26 commands for each costs | 270 |
+| **7** | arm 4 with Bola's controllers running, the ones the backend writes (107 are left out): a fight of six, in which nobody is beaten | **3,200** |
+
+**Where the expectation comes from.** Reading, and rough: 30 µs a tick, 40 a character, 5 a pair tested for pushing, 0.2 a pair in hit
+detection, the effects as timed above, 1.06 µs a controller for about 1,060 visited a tick in arm 7 (the budget counts 1,812), and **a guess of
+60 µs for a list of commands, which nothing on this page had timed**. The untimed runs that checked what each arm holds felt slower than that
+guess allows; it stands as it was sent for review.
+
+**The rule.** All arms alternate in one run of seven rounds, each in a fresh Godot. The run counts when every arm's slowest round is at most
+4 % above its fastest and the load of the whole processor has a median of at most 10 % and never passes 20 %. The medians decide, not
+rounded: arm 4 against the 2 ms of the tick outside the controllers, arm 7 against the whole 4 ms, and arm 4d beside arm 4, since six
+different characters are what a game has. One that is over in the editor build is timed in the release export before anything is concluded,
+for the budget is held against that. One that is over there too goes to the project's owner. Nothing is made faster in this step.
