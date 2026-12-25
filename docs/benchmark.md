@@ -476,10 +476,12 @@ In the same quiet machine, medians of seven, release export: one Bola with no ke
 What a trigger calls, µs each: a `Value` made 0.37, `||` of two of them 0.22, **a command read by name 0.96**, `p2` 0.45, `enemynear` 0.33, `movecontact` 0.08, the test of a changed state's hit pause 0.08, a variable 0.03, the state's number 0.02.
 
 - **The `Value` objects are the larger part.** State -1's 38 controllers written with them come to about 6 µs each, a plain one to about 1.1.
-- **Reading commands is nearly all that is left of state -1:** about 60 reads a tick with no key pressed (counted), at 0.96 µs. The name is looked up each time, for the player that owns the state and again for the one that runs it.
+- **Reading commands is nearly all that is left of state -1:** 56 reads a tick over the three states with no key pressed (counted; 55 with the prototype), at 0.96 µs. The name is looked up each time, for the player that owns the state and again for the one that runs it.
 - **The prototype** writes a trigger as what it is asked, whether it holds: one expression where it can, else one local, `holds`, set by a few lines. 8 of Bola's 1,002 controllers are still written with objects, not 112, and all of Bola's
   states are 10,503 lines of code, not 15,687. It is not in the repository. Run on it in a copy: arm 7 ends in the same state; 100 of the 101 backend tests pass, every comparison with IKEMEN GO among them, and the one that fails counts how
   many controllers are written which way. kfm's matches were not run on it.
+- **What the prototype leaves out:** the right side of a `||` or `&&` once the left has decided, which IKEMEN GO works out and throws away. It keeps it where it assigns with `:=` or draws a random number. A trigger there that the runtime
+  does not know would no longer stop the run.
 
 **With every controller in: sums, not measurements.** Arm 7 less arm 4, over the 1,060 or so controllers visited, is 2.17 µs a controller today and 1.00 with the prototype. For the 1,812 a tick that the budget counts:
 
