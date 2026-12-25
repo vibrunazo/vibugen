@@ -1,0 +1,22 @@
+# Probe 73 (p73-kfm.md), run h: a super that KOs, the next round, P2's KO of P1 in it, the last round's win. Written by p73-gen.py.
+seed 12345
+pmtime 0
+frames 2100
+200-250 p1 R
+200-250 p2 L
+260-261 p1 D
+262-263 p1 DR
+264-265 p1 R
+266-267 p1 D
+268-269 p1 DR
+270-271 p1 R
+272-272 p1 x
+1100-1150 p1 R
+1100-1150 p2 L
+1160-1180 p1 R
+1160-1180 p2 L
+1190-1190 p2 b
+1290-1320 p2 L
+1330-1330 p2 b
+1430-1460 p2 L
+1470-1470 p2 b

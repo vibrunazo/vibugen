@@ -1,0 +1,53 @@
+# Probe 73 (p73-kfm.md), run j: the engine's own draws: buttons pressed lying down, two throws on one tick. Written by p73-gen.py.
+seed 12345
+pmtime 0
+frames 1030
+200-250 p1 R
+200-250 p2 L
+260-261 p1 D
+262-263 p1 DR
+264-265 p1 R
+266-266 p1 x
+310-310 p2 xa
+316-316 p2 xa
+322-322 p2 xa
+328-328 p2 xa
+334-334 p2 xa
+340-340 p2 xa
+346-346 p2 xa
+352-352 p2 xa
+358-358 p2 xa
+364-364 p2 xa
+370-370 p2 xa
+376-376 p2 xa
+382-382 p2 xa
+388-388 p2 xa
+460-510 p1 R
+460-510 p2 L
+511-520 p1 R
+511-520 p2 L
+516-516 p1 y
+516-516 p2 y
+790-840 p1 R
+790-840 p2 L
+842-870 p2 D
+848-848 p2 b
+865-865 p1 y
+870-870 p1 y
+875-875 p1 y
+880-880 p1 y
+885-885 p1 y
+890-890 p1 y
+895-895 p1 y
+900-900 p1 y
+905-905 p1 y
+910-910 p1 y
+915-915 p1 y
+920-920 p1 y
+925-925 p1 y
+930-930 p1 y
+935-935 p1 y
+940-940 p1 y
+945-945 p1 y
+950-950 p1 y
+955-955 p1 y

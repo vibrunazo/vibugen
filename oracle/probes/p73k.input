@@ -1,0 +1,4 @@
+# Probe 73 (p73-kfm.md), run k: the time over with P2 at half its life. Written by p73-gen.py.
+seed 12345
+pmtime 0
+frames 740
