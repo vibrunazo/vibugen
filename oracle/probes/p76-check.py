@@ -8,7 +8,8 @@ import re
 import sys
 
 FIRST = 140  # the tick of the clock's 1
-READ = [57, 58, 58, 58, 58, 58, 58, 57, 57, 57]  # var(10) and up: P2 after the turn, and in the last case EnemyNear
+# var(10) and up: P2Life after the turn, 900 for P2 and 1000 for P4, and in the last case the id EnemyNear gives
+READ = [900, 1000, 1000, 1000, 1000, 1000, 1000, 900, 900, 57]
 THROWN = [0, 0, 0, 1, 1, 0, 0, 0, 0, 57]  # var(30) and up
 
 heights, variables = {}, {}
@@ -22,7 +23,7 @@ for line in open(sys.argv[1], encoding="utf-8"):
 bad = seen = 0
 for case, want in enumerate(READ):
     tick = FIRST + 10 + 10 * case
-    pairs = [("state", heights[tick][0], 1100), ("height", heights[tick][1], -10.0 * (want - 57))]
+    pairs = [("state", heights[tick][0], 1100), ("height", heights[tick][1], -(want - 900) / 10 if case < 9 else -10.0 * (want - 57))]
     if variables:
         pairs += [("var(%d)" % (10 + case), variables[tick].get(10 + case, 0), want), ("var(%d)" % (30 + case), variables[tick].get(30 + case, 0), THROWN[case])]
     for name, got, expected in pairs:
