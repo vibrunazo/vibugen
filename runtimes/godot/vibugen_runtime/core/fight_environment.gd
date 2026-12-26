@@ -30,6 +30,11 @@ func turn(entity) -> void:
 	entity.auto_turn()
 
 
+## Whether an entity that turns to what it faces must turn: asked by turn, and by a state that begins with facep2.
+func faces_away(entity) -> bool:
+	return entity.p2_is_behind()
+
+
 ## Of the enemies an entity has, those that count as P2 (for_p2) or in EnemyNear, before the nearest is chosen.
 func enemies(_entity, all: Array, _for_p2: bool) -> Array:
 	return all

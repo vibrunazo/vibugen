@@ -204,7 +204,10 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `jump_up`, `through` | onto the lower ledge on move 47; up through the platform and onto it on move 46, 3.417 past it |
 | `wall` | he walks on the spot, his axis 10 from the wall |
 | `corner` | falling beside the lower ledge's corner, his feet still over its top as he comes within 10 of it: he goes on to 95.5, 4.5 from it, no further, and lands |
-| `attack_fall` | the slide kick at the upper ledge: he goes into state 50 with control on the tick he is over the edge and comes down on the far floor |
+| `attack_fall` | the slide kick at the upper ledge: he goes on kicking in the air, state 440 with type A and without control, until the kick's tick 33, where its own StateTypeSet ends the attack; then state 50 with control, and down on the far floor (the owner, 2026-12-26; before, he fell in state 50 from the edge on) |
+| `attack_land` | the same over an edge 30 high: he lands in 52 out of the kick, never in 50 |
+| `attack_after` | the same, and after he has landed a crouching attack lifts him by 20: the level leaves him there |
+| `air_left`, `air_none` | an air attack whose state has `facep2 = 1`: he strikes to the side that is held, away from the other one; with nothing held he keeps his side, though the other one is behind him |
 | `hit_fall` | the other one, hit at the lower ledge's edge: goes into 5040 and lands standing |
 | `lying_fall` | lying in 5110, sliding: goes into 5050 and lands once he is 25 below the floor |
 | `land_fall` | landing at the edge at 4 along, he slides over it before he has control: from state 52 into 50, and 54 down onto the platform beside the ledge in 22 moves, 3.75 past it (first written as the floor: the platform was forgotten) |

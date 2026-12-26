@@ -45,7 +45,7 @@ class Check:
     def common(self):
         """What holds in every scene: exactly 0 on the ground, never 0 or more in the air but on the tick it lands"""
         for r in self.rows:
-            if r['type'][0] in 'SC' and r['state'] not in (40, 52): # one who lies bounces, off the ground
+            if r['type'][0] in 'SC' and r['state'] not in (40, 52, 430): # one who lies bounces, off the ground; attack_after lifts one in 430
                 self.that(r['posy'] == 0, f"tick {r['tick']}: stands in state {r['state']} with Pos Y {r['posy']}")
             if r['type'][0] == 'A' and r['state'] == 50 and r['tick'] > self.rows[0]['tick']:
                 self.that(r['posy'] < 0 or r['vy'] <= 0, f"tick {r['tick']}: falls in the air with Pos Y {r['posy']}")
@@ -115,10 +115,48 @@ def corner(c):
 
 
 def attack_fall(c):
-    off = next((i for i, r in enumerate(c.rows) if r['x'] > 1000 / 3), 0)
-    r = c.rows[off]
-    c.that(c.rows[off - 1]['state'] == 440 and r['state'] == 50 and r['ctrl'] == '1', f"off the edge from state {c.rows[off - 1]['state']} in {r['state']}, control {r['ctrl']}")
-    c.flight(FAR, *moves_to(FAR - UPPER))  # at 12 a tick he comes down over the pit
+    began, off, land = kick(c, 1000 / 3)
+    c.that(land == 0 or c.rows[land]['ground'] == round(FAR / GRID) * GRID, 'lands elsewhere')
+    # the kick's eighth picture, 33 ticks in, is where its state stops attacking: from there he falls as from a walk. In that one tick
+    # the state's physics is the ground's, and he gains no speed
+    c.that([r['tick'] for r in c.rows if r['state'] == 50][:1] == [c.rows[began]['tick'] + 33], 'does not fall in state 50 from the kick\'s tick 33')
+    c.that(all(r['ctrl'] == '1' for r in c.rows if r['state'] == 50), 'falls without control')
+    y, v, i = 0.0, 0.0, off
+    while y < FAR - UPPER:
+        i, y = i + 1, y + v
+        v += 0 if i == began + 33 else 0.25
+    c.that(i == land, f'lands {land - off} ticks past the edge, not {i - off}')
+
+
+def attack_land(c):
+    began, off, land = kick(c, 0)
+    c.that(all(r['state'] != 50 for r in c.rows), 'the kick ends in the air')
+    c.that(land - off == moves_to(30)[0], f'lands {land - off} ticks past the edge, not {moves_to(30)[0]}')
+
+
+def attack_after(c):
+    kick(c, 0)
+    for r in c.rows[66:71]:
+        c.that(r['state'] == 430 and r['type'] == 'CA' and r['posy'] == -20, f"tick {r['tick']}: state {r['state']} {r['type']} at Pos Y {r['posy']}, not 430 CA at -20")
+
+
+def kick(c, edge):
+    """Where the slide kick begins, is over the edge and lands: from the edge on it is the same state, in the air, without control"""
+    began = next((i for i, r in enumerate(c.rows) if r['state'] == 440), 0)
+    off = next((i for i, r in enumerate(c.rows) if r['x'] > edge), 0)
+    land = next((i for i, r in enumerate(c.rows) if i > off and r['state'] == 52), 0)
+    c.that(0 < began < off < land, f'kick, edge and landing at lines {began}, {off} and {land}')
+    c.that(c.rows[off - 1]['type'] == 'CA', f"on the ground his type is {c.rows[off - 1]['type']}, not CA")
+    for r in c.rows[off:min(land, began + 33)]:
+        c.that(r['state'] == 440 and r['type'] == 'AA' and r['ctrl'] == '0', f"tick {r['tick']}: state {r['state']} {r['type']}, control {r['ctrl']}")
+    return began, off, land
+
+
+def air_facing(way):
+    def check(c):
+        hit = [r for r in c.rows if r['player'] == '0' and r['state'] == 600]
+        c.that(hit and all(r['facing'] == str(way) for r in hit), f"faces {[r['facing'] for r in hit][:1]} in the air attack, not {way}")
+    return check
 
 
 def slid(c, player, edge, way):
@@ -285,7 +323,7 @@ def mover_super(c):
     c.that(held == 30, f'held {held} ticks, not 30')
 
 
-SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
+SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
               slope=slope, slope_down=slope, through=through, ceiling=ceiling,
               mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 

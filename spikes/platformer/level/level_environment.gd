@@ -49,6 +49,7 @@ var _places := {} # by entity id, where the level last accepted it, and whether 
 class Place:
 	var at := Vector2.ZERO
 	var passed := false
+	var carried := false # over a ledge in an attack that goes on in the air
 
 
 ## Puts an entity on a place at once, with whatever floor is there or below.
@@ -129,19 +130,13 @@ func bound(e) -> void:
 	_resolve(e, false)
 
 
-func turn(e) -> void:
-	if e.player_no not in by_key:
-		super(e)
-		return
+## One whom a person moves faces the side that is held, not P2: on the ground, and in an attack in the air that begins with facep2.
+func faces_away(e) -> bool:
+	if e.player_no not in by_key or e.helper_index != 0:
+		return super(e)
 	var held: int = e.input_held
 	var way := int(held & CommandList.HELD_R != 0) - int(held & CommandList.HELD_L != 0)
-	if keep_facing or way == 0 or way == int(e.facing) or e.no_auto_turn or e.helper_index != 0:
-		return
-	if e.state_type == "S" and e.anim_no != 5: # as Entity.auto_turn does
-		e.change_anim(5)
-	elif e.state_type == "C" and e.anim_no != 6:
-		e.change_anim(6)
-	e.set_facing(float(way))
+	return not keep_facing and way == -int(e.facing)
 
 
 ## The nearest is chosen by its place along the level alone, so one on another floor, or far off, must not be asked.
@@ -172,11 +167,14 @@ func _resolve(e: Entity, own: bool) -> void:
 		_stand(e, p, to, own)
 	else:
 		_fly(e, p, to)
+		if own and p.carried and e.state_type != "A": # its state goes back to a type of the ground: it stops attacking there, or ends
+			_walk_off(e, p)
 	p.at = _place_of(e)
 
 
 func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
 	p.passed = false
+	p.carried = false
 	var ground := e.ground_y * e.local_scale
 	var here := _floor(to.x, ground - STEP, ground + STEP)
 	if not is_nan(here):
@@ -184,14 +182,18 @@ func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
 		if e.pos.y != e.ground_y:
 			e.set_pos_y(e.ground_y, true)
 	elif own:
-		_walk_off(e)
+		_walk_off(e, p)
 		_set_ground(e, _below(to))
 	# else it was pushed off: it stands on nothing until its own turn, which walks it off
 
 
-# Off a ledge, whatever it was doing there: into the falling half of its own jump, or, hit, into its own fall
-func _walk_off(e: Entity) -> void:
-	if e.move_type == "H":
+# Off a ledge: an attack goes on, in the air; hit, into its own fall; else into the falling half of its own jump
+func _walk_off(e: Entity, p: Place) -> void:
+	p.carried = e.move_type == "A" and not e.ctrl
+	if p.carried:
+		e.state_type = "A" # as StateTypeSet does: it falls, it is hit as one in the air, and it lands as an attack in the air does
+		e.physics = "A"
+	elif e.move_type == "H":
 		StateRunner.change_state(e, 5050 if e.ghv.fallflag or e.state_type == "L" or not e.alive() else 5040, -1, 0, e.char_data)
 	else:
 		StateRunner.change_state(e, 50, -1, 1, e.char_data)

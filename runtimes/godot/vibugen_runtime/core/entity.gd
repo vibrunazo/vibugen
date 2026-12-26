@@ -352,9 +352,14 @@ func p2():
 	return p
 
 
+# Whether what an entity faces is behind it, for the automatic turn and a state's own facep2: the environment says what that is.
+func should_face_p2() -> bool:
+	return world.environment.faces_away(self)
+
+
 # Char.shouldFaceP2 (char.go 6534-6559): P2, or the last one found, is behind. z is off (the stage's zmin equals its
 # zmax), so its tie breaker on z is not ported; AssertSpecial's noturntarget is not ported (its flag is never set).
-func should_face_p2() -> bool:
+func p2_is_behind() -> bool:
 	var e = p2()
 	if e == null:
 		e = world.player_by_id(p2_enemy_backup)

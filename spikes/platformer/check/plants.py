@@ -45,7 +45,14 @@ PLANTS = [ # the first eight are the review's, the fifth changed since: its key 
     ('an attack falls without control', 'change_state(e, 50, -1, 1, e.char_data)', 'change_state(e, 50, -1, -1, e.char_data)'),
     ('walls under a passed surface', 'if p.passed else p.at.y', 'if false else p.at.y'),
     ('the rule is held whatever the key says', 'rule == Rule.BELOW or to.y >= ground', 'to.y >= ground'),
-    ('Shift does not keep him from turning', 'if keep_facing or way == 0', 'if way == 0'),
+    ('Shift does not keep him from turning', 'return not keep_facing and way', 'return way'),
+    ('an attack in the air faces P2', 'if e.player_no not in by_key or e.helper_index != 0:', 'if true:'),
+    ('with nothing held he turns', 'way == -int(e.facing)', 'way != int(e.facing)'),
+    ('no attack goes on over a ledge', 'p.carried = e.move_type == "A" and not e.ctrl', 'p.carried = false'),
+    ('one with control goes on over it', 'p.carried = e.move_type == "A" and not e.ctrl', 'p.carried = e.move_type == "A" or e.ctrl'),
+    ('an attack that goes on over it does not fall', '\t\te.physics = "A"\n', ''),
+    ('it goes on after its state stops attacking', 'if own and p.carried and e.state_type != "A":', 'if false:'),
+    ('it is carried still when it stands', '\tp.passed = false\n\tp.carried = false\n', '\tp.passed = false\n'),
 ]
 
 
