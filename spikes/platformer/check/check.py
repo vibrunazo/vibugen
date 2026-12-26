@@ -140,6 +140,27 @@ def attack_after(c):
         c.that(r['state'] == 430 and r['type'] == 'CA' and r['posy'] == -20, f"tick {r['tick']}: state {r['state']} {r['type']} at Pos Y {r['posy']}, not 430 CA at -20")
 
 
+def in_air(c, wanted):
+    """The states he is in over the floor, in their order: all but the last fall of one who is hit are of type A, and he comes down"""
+    up = [r for r in c.rows if r['posy'] < 0]
+    states = [r['state'] for i, r in enumerate(up) if i == 0 or r['state'] != up[i - 1]['state']]
+    c.that(states == wanted, f'in the air in {states}, not in {wanted}')
+    c.that(all(r['type'][0] == 'A' for r in up if r['state'] != 5101), 'in the air in a state of the ground')
+    c.that(c.rows[-1]['posy'] == 0 and c.rows[-1]['state'] == 0, f"ends in state {c.rows[-1]['state']} at Pos Y {c.rows[-1]['posy']}")
+
+
+def attack_ends(c):
+    in_air(c, [430, 50])
+
+
+def attack_next(c):
+    in_air(c, [440, 430, 50])
+
+
+def attack_hit(c):
+    in_air(c, [440, 5050, 5101])
+
+
 def kick(c, edge):
     """Where the slide kick begins, is over the edge and lands: from the edge on it is the same state, in the air, without control"""
     began = next((i for i, r in enumerate(c.rows) if r['state'] == 440), 0)
@@ -323,7 +344,7 @@ def mover_super(c):
     c.that(held == 30, f'held {held} ticks, not 30')
 
 
-SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
+SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, attack_ends=attack_ends, attack_next=attack_next, attack_hit=attack_hit, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
               slope=slope, slope_down=slope, through=through, ceiling=ceiling,
               mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 

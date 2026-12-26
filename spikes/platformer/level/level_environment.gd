@@ -167,7 +167,7 @@ func _resolve(e: Entity, own: bool) -> void:
 		_stand(e, p, to, own)
 	else:
 		_fly(e, p, to)
-		if own and p.carried and e.state_type != "A": # its state goes back to a type of the ground: it stops attacking there, or ends
+		if own and p.carried and e.state_type != "A": # its state, or the next one, is of the ground: another attack goes on, else it falls
 			_walk_off(e, p)
 	p.at = _place_of(e)
 

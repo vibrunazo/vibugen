@@ -28,6 +28,9 @@ const SCENES := {
 	"attack_fall": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]]}, # the slide kick over the upper ledge's edge
 	"attack_land": {"at": Vector2(-25, -31), "ticks": 60, "keys": [[5, 9, D], [6, 8, D | B]], "bodies": [Rect2(-60, -30, 60, 30)]}, # over an edge 30 high
 	"attack_after": {"at": Vector2(-25, -31), "ticks": 80, "keys": [[5, 9, D], [6, 8, D | B]], "bodies": [Rect2(-60, -30, 60, 30)], "do": {65: "float"}},
+	"attack_ends": {"at": Vector2(332, -121), "ticks": 90, "keys": [], "do": {5: "strike"}}, # an attack whose animation ends in the air
+	"attack_next": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]], "do": {22: "next"}}, # another begins in the air
+	"attack_hit": {"at": Vector2(310, -121), "ticks": 120, "keys": [[5, 9, D], [6, 8, D | B]], "do": {22: "hurt"}}, # he is hit in it
 	"air_left": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 40, "keys": [[5, 8, U], [12, 40, L], [20, 22, X | L]]}, # strikes away from the other one
 	"air_none": {"at": Vector2(0, 0), "other": Vector2(-60, 0), "ticks": 40, "keys": [[5, 8, U], [20, 22, X]]}, # with the other one behind him
 	"hit_fall": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}}, # hit off the lower ledge
@@ -119,6 +122,14 @@ func _write() -> void:
 			_level.environment.put(hero, at)
 			hero.set_pos_y(at.y, true)
 			_enter(hero, 50, Vector3.ZERO)
+		"strike":
+			_enter(hero, 430, Vector3(2, 0, 0))
+		"next": # as a cancel does: the state alone changes
+			StateRunner.change_state(hero, 430, -1, 0, hero.char_data)
+			StateRunner.state_change_2(hero)
+		"hurt":
+			hero.ghv.yaccel = 0.35
+			_enter(hero, 5050, Vector3(-2, -3, 0))
 		"float": # a crouching attack that lifts him itself, as PosAdd does; one that stands Bola's own states would take into 50
 			_enter(hero, 430, Vector3.ZERO)
 			hero.set_pos_y(-20, true)

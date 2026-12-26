@@ -207,6 +207,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `attack_fall` | the slide kick at the upper ledge: he goes on kicking in the air, state 440 with type A and without control, until the kick's tick 33, where its own StateTypeSet ends the attack; then state 50 with control, and down on the far floor (the owner, 2026-12-26; before, he fell in state 50 from the edge on) |
 | `attack_land` | the same over an edge 30 high: he lands in 52 out of the kick, never in 50 |
 | `attack_after` | the same, and after he has landed a crouching attack lifts him by 20: the level leaves him there |
+| `attack_ends`, `attack_next`, `attack_hit` | an attack whose animation ends in the air: into 50 then; the kick changed in the air into another attack of the ground: that one goes on, falls, and ends in 50; hit in the kick: 5050, and he lies as after any fall |
 | `air_left`, `air_none` | an air attack whose state has `facep2 = 1`: he strikes to the side that is held, away from the other one; with nothing held he keeps his side, though the other one is behind him |
 | `hit_fall` | the other one, hit at the lower ledge's edge: goes into 5040 and lands standing |
 | `lying_fall` | lying in 5110, sliding: goes into 5050 and lands once he is 25 below the floor |
