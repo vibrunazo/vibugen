@@ -337,6 +337,9 @@ func _power() -> void:
 	var world: World = _level.world
 	var third = _third(Vector2(130, 0))
 	_is("the level's own rule", world.power_share, false)
+	var other_world := World.new()
+	_is("a world shares unless it is told not to", other_world.power_share, true)
+	other_world.free()
 	third.set_power(0)
 	_other().power_add(100)
 	third.power_add(300)
@@ -422,6 +425,11 @@ func _forgets() -> void: # what the level and its drawing and sounds keep of one
 	_is("his cry goes on", _level._sounds.sounding(3).size() > 0, true)
 	_ticks(170)
 	_is("and ends", _level._sounds._places.has(3), false)
+	var players: int = _level._sounds.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
+	_is("and its players are freed", players, _level._sounds._places.values().reduce(func(n: int, of: Array) -> int: return n + of.size(), 0))
 	_until(func() -> bool: return _level.world.players.size() == 2)
 	_level._new_world() # with one there who had come in: his id is one that nobody has when it begins
 	_is("the level begins again", _level.environment._places.keys(), _level.world.players.map(func(e) -> int: return e.id))
+	_level._view.show_world()
+	_level._view.begin(_level.world)
+	_is("a new match's palettes are made anew", _level._view._remap.size(), 0)

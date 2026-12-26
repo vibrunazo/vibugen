@@ -251,7 +251,9 @@ right after a ledge, which the end of the same turn does; the speed taken from o
 (below); two are the next check's. With them and three more there are 48 planted errors, some in `level.gd`, and 48 of 48 are caught.
 
 **With the plain bodies and with who comes and goes** the errors planted are also in the stand-in, the bodies, the arena's drawing and sounds, and the runtime's `World.join` and `World.leave`: one for each thing one is given
-or that is cleared. PLANTS_RUN
+or that is cleared. **Run**: 126 of 126 are caught. Ten were not at first: a scene or a sharper one for each of seven (`kick_air_edge`, `bound_edge`, `forgets`, `leaves`, `joins`, `comes_again`), a script error beside good results
+counts for two, and one line that did nothing is gone. The sweep's own deletions of the new lines in the runtime and in the arena's drawing and sounds (84), held against `come_and_go.sh`: 13 passed it. Three have a check now, one is
+the arena's own (its smoke test catches it), one is a default that `start_match` writes over, and eight are lines of `reset_round` that only moved, for which the fights' own tests are.
 
 **Another size** (`check/scale.py <work folder>`, **run**): Bola's scale is 1, so nothing told whether the level turns its units into a character's. In a copy he is declared at 640 by 480 and the
 level made half as big for him, so in his own units nothing changes: 41 of 41 scenes have the same bytes. It takes the engine's own defaults that go by the scale
@@ -378,7 +380,7 @@ A fight calls neither. They follow what `Char.destroy` does for a helper.
 | `enemy` | `Enemy(0)` in the level is the living one, as `EnemyNear`'s answer is; in a fight it is the first in player order, dead or not |
 | `again` | two hundred join and leave: not one object more, and the last id is 257 |
 | `over` | the level's own rule, below: what keeps one who is dead, each alone |
-| `forgets` | gone from the level: his place, his palette in the drawing, and his sounds' players once they have ended. When the level begins again, with one there who had come in, it has the places of those who are there and no other |
+| `forgets` | gone from the level: his place, his palette in the drawing, and his sounds' players once they have ended. When the level begins again, with one there who had come in, it has the places of those who are there and no other, and its palettes are made anew |
 
 **The level's own rule**: one who is dead is taken out once he has lain for a second, his effects and projectiles have ended, nobody is bound to him and nobody is in his states. **A game that takes one out earlier
 cuts his effects off**, and may leave somebody in his states. Another comes in at the same place three seconds later. Whoever falls out at the level's bottom goes at once. A plain body that the game itself frees goes
