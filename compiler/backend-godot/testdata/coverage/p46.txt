@@ -1,0 +1,10 @@
+players: bola 0.5, vgcmd 1.0
+states entered: 0 20 191 1700 / 0 1000
+bola ran: AfterImage, AssertSpecial, ChangeAnim, ChangeState, NotHitBy, Null, PlaySnd, PlayerPush, PosAdd, PosSet, ScreenBound, VarAdd, VarRandom, VarSet, VelSet
+bola read: Abs, Anim, AnimElemNo, AnimElemTime, AnimTime, Command, Const, Ctrl, FVar, Floor, GameTime, GetHitVar, Life, MoveType, NumHelper, NumPartner, P2BodyDist, P2Dist, P2MoveType, P2Name, P2StateNo, P2StateType, PalNo, Pos, Power, PrevStateNo, Random, RoundState, Sin, StateNo, StateType, Time, Var, Vel, Win
+vgcmd ran: ChangeState, VarSet
+vgcmd read: Command, RoundState, StateNo
+common states: 0 190 191 5900
+common ran: ChangeAnim, ChangeState, VarRangeSet, VelSet
+common read: Abs, Alive, Anim, Const, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.2 191.1 5900.1 5900.2 5900.3

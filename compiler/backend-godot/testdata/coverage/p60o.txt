@@ -1,0 +1,8 @@
+players: vgsparko 1.0, vgsparko 1.0
+states entered: 0 180 200 201 5000 5001 / 0 200 5000 5001 5030 5050 5100 5150
+vgsparko ran: AssertSpecial, ChangeState, HitDef
+vgsparko read: Alive, GameTime, StateNo, TeamSide, Time
+common states: 0 190 191 5000 5001 5030 5050 5100 5150 5900
+common ran: ChangeAnim, ChangeState, DefenceMulSet, Explod, FallEnvShake, HitFallDamage, HitVelSet, NotHitBy, PlaySnd, PosFreeze, PosSet, StateTypeSet, VarRangeSet, VarSet, VelAdd, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, CanRecover, Command, Const, Const240p, Floor, GetHitVar, HitFall, HitOver, HitShakeOver, IfElse, MatchOver, Pos, RoundNo, RoundsExisted, SelfAnimExist, SysVar, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.2 191.1 5000.1 5000.2 5000.4 5000.5 5000.6 5001.1 5001.3 5001.4 5001.5 5001.6 5030.2 5030.3 5030.4 5050.1 5050.3 5050.6 5100.2 5100.3 5100.4 5100.5 5100.6 5100.7 5100.9 5100.10 5100.11 5100.12 5150.3 5150.5 5150.6 5150.7 5900.1 5900.2 5900.3 5900.4

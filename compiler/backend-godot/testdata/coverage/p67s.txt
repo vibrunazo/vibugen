@@ -1,0 +1,10 @@
+players: vgpauseb 1.0, vgpausea 1.1
+states entered: 0 120 130 140 150 151 400 401 402 403 404 405 406 407 410 411 412 413 414 421 422 430 431 432 440 441 442 443 444 450 451 452 453 454 460 470 471 480 481 482 483 484 485 486 487 489 490 491 492 493 5000 5001 / 0 20 150 151 500 510 511 512 522 523 550 551 552 554 555 556 1120 1121 1122 5000 5001
+vgpauseb ran: AssertSpecial, ChangeState, HitAdd, HitDef, LifeSet, NotHitBy, Pause, PlayerPush, PosSet, SelfState, SuperPause, TargetBind, VarSet, VelSet
+vgpauseb read: CameraPos, Command, Const240p, GameTime, GetHitVar, HitCount, HitPauseTime, IfElse, NumExplod, PrevStateNo, RoundNo, RoundState, TeamSide, Time, UniqHitCount, Var
+vgpausea ran: AssertSpecial, ChangeState, HitDef, LifeSet, NotHitBy, Pause, PosSet, SelfState, SuperPause, VarSet
+vgpausea read: CameraPos, Command, Const240p, GameTime, GetHitVar, HitCount, IfElse, NumExplod, PrevStateNo, RoundNo, RoundState, TeamSide, Time, UniqHitCount, Var
+common states: 0 20 120 130 140 150 151 190 191 5000 5001 5900
+common ran: ChangeAnim, ChangeState, CtrlSet, DefenceMulSet, HitVelSet, StateTypeSet, VarRangeSet, VelSet
+common read: Abs, Alive, Anim, AnimTime, Command, Cond, Const, GetHitVar, HitOver, HitShakeOver, IfElse, InGuardDist, Pos, RoundNo, RoundsExisted, SelfAnimExist, StateType, Time, Vel
+common controllers run: 0.1 0.2 0.3 20.1 20.4 120.3 120.4 120.7 130.1 130.3 140.3 140.4 150.1 150.2 151.1 151.2 151.3 151.6 190.2 191.1 5000.1 5000.4 5000.6 5001.1 5001.4 5001.5 5001.6 5900.1 5900.2 5900.3

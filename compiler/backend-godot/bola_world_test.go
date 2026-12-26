@@ -38,37 +38,34 @@ type bolaRun struct {
 	seed, last               int
 	bolaP2                   bool
 	opts                     []string
-	coverage                 string // the stored coverage line (coverage_test.go), "" for none
 }
 
 var (
-	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last, false, nil,
-		filepath.Join("testdata", "p43-coverage.txt")}
+	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last, false, nil}
 	// Probe 46 (oracle/probes/p46-1700.md), its third run: Bola's state 1700 five times, with the camera, the screen
 	// bound and PosSet's x it reads; no command overlay
 	p46Run = bolaRun{"probe 46", filepath.Join("..", "..", "oracle", "probes", "traces", "p46-tev.trace"), "",
-		"p46.input", -1, 1449, false, nil, filepath.Join("testdata", "p46-coverage.txt")}
+		"p46.input", -1, 1449, false, nil}
 	// Probe 53 (oracle/probes/p53-movement.md): Bola against Bola, movement only. Run a: the crossover, both edges and
 	// the camera's bounds, a run, hops, jumps, a crouch; run b: a time over with P2 started at life 500 (-p2.life 500)
 	p53aRun = bolaRun{"probe 53a", filepath.Join("..", "..", "oracle", "probes", "traces", "p53a-tev.trace"),
-		filepath.Join("..", "..", "oracle", "probes", "p53", "p53a.cmds"), "p53a.input", -1, 1539, true, nil,
-		filepath.Join("testdata", "p53a-coverage.txt")}
+		filepath.Join("..", "..", "oracle", "probes", "p53", "p53a.cmds"), "p53a.input", -1, 1539, true, nil}
 	p53bRun = bolaRun{"probe 53b", filepath.Join("..", "..", "oracle", "probes", "traces", "p53b-tev.trace"),
 		filepath.Join("..", "..", "oracle", "probes", "p53", "p53b.cmds"), "p53b.input", -1, 799, true,
-		[]string{"life=-1,500"}, filepath.Join("testdata", "p53b-coverage.txt")}
+		[]string{"life=-1,500"}}
 	// Probe 65 (oracle/probes/p65-bola-throw.md): Bola throws Bola. Run a: the hold run out, broken by the thrown one's
 	// buttons, followed by x and y, by b, and one by P2; run b: P2, started at life 20, killed in the hold, and the next
 	// round (its ticks count on from the first round's last)
 	p65aRun = bolaRun{"probe 65a", filepath.Join("..", "..", "oracle", "probes", "traces", "p65a-tev.trace"), "",
-		"p65a.input", -1, 1329, true, nil, filepath.Join("testdata", "p65a-coverage.txt")}
+		"p65a.input", -1, 1329, true, nil}
 	p65bRun = bolaRun{"probe 65b", filepath.Join("..", "..", "oracle", "probes", "traces", "p65b-tev.trace"), "",
-		"p65b.input", -1, 943, true, []string{"life=-1,20"}, filepath.Join("testdata", "p65b-coverage.txt")}
+		"p65b.input", -1, 943, true, []string{"life=-1,20"}}
 	// Probe 68 (oracle/probes/p68-bola-supers.md): Bola's supers from the hold, both players with 3000 power. Run a: 814,
 	// 816 and 817 by P1, then 815 by P2, which kills P1, started at life 140; run b: 815 whole by P1, then 814 by P2
 	p68aRun = bolaRun{"probe 68a", filepath.Join("..", "..", "oracle", "probes", "traces", "p68a-tev.trace"), "",
-		"p68a.input", -1, 1263, true, []string{"life=140,-1", "power=3000,3000"}, filepath.Join("testdata", "p68a-coverage.txt")}
+		"p68a.input", -1, 1263, true, []string{"life=140,-1", "power=3000,3000"}}
 	p68bRun = bolaRun{"probe 68b", filepath.Join("..", "..", "oracle", "probes", "traces", "p68b-tev.trace"), "",
-		"p68b.input", -1, 1199, true, []string{"power=3000,3000"}, filepath.Join("testdata", "p68b-coverage.txt")}
+		"p68b.input", -1, 1199, true, []string{"power=3000,3000"}}
 	// Probe 74 (oracle/probes/p74-bola-fights.md): four generated fights, Bola against Bola, by keys nobody chose
 	p74aRun = p74("a", 2399)
 	p74bRun = p74("b", 2399, "power=3000,3000")
@@ -78,7 +75,7 @@ var (
 
 func p74(run string, last int, opts ...string) bolaRun {
 	return bolaRun{"probe 74" + run, filepath.Join("..", "..", "oracle", "probes", "traces", "p74"+run+"-tev.trace"), "",
-		"p74" + run + ".input", -1, last, true, opts, filepath.Join("testdata", "p74"+run+"-coverage.txt")}
+		"p74" + run + ".input", -1, last, true, opts}
 }
 
 const (
@@ -550,10 +547,7 @@ func bolaWorld(t *testing.T, r bolaRun) {
 					}
 					files["chars/"+c.name+"/data/commands.tres"] = c.out.Files["chars/"+c.name+"/data/commands.tres"]
 				}
-				opts = append(opts, "vm")
-				if r.coverage != "" {
-					opts = append(opts, "coverage")
-				}
+				opts = append(opts, "vm", "coverage")
 			}
 			got, log, scriptError := runTrace(t, project(t, files), r.trace, chars, r.seed, r.last, opts...)
 			c := compareTrace(oracle, got, nil, r.seed, r.last)
@@ -565,9 +559,6 @@ func bolaWorld(t *testing.T, r bolaRun) {
 				t.Errorf("Godot reported errors:\n%s", log)
 			}
 			t.Logf("%s form: %s", form, c)
-			if form == "interpreter" && r.coverage != "" {
-				checkCoverage(t, r.coverage, coverageLine(t, bola, vgcmd, got, r.seed))
-			}
 			for i, d := range c.diffs {
 				if i == 15 {
 					t.Errorf("... and %d more", len(c.diffs)-15)

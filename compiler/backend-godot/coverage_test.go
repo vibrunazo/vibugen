@@ -3,22 +3,33 @@
 package godot
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
-	"vibugen/compiler/ir"
+	"vibugen/compiler/cns"
 )
 
-// The coverage line (plan section 11, each step's exit gate): from a run of the interpreter form with the harness's
-// coverage option, the states each player is in on the compared ticks (from the run's own E lines), and of the
-// character's own states, the MUGEN controllers it ran and the MUGEN triggers in the controllers whose trigger it
-// evaluated or that it ran (their triggers and parameters), each out of the names docs/scope-table.md lists. The common
-// states are vibugen's generated ones, which the interpreter does not run: their controllers are not counted.
+// What the probes' runs exercise, for docs/coverage.md (plan section 11, each step's exit gate). A run of the interpreter
+// form with the harness's coverage option ends its trace with U lines: the controllers whose trigger the interpreter
+// evaluated, those it ran, and the opcodes it evaluated, each by the character and the file it stands in. runTrace makes
+// a runCoverage of them and compares it with the run's own file in testdata/coverage (VG_UPDATE_GOLDEN=1 writes it), so a
+// run that comes to reach less, or more, fails its own test; TestCoveragePage makes the page of all the files. A
+// controller counts when it ran, a trigger when its opcode was evaluated: named is not enough. Exercised is not checked:
+// what a run reads of the value is the comparison's and the sweep's matter (docs/port-map.md, "unchecked").
+//
+// No test sees a file here whose run has gone: delete it with the probe.
+
+var coverageFolder = filepath.Join("testdata", "coverage")
+
+// commonFile is the name vibugen's common states stand under beside every character of a run (withCommon).
+const commonFile = "common1.cns"
 
 // scopeNames gives the MUGEN names of the first table of one section of docs/scope-table.md ("Controllers" or
 // "Triggers"), by their name in lower case.
@@ -50,124 +61,282 @@ func scopeNames(t *testing.T, section string) map[string]string {
 	return out
 }
 
-// triggerNames adds to names the MUGEN triggers an expression reads.
-func triggerNames(x *ir.Node, mugen map[string]string, names map[string]bool) {
-	if x == nil {
-		return
+// reached is what the states of one character, or the common ones, exercised, by MUGEN's names.
+type reached struct{ ran, read map[string]bool }
+
+// groupCoverage holds the runs of a trace test whose coverage option names a group (coverage=<group>), for the test to
+// read when they have ended: kfm's, whose every run has no file here.
+var (
+	groupCoverageMu sync.Mutex
+	groupCoverage   = map[string][]*runCoverage{}
+)
+
+func newReached() *reached { return &reached{map[string]bool{}, map[string]bool{}} }
+
+func (r *reached) add(o *reached) {
+	for n := range o.ran {
+		r.ran[n] = true
 	}
-	look := func(n string) {
-		if m, ok := mugen[strings.ToLower(n)]; ok {
-			names[m] = true
-		}
+	for n := range o.read {
+		r.read[n] = true
 	}
-	switch x.Kind {
-	case "Trigger":
-		look(x.Name)
-	case "Var", "FVar", "SysVar", "SysFVar", "IfElse", "Cond":
-		look(x.Kind)
-	case "Redirect":
-		if (x.Name == "p2" || x.Name == "enemynear") && x.Body != nil && x.Body.Kind == "Trigger" {
-			look("P2" + x.Body.Name)
-		}
-	}
-	for _, k := range x.Kids {
-		triggerNames(k, mugen, names)
-	}
-	triggerNames(x.Body, mugen, names)
 }
 
-// ownUnits gives a character's own controllers by unit ("file:line" of its [State] header).
-func ownUnits(ch *ir.Character) map[string]*ir.Controller {
-	out := map[string]*ir.Controller{}
-	for _, st := range ch.States {
-		if st.Origin != "character" {
-			continue
-		}
-		for i := range st.Controllers {
-			c := &st.Controllers[i]
-			out[fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)] = c
-		}
-	}
-	return out
+// runCoverage is what one run reached. A common controller is "<state>.<which of the state's, from 1>".
+type runCoverage struct {
+	players      []string // each player's character
+	versions     []string // and its mugenversion
+	entered      []map[int]bool
+	own          map[string]*reached // by character: its own files' states
+	common       *reached            // vibugen's common states
+	commonStates map[int]bool
+	commonRan    map[string]bool
+	units        map[string]string // "ran", or "eval": only its trigger was evaluated; as the U lines name them
 }
 
-// coverageLine builds the line from a run's trace (with U lines) and the character's IR. other is the opponent's
-// IR when it is another character (vgcmd), whose units the line leaves out, and whose player's states it does not
-// count; nil when both players are the character.
-func coverageLine(t *testing.T, ch, other *ir.Character, got string, seed int) string {
+type coverageUnit struct {
+	name, file string
+	state, nth int
+}
+
+// readCoverage makes it from the project's compiled characters, the run's players (the runner's list) and its trace.
+func readCoverage(t *testing.T, dir, players string, seed int, got string) *runCoverage {
 	t.Helper()
-	ctrls, trigs := scopeNames(t, "Controllers"), scopeNames(t, "Triggers")
-	byUnit := ownUnits(ch)
-	otherUnits := map[string]*ir.Controller{}
-	if other != nil {
-		otherUnits = ownUnits(other)
+	c := &runCoverage{own: map[string]*reached{}, common: newReached(), commonStates: map[int]bool{},
+		commonRan: map[string]bool{}, units: map[string]string{}}
+	units := map[string]coverageUnit{}
+	names := strings.Split(players, ",")
+	for slot := 0; slot < 2; slot++ {
+		name := names[min(slot, len(names)-1)]
+		c.players, c.entered = append(c.players, name), append(c.entered, map[int]bool{})
+		b, err := os.ReadFile(filepath.Join(dir, "chars", name, "bytecode.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ch struct {
+			MugenVersion [2]int `json:"mugenversion"`
+			States       []struct {
+				No          int `json:"no"`
+				Controllers []struct {
+					Name string `json:"name"`
+					File string `json:"file"`
+					Line int    `json:"line"`
+				} `json:"controllers"`
+			} `json:"states"`
+		}
+		if err := json.Unmarshal(b, &ch); err != nil {
+			t.Fatal(err)
+		}
+		c.versions = append(c.versions, fmt.Sprintf("%d.%d", ch.MugenVersion[0], ch.MugenVersion[1]))
+		c.own[name] = newReached()
+		for _, s := range ch.States {
+			for i, k := range s.Controllers {
+				units[fmt.Sprintf("%s/%s:%d", name, k.File, k.Line)] = coverageUnit{k.Name, k.File, s.No, i + 1}
+			}
+		}
 	}
-	entered := [2]map[int]bool{{}, {}}
-	ran, read := map[string]bool{}, map[string]bool{}
+	ctrls, trigs := scopeNames(t, "Controllers"), scopeNames(t, "Triggers")
+	ops := cns.Opcodes()
+	of := func(where string) *reached { // where: "character/file"
+		who, file, _ := strings.Cut(where, "/")
+		if file == commonFile {
+			return c.common
+		}
+		return c.own[who]
+	}
 	for _, l := range strings.Split(got, "\n") {
-		f := strings.Fields(l)
+		l = strings.TrimSpace(l)
 		switch {
-		case len(f) > 3 && f[0] == "E": // the runtime's E line: E t=<tick> slot=<slot> id=<id> state=<state> ...
-			m := kvs(f[1:])
+		case strings.HasPrefix(l, "E "): // the runtime's E line: E t=<tick> slot=<slot> id=<id> state=<state> ...
+			m := kvs(strings.Fields(l)[1:])
 			n, _ := strconv.Atoi(m["t"])
 			s, _ := strconv.Atoi(m["slot"])
-			if n > seed && s < 2 && (s == 0 || other == nil) {
+			if n > seed && s < 2 {
 				st, _ := strconv.Atoi(m["state"])
-				entered[s][st] = true
+				c.entered[s][st] = true
 			}
-		case len(f) == 3 && f[0] == "U":
-			c := byUnit[f[2]]
-			if c == nil && otherUnits[f[2]] != nil {
-				continue
+		case strings.HasPrefix(l, "U op "):
+			f := strings.SplitN(l, " ", 4)
+			n, err := strconv.Atoi(f[2])
+			r := of(f[3])
+			if err != nil || r == nil {
+				t.Fatalf("coverage: %q", l)
 			}
-			if c == nil {
-				t.Errorf("coverage: %s is no controller of the character's own states", f[2])
-				continue
-			}
-			triggerNames(c.Trigger, trigs, read)
-			if f[1] == "ran" {
-				if m, ok := ctrls[strings.ToLower(c.Type)]; ok {
-					ran[m] = true
-				}
-				for _, p := range c.Params {
-					for _, v := range p.Values {
-						triggerNames(v.Expr, trigs, read)
-					}
+			op := ops[""][byte(n/256)]
+			read := func(name string) {
+				if m, ok := trigs[strings.ToLower(name)]; ok {
+					r.read[m] = true
 				}
 			}
+			switch with := byte(n % 256); {
+			case op == "p2": // and with it the first opcode of its block, by which it is P2Life and the like
+				if tr, ok := cns.OpcodeTrigger(ops[""][with]); ok && tr.MUGEN {
+					read("P2" + tr.Name)
+				}
+			case op == "jmp" || op == "jmp8" && with != 0:
+				read("Cond") // its condition held; the other way it jumps as && does, and is not told from it
+			case strings.HasSuffix(op, "_"):
+				op = ops[strings.TrimSuffix(op, "_")][with]
+				fallthrough
+			default:
+				if tr, ok := cns.OpcodeTrigger(op); ok && tr.MUGEN {
+					read(tr.Name)
+				}
+			}
+		case strings.HasPrefix(l, "U "):
+			f := strings.SplitN(l, " ", 3)
+			u, ok := units[f[2]]
+			if !ok {
+				t.Fatalf("coverage: %s is no controller of the players' characters", f[2])
+			}
+			if f[1] == "ran" || c.units[f[2]] == "" {
+				c.units[f[2]] = f[1]
+			}
+			if u.file == commonFile {
+				c.commonStates[u.state] = true
+			}
+			if f[1] != "ran" {
+				continue
+			}
+			if u.file == commonFile {
+				c.commonRan[fmt.Sprintf("%d.%d", u.state, u.nth)] = true
+			}
+			if m, ok := ctrls[strings.ToLower(u.name)]; ok {
+				of(f[2][:strings.LastIndex(f[2], ":")]).ran[m] = true
+			}
 		}
 	}
-	list := func(m map[string]bool) string {
-		var s []string
-		for k := range m {
-			s = append(s, k)
-		}
-		sort.Strings(s)
-		return strings.Join(s, ", ")
-	}
-	states := func(m map[int]bool) string {
-		var s []int
-		for k := range m {
-			s = append(s, k)
-		}
-		sort.Ints(s)
-		return strings.Trim(fmt.Sprint(s), "[]")
-	}
-	p2 := states(entered[1])
-	if other != nil {
-		p2 = "not counted (" + other.Name + ")"
-	}
-	return fmt.Sprintf("states entered: P1 %s; P2 %s\ncontrollers run, of the character's own states: %d of %d: %s\n"+
-		"triggers named in controllers reached, of the character's own states: %d of %d: %s\n", states(entered[0]), p2,
-		len(ran), len(ctrls), list(ran), len(read), len(trigs), list(read))
+	return c
 }
 
-// checkCoverage compares a run's coverage line with its stored one (VG_UPDATE_GOLDEN=1 writes it), and logs it.
-func checkCoverage(t *testing.T, path, line string) {
+func sortedNames(m map[string]bool) []string {
+	s := make([]string, 0, len(m))
+	for k := range m {
+		s = append(s, k)
+	}
+	sort.Strings(s)
+	return s
+}
+
+func sortedInts(m map[int]bool) []int {
+	s := make([]int, 0, len(m))
+	for k := range m {
+		s = append(s, k)
+	}
+	sort.Ints(s)
+	return s
+}
+
+// sortedUnits sorts "<state>.<n>" by both numbers.
+func sortedUnits(m map[string]bool) []string {
+	s := sortedNames(m)
+	at := func(u string) (a, b int) { fmt.Sscanf(u, "%d.%d", &a, &b); return }
+	sort.Slice(s, func(i, j int) bool {
+		a, b := at(s[i])
+		c, d := at(s[j])
+		return a < c || a == c && b < d
+	})
+	return s
+}
+
+func numbers(s []int) string { return strings.Trim(fmt.Sprint(s), "[]") }
+
+// text is the run's file: one line for each thing, "<what>: <names>".
+func (c *runCoverage) text() string {
+	var b strings.Builder
+	line := func(what, names string) { b.WriteString(strings.TrimRight(what+": "+names, " ") + "\n") }
+	line("players", fmt.Sprintf("%s %s, %s %s", c.players[0], c.versions[0], c.players[1], c.versions[1]))
+	line("states entered", numbers(sortedInts(c.entered[0]))+" / "+numbers(sortedInts(c.entered[1])))
+	for _, who := range uniq(c.players) {
+		line(who+" ran", strings.Join(sortedNames(c.own[who].ran), ", "))
+		line(who+" read", strings.Join(sortedNames(c.own[who].read), ", "))
+	}
+	line("common states", numbers(sortedInts(c.commonStates)))
+	line("common ran", strings.Join(sortedNames(c.common.ran), ", "))
+	line("common read", strings.Join(sortedNames(c.common.read), ", "))
+	line("common controllers run", strings.Join(sortedUnits(c.commonRan), " "))
+	return b.String()
+}
+
+// parseCoverage reads a run's file back.
+func parseCoverage(t *testing.T, path string) *runCoverage {
 	t.Helper()
-	t.Logf("coverage:\n%s", line)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &runCoverage{own: map[string]*reached{}, common: newReached(), commonStates: map[int]bool{}, commonRan: map[string]bool{}}
+	set := func(m map[string]bool, names, sep string) {
+		for _, n := range strings.Split(names, sep) {
+			if n != "" {
+				m[n] = true
+			}
+		}
+	}
+	ints := func(m map[int]bool, names string) {
+		for _, n := range strings.Fields(names) {
+			k, err := strconv.Atoi(n)
+			if err != nil {
+				t.Fatalf("%s: %v", path, err)
+			}
+			m[k] = true
+		}
+	}
+	for _, l := range strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n") {
+		what, names, ok := strings.Cut(l, ":")
+		names = strings.TrimSpace(names)
+		who, how, _ := strings.Cut(what, " ")
+		switch {
+		case !ok:
+			t.Fatalf("%s: %q", path, l)
+		case what == "players":
+			for _, p := range strings.Split(names, ", ") {
+				name, version, _ := strings.Cut(p, " ")
+				c.players, c.versions = append(c.players, name), append(c.versions, version)
+				if c.own[name] == nil {
+					c.own[name] = newReached()
+				}
+			}
+		case what == "states entered":
+			for _, p := range strings.Split(names, "/") {
+				c.entered = append(c.entered, map[int]bool{})
+				ints(c.entered[len(c.entered)-1], p)
+			}
+		case what == "common states":
+			ints(c.commonStates, names)
+		case what == "common controllers run":
+			set(c.commonRan, names, " ")
+		case what == "common ran":
+			set(c.common.ran, names, ", ")
+		case what == "common read":
+			set(c.common.read, names, ", ")
+		case how == "ran" && c.own[who] != nil:
+			set(c.own[who].ran, names, ", ")
+		case how == "read" && c.own[who] != nil:
+			set(c.own[who].read, names, ", ")
+		default:
+			t.Fatalf("%s: %q", path, l)
+		}
+	}
+	if c.text() != strings.ReplaceAll(string(b), "\r\n", "\n") {
+		t.Errorf("%s: not as the test writes it", path)
+	}
+	return c
+}
+
+// mutated says that the tests run on a changed copy of the runtime or of the harness, as the sweep and the swap check
+// make them: there only a check of behaviour may fail, and what a run reaches is none.
+func mutated() bool { return os.Getenv("VG_RUNTIME_SRC") != "" || os.Getenv("VG_HARNESS_SRC") != "" }
+
+// checkCoverage compares what a run reached with its stored file (VG_UPDATE_GOLDEN=1 writes it).
+func checkCoverage(t *testing.T, run string, c *runCoverage) {
+	t.Helper()
+	path := filepath.Join(coverageFolder, run+".txt")
 	if os.Getenv("VG_UPDATE_GOLDEN") == "1" {
-		if err := os.WriteFile(path, []byte(line), 0o644); err != nil {
+		if err := os.MkdirAll(coverageFolder, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(c.text()), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		return
@@ -176,78 +345,7 @@ func checkCoverage(t *testing.T, path, line string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.ReplaceAll(string(b), "\r\n", "\n") != line {
-		t.Errorf("the coverage line differs from %s:\n%s", path, line)
+	if want := strings.ReplaceAll(string(b), "\r\n", "\n"); want != c.text() {
+		t.Errorf("what the run reached differs from %s, which says:\n%s\nthe run:\n%s", path, want, c.text())
 	}
-}
-
-// coverageUnion builds 1b's line from the stored lines of Bola's world runs: the states the runs' Bola players
-// entered, and the controllers and triggers of any run, each out of the same totals.
-func coverageUnion(t *testing.T, paths []string) string {
-	t.Helper()
-	states := map[int]bool{}
-	sets := [2]map[string]bool{{}, {}}
-	totals := [2]string{}
-	for _, path := range paths {
-		b, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		lines := strings.Split(strings.TrimSpace(strings.ReplaceAll(string(b), "\r\n", "\n")), "\n")
-		if len(lines) != 3 {
-			t.Fatalf("%s: %d lines, 3 expected", path, len(lines))
-		}
-		for _, part := range strings.Split(strings.TrimPrefix(lines[0], "states entered: "), "; ") {
-			for _, w := range strings.Fields(part)[1:] {
-				if n, err := strconv.Atoi(w); err == nil {
-					states[n] = true
-				}
-			}
-		}
-		for i, l := range lines[1:] {
-			f := strings.SplitN(l, ": ", 3) // what, "n of total", the names
-			if len(f) != 3 {
-				t.Fatalf("%s: %q", path, l)
-			}
-			totals[i] = strings.Fields(f[1])[2]
-			for _, n := range strings.Split(f[2], ", ") {
-				if n != "" {
-					sets[i][n] = true
-				}
-			}
-		}
-	}
-	list := func(m map[string]bool) string {
-		var s []string
-		for k := range m {
-			s = append(s, k)
-		}
-		sort.Strings(s)
-		return strings.Join(s, ", ")
-	}
-	var st []int
-	for k := range states {
-		st = append(st, k)
-	}
-	sort.Ints(st)
-	names := make([]string, len(paths))
-	for i, p := range paths {
-		names[i] = filepath.Base(p)
-	}
-	return fmt.Sprintf("Milestone 1b, Bola's world runs (%s)\nstates Bola entered: %s\n"+
-		"controllers run, of Bola's own states: %d of %s: %s\n"+
-		"triggers named in controllers reached, of Bola's own states: %d of %s: %s\n",
-		strings.Join(names, ", "), strings.Trim(fmt.Sprint(st), "[]"), len(sets[0]), totals[0], list(sets[0]),
-		len(sets[1]), totals[1], list(sets[1]))
-}
-
-// TestBolaCoverageUnion: 1b's coverage line, the union of the stored lines of Bola's four world runs (probes 43, 46,
-// 53a and 53b, each written and checked by its own test), compared with its stored file. The synthetic fixtures'
-// probes carry no line: their controllers are written to probe one rule each, not a character's.
-func TestBolaCoverageUnion(t *testing.T) {
-	var paths []string
-	for _, r := range []bolaRun{p43Run, p46Run, p53aRun, p53bRun} {
-		paths = append(paths, r.coverage)
-	}
-	checkCoverage(t, filepath.Join("testdata", "bola-1b-coverage.txt"), coverageUnion(t, paths))
 }

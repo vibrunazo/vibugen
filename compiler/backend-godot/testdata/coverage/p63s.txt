@@ -1,0 +1,10 @@
+players: vgcusb 1.0, vgcusa 0.5
+states entered: 0 20 120 130 140 150 151 310 320 330 340 350 360 370 1010 1020 1024 1030 1040 1050 1070 1080 1081 1082 5000 5001 / 0 20 120 130 140 150 151 310 320 330 340 350 360 370 1010 1020 1024 1030 1040 1050 1070 1080 1081 1082 5000 5001
+vgcusb ran: ChangeAnim, ChangeAnim2, ChangeState, HitDef, PosAdd, PosSet, SelfState, TargetDrop, VarSet, VelSet
+vgcusb read: AnimExist, Command, Const, Const240p, Floor, GameTime, GameWidth, GetHitVar, ID, IfElse, NumTarget, P2BodyDist, P2Dist, P2Name, SelfAnimExist, StateNo, TeamSide, Time, Var, Vel
+vgcusa ran: ChangeAnim, ChangeAnim2, ChangeState, HitDef, PosAdd, PosSet, SelfState, TargetDrop, VarSet, VelSet
+vgcusa read: AnimExist, Command, Const, Const240p, Floor, GameTime, GameWidth, GetHitVar, ID, IfElse, NumTarget, P2BodyDist, P2Dist, P2Name, SelfAnimExist, StateNo, TeamSide, Time, Var, Vel
+common states: 0 20 120 130 140 150 151 190 191 5000 5001 5900
+common ran: ChangeAnim, ChangeState, CtrlSet, DefenceMulSet, HitVelSet, StateTypeSet, VarRangeSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Command, Const, GetHitVar, HitOver, HitShakeOver, IfElse, InGuardDist, Pos, RoundNo, RoundsExisted, SelfAnimExist, StateType, Time, Vel
+common controllers run: 0.1 0.2 0.3 20.1 20.4 120.3 120.4 130.1 130.3 140.3 140.4 150.1 150.2 151.1 151.2 151.3 151.6 190.2 191.1 5000.1 5000.4 5000.6 5001.1 5001.3 5001.4 5001.5 5001.6 5900.1 5900.2 5900.3

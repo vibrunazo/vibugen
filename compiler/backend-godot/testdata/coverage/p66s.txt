@@ -1,0 +1,10 @@
+players: vgbindb 1.0, vgbinda 1.1
+states entered: 0 317 318 1010 1011 1012 1013 1014 1015 1016 1019 1020 1021 1022 1023 1025 1026 1027 1107 1109 1110 5000 5001 / 0 52 1024 1100 1101 1102 1103 1104 1105 1106 1108 5000 5001 5020 5030 5050 5100 5101 5110 5120
+vgbindb ran: AssertSpecial, ChangeState, HitDef, LifeSet, PlayerPush, PosAdd, PosSet, SelfState, TargetBind, TargetDrop, TargetFacing, TargetLifeAdd, TargetPowerAdd, TargetState, Turn, VarSet, VelSet
+vgbindb read: Command, Const240p, Floor, GameTime, GetHitVar, HitPauseTime, IfElse, NumTarget, P2Dist, PrevStateNo, RoundNo, RoundState, TeamSide, Time, Var
+vgbinda ran: AssertSpecial, ChangeState, HitDef, LifeSet, PosAdd, PosSet, SelfState, TargetBind, TargetState, VarSet
+vgbinda read: Command, Const240p, Floor, GameTime, GetHitVar, IfElse, NumTarget, P2Dist, PrevStateNo, RoundNo, RoundState, TeamSide, Time, Var
+common states: 0 52 190 191 5000 5001 5020 5030 5040 5050 5100 5101 5110 5120 5900
+common ran: ChangeAnim, ChangeState, CtrlSet, DefenceMulSet, Explod, FallEnvShake, HitFallDamage, HitFallSet, HitFallVel, HitVelSet, NotHitBy, PlaySnd, PosAdd, PosFreeze, PosSet, StateTypeSet, VarRangeSet, VarSet, VelAdd, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, CanRecover, Command, Cond, Const, Const240p, Floor, GetHitVar, HitFall, HitOver, HitShakeOver, IfElse, Pos, RoundNo, RoundsExisted, SelfAnimExist, SysVar, Time, Vel
+common controllers run: 0.1 0.2 0.3 52.1 52.2 52.3 52.4 52.5 190.2 191.1 5000.1 5000.4 5000.5 5000.6 5001.1 5001.4 5001.5 5001.6 5020.3 5020.4 5020.5 5030.2 5030.3 5030.5 5040.2 5040.3 5040.4 5040.6 5050.1 5050.2 5050.3 5050.6 5100.2 5100.3 5100.4 5100.5 5100.6 5100.7 5100.9 5100.10 5100.11 5100.12 5100.13 5101.1 5101.2 5101.3 5101.4 5101.5 5101.6 5110.2 5110.3 5110.4 5110.5 5110.6 5110.7 5110.8 5110.9 5110.11 5110.13 5110.14 5110.15 5120.1 5120.2 5120.3 5120.4 5120.5 5120.6 5120.7 5900.1 5900.2 5900.3

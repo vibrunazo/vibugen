@@ -82,10 +82,12 @@ class MutationTests(unittest.TestCase):
             self.assertEqual(backend_tests.verdict(name, code, out), expected, out)
 
     def test_backend_run(self):
-        """The runner ends with 0 only when every test the binary lists passes, and runs each once."""
+        """The runner ends with 0 only when every test the binary lists passes, and runs each once, but for those left
+        out by name, each of which must be one the binary lists."""
         asked = backend_tests.ASKED
         names = sorted(asked | backend_tests.OWN_APPDATA | set(backend_tests.LONG)) + ['TestNew']
-        for failing in [None, 'TestNew']:
+        for failing, without, expected in [(None, [], 0), ('TestNew', [], 1), (None, ['TestGoldenImage', 'TestNew'], 0),
+                                           ('TestNew', ['TestGoldenImage'], 1), (None, ['TestGone'], None)]:
             ran = []
 
             def run(cmd, **kw):
@@ -98,12 +100,19 @@ class MutationTests(unittest.TestCase):
                 result = 'SKIP' if name in asked else 'FAIL' if name == failing else 'PASS'
                 return subprocess.CompletedProcess(cmd, int(result == 'FAIL'), f'--- {result}: {name} (0.00s)\n', '')
 
-            with tempfile.TemporaryDirectory() as tmp, patch.object(sys, 'argv', ['script', tmp]), \
-                    patch.object(backend_tests.subprocess, 'run', run), contextlib.redirect_stdout(io.StringIO()), \
+            argv, said = ['--without', ','.join(without)] if without else [], io.StringIO()
+            with tempfile.TemporaryDirectory() as tmp, patch.object(sys, 'argv', ['script', tmp] + argv), \
+                    patch.object(backend_tests.subprocess, 'run', run), contextlib.redirect_stdout(said), \
                     self.assertRaises(SystemExit) as end:
                 backend_tests.main()
-            self.assertEqual(end.exception.code, int(failing is not None))
-            self.assertEqual(sorted(ran), sorted(names))
+            if expected is None:
+                self.assertIn('TestGone', end.exception.code)
+                self.assertEqual(ran, [])
+                continue
+            self.assertEqual(end.exception.code, expected)
+            self.assertEqual(sorted(ran), sorted(set(names) - set(without)))
+            for name in without:
+                self.assertIn(name, said.getvalue().splitlines()[-1])
 
     def test_partition(self):
         for name in ['edge', 'push', 'random']:

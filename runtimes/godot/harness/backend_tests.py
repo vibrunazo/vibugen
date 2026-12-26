@@ -1,12 +1,14 @@
 """Every test of compiler/backend-godot, each in a process of its own, several at a time.
 
-    python runtimes/godot/harness/backend_tests.py <work folder> [--jobs <n>]
+    python runtimes/godot/harness/backend_tests.py <work folder> [--jobs <n>] [--without <test>,<test>...]
 
 The same tests `go test ./backend-godot` runs one after another: the list is the test binary's own (-test.list), so a
 new test is run without being named here. Each test gets a temporary folder and a Godot user folder no running test
 shares, as the sweep's do. Exit 0 only when every test listed gave exactly one result and it is a pass; the three
 measurements that run only when asked (ASKED) skip, and nothing else may. No test is tried twice. Each test's output is
-kept in the work folder. Needs the environment tests/full-run.sh sets.
+kept in the work folder. --without leaves tests out by name, and its last line names them; a name the binary does not
+list fails the run, so that a renamed test is not left out unsaid (tests/clean-clone.sh, which gives each its reason).
+Needs the environment tests/full-run.sh sets.
 """
 import os
 import re
@@ -37,6 +39,7 @@ def verdict(name, code, out):
 def main():
     work = os.path.abspath(sys.argv[1])
     jobs = int(sys.argv[sys.argv.index('--jobs') + 1]) if '--jobs' in sys.argv else 4
+    without = sys.argv[sys.argv.index('--without') + 1].split(',') if '--without' in sys.argv else []
     os.makedirs(work, exist_ok=True)
     package = os.path.join(sweep.REPO, 'compiler', 'backend-godot')
     binary = os.path.join(work, 'backend.test.exe')
@@ -45,6 +48,9 @@ def main():
     names = [n for n in listed.stdout.split() if n.startswith('Test')]
     if not names or len(set(names)) != len(names) or not ASKED | OWN_APPDATA | set(LONG) <= set(names):
         sys.exit('the list of tests is empty, holds one twice, or lacks one named here')
+    if not set(without) <= set(names):
+        sys.exit(f'no such test to leave out: {", ".join(sorted(set(without) - set(names)))}')
+    names = [n for n in names if n not in without]
     names.sort(key=lambda n: LONG.index(n) if n in LONG else len(LONG))
 
     def one(slot, name):
@@ -68,7 +74,8 @@ def main():
     start = time.time()
     got = sweep.in_slots(work, names, jobs, one)
     print(f'{len(names)} tests listed, {got.count("pass")} passed, {got.count("asked")} run only when asked, '
-          f'{got.count("fail")} failed; {time.time() - start:.0f} s, {jobs} at a time')
+          f'{got.count("fail")} failed; {time.time() - start:.0f} s, {jobs} at a time'
+          + (f'; {len(without)} left out by name: {", ".join(without)}' if without else ''))
     sys.exit(0 if got.count('pass') + got.count('asked') == len(names) else 1)
 
 

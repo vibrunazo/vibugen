@@ -1,0 +1,8 @@
+players: vgfalli 1.0, vgfalli 1.0
+states entered: 0 404 / 0 600
+vgfalli ran: ChangeAnim, ChangeState, HitDef, PosSet, VarSet
+vgfalli read: Anim, Command, GameTime, GetHitVar, HitFall, IfElse, MoveHit, P2StateNo, StateNo, TeamSide, Time, Var
+common states: 190 191 5900
+common ran: ChangeState, VarRangeSet
+common read: RoundNo, RoundsExisted, SelfAnimExist, Time
+common controllers run: 190.2 191.1 5900.1 5900.2 5900.3

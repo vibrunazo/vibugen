@@ -1,0 +1,8 @@
+players: vgspark 1.0, vgspark 1.0
+states entered: 0 20 208 / 0 20 5000 5001
+vgspark ran: AssertSpecial, ChangeState, HitDef, VarSet
+vgspark read: Command, GameTime, TeamSide, Time, Var
+common states: 0 20 190 191 5000 5001 5900
+common ran: ChangeAnim, ChangeState, DefenceMulSet, HitVelSet, VarRangeSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Command, Const, GetHitVar, HitOver, HitShakeOver, IfElse, Pos, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.1 0.2 0.3 20.1 20.2 20.3 20.4 190.2 191.1 5000.1 5000.4 5000.6 5001.1 5001.3 5001.4 5001.5 5001.6 5900.1 5900.2 5900.3

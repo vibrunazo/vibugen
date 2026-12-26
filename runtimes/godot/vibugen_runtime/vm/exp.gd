@@ -9,6 +9,7 @@ const Support = preload("res://vibugen_runtime/core/support.gd")
 const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Op = preload("res://vibugen_runtime/vm/opcodes.gd")
+const Coverage = preload("res://vibugen_runtime/vm/coverage.gd")
 
 # sys.bcStack: one stack for every expression, nested runs included
 static var stack: Array = []
@@ -89,6 +90,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 	var i := 1
 	while i <= n:
 		var opc := be[i - 1]
+		if Coverage.on:
+			Coverage.opcode(be, i)
 		match opc:
 			Op.OC_jz8, Op.OC_jnz8:
 				if top().to_b() == (opc == Op.OC_jz8):

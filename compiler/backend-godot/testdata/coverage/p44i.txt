@@ -1,0 +1,8 @@
+players: vgpush 1.0, vgpush 1.0
+states entered: 0 52 1400 / 0
+vgpush ran: ChangeState, ScreenBound, VarSet
+vgpush read: Command, Ctrl, RoundState, StateNo, StateType, Var
+common states: 0 52
+common ran: ChangeAnim, ChangeState, CtrlSet, PosSet, VelSet
+common read: Abs, Alive, Anim, AnimTime, Const, Time, Vel
+common controllers run: 0.1 0.2 0.3 52.1 52.2 52.3 52.4 52.5

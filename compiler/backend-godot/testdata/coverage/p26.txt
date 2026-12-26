@@ -1,0 +1,8 @@
+players: vgthrow 1.0, vgthrow 1.0
+states entered: 0 281 / 0 282
+vgthrow ran: ChangeState, HitDef, PosSet, SelfState, VarSet
+vgthrow read: Ctrl, IfElse, RoundState, TeamSide, Time, Var
+common states: 0 190 191 5900
+common ran: ChangeAnim, ChangeState, VarRangeSet, VelSet
+common read: Abs, Alive, Anim, Const, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.2 191.1 5900.1 5900.2 5900.3

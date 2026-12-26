@@ -76,7 +76,7 @@ func physProbe(t *testing.T, trace, input string, last int) {
 				files = map[string][]byte{"chars/vgphys/constants.gd": out.Files["chars/vgphys/constants.gd"],
 					"chars/vgphys/bytecode.json":      skipBytecode(t, bc, skip),
 					"chars/vgphys/data/commands.tres": out.Files["chars/vgphys/data/commands.tres"]}
-				opts = append(opts, "vm")
+				opts = append(opts, "vm", "coverage")
 			}
 			got, log, scriptError := runTrace(t, project(t, files), trace, "vgphys", seedTick, last, opts...)
 			c := compareTrace(oracle, got, physLeftOut, seedTick, last)

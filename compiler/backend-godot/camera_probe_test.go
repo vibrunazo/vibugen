@@ -48,7 +48,7 @@ func cameraProbe(t *testing.T, def, trace string) {
 				files = map[string][]byte{"chars/" + name + "/constants.gd": out.Files["chars/"+name+"/constants.gd"],
 					"chars/" + name + "/bytecode.json":      skipBytecode(t, bc, skip),
 					"chars/" + name + "/data/commands.tres": out.Files["chars/"+name+"/data/commands.tres"]}
-				opts = append(opts, "vm")
+				opts = append(opts, "vm", "coverage")
 			}
 			got, log, scriptError := runTrace(t, project(t, files), trace, name, seedTick, p45aLast, opts...)
 			c := compareTrace(oracle, got, nil, seedTick, p45aLast)

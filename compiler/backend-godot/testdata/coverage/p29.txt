@@ -1,0 +1,8 @@
+players: vgblock 1.0, vgblock 1.0
+states entered: 1000 / 1000
+vgblock ran: ChangeState, VarAdd, VarSet, VelSet
+vgblock read: IfElse, RoundState, StateNo, TeamSide, Var
+common states:
+common ran:
+common read:
+common controllers run:

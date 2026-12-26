@@ -1,0 +1,8 @@
+players: vgcommon 1.0, vgcommon 1.0
+states entered: 0 20 / 0 20 40 50 52
+vgcommon ran: ChangeState, VarSet
+vgcommon read: Command, Ctrl, RoundState, StateNo, StateType, Var
+common states: 0 20 40 50 52
+common ran: ChangeAnim, ChangeState, CtrlSet, PosSet, VarSet, VelSet
+common read: Abs, Alive, Anim, AnimTime, Command, Cond, Const, Const240p, SelfAnimExist, SysVar, Time, Vel
+common controllers run: 0.1 0.2 0.3 20.1 20.2 20.3 20.4 40.1 40.4 40.5 50.1 50.2 50.3 52.1 52.2 52.3 52.4 52.5

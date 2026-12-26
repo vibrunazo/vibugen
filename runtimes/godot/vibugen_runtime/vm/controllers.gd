@@ -11,6 +11,7 @@ const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const StateDef = preload("res://vibugen_runtime/controllers/state_def.gd")
 const Exp = preload("res://vibugen_runtime/vm/exp.gd")
 const Op = preload("res://vibugen_runtime/vm/opcodes.gd")
+const Coverage = preload("res://vibugen_runtime/vm/coverage.gd")
 
 # AssertSpecialFlag's values of the two flags ported (char.go 49-109, an iota from 1)
 const ASF_NOAUTOTURN := 4
@@ -1238,9 +1239,10 @@ static func _change_anim(params: Array, c: Entity, of_state_owner := false) -> b
 
 # stateDef.Run (bytecode.go 4891-4942), from StateBytecode.init, which sets sys.workingState first: the Statedef's
 # parameters, in stored order
-static func enter(e: Entity, params: Array, old_pow: bool, pool: PackedStringArray) -> void:
+static func enter(e: Entity, params: Array, old_pow: bool, pool: PackedStringArray, file: String) -> void:
 	Exp.old_pow = old_pow
 	Exp.pool = pool
+	Coverage.file = file
 	for p in params:
 		match p[0]:
 			Op.stateDef_hitcountpersist:

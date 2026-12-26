@@ -26,6 +26,7 @@ type vgBCBlock struct {
 type vgBCCtrl struct {
 	vgBCBlock
 	Type     string     `json:"type"`   // IKEMEN GO's Go type for the controller (varSet, velSet, ...), or "null"
+	Name     string     `json:"name"`   // the controller's name, as the IR gives it
 	Params   string     `json:"params"` // base64 of the packed parameter list: id, count, each value's length and bytes
 	ParamOps [][]string `json:"param_ops"`
 	File     string     `json:"file"` // the source file's name, without its folder
@@ -43,6 +44,7 @@ type vgBCState struct {
 	Block       vgBCBlock  `json:"block"`
 	Controllers []vgBCCtrl `json:"controllers"`
 	Origin      string     `json:"origin"`
+	File        string     `json:"file"` // the source file's name, without its folder
 }
 
 type vgBCChar struct {
@@ -120,7 +122,7 @@ func vgBytecode(states map[int32]StateBytecode, pool []string, ch *vgCharacter) 
 		bs := vgBCState{No: s.No, StateType: vgLetter("statetype", s.StateType), MoveType: vgLetter("movetype", s.MoveType),
 			Physics: vgLetter("physics", s.Physics), Counters: s.Counters,
 			Statedef: base64.StdEncoding.EncodeToString(def), StatedefOps: vgParamOps(s.Def),
-			Block: vgBCBlockOf(&sb.block, s.Block), Origin: vgOrigin(s.File)}
+			Block: vgBCBlockOf(&sb.block, s.Block), Origin: vgOrigin(s.File), File: filepath.Base(s.File)}
 		if len(sb.block.ctrls) != len(s.Controllers) {
 			return nil, fmt.Errorf("bytecode: state %d has %d blocks and %d decoded controllers", s.No,
 				len(sb.block.ctrls), len(s.Controllers))
@@ -128,8 +130,11 @@ func vgBytecode(states map[int32]StateBytecode, pool []string, ch *vgCharacter) 
 		for j, sc := range sb.block.ctrls {
 			bl := sc.(StateBlock)
 			c := &s.Controllers[j]
-			bc := vgBCCtrl{vgBCBlock: vgBCBlockOf(&bl, c.vgBlock), Type: c.Type, File: filepath.Base(c.File), Line: c.Line,
+			bc := vgBCCtrl{vgBCBlock: vgBCBlockOf(&bl, c.vgBlock), Type: c.Type, Name: "Null", File: filepath.Base(c.File), Line: c.Line,
 				ParamOps: vgParamOps(c.Params)}
+			if c.Type != "null" {
+				bc.Name = vgCtrlName(c)
+			}
 			if len(bl.ctrls) == 1 {
 				_, raw, _ := vgRaw(bl.ctrls[0])
 				bc.Params = base64.StdEncoding.EncodeToString(raw)
@@ -168,4 +173,26 @@ func ParamIDs(goType string) map[string]byte {
 		}
 	}
 	return out
+}
+
+// TriggerOp is a trigger one opcode evaluates: its name and argument as the IR gives them, and whether the name is one
+// of MUGEN's.
+type TriggerOp struct {
+	Name, Arg string
+	MUGEN     bool
+}
+
+// OpcodeTrigger gives the trigger the opcode of that name (Opcodes) evaluates; ok is false for the grammar's own, a
+// redirect and a jump.
+func OpcodeTrigger(op string) (t TriggerOp, ok bool) {
+	if n, ok := vgTrigNames[op]; ok {
+		return TriggerOp{n.name, n.arg, n.mugen}, true
+	}
+	if k, ok := vgVarKinds[op]; ok {
+		return TriggerOp{k, "", true}, true
+	}
+	if op == "ifelse" {
+		return TriggerOp{"IfElse", "", true}, true
+	}
+	return TriggerOp{}, false
 }

@@ -1,0 +1,8 @@
+players: vgturn09 0.5, vgturn09 0.5
+states entered: 0 / 0
+vgturn09 ran: PosAdd
+vgturn09 read: Facing, GameTime, P2Dist, TeamSide
+common states: 0 190 191 5900
+common ran: ChangeAnim, ChangeState, VarRangeSet, VelSet
+common read: Abs, Alive, Anim, AnimTime, Cond, Const, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.1 190.2 191.1 5900.1 5900.2 5900.3

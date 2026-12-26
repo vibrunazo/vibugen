@@ -49,7 +49,7 @@ func TestKfmMatches(t *testing.T) {
 	}
 	var mu sync.Mutex
 	seen := map[string]*kfmSeen{"kfm": newKfmSeen(), "kfm720": newKfmSeen()}
-	ticks := 0
+	ticks, played := 0, 0
 	t.Run("runs", func(t *testing.T) {
 		for _, l := range strings.Split(strings.TrimSpace(string(list)), "\n") {
 			f := strings.Split(strings.TrimSpace(l), "|")
@@ -96,7 +96,7 @@ func TestKfmMatches(t *testing.T) {
 							}
 							opts := append([]string{"inputs=" + keys}, strings.Fields(f[2])...)
 							if form == "interpreter" {
-								opts = append(opts, "vm", "coverage")
+								opts = append(opts, "vm", "coverage="+t.Name())
 							}
 							got, log, bad := runTrace(t, project(t, files), trace, strings.Join(players, ","), -1, last, opts...)
 							c := compareTrace(oracle, got, nil, -1, compared)
@@ -115,14 +115,17 @@ func TestKfmMatches(t *testing.T) {
 								}
 								t.Error(d)
 							}
-							if form == "interpreter" {
+							if form == "interpreter" && !mutated() { // a planted runtime's coverage is not read
+								groupCoverageMu.Lock()
+								reached := groupCoverage[t.Name()][0]
+								groupCoverageMu.Unlock()
 								mu.Lock()
 								defer mu.Unlock()
-								ticks += last + 1
+								ticks, played = ticks+last+1, played+1
 								for _, name := range uniq(players) {
-									seen[name].add(t, chars[name].ch, got, players, name)
+									seen[name].add(reached, name)
 									one := newKfmSeen()
-									one.add(t, chars[name].ch, got, players, name)
+									one.add(reached, name)
 									counts, _, _ := strings.Cut(one.line(t, chars[name].ch), "\n")
 									t.Logf("this run, %s: %s", name, counts)
 								}
@@ -137,33 +140,66 @@ func TestKfmMatches(t *testing.T) {
 		t.Logf("%s, all runs: %s", name, seen[name].line(t, chars[name].ch))
 	}
 	t.Logf("%d ticks in each form", ticks)
+	both := newReached()
+	for _, s := range seen {
+		both.add(s.own)
+	}
+	if all := 3 * len(strings.Split(strings.TrimSpace(string(list)), "\n")); played == all {
+		checkKfmColumn(t, both)
+	} else if !mutated() {
+		t.Logf("kfm's column of docs/coverage.md is not checked: %d of the %d matches were played", played, all)
+	}
 }
 
-// kfmSeen is what the runs reached of one character: its states by the runtime's E lines, its controllers by the interpreter's U lines.
+// kfmSeen is what the runs reached of one character: its states by the runtime's E lines, the rest by the interpreter's U lines.
 type kfmSeen struct {
 	states map[int]bool
-	units  map[string]string // "ran", or "read": its triggers were read and it never ran
+	units  map[string]string // "ran", or "eval": its trigger was evaluated and it never ran; "file:line"
+	own    *reached          // of its own files' states
 }
 
-func newKfmSeen() *kfmSeen { return &kfmSeen{map[int]bool{}, map[string]string{}} }
+func newKfmSeen() *kfmSeen { return &kfmSeen{map[int]bool{}, map[string]string{}, newReached()} }
 
-func (s *kfmSeen) add(t *testing.T, ch *ir.Character, got string, players []string, name string) {
-	for _, l := range strings.Split(got, "\n") {
-		f := strings.Fields(l)
-		if len(f) > 3 && f[0] == "E" {
-			m := kvs(f[1:])
-			var slot, state int
-			fmt.Sscan(m["slot"], &slot)
-			fmt.Sscan(m["state"], &state)
-			if slot < 2 && players[slot] == name {
-				s.states[state] = true
+func (s *kfmSeen) add(c *runCoverage, name string) {
+	for slot, who := range c.players {
+		if who == name {
+			for st := range c.entered[slot] {
+				s.states[st] = true
 			}
 		}
-		// both characters' files have one name for the states they share: a unit counts for the one that has it
-		if len(f) == 3 && f[0] == "U" && s.units[f[2]] != "ran" {
-			s.units[f[2]] = f[1]
+	}
+	for u, how := range c.units {
+		if u, ok := strings.CutPrefix(u, name+"/"); ok && s.units[u] != "ran" {
+			s.units[u] = how
 		}
 	}
+	s.own.add(c.own[name])
+}
+
+// triggerNames adds to names the MUGEN triggers an expression reads.
+func triggerNames(x *ir.Node, mugen map[string]string, names map[string]bool) {
+	if x == nil {
+		return
+	}
+	look := func(n string) {
+		if m, ok := mugen[strings.ToLower(n)]; ok {
+			names[m] = true
+		}
+	}
+	switch x.Kind {
+	case "Trigger":
+		look(x.Name)
+	case "Var", "FVar", "SysVar", "SysFVar", "IfElse", "Cond":
+		look(x.Kind)
+	case "Redirect":
+		if (x.Name == "p2" || x.Name == "enemynear") && x.Body != nil && x.Body.Kind == "Trigger" {
+			look("P2" + x.Body.Name)
+		}
+	}
+	for _, k := range x.Kids {
+		triggerNames(k, mugen, names)
+	}
+	triggerNames(x.Body, mugen, names)
 }
 
 // line counts what was reached out of what the character has: its own states and controllers, the common ones (vibugen's file) apart, and the kinds
@@ -172,7 +208,7 @@ func (s *kfmSeen) line(t *testing.T, ch *ir.Character) string {
 	ctrls, trigs := scopeNames(t, "Controllers"), scopeNames(t, "Triggers")
 	type tally struct{ states, statesOf, units, unitsOf int }
 	var own, common tally
-	kinds, kindsOf, read, readOf := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	kinds, kindsOf, readOf := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	var noState, noUnit []string
 	for i := range ch.States {
 		st := &ch.States[i]
@@ -212,9 +248,6 @@ func (s *kfmSeen) line(t *testing.T, ch *ir.Character) string {
 			}
 			for k := range names {
 				readOf[k] = true
-				if how != "" {
-					read[k] = true
-				}
 			}
 			if k, ok := ctrls[strings.ToLower(c.Type)]; ok {
 				kindsOf[k] = true
@@ -232,6 +265,14 @@ func (s *kfmSeen) line(t *testing.T, ch *ir.Character) string {
 			noUnit = append(noUnit, fmt.Sprintf("%d: %s", st.No, strings.Join(l, ", ")))
 		}
 	}
+	within := func(have, of map[string]bool) (n int) {
+		for k := range of {
+			if have[k] {
+				n++
+			}
+		}
+		return
+	}
 	missing := func(have, of map[string]bool) string {
 		var l []string
 		for k := range of {
@@ -244,7 +285,7 @@ func (s *kfmSeen) line(t *testing.T, ch *ir.Character) string {
 	}
 	return fmt.Sprintf("own states %d of %d, own controllers run %d of %d, their kinds %d of %d (not: %s), their triggers %d of %d (not: %s); common states %d of %d, controllers %d of %d\n"+
 		"states not entered (the common ones in brackets): %s\nof the states entered, own controllers that never ran: %s",
-		own.states, own.statesOf, own.units, own.unitsOf, len(kinds), len(kindsOf), missing(kinds, kindsOf), len(read), len(readOf), missing(read, readOf),
+		own.states, own.statesOf, own.units, own.unitsOf, len(kinds), len(kindsOf), missing(kinds, kindsOf), within(s.own.read, readOf), len(readOf), missing(s.own.read, readOf),
 		common.states, common.statesOf, common.units, common.unitsOf, strings.Join(noState, " "), strings.Join(noUnit, "; "))
 }
 

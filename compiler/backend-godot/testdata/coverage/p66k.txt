@@ -1,0 +1,10 @@
+players: vgbinda 1.1, vgbindb 1.0
+states entered: 0 180 1013 1040 / 0 1100 1111
+vgbinda ran: AssertSpecial, ChangeState, HitDef, PosSet, SelfState, TargetBind, TargetLifeAdd, VarSet, VelSet
+vgbinda read: Command, Const240p, Floor, GameTime, GetHitVar, IfElse, NumTarget, P2Dist, PrevStateNo, RoundNo, RoundState, TeamSide, Time, Var
+vgbindb ran: AssertSpecial, PosSet, VarSet
+vgbindb read: Command, Const240p, Floor, GameTime, GetHitVar, IfElse, NumTarget, P2Dist, PrevStateNo, RoundNo, RoundState, TeamSide, Var
+common states: 0 190 191 5900
+common ran: ChangeState, VarRangeSet, VelSet
+common read: Abs, Alive, Anim, Const, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.2 0.3 190.2 191.1 5900.1 5900.2 5900.3 5900.4

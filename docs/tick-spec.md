@@ -116,7 +116,7 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
    (`commandUpdate`). That includes characters held by a pause: a pause changes only the buffering. [read: char.go
    13236] [run: probes 3 and 8, a press lands on its own tick inside a SuperPause, a hit shake and a hitpause; probe
    30, the matcher's state after every tick, read by state -1 in the same tick, equals IKEMEN GO's own matcher's on
-   the replay's keys]
+   the replay's keys; probe 67, the buffering through a pause, section 12]
    Before the keys are read, a player with control (or any player once the round is over) in state 0, 11 or 20, or
    in state 52 at the end of its animation, turns to face P2 when P2 is behind it (`autoTurn`: animation 5 standing,
    6 crouching, then the facing and x velocity flip); the facing the keys are read with (`updateFBFlip`) comes after
@@ -286,16 +286,17 @@ The draws, and when they fire:
 |---|---|---|
 | `random` trigger (`Rand(0, 999)`), `VarRandom` (`RandI`), the `random` function | when the controller or expression runs, in the entity's turn | run: probes 2, 5, 10 |
 | A stage's music starting (`Music.tryPlay`, `RandI(0, 0)`) | once, before the intros, only if the stage names music | run: one more draw on the release's stage |
-| `Explod`, `ModifyExplod`, `GameMakeAnim` random offsets (`RandF`) | when the controller runs | read: bytecode.go 6256, 6739, 7244 |
+| `Explod`, `ModifyExplod`, `GameMakeAnim` random offsets (`RandF`) | when the controller runs | run: probe 25; a MUGEN character's `ModifyExplod` draws only after a `postype` |
 | Simultaneous hits (`hittableByChar`, `Rand(0, 1)`) | in hit detection, when both hit each other | run: probes 26 and 26b, two throws |
 | Keeping one target (`targetDrop`, `keepone`) | when `TargetDrop` runs with an `excludeid`, one target left or more | run: probes 25 and 64 |
-| Lie-down recovery from presses (`RandI`) | in the character's `tick`, while lying down | read: char.go 12668 |
+| Lie-down recovery from presses (`RandI`) | in the character's `tick`, while lying down | run: probes 25, 58i (run n) and 73 (run j), on each tick a key is first pressed, a direction too |
 | `AssertCommand`'s random command | when the controller runs | read: char.go 5393 |
 | AI cheat and AI input (`commandUpdate`, `AiInput.Update`) | each tick, for AI-controlled players only | read: char.go 13249, input.go 1893 |
 | Select screen, random stage, motif dialogue and victory quotes | outside the fight | read: system.go 5701, 6438; motif.go |
 
-In the probes' Bola against Bola matches every draw is a Bola draw: four per Bola per tick, plus one when a state
-reaches time 2. The engine's own sites were not reached. `getRandom()` in Lua draws and returns the new state.
+In probes 2, 5 and 10, Bola against Bola, every draw is a Bola draw: four per Bola per tick, plus one when a state
+reaches time 2. The engine's own sites were not reached there. Three of those sites decide something for a MUGEN
+character: the trade, the target kept and the recovery from lying down. `getRandom()` in Lua draws and returns the new state.
 [run: probe 5] Spike S2's observer reads the state without drawing. [run: S2]
 
 **Sound does not draw.** Probes 1, 4 and 21 on the headless build give the same generator states (`G` lines) with
@@ -364,9 +365,9 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   projectile].
 - **The attacker's hitpause is `pausetime[0]` + 1**, and the same tick's `tick()` counts it down once: 8 on the
   contact tick for `pausetime = 8, …`, then down to 0 [run: probe 18, a `mugenversion` 1.0 character]. The + 1
-  (`hpfix`) is for `mugenversion` 1.x and IKEMEN GO characters; a WinMUGEN character's is `pausetime[0]` [read:
-  char.go 13544]. A projectile's hit does not pause its owner [run: probe 19]; the projectile's own hitpause is
-  `pausetime[0]`, 1 less for a WinMUGEN owner [read: char.go 13822].
+  (`hpfix`) is for `mugenversion` 1.x and IKEMEN GO characters; a WinMUGEN character's is `pausetime[0]` [run: probe 55,
+  run h against run h09]. A projectile's hit does not pause its owner [run: probe 19]; the projectile's own hitpause is
+  `pausetime[0]`, 1 less for a WinMUGEN owner [read: char.go 13822; projectiles are Milestone 2's].
 - **Two projectiles whose boxes overlap trade** in the same collision pass, on the first tick their `Clsn2` boxes
   overlap: at equal priority each loses a hit, and one left with none is cancelled, with no hitpause; it has no `P`
   line from that tick and is out of the engine's list by the next [run: probe 22; read: char.go `tradeDetection`,
@@ -390,7 +391,10 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   57, the ground rule, for back, up and diagup, high and low, standing and crouching, with and without 5051 and 5052;
   the fall and air rules are read only].
 
-**The hit pass in full** (read for step 1c.0, char.go and system.go at v1.0.0; nothing below is run unless marked).
+**The hit pass in full** (read for step 1c.0, char.go and system.go at v1.0.0). The runtime's port of it is held by the
+harness's hit cases, IKEMEN GO's own functions on random hits, and tick for tick by probes 55 (hits on the ground, juggle
+points, `hitonce`), 56 (guard distance), 58 (falls, juggles in the air), 62 (guard), 63 to 65 (custom states), 70, 71 and
+75; `docs/port-map.md` says of each function what no check catches. A mark below names a run made for that rule alone.
 
 - **Where it sits in the tick.** `System.action`: the round state (`stepRoundState`), the stage, the players' x
   limits from the camera of the tick before, every entity's turn (`CharList.action`), then `globalCollision` and
@@ -447,7 +451,8 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   - **HitOverride**: the getter's first override slot whose time, attribute, SCA, `guardflag` and `guardflag.not`
     match takes the hit; `missonoverride` (or a `p1stateno`/`p2stateno` with it, by default) makes the attack miss.
     The SCA is the attacker's state type, not its HitDef's. The hit does everything else to the getter, guarded or not,
-    but it makes it no target, binds it to nobody and turns it nowhere [run: probe 70; `guardflag` read];
+    but it makes it no target, binds it to nobody and turns it nowhere [run: probe 70]. The slot's `guardflag`, `guardflag.not`, `keepstate` and
+    `forceguard` are IKEMEN GO's own, out of scope: a controller that has one is refused, and no run holds them;
   - **`p2stateno`**: the getter changes into the attacker's state (`stateChange1`, with the attacker's player number
     unless `p2getp1state` is 0), in move type H. Its code runs first on its own next turn, so on the hit's tick it is in
     the new state with its old action [run: probes 63 to 65]. While it is in another's states its own -3 and -1 do not
@@ -473,8 +478,8 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   5000), 5010 crouching, else 5020, each in the attacker's states when `p2getp1state` holds; a HitOverride's state
   after that, in the getter's own states, so that PrevStateNo reads the get-hit state [run: probe 70]; then, outside a pause, **the hitpause counts down** (a MUGEN character's persistent counters are
   reset when it ends during a ChangeState), and a getter lying down with `down.recover` shortens its recovery time
-  by `RandI(1, (time + 1) / 2)` on each tick a key is first pressed [read; run: probe 58, the changes into 5080 (run
-  d), 5070 (run c) and 5020 (runs b and g); the fast recovery is still read: no run presses a key while lying].
+  by `RandI(1, (time + 1) / 2)` on each tick a key is first pressed [run: probe 58, the changes into 5080 (run
+  d), 5070 (run c) and 5020 (runs b and g); the fast recovery, probes 25, 58i (run n) and 73 (run j)].
 - **The KO's slow motion.** At the round's KO, `sys.slowtime` takes `slow.time` (60 in the release's `fight.def`)
   [read: system.go 2482]. While it is above 0, the round is over (intro below 0) and the timer is not at 0, each
   frame's speed is multiplied by `slow.speed` (0.25), easing back to 1 over `slow.fadetime` (45), unless
@@ -567,10 +572,10 @@ listed on probe 45's page.
 
 ## What this page does not yet cover
 
-- Inside hit detection: the order of checks between two characters, guard and hit priority, juggling, two hits on
-  one tick. To be read before the runtime's hit resolution, with fixtures.
-- Projectile and explod updates in detail beyond probes 19 and 22: priorities above 1, several hits, `stagebound`
-  and `heightbound`; explod bindings.
+- Projectiles beyond probes 19 and 22: priorities above 1, several hits, `stagebound` and `heightbound`, their hitpause.
+  Milestone 2's, with the controller.
+- A hit among more than two characters: which of several attackers' hits lands first, and a character with two targets.
+  No run on IKEMEN GO has a third player that hits; of the runtime, the harness's cases hold the lists of several targets.
 - The camera with zoom, Follow and Free views, and the y tension (`ytensionenable`, a negative verticalfollow): no
   stage of the oracle's sets them.
 - Helpers of type player and `keyctrl` beyond the conditions above.

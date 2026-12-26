@@ -1,0 +1,8 @@
+players: vgphys 1.0, vgphys 1.0
+states entered: 0 10 11 12 20 40 50 52 2000 2001 2002 / 0
+vgphys ran: ChangeAnim, ChangeState, CtrlSet, Gravity, PosAdd, PosFreeze, PosSet, PowerAdd, PowerSet, SelfState, StateTypeSet, Turn, VarAdd, VarSet, VelAdd, VelMul, VelSet
+vgphys read: Anim, AnimTime, Command, Const, Ctrl, FVar, Facing, GameTime, ID, IfElse, MoveType, P2BodyDist, P2Dist, P2MoveType, P2StateNo, P2StateType, Pos, Power, PrevStateNo, RoundState, StateNo, StateType, TeamSide, Time, Var, Vel
+common states:
+common ran:
+common read:
+common controllers run:

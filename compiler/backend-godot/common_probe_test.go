@@ -103,7 +103,7 @@ func commonProbe(t *testing.T, def, trace string) {
 				files = map[string][]byte{"chars/" + name + "/constants.gd": out.Files["chars/"+name+"/constants.gd"],
 					"chars/" + name + "/bytecode.json":      skipBytecode(t, bc, skip),
 					"chars/" + name + "/data/commands.tres": out.Files["chars/"+name+"/data/commands.tres"]}
-				opts = append(opts, "vm")
+				opts = append(opts, "vm", "coverage")
 			}
 			got, log, scriptError := runTrace(t, project(t, files), trace, name, seedTick, p42Last, opts...)
 			c := compareTrace(oracle, got, nil, seedTick, p42Last)
@@ -123,5 +123,24 @@ func commonProbe(t *testing.T, def, trace string) {
 				t.Error(d)
 			}
 		})
+	}
+}
+
+// TestGetHitProbe: probe 57's two runs (oracle/probes/p57-gethit-common.md, p77-common-set.md) against their headless
+// traces, in the three forms: twelve hits on the ground, six on P2 standing and six crouching, through vibugen's common
+// states 5000, 5001, 5010 and 5011; in b P2 has the actions 5051 and 5052.
+func TestGetHitProbe(t *testing.T) {
+	needGodot(t)
+	dir := filepath.Dir(withCommon(t, "vggh", "vggh.def"))
+	chars := map[string]*pushChar{}
+	for _, name := range []string{"vggh", "vggh51"} {
+		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
+	}
+	for run, p2 := range map[string]string{"p57a": "vggh", "p57b": "vggh51"} {
+		t.Run(run, func(t *testing.T) { probeScenario(t, run, []string{"vggh", p2}, chars, -1) })
 	}
 }

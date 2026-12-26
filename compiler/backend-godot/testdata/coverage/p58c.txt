@@ -1,0 +1,8 @@
+players: vgfall 1.0, vgfall 1.0
+states entered: 0 320 / 0 5070 5071 5110 5120
+vgfall ran: ChangeState, HitDef, VarSet
+vgfall read: Command, GameTime, P2StateNo, StateNo, TeamSide, Time, Var
+common states: 0 190 191 5070 5071 5110 5120 5900
+common ran: ChangeAnim, ChangeState, Explod, FallEnvShake, HitFallDamage, HitFallSet, HitVelSet, NotHitBy, PlaySnd, PosSet, VarRangeSet, VarSet, VelAdd, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Const, Const240p, Floor, GetHitVar, HitShakeOver, IfElse, Pos, RoundNo, RoundsExisted, SelfAnimExist, SysVar, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.2 191.1 5070.1 5070.2 5071.1 5071.2 5071.3 5110.2 5110.3 5110.4 5110.5 5110.6 5110.7 5110.8 5110.9 5110.13 5110.14 5110.15 5120.1 5120.2 5120.3 5120.4 5120.5 5120.6 5120.7 5900.1 5900.2 5900.3

@@ -2,7 +2,10 @@
 # The full local run, for each report's final run (Milestone 1a step 4 on): every test with every input it can be
 # given, under VG_REQUIRE=1, so a check that cannot run fails instead of skipping. Written for vibugen.
 #
-#   tests/full-run.sh <IKEMEN GO v1.0.0 release folder> <IKEMEN GO source at v1.0.0> <scratch folder>
+#   tests/full-run.sh <IKEMEN GO v1.0.0 release folder> <IKEMEN GO source at v1.0.0> <scratch folder> <characters folder>
+#
+# The characters folder holds kfm and kfm720 (MUGEN 1.1's chars), which are not in the repository, nor is anything made
+# from them.
 #
 # Needs Go on PATH, Python, Git Bash's tools, and GODOT_BIN, the Godot 4.8 engine, which runs only through the
 # owner's kit (runtimes/godot/addons/godot_kit). The tests' temporary folders go in the scratch folder, so every Godot
@@ -14,6 +17,8 @@
 #   oracle/run.sh's screenshot pairing, with a stand-in engine (tests/run-sh-shots.sh);
 #   fresh headless runs of probes 15 and 30, whose slices must equal the stored ones (and probe 30's read the expected
 #   commands);
+#   probe 73's 63 matches of kfm and kfm720, headless, for TestKfmMatches, which also holds kfm's column of
+#   docs/coverage.md;
 #   probe 34's two predictions, made again from IKEMEN GO's own matcher, which must equal the committed ones, and its
 #   stored run checked against them;
 # then runs the compiler's tests (the Godot backend's each in a process of its own, six at a time:
@@ -27,7 +32,7 @@
 set -euo pipefail
 export CGO_ENABLED=0 GOEXPERIMENT=arenas VG_REQUIRE=1
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-REL="$(cd "$1" && pwd)"; SRC="$(cd "$2" && pwd)"; WORK="$(mkdir -p "$3" && cd "$3" && pwd)"
+REL="$(cd "$1" && pwd)"; SRC="$(cd "$2" && pwd)"; WORK="$(mkdir -p "$3" && cd "$3" && pwd)"; CHARS="$(cd "$4" && pwd)"
 : "${GODOT_BIN:?GODOT_BIN must name the Godot 4.8 engine}"
 win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 mkdir -p "$WORK/tmp"
@@ -35,6 +40,7 @@ export TMP="$(win "$WORK/tmp")" TEMP="$(win "$WORK/tmp")" TMPDIR="$WORK/tmp"
 KIT=runtimes/godot/addons/godot_kit/kit.py
 cd "$REPO"
 step() { printf '\n== %s\n' "$*"; }
+trap 'e=$?; wait; exit $e' EXIT # a run that fails still waits for what it started beside itself
 # what is uncommitted where the cut and the fixtures' writers write, each file with its contents' hash
 uncommitted() {
   git status --porcelain --untracked-files=all compiler/cns tests/synthetic-fixtures | while read -r st path; do
@@ -51,6 +57,11 @@ echo "spikes/s2/headless/headless.exe $hash"
 step "the expression driver"
 bash oracle/exprs/build.sh "$WORK/exprs"
 export VG_EXPRS_DRIVER="$WORK/exprs/exprs.exe"
+
+# kfm's matches on IKEMEN GO go on beside the steps below, up to the compiler's tests
+rm -rf "$WORK/k73"
+bash oracle/probes/p73-run.sh "$REL" spikes/s2/headless/headless.exe "$CHARS" "$WORK/k73" > "$WORK/k73.txt" 2>&1 &
+kfm=$!
 
 step "probe 12, headless"
 rm -rf "$WORK/run12" "$WORK/out12"
@@ -104,7 +115,16 @@ cmp "$WORK/out15/p15-tev.trace" oracle/probes/traces/p15-tev.trace
 step "the compiler's tests"
 others="$(cd compiler && go list ./... | grep -v '/backend-godot$')"
 ( cd compiler && go test -vet=off -count=1 -timeout 120m $others )
+# kfm's matches are played beside the backend's tests, four at a time
+wait "$kfm" || { cat "$WORK/k73.txt" >&2; exit 1; }
+( cd compiler && VG_KFM="$(win "$CHARS")" VG_KFM_RUNS="$(win "$WORK/k73")" \
+  go test -vet=off -count=1 -timeout 60m -parallel 4 -run '^TestKfmMatches$' ./backend-godot ) > "$WORK/kfm.txt" 2>&1 &
+kfm=$!
 python -B runtimes/godot/harness/backend_tests.py "$WORK/backend" --jobs 6 # each of its tests, six at a time, as the sweeps run them
+
+step "kfm's matches: made on IKEMEN GO above, and played in the three forms"
+wait "$kfm" || { cat "$WORK/kfm.txt" >&2; exit 1; }
+cat "$WORK/kfm.txt"
 
 step "the harness's oracle tests"
 ( cd runtimes/godot/harness/oracle && VG_IKEMEN_SRC="$SRC/src" go test -count=1 ./... )

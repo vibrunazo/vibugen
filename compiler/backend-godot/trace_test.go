@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -46,6 +47,9 @@ func runtimeFolder() string {
 	}
 	return filepath.Join("..", "..", "runtimes", "godot", "vibugen_runtime")
 }
+
+// traceSuffix is what a stored trace's name has after its run's.
+var traceSuffix = regexp.MustCompile(`(-tev|-ticks\d+-\d+)?\.trace$`)
 
 const seedTick, lastTick = 139, 169
 
@@ -119,8 +123,22 @@ func stageOption(t *testing.T, def string) string {
 // its trace, what Godot printed, and whether it printed a script error (the kit ends the run there). options go to
 // the runner: vm (the interpreter runs the character's compiled bytes), nonfinite (a non-finite store is not a stop),
 // stage (the run's stage, vibugen's oracle stage when none is given).
+//
+// With the option coverage (and vm), what the run reached is compared with its stored file (coverage_test.go), and with
+// coverage=<group> it is kept in groupCoverage; the trace returned is without it.
 func runTrace(t *testing.T, dir, trace, name string, seed, last int, options ...string) (string, string, bool) {
 	t.Helper()
+	coverage, group := false, ""
+	for i, o := range options {
+		if o == "coverage" || strings.HasPrefix(o, "coverage=") {
+			coverage, group = !mutated(), strings.TrimPrefix(strings.TrimPrefix(o, "coverage"), "=")
+			options = append(append([]string{}, options[:i]...), options[i+1:]...)
+			break
+		}
+	}
+	if coverage {
+		options = append(options, "coverage")
+	}
 	oracle, err := filepath.Abs(trace)
 	if err != nil {
 		t.Fatal(err)
@@ -148,7 +166,21 @@ func runTrace(t *testing.T, dir, trace, name string, seed, last int, options ...
 	if _, err := os.Stat(filepath.Join(dir, ".godot")); err == nil {
 		t.Errorf("the run made a .godot folder: the project was scanned")
 	}
-	return string(b), log, code == kitScriptError
+	got := string(b)
+	if coverage {
+		c := readCoverage(t, dir, name, seed, got)
+		if group == "" {
+			checkCoverage(t, traceSuffix.ReplaceAllString(filepath.Base(trace), ""), c)
+		} else {
+			groupCoverageMu.Lock()
+			groupCoverage[group] = append(groupCoverage[group], c)
+			groupCoverageMu.Unlock()
+		}
+		if i := strings.Index(got, "\nU "); i >= 0 { // the U lines are the trace's last
+			got = got[:i+1]
+		}
+	}
+	return got, log, code == kitScriptError
 }
 
 // oracleTick is one tick of the oracle's trace, by slot: E's fields, W's fields and V's values; and the camera's x
@@ -556,7 +588,7 @@ func TestOpsTrace(t *testing.T) {
 			}
 			var opts []string
 			if form == "interpreter" {
-				opts = []string{"vm"}
+				opts = []string{"vm", "coverage"}
 			}
 			got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", seedTick, lastTick, opts...)
 			c := compareTrace(oracle, got, opsLeftOutIndices(), seedTick, lastTick)

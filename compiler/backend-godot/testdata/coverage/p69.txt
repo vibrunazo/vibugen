@@ -1,0 +1,10 @@
+players: vgexploda 1.1, vgexplodb 1.0
+states entered: 0 400 401 402 403 404 405 406 407 408 409 410 411 412 413 415 416 417 418 450 / 0 120 130 140 150 151 500 501 502 503 504 505 1100 1101 1102 5000 5001
+vgexploda ran: AllPalFX, AssertSpecial, BGPalFX, ChangeState, Explod, FallEnvShake, HitDef, MakeDust, PalFX, Pause, PosSet, RemoveExplod, SelfState, SuperPause, VarSet, VelSet
+vgexploda read: CameraPos, Command, Const240p, GameTime, GetHitVar, IfElse, NumExplod, Random, RoundNo, TeamSide, Time, Var
+vgexplodb ran: AssertSpecial, ChangeState, Explod, PalFX, Pause, PosSet, RemoveExplod, VarSet
+vgexplodb read: CameraPos, Command, Const240p, GameTime, IfElse, NumExplod, RoundNo, TeamSide, Time, Var
+common states: 0 120 130 140 150 151 190 191 5000 5001 5900
+common ran: ChangeAnim, ChangeState, CtrlSet, DefenceMulSet, HitVelSet, StateTypeSet, VarRangeSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Command, Const, GetHitVar, HitOver, HitShakeOver, IfElse, InGuardDist, Pos, RoundNo, RoundsExisted, SelfAnimExist, StateType, Time, Vel
+common controllers run: 0.1 0.2 0.3 120.3 120.4 130.1 130.3 140.3 140.4 150.1 150.2 151.1 151.2 151.3 151.6 190.2 191.1 5000.1 5000.4 5000.6 5001.1 5001.3 5001.4 5001.5 5001.6 5900.1 5900.2 5900.3

@@ -1,0 +1,8 @@
+players: vgspr 1.0, vgspr 1.0
+states entered: 191 1100 1200 1400 / 191 1100 1300 1400
+vgspr ran: AssertSpecial, ChangeState, HitDef, PlayerPush, PosSet, SelfState, SprPriority, StateTypeSet, VarAdd, VarSet
+vgspr read: IfElse, MoveType, RoundState, StateNo, TeamSide, Var
+common states:
+common ran:
+common read:
+common controllers run:

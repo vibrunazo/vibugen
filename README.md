@@ -24,7 +24,9 @@ here:
 | [examples/godot-fighting-arena](examples/godot-fighting-arena/README.md) | Two Bolas in a playable fight, with the project's own sparks, sounds and on-screen display |
 | [oracle](oracle/README.md) | How IKEMEN GO is run from scripted inputs to record, tick by tick, what a character does |
 | [docs/ir-spec.md](docs/ir-spec.md), [docs/tick-spec.md](docs/tick-spec.md) | The intermediate form, and the order in which IKEMEN GO does things each tick |
+| [docs/coverage.md](docs/coverage.md) | Which of MUGEN's controllers and triggers have run in a comparison with IKEMEN GO |
 | [tests/synthetic-fixtures](tests/synthetic-fixtures) | Small test characters made for this project |
+| [tests/clean-clone.sh](tests/clean-clone.sh) | The checks anyone can run on a clone, with Go, Python and Godot 4.8 (`tests/get-godot.sh` downloads it) |
 | [spikes](spikes) | Experiments: the compiler cut (s0), porting IKEMEN GO's code to GDScript (s1), IKEMEN GO with no window (s2) |
 | [chars/bola-v1.1](chars/bola-v1.1) | A MUGEN character by this project's author, used as a test case |
 | [docs/vibugen-initial-plan-reviews.md](docs/vibugen-initial-plan-reviews.md) | The record of the plan's reviews by several AI models |

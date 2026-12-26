@@ -29,4 +29,4 @@ by what IKEMEN GO did with them: 8, 10, 12 and 14 are the first four whose intro
 
 Run: as expected. **0 values differ** in the four runs, in the plain form, the fallback and the interpreter, and none stops (`TestBolaWorld74a` to `d`, commit 5335064). Nothing was corrected on the way.
 
-Between them the four enter the states and run the controllers that `compiler/backend-godot/testdata/p74a-coverage.txt` to `p74d-coverage.txt` list; the tests hold those lines.
+Between them the four enter the states and run the controllers that `compiler/backend-godot/testdata/coverage/p74a.txt` to `p74d.txt` list; the tests hold those lines.

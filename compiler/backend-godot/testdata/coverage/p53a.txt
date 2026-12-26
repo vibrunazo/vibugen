@@ -1,0 +1,8 @@
+players: bola 0.5, bola 0.5
+states entered: 0 10 11 12 20 40 50 52 100 105 106 191 / 0 10 11 12 20 40 50 52 105 106 191
+bola ran: AfterImage, AssertSpecial, ChangeAnim, ChangeState, CtrlSet, Null, PlaySnd, PosSet, VarAdd, VarRandom, VarSet, VelSet
+bola read: Anim, AnimElemNo, AnimElemTime, AnimTime, Command, Const, Ctrl, FVar, Floor, GameTime, GetHitVar, IfElse, Life, MoveType, NumHelper, P2BodyDist, P2MoveType, P2Name, P2StateNo, P2StateType, PalNo, Pos, PrevStateNo, Random, RoundState, SelfAnimExist, StateNo, StateType, SysVar, Time, Var, Vel, Win
+common states: 0 10 11 12 52 106 5900
+common ran: ChangeAnim, ChangeState, CtrlSet, MakeDust, PosSet, VarRangeSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Const, RoundNo, RoundsExisted, Time, Vel
+common controllers run: 0.1 0.2 0.3 10.1 10.3 12.1 52.1 52.2 52.3 52.4 52.5 106.1 106.2 106.3 106.4 106.5 5900.1 5900.2 5900.3

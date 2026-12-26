@@ -1,0 +1,10 @@
+players: vgslotb 1.0, vgslota 1.1
+states entered: 0 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 423 424 425 426 427 450 470 471 / 0 120 130 500 501 502 503 504 505 506 507 508 509 510 511 512 513 514 515 516 517 518 519 520 521 522 523 524 525 526 527 550 560 561 563 564 565 1100 5000 5001
+vgslotb ran: AssertSpecial, ChangeState, HitDef, HitOverride, Pause, PosSet, SelfState, VarSet
+vgslotb read: CameraPos, Command, Const240p, GameTime, GetHitVar, HitCount, IfElse, MoveContact, MoveHit, NumTarget, PrevStateNo, RoundNo, RoundState, TeamSide, Time, Var
+vgslota ran: AssertSpecial, ChangeState, HitDef, HitOverride, LifeSet, PosSet, Turn, VarSet
+vgslota read: Alive, CameraPos, Command, Const, Const240p, Facing, GameTime, GetHitVar, HitCount, IfElse, MoveContact, MoveHit, NumTarget, PrevStateNo, RoundNo, RoundState, TeamSide, Time, Var
+common states: 0 120 130 190 191 5000 5001 5900
+common ran: ChangeAnim, ChangeState, DefenceMulSet, HitVelSet, StateTypeSet, VarRangeSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Command, Cond, Const, GetHitVar, HitOver, HitShakeOver, IfElse, InGuardDist, Pos, RoundNo, RoundsExisted, SelfAnimExist, StateType, Time, Vel
+common controllers run: 0.1 0.2 0.3 120.3 120.4 120.7 130.1 190.2 191.1 5000.1 5000.4 5000.6 5001.1 5001.3 5001.4 5001.5 5001.6 5900.1 5900.2 5900.3

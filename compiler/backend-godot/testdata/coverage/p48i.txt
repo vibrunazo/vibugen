@@ -1,0 +1,10 @@
+players: vgedge640 1.0, vgedge 1.0
+states entered: 0 20 52 1200 1400 1500 / 0 20 52 1200 1400
+vgedge640 ran: ChangeState, VarSet, Width
+vgedge640 read: BackEdgeBodyDist, BackEdgeDist, Command, Ctrl, FrontEdgeBodyDist, FrontEdgeDist, GameWidth, RoundState, ScreenPos, StateType, Time, Var
+vgedge ran: ChangeState, VarSet, Width
+vgedge read: BackEdgeBodyDist, BackEdgeDist, Command, Ctrl, FrontEdgeBodyDist, FrontEdgeDist, GameWidth, RoundState, ScreenPos, StateType, Time, Var
+common states: 0 20 52
+common ran: ChangeAnim, ChangeState, CtrlSet, PosSet, VelSet
+common read: Abs, Alive, Anim, AnimTime, Command, Const, Time, Vel
+common controllers run: 0.1 0.2 0.3 20.1 20.4 52.1 52.2 52.3 52.4 52.5

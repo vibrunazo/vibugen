@@ -21,6 +21,7 @@ const MAX_INT32 := 2147483647
 static func run_state(e: Entity, _owner: CharData, state: Dictionary) -> bool:
 	Exp.old_pow = state["old_pow"] # sys.workingState = sb
 	Exp.pool = state["pool"]
+	Coverage.file = state["file"]
 	var ps: Array
 	if state["no"] < 0:
 		ps = state["counters"].get_or_add(e.player_no, [])
@@ -55,12 +56,13 @@ static func run_block(b: Dictionary, c: Entity, ps: Array) -> bool:
 		if ps[pi] > 0:
 			return false
 	var trigger: PackedByteArray = b["trigger"]
-	if Coverage.on: # a test's coverage line: the controllers whose trigger is evaluated here
-		for sc in b["children"]:
-			if sc.has("unit"):
-				Coverage.evaluated[sc["unit"]] = true
+	if Coverage.on and b["unit"] != "": # a test's coverage page: the controller whose trigger is evaluated here
+		Coverage.file = b["file"]
+		Coverage.evaluated[b["unit"]] = true
 	if trigger.size() > 0 and not Exp.eval_b(trigger, c):
 		return false
+	if Coverage.on and b["unit"] != "" and b["children"].is_empty(): # Null, which has nothing to run
+		Coverage.ran[b["unit"]] = true
 	for sc in b["children"]:
 		if sc.has("children"): # a StateBlock
 			if run_block(sc, c, ps):
@@ -69,7 +71,7 @@ static func run_block(b: Dictionary, c: Entity, ps: Array) -> bool:
 			if not b["ctrls_ignorehitpause"] and c.hit_pause():
 				continue
 			if Coverage.on:
-				Coverage.ran[sc["unit"]] = true
+				Coverage.ran[b["unit"]] = true
 			if Controllers.run_controller(sc, c):
 				return true
 	if pi >= 0:

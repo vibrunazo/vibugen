@@ -38,7 +38,7 @@ func TestAnimProbe(t *testing.T) {
 				}
 				files = map[string][]byte{"chars/vganim/constants.gd": out.Files["chars/vganim/constants.gd"],
 					"chars/vganim/bytecode.json": bc}
-				opts = []string{"vm"}
+				opts = []string{"vm", "coverage"}
 			} else {
 				out, err := Emit(ch, "vganim", Options{Fallback: form == "fallback"})
 				if err != nil {

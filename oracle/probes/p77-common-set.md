@@ -27,3 +27,23 @@ which the file does not ask for: it asks only for the major version, and 1.0 and
 3. **The runtime plays 57a and 57b as IKEMEN GO does**, in the three forms: 0 values differ. Each state it enters there
    is entered in probe 55 or 58 too, with other timings.
 4. What the set does not reach is listed on `docs/coverage.md`, by state and controller, from the runtime's own runs.
+
+## Result, 2026-12-26
+
+Run, at commit 17bebb1, with the file as 1a52eaa left it (SHA-256 `2bb038a7…`), all 43 runs in one go:
+
+1. **Held.** 43 runs, 323,765 lines, 0 differ.
+2. **Held**, for 40 runs: the page counted wrong, 43 less the three without a stored trace is 40, not 39.
+3. **Held.** `TestGetHitProbe` plays `traces/p57a-tev.trace` and `p57b-tev.trace` in the three forms from the round's start,
+   0 values differ.
+
+Checked of the comparison: one digit changed in a copy of 58e's trace, and one `X` line taken out of another, are each
+reported and end it with 1.
+
+**What the set never enters or runs** is on `docs/coverage.md`, under vibugen's common states. It counts 42 runs: 58ir was
+made again as 58ir2, which the runtime plays in its place.
+
+**The versions**, as the characters' triggers read them (from the compiler, whose loader is IKEMEN GO's own): 0.5 for the five runs of older characters, 1.0,
+and 1.1 for 58imik, since an IKEMEN GO character reads 1.1: the page above says none is of 1.1, which is wrong of that one. No run of the set
+has two characters of different versions, and `kfm`'s runs (probe 73), which are not in the set, were played with our file
+alone.

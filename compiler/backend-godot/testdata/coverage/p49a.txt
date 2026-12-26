@@ -1,0 +1,10 @@
+players: vgintroa 1.0, vgintro0 1.0
+states entered: 0 191 / 0
+vgintroa ran: AssertSpecial, ChangeState, PosAdd
+vgintroa read: Command, Time
+vgintro0 ran:
+vgintro0 read: Command
+common states: 0 190 191 5900
+common ran: ChangeAnim, ChangeState, VarRangeSet, VelSet
+common read: Abs, Alive, Anim, Const, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.1 190.2 191.1 5900.1 5900.2 5900.3

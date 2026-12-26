@@ -32,7 +32,7 @@ walks back 10, jumps 11, crouches and presses 11, presses 14, gives one of its o
 **Least sure of**: the falls that end in 5200 or 5210 (the tick a press is taken on); 600 to 640 on one that stands (the height); two contacts on one tick, whose frames are counted from the animations; the frames of
 the second round; and which generated fights reach a KO.
 
-## Result, last run on 2026-12-25 with the code of commit 5335064
+## Result, last run on 2026-12-26, in the full run of the commit that gave `docs/coverage.md` its column for `kfm`
 
 **0 values differ.** 21 runs, each as `kk`, `k7` and `7k`, in the plain form, the fallback and the interpreter: 189 comparisons, 148,721 ticks in each form, 44.4 million values. No run stops by name but **m**, whose last
 tick is the match's end, where the runtime stops as expected. On IKEMEN GO all 1,014 expectations of the scripted runs are met.
@@ -42,42 +42,45 @@ tick is the match's end, where the runtime stops as expected. On IKEMEN GO all 1
 | | `kfm` | `kfm720` |
 |---|---|---|
 | own states | 56 of 57 | 56 of 57 |
-| own controllers | 342 of 356 | 342 of 355 |
-| their kinds | 34 of 35 | 34 of 34 |
+| own controllers | 343 of 356 | 342 of 355 |
+| their kinds | 35 of 35 | 34 of 34 |
 | their triggers | 32 of 32 | 32 of 32 |
 | vibugen's common states, counted apart | 44 of 48 | 44 of 48 |
-| their controllers | 205 of 250 | 205 of 250 |
+| their controllers | 206 of 250 | 202 of 250 |
+
+Since 2026-12-26 a trigger counts only where the interpreter evaluated it, not where a controller that was reached names it; `Null`, which does nothing, counts as run when its
+triggers hold; and a common state's controller counts for the character that ran it.
 
 Run by run, `kfm` against itself, both players together. In the scripted runs `k7` and `7k` reach the same as each other, and P1's part is that of `kk` or a little less.
 
 | Run | Own states of 57 | Own controllers of 356 | Kinds of 35 | Triggers of 32 | Common states of 48 |
 |---|---|---|---|---|---|
-| a | 1 | 12 | 6 | 15 | 12 |
-| b | 9 | 47 | 11 | 15 | 21 |
-| c | 5 | 23 | 8 | 15 | 19 |
-| d | 8 | 50 | 11 | 15 | 17 |
-| e | 12 | 73 | 16 | 17 | 15 |
-| f | 23 | 166 | 18 | 19 | 19 |
-| g | 6 | 41 | 14 | 16 | 22 |
-| h | 4 | 31 | 14 | 15 | 13 |
-| i | 8 | 58 | 18 | 20 | 17 |
-| j | 6 | 35 | 10 | 15 | 16 |
-| k | 3 | 12 | 7 | 15 | 1 |
-| l | 2 | 10 | 7 | 15 | 1 |
-| m | 3 | 16 | 9 | 15 | 10 |
-| n | 13 | 102 | 23 | 26 | 13 |
-| t | 5 | 40 | 17 | 20 | 8 |
-| u | 20 | 97 | 19 | 18 | 18 |
-| v | 7 | 36 | 10 | 18 | 21 |
-| s1 | 27 | 161 | 21 | 19 | 37 |
+| a | 1 | 12 | 6 | 8 | 12 |
+| b | 9 | 47 | 11 | 9 | 21 |
+| c | 5 | 23 | 8 | 9 | 19 |
+| d | 8 | 50 | 11 | 11 | 17 |
+| e | 12 | 74 | 17 | 13 | 15 |
+| f | 23 | 167 | 19 | 15 | 19 |
+| g | 6 | 41 | 14 | 12 | 22 |
+| h | 4 | 31 | 14 | 10 | 13 |
+| i | 8 | 58 | 18 | 18 | 17 |
+| j | 6 | 35 | 10 | 13 | 16 |
+| k | 3 | 12 | 7 | 8 | 1 |
+| l | 2 | 10 | 7 | 8 | 1 |
+| m | 3 | 16 | 9 | 9 | 10 |
+| n | 13 | 102 | 23 | 21 | 13 |
+| t | 5 | 40 | 17 | 18 | 8 |
+| u | 20 | 97 | 19 | 13 | 18 |
+| v | 7 | 36 | 10 | 13 | 21 |
+| s1 | 27 | 162 | 22 | 16 | 37 |
 | s2 | 33 | 210 | 33 | 31 | 29 |
-| s3 | 31 | 162 | 26 | 26 | 31 |
-| s4 | 20 | 118 | 19 | 16 | 30 |
+| s3 | 31 | 163 | 27 | 23 | 31 |
+| s4 | 20 | 118 | 19 | 14 | 30 |
 
 **Not reached, and why** (the reasons are read, in `kfm`'s files and vibugen's common states):
 
 - **Entered, but no tick ends in them**, for each goes on at time 0: 180 (to 181), and of the common states 175 (to 170, for one with no pose for a draw), 190 (to 191) and 5900 (to 190). What they do shows in what follows.
-- **5081**: no HitDef of theirs hits one that lies. The kind **Null** is one controller of `kfm`'s with no effect.
+- **5081**: no HitDef of theirs hits one that lies.
 - **Cannot run**: 1028's three ChangeAnims ask for animations the character does not have; 1300's second HitOverride compares the time with the result of a comparison and is never true.
 - **Nobody did it**: the thrown one let go before the throw ends (820), or recovering close to the ground (821); 1026 landing with no wall reached, and 1027 facing the wall it hits; a low counter that meets nothing (1320, two), a
   low counter and one in the air left into the guard (1330, 1350), and a low one on landing from one in the air (1351). Their kinds and triggers all run elsewhere.
@@ -94,6 +97,7 @@ of the runs); and it did not expect the stop at a match's end. The list holds al
 
 - **Caught here**: who targets a player, kept after its hit; an input buffer not held in a hit pause; juggle points taken twice; a press that does not shorten lying down; lying down that never ends; BackEdgeBodyDist without the width; a Statedef's
   `hitdefpersist = 1` not read; every `hitdefpersist` read as 1. Of these only `hitdefpersist = 1` not read was caught by nothing else, and by reading, not by a run: no fixture had one. Probe 75 was made for it.
+- **Also planted, 2026-12-26**: the press while lying that draws nothing and takes 1, and the one that draws twice: **j** catches both, in all three pairs and all three forms (5,350 and 3,772 values).
 - **Caught by nothing**: the juggle points spent when the one hit was falling on the tick before but is not after the hit. By reading only a HitDef with `forcenofall` can show it.
 
 ## What the first run on IKEMEN GO put right
@@ -327,6 +331,10 @@ The generated fights got their options after the first run too: seed 2 with 3,00
 | 200 | P2 lies and presses | 1000 | 5110 5120 |
 | 460 | two throws on one tick | - | - |
 | 790 | 440 trips P1, which presses | 5070 5110 5120 | 440 |
+
+Both throws on one tick (516, both in 800) draw nothing, and neither lands [run: the three pairs' generator, still from tick 450 to 600]: the throw's
+HitDef is `priority = 1, Miss`, and against that type the other is refused before the draw is reached [read: char.go 10769-10775]. The draw of a trade is
+probes 26 and 26b's, whose throws are of the type Hit.
 
 **p73t**, the throw: forward, backward, by the other, recovered from high and low.
 

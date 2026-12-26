@@ -1,0 +1,8 @@
+players: vgguard 1.0, vgguard 1.0
+states entered: 0 314 350 / 0 10 11 12 20 120 130 131 140 150 151 152 153
+vgguard ran: AssertSpecial, ChangeState, CtrlSet, HitDef, PosSet, VarSet
+vgguard read: Command, Const, Const240p, GameTime, GetHitVar, IfElse, InGuardDist, MoveContact, MoveGuarded, MoveHit, TeamSide, Time, Var
+common states: 0 10 11 12 20 120 130 131 140 150 151 152 153 190 191 5900
+common ran: ChangeAnim, ChangeState, HitVelSet, StateTypeSet, VarRangeSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Command, Const, GetHitVar, HitOver, HitShakeOver, IfElse, InGuardDist, RoundNo, RoundsExisted, SelfAnimExist, StateType, Time, Vel
+common controllers run: 0.1 0.2 0.3 10.1 10.3 12.1 20.1 20.4 120.3 120.4 120.5 120.7 120.8 130.1 130.2 130.3 131.1 131.2 131.3 140.3 140.4 140.5 150.1 150.2 151.1 151.2 151.6 152.1 152.2 153.1 153.2 153.6 190.2 191.1 5900.1 5900.2 5900.3

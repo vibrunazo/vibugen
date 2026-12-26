@@ -66,7 +66,11 @@ func TestNonFiniteProbe(t *testing.T) {
 			if c.stop != wantStop {
 				t.Errorf("with the check on: stopped at %q, not %q", c.stop, wantStop)
 			}
-			got, log, scriptError := runTrace(t, project(t, files), p28Trace, "vgnan", seedTick, lastTick, append(opts, "nonfinite")...)
+			opts = append(opts, "nonfinite")
+			if form == "interpreter" {
+				opts = append(opts, "coverage")
+			}
+			got, log, scriptError := runTrace(t, project(t, files), p28Trace, "vgnan", seedTick, lastTick, opts...)
 			c = compareTrace(oracle, got, nil, seedTick, lastTick)
 			if c.stop != "" {
 				t.Errorf("with the check off, the run stopped: %s", c.stop)

@@ -157,7 +157,7 @@ func probeScenarioWith(t *testing.T, run string, names []string, chars map[strin
 			}
 			opts := append([]string{"inputs=" + inputs}, options...)
 			if form == "interpreter" {
-				opts = append(opts, "vm")
+				opts = append(opts, "vm", "coverage")
 			}
 			got, log, scriptError := runTrace(t, project(t, files), trace, strings.Join(names, ","), seed, last,
 				opts...)

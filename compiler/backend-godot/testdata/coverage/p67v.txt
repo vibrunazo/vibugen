@@ -1,0 +1,10 @@
+players: vgpausea 1.1, vgpauseb 1.0
+states entered: 0 498 499 / 0 560 561
+vgpausea ran: AssertSpecial, ChangeState, Pause, PosSet, VarAdd, VarSet
+vgpausea read: BackEdgeBodyDist, CameraPos, Command, Const240p, GameTime, GetHitVar, HitCount, IfElse, NumExplod, PrevStateNo, RoundNo, RoundState, TeamSide, Time, UniqHitCount, Var
+vgpauseb ran: AssertSpecial, ChangeState, PosSet, VarAdd, VarSet, Width
+vgpauseb read: CameraPos, Command, Const240p, GameTime, GetHitVar, HitCount, IfElse, NumExplod, PrevStateNo, RoundNo, RoundState, TeamSide, Time, UniqHitCount, Var
+common states: 0 190 191 5900
+common ran: ChangeState, VarRangeSet, VelSet
+common read: Abs, Alive, Anim, Const, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.2 0.3 190.2 191.1 5900.1 5900.2 5900.3

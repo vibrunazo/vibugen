@@ -1,0 +1,8 @@
+players: vggh 1.0, vggh 1.0
+states entered: 0 200 201 202 203 204 205 206 207 208 209 210 211 / 0 10 11 5000 5001 5010 5011
+vggh ran: ChangeState, HitDef
+vggh read: GameTime, RoundState, TeamSide, Time
+common states: 0 10 11 190 191 5000 5001 5010 5011 5900
+common ran: ChangeAnim, ChangeState, DefenceMulSet, HitVelSet, VarRangeSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Const, GetHitVar, HitOver, HitShakeOver, IfElse, Pos, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.1 0.2 0.3 10.1 10.3 190.2 191.1 5000.1 5000.4 5000.6 5001.1 5001.2 5001.3 5001.4 5001.5 5001.6 5010.1 5010.4 5010.6 5011.1 5011.2 5011.3 5011.4 5011.5 5011.6 5900.1 5900.2 5900.3

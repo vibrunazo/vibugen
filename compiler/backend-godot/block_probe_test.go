@@ -39,7 +39,7 @@ func TestBlockProbe(t *testing.T) {
 				}
 				files = map[string][]byte{"chars/vgblock/constants.gd": out.Files["chars/vgblock/constants.gd"],
 					"chars/vgblock/bytecode.json": bc}
-				opts, leftOut = []string{"vm"}, nil
+				opts, leftOut = []string{"vm", "coverage"}, nil
 			} else {
 				out, err := Emit(ch, "vgblock", Options{Fallback: form == "fallback"})
 				if err != nil {

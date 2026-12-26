@@ -1,0 +1,472 @@
+# What the compared runs exercise
+
+Which of MUGEN's controllers and triggers, and which of vibugen's common states, really ran in the runs that are
+compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from the runs' files in
+`compiler/backend-godot/testdata/coverage`, and each run's own test holds its file; don't edit it.
+
+- **A controller counts when it ran**: its triggers held and the interpreter carried it out. One that was only looked
+  at does not count.
+- **A trigger counts when the interpreter evaluated its opcode.** One that is only named, after a condition that never
+  held, does not count. `Cond` shows when its condition held. P2MoveType and its like are MoveType after a redirect, and
+  count for both names.
+- The interpreter form is what is counted. The plain and the fallback form of the same run equal it tick for tick.
+- **Exercised is not checked.** A run can pass over a mistake that changes nothing in it. What no check catches is marked
+  "unchecked" in the rows of the [port map](port-map.md#ikemen-gos-functions) and listed under
+  [What no test catches yet](port-map.md#what-no-test-catches-yet).
+- A cell names the first three runs, and how many more there are; `oracle/probes/p<number>-*.md` tells what each is.
+  `kfm`'s runs are kept out of the repository, so its column says only yes, and only `TestKfmMatches` holds it.
+- Not counted: the checks with a runner of their own, such as probe 76 and the expressions run four ways
+  (`TestExprsFourWay`).
+
+| | Controllers, of 89 | Triggers, of 132 |
+|---|---|---|
+| The compiler writes | 59 | 97 |
+| Exercised in any of the 169 stored runs | 58 | 90 |
+| in Bola's own states | 35 | 48 |
+| in the test characters' own states | 52 | 85 |
+| in vibugen's common states | 26 | 27 |
+| in `kfm`'s own states | 35 | 33 |
+
+## Controllers
+
+| Controller | Bola | Test characters | Common states | `kfm` | |
+|---|---|---|---|---|---|
+| AfterImage | p43 p46 p53a +9 |  |  | yes |  |
+| AfterImageTime |  |  |  | yes | written, only in `kfm`'s runs |
+| AllPalFX | p68a | p69 |  |  |  |
+| AngleAdd |  |  |  |  | not written yet |
+| AngleDraw |  |  |  |  | not written yet |
+| AngleMul |  |  |  |  | not written yet |
+| AngleSet |  |  |  |  | not written yet |
+| AppendToClipboard |  |  |  |  | not written yet |
+| AssertSpecial | p43 p46 p53a +9 | p42 p42-640 p48a +44 | p42 p42-640 | yes |  |
+| AttackDist |  |  |  |  | not written yet |
+| AttackMulSet |  |  |  |  | not written yet |
+| BGPalFX | p53b p65b p68a +2 | p69 |  |  |  |
+| BindToParent |  |  |  |  | not written yet |
+| BindToRoot |  |  |  |  | not written yet |
+| BindToTarget |  |  |  |  | not written yet |
+| ChangeAnim | p43 p46 p53a +9 | p35 p39 p40 +22 | p26 p26b p42 +150 | yes |  |
+| ChangeAnim2 | p65a p65b p68a +5 | p63 p63s |  | yes |  |
+| ChangeState | p43 p46 p53a +9 | p12 p26 p26b +146 | p26 p26b p42 +142 | yes |  |
+| ClearClipboard |  |  |  |  | not written yet |
+| CtrlSet | p43 p53a p74a +3 | p39 p40 p62g | p42 p42-640 p43 +38 | yes |  |
+| DefenceMulSet |  | p55e2 p55i p59r +2 | p55a p55b p55c +45 |  |  |
+| DestroySelf |  |  |  |  | not written yet |
+| DisplayToClipboard |  |  |  |  | not written yet |
+| EnvColor |  |  |  |  | not written yet |
+| EnvShake | p68a p68b |  |  | yes |  |
+| Explod | p68a p68b | p69 p69r | p58a p58b p58c +58 | yes |  |
+| ExplodBindTime |  |  |  |  | not written yet |
+| FallEnvShake |  | p69 | p58a p58b p58c +55 |  |  |
+| ForceFeedback |  |  |  |  | not written yet |
+| GameMakeAnim |  |  |  |  | not written yet |
+| Gravity |  | p39 |  |  |  |
+| Helper |  |  |  |  | not written yet |
+| HitAdd | p68a p68b | p67 p67s |  |  |  |
+| HitBy |  | p55d |  |  |  |
+| HitDef | p65a p65b p68a +5 | p26 p26b p55a +106 |  | yes |  |
+| HitFallDamage |  |  | p58a p58b p58c +55 |  |  |
+| HitFallSet |  | p58il | p58a p58b p58c +25 |  |  |
+| HitFallVel |  |  | p58a p58b p58d +50 |  |  |
+| HitOverride |  | p70 p70k p70x +3 |  | yes |  |
+| HitVelSet |  |  | p55a p55b p55c +102 | yes |  |
+| LifeAdd | p68a p68b p74a | p51a p51b p51c +7 |  |  |  |
+| LifeSet |  | p52 p59a p59b +36 |  |  |  |
+| MakeDust | p68a p68b p74d | p69 | p42 p42-640 p43 +2 |  |  |
+| ModifyExplod |  |  |  |  | not written yet |
+| MoveHitReset |  |  |  |  | not written yet |
+| NotHitBy | p46 p53b p65b +4 | p55d p59s p67 +3 | p51a p51b p51c +67 | yes |  |
+| Null | p43 p46 p53a +9 | p51a p51c p51d +1 | p62 p62o p62w | yes |  |
+| Offset | p74a p74c p74d | p61 p61o p61w |  |  |  |
+| PalFX | p74a | p69 | p58e p58e09 p58f +4 | yes |  |
+| ParentVarAdd |  |  |  |  | not written yet |
+| ParentVarSet |  |  |  |  | not written yet |
+| Pause |  | p67 p67s p67t +5 |  | yes |  |
+| PlayerPush | p46 p68a p68b | p44c p66 p66e +5 |  |  |  |
+| PlaySnd | p43 p46 p53a +9 |  | p58a p58b p58c +55 | yes |  |
+| PosAdd | p46 p68a p68b +3 | p39 p44e p44h +13 | p58a p58b p58d +50 | yes |  |
+| PosFreeze |  | p39 | p58a p58b p58d +56 | yes |  |
+| PosSet | p43 p46 p53a +5 | p26 p26b p39 +41 | p42 p42-640 p43 +81 | yes |  |
+| PowerAdd | p74a | p39 p51a |  |  |  |
+| PowerSet |  | p39 |  |  |  |
+| Projectile |  |  |  |  | not written yet |
+| RemapPal |  |  |  |  | not written yet |
+| RemoveExplod |  | p69 |  |  |  |
+| ReversalDef |  | p71 p71k p71x |  | yes |  |
+| ScreenBound | p46 p68a p68b | p44i p44j p59w |  | yes |  |
+| SelfState | p65a p65b p68a +5 | p26 p26b p39 +20 | p58e p58e09 p58ir2 | yes |  |
+| SndPan |  |  |  |  | not written yet |
+| SprPriority |  | p72 p72b |  | yes |  |
+| StateTypeSet | p74d | p39 p48g p48j +4 | p56b p58a p58b +72 |  |  |
+| StopSnd |  |  |  |  | not written yet |
+| SuperPause | p68a p68b | p67 p67s p67t +1 |  | yes |  |
+| TargetBind |  | p66 p66e p66k +6 |  | yes |  |
+| TargetDrop |  | p63 p63s p64 +4 |  |  |  |
+| TargetFacing |  | p66 p66s |  | yes |  |
+| TargetLifeAdd |  | p66 p66k p66s |  | yes |  |
+| TargetPowerAdd |  | p66 p66s |  |  |  |
+| TargetState |  | p66 p66s |  | yes |  |
+| TargetVelAdd |  |  |  |  | not written yet |
+| TargetVelSet |  |  |  |  | not written yet |
+| Trans |  |  |  |  | not written yet |
+| Turn | p68a p68b | p39 p48a p48d +7 |  | yes |  |
+| VarAdd | p43 p46 p53a +9 | p28 p29 p35 +30 |  |  |  |
+| VarRandom | p43 p46 p53a +9 | p47 |  |  |  |
+| VarRangeSet |  | p50 p59s | p26 p26b p43 +132 |  |  |
+| VarSet | p43 p46 p53a +9 | p12 p26 p26b +141 | p42 p42-640 p45a +64 | yes |  |
+| VelAdd | p68a p68b | p39 | p58a p58b p58c +73 | yes |  |
+| VelMul | p65b p68a p68b +4 | p39 | p42 p42-640 p43 +101 | yes |  |
+| VelSet | p43 p46 p53a +9 | p12 p28 p29 +14 | p26 p26b p42 +157 | yes |  |
+| VictoryQuote |  |  |  |  | not written yet |
+| Width | p74a p74b p74d | p48a p48b p48c +6 |  | yes |  |
+
+## Triggers
+
+| Trigger | Bola | Test characters | Common states | `kfm` | |
+|---|---|---|---|---|---|
+| Abs | p46 p65a p65b +6 | p12 | p26 p26b p42 +156 |  |  |
+| Acos |  | p12 |  |  |  |
+| AILevel |  |  |  |  | not written yet |
+| Alive |  | p59a p59b p59c +24 | p26 p26b p42 +156 | yes |  |
+| Anim | p43 p46 p53a +9 | p35 p39 p40 +20 | p26 p26b p42 +157 | yes |  |
+| AnimElem |  |  |  |  | compiled to AnimElemTime, and counted there |
+| AnimElemNo | p43 p46 p53a +9 | p35 |  |  |  |
+| AnimElemTime | p43 p46 p53a +9 | p35 |  | yes |  |
+| AnimExist |  | p63 p63s |  |  |  |
+| AnimTime | p43 p46 p53a +9 | p35 p39 p40 | p42 p42-640 p43 +123 | yes |  |
+| Asin |  | p12 |  |  |  |
+| Atan | p74a p74b p74d | p12 |  |  |  |
+| AuthorName |  | p50 |  |  |  |
+| BackEdge |  |  |  |  | not written yet |
+| BackEdgeBodyDist |  | p48a p48b p48c +8 |  | yes |  |
+| BackEdgeDist |  | p48a p48b p48c +7 |  | yes |  |
+| BottomEdge |  |  |  |  | not written yet |
+| CameraPos |  | p12 p67 p67s +10 |  |  |  |
+| CameraZoom |  |  |  |  | not written yet |
+| CanRecover |  |  | p58a p58b p58d +65 | yes |  |
+| Ceil |  | p12 |  |  |  |
+| Command | p43 p46 p53a +9 | p30 p39 p40 +137 | p42 p42-640 p44a +106 | yes |  |
+| Cond |  | p12 | p42 p42-640 p44c +22 |  |  |
+| Const | p43 p46 p53a +9 | p12 p39 p40 +15 | p26 p26b p42 +156 | yes |  |
+| Const240p |  | p62 p62g p62k +25 | p42 p42-640 p45a +75 |  |  |
+| Const480p |  |  |  |  | not written yet |
+| Const720p |  |  |  |  | not written yet |
+| Cos | p68a p68b p74a +2 | p12 |  |  |  |
+| Ctrl | p43 p46 p53a +8 | p26 p26b p39 +43 |  | yes |  |
+| DrawGame |  | p51a p51b p51c +26 |  |  |  |
+| E |  |  |  |  | compiled to its number: nothing to evaluate |
+| Exp |  | p12 p28 |  |  |  |
+| Facing | p74a p74c p74d | p39 p40 p54a +7 |  |  |  |
+| Floor | p43 p46 p53a +9 | p12 p63 p63s +8 | p58a p58b p58c +58 | yes |  |
+| FrontEdge |  |  |  |  | not written yet |
+| FrontEdgeBodyDist |  | p48a p48b p48c +7 |  | yes |  |
+| FrontEdgeDist |  | p48a p48b p48c +7 |  |  |  |
+| FVar | p43 p46 p53a +9 | p12 p28 p39 +1 |  |  |  |
+| GameHeight |  |  |  |  | not written yet |
+| GameTime | p43 p46 p53a +9 | p39 p40 p50 +116 |  |  |  |
+| GameWidth |  | p48a p48b p48c +9 |  |  |  |
+| GetHitVar | p43 p46 p53a +9 | p12 p58ia p58ib +70 | p55a p55b p55c +107 | yes |  |
+| HitCount | p68a p68b | p67 p67s p67t +8 |  |  |  |
+| HitDefAttr |  | p71 p71k p71x +1 |  | yes |  |
+| HitFall |  | p58ia p58ib p58ib09 +17 | p58a p58b p58d +68 |  |  |
+| HitOver |  |  | p55a p55b p55c +106 |  |  |
+| HitPauseTime |  | p61 p61o p61w +5 |  |  |  |
+| HitShakeOver |  |  | p55a p55b p55c +102 | yes |  |
+| HitVel |  |  |  |  | not written yet |
+| ID | p65a p65b p68a +5 | p39 p40 p63 +4 |  |  |  |
+| IfElse | p43 p53a p65a +5 | p12 p26 p26b +79 | p42 p42-640 p55a +109 | yes |  |
+| InGuardDist |  | p62 p62c p62g +4 | p56b p62 p62c +16 |  |  |
+| IsHelper |  |  |  |  | **written, in no run** |
+| IsHomeTeam |  |  |  |  | not written yet |
+| LeftEdge |  |  |  |  | not written yet |
+| Life | p43 p46 p53a +9 | p12 p59a p59b +21 |  |  |  |
+| LifeMax |  |  |  |  | not written yet |
+| Ln |  | p12 |  |  |  |
+| Log |  | p12 |  |  |  |
+| Lose |  | p51a p51b p51c +26 |  |  |  |
+| LoseKO |  | p51a p51b p51c +26 |  |  |  |
+| LoseTime |  | p51a p51b p51c +3 |  |  |  |
+| MatchNo |  | p51a p51b p51c +3 |  |  |  |
+| MatchOver | p65b p68a p74c +1 | p51a p51b p51c +26 | p59a p59c p59d +25 |  |  |
+| MoveContact | p74a p74b p74c +1 | p55a p55b p55c +26 |  | yes |  |
+| MoveGuarded | p74a p74b p74c +1 | p62 p62c p62g +4 |  |  |  |
+| MoveHit | p65a p65b p68a +5 | p58ia p58ib p58ib09 +30 |  | yes |  |
+| MoveReversed |  | p71 p71k p71x |  |  |  |
+| MoveType | p43 p46 p53a +9 | p39 p40 p72 +1 |  | yes |  |
+| Name |  |  |  |  | not written yet |
+| NumEnemy |  |  |  |  | not written yet |
+| NumExplod |  | p67 p67s p67t +4 |  |  |  |
+| NumHelper | p43 p46 p53a +9 |  |  |  |  |
+| NumPartner | p46 |  |  |  |  |
+| NumProj |  |  |  |  | **written, in no run** |
+| NumProjID |  |  |  |  | **written, in no run** |
+| NumTarget | p65a p65b p68a +5 | p59s p63 p63s +14 |  |  |  |
+| P1Name |  |  |  |  | compiled to Name, and counted there; not written yet |
+| P2BodyDist | p43 p46 p53a +8 | p12 p39 p40 +2 |  | yes |  |
+| P2Dist | p46 p65a p65b +6 | p12 p39 p40 +35 | p58e p58e09 p58f +4 |  |  |
+| P2Life |  | p59a p59b p59c +20 |  |  |  |
+| P2MoveType | p43 p46 p53a +8 | p39 p40 |  | yes |  |
+| P2Name | p43 p46 p53a +9 | p63 p63s p64 +2 |  |  |  |
+| P2StateNo | p43 p46 p53a +9 | p39 p40 p58a +53 |  |  |  |
+| P2StateType | p43 p46 p53a +8 | p39 p40 |  | yes |  |
+| P3Name |  |  |  |  | not written yet |
+| P4Name |  |  |  |  | not written yet |
+| PalNo | p43 p46 p53a +9 | p50 p51a p51b +4 |  |  |  |
+| ParentDist |  |  |  |  | not written yet |
+| Pi |  |  |  |  | compiled to its number: nothing to evaluate |
+| PlayerIDExist |  |  |  |  | not written yet |
+| Pos | p43 p46 p53a +9 | p12 p39 p40 +1 | p42 p42-640 p55a +108 | yes |  |
+| Power | p46 p68a p68b +4 | p39 p40 p64 +1 |  | yes |  |
+| PowerMax |  |  |  |  | not written yet |
+| PrevStateNo | p43 p46 p53a +8 | p39 p40 p66 +15 | p42 p42-640 | yes |  |
+| ProjCancelTime |  |  |  |  | not written yet |
+| ProjContact |  |  |  |  | compiled to ProjContactTime, and counted there; not written yet |
+| ProjContactTime |  |  |  |  | not written yet |
+| ProjGuarded |  |  |  |  | compiled to ProjGuardedTime, and counted there; not written yet |
+| ProjGuardedTime |  |  |  |  | not written yet |
+| ProjHit |  |  |  |  | compiled to ProjHitTime, and counted there; not written yet |
+| ProjHitTime |  |  |  |  | not written yet |
+| Random | p43 p46 p53a +9 | p69 |  |  |  |
+| RightEdge |  |  |  |  | not written yet |
+| RootDist |  |  |  |  | not written yet |
+| RoundNo |  | p50 p59a p59b +42 | p26 p26b p43 +132 |  |  |
+| RoundsExisted |  | p50 p59a p59b +21 | p26 p26b p43 +132 |  |  |
+| RoundState | p43 p46 p53a +9 | p12 p26 p26b +100 |  | yes |  |
+| ScreenHeight |  |  |  |  | not written yet |
+| ScreenPos |  | p12 p48a p48b +8 |  | yes |  |
+| ScreenWidth |  |  |  |  | not written yet |
+| SelfAnimExist | p43 p53a p74a +3 | p35 p63 p63s | p26 p26b p42 +135 | yes |  |
+| Sin | p46 p68a p68b +3 | p12 |  |  |  |
+| StageVar |  |  |  |  | not written yet |
+| StateNo | p43 p46 p53a +9 | p12 p28 p29 +100 |  | yes |  |
+| StateType | p43 p46 p53a +9 | p39 p40 p42 +24 | p56b p62 p62c +16 | yes |  |
+| SysFVar |  | p12 p59r |  |  |  |
+| SysVar | p43 p53a p74a +3 | p12 p59r | p42 p42-640 p45a +64 |  |  |
+| Tan |  | p12 |  |  |  |
+| TeamMode |  |  |  |  | not written yet |
+| TeamSide |  | p12 p26 p26b +124 |  |  |  |
+| TicksPerSecond |  |  |  |  | not written yet |
+| Time | p43 p46 p53a +9 | p26 p26b p35 +126 | p26 p26b p42 +158 | yes |  |
+| TimeMod |  |  |  |  | compiled to Time, and counted there |
+| TopEdge |  |  |  |  | not written yet |
+| UniqHitCount |  | p67 p67s p67t +2 |  |  |  |
+| Var | p43 p46 p53a +9 | p12 p26 p26b +137 |  | yes |  |
+| Vel | p43 p46 p53a +9 | p12 p39 p40 +2 | p26 p26b p42 +156 | yes |  |
+| Win | p43 p46 p53a +9 | p51a p51b p51c +26 |  |  |  |
+| WinKO |  | p51a p51b p51c +26 |  |  |  |
+| WinPerfect |  | p51a p51b p51c +26 |  |  |  |
+| WinTime |  | p51a p51b p51c +3 |  |  |  |
+
+## vibugen's common states
+
+`common/vibugen-common.cns` is held against IKEMEN GO's own common states by a set of runs, probes 42, 57, 58 and 62:
+IKEMEN GO plays each with its own file and with ours, and no line of the two traces differs
+([probe 77](../oracle/probes/p77-common-set.md)); the runtime plays ours, and is compared with that. The 42 of them that
+the runtime plays enter 48 of the file's 50 states and run 214 of its 252 controllers. Their characters read `mugenversion`
+as 0.5 (older than MUGEN 1.0), 1.0, 1.1 (an IKEMEN GO character). A controller that waits for a version is
+named below like any other when it did not run.
+
+The controllers by their place in the state, counted from 1:
+
+| State | Never ran in any stored run | Ran only outside the set |
+|---|---|---|
+| 0 | ChangeState (4) |  |
+| 11 | ChangeAnim (1) |  |
+| 120 |  | StateTypeSet (1), StateTypeSet (2) |
+| 140 | StateTypeSet (1), StateTypeSet (2) |  |
+| 150 | StateTypeSet (4) |  |
+| 151 | StateTypeSet (4), StateTypeSet (5) |  |
+| 152 | StateTypeSet (3) |  |
+| 153 | StateTypeSet (4) |  |
+| 170, not entered by the set |  | NotHitBy (1) |
+| 175, not entered by the set | ChangeAnim (2), NotHitBy (3) | ChangeState (1) |
+| 190 |  | ChangeAnim (1) |
+| 5000 | ChangeAnim (3) |  |
+| 5010 | ChangeAnim (3) | ChangeAnim (2), StateTypeSet (5) |
+| 5020 | ChangeAnim (1) |  |
+| 5030 |  | ChangeAnim (1) |
+| 5040 | ChangeState (1) |  |
+| 5080 | VarAdd (2), VarSet (3) |  |
+| 5110 | ChangeAnim (1), ChangeAnim (10) |  |
+| 5150 | ChangeAnim (1) | ChangeAnim (3), ChangeAnim (4) |
+| 5200 | ChangeAnim (1) |  |
+| 5201 | Turn (1) |  |
+| 5210 | Turn (3), VelAdd (10), VelAdd (11), VelAdd (12), VelAdd (13) |  |
+| 5900 | ChangeState (5) |  |
+
+## The runs
+
+States entered by each player from the first compared tick on, the common ones among them.
+
+| Run | Player 1 | States | Player 2 | States |
+|---|---|---|---|---|
+| p12 | ops | 1000 | ops | 1000 |
+| p26 | vgthrow | 0 281 | vgthrow | 0 282 |
+| p26b | vgthrow | 0 282 | vgthrow | 0 281 |
+| p28 | vgnan | 1000 | vgnan | 1000 |
+| p29 | vgblock | 1000 | vgblock | 1000 |
+| p30 | vgcmd | 1000 | vgcmd | 1000 |
+| p35 | vganim | 1000 1001 | vganim | 1000 1001 |
+| p39 | vgphys | 0 10 11 12 20 40 50 52 2000 2001 2002 | vgphys | 0 |
+| p40 | vgphys | 0 10 11 12 20 30 40 50 52 | vgphys | 0 20 |
+| p42 | vgcommon | 0 10 11 12 20 40 45 50 52 100 105 106 | vgcommon | 0 |
+| p42-640 | vgcommon640 | 0 10 11 12 20 40 45 50 52 100 105 106 | vgcommon640 | 0 |
+| p43 | bola | 0 10 12 20 40 50 52 100 105 106 191 | vgcmd | 0 1000 |
+| p44a | vgpush | 0 20 | vgpush | 0 |
+| p44b | vgpush | 0 | vgpush | 0 20 |
+| p44c | vgpush | 0 1100 | vgpush | 0 20 |
+| p44d | vgpush | 0 20 | vgpush | 0 20 |
+| p44e | vgpush | 0 20 1200 | vgpush | 0 |
+| p44f | vgpush | 0 20 | vgpush640 | 0 |
+| p44g | vgpush | 0 20 | vgpush | 0 20 |
+| p44h | vgpush | 0 1300 | vgpush | 0 20 |
+| p44i | vgpush | 0 52 1400 | vgpush | 0 |
+| p44j | vgpush | 0 1500 | vgpush | 0 |
+| p45a | vgcommon | 0 20 | vgcommon | 0 20 40 50 52 |
+| p45a-640 | vgcommon640 | 0 20 | vgcommon640 | 0 20 40 50 52 |
+| p46 | bola | 0 20 191 1700 | vgcmd | 0 1000 |
+| p47 | vgrand | 0 1100 | vgrand | 0 1100 |
+| p48a | vgedge | 0 20 1200 | vgedge | 0 20 1200 |
+| p48b | vgedge | 0 20 52 1200 1400 1500 | vgedge | 0 20 52 1200 1400 |
+| p48c | vgedge | 0 1300 1600 | vgedge | 0 20 |
+| p48d | vgedge | 0 20 1200 | vgedge640 | 0 20 1200 |
+| p48e | vgedge640 | 0 1300 1600 | vgedge | 0 20 |
+| p48f | vgedge | 0 52 1700 | vgedge | 0 20 |
+| p48g | vgedge | 0 1800 | vgedge | 0 20 |
+| p48h | vgedge | 0 52 1710 | vgedge | 0 20 |
+| p48i | vgedge640 | 0 20 52 1200 1400 1500 | vgedge | 0 20 52 1200 1400 |
+| p48j | vgedge | 0 1810 1811 | vgedge | 0 20 |
+| p49a | vgintroa | 0 191 | vgintro0 | 0 |
+| p49b | vgintroa | 0 191 | vgintrob | 0 191 |
+| p49c | vgintroa640 | 0 191 | vgintro0 | 0 |
+| p50 | vgvrs | 0 | vgvrs | 0 |
+| p51a | vgover | 0 180 | vgover | 0 170 |
+| p51b | vgover | 0 170 | vgover | 0 170 |
+| p51c | vgover | 0 170 | vgover | 0 180 |
+| p51d | vgover | 0 170 1000 | vgover | 0 180 |
+| p51e | vgover | 0 180 | vgover | 0 170 |
+| p52 | vgover | 0 170 | vgover | 0 170 |
+| p53a | bola | 0 10 11 12 20 40 50 52 100 105 106 191 | bola | 0 10 11 12 20 40 50 52 105 106 191 |
+| p53b | bola | 0 20 182 191 | bola | 0 20 170 191 |
+| p54a | vgturn | 0 | vgturn | 0 |
+| p54b | vgturn09 | 0 | vgturn09 | 0 |
+| p55a | vghit | 0 200 | vghit | 0 5000 5001 |
+| p55b | vghit | 0 200 | vghit | 0 10 11 5010 5011 |
+| p55c | vghit | 0 211 5000 5001 | vghit | 0 5000 5001 |
+| p55d | vghit | 0 210 | vghit | 0 5000 5001 |
+| p55e | vghit | 0 | vghit | 0 |
+| p55e2 | vghit | 0 200 | vghit | 0 5000 5001 |
+| p55f | vghit | 0 220 | vghit | 0 5000 5001 |
+| p55g | vghit | 0 213 | vghit | 0 10 11 20 5000 5001 |
+| p55g2 | vghit | 0 20 214 | vghit | 0 20 5000 5001 |
+| p55h | vghit | 0 230 231 232 | vghit | 0 5000 5001 |
+| p55h09 | vghit09 | 0 230 231 232 | vghit09 | 0 5000 5001 |
+| p55h2 | vghit | 0 240 241 242 243 | vghit | 0 5000 5001 |
+| p55h2ik | vghitik | 0 240 241 242 243 | vghitik | 0 5000 5001 |
+| p55i | vghit | 0 215 | vghit | 0 5000 5001 |
+| p56a | vggd | 0 200 | vggd | 0 20 |
+| p56b | vggd | 0 200 | vggd | 0 120 |
+| p57a | vggh | 0 200 201 202 203 204 205 206 207 208 209 210 211 | vggh | 0 10 11 5000 5001 5010 5011 |
+| p57b | vggh | 0 200 201 202 203 204 205 206 207 208 209 210 211 | vggh51 | 0 10 11 5000 5001 5010 5011 |
+| p58a | vgfall | 0 300 | vgfall | 0 5000 5030 5050 5100 5101 5110 5120 |
+| p58b | vgfall | 0 300 310 | vgfall | 0 5000 5020 5030 5050 5100 5101 5110 5120 |
+| p58c | vgfall | 0 320 | vgfall | 0 5070 5071 5110 5120 |
+| p58d | vgfall | 0 300 330 | vgfall | 0 5000 5030 5050 5080 5081 5100 5101 5110 5120 |
+| p58e | vgfall | 0 340 | vgfall | 0 52 5000 5030 5201 |
+| p58e09 | vgfall09 | 0 340 | vgfall09 | 0 52 5000 5030 5201 |
+| p58f | vgfall | 0 350 | vgfall | 0 52 5000 5030 5050 5210 |
+| p58f09 | vgfall09 | 0 350 | vgfall09 | 0 52 5000 5030 5050 5210 |
+| p58g | vgfall | 0 300 360 361 362 | vgfall | 0 5000 5020 5030 5050 5100 5101 5110 5120 |
+| p58h | vgfall | 0 370 | vgfall | 0 5000 5030 5050 5110 5120 |
+| p58h09 | vgfall09 | 0 370 | vgfall09 | 0 5000 5030 5050 5110 5120 |
+| p58ia | vgfalli | 0 400 | vgfalli | 0 5000 5030 5050 5100 5101 5110 5120 |
+| p58ib | vgfalli | 0 401 | vgfalli | 0 52 5000 5030 5035 5050 5210 |
+| p58ib09 | vgfalli09 | 0 401 | vgfalli09 | 0 52 5000 5030 5035 5050 5210 |
+| p58ic | vgfalli | 0 402 | vgfalli | 0 52 600 5020 5030 5035 5040 |
+| p58id | vgfalli | 0 403 | vgfalli | 0 600 5020 5030 5050 5100 5101 5110 5120 |
+| p58ie | vgfalli | 0 404 | vgfalli | 0 600 |
+| p58if | vgfalli | 0 300 405 | vgfalli | 0 52 5000 5020 5030 5035 5040 5050 |
+| p58ig | vgfalli | 0 300 406 | vgfalli | 0 5000 5030 5035 5050 5080 5100 5101 5110 5120 |
+| p58ih | vgfalli | 0 300 406 407 | vgfalli | 0 5000 5030 5035 5050 5080 5100 5101 5110 5120 |
+| p58ii | vgfalli | 0 300 409 | vgfalli | 0 5000 5020 5030 5035 5050 5100 5101 5110 5120 |
+| p58ij | vgfalli | 0 20 410 | vgfalli | 0 20 52 600 5020 5030 5040 |
+| p58ik | vgfalli | 0 20 300 410 | vgfalli | 0 20 5000 5030 5035 5050 5080 5081 5100 5101 5110 5120 |
+| p58il | vgfalli | 0 411 412 413 | vgfalli | 0 52 5000 5020 5030 5035 5040 5050 5100 5101 5110 5120 |
+| p58im | vgfalli | 0 300 470 472 | vgfalli | 0 5000 5030 5035 5050 5100 5101 5110 5120 |
+| p58imik | vgfalliik | 0 300 470 472 | vgfalliik | 0 5000 5020 5030 5035 5050 5100 5101 5110 |
+| p58in | vgfalli | 0 300 | vgfalli | 0 5000 5030 5035 5050 5100 5101 5110 5120 |
+| p58io | vgfalli | 0 300 408 | vgfalli | 0 5000 5030 5035 5050 5080 5100 5101 5110 5120 |
+| p58ip | vgfalli | 0 480 481 | vgfalli | 0 5000 5001 |
+| p58iq | vgfallq | 0 300 | vgfallq | 0 5000 5030 5035 5050 5100 5101 5110 5120 |
+| p58ir2 | vgfalli | 0 401 | vgfalli | 0 52 5000 5030 5035 5050 5200 5201 |
+| p59a | vgko | 0 180 300 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59b | vgko | 0 301 | vgko | 0 5000 5001 |
+| p59c | vgko | 0 180 302 | vgko | 0 600 5020 5030 5050 5100 5101 5110 5150 |
+| p59d | vgko | 0 180 303 304 | vgko | 0 5000 5030 5050 5080 5081 5100 5101 5110 5150 |
+| p59e | vgko | 0 180 300 | vgko | 0 610 5000 5030 5050 5100 5101 5110 5150 |
+| p59f | vgko | 0 180 | vgko | 0 5030 5050 5100 5101 5110 5150 |
+| p59g | vgko | 0 5000 5030 5050 5100 5101 5110 5150 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59h1 | vgko | 0 305 5030 5050 5100 5101 5110 5150 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59h2 | vgko | 0 305 5030 5050 5100 5101 5110 5150 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59k1 | vgko | 0 180 300 306 | vgko | 0 5000 5020 5030 5050 5100 5101 5110 5150 |
+| p59k2 | vgko | 0 180 300 307 | vgko | 0 5000 5020 5030 5050 5100 5101 5110 5150 |
+| p59l1 | vgko | 0 180 308 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59l2 | vgko | 0 309 | vgko | 0 5000 5030 5050 5100 5101 5110 5120 |
+| p59n | vgko | 0 180 300 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59o | vgko | 0 180 300 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59p | vgko | 0 180 300 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59q | vgko | 0 300 5030 5050 5100 5101 5110 5150 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59r | vgko | 0 180 300 | vgko | 0 5000 5001 5030 5050 5100 5101 5110 5150 |
+| p59s | vgko | 0 180 300 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59t | vgko | 0 20 180 300 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59u | vgko | 0 180 310 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59v | vgko | 0 180 300 | vgko | 0 5000 5030 5050 5100 5101 5110 5150 |
+| p59w | vgko | 0 180 304 5000 5030 5050 5100 5101 5110 5120 | vgko | 0 303 5030 5050 5100 5101 5110 5150 |
+| p60 | vgspark | 0 200 201 202 203 204 205 5000 5001 | vgspark | 0 207 5000 5001 |
+| p60k | vgspark | 0 20 208 | vgspark | 0 20 5000 5001 |
+| p60o | vgsparko | 0 180 200 201 5000 5001 | vgsparko | 0 200 5000 5001 5030 5050 5100 5150 |
+| p61 | vgoffset | 0 200 201 202 203 204 205 206 207 208 209 5000 5001 | vgoffset | 0 212 5000 5001 |
+| p61o | vgoffset09 | 0 200 201 202 203 204 205 206 207 208 209 5000 5001 | vgoffset09 | 0 212 5000 5001 |
+| p61w | vgoffset | 0 200 201 202 203 204 205 206 207 208 209 | vgoffset640 | 0 210 212 5000 5001 |
+| p62 | vgguard | 0 300 301 302 303 304 305 306 307 308 309 310 311 312 313 314 315 316 317 318 319 320 321 322 323 324 325 326 | vgguard | 0 10 11 12 20 40 50 51 52 120 130 131 132 140 150 151 152 153 154 155 5000 5001 5010 5011 5020 5030 5040 |
+| p62c | vgguard | 0 20 340 341 342 | vgguard | 0 20 40 50 120 130 150 151 154 155 |
+| p62g | vgguard | 0 314 350 | vgguard | 0 10 11 12 20 120 130 131 140 150 151 152 153 |
+| p62k | vgguard | 0 180 306 307 343 | vgguard | 0 20 120 130 140 150 151 5000 5001 5030 5050 5100 5101 5110 5150 |
+| p62l | vgguard | 0 300 301 302 303 304 305 306 307 308 309 310 311 312 313 314 315 316 317 318 | vgguard | 0 40 50 52 140 150 151 154 155 5000 5001 |
+| p62o | vgguard09 | 0 300 301 302 303 304 305 306 307 308 309 310 311 312 313 314 315 316 317 318 319 320 321 322 323 324 325 326 | vgguard09 | 0 10 11 12 20 40 50 51 52 120 130 131 132 140 150 151 152 153 154 155 5000 5001 5010 5011 5020 5030 5040 |
+| p62w | vgguard | 0 300 301 302 303 304 305 306 307 308 309 310 311 312 313 314 315 316 317 318 319 320 321 322 323 324 325 326 | vgguard640 | 0 10 11 12 20 40 50 51 52 120 130 131 132 140 150 151 152 153 154 155 5000 5001 5010 5011 5020 5030 5040 |
+| p63 | vgcusa | 0 20 120 130 140 150 151 310 320 330 340 350 360 370 1010 1020 1024 1030 1040 1050 1070 1080 1081 1082 5000 5001 | vgcusb | 0 20 120 130 140 150 151 310 320 330 340 350 360 370 1010 1020 1024 1030 1040 1050 1070 1080 1081 1082 5000 5001 |
+| p63s | vgcusb | 0 20 120 130 140 150 151 310 320 330 340 350 360 370 1010 1020 1024 1030 1040 1050 1070 1080 1081 1082 5000 5001 | vgcusa | 0 20 120 130 140 150 151 310 320 330 340 350 360 370 1010 1020 1024 1030 1040 1050 1070 1080 1081 1082 5000 5001 |
+| p64 | vgowna | 0 310 330 360 1010 1020 5000 5001 | vgownb | 0 310 330 1010 1020 1090 5000 5001 |
+| p64k | vgowna | 0 180 340 360 1010 1070 5030 5050 5100 5101 5110 5150 | vgownb | 0 180 350 1010 1060 1090 5150 |
+| p64s | vgownb | 0 310 330 1010 1020 1090 5000 5001 | vgowna | 0 310 330 360 1010 1020 5000 5001 |
+| p65a | bola | 0 20 191 800 801 810 811 812 813 820 | bola | 0 20 191 800 801 810 811 820 5000 5030 5050 5100 5101 5110 5120 |
+| p65b | bola | 0 20 181 191 800 801 810 811 | bola | 0 191 820 821 5035 5050 5100 5101 5110 5150 |
+| p66 | vgbinda | 0 317 318 1010 1011 1012 1013 1014 1015 1016 1019 1020 1021 1022 1023 1025 1026 1027 1107 1109 1110 5000 5001 | vgbindb | 0 52 1024 1100 1101 1102 1103 1104 1105 1106 1108 5000 5001 5020 5030 5050 5100 5101 5110 5120 |
+| p66e | vgbinda | 0 1042 1043 1044 1045 5000 5001 | vgbindb | 0 1100 1113 1114 |
+| p66k | vgbinda | 0 180 1013 1040 | vgbindb | 0 1100 1111 |
+| p66s | vgbindb | 0 317 318 1010 1011 1012 1013 1014 1015 1016 1019 1020 1021 1022 1023 1025 1026 1027 1107 1109 1110 5000 5001 | vgbinda | 0 52 1024 1100 1101 1102 1103 1104 1105 1106 1108 5000 5001 5020 5030 5050 5100 5101 5110 5120 |
+| p66t | vgbinda | 0 180 1013 1041 | vgbindb | 0 170 1100 1112 |
+| p67 | vgpausea | 0 120 130 140 150 151 400 401 402 403 404 405 406 407 410 411 412 413 414 421 422 430 431 432 440 441 442 443 444 450 451 452 453 454 460 470 471 480 481 482 483 484 485 486 487 489 490 491 492 493 5000 5001 | vgpauseb | 0 20 140 150 151 500 510 511 512 522 523 550 551 552 554 555 556 1120 1121 1122 5000 5001 |
+| p67s | vgpauseb | 0 120 130 140 150 151 400 401 402 403 404 405 406 407 410 411 412 413 414 421 422 430 431 432 440 441 442 443 444 450 451 452 453 454 460 470 471 480 481 482 483 484 485 486 487 489 490 491 492 493 5000 5001 | vgpausea | 0 20 150 151 500 510 511 512 522 523 550 551 552 554 555 556 1120 1121 1122 5000 5001 |
+| p67t | vgpausea | 0 180 495 496 | vgpauseb | 0 5000 5001 5030 5050 5100 5101 5110 5150 |
+| p67u | vgpausea | 0 497 498 | vgpauseb | 0 560 |
+| p67v | vgpausea | 0 498 499 | vgpauseb | 0 560 561 |
+| p68a | bola | 0 20 52 191 800 810 814 816 817 819 820 823 5110 5150 | bola | 0 20 52 191 800 810 815 819 820 822 827 5035 5100 5101 5110 5120 |
+| p68b | bola | 0 20 52 191 800 810 815 819 820 822 5050 5100 5101 5110 5120 | bola | 0 20 52 191 800 810 814 816 819 820 823 5110 5120 |
+| p69 | vgexploda | 0 400 401 402 403 404 405 406 407 408 409 410 411 412 413 415 416 417 418 450 | vgexplodb | 0 120 130 140 150 151 500 501 502 503 504 505 1100 1101 1102 5000 5001 |
+| p69r | vgexploda | 0 180 414 | vgexplodb | 0 500 5000 5030 5050 5100 5101 5110 5150 |
+| p70 | vgslota | 0 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 423 424 425 426 427 450 470 471 | vgslotb | 0 120 130 500 501 502 503 504 505 506 507 508 509 510 511 512 513 514 515 516 517 518 519 520 521 522 523 524 525 526 527 550 560 561 563 564 565 1100 5000 5001 |
+| p70k | vgslota | 0 180 440 450 | vgslotb | 0 540 541 542 550 561 5000 5001 5030 5050 5150 |
+| p70x | vgslotb | 0 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 423 424 425 426 427 450 470 471 | vgslota | 0 120 130 500 501 502 503 504 505 506 507 508 509 510 511 512 513 514 515 516 517 518 519 520 521 522 523 524 525 526 527 550 560 561 563 564 565 1100 5000 5001 |
+| p71 | vgreva | 0 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 423 424 425 426 427 428 450 574 1100 5000 5001 5050 | vgrevb | 0 500 501 502 503 504 505 506 507 508 509 510 511 512 513 514 515 516 517 518 519 520 521 522 523 524 525 526 527 528 550 570 571 572 573 575 5000 5001 |
+| p71k | vgreva | 0 180 401 402 440 450 | vgrevb | 0 501 502 540 550 570 5000 5030 5050 5100 5101 5110 5150 |
+| p71x | vgrevb | 0 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 423 424 425 426 427 428 450 574 1100 5000 5001 5050 | vgreva | 0 500 501 502 503 504 505 506 507 508 509 510 511 512 513 514 515 516 517 518 519 520 521 522 523 524 525 526 527 528 550 570 571 572 573 575 5000 5001 |
+| p72 | vgspr | 191 1100 1200 1400 | vgspr | 191 1100 1300 1400 |
+| p72b | vgspr | 0 180 191 1100 1200 1400 1410 | vgspr | 191 1100 1300 1400 5000 5030 5050 5100 |
+| p74a | bola | 0 10 11 12 20 40 50 52 120 131 140 191 195 200 210 220 230 410 430 600 800 801 810 820 1000 1100 1220 1500 5000 5001 5010 5011 5020 5030 5035 5040 5050 5100 5101 5110 5120 | bola | 0 10 11 12 20 40 50 52 120 130 131 140 150 151 191 200 210 230 240 400 410 430 610 640 800 801 810 811 812 813 820 1000 1100 5000 5001 |
+| p74b | bola | 0 10 11 12 20 40 50 52 120 130 131 140 150 151 152 153 191 200 210 230 240 410 430 610 630 800 801 810 812 820 1000 1220 5000 5001 5010 5011 5030 5050 5100 5101 5110 5120 | bola | 0 10 11 12 20 40 50 52 120 130 140 151 152 191 200 210 230 240 400 410 430 600 630 800 801 810 811 812 813 820 1100 5000 5001 5010 5011 5030 5100 5101 5110 5120 |
+| p74c | bola | 0 10 11 12 20 40 50 52 191 200 210 220 230 250 400 430 600 630 800 801 810 820 5000 5001 5020 5030 5035 5040 5050 5100 5101 5110 5150 | bola | 0 10 11 12 20 40 50 52 105 106 120 130 182 191 200 230 240 400 430 640 800 801 810 811 813 820 5000 5001 5010 5030 5050 5100 5101 5110 5120 |
+| p74d | bola | 0 10 11 12 20 40 50 52 120 140 150 151 154 155 182 191 200 210 230 240 400 410 600 610 630 640 800 801 810 811 820 5000 5001 5010 5011 5030 5070 5071 5100 5101 5110 5120 | bola | 0 10 11 12 20 40 50 52 120 140 191 200 210 220 240 250 400 430 440 600 610 630 640 800 801 810 811 820 1100 5000 5020 5030 5035 5040 5100 5101 5110 5150 |
+| p75 | vghdp | 0 1000 1100 1101 1110 1111 1120 1121 1130 1131 1140 1141 1150 1151 1160 1161 | vghdp | 0 2000 5000 5001 |

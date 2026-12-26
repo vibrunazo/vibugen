@@ -83,7 +83,7 @@ func TestCommandProbe(t *testing.T) {
 			if form == "interpreter" {
 				files = map[string][]byte{"chars/vgcmd/constants.gd": out.Files["chars/vgcmd/constants.gd"],
 					"chars/vgcmd/data/commands.tres": out.Files["chars/vgcmd/data/commands.tres"], "chars/vgcmd/bytecode.json": bc}
-				opts = append(opts, "vm")
+				opts = append(opts, "vm", "coverage")
 			}
 			got, log, scriptError := runTrace(t, project(t, files), p30Trace, "vgcmd", p30Seed, p30Last, opts...)
 			c := compareTrace(oracle, got, nil, p30Seed, p30Last)

@@ -18,8 +18,9 @@
 # input to the run, as its round time is (World.start_life), and power each player's start power (World.start_power). With ground,
 # the whole fight is that many units lower, on a ground there (TraceLib.ground). The common
 # actions are as long as the release's (TraceLib.RELEASE_COMMON). With coverage (and vm), the trace ends with a U line for
-# each controller of the characters' own states whose trigger the interpreter evaluated ("U eval <file>:<line>") and
-# each it ran ("U ran <file>:<line>"), for the test's coverage line.
+# each controller whose trigger the interpreter evaluated ("U eval <character>/<file>:<line>"), each it ran ("U ran
+# <character>/<file>:<line>") and each opcode it evaluated in a file's states ("U op <opcode> <character>/<file>",
+# vm/coverage.gd), for the test's record of what the run reached.
 #
 # A seed tick of -1 runs from the round's start (TraceLib.world_at_start), every tick from 0 compared. Otherwise the
 # seed is each player's E and W lines at the seed tick: state, state type and move type, position, velocity,
@@ -81,6 +82,9 @@ func _initialize() -> void:
 			out.store_line("U eval %s" % u)
 		for u in Coverage.ran:
 			out.store_line("U ran %s" % u)
+		for file in Coverage.opcodes:
+			for n in Coverage.opcodes[file]:
+				out.store_line("U op %d %s" % [n, file])
 	out.close()
 	world.free()
 	quit(1 if stop != "" else 0)

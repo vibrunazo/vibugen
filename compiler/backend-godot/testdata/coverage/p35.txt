@@ -1,0 +1,8 @@
+players: vganim 1.0, vganim 1.0
+states entered: 1000 1001 / 1000 1001
+vganim ran: ChangeAnim, ChangeState, VarAdd, VarSet
+vganim read: Anim, AnimElemNo, AnimElemTime, AnimTime, IfElse, RoundState, SelfAnimExist, StateNo, TeamSide, Time
+common states:
+common ran:
+common read:
+common controllers run:

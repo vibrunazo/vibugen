@@ -1,0 +1,8 @@
+players: vgover 1.0, vgover 1.0
+states entered: 0 170 / 0 170
+vgover ran: LifeAdd, VarSet
+vgover read: Command, DrawGame, GameTime, Lose, LoseKO, LoseTime, MatchNo, MatchOver, PalNo, RoundState, TeamSide, Var, Win, WinKO, WinPerfect, WinTime
+common states: 0 170 175 190 191 5900
+common ran: ChangeAnim, ChangeState, NotHitBy, VarRangeSet, VelSet
+common read: Abs, Alive, Anim, Const, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.1 0.2 0.3 170.1 175.1 190.1 190.2 191.1 5900.1 5900.2 5900.3

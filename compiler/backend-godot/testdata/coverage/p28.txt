@@ -1,0 +1,8 @@
+players: vgnan 1.0, vgnan 1.0
+states entered: 1000 / 1000
+vgnan ran: ChangeState, VarAdd, VarSet, VelSet
+vgnan read: Exp, FVar, IfElse, RoundState, StateNo, TeamSide
+common states:
+common ran:
+common read:
+common controllers run:

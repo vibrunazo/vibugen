@@ -1,0 +1,8 @@
+players: vgko 1.0, vgko 1.0
+states entered: 0 180 300 / 0 5000 5001 5030 5050 5100 5101 5110 5150
+vgko ran: ChangeState, DefenceMulSet, HitDef, LifeSet, VarSet
+vgko read: Alive, Command, DrawGame, GameTime, GetHitVar, IfElse, Life, Lose, LoseKO, MatchOver, P2Dist, P2Life, P2StateNo, RoundNo, RoundState, RoundsExisted, StateNo, SysFVar, SysVar, TeamSide, Time, Var, Win, WinKO, WinPerfect
+common states: 0 190 191 5000 5001 5030 5050 5100 5101 5110 5150 5900
+common ran: ChangeAnim, ChangeState, Explod, FallEnvShake, HitFallDamage, HitFallVel, HitVelSet, NotHitBy, PlaySnd, PosAdd, PosFreeze, PosSet, StateTypeSet, VarRangeSet, VarSet, VelAdd, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, CanRecover, Command, Const, Const240p, Floor, GetHitVar, HitFall, HitOver, HitShakeOver, IfElse, MatchOver, Pos, RoundNo, RoundsExisted, SelfAnimExist, SysVar, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.2 191.1 5000.1 5000.2 5000.4 5000.5 5000.6 5001.1 5030.2 5030.3 5030.4 5050.1 5050.2 5050.3 5050.6 5100.2 5100.3 5100.4 5100.5 5100.6 5100.7 5100.9 5100.10 5100.11 5100.12 5100.13 5101.1 5101.2 5101.3 5101.4 5101.5 5101.6 5110.2 5110.3 5110.4 5110.5 5110.6 5110.7 5110.8 5110.9 5110.11 5110.12 5110.13 5110.14 5150.2 5150.5 5150.6 5150.7 5900.1 5900.2 5900.3 5900.4

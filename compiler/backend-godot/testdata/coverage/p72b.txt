@@ -1,0 +1,8 @@
+players: vgspr 1.0, vgspr 1.0
+states entered: 0 180 191 1100 1200 1400 1410 / 191 1100 1300 1400 5000 5030 5050 5100
+vgspr ran: AssertSpecial, ChangeState, HitDef, PlayerPush, PosSet, SelfState, SprPriority, StateTypeSet, VarAdd, VarSet
+vgspr read: IfElse, MoveType, RoundState, StateNo, TeamSide, Time, Var
+common states: 0 5000 5030 5050 5100
+common ran: ChangeAnim, ChangeState, Explod, FallEnvShake, HitFallDamage, HitVelSet, PlaySnd, PosFreeze, PosSet, StateTypeSet, VarSet, VelAdd, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, CanRecover, Command, Const, Const240p, Floor, GetHitVar, HitFall, HitOver, HitShakeOver, IfElse, Pos, SelfAnimExist, SysVar, Time, Vel
+common controllers run: 0.1 0.2 0.3 5000.2 5000.5 5000.6 5030.2 5030.3 5030.4 5050.1 5050.3 5050.6 5100.2 5100.3 5100.4 5100.5 5100.6 5100.7 5100.9 5100.10 5100.11 5100.12

@@ -1,0 +1,8 @@
+players: vgcommon 1.0, vgcommon 1.0
+states entered: 0 10 11 12 20 40 45 50 52 100 105 106 / 0
+vgcommon ran: AssertSpecial, ChangeState, VarSet
+vgcommon read: Command, Ctrl, RoundState, StateNo, StateType, Var
+common states: 0 10 11 12 20 40 45 50 52 100 105 106
+common ran: AssertSpecial, ChangeAnim, ChangeState, CtrlSet, MakeDust, PosSet, VarSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Command, Cond, Const, Const240p, IfElse, Pos, PrevStateNo, SelfAnimExist, SysVar, Time, Vel
+common controllers run: 0.1 0.2 0.3 10.1 10.2 10.3 11.2 12.1 20.1 20.2 20.3 20.4 40.1 40.2 40.3 40.4 40.5 45.1 45.2 45.3 45.4 45.5 45.6 50.1 50.2 50.3 52.1 52.2 52.3 52.4 52.5 100.1 100.2 100.3 105.1 105.2 105.3 106.1 106.2 106.3 106.4 106.5

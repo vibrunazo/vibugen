@@ -278,8 +278,9 @@ O 9,600, R 800, W 21,363, Z 17 compared, 0 differ (the F lines not compared). P1
 
 **The coverage line** (8.4), written by the test from the interpreter form's run (`vm/coverage.gd`: each of the
 character's own controllers whose trigger it evaluated, and each it ran) and compared with the stored one
-(`compiler/backend-godot/testdata/p53a-coverage.txt` and `p53b-coverage.txt`). The common states are vibugen's
-generated ones, which the interpreter does not run: their controllers are not counted. Run a: P1 in 0, 10, 11, 12,
+(now `compiler/backend-godot/testdata/coverage/`, with every other probe's, and counted from 2026-12-26 on as
+`docs/coverage.md` says: a trigger only where the interpreter evaluated it, and the common states by themselves; the
+counts here are the first way's). Run a: P1 in 0, 10, 11, 12,
 20, 40, 50, 52, 100, 105, 106, 191, P2 the same but 100; 12 of the 89 controllers run (AssertSpecial, ChangeAnim,
 ChangeState, CtrlSet, PlaySnd, PosSet, VarAdd, VarRandom, VarRangeSet, VarSet, VelMul, VelSet); 47 of the 132
 triggers named in controllers reached (every trigger named in the trigger of a controller whose trigger the

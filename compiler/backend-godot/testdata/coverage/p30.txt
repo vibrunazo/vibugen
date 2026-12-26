@@ -1,0 +1,8 @@
+players: vgcmd 1.0, vgcmd 1.0
+states entered: 1000 / 1000
+vgcmd ran: ChangeState, VarSet
+vgcmd read: Command, RoundState, StateNo
+common states:
+common ran:
+common read:
+common controllers run:

@@ -113,3 +113,11 @@ caught, every controller but these, which survive:
 
 These stay **unchecked** until a run reaches them (the falls, for the first two; a trace of the defence multiplier;
 a standing hit whose hit time ends before its slide has slowed under 3).
+
+## On the runtime, 2026-12-26
+
+Both runs were made again with vibugen's common states as they are now, for probe 77, and stored whole as
+`traces/p57a-tev.trace` and `p57b-tev.trace`. `TestGetHitProbe` plays them in the three forms from the round's start: 0
+values differ. 5000's and 5010's second and third ChangeAnims, for back, up and diagup, run in neither, as the sweep above
+says; the falls' runs have the second since, and the third, for a character with 5051 or 5052 of its own that is hit into the
+air, has run nowhere (`docs/coverage.md`).
