@@ -17,7 +17,6 @@ Milestone 3.
 | arrows | walk, crouch, jump; he turns to the side he walks to |
 | Z X C, A S D | kicks a b c, punches x y z |
 | Shift, held | he does not turn: for walking backwards, and for the many moves that begin with "back" |
-| 1 | what the ground is while he is in the air: the floor below him, or the last one he stood on |
 | 3 | physics at 60, 30 or 120 a second; the game's speed must not change |
 | F1, F5 | the numbers and the yellow lines (what each measures his height from); start again |
 
@@ -121,7 +120,7 @@ their speed, at the place in their turn where a landing is handled. One who atta
 
 ### The two rules, and what decides
 
-- **Held:** the last surface he stood on, until he passes another, or falls below it where it no longer is.
+- **Held** (dropped since, and out of the code: its results below are from 3164202): the last surface he stood on, until he passes another, or falls below it where it no longer is.
 - **Floor below:** the nearest surface at or below his feet, on every tick. IKEMEN GO's platforms do this (char.go 12407,
   13744-13770; **read**).
 
@@ -167,8 +166,8 @@ height than he left. The control breaks hard case 2 in the hit's falls. The grou
   he recovers into the air (5210) and not onto the ground (5200).
 - **What both break**: two flights up the slope. The twin's floor is flat, at the height of the slope where he lands. A tick earlier the slope under him is
   1 lower, so he is not down yet, and the twin is. No rule that asks for the ground at his own x can match it, so on a slope the twin is no judge.
-- **By this page's own words** a rule is out if it breaks any hard case, and both do. On flat floors only *held* does. My proposal is *floor below*; the
-  choice is put to review.
+- **By this page's own words** a rule is out if it breaks any hard case, and both do. On flat floors only *held* does. **The review chose *floor below***
+  (2026-12-26), and `flights.py` holds the level to it: only up the slope may a flight end otherwise than its twin.
 - **The control** fails as expected and in one way more: knocked down, he comes to rest on the floor in state 5050 and stays in it for ever, his speed
   growing. It also stops 0.02 above or below every floor (Godot's safe margin), and he stands on a ledge by the corner of his box, his axis over the edge.
 
@@ -204,7 +203,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `jump`, `jump_ledge` | 57 moves and exactly 0, on the floor and on the ledge in thirds |
 | `jump_up`, `through` | onto the lower ledge on move 47; up through the platform and onto it on move 46, 3.417 past it |
 | `wall` | he walks on the spot, his axis 10 from the wall |
-| `corner` | falling beside the lower ledge's corner, his feet still over its top as he comes within 10 of it: he goes on to 95.5, 4.5 from it, no further, and lands |
+| `corner` | falling beside the lower ledge's corner, his feet still over its top as he comes within 10 of it: he goes on to 95.5, 4.5 from it, no further, is not pushed out again, and lands |
 | `attack_fall` | the slide kick at the upper ledge: he goes on kicking in the air, state 440 with type A and without control, until the kick's tick 33, where its own StateTypeSet ends the attack; then state 50 with control, and down on the far floor (the owner, 2026-12-26; before, he fell in state 50 from the edge on) |
 | `attack_land` | the same over an edge 30 high: he lands in 52 out of the kick, never in 50 |
 | `attack_after` | the same, and after he has landed a crouching attack lifts him by 20: the level leaves him there |
@@ -214,6 +213,9 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `lying_fall` | lying in 5110, sliding: goes into 5050 and lands once he is 25 below the floor |
 | `land_fall` | landing at the edge at 4 along, he slides over it before he has control: from state 52 into 50, and 54 down onto the platform beside the ledge in 22 moves, 3.75 past it (first written as the floor: the platform was forgotten) |
 | `passed_edge` | knocked down through the lower ledge's top and out over its edge while still less than 25 below it: he measures from the ledge until the edge, then from the floor at 0, and lands once he is 25 below that |
+| `passed_again` | 11.25 below the floor in state 5050, thrown up again past the platform beside him: he is over the floor again, so it is the platform he falls to, and he lands 25 below it |
+| `just_under` | rises to 0.4 under the platform's top and falls: he was never over it, and it is the floor he lands on |
+| `two_tops` | in one tick past the platform's top, which he was under, and a lower one, which he was over: he lands on the lower one |
 | `next_block` | knocked down onto two blocks side by side, 20 high: he sinks into the first, goes on under its top into the second, and lands on it once he is 25 below |
 | `mover_under` | one 0.2 over the lift as it rises by 0.43 lands on it on that tick |
 | `above_later` | the lift takes him over the other one: P2 until he is more than 50 up, though neither moves along |
@@ -227,7 +229,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 
 In all of them `Pos Y` is exactly 0 on every tick he stands, and below 0 on every tick he falls.
 
-**Run**: `check/check.sh <folder>`, all as expected, under both rules, and byte for byte the same with physics at 30, 60 and 120 a
+**Run**: `check/check.sh <folder>`, all as expected, and byte for byte the same with physics at 30, 60 and 120 a
 second. The two rules' traces differ in `jump_up`, `through`, `mover_jump`, `attack_fall`, `attack_next`, `attack_hit` and `land_fall` alone: where he rises past a surface, and where he falls off a ledge over another floor. Two corrections after the first run, neither
 of what he does: a trace's line is written at the tick's end, when state 52 has already put him on the floor, so the check works out what
 the landing read from the tick before; and `jump_up` held up until it jumped again, onto the next ledge.
@@ -250,7 +252,7 @@ state 50 past the ground, no move of more than 60 in a tick. Run again after the
 Once attacks went on over a ledge, those runs were counted: 5 at the most in one of them. Two more runs (`edges`) put him beside an edge with an attack pressed, again and again:
 31 attacks over a ledge, 18 of them the slide kick, and nothing breaks in the ten runs, 150,000 ticks.
 
-**The keyboard** (`check/keys.gd`, **run**): real key events through Godot's input; the arrows, a punch, Shift, 1, 3, F1 and F5 each do what
+**The keyboard** (`check/keys.gd`, **run**): real key events through Godot's input; the arrows, a punch, Shift, 3, F1 and F5 each do what
 the table above says.
 
 ## Three ways to ask the level

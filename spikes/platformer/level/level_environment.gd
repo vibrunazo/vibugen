@@ -10,11 +10,6 @@ const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 
-## What the ground's height is while a character is in the air, over a surface it has not passed.
-enum Rule {
-	BELOW, ## the nearest surface under its feet, on every tick
-	HELD, ## the last one it stood on, until it falls to that height or passes another
-}
 
 const PIXELS := 3.0 # Godot's, to a unit
 const FLOORS := 0b11 # the layers a floor may be on: 1 solid, 2 platforms passed from below
@@ -26,7 +21,6 @@ const GRID := 256.0 # a height is a whole number of these parts of the character
 const STEEP := 0.7 # a surface whose normal is more level than this is a wall
 
 var space: PhysicsDirectSpaceState2D
-var rule := Rule.BELOW
 ## An enemy farther than this, along and up, does not count.
 var reach := Vector2(320, 50)
 ## With nothing below, the ground is here, and whoever reaches it is out of the level.
@@ -182,8 +176,7 @@ func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
 		if e.pos.y != e.ground_y:
 			e.set_pos_y(e.ground_y, true)
 	elif own:
-		_walk_off(e, p)
-		_set_ground(e, _below(to))
+		_walk_off(e, p) # the end of its turn (bound) finds the ground below it
 	# else it was pushed off: it stands on nothing until its own turn, which walks it off
 
 
@@ -222,7 +215,7 @@ func _fly(e: Entity, p: Place, to: Vector2) -> void:
 	if not is_nan(crossed):
 		_set_ground(e, crossed)
 		p.passed = e.pos.y > e.ground_y
-	elif rule == Rule.BELOW or to.y >= ground:
+	else:
 		_set_ground(e, _below(to))
 
 

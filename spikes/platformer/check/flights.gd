@@ -1,5 +1,5 @@
 # Flies every flight of flights.json (flights.py writes it, with what each must do) in the level, or its flat twin, and writes a line for each tick
-# (run.gd's). Through the kit's scratch runner:   ... check/flights.gd ... -- <below|held|twin|control> <out>
+# (run.gd's). Through the kit's scratch runner:   ... check/flights.gd ... -- <level|twin|control> <out>
 extends SceneTree
 
 const Run = preload("res://check/run.gd")
@@ -31,7 +31,6 @@ func _initialize() -> void:
 	if _mode == "control":
 		_level.environment = GodotsWay.new()
 		_level.add_child(_level.environment.body)
-	_level.environment.rule = int(_mode == "held")
 	root.add_child(_level)
 
 

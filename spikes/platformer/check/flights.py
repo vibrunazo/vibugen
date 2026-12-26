@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The two rules for the ground's height, held against each other and against the flat twin (README.md, "The two rules").
+"""The ground's height in the air, held against a model of it and against the flat twin (README.md, "The two rules").
 
-    python flights.py expect             the model: each flight's landing and each rule's wrong answers, and flights.json for flights.gd
-    python flights.py check <folder>     the traces of flights.gd (below, held, twin, control .trace) against the model and the twin
+    python flights.py expect             the model: each flight's landing and its wrong answers, and flights.json for flights.gd
+    python flights.py check <folder>     the traces of flights.gd (level, twin, control .trace) against the model and the twin
 
-The model knows the level's surfaces and the rules' words, not the runtime. One tick: the place moves by the speed, then the speed grows."""
+The model knows the level's surfaces and the rules' words, not the runtime. Up the slope a flight may end otherwise than its twin, whose floor is flat; nowhere else. One tick: the place moves by the speed, then the speed grows."""
 import json
 import sys
 from collections import defaultdict
@@ -41,12 +41,12 @@ def below(x, y):
 
 
 def fly(place, kind):
-    """The flight's ticks as (x, y, speed after, height by each rule, the surface passed or None), and where it lands"""
+    """The flight's ticks as (x, y, speed after, the ground's height, the surface passed or None), and where it lands"""
     x, y, jump, hit = PLACES[place]
     vx, vy = jump if kind == 'jump' else hit
     gravity, past = (0.25, 0.0) if kind == 'jump' else (0.35, EDGE)
     y = snap(y)
-    held, passed, ticks = y, None, []
+    passed, ticks = None, []
     while True:
         to_x, to_y = x + vx, y + vy
         for wall, top, side in WALLS:
@@ -62,10 +62,8 @@ def fly(place, kind):
         x, y, vy = to_x, to_y, vy + gravity
         low = below(x, y)
         if passed is not None:
-            held = low = passed
-        elif y >= held:
-            held = low
-        ticks.append((x, y, shown, snap(low), snap(held), passed))
+            low = passed
+        ticks.append((x, y, shown, snap(low), passed))
         if vy > 0 and y - snap(low) >= past:
             return ticks, snap(low)
         if y > BOTTOM:
@@ -85,18 +83,17 @@ def flights():
 
 
 def expect():
-    out, total = [], defaultdict(int)
+    out, total = [], 0
     for name, place, kind, v in flights():
         ticks, lands = fly(place, 'jump' if kind == 'jump' else 'hit')
         press = next((i + 2 for i, t in enumerate(ticks) if t[2] > 0 and -14 <= t[1] - lands), 0) if kind == 'recover' else 0
         out.append(dict(name=name, x=PLACES[place][0], y=snap(PLACES[place][1]), vx=v[0], vy=v[1], state=50 if kind == 'jump' else 5050, lands=lands,
                         moves=len(ticks), press=press))
         if kind != 'recover':
-            n = [wrong_answers([(t[1], t[2], t[3 + r]) for t in ticks], lands) for r in (0, 1)]
-            total['below'] += n[0]
-            total['held'] += n[1]
-            print(f'{name:22} lands on {lands:9.3f} after {len(ticks)} moves; wrong answers: below {n[0]}, held {n[1]}')
-    print(f"wrong answers in all: below {total['below']}, held {total['held']}")
+            n = wrong_answers([(t[1], t[2], t[3]) for t in ticks], lands)
+            total += n
+            print(f'{name:22} lands on {lands:9.3f} after {len(ticks)} moves; wrong answers: {n}')
+    print(f'wrong answers in all: {total}')
     Path(__file__).with_name('flights.json').write_text(json.dumps(out, indent='\t') + '\n', newline='\n')
 
 
@@ -120,9 +117,9 @@ def split(path):
 
 def check(folder):
     all_flights = {f['name']: f for f in json.loads(Path(__file__).with_name('flights.json').read_text())}
-    traces = {m: split(Path(folder) / f'{m}.trace') for m in ('below', 'held', 'twin', 'control') if (Path(folder) / f'{m}.trace').exists()}
+    traces = {m: split(Path(folder) / f'{m}.trace') for m in ('level', 'twin', 'control')}
     failed = 0
-    for mode in [m for m in traces if m != 'twin']:
+    for mode in ('level', 'control'):
         cases, counts, off_model, jumps, predicted = defaultdict(list), [0, 0], 0, 0, 0
         for name, _, kind, _ in flights():
             f, rows, twin = all_flights[name], traces[mode][name], traces['twin'][name]
@@ -131,7 +128,7 @@ def check(folder):
             # hard case 1: at or below the ground in the air only under a surface that is there and that he was above before
             for i, r in enumerate(rows):
                 if r['type'][0] == 'A' and r['posy'] >= 0 and r['vy'] > 0 and i < len(model):
-                    if model[i][5] is None or abs(model[i][5] - r['ground']) > GRID:
+                    if model[i][4] is None or abs(model[i][4] - r['ground']) > GRID:
                         cases[1].append(f"{name} tick {r['tick']}")
             # hard case 2: the twin's state on every tick from the highest point on
             top = next(i for i, r in enumerate(twin) if r['vy'] > 0)
@@ -144,16 +141,15 @@ def check(folder):
             if kind != 'recover' and mode != 'control':
                 air = air[:len(model)]
                 counts[0] += wrong_answers([(r['y'], r['vy'], r['ground']) for r in air], lands)
-                predicted += wrong_answers([(m[1], m[2], m[3 if mode == 'below' else 4]) for m in model], lands)
+                predicted += wrong_answers([(m[1], m[2], m[3]) for m in model], lands)
                 start = f['y']
                 counts[1] += sum((r['posy'] >= t) != (r['y'] - start >= t) for r in air if r['vy'] <= 0 for t in THRESHOLDS)
                 jumps += sum(a['ground'] != b['ground'] for a, b in zip(air, air[1:]))
-                column = 3 if mode == 'below' else 4
-                off_model += sum(abs(r['ground'] - m[column]) > 2 * GRID or abs(r['y'] - m[1]) > 0.01 for r, m in zip(air, model))
+                off_model += sum(abs(r['ground'] - m[3]) > 2 * GRID or abs(r['y'] - m[1]) > 0.01 for r, m in zip(air, model))
         print(f'{mode}: ' + '; '.join(f'hard case {c}: {len(cases[c])} broken' + (f' ({cases[c][0]})' if cases[c] else '') for c in (1, 2, 3)))
         if mode != 'control':
             print(f'  wrong answers while falling {counts[0]} (the model {predicted}), while rising {counts[1]}; the ground changes in the air {jumps} times; ticks off the model {off_model}')
-            failed += bool(any(cases.values()) or off_model > 0)
+            failed += bool(cases[1] or cases[3] or off_model or any(not c.startswith('up_slope.') for c in cases[2]))
         else:
             failed += not any('.fall' in c for c in cases[2]) # the control must fail there
     return failed

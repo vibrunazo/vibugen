@@ -187,7 +187,7 @@ func _tick() -> void:
 	_sounds.play(world)
 	world.sound_events.clear()
 	for e in world.players:
-		if e.pos.y >= environment.bottom:
+		if e.pos.y * e.local_scale >= environment.bottom:
 			_put_back(e)
 		elif e != hero and e.state_no == 0 and e.life < e.life_max / 2:
 			e.life = e.life_max # it is there to be hit
@@ -203,7 +203,6 @@ func _tick() -> void:
 # Out at the level's bottom: standing again where it began
 func _put_back(e: Entity) -> void:
 	StateRunner.change_state(e, 0, 0, 1, e.char_data)
-	e.vel = Vector3.ZERO
 	environment.put(e, start if e == hero else start_other)
 
 
@@ -234,8 +233,6 @@ func _own_keys() -> void:
 	environment.keep_facing = Input.is_physical_key_pressed(KEY_SHIFT) or (_touch != null and _touch.keep_facing)
 	if _pressed(KEY_F1):
 		_overlay = not _overlay
-	if _pressed(KEY_1):
-		environment.rule = (environment.rule + 1) % LevelEnvironment.Rule.size() as LevelEnvironment.Rule
 	if _pressed(KEY_3):
 		Engine.physics_ticks_per_second = RATES[(RATES.find(Engine.physics_ticks_per_second) + 1) % RATES.size()]
 		_part = 0
@@ -270,7 +267,6 @@ func _draw_top() -> void:
 		for e in world.players:
 			var g := _view.on_screen(e.pos.x * e.local_scale, e.ground_y * e.local_scale)
 			_top.draw_line(g - Vector2(30, 0), g + Vector2(30, 0), Color.YELLOW, 2.0) # what it measures its height from
-	lines.append("1  in the air, the ground is: %s" % ["the floor BELOW", "the last one stood on, HELD"][environment.rule])
 	lines.append("3  physics: %d a second" % Engine.physics_ticks_per_second)
 	lines.append("arrows move   Z X C kicks   A S D punches   Shift held: do not turn   F1 numbers   F5 start again")
 	var y := 712.0 - 18.0 * (lines.size() - 1)

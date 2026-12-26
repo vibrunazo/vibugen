@@ -2,7 +2,7 @@
 # float as its 32 bits: the state, the place, the speed and the ground (README.md says what each must show). Through the kit's scratch runner:
 #
 #   python runtimes/godot/addons/godot_kit/kit.py scratch check/run.gd --project spikes/platformer --config <kit config> --strict \
-#     -- <scene> <out> [rate=60] [rule=below|held]
+#     -- <scene> <out> [rate=60]
 extends SceneTree
 
 const R := 8
@@ -37,6 +37,9 @@ const SCENES := {
 	"lying_fall": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}}, # knocked down, sliding off the upper one
 	"land_fall": {"at": Vector2(300, -121), "ticks": 90, "keys": [], "do": {5: "land"}}, # landing at the upper ledge's edge, and sliding over it
 	"passed_edge": {"at": Vector2(60, 0), "ticks": 90, "keys": [], "do": {5: "drop"}}, # knocked down through the lower ledge's top and out over its edge
+	"passed_again": {"at": Vector2(425, 0), "ticks": 220, "keys": [], "do": {5: "sink_here", 16: "thrown_up"}}, # hit again while below the floor, up past the platform
+	"just_under": {"at": Vector2(425, 0), "ticks": 60, "keys": [], "do": {5: "just_under"}}, # rises to 0.4 under the platform's top, and falls
+	"two_tops": {"at": Vector2(425, 0), "ticks": 40, "keys": [], "do": {5: "fast"}, "bodies": [Rect2(400, -58, 50, 4)]}, # past a top he was under and one he was over, in one tick
 	"next_block": {"at": Vector2(-20, 0), "ticks": 60, "keys": [], "do": {5: "sink"}, "bodies": [Rect2(0, -20, 50, 20), Rect2(50, -20, 40, 20)]},
 	"mover_under": {"at": Vector2(536, -1), "ticks": 60, "keys": [], "do": {10: "over"}}, # the lift comes up under one just over it
 	"dead": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 60, "keys": [], "do": {10: "kill"}},
@@ -77,8 +80,6 @@ func _initialize() -> void:
 		match o.get_slice("=", 0):
 			"rate":
 				Engine.physics_ticks_per_second = int(o.get_slice("=", 1))
-			"rule":
-				_level.environment.rule = ["below", "held"].find(o.get_slice("=", 1))
 			"mover": # moved by Godot's frames, not by the world's ticks
 				_level.environment.movers_by_frame = true
 	Engine.max_physics_steps_per_frame = 8
@@ -118,6 +119,18 @@ func _write() -> void:
 			_level.environment.put(hero, Vector2(114, -70))
 			hero.ghv.yaccel = 0.35
 			_enter(hero, 5050, Vector3(-3, 2, 0))
+		"sink_here":
+			_level.environment.put(hero, Vector2(425, -30))
+			hero.ghv.yaccel = 0.35
+			_enter(hero, 5050, Vector3(0, 2, 0))
+		"thrown_up":
+			_enter(hero, 5050, Vector3(0, -10, 0))
+		"just_under":
+			_level.environment.put(hero, Vector2(425, -66))
+			_enter(hero, 50, Vector3(0, -0.25, 0))
+		"fast":
+			_level.environment.put(hero, Vector2(425, -66.2))
+			_enter(hero, 50, Vector3(0, 10, 0))
 		"sink":
 			_level.environment.put(hero, Vector2(10, -60))
 			hero.ghv.yaccel = 0.35

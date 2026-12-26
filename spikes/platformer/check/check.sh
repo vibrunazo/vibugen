@@ -3,7 +3,7 @@
 # touch controls (touch.gd). build.sh and the kit's
 # import come first. GODOT_BIN names Godot.
 #
-#   check/check.sh <folder for the traces> [option ...]     the options are run.gd's: rate=30 rule=held
+#   check/check.sh <folder for the traces> [option ...]     the options are run.gd's: rate=30
 set -uo pipefail
 out=$1
 shift

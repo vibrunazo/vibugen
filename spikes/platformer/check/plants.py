@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Do the level's checks catch an error in it? Each plant changes one thing in a copy of level_environment.gd and is held against the scenes
-and the keyboard (check.sh) and the flights (flights.sh). build.sh and the kit's import come first; GODOT_BIN names Godot.
+"""Do the level's checks catch an error in it? Each plant changes one thing in a copy of the level's scripts and is held against the scenes and
+the keyboard (check.sh) and the flights (flights.sh), or, where only a character of another size would tell, against scale.py's copy. build.sh and the kit's import come first; GODOT_BIN names Godot.
 
     python check/plants.py <work folder> [--jobs n] [--only <text>]"""
 import os
@@ -11,6 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from queue import Queue
 
+import scale
+
 HERE = Path(__file__).resolve().parents[1]
 REPO = HERE.parents[1]
 KIT, CONFIG = 'runtimes/godot/addons/godot_kit', 'examples/godot-fighting-arena/godot_kit.toml'
@@ -18,7 +20,9 @@ CROSSED = '''func _crossed(from: Vector2, to: Vector2, slope: float) -> float:
 	var y := minf(from.y, to.y) - slope
 	while y < to.y:
 		var hit := _ray(Vector2(to.x, y), to, '''
-PLANTS = [ # the first eight are the review's, the fifth changed since: its key is gone
+SIZE = 'another size'
+ENVIRONMENT, LEVEL = 'level/level_environment.gd', 'level/level.gd'
+PLANTS = [ # what it is called, what is written, what the plant has; and the file if it is not the environment, or SIZE. The first eight are the review's, the fifth changed since: its key is gone
     ('a passed surface is not kept', 'p.passed = e.pos.y > e.ground_y\n	elif', 'p.passed = false\n	elif'),
     ('the lowest wall ray a step up in the air too', 'STEP if standing else 0.1', 'STEP'),
     ('walls asked from the new x', '_ray(Vector2(p.at.x, feet - up)', '_ray(Vector2(x, feet - up)'),
@@ -44,7 +48,7 @@ PLANTS = [ # the first eight are the review's, the fifth changed since: its key 
     ('a lying one falls into 5040', 'e.ghv.fallflag or e.state_type == "L" or not e.alive()', 'false'),
     ('an attack falls without control', 'change_state(e, 50, -1, 1, e.char_data)', 'change_state(e, 50, -1, -1, e.char_data)'),
     ('walls under a passed surface', 'if p.passed else p.at.y', 'if false else p.at.y'),
-    ('the rule is held whatever the key says', 'rule == Rule.BELOW or to.y >= ground', 'to.y >= ground'),
+    ('in the air the ground is held from the last floor', '\telse:\n\t\t_set_ground(e, _below(to))\n\n\nfunc _set_ground', '\telif to.y >= ground:\n\t\t_set_ground(e, _below(to))\n\n\nfunc _set_ground'),
     ('Shift does not keep him from turning', 'return not keep_facing and way', 'return way'),
     ('an attack in the air faces P2', 'if e.player_no not in by_key or e.helper_index != 0:', 'if true:'),
     ('with nothing held he turns', 'way == -int(e.facing)', 'way != int(e.facing)'),
@@ -54,6 +58,20 @@ PLANTS = [ # the first eight are the review's, the fifth changed since: its key 
     ('it goes on after its state stops attacking', 'if own and p.carried and e.state_type != "A":', 'if false:'),
     ('another attack begun in the air does not go on there', '\t\t\t_walk_off(e, p)\n\tp.at', '\t\t\tStateRunner.change_state(e, 50, -1, 1, e.char_data)\n\tp.at'),
     ('it is carried still when it stands', '\tp.passed = false\n\tp.carried = false\n', '\tp.passed = false\n'),
+    # the review's of stop 1, but for those whose line could do nothing and is gone
+    ('back over a passed surface it stays passed', '\t\t\t_set_ground(e, same)\n\t\t\tp.passed = e.pos.y > e.ground_y\n', '\t\t\t_set_ground(e, same)\n'),
+    ('one who is in a wall is pushed out', 'x = maxf(p.at.x, minf(x, limit)) if way > 0 else minf(p.at.x, maxf(x, limit))', 'x = minf(x, limit) if way > 0 else maxf(x, limit)'),
+    ('a surface it was never over counts as passed', '(from - at).dot(hit["normal"]) >= -0.01 and ', ''),
+    ('of two surfaces in one tick only the first is looked at', '\t\ty = at.y + 0.01\n', '\t\treturn NAN\n'),
+    ('a slope under a passed surface is not followed', 'var slope := absf(to.x - p.at.x) + 1.0', 'var slope := 1.0'),
+    ('one put back is still dead', '\t\t\te.ko = false\n', '', LEVEL),
+    ('one put back keeps his place', '\tenvironment.put(e, start if e == hero else start_other)\n\n\n# The camera', '\n\n# The camera', LEVEL),
+    ('the bottom is the character\'s own number', 'e.pos.y * e.local_scale >= environment.bottom', 'e.pos.y >= environment.bottom', SIZE),
+    ('another size: its place along', 'e.set_pos_x(x / e.local_scale, true)', 'e.set_pos_x(x, true)', SIZE),
+    ('another size: the ground', 'roundf(y / e.local_scale * GRID) / GRID', 'roundf(y * GRID) / GRID', SIZE),
+    ('another size: under a ceiling', 'e.set_pos_y(to.y / e.local_scale, true)', 'e.set_pos_y(to.y, true)', SIZE),
+    ('another size: its height', 'absf(e.size_height[0]) * e.local_scale\n\tif', 'absf(e.size_height[0])\n\tif', SIZE),
+    ('another size: with a mover', 'e.pos.x + by.x / e.local_scale', 'e.pos.x + by.x', SIZE),
 ]
 
 
@@ -67,15 +85,18 @@ def slot(work, n):
     return root / 'spikes/platformer'
 
 
+def scenes_command(out):
+    return [shutil.which('bash'), 'check/check.sh', str(out)]
+
+
 def checks(project, out):
     """What of the checks fails: the scenes by name, keys, touch, the flights"""
-    bash = shutil.which('bash')
-    scenes = subprocess.run([bash, 'check/check.sh', str(out / 'scenes')], cwd=project, capture_output=True, text=True)
+    scenes = subprocess.run(scenes_command(out / 'scenes'), cwd=project, capture_output=True, text=True)
     lines = scenes.stdout.splitlines()
     fails = [line.split(':')[0] for line in lines if ' wrong: ' in line or 'the run failed' in line]
     if scenes.returncode and not fails:
         fails = ['scenes: ' + (lines[-1] if lines else 'nothing written')]
-    flights = subprocess.run([bash, 'check/flights.sh', str(out / 'flights')], cwd=project, capture_output=True, text=True).stdout
+    flights = subprocess.run([shutil.which('bash'), 'check/flights.sh', str(out / 'flights')], cwd=project, capture_output=True, text=True).stdout
     fails += ['flights'] if flights != EXPECTED.get('flights', flights) else []
     EXPECTED.setdefault('flights', flights)
     return fails
@@ -88,10 +109,13 @@ def main():
     work = Path(sys.argv[1]).resolve()
     jobs = int(sys.argv[sys.argv.index('--jobs') + 1]) if '--jobs' in sys.argv else 1
     only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else ''
-    source = (HERE / 'level/level_environment.gd').read_text(encoding='utf-8')
-    plants = [p for p in PLANTS if only in p[0]]
-    for label, old, _ in plants:
-        assert source.count(old) == 1, (label, source.count(old))
+    source = {f: (HERE / f).read_text(encoding='utf-8') for f in (ENVIRONMENT, LEVEL)}
+    plants = []
+    for label, old, new, *where in (p for p in PLANTS if only in p[0]):
+        size = where == [SIZE]
+        found = [f for f in ([ENVIRONMENT] if not where else source if size else where) if old in source[f]]
+        assert len(found) == 1 and source[found[0]].count(old) == 1, (label, found)
+        plants.append((label, old, new, found[0], size))
     slots = Queue()
     for n in range(jobs):
         slots.put(slot(work, n))
@@ -101,14 +125,31 @@ def main():
     assert clean == [], f'without a plant: {clean}'
     print('without a plant every check passes', flush=True)
 
+    fine = slot(work, 'fine')
+    scale.twice_as_fine(fine)
+    finer = Queue()
+    finer.put(fine)
+
     def one(plant):
-        label, old, new = plant
-        project = slots.get()
+        label, old, new, name, size = plant
+        queue = finer if size else slots
+        project = queue.get()
+        script, out = project / name, work / 'out' / project.parents[1].name
+        before = script.read_text(encoding='utf-8')
         try:
-            (project / 'level/level_environment.gd').write_text(source.replace(old, new), encoding='utf-8', newline='\n')
-            return label, checks(project, work / 'out' / project.parents[1].name)
+            assert before.count(old) == 1, label
+            script.write_text(before.replace(old, new), encoding='utf-8', newline='\n')
+            if not size:
+                return label, checks(project, out)
+            subprocess.run(scenes_command(out), cwd=project, stdout=subprocess.DEVNULL)
+            return label, scale.differ(work / 'clean/scenes', out)
         finally:
-            slots.put(project)
+            script.write_text(before, encoding='utf-8', newline='\n')
+            queue.put(project)
+
+    if any(p[4] for p in plants):
+        subprocess.run(scenes_command(work / 'fine'), cwd=fine, stdout=subprocess.DEVNULL)
+        assert scale.differ(work / 'clean/scenes', work / 'fine') == [], 'twice as fine, without a plant'
 
     missed = 0
     with ThreadPoolExecutor(jobs) as pool:

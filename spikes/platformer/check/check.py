@@ -112,6 +112,7 @@ def corner(c):
     """Beside a ledge from x 100, 60 1/3 high: his feet are over its top as he comes within 10 of it, so he goes on to 95.5, and no further"""
     moves, past = moves_to(62, 0.5)
     c.that(abs(max(r['x'] for r in c.rows) - 95.5) < 1e-3, f"gets to {max(r['x'] for r in c.rows)}, not 95.5")
+    c.that(all(b['x'] >= a['x'] for a, b in zip(c.rows, c.rows[1:]) if a['tick'] > 5), 'he is moved back out of the ledge')
     land = next((r['tick'] for r in c.rows if r['state'] == 52), 0)
     c.that(land == 5 + moves, f'lands on tick {land}, not {5 + moves}')
     c.that(c.rows[-1]['y'] == 0 and c.rows[-1]['state'] == 0, f"ends in state {c.rows[-1]['state']} at {c.rows[-1]['y']}")
@@ -228,6 +229,41 @@ def passed_edge(c):
         c.that(abs(r['x'] - x) < 1e-3 and abs(r['posy'] - p) < 0.01 and abs(r['ground'] - ground) <= GRID,
                f"tick {r['tick']}: at {r['x']}, Pos Y {r['posy']}, ground {r['ground']}, not {x}, {p:.3f}, {ground:.3f}")
     c.that(any(r['state'] == 5100 for r in c.rows) and c.rows[-1]['state'] == 0 and c.rows[-1]['y'] == 0, f"ends in state {c.rows[-1]['state']} at {c.rows[-1]['y']}")
+
+
+def passed_again(c):
+    """From 30 up over the floor at 0, down at 2: 11.25 below it he is thrown up again at 10, past the platform's top, and it is the platform he falls to:
+    he lands once he is 25 below that"""
+    y, v, want, over = -30.0, 2.0, [], False
+    while not want or want[-1][1] < 25 or v < 0:
+        if len(want) == 11:
+            v = -10.0
+        y, v = y + v, v + 0.35
+        over = over or y <= PLATFORM
+        want.append((y, y - (PLATFORM if over else 0)))
+    c.that(0 < want[10][1] < 25 and over, 'the scene itself: he is not below the floor, or not thrown past the platform')
+    air = [r for r in c.rows if r['state'] == 5050]
+    c.that(len(air) == len(want), f'{len(air)} ticks in the air, not {len(want)}')
+    for r, (y, p) in zip(air, want):
+        c.that(abs(r['y'] - y) < 0.01 and abs(r['posy'] - p) < 0.01, f"tick {r['tick']}: at {r['y']}, Pos Y {r['posy']}, not {y:.3f}, {p:.3f}")
+    c.that(c.rows[-1]['state'] == 0 and abs(c.rows[-1]['y'] - PLATFORM) <= GRID, f"ends in state {c.rows[-1]['state']} at {c.rows[-1]['y']}")
+
+
+def just_under(c):
+    """At his highest he is 0.4 under the platform's top: he was never over it, so it is the floor at 0 that he falls to"""
+    moves, _ = moves_to(66, -0.25)
+    top = min(r['y'] for r in c.rows)
+    c.that(abs(top + 66.25) < 1e-3 and top > PLATFORM, f'rises to {top}, not -66.25')
+    c.that(all(r['ground'] == 0 for r in c.rows if r['tick'] > 5), 'measures from the platform')
+    land = next((r['tick'] for r in c.rows if r['state'] == 52), 0)
+    c.that(land == 5 + moves and c.rows[-1]['y'] == 0, f"lands on tick {land}, not {5 + moves}, and ends at {c.rows[-1]['y']}")
+
+
+def two_tops(c):
+    """From 0.5 under the platform's top, 10 down in one tick: past a solid top at -58 too, and that one he was over: he lands on it at once"""
+    land = next((r for r in c.rows if r['state'] == 52), None)
+    c.that(land is not None and land['tick'] == 6 and land['ground'] == -58, f"lands {(land['tick'], land['ground']) if land else 'never'}, not on tick 6 at -58")
+    c.that(c.rows[-1]['state'] == 0 and c.rows[-1]['y'] == -58, f"ends in state {c.rows[-1]['state']} at {c.rows[-1]['y']}")
 
 
 def next_block(c):
@@ -365,7 +401,7 @@ def mover_super(c):
     c.that(held == 30, f'held {held} ticks, not 30')
 
 
-SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, attack_ends=attack_ends, attack_next=attack_next, attack_hit=attack_hit, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, passed_edge=passed_edge, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
+SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, attack_ends=attack_ends, attack_next=attack_next, attack_hit=attack_hit, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, passed_edge=passed_edge, passed_again=passed_again, just_under=just_under, two_tops=two_tops, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
               slope=slope, slope_down=slope, through=through, ceiling=ceiling,
               mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 
