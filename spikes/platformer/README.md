@@ -109,10 +109,13 @@ would stop him like a wall.
 he reaches it, and there the level takes him out and puts him back. **Fails if** any tick over the pit has `Pos Y >= 0`, or
 he enters state 52 there.
 
-**Walking off.** Standing with no floor within a step: in move type I he goes to state 50, his own jump's falling part,
-keeping his speed and his control, at the place in his turn where a landing is handled. For an attack and for a slide after
-a hit, a key picks between stopping at the edge and falling: an attack falls into state 50 with control, a hit into 5050 if
-it makes him fall, else into 5040. Which is right is the owner's to decide by playing.
+**Walking off.** Standing with no floor within a step: with control he goes to state 50, his own jump's falling part,
+keeping his speed, at the place in his turn where a landing is handled. Without control, in an attack or in a slide after
+a hit, a key picks between stopping at the edge and falling: an attack falls into state 50 and gets his control back, a hit into 5050 if
+it makes him fall or he lies, else into 5040. Which is right is the owner's to decide by playing.
+
+This first said "in move type I" for "with control", and it was wrong (found by reading, for the scenes below): Bola's slide kick is no attack any more from its eighth picture on, still
+sliding. He would have stopped at the edge and gone over it a moment later. One who is stopped loses his speed too, or it takes him over as soon as he has control.
 
 ### The two rules, and what decides
 
@@ -199,6 +202,12 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `jump`, `jump_ledge` | 57 moves and exactly 0, on the floor and on the ledge in thirds |
 | `jump_up`, `through` | onto the lower ledge on move 47; up through the platform and onto it on move 46, 3.417 past it |
 | `wall` | he walks on the spot, his axis 10 from the wall |
+| `corner` | falling beside the lower ledge's corner, his feet still over its top as he comes within 10 of it: he goes on to 95.5, 4.5 from it, no further, and lands |
+| `attack_stop`, `attack_fall` | the slide kick at the upper ledge: he stays on it, at most 0.24 from the edge, and stands up there; or he goes into state 50 with control on the tick he is over it and comes down on the far floor |
+| `hit_stop`, `hit_fall` | the other one, hit at the lower ledge's edge: stops there; or goes into 5040 and lands standing |
+| `lying_stop`, `lying_fall` | lying in 5110, sliding: stops there and gets up; or goes into 5050 and lands once he is 25 below the floor |
+| `dead`, `far`, `above` | who is P2: nobody from the tick after the other one's life is 0; only one within 320; nobody 60 further up |
+| `leap_thin` | the same into a wall 4 thick: stopped at 30, 10 before it |
 | `leap` | put 100 further on at once, with no speed, he is stopped by the ledge's side at 90 |
 | `pit` | `Pos Y` below 0 on every tick, no landing, then back at the start |
 | `slope`, `slope_down` | never in the air, on the slope's own height at every x, `Pos Y` exactly 0 |

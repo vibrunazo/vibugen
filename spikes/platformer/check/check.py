@@ -101,6 +101,81 @@ def leap(c):
     c.that(all(r['x'] <= 90 or r['tick'] == 10 for r in c.rows), 'in the ledge after the tick of the leap')
 
 
+def leap_thin(c):
+    c.that(c.rows[-1]['x'] == 30, f"ends at {c.rows[-1]['x']}, not 30")
+
+
+def corner(c):
+    """Beside a ledge from x 100, 60 1/3 high: his feet are over its top as he comes within 10 of it, so he goes on to 95.5, and no further"""
+    moves, past = moves_to(62, 0.5)
+    c.that(abs(max(r['x'] for r in c.rows) - 95.5) < 1e-3, f"gets to {max(r['x'] for r in c.rows)}, not 95.5")
+    land = next((r['tick'] for r in c.rows if r['state'] == 52), 0)
+    c.that(land == 5 + moves, f'lands on tick {land}, not {5 + moves}')
+    c.that(c.rows[-1]['y'] == 0 and c.rows[-1]['state'] == 0, f"ends in state {c.rows[-1]['state']} at {c.rows[-1]['y']}")
+
+
+def attack_stop(c):
+    kick = [r for r in c.rows if r['state'] == 440]
+    c.that(len(kick) > 10 and not any(r['type'][0] == 'A' for r in c.rows), f'{len(kick)} ticks of the kick, or he falls')
+    c.that(1000 / 3 - 15 / 64 <= max(r['x'] for r in c.rows) <= 1000 / 3, f"stops at {max(r['x'] for r in c.rows)}, not at the edge")
+    c.that(c.rows[-1]['state'] == 0 and abs(c.rows[-1]['y'] - UPPER) <= GRID, f"ends in state {c.rows[-1]['state']} at {c.rows[-1]['y']}")
+
+
+def attack_fall(c):
+    off = next((i for i, r in enumerate(c.rows) if r['x'] > 1000 / 3), 0)
+    r = c.rows[off]
+    c.that(c.rows[off - 1]['state'] == 440 and r['state'] == 50 and r['ctrl'] == '1', f"off the edge from state {c.rows[off - 1]['state']} in {r['state']}, control {r['ctrl']}")
+    c.flight(FAR, *moves_to(FAR - UPPER))  # at 12 a tick he comes down over the pit
+
+
+def slid(c, player, edge, way):
+    """The first line of one who is past an edge, and the one before it"""
+    rows = [r for r in c.rows if r.get('player', '0') == player]
+    i = next((i for i, r in enumerate(rows) if (r['x'] - edge) * way > 0), None)
+    return (rows, None, None) if i is None else (rows, rows[i - 1], rows[i])
+
+
+def hit_stop(c):
+    rows, _, off = slid(c, '1', 100, -1)
+    c.that(off is None and any(r['type'][1] == 'H' for r in rows), 'goes over the edge, or was not hit')
+    c.that(min(r['x'] for r in rows) < 100.2, f"stops at {min(r['x'] for r in rows)}, not at the edge")
+    c.that(all(r['type'][0] != 'A' and abs(r['y'] - LOWER) <= GRID for r in rows) and rows[-1]['state'] == 0, 'leaves the ledge')
+
+
+def hit_fall(c):
+    rows, before, off = slid(c, '1', 100, -1)
+    c.that(off is not None and before['type'][:2] == 'SH' and off['state'] == 5040, f"off the edge in state {off and off['state']}, not 5040")
+    c.that(any(r['state'] == 52 for r in rows) and rows[-1]['state'] == 0 and rows[-1]['y'] == 0, f"ends in state {rows[-1]['state']} at {rows[-1]['y']}")
+
+
+def lying_stop(c):
+    rows, _, off = slid(c, '0', 1000 / 3, 1)
+    c.that(off is None and max(r['x'] for r in rows) > 1000 / 3 - 0.1, f"gets to {max(r['x'] for r in rows)}")
+    c.that(all(r['type'][0] != 'A' and abs(r['y'] - UPPER) <= GRID for r in rows) and rows[-1]['state'] == 0, 'leaves the ledge')
+
+
+def lying_fall(c):
+    rows, before, off = slid(c, '0', 1000 / 3, 1)
+    c.that(off is not None and before['type'][0] == 'L' and off['state'] == 5050, f"off the edge in state {off and off['state']}, not 5050")
+    air = [r for r in rows if r['state'] == 5050]
+    c.that(any(r['state'] == 5100 for r in rows) and air and air[-1]['posy'] >= 25 and air[-1]['ground'] == 0, 'does not land 25 below the floor')
+
+
+def dead(c):
+    for r in c.rows:
+        c.that(r['p2'] == ('1' if r['tick'] <= 10 else '-1'), f"tick {r['tick']}: P2 is {r['p2']}")
+
+
+def far(c):
+    for r, o in zip(c.rows[::2], c.rows[1::2]):
+        c.that(r['p2'] == ('1' if abs(o['x'] - r['x']) <= 320 else '-1'), f"tick {r['tick']}: P2 is {r['p2']}, {o['x'] - r['x']} away")
+    c.that({r['p2'] for r in c.rows} == {'1', '-1'}, 'never both')
+
+
+def above(c):
+    c.that(all(r['p2'] == '-1' for r in c.rows), 'one on the ledge is P2')
+
+
 def pit(c):
     air = [r for r in c.rows if r['state'] == 50]
     c.that(len(air) > 20, f'{len(air)} ticks over the pit')
@@ -189,7 +264,8 @@ def mover_super(c):
     c.that(held == 30, f'held {held} ticks, not 30')
 
 
-SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, pit=pit,
+SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_stop=attack_stop, attack_fall=attack_fall, hit_stop=hit_stop,
+              hit_fall=hit_fall, lying_stop=lying_stop, lying_fall=lying_fall, dead=dead, far=far, above=above, pit=pit,
               slope=slope, slope_down=slope, through=through, ceiling=ceiling,
               mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 

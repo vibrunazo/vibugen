@@ -8,6 +8,10 @@ extends SceneTree
 const R := 8
 const L := 4
 const U := 1
+const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
+const D := 2
+const B := 1 << 5
+const Y := 1 << 8
 const X := 1 << 7 # the buttons begin at bit 4: a b c x y z
 
 # each: where the hero begins, how many ticks, and the keys as [from, to, keys] by the tick from the start
@@ -18,7 +22,18 @@ const SCENES := {
 	"jump_ledge": {"at": Vector2(170, -61), "ticks": 90, "keys": [[5, 8, U]]}, # the same on a floor in thirds
 	"jump_up": {"at": Vector2(60, 0), "ticks": 110, "keys": [[5, 8, U], [5, 60, R]]}, # onto the lower ledge
 	"wall": {"at": Vector2(60, 0), "ticks": 70, "keys": [[5, 60, R]]}, # against the lower ledge's side
-	"leap": {"at": Vector2(60, 0), "ticks": 30, "keys": [], "leap": 10}, # moved 100 along at once, by no speed of his, into the ledge's side
+	"leap": {"at": Vector2(60, 0), "ticks": 30, "keys": [], "do": {10: "leap"}}, # moved 100 along at once, by no speed of his, into the ledge's side
+	"leap_thin": {"at": Vector2(0, 0), "ticks": 30, "keys": [], "do": {10: "leap"}, "thin": 40}, # into a wall 4 thick
+	"corner": {"at": Vector2(60, 0), "ticks": 70, "keys": [], "do": {5: "corner"}}, # falling past the ledge's corner, his axis 4.5 beside it
+	"attack_stop": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]]}, # the slide kick over the upper ledge's edge
+	"attack_fall": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]], "ledge": 1},
+	"hit_stop": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}}, # hit off the lower ledge
+	"hit_fall": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}, "ledge": 1},
+	"lying_stop": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}}, # knocked down, sliding off the upper one
+	"lying_fall": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}, "ledge": 1},
+	"dead": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 60, "keys": [], "do": {10: "kill"}},
+	"far": {"at": Vector2(370, 0), "other": Vector2(700, -21), "ticks": 40, "keys": [[5, 40, R]]}, # P2 only once he is within 320
+	"above": {"at": Vector2(60, 0), "other": Vector2(170, -61), "ticks": 10, "keys": []}, # 60 up: no P2
 	"pit": {"at": Vector2(470, 0), "ticks": 140, "keys": [[5, 60, R]]},
 	"slope": {"at": Vector2(-100, 0), "ticks": 160, "keys": [[5, 110, L]]}, # up the slope and onto the plateau
 	"slope_down": {"at": Vector2(-320, -67), "ticks": 160, "keys": [[5, 110, R]]},
@@ -27,15 +42,14 @@ const SCENES := {
 	"mover_lift": {"at": Vector2(536, -1), "ticks": 500, "keys": []},
 	"mover_jump": {"at": Vector2(536, -1), "ticks": 120, "keys": [[5, 8, U]]}, # off the lift and onto it again, 20 or so higher
 	"mover_hit": {"at": Vector2(-131, -51), "other": Vector2(-70, -51), "ticks": 90, "keys": [[10, 12, X]]},
-	"mover_super": {"at": Vector2(-95, -51), "ticks": 120, "keys": [], "super": 10},
+	"mover_super": {"at": Vector2(-95, -51), "ticks": 120, "keys": [], "do": {10: "super"}},
 	"ceiling": {"at": Vector2(716, -20), "ticks": 90, "keys": [[5, 8, U]]},
 }
 
 var _level
 var _out: FileAccess
 var _last := 0
-var _super_at := -1
-var _leap_at := -1
+var _do := {} # by tick, what is done to him after it
 
 
 func _initialize() -> void:
@@ -46,8 +60,10 @@ func _initialize() -> void:
 	_level.still = not args[0].begins_with("mover")
 	if scene.has("other"):
 		_level.start_other = scene["other"]
-	_super_at = scene.get("super", -1)
-	_leap_at = scene.get("leap", -1)
+	_do = scene.get("do", {})
+	_level.environment.ledge = scene.get("ledge", 0)
+	if scene.has("thin"):
+		_level.ready.connect(_wall.bind(scene["thin"]))
 	_level.start = scene["at"]
 	for o in args.slice(2):
 		match o.get_slice("=", 0):
@@ -75,13 +91,42 @@ func _initialize() -> void:
 func _write() -> void:
 	for e in _level.world.players:
 		_out.store_line(line(_level, _level.world.ticks, e))
-	if _level.world.ticks == _leap_at:
-		_level.hero.set_pos_x(_level.hero.pos.x + 100, true) # as PosAdd and PosSet do, the old place with it
-	if _level.world.ticks == _super_at:
-		_level.hero.set_super_pause_time(30, 0, false, 1.0) # what his supers ask for: none of them runs yet
+	var hero = _level.hero
+	match _do.get(_level.world.ticks, ""):
+		"leap":
+			hero.set_pos_x(hero.pos.x + 100, true) # as PosAdd and PosSet do, the old place with it
+		"super":
+			hero.set_super_pause_time(30, 0, false, 1.0) # what his supers ask for: none of them runs yet
+		"left":
+			hero.set_facing(-1.0)
+		"kill":
+			_level.world.players[1].life = 0
+		"corner":
+			_level.environment.put(hero, Vector2(88, -62))
+			_enter(hero, 50, Vector3(2.5, 0.5, 0))
+		"lie":
+			hero.ghv.yaccel = 0.35
+			_enter(hero, 5110, Vector3(4, 0, 0))
 	if _level.world.ticks >= _last:
 		_out.close()
 		quit(0)
+
+
+static func _enter(e, state: int, vel: Vector3) -> void:
+	StateRunner.change_state(e, state, -1, -1, e.char_data)
+	StateRunner.state_change_2(e)
+	e.vel = vel
+
+
+# A wall 4 thick and 100 high on the floor, before the level's first tick
+func _wall(x: float) -> void:
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(4, 100) * 3.0
+	var body := StaticBody2D.new()
+	body.position = Vector2(x + 2, -50) * 3.0
+	body.add_child(shape)
+	_level.add_child(body)
 
 
 ## A trace's line: the tick, the state, the place, the speed and the ground, every float as its 32 bits
@@ -89,6 +134,9 @@ static func line(level, tick: int, e = null) -> String:
 	if e == null:
 		e = level.hero
 	var mover := ""
+	if level.world.players.size() > 1:
+		var p2 = level.hero.p2()
+		mover = " player=%d p2=%d" % [e.player_no, p2.player_no if p2 != null else -1]
 	if not level.environment.movers.is_empty(): # both movers' places, and who is held
 		var side: Vector2 = level.environment.movers[0].position / 3.0
 		var lift: Vector2 = level.environment.movers[1].position / 3.0
