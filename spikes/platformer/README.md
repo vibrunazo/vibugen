@@ -375,7 +375,7 @@ A fight calls neither. They follow what `Char.destroy` does for a helper.
 | `held`, `last_throw` | in Bola's hold (820) as he leaves: **the hero stays in it for ever**. The state lets go only while `PlayerID(GetHitVar(ChainID)), StateNo` has an answer, and with him gone it has none. It would be the same in IKEMEN GO for a helper who throws. So the level's rule below asks for this too |
 | `bound` | held by a bind as well: into his own 5050 as he leaves, as `Char.destroy` does it (6787-6792) |
 | `effects`, `bound_effect` | his effects go with him, the hero's stay. The hero's own effect that follows the one who leaves stays where it was and ends by its own time (char.go 1987-1998: with nobody of that id its place is not set; **read**) |
-| `inside` | asked for in the middle of a tick, both say no, loudly, and change nothing |
+| `inside` | asked for in the middle of a frame, both say no, loudly, and change nothing. Between two frames both do it. One who has left is refused when he comes again, for he has an id: he would bring the variables a round keeps, his last P2 and more. A game makes a new entity |
 | `keys` | one with other commands than theirs: the others' lists of their keys by his commands come with him and go with him |
 | `power` | each of two enemies holds his own, 100 and 300: `World.power_share` is off in the level. IKEMEN GO has the same setting, `Team.PowerShare` (char.go 5486-5495; **read**), on by default and in every fight here. On, the side's first player holds it for all, and without him it stops by name |
 | `enemy` | `Enemy(0)` in the level is the living one, as `EnemyNear`'s answer is; in a fight it is the first in player order, dead or not |
@@ -432,6 +432,14 @@ Four walk in the level itself: two balls 40 across, a box 22 by 65 on the upper 
 | `own_loss` | it loses 50 by its own game, then 10 by the kick: 140 |
 | `throw_slope` | **no throw**: Bola asks for `P2Dist Y = 0`, and two on a slope are never at one height. He pushes it up the slope |
 | `p2` | of two, the nearer on the ledge 60 up is not his P2; the one on his own floor is |
+| `waits_super`, `waits_pause` | a pause of 30 ticks: the body that moves itself stands still on the same ticks as the level's platforms, and goes on with what it had. In the first it is falling, 2/9 a tick faster on each: the fall is the same with the 30 ticks taken out. In the second it walks, 1/3 a tick; another, whose game had its physics off, has them off after it too |
+| `goes_on` | in Bola's hit pause another one walks on, 1/3 on every tick |
+| `life_back` | hit for 10 and given 5 back by a state while it is taken: 195, and one `hurt`, of 10 |
+| `life_over` | its own game has given it 300, more than it began with: the kick leaves 290 |
+| `throw_flag` | a body 10 wider on its right than on its left, and Bola behind it: it does not turn to him while it is free, faces him from the hold on, and its boxes are where its shape is on every tick |
+| `air_slope` | hit in the air over the slope: while it is in the air the body is exactly where its stand-in is, also when its upper corner is already under the slope's height |
+| `push_wall` | Bola stands 15 into one that is 5 from a wall, and each goes half of it: it stops at the wall, at 89, on every tick |
+| `begins_again` | the level begins again with one to come, and again with one there: one body, one stand-in, nobody to come, and nobody comes in the next 400 ticks |
 | `bound_edge` (`check/run.gd`) | the same beside a ledge, as high as its top: he stays there while he is bound, and falls when it is over |
 | `bound_hit` (`check/run.gd`) | Bola hit in his own states and bound to the other one, 20 up: when the hit is over, and the bind with it, he falls. He does not stand there |
 | `attack_held` (`check/run.gd`) | Bola seized in the air, in an attack that went over a ledge, into a thrower's state of the ground (820): it holds him where he is for its 50 ticks, and he falls once it lets go |

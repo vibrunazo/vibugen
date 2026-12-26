@@ -11,8 +11,8 @@ good=$(grep -c '^GO .*: as expected' "$log")
 grep '^GO .*: WRONG' "$log"
 code=0
 [ "$good" = "$wanted" ] || code=1
-expected='World.join: number 3 is in a world already|World.leave inside a tick|World.join inside a tick|World.leave: .* is not in this world|World.join: there is no side 3|add_player: number . is not one of side .|powerOwner: no player in slot 1'
-for e in 'is in a world already' 'World.leave inside a tick' 'World.join inside a tick' 'is not in this world' 'there is no side 3' 'is not one of side' 'powerOwner: no player in slot 1'; do
+expected='World.join: number 3 has an id already|World.leave inside a frame|World.join inside a frame|World.leave: .* is not in this world|World.join: there is no side 3|add_player: number . is not one of side .|powerOwner: no player in slot 1'
+for e in 'has an id already' 'World.leave inside a frame' 'World.join inside a frame' 'is not in this world' 'there is no side 3' 'is not one of side' 'powerOwner: no player in slot 1'; do
 	grep -q "^ERROR.*$e" "$log" || { echo "not said: $e"; code=1; }
 done
 grep '^ERROR\|^SCRIPT ERROR' "$log" | grep -Ev "$expected|still in use at exit" | head -5 | grep . && code=1

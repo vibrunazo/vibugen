@@ -313,8 +313,9 @@ func _inside() -> void:
 	_is("both are refused", said, [false, false])
 	_is("the players", [world.players.size(), world.run_order.size(), guest.world], [2, 2, null])
 	_is("the hero is his P2 still", _level.hero.p2(), _other())
-	_is("and between ticks", [world.join(guest, 2), guest.player_no, world.leave(guest)], [true, 3, true])
-	_is("and he may come again", [world.join(guest, 2), guest.player_no], [true, 5])
+	_is("and between frames", [world.join(guest, 2), guest.player_no, world.leave(guest)], [true, 3, true])
+	_is("one who has been here does not come again", [world.join(guest, 2), guest.player_no, guest.world, world.players.size()], [false, 3, null, 2])
+	_is("another does", [_third(Vector2(120, 0)).player_no, world.players.size()], [5, 3])
 
 
 func _keys() -> void: # one with commands of his own: everybody reads his keys by them too, until he is gone

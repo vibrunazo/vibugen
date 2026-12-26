@@ -12,7 +12,7 @@ const R := 8
 const A := 16
 const X := 128
 const SLIDE := 11.9247 # 3 a tick, slowed to .85 of it, from the fifth tick also to .6, and none below 1 (README.md)
-const HALF := {"box": 11.0, "ball": 20.0, "turned": 19.799}
+const HALF := {"box": 11.0, "ball": 20.0, "turned": 19.799, "flag": 16.0}
 const SCENES := {
 	"kick_box": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]},
 	"kick_ball": {"kind": "ball", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]},
@@ -35,6 +35,15 @@ const SCENES := {
 	"kill": {"kind": "box", "health": 15, "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 560, "keys": [[10, 12, A], [70, 76, R], [100, 102, A]]},
 	"freed": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 100, "keys": [[5, 25, R]]}, # by the game, in his hold
 	"pit": {"kind": "box", "at": Vector2(430, 0), "body": Vector2(491, 0), "ticks": 200, "keys": [[10, 12, A]]},
+	"waits_super": {"kind": "box", "at": Vector2(-150, 0), "body": Vector2(0, -50), "ticks": 90, "keys": [], "pause": 8, "movers": true}, # it falls as the pause begins
+	"waits_pause": {"kind": "box", "speed": 60.0, "at": Vector2(-150, 0), "body": Vector2(0, 0), "more": [["ball", Vector2(120, -181 / 3.0)]], "ticks": 90, "keys": [], "pause": 20, "movers": true},
+	"goes_on": {"kind": "box", "speed": 60.0, "at": Vector2(-60, 0), "body": Vector2(0, 0), "more": [["box", Vector2(60, 0)]], "ticks": 60, "keys": [[10, 12, A]]},
+	"life_back": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]}, # 5 given back by a state while it is hit
+	"life_over": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]}, # its own game gives it more than it began with
+	"throw_flag": {"kind": "flag", "at": Vector2(70, 0), "body": Vector2(0, 0), "ticks": 140, "keys": [[5, 25, L]]}, # wider on one side, and he is behind it
+	"air_slope": {"kind": "box", "at": Vector2(-260, -152 / 3.0), "body": Vector2(-200, -61.1), "ticks": 100, "keys": [[5, 7, A]]},
+	"push_wall": {"kind": "box", "at": Vector2(58, 0), "body": Vector2(84, 0), "ticks": 40, "keys": []},
+	"begins_again": {"kind": "box", "health": 10, "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 560, "keys": [[10, 12, A]]}, # twice: with one to come, and with one there
 	"p2": {"kind": "box", "at": Vector2(60, 0), "body": Vector2(120, -181 / 3.0), "more": [["ball", Vector2(-60, 0)]], "ticks": 60, "keys": []},
 }
 
@@ -48,6 +57,7 @@ var _let_go := 0
 var _bound := 0 # the tick it was bound on
 var _first_body: WeakRef # and its stand-in's id
 var _first_id := 0
+var _again := [] # the rows at which the level began again
 
 
 func _initialize() -> void:
@@ -55,7 +65,7 @@ func _initialize() -> void:
 	var scene: Dictionary = SCENES[_named]
 	_level = load("res://level/level.tscn").instantiate()
 	_level.alone = true
-	_level.still = true
+	_level.still = not scene.get("movers", false)
 	var enemies: Node = _level.get_node("Enemies")
 	for body in enemies.get_children():
 		enemies.remove_child(body)
@@ -76,14 +86,25 @@ func _initialize() -> void:
 
 
 func _body(kind: String, feet: Vector2, speed: float) -> Node2D:
-	var body: Node2D = load("res://level/bodies/%s.tscn" % kind).instantiate()
-	body.position = feet * 3.0 - Vector2(0, {"box": 97.5, "ball": 60.0, "turned": 59.397}[kind])
+	var body: Node2D = load("res://level/bodies/%s.tscn" % ("box" if kind == "flag" else kind)).instantiate()
+	body.position = feet * 3.0 - Vector2(0, {"box": 97.5, "ball": 60.0, "turned": 59.397, "flag": 97.5}[kind])
+	if kind == "flag": # a box with something 10 wide on its right side, up from its middle
+		var shape := CollisionShape2D.new()
+		shape.shape = RectangleShape2D.new()
+		shape.shape.size = Vector2(30, 60)
+		shape.position = Vector2(48, -60)
+		body.add_child(shape)
+		body.position.x -= 15
 	body.speed = speed
 	return body
 
 
 func _after() -> void:
 	var hero = _level.hero
+	if _named == "begins_again" and _again.size() < 2 and _level.stand_ins.is_empty() != (_again.size() == 1) and (_again.is_empty() or _rows.size() == _again[0] + 10):
+		_again.append(_rows.size())
+		_level.script_input = func(_t: int) -> int: return 0
+		_level._new_world()
 	if _level.stand_ins.is_empty(): # it is gone, and no other is there yet
 		_rows.append({"there": false, "id": 0, "hero": hero.state_no, "p2": -1 if hero.p2() == null else hero.p2().player_no, "health": 0, "state": -1})
 		_finish()
@@ -100,6 +121,17 @@ func _after() -> void:
 		victim.let_go.connect(func() -> void: _let_go += 1)
 	if _named == "own_loss" and _level.world.ticks == 5:
 		s.victim.body.health -= 50
+	if _named == "life_over" and _level.world.ticks == 5:
+		s.victim.body.health = 300
+	if _named == "life_back" and s.taken and not _rows[-1]["taken"]:
+		s.entity.life_add(5, true, true)
+	if _named == "waits_pause" and _level.world.ticks == 5: # its own game holds the other one
+		_level.stand_ins[1].victim.body.set_physics_process(false)
+	if _level.world.ticks == SCENES[_named].get("pause", -1):
+		if _named == "waits_super":
+			_level.hero.set_super_pause_time(30, 0, false, 1.0)
+		else:
+			_level.hero.set_pause_time(30, 0)
 	if _named == "throw_bound" and _bound == 0 and s.entity.state_no == 820: # as a TargetBind of his does
 		_bound = _rows.size()
 		s.entity.set_bind_to(hero)
@@ -110,8 +142,26 @@ func _after() -> void:
 	var p2 = hero.p2()
 	_rows.append({"there": true, "id": s.entity.id, "held": 0 if s.entity.state_no != 820 else _rows[-1].get("held", 0) + 1, "hero": hero.state_no, "hero_x": hero.pos.x, "state": s.entity.state_no, "type": s.entity.state_type,
 		"own": s.entity.state_owner == s.entity.char_data, "taken": s.taken, "feet": (s.victim.body.global_position + s._axis) / 3.0,
-		"at": Vector2(s.entity.pos.x, s.entity.pos.y), "health": s.victim.get_health(), "p2": p2.player_no if p2 != null else -1})
+		"at": Vector2(s.entity.pos.x, s.entity.pos.y), "facing": s.entity.facing, "boxes": _boxes(s), "mover": _mover(), "time": s.entity.state_time, "hitpause": hero.hit_pause(),
+		"others": _level.stand_ins.slice(1).map(func(o) -> float: return o.victim.body.position.x / 3.0), "health": s.victim.get_health(), "p2": p2.player_no if p2 != null else -1})
 	_finish()
+
+
+# What the level moves: its first mover's place
+func _mover() -> Vector2:
+	return Vector2.ZERO if _level.environment.movers.is_empty() else _level.environment.movers[0].position / 3.0
+
+
+# The boxes its stand-in is hit in, in the level, while its actions are its own
+func _boxes(s) -> Array:
+	var e = s.entity
+	if e.state_owner != e.char_data:
+		return []
+	var scale: Array = e.clsn_scale()
+	return e.clsn(2).map(func(b: Array) -> Rect2:
+		var a: float = e.pos.x * e.local_scale + e.facing * b[0] * scale[0]
+		var z: float = e.pos.x * e.local_scale + e.facing * b[2] * scale[0]
+		return Rect2(minf(a, z), (e.pos.y * e.local_scale) + b[1] * scale[1], absf(z - a), (b[3] - b[1]) * scale[1]))
 
 
 func _finish() -> void:
@@ -285,6 +335,117 @@ func _throw_slope() -> void: # P2Dist Y is never 0 between two on a slope
 	_is("taken", _taken, 0)
 	_is("pushed up it", _rows[-1]["feet"].x < -210, true)
 	_is("the health", _rows[-1]["health"], 200)
+
+
+# On which ticks it goes, by its place after each: Godot moves it after the level's tick, so it is seen in the next row
+func _steps(from: int, to: int) -> Array:
+	return range(from, to).map(func(i: int) -> Vector2: return _rows[i + 1]["feet"] - _rows[i]["feet"])
+
+
+# It goes on every tick the level's own mover goes on, and on no other: 30 ticks are the pause's
+func _waits(from: int, to: int) -> Array:
+	var steps := _steps(from, to)
+	var held := 0
+	for i in steps.size():
+		var stands: bool = _rows[from + i]["mover"] == _rows[from + i - 1]["mover"]
+		held += int(stands)
+		if (steps[i] == Vector2.ZERO) != stands:
+			_wrong.append("on tick %d it goes %s and the mover %s" % [from + i, steps[i], _rows[from + i]["mover"] - _rows[from + i - 1]["mover"]])
+			break
+		if stands and _rows[from + i]["time"] != _rows[from + i - 1]["time"]:
+			_wrong.append("on tick %d its stand-in's state goes on" % (from + i))
+			break
+	_is("held for", held, 30)
+	return steps.filter(func(v: Vector2) -> bool: return v != Vector2.ZERO)
+
+
+func _waits_super() -> void: # 40 pixels a second more each tick: 2 / 9 a tick more, through the pause
+	var lands := _first(func(r: Dictionary) -> bool: return r["feet"].y > -0.05)
+	_is("it lands", lands > 40, true)
+	var steps := _waits(2, lands - 1)
+	for i in steps.size() - 1:
+		if absf(steps[i + 1].y - steps[i].y - 2 / 9.0) > 0.001:
+			_wrong.append("its fall goes from %.3f to %.3f a tick" % [steps[i].y, steps[i + 1].y])
+			break
+	_is("taken", _taken, 0)
+
+
+func _waits_pause() -> void: # 1 / 3 a tick, to and fro within 40
+	for v: Vector2 in _waits(5, _rows.size() - 1):
+		if absf(absf(v.x) - 1 / 3.0) > 0.001 or v.y != 0:
+			_wrong.append("its step is %s" % v)
+			break
+	_is("the other one, which its game holds", _level.stand_ins[1].victim.body.is_physics_processing(), false)
+
+
+func _goes_on() -> void:
+	var paused := 0
+	for i in range(1, _rows.size() - 1):
+		if _rows[i]["hitpause"]:
+			paused += 1
+			_is("the other one's step on tick %d" % i, absf(_rows[i + 1]["others"][0] - _rows[i]["others"][0]), 1 / 3.0, 0.001)
+	_is("his hit pause", paused >= 5, true)
+	_is("the hurts", _hurts, [10])
+
+
+func _life_back() -> void:
+	_ends(Vector2(SLIDE, 0), 195, [10], 1)
+
+
+func _life_over() -> void:
+	_ends(Vector2(SLIDE, 0), 290, [10], 1)
+
+
+func _throw_flag() -> void: # its body does not turn over, so its boxes stay as they are, whichever way its stand-in faces
+	var held := _first(func(r: Dictionary) -> bool: return not r["own"])
+	_is("in his state", held > 0 and _rows[held]["state"] == 820, true)
+	for r: Dictionary in _rows.slice(0, held):
+		if r["facing"] != -1.0:
+			_wrong.append("it turns to him before he holds it")
+			break
+	_is("he holds it facing him", _rows[-1]["facing"], 1.0)
+	var post := 0
+	for r: Dictionary in _rows:
+		for b: Rect2 in r["boxes"]: # each of its boxes begins at the post's side, 16 left of its middle, and those with the flag are 10 wider than the post
+			post += 1
+			var high: bool = absf(b.size.x - 32) < 0.05
+			if absf(b.position.x - (r["at"].x - 16)) > 0.05 or not (high or absf(b.size.x - 22) < 0.05):
+				_wrong.append("a box from %.2f, %.2f wide, with its middle at %.2f and facing %d" % [b.position.x, b.size.x, r["at"].x, r["facing"]])
+				return
+	_is("boxes seen", post > 100, true)
+	_is("the hurts", _hurts, [])
+
+
+func _air_slope() -> void: # hit in the air, it falls to the slope: its body is where its stand-in is, however near its corner is to the floor
+	var near := 0
+	for r: Dictionary in _rows:
+		if r["taken"] and r["type"] == "A":
+			near += int(r["at"].y > (r["at"].x - HALF["box"]) * 0.4 + 160 / 3.0)
+			if r["feet"].distance_to(r["at"]) > 0.01:
+				_wrong.append("its stand-in is at %s and it at %s, in the air" % [r["at"], r["feet"]])
+				break
+	_is("a corner under the floor as it falls", near > 0, true)
+	_is("the hurts", _hurts, [10])
+	_is("the end's state", _rows[-1]["state"], 0)
+
+
+func _push_wall() -> void: # he is 15 into it and pushes it half of that, and the wall is 5 away
+	for r: Dictionary in _rows:
+		if r["feet"].x > 89.05:
+			_wrong.append("it is %.2f into the wall" % (r["feet"].x - 89))
+			break
+	_ends(Vector2(89, 0), 200, [], 0)
+
+
+func _begins_again() -> void:
+	_is("it began again twice", _again.size(), 2)
+	var bodies: Array = _level.get_node("Enemies").get_children().filter(func(b: Node) -> bool: return not b.is_queued_for_deletion())
+	_is("the bodies", bodies.size(), 1)
+	_is("the stand-ins", _level.stand_ins.size(), 1)
+	_is("who is to come", _level._to_come.size(), 0)
+	_is("the players", _level.world.players.size(), 2)
+	_is("its health", _rows[-1]["health"], 200)
+	_is("nobody has come since", _rows.slice(_again[1]).all(func(r: Dictionary) -> bool: return r["there"] and r["id"] == _rows[-1]["id"]), true)
 
 
 func _p2() -> void: # the one on the ledge is nearer along, 60 up; the other is on his floor
