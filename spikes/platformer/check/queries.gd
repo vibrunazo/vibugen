@@ -53,6 +53,7 @@ func _physics_process(_delta: float) -> bool:
 	_all("along into the shelf, from 30 before it", Vector2(970, 0), Vector2(40, 0), Vector2(20, 0))
 	_all("up through the platform", Vector2(2050, 30), Vector2(0, -70), Vector2(0, -70))
 	_all("along from inside the wall", Vector2(3005, -10), Vector2(-20, 0), Vector2(-20, 0))
+	_all("back at the ledge, his axis 5 beside it", Vector2(105, -20), Vector2(-20, 0), Vector2(0, 0))
 	if "cost" in OS.get_cmdline_user_args():
 		_cost()
 	quit(0)
@@ -68,6 +69,8 @@ func _all(what: String, at: Vector2, by: Vector2, right: Vector2) -> void:
 		for up in [0.1, 10.1, 20.1, 30.1, 40.1, 50.0]:
 			var way := signf(by.x) * HALF
 			var r := _ray(at - Vector2(0, up), by + Vector2(way, 0)) - Vector2(way, 0)
+			if r.x * way < 0: # nearer than his half width already
+				r.x = 0
 			if absf(r.x) < absf(ray.x):
 				ray = r
 	print("%s: right %s, ray %s, box %s, body %s" % [what, _far(right), _far(ray), _far(_cast(at, by)), _far(_test(at, by))])

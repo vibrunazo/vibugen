@@ -17,7 +17,9 @@ def read(path):
     for line in Path(path).read_text().splitlines():
         f = line.split()
         d = dict(x.split('=') for x in f[1:] if '=' in x)
-        for k in ('x', 'y', 'vx', 'vy', 'ground', 'posy'):
+        for k in ('x', 'y', 'vx', 'vy', 'ground', 'posy', 'side', 'lift'):
+            if k not in d:
+                continue
             d[k] = struct.unpack('>f', bytes.fromhex(d[k]))[0]
         rows.append(dict(d, tick=int(f[0]), state=int(d['state']), type=f[2]))
     return rows
@@ -94,6 +96,11 @@ def wall(c):
     c.that(all(r['state'] in (0, 5, 20) for r in c.rows), 'a state other than standing and walking')
 
 
+def leap(c):
+    c.that(c.rows[-1]['x'] == 90, f"ends at {c.rows[-1]['x']}, not 90")
+    c.that(all(r['x'] <= 90 or r['tick'] == 10 for r in c.rows), 'in the ledge after the tick of the leap')
+
+
 def pit(c):
     air = [r for r in c.rows if r['state'] == 50]
     c.that(len(air) > 20, f'{len(air)} ticks over the pit')
@@ -127,8 +134,64 @@ def ceiling(c):
     c.that(land - hit == 16, f'lands {land - hit} moves after the ceiling, not 16')
 
 
-SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, pit=pit,
-              slope=slope, slope_down=slope, through=through, ceiling=ceiling)
+def way(tick, ticks, length):
+    """How far a mover has gone at a tick: there in `ticks`, and back"""
+    t = tick % (2 * ticks)
+    return length * min(t, 2 * ticks - t) / ticks
+
+
+def mover_side(c):
+    for r in c.rows:
+        c.that(abs(r['side'] - (-100 + way(r['tick'], 240, 100))) < 1e-3, f"tick {r['tick']}: the platform is at {r['side']}")
+        c.that(r['state'] == 0 and abs(r['x'] - (-95 + way(r['tick'], 240, 100))) < 0.01, f"tick {r['tick']}: state {r['state']} at {r['x']}")
+        c.that(r['posy'] == 0 and r['y'] == -50, f"tick {r['tick']}: Pos Y {r['posy']} at {r['y']}")
+
+
+def mover_lift(c):
+    for r in c.rows:
+        c.that(abs(r['y'] - way(r['tick'], 210, -90)) <= GRID, f"tick {r['tick']}: at {r['y']}, the lift at {way(r['tick'], 210, -90)}")
+        c.that(r['state'] == 0 and r['posy'] == 0, f"tick {r['tick']}: state {r['state']}, Pos Y {r['posy']}")
+
+
+def mover_jump(c):
+    air = [r for r in c.rows if r['state'] == 50]
+    y, v, tick = air[0]['y'], air[0]['vy'], air[0]['tick']
+    while not (v > 0 and y >= way(tick, 210, -90)):
+        y, v, tick = y + v, v + 0.25, tick + 1
+    land = next((r['tick'] for r in c.rows if r['state'] == 52), 0)
+    c.that(land == tick and tick - air[0]['tick'] < 57, f'lands on tick {land}, not {tick}')
+    c.that(all(r['posy'] == 0 for r in c.rows if r['tick'] >= land), 'Pos Y is not 0 after it')
+
+
+def mover_hit(c):
+    held = [0, 0]
+    before = {}
+    for r in c.rows:
+        n = int(r['player'])
+        c.that(r['type'][0] == 'A' or r['posy'] == 0, f"tick {r['tick']}: player {n} at Pos Y {r['posy']}")
+        if r['hitpause'] == '1' and n in before and before[n]['hitpause'] == '1':
+            held[n] += 1
+            b = before[n]
+            c.that(abs((r['x'] - b['x']) - (r['side'] - b['side'])) < 1e-3 and r['side'] != b['side'], f"tick {r['tick']}: player {n} goes {r['x'] - b['x']}")
+            c.that(r['time'] == b['time'] and r['state'] == b['state'], f"tick {r['tick']}: player {n}'s state goes on")
+        before[n] = r
+    c.that(held[0] >= 5, f'held for {held[0]} ticks')
+    c.that(any(r['player'] == '1' and r['state'] == 5000 for r in c.rows), 'nobody was hit')
+
+
+def mover_super(c):
+    held = 0
+    for b, r in zip(c.rows, c.rows[1:]):
+        paused = int(r['super']) > 0
+        held += paused
+        c.that((r['side'] == b['side']) == paused, f"tick {r['tick']}: the platform goes {r['side'] - b['side']}, {r['super']} left of the pause")
+        c.that(abs((r['x'] - b['x']) - (r['side'] - b['side'])) < 1e-3 and r['posy'] == 0, f"tick {r['tick']}: he does not go with it")
+    c.that(held == 30, f'held {held} ticks, not 30')
+
+
+SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, pit=pit,
+              slope=slope, slope_down=slope, through=through, ceiling=ceiling,
+              mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 
 
 def main():

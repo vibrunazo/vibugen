@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_flights = JSON.parse_string(FileAccess.get_file_as_string("res://check/flights.json"))
 	_level = load("res://level/level.tscn").instantiate()
 	_level.alone = true
+	_level.still = true
 	_level.script_input = func(_t: int) -> int: return RECOVER if _flight.get("press", 0) > 0 and _tick == int(_flight["press"]) else 0
 	if _mode == "control":
 		_level.environment = GodotsWay.new()

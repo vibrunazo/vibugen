@@ -23,21 +23,29 @@ const FLOORS := 0b11 # the layers a floor may be on: 1 solid, 2 platforms passed
 const SOLID := 0b01
 const STEP := 8.0 # one who stands follows a floor this much higher or lower
 const HALF_WIDTH := 10.0 # how near a wall the axis may come
+const RAY_SPACE := 10.0 # between the rays for walls: a shelf thinner than this can pass between two of them
 const GRID := 256.0 # a height is a whole number of these parts of the character's unit (README.md: it lands on the same tick)
 const STEEP := 0.7 # a surface whose normal is more level than this is a wall
-const RANGE := Vector2(320, 50) # an enemy farther than this, along and up, does not count
 
 var space: PhysicsDirectSpaceState2D
 var rule := Rule.BELOW
 var ledge := Ledge.STOP
+## An enemy farther than this, along and up, does not count.
+var reach := Vector2(320, 50)
 ## With nothing below, the ground is here, and whoever reaches it is out of the level.
 var bottom := 300.0
 ## The player numbers a person moves: these turn by key, and not while keep_facing is on.
 var by_key: Array[int] = [0]
 var keep_facing := false
+## The bodies that move: each goes from where it is by its metadata's "way" (in units) and back, in "ticks" of the world each way.
+var movers: Array[Node2D] = []
+## Set by a test: the level's own frames move them (level.gd)
+var movers_by_frame := false
 ## The rays asked for since the level began, for timing.
 var asked := 0
 
+var _clock := 0 # the ticks the movers have gone
+var _from := {} # by mover, where it began
 var _places := {} # by entity id, where the level last accepted it, and whether it is under a surface it has passed
 
 
@@ -61,9 +69,58 @@ func put(e: Entity, at: Vector2) -> void:
 		e.set_pos_y(e.ground_y, true)
 
 
-## No round here: the fight goes on from the first tick, with no timer and no end.
-func step_round(_world) -> void:
-	pass
+## Once at the start of each of the world's ticks. No round here: the fight goes on from the first tick, with no timer and no end. What
+## moves in the level moves here, and stands still with the world in a pause.
+func step_round(world) -> void:
+	if not movers_by_frame and not _held(world):
+		step_movers(world)
+
+
+# Whether a pause holds this tick: the world settles that right after it asks for the round's step (World.step_pauses)
+static func _held(world) -> bool:
+	var super_left: int = maxi(world.super_time - 1, 0)
+	var pause_left: int = world.pause_time - int(world.super_time <= 0)
+	if world.super_time_buffer < 0:
+		super_left = ~world.super_time_buffer
+	if world.pause_time_buffer < 0:
+		pause_left = ~world.pause_time_buffer
+	return super_left > 0 or pause_left > 0
+
+
+## Moves the level by a tick: a mover takes with it who stands on it, in a hit pause too, and takes up who is over it in the air.
+func step_movers(world) -> void:
+	_clock += 1
+	for body in movers:
+		if not _from.has(body):
+			_from[body] = body.position / PIXELS
+		var ticks: int = body.get_meta("ticks")
+		var part := float(ticks - absi(_clock % (2 * ticks) - ticks)) / ticks
+		var by: Vector2 = _from[body] + Vector2(body.get_meta("way")) * part - body.position / PIXELS
+		var on := []
+		var over := []
+		for e in world.run_order:
+			var p: Place = _places.get(e.id)
+			if p == null:
+				continue
+			if e.state_type != "A" and e.pos.y == e.ground_y:
+				if _floor_is(body, _place_of(e), 0.5):
+					on.append(e)
+			elif by.y < 0 and not p.passed and _floor_is(body, p.at, 0.5 - by.y):
+				over.append(e)
+		body.position = (_from[body] + Vector2(body.get_meta("way")) * part) * PIXELS
+		body.force_update_transform() # else Godot's space has it only after the frame
+		for e in on:
+			e.set_pos_x(e.pos.x + by.x / e.local_scale, true) # walls are met by its next bound
+			_set_ground(e, _floor(e.pos.x * e.local_scale, _place_of(e).y - STEP, _place_of(e).y + STEP))
+			e.set_pos_y(e.ground_y, true)
+		for e in over: # or it would be under it without having come through it
+			var p: Place = _places[e.id]
+			p.at.y = minf(p.at.y, _floor(p.at.x, p.at.y + by.y - 1.0, p.at.y + 1.0))
+
+
+func _floor_is(body: Node2D, at: Vector2, within: float) -> bool:
+	var hit := _ray(at - Vector2(0, 0.5), at + Vector2(0, within), FLOORS)
+	return not hit.is_empty() and hit["collider"] == body
 
 
 func moved(e) -> void:
@@ -93,7 +150,7 @@ func turn(e) -> void:
 func enemies(e, all: Array, _for_p2: bool) -> Array:
 	return all.filter(func(o) -> bool:
 		var d: Vector2 = (_place_of(o) - _place_of(e)).abs()
-		return o.alive() and d.x <= RANGE.x and d.y <= RANGE.y)
+		return o.alive() and d.x <= reach.x and d.y <= reach.y)
 
 
 static func _place_of(e) -> Vector2:
@@ -195,7 +252,7 @@ func _past_walls(e: Entity, p: Place, x: float, lowest: float) -> float:
 			x = maxf(p.at.x, minf(x, limit)) if way > 0 else minf(p.at.x, maxf(x, limit))
 		if up >= height:
 			return x
-		up = minf(up + 10.0, height)
+		up = minf(up + RAY_SPACE, height)
 	return x
 
 

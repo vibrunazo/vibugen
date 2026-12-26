@@ -19,7 +19,6 @@ const LevelView = preload("res://level/level_view.gd")
 
 const CHAR_NAME := "bola"
 const TICKS := 60 # the world's, a second
-const DUMMY := Vector2(190, -61)
 const BUTTON_KEYS := [KEY_Z, KEY_X, KEY_C, KEY_A, KEY_S, KEY_D] # a, b, c, x, y, z
 const HOLD_AFTER_HALT := 120
 const RATES := [60, 30, 120]
@@ -31,8 +30,11 @@ var script_input: Callable
 var after_tick: Callable
 ## Set by a test: no second Bola
 var alone := false
-## Where the hero begins, in the characters' units, 3 of Godot's pixels each
+## Set by a test: nothing in the level that moves
+var still := false
+## Where the two begin, in the characters' units, 3 of Godot's pixels each
 var start := Vector2.ZERO
+var start_other := Vector2(190, -61)
 var world: World
 var environment := LevelEnvironment.new()
 var hero: Entity
@@ -60,6 +62,12 @@ func _ready() -> void:
 	_stage_data["rightbound"] = FAR
 	for side: Array in [["boundleft", -100000], ["boundright", 100000], ["boundhigh", -100000], ["boundlow", 100000]]:
 		_stage_data[side[0]] = side[1]
+	for body in $Bodies.get_children():
+		if body.has_meta("way"):
+			if still:
+				body.free()
+			else:
+				environment.movers.append(body)
 	_view = LevelView.new(CHAR_NAME, $Bodies.get_children())
 	add_child(_view)
 	_sounds = Sounds.new()
@@ -121,7 +129,7 @@ func _new_world() -> void:
 	for e in world.players:
 		StateRunner.change_state(e, 0, 0, 1, e.char_data)
 		e.vel = Vector3.ZERO
-		environment.put(e, start if e == hero else DUMMY)
+		environment.put(e, start if e == hero else start_other)
 		e.set_facing(1.0 if e == hero else -1.0)
 	_view.begin(world)
 	_halt_text = ""
@@ -133,6 +141,9 @@ func _physics_process(_delta: float) -> void:
 	if world == null:
 		return
 	_own_keys()
+	if environment.movers_by_frame:
+		for i in TICKS / Engine.physics_ticks_per_second:
+			environment.step_movers(world)
 	_part += TICKS
 	while _part >= Engine.physics_ticks_per_second:
 		_part -= Engine.physics_ticks_per_second
@@ -171,7 +182,7 @@ func _tick() -> void:
 func _put_back(e: Entity) -> void:
 	StateRunner.change_state(e, 0, 0, 1, e.char_data)
 	e.vel = Vector3.ZERO
-	environment.put(e, start if e == hero else DUMMY)
+	environment.put(e, start if e == hero else start_other)
 
 
 # The camera: along with the hero; up and down with the ground it stands on, or with it when it leaves the middle of the screen

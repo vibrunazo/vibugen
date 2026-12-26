@@ -29,6 +29,12 @@ size = Vector2(200, 120)
 [sub_resource type="RectangleShape2D" id="WallRight"]
 size = Vector2(40, 1500)
 
+[sub_resource type="RectangleShape2D" id="Side"]
+size = Vector2(270, 18)
+
+[sub_resource type="RectangleShape2D" id="Lift"]
+size = Vector2(190, 18)
+
 [node name="Level" type="Node2D"]
 script = ExtResource("1")
 
@@ -104,3 +110,23 @@ metadata/color = Color(0.45, 0.52, 0.6, 1)
 
 [node name="Shape" type="CollisionPolygon2D" parent="Bodies/Slope"]
 polygon = PackedVector2Array(-900, 0, -900, -200, -400, 0)
+
+[node name="Side" type="StaticBody2D" parent="Bodies"]
+position = Vector2(-300, -141)
+collision_layer = 2
+metadata/color = Color(0.8, 0.5, 0.35, 1)
+metadata/way = Vector2(100, 0)
+metadata/ticks = 240
+
+[node name="Shape" type="CollisionShape2D" parent="Bodies/Side"]
+shape = SubResource("Side")
+
+[node name="Lift" type="StaticBody2D" parent="Bodies"]
+position = Vector2(1610, 9)
+collision_layer = 2
+metadata/color = Color(0.8, 0.5, 0.35, 1)
+metadata/way = Vector2(0, -90)
+metadata/ticks = 210
+
+[node name="Shape" type="CollisionShape2D" parent="Bodies/Lift"]
+shape = SubResource("Lift")

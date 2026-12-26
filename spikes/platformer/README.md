@@ -22,14 +22,14 @@ Milestone 3.
 | 3 | physics at 60, 30 or 120 a second; the game's speed must not change |
 | F1, F5 | the numbers and the yellow lines (what each measures his height from); start again |
 
-To the right of the start: a ledge 60 high with a second Bola on it to hit, one 120 high, a pit with a platform one jumps through, a
+Two platforms move: one over the start, from side to side, and a lift in the pit. To the right of the start: a ledge 60 high with a second Bola on it to hit, one 120 high, a pit with a platform one jumps through, a
 low ceiling. To the left: a slope up to a plateau. The level is `level/level.tscn`: move its bodies or add to them.
 
 **Known to be wrong or missing:**
 
 - Down held and X in the air (state 1600, more than 20 up) stops the game with a message, and it starts again two seconds later: it makes a projectile, which the
   runtime does not have yet.
-- Nothing moves in the level yet, and there is no way to drop through the platform.
+- There is no way to drop through a platform.
 - The second Bola only stands there. His life comes back, and whoever falls into the pit is put back where he began.
 - One who is knocked down is drawn up to 25 below the floor before he lands, as in every fight: over a coloured box it shows more.
 - Walking against a wall, he goes on walking on the spot. He leaves a ledge at 1.8 a tick, not at his walk's 2: his walking state
@@ -199,13 +199,14 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `jump`, `jump_ledge` | 57 moves and exactly 0, on the floor and on the ledge in thirds |
 | `jump_up`, `through` | onto the lower ledge on move 47; up through the platform and onto it on move 46, 3.417 past it |
 | `wall` | he walks on the spot, his axis 10 from the wall |
+| `leap` | put 100 further on at once, with no speed, he is stopped by the ledge's side at 90 |
 | `pit` | `Pos Y` below 0 on every tick, no landing, then back at the start |
 | `slope`, `slope_down` | never in the air, on the slope's own height at every x, `Pos Y` exactly 0 |
 | `ceiling` | from a floor at -20 his feet stop at -50, and he lands 16 moves later |
 
 In all of them `Pos Y` is exactly 0 on every tick he stands, and below 0 on every tick he falls.
 
-**Run**: `check/check.sh <folder>`, all 11 as expected, under both rules, and byte for byte the same with physics at 30, 60 and 120 a
+**Run**: `check/check.sh <folder>`, all as expected, under both rules, and byte for byte the same with physics at 30, 60 and 120 a
 second. The two rules differ in `jump_up` and `through` alone, where he rises past a surface. Two corrections after the first run, neither
 of what he does: a trace's line is written at the tick's end, when state 52 has already put him on the floor, so the check works out what
 the landing read from the tick before; and `jump_up` held up until it jumped again, onto the next ledge.
@@ -235,6 +236,15 @@ the table above says.
 So floors by the ray, for a height must be exact; for walls the ray's weakness is the shelf, and the box finds it. The cost of each is measured, and of the
 rays one of his turns asks for.
 
+**Run**, all as expected: the box and the body stop 0.16 short of a floor 20 below (a move of 40), rest 4.06 too high on the slope, stand on a ledge the axis has left, and find the
+shelf the rays go through. From inside a wall the body is pushed on, 14.8 of the 20 it asked for.
+
+One question was added after these, and it decides the walls. He has dropped beside a ledge, his axis 5 from it, and moves back towards it. **The ray stops him; the moved box
+goes 20, right into the ledge**, for Godot leaves out every shape the box already overlaps. The body's move pushes him 4.9 away instead. So:
+
+**The configuration that works**: rays for floors and for walls, from the axis. **Its limit**: a shelf thinner than the space between two rays, 10 of his units, can pass between them. The space is a
+number of the level's (`RAY_SPACE`), to be set below its thinnest tile.
+
 ## A platform that moves
 
 Two in the level, moved by the world's tick: one from side to side over the floor, one up and down in the pit. **Expected**: one who stands on it has `Pos Y` exactly 0
@@ -242,11 +252,20 @@ on every tick and goes with it, x and y; the same bytes at 30, 60 and 120. In a 
 it stops. Rising, it takes up one who falls onto it: he lands, and does not go through it. When Godot moves it once a frame, the bytes at 30 differ, by up to one
 tick of its way.
 
+**Run** (`mover_side`, `mover_lift`, `mover_jump`, `mover_hit`, `mover_super` of `check/run.gd`): all as expected, and the same bytes at the three rates. Moved by Godot's frames, the bytes at
+60 are the same and at 30 half of the ticks or more differ, by up to 0.42 and 0.43, one tick of the way; no state did. The world settles its pauses after it asks for the round's step, so
+the level works out for itself whether this tick is held. Bola's supers cannot run yet, each for something that is not ported, so the super pause is asked for as their controller does.
+
 ## No enemy near: P2 not there, or a stand-in far away
 
 With nobody in reach `P2` is no one, and in IKEMEN GO every trigger that asks about it is false, a "not equal" too. **Expected**: Bola loses moves, for 12 of
 his triggers ask that `P2StateType != L`, 5 that `P2MoveType != H` and 8 that P2 is further than 100 or 220. With one who stands idle and far away they hold. The same random
 keys are played both ways, and each move he then does in one and not in the other is listed.
+
+**Run** (`check/absent.gd`), and **the expectation was wrong**: 189 plays, each button and pair from standing, crouching, running and the air and after five motions, 30 states entered, and not
+one comes out otherwise. (Played one by one, not by random keys: a difference there would have hidden every later one.) Nearly all of those triggers stand in the code by which Bola plays
+himself (`var(55)`); on the keyboard only his throw asks for P2. So for a hero a person plays either will do, and the level keeps "no one", which is IKEMEN GO's own answer. For an enemy that plays
+itself the question is open, and belongs to the second stop.
 
 ## A jump of the reference in the air
 
@@ -308,3 +327,6 @@ timer, no win, no intro; state 0 with control. **Fails if** he enters a win, los
   expected to differ; how much is measured.
 - 4.8 is the target. The same scripts are run on 4.7.2 and what differs is reported. From memory, to be checked: a plain ray
   ignores the one-way flag of a platform.
+
+**Run**: with physics at 30, 60 and 120 every scene gives the same bytes. On 4.7.2 (official build) every scene and every flight, in all four modes, gives 4.8's bytes, and the three ways to ask the level
+give the same answers. From memory and now checked: a plain ray does ignore the one-way flag, so what one passes from below is on a layer of its own.
