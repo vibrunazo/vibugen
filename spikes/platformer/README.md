@@ -464,15 +464,23 @@ Godot has no round polygon, and the ball is one of 24 corners here, 1 % smaller 
 **The crowd's cost** (`check/crowd_bodies.gd`). Bola costs about 300 us a tick (21 of them 6.3 ms, below). A stand-in has the common file's states and one empty negative state, against his hundreds
 of controllers. Expected: under 150 us each, so a tick with twenty is under 3.5 ms.
 
-**Run**, on this PC with the editor's build: Bola alone 313 us a tick; with 1, 5, 10 and 20 boxes 392, 621, 907 and 1,619. A box costs about **65 us**, of it 7 to put it in place and take it back; Godot's own move of
-it is another 14. Twenty Bolas in their place take 6.3 ms.
+**Run** (2026-12-26, one desktop PC, the editor's build, at 51ee121 and at 090ff60 in turn, three rounds of each, a round kept only when the rest of the machine was idle just before and just after it), medians at 090ff60:
+
+| Boxes | 0 | 1 | 5 | 10 | 20 |
+|---|---|---|---|---|---|
+| a tick of the level, us | 317 | 400 | 655 | 975 | 1,739 |
+| the same, each box with Bola's commands to match its keys against | | | | 1,375 | 2,530 |
+
+A box costs about **65 to 70 us**, of it 6 to put it in place and take it back; Godot's own move of it is another 14. Joining and leaving cost nothing: 51ee121, without them, gives 317, 401, 655, 964 and 1,710.
+**None of it is a command list.** A stand-in has no keys, so it gets no list (`Entity.add_others_commands`), and Bola gets an empty one for it. One that played would cost 40 us more, for Bola's 101 commands.
+With another program using a quarter of the processor, a box cost 100 to 110 us on both versions, and Bola alone no more than before.
 
 **An enemy that plays itself** (`check/plays_itself.gd`): Bola by his own computer player with nobody there, with one 30,000 away, and with one 200 away. Nearly every choice it makes asks for P2's distance.
 Expected: with nobody there the ones that ask `P2BodyDist X > n` or `P2MoveType != H` fail, so he stands; with one far away he walks or runs to him.
 
 **Run, and both were wrong.** With nobody there he hops backward again and again (105 and 106 on 1,755 of 1,800 ticks) and is 423 away by the end. With one 30,000 away he throws his ball on the first tick (1210; the
 projectile is not ported, so the run stops by name there). With one 200 away he fights: 11 states in 557 ticks, until he throws too. **So neither answer makes a computer player wait**: a game
-has to hold it still itself until somebody is near.
+has to hold it still itself until somebody is near. Nothing is built for it here: it is for Milestone 3's `EnemyAIAdapter`.
 
 **What Bola's throw needs of the one thrown** (**read** from his states 800 to 827; the contract is Milestone 3's, and this settles nothing of it):
 
@@ -524,6 +532,8 @@ give the same answers. From memory and now checked: a plain ray does ignore the 
 - **21 Bolas walking in the level** (`check/crowd_time.gd`, the editor's build, three runs within 0.5 % of each other): a tick takes 6.3 ms, and 6.4 ms with the fight's
   surroundings in the level's place. The level's own calls take about 0.80 ms of it, 38 us a Bola, against 0.36 ms and 17 us for the fight's; the calls that ask who is near are
   counted twice where a turn asks them. 231 rays a tick. That the whole tick is no longer in the level fits its short lists of enemies, which nothing here measured apart.
+- **The same again** at 51ee121 and at 090ff60 in turn, as the boxes above: 6.62 and 6.61 ms in the level, 6.78 and 6.75 with the fight's surroundings. All 21 have odd numbers since f18213c, for all are enemies; the 6.3 ms
+  above ran with 1 to 20 in a row. Which of the changes in between made the 5 % was not looked for.
 - **One question to the level** (`check/queries.gd -- cost`): a ray 1.1 us, a box 1.3, a body 1.8.
 
 A phone was not timed.
