@@ -1,0 +1,171 @@
+# The platformer spike
+
+A compiled MUGEN character in a level made of plain Godot bodies: he walks off a ledge, lands at two heights, and later
+hits and throws a plain Godot body. The spike picks the model of `Pos Y`, the way the level is asked about, and the
+Godot versions, before Milestone 2 builds on them (plan, section 11). It is not the platformer example: that is
+Milestone 3.
+
+This page is the expectation, written before anything here has run. Results are added under each part and marked **run**.
+What comes from IKEMEN GO's source is marked **read**.
+
+## The model
+
+**World y stays the position.** Each character has one more number, `ground_y`: the height of the ground he measures
+himself from, in his own units, 0 in a fight. `Pos Y` is `pos.y - ground_y`. IKEMEN GO does the same for platforms made
+of projectiles, with `platformPosY` (bytecode.go 2310, 5803; char.go 12033; **read**).
+
+**The floor stops nobody.** It only sets `ground_y`. A character lands by his own triggers, and many land only when they
+are 10 units or more below the ground. Walls and ceilings do stop him.
+
+**Eight places read or set a character's own height**, and each takes `ground_y` off:
+
+| Place | What it is | The case that must fail without the reference |
+|---|---|---|
+| `Pos Y` (the generated text, and the interpreter) | the trigger | a state whose own trigger waits for `Pos Y >= 0` |
+| `PosSet y` | `pos_set_y` | the landing states' `PosSet y = 0` |
+| `state_runner.gd`, the air jump | allowed at `airjump.height` or more above the ground | an air jump asked for below that height |
+| `state_runner.gd`, the landing | physics A, falling, at or past the ground | a plain jump |
+| `state_runner.gd`, hit while lying | states 5080 and not 5070 or 5020 | a hit on one who lies on the ground |
+| `state_runner.gd`, the down hit's offset | `movement.down.gethit.offset` | the same, with a y velocity |
+| `hit_result.gd`, a hit on one who lies | the down velocity, not the air one | the same |
+| `entity.gd`, the slide's dust | dust on the ground only | a hit that slides |
+
+The check is a *shifted fight*: a Bola and a synthetic fight run in the harness twice, with the ground at 0 and with
+everything at 64 lower and `ground_y` 64. **Expected:** the two traces are equal in every value on every tick, but for
+world y, which differs by exactly 64 (and what is made of it: the screen's y and the explods' y). Each place gets a planted
+error, "the reference dropped here", and each must fail that check.
+
+**The reference is rounded to 1/256 of a unit** where it enters. Bola's jump (up 7, gravity 0.25) comes back to exactly 0
+after 57 moves, so his landing depends on the last bit of a 32-bit number. Worked out in Python, not run in Godot: for the
+five jumps of the 36 here that end like that, from 686 heights in thirds, 269 of 3,430 land on another tick than on a
+floor at 0; at whole numbers and at 1/256, none does. The level's heights are thirds on purpose.
+
+## The rules for the reference
+
+One ray goes straight down at the character's axis, at his new x, after each move. Three things can come of it:
+
+- **Standing.** His state type is not `A` and his `Pos Y` was exactly 0 before the move and is after it. He follows the
+  floor if it is within a step (8 units) up or down: his y and the reference become that height, so `Pos Y` is exactly 0,
+  on a slope and on a moving platform too. If there is none within a step, he has walked off.
+- **Above it.** The rule under test gives the reference (below).
+- **Passed.** His feet were above a surface and are now below it. It becomes the reference, the highest one if he passed
+  several in one tick.
+
+**When a passed surface is let go.** It stays the reference while both hold: his feet are below it, and it is still there
+at his x, a slope's height followed. So:
+
+| Situation | What happens |
+|---|---|
+| He lands: his state sets `PosSet y = 0` | his feet are at it again, and it is simply the floor he stands on |
+| A move puts itself below the ground on purpose. 20 of 51 characters have a `PosSet y` above 0, 20 in most of them, up to 5,000 | it reads the number it set, and the surface stays while he is over it |
+| A state falls and never lands | it stays, `Pos Y` grows as in a fight, and the level's bottom takes him out |
+| Two surfaces in one tick | the higher one; if he lands, he is put back up on it |
+| He reaches its edge while still below it | it is let go: the reference is the next surface below his feet, `Pos Y` is negative again, and he falls on |
+
+While he is below a surface he has passed, walls are tested only above it. Without that, the next block of the same floor
+would stop him like a wall.
+
+**Over a pit** there is no surface. The level gives a bottom line, and that is the reference: `Pos Y` stays negative until
+he reaches it, and there the level takes him out and puts him back. **Fails if** any tick over the pit has `Pos Y >= 0`, or
+he enters state 52 there.
+
+**Walking off.** Standing with no floor within a step: in move type I he goes to state 50, his own jump's falling part,
+keeping his speed and his control, at the place in his turn where a landing is handled. For an attack and for a slide after
+a hit, a key picks between stopping at the edge and falling: an attack falls into state 50 with control, a hit into 5050 if
+it makes him fall, else into 5040. Which is right is the owner's to decide by playing.
+
+### The two rules, and what decides
+
+- **Held:** the last surface he stood on, until he passes another, or falls below it where it no longer is.
+- **Floor below:** the nearest surface at or below his feet, on every tick. IKEMEN GO's platforms do this (char.go 12407,
+  13744-13770; **read**).
+
+Every flight is compared with its *flat twin*: the same character in the fight's runtime, which matches IKEMEN GO, set at
+the same height above a flat floor with the same speed. **A rule is out if it fails any of these**, whatever its counts:
+
+1. `Pos Y >= 0` is never true in the air unless his feet have passed a surface that is still at his x.
+2. He lands on the twin's tick, in the twin's state, for states that land at 0 and for ones that land lower (5050).
+3. On every tick he stands, `Pos Y` is exactly 0.
+
+**Then the count decides.** On every falling tick, `Pos Y` is compared with -60, -40, -30, -20, -10, 10 and 25, for the
+rule and for the twin on the floor he lands on. The rule with fewer wrong answers over all the scenes wins. Rising ticks are
+counted against the floor he left, where *held* is right by its definition; they are reported and only break a tie. If both
+rules fail a hard case, I report it and choose neither.
+
+**The control:** the plain rule, height above the floor and 0 whenever Godot says `is_on_floor()`, with `move_and_slide`.
+**Expected to fail** hard case 2: one who falls in state 5050 waits for `Pos Y >= 25` and never gets there.
+
+### Numbers expected for Bola
+
+From his own constants: 7 up, gravity 0.25, walking 2 a tick. Moves are counted from the tick he leaves.
+
+| Flight | Lands on move | `Pos Y` there | Speed after it |
+|---|---|---|---|
+| walks off a drop of 60 1/3 | 23 | 2.918 | 5.75 |
+| walks off a drop of 120 2/3 | 32 | 3.332 | 8 |
+| jumps and comes back to the same floor | 57 | exactly 0 | 7.25 |
+| jumps up onto a platform 60 1/3 higher | 47 | 1.582 | 4.75 |
+| jumps from that platform down to the floor | 65 | 4.668 | 9.25 |
+
+His highest point is 101.5 above where he started, so he cannot reach a ledge 120 2/3 higher.
+
+## A jump of the reference in the air
+
+Between two readings of `Pos Y` the reference can change, and a number kept from the first is then wrong. Counted by a text
+search over 51 characters, comparisons left out because they keep a truth value and not a height:
+
+- **Keep the number in a variable:** 5 (both Bolas, `dio`, `vegettob2`, `DivineAthena`).
+- **Set a speed from it**, which lasts: 2 (`dio`, `DivineMorrigan`, `-pos y/5.0`).
+- **Subtract someone else's `Pos Y` from their own:** 13. Another kind of break: each reads his own ground, so between two
+  heights it is no longer a distance in the world. `P2Dist Y` still is.
+
+Both rules have such jumps; *held* has fewer. Every tick where the reference changes in the air is counted for both.
+
+## Movement outside a character's own turn
+
+`pos_update` is the end of his own move. After it he is moved by the player push, the binds, a hit's offsets and a moving
+platform, and a frozen character's `pos_update` does not run at all.
+
+- **Walls are where `x_screen_bound` is.** IKEMEN GO calls it at the end of each turn, a held or frozen one's too, after each push, and at the
+  end of each frame for everyone. The same calls ask the level about walls and find the floor again.
+- **The sweep starts at the last place the level accepted**, which the platformer's side keeps itself. `old_pos` cannot serve: `PosSet`
+  and the binds overwrite it. So `PosAdd` and `PosSet` do not carry him through a thin wall either. **Fails if** a
+  `PosAdd` of 100 crosses a wall 4 units thick.
+- **Pushed off a ledge:** the floor is gone after the push, and he walks off in his next turn. Until then `Pos Y` is still 0.
+- **A held body** is put in place after the holder's own bound, so it can be inside a wall within the tick, and the frame's last
+  bound brings it back to the wall. Who should move it is a question of the second stop.
+- **A wall is met by rays from his axis outward**, on the side he moves to, up to a half width. He is never pushed out
+  of anything: one who has just walked off still overlaps the ledge behind him.
+- **A ceiling** stops his head (`size.height`) and takes his upward speed.
+
+## Hit pause and super pause on a moving platform
+
+- **Hit pause:** he is frozen and the platform is not. It carries him, x and y, and the reference with him. IKEMEN GO's
+  platforms carry one in a hit pause too, since hit detection runs then (char.go 12408, 13744; **read**). **Fails if**
+  `Pos Y` is not exactly 0, or his state changes because of it.
+- **Super pause and pause:** the level's platforms move by the world's tick, and the world is paused, so they stop. A game that
+  moves its platforms itself carries the frozen as in a hit pause.
+
+## Turning by key
+
+The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by
+itself (0, 11, 20, and the last tick of 52), so forward is the way the key points.
+
+**What speaks against it:** back is then never held while he is free to move, because he turns. 67 of Bola's 101 commands
+have a back direction in them, walking backward is gone, and so is guarding, which is holding back. So one key keeps
+him from turning: with it held, back is back. In the air and during a move he does not turn, and back works there anyway.
+
+## One player and no round
+
+The world has only one side, which is a KO in a fight. The level's side leaves the round out: the fight state from the first tick, no
+timer, no win, no intro; state 0 with control. **Fails if** he enters a win, lose or intro state, or loses control on his own.
+
+## The three rates and the versions
+
+- The world ticks 60 times a second: two ticks in a frame at 30, one in every second frame at 120, counted in whole numbers.
+- Input is scripted by world tick. On still ground, the trace (state, position, speed, reference) must be **the same bytes** at 30,
+  60 and 120.
+- A moving platform moved by the world's tick: the same bytes too. One that Godot moves, once for two of our ticks at 30, is
+  expected to differ; how much is measured.
+- 4.8 is the target. The same scripts are run on 4.7.2 and what differs is reported. From memory, to be checked: a plain ray
+  ignores the one-way flag of a platform.
