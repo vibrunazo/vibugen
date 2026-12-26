@@ -352,22 +352,39 @@ platform, and a frozen character's `pos_update` does not run at all.
 
 ## Who leaves and who comes
 
-The runtime's world is given its players before the match starts, and has no way to take one out or put one in: IKEMEN GO has none either (its
-`Char.destroy` returns at once for a player that is no helper, char.go 6772; **read**). `check/leave.gd` does both by hand, to see what is in the way. **Expected**, from reading the runtime,
-written before it ran:
+The runtime's world was given its players before the match and had no way to take one out or put one in, and IKEMEN GO has none either: its
+`Char.destroy` returns at once for a player that is no helper (char.go 6772; **read**). A probe did both by hand (at efdee49; **run**): one who left stayed in `NumTarget`, his effects went with him, he was freed,
+and one who came late had id 0, no life and no animation. So the runtime has two calls of its own now, for any game: **`World.join(entity, side)`** and **`World.leave(entity)`**.
+A fight calls neither. They follow what `Char.destroy` does for a helper.
 
-| Question | Expected of the runtime as it is |
+**Expected**, written before either existed (`check/come_and_go.gd`):
+
+| Scene | Expected |
 |---|---|
-| Who is P2 | nobody, from the next question on: the level drops the lists every tick. In the fight's surroundings the list keeps the one who left at its first place, so P2 is nobody though a third stands there, until somebody moves |
-| Targets | `NumTarget` goes on counting the one who left, as long as the attacker makes no new list: 1 after 60 ticks. Bola's hold (state 810) ends on `!NumTarget` or on what the target's state says, so he would hold nobody until its tick 200 |
-| Whom he held | the hold ends on the next tick, but the one held stays in the state he was put in; IKEMEN GO sends the one bound to a helper that is destroyed into 5050 (char.go 6787-6790; **read**) |
-| The states of the one who left | go on for whoever is in them, but `char_data_of` his number gives nobody, and a throw that asks for them then has no states |
-| His effects | gone with him at once: they are his own list |
-| Memory | he is freed once he is out of both lists and the next picture is drawn; one reference kept on purpose shows |
-| One who comes later | has id 0, no life and state 0 without an animation, and a second one the same id: only `start_match` gives those, to all at once, and it starts the round again |
+| `joins` | with two there (numbers 0 and 1, ids 56 and 57): number 3, id 58, side 2, life 1000 of 1000, power 0 and palette 3, whatever he brought with him; in state 5900 with action 0, his variables and targets empty. `EnemyNear` finds him at once, though nobody has moved, and he walks by his keys |
+| `numbers` | on side 2 the numbers 3 and 5, on side 1 number 2, for the side is the number's parity to the win types, `Win`, `Lose` and `HitAdd`. After 5 and 1 have left, the next is 7, with the next id: neither is used twice. A side there is not is refused |
+| `no_number` | `add_player`, by which a match gets its first players, refuses by name a number that is not of the side; side 0 is no side and takes any |
+| `leaves` | `NumTarget` is 0 and P2 the next one, at once; his number is out of every list; he is freed, and one still held on to is not; leaving twice is refused |
+| `last_hit` | he kicks the hero and leaves on the same tick: the hero goes through his own hit states and stands again |
+| `falling` | flung by Bola's five blows, the hero is in his state 821 as he leaves: he goes on in it, then into his own fall, and gets up. The character's data lives as long as somebody is in its states |
+| `held`, `last_throw` | in Bola's hold (820) as he leaves: **the hero stays in it for ever**. The state lets go only while `PlayerID(GetHitVar(ChainID)), StateNo` has an answer, and with him gone it has none. It would be the same in IKEMEN GO for a helper who throws. So the level's rule below asks for this too |
+| `bound` | held by a bind as well: into his own 5050 as he leaves, as `Char.destroy` does it (6787-6792) |
+| `effects`, `bound_effect` | his effects go with him, the hero's stay. The hero's own effect that follows the one who leaves stays where it was and ends by its own time (char.go 1987-1998: with nobody of that id its place is not set; **read**) |
+| `inside` | asked for in the middle of a tick, both say no, loudly, and change nothing |
+| `keys` | one with other commands than theirs: the others' lists of their keys by his commands come with him and go with him |
+| `power` | each of two enemies holds his own, 100 and 300: `World.power_share` is off in the level. IKEMEN GO has the same setting, `Team.PowerShare` (char.go 5486-5495; **read**), on by default and in every fight here. On, the side's first player holds it for all, and without him it stops by name |
+| `enemy` | `Enemy(0)` in the level is the living one, as `EnemyNear`'s answer is; in a fight it is the first in player order, dead or not |
+| `again` | two hundred join and leave: not one object more, and the last id is 257 |
 
-**Run.** All as expected but one: whom he held does not stay in the state, he goes to 5050 within two ticks, by IKEMEN GO's own rule for one whose holder is
-gone (char.go 12498-12505), which the runtime has. And one thing the table did not say: the drawing keeps a palette for two players and has a script error for a third.
+**The level's own rule**: one who is dead is taken out once he has lain for a second, his effects and projectiles have ended, nobody is bound to him and nobody is in his states. **A game that takes one out earlier
+cuts his effects off**, and may leave somebody in his states. Another comes in at the same place three seconds later. Whoever falls out at the level's bottom goes at once. A plain body that the game itself frees goes
+on the next tick, held or not. **Expected** (`check/bodies.gd`):
+
+| Scene | Expected |
+|---|---|
+| `kill` | two kicks take a box with 15 left: 0, never below; it falls, lies, is freed a second or so later, and P2 is nobody. Three seconds on, another box stands where the first began, with 200, and is P2 as number 3 |
+| `freed` | the game frees a box in Bola's hold: he lets go (801) and stands within 20 ticks, and no error |
+| `pit` | a box kicked into the pit is gone from the world and freed |
 
 ## Plain bodies
 

@@ -24,6 +24,8 @@ const CHAR_NAME := "bola"
 const TICKS := 60 # the world's, a second
 const BUTTON_KEYS := [KEY_Z, KEY_X, KEY_C, KEY_A, KEY_S, KEY_D] # a, b, c, x, y, z
 const HOLD_AFTER_HALT := 120
+const LIES := 60 # ticks one who is dead lies there
+const AGAIN := 180 # and until another comes in
 const RATES := [60, 30, 120]
 const FAR := "47c35000" # 100,000, as the stage's numbers are written: no edge of the stage in the level
 
@@ -48,6 +50,7 @@ var halts: PackedStringArray = []
 var stand_ins: Array[StandIn] = [] # of the plain enemies in the world
 
 var _data: CharData
+var _to_come := [] # each: on which tick, and which of _kinds, or null for the second Bola
 var _kinds: Array[Node] = [] # the scene's own enemies, as they are at the start of each world
 var _stage_data := {}
 var _view: LevelView
@@ -138,63 +141,91 @@ func _new_world() -> void:
 	if world != null:
 		world.free()
 	_sounds.stop_all()
-	world = World.new()
-	world.environment = environment
-	world.stage = Stage.from_data(_stage_data)
-	world.common_anims = _view.sparks
-	for n in 1 if alone else 2:
-		var e := Entity.new()
-		e.char_data = _data
-		e.state_owner = _data
-		e.constants = _data.constants
-		e.player_no = n
-		e.team_side = n + 1
-		e.local_scale = Support.f32(320.0 / _data.localcoord.x)
-		e.minus = 3
-		e.commands = CommandList.new(InputBuffer.new())
-		e.commands.add_rows(_data.commands)
-		world.add_player(e)
 	stand_ins.clear()
+	_to_come.clear()
 	environment.stand_ins.clear()
 	for body in $Enemies.get_children():
 		$Enemies.remove_child(body)
 		body.queue_free()
-	for kind in _kinds:
-		$Enemies.add_child(kind.duplicate())
-	for body in $Enemies.get_children():
-		for node in body.get_children():
-			if node is Victim:
-				_add_body(node)
+	world = World.new()
+	world.environment = environment
+	world.power_share = false # an enemy is not fed by what hits another
+	world.stage = Stage.from_dict(_stage_data)
+	hero = _bola()
+	hero.team_side = 1
+	world.add_player(hero)
 	world.randseed = 1
 	world.asked_palettes = [1, 2]
 	world.start_match()
-	hero = world.players[0]
 	# no intro and no countdown: standing, with control, in the round's fight
 	world.intro = 0
-	for s in stand_ins:
-		environment.stand_ins[s.entity.id] = s
-	for e in world.players:
-		StateRunner.change_state(e, 0, 0, 1, e.char_data)
-		e.vel = Vector3.ZERO
-		if not environment.stand_ins.has(e.id):
-			environment.put(e, start if e == hero else start_other)
-			e.set_facing(1.0 if e == hero else -1.0)
-	for s in stand_ins:
-		s.before(environment)
+	_stand(hero, start, 1.0)
+	if not alone:
+		_come(null)
+	for kind in _kinds:
+		_come(kind)
 	_view.begin(world)
 	_halt_text = ""
 	_look_at_hero(true)
 	_view.show_world()
 
 
-# The stand-in of a plain enemy. IKEMEN GO has the side of a player in its number: an odd one, from 0, is an enemy of the hero's. And number 1 must be
-# there: it holds the power of its whole side (Entity.power_owner)
-func _add_body(victim: Victim) -> void:
-	var s := StandIn.new(victim, _data.localcoord)
-	s.entity.player_no = 1 + 2 * (world.players.size() - 1)
-	s.entity.team_side = 2
-	stand_ins.append(s)
-	world.add_player(s.entity)
+func _bola() -> Entity:
+	var e := Entity.new()
+	e.char_data = _data
+	e.state_owner = _data
+	e.constants = _data.constants
+	e.local_scale = Support.f32(320.0 / _data.localcoord.x)
+	e.minus = 3
+	e.commands = CommandList.new(InputBuffer.new())
+	e.commands.add_rows(_data.commands)
+	return e
+
+
+func _stand(e: Entity, at: Vector2, facing: float) -> void:
+	StateRunner.change_state(e, 0, 0, 1, e.char_data)
+	e.vel = Vector3.ZERO
+	environment.put(e, at)
+	e.set_facing(facing)
+
+
+# An enemy comes in: another of one of the scene's own plain ones, or with null the second Bola
+func _come(kind: Node) -> void:
+	if kind == null:
+		var e := _bola()
+		world.join(e, 2)
+		_stand(e, start_other, -1.0)
+		return
+	var body := kind.duplicate()
+	$Enemies.add_child(body)
+	for node in body.get_children():
+		if node is Victim:
+			var s := StandIn.new(node, _data.localcoord)
+			world.join(s.entity, 2)
+			s.kind = kind
+			s.entity.vel = Vector3.ZERO
+			stand_ins.append(s)
+			environment.stand_ins[s.entity.id] = s
+			s.before(environment)
+
+
+# Dead, and nothing of his is left to see: he has lain a while, his effects and projectiles have ended, and he holds nobody. Bola's hold lets go only by
+# what its thrower does, so whoever is in the states of one who leaves may stay in them for ever
+func _is_over(e: Entity) -> bool:
+	return not e.alive() and e.state_no == 5150 and e.state_time > LIES and e.explods.is_empty() and world.projectiles[e.player_no].is_empty() \
+			and not world.players.any(func(o: Entity) -> bool: return o != e and (o.bind_to_id == e.id or o.state_owner == e.char_data))
+
+
+# An enemy goes, and another of its kind comes in later
+func _go(e: Entity) -> void:
+	var s: StandIn = environment.stand_ins.get(e.id)
+	if s != null:
+		stand_ins.erase(s)
+		if s.is_there():
+			s.victim.defeated()
+	_to_come.append([world.ticks + AGAIN, null if s == null else s.kind])
+	environment.forget(e)
+	world.leave(e)
 
 
 func _physics_process(_delta: float) -> void:
@@ -219,8 +250,15 @@ func _tick() -> void:
 			_new_world()
 		return
 	hero.input_held = script_input.call(world.ticks) if script_input.is_valid() else _keyboard()
-	for s in stand_ins:
-		s.before(environment)
+	for s: StandIn in stand_ins.duplicate():
+		if s.is_there():
+			s.before(environment)
+		else: # the game itself has taken the body away
+			_go(s.entity)
+	for one: Array in _to_come.duplicate():
+		if world.ticks >= one[0]:
+			_to_come.erase(one)
+			_come(one[1])
 	world.frame()
 	if world.halt_reason != "":
 		halts.append(world.halt_reason)
@@ -232,26 +270,16 @@ func _tick() -> void:
 	world.sound_events.clear()
 	for s in stand_ins:
 		s.after(environment)
-	for e in world.players:
-		if environment.stand_ins.has(e.id):
-			continue
-		if e.pos.y * e.local_scale >= environment.bottom:
-			_put_back(e)
-		elif e != hero and e.state_no == 0 and e.life < e.life_max / 2:
-			e.life = e.life_max # it is there to be hit
-		elif e != hero and e.state_no == 5150 and e.state_time > HOLD_AFTER_HALT:
-			e.ko = false
-			e.life = e.life_max
-			_put_back(e)
+	for e: Entity in world.players.duplicate():
+		var out := e.pos.y * e.local_scale >= environment.bottom
+		if e != hero and (out or _is_over(e)):
+			_go(e)
+		elif out: # standing again where he began
+			StateRunner.change_state(e, 0, 0, 1, e.char_data)
+			environment.put(e, start)
 	_look_at_hero(false)
 	if after_tick.is_valid():
 		after_tick.call()
-
-
-# Out at the level's bottom: standing again where it began
-func _put_back(e: Entity) -> void:
-	StateRunner.change_state(e, 0, 0, 1, e.char_data)
-	environment.put(e, start if e == hero else start_other)
 
 
 # The camera: along with the hero; up and down with the ground it stands on, or with it when it leaves the middle of the screen

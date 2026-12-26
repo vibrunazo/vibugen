@@ -31,6 +31,9 @@ const SCENES := {
 	"throw_bound": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 200, "keys": [[5, 25, R]]}, # and bound to him, for longer than he holds it
 	"own_loss": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]}, # it loses 50 by its own game first
 	"throw_slope": {"kind": "box", "at": Vector2(-140, -7 / 3.0), "body": Vector2(-200, -31.1), "ticks": 100, "keys": [[5, 60, L]]},
+	"kill": {"kind": "box", "health": 15, "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 560, "keys": [[10, 12, A], [70, 90, R], [100, 102, A]]},
+	"freed": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 100, "keys": [[5, 25, R]]}, # by the game, in his hold
+	"pit": {"kind": "box", "at": Vector2(430, 0), "body": Vector2(491, 0), "ticks": 200, "keys": [[10, 12, A]]},
 	"p2": {"kind": "box", "at": Vector2(60, 0), "body": Vector2(120, -181 / 3.0), "more": [["ball", Vector2(-60, 0)]], "ticks": 60, "keys": []},
 }
 
@@ -42,6 +45,8 @@ var _hurts := []
 var _taken := 0
 var _let_go := 0
 var _bound := 0 # the tick it was bound on
+var _first_body: WeakRef # and its stand-in's id
+var _first_id := 0
 
 
 func _initialize() -> void:
@@ -78,8 +83,16 @@ func _body(kind: String, feet: Vector2, speed: float) -> Node2D:
 
 func _after() -> void:
 	var hero = _level.hero
+	if _level.stand_ins.is_empty(): # it is gone, and no other is there yet
+		_rows.append({"there": false, "id": 0, "hero": hero.state_no, "p2": -1 if hero.p2() == null else hero.p2().player_no, "health": 0, "state": -1})
+		_finish()
+		return
 	var s = _level.stand_ins[0]
 	if _rows.is_empty():
+		_first_body = weakref(s.victim.body)
+		_first_id = s.entity.id
+		if SCENES[_named].has("health"): # of this one, not of its kind
+			s.victim.body.health = SCENES[_named]["health"]
 		var victim: Victim = s.victim
 		victim.hurt.connect(func(by: int) -> void: _hurts.append(by))
 		victim.taken.connect(func() -> void: _taken += 1)
@@ -91,10 +104,16 @@ func _after() -> void:
 		s.entity.set_bind_to(hero)
 		s.entity.set_bind_time(100)
 		s.entity.bind_pos = Vector3(50, -20, NAN)
+	if _named == "freed" and _rows.size() > 0 and _rows[-1]["state"] == 820 and _rows[-1]["held"] == 10:
+		s.victim.body.queue_free()
 	var p2 = hero.p2()
-	_rows.append({"hero": hero.state_no, "hero_x": hero.pos.x, "state": s.entity.state_no, "type": s.entity.state_type,
+	_rows.append({"there": true, "id": s.entity.id, "held": 0 if s.entity.state_no != 820 else _rows[-1].get("held", 0) + 1, "hero": hero.state_no, "hero_x": hero.pos.x, "state": s.entity.state_no, "type": s.entity.state_type,
 		"own": s.entity.state_owner == s.entity.char_data, "taken": s.taken, "feet": (s.victim.body.global_position + s._axis) / 3.0,
 		"at": Vector2(s.entity.pos.x, s.entity.pos.y), "health": s.victim.get_health(), "p2": p2.player_no if p2 != null else -1})
+	_finish()
+
+
+func _finish() -> void:
 	if _rows.size() == SCENES[_named]["ticks"] or not _level.halts.is_empty():
 		if not _level.halts.is_empty():
 			_wrong.append("halted: %s" % _level.halts[0])
@@ -265,3 +284,39 @@ func _p2() -> void: # the one on the ledge is nearer along, 60 up; the other is 
 		if r["p2"] != 3:
 			_wrong.append("P2 is player %d, not the ball, 3" % r["p2"])
 			break
+
+
+func _kill() -> void:
+	var dead := _first(func(r: Dictionary) -> bool: return r["health"] == 0)
+	var lies := _first(func(r: Dictionary) -> bool: return r["state"] == 5150)
+	var gone := _first(func(r: Dictionary) -> bool: return not r["there"])
+	var next := _first(func(r: Dictionary) -> bool: return r["there"] and r["id"] != _first_id)
+	_is("dead, then lying, then gone, then another", 0 < dead and dead < lies and lies < gone and gone < next, true)
+	_is("the hurts", _hurts, [10, 5])
+	_is("the least health", _rows.map(func(r: Dictionary) -> int: return r["health"]).min(), 0)
+	_is("it lay for", gone - lies, 61)
+	_is("the first is freed", _first_body.get_ref(), null)
+	_is("nobody is P2 meanwhile", _rows.slice(gone, next).all(func(r: Dictionary) -> bool: return r["p2"] == -1), true)
+	_is("another comes after", next - gone, 180)
+	if next > 0:
+		var last: Dictionary = _rows[-1]
+		_is("its id", last["id"], _first_id + 1)
+		_is("its number", last["p2"], 3)
+		_is("its health", last["health"], 200)
+		_is("its place", last["feet"].x, 0.0, 0.05)
+		_is("its state", last["state"], 0)
+
+
+func _freed() -> void:
+	var gone := _first(func(r: Dictionary) -> bool: return not r["there"])
+	_is("it was held", gone > 0 and _rows[gone - 1]["state"] == 820, true)
+	_is("it is freed", _first_body.get_ref(), null)
+	_is("he lets go", _first(func(r: Dictionary) -> bool: return not r["there"] and r["hero"] == 801) >= gone, true)
+	_is("and stands", _rows[mini(gone + 20, _rows.size() - 1)]["hero"], 0)
+
+
+func _pit() -> void:
+	var gone := _first(func(r: Dictionary) -> bool: return not r["there"])
+	_is("it fell out", gone > 0 and _rows[gone - 1]["at"].y > 280.0, true)
+	_is("it is freed", _first_body.get_ref(), null)
+	_is("the hurts", _hurts, [10])

@@ -63,8 +63,6 @@ func _init(char_name: String) -> void:
 func begin(world: World) -> void:
 	_world = world
 	_remap.clear()
-	for e in world.players:
-		_remap[e.player_no] = _remap_for(e.pal_no)
 
 
 ## Draws the world as it is now.
@@ -157,7 +155,7 @@ func _draw_element(item: DrawOrder.Item, element: int, place: Vector2, size: Vec
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		s.modulate = Color.WHITE
 		var m: ShaderMaterial = s.get_meta("shader")
-		Blend.set_material(m, p, _sprite_set.palette_bank, _remap[item.entity.player_no][_sprite_set.palettes[i]])
+		Blend.set_material(m, p, _sprite_set.palette_bank, _rows_of(item.entity)[_sprite_set.palettes[i]])
 		s.material = m
 		_put(s, item, place + size * Vector2(f[2], f[3]), size)
 
@@ -213,6 +211,12 @@ func _next_sprite() -> Sprite2D:
 
 # Each palette's row for a player given pal_no at the round's start (Char.remapPal from 1,1 to 1,pal_no), as probe
 # 32's prediction takes it: the world does not run RemapPal yet, so the scene does.
+func _rows_of(e: Entity) -> Array:
+	if not _remap.has(e.player_no):
+		_remap[e.player_no] = _remap_for(e.pal_no)
+	return _remap[e.player_no]
+
+
 func _remap_for(pal_no: int) -> Array:
 	var ss = _sprite_set
 	var remap := []

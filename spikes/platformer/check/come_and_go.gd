@@ -1,0 +1,357 @@
+# Who joins a running world and who leaves it (World.join, World.leave), held against README.md ("Who leaves and who comes"). Bola throws, hits and holds; a third and
+# a fourth come and go. Through the kit's scratch runner, by check/come_and_go.sh, which also looks for the refusals' own errors.
+extends SceneTree
+
+const Twin = preload("res://check/twin.gd")
+const World = preload("res://vibugen_runtime/core/world.gd")
+const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
+const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
+const Unported = preload("res://vibugen_runtime/core/unported.gd")
+const StandIn = preload("res://level/bodies/stand_in.gd")
+const L := 4
+const A := 16
+const X := 128
+const SCENES := ["joins", "numbers", "no_number", "leaves", "last_hit", "last_throw", "held", "falling", "bound", "effects", "bound_effect", "inside", "keys", "power", "enemy", "again"]
+
+var _level
+var _wrong := PackedStringArray()
+var _all := true
+
+
+# Calls into the world from the middle of a tick, as a signal's receiver would
+class Calls extends "res://check/twin.gd":
+	var what: Callable
+
+	func moved(e) -> void:
+		if e.player_no == 0 and what.is_valid():
+			var call := what
+			what = Callable()
+			call.call()
+
+
+func _initialize() -> void:
+	_level = load("res://level/level.tscn").instantiate()
+	_level.empty = true
+	_level.still = true
+	_level.start_other = Vector2(60, 0)
+	root.add_child(_level)
+
+
+func _physics_process(_delta: float) -> bool:
+	if _level.world == null:
+		return false
+	_level.set_physics_process(false)
+	for named: String in SCENES:
+		_wrong.clear()
+		_level.halts.clear()
+		_level.environment = _level.environment.get_script().new()
+		_level.environment.space = _level.get_world_2d().direct_space_state
+		_level.start_other = Vector2(60, 0)
+		_level.script_input = func(_t: int) -> int: return 0
+		_level._new_world()
+		call("_" + named)
+		if not _level.halts.is_empty():
+			_wrong.append("halted: " + _level.halts[0])
+		_level._halt_wait = 0
+		Unported.clear()
+		print("GO %s: %s" % [named, "as expected" if _wrong.is_empty() else "WRONG " + "; ".join(_wrong)])
+		_all = _all and _wrong.is_empty()
+	quit(int(not _all))
+	return false
+
+
+func _is(what: String, got, want) -> void:
+	if got != want:
+		_wrong.append("%s is %s, not %s" % [what, got, want])
+
+
+func _ticks(n: int) -> void:
+	for i in n:
+		_level._tick()
+
+
+func _until(of: Callable, most := 200) -> int:
+	for i in most:
+		if of.call():
+			return i
+		_level._tick()
+	_wrong.append("it never came in %d ticks" % most)
+	return most
+
+
+func _other():
+	return _level.world.players[1]
+
+
+# A third Bola, or a stand-in's character, put at a place once he is in
+func _third(at: Vector2, side := 2):
+	var e = _level._bola()
+	_is("it joins", _level.world.join(e, side), true)
+	StateRunner.change_state(e, 0, 0, 1, e.char_data)
+	_level.environment.put(e, at)
+	return e
+
+
+func _joins() -> void:
+	_ticks(20)
+	var world: World = _level.world
+	_is("P2 before", _level.hero.p2(), _other())
+	var e = _level._bola()
+	e.power = 700 # whatever he brings, he begins as one who begins a match
+	e.life = 3
+	e.vars[0] = 5
+	e.sysvars[0] = 5
+	e.targets.append(56)
+	_is("it joins", world.join(e, 2), true)
+	_is("his number", e.player_no, 3)
+	_is("his character's number", e.char_data.player_no, 3)
+	_is("his states' owner", e.state_owner, e.char_data)
+	_is("his side", e.team_side, 2)
+	_is("his id", e.id, _other().id + 1)
+	_is("his life", [e.life, e.life_max], [1000, 1000])
+	_is("his power", e.power, 0)
+	_is("his palette", e.pal_no, 3) # the hero's 1, the other's 2, then the next one free
+	_is("his first state", [e.state_no, e.anim_no], [5900, 0])
+	_is("a variable", e.vars.get(0, 0), 0)
+	_is("a system variable", e.sysvars.get(0, 0), 0)
+	_is("his targets", e.targets.size(), 0)
+	StateRunner.change_state(e, 0, 0, 1, e.char_data)
+	_level.environment.put(e, Vector2(-45, 0))
+	_level.world.environment = Twin.new() # the level drops the lists by itself on every tick; the world has to on its own
+	_is("P2, the nearer now", _level.hero.p2(), _other()) # behind him counts 30 more
+	_is("EnemyNear", world.enemy_near(_level.hero, 0, false), e)
+	_level.world.environment = _level.environment
+	e.input_held = 8
+	var from: float = e.pos.x
+	_ticks(3)
+	_is("he walks", e.pos.x > from, true)
+
+
+func _numbers() -> void:
+	var world: World = _level.world
+	var a = _third(Vector2(120, 0))
+	var b = _third(Vector2(-120, 0), 1)
+	var c = _third(Vector2(180, 0))
+	_is("the numbers", [a.player_no, b.player_no, c.player_no], [3, 2, 5])
+	_is("the sides", [a.team_side, b.team_side, c.team_side], [2, 1, 2])
+	_is("the ids", [a.id, b.id, c.id], [58, 59, 60])
+	_ticks(3)
+	_is("the last one leaves", world.leave(c), true)
+	_is("the first enemy leaves", world.leave(_other()), true)
+	var d = _third(Vector2(180, 0))
+	_is("a number and an id nobody had", [d.player_no, d.id], [7, 61])
+	_is("a side there is not", world.join(_level._bola(), 3), false)
+	_is("the players", world.players.size(), 4)
+	_ticks(3)
+
+
+func _no_number() -> void: # at a match's start whoever adds a player gives the number: it must fit the side
+	for pair: Array in [[2, 2, true], [1, 1, true], [2, 0, false], [3, 2, false]]:
+		var world := World.new()
+		world.stage = _level.world.stage
+		var e = _level._bola()
+		e.player_no = pair[0]
+		e.team_side = pair[1]
+		world.add_player(e)
+		_is("number %d of side %d is refused" % [pair[0], pair[1]], Unported.reason != "", pair[2])
+		_is("and is in the world", world.players.size(), int(not pair[2]))
+		Unported.clear()
+		world.free()
+
+
+func _leaves() -> void:
+	var world: World = _level.world
+	var third = _third(Vector2(130, 0))
+	_level.script_input = func(t: int) -> int: return A if t in [10, 11] else 0
+	_until(func() -> bool: return _level.hero.num_target(-1) == 1)
+	var other = _other()
+	other.input_held = 0
+	_is("P2 before", _level.hero.p2(), other)
+	_is("it leaves", world.leave(other), true)
+	_is("NumTarget at once", _level.hero.num_target(-1), 0)
+	_is("P2 at once", _level.hero.p2(), third)
+	_is("the players", [world.players.size(), world.run_order.size()], [2, 2])
+	_is("his number's lists", [world.helpers.has(1), world.projectiles.has(1)], [false, false])
+	_is("his character", world.char_data_of(1), null)
+	_is("again", world.leave(other), false)
+	var gone := weakref(other)
+	other = null
+	_ticks(2)
+	_is("he is freed", gone.get_ref(), null)
+	var kept = third
+	gone = weakref(third)
+	world.leave(third)
+	third = null
+	_ticks(2)
+	_is("one still held on to is not", gone.get_ref(), kept)
+	_ticks(60)
+	_is("the hero", _level.hero.state_no, 0)
+
+
+# The other one kicks him, or throws him, and leaves on the tick of the hit
+func _he_attacks(keys: int, state: int) -> void:
+	_level.environment.by_key.append(1)
+	_level.environment.put(_other(), Vector2(60, 0))
+	_other().input_held = keys
+	_until(func() -> bool: return not _other().targets.is_empty() if state < 0 else _level.hero.state_no == state)
+
+
+func _ends(ticks := 300) -> void:
+	_until(func() -> bool: return _level.hero.state_no == 0 and _level.hero.ctrl, ticks)
+	_is("his states", _level.hero.state_owner, _level.hero.char_data)
+	_ticks(5)
+
+
+func _last_hit() -> void:
+	_he_attacks(A, -1)
+	_is("the hit", _level.hero.life, 990)
+	_level.world.leave(_other())
+	_ticks(1)
+	_is("his state", _level.hero.state_no in [5000, 5001, 5010], true)
+	_ends()
+
+
+func _last_throw() -> void: # into the leaver's state 820, which waits for what its thrower does, for ever once he is gone
+	_he_attacks(L, 820)
+	var data = _other().char_data
+	_level.world.leave(_other())
+	_ticks(300)
+	_is("his state", [_level.hero.state_no, _level.hero.state_owner == data], [820, true])
+
+
+func _held() -> void: # the same, later in the hold
+	_he_attacks(L, 820)
+	_other().input_held = 0
+	_ticks(20)
+	_level.world.leave(_other())
+	_ticks(300)
+	_is("his state", _level.hero.state_no, 820)
+
+
+func _falling() -> void: # flung by five blows, he leaves in the middle of the flight, and it goes on through his state and the hero's own
+	_he_attacks(L, 820)
+	for i in 400:
+		if _level.hero.state_no == 821:
+			break
+		_other().input_held = X if i % 6 < 2 else 0
+		_level._tick()
+	_is("flung", _level.hero.state_no, 821)
+	_ticks(3)
+	var data := weakref(_other().char_data)
+	_level.world.leave(_other())
+	_ticks(2)
+	_is("he goes on in it", [_level.hero.state_no, _level.hero.state_owner == data.get_ref()], [821, true])
+	_until(func() -> bool: return _level.hero.state_no == 5110, 100)
+	_ends()
+	_is("the leaver's character is freed then", data.get_ref(), null)
+
+
+func _bound() -> void: # and held by a bind as well: into his own fall
+	_he_attacks(L, 820)
+	_other().input_held = 0
+	_level.hero.set_bind_to(_other())
+	_level.hero.set_bind_time(100)
+	_level.hero.bind_pos = Vector3(40, -20, NAN)
+	_ticks(5)
+	_is("held up", _level.hero.pos.y, -20.0)
+	var id: int = _other().id
+	_level.world.leave(_other())
+	_is("his bind", [_level.hero.bind_to_id, _level.hero.bind_time], [-1, 0])
+	_is("who has him", _level.hero.ghv.id_match(id), false)
+	_is("his state", [_level.hero.state_no, _level.hero.state_owner == _level.hero.char_data], [5050, true])
+	_ends()
+
+
+func _effects() -> void:
+	_other().spawn_spark(2, "f", [0, -40], 1)
+	_level.hero.spawn_spark(2, "f", [0, -40], 1)
+	var before: int = _level.world.explod_draw_order().size()
+	_level.world.leave(_other())
+	_is("effects", [before, _level.world.explod_draw_order().size()], [2, 1])
+	_ticks(100)
+	_is("the hero's own ends", _level.world.explod_draw_order().size(), 0)
+
+
+func _bound_effect() -> void: # the hero's own, on the one who leaves: it stays where it was and ends by its own time
+	_level.hero.spawn_spark(2, "f", [0, -40], 1)
+	var effect = _level.hero.explods[0]
+	effect.bind_id = _other().id
+	effect.bind_time = -1
+	effect.velocity = Vector3.ZERO
+	_level.environment.put(_other(), Vector2(90, 0))
+	_ticks(3)
+	var at: Vector3 = effect.pos
+	_is("it is on him", at.x, 90.0)
+	_level.world.leave(_other())
+	_ticks(3)
+	_is("it stays", [effect.pos, _level.hero.explods.size()], [at, 1])
+	_ticks(100)
+	_is("it ends", _level.hero.explods.size(), 0)
+
+
+func _inside() -> void:
+	var world: World = _level.world
+	var calls := Calls.new()
+	world.environment = calls
+	var said := []
+	var guest = _level._bola()
+	calls.what = func() -> void: said.append_array([world.leave(_other()), world.join(guest, 2)])
+	_ticks(2)
+	_is("both are refused", said, [false, false])
+	_is("the players", [world.players.size(), world.run_order.size(), guest.world], [2, 2, null])
+	_is("the hero is his P2 still", _level.hero.p2(), _other())
+	_is("and between ticks", [world.join(guest, 2), guest.player_no, world.leave(guest)], [true, 3, true])
+
+
+func _keys() -> void: # one with commands of his own: everybody reads his keys by them too, until he is gone
+	var world: World = _level.world
+	var e = _level._bola()
+	e.char_data = e.char_data.for_player(-1)
+	e.char_data.commands = e.char_data.commands.slice(0, 3)
+	e.state_owner = e.char_data
+	world.join(e, 2)
+	_is("the hero's list for him", _level.hero.others_commands.keys(), [3])
+	_is("his for the two", e.others_commands.keys(), [0, 1])
+	_ticks(2)
+	world.leave(e)
+	_is("and after", [_level.hero.others_commands.keys(), _other().others_commands.keys()], [[], []])
+	_ticks(2)
+
+
+func _power() -> void:
+	var world: World = _level.world
+	var third = _third(Vector2(130, 0))
+	_is("the level's own rule", world.power_share, false)
+	third.set_power(0)
+	_other().power_add(100)
+	third.power_add(300)
+	_is("each his own", [_other().get_power(), third.get_power(), _other().power, third.power], [100, 300, 100, 300])
+	world.power_share = true
+	third.power_add(50)
+	_is("the side's first holds it", [_other().get_power(), third.get_power(), third.power], [150, 150, 300])
+	world.leave(_other())
+	third.power_add(50)
+	_is("without him it stops by name", Unported.reason.begins_with("powerOwner: no player in slot 1"), true)
+
+
+func _enemy() -> void: # Enemy(0) asks the level, as EnemyNear does; the fight's answer is every one, in player order
+	var third = _third(Vector2(130, 0))
+	_other().life = 0
+	_ticks(1)
+	_is("in the level", [Redirect.enemy(_level.hero, 0), Redirect.enemy(_level.hero, 1)], [third, null])
+	_level.world.environment = Twin.new()
+	_is("in a fight", [Redirect.enemy(_level.hero, 0), Redirect.enemy(_level.hero, 1), Redirect.enemy(_level.hero, 2)], [_other(), third, null])
+
+
+func _again() -> void: # two hundred come and go: nothing of them stays
+	_ticks(30)
+	var before := 0
+	for i in 200:
+		var e = _third(Vector2(120, 0))
+		_ticks(3)
+		_level.world.leave(e)
+		e = null
+		if i == 9:
+			before = int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	_is("more objects", int(Performance.get_monitor(Performance.OBJECT_COUNT)) - before, 0)
+	_is("the last id", _level.world.last_id, 257)

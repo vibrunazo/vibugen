@@ -15,8 +15,9 @@ const PIXELS := LevelEnvironment.PIXELS
 static var _shared: CharData
 
 var entity := Entity.new()
-var victim: Victim
+var victim # Victim, untyped: the game may free it at any time
 var taken := false # the world moves the body
+var kind: Node # what it is another of, for the level
 var half_width := 0.0 # the stage's units
 
 var _axis := Vector2.ZERO # its feet's middle from the body's own place, in pixels
@@ -70,6 +71,11 @@ static func _data() -> CharData:
 		_shared.anims = load("res://chars/stand_in/data/animations.tres")
 		_shared.commands = []
 	return _shared
+
+
+## Whether the game still has the body
+func is_there() -> bool:
+	return is_instance_valid(victim) and not victim.body.is_queued_for_deletion()
 
 
 ## Before the world's tick: where the body is, if it moves itself
