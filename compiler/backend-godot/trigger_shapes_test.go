@@ -5,6 +5,7 @@ package godot
 import (
 	"fmt"
 	"math/rand"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -186,6 +187,43 @@ func shapes(leaves []*ir.Node, n int) []*ir.Node {
 	return out
 }
 
+// fixedTriggers are written out, each for something that the random ones reach seldom or not at all.
+var fixedTriggers = []string{
+	// a read that changes something, in the body of a redirect that changes nothing
+	"var(1) && (enemy, p2dist x > 0)",
+	"var(1) || (enemynear, random > 499)",
+	// a statement of the right side stands before the whole condition, where nothing says yet that there is an enemy
+	"(enemynear, life > 0) && (enemynear, life * life * var(1)) > 900",
+	"(enemynear, life > 0) && (enemynear, random > 499)",
+	// a draw while a condition of two arms still reads the one before
+	"cond(random > 499, 1, 0) && random > 300",
+	"cond(random > 499, var(1), var(2)) && random > 300",
+	// the order of two draws
+	"random > 499 || random > 100",
+	"random > 499 && random > 100",
+}
+
+// compileText compiles a character that is this .cns alone.
+func compileText(t *testing.T, cns string) (*ir.Character, []byte) {
+	t.Helper()
+	dir := t.TempDir()
+	for name, text := range map[string]string{
+		"vgtext.def": "[Info]\nname = \"vgtext\"\ndisplayname = \"vgtext\"\nmugenversion = 1.0\n" +
+			"[Files]\ncmd = vgtext.cmd\ncns = vgtext.cns\nst = vgtext.cns\n",
+		"vgtext.cmd": "[Command]\nname = \"x\"\ncommand = x\n[Statedef -1]\n",
+		"vgtext.cns": cns,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ch, bc, err := compileChild(t, filepath.Join(dir, "vgtext.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ch, bc
+}
+
 // changingReads are the reads that change something, named here once more: taken from quietReads, one marked quiet by
 // mistake would leave the shapes that show it.
 var changingReads = []string{"P2BodyDist", "P2Dist", "P2Name", "Random", "enemynear", "p2"}
@@ -221,7 +259,7 @@ func leavesOf(n *ir.Node, add func(*ir.Node)) {
 
 // TestTriggerShapes holds a trigger written as what it is asked, and the plain form, to the fallback form on random trees
 // whose leaves are vgnear's and vgslots' own: reads of P2 and EnemyNear, draws, assignments, redirects that find no one,
-// divisions by 0. The fallback form's operators are held to IKEMEN GO's by TestExprsFourWay.
+// divisions by 0; and on fixedTriggers. The fallback form's operators are held to IKEMEN GO's by TestExprsFourWay.
 func TestTriggerShapes(t *testing.T) {
 	needGodot(t)
 	var leaves []*ir.Node
@@ -255,6 +293,21 @@ func TestTriggerShapes(t *testing.T) {
 		}
 	}
 	xs := shapes(leaves, 2000)
+	text := "[Statedef 1]\n"
+	for _, s := range fixedTriggers {
+		text += "[State 1]\ntype = Null\ntrigger1 = " + s + "\n"
+	}
+	ch, _ := compileText(t, text)
+	fixed := 0
+	for i := range ch.States {
+		for _, c := range ch.States[i].Controllers {
+			xs = append(xs, c.Trigger)
+			fixed++
+		}
+	}
+	if fixed != len(fixedTriggers) {
+		t.Fatalf("%d fixed triggers compiled, not %d", fixed, len(fixedTriggers))
+	}
 	files := map[string][]byte{"chars/x/constants.gd": constants, "probe.gd": []byte(shapesProbe)}
 	counts := map[string]int{}
 	for _, form := range []ExprForm{ExprPlain, ExprTrigger, ExprFallback} {

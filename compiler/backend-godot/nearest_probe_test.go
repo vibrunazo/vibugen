@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"vibugen/compiler/ir"
 )
 
 // nearestProbe runs vgnear's state 1100 (probe 76) as the oracle did: P1 against a simul team of two, at the ids, places and
@@ -91,33 +93,86 @@ func TestNearestProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
-		out, err := Emit(ch, "vgnear", Options{Fallback: form == "fallback"})
-		if err != nil {
-			t.Fatalf("%s: %v %v", form, err, out.Refusals)
-		}
-		if form == "plain" && out.Fallback != 0 {
-			t.Errorf("%d controllers are in the fallback form: each must be checked in the plain one", out.Fallback)
-		}
-		files := out.Files
-		var args []string
-		if form == "interpreter" {
-			files = map[string][]byte{"chars/vgnear/constants.gd": out.Files["chars/vgnear/constants.gd"],
-				"chars/vgnear/bytecode.json": bc}
-			args = []string{"vm"}
-		}
-		files["probe.gd"] = []byte(nearestProbe)
-		log, code := runGodot(t, project(t, files), "probe.gd", 120*time.Second, args...)
-		var got []string
-		for _, l := range strings.Split(strings.ReplaceAll(log, "\r\n", "\n"), "\n") {
-			if strings.HasPrefix(l, "N ") {
-				got = strings.Fields(l)
-			}
-		}
-		if code != 0 || !slices.Equal(got, want) {
-			t.Errorf("%s: exit %d, %v, not IKEMEN GO's %v\n%s", form, code, got, want, tail(log, 12))
+		if got := nearestRun(t, ch, bc, form); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, not IKEMEN GO's %v", form, got, want)
 			continue
 		}
 		t.Log(fmt.Sprintf("%s: %d values as IKEMEN GO's", form, 2*len(read)))
+	}
+}
+
+// nearestRun gives nearestProbe's line for a character's state 1100, in one of the three forms.
+func nearestRun(t *testing.T, ch *ir.Character, bc []byte, form string) []string {
+	t.Helper()
+	out, err := Emit(ch, "vgnear", Options{Fallback: form == "fallback"})
+	if err != nil {
+		t.Fatalf("%s: %v %v", form, err, out.Refusals)
+	}
+	if form == "plain" && out.Fallback != 0 {
+		t.Errorf("%d controllers are in the fallback form: each must be checked in the plain one", out.Fallback)
+	}
+	files := out.Files
+	var args []string
+	if form == "interpreter" {
+		files = map[string][]byte{"chars/vgnear/constants.gd": out.Files["chars/vgnear/constants.gd"],
+			"chars/vgnear/bytecode.json": bc}
+		args = []string{"vm"}
+	}
+	files["probe.gd"] = []byte(nearestProbe)
+	log, code := runGodot(t, project(t, files), "probe.gd", 120*time.Second, args...)
+	if code == 0 {
+		for _, l := range strings.Split(strings.ReplaceAll(log, "\r\n", "\n"), "\n") {
+			if strings.HasPrefix(l, "N ") {
+				return strings.Fields(l)
+			}
+		}
+	}
+	t.Errorf("%s: exit %d\n%s", form, code, tail(log, 12))
+	return nil
+}
+
+// movedState moves P1 in one parameter and reads P2 in a later one, when its trigger has found P2 already: a move can
+// change who P2 is, so what the trigger found is not what the parameter finds.
+const movedState = `[Statedef 1100]
+type = S
+physics = N
+
+[State 1100, the enemy in front has less life]
+type = LifeSet
+trigger1 = Time = 0 && ID = 58
+value = 900
+
+[State 1100, P2 before the move]
+type = VarSet
+trigger1 = Time = 1
+var(10) = P2Life
+
+[State 1100, moves by x, then reads P2 for y]
+type = PosAdd
+trigger1 = Time = 1 && P2Life > 0
+x = -40
+y = P2Life
+
+[State 1100, P2 as y found it]
+type = VarSet
+trigger1 = Time = 1
+var(11) = floor(Pos Y)
+`
+
+// TestSearchAfterMove holds the plain form and the interpreter to the fallback form on movedState. That the parameters take
+// effect one after the other is read in IKEMEN GO's source (posAdd.Run, bytecode.go), not run there.
+func TestSearchAfterMove(t *testing.T) {
+	needGodot(t)
+	ch, bc := compileText(t, movedState)
+	want := nearestRun(t, ch, bc, "fallback")
+	if len(want) < 3 || want[1] == want[2] || want[1] == "0,0" || want[2] == "0,0" {
+		t.Fatalf("P2 before the move and after it: %v, not two enemies", want)
+	}
+	t.Logf("P2 before the move %s, after it %s", want[1], want[2])
+	for _, form := range []string{"plain", "interpreter"} {
+		if got := nearestRun(t, ch, bc, form); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, not the fallback form's %v", form, got, want)
+		}
 	}
 }
 

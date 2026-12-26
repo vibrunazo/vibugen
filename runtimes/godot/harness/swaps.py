@@ -17,7 +17,7 @@ of an ifelse or a cond. The places:
 Each swap must fail a check of behaviour, cheapest first (the golden image, which needs a display and a GPU
 renderer, last): the blend and palette-effect cases (TestBlendCases, TestPalfxCases), the trace tests (TestOpsTrace in its three forms,
 TestNonFiniteProbe, TestBlockProbe, TestCommandProbe, TestAnimProbe and TestAnimSeedStop) with the controller-level check of the early stops
-(TestLogicForms), the triggers with two enemies and the random ones (TestNearestProbe, TestTriggerShapes), the harness's cases of a character in another's states, step after step and of what is drawn (run.sh <work> own, turns and drawn), of a character's moves (char)
+(TestLogicForms), the triggers with two enemies and the random ones (TestNearestProbe, TestSearchAfterMove, TestTriggerShapes), the harness's cases of a character in another's states, step after step and of what is drawn (run.sh <work> own, turns and drawn), of a character's moves (char)
 and of the camera, the hits and the KO (cam), then the four-way expression check (TestExprsFourWay,
 without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
@@ -880,6 +880,14 @@ def swaps():
     add('plain', HOLDS, 'holds: ! of the value of the side that decided, taken as a bool',
         ('\t\tif !want {\n\t\t\tpanic(errChoice)', '\t\tif false {\n\t\t\tpanic(errChoice)'),
         ('\t\treturn join(f, or, a, b, lineBreak)', '\t\tif v := join(f, or, a, b, lineBreak); want {\n\t\t\treturn v\n\t\t} else {\n\t\t\treturn notOf(v)\n\t\t}'))
+    add('plain', HOLDS, "holds: a redirect's body not looked at for a read that changes something", ('\treturn isQuiet(n.Body)', '\treturn true'))
+    add('plain', HOLDS, "holds: a right side's statements written under what its left side implies",
+        ('\tif len(f.w.lines) == n {\n\t\treturn v\n\t}', '\tif true || len(f.w.lines) == n {\n\t\treturn v\n\t}'))
+    add('plain', HOLDS, 'holds: the slots a condition of two arms still reads given to the next draw',
+        ('f.used[kind][i] = f.used[kind][i] || b', '_ = b && f.used[kind][i]'),
+        ('\tfor _, s := range v.owns {\n\t\tf.used[s.f32][s.i] = true\n\t}\n\tf.got = &v', '\tf.got = &v'))
+    add('plain', HOLDS, "holds: a trigger's search taken as made for the controller's own work",
+        ('\tf.found, f.pathsLeft = nil, paths\n', '\tf.pathsLeft = paths\n'))
     for label, pair in {
         'a search made on one path taken as made on both': ('f.w, f.found = outer, found\n', 'f.w = outer\n'),
         "a search in a probe's lines taken as made": ('\t\t\tf.found = found // a search it wrote', '\t\t\t_ = found // a search it wrote'),
@@ -1734,7 +1742,7 @@ def main():
               ('bola68', '^(TestBolaWorld68a|TestBolaWorld68b)$'),  # the supers and their effects
               ('bola74', '^(TestBolaWorld74a|TestBolaWorld74c)$'),  # generated fights, in two groups for the same reason
               ('bola74b', '^(TestBolaWorld74b|TestBolaWorld74d)$'),
-              ('holds', '^(TestNearestProbe|TestTriggerShapes)$'),
+              ('holds', '^(TestNearestProbe|TestSearchAfterMove|TestTriggerShapes)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]
