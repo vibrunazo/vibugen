@@ -195,7 +195,7 @@ def back_up(c):
     other = [r for r in c.rows if r['player'] == '1']
     down = next(r['tick'] for r in other if r['state'] == 5150)
     up = next((r['tick'] for r in other if r['tick'] > down and r['state'] != 5150), 0)
-    c.that(121 <= up - down <= 123, f'lies from {down} to {up}, not 121 ticks and one or two for the order things run in')
+    c.that(up - down == 120, f'lies from {down} to {up}, not 120 ticks')  # his time is 1 at the end of the first, and has to be over 120
     c.that(all(r['state'] == 0 and r['ctrl'] == '1' and r['x'] == 60 and r['y'] == 0 for r in other if r['tick'] > up), 'does not stand where he began, with control')
     c.that(all(r['p2'] == ('1' if r['tick'] <= 10 or r['tick'] > up else '-1') for r in c.rows if r['tick'] != up), 'P2 is not him again')
 

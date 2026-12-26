@@ -211,7 +211,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `mover_under` | one 0.2 over the lift as it rises by 0.43 lands on it on that tick |
 | `above_later` | the lift takes him over the other one: P2 until he is more than 50 up, though neither moves along |
 | `dead`, `far`, `above` | who is P2: nobody from the tick after the other one's life is 0; only one within 320; nobody 60 further up |
-| `back_up` | the dead one lies for 121 ticks, then stands where he began, with control, and is P2 again |
+| `back_up` | the dead one lies for 120 ticks (first written as 121 to 123: his time is already 1 when the first ends), then stands where he began, with control, and is P2 again |
 | `leap_thin` | the same into a wall 4 thick: stopped at 30, 10 before it |
 | `leap` | put 100 further on at once, with no speed, he is stopped by the ledge's side at 90 |
 | `pit` | `Pos Y` below 0 on every tick, no landing, then back at the start |
