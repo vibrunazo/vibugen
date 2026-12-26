@@ -213,6 +213,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `hit_fall` | the other one, hit at the lower ledge's edge: goes into 5040 and lands standing |
 | `lying_fall` | lying in 5110, sliding: goes into 5050 and lands once he is 25 below the floor |
 | `land_fall` | landing at the edge at 4 along, he slides over it before he has control: from state 52 into 50, and 54 down onto the platform beside the ledge in 22 moves, 3.75 past it (first written as the floor: the platform was forgotten) |
+| `passed_edge` | knocked down through the lower ledge's top and out over its edge while still less than 25 below it: he measures from the ledge until the edge, then from the floor at 0, and lands once he is 25 below that |
 | `next_block` | knocked down onto two blocks side by side, 20 high: he sinks into the first, goes on under its top into the second, and lands on it once he is 25 below |
 | `mover_under` | one 0.2 over the lift as it rises by 0.43 lands on it on that tick |
 | `above_later` | the lift takes him over the other one: P2 until he is more than 50 up, though neither moves along |
@@ -227,7 +228,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 In all of them `Pos Y` is exactly 0 on every tick he stands, and below 0 on every tick he falls.
 
 **Run**: `check/check.sh <folder>`, all as expected, under both rules, and byte for byte the same with physics at 30, 60 and 120 a
-second. The two rules differ in `jump_up`, `through`, `mover_jump` and `attack_fall` alone: where he rises past a surface, and where he falls off a ledge. Two corrections after the first run, neither
+second. The two rules' traces differ in `jump_up`, `through`, `mover_jump`, `attack_fall`, `attack_next`, `attack_hit` and `land_fall` alone: where he rises past a surface, and where he falls off a ledge over another floor. Two corrections after the first run, neither
 of what he does: a trace's line is written at the tick's end, when state 52 has already put him on the floor, so the check works out what
 the landing read from the tick before; and `jump_up` held up until it jumped again, onto the next ledge.
 
@@ -344,7 +345,9 @@ itself (0, 11, 20, and the last tick of 52), so forward is the way the key point
 
 **What speaks against it:** back is then never held while he is free to move, because he turns. 67 of Bola's 101 commands
 have a back direction in them, walking backward is gone, and so is guarding, which is holding back. So one key keeps
-him from turning: with it held, back is back. In the air and during a move he does not turn, and back works there anyway.
+him from turning: with it held, back is back. In the air and during a move he does not turn by himself, and back works there anyway. But a state that begins
+with `facep2 = 1` turns him, and four of Bola's attacks in the air do: they turned him to the other one whatever was held (the owner, playing). Now the level answers that question
+too (`faces_away`): the side that is held, his own with nothing held or with Shift.
 
 ## One player and no round
 

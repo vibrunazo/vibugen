@@ -36,6 +36,7 @@ const SCENES := {
 	"hit_fall": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}}, # hit off the lower ledge
 	"lying_fall": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}}, # knocked down, sliding off the upper one
 	"land_fall": {"at": Vector2(300, -121), "ticks": 90, "keys": [], "do": {5: "land"}}, # landing at the upper ledge's edge, and sliding over it
+	"passed_edge": {"at": Vector2(60, 0), "ticks": 90, "keys": [], "do": {5: "drop"}}, # knocked down through the lower ledge's top and out over its edge
 	"next_block": {"at": Vector2(-20, 0), "ticks": 60, "keys": [], "do": {5: "sink"}, "bodies": [Rect2(0, -20, 50, 20), Rect2(50, -20, 40, 20)]},
 	"mover_under": {"at": Vector2(536, -1), "ticks": 60, "keys": [], "do": {10: "over"}}, # the lift comes up under one just over it
 	"dead": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 60, "keys": [], "do": {10: "kill"}},
@@ -113,6 +114,10 @@ func _write() -> void:
 			_level.environment.put(hero, Vector2(318, -125))
 			hero.set_pos_y(-125, true)
 			_enter(hero, 50, Vector3(4, 2, 0))
+		"drop":
+			_level.environment.put(hero, Vector2(114, -70))
+			hero.ghv.yaccel = 0.35
+			_enter(hero, 5050, Vector3(-3, 2, 0))
 		"sink":
 			_level.environment.put(hero, Vector2(10, -60))
 			hero.ghv.yaccel = 0.35

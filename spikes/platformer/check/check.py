@@ -212,6 +212,24 @@ def land_fall(c):
     c.flight(PLATFORM, *moves_to(PLATFORM - UPPER), after=land)  # onto the platform beside the ledge
 
 
+def passed_edge(c):
+    """From 70 up beside the lower ledge's edge at 100, 3 along a tick: he sinks below its top, 60 1/3, is past the edge long before he is 25 below it,
+    and from there on it is the floor at 0 that he has to be 25 below"""
+    x, y, v, want, sunk = 114.0, -70.0, 2.0, [], 0
+    while not want or want[-1][1] < 25 or x > 100:
+        x, y, v = x - 3, y + v, v + 0.35
+        ground = LOWER if x > 100 else 0
+        sunk += y > ground and x > 100
+        want.append((x, y - ground, ground))
+    c.that(sunk == 1 and max(p for x, p, _ in want if x > 100) < 25, 'the scene itself: he is not below the top before the edge, or lands there')
+    air = [r for r in c.rows if r['state'] == 5050]
+    c.that(len(air) == len(want), f'{len(air)} ticks in the air, not {len(want)}')
+    for r, (x, p, ground) in zip(air, want):
+        c.that(abs(r['x'] - x) < 1e-3 and abs(r['posy'] - p) < 0.01 and abs(r['ground'] - ground) <= GRID,
+               f"tick {r['tick']}: at {r['x']}, Pos Y {r['posy']}, ground {r['ground']}, not {x}, {p:.3f}, {ground:.3f}")
+    c.that(any(r['state'] == 5100 for r in c.rows) and c.rows[-1]['state'] == 0 and c.rows[-1]['y'] == 0, f"ends in state {c.rows[-1]['state']} at {c.rows[-1]['y']}")
+
+
 def next_block(c):
     """From 40 over a block 20 high, 3 along a tick: he is 25 below its top, over the next one, on the tick this works out"""
     y, v, n = -60.0, 2.0, 0
@@ -347,7 +365,7 @@ def mover_super(c):
     c.that(held == 30, f'held {held} ticks, not 30')
 
 
-SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, attack_ends=attack_ends, attack_next=attack_next, attack_hit=attack_hit, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
+SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, attack_ends=attack_ends, attack_next=attack_next, attack_hit=attack_hit, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, passed_edge=passed_edge, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
               slope=slope, slope_down=slope, through=through, ceiling=ceiling,
               mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 
