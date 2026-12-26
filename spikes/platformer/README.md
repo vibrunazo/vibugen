@@ -366,6 +366,9 @@ written before it ran:
 | Memory | he is freed once he is out of both lists and the next picture is drawn; one reference kept on purpose shows |
 | One who comes later | has id 0, no life and state 0 without an animation, and a second one the same id: only `start_match` gives those, to all at once, and it starts the round again |
 
+**Run.** All as expected but one: whom he held does not stay in the state, he goes to 5050 within two ticks, by IKEMEN GO's own rule for one whose holder is
+gone (char.go 12498-12505), which the runtime has. And one thing the table did not say: the drawing keeps a palette for two players and has a script error for a third.
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by
