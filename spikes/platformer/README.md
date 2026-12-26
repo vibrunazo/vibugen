@@ -218,6 +218,36 @@ state 50 past the ground, no move of more than 60 in a tick.
 **The keyboard** (`check/keys.gd`, **run**): real key events through Godot's input; the arrows, a punch, Shift, 1, 2, 3, F1 and F5 each do what
 the table above says.
 
+## Three ways to ask the level
+
+`check/queries.gd` asks the same things by a ray at his axis (`intersect_ray`), by moving his box (`cast_motion`), and by a body's own move
+(`body_test_motion`, which `move_and_slide` is made of). His box is 20 wide and 50 high. **Expected**, before any was asked:
+
+| Question | Ray | Box moved | Body's move |
+|---|---|---|---|
+| A floor's height, 60 1/3 | to the 32-bit float | off: Godot halves the way eight times and stops, so by up to 1/256 of the move | off by that and the safe margin |
+| A slope of 2 in 5 under his axis | the slope there | 4 too high: the corner of the box rests on it | the same |
+| His axis just past a ledge | nothing under him | the ledge, for 10 more | the same |
+| A shelf 4 thick, between two of the rays for walls | **goes through it** | stops | stops |
+| A platform from below | the caller must leave its layer out | the same | passes, by its one-way flag |
+| Starting inside a wall | the ray ignores that shape | ignores it | pushes him out |
+
+So floors by the ray, for a height must be exact; for walls the ray's weakness is the shelf, and the box finds it. The cost of each is measured, and of the
+rays one of his turns asks for.
+
+## A platform that moves
+
+Two in the level, moved by the world's tick: one from side to side over the floor, one up and down in the pit. **Expected**: one who stands on it has `Pos Y` exactly 0
+on every tick and goes with it, x and y; the same bytes at 30, 60 and 120. In a hit pause he goes with it and his state's time stands still; in a super pause
+it stops. Rising, it takes up one who falls onto it: he lands, and does not go through it. When Godot moves it once a frame, the bytes at 30 differ, by up to one
+tick of its way.
+
+## No enemy near: P2 not there, or a stand-in far away
+
+With nobody in reach `P2` is no one, and in IKEMEN GO every trigger that asks about it is false, a "not equal" too. **Expected**: Bola loses moves, for 12 of
+his triggers ask that `P2StateType != L`, 5 that `P2MoveType != H` and 8 that P2 is further than 100 or 220. With one who stands idle and far away they hold. The same random
+keys are played both ways, and each move he then does in one and not in the other is listed.
+
 ## A jump of the reference in the air
 
 Between two readings of `Pos Y` the reference can change, and a number kept from the first is then wrong. Counted by a text
