@@ -58,13 +58,18 @@ func _initialize() -> void:
 
 
 func _write() -> void:
-	var e = _level.hero
-	_out.store_line("%d state=%d %s%s anim=%d x=%s y=%s vx=%s vy=%s ground=%s posy=%s facing=%d ctrl=%d" % [_level.world.ticks, e.state_no,
-		e.state_type, e.move_type, e.anim_no, _bits(e.pos.x), _bits(e.pos.y), _bits(e.vel.x), _bits(e.vel.y), _bits(e.ground_y),
-		_bits(e.pos.y - e.ground_y), int(e.facing), int(e.ctrl)])
+	_out.store_line(line(_level, _level.world.ticks))
 	if _level.world.ticks >= _last:
 		_out.close()
 		quit(0)
+
+
+## A trace's line: the tick, the state, the place, the speed and the ground, every float as its 32 bits
+static func line(level, tick: int) -> String:
+	var e = level.hero
+	return "%d state=%d %s%s anim=%d x=%s y=%s vx=%s vy=%s ground=%s posy=%s facing=%d ctrl=%d" % [tick, e.state_no,
+		e.state_type, e.move_type, e.anim_no, _bits(e.pos.x), _bits(e.pos.y), _bits(e.vel.x), _bits(e.vel.y), _bits(e.ground_y),
+		_bits(e.pos.y - e.ground_y), int(e.facing), int(e.ctrl)]
 
 
 static func _bits(v: float) -> String:

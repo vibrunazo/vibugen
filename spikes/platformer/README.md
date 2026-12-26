@@ -135,6 +135,17 @@ rules fail a hard case, I report it and choose neither.
 **The control:** the plain rule, height above the floor and 0 whenever Godot says `is_on_floor()`, with `move_and_slide`.
 **Expected to fail** hard case 2: one who falls in state 5050 waits for `Pos Y >= 25` and never gets there.
 
+**The flights** (`check/flights.py`, `flights.json`, `flights.gd`): 38 of them, from 13 places in the level: off each ledge, back to the same floor, onto a ledge
+and onto the platform from below, over the platform and past its edge, down and up the slope. Each as a jump (state 50, lands at 0) and as a fall after
+a hit (state 5050, lands 25 below), and that fall again with the recovery keys pressed just before the ground, which works only within 20 of it. One starts
+25 below the platform's top just as he leaves its edge. The twin starts in the same state with the same speed, on a flat floor in the
+fight's own surroundings, at the height above it that the flight has above the floor it ends on.
+
+`flights.py` holds a model of the level and of both rules, written from this page and not from the runtime. **Expected from it**: both rules
+pass the three hard cases; while falling, *floor below* gives 148 wrong answers in all and *held* 549; *floor below* is wrong only where he passes over
+one surface and lands on another, and on the slope; *held* is right there once (`past_platform.jump`) and wrong wherever he lands on another
+height than he left. The control breaks hard case 2 in the hit's falls. The ground of every tick is compared with the model's as well.
+
 ### Numbers expected for Bola
 
 From his own constants: 7 up, gravity 0.25, walking 2 a tick. Moves are counted from the tick he leaves.
