@@ -363,3 +363,16 @@ timer, no win, no intro; state 0 with control. **Fails if** he enters a win, los
 
 **Run**: with physics at 30, 60 and 120 every scene gives the same bytes. On 4.7.2 (official build) every scene and every flight, in all four modes, gives 4.8's bytes, and the three ways to ask the level
 give the same answers. From memory and now checked: a plain ray does ignore the one-way flag, so what one passes from below is on a layer of its own.
+
+## What it costs
+
+**Run** on a quiet machine (2026-12-26, one desktop PC, at bcea0f5), medians.
+
+- **A fight**, exported, seven rounds of each in turn, before the seam (a7fa65b) and after it: a tick of the whole fight 2,134 and 2,161 us, 1.3 % more, of the 4,000 the plan allows.
+  The other three measures rise by 1.2 to 1.5 %. Every fight ends in the same state in both.
+- **21 Bolas walking in the level** (`check/crowd_time.gd`, the editor's build, three runs within 0.5 % of each other): a tick takes 6.3 ms, and 6.4 ms with the fight's
+  surroundings in the level's place. The level's own calls take about 0.80 ms of it, 38 us a Bola, against 0.36 ms and 17 us for the fight's; the calls that ask who is near are
+  counted twice where a turn asks them. 231 rays a tick. That the whole tick is no longer in the level fits its short lists of enemies, which nothing here measured apart.
+- **One question to the level** (`check/queries.gd -- cost`): a ray 1.1 us, a box 1.3, a body 1.8.
+
+A phone was not timed.
