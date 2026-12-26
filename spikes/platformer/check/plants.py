@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Do the level's checks catch an error in it? Each plant changes one thing in a copy of level_environment.gd and is held against the scenes
-(check.sh), the flights (flights.sh) and the keyboard (keys.gd). build.sh and the kit's import come first; GODOT_BIN names Godot.
+and the keyboard (check.sh) and the flights (flights.sh). build.sh and the kit's import come first; GODOT_BIN names Godot.
 
     python check/plants.py <work folder> [--jobs n] [--only <text>]"""
 import os
@@ -60,7 +60,7 @@ def slot(work, n):
 
 
 def checks(project, out):
-    """What of the checks fails: the scenes by name, the flights, the keyboard"""
+    """What of the checks fails: the scenes by name, keys, touch, the flights"""
     bash = shutil.which('bash')
     scenes = subprocess.run([bash, 'check/check.sh', str(out / 'scenes')], cwd=project, capture_output=True, text=True)
     lines = scenes.stdout.splitlines()
@@ -70,9 +70,7 @@ def checks(project, out):
     flights = subprocess.run([bash, 'check/flights.sh', str(out / 'flights')], cwd=project, capture_output=True, text=True).stdout
     fails += ['flights'] if flights != EXPECTED.get('flights', flights) else []
     EXPECTED.setdefault('flights', flights)
-    keys = subprocess.run([sys.executable, str(REPO / KIT / 'kit.py'), 'scratch', 'check/keys.gd', '--project', '.', '--config', str(REPO / CONFIG), '--strict',
-                           '--timeout', '60'], cwd=project, capture_output=True, text=True)
-    return fails + (['keys'] if keys.returncode else [])
+    return fails
 
 
 EXPECTED = {}

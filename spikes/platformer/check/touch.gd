@@ -40,6 +40,17 @@ func _play() -> void:
 	_drag(0, STICK + Vector2(-60, -500))
 	_is("stick up: no jump", touch.keys() & CommandList.HELD_U, 0)
 	_finger(0, false, STICK)
+	_finger(0, true, STICK)
+	_drag(0, STICK + Vector2(300, 0))
+	_drag(0, STICK + Vector2(260, 0))
+	_is("40 back from the far right, the stick has come along: still right", touch.keys(), CommandList.HELD_R)
+	_drag(0, STICK + Vector2(150, 0))
+	_is("150 back: left, though the thumb is right of where it began", touch.keys(), CommandList.HELD_L)
+	_finger(0, false, STICK)
+	_finger(0, true, STICK)
+	_drag(0, STICK + Vector2(15, 0))
+	_is("a thumb that only rests on it: nothing", touch.keys(), 0)
+	_finger(0, false, STICK)
 	await _wait(30)
 	_is("let go: he stands", [hero.state_no, touch.keys()], [0, 0])
 
@@ -95,6 +106,7 @@ func _play() -> void:
 	touch._back()
 	touch._back() # Android reports one press twice
 	_is("the back button pauses", paused, true)
+	await _wait(3) # a second press would have ended the run by here, and without its last line
 	print("touch: %d failed" % _failed)
 	quit(1 if _failed > 0 else 0)
 

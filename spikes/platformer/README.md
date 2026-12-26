@@ -23,7 +23,7 @@ Milestone 3.
 
 **On an Android phone:** `level/touch/` has a stick, a jump, the six attacks (LK MK HK are a b c, LP MP HP are x y z; a finger between
 two presses both), *Lock facing* in place of Shift, and a pause, which Android's back button and leaving the app open too. It answers the
-level with the same held keys as the keyboard does. On a PC it shows with `-- --touch`, and `check/touch.gd` plays it with fingers. The
+level with the same held keys as the keyboard does. On a PC it shows with `-- --touch`, and `check/touch.gd`, which `check.sh` runs, plays it with fingers. The
 preset *Android* (arm64) builds the app: `kit.py export Android build/android/Bola.apk`, after `build.sh` and `kit.py import`, with a key in
 `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` and `_PASSWORD`.
 
