@@ -2,7 +2,7 @@
 # Plays the scenes of run.gd through the kit's scratch runner, some at a time, and checks them (check.py). build.sh and the kit's
 # import come first. GODOT_BIN names Godot.
 #
-#   check/check.sh <folder for the traces> [option ...]     the options are run.gd's: rate=30 rule=held ledge=fall
+#   check/check.sh <folder for the traces> [option ...]     the options are run.gd's: rate=30 rule=held
 set -uo pipefail
 out=$1
 shift

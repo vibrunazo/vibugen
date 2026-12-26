@@ -39,11 +39,10 @@ func _physics_process(_delta: float) -> bool:
 		150: _saw["up jumps"] = e.state_no == 50 and e.pos.y < -30
 		220:
 			_saw["1 changes the height's rule"] = _level.environment.rule == 1
-			_saw["2 changes the ledge's"] = _level.environment.ledge == 1
 			_saw["3 changes the rate"] = Engine.physics_ticks_per_second == 30
 			_saw["F1 hides the numbers"] = not _level._overlay
 		234: _saw["F5 starts again"] = e.pos.x == 0 and _level.world.ticks < 12
 	if _frame == 236:
 		print("KEYS ", _saw)
-		quit(1 if false in _saw.values() or _saw.size() != 10 else 0)
+		quit(1 if false in _saw.values() or _saw.size() != 9 else 0)
 	return false

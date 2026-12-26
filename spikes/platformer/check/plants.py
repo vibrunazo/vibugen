@@ -18,17 +18,16 @@ CROSSED = '''func _crossed(from: Vector2, to: Vector2, slope: float) -> float:
 	var y := minf(from.y, to.y) - slope
 	while y < to.y:
 		var hit := _ray(Vector2(to.x, y), to, '''
-PLANTS = [ # the first eight are the review's
+PLANTS = [ # the first eight are the review's, the fifth changed since: its key is gone
     ('a passed surface is not kept', 'p.passed = e.pos.y > e.ground_y\n	elif', 'p.passed = false\n	elif'),
     ('the lowest wall ray a step up in the air too', 'STEP if standing else 0.1', 'STEP'),
     ('walls asked from the new x', '_ray(Vector2(p.at.x, feet - up)', '_ray(Vector2(x, feet - up)'),
     ('the dead count as enemies', 'o.alive() and o.life > 0 and ', ''),
-    ('an attack falls though the key says stops', 'ledge == Ledge.STOP and not e.ctrl', 'ledge == Ledge.STOP and e.move_type == "H"'),
+    ('one without control stays over nothing', '	elif own:\n', '	elif own and e.ctrl:\n'),
     ('one hit off a ledge goes to state 50', 'if e.move_type == "H":\n		StateRunner', 'if false:\n		StateRunner'),
     ('heights are not rounded', 'roundf(y / e.local_scale * GRID) / GRID', 'y / e.local_scale'),
     ('a jump-through platform is not passed', CROSSED + 'FLOORS', CROSSED + 'SOLID'),
-    ('the ledge goes by the move type', 'ledge == Ledge.STOP and not e.ctrl', 'ledge == Ledge.STOP and e.move_type != "I"'),
-    ('one stopped keeps his speed', '			e.vel.x = 0.0', '			pass'),
+    ('one who attacks stays over nothing', '	elif own:\n', '	elif own and e.move_type != "A":\n'),
     ('the enemy lists are not dropped', '	world.enemy_near_changed = true', '	pass'),
     ('an enemy counts at any distance', 'd.x <= reach.x and ', ''),
     ('an enemy counts at any height', ' and d.y <= reach.y', ''),

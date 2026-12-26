@@ -15,8 +15,6 @@ enum Rule {
 	BELOW, ## the nearest surface under its feet, on every tick
 	HELD, ## the last one it stood on, until it falls to that height or passes another
 }
-## What one without control does at a ledge, in an attack or a slide after a hit. One who has control, and walks or runs, always falls.
-enum Ledge { STOP, FALL }
 
 const PIXELS := 3.0 # Godot's, to a unit
 const FLOORS := 0b11 # the layers a floor may be on: 1 solid, 2 platforms passed from below
@@ -29,7 +27,6 @@ const STEEP := 0.7 # a surface whose normal is more level than this is a wall
 
 var space: PhysicsDirectSpaceState2D
 var rule := Rule.BELOW
-var ledge := Ledge.STOP
 ## An enemy farther than this, along and up, does not count.
 var reach := Vector2(320, 50)
 ## With nothing below, the ground is here, and whoever reaches it is out of the level.
@@ -182,12 +179,6 @@ func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
 	p.passed = false
 	var ground := e.ground_y * e.local_scale
 	var here := _floor(to.x, ground - STEP, ground + STEP)
-	if is_nan(here) and ledge == Ledge.STOP and not e.ctrl:
-		var x := _last_floor(p.at.x, to.x, ground)
-		if not is_nan(x):
-			e.set_pos_x(x / e.local_scale, true)
-			e.vel.x = 0.0 # or what is left of it takes him over as soon as he has control
-			here = _floor(e.pos.x * e.local_scale, ground - STEP, ground + STEP)
 	if not is_nan(here):
 		_set_ground(e, here)
 		if e.pos.y != e.ground_y:
@@ -198,7 +189,7 @@ func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
 	# else it was pushed off: it stands on nothing until its own turn, which walks it off
 
 
-# Off a ledge: into the falling half of its own jump, or, hit, into its own fall
+# Off a ledge, whatever it was doing there: into the falling half of its own jump, or, hit, into its own fall
 func _walk_off(e: Entity) -> void:
 	if e.move_type == "H":
 		StateRunner.change_state(e, 5050 if e.ghv.fallflag or e.state_type == "L" or not e.alive() else 5040, -1, 0, e.char_data)
@@ -282,19 +273,6 @@ func _crossed(from: Vector2, to: Vector2, slope: float) -> float:
 			return at.y
 		y = at.y + 0.01
 	return NAN
-
-
-# The place nearest to x, coming from one that has a floor, that still has it; NAN when it starts with none
-func _last_floor(from_x: float, x: float, ground: float) -> float:
-	if is_nan(_floor(from_x, ground - STEP, ground + STEP)):
-		return NAN
-	for i in 6:
-		var middle := (from_x + x) / 2.0
-		if is_nan(_floor(middle, ground - STEP, ground + STEP)):
-			x = middle
-		else:
-			from_x = middle
-	return from_x
 
 
 func _ray(from: Vector2, to: Vector2, layers: int) -> Dictionary:

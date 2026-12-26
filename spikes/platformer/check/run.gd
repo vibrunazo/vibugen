@@ -2,7 +2,7 @@
 # float as its 32 bits: the state, the place, the speed and the ground (README.md says what each must show). Through the kit's scratch runner:
 #
 #   python runtimes/godot/addons/godot_kit/kit.py scratch check/run.gd --project spikes/platformer --config <kit config> --strict \
-#     -- <scene> <out> [rate=60] [rule=below|held] [ledge=stop|fall]
+#     -- <scene> <out> [rate=60] [rule=below|held]
 extends SceneTree
 
 const R := 8
@@ -25,13 +25,10 @@ const SCENES := {
 	"leap": {"at": Vector2(60, 0), "ticks": 30, "keys": [], "do": {10: "leap"}}, # moved 100 along at once, by no speed of his, into the ledge's side
 	"leap_thin": {"at": Vector2(0, 0), "ticks": 30, "keys": [], "do": {10: "leap"}, "bodies": [Rect2(40, -100, 4, 100)]}, # into a wall 4 thick
 	"corner": {"at": Vector2(60, 0), "ticks": 70, "keys": [], "do": {5: "corner"}}, # falling past the ledge's corner, his axis 4.5 beside it
-	"attack_stop": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]]}, # the slide kick over the upper ledge's edge
-	"attack_fall": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]], "ledge": 1},
-	"hit_stop": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}}, # hit off the lower ledge
-	"hit_fall": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}, "ledge": 1},
-	"lying_stop": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}}, # knocked down, sliding off the upper one
-	"lying_fall": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}, "ledge": 1},
-	"land_stop": {"at": Vector2(300, -121), "ticks": 60, "keys": [], "do": {5: "land"}}, # landing at the upper ledge's edge, sliding
+	"attack_fall": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]]}, # the slide kick over the upper ledge's edge
+	"hit_fall": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}}, # hit off the lower ledge
+	"lying_fall": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}}, # knocked down, sliding off the upper one
+	"land_fall": {"at": Vector2(300, -121), "ticks": 90, "keys": [], "do": {5: "land"}}, # landing at the upper ledge's edge, and sliding over it
 	"next_block": {"at": Vector2(-20, 0), "ticks": 60, "keys": [], "do": {5: "sink"}, "bodies": [Rect2(0, -20, 50, 20), Rect2(50, -20, 40, 20)]},
 	"mover_under": {"at": Vector2(536, -1), "ticks": 60, "keys": [], "do": {10: "over"}}, # the lift comes up under one just over it
 	"dead": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 60, "keys": [], "do": {10: "kill"}},
@@ -66,7 +63,6 @@ func _initialize() -> void:
 	if scene.has("other"):
 		_level.start_other = scene["other"]
 	_do = scene.get("do", {})
-	_level.environment.ledge = scene.get("ledge", 0)
 	_level.ready.connect(_blocks.bind(scene.get("bodies", [])))
 	_level.start = scene["at"]
 	for o in args.slice(2):
@@ -77,8 +73,6 @@ func _initialize() -> void:
 				_level.environment.rule = ["below", "held"].find(o.get_slice("=", 1))
 			"mover": # moved by Godot's frames, not by the world's ticks
 				_level.environment.movers_by_frame = true
-			"ledge":
-				_level.environment.ledge = ["stop", "fall"].find(o.get_slice("=", 1))
 	Engine.max_physics_steps_per_frame = 8
 	_last = scene["ticks"]
 	_out = FileAccess.open(args[1], FileAccess.WRITE)

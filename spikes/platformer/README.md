@@ -18,7 +18,6 @@ Milestone 3.
 | Z X C, A S D | kicks a b c, punches x y z |
 | Shift, held | he does not turn: for walking backwards, and for the many moves that begin with "back" |
 | 1 | what the ground is while he is in the air: the floor below him, or the last one he stood on |
-| 2 | an attack or a slide that reaches a ledge: stops there, or falls |
 | 3 | physics at 60, 30 or 120 a second; the game's speed must not change |
 | F1, F5 | the numbers and the yellow lines (what each measures his height from); start again |
 
@@ -109,13 +108,9 @@ would stop him like a wall.
 he reaches it, and there the level takes him out and puts him back. **Fails if** any tick over the pit has `Pos Y >= 0`, or
 he enters state 52 there.
 
-**Walking off.** Standing with no floor within a step: with control he goes to state 50, his own jump's falling part,
-keeping his speed, at the place in his turn where a landing is handled. Without control, in an attack or in a slide after
-a hit, a key picks between stopping at the edge and falling: an attack falls into state 50 and gets his control back, a hit into 5050 if
-it makes him fall or he lies, else into 5040. Which is right is the owner's to decide by playing.
-
-This first said "in move type I" for "with control", and it was wrong (found by reading, for the scenes below): Bola's slide kick is no attack any more from its eighth picture on, still
-sliding. He would have stopped at the edge and gone over it a moment later. One who is stopped loses his speed too, or it takes him over as soon as he has control.
+**Walking off.** Whoever stands with no floor within a step falls, whatever they were doing: the owner's decision (2026-12-25), after seeing an attack and a slide
+after a hit both stop at the edge and fall off it. They go to state 50, their own jump's falling part, with control and keeping
+their speed, at the place in their turn where a landing is handled; one who is hit goes into 5050 if it makes them fall or they lie, else into 5040.
 
 ### The two rules, and what decides
 
@@ -203,10 +198,10 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `jump_up`, `through` | onto the lower ledge on move 47; up through the platform and onto it on move 46, 3.417 past it |
 | `wall` | he walks on the spot, his axis 10 from the wall |
 | `corner` | falling beside the lower ledge's corner, his feet still over its top as he comes within 10 of it: he goes on to 95.5, 4.5 from it, no further, and lands |
-| `attack_stop`, `attack_fall` | the slide kick at the upper ledge: he stays on it, at most 0.24 from the edge, and stands up there; or he goes into state 50 with control on the tick he is over it and comes down on the far floor |
-| `hit_stop`, `hit_fall` | the other one, hit at the lower ledge's edge: stops there; or goes into 5040 and lands standing |
-| `lying_stop`, `lying_fall` | lying in 5110, sliding: stops there and gets up; or goes into 5050 and lands once he is 25 below the floor |
-| `land_stop` | landing at the edge at 4 along, he slides to it without control and stops, and is still there when he has it |
+| `attack_fall` | the slide kick at the upper ledge: he goes into state 50 with control on the tick he is over the edge and comes down on the far floor |
+| `hit_fall` | the other one, hit at the lower ledge's edge: goes into 5040 and lands standing |
+| `lying_fall` | lying in 5110, sliding: goes into 5050 and lands once he is 25 below the floor |
+| `land_fall` | landing at the edge at 4 along, he slides over it before he has control: from state 52 into 50, and down to the floor in as many moves as `walk_off` |
 | `next_block` | knocked down onto two blocks side by side, 20 high: he sinks into the first, goes on under its top into the second, and lands on it once he is 25 below |
 | `mover_under` | one 0.2 over the lift as it rises by 0.43 lands on it on that tick |
 | `above_later` | the lift takes him over the other one: P2 until he is more than 50 up, though neither moves along |
@@ -226,23 +221,22 @@ of what he does: a trace's line is written at the tick's end, when state 52 has 
 the landing read from the tick before; and `jump_up` held up until it jumped again, onto the next ledge.
 
 **What the scenes for the review's six errors found (run).** On the level as it was, 25 of 28 were as expected. Three things were wrong in the level, and
-are changed: a slide kick over a ledge that says stops slipped off it once the kick was no attack any more (the rule goes by control now, and one who is
-stopped loses his speed); a dead enemy stayed P2 as long as nobody moved along, and one taken up by a lift too (the lists of who is near are dropped every
+are changed: a slide kick that was to stop at a ledge slipped off it once the kick was no attack any more (the setting that stopped him is gone since); a dead enemy stayed P2 as long as nobody moved along, and one taken up by a lift too (the lists of who is near are dropped every
 tick now); and an enemy whose life is 0 still counted on the tick before the world marks him dead. Three things were wrong in the checks: one who lies
-bounces, so `Pos Y` 0 is asked only of one who stands or crouches; `lying_stop` left him his control, so he fell; and `next_block` was built with one block
+bounces, so `Pos Y` 0 is asked only of one who stands or crouches; one who was put into state 5110 kept his control; and `next_block` was built with one block
 of its two, because Godot connects a function to a signal only once whatever is bound to it, and with the join before the place where he sinks. The engine
 had printed an error for that and the run still passed: an engine error in a scene's log fails the scene now.
 
 **Planted errors** (`check/plants.py <work folder> --jobs 2`, about four minutes, **run**): 28 changes to `level_environment.gd`, one at a time, each held against the scenes, the
-flights and the keyboard; the first eight are the review's. All 28 are caught. Before `land_stop`, `next_block` and `mover_under`
-were there it was 24.
+flights and the keyboard; eight are the review's. All 28 were caught. Before the scenes for a slide out of a
+landing, `next_block` and `mover_under` were there it was 24. With the ledge's setting gone there are 27: two that were about it are replaced by two in which one who attacks, or has no control, stays over nothing.
 
 **Random keys** (`check/random.sh <folder> 15000`, eight runs, 120,000 ticks, **run**) found what no scene had: beside a ledge's corner he
 fell into the ledge, and stayed inside for thousands of ticks. The lowest ray for walls was a step above the feet in the air too, and went over the
 corner. In the air it is at the feet now, and nothing breaks: nobody inside a wall above his floor, nobody standing off the ground, no fall in
 state 50 past the ground, no move of more than 60 in a tick. Run again after the changes above, another 120,000 ticks: nothing breaks. The only stops are state 1600's.
 
-**The keyboard** (`check/keys.gd`, **run**): real key events through Godot's input; the arrows, a punch, Shift, 1, 2, 3, F1 and F5 each do what
+**The keyboard** (`check/keys.gd`, **run**): real key events through Godot's input; the arrows, a punch, Shift, 1, 3, F1 and F5 each do what
 the table above says.
 
 ## Three ways to ask the level
@@ -351,7 +345,7 @@ timer, no win, no intro; state 0 with control. **Fails if** he enters a win, los
   60 and 120.
 - A moving platform moved by the world's tick: the same bytes too. One that Godot moves, once for two of our ticks at 30, is
   expected to differ; how much is measured.
-- 4.8 is the target. The same scripts are run on 4.7.2 and what differs is reported. From memory, to be checked: a plain ray
+- 4.8 is the target. The same scripts are run on 4.7.2 and what differs is reported. (The owner has decided since, 2026-12-25: 4.8 and newer only. 4.7.2 is not run again.) From memory, to be checked: a plain ray
   ignores the one-way flag of a platform.
 
 **Run**: with physics at 30, 60 and 120 every scene gives the same bytes. On 4.7.2 (official build) every scene and every flight, in all four modes, gives 4.8's bytes, and the three ways to ask the level

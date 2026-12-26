@@ -1,6 +1,6 @@
 # The level under random keys, for what no scene thought of: every tick is held against what must be true of anyone in the level,
 # and each kind of break is counted, its first times printed with the keys' seed. Through the kit's scratch runner:
-#   ... scratch check/random.gd ... -- <seed> <ticks> [rule=held] [ledge=fall] [alone]
+#   ... scratch check/random.gd ... -- <seed> <ticks> [rule=held] [alone]
 extends SceneTree
 
 const KEYS := [0, 0, 1, 2, 4, 4, 4, 8, 8, 8, 8, 5, 9, 6, 10]
@@ -23,7 +23,6 @@ func _initialize() -> void:
 	_level = load("res://level/level.tscn").instantiate()
 	_level.alone = "alone" in args
 	_level.environment.rule = int("rule=held" in args)
-	_level.environment.ledge = int("ledge=fall" in args)
 	_level.script_input = _keys
 	_level.after_tick = _check
 	Engine.physics_ticks_per_second = 60

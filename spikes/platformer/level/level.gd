@@ -218,8 +218,6 @@ func _own_keys() -> void:
 		_overlay = not _overlay
 	if _pressed(KEY_1):
 		environment.rule = (environment.rule + 1) % LevelEnvironment.Rule.size() as LevelEnvironment.Rule
-	if _pressed(KEY_2):
-		environment.ledge = (environment.ledge + 1) % LevelEnvironment.Ledge.size() as LevelEnvironment.Ledge
 	if _pressed(KEY_3):
 		Engine.physics_ticks_per_second = RATES[(RATES.find(Engine.physics_ticks_per_second) + 1) % RATES.size()]
 		_part = 0
@@ -249,8 +247,7 @@ func _draw_top() -> void:
 			var g := _view.on_screen(e.pos.x * e.local_scale, e.ground_y * e.local_scale)
 			_top.draw_line(g - Vector2(30, 0), g + Vector2(30, 0), Color.YELLOW, 2.0) # what it measures its height from
 	lines.append("1  in the air, the ground is: %s" % ["the floor BELOW", "the last one stood on, HELD"][environment.rule])
-	lines.append("2  an attack or a slide at a ledge: %s        3  physics: %d a second" % [["STOPS", "FALLS"][environment.ledge],
-		Engine.physics_ticks_per_second])
+	lines.append("3  physics: %d a second" % Engine.physics_ticks_per_second)
 	lines.append("arrows move   Z X C kicks   A S D punches   Shift held: do not turn   F1 numbers   F5 start again")
 	var y := 712.0 - 18.0 * (lines.size() - 1)
 	_top.draw_rect(Rect2(160, y - 16, 960, 720), Color(0, 0, 0, 0.6))
