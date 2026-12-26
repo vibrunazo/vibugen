@@ -1,8 +1,9 @@
 # The level under random keys, for what no scene thought of: every tick is held against what must be true of anyone in the level,
 # and each kind of break is counted, its first times printed with the keys' seed. Through the kit's scratch runner:
-#   ... scratch check/random.gd ... -- <seed> <ticks> [alone] [edges] [bodies]
+#   ... scratch check/random.gd ... -- <seed> <ticks> [alone] [edges] [bodies] [dying]
 # edges: every second or so he is put just before a ledge's edge and an attack is pressed, half the time out of a crouch
 # bodies: with the level's plain enemies, each healed before it would die, and he is put beside one of them every few seconds
+# dying: they have little life and he is put beside one more often, an attack pressed half the time, so they die, leave the world and others of their kind come in
 extends SceneTree
 
 const KEYS := [0, 0, 1, 2, 4, 4, 4, 8, 8, 8, 8, 5, 9, 6, 10]
@@ -18,6 +19,13 @@ var _seen := {} # by kind of break: how often
 var _states := {}
 var _edges := false
 var _bodies := false
+var _dying := false
+var _world = null # the one the next three are of
+var _here := {} # by id: who is in it
+var _last_id := -1
+var _all := 0 # who is in it and who is still to come: always as many
+var _gone := 0
+var _came := 0
 var _held_by := {} # by the body's name: how often it was taken
 var _next: Array[int] = [] # keys to hold first, a tick each
 var _over := {} # by state: how often an attack went over a ledge and on
@@ -30,6 +38,7 @@ func _initialize() -> void:
 	_limit = int(args[1])
 	_level = load("res://level/level.tscn").instantiate()
 	_bodies = "bodies" in args
+	_dying = "dying" in args
 	_level.empty = not _bodies
 	_level.alone = "alone" in args
 	_edges = "edges" in args
@@ -75,18 +84,26 @@ func _check() -> void:
 		_before.erase(hero)
 		var button := 1 << (4 + _rng.randi() % 6)
 		_next.assign([2, 2, 2, 2 | button, 2 | button] if _rng.randf() < 0.5 else [button, button])
-	if _bodies and _ticks % 300 == 0 and hero.state_no in [0, 20]:
+	_who_is_here()
+	if _bodies and _ticks % (90 if _dying else 300) == 0 and hero.state_no in [0, 20] and not _level.stand_ins.is_empty():
 		var s = _level.stand_ins[_rng.randi() % _level.stand_ins.size()]
 		var beside := Vector2(s.entity.pos.x - _rng.randf_range(-60, 60), s.entity.pos.y - 1)
 		if not _in_wall(beside, 2) and not _in_wall(beside, 25) and not is_nan(_level.environment._floor(beside.x, beside.y - 8, beside.y + 8)):
 			_level.environment.put(hero, beside)
 			_before.erase(hero)
+			if _dying and _rng.randf() < 0.5:
+				hero.set_facing(signf(s.entity.pos.x - beside.x))
+				var button := 1 << (4 + _rng.randi() % 6)
+				_next.assign([button, button])
 	for s in _level.stand_ins:
 		var named: String = s.victim.body.name
 		if s.taken and not _before.get(named, false):
 			_held_by[named] = _held_by.get(named, 0) + 1
 		_before[named] = s.taken
-		if s.victim.body.health < 100:
+		if _dying and s.victim.body.health > 40:
+			s.victim.body.health = 40
+			s.entity.life = 40
+		if not _dying and s.victim.body.health < 100:
 			s.victim.body.health = 200
 			s.entity.life = 200
 		if s.taken == s.victim.body.is_physics_processing():
@@ -111,12 +128,47 @@ func _check() -> void:
 		for up in [2.0, 25.0]: # over the floor it falls to: a hit fall goes 25 under it before it lands
 			if _in_wall(Vector2(e.pos.x, minf(e.pos.y, e.ground_y)), up):
 				_broke("its axis is in a wall, %d up" % int(up), e, who)
-		if not e.alive():
+		if not e.alive() and (e == _level.hero or not _dying):
 			_broke("dead", e, who)
 		_before[e] = [Vector2(e.pos.x, e.pos.y), e.state_no]
 	if _ticks >= _limit:
-		print("RANDOM %d ticks, %d states of yours, halts %s, attacks over a ledge %s, bodies taken %s, breaks %s" % [_ticks, _states.size(), _level.halts, _over, _held_by, _seen])
+		print("RANDOM %d ticks, %d states of yours, halts %s, attacks over a ledge %s, bodies taken %s, %d gone, %d come, breaks %s" % [_ticks, _states.size(), _level.halts, _over, _held_by, _gone, _came, _seen])
 		quit(0)
+
+
+# Who left and who came since the last tick, and that nothing is kept of one who is not here
+func _who_is_here() -> void:
+	var world = _level.world
+	var now := {}
+	for e in world.players:
+		if now.has(e.id):
+			_broke("two of one id", e, "id")
+		now[e.id] = e
+	if world != _world: # the level began again after a stop
+		_world = world
+		_here = now
+		_last_id = now.keys().max()
+		_all = now.size()
+	for id in now:
+		if not _here.has(id):
+			_came += 1
+			if id <= _last_id:
+				_broke("an id used before", now[id], "id")
+			_last_id = maxi(_last_id, id)
+	for id in _here:
+		if not now.has(id):
+			_gone += 1
+			_before.erase(_here[id])
+	_here = now
+	if now.size() + _level._to_come.size() != _all:
+		_broke("%d here and %d to come, of %d" % [now.size(), _level._to_come.size(), _all], _level.hero, "count")
+	for kept: Dictionary in [_level.environment._places, _level.environment.stand_ins]:
+		for id in kept:
+			if not now.has(id):
+				_broke("a place is kept of id %d, who is gone" % id, _level.hero, "kept")
+	var bodies: int = _level.get_node("Enemies").get_children().filter(func(b): return not b.is_queued_for_deletion()).size() if _bodies else 0
+	if _bodies and bodies != _level.stand_ins.size():
+		_broke("%d bodies and %d stand-ins" % [bodies, _level.stand_ins.size()], _level.hero, "count")
 
 
 func _in_wall(feet: Vector2, up: float) -> bool:

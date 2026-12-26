@@ -378,7 +378,7 @@ A fight calls neither. They follow what `Char.destroy` does for a helper.
 | `enemy` | `Enemy(0)` in the level is the living one, as `EnemyNear`'s answer is; in a fight it is the first in player order, dead or not |
 | `again` | two hundred join and leave: not one object more, and the last id is 257 |
 | `over` | the level's own rule, below: what keeps one who is dead, each alone |
-| `forgets` | gone from the level: his place, his palette in the drawing, and his sounds' players once they have ended |
+| `forgets` | gone from the level: his place, his palette in the drawing, and his sounds' players once they have ended. When the level begins again, with one there who had come in, it has the places of those who are there and no other |
 
 **The level's own rule**: one who is dead is taken out once he has lain for a second, his effects and projectiles have ended, nobody is bound to him and nobody is in his states. **A game that takes one out earlier
 cuts his effects off**, and may leave somebody in his states. Another comes in at the same place three seconds later. Whoever falls out at the level's bottom goes at once. A plain body that the game itself frees goes
@@ -397,6 +397,10 @@ on the next tick, held or not. **Expected** (`check/bodies.gd`):
 - `again` first counted an object more for each: the level's own record of his place, which the scene had not dropped (`LevelEnvironment.forget`). **What a game's surroundings keep of an entity is the game's to drop**; the world keeps nothing.
 - The arena's drawing and sounds, which the level uses, kept a palette's rows and up to 32 sound players for every number there had been. They drop them now, a cry heard to its end (`forgets`). And a character with no sounds at all was an error in them when he died.
 - The rows `over` and `forgets` were written before their run and committed after it.
+- **Random keys** (`check/random.sh <folder> 12000`, eighteen runs, 216,000 ticks, **run**): in four of the runs the enemies have little life and he is put beside one of them again and again. 45 went and
+  44 came in all, and every tick is held against this: as many are there and to come as at the beginning, no id is used twice, each stand-in has a body, and nothing is kept of one who is gone. It found one
+  mistake that no scene had: when the level began again after a stop by name, it kept the places of those who had come in. Nobody could take one over, since who comes in is given his own. The end of `forgets` is that
+  now, and with the correction nothing breaks. The 29 stops by name are all `Projectile`.
 
 ## Plain bodies
 

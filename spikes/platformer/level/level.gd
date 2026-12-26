@@ -139,11 +139,12 @@ func _char_data() -> CharData:
 
 func _new_world() -> void:
 	if world != null:
+		for e in world.players:
+			environment.forget(e)
 		world.free()
 	_sounds.stop_all()
 	stand_ins.clear()
 	_to_come.clear()
-	environment.stand_ins.clear()
 	for body in $Enemies.get_children():
 		$Enemies.remove_child(body)
 		body.queue_free()

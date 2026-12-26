@@ -422,3 +422,6 @@ func _forgets() -> void: # what the level and its drawing and sounds keep of one
 	_is("his cry goes on", _level._sounds.sounding(3).size() > 0, true)
 	_ticks(170)
 	_is("and ends", _level._sounds._places.has(3), false)
+	_until(func() -> bool: return _level.world.players.size() == 2)
+	_level._new_world() # with one there who had come in: his id is one that nobody has when it begins
+	_is("the level begins again", _level.environment._places.keys(), _level.world.players.map(func(e) -> int: return e.id))
