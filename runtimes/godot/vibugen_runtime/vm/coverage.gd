@@ -12,12 +12,6 @@ static var ran := {}
 static var opcodes := {} # file -> the opcodes evaluated, each as the opcode * 256 + what follows it (opcode)
 
 
-static func clear() -> void:
-	evaluated.clear()
-	ran.clear()
-	opcodes.clear()
-
-
 # The opcode at be[i - 1] is evaluated: with the member after a family's prefix, and with the first opcode of the block
 # that a redirect to p2 holds, by which P2Life and the like are told from p2's own.
 static func opcode(be: PackedByteArray, i: int) -> void:

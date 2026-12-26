@@ -61,7 +61,6 @@ func _initialize() -> void:
 				if not l.begins_with("#") and l.strip_edges() != "":
 					names.append(l.strip_edges())
 	Coverage.on = "coverage" in options
-	Coverage.clear()
 	var world
 	if seed_tick < 0: # from the round's start
 		world = TraceLib.world_at_start(args[0], ticks, args[1], "vm" in options, inputs, stage_path, life, power)

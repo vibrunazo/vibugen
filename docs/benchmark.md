@@ -595,3 +595,10 @@ If one differs, that is a finding of its own, and the time of that arm is not us
 the result, and the range is given in place of a figure. When they are on both sides, the arm is undecided and goes to the project's owner as that, with the range.
 
 **Over a limit**, or a sum over 8 ms, goes to the project's owner. Nothing is made faster in this step.
+
+**Not run yet, as of 2026-12-26.** No round that counts has been made: the machine was busy, and then the browser pane was not on screen. Two things were seen before the timing, and are told here for that reason:
+
+- **A trial of the page**, one round of each arm on the busy machine: all three ran to their end, with the desktop export's hashes. It gave 2,541, 4,817 and 4,502 µs a tick for arms 4, 4d and 7, and the desktop then took 1,517, 2,879 and
+  2,524. It counts for nothing: other programs used over five cores.
+- **A page can say it is visible while it draws nothing**: with the pane off screen, `visibilityState` still said "visible" and no frame came for 3 seconds. The trial's page asked only that. The rule's first line is therefore checked more strictly from now on,
+  before any round that counts: the pane is on screen by the app's own word before the first round and after the last, and the page draws frames right before and right after each round.

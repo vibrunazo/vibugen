@@ -41,7 +41,7 @@ static func states_from(path: String) -> Dictionary:
 			ctrls.append(_block(c, children, who + c["file"]))
 		var no := int(s["no"])
 		var state := {"no": no, "old_pow": old_pow, "pool": pool, "block": _block(s["block"], ctrls, file), "counters": {},
-			"counter_count": int(s["persist_counters"]), "file": file}
+			"counter_count": int(s["persist_counters"])}
 		var run := Block.run_state.bind(state)
 		if no < 0:
 			out[no] = [run]

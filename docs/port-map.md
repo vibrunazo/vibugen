@@ -503,6 +503,11 @@ written from 0, failed nothing and was dropped: an argument trigger's range only
 ln/log choices, which no character reaches with that value. The two SelfAnimExist swaps failed nothing until probe 35
 gained `SelfAnimExist(1 / 0)`. Round flow, stop A (labelled `s7a:`): 36 swaps over the countdown, the start, posReset, the global flags, VarRangeSet, RoundNo, RoundsExisted, AuthorName and PalNo; 29 fail a check (the trace tests 27, the four-way check 2). The 7 that fail none are in the rows above: the timer counted under timerfreeze, the intro skip at ctrl.time and after the round call, RoundsExisted from the other side, VarRangeSet's last from 60, a range of one refused, and the whole-map clear from a later first. After the review, probe 50's second part and `vgexpr`'s row 90 close three of the 7, last's default, a range of one and the whole-map clear (the 6 VarRangeSet swaps run again: 6 caught), and the sweep's PalNo default. The statement sweep over the new lines: 183 mutants, 111 caught (the trace tests 108, three of them alone after a timeout; the four-way check 3), 72 caught by nothing, in the rows above.
 
+**The record of what a run reached** (`vm/coverage.gd` and the lines of `block.gd`, `exp.gd`, `controllers.gd` and `char_vm.gd` that fill it, for `docs/coverage.md`; not IKEMEN GO's, and nothing in a game reads it).
+`sweep.py` and the swap check leave it out, since they run the tests without the records. So it was swept by hand on 2026-12-26, in a copy with the records on: twelve lines taken out or altered, one at a time, ten caught by six of the
+tests that keep a record. **Unchecked, 2**, by any of the 169 records: the file set at a state's entry (`Controllers.enter`), which only a Statedef's own expressions need, and that a controller which a hit pause holds back does not count
+as run.
+
 ## vibugen's own common states: `common/vibugen-common.cns`
 
 Not ports of IKEMEN GO's functions: new states, written for vibugen from the behaviour of IKEMEN GO's common states

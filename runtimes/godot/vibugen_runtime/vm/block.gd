@@ -21,7 +21,6 @@ const MAX_INT32 := 2147483647
 static func run_state(e: Entity, _owner: CharData, state: Dictionary) -> bool:
 	Exp.old_pow = state["old_pow"] # sys.workingState = sb
 	Exp.pool = state["pool"]
-	Coverage.file = state["file"]
 	var ps: Array
 	if state["no"] < 0:
 		ps = state["counters"].get_or_add(e.player_no, [])
