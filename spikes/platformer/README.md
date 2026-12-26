@@ -529,6 +529,8 @@ give the same answers. From memory and now checked: a plain ray does ignore the 
 
 - **A fight**, exported, seven rounds of each in turn, before the seam (a7fa65b) and after it: a tick of the whole fight 2,134 and 2,161 us, 1.3 % more, of the 4,000 the plan allows.
   The other three measures rise by 1.2 to 1.5 %. Every fight ends in the same state in both.
+- **A fight again**, before the plain bodies, joining and leaving (7ffff73) and after them (ece61cb), exported, five rounds of each in turn: 2,244 and 2,241 us. The other three measures differ by at most 0.3 %. Every fight ends in the
+  same state in both.
 - **21 Bolas walking in the level** (`check/crowd_time.gd`, the editor's build, three runs within 0.5 % of each other): a tick takes 6.3 ms, and 6.4 ms with the fight's
   surroundings in the level's place. The level's own calls take about 0.80 ms of it, 38 us a Bola, against 0.36 ms and 17 us for the fight's; the calls that ask who is near are
   counted twice where a turn asks them. 231 rays a tick. That the whole tick is no longer in the level fits its short lists of enemies, which nothing here measured apart.
