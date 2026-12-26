@@ -23,7 +23,7 @@ const SCENES := {
 	"jump_up": {"at": Vector2(60, 0), "ticks": 110, "keys": [[5, 8, U], [5, 60, R]]}, # onto the lower ledge
 	"wall": {"at": Vector2(60, 0), "ticks": 70, "keys": [[5, 60, R]]}, # against the lower ledge's side
 	"leap": {"at": Vector2(60, 0), "ticks": 30, "keys": [], "do": {10: "leap"}}, # moved 100 along at once, by no speed of his, into the ledge's side
-	"leap_thin": {"at": Vector2(0, 0), "ticks": 30, "keys": [], "do": {10: "leap"}, "thin": 40}, # into a wall 4 thick
+	"leap_thin": {"at": Vector2(0, 0), "ticks": 30, "keys": [], "do": {10: "leap"}, "bodies": [Rect2(40, -100, 4, 100)]}, # into a wall 4 thick
 	"corner": {"at": Vector2(60, 0), "ticks": 70, "keys": [], "do": {5: "corner"}}, # falling past the ledge's corner, his axis 4.5 beside it
 	"attack_stop": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]]}, # the slide kick over the upper ledge's edge
 	"attack_fall": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]], "ledge": 1},
@@ -31,8 +31,12 @@ const SCENES := {
 	"hit_fall": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}, "ledge": 1},
 	"lying_stop": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}}, # knocked down, sliding off the upper one
 	"lying_fall": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}, "ledge": 1},
+	"land_stop": {"at": Vector2(300, -121), "ticks": 60, "keys": [], "do": {5: "land"}}, # landing at the upper ledge's edge, sliding
+	"next_block": {"at": Vector2(-20, 0), "ticks": 60, "keys": [], "do": {5: "sink"}, "bodies": [Rect2(0, -20, 40, 20), Rect2(40, -20, 40, 20)]},
+	"mover_under": {"at": Vector2(536, -1), "ticks": 60, "keys": [], "do": {10: "over"}}, # the lift comes up under one just over it
 	"dead": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 60, "keys": [], "do": {10: "kill"}},
 	"far": {"at": Vector2(370, 0), "other": Vector2(700, -21), "ticks": 40, "keys": [[5, 40, R]]}, # P2 only once he is within 320
+	"above_later": {"at": Vector2(536, -1), "other": Vector2(485, -1), "ticks": 200, "keys": [], "mover": true}, # the lift takes him 50 over the other
 	"above": {"at": Vector2(60, 0), "other": Vector2(170, -61), "ticks": 10, "keys": []}, # 60 up: no P2
 	"pit": {"at": Vector2(470, 0), "ticks": 140, "keys": [[5, 60, R]]},
 	"slope": {"at": Vector2(-100, 0), "ticks": 160, "keys": [[5, 110, L]]}, # up the slope and onto the plateau
@@ -57,13 +61,13 @@ func _initialize() -> void:
 	var scene: Dictionary = SCENES[args[0]]
 	_level = load("res://level/level.tscn").instantiate()
 	_level.alone = not scene.has("other")
-	_level.still = not args[0].begins_with("mover")
+	_level.still = not (args[0].begins_with("mover") or scene.has("mover"))
 	if scene.has("other"):
 		_level.start_other = scene["other"]
 	_do = scene.get("do", {})
 	_level.environment.ledge = scene.get("ledge", 0)
-	if scene.has("thin"):
-		_level.ready.connect(_wall.bind(scene["thin"]))
+	for r: Rect2 in scene.get("bodies", []):
+		_level.ready.connect(_block.bind(r))
 	_level.start = scene["at"]
 	for o in args.slice(2):
 		match o.get_slice("=", 0):
@@ -104,6 +108,19 @@ func _write() -> void:
 		"corner":
 			_level.environment.put(hero, Vector2(88, -62))
 			_enter(hero, 50, Vector3(2.5, 0.5, 0))
+		"land":
+			_level.environment.put(hero, Vector2(318, -125))
+			hero.set_pos_y(-125, true)
+			_enter(hero, 50, Vector3(4, 2, 0))
+		"sink":
+			_level.environment.put(hero, Vector2(10, -60))
+			hero.ghv.yaccel = 0.35
+			_enter(hero, 5050, Vector3(3, 2, 0))
+		"over":
+			var at := Vector2(536, hero.ground_y - 0.2)
+			_level.environment.put(hero, at)
+			hero.set_pos_y(at.y, true)
+			_enter(hero, 50, Vector3.ZERO)
 		"lie":
 			hero.ghv.yaccel = 0.35
 			_enter(hero, 5110, Vector3(4, 0, 0))
@@ -113,18 +130,18 @@ func _write() -> void:
 
 
 static func _enter(e, state: int, vel: Vector3) -> void:
-	StateRunner.change_state(e, state, -1, -1, e.char_data)
+	StateRunner.change_state(e, state, -1, int(state == 50), e.char_data) # one knocked down has no control
 	StateRunner.state_change_2(e)
 	e.vel = vel
 
 
-# A wall 4 thick and 100 high on the floor, before the level's first tick
-func _wall(x: float) -> void:
+# One more solid body in the level, before its first tick
+func _block(r: Rect2) -> void:
 	var shape := CollisionShape2D.new()
 	shape.shape = RectangleShape2D.new()
-	shape.shape.size = Vector2(4, 100) * 3.0
+	shape.shape.size = r.size * 3.0
 	var body := StaticBody2D.new()
-	body.position = Vector2(x + 2, -50) * 3.0
+	body.position = r.get_center() * 3.0
 	body.add_child(shape)
 	_level.add_child(body)
 
@@ -136,15 +153,15 @@ static func line(level, tick: int, e = null) -> String:
 	var mover := ""
 	if level.world.players.size() > 1:
 		var p2 = level.hero.p2()
-		mover = " player=%d p2=%d" % [e.player_no, p2.player_no if p2 != null else -1]
+		mover = " p2=%d" % [p2.player_no if p2 != null else -1]
 	if not level.environment.movers.is_empty(): # both movers' places, and who is held
 		var side: Vector2 = level.environment.movers[0].position / 3.0
 		var lift: Vector2 = level.environment.movers[1].position / 3.0
-		mover = " player=%d side=%s lift=%s hitpause=%d super=%d time=%d" % [e.player_no, _bits(side.x), _bits(lift.y), int(e.hit_pause()),
+		mover += " side=%s lift=%s hitpause=%d super=%d time=%d" % [_bits(side.x), _bits(lift.y), int(e.hit_pause()),
 			level.world.super_time, e.state_time]
-	return "%d state=%d %s%s anim=%d x=%s y=%s vx=%s vy=%s ground=%s posy=%s facing=%d ctrl=%d%s" % [tick, e.state_no,
+	return "%d state=%d %s%s anim=%d x=%s y=%s vx=%s vy=%s ground=%s posy=%s facing=%d ctrl=%d player=%d%s" % [tick, e.state_no,
 		e.state_type, e.move_type, e.anim_no, _bits(e.pos.x), _bits(e.pos.y), _bits(e.vel.x), _bits(e.vel.y), _bits(e.ground_y),
-		_bits(e.pos.y - e.ground_y), int(e.facing), int(e.ctrl), mover]
+		_bits(e.pos.y - e.ground_y), int(e.facing), int(e.ctrl), e.player_no, mover]
 
 
 static func _bits(v: float) -> String:

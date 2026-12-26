@@ -45,7 +45,7 @@ class Check:
     def common(self):
         """What holds in every scene: exactly 0 on the ground, never 0 or more in the air but on the tick it lands"""
         for r in self.rows:
-            if r['type'][0] != 'A' and r['state'] not in (40, 52):
+            if r['type'][0] in 'SC' and r['state'] not in (40, 52): # one who lies bounces, off the ground
                 self.that(r['posy'] == 0, f"tick {r['tick']}: stands in state {r['state']} with Pos Y {r['posy']}")
             if r['type'][0] == 'A' and r['state'] == 50 and r['tick'] > self.rows[0]['tick']:
                 self.that(r['posy'] < 0 or r['vy'] <= 0, f"tick {r['tick']}: falls in the air with Pos Y {r['posy']}")
@@ -130,7 +130,7 @@ def attack_fall(c):
 
 def slid(c, player, edge, way):
     """The first line of one who is past an edge, and the one before it"""
-    rows = [r for r in c.rows if r.get('player', '0') == player]
+    rows = [r for r in c.rows if r["player"] == player]
     i = next((i for i, r in enumerate(rows) if (r['x'] - edge) * way > 0), None)
     return (rows, None, None) if i is None else (rows, rows[i - 1], rows[i])
 
@@ -161,6 +161,30 @@ def lying_fall(c):
     c.that(any(r['state'] == 5100 for r in rows) and air and air[-1]['posy'] >= 25 and air[-1]['ground'] == 0, 'does not land 25 below the floor')
 
 
+def land_stop(c):
+    land = next((r['tick'] for r in c.rows if r['state'] == 52), 0)
+    c.that(land == 8, f'lands on tick {land}, not 8')
+    after = [r for r in c.rows if r['tick'] >= land]
+    c.that(1000 / 3 - 4 / 64 <= max(r['x'] for r in after) <= 1000 / 3, f"slides to {max(r['x'] for r in after)}, not to the edge")
+    c.that(all(r['type'][0] != 'A' for r in after) and after[-1]['state'] == 0, 'leaves the ledge')
+
+
+def next_block(c):
+    """From 40 over a block 20 high, 3 along a tick: he is 25 below its top, over the next one, on the tick this works out"""
+    y, v, n = -60.0, 2.0, 0
+    while y < -20 + 25:
+        y, v, n = y + v, v + 0.35, n + 1
+    air = [r for r in c.rows if r['state'] == 5050]
+    c.that(10 + 3 * n > 40 and len(air) == n and abs(air[-1]['x'] - (10 + 3 * n)) < 1e-3, f"{len(air)} ticks to {air[-1]['x']}, not {n} to {10 + 3 * n}")
+    c.that(any(r['state'] == 5100 and r['y'] == -20 for r in c.rows), 'does not land on the block')
+
+
+def mover_under(c):
+    r = next(r for r in c.rows if r['tick'] == 11)
+    c.that(r['state'] == 52 and r['posy'] == 0, f"after the lift has come up: state {r['state']}, Pos Y {r['posy']}")
+    c.that(all(r['posy'] == 0 for r in c.rows if r['tick'] > 11), 'is not on it later')
+
+
 def dead(c):
     for r in c.rows:
         c.that(r['p2'] == ('1' if r['tick'] <= 10 else '-1'), f"tick {r['tick']}: P2 is {r['p2']}")
@@ -169,6 +193,12 @@ def dead(c):
 def far(c):
     for r, o in zip(c.rows[::2], c.rows[1::2]):
         c.that(r['p2'] == ('1' if abs(o['x'] - r['x']) <= 320 else '-1'), f"tick {r['tick']}: P2 is {r['p2']}, {o['x'] - r['x']} away")
+    c.that({r['p2'] for r in c.rows} == {'1', '-1'}, 'never both')
+
+
+def above_later(c):
+    for r, o in zip(c.rows[::2], c.rows[1::2]):
+        c.that(r['p2'] == ('1' if o['y'] - r['y'] <= 50 else '-1'), f"tick {r['tick']}: P2 is {r['p2']}, {o['y'] - r['y']} below")
     c.that({r['p2'] for r in c.rows} == {'1', '-1'}, 'never both')
 
 
@@ -265,7 +295,7 @@ def mover_super(c):
 
 
 SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_stop=attack_stop, attack_fall=attack_fall, hit_stop=hit_stop,
-              hit_fall=hit_fall, lying_stop=lying_stop, lying_fall=lying_fall, dead=dead, far=far, above=above, pit=pit,
+              hit_fall=hit_fall, lying_stop=lying_stop, lying_fall=lying_fall, dead=dead, land_stop=land_stop, next_block=next_block, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
               slope=slope, slope_down=slope, through=through, ceiling=ceiling,
               mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 

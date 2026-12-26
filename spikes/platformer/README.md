@@ -206,6 +206,10 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `attack_stop`, `attack_fall` | the slide kick at the upper ledge: he stays on it, at most 0.24 from the edge, and stands up there; or he goes into state 50 with control on the tick he is over it and comes down on the far floor |
 | `hit_stop`, `hit_fall` | the other one, hit at the lower ledge's edge: stops there; or goes into 5040 and lands standing |
 | `lying_stop`, `lying_fall` | lying in 5110, sliding: stops there and gets up; or goes into 5050 and lands once he is 25 below the floor |
+| `land_stop` | landing at the edge at 4 along, he slides to it without control and stops, and is still there when he has it |
+| `next_block` | knocked down onto two blocks side by side, 20 high: he sinks 25 into the first and goes on into the second, and lands on it |
+| `mover_under` | one 0.2 over the lift as it rises by 0.43 lands on it on that tick |
+| `above_later` | the lift takes him over the other one: P2 until he is more than 50 up, though neither moves along |
 | `dead`, `far`, `above` | who is P2: nobody from the tick after the other one's life is 0; only one within 320; nobody 60 further up |
 | `leap_thin` | the same into a wall 4 thick: stopped at 30, 10 before it |
 | `leap` | put 100 further on at once, with no speed, he is stopped by the ledge's side at 90 |

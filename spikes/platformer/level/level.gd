@@ -173,6 +173,10 @@ func _tick() -> void:
 			_put_back(e)
 		elif e != hero and e.state_no == 0 and e.life < e.life_max / 2:
 			e.life = e.life_max # it is there to be hit
+		elif e != hero and e.state_no == 5150 and e.state_time > HOLD_AFTER_HALT:
+			e.ko = false
+			e.life = e.life_max
+			_put_back(e)
 	_look_at_hero(false)
 	if after_tick.is_valid():
 		after_tick.call()

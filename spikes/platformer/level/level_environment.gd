@@ -15,7 +15,7 @@ enum Rule {
 	BELOW, ## the nearest surface under its feet, on every tick
 	HELD, ## the last one it stood on, until it falls to that height or passes another
 }
-## What an attack or a slide after a hit does at a ledge. One who only walks always falls.
+## What one without control does at a ledge, in an attack or a slide after a hit. One who has control, and walks or runs, always falls.
 enum Ledge { STOP, FALL }
 
 const PIXELS := 3.0 # Godot's, to a unit
@@ -72,6 +72,7 @@ func put(e: Entity, at: Vector2) -> void:
 ## Once at the start of each of the world's ticks. No round here: the fight goes on from the first tick, with no timer and no end. What
 ## moves in the level moves here, and stands still with the world in a pause.
 func step_round(world) -> void:
+	world.enemy_near_changed = true # who counts goes by height and life too (enemies), and the world drops its lists only for a move along
 	if not movers_by_frame and not _held(world):
 		step_movers(world)
 
@@ -150,7 +151,7 @@ func turn(e) -> void:
 func enemies(e, all: Array, _for_p2: bool) -> Array:
 	return all.filter(func(o) -> bool:
 		var d: Vector2 = (_place_of(o) - _place_of(e)).abs()
-		return o.alive() and d.x <= reach.x and d.y <= reach.y)
+		return o.alive() and o.life > 0 and d.x <= reach.x and d.y <= reach.y)
 
 
 static func _place_of(e) -> Vector2:
@@ -181,10 +182,11 @@ func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
 	p.passed = false
 	var ground := e.ground_y * e.local_scale
 	var here := _floor(to.x, ground - STEP, ground + STEP)
-	if is_nan(here) and ledge == Ledge.STOP and e.move_type != "I":
+	if is_nan(here) and ledge == Ledge.STOP and not e.ctrl:
 		var x := _last_floor(p.at.x, to.x, ground)
 		if not is_nan(x):
 			e.set_pos_x(x / e.local_scale, true)
+			e.vel.x = 0.0 # or what is left of it takes him over as soon as he has control
 			here = _floor(e.pos.x * e.local_scale, ground - STEP, ground + STEP)
 	if not is_nan(here):
 		_set_ground(e, here)
@@ -201,7 +203,7 @@ func _walk_off(e: Entity) -> void:
 	if e.move_type == "H":
 		StateRunner.change_state(e, 5050 if e.ghv.fallflag or e.state_type == "L" or not e.alive() else 5040, -1, 0, e.char_data)
 	else:
-		StateRunner.change_state(e, 50, -1, 1 if e.move_type == "A" else -1, e.char_data)
+		StateRunner.change_state(e, 50, -1, 1, e.char_data)
 
 
 func _fly(e: Entity, p: Place, to: Vector2) -> void:
