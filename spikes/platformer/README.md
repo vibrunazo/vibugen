@@ -253,13 +253,13 @@ right after a ledge, which the end of the same turn does; the speed taken from o
 (below); two are the next check's. With them and three more there are 48 planted errors, some in `level.gd`, and 48 of 48 are caught.
 
 **With the plain bodies and with who comes and goes** the errors planted are also in the stand-in, the bodies, the arena's drawing and sounds, and the runtime's `World.join` and `World.leave`: one for each thing one is given
-or that is cleared. **Run**: 126 of 126 are caught. Nine were not at first: a new or a sharper scene for each of six, a script error beside good results
+or that is cleared. **Run**: 142 of 142 are caught, those the review of stop 2 asked for among them. Nine were not at first: a new or a sharper scene for each of six, a script error beside good results
 counts for two, and one line that did nothing is gone. The sweep's own deletions of the new lines in the runtime and in the arena's drawing and sounds (84), held against `come_and_go.sh`: 13 passed it. Three have a check now, one is
 the arena's own (its smoke test catches it), one is a default that `start_match` writes over, and eight are lines of `reset_round` that only moved: the fights' tests are for those, and
 `docs/port-map.md` names the one they do not check, the first animation of a character with no action 0.
 
 **Another size** (`check/scale.py <work folder>`, **run**): Bola's scale is 1, so nothing told whether the level turns its units into a character's. In a copy he is declared at 640 by 480 and the
-level made half as big for him, so in his own units nothing changes: 41 of 41 scenes have the same bytes. It takes the engine's own defaults that go by the scale
+level made half as big for him, so in his own units nothing changes: 44 of 44 scenes have the same bytes. It takes the engine's own defaults that go by the scale
 out of the comparison. One place was wrong and is right now: whoever falls out of the level was found by his own number for the height, not the level's.
 
 **Random keys** (`check/random.sh <folder> 15000`, eight runs, 120,000 ticks, **run**) found what no scene had: beside a ledge's corner he
@@ -434,8 +434,9 @@ Four walk in the level itself: two balls 40 across, a box 22 by 65 on the upper 
 | `own_loss` | it loses 50 by its own game, then 10 by the kick: 140 |
 | `throw_slope` | **no throw**: Bola asks for `P2Dist Y = 0`, and two on a slope are never at one height. He pushes it up the slope |
 | `p2` | of two, the nearer on the ledge 60 up is not his P2; the one on his own floor is |
-| `waits_super`, `waits_pause` | a pause of 30 ticks: the body that moves itself stands still on the same ticks as the level's platforms, and goes on with what it had. In the first it is falling, 2/9 a tick faster on each: the fall is the same with the 30 ticks taken out. In the second it walks, 1/3 a tick; another, whose game had its physics off, has them off after it too |
+| `waits_super`, `waits_pause`, `waits_one` | a pause of 30 ticks, and one of a single tick, called in Bola's turn as a controller of his would: the body that moves itself stands still on the same ticks as the level's platforms, and goes on with what it had. In the first it is falling, 2/9 a tick faster on each: the fall is the same with the 30 ticks taken out. In the second it walks, 1/3 a tick; another, whose game had its physics off, has them off after it too |
 | `waits_fast` | the same at 120 of Godot's frames a second, two a tick: it stands still in every frame of the pause but the last, for Godot has it go on from the frame after the level's. So it is a frame early there, and at 60 exact |
+| `waits_held` | `throw_box` with a pause of 10 in the hold: held 10 ticks longer, and in no tick does its own `_physics_process` run too. No scene lets it while the world moves the body |
 | `goes_on` | in Bola's hit pause another one walks on, 1/3 on every tick |
 | `life_back` | hit for 10 and given 5 back by a state while it is taken: 195, and one `hurt`, of 10 |
 | `life_over` | its own game has given it 300, more than it began with: the kick leaves 290 |
@@ -447,9 +448,11 @@ Four walk in the level itself: two balls 40 across, a box 22 by 65 on the upper 
 | `bound_hit` (`check/run.gd`) | Bola hit in his own states and bound to the other one, 20 up: when the hit is over, and the bind with it, he falls. He does not stand there |
 | `attack_held` (`check/run.gd`) | Bola seized in the air, in an attack that went over a ledge, into a thrower's state of the ground (820): it holds him where he is for its 50 ticks, and he falls once it lets go |
 
-**The review of stop 2** (2026-12-26) asked for `waits_super` to `begins_again`. **Run**: 32 of 32. Before the change both pauses, `life_over` (which the review had not seen: the kick took 100, for a stand-in's life cannot go over what it began with)
+**The review of stop 2** (2026-12-26) asked for `waits_super` to `begins_again`. **Run**: 34 of 34. Before the change both pauses, `life_over` (which the review had not seen: the kick took 100, for a stand-in's life cannot go over what it began with)
 and the end of `inside` were wrong, and the others were as they are, unchecked. Corrected after the run: `life_back` gave the 5 before the damage was taken, where they were lost at the full 200, and `throw_flag` expected one wide box where the outline
 has one for each of the body's shapes. In every scene Bola now also finds, in his turn, a body that moves itself of the type of its state: without `state_change_2` in `StandIn.before` one that begins to fall counts as standing for a tick, and can be thrown.
+**What the first version of the pauses had wrong**, though its scenes passed (7e2cbdf): they called the pause between two ticks, and a controller calls it in one. Called so, the body stood still one tick more
+than the pause, from the tick of the call on. A planted error nothing caught led to it, a line that did the same as another. The scenes call it in Bola's turn now, and `waits_one` and `waits_held` are new.
 
 **Run.** 16 of 16 (`check/bodies.sh`) and `attack_held`, after these corrections. The kick's path is the hand-worked one on every tick: 3, 5.55, 7.72, 9.56, 11.13, 11.92.
 

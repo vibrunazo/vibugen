@@ -104,9 +104,11 @@ func after(environment: LevelEnvironment) -> void:
 		victim.body.global_position.x += (entity.pos.x - _put_at) * entity.local_scale * PIXELS
 	var was_taken := taken
 	taken = not free
-	# Godot counts what is switched on here from its next frame, and what is switched off in the frame that runs (measured): a body goes on
-	# with the first tick after a pause if it is let go at the end of the last one in it. As one begins, step_round stops it
-	victim.moves(free and not LevelEnvironment.held(entity.world))
+	# In a pause it stands still on the ticks the pause holds, as the level's platforms do. What is switched off here Godot leaves out of the
+	# frame that runs (measured), so it is stopped on the first of them, and let go when the last one's frame is over
+	victim.moves(free and not environment.holds)
+	if free and environment.holds and not LevelEnvironment.held(entity.world):
+		victim.moves.call_deferred(true)
 	if free and was_taken:
 		victim.give_back(Vector2(entity.vel.x * entity.facing, entity.vel.y) * entity.local_scale * PIXELS * 60)
 		entity.vel = Vector3.ZERO

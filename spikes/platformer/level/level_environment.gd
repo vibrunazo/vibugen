@@ -36,6 +36,8 @@ var movers_by_frame := false
 ## The rays asked for since the level began, for timing.
 var asked := 0
 
+## Whether a pause holds the tick that runs, or the last one that ran.
+var holds := false
 var _clock := 0 # the ticks the movers have gone
 var _from := {} # by mover, where it began
 ## The stand-ins of the plain bodies, by entity id
@@ -115,10 +117,8 @@ func forget(e: Entity) -> void:
 ## moves in the level moves here, and stands still with the world in a pause; so does a body that moves itself.
 func step_round(world) -> void:
 	world.enemy_near_changed = true # who counts goes by height and life too (enemies), and the world drops its lists only for a move along
-	if held(world):
-		for s in stand_ins.values():
-			s.victim.moves(false)
-	elif not movers_by_frame:
+	holds = held(world)
+	if not holds and not movers_by_frame:
 		step_movers(world)
 
 

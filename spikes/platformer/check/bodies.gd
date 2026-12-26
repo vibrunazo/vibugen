@@ -35,9 +35,11 @@ const SCENES := {
 	"kill": {"kind": "box", "health": 15, "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 560, "keys": [[10, 12, A], [70, 76, R], [100, 102, A]]},
 	"freed": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 100, "keys": [[5, 25, R]]}, # by the game, in his hold
 	"pit": {"kind": "box", "at": Vector2(430, 0), "body": Vector2(491, 0), "ticks": 200, "keys": [[10, 12, A]]},
-	"waits_super": {"kind": "box", "at": Vector2(-150, 0), "body": Vector2(0, -50), "ticks": 90, "keys": [], "pause": 8, "movers": true}, # it falls as the pause begins
+	"waits_super": {"kind": "box", "at": Vector2(-150, 0), "body": Vector2(0, -50), "ticks": 90, "keys": [], "pause": 8, "super": true, "movers": true}, # it falls as the pause begins
 	"waits_pause": {"kind": "box", "speed": 60.0, "at": Vector2(-150, 0), "body": Vector2(0, 0), "more": [["ball", Vector2(120, -181 / 3.0)]], "ticks": 90, "keys": [], "pause": 20, "movers": true},
 	"waits_fast": {"kind": "box", "speed": 60.0, "at": Vector2(-150, 0), "body": Vector2(0, 0), "ticks": 90, "keys": [], "pause": 20, "movers": true, "rate": 120},
+	"waits_one": {"kind": "box", "speed": 60.0, "at": Vector2(-150, 0), "body": Vector2(0, 0), "ticks": 60, "keys": [], "pause": 20, "for": 1, "movers": true},
+	"waits_held": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 150, "keys": [[5, 25, R]], "pause": 40, "for": 10}, # throw_box, with a pause in the hold
 	"goes_on": {"kind": "box", "speed": 60.0, "at": Vector2(-60, 0), "body": Vector2(0, 0), "more": [["box", Vector2(60, 0)]], "ticks": 60, "keys": [[10, 12, A]]},
 	"life_back": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]}, # 5 given back by a state while it is hit
 	"life_over": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]}, # its own game gives it more than it began with
@@ -48,12 +50,25 @@ const SCENES := {
 	"p2": {"kind": "box", "at": Vector2(60, 0), "body": Vector2(120, -181 / 3.0), "more": [["ball", Vector2(-60, 0)]], "ticks": 60, "keys": []},
 }
 
-# The level's own, and what Bola finds in his turn: a body that moves itself is of its state's type by then, S on a floor and A in the air
+# The level's own, and what Bola finds in his turn: a body that moves itself is of its state's type by then, S on a floor and A in the air.
+# In that turn he calls the scene's pause, as a controller of his would. And one the world moves does not move itself as well
 class Watched extends "res://level/level_environment.gd":
 	var wrong := []
+	var scene := {}
+
+	func step_round(world) -> void:
+		super(world)
+		for s in stand_ins.values():
+			if s.taken and s.victim.body.is_physics_processing():
+				wrong.append([s.entity.state_no, "moves itself as well"])
 
 	func moved(e) -> void:
 		super(e)
+		if e.player_no == 0 and e.world.ticks == scene.get("pause", -1):
+			if scene.get("super", false):
+				e.set_super_pause_time(scene.get("for", 30), 0, false, 1.0)
+			else:
+				e.set_pause_time(scene.get("for", 30), 0)
 		for s in stand_ins.values() if e.player_no == 0 else []:
 			if not s.taken and s.entity.state_type != {0: "S", 50: "A"}.get(s.entity.state_no):
 				wrong.append([s.entity.state_no, s.entity.state_type])
@@ -78,6 +93,7 @@ func _initialize() -> void:
 	_level = load("res://level/level.tscn").instantiate()
 	_level.alone = true
 	_level.environment = Watched.new()
+	_level.environment.scene = SCENES[_named]
 	_level.still = not scene.get("movers", false)
 	var enemies: Node = _level.get_node("Enemies")
 	for body in enemies.get_children():
@@ -142,11 +158,6 @@ func _after() -> void:
 		s.entity.life_add(5, true, true)
 	if _named == "waits_pause" and _level.world.ticks == 5: # its own game holds the other one
 		_level.stand_ins[1].victim.body.set_physics_process(false)
-	if _level.world.ticks == SCENES[_named].get("pause", -1):
-		if _named == "waits_super":
-			_level.hero.set_super_pause_time(30, 0, false, 1.0)
-		else:
-			_level.hero.set_pause_time(30, 0)
 	if _named == "throw_bound" and _bound == 0 and s.entity.state_no == 820: # as a TargetBind of his does
 		_bound = _rows.size()
 		s.entity.set_bind_to(hero)
@@ -185,7 +196,7 @@ func _finish() -> void:
 			_wrong.append("halted: %s" % _level.halts[0])
 		call(&"_" + _named)
 		if _level.environment.wrong.size() > 0:
-			_wrong.append("in his turn one that moves itself is in state and type %s" % [_level.environment.wrong[0]])
+			_wrong.append("one in state and type %s" % [_level.environment.wrong[0]])
 		if "rows" in OS.get_cmdline_user_args():
 			for r: Dictionary in _rows:
 				print(r)
@@ -303,12 +314,16 @@ func _held(feet: Vector2, half: float, gap := 5.0, into := 0) -> void:
 	if from > 0:
 		_is("what he holds it from", _rows[from]["feet"].x - _rows[from]["hero_x"], 30 + half, 0.05)
 		_is("it is let go into", _rows[to + 1]["state"], into)
-		_is("the ticks held", to - from + 1, 51)
+		_is("the ticks held", to - from + 1, 51 + SCENES[_named].get("for", 0))
 		_is("his hold", _rows[from]["hero"], 810)
 		_is("he is back", _rows[-1]["hero"], 0)
 
 
 func _throw_box() -> void:
+	_held(Vector2(0, 0), HALF["box"])
+
+
+func _waits_held() -> void:
 	_held(Vector2(0, 0), HALF["box"])
 
 
@@ -359,7 +374,7 @@ func _steps(from: int, to: int) -> Array:
 	return range(from, to).map(func(i: int) -> Vector2: return _rows[i + 1]["feet"] - _rows[i]["feet"])
 
 
-# It goes on every tick the level's own mover goes on, and on no other: 30 ticks are the pause's. early: what it may go on the last of them
+# It goes on every tick the level's own mover goes on, and on no other: 30 ticks are the pause's, or the scene's own number. early: what it may go on the last of them
 func _waits(from: int, to: int, early := 0.0) -> Array:
 	var steps := _steps(from, to)
 	var held := 0
@@ -375,7 +390,7 @@ func _waits(from: int, to: int, early := 0.0) -> Array:
 		if stands and _rows[from + i]["time"] != _rows[from + i - 1]["time"]:
 			_wrong.append("on tick %d its stand-in's state goes on" % (from + i))
 			break
-	_is("held for", held, 30)
+	_is("held for", held, SCENES[_named].get("for", 30))
 	return steps.filter(func(v: Vector2) -> bool: return v != Vector2.ZERO)
 
 
@@ -396,6 +411,10 @@ func _waits_pause() -> void: # 1 / 3 a tick, to and fro within 40
 			_wrong.append("its step is %s" % v)
 			break
 	_is("the other one, which its game holds", _level.stand_ins[1].victim.body.is_physics_processing(), false)
+
+
+func _waits_one() -> void: # a pause of one tick
+	_waits(5, _rows.size() - 1)
 
 
 func _waits_fast() -> void: # two of Godot's frames a tick, and let go after the first: one step of 1 / 6 early
