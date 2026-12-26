@@ -350,6 +350,22 @@ platform, and a frozen character's `pos_update` does not run at all.
 - **Super pause and pause:** the level's platforms move by the world's tick, and the world is paused, so they stop. A game that
   moves its platforms itself carries the frozen as in a hit pause.
 
+## Who leaves and who comes
+
+The runtime's world is given its players before the match starts, and has no way to take one out or put one in: IKEMEN GO has none either (its
+`Char.destroy` returns at once for a player that is no helper, char.go 6772; **read**). `check/leave.gd` does both by hand, to see what is in the way. **Expected**, from reading the runtime,
+written before it ran:
+
+| Question | Expected of the runtime as it is |
+|---|---|
+| Who is P2 | nobody, from the next question on: the level drops the lists every tick. In the fight's surroundings the list keeps the one who left at its first place, so P2 is nobody though a third stands there, until somebody moves |
+| Targets | `NumTarget` goes on counting the one who left, as long as the attacker makes no new list: 1 after 60 ticks. Bola's hold (state 810) ends on `!NumTarget` or on what the target's state says, so he would hold nobody until its tick 200 |
+| Whom he held | the hold ends on the next tick, but the one held stays in the state he was put in; IKEMEN GO sends the one bound to a helper that is destroyed into 5050 (char.go 6787-6790; **read**) |
+| The states of the one who left | go on for whoever is in them, but `char_data_of` his number gives nobody, and a throw that asks for them then has no states |
+| His effects | gone with him at once: they are his own list |
+| Memory | he is freed once he is out of both lists and the next picture is drawn; one reference kept on purpose shows |
+| One who comes later | has id 0, no life and state 0 without an animation, and a second one the same id: only `start_match` gives those, to all at once, and it starts the round again |
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by
