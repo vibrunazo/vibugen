@@ -17,6 +17,12 @@ func _init(char_name: String, bodies: Array[Node]) -> void:
 	_look.draw.connect(_draw_level)
 
 
+## The part of the picture the stage's colour covers, for a screen of another shape.
+func fill(rect: Rect2) -> void:
+	_fill.position = rect.position
+	_fill.size = rect.size
+
+
 func show_world() -> void:
 	super()
 	_look.position = _origin

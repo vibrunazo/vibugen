@@ -16,6 +16,7 @@ const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 const Sounds = preload("res://arena/sounds.gd")
 const LevelEnvironment = preload("res://level/level_environment.gd")
 const LevelView = preload("res://level/level_view.gd")
+const TouchControls = preload("res://level/touch/touch_controls.gd")
 
 const CHAR_NAME := "bola"
 const TICKS := 60 # the world's, a second
@@ -49,6 +50,7 @@ var _font: Font
 var _overlay := true
 var _part := 0 # of a tick, in parts of the physics rate
 var _keys_down := {}
+var _touch: TouchControls # on a phone
 var _halt_text := ""
 var _halt_wait := 0
 
@@ -76,7 +78,23 @@ func _ready() -> void:
 	add_child(_top)
 	_top.draw.connect(_draw_top)
 	environment.space = get_world_2d().direct_space_state
+	if TouchControls.wanted():
+		_overlay = false
+		_touch = TouchControls.new()
+		_touch.restart.connect(_new_world)
+		add_child(_touch)
+		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		get_window().size_changed.connect(_fill_screen)
+		_fill_screen()
 	_new_world.call_deferred() # the bodies are asked about once Godot has placed them
+
+
+# On a phone the level fills the whole screen, whatever its shape, with the picture's own 1280 by 720 in the middle.
+func _fill_screen() -> void:
+	var screen := get_viewport_rect().size
+	_view.position = ((screen - Vector2(1280, 720)) / 2.0).round()
+	_top.position = _view.position
+	_view.fill(Rect2(-_view.position, screen))
 
 
 func _exit_tree() -> void:
@@ -202,7 +220,7 @@ func _look_at_hero(at_once: bool) -> void:
 
 
 func _keyboard() -> int:
-	var bits := 0
+	var bits := _touch.keys() if _touch != null else 0
 	for pair: Array in [[KEY_UP, CommandList.HELD_U], [KEY_DOWN, CommandList.HELD_D], [KEY_LEFT, CommandList.HELD_L], [KEY_RIGHT, CommandList.HELD_R]]:
 		if Input.is_physical_key_pressed(pair[0]):
 			bits |= pair[1]
@@ -213,7 +231,7 @@ func _keyboard() -> int:
 
 
 func _own_keys() -> void:
-	environment.keep_facing = Input.is_physical_key_pressed(KEY_SHIFT)
+	environment.keep_facing = Input.is_physical_key_pressed(KEY_SHIFT) or (_touch != null and _touch.keep_facing)
 	if _pressed(KEY_F1):
 		_overlay = not _overlay
 	if _pressed(KEY_1):
@@ -234,6 +252,12 @@ func _pressed(key: Key) -> bool:
 
 func _draw_top() -> void:
 	if world == null:
+		return
+	if _touch != null:
+		if _halt_text != "" and _halt_wait > 0:
+			_top.draw_rect(Rect2(160, 60, 960, 90), Color(0, 0, 0, 0.75))
+			_top.draw_string(_font, Vector2(176, 98), "This move does not work yet. The level starts again.", HORIZONTAL_ALIGNMENT_LEFT, 928, 28)
+			_top.draw_string(_font, Vector2(176, 132), _halt_text, HORIZONTAL_ALIGNMENT_LEFT, 928, 16, Color(1, 0.35, 0.3))
 		return
 	_top.draw_rect(Rect2(0, 0, 160, 720), Color.BLACK)
 	_top.draw_rect(Rect2(1120, 0, 160, 720), Color.BLACK)

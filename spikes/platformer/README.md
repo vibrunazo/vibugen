@@ -21,6 +21,12 @@ Milestone 3.
 | 3 | physics at 60, 30 or 120 a second; the game's speed must not change |
 | F1, F5 | the numbers and the yellow lines (what each measures his height from); start again |
 
+**On an Android phone:** `level/touch/` has a stick, a jump, the six attacks (LK MK HK are a b c, LP MP HP are x y z; a finger between
+two presses both), *Lock facing* in place of Shift, and a pause, which Android's back button and leaving the app open too. It answers the
+level with the same held keys as the keyboard does. On a PC it shows with `-- --touch`, and `check/touch.gd` plays it with fingers. The
+preset *Android* (arm64) builds the app: `kit.py export Android build/android/Bola.apk`, after `build.sh` and `kit.py import`, with a key in
+`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` and `_PASSWORD`.
+
 Two platforms move: one over the start, from side to side, and a lift in the pit. To the right of the start: a ledge 60 high with a second Bola on it to hit, one 120 high, a pit with a platform one jumps through, a
 low ceiling. To the left: a slope up to a plateau. The level is `level/level.tscn`: move its bodies or add to them.
 
