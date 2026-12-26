@@ -33,6 +33,7 @@ const SCENES := {
 	"attack_hit": {"at": Vector2(310, -121), "ticks": 120, "keys": [[5, 9, D], [6, 8, D | B]], "do": {22: "hurt"}}, # he is hit in it
 	"attack_held": {"at": Vector2(310, -121), "other": Vector2(250, -121), "ticks": 150, "keys": [[5, 9, D], [6, 8, D | B]], "do": {22: "seize"}}, # he is seized in it, in the air
 	"bound_hit": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 90, "keys": [], "do": {5: "bind"}}, # hit, and held up by a bind
+	"bound_edge": {"at": Vector2(110, -61), "other": Vector2(130, -61), "ticks": 120, "keys": [], "do": {5: "bind_over"}}, # hit, and bound over nothing, no higher than the ledge
 	"air_left": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 40, "keys": [[5, 8, U], [12, 40, L], [20, 22, X | L]]}, # strikes away from the other one
 	"air_none": {"at": Vector2(0, 0), "other": Vector2(-60, 0), "ticks": 40, "keys": [[5, 8, U], [20, 22, X]]}, # with the other one behind him
 	"hit_fall": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}}, # hit off the lower ledge
@@ -45,7 +46,7 @@ const SCENES := {
 	"next_block": {"at": Vector2(-20, 0), "ticks": 60, "keys": [], "do": {5: "sink"}, "bodies": [Rect2(0, -20, 50, 20), Rect2(50, -20, 40, 20)]},
 	"mover_under": {"at": Vector2(536, -1), "ticks": 60, "keys": [], "do": {10: "over"}}, # the lift comes up under one just over it
 	"dead": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 60, "keys": [], "do": {10: "kill"}},
-	"back_up": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 240, "keys": [], "do": {10: "kill"}}, # and the level puts him back
+	"comes_again": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 400, "keys": [], "do": {10: "kill"}}, # he goes, and the level lets another in
 	"far": {"at": Vector2(370, 0), "other": Vector2(700, -21), "ticks": 40, "keys": [[5, 40, R]]}, # P2 only once he is within 320
 	"above_later": {"at": Vector2(536, -1), "other": Vector2(485, -1), "ticks": 200, "keys": [], "mover": true}, # the lift takes him 50 over the other
 	"above": {"at": Vector2(60, 0), "other": Vector2(170, -61), "ticks": 10, "keys": []}, # 60 up: no P2
@@ -157,14 +158,14 @@ func _write() -> void:
 			StateRunner.change_state(hero, 820, -1, 0, _level.world.players[1].char_data)
 			StateRunner.state_change_2(hero)
 			hero.vel = Vector3.ZERO
-		"bind": # as a hit and a TargetBind of the other one's do, with his own states
+		"bind", "bind_over": # as a hit and a TargetBind of the other one's do, with his own states
 			hero.ghv.hittime = 20
 			_enter(hero, 5001, Vector3.ZERO)
 			hero.ghv.targeted_by = [[_level.world.players[1].id, 0]]
 			_level.world.players[1].targets.append(hero.id)
 			hero.set_bind_to(_level.world.players[1])
 			hero.set_bind_time(60)
-			hero.bind_pos = Vector3(40, -20, NAN)
+			hero.bind_pos = Vector3(40, -20, NAN) if _do[_level.world.ticks] == "bind" else Vector3(45, 0, NAN)
 		"hurt":
 			hero.ghv.yaccel = 0.35
 			_enter(hero, 5050, Vector3(-2, -3, 0))
@@ -206,7 +207,7 @@ static func line(level, tick: int, e = null) -> String:
 	if e == null:
 		e = level.hero
 	var mover := ""
-	if level.world.players.size() > 1:
+	if not level.alone:
 		var p2 = level.hero.p2()
 		mover = " p2=%d" % [p2.player_no if p2 != null else -1]
 	if not level.environment.movers.is_empty(): # both movers' places, and who is held

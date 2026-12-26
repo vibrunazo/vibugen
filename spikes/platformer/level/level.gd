@@ -150,7 +150,8 @@ func _new_world() -> void:
 	world = World.new()
 	world.environment = environment
 	world.power_share = false # an enemy is not fed by what hits another
-	world.stage = Stage.from_dict(_stage_data)
+	world.stage = Stage.from_data(_stage_data)
+	world.common_anims = _view.sparks
 	hero = _bola()
 	hero.team_side = 1
 	world.add_player(hero)

@@ -220,7 +220,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `mover_under` | one 0.2 over the lift as it rises by 0.43 lands on it on that tick |
 | `above_later` | the lift takes him over the other one: P2 until he is more than 50 up, though neither moves along |
 | `dead`, `far`, `above` | who is P2: nobody from the tick after the other one's life is 0; only one within 320; nobody 60 further up |
-| `back_up` | the dead one lies for 120 ticks (first written as 121 to 123: his time is already 1 when the first ends), then stands where he began, with control, and is P2 again |
+| `comes_again` | the dead one is there lying for 60 ticks and then no more; nobody is P2; on the 181st tick after he went another stands where he began, with control, as number 3, and is P2 |
 | `leap_thin` | the same into a wall 4 thick: stopped at 30, 10 before it |
 | `leap` | put 100 further on at once, with no speed, he is stopped by the ledge's side at 90 |
 | `pit` | `Pos Y` below 0 on every tick, no landing, then back at the start |
@@ -407,11 +407,13 @@ Four walk in the level itself: two balls 40 across, a box 22 by 65 on the upper 
 | `walks_in` | a walking box meets him from behind: it goes at half its speed, 1/6 a tick, and he is pushed the other half |
 | `throw_box`, `throw_ball` | holding forward up to it is Bola's throw (800, with no button): the body is in his state 820 and he in 810, his 30, its half width and up to 5 between them. With no blow it is let go after 12 ticks of the pause and 50 of the state, unhurt, where it was |
 | `throw_blows` | five blows of 15 (811), and the fifth throws it (821, then 5035 and on): 75 off the health, on its back, up again, at least 50 away |
+| `kick_air_edge` | the same, 2 before a ledge's edge: it lands (52), slides over the edge and is let go there with the speed of its slide, 2.17 a tick, which its own fall keeps |
 | `throw_corner` | its middle over nothing, a corner on the ledge: the hold holds it there; let go, it falls as a character does (50), and its own physics finds the corner again. It ends where it was |
 | `throw_bound` | the hold, and a bind of 100 ticks to him, 50 ahead and 20 up, given by hand (Bola has no `TargetBind`): it hangs there until the hold ends, and the bind with it, for one who is no longer hit is not bound; then it falls and stands |
 | `own_loss` | it loses 50 by its own game, then 10 by the kick: 140 |
 | `throw_slope` | **no throw**: Bola asks for `P2Dist Y = 0`, and two on a slope are never at one height. He pushes it up the slope |
 | `p2` | of two, the nearer on the ledge 60 up is not his P2; the one on his own floor is |
+| `bound_edge` (`check/run.gd`) | the same beside a ledge, as high as its top: he stays there while he is bound, and falls when it is over |
 | `bound_hit` (`check/run.gd`) | Bola hit in his own states and bound to the other one, 20 up: when the hit is over, and the bind with it, he falls. He does not stand there |
 | `attack_held` (`check/run.gd`) | Bola seized in the air, in an attack that went over a ledge, into a thrower's state of the ground (820): it holds him where he is for its 50 ticks, and he falls once it lets go |
 

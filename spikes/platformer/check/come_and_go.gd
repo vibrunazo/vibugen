@@ -121,6 +121,7 @@ func _joins() -> void:
 	_is("P2, the nearer now", _level.hero.p2(), _other()) # behind him counts 30 more
 	_is("EnemyNear", world.enemy_near(_level.hero, 0, false), e)
 	_level.world.environment = _level.environment
+	_level.environment.put(e, Vector2(-150, 0))
 	e.input_held = 8
 	var from: float = e.pos.x
 	_ticks(3)
@@ -174,15 +175,17 @@ func _leaves() -> void:
 	_is("his number's lists", [world.helpers.has(1), world.projectiles.has(1)], [false, false])
 	_is("his character", world.char_data_of(1), null)
 	_is("again", world.leave(other), false)
-	var gone := weakref(other)
+	var gone: WeakRef = weakref(other)
 	other = null
 	_ticks(2)
+	_level._view.show_world() # what was drawn last holds on to whom it drew
 	_is("he is freed", gone.get_ref(), null)
-	var kept = third
+	var kept: RefCounted = third
 	gone = weakref(third)
 	world.leave(third)
 	third = null
 	_ticks(2)
+	_level._view.show_world()
 	_is("one still held on to is not", gone.get_ref(), kept)
 	_ticks(60)
 	_is("the hero", _level.hero.state_no, 0)
@@ -204,9 +207,10 @@ func _ends(ticks := 300) -> void:
 
 func _last_hit() -> void:
 	_he_attacks(A, -1)
-	_is("the hit", _level.hero.life, 990)
+	_is("not taken yet", _level.hero.life, 1000)
 	_level.world.leave(_other())
 	_ticks(1)
+	_is("the hit", _level.hero.life, 990)
 	_is("his state", _level.hero.state_no in [5000, 5001, 5010], true)
 	_ends()
 
@@ -237,12 +241,13 @@ func _falling() -> void: # flung by five blows, he leaves in the middle of the f
 		_level._tick()
 	_is("flung", _level.hero.state_no, 821)
 	_ticks(3)
-	var data := weakref(_other().char_data)
+	var data: WeakRef = weakref(_other().char_data)
 	_level.world.leave(_other())
 	_ticks(2)
 	_is("he goes on in it", [_level.hero.state_no, _level.hero.state_owner == data.get_ref()], [821, true])
 	_until(func() -> bool: return _level.hero.state_no == 5110, 100)
 	_ends()
+	_level._view.show_world()
 	_is("the leaver's character is freed then", data.get_ref(), null)
 
 
@@ -310,6 +315,7 @@ func _keys() -> void: # one with commands of his own: everybody reads his keys b
 	e.char_data.commands = e.char_data.commands.slice(0, 3)
 	e.state_owner = e.char_data
 	world.join(e, 2)
+	StateRunner.change_state(e, 0, 0, 1, e.char_data)
 	_is("the hero's list for him", _level.hero.others_commands.keys(), [3])
 	_is("his for the two", e.others_commands.keys(), [0, 1])
 	_ticks(2)
@@ -349,6 +355,7 @@ func _again() -> void: # two hundred come and go: nothing of them stays
 	for i in 200:
 		var e = _third(Vector2(120, 0))
 		_ticks(3)
+		_level.environment.forget(e) # what the level itself keeps of him is the level's to drop
 		_level.world.leave(e)
 		e = null
 		if i == 9:

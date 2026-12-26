@@ -59,10 +59,9 @@ physics = N
 velset = 0, 0
 anim = 0
 
-; In the air and free: its body's own gravity moves it
+; In the air and free: its body's own gravity moves it, from the speed it comes here with
 [Statedef 50]
 type = A
 movetype = I
 physics = N
-velset = 0, 0
 anim = 0

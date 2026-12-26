@@ -72,16 +72,13 @@ func put(e: Entity, at: Vector2) -> void:
 
 ## Puts the stand-in of a body that moves itself where the body is. A body that stands on a slope does so with a corner, and its middle is
 ## over the floor: the stand-in is on the floor there, as a character would be. One that has nothing below its middle, half over a ledge,
-## stands at the height of the floor its corner is on.
+## stands at its own height.
 func put_free(e: Entity, at: Vector2, stands: bool) -> void:
 	put(e, at)
 	_places[e.id].free = true
 	if stands:
 		var half: float = _places[e.id].half_width
 		var floor_y := _floor(at.x, at.y - BESIDE, at.y + maxf(half, BESIDE))
-		for corner: float in [at.x - half, at.x + half]:
-			if is_nan(floor_y):
-				floor_y = _floor(corner, at.y - BESIDE, at.y + BESIDE)
 		_set_ground(e, at.y if is_nan(floor_y) else floor_y)
 		e.set_pos_y(e.ground_y, true)
 	else:

@@ -187,6 +187,18 @@ def bound_hit(c):
     c.that(rows[-1]['state'] == 0 and rows[-1]['y'] == 0, f"ends in {rows[-1]['state']} at {rows[-1]['y']}")
 
 
+def bound_edge(c):
+    """The same beside the ledge's edge at 100, as high as its top: he stands on nothing there while he is bound"""
+    rows = [r for r in c.rows if r['player'] == '0']
+    top = next(r['y'] for r in c.rows if r['player'] == '1')
+    up = [r for r in rows if r['state'] == 5001 and r['x'] == 85 and r['y'] == top]
+    c.that(len(up) > 10, f'{len(up)} ticks held there')
+    after = [r for r in rows if up and r['tick'] > up[-1]['tick']]
+    c.that(any(r['state'] == 50 for r in after) and any(r['state'] == 52 for r in after), 'he does not fall and land')
+    c.that(not any(r['state'] in (5040, 5050) for r in rows), 'he falls as one hit')
+    c.that(rows[-1]['state'] == 0 and rows[-1]['y'] == 0, f"ends in {rows[-1]['state']} at {rows[-1]['y']}")
+
+
 def kick(c, edge):
     """Where the slide kick begins, is over the edge and lands: from the edge on it is the same state, in the air, without control"""
     began = next((i for i, r in enumerate(c.rows) if r['state'] == 440), 0)
@@ -310,13 +322,14 @@ def dead(c):
         c.that(r['p2'] == ('1' if r['tick'] <= 10 else '-1'), f"tick {r['tick']}: P2 is {r['p2']}")
 
 
-def back_up(c):
-    other = [r for r in c.rows if r['player'] == '1']
-    down = next(r['tick'] for r in other if r['state'] == 5150)
-    up = next((r['tick'] for r in other if r['tick'] > down and r['state'] != 5150), 0)
-    c.that(up - down == 120, f'lies from {down} to {up}, not 120 ticks')  # his time is 1 at the end of the first, and has to be over 120
-    c.that(all(r['state'] == 0 and r['ctrl'] == '1' and r['x'] == 60 and r['y'] == 0 for r in other if r['tick'] > up), 'does not stand where he began, with control')
-    c.that(all(r['p2'] == ('1' if r['tick'] <= 10 or r['tick'] > up else '-1') for r in c.rows if r['tick'] != up), 'P2 is not him again')
+def comes_again(c):
+    first, next_one = ([r for r in c.rows if r['player'] == n] for n in '13')
+    down = next(r['tick'] for r in first if r['state'] == 5150)
+    c.that(first[-1]['tick'] - down == 59, f"lies from {down} to {first[-1]['tick']}, not 60 ticks")
+    came = next_one[0]['tick'] if next_one else 0
+    c.that(came - down == 60 + 181, f'another comes on tick {came}, not 241 after {down}')
+    c.that(all(r['state'] == 0 and r['ctrl'] == '1' and r['x'] == 60 and r['y'] == 0 for r in next_one), 'does not stand where the first began, with control')
+    c.that(all(r['p2'] == ('1' if r['tick'] <= 10 else '3' if came and r['tick'] >= came else '-1') for r in c.rows), 'P2 is not the one, nobody, and then the other')
 
 
 def far(c):
@@ -423,7 +436,7 @@ def mover_super(c):
     c.that(held == 30, f'held {held} ticks, not 30')
 
 
-SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, attack_ends=attack_ends, attack_next=attack_next, attack_hit=attack_hit, attack_held=attack_held, bound_hit=bound_hit, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, passed_edge=passed_edge, passed_again=passed_again, just_under=just_under, two_tops=two_tops, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
+SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, attack_ends=attack_ends, attack_next=attack_next, attack_hit=attack_hit, attack_held=attack_held, bound_hit=bound_hit, bound_edge=bound_edge, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, comes_again=comes_again, land_fall=land_fall, next_block=next_block, passed_edge=passed_edge, passed_again=passed_again, just_under=just_under, two_tops=two_tops, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
               slope=slope, slope_down=slope, through=through, ceiling=ceiling,
               mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 
@@ -433,7 +446,7 @@ def main():
     bad = 0
     for name in names:
         c = Check(read(folder / f'{name}.trace'))
-        c.common(until={'attack_after': 65, 'bound_hit': 4}.get(name, math.inf))  # it lifts him after that tick
+        c.common(until={'attack_after': 65, 'bound_hit': 4, 'bound_edge': 4}.get(name, math.inf))  # it lifts him after that tick
         SCENES[name](c)
         log = folder / f'{name}.log'  # an engine error does not end a run: a scene may have been played without half of its level
         if log.exists():

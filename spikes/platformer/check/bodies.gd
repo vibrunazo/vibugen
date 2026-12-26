@@ -23,6 +23,7 @@ const SCENES := {
 	"kick_ledge": {"kind": "box", "at": Vector2(266, -362 / 3.0), "body": Vector2(326, -362 / 3.0), "ticks": 160, "keys": [[10, 12, A]]},
 	"kick_slope": {"kind": "box", "at": Vector2(-260, -152 / 3.0), "body": Vector2(-200, -31.1), "ticks": 80, "keys": [[10, 12, A]]},
 	"kick_air": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, -30), "ticks": 100, "keys": [[5, 7, A]]}, # it falls as he kicks
+	"kick_air_edge": {"kind": "box", "at": Vector2(211.5, -362 / 3.0), "body": Vector2(271.5, -362 / 3.0 - 30), "ticks": 160, "keys": [[5, 7, A]]}, # and slides over an edge
 	"walks_in": {"kind": "box", "speed": 60.0, "at": Vector2(45, 0), "body": Vector2(-20, 0), "ticks": 120, "keys": []},
 	"throw_box": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 140, "keys": [[5, 25, R]]},
 	"throw_ball": {"kind": "ball", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 140, "keys": [[5, 25, R]]},
@@ -31,7 +32,7 @@ const SCENES := {
 	"throw_bound": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 200, "keys": [[5, 25, R]]}, # and bound to him, for longer than he holds it
 	"own_loss": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]}, # it loses 50 by its own game first
 	"throw_slope": {"kind": "box", "at": Vector2(-140, -7 / 3.0), "body": Vector2(-200, -31.1), "ticks": 100, "keys": [[5, 60, L]]},
-	"kill": {"kind": "box", "health": 15, "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 560, "keys": [[10, 12, A], [70, 90, R], [100, 102, A]]},
+	"kill": {"kind": "box", "health": 15, "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 560, "keys": [[10, 12, A], [70, 76, R], [100, 102, A]]},
 	"freed": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 100, "keys": [[5, 25, R]]}, # by the game, in his hold
 	"pit": {"kind": "box", "at": Vector2(430, 0), "body": Vector2(491, 0), "ticks": 200, "keys": [[10, 12, A]]},
 	"p2": {"kind": "box", "at": Vector2(60, 0), "body": Vector2(120, -181 / 3.0), "more": [["ball", Vector2(-60, 0)]], "ticks": 60, "keys": []},
@@ -208,6 +209,16 @@ func _kick_air() -> void: # -3, -2 in the air, then its own fall
 	_is("further back", _rows[-1]["feet"].x > 3 * 12, true)
 
 
+func _kick_air_edge() -> void: # it lands 2 before the edge at 1000 / 3 and slides over it, no hit any more: its own fall, with the speed it has there
+	var at := _first(func(r: Dictionary) -> bool: return r["feet"].x > 1000 / 3.0)
+	var free := _rows.find_custom(func(r: Dictionary) -> bool: return not r["taken"], maxi(at, 0))
+	_is("over the edge, then let go", at > 0 and free >= at and free <= at + 1, true)
+	for i in range(free + 1, free + 11):
+		_is("a step in the air", _rows[i]["feet"].x - _rows[i - 1]["feet"].x, 2.1675, 0.01)
+	_is("the end's y", _rows[-1]["feet"].y, 0.0, 0.05)
+	_is("the hurts", _hurts, [10])
+
+
 func _walks_in() -> void: # 1 / 3 a tick by itself, half of that with him in the way, and he goes the other half
 	var met := _first(func(r: Dictionary) -> bool: return r["hero_x"] > 45.0)
 	_is("met", met > 0, true)
@@ -294,10 +305,10 @@ func _kill() -> void:
 	_is("dead, then lying, then gone, then another", 0 < dead and dead < lies and lies < gone and gone < next, true)
 	_is("the hurts", _hurts, [10, 5])
 	_is("the least health", _rows.map(func(r: Dictionary) -> int: return r["health"]).min(), 0)
-	_is("it lay for", gone - lies, 61)
+	_is("it lay for", gone - lies, 60) # its time is 1 at the end of the first, and has to be over 60
 	_is("the first is freed", _first_body.get_ref(), null)
 	_is("nobody is P2 meanwhile", _rows.slice(gone, next).all(func(r: Dictionary) -> bool: return r["p2"] == -1), true)
-	_is("another comes after", next - gone, 180)
+	_is("another comes after", next - gone, 181) # 180 ticks have nobody, after the one it went on
 	if next > 0:
 		var last: Dictionary = _rows[-1]
 		_is("its id", last["id"], _first_id + 1)

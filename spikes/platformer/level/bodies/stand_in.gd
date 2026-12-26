@@ -81,8 +81,8 @@ func is_there() -> bool:
 ## Before the world's tick: where the body is, if it moves itself
 func before(environment: LevelEnvironment) -> void:
 	if not taken:
-		var at := (victim.body.global_position + _axis) / PIXELS
-		var stands := victim.stands()
+		var at: Vector2 = (victim.body.global_position + _axis) / PIXELS
+		var stands: bool = victim.stands()
 		environment.put_free(entity, at, stands)
 		if entity.state_no != (0 if stands else 50):
 			StateRunner.change_state(entity, 0 if stands else 50, 0, 1, entity.char_data)
@@ -93,7 +93,7 @@ func before(environment: LevelEnvironment) -> void:
 
 ## After it: what became of it. How long it has lain defeated is the level's to ask
 func after(environment: LevelEnvironment) -> void:
-	var was := victim.get_health()
+	var was: int = victim.get_health()
 	if entity.life != was:
 		victim.change_health(entity.life - was)
 	var free := _is_free()
