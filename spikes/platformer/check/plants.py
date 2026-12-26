@@ -23,7 +23,7 @@ CROSSED = '''func _crossed(from: Vector2, to: Vector2, slope: float) -> float:
 SIZE = 'another size'
 ENVIRONMENT, LEVEL = 'level/level_environment.gd', 'level/level.gd'
 PLANTS = [ # what it is called, what is written, what the plant has; and the file if it is not the environment, or SIZE. The first eight are the review's, the fifth changed since: its key is gone
-    ('a passed surface is not kept', 'p.passed = e.pos.y > e.ground_y\n	elif', 'p.passed = false\n	elif'),
+    ('a passed surface is not kept', 'p.passed = e.pos.y > e.ground_y\n\telse', 'p.passed = false\n\telse'),
     ('the lowest wall ray a step up in the air too', 'STEP if standing else 0.1', 'STEP'),
     ('walls asked from the new x', '_ray(Vector2(p.at.x, feet - up)', '_ray(Vector2(x, feet - up)'),
     ('the dead count as enemies', 'o.alive() and o.life > 0 and ', ''),

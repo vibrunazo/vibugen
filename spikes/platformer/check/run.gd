@@ -126,10 +126,14 @@ func _write() -> void:
 		"thrown_up":
 			_enter(hero, 5050, Vector3(0, -10, 0))
 		"just_under":
-			_level.environment.put(hero, Vector2(425, -66))
+			_level.environment.put(hero, Vector2(425, -66)) # which stands him on the platform
+			hero.set_pos_y(-66, true)
+			hero.ground_y = 0.0
 			_enter(hero, 50, Vector3(0, -0.25, 0))
 		"fast":
-			_level.environment.put(hero, Vector2(425, -66.2))
+			_level.environment.put(hero, Vector2(425, -66.2)) # which stands him on the platform
+			hero.set_pos_y(-66.2, true)
+			hero.ground_y = 0.0
 			_enter(hero, 50, Vector3(0, 10, 0))
 		"sink":
 			_level.environment.put(hero, Vector2(10, -60))

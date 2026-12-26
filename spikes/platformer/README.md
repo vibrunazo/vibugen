@@ -245,6 +245,16 @@ had printed an error for that and the run still passed: an engine error in a sce
 flights and the keyboard; eight are the review's. All 28 were caught. Before the scenes for a slide out of a
 landing, `next_block` and `mover_under` were there it was 24. With the ledge's setting gone there are 27: two that were about it are replaced by two in which one who attacks, or has no control, stays over nothing: 27 of 27 caught. With attacks that go on over a ledge, and the side that is held, there are 35: 35 of 35 caught.
 
+**The review of stop 1** (2026-12-26) planted twelve errors of its own and ten were caught by nothing. Now (**run**): three new scenes (`passed_again`, `just_under`,
+`two_tops`) and a stricter `corner` catch four; two were lines that could do nothing, and they are gone, every trace the same bytes without them (the ground looked up
+right after a ledge, which the end of the same turn does; the speed taken from one who is put back, which his state 0 does); one is about a throw and is the throw's
+(below); two are the next check's. With them and three more there are 48 planted errors, some in `level.gd`, and 48 of 48 are caught. Not checked by anything: that the other one's life comes back,
+a comfort of the demonstration.
+
+**Another size** (`check/scale.py <work folder>`, **run**): Bola's scale is 1, so nothing told whether the level turns its units into a character's. In a copy he is declared at 640 by 480 and the
+level made half as big for him, so in his own units nothing changes: 41 of 41 scenes have the same bytes. It takes the engine's own defaults that go by the scale
+out of the comparison. One place was wrong and is right now: whoever falls out of the level was found by his own number for the height, not the level's.
+
 **Random keys** (`check/random.sh <folder> 15000`, eight runs, 120,000 ticks, **run**) found what no scene had: beside a ledge's corner he
 fell into the ledge, and stayed inside for thousands of ticks. The lowest ray for walls was a step above the feet in the air too, and went over the
 corner. In the air it is at the feet now, and nothing breaks: nobody inside a wall above his floor, nobody standing off the ground, no fall in

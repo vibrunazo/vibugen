@@ -39,7 +39,7 @@ def twice_as_fine(project):
             text = text.replace(old, new)
         path.write_text(text, encoding='utf-8', newline='\n')
     run = project / 'check/run.gd'
-    text, n = re.subn(r'environment\.put\(hero, (.*)\)\n', r'environment.put(hero, (\1) * 0.5)\n', run.read_text(encoding='utf-8'))
+    text, n = re.subn(r'environment\.put\(hero, (Vector2\(.*?\)|at)\)', r'environment.put(hero, (\1) * 0.5)', run.read_text(encoding='utf-8'))
     assert n > 0
     run.write_text(text, encoding='utf-8', newline='\n')
 
