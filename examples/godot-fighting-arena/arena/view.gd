@@ -36,7 +36,7 @@ var _pictures := Node2D.new() # whose children are the sprites, reused
 var _sprite_set: Resource
 var _frames: PackedInt32Array # each element's sprite, offset, flips and blend
 var _stride := 9
-var _remap: Array = [[], []] # by player, each palette's row
+var _remap := {} # by player number, each palette's row
 var _origin := Vector2.ZERO # the window's place of the stage's 0, 0
 var _scale := PIXELS
 var _used := 0 # sprites taken on this frame
@@ -62,6 +62,7 @@ func _init(char_name: String) -> void:
 ## A new match's world, its characters' palettes chosen.
 func begin(world: World) -> void:
 	_world = world
+	_remap.clear()
 	for e in world.players:
 		_remap[e.player_no] = _remap_for(e.pal_no)
 

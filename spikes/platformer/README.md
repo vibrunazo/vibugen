@@ -369,6 +369,64 @@ written before it ran:
 **Run.** All as expected but one: whom he held does not stay in the state, he goes to 5050 within two ticks, by IKEMEN GO's own rule for one whose holder is
 gone (char.go 12498-12505), which the runtime has. And one thing the table did not say: the drawing keeps a palette for two players and has a script error for a third.
 
+## Plain bodies
+
+`level/bodies/walker.gd` is an enemy as a game has it: a `CharacterBody2D` with its own gravity, health and walk, and nothing of vibugen in it. The node
+`Victim` below it (`victim.gd`) lets a character hit and hold it. The level makes a **stand-in** for each (`stand_in.gd`): a whole character in the world, compiled
+from `stand_in/` with vibugen's common states, with the body's size, its boxes and its life. While the body is free it moves itself, and before each tick the stand-in is put
+where it is. From a hit or a hold until the stand-in has control again, the world moves it by the level's rules for a character, and the body is put where the stand-in is.
+Three stand in the level itself: a box 22 by 65, a ball 40 across and a square of 28 on its corner.
+
+**Expected**, written before any of it ran (`check/bodies.gd`, `check/bodies.sh`; units are the characters'):
+
+| Scene | Expected |
+|---|---|
+| `kick_box`, `kick_ball`, `kick_turned` | Bola's light kick (230) reaches from 7 to 37 high and hits all three: 10 off the health, once, with the body's own signal. The body goes back **11.92** and then walks by itself again: 3, 2.55, 2.17, 1.84 and 1.57 (the stand-in's friction, .85), .80 (state 5001 slows by .6 from the slide's fifth tick), then less than 1, which counts as 0. It is taken for 20 to 25 ticks: 5 of the pause and 15 of the hit |
+| `punch_box`, `punch_ball` | the light punch (200) reaches from 46 to 77 high: it hits the box, and goes **over the ball**, which is 40 high |
+| `kick_wall` | 5 from the side of the lower ledge, it stops with its own side at the wall, its middle at 89 |
+| `kick_ledge` | off the lower ledge, through the state of one hit in the air (5040), down to the floor; let go once, after it has landed |
+| `kick_slope` | back along the slope by the same 11.92, on it on every tick. A box on a slope stands on its corner, its middle 4.4 over it; from the hit on its middle is on the slope, as a character's is |
+| `kick_air` | falling as it is hit: the hit in the air, -3 along and -2 up, lands, stands, walks again |
+| `walks_in` | a walking box meets him from behind: it goes at half its speed, 1/6 a tick, and he is pushed the other half |
+| `throw_box`, `throw_ball` | holding forward up to it is Bola's throw (800, with no button): the body is in his state 820 and he in 810, his 30, its half width and up to 5 between them. With no blow it is let go after 12 ticks of the pause and 50 of the state, unhurt, where it was |
+| `throw_blows` | five blows of 15 (811), and the fifth throws it (821, then 5035 and on): 75 off the health, on its back, up again, at least 50 away |
+| `throw_corner` | its middle over nothing, a corner on the ledge: the hold holds it there; let go, it falls as a character does (50), and its own physics finds the corner again. It ends where it was |
+| `throw_slope` | **no throw**: Bola asks for `P2Dist Y = 0`, and two on a slope are never at one height. He pushes it up the slope |
+| `p2` | of two, the nearer on the ledge 60 up is not his P2; the one on his own floor is |
+| `attack_held` (`check/run.gd`) | Bola seized in the air, in an attack that went over a ledge, into a thrower's state of the ground (820): it holds him where he is for its 50 ticks, and he falls once it lets go |
+
+**Boxes for a shape that is none** (`check/outline.gd`). A character is hit in upright boxes, so a round or turned body gets rows of them, each as wide as the shape is at its widest there: nothing of
+the body is missed, and its corners reach out. Expected, from formulas, over all of Bola's 51 attack boxes and every whole distance:
+
+| | rows | area | farthest out | hit from where it should not be |
+|---|---|---|---|---|
+| ball, 40 across | 1 or 2 | +27 % | 8.3 | 66 places, 3.4 % |
+| | 4 | +19 % | 6.5 | 54, 2.8 % |
+| | 8 | +11 % | 4.0 | 30, 1.6 % |
+| square on its corner | 1 or 2 | +100 % | 14 | 204, 11.4 % |
+| | 4 | +50 % | 7 | 144, 8.0 % |
+| | 8 | +25 % | 3.5 | 54, 3.0 % |
+
+Godot has no round polygon, and the ball is one of 24 corners here, 1 % smaller than a circle: its numbers may be up to that much off.
+
+**The crowd's cost** (`check/crowd_bodies.gd`). Bola costs about 300 us a tick (21 of them 6.3 ms, below). A stand-in has the common file's states and one empty negative state, against his hundreds
+of controllers. Expected: under 150 us each, so a tick with twenty is under 3.5 ms.
+
+**An enemy that plays itself** (`check/plays_itself.gd`): Bola by his own computer player with nobody there, with one 30,000 away, and with one 200 away. Nearly every choice it makes asks for P2's distance.
+Expected: with nobody there the ones that ask `P2BodyDist X > n` or `P2MoveType != H` fail, so he stands; with one far away he walks or runs to him.
+
+**What Bola's throw needs of the one thrown** (**read** from his states 800 to 827; the contract is Milestone 3's, and this settles nothing of it):
+
+| He asks or does | In | A plain body gives it |
+|---|---|---|
+| `P2BodyDist X`, `P2Dist Y = 0`, `P2StateType` S or C, `P2MoveType != H` | the start of 800 | by its stand-in's place, width and state |
+| puts it into his own states (`P2StateNo` 820), facing him | 800, 811 to 817 | the stand-in runs them; the body must stop moving itself |
+| `ChangeAnim2` to 820 to 827: his pictures of the one held | 820, 822, 823, 827 | nothing: they are pictures of a Bola. The body shows its own; the times and boxes are his |
+| `Target, StateNo`, `Anim`, `AnimElemNo`, `Pos`, `Command`, `GetHitVar(...)` | 810 to 817 | the stand-in; it has no commands, so it never struggles |
+| `LifeAdd`, `DefenceMulSet`, damage | 811, 823 | the body's health |
+| `PosSet`, `PosAdd`, velocities, `ScreenBound` | 819, 822, 823, 827 | the body is put where they put the stand-in |
+| `SelfState` 0, 5035, 5110 | the end of each | the stand-in's own common states; at 0 with control the body moves itself again |
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by

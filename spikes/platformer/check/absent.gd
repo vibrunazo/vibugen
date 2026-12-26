@@ -38,6 +38,7 @@ func _initialize() -> void:
 	floor_there.add_child(shape)
 	root.add_child(floor_there)
 	_level = load("res://level/level.tscn").instantiate()
+	_level.empty = true
 	_level.still = true
 	_level.start_other = FAR
 	root.add_child(_level)

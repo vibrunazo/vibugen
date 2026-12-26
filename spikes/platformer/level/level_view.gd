@@ -3,14 +3,15 @@
 extends "res://arena/view.gd"
 
 const LevelEnvironment = preload("res://level/level_environment.gd")
+const Outline = preload("res://level/bodies/outline.gd")
 
 var _look := Node2D.new()
-var _bodies: Array[Node] = []
+var _parents: Array[Node] = [] # of the bodies
 
 
-func _init(char_name: String, bodies: Array[Node]) -> void:
+func _init(char_name: String, parents: Array[Node]) -> void:
 	super(char_name)
-	_bodies = bodies
+	_parents = parents
 	_ground.visible = false
 	add_child(_look)
 	move_child(_look, 1)
@@ -32,14 +33,13 @@ func show_world() -> void:
 
 
 func _draw_level() -> void:
-	for body: Node2D in _bodies:
-		for shape: Node in body.get_children():
-			var points: PackedVector2Array
-			if shape is CollisionPolygon2D:
-				points = shape.global_transform * shape.polygon
-			elif shape is CollisionShape2D and shape.shape is RectangleShape2D:
-				var half: Vector2 = shape.shape.size / 2.0
-				points = shape.global_transform * PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
-			else:
-				continue
-			_look.draw_colored_polygon(points, body.get_meta("color"))
+	for parent in _parents:
+		for body: Node2D in parent.get_children():
+			for polygon in Outline.of(body):
+				_look.draw_colored_polygon(polygon, body.get_meta("color"))
+
+
+# A plain body is drawn as a body; what its stand-in is shown as is nobody's to see
+func _draw_item(item: DrawOrder.Item) -> void:
+	if item.explod != null or item.entity.char_data.name != "stand_in":
+		super(item)

@@ -15,7 +15,8 @@ const PIXELS := 3.0 # Godot's, to a unit
 const FLOORS := 0b11 # the layers a floor may be on: 1 solid, 2 platforms passed from below
 const SOLID := 0b01
 const STEP := 8.0 # one who stands follows a floor this much higher or lower
-const HALF_WIDTH := 10.0 # how near a wall the axis may come
+const HALF_WIDTH := 10.0 # how near a wall the axis may come; a plain body has its own
+const BESIDE := 0.5 # Godot leaves a body this near a floor, or nearer
 const RAY_SPACE := 10.0 # between the rays for walls: a shelf thinner than this can pass between two of them
 const GRID := 256.0 # a height is a whole number of these parts of the character's unit (README.md: it lands on the same tick)
 const STEEP := 0.7 # a surface whose normal is more level than this is a wall
@@ -37,6 +38,9 @@ var asked := 0
 
 var _clock := 0 # the ticks the movers have gone
 var _from := {} # by mover, where it began
+## The stand-ins of the plain bodies, by entity id
+var stand_ins := {}
+
 var _places := {} # by entity id, where the level last accepted it, and whether it is under a surface it has passed
 
 
@@ -44,12 +48,17 @@ class Place:
 	var at := Vector2.ZERO
 	var passed := false
 	var carried := false # over a ledge in an attack that goes on in the air
+	var held := false # in another's states, or bound to one: those say what it does over a ledge
+	var free := false # a plain body that moves itself (stand_in.gd)
+	var half_width := HALF_WIDTH
 
 
 ## Puts an entity on a place at once, with whatever floor is there or below.
 func put(e: Entity, at: Vector2) -> void:
 	var p := Place.new()
 	p.at = at
+	if stand_ins.has(e.id):
+		p.half_width = stand_ins[e.id].half_width
 	_places[e.id] = p
 	e.set_pos_x(at.x / e.local_scale, true)
 	e.set_pos_y(at.y / e.local_scale, true)
@@ -59,6 +68,36 @@ func put(e: Entity, at: Vector2) -> void:
 	else:
 		_set_ground(e, floor_y)
 		e.set_pos_y(e.ground_y, true)
+
+
+## Puts the stand-in of a body that moves itself where the body is. A body that stands on a slope does so with a corner, and its middle is
+## over the floor: the stand-in is on the floor there, as a character would be. One that has nothing below its middle, half over a ledge,
+## stands at the height of the floor its corner is on.
+func put_free(e: Entity, at: Vector2, stands: bool) -> void:
+	put(e, at)
+	_places[e.id].free = true
+	if stands:
+		var half: float = _places[e.id].half_width
+		var floor_y := _floor(at.x, at.y - BESIDE, at.y + maxf(half, BESIDE))
+		for corner: float in [at.x - half, at.x + half]:
+			if is_nan(floor_y):
+				floor_y = _floor(corner, at.y - BESIDE, at.y + BESIDE)
+		_set_ground(e, at.y if is_nan(floor_y) else floor_y)
+		e.set_pos_y(e.ground_y, true)
+	else:
+		e.set_pos_y(at.y / e.local_scale, true)
+		_set_ground(e, _below(at))
+
+
+## From here on the level moves it.
+func take(e: Entity) -> void:
+	_places[e.id].free = false
+
+
+## It is in the level no more.
+func forget(e: Entity) -> void:
+	_places.erase(e.id)
+	stand_ins.erase(e.id)
 
 
 ## Once at the start of each of the world's ticks. No round here: the fight goes on from the first tick, with no timer and no end. What
@@ -93,7 +132,7 @@ func step_movers(world) -> void:
 		var over := []
 		for e in world.run_order:
 			var p: Place = _places.get(e.id)
-			if p == null:
+			if p == null or p.free:
 				continue
 			if e.state_type != "A" and e.pos.y == e.ground_y:
 				if _floor_is(body, _place_of(e), 0.5):
@@ -122,6 +161,14 @@ func moved(e) -> void:
 
 func bound(e) -> void:
 	_resolve(e, false)
+	if stand_ins.has(e.id):
+		stand_ins[e.id].turned()
+
+
+## A plain body turns by itself, or not at all
+func turn(e) -> void:
+	if not stand_ins.has(e.id):
+		super(e)
 
 
 ## One whom a person moves faces the side that is held, not P2: on the ground, and in an attack in the air that begins with facep2.
@@ -152,6 +199,17 @@ func _resolve(e: Entity, own: bool) -> void:
 		put(e, _place_of(e))
 		return
 	var to := _place_of(e)
+	if p.free: # its body moves it: pushed by somebody, it is stopped by a wall as they are
+		e.set_pos_x(_past_walls(e, p, to.x, STEP) / e.local_scale, true)
+		p.at = _place_of(e)
+		return
+	if e.state_owner != e.char_data or e.bind_to_id >= 0:
+		p.held = true
+		p.carried = false
+	elif own and p.held: # let go, in a state of its own: one that stands where no floor is would stand there for ever
+		p.held = false
+		if e.state_type != "A" and e.pos.y < e.ground_y:
+			_walk_off(e, p)
 	var standing := e.state_type != "A" and e.pos.y == e.ground_y
 	var x := _past_walls(e, p, to.x, STEP if standing else 0.1)
 	if x != to.x:
@@ -161,7 +219,7 @@ func _resolve(e: Entity, own: bool) -> void:
 		_stand(e, p, to, own)
 	else:
 		_fly(e, p, to)
-		if own and p.carried and e.state_type != "A": # its state, or the next one, is of the ground: another attack goes on, else it falls
+		if p.carried and e.state_type != "A": # its state, or the next one, is of the ground: another attack goes on, else it falls
 			_walk_off(e, p)
 	p.at = _place_of(e)
 
@@ -175,6 +233,8 @@ func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
 		_set_ground(e, here)
 		if e.pos.y != e.ground_y:
 			e.set_pos_y(e.ground_y, true)
+	elif p.held: # over nothing, it is in the air as far as its holder's states can tell
+		_set_ground(e, _below(to))
 	elif own:
 		_walk_off(e, p) # the end of its turn (bound) finds the ground below it
 	# else it was pushed off: it stands on nothing until its own turn, which walks it off
@@ -234,9 +294,9 @@ func _past_walls(e: Entity, p: Place, x: float, lowest: float) -> float:
 	var height := absf(e.size_height[0]) * e.local_scale
 	var up := lowest
 	while true:
-		var hit := _ray(Vector2(p.at.x, feet - up), Vector2(x + way * HALF_WIDTH, feet - up), SOLID)
+		var hit := _ray(Vector2(p.at.x, feet - up), Vector2(x + way * p.half_width, feet - up), SOLID)
 		if not hit.is_empty() and absf(hit["normal"].x) > STEEP:
-			var limit: float = hit["position"].x / PIXELS - way * HALF_WIDTH
+			var limit: float = hit["position"].x / PIXELS - way * p.half_width
 			x = maxf(p.at.x, minf(x, limit)) if way > 0 else minf(p.at.x, maxf(x, limit))
 		if up >= height:
 			return x

@@ -14,6 +14,7 @@ var _failed := 0
 
 func _initialize() -> void:
 	_level = load("res://level/level.tscn").instantiate()
+	_level.empty = true
 	_level.alone = true
 	_level.still = true
 	root.add_child(_level)

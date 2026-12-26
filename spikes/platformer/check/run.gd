@@ -31,6 +31,7 @@ const SCENES := {
 	"attack_ends": {"at": Vector2(332, -121), "ticks": 90, "keys": [], "do": {5: "strike"}}, # an attack whose animation ends in the air
 	"attack_next": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]], "do": {22: "next"}}, # another begins in the air
 	"attack_hit": {"at": Vector2(310, -121), "ticks": 120, "keys": [[5, 9, D], [6, 8, D | B]], "do": {22: "hurt"}}, # he is hit in it
+	"attack_held": {"at": Vector2(310, -121), "other": Vector2(250, -121), "ticks": 150, "keys": [[5, 9, D], [6, 8, D | B]], "do": {22: "seize"}}, # he is seized in it, in the air
 	"air_left": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 40, "keys": [[5, 8, U], [12, 40, L], [20, 22, X | L]]}, # strikes away from the other one
 	"air_none": {"at": Vector2(0, 0), "other": Vector2(-60, 0), "ticks": 40, "keys": [[5, 8, U], [20, 22, X]]}, # with the other one behind him
 	"hit_fall": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}}, # hit off the lower ledge
@@ -69,6 +70,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var scene: Dictionary = SCENES[args[0]]
 	_level = load("res://level/level.tscn").instantiate()
+	_level.empty = true
 	_level.alone = not scene.has("other")
 	_level.still = not (args[0].begins_with("mover") or scene.has("mover"))
 	if scene.has("other"):
@@ -148,6 +150,9 @@ func _write() -> void:
 			_enter(hero, 430, Vector3(2, 0, 0))
 		"next": # as a cancel does: the state alone changes
 			StateRunner.change_state(hero, 430, -1, 0, hero.char_data)
+			StateRunner.state_change_2(hero)
+		"seize": # as Bola's throw does: the other one's state 820, of the ground
+			StateRunner.change_state(hero, 820, -1, 0, _level.world.players[1].char_data)
 			StateRunner.state_change_2(hero)
 		"hurt":
 			hero.ghv.yaccel = 0.35

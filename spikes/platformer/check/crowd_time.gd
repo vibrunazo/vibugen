@@ -53,6 +53,7 @@ class Timed extends "res://vibugen_runtime/core/fight_environment.gd":
 
 func _initialize() -> void:
 	_level = load("res://level/level.tscn").instantiate()
+	_level.empty = true
 	_level.alone = true
 	root.add_child(_level)
 
@@ -67,15 +68,15 @@ func _physics_process(_delta: float) -> bool:
 		e.char_data = _level._data
 		e.state_owner = e.char_data
 		e.constants = e.char_data.constants
-		e.player_no = 1 + n
+		e.player_no = 1 + 2 * n # an odd number is an enemy
 		e.team_side = 2
 		e.local_scale = Support.f32(320.0 / e.char_data.localcoord.x)
 		e.minus = 3
 		e.commands = CommandList.new(InputBuffer.new())
 		e.commands.add_rows(e.char_data.commands)
 		world.add_player(e)
-		_level.environment.by_key.append(1 + n)
-	world.asked_palettes.resize(1 + MORE)
+		_level.environment.by_key.append(1 + 2 * n)
+	world.asked_palettes.resize(2 * MORE)
 	world.asked_palettes.fill(1)
 	world.start_match()
 	world.intro = 0
@@ -91,16 +92,16 @@ func _physics_process(_delta: float) -> bool:
 			StateRunner.change_state(e, 0, 0, 1, e.char_data)
 			e.vel = Vector3.ZERO
 			if turn % 2 == 0:
-				_level.environment.put(e, Vector2(-120 + 21 * e.player_no, -1 if 21 * e.player_no < 220 or 21 * e.player_no > 353 else -61))
+				_level.environment.put(e, Vector2(-120 + 21 * world.players.find(e), -1 if 21 * world.players.find(e) < 220 or 21 * world.players.find(e) > 353 else -61))
 			else:
 				e.ground_y = 0.0
-				e.set_pos_x(-120 + 21 * e.player_no, true)
+				e.set_pos_x(-120 + 21 * world.players.find(e), true)
 				e.set_pos_y(0, true)
 		var before: int = _level.environment.asked
 		var start := Time.get_ticks_usec()
 		for i in TICKS:
 			for e in world.players:
-				e.input_held = 8 if (i + 13 * e.player_no) % 80 < 40 else 4
+				e.input_held = 8 if (i + 13 * world.players.find(e)) % 80 < 40 else 4
 			world.frame()
 		if turn < TURNS:
 			times[turn % 2].append(float(Time.get_ticks_usec() - start) / TICKS)

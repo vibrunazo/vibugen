@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://level/bodies/walker.gd" id="1"]
+[ext_resource type="Script" path="res://level/bodies/victim.gd" id="2"]
+
+[sub_resource type="RectangleShape2D" id="Shape"]
+size = Vector2(84, 84)
+
+[node name="Turned" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1")
+metadata/color = Color(0.75, 0.35, 0.75, 1)
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+rotation = 0.785398
+shape = SubResource("Shape")
+
+[node name="Victim" type="Node" parent="."]
+script = ExtResource("2")

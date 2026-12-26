@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_rng.seed = int(args[0])
 	_limit = int(args[1])
 	_level = load("res://level/level.tscn").instantiate()
+	_level.empty = true
 	_level.alone = "alone" in args
 	_edges = "edges" in args
 	_level.script_input = _keys

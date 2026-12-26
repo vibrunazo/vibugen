@@ -1,0 +1,14 @@
+; The character that stands in the world for a plain Godot body (docs/damage-contract-design.md), written for vibugen's platformer spike: it stands,
+; or is in the air, wherever its body is; hit, it goes through vibugen's common states, or through its thrower's. No commands and no pictures.
+[Info]
+name = "stand-in"
+displayname = "stand-in"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = stand_in.cmd
+cns = stand_in.cns
+st = stand_in.cns
+stcommon = common1.cns
+anim = stand_in.air

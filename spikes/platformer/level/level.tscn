@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://level/level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://level/bodies/box.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://level/bodies/ball.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://level/bodies/turned.tscn" id="4"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(2400, 400)
@@ -130,3 +133,14 @@ metadata/ticks = 210
 
 [node name="Shape" type="CollisionShape2D" parent="Bodies/Lift"]
 shape = SubResource("Lift")
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Box" parent="Enemies" instance=ExtResource("2")]
+position = Vector2(-200, -97.5)
+
+[node name="Ball" parent="Enemies" instance=ExtResource("3")]
+position = Vector2(1260, -60)
+
+[node name="Turned" parent="Enemies" instance=ExtResource("4")]
+position = Vector2(1960, -119.4)

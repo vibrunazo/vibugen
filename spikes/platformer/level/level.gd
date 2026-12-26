@@ -1,5 +1,5 @@
 # The platformer spike's scene, written for vibugen: Bola on the keyboard in a level of plain Godot bodies (level.tscn, Bodies: move
-# them, add to them), and a second Bola who stands on the lower ledge to be hit. The characters run in the runtime's own world,
+# them, add to them), plain enemies in it (Enemies), and a second Bola who stands on the lower ledge to be hit. The characters run in the runtime's own world,
 # with the level's answers (level_environment.gd) in place of the fight's.
 #
 # The world runs 60 ticks a second at any physics rate, counted in whole numbers: two in a frame at 30, one in every second frame at 120.
@@ -17,6 +17,8 @@ const Sounds = preload("res://arena/sounds.gd")
 const LevelEnvironment = preload("res://level/level_environment.gd")
 const LevelView = preload("res://level/level_view.gd")
 const TouchControls = preload("res://level/touch/touch_controls.gd")
+const StandIn = preload("res://level/bodies/stand_in.gd")
+const Victim = preload("res://level/bodies/victim.gd")
 
 const CHAR_NAME := "bola"
 const TICKS := 60 # the world's, a second
@@ -33,6 +35,8 @@ var after_tick: Callable
 var alone := false
 ## Set by a test: nothing in the level that moves
 var still := false
+## Set by a test: none of the scene's own plain enemies
+var empty := false
 ## Where the two begin, in the characters' units, 3 of Godot's pixels each
 var start := Vector2.ZERO
 var start_other := Vector2(190, -61)
@@ -41,7 +45,10 @@ var environment := LevelEnvironment.new()
 var hero: Entity
 var halts: PackedStringArray = []
 
+var stand_ins: Array[StandIn] = [] # of the plain enemies in the world
+
 var _data: CharData
+var _kinds: Array[Node] = [] # the scene's own enemies, as they are at the start of each world
 var _stage_data := {}
 var _view: LevelView
 var _sounds: Sounds
@@ -70,7 +77,13 @@ func _ready() -> void:
 				body.free()
 			else:
 				environment.movers.append(body)
-	_view = LevelView.new(CHAR_NAME, $Bodies.get_children())
+	for body in $Enemies.get_children():
+		$Enemies.remove_child(body)
+		if empty:
+			body.free()
+		else:
+			_kinds.append(body)
+	_view = LevelView.new(CHAR_NAME, [$Bodies, $Enemies])
 	add_child(_view)
 	_sounds = Sounds.new()
 	add_child(_sounds)
@@ -98,6 +111,9 @@ func _fill_screen() -> void:
 
 
 func _exit_tree() -> void:
+	for body in _kinds:
+		body.free()
+	_kinds.clear()
 	if world != null:
 		world.free()
 		world = null
@@ -138,21 +154,46 @@ func _new_world() -> void:
 		e.commands = CommandList.new(InputBuffer.new())
 		e.commands.add_rows(_data.commands)
 		world.add_player(e)
+	stand_ins.clear()
+	environment.stand_ins.clear()
+	for body in $Enemies.get_children():
+		$Enemies.remove_child(body)
+		body.queue_free()
+	for kind in _kinds:
+		$Enemies.add_child(kind.duplicate())
+	for body in $Enemies.get_children():
+		for node in body.get_children():
+			if node is Victim:
+				_add_body(node)
 	world.randseed = 1
 	world.asked_palettes = [1, 2]
 	world.start_match()
 	hero = world.players[0]
 	# no intro and no countdown: standing, with control, in the round's fight
 	world.intro = 0
+	for s in stand_ins:
+		environment.stand_ins[s.entity.id] = s
 	for e in world.players:
 		StateRunner.change_state(e, 0, 0, 1, e.char_data)
 		e.vel = Vector3.ZERO
-		environment.put(e, start if e == hero else start_other)
-		e.set_facing(1.0 if e == hero else -1.0)
+		if not environment.stand_ins.has(e.id):
+			environment.put(e, start if e == hero else start_other)
+			e.set_facing(1.0 if e == hero else -1.0)
+	for s in stand_ins:
+		s.before(environment)
 	_view.begin(world)
 	_halt_text = ""
 	_look_at_hero(true)
 	_view.show_world()
+
+
+# The stand-in of a plain enemy. IKEMEN GO has the side of a player in its number: an odd one, from 0, is an enemy of the hero's
+func _add_body(victim: Victim) -> void:
+	var s := StandIn.new(victim, _data.localcoord)
+	s.entity.player_no = 3 + 2 * stand_ins.size()
+	s.entity.team_side = 2
+	stand_ins.append(s)
+	world.add_player(s.entity)
 
 
 func _physics_process(_delta: float) -> void:
@@ -177,6 +218,8 @@ func _tick() -> void:
 			_new_world()
 		return
 	hero.input_held = script_input.call(world.ticks) if script_input.is_valid() else _keyboard()
+	for s in stand_ins:
+		s.before(environment)
 	world.frame()
 	if world.halt_reason != "":
 		halts.append(world.halt_reason)
@@ -186,7 +229,11 @@ func _tick() -> void:
 		return
 	_sounds.play(world)
 	world.sound_events.clear()
+	for s in stand_ins:
+		s.after(environment)
 	for e in world.players:
+		if environment.stand_ins.has(e.id):
+			continue
 		if e.pos.y * e.local_scale >= environment.bottom:
 			_put_back(e)
 		elif e != hero and e.state_no == 0 and e.life < e.life_max / 2:

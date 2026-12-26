@@ -1,0 +1,68 @@
+; The stand-in's constants, ordinary values. Its size and its life are its body's: they are written over these when it is made (level/bodies/stand_in.gd).
+[Data]
+life = 1000
+power = 1000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 30
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 10
+ground.front = 10
+air.back = 10
+air.front = 10
+height = 40
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = 0, -40
+mid.pos = 0, -20
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 0
+walk.back = 0
+run.fwd = 0, 0
+run.back = 0, 0
+jump.neu = 0, 0
+jump.back = 0
+jump.fwd = 0
+runjump.back = 0, 0
+runjump.fwd = 0, 0
+airjump.neu = 0, 0
+airjump.back = 0
+airjump.fwd = 0
+
+[Movement]
+airjump.num = 0
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; On the ground and free: its body moves it. A state of the common file's number replaces that file's
+[Statedef 0]
+type = S
+movetype = I
+physics = N
+velset = 0, 0
+anim = 0
+
+; In the air and free: its body's own gravity moves it
+[Statedef 50]
+type = A
+movetype = I
+physics = N
+velset = 0, 0
+anim = 0

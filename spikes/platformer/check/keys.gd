@@ -15,6 +15,7 @@ var _saw := {}
 
 func _initialize() -> void:
 	_level = load("res://level/level.tscn").instantiate()
+	_level.empty = true
 	root.add_child(_level)
 
 

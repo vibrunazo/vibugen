@@ -165,6 +165,16 @@ def attack_hit(c):
     in_air(c, [440, 5050, 5101])
 
 
+def attack_held(c):
+    """Seized in the air, over the edge, into a state of the ground of the other one's: it holds him where he is, 50 ticks of its own time, and he falls after it"""
+    held = [r for r in c.rows if r['state'] == 820]
+    c.that(50 <= len(held) <= 51, f'{len(held)} ticks in 820')
+    c.that(len({(r['x'], r['y']) for r in held}) == 1 and held[0]['y'] > UPPER, 'he moves in it')
+    after = [r for r in c.rows if held and r['tick'] > held[-1]['tick']]
+    c.that(after and after[0]['state'] == 50 and after[0]['type'][0] == 'A', f"after it state {after[0]['state'] if after else 'none'}")
+    c.that(c.rows[-1]['state'] == 0 and c.rows[-1]['y'] == 0, f"ends in {c.rows[-1]['state']} at {c.rows[-1]['y']}")
+
+
 def kick(c, edge):
     """Where the slide kick begins, is over the edge and lands: from the edge on it is the same state, in the air, without control"""
     began = next((i for i, r in enumerate(c.rows) if r['state'] == 440), 0)
@@ -401,7 +411,7 @@ def mover_super(c):
     c.that(held == 30, f'held {held} ticks, not 30')
 
 
-SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, attack_ends=attack_ends, attack_next=attack_next, attack_hit=attack_hit, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, passed_edge=passed_edge, passed_again=passed_again, just_under=just_under, two_tops=two_tops, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
+SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_fall=attack_fall, attack_land=attack_land, attack_after=attack_after, attack_ends=attack_ends, attack_next=attack_next, attack_hit=attack_hit, attack_held=attack_held, air_left=air_facing(-1), air_none=air_facing(1), hit_fall=hit_fall, lying_fall=lying_fall, dead=dead, back_up=back_up, land_fall=land_fall, next_block=next_block, passed_edge=passed_edge, passed_again=passed_again, just_under=just_under, two_tops=two_tops, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
               slope=slope, slope_down=slope, through=through, ceiling=ceiling,
               mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 

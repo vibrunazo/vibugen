@@ -1,0 +1,236 @@
+# Plain Godot bodies in the level, hit, pushed and thrown by Bola: each scene is played and held against what README.md expects of it ("Plain
+# bodies"). Units are the characters', 3 of Godot's pixels each. Through the kit's scratch runner:
+#   check/bodies.gd <scene>     prints "BODIES <scene>: as expected", or what is not
+extends SceneTree
+
+const Victim = preload("res://level/bodies/victim.gd")
+const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
+const U := 1
+const D := 2
+const L := 4
+const R := 8
+const A := 16
+const X := 128
+const SLIDE := 11.9247 # 3 a tick, slowed to .85 of it, from the fifth tick also to .6, and none below 1 (README.md)
+const HALF := {"box": 11.0, "ball": 20.0, "turned": 19.799}
+const SCENES := {
+	"kick_box": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]},
+	"kick_ball": {"kind": "ball", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]},
+	"kick_turned": {"kind": "turned", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]},
+	"punch_box": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 60, "keys": [[10, 12, X]]},
+	"punch_ball": {"kind": "ball", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 60, "keys": [[10, 12, X]]},
+	"kick_wall": {"kind": "box", "at": Vector2(24, 0), "body": Vector2(84, 0), "ticks": 80, "keys": [[10, 12, A]]},
+	"kick_ledge": {"kind": "box", "at": Vector2(166, -181 / 3.0), "body": Vector2(226, -181 / 3.0), "ticks": 140, "keys": [[10, 12, A]]},
+	"kick_slope": {"kind": "box", "at": Vector2(-260, -152 / 3.0), "body": Vector2(-200, -80 / 3.0), "ticks": 80, "keys": [[10, 12, A]]},
+	"kick_air": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, -30), "ticks": 100, "keys": [[5, 7, A]]}, # it falls as he kicks
+	"walks_in": {"kind": "box", "speed": 60.0, "at": Vector2(45, 0), "body": Vector2(-20, 0), "ticks": 120, "keys": []},
+	"throw_box": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 140, "keys": [[5, 25, R]]},
+	"throw_ball": {"kind": "ball", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 140, "keys": [[5, 25, R]]},
+	"throw_blows": {"kind": "box", "at": Vector2(-130, 0), "body": Vector2(-60, 0), "ticks": 400, "keys": [[5, 25, R]], "mash": X},
+	"throw_corner": {"kind": "box", "at": Vector2(170, -181 / 3.0), "body": Vector2(238, -181 / 3.0), "ticks": 140, "keys": [[5, 25, R]]}, # its middle over nothing
+	"throw_slope": {"kind": "box", "at": Vector2(-140, -7 / 3.0), "body": Vector2(-200, -80 / 3.0), "ticks": 100, "keys": [[5, 60, L]]},
+	"p2": {"kind": "box", "at": Vector2(60, 0), "body": Vector2(120, -181 / 3.0), "more": [["ball", Vector2(-60, 0)]], "ticks": 60, "keys": []},
+}
+
+var _level
+var _named := ""
+var _rows := [] # one a tick
+var _wrong := PackedStringArray()
+var _hurts := []
+var _taken := 0
+var _let_go := 0
+
+
+func _initialize() -> void:
+	_named = OS.get_cmdline_user_args()[0]
+	var scene: Dictionary = SCENES[_named]
+	_level = load("res://level/level.tscn").instantiate()
+	_level.alone = true
+	_level.still = true
+	var enemies: Node = _level.get_node("Enemies")
+	for body in enemies.get_children():
+		enemies.remove_child(body)
+		body.free()
+	for one: Array in [[scene["kind"], scene["body"]]] + scene.get("more", []):
+		enemies.add_child(_body(one[0], one[1], scene.get("speed", 0.0)))
+	_level.start = scene["at"]
+	_level.script_input = func(t: int) -> int:
+		var held := 0
+		for k: Array in scene["keys"]:
+			if t >= k[0] and t < k[1]:
+				held |= k[2]
+		if scene.has("mash") and _level.hero.state_no in [810, 811] and t % 6 < 2:
+			held |= scene["mash"]
+		return held
+	_level.after_tick = _after
+	root.add_child(_level)
+
+
+func _body(kind: String, feet: Vector2, speed: float) -> Node2D:
+	var body: Node2D = load("res://level/bodies/%s.tscn" % kind).instantiate()
+	body.position = feet * 3.0 - Vector2(0, {"box": 97.5, "ball": 60.0, "turned": 59.397}[kind])
+	body.speed = speed
+	return body
+
+
+func _after() -> void:
+	var hero = _level.hero
+	var s = _level.stand_ins[0]
+	if _rows.is_empty():
+		var victim: Victim = s.victim
+		victim.hurt.connect(func(by: int) -> void: _hurts.append(by))
+		victim.taken.connect(func() -> void: _taken += 1)
+		victim.let_go.connect(func() -> void: _let_go += 1)
+	var p2 = hero.p2()
+	_rows.append({"hero": hero.state_no, "hero_x": hero.pos.x, "state": s.entity.state_no, "type": s.entity.state_type,
+		"own": s.entity.state_owner == s.entity.char_data, "taken": s.taken, "feet": (s.victim.body.global_position + s._axis) / 3.0,
+		"at": Vector2(s.entity.pos.x, s.entity.pos.y), "health": s.victim.get_health(), "p2": p2.player_no if p2 != null else -1})
+	if _rows.size() == SCENES[_named]["ticks"] or not _level.halts.is_empty():
+		if not _level.halts.is_empty():
+			_wrong.append("halted: %s" % _level.halts[0])
+		call(&"_" + _named)
+		print("BODIES %s: %s" % [_named, "as expected" if _wrong.is_empty() else "WRONG " + "; ".join(_wrong)])
+		quit(int(not _wrong.is_empty()))
+
+
+func _is(what: String, got, want, by := 0.0) -> void:
+	if (absf(got - want) > by) if want is float else got != want:
+		_wrong.append("%s is %s, not %s" % [what, got, want])
+
+
+func _first(of: Callable) -> int:
+	for i in _rows.size():
+		if of.call(_rows[i]):
+			return i
+	return -1
+
+
+# Where it is at the end, standing and moving itself again, and how often it was hurt, taken and let go
+func _ends(feet: Vector2, health: int, hurts: Array, times: int) -> void:
+	var last: Dictionary = _rows[-1]
+	_is("the end's x", last["feet"].x, feet.x, 0.05)
+	_is("the end's y", last["feet"].y, feet.y, 0.05)
+	_is("the end's health", last["health"], health)
+	_is("the hurts", _hurts, hurts)
+	_is("taken", _taken, times)
+	_is("let go", _let_go, times)
+	_is("the end's state", last["state"], 0)
+
+
+func _kicked(end: Vector2) -> void:
+	_ends(end, 190, [10], 1)
+	var from := _first(func(r: Dictionary) -> bool: return r["taken"])
+	var to := _rows.rfind_custom(func(r: Dictionary) -> bool: return r["taken"])
+	print("  taken on ticks %d to %d; path %s" % [from, to, _rows.slice(from, to + 2).map(func(r: Dictionary) -> String: return "%.2f" % r["feet"].x)])
+	if to - from < 19 or to - from > 24:
+		_wrong.append("taken for %d ticks, not 5 of the pause and 15 or so of the hit" % (to - from + 1))
+
+
+func _kick_box() -> void:
+	_kicked(Vector2(SLIDE, 0))
+
+
+func _kick_ball() -> void:
+	_kicked(Vector2(SLIDE, 0))
+
+
+func _kick_turned() -> void:
+	_kicked(Vector2(SLIDE, 0))
+
+
+func _punch_box() -> void:
+	_kicked(Vector2(SLIDE, 0))
+
+
+func _punch_ball() -> void: # over it
+	_ends(Vector2(0, 0), 200, [], 0)
+	_is("the punch", _first(func(r: Dictionary) -> bool: return r["hero"] == 200) > 0, true)
+
+
+func _kick_wall() -> void: # the ledge's side is at 100
+	_kicked(Vector2(100 - HALF["box"], 0))
+
+
+func _kick_ledge() -> void: # the ledge ends at 700 / 3; it falls as one hit in the air and lands
+	_ends(Vector2(_rows[-1]["feet"].x, 0), 190, [10], 1)
+	_is("over the edge", _rows[-1]["feet"].x > 700 / 3.0, true)
+	_is("in the air as one hit", _first(func(r: Dictionary) -> bool: return r["state"] == 5040) > 0, true)
+
+
+func _kick_slope() -> void: # down the slope, .4 a unit
+	var last: Vector2 = _rows[-1]["feet"]
+	_ends(Vector2(-200 + SLIDE, last.y), 190, [10], 1)
+	for r: Dictionary in _rows:
+		if r["taken"] and absf(r["feet"].y - (r["feet"].x * 0.4 + 160 / 3.0)) > 0.05:
+			_wrong.append("off the slope at %s" % r["feet"])
+			break
+
+
+func _kick_air() -> void: # -3, -2 in the air, then its own fall
+	var at := _first(func(r: Dictionary) -> bool: return r["taken"])
+	_is("hit in the air", at > 0 and _rows[at]["type"] == "A", true)
+	_is("the hurts", _hurts, [10])
+	_is("the end's y", _rows[-1]["feet"].y, 0.0, 0.05)
+	_is("the end's state", _rows[-1]["state"], 0)
+	_is("further back", _rows[-1]["feet"].x > 3 * 12, true)
+
+
+func _walks_in() -> void: # 1 / 3 a tick by itself, half of that with him in the way, and he goes the other half
+	var met := _first(func(r: Dictionary) -> bool: return r["hero_x"] > 45.0)
+	_is("met", met > 0, true)
+	if met > 0:
+		_is("its steps", (_rows[met + 40]["feet"].x - _rows[met]["feet"].x) / 40, 1 / 6.0, 0.005)
+		_is("his steps", (_rows[met + 40]["hero_x"] - _rows[met]["hero_x"]) / 40, 1 / 6.0, 0.005)
+	_is("taken", _taken, 0)
+	_is("the health", _rows[-1]["health"], 200)
+
+
+func _held(feet: Vector2, half: float) -> void:
+	_ends(feet, 200, [], 1)
+	var from := _first(func(r: Dictionary) -> bool: return not r["own"])
+	var to := _rows.rfind_custom(func(r: Dictionary) -> bool: return not r["own"])
+	_is("in his state", from > 0 and _rows[from]["state"] == 820, true)
+	if from > 0:
+		_is("what he holds it from", _rows[from]["feet"].x - _rows[from]["hero_x"], 30 + half + 5, 2.0)
+		_is("it is let go into 0", _rows[to + 1]["state"], 0)
+		if to - from + 1 < 60 or to - from + 1 > 64: # 12 of the pause, 50 of the state
+			_wrong.append("held for %d ticks" % (to - from + 1))
+		_is("his hold", _rows[from]["hero"], 810)
+		_is("he is back", _rows[-1]["hero"], 0)
+
+
+func _throw_box() -> void:
+	_held(Vector2(0, 0), HALF["box"])
+
+
+func _throw_ball() -> void:
+	_held(Vector2(0, 0), HALF["ball"])
+
+
+func _throw_blows() -> void:
+	_is("the hurts", _hurts, [15, 15, 15, 15, 15])
+	_is("the health", _rows[-1]["health"], 125)
+	_is("flung", _first(func(r: Dictionary) -> bool: return r["state"] == 821) > 0, true)
+	_is("on its back", _first(func(r: Dictionary) -> bool: return r["state"] == 5110) > 0, true)
+	_is("the end's state", _rows[-1]["state"], 0)
+	_is("the end's y", _rows[-1]["feet"].y, 0.0, 0.05)
+	_is("at least 10 ticks of 5 away", _rows[-1]["feet"].x > -60 + 50, true)
+	_is("let go", _let_go, _taken)
+
+
+func _throw_corner() -> void:
+	_held(Vector2(238, -181 / 3.0), HALF["box"])
+
+
+func _throw_slope() -> void: # P2Dist Y is never 0 between two on a slope
+	_is("a throw", _first(func(r: Dictionary) -> bool: return r["hero"] == 800), -1)
+	_is("taken", _taken, 0)
+	_is("pushed up it", _rows[-1]["feet"].x < -210, true)
+	_is("the health", _rows[-1]["health"], 200)
+
+
+func _p2() -> void: # the one on the ledge is nearer along, 60 up; the other is on his floor
+	for r: Dictionary in _rows:
+		if r["p2"] != 5:
+			_wrong.append("P2 is player %d, not the ball, 5" % r["p2"])
+			break

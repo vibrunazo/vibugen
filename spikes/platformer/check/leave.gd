@@ -12,6 +12,7 @@ var _kept = []
 
 func _initialize() -> void:
 	_level = load("res://level/level.tscn").instantiate()
+	_level.empty = true
 	_level.still = true
 	_level.start_other = Vector2(40, 0)
 	root.add_child(_level)
