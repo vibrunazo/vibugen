@@ -118,6 +118,24 @@ From his own constants: 7 up, gravity 0.25, walking 2 a tick. Moves are counted 
 
 His highest point is 101.5 above where he started, so he cannot reach a ledge 120 2/3 higher.
 
+### The scenes
+
+`check/run.gd` plays them with scripted keys, `check/check.py` holds what each must show, worked out apart from the runtime. The level
+(`level/level.tscn`) has a floor at 0, ledges 60 1/3 and 120 2/3 high, a pit, a slope of 2 in 5 up to a plateau, a platform one jumps through,
+66 2/3 high, a ceiling and walls. No second Bola in them.
+
+| Scene | Expected |
+|---|---|
+| `walk_off`, `walk_down` | the first two flights above, from the upper ledge to the floor and from it to the lower ledge |
+| `jump`, `jump_ledge` | 57 moves and exactly 0, on the floor and on the ledge in thirds |
+| `jump_up`, `through` | onto the lower ledge on move 47; up through the platform and onto it on move 46, 3.417 past it |
+| `wall` | he walks on the spot, his axis 10 from the wall |
+| `pit` | `Pos Y` below 0 on every tick, no landing, then back at the start |
+| `slope`, `slope_down` | never in the air, on the slope's own height at every x, `Pos Y` exactly 0 |
+| `ceiling` | from a floor at -20 his feet stop at -50, and he lands 16 moves later |
+
+In all of them `Pos Y` is exactly 0 on every tick he stands, and below 0 on every tick he falls.
+
 ## A jump of the reference in the air
 
 Between two readings of `Pos Y` the reference can change, and a number kept from the first is then wrong. Counted by a text

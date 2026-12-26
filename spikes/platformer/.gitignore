@@ -1,0 +1,11 @@
+# Built by build.sh from the arena, Bola and the runtime: never committed (README.md)
+/arena/
+/chars/
+/effects/
+/vibugen_runtime/
+/default_bus_layout.tres
+# Godot's own
+/.godot/
+*.uid
+/addons/
+/.scratch/
