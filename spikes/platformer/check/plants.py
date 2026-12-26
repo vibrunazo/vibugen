@@ -52,6 +52,7 @@ PLANTS = [ # the first eight are the review's, the fifth changed since: its key 
     ('one with control goes on over it', 'p.carried = e.move_type == "A" and not e.ctrl', 'p.carried = e.move_type == "A" or e.ctrl'),
     ('an attack that goes on over it does not fall', '\t\te.physics = "A"\n', ''),
     ('it goes on after its state stops attacking', 'if own and p.carried and e.state_type != "A":', 'if false:'),
+    ('another attack begun in the air does not go on there', '\t\t\t_walk_off(e, p)\n\tp.at', '\t\t\tStateRunner.change_state(e, 50, -1, 1, e.char_data)\n\tp.at'),
     ('it is carried still when it stands', '\tp.passed = false\n\tp.carried = false\n', '\tp.passed = false\n'),
 ]
 

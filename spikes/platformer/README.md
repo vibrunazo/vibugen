@@ -116,7 +116,8 @@ he enters state 52 there.
 
 **Walking off.** Whoever stands with no floor within a step falls, whatever they were doing: the owner's decision (2026-12-25), after seeing an attack and a slide
 after a hit both stop at the edge and fall off it. They go to state 50, their own jump's falling part, with control and keeping
-their speed, at the place in their turn where a landing is handled; one who is hit goes into 5050 if it makes them fall or they lie, else into 5040.
+their speed, at the place in their turn where a landing is handled. One who attacks without control goes on attacking, in the air (the owner's decision after playing,
+2026-12-26): the state stays, its type and physics become A, and only when the state ends or stops attacking do they go to 50. One who is hit goes into 5050 if it makes them fall or they lie, else into 5040.
 
 ### The two rules, and what decides
 
@@ -239,12 +240,14 @@ had printed an error for that and the run still passed: an engine error in a sce
 
 **Planted errors** (`check/plants.py <work folder> --jobs 2`, about four minutes, **run**): 28 changes to `level_environment.gd`, one at a time, each held against the scenes, the
 flights and the keyboard; eight are the review's. All 28 were caught. Before the scenes for a slide out of a
-landing, `next_block` and `mover_under` were there it was 24. With the ledge's setting gone there are 27: two that were about it are replaced by two in which one who attacks, or has no control, stays over nothing: 27 of 27 caught.
+landing, `next_block` and `mover_under` were there it was 24. With the ledge's setting gone there are 27: two that were about it are replaced by two in which one who attacks, or has no control, stays over nothing: 27 of 27 caught. With attacks that go on over a ledge, and the side that is held, there are 35: 35 of 35 caught.
 
 **Random keys** (`check/random.sh <folder> 15000`, eight runs, 120,000 ticks, **run**) found what no scene had: beside a ledge's corner he
 fell into the ledge, and stayed inside for thousands of ticks. The lowest ray for walls was a step above the feet in the air too, and went over the
 corner. In the air it is at the feet now, and nothing breaks: nobody inside a wall above his floor, nobody standing off the ground, no fall in
 state 50 past the ground, no move of more than 60 in a tick. Run again after the changes above, another 120,000 ticks: nothing breaks. The only stops are state 1600's.
+Once attacks went on over a ledge, those runs were counted: 5 at the most in one of them. Two more runs (`edges`) put him beside an edge with an attack pressed, again and again:
+31 attacks over a ledge, 18 of them the slide kick, and nothing breaks in the ten runs, 150,000 ticks.
 
 **The keyboard** (`check/keys.gd`, **run**): real key events through Godot's input; the arrows, a punch, Shift, 1, 3, F1 and F5 each do what
 the table above says.

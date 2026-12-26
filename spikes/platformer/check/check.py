@@ -4,6 +4,7 @@
     python check.py <folder of traces, each named scene.trace> [scene ...]
 
 The numbers come from Bola's own constants, worked out here apart from the runtime: 7 up, gravity 0.25, 2 a tick walking."""
+import math
 import struct
 import sys
 from pathlib import Path
@@ -42,10 +43,12 @@ class Check:
         if not ok:
             self.wrong.append(what)
 
-    def common(self):
-        """What holds in every scene: exactly 0 on the ground, never 0 or more in the air but on the tick it lands"""
+    def common(self, until):
+        """What holds in every scene, up to a tick: exactly 0 on the ground, never 0 or more in the air but on the tick it lands"""
         for r in self.rows:
-            if r['type'][0] in 'SC' and r['state'] not in (40, 52, 430): # one who lies bounces, off the ground; attack_after lifts one in 430
+            if r['tick'] > until:
+                break
+            if r['type'][0] in 'SC' and r['state'] not in (40, 52): # one who lies bounces, off the ground
                 self.that(r['posy'] == 0, f"tick {r['tick']}: stands in state {r['state']} with Pos Y {r['posy']}")
             if r['type'][0] == 'A' and r['state'] == 50 and r['tick'] > self.rows[0]['tick']:
                 self.that(r['posy'] < 0 or r['vy'] <= 0, f"tick {r['tick']}: falls in the air with Pos Y {r['posy']}")
@@ -354,7 +357,7 @@ def main():
     bad = 0
     for name in names:
         c = Check(read(folder / f'{name}.trace'))
-        c.common()
+        c.common(until=65 if name == 'attack_after' else math.inf)  # it lifts him after that tick
         SCENES[name](c)
         log = folder / f'{name}.log'  # an engine error does not end a run: a scene may have been played without half of its level
         if log.exists():

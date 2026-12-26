@@ -66,6 +66,7 @@ BLEND = 'runtimes/godot/vibugen_runtime/rendering/blend.gd'
 PALFX = 'runtimes/godot/vibugen_runtime/rendering/palfx.gd'
 CLOCK = 'runtimes/godot/vibugen_runtime/core/anim_clock.gd'
 ENTITY = 'runtimes/godot/vibugen_runtime/core/entity.gd'
+FIGHT_ENV = 'runtimes/godot/vibugen_runtime/core/fight_environment.gd'
 WORLD = 'runtimes/godot/vibugen_runtime/core/world.gd'
 RUNNER = 'runtimes/godot/vibugen_runtime/core/state_runner.gd'
 HIT_RESULT = 'runtimes/godot/vibugen_runtime/core/hit_result.gd'
@@ -914,6 +915,8 @@ def swaps():
         ('elif not e.no_walk and e.state_type == "S"', 'elif e.state_type == "S"'))
     add('all three', ENTITY, 's4: the automatic turn whatever noautoturn',
         ('if helper_index == 0 and not no_auto_turn and should_face_p2():', 'if helper_index == 0 and should_face_p2():'))
+    add('all three', FIGHT_ENV, 'env: nobody has P2 behind him', ('return entity.p2_is_behind()', 'return false'))
+    add('all three', FIGHT_ENV, 'env: everybody has P2 behind him', ('return entity.p2_is_behind()', 'return true'))
     add('all three', RUNNER, 's4: AssertSpecial\'s flags never cleared',
         ('\t\te.no_walk = false\n\t\te.no_auto_turn = false\n', '\t\tpass\n'))
     add(PF, GODOT_GO, 's4: AssertSpecial\'s nowalk and noautoturn swapped',
