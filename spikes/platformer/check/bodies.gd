@@ -23,7 +23,7 @@ const SCENES := {
 	"kick_ledge": {"kind": "box", "at": Vector2(266, -362 / 3.0), "body": Vector2(326, -362 / 3.0), "ticks": 160, "keys": [[10, 12, A]]},
 	"kick_slope": {"kind": "box", "at": Vector2(-260, -152 / 3.0), "body": Vector2(-200, -31.1), "ticks": 80, "keys": [[10, 12, A]]},
 	"kick_air": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, -30), "ticks": 100, "keys": [[5, 7, A]]}, # it falls as he kicks
-	"kick_air_edge": {"kind": "box", "at": Vector2(211.5, -362 / 3.0), "body": Vector2(271.5, -362 / 3.0 - 30), "ticks": 160, "keys": [[5, 7, A]]}, # and slides over an edge
+	"kick_air_edge": {"kind": "box", "at": Vector2(219, -182 / 3.0), "body": Vector2(162, -182 / 3.0 - 30), "ticks": 160, "keys": [[1, 3, L], [5, 7, A]]}, # to the left, and slides over an edge
 	"walks_in": {"kind": "box", "speed": 60.0, "at": Vector2(45, 0), "body": Vector2(-20, 0), "ticks": 120, "keys": []},
 	"throw_box": {"kind": "box", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 140, "keys": [[5, 25, R]]},
 	"throw_ball": {"kind": "ball", "at": Vector2(-70, 0), "body": Vector2(0, 0), "ticks": 140, "keys": [[5, 25, R]]},
@@ -209,14 +209,11 @@ func _kick_air() -> void: # -3, -2 in the air, then its own fall
 	_is("further back", _rows[-1]["feet"].x > 3 * 12, true)
 
 
-func _kick_air_edge() -> void: # it lands 2 before the edge at 1000 / 3 and slides over it, no hit any more: its own fall, with the speed it has there
-	var at := _first(func(r: Dictionary) -> bool: return r["feet"].x > 1000 / 3.0)
+func _kick_air_edge() -> void: # it lands 2 before the edge at 100 and slides over it, no hit any more: let go with the speed it has there
+	var at := _first(func(r: Dictionary) -> bool: return r["feet"].x < 100.0)
 	var free := _rows.find_custom(func(r: Dictionary) -> bool: return not r["taken"], maxi(at, 0))
 	_is("over the edge, then let go", at > 0 and free >= at and free <= at + 1, true)
-	for i in range(free + 1, free + 11):
-		_is("a step in the air", _rows[i]["feet"].x - _rows[i - 1]["feet"].x, 2.1675, 0.01)
-	_is("the end's y", _rows[-1]["feet"].y, 0.0, 0.05)
-	_is("the hurts", _hurts, [10])
+	_ends(Vector2(102 - 2.55 - 2.1675, -181 / 3.0), 190, [10], 1) # one step of its own, and a corner has the floor again
 
 
 func _walks_in() -> void: # 1 / 3 a tick by itself, half of that with him in the way, and he goes the other half

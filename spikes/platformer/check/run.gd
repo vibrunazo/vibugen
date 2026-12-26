@@ -33,7 +33,7 @@ const SCENES := {
 	"attack_hit": {"at": Vector2(310, -121), "ticks": 120, "keys": [[5, 9, D], [6, 8, D | B]], "do": {22: "hurt"}}, # he is hit in it
 	"attack_held": {"at": Vector2(310, -121), "other": Vector2(250, -121), "ticks": 150, "keys": [[5, 9, D], [6, 8, D | B]], "do": {22: "seize"}}, # he is seized in it, in the air
 	"bound_hit": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 90, "keys": [], "do": {5: "bind"}}, # hit, and held up by a bind
-	"bound_edge": {"at": Vector2(110, -61), "other": Vector2(130, -61), "ticks": 120, "keys": [], "do": {5: "bind_over"}}, # hit, and bound over nothing, no higher than the ledge
+	"bound_edge": {"at": Vector2(175, -61), "other": Vector2(130, -61), "ticks": 120, "keys": [], "do": {5: "bind_over"}}, # hit, and bound over nothing, no higher than the ledge
 	"air_left": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 40, "keys": [[5, 8, U], [12, 40, L], [20, 22, X | L]]}, # strikes away from the other one
 	"air_none": {"at": Vector2(0, 0), "other": Vector2(-60, 0), "ticks": 40, "keys": [[5, 8, U], [20, 22, X]]}, # with the other one behind him
 	"hit_fall": {"at": Vector2(168, -61), "other": Vector2(105, -61), "ticks": 90, "keys": [[10, 12, Y]], "do": {1: "left"}}, # hit off the lower ledge
@@ -163,9 +163,10 @@ func _write() -> void:
 			_enter(hero, 5001, Vector3.ZERO)
 			hero.ghv.targeted_by = [[_level.world.players[1].id, 0]]
 			_level.world.players[1].targets.append(hero.id)
+			_level.environment.by_key.append(1) # he does not turn to the one he holds
 			hero.set_bind_to(_level.world.players[1])
 			hero.set_bind_time(60)
-			hero.bind_pos = Vector3(40, -20, NAN) if _do[_level.world.ticks] == "bind" else Vector3(45, 0, NAN)
+			hero.bind_pos = Vector3(40, -20, NAN) if _do[_level.world.ticks] == "bind" else Vector3(-65, 0, NAN) # clear of him: they would push each other
 		"hurt":
 			hero.ghv.yaccel = 0.35
 			_enter(hero, 5050, Vector3(-2, -3, 0))

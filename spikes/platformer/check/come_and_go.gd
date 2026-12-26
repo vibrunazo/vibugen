@@ -11,7 +11,7 @@ const StandIn = preload("res://level/bodies/stand_in.gd")
 const L := 4
 const A := 16
 const X := 128
-const SCENES := ["joins", "numbers", "no_number", "leaves", "last_hit", "last_throw", "held", "falling", "bound", "effects", "bound_effect", "inside", "keys", "power", "enemy", "again"]
+const SCENES := ["joins", "numbers", "no_number", "leaves", "last_hit", "last_throw", "held", "falling", "bound", "effects", "bound_effect", "inside", "keys", "power", "enemy", "again", "over", "forgets"]
 
 var _level
 var _wrong := PackedStringArray()
@@ -142,7 +142,14 @@ func _numbers() -> void:
 	var d = _third(Vector2(180, 0))
 	_is("a number and an id nobody had", [d.player_no, d.id], [7, 61])
 	_is("a side there is not", world.join(_level._bola(), 3), false)
+	_is("one who is here already", [world.join(a, 2), a.player_no], [false, 3])
 	_is("the players", world.players.size(), 4)
+	_is("EnemyNear", world.enemy_near(_level.hero, 0, false), a)
+	var f = _level._bola() # the stage has starts for eight: the ninth is at 0 as he comes, and nothing has moved him
+	world.join(f, 2)
+	_is("the ninth", [f.player_no, f.pos.x], [9, 0.0])
+	_is("EnemyNear with him", world.enemy_near(_level.hero, 0, false), f)
+	StateRunner.change_state(f, 0, 0, 1, f.char_data)
 	_ticks(3)
 
 
@@ -221,6 +228,7 @@ func _last_throw() -> void: # into the leaver's state 820, which waits for what 
 	_level.world.leave(_other())
 	_ticks(300)
 	_is("his state", [_level.hero.state_no, _level.hero.state_owner == data], [820, true])
+	_is("whose state it is", _level.world.char_data_of(1), data)
 
 
 func _held() -> void: # the same, later in the hold
@@ -306,6 +314,7 @@ func _inside() -> void:
 	_is("the players", [world.players.size(), world.run_order.size(), guest.world], [2, 2, null])
 	_is("the hero is his P2 still", _level.hero.p2(), _other())
 	_is("and between ticks", [world.join(guest, 2), guest.player_no, world.leave(guest)], [true, 3, true])
+	_is("and he may come again", [world.join(guest, 2), guest.player_no], [true, 5])
 
 
 func _keys() -> void: # one with commands of his own: everybody reads his keys by them too, until he is gone
@@ -362,3 +371,54 @@ func _again() -> void: # two hundred come and go: nothing of them stays
 			before = int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	_is("more objects", int(Performance.get_monitor(Performance.OBJECT_COUNT)) - before, 0)
 	_is("the last id", _level.world.last_id, 257)
+
+
+func _over() -> void: # the level's own rule: each thing that keeps one who is dead, alone
+	var e = _other()
+	var hero = _level.hero
+	e.life = 0
+	_until(func() -> bool: return e.state_no == 5150)
+	_ticks(59)
+	_is("he has lain for 60 ticks", [e.state_time, _level._is_over(e)], [60, false])
+	e.state_time = 61
+	_is("for 61", _level._is_over(e), true)
+	e.state_no = 5110
+	_is("in another state", _level._is_over(e), false)
+	e.state_no = 5150
+	e.ko = false
+	_is("alive", _level._is_over(e), false)
+	e.ko = true
+	e.spawn_spark(2, "f", [0, -40], 1)
+	_is("with an effect", _level._is_over(e), false)
+	e.explods.clear()
+	_level.world.projectiles[1].append(null)
+	_is("with a projectile", _level._is_over(e), false)
+	_level.world.projectiles[1].clear()
+	hero.bind_to_id = e.id
+	_is("with one bound to him", _level._is_over(e), false)
+	hero.bind_to_id = -1
+	hero.state_owner = e.char_data
+	_is("with one in his states", _level._is_over(e), false)
+	hero.state_owner = hero.char_data
+	_is("and without", _level._is_over(e), true)
+
+
+func _forgets() -> void: # what the level and its drawing and sounds keep of one who goes
+	_level._view.show_world()
+	var kept := func() -> Array: return [_level.environment._places.size(), _level._view._remap.has(1), _level._sounds._places.has(1)]
+	_other().life = 0
+	_until(func() -> bool: return _level._sounds._places.has(1))
+	_is("while he is there", kept.call(), [2, true, true])
+	_until(func() -> bool: return _level.world.players.size() == 1, 300)
+	_level._view.show_world()
+	_ticks(170) # his cry has ended, and nobody else has come yet
+	_is("once he is gone", kept.call(), [1, false, false])
+	_until(func() -> bool: return _level.world.players.size() == 2)
+	_is("the next one's place", [_other().player_no, _other().pos.x], [3, 60.0])
+	_other().life = 0
+	_until(func() -> bool: return _level._sounds._places.has(3))
+	_level._go(_other()) # at once, in the middle of his cry: it is heard to its end
+	_ticks(5)
+	_is("his cry goes on", _level._sounds.sounding(3).size() > 0, true)
+	_ticks(170)
+	_is("and ends", _level._sounds._places.has(3), false)

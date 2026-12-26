@@ -248,8 +248,10 @@ landing, `next_block` and `mover_under` were there it was 24. With the ledge's s
 **The review of stop 1** (2026-12-26) planted twelve errors of its own and ten were caught by nothing. Now (**run**): three new scenes (`passed_again`, `just_under`,
 `two_tops`) and a stricter `corner` catch four; two were lines that could do nothing, and they are gone, every trace the same bytes without them (the ground looked up
 right after a ledge, which the end of the same turn does; the speed taken from one who is put back, which his state 0 does); one is about a throw and is the throw's
-(below); two are the next check's. With them and three more there are 48 planted errors, some in `level.gd`, and 48 of 48 are caught. Not checked by anything: that the other one's life comes back,
-a comfort of the demonstration.
+(below); two are the next check's. With them and three more there are 48 planted errors, some in `level.gd`, and 48 of 48 are caught.
+
+**With the plain bodies and with who comes and goes** the errors planted are also in the stand-in, the bodies, the arena's drawing and sounds, and the runtime's `World.join` and `World.leave`: one for each thing one is given
+or that is cleared. PLANTS_RUN
 
 **Another size** (`check/scale.py <work folder>`, **run**): Bola's scale is 1, so nothing told whether the level turns its units into a character's. In a copy he is declared at 640 by 480 and the
 level made half as big for him, so in his own units nothing changes: 41 of 41 scenes have the same bytes. It takes the engine's own defaults that go by the scale
@@ -362,7 +364,7 @@ A fight calls neither. They follow what `Char.destroy` does for a helper.
 | Scene | Expected |
 |---|---|
 | `joins` | with two there (numbers 0 and 1, ids 56 and 57): number 3, id 58, side 2, life 1000 of 1000, power 0 and palette 3, whatever he brought with him; in state 5900 with action 0, his variables and targets empty. `EnemyNear` finds him at once, though nobody has moved, and he walks by his keys |
-| `numbers` | on side 2 the numbers 3 and 5, on side 1 number 2, for the side is the number's parity to the win types, `Win`, `Lose` and `HitAdd`. After 5 and 1 have left, the next is 7, with the next id: neither is used twice. A side there is not is refused |
+| `numbers` | on side 2 the numbers 3 and 5, on side 1 number 2, for the side is the number's parity to the win types, `Win`, `Lose` and `HitAdd`. After 5 and 1 have left, the next is 7, with the next id: neither is used twice. A side there is not is refused, and one who is in a world already. One who has left may come again, as a new one |
 | `no_number` | `add_player`, by which a match gets its first players, refuses by name a number that is not of the side; side 0 is no side and takes any |
 | `leaves` | `NumTarget` is 0 and P2 the next one, at once; his number is out of every list; he is freed, and one still held on to is not; leaving twice is refused |
 | `last_hit` | he kicks the hero and leaves on the same tick: the hero goes through his own hit states and stands again |
@@ -375,6 +377,8 @@ A fight calls neither. They follow what `Char.destroy` does for a helper.
 | `power` | each of two enemies holds his own, 100 and 300: `World.power_share` is off in the level. IKEMEN GO has the same setting, `Team.PowerShare` (char.go 5486-5495; **read**), on by default and in every fight here. On, the side's first player holds it for all, and without him it stops by name |
 | `enemy` | `Enemy(0)` in the level is the living one, as `EnemyNear`'s answer is; in a fight it is the first in player order, dead or not |
 | `again` | two hundred join and leave: not one object more, and the last id is 257 |
+| `over` | the level's own rule, below: what keeps one who is dead, each alone |
+| `forgets` | gone from the level: his place, his palette in the drawing, and his sounds' players once they have ended |
 
 **The level's own rule**: one who is dead is taken out once he has lain for a second, his effects and projectiles have ended, nobody is bound to him and nobody is in his states. **A game that takes one out earlier
 cuts his effects off**, and may leave somebody in his states. Another comes in at the same place three seconds later. Whoever falls out at the level's bottom goes at once. A plain body that the game itself frees goes
@@ -385,6 +389,14 @@ on the next tick, held or not. **Expected** (`check/bodies.gd`):
 | `kill` | two kicks take a box with 15 left: 0, never below; it falls, lies, is freed a second or so later, and P2 is nobody. Three seconds on, another box stands where the first began, with 200, and is P2 as number 3 |
 | `freed` | the game frees a box in Bola's hold: he lets go (801) and stands within 20 ticks, and no error |
 | `pit` | a box kicked into the pit is gone from the world and freed |
+
+**Run**: 18 of 18 and 3 of 3. What did not go as written, and what it was:
+
+- `kill`: the dead box lay in 5110 for ever. The stand-in's character had no action 5170, which the common state shows as one hits the ground after a bounce; with it he goes on to 5150. A living one gets up without it, so no scene before had shown it.
+- `last_hit`: the damage is taken on the tick after the hit, so he leaves before it: the hero takes it all the same (1000, then 990). Nothing else of a hit waits between two ticks: a throw has the hero in the leaver's state by then.
+- `again` first counted an object more for each: the level's own record of his place, which the scene had not dropped (`LevelEnvironment.forget`). **What a game's surroundings keep of an entity is the game's to drop**; the world keeps nothing.
+- The arena's drawing and sounds, which the level uses, kept a palette's rows and up to 32 sound players for every number there had been. They drop them now, a cry heard to its end (`forgets`). And a character with no sounds at all was an error in them when he died.
+- The rows `over` and `forgets` were written before their run and committed after it.
 
 ## Plain bodies
 
@@ -407,7 +419,7 @@ Four walk in the level itself: two balls 40 across, a box 22 by 65 on the upper 
 | `walks_in` | a walking box meets him from behind: it goes at half its speed, 1/6 a tick, and he is pushed the other half |
 | `throw_box`, `throw_ball` | holding forward up to it is Bola's throw (800, with no button): the body is in his state 820 and he in 810, his 30, its half width and up to 5 between them. With no blow it is let go after 12 ticks of the pause and 50 of the state, unhurt, where it was |
 | `throw_blows` | five blows of 15 (811), and the fifth throws it (821, then 5035 and on): 75 off the health, on its back, up again, at least 50 away |
-| `kick_air_edge` | the same, 2 before a ledge's edge: it lands (52), slides over the edge and is let go there with the speed of its slide, 2.17 a tick, which its own fall keeps |
+| `kick_air_edge` | the same, 2 before a ledge's edge: it lands (52), slides over the edge and is let go there with the speed of its slide. (Corrected after the run: it does not fall. Its middle is over the edge and its corner is not, so it makes one step of 2.17 by itself and stands, as Godot has it) |
 | `throw_corner` | its middle over nothing, a corner on the ledge: the hold holds it there; let go, it falls as a character does (50), and its own physics finds the corner again. It ends where it was |
 | `throw_bound` | the hold, and a bind of 100 ticks to him, 50 ahead and 20 up, given by hand (Bola has no `TargetBind`): it hangs there until the hold ends, and the bind with it, for one who is no longer hit is not bound; then it falls and stands |
 | `own_loss` | it loses 50 by its own game, then 10 by the kick: 140 |

@@ -16,6 +16,7 @@ func _entity(j: Dictionary) -> Entity:
 	var e := Entity.new()
 	e.id = int(j.get("id", 0))
 	e.team_side = int(j.get("teamside", 0)) + 1 # IKEMEN GO's teamside, plus 1
+	e.player_no = maxi(e.team_side - 1, 0) # a number of that side
 	e.disabled = j.get("disabled", false)
 	e.standby = j.get("standby", false)
 	e.move_type = j.get("move", "I")
@@ -180,6 +181,7 @@ func run_case(k: Dictionary) -> String:
 				var got := []
 				for op in ["add", "set", "get"]:
 					var ww := World.new() # a round under way: round state 2
+					ww.power_share = not k.get("own", false)
 					var es: Array[Entity] = []
 					for i in k["powers"].size():
 						var e := Entity.new()

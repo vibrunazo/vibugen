@@ -1197,12 +1197,12 @@ func ctrl_trigger() -> bool:
 	return ctrl and not standby
 
 
-# Char.powerOwner (char.go 5486-5495), with Team.PowerShare on, as IKEMEN GO's defaultConfig.ini sets it and the pin
-# leaves it: an entity of side 0 or 1 (IKEMEN GO's teamside) holds the power of its side's first player
-# (sys.chars[teamside][0]), any other its root player's (sys.chars[playerNo][0])
+# Char.powerOwner (char.go 5486-5495): with Team.PowerShare on (World.power_share), as IKEMEN GO's defaultConfig.ini sets it
+# and the pin leaves it, an entity of side 0 or 1 (IKEMEN GO's teamside) holds the power of its side's first player
+# (sys.chars[teamside][0]); any other, and with it off everybody, its root player's (sys.chars[playerNo][0])
 func power_owner():
 	var side := team_side - 1
-	var slot := side if side == 0 or side == 1 else player_no
+	var slot := side if world.power_share and (side == 0 or side == 1) else player_no
 	for p in world.players:
 		if p.player_no == slot:
 			return p

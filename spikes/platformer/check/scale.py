@@ -23,7 +23,7 @@ EDITS = { # in each file, what is written, what the copy has, and how often
         ('absf(to.x - p.at.x) + 1.0', 'absf(to.x - p.at.x) + 0.5', 1), ('0.5 - by.y', '0.25 - by.y', 1), ('_place_of(e), 0.5)', '_place_of(e), 0.25)', 1),
         ('Vector2(0, 0.5)', 'Vector2(0, 0.25)', 1), ('at.y + 0.01', 'at.y + 0.005', 1), ('feet.y - 0.01', 'feet.y - 0.005', 1),
         ('by.y - 1.0, p.at.y + 1.0', 'by.y - 0.5, p.at.y + 0.5', 1)],
-    'level/level.gd': [('environment.put(e, start if e == hero else start_other)', 'environment.put(e, (start if e == hero else start_other) * 0.5)', 2)],
+    'level/level.gd': [('environment.put(e, at)', 'environment.put(e, at * 0.5)', 1), ('environment.put(e, start)', 'environment.put(e, start * 0.5)', 1)],
     RUNTIME + 'entity.gd': [('Support.f32(1.0 / origin_ls)', '1.0', 3)],
     RUNTIME + 'get_hit_var.gd': [(F32.format(0.35), 'Support.f32(0.35)', 1), (F32.format(-4.5), '-4.5', 1)],
     RUNTIME + 'hit_def.gd': [(F32.format(0.35), 'Support.f32(0.35)', 1), (F32.format(-4.5), '-4.5', 1)]}

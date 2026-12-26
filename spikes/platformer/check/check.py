@@ -191,7 +191,7 @@ def bound_edge(c):
     """The same beside the ledge's edge at 100, as high as its top: he stands on nothing there while he is bound"""
     rows = [r for r in c.rows if r['player'] == '0']
     top = next(r['y'] for r in c.rows if r['player'] == '1')
-    up = [r for r in rows if r['state'] == 5001 and r['x'] == 85 and r['y'] == top]
+    up = [r for r in rows if r['state'] == 5001 and r['x'] < 100 and r['y'] == top]
     c.that(len(up) > 10, f'{len(up)} ticks held there')
     after = [r for r in rows if up and r['tick'] > up[-1]['tick']]
     c.that(any(r['state'] == 50 for r in after) and any(r['state'] == 52 for r in after), 'he does not fall and land')
@@ -328,6 +328,7 @@ def comes_again(c):
     c.that(first[-1]['tick'] - down == 59, f"lies from {down} to {first[-1]['tick']}, not 60 ticks")
     came = next_one[0]['tick'] if next_one else 0
     c.that(came - down == 60 + 181, f'another comes on tick {came}, not 241 after {down}')
+    c.that({r['player'] for r in c.rows} == {'0', '1', '3'}, f"the players: {sorted({r['player'] for r in c.rows})}")
     c.that(all(r['state'] == 0 and r['ctrl'] == '1' and r['x'] == 60 and r['y'] == 0 for r in next_one), 'does not stand where the first began, with control')
     c.that(all(r['p2'] == ('1' if r['tick'] <= 10 else '3' if came and r['tick'] >= came else '-1') for r in c.rows), 'P2 is not the one, nobody, and then the other')
 

@@ -42,6 +42,8 @@ var players: Array[Entity] = [] # IKEMEN GO's sys.chars[i][0], in player order
 var helpers := {} # IKEMEN GO's sys.chars[i][1:], each player's helpers by player number; no controller adds one yet
 var projectiles := {} # IKEMEN GO's sys.projs[i], each player's projectiles by player number; none is added yet
 var run_order: Array[Entity] = [] # CharList.runOrder
+var _last_no := [-2, -1] # the highest number each side has had, there or gone (join)
+var _in_frame := false # a frame runs: nobody joins or leaves
 # The round's timings: the release's data/fight.def [Round] values (oracle/config/release.sha256 pins it), World
 # settings at the pin's values rather than read from a screenpack (docs/vibugen-vs-ikemen.md)
 var start_waittime := 30 # start.waittime
@@ -77,6 +79,9 @@ var round_no := 1 # sys.roundNo: the match's round
 var match_no := 1 # sys.matchNo: the match, counted from 1; only a first match is ported
 var rounds_existed := [0, 0] # sys.roundsExisted, by side: the rounds a side has finished, 0 in round 1
 var helper_max := 56 # config.ini's HelperMax: the players' ids follow it (sys.lastCharId, system.go 2204)
+var last_id := 0 # sys.lastCharId: the last id given
+# Team.PowerShare (config.ini, on under the pin): a side's players share the power of its first one (Entity.power_owner)
+var power_share := true
 var finish_type := 0 # sys.finishType: FT_NotYet 0, FT_KO 1, FT_DKO 2, FT_TO 3, FT_TODraw 4
 # The round's end (System.roundEndDecision and stepRoundState): the side that won (-1 for none), each side's win type
 # (the WT_ constants, plus 11 for a perfect, 19 for a clutch), each side's effective loss, the wins and draws, the
@@ -253,17 +258,27 @@ func _init() -> void:
 # maximum) and its power (its start power clamped to its maximum, or 0; round 1, system.go 4320-4340, single mode and the pin's life ratio of 1), then the
 # round's reset.
 func start_match() -> void:
-	var last := maxi(0, helper_max - 1)
+	last_id = maxi(0, helper_max - 1)
 	choose_palettes()
 	for e in players:
-		last += 1
-		e.id = last
-		e.life_max = int(e.constants["data.life"])
-		var asked: int = start_life[e.player_no] if e.player_no < start_life.size() else -1
-		e.life = clampi(asked, 0, e.life_max) if asked != -1 else e.life_max
-		var power: int = start_power[e.player_no] if e.player_no < start_power.size() else -1
-		e.power = clampi(power, 0, int(e.constants["data.power"])) if power != -1 else 0
+		_start_player(e)
 	reset_round()
+
+
+func _start_player(e: Entity) -> void:
+	e.id = new_id()
+	e.life_max = int(e.constants["data.life"])
+	var asked: int = start_life[e.player_no] if e.player_no < start_life.size() else -1
+	e.life = clampi(asked, 0, e.life_max) if asked != -1 else e.life_max
+	var asked_power: int = start_power[e.player_no] if e.player_no < start_power.size() else -1
+	e.power = clampi(asked_power, 0, int(e.constants["data.power"])) if asked_power != -1 else 0
+
+
+# System.newCharId (system.go 2216-2252): the next id. IKEMEN GO passes over one in use, by a helper kept from the round
+# before; here none is given twice, so none is in use
+func new_id() -> int:
+	last_id += 1
+	return last_id
 
 
 # Each player's palette, in player order (palette_for)
@@ -332,19 +347,27 @@ func reset_round() -> void:
 	fight_display_timer = 0
 	start_camera(stage)
 	for e in players:
-		e.prepare_round()
-		for of in [[e.vars, "data.intpersistindex", 0], [e.fvars, "data.floatpersistindex", 0.0]]:
-			e.vrs_first = 0
-			e.vrs_last = int(e.constants[of[1]]) - 1
-			e.var_range_set(of[0], of[2])
-		if e.commands != null:
-			e.reset_commands()
+		_ready_player(e)
 	for e in players:
-		var first := 0 # the actions are in number order, so the lowest is the first
-		var anims = e.char_data.anims
-		if anims != null and anims.index_of(0) < 0 and not anims.numbers.is_empty():
-			first = anims.numbers[0]
-		StateRunner.change_state(e, 5900, first, 0, e.char_data) # selfState(5900, firstAnim, -1, 0)
+		_enter(e)
+
+
+func _ready_player(e: Entity) -> void:
+	e.prepare_round()
+	for of in [[e.vars, "data.intpersistindex", 0], [e.fvars, "data.floatpersistindex", 0.0]]:
+		e.vrs_first = 0
+		e.vrs_last = int(e.constants[of[1]]) - 1
+		e.var_range_set(of[0], of[2])
+	if e.commands != null:
+		e.reset_commands()
+
+
+func _enter(e: Entity) -> void:
+	var first := 0 # the actions are in number order, so the lowest is the first
+	var anims = e.char_data.anims
+	if anims != null and anims.index_of(0) < 0 and not anims.numbers.is_empty():
+		first = anims.numbers[0]
+	StateRunner.change_state(e, 5900, first, 0, e.char_data) # selfState(5900, firstAnim, -1, 0)
 
 
 # The frame clock as resetFrameTime leaves it (system.go 2646-2651) for tick -1, or as it stands once tick has run at
@@ -674,9 +697,14 @@ func run_camera(x: float, y: float, scl: float) -> void:
 	x_limits()
 
 
-# A player of the world. Its character is its own from here on (CharData.player_no says why); every player's keys are matched
-# against every other's commands.
+# A player of the world, before its match starts. Its character is its own from here on (CharData.player_no says why); every
+# player's keys are matched against every other's commands. An even number is of side 1 and an odd one of side 2, in what asks for
+# a number's parity (the win types, Win, HitAdd): one that does not fit its side is refused.
 func add_player(e: Entity) -> void:
+	if e.team_side != 0 and e.player_no & 1 != e.team_side - 1:
+		Unported.reached("add_player: number %d is not one of side %d" % [e.player_no, e.team_side])
+		return
+	_last_no[e.player_no & 1] = maxi(_last_no[e.player_no & 1], e.player_no)
 	e.world = self
 	if e.char_data != null and e.char_data.player_no != e.player_no:
 		var own: CharData = e.char_data.for_player(e.player_no)
@@ -691,6 +719,62 @@ func add_player(e: Entity) -> void:
 	run_order.append(e)
 	helpers[e.player_no] = []
 	projectiles[e.player_no] = []
+
+
+## A new entity joins a match that runs, on side 1 or 2: it needs its character, and gets a number and an id nobody has had, and
+## what a player has at a match's start (start_match, reset_round), in state 5900 with no control. The caller puts it where it is to
+## be. Between ticks only. False, and nothing changed, when it is refused. IKEMEN GO has no such thing (docs/vibugen-vs-ikemen.md).
+func join(e: Entity, side: int) -> bool:
+	if _in_frame:
+		push_error("World.join inside a tick: call it between two")
+		return false
+	if side != 1 and side != 2:
+		push_error("World.join: there is no side %d" % side)
+		return false
+	if e.world != null:
+		push_error("World.join: number %d is in a world already" % e.player_no)
+		return false
+	e.team_side = side
+	e.player_no = _last_no[side - 1] + 2
+	var taken := {} # of the same character, by those who are here
+	for p in players:
+		if p.char_data.name_low == e.char_data.name_low:
+			taken[p.pal_no] = true
+	e.pal_no = palette_for(e, 0, {e.char_data.name_low: taken})
+	add_player(e)
+	_start_player(e)
+	_ready_player(e)
+	_enter(e)
+	enemy_near_changed = true
+	return true
+
+
+## A player leaves a match that runs: nothing here knows it afterwards, and its explods and projectiles go with it, seen to the end
+## or not. Between ticks only. False, and nothing changed, when it is refused. Char.destroy's steps (char.go 6772-6820), which IKEMEN
+## GO takes for a helper alone: of its targets, those bound to it go to their own 5050; one that is in its states goes on in them.
+func leave(e: Entity) -> bool:
+	if _in_frame:
+		push_error("World.leave inside a tick: call it between two")
+		return false
+	if not players.has(e):
+		push_error("World.leave: number %d is not in this world" % e.player_no)
+		return false
+	for id in e.targets:
+		var t := player_by_id(id)
+		if t != null and t.bind_to_id == e.id:
+			StateRunner.change_state(t, 5050, -1, -1, t.char_data)
+			t.gethit_bind_clear()
+	players.erase(e)
+	run_order.erase(e)
+	helpers.erase(e.player_no)
+	projectiles.erase(e.player_no)
+	for o in run_order:
+		o.targets.erase(e.id)
+		o.ghv.drop_player_id(e.id)
+		o.others_commands.erase(e.player_no)
+	enemy_near_changed = true
+	e.world = null
+	return true
 
 
 # The next tick of the game: IKEMEN GO's frames (frame) up to the first of a new tick, that one included. At speed 1
@@ -714,6 +798,13 @@ func tick() -> void:
 # reaches a branch not ported ends at the next check: the rest of that entity's turn runs, the rest of the frame does
 # not.
 func frame() -> bool:
+	_in_frame = true
+	var begins := _run_frame()
+	_in_frame = false
+	return begins
+
+
+func _run_frame() -> bool:
 	if halt_reason != "" or post_match:
 		return false
 	frames += 1
@@ -1409,11 +1500,14 @@ func player_by_id(id: int) -> Entity:
 	return null
 
 
-# The character of a player, whose states another's may run (sys.cgi[pn])
+# The character of a player, whose states another's may run (sys.cgi[pn]): of one who has left too, while somebody is in them
 func char_data_of(pn: int) -> CharData:
 	for e in players:
 		if e != null and e.player_no == pn:
 			return e.char_data
+	for e in players:
+		if e.state_owner_player_no() == pn:
+			return e.state_owner
 	return null
 
 

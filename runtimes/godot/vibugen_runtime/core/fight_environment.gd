@@ -35,6 +35,7 @@ func faces_away(entity) -> bool:
 	return entity.p2_is_behind()
 
 
-## Of the enemies an entity has, those that count as P2 (for_p2) or in EnemyNear, before the nearest is chosen.
+## Of the enemies an entity has, those that count: as P2 (for_p2), or in EnemyNear, before the nearest is chosen, and in Enemy, in
+## the order given.
 func enemies(_entity, all: Array, _for_p2: bool) -> Array:
 	return all

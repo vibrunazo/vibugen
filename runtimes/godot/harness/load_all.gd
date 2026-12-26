@@ -24,6 +24,7 @@ func _initialize() -> void:
 	var f := Entity.new()
 	e.team_side = 1
 	f.team_side = 2
+	f.player_no = 1
 	f.id = 1
 	w.add_player(f)
 	w.add_player(e)

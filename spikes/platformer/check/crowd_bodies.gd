@@ -1,11 +1,15 @@
 # What plain bodies in the world cost: the hero alone, then with 1, 5, 10 and 20 boxes that walk to and fro about him. A whole tick of the level, timed over
-# 41 turns of 60 ticks, the median; of it the part before and after the world's own tick; and Godot's own move of the bodies beside it. Through the
+# 41 turns of 60 ticks, the median; of it the part before and after the world's own tick; and Godot's own move of the bodies beside it. Then 10 and
+# 20 again, each with the hero's commands to match its keys against, as an enemy that plays has them: a stand-in has none. Through the
 # kit's scratch runner, with nothing else running.
 extends SceneTree
 
-const COUNTS := [0, 1, 5, 10, 20]
+const COUNTS := [0, 1, 5, 10, 20, 10, 20]
+const WITH_COMMANDS := 5 # from this one of COUNTS on
 const TURNS := 41
 const TICKS := 60
+const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
+const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 
 var _level
 var _count := 0
@@ -34,6 +38,12 @@ func _physics_process(_delta: float) -> bool:
 	if _level.world == null:
 		return false
 	_level.set_physics_process(false)
+	var lists := 0
+	for s in _level.stand_ins:
+		if _count >= WITH_COMMANDS:
+			s.entity.commands = CommandList.new(InputBuffer.new())
+			s.entity.add_others_commands(_level.hero)
+		lists += int(s.entity.commands != null)
 	var ticks := []
 	var about := []
 	var moves := []
@@ -57,7 +67,7 @@ func _physics_process(_delta: float) -> bool:
 		moves.append(float(Time.get_ticks_usec() - start))
 	for all: Array in [ticks, about, moves]:
 		all.sort()
-	print("CROWD %d boxes: a tick %.0f us, of it before and after %.0f; Godot's own move %.0f; halted %s, %d ticks of a throw" % [COUNTS[_count], ticks[TURNS / 2],
+	print("CROWD %d boxes, %d with commands: a tick %.0f us, of it before and after %.0f; Godot's own move %.0f; halted %s, %d ticks of a throw" % [COUNTS[_count], lists, ticks[TURNS / 2],
 		about[TURNS / 2], moves[TURNS / 2], _level.halts, thrown])
 	_level.free()
 	_count += 1

@@ -40,9 +40,15 @@ var _told := {} # the missing sounds said already
 
 ## Plays the sounds of one frame of the world's, in their order. Called once a frame, so it also counts the time.
 func play(world) -> void:
-	for places: Array in _places.values():
-		for p: Place in places:
+	for player_no: int in _places.keys():
+		var sounding_still := false
+		for p: Place in _places[player_no]:
 			p.left = maxi(p.left - 1, 0)
+			sounding_still = sounding_still or p.left > 0
+		if not sounding_still and not world.helpers.has(player_no): # who has left the match (World.leave)
+			for p: Place in _places[player_no]:
+				p.player.queue_free()
+			_places.erase(player_no)
 	for ev: Array in world.sound_events:
 		var e = world.player_by_id(ev[0])
 		if ev.size() == 1:
@@ -140,8 +146,9 @@ func _stop(p: Place) -> void:
 func _bank(folder: String) -> Dictionary:
 	if not _banks.has(folder):
 		var bank := {}
-		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "sounds.json"))
-		for s: Dictionary in data["sounds"].values():
-			bank[Vector2i(int(s["group"]), int(s["number"]))] = load(folder + String(s["file"]))
+		if FileAccess.file_exists(folder + "sounds.json"): # a character may have none
+			var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "sounds.json"))
+			for s: Dictionary in data["sounds"].values():
+				bank[Vector2i(int(s["group"]), int(s["number"]))] = load(folder + String(s["file"]))
 		_banks[folder] = bank
 	return _banks[folder]

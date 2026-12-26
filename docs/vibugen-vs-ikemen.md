@@ -209,17 +209,25 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   pressed this tick, is ported (`input_buffer.gd`, `_charge`) [run: 402 of the harness's command cases fail without
   it].
 
-## Team power sharing, on only
+## Team power sharing is a setting of the world
 
 - **IKEMEN GO** reads `Team.PowerShare` from its configuration (`powerOwner`, char.go 5486-5495): on, an entity of
   side 0 or 1 holds its side's first player's power (`sys.chars[teamside][0]`); off, its root player's. Its
-  `defaultConfig.ini` sets it on (`Team.PowerShare = 1`), and the pin leaves it [read: `oracle/config/config.ini`].
-- **vibugen** holds it on and does not port it off: `Entity.power_owner` is the shared branch, the harness's power
-  cases run with it on (a plant giving every player its own power: 301 of 22,203 cases differ), and the four-way's
-  driver sets it as the pin has it.
-- **Why not match it:** the oracle runs only the pin, under which the option is on; in a one-on-one fight both branches
-  give each player its own power. A game built with vibugen that wanted sharing off would need the other branch
-  ported, a few lines, with the harness's cases run both ways.
+  `defaultConfig.ini` sets it on, and the pin leaves it [read: `oracle/config/config.ini`].
+- **vibugen** has both, as `World.power_share`, on unless a game turns it off [run: the harness's power cases, one in four with
+  it off, against IKEMEN GO's own function: 0 of 22,203 cases differ]. Off, each of many enemies holds its own. On, a side whose first
+  player has left stops the world by name, where IKEMEN GO, which lets no player leave, would read an empty place.
+
+## Players join and leave a match that runs
+
+- **IKEMEN GO** has its players before the match and keeps them to its end: `Char.destroy` does nothing for one that is no helper
+  (char.go 6772-6775) [read].
+- **vibugen** has `World.join` and `World.leave`, for games of other kinds, where enemies come and go. A fight calls neither [run: the
+  whole full run is as it was]. Numbers and ids are never given twice, and nobody joins or leaves in the middle of a tick.
+- **What a character can notice:** one held in the states of a player who leaves goes on in them, and a state that asks after its holder may never end
+  (Bola's 820); in IKEMEN GO a helper that throws and is destroyed would leave the same [read, not run]. One of other commands who has left takes the
+  others' lists of their keys with him, so whoever is still in his states has `command` answered from his own list. A game that takes a player out once nobody is in his
+  states meets neither.
 
 ## The window's height in the camera's y
 

@@ -67,6 +67,8 @@ func begin(world: World) -> void:
 
 ## Draws the world as it is now.
 func show_world() -> void:
+	if _remap.size() > _world.players.size(): # somebody has left the match (World.leave)
+		_remap.clear()
 	var cam = _world.camera
 	_scale = PIXELS
 	if cam.base_scale() > 0 and cam.scale > 0:

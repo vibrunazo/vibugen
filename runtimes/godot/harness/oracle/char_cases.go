@@ -70,7 +70,8 @@ type charCase struct {
 	Helper      int32      `json:"helper,omitempty"`
 	State       int32      `json:"state,omitempty"` // guardstate: the state number
 	// power: each player's power, maximum (data.power) and side (teamside: 0, 1 or -1), the value added and the value
-	// set (by player C), sys.intro; power sharing on, as IKEMEN GO's defaultConfig.ini sets it and the pin leaves it
+	// set (by player C), sys.intro; power sharing on, as IKEMEN GO's defaultConfig.ini sets it and the pin leaves it, or off
+	Own    bool       `json:"own,omitempty"`
 	Powers []int32    `json:"powers,omitempty"`
 	Maxes  []int32    `json:"maxes,omitempty"`
 	Sides  []int      `json:"sides,omitempty"`
@@ -331,7 +332,7 @@ func runCharCase(k charCase) string {
 		return fmt.Sprintf("pos=%s old=%s near=%t lists=%d,%d", f3s(c.pos), f3s(c.oldPos),
 			sys.charList.enemyNearChanged, len(c.p2EnemyList), len(c.enemyNearList))
 	case "power":
-		sys.intro, sys.cfg.Options.Team.PowerShare = k.Intro, true
+		sys.intro, sys.cfg.Options.Team.PowerShare = k.Intro, !k.Own
 		if sys.intro < 0 {
 			return "stop" // power after the round ends: round flow, not ported
 		}
@@ -519,7 +520,7 @@ func genChar(dir string) {
 			}
 			return int32(r.Uint32())
 		}
-		k := charCase{Kind: "power", Add: pick(), Set: pick(), Intro: []int32{0, 1, 60, -1}[r.Intn(4)]}
+		k := charCase{Kind: "power", Add: pick(), Set: pick(), Intro: []int32{0, 1, 60, -1}[r.Intn(4)], Own: i%4 == 3}
 		for j := 0; j < 2+r.Intn(3); j++ {
 			side := j % 2
 			if r.Intn(6) == 0 {
