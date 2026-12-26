@@ -30,7 +30,7 @@ low ceiling. To the left: a slope up to a plateau. The level is `level/level.tsc
 - Down held and X in the air (state 1600, more than 20 up) stops the game with a message, and it starts again two seconds later: it makes a projectile, which the
   runtime does not have yet.
 - There is no way to drop through a platform.
-- The second Bola only stands there. His life comes back, and whoever falls into the pit is put back where he began.
+- The second Bola only stands there. His life comes back, he gets up again some time after a KO, and whoever falls into the pit is put back where he began.
 - One who is knocked down is drawn up to 25 below the floor before he lands, as in every fight: over a coloured box it shows more.
 - Walking against a wall, he goes on walking on the spot. He leaves a ledge at 1.8 a tick, not at his walk's 2: his walking state
   slows him at the end of each tick, and the fall begins from that.
@@ -194,7 +194,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 
 `check/run.gd` plays them with scripted keys, `check/check.py` holds what each must show, worked out apart from the runtime. The level
 (`level/level.tscn`) has a floor at 0, ledges 60 1/3 and 120 2/3 high, a pit, a slope of 2 in 5 up to a plateau, a platform one jumps through,
-66 2/3 high, a ceiling and walls. No second Bola in them.
+66 2/3 high, a ceiling and walls. A second Bola only where a scene names the other one.
 
 | Scene | Expected |
 |---|---|
@@ -207,10 +207,11 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `hit_stop`, `hit_fall` | the other one, hit at the lower ledge's edge: stops there; or goes into 5040 and lands standing |
 | `lying_stop`, `lying_fall` | lying in 5110, sliding: stops there and gets up; or goes into 5050 and lands once he is 25 below the floor |
 | `land_stop` | landing at the edge at 4 along, he slides to it without control and stops, and is still there when he has it |
-| `next_block` | knocked down onto two blocks side by side, 20 high: he sinks 25 into the first and goes on into the second, and lands on it |
+| `next_block` | knocked down onto two blocks side by side, 20 high: he sinks into the first, goes on under its top into the second, and lands on it once he is 25 below |
 | `mover_under` | one 0.2 over the lift as it rises by 0.43 lands on it on that tick |
 | `above_later` | the lift takes him over the other one: P2 until he is more than 50 up, though neither moves along |
 | `dead`, `far`, `above` | who is P2: nobody from the tick after the other one's life is 0; only one within 320; nobody 60 further up |
+| `back_up` | the dead one lies for 121 ticks, then stands where he began, with control, and is P2 again |
 | `leap_thin` | the same into a wall 4 thick: stopped at 30, 10 before it |
 | `leap` | put 100 further on at once, with no speed, he is stopped by the ledge's side at 90 |
 | `pit` | `Pos Y` below 0 on every tick, no landing, then back at the start |
@@ -220,14 +221,26 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 In all of them `Pos Y` is exactly 0 on every tick he stands, and below 0 on every tick he falls.
 
 **Run**: `check/check.sh <folder>`, all as expected, under both rules, and byte for byte the same with physics at 30, 60 and 120 a
-second. The two rules differ in `jump_up` and `through` alone, where he rises past a surface. Two corrections after the first run, neither
+second. The two rules differ in `jump_up`, `through`, `mover_jump` and `attack_fall` alone: where he rises past a surface, and where he falls off a ledge. Two corrections after the first run, neither
 of what he does: a trace's line is written at the tick's end, when state 52 has already put him on the floor, so the check works out what
 the landing read from the tick before; and `jump_up` held up until it jumped again, onto the next ledge.
+
+**What the scenes for the review's six errors found (run).** On the level as it was, 25 of 28 were as expected. Three things were wrong in the level, and
+are changed: a slide kick over a ledge that says stops slipped off it once the kick was no attack any more (the rule goes by control now, and one who is
+stopped loses his speed); a dead enemy stayed P2 as long as nobody moved along, and one taken up by a lift too (the lists of who is near are dropped every
+tick now); and an enemy whose life is 0 still counted on the tick before the world marks him dead. Three things were wrong in the checks: one who lies
+bounces, so `Pos Y` 0 is asked only of one who stands or crouches; `lying_stop` left him his control, so he fell; and `next_block` was built with one block
+of its two, because Godot connects a function to a signal only once whatever is bound to it, and with the join before the place where he sinks. The engine
+had printed an error for that and the run still passed: an engine error in a scene's log fails the scene now.
+
+**Planted errors** (`check/plants.py <work folder> --jobs 2`, about four minutes, **run**): 28 changes to `level_environment.gd`, one at a time, each held against the scenes, the
+flights and the keyboard; the first eight are the review's. All 28 are caught. Before `land_stop`, `next_block` and `mover_under`
+were there it was 24.
 
 **Random keys** (`check/random.sh <folder> 15000`, eight runs, 120,000 ticks, **run**) found what no scene had: beside a ledge's corner he
 fell into the ledge, and stayed inside for thousands of ticks. The lowest ray for walls was a step above the feet in the air too, and went over the
 corner. In the air it is at the feet now, and nothing breaks: nobody inside a wall above his floor, nobody standing off the ground, no fall in
-state 50 past the ground, no move of more than 60 in a tick.
+state 50 past the ground, no move of more than 60 in a tick. Run again after the changes above, another 120,000 ticks: nothing breaks. The only stops are state 1600's.
 
 **The keyboard** (`check/keys.gd`, **run**): real key events through Godot's input; the arrows, a punch, Shift, 1, 2, 3, F1 and F5 each do what
 the table above says.

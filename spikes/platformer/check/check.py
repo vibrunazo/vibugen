@@ -175,7 +175,8 @@ def next_block(c):
     while y < -20 + 25:
         y, v, n = y + v, v + 0.35, n + 1
     air = [r for r in c.rows if r['state'] == 5050]
-    c.that(10 + 3 * n > 40 and len(air) == n and abs(air[-1]['x'] - (10 + 3 * n)) < 1e-3, f"{len(air)} ticks to {air[-1]['x']}, not {n} to {10 + 3 * n}")
+    c.that(any(r['x'] < 50 and r['posy'] > 0 for r in air), 'is not in the first block before he comes to the next')
+    c.that(10 + 3 * n > 50 and len(air) == n and abs(air[-1]['x'] - (10 + 3 * n)) < 1e-3, f"{len(air)} ticks to {air[-1]['x']}, not {n} to {10 + 3 * n}")
     c.that(any(r['state'] == 5100 and r['y'] == -20 for r in c.rows), 'does not land on the block')
 
 
@@ -188,6 +189,15 @@ def mover_under(c):
 def dead(c):
     for r in c.rows:
         c.that(r['p2'] == ('1' if r['tick'] <= 10 else '-1'), f"tick {r['tick']}: P2 is {r['p2']}")
+
+
+def back_up(c):
+    other = [r for r in c.rows if r['player'] == '1']
+    down = next(r['tick'] for r in other if r['state'] == 5150)
+    up = next((r['tick'] for r in other if r['tick'] > down and r['state'] != 5150), 0)
+    c.that(121 <= up - down <= 123, f'lies from {down} to {up}, not 121 ticks and one or two for the order things run in')
+    c.that(all(r['state'] == 0 and r['ctrl'] == '1' and r['x'] == 60 and r['y'] == 0 for r in other if r['tick'] > up), 'does not stand where he began, with control')
+    c.that(all(r['p2'] == ('1' if r['tick'] <= 10 or r['tick'] > up else '-1') for r in c.rows if r['tick'] != up), 'P2 is not him again')
 
 
 def far(c):
@@ -295,7 +305,7 @@ def mover_super(c):
 
 
 SCENES = dict(walk_off=walk_off, walk_down=walk_down, jump=jump, jump_ledge=jump_ledge, jump_up=jump_up, wall=wall, leap=leap, leap_thin=leap_thin, corner=corner, attack_stop=attack_stop, attack_fall=attack_fall, hit_stop=hit_stop,
-              hit_fall=hit_fall, lying_stop=lying_stop, lying_fall=lying_fall, dead=dead, land_stop=land_stop, next_block=next_block, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
+              hit_fall=hit_fall, lying_stop=lying_stop, lying_fall=lying_fall, dead=dead, back_up=back_up, land_stop=land_stop, next_block=next_block, mover_under=mover_under, far=far, above=above, above_later=above_later, pit=pit,
               slope=slope, slope_down=slope, through=through, ceiling=ceiling,
               mover_side=mover_side, mover_lift=mover_lift, mover_jump=mover_jump, mover_hit=mover_hit, mover_super=mover_super)
 
@@ -307,6 +317,10 @@ def main():
         c = Check(read(folder / f'{name}.trace'))
         c.common()
         SCENES[name](c)
+        log = folder / f'{name}.log'  # an engine error does not end a run: a scene may have been played without half of its level
+        if log.exists():
+            c.wrong[:0] = [line for line in log.read_text(encoding='utf-8', errors='replace').splitlines()
+                           if line.startswith('ERROR') and 'still in use at exit' not in line]
         bad += bool(c.wrong)
         print(f"{name}: {len(c.rows)} ticks, " + ('as expected' if not c.wrong else f'{len(c.wrong)} wrong: ' + '; '.join(c.wrong[:3])))
     print(f'{len(names) - bad} of {len(names)} scenes as expected')

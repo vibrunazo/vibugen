@@ -32,9 +32,10 @@ const SCENES := {
 	"lying_stop": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}}, # knocked down, sliding off the upper one
 	"lying_fall": {"at": Vector2(326, -121), "ticks": 120, "keys": [], "do": {5: "lie"}, "ledge": 1},
 	"land_stop": {"at": Vector2(300, -121), "ticks": 60, "keys": [], "do": {5: "land"}}, # landing at the upper ledge's edge, sliding
-	"next_block": {"at": Vector2(-20, 0), "ticks": 60, "keys": [], "do": {5: "sink"}, "bodies": [Rect2(0, -20, 40, 20), Rect2(40, -20, 40, 20)]},
+	"next_block": {"at": Vector2(-20, 0), "ticks": 60, "keys": [], "do": {5: "sink"}, "bodies": [Rect2(0, -20, 50, 20), Rect2(50, -20, 40, 20)]},
 	"mover_under": {"at": Vector2(536, -1), "ticks": 60, "keys": [], "do": {10: "over"}}, # the lift comes up under one just over it
 	"dead": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 60, "keys": [], "do": {10: "kill"}},
+	"back_up": {"at": Vector2(0, 0), "other": Vector2(60, 0), "ticks": 240, "keys": [], "do": {10: "kill"}}, # and the level puts him back
 	"far": {"at": Vector2(370, 0), "other": Vector2(700, -21), "ticks": 40, "keys": [[5, 40, R]]}, # P2 only once he is within 320
 	"above_later": {"at": Vector2(536, -1), "other": Vector2(485, -1), "ticks": 200, "keys": [], "mover": true}, # the lift takes him 50 over the other
 	"above": {"at": Vector2(60, 0), "other": Vector2(170, -61), "ticks": 10, "keys": []}, # 60 up: no P2
@@ -66,8 +67,7 @@ func _initialize() -> void:
 		_level.start_other = scene["other"]
 	_do = scene.get("do", {})
 	_level.environment.ledge = scene.get("ledge", 0)
-	for r: Rect2 in scene.get("bodies", []):
-		_level.ready.connect(_block.bind(r))
+	_level.ready.connect(_blocks.bind(scene.get("bodies", [])))
 	_level.start = scene["at"]
 	for o in args.slice(2):
 		match o.get_slice("=", 0):
@@ -135,7 +135,12 @@ static func _enter(e, state: int, vel: Vector3) -> void:
 	e.vel = vel
 
 
-# One more solid body in the level, before its first tick
+# More solid bodies in the level, before its first tick. In one call: Godot connects a function to a signal once, whatever is bound to it
+func _blocks(all: Array) -> void:
+	for r: Rect2 in all:
+		_block(r)
+
+
 func _block(r: Rect2) -> void:
 	var shape := CollisionShape2D.new()
 	shape.shape = RectangleShape2D.new()
