@@ -375,7 +375,7 @@ gone (char.go 12498-12505), which the runtime has. And one thing the table did n
 `Victim` below it (`victim.gd`) lets a character hit and hold it. The level makes a **stand-in** for each (`stand_in.gd`): a whole character in the world, compiled
 from `stand_in/` with vibugen's common states, with the body's size, its boxes and its life. While the body is free it moves itself, and before each tick the stand-in is put
 where it is. From a hit or a hold until the stand-in has control again, the world moves it by the level's rules for a character, and the body is put where the stand-in is.
-Three stand in the level itself: a box 22 by 65, a ball 40 across and a square of 28 on its corner.
+Four walk in the level itself: two balls 40 across, a box 22 by 65 on the upper ledge and a square of 28 on its corner.
 
 **Expected**, written before any of it ran (`check/bodies.gd`, `check/bodies.sh`; units are the characters'):
 
@@ -391,9 +391,21 @@ Three stand in the level itself: a box 22 by 65, a ball 40 across and a square o
 | `throw_box`, `throw_ball` | holding forward up to it is Bola's throw (800, with no button): the body is in his state 820 and he in 810, his 30, its half width and up to 5 between them. With no blow it is let go after 12 ticks of the pause and 50 of the state, unhurt, where it was |
 | `throw_blows` | five blows of 15 (811), and the fifth throws it (821, then 5035 and on): 75 off the health, on its back, up again, at least 50 away |
 | `throw_corner` | its middle over nothing, a corner on the ledge: the hold holds it there; let go, it falls as a character does (50), and its own physics finds the corner again. It ends where it was |
+| `throw_bound` | the hold, and a bind of 100 ticks to him, 50 ahead and 20 up, given by hand (Bola has no `TargetBind`): it hangs there until the hold ends, and the bind with it, for one who is no longer hit is not bound; then it falls and stands |
+| `own_loss` | it loses 50 by its own game, then 10 by the kick: 140 |
 | `throw_slope` | **no throw**: Bola asks for `P2Dist Y = 0`, and two on a slope are never at one height. He pushes it up the slope |
 | `p2` | of two, the nearer on the ledge 60 up is not his P2; the one on his own floor is |
+| `bound_hit` (`check/run.gd`) | Bola hit in his own states and bound to the other one, 20 up: when the hit is over, and the bind with it, he falls. He does not stand there |
 | `attack_held` (`check/run.gd`) | Bola seized in the air, in an attack that went over a ledge, into a thrower's state of the ground (820): it holds him where he is for its 50 ticks, and he falls once it lets go |
+
+**Run.** 16 of 16 (`check/bodies.sh`) and `attack_held`, after these corrections. The kick's path is the hand-worked one on every tick: 3, 5.55, 7.72, 9.56, 11.13, 11.92.
+
+- **A side's power belongs to its first player** (`Entity.power_owner`; IKEMEN GO's char.go 5486, **read**), so with Bola alone and the enemies numbered from 3, the first hit stopped the run by name. They are
+  numbered 1, 3, 5 now. If number 1 leaves, the next hit stops again: this belongs to "Who leaves and who comes".
+- **Mine in the level, fixed**: a box let go on a slope had its corner 4.4 inside it, and Godot pushed it 3 aside. The body stays on its corner now, taken or not (`rise`).
+- **Mine in the expectations**: the one held is not in the pause, which holds the attacker alone, so the hold is 51 ticks and not 62. Bola runs out of his walk before the hold begins and
+  pushes the body by up to 1.7. The lower ledge's right end is the upper one's wall, so `kick_ledge` and `throw_corner` moved to the upper ledge. And `throw_corner` is let go into 50, not 0, as the
+  table says and the check did not.
 
 **Boxes for a shape that is none** (`check/outline.gd`). A character is hit in upright boxes, so a round or turned body gets rows of them, each as wide as the shape is at its widest there: nothing of
 the body is missed, and its corners reach out. Expected, from formulas, over all of Bola's 51 attack boxes and every whole distance:
@@ -409,11 +421,20 @@ the body is missed, and its corners reach out. Expected, from formulas, over all
 
 Godot has no round polygon, and the ball is one of 24 corners here, 1 % smaller than a circle: its numbers may be up to that much off.
 
+**Run**: the square is exactly the table. The ball is +29, +20 and +12 %, and 70, 58 and 34 places: up to 1.5 points over it, by its corners. No place was missed. The bodies here have four rows.
+
 **The crowd's cost** (`check/crowd_bodies.gd`). Bola costs about 300 us a tick (21 of them 6.3 ms, below). A stand-in has the common file's states and one empty negative state, against his hundreds
 of controllers. Expected: under 150 us each, so a tick with twenty is under 3.5 ms.
 
+**Run**, on this PC with the editor's build: Bola alone 313 us a tick; with 1, 5, 10 and 20 boxes 392, 621, 907 and 1,619. A box costs about **65 us**, of it 7 to put it in place and take it back; Godot's own move of
+it is another 14. Twenty Bolas in their place take 6.3 ms.
+
 **An enemy that plays itself** (`check/plays_itself.gd`): Bola by his own computer player with nobody there, with one 30,000 away, and with one 200 away. Nearly every choice it makes asks for P2's distance.
 Expected: with nobody there the ones that ask `P2BodyDist X > n` or `P2MoveType != H` fail, so he stands; with one far away he walks or runs to him.
+
+**Run, and both were wrong.** With nobody there he hops backward again and again (105 and 106 on 1,755 of 1,800 ticks) and is 423 away by the end. With one 30,000 away he throws his ball on the first tick (1210; the
+projectile is not ported, so the run stops by name there). With one 200 away he fights: 11 states in 557 ticks, until he throws too. **So neither answer makes a computer player wait**: a game
+has to hold it still itself until somebody is near.
 
 **What Bola's throw needs of the one thrown** (**read** from his states 800 to 827; the contract is Milestone 3's, and this settles nothing of it):
 

@@ -92,7 +92,7 @@ func after(environment: LevelEnvironment) -> void:
 		victim.change_health(entity.life - was)
 	var free := _is_free()
 	if taken or not free:
-		victim.body.global_position = LevelEnvironment._place_of(entity) * PIXELS - _axis
+		victim.body.global_position = (LevelEnvironment._place_of(entity) - Vector2(0, environment.rise(entity))) * PIXELS - _axis
 	elif entity.pos.x != _put_at: # somebody pushed it
 		victim.body.global_position.x += (entity.pos.x - _put_at) * entity.local_scale * PIXELS
 	if free and taken:
@@ -104,10 +104,9 @@ func after(environment: LevelEnvironment) -> void:
 	taken = not free
 
 
-# Its own, with control, and neither hit on this tick nor held
+# In one of the two states it has of its own (stand_in.cns). A bind to somebody has ended by then: the runtime ends it with the hit
 func _is_free() -> bool:
-	return entity.ctrl and entity.state_no in [0, 50] and entity.state_owner == entity.char_data and not entity.get_hit \
-			and entity.bind_to_id < 0 and not entity.hit_pause() and entity.alive()
+	return entity.state_no in [0, 50]
 
 
 ## Its boxes the way it faces: an action's are mirrored with the character, and the body's shape is not

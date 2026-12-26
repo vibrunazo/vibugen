@@ -89,6 +89,20 @@ func put_free(e: Entity, at: Vector2, stands: bool) -> void:
 		_set_ground(e, _below(at))
 
 
+## How far above its own ground the body of a stand-in lies that stands: on a slope its upper corner is on the floor, not its middle
+func rise(e: Entity) -> float:
+	if e.state_type == "A" or e.pos.y != e.ground_y:
+		return 0.0
+	var at := _place_of(e)
+	var half: float = _places[e.id].half_width
+	var top := at.y
+	for corner: float in [at.x - half, at.x + half]:
+		var floor_y := _floor(corner, at.y - half, at.y)
+		if not is_nan(floor_y):
+			top = minf(top, floor_y)
+	return at.y - top
+
+
 ## From here on the level moves it.
 func take(e: Entity) -> void:
 	_places[e.id].free = false
@@ -233,11 +247,9 @@ func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
 		_set_ground(e, here)
 		if e.pos.y != e.ground_y:
 			e.set_pos_y(e.ground_y, true)
-	elif p.held: # over nothing, it is in the air as far as its holder's states can tell
-		_set_ground(e, _below(to))
-	elif own:
+	elif own and not p.held:
 		_walk_off(e, p) # the end of its turn (bound) finds the ground below it
-	# else it was pushed off: it stands on nothing until its own turn, which walks it off
+	# else it was pushed off, and stands on nothing until its own turn, which walks it off; or it is held, and stands on nothing until it is let go
 
 
 # Off a ledge: an attack goes on, in the air; hit, into its own fall; else into the falling half of its own jump

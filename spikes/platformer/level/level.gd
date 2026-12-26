@@ -187,10 +187,11 @@ func _new_world() -> void:
 	_view.show_world()
 
 
-# The stand-in of a plain enemy. IKEMEN GO has the side of a player in its number: an odd one, from 0, is an enemy of the hero's
+# The stand-in of a plain enemy. IKEMEN GO has the side of a player in its number: an odd one, from 0, is an enemy of the hero's. And number 1 must be
+# there: it holds the power of its whole side (Entity.power_owner)
 func _add_body(victim: Victim) -> void:
 	var s := StandIn.new(victim, _data.localcoord)
-	s.entity.player_no = 3 + 2 * stand_ins.size()
+	s.entity.player_no = 1 + 2 * (world.players.size() - 1)
 	s.entity.team_side = 2
 	stand_ins.append(s)
 	world.add_player(s.entity)

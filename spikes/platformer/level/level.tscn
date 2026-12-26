@@ -136,10 +136,15 @@ shape = SubResource("Lift")
 
 [node name="Enemies" type="Node2D" parent="."]
 
-[node name="Box" parent="Enemies" instance=ExtResource("2")]
-position = Vector2(-200, -97.5)
-
 [node name="Ball" parent="Enemies" instance=ExtResource("3")]
+position = Vector2(200, -60)
+to_and_fro = 70.0
+
+[node name="Box" parent="Enemies" instance=ExtResource("2")]
+position = Vector2(850, -459.5)
+to_and_fro = 100.0
+
+[node name="Ball2" parent="Enemies" instance=ExtResource("3")]
 position = Vector2(1260, -60)
 
 [node name="Turned" parent="Enemies" instance=ExtResource("4")]
