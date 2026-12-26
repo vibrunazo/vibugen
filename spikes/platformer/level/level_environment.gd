@@ -109,7 +109,7 @@ func _resolve(e: Entity, own: bool) -> void:
 		return
 	var to := _place_of(e)
 	var standing := e.state_type != "A" and e.pos.y == e.ground_y
-	var x := _past_walls(e, p, to.x)
+	var x := _past_walls(e, p, to.x, STEP if standing else 0.1)
 	if x != to.x:
 		to.x = x
 		e.set_pos_x(x / e.local_scale, true)
@@ -175,18 +175,19 @@ func _fly(e: Entity, p: Place, to: Vector2) -> void:
 
 
 func _set_ground(e: Entity, y: float) -> void:
-	e.ground_y = roundf(y / e.local_scale * GRID) / GRID
+	e.ground_y = roundf(y / e.local_scale * GRID) / GRID + 0.0 # no -0, which a ray gives for a floor at 0
 
 
-# How far along it may go: rays from its axis to the side it moves to, from a step above its feet to its head; under a surface it
-# has passed, from that surface up, for the next block of the same floor is no wall. It is never pushed out of anything.
-func _past_walls(e: Entity, p: Place, x: float) -> float:
+# How far along it may go: rays from its axis to the side it moves to, from its feet to its head, or from a step above them for one
+# who stands; under a surface it has passed, from that surface up, for the next block of the same floor is no wall. It is never pushed
+# out of anything. In the air the first ray must be at the feet: one a step higher goes over the corner of a ledge it falls beside.
+func _past_walls(e: Entity, p: Place, x: float, lowest: float) -> float:
 	var way := signf(x - p.at.x)
 	if way == 0.0:
 		return x
 	var feet := minf(p.at.y, e.ground_y * e.local_scale) if p.passed else p.at.y
 	var height := absf(e.size_height[0]) * e.local_scale
-	var up := STEP
+	var up := lowest
 	while true:
 		var hit := _ray(Vector2(p.at.x, feet - up), Vector2(x + way * HALF_WIDTH, feet - up), SOLID)
 		if not hit.is_empty() and absf(hit["normal"].x) > STEEP:

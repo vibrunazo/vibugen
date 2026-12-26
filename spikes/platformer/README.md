@@ -5,7 +5,38 @@ hits and throws a plain Godot body. The spike picks the model of `Pos Y`, the wa
 Godot versions, before Milestone 2 builds on them (plan, section 11). It is not the platformer example: that is
 Milestone 3.
 
-This page is the expectation, written before anything here has run. Results are added under each part and marked **run**.
+## Play it
+
+1. `bash spikes/platformer/build.sh` from the repository's root (needs Go on PATH). It builds the arena
+   (`examples/godot-fighting-arena`), which compiles Bola, and copies him, the runtime, the sparks and the sounds from there. None of
+   that is committed: build again after the runtime or the compiler changes.
+2. Open `spikes/platformer/project.godot` in Godot 4.8 and press F5.
+
+| Key | |
+|---|---|
+| arrows | walk, crouch, jump; he turns to the side he walks to |
+| Z X C, A S D | kicks a b c, punches x y z |
+| Shift, held | he does not turn: for walking backwards, and for the many moves that begin with "back" |
+| 1 | what the ground is while he is in the air: the floor below him, or the last one he stood on |
+| 2 | an attack or a slide that reaches a ledge: stops there, or falls |
+| 3 | physics at 60, 30 or 120 a second; the game's speed must not change |
+| F1, F5 | the numbers and the yellow lines (what each measures his height from); start again |
+
+To the right of the start: a ledge 60 high with a second Bola on it to hit, one 120 high, a pit with a platform one jumps through, a
+low ceiling. To the left: a slope up to a plateau. The level is `level/level.tscn`: move its bodies or add to them.
+
+**Known to be wrong or missing:**
+
+- Down held and X in the air (state 1600, more than 20 up) stops the game with a message, and it starts again two seconds later: it makes a projectile, which the
+  runtime does not have yet.
+- Nothing moves in the level yet, and there is no way to drop through the platform.
+- The second Bola only stands there. His life comes back, and whoever falls into the pit is put back where he began.
+- One who is knocked down is drawn up to 25 below the floor before he lands, as in every fight: over a coloured box it shows more.
+- Walking against a wall, he goes on walking on the spot. He leaves a ledge at 1.8 a tick, not at his walk's 2: his walking state
+  slows him at the end of each tick, and the fall begins from that.
+- No shadows. A throw's spark is a magenta square, as in the arena.
+
+The rest of this page is the expectation, written before anything here had run. Results are added under each part and marked **run**.
 What comes from IKEMEN GO's source is marked **read**.
 
 ## The model
@@ -135,6 +166,19 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `ceiling` | from a floor at -20 his feet stop at -50, and he lands 16 moves later |
 
 In all of them `Pos Y` is exactly 0 on every tick he stands, and below 0 on every tick he falls.
+
+**Run**: `check/check.sh <folder>`, all 11 as expected, under both rules, and byte for byte the same with physics at 30, 60 and 120 a
+second. The two rules differ in `jump_up` and `through` alone, where he rises past a surface. Two corrections after the first run, neither
+of what he does: a trace's line is written at the tick's end, when state 52 has already put him on the floor, so the check works out what
+the landing read from the tick before; and `jump_up` held up until it jumped again, onto the next ledge.
+
+**Random keys** (`check/random.sh <folder> 15000`, eight runs, 120,000 ticks, **run**) found what no scene had: beside a ledge's corner he
+fell into the ledge, and stayed inside for thousands of ticks. The lowest ray for walls was a step above the feet in the air too, and went over the
+corner. In the air it is at the feet now, and nothing breaks: nobody inside a wall above his floor, nobody standing off the ground, no fall in
+state 50 past the ground, no move of more than 60 in a tick.
+
+**The keyboard** (`check/keys.gd`, **run**): real key events through Godot's input; the arrows, a punch, Shift, 1, 2, 3, F1 and F5 each do what
+the table above says.
 
 ## A jump of the reference in the air
 

@@ -58,7 +58,10 @@ class Check:
         # a jump's first tick in state 50 has moved once; a fall's is the tick it left on, which has not moved down yet
         n = land[0]['tick'] - air[0]['tick'] + (1 if air[0]['vy'] < -1 else 0)
         self.that(n == moves, f'lands on move {n}, not {moves}')
-        self.that(abs(land[0]['posy'] - past) < 2 * GRID, f"Pos Y {land[0]['posy']} at the landing, not {past}")
+        # a line is written at the tick's end, when state 52 has put him on the floor: what the landing read is the last move's
+        last = [r for r in air if r['tick'] < land[0]['tick']][-1]
+        read_past = last['y'] + last['vy'] - land[0]['ground']
+        self.that(abs(read_past - past) < 2 * GRID, f'Pos Y {read_past} at the landing, not {past}')
         self.that(abs(land[0]['ground'] - floor) <= GRID, f"lands on {land[0]['ground']}, not {floor}")
         self.that(self.rows[-1]['state'] in (0, 20) and abs(self.rows[-1]['y'] - floor) <= GRID, f"ends in state {self.rows[-1]['state']} at {self.rows[-1]['y']}")
         return land[0]['tick']

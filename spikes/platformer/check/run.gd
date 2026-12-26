@@ -16,7 +16,7 @@ const SCENES := {
 	"walk_down": {"at": Vector2(310, -121), "ticks": 120, "keys": [[5, 60, L]]}, # to the left, onto the lower ledge, 60 1/3 down
 	"jump": {"at": Vector2(0, 0), "ticks": 90, "keys": [[5, 8, U]]}, # and back to the same floor
 	"jump_ledge": {"at": Vector2(170, -61), "ticks": 90, "keys": [[5, 8, U]]}, # the same on a floor in thirds
-	"jump_up": {"at": Vector2(60, 0), "ticks": 110, "keys": [[5, 90, U | R]]}, # onto the lower ledge
+	"jump_up": {"at": Vector2(60, 0), "ticks": 110, "keys": [[5, 8, U], [5, 60, R]]}, # onto the lower ledge
 	"wall": {"at": Vector2(60, 0), "ticks": 70, "keys": [[5, 60, R]]}, # against the lower ledge's side
 	"pit": {"at": Vector2(470, 0), "ticks": 140, "keys": [[5, 60, R]]},
 	"slope": {"at": Vector2(-100, 0), "ticks": 160, "keys": [[5, 110, L]]}, # up the slope and onto the plateau

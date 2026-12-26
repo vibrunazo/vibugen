@@ -220,6 +220,8 @@ func _pressed(key: Key) -> bool:
 
 
 func _draw_top() -> void:
+	if world == null:
+		return
 	_top.draw_rect(Rect2(0, 0, 160, 720), Color.BLACK)
 	_top.draw_rect(Rect2(1120, 0, 160, 720), Color.BLACK)
 	var lines := PackedStringArray()
