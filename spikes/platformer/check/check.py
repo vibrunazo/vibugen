@@ -147,7 +147,7 @@ def land_fall(c):
     _, before, off = slid(c, '0', 1000 / 3, 1)
     c.that(off is not None and before['state'] == 52 and before['ctrl'] == '0' and off['state'] == 50 and off['ctrl'] == '1',
            f"off the edge from state {before and before['state']} in {off and off['state']}")
-    c.flight(0, *moves_to(-UPPER), after=land)
+    c.flight(PLATFORM, *moves_to(PLATFORM - UPPER), after=land)  # onto the platform beside the ledge
 
 
 def next_block(c):

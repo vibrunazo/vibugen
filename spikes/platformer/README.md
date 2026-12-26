@@ -201,7 +201,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `attack_fall` | the slide kick at the upper ledge: he goes into state 50 with control on the tick he is over the edge and comes down on the far floor |
 | `hit_fall` | the other one, hit at the lower ledge's edge: goes into 5040 and lands standing |
 | `lying_fall` | lying in 5110, sliding: goes into 5050 and lands once he is 25 below the floor |
-| `land_fall` | landing at the edge at 4 along, he slides over it before he has control: from state 52 into 50, and down to the floor in as many moves as `walk_off` |
+| `land_fall` | landing at the edge at 4 along, he slides over it before he has control: from state 52 into 50, and 54 down onto the platform beside the ledge in 22 moves, 3.75 past it (first written as the floor: the platform was forgotten) |
 | `next_block` | knocked down onto two blocks side by side, 20 high: he sinks into the first, goes on under its top into the second, and lands on it once he is 25 below |
 | `mover_under` | one 0.2 over the lift as it rises by 0.43 lands on it on that tick |
 | `above_later` | the lift takes him over the other one: P2 until he is more than 50 up, though neither moves along |
@@ -229,7 +229,7 @@ had printed an error for that and the run still passed: an engine error in a sce
 
 **Planted errors** (`check/plants.py <work folder> --jobs 2`, about four minutes, **run**): 28 changes to `level_environment.gd`, one at a time, each held against the scenes, the
 flights and the keyboard; eight are the review's. All 28 were caught. Before the scenes for a slide out of a
-landing, `next_block` and `mover_under` were there it was 24. With the ledge's setting gone there are 27: two that were about it are replaced by two in which one who attacks, or has no control, stays over nothing.
+landing, `next_block` and `mover_under` were there it was 24. With the ledge's setting gone there are 27: two that were about it are replaced by two in which one who attacks, or has no control, stays over nothing: 27 of 27 caught.
 
 **Random keys** (`check/random.sh <folder> 15000`, eight runs, 120,000 ticks, **run**) found what no scene had: beside a ledge's corner he
 fell into the ledge, and stayed inside for thousands of ticks. The lowest ray for walls was a step above the feet in the air too, and went over the
