@@ -37,6 +37,7 @@ const SCENES := {
 	"pit": {"kind": "box", "at": Vector2(430, 0), "body": Vector2(491, 0), "ticks": 200, "keys": [[10, 12, A]]},
 	"waits_super": {"kind": "box", "at": Vector2(-150, 0), "body": Vector2(0, -50), "ticks": 90, "keys": [], "pause": 8, "movers": true}, # it falls as the pause begins
 	"waits_pause": {"kind": "box", "speed": 60.0, "at": Vector2(-150, 0), "body": Vector2(0, 0), "more": [["ball", Vector2(120, -181 / 3.0)]], "ticks": 90, "keys": [], "pause": 20, "movers": true},
+	"waits_fast": {"kind": "box", "speed": 60.0, "at": Vector2(-150, 0), "body": Vector2(0, 0), "ticks": 90, "keys": [], "pause": 20, "movers": true, "rate": 120},
 	"goes_on": {"kind": "box", "speed": 60.0, "at": Vector2(-60, 0), "body": Vector2(0, 0), "more": [["box", Vector2(60, 0)]], "ticks": 60, "keys": [[10, 12, A]]},
 	"life_back": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]}, # 5 given back by a state while it is hit
 	"life_over": {"kind": "box", "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 80, "keys": [[10, 12, A]]}, # its own game gives it more than it began with
@@ -46,6 +47,17 @@ const SCENES := {
 	"begins_again": {"kind": "box", "health": 10, "at": Vector2(-60, 0), "body": Vector2(0, 0), "ticks": 560, "keys": [[10, 12, A]]}, # twice: with one to come, and with one there
 	"p2": {"kind": "box", "at": Vector2(60, 0), "body": Vector2(120, -181 / 3.0), "more": [["ball", Vector2(-60, 0)]], "ticks": 60, "keys": []},
 }
+
+# The level's own, and what Bola finds in his turn: a body that moves itself is of its state's type by then, S on a floor and A in the air
+class Watched extends "res://level/level_environment.gd":
+	var wrong := []
+
+	func moved(e) -> void:
+		super(e)
+		for s in stand_ins.values() if e.player_no == 0 else []:
+			if not s.taken and s.entity.state_type != {0: "S", 50: "A"}.get(s.entity.state_no):
+				wrong.append([s.entity.state_no, s.entity.state_type])
+
 
 var _level
 var _named := ""
@@ -65,6 +77,7 @@ func _initialize() -> void:
 	var scene: Dictionary = SCENES[_named]
 	_level = load("res://level/level.tscn").instantiate()
 	_level.alone = true
+	_level.environment = Watched.new()
 	_level.still = not scene.get("movers", false)
 	var enemies: Node = _level.get_node("Enemies")
 	for body in enemies.get_children():
@@ -82,6 +95,7 @@ func _initialize() -> void:
 			held |= scene["mash"]
 		return held
 	_level.after_tick = _after
+	Engine.physics_ticks_per_second = scene.get("rate", 60)
 	root.add_child(_level)
 
 
@@ -90,6 +104,7 @@ func _body(kind: String, feet: Vector2, speed: float) -> Node2D:
 	body.position = feet * 3.0 - Vector2(0, {"box": 97.5, "ball": 60.0, "turned": 59.397, "flag": 97.5}[kind])
 	if kind == "flag": # a box with something 10 wide on its right side, up from its middle
 		var shape := CollisionShape2D.new()
+		shape.name = "Flag"
 		shape.shape = RectangleShape2D.new()
 		shape.shape.size = Vector2(30, 60)
 		shape.position = Vector2(48, -60)
@@ -100,11 +115,11 @@ func _body(kind: String, feet: Vector2, speed: float) -> Node2D:
 
 
 func _after() -> void:
-	var hero = _level.hero
 	if _named == "begins_again" and _again.size() < 2 and _level.stand_ins.is_empty() != (_again.size() == 1) and (_again.is_empty() or _rows.size() == _again[0] + 10):
 		_again.append(_rows.size())
 		_level.script_input = func(_t: int) -> int: return 0
 		_level._new_world()
+	var hero = _level.hero
 	if _level.stand_ins.is_empty(): # it is gone, and no other is there yet
 		_rows.append({"there": false, "id": 0, "hero": hero.state_no, "p2": -1 if hero.p2() == null else hero.p2().player_no, "health": 0, "state": -1})
 		_finish()
@@ -123,7 +138,7 @@ func _after() -> void:
 		s.victim.body.health -= 50
 	if _named == "life_over" and _level.world.ticks == 5:
 		s.victim.body.health = 300
-	if _named == "life_back" and s.taken and not _rows[-1]["taken"]:
+	if _named == "life_back" and _hurts == [10] and _rows[-1]["health"] == 200: # the damage has just been taken
 		s.entity.life_add(5, true, true)
 	if _named == "waits_pause" and _level.world.ticks == 5: # its own game holds the other one
 		_level.stand_ins[1].victim.body.set_physics_process(false)
@@ -169,6 +184,8 @@ func _finish() -> void:
 		if not _level.halts.is_empty():
 			_wrong.append("halted: %s" % _level.halts[0])
 		call(&"_" + _named)
+		if _level.environment.wrong.size() > 0:
+			_wrong.append("in his turn one that moves itself is in state and type %s" % [_level.environment.wrong[0]])
 		if "rows" in OS.get_cmdline_user_args():
 			for r: Dictionary in _rows:
 				print(r)
@@ -342,13 +359,16 @@ func _steps(from: int, to: int) -> Array:
 	return range(from, to).map(func(i: int) -> Vector2: return _rows[i + 1]["feet"] - _rows[i]["feet"])
 
 
-# It goes on every tick the level's own mover goes on, and on no other: 30 ticks are the pause's
-func _waits(from: int, to: int) -> Array:
+# It goes on every tick the level's own mover goes on, and on no other: 30 ticks are the pause's. early: what it may go on the last of them
+func _waits(from: int, to: int, early := 0.0) -> Array:
 	var steps := _steps(from, to)
 	var held := 0
 	for i in steps.size():
 		var stands: bool = _rows[from + i]["mover"] == _rows[from + i - 1]["mover"]
 		held += int(stands)
+		if stands and held == 30 and early > 0:
+			_is("on the pause's last tick", absf(steps[i].x), early, 0.001)
+			steps[i] = Vector2.ZERO
 		if (steps[i] == Vector2.ZERO) != stands:
 			_wrong.append("on tick %d it goes %s and the mover %s" % [from + i, steps[i], _rows[from + i]["mover"] - _rows[from + i - 1]["mover"]])
 			break
@@ -378,6 +398,13 @@ func _waits_pause() -> void: # 1 / 3 a tick, to and fro within 40
 	_is("the other one, which its game holds", _level.stand_ins[1].victim.body.is_physics_processing(), false)
 
 
+func _waits_fast() -> void: # two of Godot's frames a tick, and let go after the first: one step of 1 / 6 early
+	for v: Vector2 in _waits(5, _rows.size() - 1, 1 / 6.0):
+		if absf(absf(v.x) - 1 / 3.0) > 0.001 or v.y != 0:
+			_wrong.append("its step is %s" % v)
+			break
+
+
 func _goes_on() -> void:
 	var paused := 0
 	for i in range(1, _rows.size() - 1):
@@ -404,15 +431,15 @@ func _throw_flag() -> void: # its body does not turn over, so its boxes stay as 
 			_wrong.append("it turns to him before he holds it")
 			break
 	_is("he holds it facing him", _rows[-1]["facing"], 1.0)
-	var post := 0
+	var seen := {"post": 0, "flag": 0}
 	for r: Dictionary in _rows:
-		for b: Rect2 in r["boxes"]: # each of its boxes begins at the post's side, 16 left of its middle, and those with the flag are 10 wider than the post
-			post += 1
-			var high: bool = absf(b.size.x - 32) < 0.05
-			if absf(b.position.x - (r["at"].x - 16)) > 0.05 or not (high or absf(b.size.x - 22) < 0.05):
+		for b: Rect2 in r["boxes"]: # the post's, 22 wide from 16 left of its middle, and the flag's, 10 wide from 6 right of it
+			var of: String = "post" if absf(b.size.x - 22) < 0.05 else "flag"
+			seen[of] += 1
+			if absf(b.position.x - r["at"].x - {"post": -16, "flag": 6}[of]) > 0.05 or absf(b.size.x - {"post": 22, "flag": 10}[of]) > 0.05:
 				_wrong.append("a box from %.2f, %.2f wide, with its middle at %.2f and facing %d" % [b.position.x, b.size.x, r["at"].x, r["facing"]])
 				return
-	_is("boxes seen", post > 100, true)
+	_is("boxes seen", seen["post"] > 100 and seen["flag"] > 50, true)
 	_is("the hurts", _hurts, [])
 
 

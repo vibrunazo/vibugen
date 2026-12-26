@@ -723,16 +723,17 @@ func add_player(e: Entity) -> void:
 
 ## A new entity joins a match that runs, on side 1 or 2: it needs its character, and gets a number and an id nobody has had, and
 ## what a player has at a match's start (start_match, reset_round), in state 5900 with no control. The caller puts it where it is to
-## be. Between ticks only. False, and nothing changed, when it is refused. IKEMEN GO has no such thing (docs/vibugen-vs-ikemen.md).
+## be. Between two frames only. False, and nothing changed, when it is refused; so is one who has had an id, here or in another world: he
+## would bring what a match has left in him. IKEMEN GO has no such thing (docs/vibugen-vs-ikemen.md).
 func join(e: Entity, side: int) -> bool:
 	if _in_frame:
-		push_error("World.join inside a tick: call it between two")
+		push_error("World.join inside a frame: call it between two")
 		return false
 	if side != 1 and side != 2:
 		push_error("World.join: there is no side %d" % side)
 		return false
-	if e.world != null:
-		push_error("World.join: number %d is in a world already" % e.player_no)
+	if e.id != 0:
+		push_error("World.join: number %d has an id already: make a new entity" % e.player_no)
 		return false
 	e.team_side = side
 	e.player_no = _last_no[side - 1] + 2
@@ -750,11 +751,11 @@ func join(e: Entity, side: int) -> bool:
 
 
 ## A player leaves a match that runs: nothing here knows it afterwards, and its explods and projectiles go with it, seen to the end
-## or not. Between ticks only. False, and nothing changed, when it is refused. Char.destroy's steps (char.go 6772-6820), which IKEMEN
+## or not. Between two frames only. False, and nothing changed, when it is refused. Char.destroy's steps (char.go 6772-6820), which IKEMEN
 ## GO takes for a helper alone: of its targets, those bound to it go to their own 5050; one that is in its states goes on in them.
 func leave(e: Entity) -> bool:
 	if _in_frame:
-		push_error("World.leave inside a tick: call it between two")
+		push_error("World.leave inside a frame: call it between two")
 		return false
 	if not players.has(e):
 		push_error("World.leave: number %d is not in this world" % e.player_no)

@@ -86,8 +86,9 @@ func before(environment: LevelEnvironment) -> void:
 		environment.put_free(entity, at, stands)
 		if entity.state_no != (0 if stands else 50):
 			StateRunner.change_state(entity, 0 if stands else 50, 0, 1, entity.char_data)
-			StateRunner.state_change_2(entity)
+			StateRunner.state_change_2(entity) # at once: whoever has his turn before it reads its type, and throws one that stands
 		entity.life = victim.get_health()
+		entity.life_max = maxi(entity.life_max, entity.life) # its game may give it more than it began with
 		_put_at = entity.pos.x
 
 
@@ -101,13 +102,17 @@ func after(environment: LevelEnvironment) -> void:
 		victim.body.global_position = (LevelEnvironment._place_of(entity) - Vector2(0, environment.rise(entity))) * PIXELS - _axis
 	elif entity.pos.x != _put_at: # somebody pushed it
 		victim.body.global_position.x += (entity.pos.x - _put_at) * entity.local_scale * PIXELS
-	if free and taken:
+	var was_taken := taken
+	taken = not free
+	# Godot counts what is switched on here from its next frame, and what is switched off in the frame that runs (measured): a body goes on
+	# with the first tick after a pause if it is let go at the end of the last one in it. As one begins, step_round stops it
+	victim.moves(free and not LevelEnvironment.held(entity.world))
+	if free and was_taken:
 		victim.give_back(Vector2(entity.vel.x * entity.facing, entity.vel.y) * entity.local_scale * PIXELS * 60)
 		entity.vel = Vector3.ZERO
-	elif not free and not taken:
+	elif taken and not was_taken:
 		environment.take(entity)
 		victim.take()
-	taken = not free
 
 
 # In one of the two states it has of its own (stand_in.cns). A bind to somebody has ended by then: the runtime ends it with the hit

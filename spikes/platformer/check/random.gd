@@ -52,9 +52,10 @@ func _process(_delta: float) -> bool: # as many ticks as fit, not one a frame
 	if _level.world != null:
 		for i in 200:
 			if _ticks < _limit:
+				var on: Array = _level.stand_ins.filter(func(s) -> bool: return s.is_there() and s.victim.body.is_physics_processing())
 				_level._tick()
-				for s in _level.stand_ins: # Godot moves them once a frame, and this is many ticks
-					if s.victim.body.is_physics_processing():
+				for s in _level.stand_ins: # Godot moves them once a frame, and this is many ticks; one switched on in a frame begins with the next
+					if s in on and s.victim.body.is_physics_processing():
 						s.victim.body._physics_process(1 / 60.0)
 	return false
 

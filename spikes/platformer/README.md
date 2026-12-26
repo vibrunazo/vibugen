@@ -34,7 +34,9 @@ low ceiling. To the left: a slope up to a plateau. The level is `level/level.tsc
 - Down held and X in the air (state 1600, more than 20 up) stops the game with a message, and it starts again two seconds later: it makes a projectile, which the
   runtime does not have yet.
 - There is no way to drop through a platform.
-- The second Bola only stands there. His life comes back, he gets up again some time after a KO, and whoever falls into the pit is put back where he began.
+- The second Bola only stands there. One who is beaten, or falls into the pit, goes, and another of his kind comes in three seconds later; Bola himself is put back where he began.
+- In a pause the level stops what an enemy does in its `_physics_process`, and nothing else: not its `_process`, its timers or its animation player.
+- An enemy goes by `queue_free`. One that calls `free` on itself as it is told of a hit (`hurt`) gives a script error; the level goes on.
 - One who is knocked down is drawn up to 25 below the floor before he lands, as in every fight: over a coloured box it shows more.
 - Walking against a wall, he goes on walking on the spot. He leaves a ledge at 1.8 a tick, not at his walk's 2: his walking state
   slows him at the end of each tick, and the fall begins from that.
@@ -433,6 +435,7 @@ Four walk in the level itself: two balls 40 across, a box 22 by 65 on the upper 
 | `throw_slope` | **no throw**: Bola asks for `P2Dist Y = 0`, and two on a slope are never at one height. He pushes it up the slope |
 | `p2` | of two, the nearer on the ledge 60 up is not his P2; the one on his own floor is |
 | `waits_super`, `waits_pause` | a pause of 30 ticks: the body that moves itself stands still on the same ticks as the level's platforms, and goes on with what it had. In the first it is falling, 2/9 a tick faster on each: the fall is the same with the 30 ticks taken out. In the second it walks, 1/3 a tick; another, whose game had its physics off, has them off after it too |
+| `waits_fast` | the same at 120 of Godot's frames a second, two a tick: it stands still in every frame of the pause but the last, for Godot has it go on from the frame after the level's. So it is a frame early there, and at 60 exact |
 | `goes_on` | in Bola's hit pause another one walks on, 1/3 on every tick |
 | `life_back` | hit for 10 and given 5 back by a state while it is taken: 195, and one `hurt`, of 10 |
 | `life_over` | its own game has given it 300, more than it began with: the kick leaves 290 |
@@ -443,6 +446,10 @@ Four walk in the level itself: two balls 40 across, a box 22 by 65 on the upper 
 | `bound_edge` (`check/run.gd`) | the same beside a ledge, as high as its top: he stays there while he is bound, and falls when it is over |
 | `bound_hit` (`check/run.gd`) | Bola hit in his own states and bound to the other one, 20 up: when the hit is over, and the bind with it, he falls. He does not stand there |
 | `attack_held` (`check/run.gd`) | Bola seized in the air, in an attack that went over a ledge, into a thrower's state of the ground (820): it holds him where he is for its 50 ticks, and he falls once it lets go |
+
+**The review of stop 2** (2026-12-26) asked for `waits_super` to `begins_again`. **Run**: 32 of 32. Before the change both pauses, `life_over` (which the review had not seen: the kick took 100, for a stand-in's life cannot go over what it began with)
+and the end of `inside` were wrong, and the others were as they are, unchecked. Corrected after the run: `life_back` gave the 5 before the damage was taken, where they were lost at the full 200, and `throw_flag` expected one wide box where the outline
+has one for each of the body's shapes. In every scene Bola now also finds, in his turn, a body that moves itself of the type of its state: without `state_change_2` in `StandIn.before` one that begins to fall counts as standing for a tick, and can be thrown.
 
 **Run.** 16 of 16 (`check/bodies.sh`) and `attack_held`, after these corrections. The kick's path is the hand-worked one on every tick: 3, 5.55, 7.72, 9.56, 11.13, 11.92.
 

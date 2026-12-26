@@ -223,7 +223,8 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **IKEMEN GO** has its players before the match and keeps them to its end: `Char.destroy` does nothing for one that is no helper
   (char.go 6772-6775) [read].
 - **vibugen** has `World.join` and `World.leave`, for games of other kinds, where enemies come and go. A fight calls neither [run: the
-  whole full run is as it was]. Numbers and ids are never given twice, and nobody joins or leaves in the middle of a tick.
+  whole full run is as it was]. Numbers and ids are never given twice, nobody joins or leaves in the middle of a frame, and one who
+  has been in a world does not join again: a game makes a new entity, for a round leaves some of his values as they were [run].
 - **What a character can notice:** one held in the states of a player who leaves goes on in them, and a state that asks after its holder may never end
   (Bola's 820); in IKEMEN GO a helper that throws and is destroyed would leave the same [read, not run]. One of other commands who has left takes the
   others' lists of their keys with him, so whoever is still in his states has `command` answered from his own list. A game that takes a player out once nobody is in his

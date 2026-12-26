@@ -8,11 +8,13 @@ extends Node
 @export_range(1, 8) var rows := 4
 
 signal hurt(amount: int)
-## The world moves the body from here on: it was hit, or is held. Its own _physics_process is off.
+## The world moves the body from here on: it was hit, or is held. Its own _physics_process is off, as in a pause.
 signal taken
 ## And no longer
 signal let_go
 
+var _moves := true # by itself, as far as the world is concerned
+var _had := true # its _physics_process as that ended
 var body: Node2D:
 	get:
 		return get_parent()
@@ -33,8 +35,17 @@ func change_health(by: int) -> void:
 		hurt.emit(-by)
 
 
+## Whether it moves by itself. When it may again its physics are as they were: a game may have had them off
+func moves(by_itself: bool) -> void:
+	if by_itself == _moves:
+		return
+	_moves = by_itself
+	if not by_itself:
+		_had = body.is_physics_processing()
+	body.set_physics_process(by_itself and _had)
+
+
 func take() -> void:
-	body.set_physics_process(false)
 	taken.emit()
 
 
@@ -42,7 +53,6 @@ func take() -> void:
 func give_back(speed: Vector2) -> void:
 	if body is CharacterBody2D:
 		body.velocity = speed
-	body.set_physics_process(true)
 	let_go.emit()
 
 

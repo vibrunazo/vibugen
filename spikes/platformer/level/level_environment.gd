@@ -112,15 +112,19 @@ func forget(e: Entity) -> void:
 
 
 ## Once at the start of each of the world's ticks. No round here: the fight goes on from the first tick, with no timer and no end. What
-## moves in the level moves here, and stands still with the world in a pause.
+## moves in the level moves here, and stands still with the world in a pause; so does a body that moves itself.
 func step_round(world) -> void:
 	world.enemy_near_changed = true # who counts goes by height and life too (enemies), and the world drops its lists only for a move along
-	if not movers_by_frame and not _held(world):
+	if held(world):
+		for s in stand_ins.values():
+			s.victim.moves(false)
+	elif not movers_by_frame:
 		step_movers(world)
 
 
-# Whether a pause holds this tick: the world settles that right after it asks for the round's step (World.step_pauses)
-static func _held(world) -> bool:
+## Whether a pause holds the world's next tick, as it is known between two: in step_round that is the one that begins, for the world settles
+## it right after (World.step_pauses).
+static func held(world) -> bool:
 	var super_left: int = maxi(world.super_time - 1, 0)
 	var pause_left: int = world.pause_time - int(world.super_time <= 0)
 	if world.super_time_buffer < 0:
