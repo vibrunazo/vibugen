@@ -239,8 +239,8 @@ marks a capture, so it cannot miss at contact, and the hit rightly lands with it
 controllers then doing nothing, the victim walked free and the attacker played its capture alone for 654 more
 ticks: it was idle at tick 814, the victim at 160, the target lost at 146. With the hit removed instead, the
 attacker recovered by tick 81. Dropping the body from the target list does not help either: this attacker never
-asks. So for a body that cannot be held there are three candidates, and the spike chooses among them on this
-move: **read the capture from the states**, at compile time (a HitDef whose own state, or the states it changes
+asks. So for a body that cannot be held there are three candidates, and Milestone 3 chooses among them on this
+move (the spike ran Bola, who has no such move): **read the capture from the states**, at compile time (a HitDef whose own state, or the states it changes
 to, issue `TargetState` or `TargetBind` on the target is a capture, and misses at contact); **say it per
 attack**, in the character's manifest, with the compiler reporting each attack it could not classify; or **end the
 attacker's state** when a target controller is refused, into its own recovery where it has one. A state that
@@ -248,9 +248,9 @@ merely contains a `TargetState` is not thereby a capture: a strike with an optio
 
 | Question | Positions | Settled by |
 |---|---|---|
-| Where a foreign body's hurt geometry enters | As boxes through `getClsn`, or a shape query that feeds the hit check, as plan D4 says | Bodies with a circle and a rotated shape |
-| Stand-ins as root players, or a list of their own | `enemy`, `enemynear` and `p2` only see player-type roots (char.go 14282 to 14293) [read], and `kfm`'s `.cmd` only attempts its throw when `p2` resolves to the body. But root players bring round flow, knockout and `NumEnemy` counting every slime | Several enemies near one character; before 1b ports round flow if it touches it |
-| Who moves a pushed or held body | The stand-in's integrator, or the game's physics given a velocity or pose | A throw against a wall and off a ledge |
+| Where a foreign body's hurt geometry enters | As boxes through `getClsn`, or a shape query that feeds the hit check, as plan D4 says | **Settled (the spike, 2026-12-26):** as boxes through `getClsn`, in rows, each as wide as the shape is at its widest there. With four rows a ball 40 across can be hit from up to 6.5 outside its edge, a square on its corner from up to 7; nothing of either is missed |
+| Stand-ins as root players, or a list of their own | `enemy`, `enemynear` and `p2` only see player-type roots (char.go 14282 to 14293) [read], and `kfm`'s `.cmd` only attempts its throw when `p2` resolves to the body. But root players bring round flow, knockout and `NumEnemy` counting every slime | **Settled (the spike, 2026-12-26):** root players of the enemy's side, each with its own power (`World.power_share` off). They cost 65 to 70 us a tick each. The environment says which count as enemies, for `enemy`, `enemynear` and `p2` alike, and `NumEnemy` must ask it too when it is ported. A platformer has no round flow |
+| Who moves a pushed or held body | The stand-in's integrator, or the game's physics given a velocity or pose | **Settled (the spike, 2026-12-26):** the body itself while it is free; the stand-in, by the level's rules for a character, from a hit or a hold until it has control again. Then the body gets its speed and goes on |
 | The test for "this HitDef is a capture" | `p1stateno` or `p2stateno`; both together; or no damage with a throw attribute or no hit time; and for a capture made after contact, read from the states, said per attack, or the attacker's state ended on a refused target controller | The five moves |
 | The stage's frame on a game's level | Where `Pos Y = 0` and the screen edges are for a custom state | The same runs |
 
