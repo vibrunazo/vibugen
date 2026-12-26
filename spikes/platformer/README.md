@@ -146,6 +146,33 @@ pass the three hard cases; while falling, *floor below* gives 148 wrong answers 
 one surface and lands on another, and on the slope; *held* is right there once (`past_platform.jump`) and wrong wherever he lands on another
 height than he left. The control breaks hard case 2 in the hit's falls. The ground of every tick is compared with the model's as well.
 
+**Run** (`check/flights.sh <folder>`). No tick of either rule is off the model.
+
+| | floor below | held | `move_and_slide` |
+|---|---|---|---|
+| Case 1, `Pos Y >= 0` in the air | 0 broken | 0 | 150 ticks |
+| Case 2, the twin's states: 32 flights to a flat floor | **0 broken** | **3 broken** | 30 broken |
+| Case 2, the 6 flights to the slope | 2 broken | 2 | 5 broken |
+| Case 3, exactly 0 where he stands | 0 broken | 0 | 8 ticks |
+| Wrong answers while falling | **149** | **506** | |
+| Wrong answers while rising, against the floor he left | 285 | 15 | |
+| The ground changes in the air | 192 times, 177 of them over the slope | 20, 11 | |
+
+- **What *held* breaks**: he presses the recovery just above a ledge or the platform, 60 above the floor he left. *Held* says he is 70 to 80 up, and
+  he recovers into the air (5210) and not onto the ground (5200).
+- **What both break**: two flights up the slope. The twin's floor is flat, at the height of the slope where he lands. A tick earlier the slope under him is
+  1 lower, so he is not down yet, and the twin is. No rule that asks for the ground at his own x can match it, so on a slope the twin is no judge.
+- **By this page's own words** a rule is out if it breaks any hard case, and both do. On flat floors only *held* does. My proposal is *floor below*; the
+  choice is put to review.
+- **The control** fails as expected and in one way more: knocked down, he comes to rest on the floor in state 5050 and stays in it for ever, his speed
+  growing. It also stops 0.02 above or below every floor (Godot's safe margin), and he stands on a ledge by the corner of his box, his axis over the edge.
+
+**Corrected after the first runs**, all in the check and none in the level: the player ticked the world twice; a flight began with its new state only
+announced, so that he still counted as standing; a twin that starts below its floor, which no fight has, is now told the floor he left until he falls; the
+recovery key came a tick early; `past_platform` landed too near an edge; and the model kept *held*'s first height unrounded. The model's counts
+were 148 and 549 before the last three, and are 150 and 507 now. The one answer between them and the traces is a height of exactly -20, which the
+model's own rounding misses.
+
 ### Numbers expected for Bola
 
 From his own constants: 7 up, gravity 0.25, walking 2 a tick. Moves are counted from the tick he leaves.

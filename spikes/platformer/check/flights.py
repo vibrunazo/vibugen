@@ -23,7 +23,7 @@ PLACES = {
     'off_upper': (334, UPPER, (1.8, 0), (1.8, 0)), 'off_upper_left': (232.5, UPPER, (-1.8, 0), (-1.8, 0)), 'off_lower': (99, LOWER, (-1.8, 0), (-1.8, 0)),
     'same_floor': (0, 0, (0, -7), (0, -7.5)), 'same_ledge': (170, LOWER, (0, -7), (0, -7.5)), 'up_to_lower': (60, 0, (2.5, -7), (2.5, -7.5)),
     'lower_down': (130, LOWER, (-2.5, -7), (-2.5, -7.5)), 'over_platform': (320, UPPER, (2.4, -7), (2.4, -7.5)),
-    'onto_platform': (425, 0, (0, -7), (0, -7.5)), 'past_platform': (360, 0, (2.4, -7), (2.4, -7.5)),
+    'onto_platform': (425, 0, (0, -7), (0, -7.5)), 'past_platform': (387, 0, (1.75, -7), (1.75, -7.5)),
     'down_slope': (-310, PLATFORM, (2.5, -7), (2.5, -7.5)), 'up_slope': (-100, 0, (-2.5, -7), (-2.5, -7.5)), 'platforms_edge': (400, PLATFORM, None, (2.1, -5))}
 
 
@@ -45,8 +45,8 @@ def fly(place, kind):
     x, y, jump, hit = PLACES[place]
     vx, vy = jump if kind == 'jump' else hit
     gravity, past = (0.25, 0.0) if kind == 'jump' else (0.35, EDGE)
-    held, passed, ticks = y, None, []
     y = snap(y)
+    held, passed, ticks = y, None, []
     while True:
         to_x, to_y = x + vx, y + vy
         for wall, top, side in WALLS:
@@ -58,13 +58,14 @@ def fly(place, kind):
             passed = near[0] if near else None
         elif crossed and vy > 0:
             passed = crossed[0]
+        shown = vy + (gravity if kind == 'jump' else 0) # a trace's speed: state 5050 adds its own at the start of a tick
         x, y, vy = to_x, to_y, vy + gravity
         low = below(x, y)
         if passed is not None:
             held = low = passed
         elif y >= held:
             held = low
-        ticks.append((x, y, vy, snap(low), snap(held), passed))
+        ticks.append((x, y, shown, snap(low), snap(held), passed))
         if vy > 0 and y - snap(low) >= past:
             return ticks, snap(low)
         if y > BOTTOM:
@@ -87,7 +88,7 @@ def expect():
     out, total = [], defaultdict(int)
     for name, place, kind, v in flights():
         ticks, lands = fly(place, 'jump' if kind == 'jump' else 'hit')
-        press = next((i + 1 for i, t in enumerate(ticks) if t[2] > 0 and -14 <= t[1] - lands), 0) if kind == 'recover' else 0
+        press = next((i + 2 for i, t in enumerate(ticks) if t[2] > 0 and -14 <= t[1] - lands), 0) if kind == 'recover' else 0
         out.append(dict(name=name, x=PLACES[place][0], y=snap(PLACES[place][1]), vx=v[0], vy=v[1], state=50 if kind == 'jump' else 5050, lands=lands,
                         moves=len(ticks), press=press))
         if kind != 'recover':
@@ -122,7 +123,7 @@ def check(folder):
     traces = {m: split(Path(folder) / f'{m}.trace') for m in ('below', 'held', 'twin', 'control') if (Path(folder) / f'{m}.trace').exists()}
     failed = 0
     for mode in [m for m in traces if m != 'twin']:
-        cases, counts, off_model, jumps = defaultdict(list), [0, 0], 0, 0
+        cases, counts, off_model, jumps, predicted = defaultdict(list), [0, 0], 0, 0, 0
         for name, _, kind, _ in flights():
             f, rows, twin = all_flights[name], traces[mode][name], traces['twin'][name]
             model, lands = fly(name.split('.')[0], 'jump' if kind == 'jump' else 'hit')
@@ -141,7 +142,9 @@ def check(folder):
             # hard case 3: exactly 0 wherever he stands
             cases[3] += [f"{name} tick {r['tick']}" for r in rows if r['type'][0] in 'SC' and r['posy'] != 0]
             if kind != 'recover' and mode != 'control':
+                air = air[:len(model)]
                 counts[0] += wrong_answers([(r['y'], r['vy'], r['ground']) for r in air], lands)
+                predicted += wrong_answers([(m[1], m[2], m[3 if mode == 'below' else 4]) for m in model], lands)
                 start = f['y']
                 counts[1] += sum((r['posy'] >= t) != (r['y'] - start >= t) for r in air if r['vy'] <= 0 for t in THRESHOLDS)
                 jumps += sum(a['ground'] != b['ground'] for a, b in zip(air, air[1:]))
@@ -149,8 +152,8 @@ def check(folder):
                 off_model += sum(abs(r['ground'] - m[column]) > 2 * GRID or abs(r['y'] - m[1]) > 0.01 for r, m in zip(air, model))
         print(f'{mode}: ' + '; '.join(f'hard case {c}: {len(cases[c])} broken' + (f' ({cases[c][0]})' if cases[c] else '') for c in (1, 2, 3)))
         if mode != 'control':
-            print(f'  wrong answers while falling {counts[0]}, while rising {counts[1]}; the ground changes in the air {jumps} times; ticks off the model {off_model}')
-            failed += bool(any(cases.values()) or off_model)
+            print(f'  wrong answers while falling {counts[0]} (the model {predicted}), while rising {counts[1]}; the ground changes in the air {jumps} times; ticks off the model {off_model}')
+            failed += bool(any(cases.values()) or off_model > 0)
         else:
             failed += not any('.fall' in c for c in cases[2]) # the control must fail there
     return failed

@@ -30,7 +30,7 @@
 		"state": 5050,
 		"lands": 0.0,
 		"moves": 30,
-		"press": 26
+		"press": 27
 	},
 	{
 		"name": "off_upper_left.jump",
@@ -63,7 +63,7 @@
 		"state": 5050,
 		"lands": -60.33203125,
 		"moves": 23,
-		"press": 17
+		"press": 18
 	},
 	{
 		"name": "off_lower.jump",
@@ -96,7 +96,7 @@
 		"state": 5050,
 		"lands": 0.0,
 		"moves": 23,
-		"press": 17
+		"press": 18
 	},
 	{
 		"name": "same_floor.jump",
@@ -129,7 +129,7 @@
 		"state": 5050,
 		"lands": 0.0,
 		"moves": 47,
-		"press": 42
+		"press": 43
 	},
 	{
 		"name": "same_ledge.jump",
@@ -162,7 +162,7 @@
 		"state": 5050,
 		"lands": -60.33203125,
 		"moves": 47,
-		"press": 42
+		"press": 43
 	},
 	{
 		"name": "up_to_lower.jump",
@@ -195,7 +195,7 @@
 		"state": 5050,
 		"lands": -60.33203125,
 		"moves": 39,
-		"press": 30
+		"press": 31
 	},
 	{
 		"name": "lower_down.jump",
@@ -228,7 +228,7 @@
 		"state": 5050,
 		"lands": 0.0,
 		"moves": 54,
-		"press": 50
+		"press": 51
 	},
 	{
 		"name": "over_platform.jump",
@@ -261,7 +261,7 @@
 		"state": 5050,
 		"lands": -66.66796875,
 		"moves": 53,
-		"press": 49
+		"press": 50
 	},
 	{
 		"name": "onto_platform.jump",
@@ -294,13 +294,13 @@
 		"state": 5050,
 		"lands": -66.66796875,
 		"moves": 38,
-		"press": 27
+		"press": 28
 	},
 	{
 		"name": "past_platform.jump",
-		"x": 360,
+		"x": 387,
 		"y": 0.0,
-		"vx": 2.4,
+		"vx": 1.75,
 		"vy": -7,
 		"state": 50,
 		"lands": 0.0,
@@ -309,9 +309,9 @@
 	},
 	{
 		"name": "past_platform.fall",
-		"x": 360,
+		"x": 387,
 		"y": 0.0,
-		"vx": 2.4,
+		"vx": 1.75,
 		"vy": -7.5,
 		"state": 5050,
 		"lands": -66.66796875,
@@ -320,14 +320,14 @@
 	},
 	{
 		"name": "past_platform.recover",
-		"x": 360,
+		"x": 387,
 		"y": 0.0,
-		"vx": 2.4,
+		"vx": 1.75,
 		"vy": -7.5,
 		"state": 5050,
 		"lands": -66.66796875,
 		"moves": 38,
-		"press": 27
+		"press": 28
 	},
 	{
 		"name": "down_slope.jump",
@@ -360,7 +360,7 @@
 		"state": 5050,
 		"lands": -18.66796875,
 		"moves": 52,
-		"press": 48
+		"press": 49
 	},
 	{
 		"name": "up_slope.jump",
@@ -393,7 +393,7 @@
 		"state": 5050,
 		"lands": -30.66796875,
 		"moves": 44,
-		"press": 37
+		"press": 38
 	},
 	{
 		"name": "platforms_edge.fall",
@@ -415,6 +415,6 @@
 		"state": 5050,
 		"lands": 0.0,
 		"moves": 43,
-		"press": 38
+		"press": 39
 	}
 ]
