@@ -251,9 +251,10 @@ right after a ledge, which the end of the same turn does; the speed taken from o
 (below); two are the next check's. With them and three more there are 48 planted errors, some in `level.gd`, and 48 of 48 are caught.
 
 **With the plain bodies and with who comes and goes** the errors planted are also in the stand-in, the bodies, the arena's drawing and sounds, and the runtime's `World.join` and `World.leave`: one for each thing one is given
-or that is cleared. **Run**: 126 of 126 are caught. Ten were not at first: a scene or a sharper one for each of seven (`kick_air_edge`, `bound_edge`, `forgets`, `leaves`, `joins`, `comes_again`), a script error beside good results
+or that is cleared. **Run**: 126 of 126 are caught. Nine were not at first: a new or a sharper scene for each of six, a script error beside good results
 counts for two, and one line that did nothing is gone. The sweep's own deletions of the new lines in the runtime and in the arena's drawing and sounds (84), held against `come_and_go.sh`: 13 passed it. Three have a check now, one is
-the arena's own (its smoke test catches it), one is a default that `start_match` writes over, and eight are lines of `reset_round` that only moved, for which the fights' own tests are.
+the arena's own (its smoke test catches it), one is a default that `start_match` writes over, and eight are lines of `reset_round` that only moved: the fights' tests are for those, and
+`docs/port-map.md` names the one they do not check, the first animation of a character with no action 0.
 
 **Another size** (`check/scale.py <work folder>`, **run**): Bola's scale is 1, so nothing told whether the level turns its units into a character's. In a copy he is declared at 640 by 480 and the
 level made half as big for him, so in his own units nothing changes: 41 of 41 scenes have the same bytes. It takes the engine's own defaults that go by the scale
