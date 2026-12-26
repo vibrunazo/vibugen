@@ -12,3 +12,7 @@ for f in "$out"/*.log; do
 	echo "== seed $(basename "$f" .log): stops by name $(grep -c '^level: STOPPED' "$f"); $(grep -o '[0-9]* gone, .*' "$f" || echo 'DID NOT END')"
 	grep '^tick' "$f" | cut -c1-240 | head -"${3:-4}"
 done
+# It fails on a run that did not reach its end, on a broken rule and on a script error; a stop by name is what the level says it does.
+bad=$(grep -L 'gone, .*breaks {  }' "$out"/*.log; grep -l 'SCRIPT ERROR' "$out"/*.log)
+[ -z "$bad" ] || { echo "random keys: not as expected:" $bad; exit 1; }
+echo "random keys: $(ls "$out"/*.log | wc -l) runs, no rule broken"
