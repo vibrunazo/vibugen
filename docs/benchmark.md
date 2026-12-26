@@ -560,3 +560,38 @@ The prototype's states -1 and -2 are 5.2 % and 4.8 % apart and do not count; the
 
 **The next thing to try, not done: a cheaper command read.** It was to be done only if a controller still cost more than 1.10 µs. A read by name costs 0.96 µs, `p2` 0.45. With no key pressed, the 55 reads or so a tick (the prototype's count, not taken again) would come to 53 of the three states' 95 µs:
 the name is looked up each time, for the player that owns the state and again for the one that runs it.
+
+## The world of 26 in a browser (2026-12-26)
+
+**Written before any run.** The budget's other half: 8 ms a tick in a web export (plan 7.2), half of it for the controllers. Until now only the operator fixture was timed in a browser, on 2026-12-11, and 12 of its 24 cells were void.
+
+**What is timed.** Arms 4, 4d and 7 of the world of 26, with the same characters, keys and ticks as on the desktop: 300 ticks through the round's start, 300 more discarded, 3,000 timed. The code is that of 7bb7b91. A web export without threads,
+release, is made from the project the desktop export is made from. It runs in the app's own browser pane, and the results name its version. Each round is a fresh frame of the export, one after another from a driver page.
+Seven rounds of each arm, the arms in turn. The scene also prints its time for each 1,000 ticks, to show whether the browser is still compiling.
+
+**Limits.** Arm 7 against 8 ms. Arm 4, the tick outside the controllers, against 4 ms. Arm 4d has no limit of its own and is shown beside arm 4.
+
+| Arm | Desktop, 2026-12-25 | Expected in the browser, µs a tick | Limit |
+|---|---|---|---|
+| 4, six and 20 stand-ins, effects | 1,199 | 1,700 | 4,000 |
+| 4d, the same, six different characters | 2,296 | 3,200 | |
+| 7, arm 4 with Bola's controllers running | 2,241 | 3,100 | 8,000 |
+| a controller (7 less 4, over 1,060) | 0.98 | 1.3 | 2.21 |
+| the sum with all 1,812 controllers in | 3,000 | 4,100 | 8,000 |
+
+**Where that comes from:** in the timing of 2026-12-11 the browser took 1.0 to 1.7 times the desktop's release export for the plain form, 1.4 here. It is a ratio of noisy cells of another scene, so it could be wrong by a third either way. That still leaves
+every line under its limit.
+
+**What each round must also give.** The end state's hash must be the desktop export's for that arm. The browser's `sin` and `cos` come from another C library than the desktop's, so this is also the first comparison of a fight off that library. Expected: equal.
+If one differs, that is a finding of its own, and the time of that arm is not used until it is explained.
+
+**The rule.**
+
+1. A round counts when all other programs together used at most one core of the processor during it, and the page was visible from its start to its end. One that does not is thrown away and run again, 14 times in all at most.
+2. An arm's figure counts when its slowest round is at most 15 % above its fastest, the limit this page used for the browser before. The median is the figure.
+3. The desktop's release export runs the three arms three times just before and three times just after. Its medians must be within 5 % of those of 2026-12-25, or the machine is not the one the limits were read on, and the run is void.
+
+**If the rule voids the run**, for one arm or for all, it is run once more, whole, with the machine idle. If an arm is void again, its figure is not used, and its rounds decide only this: when all 14 of the two runs that count by 1 are on one side of the limit, that side is
+the result, and the range is given in place of a figure. When they are on both sides, the arm is undecided and goes to the project's owner as that, with the range.
+
+**Over a limit**, or a sum over 8 ms, goes to the project's owner. Nothing is made faster in this step.
