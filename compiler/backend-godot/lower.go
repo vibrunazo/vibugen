@@ -106,6 +106,7 @@ type val struct {
 	prec   int        // the precedence of code's outermost operator
 	owns   []slot     // the scratch slots its code reads, held until the value is used
 	tern   *tern      // an ifelse of two constants: c, then a or b
+	wide   bool       // a float not rounded to 32 bits yet: a comparison reads it as it is, a store rounds it
 	truth  int8       // its truth where the path knows it and not its number: 1 true, -1 false, 0 not known
 	// a bool's opposite where GDScript has a plain way to write it (x == 0 for x != 0), and that code's precedence
 	neg     string
@@ -470,6 +471,9 @@ func (f *fn) floatOf(v val) string {
 		return f.ternCode(t, konst(cns.Float(t.a.konst.ToF())), konst(cns.Float(t.b.konst.ToF())))
 	}
 	n := f.num(v)
+	if n.wide {
+		n = f.store(true, n.code, n)
+	}
 	f.release(n, v)
 	if n.k == kInt {
 		return "float(" + n.code + ")"
@@ -966,7 +970,7 @@ func (f *fn) unary(op string, v val, k func(val)) {
 	switch op {
 	case "Neg":
 		if v.k == kFloat {
-			k(val{k: kFloat, code: "-" + in(v, pUnary, false), prec: pUnary, owns: v.owns})
+			k(val{k: kFloat, code: "-" + in(v, pUnary, false), prec: pUnary, wide: v.wide, owns: v.owns})
 			return
 		}
 		x := f.intOf(v)
@@ -1035,7 +1039,7 @@ func (f *fn) ifElse(c, a, b val, k func(val)) {
 		return
 	}
 	v := val{k: a.k, code: in(a, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(b, pTernary, true),
-		lo: min64(a.lo, b.lo), hi: max64(a.hi, b.hi), prec: pTernary, owns: owns(a, b, cond)}
+		lo: min64(a.lo, b.lo), hi: max64(a.hi, b.hi), prec: pTernary, wide: a.wide || b.wide, owns: owns(a, b, cond)}
 	if a.konst != nil && b.konst != nil {
 		v.tern = &tern{c: cond, a: a, b: b}
 	}

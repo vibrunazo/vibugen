@@ -774,3 +774,22 @@ controllers run, in 56 of its 57 states; the page says why the others do not. Ev
 **What `kfm` shows that the checks of every full run do not: one thing of 20 planted errors, and that has a probe now.** `kfm`'s matches catch 8 of the 20; checks that were there before catch 7 of the 8 too. The eighth is a Statedef's `hitdefpersist = 1` not read,
 which by a text search no fixture used: probe 75. Of the 12 that `kfm` does not catch, committed checks catch 11. The last is caught by nothing: `hit_result.gd`'s read of `prev_fall_flag` for the juggle points (**unchecked**; by reading, only a
 HitDef with `forcenofall` that hits one that falls already can tell; `vgfalli` has one and it does not show it).
+
+## The ground a character stands on, and its surroundings (the platformer spike)
+
+A fight's ground is 0, so nothing here changes one: the plain runs above are the check of that.
+
+| Runtime | What | IKEMEN GO | Lines | Checked by |
+|---|---|---|---|---|
+| `core/entity.gd` | `ground_y`, and `change_scale`'s conversion of it | `Char.platformPosY`. IKEMEN GO works it out anew every tick, from the projectiles that are platforms (outside the scope); here the game sets it (`core/fight_environment.gd`) and it stays. IKEMEN GO does not convert it with the character's units, which there lasts a tick at most | char.go 3398, 12407, 13743-13770; 6575-6614 | `TestGroundShift`: six probes' fights, each run on a ground at 0 and on one 64 lower, in the plain form and the interpreter: every value of 68,112 lines the same to within 0.001, y 64 more. Planted: left in the old units, caught (p69) |
+| `core/fight_environment.gd` | `step_round`, `moved`, `bound`, `turn`, `enemies` | none: vibugen's own. Its answers are the calls that stood there before: `System.stepRoundState`, nothing, `Char.xScreenBound`, `Char.autoTurn`, `CharList.enemyNear`'s candidates | | every trace above, through it; what another game answers is `spikes/platformer`'s to check |
+
+**Readers of `platformPosY`** (IKEMEN GO's, each): the trigger Pos y (bytecode.go 2310): the generated text and `vm/exp.gd`; PosSet
+y (5803): `pos_set_y`; the landing (char.go 12033): `state_runner.gd`'s `action_run`; hit detection's own test of a platform
+(13746): not ported, no projectile is one. IKEMEN GO reads the raw y, as if the ground were 0, where a platform would need its own height: the
+air jump (11752), a hit on one who lies (11146), and in `tick` whether it lies (12579, 12602) and its down offset (12628). Here each of
+these reads `ground_y`, a difference no fight can show, and so does the slide's dust, which IKEMEN GO's own system.zss (35) asks as
+`pos y`. Planted, one in each place, the ground read as 0: 9 of 9 caught by `TestGroundShift` alone.
+
+**A stored height is rounded.** `pos.y - ground_y` is a difference of two 32-bit numbers: a comparison in the generated text reads it as it is, and what
+stores it rounds it (`lower.go`'s `wide`). Planted, not rounded: caught. On a ground at 0 the two are the same number.

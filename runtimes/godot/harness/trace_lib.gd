@@ -17,6 +17,11 @@ const InputReader = preload("res://vibugen_runtime/input/input_reader.gd")
 const DrawOrder = preload("res://vibugen_runtime/rendering/draw_order.gd")
 
 
+# How far below the stage's own ground a run takes place, every player's ground there with it, in the stage's units: a check
+# of what reads a character's own height (compiler/backend-godot, TestGroundShift)
+static var ground := 0.0
+
+
 # The world of the character's players at the seed tick: its generated states, or with vm its compiled bytes run by
 # the interpreter (vibugen_runtime/vm). Given the replay's inputs (read_inputs), each player gets its commands, as they
 # stand at the seed tick (_replay_commands); without them, none.
@@ -34,6 +39,8 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 	for e_line in ticks[seed_tick]["E"]:
 		var data: CharData = datas[names[mini(int(e_line[4]) - 1, names.size() - 1)]]
 		var e := seed_player(e_line, ticks[seed_tick]["W"], data)
+		e.ground_y = Support.f32(ground / e.local_scale)
+		e.set_pos_y(Support.f32(e.pos.y + e.ground_y), true)
 		if not inputs.is_empty():
 			e.commands = CommandList.new(InputBuffer.new())
 			e.commands.add_rows(data.commands)
@@ -90,7 +97,11 @@ static func world_at_start(trace_path: String, ticks: Dictionary, char_names: St
 		if not inputs.is_empty():
 			e.commands = CommandList.new(InputBuffer.new())
 			e.commands.add_rows(data.commands)
+		e.ground_y = Support.f32(ground / e.local_scale)
 		world.add_player(e)
+	if ground != 0.0:
+		for p in world.stage.player_starts:
+			p[1] += ground / world.stage.localscl
 	world.randseed = read_seed(trace_path)
 	seed_inputs(world, ticks)
 	world.start_life = start_life
@@ -187,7 +198,7 @@ static func seed_camera(world: World, ticks: Dictionary, seed_tick: int, stage_p
 		world.x_limits()
 		return
 	for e in world.players:
-		if e.pos.y != 0:
+		if e.pos.y != e.ground_y:
 			Unported.reached("a seed with a player off the ground: the camera's y target is not known")
 	var start := [] # the camera at the earliest tick the trace holds: the round's start, tick 0, in a stored slice
 	for n in range(0, seed_tick + 1):

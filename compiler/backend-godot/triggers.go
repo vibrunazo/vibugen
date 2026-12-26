@@ -17,6 +17,7 @@ type trig struct {
 	lo, hi int64
 	read   func(ent string) string
 	prec   int  // the precedence of read's outermost operator, where it has one
+	wide   bool // a difference of two 32-bit floats: rounded where it is stored (val.wide)
 	scaled bool // a distance or a velocity: multiplied by the entity's local scale over oc's (IKEMEN GO's c.localscl / oc.localscl)
 	// a constant IKEMEN GO multiplies by (320 / the character's localcoord) / oc's local scale: the entity's constants
 	// hold it so for its own scale (CharData.constants_at), and under a redirect it is the character's own value times that
@@ -61,7 +62,7 @@ var trigs = map[string]trig{
 	"AnimTime": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".anim_time()" }},
 	// OC_pos_y (bytecode.go 2309-2310): y above the ground level and the platform, 0 here: there is no platform, and
 	// the stage's ground level is 0
-	"Pos y": {k: kFloat, read: func(e string) string { return e + ".pos.y" }, scaled: true},
+	"Pos y": {k: kFloat, read: func(e string) string { return e + ".pos.y - " + e + ".ground_y" }, prec: pAdd, wide: true, scaled: true},
 	// OC_pos_x (bytecode.go 2307-2308): x relative to the camera, in oc's units; trigger() writes it with oc
 	// (Entity.pos_x_of), so read is not used
 	"Pos x": {k: kFloat, read: nil},
@@ -427,11 +428,11 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 				scale, code = cx.ent+".char_data", fmt.Sprintf("%s.char_data.constants[%q]", cx.ent, t.constant)
 			}
 			s := f.store(true, fmt.Sprintf("%s.local_scale / %s.local_scale", scale, cx.oc))
-			f.w.line("%s = %s * %s", s.code, code, s.code)
+			f.w.line("%s = %s * %s", s.code, in(val{code: code, prec: t.prec}, pMul, false), s.code)
 			k(s)
 			return
 		}
-		k(val{k: kFloat, code: code})
+		k(val{k: kFloat, code: code, prec: t.prec, wide: t.wide})
 		return
 	}
 	k(val{k: t.k, code: code, lo: t.lo, hi: t.hi, prec: t.prec})
@@ -520,7 +521,7 @@ func (f *fn) mathFn(name string, a, b val, k func(val)) {
 	case "Abs":
 		switch a.k {
 		case kFloat:
-			k(val{k: kFloat, code: "absf(" + a.code + ")", owns: a.owns})
+			k(val{k: kFloat, code: "absf(" + a.code + ")", wide: a.wide, owns: a.owns})
 		case kBool:
 			k(val{k: kInt, code: "int(" + a.code + ")", lo: 0, hi: 1, owns: a.owns})
 		default:

@@ -30,10 +30,19 @@ are 10 units or more below the ground. Walls and ceilings do stop him.
 | `hit_result.gd`, a hit on one who lies | the down velocity, not the air one | the same |
 | `entity.gd`, the slide's dust | dust on the ground only | a hit that slides |
 
-The check is a *shifted fight*: a Bola and a synthetic fight run in the harness twice, with the ground at 0 and with
-everything at 64 lower and `ground_y` 64. **Expected:** the two traces are equal in every value on every tick, but for
-world y, which differs by exactly 64 (and what is made of it: the screen's y and the explods' y). Each place gets a planted
+(The page said eight before the check ran. The ninth is under the check's result.)
+
+The check is a *shifted fight*: the synthetic fights that reach these places run in the harness twice, with the ground at 0
+and with everything 64 lower and `ground_y` 64. **Expected:** the two traces are equal in every value on every tick, but for
+world y, which is 64 more (and what is made of it: the camera's y and the explods' y). To within 0.001, since a 32-bit number
+keeps fewer places further from 0. Each place gets a planted
 error, "the reference dropped here", and each must fail that check.
+
+**Run, 2026-12-25** (`TestGroundShift`: six probes' fights, in the generated form and the interpreter): as expected, after two things it
+found. A character that enters a state of a character with other units has its place converted to them, and the reference was
+not: a ninth place, `change_scale`, which IKEMEN GO leaves out for its own `platformPosY` (harmless there: it is worked out again every
+tick). And the generated form stored `pos.y - ground_y` in a variable as a 64-bit number; it is rounded now. The nine
+planted errors are each caught by this check.
 
 **The reference is rounded to 1/256 of a unit** where it enters. Bola's jump (up 7, gravity 0.25) comes back to exactly 0
 after 57 moves, so his landing depends on the last bit of a 32-bit number. Worked out in Python, not run in Godot: for the

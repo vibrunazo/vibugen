@@ -8,6 +8,7 @@ extends Node
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
+const FightEnvironment = preload("res://vibugen_runtime/core/fight_environment.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
@@ -162,6 +163,8 @@ var height_scale := 3.0
 var logic_speed := 60
 # sys.cfg.Config.ZoomActive: on, IKEMEN GO's default, which the pin keeps
 var zoom_active := true
+## What the characters' surroundings answer: the fight's, unless a game gives its own before the match starts
+var environment := FightEnvironment.new()
 var stage = Stage.new() # sys.stage, the parts the camera and the bounds read
 var camera = Camera.new() # sys.cam
 var xmin := 0.0 # sys.xmin, sys.xmax: the players' x limits, from the camera (x_limits)
@@ -731,7 +734,7 @@ func frame() -> bool:
 	if begins:
 		# only here: once the round has ended, act holds the countdown on any other frame (fightscreen.go 3477), and
 		# before that every frame is a tick
-		step_round_state()
+		environment.step_round(self)
 		if check_halt():
 			return true
 		x_limits()
@@ -757,7 +760,7 @@ func frame() -> bool:
 		if check_halt():
 			return begins
 	for e in run_order: # CharList.xScreenBound (char.go 13402-13406)
-		e.x_screen_bound()
+		environment.bound(e)
 	for e in players: # System.explodUpdate (system.go 2920-2921): after hit detection, which makes sparks and hits explods' owners
 		e.update_explods(begins, ends)
 	if ends:
@@ -1077,8 +1080,8 @@ func push_detection(getter: Entity) -> void:
 				getter.pos.x = f.call(getter.pos.x + g_step)
 			if c.push_priority <= getter.push_priority:
 				c.pos.x = f.call(c.pos.x - c_step)
-		c.x_screen_bound()
-		getter.x_screen_bound()
+		environment.bound(c)
+		environment.bound(getter)
 		c.set_pos_x(c.pos.x, true)
 		getter.set_pos_x(getter.pos.x, true)
 
@@ -1219,7 +1222,7 @@ func command_update() -> void:
 		# the automatic turn: in state 52 only on its animation's last tick, for a MUGEN character
 		if act and e.helper_index == 0 and (e.ctrl or round_state() > 2) and (e.state_no in [0, 11, 20] or e.state_no == 52 and
 				(e.anim_time() == 0 or not e.st_wgi().mugen_character())):
-			e.auto_turn()
+			environment.turn(e)
 		e.update_fb_flip()
 		if e.commands == null:
 			continue
@@ -1365,7 +1368,7 @@ func enemy_near(c: Entity, n: int, p2list: bool) -> Entity:
 	if n < cache.size():
 		return player_by_id(cache[n])
 	var pairs := []
-	for e in candidates(c, p2list):
+	for e in environment.enemies(c, candidates(c, p2list), p2list):
 		var dist_x := Support.f32(c.dist_x(e, c) * c.facing)
 		var dist := dist_x
 		if p2list and dist_x < 0:

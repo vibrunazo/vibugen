@@ -73,6 +73,11 @@ var persist_counters := []
 # Position and motion, in the entity's own units. Vector3 holds 32-bit floats, as IKEMEN GO's [3]float32.
 var pos := Vector3.ZERO
 var old_pos := Vector3.ZERO
+## The height of the ground this entity measures its own height from, in its own units: 0 in a fight, and what the level says
+## in a game with floors at several heights. The trigger Pos Y is pos.y - ground_y (IKEMEN GO's platformPosY, char.go 3398). It is
+## a number and no floor: nothing stops the entity there but its own states. What asks where two entities are to each other
+## reads pos.y, the place in the world.
+var ground_y := 0.0
 var inter_pos := Vector3.ZERO # interPos: the position the camera tracks (update, track)
 var vel := Vector3.ZERO
 var facing := 1.0
@@ -1111,7 +1116,7 @@ func gethit_x_accel() -> void:
 # or in state 52, when the character is one of its units or more from where that state last had it, and no pause runs
 func slide_dust() -> void:
 	var x := Support.f32(pos_x_of(self) + camera_pos_x())
-	if world.pause_time == 0 and world.super_time == 0 and pos.y == 0 and \
+	if world.pause_time == 0 and world.super_time == 0 and pos.y == ground_y and \
 			(move_type == "H" and (state_type == "S" or state_type == "C") or state_no == 52) and \
 			(absf(Support.f32(x - dust_last_x)) >= 1 or absf(Support.f32(pos.z - dust_last_z)) >= 1):
 		dust_begin()
@@ -1600,7 +1605,7 @@ func pos_x_of(oc: VibugenEntity) -> float:
 
 
 # posSet.Run (bytecode.go 5786-5816), unredirected, where redirscale is exactly 1: x is the camera's x in this entity's
-# units plus the value, y is from the ground (no ground level, no platform: 0), each with the old position too. One that is
+# units plus the value, y is from the ground (ground_y), each with the old position too. One that is
 # held adds the place itself to its bind's offset, as if it were an offset
 func pos_set_x(v: float) -> void:
 	var x := Support.f32(Support.f32(world.camera.pos[0] / local_scale) + v)
@@ -1609,7 +1614,8 @@ func pos_set_x(v: float) -> void:
 		bind_pos_add.x = x
 
 
-func pos_set_y(y: float) -> void:
+func pos_set_y(v: float) -> void:
+	var y := Support.f32(v + ground_y)
 	set_pos_y(y, true)
 	if _held_on(bind_pos.y):
 		bind_pos_add.y = y
@@ -2092,10 +2098,11 @@ func state_owner_player_no() -> int:
 
 # Char.stateChange1's change of units (char.go 6572-6614), for a state of a character of another localcoord: what the entity
 # holds in its units, times the old local scale over the new one (of the bind's offset x and y alone, 6610-6611). The depths
-# do nothing with z off
+# do nothing with z off. The ground's height goes with them, which IKEMEN GO's platformPosY does not: it is worked out anew each tick
 func change_scale(scale: float) -> void:
 	var ratio := Support.f32(local_scale / scale)
 	pos *= ratio
+	ground_y = Support.f32(ground_y * ratio)
 	old_pos = pos
 	inter_pos = pos
 	vel *= ratio

@@ -351,7 +351,7 @@ def swaps():
             f'\n{tabs}var held_by: int = {one}.bind_to_id\n{tabs}{one}.bind_to_id = -1\n{tabs}{line}\n{tabs}{one}.bind_to_id = held_by\n'))
     add('all three', RUNNER, 'bind: the held one not placed', ('\tif not e.pause_bool:\n\t\tplace_held(e)\n', ''))
     add('all three', RUNNER, 'bind: the held one placed in a pause too', ('\tif not e.pause_bool:\n\t\tplace_held(e)\n', '\tplace_held(e)\n'))
-    add('all three', RUNNER, "bind: the held one placed before the screen's edge", ('\te.x_screen_bound() # char.go 12170', '\tif not e.pause_bool:\n\t\tplace_held(e)\n\te.x_screen_bound() # char.go 12170'), ('\tif not e.pause_bool:\n\t\tplace_held(e)\n\te.act_tmp', '\te.act_tmp'))
+    add('all three', RUNNER, "bind: the held one placed before the screen's edge", ('\te.world.environment.bound(e) # xScreenBound, char.go 12170', '\tif not e.pause_bool:\n\t\tplace_held(e)\n\te.world.environment.bound(e) # xScreenBound, char.go 12170'), ('\tif not e.pause_bool:\n\t\tplace_held(e)\n\te.act_tmp', '\te.act_tmp'))
     add('all three', RUNNER, 'bind: any target placed', ('\t\tif t != null and t.bind_to_id == e.id:\n', '\t\tif t != null:\n'))
     add('all three', RUNNER, 'bind: a bind without end counts down', ('\tif e.bind_time > 0:\n\t\ttick_bind(e)', '\tif e.bind_time != 0:\n\t\ttick_bind(e)'))
     add('all three', RUNNER, 'bind: a hit holder still holds', ('\tif bt == null or bt.get_hit:\n', '\tif bt == null:\n'))
@@ -610,7 +610,7 @@ def swaps():
                         ('dust behind', 'dust.sprpriority = Support.I32_MAX', 'dust.sprpriority = 0'), ('dust the engine counts', '\tdust.relative = Vector3(x, y, z)\n', '\tdust.relative = Vector3(x, y, z)\n\tdust.id = 0\n'),
                         ('dust\'s draw.offset left in', 'make_dust(Support.f32(dust_pos.x - char_data.constants["size.draw.offset.x"])', 'make_dust(Support.f32(dust_pos.x)'),
                         ('a slide\'s dust in a pause', 'if world.pause_time == 0 and world.super_time == 0', 'if world.super_time == 0'), ('a slide\'s dust in a super pause', 'if world.pause_time == 0 and world.super_time == 0', 'if world.pause_time == 0'),
-                        ('a slide\'s dust in the air', 'world.super_time == 0 and pos.y == 0', 'world.super_time == 0'), ('a slide\'s dust lying', '(state_type == "S" or state_type == "C")', '(state_type == "S" or state_type == "C" or state_type == "L")'),
+                        ('a slide\'s dust in the air', 'world.super_time == 0 and pos.y == ground_y', 'world.super_time == 0'), ('a slide\'s dust lying', '(state_type == "S" or state_type == "C")', '(state_type == "S" or state_type == "C" or state_type == "L")'),
                         ('no dust crouching', '(state_type == "S" or state_type == "C")', '(state_type == "S")'), ('no dust in state 52', ' or state_no == 52)', ')'), ('a slide\'s dust of any move', 'dust_last_x)) >= 1 or', 'dust_last_x)) > 0 or'),
                         ('a slide\'s dust from the tick after', '\tdust_last_x = x\n', '\tif dust_count == 0:\n\t\tdust_last_x = x\n'),
                         ('a fall shakes the screen again', '\t\tghv.fall_envshake_time = 0\n', ''), ('a fall\'s shake in one unit', 'world.env_shake.start_fall(ghv, local_scale)', 'world.env_shake.start_fall(ghv, 1.0)'),
@@ -739,21 +739,21 @@ def swaps():
     add('interpreter', CTRL, 'phys: PosSet y as z', ('crun.pos_set_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))',
                                                      'crun.pos_set_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))'))
     add('all three', ENTITY, 'phys: the turn when P2 is ahead, not behind', ('return e != null and rd_dist_x(e, self) < 0', 'return e != null and rd_dist_x(e, self) > 0'))
-    add('all three', WORLD, 'phys: the turn after the facing read for the keys', ('\t\t\te.auto_turn()\n\t\te.update_fb_flip()', '\t\t\tpass\n\t\te.update_fb_flip()\n\t\tif e.helper_index == 0 and e.ctrl and e.state_no in [0, 11, 20]:\n\t\t\te.auto_turn()'))
+    add('all three', WORLD, 'phys: the turn after the facing read for the keys', ('\t\t\tenvironment.turn(e)\n\t\te.update_fb_flip()', '\t\t\tpass\n\t\te.update_fb_flip()\n\t\tif e.helper_index == 0 and e.ctrl and e.state_no in [0, 11, 20]:\n\t\t\te.auto_turn()'))
     add('all three', RUNNER, 'phys: the brake while walking, not when both or neither held', ('if e.state_no == 20 and (b.b_buf > 0) == (b.f_buf > 0):', 'if e.state_no == 20 and (b.b_buf > 0) != (b.f_buf > 0):'))
     add('all three', RUNNER, 'phys: the jump key on a release', ('elif e.state_type == "S" and b.u_buf > 0 and not', 'elif e.state_type == "S" and b.u_buf < 0 and not'))
-    add('all three', RUNNER, 'phys: the air jump only from 100 up', ('e.pos.y <= -float(e.char_data.constants["movement.airjump.height"])', 'e.pos.y <= -100.0'))
+    add('all three', RUNNER, 'phys: the air jump only from 100 up', ('e.pos.y - e.ground_y <= -float(e.char_data.constants["movement.airjump.height"])', 'e.pos.y - e.ground_y <= -100.0'))
     add('all three', RUNNER, 'phys: crouch to stand while down is held', ('elif e.state_type == "C" and b.d_buf <= 0:', 'elif e.state_type == "C" and b.d_buf > 0:'))
     add('all three', ENTITY, 'phys: stand friction where crouch friction is', ('return char_data.constants["movement.stand.friction"]', 'return char_data.constants["movement.crouch.friction"]'))
     add('all three', ENTITY, 'phys: the stand friction stop at 2, not 1', ('if absf(vel.x) < Support.f32(1.0 / origin_ls):', 'if absf(vel.x) < Support.f32(2.0 / origin_ls):'))
     add('all three', ENTITY, 'phys: gravity upward', ('vel.y = Support.f32(vel.y + Support.f32(char_data.constants["movement.yaccel"] * scale))', 'vel.y = Support.f32(vel.y - Support.f32(char_data.constants["movement.yaccel"] * scale))'))
-    add('all three', RUNNER, 'phys: the landing while rising', ('if e.physics == "A" and e.vel.y > 0 and e.pos.y >= 0', 'if e.physics == "A" and e.vel.y < 0 and e.pos.y >= 0'))
+    add('all three', RUNNER, 'phys: the landing while rising', ('if e.physics == "A" and e.vel.y > 0 and e.pos.y >= e.ground_y', 'if e.physics == "A" and e.vel.y < 0 and e.pos.y >= e.ground_y'))
     # step 3's second part (labelled "3b:"): the triggers, redirects, controllers and Statedef parameters it ports
     PF, I = 'plain+fallback', 'interpreter'
     add(PF, TRIGGERS, '3b: Vel y reads x', ('return e + ".vel.y" }', 'return e + ".vel.x" }'))
     add(I, EXP, '3b: Vel y reads x', ('push_f(Support.f32(c.vel.y * Support.f32(c.local_scale', 'push_f(Support.f32(c.vel.x * Support.f32(c.local_scale'))
-    add(PF, TRIGGERS, '3b: Pos y reads z', ('return e + ".pos.y" }', 'return e + ".pos.z" }'))
-    add(I, EXP, '3b: Pos y reads z', ('push_f(Support.f32(c.pos.y * Support.f32(', 'push_f(Support.f32(c.pos.z * Support.f32('))
+    add(PF, TRIGGERS, '3b: Pos y reads z', ('return e + ".pos.y - " + e', 'return e + ".pos.z - " + e'))
+    add(I, EXP, '3b: Pos y reads z', ('push_f(Support.f32(Support.f32(c.pos.y - c.ground_y)', 'push_f(Support.f32(Support.f32(c.pos.z - c.ground_y)'))
     add(PF, TRIGGERS, '3b: Ctrl negated', ('return e + ".ctrl_trigger()" }', 'return "not " + e + ".ctrl_trigger()" }'))
     add(I, EXP, '3b: Ctrl negated', ('push_b(c.ctrl_trigger())', 'push_b(not c.ctrl_trigger())'))
     add(PF, TRIGGERS, '3b: PrevStateNo reads StateNo', ('return e + ".prev_state_no" }', 'return e + ".state_no" }'))
@@ -1012,7 +1012,7 @@ def swaps():
     add('all three', WORLD, 's6b: the push\'s factors swapped', ('			c_factor = f.call(f.call(average * float(gw)) / total)\n			g_factor = f.call(f.call(average * float(cw)) / total)', '			c_factor = f.call(f.call(average * float(cw)) / total)\n			g_factor = f.call(f.call(average * float(gw)) / total)'))
     add('all three', WORLD, 's6b: the push\'s direction reversed', ('		if tmp > 0:\n			if c.push_priority >= getter.push_priority:', '		if tmp < 0:\n			if c.push_priority >= getter.push_priority:'))
     add('all three', WORLD, 's6b: the push without the Clsn2 check', ('		if not clsn_check(getter, c, 2, 2):\n			continue', '		pass'))
-    add('all three', WORLD, 's6b: the push\'s clamp left out', ('		c.x_screen_bound()\n		getter.x_screen_bound()\n		c.set_pos_x', '		c.set_pos_x'))
+    add('all three', WORLD, 's6b: the push\'s clamp left out', ('		environment.bound(c)\n		environment.bound(getter)\n		c.set_pos_x', '		c.set_pos_x'))
     add('all three', WORLD, 's6b: the Clsn2 overlap\'s touching boxes apart', ('			if f.call(left1 + pos1[0]) <= f.call(right2 + pos2[0]) and', '			if f.call(left1 + pos1[0]) < f.call(right2 + pos2[0]) and'))
     add('all three', WORLD, 's6b: the Clsn2 overlap not mirrored by facing', ('		if facing1 < 0:\n			var t := l1', '		if facing1 > 1:\n			var t := l1'))
     add('all three', WORLD, 's6b: the push of the same side', ('		if c.team_side == getter.team_side:', '		if c.team_side != getter.team_side:'))
@@ -1202,7 +1202,7 @@ def swaps():
     # what the review of the KO showed no run read; run w was written for these
     add('all three', WORLD, 'ko: the fall counted on every frame', ('\t\tif begins:\n\t\t\tupdate_tick(e)\n', '\t\tif true:\n\t\t\tupdate_tick(e)\n'))
     add('all three', WORLD, 'ko: nokoslow never cleared', ('\t\tassert_no_ko_slow = false\n\tassert_intro', '\tassert_intro'))
-    add('all three', WORLD, 'ko: held to the screen on a tick\'s last frame only', ('CharList.xScreenBound (char.go 13402-13406)\n\t\te.x_screen_bound()\n', 'CharList.xScreenBound (char.go 13402-13406)\n\t\tif ends:\n\t\t\te.x_screen_bound()\n'))
+    add('all three', WORLD, 'ko: held to the screen on a tick\'s last frame only', ('CharList.xScreenBound (char.go 13402-13406)\n\t\tenvironment.bound(e)\n', 'CharList.xScreenBound (char.go 13402-13406)\n\t\tif ends:\n\t\t\te.x_screen_bound()\n'))
     add('all three', WORLD, 'ko: the buffers kept into the next round', ('\t\t\te.reset_commands()\n\tfor e in players:', '\t\t\tpass\n\tfor e in players:'))
     add('interpreter', CTRL, 'ko: fall.kill ignored, in the interpreter', ('\t\t\t\thd.fall_kill = Exp.eval_b(v[0], c)', '\t\t\t\tpass'))
     add('interpreter', CTRL, 'ko: nokosnd as nokoslow, in the interpreter', ('\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_snd = enable', '\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_slow = enable'))
@@ -1634,6 +1634,21 @@ def swaps():
     add('interpreter', EXP, 'reversal: HitDefAttr\'s flags not skipped', ('push_b(c.hit_def_attr(be.decode_s32(i)))\n\t\t\t\ti += 4\n', 'push_b(c.hit_def_attr(be.decode_s32(i)))\n'))
     add(PF, TRIGGERS, 'reversal: MoveReversed as MoveHit', ('return e + ".move_reversed()"', 'return e + ".move_hit()"'))
     add(PF, GODOT_GO, 'reversal: reversal.attr packed as nothing', ('"reversal_attr": "reversalDef_reversal_attr"}', '"reversal_attr": "hitDef_guardflag"}'))
+    # the ground a character stands on (Entity.ground_y), read as 0 in each place that takes a height from it
+    for label, path, old, to in [
+        ('PosSet y from 0', ENTITY, 'var y := Support.f32(v + ground_y)', 'var y := Support.f32(v)'),
+        ('the air jump from 0', RUNNER, 'e.pos.y - e.ground_y <= -float(', 'e.pos.y <= -float('),
+        ('the landing at 0', RUNNER, 'e.vel.y > 0 and e.pos.y >= e.ground_y', 'e.vel.y > 0 and e.pos.y >= 0'),
+        ('a hit on one who lies at 0', RUNNER, 'e.state_type == "L" and e.pos.y == e.ground_y\n', 'e.state_type == "L" and e.pos.y == 0\n'),
+        ('the offset of a hit on one who lies at 0', RUNNER, 'e.pos.y == e.ground_y and e.ghv.yvel != 0', 'e.pos.y == 0 and e.ghv.yvel != 0'),
+        ('the velocity of a hit on one who lies at 0', HIT_RESULT, 'if getter.pos.y == getter.ground_y:', 'if getter.pos.y == 0:'),
+        ('the slide\'s dust at 0', ENTITY, 'pos.y == ground_y and \\\n', 'pos.y == 0 and \\\n'),
+        ('left in the old units', ENTITY, '\tground_y = Support.f32(ground_y * ratio)\n', '')]:
+        add(A3, path, 'ground: ' + label, (old, to))
+    add(PF, TRIGGERS, 'ground: Pos y from 0', ('return e + ".pos.y - " + e + ".ground_y" }', 'return e + ".pos.y" }'))
+    add(PF, TRIGGERS, 'ground: Pos y without its precedence', ('+ ".ground_y" }, prec: pAdd,', '+ ".ground_y" },'))
+    add(PF, LOWER, 'ground: a difference stored in 64 bits', ('\tif n.wide {\n', '\tif false {\n'))
+    add('interpreter', EXP, 'ground: Pos y from 0', ('Support.f32(c.pos.y - c.ground_y)', 'Support.f32(c.pos.y)'))
     return out
 
 
@@ -1742,6 +1757,7 @@ def main():
               ('bola68', '^(TestBolaWorld68a|TestBolaWorld68b)$'),  # the supers and their effects
               ('bola74', '^(TestBolaWorld74a|TestBolaWorld74c)$'),  # generated fights, in two groups for the same reason
               ('bola74b', '^(TestBolaWorld74b|TestBolaWorld74d)$'),
+              ('ground', '^TestGroundShift$'),
               ('holds', '^(TestNearestProbe|TestSearchAfterMove|TestTriggerShapes)$'),
               ('fourway', '^TestExprsFourWay$/none'),
               ('golden', '^TestGoldenImage$/^gl_compatibility$'),

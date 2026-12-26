@@ -90,7 +90,7 @@ static func _prepare_turn(e: Entity) -> void:
 				if e.state_no != 40:
 					change_state(e, 40)
 			elif e.state_type == "A" and b.u_buf == 1 and \
-					e.pos.y <= -float(e.char_data.constants["movement.airjump.height"]) and \
+					e.pos.y - e.ground_y <= -float(e.char_data.constants["movement.airjump.height"]) and \
 					e.air_jump_count < int(e.char_data.constants["movement.airjump.num"]):
 				if e.state_no != 45 or e.state_time > 0:
 					e.air_jump_count += 1
@@ -215,8 +215,9 @@ static func action_run(e: Entity) -> void:
 			while e.state_no == 140 and (e.anim == null or e.state_time >= e.anim.total_time):
 				change_state(e, 11 if e.state_type == "C" else 51 if e.state_type == "A" else 0)
 			e.pos_update()
-			# the landing (char.go 12031-12036): falling at or past the ground (no ground level, no platform: 0)
-			if e.physics == "A" and e.vel.y > 0 and e.pos.y >= 0 and e.state_no != 105:
+			e.world.environment.moved(e)
+			# the landing (char.go 12031-12036): falling at or past the ground
+			if e.physics == "A" and e.vel.y > 0 and e.pos.y >= e.ground_y and e.state_no != 105:
 				change_state(e, 52)
 			e.set_facing(e.p1_facing)
 			e.p1_facing = 0.0
@@ -279,7 +280,7 @@ static func action_run(e: Entity) -> void:
 	if e.mhv_power != 0:
 		e.power_add(e.mhv_power)
 		e.mhv_power = 0
-	e.x_screen_bound() # char.go 12170; zDepthBound does nothing with z off (the stage's topbound equals its botbound)
+	e.world.environment.bound(e) # xScreenBound, char.go 12170; zDepthBound does nothing with z off (the stage's topbound equals its botbound)
 	if not e.pause_bool:
 		place_held(e)
 	e.act_tmp += int(e.act_tmp > -2 and not e.hit_pause()) - int(e.hit_pause()) # above -2: not Char.pause
@@ -349,7 +350,7 @@ static func tick(e: Entity) -> void:
 	if e.get_hit and not e.ghv.keepstate:
 		e.move_type = "H"
 		e.hit_pause_time = 0
-		var lying: bool = e.state_type == "L" and e.pos.y == 0
+		var lying: bool = e.state_type == "L" and e.pos.y == e.ground_y
 		var trip: bool = e.ghv.hit_type == 3 # HT_Trip
 		if e.changing_state:
 			# hit into a state by p2stateno: PrevStateNo reads as if the get-hit state had been between (12574-12589)
@@ -380,7 +381,7 @@ static func tick(e: Entity) -> void:
 					change_state(e, 5020, -1, 0, owner)
 		# the down hit's offset, which posUpdate applies (12627-12630): the state type is still the old one, the change
 		# waiting for stateChange2
-		if e.state_type == "L" and e.pos.y == 0 and e.ghv.yvel != 0:
+		if e.state_type == "L" and e.pos.y == e.ground_y and e.ghv.yvel != 0:
 			e.down_hit_offset = true
 	# the state of the HitOverride slot that took the hit (12632-12638), after the get-hit change, and without one for a hit of
 	# type None
@@ -418,7 +419,7 @@ static func _a_key_pressed(b) -> bool:
 static func change_state(e: Entity, no: int, anim := -1, ctrl := -1, owner: CharData = null) -> void:
 	if e.minus <= 0 and e.ctrl and e.world.round_state() <= 2 and e.st_wgi().mugen_character() and \
 			(e.state_type == "S" or e.state_type == "C"):
-		e.auto_turn()
+		e.world.environment.turn(e)
 	if anim != -1:
 		e.change_anim(anim)
 	if ctrl >= 0:

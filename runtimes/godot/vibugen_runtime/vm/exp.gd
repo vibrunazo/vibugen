@@ -363,8 +363,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_f(oc.camera_pos_x())
 			Op.OC_gamewidth: # bytecode.go 2234-2241
 				push_f(c.game_width())
-			Op.OC_pos_y: # bytecode.go 2309-2310: above the ground level and the platform, both 0
-				push_f(Support.f32(c.pos.y * Support.f32(c.local_scale / oc.local_scale)))
+			Op.OC_pos_y: # bytecode.go 2309-2310: from the ground it stands on
+				push_f(Support.f32(Support.f32(c.pos.y - c.ground_y) * Support.f32(c.local_scale / oc.local_scale)))
 			Op.OC_alive: # bytecode.go 2166-2167
 				push_b(c.alive())
 			Op.OC_inguarddist: # bytecode.go 2264-2265

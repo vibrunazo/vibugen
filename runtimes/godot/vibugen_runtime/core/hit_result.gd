@@ -373,7 +373,7 @@ static func _hit_values(c, getter, byf: float, scaleratio: float, getter_in_comb
 		ghv.hittime = hd.down_hittime
 		ghv.ctrltime = hd.down_hittime
 		ghv.fallflag = ghv.fallflag or hd.ground_fall
-		if getter.pos.y == 0:
+		if getter.pos.y == getter.ground_y:
 			_set_vel(ghv, hd.down_velocity, scaleratio, byf)
 			if not hd.down_bounce and ghv.yvel != 0:
 				ghv.fall_xvelocity = NAN
