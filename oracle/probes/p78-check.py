@@ -106,7 +106,7 @@ class Case:
         self.say(c + 1, "player 2's life", 1000 - damage, self.at(c + 1, 2)['life'])
         self.say(c + 1, "player 1's power gained", power, self.at(c + 1, 1)['power'] - self.at(c, 1)['power'])
         yes, no = (GUARD7, HIT7) if guarded else (HIT7, GUARD7)
-        self.say(c, 'the contact times before', [-1, -1], self.var(c, 1, yes, CONTACT0))
+        self.say(c, 'the contact times on the tick itself, not started again yet', False, 0 in self.var(c, 1, yes, CONTACT0))
         for k in (1, 2, 3):
             self.say(c + k, 'ProjHitTime (or guarded), the other, ProjContactTime of 7, of 8 and of any', [k - 1, -1, k - 1, -1, k - 1],
                      self.var(c + k, 1, yes, no, CONTACT7, CONTACT8, CONTACT0))
@@ -172,7 +172,7 @@ def p78(tr, win):
         i.where(9, 7, -2, -30)
         i.where(10, 7, 5, -30)
         i.say(4, "player 2's ProjCancelTime and ProjContactTime of 7", [0, -1], i.var(4, 2, CANCEL7, CONTACT7))
-        i.say(4, "player 1's ProjCancelTime and ProjContactTime of 7", [-1, -1], i.var(4, 1, CANCEL7, CONTACT7))
+        i.say(4, "player 1's ProjCancelTime of 7", [-1], i.var(4, 1, CANCEL7))
     c['K'].hits((9, 7, 1))
     c['K'].lands(9)
     c['L'].leaves(-30, 8)

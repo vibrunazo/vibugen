@@ -708,7 +708,7 @@ air.velocity = const240p(-2), const240p(-4)
 getpower = 30, 15
 givepower = 10, 5
 
-; K: an attribute of A from one who stands, against NotHitBy = S, NP
+; K: an attribute of A from one who stands, against NotHitBy = S
 [Statedef 410]
 type = S
 movetype = I
@@ -761,13 +761,13 @@ trigger1 = time = 0
 x = const240p(60) - camerapos x
 y = 0
 
-[State 510, not hit by S, NP]
+[State 510, not hit by S]
 type = NotHitBy
 trigger1 = time = 0
-value = S, NP
+value = S
 time = 40
 
-; L: the same against NotHitBy = A, NP
+; L: the same against NotHitBy = A
 [Statedef 411]
 type = S
 movetype = I
@@ -820,10 +820,10 @@ trigger1 = time = 0
 x = const240p(60) - camerapos x
 y = 0
 
-[State 511, not hit by A, NP]
+[State 511, not hit by A]
 type = NotHitBy
 trigger1 = time = 0
-value = A, NP
+value = A
 time = 45
 
 ; M: affectteam = B: its own player is not hit

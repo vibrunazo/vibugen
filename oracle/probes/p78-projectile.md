@@ -22,6 +22,7 @@ Probes 19 and 22 settled when a projectile is made, moves, hits, trades and is t
    the next contact. An id of 0 or less asks for any.
 9. **The old forms** `ProjHit7 = 1`, `ProjGuarded7 = 1`, `ProjContact = 1, < 3` (compiler.go 5237-5311): the id is the digits joined to the name. **A number in parentheses is not read: the id is 0, any projectile** (1209-1247).
 10. **Whom it may hit**: never the one who fires, with any `affectteam` (13693-13697); then by team. The S, C or A that HitBy and NotHitBy ask is its own `attr`'s, not the state of the one who fires, for a character of any version (10678-10686).
+    NotHitBy keeps out what shares its state type *or* its attack type (10551-10555).
     A HitDef that is active on the target, of any priority, does not save it (10725, 10769).
 11. **Juggling** (13786-13792): `air.juggle` against the points left, asked even of one that stands, for a MUGEN character; for an IKEMEN GO one only of one that already falls.
 12. **Two projectiles** (2721-2738): the lower or equal `projpriority` loses a hit, the higher a point of its priority. One with no hit left is cancelled, with no pause; the other is held for `pausetime`, whole for every version. The boxes are the Clsn2 of both.
@@ -52,8 +53,8 @@ with `damage = 40, 10`, `pausetime = 6, 8`, `guard.pausetime = 4, 10`. State +1 
 | H | 554 | the same, NA | both on T + 4 |
 | I | 604 | against one of player 2's, two hits against one | they meet on T + 3; player 2's is cancelled; player 1's is held to T + 9, for either version, and hits on T + 16 |
 | J | 654 | one hit each, priority 3 against 1 | the same |
-| K | 704 | `attr = A, NP` from one who stands, against NotHitBy = S, NP | a hit on T + 9 |
-| L | 754 | the same against NotHitBy = A, NP | none; gone past the screen's edge by 40 |
+| K | 704 | `attr = A, NP` from one who stands, against NotHitBy = S | a hit on T + 9 |
+| L | 754 | the same against NotHitBy = A | none; gone past the screen's edge by 40 |
 | M | 804 | `affectteam = B`, both in reach | player 2 alone is hit |
 | N | 854 | `affectteam = F` | nobody |
 | O | 904 | `hitflag = H`, one who crouches | none |
@@ -73,5 +74,8 @@ with `damage = 40, 10`, `pausetime = 6, 8`, `guard.pausetime = 4, 10`. State +1 
 | AE | 1704 | on the tick of a blow of player 1's | both hit on T + 4 |
 | AF | 1754 | player 2 has a slot of HitOverride for S, NP; `attr = S, NP`, `p2stateno` | player 2 in the slot's 575, no life lost, no target |
 | AG | 1804 | the same slot, `attr = A, NP` | hit as in A |
+
+**Corrected after the first run**, and committed again before the second. K and L asked for `NotHitBy = S, NP` and `A, NP`: I had missed that either half is enough, so the NP of the projectile kept it out in both; the second sentence of rule 10 is new, and the two slots now name a
+state type alone. And the check took the contact clock to be -1 before a case's contact; it still counts from the last case's, as rule 8 says. Everything else held in all three runs.
 
 In p78k: the KO on T + 9; the slow one is there on the round's last tick and not on the second round's first; ProjHitTime is -1 again there; then case A.
