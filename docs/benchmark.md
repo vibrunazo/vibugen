@@ -602,3 +602,11 @@ the result, and the range is given in place of a figure. When they are on both s
   2,524. It counts for nothing: other programs used over five cores.
 - **A page can say it is visible while it draws nothing**: with the pane off screen, `visibilityState` still said "visible" and no frame came for 3 seconds. The trial's page asked only that. The rule's first line is therefore checked more strictly from now on,
   before any round that counts: the pane is on screen by the app's own word before the first round and after the last, and the page draws frames right before and right after each round.
+
+**Changed on 2026-12-29, before any round that counts:** the export does not run in the app's browser pane. A script starts a browser of its own, Chrome 159.0.8154.113 as installed, headless (`--headless=new`), with a fresh profile, and opens the
+same driver page from 127.0.0.1. It is nearer to what a player has, and needs nobody's screen. The arms, the limits, what is expected and the rule stay. What follows from it:
+
+- **Other programs** are now all but that browser and the script. The app counts among them; before, it was the browser and did not.
+- **Visible** is what the page can tell: it says so all through the round, and draws more than 10 frames in the half second right before it and right after it. Checked with no arm run: 86 frames in half a second, WebGL on the machine's own graphics card.
+- **Quiet first:** the script waits for a minute in which the others use at most one core and no Godot, Unreal or other game known to be heavy is open, runs the desktop's three rounds, the browser's seven and the desktop's three, and ends only the
+  browser it started.
