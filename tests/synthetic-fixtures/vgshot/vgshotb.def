@@ -1,0 +1,18 @@
+; A clean-room fixture pair for Projectile (Milestone 2, probe 78: oracle/probes/p78-projectile.md), written for vibugen. Its
+; sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vgshotb is a WinMUGEN one, as Bola is, at localcoord 640. The states both share are vgshot.st.
+[Info]
+name = "vgshotb"
+displayname = "vgshotb"
+mugenversion = 04,14,2001
+localcoord = 640, 480
+author = "vibugen"
+
+[Files]
+cmd = vgshotb.cmd
+cns = vgshotb.cns
+st = vgshotb.cns
+st1 = vgshot.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgshotb.air
+sound = clean.snd

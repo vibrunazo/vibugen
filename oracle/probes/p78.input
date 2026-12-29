@@ -1,0 +1,6 @@
+# Probe 78 (p78-projectile.md): vgshota fires at vgshotb, which holds back in cases B and T.
+seed 12345
+pmtime 0
+frames 1854
+250-289 p2 R
+1150-1189 p2 R

@@ -1,0 +1,18 @@
+; A clean-room fixture pair for Projectile (Milestone 2, probe 78: oracle/probes/p78-projectile.md), written for vibugen. Its
+; sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vgshota is an IKEMEN GO character, at localcoord 320. The states both share are vgshot.st.
+[Info]
+name = "vgshota"
+displayname = "vgshota"
+mugenversion = 1.1
+ikemenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgshota.cmd
+cns = vgshota.cns
+st = vgshota.cns
+st1 = vgshot.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgshota.air
+sound = clean.snd
