@@ -31,8 +31,9 @@ low ceiling. To the left: a slope up to a plateau. The level is `level/level.tsc
 
 **Known to be wrong or missing:**
 
-- Down held and X in the air (state 1600, more than 20 up) stops the game with a message, and it starts again two seconds later: it makes a projectile, which the
-  runtime does not have yet.
+- Six of Bola's moves stop the game with a message, and it starts again two seconds later. Four make a projectile, which the runtime does not have yet: down held and X in the air, more than 20 up (state 1600); back held and A+S
+  (1210); forward held and A+S, with 2,000 power (3000); forward held and Z+X, with 200 power (3010). Two make a helper, which it does not have either: down held and Z+X, with 2,000 power (3020); Z+X, with 1,000 power (3200). His
+  teleport (Z+A, state 1200) needs what 3200 gives him, so it never comes out.
 - There is no way to drop through a platform.
 - The second Bola only stands there. One who is beaten, or falls into the pit, goes, and another of his kind comes in three seconds later; Bola himself is put back where he began.
 - In a pause the level stops what an enemy does in its `_physics_process`, and nothing else: not its `_process`, its timers or its animation player.
