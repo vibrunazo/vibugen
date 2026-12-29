@@ -86,7 +86,8 @@ class Run:
         say(name, c, 'its hits', [(c, 1)], self.hits(p, 1210, t, t + 40))
         say(name, c, "the other's state and whose it is", (12110, self.e(c, p)['id']), (self.e(c, o)['state'], self.e(c, o)['owner']))
         say(name, c + 1, 'the life lost', 10, self.e(c, o)['life'] - self.e(c + 1, o)['life'])
-        say(name, c + 1, 'the power gained by the one who fires', 0, self.e(c + 1, p)['power'] - self.e(c, p)['power'])
+        # none for the hit; when both hit, what one gets for being hit: 0.6 of the damage
+        say(name, c + 1, 'the power gained by the one who fires', 0 if helper else 6, self.e(c + 1, p)['power'] - self.e(c, p)['power'])
         for n in (c + 1, c + 2):
             say(name, n, "var(13), and how many bodies there are", [360, 3] if helper and n == c + 2 else [0, 2], [self.e(n, p)['var'].get(13, 0), self.tr.bodies[n]])
 

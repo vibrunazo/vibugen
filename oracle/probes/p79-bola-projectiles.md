@@ -24,3 +24,12 @@ A WinMUGEN character's projectile is held one tick less than its `pausetime` say
 ## Expected
 
 `p79-check.py` holds it: every projectile's ticks and status, every hit, the life lost, the power, var(13), and how many bodies there are.
+
+## Results (2026-12-29)
+
+**Run** on the headless build and on stock: `VG_CHARS=tests/synthetic-fixtures/vgbolagold`, `VG_STCOMMON=common/vibugen-common.cns`, `-p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -s chars/vgbolagold/stage.def -p1.power 3000 -p2.power 3000`. Every T, E and P line both write is equal.
+
+- **All 29 checks of p79a and all 23 of p79b held.** 1210's helper came two ticks after the contact in both, and var(13) with it.
+- **p79c: 27 of 29 held.** The two that differed were the check's: when both are hit by a 1210 each gets 6 of power for being hit. It says so now, and all 29 hold.
+
+The traces `traces/p79a-tev.trace`, `p79b-tev.trace` and `p79c-tev.trace` are the headless runs', whole.
