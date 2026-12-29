@@ -1,0 +1,11 @@
+# Probe 79 (p79-bola-projectiles.md), run a: Bola's 3000, 3010 with what power is left, 1600, player 2's 3000 on one in the air, 1210.
+seed 4147
+pmtime 0
+frames 1400
+330 p1 Rxy
+600 p1 Rab
+820-822 p1 U
+838 p1 Db
+1000 p2 Lxy
+1034-1037 p1 U
+1300 p1 Lxy

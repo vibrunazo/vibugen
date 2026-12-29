@@ -32,11 +32,13 @@ class Trace:
                 self.at[n], self.cam[n], self.proj[n], self.hits[n], self.rounds[n] = {}, float(f[6]), [], [], int(f[4])
             elif n is None:
                 continue
-            elif f[0] == 'E':
+            elif f[0] == 'E' and f[5] == '0':  # not a helper's
                 self.at[n][int(f[4])] = dict(id=int(f[3]), owner=int(f[6]), state=int(f[7]), type=f[8], move=f[9], life=int(f[16]), power=int(f[17]), stop=int(f[20]),
                                              targets=int(f[23]), var={})
             elif f[0] == 'W':
-                e = next(e for e in self.at[n].values() if e['id'] == int(f[1]))
+                e = next((e for e in self.at[n].values() if e['id'] == int(f[1])), None)
+                if e is None:
+                    continue
                 e['x'], e['y'] = float(f[3]), float(f[5])
                 e['var'] = {int(k): int(v) for k, v in re.findall(r'(\d+)=(-?\d+)', l[l.index(' vars {'):l.index(' fvars {')])}
             elif f[0] == 'J':

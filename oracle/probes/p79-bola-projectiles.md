@@ -1,0 +1,26 @@
+# Probe 79: Bola's projectiles
+
+Bola's four states that make a projectile, by keys, Bola against Bola, on `vgbolagold`'s stage with vibugen's common states. What IKEMEN GO does with one is probe 78's reading; this is what his code makes of it. Written before any run; the results are at the end.
+
+## His four, read
+
+1. **3000**, forward and x + y, for 2,000 power (hiper.sts 10-157): from the first tick of element 9 of action 3000 to the end of element 23, 47 ticks, one projectile 7000 on each tick, that lives for that tick. It is a beam 1,000 long at his chest. Its trigger asks `NumProjID(7000) < 2`, and the one before is
+   still counted while his code runs. `damage = 4, 1`, `pausetime = 0, 10`: 47 hits, 188 life. The other is held shaking all the while.
+2. **3010**, forward and a + b, for all the power he has, 200 at least (hiper.sts 163-247): one projectile 7010 on the first tick of element 8, the 36th, at the edge of the screen behind him, reaching 1,000 both ways. `damage` is 0.07 times the power he had, and it has no guardflag.
+3. **1600**, down and b in the air, more than 20 up (especial.sts 700-810): after 20 ticks he drops at 20 a tick, and on the tick he stands on the ground one projectile 7016 is made at the edge behind him, with a box along the ground. `affectteam = B`, `damage = 40`, no guardflag, `hitflag = MFD`: not one in the air.
+4. **1210**, back and x + y (especial.sts 335-450): one projectile 1210 on the first tick of element 4 of action 195, the 16th, at the edge behind him. It takes the other to his 12110, `damage = 10`, `kill = 0`, `getpower = 0`.
+   **Then he makes a helper.** `trigger1 = projhit(1211) = 1 , =1` reads as if it asked for a projectile 1211, which does not exist; but a number in parentheses is not read (probe 78, rule 9), so it asks whether any projectile of his hit a tick ago. That is two ticks after the contact. On the same tick his var(13) goes up by 360.
+
+A WinMUGEN character's projectile is held one tick less than its `pausetime` says; his are all 0, so none is held.
+
+## The runs
+
+`-p1.power 3000 -p2.power 3000` in all three.
+
+- **p79a**: 3000 on one who stands; 3010 with the power that is left; 1600; player 2's 3000 on one in the air; 1210.
+- **p79b**: player 2 holds back: 3010 with 3,000 power, 1600; player 2's 3000, guarded; 1210.
+- **p79c**: both press on the same tick: 3000, 3010, 1210. The two beams have the same priority and one hit each, so they cancel each other on every tick, and nobody is hit. The other two have no Clsn2, so each hits. Each 1210 takes the other away, so neither comes to the line of the helper.
+
+## Expected
+
+`p79-check.py` holds it: every projectile's ticks and status, every hit, the life lost, the power, var(13), and how many bodies there are.

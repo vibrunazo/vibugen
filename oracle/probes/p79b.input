@@ -1,0 +1,13 @@
+# Probe 79 (p79-bola-projectiles.md), run b: 3010 with full power, 1600 and 1210 on one who holds back, and player 2's 3000, guarded.
+seed 4147
+pmtime 0
+frames 1350
+326-400 p2 R
+330 p1 Rab
+600-660 p2 R
+600-602 p1 U
+618 p1 Db
+850 p2 Lxy
+850-945 p1 L
+1200-1240 p2 R
+1204 p1 Lxy

@@ -1,0 +1,10 @@
+# Probe 79 (p79-bola-projectiles.md), run c: both press on the same tick: 3000, 3010, 1210.
+seed 4147
+pmtime 0
+frames 1000
+330 p1 Rxy
+330 p2 Lxy
+520 p1 Rab
+520 p2 Lab
+800 p1 Lxy
+800 p2 Rxy

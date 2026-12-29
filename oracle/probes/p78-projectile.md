@@ -79,3 +79,18 @@ with `damage = 40, 10`, `pausetime = 6, 8`, `guard.pausetime = 4, 10`. State +1 
 state type alone. And the check took the contact clock to be -1 before a case's contact; it still counts from the last case's, as rule 8 says. Everything else held in all three runs.
 
 In p78k: the KO on T + 9; the slow one is there on the round's last tick and not on the second round's first; ProjHitTime is -1 again there; then case A.
+
+## Results (2026-12-29)
+
+**Run** on the headless build and on stock with vibugen's common states; `VG_CHARS=tests/synthetic-fixtures/vgshot`, `VG_STCOMMON=common/vibugen-common.cns`; p78k with `-rounds 2`. The second run of p78 and p78x is the one that counts; p78k's first was already right.
+
+| Run | Checks | Differ | Stock against headless, the T, E and P lines |
+|---|---|---|---|
+| p78 | 302 | 0 | all 5,914 equal |
+| p78x | 302 | 0 | all 5,914 equal |
+| p78k | 27 | 0 | all 6,372 equal |
+
+**Not reached by a case, read only**: `projstagebound` (the screen's edge comes first on this stage), `hitonce` and `p1stateno` of a projectile, `projhitanim`, `projremanim` and `projcancelanim`, `accel`, `velmul` and `remvelocity`, `supermovetime` and `pausemovetime`,
+an action that does not exist, more than two bodies at once. The function cases have those that are ported.
+
+The traces `traces/p78-tev.trace`, `p78x-tev.trace` and `p78k-tev.trace` are the headless runs', whole.
