@@ -610,3 +610,25 @@ same driver page from 127.0.0.1. It is nearer to what a player has, and needs no
 - **Visible** is what the page can tell: it says so all through the round, and draws more than 10 frames in the half second right before it and right after it. Checked with no arm run: 86 frames in half a second, WebGL on the machine's own graphics card.
 - **Quiet first:** the script waits for a minute in which the others use at most one core and no Godot, Unreal or other game known to be heavy is open, runs the desktop's three rounds, the browser's seven and the desktop's three, and ends only the
   browser it started.
+
+### The result (2026-12-29)
+
+**Every line is under its limit: six Bolas and 20 helpers with every controller running take about 4.0 ms a tick in a browser, half of the 8 ms.** Run once, whole, on 2026-12-29 from 19:52 to 20:13, with the web export of 7bb7b91's code; the run stands by the rule.
+
+| Arm | Expected, µs a tick | Median of seven rounds | Slowest above fastest | Limit |
+|---|---|---|---|---|
+| 4, six and 20 stand-ins, effects | 1,700 | **1,741.5** | 2.0 % | 4,000: **met, by 56 %** |
+| 4d, the same, six different characters | 3,200 | **3,118.1** | 5.3 % | |
+| 7, arm 4 with Bola's controllers running | 3,100 | **3,047.1** | 1.4 % | 8,000: **met, by 62 %** |
+| a controller (7 less 4, over 1,060) | 1.3 | **1.23** | | 2.21: **met** |
+| the sum with all 1,812 controllers in, worked out from the lines above | 4,100 | **about 3,970** | | 8,000: **met, by 50 %** |
+
+With six different characters in place of six Bolas the same sum is about 5.4 ms; it has no limit of its own.
+
+- **The end states are the desktop's**, in all 21 rounds: b20c6fa4 for arms 4 and 4d, 0d20e51f for arm 7. So the fight came out the same on the browser's own `sin` and `cos`.
+- **Thrown away: one round of 22**, arm 4's third, at 20:03: the other programs used 1.39 cores, with another project's Godot open among them. It was run again. In the 21 that count they used 0.82 at most, and the page was visible and drawing.
+- **The desktop, just before and just after:** 1,167.7 and 1,164.4 µs for arm 4, 2,206.4 and 2,192.5 for 4d, 2,152.0 and 2,134.8 for 7. That is 2.6 to 4.7 % faster than on 2026-12-25, near the end of the 5 % allowed; before and after differ by 0.8 % at most.
+- **The browser takes 1.4 to 1.5 times the desktop's time** (1.49, 1.42 and 1.42), where 1.4 was expected.
+- **It does not slow down or warm up:** the three thousands of ticks of a round differ by about 6 % in arm 7 and 4 % in the others, the same way in every round.
+
+**What it does not say:** it is one browser on one machine, with no drawing of the fight in the time, as on the desktop; and no phone.
