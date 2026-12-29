@@ -1,9 +1,9 @@
 # Working on vibugen
 
 vibugen compiles M.U.G.E.N characters into native Godot 4 scenes, resources and GDScript. A compiled character must
-behave in a fighting game exactly as it does in IKEMEN GO v1.0.0. Milestone 0 is done, and Milestone 1a has its
-first result: a test character's generated GDScript matches IKEMEN GO tick for tick. This file is for the agent that
-builds the rest.
+behave in a fighting game exactly as it does in IKEMEN GO v1.0.0. Milestones 0 and 1 are done: Bola, the project's
+own character, fights in Godot tick for tick as in IKEMEN GO, in what is ported so far. This file is for the agent
+that builds the rest.
 
 ## Read first
 
@@ -117,33 +117,15 @@ These folders sit next to the repository and are not part of it. Read them; neve
 The cut needs Go, with cgo off and the `arenas` experiment on; `spikes/s0/build.sh` shows the environment. The
 Godot work needs Godot 4.8, named to the scripts and tests as `GODOT_BIN=`, and Python 3.11 or newer for the kit.
 
-## Where to start: Milestone 1a
+## Where the work stands
 
-Milestone 0's result is in section 11 of the plan, and so is Milestone 1's gate. Step 1a is expressions, the state
-runner and the command matcher on a synthetic character. Work in this order, and stop for review after each step.
-Before a step that is more than a day's work, send the orchestrator a short proposal first.
+**Milestones 0 and 1 are done**; their results, and what each leaves out or unchecked, are in plan section 11.
+**Milestone 2 is under way and begins with Bola's missing moves**: projectiles (1600, 3010, 3000), then helpers (1210,
+3200 and with it 1200, 3020). Each of the two ends with its moves working by touch in the platformer level.
 
-1. **The scope decision as data.** Done: 17 keys by name and 7 by family (plan D11, 6.2 item 3).
-2. **Finish the frontend.** Done: flag names, trigger flags, the constants in the IR, one `vibugen` program, the
-   scope check for `[Defaults]` and `[Remap]` (plan 4.1).
-3. **The runtime's first thread, checked against the oracle.** Done: the `ops` fixture's generated states equal
-   IKEMEN GO on ticks 140 to 169. The plan's section 11 says exactly what that covers and what it does not.
-4. **The other arm of the benchmark.** Done. Port IKEMEN GO's bytecode interpreter to GDScript, run the same
-   states three ways (plain, fallback, interpreter), and compare each with the others and with IKEMEN GO's own
-   interpreter (the lifter's second check, plan 4.1). The speed budget is in plan 7.2 and was set before any
-   timing. The non-finite probe (plan 6.2) is owed before the timings are reported.
-5. **The command matcher.** Done: ported from IKEMEN GO's, against the command probes' inputs.
-6. **The asset pipeline and the shader.** Done: index atlases, the palette bank, the emitted `.import` files,
-   `palette_palfx.gdshader`, and the golden-image test against an IKEMEN GO screenshot.
-7. **The project's own character.** Done: it is Bola v1.1 (the owner's decision); nothing was made. Bola's
-   refusals are held by a ratchet (`compiler/backend-godot/testdata/bola-refusals.md`).
-
-**Milestones 1a, 1b and 1c are done** (1b's gate and what it leaves out, and what 1c leaves unchecked, are in plan
-section 11). **1d is under way**: the binds, the pauses, `HitAdd`, the effects Bola's supers need,
-`HitOverride`, `ReversalDef`, `kfm` against `kfm`, the speed step, the platformer spike and the exit gate's checks are done;
-the gate's result, in plan section 11, says which of its lines is still open. **Milestone 2 begins with Bola's missing moves**:
-projectiles, then helpers.
-Send the orchestrator a proposal before starting each.
+Work in the plan's order and stop for review after each feature. Before a step that is more than a day's work, send
+the orchestrator a short proposal first. What the backend still refuses of Bola is held by a ratchet
+(`compiler/backend-godot/testdata/bola-refusals.md`).
 
 What is still only read, not run, is listed at the end of `docs/tick-spec.md` and in the plan's section 13. Settle
 each with a fixture before building on it. `vibugen`'s own common states are needed before any comparison
