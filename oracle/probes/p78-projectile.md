@@ -94,3 +94,8 @@ In p78k: the KO on T + 9; the slow one is there on the round's last tick and not
 an action that does not exist, more than two bodies at once. The function cases have those that are ported.
 
 The traces `traces/p78-tev.trace`, `p78x-tev.trace` and `p78k-tev.trace` are the headless runs', whole.
+
+## Run again with a win pose (2026-12-29)
+
+`vgshot` had no state 180, which the winner of p78k's first round changes to: IKEMEN GO goes on in a state that isn't there, and the runtime stops by name. It has one now, as `vgrev` does. **Expected, written before the run:** p78 and p78x, where nobody wins, give the
+same traces line for line; p78k the same up to tick 1158, the tick before the change; and all 631 checks hold again.

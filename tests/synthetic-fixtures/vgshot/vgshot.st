@@ -2463,6 +2463,14 @@ trigger1 = 1
 var(34) = uniqhitcount
 ignorehitpause = 1
 
+; the win pose
+[Statedef 180]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+
 [Statedef -2]
 
 [State -2, no bars]
