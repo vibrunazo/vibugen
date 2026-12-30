@@ -599,12 +599,15 @@ the screen's middle, each further at once than the 60 a tick that is allowed any
 - 816 does not show between 817 and 819: they come in the same tick, as probe 68's page says.
 - Random keys, pressing two buttons at last, played 1700 (x+y with no direction; it asks for no power and was always within reach). He slides up to 200 to one side and back on each tick, and **on the slope he ended inside it**: one who stands follows a floor 8 higher
   or lower in a tick, a slide of 40 up this slope rises 15, and under the slope lies the floor's own top, 8 or less from where he was.
-- After a super's pause the plain bodies were left switched off for up to 200 ticks. That is `random.gd`'s own: they go on when the frame ends, and it runs 200 ticks in one. Behind it is a fault of one frame: with two ticks in a frame (physics at 30), a body hit in the
-  second one was switched on while the world held it.
+- In a super's pause the plain bodies stand still, as they should, and `random.gd`'s rule did not know it: it had never met a pause. (This page first said that they were left switched off for up to 200 ticks after one. That was a guess, and wrong.) From reading, and in no
+  run: with two ticks in a frame (physics at 30), a body hit in the one after a pause's last would be switched on for that frame while the world holds it. It is not any more.
+- **Thrown out of the level by his own super.** From the floor at 90 he threw the box with x+y onto the plateau (seed 14). 816 put him where the box was along, 19 over his own ground, which is inside the plateau: a ray down from inside a shape does not see it, so his
+  ground was the level's bottom, at 300, and a few ticks later he was out of the level and stood where he had begun.
 - A plain body has 200 life and one quake takes 210, so a body may die: the rule is for the two Bolas only.
 
 **Expected of the mended level**, written before its run: one who stands follows the ground along the whole of a long slide, in steps of 8. `double_slope`: 60 from the start x+y with no direction; in 1700 and after it he is never inside the slope or a wall, and he has control again.
-A move of 8 or less asks the level what it asked before, so every other scene keeps its bytes. Random keys as above: no rule broken, and only the three stops.
+A move of 8 or less asks the level what it asked before, so every other scene keeps its bytes. And whoever is put inside something solid, with nothing below, measures from its top. `hold_plateau`: seed 14's throw by touch, from 95 to the left: 814, 816 and 819, the box loses
+20 and 27, he comes back 200 behind the screen's middle and 110 over the plateau's height, and has control within 60 ticks, not at the start. In 816 he may be inside something for one tick, and shows nothing then. Random keys as above: no rule broken, and only the three stops.
 
 ## Turning by key
 
