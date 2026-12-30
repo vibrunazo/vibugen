@@ -513,6 +513,39 @@ has to hold it still itself until somebody is near. Nothing is built for it here
 | `PosSet`, `PosAdd`, velocities, `ScreenBound` | 819, 822, 823, 827 | the body is put where they put the stand-in |
 | `SelfState` 0, 5035, 5110 | the end of each | the stand-in's own common states; at 0 with control the body moves itself again |
 
+## Projectiles
+
+Three of Bola's moves make a projectile: 1600, the stamp (down and b in the air, more than 20 up), 3010, the quake (forward and a+b, 200 power or more) and 3000, the beam (forward and x+y, 2,000 power).
+
+**The model.** The orchestrator's decisions of 2026-12-28:
+
+- **A projectile measures its height from the ground under the one who fires it**, `Entity.ground_y` at the moment it is made, and keeps that ground for as long as it lives, whatever the one who fired it stands on later. It counts where a
+  height is given from the screen or the stage (`postype` left, right, front, back and None) and in `projheightbound`. From P1 or P2 the place is theirs, and the ground is in it already. With the ground at 0 a fight keeps its bytes.
+- **The screen's edges are the camera's.** `_look_at_hero` moves the world's camera and calls `World.x_limits`, so `postype = back` is 160 units behind the camera's middle, whatever the shape of the window: a wider window shows more of the
+  level and changes nothing in it.
+- **Its reach stays the character's.** The stamp's box is 1,000 units to each side and 20 high, the quake's 1,000 to each side and up and down, the beam's 3,000 along and 44 high. In a fight that is "everywhere"; here it is three screens and more.
+- **Walls, floors and ceilings do not stop it.** It meets characters, bodies with a stand-in, and other projectiles.
+
+**Expected**, written before any of it ran here (`check/moves.gd`, `check/moves.sh`). Each scene is played by fingers on the touch controls. The damages are those of probe 79 in IKEMEN GO: the beam 4 a tick for 47 ticks (188), the quake
+70 with 1,000 power (.07 of it), the stamp 40 and 7 more as the one who fell lands (10, less the half that a fall adds to the defence).
+
+| Scene | Expected |
+|---|---|
+| `beam_box`, `beam_bola` | on the floor, 80 and 100 away: 47 hits of 4, one on each tick; the box has 12 of its 200 left, the second Bola 812 of 1,000. The beam is drawn on each of the 47 ticks, 3 times as long as its picture and as high, 30 units before his axis, behind him and before the other |
+| `beam_wall` | the other stands on the lower ledge, 60 up, and he below it before its wall: the beam is 26 to 70 high, so it reaches the other's feet, through the wall: 188 |
+| `beam_over` | he stands on the lower ledge and turns to a box on the floor: the beam goes over it (86 to 130 high; the box is 65), nothing is hit |
+| `quake_box`, `quake_bola` | 70, once |
+| `quake_far` | nobody there, 650 along: the projectile stays its 35 ticks |
+| `stamp_box`, `stamp_bola` | 40, then 7 at the landing; once |
+| `stamp_three` | two bodies and the second Bola at 100, 55 and 50 from him, on both sides: all three lose 40 on the same tick, once |
+| `stamp_far` | nobody there, 650 along: it stays its 5 ticks |
+| `stamp_left` | he looks to the left: the projectile is made at the screen's right edge |
+| `stamp_ledge` | he stamps on the lower ledge, 60.33 up. The box is from 50 to 70 high: the second Bola on the ledge is hit, a box 65 high on the floor below is hit too, at its top, and a ball 40 high is not |
+| `stamp_under` | he stamps on the floor: a ball there is hit, the second Bola on the ledge is not |
+
+In every scene the projectile made at an edge is made 160 from the camera's middle and at the height of his ground, he loses nothing by it, and the level does not stop by name. **Each scene in a window of 1280x720, 2400x1080 and 960x720 gives the same bytes**: the state, place and life
+of everyone and each projectile's place, on every tick.
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by
