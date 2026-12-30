@@ -29,6 +29,8 @@ A WinMUGEN character's projectile is held one tick less than its `pausetime` say
 
 **Run** on the headless build and on stock: `VG_CHARS=tests/synthetic-fixtures/vgbolagold`, `VG_STCOMMON=common/vibugen-common.cns`, `-p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -s chars/vgbolagold/stage.def -p1.power 3000 -p2.power 3000`. Every T, E and P line both write is equal.
 
+**What stock confirms, and what it does not.** A projectile whose one hit lands, or that is cancelled, is over in that same tick, so it never has a `P` line. All 94 `P` lines of p79a and all 47 of p79b are 3000's beam, and p79c has none, for there each tick's two beams cancel each other at once. Of 3010, 1600 and 1210 stock therefore says only what the `E` lines say: the states, the life lost and the power. When and where each was made, and what became of it, stands on the `J` lines, which only the headless build writes. The runtime is compared with those, the status and the hold among them (`TestBolaWorld79a` to `79c`).
+
 - **All 29 checks of p79a and all 23 of p79b held.** 1210's helper came two ticks after the contact in both, and var(13) with it.
 - **p79c: 27 of 29 held.** The two that differed were the check's: when both are hit by a 1210 each gets 6 of power for being hit. It says so now, and all 29 hold.
 
