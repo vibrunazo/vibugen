@@ -618,6 +618,13 @@ standing on nothing. He had stamped onto something that moves. 1600 counts as in
 **Expected**, before its run: whoever rests on something that moves, at its height and with no speed up or down, goes along with it, whatever his state's type. `stamp_mover`: he stands on the platform over the start, which moves, jumps and stamps on it. From the landing until he has
 control again he stays at the same place on it, and he ends standing on it. Every other scene keeps its bytes. Random keys, the same thirty-six runs: no rule broken.
 
+**Run:** `stamp_mover` failed before the change and is as expected after it, and every older scene kept its bytes. **Random keys were not as expected:** with full power no rule broke, without it the same one broke in two of the eighteen runs. The stamp comes through the surface on one
+tick and is put on it on the next, and between the two the surface has moved: the lift by 0.43, and the platform's edge from under him. The level looks for the ground again only under one whose state is of the ground.
+
+**Expected**, before its run, of one rule for both: whoever is at his ground's height with no speed up or down rests on it, whatever his state's type, and the level looks for his ground as it does for one who stands. `stamp_lift`: he jumps and stamps on the lift, and from the landing on he is on it,
+at its height on every tick. `stamp_edge`: at -128.95 the platform's left edge passes under him between those two ticks; he goes on with the move in the air, falls, lands (52) on the floor at 0 before the move is over, and is never in state 0 above it. Every older scene keeps its bytes. Random keys, thirty-six
+runs: no rule broken.
+
 **Two limits of Double Team**, held as they are today. It swings him about 100 to each side of where he stands, up to 200 from one tick to the next.
 
 - `double_edge`: x+y with no direction at 480, 20 before the pit. The second tick of 1700 takes him to 500.9, past the edge: he falls (50, with control), leaves the level at its bottom and stands where he began, at 480. A dodge that costs nothing can so drop him into the pit.
