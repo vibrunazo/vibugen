@@ -31,10 +31,11 @@ low ceiling. To the left: a slope up to a plateau. The level is `level/level.tsc
 
 **Known to be wrong or missing:**
 
-- Three of Bola's moves stop the game with a message, and it starts again two seconds later. They make a helper, which the runtime does not have yet: back held and A+S (state 1210); down held and Z+X, with 2,000 power (3020); Z+X, with 1,000 power
-  (3200). His teleport (Z+A, state 1200) needs what 3200 gives him, so it never comes out.
-- The three with a projectile work ("Projectiles"): down held and X in the air, more than 20 up (1600); forward held and Z+X, with 200 power (3010); forward held and A+S, with 2,000 power (3000). They reach one who is three screens away, or behind a wall.
-- Nothing shows how much power he has. He begins with none and gets it by attacking.
+- Three of Bola's moves stop the game with a message, and it starts again two seconds later. They make a helper, which the runtime does not have yet: back held and A+S ("Flash", state 1210); down held and Z+X ("Demi", 3020); Z+X with no
+  direction ("Bola Atomica", 3200). His teleport (Z+A, state 1200) needs what 3200 gives him, so it never comes out.
+- The three with a projectile work ("Projectiles"): down held and X in the air, more than 20 up (1600); forward held and Z+X (3010); forward held and A+S (3000). They reach one who is three screens away, or behind a wall.
+- He has full power whenever he has control ("Full power"), and nothing shows how much he has in the middle of a move.
+- The super out of his hold (A+S) can throw the other one onto ground of another height. The blow that may follow it (down and A+S, state 817) then hits nothing ("Full power", `hold_ledge`).
 - There is no way to drop through a platform.
 - The second Bola only stands there. One who is beaten, or falls into the pit, goes, and another of his kind comes in three seconds later; Bola himself is put back where he began.
 - In a pause the level stops what an enemy does in its `_physics_process`, and nothing else: not its `_process`, its timers or its animation player.
@@ -226,6 +227,7 @@ His highest point is 101.5 above where he started, so he cannot reach a ledge 12
 | `dead`, `far`, `above` | who is P2: nobody from the tick after the other one's life is 0; only one within 320; nobody 60 further up |
 | `comes_again` | the dead one is there lying for 60 ticks and then no more; nobody is P2; on the 181st tick after he went another stands where he began, with control, as number 3, and is P2 |
 | `leap_thin` | the same into a wall 4 thick: stopped at 30, 10 before it |
+| `leap_gap` | the same from a block 30 high over a gap of 40 to another as high: he ends standing on it, at 75, and was in no state but 0 (2026-12-29) |
 | `leap` | put 100 further on at once, with no speed, he is stopped by the ledge's side at 90 |
 | `pit` | `Pos Y` below 0 on every tick, no landing, then back at the start |
 | `slope`, `slope_down` | never in the air, on the slope's own height at every x, `Pos Y` exactly 0 |
@@ -263,6 +265,8 @@ the arena's own (its smoke test catches it), one is a default that `start_match`
 **Another size** (`check/scale.py <work folder>`, **run**): Bola's scale is 1, so nothing told whether the level turns its units into a character's. In a copy he is declared at 640 by 480 and the
 level made half as big for him, so in his own units nothing changes: 44 of 44 scenes have the same bytes. It takes the engine's own defaults that go by the scale
 out of the comparison. One place was wrong and is right now: whoever falls out of the level was found by his own number for the height, not the level's.
+
+(These runs, and the 216,000 ticks further down, pressed one button at a time. So they said nothing about any move that asks for two: "Full power".)
 
 **Random keys** (`check/random.sh <folder> 15000`, eight runs, 120,000 ticks, **run**) found what no scene had: beside a ledge's corner he
 fell into the ledge, and stayed inside for thousands of ticks. The lowest ray for walls was a step above the feet in the air too, and went over the
@@ -404,7 +408,7 @@ on the next tick, held or not. **Expected** (`check/bodies.gd`):
 - `again` first counted an object more for each: the level's own record of his place, which the scene had not dropped (`LevelEnvironment.forget`). **What a game's surroundings keep of an entity is the game's to drop**; the world keeps nothing.
 - The arena's drawing and sounds, which the level uses, kept a palette's rows and up to 32 sound players for every number there had been. They drop them now, a cry heard to its end (`forgets`). And a character with no sounds at all was an error in them when he died.
 - The rows `over` and `forgets` were written before their run and committed after it.
-- **Random keys** (`check/random.sh <folder> 12000`, eighteen runs, 216,000 ticks, **run**): in four of the runs the enemies have little life and he is put beside one of them again and again. 45 went and
+- **Random keys** (`check/random.sh <folder> 12000`, eighteen runs, 216,000 ticks, **run**; one button at a time, so no move that asks for two was ever played: "Full power"): in four of the runs the enemies have little life and he is put beside one of them again and again. 45 went and
   44 came in all, and every tick is held against this: as many are there and to come as at the beginning, no id is used twice, each stand-in has a body, and nothing is kept of one who is gone. It found one
   mistake that no scene had: when the level began again after a stop by name, it kept the places of those who had come in. Nobody could take one over, since who comes in is given his own. The end of `forgets` is that
   now, and with the correction nothing breaks. The 29 stops by name are all `Projectile` (that was before the projectiles).
@@ -604,6 +608,14 @@ the screen's middle, each further at once than the 60 a tick that is allowed any
 - **Thrown out of the level by his own super.** From the floor at 90 he threw the box with x+y onto the plateau (seed 14). 816 put him where the box was along, 19 over his own ground, which is inside the plateau: a ray down from inside a shape does not see it, so his
   ground was the level's bottom, at 300, and a few ticks later he was out of the level and stood where he had begun.
 - A plain body has 200 life and one quake takes 210, so a body may die: the rule is for the two Bolas only.
+
+**The orchestrator's answers** (2026-12-29): `hold_ledge` stays as it is for now, and a place taken from another's place becomes a small step of its own, before the helpers. A slide goes over a gap as it did before: he stays as high as he was, and only where he
+ends counts (`leap_gap`).
+
+**Two limits of Double Team**, held as they are today. It swings him about 100 to each side of where he stands, up to 200 from one tick to the next.
+
+- `double_edge`: x+y with no direction at 480, 20 before the pit. The second tick of 1700 takes him to 500.9, past the edge: he falls (50, with control), leaves the level at its bottom and stands where he began, at 480. A dodge that costs nothing can so drop him into the pit.
+- `double_wall`: at 100, where the lower ledge's side stops his axis at 106.7. A swing towards the wall is cut short and the next one back is not (`x = pos x + ...`), so he ends at 11.9, 88 from where he began. With no wall he ends about 10 from there.
 
 **Expected of the mended level**, written before its run: one who stands follows the ground along the whole of a long slide, in steps of 8. `double_slope`: 60 from the start x+y with no direction; in 1700 and after it he is never inside the slope or a wall, and he has control again.
 A move of 8 or less asks the level what it asked before, so every other scene keeps its bytes. And whoever is put inside something solid, with nothing below, measures from its top. `hold_plateau`: seed 14's throw by touch, from 95 to the left: 814, 816 and 819, the box loses
