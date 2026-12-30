@@ -99,3 +99,5 @@ The traces `traces/p78-tev.trace`, `p78x-tev.trace` and `p78k-tev.trace` are the
 
 `vgshot` had no state 180, which the winner of p78k's first round changes to: IKEMEN GO goes on in a state that isn't there, and the runtime stops by name. It has one now, as `vgrev` does. **Expected, written before the run:** p78 and p78x, where nobody wins, give the
 same traces line for line; p78k the same up to tick 1158, the tick before the change; and all 631 checks hold again.
+
+**Run** on the headless build and on stock: all 631 checks hold, stock's T, E and P lines equal the headless build's, and all three traces are the old ones line for line but for the pin, p78k's too: the state it had not left the same values. The stored traces are these runs'.
