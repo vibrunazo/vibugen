@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Do the level's checks catch an error in it? Each plant changes one thing in a copy of the level's scripts and is held against the scenes and
-the keyboard (check.sh), the plain bodies (bodies.sh), who comes and goes (come_and_go.sh) and the flights (flights.sh), or, where only a character of another size would tell, against scale.py's copy. build.sh and the kit's import come first; GODOT_BIN names Godot.
+the keyboard (check.sh), the plain bodies (bodies.sh), who comes and goes (come_and_go.sh), Bola's projectiles (moves.sh) and the flights (flights.sh), or, where only a character of another size would tell, against scale.py's copy. build.sh and the kit's import come first; GODOT_BIN names Godot.
 
     python check/plants.py <work folder> [--jobs n] [--only <text of its name, or its file>]"""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,7 @@ CROSSED = '''func _crossed(from: Vector2, to: Vector2, slope: float) -> float:
 		var hit := _ray(Vector2(to.x, y), to, '''
 SIZE = 'another size'
 ENVIRONMENT, LEVEL = 'level/level_environment.gd', 'level/level.gd'
-WORLD = 'vibugen_runtime/core/world.gd'
+WORLD, PROJECTILE = 'vibugen_runtime/core/world.gd', 'vibugen_runtime/core/projectile.gd'
 STAND_IN, VICTIM, OUTLINE = 'level/bodies/stand_in.gd', 'level/bodies/victim.gd', 'level/bodies/outline.gd'
 PLANTS = [ # what it is called, what is written, what the plant has; and the file if it is not the environment, or SIZE. The first eight are the review's, the fifth changed since: its key is gone
     ('a passed surface is not kept', 'p.passed = e.pos.y > e.ground_y\n\telse', 'p.passed = false\n\telse'),
@@ -90,9 +91,9 @@ PLANTS = [ # what it is called, what is written, what the plant has; and the fil
     ('the body goes on by itself while it is hit', 'victim.moves(free and not', 'victim.moves(not', STAND_IN),
     ('it goes on in a pause', 'victim.moves(free and not environment.holds)', 'victim.moves(free)', STAND_IN),
     ('it stands still from the tick a pause is called on', 'victim.moves(free and not environment.holds)', 'victim.moves(free and not LevelEnvironment.held(entity.world))', STAND_IN),
-    ('a pause lets it go a tick late', '	if free and environment.holds and not LevelEnvironment.held(entity.world):', '	if false:', STAND_IN),
-    ('a pause lets it go before its last frame is over', 'victim.moves.call_deferred(true)', 'victim.moves(true)', STAND_IN),
-    ('a pause lets go one that is held', 'if free and environment.holds and not', 'if environment.holds and not', STAND_IN),
+    ('a pause lets it go a tick late', '	if environment.holds and not LevelEnvironment.held(entity.world):', '	if false:', STAND_IN),
+    ('a pause lets it go before its last frame is over', 'go_on.call_deferred()', 'go_on()', STAND_IN),
+    ('a pause lets go one that is held', '	if is_there() and not taken:', '	if is_there():', STAND_IN),
     ('a pause lets go one its game holds', 'body.set_physics_process(by_itself and _had)', 'body.set_physics_process(by_itself)', VICTIM),
     ('more life than it began with is lost', '		entity.life_max = maxi(entity.life_max, entity.life)', '		pass', STAND_IN),
     ('life given back does not reach it', '	if entity.life != was:', '	if entity.life < was:', STAND_IN),
@@ -129,7 +130,7 @@ PLANTS = [ # what it is called, what is written, what the plant has; and the fil
     ('one is over in any state', ' and e.state_no == 5150', '', LEVEL),
     ('one is over at once', ' and e.state_time > LIES', '', LEVEL),
     ('his effects do not keep him', ' and e.explods.is_empty()', '', LEVEL),
-    ('his projectiles do not keep him', ' and world.projectiles[e.player_no].is_empty()', '', LEVEL),
+    ('his projectiles do not keep him', ' and world.projectiles_of(e.player_no) == 0', '', LEVEL),
     ('one bound to him does not keep him', '(o.bind_to_id == e.id or o.state_owner == e.char_data)', 'o.state_owner == e.char_data', LEVEL),
     ('one in his states does not keep him', '(o.bind_to_id == e.id or o.state_owner == e.char_data)', 'o.bind_to_id == e.id', LEVEL),
     ('the side shares its power', '	world.power_share = false', '	pass', LEVEL),
@@ -162,7 +163,7 @@ PLANTS = [ # what it is called, what is written, what the plant has; and the fil
     ('he stays a player', '	players.erase(e)\n', '', WORLD),
     ('he stays in the run order', '	run_order.erase(e)\n', '', WORLD),
     ('his helpers stay', '	helpers.erase(e.player_no)\n', '', WORLD),
-    ('his projectiles stay', '	projectiles.erase(e.player_no)\n', '', WORLD),
+    ('his projectiles stay', '	remove_projectiles(e)\n	for o in run_order:', '	for o in run_order:', WORLD),
     ('he stays a target', '		o.targets.erase(e.id)\n', '', WORLD),
     ('he still has who he hit', '		o.ghv.drop_player_id(e.id)\n', '', WORLD),
     ('his commands stay with the others', '		o.others_commands.erase(e.player_no)\n', '', WORLD),
@@ -170,9 +171,24 @@ PLANTS = [ # what it is called, what is written, what the plant has; and the fil
     ('he stays in the world by his own account', '	e.world = null\n	return true', '	return true', WORLD),
     ('his character is not known any more to one in his states', '		if e.state_owner_player_no() == pn:', '		if false:', WORLD),
     ('power is shared whatever is asked', 'if world.power_share and ', 'if ', 'vibugen_runtime/core/entity.gd'),
+    ('a projectile measures its height from 0', '	ground_y = f.call(c.ground_y * ratio)\n', '', PROJECTILE),
+    ('one made from the screen is at 0', 'pos.y = f.call(offset.y + ground_y)', 'pos.y = offset.y', PROJECTILE),
+    ('one that has hit somebody hits no other', '			HitResult.after_projectile_hit(c, p, hit_result)\n', '			HitResult.after_projectile_hit(c, p, hit_result)\n			p.hits = 0\n', WORLD),
+    ('one is not drawn', 'if item.explod != null or item.projectile != null:', 'if item.projectile != null:\n\t\treturn []\n\tif item.explod != null:', 'arena/view.gd'),
+    ('the camera\'s middle is a wider window\'s', 'cam.update(cam.scale, roundf(', 'cam.update(cam.scale, get_viewport_rect().size.x - 1280.0 + roundf(', LEVEL),
     ('Enemy does not ask the level', '	all = c.world.environment.enemies(c, all, false)\n', '', 'vibugen_runtime/core/redirect.gd'),
+    ('put inside something, he has no ground', 'while is_nan(y) and', 'while false and'),
+    ('it takes along only who stands', '			if _rests(e):', '			if _rests(e) and e.state_type != "A":'),
+    ('one who walks off keeps the ground he walked off', '	_set_ground(e, _below(_place_of(e)))\n	p.carried', '	p.carried'),
+    ('who rests in a state of the air keeps his old ground', '	var standing := _rests(e)', '	var standing := _rests(e) and e.state_type != "A"'),
+    ('a slide ends at a gap', '		if not is_nan(here):\n			y = here', '		if is_nan(here):\n			return here\n		y = here'),
+    ('a long slide is one step', 'for i in int(absf(x - from) / STEP):', 'for i in 0:'),
+    ('his power comes back in the middle of a move', 'if full_power and hero.ctrl:', 'if full_power:', LEVEL),
+    ('his power never comes back', 'if full_power and hero.ctrl:', 'if full_power and world.ticks == 0:', LEVEL),
+    ('a check cannot turn full power off', 'if full_power and hero.ctrl:', 'if hero.ctrl:', LEVEL),
+    ('a stop does not say which move it is', 'NOT_READY.get(hero.state_no', 'NOT_READY.get(0', LEVEL),
 ]
-WORLD_FILES = ('arena/view.gd', 'arena/sounds.gd', 'vibugen_runtime/core/world.gd', 'vibugen_runtime/core/entity.gd', 'vibugen_runtime/core/redirect.gd')
+WORLD_FILES = ('arena/view.gd', 'arena/sounds.gd', WORLD, PROJECTILE, 'vibugen_runtime/core/entity.gd', 'vibugen_runtime/core/redirect.gd')
 
 
 def slot(work, n):
@@ -195,21 +211,33 @@ def comings(project, out):
     return [line.split(':')[0] for line in lines if line.startswith('GO ')] + [line for line in lines if line.startswith(('not said', 'ERROR', 'SCRIPT'))][:2]
 
 
+NOTHING = 'nothing written'
+FAILED = ' (its run failed)' # it ended with neither a result nor an error: the plant's work, or a time limit on a busy machine
+
+
+def failing(line):
+    """A check's name out of the line that says it failed; one that never came to a result is told apart"""
+    return line.split(':')[0] + (FAILED if 'the run failed' in line else '')
+
+
 def checks(project, out, runtime=False):
-    """What of the checks fails: who comes and who goes, the scenes with plain bodies, and, where the runtime itself is as it was, the scenes by name, keys, touch, the flights"""
-    comes = comings(project, out)
+    """What of the checks fails: who comes and who goes, the projectiles, the scenes with plain bodies, and, where the runtime itself is as it was, the scenes by name, keys, touch, the flights"""
+    moves = subprocess.run([shutil.which('bash'), 'check/moves.sh', str(out / 'moves')], cwd=project, capture_output=True, text=True).stdout.splitlines()
+    comes = comings(project, out) + sorted({failing(line.split(' ', 1)[1]) for line in moves if ' MOVES ' in line or 'the run failed' in line})
+    if not moves or not re.match(r'(\d+) of \1 scenes', moves[-1]) and len(comes) == 0: # traces that differ from window to window
+        comes.append('moves: ' + (moves or [NOTHING])[-1])
     if runtime:
         return comes
     plain = subprocess.run([shutil.which('bash'), 'check/bodies.sh', str(out / 'bodies')], cwd=project, capture_output=True, text=True)
     bodies = plain.stdout
     scenes = subprocess.run(scenes_command(out / 'scenes'), cwd=project, capture_output=True, text=True)
     lines = scenes.stdout.splitlines()
-    fails = [line.split(':')[0] for line in lines if ' wrong: ' in line or 'the run failed' in line]
+    fails = [failing(line) for line in lines if ' wrong: ' in line or 'the run failed' in line]
     if scenes.returncode and not fails:
-        fails = ['scenes: ' + (lines[-1] if lines else 'nothing written')]
-    fails += comes + [line.split(':')[0] for line in bodies.splitlines() if ': WRONG' in line or 'the run failed' in line]
+        fails = ['scenes: ' + (lines[-1] if lines else NOTHING)]
+    fails += comes + [failing(line) for line in bodies.splitlines() if ': WRONG' in line or 'the run failed' in line]
     if plain.returncode and not any(f.startswith('BODIES') for f in fails): # a script error, say, beside results that are as expected
-        fails.append('bodies: ' + (bodies.splitlines() or ['nothing written'])[0][:80])
+        fails.append('bodies: ' + (bodies.splitlines() or [NOTHING])[0][:80])
     flights = subprocess.run([shutil.which('bash'), 'check/flights.sh', str(out / 'flights')], cwd=project, capture_output=True, text=True).stdout
     fails += ['flights'] if flights != EXPECTED.get('flights', flights) else []
     EXPECTED.setdefault('flights', flights)
@@ -254,7 +282,10 @@ def main():
             assert before.count(old) == 1, label
             script.write_text(before.replace(old, new), encoding='utf-8', newline='\n')
             if not size:
-                return label, checks(project, out, name in WORLD_FILES)
+                fails = checks(project, out, name in WORLD_FILES)
+                if any(NOTHING in f for f in fails): # no plant does that: the checks did not run, as when the machine shuts down
+                    raise RuntimeError(f'not judged: {label}: {", ".join(fails[:5])}')
+                return label, fails
             subprocess.run(scenes_command(out), cwd=project, stdout=subprocess.DEVNULL)
             return label, scale.differ(work / 'clean/scenes', out)
         finally:
@@ -269,6 +300,7 @@ def main():
     with ThreadPoolExecutor(jobs) as pool:
         for label, fails in pool.map(one, plants):
             missed += not fails
+            fails = sorted(fails, key=lambda f: f.endswith(FAILED)) # what came to a wrong result first
             print(f"{'caught' if fails else 'NOT CAUGHT'}: {label}" + (f": {', '.join(fails[:5])}" + (f' and {len(fails) - 5} more' if len(fails) > 5 else '') if fails else ''), flush=True)
     print(f'{len(plants) - missed} of {len(plants)} plants caught')
     return missed

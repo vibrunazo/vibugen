@@ -149,7 +149,7 @@ func step_movers(world) -> void:
 			var p: Place = _places.get(e.id)
 			if p == null or p.free:
 				continue
-			if e.state_type != "A" and e.pos.y == e.ground_y:
+			if _rests(e):
 				if _floor_is(body, _place_of(e), 0.5):
 					on.append(e)
 			elif by.y < 0 and not p.passed and _floor_is(body, p.at, 0.5 - by.y):
@@ -202,6 +202,11 @@ func enemies(e, all: Array, _for_p2: bool) -> Array:
 		return o.alive() and o.life > 0 and d.x <= reach.x and d.y <= reach.y)
 
 
+# On the ground: a move that comes down on it and ends there, as Bola's stamp, may be of the air to its last tick
+static func _rests(e) -> bool:
+	return e.pos.y == e.ground_y and (e.state_type != "A" or e.vel.y == 0.0)
+
+
 static func _place_of(e) -> Vector2:
 	return Vector2(e.pos.x, e.pos.y) * e.local_scale
 
@@ -225,7 +230,7 @@ func _resolve(e: Entity, own: bool) -> void:
 		p.held = false
 		if e.state_type != "A" and e.pos.y < e.ground_y:
 			_walk_off(e, p)
-	var standing := e.state_type != "A" and e.pos.y == e.ground_y
+	var standing := _rests(e)
 	var x := _past_walls(e, p, to.x, STEP if standing else 0.1)
 	if x != to.x:
 		to.x = x
@@ -243,18 +248,31 @@ func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
 	p.passed = false
 	p.carried = false
 	var ground := e.ground_y * e.local_scale
-	var here := _floor(to.x, ground - STEP, ground + STEP)
+	var here := _along(p.at.x, to.x, ground)
 	if not is_nan(here):
 		_set_ground(e, here)
 		if e.pos.y != e.ground_y:
 			e.set_pos_y(e.ground_y, true)
 	elif own and not p.held:
-		_walk_off(e, p) # the end of its turn (bound) finds the ground below it
+		_walk_off(e, p)
 	# else it was pushed off, and stands on nothing until its own turn, which walks it off; or it is held, and stands on nothing until it is let go
 
 
-# Off a ledge: an attack goes on, in the air; hit, into its own fall; else into the falling half of its own jump
+# The floor under one who stands, after a move along, NAN for none. A long slide follows it in steps, for it goes up or down a slope by more than
+# one; over a gap it stays as high as it was, and only where he ends counts
+func _along(from: float, x: float, ground: float) -> float:
+	var y := ground
+	for i in int(absf(x - from) / STEP):
+		var here := _floor(move_toward(from, x, (i + 1) * STEP), y - STEP, y + STEP)
+		if not is_nan(here):
+			y = here
+	return _floor(x, y - STEP, y + STEP)
+
+
+# Off a ledge: an attack goes on, in the air; hit, into its own fall; else into the falling half of its own jump. The ground is the one below at once,
+# or it would still rest on the old one
 func _walk_off(e: Entity, p: Place) -> void:
+	_set_ground(e, _below(_place_of(e)))
 	p.carried = e.move_type == "A" and not e.ctrl
 	if p.carried:
 		e.state_type = "A" # as StateTypeSet does: it falls, it is hit as one in the air, and it lands as an attack in the air does
@@ -323,10 +341,23 @@ func _floor(x: float, from_y: float, to_y: float) -> float:
 	return NAN if hit.is_empty() else hit["position"].y / PIXELS
 
 
-# The nearest surface at or under the feet, else the level's bottom
+# The nearest surface at or under the feet, else the level's bottom. A state may have put them inside something solid, which a ray from there does
+# not see: then its top
 func _below(feet: Vector2) -> float:
 	var y := _floor(feet.x, feet.y - 0.01, bottom)
+	var top := feet.y
+	while is_nan(y) and top > feet.y - 1000.0 and _solid(Vector2(feet.x, top)):
+		top -= STEP
+	if top < feet.y:
+		y = _floor(feet.x, top, feet.y)
 	return bottom if is_nan(y) else y
+
+
+func _solid(at: Vector2) -> bool:
+	var q := PhysicsPointQueryParameters2D.new()
+	q.collision_mask = SOLID
+	q.position = at * PIXELS
+	return not space.intersect_point(q, 1).is_empty()
 
 
 # The highest surface that the feet were above at from and are under at to, NAN for none

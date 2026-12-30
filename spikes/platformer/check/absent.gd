@@ -64,7 +64,6 @@ func _physics_process(_delta: float) -> bool:
 		for play: Array in _plays:
 			_level._new_world()
 			_level.environment.keep_facing = true
-			_level.hero.power = 3000
 			_level.halts.clear()
 			if (_level.hero.p2() != null) != (there == 1):
 				_wrong += 1

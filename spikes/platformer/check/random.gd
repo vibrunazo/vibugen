@@ -1,11 +1,14 @@
 # The level under random keys, for what no scene thought of: every tick is held against what must be true of anyone in the level,
 # and each kind of break is counted, its first times printed with the keys' seed. Through the kit's scratch runner:
-#   ... scratch check/random.gd ... -- <seed> <ticks> [alone] [edges] [bodies] [dying]
+#   ... scratch check/random.gd ... -- <seed> <ticks> [alone] [edges] [bodies] [dying] [poor]
+# He has full power, as the level gives it; poor: only what his attacks bring him.
 # edges: every second or so he is put just before a ledge's edge and an attack is pressed, half the time out of a crouch
 # bodies: with the level's plain enemies, each healed before it would die, and he is put beside one of them every few seconds
 # dying: they have little life and he is put beside one more often, an attack pressed half the time, so they die, leave the world and others of their kind come in
 extends SceneTree
 
+const TWO := [0x30, 0x180, 0x120, 0x90] # a+b, x+y, b+y and a+x at once, which the supers, the recovery and the teleport ask for
+const PLACED := [816, 819, 1700] # Bola's states that put him somewhere at once: where the one he threw is, behind the middle of the screen, and from side to side
 const KEYS := [0, 0, 1, 2, 4, 4, 4, 8, 8, 8, 8, 5, 9, 6, 10]
 
 var _level
@@ -30,6 +33,7 @@ var _held_by := {} # by the body's name: how often it was taken
 var _next: Array[int] = [] # keys to hold first, a tick each
 var _over := {} # by state: how often an attack went over a ledge and on
 var _carried := false
+var _stops := 0
 
 
 func _initialize() -> void:
@@ -40,6 +44,7 @@ func _initialize() -> void:
 	_bodies = "bodies" in args
 	_dying = "dying" in args
 	_level.empty = not _bodies
+	_level.full_power = not "poor" in args
 	_level.alone = "alone" in args
 	_edges = "edges" in args
 	_level.script_input = _keys
@@ -61,13 +66,18 @@ func _process(_delta: float) -> bool: # as many ticks as fit, not one a frame
 
 
 func _keys(_t: int) -> int:
+	if _level.halts.size() != _stops: # the level has begun again: whoever plays has let go by then
+		_stops = _level.halts.size()
+		_held = 0
+		_until = _ticks + 20
+		_next.clear()
 	if not _next.is_empty():
 		return _next.pop_front()
 	if _ticks >= _until:
 		_until = _ticks + _rng.randi_range(1, 40)
 		_held = KEYS[_rng.randi() % KEYS.size()]
 		if _rng.randf() < 0.4:
-			_held |= 1 << (4 + _rng.randi() % 6)
+			_held |= 1 << (4 + _rng.randi() % 6) if _rng.randf() < 0.7 else TWO[_rng.randi() % TWO.size()]
 	return _held
 
 
@@ -107,8 +117,9 @@ func _check() -> void:
 		if not _dying and s.victim.body.health < 100:
 			s.victim.body.health = 200
 			s.entity.life = 200
-		if s.taken == s.victim.body.is_physics_processing():
-			_broke("its body is moved by both or by neither", s.entity, named)
+		var by_itself: bool = s.victim.body.is_physics_processing()
+		if s.taken and by_itself or not s.taken and not by_itself and not _level.environment.holds: # in a pause it stands still
+			_broke("its body is moved by %s" % ["both" if by_itself else "neither"], s.entity, named)
 		if s.victim.body.position.distance_to((_level.environment._place_of(s.entity)) * 3.0 - s._axis) > 3.0 * s.half_width + 9:
 			_broke("its body is %s from it" % (s.victim.body.position / 3.0), s.entity, named)
 	for e in _level.world.players:
@@ -124,12 +135,14 @@ func _check() -> void:
 		if e.state_no == 50 and e.vel.y > 0 and above < 0:
 			_broke("falls below its ground", e, who)
 		var was = _before.get(e)
-		if was != null and absf(e.pos.x - was[0].x) > 60 and e.pos.y < _level.environment.bottom and not (e.state_no == 0 and e.pos.y == e.ground_y):
+		if was != null and absf(e.pos.x - was[0].x) > 60 and e.pos.y < _level.environment.bottom and not (e.state_no == 0 and e.pos.y == e.ground_y) and not e.state_no in PLACED and not was[1] in PLACED:
 			_broke("jumps %d along" % int(absf(e.pos.x - was[0].x)), e, who)
 		for up in [2.0, 25.0]: # over the floor it falls to: a hit fall goes 25 under it before it lands
-			if _in_wall(Vector2(e.pos.x, minf(e.pos.y, e.ground_y)), up):
+			if e.state_no != 816 and _in_wall(Vector2(e.pos.x, minf(e.pos.y, e.ground_y)), up): # there he is where another is, and shows nothing
 				_broke("its axis is in a wall, %d up" % int(up), e, who)
-		if not e.alive() and (e == _level.hero or not _dying):
+		if not _dying and e != _level.hero and e.state_owner == e.char_data and e.life < 300 and e.life_max > 300: # the second Bola, before a quake's 210
+			e.life = e.life_max
+		if not e.alive() and (e == _level.hero or not _dying and not _level.environment.stand_ins.has(e.id)): # a quake takes more than a body has
 			_broke("dead", e, who)
 		_before[e] = [Vector2(e.pos.x, e.pos.y), e.state_no]
 	if _ticks >= _limit:

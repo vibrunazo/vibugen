@@ -526,7 +526,7 @@ Three of Bola's moves make a projectile: 1600, the stamp (down and b in the air,
 
 - **A projectile measures its height from the ground under the one who fires it**, `Entity.ground_y` at the moment it is made, and keeps that ground for as long as it lives, whatever the one who fired it stands on later. It counts where a
   height is given from the screen or the stage (`postype` left, right, front, back and None) and in `projheightbound`. From P1 or P2 the place is theirs, and the ground is in it already. With the ground at 0 a fight keeps its bytes.
-- **The screen's edges are the camera's.** `_look_at_hero` moves the world's camera and calls `World.x_limits`, so `postype = back` is 160 units behind the camera's middle, whatever the shape of the window: a wider window shows more of the
+- **The screen's edges are the camera's.** `_look_at_hero` moves the world's camera, and `World.frame` takes the edges from it as each tick begins, so `postype = back` is 160 units behind the camera's middle, whatever the shape of the window: a wider window shows more of the
   level and changes nothing in it.
 - **Its reach stays the character's.** The stamp's box is 1,000 units to each side and 20 high, the quake's 1,000 to each side and up and down, the beam's 3,000 along and 44 high. In a fight that is "everywhere"; here it is three screens and more.
 - **Walls, floors and ceilings do not stop it.** It meets characters, bodies with a stand-in, and other projectiles.
@@ -551,7 +551,7 @@ Three of Bola's moves make a projectile: 1600, the stamp (down and b in the air,
 In every scene the projectile made at an edge is made 160 from the camera's middle and at the height of his ground, he loses nothing by it, and the level does not stop by name. **Each scene in a window of 1280x720, 2400x1080 and 960x720 gives the same bytes**: the state, place and life
 of everyone and each projectile's place, on every tick.
 
-**Expected of random keys** (`check/random.sh <folder> 12000`), before their run with the projectiles: no rule broken, and every stop by name is `Helper`. (They were not run so: see "Full power".)
+**Expected of random keys** (`check/random.sh <folder> 12000`), before their run with the projectiles: no rule broken, and every stop by name is `Helper`. (They were not run so. They ran with two buttons and with and without full power: "Full power".)
 
 **Run** (2026-12-29): 14 of 14 scenes in all three windows, after these corrections of mine, none of the level's or the runtime's:
 
@@ -561,7 +561,8 @@ of everyone and each projectile's place, on every tick.
 
 The height is held in a second way: `TestGroundShift` (`compiler/backend-godot`) plays probe 78's two fights on a ground at 0 and on one 64 lower, and everything but the heights is the same.
 
-**Planted**, in the level's own checks (`check/plants.py`): the ground read as 0 in the projectile and in its place, a projectile that hits one and no other, one that is not drawn, the screen's edges left where the level began, and a camera that goes by the window's width.
+**Planted**, in the level's own checks (`check/plants.py`): the ground read as 0 in the projectile and in its place, a projectile that hits one and no other, one that is not drawn, and a camera that goes by the window's width. (The level also worked out the screen's edges itself once, which did nothing: `World.frame` takes them as each tick begins. A mistake planted there went by, so the line is gone. That they are taken from where
+the camera is on that very tick, no scene shows: it stands still by the time any of his moves asks.)
 
 ## Full power
 
@@ -624,6 +625,16 @@ tick and is put on it on the next, and between the two the surface has moved: th
 **Expected**, before its run, of one rule for both: whoever is at his ground's height with no speed up or down rests on it, whatever his state's type, and the level looks for his ground as it does for one who stands. `stamp_lift`: he jumps and stamps on the lift, and from the landing on he is on it,
 at its height on every tick. `stamp_edge`: at -128.95 the platform's left edge passes under him between those two ticks; he goes on with the move in the air, falls, lands (52) on the floor at 0 before the move is over, and is never in state 0 above it. Every older scene keeps its bytes. Random keys, thirty-six
 runs: no rule broken.
+
+**Run:** both scenes failed before the change. The first try of the rule broke fourteen older scenes: one who has just walked off a ledge has no speed yet and is still at the old ground's height, so he rested on it. The ground below is now set as he walks off. With that all 32 scenes of `check/moves.gd` are as
+expected in the three windows, the 44 scenes of `check/run.gd` and the 42 traces of the scenes with a projectile keep their bytes, and **random keys broke no rule**: eighteen runs of 12,000 ticks with full power, 40 stops by name (20 in 3200, 16 in 3020, 4 in 1210), and eighteen without it, 14 stops
+(12, 1 and 1).
+
+The projectile stays at the height where the stamp made it while the lift moves on, as one in IKEMEN GO stays where it was made.
+
+**Planted** (`check/plants.py`, 157 mistakes now, **run**): each is caught. 148 of them ran on the level as it was before full power, 147 caught; the 117 in the level's own files ran again on the mended level, 115 caught. Each of the three that went by stood at a line that did nothing any more, and the line went, not the
+question: the screen's edges, worked out a second time (above); and "is it free" before a pause's end lets a body go, which `go_on` asks again, later and better. The mistake planted there instead is caught by `waits_held`.
+The script judges nothing now when a check writes nothing at all: while the machine shut down it had called nine mistakes caught by checks that never ran. (Tried with checks made silent: it stops and says "not judged". The nine ran again: each is caught by scenes that name it.)
 
 **Two limits of Double Team**, held as they are today. It swings him about 100 to each side of where he stands, up to 200 from one tick to the next.
 

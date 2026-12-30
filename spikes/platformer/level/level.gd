@@ -24,6 +24,7 @@ const CHAR_NAME := "bola"
 const TICKS := 60 # the world's, a second
 const BUTTON_KEYS := [KEY_Z, KEY_X, KEY_C, KEY_A, KEY_S, KEY_D] # a, b, c, x, y, z
 const HOLD_AFTER_HALT := 120
+const NOT_READY := {1210: "Flash", 3020: "Demi", 3200: "Bola Atomica"} # Bola's moves that make a helper, by state: they go as the runtime gets helpers
 const LIES := 60 # ticks one who is dead lies there
 const AGAIN := 180 # and until another comes in
 const RATES := [60, 30, 120]
@@ -39,6 +40,8 @@ var alone := false
 var still := false
 ## Set by a test: none of the scene's own plain enemies
 var empty := false
+## The hero has all his power again whenever he has control. Turned off by a test that measures what an attack costs or gives
+var full_power := true
 ## Where the two begin, in the characters' units, 3 of Godot's pixels each
 var start := Vector2.ZERO
 var start_other := Vector2(190, -61)
@@ -61,7 +64,8 @@ var _overlay := true
 var _part := 0 # of a tick, in parts of the physics rate
 var _keys_down := {}
 var _touch: TouchControls # on a phone
-var _halt_text := ""
+var _halt_text := "" # why the level stopped, by name, and what a player is told
+var _halt_line := ""
 var _halt_wait := 0
 
 
@@ -167,7 +171,7 @@ func _new_world() -> void:
 	for kind in _kinds:
 		_come(kind)
 	_view.begin(world)
-	_halt_text = ""
+	_halt_wait = 0
 	_look_at_hero(true)
 	_view.show_world()
 
@@ -214,7 +218,7 @@ func _come(kind: Node) -> void:
 # Dead, and nothing of his is left to see: he has lain a while, his effects and projectiles have ended, and he holds nobody. Bola's hold lets go only by
 # what its thrower does, so whoever is in the states of one who leaves may stay in them for ever
 func _is_over(e: Entity) -> bool:
-	return not e.alive() and e.state_no == 5150 and e.state_time > LIES and e.explods.is_empty() and world.projectiles[e.player_no].is_empty() \
+	return not e.alive() and e.state_no == 5150 and e.state_time > LIES and e.explods.is_empty() and world.projectiles_of(e.player_no) == 0 \
 			and not world.players.any(func(o: Entity) -> bool: return o != e and (o.bind_to_id == e.id or o.state_owner == e.char_data))
 
 
@@ -261,10 +265,13 @@ func _tick() -> void:
 		if world.ticks >= one[0]:
 			_to_come.erase(one)
 			_come(one[1])
+	if full_power and hero.ctrl: # never in the middle of a move, or one super would pay for the next
+		hero.power_set(int(hero.constants["data.power"]))
 	world.frame()
 	if world.halt_reason != "":
 		halts.append(world.halt_reason)
 		_halt_text = "STOPPED BY NAME at tick %d: %s" % [world.halt_tick, world.halt_reason]
+		_halt_line = "%s is not ready yet. Starting again." % NOT_READY.get(hero.state_no, "This move")
 		print("level: " + _halt_text)
 		_halt_wait = HOLD_AFTER_HALT
 		return
@@ -293,7 +300,6 @@ func _look_at_hero(at_once: bool) -> void:
 		y = hero.ground_y * hero.local_scale
 	var part := 1.0 if at_once else 0.12
 	cam.update(cam.scale, roundf(lerpf(cam.pos[0], x, 1.0 if at_once else 0.25) * 4.0) / 4.0, lerpf(cam.pos[1], y, part))
-	world.x_limits()
 
 
 func _keyboard() -> int:
@@ -329,10 +335,7 @@ func _draw_top() -> void:
 	if world == null:
 		return
 	if _touch != null:
-		if _halt_text != "" and _halt_wait > 0:
-			_top.draw_rect(Rect2(160, 60, 960, 90), Color(0, 0, 0, 0.75))
-			_top.draw_string(_font, Vector2(176, 98), "This move does not work yet. The level starts again.", HORIZONTAL_ALIGNMENT_LEFT, 928, 28)
-			_top.draw_string(_font, Vector2(176, 132), _halt_text, HORIZONTAL_ALIGNMENT_LEFT, 928, 16, Color(1, 0.35, 0.3))
+		_draw_halt(60)
 		return
 	_top.draw_rect(Rect2(0, 0, 160, 720), Color.BLACK)
 	_top.draw_rect(Rect2(1120, 0, 160, 720), Color.BLACK)
@@ -352,6 +355,13 @@ func _draw_top() -> void:
 	for l in lines:
 		_top.draw_string(_font, Vector2(168, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 		y += 18
-	if _halt_text != "" and _halt_wait > 0:
-		_top.draw_rect(Rect2(160, 320, 960, 80), Color(0, 0, 0, 0.75))
-		_top.draw_multiline_string(_font, Vector2(176, 348), _halt_text, HORIZONTAL_ALIGNMENT_LEFT, 928, 16, -1, Color(1, 0.35, 0.3))
+	_draw_halt(320)
+
+
+# While the level stands still after a stop by name: what a player is told, and below it, small, why
+func _draw_halt(y: float) -> void:
+	if _halt_wait == 0:
+		return
+	_top.draw_rect(Rect2(160, y, 960, 110), Color(0, 0, 0, 0.75))
+	_top.draw_string(_font, Vector2(176, y + 38), _halt_line, HORIZONTAL_ALIGNMENT_LEFT, 928, 28)
+	_top.draw_multiline_string(_font, Vector2(176, y + 68), _halt_text, HORIZONTAL_ALIGNMENT_LEFT, 928, 16, 2, Color(1, 0.35, 0.3))

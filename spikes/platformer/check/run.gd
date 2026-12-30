@@ -24,6 +24,7 @@ const SCENES := {
 	"wall": {"at": Vector2(60, 0), "ticks": 70, "keys": [[5, 60, R]]}, # against the lower ledge's side
 	"leap": {"at": Vector2(60, 0), "ticks": 30, "keys": [], "do": {10: "leap"}}, # moved 100 along at once, by no speed of his, into the ledge's side
 	"leap_thin": {"at": Vector2(0, 0), "ticks": 30, "keys": [], "do": {10: "leap"}, "bodies": [Rect2(40, -100, 4, 100)]}, # into a wall 4 thick
+	"leap_gap": {"at": Vector2(-25, -31), "ticks": 30, "keys": [], "do": {10: "leap"}, "bodies": [Rect2(-60, -30, 60, 30), Rect2(40, -30, 60, 30)]}, # onto a block as high
 	"corner": {"at": Vector2(60, 0), "ticks": 70, "keys": [], "do": {5: "corner"}}, # falling past the ledge's corner, his axis 4.5 beside it
 	"attack_fall": {"at": Vector2(310, -121), "ticks": 90, "keys": [[5, 9, D], [6, 8, D | B]]}, # the slide kick over the upper ledge's edge
 	"attack_land": {"at": Vector2(-25, -31), "ticks": 60, "keys": [[5, 9, D], [6, 8, D | B]], "bodies": [Rect2(-60, -30, 60, 30)]}, # over an edge 30 high

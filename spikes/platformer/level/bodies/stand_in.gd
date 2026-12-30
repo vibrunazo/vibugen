@@ -107,14 +107,20 @@ func after(environment: LevelEnvironment) -> void:
 	# In a pause it stands still on the ticks the pause holds, as the level's platforms do. What is switched off here Godot leaves out of the
 	# frame that runs (measured), so it is stopped on the first of them, and let go when the last one's frame is over
 	victim.moves(free and not environment.holds)
-	if free and environment.holds and not LevelEnvironment.held(entity.world):
-		victim.moves.call_deferred(true)
+	if environment.holds and not LevelEnvironment.held(entity.world):
+		go_on.call_deferred()
 	if free and was_taken:
 		victim.give_back(Vector2(entity.vel.x * entity.facing, entity.vel.y) * entity.local_scale * PIXELS * 60)
 		entity.vel = Vector3.ZERO
 	elif taken and not was_taken:
 		environment.take(entity)
 		victim.take()
+
+
+## The frame of a pause's last tick is over. The world may have the body, since before the pause or since another tick of the same frame
+func go_on() -> void:
+	if is_there() and not taken:
+		victim.moves(true)
 
 
 # In one of the two states it has of its own (stand_in.cns). A bind to somebody has ended by then: the runtime ends it with the hit
