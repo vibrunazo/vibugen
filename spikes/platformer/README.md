@@ -646,6 +646,84 @@ The script judges nothing now when a check writes nothing at all: while the mach
 A move of 8 or less asks the level what it asked before, so every other scene keeps its bytes. And whoever is put inside something solid, with nothing below, measures from its top. `hold_plateau`: seed 14's throw by touch, from 95 to the left: 814, 816 and 819, the box loses
 20 and 27, he comes back 200 behind the screen's middle and 110 over the plateau's height, and has control within 60 ticks, not at the start. In 816 he may be inside something for one tick, and shows nothing then. Random keys as above: no rule broken, and only the three stops.
 
+## A place taken from another's
+
+**The rule** (the orchestrator's decision, 2026-12-30). A `PosSet` whose x reads another one's `pos x` and whose y reads another one's `pos y` puts him where that one is. In a fight all ground is one height and nothing is between the two; in a level both can differ. So:
+
+1. His y is a height from the *other's* ground: the other's ground plus the value. That holds however the offset is written.
+2. He is first where the other one is, on its ground, and under the surface it has just passed if it is. From there he goes to the place the two values give as in any move: along, then up or down, and only that move meets walls and ceilings.
+3. With nobody found, everything is as it was.
+
+The runtime says when it is so (`VibugenEnvironment.placed_by`, called with the one whose `pos y` the value reads first); the fight's surroundings do nothing. Who is himself the one found (`playerid` with his own id) is not placed by anybody.
+
+**Who writes it** (**read**, a search of every character on disk): 141 `PosSet`s set y from another's `pos y`, in 32 folders, three of them copies of Bola: 88 bare, 53 with an offset. Every y is the other's height plus an offset, some with `ceil` around the height or the
+offset first; none reads his own place, none reads two others, and x never reads another one than y does. Bola has two: 817 and 816 (`target`), and 1212, the helper of 1210 (`enemy(0)`, by its head).
+
+**Left as it was**: y from another and x not (DivineLilith 3250, DivineMorrigan 3500: `y = root, pos y`). There his own ground is the one under him, and the height would have to be the other's: a branch that nothing else needs. So y still counts from his own ground there. x from another and
+y not (62 in 35 folders): as it was too, a move along that walls stop.
+
+**A y that reads two others**: nobody has one. The first that is read counts.
+
+**Expected by touch** (`check/moves.gd`, three windows as the others), written before any of it is written in code or ran. "Up to" heights are where 819 puts him, 110 over the ground he took from the other one and 1 more for his first tick:
+
+| Scene | Expected |
+|---|---|
+| `hold_ledge` | 817 hits now: the box loses 20, 60 and, landing, 40. 814, 816, 817, 819. In 816 and 817 he is where the box was a tick ago, to the byte. 819 begins at -171.33 (111 over the lower ledge, not over the floor), flies 34 ticks forward, passes over the ledge's corner and lands on the ledge between 120 and 135 |
+| `hold_xy` | the same throw without 817: 20 and 27 as before, but he is at the box's place in 816, 819 begins at -171.33 (before: -111), and he too lands on the lower ledge between 120 and 135 |
+| `hold_plateau` | 20 and 27 as before. In 816 he is at the box's place and never inside anything; 819 begins at -177.67 as before |
+| `hold_down` | the same bytes as before: both stand on the plateau |
+| `hold_wall` | **on the other side of a wall.** From the plateau (he at -380, the box at -310) he throws the box to the right, over both ledges. When it is past 345, down and y in 816: a blow of 10 (`floor(5*2)`) that sends it straight down onto the floor behind the high ledge, at about 366. It loses 20, 10 and, landing, 28 (42 over 1.5). 814, 816, 819. The way back to the screen's middle less 197 meets the high ledge's right side: 819 begins at 343.33 and -111, he lands on the floor there, has control within 60 ticks, and walks |
+| `hold_over` | **over the pit**, the level without its lift. The same throw, and no key. Past 500 the box is more than 320 over the level's bottom, so Bola's 822 lets it go (`pos y < - 320`), and he goes to 819 from there. It should be so: he comes back behind the screen's middle, over ground, and has control within 60 ticks, not at the start |
+| `hold_pit` | the same without the lift, and down with x+y as the box is at 486: 817 begins with the box over the pit, and its blow sends it down at 15 a tick. It should be so: he comes back behind the screen's middle and has control there, not in the pit and not at the start |
+
+**What I expect of the last two from reading the code**, which is not what should be:
+
+- `hold_over`: his ground is the box's, and that is the level's bottom, 300. 819's `y = -110` from there is 190, under the floor. He goes from 501, -122 to about 260, and down: the high ledge's top (-120.67) is crossed on the way, so it is his ground, and 819's own `pos y > 0` puts him on it on the next
+  tick. He ends on the high ledge with control, not in the pit; but on that one tick he is at 189, without 819's jump. The level does this today too, for x has always followed.
+- `hold_pit`: the box is down after about 30 ticks and out of the level, he is a tick behind it, at about 283, and his 817 goes on for 5 more. Then 819 from 300: 190, and 197 back from the middle is 319. The floor's body ends at 133, so nothing is between: he is under the floor, falls, is out of the level, and stands where he
+  began. **That is the start, by following.** If it comes out so, it goes to the orchestrator before anything is mended.
+
+**Every other scene keeps its bytes**: all of `check/moves.gd` but `hold_xy`, `hold_ledge` and `hold_plateau`, and all of `check/run.gd`, `check/bodies.gd`, `check/come_and_go.gd` and the flights. No other state of Bola's that the level can reach takes a place from another.
+
+**Expected of the level asked directly** (`check/places.gd`): he is given the two values and the one they come from, and then moves; places in units, he is 50 high and stops with his axis 10 from a wall.
+
+| Case | The other one | Offset | He ends | His ground |
+|---|---|---|---|---|
+| higher ground, a wall between them | on the lower ledge, 150, -60.33 | none | 150, -60.33 | -60.33 |
+| a wall in the offset's way | on the floor at 60, he on the ledge | 60 along | 90, 0 | 0 |
+| a ceiling in the offset's way | under the ceiling at 715, -20 (its underside is at -100) | 60 up | 715, -50 | -20 |
+| the ceiling in his head already | in the air at 715, -70 | none | 715, -70 | -20 |
+| and further up | the same | 30 up | 715, -70: no higher than the other one is | -20 |
+| and past it | the same | 100 up | 715, -70 | -20 |
+| off the ledge by the offset | on the lower ledge, 110, -60.33 | -40 along, 10 up | 70, -70.33 | 0 |
+| over a gap | in the air over the pit, 540, -40, no lift | none | 540, -40 | 300 |
+| landing on a platform | at 420, 2 under the platform's top it has passed (-66.67) | none | 420, -64.67 | -66.67 |
+| landing on a ledge | at 150, 2 under the lower ledge's top | none | 150, -58.33 | -60.33 |
+| in other units | the first case, the other one in units of half the size | none | 150, -60.33 | -60.33 |
+
+From reading, the two with an offset up from inside the ceiling fail today: a ray that begins inside a shape does not see it, so he goes through. `_below`'s search for the top of what he is put into (`hold_plateau`, seed 14) should find nothing to do any more, since nobody is put into anything: if no scene and no
+random run comes to it, it goes, and with it the question what it would do inside a ceiling.
+
+**Expected of the three forms** (`TestPlacedBy`, the fixture `vgplace`): surroundings that write down who is named, and give him that one's ground. He is at 7, -3 on a ground at 0; the first enemy at 40, -100.5 on one at -64, so its `pos y` is -36.5; the second at 90, -20 on one at 32, so its is -52. Head at -70, middle at -4, -30.
+
+| x | y | Named | He is at |
+|---|---|---|---|
+| `target, pos x` | `target, pos y` | the first | 40, -100.5 |
+| `enemy(0), pos x + 5` | `enemy(0), pos y + enemy(0), const(size.head.pos.y) + 10` | the first | 45, -160.5 |
+| `target, const(size.mid.pos.x) + target, pos x` | `target, const(size.mid.pos.y) + target, pos y` | the first | 36, -130.5 |
+| `ceil(playerid(var(0)), pos x)` | `ceil(playerid(var(0)), pos y) - 20` | the first | 40, -120 |
+| `enemynear, pos x` | `enemynear, pos y` | the first | 40, -100.5 |
+| none | `enemy(0), pos y` | nobody | 7, -36.5 |
+| `enemy(0), pos x` | none | nobody | 40, -3 |
+| `target(99), pos x` | `target(99), pos y` | nobody | 0, 0 |
+| `playerid(var(1)), pos x`, himself | `playerid(var(1)), pos y` | nobody | 7, -3 |
+| `enemy(1), pos x` | `(enemy(1), pos y) + (enemy(0), pos y)` | the second | 90, -56.5 |
+| `enemy(0), pos x` | `(enemy(1), pos y) + (enemy(0), pos y)` | the second | 40, -56.5 |
+| `enemy(0), pos x` | `cond(var(2), (enemy(0), pos y), 5)`, var(2) 0 | nobody | 40, 5 |
+| the same | the same, var(2) 1 | the first | 40, -100.5 |
+
+In a fight's surroundings the same thirteen give the place from his own ground, 0, in every one: that is what IKEMEN GO's `posSet.Run` does.
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by
