@@ -579,7 +579,7 @@ down with a+b (3020). 1210 asks for no power and stopped it before.
 | `full_beam` | 47 hits of 4. His power is 1,000 on every tick of 3000, and 3,000 on the tick after he has control again |
 | `hold_xy` | he walks into a box, holds it (800, 810) and x+y are pressed: 814, 816, 819. The box loses 20, then 27 as it lands. 2,000 power from 814's first tick until he has control |
 | `hold_ab` | the same with a+b: 815, 819. The box loses 50, eleven times 8, then 10: 148 of its 200 |
-| `hold_down` | x+y, then down and x+y in 816: 817. The box loses 20, 60 and, landing, 40. 1,000 power from 817's first tick until he has control |
+| `hold_down` | (played on the plateau since its first run, see below) x+y, then down and x+y in 816: 817. The box loses 20, 60 and, landing, 40. 1,000 power from 817's first tick until he has control |
 | `heal` | at 500 life, y+b by one finger between the two: 1500, once 12 life for 100 power, then control, and 3,000 again |
 | `stop_ab`, `stop_down`, `stop_back` | a+b; down and a+b; *Lock facing*, back and x+y: the level stops by name at 3200, 3020 and 1210, for `Helper`, with the line above. Two seconds later it begins again, with full power |
 
@@ -590,6 +590,21 @@ or the pit behind him: random keys look for that.
 **Random keys.** `random.gd` holds one button at a time, so it can never have played a move that asks for two: none of these, nor the quake or the beam (**read**). It will press a second one with the first now and then. Eighteen runs as the app is, with full power, and
 the same eighteen without it. Expected of both: no rule broken; every stop by name for `Helper`, in state 1210, 3020 or 3200 and no other; with full power more of them. Two of the rules must know of the new moves first: 816 puts him where the other one is and 819 behind
 the screen's middle, each further at once than the 60 a tick that is allowed anyone else; and the second Bola, who has 1,000 life, is healed as the plain bodies are, since one quake takes 210.
+
+**First runs** (2026-12-29, one window, the machine busy). Nine of the ten scenes gave what is written above at once, the place where 819 puts him too. Then:
+
+- `hold_down` found **a limit of the level**. In 816 he puts himself where the one he threw is (`x = target, pos x`, `y = target, pos y`; normal.sts 1597). The box flew over the lower ledge's edge at 85 up, as high on every tick as in IKEMEN GO's fight,
+  and he stayed at the ledge's side: a wall stops whoever is put somewhere too. And `Pos Y` is measured from each one's own ground, so with the box over the ledge and him over the floor he was 60 too low. 817 then hits nothing: the box loses 20 and
+  27, and he has paid 1,000. On the plateau, where the ground is one height, it loses 20, 60 and 40. The scene is played there now, and the first place is a scene of its own, `hold_ledge`, which holds what happens today. What should happen is the orchestrator's to decide.
+- 816 does not show between 817 and 819: they come in the same tick, as probe 68's page says.
+- Random keys, pressing two buttons at last, played 1700 (x+y with no direction; it asks for no power and was always within reach). He slides up to 200 to one side and back on each tick, and **on the slope he ended inside it**: one who stands follows a floor 8 higher
+  or lower in a tick, a slide of 40 up this slope rises 15, and under the slope lies the floor's own top, 8 or less from where he was.
+- After a super's pause the plain bodies were left switched off for up to 200 ticks. That is `random.gd`'s own: they go on when the frame ends, and it runs 200 ticks in one. Behind it is a fault of one frame: with two ticks in a frame (physics at 30), a body hit in the
+  second one was switched on while the world held it.
+- A plain body has 200 life and one quake takes 210, so a body may die: the rule is for the two Bolas only.
+
+**Expected of the mended level**, written before its run: one who stands follows the ground along the whole of a long slide, in steps of 8. `double_slope`: 60 from the start x+y with no direction; in 1700 and after it he is never inside the slope or a wall, and he has control again.
+A move of 8 or less asks the level what it asked before, so every other scene keeps its bytes. Random keys as above: no rule broken, and only the three stops.
 
 ## Turning by key
 
