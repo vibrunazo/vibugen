@@ -120,8 +120,9 @@ Godot work needs Godot 4.8, named to the scripts and tests as `GODOT_BIN=`, and 
 ## Where the work stands
 
 **Milestones 0 and 1 are done**; their results, and what each leaves out or unchecked, are in plan section 11.
-**Milestone 2 is under way and begins with Bola's missing moves**: projectiles (1600, 3010, 3000), then helpers (1210,
-3200 and with it 1200, 3020). Each of the two ends with its moves working by touch in the platformer level.
+**Milestone 2 is under way and begins with Bola's missing moves**: projectiles (1600, 3010, 3000) are done; next a place
+set from another's place in the level (plan section 11), then helpers (1210, 3200 and with it 1200, 3020), which end with
+their moves working by touch in the platformer level.
 
 Work in the plan's order and stop for review after each feature. Before a step that is more than a day's work, send
 the orchestrator a short proposal first. What the backend still refuses of Bola is held by a ratchet
