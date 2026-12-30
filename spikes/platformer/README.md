@@ -615,7 +615,8 @@ ends counts (`leap_gap`).
 **Two limits of Double Team**, held as they are today. It swings him about 100 to each side of where he stands, up to 200 from one tick to the next.
 
 - `double_edge`: x+y with no direction at 480, 20 before the pit. The second tick of 1700 takes him to 500.9, past the edge: he falls (50, with control), leaves the level at its bottom and stands where he began, at 480. A dodge that costs nothing can so drop him into the pit.
-- `double_wall`: at 100, where the lower ledge's side stops his axis at 106.7. A swing towards the wall is cut short and the next one back is not (`x = pos x + ...`), so he ends at 11.9, 88 from where he began. With no wall he ends about 10 from there.
+- `double_wall`: at 85, where the lower ledge's side stops his axis at 90. A swing towards the wall is cut short and the next one back is not (`x = pos x + ...`), so he ends at -4.76, 90 from where he began. With no wall he ends about 10 from there. (The first
+  run had him at 100, which is in the ledge: my mistake about where its side is.)
 
 **Expected of the mended level**, written before its run: one who stands follows the ground along the whole of a long slide, in steps of 8. `double_slope`: 60 from the start x+y with no direction; in 1700 and after it he is never inside the slope or a wall, and he has control again.
 A move of 8 or less asks the level what it asked before, so every other scene keeps its bytes. And whoever is put inside something solid, with nothing below, measures from its top. `hold_plateau`: seed 14's throw by touch, from 95 to the left: 814, 816 and 819, the box loses
