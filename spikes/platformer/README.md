@@ -31,9 +31,10 @@ low ceiling. To the left: a slope up to a plateau. The level is `level/level.tsc
 
 **Known to be wrong or missing:**
 
-- Six of Bola's moves stop the game with a message, and it starts again two seconds later. Four make a projectile, which the runtime does not have yet: down held and X in the air, more than 20 up (state 1600); back held and A+S
-  (1210); forward held and A+S, with 2,000 power (3000); forward held and Z+X, with 200 power (3010). Two make a helper, which it does not have either: down held and Z+X, with 2,000 power (3020); Z+X, with 1,000 power (3200). His
-  teleport (Z+A, state 1200) needs what 3200 gives him, so it never comes out.
+- Three of Bola's moves stop the game with a message, and it starts again two seconds later. They make a helper, which the runtime does not have yet: back held and A+S (state 1210); down held and Z+X, with 2,000 power (3020); Z+X, with 1,000 power
+  (3200). His teleport (Z+A, state 1200) needs what 3200 gives him, so it never comes out.
+- The three with a projectile work ("Projectiles"): down held and X in the air, more than 20 up (1600); forward held and Z+X, with 200 power (3010); forward held and A+S, with 2,000 power (3000). They reach one who is three screens away, or behind a wall.
+- Nothing shows how much power he has. He begins with none and gets it by attacking.
 - There is no way to drop through a platform.
 - The second Bola only stands there. One who is beaten, or falls into the pit, goes, and another of his kind comes in three seconds later; Bola himself is put back where he began.
 - In a pause the level stops what an enemy does in its `_physics_process`, and nothing else: not its `_process`, its timers or its animation player.
@@ -406,7 +407,7 @@ on the next tick, held or not. **Expected** (`check/bodies.gd`):
 - **Random keys** (`check/random.sh <folder> 12000`, eighteen runs, 216,000 ticks, **run**): in four of the runs the enemies have little life and he is put beside one of them again and again. 45 went and
   44 came in all, and every tick is held against this: as many are there and to come as at the beginning, no id is used twice, each stand-in has a body, and nothing is kept of one who is gone. It found one
   mistake that no scene had: when the level began again after a stop by name, it kept the places of those who had come in. Nobody could take one over, since who comes in is given his own. The end of `forgets` is that
-  now, and with the correction nothing breaks. The 29 stops by name are all `Projectile`.
+  now, and with the correction nothing breaks. The 29 stops by name are all `Projectile` (that was before the projectiles).
 
 ## Plain bodies
 
@@ -498,7 +499,7 @@ With another program using a quarter of the processor, a box cost 100 to 110 us 
 Expected: with nobody there the ones that ask `P2BodyDist X > n` or `P2MoveType != H` fail, so he stands; with one far away he walks or runs to him.
 
 **Run, and both were wrong.** With nobody there he hops backward again and again (105 and 106 on 1,755 of 1,800 ticks) and is 423 away by the end. With one 30,000 away he throws his ball on the first tick (1210; the
-projectile is not ported, so the run stops by name there). With one 200 away he fights: 11 states in 557 ticks, until he throws too. **So neither answer makes a computer player wait**: a game
+ball is a helper's, which is not ported, so the run stops by name there). With one 200 away he fights: 11 states in 557 ticks, until he throws too. **So neither answer makes a computer player wait**: a game
 has to hold it still itself until somebody is near. Nothing is built for it here: it is for Milestone 3's `EnemyAIAdapter`.
 
 **What Bola's throw needs of the one thrown** (**read** from his states 800 to 827; the contract is Milestone 3's, and this settles nothing of it):
@@ -531,7 +532,7 @@ Three of Bola's moves make a projectile: 1600, the stamp (down and b in the air,
 
 | Scene | Expected |
 |---|---|
-| `beam_box`, `beam_bola` | on the floor, 80 and 100 away: 47 hits of 4, one on each tick; the box has 12 of its 200 left, the second Bola 812 of 1,000. The beam is drawn on each of the 47 ticks, 3 times as long as its picture and as high, 30 units before his axis, behind him and before the other |
+| `beam_box`, `beam_bola` | on the floor, 80 and 100 away: 47 hits of 4, one on each tick; the box has 12 of its 200 left, the second Bola 812 of 1,000. The beam is drawn on each of the 47 ticks, 3 times as long as its picture and as high, 30 units before where he stood as the tick began, behind him and before the other |
 | `beam_wall` | the other stands on the lower ledge, 60 up, and he below it before its wall: the beam is 26 to 70 high, so it reaches the other's feet, through the wall: 188 |
 | `beam_over` | he stands on the lower ledge and turns to a box on the floor: the beam goes over it (86 to 130 high; the box is 65), nothing is hit |
 | `quake_box`, `quake_bola` | 70, once |
@@ -545,6 +546,18 @@ Three of Bola's moves make a projectile: 1600, the stamp (down and b in the air,
 
 In every scene the projectile made at an edge is made 160 from the camera's middle and at the height of his ground, he loses nothing by it, and the level does not stop by name. **Each scene in a window of 1280x720, 2400x1080 and 960x720 gives the same bytes**: the state, place and life
 of everyone and each projectile's place, on every tick.
+
+**Expected of random keys** (`check/random.sh <folder> 12000`), before their run with the projectiles: no rule broken, and every stop by name is `Helper`.
+
+**Run** (2026-12-29): 14 of 14 scenes in all three windows, after these corrections of mine, none of the level's or the runtime's:
+
+- The page said that the beam is made 30 before his axis. It is 30 before where he **was** as the tick began, and he goes back by up to 3.5 in the same tick and up the slope behind him: 30.5 to 33.5. IKEMEN GO's trace has the same (probe 79a, ticks 370 to 398).
+- The check forgot that a picture that looks left has a negative width.
+- The three windows were one: without a display Godot does not change a window's size. The check gives the picture the size each window would show (1280x720, 1600x720, 1280x960) and looks whether it has it.
+
+The height is held in a second way: `TestGroundShift` (`compiler/backend-godot`) plays probe 78's two fights on a ground at 0 and on one 64 lower, and everything but the heights is the same.
+
+**Planted**, in the level's own checks (`check/plants.py`): the ground read as 0 in the projectile and in its place, a projectile that hits one and no other, one that is not drawn, the screen's edges left where the level began, and a camera that goes by the window's width.
 
 ## Turning by key
 
