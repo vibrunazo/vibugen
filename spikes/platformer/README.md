@@ -612,6 +612,12 @@ the screen's middle, each further at once than the 60 a tick that is allowed any
 **The orchestrator's answers** (2026-12-29): `hold_ledge` stays as it is for now, and a place taken from another's place becomes a small step of its own, before the helpers. A slide goes over a gap as it did before: he stays as high as he was, and only where he
 ends counts (`leap_gap`).
 
+**Random keys on the mended level** (eighteen runs of 12,000 with full power, eighteen without, **run**): every stop is one of the three, 38 of them with full power and 13 without. One rule broke, five times in five runs: at the end of the stamp he was in state 0 for a tick,
+standing on nothing. He had stamped onto something that moves. 1600 counts as in the air to its end, and the level took along only who stands, so the platform over the start slid away under him, he hung there until the move was over and then fell.
+
+**Expected**, before its run: whoever rests on something that moves, at its height and with no speed up or down, goes along with it, whatever his state's type. `stamp_mover`: he stands on the platform over the start, which moves, jumps and stamps on it. From the landing until he has
+control again he stays at the same place on it, and he ends standing on it. Every other scene keeps its bytes. Random keys, the same thirty-six runs: no rule broken.
+
 **Two limits of Double Team**, held as they are today. It swings him about 100 to each side of where he stands, up to 200 from one tick to the next.
 
 - `double_edge`: x+y with no direction at 480, 20 before the pit. The second tick of 1700 takes him to 500.9, past the edge: he falls (50, with control), leaves the level at its bottom and stands where he began, at 480. A dodge that costs nothing can so drop him into the pit.
