@@ -649,3 +649,5 @@ Other programs were busy in bursts, so no quiet minute came. A round counts if t
 | 7 | 2,158 (10) | 2,163 (12) | 2,158 (7) |
 
 The least of any round, quiet or not, differs less: 1,166, 1,170 and 1,169 for arm 4; 2,145, 2,148 and 2,150 for arm 7. So at most 0.5 %, and less than two rounds of one version differ. The browser was not timed again.
+
+`new` was timed a few changes before the step's last commit. One round of each arm at b7ec4b0's runtime ends in the same states, b20c6fa4 and ce568da5, at 1,163 and 2,159 µs.
