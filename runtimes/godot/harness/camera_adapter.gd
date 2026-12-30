@@ -262,7 +262,7 @@ func _run(w: World, k: Dictionary) -> String:
 			return " | ".join(out)
 		"ko":
 			return _run_ko(w, k)
-		"change", "gethit", "targets", "version", "bind", "pause", "explods", "effects":
+		"change", "gethit", "targets", "version", "bind", "pause", "explods", "effects", "shots":
 			return _run_own(w, k)
 		"clsn": # a HitDef's box check: the attacker's Clsn1 against the getter's Clsn2
 			var a := _push_entity(w, k["chars"][0], 56)
@@ -384,22 +384,8 @@ static func _hit_state_fall(e: Entity) -> String:
 		"%d %d %d mhv %d %d %d %s %s ft %d ko %s %s gd %d %d %d") % f
 
 
-# A player for the hit kind: the push's, then what hit detection reads (the case's hitProps)
-static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
-	var e := _push_entity(w, j, id)
-	var h: Dictionary = j["Hit"]
-	e.constants = e.char_data.constants # one dictionary, as a player's (trace_lib.gd)
-	e.char_data.constants["data.airjuggle"] = int(h["Airjuggle"])
-	if h["Ikemen"]:
-		e.char_data.ikemen_version = [1, 0, 0]
-	e.state_owner = e.char_data
-	e.player_no = id - 56
-	e.team_side = int(h["Teamside"])
-	for key in ["data.sparkno", "data.guard.sparkno", "data.hitsound.channel", "data.guardsound.channel",
-			"size.attack.depth.top", "size.attack.depth.bottom"]:
-		e.char_data.constants[key] = 0 # as the oracle's character holds them (zero), for HitDef.reset
-	var hd = e.hitdef
-	hd.reset(e)
+# A case's HitDef (its hitProps), a character's or a projectile's, over what HitDef.reset leaves (the oracle's setHitDef)
+static func _set_hit_def(hd: Entity.HitDef, h: Dictionary) -> void:
 	hd.attr = int(h["Attr"])
 	hd.hitflag = int(h["Hitflag"])
 	hd.affectteam = int(h["Affectteam"])
@@ -412,28 +398,9 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	for v in h["Nochainid"]:
 		hd.nochainid.append(int(v))
 	hd.unhittabletime = [int(h["Unhittabletime"][0]), int(h["Unhittabletime"][1])]
-	hd.playerid = id
 	hd.p2clsncheck = 2
 	hd.guard_dist_x = [_f(h["GuardDistX"][0]), _f(h["GuardDistX"][1])]
 	hd.guard_dist_y = [_f(h["GuardDistY"][0]), _f(h["GuardDistY"][1])]
-	e.atk_tmp = int(h["Atktmp"])
-	e.hit_tmp = int(h["Hittmp"])
-	e.juggle = int(h["Juggle"])
-	e.unhittable_time = int(h["UnhittableTime"])
-	e.super_move_time = int(h["MoveTimes"][0])
-	e.pause_move_time = int(h["MoveTimes"][1])
-	e.state_type = String(h["StateType"])
-	e.state_no = int(h["StateNo"])
-	var slots: Array = h["Hitby"] if h["Hitby"] != null else []
-	for i in slots.size():
-		var hb: Dictionary = slots[i]
-		e.hitby[i] = [int(hb["Flag"]), int(hb["Time"]), hb["Not"], -1, -2, hb["Stack"]]
-	e.hitdef_targets.clear()
-	for v in (h["HitdefTargets"] if h["HitdefTargets"] != null else []):
-		e.hitdef_targets.append(int(v))
-	e.move_contact_type = int(h["Contact"][0])
-	e.move_contact_time = int(h["Contact"][1])
-	e.targets = PackedInt32Array(h["Targets"] if h["Targets"] != null else [])
 	var x: Dictionary = h["Res"]
 	hd.ground_type = int(x["GroundType"])
 	hd.animtype = int(x["Animtype"])
@@ -453,9 +420,6 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	hd.sparkno_ffx = "s" if x["SparkOwn"] else "f"
 	hd.hitsound_ffx = String(x["SoundFfx"][0])
 	hd.guardsound_ffx = String(x["SoundFfx"][1])
-	e.snd_volume = 109 # what a PlaySnd before the hit left: none of it is the hit's
-	e.snd_freqmul = 1.5
-	e.snd_stop_on_get_hit = true
 	hd.id = int(x["Id"])
 	hd.hitgetpower = int(x["Getpower"])
 	hd.hitgivepower = int(x["Givepower"])
@@ -470,8 +434,50 @@ static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
 	hd.kill = x["Kill"]
 	hd.ground_fall = x["GroundFall"]
 	hd.reversal_attr = int(x.get("RevAttr", 0))
-	e.fall_time = int(x.get("FallTime", 0))
 	_set_hit_more(hd, x["More"])
+
+
+# A player for the hit kind: the push's, then what hit detection reads (the case's hitProps)
+static func _hit_entity(w: World, j: Dictionary, id: int) -> Entity:
+	var e := _push_entity(w, j, id)
+	var h: Dictionary = j["Hit"]
+	e.constants = e.char_data.constants # one dictionary, as a player's (trace_lib.gd)
+	e.char_data.constants["data.airjuggle"] = int(h["Airjuggle"])
+	if h["Ikemen"]:
+		e.char_data.ikemen_version = [1, 0, 0]
+	e.state_owner = e.char_data
+	e.player_no = id - 56
+	e.team_side = int(h["Teamside"])
+	for key in ["data.sparkno", "data.guard.sparkno", "data.hitsound.channel", "data.guardsound.channel",
+			"size.attack.depth.top", "size.attack.depth.bottom"]:
+		e.char_data.constants[key] = 0 # as the oracle's character holds them (zero), for HitDef.reset
+	var hd = e.hitdef
+	hd.reset(e)
+	_set_hit_def(hd, h)
+	hd.playerid = id
+	e.atk_tmp = int(h["Atktmp"])
+	e.hit_tmp = int(h["Hittmp"])
+	e.juggle = int(h["Juggle"])
+	e.unhittable_time = int(h["UnhittableTime"])
+	e.super_move_time = int(h["MoveTimes"][0])
+	e.pause_move_time = int(h["MoveTimes"][1])
+	e.state_type = String(h["StateType"])
+	e.state_no = int(h["StateNo"])
+	var slots: Array = h["Hitby"] if h["Hitby"] != null else []
+	for i in slots.size():
+		var hb: Dictionary = slots[i]
+		e.hitby[i] = [int(hb["Flag"]), int(hb["Time"]), hb["Not"], -1, -2, hb["Stack"]]
+	e.hitdef_targets.clear()
+	for v in (h["HitdefTargets"] if h["HitdefTargets"] != null else []):
+		e.hitdef_targets.append(int(v))
+	e.move_contact_type = int(h["Contact"][0])
+	e.move_contact_time = int(h["Contact"][1])
+	e.targets = PackedInt32Array(h["Targets"] if h["Targets"] != null else [])
+	var x: Dictionary = h["Res"]
+	e.snd_volume = 109 # what a PlaySnd before the hit left: none of it is the hit's
+	e.snd_freqmul = 1.5
+	e.snd_stop_on_get_hit = true
+	e.fall_time = int(x.get("FallTime", 0))
 	hd.playerno = e.player_no
 	hd.state_pn = e.player_no
 	if x["Score"]:
@@ -619,6 +625,8 @@ static func _run_own(w: World, k: Dictionary) -> String:
 			return _run_explods(w, es, op["Explods"])
 		"effects":
 			return _run_effects(w, es, op["Effects"])
+		"shots":
+			return _run_shots(w, k["chars"], es, op["Shots"])
 	var targets: Array = op["Targets"] if op["Targets"] != null else []
 	for i in targets.size():
 		var t: Dictionary = targets[i]
@@ -884,9 +892,11 @@ static func _run_pause(w: World, es: Array[Entity], op: Dictionary) -> String:
 	return " | ".join(out)
 
 
-# A set of a case's actions, their totals as IKEMEN GO's reader computes them (anim.go 413-435)
+# A set of a case's actions, their totals as IKEMEN GO's reader computes them (anim.go 413-435), with their boxes where it gives any
 static func _actions(j: Dictionary) -> AnimClock.AnimSet:
 	var set := AnimClock.AnimSet.new()
+	var starts := [PackedInt32Array([0]), PackedInt32Array([0])]
+	var bits := [PackedInt32Array(), PackedInt32Array()]
 	for no in j:
 		var times := PackedInt32Array(j[no]["Times"])
 		var loop := int(j[no]["Loop"])
@@ -908,7 +918,18 @@ static func _actions(j: Dictionary) -> AnimClock.AnimSet:
 		set.total_times.append(total)
 		set.loop_times.append(looping)
 		set.pre_loop_times.append(before)
+		for elem in times.size():
+			for group in 2:
+				var boxes = j[no]["Boxes"][elem][group] if j[no].get("Boxes") != null else null
+				for box in (boxes if boxes != null else []):
+					for v in box:
+						bits[group].append(("0x" + String(v)).hex_to_int())
+				starts[group].append(bits[group].size() / 4)
 	set.first.append(set.times.size())
+	set.clsn1_first = starts[0]
+	set.clsn2_first = starts[1]
+	set.clsn1 = bits[0]
+	set.clsn2 = bits[1]
 	return set
 
 
@@ -1057,6 +1078,204 @@ static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
 				drawn.append("%s %s %s %s %s %s %d %d %d" % [names[x], _h(at.x), _h(at.y), _h(size.x), _h(size.y), _h(x.action_scale()),
 						int(x.on_screen), int(item.undarkened()), whose])
 			line += " / drawn " + "; ".join(drawn)
+		out.append(line)
+	return " | ".join(out)
+
+
+# All that the runtime keeps of a projectile, as proj_cases.go's shotState writes it
+static func _shot_state(p) -> String:
+	var h = p.hitdef
+	var an := "none" if p.anim == null else "%d %d %d %d shows %d" % [p.anim.cur_elem, p.anim.cur_elem_time, p.anim.cur_time, int(p.anim.loop_end),
+		p.cur_frame - p.anim.base]
+	return ("%d of %d st %d %d pos %s %s %s v %s f %s sc %s %s cs %s %s rm %d %d hits %d miss %d %d pr %d %d b %d %d %d %d hp %d fz %d ct %d " +
+		"held %d an %s hd %d chain %d %s by %d %d %d %d gd %s %s %s %s jg %d ho %d mul %s") % [p.id, p.owner.id, p.status, p.anim_no,
+		_h3(p.pos), _h3(p.old_pos), _h3(p.inter_pos), _h3(p.velocity), _h(p.facing), _h(p.scale.x), _h(p.scale.y), _h(p.clsn_scale.x),
+		_h(p.clsn_scale.y), int(p.remove), p.remove_time, p.hits, p.miss_time, p.miss_left, p.priority, p.sprpriority, p.edge_bound, p.stage_bound,
+		p.height_bound.x, p.height_bound.y, p.hit_pause, int(p.frozen), int(p.contact), int(p.held), an, h.attr, h.chainid, _ints(h.nochainid),
+		h.state_pn, h.playerno, h.playerid, h.projid, _h(h.guard_dist_x[0]), _h(h.guard_dist_x[1]), _h(h.guard_dist_y[0]), _h(h.guard_dist_y[1]),
+		h.air_juggle, h.hitonce, _h(p.attack_mul[0])]
+
+
+static func _shot_char(w: World, e: Entity) -> String:
+	var p := e.palfx
+	return "%d %d lt %d a %d fx %d %d %d %d %s%s" % [int(e.in_guard_dist), e.atk_tmp, int(e.hitdef.ltypehit), {"S": 1, "C": 2, "A": 4, "L": 8}[e.state_type],
+		p.time, p.add.x, p.mul.y, p.sinadd.z, _hit_state(w, e), _own_state(e)]
+
+
+static func _shot_triggers(e: Entity) -> String:
+	var out := str(e.num_proj())
+	for id in [-1, 0, 1, 2]:
+		out += " %d:%d:%d:%d:%d" % [e.num_proj_id(id), e.proj_hit_time(id), e.proj_guarded_time(id), e.proj_contact_time_of(id), e.proj_cancel_time(id)]
+	return out
+
+
+# A projectile, with the case's parameters, as the generated code makes one
+static func _make_shot(e: Entity, j: Dictionary) -> void:
+	var was := e.minus
+	e.minus = int(j["Minus"])
+	if e.proj_begin():
+		var p := e.projectile
+		var hd := p.hitdef
+		var dist := [hd.guard_dist_x, hd.guard_dist_y]
+		_set_hit_def(hd, j["Hit"])
+		if not j["Dist"]:
+			hd.guard_dist_x = dist[0]
+			hd.guard_dist_y = dist[1]
+		hd.air_juggle = int(j["Juggle"])
+		hd.p2stateno = int(j["P2stateno"])
+		hd.p2getp1state = j["P2getp1state"]
+		if j.get("Fx") != null:
+			hd.palfx = Entity.PalFx.new()
+			hd.palfx.clear(true)
+			_ask_effect(hd.palfx, j["Fx"])
+			hd.palfx.invertblend = int(j["Fx"]["Blend"])
+		p.id = int(j["Id"])
+		p.remove = j["Goes"]
+		p.remove_time = int(j["Remove"])
+		p.miss_time = int(j["Miss"])
+		p.hits = int(j["Hits"])
+		p.priority = int(j["Priority"])
+		p.sprpriority = int(j["Prio"])
+		p.scale = Vector2(_f(j["Scale"][0]), _f(j["Scale"][1]))
+		p.velocity = _v3(j["Vel"])
+		p.offset = _v3(j["Off"])
+		p.postype = j["Postype"]
+		if j["Bounds"] != null:
+			p.edge_bound = int(j["Bounds"][0])
+			p.stage_bound = int(j["Bounds"][1])
+			p.height_bound = Vector2i(int(j["Bounds"][2]), int(j["Bounds"][3]))
+		p.set_anim(j["Ffx"], int(j["Anim"]))
+		e.proj_end()
+	e.minus = was
+
+
+# proj_cases.go's shotMuls
+const SHOT_MULS := {"attack.lifetopowermul": 0.7, "gethit.lifetopowermul": 0.6, "lifetodizzypointsmul": 1.8, "lifetoguardpointsmul": 1.5,
+	"lifetoredlifemul": 0.75}
+
+
+# The projectiles' steps, as proj_cases.go's runShots takes them: each through the calls the generated code and the tick make
+static func _run_shots(w: World, js: Array, es: Array[Entity], op: Dictionary) -> String:
+	w.game_width = _f(op["Width"])
+	w.camera.screen_pos[0] = _f(op["CamX"])
+	w.camera.scale = _f(op["CamScale"])
+	w.camera.xmin_cam = _f(op["CamEnds"][0])
+	w.camera.xmax_cam = _f(op["CamEnds"][1])
+	w.xmin = _f(op["Ends"][0])
+	w.xmax = _f(op["Ends"][1])
+	w.common_anims = _actions(op["Common"])
+	w.tick_count_f = 0.0
+	w.last_tick = 0.0
+	for i in es.size():
+		var e := es[i]
+		e.char_data.mugen_version = [int(op["Mugen"][i][0]), int(op["Mugen"][i][1])]
+		e.char_data.anims = _actions(op["Actions"][i])
+		e.palfx.e_add.x = 11 + i
+		var d: Array = op["Dist"][i]
+		var given := {"size.proj.doscale": int(op["Doscale"][i]), "size.proj.attack.dist": _f(d[0]), "size.proj.attack.dist.width.back": _f(d[1]),
+			"size.proj.attack.dist.height.top": _f(d[2]), "size.proj.attack.dist.height.bottom": _f(d[3]), "size.proj.attack.dist.depth.top": _f(d[4]),
+			"size.proj.attack.dist.depth.bottom": _f(d[5])}
+		e.char_data.constants.merge(given, true)
+		for key in SHOT_MULS:
+			e.char_data.table["default." + key] = S.f32(SHOT_MULS[key])
+			e.char_data.table["super." + key] = S.f32(S.f32(SHOT_MULS[key]) / 4.0)
+	_swap_anims(js, es)
+	for e in es:
+		e.hitdef.finalize(e)
+	w.run_order.clear()
+	for i in op["Order"]:
+		w.run_order.append(es[int(i)])
+	var last := {}
+	var out := PackedStringArray()
+	for s in op["Steps"]:
+		var e := es[int(s["C"])]
+		var line: String = s["What"]
+		match s["What"]:
+			"make":
+				_make_shot(e, s["Made"])
+			"frame":
+				w.next_add_time = _f(s["Spd"])
+				w.update_projectiles(s["Begins"], s["Ends"])
+				if s["Ends"]:
+					w.trade_projectiles()
+					for g in w.sorted_order():
+						w.hit_detection_player(g)
+					for g in w.run_order:
+						w.hit_detection_projectile(g)
+					for g in es:
+						StateRunner.tick_contact(g)
+					for p in w.projectiles:
+						p.tick()
+				for p in w.projectiles:
+					p.cue(s["Next"][0], s["Next"][1])
+			"pauses":
+				w.super_time = int(s["Super"])
+				w.pause_time = int(s["Pause"])
+			"char":
+				var x: Dictionary = s["Char"]
+				e.pos.x = _f(x["Pos"][0])
+				e.pos.y = _f(x["Pos"][1])
+				e.facing = _f(x["Facing"])
+				e.attack_mul[0] = _f(x["Attack"])
+				e.act_tmp = int(x["Acttmp"])
+				e.hit_tmp = int(x["Hittmp"])
+				e.changing_state = x["Changing"]
+				e.prev_fall_flag = x["FellBack"]
+				e.state_type = x["StateType"]
+				e.move_type = x["MoveType"]
+				e.state_no = int(x["StateNo"])
+				e.life = int(x["Life"])
+				e.ignore_darken_time = int(x["Dark"])
+				e.get_hit = x["GetHit"]
+				e.guard_flag = x["Guarding"]
+				e.disabled = x["Out"] == 1
+				e.standby = x["Out"] == 2
+				e.ko = false
+				e.ghv.targeted_by = []
+				for v in (x["TargetedBy"] if x["TargetedBy"] != null else []):
+					e.ghv.targeted_by.append([int(v[0]), int(v[1])])
+				e.ghv.hitshaketime = 0
+				e.ghv.damage = 0
+				e.in_guard_dist = false
+				e.unhittable_time = 0
+		if Unported.reason != "":
+			if not Unported.reason.contains("a blow with P in its hitflag"):
+				push_error("shots: " + Unported.reason)
+			return "stop" if Unported.reason.contains("a blow with P in its hitflag") else "? " + Unported.reason
+		var names := {}
+		var count := PackedInt32Array()
+		count.resize(es.size())
+		for p in w.projectiles:
+			names[p] = "%d.%d" % [p.player_no, count[p.player_no]]
+			count[p.player_no] += 1
+		for i in es.size():
+			for p in w.projectiles:
+				if p.player_no == i:
+					var now := _shot_state(p)
+					if now != last.get(p, ""):
+						last[p] = now
+						line += " / %s %s" % [names[p], now]
+			line += " / %d: %d" % [i, w.projectiles_of(i)]
+		for i in es.size():
+			var now := _shot_char(w, es[i])
+			if now != last.get(i, ""):
+				last[i] = now
+				line += " / P%d %s" % [i, now]
+			line += " / %d says %s" % [i, _shot_triggers(es[i])]
+		if s["What"] == "frame":
+			var drawn := PackedStringArray()
+			for item in DrawOrder.of(w):
+				var whose: int = 0 if item.palfx() == null else item.palfx().e_add.x
+				if item.projectile == null and item.explod == null:
+					drawn.append("P%d %d %d" % [es.find(item.entity), int(item.undarkened()), whose])
+					continue
+				var x = item.projectile if item.projectile != null else item.explod
+				var name: String = "shot " + names[x] if item.projectile != null else "%d.%d" % [es.find(item.entity), item.entity.explods.find(x)]
+				var at: Vector2 = x.draw_pos()
+				var size: Vector2 = x.draw_scale()
+				drawn.append("%s %s %s %s %s %s %d %d %d" % [name, _h(at.x), _h(at.y), _h(size.x), _h(size.y), _h(x.action_scale()),
+						int(item.explod != null and x.on_screen), int(item.undarkened()), whose])
+			line += " / rand %d shake %d %s / drawn %s" % [w.randseed, w.env_shake.time, _h(w.env_shake.ampl), "; ".join(drawn)]
 		out.append(line)
 	return " | ".join(out)
 

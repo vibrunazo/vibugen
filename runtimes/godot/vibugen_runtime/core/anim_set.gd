@@ -5,6 +5,8 @@
 class_name VibugenAnimSet
 extends Resource
 
+const Support = preload("res://vibugen_runtime/core/support.gd")
+
 ## Each action's number, in number order.
 @export var numbers := PackedInt32Array()
 ## Where each action's elements begin in times, and one more entry: where the last action's end.
@@ -35,3 +37,16 @@ func index_of(no: int) -> int:
 		for i in numbers.size():
 			_index[numbers[i]] = i
 	return _index.get(no, -1)
+
+
+# The boxes of an element, as an index into the set's arrays: group 1 its Clsn1, 2 its Clsn2, each left, top, right, bottom
+static func boxes(set: Resource, elem: int, group: int) -> Array:
+	var starts: PackedInt32Array = set.clsn1_first if group == 1 else set.clsn2_first
+	var bits: PackedInt32Array = set.clsn1 if group == 1 else set.clsn2
+	var out := []
+	for k in range(starts[elem], starts[elem + 1]):
+		var box := []
+		for c in 4:
+			box.append(Support.f32_from_bits(bits[4 * k + c] & 0xFFFFFFFF))
+		out.append(box)
+	return out

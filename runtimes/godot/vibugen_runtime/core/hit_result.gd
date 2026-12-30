@@ -1,5 +1,5 @@
-# A hit's result: IKEMEN GO's Char.hitResultCheck (char.go 10792-11716) for a player's HitDef against a player, and
-# the end of CharList.hitDetectionPlayer that acts on it (13535-13657). A port of IKEMEN GO's code, under IKEMEN GO's
+# A hit's result: IKEMEN GO's Char.hitResultCheck (char.go 10792-11716) for a player's HitDef or a projectile's against a player, and
+# the ends of CharList.hitDetectionPlayer (13535-13657) and hitDetectionProjectile (13816-13829) that act on it. A port of IKEMEN GO's code, under IKEMEN GO's
 # MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Ported: a hit (hitResult 1) on a getter
 # standing, crouching, in the air or lying down, with a fall or without, a KO, a guarded hit (hitResult 2), and a hit of
 # type None (hitResult -1), and a ReversalDef that reverses an attack (-1 too). Every other arm a character can reach stops the run by
@@ -26,10 +26,20 @@ static func _stop_hit(what: String) -> bool:
 	return false
 
 
-# Char.hitResultCheck (char.go 10792-11716), c the attacker, for its own HitDef (no projectile)
-static func check(c, getter) -> int:
+# Char.hitResultCheck (char.go 10792-11716), c the attacker, for its own HitDef or for that of its projectile proj, whose place, facing
+# and attack multipliers count then in place of c's. What a hit does to the attacker, a projectile's leaves out: its sprite priority, its
+# facing, its targets of the HitDef, the corner push and hitonce's drop of the other targets
+static func check(c, getter, proj = null) -> int:
 	var hd = c.hitdef
 	var attack_mul: Array = c.attack_mul
+	var pos_diff := Vector3.ZERO # from c to the projectile, in the projectile's units (10807-10811)
+	if proj != null:
+		hd = proj.hitdef
+		attack_mul = proj.attack_mul
+		pos_diff = proj.pos - c.pos * Support.f32(c.local_scale / proj.local_scale)
+		if c.state_type == "L": # one lying down hits with no projectile (10813-10817)
+			c.hitdef.ltypehit = true
+			return 0
 	# p2stateno's and p1stateno's early returns (10821-10834)
 	if getter.changing_state and getter.state_owner_player_no() != hd.state_pn:
 		if getter.get_hit:
@@ -66,11 +76,11 @@ static func check(c, getter) -> int:
 	# where the hit sends the getter, unless one of this tick has already changed its state (10903-10986)
 	var p2s := false
 	if not getter.changing_state or not getter.get_hit:
-		var slot := _override_slot(c, getter)
+		var slot := _override_slot(c, getter, hd, proj != null)
 		c.mhv_overridden = false
 		if slot >= 0:
-			# with p1stateno or p2stateno the HitDef misses (10930-10936; missonoverride is IKEMEN GO's own: -1)
-			if hd.p1stateno >= 0 or hd.p2stateno >= 0:
+			# with p1stateno or p2stateno the HitDef misses, a projectile's does not (10930-10936; missonoverride is IKEMEN GO's own: -1)
+			if proj == null and (hd.p1stateno >= 0 or hd.p2stateno >= 0):
 				return 0
 			c.mhv_overridden = true
 			getter.hover_idx = slot
@@ -85,7 +95,8 @@ static func check(c, getter) -> int:
 				p2s = true
 				getter.hover_idx = -1
 	var unguarded: bool = absi(hit_result) == 1
-	c.hitdef_targets_buffer.append(getter.id)
+	if proj == null:
+		c.hitdef_targets_buffer.append(getter.id)
 	var ghvset: bool = not getter.get_hit or not getter.changing_state or p2s
 	var ghv = getter.ghv
 	if ghvset:
@@ -98,12 +109,12 @@ static func check(c, getter) -> int:
 		ghv.groundtype = hd.ground_type
 		ghv.airtype = hd.air_type
 		ghv.hit_type = ghv.airtype if getter.state_type == "A" else ghv.groundtype
-		if hd.p1sprpriority != HitDef.IERR:
+		if proj == null and hd.p1sprpriority != HitDef.IERR:
 			c.spr_priority = hd.p1sprpriority
 		getter.spr_priority = hd.p2sprpriority
 	# the attacker's facing (11015-11027), as it is for a guarded hit and one of type None
-	var byf: float = c.facing
-	if hit_result != 1:
+	var byf: float = c.facing if proj == null else proj.facing
+	if hit_result != 1 or proj != null:
 		pass
 	elif hd.p1getp2facing != 0:
 		byf = getter.facing
@@ -111,19 +122,60 @@ static func check(c, getter) -> int:
 			byf *= -1
 	elif hd.p1facing < 0:
 		byf *= -1
-	if hit_result > 0 and not _get_hit(c, getter, byf, ghvset, p2s, getter_in_combo, hit_result == 2):
+	if hit_result > 0 and not _get_hit(c, getter, hd, attack_mul, c.pos + pos_diff, byf, ghvset, p2s, getter_in_combo,
+			hit_result == 2):
 		return 0
-	# the hits received (11451-11455): a reversal adds its numhits too, where one of type None adds none. The fight screen's combo
-	# count is not ported
+	# the hits received (11451-11455): a reversal adds its numhits too, where one of type None adds none: of c's own
+	# HitDef's type None, a projectile's hit too. The fight screen's combo count is not ported
 	if unguarded and (ghvset or getter.get_hit) and getter.hover_idx < 0 and \
-			(hd.air_type if getter.state_type == "A" else hd.ground_type) != HT_NONE:
+			(c.hitdef.air_type if getter.state_type == "A" else c.hitdef.ground_type) != HT_NONE:
 		getter.received_hits += hd.numhits
 	# the score (11450-11461)
 	if unguarded and (not is_nan(hd.score[0]) or not is_nan(hd.score[1])):
 		return _stop("a HitDef's score")
-	# the spark's offset, kept for MoveHitVar (11464-11531), then the hit's spark and sound or the guard's (11538-11572)
-	# A reversal measures it from the one reversed to the reverser, and adds the y of the reversed HitDef's (11497-11499, 11541)
-	var off := [0.0, 0.0, 0.0]
+	# the hit's spark and sound or the guard's (11538-11572). A reversal's spark is the one reversed's
+	var spark_at := _spark_offset(c, getter, hd) if proj == null else _projectile_spark_offset(c, hd, proj, pos_diff)
+	var p1 = getter if hd.reversal_attr > 0 else c
+	var sparkno: int = hd.sparkno if unguarded else hd.guard_sparkno
+	if sparkno >= 0:
+		c.spawn_spark(sparkno, hd.sparkno_ffx if unguarded else hd.guard_sparkno_ffx, spark_at,
+				Support.I32_MIN, p1)
+	var sound: Array = hd.hitsound if unguarded else hd.guardsound
+	if sound[0] >= 0 and sound[1] >= 0:
+		c.snd_begin()
+		c.snd_ffx = hd.hitsound_ffx if unguarded else hd.guardsound_ffx
+		c.snd_group = sound[0]
+		c.snd_number = sound[1]
+		c.snd_channel = hd.hitsound_channel if unguarded else hd.guardsound_channel
+		c.play_sound()
+	# the targets (11576-11605): a helper stopped before detection reached here. One that a HitOverride takes is none
+	var overridden: bool = getter.hover_idx >= 0
+	if not overridden:
+		if proj == null and hd.hitonce > 0:
+			c.target_drop_keep(getter.id)
+		c.add_target(getter.id)
+		ghv.add_id(c.id, int(c.char_data.constants["data.airjuggle"]))
+	if not ghvset:
+		return hit_result
+	getter.p1_facing = 0.0
+	if overridden: # 11632-11635
+		pass
+	elif unguarded:
+		_after_unguarded(c, getter, hd, proj != null, byf, hit_result)
+	elif hit_result == 2 and proj == null: # the corner push of a guard, standing, crouching or in the air (11705-11713)
+		var veloff: float = hd.airguard_cornerpush_veloff if getter.state_type == "A" else hd.guard_cornerpush_veloff
+		c.mhv_cornerpush_veloff = Support.f32(veloff * c.facing)
+	if proj == null:
+		byf = c.p1_facing if c.p1_facing != 0 else c.facing
+	_invert_xvel(getter, byf)
+	return hit_result
+
+
+# Where a hit's spark goes, from the one it is made by, in c's units (11464-11531): the front of the one hit, less sparkxy; kept for
+# MoveHitVar, made or not. A reversal measures it from the one reversed to the reverser, and adds the y of the reversed HitDef's
+# (11497-11499, 11541)
+static func _spark_offset(c, getter, hd) -> Array:
+	var off := [0.0, 0.0]
 	var reversal: bool = hd.reversal_attr > 0
 	var p1 = getter if reversal else c
 	var p2 = c if reversal else getter
@@ -138,45 +190,25 @@ static func check(c, getter) -> int:
 	if reversal:
 		off[1] = Support.f32(off[1] + Support.f32(getter.hitdef.sparkxy[1] * c.local_scale))
 	c.mhv_sparkxy = [Support.f32(off[0] / c.local_scale), Support.f32(off[1] / c.local_scale)]
-	var sparkno: int = hd.sparkno if unguarded else hd.guard_sparkno
-	if sparkno >= 0:
-		c.spawn_spark(sparkno, hd.sparkno_ffx if unguarded else hd.guard_sparkno_ffx, c.mhv_sparkxy,
-				Support.I32_MIN, p1)
-	var sound: Array = hd.hitsound if unguarded else hd.guardsound
-	if sound[0] >= 0 and sound[1] >= 0:
-		c.snd_begin()
-		c.snd_ffx = hd.hitsound_ffx if unguarded else hd.guardsound_ffx
-		c.snd_group = sound[0]
-		c.snd_number = sound[1]
-		c.snd_channel = hd.hitsound_channel if unguarded else hd.guardsound_channel
-		c.play_sound()
-	# the targets (11576-11605): a helper stopped before detection reached here. One that a HitOverride takes is none
-	var overridden: bool = getter.hover_idx >= 0
-	if not overridden:
-		if hd.hitonce > 0:
-			c.target_drop_keep(getter.id)
-		c.add_target(getter.id)
-		ghv.add_id(c.id, int(c.char_data.constants["data.airjuggle"]))
-	if not ghvset:
-		return hit_result
-	getter.p1_facing = 0.0
-	if overridden: # 11632-11635
-		pass
-	elif unguarded:
-		if not _after_unguarded(c, getter, byf, hit_result):
-			return 0
-	elif hit_result == 2: # the corner push of a guard, standing, crouching or in the air (11705-11713)
-		var veloff: float = hd.airguard_cornerpush_veloff if getter.state_type == "A" else hd.guard_cornerpush_veloff
-		c.mhv_cornerpush_veloff = Support.f32(veloff * c.facing)
-	_invert_xvel(c, getter)
-	return hit_result
+	return c.mhv_sparkxy
+
+
+# The same for a projectile's hit (11466-11511): from the projectile's axis, sparkxy the way it faces, wherever the one hit is
+static func _projectile_spark_offset(c, hd, proj, pos_diff: Vector3) -> Array:
+	var x := Support.f32(Support.f32(pos_diff.x * c.facing) * c.local_scale)
+	x = Support.f32(x + Support.f32(hd.sparkxy[0] * proj.facing * c.facing * c.local_scale))
+	var y := Support.f32(Support.f32(pos_diff.y * c.local_scale) + Support.f32(hd.sparkxy[1] * c.local_scale))
+	return [Support.f32(x / c.local_scale), Support.f32(y / c.local_scale)]
 
 
 # The getter's first HitOverride slot that takes the attack (char.go 10906-10944), or -1: one that is active, shares the attack's
-# type, and whose S, C and A hold the attacker's state type, not its HitDef's. guardflag and guardflag.not are IKEMEN GO's own
-static func _override_slot(c, getter) -> int:
-	var type: int = c.hitdef.attr & ~HitDef.ST_MASK
+# type, and whose S, C and A hold the attacker's state type, not its HitDef's; of a projectile, its HitDef's. guardflag and
+# guardflag.not are IKEMEN GO's own
+static func _override_slot(c, getter, hd, of_projectile: bool) -> int:
+	var type: int = hd.attr & ~HitDef.ST_MASK
 	var from: int = {"S": HitDef.ST_S, "C": HitDef.ST_C, "A": HitDef.ST_A, "L": 8}[c.state_type]
+	if of_projectile:
+		from = hd.attr & HitDef.ST_MASK
 	for i in getter.hover.size():
 		var ho: Array = getter.hover[i]
 		if ho[2] != 0 and ho[0] & type != 0 and ho[0] & from != 0:
@@ -197,11 +229,10 @@ static func _overridden(getter, hd, hit_result: int) -> int:
 
 
 # hitResultCheck's part for a hit not guarded (11638-11703), one of type None included: the facings, the fall's juggle
-# points, p1stateno, PalFX, EnvShake and the corner push. False when the run stopped by name.
-static func _after_unguarded(c, getter, byf: float, hit_result: int) -> bool:
-	var hd = c.hitdef
+# points, p1stateno, PalFX, EnvShake and the corner push.
+static func _after_unguarded(c, getter, hd, of_projectile: bool, byf: float, hit_result: int) -> void:
 	var ghv = getter.ghv
-	if (hd.p1getp2facing != 0 or hd.p1facing < 0) and c.facing != byf:
+	if not of_projectile and (hd.p1getp2facing != 0 or hd.p1facing < 0) and c.facing != byf:
 		c.p1_facing = byf
 	if hd.p2facing < 0:
 		getter.p1_facing = byf
@@ -213,11 +244,12 @@ static func _after_unguarded(c, getter, byf: float, hit_result: int) -> bool:
 	if hd.p1stateno >= 0 and StateRunner.state_change_1(c, hd.p1stateno, c.world.char_data_of(hd.state_pn)):
 		c.ctrl = false
 	# the juggle points spent when the getter was falling before the hit or is after it (11655-11666): AssertSpecial's
-	# nojugglecheck is refused; the cost goes back to 0 either way
+	# nojugglecheck is refused; the character's cost goes back to 0 either way, a projectile's own as its tick ends (Projectile.tick)
 	if getter.prev_fall_flag or ghv.fallflag:
 		var last: Array = ghv.targeted_by[ghv.targeted_by.size() - 1]
-		last[1] = Support.i32(last[1] - c.juggle)
-		c.juggle = 0
+		last[1] = Support.i32(last[1] - (hd.air_juggle if of_projectile else c.juggle))
+		if not of_projectile:
+			c.juggle = 0
 	if hd.palfx != null and hd.palfx.time > 0:
 		getter.palfx.take(hd.palfx)
 	if hd.envshake_time > 0:
@@ -227,17 +259,15 @@ static func _after_unguarded(c, getter, byf: float, hit_result: int) -> bool:
 		veloff = hd.air_cornerpush_veloff
 	elif getter.state_type == "L":
 		veloff = hd.down_cornerpush_veloff
-	if hit_result > 0:
+	if hit_result > 0 and not of_projectile:
 		c.mhv_cornerpush_veloff = Support.f32(veloff * c.facing)
-	return true
 
 
 # hitResultCheck's part for a getter that takes the hit or guards it (11029-11449), which type None skips: the
-# GetHitVars, the get-hit flag, the damage, the KO, power, the counter hit and the counts; byf the attacker's facing, p2s a
-# p2stateno taken. False when the run stopped by name.
-static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_combo: bool, guarded: bool) -> bool:
-	var hd = c.hitdef
-	var attack_mul: Array = c.attack_mul
+# GetHitVars, the get-hit flag, the damage, the KO, power, the counter hit and the counts; by_pos and byf the place and the facing of
+# what hits, the attacker or its projectile, p2s a p2stateno taken. False when the run stopped by name.
+static func _get_hit(c, getter, hd, attack_mul: Array, by_pos: Vector3, byf: float, ghvset: bool, p2s: bool, getter_in_combo: bool,
+		guarded: bool) -> bool:
 	var ghv = getter.ghv
 	# the getter hit (11029-11421)
 	if not guarded:
@@ -267,12 +297,12 @@ static func _get_hit(c, getter, byf: float, ghvset: bool, p2s: bool, getter_in_c
 		if guarded:
 			_guard_values(getter, hd, byf, scaleratio)
 		else:
-			_hit_values(c, getter, byf, scaleratio, getter_in_combo)
+			_hit_values(c, getter, hd, byf, scaleratio, getter_in_combo)
 		ghv.groundanimtype = hd.animtype
 		ghv.airanimtype = hd.air_animtype
 		ghv.fall_animtype = hd.fall_animtype
 		ghv.animtype = getter.gethit_animtype()
-		var snap := _snap(c, getter, hd, byf, scaleratio, not guarded or getter.state_type == "A")
+		var snap := _snap(c, getter, hd, by_pos, byf, scaleratio, not guarded or getter.state_type == "A")
 		# a snap with a time binds the getter, on the axes on which it moved it (11277-11297), unless a HitOverride takes it
 		if hd.snaptime != 0 and getter.hover_idx < 0:
 			getter.set_bind_to(c)
@@ -350,8 +380,7 @@ static func _guard_values(getter, hd, byf: float, scaleratio: float) -> void:
 
 
 # The GetHitVars of a hit that is not guarded (11106-11201)
-static func _hit_values(c, getter, byf: float, scaleratio: float, getter_in_combo: bool) -> void:
-	var hd = c.hitdef
+static func _hit_values(c, getter, hd, byf: float, scaleratio: float, getter_in_combo: bool) -> void:
 	var ghv = getter.ghv
 	ghv.guarded = false
 	ghv.hitshaketime = maxi(0, hd.pausetime[1])
@@ -455,8 +484,7 @@ static func _ko(getter) -> void:
 
 # minDist, maxDist and snap (11210-11264): the offsets a get-hit state may read; snap_y false for a guard on the ground,
 # which none moves in y (11242). It returns the place on each axis, NaN where the getter stays
-static func _snap(c, getter, hd, byf: float, scaleratio: float, snap_y: bool) -> Array:
-	var by_pos: Vector3 = c.pos
+static func _snap(c, getter, hd, by_pos: Vector3, byf: float, scaleratio: float, snap_y: bool) -> Array:
 	var snap := [NAN, NAN, NAN]
 	var gls: float = Support.f32(getter.local_scale / c.local_scale)
 	if not is_nan(hd.mindist[0]):
@@ -497,8 +525,7 @@ static func _set_vel(ghv, v: Array, scaleratio: float, byf: float) -> void:
 
 
 # invertXvel (11612-11627): a getter facing the way the attack goes has its high and low swapped
-static func _invert_xvel(c, getter) -> void:
-	var byf: float = c.p1_facing if c.p1_facing != 0 else c.facing
+static func _invert_xvel(getter, byf: float) -> void:
 	if (getter.facing < 0) == (byf < 0):
 		var g = getter.ghv
 		if g.groundtype == 1 or g.groundtype == 2:
@@ -573,3 +600,13 @@ static func _reversed(c, getter, hpfix: bool) -> void:
 		getter.hit_tmp = -1
 	if not getter.get_hit:
 		getter.hit_pause_time = maxi(1, Support.i32(hd.pausetime[1] + int(hpfix)))
+
+
+# CharList.hitDetectionProjectile after the boxes meet (char.go 13816-13829), for a hit, one of type None (-1, -2) or a guarded one: the
+# contact its tick counts, its pause, one tick shorter for a WinMUGEN character, and the contact its owner's triggers read
+static func after_projectile_hit(c, p, hit_result: int) -> void:
+	p.contact = true
+	var guarded := absi(hit_result) != 1
+	var pause: int = p.hitdef.guard_pausetime[0] if guarded else p.hitdef.pausetime[0]
+	p.hit_pause = maxi(0, Support.i32(pause - int(c.char_data.mugen_version[0] == 0)))
+	c.set_proj_contact(p, p.PC_GUARDED if guarded else p.PC_HIT)

@@ -27,13 +27,16 @@ var groundFights = []struct {
 	{"p58ik", "vgfalli", []string{"vgfalli", "vgfalli"}, true, -1},
 	{"p58io", "vgfalli", []string{"vgfalli", "vgfalli"}, true, -1},
 	{"p69", "vgexplod", []string{"vgexploda", "vgexplodb"}, true, -1},
+	{"p78", "vgshot", []string{"vgshota", "vgshotb"}, true, -1},
+	{"p78x", "vgshot", []string{"vgshotb", "vgshota"}, true, -1},
 }
 
 // TestGroundShift: what reads or sets a character's own height takes it from the ground it stands on (Entity.ground_y) and not
 // from 0. Every other test's ground is 0, where the two are one. Each fight runs twice, as it is and with the players and
 // their ground 64 lower, and the second must write what the first does, but for a y, which is 64 more. The runs reach the eight
 // places (spikes/platformer/README.md): Pos y and PosSet y and the landing in all of them; the air jump in p40; a hit on
-// one who lies, its velocity and its offset in p58i's g, h, k and o; a slide's dust in p69.
+// one who lies, its velocity and its offset in p58i's g, h, k and o; a slide's dust in p69; where a
+// projectile is made from the screen's edges, and how high it may go, in p78 and p78x.
 func TestGroundShift(t *testing.T) {
 	needGodot(t)
 	for _, f := range groundFights {
@@ -117,14 +120,14 @@ func TestGroundShift(t *testing.T) {
 }
 
 // groundDiffs compares two runs' traces line by line and value by value: a player's y must be groundShift more in the
-// second (in the units of one of the characters), an explod's that or the same (one placed from the screen), the camera's height is not compared, and all the rest is
+// second (in the units of one of the characters), and a projectile's, an explod's that or the same (one placed from the screen), the camera's height is not compared, and all the rest is
 // the same: to within 0.001, for a 32-bit number keeps fewer places further from 0. It gives what differs and how many players' ys it compared.
 func groundDiffs(flat, low []string, scales []float64) (diffs []string, ys int) {
 	if len(flat) != len(low) {
 		diffs = append(diffs, strconv.Itoa(len(flat))+" lines, and "+strconv.Itoa(len(low))+" on the lower ground")
 	}
 	for i := range min(len(flat), len(low)) {
-		if flat[i] == low[i] && !strings.HasPrefix(flat[i], "W ") {
+		if flat[i] == low[i] && !strings.HasPrefix(flat[i], "W ") && !strings.HasPrefix(flat[i], "J ") {
 			continue
 		}
 		cut := func(r rune) bool { return r == ' ' || r == ',' || r == '{' || r == '}' }
@@ -134,7 +137,7 @@ func groundDiffs(flat, low []string, scales []float64) (diffs []string, ys int) 
 			key, _, _ := strings.Cut(a[j], "=")
 			switch {
 			case a[0] == "K" && (key == "camy" || key == "ywb" || key == "prevh" || key == "prevlo"):
-			case key == "y" && (a[0] == "W" || a[0] == "X"):
+			case key == "y" && (a[0] == "W" || a[0] == "X" || a[0] == "J"):
 				// in the units of the character whose state it is in: vgexplodb counts twice as many
 				shifted := false
 				for _, s := range scales {

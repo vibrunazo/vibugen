@@ -16,6 +16,7 @@
 # and entity.gd; its hit detection and what a hit writes; and the KO. own: a character in another's states: the change of state
 # with its units, by a throw's hit (p1stateno, p2stateno), alone, and on the tick after a hit; and the targets let go.
 # turns: the binds, what a character does to its targets, and the pauses, step after step. drawn: the explods and the drawn effects.
+# shots: the projectiles.
 # math: Godot's math functions against Go's math
 # package, on 11 million arguments; a float32 difference on the ten million ordinary ones fails. Needs Go (cgo off),
 # Python, and GODOT_BIN, the Godot 4.8 engine; Godot runs through the owner's kit (addons/godot_kit), which ends a
@@ -64,7 +65,7 @@ case "$KIND" in
     godot harness/runner.gd 600 res://harness/camera_adapter.gd cam "$(win "$WORK/cam.cases")" \
       "$(win "$WORK/cam.results")" 2> "$WORK/cam.log" | grep "cases in"
     "$WORK/oracle" -compare "$(win "$WORK/cam.expected")" "$(win "$WORK/cam.results")" ;;
-  own | turns | drawn)
+  own | turns | drawn | shots)
     "$WORK/oracle" -own "$(win "$WORK")"
     godot harness/runner.gd 300 res://harness/camera_adapter.gd "$KIND" "$(win "$WORK/$KIND.cases")" \
       "$(win "$WORK/$KIND.results")" 2> "$WORK/$KIND.log" | grep "cases in"
@@ -73,6 +74,6 @@ case "$KIND" in
     "$WORK/oracle" -math "$(win "$WORK")"
     godot harness/mathcheck.gd 600 "$(win "$WORK")" 2> "$WORK/math.log" ;;
   *)
-    echo "kind: ops, char, cmd, blend, palfx, cam, own, turns, drawn or math" >&2
+    echo "kind: ops, char, cmd, blend, palfx, cam, own, turns, drawn, shots or math" >&2
     exit 2 ;;
 esac

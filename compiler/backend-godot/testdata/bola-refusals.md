@@ -5,24 +5,20 @@ lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refus
 A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead
 branches included; the first-reason column is what the build reports, for reading, not held.
 
-- Bola's own states: 77; with no reason in their entry or any of their controllers: 53
-- controllers: 859; with no reason: 755
-- units the build refuses: 105
+- Bola's own states: 77; with no reason in their entry or any of their controllers: 56
+- controllers: 859; with no reason: 771
+- units the build refuses: 89
 
 | Every | First | Reason |
 |---|---|---|
 | 29 | 29 | the controller DisplayToClipboard, not ported yet |
 | 27 | 26 | the redirect parent |
 | 13 | 9 | the controller DestroySelf, not ported yet |
-| 12 | 0 | the expression form Flags |
-| 10 | 9 | the controller Helper, not ported yet |
+| 10 | 10 | the controller Helper, not ported yet |
+| 8 | 0 | the expression form Flags |
 | 5 | 4 | the redirect root |
-| 5 | 5 | the trigger ProjContactTime, not ported yet |
-| 5 | 5 | the trigger ProjHitTime, not ported yet |
-| 4 | 4 | the controller Projectile, not ported yet |
 | 3 | 3 | the controller BindToParent, not ported yet |
 | 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
-| 3 | 3 | the trigger ProjGuardedTime, not ported yet |
 | 2 | 0 | the trigger Const size.head.pos.y, not ported yet |
 | 1 | 1 | AssertSpecial's flag nojugglecheck, not ported yet |
 | 1 | 1 | the controller AttackMulSet, not ported yet |

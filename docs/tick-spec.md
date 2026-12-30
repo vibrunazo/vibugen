@@ -367,7 +367,10 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
   contact tick for `pausetime = 8, …`, then down to 0 [run: probe 18, a `mugenversion` 1.0 character]. The + 1
   (`hpfix`) is for `mugenversion` 1.x and IKEMEN GO characters; a WinMUGEN character's is `pausetime[0]` [run: probe 55,
   run h against run h09]. A projectile's hit does not pause its owner [run: probe 19]; the projectile's own hitpause is
-  `pausetime[0]`, 1 less for a WinMUGEN owner [read: char.go 13822; projectiles are Milestone 2's].
+  `pausetime[0]`, 1 less for a WinMUGEN owner [run: probe 78, each kind of owner], counted down in the contact's own tick, and it holds the projectile in place for one tick more.
+- **A projectile hits everybody it meets on one tick**, and that costs it one hit, in the next tick; until the next it waits its pause, then `projmisstime` [run: probe 78; more than two bodies: read, and the function cases].
+  Of one player's projectiles with an NP, SP or HP `attr`, one a tick hits the same body [run: probe 78].
+- **The contact clock** is the player's, one for all its projectiles: `ProjHitTime` and its kin read 0 on the tick after the last contact [run: probe 78].
 - **Two projectiles whose boxes overlap trade** in the same collision pass, on the first tick their `Clsn2` boxes
   overlap: at equal priority each loses a hit, and one left with none is cancelled, with no hitpause; it has no `P`
   line from that tick and is out of the engine's list by the next [run: probe 22; read: char.go `tradeDetection`,
@@ -572,8 +575,7 @@ listed on probe 45's page.
 
 ## What this page does not yet cover
 
-- Projectiles beyond probes 19 and 22: priorities above 1, several hits, `stagebound` and `heightbound`, their hitpause.
-  Milestone 2's, with the controller.
+- Of a projectile: `projstagebound` on a stage wide enough to reach it, `hitonce` and `p1stateno`, an action that does not exist, more than two bodies at once. All four are read and are in the function cases (`docs/port-map.md`, "Projectiles").
 - A hit among more than two characters: which of several attackers' hits lands first, and a character with two targets.
   No run on IKEMEN GO has a third player that hits; of the runtime, the harness's cases hold the lists of several targets.
 - The camera with zoom, Follow and Free views, and the y tension (`ytensionenable`, a negative verticalfollow): no

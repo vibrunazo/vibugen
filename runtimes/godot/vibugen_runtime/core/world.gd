@@ -18,6 +18,7 @@ const HitResult = preload("res://vibugen_runtime/core/hit_result.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const AnimSet = preload("res://vibugen_runtime/core/anim_set.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
+const Projectile = preload("res://vibugen_runtime/core/projectile.gd")
 const EnvShake = preload("res://vibugen_runtime/core/env_shake.gd")
 const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
 const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
@@ -40,7 +41,7 @@ const WT_CLUTCH_ADD := 19
 
 var players: Array[Entity] = [] # IKEMEN GO's sys.chars[i][0], in player order
 var helpers := {} # IKEMEN GO's sys.chars[i][1:], each player's helpers by player number; no controller adds one yet
-var projectiles := {} # IKEMEN GO's sys.projs[i], each player's projectiles by player number; none is added yet
+var projectiles: Array[Projectile] = [] # IKEMEN GO's sys.projs: every player's, in the players' numbers' order and each one's by age
 var run_order: Array[Entity] = [] # CharList.runOrder
 var _last_no := [-2, -1] # the highest number each side has had, there or gone (join)
 var _in_frame := false # a frame runs: nobody joins or leaves
@@ -718,7 +719,6 @@ func add_player(e: Entity) -> void:
 	players.append(e)
 	run_order.append(e)
 	helpers[e.player_no] = []
-	projectiles[e.player_no] = []
 
 
 ## A new entity joins a match that runs, on side 1 or 2: it needs its character, and gets a number and an id nobody has had, and
@@ -768,7 +768,7 @@ func leave(e: Entity) -> bool:
 	players.erase(e)
 	run_order.erase(e)
 	helpers.erase(e.player_no)
-	projectiles.erase(e.player_no)
+	remove_projectiles(e)
 	for o in run_order:
 		o.targets.erase(e.id)
 		o.ghv.drop_player_id(e.id)
@@ -839,6 +839,8 @@ func _run_frame() -> bool:
 	char_update(begins, ends)
 	if check_halt():
 		return begins
+	if not projectiles.is_empty():
+		update_projectiles(begins, ends)
 	if ends:
 		global_collision()
 		if check_halt():
@@ -854,12 +856,16 @@ func _run_frame() -> bool:
 	for e in run_order: # CharList.xScreenBound (char.go 13402-13406)
 		environment.bound(e)
 	for e in players: # System.explodUpdate (system.go 2920-2921): after hit detection, which makes sparks and hits explods' owners
-		e.update_explods(begins, ends)
+		if not e.disabled:
+			e.update_explods(begins, ends)
 	if ends:
 		turbo = frame_speed()
 	add_frame_time(turbo)
+	var next_begins := old_tick_count < tick_count
 	var next_ends := int(Support.f32(tick_count_f + next_add_time)) > tick_count
-	for e in run_order: # CharList.cueDraw (system.go 4203, after addFrameTime): of the frame to come
+	for p in projectiles: # System.cueDraw (system.go 2765-2771, 4203, after addFrameTime): of the frame to come
+		p.cue(next_begins, next_ends)
+	for e in run_order: # and CharList.cueDraw
 		e.cue_after_images(next_ends)
 	check_halt()
 	return begins
@@ -900,6 +906,8 @@ func step_pauses() -> void:
 func explod_draw_order() -> Array[Explod]:
 	var out: Array[Explod] = []
 	for e in players:
+		if e.disabled:
+			continue
 		for x in e.explods:
 			var at := out.size()
 			while at > 0 and _drawn_before(out[at - 1], x):
@@ -977,15 +985,14 @@ func check_halt() -> bool:
 	return true
 
 
-# System.globalCollision (system.go 2677-2685), as far as a build can reach it: no projectile exists (the build refuses
-# Projectile), and hit detection (CharList.collisionDetection) has nothing to do while no entity attacks. An entity in
+# System.globalCollision (system.go 2677-2685): the projectiles that meet one another, then CharList.collisionDetection. An entity in
 # move type A attacks even with no HitDef active: IKEMEN GO's hit detection then puts an enemy within its hitdef's guard
 # distance in guard distance (inguarddist, char.go 13451-13486), which the hard-coded keys and the guard flag read.
 func global_collision() -> void:
 	# CharList.collisionDetection (char.go 14158-14214): sortedOrder, then the push for each player as the getter,
 	# rebindIfPushed (14146-14155: one held whose holder was pushed and it was not; a push marks both, so it takes a third
-	# body and is not ported), then player hit detection, each in sortedOrder. No
-	# projectile exists (the build refuses Projectile), so projectile hit detection has nothing to do.
+	# body and is not ported), then player hit detection, each in sortedOrder, then the projectiles', in the run order
+	trade_projectiles()
 	var sorted := sorted_order()
 	push_all(sorted)
 	if check_halt():
@@ -994,6 +1001,109 @@ func global_collision() -> void:
 		hit_detection_player(g)
 		if check_halt():
 			return
+	if projectiles.is_empty():
+		return
+	for g in run_order:
+		hit_detection_projectile(g)
+		if check_halt():
+			return
+
+
+# System.projectileUpdate and projectilePrune (system.go 3012-3046)
+func update_projectiles(begins: bool, ends: bool) -> void:
+	for p in projectiles:
+		p.update(self, begins, ends)
+	projectiles = projectiles.filter(func(p: Projectile) -> bool: return not p.over)
+
+
+# How many projectiles a player has, those that are over but not gone yet too
+func projectiles_of(player_no: int) -> int:
+	var n := 0
+	for p in projectiles:
+		n += int(p.player_no == player_no)
+	return n
+
+
+# A new one, after its player's others (Char.spawnProjectile, char.go 7586-7601)
+func add_projectile(p: Projectile) -> void:
+	var at := projectiles.size()
+	while at > 0 and projectiles[at - 1].player_no > p.player_no:
+		at -= 1
+	projectiles.insert(at, p)
+
+
+# A player's are taken away, at a round's start (clearPlayerAssets) or when it leaves
+func remove_projectiles(e: Entity) -> void:
+	projectiles = projectiles.filter(func(p: Projectile) -> bool: return p.owner != e)
+
+
+# Projectile.tradeDetection (char.go 2742-2823) for each, against those after it: where two meet, each pays for it. The later one is
+# asked whether it is still active, the earlier one, with its last hit gone, meets one more
+func trade_projectiles() -> void:
+	for i in projectiles.size():
+		var p := projectiles[i]
+		if not p.trades():
+			continue
+		for j in range(i + 1, projectiles.size()):
+			var q := projectiles[j]
+			if p.hits < 0:
+				break
+			if q.trades() and p.may_trade(q) and \
+					clsn_overlap(p.clsn(2), p.box_scale(), p.box_pos(), p.facing, q.clsn(2), q.box_scale(), q.box_pos(), q.facing):
+				p.cancel_hits(q)
+				q.cancel_hits(p)
+
+
+# CharList.hitDetectionProjectile (char.go 13659-13840), for one getter and every projectile with a hit left, but its own ones and those of
+# one who is out: it puts the getter in guard distance, measured from its axis, in depth too; then, when it may juggle, is not held by an
+# earlier hit nor waiting for its next, and passes hittableByChar, and its Clsn1 meets the getter's boxes of p2clsncheck (z off: the z
+# overlap holds), the hit's result. Of one player's projectiles whose attack type is AP, only the first that meets the getter hits it. Its
+# hits are counted as the tick ends (Projectile.tick), so it hits everybody it meets on this one. Not ported: a blow with P in its hitflag,
+# which takes a projectile away, and IKEMEN GO's platforms
+func hit_detection_projectile(getter: Entity) -> void:
+	if getter.standby or getter.disabled:
+		return
+	var f := Support.f32
+	var by := -1 # the player whose projectiles are being asked
+	var ap_hit := false # ap_projhit
+	for p in projectiles:
+		if p.player_no != by:
+			by = p.player_no
+			ap_hit = false
+		var c: Entity = p.owner
+		var hd: HitDef = p.hitdef
+		if p.hits <= 0 or c.disabled or p.player_no == getter.player_no and getter.helper_index == 0 and getter.team_side == hd.teamside:
+			continue
+		if hd.affectteam != 0 and (getter.team_side != hd.teamside) != (hd.affectteam > 0):
+			continue
+		var dist_x: float = f.call(f.call(getter.pos.x * getter.local_scale) - f.call(p.pos.x * p.local_scale)) * p.facing
+		var dist_y: float = f.call(f.call(getter.pos.y * getter.local_scale) - f.call(p.pos.y * p.local_scale))
+		var dist_z: float = f.call(f.call(getter.pos.z * getter.local_scale) - f.call(p.pos.z * p.local_scale))
+		if hd.attr > 0 and dist_x < f.call(hd.guard_dist_x[0] * p.local_scale) and dist_x > f.call(-hd.guard_dist_x[1] * p.local_scale) and \
+				(dist_y == 0 or dist_y > f.call(-hd.guard_dist_y[0] * p.local_scale) and dist_y < f.call(hd.guard_dist_y[1] * p.local_scale)) and \
+				(dist_z == 0 or dist_z > f.call(-hd.guard_dist_z[0] * p.local_scale) and dist_z < f.call(hd.guard_dist_z[1] * p.local_scale)):
+			getter.in_guard_dist = true
+		if getter.atk_tmp != 0 and getter.hitdef.hitflag & HitDef.HF_P != 0 and \
+				(getter.hitdef.affectteam == 0 or (hd.teamside != getter.team_side) == (getter.hitdef.affectteam > 0)) and \
+				projectile_clsn_check(p, 2, getter, 1):
+			Unported.acting = getter
+			Unported.reached("hit detection: a blow with P in its hitflag meets a projectile")
+			return
+		var can_juggle: bool = not c.char_data.mugen_character() and getter.hit_tmp < 2 or \
+				hd.air_juggle <= getter.ghv.get_juggle(c.id, int(c.char_data.constants["data.airjuggle"]))
+		if not can_juggle or getter.changing_state and (getter.get_hit or getter.act_tmp > 0) or \
+				ap_hit and hd.attr & HitDef.AT_AP != 0 or p.hit_pause > 0 and not p.contact or p.miss_left > 0 or hd.hitonce < 0 or \
+				not getter.hittable_by_char(c, hd, "", true) or not projectile_clsn_check(p, 1, getter, hd.p2clsncheck):
+			continue
+		Unported.acting = c
+		var hit_result := HitResult.check(c, getter, p)
+		if Unported.reason != "":
+			Unported.acting = null
+			return
+		if hit_result != 0:
+			HitResult.after_projectile_hit(c, p, hit_result)
+		ap_hit = ap_hit or hd.attr & HitDef.AT_AP != 0
+		Unported.acting = null
 
 
 # collisionDetection's sortedOrder (char.go 14159-14191): a player with a ReversalDef first, then one with a HitDef,
@@ -1180,7 +1290,7 @@ func push_detection(getter: Entity) -> void:
 
 # Char.clsnCheck and clsnCheckSingle (char.go 10417-10511) for a's boxes of group a_box (1 attack, 2 hurt) against b's of
 # group b_box, neither a ClsnProxy (not ported), with HitDef's p2clsnrequire at its default (IKEMEN GO's parameter,
-# outside the scope), no projectile, and no Clsn angle (AngleDraw is not ported).
+# outside the scope), and no Clsn angle (AngleDraw is not ported). A projectile's boxes: projectile_clsn_check.
 func clsn_check(a: Entity, b: Entity, a_box: int, b_box: int) -> bool:
 	if a.anim == null or b.anim == null:
 		return false
@@ -1190,12 +1300,24 @@ func clsn_check(a: Entity, b: Entity, a_box: int, b_box: int) -> bool:
 	var c2: Array = b.clsn(b_box)
 	if c1.is_empty() or c2.is_empty():
 		return false
+	return clsn_overlap(c1, a.clsn_scale(), _box_pos(a), a.facing, c2, b.clsn_scale(), _box_pos(b), b.facing)
+
+
+# Char.projClsnCheck and projClsnCheckSingle (char.go 10293-10380), with what clsn_check leaves out: a projectile's boxes of group p_box
+# against a character's of group c_box
+func projectile_clsn_check(p: Projectile, p_box: int, c: Entity, c_box: int) -> bool:
+	if c.anim == null or c.standby or c.disabled:
+		return false
+	var boxes := p.clsn(p_box)
+	if boxes.is_empty():
+		return false
+	return clsn_overlap(boxes, p.box_scale(), p.box_pos(), p.facing, c.clsn(c_box), c.clsn_scale(), _box_pos(c), c.facing)
+
+
+func _box_pos(a: Entity) -> Array:
 	var f := Support.f32
-	var p1 := [f.call(f.call(a.pos.x * a.local_scale) + f.call(a.offset_x() * a.local_scale)),
+	return [f.call(f.call(a.pos.x * a.local_scale) + f.call(a.offset_x() * a.local_scale)),
 		f.call(f.call(a.pos.y * a.local_scale) + f.call(a.offset_y() * a.local_scale))]
-	var p2 := [f.call(f.call(b.pos.x * b.local_scale) + f.call(b.offset_x() * b.local_scale)),
-		f.call(f.call(b.pos.y * b.local_scale) + f.call(b.offset_y() * b.local_scale))]
-	return clsn_overlap(c1, a.clsn_scale(), p1, a.facing, c2, b.clsn_scale(), p2, b.facing)
 
 
 # System.clsnOverlap (system.go 2092-2152) with both angles 0
@@ -1436,13 +1558,15 @@ func exit_target(c: Entity) -> void:
 	c.ghv.targeted_by.clear()
 
 
-# System.globalTick (system.go 3180-3191), its part for the players: CharList.tick (char.go 14216-14220), each entity's
-# tick in the run order. The stage's tick and projectiles' ticks are not ported yet; then the match time counts.
+# System.globalTick (system.go 3180-3191): CharList.tick (char.go 14216-14220), each entity's tick in the run order, then the
+# projectiles'; then the match time counts. The stage's tick is not ported yet
 func global_tick() -> void:
 	for e in run_order:
 		Unported.acting = e
 		StateRunner.tick(e)
 	Unported.acting = null
+	for p in projectiles:
+		p.tick()
 	match_time += 1
 
 

@@ -632,3 +632,20 @@ With six different characters in place of six Bolas the same sum is about 5.4 ms
 - **It does not slow down or warm up:** the three thousands of ticks of a round differ by about 6 % in arm 7 and 4 % in the others, the same way in every round.
 
 **What it does not say:** it is one browser on one machine, with no drawing of the fight in the time, as on the desktop; and no phone.
+
+## The projectile step: a fight without one is no slower (2026-12-30)
+
+The world has a list of projectiles since this step, and each tick asks it. What that costs a fight that has none: the world of 26 in the release export, desktop, three versions in turn, twenty rounds of each arm.
+
+- `old`: d96b41d, before the step. Arm 7 leaves out the 105 controllers of Bola it could not compile.
+- `same`: the runtime and backend with projectiles, and the same 105 left out, so it is the same fight. **It ends in `old`'s end state**, b20c6fa4 for arm 4 and 0d20e51f for arm 7.
+- `new`: with what is ported now, 89 left out. Sixteen more of Bola's controllers run, so arm 7 is another fight (ce568da5) and its time says only what it costs.
+
+Other programs were busy in bursts, so no quiet minute came. A round counts if the others used at most one core during it: 60 of the 120 did. Medians, µs a tick:
+
+| Arm | `old` | `same` | `new` |
+|---|---|---|---|
+| 4 | 1,172 (10 rounds) | 1,178 (7) | 1,174 (14) |
+| 7 | 2,158 (10) | 2,163 (12) | 2,158 (7) |
+
+The least of any round, quiet or not, differs less: 1,166, 1,170 and 1,169 for arm 4; 2,145, 2,148 and 2,150 for arm 7. So at most 0.5 %, and less than two rounds of one version differ. The browser was not timed again.

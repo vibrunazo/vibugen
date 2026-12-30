@@ -2,7 +2,7 @@
 # (685-833) and finalizeParams (835-1017). A port of IKEMEN GO's code, under IKEMEN GO's MIT licence
 # (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Every field is IKEMEN GO's, named as it names it in snake
 # case; the parameters a character may set are those docs/controller-schema.md lists, of which the backend and the
-# interpreter store what is ported (docs/port-map.md) and refuse the rest by name. A projectile's HitDef is not ported.
+# interpreter store what is ported (docs/port-map.md) and refuse the rest by name. A character has one, and each projectile its own.
 class_name VibugenHitDef
 extends RefCounted
 
@@ -15,6 +15,7 @@ const ST_C := 2
 const ST_A := 4
 const ST_MASK := 63
 const AT_NT := 1 << 7
+const AT_NP := 1 << 8
 const AT_SA := 1 << 9
 const AT_ST := 1 << 10
 const AT_SP := 1 << 11
@@ -22,6 +23,7 @@ const AT_HA := 1 << 12
 const AT_HT := 1 << 13
 const AT_HP := 1 << 14
 const AT_AT := AT_NT | AT_ST | AT_HT
+const AT_AP := AT_NP | AT_SP | AT_HP
 const AT_AS := AT_SA | AT_ST | AT_SP
 const AT_AH := AT_HA | AT_HT | AT_HP
 # Hit flags (bytecode.go 61-73)
@@ -29,6 +31,7 @@ const HF_H := 1
 const HF_L := 2
 const HF_A := 4
 const HF_F := 16
+const HF_P := 32
 # Reactions, hit types, trade types (char.go 518-546)
 const RA_LIGHT := 0
 const RA_BACK := 3
@@ -38,7 +41,6 @@ const HT_HIGH := 1
 const HT_UNKNOWN := -1
 const TT_HIT := 0
 
-var isprojectile := false
 var state_pn := -1
 var playerno := -1
 var playerid := -1
@@ -174,24 +176,33 @@ var palfx: Object = null # the palette effect of the one hit (Entity.hd_palfx); 
 var ignore_reversal_def := 0
 
 
-# HitDef.reset (char.go 685-833) for a character's HitDef (no projectile): every field back to its default, keeping the
+# HitDef.reset (char.go 685-833) for a character's HitDef: every field back to its default, keeping the
 # guard distances, which change only when given (hitdefpersist 0 resets them, in actionPrepare); the character's
-# HitDef targets cleared.
-func reset(c) -> void:
+# HitDef targets cleared. For a new projectile's (proj), in the projectile's units, with the guard distances of [Size]'s
+# proj.attack.dist, and the character's targets left alone.
+func reset(c, proj = null) -> void:
 	var origin_ls: float
 	if c.char_data.table.get("default.legacyfallyvelyaccel", 0.0) == 1:
 		origin_ls = 1.0
 	else:
-		origin_ls = Support.f32(c.local_scale * Support.f32(320.0 / c.world.game_width))
-	var keep := [guard_dist_x, guard_dist_y, guard_dist_z]
-	var fresh: Object = (get_script() as GDScript).new()
-	for p in fresh.get_property_list():
-		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			var v = fresh.get(p["name"])
-			set(p["name"], v.duplicate() if v is Array else v)
-	guard_dist_x = keep[0]
-	guard_dist_y = keep[1]
-	guard_dist_z = keep[2]
+		origin_ls = Support.f32((c.local_scale if proj == null else proj.local_scale) * Support.f32(320.0 / c.world.game_width))
+	if proj == null:
+		var keep := [guard_dist_x, guard_dist_y, guard_dist_z]
+		var fresh: Object = (get_script() as GDScript).new()
+		for p in fresh.get_property_list():
+			if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				var v = fresh.get(p["name"])
+				set(p["name"], v.duplicate() if v is Array else v)
+		guard_dist_x = keep[0]
+		guard_dist_y = keep[1]
+		guard_dist_z = keep[2]
+		c.hitdef_targets.clear()
+		c.hitdef_targets_buffer.clear()
+	else:
+		var size: Dictionary = c.char_data.constants
+		guard_dist_x = [size["size.proj.attack.dist"], size["size.proj.attack.dist.width.back"]]
+		guard_dist_y = [size["size.proj.attack.dist.height.top"], size["size.proj.attack.dist.height.bottom"]]
+		guard_dist_z = [size["size.proj.attack.dist.depth.top"], size["size.proj.attack.dist.depth.bottom"]]
 	hitflag = HF_H | HF_L | HF_A | HF_F
 	teamside = c.team_side
 	sparkno = int(c.constants["data.sparkno"])
@@ -201,19 +212,19 @@ func reset(c) -> void:
 	yaccel = Support.f32(Support.f32(0.35) / origin_ls)
 	fall_yvelocity = Support.f32(Support.f32(-4.5) / origin_ls)
 	attack_depth = [Support.f32(c.constants["size.attack.depth.top"]), Support.f32(c.constants["size.attack.depth.bottom"])]
-	c.hitdef_targets.clear()
-	c.hitdef_targets_buffer.clear()
 
 
 # HitDef.finalizeParams (char.go 835-1017) for a character's HitDef: the owner's references, the defaults that depend
 # on other parameters, power from damage, snap into min and max distance, p2clsncheck, unhittabletime and air.juggle.
-func finalize(c) -> void:
+# A projectile's (proj) is of the player whose code makes it (sys.workingState), which in a negative state is the character's own.
+func finalize(c, proj = null) -> void:
 	var gi = c.st_wgi()
 	var ikemen: bool = gi.ikemen_version[0] != 0 or gi.ikemen_version[1] != 0
-	isprojectile = false
-	state_pn = c.state_owner_player_no()
+	state_pn = c.state_owner_player_no() if proj == null or c.minus == 0 else c.player_no
 	playerno = c.player_no
 	playerid = c.id
+	if proj != null:
+		projid = proj.id
 	if attr & ~ST_MASK == 0:
 		attr = 0
 	if hitonce < 0:
@@ -298,7 +309,7 @@ func finalize(c) -> void:
 			unhittabletime[1] = -1
 	if air_juggle == IERR:
 		air_juggle = 0
-	elif ikemen:
+	elif ikemen and proj == null:
 		c.juggle = air_juggle
 
 
@@ -322,8 +333,12 @@ func set_guard_dist(side: int, distance: float) -> void:
 # HitDef.updateStateType (char.go 1018-1022): the attribute's state type made the attacker's, and the attribute
 # negative, so the HitDef hits no more; the same for the ReversalDef's
 func update_state_type(state_type: String) -> void:
-	var types := {"S": ST_S, "C": ST_C, "A": ST_A, "L": 8}
-	var st: int = types[state_type]
-	attr = Support.i32((attr & ~ST_MASK) | st | IERR) # -1 << 31 is IErr's bits
+	take_state_type(state_type)
+	attr = Support.i32(attr | IERR) # -1 << 31 is IErr's bits
 	reversal_attr = Support.i32(reversal_attr | IERR)
+
+
+# The attribute's state type made the attacker's (char.go 1019, 12543-12544)
+func take_state_type(state_type: String) -> void:
+	attr = Support.i32((attr & ~ST_MASK) | {"S": ST_S, "C": ST_C, "A": ST_A, "L": 8}[state_type])
 	ltypehit = false

@@ -16,6 +16,7 @@ const FLOOR := 600.0 # the ground's row, the camera at rest
 const PIXELS := 3.0
 const U := 1
 const D := 2
+const L := 4
 const R := 8
 const A := 1 << 4
 const B := 1 << 5
@@ -43,6 +44,21 @@ const DARK := [[21, 32], [189, 40]]
 # hit pause of 24 hold it), to the start of 819: the action of 816 and 817 has no picture
 const HIDDEN := [92, 262]
 const SUPER_END := 280
+# Bola's moves with a projectile, as the fight of probe 79's run a (oracle/probes/p79-bola-projectiles.md) on the same seed, power and
+# keys, by its trace's ticks: 3000, 3010 with the power that is left, and 1600
+const SHOTS_SEED := 4147
+const SHOTS_KEYS := {330: R | X | Y, 600: R | A | B, 820: U, 821: U, 822: U, 838: D | B}
+# The beam is one projectile a tick, 47 of them from tick 370; where its axis is on some of them, by the trace's J lines. projscale = 3, 1
+# and projsprpriority = 4, behind Bola's 5
+const BEAM := {370: Vector2(-40, 2), 371: Vector2(-40.5, 2), 414: Vector2(-122, 2), 416: Vector2(-129, 2)}
+const BEAM_FIRST := 370
+const BEAM_TICKS := 47
+# The ticks of the other two, which have no picture (actions 7010 and 7016 show sprite -1), and player 2's life on some
+const UNSEEN := {7010: 635, 7016: 862}
+# The moves that make a helper, which is not ported: the keys, the state each stops the arena in, and what for. 1210's projectile is
+# ported, and it must not fly without its helper
+const NOT_YET := {1210: [L | X | Y, "especial.sts:420"], 3200: [A | B, "hiper.sts:684"], 3020: [D | A | B, "hiper.sts:320"]}
+const SHOTS_LIFE := {370: 1000, 371: 996, 417: 812, 635: 812, 636: 742, 862: 742, 863: 702}
 # The common actions with a picture that no hit makes, and how many frames and ticks each has (effects/README.md): the first of a super's
 # own, which SuperPause makes, one of MakeDust's, and the three of a fall, which the common states 5100 and 5110 make
 const ART := {60: ["land_light", 8, 10], 61: ["land_medium", 8, 10], 62: ["land_hard", 10, 17], 100: ["super_start", 12, 30], 120: ["dust", 9, 27]}
@@ -78,6 +94,8 @@ func _process(_delta: float) -> bool:
 	_falls()
 	_shake_in_a_pause()
 	_own_effect()
+	_shots()
+	_stop_by_name()
 	_a_new_round()
 	if not _arena.halts.is_empty():
 		_fails.append("halted: " + _arena.halts[0])
@@ -393,6 +411,64 @@ func _a_new_round() -> void:
 	_same("the afterimages before it and in round 2", [images > 0, _images_of(p2).size()], [true, 0])
 	_near("the ground of round 2", _view._ground.position.y, FLOOR - 0.5 - _view._scale * float(world.camera.pos[1]))
 	_same("the colour of round 2", _view._fill.color.to_html(), FILL.to_html())
+
+
+# Bola's three moves with a projectile: the beam's picture on every tick, that the other two show none, and what they do to player 2
+func _shots() -> void:
+	_arena.first_seed = SHOTS_SEED
+	_new_round()
+	_arena.first_seed = SEED
+	var world = _arena.world
+	var p1 = world.players[0]
+	var p2 = world.players[1]
+	p1.power = 3000
+	for t: int in SHOTS_KEYS: # by the fight's ticks, as the arena asks
+		_keys_now[t - 1 - world.ticks + _arena.fight_ticks] = SHOTS_KEYS[t]
+	var beams := []
+	while world.ticks < 870 and _arena.halts.is_empty():
+		_arena._physics_process(0.0)
+		if SHOTS_LIFE.has(world.ticks):
+			_same("player 2's life on tick %d" % world.ticks, p2.life, SHOTS_LIFE[world.ticks])
+		for p in world.projectiles:
+			var shown: Array = _view.sprites_of(p)
+			if p.id != 7000:
+				_same("the tick of %d" % p.id, world.ticks, UNSEEN.get(p.id))
+				_same("its pictures", shown.size(), 0)
+				continue
+			beams.append(world.ticks)
+			_same("the beam's pictures on tick %d" % world.ticks, shown.size(), 1)
+			var s: Sprite2D = shown[0]
+			if BEAM.has(world.ticks):
+				_near("its place on tick %d" % world.ticks, _picture(s)[1].distance_to(BEAM[world.ticks]), 0.0, 0.01)
+			_near("its length", s.scale.x / _view._scale, 3.0, 0.001)
+			_near("its height", s.scale.y / _view._scale, 1.0, 0.001)
+			_same("it is added", s.material.shader.resource_path.get_file(), "palette_palfx_add.gdshader")
+			var at: int = s.get_index()
+			_same("it is behind who fires it and before the other", at < _view.sprites_of(p1)[0].get_index() and at > _view.sprites_of(p2)[0].get_index(), true)
+	_same("the beam's ticks", beams, range(BEAM_FIRST, BEAM_FIRST + BEAM_TICKS))
+	print("EFFECTS the beam of 3000 on %d ticks, player 2's life %d after the three moves" % [beams.size(), p2.life])
+
+
+# Whoever plays one of these is told which controller is missing, as its state is entered: nothing of the state runs
+func _stop_by_name() -> void:
+	for state: int in NOT_YET:
+		_new_round()
+		var world = _arena.world
+		world.players[0].power = 3000
+		for i in 2:
+			_keys_now[_arena.fight_ticks + 30 + i] = NOT_YET[state][0]
+		var made := 0
+		for i in 60:
+			_arena._physics_process(0.0)
+			made = maxi(made, world.projectiles.size())
+			if not _arena.halts.is_empty():
+				break
+		var why: String = "" if _arena.halts.is_empty() else _arena.halts[0]
+		_same("%d stops the arena by name" % state, why.contains("state %d" % state) and why.contains(NOT_YET[state][1]) and why.contains("Helper"), true)
+		_same("its projectiles, and player 2's life", [made, world.players[1].life], [0, 1000])
+		print("EFFECTS %d: %s" % [state, why])
+		_arena.halts.clear()
+		_arena._halt_wait = 0
 
 
 func _new_round() -> void:

@@ -15,7 +15,7 @@ first, and stops at the first that catches it:
     seeded clock) and the early stops of vglogic's controllers (TestLogicForms);
   char: the harness's Char cases (run.sh <work> char);
   cam: the harness's camera and screen-bound cases (run.sh <work> cam), first for core/camera.gd;
-  own, turns, drawn: the harness's cases of a character in another's states, step after step, and of what is drawn (run.sh <work> own, ...);
+  own, turns, drawn, shots: the harness's cases of a character in another's states, step after step, of what is drawn, and of projectiles (run.sh <work> own, ...);
   cmd: the harness's command matcher cases (run.sh <work> cmd), first for a file in vibugen_runtime/input;
   fourway: the four-way expression check (TestExprsFourWay, without its plants);
   ops: the harness's operator cases (run.sh <work> ops);
@@ -27,9 +27,9 @@ fails the run. A timeout among other runs is not judged there: the mutant runs a
 and a timeout there is a catch, named with (timeout, alone); a pass or a fail there is taken as it is. A timeout is the
 run's own limit (TIMEOUT), the kit's watchdog, or a Go test's report of either (WATCHDOG).
 
-    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause|explod|override|reversal|ground] [--failfast]
+    python runtimes/godot/harness/sweep.py <work folder> [--only <text>] [--jobs <n>] [--first edge|push|random|guard|ko|spark|custom|bind|pause|explod|override|reversal|ground|shots] [--failfast]
 
---first separates one probe from its group and tries it early. --failfast stops a mutant's Go test group after
+--first separates one probe from its group and tries it early; shots, the projectiles' four groups. --failfast stops a mutant's Go test group after
 its first failure. Baselines always run without fail-fast. Each group writes its elapsed seconds and outcome to
 <work>/sweep-timings.jsonl, replaced on each run. Concurrent groups overlap. A group that does not pass keeps, in its
 row's "first", the first line of its output that says what failed and a few around it (excerpt below), so that a
@@ -239,12 +239,14 @@ def probe_order():
         return ('reversal first', '^TestReversalDefProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['ground']:
         return ('ground first', '^TestGroundShift$'), '^(' + '|'.join(probes.values()) + ')$'
+    if arg == ['shots']:  # several groups go first: main puts them there
+        return None, '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['sprpriority']:
         return ('sprpriority first', '^TestSprPriorityProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if arg == ['persist']:
         return ('persist first', '^TestHitDefPersistProbe$'), '^(' + '|'.join(probes.values()) + ')$'
     if not arg or arg[0] not in probes:
-        sys.exit('--first needs push, random, edge, guard, ko, spark, custom, bind, pause, explod, override, reversal, ground, sprpriority or persist')
+        sys.exit('--first needs push, random, edge, guard, ko, spark, custom, bind, pause, explod, override, reversal, ground, shots, sprpriority or persist')
     first = probes.pop(arg[0])
     return (arg[0], '^' + first + '$'), '^(' + '|'.join(probes.values()) + ')$'
 
@@ -446,10 +448,16 @@ def main():
               ('own', lambda s, b: harness(s, 'own', 'res://harness/camera_adapter.gd')),
               ('turns', lambda s, b: harness(s, 'turns', 'res://harness/camera_adapter.gd')),
               ('drawn', lambda s, b: harness(s, 'drawn', 'res://harness/camera_adapter.gd')),
+              ('shots', lambda s, b: harness(s, 'shots', 'res://harness/camera_adapter.gd')),
+              ('shotset', lambda s, b: test_caught(s, '^TestProjectileParams$', b)),
+              ('shot78', lambda s, b: test_caught(s, '^(TestProjectileProbe|TestProjectileProbesFirst)$', b)),
+              ('bola79', lambda s, b: test_caught(s, '^(TestBolaWorld79a|TestBolaWorld79b|TestBolaWorld79c)$', b)),
               ('cmd', lambda s, b: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
               ('fourway', lambda s, b: test_caught(s, '^TestExprsFourWay$/none', b)),
               ('ops', lambda s, b: harness(s, 'ops', 'res://harness/value_adapter.gd'))]
 
+    if '--first' in sys.argv and sys.argv[sys.argv.index('--first') + 1] == 'shots':
+        checks.sort(key=lambda c: c[0] not in ('shots', 'shotset', 'shot78', 'bola79'))
     if first_group:
         checks.insert(0, (first_group[0], lambda s, b: test_caught(s, first_group[1], b)))
 

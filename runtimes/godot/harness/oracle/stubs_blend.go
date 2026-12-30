@@ -12,6 +12,7 @@ type Animation struct {
 	totaltime, looptime, prelooptime                  int32
 	start_scale                                       [2]float32
 	newframe, loopend, vgCommonFX                     bool
+	vgShown                                           int32 // the element whose sprite it shows
 	transType                                         TransType
 	curtrans                                          TransType
 	srcAlpha, dstAlpha                                int16

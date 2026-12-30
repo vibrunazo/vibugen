@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,44 +39,57 @@ type bolaRun struct {
 	seed, last               int
 	bolaP2                   bool
 	opts                     []string
+	after                    []string // refused units that would act only after last
 }
 
 var (
-	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last, false, nil}
+	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last, false, nil, nil}
 	// Probe 46 (oracle/probes/p46-1700.md), its third run: Bola's state 1700 five times, with the camera, the screen
 	// bound and PosSet's x it reads; no command overlay
 	p46Run = bolaRun{"probe 46", filepath.Join("..", "..", "oracle", "probes", "traces", "p46-tev.trace"), "",
-		"p46.input", -1, 1449, false, nil}
+		"p46.input", -1, 1449, false, nil, nil}
 	// Probe 53 (oracle/probes/p53-movement.md): Bola against Bola, movement only. Run a: the crossover, both edges and
 	// the camera's bounds, a run, hops, jumps, a crouch; run b: a time over with P2 started at life 500 (-p2.life 500)
 	p53aRun = bolaRun{"probe 53a", filepath.Join("..", "..", "oracle", "probes", "traces", "p53a-tev.trace"),
-		filepath.Join("..", "..", "oracle", "probes", "p53", "p53a.cmds"), "p53a.input", -1, 1539, true, nil}
+		filepath.Join("..", "..", "oracle", "probes", "p53", "p53a.cmds"), "p53a.input", -1, 1539, true, nil, nil}
 	p53bRun = bolaRun{"probe 53b", filepath.Join("..", "..", "oracle", "probes", "traces", "p53b-tev.trace"),
 		filepath.Join("..", "..", "oracle", "probes", "p53", "p53b.cmds"), "p53b.input", -1, 799, true,
-		[]string{"life=-1,500"}}
+		[]string{"life=-1,500"}, nil}
 	// Probe 65 (oracle/probes/p65-bola-throw.md): Bola throws Bola. Run a: the hold run out, broken by the thrown one's
 	// buttons, followed by x and y, by b, and one by P2; run b: P2, started at life 20, killed in the hold, and the next
 	// round (its ticks count on from the first round's last)
 	p65aRun = bolaRun{"probe 65a", filepath.Join("..", "..", "oracle", "probes", "traces", "p65a-tev.trace"), "",
-		"p65a.input", -1, 1329, true, nil}
+		"p65a.input", -1, 1329, true, nil, nil}
 	p65bRun = bolaRun{"probe 65b", filepath.Join("..", "..", "oracle", "probes", "traces", "p65b-tev.trace"), "",
-		"p65b.input", -1, 943, true, []string{"life=-1,20"}}
+		"p65b.input", -1, 943, true, []string{"life=-1,20"}, nil}
 	// Probe 68 (oracle/probes/p68-bola-supers.md): Bola's supers from the hold, both players with 3000 power. Run a: 814,
 	// 816 and 817 by P1, then 815 by P2, which kills P1, started at life 140; run b: 815 whole by P1, then 814 by P2
 	p68aRun = bolaRun{"probe 68a", filepath.Join("..", "..", "oracle", "probes", "traces", "p68a-tev.trace"), "",
-		"p68a.input", -1, 1263, true, []string{"life=140,-1", "power=3000,3000"}}
+		"p68a.input", -1, 1263, true, []string{"life=140,-1", "power=3000,3000"}, nil}
 	p68bRun = bolaRun{"probe 68b", filepath.Join("..", "..", "oracle", "probes", "traces", "p68b-tev.trace"), "",
-		"p68b.input", -1, 1199, true, []string{"power=3000,3000"}}
+		"p68b.input", -1, 1199, true, []string{"power=3000,3000"}, nil}
 	// Probe 74 (oracle/probes/p74-bola-fights.md): four generated fights, Bola against Bola, by keys nobody chose
 	p74aRun = p74("a", 2399)
 	p74bRun = p74("b", 2399, "power=3000,3000")
 	p74cRun = p74("c", 2313, "life=120,120")
 	p74dRun = p74("d", 2313, "power=3000,3000", "life=120,120")
+	// Probe 79 (oracle/probes/p79-bola-projectiles.md): Bola's states with a projectile, both players with 3000 power. Run a: 3000, 3010,
+	// 1600, player 2's 3000 on one in the air, and 1210; run b: the same against a guard; run c: both at once, the two beams
+	// cancelling each other. a and b end on the tick before 1210's helper would come: helpers are not ported yet
+	p79aRun = p79("a", 1316)
+	p79bRun = p79("b", 1220)
+	p79cRun = p79("c", 999)
 )
+
+func p79(run string, last int) bolaRun {
+	return bolaRun{"probe 79" + run, filepath.Join("..", "..", "oracle", "probes", "traces", "p79"+run+"-tev.trace"), "",
+		"p79" + run + ".input", -1, last, true, []string{"power=3000,3000"},
+		[]string{"especial.sts:420"}}
+}
 
 func p74(run string, last int, opts ...string) bolaRun {
 	return bolaRun{"probe 74" + run, filepath.Join("..", "..", "oracle", "probes", "traces", "p74"+run+"-tev.trace"), "",
-		"p74" + run + ".input", -1, last, true, opts}
+		"p74" + run + ".input", -1, last, true, opts, nil}
 }
 
 const (
@@ -91,7 +105,10 @@ const (
 	// states ported Const(size.yscale), and one left it: a run's jump speed in state 40 (over.sts:72). The pauses let three
 	// leave it: state -2's own Pause and its two SuperPauses (ss.sts:1785, 1871 and 1884). The palette effects and
 	// the afterimages let five: three AfterImages (especial.sts:593, over.sts:121, ss.sts:1936) and state -2's PalFX and BGPalFX
-	bolaSkipsHeld = 41
+	// (ss.sts:1896 and 1904). The projectiles' times let six: 1210's VarAdd (especial.sts:401) and state -2's ss.sts:1196, 1219, 1242,
+	// 1280 and 1724. 1210's helper (especial.sts:420) was taken out with them, though it is still refused: probe 34 never plays 1210, and
+	// probe 79, which does, sees it come
+	bolaSkipsHeld = 34
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.
@@ -231,6 +248,8 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 		switch {
 		case listed[u]:
 			skip[u] = "measured in IKEMEN GO to change no line the runtime compares (oracle/probes/p34-skips.md)"
+		case slices.Contains(r.after, u):
+			skip[u] = "the run ends before it would act"
 		case known && st >= 0 && !entered[st]:
 			// a state not entered: all its Statedef's parameters, by the header's own key, as for a controller
 			skip[strings.TrimSuffix(u, " the Statedef")] = "in a state the compared ticks do not enter"
@@ -249,10 +268,11 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 
 // extras are what a stored slice holds beside its entities, by tick, as the runtime's trace writes it: the generator, the sounds
 // played, the explods as "slot id owner action", in the order they are kept, and the palette effects, each player's (L) and the
-// match's two (F), as "whose field value".
+// match's two (F), as "whose field value"; and the projectiles: "J slot id owner status hitpause x y" of each one still kept, whatever
+// became of it, and "P owner index id vx vy action" of the live ones (its place is J's, and its time has no reader but ProjVar's).
 type extras struct {
-	gen                   map[int]string
-	snd, explods, palette map[int][]string
+	gen                          map[int]string
+	snd, explods, palette, shots map[int][]string
 }
 
 // paletteFields reads an observer's palette effect, "enable false time 0 cycle [0 0 0 0] ...", into "whose field value" as the
@@ -288,7 +308,7 @@ func worldExtra(t *testing.T, trace string) extras {
 	if err != nil {
 		t.Fatal(err)
 	}
-	x := extras{map[int]string{}, map[int][]string{}, map[int][]string{}, map[int][]string{}}
+	x := extras{map[int]string{}, map[int][]string{}, map[int][]string{}, map[int][]string{}, map[int][]string{}}
 	cur, keys := -1, newTickKeys()
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		f := strings.Fields(l)
@@ -301,6 +321,10 @@ func worldExtra(t *testing.T, trace string) extras {
 			x.gen[cur] = f[1]
 		case f[0] == "X": // X <player> <id> <owner> anim <action>
 			x.explods[cur] = append(x.explods[cur], strings.Join([]string{f[1], f[2], f[3], f[5]}, " "))
+		case f[0] == "J" && len(f) == 12: // J <player> <id> <owner> status <s> hitpause <n> x <f> y <f>
+			x.shots[cur] = append(x.shots[cur], strings.Join([]string{"J", f[1], f[2], f[3], f[5], f[7], f32Pattern(f[9]), f32Pattern(f[11])}, " "))
+		case f[0] == "P" && len(f) == 11: // P <tick> <owner> <index> <id> <x> <y> <vx> <vy> <action> <time>
+			x.shots[cur] = append(x.shots[cur], strings.Join([]string{"P", f[2], f[3], f[4], f32Pattern(f[7]), f32Pattern(f[8]), f[9]}, " "))
 		case f[0] == "L" && len(f) > 3:
 			x.palette[cur] = append(x.palette[cur], paletteFields("L "+f[1], f[2:])...)
 		case f[0] == "F" && len(f) > 3: // F all ... | bg ...
@@ -339,7 +363,7 @@ func readCommands(t *testing.T, path string) map[int]map[string]string {
 	return out
 }
 
-// compareWorldExtra compares the runtime's G, Z, X, L, F and C lines with the oracle's on ticks seed+1 to last, all but C where
+// compareWorldExtra compares the runtime's G, Z, X, J, P, L, F and C lines with the oracle's on ticks seed+1 to last, all but C where
 // the slice holds them.
 // Every name of the command states is compared, the configuration's included (the stand-in engine's data/common.cmd
 // defines each name the release's adds to Bola's).
@@ -347,7 +371,7 @@ func compareWorldExtra(c *comparison, got string, want extras,
 	cmds map[int]map[string]string, seed, last int) {
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
 	gGen, gSnd, gExp, gCmd := map[int]string{}, map[int][]string{}, map[int][]string{}, map[int]map[string]string{}
-	gPal := map[int]map[string]string{}
+	gPal, gShots := map[int]map[string]string{}, map[int][]string{}
 	for _, l := range strings.Split(got, "\n") {
 		f := strings.Fields(l)
 		if len(f) == 0 {
@@ -363,6 +387,10 @@ func compareWorldExtra(c *comparison, got string, want extras,
 				m["number"], m["channel"], m["freqmul"]))
 		case "X":
 			gExp[n] = append(gExp[n], strings.Join([]string{m["slot"], m["id"], m["owner"], m["anim"]}, " "))
+		case "J":
+			gShots[n] = append(gShots[n], strings.Join([]string{"J", m["slot"], m["id"], m["owner"], m["status"], m["hitpause"], m["x"], m["y"]}, " "))
+		case "P":
+			gShots[n] = append(gShots[n], strings.Join([]string{"P", m["owner"], m["index"], m["id"], m["vx"], m["vy"], m["anim"]}, " "))
 		case "L", "F":
 			if gPal[n] == nil {
 				gPal[n] = map[string]string{}
@@ -392,6 +420,18 @@ func compareWorldExtra(c *comparison, got string, want extras,
 			c.compared["X"] += len(want.explods[n])
 			if a, b := strings.Join(want.explods[n], "; "), strings.Join(gExp[n], "; "); a != b {
 				diff("tick %d X: oracle [%s], runtime [%s]", n, a, b)
+			}
+			for _, kind := range []string{"J", "P"} {
+				of := func(lines []string) string {
+					return strings.Join(slices.DeleteFunc(slices.Clone(lines), func(l string) bool { return l[:1] != kind }), "; ")
+				}
+				a, b := of(want.shots[n]), of(gShots[n])
+				if a != "" {
+					c.compared[kind] += strings.Count(a, ";") + 1
+				}
+				if a != b {
+					diff("tick %d %s: oracle [%s], runtime [%s]", n, kind, a, b)
+				}
 			}
 			for _, l := range want.palette[n] {
 				i := strings.LastIndex(l, " ")
@@ -443,6 +483,13 @@ func TestBolaWorld74b(t *testing.T) { bolaWorld(t, p74bRun) }
 func TestBolaWorld74c(t *testing.T) { bolaWorld(t, p74cRun) }
 
 func TestBolaWorld74d(t *testing.T) { bolaWorld(t, p74dRun) }
+
+// TestBolaWorld79a to c: probe 79's three runs, the states with a projectile
+func TestBolaWorld79a(t *testing.T) { bolaWorld(t, p79aRun) }
+
+func TestBolaWorld79b(t *testing.T) { bolaWorld(t, p79bRun) }
+
+func TestBolaWorld79c(t *testing.T) { bolaWorld(t, p79cRun) }
 
 // bolaWorld runs a probe in Bola's world in the three forms and compares every tick after its seed.
 func bolaWorld(t *testing.T, r bolaRun) {

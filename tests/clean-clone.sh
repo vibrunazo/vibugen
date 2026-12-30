@@ -11,7 +11,7 @@
 #   the compiler's tests, but for the two that read an IKEMEN GO run folder;
 #   the Godot backend's (runtimes/godot/harness/backend_tests.py): the stored traces of IKEMEN GO, Bola's and the
 #   fixtures', each against the three forms of the generated character, tick for tick;
-#   the differential harness's ten kinds of cases: IKEMEN GO's own functions, built here, against the runtime's, and
+#   the differential harness's eleven kinds of cases: IKEMEN GO's own functions, built here, against the runtime's, and
 #   Go's math package against Godot's (math), where another machine's sin or cos would show;
 #   the harness's tools' own tests, the runtime in a project the editor never scanned, and the kit's lint.
 # Everything is under VG_REQUIRE=1: a check that cannot run fails. What this set does not run is left out by name, in
@@ -61,7 +61,7 @@ step "the sweep's, the swap check's and the runner's own tests"
 
 step "the harness's cases"
 cases() { for kind in "$@"; do bash runtimes/godot/harness/run.sh "$WORK/harness-$1" "$kind" || return 1; done; }
-groups=(ops "char cmd" own turns drawn "blend palfx math" cam) failed=
+groups=(ops "char cmd" own turns drawn shots "blend palfx math" cam) failed=
 for ((i = 0; i < ${#groups[@]}; i += JOBS)); do # as many groups at once as tests
   pids=()
   for g in "${groups[@]:i:JOBS}"; do cases $g > "$WORK/cases-${g%% *}.txt" 2>&1 & pids+=($!); done

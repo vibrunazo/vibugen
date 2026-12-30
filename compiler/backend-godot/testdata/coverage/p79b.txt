@@ -1,0 +1,8 @@
+players: bola 0.5, bola 0.5
+states entered: 0 20 40 50 140 150 151 191 1210 1600 3010 / 0 20 120 130 191 3000 5000 5030 5050 5100 5101 5110 5120 12110
+bola ran: AfterImage, AllPalFX, AssertSpecial, BGPalFX, ChangeAnim, ChangeAnim2, ChangeState, EnvShake, MakeDust, NotHitBy, Null, PalFX, PlaySnd, PosSet, Projectile, SuperPause, VarAdd, VarRandom, VarSet, VelSet
+bola read: Abs, Anim, AnimElemNo, AnimElemTime, AnimTime, Ceil, Command, Const, Ctrl, FVar, Floor, GameTime, GetHitVar, IfElse, Life, MoveHit, MoveType, NumHelper, NumPartner, NumProjID, P2BodyDist, P2Name, P2StateNo, PalNo, Pos, Power, PrevStateNo, ProjGuardedTime, ProjHitTime, Random, RoundState, Sin, StateNo, StateType, SysVar, Time, Var, Vel, Win
+common states: 0 120 130 140 150 151 5000 5030 5050 5100 5101 5110 5120 5900
+common ran: ChangeAnim, ChangeState, CtrlSet, Explod, FallEnvShake, HitFallDamage, HitFallSet, HitFallVel, HitVelSet, NotHitBy, PlaySnd, PosAdd, PosFreeze, PosSet, StateTypeSet, VarRangeSet, VarSet, VelAdd, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, CanRecover, Command, Const, Const240p, Floor, GetHitVar, HitFall, HitOver, HitShakeOver, IfElse, InGuardDist, Pos, RoundNo, RoundsExisted, SelfAnimExist, StateType, SysVar, Time, Vel
+common controllers run: 0.1 0.2 0.3 120.3 120.4 120.7 130.1 130.3 140.3 140.4 150.1 150.2 151.1 151.2 151.3 151.6 5000.2 5000.5 5000.6 5030.2 5030.3 5030.4 5050.1 5050.2 5050.3 5050.6 5100.2 5100.3 5100.4 5100.5 5100.6 5100.7 5100.9 5100.10 5100.11 5100.12 5100.13 5101.1 5101.2 5101.3 5101.4 5101.5 5101.6 5110.2 5110.3 5110.4 5110.5 5110.6 5110.7 5110.8 5110.9 5110.13 5110.14 5120.1 5120.2 5120.3 5120.4 5120.5 5120.6 5120.7 5900.1 5900.2 5900.3

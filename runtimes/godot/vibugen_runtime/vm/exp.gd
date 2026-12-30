@@ -338,6 +338,20 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 						_:
 							count = c.num_proj_id(asked)
 					set_top(Value.BV.new(Value.VT_INT, float(count)))
+			Op.OC_projcanceltime, Op.OC_projcontacttime, Op.OC_projguardedtime, Op.OC_projhittime: # bytecode.go 2319-2326: undefined kept
+				if not top().is_undefined():
+					var of := top().to_i()
+					var time: int
+					match opc:
+						Op.OC_projcanceltime:
+							time = c.proj_cancel_time(of)
+						Op.OC_projcontacttime:
+							time = c.proj_contact_time_of(of)
+						Op.OC_projguardedtime:
+							time = c.proj_guarded_time(of)
+						_:
+							time = c.proj_hit_time(of)
+					set_top(Value.BV.new(Value.VT_INT, float(time)))
 			Op.OC_command:
 				# OC_command (bytecode.go 2194-2213): Char.command, asked by oc
 				push_b(c.command(pool[be.decode_s32(i)], oc))

@@ -577,7 +577,7 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"Pause":       {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true},
 	"SuperPause": {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true, "darken": true, "anim": true,
 		"pos": true, "p2defmul": true, "poweradd": true, "unhittable": true, "sound": true},
-	"HitAdd": {"value": true}, "Explod": explodParams, "RemoveExplod": {"id": true},
+	"HitAdd": {"value": true}, "Explod": explodParams, "RemoveExplod": {"id": true}, "Projectile": projParams,
 	"MakeDust": {"spacing": true, "pos": true, "pos2": true}, "FallEnvShake": {"": true},
 	"PalFX": palfxParams, "AllPalFX": palfxParams, "BGPalFX": palfxParams, "AfterImage": afterImageParams,
 	"AfterImageTime": {"time": true}, "EnvShake": {"time": true, "ampl": true, "freq": true, "phase": true}}
@@ -715,6 +715,11 @@ func actionRefusal(c *ir.Controller) string {
 		if c.Type == "HitDef" || c.Type == "ReversalDef" {
 			if why := hitDefRefusal(&p); why != "" {
 				return c.Type + "'s " + why
+			}
+		}
+		if c.Type == "Projectile" {
+			if why := projRefusal(&p); why != "" {
+				return "Projectile's " + why
 			}
 		}
 		if why := effectRefusal(c, &p); why != "" {
@@ -1251,6 +1256,8 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.superPause(c, fallback)
 	case "Explod":
 		f.explod(c, fallback)
+	case "Projectile":
+		f.projectile(c, fallback)
 	case "RemoveExplod":
 		// removeExplod.Run (bytecode.go 11529-11548): an id below 0, as with none given, takes them all
 		if param(c, "id") == nil {

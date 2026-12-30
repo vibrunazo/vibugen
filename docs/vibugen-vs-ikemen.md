@@ -355,6 +355,18 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **Why IKEMEN GO does it: not found.** Its `MSAA` is 0 in that run and its sprites are sampled nearest.
 - **What it changes:** the look of an edge, by one pixel. No value a character reads.
 
+## A projectile over a ground that is not at 0
+
+- **IKEMEN GO** has one ground in a fight, at height 0, and gives a projectile a height from it: `postype` left, right, front, back and None, and `projheightbound`.
+- **vibugen**'s characters may stand on a ground at any height (`Entity.ground_y`, for games that are no fights). A projectile measures these heights from the ground under the one who fires it, as it is when the projectile is made, and keeps that ground. The orchestrator's decision, 2026-12-28.
+- **What it changes in a fight:** nothing. The ground is 0 there, and the traces are the same bytes.
+
+## A projectile's bounds above 2^24
+
+- **IKEMEN GO** keeps `projedgebound`, `projstagebound` and `projheightbound` as int32 and turns them into float32 for each comparison, which rounds a number above 16,777,216.
+- **vibugen** refuses such a constant by name.
+- **Why no character reaches it:** a bound is a distance on the screen or the stage. Bola's largest is 100, and one a million times farther never ends anything.
+
 ## A palette effect whose sine has a period that draws a random or assigns
 
 - **IKEMEN GO** works out `sinadd`'s fourth value twice, and before the other three (bytecode.go 5964-5976): with a `random` in it the generator moves on twice, and an assignment (`:=`) is made twice. A MakeDust's `pos2` is worked out and makes no dust.

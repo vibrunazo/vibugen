@@ -29,7 +29,7 @@ var afterImageParams = map[string]bool{"afterimage.time": true, "length": true, 
 	"palinvertall": true, "palbright": true, "palcontrast": true, "palpostbright": true, "paladd": true, "palmul": true,
 	"ignorehitpause": true}
 
-// posTypes are an Explod's postypes, by the runtime's names for them (Explod.place)
+// posTypes are an Explod's and a Projectile's postypes, by the runtime's names for them (Explod.place, Projectile.place)
 var posTypes = map[string]bool{"P1": true, "P2": true, "Front": true, "Back": true, "Left": true, "Right": true, "None": true}
 
 // transNames are the kinds of transparency, by the runtime's names for them; SubAdd is not ported (rendering/blend.gd)
@@ -54,7 +54,7 @@ func effectRefusal(c *ir.Controller, p *ir.Param) string {
 		if n := oneFlag(p, 2); !transNames[n] {
 			return c.Type + "'s trans " + strconv.Quote(n) + ", not ported yet"
 		}
-	case "PalFX sinadd", "AllPalFX sinadd", "BGPalFX sinadd", "HitDef sinadd", "ReversalDef sinadd":
+	case "PalFX sinadd", "AllPalFX sinadd", "BGPalFX sinadd", "HitDef sinadd", "ReversalDef sinadd", "Projectile sinadd":
 		if len(p.Values) > 3 && leavesTrace(p.Values[3].Expr) { // IKEMEN GO works it out twice, and first
 			return c.Type + "'s sinadd with a period that draws a random or assigns"
 		}

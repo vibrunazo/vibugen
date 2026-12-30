@@ -1,0 +1,106 @@
+; A synthetic fixture character (vgshotset.def), written for vibugen. Constants: the same as the fixture ops's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+[Statedef 1000]
+type = S
+movetype = A
+physics = N
+anim = 0
+
+[State 1000, of constants]
+type = Projectile
+trigger1 = 1
+projid = 7
+projanim = 3
+projscale = 1.5, .75
+projremove = 0
+projremovetime = 40
+projhits = 3
+projmisstime = 4
+projpriority = 5
+projsprpriority = 6
+projedgebound = 710
+projstagebound = 720
+projheightbound = -310, 12
+projshadow = 1, 2, 3
+offset = 11, -22, 33
+velocity = 1.25, -2.5, .5
+postype = left
+attr = S, SP
+damage = 21, 4
+
+[State 1000, out of variables]
+type = Projectile
+trigger1 = 1
+projid = var(1)
+projanim = var(2)
+projscale = fvar(1), fvar(2)
+projremove = var(3)
+projremovetime = var(4)
+projhits = var(5)
+projmisstime = var(6)
+projpriority = var(7)
+projsprpriority = var(8)
+projedgebound = var(9)
+projstagebound = var(10)
+projheightbound = var(11), var(12)
+projshadow = var(13), var(14), var(15)
+offset = fvar(3), fvar(4), fvar(5)
+velocity = fvar(6), fvar(7), fvar(8)
+postype = back
+attr = S, SP
+damage = var(16), var(17)
+
+[State 1000, with what it has when nothing is given]
+type = Projectile
+trigger1 = 1

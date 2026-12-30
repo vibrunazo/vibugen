@@ -38,6 +38,8 @@ func _init() -> void:
 	pictures.append({"texture": ImageTexture.create_from_image(image), "axis": Vector2.ONE * PLACEHOLDER_SIZE / 2, "add": false})
 	_add(PLACEHOLDER, PackedInt32Array([PLACEHOLDER_TICKS]))
 	first.append(times.size())
+	clsn1_first.resize(times.size() + 1) # no spark has a box: a projectile shown by one hits nobody
+	clsn2_first.resize(times.size() + 1)
 
 
 func index_of(no: int) -> int:

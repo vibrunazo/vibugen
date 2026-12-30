@@ -5,8 +5,12 @@ package main
 
 const vgExplodMax = 512 // Config.ExplodMax, as defaultConfig.ini sets it
 
-// AnimFrame (anim.go 12-31): its ticks. An animation's sprite is not kept, so isBlank says no
-type AnimFrame struct{ Time int32 }
+// AnimFrame (anim.go 12-31): its ticks and its boxes, which only a projectile's animation has. An animation's sprite is not kept, so
+// isBlank says no
+type AnimFrame struct {
+	Time         int32
+	Clsn1, Clsn2 [][4]float32
+}
 
 type Rotation struct{ angle, xangle, yangle float32 }
 
@@ -45,10 +49,12 @@ const MaxAimgLength = 60
 // vgDrawn: what DrawList.draw last sorted, as places in the list
 var vgDrawn []int
 
-// vgAction is an action a case gives a character or the common ones, by its elements' ticks
+// vgAction is an action a case gives a character or the common ones, by its elements' ticks, with each one's Clsn1 and Clsn2 where the case
+// is a projectile's
 type vgAction struct {
 	Times []int32
 	Loop  int32
+	Boxes [][2][][4]string `json:",omitempty"`
 }
 
 // getAnimSprite: the character's own action for no prefix or s, else a common one, new, with the scale animSpriteSetup (char.go
@@ -63,8 +69,12 @@ func (c *Char) getAnimSprite(no int32, pn, _ int, ffx string, _ bool) *Animation
 		return nil
 	}
 	a := &Animation{newframe: true, loopstart: x.Loop, vgCommonFX: ffx != "" && ffx != "s"}
-	for _, t := range x.Times {
-		a.frames = append(a.frames, AnimFrame{t})
+	for i, t := range x.Times {
+		f := AnimFrame{Time: t}
+		if x.Boxes != nil {
+			f.Clsn1, f.Clsn2 = f32s4(x.Boxes[i][0]), f32s4(x.Boxes[i][1])
+		}
+		a.frames = append(a.frames, f)
 	}
 	a.vgTotals()
 	a.start_scale = [2]float32{1, 1}

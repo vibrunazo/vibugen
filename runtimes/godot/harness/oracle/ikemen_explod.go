@@ -1054,6 +1054,7 @@ func (a *Animation) UpdateSprite() {
 		}
 	}
 // end of copy
+	a.vgShown = a.curelem // whose sprite it takes now (674-692)
 }
 
 // anim.go 784-828: Action

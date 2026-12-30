@@ -170,6 +170,7 @@ type Char struct {
 			attack struct {
 				dist struct{ width, height, depth [2]float32 }
 			}
+			doscale int32
 		}
 	}
 	// sizeWidth and sizeHeight, as actionRun's reset leaves them (the body cases set them as it does)
@@ -197,11 +198,17 @@ type Char struct {
 	// (z is off), the offset (an IKEMEN GO controller's), the Clsn scale and angle, and the Clsn2 boxes getClsn gives
 	pushPriority, pushAffectTeam int32
 	sizeDepth, offset, clsnScale [2]float32
-	clsnAngle                    float32
-	clsn1, clsn2                 [][4]float32
-	anim                         *Animation // not nil: the character has an animation
-	isclsnproxy                  bool
-	hitdef                       HitDef
+	// the projectile cases set these
+	clsnBaseScale [2]float32
+	curFrame      *AnimFrame // not nil: the character shows a frame
+	ownProjectile bool       // a helper's: IKEMEN GO's own parameter
+	pctype        ProjContact
+	pctime, pcid  int32
+	clsnAngle     float32
+	clsn1, clsn2  [][4]float32
+	anim          *Animation // not nil: the character has an animation
+	isclsnproxy   bool
+	hitdef        HitDef
 	// the hit cases set these: the attack and hit temporaries, the juggle points the attacker's state costs, the
 	// unhittable timer, the HitBy slots, the targets, guard distance, and the helper's juggle inheritance (none)
 	atktmp, hittmp         int8
@@ -215,7 +222,7 @@ type Char struct {
 	life, mctime, hitPauseTime, sprPriority, fallTime, uniqHitCount, receivedHits int32
 	superMovetime, pauseMovetime                                                  int32
 	// the pause cases set these
-	hitCount, guardCount, ignoreDarkenTime, prevSuperMovetime, prevPauseMovetime             int32
+	hitCount, guardCount, ignoreDarkenTime, prevSuperMovetime, prevPauseMovetime int32
 	superDefenseMul, superDefenseMulBuffer, fallDefenseMul                       float32
 	cmd                                                                          *struct{} // not nil: it has commands, as a player has
 	children                                                                     []int32   // none: no helper in the cases
@@ -324,6 +331,8 @@ func (c *Char) getClsn(group int32) [][4]float32 {
 func (c *Char) flattenClsnProxies() []*Char { return []*Char{c} }
 
 func (c *Char) zDepthBound() { panic("outside the cases' domain: z") }
+
+func (c *Char) xPlatformBound(float32, float32) { panic("outside the cases' domain: a platform") }
 
 func RectIntersect(x1, y1, w1, h1, x2, y2, w2, h2, cx1, cy1, cx2, cy2, angle1, angle2 float32) bool {
 	panic("outside the cases' domain: a Clsn angle (AngleDraw)")

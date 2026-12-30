@@ -54,3 +54,5 @@ So, for `docs/tick-spec.md`: a projectile cancelled by another is cancelled in t
 first overlaps the other's, and is out of the engine's list by the next tick's prune; one past the screen's edge plus
 `edgebound` at the start of its update is removed and out of the list in that same tick. Neither has a `P` line from
 the tick its status leaves active.
+
+The trace `traces/p22-tev.trace` is the headless run's, whole: `TestProjectileProbesFirst` holds the runtime against it, in three forms.

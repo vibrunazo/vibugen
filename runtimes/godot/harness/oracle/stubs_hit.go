@@ -55,16 +55,6 @@ func vgStopAt(name string) { vgHitStop = append(vgHitStop, name) }
 // common.go 26: IMax, Random's
 const IMax = int32(^uint32(0) >> 1)
 
-type Projectile struct {
-	hitdef          HitDef
-	playerno        int
-	id              int32
-	parentAttackMul [4]float32
-	pos             [3]float32
-	localscl        float32
-	facing          float32
-}
-
 // HitOverride: a slot, its fields as IKEMEN GO's (char.go 1257-1267)
 type HitOverride struct {
 	attr, guardflag, guardflag_not, stateno, time int32
@@ -161,5 +151,3 @@ func (c *Char) alive() bool {
 
 // the state finalizeParams reads its player from (sys.workingState): the hit cases set it to the attacker's
 type workingStateStub struct{ playerNo int }
-
-func (p *Projectile) owner() *Char { panic("outside the cases' domain: a projectile") }

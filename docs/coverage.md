@@ -20,10 +20,10 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 
 | | Controllers, of 89 | Triggers, of 132 |
 |---|---|---|
-| The compiler writes | 59 | 97 |
-| Exercised in any of the 169 stored runs | 58 | 90 |
-| in Bola's own states | 35 | 48 |
-| in the test characters' own states | 52 | 85 |
+| The compiler writes | 60 | 104 |
+| Exercised in any of the 177 stored runs | 59 | 96 |
+| in Bola's own states | 36 | 52 |
+| in the test characters' own states | 53 | 91 |
 | in vibugen's common states | 26 | 27 |
 | in `kfm`'s own states | 35 | 33 |
 
@@ -31,76 +31,76 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 
 | Controller | Bola | Test characters | Common states | `kfm` | |
 |---|---|---|---|---|---|
-| AfterImage | p43 p46 p53a +9 |  |  | yes |  |
+| AfterImage | p43 p46 p53a +12 |  |  | yes |  |
 | AfterImageTime |  |  |  | yes | written, only in `kfm`'s runs |
-| AllPalFX | p68a | p69 |  |  |  |
+| AllPalFX | p68a p79a p79b +1 | p69 |  |  |  |
 | AngleAdd |  |  |  |  | not written yet |
 | AngleDraw |  |  |  |  | not written yet |
 | AngleMul |  |  |  |  | not written yet |
 | AngleSet |  |  |  |  | not written yet |
 | AppendToClipboard |  |  |  |  | not written yet |
-| AssertSpecial | p43 p46 p53a +9 | p42 p42-640 p48a +44 | p42 p42-640 | yes |  |
+| AssertSpecial | p43 p46 p53a +12 | p42 p42-640 p48a +47 | p42 p42-640 | yes |  |
 | AttackDist |  |  |  |  | not written yet |
 | AttackMulSet |  |  |  |  | not written yet |
-| BGPalFX | p53b p65b p68a +2 | p69 |  |  |  |
+| BGPalFX | p53b p65b p68a +5 | p69 |  |  |  |
 | BindToParent |  |  |  |  | not written yet |
 | BindToRoot |  |  |  |  | not written yet |
 | BindToTarget |  |  |  |  | not written yet |
-| ChangeAnim | p43 p46 p53a +9 | p35 p39 p40 +22 | p26 p26b p42 +150 | yes |  |
-| ChangeAnim2 | p65a p65b p68a +5 | p63 p63s |  | yes |  |
-| ChangeState | p43 p46 p53a +9 | p12 p26 p26b +146 | p26 p26b p42 +142 | yes |  |
+| ChangeAnim | p43 p46 p53a +12 | p35 p39 p40 +22 | p19 p22 p26 +158 | yes |  |
+| ChangeAnim2 | p65a p65b p68a +8 | p63 p63s |  | yes |  |
+| ChangeState | p43 p46 p53a +12 | p12 p19 p22 +151 | p19 p22 p26 +150 | yes |  |
 | ClearClipboard |  |  |  |  | not written yet |
-| CtrlSet | p43 p53a p74a +3 | p39 p40 p62g | p42 p42-640 p43 +38 | yes |  |
-| DefenceMulSet |  | p55e2 p55i p59r +2 | p55a p55b p55c +45 |  |  |
+| CtrlSet | p43 p53a p74a +3 | p39 p40 p62g | p42 p42-640 p43 +41 | yes |  |
+| DefenceMulSet |  | p55e2 p55i p59r +2 | p19 p55a p55b +49 |  |  |
 | DestroySelf |  |  |  |  | not written yet |
 | DisplayToClipboard |  |  |  |  | not written yet |
 | EnvColor |  |  |  |  | not written yet |
-| EnvShake | p68a p68b |  |  | yes |  |
-| Explod | p68a p68b | p69 p69r | p58a p58b p58c +58 | yes |  |
+| EnvShake | p68a p68b p79a +2 |  |  | yes |  |
+| Explod | p68a p68b | p69 p69r | p58a p58b p58c +64 | yes |  |
 | ExplodBindTime |  |  |  |  | not written yet |
-| FallEnvShake |  | p69 | p58a p58b p58c +55 |  |  |
+| FallEnvShake |  | p69 | p58a p58b p58c +61 |  |  |
 | ForceFeedback |  |  |  |  | not written yet |
 | GameMakeAnim |  |  |  |  | not written yet |
 | Gravity |  | p39 |  |  |  |
 | Helper |  |  |  |  | not written yet |
 | HitAdd | p68a p68b | p67 p67s |  |  |  |
 | HitBy |  | p55d |  |  |  |
-| HitDef | p65a p65b p68a +5 | p26 p26b p55a +106 |  | yes |  |
-| HitFallDamage |  |  | p58a p58b p58c +55 |  |  |
-| HitFallSet |  | p58il | p58a p58b p58c +25 |  |  |
-| HitFallVel |  |  | p58a p58b p58d +50 |  |  |
-| HitOverride |  | p70 p70k p70x +3 |  | yes |  |
-| HitVelSet |  |  | p55a p55b p55c +102 | yes |  |
+| HitDef | p65a p65b p68a +5 | p26 p26b p55a +108 |  | yes |  |
+| HitFallDamage |  |  | p58a p58b p58c +61 |  |  |
+| HitFallSet |  | p58il | p58a p58b p58c +28 |  |  |
+| HitFallVel |  |  | p58a p58b p58d +54 |  |  |
+| HitOverride |  | p70 p70k p70x +5 |  | yes |  |
+| HitVelSet |  |  | p19 p55a p55b +109 | yes |  |
 | LifeAdd | p68a p68b p74a | p51a p51b p51c +7 |  |  |  |
-| LifeSet |  | p52 p59a p59b +36 |  |  |  |
-| MakeDust | p68a p68b p74d | p69 | p42 p42-640 p43 +2 |  |  |
+| LifeSet |  | p52 p59a p59b +39 |  |  |  |
+| MakeDust | p68a p68b p74d +3 | p69 | p42 p42-640 p43 +2 |  |  |
 | ModifyExplod |  |  |  |  | not written yet |
 | MoveHitReset |  |  |  |  | not written yet |
-| NotHitBy | p46 p53b p65b +4 | p55d p59s p67 +3 | p51a p51b p51c +67 | yes |  |
-| Null | p43 p46 p53a +9 | p51a p51c p51d +1 | p62 p62o p62w | yes |  |
+| NotHitBy | p46 p53b p65b +7 | p55d p59s p67 +5 | p51a p51b p51c +71 | yes |  |
+| Null | p43 p46 p53a +12 | p51a p51c p51d +1 | p62 p62o p62w | yes |  |
 | Offset | p74a p74c p74d | p61 p61o p61w |  |  |  |
-| PalFX | p74a | p69 | p58e p58e09 p58f +4 | yes |  |
+| PalFX | p74a p79a p79b +1 | p69 | p58e p58e09 p58f +4 | yes |  |
 | ParentVarAdd |  |  |  |  | not written yet |
 | ParentVarSet |  |  |  |  | not written yet |
-| Pause |  | p67 p67s p67t +5 |  | yes |  |
+| Pause |  | p67 p67s p67t +7 |  | yes |  |
 | PlayerPush | p46 p68a p68b | p44c p66 p66e +5 |  |  |  |
-| PlaySnd | p43 p46 p53a +9 |  | p58a p58b p58c +55 | yes |  |
-| PosAdd | p46 p68a p68b +3 | p39 p44e p44h +13 | p58a p58b p58d +50 | yes |  |
-| PosFreeze |  | p39 | p58a p58b p58d +56 | yes |  |
-| PosSet | p43 p46 p53a +5 | p26 p26b p39 +41 | p42 p42-640 p43 +81 | yes |  |
+| PlaySnd | p43 p46 p53a +12 |  | p58a p58b p58c +61 | yes |  |
+| PosAdd | p46 p68a p68b +3 | p39 p44e p44h +13 | p58a p58b p58d +54 | yes |  |
+| PosFreeze |  | p39 | p58a p58b p58d +60 | yes |  |
+| PosSet | p43 p46 p53a +7 | p26 p26b p39 +44 | p42 p42-640 p43 +87 | yes |  |
 | PowerAdd | p74a | p39 p51a |  |  |  |
 | PowerSet |  | p39 |  |  |  |
-| Projectile |  |  |  |  | not written yet |
+| Projectile | p79a p79b p79c | p19 p22 p78 +2 |  |  |  |
 | RemapPal |  |  |  |  | not written yet |
 | RemoveExplod |  | p69 |  |  |  |
 | ReversalDef |  | p71 p71k p71x |  | yes |  |
 | ScreenBound | p46 p68a p68b | p44i p44j p59w |  | yes |  |
-| SelfState | p65a p65b p68a +5 | p26 p26b p39 +20 | p58e p58e09 p58ir2 | yes |  |
+| SelfState | p65a p65b p68a +6 | p26 p26b p39 +22 | p58e p58e09 p58ir2 | yes |  |
 | SndPan |  |  |  |  | not written yet |
 | SprPriority |  | p72 p72b |  | yes |  |
-| StateTypeSet | p74d | p39 p48g p48j +4 | p56b p58a p58b +72 |  |  |
+| StateTypeSet | p74d | p39 p48g p48j +4 | p56b p58a p58b +78 |  |  |
 | StopSnd |  |  |  |  | not written yet |
-| SuperPause | p68a p68b | p67 p67s p67t +1 |  | yes |  |
+| SuperPause | p68a p68b p79a +2 | p67 p67s p67t +3 |  | yes |  |
 | TargetBind |  | p66 p66e p66k +6 |  | yes |  |
 | TargetDrop |  | p63 p63s p64 +4 |  |  |  |
 | TargetFacing |  | p66 p66s |  | yes |  |
@@ -110,14 +110,14 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | TargetVelAdd |  |  |  |  | not written yet |
 | TargetVelSet |  |  |  |  | not written yet |
 | Trans |  |  |  |  | not written yet |
-| Turn | p68a p68b | p39 p48a p48d +7 |  | yes |  |
-| VarAdd | p43 p46 p53a +9 | p28 p29 p35 +30 |  |  |  |
-| VarRandom | p43 p46 p53a +9 | p47 |  |  |  |
-| VarRangeSet |  | p50 p59s | p26 p26b p43 +132 |  |  |
-| VarSet | p43 p46 p53a +9 | p12 p26 p26b +141 | p42 p42-640 p45a +64 | yes |  |
-| VelAdd | p68a p68b | p39 | p58a p58b p58c +73 | yes |  |
-| VelMul | p65b p68a p68b +4 | p39 | p42 p42-640 p43 +101 | yes |  |
-| VelSet | p43 p46 p53a +9 | p12 p28 p29 +14 | p26 p26b p42 +157 | yes |  |
+| Turn | p68a p68b | p39 p48a p48d +9 |  | yes |  |
+| VarAdd | p43 p46 p53a +12 | p28 p29 p35 +31 |  |  |  |
+| VarRandom | p43 p46 p53a +12 | p47 |  |  |  |
+| VarRangeSet |  | p50 p59s | p19 p22 p26 +140 |  |  |
+| VarSet | p43 p46 p53a +12 | p12 p19 p22 +146 | p42 p42-640 p45a +70 | yes |  |
+| VelAdd | p68a p68b | p39 | p58a p58b p58c +79 | yes |  |
+| VelMul | p65b p68a p68b +4 | p39 | p19 p42 p42-640 +108 | yes |  |
+| VelSet | p43 p46 p53a +12 | p12 p28 p29 +14 | p19 p22 p26 +165 | yes |  |
 | VictoryQuote |  |  |  |  | not written yet |
 | Width | p74a p74b p74d | p48a p48b p48c +6 |  | yes |  |
 
@@ -125,16 +125,16 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 
 | Trigger | Bola | Test characters | Common states | `kfm` | |
 |---|---|---|---|---|---|
-| Abs | p46 p65a p65b +6 | p12 | p26 p26b p42 +156 |  |  |
+| Abs | p46 p65a p65b +9 | p12 | p19 p22 p26 +164 |  |  |
 | Acos |  | p12 |  |  |  |
 | AILevel |  |  |  |  | not written yet |
-| Alive |  | p59a p59b p59c +24 | p26 p26b p42 +156 | yes |  |
-| Anim | p43 p46 p53a +9 | p35 p39 p40 +20 | p26 p26b p42 +157 | yes |  |
+| Alive |  | p59a p59b p59c +24 | p19 p22 p26 +164 | yes |  |
+| Anim | p43 p46 p53a +12 | p35 p39 p40 +20 | p19 p22 p26 +165 | yes |  |
 | AnimElem |  |  |  |  | compiled to AnimElemTime, and counted there |
-| AnimElemNo | p43 p46 p53a +9 | p35 |  |  |  |
-| AnimElemTime | p43 p46 p53a +9 | p35 |  | yes |  |
+| AnimElemNo | p43 p46 p53a +12 | p35 |  |  |  |
+| AnimElemTime | p43 p46 p53a +12 | p35 |  | yes |  |
 | AnimExist |  | p63 p63s |  |  |  |
-| AnimTime | p43 p46 p53a +9 | p35 p39 p40 | p42 p42-640 p43 +123 | yes |  |
+| AnimTime | p43 p46 p53a +12 | p35 p39 p40 | p19 p42 p42-640 +130 | yes |  |
 | Asin |  | p12 |  |  |  |
 | Atan | p74a p74b p74d | p12 |  |  |  |
 | AuthorName |  | p50 |  |  |  |
@@ -142,45 +142,45 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | BackEdgeBodyDist |  | p48a p48b p48c +8 |  | yes |  |
 | BackEdgeDist |  | p48a p48b p48c +7 |  | yes |  |
 | BottomEdge |  |  |  |  | not written yet |
-| CameraPos |  | p12 p67 p67s +10 |  |  |  |
+| CameraPos |  | p12 p67 p67s +13 |  |  |  |
 | CameraZoom |  |  |  |  | not written yet |
-| CanRecover |  |  | p58a p58b p58d +65 | yes |  |
-| Ceil |  | p12 |  |  |  |
-| Command | p43 p46 p53a +9 | p30 p39 p40 +137 | p42 p42-640 p44a +106 | yes |  |
+| CanRecover |  |  | p58a p58b p58d +71 | yes |  |
+| Ceil | p79a p79b p79c | p12 |  |  |  |
+| Command | p43 p46 p53a +12 | p30 p39 p40 +140 | p42 p42-640 p44a +112 | yes |  |
 | Cond |  | p12 | p42 p42-640 p44c +22 |  |  |
-| Const | p43 p46 p53a +9 | p12 p39 p40 +15 | p26 p26b p42 +156 | yes |  |
-| Const240p |  | p62 p62g p62k +25 | p42 p42-640 p45a +75 |  |  |
+| Const | p43 p46 p53a +12 | p12 p39 p40 +17 | p19 p22 p26 +164 | yes |  |
+| Const240p |  | p62 p62g p62k +28 | p42 p42-640 p45a +81 |  |  |
 | Const480p |  |  |  |  | not written yet |
 | Const720p |  |  |  |  | not written yet |
 | Cos | p68a p68b p74a +2 | p12 |  |  |  |
-| Ctrl | p43 p46 p53a +8 | p26 p26b p39 +43 |  | yes |  |
+| Ctrl | p43 p46 p53a +11 | p19 p22 p26 +45 |  | yes |  |
 | DrawGame |  | p51a p51b p51c +26 |  |  |  |
 | E |  |  |  |  | compiled to its number: nothing to evaluate |
 | Exp |  | p12 p28 |  |  |  |
-| Facing | p74a p74c p74d | p39 p40 p54a +7 |  |  |  |
-| Floor | p43 p46 p53a +9 | p12 p63 p63s +8 | p58a p58b p58c +58 | yes |  |
+| Facing | p74a p74c p74d | p39 p40 p54a +9 |  |  |  |
+| Floor | p43 p46 p53a +12 | p12 p63 p63s +8 | p58a p58b p58c +64 | yes |  |
 | FrontEdge |  |  |  |  | not written yet |
 | FrontEdgeBodyDist |  | p48a p48b p48c +7 |  | yes |  |
 | FrontEdgeDist |  | p48a p48b p48c +7 |  |  |  |
-| FVar | p43 p46 p53a +9 | p12 p28 p39 +1 |  |  |  |
+| FVar | p43 p46 p53a +12 | p12 p28 p39 +1 |  |  |  |
 | GameHeight |  |  |  |  | not written yet |
-| GameTime | p43 p46 p53a +9 | p39 p40 p50 +116 |  |  |  |
+| GameTime | p43 p46 p53a +12 | p39 p40 p50 +119 |  |  |  |
 | GameWidth |  | p48a p48b p48c +9 |  |  |  |
-| GetHitVar | p43 p46 p53a +9 | p12 p58ia p58ib +70 | p55a p55b p55c +107 | yes |  |
-| HitCount | p68a p68b | p67 p67s p67t +8 |  |  |  |
+| GetHitVar | p43 p46 p53a +12 | p12 p58ia p58ib +70 | p19 p55a p55b +114 | yes |  |
+| HitCount | p68a p68b | p67 p67s p67t +11 |  |  |  |
 | HitDefAttr |  | p71 p71k p71x +1 |  | yes |  |
-| HitFall |  | p58ia p58ib p58ib09 +17 | p58a p58b p58d +68 |  |  |
-| HitOver |  |  | p55a p55b p55c +106 |  |  |
+| HitFall |  | p58ia p58ib p58ib09 +17 | p58a p58b p58d +74 |  |  |
+| HitOver |  |  | p19 p55a p55b +113 |  |  |
 | HitPauseTime |  | p61 p61o p61w +5 |  |  |  |
-| HitShakeOver |  |  | p55a p55b p55c +102 | yes |  |
+| HitShakeOver |  |  | p19 p55a p55b +109 | yes |  |
 | HitVel |  |  |  |  | not written yet |
 | ID | p65a p65b p68a +5 | p39 p40 p63 +4 |  |  |  |
-| IfElse | p43 p53a p65a +5 | p12 p26 p26b +79 | p42 p42-640 p55a +109 | yes |  |
-| InGuardDist |  | p62 p62c p62g +4 | p56b p62 p62c +16 |  |  |
+| IfElse | p43 p53a p65a +8 | p12 p26 p26b +82 | p19 p42 p42-640 +116 | yes |  |
+| InGuardDist |  | p62 p62c p62g +4 | p56b p62 p62c +19 |  |  |
 | IsHelper |  |  |  |  | **written, in no run** |
 | IsHomeTeam |  |  |  |  | not written yet |
 | LeftEdge |  |  |  |  | not written yet |
-| Life | p43 p46 p53a +9 | p12 p59a p59b +21 |  |  |  |
+| Life | p43 p46 p53a +12 | p12 p59a p59b +21 |  |  |  |
 | LifeMax |  |  |  |  | not written yet |
 | Ln |  | p12 |  |  |  |
 | Log |  | p12 |  |  |  |
@@ -188,72 +188,72 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | LoseKO |  | p51a p51b p51c +26 |  |  |  |
 | LoseTime |  | p51a p51b p51c +3 |  |  |  |
 | MatchNo |  | p51a p51b p51c +3 |  |  |  |
-| MatchOver | p65b p68a p74c +1 | p51a p51b p51c +26 | p59a p59c p59d +25 |  |  |
-| MoveContact | p74a p74b p74c +1 | p55a p55b p55c +26 |  | yes |  |
+| MatchOver | p65b p68a p74c +1 | p51a p51b p51c +26 | p59a p59c p59d +26 |  |  |
+| MoveContact | p74a p74b p74c +1 | p55a p55b p55c +29 |  | yes |  |
 | MoveGuarded | p74a p74b p74c +1 | p62 p62c p62g +4 |  |  |  |
-| MoveHit | p65a p65b p68a +5 | p58ia p58ib p58ib09 +30 |  | yes |  |
+| MoveHit | p65a p65b p68a +8 | p58ia p58ib p58ib09 +33 |  | yes |  |
 | MoveReversed |  | p71 p71k p71x |  |  |  |
-| MoveType | p43 p46 p53a +9 | p39 p40 p72 +1 |  | yes |  |
+| MoveType | p43 p46 p53a +12 | p39 p40 p72 +1 |  | yes |  |
 | Name |  |  |  |  | not written yet |
 | NumEnemy |  |  |  |  | not written yet |
 | NumExplod |  | p67 p67s p67t +4 |  |  |  |
-| NumHelper | p43 p46 p53a +9 |  |  |  |  |
-| NumPartner | p46 |  |  |  |  |
-| NumProj |  |  |  |  | **written, in no run** |
-| NumProjID |  |  |  |  | **written, in no run** |
-| NumTarget | p65a p65b p68a +5 | p59s p63 p63s +14 |  |  |  |
+| NumHelper | p43 p46 p53a +12 |  |  |  |  |
+| NumPartner | p46 p79a p79b +1 |  |  |  |  |
+| NumProj |  | p78 p78k p78x |  |  |  |
+| NumProjID | p79a p79b p79c | p78 p78k p78x |  |  |  |
+| NumTarget | p65a p65b p68a +5 | p59s p63 p63s +17 |  |  |  |
 | P1Name |  |  |  |  | compiled to Name, and counted there; not written yet |
-| P2BodyDist | p43 p46 p53a +8 | p12 p39 p40 +2 |  | yes |  |
+| P2BodyDist | p43 p46 p53a +10 | p12 p39 p40 +2 |  | yes |  |
 | P2Dist | p46 p65a p65b +6 | p12 p39 p40 +35 | p58e p58e09 p58f +4 |  |  |
 | P2Life |  | p59a p59b p59c +20 |  |  |  |
 | P2MoveType | p43 p46 p53a +8 | p39 p40 |  | yes |  |
-| P2Name | p43 p46 p53a +9 | p63 p63s p64 +2 |  |  |  |
-| P2StateNo | p43 p46 p53a +9 | p39 p40 p58a +53 |  |  |  |
+| P2Name | p43 p46 p53a +12 | p63 p63s p64 +2 |  |  |  |
+| P2StateNo | p43 p46 p53a +12 | p39 p40 p58a +53 |  |  |  |
 | P2StateType | p43 p46 p53a +8 | p39 p40 |  | yes |  |
 | P3Name |  |  |  |  | not written yet |
 | P4Name |  |  |  |  | not written yet |
-| PalNo | p43 p46 p53a +9 | p50 p51a p51b +4 |  |  |  |
+| PalNo | p43 p46 p53a +12 | p50 p51a p51b +4 |  |  |  |
 | ParentDist |  |  |  |  | not written yet |
 | Pi |  |  |  |  | compiled to its number: nothing to evaluate |
 | PlayerIDExist |  |  |  |  | not written yet |
-| Pos | p43 p46 p53a +9 | p12 p39 p40 +1 | p42 p42-640 p55a +108 | yes |  |
-| Power | p46 p68a p68b +4 | p39 p40 p64 +1 |  | yes |  |
+| Pos | p43 p46 p53a +12 | p12 p39 p40 +1 | p19 p42 p42-640 +115 | yes |  |
+| Power | p46 p68a p68b +7 | p39 p40 p64 +1 |  | yes |  |
 | PowerMax |  |  |  |  | not written yet |
-| PrevStateNo | p43 p46 p53a +8 | p39 p40 p66 +15 | p42 p42-640 | yes |  |
-| ProjCancelTime |  |  |  |  | not written yet |
-| ProjContact |  |  |  |  | compiled to ProjContactTime, and counted there; not written yet |
-| ProjContactTime |  |  |  |  | not written yet |
-| ProjGuarded |  |  |  |  | compiled to ProjGuardedTime, and counted there; not written yet |
-| ProjGuardedTime |  |  |  |  | not written yet |
-| ProjHit |  |  |  |  | compiled to ProjHitTime, and counted there; not written yet |
-| ProjHitTime |  |  |  |  | not written yet |
-| Random | p43 p46 p53a +9 | p69 |  |  |  |
+| PrevStateNo | p43 p46 p53a +11 | p39 p40 p66 +15 | p42 p42-640 | yes |  |
+| ProjCancelTime |  | p12 p78 p78k +1 |  |  |  |
+| ProjContact |  |  |  |  | compiled to ProjContactTime, and counted there |
+| ProjContactTime |  | p12 p78 p78k +1 |  |  |  |
+| ProjGuarded |  |  |  |  | compiled to ProjGuardedTime, and counted there |
+| ProjGuardedTime | p79a p79b p79c | p12 p78 p78k +1 |  |  |  |
+| ProjHit |  |  |  |  | compiled to ProjHitTime, and counted there |
+| ProjHitTime | p79a p79b p79c | p12 p78 p78k +1 |  |  |  |
+| Random | p43 p46 p53a +12 | p69 |  |  |  |
 | RightEdge |  |  |  |  | not written yet |
 | RootDist |  |  |  |  | not written yet |
-| RoundNo |  | p50 p59a p59b +42 | p26 p26b p43 +132 |  |  |
-| RoundsExisted |  | p50 p59a p59b +21 | p26 p26b p43 +132 |  |  |
-| RoundState | p43 p46 p53a +9 | p12 p26 p26b +100 |  | yes |  |
+| RoundNo |  | p50 p59a p59b +45 | p19 p22 p26 +140 |  |  |
+| RoundsExisted |  | p50 p59a p59b +21 | p19 p22 p26 +140 |  |  |
+| RoundState | p43 p46 p53a +12 | p12 p19 p22 +105 |  | yes |  |
 | ScreenHeight |  |  |  |  | not written yet |
 | ScreenPos |  | p12 p48a p48b +8 |  | yes |  |
 | ScreenWidth |  |  |  |  | not written yet |
-| SelfAnimExist | p43 p53a p74a +3 | p35 p63 p63s | p26 p26b p42 +135 | yes |  |
-| Sin | p46 p68a p68b +3 | p12 |  |  |  |
+| SelfAnimExist | p43 p53a p74a +3 | p35 p63 p63s | p19 p22 p26 +143 | yes |  |
+| Sin | p46 p68a p68b +6 | p12 |  |  |  |
 | StageVar |  |  |  |  | not written yet |
-| StateNo | p43 p46 p53a +9 | p12 p28 p29 +100 |  | yes |  |
-| StateType | p43 p46 p53a +9 | p39 p40 p42 +24 | p56b p62 p62c +16 | yes |  |
+| StateNo | p43 p46 p53a +12 | p12 p28 p29 +100 |  | yes |  |
+| StateType | p43 p46 p53a +12 | p39 p40 p42 +24 | p56b p62 p62c +19 | yes |  |
 | SysFVar |  | p12 p59r |  |  |  |
-| SysVar | p43 p53a p74a +3 | p12 p59r | p42 p42-640 p45a +64 |  |  |
+| SysVar | p43 p53a p74a +5 | p12 p59r | p42 p42-640 p45a +70 |  |  |
 | Tan |  | p12 |  |  |  |
 | TeamMode |  |  |  |  | not written yet |
-| TeamSide |  | p12 p26 p26b +124 |  |  |  |
+| TeamSide |  | p12 p19 p22 +129 |  |  |  |
 | TicksPerSecond |  |  |  |  | not written yet |
-| Time | p43 p46 p53a +9 | p26 p26b p35 +126 | p26 p26b p42 +158 | yes |  |
+| Time | p43 p46 p53a +12 | p19 p22 p26 +131 | p19 p22 p26 +166 | yes |  |
 | TimeMod |  |  |  |  | compiled to Time, and counted there |
 | TopEdge |  |  |  |  | not written yet |
-| UniqHitCount |  | p67 p67s p67t +2 |  |  |  |
-| Var | p43 p46 p53a +9 | p12 p26 p26b +137 |  | yes |  |
-| Vel | p43 p46 p53a +9 | p12 p39 p40 +2 | p26 p26b p42 +156 | yes |  |
-| Win | p43 p46 p53a +9 | p51a p51b p51c +26 |  |  |  |
+| UniqHitCount |  | p67 p67s p67t +5 |  |  |  |
+| Var | p43 p46 p53a +12 | p12 p19 p22 +142 |  | yes |  |
+| Vel | p43 p46 p53a +11 | p12 p39 p40 +2 | p19 p22 p26 +164 | yes |  |
+| Win | p43 p46 p53a +12 | p51a p51b p51c +26 |  |  |  |
 | WinKO |  | p51a p51b p51c +26 |  |  |  |
 | WinPerfect |  | p51a p51b p51c +26 |  |  |  |
 | WinTime |  | p51a p51b p51c +3 |  |  |  |
@@ -302,6 +302,8 @@ States entered by each player from the first compared tick on, the common ones a
 | Run | Player 1 | States | Player 2 | States |
 |---|---|---|---|---|
 | p12 | ops | 1000 | ops | 1000 |
+| p19 | vgproj | 0 210 | vgproj | 0 5000 5001 |
+| p22 | vgtrade | 0 250 | vgtrade | 0 250 |
 | p26 | vgthrow | 0 281 | vgthrow | 0 282 |
 | p26b | vgthrow | 0 282 | vgthrow | 0 281 |
 | p28 | vgnan | 1000 | vgnan | 1000 |
@@ -470,3 +472,9 @@ States entered by each player from the first compared tick on, the common ones a
 | p74c | bola | 0 10 11 12 20 40 50 52 191 200 210 220 230 250 400 430 600 630 800 801 810 820 5000 5001 5020 5030 5035 5040 5050 5100 5101 5110 5150 | bola | 0 10 11 12 20 40 50 52 105 106 120 130 182 191 200 230 240 400 430 640 800 801 810 811 813 820 5000 5001 5010 5030 5050 5100 5101 5110 5120 |
 | p74d | bola | 0 10 11 12 20 40 50 52 120 140 150 151 154 155 182 191 200 210 230 240 400 410 600 610 630 640 800 801 810 811 820 5000 5001 5010 5011 5030 5070 5071 5100 5101 5110 5120 | bola | 0 10 11 12 20 40 50 52 120 140 191 200 210 220 240 250 400 430 440 600 610 630 640 800 801 810 811 820 1100 5000 5020 5030 5035 5040 5100 5101 5110 5150 |
 | p75 | vghdp | 0 1000 1100 1101 1110 1111 1120 1121 1130 1131 1140 1141 1150 1151 1160 1161 | vghdp | 0 2000 5000 5001 |
+| p78 | vgshota | 0 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 423 424 425 426 427 428 429 430 431 432 450 5000 5001 | vgshotb | 0 20 120 130 140 150 151 500 502 503 504 505 506 507 508 509 510 511 512 513 514 515 516 517 518 520 521 522 523 524 525 526 527 528 529 530 531 532 550 575 1100 5000 5001 5020 5030 5050 5080 5110 |
+| p78k | vgshota | 0 180 400 440 | vgshotb | 0 500 540 5000 5001 5030 5050 5100 5101 5110 5150 |
+| p78x | vgshotb | 0 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 423 424 425 426 427 428 429 430 431 432 450 5000 5001 | vgshota | 0 20 120 130 140 150 151 500 502 503 504 505 506 507 508 509 510 511 512 513 514 515 516 517 518 520 521 522 523 524 525 526 527 528 529 530 531 532 550 575 1100 5000 5001 5020 5030 5050 5080 5110 |
+| p79a | bola | 0 40 50 191 1210 1600 3000 3010 5020 5030 5100 5101 5110 5120 | bola | 0 191 3000 5000 5020 5030 5050 5100 5101 5110 5120 12110 |
+| p79b | bola | 0 20 40 50 140 150 151 191 1210 1600 3010 | bola | 0 20 120 130 191 3000 5000 5030 5050 5100 5101 5110 5120 12110 |
+| p79c | bola | 0 191 1210 3000 3010 5000 5030 5100 5101 5110 5120 12110 | bola | 0 191 1210 3000 3010 5000 5030 5100 5101 5110 5120 12110 |

@@ -94,6 +94,12 @@ func explodsDrawn() string {
 	}
 	sys.spriteList = sys.spriteList[:0]
 	sys.afterImageCount = [3]int32{}
+	for i, l := range sys.projs { // System.cueDraw (system.go 2765-2771): these first
+		for j, p := range l {
+			names[p.anim] = fmt.Sprintf("shot %d.%d", i, j)
+			p.cueDraw()
+		}
+	}
 	for _, c := range sys.charList.runOrder { // CharList.cueDraw (char.go 14224-14228)
 		c.cueDraw()
 	}

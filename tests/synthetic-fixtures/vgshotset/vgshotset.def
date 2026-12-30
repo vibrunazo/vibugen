@@ -1,0 +1,14 @@
+; A synthetic fixture character, written for vibugen: a Projectile with every parameter the backend writes, each with a value of its
+; own, as constants and out of variables, and one with none (compiler/backend-godot, TestProjectileParams). Not run in IKEMEN GO as a character.
+[Info]
+name = "vgshotset"
+displayname = "vgshotset"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgshotset.cmd
+cns = vgshotset.cns
+st = vgshotset.cns
+stcommon = common1.cns
+anim = vgshotset.air

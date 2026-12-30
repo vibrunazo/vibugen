@@ -32,7 +32,7 @@ type System struct {
 	changeStateNest  int32
 	ignoreMostErrors bool // true: the log is not written
 
-	cgi        [3]cgiVersions
+	cgi        [4]cgiVersions
 	charList   CharList
 	chars      [][]*Char
 	supertime  int32
@@ -42,6 +42,7 @@ type System struct {
 	stage      stageStub
 	// the explods' (stubs_explod.go)
 	explods         [][]*Explod
+	projs           [][]*Projectile
 	explodDrawOrder []*Explod
 	spriteList      DrawList
 	matchTime       int32
@@ -58,6 +59,7 @@ type System struct {
 		Config struct {
 			ZoomActive    bool // each camera case sets it
 			ExplodMax     int
+			ProjectileMax int
 			AfterImageMax int32 // 128, as defaultConfig.ini sets it: the image cases set it
 		}
 	}

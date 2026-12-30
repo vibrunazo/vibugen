@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The arena's smoke test through the owner's kit: build.sh first, then the kit's import (the textures need it) and
 # smoke/smoke.gd, smoke/display.gd (the on-screen display), smoke/sounds.gd (what plays, and what cuts what), smoke/effects.gd
-# (afterimages, flashes, the shake) and smoke/attacks.gd (every attack a key can reach, against each of player 2's guards) under the scratch runner with
+# (afterimages, flashes, the shake, the projectiles) and smoke/attacks.gd (every attack a key can reach, against each of player 2's guards) under the scratch runner with
 # --strict, so a script error fails each. Needs GODOT_BIN (Godot 4.8).
 set -euo pipefail
 cd "$(dirname "$0")/.."

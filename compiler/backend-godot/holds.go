@@ -39,7 +39,8 @@ var quietReads = map[string]bool{
 	"BackEdgeBodyDist": true, "InGuardDist": true, "MoveContact": true, "MoveGuarded": true, "MoveHit": true,
 	"MoveReversed": true, "HitCount": true, "UniqHitCount": true, "HitPauseTime": true, "HitOver": true, "HitShakeOver": true,
 	"HitFall": true, "CanRecover": true, "GetHitVar": true, "HitDefAttr": true, "IsHelper": true, "NumHelper": true,
-	"NumTarget": true, "NumExplod": true, "NumProj": true, "NumProjID": true, "NumPartner": true, "RoundState": true,
+	"NumTarget": true, "NumExplod": true, "NumProj": true, "NumProjID": true, "ProjHitTime": true, "ProjGuardedTime": true,
+	"ProjContactTime": true, "ProjCancelTime": true, "NumPartner": true, "RoundState": true,
 	"RoundNo": true, "RoundsExisted": true, "GameTime": true, "MatchNo": true, "MatchOver": true, "Win": true, "Lose": true,
 	"WinKO": true, "LoseKO": true, "WinTime": true, "LoseTime": true, "WinPerfect": true, "DrawGame": true,
 	// MUGEN's functions

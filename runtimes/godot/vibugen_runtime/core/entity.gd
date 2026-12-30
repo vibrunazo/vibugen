@@ -19,11 +19,14 @@ const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const GetHitVar = preload("res://vibugen_runtime/core/get_hit_var.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
+const Projectile = preload("res://vibugen_runtime/core/projectile.gd")
 const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
 const AfterImage = preload("res://vibugen_runtime/rendering/after_image.gd")
 
 ## The explods a player may have at once (IKEMEN GO's ExplodMax, its default).
 const EXPLOD_MAX := 512
+## The projectiles a player may have at once (IKEMEN GO's ProjectileMax, its default).
+const PROJECTILE_MAX := 256
 
 # IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes num_partner reads (system.go 209-213)
 const MC_HIT := 0
@@ -153,6 +156,11 @@ var mhv_sparkxy := [0.0, 0.0]
 var mhv_frame := false
 var explods: Array[Explod] = [] # sys.explods[playerNo], in the order made: its Explods, its dust, the sparks of its hits and SuperPauses
 var explod: Explod = null # the one whose parameters an Explod is reading (explod_begin)
+var projectile: Projectile = null # the one whose parameters a Projectile is reading (proj_begin); all of them are in World.projectiles
+# What its projectiles last did (pctype, pctime, pcid): one of Projectile's PC_ kinds, the ticks since, -1 for never, and that one's id
+var proj_contact_type := Projectile.PC_HIT
+var proj_contact_time := -1
+var proj_contact_id := 0
 var dust_count := 0 # makeDustSpacing: the ticks it has acted since its last dust
 var dust_pos := Vector3.ZERO # makeDust.Run's locals (dust_begin)
 var dust_every := 3
@@ -252,7 +260,7 @@ var snd_stop_on_get_hit := false
 var spr_priority := 0 # sprPriority: the drawing order, for whoever draws (rendering/draw_order.gd); set by the Statedef, SprPriority and a hit
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
 # inguarddist: set by hit detection when an enemy in move type A has it in guard distance, cleared before each detection
-# (World.action_finish). A projectile's guard distance is not ported (the build refuses Projectile)
+# (World.action_finish)
 var in_guard_dist := false
 
 # The variables: maps with no upper index, as IKEMEN GO's (an unset one reads 0)
@@ -865,6 +873,7 @@ func win_perfect() -> bool:
 func prepare_round() -> void:
 	targets.clear()
 	explods.clear() # clearPlayerAssets (2347-2374)
+	world.remove_projectiles(self)
 	pos_reset()
 	# clearState
 	state_type = "S"
@@ -887,6 +896,9 @@ func prepare_round() -> void:
 	hover = _cleared_hover()
 	move_contact_type = 0
 	move_contact_time = 0
+	proj_contact_type = Projectile.PC_HIT
+	proj_contact_time = -1
+	proj_contact_id = 0
 	hitdef_contact = false
 	fall_time = 0
 	hit_state_change_idx = -1
@@ -948,17 +960,18 @@ func prepare_round() -> void:
 	enemy_near_clear()
 
 
-# The start of hitDef.Run's palette effect for the one it hits: none until a parameter asks for it, then HitDef.reset's (char.go 825-828).
-# reversalDef.Run has no part for MUGEN 1.1's inverted blend; its attribute is stored before any other parameter
-func hd_palfx() -> PalFx:
-	if hitdef.palfx == null:
-		hitdef.palfx = PalFx.new()
-		if hitdef.reversal_attr == 0:
-			hitdef.palfx.begin(st_wgi())
+# The start of hitDef.Run's palette effect for the one it hits, of this HitDef or of a projectile's: none until a parameter asks for it,
+# then HitDef.reset's (char.go 825-828). reversalDef.Run has no part for MUGEN 1.1's inverted blend; its attribute is stored before any
+# other parameter
+func hd_palfx(hd: HitDef = hitdef) -> PalFx:
+	if hd.palfx == null:
+		hd.palfx = PalFx.new()
+		if hd.reversal_attr == 0:
+			hd.palfx.begin(st_wgi())
 		else:
-			hitdef.palfx.clear(true)
-		hitdef.palfx.mul = Vector3i(255, 255, 255)
-	return hitdef.palfx
+			hd.palfx.clear(true)
+		hd.palfx.mul = Vector3i(255, 255, 255)
+	return hd.palfx
 
 
 # afterImage.Run's start (bytecode.go 7385-7401): new ones, always, in place of those there are
@@ -1062,6 +1075,76 @@ func remove_explods(id_asked: int) -> void:
 	for i in range(explods.size() - 1, -1, -1):
 		if explods[i].id >= 0 and (id_asked < 0 or explods[i].id == id_asked):
 			explods.remove_at(i)
+
+
+# The start of projectile.Run (bytecode.go 8098-8118): one more projectile, whose parameters then go into projectile, counted from here on;
+# none, and no parameter is read, when the character has as many as it may (Char.spawnProjectile, char.go 7586-7601)
+func proj_begin() -> bool:
+	if helper_index != 0:
+		Unported.reached("Projectile: one made by a helper")
+		return false
+	if world.projectiles_of(player_no) >= PROJECTILE_MAX:
+		return false
+	projectile = Projectile.new(self)
+	world.add_projectile(projectile)
+	return true
+
+
+# Its end (bytecode.go 8389-8421), then Char.commitProjectile (char.go 7604-7655). An action that does not exist is the one the character
+# plays now, from its start
+func proj_end() -> void:
+	var p := projectile
+	p.hitdef.finalize(self, p)
+	p.id = maxi(0, p.id)
+	p.place(self)
+	if p.anim_no < -2:
+		p.anim_no = 0
+	var actions = char_data.anims if p.anim_ffx == "" or p.anim_ffx == "s" else world.common_anims
+	var index: int = actions.index_of(p.anim_no) if actions != null else -1
+	if index < 0 and anim != null:
+		p.set_anim("", anim_no)
+		actions = anim.set
+		index = actions.index_of(anim_no)
+	if index >= 0:
+		p.start(actions, index)
+	var size := Vector2(char_data.constants["size.xscale"], char_data.constants["size.yscale"])
+	if char_data.constants["size.proj.doscale"] != 0:
+		p.scale *= size
+	p.clsn_scale = Vector2(anim_char().constants["size.xscale"], anim_char().constants["size.yscale"])
+	if st_wgi().mugen_character(): # a MUGEN character's projectile has no chain
+		p.hitdef.chainid = -1
+		p.hitdef.nochainid.fill(-1)
+
+
+# What a projectile of this character's has just done (char.go 2713-2716, 13818-13829): the clock of its contacts begins again
+func set_proj_contact(p: Projectile, kind: int) -> void:
+	proj_contact_type = kind
+	proj_contact_time = 0
+	proj_contact_id = p.id
+
+
+# ProjHitTime, ProjGuardedTime, ProjContactTime and ProjCancelTime (Char.projTimeTrigger, char.go 6050-6085): the ticks since the last
+# contact of any of its projectiles, if it was of that kind and, for an id above 0, that projectile's; else -1
+func proj_hit_time(id_asked: int) -> int:
+	return _proj_time(id_asked, proj_contact_type == Projectile.PC_HIT)
+
+
+func proj_guarded_time(id_asked: int) -> int:
+	return _proj_time(id_asked, proj_contact_type == Projectile.PC_GUARDED)
+
+
+func proj_contact_time_of(id_asked: int) -> int:
+	return _proj_time(id_asked, proj_contact_type != Projectile.PC_CANCEL)
+
+
+func proj_cancel_time(id_asked: int) -> int:
+	return _proj_time(id_asked, proj_contact_type == Projectile.PC_CANCEL)
+
+
+func _proj_time(id_asked: int, of_the_kind: bool) -> int:
+	if helper_index != 0 or id_asked > 0 and id_asked != proj_contact_id or not of_the_kind: # canOwnProjectiles (6046-6048)
+		return -1
+	return proj_contact_time
 
 
 # The spark of a hit or of a SuperPause, as hitResultCheck's hitspark and superPause.Run make it (char.go 11535-11563, bytecode.go
@@ -1332,25 +1415,13 @@ func clsn(group: int) -> Array:
 	if frame < 0:
 		return []
 	if not known:
-		var first := _boxes(set, anim.base, group)
+		var first := AnimClock.AnimSet.boxes(set, anim.base, group)
 		for i in range(1, anim.count):
-			if _boxes(set, anim.base + i, group) != first:
+			if AnimClock.AnimSet.boxes(set, anim.base + i, group) != first:
 				Unported.reached("the Clsn%d boxes of a seeded animation clock, whose element the trace does not hold" % group)
 				return []
 		return first
-	return _boxes(set, frame, group)
-
-
-static func _boxes(set: AnimClock.AnimSet, elem: int, group: int) -> Array:
-	var starts: PackedInt32Array = set.clsn1_first if group == 1 else set.clsn2_first
-	var bits: PackedInt32Array = set.clsn1 if group == 1 else set.clsn2
-	var out := []
-	for k in range(starts[elem], starts[elem + 1]):
-		var box := []
-		for c in 4:
-			box.append(Support.f32_from_bits(bits[4 * k + c] & 0xFFFFFFFF))
-		out.append(box)
-	return out
+	return AnimClock.AnimSet.boxes(set, frame, group)
 
 
 # Char.clsnScale (updateClsnScale, char.go 7827-7849), with no clsnscale multiplier (AssertSpecial's and Helper's are not
@@ -1446,6 +1517,16 @@ func back_edge_body_dist() -> float:
 	return Support.f32(Support.f32(back_edge_dist() - edge_width[1]) - _edge_body_offset())
 
 
+# Char.leftEdge and rightEdge (char.go 5620-5622, 6091-6093): the screen's edges on the stage, in its own units. The width is that of the
+# state owner's localcoord (screenWidth, 6141-6143)
+func left_edge() -> float:
+	return Support.f32(world.camera.screen_pos[0] / local_scale)
+
+
+func right_edge() -> float:
+	return Support.f32(left_edge() + Support.f32(float(state_owner.localcoord.x) / world.camera.scale))
+
+
 # The four triggers' bytecode cases (bytecode.go 2180-2183, 2220-2223): the distance times the local scale over oc's,
 # made an int32
 func edge_trigger(dist: float, oc) -> int:
@@ -1507,7 +1588,7 @@ func in_guard_state() -> bool:
 
 # Char.checkCornerPush (char.go 9717-9790): how far a hit's corner push moves the attacker this tick and what its
 # velocity is multiplied by after: nothing in a super pause (a pause does not stop it). AssertSpecial's nocornerpush is
-# refused, so the push always applies; a projectile never hits (projid -1). The reference getter is the last of the run
+# refused, so the push always applies; whom a projectile hit pushes nobody (projid 0 or more). The reference getter is the last of the run
 # order that is a player in move type H hit by this entity. stWgi in actionRun's posUpdate (minus 0) is the state
 # owner's character.
 func check_corner_push() -> Array:
@@ -2008,17 +2089,22 @@ func num_partner() -> int:
 	return Support.i32(world.num_simul[side] - 1)
 
 
-# Char.numProj (char.go 5943-5948): how many of the entity's projectiles are active, through getMultipleProjs
-# (7664-7698): none for a helper that cannot own projectiles (canOwnProjectiles, 6046-6048), and a player's are the
-# world's list, which no Projectile controller fills yet: a projectile in it is a branch not ported.
+# Char.numProj (char.go 5943-5948) and numProjID (5950-5966), through getMultipleProjs (7664-7698): how many of its projectiles are active,
+# all or those of an id (a negative one is 0, with a warning on IKEMEN GO's console); none for a helper that cannot own any
 func num_proj() -> int:
-	if helper_index != 0:
-		Unported.reached("numProj: a helper's projectiles")
-		return 0
-	var projs: Array = world.projectiles[player_no]
-	if not projs.is_empty():
-		Unported.reached("numProj: a player's projectiles")
-	return projs.size()
+	return _count_projectiles(-1)
+
+
+func num_proj_id(id_asked: int) -> int:
+	return _count_projectiles(maxi(id_asked, 0))
+
+
+func _count_projectiles(id_asked: int) -> int:
+	var n := 0
+	for p: Projectile in world.projectiles:
+		if p.owner == self and p.active() and (id_asked < 0 or p.id == id_asked):
+			n += 1
+	return n
 
 
 # Char.helperTrigger (char.go 4899-4930): the helper of the entity's player of the id asked (0 or less for any) at the
@@ -2219,7 +2305,7 @@ func _check_hitby_all_slots(getter_no: int, getter_id: int, ghd_attr: int, attr_
 # Char.attrCheck (char.go 10599-10704): whether the attacker's HitDef or ReversalDef ghd may
 # hit this entity at all: not while unhittable; not with no attribute; chainid and nochainid against the last hit
 # taken; the hitflag against this entity's state type and its being hit or falling (H, L, A, D; F, -, +); then the
-# HitBy and NotHitBy slots, with the attacker's state type as the attribute's SCA for a MUGEN attacker
+# HitBy and NotHitBy slots, with the attacker's state type as the attribute's SCA for a MUGEN attacker, but for a projectile (gstyp "")
 func attr_check(getter, ghd, gstyp: String) -> bool:
 	if unhittable_time > 0:
 		return false
@@ -2248,7 +2334,7 @@ func attr_check(getter, ghd, gstyp: String) -> bool:
 	var attr_sca: int = ghd.attr & HitDef.ST_MASK
 	# getter.stWgi(): at collision time minus is 2 or 3 (actionFinish, char.go 12254; update, 12472), so it is the
 	# entity's own character, not the owner of the state it is in
-	if getter.char_data.mugen_character():
+	if getter.char_data.mugen_character() and gstyp != "":
 		attr_sca = {"S": HitDef.ST_S, "C": HitDef.ST_C, "A": HitDef.ST_A, "L": 8}[gstyp]
 	return _check_hitby_all_slots(getter.player_no, getter.id, ghd.attr, attr_sca)
 
@@ -2350,13 +2436,3 @@ func stop_sounds_on_get_hit() -> void:
 # The KO's sound, 11,0 of the character's own (char.go 12224-12229, 12450-12456)
 func play_ko_sound(volume: int) -> void:
 	world.sound_events.append([id, "", 11, 0, -1, 1.0, volume, false])
-
-
-# Char.numProjID (char.go 5950-5966): how many of the player's projectiles have the id asked (a negative one is 0,
-# with a warning on IKEMEN GO's console). The player's projectiles are the world's list (World.projectiles); no
-# Projectile controller adds one yet, so a projectile in it is a branch not ported, and the count is the empty list's.
-func num_proj_id(id: int) -> int:
-	var projs: Array = world.projectiles[player_no]
-	if not projs.is_empty():
-		Unported.reached("numProjID(%d): a player's projectiles" % maxi(id, 0))
-	return projs.size()

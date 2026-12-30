@@ -1,0 +1,9 @@
+; Three actions of one blank element, so that projanim can be told from none, and none from 1.
+[Begin Action 0]
+-1,-1, 0,0, -1
+
+[Begin Action 1]
+-1,-1, 0,0, -1
+
+[Begin Action 3]
+-1,-1, 0,0, -1

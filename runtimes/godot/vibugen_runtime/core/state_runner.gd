@@ -231,8 +231,8 @@ static func action_run(e: Entity) -> void:
 		# dropped; then, outside a hitpause, in move type H the shake time counts down (a guard's counts are reset; the
 		# fall's time needs a fall), and out of it the values a hit left are cleared (Dizzy is IKEMEN GO's own, never
 		# set); the hit time counts down once the shake is over; an IKEMEN GO character's juggle points go outside an
-		# attack; the down recovery time counted in 5110. After it, in a hit pause too, the count for the dust, and
-		# the projectiles' contact time, which is not ported (no projectile)
+		# attack; the down recovery time counted in 5110. After it, in a hit pause too, the projectiles' contact time
+		# (a helper that owns none would not count it) and the count for the dust
 		if e.ghv.damage != 0:
 			if e.move_type == "H":
 				e.life_add(-float(e.ghv.damage), true, true)
@@ -273,6 +273,8 @@ static func action_run(e: Entity) -> void:
 				e.ghv.down_recovertime -= 1
 			if e.move_type != "A" and not e.st_wgi().mugen_character():
 				e.juggle = 0
+		if e.proj_contact_time >= 0: # char.go 12155-12157
+			e.proj_contact_time += 1
 		e.dust_count += 1 # char.go 12158, in a hit pause too
 	if e.ghv.power != 0: # char.go 12162-12169
 		e.power_add(e.ghv.power)
@@ -302,6 +304,8 @@ static func tick_contact(e: Entity) -> void:
 		if e.hitdef.hitonce != 0 or e.move_reversed() != 0:
 			e.hitdef.update_state_type(e.state_type)
 		e.hitdef_contact = false
+	elif e.hitdef.ltypehit: # its projectile met somebody while it lay down (char.go 12542-12545)
+		e.hitdef.take_state_type(e.state_type)
 	if not e.hitdef_targets_buffer.is_empty():
 		e.hitdef_targets.append_array(e.hitdef_targets_buffer)
 		e.hitdef_targets_buffer.clear()

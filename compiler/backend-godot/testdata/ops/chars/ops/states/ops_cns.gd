@@ -3027,56 +3027,56 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 235
 	# value = (projcontacttime(0) * 0 + 1) / 2
-	# Left out of this build: the trigger ProjContactTime is not ported yet
+	e.fvars[235] = float((e.proj_contact_time_of(0) * 0 + 1) / 2)
 
 	# [State 1000, row 235 not]  ops.cns:1726
 	# type = VarSet
 	# trigger1 = 1
 	# v = 235
 	# value = !((projcontacttime(0) * 0 + 1) / 2)
-	# Left out of this build: the trigger ProjContactTime is not ported yet
+	e.vars[235] = int((e.proj_contact_time_of(0) * 0 + 1) / 2 == 0)
 
 	# [State 1000, row 236]  ops.cns:1732
 	# type = VarSet
 	# trigger1 = 1
 	# fv = 236
 	# value = (projguardedtime(0) * 0 + 1) / 2
-	# Left out of this build: the trigger ProjGuardedTime is not ported yet
+	e.fvars[236] = float((e.proj_guarded_time(0) * 0 + 1) / 2)
 
 	# [State 1000, row 236 not]  ops.cns:1738
 	# type = VarSet
 	# trigger1 = 1
 	# v = 236
 	# value = !((projguardedtime(0) * 0 + 1) / 2)
-	# Left out of this build: the trigger ProjGuardedTime is not ported yet
+	e.vars[236] = int((e.proj_guarded_time(0) * 0 + 1) / 2 == 0)
 
 	# [State 1000, row 237]  ops.cns:1744
 	# type = VarSet
 	# trigger1 = 1
 	# fv = 237
 	# value = (projhittime(0) * 0 + 1) / 2
-	# Left out of this build: the trigger ProjHitTime is not ported yet
+	e.fvars[237] = float((e.proj_hit_time(0) * 0 + 1) / 2)
 
 	# [State 1000, row 237 not]  ops.cns:1750
 	# type = VarSet
 	# trigger1 = 1
 	# v = 237
 	# value = !((projhittime(0) * 0 + 1) / 2)
-	# Left out of this build: the trigger ProjHitTime is not ported yet
+	e.vars[237] = int((e.proj_hit_time(0) * 0 + 1) / 2 == 0)
 
 	# [State 1000, row 238]  ops.cns:1756
 	# type = VarSet
 	# trigger1 = 1
 	# fv = 238
 	# value = (projcanceltime(0) * 0 + 1) / 2
-	# Left out of this build: the trigger ProjCancelTime is not ported yet
+	e.fvars[238] = float((e.proj_cancel_time(0) * 0 + 1) / 2)
 
 	# [State 1000, row 238 not]  ops.cns:1762
 	# type = VarSet
 	# trigger1 = 1
 	# v = 238
 	# value = !((projcanceltime(0) * 0 + 1) / 2)
-	# Left out of this build: the trigger ProjCancelTime is not ported yet
+	e.vars[238] = int((e.proj_cancel_time(0) * 0 + 1) / 2 == 0)
 
 	# [State 1000, row 239]  ops.cns:1768
 	# type = VarSet

@@ -243,6 +243,12 @@ var argTrigs = map[string]argTrig{
 	// OC_numexplod (bytecode.go 2286-2287)
 	"NumExplod": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_explod", undef: true},
 	"NumProjID": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_proj_id", undef: true},
+	// OC_projcanceltime, OC_projcontacttime, OC_projguardedtime and OC_projhittime (bytecode.go 2319-2326): Char.projTimeTrigger, undefined
+	// kept; ProjContact, ProjGuarded and ProjHit compile to them
+	"ProjCancelTime":  {n: 1, k: kInt, lo: -1, hi: maxI32, method: "proj_cancel_time", undef: true},
+	"ProjContactTime": {n: 1, k: kInt, lo: -1, hi: maxI32, method: "proj_contact_time_of", undef: true},
+	"ProjGuardedTime": {n: 1, k: kInt, lo: -1, hi: maxI32, method: "proj_guarded_time", undef: true},
+	"ProjHitTime":     {n: 1, k: kInt, lo: -1, hi: maxI32, method: "proj_hit_time", undef: true},
 	// OC_animelemno and OC_animelemtime (bytecode.go 2170-2173): the argument by ToI, then Char.animElemNo, undefined
 	// for a time before the animation's start, and Char.animElemTime, undefined for an element it does not have
 	"AnimElemNo":   {n: 1, k: kInt, lo: 0, hi: maxI32, method: "anim_elem_no", defined: "anim_elem_no_defined"},

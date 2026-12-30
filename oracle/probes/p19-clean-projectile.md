@@ -72,3 +72,5 @@ The prediction as written held; only stock's trace could not show it.
 changing what this run is): the tick a projectile cancelled by another stops having `P` lines, and the tick one that
 leaves the screen does. The rule they would test is in `docs/tick-spec.md` section 9. Settled by probe 22
 (`p22-projectile-trade-edge.md`), which held.
+
+The trace `traces/p19-tev.trace` is the headless run's, whole: `TestProjectileProbesFirst` holds the runtime against it, in three forms.

@@ -1,18 +1,20 @@
-# What a frame draws on the stage, from the back to the front: the characters, their afterimages and the explods, in the order IKEMEN GO
-# draws them (CharList.cueDraw, char.go 14224-14228; System.explodCueDraw and draw, system.go 3070-3119, 3684-3781; DrawList.draw, anim.go
-# 1331-1391), ported under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Whoever draws asks for it once a
+# What a frame draws on the stage, from the back to the front: the projectiles, the characters, their afterimages and the explods, in the
+# order IKEMEN GO draws them (System.cueDraw, system.go 2765-2771; CharList.cueDraw, char.go 14224-14228; System.explodCueDraw and draw,
+# system.go 3070-3119, 3684-3781; DrawList.draw, anim.go 1331-1391), ported under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime). Whoever draws asks for it once a
 # frame, after World.frame, and draws each item where it says; the stage goes behind them all, the bars in front.
 extends RefCounted
 
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const AfterImage = preload("res://vibugen_runtime/rendering/after_image.gd")
 const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
+const Projectile = preload("res://vibugen_runtime/core/projectile.gd")
 
 
-## One picture: an explod's, a character's, or one of a character's afterimages.
+## One picture: a projectile's, an explod's, a character's, or one of a character's afterimages.
 class Item:
-	var explod: Object = null # core/explod.gd; null for a character's
-	var entity: Entity # the character, or the explod's owner
+	var projectile: Projectile = null # a projectile's
+	var explod: Object = null # an explod's: core/explod.gd
+	var entity: Entity # the character, or the projectile's or the explod's owner
 	var image: AfterImage.Picture = null # the afterimage's; null for the character's own
 	var step := -1 # which step of the afterimages' colours
 	var priority := 0
@@ -33,7 +35,15 @@ class Item:
 
 
 static func of(world: Object) -> Array[Item]:
-	var of_characters: Array[Item] = []
+	var items: Array[Item] = [] # all but the explods
+	for p: Projectile in world.projectiles: # in front of the characters, at one priority, and the older in front
+		if p.anim == null or p.owner.disabled:
+			continue
+		var item := Item.new()
+		item.projectile = p
+		item.entity = p.owner
+		item.priority = p.draw_priority()
+		_insert(items, item)
 	for e: Entity in world.run_order: # the later turn's behind, at one priority, and the older afterimage
 		if e.anim == null:
 			continue
@@ -44,27 +54,27 @@ static func of(world: Object) -> Array[Item]:
 				item.image = pair[0]
 				item.step = pair[1]
 				item.priority = item.image.priority
-				_insert(of_characters, item)
+				_insert(items, item)
 		if not e.invisible:
 			var item := Item.new()
 			item.entity = e
 			item.priority = e.spr_priority
-			_insert(of_characters, item)
+			_insert(items, item)
 	var owners := {}
 	for e: Entity in world.players:
 		owners[e.id] = e
 	var out: Array[Item] = []
 	var next := 0
-	for x in world.explod_draw_order(): # which is in order: at one priority they are all behind the characters
+	for x in world.explod_draw_order(): # which is in order: at one priority they are all behind the others
 		var item := Item.new()
 		item.explod = x
 		item.entity = owners[x.owner_id]
 		item.priority = x.draw_priority()
-		while next < of_characters.size() and (x.layer > 0 or not x.under and of_characters[next].priority < item.priority):
-			out.append(of_characters[next])
+		while next < items.size() and (x.layer > 0 or not x.under and items[next].priority < item.priority):
+			out.append(items[next])
 			next += 1
 		out.append(item)
-	out.append_array(of_characters.slice(next))
+	out.append_array(items.slice(next))
 	return out
 
 

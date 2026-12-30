@@ -10,7 +10,6 @@ extends Node2D
 
 const World = preload("res://vibugen_runtime/core/world.gd")
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
-const Explod = preload("res://vibugen_runtime/core/explod.gd")
 const Blend = preload("res://vibugen_runtime/rendering/blend.gd")
 const DrawOrder = preload("res://vibugen_runtime/rendering/draw_order.gd")
 const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
@@ -92,10 +91,12 @@ func on_screen(x: float, y: float) -> Vector2:
 	return _origin + _scale * Vector2(x, y)
 
 
-## The sprites of a character's own picture, or of an explod's; none when it is not drawn.
+## The sprites of a character's own picture, or of an explod's or a projectile's; none when it is not drawn.
 func sprites_of(what: Object) -> Array:
 	for pair: Array in drawn:
-		if pair[0].image == null and what == (pair[0].explod if pair[0].explod != null else pair[0].entity):
+		var item: DrawOrder.Item = pair[0]
+		var whose: Object = item.explod if item.explod != null else item.projectile if item.projectile != null else item.entity
+		if item.image == null and what == whose:
 			return pair[1]
 	return []
 
@@ -119,13 +120,15 @@ func stage_color(color: Color) -> Color:
 # and one set of sprites serve. A game of two characters takes the elements from e.anim_char()'s and the sprites from its own.
 func _draw_item(item: DrawOrder.Item) -> void:
 	var e := item.entity
-	if item.explod != null:
-		var x: Explod = item.explod
-		var size := x.draw_scale() * x.action_scale()
+	if item.explod != null or item.projectile != null: # which are drawn alike, but that a projectile is blended as its action says
+		var x: Object = item.explod if item.explod != null else item.projectile
+		var trans: String = item.explod.trans if item.explod != null else "default"
+		var alpha: Vector2i = item.explod.alpha if item.explod != null else Vector2i(-1, 0)
+		var size: Vector2 = x.draw_scale() * x.action_scale()
 		if x.anim_ffx == "" or x.anim_ffx == "s":
-			_draw_element(item, x.cur_frame, x.draw_pos(), size, x.trans, x.alpha)
+			_draw_element(item, x.cur_frame, x.draw_pos(), size, trans, alpha)
 		else:
-			_draw_picture(item, sparks.pictures[x.cur_frame], size)
+			_draw_picture(item, sparks.pictures[x.cur_frame], x.draw_pos(), size, trans, alpha)
 	elif item.image != null:
 		_draw_element(item, item.image.element, item.image.place, item.image.size, e.after_image.trans, e.after_image.alpha)
 	else:
@@ -163,8 +166,7 @@ func _draw_element(item: DrawOrder.Item, element: int, place: Vector2, size: Vec
 
 
 # A common action's picture (sparks.gd's)
-func _draw_picture(item: DrawOrder.Item, picture: Dictionary, size: Vector2) -> void:
-	var x: Explod = item.explod
+func _draw_picture(item: DrawOrder.Item, picture: Dictionary, place: Vector2, size: Vector2, trans: String, alpha: Vector2i) -> void:
 	var mult: Array = PalFx.get_final(item.palfx(), _world.all_palfx, Blend.TT_ADD, [255, 255])["mult"]
 	var bright := _brightness(item)
 	var s := _next_sprite()
@@ -173,9 +175,9 @@ func _draw_picture(item: DrawOrder.Item, picture: Dictionary, size: Vector2) -> 
 	s.offset = -picture["axis"]
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR # they are drawn at 3/4 of their size
 	s.modulate = Color(minf(mult[0], 1.0) * bright, minf(mult[1], 1.0) * bright, minf(mult[2], 1.0) * bright,
-		1.0 if x.trans == "default" else clampf(x.alpha.x / 255.0, 0.0, 1.0))
-	s.material = _blends.get(("add" if picture["add"] else "none") if x.trans == "default" else x.trans)
-	_put(s, item, x.draw_pos(), size / sparks.pixels_per_unit)
+		1.0 if trans == "default" else clampf(alpha.x / 255.0, 0.0, 1.0))
+	s.material = _blends.get(("add" if picture["add"] else "none") if trans == "default" else trans)
+	_put(s, item, place, size / sparks.pixels_per_unit)
 
 
 # Puts a sprite's axis on a place of the stage, or for an explod of the screen, on one of that: 0, 0 is the middle of its top (DrawList.draw,

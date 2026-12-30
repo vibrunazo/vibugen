@@ -1,17 +1,11 @@
 # Bola's units the runtime may leave out of a world run: written by oracle/probes/bola-skips.py,
 # measured on probe 34's ours arm (p34-skips.md) to change no line the runtime compares; do not edit. The list only
 # shrinks. bola-skips.py check fails on any line that changes.
-especial.sts:401	the trigger ProjHitTime, not ported yet
-especial.sts:420	the controller Helper, not ported yet; the expression form Flags; the trigger Const size.head.pos.y, not ported yet; the trigger ProjHitTime, not ported yet
 ss.sts:103	the controller DisplayToClipboard, not ported yet
 ss.sts:109	the controller DisplayToClipboard, not ported yet
 ss.sts:115	the controller DisplayToClipboard, not ported yet
-ss.sts:1196	the trigger ProjContactTime, not ported yet
 ss.sts:121	the controller DisplayToClipboard, not ported yet
-ss.sts:1219	the trigger ProjContactTime, not ported yet
-ss.sts:1242	the trigger ProjContactTime, not ported yet
 ss.sts:127	the controller DisplayToClipboard, not ported yet
-ss.sts:1280	the trigger HitFall, not ported yet; the trigger ProjContactTime, not ported yet
 ss.sts:133	the controller DisplayToClipboard, not ported yet
 ss.sts:1356	the controller AttackMulSet, not ported yet
 ss.sts:1375	the controller Helper, not ported yet; the expression form Flags
@@ -24,7 +18,6 @@ ss.sts:157	the controller DisplayToClipboard, not ported yet
 ss.sts:163	the controller DisplayToClipboard, not ported yet
 ss.sts:1643	the trigger IsHomeTeam, not ported yet; the trigger MatchNo, not ported yet
 ss.sts:169	the controller DisplayToClipboard, not ported yet
-ss.sts:1724	the expression form CallerArgs; the trigger GetHitVar damage, not ported yet; the trigger ProjContactTime, not ported yet; the trigger UniqHitCount, not ported yet
 ss.sts:175	the controller DisplayToClipboard, not ported yet
 ss.sts:181	the controller DisplayToClipboard, not ported yet
 ss.sts:1824	AssertSpecial's flag nojugglecheck, not ported yet

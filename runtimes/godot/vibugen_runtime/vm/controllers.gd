@@ -33,6 +33,7 @@ const GSF_NOKOSND := 128
 const GSF_NOMUSIC := 256
 const GSF_ROUNDNOTOVER := 512
 const GSF_TIMERFREEZE := 1024
+const POSTYPES := ["P1", "P2", "Front", "Back", "Left", "Right", "None"] # PosType's values (char.go 144-153), an Explod's and a Projectile's
 const TRANS := ["none", "add", "sub", "subadd", "default"] # the kinds of transparency, in rendering/blend.gd's order
 
 
@@ -103,6 +104,8 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 						crun.hit_add(Exp.eval_i(p[1][0], c))
 		"explod":
 			_explod(ctrl["params"], c)
+		"projectile":
+			_projectile(ctrl["params"], c)
 		"removeExplod":
 			var crun := _redirected(c, ctrl["params"], Op.removeExplod_redirectid, "RemoveExplod")
 			if crun != null:
@@ -485,211 +488,215 @@ static func _hit_def(params: Array, c: Entity, redirect: int, what: String) -> b
 	if crun == null:
 		return false
 	crun.hd_begin()
-	var hd = crun.hitdef
 	for p in params:
-		var v: Array = p[1]
-		match p[0]:
-			Op.hitDef_attr:
-				hd.attr = Exp.eval_i(v[0], c)
-			Op.reversalDef_reversal_attr:
-				hd.reversal_attr = Exp.eval_i(v[0], c)
-			Op.hitDef_guardflag:
-				hd.guardflag = Exp.eval_i(v[0], c)
-			Op.hitDef_hitflag:
-				hd.hitflag = Exp.eval_i(v[0], c)
-			Op.hitDef_ground_type:
-				hd.ground_type = Exp.eval_i(v[0], c)
-			Op.hitDef_animtype:
-				hd.animtype = Exp.eval_i(v[0], c)
-			Op.hitDef_affectteam:
-				hd.affectteam = Exp.eval_i(v[0], c)
-			Op.hitDef_p1stateno: # bytecode.go 7662-7668: p2stateno makes p2getp1state 1, which a value of its own replaces
-				hd.p1stateno = Exp.eval_i(v[0], c)
-			Op.hitDef_p2stateno:
-				hd.p2stateno = Exp.eval_i(v[0], c)
-				hd.p2getp1state = true
-			Op.hitDef_p2getp1state:
-				hd.p2getp1state = Exp.eval_b(v[0], c)
-			Op.hitDef_id:
-				hd.id = maxi(0, Exp.eval_i(v[0], c))
-			Op.hitDef_chainid:
-				hd.chainid = Exp.eval_i(v[0], c)
-			Op.hitDef_nochainid:
-				for i in mini(8, v.size()):
-					hd.nochainid[i] = Exp.eval_i(v[i], c)
-			Op.hitDef_kill:
-				hd.kill = Exp.eval_b(v[0], c)
-			Op.hitDef_guard_kill:
-				hd.guard_kill = Exp.eval_b(v[0], c)
-			Op.hitDef_guard_pausetime:
-				hd.guard_pausetime[0] = Exp.eval_i(v[0], c)
-				if v.size() > 1:
-					hd.guard_pausetime[1] = Exp.eval_i(v[1], c)
-			Op.hitDef_guard_hittime:
-				hd.guard_hittime = Exp.eval_i(v[0], c)
-			Op.hitDef_guard_slidetime:
-				hd.guard_slidetime = Exp.eval_i(v[0], c)
-			Op.hitDef_guard_ctrltime:
-				hd.guard_ctrltime = Exp.eval_i(v[0], c)
-			Op.hitDef_airguard_ctrltime:
-				hd.airguard_ctrltime = Exp.eval_i(v[0], c)
-			Op.hitDef_guard_dist_x:
-				hd.set_guard_dist(0, Exp.eval_f(v[0], c))
-				hd.set_guard_dist(1, Exp.eval_f(v[1], c) if v.size() > 1 else 0.0)
-			Op.hitDef_guard_cornerpush_veloff:
-				hd.guard_cornerpush_veloff = Exp.eval_f(v[0], c)
-			Op.hitDef_airguard_cornerpush_veloff:
-				hd.airguard_cornerpush_veloff = Exp.eval_f(v[0], c)
-			Op.hitDef_hitonce:
-				hd.hitonce = int(Exp.eval_b(v[0], c))
-			Op.hitDef_getpower:
-				hd.hitgetpower = maxi(-2147483647, Exp.eval_i(v[0], c))
-				if v.size() > 1:
-					hd.guardgetpower = maxi(-2147483647, Exp.eval_i(v[1], c))
-			Op.hitDef_damage:
-				hd.hitdamage = Exp.eval_i(v[0], c)
-				if v.size() > 1:
-					hd.guarddamage = Exp.eval_i(v[1], c)
-			Op.hitDef_givepower:
-				hd.hitgivepower = maxi(-2147483647, Exp.eval_i(v[0], c))
-				if v.size() > 1:
-					hd.guardgivepower = maxi(-2147483647, Exp.eval_i(v[1], c))
-			Op.hitDef_numhits:
-				hd.numhits = Exp.eval_i(v[0], c)
-			Op.hitDef_hitsound:
-				hd.hitsound_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
-				hd.hitsound[0] = Exp.eval_i(v[1], c)
-				if v.size() > 2:
-					hd.hitsound[1] = Exp.eval_i(v[2], c)
-			# a guarded hit's, which stops the run by name; guard_velocity's x is also ground_cornerpush_veloff's default
-			Op.hitDef_guardsound:
-				hd.guardsound_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
-				hd.guardsound[0] = Exp.eval_i(v[1], c)
-				if v.size() > 2:
-					hd.guardsound[1] = Exp.eval_i(v[2], c)
-			Op.hitDef_guard_velocity, Op.hitDef_airguard_velocity:
-				var gv: Array = hd.guard_velocity if p[0] == Op.hitDef_guard_velocity else hd.airguard_velocity
-				for i in mini(3, v.size()):
-					gv[i] = Exp.eval_f(v[i], c)
-			Op.hitDef_priority:
-				hd.priority = Exp.eval_i(v[0], c)
-				hd.prioritytype = Exp.eval_i(v[1], c)
-			Op.hitDef_p1sprpriority:
-				hd.p1sprpriority = Exp.eval_i(v[0], c)
-			Op.hitDef_p2sprpriority:
-				hd.p2sprpriority = Exp.eval_i(v[0], c)
-			Op.hitDef_forcestand:
-				hd.forcestand = int(Exp.eval_b(v[0], c))
-			Op.hitDef_sparkno:
-				hd.sparkno_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
-				hd.sparkno = Exp.eval_i(v[1], c)
-			Op.hitDef_guard_sparkno:
-				hd.guard_sparkno_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
-				hd.guard_sparkno = Exp.eval_i(v[1], c)
-			Op.hitDef_sparkxy:
-				hd.sparkxy[0] = Exp.eval_f(v[0], c)
-				if v.size() > 1:
-					hd.sparkxy[1] = Exp.eval_f(v[1], c)
-			Op.hitDef_p1facing:
-				hd.p1facing = Exp.eval_i(v[0], c)
-			Op.hitDef_p1getp2facing:
-				hd.p1getp2facing = Exp.eval_i(v[0], c)
-			Op.hitDef_p2facing:
-				hd.p2facing = Exp.eval_i(v[0], c)
-			Op.hitDef_mindist, Op.hitDef_maxdist:
-				var d: Array = hd.mindist if p[0] == Op.hitDef_mindist else hd.maxdist
-				for i in mini(3, v.size()):
-					d[i] = Exp.eval_f(v[i], c)
-			Op.hitDef_snap:
-				for i in mini(3, v.size()):
-					hd.snap[i] = Exp.eval_f(v[i], c)
-				if v.size() > 3:
-					hd.snaptime = Exp.eval_i(v[3], c)
-			Op.hitDef_ground_hittime:
-				hd.ground_hittime = Exp.eval_i(v[0], c)
-			Op.hitDef_pausetime:
-				hd.pausetime[0] = Exp.eval_i(v[0], c)
-				if v.size() > 1:
-					hd.pausetime[1] = Exp.eval_i(v[1], c)
-			Op.hitDef_ground_slidetime:
-				hd.ground_slidetime = Exp.eval_i(v[0], c)
-			Op.hitDef_ground_velocity_x:
-				hd.ground_velocity[0] = Exp.eval_f(v[0], c)
-			Op.hitDef_ground_velocity_y:
-				hd.ground_velocity[1] = Exp.eval_f(v[0], c)
-			Op.hitDef_ground_cornerpush_veloff:
-				hd.ground_cornerpush_veloff = Exp.eval_f(v[0], c)
-			Op.hitDef_yaccel:
-				hd.yaccel = Exp.eval_f(v[0], c)
-			# the falls' parameters (hitDef.runSub, bytecode.go 7587-7594, 7622-7623, 7679-7692, 7708-7709, 7743-7762,
-			# 7815-7819)
-			Op.hitDef_air_type:
-				hd.air_type = Exp.eval_i(v[0], c)
-			Op.hitDef_air_animtype:
-				hd.air_animtype = Exp.eval_i(v[0], c)
-			Op.hitDef_fall_animtype:
-				hd.fall_animtype = Exp.eval_i(v[0], c)
-			Op.hitDef_air_juggle:
-				hd.air_juggle = Exp.eval_i(v[0], c)
-			Op.hitDef_forcenofall:
-				hd.forcenofall = Exp.eval_b(v[0], c)
-			Op.hitDef_fall_damage:
-				hd.fall_damage = Exp.eval_i(v[0], c)
-			Op.hitDef_fall_xvelocity:
-				hd.fall_xvelocity = Exp.eval_f(v[0], c)
-			Op.hitDef_fall_yvelocity:
-				hd.fall_yvelocity = Exp.eval_f(v[0], c)
-			Op.hitDef_fall_kill:
-				hd.fall_kill = Exp.eval_b(v[0], c)
-			Op.hitDef_fall_recover:
-				hd.fall_recover = Exp.eval_b(v[0], c)
-			Op.hitDef_fall_recovertime:
-				hd.fall_recovertime = Exp.eval_i(v[0], c)
-			Op.hitDef_down_hittime:
-				hd.down_hittime = Exp.eval_i(v[0], c)
-			Op.hitDef_air_hittime:
-				hd.air_hittime = Exp.eval_i(v[0], c)
-			Op.hitDef_fall:
-				hd.ground_fall = Exp.eval_b(v[0], c)
-			Op.hitDef_air_fall:
-				hd.air_fall = int(Exp.eval_b(v[0], c))
-			Op.hitDef_air_cornerpush_veloff:
-				hd.air_cornerpush_veloff = Exp.eval_f(v[0], c)
-			Op.hitDef_fall_envshake_time:
-				hd.fall_envshake_time = Exp.eval_i(v[0], c)
-			Op.hitDef_fall_envshake_freq:
-				hd.fall_envshake_freq = maxf(Exp.eval_f(v[0], c), 0.0)
-			Op.hitDef_fall_envshake_phase:
-				hd.fall_envshake_phase = Exp.eval_f(v[0], c)
-			Op.hitDef_fall_envshake_ampl:
-				hd.fall_envshake_ampl = Exp.eval_i(v[0], c)
-			Op.hitDef_envshake_time:
-				hd.envshake_time = Exp.eval_i(v[0], c)
-			Op.hitDef_envshake_freq:
-				hd.envshake_freq = maxf(Exp.eval_f(v[0], c), 0.0)
-			Op.hitDef_envshake_phase:
-				hd.envshake_phase = Exp.eval_f(v[0], c)
-			Op.hitDef_envshake_ampl:
-				hd.envshake_ampl = Exp.eval_i(v[0], c)
-			Op.hitDef_down_bounce:
-				hd.down_bounce = Exp.eval_b(v[0], c)
-			Op.hitDef_down_velocity:
-				hd.down_velocity[0] = Exp.eval_f(v[0], c)
-				if v.size() > 1:
-					hd.down_velocity[1] = Exp.eval_f(v[1], c)
-			Op.hitDef_down_cornerpush_veloff:
-				hd.down_cornerpush_veloff = Exp.eval_f(v[0], c)
-			Op.hitDef_air_velocity:
-				hd.air_velocity[0] = Exp.eval_f(v[0], c)
-				if v.size() > 1:
-					hd.air_velocity[1] = Exp.eval_f(v[1], c)
-			_:
-				if p[0] > Op.palFX_hue:
-					Unported.reached("%s's parameter %d" % [what, p[0]])
-					return false
-				_palfx_param(crun.hd_palfx(), p, c)
+		_hit_def_param(crun.hitdef, p, c, crun, what)
 	crun.hd_finish()
 	return false
+
+
+# hitDef.runSub (bytecode.go 7577-7964): one parameter into a HitDef, crun's own or its projectile's
+static func _hit_def_param(hd: Entity.HitDef, p: Array, c: Entity, crun: Entity, what: String) -> void:
+	var v: Array = p[1]
+	match p[0]:
+		Op.hitDef_attr:
+			hd.attr = Exp.eval_i(v[0], c)
+		Op.reversalDef_reversal_attr:
+			hd.reversal_attr = Exp.eval_i(v[0], c)
+		Op.hitDef_guardflag:
+			hd.guardflag = Exp.eval_i(v[0], c)
+		Op.hitDef_hitflag:
+			hd.hitflag = Exp.eval_i(v[0], c)
+		Op.hitDef_ground_type:
+			hd.ground_type = Exp.eval_i(v[0], c)
+		Op.hitDef_animtype:
+			hd.animtype = Exp.eval_i(v[0], c)
+		Op.hitDef_affectteam:
+			hd.affectteam = Exp.eval_i(v[0], c)
+		Op.hitDef_p1stateno: # bytecode.go 7662-7668: p2stateno makes p2getp1state 1, which a value of its own replaces
+			hd.p1stateno = Exp.eval_i(v[0], c)
+		Op.hitDef_p2stateno:
+			hd.p2stateno = Exp.eval_i(v[0], c)
+			hd.p2getp1state = true
+		Op.hitDef_p2getp1state:
+			hd.p2getp1state = Exp.eval_b(v[0], c)
+		Op.hitDef_id:
+			hd.id = maxi(0, Exp.eval_i(v[0], c))
+		Op.hitDef_chainid:
+			hd.chainid = Exp.eval_i(v[0], c)
+		Op.hitDef_nochainid:
+			for i in mini(8, v.size()):
+				hd.nochainid[i] = Exp.eval_i(v[i], c)
+		Op.hitDef_kill:
+			hd.kill = Exp.eval_b(v[0], c)
+		Op.hitDef_guard_kill:
+			hd.guard_kill = Exp.eval_b(v[0], c)
+		Op.hitDef_guard_pausetime:
+			hd.guard_pausetime[0] = Exp.eval_i(v[0], c)
+			if v.size() > 1:
+				hd.guard_pausetime[1] = Exp.eval_i(v[1], c)
+		Op.hitDef_guard_hittime:
+			hd.guard_hittime = Exp.eval_i(v[0], c)
+		Op.hitDef_guard_slidetime:
+			hd.guard_slidetime = Exp.eval_i(v[0], c)
+		Op.hitDef_guard_ctrltime:
+			hd.guard_ctrltime = Exp.eval_i(v[0], c)
+		Op.hitDef_airguard_ctrltime:
+			hd.airguard_ctrltime = Exp.eval_i(v[0], c)
+		Op.hitDef_guard_dist_x:
+			hd.set_guard_dist(0, Exp.eval_f(v[0], c))
+			hd.set_guard_dist(1, Exp.eval_f(v[1], c) if v.size() > 1 else 0.0)
+		Op.hitDef_guard_cornerpush_veloff:
+			hd.guard_cornerpush_veloff = Exp.eval_f(v[0], c)
+		Op.hitDef_airguard_cornerpush_veloff:
+			hd.airguard_cornerpush_veloff = Exp.eval_f(v[0], c)
+		Op.hitDef_hitonce:
+			hd.hitonce = int(Exp.eval_b(v[0], c))
+		Op.hitDef_getpower:
+			hd.hitgetpower = maxi(-2147483647, Exp.eval_i(v[0], c))
+			if v.size() > 1:
+				hd.guardgetpower = maxi(-2147483647, Exp.eval_i(v[1], c))
+		Op.hitDef_damage:
+			hd.hitdamage = Exp.eval_i(v[0], c)
+			if v.size() > 1:
+				hd.guarddamage = Exp.eval_i(v[1], c)
+		Op.hitDef_givepower:
+			hd.hitgivepower = maxi(-2147483647, Exp.eval_i(v[0], c))
+			if v.size() > 1:
+				hd.guardgivepower = maxi(-2147483647, Exp.eval_i(v[1], c))
+		Op.hitDef_numhits:
+			hd.numhits = Exp.eval_i(v[0], c)
+		Op.hitDef_hitsound:
+			hd.hitsound_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
+			hd.hitsound[0] = Exp.eval_i(v[1], c)
+			if v.size() > 2:
+				hd.hitsound[1] = Exp.eval_i(v[2], c)
+		# a guarded hit's, which stops the run by name; guard_velocity's x is also ground_cornerpush_veloff's default
+		Op.hitDef_guardsound:
+			hd.guardsound_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
+			hd.guardsound[0] = Exp.eval_i(v[1], c)
+			if v.size() > 2:
+				hd.guardsound[1] = Exp.eval_i(v[2], c)
+		Op.hitDef_guard_velocity, Op.hitDef_airguard_velocity:
+			var gv: Array = hd.guard_velocity if p[0] == Op.hitDef_guard_velocity else hd.airguard_velocity
+			for i in mini(3, v.size()):
+				gv[i] = Exp.eval_f(v[i], c)
+		Op.hitDef_priority:
+			hd.priority = Exp.eval_i(v[0], c)
+			hd.prioritytype = Exp.eval_i(v[1], c)
+		Op.hitDef_p1sprpriority:
+			hd.p1sprpriority = Exp.eval_i(v[0], c)
+		Op.hitDef_p2sprpriority:
+			hd.p2sprpriority = Exp.eval_i(v[0], c)
+		Op.hitDef_forcestand:
+			hd.forcestand = int(Exp.eval_b(v[0], c))
+		Op.hitDef_sparkno:
+			hd.sparkno_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
+			hd.sparkno = Exp.eval_i(v[1], c)
+		Op.hitDef_guard_sparkno:
+			hd.guard_sparkno_ffx = (v[0] as PackedByteArray).get_string_from_utf8()
+			hd.guard_sparkno = Exp.eval_i(v[1], c)
+		Op.hitDef_sparkxy:
+			hd.sparkxy[0] = Exp.eval_f(v[0], c)
+			if v.size() > 1:
+				hd.sparkxy[1] = Exp.eval_f(v[1], c)
+		Op.hitDef_p1facing:
+			hd.p1facing = Exp.eval_i(v[0], c)
+		Op.hitDef_p1getp2facing:
+			hd.p1getp2facing = Exp.eval_i(v[0], c)
+		Op.hitDef_p2facing:
+			hd.p2facing = Exp.eval_i(v[0], c)
+		Op.hitDef_mindist, Op.hitDef_maxdist:
+			var d: Array = hd.mindist if p[0] == Op.hitDef_mindist else hd.maxdist
+			for i in mini(3, v.size()):
+				d[i] = Exp.eval_f(v[i], c)
+		Op.hitDef_snap:
+			for i in mini(3, v.size()):
+				hd.snap[i] = Exp.eval_f(v[i], c)
+			if v.size() > 3:
+				hd.snaptime = Exp.eval_i(v[3], c)
+		Op.hitDef_ground_hittime:
+			hd.ground_hittime = Exp.eval_i(v[0], c)
+		Op.hitDef_pausetime:
+			hd.pausetime[0] = Exp.eval_i(v[0], c)
+			if v.size() > 1:
+				hd.pausetime[1] = Exp.eval_i(v[1], c)
+		Op.hitDef_ground_slidetime:
+			hd.ground_slidetime = Exp.eval_i(v[0], c)
+		Op.hitDef_ground_velocity_x:
+			hd.ground_velocity[0] = Exp.eval_f(v[0], c)
+		Op.hitDef_ground_velocity_y:
+			hd.ground_velocity[1] = Exp.eval_f(v[0], c)
+		Op.hitDef_ground_cornerpush_veloff:
+			hd.ground_cornerpush_veloff = Exp.eval_f(v[0], c)
+		Op.hitDef_yaccel:
+			hd.yaccel = Exp.eval_f(v[0], c)
+		# the falls' parameters (hitDef.runSub, bytecode.go 7587-7594, 7622-7623, 7679-7692, 7708-7709, 7743-7762,
+		# 7815-7819)
+		Op.hitDef_air_type:
+			hd.air_type = Exp.eval_i(v[0], c)
+		Op.hitDef_air_animtype:
+			hd.air_animtype = Exp.eval_i(v[0], c)
+		Op.hitDef_fall_animtype:
+			hd.fall_animtype = Exp.eval_i(v[0], c)
+		Op.hitDef_air_juggle:
+			hd.air_juggle = Exp.eval_i(v[0], c)
+		Op.hitDef_forcenofall:
+			hd.forcenofall = Exp.eval_b(v[0], c)
+		Op.hitDef_fall_damage:
+			hd.fall_damage = Exp.eval_i(v[0], c)
+		Op.hitDef_fall_xvelocity:
+			hd.fall_xvelocity = Exp.eval_f(v[0], c)
+		Op.hitDef_fall_yvelocity:
+			hd.fall_yvelocity = Exp.eval_f(v[0], c)
+		Op.hitDef_fall_kill:
+			hd.fall_kill = Exp.eval_b(v[0], c)
+		Op.hitDef_fall_recover:
+			hd.fall_recover = Exp.eval_b(v[0], c)
+		Op.hitDef_fall_recovertime:
+			hd.fall_recovertime = Exp.eval_i(v[0], c)
+		Op.hitDef_down_hittime:
+			hd.down_hittime = Exp.eval_i(v[0], c)
+		Op.hitDef_air_hittime:
+			hd.air_hittime = Exp.eval_i(v[0], c)
+		Op.hitDef_fall:
+			hd.ground_fall = Exp.eval_b(v[0], c)
+		Op.hitDef_air_fall:
+			hd.air_fall = int(Exp.eval_b(v[0], c))
+		Op.hitDef_air_cornerpush_veloff:
+			hd.air_cornerpush_veloff = Exp.eval_f(v[0], c)
+		Op.hitDef_fall_envshake_time:
+			hd.fall_envshake_time = Exp.eval_i(v[0], c)
+		Op.hitDef_fall_envshake_freq:
+			hd.fall_envshake_freq = maxf(Exp.eval_f(v[0], c), 0.0)
+		Op.hitDef_fall_envshake_phase:
+			hd.fall_envshake_phase = Exp.eval_f(v[0], c)
+		Op.hitDef_fall_envshake_ampl:
+			hd.fall_envshake_ampl = Exp.eval_i(v[0], c)
+		Op.hitDef_envshake_time:
+			hd.envshake_time = Exp.eval_i(v[0], c)
+		Op.hitDef_envshake_freq:
+			hd.envshake_freq = maxf(Exp.eval_f(v[0], c), 0.0)
+		Op.hitDef_envshake_phase:
+			hd.envshake_phase = Exp.eval_f(v[0], c)
+		Op.hitDef_envshake_ampl:
+			hd.envshake_ampl = Exp.eval_i(v[0], c)
+		Op.hitDef_down_bounce:
+			hd.down_bounce = Exp.eval_b(v[0], c)
+		Op.hitDef_down_velocity:
+			hd.down_velocity[0] = Exp.eval_f(v[0], c)
+			if v.size() > 1:
+				hd.down_velocity[1] = Exp.eval_f(v[1], c)
+		Op.hitDef_down_cornerpush_veloff:
+			hd.down_cornerpush_veloff = Exp.eval_f(v[0], c)
+		Op.hitDef_air_velocity:
+			hd.air_velocity[0] = Exp.eval_f(v[0], c)
+			if v.size() > 1:
+				hd.air_velocity[1] = Exp.eval_f(v[1], c)
+		_:
+			if p[0] > Op.palFX_hue:
+				Unported.reached("%s's parameter %d" % [what, p[0]])
+				return
+			_palfx_param(crun.hd_palfx(hd), p, c)
 
 
 # velSet.Run (bytecode.go 5858-5878)
@@ -911,7 +918,7 @@ static func _explod(params: Array, c: Entity) -> void:
 				for i in v.size():
 					crun.explod_random(i, Exp.eval_f(v[i], c))
 			Op.explod_postype:
-				made.postype = ["P1", "P2", "Front", "Back", "Left", "Right", "None"][Exp.eval_i(v[0], c)]
+				made.postype = POSTYPES[Exp.eval_i(v[0], c)]
 			Op.explod_velocity:
 				for i in v.size():
 					made.velocity[i] = Exp.eval_f(v[i], c)
@@ -951,6 +958,57 @@ static func _explod(params: Array, c: Entity) -> void:
 			_:
 				Unported.reached("Explod's parameter %d" % p[0])
 	crun.explod_end()
+
+
+# projectile.Run (bytecode.go 8098-8421): the parameters in stored order, any other than its own its HitDef's, then its place and its action
+static func _projectile(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.projectile_redirectid, "Projectile")
+	if crun == null or not crun.proj_begin():
+		return
+	var shot := crun.projectile
+	for p in params:
+		var v: Array = p[1]
+		match p[0]:
+			Op.projectile_postype:
+				shot.postype = POSTYPES[Exp.eval_i(v[0], c)]
+			Op.projectile_projid:
+				shot.id = Exp.eval_i(v[0], c)
+			Op.projectile_projremove:
+				shot.remove = Exp.eval_b(v[0], c)
+			Op.projectile_projremovetime:
+				shot.remove_time = Exp.eval_i(v[0], c)
+			Op.projectile_projshadow:
+				for i in v.size():
+					shot.shadow[i] = Exp.eval_i(v[i], c)
+			Op.projectile_projmisstime:
+				shot.miss_time = Exp.eval_i(v[0], c)
+			Op.projectile_projhits:
+				shot.hits = Exp.eval_i(v[0], c)
+			Op.projectile_projpriority:
+				shot.priority = Exp.eval_i(v[0], c)
+			Op.projectile_velocity:
+				for i in v.size():
+					shot.velocity[i] = Exp.eval_f(v[i], c)
+			Op.projectile_projscale:
+				for i in v.size():
+					shot.scale[i] = Exp.eval_f(v[i], c)
+			Op.projectile_offset:
+				for i in v.size():
+					shot.offset[i] = Exp.eval_f(v[i], c)
+			Op.projectile_projsprpriority:
+				shot.sprpriority = Exp.eval_i(v[0], c)
+			Op.projectile_projstagebound:
+				shot.stage_bound = Exp.eval_i(v[0], c)
+			Op.projectile_projedgebound:
+				shot.edge_bound = Exp.eval_i(v[0], c)
+			Op.projectile_projheightbound:
+				for i in v.size():
+					shot.height_bound[i] = Exp.eval_i(v[i], c)
+			Op.projectile_projanim:
+				shot.set_anim(v[0].get_string_from_utf8(), Exp.eval_i(v[1], c))
+			_:
+				_hit_def_param(shot.hitdef, p, c, crun, "Projectile")
+	crun.proj_end()
 
 
 # makeDust.Run (bytecode.go 10916-10967)

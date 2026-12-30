@@ -490,7 +490,7 @@ def swaps():
     add('all three', HIT_RESULT, 'pause: one hit in a super pause stays held', ('getter.super_move_time = maxi(getter.super_move_time, ghv.hitshaketime)', 'pass'))
     add('all three', HIT_RESULT, 'pause: one hit in a pause stays held', ('getter.pause_move_time = maxi(getter.pause_move_time, ghv.hitshaketime)', 'pass'))
     add('all three', HIT_RESULT, 'pause: one hit in a super pause moves for its shake alone', ('maxi(getter.super_move_time, ghv.hitshaketime)', 'ghv.hitshaketime'))
-    add('all three', HIT_RESULT, "pause: a hit's spark over a super's", ('c.mhv_sparkxy,\n\t\t\t\tSupport.I32_MIN, p1)', 'c.mhv_sparkxy,\n\t\t\t\t1, p1)'))
+    add('all three', HIT_RESULT, "pause: a hit's spark over a super's", ('spark_at,\n\t\t\t\tSupport.I32_MIN, p1)', 'spark_at,\n\t\t\t\t1, p1)'))
     add('plain+fallback', GODOT_GO, "pause: Pause's time into its move time", ('\t\t\tcase "time":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)\n\t\t\tcase "movetime":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)\n\t\t\tcase "pausebg":\n\t\t\t\tf.list(p, fallback, "b", []string{"e.world.pause_bg', '\t\t\tcase "time":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)\n\t\t\tcase "movetime":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)\n\t\t\tcase "pausebg":\n\t\t\t\tf.list(p, fallback, "b", []string{"e.world.pause_bg'))
     add('plain+fallback', GODOT_GO, "pause: Pause's move time into its time", ('\t\t\tcase "time":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)\n\t\t\tcase "movetime":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_move_time = %s"}, done)\n\t\t\tcase "pausebg":\n\t\t\t\tf.list(p, fallback, "b", []string{"e.world.pause_bg', '\t\t\tcase "time":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)\n\t\t\tcase "movetime":\n\t\t\t\tf.list(p, fallback, "i", []string{"e.sp_time = %s"}, done)\n\t\t\tcase "pausebg":\n\t\t\t\tf.list(p, fallback, "b", []string{"e.world.pause_bg'))
     add('plain+fallback', GODOT_GO, "pause: Pause's endcmdbuftime as the super's", ('"e.world.pause_end_cmd_buf_time = %s"', '"e.world.super_end_cmd_buf_time = %s"'))
@@ -545,9 +545,9 @@ def swaps():
     add('all three', SHAKE, 'pause: a phase of 90 from above 90 only', ('freq >= 90.0', 'freq > 90.0'))
     add('all three', SHAKE, 'pause: a phase given is not taken', ('\tif is_nan(phase):', '\tif true:'))
     add('all three', SHAKE, 'pause: the shake never starts', ('\t\tcur_time = time\n', '\t\tpass\n'))
-    add('plain+fallback', HITDEF_GO, "pause: the shake's time and size swapped", ('\t\t\tf.hdList(p, fallback, "i", []string{p.Name + " = %s"}, done)\n\t\tcase "envshake_freq"', '\t\t\tother := map[string]string{"envshake_time": "envshake_ampl", "envshake_ampl": "envshake_time", "fall_envshake_time": "fall_envshake_ampl", "fall_envshake_ampl": "fall_envshake_time"}\n\t\t\tf.hdList(p, fallback, "i", []string{other[p.Name] + " = %s"}, done)\n\t\tcase "envshake_freq"'))
+    add('plain+fallback', HITDEF_GO, "pause: the shake's time and size swapped", ('\t\tlist(p, "i", []string{p.Name + " = %s"}, done)\n\tcase "envshake_freq"', '\t\tother := map[string]string{"envshake_time": "envshake_ampl", "envshake_ampl": "envshake_time", "fall_envshake_time": "fall_envshake_ampl", "fall_envshake_ampl": "fall_envshake_time"}\n\t\tlist(p, "i", []string{other[p.Name] + " = %s"}, done)\n\tcase "envshake_freq"'))
     add('plain+fallback', HITDEF_GO, "pause: the shake's frequency below 0", ('p.Name + " = maxf(%s, 0.0)"', 'p.Name + " = %s"'))
-    add('plain+fallback', HITDEF_GO, "pause: the shake's phase for its frequency", ('case "envshake_phase", "fall_envshake_phase":\n\t\t\tf.hdList(p, fallback, "f", []string{p.Name + " = %s"}, done)', 'case "envshake_phase", "fall_envshake_phase":\n\t\t\tf.hdList(p, fallback, "f", []string{strings.Replace(p.Name, "phase", "freq", 1) + " = %s"}, done)'))
+    add('plain+fallback', HITDEF_GO, "pause: the shake's phase for its frequency", ('case "envshake_phase", "fall_envshake_phase":\n\t\tlist(p, "f", []string{p.Name + " = %s"}, done)', 'case "envshake_phase", "fall_envshake_phase":\n\t\tlist(p, "f", []string{strings.Replace(p.Name, "phase", "freq", 1) + " = %s"}, done)'))
     add('interpreter', CTRL, "pause: the shake's frequency below 0, in the interpreter", ('hd.envshake_freq = maxf(Exp.eval_f(v[0], c), 0.0)', 'hd.envshake_freq = Exp.eval_f(v[0], c)'))
     add('interpreter', CTRL, "pause: the shake's time for its size, in the interpreter", ('hd.envshake_ampl = Exp.eval_i(v[0], c)', 'hd.envshake_time = Exp.eval_i(v[0], c)'))
     add('interpreter', CTRL, "pause: the shake's phase for its frequency, in the interpreter", ('hd.envshake_phase = Exp.eval_f(v[0], c)', 'hd.envshake_freq = Exp.eval_f(v[0], c)'))
@@ -593,9 +593,9 @@ def swaps():
                         ('alpha\'s two exchanged', 'made.alpha.x = clampi(Exp.eval_i(v[0], c), 0, 255)', 'made.alpha.x = clampi(Exp.eval_i(v[1], c), 0, 255)'),
                         ('alpha not bounded', 'made.alpha.y = clampi(Exp.eval_i(v[1], c), 0, 255)', 'made.alpha.y = Exp.eval_i(v[1], c)'),
                         ('an id below 0 kept', 'made.id = maxi(0, Exp.eval_i(v[0], c))', 'made.id = Exp.eval_i(v[0], c)'), ('trans add for none', '["none", "add", "sub", "subadd", "default"]', '["add", "none", "sub", "subadd", "default"]'),
-                        ('postype P2 for P1', '["P1", "P2", "Front", "Back", "Left", "Right", "None"]', '["P2", "P1", "Front", "Back", "Left", "Right", "None"]'),
-                        ('postype Front for Back', '["P1", "P2", "Front", "Back", "Left", "Right", "None"]', '["P1", "P2", "Back", "Front", "Left", "Right", "None"]'),
-                        ('postype Left for Right', '["P1", "P2", "Front", "Back", "Left", "Right", "None"]', '["P1", "P2", "Front", "Back", "Right", "Left", "None"]'),
+                        ('postype P2 for P1', 'made.postype = POSTYPES[', 'made.postype = ["P2", "P1", "Front", "Back", "Left", "Right", "None"]['),
+                        ('postype Front for Back', 'made.postype = POSTYPES[', 'made.postype = ["P1", "P2", "Back", "Front", "Left", "Right", "None"]['),
+                        ('postype Left for Right', 'made.postype = POSTYPES[', 'made.postype = ["P1", "P2", "Front", "Back", "Right", "Left", "None"]['),
                         ('the action\'s prefix not taken', 'made.set_anim(v[0].get_string_from_utf8(), ', 'made.set_anim("", '), ('MakeDust\'s y for x', 'crun.dust_pos[i]', 'crun.dust_pos[1 - i]'),
                         ('MakeDust\'s spacing not taken', 'crun.dust_every = Exp', 'var _every := Exp'), ('RemoveExplod takes them all', 'asked = Exp.eval_i(p[1][0], c)\n\t\t\t\t\telse:\n\t\t\t\t\t\tUnported.reached("RemoveExplod', 'asked = -1\n\t\t\t\t\telse:\n\t\t\t\t\t\tUnported.reached("RemoveExplod')):
         add('interpreter', CTRL, f'explod: {label}, in the interpreter', (a, b))
@@ -672,7 +672,7 @@ def swaps():
                         ('the wave as it stands', 'fx.set_sin_period(Exp.eval_i(v[3], c) if v.size() > 3 else 0)', 'fx.sin_period = absi(Exp.eval_i(v[3], c) if v.size() > 3 else 0)'), ('invertall not taken', 'fx.invertall = Exp', 'fx.enable = Exp'),
                         ('PalFX by the character\'s own version', 'crun.palfx.begin(c.st_wgi())', 'crun.palfx.begin(c.char_data)'), ('AllPalFX keeps what was', '\t\t\tc.world.all_palfx.clear()\n', ''),
                         ('AllPalFX on the character', '_palfx_param(c.world.all_palfx, p, c)', '_palfx_param(c.palfx, p, c)'), ('BGPalFX on everything', '_palfx_param(c.world.bg_palfx, p, c)', '_palfx_param(c.world.all_palfx, p, c)'),
-                        ('BGPalFX\'s blend as everything\'s', 'c.world.bg_palfx.begin_stage()', 'c.world.bg_palfx.clear()'), ('a HitDef\'s on the attacker', '_palfx_param(crun.hd_palfx(), p, c)', '_palfx_param(crun.palfx, p, c)'),
+                        ('BGPalFX\'s blend as everything\'s', 'c.world.bg_palfx.begin_stage()', 'c.world.bg_palfx.clear()'), ('a HitDef\'s on the attacker', '_palfx_param(crun.hd_palfx(hd), p, c)', '_palfx_param(crun.palfx, p, c)'),
                         ('afterimages\' time for their length', '\t\t\t\tai.time = ', '\t\t\t\tai.length = '), ('length for framegap', 'ai.framegap = ', 'ai.length = '), ('framegap for length', 'ai.length = ', 'ai.framegap = '),
                         ('timegap 0 kept', 'ai.timegap = maxi(1, Exp.eval_i(v[0], c))', 'ai.timegap = Exp.eval_i(v[0], c)'), 
                         ('alpha\'s two exchanged', 'Vector2i(Exp.eval_i(v[0], c), Exp.eval_i(v[1], c)) # trans', 'Vector2i(Exp.eval_i(v[1], c), Exp.eval_i(v[0], c)) # trans'), ('trans not taken', 'ai.trans = TRANS[Exp.eval_i(v[2], c)]', 'Exp.eval_i(v[2], c)'),
@@ -712,7 +712,7 @@ def swaps():
                         ('no decay', '\tif decay != 0:\n\t\tfactor *= pow(float(cur_time) / float(time), decay)\n', ''), ('its direction the other way', 'towards = -(towards * PI / 180.0)', 'towards = towards * PI / 180.0'),
                         ('x for y', 'Vector2(size * sin(towards), size * cos(towards))', 'Vector2(size * cos(towards), size * sin(towards))'), ('it does not count down', '\tcur_time -= 1\n', '')):
         add('all three', SHAKE, 'effect: ' + label, (a, b))
-    for label, a, b in (('a HitDef\'s by the character\'s own version', 'hitdef.palfx.begin(st_wgi())', 'hitdef.palfx.begin(char_data)'), ('a HitDef\'s mul 256', 'hitdef.palfx.mul = Vector3i(255, 255, 255)', 'pass'),
+    for label, a, b in (('a HitDef\'s by the character\'s own version', 'hd.palfx.begin(st_wgi())', 'hd.palfx.begin(char_data)'), ('a HitDef\'s mul 256', 'hd.palfx.mul = Vector3i(255, 255, 255)', 'pass'),
                         ('afterimages by the character\'s own version', 'AfterImage.new(st_wgi())', 'AfterImage.new(char_data)'),
                         ('ended ones stay', '\tif not after_image.active():\n\t\tafter_image = null\n\t\treturn\n', '\tif not after_image.active():\n\t\treturn\n'),
                         ('kept on every frame', 'after_image.cue(now, ends and (', 'after_image.cue(now, (ends or true) and ('), ('kept while a pause holds it', '(act_tmp > 0 or hit_pause()', '(true or hit_pause()'),
@@ -996,7 +996,7 @@ def swaps():
     add('interpreter', CTRL, 'spr: SprPriority adds, in the interpreter', ('				crun.spr_priority = v\n', '				crun.spr_priority += v\n'))
     add(PF, GODOT_GO, 'spr: a Statedef\'s adds', ('f.w.line("e.spr_priority = %s", f.intOf(x).code)', 'f.w.line("e.spr_priority += %s", f.intOf(x).code)'))
     add('interpreter', CTRL, 'spr: a Statedef\'s adds, in the interpreter', ('e.spr_priority = Exp.eval_i(p[1][0], e)', 'e.spr_priority += Exp.eval_i(p[1][0], e)'))
-    add('all three', HIT_RESULT, 'spr: a hit without the striker\'s sets it to 0', ('		if hd.p1sprpriority != HitDef.IERR:\n			c.spr_priority = hd.p1sprpriority', '		c.spr_priority = hd.p1sprpriority if hd.p1sprpriority != HitDef.IERR else 0'))
+    add('all three', HIT_RESULT, 'spr: a hit without the striker\'s sets it to 0', ('		if proj == null and hd.p1sprpriority != HitDef.IERR:\n			c.spr_priority = hd.p1sprpriority', '		c.spr_priority = hd.p1sprpriority if hd.p1sprpriority != HitDef.IERR else 0'))
     add('all three', HIT_RESULT, 'spr: a hit leaves that of the one hit', ('		getter.spr_priority = hd.p2sprpriority\n', ''))
     add('all three', 'runtimes/godot/vibugen_runtime/rendering/draw_order.gd', 'spr: at one priority the later turn\'s in front', ('items[at - 1].priority >= item.priority', 'items[at - 1].priority > item.priority'))
     add('all three', ENTITY, 'spr: a round begins with the last one\'s', ('\tspr_priority = 0\n', ''))
@@ -1026,7 +1026,7 @@ def swaps():
     add('all three', ENTITY, 's6c: BackEdgeDist not mirrored by facing', ('func back_edge_dist() -> float:\n\tif facing < 0:', 'func back_edge_dist() -> float:\n\tif facing < -2:'))
     add('all three', ENTITY, 's6c: FrontEdgeDist facing right from xmin', ('\tif facing > 0:\n\t\treturn Support.f32(Support.f32(world.xmax / local_scale) - pos.x)', '\tif facing > 0:\n\t\treturn Support.f32(Support.f32(world.xmin / local_scale) - pos.x)'))
     add('all three', ENTITY, 's6c: the body offset of state type A given to L', ('\t\tif state_type == "A":\n\t\t\treturn Support.f32(0.5 / local_scale)', '\t\tif state_type == "L":\n\t\t\treturn Support.f32(0.5 / local_scale)'))
-    add('all three', ENTITY, 's6c: the body offset for an IKEMEN GO character only', ('\tif st_wgi().mugen_character():', '\tif not st_wgi().mugen_character():'))
+    add('all three', ENTITY, 's6c: the body offset for an IKEMEN GO character only', ('\tif st_wgi().mugen_character():\n\t\tif state_type', '\tif not st_wgi().mugen_character():\n\t\tif state_type'))
     add('all three', ENTITY, 's6c: FrontEdgeBodyDist less the edge\'s back', ('front_edge_dist() - edge_width[0])', 'front_edge_dist() - edge_width[1])'))
     add('all three', ENTITY, 's6c: the edge triggers rounded, not truncated', ('\treturn Support.i32_of(Support.f32(dist * Support.f32(local_scale / oc.local_scale)))', '\treturn Support.i32_of(roundf(Support.f32(dist * Support.f32(local_scale / oc.local_scale))))'))
     add('all three', ENTITY, 's6c: the edge triggers not scaled to oc', ('\treturn Support.i32_of(Support.f32(dist * Support.f32(local_scale / oc.local_scale)))', '\treturn Support.i32_of(dist)'))
@@ -1207,7 +1207,7 @@ def swaps():
     add('all three', WORLD, 'ko: nokoslow never cleared', ('\t\tassert_no_ko_slow = false\n\tassert_intro', '\tassert_intro'))
     add('all three', WORLD, 'ko: held to the screen on a tick\'s last frame only', ('CharList.xScreenBound (char.go 13402-13406)\n\t\tenvironment.bound(e)\n', 'CharList.xScreenBound (char.go 13402-13406)\n\t\tif ends:\n\t\t\te.x_screen_bound()\n'))
     add('all three', WORLD, 'ko: the buffers kept into the next round', ('\t\te.reset_commands()\n\n\nfunc _enter', '\t\tpass\n\n\nfunc _enter'))
-    add('interpreter', CTRL, 'ko: fall.kill ignored, in the interpreter', ('\t\t\t\thd.fall_kill = Exp.eval_b(v[0], c)', '\t\t\t\tpass'))
+    add('interpreter', CTRL, 'ko: fall.kill ignored, in the interpreter', ('\t\t\thd.fall_kill = Exp.eval_b(v[0], c)', '\t\t\t\tpass'))
     add('interpreter', CTRL, 'ko: nokosnd as nokoslow, in the interpreter', ('\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_snd = enable', '\t\t\t\t\tGSF_NOKOSND:\n\t\t\t\t\t\tc.world.assert_no_ko_slow = enable'))
     add('interpreter', CTRL, 'ko: nokoslow ignored, in the interpreter', ('\t\t\t\t\t\tc.world.assert_no_ko_slow = enable', '\t\t\t\t\t\tpass'))
     add(PF, GODOT_GO, 'ko: nokosnd and nokoslow swapped', ('"nokosnd": "assert_no_ko_snd", "nokoslow": "assert_no_ko_slow"', '"nokosnd": "assert_no_ko_slow", "nokoslow": "assert_no_ko_snd"'))
@@ -1309,8 +1309,8 @@ def swaps():
     add('interpreter', CTRL, 'custom: TargetDrop\'s keepone ignored, in the interpreter', ('crun.td_keep_one = Exp.eval_b(p[1][0], c)', 'pass'))
     add(PF, GODOT_GO, 'custom: ChangeAnim2 as ChangeAnim', ('"ChangeAnim2": "change_anim2"}', '"ChangeAnim2": "change_anim"}'))
     add('interpreter', CTRL, 'custom: ChangeAnim2 as ChangeAnim, in the interpreter', ('return _change_anim(ctrl["params"], c, true)', 'return _change_anim(ctrl["params"], c)'))
-    add(PF, HITDEF_GO, 'custom: p2stateno leaves p2getp1state', ('f.w.line("e.hitdef.p2getp1state = true")', 'f.w.line("pass")'))
-    add('interpreter', CTRL, 'custom: p2stateno leaves p2getp1state, in the interpreter', ('\t\t\t\thd.p2stateno = Exp.eval_i(v[0], c)\n\t\t\t\thd.p2getp1state = true\n', '\t\t\t\thd.p2stateno = Exp.eval_i(v[0], c)\n'))
+    add(PF, HITDEF_GO, 'custom: p2stateno leaves p2getp1state', ('f.w.line("%sp2getp1state = true", at)', 'f.w.line("pass")'))
+    add('interpreter', CTRL, 'custom: p2stateno leaves p2getp1state, in the interpreter', ('\t\t\thd.p2stateno = Exp.eval_i(v[0], c)\n\t\t\thd.p2getp1state = true\n', '\t\t\t\thd.p2stateno = Exp.eval_i(v[0], c)\n'))
     add(PF, HITDEF_GO, 'custom: p1stateno and p2stateno swapped', ('[]string{"p1stateno = %s"}', '[]string{"p2stateno = %s"}'), ('[]string{"p2stateno = %s"}, func', '[]string{"p1stateno = %s"}, func'))
     add('interpreter', CTRL, 'custom: p1stateno as p2stateno, in the interpreter', ('hd.p1stateno = Exp.eval_i(v[0], c)', 'hd.p2stateno = Exp.eval_i(v[0], c)'))
     add(PF, HITDEF_GO, 'custom: p2getp1state ignored', ('[]string{"p2getp1state = %s"}', '[]string{"p2getp1state = %s or true"}'))
@@ -1380,8 +1380,8 @@ def swaps():
     add('all three', HIT_RESULT, 'guard: the hit\'s sound\'s source', ('hd.hitsound_ffx if unguarded else hd.guardsound_ffx', 'hd.hitsound_ffx'))
     add('all three', HIT_RESULT, 'guard: the hit\'s spark\'s source', ('hd.sparkno_ffx if unguarded else hd.guard_sparkno_ffx', 'hd.sparkno_ffx'))
     add('all three', HIT_RESULT, 'guard: the ground\'s corner push in the air', ('hd.airguard_cornerpush_veloff if getter.state_type == "A" else hd.guard_cornerpush_veloff', 'hd.guard_cornerpush_veloff'))
-    add('all three', HIT_RESULT, 'guard: no y snap in the air', ('_snap(c, getter, hd, byf, scaleratio, not guarded or getter.state_type == "A")', '_snap(c, getter, hd, byf, scaleratio, not guarded)'))
-    add('all three', HIT_RESULT, 'guard: a y snap on the ground', ('_snap(c, getter, hd, byf, scaleratio, not guarded or getter.state_type == "A")', '_snap(c, getter, hd, byf, scaleratio, true)'))
+    add('all three', HIT_RESULT, 'guard: no y snap in the air', ('_snap(c, getter, hd, by_pos, byf, scaleratio, not guarded or getter.state_type == "A")', '_snap(c, getter, hd, by_pos, byf, scaleratio, not guarded)'))
+    add('all three', HIT_RESULT, 'guard: a y snap on the ground', ('_snap(c, getter, hd, by_pos, byf, scaleratio, not guarded or getter.state_type == "A")', '_snap(c, getter, hd, by_pos, byf, scaleratio, true)'))
     add('all three', HIT_RESULT, 'guard: the hit\'s damage', ('hd.guarddamage if guarded else hd.hitdamage', 'hd.hitdamage'))
     add('all three', HIT_RESULT, 'guard: the hit\'s red life', ('hd.guardredlife if guarded else hd.hitredlife', 'hd.hitredlife'))
     add('all three', HIT_RESULT, 'guard: the attacker\'s power as for a hit', ('hd.guardgetpower if guarded else hd.hitgetpower', 'hd.hitgetpower'))
@@ -1402,8 +1402,8 @@ def swaps():
     add('interpreter', CTRL, 'guard: nostandguard and nocrouchguard swapped, in the interpreter', ('const ASF_NOCROUCHGUARD := 8\nconst ASF_NOSTANDGUARD := 128', 'const ASF_NOCROUCHGUARD := 128\nconst ASF_NOSTANDGUARD := 8'))
     add('interpreter', CTRL, 'guard: noairguard and unguardable swapped, in the interpreter', ('const ASF_NOAIRGUARD := 2\n', 'const ASF_NOAIRGUARD := 512\n'), ('const ASF_UNGUARDABLE := 512', 'const ASF_UNGUARDABLE := 2'))
     add(PF, HITDEF_GO, 'guard: guard.dist\'s two values swapped', ('"set_guard_dist(0, %s)", "set_guard_dist(1, %s)"', '"set_guard_dist(1, %s)", "set_guard_dist(0, %s)"'))
-    add(PF, HITDEF_GO, 'guard: guard.dist of one value keeps the back\'s', ('f.w.line("e.hitdef.set_guard_dist(1, 0.0)")', 'f.w.line("pass")'))
-    add('interpreter', CTRL, 'guard: guard.dist of one value keeps the back\'s, in the interpreter', ('\t\t\t\thd.set_guard_dist(1, Exp.eval_f(v[1], c) if v.size() > 1 else 0.0)', '\t\t\t\tif v.size() > 1:\n\t\t\t\t\thd.set_guard_dist(1, Exp.eval_f(v[1], c))'))
+    add(PF, HITDEF_GO, 'guard: guard.dist of one value keeps the back\'s', ('f.w.line("%sset_guard_dist(1, 0.0)", at)', 'f.w.line("pass")'))
+    add('interpreter', CTRL, 'guard: guard.dist of one value keeps the back\'s, in the interpreter', ('\t\t\thd.set_guard_dist(1, Exp.eval_f(v[1], c) if v.size() > 1 else 0.0)', '\t\t\t\tif v.size() > 1:\n\t\t\t\t\thd.set_guard_dist(1, Exp.eval_f(v[1], c))'))
     add('interpreter', EXP, 'guard: movement.yaccel unscaled, in the interpreter', ('push_f(_velocity(c, oc, "movement.yaccel"))', 'push_f(c.constants["movement.yaccel"])'))
     add(PF, TRIGGERS, 'guard: movement.yaccel read as the down bounce\'s',
         ('constant: name,\n\t\t\tread: func(e string) string { return e + `.constants["` + name + `"]` }}',
@@ -1442,8 +1442,8 @@ def swaps():
                         ('by src alone', 'Support.f32(both * Support', 'Support.f32(src * Support'), ('the add not turned round', 'out["add"][i] = -out["add"][i]', 'pass'), ('inverted twice', 'if out["invblend"] == 3:', 'if out["invblend"] == 4:')):
         add('all three', BLEND, 'effect: in the blend, ' + label, (a, b))
     # the order a frame is drawn in: rendering/draw_order.gd
-    for label, a, b in (('an explod in front of the character of its priority', 'of_characters[next].priority < item.priority', 'of_characters[next].priority <= item.priority'),
-                        ('the front layer among the characters', 'x.layer > 0 or not x.under and', 'not x.under and'), ('under among them', 'x.layer > 0 or not x.under and of', 'x.layer > 0 or of'),
+    for label, a, b in (('an explod in front of the character of its priority', 'items[next].priority < item.priority', 'items[next].priority <= item.priority'),
+                        ('the front layer among the characters', 'x.layer > 0 or not x.under and', 'not x.under and'), ('under among them', 'x.layer > 0 or not x.under and items', 'x.layer > 0 or items'),
                         ('the later turn in front', 'items[at - 1].priority >= item.priority', 'items[at - 1].priority > item.priority'), ('a hidden one drawn', 'if not e.invisible:', 'if true:'),
                         ('a hidden one\'s afterimages not drawn', 'if e.after_image != null:', 'if e.after_image != null and not e.invisible:'), ('afterimages of the character\'s priority', 'item.priority = item.image.priority', 'item.priority = e.spr_priority'),
                         ('a character of no priority', 'item.priority = e.spr_priority', 'item.priority = 0'), ('an explod darkened by its own pause', 'return entity.ignore_darken_time > 0', 'return explod == null and entity.ignore_darken_time > 0'),
@@ -1522,10 +1522,10 @@ def swaps():
     add(A3, HIT_RESULT, 'override: a lying attacker as a standing one', ('"L": 8}[c.state_type]', '"L": HitDef.ST_S}[c.state_type]'))
     add(A3, HIT_RESULT, 'override: the last slot that takes it', ('\t\t\treturn i\n\treturn -1\n', '\t\t\ttook = i\n\treturn took\n'),
         ('\tfor i in getter.hover.size():\n', '\tvar took := -1\n\tfor i in getter.hover.size():\n'))
-    add(A3, HIT_RESULT, 'override: a HitDef with p1stateno taken', ('if hd.p1stateno >= 0 or hd.p2stateno >= 0:', 'if hd.p2stateno >= 0:'))
-    add(A3, HIT_RESULT, 'override: a HitDef with p2stateno taken', ('if hd.p1stateno >= 0 or hd.p2stateno >= 0:', 'if hd.p1stateno >= 0:'))
-    add(A3, HIT_RESULT, 'override: a miss only for a p1stateno above 0', ('if hd.p1stateno >= 0 or hd.p2stateno >= 0:', 'if hd.p1stateno > 0 or hd.p2stateno >= 0:'))
-    add(A3, HIT_RESULT, 'override: a miss only for a p2stateno above 0', ('if hd.p1stateno >= 0 or hd.p2stateno >= 0:', 'if hd.p1stateno >= 0 or hd.p2stateno > 0:'))
+    add(A3, HIT_RESULT, 'override: a HitDef with p1stateno taken', ('(hd.p1stateno >= 0 or hd.p2stateno >= 0):', 'hd.p2stateno >= 0:'))
+    add(A3, HIT_RESULT, 'override: a HitDef with p2stateno taken', ('(hd.p1stateno >= 0 or hd.p2stateno >= 0):', 'hd.p1stateno >= 0:'))
+    add(A3, HIT_RESULT, 'override: a miss only for a p1stateno above 0', ('(hd.p1stateno >= 0 or hd.p2stateno >= 0):', '(hd.p1stateno > 0 or hd.p2stateno >= 0):'))
+    add(A3, HIT_RESULT, 'override: a miss only for a p2stateno above 0', ('(hd.p1stateno >= 0 or hd.p2stateno >= 0):', '(hd.p1stateno >= 0 or hd.p2stateno > 0):'))
     add(A3, HIT_RESULT, 'override: the hit not marked as taken', ('\t\t\tc.mhv_overridden = true\n', ''))
     add(A3, HIT_RESULT, 'override: always the first slot\'s', ('\t\t\tgetter.hover_idx = slot\n', '\t\t\tgetter.hover_idx = 0\n'))
     add(A3, HIT_RESULT, 'override: the result as it was', ('hit_result = _overridden(getter, hd, hit_result)', '_overridden(getter, hd, hit_result)'))
@@ -1576,7 +1576,7 @@ def swaps():
         ('its priority asked', ENTITY, '\tif ghd.reversal_attr > 0: # 10752-10754\n', '\tif false: # 10752-10754\n'),
         ('its targets dropped as a HitDef\'s', ENTITY, '\tif hitdef.reversal_attr != 0 and hitdef.reversal_attr != HitDef.IERR:\n', '\tif false:\n'),
         ('a spent one keeps its targets', ENTITY, '\tif hitdef.reversal_attr != 0 and hitdef.reversal_attr != HitDef.IERR:\n', '\tif hitdef.reversal_attr != 0:\n'),
-        ('its palette effect begins as a HitDef\'s', ENTITY, '\t\tif hitdef.reversal_attr == 0:\n', '\t\tif true:\n'),
+        ('its palette effect begins as a HitDef\'s', ENTITY, '\t\tif hd.reversal_attr == 0:\n', '\t\tif true:\n'),
         ('HitDefAttr in any move type', ENTITY, 'return move_type == "A" and both', 'return both'),
         ('HitDefAttr of any state type', ENTITY, 'both & HitDef.ST_MASK != 0 and both & ~HitDef.ST_MASK & ~HitDef.IERR != 0', 'both & ~HitDef.ST_MASK & ~HitDef.IERR != 0'),
         ('HitDefAttr of any attack', ENTITY, 'both & HitDef.ST_MASK != 0 and both & ~HitDef.ST_MASK & ~HitDef.IERR != 0', 'both & HitDef.ST_MASK != 0'),
@@ -1586,8 +1586,8 @@ def swaps():
         ('the acceleration of a get-hit state on its first tick', ENTITY, 'if state_time > 0 and state_no in [5030', 'if state_time >= 0 and state_no in [5030'),
         ('the acceleration of a get-hit state, not in 5050', ENTITY, 'state_no in [5030, 5035, 5040, 5050, 5071, 5200] and pause', 'state_no in [5030, 5035, 5040, 5071, 5200] and pause'),
         ('one that is spent not marked so', HIT_DEF, '\treversal_attr = Support.i32(reversal_attr | IERR)\n', ''),
-        ('a HitDef that is spent not marked so', HIT_DEF, 'attr = Support.i32((attr & ~ST_MASK) | st | IERR)', 'attr = Support.i32((attr & ~ST_MASK) | st)'),
-        ('a spent HitDef keeps its state type', HIT_DEF, 'attr = Support.i32((attr & ~ST_MASK) | st | IERR)', 'attr = Support.i32(attr | IERR)'),
+        ('a HitDef that is spent not marked so', HIT_DEF, '\tattr = Support.i32(attr | IERR)', '\tattr = attr'),
+        ('a spent HitDef keeps its state type', HIT_DEF, '\ttake_state_type(state_type)\n\tattr', '\tattr'),
         ('one of no end that was reversed before is not spent', RUNNER, 'if e.hitdef.hitonce != 0 or e.move_reversed() != 0:', 'if e.hitdef.hitonce != 0:'),
         ('spent at once whatever its hitonce', RUNNER, '\t\tif e.hitdef.hitonce != 0 or e.move_reversed() != 0:\n', '\t\tif true:\n'),
         ('the buffered targets of its HitDef replace the others', RUNNER, 'e.hitdef_targets.append_array(e.hitdef_targets_buffer)', 'e.hitdef_targets.assign(e.hitdef_targets_buffer)'),
@@ -1600,8 +1600,8 @@ def swaps():
         ('its target list left as a HitDef\'s is', WORLD, 'if e.hitdef.reversal_attr == 0 or e.hitdef.reversal_attr == HitDef.IERR:', 'if true:'),
         ('a holder places every one bound to it', RUNNER, '\tfor tid in e.targets:\n\t\tvar t = e.world.player_by_id(tid)\n\t\tif t != null and t.bind_to_id == e.id:', '\tfor t in e.world.players:\n\t\tif t != null and t.bind_to_id == e.id:'),
         ('a hit like any other', HIT_RESULT, 'if hd.reversal_attr > 0 or (hd.air_type', 'if (hd.air_type'),
-        ('its numhits not received', HIT_RESULT, '\t\t\t(hd.air_type if getter.state_type == "A" else hd.ground_type) != HT_NONE:\n\t\tgetter.received_hits', '\t\t\thit_result > 0:\n\t\tgetter.received_hits'),
-        ('its numhits received of type None too', HIT_RESULT, '\t\t\t(hd.air_type if getter.state_type == "A" else hd.ground_type) != HT_NONE:\n\t\tgetter.received_hits', '\t\t\ttrue:\n\t\tgetter.received_hits'),
+        ('its numhits not received', HIT_RESULT, '\t\t\t(c.hitdef.air_type if getter.state_type == "A" else c.hitdef.ground_type) != HT_NONE:\n\t\tgetter.received_hits', '\t\t\thit_result > 0:\n\t\tgetter.received_hits'),
+        ('its numhits received of type None too', HIT_RESULT, '\t\t\t(c.hitdef.air_type if getter.state_type == "A" else c.hitdef.ground_type) != HT_NONE:\n\t\tgetter.received_hits', '\t\t\ttrue:\n\t\tgetter.received_hits'),
         ('the spark from the reverser', HIT_RESULT, 'var p1 = getter if reversal else c\n\tvar p2 = c if reversal else getter', 'var p1 = c\n\tvar p2 = getter'),
         ('the spark placed at the reverser', HIT_RESULT, 'Support.I32_MIN, p1)', 'Support.I32_MIN)'),
         ('the spark without the reversed one\'s y', HIT_RESULT, '\tif reversal:\n\t\toff[1]', '\tif false:\n\t\toff[1]'),
@@ -1632,7 +1632,7 @@ def swaps():
                  'ghv.playerid = c.id', 'ghv.teamside = hd.teamside', 'getter.fall_time = 0', 'ghv.fall_animtype = hd.fall_animtype',
                  'ghv.down_recover = hd.down_recover', 'getter.hitdef_targets_buffer.append(c.id)'):
         add(A3, HIT_RESULT, f'reversal: without {line}', reversed_without(line))
-    add('interpreter', CTRL, 'reversal: reversal.attr not stored', ('\t\t\t\thd.reversal_attr = Exp.eval_i(v[0], c)\n', '\t\t\t\tpass\n'))
+    add('interpreter', CTRL, 'reversal: reversal.attr not stored', ('\t\t\thd.reversal_attr = Exp.eval_i(v[0], c)\n', '\t\t\t\tpass\n'))
     add('interpreter', EXP, 'reversal: MoveReversed as MoveHit', ('push_i(c.move_reversed())', 'push_i(c.move_hit())'))
     add('interpreter', EXP, 'reversal: HitDefAttr\'s flags not skipped', ('push_b(c.hit_def_attr(be.decode_s32(i)))\n\t\t\t\ti += 4\n', 'push_b(c.hit_def_attr(be.decode_s32(i)))\n'))
     add(PF, TRIGGERS, 'reversal: MoveReversed as MoveHit', ('return e + ".move_reversed()"', 'return e + ".move_hit()"'))
@@ -1652,6 +1652,202 @@ def swaps():
     add(PF, TRIGGERS, 'ground: Pos y without its precedence', ('+ ".ground_y" }, prec: pAdd,', '+ ".ground_y" },'))
     add(PF, LOWER, 'ground: a difference stored in 64 bits', ('\tif n.wide {\n', '\tif false {\n'))
     add('interpreter', EXP, 'ground: Pos y from 0', ('Support.f32(c.pos.y - c.ground_y)', 'Support.f32(c.pos.y)'))
+    # the projectiles, caught by the harness's own cases of them (run.sh <work> shots)
+    PROJECTILE = 'runtimes/godot/vibugen_runtime/core/projectile.gd'
+    for label, old, to in [
+        ('a projectile has none', '\tground_y = f.call(c.ground_y * ratio)\n', ''),
+        ('a projectile made from the screen at 0', 'pos.y = f.call(offset.y + ground_y)', 'pos.y = offset.y'),
+        ('its bound upwards from 0', 'pos.y < f.call(float(height_bound.x) + ground_y)', 'pos.y < float(height_bound.x)'),
+        ('its bound downwards from 0', 'pos.y > f.call(float(height_bound.y) + ground_y)', 'pos.y > float(height_bound.y)')]:
+        add(A3, PROJECTILE, 'ground: ' + label, (old, to))
+    DRAW_ORDER = 'runtimes/godot/vibugen_runtime/rendering/draw_order.gd'
+    for label, path, old, new in (
+            # made
+            ("in state -2 its state owner's units", PROJECTILE, 'c.char_data.local_scale if c.minus == -2 or c.minus == -4 else c.local_scale', 'c.local_scale'),
+            ("in state -4 its state owner's units", PROJECTILE, 'if c.minus == -2 or c.minus == -4 else', 'if c.minus == -2 else'),
+            ('its attack follows its owner', PROJECTILE, 'attack_mul = c.attack_mul.duplicate()', 'attack_mul = c.attack_mul'),
+            ('the edge bound in units of its own', PROJECTILE, 'Support.i32_of(Support.f32(40.0 / local_scale))', '40'),
+            ('the stage bound 0', PROJECTILE, 'stage_bound = edge_bound\n', 'stage_bound = 0\n'),
+            ('the upper bound in units of its own', PROJECTILE, 'Support.i32_of(Support.f32(-240.0 / local_scale))', '-240'),
+            ('the lower bound 0', PROJECTILE, 'Support.i32_of(Support.f32(1.0 / local_scale)))', '0)'),
+            ("drawn in its state owner's units", PROJECTILE, '_picture_scale = c.char_data.local_scale', '_picture_scale = c.local_scale'),
+            ('from P1 without the way it faces', PROJECTILE, 'Support.f32(offset.x * p.facing)', 'offset.x'),
+            ("from P2 in its owner's units", PROJECTILE, 'Support.f32(p.local_scale / local_scale)', 'Support.f32(owner.local_scale / local_scale)'),
+            ('with no P2 it faces as its owner', PROJECTILE, '\t\t\t\tfacing = 1.0\n', '\t\t\t\tpass\n'),
+            ('Front and Back exchanged', PROJECTILE, 'postype == ("Front" if c.facing > 0 else "Back")', 'postype == ("Back" if c.facing > 0 else "Front")'),
+            ('from Left and Right the way its owner faces', PROJECTILE, 'c.facing > 0 or postype == "Left" or postype == "Right"', 'c.facing > 0'),
+            ("a screen's edge in its owner's units", PROJECTILE, 'f.call(f.call(edge * ratio) +', 'f.call(edge +'),
+            ('from None at P1', PROJECTILE, 'pos = offset + Vector3(0, ground_y, 0)', '_place_at(c)'),
+            ('a velocity below 0 does not turn it round', PROJECTILE, '\t\tfacing = -facing\n', ''),
+            ('a velocity below 0 stays below 0', PROJECTILE, '\t\tvelocity.x = -velocity.x\n', ''),
+            ('one more than the limit', ENTITY, 'world.projectiles_of(player_no) >= PROJECTILE_MAX', 'world.projectiles_of(player_no) > PROJECTILE_MAX'),
+            ('a negative id kept', ENTITY, '\tp.id = maxi(0, p.id)\n', ''),
+            ('its HitDef finished after its id is bounded', ENTITY, '\tp.hitdef.finalize(self, p)\n\tp.id = maxi(0, p.id)\n', '\tp.id = maxi(0, p.id)\n\tp.hitdef.finalize(self, p)\n'),
+            ('an action below -2 as one that is missing', ENTITY, '\tif p.anim_no < -2:\n\t\tp.anim_no = 0\n', ''),
+            ('a common action among its own', ENTITY, 'char_data.anims if p.anim_ffx == "" or p.anim_ffx == "s" else world.common_anims', 'char_data.anims'),
+            ('a missing action is none', ENTITY, 'if index < 0 and anim != null:', 'if false:'),
+            ('proj.doscale not read', ENTITY, 'if char_data.constants["size.proj.doscale"] != 0:', 'if false:'),
+            ("its boxes in its owner's size, whose action it shows or not", ENTITY, 'p.clsn_scale = Vector2(anim_char().constants["size.xscale"], anim_char().constants["size.yscale"])', 'p.clsn_scale = size'),
+            ('a chain for a MUGEN character', ENTITY, '\t\tp.hitdef.chainid = -1\n\t\tp.hitdef.nochainid.fill(-1)\n', '\t\tpass\n'),
+            ("its HitDef's guard distance the character's", HIT_DEF, 'guard_dist_x = [size["size.proj.attack.dist"], size["size.proj.attack.dist.width.back"]]', 'guard_dist_x = c.hitdef.guard_dist_x.duplicate()'),
+            ("a state's owner is the state's of its maker in a negative state too", HIT_DEF, 'if proj == null or c.minus == 0 else c.player_no', 'if true else c.player_no'),
+            ("air.juggle set as its maker's cost", HIT_DEF, 'elif ikemen and proj == null:', 'elif ikemen:'),
+            # moved, and over
+            ('held at a tick begun', PROJECTILE, '\tif ends: # pauseStatus', '\tif begins: # pauseStatus'),
+            ('a Pause does not hold it', PROJECTILE, 'held = w.super_time > 0 or w.pause_time > 0', 'held = w.super_time > 0'),
+            ('over in a hit pause too', PROJECTILE, 'if begins and not held and hit_pause == 0:', 'if begins and not held:'),
+            ('over while held', PROJECTILE, 'if begins and not held and hit_pause == 0:', 'if begins and hit_pause == 0:'),
+            ('not held on the tick after a hit', PROJECTILE, 'if held or hit_pause > 0 or frozen:', 'if held or hit_pause > 0:'),
+            ('moves in a hit pause', PROJECTILE, 'if held or hit_pause > 0 or frozen:', 'if held or frozen:'),
+            ('moves whichever way it faces', PROJECTILE, 'pos += Vector3(velocity.x * facing,', 'pos += Vector3(velocity.x,'),
+            ('drawn where it is, between two ticks too', PROJECTILE, 'inter_pos = pos - (pos - old_pos) * Support.f32(1.0 - w.tick_interpolation(ends))', 'inter_pos = pos'),
+            ('its old place kept', PROJECTILE, '\tif ends:\n\t\told_pos = pos\n', ''),
+            ('its time over at -1', PROJECTILE, 'remove_time <= -2 and', 'remove_time <= -1 and'),
+            ("its action's end not read", PROJECTILE, 'if remove_time == 0 or remove_time <= -2 and (anim == null or anim.loop_end):', 'if remove_time == 0:'),
+            ("the screen's left edge not read", PROJECTILE, 'return pos.x < f.call(f.call(f.call(w.xmin - w.screen_left()) / local_scale) - float(edge_bound)) or \\', 'return \\'),
+            ("the screen's right edge not read", PROJECTILE, '\t\t\tpos.x > f.call(f.call(f.call(w.xmax + w.screen_right()) / local_scale) + float(edge_bound)) or \\\n', ''),
+            ("the stage's left end whichever way it goes", PROJECTILE, 'ahead < 0 and pos.x <', 'pos.x <'),
+            ("the stage's right end whichever way it goes", PROJECTILE, 'ahead > 0 and pos.x >', 'pos.x >'),
+            ('below the lower bound whichever way it goes', PROJECTILE, 'velocity.y > 0 and pos.y >', 'pos.y >'),
+            ('above the upper bound whichever way it goes', PROJECTILE, 'velocity.y < 0 and pos.y <', 'pos.y <'),
+            # met by another
+            ('cancelled, and its owner not told', PROJECTILE, '\t\towner.set_proj_contact(self, PC_CANCEL)\n', '\t\tpass\n'),
+            ('at one priority it costs a point', PROJECTILE, 'if priority > opp.priority:', 'if priority >= opp.priority:'),
+            ('held after a meeting though over', PROJECTILE, 'maxi(0, hitdef.pausetime[0]) if hits > 0 else 0', 'maxi(0, hitdef.pausetime[0])'),
+            ('held a tick less by a WinMUGEN character', PROJECTILE, 'maxi(0, hitdef.pausetime[0]) if hits > 0 else 0', 'maxi(0, hitdef.pausetime[0] - int(owner.char_data.mugen_version[0] == 0)) if hits > 0 else 0'),
+            ('meets with what it hits with', PROJECTILE, 'and not clsn(2).is_empty()', 'and not clsn(1).is_empty()'),
+            ('meets though over', PROJECTILE, 'return hits >= 0 and status == ACTIVE and', 'return hits >= 0 and'),
+            ('two of one side that hit the other meet', PROJECTILE, 'hitdef.affectteam > 0 and opp.hitdef.affectteam > 0 and friendly or', 'false or'),
+            ('two of two sides that hit their own meet', PROJECTILE, 'hitdef.affectteam < 0 and opp.hitdef.affectteam < 0 and not friendly', 'false'),
+            ('the later one is not made to pay', WORLD, '\t\t\t\tq.cancel_hits(p)\n', ''),
+            ('the later one pays as if met by one that has not', WORLD, '\t\t\t\tp.cancel_hits(q)\n\t\t\t\tq.cancel_hits(p)\n', '\t\t\t\tq.cancel_hits(p)\n\t\t\t\tp.cancel_hits(q)\n'),
+            ('one over in this meeting meets no more', WORLD, '\t\t\tif p.hits < 0:\n\t\t\t\tbreak\n', '\t\t\tif not p.active():\n\t\t\t\tbreak\n'),
+            # its tick
+            ('a hit less for nobody met', PROJECTILE, '\tif contact:\n', '\tif true:\n'),
+            ('its wait begins at 0', PROJECTILE, 'miss_left = maxi(0, miss_time)', 'miss_left = 0'),
+            ('a wait below 0', PROJECTILE, 'miss_left = maxi(0, miss_time)', 'miss_left = miss_time'),
+            ('its last hit takes it away though projremove is 0', PROJECTILE, 'if hits <= 0 and remove:', 'if hits <= 0:'),
+            ('air.juggle asked at each hit', PROJECTILE, '\t\thitdef.air_juggle = 0\n', ''),
+            ('its times count in a pause', PROJECTILE, '\tif held:\n\t\treturn\n\tif hit_pause > 0:', '\tif hit_pause > 0:'),
+            ('its times count in a hit pause', PROJECTILE, '\t\tfrozen = true\n\t\treturn\n', '\t\tfrozen = true\n'),
+            ('its hit pause does not hold the tick after', PROJECTILE, '\t\tfrozen = true\n', ''),
+            ('its time does not count', PROJECTILE, '\t\tremove_time -= 1\n', '\t\tpass\n'),
+            ('its wait does not count', PROJECTILE, '\t\tmiss_left -= 1\n', '\t\tpass\n'),
+            # its action
+            ('its action runs in a hit pause', PROJECTILE, 'owner.disabled or hit_pause > 0 or held', 'owner.disabled or held'),
+            ('its action runs in a pause', PROJECTILE, 'owner.disabled or hit_pause > 0 or held', 'owner.disabled or hit_pause > 0'),
+            ('its action runs a tick begun', PROJECTILE, '\tif ends:\n\t\tanim.action()\n', '\tif begins:\n\t\tanim.action()\n'),
+            ('drawn as wide as it is, whichever way it faces', PROJECTILE, '_picture_scale * facing * scale.x', '_picture_scale * scale.x'),
+            ('no new sprite on a frame that ends a tick', PROJECTILE, 'if begins or ends:', 'if begins:'),
+            ('a spark drawn though its owner is out', WORLD, '\tfor e in players:\n\t\tif e.disabled:\n\t\t\tcontinue\n\t\tfor x in e.explods:', '\tfor e in players:\n\t\tfor x in e.explods:'),
+            ('a common action as its own', PROJECTILE, 'return 1.0 if anim_ffx == "" or anim_ffx == "s" else _common_scale', 'return 1.0'),
+            ('drawn behind the characters of its priority', DRAW_ORDER, 'while at > 0 and items[at - 1].priority >= item.priority:', 'while at > 0 and items[at - 1].priority >= item.priority + int(item.projectile != null):'),
+            # whom it hits
+            ('hits its owner', WORLD, 'if p.hits <= 0 or c.disabled or p.player_no == getter.player_no and getter.helper_index == 0 and getter.team_side == hd.teamside:', 'if p.hits <= 0 or c.disabled:'),
+            ('hits though it has none left', WORLD, 'if p.hits <= 0 or c.disabled', 'if c.disabled'),
+            ("hits though its owner is out", WORLD, 'if p.hits <= 0 or c.disabled or', 'if p.hits <= 0 or'),
+            ('affectteam not read', WORLD, 'if hd.affectteam != 0 and (getter.team_side != hd.teamside) != (hd.affectteam > 0):', 'if false:'),
+            ("guard distance measured from its owner", WORLD, '- f.call(p.pos.x * p.local_scale)) * p.facing', '- f.call(c.pos.x * c.local_scale)) * p.facing'),
+            ('guard distance behind it as in front', WORLD, 'dist_x > f.call(-hd.guard_dist_x[1] * p.local_scale)', 'dist_x > f.call(-hd.guard_dist_x[0] * p.local_scale)'),
+            ('no guard distance above it', WORLD, 'dist_y > f.call(-hd.guard_dist_y[0] * p.local_scale) and', 'dist_y > 0 and'),
+            ('no guard distance below it', WORLD, 'dist_y < f.call(hd.guard_dist_y[1] * p.local_scale)', 'dist_y < 0'),
+            ('guard distance whatever its depth', WORLD, '(dist_z == 0 or dist_z > f.call(-hd.guard_dist_z[0] * p.local_scale) and dist_z < f.call(hd.guard_dist_z[1] * p.local_scale))', 'true'),
+            ('guard distance at the same depth alone', WORLD, '(dist_z == 0 or dist_z > f.call(-hd.guard_dist_z[0] * p.local_scale) and dist_z < f.call(hd.guard_dist_z[1] * p.local_scale))', 'dist_z == 0'),
+            ('guard distance behind it in depth as before it', WORLD, 'dist_z > f.call(-hd.guard_dist_z[0]', 'dist_z > f.call(-hd.guard_dist_z[1]'),
+            ('guard distance before it in depth as behind it', WORLD, 'dist_z < f.call(hd.guard_dist_z[1]', 'dist_z < f.call(hd.guard_dist_z[0]'),
+            ('guard distance with no attribute', WORLD, 'if hd.attr > 0 and dist_x <', 'if dist_x <'),
+            ("the juggle points asked of a MUGEN character's too, though hit before or not", WORLD, 'not c.char_data.mugen_character() and getter.hit_tmp < 2 or', 'getter.hit_tmp < 2 or'),
+            ('the juggle points not asked', WORLD, 'if not can_juggle or getter.changing_state', 'if getter.changing_state'),
+            ('hits one hit earlier in the pass', WORLD, 'getter.changing_state and (getter.get_hit or getter.act_tmp > 0) or', 'false or'),
+            ('two of one player\'s hit on one tick', WORLD, 'ap_hit and hd.attr & HitDef.AT_AP != 0 or', 'false or'),
+            ('hits in its hit pause', WORLD, 'p.hit_pause > 0 and not p.contact or', 'false or'),
+            ('hits one alone, held by it', WORLD, 'p.hit_pause > 0 and not p.contact or', 'p.hit_pause > 0 or'),
+            ('hits while it waits', WORLD, 'p.miss_left > 0 or hd.hitonce < 0', 'hd.hitonce < 0'),
+            ("its owner's state type as its attribute's", WORLD, 'getter.hittable_by_char(c, hd, "", true)', 'getter.hittable_by_char(c, hd, c.state_type, true)'),
+            ('hits with what it is met with', WORLD, 'projectile_clsn_check(p, 1, getter, hd.p2clsncheck)', 'projectile_clsn_check(p, 2, getter, hd.p2clsncheck)'),
+            ("hits with its owner's HitDef", WORLD, 'HitResult.check(c, getter, p)', 'HitResult.check(c, getter)'),
+            ('one of a player\'s keeps out the next player\'s', WORLD, '\t\t\tby = p.player_no\n\t\t\tap_hit = false\n', '\t\t\tby = p.player_no\n'),
+            # what a hit leaves
+            ("its owner's attack when it hits", HIT_RESULT, '\t\tattack_mul = proj.attack_mul\n', ''),
+            ('measured from its owner', HIT_RESULT, '\t\tpos_diff = proj.pos - c.pos * Support.f32(c.local_scale / proj.local_scale)\n', ''),
+            ("a HitOverride by its owner's state type", HIT_RESULT, '\t\tfrom = hd.attr & HitDef.ST_MASK\n', '\t\tpass\n'),
+            ('missed with p2stateno by a HitOverride', HIT_RESULT, 'if proj == null and (hd.p1stateno', 'if (hd.p1stateno'),
+            ("p1sprpriority given to its owner", HIT_RESULT, 'if proj == null and hd.p1sprpriority != HitDef.IERR:', 'if hd.p1sprpriority != HitDef.IERR:'),
+            ('its hit faces as its owner', HIT_RESULT, 'c.facing if proj == null else proj.facing', 'c.facing'),
+            ("its spark where a character's is", HIT_RESULT, '_spark_offset(c, getter, hd) if proj == null else _projectile_spark_offset(c, hd, proj, pos_diff)', '_spark_offset(c, getter, hd)'),
+            ('its spark the way its owner faces', HIT_RESULT, 'hd.sparkxy[0] * proj.facing * c.facing * c.local_scale', 'hd.sparkxy[0] * c.local_scale'),
+            ("its hit drops its owner's targets", HIT_RESULT, 'if proj == null and hd.hitonce > 0:', 'if hd.hitonce > 0:'),
+            ("its owner's juggle cost", HIT_RESULT, '(hd.air_juggle if of_projectile else c.juggle)', 'c.juggle'),
+            ("its owner's juggle cost spent", HIT_RESULT, '\t\tif not of_projectile:\n', '\t\tif true:\n'),
+            ('its owner pushed off in a corner', HIT_RESULT, 'if hit_result > 0 and not of_projectile:', 'if hit_result > 0:'),
+            ('its owner pushed off a guard', HIT_RESULT, 'elif hit_result == 2 and proj == null:', 'elif hit_result == 2:'),
+            ('its owner turned by p1facing', HIT_RESULT, 'if not of_projectile and (hd.p1getp2facing', 'if (hd.p1getp2facing'),
+            ('no numhits of a hit of it counted while its owner\'s own is of type None', HIT_RESULT, '(c.hitdef.air_type if getter.state_type == "A" else c.hitdef.ground_type)', '(hd.air_type if getter.state_type == "A" else hd.ground_type)'),
+            ("a guard holds it for the hit's pause", HIT_RESULT, 'p.hitdef.guard_pausetime[0] if guarded else p.hitdef.pausetime[0]', 'p.hitdef.pausetime[0]'),
+            ('a WinMUGEN character\'s held as long as any', HIT_RESULT, 'pause - int(c.char_data.mugen_version[0] == 0)', 'pause'),
+            ('a guard told as a hit', HIT_RESULT, 'p.PC_GUARDED if guarded else p.PC_HIT', 'p.PC_HIT'),
+            ('a hit of type None told as a guard', HIT_RESULT, 'var guarded := absi(hit_result) != 1', 'var guarded := hit_result != 1'),
+            ("its owner's HitDef keeps the state type it had, though it lies down", RUNNER, '\telif e.hitdef.ltypehit:', '\telif false:'),
+            # what its owner's triggers say
+            ('ProjHitTime of any contact', ENTITY, 'return _proj_time(id_asked, proj_contact_type == Projectile.PC_HIT)', 'return _proj_time(id_asked, true)'),
+            ('ProjGuardedTime of any contact', ENTITY, 'return _proj_time(id_asked, proj_contact_type == Projectile.PC_GUARDED)', 'return _proj_time(id_asked, true)'),
+            ('ProjContactTime of a cancelled one too', ENTITY, 'return _proj_time(id_asked, proj_contact_type != Projectile.PC_CANCEL)', 'return _proj_time(id_asked, true)'),
+            ('ProjCancelTime of any contact', ENTITY, 'return _proj_time(id_asked, proj_contact_type == Projectile.PC_CANCEL)', 'return _proj_time(id_asked, true)'),
+            ('their id 0 as an id', ENTITY, 'id_asked > 0 and id_asked != proj_contact_id', 'id_asked != proj_contact_id'),
+            ('NumProj counts those that are over', ENTITY, 'if p.owner == self and p.active() and', 'if p.owner == self and'),
+            ('NumProjID of a negative id counts all', ENTITY, 'return _count_projectiles(maxi(id_asked, 0))', 'return _count_projectiles(id_asked)')):
+        add('all three', path, 'shot: ' + label, (old, new))
+    # the order they are kept and run in, caught by the same cases or by whole fights (probes 19, 22, 78 and 79)
+    for label, path, *pairs in (
+            ("a new one before its player's others", WORLD, ('projectiles[at - 1].player_no > p.player_no', 'projectiles[at - 1].player_no >= p.player_no')),
+            ("a new one after everybody's", WORLD, ('projectiles[at - 1].player_no > p.player_no', 'false')),
+            ('trades with those before it too', WORLD, ('for j in range(i + 1, projectiles.size()):', 'for j in projectiles.size():')),
+            ('those that are over stay', WORLD, ('return not p.over)', 'return true)')),
+            ('never trade', WORLD, ('\ttrade_projectiles()\n\tvar sorted', '\tvar sorted')),
+            ('trade after the hits', WORLD, ('\ttrade_projectiles()\n\tvar sorted', '\tvar sorted'),
+             ('\t\thit_detection_projectile(g)\n\t\tif check_halt():\n\t\t\treturn\n', '\t\thit_detection_projectile(g)\n\t\tif check_halt():\n\t\t\treturn\n\ttrade_projectiles()\n')),
+            ("hit before the players' blows", WORLD, ('\tfor g in sorted:\n\t\thit_detection_player(g)\n', '\tfor g in run_order:\n\t\thit_detection_projectile(g)\n\tfor g in sorted:\n\t\thit_detection_player(g)\n')),
+            ('never tick', WORLD, ('\t\tp.tick()\n', '\t\tpass\n')),
+            ('stay in the next round', ENTITY, ('\tworld.remove_projectiles(self)\n', ''))):
+        add('all three', path, 'shot: ' + label, *pairs)
+    # its parameters and its triggers, in the two backends' tables and in the interpreter's
+    PROJECTILE_GO = 'compiler/backend-godot/projectile.go'
+    for name, field, other in (('projid', 'id', 'hits'), ('projremovetime', 'remove_time', 'miss_time'), ('projhits', 'hits', 'priority'),
+                               ('projmisstime', 'miss_time', 'remove_time'), ('projpriority', 'priority', 'hits'),
+                               ('projsprpriority', 'sprpriority', 'priority'), ('projedgebound', 'edge_bound', 'stage_bound'),
+                               ('projstagebound', 'stage_bound', 'edge_bound')):
+        add(PF, PROJECTILE_GO, f'shot: {name} as {other}', (f'"{name}": {{"{field}"}}', f'"{name}": {{"{other}"}}'))
+        add('interpreter', CTRL, f'shot: {name} as {other}', (f'Op.projectile_{name}:\n\t\t\t\tshot.{field} =', f'Op.projectile_{name}:\n\t\t\t\tshot.{other} ='))
+    for label, old, new in (
+            ('projheightbound the other way round', '{"height_bound.x", "height_bound.y"}', '{"height_bound.y", "height_bound.x"}'),
+            ('velocity the other way round', '{"velocity.x", "velocity.y", "velocity.z"}', '{"velocity.y", "velocity.x", "velocity.z"}'),
+            ('offset the other way round', '{"offset.x", "offset.y", "offset.z"}', '{"offset.y", "offset.x", "offset.z"}'),
+            ('projscale the other way round', '{"scale.x", "scale.y"}', '{"scale.y", "scale.x"}'),
+            ("projshadow's red for its blue", '{"shadow.x", "shadow.y", "shadow.z"}', '{"shadow.z", "shadow.y", "shadow.x"}'),
+            ('projremove not', '[]string{"remove"}', '[]string{"contact"}'),
+            ('postype P1 always', 'at+"postype = %q", oneFlag(p, 0)', 'at+"postype = %q", "P1"'),
+            ('projanim without its number', 'textLit(prefixOf(p)), code)', 'textLit(prefixOf(p)), "0")'),
+            ("its HitDef's parameters given to its owner's", 'f.hitDefParam(p, at+"hitdef.",', 'f.hitDefParam(p, "e.hitdef.",'),
+            ('never finished', 'f.w.line("e.proj_end()")', 'f.w.line("pass")'),
+            ('one more than its limit', 'f.w.line("if e.proj_begin():")', 'f.w.line("e.proj_begin()")\n\tf.w.line("if true:")')):
+        add(PF, PROJECTILE_GO, 'shot: ' + label, (old, new))
+    for label, old, new in (
+            ('projheightbound the other way round', 'shot.height_bound[i] =', 'shot.height_bound[1 - i] ='),
+            ('velocity the other way round', 'shot.velocity[i] =', 'shot.velocity[1 - i] ='),
+            ('offset the other way round', 'shot.offset[i] =', 'shot.offset[1 - i] ='),
+            ('projscale the other way round', 'shot.scale[i] =', 'shot.scale[1 - i] ='),
+            ("projshadow's red for its blue", 'shot.shadow[i] =', 'shot.shadow[2 - i] ='),
+            ('projremove not', 'shot.remove = Exp.eval_b(v[0], c)', 'pass'),
+            ('postype P1 always', 'shot.postype = POSTYPES[Exp.eval_i(v[0], c)]', 'shot.postype = "P1"'),
+            ('projanim without its number', 'shot.set_anim(v[0].get_string_from_utf8(), Exp.eval_i(v[1], c))', 'shot.set_anim(v[0].get_string_from_utf8(), 0)'),
+            ("its HitDef's parameters given to its owner's", '_hit_def_param(shot.hitdef, p, c, crun, "Projectile")', '_hit_def_param(crun.hitdef, p, c, crun, "Projectile")'),
+            ('never finished', '\tcrun.proj_end()\n', '\tpass\n')):
+        add('interpreter', CTRL, 'shot: ' + label, (old, new))
+    for name, method, other in (('Cancel', 'proj_cancel_time', 'proj_hit_time'), ('Contact', 'proj_contact_time_of', 'proj_hit_time'),
+                                ('Guarded', 'proj_guarded_time', 'proj_hit_time'), ('Hit', 'proj_hit_time', 'proj_contact_time_of')):
+        add(PF, TRIGGERS, f'shot: Proj{name}Time as {other}', (f'method: "{method}"', f'method: "{other}"'))
+        add('interpreter', EXP, f'shot: Proj{name}Time as {other}', (f'time = c.{method}(of)', f'time = c.{other}(of)'))
+
     return out
 
 
@@ -1664,7 +1860,7 @@ def apply(text, pairs):
 
 
 # in place of a test's pattern: kinds of the harness's own cases, which are no Go test, each with its adapter
-CASES = {'own': 'res://harness/camera_adapter.gd', 'turns': 'res://harness/camera_adapter.gd', 'drawn': 'res://harness/camera_adapter.gd', 'cam': 'res://harness/camera_adapter.gd', 'char': 'res://harness/char_adapter.gd', 'cmd': 'res://harness/cmd_adapter.gd'}
+CASES = {'own': 'res://harness/camera_adapter.gd', 'turns': 'res://harness/camera_adapter.gd', 'drawn': 'res://harness/camera_adapter.gd', 'shots': 'res://harness/camera_adapter.gd', 'cam': 'res://harness/camera_adapter.gd', 'char': 'res://harness/char_adapter.gd', 'cmd': 'res://harness/cmd_adapter.gd'}
 
 
 def main():
@@ -1749,9 +1945,13 @@ def main():
               ('reversal', '^TestReversalDefProbe$'),
               ('sprpriority', '^TestSprPriorityProbe$'),
               ('persist', '^TestHitDefPersistProbe$'),
+              ('shotset', '^TestProjectileParams$'),
+              ('shot78', '^(TestProjectileProbe|TestProjectileProbesFirst)$'),
+              ('bola79', '^(TestBolaWorld79a|TestBolaWorld79b|TestBolaWorld79c)$'),
               ('own', 'own'),
               ('turns', 'turns'),
               ('drawn', 'drawn'),
+              ('shots', 'shots'),
               ('char', 'char'),
               ('cam', 'cam'),
               ('cmd', 'cmd'),

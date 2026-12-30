@@ -401,17 +401,43 @@ type hitBySlot struct {
 	Not, Stack bool
 }
 
+// setHitDef writes a case's HitDef, a character's or a projectile's, over what HitDef.reset leaves
+func setHitDef(hd *HitDef, h *hitProps) {
+	hd.attr, hd.hitflag, hd.affectteam, hd.hitonce, hd.priority = h.Attr, h.Hitflag, h.Affectteam, h.Hitonce, h.Priority
+	hd.chainid, hd.prioritytype, hd.teamside, hd.nochainid = h.Chainid, TradeType(h.Prioritytype), h.Teamside, h.Nochainid
+	hd.unhittabletime, hd.p2clsncheck = h.Unhittabletime, 2
+	hd.reversal_guardflag, hd.reversal_guardflag_not, hd.p2clsnrequire = IErr, IErr, -1
+	hd.guard_dist_x = [2]float32{f32(h.GuardDistX[0]), f32(h.GuardDistX[1])}
+	hd.guard_dist_y = [2]float32{f32(h.GuardDistY[0]), f32(h.GuardDistY[1])}
+	x := h.Res
+	hd.ground_type, hd.animtype, hd.hitdamage, hd.ground_hittime = HitType(x.GroundType), Reaction(x.Animtype), x.Damage, x.Hittime
+	hd.ground_slidetime, hd.pausetime, hd.hitsound = x.Slidetime, x.Pausetime, x.Hitsound
+	hd.ground_velocity = [3]float32{f32(x.GroundVelocity[0]), f32(x.GroundVelocity[1]), 0}
+	hd.p1facing, hd.p2facing, hd.p1getp2facing = x.P1facing, x.P2facing, x.P1getp2facing
+	hd.forcestand, hd.forcecrouch, hd.numhits, hd.sparkno, hd.id = x.Forcestand, x.Forcecrouch, x.Numhits, x.Sparkno, x.Id
+	if x.SparkOwn {
+		hd.sparkno_ffx = "s"
+	}
+	hd.hitsound_ffx, hd.guardsound_ffx = x.SoundFfx[0], x.SoundFfx[1]
+	hd.hitgetpower, hd.hitgivepower, hd.p1sprpriority, hd.p2sprpriority = x.Getpower, x.Givepower, x.P1sprpriority, x.P2sprpriority
+	hd.guardflag, hd.snaptime, hd.p1stateno = x.Guardflag, x.Snaptime, x.P1stateno
+	hd.unhittabletime[1] = x.Unhittable1
+	hd.ground_cornerpush_veloff, hd.mindist[0] = f32(x.Cornerpush), f32(x.Mindist)
+	hd.kill, hd.ground_fall = x.Kill, x.GroundFall
+	setHitMore(hd, x.More)
+	if x.Score {
+		hd.score[0] = 1
+	}
+	hd.reversal_attr = x.RevAttr
+}
+
 func makeHitChar(cc camChar, id int32) *Char {
 	c := makePushChar(cc, id)
 	h := cc.Hit
 	hd := &c.hitdef
 	hd.reset(c, nil)
-	hd.attr, hd.hitflag, hd.affectteam, hd.hitonce, hd.priority = h.Attr, h.Hitflag, h.Affectteam, h.Hitonce, h.Priority
-	hd.chainid, hd.prioritytype, hd.teamside, hd.nochainid = h.Chainid, TradeType(h.Prioritytype), h.Teamside, h.Nochainid
-	hd.unhittabletime, hd.playerid, hd.p2clsncheck = h.Unhittabletime, id, 2
-	hd.reversal_guardflag, hd.reversal_guardflag_not, hd.p2clsnrequire = IErr, IErr, -1
-	hd.guard_dist_x = [2]float32{f32(h.GuardDistX[0]), f32(h.GuardDistX[1])}
-	hd.guard_dist_y = [2]float32{f32(h.GuardDistY[0]), f32(h.GuardDistY[1])}
+	setHitDef(hd, h)
+	hd.playerid, hd.playerno, hd.statePN = id, int(id-56), int(id-56)
 	c.atktmp, c.hittmp, c.juggle, c.unhittableTime = h.Atktmp, h.Hittmp, h.Juggle, h.UnhittableTime
 	c.global.data.airjuggle = h.Airjuggle
 	if h.Ikemen {
@@ -429,26 +455,6 @@ func makeHitChar(cc camChar, id int32) *Char {
 	c.playerNo = int(id - 56)
 	c.teamside = h.Teamside
 	x := h.Res
-	hd.ground_type, hd.animtype, hd.hitdamage, hd.ground_hittime = HitType(x.GroundType), Reaction(x.Animtype), x.Damage, x.Hittime
-	hd.ground_slidetime, hd.pausetime, hd.hitsound = x.Slidetime, x.Pausetime, x.Hitsound
-	hd.ground_velocity = [3]float32{f32(x.GroundVelocity[0]), f32(x.GroundVelocity[1]), 0}
-	hd.p1facing, hd.p2facing, hd.p1getp2facing = x.P1facing, x.P2facing, x.P1getp2facing
-	hd.forcestand, hd.forcecrouch, hd.numhits, hd.sparkno, hd.id = x.Forcestand, x.Forcecrouch, x.Numhits, x.Sparkno, x.Id
-	if x.SparkOwn {
-		hd.sparkno_ffx = "s"
-	}
-	hd.hitsound_ffx, hd.guardsound_ffx = x.SoundFfx[0], x.SoundFfx[1]
-	hd.hitgetpower, hd.hitgivepower, hd.p1sprpriority, hd.p2sprpriority = x.Getpower, x.Givepower, x.P1sprpriority, x.P2sprpriority
-	hd.guardflag, hd.snaptime, hd.p1stateno = x.Guardflag, x.Snaptime, x.P1stateno
-	hd.unhittabletime[1] = x.Unhittable1
-	hd.ground_cornerpush_veloff, hd.mindist[0] = f32(x.Cornerpush), f32(x.Mindist)
-	hd.kill, hd.ground_fall = x.Kill, x.GroundFall
-	setHitMore(hd, x.More)
-	hd.playerno, hd.statePN = c.playerNo, c.playerNo
-	if x.Score {
-		hd.score[0] = 1
-	}
-	hd.reversal_attr = x.RevAttr
 	c.fallTime = x.FallTime
 	c.life, c.global.attackBase = x.Life, x.Attack
 	c.finalDefense = float64(float32(x.Defence) / 100)
@@ -1373,7 +1379,7 @@ func runCamCase(k camCase) (out string) {
 		return strings.Join(o, " | ")
 	case "ko":
 		return runKo(k)
-	case "change", "gethit", "targets", "version", "bind", "pause", "explods", "effects":
+	case "change", "gethit", "targets", "version", "bind", "pause", "explods", "effects", "shots":
 		return runOwn(k)
 	case "clsn":
 		// a HitDef's box check (hitDetectionPlayer, char.go 13527): the attacker's Clsn1 against the getter's group

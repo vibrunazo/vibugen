@@ -40,6 +40,7 @@ type ownOp struct {
 	Pause       *pauseOp   `json:",omitempty"`
 	Explods     *explodOp  `json:",omitempty"`
 	Effects     *effectOp  `json:",omitempty"`
+	Shots       *shotOp    `json:",omitempty"`
 	No, Exclude int32
 	Pn          int
 	Keepone     bool
@@ -186,6 +187,8 @@ func runOwn(k camCase) string {
 		return runExplods(chars, k.Op.Explods)
 	case "effects":
 		return runEffects(chars, k.Op.Effects)
+	case "shots":
+		return runShots(k.Chars, chars, k.Op.Shots)
 	case "version": // what goes by the character's version, or by its state's owner's while a state's own code runs
 		c.minus = k.Chars[0].Own.Minus
 		switch k.Op.What {
@@ -335,7 +338,7 @@ func drawChars(r *rand.Rand, n int, attack bool) []camChar {
 }
 
 // genOwn draws the hit cases with own fields and the change, gethit, targets and version cases (own.cases), and the ones that go step after
-// step: the binds and the pauses (turns.cases), and the explods and the drawn effects (drawn.cases)
+// step: the binds and the pauses (turns.cases), the explods and the drawn effects (drawn.cases), and the projectiles (shots.cases)
 func genOwn(dir string) {
 	r := rand.New(rand.NewSource(20261224))
 	emit, done := camCases(dir, "own")
@@ -527,7 +530,10 @@ func genOwn(dir string) {
 	n += genExplods(rand.New(rand.NewSource(20261234)), stage, emit)
 	n += genEffects(rand.New(rand.NewSource(20261235)), stage, emit)
 	done()
-	fmt.Printf("%d cases of own, turns and drawn\n", n)
+	emit, done = camCases(dir, "shots")
+	n += genShots(rand.New(rand.NewSource(20261229)), stage, emit)
+	done()
+	fmt.Printf("%d cases of own, turns, drawn and shots\n", n)
 }
 
 // plainOwn is a character in its own state 0, with the states of the numbers given, of no controllers

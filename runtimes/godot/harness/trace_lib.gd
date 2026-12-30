@@ -545,7 +545,8 @@ static func palette_effect(p) -> String:
 
 # One tick of the runtime's trace: E, W and V lines for the comparison, the generator at the tick's end (G), each sound
 # played in it (Z, emptying the world's list), each player's palette effect and the match's two (L and F), each explod (X, as
-# the headless observer's, with its place, facing and element) and, of two or more, the owners in drawing order (DRAWN), and, given names, each player's command states as
+# the headless observer's, with its place, facing and element) and, of two or more, the owners in drawing order (DRAWN), each projectile
+# (J, as the headless observer's, and P for the live ones, as the stock trace's), and, given names, each player's command states as
 # the command overlay writes them (C: 1 or 0 for each name, in order).
 static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		names: PackedStringArray = PackedStringArray()) -> void:
@@ -580,6 +581,17 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		for x in e.explods:
 			out.store_line("X t=%d slot=%d id=%d owner=%d anim=%d x=%s y=%s facing=%s elem=%d" % [t, e.player_no, x.id, x.owner_id,
 				x.anim_no, bits(x.inter_pos.x), bits(x.inter_pos.y), bits(x.true_facing()), x.cur_frame - x.anim.base + 1])
+	for e in world.players:
+		var index := 0
+		for p in world.projectiles:
+			if p.player_no != e.player_no:
+				continue
+			out.store_line("J t=%d slot=%d id=%d owner=%d status=%s hitpause=%d x=%s y=%s" % [t, p.player_no, p.id, p.owner.id,
+				["active", "hit", "cancel", "removing"][p.status], p.hit_pause, bits(p.pos.x), bits(p.pos.y)])
+			if p.active():
+				out.store_line("P t=%d owner=%d index=%d id=%d vx=%s vy=%s anim=%d" % [t, p.owner.id, index, p.id, bits(p.velocity.x),
+					bits(p.velocity.y), p.anim_no])
+				index += 1
 	var order := PackedStringArray()
 	for x in world.explod_draw_order():
 		order.append(str(x.owner_id))
@@ -610,7 +622,7 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		out.store_line("S t=%d slot=%d sprpriority=%d" % [t, slot, e.spr_priority])
 	var in_front := PackedStringArray() # the players' own pictures, from the back to the front
 	for item in DrawOrder.of(world):
-		if item.explod == null and item.image == null:
+		if item.explod == null and item.projectile == null and item.image == null:
 			in_front.append(str(item.entity.player_no + 1))
 	out.store_line("FRONT t=%d back_to_front=%s" % [t, ",".join(in_front)])
 	for v in v_lines:
