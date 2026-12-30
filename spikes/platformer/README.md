@@ -547,7 +547,7 @@ Three of Bola's moves make a projectile: 1600, the stamp (down and b in the air,
 In every scene the projectile made at an edge is made 160 from the camera's middle and at the height of his ground, he loses nothing by it, and the level does not stop by name. **Each scene in a window of 1280x720, 2400x1080 and 960x720 gives the same bytes**: the state, place and life
 of everyone and each projectile's place, on every tick.
 
-**Expected of random keys** (`check/random.sh <folder> 12000`), before their run with the projectiles: no rule broken, and every stop by name is `Helper`.
+**Expected of random keys** (`check/random.sh <folder> 12000`), before their run with the projectiles: no rule broken, and every stop by name is `Helper`. (They were not run so: see "Full power".)
 
 **Run** (2026-12-29): 14 of 14 scenes in all three windows, after these corrections of mine, none of the level's or the runtime's:
 
@@ -558,6 +558,38 @@ of everyone and each projectile's place, on every tick.
 The height is held in a second way: `TestGroundShift` (`compiler/backend-godot`) plays probe 78's two fights on a ground at 0 and on one 64 lower, and everything but the heights is the same.
 
 **Planted**, in the level's own checks (`check/plants.py`): the ground read as 0 in the projectile and in its place, a projectile that hits one and no other, one that is not drawn, the screen's edges left where the level began, and a camera that goes by the window's width.
+
+## Full power
+
+**The model** (the orchestrator's decision, 2026-12-29). The level is for trying the moves, so Bola has full power from the start (`Level.full_power`, on unless a check turns it off): at the start of each tick on which he has control the level sets
+his power to his own most, `data.power` (3,000). Without control nothing is added, so he cannot go from one super straight into the next with power a fight would not give him. The level's only: the runtime, the backend and the arena know nothing of it.
+
+**What it changes** (**read** in Bola's files). Within reach at once: the beam (2,000), the quake, which spends all there is and takes .07 of it, the two supers out of his hold (814 with x+y and 815 with a+b, 1,000 each), 817 out of 816 (down and x+y,
+1,000), and the recovery (1500: y+b held with less than 999 life, 12 life for 100 power). Within reach too, and they stop the level by name: a+b on the ground with no direction (3200, bola.cmd 715; the last of the a+b moves, it asks for no direction) and
+down with a+b (3020). 1210 asks for no power and stopped it before.
+
+**What the screen says at such a stop**: first a line for a player, "Bola Atomica is not ready yet. Starting again." (3200; "Demi" 3020, "Flash" 1210, "This move" any other), below it, small, the technical line as before.
+
+**Expected**, written before any of it ran (`check/moves.gd`, by touch as the scenes with a projectile, and in the same three windows). The damages are those IKEMEN GO gave in probes 68 (the hold's supers), 74 (the recovery) and 79 (.07 of the power):
+
+| Scene | Expected |
+|---|---|
+| `full_quake` | on the second Bola: 210 (.07 of 3,000), where a quake with 1,000 took 70. His power is 0 on every tick of 3010 and 3,000 on the tick after he has control again |
+| `full_box` | on a plain box with 200 life: one quake defeats it |
+| `full_beam` | 47 hits of 4. His power is 1,000 on every tick of 3000, and 3,000 on the tick after he has control again |
+| `hold_xy` | he walks into a box, holds it (800, 810) and x+y are pressed: 814, 816, 819. The box loses 20, then 27 as it lands. 2,000 power from 814's first tick until he has control |
+| `hold_ab` | the same with a+b: 815, 819. The box loses 50, eleven times 8, then 10: 148 of its 200 |
+| `hold_down` | x+y, then down and x+y in 816: 817. The box loses 20, 60 and, landing, 40. 1,000 power from 817's first tick until he has control |
+| `heal` | at 500 life, y+b by one finger between the two: 1500, once 12 life for 100 power, then control, and 3,000 again |
+| `stop_ab`, `stop_down`, `stop_back` | a+b; down and a+b; *Lock facing*, back and x+y: the level stops by name at 3200, 3020 and 1210, for `Helper`, with the line above. Two seconds later it begins again, with full power |
+
+**The end of the hold's supers has never been played in the level.** 819 puts him 200 behind the middle of the screen and 110 up (normal.sts 2037 and 2043), which in a fight is always empty stage. Here I expect: `PosSet` and `PosAdd` go through the same way as
+every other move, so a wall between the two places stops him; the 110 are measured from his ground; he falls from there onto whatever is below him, the slope in the three scenes above, and has control within 60 ticks. No scene holds yet what happens where there is a wall
+or the pit behind him: random keys look for that.
+
+**Random keys.** `random.gd` holds one button at a time, so it can never have played a move that asks for two: none of these, nor the quake or the beam (**read**). It will press a second one with the first now and then. Eighteen runs as the app is, with full power, and
+the same eighteen without it. Expected of both: no rule broken; every stop by name for `Helper`, in state 1210, 3020 or 3200 and no other; with full power more of them. Two of the rules must know of the new moves first: 816 puts him where the other one is and 819 behind
+the screen's middle, each further at once than the 60 a tick that is allowed anyone else; and the second Bola, who has 1,000 life, is healed as the plain bodies are, since one quake takes 210.
 
 ## Turning by key
 
