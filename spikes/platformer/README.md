@@ -886,12 +886,14 @@ walls and ceilings stop him, platforms one jumps through do not, and he comes do
 | `demi_ledge` | from the floor, Bola 80 before him and 60 up, on the lower ledge, out of his own reach: the chain goes to him all the same, up as well. He rises from the ledge and comes down on it (*) |
 | `demi_ceiling` | under the low ceiling, from the far floor at -20: he rises to -50, where his head is at the ceiling, and stays there until T + 192. He comes down on the far floor |
 | `demi_platform` | under the platform one jumps through, whose top is 66 2/3 up: he rises through it to 80, and comes down **on it** |
-| `demi_floors` | from the floor, Bola 63 before him under the platform one jumps through, a box on it, 47 farther: the chain goes to Bola, and the last box, whose top is 71 up, reaches 4 through the platform. Both are hit on one tick, Bola for 500, the box for 100. Bola comes down on the platform, the box where it was |
+| `demi_floors` | from the floor, Bola 63 before him under the platform one jumps through, a box on it, 22 farther: the chain goes to Bola, and the last box, whose top is 71 up, reaches 4 through the platform. Both are hit on one tick, Bola for 500, the box for 100. Both come down on the platform, and push each other apart there (**) |
 | `demi_pit` | hit on the floor, and 20 ticks later put over the pit, as if he had been hit in the air there: he rises there like any other, loses his half, falls into the pit from 80 up and is out of the level |
 | `demi_alone` | nobody: five helpers at one place, and nothing else |
 | `stop` | the level told of something not ported: it stops by name, says so, and begins again after two seconds. No move does that now, so the check has it reached |
 
 Every other scene keeps its bytes. **Expected of random keys**: no rule broken and no stop at all.
+
+(**) Written first with the box 47 farther, and it was not hit: the fifth's outline is four boxes, and only the middle one, 31 wide, is that high; at the sides it ends at 51.
 
 (*) Written first as a chain that stays where it began, for want of a P2: the rule of a helper's nearest was forgotten. The first run showed it; the other eight scenes were as written.
 

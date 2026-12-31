@@ -10,7 +10,7 @@ localcoord 320; in p82x the WinMUGEN one at 640. It prints what differs, then a 
 import re
 import sys
 
-LENGTHS = [60, 70, 100, 90, 80, 90, 60, 60, 60, 60, 70, 70, 100, 150, 130, 60, 70, 90, 70, 60, 60, 60, 50, 50, 100, 100, 70, 50]
+LENGTHS = [60, 70, 100, 90, 80, 90, 60, 60, 60, 60, 70, 70, 100, 150, 130, 60, 70, 90, 70, 60, 60, 60, 50, 50, 100, 100, 70, 50, 100, 100, 80, 70]
 T0 = {}
 _t = 204
 for _i, _n in enumerate(LENGTHS):
@@ -50,6 +50,8 @@ class Trace:
                 for name, i in VAR.items():
                     e['v.' + name] = v.get(i, 0)
                 e['var'] = v
+                fall = re.search(r'\b14=(-?[\d.e+-]+)', l[l.index(' fvars {'):l.index('} sysvars')])
+                e['fall.yvel'] = float(fall.group(1)) if fall else 0.
             elif f[0] == 'O':
                 self.win[n] = (int(f[f.index('winteam') + 1]), int(f[f.index('wintype') + 1]), int(f[f.index('wintype') + 2]))
 
@@ -120,8 +122,8 @@ def main():
             of(k, ME, 'power', 1040, 6)
             of(k, ME, 'targets', 1, 6)
             of(k, 58 + i, 'targets', 1, 6)
-        of(k, HE, 'life', 0, 100, 200, 300)
-        of(k, HE, 'state', 5150, 300)
+        of(k, HE, 'life', 0, 100, 200, 260)
+        of(k, HE, 'state', 5150, 87, 200, 260)
         say(k, 7, 'who wins', 0, tr.win.get(T0[k] + 7, (None,))[0])
         print(f'{run}: {done} checks, {bad} differ')
         return
@@ -337,6 +339,32 @@ def main():
     of('AB', 96, 'ctrl', 1, 9)
     of('AB', 96, 'ctrl', 0, 11, 28)
     of('AB', ME, 'life', 1000, 28)
+    # AC, AD: he sets his own fall after the helper that hit him has ended, with nobody else on his list and with player 1 on it
+    of('AC', HE, 'life', 970, 3, 40)
+    of('AC', HE, 'fall.yvel', -2 / his, 3, 25, 29, 30, 31)
+    of('AC', HE, 'v.fall', 0, 3, 29)
+    of('AC', HE, 'v.fall', 1, 30, 31)
+    there('AC', 97, 0, 19 + pause)
+    of('AD', HE, 'life', 980, 3, 14)
+    of('AD', HE, 'life', 950, 15, 40)
+    of('AD', ME, 'targets', 1, 3, 20, 30)
+    of('AD', HE, 'fall.yvel', -2 / his, 3, 25, 29)
+    of('AD', HE, 'fall.yvel', -3 / his, 30, 31)
+    of('AD', HE, 'v.fall', 1, 30, 31)
+    # AE: the later of two on one tick ends, and the earlier one's nochainid holds from then on
+    of('AE', HE, 'state', 824, 3, 4, 30, 44)
+    of('AE', HE, 'life', 950, 4, 30, 31, 40, 45)
+    of('AE', HE, 'life', 935, 46, 50)
+    of('AE', 99, 'targets', 1, 3)
+    # AF: two blows on one of player 1's on one tick
+    of('AF', 100, 'life', 1000, 4)
+    of('AF', 100, 'life', 940, 5, 30)
+    of('AF', 100, 'state', 5000, 4, 5)
+    of('AF', HE, 'targets', 1, 4, 20)
+    of('AF', 101, 'targets', 1, 4)
+    of('AF', HE, 'power', 1080, 5)
+    of('AF', ME, 'power', 1000, 5, 30)
+    of('AF', ME, 'life', 1000, 30)
     # Y, Z: one blow, a player on the ground and his helper in the air
     for case, veloff, states_ in (('Y', 6., (5000, 5020)), ('Z', 5., (150, 154))):
         id = 92 + 'YZ'.index(case)

@@ -55,7 +55,7 @@ const SCENES := {
 	"double_edge": {"at": Vector2(480, 0), "hits": {}, "power": 3000, "states": [1700, 50], "ends": Vector2(480, 0)}, # as things are: into the pit
 	"double_wall": {"at": Vector2(85, 0), "hits": {}, "power": 3000, "states": [1700], "ends": Vector2(-4.76, 0)}, # and away from the wall
 	"stop": {"at": Vector2(-60, 0), "hits": {}, "power": 3000, "states": []},
-	# near: whom the chain goes to; top: how high the one it hits gets, when something is over him; falls: the height he comes down on
+	# near: whom the chain goes to; top: how high the one it hits gets, when something is over him; falls: the height he comes down on; apart: how far along they may push each other then
 	"demi_bola": {"at": Vector2(-60, 0), "bola": Vector2(-10, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola"},
 	"demi_far": {"at": Vector2(-120, 0), "bola": Vector2(80, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola"},
 	"demi_box": {"at": Vector2(30, 0), "box": Vector2(-60, 0), "left": true, "hits": {"box": [100]}, "power": 1000, "states": [3020], "near": "box"},
@@ -63,7 +63,7 @@ const SCENES := {
 	"demi_ledge": {"at": Vector2(30, 0), "bola": Vector2(110, LEDGE), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola"},
 	"demi_ceiling": {"at": Vector2(650, FAR), "bola": Vector2(715, FAR), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "top": -50.0},
 	"demi_platform": {"at": Vector2(365, 0), "bola": Vector2(425, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "falls": -200 / 3.0},
-	"demi_floors": {"at": Vector2(355, 0), "bola": Vector2(418, 0), "box": Vector2(465, PLATEAU), "hits": {"bola": [500], "box": [100]}, "power": 1000, "states": [3020], "near": "bola", "falls": PLATEAU},
+	"demi_floors": {"at": Vector2(355, 0), "bola": Vector2(418, 0), "box": Vector2(440, PLATEAU), "hits": {"bola": [500], "box": [100]}, "power": 1000, "states": [3020], "near": "bola", "falls": PLATEAU, "apart": 40.0},
 	"demi_pit": {"at": Vector2(380, 0), "bola": Vector2(430, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "then": "pit"},
 	"demi_alone": {"at": Vector2(-60, 0), "hits": {}, "power": 1000, "states": [3020]},
 	# wears: who has the mask; then: what comes after the flash
@@ -547,7 +547,9 @@ func _check_chain() -> void:
 		if _scene.get("then", "") == "pit":
 			_is("%s has fallen out of the level" % who, not _named.has(who) and path[path.keys()[-1]][0].y > 20.0, true)
 			continue
-		_is("where %s ends" % who, path[path.keys()[-1]][0], Vector2(from.x, _scene.get("falls", from.y)), 0.5)
+		_is("where %s ends" % who, path[path.keys()[-1]][0], Vector2(from.x, _scene.get("falls", from.y)), _scene.get("apart", 0.5))
+		if _scene.has("apart"):
+			_is("the height %s ends at" % who, path[path.keys()[-1]][0].y, _scene["falls"], 0.01)
 
 
 # Bola Atomica each time, the electrons it leaves, and 1200

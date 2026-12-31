@@ -339,6 +339,7 @@ func _helper_victim() -> void:
 			_is("it stays its time", [chain.size(), by.state_no], [1, 3022])
 			_ticks(1)
 			_is("and goes", chain.size(), 0)
+		by = null # it keeps the enemies it found
 		_ticks(30)
 		_level._view.show_world()
 		_is("he is freed", gone.get_ref(), null)

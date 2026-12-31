@@ -74,6 +74,16 @@ This is the table as it was before the first run; the ticks T are those of the f
 
 In all three both attackers have him as a target, and player 1 gets 20 for each blow.
 
+**Four cases more in p82 and p82x** (2026-12-31, written before their run), for two errors the review planted that no fight caught: a helper that ends stays on the list of whom it hit (`dropPlayerId` in `destroy`, char.go 6791), and a second blow on a helper on one tick is refused. The list has two readers beside the juggle points, which are asked by id:
+`HitFallSet` takes no velocity while it is empty (bytecode.go 11207), and `NoChainID` counts only for whoever is **last** on it (char.go 10619).
+
+| Case | T | What | Expected |
+|---|---|---|---|
+| AC | 2344 | its blow on T + 2 with `fall.yvelocity` -2, a `ground.hittime` of 40; it ends on T + 20 of its own time; on T + 30 his state -2 runs `HitFallSet` with `value = 1, yvel = -3` | the fall is set, its velocity stays -2 |
+| AD | 2444 | player 1 has hit him on T + 2; its blow is on T + 14, it ends, and the same `HitFallSet` | -3 from T + 30 on, for player 1 is on the list |
+| AE | 2544 | player 1's blow, `id = 77` and a state for him, and its own, on T + 3; it ends; then player 1's with `nochainid = 77` on T + 30, and one without on T + 45 | the hit is remembered as player 1's, for the second one of a tick does not change that (10993-11000), and the list is player 1, it. With it gone player 1 is the last: the blow of T + 30 is refused, the one of T + 45 lands |
+| AF | 2624 | player 2 and a helper of his hit player 1's helper on T + 4 | both count: 940, both have it as a target, player 2 gets 80, player 1 nothing |
+
 ## Results
 
 **Run** (2026-12-31) on the headless build and on stock with vibugen's common states; `VG_CHARS=tests/synthetic-fixtures/vghblow`, `VG_STCOMMON=common/vibugen-common.cns`.
@@ -83,6 +93,7 @@ In all three both attackers have him as a target, and player 1 gets 20 for each 
 | p82 | 607 | 0 | all 8,871 equal |
 | p82x | 605 | 0 | all 8,855 equal |
 | p82k | 53 | 0 | all 4,448 equal |
+| p82g | 52 | 0 | all 1,977 equal |
 
 The first run did not get past case F in p82 and p82x. The check itself had a line Python refuses, and then stopped on a helper that was gone. What was wrong, and what was changed:
 
@@ -100,6 +111,8 @@ The first run did not get past case F in p82 and p82x. The check itself had a li
   and the change into its first state, which is its own character's, converts it (6596): made in the states of a character of another localcoord it is for one tick twice or half as wide. The runtime had converted it both times.
 - `HitVel` and `PlayerIDExist` were in the fixture and are not in the backend yet; it asks by `Vel` and by `PlayerID` instead.
 
+- **p82g came out as expected at its first run**; only the check's last tick, T + 300, lay behind the trace's end, 269. He is in 5000 on T + 5, without life from T + 6 on (the damage of a tick is taken on the next one), and lies in 5150 from T + 87.
+
 **Not reached by a case, read only**: a helper destroyed while a pause holds it, and 5050 for those it holds; `reversal.attr` against a helper of the reverser's own side.
 
-The traces `traces/p82-tev.trace`, `p82x-tev.trace` and `p82k-tev.trace` are the headless runs', whole: `TestHelperHitProbe` holds the runtime against them, in three forms.
+The traces `traces/p82-tev.trace`, `p82x-tev.trace`, `p82k-tev.trace` and `p82g-tev.trace` are the headless runs', whole: `TestHelperHitProbe` holds the runtime against them, in three forms.

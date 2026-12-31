@@ -2347,6 +2347,421 @@ value = -2000
 type = DestroySelf
 trigger1 = time >= 30
 
+; AC: whom it hit, once it has ended: his own HitFallSet with a velocity
+[Statedef 428]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 428, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 428, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1629
+pos = const240p(100), 0
+
+[Statedef 528]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 528, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[Statedef 1629]
+type = S
+movetype = A
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1629, a blow]
+type = HitDef
+trigger1 = time = 2
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 40
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+fall.yvelocity = const240p(-2)
+
+[State 1629, gone]
+type = DestroySelf
+trigger1 = time >= 20
+
+; AD: the same, and its player hit him before it
+[Statedef 429]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 429, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 429, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1630
+pos = const240p(100), 0
+
+[State 429, a blow]
+type = HitDef
+trigger1 = time = 2
+attr = S, NA
+damage = 20, 0
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 4, 5
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 40
+ground.velocity = 0
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+fall.yvelocity = const240p(-2)
+
+[State 429, his picture]
+type = ChangeAnim
+trigger1 = time = 2
+value = 201
+
+[Statedef 529]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 529, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[Statedef 1630]
+type = S
+movetype = A
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1630, a blow]
+type = HitDef
+trigger1 = time = 14
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 40
+ground.velocity = 0
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+fall.yvelocity = const240p(-2)
+
+[State 1630, gone]
+type = DestroySelf
+trigger1 = time >= 24
+
+; AE: its player and it hit him on one tick, it ends, and then its player's with nochainid and one without
+[Statedef 430]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 430, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 430, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1631
+pos = const240p(100), 0
+
+[State 430, with an id, and a state for him]
+type = HitDef
+trigger1 = time = 3
+attr = S, NA
+damage = 20, 0
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 4, 5
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+id = 77
+p2stateno = 824
+
+[State 430, not after that one]
+type = HitDef
+trigger1 = time = 30
+attr = S, NA
+damage = 15, 0
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 4, 5
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+nochainid = 77
+
+[State 430, after any]
+type = HitDef
+trigger1 = time = 45
+attr = S, NA
+damage = 15, 0
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 4, 5
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+
+[State 430, his picture]
+type = ChangeAnim
+trigger1 = time = 3
+value = 201
+
+[Statedef 530]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 530, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+; whoever was put here by one of two blows, for longer
+[Statedef 824]
+type = S
+movetype = H
+physics = N
+velset = 0, 0
+
+[State 824, its picture]
+type = ChangeAnim
+trigger1 = time = 0
+value = 5000
+
+[State 824, back]
+type = SelfState
+trigger1 = time = 60
+value = 0
+ctrl = 1
+
+[Statedef 1631]
+type = S
+movetype = A
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1631, a blow]
+type = HitDef
+trigger1 = time = 3
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+id = 78
+
+[State 1631, gone]
+type = DestroySelf
+trigger1 = time >= 20
+
+; AF: player 2 and a helper of his hit one of player 1's on one tick
+[Statedef 431]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 431, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 431, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1613
+pos = const240p(90), 0
+
+[Statedef 531]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 531, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[State 531, his]
+type = Helper
+trigger1 = time = 0
+id = 8
+stateno = 1632
+pos = const240p(20), 0
+
+[State 531, a blow]
+type = HitDef
+trigger1 = time = 4
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+
+[State 531, his picture]
+type = ChangeAnim
+trigger1 = time = 4
+value = 212
+
+[Statedef 1632]
+type = S
+movetype = A
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1632, a blow]
+type = HitDef
+trigger1 = time = 4
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+
+[State 1632, gone]
+type = DestroySelf
+trigger1 = time >= 30
+
 ; run k, player 1: his helper's blow ends the round
 [Statedef 440]
 type = S
@@ -3047,6 +3462,12 @@ trigger1 = 1
 fvar(13) = vel x
 ignorehitpause = 1
 
+[State +1, gethitvar(fall.yvel)]
+type = VarSet
+trigger1 = 1
+fvar(14) = gethitvar(fall.yvel)
+ignorehitpause = 1
+
 [State +1, the ticks a helper is there]
 type = VarAdd
 trigger1 = ishelper
@@ -3084,7 +3505,7 @@ ignorehitpause = 1
 type = DestroySelf
 trigger1 = ishelper && roundno = 1
 trigger1 = root, var(1) = 0
-trigger1 = gametime = 2114 || gametime = 2214 || gametime = 2284 || gametime = 2334
+trigger1 = gametime = 2114 || gametime = 2214 || gametime = 2284 || gametime = 2334 || gametime = 2434 || gametime = 2534 || gametime = 2614 || gametime = 2684
 ignorehitpause = 1
 
 ; a win pose, for run k
@@ -3113,6 +3534,18 @@ var(5) = 1
 type = AssertSpecial
 trigger1 = 1
 flag = nobardisplay
+
+[State -2, a HitFallSet of his own, cases AC and AD]
+type = HitFallSet
+trigger1 = !ishelper && teamside = 2 && var(1) = 0 && roundno = 1 && gametime = 2374
+value = 1
+yvel = const240p(-3)
+
+[State -2, a HitFallSet of his own, cases AC and AD]
+type = HitFallSet
+trigger1 = !ishelper && teamside = 2 && var(1) = 0 && roundno = 1 && gametime = 2474
+value = 1
+yvel = const240p(-3)
 
 [State -2, run k]
 type = VarSet
@@ -3158,7 +3591,7 @@ ctrl = 0
 [State -2, before a case]
 type = ChangeState
 trigger1 = !ishelper && var(1) = 0 && roundno = 1
-trigger1 = gametime = 2016 || gametime = 2116 || gametime = 2216 || gametime = 2286
+trigger1 = gametime = 2016 || gametime = 2116 || gametime = 2216 || gametime = 2286 || gametime = 2336 || gametime = 2436 || gametime = 2536 || gametime = 2616
 value = ifelse(teamside = 1, 450, 550)
 ctrl = 0
 
@@ -3301,6 +3734,26 @@ value = ifelse(teamside = 1, 426, 526)
 type = ChangeState
 trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 2294
 value = ifelse(teamside = 1, 427, 527)
+
+[State -2, case AC]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 2344
+value = ifelse(teamside = 1, 428, 528)
+
+[State -2, case AD]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 2444
+value = ifelse(teamside = 1, 429, 529)
+
+[State -2, case AE]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 2544
+value = ifelse(teamside = 1, 430, 530)
+
+[State -2, case AF]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 2624
+value = ifelse(teamside = 1, 431, 531)
 
 [State -2, run k, the KO]
 type = ChangeState
