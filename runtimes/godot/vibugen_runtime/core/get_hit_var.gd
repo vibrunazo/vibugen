@@ -103,6 +103,11 @@ func reset(c) -> void:
 		origin_ls = 1.0
 	else:
 		origin_ls = Support.f32(c.local_scale * Support.f32(320.0 / c.world.game_width))
+	reset_in(origin_ls)
+
+
+# The same in units of that scale. A new helper's are 1, whatever its character's: Char.init resets it before it is given any (3537-3542)
+func reset_in(origin_ls: float) -> void:
 	var keep := [xoff, yoff, zoff]
 	var fresh: Object = (get_script() as GDScript).new()
 	for p in fresh.get_property_list():

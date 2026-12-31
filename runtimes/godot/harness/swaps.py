@@ -1367,6 +1367,7 @@ def swaps():
     add('all three', RUNNER, 'guard: state 140 crouching ends standing', ('change_state(e, 11 if e.state_type == "C" else 51 if', 'change_state(e, 51 if'))
     add('all three', RUNNER, 'guard: state 140 in the air ends standing', ('change_state(e, 11 if e.state_type == "C" else 51 if e.state_type == "A" else 0)', 'change_state(e, 11 if e.state_type == "C" else 0)'))
     add('all three', RUNNER, 'guard: a crouching guard hit standing', ('change_state(e, 150 if e.state_type == "S" else 152 if e.state_type == "C" else 154,', 'change_state(e, 154 if e.state_type == "A" else 150,'))
+    add('all three', RUNNER, 'guard: two that take the last life together are guarded', ('elif e.ghv.guarded and e.ghv.damage < e.life:', 'elif e.ghv.guarded:')) # TestHelperHitProbe, p82g
     add('all three', RUNNER, 'guard: an air guard hit standing', ('change_state(e, 150 if e.state_type == "S" else 152 if e.state_type == "C" else 154,', 'change_state(e, 152 if e.state_type == "C" else 150,'))
     add('all three', RUNNER, 'guard: control kept through a guarded hit', ('else 154, -1, 0, e.char_data)', 'else 154, -1, -1, e.char_data)'))
     add('all three', WORLD, 'guard: no guard flag from a guard state', ('\tif e.act_tmp > 0 and e.in_guard_state():\n\t\te.guard_flag = true\n', ''))
@@ -2018,6 +2019,8 @@ def swaps():
             ("its target is its player's", HIT_RESULT, ('\t\tc.add_target(getter.id)\n', '\t\tc.root_or_self().add_target(getter.id)\n')),
             ("its juggle points are its player's", HIT_RESULT, ('ghv.add_id(c.id,', 'ghv.add_id(c.root_or_self().id,')),
             ('a second blow refused after its own player too', HIT_RESULT, ('if getter.changing_state and getter.state_owner_player_no() != hd.state_pn:', 'if getter.changing_state:')),
+            ('its first fall in the units of its character', ENTITY, ('\th.ghv.reset_in(1.0)\n', '')),
+            ('it stays on the list of whom it hit as it ends', WORLD, ('\t\t\tt.ghv.drop_player_id(e.id)\n', '')),
             ('its KO throws it as a player', HIT_RESULT, ('\tif getter.helper_index != 0: # kovelocity (3517, 3521)\n\t\treturn\n', '')),
             ('dead by its own LifeAdd it falls', WORLD, ('if not e.changing_state and e.helper_index == 0 and e.move_type != "H":', 'if not e.changing_state and e.move_type != "H":')),
             ('its death wins the round', ENTITY, ('if life != 0 or not player_type or team_side == 0 or not alive() or helper_index != 0:', 'if life != 0 or team_side == 0 or not alive():')),

@@ -315,6 +315,11 @@ func _helper_holds() -> void: # held to that helper by a bind as well: into his 
 	_ends()
 
 
+# Apart, for a function keeps what its own lambdas have taken in until it ends
+func _until_he_rises(victim) -> void:
+	_until(func() -> bool: return victim.state_no == 3021)
+
+
 # The hero's own Demi: whom it hit leaves as the helper that did is still there, and another once all are gone
 func _helper_victim() -> void:
 	for later in [false, true]:
@@ -323,7 +328,7 @@ func _helper_victim() -> void:
 		_level.environment.put(victim, Vector2(-60, 0))
 		_level.hero.power = 3000
 		StateRunner.change_state(_level.hero, 3020)
-		_until(func() -> bool: return victim.state_no == 3021)
+		_until_he_rises(victim)
 		var chain: Array = _level.world.helpers[0]
 		var by: VibugenEntity = chain[-1]
 		_is("whose hit it is", [by.has_target(victim.id), _level.hero.targets.size(), chain.size()], [true, 0, 4])

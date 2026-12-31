@@ -312,8 +312,8 @@ first tick has not); what follows a stop by name in the tick that ends the run: 
 snaptime's (the stops themselves the hit cases check, by name), after EnvShake's (gone since 1d.2a), and `check`'s own (4); p2stateno's
 stop (1; no case drew it, and the backend refused the parameter); Offset's return for a redirect
 that finds no one (2; the backend refuses its redirectid). And of three the review planted (2026-12-23), one that nothing
-catches: `Char.tick`'s `damage < life`, for two hits on one tick that kill a guarding player only together (it needs a
-second attacker: with helpers). Probe 62's run g, added for the other two, catches them: `no_stand_guard` read in place of
+caught until helpers came: `Char.tick`'s `damage < life`, for two hits on one tick that kill a guarding player only together. Probe 82's run g (2026-12-31)
+reads it: 5000 and not 150. Probe 62's run g, added for the other two, catches them: `no_stand_guard` read in place of
 `prev_no_stand_guard` in the walk (112 values differ), and 153's "or the guard's hit is over" left out of its slide's end
 in `common/vibugen-common.cns` (136; the same line of 151, 1,579).
 
@@ -848,7 +848,7 @@ E, W and L lines among them.
 
 | Runtime | What | IKEMEN GO | Lines | Checked by |
 |---|---|---|---|---|
-| `core/entity.gd`'s `helper_begin`, `helper_end`; `core/helper.gd`; `core/world.gd`'s `add_helper` | one more helper, unless there are 56; what it has from its maker (units, sizes, life's maximum, side, palette effect); its place by `postype`; its first state, and its turn in the tick it is made | `helper.Run`; `CharList.add`; `Char.newHelper`, `helperInit`, `helperPos` | bytecode.go 5612-5745; char.go 6856-7008 | p80, cases A to E and M; p16; p79 |
+| `core/entity.gd`'s `helper_begin`, `helper_end`; `core/helper.gd`; `core/world.gd`'s `add_helper` | one more helper, unless there are 56; what it has from its maker (units, sizes, life's maximum, side, palette effect); its place by `postype`; its first state, and its turn in the tick it is made | `helper.Run`; `CharList.add`; `Char.newHelper`, `helperInit`, `helperPos`; `Char.init`'s first `clearState` (`GetHitVar.reset_in(1.0)`: `yaccel` .35 and `fall.yvel` -4.5 whatever its character's units, for it has none yet) | bytecode.go 5612-5745; char.go 6856-7008, 3537-3542 | p80, cases A to E and M; p16; p79; the first values of a hit: probe 82 |
 | `core/entity.gd`'s `destroy_self`; `core/world.gd`'s `_destroy`, `_let_go`, `_destroy_helpers`, `char_update`'s first lines | it ends: it is there to the end of its tick for who asks for its parent, and for nobody else; out at the next update, the last made first; all of them at a round's start | `destroySelf.Run`; `Char.destroySelf`, `destroy`; `CharList.update`; `clearPlayerAssets` | bytecode.go 5443-5464; char.go 6772-6850; system.go 2347-2361 | p80, cases D, E, G and O; p80k |
 | `core/entity.gd`'s `parent`, `root`, `root_or_self`, `is_helper`, `num_helper`, `helper_trigger`; `core/world.gd`'s `entity_by_id`; the redirects parent, root and helper | who made it, whose it is, which it is | `Char.parent`, `root`, `isHelper`, `numHelper`, `helperTrigger`; `CharList.get` | char.go 4853-4929, 5513-5563, 5919-5934, 13213-13218; bytecode.go 1939-1970 | p80, every case |
 | `core/state_runner.gd`'s states -3, -2 and -1 for a helper (`runs_minus_3`, `runs_minus_2`, `key_ctrl`); `core/entity.gd`'s `take_commands`; `core/world.gd`'s `_update_commands` | `keyctrl` 1, 2 and 3; commands of its own from its second tick on, on its player's keys | `Char.actionRun`; `Char.update`'s end; `CharList.commandUpdate` | char.go 11922-11980, 12524-12536, 13236-13319 | p80, case J |
@@ -870,13 +870,14 @@ E, W and L lines among them.
 
 **Stops by name**: a projectile it makes. **Refused by the build**: `helpertype` player, IKEMEN GO's own parameters (`inheritjuggle` and `kovelocity` among them), and `affectteam` other than its default, with which it could hit its own player.
 
-**Planted errors**: 139, 133 caught (112 of them in part 1, not planted again since). The six others are `helper(id)` that finds the one who asks, read in the plain form as another's; two of drawing (its first place as the drawn one; a super pause's darkness on it), two that change nothing (`update_binding`'s second question for `bind_time`: at 0 the bind is gone already; `rebind_if_pushed`'s for the one held: a helper of type normal is never pushed), and its targets not let go as it ends, which only the level's
+**Planted errors**: 141, 135 caught (112 of them in part 1, not planted again since). The six others are `helper(id)` that finds the one who asks, read in the plain form as another's; two of drawing (its first place as the drawn one; a super pause's darkness on it), two that change nothing (`update_binding`'s second question for `bind_time`: at 0 the bind is gone already; `rebind_if_pushed`'s for the one held: a helper of type normal is never pushed), and its targets not let go as it ends, which only the level's
 `helper_holds` sees.
 
 **The deletion sweep** over the new and changed lines of the whole of it (2026-12-31): 296 deletions, 210 caught by the fights, 86 by none; two of the 86 are old lines that moved (`input_wait` in `_update_commands`), which probes 51 and 59 hold. **Unchecked**, or checked elsewhere:
 
-- *by the level's own checks alone* (`spikes/platformer/check`: `places.gd`, `moves.gd`, `come_and_go.gd` and the plants there): the ground it stands on (`ground_y` in `helper_begin`, `helper.gd`'s `place` and `update_binding`); `_let_go` and what goes with one who leaves. In a fight a helper ends in its own turn, by `DestroySelf`, and `update_binding` has let go of whom it holds
-  before `_destroy` looks (char.go 12182-12186, 9956-9960); so 5050 for them is reached by nobody there.
+- *by the level's own checks alone* (`spikes/platformer/check`: `places.gd`, `moves.gd`, `come_and_go.gd` and the plants there): the ground it stands on (`ground_y` in `helper_begin`, `helper.gd`'s `place` and `update_binding`); what goes with one who leaves, and `_let_go`'s 5050. In a fight a helper ends in its own turn, by `DestroySelf`, and `update_binding` has let go of whom it holds
+  before `_destroy` looks (char.go 12182-12186, 9956-9960); so 5050 for them is reached by nobody there. The other half of `_let_go`, that it leaves the list of whom it hit, a fight does reach, and the sweep's mark was wrong about it (the review, 2026-12-31): `HitFallSet` takes no velocity while that list is empty (bytecode.go 11207) and `NoChainID` counts only for the
+  last on it (char.go 10619). Probe 82's cases AC, AD and AE hold it since.
 - *drawing*: who shares the brightness of a super pause asked for after it was made (`_share_ignore_darken_time`); one made in the pause takes it from its maker, which the pictures below show; the blend a MUGEN 1.1 character's helper begins with; `pal_no`.
 - *no character of the tests asks it*: `IsHelper`'s index, IKEMEN GO's own; `size.proj.doscale` for a projectile it makes, which stops by name; a helper with `keyctrl` while somebody joins (`add_others_commands`); a player without commands; its box's height on its first tick; `VarSet` of a root's variable, `DestroySelf`'s and `AttackMulSet`'s own parameters, `helpertype`,
   `helper.Run`'s unknown ones: stops by name that the build refuses first; and what working out a clipboard line's values changes.

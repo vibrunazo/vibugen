@@ -903,8 +903,8 @@ Every other scene keeps its bytes. **Expected of random keys**: no rule broken a
 - *A plain body* has none of Bola's states and pictures. It is put into **his** 3021 with **his** data, as with every other state of his, and `ChangeAnim2` gives it his 3023, whose times and boxes it has while the body shows its own picture ("Plain bodies"). Every scene checks 3021 and 3023 on each of the 100 ticks now, the box and the ball included; a stop by name fails its scene.
 - *One who leaves in 3021*, or falls into the pit after it: `helper_victim` and `demi_pit`.
 
-**Results** (2026-12-31): 56 of 56 scenes in three windows, 20 of 20 comings and goings (`helper_hit` and `helper_holds` among them), 34 of 34 with plain bodies, 28 of 28 places; every scene from before has the bytes it had. **Random keys**, 36 runs of 12,000 ticks, half with little power: no stop, 283 enemies gone, and one rule broken, by the check's own gap: Bola's 815, the
-strong end of his hold, puts him in the middle of the screen on its last tick (`PosSet x = 0`), as 816 and 819 do, and the list of such states had not had it. No run had come that far without a stop before. With it that run holds too. **The time**: two Bolas at level 3 with three electrons each take 2.2 ms a tick.
+**Results** (2026-12-31): 58 of 58 scenes in three windows, 21 of 21 comings and goings (`helper_hit`, `helper_holds` and `helper_victim` among them), 34 of 34 with plain bodies, 28 of 28 places; every scene from before has the bytes it had. **Random keys**, 36 runs of 12,000 ticks, half with little power: no stop, 283 enemies gone, and one rule broken, by the check's own gap: Bola's 815, the
+strong end of his hold, puts him in the middle of the screen on its last tick (`PosSet x = 0`), as 816 and 819 do, and the list of such states had not had it. No run had come that far without a stop before. With it that run holds too. **Planted**: all 192 of `check/plants.py` at once, each caught. **The time**: two Bolas at level 3 with three electrons each take 2.2 ms a tick.
 
 ## Turning by key
 

@@ -45,7 +45,7 @@ func TestHelperProbeFirst(t *testing.T) {
 // TestHelperHitProbe: probe 82 (oracle/probes/p82-helper-hits.md) on the runtime in the three forms, each of the pair as the one that has
 // helpers (p82, p82x): what a helper hits, whose the hit, its power and its targets are, two blows on one tick, a helper that is hit, falls,
 // dies, guards, is thrown, reverses and is reversed, a projectile that meets helpers, and one made in another's states. p82k: a round that
-// a helper's blow ends.
+// a helper's blow ends. p82g: his player's blow and its on one tick, guarded, three times: the last two leave no life together.
 func TestHelperHitProbe(t *testing.T) {
 	needGodot(t)
 	dir := filepath.Dir(withCommon(t, "vghblow", "vghblowa.def"))
@@ -57,7 +57,7 @@ func TestHelperHitProbe(t *testing.T) {
 		}
 		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
 	}
-	for run, players := range map[string][]string{"p82": {"vghblowa", "vghblowb"}, "p82x": {"vghblowb", "vghblowa"}, "p82k": {"vghblowa", "vghblowb"}} {
+	for run, players := range map[string][]string{"p82": {"vghblowa", "vghblowb"}, "p82x": {"vghblowb", "vghblowa"}, "p82k": {"vghblowa", "vghblowb"}, "p82g": {"vghblowa", "vghblowb"}} {
 		t.Run(run, func(t *testing.T) {
 			t.Parallel()
 			probeScenario(t, run, players, chars, -1)

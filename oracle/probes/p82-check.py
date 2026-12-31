@@ -353,15 +353,16 @@ def main():
     of('AD', HE, 'v.fall', 1, 30, 31)
     # AE: the later of two on one tick ends, and the earlier one's nochainid holds from then on
     of('AE', HE, 'state', 824, 3, 4, 30, 44)
-    of('AE', HE, 'life', 950, 4, 30, 31, 40, 45)
-    of('AE', HE, 'life', 935, 46, 50)
+    of('AE', HE, 'life', 950, 4, 34, 35, 40, 47)  # his own hit pause holds his time: the second blow is on T + 34, or 33
+    of('AE', HE, 'life', 935, 50, 55)  # and the third on T + 49, or 48
     of('AE', 99, 'targets', 1, 3)
     # AF: two blows on one of player 1's on one tick
     of('AF', 100, 'life', 1000, 4)
     of('AF', 100, 'life', 940, 5, 30)
     of('AF', 100, 'state', 5000, 4, 5)
-    of('AF', HE, 'targets', 1, 4, 20)
+    of('AF', HE, 'targets', 2, 4, 20)  # and the one he reversed in U
     of('AF', 101, 'targets', 1, 4)
+    of('AF', HE, 'targets', 1, 3)
     of('AF', HE, 'power', 1080, 5)
     of('AF', ME, 'power', 1000, 5, 30)
     of('AF', ME, 'life', 1000, 30)

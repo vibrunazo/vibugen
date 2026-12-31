@@ -2097,6 +2097,7 @@ func helper_begin() -> bool:
 	h.minus = 3
 	h.constants = h.constants_at(local_scale)
 	h._clear_state()
+	h.ghv.reset_in(1.0)
 	world.add_helper(h)
 	helper = Helper.new(h)
 	return true

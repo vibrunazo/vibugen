@@ -3468,6 +3468,12 @@ trigger1 = 1
 fvar(14) = gethitvar(fall.yvel)
 ignorehitpause = 1
 
+[State +1, gethitvar(yaccel)]
+type = VarSet
+trigger1 = 1
+fvar(15) = gethitvar(yaccel)
+ignorehitpause = 1
+
 [State +1, the ticks a helper is there]
 type = VarAdd
 trigger1 = ishelper

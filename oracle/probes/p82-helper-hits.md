@@ -90,8 +90,8 @@ In all three both attackers have him as a target, and player 1 gets 20 for each 
 
 | Run | Checks | Differ now | Stock against headless, the T and E lines |
 |---|---|---|---|
-| p82 | 607 | 0 | all 8,871 equal |
-| p82x | 605 | 0 | all 8,855 equal |
+| p82 | 687 | 0 | all 10,106 equal |
+| p82x | 684 | 0 | all 10,088 equal |
 | p82k | 53 | 0 | all 4,448 equal |
 | p82g | 52 | 0 | all 1,977 equal |
 
@@ -112,6 +112,9 @@ The first run did not get past case F in p82 and p82x. The check itself had a li
 - `HitVel` and `PlayerIDExist` were in the fixture and are not in the backend yet; it asks by `Vel` and by `PlayerID` instead.
 
 - **p82g came out as expected at its first run**; only the check's last tick, T + 300, lay behind the trace's end, 269. He is in 5000 on T + 5, without life from T + 6 on (the damage of a tick is taken on the next one), and lies in 5150 from T + 87.
+- **AC to AF**: as expected in what they were made for. Two details were wrong: in AE player 1's own hit pause holds his time, so the refused blow is on T + 34 and the one that lands on T + 49 (33 and 48 for the WinMUGEN one); in AF player 2 still has the helper he reversed in U beside the one he hits, as in Y.
+- **And they found a second mistake in the runtime.** `GetHitVar(fall.yvel)` and `GetHitVar(yaccel)`, read by everyone since these cases, are -4.5 and .35 in a helper that has not been hit, whatever its character's units: `Char.init` resets its values before it is given any (char.go 3537-3542), and nothing does it again. The runtime had given them in the character's
+  units, twice as much for the one at 640. It is the first tick's box over again; `HitDef`'s own reset runs before anything reads it, so no other value is left of that kind.
 
 **Not reached by a case, read only**: a helper destroyed while a pause holds it, and 5050 for those it holds; `reversal.attr` against a helper of the reverser's own side.
 
