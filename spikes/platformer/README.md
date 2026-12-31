@@ -772,10 +772,16 @@ And by the level asked directly. He follows, tick after tick, to 490, -40 (over 
 
 In each of these ticks over the pit his `Pos y` says the pit: -100 at 540, 200.
 
-**The ceiling, seen from the feet**, must change no plain jump: 420, -50 to -60, with the platform's top at -66.67 between his feet and his head, and 90, -30 to -40, beside the low ledge whose top is as high as his middle. Both: he rises by 10, his speed stays, his ground is 0. The two bodies that move are of the layer one passes from below, so none of them is a
+**The ceiling, seen from the feet** (the first mend of it; what the flights said of it is below), must change no plain jump: 420, -50 to -60, with the platform's top at -66.67 between his feet and his head, and 90, -30 to -40, beside the low ledge whose top is as high as his middle. Both: he rises by 10, his speed stays, his ground is 0. The two bodies that move are of the layer one passes from below, so none of them is a
 ceiling to one whom they come through.
 
 **The third scene is not one by touch**: in this level the box has always left the pit before 817 ends (it falls 15 a tick and more, 817 lasts 11 ticks and 25 of the hit's pause), so the case of one tick is asked directly.
+
+**The second run** (**run**): all seven scenes of the hold, the 22 places, and every other scene's bytes. In `hold_pit` he comes back at 292, not at 319: he is at 486 again for the 8 ticks that 817 still lasts, and the screen's middle has begun to follow him. Random keys: 36 runs of 12,000 ticks, no rule broken.
+
+**The flights did not hold** (`check/flights.sh`, **run**): three broken in hard case 2, not two. `down_slope.fall`, tick 58: 5110, the twin 5101. The level before this step has two. A body that bounces is up to 25 under its ground, and on the slope a ray up from its feet begins in the floor's body and meets the slope's underside: a ceiling that is
+none. No scene had a bounce there. So the ray begins at the head again, as it did before this step, and beside it the level asks whether the head is in something solid already: then he goes no higher. What that gives up: one whose head is *above* a ceiling that goes through his body goes on through it, as before. Expected now: the flights' lines as before
+this step, to the letter, the 22 places, and every scene's bytes as in the second run.
 
 ## Turning by key
 
