@@ -57,3 +57,24 @@ Probes 4 and 16 showed that a helper runs in the tick it is made and is gone in 
 | Q | 1004 | power up 150, by its helper down 40; life down 300, then 0 | player 1's 1150, 1110; its own life 700, then 0; not alive from T + 6, in its state, with no control |
 | R | 1054 | `AttackMulSet` 1.5, a blow of 40 | player 2's life 940 |
 | k | | the round ends with two helpers there | none in the next round, no explod of theirs; the next one's id is 58 |
+
+## Results (2026-12-30)
+
+**Run** on the headless build and on stock with vibugen's common states; `VG_CHARS=tests/synthetic-fixtures/vghelp`, `VG_STCOMMON=common/vibugen-common.cns`.
+
+| Run | Checks | As written before it | Differ now | Stock against headless, the T and E lines |
+|---|---|---|---|---|
+| p80 | 1905 | 1892 | 0 | all 5,265 equal |
+| p80x | 1905 | 1892 | 0 | all 5,265 equal |
+| p80k | 788 | the first round's; the second's helper was looked for by a wrong id | 0 | all 7,578 equal |
+
+The first count of p80 was 1778: the check itself took its own names `H7`, `H8` and `P2` for variables 7, 8 and 2. Mended, 13 of 1905 were wrong, and p80k's id. The tables above are as they were before the run; what they had wrong:
+
+- **Point 4, case J: a helper without `keyctrl` 1 reads no command at all**, not its root's (5343: `command` is false for it). So only the two with 1 saw a, and nobody counted `holdfwd`: those two walk in the tick it is there.
+- **Point 12, case N: `PalFX` in a helper without a palette of its own does nothing** (bytecode.go 6025). It shows its parent's effect, on every tick, and cannot change it.
+- **Case O: an explod of `removetime = 25` is there for 25 ticks**, not 26.
+- **Point 14, p80k: ids go on from round to round.** `pruneCharId` is called where a match begins, not a round (script.go 3089), so the second round's helper is 60, after the first's 58 and 59.
+
+**Not reached by a case, read only**: a holder of another facing scale, `size.*` that changes what a push or a hit measures, a helper made by a state of another's, `helper(id)` that finds the one who asks and no other, a superpause's darkness on a helper, `removeexplods` (IKEMEN GO's own).
+
+The traces `traces/p80-tev.trace`, `p80x-tev.trace` and `p80k-tev.trace` are the headless runs', whole.

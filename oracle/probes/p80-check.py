@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Probe 80's expectation as data (p80-helper.md), written for vibugen before any run, and its comparison with a trace of the headless
-build.
+"""Probe 80's expectation as data (p80-helper.md), written for vibugen before any run and corrected after it where the page says so, and its
+comparison with a trace of the headless build.
 
     p80-check.py <p80, p80x or p80k> <headless trace>
 
@@ -75,7 +75,7 @@ class Case:
         """The variables of one at the end of a tick, by the names above or as v40"""
         e = self.at(n, who)
         for k, v in want.items():
-            i = int(k[1:]) if k[1:].isdigit() else globals()[k]
+            i = int(k[1:]) if k[0] == 'v' else globals()[k]
             self.say(n, f'{who} {k}', v, None if e is None else e['var'].get(i, 0))
 
     def there(self, first, last, **ids):
@@ -214,7 +214,7 @@ def keys(c, i):
         for k, (two, three, one_) in enumerate(((0, 0, 0), (0, 0, 1), (1, 0, 0), (0, 1, 0), (1, 1, 1))):
             c.var(n, i + k, v5=two * (n + 1), v6=three * (n + 1), v7=one_ * (n + 1))
     for k in range(5):
-        c.var(30, i + k, v49=6, v50=0 if k in (1, 4) else 11)
+        c.var(30, i + k, v49=6 if k in (1, 4) else 0, v50=0)  # with no keyctrl 1 no command is read; with it the walk begins in the tick holdfwd is
         for n in (9, 12, 20, 21):
             e = c.at(n, i + k)
             c.say(n, f'{i + k} is in', 20 if k in (1, 4) and 10 <= n <= 20 else 1514 if k not in (1, 4) or n < 10 else 0, e and e['state'])
@@ -244,14 +244,14 @@ def palette(c, i):
     for n in range(18):
         pal = c.tr.pal[c.t0 + n]
         c.say(n, "the first's palette effect is its parent's", pal[ME], pal.get(i))
-        c.say(n, "player 1's runs", 2 <= n <= 7 or 10 <= n <= 14, pal[ME].startswith('enable true'))
+        c.say(n, "player 1's runs", 2 <= n <= 7, pal[ME].startswith('enable true'))
         c.say(n, "the second's runs", 4 <= n <= 11, pal.get(i + 1, '').startswith('enable true'))
 
 
 def explods(c, i):
     c.there(0, 40, **{f'h{i}': (0, 9)})
     for n in range(35):
-        c.say(n, 'the explods', sorted([(3, ME)] * (1 <= n <= 5) + [(3, i)] * (1 <= n <= 26) + [(4, i)] * (2 <= n <= 27)), sorted(c.tr.explods[c.t0 + n]))
+        c.say(n, 'the explods', sorted([(3, ME)] * (1 <= n <= 5) + [(3, i)] * (1 <= n <= 25) + [(4, i)] * (2 <= n <= 26)), sorted(c.tr.explods[c.t0 + n]))
     for n in range(10):
         c.var(n, ME, EXPLODS=int(1 <= n <= 5), EXPLODS3=int(1 <= n <= 5))
         c.var(n, i, EXPLODS=int(n >= 1) + int(n >= 2), EXPLODS3=int(n >= 1))
@@ -300,7 +300,7 @@ def main():
         second = min(n for n, r in tr.rounds.items() if r == 2)
         begins = next(n for n in sorted(tr.at) if n >= second and tr.at[n][ME]['state'] == 400)
         say('k', second, 'no helper and no explod of theirs is left', ([], []), ([(n, i) for n in range(second, begins) for i, e in tr.at[n].items() if e['helper']], [x for n in range(second, begins) for x in tr.explods[n] if x[0] == 3]))
-        one(Case(tr, 'k, A again', begins, u), FIRST)
+        one(Case(tr, 'k, A again', begins, u), FIRST + 2)  # the ids go on from the first round's
     else:
         i = FIRST
         for k, name in enumerate(NAMES):
