@@ -26,6 +26,11 @@ T is the first tick he is in 3020, a + b with down on the ground, for 2,000 powe
 
 `p83-check.py` holds the six points for a, b and c: every helper's id, ticks, place, picture and state, the one hit and his life, and his way up.
 
+**Two questions of the review's** (2026-12-31, after the runs, answered from their traces; the first is a check of `p83-check.py` since then):
+
+- *Whose target is he?* The fifth helper's alone. The maker's `NumTarget` stays 0 from the hit to the end of 3021, unless he hits him himself. So what reads `target` or `numtarget` in Bola's own states (his command file once, ss.sts eight times, the holds in normal.sts) finds nobody.
+- *When does each go?* The first four after their 50 ticks, on T + 91, 101, 111 and 121, whether the fifth hits or not: three of them are still there as it hits on T + 92. The fifth goes on T + 131. 3021 needs none of them: it goes on for 61 ticks more, to T + 192.
+
 ## Results
 
 **p83a 48 checks, p83b 57, p83c 55: 0 differ, after what follows was put right.** Stock IKEMEN GO writes the headless build's `T`, `E` and `P` lines in all five (3,980, 2,690, 4,280, 10,548 and 7,759 lines). **The runtime: 0 differ in all five, in the three forms.** d and e each hold three times 3020; d's of tick 700 hits nobody, its of 1150 hits, and so does e's of 280.

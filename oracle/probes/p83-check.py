@@ -89,6 +89,7 @@ def demi(p, after, hits, nth=0, step=1, free=True):
     say(hit, 'its state', 3020, helpers[hit][id]['state'])
     say(hit + 1, 'its state', 3022, helpers[hit + 1][id]['state'])
     say(hit + 1, 'the life it took', before['life'], players[hit + 1, o]['life'])
+    say(hit, 'whom its maker has as a target, up to the tick he comes down', {0}, {players[n, p]['targets'] for n in range(hit, hit + 101)})
     # no shake holds him in a custom state: time 0 on hit + 1, and 0.8 up from then on
     say(hit + 10, 'how far he has gone up', 8.0, round(before['y'] - players[hit + 10, o]['y'], 1))
     say(hit + 100, 'how far he has gone up', 80.0, round(before['y'] - players[hit + 100, o]['y'], 1))

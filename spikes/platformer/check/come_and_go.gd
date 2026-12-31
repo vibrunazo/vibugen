@@ -12,7 +12,7 @@ const StandIn = preload("res://level/bodies/stand_in.gd")
 const L := 4
 const A := 16
 const X := 128
-const SCENES := ["joins", "numbers", "no_number", "leaves", "last_hit", "last_throw", "held", "falling", "bound", "helper_hit", "helper_holds", "effects", "bound_effect", "inside", "keys", "power", "enemy", "again", "over", "forgets"]
+const SCENES := ["joins", "numbers", "no_number", "leaves", "last_hit", "last_throw", "held", "falling", "bound", "helper_hit", "helper_holds", "helper_victim", "effects", "bound_effect", "inside", "keys", "power", "enemy", "again", "over", "forgets"]
 
 var _level
 var _wrong := PackedStringArray()
@@ -313,6 +313,36 @@ func _helper_holds() -> void: # held to that helper by a bind as well: into his 
 	_is("his bind", [_level.hero.bind_to_id, _level.hero.bind_time], [-1, 0])
 	_is("his state", [_level.hero.state_no, _level.hero.state_owner == _level.hero.char_data], [5050, true])
 	_ends()
+
+
+# The hero's own Demi: whom it hit leaves as the helper that did is still there, and another once all are gone
+func _helper_victim() -> void:
+	for later in [false, true]:
+		var victim = _third(Vector2(-60, 0)) if later else _other()
+		_level.environment.put(_level.hero, Vector2(-120, 0))
+		_level.environment.put(victim, Vector2(-60, 0))
+		_level.hero.power = 3000
+		StateRunner.change_state(_level.hero, 3020)
+		_until(func() -> bool: return victim.state_no == 3021)
+		var chain: Array = _level.world.helpers[0]
+		var by: VibugenEntity = chain[-1]
+		_is("whose hit it is", [by.has_target(victim.id), _level.hero.targets.size(), chain.size()], [true, 0, 4])
+		if later:
+			_ticks(60)
+			_is("up there with no helper left", [victim.state_no, roundf(victim.pos.y), chain.size()], [3021, -48.0, 0])
+		var gone: WeakRef = weakref(victim)
+		_is("he leaves", _level.world.leave(victim), true)
+		victim = null
+		if not later:
+			_is("whom it has now", by.targets.size(), 0)
+			_ticks(39)
+			_is("it stays its time", [chain.size(), by.state_no], [1, 3022])
+			_ticks(1)
+			_is("and goes", chain.size(), 0)
+		_ticks(30)
+		_level._view.show_world()
+		_is("he is freed", gone.get_ref(), null)
+		_is("the hero", [_level.hero.state_no, _level.hero.ctrl, _level.hero.targets.size(), _level.world.run_order.size()], [0, true, 0, 1])
 
 
 func _effects() -> void:

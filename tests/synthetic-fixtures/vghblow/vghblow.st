@@ -2459,6 +2459,319 @@ trigger1 = time = 60
 time = -1
 pos = const240p(20), 0
 
+; run g, player 1: he and his helper hit on one tick whoever guards with 25 life
+[Statedef 441]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 441, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 441, his power]
+type = PowerSet
+trigger1 = time = 0
+value = 1000
+
+[State 441, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1627
+pos = const240p(100), 0
+
+[State 441, a blow]
+type = HitDef
+trigger1 = time = 5
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+
+[State 441, his picture]
+type = ChangeAnim
+trigger1 = time = 5
+value = 201
+
+[State 441, back to standing]
+type = ChangeState
+trigger1 = time = 60
+value = 0
+ctrl = 1
+
+; run g, player 2: he holds back
+[Statedef 541]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 1
+velset = 0, 0
+
+[State 541, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[State 541, his life]
+type = LifeSet
+trigger1 = time = 0
+value = 25
+
+[State 541, his power]
+type = PowerSet
+trigger1 = time = 0
+value = 1000
+
+; run g, player 1: he and his helper hit on one tick whoever guards with 15 life, and neither blow may kill
+[Statedef 442]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 442, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 442, his power]
+type = PowerSet
+trigger1 = time = 0
+value = 1000
+
+[State 442, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1628
+pos = const240p(100), 0
+
+[State 442, a blow]
+type = HitDef
+trigger1 = time = 5
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+guard.kill = 0
+
+[State 442, his picture]
+type = ChangeAnim
+trigger1 = time = 5
+value = 201
+
+[State 442, back to standing]
+type = ChangeState
+trigger1 = time = 60
+value = 0
+ctrl = 1
+
+; run g, player 2: he holds back
+[Statedef 542]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 1
+velset = 0, 0
+
+[State 542, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[State 542, his life]
+type = LifeSet
+trigger1 = time = 0
+value = 15
+
+[State 542, his power]
+type = PowerSet
+trigger1 = time = 0
+value = 1000
+
+; run g, player 1: he and his helper hit on one tick whoever guards with 15 life
+[Statedef 443]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 443, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 443, his power]
+type = PowerSet
+trigger1 = time = 0
+value = 1000
+
+[State 443, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1627
+pos = const240p(100), 0
+
+[State 443, a blow]
+type = HitDef
+trigger1 = time = 5
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+
+[State 443, his picture]
+type = ChangeAnim
+trigger1 = time = 5
+value = 201
+
+[State 443, back to standing]
+type = ChangeState
+trigger1 = time = 60
+value = 0
+ctrl = 1
+
+; run g, player 2: he holds back
+[Statedef 543]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 1
+velset = 0, 0
+
+[State 543, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[State 543, his life]
+type = LifeSet
+trigger1 = time = 0
+value = 15
+
+[State 543, his power]
+type = PowerSet
+trigger1 = time = 0
+value = 1000
+
+[Statedef 1627]
+type = S
+movetype = A
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1627, a blow]
+type = HitDef
+trigger1 = time = 5
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+
+[State 1627, gone]
+type = DestroySelf
+trigger1 = time >= 40
+
+[Statedef 1628]
+type = S
+movetype = A
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1628, a blow]
+type = HitDef
+trigger1 = time = 5
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+guard.kill = 0
+
+[State 1628, gone]
+type = DestroySelf
+trigger1 = time >= 40
+
 ; What each reads on every tick, a hit pause and a pause of its own included. A redirect that finds nobody gives nothing, which a variable
 ; takes as 0
 
@@ -2806,6 +3119,11 @@ type = VarSet
 trigger1 = gametime < 20 && command = "a"
 var(1) = 1
 
+[State -2, run g]
+type = VarSet
+trigger1 = gametime < 20 && command = "b"
+var(1) = 2
+
 [State -2, one made in the state of another, by his own state -2]
 type = Helper
 trigger1 = stateno = 821 && time = 16
@@ -2989,3 +3307,18 @@ type = ChangeState
 trigger1 = !ishelper && var(1) = 1 && roundno = 1 && gametime = 204
 value = ifelse(teamside = 1, 440, 540)
 ctrl = 0
+
+[State -2, run g, 1]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 2 && roundno = 1 && gametime = 204
+value = ifelse(teamside = 1, 441, 541)
+
+[State -2, run g, 2]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 2 && roundno = 1 && gametime = 274
+value = ifelse(teamside = 1, 442, 542)
+
+[State -2, run g, 3]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 2 && roundno = 1 && gametime = 344
+value = ifelse(teamside = 1, 443, 543)

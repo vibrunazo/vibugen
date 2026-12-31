@@ -1,0 +1,7 @@
+# Probe 82 (p82-helper-hits.md): both press b: player 2 holds back, and two blows on one tick meet him, three times.
+seed 12345
+pmtime 0
+frames 700
+3-8 p1 b
+3-8 p2 b
+195-420 p2 R

@@ -2,7 +2,7 @@
 """Probe 82's expectation as data (p82-helper-hits.md), written for vibugen before any run and corrected after it where the page says so, and
 its comparison with a trace of the headless build.
 
-    p82-check.py <p82, p82x or p82k> <headless trace>
+    p82-check.py <p82, p82x, p82k or p82g> <headless trace>
 
 T is a case's first tick, and every tick below counts from it. In p82 player 1, whose helpers these are, is the IKEMEN GO character at
 localcoord 320; in p82x the WinMUGEN one at 640. It prints what differs, then a count.
@@ -104,6 +104,25 @@ def main():
         last = max(tr.at)
         say(k, last - 204, 'a second round', 2, tr.round[last])
         say(k, last - 204, 'nobody but the players in it', [ME, HE], sorted(tr.at[last]))
+        print(f'{run}: {done} checks, {bad} differ')
+        return
+
+    if run == 'p82g':
+        for i, (life, left, state) in enumerate(((25, 5, 150), (15, 1, 150), (15, 0, 5000))):
+            k = f'G{i + 1}'
+            T0[k] = 204 + 70 * i
+            of(k, HE, 'life', life, 2, 5)
+            of(k, HE, 'life', left, 6, 7, 30)
+            of(k, HE, 'state', state, 5, 6, 10)
+            of(k, HE, 'v.damage', life - left if left else 20, 6)
+            of(k, HE, 'v.guarded', 1, 6, 10)
+            of(k, HE, 'power', 1020, 6)
+            of(k, ME, 'power', 1040, 6)
+            of(k, ME, 'targets', 1, 6)
+            of(k, 58 + i, 'targets', 1, 6)
+        of(k, HE, 'life', 0, 100, 200, 300)
+        of(k, HE, 'state', 5150, 300)
+        say(k, 7, 'who wins', 0, tr.win.get(T0[k] + 7, (None,))[0])
         print(f'{run}: {done} checks, {bad} differ')
         return
 

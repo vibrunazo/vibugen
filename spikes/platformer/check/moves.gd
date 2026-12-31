@@ -63,6 +63,8 @@ const SCENES := {
 	"demi_ledge": {"at": Vector2(30, 0), "bola": Vector2(110, LEDGE), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola"},
 	"demi_ceiling": {"at": Vector2(650, FAR), "bola": Vector2(715, FAR), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "top": -50.0},
 	"demi_platform": {"at": Vector2(365, 0), "bola": Vector2(425, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "falls": -200 / 3.0},
+	"demi_floors": {"at": Vector2(355, 0), "bola": Vector2(418, 0), "box": Vector2(465, PLATEAU), "hits": {"bola": [500], "box": [100]}, "power": 1000, "states": [3020], "near": "bola", "falls": PLATEAU},
+	"demi_pit": {"at": Vector2(380, 0), "bola": Vector2(430, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "then": "pit"},
 	"demi_alone": {"at": Vector2(-60, 0), "hits": {}, "power": 1000, "states": [3020]},
 	# wears: who has the mask; then: what comes after the flash
 	"flash_bola": {"at": Vector2(-60, 0), "bola": Vector2(40, 0), "hits": {"bola": [10]}, "wears": "bola"},
@@ -106,6 +108,8 @@ var _ended: Array[Vector2] = [] # and where he is
 var _helpers := {} # by the state of his helpers: on which ticks there were how many
 var _chain := {} # Demi's, by id: the first and the last tick of each, where it is made, and the first tick after its hit
 var _paths := {} # by name: where each one was on each tick, and in which state
+var _pictures := {} # and which animation he had
+var _moved := [INF, 0.0] # the last tick before the one who rises is put over the pit, and where along
 var _wore := -1 # the last tick on which the one who has the mask was in the level
 var _wearer_was := INF # where he was along, a tick before
 var _farther := false # somebody else was nearer to him than that one
@@ -337,6 +341,11 @@ func _demi(touch, hero) -> void:
 	await _press(_between(touch, "LK", "MK"))
 	_finger(0, false, Vector2.ZERO)
 	_is("his state", hero.state_no, 3020)
+	if _scene.get("then", "") == "pit":
+		await _until(_named[BOLA], 3021)
+		await _wait(20)
+		_moved = [_level.world.ticks, 540.0]
+		_level.environment.put(_named[BOLA], Vector2(_moved[1], _named[BOLA].pos.y))
 	await _wait(360)
 
 
@@ -393,6 +402,7 @@ func _after() -> void:
 			_losses[who].append([world.ticks, _life[who] - e.life])
 			_life[who] = e.life
 		_paths.get_or_add(who, {})[world.ticks] = [Vector2(e.pos.x, e.pos.y), e.state_no]
+		_pictures.get_or_add(who, {})[world.ticks] = e.anim_no
 		_trace.store_line("%d %s %d %s%s %s %s %d" % [world.ticks, who, e.state_no, e.state_type, e.move_type, e.pos.x, e.pos.y, e.life])
 	for p in world.projectiles:
 		_shots.append([world.ticks, p.id])
@@ -530,9 +540,13 @@ func _check_chain() -> void:
 		var path: Dictionary = _paths[who]
 		var from: Vector2 = path[hit - 1][0]
 		for n in range(1, 101):
-			_is("where %s is %d ticks after the hit" % [who, n], path[hit + n], [Vector2(from.x, maxf(from.y - 0.8 * n, _scene.get("top", -INF))), 3021])
+			_is("where %s is %d ticks after the hit" % [who, n], path[hit + n], [Vector2(from.x if hit + n <= _moved[0] else _moved[1], maxf(from.y - 0.8 * n, _scene.get("top", -INF))), 3021])
+			_is("the picture of %s %d ticks after it" % [who, n], _pictures[who][hit + n], 3023)
 		_is("when %s loses it" % who, _losses[who].map(func(l: Array) -> int: return l[0]), [hit + 101])
 		_is("%s is out of his states" % who, path[hit + 101][1] == 3021, false)
+		if _scene.get("then", "") == "pit":
+			_is("%s has fallen out of the level" % who, not _named.has(who) and path[path.keys()[-1]][0].y > 20.0, true)
+			continue
 		_is("where %s ends" % who, path[path.keys()[-1]][0], Vector2(from.x, _scene.get("falls", from.y)), 0.5)
 
 

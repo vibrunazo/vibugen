@@ -64,6 +64,16 @@ This is the table as it was before the first run; the ticks T are those of the f
 
 **Not here**: `affectteam` other than its default, with which a helper hits its own player: the build refuses it. IKEMEN GO's own `inheritjuggle`, `helpertype` and `kovelocity`. A projectile made by a helper.
 
+**p82g, a fourth run** (written on 2026-12-31 after the other three had been run, and before its own): two blows on one tick that a guarding player outlives one by one and not together, which the plan names as a gap (1c's "Not checked"). Both press b as the match begins; player 2 holds back. Player 1's blow and his helper's take 10 each through a guard, both on T + 5.
+
+| T | His life | Expected |
+|---|---|---|
+| 204 | 25 | he guards: 150, 5 left |
+| 274 | 15, `guard.kill = 0` in both | he guards: 150, 1 left. Each alone leaves him 5, and the two together are made one less than his life (char.go 11423) |
+| 344 | 15 | each blow counts as guarded, for alone it leaves him 5 (10867-10880), and yet he is out: the guard's states ask that the damage of the tick is less than his life (12590), so he goes to **5000**, not 150, with `GetHitVar(guarded)` still 1 and the power of a guard, 10 a blow. He falls, and lies in 5150. Player 1 wins |
+
+In all three both attackers have him as a target, and player 1 gets 20 for each blow.
+
 ## Results
 
 **Run** (2026-12-31) on the headless build and on stock with vibugen's common states; `VG_CHARS=tests/synthetic-fixtures/vghblow`, `VG_STCOMMON=common/vibugen-common.cns`.

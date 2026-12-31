@@ -386,6 +386,7 @@ A fight calls neither. They follow what `Char.destroy` does for a helper.
 | `bound` | held by a bind as well: into his own 5050 as he leaves, as `Char.destroy` does it (6787-6792) |
 | `helper_hit` | the last helper of his Demi has hit the hero, and he leaves on that tick: his helpers, four by then, go with him, and nobody has the hero as a target. The hero goes on in his state 3021, up to 80, loses half his life on the 101st tick, and gets up by his own states |
 | `helper_holds` | held by a bind to that helper as well: into his own 5050, as `bound`. A helper's targets are let go one by one only then; at a round's start IKEMEN GO forgets them first (`clearPlayerAssets`) |
+| `helper_victim` | the other way round: the hero's Demi has hit the other one, and that one leaves on the tick of the hit. The helper has no target any more, goes to 3022 all the same and ends when it would have. Then a third one, who leaves 60 ticks after the hit, 48 up, with no helper there any more. Both are freed, and the hero is as he was |
 | `effects`, `bound_effect` | his effects go with him, the hero's stay. The hero's own effect that follows the one who leaves stays where it was and ends by its own time (char.go 1987-1998: with nobody of that id its place is not set; **read**) |
 | `inside` | asked for in the middle of a frame, both say no, loudly, and change nothing. Between two frames both do it. One who has left is refused when he comes again, for he has an id: he would bring the variables a round keeps, his last P2 and more. A game makes a new entity |
 | `keys` | one with other commands than theirs: the others' lists of their keys by his commands come with him and go with him |
@@ -885,12 +886,20 @@ walls and ceilings stop him, platforms one jumps through do not, and he comes do
 | `demi_ledge` | from the floor, Bola 80 before him and 60 up, on the lower ledge, out of his own reach: the chain goes to him all the same, up as well. He rises from the ledge and comes down on it (*) |
 | `demi_ceiling` | under the low ceiling, from the far floor at -20: he rises to -50, where his head is at the ceiling, and stays there until T + 192. He comes down on the far floor |
 | `demi_platform` | under the platform one jumps through, whose top is 66 2/3 up: he rises through it to 80, and comes down **on it** |
+| `demi_floors` | from the floor, Bola 63 before him under the platform one jumps through, a box on it, 47 farther: the chain goes to Bola, and the last box, whose top is 71 up, reaches 4 through the platform. Both are hit on one tick, Bola for 500, the box for 100. Bola comes down on the platform, the box where it was |
+| `demi_pit` | hit on the floor, and 20 ticks later put over the pit, as if he had been hit in the air there: he rises there like any other, loses his half, falls into the pit from 80 up and is out of the level |
 | `demi_alone` | nobody: five helpers at one place, and nothing else |
 | `stop` | the level told of something not ported: it stops by name, says so, and begins again after two seconds. No move does that now, so the check has it reached |
 
 Every other scene keeps its bytes. **Expected of random keys**: no rule broken and no stop at all.
 
 (*) Written first as a chain that stays where it began, for want of a P2: the rule of a helper's nearest was forgotten. The first run showed it; the other eight scenes were as written.
+
+**Three things the review asked about** (2026-12-31, `demi_floors`, `demi_pit` and `helper_victim` written before their run):
+
+- *A blow through a floor.* The chain goes through floors, and so does its last box: whoever it meets is hit, on whatever floor (`demi_ledge`, `demi_floors`), as with Flash. No rule is made of it.
+- *A plain body* has none of Bola's states and pictures. It is put into **his** 3021 with **his** data, as with every other state of his, and `ChangeAnim2` gives it his 3023, whose times and boxes it has while the body shows its own picture ("Plain bodies"). Every scene checks 3021 and 3023 on each of the 100 ticks now, the box and the ball included; a stop by name fails its scene.
+- *One who leaves in 3021*, or falls into the pit after it: `helper_victim` and `demi_pit`.
 
 **Results** (2026-12-31): 56 of 56 scenes in three windows, 20 of 20 comings and goings (`helper_hit` and `helper_holds` among them), 34 of 34 with plain bodies, 28 of 28 places; every scene from before has the bytes it had. **Random keys**, 36 runs of 12,000 ticks, half with little power: no stop, 283 enemies gone, and one rule broken, by the check's own gap: Bola's 815, the
 strong end of his hold, puts him in the middle of the screen on its last tick (`PosSet x = 0`), as 816 and 819 do, and the list of such states had not had it. No run had come that far without a stop before. With it that run holds too. **The time**: two Bolas at level 3 with three electrons each take 2.2 ms a tick.
