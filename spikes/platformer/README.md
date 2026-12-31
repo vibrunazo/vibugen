@@ -729,6 +729,50 @@ random run comes to it, it goes, and with it the question what it would do insid
 
 In a fight's surroundings the same seventeen give the place from his own ground, 0, in every one: that is what IKEMEN GO's `posSet.Run` does.
 
+**The first run** (2026-12-30, **run**), before the pit is mended. The three forms: all seventeen, as written. By touch: `hold_ledge`, `hold_xy` and `hold_plateau` as written, `hold_down` the same bytes, and every scene that was there before keeps its bytes. What did not come out as written:
+
+- `hold_wall`: he stops at the high ledge's right side, 343.33 and -111, but lands on the one-way platform behind it (-66.67), not on the floor: the page had forgotten the platform. The scene asks for that now. He has control there and walks.
+- `hold_over` and `hold_pit` are what the reading said, not what they should be: one tick at 189, under the floor, and then the high ledge; and the start. The level as it was before this step does the same in both.
+- The two cases with an offset up from inside the ceiling went through it, as the reading said: he ended at -100 and at -170. He looks up from his feet now, and never goes higher than he was: the twelve cases are as written, and no scene's bytes changed.
+- `_below`'s search for the top of what he is in stays. No scene comes to it any more, but one of 36 random runs does (seed 14, 90, 2.5): an attack that goes on in the air over a ledge comes under the floor in the tick its state is of the ground again. That is the twelfth case.
+- Random keys: 36 runs of 12,000 ticks, no rule broken. State 816 is no exception to "nobody stands in a wall" any more.
+
+**Over nothing** (the orchestrator's decision, 2026-12-30, after the first run). One who follows another over a place with nothing below it goes with it, so his blows land there. The level keeps the last place where he had ground under him, one he followed to or, if there was none, one of his own, and that ground. When the following ends he goes
+on from there: his heights count from that ground at once, and his way to where his state puts him begins at that place.
+
+- **The following ends** on the first tick in which he runs and is not put where the other one is, or in which his own state puts him somewhere after that. The first is what 816 does (it changes state before its own `PosSet`), the second what 817 does if the other one is still in the pit as it ends: its `PosSet`, the change to 816 and
+  the change to 819 come in one tick. His own `PosSet` first and the following one after it is following.
+- **A tick in which he is held ends nothing**: a pause, or the pause of a hit, in which a `PosSet` without `ignorehitpause` does not run. Bola's have it, so only the direct cases show that.
+- **Only one who followed on two ticks in a row or more is taken back.** One who goes to another's place once has chosen it: he acts from there and falls.
+- **If his state puts him nowhere**, he is at that last place, at the height he had there.
+- `placed_by` is given the value and returns the place's height, so that it can count from the other's ground while his own is already another; a fight's returns the value over his own ground, as `posSet.Run` has it.
+
+**Expected** (written before this is in the tree, and before any run of it):
+
+| | Expected |
+|---|---|
+| `hold_over` | 816 as before. 819 begins at -111 or a little less, from the ground of the floor (0), never under it; that is under the top of the high ledge (-120.67), which he passes on his way, so 819's own `pos y > 0` puts him on the ledge on the next tick. He ends there with control. The camera's dip is gone with the tick at 189 |
+| `hold_pit` | he follows down to about 286, the box loses 20 and 60 and is gone. 819 begins at x 319 at -111 or a little less, and he stands on the high ledge on the next tick, with control. Not in the pit, not at the start |
+| the other scenes | the same bytes as in the first run |
+
+And by the level asked directly. He follows, tick after tick, to 490, -40 (over the floor), 540, 100 and 540, 200 (over the pit); then comes one tick with a speed of 3 along:
+
+| Then | He is at, after that tick | His ground |
+|---|---|---|
+| nothing | 490, -40 | 0 |
+| his own place, 450, -30, in the last of those ticks after the following | 450, -30 in that tick, then 453, -30 | 0 |
+| the same before the following | 540, 200 in that tick, then 490, -40 | 0 |
+| his own place in the next tick | 453, -30 | 0 |
+| five ticks in a pause, then he follows on to 540, 220, then nothing | 540, 200 in all five, 540, 220, then 490, -40 | 0 |
+| the same in the pause of a hit | the same | 0 |
+| (he followed only over the pit, from 480, 0) nothing | 480, 0 | 0 |
+| (he went there once) nothing | 543, 200 | 300 |
+
+**The ceiling, seen from the feet**, must change no plain jump: 420, -50 to -60, with the platform's top at -66.67 between his feet and his head, and 90, -30 to -40, beside the low ledge whose top is as high as his middle. Both: he rises by 10, his speed stays, his ground is 0. The two bodies that move are of the layer one passes from below, so none of them is a
+ceiling to one whom they come through.
+
+**The third scene is not one by touch**: in this level the box has always left the pit before 817 ends (it falls 15 a tick and more, 817 lasts 11 ticks and 25 of the hit's pause), so the case of one tick is asked directly.
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by
