@@ -1,0 +1,12 @@
+# Probe 83 (p83-bola-demi.md), run c: player 1's 3020 from so close that the chain starts behind player 2; then player 2's, who is hit while the chain goes on.
+seed 8303
+pmtime 0
+frames 1200
+300-338 p1 R
+342-357 p1 D
+352 p1 Dab
+780-795 p2 D
+790 p2 Dab
+834 p1 a
+840 p1 a
+846 p1 a

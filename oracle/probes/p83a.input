@@ -1,0 +1,9 @@
+# Probe 83 (p83-bola-demi.md), run a: Bola's 3020 from where the round begins; then player 2's at one who has walked away.
+seed 8301
+pmtime 0
+frames 1100
+320-335 p1 D
+330 p1 Dab
+720-830 p1 L
+850-865 p2 D
+860 p2 Dab

@@ -1,0 +1,8 @@
+# Probe 83 (p83-bola-demi.md), run b: both players' 3020 on one tick.
+seed 8302
+pmtime 0
+frames 700
+320-335 p1 D
+320-335 p2 D
+330 p1 Dab
+330 p2 Dab

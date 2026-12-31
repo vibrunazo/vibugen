@@ -1,12 +1,14 @@
 """A generated fight: both players' keys drawn from a seed, for runs that meet orders nobody writes a scenario for.
 
-  python oracle/probes/fight-gen.py <P1's .cmd> <P2's .cmd> <seed> <frames> <out.input> [<first frame with a key> [<never>]]
+  python oracle/probes/fight-gen.py <P1's .cmd> <P2's .cmd> <seed> <frames> <out.input> [<first frame with a key> [<never> [<also>]]]
 
 Each player does one thing after another, drawn by weight: walk towards the other, walk back (which guards), jump, crouch and
 press, press while standing, give one of its character's own commands (read from its .cmd, so nothing of a character is kept
 here), press what it likes for a while, or stand. Forward is the side it starts on, so a player that has crossed the other walks
 and gives its commands the wrong way round until it is crossed again: that is wanted too. <never>, such as xy,ab,Db, are keys no
-player holds together: for a character whose move on them is not compiled yet. The generator is written out here
+player holds together: for a character whose move on them is not compiled yet (- for none). <also>, such as p1@300:Dab, are
+buttons pressed on a frame whatever the player does, with the directions held from six frames before: a move no command string
+gives whole. The generator is written out here
 (the minimal standard one), so that a seed gives the same fight under any Python."""
 import re
 import sys
@@ -118,12 +120,21 @@ def main():
     a = sys.argv[1:]
     seed, frames = int(a[2]), int(a[3])
     first = int(a[5]) if len(a) > 5 else 200
-    never = a[6].split(",") if len(a) > 6 else []
+    never = a[6].split(",") if len(a) > 6 and a[6] != "-" else []
+    also = [re.match(r"(p[12])@(\d+):(\w+)$", x).groups() for x in a[7].split(",")] if len(a) > 7 else []
     draw = Draw(seed)
     lines = ["# A generated fight (fight-gen.py), seed %d, %d frames" % (seed, frames), "seed %d" % seed, "pmtime 0", "frames %d" % frames]
     held = []
     for p, path, forward in (("p1", a[0], "R"), ("p2", a[1], "L")):
         held += [(f, t, p, k) for f, t, k in without(player(draw, commands(path), forward, first, frames), never)]
+    for who, at, keys in also:
+        at, clear = int(at), []
+        for f, t, p, k in held: # its other keys make way
+            if p != who or t < at - 6 or f > at:
+                clear.append((f, t, p, k))
+            else:
+                clear += [(a0, b0, p, k) for a0, b0 in ((f, at - 7), (at + 1, t)) if a0 <= b0]
+        held = clear + [(at - 6, at - 1, who, re.sub("[abcxyzs]", "", keys)), (at, at, who, keys)]
     for f, t, p, k in sorted(held):
         lines.append("%d-%d %s %s" % (f, t, p, k) if t > f else "%d %s %s" % (f, p, k))
     with open(a[4], "w", encoding="ascii", newline="\n") as o:
