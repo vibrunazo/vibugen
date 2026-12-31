@@ -384,6 +384,8 @@ A fight calls neither. They follow what `Char.destroy` does for a helper.
 | `falling` | flung by Bola's five blows, the hero is in his state 821 as he leaves: he goes on in it, then into his own fall, and gets up. The character's data lives as long as somebody is in its states |
 | `held`, `last_throw` | in Bola's hold (820) as he leaves: **the hero stays in it for ever**. The state lets go only while `PlayerID(GetHitVar(ChainID)), StateNo` has an answer, and with him gone it has none. It would be the same in IKEMEN GO for a helper who throws. So the level's rule below asks for this too |
 | `bound` | held by a bind as well: into his own 5050 as he leaves, as `Char.destroy` does it (6787-6792) |
+| `helper_hit` | the last helper of his Demi has hit the hero, and he leaves on that tick: his five helpers go with him, and nobody has the hero as a target. The hero goes on in his state 3021, up to 80, loses half his life on the 101st tick, and gets up by his own states |
+| `helper_holds` | held by a bind to that helper as well: into his own 5050, as `bound`. A helper's targets are let go one by one only then; at a round's start IKEMEN GO forgets them first (`clearPlayerAssets`) |
 | `effects`, `bound_effect` | his effects go with him, the hero's stay. The hero's own effect that follows the one who leaves stays where it was and ends by its own time (char.go 1987-1998: with nobody of that id its place is not set; **read**) |
 | `inside` | asked for in the middle of a frame, both say no, loudly, and change nothing. Between two frames both do it. One who has left is refused when he comes again, for he has an id: he would bring the variables a round keeps, his last P2 and more. A game makes a new entity |
 | `keys` | one with other commands than theirs: the others' lists of their keys by his commands come with him and go with him |
@@ -869,7 +871,7 @@ of the level's from before**: with his feet exactly 1 under a platform's undersi
 3020, down and a + b on the ground, for 2,000 power. What it is in a fight is probe 83's (`oracle/probes/p83-bola-demi.md`): he makes a helper 50 before him and 30 up on T + 42, which makes the next, a fifth bigger, ten ticks later, and so on to the fifth. Each goes a part of the way to P2. The fifth hits on T + 92, everybody its box meets. They are
 in Bola's 3021 from then on: up by 0.8 a tick for 100 ticks, with nothing able to hit them. On T + 193 they lose half their life and go to their own 5050.
 
-**What the level does with it.** Nothing new is asked of it. The chain goes through walls, floors and ceilings, as every helper of type normal does. It goes to the nearest one **in his reach** (320 along, 50 up or down), for `P2Dist` is P2's: with nobody there it stays where it began, 50 before him, and hits who is there. Whoever is hit rises as in any state:
+**What the level does with it.** Nothing new is asked of it. The chain goes through walls, floors and ceilings, as every helper of type normal does. It goes to the nearest one in his reach (320 along, 50 up or down), and with nobody there to the nearest of all, as every helper ("Whose mask it is"). Whoever is hit rises as in any state:
 walls and ceilings stop him, platforms one jumps through do not, and he comes down on what is under him then.
 
 **Expected** (`check/moves.gd`, by touch, three windows), written before any run of it. In every one: the five helpers, each on its 50 ticks and at its place, on his ground; the power 1,000 left; and those it hits, on each of the 100 ticks.
@@ -880,13 +882,15 @@ walls and ceilings stop him, platforms one jumps through do not, and he comes do
 | `demi_far` | 200 before him: the chain comes to 171 from where he stands, and its last box, 41 to each side, reaches him |
 | `demi_box` | to the left, a plain box of 200 life, 90 away: it loses 100, rises and comes down as a character does |
 | `demi_three` | a ball 45, Bola 80 before him, a box 60 behind: the chain goes to the ball, and both before him are hit on one tick, the ball for 100, Bola for 500. The box is not |
-| `demi_ledge` | from the floor, Bola 80 before him and 60 up, on the lower ledge: he is out of reach, so the chain stays 50 before him; the last box meets him all the same. He rises from the ledge and comes down on it |
+| `demi_ledge` | from the floor, Bola 80 before him and 60 up, on the lower ledge, out of his own reach: the chain goes to him all the same, up as well. He rises from the ledge and comes down on it (*) |
 | `demi_ceiling` | under the low ceiling, from the far floor at -20: he rises to -50, where his head is at the ceiling, and stays there until T + 192. He comes down on the far floor |
 | `demi_platform` | under the platform one jumps through, whose top is 66 2/3 up: he rises through it to 80, and comes down **on it** |
 | `demi_alone` | nobody: five helpers at one place, and nothing else |
 | `stop` | the level told of something not ported: it stops by name, says so, and begins again after two seconds. No move does that now, so the check has it reached |
 
 Every other scene keeps its bytes. **Expected of random keys**: no rule broken and no stop at all.
+
+(*) Written first as a chain that stays where it began, for want of a P2: the rule of a helper's nearest was forgotten. The first run showed it; the other eight scenes were as written.
 
 ## Turning by key
 

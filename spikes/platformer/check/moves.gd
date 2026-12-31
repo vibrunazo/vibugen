@@ -55,12 +55,12 @@ const SCENES := {
 	"double_edge": {"at": Vector2(480, 0), "hits": {}, "power": 3000, "states": [1700, 50], "ends": Vector2(480, 0)}, # as things are: into the pit
 	"double_wall": {"at": Vector2(85, 0), "hits": {}, "power": 3000, "states": [1700], "ends": Vector2(-4.76, 0)}, # and away from the wall
 	"stop": {"at": Vector2(-60, 0), "hits": {}, "power": 3000, "states": []},
-	# near: whom the chain goes to, if anybody is in his reach; top: how high the one it hits gets, when something is over him; falls: the height he comes down on
+	# near: whom the chain goes to; top: how high the one it hits gets, when something is over him; falls: the height he comes down on
 	"demi_bola": {"at": Vector2(-60, 0), "bola": Vector2(-10, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola"},
 	"demi_far": {"at": Vector2(-120, 0), "bola": Vector2(80, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola"},
 	"demi_box": {"at": Vector2(30, 0), "box": Vector2(-60, 0), "left": true, "hits": {"box": [100]}, "power": 1000, "states": [3020], "near": "box"},
 	"demi_three": {"at": Vector2(0, 0), "bola": Vector2(80, 0), "ball": Vector2(45, 0), "box": Vector2(-60, 0), "hits": {"bola": [500], "ball": [100]}, "power": 1000, "states": [3020], "near": "ball"},
-	"demi_ledge": {"at": Vector2(30, 0), "bola": Vector2(110, LEDGE), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "falls": LEDGE},
+	"demi_ledge": {"at": Vector2(30, 0), "bola": Vector2(110, LEDGE), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola"},
 	"demi_ceiling": {"at": Vector2(650, FAR), "bola": Vector2(715, FAR), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "top": -50.0},
 	"demi_platform": {"at": Vector2(365, 0), "bola": Vector2(425, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "falls": -200 / 3.0},
 	"demi_alone": {"at": Vector2(-60, 0), "hits": {}, "power": 1000, "states": [3020]},

@@ -12,7 +12,7 @@ const StandIn = preload("res://level/bodies/stand_in.gd")
 const L := 4
 const A := 16
 const X := 128
-const SCENES := ["joins", "numbers", "no_number", "leaves", "last_hit", "last_throw", "held", "falling", "bound", "effects", "bound_effect", "inside", "keys", "power", "enemy", "again", "over", "forgets"]
+const SCENES := ["joins", "numbers", "no_number", "leaves", "last_hit", "last_throw", "held", "falling", "bound", "helper_hit", "helper_holds", "effects", "bound_effect", "inside", "keys", "power", "enemy", "again", "over", "forgets"]
 
 var _level
 var _wrong := PackedStringArray()
@@ -275,6 +275,42 @@ func _bound() -> void: # and held by a bind as well: into his own fall
 	_level.world.leave(_other())
 	_is("his bind", [_level.hero.bind_to_id, _level.hero.bind_time], [-1, 0])
 	_is("who has him", _level.hero.ghv.id_match(id), false)
+	_is("his state", [_level.hero.state_no, _level.hero.state_owner == _level.hero.char_data], [5050, true])
+	_ends()
+
+
+# The other one's Demi, up to the tick its last helper hits the hero
+func _demi() -> Entity:
+	_other().power = 3000
+	StateRunner.change_state(_other(), 3020)
+	_until(func() -> bool: return _level.hero.state_no == 3021)
+	var by: Entity = null
+	for h: Entity in _level.world.helpers[1]:
+		if h.has_target(_level.hero.id):
+			by = h
+	_is("whose hit it is", [by != null, _other().targets, _level.world.helpers[1].size()], [true, [], 5])
+	return by
+
+
+func _helper_hit() -> void: # he leaves on that tick, and his helpers with him: the hero goes on in his state to its end
+	var id: int = _demi().id
+	var data = _other().char_data
+	_level.world.leave(_other())
+	_is("who is left", _level.world.run_order, [_level.hero])
+	_is("who has him", _level.hero.ghv.id_match(id), false)
+	_ticks(100)
+	_is("he has risen in it", [_level.hero.state_no, _level.hero.state_owner == data, roundf(_level.hero.pos.y), _level.hero.life], [3021, true, -80.0, 1000])
+	_ticks(1)
+	_is("and is out of it", [_level.hero.state_owner == _level.hero.char_data, _level.hero.life], [true, 500])
+	_ends()
+
+
+func _helper_holds() -> void: # held to that helper by a bind as well: into his own fall, as `bound`
+	var by := _demi()
+	_level.hero.set_bind_to(by)
+	_level.hero.set_bind_time(100)
+	_level.world.leave(_other())
+	_is("his bind", [_level.hero.bind_to_id, _level.hero.bind_time], [-1, 0])
 	_is("his state", [_level.hero.state_no, _level.hero.state_owner == _level.hero.char_data], [5050, true])
 	_ends()
 
