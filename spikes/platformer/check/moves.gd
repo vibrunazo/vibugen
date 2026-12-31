@@ -14,6 +14,7 @@ const IDS := {"beam": 7000, "quake": 7010, "stamp": 7016, "flash": 1210}
 const MASK := 1212 # the states of his helpers: Flash's mask on somebody's head,
 const FIGURE := 8000 # what stands over him in Bola Atomica,
 const ELECTRON := 7100 # and an electron
+const CHAIN := [3020, 3022] # Demi's five, and the last of them once it has hit
 const CROSSED := 3.0 # what 819 goes forward in its first tick, and
 const FELL := 1.0 # up
 # at: where he begins, bola: the second one, box and ball: plain bodies; left: he turns there first. hits: what each loses, hit by hit
@@ -53,7 +54,16 @@ const SCENES := {
 	"double_slope": {"at": Vector2(-60, 0), "hits": {}, "power": 3000, "states": [1700]},
 	"double_edge": {"at": Vector2(480, 0), "hits": {}, "power": 3000, "states": [1700, 50], "ends": Vector2(480, 0)}, # as things are: into the pit
 	"double_wall": {"at": Vector2(85, 0), "hits": {}, "power": 3000, "states": [1700], "ends": Vector2(-4.76, 0)}, # and away from the wall
-	"stop_down": {"at": Vector2(-60, 0), "bola": Vector2(-10, 0), "hits": {}, "power": 1000, "states": []},
+	"stop": {"at": Vector2(-60, 0), "hits": {}, "power": 3000, "states": []},
+	# near: whom the chain goes to, if anybody is in his reach; top: how high the one it hits gets, when something is over him; falls: the height he comes down on
+	"demi_bola": {"at": Vector2(-60, 0), "bola": Vector2(-10, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola"},
+	"demi_far": {"at": Vector2(-120, 0), "bola": Vector2(80, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola"},
+	"demi_box": {"at": Vector2(30, 0), "box": Vector2(-60, 0), "left": true, "hits": {"box": [100]}, "power": 1000, "states": [3020], "near": "box"},
+	"demi_three": {"at": Vector2(0, 0), "bola": Vector2(80, 0), "ball": Vector2(45, 0), "box": Vector2(-60, 0), "hits": {"bola": [500], "ball": [100]}, "power": 1000, "states": [3020], "near": "ball"},
+	"demi_ledge": {"at": Vector2(30, 0), "bola": Vector2(110, LEDGE), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "falls": LEDGE},
+	"demi_ceiling": {"at": Vector2(650, FAR), "bola": Vector2(715, FAR), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "top": -50.0},
+	"demi_platform": {"at": Vector2(365, 0), "bola": Vector2(425, 0), "hits": {"bola": [500]}, "power": 1000, "states": [3020], "near": "bola", "falls": -200 / 3.0},
+	"demi_alone": {"at": Vector2(-60, 0), "hits": {}, "power": 1000, "states": [3020]},
 	# wears: who has the mask; then: what comes after the flash
 	"flash_bola": {"at": Vector2(-60, 0), "bola": Vector2(40, 0), "hits": {"bola": [10]}, "wears": "bola"},
 	"flash_three": {"at": Vector2(0, 0), "bola": Vector2(80, 0), "ball": Vector2(45, 0), "box": Vector2(-60, 0), "hits": {"bola": [10], "ball": [10], "box": [10]}, "wears": "ball", "then": "over"},
@@ -94,6 +104,8 @@ var _slipped := 0.0 # how high over the floor he was after landing with the stam
 var _went := [] # tick by tick: his state, his power, and whether he has control as it ends
 var _ended: Array[Vector2] = [] # and where he is
 var _helpers := {} # by the state of his helpers: on which ticks there were how many
+var _chain := {} # Demi's, by id: the first and the last tick of each, where it is made, and the first tick after its hit
+var _paths := {} # by name: where each one was on each tick, and in which state
 var _wore := -1 # the last tick on which the one who has the mask was in the level
 var _wearer_was := INF # where he was along, a tick before
 var _farther := false # somebody else was nearer to him than that one
@@ -165,6 +177,12 @@ func _play(name: String) -> void:
 		await _press(_between(touch, "LP", "MP"))
 	elif _move == "stop":
 		await _stop(name, touch)
+		return
+	elif _move == "demi":
+		await _demi(touch, hero)
+		_check()
+		_check_chain()
+		_end(name)
 		return
 	elif _move == "flash":
 		await _flash(touch, hero)
@@ -312,18 +330,23 @@ func _after_levels(touch, hero) -> void:
 		_is("he has walked off the ledge", hero.pos.x < 90.0 and hero.pos.y == 0.0, true)
 
 
-# Demi, whose helper's blow meets the other one: the level stops by name, says so to a player, and begins again two seconds later with full power
-func _stop(name: String, touch) -> void:
+# Down and a+b, until the one it hits stands again
+func _demi(touch, hero) -> void:
 	_finger(0, true, STICK)
 	_drag(0, STICK + Vector2(0, 70))
 	await _press(_between(touch, "LK", "MK"))
 	_finger(0, false, Vector2.ZERO)
-	for i in 200:
-		if _level.halts.is_empty():
-			await physics_frame
+	_is("his state", hero.state_no, 3020)
+	await _wait(360)
+
+
+# Something no move is ready for, as this file has it reached: the level stops by name, says so to a player, and begins again two seconds later with full power
+func _stop(name: String, _touch) -> void:
+	_level.world.Unported.reached("nothing, by moves.gd")
+	await _wait(2)
 	var why: String = "" if _level.halts.is_empty() else _level.halts[0]
-	_is("the stop names a helper's hit (%s)" % why, why.contains("a hit by a helper"), true)
-	_is("what a player is told", _level._halt_line, "Demi is not ready yet. Starting again.")
+	_is("the stop has its name (%s)" % why, why.contains("nothing, by moves.gd"), true)
+	_is("what a player is told", _level._halt_line, "This move is not ready yet. Starting again.")
 	_is("it stands still", _level.world == _world, true)
 	await _wait(125)
 	_is("it has begun again", _level.world != _world and _level.halts.size() == 1, true)
@@ -369,6 +392,7 @@ func _after() -> void:
 		if e.life != _life[who]:
 			_losses[who].append([world.ticks, _life[who] - e.life])
 			_life[who] = e.life
+		_paths.get_or_add(who, {})[world.ticks] = [Vector2(e.pos.x, e.pos.y), e.state_no]
 		_trace.store_line("%d %s %d %s%s %s %s %d" % [world.ticks, who, e.state_no, e.state_type, e.move_type, e.pos.x, e.pos.y, e.life])
 	for p in world.projectiles:
 		_shots.append([world.ticks, p.id])
@@ -388,6 +412,12 @@ func _after() -> void:
 		if h.destroyed: # between two ticks, with the one who had it
 			continue
 		_helper(h, hero)
+		if h.state_no in CHAIN:
+			var one: Array = _chain.get_or_add(h.id, [world.ticks, 0, Vector2(h.pos.x, h.pos.y), 0])
+			one[1] = world.ticks
+			if h.state_no == CHAIN[1] and one[3] == 0:
+				one[3] = world.ticks
+			_is("a link's ground, tick %d" % world.ticks, h.ground_y, hero.ground_y)
 		_trace.store_line("%d helper %d %d %s %s" % [world.ticks, h.helper_id, h.state_no, h.pos.x, h.pos.y])
 	if _named.has(_scene.get("wears", "")):
 		var wearer = _named[_scene["wears"]]
@@ -477,6 +507,33 @@ func _check_mask() -> void:
 	_is("one mask", on.values().all(func(n: int) -> bool: return n == 1), true)
 	if _scene.get("then", "") == "over":
 		_is("somebody else has been nearer to him", _farther, true)
+
+
+# Demi: its five helpers, each made by the one before, and the way of whom the last one hits (oracle/probes/p83-bola-demi.md)
+func _check_chain() -> void:
+	var t: int = _begins(3020)[0]
+	var hero_at: Vector2 = _paths[HERO][t][0]
+	var way := 1.0 if hero_at.x < _paths.get(_scene.get("near", ""), {t: [Vector2.INF]})[t][0].x else -1.0
+	var hit := t + 92
+	var at := hero_at + Vector2(50 * way, -30)
+	_is("how many links", _chain.size(), 5)
+	for i in _chain.size():
+		var one: Array = _chain.values()[i]
+		_is("the ticks of link %d" % i, one.slice(0, 2), [t + 42 + 10 * i, t + 91 + 10 * i])
+		_is("where link %d is made" % i, one[2], at, 0.01)
+		_is("when link %d has hit" % i, one[3], hit + 1 if i == 4 and not _scene["hits"].is_empty() else 0)
+		if _scene.has("near"):
+			var to: Vector2 = _paths[_scene["near"]][t][0] - at
+			var size := 0.2 * (i + 1)
+			at += Vector2(way * floorf(minf(50.0, int(to.x * way) * size * size + 1e-5)), floorf(minf(50.0, int(to.y) * size + 1e-5)))
+	for who: String in _scene["hits"]:
+		var path: Dictionary = _paths[who]
+		var from: Vector2 = path[hit - 1][0]
+		for n in range(1, 101):
+			_is("where %s is %d ticks after the hit" % [who, n], path[hit + n], [Vector2(from.x, maxf(from.y - 0.8 * n, _scene.get("top", -INF))), 3021])
+		_is("when %s loses it" % who, _losses[who].map(func(l: Array) -> int: return l[0]), [hit + 101])
+		_is("%s is out of his states" % who, path[hit + 101][1] == 3021, false)
+		_is("where %s ends" % who, path[path.keys()[-1]][0], Vector2(from.x, _scene.get("falls", from.y)), 0.5)
 
 
 # Bola Atomica each time, the electrons it leaves, and 1200
@@ -582,7 +639,9 @@ func _check_power() -> void:
 
 func _is(what: String, got: Variant, want: Variant, by := 0.0) -> void:
 	var good: bool = got == want
-	if by > 0.0:
+	if want is Array and want.size() == 2 and want[0] is Vector2: # a place, near enough, and a state
+		good = got[0].distance_to(want[0]) <= 0.01 and got[1] == want[1]
+	elif by > 0.0:
 		good = got.distance_to(want) <= by if want is Vector2 else absf(got - want) <= by
 	if not good:
 		_wrong.append("%s is %s, not %s" % [what, got, want])

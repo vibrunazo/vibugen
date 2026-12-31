@@ -220,8 +220,6 @@ PLANTS = [ # what it is called, what is written, what the plant has; and the fil
     ('his power comes back in the middle of a move', 'if full_power and hero.ctrl:', 'if full_power:', LEVEL),
     ('his power never comes back', 'if full_power and hero.ctrl:', 'if full_power and world.ticks == 0:', LEVEL),
     ('a check cannot turn full power off', 'if full_power and hero.ctrl:', 'if hero.ctrl:', LEVEL),
-    ('a stop does not say which move it is', 'NOT_READY.get(e.state_no', 'NOT_READY.get(0', LEVEL),
-    ('a stop does not know the move by its helper', '[hero] + world.helpers[hero.player_no]', '[hero]', LEVEL),
 ]
 WORLD_FILES = ('arena/view.gd', 'arena/sounds.gd', WORLD, PROJECTILE, 'vibugen_runtime/core/entity.gd', 'vibugen_runtime/core/redirect.gd')
 

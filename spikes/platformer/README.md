@@ -31,8 +31,8 @@ low ceiling. To the left: a slope up to a plateau. The level is `level/level.tsc
 
 **Known to be wrong or missing:**
 
-- One of Bola's moves stops the game with a message as its blow meets somebody, and it starts again two seconds later: down held and Z+X ("Demi", state 3020), whose helper hits, which the runtime does not have yet.
-- His other moves with a helper work ("Helpers"): back held and A+S with the facing locked (Flash, 1210), Z+X with no direction (Bola Atomica, 3200), up to three times, and with it Z+A (his teleport, 1200), a direction held right after. Each
+- All of Bola's moves play. A move the runtime could not do yet would stop the game with a message, and it would start again two seconds later.
+- His moves with a helper ("Helpers"): down held and Z+X (Demi, 3020: five balls go to the nearest one, who rises and loses half his life; "Demi"), back held and A+S with the facing locked (Flash, 1210), Z+X with no direction (Bola Atomica, 3200), up to three times, and with it Z+A (his teleport, 1200), a direction held right after. Each
   level makes his attacks stronger by half, as his own files say, and the quake (3010) by that twice: 210 at none, 1,312 at three, which kills from full life.
 - The three with a projectile work ("Projectiles"): down held and X in the air, more than 20 up (1600); forward held and Z+X (3010); forward held and A+S (3000). They reach one who is three screens away, or behind a wall.
 - He has full power whenever he has control ("Full power"), and nothing shows how much he has in the middle of a move.
@@ -575,7 +575,7 @@ his power to his own most, `data.power` (3,000). Without control nothing is adde
 1,000), and the recovery (1500: y+b held with less than 999 life, 12 life for 100 power). Within reach too, and they stop the level by name: a+b on the ground with no direction (3200, bola.cmd 715; the last of the a+b moves, it asks for no direction) and
 down with a+b (3020). 1210 asks for no power and stopped it before.
 
-**What the screen says at such a stop**: first a line for a player, "Demi is not ready yet. Starting again." (3020, his or his helper's; "This move" any other; Bola Atomica and Flash were named so until "Helpers"), below it, small, the technical line as before.
+**What the screen says at such a stop**: first a line for a player, "This move is not ready yet. Starting again." (Bola Atomica, Flash and Demi were named by it until they came: "Helpers", "Demi"), below it, small, the technical line as before.
 
 **Expected**, written before any of it ran (`check/moves.gd`, by touch as the scenes with a projectile, and in the same three windows). The damages are those IKEMEN GO gave in probes 68 (the hold's supers), 74 (the recovery) and 79 (.07 of the power):
 
@@ -831,7 +831,7 @@ him first, however far he is, and dead too. When he leaves the level the helper 
   said here.
 - `teleport_off`: from the lower ledge at 150, to the left and down: `y` adds nothing on the ground, so 180 along from 144, for he has walked 6 to turn round: to -36 with the ledge's height. **From reading**: he is over the edge, not in an attack, so he goes to 50 at once, on T + 11 and not T + 16, and falls to the floor.
 - `teleport_pit`: from 380 to 560, over the pit: he falls into it and stands again where he began, his electron with him.
-- `stop_down`: Demi with the second Bola 50 before him: it plays until its helper's blow meets him, and the level stops by name there. `stop_ab` and `stop_back` are gone: those moves play.
+- `stop_down`: Demi with the second Bola 50 before him: it plays until its helper's blow meets him, and the level stops by name there. `stop_ab` and `stop_back` are gone: those moves play. (`stop_down` went too, with "Demi".)
 
 **Every other scene keeps its bytes**: all of `check/moves.gd`'s others, `check/run.gd`, `check/bodies.gd`, `check/come_and_go.gd` and the flights.
 
@@ -863,6 +863,30 @@ head and there still while others come, the teleport's afterimage.
 of the level's from before**: with his feet exactly 1 under a platform's underside the look for a floor began on that edge, where Godot's ray answers with no normal, and it was taken for a floor: he was lifted by 1, for a tick. A surface that does not look up is none now (`check/places.gd`, "just under a ceiling").
 
 **The time** (`check/crowd_time.gd` with `electrons`, the editor's build on the desktop, three runs, another project's tests beside them): two Bolas at level 3 with three electrons each take 2.3 to 2.5 ms a tick, 0.13 of it the level's answers.
+
+### Demi
+
+3020, down and a + b on the ground, for 2,000 power. What it is in a fight is probe 83's (`oracle/probes/p83-bola-demi.md`): he makes a helper 50 before him and 30 up on T + 42, which makes the next, a fifth bigger, ten ticks later, and so on to the fifth. Each goes a part of the way to P2. The fifth hits on T + 92, everybody its box meets. They are
+in Bola's 3021 from then on: up by 0.8 a tick for 100 ticks, with nothing able to hit them. On T + 193 they lose half their life and go to their own 5050.
+
+**What the level does with it.** Nothing new is asked of it. The chain goes through walls, floors and ceilings, as every helper of type normal does. It goes to the nearest one **in his reach** (320 along, 50 up or down), for `P2Dist` is P2's: with nobody there it stays where it began, 50 before him, and hits who is there. Whoever is hit rises as in any state:
+walls and ceilings stop him, platforms one jumps through do not, and he comes down on what is under him then.
+
+**Expected** (`check/moves.gd`, by touch, three windows), written before any run of it. In every one: the five helpers, each on its 50 ticks and at its place, on his ground; the power 1,000 left; and those it hits, on each of the 100 ticks.
+
+| Scene | Expected |
+|---|---|
+| `demi_bola` | the second Bola 50 before him: the first helper is on him, and so are the others. He loses 500, rises to 80 and comes down where he was |
+| `demi_far` | 200 before him: the chain comes to 171 from where he stands, and its last box, 41 to each side, reaches him |
+| `demi_box` | to the left, a plain box of 200 life, 90 away: it loses 100, rises and comes down as a character does |
+| `demi_three` | a ball 45, Bola 80 before him, a box 60 behind: the chain goes to the ball, and both before him are hit on one tick, the ball for 100, Bola for 500. The box is not |
+| `demi_ledge` | from the floor, Bola 80 before him and 60 up, on the lower ledge: he is out of reach, so the chain stays 50 before him; the last box meets him all the same. He rises from the ledge and comes down on it |
+| `demi_ceiling` | under the low ceiling, from the far floor at -20: he rises to -50, where his head is at the ceiling, and stays there until T + 192. He comes down on the far floor |
+| `demi_platform` | under the platform one jumps through, whose top is 66 2/3 up: he rises through it to 80, and comes down **on it** |
+| `demi_alone` | nobody: five helpers at one place, and nothing else |
+| `stop` | the level told of something not ported: it stops by name, says so, and begins again after two seconds. No move does that now, so the check has it reached |
+
+Every other scene keeps its bytes. **Expected of random keys**: no rule broken and no stop at all.
 
 ## Turning by key
 
