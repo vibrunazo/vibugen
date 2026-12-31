@@ -31,8 +31,9 @@ low ceiling. To the left: a slope up to a plateau. The level is `level/level.tsc
 
 **Known to be wrong or missing:**
 
-- Three of Bola's moves stop the game with a message, and it starts again two seconds later. They make a helper, which the runtime does not have yet: back held and A+S ("Flash", state 1210); down held and Z+X ("Demi", 3020); Z+X with no
-  direction ("Bola Atomica", 3200). His teleport (Z+A, state 1200) needs what 3200 gives him, so it never comes out.
+- One of Bola's moves stops the game with a message as its blow meets somebody, and it starts again two seconds later: down held and Z+X ("Demi", state 3020), whose helper hits, which the runtime does not have yet.
+- His other moves with a helper work ("Helpers"): back held and A+S with the facing locked (Flash, 1210), Z+X with no direction (Bola Atomica, 3200), up to three times, and with it Z+A (his teleport, 1200), a direction held right after. Each
+  level makes his attacks stronger by half, as his own files say, and the quake (3010) by that twice: 210 at none, 1,312 at three, which kills from full life.
 - The three with a projectile work ("Projectiles"): down held and X in the air, more than 20 up (1600); forward held and Z+X (3010); forward held and A+S (3000). They reach one who is three screens away, or behind a wall.
 - He has full power whenever he has control ("Full power"), and nothing shows how much he has in the middle of a move.
 - One whose head is above a ceiling that goes through his body goes on up through it ("A place taken from another's"). Only one put where another is gets there.
@@ -574,7 +575,7 @@ his power to his own most, `data.power` (3,000). Without control nothing is adde
 1,000), and the recovery (1500: y+b held with less than 999 life, 12 life for 100 power). Within reach too, and they stop the level by name: a+b on the ground with no direction (3200, bola.cmd 715; the last of the a+b moves, it asks for no direction) and
 down with a+b (3020). 1210 asks for no power and stopped it before.
 
-**What the screen says at such a stop**: first a line for a player, "Bola Atomica is not ready yet. Starting again." (3200; "Demi" 3020, "Flash" 1210, "This move" any other), below it, small, the technical line as before.
+**What the screen says at such a stop**: first a line for a player, "Demi is not ready yet. Starting again." (3020, his or his helper's; "This move" any other; Bola Atomica and Flash were named so until "Helpers"), below it, small, the technical line as before.
 
 **Expected**, written before any of it ran (`check/moves.gd`, by touch as the scenes with a projectile, and in the same three windows). The damages are those IKEMEN GO gave in probes 68 (the hold's supers), 74 (the recovery) and 79 (.07 of the power):
 
@@ -815,7 +816,7 @@ him first, however far he is, and dead too. When he leaves the level the helper 
 **What is played** (`check/moves.gd`, by touch, three windows as the others). T is the first tick of a move's state.
 
 - **Every tick of every scene with a helper**: an electron (7100) is at his place plus its own variables 21, along his facing, and 22; the 8000 is 40 above him; the mask is 5 before and 60 above the one who wears it (its size's head, and 10 down). **Run** in IKEMEN GO's own traces: 5,809 of 5,809 electrons
-  (p81a to c) and 212 of 212 masks (p79a and b) are there.
+  (p81a to c) and 212 of 212 masks (p79a and b) are there. One who is pushed after the mask's turn has it a tick later where he is, for the push is the tick's last move.
 - `flash_bola`: at -60, 0, the second Bola at 40, 0; the facing locked, back and x + y. 1210; he loses 10 on T + 15; the mask is there from T + 17 for 360 ticks, `var(13)`'s, and gone after. He has control again within 60 ticks.
 - `flash_three`: at 0, 0, a ball at 45, Bola at 80, a box at -60, who came in the order Bola, box, ball: all three lose 10 on the same tick. The mask is on the ball, the nearest and the last who came, and stays on him while the hero jumps over him and somebody else is the nearest to the hero.
 - `flash_high`: from 380 he hits Bola on the upper ledge, 60 along and 121 up, and a box 340 along on the floor: nobody is in his reach (320 along, 50 up), so he has no P2 and the mask is made at the level's 0, 0, where the box is near. It is on Bola's head: a helper counts from where its player stands, and with nobody in reach takes the nearest all the same.
@@ -825,10 +826,10 @@ him first, however far he is, and dead too. When he leaves the level the helper 
 - `flash_pit`: the box stands 40 behind him. With the mask on, he is put over the pit, so the box is nearer to the mask than he is: it goes with him all the same, and ends as he leaves.
 - `atomica`: a + b three times. It costs 1,000 more each time (hiper.sts 659: 1,000 + 1,000 for each level he has), and the level gives him his 3,000 back as he has control, so he has 2,000, 1,000 and 0 left. The third time, from level 2 to 3, is in no trace of IKEMEN GO's: what is expected of it is only **read**. After each T + 71 there are one, two and three electrons and none of the level before; the 8000 is there from T + 1 to T + 80; he has control from T + 100, as in probe 81.
 - `atomica_ledge`: once, on the lower ledge; then he walks off it to the left, and jumps: the electron is where it must be on every tick, over the ledge's ground, the floor's, and between them.
-- `teleport_flat`: 3200 first, for 1200 asks for level 1. Then x + a, and forward from the next tick on, so nine ticks of it: from -120 to 60. `teleport_up`: up and forward: to 60, 90 up, from where he falls. `teleport_wall`: from 0, forward: 90, at the lower ledge's wall.
+- `teleport_flat`: 3200 first, for 1200 asks for level 1. Then x + a, and forward from the next tick on, so nine ticks of it: from -120 to 60. `teleport_up`: with *Jump* held too, which is up on the touch controls, for their stick has none: to 60, 90 up, from where he falls. `teleport_wall`: from 0, forward: 90, at the lower ledge's wall.
 - `teleport_ledge`: from 30, up and forward, is 180 along and 90 up, which would be over the lower ledge (60 high, from 100 on). **From reading the code**: he stops at its wall, at 90, and falls to the floor there, for the level asks for a wall at the height he leaves from. As Double Team's swing: held as it is today, and
   said here.
-- `teleport_off`: from the lower ledge at 150, to the left and down: `y` adds nothing on the ground, so 180 along, to -30 with the ledge's height. **From reading**: he is over the edge, not in an attack, so he goes to 50 at once, on T + 11 and not T + 16, and falls to the floor.
+- `teleport_off`: from the lower ledge at 150, to the left and down: `y` adds nothing on the ground, so 180 along from 144, for he has walked 6 to turn round: to -36 with the ledge's height. **From reading**: he is over the edge, not in an attack, so he goes to 50 at once, on T + 11 and not T + 16, and falls to the floor.
 - `teleport_pit`: from 380 to 560, over the pit: he falls into it and stands again where he began, his electron with him.
 - `stop_down`: Demi with the second Bola 50 before him: it plays until its helper's blow meets him, and the level stops by name there. `stop_ab` and `stop_back` are gone: those moves play.
 
@@ -845,6 +846,23 @@ the 177 older ones.
 
 **The walking helper is a limit.** A helper that walks by its own speed goes over a ledge and stays at the height it was made at, and goes through walls.
 Of 61 character folders with helpers on disk, 2 have one that begins in a standing state with a speed of its own (**read**, a search).
+
+**What the runs gave.** The first of the touch scenes: 43 of 48 as expected. The other five, all mended before the second:
+
+- `flash_three`: the hero pushes the ball at a tick's end, after the mask's turn, so the mask is there a tick later. That is said above now.
+- `teleport_up`, `teleport_ledge`: the touch controls' stick has no up, *Jump* is it. The scenes hold it now.
+- `teleport_off`: he walks 6 to turn round, so he goes from 144 to -36, not from 150 to -30.
+- `stop_down`: the check had no place for that helper, and **the level told a player "This move", not "Demi"**: he had left the state by the time his helper hit. It asks his helpers' states too now.
+
+Then 48 of 48 in three windows, 28 of 28 places, and every other scene, the flights, the bodies and the comings with the bytes they had. **On the screen** (seven pictures): the star over him, the electrons' trails, the white of Flash, the mask on Bola's
+head and there still while others come, the teleport's afterimage.
+
+**Planted**: 192 mistakes now, each caught. Two were not at first: the mask on a plain body's head was held against the number the plant changes (it is the body's own top now), and `World.leave` cleared a list of who hit whom twice, once in what it shares with a helper's end since: the older line is gone.
+
+**Random keys**, 36 runs of 12,000 ticks, half with little power: no rule broken in the last, 279 enemies gone, 10 stops by name, all "a hit by a helper" in 3020. Before it three rules had to know the new moves: 1200 puts him up to 200 along, and a quake with three electrons takes 1,312. And they found **a mistake
+of the level's from before**: with his feet exactly 1 under a platform's underside the look for a floor began on that edge, where Godot's ray answers with no normal, and it was taken for a floor: he was lifted by 1, for a tick. A surface that does not look up is none now (`check/places.gd`, "just under a ceiling").
+
+**The time** (`check/crowd_time.gd` with `electrons`, the editor's build on the desktop, three runs, another project's tests beside them): two Bolas at level 3 with three electrons each take 2.3 to 2.5 ms a tick, 0.13 of it the level's answers.
 
 ## Turning by key
 

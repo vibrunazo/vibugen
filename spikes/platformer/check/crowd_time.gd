@@ -1,6 +1,7 @@
 # What the level's answers cost: the hero and 20 more Bolas walking to and fro on the floor and the ledges, a whole tick timed with the level's
 # surroundings and with the fight's (twin.gd), in turns of 120 ticks, the median of each, and of it the time inside the surroundings' own calls.
-# Prints the rays asked for in a tick too. Through the kit's scratch runner, with nothing else running.
+# Prints the rays asked for in a tick too. With "electrons": the hero and one more, each at level 3 with his three electrons.
+# Through the kit's scratch runner, with nothing else running.
 extends SceneTree
 
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
@@ -9,11 +10,12 @@ const Support = preload("res://vibugen_runtime/core/support.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
-const MORE := 20
+const LEVEL_UP := 48 # a+b, Bola Atomica
 const TURNS := 41
 const TICKS := 120
 
 var _level
+var _more := 20
 
 
 # Passes each call on, and times it
@@ -52,6 +54,8 @@ class Timed extends "res://vibugen_runtime/core/fight_environment.gd":
 
 
 func _initialize() -> void:
+	if "electrons" in OS.get_cmdline_user_args():
+		_more = 1
 	_level = load("res://level/level.tscn").instantiate()
 	_level.empty = true
 	_level.alone = true
@@ -63,7 +67,7 @@ func _physics_process(_delta: float) -> bool:
 		return false
 	_level.set_physics_process(false)
 	var world = _level.world
-	for n in MORE:
+	for n in _more:
 		var e := Entity.new()
 		e.char_data = _level._data
 		e.state_owner = e.char_data
@@ -76,10 +80,12 @@ func _physics_process(_delta: float) -> bool:
 		e.commands.add_rows(e.char_data.commands)
 		world.add_player(e)
 		_level.environment.by_key.append(1 + 2 * n)
-	world.asked_palettes.resize(2 * MORE)
+	world.asked_palettes.resize(2 * _more)
 	world.asked_palettes.fill(1)
 	world.start_match()
 	world.intro = 0
+	if _more == 1:
+		_level_up(world)
 	var flat := Twin.new()
 	var times := [[], []]
 	var timed := [Timed.new(), Timed.new()]
@@ -110,7 +116,7 @@ func _physics_process(_delta: float) -> bool:
 		world.sound_events.clear()
 	for t: Array in times:
 		t.sort()
-	print("CROWD %d Bolas, halted '%s': a tick %.0f us in the level, %.0f in the fight's surroundings; %.1f rays a tick" % [MORE + 1, world.halt_reason,
+	print("CROWD %d Bolas and %d helpers, halted '%s': a tick %.0f us in the level, %.0f in the fight's surroundings; %.1f rays a tick" % [_more + 1, world.run_order.size() - _more - 1, world.halt_reason,
 		times[0][times[0].size() / 2], times[1][times[1].size() / 2], float(rays) / TURNS / TICKS])
 	for i in 2:
 		var parts := PackedStringArray()
@@ -120,6 +126,20 @@ func _physics_process(_delta: float) -> bool:
 			var us: float = timed[i].spent[what] / 1000.0 / turns / TICKS
 			sum += us
 			parts.append("%s %.0f" % [what, us])
-		print("  inside the %s's calls: %.0f us a tick, %.1f a Bola (%s)" % [["level", "fight"][i], sum, sum / (MORE + 1), ", ".join(parts)])
+		print("  inside the %s's calls: %.0f us a tick, %.1f a Bola (%s)" % [["level", "fight"][i], sum, sum / (_more + 1), ", ".join(parts)])
 	quit(0)
 	return false
+
+
+# Three times a+b with all his power, for each
+func _level_up(world) -> void:
+	for e in world.players:
+		StateRunner.change_state(e, 0, 0, 1, e.char_data)
+		_level.environment.put(e, Vector2(-120 + 60 * world.players.find(e), 0))
+	for level in 3:
+		for e in world.players:
+			e.power = 3000
+		for i in 130:
+			for e in world.players:
+				e.input_held = LEVEL_UP if i < 3 else 0
+			world.frame()

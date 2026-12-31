@@ -154,7 +154,7 @@ var pause_move_time := 0
 var prev_super_move_time := 0
 var prev_pause_move_time := 0
 var ignore_darken_time := 0
-# What a hit's result sets (core/hit_result.gd): AttackMulSet is refused, so attackMul stays 1; MoveHitVar's fields
+# What a hit's result reads and sets (core/hit_result.gd): attackMul, which AttackMulSet sets; MoveHitVar's fields
 # (mhv); hitdefContact; the fall's time and its flag the tick before; receivedHits; the defence multipliers, of which
 # DefenceMulSet sets customDefense and defenseMulDelay
 var attack_mul := [1.0, 1.0, 1.0, 1.0]

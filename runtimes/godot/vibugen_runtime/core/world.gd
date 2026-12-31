@@ -772,14 +772,13 @@ func leave(e: Entity) -> bool:
 	remove_projectiles(e)
 	for o in run_order:
 		o.targets.erase(e.id)
-		o.ghv.drop_player_id(e.id)
 		o.others_commands.erase(e.player_no)
 	enemy_near_changed = true
 	e.world = null
 	return true
 
 
-# Of an entity's targets, those bound to it go to their own 5050 (char.go 6782-6795)
+# None of an entity's targets has it for one who hit him any more, and those bound to it go to their own 5050 (char.go 6782-6795)
 func _let_go(e: Entity) -> void:
 	for id in e.targets:
 		var t := player_by_id(id)

@@ -14,7 +14,7 @@ bad=0
 for s in $scenes; do
 	good=1
 	known='still in use at exit'
-	case $s in stop_*) known="$known\|^ERROR: vibugen: not ported yet: state [0-9]* of bola, entered" ;; esac # what such a scene is for
+	case $s in stop_*) known="$known\|^ERROR: vibugen: not ported yet: hit detection: a hit by a helper" ;; esac # what such a scene is for
 	for w in $windows; do
 		if ! grep -q "^MOVES $s: as expected" "$out/$s.$w.log" || grep '^SCRIPT ERROR\|^ERROR' "$out/$s.$w.log" | grep -qv "$known"; then
 			good=0

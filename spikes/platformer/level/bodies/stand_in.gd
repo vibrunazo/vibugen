@@ -47,6 +47,8 @@ func _init(v: Victim, coord: Vector2i) -> void:
 	for side: String in ["ground.front", "ground.back", "air.front", "air.back"]:
 		data.constants["size." + side] = half_width / scale
 	data.constants["size.height"] = all.size.y / PIXELS / scale
+	data.constants["size.head.pos.x"] = 0.0
+	data.constants["size.head.pos.y"] = -all.size.y / PIXELS / scale
 	data.constants["data.life"] = v.get_health()
 	data.anims = data.anims.duplicate()
 	entity.char_data = data

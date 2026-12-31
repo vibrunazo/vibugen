@@ -1,5 +1,5 @@
-# Bola's three moves with a projectile in the level, and what full power puts within reach, played by fingers on its touch controls and held
-# against what README.md expects of them ("Projectiles", "Full power"). Units are the characters', 3 of Godot's pixels each. Through the kit's scratch runner:
+# Bola's three moves with a projectile in the level, what full power puts within reach, and his moves with a helper, played by fingers on its touch
+# controls and held against what README.md expects of them ("Projectiles", "Full power", "Helpers"). Units are the characters', 3 of Godot's pixels each. Through the kit's scratch runner:
 #   check/moves.gd -- --touch <scene> <width>x<height> <trace>     prints "MOVES <scene>: as expected", or what is not
 extends SceneTree
 
@@ -9,9 +9,11 @@ const BOLA := "bola"
 const LEDGE := -181 / 3.0 # the lower ledge's height
 const FAR := -20.0 # the far floor's
 const PLATEAU := -200 / 3.0 # and the plateau's, at the left
-const AFTER := {"beam": 47, "quake": 35, "stamp": 5} # how long each move's projectiles are there when they meet nobody
-const IDS := {"beam": 7000, "quake": 7010, "stamp": 7016}
-const STOPS := {"ab": [3200, "Bola Atomica"], "down": [3020, "Demi"], "back": [1210, "Flash"]} # the moves that make a helper: the state, and the name a player is told
+const AFTER := {"beam": 47, "quake": 35, "stamp": 5, "flash": 0} # how long each move's projectiles are there when they meet nobody
+const IDS := {"beam": 7000, "quake": 7010, "stamp": 7016, "flash": 1210}
+const MASK := 1212 # the states of his helpers: Flash's mask on somebody's head,
+const FIGURE := 8000 # what stands over him in Bola Atomica,
+const ELECTRON := 7100 # and an electron
 const CROSSED := 3.0 # what 819 goes forward in its first tick, and
 const FELL := 1.0 # up
 # at: where he begins, bola: the second one, box and ball: plain bodies; left: he turns there first. hits: what each loses, hit by hit
@@ -51,9 +53,24 @@ const SCENES := {
 	"double_slope": {"at": Vector2(-60, 0), "hits": {}, "power": 3000, "states": [1700]},
 	"double_edge": {"at": Vector2(480, 0), "hits": {}, "power": 3000, "states": [1700, 50], "ends": Vector2(480, 0)}, # as things are: into the pit
 	"double_wall": {"at": Vector2(85, 0), "hits": {}, "power": 3000, "states": [1700], "ends": Vector2(-4.76, 0)}, # and away from the wall
-	"stop_ab": {"at": Vector2(-60, 0), "hits": {}, "power": 3000, "states": []},
-	"stop_down": {"at": Vector2(-60, 0), "hits": {}, "power": 3000, "states": []},
-	"stop_back": {"at": Vector2(-60, 0), "hits": {}, "power": 3000, "states": []},
+	"stop_down": {"at": Vector2(-60, 0), "bola": Vector2(-10, 0), "hits": {}, "power": 1000, "states": []},
+	# wears: who has the mask; then: what comes after the flash
+	"flash_bola": {"at": Vector2(-60, 0), "bola": Vector2(40, 0), "hits": {"bola": [10]}, "wears": "bola"},
+	"flash_three": {"at": Vector2(0, 0), "bola": Vector2(80, 0), "ball": Vector2(45, 0), "box": Vector2(-60, 0), "hits": {"bola": [10], "ball": [10], "box": [10]}, "wears": "ball", "then": "over"},
+	"flash_high": {"at": Vector2(380, 0), "bola": Vector2(320, 2 * LEDGE), "box": Vector2(40, 0), "hits": {"bola": [10], "box": [10]}, "wears": "bola"},
+	"flash_again": {"at": Vector2(-60, 0), "bola": Vector2(40, 0), "hits": {}, "wears": "bola", "then": "again"},
+	"flash_box": {"at": Vector2(-60, 0), "box": Vector2(20, 0), "hits": {"box": [10]}, "wears": "box"},
+	"flash_dies": {"at": Vector2(-60, 0), "bola": Vector2(-15, 0), "hits": {"bola": [10, 1]}, "wears": "bola", "then": "kick"},
+	"flash_pit": {"at": Vector2(380, 0), "bola": Vector2(430, 0), "box": Vector2(470, 0), "hits": {"bola": [10], "box": [10]}, "wears": "bola", "then": "pit"},
+	# levels: how often he takes one; to: where 1200 puts him on its 12th tick; ends: and where he is in the end
+	"atomica": {"at": Vector2(-60, 0), "hits": {}, "levels": 3},
+	"atomica_ledge": {"at": Vector2(150, LEDGE), "left": true, "hits": {}, "levels": 1, "then": "walk"},
+	"teleport_flat": {"at": Vector2(-120, 0), "hits": {}, "levels": 1, "stick": Vector2(70, 0), "to": Vector2(60, 0), "goes": [1200, 52], "ends": Vector2(60, 0)},
+	"teleport_wall": {"at": Vector2(0, 0), "hits": {}, "levels": 1, "stick": Vector2(70, 0), "to": Vector2(90, 0), "goes": [1200, 52], "ends": Vector2(90, 0)},
+	"teleport_up": {"at": Vector2(-120, 0), "hits": {}, "levels": 1, "stick": Vector2(70, 0), "jump": true, "to": Vector2(60, -90), "goes": [1200, 50], "ends": Vector2(60, 0)},
+	"teleport_ledge": {"at": Vector2(30, 0), "hits": {}, "levels": 1, "stick": Vector2(70, 0), "jump": true, "to": Vector2(90, -90), "goes": [1200, 50], "ends": Vector2(90, 0)},
+	"teleport_off": {"at": Vector2(150, LEDGE), "left": true, "hits": {}, "levels": 1, "stick": Vector2(-50, 50), "to": Vector2(-36, LEDGE), "goes": [50, 50], "ends": Vector2(-36, 0)},
+	"teleport_pit": {"at": Vector2(380, 0), "hits": {}, "levels": 1, "stick": Vector2(70, 0), "to": Vector2(560, 0), "goes": [50, 50], "ends": Vector2(380, 0)},
 }
 const SIZES := {"box": 97.5, "ball": 60.0} # from a body's place to its feet, in pixels
 
@@ -76,6 +93,10 @@ var _made := {} # by a projectile's id: its height when it was first seen
 var _slipped := 0.0 # how high over the floor he was after landing with the stamp
 var _went := [] # tick by tick: his state, his power, and whether he has control as it ends
 var _ended: Array[Vector2] = [] # and where he is
+var _helpers := {} # by the state of his helpers: on which ticks there were how many
+var _wore := -1 # the last tick on which the one who has the mask was in the level
+var _wearer_was := INF # where he was along, a tick before
+var _farther := false # somebody else was nearer to him than that one
 
 
 func _initialize() -> void:
@@ -88,7 +109,7 @@ func _initialize() -> void:
 	_level.alone = not _scene.has(BOLA)
 	_level.start_other = _scene.get(BOLA, Vector2.ZERO)
 	_level.still = not (_scene.has("rides") or _scene.has("slips"))
-	_level.full_power = _scene.has("power")
+	_level.full_power = _scene.has("power") or _scene.has("levels")
 	_level.start = _scene["at"]
 	var enemies: Node = _level.get_node("Enemies")
 	for body in enemies.get_children():
@@ -144,6 +165,24 @@ func _play(name: String) -> void:
 		await _press(_between(touch, "LP", "MP"))
 	elif _move == "stop":
 		await _stop(name, touch)
+		return
+	elif _move == "flash":
+		await _flash(touch, hero)
+		if _scene.get("then", "") == "again":
+			await _again(touch)
+		else:
+			_check()
+			_check_mask()
+		_end(name)
+		return
+	elif _scene.has("levels"):
+		for i in _scene["levels"]:
+			await _press(_between(touch, "LK", "MK"))
+			await _wait(120)
+		await _after_levels(touch, hero)
+		_check()
+		_check_levels()
+		_end(name)
 		return
 	elif _move == "stamp":
 		_finger(1, true, _middle(touch, "Jump"))
@@ -204,22 +243,87 @@ func _hold(name: String, touch, hero) -> void:
 		_finger(0, false, STICK)
 
 
-# A move that makes a helper: the level stops by name, says so to a player, and begins again two seconds later with full power
-func _stop(name: String, touch) -> void:
-	var of: String = name.get_slice("_", 1)
-	if of == "back":
-		_finger(2, true, _middle(touch, "Lock facing: off"))
-		await _wait(2)
-		_is("facing locked", _level.environment.keep_facing, true)
-	if of != "ab":
-		_finger(0, true, STICK)
-		_drag(0, STICK + (Vector2(0, 70) if of == "down" else Vector2(-70, 0)))
-	await _press(_between(touch, "LP", "MP") if of == "back" else _between(touch, "LK", "MK"))
+# Back and x+y with the facing locked, and what the scene has after it; the mask is there for 360 ticks
+func _flash(touch, hero) -> void:
+	if _scene.get("then", "") == "kick":
+		_named[BOLA].life = 11
+		_life[BOLA] = 11
+	_finger(2, true, _middle(touch, "Lock facing: off"))
+	await _wait(2)
+	_is("facing locked", _level.environment.keep_facing, true)
+	_finger(0, true, STICK)
+	_drag(0, STICK - Vector2(70 * hero.facing, 0))
+	await _press(_between(touch, "LP", "MP"))
+	_is("his state", hero.state_no, 1210)
 	for finger in [0, 2]:
 		_finger(finger, false, Vector2.ZERO)
+	await _wait(60)
+	_is("he has control again", hero.ctrl, true)
+	match _scene.get("then", ""):
+		"over":
+			_finger(0, true, STICK)
+			_drag(0, STICK + Vector2(70 * hero.facing, 0))
+			_finger(1, true, _middle(touch, "Jump"))
+			await _wait(90)
+			_finger(1, false, Vector2.ZERO)
+			_finger(0, false, STICK)
+		"kick":
+			await _press(_middle(touch, "LK"))
+		"pit":
+			_level.environment.put(_named[BOLA], Vector2(540, -20))
+		"again":
+			return
+	await _wait(360)
+
+
+# The level begins again while the mask is on: nothing knows of it any more, for the new world gives the same ids again
+func _again(touch) -> void:
+	var kept: Dictionary = _level.environment._stands_by
+	_is("whose the mask is", kept.values(), [_named[BOLA].id])
+	touch.restart.emit()
+	await _wait(5)
+	_is("it has begun again", _level.world != _world, true)
+	_is("nobody has a helper", _level.world.helpers.values().all(func(of: Array) -> bool: return of.is_empty()), true)
+	_is("who stands by whom", kept.size(), 0)
+
+
+# With level 1 at least: 1200 with the stick held from its second tick to its tenth, or he walks and jumps
+func _after_levels(touch, hero) -> void:
+	if _scene.has("stick"):
+		_finger(1, true, _between(touch, "LP", "LK"))
+		await _wait(1)
+		_finger(0, true, STICK)
+		_drag(0, STICK + _scene["stick"])
+		if _scene.has("jump"): # which is up: the stick has none
+			_finger(2, true, _middle(touch, "Jump"))
+		await _wait(10)
+		for finger in [0, 1, 2]:
+			_finger(finger, false, Vector2.ZERO)
+		await _wait(200)
+	elif _scene.get("then", "") == "walk":
+		_finger(0, true, STICK)
+		_drag(0, STICK + Vector2(70 * hero.facing, 0))
+		await _wait(60)
+		_finger(1, true, _middle(touch, "Jump"))
+		await _wait(60)
+		for finger in [0, 1]:
+			_finger(finger, false, Vector2.ZERO)
+		await _wait(30)
+		_is("he has walked off the ledge", hero.pos.x < 90.0 and hero.pos.y == 0.0, true)
+
+
+# Demi, whose helper's blow meets the other one: the level stops by name, says so to a player, and begins again two seconds later with full power
+func _stop(name: String, touch) -> void:
+	_finger(0, true, STICK)
+	_drag(0, STICK + Vector2(0, 70))
+	await _press(_between(touch, "LK", "MK"))
+	_finger(0, false, Vector2.ZERO)
+	for i in 200:
+		if _level.halts.is_empty():
+			await physics_frame
 	var why: String = "" if _level.halts.is_empty() else _level.halts[0]
-	_is("the stop names state %d and Helper (%s)" % [STOPS[of][0], why], why.contains("state %d" % STOPS[of][0]) and why.contains("the controller Helper"), true)
-	_is("what a player is told", _level._halt_line, STOPS[of][1] + " is not ready yet. Starting again.")
+	_is("the stop names a helper's hit (%s)" % why, why.contains("a hit by a helper"), true)
+	_is("what a player is told", _level._halt_line, "Demi is not ready yet. Starting again.")
 	_is("it stands still", _level.world == _world, true)
 	await _wait(125)
 	_is("it has begun again", _level.world != _world and _level.halts.size() == 1, true)
@@ -280,6 +384,17 @@ func _after() -> void:
 			_is("its height", p.pos.y, _made[p.id])
 			if _shots.size() == 1:
 				_is("its place from the camera's middle", p.pos.x - _camera, -160.0 * hero.facing, 0.01)
+	for h in world.helpers[hero.player_no]:
+		if h.destroyed: # between two ticks, with the one who had it
+			continue
+		_helper(h, hero)
+		_trace.store_line("%d helper %d %d %s %s" % [world.ticks, h.helper_id, h.state_no, h.pos.x, h.pos.y])
+	if _named.has(_scene.get("wears", "")):
+		var wearer = _named[_scene["wears"]]
+		_wore = world.ticks
+		if world.ticks in _helpers.get(MASK, {}):
+			for e in _named.values():
+				_farther = _farther or e != hero and absf(e.pos.x - hero.pos.x) < absf(wearer.pos.x - hero.pos.x)
 	if hero.state_no == 819 and _went[-1][0] != 819:
 		var back := Vector2(_camera - (200 - CROSSED) * hero.facing, _scene.get("back", _ground) - 110 - FELL)
 		back.x = _scene.get("back_x", back.x)
@@ -312,6 +427,80 @@ func _after() -> void:
 	_camera = world.camera.pos[0]
 	_before = Vector2(hero.pos.x, hero.pos.y)
 	_ground = hero.ground_y
+
+
+# Where one of his helpers is on this tick
+func _helper(h, hero) -> void:
+	var on: Dictionary = _helpers.get_or_add(h.state_no, {})
+	on[_level.world.ticks] = on.get(_level.world.ticks, 0) + 1
+	var by = hero
+	var want: Vector2
+	match h.state_no:
+		ELECTRON:
+			want = Vector2(hero.facing * h.vars.get(21, 0), h.vars.get(22, 0))
+			if _began_again(hero): # it follows with the next tick
+				return
+		FIGURE:
+			want = Vector2(0, -40)
+		MASK:
+			by = _named.get(_scene.get("wears", ""), hero)
+			want = Vector2(5 * by.facing, 10 - (2 * SIZES[_scene["wears"]] / 3.0 if SIZES.has(_scene["wears"]) else 70.0)) # their heads: Bola's constant, or a body's top
+			if h.pos.x - want.x == _wearer_was: # he was pushed after its turn, and it follows with the next tick
+				want.x += _wearer_was - by.pos.x
+			_wearer_was = by.pos.x
+		_:
+			return
+	_is("where helper %d is, tick %d" % [h.state_no, _level.world.ticks], Vector2(h.pos.x, h.pos.y), Vector2(by.pos.x, by.pos.y) + want, 0.01)
+	_is("its ground, tick %d" % _level.world.ticks, h.ground_y, by.ground_y)
+
+
+# Out of the level, he stands again where he began, after his helpers' turns
+func _began_again(hero) -> bool:
+	return not _ended.is_empty() and _ended[-1].y > 100.0 and hero.pos.y == hero.ground_y
+
+
+# The first tick of each time he comes into the state
+func _begins(state: int) -> Array:
+	var first: int = _level.world.ticks - _went.size() + 1
+	return range(_went.size()).filter(func(i: int) -> bool: return _went[i][0] == state and (i == 0 or _went[i - 1][0] != state)).map(func(i: int) -> int: return first + i)
+
+
+# The mask: from 17 ticks after the flash begins, for 360, or to the last tick of the one who wears it
+func _check_mask() -> void:
+	var from: int = _begins(1210)[0] + 17
+	var to := from + 360
+	if _scene.get("then", "") in ["kick", "pit"]:
+		to = _wore + 1
+		_is("he has left the level with the mask on (tick %d of %d)" % [to, from + 360], to > from + 60 and to < from + 360, true)
+	var on: Dictionary = _helpers.get(MASK, {})
+	_is("the ticks of the mask", on.keys(), range(from, to))
+	_is("one mask", on.values().all(func(n: int) -> bool: return n == 1), true)
+	if _scene.get("then", "") == "over":
+		_is("somebody else has been nearer to him", _farther, true)
+
+
+# Bola Atomica each time, the electrons it leaves, and 1200
+func _check_levels() -> void:
+	var first: int = _level.world.ticks - _went.size() + 1
+	var begins := _begins(3200)
+	_is("how often he takes a level", begins.size(), _scene["levels"])
+	var figure := {}
+	var electrons := {}
+	for i in begins.size():
+		var t: int = begins[i]
+		for n in range(t + 1, t + 81):
+			figure[n] = 1
+		for n in range(t + 71, begins[i + 1] + 70 if i + 1 < begins.size() else _level.world.ticks + 1):
+			electrons[n] = i + 1
+		_is("what he has left at level %d" % i, _went[t - first][1], 2000 - 1000 * i)
+		_is("when he has control again", range(t, t + 110).find_custom(func(n: int) -> bool: return _went[n - first][2]), 100)
+	_is("the ticks of the 8000", _helpers.get(FIGURE, {}), figure)
+	_is("the ticks of the electrons", _helpers.get(ELECTRON, {}), electrons)
+	if _scene.has("to"):
+		var t: int = _begins(1200)[0] - first
+		_is("where it puts him", _ended[t + 11], _scene["to"], 0.02)
+		_is("the states after it", [_went[t + 15][0], _went[t + 16][0]], _scene["goes"])
+		_is("where he ends", _ended[-1], _scene["ends"], 0.02)
 
 
 # The level draws after the tick: the beam's picture

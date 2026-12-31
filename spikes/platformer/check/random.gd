@@ -8,7 +8,7 @@
 extends SceneTree
 
 const TWO := [0x30, 0x180, 0x120, 0x90] # a+b, x+y, b+y and a+x at once, which the supers, the recovery and the teleport ask for
-const PLACED := [816, 819, 1700] # Bola's states that put him somewhere at once: where the one he threw is, behind the middle of the screen, and from side to side
+const PLACED := [816, 819, 1200, 1700] # Bola's states that put him somewhere at once: where the one he threw is, behind the middle of the screen, up to 200 along with 1200, and from side to side
 const KEYS := [0, 0, 1, 2, 4, 4, 4, 8, 8, 8, 8, 5, 9, 6, 10]
 
 var _level
@@ -140,8 +140,9 @@ func _check() -> void:
 		for up in [2.0, 25.0]: # over the floor it falls to: a hit fall goes 25 under it before it lands
 			if _in_wall(Vector2(e.pos.x, minf(e.pos.y, e.ground_y)), up):
 				_broke("its axis is in a wall, %d up" % int(up), e, who)
-		if not _dying and e != _level.hero and e.state_owner == e.char_data and e.life < 300 and e.life_max > 300: # the second Bola, before a quake's 210
-			e.life = e.life_max
+		if not _dying and e != _level.hero and e.state_owner == e.char_data and e.life < 1400 and e.life_max > 600: # the second Bola, before a quake's 1,312 with three electrons
+			e.life_max = 3000
+			e.life = 3000
 		if not e.alive() and (e == _level.hero or not _dying and not _level.environment.stand_ins.has(e.id)): # a quake takes more than a body has
 			_broke("dead", e, who)
 		_before[e] = [Vector2(e.pos.x, e.pos.y), e.state_no]

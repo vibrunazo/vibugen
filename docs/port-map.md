@@ -235,7 +235,7 @@ runs s and u, written for them, catch 7. The 95 that no check fails, sorted by r
   the 180 ticks after a second fall: the common states' own NotHitBy holds the same flag in that slot.
 - **The match shell, or a stop's bookkeeping, 25**: the drawing order, the win poses' skip, the wins and draws kept for a
   match's end, the halts returned early (`check_halt`) and the name a stop is reported with.
-- **A later step's, or refused by name, 15**: the guard's reset (1c.4), MoveHitVar, HitOverride (ported since, 1d.3), `fall.time`, AttackMulSet
+- **A later step's, or refused by name, 15**: the guard's reset (1c.4), MoveHitVar, HitOverride (ported since, 1d.3), `fall.time`, AttackMulSet (ported since: Helpers)
   and SuperPause's values (ported since, 1d.2a), a helper's KO, and the snap's z offset, 3 lines (no run snaps in z).
 - **Unchecked, 3**: `prepare_round`'s reset of GetHitVar(xoff), (yoff) and (zoff), which would show only for a snap in the
   round's last tick.
@@ -857,7 +857,7 @@ E, W and L lines among them.
 | `core/entity.gd`'s `own_sizes`, `size_of`, `constants_at`; `vm/exp.gd`'s `_size` | sizes of its own, which `const(size.*)` gives and its own helpers begin with | `helper.Run`'s `size.*`; `Char.size` | bytecode.go 5650-5700, 2481-2532 | p80, case C; `TestExprsFourWay` |
 | `core/entity.gd`'s `own_palette`, `_share_ignore_darken_time`; `PalFX` in it | it shows its maker's palette effect and cannot set it, or has one of its own | `palFX.Run`; `Char.propagateIgnoreDarkenTime` | bytecode.go 6019-6030; char.go 9216-9253 | p80, case N |
 | `core/explod.gd`'s `player_no`, `palfx`, `update` without a maker | an explod is its maker's, counted and removed by it alone, and stays when it goes | `Explod.update`; `Char.getMultipleExplods` | char.go 1941-2156 | p80, case O |
-| `ParentVarSet`, `ParentVarAdd` (`compiler/backend-godot/godot.go`, `vm/controllers.gd`'s `_var_set`); `AttackMulSet`; `LifeMax` | a parent's variables, once the value is worked out; the attack multiplier | `varSet.Run`; `attackMulSet.Run` | bytecode.go 9626-9656, 11022-11046, 2274-2275 | p80, cases I and R |
+| `ParentVarSet`, `ParentVarAdd` (`compiler/backend-godot/godot.go`, `vm/controllers.gd`'s `_var_set`); `AttackMulSet`; `LifeMax` | a parent's variables, once the value is worked out; the attack multiplier, read by the hit's damage (`core/hit_result.gd`) and by a projectile as it is made; its other readers, the triggers `Attack` and `AttackMul`, are IKEMEN GO's own and refused by name | `varSet.Run`; `attackMulSet.Run` | bytecode.go 9626-9656, 11022-11046, 2274-2275 | p80, cases I and R |
 
 **Its power is its player's** (`power_owner`), read and written; its life is its own (p80, case Q).
 

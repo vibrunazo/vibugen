@@ -8,7 +8,7 @@ const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const LEDGE := -181 / 3.0 # the lower ledge's height
 const FAR := -20.0 # the far floor's
 const PLATFORM := -200 / 3.0 # and the platform's
-# each: where he is, where the other one is, what the state adds to its place, and what is expected: where he ends, and his ground. falls: the other
+# each: where he is, where the other one is, what the state adds to its place, and what is expected: where he ends, and his ground. above: something solid put there, over the ceiling; falls: the other
 # one has come down to there from above in one tick, through a surface; half: its units are half the size
 const CASES := {
 	"higher ground, a wall between": {"he": Vector2(0, 0), "other": Vector2(150, LEDGE), "ends": Vector2(150, LEDGE), "ground": LEDGE},
@@ -17,6 +17,7 @@ const CASES := {
 	"the ceiling in his head": {"he": Vector2(650, FAR), "other": Vector2(715, -70), "ends": Vector2(715, -70), "ground": FAR},
 	"and further up": {"he": Vector2(650, FAR), "other": Vector2(715, -70), "add": Vector2(0, -30), "ends": Vector2(715, -70), "ground": FAR},
 	"and past it": {"he": Vector2(650, FAR), "other": Vector2(715, -70), "add": Vector2(0, -100), "ends": Vector2(715, -70), "ground": FAR},
+	"and past it into another": {"above": Rect2(690, -175, 50, 20), "he": Vector2(650, FAR), "other": Vector2(715, -70), "add": Vector2(0, -100), "ends": Vector2(715, -70), "ground": FAR},
 	"off the ledge": {"he": Vector2(0, 0), "other": Vector2(110, LEDGE), "add": Vector2(-40, -10), "ends": Vector2(70, LEDGE - 10), "ground": 0.0},
 	"landing on a platform": {"he": Vector2(360, 0), "other": Vector2(420, PLATFORM + 2), "falls": 4.0, "ends": Vector2(420, PLATFORM + 2), "ground": PLATFORM},
 	"landing on a ledge": {"he": Vector2(0, 0), "other": Vector2(150, LEDGE + 2), "falls": 4.0, "ends": Vector2(150, LEDGE + 2), "ground": LEDGE},
@@ -97,6 +98,16 @@ func _play() -> void:
 		for e in [he, other]:
 			e.state_type = "A"
 			e.vel = Vector3.ZERO
+		var above := StaticBody2D.new()
+		if case.has("above"):
+			var shape := CollisionShape2D.new()
+			shape.shape = RectangleShape2D.new()
+			shape.shape.size = case["above"].size * 3
+			above.position = case["above"].get_center() * 3
+			above.add_child(shape)
+			level.add_child(above)
+			await physics_frame
+			await physics_frame
 		other.local_scale = he.local_scale * (0.5 if case.has("half") else 1.0)
 		around.put(he, case["he"])
 		around.put(other, case["other"] - Vector2(0, case.get("falls", 0.0)))
@@ -111,6 +122,7 @@ func _play() -> void:
 		var ground: float = he.ground_y * he.local_scale
 		var good: bool = ends.distance_to(case["ends"]) < 0.02 and absf(ground - case["ground"]) < 0.02 and he.state_no == 0
 		_says(name, good, "at %s on %s, not %s on %s" % [ends, ground, case["ends"], case["ground"]])
+		above.free()
 	# And with nobody else in it: an attack that goes on in the air over a ledge comes under the floor in the tick its state is of the ground again.
 	# The ground is that floor's top, which nothing sees from inside it
 	around.put(he, Vector2(90, 0))
@@ -122,6 +134,8 @@ func _play() -> void:
 	around.moved(he)
 	var good: bool = he.ground_y == 0.0 and he.state_no == 50
 	_says("under the floor as he falls", good, "on %s in state %d, not on 0 in state 50" % [he.ground_y * he.local_scale, he.state_no])
+	var under := Vector2(715, -99) # the look for a floor begins 1 above his feet: on the ceiling's underside
+	_says("just under a ceiling", is_nan(around._crossed(under, under, 1.0)), "he has come down on %s" % around._crossed(under, under, 1.0))
 	# A jump with something between his feet and his head: a platform he passes from below, and a ledge beside him
 	for from: Vector2 in [Vector2(420, -50), Vector2(90, -30)]:
 		around.put(he, from)

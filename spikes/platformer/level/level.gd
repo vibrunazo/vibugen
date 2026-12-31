@@ -24,7 +24,7 @@ const CHAR_NAME := "bola"
 const TICKS := 60 # the world's, a second
 const BUTTON_KEYS := [KEY_Z, KEY_X, KEY_C, KEY_A, KEY_S, KEY_D] # a, b, c, x, y, z
 const HOLD_AFTER_HALT := 120
-const NOT_READY := {1210: "Flash", 3020: "Demi", 3200: "Bola Atomica"} # Bola's moves that make a helper, by state: they go as the runtime gets helpers
+const NOT_READY := {3020: "Demi"} # Bola's move whose helper hits, by state: it goes as the runtime gets that
 const LIES := 60 # ticks one who is dead lies there
 const AGAIN := 180 # and until another comes in
 const RATES := [60, 30, 120]
@@ -143,8 +143,7 @@ func _char_data() -> CharData:
 
 func _new_world() -> void:
 	if world != null:
-		for e in world.players:
-			environment.forget(e)
+		environment.begin()
 		world.free()
 	_sounds.stop_all()
 	stand_ins.clear()
@@ -271,7 +270,10 @@ func _tick() -> void:
 	if world.halt_reason != "":
 		halts.append(world.halt_reason)
 		_halt_text = "STOPPED BY NAME at tick %d: %s" % [world.halt_tick, world.halt_reason]
-		_halt_line = "%s is not ready yet. Starting again." % NOT_READY.get(hero.state_no, "This move")
+		var move := "This move"
+		for e: Entity in [hero] + world.helpers[hero.player_no]: # whose move may be over as its helper hits
+			move = NOT_READY.get(e.state_no, move)
+		_halt_line = "%s is not ready yet. Starting again." % move
 		print("level: " + _halt_text)
 		_halt_wait = HOLD_AFTER_HALT
 		return

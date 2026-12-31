@@ -44,6 +44,7 @@ var _from := {} # by mover, where it began
 var stand_ins := {}
 
 var _places := {} # by entity id, where the level last accepted it, and whether it is under a surface it has passed
+var _stands_by := {} # by a helper's id, whose place it has taken
 
 
 class Place:
@@ -115,10 +116,23 @@ func take(e: Entity) -> void:
 	_places[e.id].free = false
 
 
-## It is in the level no more.
+## It is in the level no more, and a helper that stood by it ends.
 func forget(e: Entity) -> void:
 	_places.erase(e.id)
 	stand_ins.erase(e.id)
+	for id: int in _stands_by.keys():
+		if _stands_by[id] == e.id:
+			_stands_by.erase(id)
+			var h: Entity = e.world.entity_by_id(id)
+			if h != null:
+				h.destroy_self()
+
+
+## The level begins again, in a new world, which gives the same ids again.
+func begin() -> void:
+	_places.clear()
+	stand_ins.clear()
+	_stands_by.clear()
 
 
 ## Once at the start of each of the world's ticks. No round here: the fight goes on from the first tick, with no timer and no end. What
@@ -178,11 +192,16 @@ func _floor_is(body: Node2D, at: Vector2, within: float) -> bool:
 	return not hit.is_empty() and hit["collider"] == body
 
 
+## A helper is a part of a move, or is held to somebody: it goes through everything, and its ground is that of whoever it is made by, held to or
+## placed by.
 func moved(e) -> void:
-	_resolve(e, true)
+	if e.helper_index == 0:
+		_resolve(e, true)
 
 
 func bound(e) -> void:
+	if e.helper_index != 0:
+		return
 	_resolve(e, false)
 	if stand_ins.has(e.id):
 		stand_ins[e.id].turned()
@@ -192,6 +211,10 @@ func bound(e) -> void:
 ## he goes to the place the state gives as in any move, so what stands between the two of them stops nobody.
 ## Over nothing, one who follows that one tick after tick goes with it, and goes on from the last ground he had (places_itself, _resolve).
 func placed_by(e, other) -> float:
+	if e.helper_index != 0:
+		_stands_by[e.id] = other.id
+		_set_ground(e, other.ground_y * other.local_scale)
+		return e.ground_y
 	var p: Place = _places.get(e.id)
 	var o: Place = _places.get(other.id)
 	if p == null or o == null:
@@ -231,11 +254,20 @@ func faces_away(e) -> bool:
 	return not keep_facing and way == -int(e.facing)
 
 
-## The nearest is chosen by its place along the level alone, so one on another floor, or far off, must not be asked.
+## The nearest first, by its place along the level alone, so one on another floor, or far off, must not be among them. A helper counts from where
+## its player stands, so both find the same one; with nobody in reach it takes the nearest that is not, for a move may hit him; and one that
+## stands by somebody finds him first, wherever he is and dead too.
 func enemies(e, all: Array, _for_p2: bool) -> Array:
-	return all.filter(func(o) -> bool:
-		var d: Vector2 = (_place_of(o) - _place_of(e)).abs()
-		return o.alive() and o.life > 0 and d.x <= reach.x and d.y <= reach.y)
+	var at := _place_of(e.root_or_self())
+	var by: int = _stands_by.get(e.id, -1)
+	var found := all.filter(func(o) -> bool:
+		var d: Vector2 = (_place_of(o) - at).abs()
+		return o.id == by or o.alive() and o.life > 0 and d.x <= reach.x and d.y <= reach.y)
+	if found.is_empty() and e.helper_index != 0:
+		found = all.filter(func(o) -> bool: return o.alive() and o.life > 0)
+	var far := func(o) -> float: return -1.0 if o.id == by else absf(_place_of(o).x - at.x)
+	found.sort_custom(func(a, b) -> bool: return far.call(a) < far.call(b) or far.call(a) == far.call(b) and a.id < b.id)
+	return found
 
 
 # On the ground: a move that comes down on it and ends there, as Bola's stamp, may be of the air to its last tick
@@ -340,9 +372,10 @@ func _fly(e: Entity, p: Place, to: Vector2) -> void:
 	var height := absf(e.size_height[0]) * e.local_scale
 	if to.y < p.at.y:
 		var head := Vector2(to.x, p.at.y - height)
+		var inside := _solid(head) # put where another is, he may have his head in it already, and then goes no higher
 		var hit := _ray(head, Vector2(to.x, to.y - height), SOLID)
-		if not hit.is_empty() or _solid(head): # put where another is, he may have his head in it already, and then goes no higher
-			to.y = p.at.y if hit.is_empty() else hit["position"].y / PIXELS + height
+		if inside or not hit.is_empty():
+			to.y = p.at.y if inside else hit["position"].y / PIXELS + height
 			e.set_pos_y(to.y / e.local_scale, true)
 			e.vel.y = maxf(e.vel.y, 0.0)
 	var ground := e.ground_y * e.local_scale
@@ -422,7 +455,7 @@ func _crossed(from: Vector2, to: Vector2, slope: float) -> float:
 		if hit.is_empty():
 			return NAN
 		var at: Vector2 = hit["position"] / PIXELS
-		if (from - at).dot(hit["normal"]) >= -0.01 and at.y < to.y:
+		if hit["normal"].y < 0.0 and (from - at).dot(hit["normal"]) >= -0.01 and at.y < to.y: # a ray that begins on an underside finds that, with no normal
 			return at.y
 		y = at.y + 0.01
 	return NAN
