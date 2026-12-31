@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// placedByProbe runs each state of the fixture vgplace for one tick, in surroundings that write down who is named (VibugenEnvironment.placed_by)
-// and, asked to, put him on that one's ground. Where he is is read right after his own turn, before anyone is pushed.
+// placedByProbe runs each state of the fixture vgplace for one tick, in surroundings that write down who is named (VibugenEnvironment.placed_by), and that he
+// sets a y that is nobody's (places_itself), and, asked to, put him on that one's ground. Where he is is read right after his own turn, before anyone is pushed.
 const placedByProbe = `extends SceneTree
 
 const World = preload("res://vibugen_runtime/core/world.gd")
@@ -24,10 +24,15 @@ class Grounds extends "res://vibugen_runtime/core/fight_environment.gd":
 	var named := []
 	var at := ""
 
-	func placed_by(e, other) -> void:
+	func placed_by(e, other) -> float:
 		named.append("%d by %d" % [e.id, other.id])
-		if follows:
-			e.ground_y = other.ground_y
+		if not follows:
+			return super(e, other)
+		e.ground_y = other.ground_y
+		return other.ground_y
+
+	func places_itself(e) -> void:
+		named.append("%d itself" % e.id)
 
 	func moved(e) -> void:
 		if e.id == 56:
@@ -46,7 +51,10 @@ func _initialize() -> void:
 	data.anims = load("res://chars/vgplace/data/animations.tres")
 	for follows: bool in [true, false]:
 		for one: Array in [[1001, 0], [1002, 0], [1003, 0], [1004, 0], [1005, 0], [1006, 0], [1007, 0], [1008, 0], [1009, 0], [1010, 0], [1011, 0], [1012, 0], [1012, 1], [1013, 0], [1014, 0],
-				[1015, 0], [1016, 0]]:
+				[1015, 0], [1016, 0], [1001, 16]]: # the last with his own ground 16 lower, in a fight alone
+			var lower: int = one[1] if one[0] == 1001 else 0
+			if follows and lower != 0:
+				continue
 			var world := World.new()
 			var around := Grounds.new()
 			around.follows = follows
@@ -64,7 +72,7 @@ func _initialize() -> void:
 				e.life = 1000
 				e.minus = 3
 				world.add_player(e)
-				e.ground_y = [0.0, -64.0, 32.0][i]
+				e.ground_y = [float(lower), -64.0, 32.0][i]
 				e.pos = [Vector3(7, -3, 0), Vector3(40, -100.5, 0), Vector3(90, -20, 0)][i]
 			var he: Entity = world.players[0]
 			he.targets = [57]
@@ -80,7 +88,7 @@ func _initialize() -> void:
 `
 
 // TestPlacedBy: a PosSet whose x reads another's Pos x and whose y reads another's Pos y names that one to the surroundings before he moves, in the
-// three forms, however the offset is written; no other does. Where he then is follows from the surroundings' answer alone: from the other's
+// three forms, however the offset is written; no other does, and any other y says that it is his own. Where he then is follows from the surroundings' answer alone: from the other's
 // ground, or from his own in a fight, which is posSet.Run's place (bytecode.go 5786-5816). What each case gives is worked out in
 // spikes/platformer/README.md, "A place taken from another's", written before this ran.
 func TestPlacedBy(t *testing.T) {
@@ -89,7 +97,7 @@ func TestPlacedBy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const first, second, nobody = `["56 by 57"]`, `["56 by 58"]`, `[]`
+	const first, second, nobody, itself = `["56 by 57"]`, `["56 by 58"]`, `[]`, `["56 itself"]`
 	var want []string
 	for _, w := range []struct{ state, named, level, fight string }{
 		{"1001 0", first, "40.0,-100.5", "40.0,-36.5"},
@@ -97,21 +105,22 @@ func TestPlacedBy(t *testing.T) {
 		{"1003 0", first, "56.0,-84.5", "56.0,-20.5"},
 		{"1004 0", first, "40.0,-120.0", "40.0,-56.0"},
 		{"1005 0", first, "40.0,-100.5", "40.0,-36.5"},
-		{"1006 0", nobody, "7.0,-36.5", "7.0,-36.5"},
+		{"1006 0", itself, "7.0,-36.5", "7.0,-36.5"},
 		{"1007 0", nobody, "40.0,-3.0", "40.0,-3.0"},
-		{"1008 0", nobody, "0.0,0.0", "0.0,0.0"},
-		{"1009 0", nobody, "7.0,-3.0", "7.0,-3.0"},
+		{"1008 0", itself, "0.0,0.0", "0.0,0.0"},
+		{"1009 0", itself, "7.0,-3.0", "7.0,-3.0"},
 		{"1010 0", second, "90.0,-56.5", "90.0,-88.5"},
 		{"1011 0", second, "40.0,-56.5", "40.0,-88.5"},
-		{"1012 0", nobody, "40.0,5.0", "40.0,5.0"},
+		{"1012 0", itself, "40.0,5.0", "40.0,5.0"},
 		{"1012 1", first, "40.0,-100.5", "40.0,-36.5"},
-		{"1013 0", nobody, "0.0,-36.5", "0.0,-36.5"},
-		{"1014 0", nobody, "7.0,-36.5", "7.0,-36.5"},
+		{"1013 0", itself, "0.0,-36.5", "0.0,-36.5"},
+		{"1014 0", itself, "7.0,-36.5", "7.0,-36.5"},
 		{"1015 0", first, "40.0,-103.5", "40.0,-39.5"},
-		{"1016 0", second, "40.0,37.0", "40.0,5.0"},
+		{"1016 0", `["56 by 58", "56 itself"]`, "40.0,37.0", "40.0,5.0"},
 	} {
 		want = append(want, "P level "+w.state+": "+w.named+"; at "+w.level, "P fight "+w.state+": "+w.named+"; at "+w.fight)
 	}
+	want = append(want, "P fight 1001 16: "+first+"; at 40.0,-20.5")
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		out, err := Emit(ch, "vgplace", Options{Fallback: form == "fallback"})
 		if err != nil {

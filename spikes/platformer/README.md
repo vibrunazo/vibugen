@@ -798,6 +798,12 @@ this step, to the letter, the 22 places, and every scene's bytes as in the secon
 measured from it. One case more, expected before its run: he follows from over the low ledge, 150, -80.33, to the pit, and in the last of those ticks his state puts him at 150, 30 high: he is at 150, -90.33 in that tick and at 153, -90.33 in the next, his ground
 -60.33. With the error he would be at -30, in the ledge.
 
+**The third run, on what is in the level now** (**run**): the flights as before this step, to the letter; 26 of 26 places; 35 scenes by touch, 18 of coming and going and 34 with plain bodies as expected, every trace with the second run's bytes; the one more case for a fight. Random keys: 36 runs of 12,000 ticks,
+no rule broken; they stop by name only in 1210, 3020 and 3200, which make helpers. **Planted** (`check/plants.py`, 177 mistakes now): 174 were caught, and the three above once their cases were there. A mistake is held against the quick checks first and is caught by the first one that fails: 32 minutes, six at a
+time. All 177 have not run at once with the last four cases.
+
+**Limits.** A state that takes only its y from another's place, with an x of its own, is not one that follows: its y is a height over its own ground, as in a fight. Bola's mask (1212) follows once helpers are there.
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by

@@ -1701,18 +1701,24 @@ func pos_set_x(v: float) -> void:
 
 
 func pos_set_y(v: float) -> void:
-	var y := Support.f32(v + ground_y)
+	world.environment.places_itself(self)
+	_set_y(v + ground_y)
+
+
+func _set_y(place: float) -> void:
+	var y := Support.f32(place)
 	set_pos_y(y, true)
 	if _held_on(bind_pos.y):
 		bind_pos_add.y = y
 
 
-# The same y for one whose place is taken from another's: his x read that one's Pos x and his y its Pos y. The surroundings hear of it before
-# he moves, for in a level the two may stand on ground of different heights. other is null when nobody was found
+# The same y for one whose place is taken from another's: his x read that one's Pos x and his y its Pos y. The surroundings say what ground
+# that y is over, for in a level the two may stand on ground of different heights. other is null when nobody was found
 func pos_set_y_by(v: float, other: VibugenEntity) -> void:
 	if other != null and other != self:
-		world.environment.placed_by(self, other)
-	pos_set_y(v)
+		_set_y(v + world.environment.placed_by(self, other))
+	else:
+		pos_set_y(v)
 
 
 func pos_set_z(z: float) -> void:

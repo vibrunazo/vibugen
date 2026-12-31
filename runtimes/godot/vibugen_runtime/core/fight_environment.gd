@@ -26,8 +26,13 @@ func bound(entity) -> void:
 
 
 ## An entity's state takes its place from another's: its new x comes from that one's Pos x and its new y, which is set after this, from that
-## one's Pos y. A y is a height over the ground, so where the ground is not one height everywhere the entity must stand on the other's.
-func placed_by(_entity, _other) -> void:
+## one's Pos y. Returns the ground that y is a height over: where the ground is not one height everywhere, the other's.
+func placed_by(entity, _other) -> float:
+	return entity.ground_y
+
+
+## An entity's state gives it a y of its own, a height over the ground that the entity has after this call.
+func places_itself(_entity) -> void:
 	pass
 
 

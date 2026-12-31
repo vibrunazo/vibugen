@@ -38,11 +38,15 @@ const SCENES := {
 	"full_quake": {"at": Vector2(-60, 0), "bola": Vector2(40, 0), "hits": {"bola": [210]}, "move": "quake", "power": 0, "states": [3010]},
 	"full_box": {"at": Vector2(-60, 0), "box": Vector2(20, 0), "hits": {"box": [200]}, "move": "quake", "power": 0, "states": [3010]},
 	"full_beam": {"at": Vector2(-60, 0), "bola": Vector2(40, 0), "hits": {"bola": [47, 4]}, "move": "beam", "power": 1000, "states": [3000]},
-	"hold_xy": {"at": Vector2(-70, 0), "box": Vector2(0, 0), "hits": {"box": [20, 27]}, "power": 2000, "states": [814, 816, 819]},
+	"hold_xy": {"at": Vector2(-70, 0), "box": Vector2(0, 0), "hits": {"box": [20, 27]}, "power": 2000, "states": [814, 816, 819], "back": LEDGE, "lands": [120, 135, LEDGE]},
 	"hold_ab": {"at": Vector2(-70, 0), "box": Vector2(0, 0), "hits": {"box": [50, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 10]}, "power": 2000, "states": [815, 819]},
-	"hold_down": {"at": Vector2(-320, PLATEAU), "box": Vector2(-385, PLATEAU), "left": true, "hits": {"box": [20, 60, 40]}, "power": 1000, "states": [814, 816, 817, 819]},
-	"hold_ledge": {"at": Vector2(-70, 0), "box": Vector2(0, 0), "hits": {"box": [20, 27]}, "power": 1000, "states": [814, 816, 817, 816, 819]}, # as things are: 817 misses
-	"hold_plateau": {"at": Vector2(95, 0), "box": Vector2(35, 0), "left": true, "hits": {"box": [20, 27]}, "power": 2000, "states": [814, 816, 819]},
+	"hold_down": {"at": Vector2(-320, PLATEAU), "box": Vector2(-385, PLATEAU), "left": true, "hits": {"box": [20, 60, 40]}, "power": 1000, "states": [814, 816, 817, 819], "then": "down", "back": PLATEAU},
+	"hold_ledge": {"at": Vector2(-70, 0), "box": Vector2(0, 0), "hits": {"box": [20, 60, 40]}, "power": 1000, "states": [814, 816, 817, 819], "then": "down", "back": LEDGE, "lands": [120, 135, LEDGE]},
+	"hold_plateau": {"at": Vector2(95, 0), "box": Vector2(35, 0), "left": true, "hits": {"box": [20, 27]}, "power": 2000, "states": [814, 816, 819], "back": PLATEAU},
+	# from the plateau over both ledges: down with y as the box is behind the high one, whose other side stops him on the way back
+	"hold_wall": {"at": Vector2(-380, PLATEAU), "box": Vector2(-310, PLATEAU), "hits": {"box": [20, 10, 28]}, "power": 2000, "states": [814, 816, 819], "then": "low", "past": 345.0, "back": 0.0, "back_x": 1030 / 3.0, "lands": [383.4, 466, PLATEAU]}, # onto the platform there
+	"hold_over": {"at": Vector2(-380, PLATEAU), "box": Vector2(-310, PLATEAU), "hits": {"box": [20, 27]}, "power": 2000, "states": [814, 816, 819], "pit": true}, # over the pit, which has no lift in a scene that is still, and 822 lets the box go there
+	"hold_pit": {"at": Vector2(-380, PLATEAU), "box": Vector2(-310, PLATEAU), "hits": {"box": [20, 60]}, "power": 1000, "states": [814, 816, 817, 819], "then": "down", "past": 486.0, "pit": true}, # and struck down into it
 	"heal": {"at": Vector2(-60, 0), "hits": {"hero": [-12]}, "power": 2900, "states": [1500]},
 	"double_slope": {"at": Vector2(-60, 0), "hits": {}, "power": 3000, "states": [1700]},
 	"double_edge": {"at": Vector2(480, 0), "hits": {}, "power": 3000, "states": [1700, 50], "ends": Vector2(480, 0)}, # as things are: into the pit
@@ -65,11 +69,13 @@ var _shots := [] # each projectile on each tick: [tick, id]
 var _camera := 0.0 # its middle, as the tick that runs finds it
 var _before := Vector2.ZERO # and where it finds him
 var _ground := 0.0
+var _box_was := Vector2.INF # where the box was as the last tick ended
 var _world # the one the scene is played in: a stop by name begins another
 var _rides := NAN # where on the platform over the start he landed with the stamp
 var _made := {} # by a projectile's id: its height when it was first seen
 var _slipped := 0.0 # how high over the floor he was after landing with the stamp
 var _went := [] # tick by tick: his state, his power, and whether he has control as it ends
+var _ended: Array[Vector2] = [] # and where he is
 
 
 func _initialize() -> void:
@@ -157,6 +163,12 @@ func _play(name: String) -> void:
 		_finger(0, false, STICK)
 		_finger(1, false, Vector2.ZERO)
 	await _wait(450 if _move == "hold" else 200)
+	if name == "hold_wall": # and he walks there
+		var from: float = hero.pos.x
+		_finger(0, true, STICK)
+		_drag(0, STICK - Vector2(70, 0))
+		await _wait(20)
+		_is("he walks left from the wall's other side", hero.pos.x < from - 20.0, true)
 	_check()
 	_end(name)
 
@@ -181,12 +193,14 @@ func _hold(name: String, touch, hero) -> void:
 	_finger(0, false, STICK)
 	await _wait(20)
 	await _press(_between(touch, "LK", "MK") if name == "hold_ab" else _between(touch, "LP", "MP"))
-	if name in ["hold_down", "hold_ledge"]:
+	if _scene.has("then"):
 		await _until(hero, 816)
 		await _wait(5) # there are 19 ticks of it where the box lands on the lower ledge, and 34 in a fight
+		while _named["box"].pos.x < _scene.get("past", -INF):
+			await physics_frame
 		_finger(0, true, STICK)
 		_drag(0, STICK + Vector2(0, 70))
-		await _press(_between(touch, "LP", "MP"))
+		await _press(_between(touch, "LP", "MP") if _scene["then"] == "down" else _middle(touch, "MP"))
 		_finger(0, false, STICK)
 
 
@@ -267,11 +281,19 @@ func _after() -> void:
 			if _shots.size() == 1:
 				_is("its place from the camera's middle", p.pos.x - _camera, -160.0 * hero.facing, 0.01)
 	if hero.state_no == 819 and _went[-1][0] != 819:
-		_is("where he comes back", Vector2(hero.pos.x, hero.pos.y), Vector2(_camera - (200 - CROSSED) * hero.facing, _ground - 110 - FELL), 0.5)
+		var back := Vector2(_camera - (200 - CROSSED) * hero.facing, _scene.get("back", _ground) - 110 - FELL)
+		back.x = _scene.get("back_x", back.x)
+		if _scene.has("pit"): # over ground, wherever that is
+			_is("over ground as he comes back (%s)" % hero.pos.y, hero.pos.y < 0.0, true)
+			back.y = hero.pos.y
+		_is("where he comes back", Vector2(hero.pos.x, hero.pos.y), back, 0.5)
+	if hero.state_no in [816, 817] and _box_was != Vector2.INF and not _level.environment.holds: # his turn is before the box's
+		_is("where he is in state %d, tick %d" % [hero.state_no, world.ticks], Vector2(hero.pos.x, hero.pos.y), _box_was, 0.001)
+	_box_was = Vector2(_named["box"].pos.x, _named["box"].pos.y) if _named.has("box") else Vector2.INF
 	var wall := PhysicsPointQueryParameters2D.new()
 	wall.collision_mask = 1
 	wall.position = (Vector2(hero.pos.x, minf(hero.pos.y, hero.ground_y)) * hero.local_scale - Vector2(0, 2)) * 3.0
-	_is("out of the walls in state %d" % hero.state_no, hero.state_no == 816 or _level.environment.space.intersect_point(wall, 1).is_empty(), true)
+	_is("out of the walls in state %d" % hero.state_no, _level.environment.space.intersect_point(wall, 1).is_empty(), true)
 	if _scene.has("rides"):
 		var body: Vector2 = _level.get_node("Bodies/" + _scene["rides"]).position / 3.0
 		var on: float = hero.pos.x - body.x
@@ -286,6 +308,7 @@ func _after() -> void:
 		if hero.state_no == 0 and _slipped > 0.0:
 			_is("his height in state 0, tick %d" % world.ticks, hero.pos.y, 0.0)
 	_went.append([hero.state_no, hero.power, hero.ctrl])
+	_ended.append(Vector2(hero.pos.x, hero.pos.y))
 	_camera = world.camera.pos[0]
 	_before = Vector2(hero.pos.x, hero.pos.y)
 	_ground = hero.ground_y
@@ -354,11 +377,16 @@ func _check_power() -> void:
 				_is("his power with control, tick %d" % i, _went[i][1], 3000)
 	_is("the states", states, _scene["states"])
 	_is("he has control at the end", _went[-1][2], true)
+	if _scene.has("pit"):
+		_is("he ends on ground, and not where he began (%s)" % _ended[-1], _ended[-1].y <= 0.0 and _ended[-1].distance_to(_scene["at"]) > 50.0, true)
 	if _scene.has("ends"):
 		_is("where he ends", Vector2(_level.hero.pos.x, _level.hero.pos.y), _scene["ends"], 0.02)
 	var in_state := _went.map(func(w: Array) -> int: return w[0])
 	_is("what he has left", _went[in_state.rfind(_scene["states"][-1])][1], _scene["power"])
 	var back := in_state.find(819)
+	if _scene.has("lands"):
+		var landed := _ended[in_state.find(52, back)]
+		_is("where he lands (%s)" % landed, landed.x >= _scene["lands"][0] and landed.x <= _scene["lands"][1] and absf(landed.y - _scene["lands"][2]) < 0.01, true)
 	if back >= 0:
 		_is("he has control again within 60 ticks", _went.slice(back, back + 61).any(func(w: Array) -> bool: return w[2]), true)
 

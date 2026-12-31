@@ -8,7 +8,7 @@ mkdir -p "$1"
 out=$(cd "$1" && (pwd -W 2>/dev/null || pwd))
 cd "$(dirname "$0")/.."
 scenes=$(sed -n 's/^\t"\([a-z_]*\)": {"at".*/\1/p' check/moves.gd)
-windows="1280x720 2400x1080 960x720"
+windows=${WINDOWS:-1280x720 2400x1080 960x720}
 for s in $scenes; do for w in $windows; do echo "$s $w"; done; done | xargs -P 6 -L 1 sh -c 'python ../../runtimes/godot/addons/godot_kit/kit.py scratch check/moves.gd --project . --config ../../examples/godot-fighting-arena/godot_kit.toml --strict --timeout 60 -- --touch "$2" "$3" "$1/$2.$3.trace" > "$1/$2.$3.log" 2>&1' sh "$out"
 bad=0
 for s in $scenes; do

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Do the level's checks catch an error in it? Each plant changes one thing in a copy of the level's scripts and is held against the scenes and
-the keyboard (check.sh), the plain bodies (bodies.sh), who comes and goes (come_and_go.sh), Bola's projectiles (moves.sh) and the flights (flights.sh), or, where only a character of another size would tell, against scale.py's copy. build.sh and the kit's import come first; GODOT_BIN names Godot.
+the keyboard (check.sh), the plain bodies (bodies.sh), who comes and goes (come_and_go.sh), Bola's moves by touch (moves.sh), the places taken from another's (places.sh) and the flights (flights.sh), or, where only a character of another size would tell, against scale.py's copy. build.sh and the kit's import come first; GODOT_BIN names Godot.
 
     python check/plants.py <work folder> [--jobs n] [--only <text of its name, or its file>]"""
 import os
@@ -38,6 +38,26 @@ PLANTS = [ # what it is called, what is written, what the plant has; and the fil
     ('the enemy lists are not dropped', '	world.enemy_near_changed = true', '	pass'),
     ('an enemy counts at any distance', 'd.x <= reach.x and ', ''),
     ('an enemy counts at any height', ' and d.y <= reach.y', ''),
+    ('one put where another is, is not told apart', '	if p == null or o == null:\n', '	if true:\n'),
+    ('his way begins where he was', '	p.at = _place_of(other)\n', ''),
+    ('he is over the surface that one has passed', '	p.passed = o.passed\n', ''),
+    ('his ground stays his own', '	_set_ground(e, ground)\n	return', '	return'),
+    ("that one's ground in his own units", 'other.ground_y * other.local_scale', 'other.ground_y * e.local_scale'),
+    ('one with his head in a ceiling goes through it', 'hit.is_empty() or _solid(head)', 'hit.is_empty()'),
+    ('a ceiling is looked for from the feet', 'var hit := _ray(head, Vector2', 'var hit := _ray(Vector2(to.x, p.at.y - 0.01), Vector2'),
+    ('one who follows over a pit falls as if he had gone there', 'p.follows > 1 and ground >= bottom', 'false'),
+    ('one who has gone there once is taken back', 'p.follows > 1 and ground', 'ground'),
+    ('a tick without it does not end the row', '		p.follows = 0\n	if p.over_nothing:', '		pass\n	if p.over_nothing:'),
+    ('held in a pause he is taken back', 'if not own or p.follows > 0 and not p.placed:', 'if p.follows > 0 and not p.placed and p.followed == e.world.ticks:'),
+    ('a place of his own in the same tick does not count', 'p.follows > 0 and not p.placed', 'p.follows > 0'),
+    ('the following after a place of his own does not count', '	p.placed = false\n	_set_ground(e, ground)', '	_set_ground(e, ground)'),
+    ("a height of his own is over the pit's bottom", '		p.placed = true\n		_set_ground(e, p.last_ground)\n', '		p.placed = true\n'),
+    ('his way back begins in the pit', '		p.at = p.last\n', ''),
+    ('he ends the following where the other one was', '		if not p.placed:\n', '		if false:\n'),
+    ('the last ground is only that of one he followed', '		p.last = p.at\n', '		p.last = p.at if p.follows > 0 else p.last\n'),
+    ('that ground is not kept', '		p.last_ground = e.ground_y * e.local_scale\n\n\nfunc _stand', '\n\nfunc _stand'),
+    ('one just put somewhere has no last ground', '	p.last = _place_of(e)\n', ''),
+    ('a height of his own is said after it', '	world.environment.places_itself(self)\n	_set_y(v + ground_y)\n', '	_set_y(v + ground_y)\n	world.environment.places_itself(self)\n', 'vibugen_runtime/core/entity.gd'),
     ('no ceiling', '	if to.y < p.at.y:\n', '	if false:\n'),
     ('a ceiling leaves the speed', 'e.vel.y = maxf(e.vel.y, 0.0)', 'pass'),
     ('a passed surface is kept past its edge', '		p.passed = false # past its edge\n		_set_ground(e, _below(to))\n', ''),
@@ -71,7 +91,7 @@ PLANTS = [ # what it is called, what is written, what the plant has; and the fil
     ('the bottom is the character\'s own number', 'e.pos.y * e.local_scale >= environment.bottom', 'e.pos.y >= environment.bottom', SIZE),
     ('another size: its place along', 'e.set_pos_x(x / e.local_scale, true)', 'e.set_pos_x(x, true)', SIZE),
     ('another size: the ground', 'roundf(y / e.local_scale * GRID) / GRID', 'roundf(y * GRID) / GRID', SIZE),
-    ('another size: under a ceiling', 'e.set_pos_y(to.y / e.local_scale, true)', 'e.set_pos_y(to.y, true)', SIZE),
+    ('another size: under a ceiling', 'e.set_pos_y(to.y / e.local_scale, true)\n			e.vel', 'e.set_pos_y(to.y, true)\n			e.vel', SIZE),
     ('another size: its height', 'absf(e.size_height[0]) * e.local_scale\n\tif', 'absf(e.size_height[0])\n\tif', SIZE),
     ('another size: with a mover', 'e.pos.x + by.x / e.local_scale', 'e.pos.x + by.x', SIZE),
     # the plain bodies
@@ -220,27 +240,49 @@ def failing(line):
     return line.split(':')[0] + (FAILED if 'the run failed' in line else '')
 
 
-def checks(project, out, runtime=False):
-    """What of the checks fails: who comes and who goes, the projectiles, the scenes with plain bodies, and, where the runtime itself is as it was, the scenes by name, keys, touch, the flights"""
-    moves = subprocess.run([shutil.which('bash'), 'check/moves.sh', str(out / 'moves')], cwd=project, capture_output=True, text=True).stdout.splitlines()
-    comes = comings(project, out) + sorted({failing(line.split(' ', 1)[1]) for line in moves if ' MOVES ' in line or 'the run failed' in line})
-    if not moves or not re.match(r'(\d+) of \1 scenes', moves[-1]) and len(comes) == 0: # traces that differ from window to window
-        comes.append('moves: ' + (moves or [NOTHING])[-1])
-    if runtime:
-        return comes
-    plain = subprocess.run([shutil.which('bash'), 'check/bodies.sh', str(out / 'bodies')], cwd=project, capture_output=True, text=True)
-    bodies = plain.stdout
-    scenes = subprocess.run(scenes_command(out / 'scenes'), cwd=project, capture_output=True, text=True)
-    lines = scenes.stdout.splitlines()
-    fails = [failing(line) for line in lines if ' wrong: ' in line or 'the run failed' in line]
-    if scenes.returncode and not fails:
-        fails = ['scenes: ' + (lines[-1] if lines else NOTHING)]
-    fails += comes + [failing(line) for line in bodies.splitlines() if ': WRONG' in line or 'the run failed' in line]
-    if plain.returncode and not any(f.startswith('BODIES') for f in fails): # a script error, say, beside results that are as expected
-        fails.append('bodies: ' + (bodies.splitlines() or [NOTHING])[0][:80])
-    flights = subprocess.run([shutil.which('bash'), 'check/flights.sh', str(out / 'flights')], cwd=project, capture_output=True, text=True).stdout
-    fails += ['flights'] if flights != EXPECTED.get('flights', flights) else []
-    EXPECTED.setdefault('flights', flights)
+def groups(project, out, runtime):
+    """The groups of checks, those that cost least first, each giving what of it fails: the places taken from another's, who comes and who goes, the moves by touch in one window, the scenes by name, keys and touch,
+    the scenes with plain bodies, the flights, and the moves in windows of three shapes. Where the runtime itself is changed, only the places, the comings and the moves"""
+    def run(script, folder, **env):
+        return subprocess.run([shutil.which('bash'), f'check/{script}.sh', str(out / folder)], cwd=project, capture_output=True, text=True, env={**os.environ, **env})
+
+    def places():
+        return [failing(line) for line in run('places', 'places.log').stdout.splitlines() if line.startswith('PLACE')]
+
+    def moves(**env):
+        lines = run('moves', 'moves', **env).stdout.splitlines()
+        fails = sorted({failing(line.split(' ', 1)[1]) for line in lines if ' MOVES ' in line or 'the run failed' in line})
+        if not fails and (not lines or not re.match(r'(\d+) of \1 scenes', lines[-1])): # traces that differ from window to window
+            fails = ['moves: ' + (lines or [NOTHING])[-1]]
+        return fails
+
+    def scenes():
+        ran = run('check', 'scenes')
+        lines = ran.stdout.splitlines()
+        fails = [failing(line) for line in lines if ' wrong: ' in line or 'the run failed' in line]
+        return fails or ['scenes: ' + (lines[-1] if lines else NOTHING)] * bool(ran.returncode)
+
+    def bodies():
+        ran = run('bodies', 'bodies')
+        lines = ran.stdout.splitlines()
+        fails = [failing(line) for line in lines if ': WRONG' in line or 'the run failed' in line]
+        return fails or ['bodies: ' + (lines or [NOTHING])[0][:80]] * bool(ran.returncode) # a script error, say, beside results that are as expected
+
+    def flights():
+        said = run('flights', 'flights').stdout
+        return ['flights'] if said != EXPECTED.setdefault('flights', said) else []
+
+    first = [places, lambda: comings(project, out), lambda: moves(WINDOWS='1280x720')]
+    return first + ([] if runtime else [scenes, bodies, flights]) + [moves]
+
+
+def checks(project, out, runtime=False, every=False):
+    """What of the checks fails, up to the first group that has something: that is enough to say it is caught. With every, of all of them"""
+    fails = []
+    for group in groups(project, out, runtime):
+        fails += group()
+        if fails and not every:
+            break
     return fails
 
 
@@ -262,7 +304,7 @@ def main():
     for n in range(jobs):
         slots.put(slot(work, n))
     project = slots.get()
-    clean = checks(project, work / 'clean')
+    clean = checks(project, work / 'clean', every=True)
     slots.put(project)
     assert clean == [], f'without a plant: {clean}'
     print('without a plant every check passes', flush=True)

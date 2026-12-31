@@ -1638,7 +1638,7 @@ def swaps():
     add(PF, GODOT_GO, 'reversal: reversal.attr packed as nothing', ('"reversal_attr": "reversalDef_reversal_attr"}', '"reversal_attr": "hitDef_guardflag"}'))
     # the ground a character stands on (Entity.ground_y), read as 0 in each place that takes a height from it
     for label, path, old, to in [
-        ('PosSet y from 0', ENTITY, 'var y := Support.f32(v + ground_y)', 'var y := Support.f32(v)'),
+        ('PosSet y from 0', ENTITY, '_set_y(v + ground_y)', '_set_y(v)'),
         ('the air jump from 0', RUNNER, 'e.pos.y - e.ground_y <= -float(', 'e.pos.y <= -float('),
         ('the landing at 0', RUNNER, 'e.vel.y > 0 and e.pos.y >= e.ground_y', 'e.vel.y > 0 and e.pos.y >= 0'),
         ('a hit on one who lies at 0', RUNNER, 'e.state_type == "L" and e.pos.y == e.ground_y\n', 'e.state_type == "L" and e.pos.y == 0\n'),
@@ -1861,8 +1861,10 @@ def swaps():
             ('interpreter', EXP, 'he himself, in y', ('if c != oc and other_y == null:', 'if other_y == null:')),
             ('interpreter', EXP, 'he himself, in x', ('\t\t\t\tif c != oc:\n\t\t\t\t\tother_x = c', '\t\t\t\tif true:\n\t\t\t\t\tother_x = c')),
             ('all three', ENTITY, 'by himself', ('if other != null and other != self:', 'if other != null:')),
-            ('all three', ENTITY, 'after he has moved', ('\tif other != null and other != self:\n\t\tworld.environment.placed_by(self, other)\n\tpos_set_y(v)\n',
-                                                        '\tpos_set_y(v)\n\tif other != null and other != self:\n\t\tworld.environment.placed_by(self, other)\n'))):
+            ('all three', ENTITY, 'the height from his own ground', ('\t\t_set_y(v + world.environment.placed_by(self, other))\n', '\t\tpos_set_y(v)\n\t\tworld.environment.placed_by(self, other)\n')),
+            ('all three', ENTITY, 'whose place it is not asked', ('\t\t_set_y(v + world.environment.placed_by(self, other))\n', '\t\tpos_set_y(v)\n')),
+            ('all three', FIGHT_ENV, "a fight's height from 0", ('\treturn entity.ground_y\n', '\treturn 0.0\n')),
+            ('all three', ENTITY, 'a height of his own not said', ('\tworld.environment.places_itself(self)\n', ''))):
         add(form, path, 'placed: ' + label, *pairs)
     for name, method, other in (('Cancel', 'proj_cancel_time', 'proj_hit_time'), ('Contact', 'proj_contact_time_of', 'proj_hit_time'),
                                 ('Guarded', 'proj_guarded_time', 'proj_hit_time'), ('Hit', 'proj_hit_time', 'proj_contact_time_of')):

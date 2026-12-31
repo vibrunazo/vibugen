@@ -53,6 +53,12 @@ class Place:
 	var held := false # in another's states, or bound to one: those say what it does over a ledge
 	var free := false # a plain body that moves itself (stand_in.gd)
 	var half_width := HALF_WIDTH
+	var last := Vector2.ZERO # where he last had ground under him, and that ground
+	var last_ground := 0.0
+	var follows := 0 # the ticks in a row that a state has taken his place from another's, and the last of them
+	var followed := -1
+	var over_nothing := false # and that one is where no ground is
+	var placed := false # there: his own state has set his height since
 
 
 ## Puts an entity on a place at once, with whatever floor is there or below.
@@ -70,6 +76,8 @@ func put(e: Entity, at: Vector2) -> void:
 	else:
 		_set_ground(e, floor_y)
 		e.set_pos_y(e.ground_y, true)
+	p.last = _place_of(e)
+	p.last_ground = e.ground_y * e.local_scale
 
 
 ## Puts the stand-in of a body that moves itself where the body is. A body that stands on a slope does so with a corner, and its middle is
@@ -180,6 +188,34 @@ func bound(e) -> void:
 		stand_ins[e.id].turned()
 
 
+## A state takes his place from another's: he is first where that one is, on its ground, and under the surface it has passed if it is. From there
+## he goes to the place the state gives as in any move, so what stands between the two of them stops nobody.
+## Over nothing, one who follows that one tick after tick goes with it, and goes on from the last ground he had (places_itself, _resolve).
+func placed_by(e, other) -> float:
+	var p: Place = _places.get(e.id)
+	var o: Place = _places.get(other.id)
+	if p == null or o == null:
+		return super(e, other)
+	var ground: float = other.ground_y * other.local_scale
+	if p.followed != e.world.ticks:
+		p.followed = e.world.ticks
+		p.follows += 1
+	p.at = _place_of(other)
+	p.passed = o.passed
+	p.over_nothing = p.follows > 1 and ground >= bottom
+	p.placed = false
+	_set_ground(e, ground)
+	return e.ground_y
+
+
+## A height of his own, for one who has followed another over nothing, is over the last ground he had.
+func places_itself(e) -> void:
+	var p: Place = _places.get(e.id)
+	if p != null and p.over_nothing:
+		p.placed = true
+		_set_ground(e, p.last_ground)
+
+
 ## A plain body turns by itself, or not at all
 func turn(e) -> void:
 	if not stand_ins.has(e.id):
@@ -230,6 +266,20 @@ func _resolve(e: Entity, own: bool) -> void:
 		p.held = false
 		if e.state_type != "A" and e.pos.y < e.ground_y:
 			_walk_off(e, p)
+	if own and p.followed != e.world.ticks:
+		p.follows = 0
+	if p.over_nothing:
+		if not own or p.follows > 0 and not p.placed:
+			return
+		p.follows = 0
+		p.over_nothing = false # he goes on from the last ground he had: to where his state puts him, else he is there
+		p.passed = false
+		p.at = p.last
+		_set_ground(e, p.last_ground)
+		if not p.placed:
+			to = p.last
+			e.set_pos_x(to.x / e.local_scale, true)
+			e.set_pos_y(to.y / e.local_scale, true)
 	var standing := _rests(e)
 	var x := _past_walls(e, p, to.x, STEP if standing else 0.1)
 	if x != to.x:
@@ -242,6 +292,9 @@ func _resolve(e: Entity, own: bool) -> void:
 		if p.carried and e.state_type != "A": # its state, or the next one, is of the ground: another attack goes on, else it falls
 			_walk_off(e, p)
 	p.at = _place_of(e)
+	if e.ground_y * e.local_scale < bottom:
+		p.last = p.at
+		p.last_ground = e.ground_y * e.local_scale
 
 
 func _stand(e: Entity, p: Place, to: Vector2, own: bool) -> void:
@@ -286,9 +339,10 @@ func _walk_off(e: Entity, p: Place) -> void:
 func _fly(e: Entity, p: Place, to: Vector2) -> void:
 	var height := absf(e.size_height[0]) * e.local_scale
 	if to.y < p.at.y:
-		var hit := _ray(Vector2(to.x, p.at.y - height), Vector2(to.x, to.y - height), SOLID)
-		if not hit.is_empty():
-			to.y = hit["position"].y / PIXELS + height
+		var head := Vector2(to.x, p.at.y - height)
+		var hit := _ray(head, Vector2(to.x, to.y - height), SOLID)
+		if not hit.is_empty() or _solid(head): # put where another is, he may have his head in it already, and then goes no higher
+			to.y = p.at.y if hit.is_empty() else hit["position"].y / PIXELS + height
 			e.set_pos_y(to.y / e.local_scale, true)
 			e.vel.y = maxf(e.vel.y, 0.0)
 	var ground := e.ground_y * e.local_scale

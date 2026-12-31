@@ -138,7 +138,7 @@ func _check() -> void:
 		if was != null and absf(e.pos.x - was[0].x) > 60 and e.pos.y < _level.environment.bottom and not (e.state_no == 0 and e.pos.y == e.ground_y) and not e.state_no in PLACED and not was[1] in PLACED:
 			_broke("jumps %d along" % int(absf(e.pos.x - was[0].x)), e, who)
 		for up in [2.0, 25.0]: # over the floor it falls to: a hit fall goes 25 under it before it lands
-			if e.state_no != 816 and _in_wall(Vector2(e.pos.x, minf(e.pos.y, e.ground_y)), up): # there he is where another is, and shows nothing
+			if _in_wall(Vector2(e.pos.x, minf(e.pos.y, e.ground_y)), up):
 				_broke("its axis is in a wall, %d up" % int(up), e, who)
 		if not _dying and e != _level.hero and e.state_owner == e.char_data and e.life < 300 and e.life_max > 300: # the second Bola, before a quake's 210
 			e.life = e.life_max
