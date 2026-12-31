@@ -35,7 +35,8 @@ low ceiling. To the left: a slope up to a plateau. The level is `level/level.tsc
   direction ("Bola Atomica", 3200). His teleport (Z+A, state 1200) needs what 3200 gives him, so it never comes out.
 - The three with a projectile work ("Projectiles"): down held and X in the air, more than 20 up (1600); forward held and Z+X (3010); forward held and A+S (3000). They reach one who is three screens away, or behind a wall.
 - He has full power whenever he has control ("Full power"), and nothing shows how much he has in the middle of a move.
-- The super out of his hold (A+S) can throw the other one onto ground of another height. The blow that may follow it (down and A+S, state 817) then hits nothing ("Full power", `hold_ledge`).
+- One whose head is above a ceiling that goes through his body goes on up through it ("A place taken from another's"). Only one put where another is gets there.
+- One who follows another down a pit is taken back to the last ground he had, and the screen goes down with him and comes back ("A place taken from another's").
 - There is no way to drop through a platform.
 - The second Bola only stands there. One who is beaten, or falls into the pit, goes, and another of his kind comes in three seconds later; Bola himself is put back where he began.
 - In a pause the level stops what an enemy does in its `_physics_process`, and nothing else: not its `_process`, its timers or its animation player.
@@ -600,7 +601,7 @@ the screen's middle, each further at once than the 60 a tick that is allowed any
 
 - `hold_down` found **a limit of the level**. In 816 he puts himself where the one he threw is (`x = target, pos x`, `y = target, pos y`; normal.sts 1597). The box flew over the lower ledge's edge at 85 up, as high on every tick as in IKEMEN GO's fight,
   and he stayed at the ledge's side: a wall stops whoever is put somewhere too. And `Pos Y` is measured from each one's own ground, so with the box over the ledge and him over the floor he was 60 too low. 817 then hits nothing: the box loses 20 and
-  27, and he has paid 1,000. On the plateau, where the ground is one height, it loses 20, 60 and 40. The scene is played there now, and the first place is a scene of its own, `hold_ledge`, which holds what happens today. What should happen is the orchestrator's to decide.
+  27, and he has paid 1,000. On the plateau, where the ground is one height, it loses 20, 60 and 40. The scene is played there now, and the first place is a scene of its own, `hold_ledge`, which held what happened then. Since "A place taken from another's" 817 hits there too.
 - 816 does not show between 817 and 819: they come in the same tick, as probe 68's page says.
 - Random keys, pressing two buttons at last, played 1700 (x+y with no direction; it asks for no power and was always within reach). He slides up to 200 to one side and back on each tick, and **on the slope he ended inside it**: one who stands follows a floor 8 higher
   or lower in a tick, a slide of 40 up this slope rises 15, and under the slope lies the floor's own top, 8 or less from where he was.
@@ -782,6 +783,8 @@ ceiling to one whom they come through.
 **The flights did not hold** (`check/flights.sh`, **run**): three broken in hard case 2, not two. `down_slope.fall`, tick 58: 5110, the twin 5101. The level before this step has two. A body that bounces is up to 25 under its ground, and on the slope a ray up from its feet begins in the floor's body and meets the slope's underside: a ceiling that is
 none. No scene had a bounce there. So the ray begins at the head again, as it did before this step, and beside it the level asks whether the head is in something solid already: then he goes no higher. What that gives up: one whose head is *above* a ceiling that goes through his body goes on through it, as before. Expected now: the flights' lines as before
 this step, to the letter, the 22 places, and every scene's bytes as in the second run.
+
+**One more case for a fight's answer.** In all seventeen his own ground is 0, so a planted error that lets a fight answer 0 and not his ground is seen by none. So 1001 once more, in a fight's surroundings, with his ground at 16. Expected: 40, -20.5 (the other's `Pos y` is -36.5, over his own 16); with the error it would be 40, -36.5.
 
 ## Turning by key
 
