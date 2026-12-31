@@ -1,0 +1,18 @@
+; A clean-room fixture pair for a helper's projectile and for who hits his own side (Milestone 2, probe 84: oracle/probes/p84-helper-shots.md), written for vibugen. Its
+; sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vghshota is an IKEMEN GO character, at localcoord 320. The states both share are vghshot.st.
+[Info]
+name = "vghshota"
+displayname = "vghshota"
+mugenversion = 1.1
+ikemenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vghshota.cmd
+cns = vghshota.cns
+st = vghshota.cns
+st1 = vghshot.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vghshota.air
+sound = clean.snd

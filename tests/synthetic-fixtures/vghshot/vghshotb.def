@@ -1,0 +1,18 @@
+; A clean-room fixture pair for a helper's projectile and for who hits his own side (Milestone 2, probe 84: oracle/probes/p84-helper-shots.md), written for vibugen. Its
+; sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vghshotb is a WinMUGEN one, as Bola is, at localcoord 640. The states both share are vghshot.st.
+[Info]
+name = "vghshotb"
+displayname = "vghshotb"
+mugenversion = 04,14,2001
+localcoord = 640, 480
+author = "vibugen"
+
+[Files]
+cmd = vghshotb.cmd
+cns = vghshotb.cns
+st = vghshotb.cns
+st1 = vghshot.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vghshotb.air
+sound = clean.snd
