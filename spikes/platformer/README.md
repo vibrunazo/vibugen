@@ -804,6 +804,48 @@ time. All 177 have not run at once with the last four cases.
 
 **Limits.** A state that takes only its y from another's place, with an x of its own, is not one that follows: its y is a height over its own ground, as in a fight. Bola's mask (1212) follows once helpers are there.
 
+## Helpers
+
+**The model** (the orchestrator's decisions, 2026-12-29 and 30). A helper of type normal goes through walls, floors and ceilings: it is a part of a move, an effect or a thing that is held to somebody. It has no ground of its own either: it takes the ground of whoever it is made by, held to or placed by
+(`VibugenHelper.place`, `Entity.bind_to_player`, `placed_by`). `Enemy`, `EnemyNear` and `P2` give the nearest first, measured along the level from the one who asks, a helper from where its player stands; a fight keeps the players' order.
+
+**Whose mask it is.** Flash hits everybody within 1,000 units of the screen's edge behind him, along and up, on one tick: in the level that is everybody around, through its floors, and not only who is seen. Bola makes one mask (1212), which puts itself on `enemy(0)`'s head on every tick. In a fight there is one enemy. Here it is the nearest when it is made, and from then on it stays that one's: a helper that has taken its place from somebody asks for
+him first, however far he is, and dead too. When he leaves the level the helper ends with him, for there is nobody left to put it on.
+
+**What is played** (`check/moves.gd`, by touch, three windows as the others). T is the first tick of a move's state.
+
+- **Every tick of every scene with a helper**: an electron (7100) is at his place plus its own variables 21, along his facing, and 22; the 8000 is 40 above him; the mask is 5 before and 60 above the one who wears it (its size's head, and 10 down). **Run** in IKEMEN GO's own traces: 5,809 of 5,809 electrons
+  (p81a to c) and 212 of 212 masks (p79a and b) are there.
+- `flash_bola`: at -60, 0, the second Bola at 40, 0; the facing locked, back and x + y. 1210; he loses 10 on T + 15; the mask is there from T + 17 for 360 ticks, `var(13)`'s, and gone after. He has control again within 60 ticks.
+- `flash_three`: at 0, 0, a ball at 45, Bola at 80, a box at -60, who came in the order Bola, box, ball: all three lose 10 on the same tick. The mask is on the ball, the nearest and the last who came, and stays on him while the hero jumps over him and somebody else is the nearest to the hero.
+- `flash_high`: from 380 he hits Bola on the upper ledge, 60 along and 121 up, and a box 340 along on the floor: nobody is in his reach (320 along, 50 up), so he has no P2 and the mask is made at the level's 0, 0, where the box is near. It is on Bola's head: a helper counts from where its player stands, and with nobody in reach takes the nearest all the same.
+- `flash_again`: the level begins again while the mask is on: no helper, and the level knows of none.
+- `flash_box`: the box alone: the mask is at its head, 10 under its top.
+- `flash_dies`: the second Bola has 11 of life, so the flash leaves him 1, and a kick kills him. The mask is on him as he falls and lies, and ends as he leaves the level.
+- `flash_pit`: the box stands 40 behind him. With the mask on, he is put over the pit, so the box is nearer to the mask than he is: it goes with him all the same, and ends as he leaves.
+- `atomica`: a + b three times. It costs 1,000 more each time (hiper.sts 659: 1,000 + 1,000 for each level he has), and the level gives him his 3,000 back as he has control, so he has 2,000, 1,000 and 0 left. The third time, from level 2 to 3, is in no trace of IKEMEN GO's: what is expected of it is only **read**. After each T + 71 there are one, two and three electrons and none of the level before; the 8000 is there from T + 1 to T + 80; he has control from T + 100, as in probe 81.
+- `atomica_ledge`: once, on the lower ledge; then he walks off it to the left, and jumps: the electron is where it must be on every tick, over the ledge's ground, the floor's, and between them.
+- `teleport_flat`: 3200 first, for 1200 asks for level 1. Then x + a, and forward from the next tick on, so nine ticks of it: from -120 to 60. `teleport_up`: up and forward: to 60, 90 up, from where he falls. `teleport_wall`: from 0, forward: 90, at the lower ledge's wall.
+- `teleport_ledge`: from 30, up and forward, is 180 along and 90 up, which would be over the lower ledge (60 high, from 100 on). **From reading the code**: he stops at its wall, at 90, and falls to the floor there, for the level asks for a wall at the height he leaves from. As Double Team's swing: held as it is today, and
+  said here.
+- `teleport_off`: from the lower ledge at 150, to the left and down: `y` adds nothing on the ground, so 180 along, to -30 with the ledge's height. **From reading**: he is over the edge, not in an attack, so he goes to 50 at once, on T + 11 and not T + 16, and falls to the floor.
+- `teleport_pit`: from 380 to 560, over the pit: he falls into it and stands again where he began, his electron with him.
+- `stop_down`: Demi with the second Bola 50 before him: it plays until its helper's blow meets him, and the level stops by name there. `stop_ab` and `stop_back` are gone: those moves play.
+
+**Every other scene keeps its bytes**: all of `check/moves.gd`'s others, `check/run.gd`, `check/bodies.gd`, `check/come_and_go.gd` and the flights.
+
+**Expected of the level asked directly** (`check/places.gd`): *two solids over each other*, his head in the lower one and 100 to go up: he stays where he is. Before the mend he rises to the upper one's underside.
+
+**Expected of random keys** (`check/random.sh <folder> 12000`): no rule broken, and every stop by name is "hit detection: a hit by a helper", as Demi's (3020) meets somebody; none in 1210 or 3200.
+
+**Expected of the time** (`check/crowd_time.gd`, on the desktop): two Bolas with three electrons each and all their controllers take less than 4 ms a tick. If more, that is told, and nothing is made faster here.
+
+**The planted errors**: one for each new rule of the level (a wall stops no helper, whose ground it has, whom it finds, in which order, that it ends with whom it stands by, what a new world forgets) and for the ceiling's mend. They run once with
+the 177 older ones.
+
+**The walking helper is a limit.** A helper that walks by its own speed goes over a ledge and stays at the height it was made at, and goes through walls.
+Of 61 character folders with helpers on disk, 2 have one that begins in a standing state with a speed of its own (**read**, a search).
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by
