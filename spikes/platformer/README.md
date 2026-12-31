@@ -786,6 +786,14 @@ this step, to the letter, the 22 places, and every scene's bytes as in the secon
 
 **One more case for a fight's answer.** In all seventeen his own ground is 0, so a planted error that lets a fight answer 0 and not his ground is seen by none. So 1001 once more, in a fight's surroundings, with his ground at 16. Expected: 40, -20.5 (the other's `Pos y` is -36.5, over his own 16); with the error it would be 40, -36.5.
 
+**Three planted errors that nothing caught** (**run**), each in the mend over the pit, so three cases more, expected before their run:
+
+| He follows to | Then | He is at | His ground | The error it is for |
+|---|---|---|---|---|
+| 490, -40, then over the pit | his own place, 90, -30, in the last of those ticks | 343.33, -30 in that tick: the high ledge's side is at 333.33 and he is 10 wide; then 346.33 | 0 | that place not looked at until a tick later: he would be at 90 for that tick |
+| over the pit from the first tick, after a walk of his own from 480 to 486 | nothing | 486, 0 | 0 | only a place he followed to is kept: 480 |
+| 150, -80.33, over the low ledge, then over the pit | nothing | 150, -80.33 | -60.33 | the place is kept and its ground is not: 0 |
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by
