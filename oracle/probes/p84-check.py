@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Probe 84's expectation as data (p84-helper-shots.md), written for vibugen before any run, and its comparison with a trace of the headless
-build.
+"""Probe 84's expectation as data (p84-helper-shots.md), written for vibugen before any run and corrected after it where the page says so, and
+its comparison with a trace of the headless build.
 
     p84-check.py <p84, p84x or p84k> <headless trace>
 
@@ -10,7 +10,7 @@ localcoord 320; in p84x the WinMUGEN one at 640. It prints what differs, then a 
 import re
 import sys
 
-LENGTHS = [70, 60, 40, 90, 60, 100, 70, 70, 60, 70, 60, 60, 60, 60, 90, 60, 110, 80, 130]
+LENGTHS = [70, 60, 40, 90, 60, 100, 70, 70, 60, 70, 60, 60, 60, 60, 90, 60, 110, 80, 130, 60, 60, 40]
 T0, _t = {}, 204
 for _i, _n in enumerate(LENGTHS):
     T0[chr(65 + _i)] = _t
@@ -19,7 +19,7 @@ ME, HE = 56, 57  # the players' ids; the first helper's is 58, and each one made
 # what state +1 keeps, from var(10) and fvar(10) on
 NAMES = ('numtarget', 'target', 'movecontact', 'movehit', 'moveguarded', 'movereversed', 'hitcount', 'uniqhitcount', 'hitfall', 'inguarddist', 'alive', 'power', 'damage', 'ghitcount', 'fallcount', 'shaketime', 'hittime',
          'ctrltime', 'animtype', 'fall', 'guarded', 'isbound', 'numhelper', 'numhelper7', 'numproj', 'numproj5', 'projhit5', 'projguarded5', 'projcontact5', 'projcancel5', 'projcontact', 'recovertime', 'helper exists', 'he exists',
-         '-1 exists', 'home', 'near', 'p2', 'near home', 'near recovertime')
+         '-1 exists', 'home', 'near', 'p2stateno', 'near home', 'near recovertime')
 FNAMES = ('xvel', 'yvel', 'hitvel x', 'hitvel y', 'near hitvel x', 'vel x', 'p2dist')
 
 
@@ -110,61 +110,61 @@ def main():
         of(case, ME, 'v.-1 exists', 0, 1, 9)
 
     # A: his the contact, the target and the power; the damage by the helper's attack
-    shot('A', 5, lambda k: -22 + 8 * (k - 2), 2, 3, 10)
-    of('A', HE, 'state', 500, 10)
-    of('A', HE, 'state', 5000, 11, 12)
-    of('A', HE, 'life', 1000, 11)
-    of('A', HE, 'life', 940, 12)
-    of('A', ME, 'targets', 0, 10)
-    of('A', ME, 'targets', 1, 11, 20)
-    of('A', 58, 'targets', 0, 11, 20)
+    shot('A', 5, lambda k: -14 + 8 * (k - 2), 2, 3, 9)
+    of('A', HE, 'state', 500, 9)
+    of('A', HE, 'state', 5000, 10, 11)
+    of('A', HE, 'life', 1000, 10)
+    of('A', HE, 'life', 940, 11)
+    of('A', ME, 'targets', 0, 9)
+    of('A', ME, 'targets', 1, 10, 20)
+    of('A', 58, 'targets', 0, 10, 20)
     of('A', ME, 'v.numproj', 0, 2)
-    of('A', ME, 'v.numproj', 1, 3, 11)
-    of('A', ME, 'v.numproj5', 1, 3, 11)
-    of('A', ME, 'v.numproj', 0, 12)
-    of('A', 58, 'v.numproj', 0, 3, 11)
+    of('A', ME, 'v.numproj', 1, 3, 10)
+    of('A', ME, 'v.numproj5', 1, 3, 10)
+    of('A', ME, 'v.numproj', 0, 11)
+    of('A', 58, 'v.numproj', 0, 3, 10)
     for i in range(3):
         for what in ('hit', 'contact'):
-            of('A', ME, f'v.proj{what}5', i, 12 + i)
-        of('A', ME, 'v.projcontact', i, 12 + i)
-        of('A', 58, 'v.projcontact5', -1, 12 + i)
-        of('A', 58, 'v.projcontact', -1, 12 + i)
-    of('A', ME, 'v.projguarded5', -1, 12)
-    of('A', ME, 'v.movecontact', 0, 12)
-    of('A', ME, 'power', 1040, 12)
-    of('A', HE, 'power', 1025, 12)
-    of('A', ME, 'state', 400, 12, 40)
-    of('A', 58, 'state', 1600, 12, 40)
-    of('A', HE, 'f.hitvel x', -3 / his, 12, 20)
-    of('A', ME, 'f.near hitvel x', -3 / mine, 12, 20)
+            of('A', ME, f'v.proj{what}5', i, 11 + i)
+        of('A', ME, 'v.projcontact', i, 11 + i)
+        of('A', 58, 'v.projcontact5', -1, 11 + i)
+        of('A', 58, 'v.projcontact', -1, 11 + i)
+    of('A', ME, 'v.projguarded5', -1, 11)
+    of('A', ME, 'v.movecontact', 0, 11)
+    of('A', ME, 'power', 1040, 11)
+    of('A', HE, 'power', 1025, 11)
+    of('A', ME, 'state', 400, 11, 40)
+    of('A', 58, 'state', 1600, 11, 40)
+    of('A', HE, 'f.hitvel x', -3 / his, 11, 20)
+    of('A', ME, 'f.near hitvel x', -3 / mine, 11, 20)
     of('A', 58, 'v.helper exists', 1, 3)
     # B: pushed the way it flies, which is forward for him
-    shot('B', 5, 82, 2)
-    of('B', HE, 'state', 5000, 3)
-    of('B', HE, 'life', 970, 4)
+    shot('B', 5, 74, 2)
+    of('B', HE, 'state', 5000, 2)
+    of('B', HE, 'life', 970, 3)
     of('B', HE, 'f.hitvel x', 3 / his, 4, 12)
     of('B', ME, 'targets', 1, 3)
     say('B', 30, 'he has gone to the left', True, T0['B'] + 30 in tr.at and tr.at[T0['B'] + 30][HE]['x'] * his < 55)
     # C: where one made by a helper that looks to the left begins, and all fly to the left
-    for no, at in enumerate((-60, 50, -170, 150, -150, 170, 10), 1):
-        shot('C', no, at, 2)
-        shot('C', no, at - 1, 3)
+    for no, at in enumerate((-60, 50, -170, 150, -150, 170), 1):
+        shot('C', no, at - 1, 2)
+        shot('C', no, at - 2, 3)
     # D: it goes on without the one who fired it
     there('D', 61, 0, 3)
-    shot('D', 5, lambda k: -22 + 8 * (k - 2), 3, 4, 10)
+    shot('D', 5, lambda k: -14 + 8 * (k - 2), 3, 4, 9)
     of('D', ME, 'v.helper exists', 1, 2, 4)
     of('D', ME, 'v.helper exists', 0, 5, 9)
-    of('D', HE, 'state', 820, 11, 20)
-    of('D', HE, 'owner', ME, 11, 20)
-    of('D', HE, 'life', 970, 12)
-    of('D', ME, 'targets', 1, 11, 20)
+    of('D', HE, 'state', 820, 10, 20)
+    of('D', HE, 'owner', ME, 10, 20)
+    of('D', HE, 'life', 970, 11)
+    of('D', ME, 'targets', 1, 10, 20)
     # E: none of a player's hits while he lies, whoever fired it
     of('E', HE, 'state', 504, *range(5, 14))
     of('E', HE, 'state', 5000, 14, 15)
     of('E', HE, 'life', 1000, 14)
     of('E', HE, 'life', 970, 15)
     # F: whoever fired it, then past its player, then the other
-    second = 23 + pause
+    second = 22 + pause
     of('F', 63, 'state', 5000, 2, 3)
     of('F', 63, 'life', 970, 3, 40)
     of('F', ME, 'life', 1000, *range(0, 60, 5))
@@ -172,7 +172,7 @@ def main():
     of('F', HE, 'state', 505, second - 1)
     of('F', HE, 'state', 5000, second)
     of('F', HE, 'life', 970, second + 1)
-    of('F', ME, 'targets', 2, second)
+    of('F', ME, 'targets', 1, second)  # the helper has come to itself again
     of('F', ME, 'power', 1040, 3)
     of('F', ME, 'power', 1080, second + 1)
     of('F', HE, 'power', 1025, second + 1)
@@ -181,9 +181,9 @@ def main():
     of('G', HE, 'state', 506, 10, 16, 30)
     of('G', HE, 'v.inguarddist', 0, *range(3, 17))
     of('G', 65, 'v.inguarddist', 1, 10)
-    of('G', 65, 'state', 5000, 16)
-    of('G', 65, 'life', 970, 17)
-    of('G', ME, 'targets', 1, 16)
+    of('G', 65, 'state', 5000, 15)
+    of('G', 65, 'life', 970, 16)
+    of('G', ME, 'targets', 1, 15)
     of('G', ME, 'v.target', 65, 17)
     # H: two sides on one tick
     for id in (HE, 66):
@@ -200,7 +200,8 @@ def main():
     of('I', 67, 'v.target', ME, 4)
     of('I', ME, 'f.hitvel x', 3 / mine, 4)
     of('I', HE, 'life', 1000, 4, 30)
-    of('I', HE, 'v.inguarddist', 0, 2, 3)
+    of('I', HE, 'v.inguarddist', 1, 2, 3)  # of a helper in move type A whose HitDef is not there yet, and so says E
+    of('I', HE, 'v.inguarddist', 0, 4, 5)
     # J: and he may guard
     of('J', ME, 'state', 150, 3)
     of('J', ME, 'life', 990, 4)
@@ -213,29 +214,49 @@ def main():
     of('K', 69, 'targets', 2, 3)
     of('K', ME, 'power', 1105, 4)
     of('K', HE, 'power', 1025, 4)
-    # L: its ReversalDef is for the other side
-    of('L', 70, 'state', 5000, 2)
-    of('L', 70, 'life', 970, 3)
+    # L: its ReversalDef is for the other side, and yet his blow does not land where the two meet
+    of('L', 70, 'state', 1609, 2, 3, 20)
+    of('L', 70, 'life', 1000, 3, 20)
     of('L', ME, 'state', 411, 2, 3, 20)
-    of('L', ME, 'targets', 1, 2)
+    of('L', ME, 'targets', 0, 2, 20)
     of('L', ME, 'v.movereversed', 0, 3, 5)
     of('L', HE, 'life', 1000, 3, 20)
     # M: of one player's two attacks AP one a tick, whoever fired them
-    of('M', HE, 'life', 1000, 8)
-    of('M', HE, 'life', 970, 9)
-    of('M', HE, 'life', 940, 10, 20)
-    of('M', ME, 'targets', 1, 8, 9)
-    of('M', ME, 'v.projcontact5', 0, 9)
-    of('M', ME, 'v.projcontact5', -1, 10)
-    of('M', ME, 'v.projcontact', 0, 9, 10)
-    of('M', ME, 'power', 1080, 10)
+    of('M', HE, 'life', 1000, 7)
+    of('M', HE, 'life', 970, 8)
+    of('M', HE, 'life', 940, 9, 20)
+    of('M', ME, 'targets', 1, 7, 8)
+    of('M', ME, 'v.projcontact5', 0, 8)
+    of('M', ME, 'v.projcontact5', -1, 9)
+    of('M', ME, 'v.projcontact', 0, 8, 9)
+    of('M', ME, 'power', 1080, 9)
+    # T: both on one tick, when they are not AP
+    of('T', HE, 'life', 1000, 7)
+    of('T', HE, 'life', 940, 8, 20)
+    of('T', ME, 'power', 1080, 8)
+    of('T', ME, 'targets', 1, 7)
+    # U: the first blow may not follow one of its id by the same player, and a helper's projectile is his
+    of('U', HE, 'state', 520, 9)
+    of('U', HE, 'state', 5000, 10)
+    of('U', HE, 'life', 970, 11, 14, 15, 16, 20, 24)
+    of('U', HE, 'life', 940, 25, 40)
+    of('U', ME, 'targets', 1, 10, 24)
+    of('U', ME, 'power', 1040, 11, 24)
+    of('U', ME, 'power', 1080, 25)
+    # V: gone at once for whoever's turn is later on that tick; its player had his before
+    there('V', 80, 0, 3)
+    there('V', 81, 0, 19)
+    of('V', 81, 'v.helper exists', 1, 2, 3)
+    of('V', 81, 'v.helper exists', 0, 4, 5, 10)
+    of('V', ME, 'v.helper exists', 1, 2, 3, 4)
+    of('V', ME, 'v.helper exists', 0, 5, 10)
     # N: the player's, however far down
-    shot('N', 5, lambda k: -22 + 8 * (k - 2), 2, 10)
-    of('N', HE, 'state', 5000, 11)
-    of('N', HE, 'life', 970, 12)
-    of('N', ME, 'targets', 1, 11)
-    of('N', 72, 'targets', 0, 11)
-    of('N', 73, 'targets', 0, 11)
+    shot('N', 5, lambda k: -14 + 8 * (k - 2), 2, 9)
+    of('N', HE, 'state', 5000, 10)
+    of('N', HE, 'life', 970, 11)
+    of('N', ME, 'targets', 1, 10)
+    of('N', 72, 'targets', 0, 10)
+    of('N', 73, 'targets', 0, 10)
     # O: in a state of his own, held by his own helper
     of('O', ME, 'state', 820, 3, 20)
     of('O', ME, 'owner', ME, 3, 20)
@@ -244,17 +265,16 @@ def main():
     of('O', ME, 'x', -65 / mine, pause + 6)
     of('O', 74, 'targets', 1, 3, 20)
     # P: two that meet, each its player's
-    shot('P', 5, lambda k: -22 + 8 * (k - 2), 2, 4)
-    shot('P', 6, lambda k: 24 - 8 * (k - 2), 2, 4, owner=HE, unit=his)
-    for id, what in ((ME, 'v.projcancel5'), (HE, 'v.numproj')):
-        of('P', id, what, 0, 6)
-    of('P', ME, 'v.projcancel5', -1, 5)
-    of('P', ME, 'v.projcancel5', 1, 7)
-    of('P', ME, 'v.projcontact', -1, 6)
-    of('P', ME, 'v.numproj', 1, 5)
-    of('P', ME, 'v.numproj', 0, 6)
-    of('P', ME, 'life', 1000, 20)
-    of('P', HE, 'life', 1000, 20)
+    shot('P', 5, lambda k: -14 + 8 * (k - 2), 2, 3)
+    shot('P', 6, lambda k: 16 - 8 * (k - 2), 2, 3, owner=HE, unit=his)
+    of('P', ME, 'v.projcancel5', -1, 4)
+    of('P', ME, 'v.projcancel5', 0, 5)
+    of('P', ME, 'v.projcancel5', 1, 6)
+    of('P', ME, 'v.projcontact', -1, 5)
+    for id in (ME, HE):
+        of('P', id, 'v.numproj', 1, 3, 4)
+        of('P', id, 'v.numproj', 0, 5)
+        of('P', id, 'life', 1000, 20)
     # Q: more than is left, not counted; all that is left; nothing left
     q2 = 10 + pause
     q3 = q2 + 8 + pause
@@ -266,15 +286,17 @@ def main():
     # R: the count is its player's to leave out, not the helper's
     of('R', HE, 'life', 970, 3, 16, 17, 19, 26)
     of('R', HE, 'life', 940, 27)
-    # S: what is left of the time he lies: 10 while he stands, then less by one a tick as he lies in 5110, and by more on the tick a button counts
-    of('S', HE, 'v.recovertime', 10, 0, 1)
+    # S: what is left of the time he lies: 10 while he stands; less by one a tick as he lies in 5110; and less for a button, from his first
+    # fall on, by one at least
+    of('S', HE, 'v.recovertime', 10, 0, 1, 57)
     of('S', ME, 'v.near recovertime', 10, 1)
     of('S', HE, 'f.hitvel y', -6 / his, 3, 12)
     lying = [t for t in range(T0['S'], T0['S'] + 130) if tr.at[t][HE]['state'] == 5110]
     left = [tr.at[t][HE]['v.recovertime'] for t in lying]
+    say('S', 58, 'less for the button', True, 5 <= tr.at[T0['S'] + 60][HE]['v.recovertime'] <= 9)
     say('S', 0, 'he lies', True, len(lying) > 2)
     say('S', 0, 'the time only falls while he lies', True, all(b < a for a, b in zip(left, left[1:])))
-    say('S', 0, 'and by more than one at least once', True, any(b < a - 1 for a, b in zip(left, left[1:])))
+    say('S', 0, 'and once by more than one', 1, sum(b < a - 1 for a, b in zip(left, left[1:])))
     print(f'{run}: {done} checks, {bad} differ')
 
 

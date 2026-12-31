@@ -119,7 +119,7 @@ projanim = 1000
 offset = const240p(18), const240p(-30)
 velocity = const240p(8), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -192,7 +192,7 @@ projanim = 1000
 offset = const240p(18), const240p(-30)
 velocity = const240p(8), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -213,7 +213,7 @@ givepower = 25, 10
 type = DestroySelf
 trigger1 = time >= 50
 
-; C: the seven places one can be fired from
+; C: the six places one can be fired from
 [Statedef 402]
 type = S
 movetype = I
@@ -317,16 +317,6 @@ velocity = const240p(1), 0
 postype = right
 projremovetime = 6
 
-[State 1602, from none]
-type = Projectile
-trigger1 = time = 2
-projid = 7
-projanim = 0
-offset = const240p(10), const240p(-70)
-velocity = const240p(1), 0
-postype = none
-projremovetime = 6
-
 [State 1602, gone]
 type = DestroySelf
 trigger1 = time >= 30
@@ -382,7 +372,7 @@ projanim = 1000
 offset = const240p(18), const240p(-30)
 velocity = const240p(8), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -486,7 +476,7 @@ projanim = 1000
 offset = const240p(0), const240p(-30)
 velocity = const240p(2), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -558,7 +548,7 @@ projanim = 1000
 offset = const240p(0), const240p(-30)
 velocity = const240p(8), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -636,7 +626,7 @@ projanim = 1000
 offset = const240p(18), const240p(-30)
 velocity = const240p(8), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -1016,7 +1006,7 @@ projanim = 1000
 offset = const240p(58), const240p(-30)
 velocity = const240p(8), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -1062,7 +1052,7 @@ projanim = 1000
 offset = const240p(18), const240p(-30)
 velocity = const240p(8), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -1152,7 +1142,7 @@ projanim = 1000
 offset = const240p(18), const240p(-30)
 velocity = const240p(8), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -1267,7 +1257,7 @@ y = 0
 type = Helper
 trigger1 = time = 0
 id = 7
-stateno = 1610
+stateno = 1617
 pos = const240p(20), 0
 
 [Statedef 515]
@@ -1306,7 +1296,7 @@ projanim = 1000
 offset = const240p(16), const240p(-30)
 velocity = const240p(8), 0
 projremovetime = 60
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -1324,6 +1314,42 @@ getpower = 40, 20
 givepower = 25, 10
 
 [State 1616, gone]
+type = DestroySelf
+trigger1 = time >= 50
+
+[Statedef 1617]
+type = S
+movetype = I
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1617, a projectile]
+type = Projectile
+trigger1 = time = 2
+projid = 5
+projanim = 1000
+offset = const240p(18), const240p(-30)
+velocity = const240p(8), 0
+projremovetime = 60
+attr = S, NP
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+
+[State 1617, gone]
 type = DestroySelf
 trigger1 = time >= 50
 
@@ -1555,7 +1581,7 @@ projid = 5
 projanim = 211
 offset = const240p(40), const240p(0)
 velocity = const240p(0), 0
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -1583,7 +1609,7 @@ projid = 5
 projanim = 211
 offset = const240p(40), const240p(0)
 velocity = const240p(0), 0
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -1611,7 +1637,7 @@ projid = 5
 projanim = 211
 offset = const240p(40), const240p(0)
 velocity = const240p(0), 0
-attr = S, NA
+attr = S, NP
 damage = 30, 10
 animtype = light
 guardflag = MA
@@ -1691,6 +1717,293 @@ type = PosSet
 trigger1 = time = 0
 x = const240p(60) - camerapos x
 y = 0
+
+; T: his and his helper's at one place on one tick, of a blow's attack type
+[Statedef 419]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 419, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 419, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1618
+pos = const240p(40), 0
+
+[State 419, a projectile]
+type = Projectile
+trigger1 = time = 2
+projid = 5
+projanim = 1000
+offset = const240p(58), const240p(-30)
+velocity = const240p(8), 0
+projremovetime = 60
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+
+[Statedef 519]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 519, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[Statedef 1618]
+type = S
+movetype = I
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1618, a projectile]
+type = Projectile
+trigger1 = time = 2
+projid = 6
+projanim = 1000
+offset = const240p(18), const240p(-30)
+velocity = const240p(8), 0
+projremovetime = 60
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+
+[State 1618, gone]
+type = DestroySelf
+trigger1 = time >= 50
+
+; U: after one of his helper's, a blow that may not follow it, and one that may
+[Statedef 420]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 420, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 420, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1619
+pos = const240p(20), 0
+
+[State 420, one that may not follow a blow of id 4]
+type = HitDef
+trigger1 = time = 14
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+nochainid = 4
+
+[State 420, one that may]
+type = HitDef
+trigger1 = time = 24
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+nochainid = 3
+
+[State 420, his picture]
+type = ChangeAnim
+trigger1 = time = 14
+value = 201
+
+[Statedef 520]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 520, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[Statedef 1619]
+type = S
+movetype = I
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1619, a projectile]
+type = Projectile
+trigger1 = time = 2
+projid = 5
+projanim = 1000
+offset = const240p(18), const240p(-30)
+velocity = const240p(8), 0
+projremovetime = 60
+attr = S, NP
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+id = 4
+
+[State 1619, gone]
+type = DestroySelf
+trigger1 = time >= 50
+
+; V: one ends, and is asked after on that same tick by one whose turn comes later
+[Statedef 421]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 421, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 421, the one that ends]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1620
+pos = const240p(20), 0
+
+[State 421, the one that asks]
+type = Helper
+trigger1 = time = 0
+id = 8
+stateno = 1621
+pos = const240p(30), 0
+
+[Statedef 521]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 521, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[Statedef 1620]
+type = S
+movetype = I
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1620, gone]
+type = DestroySelf
+trigger1 = time >= 4
+
+[Statedef 1621]
+type = S
+movetype = I
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1621, whom it asks after]
+type = VarSet
+trigger1 = time = 1
+var(7) = root, var(7)
+
+[State 1621, gone]
+type = DestroySelf
+trigger1 = time >= 20
 
 ; run k, player 1: his own helper's blow ends the round
 [Statedef 440]
@@ -2001,10 +2314,10 @@ trigger1 = 1
 var(46) = (enemynear, id)
 ignorehitpause = 1
 
-[State +1, (p2, id)]
+[State +1, p2stateno]
 type = VarSet
 trigger1 = 1
-var(47) = (p2, id)
+var(47) = p2stateno
 ignorehitpause = 1
 
 [State +1, (enemynear, ishometeam)]
@@ -2079,7 +2392,7 @@ ignorehitpause = 1
 type = DestroySelf
 trigger1 = ishelper && roundno = 1
 trigger1 = root, var(1) = 0
-trigger1 = gametime = 1384 || gametime = 1464 || gametime = 1594
+trigger1 = gametime = 1384 || gametime = 1464 || gametime = 1594 || gametime = 1654 || gametime = 1714 || gametime = 1754
 ignorehitpause = 1
 
 ; a win pose, for run k
@@ -2119,7 +2432,7 @@ ctrl = 0
 [State -2, before a case]
 type = ChangeState
 trigger1 = !ishelper && var(1) = 0 && roundno = 1
-trigger1 = gametime = 1276 || gametime = 1386 || gametime = 1466
+trigger1 = gametime = 1276 || gametime = 1386 || gametime = 1466 || gametime = 1596 || gametime = 1656 || gametime = 1716
 value = ifelse(teamside = 1, 450, 550)
 ctrl = 0
 
@@ -2217,6 +2530,21 @@ value = ifelse(teamside = 1, 417, 517)
 type = ChangeState
 trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1474
 value = ifelse(teamside = 1, 418, 518)
+
+[State -2, case T]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1604
+value = ifelse(teamside = 1, 419, 519)
+
+[State -2, case U]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1664
+value = ifelse(teamside = 1, 420, 520)
+
+[State -2, case V]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1724
+value = ifelse(teamside = 1, 421, 521)
 
 [State -2, run k, the KO]
 type = ChangeState
