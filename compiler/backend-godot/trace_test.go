@@ -119,6 +119,23 @@ func stageOption(t *testing.T, def string) string {
 	return "stage=" + out
 }
 
+// traceLimit ends a trace run that hangs. It is a hang's limit, not a slow machine's: probe 67s takes the interpreter 64 seconds alone on
+// the owner's machine and 72 to 169 beside other programs, and on GitHub's 299; probe 67 there once passed 302, over the 5 minutes this was.
+const traceLimit = 15 * time.Minute
+
+// lastWholeTick is the last tick a trace holds whole, numbered as tickKeys does: the one before its last T line, -1 for none.
+func lastWholeTick(trace string) int {
+	keys, whole, cur := newTickKeys(), -1, -1
+	for _, l := range strings.Split(trace, "\n") {
+		if f := strings.Fields(l); len(f) > 1 && f[0] == "T" {
+			if n, err := strconv.Atoi(f[1]); err == nil {
+				whole, cur = cur, keys.next(n)
+			}
+		}
+	}
+	return whole
+}
+
 // runTrace runs the trace runner in the project on the character name from the oracle trace's seed tick, and gives
 // its trace, what Godot printed, and whether it printed a script error (the kit ends the run there). options go to
 // the runner: vm (the interpreter runs the character's compiled bytes), nonfinite (a non-finite store is not a stop),
@@ -151,14 +168,12 @@ func runTrace(t *testing.T, dir, trace, name string, seed, last int, options ...
 		options = append(options, stageOption(t, oracleStage))
 	}
 	out := filepath.Join(dir, "godot.trace")
-	// the limit is a hang's, not a slow machine's: probe 67s takes the interpreter 64 seconds alone, 72 to 169 beside
-	// other programs, and once passed 180
-	log, code := runGodot(t, dir, "harness/trace_run.gd", 5*time.Minute,
+	log, code := runGodot(t, dir, "harness/trace_run.gd", traceLimit,
 		append([]string{oracle, name, strconv.Itoa(seed), strconv.Itoa(last), out}, options...)...)
-	if code == kitTimedOut {
-		t.Errorf("the run did not finish in time")
-	}
 	b, _ := os.ReadFile(out)
+	if code == kitTimedOut { // what a run that was cut has written ends anywhere, and says nothing of the runtime
+		t.Fatalf("the run did not finish in time: cut after %v, the last whole tick %d of %d", traceLimit, lastWholeTick(string(b)), last)
+	}
 	if code == 1 && !strings.Contains(string(b), "STOP ") || code == 0 && len(b) == 0 {
 		// The runner quits with 1 only after it wrote the stop (trace_run.gd): this run ended before it
 		t.Fatalf("Godot died before the runner's end: exit %d, a trace of %d bytes:\n%s", code, len(b), tail(log, 20))
