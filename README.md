@@ -12,10 +12,10 @@ and beat 'em ups. Unreal Engine output is planned for later.
 
 Two copies of Bola, a MUGEN character by this project's author, fight in the
 [example arena](examples/godot-fighting-arena/README.md): they move, attack, guard, get hit, fall, and win or lose
-rounds, throws and two of his supers included. In the [platformer level](spikes/platformer/README.md) one of them walks,
+rounds, throws and supers included. In the [platformer level](spikes/platformer/README.md) one of them walks,
 falls and fights plain Godot bodies. What is ported matches IKEMEN GO tick for tick
-([what has run](docs/coverage.md)). Projectiles and helpers are still to come, so some of Bola's special moves do not work
-yet and most other characters do not compile. What is here:
+([what has run](docs/coverage.md)). All of Bola's special moves work, his projectiles and helpers
+included; most other characters do not compile yet. What is here:
 
 | Path | What |
 |---|---|
