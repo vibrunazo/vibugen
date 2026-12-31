@@ -1,6 +1,7 @@
 # Probe 82: what a helper hits, and what hits one
 
-The third part of the helpers (Milestone 2). Probe 80 has a helper that is made, lives and ends; probe 81 Bola's two moves whose helpers touch nobody. The reading and the expectations were written before any run; the results are at the end. IKEMEN GO's lines are char.go's at
+The third part of the helpers (Milestone 2). Probe 80 has a helper that is made, lives and ends; probe 81 Bola's two moves
+whose helpers touch nobody. The reading and the expectations were written before any run; the results are at the end. IKEMEN GO's lines are char.go's at
 v1.0.0 unless another file is named.
 
 ## What IKEMEN GO does, read
@@ -31,6 +32,8 @@ A helper goes through the same functions as a player (`hitDetectionPlayer` 13432
 
 `p82-check.py` holds it. T is a case's first tick; helpers have ids from 58 on in the order they are made. A blow takes 30, gives its attacker 40 power and the one it hits 25, and holds the attacker for 8 ticks (7, if he is the WinMUGEN one) and the one hit for 10.
 
+This is the table as it was before the first run; the ticks T are those of the fixture as it is now. What the runs changed is under "Results".
+
 | Case | T | What it does | Expected |
 |---|---|---|---|
 | A | 204 | a blow on T + 2 | player 2 loses 30 and gets 25 on T + 3; player 1 gets 40; the helper has the target, the contact and the pause, player 1 none of them |
@@ -39,26 +42,50 @@ A helper goes through the same functions as a player (`hitDetectionPlayer` 13432
 | D | 434 | `TargetLifeAdd`, `TargetPowerAdd`, `TargetState`, `TargetFacing`, `TargetBind`, and its end while he is held | 950, 1055; state 820 of player 1's, 20 in front of it and 20 up, facing its way; as it ends his own 5050 |
 | E | 524 | `p1stateno`, `p2stateno`; it ends; in 821 player 2 makes a helper, and by his state -2 another | he stays in player 1's 821 for its 30 ticks; both helpers are player 2's and in his own copy of 1609, 30 before him: in player 1's units, and in his own |
 | F | 604 | a blow at the screen's edge, `ground.cornerpush.veloff` | the helper is pushed back, more than 10; player 1 stays |
-| G | 664 | player 1 and it on T + 3, 20 and 30 | 950; both have the target; 80 power, and 50 for player 2 |
-| H | 724 | the same, his with `p2stateno` 822 | 950, state 822 |
-| I | 784 | two helpers, 30, then 50 with 822 | 920, state 822 |
-| J | 844 | two helpers, 50 with 822, then 30 | 920, state 822 |
-| K | 904 | its blow and player 2's on T + 2, one priority | both hit: 970 and 965; player 2 has 1065, player 1 1040 and not 1065 |
-| L | 974 | player 2's priority is higher | his alone |
-| M | 1044 | it is hit at the screen's edge; it ends on T + 40 | 970; 5000, then 0; player 2 gets 40 and is not pushed; he loses the target on the tick after |
-| N | 1114 | it is thrown up; player 1 presses b every 6 ticks | 5000, 5030, 5050, 5100, 5101, 5110, 5120, 0 |
-| O | 1264 | the same with 50 life and 100 damage | dead from then on; it lies in 5150; the round goes on |
-| P | 1394 | one that is held to player 1 is hit | 5000, and still 90 before him on every tick |
-| Q | 1454 | player 1 holds back; one helper without `keyctrl`, one with 1 | both guard: 150, 10 less |
-| R | 1524 | player 2 throws it into his 821 and holds it | there it makes a helper of player 1's; 905; its own 5050 after 30 ticks |
-| S | 1614 | a projectile of three hits and two helpers | the nearer first; player 2 has it as target and a `ProjContactTime`; no power for player 1 |
-| T | 1684 | it reverses player 2's blow | no life lost; player 1 gets 30 |
-| U | 1744 | player 2 reverses its | the same the other way |
-| V | 1804 | its `HitOverride` takes the blow | state 1618, and no target for player 2 |
-| W | 1864 | `DestroySelf` by player 1; the older of two with one id ends on T + 6 | he goes on; the younger finds the older for 6 ticks, and then itself |
-| X | 1914 | a `Pause` in which player 1 may move; one held to him | it stays while the pause holds it, T + 5 to T + 16, and is at its place again on the next tick |
+| G | 694 | player 1 and it on T + 3, 20 and 30 | 950; both have the target; 80 power, and 50 for player 2 |
+| H | 754 | the same, his with `p2stateno` 822 | 950, state 822 |
+| I | 814 | two helpers, 30, then 50 with 822 | 920, state 822 |
+| J | 874 | two helpers, 50 with 822, then 30 | 920, state 822 |
+| K | 934 | its blow and player 2's on T + 2, one priority | both hit: 970 and 965; player 2 has 1065, player 1 1040 and not 1065 |
+| L | 1004 | player 2's priority is higher | his alone |
+| M | 1074 | it is hit at the screen's edge; it ends on T + 40 | 970; 5000, then 0; player 2 gets 40 and is not pushed; he loses the target on the tick after |
+| N | 1174 | it is thrown up; player 1 presses b every 6 ticks | 5000, 5030, 5050, 5100, 5101, 5110, 5120, 0 |
+| O | 1324 | the same with 50 life and 100 damage | dead from then on; it lies in 5150; the round goes on |
+| P | 1454 | one that is held to player 1 is hit | 5000, and still 90 before him on every tick |
+| Q | 1514 | player 1 holds back; one helper without `keyctrl`, one with 1 | both guard: 150, 10 less |
+| R | 1584 | player 2 throws it into his 821 and holds it | there it makes a helper of player 1's; 905; its own 5050 after 30 ticks |
+| S | 1674 | a projectile of three hits and two helpers | the nearer first; player 2 has it as target and a `ProjContactTime`; no power for player 1 |
+| T | 1744 | it reverses player 2's blow | no life lost; player 1 gets 30 |
+| U | 1804 | player 2 reverses its | the same the other way |
+| V | 1864 | its `HitOverride` takes the blow | state 1618, and no target for player 2 |
+| W | 1924 | `DestroySelf` by player 1; the older of two with one id ends on T + 6 | he goes on; the younger finds the older for 6 ticks, and then itself |
+| X | 1974 | a `Pause` in which player 1 may move; one held to him | it stays while the pause holds it, T + 5 to T + 16, and is at its place again on the next tick |
 | k | | a blow of a hyper's kind, 2000 | player 1 wins by a hyper; the other's helper hits him 35 ticks later, and he loses no life, for the round is over (system.go 1801); no helper in the second round |
 
 **Not here**: `affectteam` other than its default, with which a helper hits its own player: the build refuses it. IKEMEN GO's own `inheritjuggle`, `helpertype` and `kovelocity`. A projectile made by a helper.
 
 ## Results
+
+**Run** (2026-12-31) on the headless build and on stock with vibugen's common states; `VG_CHARS=tests/synthetic-fixtures/vghblow`, `VG_STCOMMON=common/vibugen-common.cns`.
+
+| Run | Checks | Differ now | Stock against headless, the T and E lines |
+|---|---|---|---|
+| p82 | 583 | 0 | all 8,385 equal |
+| p82x | 582 | 0 | all 8,371 equal |
+| p82k | 52 | 0 | all 4,448 equal |
+
+The first run did not get past case F in p82 and p82x. The check itself had a line Python refuses, and then stopped on a helper that was gone. What was wrong, and what was changed:
+
+- **Case D, point 5: a helper that ends by `DestroySelf` puts nobody into 5050.** The reading was of `destroy` alone (6782-6795). At the end of the helper's own turn on that tick those it holds are put where it is (12182-12186), and `playerID` no longer finds one that is to be destroyed (system.go 1657), so `updateBinding` drops the hold (9956-9960). When `destroy` looks for whom it holds, there is nobody. He goes on in the state he was put in, where he was, until that state's own end. The step into 5050 is left for a helper that is destroyed outside its own turn. State 820 got an end of its own, `SelfState` 5050 at its time 30.
+- **p82k: the win has code 13**, not 2: by a hyper, and with no life lost (fightscreen.go 25-43, `WT_PHyper`). And the check looked for the second blow a tick too early.
+- **Case V: `NumTarget` is 1 there and not 0.** It is the helper he reversed in U, which has ended since: `exitTarget` lets one who was reversed on the lists it is in (10124). The one with the `HitOverride` is no target of his, as expected.
+- **The fixture, not IKEMEN GO.** In C the third helper stood where he no longer was; it and the second stand further on. In D he fell out of the hit before the helper took him: `ground.hittime` 40. In F and M the camera was still moving after the players had been placed, so nobody was at an edge and every place read from it moved: the cases now begin 40 ticks later, at the stage's edge.
+- **Two cases more, Y (2024) and Z (2124)**, written after the first run and before their own: one blow of player 2's meets player 1 on the ground and his helper in the air, each with a push of its own size, 6 and 2, guarded 5 and 1. Expected and seen: he goes back by player 1's, 6 and 5, though the helper is hit by the same blow. Without the helper's exception the last one hit would decide.
+- **A third round of cases**, for planted mistakes that the first two did not show, written before its run: AA (2224), two helpers on one tick that each have a state for him: both count, and the state is that of the later in the order, 820. AB (2294): a helper whose own `LifeAdd` kills it: dead, without control, and it stays in its state,
+  where a player would go to 5030. In R the thrown helper has `keyctrl` 1 and a `size.height` of its own: in his states it is read in his units (80 for 40, or 20), and `command` there is his list's on the keys of its player; the two characters' `a` differ for that, vghblowb's holds for four ticks. p82k: the helper that hits the winner holds him to the end of the
+  round, and he begins the next without ever having been in 5050.
+- `HitVel` and `PlayerIDExist` were in the fixture and are not in the backend yet; it asks by `Vel` and by `PlayerID` instead.
+
+**Not reached by a case, read only**: a helper destroyed while a pause holds it, and 5050 for those it holds; `reversal.attr` against a helper of the reverser's own side.
+
+The traces `traces/p82-tev.trace`, `p82x-tev.trace` and `p82k-tev.trace` are the headless runs', whole: `TestHelperHitProbe` holds the runtime against them, in three forms.

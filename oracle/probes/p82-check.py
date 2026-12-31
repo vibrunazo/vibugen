@@ -10,17 +10,18 @@ localcoord 320; in p82x the WinMUGEN one at 640. It prints what differs, then a 
 import re
 import sys
 
-LENGTHS = [60, 70, 100, 90, 80, 60, 60, 60, 60, 60, 70, 70, 70, 150, 130, 60, 70, 90, 70, 60, 60, 60, 50, 50]
+LENGTHS = [60, 70, 100, 90, 80, 90, 60, 60, 60, 60, 70, 70, 100, 150, 130, 60, 70, 90, 70, 60, 60, 60, 50, 50, 100, 100, 70, 50]
 T0 = {}
 _t = 204
 for _i, _n in enumerate(LENGTHS):
-    T0[chr(65 + _i)] = _t
+    T0[chr(65 + _i) if _i < 26 else 'A' + chr(39 + _i)] = _t
     _t += _n
 ME, HE = 56, 57  # the players' ids; the first helper's is 58, and each one made is one more
 # what state +1 keeps
 NAMES = ('numtarget', 'target', 'movecontact', 'movehit', 'moveguarded', 'movereversed', 'hitcount', 'uniqhitcount', 'hitshakeover', 'hitover', 'hitfall', 'canrecover', 'inguarddist', 'alive', 'power', 'damage',
          'ghitcount', 'fallcount', 'shaketime', 'hittime', 'slidetime', 'ctrltime', 'chainid', 'animtype', 'groundtype', 'airtype', 'fall', 'guarded', 'isbound', 'numhelper', 'numhelper7')
 VAR = {n: 10 + i for i, n in enumerate(NAMES)}
+VAR.update({'a': 3, 'height there': 54})
 VAR.update({n: 45 + i for i, n in enumerate(('helper7', 'projcontact', 'height', 'front', 'back', 'airfront', 'airback', 'near', 'neartargets'))})
 
 
@@ -95,10 +96,11 @@ def main():
         of(k, ME, 'life', 1000, *range(0, 100, 5))
         of(k, ME, 'targets', 0, *range(0, 90, 5))
         of(k, 58, 'targets', 1, 5, 10)
-        of(k, 59, 'targets', 0, 39)
-        of(k, 59, 'targets', 1, 40)
+        of(k, 59, 'targets', 0, 40)
+        of(k, 59, 'targets', 1, 41)
+        say(k, 0, 'the ticks he is in a fall of his own', [], [t for t in tr.at if tr.at[t][ME]['state'] == 5050])
         for t in (7, 20, 60):
-            say(k, t, 'who wins, and how', (0, 2), tr.win.get(204 + t, (None, None))[:2])
+            say(k, t, 'who wins, and how', (0, 13), tr.win.get(204 + t, (None, None))[:2])
         last = max(tr.at)
         say(k, last - 204, 'a second round', 2, tr.round[last])
         say(k, last - 204, 'nobody but the players in it', [ME, HE], sorted(tr.at[last]))
@@ -146,8 +148,10 @@ def main():
     of('D', HE, 'facing', 1, 27 + d, 30)
     of('D', HE, 'v.isbound', 1, 30, 34)
     of('D', HE, 'v.isbound', 0, 38, 50)
-    of('D', HE, 'state', 5050, 37 + d, 38)
-    of('D', HE, 'owner', HE, 37 + d, 38)
+    of('D', HE, 'state', 820, 37 + d, 50)  # its end puts him into no state
+    of('D', HE, 'owner', ME, 37 + d, 50)
+    of('D', HE, 'state', 5050, 57 + d)
+    of('D', HE, 'owner', HE, 57 + d)
     of('D', ME, 'v.numtarget', 0, *range(0, 80, 9))
     for k in (28, 30, 34):
         e = tr.at[T0['D'] + k]
@@ -172,12 +176,12 @@ def main():
         e = tr.at[T0['E'] + first]
         if id in e:
             say('E', first, f'{id} how far from him', round(30 * unit * e[HE]['facing'], 2), round(world(id, e[id]) - world(HE, e[HE]), 2))
-    # F: the corner
-    of('F', HE, 'life', 970, 3)
-    e = [tr.at[T0['F'] + k] for k in range(0, 41)]
-    say('F', 2, 'where it began', 128., round(world(67, e[2][67]), 2))
-    say('F', 40, 'pushed back', True, world(67, e[40][67]) < 118)
-    say('F', 40, 'its player where he was', {-60.}, {round(world(ME, r[ME]), 2) for r in e})
+    # F: the stage's edge
+    of('F', HE, 'life', 970, 43)
+    e = [tr.at[T0['F'] + k] for k in range(0, 81)]
+    say('F', 42, 'where it began, from him', -22., round(world(67, e[41][67]) - world(HE, e[39][HE]), 2))
+    say('F', 78, 'pushed back', True, world(67, e[78][67]) < world(67, e[42][67]) - 10)
+    say('F', 80, 'its player where he was', 1, len({round(world(ME, r[ME]), 2) for r in e[38:]}))
     # G to J: two on one tick
     for case, life, state, first, second in (('G', 950, 5000, ME, 68), ('H', 950, 822, ME, 69), ('I', 920, 822, 70, 71), ('J', 920, 822, 72, 73)):
         of(case, HE, 'life', 1000, 3)
@@ -203,20 +207,22 @@ def main():
     of('L', 75, 'targets', 0, 2, 10)
     of('L', HE, 'targets', 1, 2, 10)
     # M: a helper is hit
-    of('M', 76, 'life', 1000, 4)
-    of('M', 76, 'life', 970, 5, 30)
-    of('M', 76, 'state', 5000, 4, 5)
-    of('M', 76, 'owner', ME, 4, 5)
-    of('M', 76, 'state', 0, 35, 39)
-    of('M', HE, 'power', 1040, 5, 30)
-    of('M', ME, 'power', 1000, 5, 30)
-    of('M', ME, 'life', 1000, 5, 30)
-    of('M', HE, 'targets', 1, 4, 20, 39)
-    of('M', HE, 'v.target', 76, 5, 20)
-    of('M', HE, 'v.numtarget', 0, 41, 45)
-    say('M', 40, 'he is not pushed', {-110.}, {round(world(HE, tr.at[T0['M'] + k][HE]), 2) for k in range(0, 41)})
+    of('M', 76, 'life', 1000, 44)
+    of('M', 76, 'life', 970, 45, 69)
+    of('M', 76, 'state', 5000, 44, 45)
+    of('M', 76, 'owner', ME, 44, 45)
+    of('M', HE, 'power', 1040, 45, 69)
+    of('M', ME, 'power', 1000, 45, 69)
+    of('M', ME, 'life', 1000, 45, 69)
+    of('M', HE, 'targets', 1, 44, 60, 69)
+    of('M', HE, 'v.target', 76, 45, 69)
+    of('M', HE, 'v.numtarget', 0, 71, 75)
+    say('M', 70, 'he is not pushed', 1, len({round(world(HE, tr.at[T0['M'] + k][HE]), 2) for k in range(42, 71)}))
     # N, O: one falls, one dies
-    states = lambda case, id, last: [s for i, s in enumerate(q := [tr.at[T0[case] + k][id]['state'] for k in range(0, last) if id in tr.at[T0[case] + k]]) if i == 0 or q[i - 1] != s]
+    def states(case, id, last):
+        q = [tr.at[T0[case] + k][id]['state'] for k in range(0, last) if id in tr.at[T0[case] + k]]
+        return [s for i, s in enumerate(q) if i == 0 or q[i - 1] != s]
+
     say('N', 139, 'its states', [1613, 5000, 5030, 5050, 5100, 5101, 5110, 5120, 0], states('N', 77, 139))
     say('O', 119, 'its states', [1614, 5000, 5030, 5050, 5100, 5101, 5110, 5150], states('O', 78, 119))
     of('O', 78, 'life', 0, 5, 50, 110)
@@ -250,6 +256,10 @@ def main():
     of('R', 83, 'player', 1, 17)
     of('R', 83, 'owner', ME, 17)
     of('R', ME, 'v.numhelper', 2, 20)
+    # what his states read of it: each character's own list for the key a, vghblowb's for four ticks, and the size it was made with, in their units
+    of('E', HE, 'v.a', 4 if run == 'p82x' else 1, 25)
+    of('R', 82, 'v.a', 1 if run == 'p82x' else 4, 30)
+    of('R', 82, 'v.height there', 20 if run == 'p82x' else 80, 30)
     # S: a projectile
     of('S', 84, 'life', 970, 8)
     of('S', 84, 'v.numtarget', 0, 8)
@@ -271,7 +281,8 @@ def main():
     of('U', ME, 'power', 1000, 3)
     # V: a HitOverride
     of('V', 88, 'state', 1618, 4, 5, 10)
-    of('V', HE, 'v.numtarget', 0, 5, 20)
+    of('V', HE, 'v.target', 0, 5, 20)
+    of('V', HE, 'v.numtarget', 1, 0, 5, 20)  # the one he reversed in U, which has ended
     # W: ends
     of('W', ME, 'state', 422, 2, 39)
     say('W', 3, 'he went on after DestroySelf', 1, tr.at[T0['W'] + 3][ME]['var'].get(41, 0))
@@ -291,6 +302,29 @@ def main():
         if 91 in e:
             say('X', k, 'it stays', round(world(91, tr.at[T0['X'] + 4][91]), 2), round(world(91, e[91]), 2))
     say('X', 16, 'and he goes on', True, world(ME, tr.at[T0['X'] + 16][ME]) > world(ME, tr.at[T0['X'] + 5][ME]) + 15)
+    # AA, AB: two that each have a state for him, and one that takes its own life
+    of('AA', HE, 'life', 920, 4)
+    of('AA', HE, 'state', 820, 3, 4)
+    of('AA', HE, 'owner', ME, 3, 4)
+    of('AA', 94, 'targets', 1, 3)
+    of('AA', 95, 'targets', 1, 3)
+    of('AB', 96, 'life', 1000, 9)
+    of('AB', 96, 'life', 0, 10, 28)
+    of('AB', 96, 'v.alive', 0, 12, 28)
+    of('AB', 96, 'state', 1626, 9, 10, 11, 28)
+    of('AB', 96, 'c', 1, 9)
+    of('AB', 96, 'c', 0, 11, 28)
+    of('AB', ME, 'life', 1000, 28)
+    # Y, Z: one blow, a player on the ground and his helper in the air
+    for case, veloff, states_ in (('Y', 6., (5000, 5020)), ('Z', 5., (150, 154))):
+        id = 92 + 'YZ'.index(case)
+        of(case, ME, 'state', states_[0], 44, 45)
+        of(case, id, 'state', states_[1], 44, 45)
+        of(case, HE, 'targets', 3, 44, 45)  # both, and the one he reversed in U
+        of(case, HE, 'targets', 1, 43)
+        xs = [world(HE, tr.at[T0[case] + k][HE]) for k in range(44, 75)]
+        step = next((round(b - a, 2) for a, b in zip(xs, xs[1:]) if b != a), None)
+        say(case, 45, 'his first step back', veloff, step)
     print(f'{run}: {done} checks, {bad} differ')
 
 

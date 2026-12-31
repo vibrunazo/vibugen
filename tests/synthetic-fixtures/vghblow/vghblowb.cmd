@@ -23,6 +23,7 @@ time = 1
 name = "a"
 command = a
 time = 1
+buffer.time = 4
 
 [Command]
 name = "b"

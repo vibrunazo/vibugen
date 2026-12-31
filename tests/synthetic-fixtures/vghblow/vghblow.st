@@ -244,14 +244,14 @@ type = Helper
 trigger1 = time = 34
 id = 8
 stateno = 1604
-pos = const240p(100), 0
+pos = const240p(120), 0
 
 [State 402, the third]
 type = Helper
 trigger1 = time = 50
 id = 9
 stateno = 1605
-pos = const240p(95), 0
+pos = const240p(145), 0
 
 [Statedef 502]
 type = S
@@ -460,7 +460,7 @@ sparkno = -1
 guard.sparkno = -1
 ground.type = high
 ground.slidetime = 6
-ground.hittime = 12
+ground.hittime = 40
 ground.velocity = const240p(-3)
 air.velocity = const240p(-2), const240p(-3)
 getpower = 40, 20
@@ -507,6 +507,11 @@ velset = 0, 0
 type = ChangeAnim
 trigger1 = time = 0
 value = 5030
+
+[State 820, back]
+type = SelfState
+trigger1 = time = 30
+value = 5050
 
 ; E: p1stateno and p2stateno: it ends, and he goes on in the states of its player, where he makes a helper
 [Statedef 404]
@@ -617,6 +622,11 @@ trigger1 = command = "a"
 var(3) = 1
 ignorehitpause = 1
 
+[State 821, its height]
+type = VarSet
+trigger1 = time = 5
+var(54) = const(size.height)
+
 [State 821, back]
 type = SelfState
 trigger1 = time = 30
@@ -634,7 +644,7 @@ velset = 0, 0
 type = DestroySelf
 trigger1 = time >= 24
 
-; F: in the corner: a helper is pushed back, its player is not
+; F: at the stage's edge: a helper is pushed back, its player is not
 [Statedef 405]
 type = S
 movetype = I
@@ -649,9 +659,14 @@ trigger1 = time = 0
 x = const240p(-60) - camerapos x
 y = 0
 
+[State 405, at the stage's edge, or that far from the screen's middle, until the camera comes to rest]
+type = PosSet
+trigger1 = time < 38
+x = const240p(100)
+
 [State 405, it]
 type = Helper
-trigger1 = time = 0
+trigger1 = time = 40
 id = 7
 stateno = 1610
 postype = p2
@@ -669,8 +684,13 @@ velset = 0, 0
 [State 505, its place]
 type = PosSet
 trigger1 = time = 0
-x = const240p(150) - camerapos x
+x = const240p(60) - camerapos x
 y = 0
+
+[State 505, at the stage's edge, or that far from the screen's middle, until the camera comes to rest]
+type = PosSet
+trigger1 = time < 38
+x = const240p(240)
 
 [Statedef 1610]
 type = S
@@ -1117,7 +1137,7 @@ type = ChangeAnim
 trigger1 = time = 2
 value = 212
 
-; M: a helper is hit, in the corner: its own life, no power for its player, no push for who hits; it ends while it is his target
+; M: a helper is hit, at the stage's edge: its own life, no power for its player, no push for who hits; it ends while it is his target
 [Statedef 412]
 type = S
 movetype = I
@@ -1132,14 +1152,17 @@ trigger1 = time = 0
 x = const240p(-60) - camerapos x
 y = 0
 
+[State 412, at the stage's edge, or that far from the screen's middle, until the camera comes to rest]
+type = PosSet
+trigger1 = time < 38
+x = const240p(-60)
+
 [State 412, it]
 type = Helper
-trigger1 = time = 0
+trigger1 = time = 40
 id = 7
 stateno = 1613
-postype = left
-pos = const240p(10), 0
-facing = 1
+pos = const240p(-90), 0
 
 [Statedef 512]
 type = S
@@ -1152,12 +1175,17 @@ velset = 0, 0
 [State 512, its place]
 type = PosSet
 trigger1 = time = 0
-x = const240p(-110) - camerapos x
+x = const240p(60) - camerapos x
 y = 0
+
+[State 512, at the stage's edge, or that far from the screen's middle, until the camera comes to rest]
+type = PosSet
+trigger1 = time < 38
+x = const240p(-110)
 
 [State 512, a blow]
 type = HitDef
-trigger1 = time = 4
+trigger1 = time = 44
 attr = S, NA
 damage = 30, 10
 animtype = light
@@ -1169,7 +1197,7 @@ sparkno = -1
 guard.sparkno = -1
 ground.type = high
 ground.slidetime = 6
-ground.hittime = 12
+ground.hittime = 40
 ground.velocity = const240p(-3)
 air.velocity = const240p(-2), const240p(-3)
 getpower = 40, 20
@@ -1178,7 +1206,7 @@ ground.cornerpush.veloff = const240p(-6)
 
 [State 512, his picture]
 type = ChangeAnim
-trigger1 = time = 4
+trigger1 = time = 44
 value = 212
 
 ; one that stands by
@@ -1509,6 +1537,8 @@ trigger1 = time = 0
 id = 7
 stateno = 1613
 pos = const240p(90), 0
+keyctrl = 1
+size.height = 40
 
 [Statedef 517]
 type = S
@@ -1943,7 +1973,7 @@ var(42) = helper(7), id
 
 [State 1620, whether he is there]
 type = VarAdd
-trigger1 = playeridexist(var(42))
+trigger1 = playerid(var(42)), alive
 var(43) = 1
 
 [State 1620, his state]
@@ -2018,6 +2048,290 @@ pos = const240p(-20), 0
 [State 1621, gone]
 type = DestroySelf
 trigger1 = time >= 24
+
+; Y: one blow meets player 1 at the edge and his helper in the air: the push of who hits is his alone
+[Statedef 424]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 424, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 424, at the stage's edge, or that far from the screen's middle, until the camera comes to rest]
+type = PosSet
+trigger1 = time < 38
+x = const240p(-240)
+
+[State 424, his control]
+type = CtrlSet
+trigger1 = time = 40
+value = 0
+
+[State 424, it]
+type = Helper
+trigger1 = time = 40
+id = 7
+stateno = 1624
+pos = const240p(8), 0
+
+[Statedef 524]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 524, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[State 524, at the stage's edge, or that far from the screen's middle, until the camera comes to rest]
+type = PosSet
+trigger1 = time < 38
+x = const240p(-180)
+
+[State 524, a blow]
+type = HitDef
+trigger1 = time = 44
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+ground.cornerpush.veloff = const240p(-6)
+air.cornerpush.veloff = const240p(-2)
+guard.cornerpush.veloff = const240p(-5)
+airguard.cornerpush.veloff = const240p(-1)
+
+[State 524, his picture]
+type = ChangeAnim
+trigger1 = time = 44
+value = 212
+
+; Z: the same, and both guard
+[Statedef 425]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 425, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 425, at the stage's edge, or that far from the screen's middle, until the camera comes to rest]
+type = PosSet
+trigger1 = time < 38
+x = const240p(-240)
+
+[State 425, his control]
+type = CtrlSet
+trigger1 = time = 40
+value = 1
+
+[State 425, it]
+type = Helper
+trigger1 = time = 40
+id = 7
+stateno = 1624
+pos = const240p(8), 0
+
+[Statedef 525]
+type = S
+movetype = A
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 525, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[State 525, at the stage's edge, or that far from the screen's middle, until the camera comes to rest]
+type = PosSet
+trigger1 = time < 38
+x = const240p(-180)
+
+[State 525, a blow]
+type = HitDef
+trigger1 = time = 44
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+ground.cornerpush.veloff = const240p(-6)
+air.cornerpush.veloff = const240p(-2)
+guard.cornerpush.veloff = const240p(-5)
+airguard.cornerpush.veloff = const240p(-1)
+
+[State 525, his picture]
+type = ChangeAnim
+trigger1 = time = 44
+value = 212
+
+; one that hangs in the air
+[Statedef 1624]
+type = A
+movetype = I
+physics = N
+anim = 0
+ctrl = 1
+velset = 0, 0
+
+; AA: two helpers on one tick, each with a state for him
+[Statedef 426]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 426, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 426, one]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1612
+pos = const240p(98), 0
+
+[State 426, the later]
+type = Helper
+trigger1 = time = 0
+id = 8
+stateno = 1625
+pos = const240p(100), 0
+
+[Statedef 526]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 526, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[Statedef 1625]
+type = S
+movetype = A
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1625, a blow]
+type = HitDef
+trigger1 = time = 3
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+p2stateno = 820
+
+[State 1625, gone]
+type = DestroySelf
+trigger1 = time >= 40
+
+; AB: a helper that dies by its own hand
+[Statedef 427]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 427, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 427, it]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1626
+pos = const240p(60), 0
+
+; one that takes its own life
+[Statedef 1626]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 1
+velset = 0, 0
+
+[State 1626, by its own hand]
+type = LifeAdd
+trigger1 = time = 10
+value = -2000
+
+[State 1626, gone]
+type = DestroySelf
+trigger1 = time >= 30
 
 ; run k, player 1: his helper's blow ends the round
 [Statedef 440]
@@ -2124,6 +2438,12 @@ ground.velocity = const240p(-3)
 air.velocity = const240p(-2), const240p(-3)
 getpower = 40, 20
 givepower = 25, 10
+
+[State 1623, held into the next round]
+type = TargetBind
+trigger1 = time = 60
+time = -1
+pos = const240p(20), 0
 
 ; What each reads on every tick, a hit pause and a pause of its own included. A redirect that finds nobody gives nothing, which a variable
 ; takes as 0
@@ -2388,10 +2708,10 @@ trigger1 = 1
 fvar(12) = p2dist x
 ignorehitpause = 1
 
-[State +1, hitvel x]
+[State +1, vel x]
 type = VarSet
 trigger1 = 1
-fvar(13) = hitvel x
+fvar(13) = vel x
 ignorehitpause = 1
 
 [State +1, the ticks a helper is there]
@@ -2403,28 +2723,35 @@ ignorehitpause = 1
 [State +1, the one that is his target ends]
 type = DestroySelf
 trigger1 = ishelper && roundno = 1
-trigger1 = root, var(1) = 0 && gametime = 1084
+trigger1 = root, var(1) = 0 && gametime = 1144
 ignorehitpause = 1
 
 [State +1, none outlasts its case]
 type = DestroySelf
 trigger1 = ishelper && roundno = 1
 trigger1 = root, var(1) = 0
-trigger1 = gametime = 254 || gametime = 324 || gametime = 424 || gametime = 514 || gametime = 594 || gametime = 654 || gametime = 714 || gametime = 774
+trigger1 = gametime = 254 || gametime = 324 || gametime = 424 || gametime = 514 || gametime = 594 || gametime = 684 || gametime = 744 || gametime = 804
 ignorehitpause = 1
 
 [State +1, none outlasts its case]
 type = DestroySelf
 trigger1 = ishelper && roundno = 1
 trigger1 = root, var(1) = 0
-trigger1 = gametime = 834 || gametime = 894 || gametime = 964 || gametime = 1034 || gametime = 1104 || gametime = 1254 || gametime = 1384 || gametime = 1444
+trigger1 = gametime = 864 || gametime = 924 || gametime = 994 || gametime = 1064 || gametime = 1164 || gametime = 1314 || gametime = 1444 || gametime = 1504
 ignorehitpause = 1
 
 [State +1, none outlasts its case]
 type = DestroySelf
 trigger1 = ishelper && roundno = 1
 trigger1 = root, var(1) = 0
-trigger1 = gametime = 1514 || gametime = 1604 || gametime = 1674 || gametime = 1734 || gametime = 1794 || gametime = 1854 || gametime = 1904 || gametime = 1954
+trigger1 = gametime = 1574 || gametime = 1664 || gametime = 1734 || gametime = 1794 || gametime = 1854 || gametime = 1914 || gametime = 1964 || gametime = 2014
+ignorehitpause = 1
+
+[State +1, none outlasts its case]
+type = DestroySelf
+trigger1 = ishelper && roundno = 1
+trigger1 = root, var(1) = 0
+trigger1 = gametime = 2114 || gametime = 2214 || gametime = 2284 || gametime = 2334
 ignorehitpause = 1
 
 ; a win pose, for run k
@@ -2472,21 +2799,28 @@ size.ground.back = 8
 [State -2, before a case]
 type = ChangeState
 trigger1 = !ishelper && var(1) = 0 && roundno = 1
-trigger1 = gametime = 196 || gametime = 256 || gametime = 326 || gametime = 426 || gametime = 516 || gametime = 596 || gametime = 656 || gametime = 716
+trigger1 = gametime = 196 || gametime = 256 || gametime = 326 || gametime = 426 || gametime = 516 || gametime = 596 || gametime = 686 || gametime = 746
 value = ifelse(teamside = 1, 450, 550)
 ctrl = 0
 
 [State -2, before a case]
 type = ChangeState
 trigger1 = !ishelper && var(1) = 0 && roundno = 1
-trigger1 = gametime = 776 || gametime = 836 || gametime = 896 || gametime = 966 || gametime = 1036 || gametime = 1106 || gametime = 1256 || gametime = 1386
+trigger1 = gametime = 806 || gametime = 866 || gametime = 926 || gametime = 996 || gametime = 1066 || gametime = 1166 || gametime = 1316 || gametime = 1446
 value = ifelse(teamside = 1, 450, 550)
 ctrl = 0
 
 [State -2, before a case]
 type = ChangeState
 trigger1 = !ishelper && var(1) = 0 && roundno = 1
-trigger1 = gametime = 1446 || gametime = 1516 || gametime = 1606 || gametime = 1676 || gametime = 1736 || gametime = 1796 || gametime = 1856 || gametime = 1906
+trigger1 = gametime = 1506 || gametime = 1576 || gametime = 1666 || gametime = 1736 || gametime = 1796 || gametime = 1856 || gametime = 1916 || gametime = 1966
+value = ifelse(teamside = 1, 450, 550)
+ctrl = 0
+
+[State -2, before a case]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1
+trigger1 = gametime = 2016 || gametime = 2116 || gametime = 2216 || gametime = 2286
 value = ifelse(teamside = 1, 450, 550)
 ctrl = 0
 
@@ -2522,93 +2856,113 @@ value = ifelse(teamside = 1, 405, 505)
 
 [State -2, case G]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 664
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 694
 value = ifelse(teamside = 1, 406, 506)
 
 [State -2, case H]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 724
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 754
 value = ifelse(teamside = 1, 407, 507)
 
 [State -2, case I]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 784
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 814
 value = ifelse(teamside = 1, 408, 508)
 
 [State -2, case J]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 844
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 874
 value = ifelse(teamside = 1, 409, 509)
 
 [State -2, case K]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 904
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 934
 value = ifelse(teamside = 1, 410, 510)
 
 [State -2, case L]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 974
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1004
 value = ifelse(teamside = 1, 411, 511)
 
 [State -2, case M]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1044
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1074
 value = ifelse(teamside = 1, 412, 512)
 
 [State -2, case N]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1114
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1174
 value = ifelse(teamside = 1, 413, 513)
 
 [State -2, case O]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1264
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1324
 value = ifelse(teamside = 1, 414, 514)
 
 [State -2, case P]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1394
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1454
 value = ifelse(teamside = 1, 415, 515)
 
 [State -2, case Q]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1454
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1514
 value = ifelse(teamside = 1, 416, 516)
 
 [State -2, case R]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1524
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1584
 value = ifelse(teamside = 1, 417, 517)
 
 [State -2, case S]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1614
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1674
 value = ifelse(teamside = 1, 418, 518)
 
 [State -2, case T]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1684
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1744
 value = ifelse(teamside = 1, 419, 519)
 
 [State -2, case U]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1744
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1804
 value = ifelse(teamside = 1, 420, 520)
 
 [State -2, case V]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1804
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1864
 value = ifelse(teamside = 1, 421, 521)
 
 [State -2, case W]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1864
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1924
 value = ifelse(teamside = 1, 422, 522)
 
 [State -2, case X]
 type = ChangeState
-trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1914
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1974
 value = ifelse(teamside = 1, 423, 523)
+
+[State -2, case Y]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 2024
+value = ifelse(teamside = 1, 424, 524)
+
+[State -2, case Z]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 2124
+value = ifelse(teamside = 1, 425, 525)
+
+[State -2, case AA]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 2224
+value = ifelse(teamside = 1, 426, 526)
+
+[State -2, case AB]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 2294
+value = ifelse(teamside = 1, 427, 527)
 
 [State -2, run k, the KO]
 type = ChangeState
