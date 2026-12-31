@@ -196,8 +196,13 @@ func (f *fn) palfxParam(p *ir.Param, name, fx string, fallback bool, done func()
 }
 
 // palfx writes palFX.Run, allPalFX.Run and bgPalFX.Run (bytecode.go 6019-6111): the effect set anew, on the character, on everything or on
-// the stage
+// the stage. A helper that shows its maker's effect cannot set it
 func (f *fn) palfx(c *ir.Controller, fallback bool) {
+	if c.Type == "PalFX" {
+		f.w.line("if e.own_palette:")
+		f.w.ind++
+		defer func() { f.w.ind-- }()
+	}
 	fx := map[string]string{"PalFX": "e.palfx", "AllPalFX": "e.world.all_palfx", "BGPalFX": "e.world.bg_palfx"}[c.Type]
 	f.w.line("%s.%s", fx, map[string]string{"PalFX": "begin(e.st_wgi())", "AllPalFX": "clear()", "BGPalFX": "begin_stage()"}[c.Type])
 	f.params(c, fallback, func(p *ir.Param, done func()) { f.palfxParam(p, p.Name, fx, fallback, done) }, func() {})

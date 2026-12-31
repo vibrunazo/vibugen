@@ -452,6 +452,10 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 				diff("tick %d K %s: oracle %s, runtime %s", n, name, want, g.k[name])
 			}
 		}
+		c.compared["E"]++
+		if len(g.e) != len(o.e) {
+			diff("tick %d: %d entities in the oracle's trace, %d in the runtime's", n, len(o.e), len(g.e))
+		}
 		for slot, e := range o.e {
 			ge := g.e[slot]
 			for _, fd := range eFields {

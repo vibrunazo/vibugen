@@ -1848,3 +1848,72 @@ const envShake_freq := 2
 const envShake_mul := 3
 const envShake_phase := 4
 const envShake_time := 0
+
+# helper's parameters.
+const helper_clsnproxy := 1
+const helper_extendsmap := 27
+const helper_facing := 23
+const helper_helpertype := 0
+const helper_id := 21
+const helper_immortal := 30
+const helper_inheritchannels := 29
+const helper_inheritjuggle := 28
+const helper_keyctrl := 20
+const helper_kovelocity := 31
+const helper_map := 36
+const helper_name := 2
+const helper_ownclsnscale := 34
+const helper_ownpal := 4
+const helper_ownprojectile := 35
+const helper_pausemovetime := 24
+const helper_pos := 22
+const helper_postype := 3
+const helper_preserve := 32
+const helper_redirectid := 37
+const helper_remappal := 26
+const helper_size_air_back := 9
+const helper_size_air_front := 10
+const helper_size_depth := 16
+const helper_size_ground_back := 7
+const helper_size_ground_front := 8
+const helper_size_head_pos := 13
+const helper_size_height := 11
+const helper_size_mid_pos := 14
+const helper_size_proj_doscale := 12
+const helper_size_pushfactor := 18
+const helper_size_shadowoffset := 15
+const helper_size_weight := 17
+const helper_size_xscale := 5
+const helper_size_yscale := 6
+const helper_standby := 33
+const helper_stateno := 19
+const helper_supermovetime := 25
+
+# destroySelf's parameters.
+const destroySelf_recursive := 0
+const destroySelf_redirectid := 3
+const destroySelf_removeexplods := 1
+const destroySelf_removetexts := 2
+
+# bindToParent's parameters.
+const bindToParent_facing := 1
+const bindToParent_pos := 2
+const bindToParent_redirectid := 3
+const bindToParent_time := 0
+
+# attackMulSet's parameters.
+const attackMulSet_damage := 1
+const attackMulSet_dizzypoints := 3
+const attackMulSet_guardpoints := 4
+const attackMulSet_redirectid := 5
+const attackMulSet_redlife := 2
+const attackMulSet_value := 0
+
+# displayToClipboard's parameters.
+const displayToClipboard_params := 0
+const displayToClipboard_redirectid := 2
+const displayToClipboard_text := 1
+
+# clearClipboard's parameters.
+const clearClipboard_ := 0
+const clearClipboard_redirectid := 1

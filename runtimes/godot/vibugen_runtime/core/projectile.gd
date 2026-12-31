@@ -123,10 +123,15 @@ func place(c) -> void:
 
 
 func _place_at(p) -> void:
-	var ratio := Support.f32(p.local_scale / local_scale)
-	pos.x = Support.f32(Support.f32(p.pos.x * ratio) + Support.f32(offset.x * p.facing))
-	pos.y = Support.f32(Support.f32(p.pos.y * ratio) + offset.y)
-	pos.z = Support.f32(Support.f32(p.pos.z * ratio) + offset.z)
+	pos = from_axis(p, offset, local_scale)
+
+
+# The place that is at from p's axis, its x forward, in the units of own_scale
+static func from_axis(p, at: Vector3, own_scale: float) -> Vector3:
+	var ratio := Support.f32(p.local_scale / own_scale)
+	return Vector3(Support.f32(Support.f32(p.pos.x * ratio) + Support.f32(at.x * p.facing)),
+			Support.f32(Support.f32(p.pos.y * ratio) + at.y),
+			Support.f32(Support.f32(p.pos.z * ratio) + at.z))
 
 
 # Its action begins (7631, 7299-7302)

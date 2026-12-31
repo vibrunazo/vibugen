@@ -14,7 +14,7 @@ const Projectile = preload("res://vibugen_runtime/core/projectile.gd")
 class Item:
 	var projectile: Projectile = null # a projectile's
 	var explod: Object = null # an explod's: core/explod.gd
-	var entity: Entity # the character, or the projectile's or the explod's owner
+	var entity: Entity # the character, or the projectile's owner, or the player whose an explod is
 	var image: AfterImage.Picture = null # the afterimage's; null for the character's own
 	var step := -1 # which step of the afterimages' colours
 	var priority := 0
@@ -23,15 +23,16 @@ class Item:
 	func palfx() -> PalFx:
 		if image != null:
 			return entity.after_image.steps[step]
-		if explod != null and explod.own_pal:
-			return null
+		if explod != null:
+			return null if explod.own_pal else explod.palfx
 		return entity.palfx
 
 	## Whether a SuperPause that darkens the stage leaves it as it is.
 	func undarkened() -> bool:
 		if image != null:
 			return image.undarkened
-		return entity.ignore_darken_time > 0
+		var whose: Entity = entity if explod == null else entity.world.player_by_id(explod.owner_id)
+		return whose != null and whose.ignore_darken_time > 0
 
 
 static func of(world: Object) -> Array[Item]:
@@ -62,13 +63,13 @@ static func of(world: Object) -> Array[Item]:
 			_insert(items, item)
 	var owners := {}
 	for e: Entity in world.players:
-		owners[e.id] = e
+		owners[e.player_no] = e
 	var out: Array[Item] = []
 	var next := 0
 	for x in world.explod_draw_order(): # which is in order: at one priority they are all behind the others
 		var item := Item.new()
 		item.explod = x
-		item.entity = owners[x.owner_id]
+		item.entity = owners[x.player_no]
 		item.priority = x.draw_priority()
 		while next < items.size() and (x.layer > 0 or not x.under and items[next].priority < item.priority):
 			out.append(items[next])

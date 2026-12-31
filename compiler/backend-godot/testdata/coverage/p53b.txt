@@ -1,6 +1,6 @@
 players: bola 0.5, bola 0.5
 states entered: 0 20 182 191 / 0 20 170 191
-bola ran: AfterImage, AssertSpecial, BGPalFX, ChangeAnim, ChangeState, NotHitBy, Null, PlaySnd, VarAdd, VarRandom, VarSet, VelSet
+bola ran: AfterImage, AssertSpecial, AttackMulSet, BGPalFX, ChangeAnim, ChangeState, ClearClipboard, DisplayToClipboard, NotHitBy, Null, PlaySnd, VarAdd, VarRandom, VarSet, VelSet
 bola read: Anim, AnimElemNo, AnimElemTime, AnimTime, Command, Const, FVar, Floor, GameTime, GetHitVar, Life, MoveType, NumHelper, P2Name, P2StateNo, PalNo, Pos, Random, RoundState, StateNo, StateType, Time, Var, Vel, Win
 common states: 0 5900
 common ran: ChangeAnim, ChangeState, VarRangeSet, VelSet

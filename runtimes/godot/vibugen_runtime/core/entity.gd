@@ -1,4 +1,4 @@
-# One entity the world runs: a player now, helpers later. It holds the fields of IKEMEN GO's Char that the tick reads
+# One entity the world runs, a player or a helper. It holds the fields of IKEMEN GO's Char that the tick reads
 # and writes, named after the triggers that read them, and the Char methods ported so far. Written for vibugen; the
 # methods are ports of IKEMEN GO's, each named with its source lines at v1.0.0 (docs/port-map.md), under IKEMEN GO's MIT
 # licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).
@@ -14,12 +14,14 @@ const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
+const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const GetHitVar = preload("res://vibugen_runtime/core/get_hit_var.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
 const Projectile = preload("res://vibugen_runtime/core/projectile.gd")
+const Helper = preload("res://vibugen_runtime/core/helper.gd")
 const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
 const AfterImage = preload("res://vibugen_runtime/rendering/after_image.gd")
 
@@ -46,8 +48,17 @@ var player_no := 0 # from 0
 var pal_no := 1
 var helper_index := 0 # 0 for a player
 var player_type := true # isPlayerType: a player, or a helper of helpertype player
+var helper_id := 0 # helperId: the id its maker gave it
+var parent_id := -1 # parentId: the id of who made it, -1 for a player
+var helper: Helper = null # the one whose parameters a Helper is reading (helper_begin)
+var own_sizes := {} # a helper's own sizes, by const()'s name (size_of), for those that are not its character's
+var destroyed := false # CSF_destroy: it has ended itself, and goes in this tick's update (World.char_update)
+var fresh := false # a helper until the end of its first tick, which no pause holds: IKEMEN GO's cmd is not there yet
+var own_commands := true # false for a helper that has its root's command list
 var team_side := 0 # the TeamSide trigger's value: IKEMEN GO's teamside + 1, so 1 or 2, and 0 for none
-var key_ctrl := true # IKEMEN GO's keyctrl[0]: it runs its state -1
+var key_ctrl := true # IKEMEN GO's keyctrl[0]: it runs its state -1, reads commands and is moved by its keys
+var runs_minus_2 := false # keyctrl[1] and [2]: a helper runs its states -2 and -3; a player always does
+var runs_minus_3 := false
 var disabled := false
 var standby := false
 var run_first := false # AssertSpecial runfirst, cleared by the run order
@@ -154,7 +165,7 @@ var offset := Vector2.ZERO # c.offset: the controller Offset's, times the entity
 var down_hit_offset := false # downHitOffset: hit while lying on the ground with a y velocity; posUpdate moves it once
 var mhv_sparkxy := [0.0, 0.0]
 var mhv_frame := false
-var explods: Array[Explod] = [] # sys.explods[playerNo], in the order made: its Explods, its dust, the sparks of its hits and SuperPauses
+var explods: Array[Explod] = [] # sys.explods[playerNo], in the order made: its Explods, its dust, the sparks of its hits and SuperPauses; and those of its helpers, whose list is this one
 var explod: Explod = null # the one whose parameters an Explod is reading (explod_begin)
 var projectile: Projectile = null # the one whose parameters a Projectile is reading (proj_begin); all of them are in World.projectiles
 # What its projectiles last did (pctype, pctime, pcid): one of Projectile's PC_ kinds, the ticks since, -1 for never, and that one's id
@@ -188,6 +199,7 @@ var bind_to_id := -1
 var bind_time := 0
 var bind_pos := Vector3.ZERO
 var bind_pos_add := Vector3.ZERO
+var bind_facing := 0 # bindFacing: 1 to face as its holder does, -1 the other way, 0 as it does; a target's bind has none
 var atk_tmp := 0 # atktmp: 1 when its HitDef can hit (Char.update), 0 when it cannot, -1 when a trade decided it
 var hit_tmp := 0 # hittmp: 0 idle, 1 being hit, 2 falling, -1 hit by a ReversalDef
 var get_hit := false # CSF_gethit: hit this tick (hit detection sets it; cleared for each getter)
@@ -226,7 +238,8 @@ var push_priority := 0 # pushPriority and pushAffectTeam: reset each tick by act
 var push_affect_team := 1
 var cur_frame := -1 # curFrame: the element collisions read, as an index into the animation set's arrays; -1 none
 var cur_frame_known := true # false while the animation's clock is a seed's, which the trace does not hold
-var palfx := PalFx.new() # its palette effect, and that of its explods without a palette of their own
+var palfx := PalFx.new() # its palette effect, and that of its explods without a palette of their own; a helper's is its maker's
+var own_palette := true # ownpal: palfx is its own
 var after_image: AfterImage # its afterimages; null when it has none
 var act_tmp := 0 # acttmp: above 0 when its turn ran outside a pause and a hitpause (actionRun)
 # AssertSpecial's flags (assertFlag) of those ported: set by AssertSpecial, cleared in actionPrepare after the hard-coded
@@ -531,7 +544,7 @@ func set_pause_time(t: int, move: int) -> void:
 
 # Char.setSuperPauseTime (char.go 9173-9213): the same for a super pause; then, for one tick more, since the pause begins on the
 # next, the ticks no attack can hit this character and those it is drawn bright; and p2defmul for every character of
-# another side, taken by the next update of each (World.update_tick). propagateIgnoreDarkenTime reaches only helpers
+# another side, taken by the next update of each (World.update_tick)
 func set_super_pause_time(t: int, move: int, unhittable: bool, p2_def_mul: float) -> void:
 	if ~t < world.super_time_buffer or world.super_player_no == player_no or player_no != state_owner_player_no():
 		world.super_time_buffer = ~t
@@ -547,10 +560,27 @@ func set_super_pause_time(t: int, move: int, unhittable: bool, p2_def_mul: float
 	if unhittable:
 		unhittable_time = with_this
 	ignore_darken_time = with_this
+	_share_ignore_darken_time()
 	if p2_def_mul != 1.0:
-		for e in world.players:
+		for e in world.run_order:
 			if e.team_side != team_side:
 				e.super_defense_mul_buffer = Support.f32(e.super_defense_mul_buffer * p2_def_mul)
+
+
+# Char.propagateIgnoreDarkenTime (char.go 9216-9253): bright too are all that share this one's palette effect: up from a helper without a
+# palette of its own to the one whose it is, and from there down
+func _share_ignore_darken_time() -> void:
+	var top = self
+	while not top.own_palette and top.parent() != null:
+		top = top.parent()
+	var asked := ignore_darken_time
+	var shared := [top]
+	while not shared.is_empty():
+		var e = shared.pop_back()
+		e.ignore_darken_time = asked
+		for h in world.helpers[player_no]:
+			if h.parent_id == e.id and not h.own_palette:
+				shared.append(h)
 
 
 # Char.pauseTimeTrigger (char.go 6035-6044), IKEMEN GO's PauseTime, which the traces hold: the ticks left of the pause that
@@ -602,6 +632,7 @@ func target_bind() -> void:
 	for t in _targets_asked():
 		t.set_bind_to(self)
 		t.set_bind_time(tg_time)
+		t.bind_facing = 0
 		at *= Support.f32(local_scale / t.local_scale)
 		t.bind_pos = at
 
@@ -667,6 +698,30 @@ func set_bind_time(time: int) -> void:
 func reset_bind() -> void:
 	bind_time = 0
 	bind_to_id = -1
+	bind_facing = 0
+
+
+# bindToParent.Run and bindToRoot.Run (bytecode.go 11429-11518), their time, facing and pos in tg_time, bind_facing and tg_pos: held to
+# its parent, or its root, from this tick's update on. Without one, as a player is, nothing happens but the facing, which nothing reads then
+func set_bind_facing(way: int) -> void:
+	if way != 0:
+		bind_facing = signi(way)
+
+
+func bind_to_parent() -> void:
+	_bind_to(parent())
+
+
+func bind_to_root() -> void:
+	_bind_to(root())
+
+
+func _bind_to(holder) -> void:
+	if holder == null:
+		return
+	bind_pos = tg_pos
+	set_bind_to(holder)
+	set_bind_time(tg_time)
 
 
 # Char.gethitBindClear (char.go 10081-10085)
@@ -681,7 +736,7 @@ func gethit_bind_clear() -> void:
 func update_binding() -> void:
 	if bind_time == 0 and bind_to_id > 0:
 		reset_bind()
-	if bind_to_id < 0:
+	if bind_to_id < 0 or bind_time == 0:
 		return
 	var bt = world.player_by_id(bind_to_id)
 	if bt == null:
@@ -694,12 +749,15 @@ func update_binding() -> void:
 			vel.y = bt.vel.y
 		if not is_nan(bind_pos.z):
 			vel.z = bt.vel.z
-	_bind_to_player(bt)
+	bind_to_player(bt)
 
 
-# Char.bindToPlayer (char.go 9981-10016): on each axis that is held, the holder's place plus the offset, x along its facing;
-# the old and the drawn place as far behind as the holder's are; and no offset of a hit left to apply
-func _bind_to_player(bt) -> void:
+# Char.bindToPlayer (char.go 9981-10025): on each axis that is held, the holder's place plus the offset, x along its facing;
+# the old and the drawn place as far behind as the holder's are; no offset of a hit left to apply; and its facing by the holder's. A
+# helper is over its holder's ground
+func bind_to_player(bt) -> void:
+	if helper_index != 0:
+		ground_y = Support.f32(bt.ground_y * Support.f32(bt.local_scale / local_scale))
 	if not is_nan(bind_pos.x):
 		set_pos_x(Support.f32(Support.f32(Support.f32(bt.pos.x * bt.local_scale) / local_scale) +
 				Support.f32(bt.facing * Support.f32(bind_pos.x + bind_pos_add.x))), true)
@@ -720,6 +778,8 @@ func _bind_to_player(bt) -> void:
 		old_pos.z = Support.f32(old_pos.z + Support.f32(bt.old_pos.z - bt.pos.z))
 		pushed = pushed or bt.pushed
 		ghv.zoff = 0.0
+	if bind_facing != 0:
+		set_facing(bt.facing * bind_facing)
 
 
 # Char.dropTargets (char.go 10087-10110), at the end of actionPrepare: a target neither in move type H nor about to change
@@ -875,7 +935,15 @@ func prepare_round() -> void:
 	explods.clear() # clearPlayerAssets (2347-2374)
 	world.remove_projectiles(self)
 	pos_reset()
-	# clearState
+	_clear_state()
+	if rounds_existed() > 0: # prepareNextRound, 3639-3655
+		palfx.clear()
+	else:
+		palfx = PalFx.new()
+
+
+# Char.clearState and prepareNextRound, but for the palette effect: what a helper is made with too
+func _clear_state() -> void:
 	state_type = "S"
 	move_type = "I"
 	physics = "N"
@@ -952,10 +1020,6 @@ func prepare_round() -> void:
 	dust_count = 0
 	old_pos = pos
 	inter_pos = pos
-	if rounds_existed() > 0: # 3639-3655
-		palfx.clear()
-	else:
-		palfx = PalFx.new()
 	after_image = null
 	enemy_near_clear()
 
@@ -1061,11 +1125,11 @@ func _commit_explod(x: Explod) -> void:
 
 
 # Char.numExplod, through getMultipleExplods and matchId (char.go 5687-5697, 7029-7061, 1849-1851): those with this id, or for one below
-# 0 all but the engine's own. The explods of a helper would be its own: helpers are Milestone 2's
+# 0 all but the engine's own; of a player's and its helpers', each has its own
 func num_explod(id_asked: int) -> int:
 	var n := 0
 	for x in explods:
-		if x.id >= 0 and (id_asked < 0 or x.id == id_asked):
+		if x.id >= 0 and x.owner_id == id and (id_asked < 0 or x.id == id_asked):
 			n += 1
 	return n
 
@@ -1073,7 +1137,7 @@ func num_explod(id_asked: int) -> int:
 # Char.removeExplod (char.go 7175-7200), the same ones, at once
 func remove_explods(id_asked: int) -> void:
 	for i in range(explods.size() - 1, -1, -1):
-		if explods[i].id >= 0 and (id_asked < 0 or explods[i].id == id_asked):
+		if explods[i].id >= 0 and explods[i].owner_id == id and (id_asked < 0 or explods[i].id == id_asked):
 			explods.remove_at(i)
 
 
@@ -1107,8 +1171,8 @@ func proj_end() -> void:
 		index = actions.index_of(anim_no)
 	if index >= 0:
 		p.start(actions, index)
-	var size := Vector2(char_data.constants["size.xscale"], char_data.constants["size.yscale"])
-	if char_data.constants["size.proj.doscale"] != 0:
+	var size := Vector2(size_of("size.xscale"), size_of("size.yscale"))
+	if size_of("size.proj.doscale") != 0:
 		p.scale *= size
 	p.clsn_scale = Vector2(anim_char().constants["size.xscale"], anim_char().constants["size.yscale"])
 	if st_wgi().mugen_character(): # a MUGEN character's projectile has no chain
@@ -1225,11 +1289,12 @@ func fall_shake_ampl(oc: VibugenEntity) -> int:
 	return Support.i32_of(Support.f32(Support.f32(float(ghv.fall_envshake_ampl)) * Support.f32(local_scale / oc.local_scale)))
 
 
-# System.explodUpdate (system.go 3048-3067) for this player's: each updated, the ended ones removed
+# System.explodUpdate (system.go 3048-3067) for this player's and its helpers': each updated, the ended ones removed. One whose maker has
+# gone goes on without it
 func update_explods(begins: bool, ends: bool) -> void:
 	var over := false
 	for x in explods:
-		if not x.update(self, begins, ends):
+		if not x.update(self if x.owner_id == id else world.player_by_id(x.owner_id), world, begins, ends):
 			x.anim = null
 			over = true
 	if over:
@@ -1335,16 +1400,24 @@ func add_z(z: float) -> void:
 # Char.baseWidthFront, baseWidthBack, baseHeightTop, baseHeightBottom (char.go): the box of the state type, as IKEMEN
 # GO loads it from [Size] (char.go 4060-4074): standing, crouching and lying down (-ground.back, -height,
 # ground.front, 0: the crouch and down boxes default to the stand box, and the keys that would set them apart are
-# IKEMEN GO's own), in the air (-air.back, -height, air.front, 0)
+# IKEMEN GO's own), in the air (-air.back, -height, air.front, 0). A helper's own sizes change the standing box and the air's front and
+# back alone (bytecode.go 5659-5668)
 func _size_box() -> Array:
 	var k := char_data.constants
 	match state_type:
-		"S", "C", "L":
+		"S":
+			return [-size_of("size.ground.back"), -size_of("size.height"), size_of("size.ground.front"), 0.0]
+		"C", "L":
 			return [-k["size.ground.back"], -k["size.height"], k["size.ground.front"], 0.0]
 		"A":
-			return [-k["size.air.back"], -k["size.height"], k["size.air.front"], 0.0]
+			return [-size_of("size.air.back"), -k["size.height"], size_of("size.air.front"), 0.0]
 	Unported.reached("the size box of state type %s" % state_type)
 	return [0.0, 0.0, 0.0, 0.0]
+
+
+# One of its sizes (c.size), in its character's units: a helper's own, or its character's
+func size_of(what: String) -> float:
+	return own_sizes[what] if own_sizes.has(what) else float(char_data.constants[what])
 
 
 # actionRun's reset of the widths and heights (char.go 11996-12010), unless in hitpause: the size's width unless Width
@@ -1956,6 +2029,26 @@ func add_others_commands(other) -> void:
 		others_commands[other.player_no] = list
 
 
+# A helper's commands, at its first tick's end (char.go 12524-12536): with keyctrl a list of its own for each of its root's, on a buffer of its
+# own; else its root's own ones, whose keys the guard and the fast recovery read
+func take_commands() -> void:
+	fresh = false
+	var r = root_or_self()
+	if r == null or r.commands == null:
+		return
+	if not key_ctrl:
+		commands = r.commands
+		others_commands = r.others_commands
+		return
+	own_commands = true
+	commands = CommandList.new(InputBuffer.new())
+	commands.add_rows(char_data.commands)
+	for p in world.players:
+		if p != r:
+			add_others_commands(p)
+	reset_commands()
+
+
 # The commands stepped, every player's, and their buffers reset (char.go 13291-13312)
 func step_commands(hold := false, extratime := 0) -> void:
 	commands.step(hold, extratime)
@@ -1969,24 +2062,114 @@ func reset_commands() -> void:
 		list.buf_reset()
 
 
-# Char.isHelper (char.go 5513-5545): whether the entity is a helper, of the id and index asked (MinInt32 for any). A
-# player is none. Every entity is a player until the Helper controller is ported, so a helper's id and index are a
-# branch not ported.
-func is_helper(id: int, idx: int) -> bool:
+# helper.Run (bytecode.go 5612-5627) and Char.newHelper (char.go 6856-6911): one more helper of this entity's player, made by this one, there and
+# counted before its parameters are read into helper; none, and no parameter is read, when the player has as many as it may. IKEMEN GO puts it in
+# the first slot nobody is in, which nothing reads
+func helper_begin() -> bool:
+	if world.helpers[player_no].size() >= world.helper_max:
+		return false
+	var h = (get_script() as GDScript).new()
+	h.world = world
+	h.char_data = char_data
+	h.state_owner = char_data
+	h.id = world.new_id()
+	h.player_no = player_no
+	h.helper_index = 1
+	h.player_type = false
+	h.key_ctrl = false
+	h.parent_id = id
+	h.team_side = team_side
+	h.pal_no = pal_no
+	h.local_scale = local_scale
+	h.ground_y = ground_y
+	h.own_sizes = own_sizes.duplicate()
+	h.life_max = life_max
+	h.life = life_max
+	h.explods = root_or_self().explods
+	h.own_palette = false
+	h.own_commands = false
+	h.fresh = true
+	h.minus = 3
+	h.constants = h.constants_at(local_scale)
+	h._clear_state()
+	world.add_helper(h)
+	helper = Helper.new(h)
+	return true
+
+
+# Its end (bytecode.go 5733-5745) and Char.helperInit (char.go 6914-6948): made by a state -2 or -4 it is in its character's units, else in
+# its maker's; put in its place, with its maker's palette effect or one of its own, on its way into its first state with action 0 and control. Its
+# turn comes in this same tick
+func helper_end() -> void:
+	var h = helper.entity
+	if minus == -2 or minus == -4:
+		h.local_scale = char_data.local_scale
+	helper.place(self)
+	h.vel = Vector3.ZERO
+	if not h.own_palette:
+		h.palfx = palfx
+		h.ignore_darken_time = ignore_darken_time
+	if PalFx.default_blend(char_data) != 0:
+		h.palfx.invertblend = -2
+	StateRunner.change_state(h, helper.state_no, 0, 1, char_data)
+	h.constants = h.constants_at(h.local_scale) # with the sizes it was given
+	h.helper_id = maxi(0, h.helper_id)
+	StateRunner.action_prepare(h)
+
+
+# Char.destroySelf (char.go 6825-6850): a helper has ended: true, and its state goes no further. World.char_update takes it out in this tick
+func destroy_self() -> bool:
 	if helper_index == 0:
 		return false
-	Unported.reached("isHelper: a helper's id %d and index %d" % [id, idx])
+	destroyed = true
+	return true
+
+
+# Char.parent (char.go 4853-4879): who made it, one that ends in this tick included; null for a player, and once that one has gone
+func parent():
+	return world.entity_by_id(parent_id) if helper_index != 0 else null
+
+
+# Char.root (char.go 4881-4892): its player; null for a player
+func root():
+	return root_or_self() if helper_index != 0 else null
+
+
+func root_or_self():
+	if helper_index == 0:
+		return self
+	for p in world.players:
+		if p.player_no == player_no:
+			return p
+	return null
+
+
+# Char.isHelper (char.go 5513-5563): whether the entity is a helper, of the id and index asked (MinInt32 for any). A
+# player is none. Below 0 is no id for a MUGEN character's states.
+func is_helper(id_asked: int, idx: int) -> bool:
+	if helper_index == 0:
+		return false
+	if idx < 0:
+		if id_asked < 0:
+			return id_asked == Support.I32_MIN or idx != Support.I32_MIN or not st_wgi().mugen_character()
+		return helper_id == id_asked
+	var count := 0
+	for h in world.helpers[player_no]:
+		if not h.destroyed and (id_asked < 0 or h.helper_id == id_asked):
+			if count == idx:
+				return h == self
+			count += 1
 	return false
 
 
 # Char.numHelper (char.go 5919-5933): how many helpers of the entity's player, of the id asked (0 or less for any), are
-# not being destroyed. The player's helpers are the world's list (World.helpers); no controller adds one yet, so a
-# helper in it is a branch not ported, and the count is the empty list's.
-func num_helper(id: int) -> int:
-	var helpers: Array = world.helpers[player_no]
-	if not helpers.is_empty():
-		Unported.reached("numHelper(%d): a player's helpers" % id)
-	return helpers.size()
+# not being destroyed
+func num_helper(id_asked: int) -> int:
+	var n := 0
+	for h in world.helpers[player_no]:
+		if not h.destroyed and (id_asked <= 0 or h.helper_id == id_asked):
+			n += 1
+	return n
 
 
 # Char.hitFallDamage (char.go 9343-9348): in move type H, the fall's damage taken (its kill flag, not absolute), then
@@ -2122,13 +2305,16 @@ func _count_projectiles(id_asked: int) -> int:
 
 
 # Char.helperTrigger (char.go 4899-4930): the helper of the entity's player of the id asked (0 or less for any) at the
-# index asked, in creation order, or null. A negative index finds none (a warning on IKEMEN GO's console). The
-# player's helpers are the world's list, which no controller fills yet: a helper in it is a branch not ported.
-func helper_trigger(id: int, idx: int):
+# index asked, in creation order, or null; the one who asks may be found. A negative index finds none (a warning on IKEMEN GO's console)
+func helper_trigger(id_asked: int, idx: int):
 	if idx < 0:
 		return null
-	if not world.helpers[player_no].is_empty():
-		Unported.reached("helper(%d, %d): a player's helpers" % [id, idx])
+	var count := 0
+	for h in world.helpers[player_no]:
+		if not h.destroyed and (id_asked <= 0 or h.helper_id == id_asked):
+			if count == idx:
+				return h
+			count += 1
 	return null
 
 
@@ -2219,7 +2405,19 @@ func change_scale(scale: float) -> void:
 	bind_pos.x *= ratio
 	bind_pos.y *= ratio
 	local_scale = scale
-	constants = char_data.constants_at(scale)
+	constants = constants_at(scale)
+
+
+# const()'s values for this entity at a local scale: its character's, and a helper's own sizes in their place, which is so a table of its own
+func constants_at(scale: float) -> Dictionary:
+	var shared := char_data.constants_at(scale)
+	if own_sizes.is_empty():
+		return shared
+	var own := shared.duplicate()
+	var ratio := Support.f32(char_data.local_scale / scale)
+	for what: String in own_sizes:
+		own[what] = Support.f32(own_sizes[what] * ratio) if scale != char_data.local_scale and what in CharData.SCALED else own_sizes[what]
+	return own
 
 
 # The HitBy slots cleared (HitBy.clear, char.go 1253-1255): eight, as Char.init's array holds them

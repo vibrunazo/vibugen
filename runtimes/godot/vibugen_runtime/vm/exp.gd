@@ -156,6 +156,14 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				else:
 					push(undefined())
 					i = _jump_to_next(be, i)
+			Op.OC_parent, Op.OC_root: # bytecode.go 1939-1952
+				c = c.parent() if opc == Op.OC_parent else c.root()
+				if c != null:
+					i += 5
+					continue
+				else:
+					push(undefined())
+					i = _jump_to_next(be, i)
 			Op.OC_playerid: # bytecode.go 1992-1998: Char.playerIDTrigger
 				c = c.world.player_by_id(pop().to_i())
 				if c != null:
@@ -298,6 +306,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				var b := pop()
 				push(a)
 				push(b)
+			Op.OC_lifemax:
+				push_i(oc.life_max)
 			Op.OC_life:
 				push_i(c.life)
 			Op.OC_roundstate:
@@ -618,11 +628,29 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 		Op.OC_const_size_yscale: # bytecode.go 2483-2484
 			push_f(c.constants["size.yscale"])
 		Op.OC_const_size_attack_dist_width_front: # bytecode.go 2495-2496
-			push_f(_velocity(c, oc, "size.attack.dist"))
-		Op.OC_const_size_ground_front: # bytecode.go 2487-2488: the stand box's front, scaled as a velocity is
-			push_f(_velocity(c, oc, "size.ground.front"))
+			push_f(_size(c, oc, "size.attack.dist"))
+		Op.OC_const_size_ground_front: # bytecode.go 2487-2488: the stand box's front
+			push_f(_size(c, oc, "size.ground.front"))
 		Op.OC_const_size_height: # bytecode.go 2493-2494: minus the stand box's top, size.height
-			push_f(_velocity(c, oc, "size.height"))
+			push_f(_size(c, oc, "size.height"))
+		Op.OC_const_size_ground_back: # bytecode.go 2485-2492, 2523-2532: the other sizes
+			push_f(_size(c, oc, "size.ground.back"))
+		Op.OC_const_size_air_back:
+			push_f(_size(c, oc, "size.air.back"))
+		Op.OC_const_size_air_front:
+			push_f(_size(c, oc, "size.air.front"))
+		Op.OC_const_size_head_pos_x:
+			push_f(_size(c, oc, "size.head.pos.x"))
+		Op.OC_const_size_head_pos_y:
+			push_f(_size(c, oc, "size.head.pos.y"))
+		Op.OC_const_size_mid_pos_x:
+			push_f(_size(c, oc, "size.mid.pos.x"))
+		Op.OC_const_size_mid_pos_y:
+			push_f(_size(c, oc, "size.mid.pos.y"))
+		Op.OC_const_size_shadowoffset:
+			push_f(_size(c, oc, "size.shadowoffset"))
+		Op.OC_const_size_proj_doscale: # bytecode.go 2521-2522: not scaled
+			push_i(c.constants["size.proj.doscale"])
 		Op.OC_const_p2name: # bytecode.go 2727-2730: c.p2() (which records the P2 found), then its lowercased name
 			# against the text, false with no P2
 			var p2 = c.p2()
@@ -762,3 +790,8 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 # value and its own localcoord's scale, whoever's state it is in, over oc's scale, each step rounded to float32
 static func _velocity(c: Entity, oc: Entity, key: String) -> float:
 	return Support.f32(c.char_data.constants[key] * Support.f32(c.char_data.local_scale / oc.local_scale))
+
+
+# A size constant (bytecode.go 2485-2532), scaled as a velocity constant is: c's own size, which a helper may have been given
+static func _size(c: Entity, oc: Entity, key: String) -> float:
+	return Support.f32(c.size_of(key) * Support.f32(c.char_data.local_scale / oc.local_scale))

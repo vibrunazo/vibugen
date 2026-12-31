@@ -71,6 +71,8 @@ type vgXPlayer struct {
 	StateType string    `json:"statetype"`
 	MoveType  string    `json:"movetype"`
 	Size      [5]uint32 `json:"size"`
+	DoScale   int32     `json:"doscale"` // size.proj.doscale
+	LifeMax   int32     `json:"lifemax"`
 	XScale    uint32    `json:"xscale"`
 	// step 5's contact fields: mctype (MC_Hit 0, MC_Guarded 1, MC_Reversed 2) and mctime
 	MCType int32 `json:"mctype"`
@@ -284,6 +286,16 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 				c.size.yscale = v
 			case "size.attack.dist":
 				c.size.attack.dist.width[0] = v
+			case "size.head.pos.x":
+				c.size.head.pos[0] = v
+			case "size.head.pos.y":
+				c.size.head.pos[1] = v
+			case "size.mid.pos.x":
+				c.size.mid.pos[0] = v
+			case "size.mid.pos.y":
+				c.size.mid.pos[1] = v
+			case "size.shadowoffset":
+				c.size.shadowoffset = v
 			case "movement.stand.friction.threshold":
 				gi.movement.stand.friction_threshold = v
 			case "movement.crouch.friction.threshold":
@@ -340,6 +352,7 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		} else {
 			c.unsetSCF(SCF_ctrl)
 		}
+		c.size.proj.doscale, c.lifeMax = p.DoScale, p.LifeMax
 		c.ss.prevno, c.power, c.facing = p.PrevNo, p.Power, float32(p.Facing)
 		c.mctype, c.mctime, c.hitdef.attr = MoveContact(p.MCType), p.MCTime, p.HitDefAttr
 		c.inguarddist = p.InGuardDist

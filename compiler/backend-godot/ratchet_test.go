@@ -85,7 +85,7 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 			for _, p := range c.Params {
 				for _, v := range p.Values {
 					if (c.Type == "StateTypeSet" || c.Type == "AssertSpecial" || c.Type == "HitDef" || c.Type == "HitBy" ||
-						c.Type == "NotHitBy" || c.Type == "HitOverride" || c.Type == "ReversalDef" || c.Type == "Explod" || c.Type == "Projectile" || c.Type == "AfterImage") && v.Expr != nil && v.Expr.Kind == "Flags" {
+						c.Type == "NotHitBy" || c.Type == "HitOverride" || c.Type == "ReversalDef" || c.Type == "Explod" || c.Type == "Projectile" || c.Type == "Helper" || c.Type == "AfterImage") && v.Expr != nil && v.Expr.Kind == "Flags" {
 						continue // a constant flag, which the controller writes as it stands (its refusal is the action's)
 					}
 					exprReasons(v.Expr, facts, func(w string) { add(unit, w) })
@@ -545,13 +545,13 @@ func TestStatedefVelsetScratch(t *testing.T) {
 
 // TestParameterlessType: a controller of a type the backend does not write, with no parameters at all, under a trigger
 // that does not fold, is refused by its type, not written as an empty branch (before step 7's item 4 it was: Bola had
-// 5 DestroySelf and 1 MakeDust so). null, which does nothing, with no parameters, is written.
+// 5 DestroySelf and 1 MakeDust so, both written since). null, which does nothing, with no parameters, is written.
 func TestParameterlessType(t *testing.T) {
 	trig := &ir.Node{Kind: "Eq", Kids: []*ir.Node{{Kind: "Var", Kids: []*ir.Node{{Kind: "Int", Int: 0}}}, {Kind: "Int", Int: 1}}}
 	for _, c := range []struct {
 		typ  string
 		want string
-	}{{"DestroySelf", "the controller DestroySelf, not ported yet"}, {"null", ""}} {
+	}{{"AngleDraw", "the controller AngleDraw, not ported yet"}, {"null", ""}} {
 		st := &ir.State{No: 1000, Line: 1, Block: ir.Block{Persistent: 1, IgnoreHitPause: -2}, Controllers: []ir.Controller{{Type: c.typ, Line: 2,
 			Block: ir.Block{Persistent: 1, IgnoreHitPause: -2, Trigger: trig}}}}
 		e := &stateEmitter{opts: &Options{MaxPaths: 4}, out: &Output{Files: map[string][]byte{}}, src: "x.cns"}

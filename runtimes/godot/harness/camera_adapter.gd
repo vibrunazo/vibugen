@@ -598,6 +598,7 @@ static func _run_own(w: World, k: Dictionary) -> String:
 	w.randseed = 12345
 	for i in es.size():
 		_set_own(w, es[i], k["chars"][i])
+		w.helpers[es[i].player_no] = [] # nobody has one
 	var e := es[0]
 	var op = k.get("Op")
 	match k["kind"]:

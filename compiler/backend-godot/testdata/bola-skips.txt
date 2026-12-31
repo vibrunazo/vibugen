@@ -1,37 +1,8 @@
 # Bola's units the runtime may leave out of a world run: written by oracle/probes/bola-skips.py,
 # measured on probe 34's ours arm (p34-skips.md) to change no line the runtime compares; do not edit. The list only
 # shrinks. bola-skips.py check fails on any line that changes.
-ss.sts:103	the controller DisplayToClipboard, not ported yet
-ss.sts:109	the controller DisplayToClipboard, not ported yet
-ss.sts:115	the controller DisplayToClipboard, not ported yet
-ss.sts:121	the controller DisplayToClipboard, not ported yet
-ss.sts:127	the controller DisplayToClipboard, not ported yet
-ss.sts:133	the controller DisplayToClipboard, not ported yet
-ss.sts:1356	the controller AttackMulSet, not ported yet
-ss.sts:1375	the controller Helper, not ported yet; the expression form Flags
-ss.sts:139	the controller DisplayToClipboard, not ported yet
-ss.sts:1411	the controller Helper, not ported yet; the expression form Flags
-ss.sts:1448	the controller Helper, not ported yet; the expression form Flags
-ss.sts:145	the controller DisplayToClipboard, not ported yet
-ss.sts:151	the controller DisplayToClipboard, not ported yet
-ss.sts:157	the controller DisplayToClipboard, not ported yet
-ss.sts:163	the controller DisplayToClipboard, not ported yet
 ss.sts:1643	the trigger IsHomeTeam, not ported yet; the trigger MatchNo, not ported yet
-ss.sts:169	the controller DisplayToClipboard, not ported yet
-ss.sts:175	the controller DisplayToClipboard, not ported yet
-ss.sts:181	the controller DisplayToClipboard, not ported yet
 ss.sts:1824	AssertSpecial's flag nojugglecheck, not ported yet
-ss.sts:187	the controller DisplayToClipboard, not ported yet
-ss.sts:193	the controller DisplayToClipboard, not ported yet
-ss.sts:199	the controller DisplayToClipboard, not ported yet
-ss.sts:205	the controller ClearClipboard, not ported yet
-ss.sts:225	the controller DisplayToClipboard, not ported yet
 ss.sts:660	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
-ss.sts:67	the controller DisplayToClipboard, not ported yet
 ss.sts:680	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
 ss.sts:705	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
-ss.sts:73	the controller DisplayToClipboard, not ported yet
-ss.sts:79	the controller DisplayToClipboard, not ported yet
-ss.sts:85	the controller DisplayToClipboard, not ported yet
-ss.sts:91	the controller DisplayToClipboard, not ported yet
-ss.sts:97	the controller DisplayToClipboard, not ported yet

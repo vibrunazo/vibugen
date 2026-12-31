@@ -46,9 +46,9 @@ import (
 //	a slot                    cannot happen: a store writes      cannot happen                      the used flags: a held
 //	                          no slot                                                               slot is not allocated
 //
-// A redirect that can give the entity itself makes a read through it a read of this entity's variables: playerid does, and
-// a variable read through it is stored as this entity's own are (mayBeSelf). enemy, p2, enemynear and target never give the
-// entity itself (no one is their own target), and helper finds no one (no helper exists yet). For later: root and parent.
+// A redirect that can give the entity itself makes a read through it a read of this entity's variables: playerid and helper do, and
+// a variable read through it is stored as this entity's own are (mayBeSelf). enemy, p2, enemynear, target, parent and root never give the
+// entity itself (no one is their own target, and a player has no parent and no root).
 
 // kind is IKEMEN GO's value tag.
 type kind int
@@ -1085,15 +1085,15 @@ func readsOther(n *ir.Node, axis string) bool {
 
 // redirectTarget writes the search for a redirect's target into a local of its own, on each path the id's lowering
 // takes, and goes on with the local: OC_enemy's Char.enemy (bytecode.go 1978-1984), OC_p2's Char.p2 (2006-2011),
-// OC_enemynear's Char.enemyNearTrigger (1985-1990), which is enemyNear without the P2 list (its log of a missing
+// OC_parent's and OC_root's Char.parent and Char.root (1939-1952), OC_enemynear's Char.enemyNearTrigger (1985-1990), which is enemyNear without the P2 list (its log of a missing
 // enemy is a message only), OC_playerid's Char.playerIDTrigger (1992-1998). The id is the stack's ToI, 0 when undefined.
 func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 	if why := redirectRefusal(n, cx.redirected); why != "" {
 		panic(refusal(why))
 	}
-	if n.Name == "p2" {
-		f.search("p2", cx.ent+".p2()")
-		k("p2")
+	if n.Name == "p2" || n.Name == "parent" || n.Name == "root" {
+		f.search(n.Name, cx.ent+"."+n.Name+"()")
+		k(n.Name)
 		return
 	}
 	if n.Name == "helper" || n.Name == "target" {
@@ -1135,7 +1135,9 @@ func redirectSearch(name, ent, id string) string {
 }
 
 // mayBeSelf reports whether a redirect's local may be the entity that redirects.
-func mayBeSelf(local string) bool { return strings.HasPrefix(local, redirectNames["playerid"]) }
+func mayBeSelf(local string) bool {
+	return strings.HasPrefix(local, redirectNames["playerid"]) || strings.HasPrefix(local, "helper")
+}
 
 // pairTarget is redirectTarget for the redirects of two arguments, the id then the index (IKEMEN GO's compiler pushes
 // -1 and 0 for target without them, and 0 for helper's index): OC_helper's Char.helperTrigger and OC_target's
@@ -1165,7 +1167,7 @@ func (f *fn) pairTarget(n *ir.Node, cx ctx, k func(local string)) {
 }
 
 // redirectRefusal is why the backend cannot write a redirect wherever it stands, or "": a redirect inside another, or
-// one to anything but enemy(n), p2, enemynear(n), playerid(n), helper(id, index) and target(id, index). Whether n is a constant
+// one to anything but enemy(n), p2, enemynear(n), playerid(n), helper(id, index), target(id, index), parent and root. Whether n is a constant
 // shows only as it is lowered.
 func redirectRefusal(n *ir.Node, redirected bool) string {
 	if redirected {
@@ -1176,9 +1178,9 @@ func redirectRefusal(n *ir.Node, redirected bool) string {
 		if len(n.Kids) != 1 {
 			return n.Name + " without one argument"
 		}
-	case "p2":
+	case "p2", "parent", "root":
 		if len(n.Kids) != 0 {
-			return "p2 with an argument"
+			return n.Name + " with an argument"
 		}
 	case "helper", "target":
 		if len(n.Kids) != 2 {

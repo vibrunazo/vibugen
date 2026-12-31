@@ -16,7 +16,9 @@ const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 
 var id := -1 # an Explod's is 0 or more; the engine's own keep -1, which no trigger counts and no RemoveExplod takes
-var owner_id := 0 # ownerId: the character that made it
+var owner_id := 0 # ownerId: the character that made it, which may be a helper, and gone
+var player_no := 0 # its player's
+var palfx # its maker's palette effect as it was made, which goes on when the maker has gone
 var time := 0 # the ticks it has lived, those it was held left out
 var timestamp := 0 # the match's tick it was made on
 var local_scale := 1.0 # its owner's when it was made, in whoever's state; its places are in these units
@@ -67,6 +69,8 @@ var _before_1_1 := false # oldVer: its owner is not a MUGEN 1.1 character
 # Explod.initFromChar (1691-1737): its defaults, c its owner
 func _init(c) -> void:
 	owner_id = c.id
+	player_no = c.player_no
+	palfx = c.palfx
 	local_scale = c.local_scale
 	timestamp = c.world.match_time
 	_picture_scale = c.char_data.local_scale
@@ -168,23 +172,24 @@ func draw_priority() -> int:
 	return Support.i32(sprpriority + Support.i32_of(Support.f32(inter_pos.z * local_scale)))
 
 
-# Explod.update (1941-2156) in one frame, which begins a tick, ends one, both or neither: c its owner. False once it is over
-func update(c, begins: bool, ends: bool) -> bool:
+# Explod.update (1941-2156) in one frame of world, which begins a tick, ends one, both or neither: c its maker, or null when that has
+# gone. False once it is over
+func update(c, world, begins: bool, ends: bool) -> bool:
 	if begins and (remove_time >= 0 and time >= remove_time or remove_time <= -2 and anim.loop_end):
 		return false
 	if ends:
-		if remove_on_get_hit and c.get_hit and not c.in_guard_state():
+		if remove_on_get_hit and c != null and c.get_hit and not c.in_guard_state():
 			return false
-		held = _is_held(c)
+		held = _is_held(c, world)
 	if not held:
 		if bind_time != 0 and (not on_screen or _before_1_1):
-			var p = c.world.player_by_id(bind_id)
+			var p = world.player_by_id(bind_id)
 			if p != null:
 				pos.x = _in_own_units(p.inter_pos.x, p) + _in_own_units(p.offset_x(), p)
 				pos.y = _in_own_units(p.inter_pos.y, p) + _in_own_units(p.offset_y(), p)
 				pos.z = _in_own_units(p.inter_pos.z, p)
 		else:
-			pos = new_pos - (new_pos - old_pos) * Support.f32(1.0 - c.world.tick_interpolation(ends))
+			pos = new_pos - (new_pos - old_pos) * Support.f32(1.0 - world.tick_interpolation(ends))
 		if begins:
 			cur_frame = anim.update_sprite()
 	inter_pos = pos + offset + relative
@@ -208,12 +213,11 @@ func _in_own_units(v: float, p) -> float:
 
 
 # Explod.pauseStatus (1911-1933)
-func _is_held(c) -> bool:
-	var w = c.world
+func _is_held(c, w) -> bool:
 	if w.super_time > 0:
 		if super_move_time >= 0 and time >= super_move_time or super_move_time < -2:
 			return true
 	elif w.pause_time > 0:
 		if pause_move_time >= 0 and time >= pause_move_time or pause_move_time < -2:
 			return true
-	return not ignore_hit_pause and c.act_tmp % 2 < 0
+	return not ignore_hit_pause and c != null and c.act_tmp % 2 < 0

@@ -57,9 +57,11 @@ static func _run_current(e: Entity) -> bool:
 # pause, unless it has a move time of that kind left; what one that is not held prepares; then what counts down in a
 # pause too. That it was held a tick ago with a move time is kept for PauseTime, IKEMEN GO's own trigger, which only the trace reads
 static func action_prepare(e: Entity) -> void:
-	if e.minus != 3 or e.disabled:
+	if e.minus != 3 or e.destroyed or e.disabled:
 		return
-	if e.world.super_time > 0:
+	if e.fresh: # a helper on the tick it is made
+		e.pause_bool = false
+	elif e.world.super_time > 0:
 		e.pause_bool = e.super_move_time == 0
 	else:
 		e.pause_bool = e.world.pause_time > 0 and e.pause_move_time == 0
@@ -79,7 +81,7 @@ static func action_prepare(e: Entity) -> void:
 # per-tick flags, the HitBy and HitOverride timers, its move time, the offset and AssertSpecial's flags. Not ported: AssertSpecial's flags that
 # switch keys off, other than nowalk (refused, so never set), the AI's keys, and the shader's timer.
 static func _prepare_turn(e: Entity) -> void:
-	if e.key_ctrl and e.commands != null and e.helper_index == 0:
+	if e.key_ctrl and e.commands != null:
 		var b := e.commands.buffer
 		if e.ctrl:
 			if e.guard_flag and e.in_guard_dist and not e.in_guard_state() and e.state_type != "L" and b.b_buf > 0:
@@ -165,7 +167,7 @@ static func _prepare_turn(e: Entity) -> void:
 
 # Char.actionRun (char.go 11922-12192). What is not ported is said where it would be.
 static func action_run(e: Entity) -> void:
-	if e.minus != 3 or e.disabled:
+	if e.minus != 3 or e.destroyed or e.disabled:
 		return
 	e.minus = -4
 	if not e.hit_pause():
@@ -173,10 +175,10 @@ static func action_run(e: Entity) -> void:
 	_run_negative(e, -4)
 	if not e.pause_bool:
 		e.minus = -3
-		if e.state_owner == e.char_data and e.player_type:
+		if e.state_owner == e.char_data and (e.player_type or e.runs_minus_3):
 			_run_negative(e, -3)
 		e.minus = -2
-		if e.player_type:
+		if e.player_type or e.runs_minus_2:
 			_run_negative(e, -2)
 		e.minus = -1
 		if e.state_owner == e.char_data and e.key_ctrl:
@@ -192,7 +194,7 @@ static func action_run(e: Entity) -> void:
 			e.commands.buffer.b_buf > 0 and (e.state_type == "S" and not e.no_stand_guard or
 			e.state_type == "C" and not e.no_crouch_guard or e.state_type == "A" and not e.no_air_guard):
 		e.guard_flag = true
-	if not e.pause_bool and e.key_ctrl and e.commands != null and e.ctrl and e.helper_index == 0:
+	if not e.pause_bool and e.key_ctrl and e.commands != null and e.ctrl:
 		if e.in_guard_dist and e.guard_flag and not e.in_guard_state() and e.commands.buffer.b_buf > 0:
 			change_state(e, 120)
 	e.minus = -4
@@ -350,6 +352,8 @@ static func tick(e: Entity) -> void:
 			e.anim.action()
 	if e.bind_time > 0:
 		tick_bind(e)
+	if e.fresh:
+		e.take_commands()
 	tick_contact(e)
 	if e.get_hit and not e.ghv.keepstate:
 		e.move_type = "H"

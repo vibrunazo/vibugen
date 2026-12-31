@@ -211,8 +211,9 @@ func (f *fn) fbRedirect(n *ir.Node, cx ctx) string {
 	}
 	// the search, as redirectTarget writes it, with the id as a value of the fallback form (its ToI, 0 when undefined)
 	local := "p2"
-	if n.Name == "p2" {
-		f.w.line("p2 = %s.p2()", cx.ent)
+	if n.Name == "p2" || n.Name == "parent" || n.Name == "root" {
+		local = n.Name
+		f.w.line("%s = %s.%s()", local, cx.ent, local)
 	} else if n.Name == "helper" || n.Name == "target" {
 		// the id then the index, each as a value of the fallback form, as pairTarget writes them
 		arg := func(x *ir.Node) (string, *int32) {

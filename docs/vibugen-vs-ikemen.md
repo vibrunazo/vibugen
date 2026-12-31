@@ -372,3 +372,9 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **IKEMEN GO** works out `sinadd`'s fourth value twice, and before the other three (bytecode.go 5964-5976): with a `random` in it the generator moves on twice, and an assignment (`:=`) is made twice. A MakeDust's `pos2` is worked out and makes no dust.
 - **vibugen** refuses both by name, in PalFX, AllPalFX, BGPalFX, a HitDef and `pos2`; any other value there it does not work out a second time, nor `pos2`'s at all.
 - **Why:** none of the benchmark or community characters writes one.
+
+## The clipboard is not kept
+
+- **IKEMEN GO** writes the texts of `DisplayToClipboard` and `AppendToClipboard` for its debug display, and `ClearClipboard` clears them.
+- **vibugen** drops the text. A value of theirs that changes something as it is worked out (a `random`, a `:=`) is still worked out, in order.
+- **Why:** no trigger reads the clipboard, and a game shows no debug text.

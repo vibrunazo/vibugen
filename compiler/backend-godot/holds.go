@@ -31,7 +31,7 @@ import (
 // P2Name) and EnemyNear, which fix the order of the nearest enemies until someone moves (CharList.enemyNear, char.go
 // 14247-14340), and P2 also the last one found (Char.p2, 5136-5146). TestQuietReads holds the list to that.
 var quietReads = map[string]bool{
-	"Life": true, "Power": true, "Alive": true, "ID": true, "TeamSide": true, "PalNo": true, "Facing": true, "Ctrl": true,
+	"Life": true, "LifeMax": true, "Power": true, "Alive": true, "ID": true, "TeamSide": true, "PalNo": true, "Facing": true, "Ctrl": true,
 	"StateNo": true, "PrevStateNo": true, "StateType": true, "MoveType": true, "Time": true, "Anim": true, "AnimTime": true,
 	"AnimElemNo": true, "AnimElemTime": true, "AnimExist": true, "SelfAnimExist": true, "Command": true, "Const": true,
 	"Const240p": true, "mugenversion": true, "AuthorName": true, "Pos": true, "Vel": true, "ScreenPos": true,
@@ -47,7 +47,7 @@ var quietReads = map[string]bool{
 	"Abs": true, "Exp": true, "Ln": true, "Log": true, "Cos": true, "Sin": true, "Tan": true, "Acos": true, "Asin": true,
 	"Atan": true, "Floor": true, "Ceil": true,
 	// redirects
-	"enemy": true, "playerid": true, "helper": true, "target": true,
+	"enemy": true, "playerid": true, "helper": true, "target": true, "parent": true, "root": true,
 }
 
 // isQuiet reports whether working n out only gives its value: no read that is not quiet, and no assignment.

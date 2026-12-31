@@ -40,7 +40,7 @@ const WT_PERFECT_ADD := 11
 const WT_CLUTCH_ADD := 19
 
 var players: Array[Entity] = [] # IKEMEN GO's sys.chars[i][0], in player order
-var helpers := {} # IKEMEN GO's sys.chars[i][1:], each player's helpers by player number; no controller adds one yet
+var helpers := {} # IKEMEN GO's sys.chars[i][1:], each player's helpers by player number, in the order they were made
 var projectiles: Array[Projectile] = [] # IKEMEN GO's sys.projs: every player's, in the players' numbers' order and each one's by age
 var run_order: Array[Entity] = [] # CharList.runOrder
 var _last_no := [-2, -1] # the highest number each side has had, there or gone (join)
@@ -348,6 +348,7 @@ func reset_round() -> void:
 	fight_display_timer = 0
 	start_camera(stage)
 	for e in players:
+		_destroy_helpers(e)
 		_ready_player(e)
 	for e in players:
 		_enter(e)
@@ -716,6 +717,9 @@ func add_player(e: Entity) -> void:
 		if other != null:
 			e.add_others_commands(other)
 			other.add_others_commands(e)
+			for h in helpers[other.player_no]:
+				if h.own_commands:
+					h.add_others_commands(e)
 	players.append(e)
 	run_order.append(e)
 	helpers[e.player_no] = []
@@ -750,7 +754,7 @@ func join(e: Entity, side: int) -> bool:
 	return true
 
 
-## A player leaves a match that runs: nothing here knows it afterwards, and its explods and projectiles go with it, seen to the end
+## A player leaves a match that runs: nothing here knows it afterwards, and its helpers, explods and projectiles go with it, seen to the end
 ## or not. Between two frames only. False, and nothing changed, when it is refused. Char.destroy's steps (char.go 6772-6820), which IKEMEN
 ## GO takes for a helper alone: of its targets, those bound to it go to their own 5050; one that is in its states goes on in them.
 func leave(e: Entity) -> bool:
@@ -760,11 +764,8 @@ func leave(e: Entity) -> bool:
 	if not players.has(e):
 		push_error("World.leave: number %d is not in this world" % e.player_no)
 		return false
-	for id in e.targets:
-		var t := player_by_id(id)
-		if t != null and t.bind_to_id == e.id:
-			StateRunner.change_state(t, 5050, -1, -1, t.char_data)
-			t.gethit_bind_clear()
+	_destroy_helpers(e)
+	_let_go(e)
 	players.erase(e)
 	run_order.erase(e)
 	helpers.erase(e.player_no)
@@ -776,6 +777,40 @@ func leave(e: Entity) -> bool:
 	enemy_near_changed = true
 	e.world = null
 	return true
+
+
+# Of an entity's targets, those bound to it go to their own 5050 (char.go 6782-6795)
+func _let_go(e: Entity) -> void:
+	for id in e.targets:
+		var t := player_by_id(id)
+		if t != null:
+			if t.bind_to_id == e.id:
+				StateRunner.change_state(t, 5050, -1, -1, t.char_data)
+				t.gethit_bind_clear()
+			t.ghv.drop_player_id(e.id)
+
+
+# A helper made on this tick, which takes its turn in it (CharList.add)
+func add_helper(h: Entity) -> void:
+	helpers[h.player_no].append(h)
+	run_order.append(h)
+
+
+# Char.destroy (char.go 6772-6820), of a helper: nothing here knows it afterwards but its explods, which go on without it. Its own helpers
+# stay, with no parent
+func _destroy(h: Entity) -> void:
+	h.destroyed = true
+	exit_target(h)
+	_let_go(h)
+	run_order.erase(h)
+	helpers[h.player_no].erase(h)
+
+
+# A player's at a round's start (clearPlayerAssets, system.go 2347-2361), their targets dropped first, and when it leaves
+func _destroy_helpers(e: Entity) -> void:
+	for h: Entity in helpers[e.player_no].duplicate():
+		h.targets.clear()
+		_destroy(h)
 
 
 # The next tick of the game: IKEMEN GO's frames (frame) up to the first of a new tick, that one included. At speed 1
@@ -990,11 +1025,11 @@ func check_halt() -> bool:
 # distance in guard distance (inguarddist, char.go 13451-13486), which the hard-coded keys and the guard flag read.
 func global_collision() -> void:
 	# CharList.collisionDetection (char.go 14158-14214): sortedOrder, then the push for each player as the getter,
-	# rebindIfPushed (14146-14155: one held whose holder was pushed and it was not; a push marks both, so it takes a third
-	# body and is not ported), then player hit detection, each in sortedOrder, then the projectiles', in the run order
+	# rebind_if_pushed, then player hit detection, each in sortedOrder, then the projectiles', in the run order
 	trade_projectiles()
 	var sorted := sorted_order()
 	push_all(sorted)
+	rebind_if_pushed()
 	if check_halt():
 		return
 	for g in sorted:
@@ -1096,6 +1131,10 @@ func hit_detection_projectile(getter: Entity) -> void:
 				not getter.hittable_by_char(c, hd, "", true) or not projectile_clsn_check(p, 1, getter, hd.p2clsncheck):
 			continue
 		Unported.acting = c
+		if getter.helper_index != 0:
+			Unported.reached("hit detection: a projectile's hit on a helper (%d)" % getter.helper_id)
+			Unported.acting = null
+			return
 		var hit_result := HitResult.check(c, getter, p)
 		if Unported.reason != "":
 			Unported.acting = null
@@ -1133,12 +1172,21 @@ func push_all(sorted: Array[Entity]) -> void:
 		Unported.acting = null
 
 
+# CharList.rebindIfPushed (char.go 14146-14155): one held goes where its holder was pushed, when it was not itself
+func rebind_if_pushed() -> void:
+	for e in run_order:
+		if e.bind_time != 0 and e.bind_to_id >= 0:
+			var holder := player_by_id(e.bind_to_id)
+			if holder != null and holder.pushed and not e.pushed:
+				e.bind_to_player(holder)
+
+
 # CharList.hitDetectionPlayer (char.go 13432-13657) up to the hit's result: for one getter, every attacker in run
 # order that is not it, not in standby, with an attack (atktmp) and whose HitDef's affectteam admits the getter. An
-# attacker in move type A puts the getter in guard distance (z off: its distance counts as 0). A helper's juggle points
-# are not ported (no helper exists). Then, when the attack may juggle, has a hitonce not spent, has not hit the getter
+# attacker in move type A puts the getter in guard distance (z off: its distance counts as 0). A helper has juggle points of its own, for
+# inheritjuggle is IKEMEN GO's own; a hit by one or on one is not checked yet and stops the run by name. Then, when the attack may juggle, has a hitonce not spent, has not hit the getter
 # yet, passes the ReversalDef rule and hittableByChar, and its Clsn1 meets the getter's boxes of p2clsncheck (z off:
-# the z overlap holds), the hit's result is reached: hitResultCheck, not ported in this part, stops the run by name.
+# the z overlap holds), the hit has its result (HitResult.check).
 func hit_detection_player(getter: Entity) -> void:
 	if getter.standby or getter.disabled:
 		return
@@ -1158,9 +1206,6 @@ func hit_detection_player(getter: Entity) -> void:
 			var in_y: bool = dist_y == 0 or (dist_y > -c.hitdef.guard_dist_y[0] and dist_y < c.hitdef.guard_dist_y[1])
 			if in_x and in_y:
 				getter.in_guard_dist = true
-		if c.helper_index != 0:
-			Unported.reached("hit detection: a helper's juggle points")
-			return
 		# canjuggle's first arm, AssertSpecial's nojugglecheck (ASF_nojugglecheck), is dropped: the flag is refused by the
 		# backend (assertFlags does not hold it), so it is never set
 		var can_juggle: bool = c.juggle <= getter.ghv.get_juggle(c.id, int(c.char_data.constants["data.airjuggle"])) or \
@@ -1170,6 +1215,11 @@ func hit_detection_player(getter: Entity) -> void:
 				(c.hitdef.reversal_attr <= 0 or not getter.has_target_of_hitdef(c.id)) and \
 				getter.hittable_by_char(c, c.hitdef, c.state_type, false):
 			if clsn_check(c, getter, 1, c.hitdef.p2clsncheck):
+				if c.helper_index != 0 or getter.helper_index != 0:
+					Unported.reached("hit detection: a hit by a helper (%d)" % c.helper_id if c.helper_index != 0 else
+							"hit detection: a hit on a helper (%d)" % getter.helper_id)
+					Unported.acting = null
+					return
 				var hit_result := HitResult.check(c, getter)
 				if Unported.reason != "":
 					Unported.acting = null
@@ -1397,8 +1447,11 @@ func action() -> bool:
 # not, which makes every enemy list stale (setSCF, char.go 4811-4817; unsetSCF of both flags at once does not).
 # AssertSpecial's globalnoko, noko and noguardko are refused by the build.
 func action_finish(e: Entity) -> void:
+	if e.minus < 1 or e.destroyed:
+		return
 	if not e.pause_bool:
-		e.palfx.step()
+		if e.own_palette: # one that several share is stepped once
+			e.palfx.step()
 		e.ghv.frame = false
 		e.mhv_frame = false
 	e.in_guard_dist = false
@@ -1423,47 +1476,56 @@ func action_finish(e: Entity) -> void:
 			enemy_near_changed = true
 
 
-# CharList.commandUpdate (char.go 13236-13319), for the players: the keys each holds this tick, read by its commands.
-# After the round's end (inputWait) each player's buffers are reset and its commands not stepped. Not ported: the AI
-# (its input and its cheat) and helpers' own commands.
+# CharList.commandUpdate (char.go 13236-13319): the keys each player holds this tick, read by its commands and by those of its helpers that
+# have some of their own. Not ported: the AI (its input and its cheat).
 func command_update() -> void:
 	for e in players:
 		if e.disabled:
 			continue
-		Unported.acting = e
-		# whether a pause will hold it (char.go 13255-13260)
-		var act: bool = e.super_move_time != 0 if super_time > 0 else pause_time <= 0 or e.pause_move_time != 0
-		# the automatic turn: in state 52 only on its animation's last tick, for a MUGEN character
-		if act and e.helper_index == 0 and (e.ctrl or round_state() > 2) and (e.state_no in [0, 11, 20] or e.state_no == 52 and
-				(e.anim_time() == 0 or not e.st_wgi().mugen_character())):
-			environment.turn(e)
-		e.update_fb_flip()
-		if e.commands == null:
-			continue
-		e.commands.input_update(e.input_held, e.fb_flip)
-		if e.input_wait(): # after the round's end: the buffers reset, the commands not stepped
-			e.reset_commands()
-			continue
-		# buffering through a hitpause (char.go 13286-13312): the buffer times held, and a command completed in it read
-		# one tick longer, two for a character older than MUGEN 1.0 (stWgi here is the player's own: minus is not 0)
-		var hpbuf: bool = e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0
-		var winbuf: bool = hpbuf and e.char_data.before_mugen_1()
-		# buffering through the end of a pause (13298-13308): a command found while held in its last endcmdbuftime ticks
-		var pausebuf := false
-		if super_time > 0:
-			pausebuf = not act and super_time <= super_end_cmd_buf_time
-		elif pause_time > 0:
-			pausebuf = not act and pause_time <= pause_end_cmd_buf_time
-		e.step_commands(hpbuf or pausebuf, int(hpbuf or pausebuf) + int(winbuf))
+		_update_commands(e, e.input_held)
+		for h: Entity in helpers[e.player_no]:
+			_update_commands(h, e.input_held)
 	Unported.acting = null
 
 
+# One's. After the round's end (inputWait) its buffers are reset and its commands not stepped
+func _update_commands(e: Entity, held: int) -> void:
+	Unported.acting = e
+	# whether a pause will hold it (char.go 13255-13260)
+	var act: bool = e.super_move_time != 0 if super_time > 0 else pause_time <= 0 or e.pause_move_time != 0
+	# the automatic turn: in state 52 only on its animation's last tick, for a MUGEN character
+	if act and e.helper_index == 0 and (e.ctrl or round_state() > 2) and (e.state_no in [0, 11, 20] or e.state_no == 52 and
+			(e.anim_time() == 0 or not e.st_wgi().mugen_character())):
+		environment.turn(e)
+	e.update_fb_flip()
+	if e.commands == null or not e.own_commands:
+		return
+	e.commands.input_update(held, e.fb_flip)
+	if e.input_wait(): # after the round's end: the buffers reset, the commands not stepped
+		e.reset_commands()
+		return
+	# buffering through a hitpause (char.go 13286-13312): the buffer times held, and a command completed in it read
+	# one tick longer, two for a character older than MUGEN 1.0 (stWgi here is the player's own: minus is not 0)
+	var hpbuf: bool = e.hit_pause() and e.char_data.table.get("input.pauseonhitpause", 0.0) != 0
+	var winbuf: bool = hpbuf and e.char_data.before_mugen_1()
+	# buffering through the end of a pause (13298-13308): a command found while held in its last endcmdbuftime ticks
+	var pausebuf := false
+	if super_time > 0:
+		pausebuf = not act and super_time <= super_end_cmd_buf_time
+	elif pause_time > 0:
+		pausebuf = not act and pause_time <= pause_end_cmd_buf_time
+	e.step_commands(hpbuf or pausebuf, int(hpbuf or pausebuf) + int(winbuf))
+
+
 # CharList.update (char.go 13409-13429) and the part of Char.update (char.go 12314-12474) the next tick reads, every
-# frame: on the frame that begins a tick, update_tick; then the interpolated position and the KO sound's echo, counted in
+# frame: on the frame that begins a tick, the helpers that have ended go, the last in the run order first, and update_tick; then the interpolated position and the KO sound's echo, counted in
 # frames; on the frame that ends the tick (tickNextFrame) the old position takes the new one and the entity may act
-# again (minus 3); then Char.track. The binding update handles is that of one its holder does not have as a target (12328):
-# BindToParent's, BindToRoot's and BindToTarget's, not ported.
+# again (minus 3); then Char.track.
 func char_update(begins: bool, ends: bool) -> void:
+	if begins:
+		for i in range(run_order.size() - 1, -1, -1):
+			if run_order[i].destroyed:
+				_destroy(run_order[i])
 	for e in run_order:
 		if e.disabled:
 			continue
@@ -1484,11 +1546,14 @@ func char_update(begins: bool, ends: bool) -> void:
 		e.track()
 
 
-# Char.update's part of the frame that begins a tick (char.go 12318-12429): the final defence; the guard flag of an
+# Char.update's part of the frame that begins a tick (char.go 12318-12429): the place of one that BindToParent or BindToRoot holds (a
+# target's comes at the end of its holder's turn); the final defence; the guard flag of an
 # entity acting in a guard state, back held or not and whatever its no-guard flags (12332-12334); a getter acting again
 # in move type H moved by its hit's offsets (minDist's and maxDist's snap); hittmp and the fall mechanics; leaving move
 # type H takes it off its attackers' targets (exitTarget)
 func update_tick(e: Entity) -> void:
+	if e.bind_to_id >= 0 and not e.pause_bool and not e.is_target_bound():
+		e.update_binding()
 	if e.act_tmp > 0 and e.in_guard_state():
 		e.guard_flag = true
 	# the hit's offsets (char.go 12338-12350): a getter acting again in move type H moves by them, each once, before the interpolation
@@ -1614,14 +1679,20 @@ func candidates(c: Entity, p2list: bool) -> Array[Entity]:
 	return out
 
 
-# System.playerID (system.go 1646-1664): the player or helper with that id, or null; null too for a disabled one (and
-# for one being destroyed, which nothing does yet: no controller destroys a helper)
+# System.playerID (system.go 1646-1664): the player or helper with that id, or null; null too for a disabled one and for a helper that
+# has ended
 func player_by_id(id: int) -> Entity:
+	var e := entity_by_id(id)
+	return null if e == null or e.disabled or e.destroyed else e
+
+
+# CharList.get (char.go 13213-13218): the same, whatever state it is in
+func entity_by_id(id: int) -> Entity:
 	if id < 0:
 		return null
 	for e in run_order:
 		if e.id == id:
-			return null if e.disabled else e
+			return e
 	return null
 
 

@@ -550,7 +550,12 @@ func (f *fn) value(n *ir.Node, fallback bool, k func(v val, fbName string)) {
 // controller that does nothing: its triggers run, and then nothing. Turn and Gravity have one parameter, unnamed
 // (IKEMEN GO's turn_ and gravity_), whose presence runs them.
 var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType": true, "value": true, "sctrltype": true},
-	"VarAdd": {"index": true, "varType": true, "value": true, "sctrltype": true},
+	"VarAdd":       {"index": true, "varType": true, "value": true, "sctrltype": true},
+	"ParentVarSet": {"index": true, "varType": true, "value": true, "sctrltype": true},
+	"ParentVarAdd": {"index": true, "varType": true, "value": true, "sctrltype": true},
+	"Helper":       helperParams, "DestroySelf": {}, "AttackMulSet": {"value": true},
+	"BindToParent": {"time": true, "facing": true, "pos": true}, "BindToRoot": {"time": true, "facing": true, "pos": true},
+	"DisplayToClipboard": {"text": true, "params": true}, "AppendToClipboard": {"text": true, "params": true}, "ClearClipboard": {"": true},
 	"VelSet": {"x": true, "y": true, "z": true}, "ChangeState": {"value": true, "ctrl": true, "anim": true}, "null": {},
 	"ChangeAnim": {"elem": true, "value": true}, "PosSet": {"x": true, "y": true, "z": true},
 	"ChangeAnim2": {"elem": true, "value": true}, "TargetDrop": {"excludeid": true, "keepone": true},
@@ -717,6 +722,11 @@ func actionRefusal(c *ir.Controller) string {
 				return c.Type + "'s " + why
 			}
 		}
+		if c.Type == "Helper" {
+			if why := helperRefusal(&p); why != "" {
+				return "Helper's " + why
+			}
+		}
 		if c.Type == "Projectile" {
 			if why := projRefusal(&p); why != "" {
 				return "Projectile's " + why
@@ -784,12 +794,12 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		panic(refusal(why))
 	}
 	switch c.Type {
-	case "VarSet", "VarAdd":
-		// varSet.Run (bytecode.go 9626-9656) and Char.cnsVarSet: sctrltype 0 sets, 1 adds (VarAdd), and 2 to 5 set or
-		// add a parent's or a root's variable, which needs helpers
+	case "VarSet", "VarAdd", "ParentVarSet", "ParentVarAdd":
+		// varSet.Run (bytecode.go 9626-9656) and Char.cnsVarSet: sctrltype 0 sets, 1 adds (VarAdd), and 2 and 3 set and
+		// add a parent's variable, once the value is worked out; nothing without a parent. 4 and 5, a root's, are IKEMEN GO's own
 		i, typ, sc := constParam(c, "index"), constParam(c, "varType"), constParam(c, "sctrltype")
-		if sc > 1 || sc < 0 {
-			panic(refusal("a VarSet or VarAdd of the parent's or the root's variable"))
+		if sc > 3 || sc < 0 {
+			panic(refusal("a VarSet or VarAdd of the root's variable"))
 		}
 		m := []string{"vars", "fvars", "sysvars", "sysfvars"}[typ]
 		p := param(c, "value")
@@ -805,13 +815,21 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			default:
 				value = f.intOf(v).code
 			}
+			of := "e"
+			if sc >= 2 {
+				of = "parent"
+				f.search(of, "e.parent()")
+				f.w.line("if %s:", exists(of).code)
+				f.w.ind++
+				defer func() { f.w.ind-- }()
+			}
 			switch {
-			case sc == 1 && typ%2 == 1: // Exp.var_set's add: the sum rounded to float32
-				f.w.line("e.%s[%d] = Support.f32(e.%s.get(%d, 0.0) + %s)", m, i, m, i, value)
-			case sc == 1: // the sum wrapped to int32
-				f.w.line("e.%s[%d] = Support.i32(e.%s.get(%d, 0) + %s)", m, i, m, i, value)
+			case sc%2 == 1 && typ%2 == 1: // Exp.var_set's add: the sum rounded to float32
+				f.w.line("%s.%s[%d] = Support.f32(%s.%s.get(%d, 0.0) + %s)", of, m, i, of, m, i, value)
+			case sc%2 == 1: // the sum wrapped to int32
+				f.w.line("%s.%s[%d] = Support.i32(%s.%s.get(%d, 0) + %s)", of, m, i, of, m, i, value)
 			default:
-				f.w.line("e.%s[%d] = %s", m, i, value)
+				f.w.line("%s.%s[%d] = %s", of, m, i, value)
 			}
 			f.release(v)
 		})
@@ -1274,6 +1292,19 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.explod(c, fallback)
 	case "Projectile":
 		f.projectile(c, fallback)
+	case "Helper":
+		f.helper(c, fallback)
+	case "DestroySelf":
+		// destroySelf.Run (bytecode.go 5443-5464): the state goes no further in a helper; nothing in a player
+		f.w.line("if e.destroy_self():")
+		f.w.line("\treturn true")
+	case "BindToParent", "BindToRoot":
+		f.bindTo(c, fallback)
+	case "AttackMulSet":
+		// attackMulSet.Run (bytecode.go 11022-11046)
+		f.eachParam(c, fallback, []string{"value"}, 'f', func(_, code string) { f.w.line("e.attack_mul.fill(%s)", code) })
+	case "DisplayToClipboard", "AppendToClipboard", "ClearClipboard":
+		f.clipboard(c, fallback)
 	case "RemoveExplod":
 		// removeExplod.Run (bytecode.go 11529-11548): an id below 0, as with none given, takes them all
 		if param(c, "id") == nil {

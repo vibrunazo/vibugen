@@ -77,4 +77,4 @@ The first count of p80 was 1778: the check itself took its own names `H7`, `H8` 
 
 **Not reached by a case, read only**: a holder of another facing scale, `size.*` that changes what a push or a hit measures, a helper made by a state of another's, `helper(id)` that finds the one who asks and no other, a superpause's darkness on a helper, `removeexplods` (IKEMEN GO's own).
 
-The traces `traces/p80-tev.trace`, `p80x-tev.trace` and `p80k-tev.trace` are the headless runs', whole.
+The traces `traces/p80-tev.trace`, `p80x-tev.trace` and `p80k-tev.trace` are the headless runs', whole: `TestHelperProbe` holds the runtime against them, in three forms.

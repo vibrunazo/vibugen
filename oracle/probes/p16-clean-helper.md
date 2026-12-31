@@ -72,3 +72,5 @@ The broken copies, against the real `vghelper`:
 So the first item could fail, and did not: stock IKEMEN GO loads the writer's SFF and SND. That is loaded without
 error, not checked pixel by pixel in stock: the trace sees no pixels or samples. The cut's readers check those
 (`TestFixtureWriter`), and the golden-image test of Milestone 1a will compare what stock draws.
+
+The trace `traces/p16-tev.trace` is the headless run's, whole, with vibugen's common states (`VG_STCOMMON=common/vibugen-common.cns`): `TestHelperProbeFirst` holds the runtime against it, in three forms.

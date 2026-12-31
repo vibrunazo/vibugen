@@ -510,8 +510,15 @@ static func seed_player(f: PackedStringArray, w_lines: Array, data: CharData) ->
 	return e
 
 
+# The players and the helpers in the order they were made, which is IKEMEN GO's creationOrder and the trace's slots
+static func everyone(world: World) -> Array[Entity]:
+	var all := world.run_order.duplicate()
+	all.sort_custom(func(a: Entity, b: Entity) -> bool: return a.id < b.id)
+	return all
+
+
 static func non_finite(world: World) -> String:
-	for e in world.players:
+	for e in world.run_order:
 		for m in [["fvars", e.fvars], ["sysfvars", e.sysfvars]]:
 			for k in m[1]:
 				if not is_finite(m[1][k]):
@@ -573,7 +580,8 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		out.store_line("Z t=%d snd id=%d ffx=%s group=%d number=%d channel=%d freqmul=%s" % [t, s[0], s[1], s[2], s[3],
 			s[4], bits(s[5])])
 	world.sound_events.clear()
-	for e in world.players:
+	var all := everyone(world)
+	for e in all:
 		out.store_line("L t=%d id=%d %s" % [t, e.id, palette_effect(e.palfx)])
 	for name in ["all", "bg"]:
 		out.store_line("F t=%d of=%s %s" % [t, name, palette_effect(world.all_palfx if name == "all" else world.bg_palfx)])
@@ -603,11 +611,11 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 			for n in names:
 				b += "1" if e.command(n) else "0"
 			out.store_line("C t=%d player=%d bits=%s" % [t, e.player_no + 1, b])
-	for slot in world.players.size():
-		var e: Entity = world.players[slot]
+	for slot in all.size():
+		var e := all[slot]
 		out.store_line("E t=%d slot=%d id=%d state=%d statetype=%s movetype=%s vx=%s vy=%s anim=%d elem=%d life=%d power=%d ctrl=%d facing=%s hitpause=%d pausetime=%d shake=%d targets=%d" % [
 			t, slot, e.id, e.state_no, e.state_type, e.move_type, bits(e.vel.x), bits(e.vel.y), e.anim_no, elem(e),
-			e.life, e.power, int(e.ctrl), bits(e.facing), e.hit_pause_time, e.pause_time_left(), e.ghv.hitshaketime,
+			e.life, e.get_power(), int(e.ctrl), bits(e.facing), e.hit_pause_time, e.pause_time_left(), e.ghv.hitshaketime,
 			e.num_target(-1)])
 		var maps := []
 		for m in [e.vars, e.fvars, e.sysvars, e.sysfvars]:
@@ -622,11 +630,13 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		out.store_line("S t=%d slot=%d sprpriority=%d" % [t, slot, e.spr_priority])
 	var in_front := PackedStringArray() # the players' own pictures, from the back to the front
 	for item in DrawOrder.of(world):
-		if item.explod == null and item.projectile == null and item.image == null:
+		if item.explod == null and item.projectile == null and item.image == null and item.entity.helper_index == 0:
 			in_front.append(str(item.entity.player_no + 1))
 	out.store_line("FRONT t=%d back_to_front=%s" % [t, ",".join(in_front)])
 	for v in v_lines:
-		var e: Entity = world.players[int(v[2])]
+		if int(v[2]) >= all.size():
+			continue # one the trace has and the runtime has not: its E line is missing
+		var e := all[int(v[2])]
 		var kv := []
 		for i in range(3, v.size()):
 			var key: String = v[i].split("=")[0]

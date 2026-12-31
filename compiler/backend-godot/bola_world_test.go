@@ -39,35 +39,34 @@ type bolaRun struct {
 	seed, last               int
 	bolaP2                   bool
 	opts                     []string
-	after                    []string // refused units that would act only after last
 }
 
 var (
-	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last, false, nil, nil}
+	p43Run = bolaRun{"probe 43", p43Trace, p43Cmds, "p43.input", -1, p43Last, false, nil}
 	// Probe 46 (oracle/probes/p46-1700.md), its third run: Bola's state 1700 five times, with the camera, the screen
 	// bound and PosSet's x it reads; no command overlay
 	p46Run = bolaRun{"probe 46", filepath.Join("..", "..", "oracle", "probes", "traces", "p46-tev.trace"), "",
-		"p46.input", -1, 1449, false, nil, nil}
+		"p46.input", -1, 1449, false, nil}
 	// Probe 53 (oracle/probes/p53-movement.md): Bola against Bola, movement only. Run a: the crossover, both edges and
 	// the camera's bounds, a run, hops, jumps, a crouch; run b: a time over with P2 started at life 500 (-p2.life 500)
 	p53aRun = bolaRun{"probe 53a", filepath.Join("..", "..", "oracle", "probes", "traces", "p53a-tev.trace"),
-		filepath.Join("..", "..", "oracle", "probes", "p53", "p53a.cmds"), "p53a.input", -1, 1539, true, nil, nil}
+		filepath.Join("..", "..", "oracle", "probes", "p53", "p53a.cmds"), "p53a.input", -1, 1539, true, nil}
 	p53bRun = bolaRun{"probe 53b", filepath.Join("..", "..", "oracle", "probes", "traces", "p53b-tev.trace"),
 		filepath.Join("..", "..", "oracle", "probes", "p53", "p53b.cmds"), "p53b.input", -1, 799, true,
-		[]string{"life=-1,500"}, nil}
+		[]string{"life=-1,500"}}
 	// Probe 65 (oracle/probes/p65-bola-throw.md): Bola throws Bola. Run a: the hold run out, broken by the thrown one's
 	// buttons, followed by x and y, by b, and one by P2; run b: P2, started at life 20, killed in the hold, and the next
 	// round (its ticks count on from the first round's last)
 	p65aRun = bolaRun{"probe 65a", filepath.Join("..", "..", "oracle", "probes", "traces", "p65a-tev.trace"), "",
-		"p65a.input", -1, 1329, true, nil, nil}
+		"p65a.input", -1, 1329, true, nil}
 	p65bRun = bolaRun{"probe 65b", filepath.Join("..", "..", "oracle", "probes", "traces", "p65b-tev.trace"), "",
-		"p65b.input", -1, 943, true, []string{"life=-1,20"}, nil}
+		"p65b.input", -1, 943, true, []string{"life=-1,20"}}
 	// Probe 68 (oracle/probes/p68-bola-supers.md): Bola's supers from the hold, both players with 3000 power. Run a: 814,
 	// 816 and 817 by P1, then 815 by P2, which kills P1, started at life 140; run b: 815 whole by P1, then 814 by P2
 	p68aRun = bolaRun{"probe 68a", filepath.Join("..", "..", "oracle", "probes", "traces", "p68a-tev.trace"), "",
-		"p68a.input", -1, 1263, true, []string{"life=140,-1", "power=3000,3000"}, nil}
+		"p68a.input", -1, 1263, true, []string{"life=140,-1", "power=3000,3000"}}
 	p68bRun = bolaRun{"probe 68b", filepath.Join("..", "..", "oracle", "probes", "traces", "p68b-tev.trace"), "",
-		"p68b.input", -1, 1199, true, []string{"power=3000,3000"}, nil}
+		"p68b.input", -1, 1199, true, []string{"power=3000,3000"}}
 	// Probe 74 (oracle/probes/p74-bola-fights.md): four generated fights, Bola against Bola, by keys nobody chose
 	p74aRun = p74("a", 2399)
 	p74bRun = p74("b", 2399, "power=3000,3000")
@@ -75,21 +74,31 @@ var (
 	p74dRun = p74("d", 2313, "power=3000,3000", "life=120,120")
 	// Probe 79 (oracle/probes/p79-bola-projectiles.md): Bola's states with a projectile, both players with 3000 power. Run a: 3000, 3010,
 	// 1600, player 2's 3000 on one in the air, and 1210; run b: the same against a guard; run c: both at once, the two beams
-	// cancelling each other. a and b end on the tick before 1210's helper would come: helpers are not ported yet
-	p79aRun = p79("a", 1316)
-	p79bRun = p79("b", 1220)
+	// cancelling each other. a and b end with 1210's helper, the mask 1212 on player 2
+	p79aRun = p79("a", 1399)
+	p79bRun = p79("b", 1349)
 	p79cRun = p79("c", 999)
+	// Probe 81 (oracle/probes/p81-bola-levels.md): Bola's 3200 with its helper and the electrons it leaves with him, and 1200, both players
+	// with 3000 power. Runs a and b by keys chosen for them; c and d are generated fights.
+	p81aRun = p81("a", 1249)
+	p81bRun = p81("b", 999)
+	p81cRun = p81("c", 2399)
+	p81dRun = p81("d", 2399)
 )
 
 func p79(run string, last int) bolaRun {
 	return bolaRun{"probe 79" + run, filepath.Join("..", "..", "oracle", "probes", "traces", "p79"+run+"-tev.trace"), "",
-		"p79" + run + ".input", -1, last, true, []string{"power=3000,3000"},
-		[]string{"especial.sts:420"}}
+		"p79" + run + ".input", -1, last, true, []string{"power=3000,3000"}}
+}
+
+func p81(run string, last int) bolaRun {
+	return bolaRun{"probe 81" + run, filepath.Join("..", "..", "oracle", "probes", "traces", "p81"+run+"-tev.trace"), "",
+		"p81" + run + ".input", -1, last, true, []string{"power=3000,3000"}}
 }
 
 func p74(run string, last int, opts ...string) bolaRun {
 	return bolaRun{"probe 74" + run, filepath.Join("..", "..", "oracle", "probes", "traces", "p74"+run+"-tev.trace"), "",
-		"p74" + run + ".input", -1, last, true, opts, nil}
+		"p74" + run + ".input", -1, last, true, opts}
 }
 
 const (
@@ -106,9 +115,9 @@ const (
 	// leave it: state -2's own Pause and its two SuperPauses (ss.sts:1785, 1871 and 1884). The palette effects and
 	// the afterimages let five: three AfterImages (especial.sts:593, over.sts:121, ss.sts:1936) and state -2's PalFX and BGPalFX
 	// (ss.sts:1896 and 1904). The projectiles' times let six: 1210's VarAdd (especial.sts:401) and state -2's ss.sts:1196, 1219, 1242,
-	// 1280 and 1724. 1210's helper (especial.sts:420) was taken out with them, though it is still refused: probe 34 never plays 1210, and
-	// probe 79, which does, sees it come
-	bolaSkipsHeld = 34
+	// 1280 and 1724. The helpers let 29 more: the three Helpers of state -2 (ss.sts:1375, 1411 and 1448) with its AttackMulSet
+	// (ss.sts:1356), and its clipboard's (ss.sts:67 to 225)
+	bolaSkipsHeld = 5
 )
 
 // readSkipList gives the units of testdata/bola-skips.txt, in order.
@@ -212,10 +221,6 @@ func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 	return out
 }
 
-// holdSupers are the states of Bola's supers from the hold, its own (814 to 817) and the ones it puts the other in (822,
-// 823 and 827). Their DisplayToClipboard, debug text, is left out of them.
-var holdSupers = map[int32]bool{814: true, 815: true, 816: true, 817: true, 822: true, 823: true, 827: true}
-
 // bolaWorldSkip gives what Bola's build leaves out, by the backend's keys, and the units the run would need that it
 // cannot leave out.
 func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string, []string, map[int32]string) {
@@ -248,16 +253,12 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 		switch {
 		case listed[u]:
 			skip[u] = "measured in IKEMEN GO to change no line the runtime compares (oracle/probes/p34-skips.md)"
-		case slices.Contains(r.after, u):
-			skip[u] = "the run ends before it would act"
 		case known && st >= 0 && !entered[st]:
 			// a state not entered: all its Statedef's parameters, by the header's own key, as for a controller
 			skip[strings.TrimSuffix(u, " the Statedef")] = "in a state the compared ticks do not enter"
 			leftOut[st] = r.name + "'s run does not enter it"
 		case strings.HasPrefix(u, "common1.cns:") && st == 5900 && typeOf[u] == "RemapPal":
 			skip[u] = "RemapPal, the palette's remap: identity under the pin, ported with the drawing (p49-round.md)"
-		case holdSupers[st] && typeOf[u] == "DisplayToClipboard":
-			skip[u] = "DisplayToClipboard, debug text"
 		default:
 			cannot = append(cannot, u)
 		}
@@ -490,6 +491,15 @@ func TestBolaWorld79a(t *testing.T) { bolaWorld(t, p79aRun) }
 func TestBolaWorld79b(t *testing.T) { bolaWorld(t, p79bRun) }
 
 func TestBolaWorld79c(t *testing.T) { bolaWorld(t, p79cRun) }
+
+// Probe 81: each fight whole, Bola's 3200 and 1200 in it, and every helper of his on every tick
+func TestBolaWorld81a(t *testing.T) { bolaWorld(t, p81aRun) }
+
+func TestBolaWorld81b(t *testing.T) { bolaWorld(t, p81bRun) }
+
+func TestBolaWorld81c(t *testing.T) { bolaWorld(t, p81cRun) }
+
+func TestBolaWorld81d(t *testing.T) { bolaWorld(t, p81dRun) }
 
 // bolaWorld runs a probe in Bola's world in the three forms and compares every tick after its seed.
 func bolaWorld(t *testing.T, r bolaRun) {

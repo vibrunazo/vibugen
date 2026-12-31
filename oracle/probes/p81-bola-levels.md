@@ -31,3 +31,15 @@ L is `var(20)`, his level, 0 to 3.
 ## Expected
 
 `p81-check.py` holds the four points for a and b: the power, the ticks and the ids of every helper, where 8000 is, where 1200 takes him.
+
+## Results (2026-12-30)
+
+**Run** on the headless build and on stock: `VG_CHARS=tests/synthetic-fixtures/vgbolagold`, `VG_STCOMMON=common/vibugen-common.cns`, `-p1 bola-v1.1/bola.def -p2 bola-v1.1/bola.def -s chars/vgbolagold/stage.def -p1.power 3000 -p2.power 3000`. Every T, E and P line both write is equal, in all four.
+
+- **First run**: p81b 343 checks, 9 differed, every one an error of the expectation (above, "Mended"); p81a stopped, for player 2 was thrown.
+- **Second run**: all 635 checks of p81a and all 343 of p81b held.
+- **The runtime** is 0 different from all four, on every tick, in the three forms (`TestBolaWorld81a` to `81d`), every helper with its variables and explods among them: up to 6 bodies and 38 explods at once.
+
+**What they do not reach**: level 3 and its three electrons, for 3200 takes 3,000 power at level 2; the two explods of 8000, which ask for a level of 2 as it begins; 1200 out of a guard state.
+
+The traces `traces/p81a-tev.trace` to `p81d-tev.trace` are the headless runs', whole.

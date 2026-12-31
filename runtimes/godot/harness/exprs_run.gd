@@ -189,6 +189,8 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 		for i in 5:
 			e.constants[size_keys[i]] = _f32(int(p["size"][i]))
 		e.constants["size.xscale"] = _f32(int(p["xscale"]))
+		e.constants["size.proj.doscale"] = int(p["doscale"])
+		e.life_max = int(p["lifemax"])
 		e.char_data.constants = e.constants
 		e.char_data.table = {"default.legacygamedistancespec": 1.0 if p["legacy"] else 0.0}
 		e.ghv.reset(e) # newChar's clearState (char.go 3548), which the world does for a player that enters it

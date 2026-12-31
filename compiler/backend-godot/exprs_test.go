@@ -336,6 +336,8 @@ type xPlayer struct {
 	StateType string    `json:"statetype"`
 	MoveType  string    `json:"movetype"`
 	Size      [5]uint32 `json:"size"`
+	DoScale   int32     `json:"doscale"` // size.proj.doscale
+	LifeMax   int32     `json:"lifemax"`
 	XScale    uint32    `json:"xscale"`
 	// step 5: the contact fields MoveContact, MoveGuarded and MoveHit read
 	MCType      int32  `json:"mctype"`
@@ -447,6 +449,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 	}
 	r9 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xa2))  // [Size]'s yscale (step 1c.5), apart for the same reason
 	r10 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xd3)) // the HitDef's attribute (step 1d.3), apart for the same reason
+	r11 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xe4)) // the sizes a helper may have of its own, and LifeMax, apart for the same reason
 	fallConst := func(name string) bool {
 		return strings.Contains(name, ".gethit.") || strings.HasPrefix(name, "movement.down.")
 	}
@@ -524,6 +527,10 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 				}
 			}
 			p.Scaled["movement.yaccel"], p.Scaled["size.attack.dist"] = pickF8(), pickF8()
+			for _, name := range []string{"size.head.pos.x", "size.head.pos.y", "size.mid.pos.x", "size.mid.pos.y", "size.shadowoffset"} {
+				p.Scaled[name] = math.Float32bits([]float32{-90, -5, 0, 7.5, 33, 0.1}[r11.Intn(6)])
+			}
+			p.DoScale, p.LifeMax = int32(r11.Intn(3)), int32(r11.Intn(2000))
 			p.InGuardDist = r8.Intn(2) == 0
 			p.Scaled["size.yscale"] = math.Float32bits([]float32{1, 0.5, 2, 0.8}[r9.Intn(4)])
 			p.PosX, p.PosY, p.VelY, p.Ctrl, p.PrevNo, p.Power = pickF2(), pickF2(), pickF2(), r2.Intn(2) == 0, pickI2(),
@@ -1099,8 +1106,8 @@ func TestExprsFourWay(t *testing.T) {
 	plants := []plant{
 		{"the interpreter reads IKEMEN GO's raw teamside", "interpreter", "vibugen_runtime/vm/exp.gd",
 			"push_i(c.team_side) #", "push_i(c.team_side - 1) #"},
-		{"the plain form reads life plus 1", "plain", "exprs/c*_plain.gd", "e.life", "(e.life + 1)"},
-		{"the fallback form reads life plus 1", "fallback", "exprs/c*_fallback.gd", "e.life", "(e.life + 1)"},
+		{"the plain form reads PrevStateNo plus 1", "plain", "exprs/c*_plain.gd", "e.prev_state_no", "(e.prev_state_no + 1)"},
+		{"the fallback form reads PrevStateNo plus 1", "fallback", "exprs/c*_fallback.gd", "e.prev_state_no", "(e.prev_state_no + 1)"},
 		{"the set-up ignores localcoord 640", "interpreter", "harness/exprs_run.gd",
 			`e.local_scale = e.state_owner.local_scale`, "e.local_scale = 1.0"},
 		{"the set-up reads defence_mul as the trigger's value", "interpreter", "harness/exprs_run.gd",
@@ -1111,7 +1118,7 @@ func TestExprsFourWay(t *testing.T) {
 			`e.constants[k] = _f32(int(p["scaled"][k]))`, `e.constants[k] = _f32(int(p["scaled"]["velocity.walk.fwd.x"]))`},
 		{"the plain form reads walk.back for walk.fwd", "plain", "exprs/c*_plain.gd",
 			`.constants["velocity.walk.fwd.x"]`, `.constants["velocity.walk.back.x"]`},
-		{"the trigger form reads life plus 1", "trigger", "exprs/c*_trigger.gd", "e.life", "(e.life + 1)"},
+		{"the trigger form reads PrevStateNo plus 1", "trigger", "exprs/c*_trigger.gd", "e.prev_state_no", "(e.prev_state_no + 1)"},
 		{"the trigger form's P2 with its order not kept", "trigger", "exprs/c*_trigger.gd", "p2 = e.p2()",
 			"p2 = e.world.enemy_near(e, 0, true)"},
 		{"the interpreter's velocities unscaled", "interpreter", "vibugen_runtime/vm/exp.gd",

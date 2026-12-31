@@ -28,6 +28,7 @@ type trig struct {
 // has no form yet, and the build stops on it.
 var trigs = map[string]trig{
 	"Life":       {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".life" }},
+	"LifeMax":    {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".life_max" }}, // 2274-2275
 	"TeamSide":   {k: kInt, lo: 0, hi: 2, read: func(e string) string { return e + ".team_side" }},
 	"StateNo":    {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".state_no" }},
 	"RoundState": {k: kInt, lo: minI32, hi: maxI32, read: func(string) string { return "e.world.round_state()" }},
@@ -145,6 +146,8 @@ var trigs = map[string]trig{
 	// OC_const_size_xscale (bytecode.go 2481-2482): unscaled
 	"Const size.xscale": {k: kFloat, read: func(e string) string { return e + `.constants["size.xscale"]` }},
 	"Const size.yscale": {k: kFloat, read: func(e string) string { return e + `.constants["size.yscale"]` }}, // 2483-2484
+	"Const size.proj.doscale": {k: kInt, lo: minI32, hi: maxI32, // 2521-2522
+		read: func(e string) string { return e + `.constants["size.proj.doscale"]` }},
 	// OC_inguarddist (bytecode.go 2264-2265)
 	"InGuardDist": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".in_guard_dist" }},
 }
@@ -195,8 +198,9 @@ var velocityConsts = []string{"velocity.walk.fwd.x", "velocity.walk.back.x", "ve
 	"velocity.air.gethit.airrecover.add.x", "velocity.air.gethit.airrecover.add.y", "velocity.air.gethit.airrecover.back", "velocity.air.gethit.airrecover.down", "velocity.air.gethit.airrecover.fwd", "velocity.air.gethit.airrecover.up", "velocity.air.gethit.groundrecover.x", "velocity.air.gethit.groundrecover.y"}
 
 // sizeConsts are the sizes a character reaches that are scaled as the velocities are: OC_const_size_attack_dist_width_front
-// (bytecode.go 2495-2496), and OC_const_size_ground_front and OC_const_size_height (2487-2494), the stand box's
-var sizeConsts = []string{"size.attack.dist", "size.ground.front", "size.height"}
+// (bytecode.go 2495-2496), the stand box's and the air box's (2485-2494), the head's and the middle's places and the shadow's (2523-2532)
+var sizeConsts = []string{"size.attack.dist", "size.ground.back", "size.ground.front", "size.air.back", "size.air.front", "size.height",
+	"size.head.pos.x", "size.head.pos.y", "size.mid.pos.x", "size.mid.pos.y", "size.shadowoffset"}
 
 // scaledConsts are the constants const() scales, as the runtime lists them too (core/char_data.gd's SCALED,
 // TestScaledConstants).

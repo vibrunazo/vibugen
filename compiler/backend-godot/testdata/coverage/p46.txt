@@ -1,6 +1,6 @@
 players: bola 0.5, vgcmd 1.0
 states entered: 0 20 191 1700 / 0 1000
-bola ran: AfterImage, AssertSpecial, ChangeAnim, ChangeState, NotHitBy, Null, PlaySnd, PlayerPush, PosAdd, PosSet, ScreenBound, VarAdd, VarRandom, VarSet, VelSet
+bola ran: AfterImage, AssertSpecial, AttackMulSet, ChangeAnim, ChangeState, ClearClipboard, DisplayToClipboard, NotHitBy, Null, PlaySnd, PlayerPush, PosAdd, PosSet, ScreenBound, VarAdd, VarRandom, VarSet, VelSet
 bola read: Abs, Anim, AnimElemNo, AnimElemTime, AnimTime, Command, Const, Ctrl, FVar, Floor, GameTime, GetHitVar, Life, MoveType, NumHelper, NumPartner, P2BodyDist, P2Dist, P2MoveType, P2Name, P2StateNo, P2StateType, PalNo, Pos, Power, PrevStateNo, Random, RoundState, Sin, StateNo, StateType, Time, Var, Vel, Win
 vgcmd ran: ChangeState, VarSet
 vgcmd read: Command, RoundState, StateNo

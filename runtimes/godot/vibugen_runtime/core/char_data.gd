@@ -23,7 +23,8 @@ const SCALED: Array[String] = [
 	"movement.air.gethit.airrecover.threshold", "movement.air.gethit.airrecover.yaccel",
 	"movement.air.gethit.trip.groundlevel", "movement.down.bounce.offset.x", "movement.down.bounce.offset.y",
 	"movement.down.bounce.yaccel", "movement.down.bounce.groundlevel", "movement.down.friction.threshold",
-	"size.attack.dist", "size.ground.front", "size.height"]
+	"size.attack.dist", "size.ground.back", "size.ground.front", "size.air.back", "size.air.front", "size.height",
+	"size.head.pos.x", "size.head.pos.y", "size.mid.pos.x", "size.mid.pos.y", "size.shadowoffset"]
 
 # The player whose character this is: each player has its own, two of one character included, as IKEMEN GO keeps one per
 # player (sys.cgi[pn]); World.add_player sees to it. -1 before that

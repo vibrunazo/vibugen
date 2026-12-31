@@ -33,7 +33,10 @@ const GSF_NOKOSND := 128
 const GSF_NOMUSIC := 256
 const GSF_ROUNDNOTOVER := 512
 const GSF_TIMERFREEZE := 1024
-const POSTYPES := ["P1", "P2", "Front", "Back", "Left", "Right", "None"] # PosType's values (char.go 144-153), an Explod's and a Projectile's
+const POSTYPES := ["P1", "P2", "Front", "Back", "Left", "Right", "None"] # PosType's values (char.go 144-153), an Explod's, a Projectile's and a Helper's
+const HELPER_SIZES := {Op.helper_size_xscale: "size.xscale", Op.helper_size_yscale: "size.yscale",
+	Op.helper_size_ground_back: "size.ground.back", Op.helper_size_ground_front: "size.ground.front", Op.helper_size_air_back: "size.air.back",
+	Op.helper_size_air_front: "size.air.front", Op.helper_size_height: "size.height", Op.helper_size_shadowoffset: "size.shadowoffset"}
 const TRANS := ["none", "add", "sub", "subadd", "default"] # the kinds of transparency, in rendering/blend.gd's order
 
 
@@ -106,6 +109,28 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 			_explod(ctrl["params"], c)
 		"projectile":
 			_projectile(ctrl["params"], c)
+		"helper":
+			_helper(ctrl["params"], c)
+		"destroySelf": # destroySelf.Run (bytecode.go 5443-5464), its parameters IKEMEN GO's own
+			for p in ctrl["params"]:
+				Unported.reached("DestroySelf's parameter %d" % p[0])
+				return false
+			return c.destroy_self()
+		"bindToParent", "bindToRoot":
+			_bind_to(ctrl["type"], ctrl["params"], c)
+		"attackMulSet":
+			for p in ctrl["params"]: # attackMulSet.Run (bytecode.go 11022-11046)
+				if p[0] != Op.attackMulSet_value:
+					Unported.reached("AttackMulSet's parameter %d" % p[0])
+					return false
+				c.attack_mul.fill(Exp.eval_f(p[1][0], c))
+		"displayToClipboard", "appendToClipboard": # the text is not kept; what working out its values changes is changed
+			for p in ctrl["params"]:
+				if p[0] == Op.displayToClipboard_params:
+					for x: PackedByteArray in p[1]:
+						Exp.run(x, c)
+		"clearClipboard":
+			pass
 		"removeExplod":
 			var crun := _redirected(c, ctrl["params"], Op.removeExplod_redirectid, "RemoveExplod")
 			if crun != null:
@@ -329,14 +354,18 @@ static func _var_set(params: Array, c: Entity) -> bool:
 				sc_type = Exp.eval_i(p[1][0], c)
 			Op.varSet_varType:
 				var_type = Exp.eval_i(p[1][0], c)
-	# cnsVarSet: types 2 to 5 set a parent's or a root's variable
-	if sc_type >= 2:
-		Unported.reached("VarSet of a parent's or a root's variable")
+	# cnsVarSet: types 2 and 3 set and add a parent's variable; 4 and 5, a root's, are IKEMEN GO's own
+	if sc_type > 3:
+		Unported.reached("VarSet of a root's variable")
 		return false
+	if sc_type >= 2:
+		crun = crun.parent()
+		if crun == null:
+			return false
 	if var_type < 0 or var_type > 3:
 		return false # cnsVarSet stores nothing
 	var which: String = ["vars", "fvars", "sysvars", "sysfvars"][var_type]
-	Exp.var_set(crun, index, which, value, sc_type == 1)
+	Exp.var_set(crun, index, which, value, sc_type % 2 == 1)
 	return false
 
 
@@ -1014,6 +1043,75 @@ static func _projectile(params: Array, c: Entity) -> void:
 	crun.proj_end()
 
 
+# helper.Run (bytecode.go 5612-5745)
+static func _helper(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.helper_redirectid, "Helper")
+	if crun == null or not crun.helper_begin():
+		return
+	var made := crun.helper
+	for p in params:
+		var v: Array = p[1]
+		match p[0]:
+			Op.helper_helpertype:
+				if Exp.eval_i(v[0], c) != 1:
+					Unported.reached("Helper's helpertype other than normal")
+					return
+			Op.helper_name:
+				pass
+			Op.helper_postype:
+				made.postype = POSTYPES[Exp.eval_i(v[0], c)]
+			Op.helper_ownpal:
+				made.entity.own_palette = Exp.eval_b(v[0], c)
+			Op.helper_stateno:
+				made.state_no = Exp.eval_i(v[0], c)
+			Op.helper_facing:
+				made.facing = Exp.eval_i(v[0], c)
+			Op.helper_id:
+				made.entity.helper_id = Exp.eval_i(v[0], c)
+			Op.helper_pausemovetime:
+				made.entity.pause_move_time = Exp.eval_i(v[0], c)
+			Op.helper_supermovetime:
+				made.entity.super_move_time = Exp.eval_i(v[0], c)
+			Op.helper_pos:
+				for i in v.size():
+					made.pos[i] = Exp.eval_f(v[i], c)
+			Op.helper_keyctrl:
+				for x in v:
+					made.key_control(Exp.eval_i(x, c))
+			Op.helper_size_head_pos, Op.helper_size_mid_pos:
+				for i in v.size():
+					made.size("size.%s.pos.%s" % ["head" if p[0] == Op.helper_size_head_pos else "mid", "xy"[i]], Exp.eval_f(v[i], c))
+			Op.helper_size_proj_doscale:
+				made.size("size.proj.doscale", Exp.eval_i(v[0], c))
+			_:
+				if not HELPER_SIZES.has(p[0]):
+					Unported.reached("Helper's parameter %d" % p[0])
+					return
+				made.size(HELPER_SIZES[p[0]], Exp.eval_f(v[0], c))
+	crun.helper_end()
+
+
+# bindToParent.Run and bindToRoot.Run (bytecode.go 11429-11518), whose parameters are the same
+static func _bind_to(type: String, params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.bindToParent_redirectid, type)
+	if crun == null:
+		return
+	crun.tg_begin()
+	for p in params:
+		match p[0]:
+			Op.bindToParent_time:
+				crun.tg_time = Exp.eval_i(p[1][0], c)
+			Op.bindToParent_facing:
+				crun.set_bind_facing(Exp.eval_i(p[1][0], c))
+			Op.bindToParent_pos:
+				for i in p[1].size():
+					crun.tg_pos[i] = Exp.eval_f(p[1][i], c)
+	if type == "bindToParent":
+		crun.bind_to_parent()
+	else:
+		crun.bind_to_root()
+
+
 # makeDust.Run (bytecode.go 10916-10967)
 static func _make_dust(params: Array, c: Entity) -> void:
 	var crun := _redirected(c, params, Op.makeDust_redirectid, "MakeDust")
@@ -1037,7 +1135,7 @@ static func _make_dust(params: Array, c: Entity) -> void:
 # palFX.Run (bytecode.go 6019-6050)
 static func _pal_fx(params: Array, c: Entity) -> void:
 	var crun := _redirected(c, params, Op.palFX_redirectid, "PalFX")
-	if crun == null:
+	if crun == null or not crun.own_palette: # one that shows another's effect cannot set it (bytecode.go 6025)
 		return
 	crun.palfx.begin(c.st_wgi())
 	for p in params:

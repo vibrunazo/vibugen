@@ -180,7 +180,7 @@ func TestSearchAfterMove(t *testing.T) {
 // change something when read; so a trigger ported later is never skipped until someone has looked.
 func TestQuietReads(t *testing.T) {
 	names := map[string]bool{"mugenversion": true, "Const240p": true, "AuthorName": true, "Command": true, "HitDefAttr": true,
-		"Random": true, "P2Name": true, "p2": true, "helper": true, "target": true}
+		"Random": true, "P2Name": true, "p2": true, "helper": true, "target": true, "parent": true, "root": true}
 	add := func(key string) { names[strings.SplitN(key, " ", 2)[0]] = true }
 	for k := range trigs {
 		add(k)

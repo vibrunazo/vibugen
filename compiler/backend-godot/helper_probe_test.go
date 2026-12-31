@@ -1,0 +1,43 @@
+//go:build go1.22
+
+package godot
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+// TestHelperProbe: probe 80 (oracle/probes/p80-helper.md) on the runtime in the three forms, an IKEMEN GO character and a MUGEN one of
+// different localcoords, each as the one that has helpers (p80, p80x): every helper on every tick from the one it is made in to the one it
+// ends in, with its variables, and with them where it is put, what it is held to, which states and keys it has, what a pause and its
+// maker's end do to it, whose its explods and its palette effect are, and what the triggers and the redirects of all of them give. p80k: a
+// round that ends with helpers there, and the next without them.
+func TestHelperProbe(t *testing.T) {
+	needGodot(t)
+	dir := filepath.Dir(withCommon(t, "vghelp", "vghelpa.def"))
+	chars := map[string]*pushChar{}
+	for _, name := range []string{"vghelpa", "vghelpb"} {
+		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
+	}
+	for run, players := range map[string][]string{"p80": {"vghelpa", "vghelpb"}, "p80x": {"vghelpb", "vghelpa"}, "p80k": {"vghelpa", "vghelpb"}} {
+		t.Run(run, func(t *testing.T) {
+			t.Parallel()
+			probeScenario(t, run, players, chars, -1)
+		})
+	}
+}
+
+// TestHelperProbeFirst: the probe that first read a helper, on the runtime in the three forms: 16 (oracle/probes/p16-clean-helper.md), one
+// that walks for thirty ticks and ends.
+func TestHelperProbeFirst(t *testing.T) {
+	needGodot(t)
+	ch, bc, err := compileChild(t, withCommon(t, "vghelper", "vghelper.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	probeScenario(t, "p16", []string{"vghelper", "vghelper"}, map[string]*pushChar{"vghelper": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}, -1)
+}
