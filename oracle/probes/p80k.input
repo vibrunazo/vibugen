@@ -1,0 +1,6 @@
+# Probe 80 (p80-helper.md): both press a: a blow ends the round with two helpers there; case A again in the second round.
+seed 12345
+pmtime 0
+frames 1800
+3-8 p1 a
+3-8 p2 a

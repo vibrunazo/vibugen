@@ -1,0 +1,6 @@
+# Probe 80 (p80-helper.md): the same with vghelpb as player 1.
+seed 12345
+pmtime 0
+frames 1160
+660-660 p1 a
+664-674 p1 R

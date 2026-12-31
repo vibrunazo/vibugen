@@ -1,0 +1,6 @@
+# Probe 80 (p80-helper.md): vghelpa makes the helpers; in case J player 1 presses a, then holds forward.
+seed 12345
+pmtime 0
+frames 1160
+660-660 p1 a
+664-674 p1 R

@@ -1,0 +1,18 @@
+; A clean-room fixture pair for Helper (Milestone 2, probe 80: oracle/probes/p80-helper.md), written for vibugen. Its
+; sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vghelpa is an IKEMEN GO character, at localcoord 320. The states both share are vghelp.st.
+[Info]
+name = "vghelpa"
+displayname = "vghelpa"
+mugenversion = 1.1
+ikemenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vghelpa.cmd
+cns = vghelpa.cns
+st = vghelpa.cns
+st1 = vghelp.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vghelpa.air
+sound = clean.snd
