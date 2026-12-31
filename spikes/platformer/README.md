@@ -745,7 +745,9 @@ on from there: his heights count from that ground at once, and his way to where 
 - **A tick in which he is held ends nothing**: a pause, or the pause of a hit, in which a `PosSet` without `ignorehitpause` does not run. Bola's have it, so only the direct cases show that.
 - **Only one who followed on two ticks in a row or more is taken back.** One who goes to another's place once has chosen it: he acts from there and falls.
 - **If his state puts him nowhere**, he is at that last place, at the height he had there.
-- `placed_by` is given the value and returns the place's height, so that it can count from the other's ground while his own is already another; a fight's returns the value over his own ground, as `posSet.Run` has it.
+- **His height is the pit's as long as he is there.** The first form of this gave him the old ground at once, and the run of `hold_pit` showed why that is wrong: on the tick after the box had gone he was 286 *under* that ground by his own `Pos y`, so a line of Bola's state -2 (`ss.sts` 1919, `pos y > 0`) put him at 0, still over the pit, and he fell
+  in. So he keeps the other's ground, and only a `PosSet` y of his own, one that reads nobody, counts from the last ground: the runtime says so before it sets it (`places_itself`, which does nothing in a fight). That call is also what tells a place of his own from none. `placed_by` returns the ground that the y is over.
+- A `PosSet` of his own that gives an x and no y is no place of his own here: he is taken back and that x is lost. No character that follows does it in the tick after (**read**, a search).
 
 **Expected** (written before this is in the tree, and before any run of it):
 
@@ -767,6 +769,8 @@ And by the level asked directly. He follows, tick after tick, to 490, -40 (over 
 | the same in the pause of a hit | the same | 0 |
 | (he followed only over the pit, from 480, 0) nothing | 480, 0 | 0 |
 | (he went there once) nothing | 543, 200 | 300 |
+
+In each of these ticks over the pit his `Pos y` says the pit: -100 at 540, 200.
 
 **The ceiling, seen from the feet**, must change no plain jump: 420, -50 to -60, with the platform's top at -66.67 between his feet and his head, and 90, -30 to -40, beside the low ledge whose top is as high as his middle. Both: he rises by 10, his speed stays, his ground is 0. The two bodies that move are of the layer one passes from below, so none of them is a
 ceiling to one whom they come through.
