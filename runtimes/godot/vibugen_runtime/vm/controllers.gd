@@ -742,12 +742,15 @@ static func _pos_set(params: Array, c: Entity) -> bool:
 	if crun == null:
 		return false
 	var redirscale := Support.f32(c.local_scale / crun.local_scale)
+	Exp.other_x = null
+	Exp.other_y = null
 	for p in params:
 		match p[0]:
 			Op.posSet_x:
 				crun.pos_set_x(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
 			Op.posSet_y:
-				crun.pos_set_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
+				var v := Support.f32(Exp.eval_f(p[1][0], c) * redirscale)
+				crun.pos_set_y_by(v, null if Exp.other_x == null else Exp.other_y)
 			Op.posSet_z:
 				crun.pos_set_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))
 	return false

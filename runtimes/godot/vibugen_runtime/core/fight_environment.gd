@@ -25,6 +25,12 @@ func bound(entity) -> void:
 	entity.x_screen_bound()
 
 
+## An entity's state takes its place from another's: its new x comes from that one's Pos x and its new y, which is set after this, from that
+## one's Pos y. A y is a height over the ground, so where the ground is not one height everywhere the entity must stand on the other's.
+func placed_by(_entity, _other) -> void:
+	pass
+
+
 ## Which way an entity faces that is free to turn: before its keys are read, so that forward and back follow it.
 func turn(entity) -> void:
 	entity.auto_turn()

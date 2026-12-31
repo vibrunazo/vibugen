@@ -249,6 +249,11 @@ func (f *fn) fbRedirect(n *ir.Node, cx ctx) string {
 	f.w.line("else:")
 	f.w.ind++
 	b := n.Body
+	if f.fbPlaced && isPos(b, "x") {
+		f.w.line("other_x = %s", local)
+	} else if f.fbPlaced && isPos(b, "y") {
+		f.w.line("other_y = %s if other_y == null else other_y", local)
+	}
 	var bcx ctx
 	switch b.Kind {
 	case "InCaller":

@@ -1707,6 +1707,14 @@ func pos_set_y(v: float) -> void:
 		bind_pos_add.y = y
 
 
+# The same y for one whose place is taken from another's: his x read that one's Pos x and his y its Pos y. The surroundings hear of it before
+# he moves, for in a level the two may stand on ground of different heights. other is null when nobody was found
+func pos_set_y_by(v: float, other: VibugenEntity) -> void:
+	if other != null and other != self:
+		world.environment.placed_by(self, other)
+	pos_set_y(v)
+
+
 func pos_set_z(z: float) -> void:
 	set_pos_z(z, true)
 	if _held_on(bind_pos.z):

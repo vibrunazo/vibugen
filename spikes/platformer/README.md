@@ -664,7 +664,7 @@ y not (62 in 35 folders): as it was too, a move along that walls stop.
 
 **A y that reads two others**: nobody has one. The first that is read counts.
 
-**Expected by touch** (`check/moves.gd`, three windows as the others), written before any of it is written in code or ran. "Up to" heights are where 819 puts him, 110 over the ground he took from the other one and 1 more for his first tick:
+**Expected by touch** (`check/moves.gd`, three windows as the others), written before any of it is written in code or ran. 819's height is where it puts him on its first tick, 110 over the ground he took from the other one and 1 more:
 
 | Scene | Expected |
 |---|---|
@@ -704,13 +704,14 @@ y not (62 in 35 folders): as it was too, a move along that walls stop.
 From reading, the two with an offset up from inside the ceiling fail today: a ray that begins inside a shape does not see it, so he goes through. `_below`'s search for the top of what he is put into (`hold_plateau`, seed 14) should find nothing to do any more, since nobody is put into anything: if no scene and no
 random run comes to it, it goes, and with it the question what it would do inside a ceiling.
 
-**Expected of the three forms** (`TestPlacedBy`, the fixture `vgplace`): surroundings that write down who is named, and give him that one's ground. He is at 7, -3 on a ground at 0; the first enemy at 40, -100.5 on one at -64, so its `pos y` is -36.5; the second at 90, -20 on one at 32, so its is -52. Head at -70, middle at -4, -30.
+**Expected of the three forms** (`TestPlacedBy`, the fixture `vgplace`): surroundings that write down who is named, and give him that one's ground. He is at 7, -3 on a ground at 0; the first enemy at 40, -100.5 on one at -64, so its `pos y` is -36.5; the second at 90, -20 on one at 32, so its is -52. They are 60 high and 16 wide to the front. (The characters on disk write the offset with `size.head.pos` and
+`size.mid.pos`, which the backend cannot write yet; they come with the helpers.)
 
 | x | y | Named | He is at |
 |---|---|---|---|
 | `target, pos x` | `target, pos y` | the first | 40, -100.5 |
-| `enemy(0), pos x + 5` | `enemy(0), pos y + enemy(0), const(size.head.pos.y) + 10` | the first | 45, -160.5 |
-| `target, const(size.mid.pos.x) + target, pos x` | `target, const(size.mid.pos.y) + target, pos y` | the first | 36, -130.5 |
+| `enemy(0), pos x + 5` | `enemy(0), pos y - enemy(0), const(size.height) + 10` | the first | 45, -150.5 |
+| `target, const(size.ground.front) + target, pos x` | `target, const(size.ground.front) + target, pos y` | the first | 56, -84.5 |
 | `ceil(playerid(var(0)), pos x)` | `ceil(playerid(var(0)), pos y) - 20` | the first | 40, -120 |
 | `enemynear, pos x` | `enemynear, pos y` | the first | 40, -100.5 |
 | none | `enemy(0), pos y` | nobody | 7, -36.5 |
@@ -721,8 +722,12 @@ random run comes to it, it goes, and with it the question what it would do insid
 | `enemy(0), pos x` | `(enemy(1), pos y) + (enemy(0), pos y)` | the second | 40, -56.5 |
 | `enemy(0), pos x` | `cond(var(2), (enemy(0), pos y), 5)`, var(2) 0 | nobody | 40, 5 |
 | the same | the same, var(2) 1 | the first | 40, -100.5 |
+| `target(99), pos x` | `enemy(0), pos y` | nobody | 0, -36.5 |
+| `pos x` | `enemy(0), pos y` | nobody | 7, -36.5 |
+| `enemy(0), pos x` | `pos y + (enemy(0), pos y)`, his own read first | the first | 40, -103.5 |
+| `enemy(1), pos x`; then in the same state `enemy(0), pos x` | `enemy(1), pos y`; then `cond(var(2), (enemy(0), pos y), 5)`, var(2) 0 | the second, once | 40, 37 |
 
-In a fight's surroundings the same thirteen give the place from his own ground, 0, in every one: that is what IKEMEN GO's `posSet.Run` does.
+In a fight's surroundings the same seventeen give the place from his own ground, 0, in every one: that is what IKEMEN GO's `posSet.Run` does.
 
 ## Turning by key
 

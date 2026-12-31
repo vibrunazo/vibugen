@@ -323,7 +323,7 @@ def swaps():
     add('all three', ENTITY, 'bind: pushed on z not taken over', ('\t\tpushed = pushed or bt.pushed\n\t\tghv.zoff = 0.0', '\t\tghv.zoff = 0.0'))
     add('all three', ENTITY, 'bind: what it added kept past its own move', ('\tbind_pos_add = Vector3.ZERO\n\n\n', '\n\n'))
     add('all three', ENTITY, 'bind: PosSet x not added', ('\tif _held_on(bind_pos.x):\n\t\tbind_pos_add.x = x\n\n\nfunc pos_set_y', '\n\nfunc pos_set_y'))
-    add('all three', ENTITY, 'bind: PosSet y not added', ('\tif _held_on(bind_pos.y):\n\t\tbind_pos_add.y = y\n\n\nfunc pos_set_z', '\n\nfunc pos_set_z'))
+    add('all three', ENTITY, 'bind: PosSet y not added', ('\tset_pos_y(y, true)\n\tif _held_on(bind_pos.y):\n\t\tbind_pos_add.y = y\n', '\tset_pos_y(y, true)\n'))
     add('all three', ENTITY, 'bind: PosSet z not added', ('\t\tbind_pos_add.z = z\n', '\t\tpass\n'))
     add('all three', ENTITY, 'bind: PosAdd x not added', ('\tadd_x(x)\n\tif _held_on(bind_pos.x):\n\t\tbind_pos_add.x = x\n', '\tadd_x(x)\n'))
     add('all three', ENTITY, 'bind: PosAdd y not added', ('\tadd_y(y)\n\tif _held_on(bind_pos.y):\n\t\tbind_pos_add.y = y\n', '\tadd_y(y)\n'))
@@ -736,9 +736,8 @@ def swaps():
     add('all three', WORLD, 'effect: a round begins with the last one\'s', ('\tall_palfx.clear() # resetGblEffect (2256-2265)\n\tbg_palfx.clear()\n', ''))
     add('all three', WORLD, 'effect: PalFX not stepped', ('\t\te.palfx.step()\n', '\t\tpass\n'))
     # the movement mechanics (1b step 3, part 1, labelled "phys:"): PosSet's axes, and each part's decisions
-    add('plain+fallback', GODOT_GO, 'phys: PosSet y written as z', ('\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)', '\t\t\tif a == "y" {\n\t\t\t\ta = "z"\n\t\t\t}\n\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)'))
-    add('interpreter', CTRL, 'phys: PosSet y as z', ('crun.pos_set_y(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))',
-                                                     'crun.pos_set_z(Support.f32(Exp.eval_f(p[1][0], c) * redirscale))'))
+    add('plain+fallback', GODOT_GO, 'phys: PosSet y written as z', ('\t\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)', '\t\t\t\tif a == "y" {\n\t\t\t\t\ta = "z"\n\t\t\t\t}\n\t\t\t\tf.w.line("e.pos_set_%s(%s)", a, code)'))
+    add('interpreter', CTRL, 'phys: PosSet y as z', ('crun.pos_set_y_by(v, null if Exp.other_x == null else Exp.other_y)', 'crun.pos_set_z(v)'))
     add('all three', ENTITY, 'phys: the turn when P2 is ahead, not behind', ('return e != null and rd_dist_x(e, self) < 0', 'return e != null and rd_dist_x(e, self) > 0'))
     add('all three', WORLD, 'phys: the turn after the facing read for the keys', ('\t\t\tenvironment.turn(e)\n\t\te.update_fb_flip()', '\t\t\tpass\n\t\te.update_fb_flip()\n\t\tif e.helper_index == 0 and e.ctrl and e.state_no in [0, 11, 20]:\n\t\t\te.auto_turn()'))
     add('all three', RUNNER, 'phys: the brake while walking, not when both or neither held', ('if e.state_no == 20 and (b.b_buf > 0) == (b.f_buf > 0):', 'if e.state_no == 20 and (b.b_buf > 0) != (b.f_buf > 0):'))
@@ -1843,6 +1842,28 @@ def swaps():
             ("its HitDef's parameters given to its owner's", '_hit_def_param(shot.hitdef, p, c, crun, "Projectile")', '_hit_def_param(crun.hitdef, p, c, crun, "Projectile")'),
             ('never finished', '\tcrun.proj_end()\n', '\tpass\n')):
         add('interpreter', CTRL, 'shot: ' + label, (old, new))
+    # a place taken from another's: whom the surroundings hear of, and when
+    for form, path, label, *pairs in (
+            ('plain', GODOT_GO, 'nobody named', ('case a == "y" && f.otherX && f.otherY != "":', 'case false:')),
+            ('plain', GODOT_GO, 'whatever x reads', ('case a == "y" && f.otherX && f.otherY != "":', 'case a == "y" && f.otherY != "":')),
+            ('plain', LOWER, 'the last one read', ('if y == "" && isPos(n.Body, "y") {', 'if isPos(n.Body, "y") {')),
+            ('plain', LOWER, 'kept past the way it was read on', ('defer func() { f.otherX, f.otherY = x, y }()', 'defer func() {}()')),
+            ('fallback', GODOT_GO, 'nobody named', ('case a == "y" && f.fbPlaced:', 'case false:')),
+            ('fallback', GODOT_GO, 'whatever x reads', ('null if other_x == null else other_y)', 'other_y)')),
+            ('fallback', GODOT_GO, "the last controller's", ('f.w.line("other_y = null")', 'f.w.line("pass")')),
+            ('fallback', FALLBACK, 'the last one read', ('"other_y = %s if other_y == null else other_y"', '"other_y = %s"')),
+            (PF, LOWER, 'by the other axis', ('body.Arg == axis', 'body.Arg != axis')),
+            ('interpreter', CTRL, 'nobody named', ('crun.pos_set_y_by(v, null if Exp.other_x == null else Exp.other_y)', 'crun.pos_set_y(v)')),
+            ('interpreter', CTRL, 'whatever x reads', ('null if Exp.other_x == null else Exp.other_y', 'Exp.other_y')),
+            ('interpreter', CTRL, "the last controller's x", ('\tExp.other_x = null\n', '')),
+            ('interpreter', CTRL, "the last controller's y", ('\tExp.other_y = null\n', '')),
+            ('interpreter', EXP, 'the last one read', ('if c != oc and other_y == null:', 'if c != oc:')),
+            ('interpreter', EXP, 'he himself, in y', ('if c != oc and other_y == null:', 'if other_y == null:')),
+            ('interpreter', EXP, 'he himself, in x', ('\t\t\t\tif c != oc:\n\t\t\t\t\tother_x = c', '\t\t\t\tif true:\n\t\t\t\t\tother_x = c')),
+            ('all three', ENTITY, 'by himself', ('if other != null and other != self:', 'if other != null:')),
+            ('all three', ENTITY, 'after he has moved', ('\tif other != null and other != self:\n\t\tworld.environment.placed_by(self, other)\n\tpos_set_y(v)\n',
+                                                        '\tpos_set_y(v)\n\tif other != null and other != self:\n\t\tworld.environment.placed_by(self, other)\n'))):
+        add(form, path, 'placed: ' + label, *pairs)
     for name, method, other in (('Cancel', 'proj_cancel_time', 'proj_hit_time'), ('Contact', 'proj_contact_time_of', 'proj_hit_time'),
                                 ('Guarded', 'proj_guarded_time', 'proj_hit_time'), ('Hit', 'proj_hit_time', 'proj_contact_time_of')):
         add(PF, TRIGGERS, f'shot: Proj{name}Time as {other}', (f'method: "{method}"', f'method: "{other}"'))
@@ -1948,6 +1969,7 @@ def main():
               ('shotset', '^TestProjectileParams$'),
               ('shot78', '^(TestProjectileProbe|TestProjectileProbesFirst)$'),
               ('bola79', '^(TestBolaWorld79a|TestBolaWorld79b|TestBolaWorld79c)$'),
+              ('placed', '^TestPlacedBy$'),
               ('own', 'own'),
               ('turns', 'turns'),
               ('drawn', 'drawn'),

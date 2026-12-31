@@ -1153,10 +1153,26 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			}
 		}
 	case "PosSet":
-		// posSet.Run (bytecode.go 5786-5816), in IKEMEN GO's compiled order
+		// posSet.Run (bytecode.go 5786-5816), in IKEMEN GO's compiled order. One that reads another's Pos x for its x and another's
+		// Pos y for its y takes that one's place, which a level must know of (Entity.pos_set_y_by): IKEMEN GO has no such call
+		x, y := param(c, "x"), param(c, "y")
+		f.fbPlaced = fallback && x != nil && y != nil && readsOther(x.Values[0].Expr, "x") && readsOther(y.Values[0].Expr, "y")
+		if f.fbPlaced {
+			f.targets["other_x"], f.targets["other_y"] = true, true
+			f.w.line("other_x = null")
+			f.w.line("other_y = null")
+		}
 		f.eachParam(c, fallback, []string{"x", "y", "z"}, 'f', func(a, code string) {
-			f.w.line("e.pos_set_%s(%s)", a, code)
+			switch {
+			case a == "y" && f.fbPlaced:
+				f.w.line("e.pos_set_y_by(%s, null if other_x == null else other_y)", code)
+			case a == "y" && f.otherX && f.otherY != "":
+				f.w.line("e.pos_set_y_by(%s, %s)", code, f.otherY)
+			default:
+				f.w.line("e.pos_set_%s(%s)", a, code)
+			}
 		})
+		f.fbPlaced = false
 	case "ScreenBound":
 		// screenBound.Run (bytecode.go 10223-10262): value sets or clears the screen bound; movecamera the camera's
 		// tracking in x and, with a second value, in y, which is cleared without one; stagebound the stage bound. The

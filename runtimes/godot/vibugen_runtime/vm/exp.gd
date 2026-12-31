@@ -17,6 +17,9 @@ static var stack: Array = []
 static var old_pow := false
 # sys.workingState's string pool, its player's (BytecodeExp.ReadPoolStringAt), which the names and texts are read from
 static var pool := PackedStringArray()
+## For PosSet, which empties both first: the last one whose Pos x was read through a redirect, and the first whose Pos y was (Entity.pos_set_y_by)
+static var other_x: Entity = null
+static var other_y: Entity = null
 
 
 # BytecodeStack.Push, PushI, PushF and PushB (bytecode.go 1192-1219)
@@ -363,6 +366,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 			Op.OC_vel_y: # bytecode.go 2367-2368
 				push_f(Support.f32(c.vel.y * Support.f32(c.local_scale / oc.local_scale)))
 			Op.OC_pos_x: # bytecode.go 2307-2308: x relative to the camera
+				if c != oc:
+					other_x = c
 				push_f(c.pos_x_of(oc))
 			Op.OC_frontedgedist: # bytecode.go 2180-2183, 2220-2223: times the local scale over oc's, made an int32
 				push_i(c.edge_trigger(c.front_edge_dist(), oc))
@@ -381,6 +386,8 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 			Op.OC_gamewidth: # bytecode.go 2234-2241
 				push_f(c.game_width())
 			Op.OC_pos_y: # bytecode.go 2309-2310: from the ground it stands on
+				if c != oc and other_y == null:
+					other_y = c
 				push_f(Support.f32(Support.f32(c.pos.y - c.ground_y) * Support.f32(c.local_scale / oc.local_scale)))
 			Op.OC_alive: # bytecode.go 2166-2167
 				push_b(c.alive())

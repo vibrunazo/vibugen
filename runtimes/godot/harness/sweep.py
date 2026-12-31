@@ -452,6 +452,7 @@ def main():
               ('shotset', lambda s, b: test_caught(s, '^TestProjectileParams$', b)),
               ('shot78', lambda s, b: test_caught(s, '^(TestProjectileProbe|TestProjectileProbesFirst)$', b)),
               ('bola79', lambda s, b: test_caught(s, '^(TestBolaWorld79a|TestBolaWorld79b|TestBolaWorld79c)$', b)),
+              ('placed', lambda s, b: test_caught(s, '^TestPlacedBy$', b)),
               ('cmd', lambda s, b: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
               ('fourway', lambda s, b: test_caught(s, '^TestExprsFourWay$/none', b)),
               ('ops', lambda s, b: harness(s, 'ops', 'res://harness/value_adapter.gd'))]

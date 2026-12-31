@@ -1,0 +1,14 @@
+; A synthetic fixture character, written for vibugen: PosSets that take their place from another's, each way such a one is written on disk, and what is
+; none (compiler/backend-godot, TestPlacedBy; what each gives is in spikes/platformer/README.md, "A place taken from another's"). Not run in IKEMEN GO as a character.
+[Info]
+name = "vgplace"
+displayname = "vgplace"
+mugenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vgplace.cmd
+cns = vgplace.cns
+st = vgplace.cns
+stcommon = common1.cns
+anim = vgplace.air

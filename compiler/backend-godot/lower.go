@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"slices"
 	"strings"
 
 	"vibugen/compiler/cns"
@@ -224,6 +225,12 @@ type fn struct {
 	choosing bool              // a condition is written as one expression: split joins its arms (choose)
 	got      *val              // what the condition being written gives
 	facts    map[string]bool   // the tests decided on the way to the code being written, of those val.implies names
+	// a PosSet that takes another's place (placedBy): on the way to the code being written, whether a Pos x of another has been read, and
+	// the local of the first whose Pos y has
+	otherX bool
+	otherY string
+	// the fallback form keeps the same two in locals, for a controller that has both
+	fbPlaced bool
 }
 
 // charFacts is what the code written for a character reads from that character, the owner of every state it runs
@@ -1050,8 +1057,30 @@ func (f *fn) ifElse(c, a, b val, k func(val)) {
 // makes the whole term undefined and skips it (ir-spec.md section 7).
 func (f *fn) redirect(n *ir.Node, cx ctx, k func(val)) {
 	f.redirectTarget(n, cx, func(local string) {
-		f.split(exists(local), func() { f.redirectBody(n.Body, local, cx, k) }, func() { k(undef()) })
+		f.split(exists(local), func() {
+			x, y := f.otherX, f.otherY
+			defer func() { f.otherX, f.otherY = x, y }() // k writes all that follows on this path
+			f.otherX = x || isPos(n.Body, "x")
+			if y == "" && isPos(n.Body, "y") {
+				f.otherY = local
+			}
+			f.redirectBody(n.Body, local, cx, k)
+		}, func() { k(undef()) })
 	})
+}
+
+// isPos reports whether a redirect's body is the trigger Pos x or Pos y itself.
+func isPos(body *ir.Node, axis string) bool {
+	return body.Kind == "Trigger" && body.Name == "Pos" && body.Arg == axis
+}
+
+// readsOther reports whether an expression has a redirect to Pos x or Pos y anywhere in it.
+func readsOther(n *ir.Node, axis string) bool {
+	if n == nil {
+		return false
+	}
+	return n.Kind == "Redirect" && isPos(n.Body, axis) || readsOther(n.Body, axis) ||
+		slices.ContainsFunc(n.Kids, func(k *ir.Node) bool { return readsOther(k, axis) })
 }
 
 // redirectTarget writes the search for a redirect's target into a local of its own, on each path the id's lowering

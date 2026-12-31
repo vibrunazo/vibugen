@@ -1,0 +1,255 @@
+; A synthetic fixture character (vgplace.def), written for vibugen. Constants: the same as the fixture ops's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; Stands there, for the two others
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[Statedef 1001]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1001, bare]
+type = PosSet
+trigger1 = 1
+x = target, pos x
+y = target, pos y
+
+[Statedef 1002]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1002, the offset after]
+type = PosSet
+trigger1 = 1
+x = enemy(0), pos x + 5
+y = enemy(0), pos y - enemy(0), const(size.height) + 10
+
+[Statedef 1003]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1003, the offset first]
+type = PosSet
+trigger1 = 1
+x = target, const(size.ground.front) + target, pos x
+y = target, const(size.ground.front) + target, pos y
+
+[Statedef 1004]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1004, inside ceil]
+type = PosSet
+trigger1 = 1
+x = ceil(playerid(var(0)), pos x)
+y = ceil(playerid(var(0)), pos y) - 20
+
+[Statedef 1005]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1005, the nearest]
+type = PosSet
+trigger1 = 1
+x = enemynear, pos x
+y = enemynear, pos y
+
+[Statedef 1006]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1006, y alone]
+type = PosSet
+trigger1 = 1
+y = enemy(0), pos y
+
+[Statedef 1007]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1007, x alone]
+type = PosSet
+trigger1 = 1
+x = enemy(0), pos x
+
+[Statedef 1008]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1008, nobody found]
+type = PosSet
+trigger1 = 1
+x = target(99), pos x
+y = target(99), pos y
+
+[Statedef 1009]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1009, himself]
+type = PosSet
+trigger1 = 1
+x = playerid(var(1)), pos x
+y = playerid(var(1)), pos y
+
+[Statedef 1010]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1010, two others in y, x reads the first of them]
+type = PosSet
+trigger1 = 1
+x = enemy(1), pos x
+y = (enemy(1), pos y) + (enemy(0), pos y)
+
+[Statedef 1011]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1011, two others in y, x reads the second]
+type = PosSet
+trigger1 = 1
+x = enemy(0), pos x
+y = (enemy(1), pos y) + (enemy(0), pos y)
+
+[Statedef 1012]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1012, one that is read on one way only]
+type = PosSet
+trigger1 = 1
+x = enemy(0), pos x
+y = cond(var(2), (enemy(0), pos y), 5)
+
+[Statedef 1013]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1013, x finds nobody]
+type = PosSet
+trigger1 = 1
+x = target(99), pos x
+y = enemy(0), pos y
+
+[Statedef 1014]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1014, x is his own]
+type = PosSet
+trigger1 = 1
+x = pos x
+y = enemy(0), pos y
+
+[Statedef 1015]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1015, his own height too]
+type = PosSet
+trigger1 = 1
+x = enemy(0), pos x
+y = pos y + (enemy(0), pos y)
+
+[Statedef 1016]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 1016, first the one]
+type = PosSet
+trigger1 = 1
+x = enemy(1), pos x
+y = enemy(1), pos y
+
+[State 1016, then on one way only]
+type = PosSet
+trigger1 = 1
+x = enemy(0), pos x
+y = cond(var(2), (enemy(0), pos y), 5)
