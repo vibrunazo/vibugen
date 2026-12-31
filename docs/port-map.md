@@ -842,8 +842,8 @@ And no case, though no deletion shows it: `postype = None` on a ground that is n
 
 ## Helpers
 
-Part 1 of three: a helper is made, lives, is held and ends. `oracle/probes/p80-helper.md` is the probe (4,598 checks, stock and headless), with p16's one helper, and Bola's own: the mask of its state 1210 (p79) and its 3200 with the electrons it leaves (p81, two fights by keys and two
-generated ones). All eleven runs are 0 different in the three forms on every tick, every helper's
+A helper is made, lives, is held, hits, is hit and ends. `oracle/probes/p80-helper.md` is the probe of what it is alone (4,598 checks, stock and headless), `p82-helper-hits.md` of its blows and of those on it (1,265 checks), with p16's one helper, and Bola's own: the mask of its state 1210 (p79) and its 3200 with the electrons it leaves (p81, two fights by keys and two
+generated ones) and its 3020, whose fifth helper hits (p83, five fights). All nineteen runs are 0 different in the three forms on every tick, every helper's
 E, W and L lines among them.
 
 | Runtime | What | IKEMEN GO | Lines | Checked by |
@@ -859,18 +859,32 @@ E, W and L lines among them.
 | `core/explod.gd`'s `player_no`, `palfx`, `update` without a maker | an explod is its maker's, counted and removed by it alone, and stays when it goes | `Explod.update`; `Char.getMultipleExplods` | char.go 1941-2156 | p80, case O |
 | `ParentVarSet`, `ParentVarAdd` (`compiler/backend-godot/godot.go`, `vm/controllers.gd`'s `_var_set`); `AttackMulSet`; `LifeMax` | a parent's variables, once the value is worked out; the attack multiplier, read by the hit's damage (`core/hit_result.gd`) and by a projectile as it is made; its other readers, the triggers `Attack` and `AttackMul`, are IKEMEN GO's own and refused by name | `varSet.Run`; `attackMulSet.Run` | bytecode.go 9626-9656, 11022-11046, 2274-2275 | p80, cases I and R |
 
+| `core/hit_result.gd`'s conditions on `getter.helper_index`; `core/world.gd`'s hit detection with helpers in it | a helper's blow: the targets, contact, hit pause and juggle points are its own, the power its player's; a blow on one: no power for it, and nobody is pushed back from it in a corner; a projectile's likewise | `Char.hitResultCheck`, `CharList.hitDetectionPlayer`, `hitDetectionProjectile` | char.go 10792-11620, 11432, 11437, 11693, 11705, 9736, 13432-13657 | p82, cases A to AB; p83 |
+| `core/world.gd`'s `start_round`: a helper's targets forgotten before it goes; `_destroy` otherwise lets go of them | at a round's start nobody it holds goes to 5050; when it goes in the middle of one, whom it holds does | `clearPlayerAssets`; `Char.destroy` | system.go 2347-2361; char.go 6772-6795 | p82k (no difference seen without it: everybody begins anew on that tick); the level's `helper_holds` |
+| `core/entity.gd`'s `_clear_state`: its first box | in its character's units, unconverted: one made in the states of a character of another localcoord is for its first tick twice or half as wide | `Char.prepareNextRound` | char.go 3627-3629, 6596 | p82, cases E and R (`P2BodyDist`), which found it wrong here |
+
+**What a hit of its writes, and who reads it.** Its targets: the target redirects, `NumTarget`, the Target controllers, `HitAdd` and `place_held` (`TargetBind`'s hold), all by itself, and its end (`_let_go`; `exit_target` in the lists of the others). The getter's `ghv.playerid`: `check_corner_push`, NoChainID's question and the binding; `ghv.playerno`: the states of
+`p2getp1state` in `action_run`, and `life_set`, for who wins: a number, so its player's. The juggle points in the getter's list: `hit_detection_player` and the projectiles', by its own id.
+
 **Its power is its player's** (`power_owner`), read and written; its life is its own (p80, case Q).
 
-**Stops by name**: a blow of a helper's that meets somebody, a blow or a projectile that meets a helper, and a projectile it makes. **Refused by the build**: `helpertype` player and IKEMEN GO's own parameters.
+**Stops by name**: a projectile it makes. **Refused by the build**: `helpertype` player, IKEMEN GO's own parameters (`inheritjuggle` and `kovelocity` among them), and `affectteam` other than its default, with which it could hit its own player.
 
-**Unchecked** (129 planted errors, 112 caught; the 17 others, and what else no case reaches):
+**Planted errors**: 139, 133 caught (112 of them in part 1, not planted again since). The six others are `helper(id)` that finds the one who asks, read in the plain form as another's; two of drawing (its first place as the drawn one; a super pause's darkness on it), two that change nothing (`update_binding`'s second question for `bind_time`: at 0 the bind is gone already; `rebind_if_pushed`'s for the one held: a helper of type normal is never pushed), and its targets not let go as it ends, which only the level's
+`helper_holds` sees.
 
-- *for probe 82, with a helper's own blows*: its targets, let go as it ends; one made while its maker is in another's state, by state -2 (the maker's own units) or by that state (the other's), and its sizes there; a command of the other's name read there; the root's commands while a helper
-  without `keyctrl` is there, which must step once a tick; `DestroySelf` run by a player, which does nothing; the id of one that has ended, asked in the same tick; one that is held while a pause holds it and not its holder; one whose holder is put elsewhere by its own state, which it must not follow before the
-  next tick; `helper(id)` that finds the one who asks.
-- *drawing alone*: its first place as the drawn one; a super pause's darkness on it.
-- *errors that change nothing*: `update_binding`'s second question for `bind_time` (at 0 the bind is gone already); `rebind_if_pushed`'s for the one held (a helper of type normal is never pushed).
-- a holder of another facing scale; `size_of` in a push's box and a projectile's scale, which a helper does not reach yet.
+**The deletion sweep** over the new and changed lines of the whole of it (2026-12-31): 296 deletions, 210 caught by the fights, 86 by none; two of the 86 are old lines that moved (`input_wait` in `_update_commands`), which probes 51 and 59 hold. **Unchecked**, or checked elsewhere:
+
+- *by the level's own checks alone* (`spikes/platformer/check`: `places.gd`, `moves.gd`, `come_and_go.gd` and the plants there): the ground it stands on (`ground_y` in `helper_begin`, `helper.gd`'s `place` and `update_binding`); `_let_go` and what goes with one who leaves. In a fight a helper ends in its own turn, by `DestroySelf`, and `update_binding` has let go of whom it holds
+  before `_destroy` looks (char.go 12182-12186, 9956-9960); so 5050 for them is reached by nobody there.
+- *drawing*: who shares the brightness of a super pause asked for after it was made (`_share_ignore_darken_time`); one made in the pause takes it from its maker, which the pictures below show; the blend a MUGEN 1.1 character's helper begins with; `pal_no`.
+- *no character of the tests asks it*: `IsHelper`'s index, IKEMEN GO's own; `size.proj.doscale` for a projectile it makes, which stops by name; a helper with `keyctrl` while somebody joins (`add_others_commands`); a player without commands; its box's height on its first tick; `VarSet` of a root's variable, `DestroySelf`'s and `AttackMulSet`'s own parameters, `helpertype`,
+  `helper.Run`'s unknown ones: stops by name that the build refuses first; and what working out a clipboard line's values changes.
+- *no difference to be seen*: what a value is before its maker or its controller sets it; a helper without `keyctrl` with a list of its own, on the same keys; its targets forgotten at a round's start, where everybody begins anew; `minus` and `destroyed` asked at the turns of one that has ended in this tick, which has no turn left.
+
+**Against IKEMEN GO's pictures** (2026-12-31, the fights of probes 79b, 81a, 81b and 83a in the arena, `smoke/move_shots.gd`; IKEMEN GO's own are not in the repository): twelve ticks of 1210, 3200, 1200 and 3020, 427,200 pixels each. Three are equal to the last pixel, among them a ball beside its maker in the dark of his super pause (81a, 340), in front of him; seven
+differ in 6 to 357 pixels, on the edges of what stands at a fraction of one; and in the pauses of 81a (370) and 83a (345) the sparks are other pictures here. The script had been a tick off: a trace calls its first tick 0, after which the arena's world has counted 1, so the keys came a tick early for whatever began with the match, as the breathing of a player.
+And it had taken `AllPalFX` off the stage's colour, which IKEMEN GO clears the screen with under it (render.go 958), though under no `BGPalFX`.
 
 **Not ported**: the slot IKEMEN GO gives a helper, the first nobody is in: nothing reads it.
 

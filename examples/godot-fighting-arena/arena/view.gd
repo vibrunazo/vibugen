@@ -101,9 +101,9 @@ func sprites_of(what: Object) -> Array:
 	return []
 
 
-## The colour the stage is drawn in: its own through the palette effects, and that darkened.
-func stage_color(color: Color) -> Color:
-	var effect := PalFx.get_final(_world.bg_palfx, _world.all_palfx, Blend.TT_NONE, [255, 0])
+## The colour the stage is drawn in: its own through the palette effects, the stage's and everybody's, and that darkened.
+func stage_color(color: Color, stages: PalFx = _world.bg_palfx, light := _light()) -> Color:
+	var effect := PalFx.get_final(stages, _world.all_palfx, Blend.TT_NONE, [255, 0])
 	var c := color
 	if effect["hue"] != 0.0:
 		c.h = fposmod(c.h + effect["hue"], 1.0)
@@ -112,7 +112,7 @@ func stage_color(color: Color) -> Color:
 		rgb = Vector3.ONE - rgb
 	rgb = rgb.lerp(Vector3.ONE * (rgb.x + rgb.y + rgb.z) / 3.0, effect["gray"])
 	for i in 3:
-		rgb[i] = clampf((rgb[i] + effect["add"][i]) * effect["mult"][i], 0.0, 1.0) * _light()
+		rgb[i] = clampf((rgb[i] + effect["add"][i]) * effect["mult"][i], 0.0, 1.0) * light
 	return Color(rgb.x, rgb.y, rgb.z, color.a)
 
 

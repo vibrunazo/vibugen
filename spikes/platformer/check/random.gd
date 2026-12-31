@@ -8,7 +8,7 @@
 extends SceneTree
 
 const TWO := [0x30, 0x180, 0x120, 0x90] # a+b, x+y, b+y and a+x at once, which the supers, the recovery and the teleport ask for
-const PLACED := [816, 819, 1200, 1700] # Bola's states that put him somewhere at once: where the one he threw is, behind the middle of the screen, up to 200 along with 1200, and from side to side
+const PLACED := [815, 816, 819, 1200, 1700] # Bola's states that put him somewhere at once: the middle of the screen, where the one he threw is, behind that middle, up to 200 along with 1200, and from side to side
 const KEYS := [0, 0, 1, 2, 4, 4, 4, 8, 8, 8, 8, 5, 9, 6, 10]
 
 var _level

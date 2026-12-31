@@ -148,7 +148,7 @@ static func check(c, getter, proj = null) -> int:
 		c.snd_number = sound[1]
 		c.snd_channel = hd.hitsound_channel if unguarded else hd.guardsound_channel
 		c.play_sound()
-	# the targets (11576-11605): a helper stopped before detection reached here. One that a HitOverride takes is none
+	# the targets (11576-11605): the attacker's, a helper's own and not its player's. One that a HitOverride takes is none
 	var overridden: bool = getter.hover_idx >= 0
 	if not overridden:
 		if proj == null and hd.hitonce > 0:
@@ -162,7 +162,7 @@ static func check(c, getter, proj = null) -> int:
 		pass
 	elif unguarded:
 		_after_unguarded(c, getter, hd, proj != null, byf, hit_result)
-	elif hit_result == 2 and proj == null: # the corner push of a guard, standing, crouching or in the air (11705-11713)
+	elif hit_result == 2 and proj == null and getter.helper_index == 0: # the corner push of a guard, standing, crouching or in the air (11705-11713)
 		var veloff: float = hd.airguard_cornerpush_veloff if getter.state_type == "A" else hd.guard_cornerpush_veloff
 		c.mhv_cornerpush_veloff = Support.f32(veloff * c.facing)
 	if proj == null:
@@ -259,7 +259,7 @@ static func _after_unguarded(c, getter, hd, of_projectile: bool, byf: float, hit
 		veloff = hd.air_cornerpush_veloff
 	elif getter.state_type == "L":
 		veloff = hd.down_cornerpush_veloff
-	if hit_result > 0 and not of_projectile:
+	if hit_result > 0 and not of_projectile and getter.helper_index == 0: # nobody is pushed back by a helper it hits (11693)
 		c.mhv_cornerpush_veloff = Support.f32(veloff * c.facing)
 
 
@@ -355,9 +355,10 @@ static func _get_hit(c, getter, hd, attack_mul: Array, by_pos: Vector3, byf: flo
 			_ko(getter)
 		else:
 			ghv.damage = getter.life - 1
-	# power (11423-11435), the counter hit (11438-11441) and the counts (11443-11449)
+	# power (11423-11435), none to a helper that is hit, the counter hit (11438-11441) and the counts (11443-11449)
 	c.mhv_power += hd.guardgetpower if guarded else hd.hitgetpower
-	ghv.power += hd.guardgivepower if guarded else hd.hitgivepower
+	if getter.helper_index == 0:
+		ghv.power += hd.guardgivepower if guarded else hd.hitgivepower
 	if not guarded:
 		c.counter_hit = getter.move_type == "A"
 	return true

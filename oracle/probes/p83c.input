@@ -2,11 +2,12 @@
 seed 8303
 pmtime 0
 frames 1200
-300-338 p1 R
-342-357 p1 D
-352 p1 Dab
-780-795 p2 D
-790 p2 Dab
-834 p1 a
-840 p1 a
-846 p1 a
+300-322 p1 R
+326-330 p1 UR
+385-400 p1 D
+395 p1 Dab
+830-845 p2 D
+840 p2 Dab
+884 p1 a
+890 p1 a
+896 p1 a

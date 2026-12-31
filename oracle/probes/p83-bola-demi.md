@@ -27,3 +27,14 @@ T is the first tick he is in 3020, a + b with down on the ground, for 2,000 powe
 `p83-check.py` holds the six points for a, b and c: every helper's id, ticks, place, picture and state, the one hit and his life, and his way up.
 
 ## Results
+
+**p83a 48 checks, p83b 57, p83c 55: 0 differ, after what follows was put right.** Stock IKEMEN GO writes the headless build's `T`, `E` and `P` lines in all five (3,980, 2,690, 4,280, 10,548 and 7,759 lines). **The runtime: 0 differ in all five, in the three forms.** d and e each hold three times 3020; d's of tick 700 hits nobody, its of 1150 hits, and so does e's of 280.
+
+What was expected wrongly:
+
+- **Point 6, his way up.** Nothing holds him on his way: the shake of a hit is the common hit states' own work, and 3021 is no common state. His time 0 is on T + 93, not T + 103; he is 80 up on T + 192, and on T + 193 his life is halved, he goes to his own **5050** (3021's `SelfState` names it, not 5000) and falls, and the pause of 20 lasts to T + 213.
+- **Point 3, the distance.** `P2Dist` is a whole number for a WinMUGEN character (rdDistX, char.go 9095-9098), so what a helper keeps is the root of nothing but whole steps.
+- **The ids.** The first helper's is not 58: the balls of both intros (state 6102) take the first ones, one or two by the seed.
+- **The lines of the file**: 3020 begins at 252 of hiper.sts, 3021 at 406 and 3022 at 484; the heading's 419 to 653 is wrong.
+- **p83c's keys.** Walking up to him threw him, which no one had thought of, and the walk ended 94 away. Player 1 walks on ticks 300 to 322, jumps over him, and is in 3020 on 395 with player 2 behind him; player 2's is on 840, and player 1 is hit out of nothing by it on 884 to 896 while his own blow lands.
+- **The check itself** took the players for 0 and 1 where the trace numbers them 1 and 2.

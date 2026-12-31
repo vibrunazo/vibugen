@@ -189,6 +189,8 @@ PLANTS = [ # what it is called, what is written, what the plant has; and the fil
     ('one who has been here joins', '	if e.id != 0:\n		push_error("World.join', '	if false:\n		push_error("World.join', WORLD),
     ('a number of the other side at the start', '	if e.team_side != 0 and e.player_no & 1 != e.team_side - 1:', '	if false:', WORLD),
     ('a number for no side is refused', '	if e.team_side != 0 and e.player_no & 1', '	if e.player_no & 1', WORLD),
+    ('whom a helper holds is forgotten as its player leaves', '	for h: Entity in helpers[e.player_no].duplicate():\n		_destroy(h)', '	for h: Entity in helpers[e.player_no].duplicate():\n		h.targets.clear()\n		_destroy(h)', WORLD),
+    ('one who leaves leaves his helpers there', '	_destroy_helpers(e)\n	_let_go(e)\n', '	_let_go(e)\n', WORLD),
     ('leave inside a tick', '	if _in_frame:\n		push_error("World.leave', '	if false:\n		push_error("World.leave', WORLD),
     ('leave twice', '	if not players.has(e):', '	if false:', WORLD),
     ('one bound to him stays where he is held', '			StateRunner.change_state(t, 5050, -1, -1, t.char_data)\n', '', WORLD),

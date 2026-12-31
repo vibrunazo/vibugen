@@ -55,9 +55,11 @@ const BEAM_FIRST := 370
 const BEAM_TICKS := 47
 # The ticks of the other two, which have no picture (actions 7010 and 7016 show sprite -1), and player 2's life on some
 const UNSEEN := {7010: 635, 7016: 862}
-# The moves that make a helper: the keys, and by the helpers' states from which tick of the move and for how many each is there (0: to the
-# end), what fights with them gave on IKEMEN GO (probes 79 and 81). 3020's helper hits, which is not ported, and stops the arena by name
-const HELPERS := {1210: [L | X | Y, {1212: [17, 360]}], 3200: [A | B, {8000: [1, 80], 7100: [71, 0]}], 3020: [D | A | B, {}]}
+# The moves that make a helper: the keys, by the helpers' states from which tick of the move and for how many each is there (0: to the
+# end), and the projectiles and player 2's life after it: what fights with them gave on IKEMEN GO (probes 79, 81 and 83). The last of Demi's five
+# hits, and is in 3022 from then on
+const HELPERS := {1210: [L | X | Y, {1212: [[17, 360]]}, 1, 990], 3200: [A | B, {8000: [[1, 80]], 7100: [[71, 0]]}, 0, 1000],
+	3020: [D | A | B, {3020: [[42, 50], [52, 50], [62, 50], [72, 50], [82, 11]], 3022: [[93, 39]]}, 0, 500]}
 const SHOTS_LIFE := {370: 1000, 371: 996, 417: 812, 635: 812, 636: 742, 862: 742, 863: 702}
 # The common actions with a picture that no hit makes, and how many frames and ticks each has (effects/README.md): the first of a super's
 # own, which SuperPause makes, one of MakeDust's, and the three of a fall, which the common states 5100 and 5110 make
@@ -450,7 +452,7 @@ func _shots() -> void:
 
 
 # On which ticks each helper is there, that it is drawn on all of them (8000 not on its first, whose frame is empty), and the mask over
-# player 2 and on his head; and that the one whose helper hits stops the arena by name
+# player 2 and on his head; and the last of Demi's over the one it has hit
 func _helpers() -> void:
 	for state: int in HELPERS:
 		_new_round()
@@ -476,18 +478,19 @@ func _helpers() -> void:
 				_same("%d is drawn on tick %d" % [h.state_no, on[-1]], not _view.sprites_of(h).is_empty(), h.state_no != 8000 or on.size() > 1)
 				if h.state_no == 1212 and not _view.sprites_of(h).is_empty():
 					_near("the mask's place on tick %d" % on[-1], Vector2(h.pos.x, h.pos.y).distance_to(Vector2(p2.pos.x + 5 * p2.facing, p2.pos.y - 60)), 0.0, 0.01)
-					_same("it is over him", _view.sprites_of(h)[0].get_index() > _view.sprites_of(p2)[0].get_index(), true)
+				if h.state_no in [1212, 3022] and not _view.sprites_of(h).is_empty():
+					_same("%d is over him" % h.state_no, _view.sprites_of(h)[0].get_index() > _view.sprites_of(p2)[0].get_index(), true)
 		var last: int = world.ticks - from
 		var why: String = "" if _arena.halts.is_empty() else _arena.halts[0]
-		if state == 3020:
-			_same("3020 stops the arena by name", why.contains("a hit by a helper"), true)
-		else:
-			_same("%d plays" % state, why, "")
-			for s: int in HELPERS[state][1]:
-				var k: Array = HELPERS[state][1][s]
-				_same("the ticks of %d" % s, there.get(s, []), range(k[0], k[0] + k[1] if k[1] > 0 else last + 1))
-			_same("no other helper", there.size(), HELPERS[state][1].size())
-			_same("its projectiles, and player 2's life", [made, p2.life], [1, 990] if state == 1210 else [0, 1000])
+		_same("%d plays" % state, why, "")
+		for s: int in HELPERS[state][1]:
+			var ticks := []
+			for k: Array in HELPERS[state][1][s]:
+				ticks.append_array(range(k[0], k[0] + k[1] if k[1] > 0 else last + 1))
+			ticks.sort()
+			_same("the ticks of %d" % s, there.get(s, []), ticks)
+		_same("no other helper", there.size(), HELPERS[state][1].size())
+		_same("its projectiles, and player 2's life", [made, p2.life], HELPERS[state].slice(2))
 		print("EFFECTS %d: helpers %s %s" % [state, there.keys(), why])
 		_arena.halts.clear()
 		_arena._halt_wait = 0

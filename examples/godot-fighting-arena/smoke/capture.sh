@@ -6,8 +6,8 @@
 # With "display" after the folder, the on-screen display's run instead (smoke/display_shots.gd): the round's word, both
 # life bars part empty, the KO, and round 2. With "sparks", smoke/spark_shots.gd: a hit from each side.
 # With "guard", smoke/guard_shots.gd: an attack guarded standing and one guarded crouching. With "moves", smoke/move_shots.gd: Bola's
-# moves with a projectile, on ticks of probe 79's fight in place of frames.
-#   smoke/capture.sh <out folder> [display|sparks|guard|moves] [frame or tick ...]
+# moves with a projectile or a helper, on ticks of a probe's fight (79a, 79b, 81a, 81b or 83a) in place of frames.
+#   smoke/capture.sh <out folder> [display|sparks|guard|moves [fight]] [frame or tick ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$1"; shift
@@ -23,7 +23,8 @@ elif [ "${1:-}" = guard ]; then
     SCENE=smoke/guard_shots.tscn RUN=guard FRAMES="331 446"
 elif [ "${1:-}" = moves ]; then
     shift
-    SCENE=smoke/move_shots.tscn RUN=moves TICKS="${*:-370 389 639 862}"
+    case "${1:-}" in *[a-z]) FIGHT=$1; shift ;; *) FIGHT=79a ;; esac
+    SCENE=smoke/move_shots.tscn RUN=$FIGHT TICKS="${*:-370 389 639 862}"
     set --
 fi
 [ $# -gt 0 ] && FRAMES="$*"

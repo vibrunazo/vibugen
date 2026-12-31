@@ -70,9 +70,9 @@ This is the table as it was before the first run; the ticks T are those of the f
 
 | Run | Checks | Differ now | Stock against headless, the T and E lines |
 |---|---|---|---|
-| p82 | 583 | 0 | all 8,385 equal |
-| p82x | 582 | 0 | all 8,371 equal |
-| p82k | 52 | 0 | all 4,448 equal |
+| p82 | 607 | 0 | all 8,871 equal |
+| p82x | 605 | 0 | all 8,855 equal |
+| p82k | 53 | 0 | all 4,448 equal |
 
 The first run did not get past case F in p82 and p82x. The check itself had a line Python refuses, and then stopped on a helper that was gone. What was wrong, and what was changed:
 
@@ -84,6 +84,10 @@ The first run did not get past case F in p82 and p82x. The check itself had a li
 - **A third round of cases**, for planted mistakes that the first two did not show, written before its run: AA (2224), two helpers on one tick that each have a state for him: both count, and the state is that of the later in the order, 820. AB (2294): a helper whose own `LifeAdd` kills it: dead, without control, and it stays in its state,
   where a player would go to 5030. In R the thrown helper has `keyctrl` 1 and a `size.height` of its own: in his states it is read in his units (80 for 40, or 20), and `command` there is his list's on the keys of its player; the two characters' `a` differ for that, vghblowb's holds for four ticks. p82k: the helper that hits the winner holds him to the end of the
   round, and he begins the next without ever having been in 5050.
+- **What the third round corrected.** AA: the state is that of the first in the order, 822, and not of the later: whoever is already hit and put into a state on this tick skips the whole block that looks for a HitOverride and applies `p2stateno` (char.go 10903), while the blow itself still counts. R and E: the key a counts four ticks
+  in all four, for in the states of an IKEMEN character a command is read by the list of whoever is in them; only a WinMUGEN character's states use their owner's list (bytecode.go 2206-2209). AB had no state for player 2, which the headless build passes over and the runtime stops at: the fixture's mistake.
+- `P2BodyDist x` is read by everyone since then, for the width a helper was made with: 83 in case R, 10 away from one whose front is 15, reads -14 with its front of 9 (bodyDistX, char.go 9021-9050), expected before its run. **And it found a mistake in the runtime**: on its first tick 83 reads -13, not -14, and 65 in case E 88 where it is 139 from the next tick on. `prepareNextRound` gives a new helper its box in its character's units whatever units it is made in (char.go 3627),
+  and the change into its first state, which is its own character's, converts it (6596): made in the states of a character of another localcoord it is for one tick twice or half as wide. The runtime had converted it both times.
 - `HitVel` and `PlayerIDExist` were in the fixture and are not in the backend yet; it asks by `Vel` and by `PlayerID` instead.
 
 **Not reached by a case, read only**: a helper destroyed while a pause holds it, and 5050 for those it holds; `reversal.attr` against a helper of the reverser's own side.

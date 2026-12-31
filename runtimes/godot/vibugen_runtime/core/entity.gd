@@ -1008,7 +1008,12 @@ func _clear_state() -> void:
 	width_edge_set = false
 	spr_priority = 0
 	received_hits = 0
-	reset_size()
+	# the sizes in its character's units, whatever units it is in (3627-3629): a helper made in the states of a character of another localcoord is
+	# so, on its first tick, wider or narrower than it is from the next one on, when reset_size sets them
+	var b := _size_box()
+	size_width = [b[2], -b[0]]
+	size_height = [-b[1], b[3]]
+	edge_width = [0.0, 0.0]
 	attack_mul = [1.0, 1.0, 1.0, 1.0]
 	fall_defense_mul = 1.0
 	super_defense_mul = 1.0

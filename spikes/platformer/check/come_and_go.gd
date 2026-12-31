@@ -280,15 +280,15 @@ func _bound() -> void: # and held by a bind as well: into his own fall
 
 
 # The other one's Demi, up to the tick its last helper hits the hero
-func _demi() -> Entity:
+func _demi() -> VibugenEntity:
 	_other().power = 3000
 	StateRunner.change_state(_other(), 3020)
 	_until(func() -> bool: return _level.hero.state_no == 3021)
-	var by: Entity = null
-	for h: Entity in _level.world.helpers[1]:
+	var by: VibugenEntity = null
+	for h: VibugenEntity in _level.world.helpers[1]:
 		if h.has_target(_level.hero.id):
 			by = h
-	_is("whose hit it is", [by != null, _other().targets, _level.world.helpers[1].size()], [true, [], 5])
+	_is("whose hit it is", [by != null, _other().targets.size(), _level.world.helpers[1].size()], [true, 0, 4]) # the first has had its 50 ticks
 	return by
 
 

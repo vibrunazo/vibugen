@@ -414,7 +414,7 @@ points, `hitonce`), 56 (guard distance), 58 (falls, juggles in the air), 62 (gua
   (`atktmp`) and whose HitDef's `affectteam` admits the getter:
   - an attacker in move type A puts the getter in guard distance (`inguarddist`) when the x distance, times the
     attacker's facing, is under `guard.dist` in front and over minus its back value; y and z count when 0;
-  - a helper's juggle points are inherited from its parent or root (`inheritJuggle`);
+  - a helper's juggle points are its own (run: probe 82, case C); `inheritJuggle`, IKEMEN GO's own parameter, would take its parent's or root's;
   - **juggle**: the attack may land when `nojugglecheck` is asserted, or its `juggle` cost is at most the points the
     getter has left against this attacker (`ghv.getJuggle`, from `airjuggle`), or, for an IKEMEN GO character, the
     getter was not already hit this tick, or, for a MUGEN character, the getter is not yet its target;

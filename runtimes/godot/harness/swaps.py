@@ -1780,8 +1780,8 @@ def swaps():
             ("its hit drops its owner's targets", HIT_RESULT, 'if proj == null and hd.hitonce > 0:', 'if hd.hitonce > 0:'),
             ("its owner's juggle cost", HIT_RESULT, '(hd.air_juggle if of_projectile else c.juggle)', 'c.juggle'),
             ("its owner's juggle cost spent", HIT_RESULT, '\t\tif not of_projectile:\n', '\t\tif true:\n'),
-            ('its owner pushed off in a corner', HIT_RESULT, 'if hit_result > 0 and not of_projectile:', 'if hit_result > 0:'),
-            ('its owner pushed off a guard', HIT_RESULT, 'elif hit_result == 2 and proj == null:', 'elif hit_result == 2:'),
+            ('its owner pushed off in a corner', HIT_RESULT, 'if hit_result > 0 and not of_projectile and getter.helper_index == 0:', 'if hit_result > 0 and getter.helper_index == 0:'),
+            ('its owner pushed off a guard', HIT_RESULT, 'elif hit_result == 2 and proj == null and getter.helper_index == 0:', 'elif hit_result == 2 and getter.helper_index == 0:'),
             ('its owner turned by p1facing', HIT_RESULT, 'if not of_projectile and (hd.p1getp2facing', 'if (hd.p1getp2facing'),
             ('no numhits of a hit of it counted while its owner\'s own is of type None', HIT_RESULT, '(c.hitdef.air_type if getter.state_type == "A" else c.hitdef.ground_type)', '(hd.air_type if getter.state_type == "A" else hd.ground_type)'),
             ("a guard holds it for the hit's pause", HIT_RESULT, 'p.hitdef.guard_pausetime[0] if guarded else p.hitdef.pausetime[0]', 'p.hitdef.pausetime[0]'),
@@ -2009,7 +2009,18 @@ def swaps():
             ('an effect stepped by all who share it', WORLD, ('\t\tif e.own_palette: # one that several share is stepped once\n', '\t\tif true:\n')),
             ("a size of its character's", ENTITY, ('return own_sizes[what] if own_sizes.has(what) else float', 'return float')),
             ('a size not in its units', ENTITY, ('Support.f32(own_sizes[what] * ratio) if scale != char_data.local_scale and what in CharData.SCALED else own_sizes[what]', 'own_sizes[what]')),
+            ('its first box in the units it is made in', ENTITY, ('\tsize_width = [b[2], -b[0]]\n\tsize_height = [-b[1], b[3]]\n\tedge_width = [0.0, 0.0]\n', '\treset_size()\n')),
             ('IsHelper whatever the id', ENTITY, ('\t\treturn helper_id == id_asked\n', '\t\treturn true\n')),
+            # what it hits and what hits it, held against probe 82 (TestHelperHitProbe) and Bola's Demi (TestBolaWorld83a to 83e)
+            ('one that is hit gets power', HIT_RESULT, ('\tif getter.helper_index == 0:\n\t\tghv.power +=', '\tif true:\n\t\tghv.power +=')),
+            ('who hits one is pushed back', HIT_RESULT, ('if hit_result > 0 and not of_projectile and getter.helper_index == 0:', 'if hit_result > 0 and not of_projectile:')),
+            ('who hits one that guards is pushed back', HIT_RESULT, ('elif hit_result == 2 and proj == null and getter.helper_index == 0:', 'elif hit_result == 2 and proj == null:')),
+            ("its target is its player's", HIT_RESULT, ('\t\tc.add_target(getter.id)\n', '\t\tc.root_or_self().add_target(getter.id)\n')),
+            ("its juggle points are its player's", HIT_RESULT, ('ghv.add_id(c.id,', 'ghv.add_id(c.root_or_self().id,')),
+            ('a second blow refused after its own player too', HIT_RESULT, ('if getter.changing_state and getter.state_owner_player_no() != hd.state_pn:', 'if getter.changing_state:')),
+            ('its KO throws it as a player', HIT_RESULT, ('\tif getter.helper_index != 0: # kovelocity (3517, 3521)\n\t\treturn\n', '')),
+            ('dead by its own LifeAdd it falls', WORLD, ('if not e.changing_state and e.helper_index == 0 and e.move_type != "H":', 'if not e.changing_state and e.move_type != "H":')),
+            ('its death wins the round', ENTITY, ('if life != 0 or not player_type or team_side == 0 or not alive() or helper_index != 0:', 'if life != 0 or team_side == 0 or not alive():')),
             ):
         add('all three', path, 'helper: ' + label, *pairs)
 
@@ -2116,6 +2127,9 @@ def main():
               ('placed', '^TestPlacedBy$'),
               ('helper', '^(TestHelperProbe|TestHelperProbeFirst)$'),
               ('bola81', '^(TestBolaWorld81a|TestBolaWorld81b|TestBolaWorld81c|TestBolaWorld81d)$'),
+              ('helperhit', '^TestHelperHitProbe$'),
+              ('bola83', '^(TestBolaWorld83a|TestBolaWorld83b|TestBolaWorld83c)$'),  # apart for the same reason
+              ('bola83b', '^(TestBolaWorld83d|TestBolaWorld83e)$'),
               ('own', 'own'),
               ('turns', 'turns'),
               ('drawn', 'drawn'),

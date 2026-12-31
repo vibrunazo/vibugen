@@ -625,7 +625,7 @@ ignorehitpause = 1
 [State 821, its height]
 type = VarSet
 trigger1 = time = 5
-var(54) = const(size.height)
+var(55) = const(size.height)
 
 [State 821, back]
 type = SelfState
@@ -2315,6 +2315,20 @@ id = 7
 stateno = 1626
 pos = const240p(60), 0
 
+[Statedef 527]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 527, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
 ; one that takes its own life
 [Statedef 1626]
 type = S
@@ -2688,6 +2702,12 @@ ignorehitpause = 1
 type = VarSet
 trigger1 = 1
 var(53) = (enemynear, numtarget)
+ignorehitpause = 1
+
+[State +1, p2bodydist x]
+type = VarSet
+trigger1 = 1
+var(54) = p2bodydist x
 ignorehitpause = 1
 
 [State +1, gethitvar(xvel)]

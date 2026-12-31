@@ -34,7 +34,7 @@ for l in open(sys.argv[2], encoding='utf-8'):
         last = int(f[1])
         helpers[last], now = {}, {}
     elif f[0] == 'E':
-        e = {'id': int(f[3]), 'p': int(f[4]), 'owner': int(f[6]), 'state': int(f[7]), 'anim': int(f[14]), 'life': int(f[16]),
+        e = {'id': int(f[3]), 'p': int(f[4]) - 1, 'owner': int(f[6]), 'state': int(f[7]), 'anim': int(f[14]), 'life': int(f[16]),
              'power': int(f[17]), 'facing': int(f[19]), 'targets': int(f[23])}
         now[e['id']] = e
         if f[5] == '1':
@@ -49,10 +49,13 @@ def enters(p, after):
     return next(n for n in range(after, last) if players[n, p]['state'] == 3020 and players[n - 1, p]['state'] != 3020)
 
 
-def demi(p, after, hits, first_id, free=True):
-    """One 3020: its power, its five helpers with their places, and whom the last one hits; free: nobody touches him in it."""
+def demi(p, after, hits, nth=0, step=1, free=True):
+    """One 3020: its power, its five helpers with their places, and whom the last one hits; free: nobody touches him in it. Ids go on
+    from the highest so far (the balls of the intro have the first ones), nth: how many others are made before his first, step: from one of
+    his to the next."""
     o = 1 - p
     t = enters(p, after)
+    base = max([57] + [i for n in range(0, t) for i in helpers[n]]) + 1 + nth
     say(t, 'its power', 2000, players[t - 1, p]['power'] - players[t, p]['power'])
     if free:
         say(t + 61, 'he is in it', 3020, players[t + 61, p]['state'])
@@ -62,7 +65,7 @@ def demi(p, after, hits, first_id, free=True):
     x, y, scale = me['x'] + way * 50, me['y'] - 30, f32(0.2)
     made = t + 42
     for i in range(5):
-        id = first_id[i]
+        id = base + i * step
         there = [n for n in range(t, t + 200) if id in helpers[n]]
         say(made, f'the ticks of helper {i + 1}', (made, made + 49), (there[0], there[-1]) if there else None)
         if not there:
@@ -70,13 +73,13 @@ def demi(p, after, hits, first_id, free=True):
         h = helpers[there[0]][id]
         say(made, f'where helper {i + 1} is', (round(x, 3), round(y, 3)), (round(h['x'], 3), round(h['y'], 3)))
         say(made, f'its picture and state {i + 1}', (3022 if i == 4 else 3021, 3020, way), (h['anim'], h['state'], h['facing']))
-        dx = (players[made, o]['x'] - x) * way  # P2Dist x as it is made, y on its time 10
-        dy = players[made + 10, o]['y'] - y
+        dx = int((players[made, o]['x'] - x) * way)  # P2Dist x as it is made, y on its time 10; whole numbers to a WinMUGEN one
+        dy = int(players[made + 10, o]['y'] - y)
         x += way * math.floor(min(50, f32(dx * f32(scale * scale))))
         y += math.floor(min(50, f32(dy * scale)))
         scale = f32(scale + f32(0.2))
         made += 10
-    hit, id = t + 92, first_id[4]
+    hit, id = t + 92, base + 4 * step
     before = players[hit - 1, o]
     if not hits:
         say(hit, 'nobody is hit', (0, before['state'] == 3021), (helpers[hit][id]['targets'], players[hit, o]['state'] == 3021))
@@ -86,27 +89,28 @@ def demi(p, after, hits, first_id, free=True):
     say(hit, 'its state', 3020, helpers[hit][id]['state'])
     say(hit + 1, 'its state', 3022, helpers[hit + 1][id]['state'])
     say(hit + 1, 'the life it took', before['life'], players[hit + 1, o]['life'])
-    # his shake is 10: time 0 on hit + 11, and 0.8 up from then on
-    say(hit + 10, 'he has not moved', round(before['y'], 3), round(players[hit + 10, o]['y'], 3))
-    say(hit + 110, 'how far he has gone up', 80.0, round(before['y'] - players[hit + 110, o]['y'], 1))
-    say(hit + 110, 'his state', 3021, players[hit + 110, o]['state'])
-    say(hit + 111, 'his life, his state', (math.ceil(before['life'] / 2), True, o), (players[hit + 111, o]['life'], players[hit + 111, o]['state'] in (5000, 5030), players[hit + 111, o]['p'] if players[hit + 111, o]['owner'] == players[hit + 111, o]['id'] else None))
-    a, b = players[hit + 111, o], players[hit + 131, o]
-    say(hit + 131, 'the pause holds him', (a['x'], a['y']), (b['x'], b['y']))
-    say(hit + 111, 'no power by it', players[hit, p]['power'], players[hit + 1, p]['power'])
+    # no shake holds him in a custom state: time 0 on hit + 1, and 0.8 up from then on
+    say(hit + 10, 'how far he has gone up', 8.0, round(before['y'] - players[hit + 10, o]['y'], 1))
+    say(hit + 100, 'how far he has gone up', 80.0, round(before['y'] - players[hit + 100, o]['y'], 1))
+    say(hit + 100, 'his state', 3021, players[hit + 100, o]['state'])
+    e = players[hit + 101, o]
+    say(hit + 101, 'his life, his state, his own', (math.ceil(before['life'] / 2), 5050, True), (e['life'], e['state'], e['owner'] == e['id']))
+    a, b = players[hit + 101, o], players[hit + 121, o]
+    say(hit + 121, 'the pause holds him', (a['x'], a['y']), (b['x'], b['y']))
+    say(hit + 1, 'no power by it', players[hit, p]['power'], players[hit + 1, p]['power'])
     return t
 
 
 run = sys.argv[1]
 if run == 'p83a':
-    demi(0, 300, True, range(58, 63))
-    demi(1, 840, False, range(63, 68))
+    demi(0, 300, True)
+    demi(1, 840, False)
 elif run == 'p83b':
     say(330, 'both on one tick', enters(0, 300), enters(1, 300))
-    demi(0, 300, True, range(58, 68, 2))
-    demi(1, 300, True, range(59, 69, 2))
+    demi(0, 300, True, 0, 2)
+    demi(1, 300, True, 1, 2)
 else:
-    demi(0, 340, True, range(58, 63))
-    t = demi(1, 770, True, range(63, 68), free=False)
+    demi(0, 380, True)
+    t = demi(1, 820, True, free=False)
     say(t, 'he is hit in it, after his helper came', True, any(5000 <= players[n, 1]['state'] < 5030 for n in range(t + 43, t + 62)))
 print(f'{run}: {checks} checks, {bad} differ')

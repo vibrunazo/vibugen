@@ -348,6 +348,8 @@ func reset_round() -> void:
 	fight_display_timer = 0
 	start_camera(stage)
 	for e in players:
+		for h: Entity in helpers[e.player_no]: # clearPlayerAssets (system.go 2347-2361) drops the targets first
+			h.targets.clear()
 		_destroy_helpers(e)
 		_ready_player(e)
 	for e in players:
@@ -805,10 +807,9 @@ func _destroy(h: Entity) -> void:
 	helpers[h.player_no].erase(h)
 
 
-# A player's at a round's start (clearPlayerAssets, system.go 2347-2361), their targets dropped first, and when it leaves
+# A player's, at a round's start and when it leaves
 func _destroy_helpers(e: Entity) -> void:
 	for h: Entity in helpers[e.player_no].duplicate():
-		h.targets.clear()
 		_destroy(h)
 
 
@@ -1130,10 +1131,6 @@ func hit_detection_projectile(getter: Entity) -> void:
 				not getter.hittable_by_char(c, hd, "", true) or not projectile_clsn_check(p, 1, getter, hd.p2clsncheck):
 			continue
 		Unported.acting = c
-		if getter.helper_index != 0:
-			Unported.reached("hit detection: a projectile's hit on a helper (%d)" % getter.helper_id)
-			Unported.acting = null
-			return
 		var hit_result := HitResult.check(c, getter, p)
 		if Unported.reason != "":
 			Unported.acting = null
@@ -1183,7 +1180,7 @@ func rebind_if_pushed() -> void:
 # CharList.hitDetectionPlayer (char.go 13432-13657) up to the hit's result: for one getter, every attacker in run
 # order that is not it, not in standby, with an attack (atktmp) and whose HitDef's affectteam admits the getter. An
 # attacker in move type A puts the getter in guard distance (z off: its distance counts as 0). A helper has juggle points of its own, for
-# inheritjuggle is IKEMEN GO's own; a hit by one or on one is not checked yet and stops the run by name. Then, when the attack may juggle, has a hitonce not spent, has not hit the getter
+# inheritjuggle is IKEMEN GO's own. Then, when the attack may juggle, has a hitonce not spent, has not hit the getter
 # yet, passes the ReversalDef rule and hittableByChar, and its Clsn1 meets the getter's boxes of p2clsncheck (z off:
 # the z overlap holds), the hit has its result (HitResult.check).
 func hit_detection_player(getter: Entity) -> void:
@@ -1214,11 +1211,6 @@ func hit_detection_player(getter: Entity) -> void:
 				(c.hitdef.reversal_attr <= 0 or not getter.has_target_of_hitdef(c.id)) and \
 				getter.hittable_by_char(c, c.hitdef, c.state_type, false):
 			if clsn_check(c, getter, 1, c.hitdef.p2clsncheck):
-				if c.helper_index != 0 or getter.helper_index != 0:
-					Unported.reached("hit detection: a hit by a helper (%d)" % c.helper_id if c.helper_index != 0 else
-							"hit detection: a hit on a helper (%d)" % getter.helper_id)
-					Unported.acting = null
-					return
 				var hit_result := HitResult.check(c, getter)
 				if Unported.reason != "":
 					Unported.acting = null

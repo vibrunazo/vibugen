@@ -84,6 +84,13 @@ var (
 	p81bRun = p81("b", 999)
 	p81cRun = p81("c", 2399)
 	p81dRun = p81("d", 2399)
+	// Probe 83 (oracle/probes/p83-bola-demi.md): Bola's 3020, whose fifth helper hits. Runs a to c by keys chosen for it; d and e are
+	// generated fights with it pressed.
+	p83aRun = p83("a", 1099)
+	p83bRun = p83("b", 699)
+	p83cRun = p83("c", 1199)
+	p83dRun = p83("d", 2399)
+	p83eRun = p83("e", 2399)
 )
 
 func p79(run string, last int) bolaRun {
@@ -94,6 +101,11 @@ func p79(run string, last int) bolaRun {
 func p81(run string, last int) bolaRun {
 	return bolaRun{"probe 81" + run, filepath.Join("..", "..", "oracle", "probes", "traces", "p81"+run+"-tev.trace"), "",
 		"p81" + run + ".input", -1, last, true, []string{"power=3000,3000"}}
+}
+
+func p83(run string, last int) bolaRun {
+	return bolaRun{"probe 83" + run, filepath.Join("..", "..", "oracle", "probes", "traces", "p83"+run+"-tev.trace"), "",
+		"p83" + run + ".input", -1, last, true, []string{"power=3000,3000"}}
 }
 
 func p74(run string, last int, opts ...string) bolaRun {
@@ -500,6 +512,11 @@ func TestBolaWorld81b(t *testing.T) { bolaWorld(t, p81bRun) }
 func TestBolaWorld81c(t *testing.T) { bolaWorld(t, p81cRun) }
 
 func TestBolaWorld81d(t *testing.T) { bolaWorld(t, p81dRun) }
+func TestBolaWorld83a(t *testing.T) { bolaWorld(t, p83aRun) }
+func TestBolaWorld83b(t *testing.T) { bolaWorld(t, p83bRun) }
+func TestBolaWorld83c(t *testing.T) { bolaWorld(t, p83cRun) }
+func TestBolaWorld83d(t *testing.T) { bolaWorld(t, p83dRun) }
+func TestBolaWorld83e(t *testing.T) { bolaWorld(t, p83eRun) }
 
 // bolaWorld runs a probe in Bola's world in the three forms and compares every tick after its seed.
 func bolaWorld(t *testing.T, r bolaRun) {

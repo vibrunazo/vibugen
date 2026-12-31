@@ -41,3 +41,26 @@ func TestHelperProbeFirst(t *testing.T) {
 	}
 	probeScenario(t, "p16", []string{"vghelper", "vghelper"}, map[string]*pushChar{"vghelper": {ch: ch, bc: bc, skip: commonSkip(t, ch)}}, -1)
 }
+
+// TestHelperHitProbe: probe 82 (oracle/probes/p82-helper-hits.md) on the runtime in the three forms, each of the pair as the one that has
+// helpers (p82, p82x): what a helper hits, whose the hit, its power and its targets are, two blows on one tick, a helper that is hit, falls,
+// dies, guards, is thrown, reverses and is reversed, a projectile that meets helpers, and one made in another's states. p82k: a round that
+// a helper's blow ends.
+func TestHelperHitProbe(t *testing.T) {
+	needGodot(t)
+	dir := filepath.Dir(withCommon(t, "vghblow", "vghblowa.def"))
+	chars := map[string]*pushChar{}
+	for _, name := range []string{"vghblowa", "vghblowb"} {
+		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
+	}
+	for run, players := range map[string][]string{"p82": {"vghblowa", "vghblowb"}, "p82x": {"vghblowb", "vghblowa"}, "p82k": {"vghblowa", "vghblowb"}} {
+		t.Run(run, func(t *testing.T) {
+			t.Parallel()
+			probeScenario(t, run, players, chars, -1)
+		})
+	}
+}

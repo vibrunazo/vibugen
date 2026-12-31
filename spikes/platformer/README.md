@@ -384,7 +384,7 @@ A fight calls neither. They follow what `Char.destroy` does for a helper.
 | `falling` | flung by Bola's five blows, the hero is in his state 821 as he leaves: he goes on in it, then into his own fall, and gets up. The character's data lives as long as somebody is in its states |
 | `held`, `last_throw` | in Bola's hold (820) as he leaves: **the hero stays in it for ever**. The state lets go only while `PlayerID(GetHitVar(ChainID)), StateNo` has an answer, and with him gone it has none. It would be the same in IKEMEN GO for a helper who throws. So the level's rule below asks for this too |
 | `bound` | held by a bind as well: into his own 5050 as he leaves, as `Char.destroy` does it (6787-6792) |
-| `helper_hit` | the last helper of his Demi has hit the hero, and he leaves on that tick: his five helpers go with him, and nobody has the hero as a target. The hero goes on in his state 3021, up to 80, loses half his life on the 101st tick, and gets up by his own states |
+| `helper_hit` | the last helper of his Demi has hit the hero, and he leaves on that tick: his helpers, four by then, go with him, and nobody has the hero as a target. The hero goes on in his state 3021, up to 80, loses half his life on the 101st tick, and gets up by his own states |
 | `helper_holds` | held by a bind to that helper as well: into his own 5050, as `bound`. A helper's targets are let go one by one only then; at a round's start IKEMEN GO forgets them first (`clearPlayerAssets`) |
 | `effects`, `bound_effect` | his effects go with him, the hero's stay. The hero's own effect that follows the one who leaves stays where it was and ends by its own time (char.go 1987-1998: with nobody of that id its place is not set; **read**) |
 | `inside` | asked for in the middle of a frame, both say no, loudly, and change nothing. Between two frames both do it. One who has left is refused when he comes again, for he has an id: he would bring the variables a round keeps, his last P2 and more. A game makes a new entity |
@@ -891,6 +891,9 @@ walls and ceilings stop him, platforms one jumps through do not, and he comes do
 Every other scene keeps its bytes. **Expected of random keys**: no rule broken and no stop at all.
 
 (*) Written first as a chain that stays where it began, for want of a P2: the rule of a helper's nearest was forgotten. The first run showed it; the other eight scenes were as written.
+
+**Results** (2026-12-31): 56 of 56 scenes in three windows, 20 of 20 comings and goings (`helper_hit` and `helper_holds` among them), 34 of 34 with plain bodies, 28 of 28 places; every scene from before has the bytes it had. **Random keys**, 36 runs of 12,000 ticks, half with little power: no stop, 283 enemies gone, and one rule broken, by the check's own gap: Bola's 815, the
+strong end of his hold, puts him in the middle of the screen on its last tick (`PosSet x = 0`), as 816 and 819 do, and the list of such states had not had it. No run had come that far without a stop before. With it that run holds too. **The time**: two Bolas at level 3 with three electrons each take 2.2 ms a tick.
 
 ## Turning by key
 

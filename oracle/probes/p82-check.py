@@ -21,8 +21,8 @@ ME, HE = 56, 57  # the players' ids; the first helper's is 58, and each one made
 NAMES = ('numtarget', 'target', 'movecontact', 'movehit', 'moveguarded', 'movereversed', 'hitcount', 'uniqhitcount', 'hitshakeover', 'hitover', 'hitfall', 'canrecover', 'inguarddist', 'alive', 'power', 'damage',
          'ghitcount', 'fallcount', 'shaketime', 'hittime', 'slidetime', 'ctrltime', 'chainid', 'animtype', 'groundtype', 'airtype', 'fall', 'guarded', 'isbound', 'numhelper', 'numhelper7')
 VAR = {n: 10 + i for i, n in enumerate(NAMES)}
-VAR.update({'a': 3, 'height there': 54})
-VAR.update({n: 45 + i for i, n in enumerate(('helper7', 'projcontact', 'height', 'front', 'back', 'airfront', 'airback', 'near', 'neartargets'))})
+VAR.update({'a': 3, 'height there': 55})
+VAR.update({n: 45 + i for i, n in enumerate(('helper7', 'projcontact', 'height', 'front', 'back', 'airfront', 'airback', 'near', 'neartargets', 'bodydist'))})
 
 
 class Trace:
@@ -256,10 +256,13 @@ def main():
     of('R', 83, 'player', 1, 17)
     of('R', 83, 'owner', ME, 17)
     of('R', ME, 'v.numhelper', 2, 20)
-    # what his states read of it: each character's own list for the key a, vghblowb's for four ticks, and the size it was made with, in their units
-    of('E', HE, 'v.a', 4 if run == 'p82x' else 1, 25)
-    of('R', 82, 'v.a', 1 if run == 'p82x' else 4, 30)
+    # what his states read of it: the key a by vghblowb's list, four ticks, in all four: vghblowa is an IKEMEN character, whose states read the list of
+    # whoever is in them (bytecode.go 2206); and the size it was made with, in their units
+    of('E', HE, 'v.a', 4, 25)
+    of('R', 82, 'v.a', 4, 30)
     of('R', 82, 'v.height there', 20 if run == 'p82x' else 80, 30)
+    if run == 'p82':
+        of('R', 83, 'v.bodydist', -14, 22)  # 10 away, its own front of 9 and the other's 15; with its character's 16 it is -21
     # S: a projectile
     of('S', 84, 'life', 970, 8)
     of('S', 84, 'v.numtarget', 0, 8)
@@ -304,7 +307,7 @@ def main():
     say('X', 16, 'and he goes on', True, world(ME, tr.at[T0['X'] + 16][ME]) > world(ME, tr.at[T0['X'] + 5][ME]) + 15)
     # AA, AB: two that each have a state for him, and one that takes its own life
     of('AA', HE, 'life', 920, 4)
-    of('AA', HE, 'state', 820, 3, 4)
+    of('AA', HE, 'state', 822, 3, 4)  # the first's: one hit into a state on this tick takes no second (char.go 10903)
     of('AA', HE, 'owner', ME, 3, 4)
     of('AA', 94, 'targets', 1, 3)
     of('AA', 95, 'targets', 1, 3)
@@ -312,8 +315,8 @@ def main():
     of('AB', 96, 'life', 0, 10, 28)
     of('AB', 96, 'v.alive', 0, 12, 28)
     of('AB', 96, 'state', 1626, 9, 10, 11, 28)
-    of('AB', 96, 'c', 1, 9)
-    of('AB', 96, 'c', 0, 11, 28)
+    of('AB', 96, 'ctrl', 1, 9)
+    of('AB', 96, 'ctrl', 0, 11, 28)
     of('AB', ME, 'life', 1000, 28)
     # Y, Z: one blow, a player on the ground and his helper in the air
     for case, veloff, states_ in (('Y', 6., (5000, 5020)), ('Z', 5., (150, 154))):

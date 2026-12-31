@@ -32,6 +32,8 @@ const GUARD_NAMES := ["stands still", "guards standing", "guards crouching"]
 ## Set by a test before the scene enters the tree: called with the tick's number from the fight's start, gives
 ## player 1's held bits instead of the keyboard.
 var script_input: Callable
+## The same for player 2, in place of the guard.
+var script_input_2: Callable
 ## Set by a test before the scene enters the tree: the first world's generator seed (0: a random one).
 var first_seed := 0
 ## Set by a test: the round's time in ticks (0: the world's own, 99 seconds).
@@ -194,7 +196,10 @@ func _physics_process(_delta: float) -> void:
 		held = _keyboard()
 	# no key in the intro: a button there would skip it, which the runtime does not port (World.intro_skip)
 	world.players[0].input_held = held
-	world.players[1].input_held = _guard_keys() if fighting else 0
+	if fighting and script_input_2.is_valid():
+		world.players[1].input_held = script_input_2.call(fight_ticks)
+	else:
+		world.players[1].input_held = _guard_keys() if fighting else 0
 	if world.frame() and fighting: # it began a tick
 		fight_ticks += 1
 	_sounds.play(world)
