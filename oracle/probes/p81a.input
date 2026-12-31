@@ -1,0 +1,13 @@
+# Probe 81 (p81-bola-levels.md), run a: Bola's 3200 twice; player 2's, hit in the middle; player 2's again, and his 1200 back and up.
+seed 8101
+pmtime 0
+frames 1250
+330 p1 ab
+480 p1 ab
+590-645 p1 R
+650 p2 ab
+712 p1 a
+730 p1 a
+900 p2 ab
+1040 p2 xa
+1041-1055 p2 RU

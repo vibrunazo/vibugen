@@ -1,0 +1,12 @@
+# Probe 81 (p81-bola-levels.md), run b: both players' 3200 on one tick; player 1's 1200 forward and up past player 2, and from the air back down.
+seed 8102
+pmtime 0
+frames 1000
+330 p1 ab
+330 p2 ab
+500 p1 xa
+501-515 p1 RU
+520 p1 xa
+521-535 p1 LD
+700 p2 xa
+701-715 p2 L
