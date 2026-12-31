@@ -1,0 +1,18 @@
+; A clean-room fixture pair for what a helper hits and what hits one (Milestone 2, probe 82: oracle/probes/p82-helper-hits.md), written for vibugen. Its
+; sprites and sound (clean.sff, clean.snd) are drawn in code by compiler/fixtures. vghblowb is a WinMUGEN one, as Bola is, at localcoord 640. The states both share are vghblow.st.
+[Info]
+name = "vghblowb"
+displayname = "vghblowb"
+mugenversion = 04,14,2001
+localcoord = 640, 480
+author = "vibugen"
+
+[Files]
+cmd = vghblowb.cmd
+cns = vghblowb.cns
+st = vghblowb.cns
+st1 = vghblow.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vghblowb.air
+sound = clean.snd

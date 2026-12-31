@@ -1,0 +1,21 @@
+# Probe 82 (p82-helper-hits.md): vghblowb makes them; player 1 presses b in case N, holds back in Q; both press a in E and R.
+seed 12345
+pmtime 0
+frames 1964
+535-535 p2 a
+535-535 p1 a
+1150-1150 p1 b
+1156-1156 p1 b
+1162-1162 p1 b
+1168-1168 p1 b
+1174-1174 p1 b
+1180-1180 p1 b
+1186-1186 p1 b
+1192-1192 p1 b
+1198-1198 p1 b
+1204-1204 p1 b
+1210-1210 p1 b
+1216-1216 p1 b
+1454-1500 p1 L
+1536-1536 p1 a
+1536-1536 p2 a
