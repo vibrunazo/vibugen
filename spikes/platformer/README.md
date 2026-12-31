@@ -794,6 +794,10 @@ this step, to the letter, the 22 places, and every scene's bytes as in the secon
 | over the pit from the first tick, after a walk of his own from 480 to 486 | nothing | 486, 0 | 0 | only a place he followed to is kept: 480 |
 | 150, -80.33, over the low ledge, then over the pit | nothing | 150, -80.33 | -60.33 | the place is kept and its ground is not: 0 |
 
+**Run**: the three cases are as expected, and the first two errors are caught. The third is not: put back, he has his ground looked for anew from where he is, so nothing there reads the kept one. Only a height his own state gives reads it, for that is
+measured from it. One case more, expected before its run: he follows from over the low ledge, 150, -80.33, to the pit, and in the last of those ticks his state puts him at 150, 30 high: he is at 150, -90.33 in that tick and at 153, -90.33 in the next, his ground
+-60.33. With the error he would be at -30, in the ledge.
+
 ## Turning by key
 
 The level sets the facing before the command list reads that tick's keys, in the states where a fight would turn him by
