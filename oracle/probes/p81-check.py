@@ -19,8 +19,8 @@ def say(name, tick, what, want, got):
         print(f'{name} tick {tick}: {what}: expected {want}, got {got}')
 
 
-def ints(s):  # {20:1,21:4} as a dictionary
-    return {int(k): int(v) for k, v in (p.split(':') for p in s.strip('{}[]').split(',') if p)}
+def ints(s):  # {20=1,21=4} as a dictionary
+    return {int(k): int(v) for k, v in (p.split('=') for p in s.strip('{}').split(',') if p)}
 
 
 class Run:
@@ -69,32 +69,33 @@ class Run:
     def level_up(self, name, p, after, was, hit=None):
         t = self.enters(p, 3200, after)
         say(name, t, 'the power it takes', 1000 + 1000 * was, self.e(t - 1, p)['power'] - self.e(t, p)['power'])
-        end = t + 80 if hit is None else hit(t) - 1
+        end = t + 80 if hit is None else hit(t)
         say(name, t, 'the ticks of 8000', {n: 1 for n in range(t + 1, end + 1)}, self.there(p, 8000, t, t + 120))
         for n in range(t + 1, end + 1):
             h = [h for h in self.helpers[n] if h['p'] == p and h['state'] == 8000]
             if h:
                 him = self.e(n, p)
                 say(name, n, "8000's action", 8000 + was, h[0]['anim'])
-                say(name, n, "8000's place", (him['x'], him['y'] - (18 if n > t + 1 else 0)), (h[0]['x'], h[0]['y']))
+                say(name, n, "8000's place", (him['x'], him['y'] - 40), (h[0]['x'], h[0]['y']))
         if hit is not None:
             say(name, t, 'his level after it', was, self.var(t + 120, p, 20))
             return t
-        say(name, t, 'the tick his level rises', (was, was + 1), (self.var(t + 68, p, 20), self.var(t + 69, p, 20)))
-        want = {n: was for n in range(t, t + 69) if was}
-        want.update({n: was + 1 for n in range(t + 70, t + 121)})
+        say(name, t, 'the tick his level rises', (was, was + 1), (self.var(t + 69, p, 20), self.var(t + 70, p, 20)))
+        want = {n: was for n in range(t, t + 70) if was}
+        want.update({n: was + 1 for n in range(t + 71, t + 121)})
         say(name, t, 'the electrons', want, self.there(p, 7100, t, t + 120))
-        say(name, t + 99, 'the state after it', (3200, 0), (self.e(t + 98, p)['state'], self.e(t + 99, p)['state']))
+        say(name, t + 100, 'the state after it', (3200, 0), (self.e(t + 99, p)['state'], self.e(t + 100, p)['state']))
         return t
 
     def teleport(self, name, p, after, fwd, up, down=0):  # fwd: ticks with forward held less those with back, and so on, among its times 0 to 9
         t = self.enters(p, 1200, after)
         b, a, power = self.e(t + 10, p), self.e(t + 11, p), self.e(t - 1, p)['power'] - self.e(t, p)['power']
         say(name, t, 'the power it takes', 1000, power)
-        say(name, t + 11, 'how far along', 20.0 * fwd * a['facing'], round(a['x'] - b['x'], 3))
+        pushed = self.e(t + 11, 3 - p)['x'] - self.e(t + 10, 3 - p)['x']  # the other's half of a push: his own is as much, the other way
+        say(name, t + 11, 'how far along', 20.0 * fwd * a['facing'], round(a['x'] + pushed - b['x'], 3))
         y = b['y'] - 10 * up + 10 * down
         say(name, t + 11, 'how high', round(min(y, 0.0), 3), round(a['y'], 3))
-        say(name, t + 16, 'the state after it', (1200, 50), (self.e(t + 15, p)['state'], self.e(t + 16, p)['state']))
+        say(name, t + 16, 'the state after it', (1200, 50 if a['y'] < 0 else 52), (self.e(t + 15, p)['state'], self.e(t + 16, p)['state']))
         return t
 
 
@@ -106,7 +107,7 @@ if run == 'p81a':
     def hit(t):  # the tick player 2 is hit on
         return next(n for n in range(t, t + 200) if r.e(n, 2)['move'] == 'H')
     t = r.level_up('player 2, hit', 2, t + 100, 0, hit)
-    say('player 2, hit', t, 'hit after the pause and before his level', True, t + 60 <= hit(t) < t + 69)
+    say('player 2, hit', t, 'hit after the pause and before his level', True, t + 61 <= hit(t) < t + 70)
     t = r.level_up('player 2, to 1', 2, t + 150, 0)
     r.teleport('player 2 back', 2, t + 100, -9, 9)
 else:
