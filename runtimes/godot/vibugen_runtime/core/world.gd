@@ -77,6 +77,7 @@ var max_round_time := 5940
 var intro := 0 # sys.intro: the round's countdown, which step_round_state steps
 var cur_round_time := 5940 # sys.curRoundTime: the round's timer, which steps once the countdown reaches 0
 var round_no := 1 # sys.roundNo: the match's round
+var home_side := 1 # sys.home + 1: the side IsHomeTeam is true for, the first unless whoever starts the match says otherwise
 var match_no := 1 # sys.matchNo: the match, counted from 1; only a first match is ported
 var rounds_existed := [0, 0] # sys.roundsExisted, by side: the rounds a side has finished, 0 in round 1
 var helper_max := 56 # config.ini's HelperMax: the players' ids follow it (sys.lastCharId, system.go 2204)
@@ -1124,7 +1125,7 @@ func hit_detection_projectile(getter: Entity) -> void:
 			Unported.acting = getter
 			Unported.reached("hit detection: a blow with P in its hitflag meets a projectile")
 			return
-		var can_juggle: bool = not c.char_data.mugen_character() and getter.hit_tmp < 2 or \
+		var can_juggle: bool = c.no_juggle_check or not c.char_data.mugen_character() and getter.hit_tmp < 2 or \
 				hd.air_juggle <= getter.ghv.get_juggle(c.id, int(c.char_data.constants["data.airjuggle"]))
 		if not can_juggle or getter.changing_state and (getter.get_hit or getter.act_tmp > 0) or \
 				ap_hit and hd.attr & HitDef.AT_AP != 0 or p.hit_pause > 0 and not p.contact or p.miss_left > 0 or hd.hitonce < 0 or \
@@ -1202,9 +1203,7 @@ func hit_detection_player(getter: Entity) -> void:
 			var in_y: bool = dist_y == 0 or (dist_y > -c.hitdef.guard_dist_y[0] and dist_y < c.hitdef.guard_dist_y[1])
 			if in_x and in_y:
 				getter.in_guard_dist = true
-		# canjuggle's first arm, AssertSpecial's nojugglecheck (ASF_nojugglecheck), is dropped: the flag is refused by the
-		# backend (assertFlags does not hold it), so it is never set
-		var can_juggle: bool = c.juggle <= getter.ghv.get_juggle(c.id, int(c.char_data.constants["data.airjuggle"])) or \
+		var can_juggle: bool = c.no_juggle_check or c.juggle <= getter.ghv.get_juggle(c.id, int(c.char_data.constants["data.airjuggle"])) or \
 				(not c.char_data.mugen_character() and getter.hit_tmp < 2) or \
 				(c.char_data.mugen_character() and not c.has_target(getter.id))
 		if can_juggle and c.hitdef.hitonce >= 0 and not c.has_target_of_hitdef(getter.id) and \

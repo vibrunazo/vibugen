@@ -1401,7 +1401,7 @@ def swaps():
     add('all three', HIT_DEF, 'guard: a negative guard distance taken', ('\tif distance >= 0:\n\t\tguard_dist_x', '\tif true:\n\t\tguard_dist_x'))
     add(PF, GODOT_GO, 'guard: nostandguard and nocrouchguard swapped', ('"nostandguard": "no_stand_guard", "nocrouchguard": "no_crouch_guard"', '"nostandguard": "no_crouch_guard", "nocrouchguard": "no_stand_guard"'))
     add(PF, GODOT_GO, 'guard: noairguard and unguardable swapped', ('"noairguard": "no_air_guard",\n\t"unguardable": "unguardable"', '"noairguard": "unguardable",\n\t"unguardable": "no_air_guard"'))
-    add('interpreter', CTRL, 'guard: nostandguard and nocrouchguard swapped, in the interpreter', ('const ASF_NOCROUCHGUARD := 8\nconst ASF_NOSTANDGUARD := 128', 'const ASF_NOCROUCHGUARD := 128\nconst ASF_NOSTANDGUARD := 8'))
+    add('interpreter', CTRL, 'guard: nostandguard and nocrouchguard swapped, in the interpreter', ('const ASF_NOCROUCHGUARD := 8\n', 'const ASF_NOCROUCHGUARD := 128\n'), ('const ASF_NOSTANDGUARD := 128', 'const ASF_NOSTANDGUARD := 8'))
     add('interpreter', CTRL, 'guard: noairguard and unguardable swapped, in the interpreter', ('const ASF_NOAIRGUARD := 2\n', 'const ASF_NOAIRGUARD := 512\n'), ('const ASF_UNGUARDABLE := 512', 'const ASF_UNGUARDABLE := 2'))
     add(PF, HITDEF_GO, 'guard: guard.dist\'s two values swapped', ('"set_guard_dist(0, %s)", "set_guard_dist(1, %s)"', '"set_guard_dist(1, %s)", "set_guard_dist(0, %s)"'))
     add(PF, HITDEF_GO, 'guard: guard.dist of one value keeps the back\'s', ('f.w.line("%sset_guard_dist(1, 0.0)", at)', 'f.w.line("pass")'))
@@ -2027,6 +2027,57 @@ def swaps():
             ):
         add('all three', path, 'helper: ' + label, *pairs)
 
+    # a helper's projectile, one's own side, and the small readers of probe 84
+    for label, path, *pairs in (
+            ("a helper's projectile its own", PROJECTILE, ('owner = c.root_or_self()', 'owner = c')),
+            ("a helper's projectile with its player's attack", PROJECTILE, ('attack_mul = c.attack_mul.duplicate()', 'attack_mul = c.root_or_self().attack_mul.duplicate()')),
+            ("a helper's projectile in its player's palette effect", PROJECTILE, ('palfx = c.palfx', 'palfx = c.root_or_self().palfx')),
+            ("a projectile drawn in its owner's palette effect", DRAW_ORDER, ('return entity.palfx if projectile == null else projectile.palfx', 'return entity.palfx')),
+            ("a helper's projectile scaled as its character says", ENTITY, ('if size_of("size.proj.doscale") != 0:', 'if char_data.constants["size.proj.doscale"] != 0:')),
+            ("a helper's projectile by its character's size", ENTITY, ('var size := Vector2(size_of("size.xscale"), size_of("size.yscale"))\n\tif size_of("size.proj', 'var size := Vector2(char_data.constants["size.xscale"], char_data.constants["size.yscale"])\n\tif size_of("size.proj')),
+            ("a projectile's hit by whoever fired it", HIT_DEF, ('\t\tplayerid = proj.owner.id\n', '')),
+            ("a player's place for his helper's projectile", ENTITY, ('\tp.place(self)\n', '\tp.place(root_or_self())\n')),
+            ("a projectile spares a helper of its player's as it spares him", WORLD, ('p.player_no == getter.player_no and getter.helper_index == 0 and getter.team_side == hd.teamside', 'p.player_no == getter.player_no and getter.team_side == hd.teamside')),
+            ("a projectile hits its own player", WORLD, ('p.hits <= 0 or c.disabled or p.player_no == getter.player_no and getter.helper_index == 0 and getter.team_side == hd.teamside', 'p.hits <= 0 or c.disabled')),
+            ('a blow hits the other side alone', WORLD, ('if c.hitdef.affectteam != 0 and (getter.team_side != c.hitdef.teamside) != (c.hitdef.affectteam > 0):', 'if getter.team_side == c.hitdef.teamside:')),
+            ("a blow for one's own side hits both", WORLD, ('if c.hitdef.affectteam != 0 and (getter.team_side != c.hitdef.teamside) != (c.hitdef.affectteam > 0):', 'if c.hitdef.affectteam > 0 and getter.team_side == c.hitdef.teamside:')),
+            ('nojugglecheck not asked for a blow', WORLD, ('var can_juggle: bool = c.no_juggle_check or c.juggle <=', 'var can_juggle: bool = c.juggle <=')),
+            ('nojugglecheck not asked for a projectile', WORLD, ('var can_juggle: bool = c.no_juggle_check or not c.char_data', 'var can_juggle: bool = not c.char_data')),
+            ('nojugglecheck takes the points all the same', HIT_RESULT, ('\t\tif not c.no_juggle_check:\n', '\t\tif true:\n')),
+            ('nojugglecheck stays', RUNNER, ('\t\te.no_juggle_check = false\n', '')),
+            ('PlayerIDExist of one who has ended', ENTITY, ('return world.player_by_id(id_asked) != null', 'return world.entity_by_id(id_asked) != null')),
+            ('the second side is the home one', WORLD, ('var home_side := 1 #', 'var home_side := 2 #')),
+            ):
+        add('all three', path, 'side: ' + label, *pairs)
+    for label, path, *pairs in (
+            ('HitVel x whichever way he looks', TRIGGERS, ('".ghv.xvel * " + e + ".facing" }', '".ghv.xvel" }')),
+            ('HitVel y as x', TRIGGERS, ('"HitVel y":               {k: kFloat, read: func(e string) string { return e + ".ghv.yvel" }', '"HitVel y":               {k: kFloat, read: func(e string) string { return e + ".ghv.xvel" }')),
+            ('recovertime as that of a fall', TRIGGERS, ('// MUGEN\'s name for the same (compiler.go 2601)\n\t\tread: func(e string) string { return e + ".ghv.down_recovertime" }}', '//\n\t\tread: func(e string) string { return e + ".ghv.fall_recovertime" }}')),
+            ('IsHomeTeam of the other side', TRIGGERS, ('".team_side == " + e + ".world.home_side"', '".team_side != " + e + ".world.home_side"')),
+            ('PlayerIDExist as NumHelper', TRIGGERS, ('k: kBool, lo: 0, hi: 1, method: "player_id_exist"', 'k: kInt, lo: 0, hi: maxI32, method: "num_helper"')),
+            ('nojugglecheck as unguardable', GODOT_GO, ('"nojugglecheck": "no_juggle_check"', '"nojugglecheck": "unguardable"')),
+            ):
+        add(PF, path, 'side: ' + label, *pairs)
+    for label, path, *pairs in (
+            ('HitVel x whichever way he looks', EXP, ('c.ghv.xvel * c.facing * ', 'c.ghv.xvel * ')),
+            ('HitVel y as x', EXP, ('\t\t\tOp.OC_hitvel_y:\n\t\t\t\tpush_f(Support.f32(c.ghv.yvel', '\t\t\tOp.OC_hitvel_y:\n\t\t\t\tpush_f(Support.f32(c.ghv.xvel')),
+            ('recovertime as that of a fall', EXP, ('push_i(c.ghv.down_recovertime)', 'push_i(c.ghv.fall_recovertime)')),
+            ('IsHomeTeam of the other side', EXP, ('push_b(c.team_side == c.world.home_side)', 'push_b(c.team_side != c.world.home_side)')),
+            ('PlayerIDExist turned round', EXP, ('push_b(c.player_id_exist(pop().to_i()))', 'push_b(not c.player_id_exist(pop().to_i()))')),
+            ('nojugglecheck as unguardable', CTRL, ('\t\t\t\t\t\tcrun.no_juggle_check = enable\n', '\t\t\t\t\t\tcrun.unguardable = enable\n')),
+            ('nojugglecheck by a number not its own', CTRL, ('const ASF_NOJUGGLECHECK := 16', 'const ASF_NOJUGGLECHECK := 32')),
+            ("a blow's side not read", CTRL, ('\t\t\thd.affectteam = Exp.eval_i(v[0], c)\n', '\t\t\tpass\n')),
+            ):
+        add('interpreter', path, 'side: ' + label, *pairs)
+    # a value that is one of two, beside an operator (probe 85)
+    for label, *pair in (
+            ('an int added to a variable', 'in(value, pAdd, false)', 'value.code'),
+            ('a float added to a variable', 'in(value, pAdd, true)', 'value.code'),
+            ("Offset's, times the scale", 'in(f.floatVal(v), pMul, false)', 'f.floatOf(v)'),
+            ):
+        add('plain', GODOT_GO, 'one of two without its brackets: ' + label, tuple(pair))
+    add(PF, HITDEF_GO, "side: a blow's side not written", ('f.w.line("%saffectteam = %d", at, p.Values[0].Expr.Int)', 'f.w.line("%saffectteam = %d", at, 1)'))
+
     return out
 
 
@@ -2131,6 +2182,7 @@ def main():
               ('helper', '^(TestHelperProbe|TestHelperProbeFirst)$'),
               ('bola81', '^(TestBolaWorld81a|TestBolaWorld81b|TestBolaWorld81c|TestBolaWorld81d)$'),
               ('helperhit', '^TestHelperHitProbe$'),
+              ('helpershot', '^TestHelperShotProbe$'), ('sum', '^TestSumProbe$'),
               ('bola83', '^(TestBolaWorld83a|TestBolaWorld83b|TestBolaWorld83c)$'),  # apart for the same reason
               ('bola83b', '^(TestBolaWorld83d|TestBolaWorld83e)$'),
               ('own', 'own'),

@@ -967,3 +967,9 @@ This is not only on paper: Bola's 1600 fires a projectile with B, 1,000 wide to 
 
 **Expected** (`both_sides`, written before its run): the hero, the second Bola and a third one stand on the floor. The hero's 1600 takes 40 from both of them and nothing from him. The second one's takes 40 from the hero and from the third, and nothing from himself. The same projectile with F
 from the hero takes nothing from anybody; from the second one, 40 from the third alone.
+
+**Run** (2026-12-31): as written, 23 of 23 scenes of coming and going. Two mistakes planted, B read as E and F as its opposite, both caught by `both_sides`.
+
+**Random keys** (`check/random.sh <folder> 12000`, eighteen runs as the app is and eighteen poor, 432,000 ticks, **run** 2026-12-31): no rule broken, and not one stop by name.
+
+**The time** (`check/crowd_time.gd` with `electrons`, this tree and b654caa in turn, ten runs of each, **run** 2026-12-31): 2.37 ms a tick at best against 2.25, 2.89 against 2.65 in the middle, 3.5 against 3.2 at worst. The machine was not steady, so only the difference counts: 5 to 9 % more. What it goes to was not measured. Under the 4 ms in every run.

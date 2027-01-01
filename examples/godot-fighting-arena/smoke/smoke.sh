@@ -6,10 +6,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 KIT=../../runtimes/godot/addons/godot_kit/kit.py
-# another session's Godot runs (timing runs) must not overlap this one: wait up to two minutes for none
+# another session's Godot runs (timing runs) must not overlap this one: wait up to two minutes for none. The kit gives each of its runs --path; a game that somebody
+# leaves running, a server say, has none and is not waited for
 for i in $(seq 120); do
-    python "$KIT" leftovers >/dev/null && break
-    [ "$i" = 120 ] && { python "$KIT" leftovers; exit 1; }
+    python "$KIT" leftovers --needle=--path >/dev/null && break
+    [ "$i" = 120 ] && { python "$KIT" leftovers --needle=--path; exit 1; }
     sleep 1
 done
 python "$KIT" import --project . --config godot_kit.toml

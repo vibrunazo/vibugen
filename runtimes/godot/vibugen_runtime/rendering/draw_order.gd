@@ -25,7 +25,7 @@ class Item:
 			return entity.after_image.steps[step]
 		if explod != null:
 			return null if explod.own_pal else explod.palfx
-		return entity.palfx
+		return entity.palfx if projectile == null else projectile.palfx
 
 	## Whether a SuperPause that darkens the stage leaves it as it is.
 	func undarkened() -> bool:

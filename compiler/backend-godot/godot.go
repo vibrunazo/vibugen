@@ -627,11 +627,12 @@ var hitDefFlagParams = map[string]string{"attr": "hitDef_attr", "guardflag": "hi
 
 // assertFlags are AssertSpecial's flags that are ported, each the entity's field it sets: ASF_nowalk and ASF_noautoturn,
 // which the hard-coded walk and the automatic turn read, the three no-guard flags, which the guard flag reads, and
-// ASF_unguardable, which hitResultCheck reads on the attacker, and ASF_invisible, which whatever draws reads. noshadow and
+// ASF_unguardable, which hitResultCheck reads on the attacker, ASF_nojugglecheck, which the hit detection and the juggle points read on
+// the attacker or a projectile's owner, and ASF_invisible, which whatever draws reads. noshadow and
 // globalnoshadow are accepted and set nothing: no shadow is drawn yet (docs/vibugen-vs-ikemen.md). Any other flag is refused.
 var assertFlags = map[string]string{"nowalk": "no_walk", "noautoturn": "no_auto_turn",
 	"nostandguard": "no_stand_guard", "nocrouchguard": "no_crouch_guard", "noairguard": "no_air_guard",
-	"unguardable": "unguardable", "invisible": "invisible", "noshadow": noShadow}
+	"unguardable": "unguardable", "nojugglecheck": "no_juggle_check", "invisible": "invisible", "noshadow": noShadow}
 
 // noShadow stands for a flag about the shadows, which nothing draws
 const noShadow = "(shadow)"
@@ -646,7 +647,7 @@ var assertGlobalFlags = map[string]string{"intro": "assert_intro", "timerfreeze"
 	"globalnoshadow": noShadow}
 
 // eachParam evaluates the controller's parameters of names, those it has, in that order (IKEMEN GO's compiled order,
-// in which its Run reads them), each as a float ('f'), an int ('i') or a bool ('b'), and has write put the effect of
+// in which its Run reads them), each as a float ('f'), a float that write multiplies ('*'), an int ('i') or a bool ('b'), and has write put the effect of
 // each in place as soon as it is evaluated, as IKEMEN GO's Run callbacks do; then the path ends.
 func (f *fn) eachParam(c *ir.Controller, fallback bool, names []string, as byte, write func(name, code string)) {
 	var present []string
@@ -664,9 +665,11 @@ func (f *fn) eachParam(c *ir.Controller, fallback bool, names []string, as byte,
 			var code string
 			switch {
 			case fb != "":
-				code = fb + map[byte]string{'f': ".to_f()", 'i': ".to_i()", 'b': ".to_b()"}[as]
+				code = fb + map[byte]string{'f': ".to_f()", '*': ".to_f()", 'i': ".to_i()", 'b': ".to_b()"}[as]
 			case as == 'f':
 				code = f.floatOf(v)
+			case as == '*':
+				code = in(f.floatVal(v), pMul, false)
 			case as == 'i':
 				code = f.intOf(v).code
 			default:
@@ -761,8 +764,7 @@ func actionRefusal(c *ir.Controller) string {
 }
 
 // hitDefRefusal is why the backend cannot write one of a HitDef's or ReversalDef's ported parameters as given, or "": a flag parameter
-// whose flags are not one literal set; affectteam other than its default E (Simul and Tag, Milestone 2); priority's
-// type not one literal flag.
+// whose flags are not one literal set; affectteam other than E, B or F; priority's type not one literal flag.
 func hitDefRefusal(p *ir.Param) string {
 	if konst, ok := hitDefFlagParams[p.Name]; ok {
 		fl := p.Values[0].Expr
@@ -775,8 +777,8 @@ func hitDefRefusal(p *ir.Param) string {
 	}
 	switch p.Name {
 	case "affectteam":
-		if x := p.Values[0].Expr; x == nil || x.Kind != "Int" || x.Int != 1 {
-			return "affectteam other than E, not ported yet (Simul and Tag, Milestone 2)"
+		if !constantIn(p.Values[0].Expr, -1, 1) {
+			return "affectteam not one of E, B and F"
 		}
 	case "priority":
 		if len(p.Values) > 1 {
@@ -804,16 +806,16 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		m := []string{"vars", "fvars", "sysvars", "sysfvars"}[typ]
 		p := param(c, "value")
 		f.value(p.Values[0].Expr, fallback, func(v val, fb string) {
-			var value string
+			var value val
 			switch {
 			case fb != "" && typ%2 == 1:
-				value = fb + ".to_f()"
+				value.code = fb + ".to_f()"
 			case fb != "":
-				value = fb + ".to_i()"
+				value.code = fb + ".to_i()"
 			case typ%2 == 1:
-				value = f.floatOf(v)
+				value = f.floatVal(v)
 			default:
-				value = f.intOf(v).code
+				value = f.intOf(v)
 			}
 			of := "e"
 			if sc >= 2 {
@@ -825,11 +827,11 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			}
 			switch {
 			case sc%2 == 1 && typ%2 == 1: // Exp.var_set's add: the sum rounded to float32
-				f.w.line("%s.%s[%d] = Support.f32(%s.%s.get(%d, 0.0) + %s)", of, m, i, of, m, i, value)
+				f.w.line("%s.%s[%d] = Support.f32(%s.%s.get(%d, 0.0) + %s)", of, m, i, of, m, i, in(value, pAdd, true))
 			case sc%2 == 1: // the sum wrapped to int32
-				f.w.line("%s.%s[%d] = Support.i32(%s.%s.get(%d, 0) + %s)", of, m, i, of, m, i, value)
+				f.w.line("%s.%s[%d] = Support.i32(%s.%s.get(%d, 0) + %s)", of, m, i, of, m, i, in(value, pAdd, false))
 			default:
-				f.w.line("%s.%s[%d] = %s", of, m, i, value)
+				f.w.line("%s.%s[%d] = %s", of, m, i, value.code)
 			}
 			f.release(v)
 		})
@@ -1094,7 +1096,7 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		})
 	case "Offset":
 		// offset.Run (bytecode.go 11632-11649): each of the two alone, times the character's scale
-		f.eachParam(c, fallback, []string{"x", "y"}, 'f', func(a, code string) {
+		f.eachParam(c, fallback, []string{"x", "y"}, '*', func(a, code string) {
 			f.w.line("e.offset.%s = Support.f32(%s * e.local_scale)", a, code)
 		})
 	case "SprPriority":
@@ -1534,7 +1536,7 @@ func (s *stateEmitter) enter(st *ir.State) (text string, err error) {
 			})
 		default:
 			// "file:line the Statedef" in Skip leaves out the Statedef's parameters the backend has no form for, and
-			// writes the rest (a skip list measured by taking out such a line: oracle/probes/bola-skips.py)
+			// writes the rest
 			if why, ok := s.opts.Skip[fmt.Sprintf("%s:%d the Statedef", s.src, st.Line)]; ok {
 				f.w.line("# The Statedef's %s, left out of this build: %s", p.Name, why)
 				continue

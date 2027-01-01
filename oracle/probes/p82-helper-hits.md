@@ -62,7 +62,7 @@ This is the table as it was before the first run; the ticks T are those of the f
 | X | 1974 | a `Pause` in which player 1 may move; one held to him | it stays while the pause holds it, T + 5 to T + 16, and is at its place again on the next tick |
 | k | | a blow of a hyper's kind, 2000 | player 1 wins by a hyper; the other's helper hits him 35 ticks later, and he loses no life, for the round is over (system.go 1801); no helper in the second round |
 
-**Not here**: `affectteam` other than its default, with which a helper hits its own player: the build refuses it. IKEMEN GO's own `inheritjuggle`, `helpertype` and `kovelocity`. A projectile made by a helper.
+**Not here**: `affectteam` other than its default, with which a helper hits its own player, and a projectile made by a helper: probe 84. IKEMEN GO's own `inheritjuggle`, `helpertype` and `kovelocity`.
 
 **p82g, a fourth run** (written on 2026-12-31 after the other three had been run, and before its own): two blows on one tick that a guarding player outlives one by one and not together, which the plan names as a gap (1c's "Not checked"). Both press b as the match begins; player 2 holds back. Player 1's blow and his helper's take 10 each through a guard, both on T + 5.
 
@@ -109,7 +109,7 @@ The first run did not get past case F in p82 and p82x. The check itself had a li
   in all four, for in the states of an IKEMEN character a command is read by the list of whoever is in them; only a WinMUGEN character's states use their owner's list (bytecode.go 2206-2209). AB had no state for player 2, which the headless build passes over and the runtime stops at: the fixture's mistake.
 - `P2BodyDist x` is read by everyone since then, for the width a helper was made with: 83 in case R, 10 away from one whose front is 15, reads -14 with its front of 9 (bodyDistX, char.go 9021-9050), expected before its run. **And it found a mistake in the runtime**: on its first tick 83 reads -13, not -14, and 65 in case E 88 where it is 139 from the next tick on. `prepareNextRound` gives a new helper its box in its character's units whatever units it is made in (char.go 3627),
   and the change into its first state, which is its own character's, converts it (6596): made in the states of a character of another localcoord it is for one tick twice or half as wide. The runtime had converted it both times.
-- `HitVel` and `PlayerIDExist` were in the fixture and are not in the backend yet; it asks by `Vel` and by `PlayerID` instead.
+- `HitVel` and `PlayerIDExist` were in the fixture and were not in the backend then; it asks by `Vel` and by `PlayerID` instead. Probe 84 has both.
 
 - **p82g came out as expected at its first run**; only the check's last tick, T + 300, lay behind the trace's end, 269. He is in 5000 on T + 5, without life from T + 6 on (the damage of a tick is taken on the next one), and lies in 5150 from T + 87.
 - **AC to AF**: as expected in what they were made for. Two details were wrong: in AE player 1's own hit pause holds his time, so the refused blow is on T + 34 and the one that lands on T + 49 (33 and 48 for the WinMUGEN one); in AF player 2 still has the helper he reversed in U beside the one he hits, as in Y.

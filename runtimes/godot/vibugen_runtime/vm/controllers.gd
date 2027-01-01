@@ -18,6 +18,7 @@ const ASF_NOAUTOTURN := 4
 const ASF_NOWALK := 256
 const ASF_NOAIRGUARD := 2
 const ASF_NOCROUCHGUARD := 8
+const ASF_NOJUGGLECHECK := 16
 const ASF_NOSTANDGUARD := 128
 const ASF_UNGUARDABLE := 512
 const ASF_INVISIBLE := 1
@@ -1325,6 +1326,8 @@ static func _assert_special(params: Array, c: Entity) -> bool:
 						crun.no_stand_guard = enable
 					ASF_UNGUARDABLE:
 						crun.unguardable = enable
+					ASF_NOJUGGLECHECK:
+						crun.no_juggle_check = enable
 					ASF_INVISIBLE:
 						crun.invisible = enable
 					ASF_NOSHADOW:

@@ -250,14 +250,14 @@ def main():
     of('V', 81, 'v.helper exists', 0, 4, 5, 10)
     of('V', ME, 'v.helper exists', 1, 2, 3, 4)
     of('V', ME, 'v.helper exists', 0, 5, 10)
-    # W: two of one player's, each hit by the other on one tick, and all the power is his
+    # W: two of one player's, each hit by the other on one tick, and the power of both hits is his; for being hit a helper brings none (probe 82, point 3)
     for id, other in ((82, 83), (83, 82)):
         of('W', id, 'life', 1000, 3)
         of('W', id, 'state', 5000, 3)
         of('W', id, 'life', 970, 4, 20)
         of('W', id, 'targets', 1, 3)
         of('W', id, 'v.target', other, 4)
-    of('W', ME, 'power', 1130, 4, 20)
+    of('W', ME, 'power', 1080, 4, 20)
     of('W', ME, 'targets', 0, 3, 4)
     of('W', ME, 'life', 1000, 4, 20)
     of('W', HE, 'life', 1000, 4, 20)

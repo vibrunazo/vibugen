@@ -421,6 +421,13 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_b(c.ghv.hittime < 0)
 			Op.OC_hitfall: # bytecode.go 2247-2248
 				push_b(c.ghv.fallflag)
+			Op.OC_hitvel_x: # bytecode.go 2255-2260
+				push_f(Support.f32(c.ghv.xvel * c.facing * Support.f32(c.local_scale / oc.local_scale)))
+			Op.OC_hitvel_y:
+				push_f(Support.f32(c.ghv.yvel * Support.f32(c.local_scale / oc.local_scale)))
+			Op.OC_playeridexist: # bytecode.go 2315-2316: *Top(), undefined kept
+				if not top().is_undefined():
+					push_b(c.player_id_exist(pop().to_i()))
 			Op.OC_canrecover: # bytecode.go 2192-2193
 				push_b(c.can_recover())
 			Op.OC_hitshakeover:
@@ -709,6 +716,8 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 			push_i(c.world.round_no)
 		Op.OC_ex_roundsexisted: # bytecode.go 3029-3030: Char.roundsExisted
 			push_i(c.rounds_existed())
+		Op.OC_ex_ishometeam: # bytecode.go 3031-3032
+			push_b(c.team_side == c.world.home_side)
 		Op.OC_ex_const240p: # bytecode.go 3035-3036 and Char.constp (char.go 5418-5420): the state owner's localcoord width
 			# over 320 times the value's ToF, in float32
 			set_top(Value.BV.new(Value.VT_FLOAT, c.const240p(top().to_f())))

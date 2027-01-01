@@ -1,8 +1,0 @@
-# Bola's units the runtime may leave out of a world run: written by oracle/probes/bola-skips.py,
-# measured on probe 34's ours arm (p34-skips.md) to change no line the runtime compares; do not edit. The list only
-# shrinks. bola-skips.py check fails on any line that changes.
-ss.sts:1643	the trigger IsHomeTeam, not ported yet; the trigger MatchNo, not ported yet
-ss.sts:1824	AssertSpecial's flag nojugglecheck, not ported yet
-ss.sts:660	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
-ss.sts:680	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet
-ss.sts:705	the trigger GetHitVar recovertime, not ported yet; the trigger HitFall, not ported yet

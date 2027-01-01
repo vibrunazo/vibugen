@@ -472,10 +472,13 @@ func (f *fn) num(v val) val {
 
 // floatOf gives v as a float-typed GDScript expression, as ToF reads it, for a store written in the very next line:
 // the slots it reads are free again for the line after.
-func (f *fn) floatOf(v val) string {
+func (f *fn) floatOf(v val) string { return f.floatVal(v).code }
+
+// floatVal is floatOf with its precedence, for a form that has an operator beside the value (in).
+func (f *fn) floatVal(v val) val {
 	if t := v.tern; t != nil {
 		f.release(v)
-		return f.ternCode(t, konst(cns.Float(t.a.konst.ToF())), konst(cns.Float(t.b.konst.ToF())))
+		return val{k: kFloat, code: f.ternCode(t, konst(cns.Float(t.a.konst.ToF())), konst(cns.Float(t.b.konst.ToF()))), prec: pTernary}
 	}
 	n := f.num(v)
 	if n.wide {
@@ -483,9 +486,9 @@ func (f *fn) floatOf(v val) string {
 	}
 	f.release(n, v)
 	if n.k == kInt {
-		return "float(" + n.code + ")"
+		return val{k: kFloat, code: "float(" + n.code + ")"}
 	}
-	return n.code
+	return val{k: kFloat, code: n.code, prec: n.prec}
 }
 
 // intOf gives v's number as IKEMEN GO's ToI reads it, as an int expression and its range.

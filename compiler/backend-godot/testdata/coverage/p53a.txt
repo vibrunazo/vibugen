@@ -1,7 +1,7 @@
 players: bola 0.5, bola 0.5
 states entered: 0 10 11 12 20 40 50 52 100 105 106 191 / 0 10 11 12 20 40 50 52 105 106 191
 bola ran: AfterImage, AssertSpecial, AttackMulSet, ChangeAnim, ChangeState, ClearClipboard, CtrlSet, DisplayToClipboard, Null, PlaySnd, PosSet, VarAdd, VarRandom, VarSet, VelSet
-bola read: Anim, AnimElemNo, AnimElemTime, AnimTime, Command, Const, Ctrl, FVar, Floor, GameTime, GetHitVar, IfElse, Life, MoveType, NumHelper, P2BodyDist, P2MoveType, P2Name, P2StateNo, P2StateType, PalNo, Pos, PrevStateNo, Random, RoundState, SelfAnimExist, StateNo, StateType, SysVar, Time, Var, Vel, Win
+bola read: Anim, AnimElemNo, AnimElemTime, AnimTime, Command, Const, Ctrl, FVar, Floor, GameTime, GetHitVar, IfElse, IsHomeTeam, Life, MatchNo, MoveType, NumHelper, P2BodyDist, P2MoveType, P2Name, P2StateNo, P2StateType, PalNo, Pos, PrevStateNo, Random, RoundState, SelfAnimExist, StateNo, StateType, SysVar, TeamSide, Time, Var, Vel, Win
 common states: 0 10 11 12 52 106 5900
 common ran: ChangeAnim, ChangeState, CtrlSet, MakeDust, PosSet, VarRangeSet, VelMul, VelSet
 common read: Abs, Alive, Anim, AnimTime, Const, RoundNo, RoundsExisted, Time, Vel

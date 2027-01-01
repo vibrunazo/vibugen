@@ -162,6 +162,7 @@ static func _prepare_turn(e: Entity) -> void:
 		e.no_crouch_guard = false
 		e.no_air_guard = false
 		e.unguardable = false
+		e.no_juggle_check = false
 		e.invisible = false
 
 

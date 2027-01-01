@@ -54,7 +54,6 @@ var fight_ticks := 0 # ticks run since the fight began (round state 2), this wor
 var world: World
 
 var _data: CharData
-var _notes := {}
 var _stage_data := {}
 var _halt_text := ""
 var _halt_wait := 0
@@ -75,7 +74,6 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
 	_font = ThemeDB.fallback_font
 	_data = _char_data()
-	_notes = JSON.parse_string(FileAccess.get_file_as_string("res://arena/notes.json"))
 	_stage_data = JSON.parse_string(FileAccess.get_file_as_string("res://arena/stage.json"))
 	_view = View.new(CHAR_NAME)
 	add_child(_view)
@@ -267,21 +265,13 @@ func _on_halt() -> void:
 	_halt_wait = HOLD_AFTER_HALT
 
 
-# A state entered that this build left something out of with no stop (arena/notes.json): said on screen for a while.
+# The states each has entered, for the smoke run's report.
 func _check_states() -> void:
 	for e in world.players:
 		if e.state_no == _last_state[e.player_no]:
 			continue
 		_last_state[e.player_no] = e.state_no
 		states_seen[e.player_no][e.state_no] = true
-		var key := str(e.state_no)
-		if e.state_no >= 0 and _notes.has(key):
-			var what: Array = _notes[key]
-			var no_hit := what.any(func(n: String) -> bool: return n.contains("HitDef"))
-			_note_text = "%sP%d state %d runs without: %s" % ["NO HIT (its HitDef is left out of this build). " if no_hit
-				else "", e.player_no + 1, e.state_no, "; ".join(what)]
-			_note_wait = NOTE_TICKS
-			print("arena: " + _note_text)
 
 
 func _show() -> void:

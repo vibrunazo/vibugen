@@ -43,7 +43,8 @@ type shotStep struct {
 }
 
 // shotMade: a projectile's parameters. Bounds: projedgebound, projstagebound and projheightbound, where given; Dist: whether guard.dist
-// is; Juggle: air.juggle, IErr when not given; Minus: the state it is made in, -2 and -4 the negative ones
+// is; Juggle: air.juggle, IErr when not given; Minus: the state it is made in, -2 and -4 the negative ones; Helper: 0, or 1 more than the
+// player whose helper the character is as it makes it; Size: that helper's own size, x and y, and its size.proj.doscale
 type shotMade struct {
 	Id, Anim, Remove, Hits, Miss, Priority, Prio int32
 	Ffx, Postype                                 string
@@ -55,6 +56,8 @@ type shotMade struct {
 	Hit                                          *hitProps
 	Juggle, P2stateno                            int32
 	P2getp1state                                 bool
+	Helper                                       int `json:",omitempty"`
+	Size                                         []string `json:",omitempty"`
 	Fx                                           *effectFx `json:",omitempty"`
 }
 
@@ -153,6 +156,26 @@ func shotSetUp(ks []camChar, chars []*Char, op *shotOp) {
 			of = ks[i].Own.AnimOwner
 		}
 		c.clsnBaseScale = [2]float32{chars[of].size.xscale, chars[of].size.yscale} // updateClsnScale (char.go 7827-7844)
+	}
+}
+
+// asHelper has c be a helper of root's as it makes a projectile: of his number and his character, with a place, units and an attack of its
+// own. ownAction: the action it plays is its own, and so his; own: its size, where it has one of its own (helper.Run, bytecode.go 5640-5657).
+// It gives what puts c back
+func asHelper(c, root *Char, ownAction bool, own []string) func() {
+	no, global, coord, size, base, state := c.playerNo, c.global, c.localcoord, c.size, c.clsnBaseScale, c.ss.sb.playerNo
+	if state == no {
+		c.ss.sb.playerNo = root.playerNo
+	}
+	c.helperIndex, c.playerNo, c.global, c.localcoord, c.size = 1, root.playerNo, root.global, root.localcoord, root.size
+	if ownAction {
+		c.clsnBaseScale = [2]float32{root.size.xscale, root.size.yscale}
+	}
+	if own != nil {
+		c.size.xscale, c.size.yscale, c.size.proj.doscale = f32(own[0]), f32(own[1]), int32(f32(own[2]))
+	}
+	return func() {
+		c.helperIndex, c.playerNo, c.global, c.localcoord, c.size, c.clsnBaseScale, c.ss.sb.playerNo = 0, no, global, coord, size, base, state
 	}
 }
 
@@ -270,7 +293,12 @@ func runShots(ks []camChar, chars []*Char, op *shotOp) string {
 		c, drawn := chars[s.C], ""
 		switch s.What {
 		case "make":
+			back := func() {}
+			if s.Made.Helper > 0 {
+				back = asHelper(c, chars[s.Made.Helper-1], ks[s.C].Own == nil || ks[s.C].Own.AnimOwner == s.C, s.Made.Size)
+			}
 			makeShot(c, s.Made)
+			back()
 		case "frame":
 			vgBegins, vgEnds, vgInterpolation = s.Begins, s.Ends, f32(s.Spd)
 			sys.projectileUpdate()
@@ -413,6 +441,7 @@ func genShots(r *rand.Rand, stage func() camStage, emit func(camCase) string) in
 			op.Doscale = append(op.Doscale, of(0, 0, 1))
 			op.Dist = append(op.Dist, [6]string{fl(90, 160), fl(0, 30), fl(1000, 50), fl(1000, 20), fl(10, 2), fl(10, 4)})
 		}
+		out := make([]bool, n) // who is disabled: its states do not run, so it makes nothing
 		made := func(j int) *shotMade {
 			ls := f32(chars[j].Localscl)
 			hit := randHitProps(r, 0, map[string]int{}, r.Intn(4) != 0)
@@ -445,10 +474,19 @@ func genShots(r *rand.Rand, stage func() camStage, emit func(camCase) string) in
 			if r.Intn(3) == 0 {
 				x.Fx = randFx(r)
 			}
+			if r.Intn(4) == 0 {
+				if of := r.Intn(n); of != j && !out[of] { // one who is out has none that runs
+					x.Helper = of + 1
+					arms["made by a helper"]++
+					if r.Intn(2) == 0 {
+						x.Size = []string{fl(1, 0.5, 2), fl(1, 0.75, 1.5), fl(0, 1)}
+						arms["made by a helper with a size of its own"]++
+					}
+				}
+			}
 			arms["made with p2stateno"] += int(Btoi(x.P2stateno >= 0))
 			return x
 		}
-		out := make([]bool, n) // who is disabled: its states do not run, so it makes nothing
 		turn := func(j int) *shotChar {
 			ls := f32(chars[j].Localscl)
 			x := &shotChar{Pos: [2]string{encF(float32(r.Intn(160)-80) / ls), encF([]float32{0, 0, 0, -15.5, -60}[r.Intn(5)] / ls)}, Facing: fl(1, -1), Attack: fl(1, 1, 1.5, 0.4),

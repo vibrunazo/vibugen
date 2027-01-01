@@ -74,9 +74,6 @@ func projRefusal(p *ir.Param) string {
 			return "postype " + strconv.Quote(n)
 		}
 	}
-	if p.Name == "affectteam" && constantIn(p.Values[0].Expr, -1, 1) { // B and F too: World.hit_detection_projectile takes them
-		return ""
-	}
 	if p.Name == "projedgebound" || p.Name == "projstagebound" || p.Name == "projheightbound" {
 		for _, v := range p.Values { // IKEMEN GO takes a bound through a float32
 			if v.Expr != nil && v.Expr.Kind == "Int" && math.Abs(float64(v.Expr.Int)) > 1<<24 {

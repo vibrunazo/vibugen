@@ -3,7 +3,6 @@
 package godot
 
 import (
-	"bufio"
 	"fmt"
 	"io/fs"
 	"os"
@@ -20,16 +19,14 @@ import (
 // Probe 43 (oracle/probes/p43-turns.md) in the runtime's world: Bola (P1) and vgcmd (P2), each with vibugen's common
 // states beside it, in the three forms, from the round's start (World.start_match) with the replay's keys, compared on
 // every tick from 0 to 1359 against the stored ours slice: the round state, the E fields and W lines compareTrace
-// reads, the generator (G), the sounds played (Z snd), the explods (X) and both players' command states (p43/p43.cmds). Bola leaves
-// out the units of testdata/bola-skips.txt (measured in IKEMEN GO), the units refused in states the compared ticks
-// never enter, and 5900's RemapPal (p49-round.md). The
+// reads, the generator (G), the sounds played (Z snd), the explods (X) and both players' command states (p43/p43.cmds). The build writes all
+// of Bola; what a run leaves out is 5900's RemapPal (p49-round.md). The
 // command states compared are all 105 names', as TestBolaCommandProbe compares them.
 
 var (
 	p43Trace = filepath.Join("..", "..", "oracle", "probes", "traces", "p43-tev.trace")
 	p43Cmds  = filepath.Join("..", "..", "oracle", "probes", "p43", "p43.cmds")
 	p34Names = filepath.Join("..", "..", "oracle", "probes", "p34-names.txt")
-	skipList = filepath.Join("testdata", "bola-skips.txt")
 )
 
 // bolaRun is one probe Bola's world runs: its stored ours slice, its command states (none: not compared), its replay,
@@ -116,65 +113,7 @@ func p74(run string, last int, opts ...string) bolaRun {
 const (
 	p43Seed = 312
 	p43Last = 1359
-	// bolaSkipsHeld is how many units testdata/bola-skips.txt holds: the list only shrinks. Step 1c.1 ported HitBy and
-	// NotHitBy, and four left it: Bola's own NotHitBy in its poses 170 and 182 (held by name from step 8), the
-	// NotHitBy of state 1700 (especial.sts:860) and state -2's HitBy (ss.sts:1614). Then the hit's result ported the
-	// triggers GetHitVar and HitCount, and nine left it: ss.sts:747 (GetHitVar hittime), 817, 831, 878, 894 and 909
-	// (GetHitVar hitcount), 848 and 868 (HitCount), and 1751 (GetHitVar damage). The hit spark let ten HitDefs leave it
-	// (states 200, 210, 230, 240, 430, 440, 1000, 1100's two and 1220). The guard ported Const(size.attack.dist), and
-	// three left it: its own guards of state -2 (ss.sts:615, 630 and 644), which only its computer player starts. Custom
-	// states ported Const(size.yscale), and one left it: a run's jump speed in state 40 (over.sts:72). The pauses let three
-	// leave it: state -2's own Pause and its two SuperPauses (ss.sts:1785, 1871 and 1884). The palette effects and
-	// the afterimages let five: three AfterImages (especial.sts:593, over.sts:121, ss.sts:1936) and state -2's PalFX and BGPalFX
-	// (ss.sts:1896 and 1904). The projectiles' times let six: 1210's VarAdd (especial.sts:401) and state -2's ss.sts:1196, 1219, 1242,
-	// 1280 and 1724. The helpers let 29 more: the three Helpers of state -2 (ss.sts:1375, 1411 and 1448) with its AttackMulSet
-	// (ss.sts:1356), and its clipboard's (ss.sts:67 to 225)
-	bolaSkipsHeld = 5
 )
-
-// readSkipList gives the units of testdata/bola-skips.txt, in order.
-func readSkipList(t *testing.T) []string {
-	t.Helper()
-	f, err := os.Open(skipList)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	var out []string
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		l := sc.Text()
-		if l == "" || strings.HasPrefix(l, "#") {
-			continue
-		}
-		unit, _, _ := strings.Cut(l, "\t")
-		out = append(out, unit)
-	}
-	return out
-}
-
-// TestBolaSkipList: every unit of the list is still one the build refuses (a unit ported since must leave the list),
-// and the list's length only falls.
-func TestBolaSkipList(t *testing.T) {
-	ch, _, err := compileChild(t, filepath.Join("..", "..", "chars", "bola-v1.1", "bola.def"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	census := censusReasons(ch)
-	units := readSkipList(t)
-	for _, u := range units {
-		if len(census[u]) == 0 {
-			t.Errorf("%s: listed, but the build refuses it no longer: take it out of %s", u, skipList)
-		}
-	}
-	switch {
-	case len(units) > bolaSkipsHeld:
-		t.Errorf("the list rose to %d units, from %d: it only shrinks", len(units), bolaSkipsHeld)
-	case len(units) < bolaSkipsHeld:
-		t.Errorf("the list fell to %d units: lower bolaSkipsHeld to it", len(units))
-	}
-	t.Logf("%d units listed, each still refused", len(units))
-}
 
 // bolaWorldFixture copies Bola into a folder of its own with vibugen's common states beside it as common1.cns, the
 // name its .def's stcommon gives, and gives the .def's path there.
@@ -237,10 +176,6 @@ func enteredStates(t *testing.T, r bolaRun) map[int32]bool {
 // cannot leave out.
 func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string, []string, map[int32]string) {
 	t.Helper()
-	listed := map[string]bool{}
-	for _, u := range readSkipList(t) {
-		listed[u] = true
-	}
 	entered := enteredStates(t, r)
 	stateOf := map[string]int32{}
 	typeOf := map[string]string{}
@@ -263,8 +198,6 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 		}
 		st, known := stateOf[u]
 		switch {
-		case listed[u]:
-			skip[u] = "measured in IKEMEN GO to change no line the runtime compares (oracle/probes/p34-skips.md)"
 		case known && st >= 0 && !entered[st]:
 			// a state not entered: all its Statedef's parameters, by the header's own key, as for a controller
 			skip[strings.TrimSuffix(u, " the Statedef")] = "in a state the compared ticks do not enter"

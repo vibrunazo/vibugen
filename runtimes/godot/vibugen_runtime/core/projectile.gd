@@ -2,7 +2,7 @@
 # IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).
 #
 # Not ported, and refused by the build by name: projhitanim, projremanim and projcancelanim (a projectile that is over is gone at once),
-# accel, velmul, remvelocity, supermovetime and pausemovetime (either pause holds it), ownpal and remappal (it is drawn in its owner's
+# accel, velmul, remvelocity, supermovetime and pausemovetime (either pause holds it), ownpal and remappal (it is drawn in its maker's
 # palette effect), an afterimage, and what is IKEMEN GO's own.
 #
 # World.projectiles holds them, and runs them: update, the trades, World.hit_detection_projectile, tick, cue. For whoever draws one,
@@ -24,13 +24,14 @@ const PC_GUARDED := 1
 const PC_CANCEL := 2
 
 var id := 0 # projid
-var owner # the character that made it, whose triggers count it (ownerId, and root: no helper makes one yet)
+var owner # the player whose it is (ownerId, and root), a helper's its player's: its hits, its power and the triggers that count it are his
+var palfx # the palette effect it is drawn in: whoever's made it
 var player_no := 0
 var status := ACTIVE
 var over := false # nothing is left of it: World takes it out (IKEMEN GO's id below 0)
-var local_scale := 1.0 # its owner's when it was made; its lengths are in these units
+var local_scale := 1.0 # its maker's then; its lengths are in these units
 var hitdef := HitDef.new() # its own
-var attack_mul: Array # parentAttackMul: its owner's attack multipliers when it was made
+var attack_mul: Array # parentAttackMul: its maker's attack multipliers then
 
 var anim_no := 0
 var anim_ffx := "" # the action's prefix: none or "s" its owner's own actions, any other the common ones (World.common_anims)
@@ -44,7 +45,7 @@ var old_pos := Vector3.ZERO
 var inter_pos := Vector3.ZERO # interPos: where its axis is drawn
 var velocity := Vector3.ZERO # forward and down
 var facing := 1.0
-var ground_y := 0.0 # the height of the ground under its owner when it was made, which the screen's places and height_bound are measured from
+var ground_y := 0.0 # the height of the ground under its maker then, which the screen's places and height_bound are measured from
 var scale := Vector2.ONE
 var clsn_scale := Vector2.ONE
 
@@ -69,10 +70,11 @@ var _picture_scale := 1.0 # 320 over its owner's localcoord, whoever's state mad
 var _common_scale := 1.0 # its owner's localcoord over 320
 
 
-# Projectile.initFromChar (2491-2554), c its owner. In states -2 and -4 its units are the character's own, whoever's state it is in
+# Projectile.initFromChar (2491-2554), made by c: a player's own, or his helper's, which cannot own one (2539-2543). In states -2 and -4 its units are the character's own, whoever's state it is in
 func _init(c) -> void:
 	local_scale = c.char_data.local_scale if c.minus == -2 or c.minus == -4 else c.local_scale
-	owner = c
+	owner = c.root_or_self()
+	palfx = c.palfx
 	player_no = c.player_no
 	attack_mul = c.attack_mul.duplicate()
 	edge_bound = Support.i32_of(Support.f32(40.0 / local_scale))
@@ -90,7 +92,7 @@ func set_anim(ffx: String, no: int) -> void:
 
 
 # Char.commitProjectile's part for its place and its facing (7604-7611, 7637-7642), with Char.helperPos (6951-7008) for one: it faces as
-# its owner does, wherever it stands, and a velocity below 0 turns it round. The screen's edges are leftEdge's and rightEdge's (5620-5622,
+# its maker does, wherever it stands, and a velocity below 0 turns it round. The screen's edges are leftEdge's and rightEdge's (5620-5622,
 # 6091-6093), and a height given from them is measured from the ground
 func place(c) -> void:
 	var f := Support.f32

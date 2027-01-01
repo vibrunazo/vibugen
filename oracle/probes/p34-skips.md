@@ -1,5 +1,8 @@
 # Probe 34's skips: which of Bola's refused units a world run may leave out, measured in IKEMEN GO
 
+**Over since 2026-12-31:** the build refuses none of Bola's units, so the list and the script that measured it, `bola-skips.py`, are gone. What
+follows is how it was while there were some.
+
 Milestone 1b step 5, its first part. The runtime's world cannot run Bola while the build refuses any unit Bola's run
 reaches: every tick runs Bola's states -1, -2 and -3, and the attacks probe 34 performs run more. This page measures,
 in IKEMEN GO, which of those units can be left out of probe 34's run without changing any line it writes. Those units

@@ -3261,14 +3261,20 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 248
 	# value = (hitvel x * 0 + 1) / 2
-	# Left out of this build: the trigger HitVel x is not ported yet
+	round_f32[0] = e.ghv.xvel * e.facing * 0.0
+	round_f32[0] = round_f32[0] + 1.0
+	round_f32[0] = round_f32[0] / 2.0
+	e.fvars[248] = round_f32[0]
 
 	# [State 1000, row 248 not]  ops.cns:1882
 	# type = VarSet
 	# trigger1 = 1
 	# v = 248
 	# value = !((hitvel x * 0 + 1) / 2)
-	# Left out of this build: the trigger HitVel x is not ported yet
+	round_f32[0] = e.ghv.xvel * e.facing * 0.0
+	round_f32[0] = round_f32[0] + 1.0
+	round_f32[0] = round_f32[0] / 2.0
+	e.vars[248] = int(round_f32[0] == 0.0)
 
 	# [State 1000, row 249]  ops.cns:1888
 	# type = VarSet

@@ -224,6 +224,7 @@ func finalize(c, proj = null) -> void:
 	playerno = c.player_no
 	playerid = c.id
 	if proj != null:
+		playerid = proj.owner.id
 		projid = proj.id
 	if attr & ~ST_MASK == 0:
 		attr = 0

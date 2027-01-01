@@ -1,7 +1,7 @@
 players: ops 1.0, ops 1.0
 states entered: 1000 / 1000
 ops ran: ChangeState, VarSet, VelSet
-ops read: Abs, Acos, Asin, Atan, CameraPos, Ceil, Cond, Const, Cos, Exp, FVar, Floor, GetHitVar, IfElse, Life, Ln, Log, P2BodyDist, P2Dist, Pos, ProjCancelTime, ProjContactTime, ProjGuardedTime, ProjHitTime, RoundState, ScreenPos, Sin, StateNo, SysFVar, SysVar, Tan, TeamSide, Var, Vel
+ops read: Abs, Acos, Asin, Atan, CameraPos, Ceil, Cond, Const, Cos, Exp, FVar, Floor, GetHitVar, HitVel, IfElse, Life, Ln, Log, P2BodyDist, P2Dist, Pos, ProjCancelTime, ProjContactTime, ProjGuardedTime, ProjHitTime, RoundState, ScreenPos, Sin, StateNo, SysFVar, SysVar, Tan, TeamSide, Var, Vel
 common states:
 common ran:
 common read:

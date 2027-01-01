@@ -108,6 +108,9 @@ var trigs = map[string]trig{
 	"GetHitVar guarded":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.guarded" }},
 	"GetHitVar xvel":         {k: kFloat, read: func(e string) string { return e + ".ghv.xvel" }, scaled: true},
 	"GetHitVar yvel":         {k: kFloat, read: func(e string) string { return e + ".ghv.yvel" }, scaled: true},
+	// OC_hitvel_x and OC_hitvel_y (bytecode.go 2255-2260): the same two, x in its facing
+	"HitVel x":               {k: kFloat, read: func(e string) string { return e + ".ghv.xvel * " + e + ".facing" }, scaled: true, prec: pMul},
+	"HitVel y":               {k: kFloat, read: func(e string) string { return e + ".ghv.yvel" }, scaled: true},
 	"GetHitVar xveladd":      {k: kFloat, read: func(e string) string { return e + ".ghv.xveladd" }, scaled: true},
 	"GetHitVar yveladd":      {k: kFloat, read: func(e string) string { return e + ".ghv.yveladd" }, scaled: true},
 	"GetHitVar yaccel":       {k: kFloat, read: func(e string) string { return e + ".ghv.yaccel" }, scaled: true},
@@ -126,6 +129,10 @@ var trigs = map[string]trig{
 	"GetHitVar down.recover":        {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.down_recover" }},
 	"GetHitVar down.recovertime": {k: kInt, lo: minI32, hi: maxI32,
 		read: func(e string) string { return e + ".ghv.down_recovertime" }},
+	"GetHitVar recovertime": {k: kInt, lo: minI32, hi: maxI32, // MUGEN's name for the same (compiler.go 2601)
+		read: func(e string) string { return e + ".ghv.down_recovertime" }},
+	// OC_ex_ishometeam (bytecode.go 3031-3032)
+	"IsHomeTeam": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".team_side == " + e + ".world.home_side" }, prec: pCmp},
 	// OC_numpartner (bytecode.go 2293-2294): Char.numPartner, the side's numSimul - 1 in simul and tag modes
 	"NumPartner": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".num_partner()" }},
 	// OC_numproj (bytecode.go 2295-2296): Char.numProj
@@ -244,6 +251,8 @@ var argTrigs = map[string]argTrig{
 	"IsHelper":  {n: 2, k: kBool, lo: 0, hi: 1, method: "is_helper"},
 	"NumHelper": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_helper", undef: true},
 	"NumTarget": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_target", undef: true},
+	// OC_playeridexist (bytecode.go 2315-2316): System.playerIDExist
+	"PlayerIDExist": {n: 1, k: kBool, lo: 0, hi: 1, method: "player_id_exist", undef: true},
 	// OC_numexplod (bytecode.go 2286-2287)
 	"NumExplod": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_explod", undef: true},
 	"NumProjID": {n: 1, k: kInt, lo: 0, hi: maxI32, method: "num_proj_id", undef: true},

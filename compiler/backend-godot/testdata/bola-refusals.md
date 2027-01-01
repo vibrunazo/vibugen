@@ -5,15 +5,12 @@ lowering (censusReasons); do not edit: VG_UPDATE_GOLDEN=1 rewrites it, and refus
 A count is the units (controllers, and states' entries) that hold the reason, in what Bola writes, dead
 branches included; the first-reason column is what the build reports, for reading, not held.
 
-- Bola's own states: 77; with no reason in their entry or any of their controllers: 75
-- controllers: 859; with no reason: 854
-- units the build refuses: 5
+- Bola's own states: 77; with no reason in their entry or any of their controllers: 77
+- controllers: 859; with no reason: 859
+- units the build refuses: 0
 
 | Every | First | Reason |
 |---|---|---|
-| 3 | 3 | the trigger GetHitVar recovertime, not ported yet |
-| 1 | 1 | AssertSpecial's flag nojugglecheck, not ported yet |
-| 1 | 1 | the trigger IsHomeTeam, not ported yet |
 
 Split reasons, each held together with the reason it was split from (ratchetSplits): the sum over a
 reason and those split from it may not rise.

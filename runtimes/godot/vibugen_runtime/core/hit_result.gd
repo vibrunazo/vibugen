@@ -243,11 +243,12 @@ static func _after_unguarded(c, getter, hd, of_projectile: bool, byf: float, hit
 	ghv.facing = hd.p2facing
 	if hd.p1stateno >= 0 and StateRunner.state_change_1(c, hd.p1stateno, c.world.char_data_of(hd.state_pn)):
 		c.ctrl = false
-	# the juggle points spent when the getter was falling before the hit or is after it (11655-11666): AssertSpecial's
-	# nojugglecheck is refused; the character's cost goes back to 0 either way, a projectile's own as its tick ends (Projectile.tick)
+	# the juggle points spent when the getter was falling before the hit or is after it (11655-11666), none under AssertSpecial's
+	# nojugglecheck; the character's cost goes back to 0 either way, a projectile's own as its tick ends (Projectile.tick)
 	if getter.prev_fall_flag or ghv.fallflag:
-		var last: Array = ghv.targeted_by[ghv.targeted_by.size() - 1]
-		last[1] = Support.i32(last[1] - (hd.air_juggle if of_projectile else c.juggle))
+		if not c.no_juggle_check:
+			var last: Array = ghv.targeted_by[ghv.targeted_by.size() - 1]
+			last[1] = Support.i32(last[1] - (hd.air_juggle if of_projectile else c.juggle))
 		if not of_projectile:
 			c.juggle = 0
 	if hd.palfx != null and hd.palfx.time > 0:

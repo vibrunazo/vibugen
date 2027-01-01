@@ -6,13 +6,14 @@ const Twin = preload("res://check/twin.gd")
 const World = preload("res://vibugen_runtime/core/world.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
 const Projectile = preload("res://vibugen_runtime/core/projectile.gd")
+const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const StandIn = preload("res://level/bodies/stand_in.gd")
 const L := 4
 const A := 16
 const X := 128
-const SCENES := ["joins", "numbers", "no_number", "leaves", "last_hit", "last_throw", "held", "falling", "bound", "helper_hit", "helper_holds", "helper_victim", "effects", "bound_effect", "inside", "keys", "power", "enemy", "again", "over", "forgets"]
+const SCENES := ["joins", "numbers", "no_number", "leaves", "last_hit", "last_throw", "held", "falling", "bound", "helper_hit", "helper_holds", "helper_victim", "helper_shot", "both_sides", "effects", "bound_effect", "inside", "keys", "power", "enemy", "again", "over", "forgets"]
 
 var _level
 var _wrong := PackedStringArray()
@@ -349,6 +350,57 @@ func _helper_victim() -> void:
 		_level._view.show_world()
 		_is("he is freed", gone.get_ref(), null)
 		_is("the hero", [_level.hero.state_no, _level.hero.ctrl, _level.hero.targets.size(), _level.world.run_order.size()], [0, true, 0, 1])
+
+
+# One of his helpers fires from ground higher than his: from there, and his own. It outlives the helper, and goes with him
+func _helper_shot() -> void:
+	var by := _demi()
+	var at := by.pos.y - by.ground_y
+	by.ground_y = -48.0
+	by.pos.y = by.ground_y + at
+	_is("it fires", by.proj_begin(), true)
+	var shot: Projectile = by.projectile
+	shot.set_anim("", by.anim_no)
+	shot.offset = Vector3(0, -30, 0)
+	shot.remove_time = 200
+	by.proj_end()
+	_is("whose it is", [shot.owner, shot.hitdef.playerid], [_other(), _other().id])
+	_is("where", [shot.ground_y, shot.pos.y - by.pos.y], [-48.0, -30.0])
+	_until(func() -> bool: return _level.world.helpers[1].is_empty())
+	_is("with no helper left", _level.world.projectiles, [shot])
+	_level.world.leave(_other())
+	_is("he has left", _level.world.projectiles, [])
+
+
+# Bola's 1600 is for both sides, and his like for his own alone: README.md, "Whom a blow hits that is not for the other side alone"
+func _both_sides() -> void:
+	var all := [_level.hero, _other(), _third(Vector2(-140, 0))]
+	for i in 2:
+		_stand(all)
+		StateRunner.change_state(all[i], 1600)
+		_until(func() -> bool: return all[i].anim_no == 1647)
+		_ticks(2)
+		_is("1600 by %d" % i, all.map(func(e) -> int: return e.life), [[1000, 960, 960], [960, 1000, 960]][i])
+		_stand(all)
+		_is("it fires", all[i].proj_begin(), true)
+		var shot: Projectile = all[i].projectile
+		shot.set_anim("", 7016)
+		shot.remove_time = 5
+		shot.hitdef.attr = HitDef.ST_C | HitDef.AT_SP
+		shot.hitdef.hitflag = HitDef.HF_H | HitDef.HF_L
+		shot.hitdef.hitdamage = 40
+		shot.hitdef.affectteam = -1
+		all[i].proj_end()
+		_ticks(2)
+		_is("one for his own side by %d" % i, all.map(func(e) -> int: return e.life), [[1000, 1000, 1000], [1000, 1000, 960]][i])
+
+
+func _stand(all: Array) -> void:
+	_ticks(200)
+	for i in all.size():
+		_level.environment.put(all[i], Vector2([-60, 0, -140][i], 0))
+		all[i].life = 1000
+	_is("they stand", all.map(func(e) -> int: return e.state_no), [0, 0, 0])
 
 
 func _effects() -> void:

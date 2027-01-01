@@ -1,7 +1,7 @@
 players: bola 0.5, bola 0.5
 states entered: 0 20 52 191 800 810 814 816 817 819 820 823 5110 5150 / 0 20 52 191 800 810 815 819 820 822 827 5035 5100 5101 5110 5120
 bola ran: AfterImage, AllPalFX, AssertSpecial, AttackMulSet, BGPalFX, ChangeAnim, ChangeAnim2, ChangeState, ClearClipboard, DisplayToClipboard, EnvShake, Explod, HitAdd, HitDef, LifeAdd, MakeDust, NotHitBy, Null, PlaySnd, PlayerPush, PosAdd, PosSet, ScreenBound, SelfState, SuperPause, Turn, VarAdd, VarRandom, VarSet, VelAdd, VelMul, VelSet
-bola read: Abs, Anim, AnimElemNo, AnimElemTime, AnimTime, Command, Const, Cos, Ctrl, FVar, Floor, GameTime, GetHitVar, HitCount, ID, Life, MatchOver, MoveHit, MoveType, NumHelper, NumTarget, P2BodyDist, P2Dist, P2MoveType, P2Name, P2StateNo, P2StateType, PalNo, Pos, Power, PrevStateNo, Random, RoundState, Sin, StateNo, StateType, Time, Var, Vel, Win
+bola read: Abs, Anim, AnimElemNo, AnimElemTime, AnimTime, Command, Const, Cos, Ctrl, FVar, Floor, GameTime, GetHitVar, HitCount, ID, IsHomeTeam, Life, MatchNo, MatchOver, MoveHit, MoveType, NumHelper, NumTarget, P2BodyDist, P2Dist, P2MoveType, P2Name, P2StateNo, P2StateType, PalNo, Pos, Power, PrevStateNo, Random, RoundState, Sin, StateNo, StateType, TeamSide, Time, Var, Vel, Win
 common states: 0 52 5035 5050 5100 5101 5110 5120 5900
 common ran: ChangeAnim, ChangeState, CtrlSet, Explod, FallEnvShake, HitFallDamage, HitFallSet, HitFallVel, NotHitBy, PlaySnd, PosAdd, PosFreeze, PosSet, VarRangeSet, VarSet, VelAdd, VelMul, VelSet
 common read: Abs, Alive, Anim, AnimTime, CanRecover, Command, Const, Const240p, Floor, GetHitVar, HitFall, HitOver, IfElse, Pos, RoundNo, RoundsExisted, SelfAnimExist, SysVar, Time, Vel

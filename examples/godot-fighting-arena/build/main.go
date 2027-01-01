@@ -4,18 +4,15 @@
 // flips and blending (data/frames.json), its own sounds (sounds/), its display name (data/display_name.txt), the
 // stage's numbers (stage.json) and what this build left out (left_out.txt).
 //
-// The vibugen program refuses Bola as a whole while any of its units has no form yet. A playable build cannot wait for
-// that, so this one leaves units out, as the world tests do: the units of compiler/backend-godot/testdata/bola-skips.txt
-// every DisplayToClipboard (debug text, which the arena does not show) and the common states' RemapPal are left out with no
-// stop; any other refused unit is left out and its state named in
-// Options.LeftOutStates, so that entering it halts the world by name. A refused unit in a negative state (one that runs
-// every tick) cannot halt on entry: it is left out and listed, and the build says so.
+// The build writes all of Bola. The common states' RemapPal, which has no form yet, is left out with no stop. Should a
+// character have another refused unit, it is left out and its state named in Options.LeftOutStates, so that entering it
+// halts the world by name; one in a negative state, which runs every tick, cannot halt on entry: it is left out and
+// listed, and the build says so.
 //
 //	go -C build run .    (from examples/godot-fighting-arena, with CGO_ENABLED=0 and GOEXPERIMENT=arenas; see build.sh)
 package main
 
 import (
-	"bufio"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -75,7 +72,7 @@ func build() error {
 	if err := json.Unmarshal(r.IR, &ch); err != nil {
 		return err
 	}
-	out, leftOutLines, notes, err := emit(&ch)
+	out, leftOutLines, err := emit(&ch)
 	if err != nil {
 		return err
 	}
@@ -119,11 +116,6 @@ func build() error {
 	}
 	out.Files["arena/stage.json"] = sj
 	out.Files["arena/left_out.txt"] = []byte(strings.Join(leftOutLines, "\n") + "\n")
-	nj, err := json.MarshalIndent(notes, "", "\t")
-	if err != nil {
-		return err
-	}
-	out.Files["arena/notes.json"] = append(nj, '\n')
 	if err := os.RemoveAll(filepath.Join(project, "chars")); err != nil {
 		return err
 	}
@@ -231,13 +223,8 @@ func fixture() (string, func(), error) {
 }
 
 // emit writes Bola's states, leaving out what has no form yet (see the top of this file), and gives the lines of
-// left_out.txt and, by state, what was left out of it with no stop (notes.json, which the scene shows on entry).
-func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error) {
-	notes := map[string][]string{}
-	listed, err := skipList()
-	if err != nil {
-		return nil, nil, nil, err
-	}
+// left_out.txt.
+func emit(ch *ir.Character) (*godot.Output, []string, error) {
 	stateOf := map[string]int32{}
 	typeOf := map[string]string{}
 	for _, st := range ch.States {
@@ -255,10 +242,10 @@ func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error
 		out, err := godot.Emit(ch, "bola", opts)
 		if err == nil {
 			sort.Strings(lines)
-			return out, lines, notes, nil
+			return out, lines, nil
 		}
 		if round == 20 || len(out.Refusals) == 0 {
-			return nil, nil, nil, fmt.Errorf("%v: %v", err, out.Refusals)
+			return nil, nil, fmt.Errorf("%v: %v", err, out.Refusals)
 		}
 		added := 0
 		for _, ref := range out.Refusals {
@@ -283,14 +270,7 @@ func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error
 				continue
 			}
 			switch {
-			case listed[unit]:
-				opts.Skip[unit] = "measured to change nothing compared (bola-skips.txt): " + why
-				lines = append(lines, fmt.Sprintf("left out, no stop (bola-skips.txt): %s %s", unit, why))
-				if known {
-					k := strconv.Itoa(int(st))
-					notes[k] = append(notes[k], fmt.Sprintf("%s %s: left out", unit, why))
-				}
-			case known && typeOf[unit] == "DisplayToClipboard", st == 5900 && typeOf[unit] == "RemapPal":
+			case st == 5900 && typeOf[unit] == "RemapPal":
 				opts.Skip[unit] = "not ported: " + why
 				lines = append(lines, fmt.Sprintf("left out, no stop: %s %s", unit, why))
 			case known && st >= 0:
@@ -306,12 +286,12 @@ func emit(ch *ir.Character) (*godot.Output, []string, map[string][]string, error
 				opts.Skip[unit] = why
 				lines = append(lines, fmt.Sprintf("LEFT OUT in negative state %d, no stop possible: %s %s", st, unit, why))
 			default:
-				return nil, nil, nil, fmt.Errorf("a refusal this build cannot place in a state: %s", ref)
+				return nil, nil, fmt.Errorf("a refusal this build cannot place in a state: %s", ref)
 			}
 			added++
 		}
 		if added == 0 {
-			return nil, nil, nil, fmt.Errorf("%v: %v", err, out.Refusals)
+			return nil, nil, fmt.Errorf("%v: %v", err, out.Refusals)
 		}
 	}
 }
@@ -330,24 +310,6 @@ func unitOf(ref string) (string, string) {
 		rest = rest[i+2:]
 	}
 	return unit, rest
-}
-
-func skipList() (map[string]bool, error) {
-	f, err := os.Open(abs("compiler/backend-godot/testdata/bola-skips.txt"))
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	out := map[string]bool{}
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		l := sc.Text()
-		if l == "" || strings.HasPrefix(l, "#") {
-			continue
-		}
-		out[strings.SplitN(l, "\t", 2)[0]] = true
-	}
-	return out, sc.Err()
 }
 
 // framesJSON writes each animation element's sprite and how it is drawn, in the order EmitAnimations writes the

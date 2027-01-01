@@ -35,8 +35,8 @@ fi
 rm -rf addons/godot_kit && mkdir -p addons && cp -r ../../runtimes/godot/addons/godot_kit addons/godot_kit
 KIT=addons/godot_kit/kit.py
 for i in $(seq 120); do
-    python "$KIT" leftovers >/dev/null && break
-    [ "$i" = 120 ] && { python "$KIT" leftovers; exit 1; }
+    python "$KIT" leftovers --needle=--path >/dev/null && break
+    [ "$i" = 120 ] && { python "$KIT" leftovers --needle=--path; exit 1; }
     sleep 1
 done
 args=()

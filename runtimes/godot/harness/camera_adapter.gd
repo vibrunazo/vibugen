@@ -1113,7 +1113,23 @@ static func _shot_triggers(e: Entity) -> String:
 # A projectile, with the case's parameters, as the generated code makes one
 static func _make_shot(e: Entity, j: Dictionary) -> void:
 	var was := e.minus
+	var number := e.player_no
+	var players := e.world.players
+	var of := e.char_data
+	var states := e.state_owner
+	var plays := e.anim_owner
 	e.minus = int(j["Minus"])
+	if j.has("Helper"): # it is one of that player's as it makes it, of his character (proj_cases.go's asHelper)
+		e.char_data = players[int(j["Helper"]) - 1].char_data
+		if states == of:
+			e.state_owner = e.char_data
+		if plays == of:
+			e.anim_owner = e.char_data
+		e.helper_index = 1
+		e.player_no = int(j["Helper"]) - 1
+		if j.has("Size"):
+			e.own_sizes = {"size.xscale": _f(j["Size"][0]), "size.yscale": _f(j["Size"][1]), "size.proj.doscale": _f(j["Size"][2])}
+		e.world.players = players.filter(func(p: Entity) -> bool: return p != e)
 	if e.proj_begin():
 		var p := e.projectile
 		var hd := p.hitdef
@@ -1148,6 +1164,13 @@ static func _make_shot(e: Entity, j: Dictionary) -> void:
 		p.set_anim(j["Ffx"], int(j["Anim"]))
 		e.proj_end()
 	e.minus = was
+	e.own_sizes = {}
+	e.helper_index = 0
+	e.player_no = number
+	e.char_data = of
+	e.state_owner = states
+	e.anim_owner = plays
+	e.world.players = players
 
 
 # proj_cases.go's shotMuls

@@ -251,6 +251,7 @@ var no_stand_guard := false
 var no_crouch_guard := false
 var no_air_guard := false
 var unguardable := false
+var no_juggle_check := false # nojugglecheck, the attacker's or a projectile's owner's: read by the hit detection, and as the points are taken
 var invisible := false # its picture is not drawn; its afterimages are
 var prev_no_stand_guard := false # prevNoStandGuard: the flag as it was before its last reset, which the walk reads
 var ko := false # SCF_ko: set by actionFinish's KO check at life 0 (World.action_finish)
@@ -861,9 +862,9 @@ func life_add_value(v: int) -> void:
 
 
 # Char.lifeSet (char.go 8738-8790): nothing for an alive entity in the round's no-damage time; clamped to 0 and the
-# maximum. Life 0 of a living player writes the other side's win type: its own doing (Suicide), its side's (Teammate:
-# no player of a side can hit another here), a guard that did not save it (Cheese), a hyper, a special, a throw or
-# none of those (Normal). The KO itself is World.action_finish's. lastHitter, which only the score reads, is not kept
+# maximum. Life 0 of a living player writes the other side's win type: its own doing (Suicide, a blow of its own helper's
+# too), its side's (Teammate), a guard that did not save it (Cheese), a hyper, a special, a throw or none of those
+# (Normal). The KO itself is World.action_finish's. lastHitter, which only the score reads, is not kept
 func life_set(v: int) -> void:
 	if alive() and world.round_no_damage():
 		return
@@ -981,6 +982,7 @@ func _clear_state() -> void:
 	no_crouch_guard = false
 	no_air_guard = false
 	unguardable = false
+	no_juggle_check = false
 	invisible = false
 	prev_no_stand_guard = false
 	hit_count = 0
@@ -1147,11 +1149,8 @@ func remove_explods(id_asked: int) -> void:
 
 
 # The start of projectile.Run (bytecode.go 8098-8118): one more projectile, whose parameters then go into projectile, counted from here on;
-# none, and no parameter is read, when the character has as many as it may (Char.spawnProjectile, char.go 7586-7601)
+# none, and no parameter is read, when the player and his helpers have as many as he may (Char.spawnProjectile, char.go 7586-7601)
 func proj_begin() -> bool:
-	if helper_index != 0:
-		Unported.reached("Projectile: one made by a helper")
-		return false
 	if world.projectiles_of(player_no) >= PROJECTILE_MAX:
 		return false
 	projectile = Projectile.new(self)
@@ -2294,6 +2293,12 @@ func num_partner() -> int:
 
 # Char.numProj (char.go 5943-5948) and numProjID (5950-5966), through getMultipleProjs (7664-7698): how many of its projectiles are active,
 # all or those of an id (a negative one is 0, with a warning on IKEMEN GO's console); none for a helper that cannot own any
+# OC_playeridexist (System.playerIDExist, system.go 1666-1672)
+func player_id_exist(id_asked: int) -> bool:
+	return world.player_by_id(id_asked) != null
+
+
+# Char.numProj and numProjID: a helper's are its player's, so it has none
 func num_proj() -> int:
 	return _count_projectiles(-1)
 
