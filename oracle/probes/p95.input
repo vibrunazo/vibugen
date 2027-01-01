@@ -1,0 +1,4 @@
+# Probe 95 (p95-turned.md): no key; everything goes by game time.
+seed 12345
+pmtime 0
+frames 360
