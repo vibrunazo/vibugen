@@ -51,3 +51,18 @@ state 991: a helper made during the intro is in no basic state by number, so the
 So for 7 of the 31 *basic whole* says little, and with B's two biggest pieces the fights get long: 56 of the 58 stops are B's.
 
 Read, not run: nothing here says what the characters do after their stop.
+
+## Again after step B
+
+The same 68 fights by the same seeds, and two each, by seeds 1 and 2 against `kfm`, of the eight characters whose basic states step B made whole: `DivineAthena`, `DivineMorrigan`, `DivinePsy`, `cvsgouki`, `cvskyo`,
+`cvsvega`, `dio` and `ss3goku`. 84 fights, made on the headless build with the lines of probe 93, so that what turns, sizes, blends and covers a picture and each explod are compared too.
+
+### Expected, before the run
+
+- As before: up to its end or the tick before its first stop by name each fight is equal, 0 differ, in the three forms.
+- No stop by AngleSet, AngleAdd, AngleDraw, Trans, EnvColor or ModifyExplod, in any.
+- **46 fights go to their end**: those of the 20 characters the count refuses nothing of (`apelao`'s eight, and two each of `DivineBlair`, `DivineEliza`, `DivineHiryu`, `DivineJill`, `DivineJuli`, `DivineKFG`, `DivineKFM`,
+  `DivineLilith`, `DivineMai`, `DivineMorrigan`, `DivinePoison`, `DivinePsy`, `DivineRobert`, `DivineRock`, `DivineSkullo`, `DivineTia`, `DivineYuka`, `Gambit` and `Haggar`). A stop here is one the count does not see.
+- **The other 38 stop, or end, by what their character has left**: Projectile's `projhitanim`, `projremanim` and `projcancelanim` (`DivineAkuma`, `DivineKyosuke`, `DivineSagat`, `testp-xhd`, `dio`, `ss3goku` and the nine
+  of `cvs...`), IsHelper with an argument (`DivineAthena`, `Cyclops`, `dio`), a helper of type player (`Axel`, `Cyclops`), the form Discard (`vegettob2`).
+- I expect errors: these fights reach for the first time most of what the characters do.
