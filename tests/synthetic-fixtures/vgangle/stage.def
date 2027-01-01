@@ -1,9 +1,9 @@
-; vgturn's own stage, written for vibugen: oracle/config/stage/oracle.def with a fill colour that is not black, so that
+; vgangle's own stage, written for vibugen: oracle/config/stage/oracle.def with a fill colour that is not black, so that
 ; a transparent pixel drawn opaque shows, and nothing else to draw.
 
 [Info]
-name = "vgturn"
-displayname = "vgturn"
+name = "vgangle"
+displayname = "vgangle"
 mugenversion = 1.0
 
 [Camera]

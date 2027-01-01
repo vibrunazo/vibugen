@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Probe 95's expectation (p95-turned.md), written for vibugen before any shot: what IKEMEN GO draws of vgturn's ten cases, worked out from
-what is read in its source, and its comparison with shots of stock.
+"""Probe 95's expectation (p95-turned.md), written for vibugen before any shot: what IKEMEN GO draws of vgangle's ten cases, worked out from
+what is read in its source, and its comparison with shots of stock. Two things were set right after the run (p95-turned.md, Found).
 
-    p95-check.py <assets folder (vibugen -assets)> <trace> <folder of shots, p95-shot-<tick + 1>.png> [<folder for the predictions>]
+    p95-check.py <assets folder (vibugen -assets)> <trace> <folder of shots> [<a shot's name, its tick for {N}>] [--ours r,g,b]
 
-A picture's axis is at 640 + 3 * (x + facing * H * scale x * the element's offset) across and as much down from row 600; round that point it is
+The name is gold-{N}.png when left out, IKEMEN GO's committed shots. --ours is for what vibugen's views draw (TestTurnedImage): the stage's
+colour is that, and the stage has something of its own, a line on the ground or a body, which an EnvColor must hide.
+
+A picture's axis is at 640 + 3 * (x + facing * scale x * the element's offset) across, whether H mirrors the element or not, and as much down from
+row 600; round that point it is
 sized first and then turned, to the left when it faces right and to the right when it faces left. A pixel of the screen shows the pixel of the
-picture its middle falls into. Where that middle is all but on an edge between two of them either may show, so what is counted is how many
-pixels are another colour, against the same drawn otherwise: turned the other way, or turned before it is sized.
+picture its middle falls into; along a turned picture's edges IKEMEN GO mixes the two sides. So a pixel of a turned one differs when a channel is
+outside what it and its eight neighbours have here, and the same is counted for it drawn otherwise: turned the other way, or before it is sized.
 """
 import importlib.util
 import os
@@ -21,6 +25,7 @@ P = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(P)
 NONE, ADD, SUB = 0, 1, 2
 FILL = (64, 96, 128)
+STAGES = (slice(0, 720), slice(180, 230)), (slice(598, 602), slice(160, 1120)) # where vibugen's stages have something: a body, the line
 PLAIN = (NONE, 255, 0)
 START, TICKS = 150, 20
 # by case: the action, AngleDraw's angle and scale, and how it is blended
@@ -58,6 +63,14 @@ def put(img, rgba, axis, at, size, angle, blend, turned_first=False):
     return there
 
 
+def differ(shot, img, turned):
+    low, high = img, img
+    if turned:
+        near = np.stack([np.roll(img, (dy, dx), (0, 1)) for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+        low, high = near.min(axis=0), near.max(axis=0)
+    return int(((shot < low - 1) | (shot > high + 1)).any(axis=2)[:, 160:1120].sum())
+
+
 def predict(assets, tick, es, way=1, turned_first=False):
     k = (tick - START) // TICKS
     action, angle, scale, blend = CASES[k]
@@ -77,7 +90,7 @@ def predict(assets, tick, es, way=1, turned_first=False):
             sx, sy, off = facing * scale[0], scale[1], (0, 0)
             if action == 1201:
                 sx, off = -sx, (20, -30)
-            touched |= put(img, *sprite(assets, 200, 0, player), (640 + 3 * (x + sx * off[0]), 600 + 3 * sy * off[1]), (sx, sy), way * angle * facing, blend, turned_first)
+            touched |= put(img, *sprite(assets, 200, 0, player), (640 + 3 * (x + abs(sx) * facing * off[0]), 600 + 3 * sy * off[1]), (sx, sy), way * angle * facing, blend, turned_first)
         if k >= 7:
             explod(EXPLODS[1][0])
     if k >= 7:
@@ -86,24 +99,33 @@ def predict(assets, tick, es, way=1, turned_first=False):
 
 
 def main():
-    assets, trace, shots = sys.argv[1:4]
+    global FILL
+    args = sys.argv[1:]
+    ours = '--ours' in args
+    if ours:
+        FILL = tuple(int(c) for c in args.pop(args.index('--ours') + 1).split(','))
+        args.remove('--ours')
+    assets, trace, shots = args[:3]
+    name = args[3] if len(args) > 3 else 'gold-{N}.png'
     bad = 0
     for k in range(len(CASES)):
         tick = START + TICKS * k + TICKS // 2
         es = [(int(e[4]), float(e[10]), int(e[19])) for e in P.trace_tick(trace, tick)[1]]
-        shot = np.array(Image.open(os.path.join(shots, f'p95-shot-{tick + 1}.png')).convert('RGB')).astype(int)
+        shot = np.array(Image.open(os.path.join(shots, name.replace('{N}', str(tick)))).convert('RGB')).astype(int)
         counts = []
         for way, turned_first in ((1, False), (-1, False), (1, True)) if CASES[k][1] else ((1, False),):
             img, touched = predict(assets, tick, es, way, turned_first)
-            counts.append(int((np.abs(shot - img).max(axis=2) > 1)[:, 160:1120].sum()))
-            if len(counts) == 1 and len(sys.argv) > 4:
-                os.makedirs(sys.argv[4], exist_ok=True)
-                Image.fromarray(img.astype(np.uint8)).save(os.path.join(sys.argv[4], f'predict-{tick}.png'))
+            stage = 0
+            if ours and k < 8:
+                for at in STAGES:
+                    stage += int((shot[at] != FILL).any(axis=2).sum())
+                    img[at] = shot[at]
+            counts.append(differ(shot, img, CASES[k][1]))
         area = int(touched.sum())
-        allowed = area // 50 if CASES[k][1] else 0
-        ok = counts[0] <= allowed and all(c > 10 * max(1, counts[0]) for c in counts[1:] if c != counts[0])
+        ok = counts[0] == 0 and all(c > area // 10 for c in counts[1:2] + (counts[2:] if CASES[k][2] != (1, 1) else []))
+        ok = ok and (not ours or k >= 8 or stage > 500)
         bad += not ok
-        print(f"case {k}, tick {tick}: {counts[0]} pixels differ of {area} (at most {allowed})" + (f"; the other way {counts[1]}, turned first {counts[2]}" if counts[1:] else '') + ('' if ok else ' WRONG'),
+        print(f"case {k}, tick {tick}: {counts[0]} pixels differ of {area}" + (f"; the other way {counts[1]}, turned first {counts[2]}" if counts[1:] else '') + ('' if ok else ' WRONG'),
               f'the sides {shot[300, 40].tolist()}' if k >= 7 else '')
     print(f'{len(CASES)} cases, {bad} wrong')
 

@@ -1,0 +1,194 @@
+; vgangle's states, written for vibugen. Constants: the same as vggold's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+; Every tick, from the first: the fight screen's bars off.
+[Statedef -2]
+
+[State -2, no bars]
+type = AssertSpecial
+trigger1 = 1
+flag = nobardisplay
+
+[State -2, the cases]
+type = ChangeState
+trigger1 = gametime = 150 && !ishelper
+value = 1200
+
+; Ten cases of 20 ticks each (oracle/probes/p95-turned.md). P1 faces right at -50, P2 left at 50, drawn over P1.
+[Statedef 1200]
+type = S
+movetype = I
+physics = N
+anim = 1200
+ctrl = 0
+velset = 0, 0
+
+[State 1200, apart]
+type = PosSet
+trigger1 = 1
+x = ifelse(teamside = 1, -50, 50)
+
+[State 1200, no push]
+type = PlayerPush
+trigger1 = 1
+value = 0
+
+[State 1200, P2 above]
+type = SprPriority
+trigger1 = 1
+value = ifelse(teamside = 2, 1, 0)
+
+[State 1200, case 2, its picture]
+type = ChangeAnim
+trigger1 = time = 40
+value = 1201
+
+[State 1200, case 3, its picture]
+type = ChangeAnim
+trigger1 = time = 60
+value = 1200
+
+[State 1200, case 5, its picture]
+type = ChangeAnim
+trigger1 = time = 100
+value = 1202
+
+[State 1200, case 6, its picture]
+type = ChangeAnim
+trigger1 = time = 120
+value = 1200
+
+[State 1200, case 0]
+type = AngleDraw
+trigger1 = time = [0, 19]
+value = 30
+
+[State 1200, case 1]
+type = AngleDraw
+trigger1 = time = [20, 39]
+value = 30
+scale = 2, .5
+
+[State 1200, case 2]
+type = AngleDraw
+trigger1 = time = [40, 59]
+value = 30
+
+[State 1200, case 3]
+type = AngleDraw
+trigger1 = time = [60, 79]
+value = -100
+scale = .75, -1.5
+
+[State 1200, case 4]
+type = Trans
+trigger1 = time = [80, 99]
+trans = addalpha
+alpha = 128, 128
+
+[State 1200, case 5]
+type = Trans
+trigger1 = time = [100, 119]
+trans = none
+
+[State 1200, case 6]
+type = Trans
+trigger1 = time = [120, 139]
+trans = sub
+
+[State 1200, case 7 on, explod 1]
+type = Explod
+trigger1 = time = 140 && teamside = 1
+anim = 1210
+id = 1
+postype = p1
+pos = 20, -100
+bindtime = 1
+removetime = -1
+ontop = 1
+
+[State 1200, case 7 on, explod 2]
+type = Explod
+trigger1 = time = 140 && teamside = 1
+anim = 1210
+id = 2
+postype = p1
+pos = 50, -100
+bindtime = 1
+removetime = -1
+sprpriority = 5
+
+[State 1200, case 7 on, explod 3]
+type = Explod
+trigger1 = time = 140 && teamside = 1
+anim = 1210
+id = 3
+postype = p1
+pos = 80, -100
+bindtime = 1
+removetime = -1
+sprpriority = 3
+under = 1
+
+[State 1200, case 8]
+type = EnvColor
+trigger1 = time = 160 && teamside = 1
+value = 200, 100, 50
+time = 20
+
+[State 1200, case 9]
+type = EnvColor
+trigger1 = time = 180 && teamside = 1
+value = 50, 100, 200
+time = 20
+under = 1

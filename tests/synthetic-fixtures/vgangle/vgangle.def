@@ -1,0 +1,16 @@
+; A synthetic fixture character for how pictures are turned, sized, blended and covered (probe 95: oracle/probes/p95-turned.md), written for
+; vibugen. vggold's art and stage; from game time 150 on both players step through the cases of state 1200, 20 ticks each.
+[Info]
+name = "vgangle"
+displayname = "vgangle"
+mugenversion = 1.1
+localcoord = 320, 240
+author = "vibugen"
+
+[Files]
+cmd = vgangle.cmd
+cns = vgangle.cns
+st = vgangle.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgangle.air
