@@ -956,7 +956,7 @@ one. `hitdef.guard_dist_x`: the two hit detections' guard distance and, at the n
 MoveReversed (5641-5669), the tick's count (12040, 12552). `counter_hit`: MoveCountered alone. What TargetVelSet and BindToTarget write (`vel`, `pos`, the bind): as VelSet, PosSet and TargetBind do.
 An explod of GameMakeAnim: as any other, and NumExplod counts it.
 
-**Planted**: 149 errors ("part A: "), 149 caught: 116 by the two probes, 4 by the harness's `char` and `turns`, 5 by its `drawn`, 7 by the four-way and 17 by `TestStoredParams`, which with its fixture `vgstored` was made for those that nothing else caught.
+**Planted**: 149 errors ("part A: "), 149 caught: 137 by the two probes and `TestStoredParams`, which with its fixture `vgstored` was made for those that nothing else caught, 2 each by the harness's `char`, `turns` and `drawn`, and 6 by the four-way.
 
 **The deletion sweep** over the new and changed lines (2027-01-01): 187 deletions, 152 caught by the two probes, the harness and the four-way, 35 by nothing there. Three of the 35
 are caught by what `TestStoredParams` reads since (whose target BindToTarget asks for, for how long, and MoveHitReset's counter), and four by Bola's supers and the KO probe: they are old lines in a new shape. **Unchecked**, 28:
