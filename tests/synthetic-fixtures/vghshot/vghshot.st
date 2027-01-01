@@ -1999,11 +1999,119 @@ velset = 0, 0
 [State 1621, whom it asks after]
 type = VarSet
 trigger1 = time = 1
-var(7) = root, var(7)
+var(5) = root, var(5)
 
 [State 1621, gone]
 type = DestroySelf
 trigger1 = time >= 20
+
+; W: two of his helpers, each with a blow for its own side, on one tick
+[Statedef 422]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 422, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 422, the one]
+type = Helper
+trigger1 = time = 0
+id = 7
+stateno = 1623
+pos = const240p(45), 0
+
+[State 422, the other]
+type = Helper
+trigger1 = time = 0
+id = 8
+stateno = 1624
+pos = const240p(75), 0
+facing = -1
+
+[Statedef 522]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 522, its place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[Statedef 1623]
+type = S
+movetype = A
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1623, a blow]
+type = HitDef
+trigger1 = time = 3
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+affectteam = F
+
+[State 1623, gone]
+type = DestroySelf
+trigger1 = time >= 40
+
+[Statedef 1624]
+type = S
+movetype = A
+physics = N
+anim = 210
+velset = 0, 0
+
+[State 1624, a blow]
+type = HitDef
+trigger1 = time = 3
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+guard.pausetime = 5, 7
+sparkno = -1
+guard.sparkno = -1
+ground.type = high
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = const240p(-3)
+air.velocity = const240p(-2), const240p(-3)
+getpower = 40, 20
+givepower = 25, 10
+affectteam = F
+
+[State 1624, gone]
+type = DestroySelf
+trigger1 = time >= 40
 
 ; run k, player 1: his own helper's blow ends the round
 [Statedef 440]
@@ -2089,7 +2197,7 @@ ctrl = 1
 [State +1, whom the first helper was]
 type = VarSet
 trigger1 = numhelper(7)
-var(7) = helper(7), id
+var(5) = helper(7), id
 ignorehitpause = 1
 
 [State +1, numtarget]
@@ -2284,10 +2392,10 @@ trigger1 = 1
 var(41) = gethitvar(recovertime)
 ignorehitpause = 1
 
-[State +1, playeridexist(var(7))]
+[State +1, playeridexist(var(5))]
 type = VarSet
 trigger1 = 1
-var(42) = playeridexist(var(7))
+var(42) = playeridexist(var(5))
 ignorehitpause = 1
 
 [State +1, playeridexist(57)]
@@ -2392,7 +2500,7 @@ ignorehitpause = 1
 type = DestroySelf
 trigger1 = ishelper && roundno = 1
 trigger1 = root, var(1) = 0
-trigger1 = gametime = 1384 || gametime = 1464 || gametime = 1594 || gametime = 1654 || gametime = 1714 || gametime = 1754
+trigger1 = gametime = 1384 || gametime = 1464 || gametime = 1594 || gametime = 1654 || gametime = 1714 || gametime = 1754 || gametime = 1814
 ignorehitpause = 1
 
 ; a win pose, for run k
@@ -2432,7 +2540,7 @@ ctrl = 0
 [State -2, before a case]
 type = ChangeState
 trigger1 = !ishelper && var(1) = 0 && roundno = 1
-trigger1 = gametime = 1276 || gametime = 1386 || gametime = 1466 || gametime = 1596 || gametime = 1656 || gametime = 1716
+trigger1 = gametime = 1276 || gametime = 1386 || gametime = 1466 || gametime = 1596 || gametime = 1656 || gametime = 1716 || gametime = 1756
 value = ifelse(teamside = 1, 450, 550)
 ctrl = 0
 
@@ -2545,6 +2653,11 @@ value = ifelse(teamside = 1, 420, 520)
 type = ChangeState
 trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1724
 value = ifelse(teamside = 1, 421, 521)
+
+[State -2, case W]
+type = ChangeState
+trigger1 = !ishelper && var(1) = 0 && roundno = 1 && gametime = 1764
+value = ifelse(teamside = 1, 422, 522)
 
 [State -2, run k, the KO]
 type = ChangeState

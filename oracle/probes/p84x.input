@@ -1,7 +1,7 @@
 # Probe 84 (p84-helper-shots.md): vghshotb makes the helpers; player 1 holds back in case J; player 2 presses a as he bounces and as he lies in case S.
 seed 12345
 pmtime 0
-frames 1764
+frames 1824
 822-836 p1 L
 1531-1531 p2 a
 1555-1555 p2 a

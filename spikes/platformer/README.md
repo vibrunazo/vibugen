@@ -951,3 +951,19 @@ give the same answers. From memory and now checked: a plain ray does ignore the 
 - **One question to the level** (`check/queries.gd -- cost`): a ray 1.1 us, a box 1.3, a body 1.8.
 
 A phone was not timed.
+
+## Whom a blow hits that is not for the other side alone
+
+The hero is one side and every enemy the other, whatever character they are. So `affectteam` means in the level what it means in a fight of one against several:
+
+| | E, the default | B | F |
+|---|---|---|---|
+| from the hero or a helper of his | the enemies and their helpers | those, and the hero and his helpers | the hero and his helpers |
+| from an enemy or a helper of his | the hero and his helpers | those, and every enemy and every enemy's helper | the enemies and their helpers |
+
+Nobody is hit by what he strikes himself, and a player by no projectile of his own or of his helpers', as in IKEMEN GO.
+
+This is not only on paper: Bola's 1600 fires a projectile with B, 1,000 wide to each side. So an enemy Bola who lands from it throws up the other enemies on that height with the hero, also those nobody sees.
+
+**Expected** (`both_sides`, written before its run): the hero, the second Bola and a third one stand on the floor. The hero's 1600 takes 40 from both of them and nothing from him. The second one's takes 40 from the hero and from the third, and nothing from himself. The same projectile with F
+from the hero takes nothing from anybody; from the second one, 40 from the third alone.

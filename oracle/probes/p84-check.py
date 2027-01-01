@@ -10,7 +10,7 @@ localcoord 320; in p84x the WinMUGEN one at 640. It prints what differs, then a 
 import re
 import sys
 
-LENGTHS = [70, 60, 40, 90, 60, 100, 70, 70, 60, 70, 60, 60, 60, 60, 90, 60, 110, 80, 130, 60, 60, 40]
+LENGTHS = [70, 60, 40, 90, 60, 100, 70, 70, 60, 70, 60, 60, 60, 60, 90, 60, 110, 80, 130, 60, 60, 40, 60]
 T0, _t = {}, 204
 for _i, _n in enumerate(LENGTHS):
     T0[chr(65 + _i)] = _t
@@ -250,6 +250,18 @@ def main():
     of('V', 81, 'v.helper exists', 0, 4, 5, 10)
     of('V', ME, 'v.helper exists', 1, 2, 3, 4)
     of('V', ME, 'v.helper exists', 0, 5, 10)
+    # W: two of one player's, each hit by the other on one tick, and all the power is his
+    for id, other in ((82, 83), (83, 82)):
+        of('W', id, 'life', 1000, 3)
+        of('W', id, 'state', 5000, 3)
+        of('W', id, 'life', 970, 4, 20)
+        of('W', id, 'targets', 1, 3)
+        of('W', id, 'v.target', other, 4)
+    of('W', ME, 'power', 1130, 4, 20)
+    of('W', ME, 'targets', 0, 3, 4)
+    of('W', ME, 'life', 1000, 4, 20)
+    of('W', HE, 'life', 1000, 4, 20)
+    of('W', HE, 'power', 1000, 4, 20)
     # N: the player's, however far down
     shot('N', 5, lambda k: -14 + 8 * (k - 2), 2, 9)
     of('N', HE, 'state', 5000, 10)

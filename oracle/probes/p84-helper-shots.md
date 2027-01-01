@@ -53,6 +53,7 @@ expectations were written before any run and corrected after the first; the resu
 | T | 1604 | M again, neither of type AP | both on T + 7, 80 power |
 | U | 1664 | a helper's projectile with `id = 4` hits; then player 1's blows with `nochainid = 4` on T + 14 and `nochainid = 3` on T + 24 | the first does not land: whose blow the last one was is written as the root's id (837), and so it was player 1's own. The second does |
 | V | 1724 | a helper ends on T + 4, and one made after it asks for it by its id on every tick | `PlayerIDExist` is 0 for it on T + 4 already, for `DestroySelf` marks the one that ends at once; 1 for its player, whose turn was before, and 0 on T + 5 |
+| W | 1764 | two helpers of player 1's, 30 apart and face to face, each with an F blow on one tick | both are hit on T + 3, a target of the other's each; 130 power for player 1, twice 40 and twice 25. Player 2 is not hit, and player 1 has no target |
 | k | | a helper's blow of 2000 on its own player | player 2 wins, unhurt, by the other's own doing (17) |
 
 In every case `IsHomeTeam` is 1 for player 1's side and 0 for player 2's.
@@ -76,5 +77,10 @@ Run on 2026-12-31 on the headless build and on stock IKEMEN GO, in all three run
 
 **Then the fixture lost one case and changed one read** for vibugen's build: C's seventh `postype`, `none`, is IKEMEN GO's own for a Projectile and outside the scope table, and so is the redirect `p2`, which the state +1 used once (`p2, id`; now `p2stateno`). The runs again: 493, 493 and 13 checks, 0 differ, stock and
 headless equal on as many lines.
+
+**Cases U and V** were added for two errors planted in the runtime that no case caught, and committed before their run. 566, 566 and 13 checks; one differed in each of the first two: player 1 still found the helper on T + 5 of V. A mistake of the fixture's, older than V: the variable that keeps whom to ask after is counted up by
+the characters' command files, so he asked after the next one. With a variable of its own, 0 differ; stock and headless equal on 6,439, 6,435 and 3,710 lines. Case D had asked after nobody and been right by luck.
+
+**Case W** (2026-12-31) was asked for by the review and committed before its run.
 
 **The runtime** (`TestHelperShotProbe`), against the headless build's traces, all three runs in the three forms: 0 differ.
