@@ -1,0 +1,281 @@
+; Constants: ordinary values, written for this fixture; every length differs from the other character's in the world.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 10
+airjuggle = 15
+sparkno = 3
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 11
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 0, 0
+
+[Velocity]
+walk.fwd = 2.5
+walk.back = -2.25
+run.fwd = 4.5, 0
+run.back = -4.5, -3.75
+jump.neu = 0, -8.5
+jump.back = -2.5
+jump.fwd = 2.5
+runjump.back = -2.5, -8
+runjump.fwd = 4, -8
+airjump.neu = 0, -8
+airjump.back = -2.5
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = 0.5
+stand.friction = .85
+crouch.friction = .82
+
+; Probe 87 (oracle/probes/p87-nothing-and-no-cost.md). Player 1 strikes player 2, who has 15 points to fall with: 600 throws up, 601 strikes twice, 602 and
+; 603 once each. Player 2 stands in 700 until he is struck.
+
+[Statedef 600]
+type = S
+movetype = A
+physics = N
+anim = 211
+juggle = 0
+ctrl = 0
+velset = 0, 0
+
+[State 600, his place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(20) - camerapos x
+y = 0
+
+[State 600, the first, for nothing]
+type = HitDef
+trigger1 = time = 2
+attr = S, NA
+damage = 30, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+guard.sparkno = -1
+ground.type = low
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = 0, const240p(-6)
+air.velocity = 0, const240p(-4)
+fall = 1
+air.fall = 1
+
+[State 600, the next]
+type = ChangeState
+trigger1 = time = 8
+value = 601
+
+[Statedef 601]
+type = S
+movetype = A
+physics = N
+anim = 211
+juggle = 10
+ctrl = 0
+velset = 0, 0
+
+[State 601, no count, for the first of the two]
+type = AssertSpecial
+trigger1 = time < 6
+flag = nojugglecheck
+
+[State 601, the first of the two]
+type = HitDef
+trigger1 = time = 2
+attr = S, NA
+damage = 31, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+guard.sparkno = -1
+ground.type = low
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = 0, const240p(-6)
+air.velocity = 0, const240p(-4)
+fall = 1
+air.fall = 1
+
+[State 601, the second]
+type = HitDef
+trigger1 = time = 8
+attr = S, NA
+damage = 32, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+guard.sparkno = -1
+ground.type = low
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = 0, const240p(-6)
+air.velocity = 0, const240p(-4)
+fall = 1
+air.fall = 1
+
+[State 601, the next]
+type = ChangeState
+trigger1 = time = 14
+value = 602
+
+[Statedef 602]
+type = S
+movetype = A
+physics = N
+anim = 211
+juggle = 11
+ctrl = 0
+velset = 0, 0
+
+[State 602, more than would be left]
+type = HitDef
+trigger1 = time = 2
+attr = S, NA
+damage = 33, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+guard.sparkno = -1
+ground.type = low
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = 0, const240p(-6)
+air.velocity = 0, const240p(-4)
+fall = 1
+air.fall = 1
+
+[State 602, the next]
+type = ChangeState
+trigger1 = time = 8
+value = 603
+
+[Statedef 603]
+type = S
+movetype = A
+physics = N
+anim = 211
+juggle = 5
+ctrl = 0
+velset = 0, 0
+
+[State 603, more than is left]
+type = HitDef
+trigger1 = time = 2
+attr = S, NA
+damage = 34, 10
+animtype = light
+guardflag = MA
+hitflag = MAF
+pausetime = 8, 10
+sparkno = -1
+guard.sparkno = -1
+ground.type = low
+ground.slidetime = 6
+ground.hittime = 12
+ground.velocity = 0, const240p(-6)
+air.velocity = 0, const240p(-4)
+fall = 1
+air.fall = 1
+
+[State 603, done]
+type = ChangeState
+trigger1 = time = 20
+value = 0
+ctrl = 1
+
+[Statedef 700]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 700, his place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(60) - camerapos x
+y = 0
+
+[Statedef -2]
+
+[State -2, nobody]
+type = VarSet
+trigger1 = gametime = 150
+v = 1
+value = !playeridexist(999999)
+
+[State -2, oneself]
+type = VarSet
+trigger1 = gametime = 150
+v = 2
+value = !playeridexist(id)
+
+[State -2, nobody's]
+type = VarSet
+trigger1 = gametime = 150
+v = 3
+value = !playeridexist(enemy(5), id)
+
+[State -2, the other's]
+type = VarSet
+trigger1 = gametime = 150
+v = 4
+value = !playeridexist(enemy, id)
+
+[State -2, nobody's, as a condition]
+type = VarSet
+trigger1 = gametime = 150
+v = 5
+value = ifelse(playeridexist(enemy(5), id), 1, 2)
+
+[State -2, nobody's, as a trigger]
+type = VarSet
+trigger1 = gametime = 150
+trigger1 = !playeridexist(enemy(5), id)
+v = 6
+value = 1
+
+[State -2, the blows]
+type = ChangeState
+trigger1 = teamside = 1 && gametime = 200
+value = 600
+
+[State -2, who is struck]
+type = ChangeState
+trigger1 = teamside = 2 && gametime = 200
+value = 700

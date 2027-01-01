@@ -1,0 +1,4 @@
+# Probe 87 (p87-nothing-and-no-cost.md): no key; everything goes by game time.
+seed 12345
+pmtime 0
+frames 320

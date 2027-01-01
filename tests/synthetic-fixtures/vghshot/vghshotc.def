@@ -1,0 +1,17 @@
+; Beside vghshota: three places of probe 84 that no case looked at (probe 87: oracle/probes/p87-nothing-and-no-cost.md), written for vibugen.
+; Its pictures, sound and commands are vghshota's. vghshotc.cns says what it does.
+[Info]
+name = "vghshotc"
+displayname = "vghshotc"
+mugenversion = 1.1
+ikemenversion = 1.0
+author = "vibugen"
+
+[Files]
+cmd = vghshota.cmd
+cns = vghshotc.cns
+st = vghshotc.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vghshota.air
+sound = clean.snd
