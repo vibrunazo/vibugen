@@ -2041,6 +2041,7 @@ def swaps():
             ('nojugglecheck not asked for a blow', WORLD, ('var can_juggle: bool = c.no_juggle_check or c.juggle <=', 'var can_juggle: bool = c.juggle <=')),
             ('nojugglecheck not asked for a projectile', WORLD, ('var can_juggle: bool = c.no_juggle_check or not c.char_data', 'var can_juggle: bool = not c.char_data')),
             ('nojugglecheck takes the points all the same', HIT_RESULT, ('\t\tif not c.no_juggle_check:\n', '\t\tif true:\n')),
+            ('a blow with nojugglecheck keeps its cost', HIT_RESULT, ('\t\tif not of_projectile:\n\t\t\tc.juggle = 0\n', '\t\tif not of_projectile and not c.no_juggle_check:\n\t\t\tc.juggle = 0\n')),
             ('nojugglecheck stays', RUNNER, ('\t\te.no_juggle_check = false\n', '')),
             ('PlayerIDExist of one who has ended', ENTITY, ('return world.player_by_id(id_asked) != null', 'return world.entity_by_id(id_asked) != null')),
             ('the second side is the home one', WORLD, ('var home_side := 1 #', 'var home_side := 2 #')),
@@ -2052,6 +2053,7 @@ def swaps():
             ('recovertime as that of a fall', TRIGGERS, ('// MUGEN\'s name for the same (compiler.go 2601)\n\t\tread: func(e string) string { return e + ".ghv.down_recovertime" }}', '//\n\t\tread: func(e string) string { return e + ".ghv.fall_recovertime" }}')),
             ('IsHomeTeam of the other side', TRIGGERS, ('".team_side == " + e + ".world.home_side"', '".team_side != " + e + ".world.home_side"')),
             ('PlayerIDExist as NumHelper', TRIGGERS, ('k: kBool, lo: 0, hi: 1, method: "player_id_exist"', 'k: kInt, lo: 0, hi: maxI32, method: "num_helper"')),
+            ('PlayerIDExist of nothing is 0', TRIGGERS, ('method: "player_id_exist", undef: true}', 'method: "player_id_exist"}')),
             ('nojugglecheck as unguardable', GODOT_GO, ('"nojugglecheck": "no_juggle_check"', '"nojugglecheck": "unguardable"')),
             ):
         add(PF, path, 'side: ' + label, *pairs)
@@ -2061,6 +2063,7 @@ def swaps():
             ('recovertime as that of a fall', EXP, ('push_i(c.ghv.down_recovertime)', 'push_i(c.ghv.fall_recovertime)')),
             ('IsHomeTeam of the other side', EXP, ('push_b(c.team_side == c.world.home_side)', 'push_b(c.team_side != c.world.home_side)')),
             ('PlayerIDExist turned round', EXP, ('push_b(c.player_id_exist(pop().to_i()))', 'push_b(not c.player_id_exist(pop().to_i()))')),
+            ('PlayerIDExist of nothing is 0', EXP, ('if not top().is_undefined():\n\t\t\t\t\tpush_b(c.player_id_exist(', 'if true:\n\t\t\t\t\tpush_b(c.player_id_exist(')),
             ('nojugglecheck as unguardable', CTRL, ('\t\t\t\t\t\tcrun.no_juggle_check = enable\n', '\t\t\t\t\t\tcrun.unguardable = enable\n')),
             ('nojugglecheck by a number not its own', CTRL, ('const ASF_NOJUGGLECHECK := 16', 'const ASF_NOJUGGLECHECK := 32')),
             ("a blow's side not read", CTRL, ('\t\t\thd.affectteam = Exp.eval_i(v[0], c)\n', '\t\t\tpass\n')),

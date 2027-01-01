@@ -1,0 +1,8 @@
+players: vghshotc 1.1, vghshotc 1.1
+states entered: 0 600 601 602 603 / 0 700 5000 5020 5030 5050 5100 5101
+vghshotc ran: AssertSpecial, ChangeState, HitDef, PosSet, VarAdd, VarSet
+vghshotc read: CameraPos, Const240p, GameTime, ID, IfElse, PlayerIDExist, TeamSide, Time
+common states: 0 190 191 5000 5020 5030 5050 5100 5101 5900
+common ran: ChangeAnim, ChangeState, Explod, FallEnvShake, HitFallDamage, HitFallVel, HitVelSet, PlaySnd, PosAdd, PosFreeze, PosSet, StateTypeSet, VarRangeSet, VarSet, VelAdd, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, CanRecover, Command, Const, Const240p, Floor, GetHitVar, HitFall, HitOver, HitShakeOver, IfElse, Pos, RoundNo, RoundsExisted, SelfAnimExist, SysVar, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.2 191.1 5000.2 5000.4 5000.5 5000.6 5020.2 5020.4 5020.5 5030.2 5030.3 5030.4 5050.1 5050.2 5050.3 5050.6 5100.2 5100.3 5100.4 5100.5 5100.6 5100.7 5100.9 5100.10 5100.11 5100.12 5100.13 5101.1 5101.2 5101.3 5101.4 5101.5 5900.1 5900.2 5900.3

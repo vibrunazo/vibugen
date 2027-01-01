@@ -28,3 +28,7 @@ From 200 player 1 strikes player 2, who has 15 points:
 | 601 | 32, without it, six ticks of the state later | lands and takes none, for the cost is 0 by now, 907 |
 | 602, 11 | 33 | lands, 874: 15 were left. If the second blow of 601 had cost its 10, this one would not |
 | 603, 5 | 34 | does not land: 4 are left |
+
+## Run (2027-01-01)
+
+IKEMEN GO is as expected: 14 checks, 0 differ; stock equal on 960 lines. `TestHelperShotProbe`'s `p87`: 0 differ in the three forms. The review's three errors, planted again, are caught: `PlayerIDExist` of nothing read as 0 in the written code and in the interpreter, and the cost kept under `nojugglecheck`.

@@ -68,19 +68,21 @@ func TestHelperHitProbe(t *testing.T) {
 // TestHelperShotProbe: probe 84 (oracle/probes/p84-helper-shots.md) on the runtime in the three forms, each of the pair as the one that has
 // helpers (p84, p84x): whose a helper's projectile is and what it has of the helper, affectteam B and F of a blow and of a projectile,
 // nojugglecheck, and what HitVel, PlayerIDExist, IsHomeTeam and GetHitVar(recovertime) say on every tick. p84k: a round that a blow of the
-// loser's own helper ends.
+// loser's own helper ends. p87 (oracle/probes/p87-nothing-and-no-cost.md): PlayerIDExist of nothing, and that a blow with nojugglecheck
+// leaves no cost for the next one.
 func TestHelperShotProbe(t *testing.T) {
 	needGodot(t)
 	dir := filepath.Dir(withCommon(t, "vghshot", "vghshota.def"))
 	chars := map[string]*pushChar{}
-	for _, name := range []string{"vghshota", "vghshotb"} {
+	for _, name := range []string{"vghshota", "vghshotb", "vghshotc"} {
 		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
 	}
-	for run, players := range map[string][]string{"p84": {"vghshota", "vghshotb"}, "p84x": {"vghshotb", "vghshota"}, "p84k": {"vghshota", "vghshotb"}} {
+	for run, players := range map[string][]string{"p84": {"vghshota", "vghshotb"}, "p84x": {"vghshotb", "vghshota"}, "p84k": {"vghshota", "vghshotb"},
+		"p87": {"vghshotc", "vghshotc"}} {
 		t.Run(run, func(t *testing.T) {
 			t.Parallel()
 			probeScenario(t, run, players, chars, -1)
