@@ -1,0 +1,18 @@
+; A clean-room fixture character for values that are one of two and that something is added to or scaled by (probe 85:
+; oracle/probes/p85-one-of-two.md), written for vibugen. Its sprites and sound (clean.sff, clean.snd) are drawn in code by
+; compiler/fixtures. Its common states are IKEMEN GO's own. vgsum.cns says what it does.
+[Info]
+name = "vgsum"
+displayname = "vgsum"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgsum.cmd
+cns = vgsum.cns
+st = vgsum.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgsum.air
+sound = clean.snd

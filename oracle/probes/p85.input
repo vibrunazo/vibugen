@@ -1,0 +1,4 @@
+# Probe 85 (p85-one-of-two.md): no key; everything goes by game time.
+seed 12345
+pmtime 0
+frames 360
