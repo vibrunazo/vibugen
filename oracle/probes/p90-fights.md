@@ -66,3 +66,5 @@ The same 68 fights by the same seeds, and two each, by seeds 1 and 2 against `kf
 - **The other 38 stop, or end, by what their character has left**: Projectile's `projhitanim`, `projremanim` and `projcancelanim` (`DivineAkuma`, `DivineKyosuke`, `DivineSagat`, `testp-xhd`, `dio`, `ss3goku` and the nine
   of `cvs...`), IsHelper with an argument (`DivineAthena`, `Cyclops`, `dio`), a helper of type player (`Axel`, `Cyclops`), the form Discard (`vegettob2`).
 - I expect errors: these fights reach for the first time most of what the characters do.
+
+(Before its second run: `dio`'s and `ss3goku`'s intros go on past tick 200, and a key pressed in an intro skips it, which the runtime stops at by name. Their four fights are made again with keys from tick 400 on.)

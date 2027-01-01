@@ -4,7 +4,8 @@ common states, through fight-gen.py's generated keys. Nothing it writes may be c
   python -B oracle/probes/p90-fights.py <release> <headless.exe> <work folder> <opponent> <seeds, 1,2> <character> [<character> ...]
 
 A character is named by its folder beside the repository, as in docs/benchmark-count.md; its .def is the one TestBenchmarkCount takes. An even seed puts the
-character on the right, with both sides' power full. It leaves <work>/<character>-<opponent>-<seed>.trace and .replay and <work>/fights.list, for TestLocalFights (VG_FIGHTS).
+character on the right, with both sides' power full. The keys begin on tick 200, or on the one
+after an @, as in dio@400: one pressed while a long intro goes on would skip it, which the runtime stops at by name. It leaves <work>/<character>-<opponent>-<seed>.trace and .replay and <work>/fights.list, for TestLocalFights (VG_FIGHTS).
 """
 import concurrent.futures
 import glob
@@ -45,6 +46,8 @@ def main():
     release, engine, work, other, seeds, *names = sys.argv[1:]
     work = os.path.abspath(work)
     defs = found()
+    begins = {n: at or "200" for n, _, at in (a.partition("@") for a in names)}
+    names = list(begins)
     shutil.rmtree(os.path.join(work, "chars"), ignore_errors=True)
     os.makedirs(os.path.join(work, "chars"), exist_ok=True)
     for n in {*names, other}:  # one folder each, by the character's name: run.sh's list is parted by spaces
@@ -55,7 +58,7 @@ def main():
         pair = (name, other) if seed % 2 else (other, name)
         run = f"{name}-{other}-{seed}"
         script = os.path.join(work, run + ".input")
-        subprocess.run([sys.executable, "-B", os.path.join(REPO, "oracle/probes/fight-gen.py"), *[cmd_of(defs[n]) for n in pair], str(seed), str(TICKS), script, "200"],
+        subprocess.run([sys.executable, "-B", os.path.join(REPO, "oracle/probes/fight-gen.py"), *[cmd_of(defs[n]) for n in pair], str(seed), str(TICKS), script, begins[name]],
                        check=True, stdout=subprocess.DEVNULL)
         slot = free.pop()
         rel = subprocess.run(["bash", "-c", 'realpath --relative-to="$(cd "$1" && pwd)" "$(cd "$2" && pwd)"', "-", REPO, os.path.join(work, "chars")], check=True, capture_output=True, text=True).stdout.strip()
