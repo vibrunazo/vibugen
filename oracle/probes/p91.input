@@ -1,0 +1,4 @@
+# Probe 91 (p91-who-is-left.md): no key; everything goes by game time.
+seed 12345
+pmtime 0
+frames 300

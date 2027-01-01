@@ -47,6 +47,11 @@ type = ChangeState
 trigger1 = !ishelper && gametime = 150
 value = 400
 
+[State -2, the one with one point of life dies (probe 91)]
+type = LifeSet
+trigger1 = !ishelper && life = 1 && gametime = 170
+value = 0
+
 [Statedef +1]
 
 [State +1, numenemy]
@@ -218,3 +223,23 @@ fvar(14) = playerid(var(31)), rootdist x
 type = VarSet
 trigger1 = 1
 fvar(15) = playerid(var(31)), parentdist y
+
+[State +1, one search after another in an expression (probe 91)]
+type = VarSet
+trigger1 = 1
+fvar(16) = p2dist x - 10 * (enemy, p2dist x)
+
+[State +1, the same of whom a helper has]
+type = VarSet
+trigger1 = 1
+fvar(17) = rootdist x - 10 * (playerid(var(31)), rootdist x)
+
+[State +1, and of names]
+type = VarSet
+trigger1 = 1
+var(32) = (p3name = "vgteamc") + 2 * (partner, p3name = "vgteamc") + 4 * (p4name = "vgteamd") + 8 * (enemy, p4name = "vgteamc")
+
+[State +1, whether the partner lives]
+type = VarSet
+trigger1 = 1
+var(33) = 1 + (partner, alive) + 10 * (partner, life)

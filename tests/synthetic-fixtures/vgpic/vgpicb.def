@@ -1,0 +1,18 @@
+; Probe 93 (oracle/probes/p93-pictures.md), written for vibugen: an IKEMEN GO character, on 640 units. What all do is vgpic.st.
+[Info]
+name = "vgpicb"
+displayname = "vgpicb"
+mugenversion = 1.1
+ikemenversion = 1.0
+localcoord = 640, 480
+author = "vibugen"
+
+[Files]
+cmd = vgpicb.cmd
+cns = vgpicb.cns
+st = vgpicb.cns
+st1 = vgpic.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgpicb.air
+sound = clean.snd

@@ -59,6 +59,9 @@ func vgAsked(n int) string {
 
 func vgF(v float32) string { return strconv.FormatFloat(float64(v), 'g', 9, 32) }
 
+// vgXY is the first two of a place's or a size's numbers.
+func vgXY(v []float32) string { return vgF(v[0]) + " " + vgF(v[1]) }
+
 func vgMapI(m map[int32]int32) string {
 	keys := make([]int, 0, len(m))
 	for k := range m {
@@ -185,7 +188,13 @@ func vgPal(name string, p *PalFX) string {
 //	L <id> <own palette effect>                                                          per player and helper
 //	J <playerno> <id> <owner id> status <s> hitpause <n> x <x> y <y>                      per projectile in the list
 //	X <playerno> <id> <owner id> anim <n>                                                per live explod
+//	D <id> angle <draw> <a> <x> <y> scale <x> <y> trans <t> <src> <dst>                  per player and helper whose picture is turned, sized or
+//	  blended by a controller: what AngleDraw, AngleSet, AngleAdd and Trans leave (oracle/probes/p92-pictures.md)
+//	Q <playerno> <id> <owner id> at <x> <y> rel <x> <y> off <x> <y> vel <x> <y> acc <x> <y> face <facing> <relative> <v>
+//	  scale <x> <y> angle <a> trans <t> <src> <dst> post <postype> space <s> bind <id> <time> time <n> rem <n> super <n> pause <n>
+//	  pri <n> layer <n> top <b> under <b> hit <b> hold <b> shadow <r> <g> <b>             per live explod, after its X
 //	F all ... | F bg ...                                                                 global palette effects
+//	N <r> <g> <b> time <n> under <b>                                                     while EnvColor lasts
 //	Z <event>                                                                            sounds and hits this tick
 func vgObserveLua(l *lua.LState) int {
 	var sb strings.Builder
@@ -216,6 +225,10 @@ func vgObserveLua(l *lua.LState) int {
 			continue
 		}
 		fmt.Fprintf(&sb, "L %d %s\n", c.id, vgOwnPal(c.palfx))
+		if c.csf(CSF_angledraw) || c.anglerot != [3]float32{} || c.angleDrawScale != [2]float32{1, 1} || c.trans != TT_default {
+			fmt.Fprintf(&sb, "D %d angle %d %s %s %s scale %s trans %d %d %d\n", c.id, Btoi(c.csf(CSF_angledraw)), vgF(c.anglerot[0]),
+				vgF(c.anglerot[1]), vgF(c.anglerot[2]), vgXY(c.angleDrawScale[:]), c.trans, c.alpha[0], c.alpha[1])
+		}
 	}
 	for pn := range sys.projs {
 		for _, p := range sys.projs[pn] {
@@ -226,9 +239,18 @@ func vgObserveLua(l *lua.LState) int {
 	for pn := range sys.explods {
 		for _, e := range sys.explods[pn] {
 			fmt.Fprintf(&sb, "X %d %d %d anim %d\n", pn, e.id, e.ownerId, e.animNo)
+			fmt.Fprintf(&sb, "Q %d %d %d at %s rel %s off %s vel %s acc %s face %s %s %s scale %s angle %s trans %d %d %d post %d space %d "+
+				"bind %d %d time %d rem %d super %d pause %d pri %d layer %d top %d under %d hit %d hold %d shadow %d %d %d\n", pn, e.id, e.ownerId,
+				vgXY(e.interPos[:]), vgXY(e.relativePos[:]), vgXY(e.offset[:]), vgXY(e.velocity[:]), vgXY(e.accel[:]), vgF(e.facing),
+				vgF(e.relativef), vgF(e.vfacing), vgXY(e.scale[:]), vgF(e.anglerot[0]), e.trans, e.alpha[0], e.alpha[1], e.postype, e.space,
+				e.bindId, e.bindtime, e.time, e.removetime, e.supermovetime, e.pausemovetime, e.sprpriority, e.layerno, Btoi(e.ontop),
+				Btoi(e.under), Btoi(e.removeongethit), Btoi(!e.ignorehitpause), e.shadow[0], e.shadow[1], e.shadow[2])
 		}
 	}
 	fmt.Fprintf(&sb, "F %s | %s\n", vgPal("all", sys.allPalFX), vgPal("bg", sys.bgPalFX))
+	if sys.envcol_time != 0 {
+		fmt.Fprintf(&sb, "N %d %d %d time %d under %d\n", sys.envcol[0], sys.envcol[1], sys.envcol[2], sys.envcol_time, Btoi(sys.envcol_under))
+	}
 	for _, e := range vgEvents {
 		sb.WriteString("Z " + e + "\n")
 	}

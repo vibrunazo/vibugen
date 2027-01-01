@@ -1,0 +1,16 @@
+; Probe 93 (oracle/probes/p93-pictures.md), written for vibugen: a character of the time before MUGEN 1.0, on 320 units. What all do is vgpic.st.
+[Info]
+name = "vgpicc"
+displayname = "vgpicc"
+mugenversion = 04,14,2002
+author = "vibugen"
+
+[Files]
+cmd = vgpicc.cmd
+cns = vgpicc.cns
+st = vgpicc.cns
+st1 = vgpic.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgpicc.air
+sound = clean.snd

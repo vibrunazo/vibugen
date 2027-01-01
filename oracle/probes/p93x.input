@@ -1,0 +1,4 @@
+# Probe 93 (p93-pictures.md): no key; everything goes by game time.
+seed 12345
+pmtime 0
+frames 500

@@ -1,0 +1,17 @@
+; Probe 92 (oracle/probes/p92-blow-at-a-shot.md), written for vibugen: a MUGEN 1.1 character, on 640 units. What all do is vgpblow.st.
+[Info]
+name = "vgpblowb"
+displayname = "vgpblowb"
+mugenversion = 1.1
+localcoord = 640, 480
+author = "vibugen"
+
+[Files]
+cmd = vgpblowb.cmd
+cns = vgpblowb.cns
+st = vgpblowb.cns
+st1 = vgpblow.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgpblowb.air
+sound = clean.snd
