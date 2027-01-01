@@ -24,7 +24,7 @@ Least sure of: an explod of the screen given `postype = p1` by an IKEMEN GO char
 
 ## What came out (run, 2027-01-01)
 
-All agree, 374 checks a run with probe 93's and 373 in `p93c`. Corrected before that, besides the two on probe 93's page:
+All agree, 410 checks a run with probe 93's and 409 in `p93c`; what was added last agreed at its first run. Corrected before that, besides the two on probe 93's page:
 
 - **Whose version counts in state -2**, above: what was read was wrong.
 - In the same case the check had the two look the wrong way, and forgot that `const240p` goes by the width of the state's owner.

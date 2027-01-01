@@ -233,3 +233,15 @@ and top, as Elecbyte's details say (its first sentence says "top-right"), in the
   it does the same is not known.
 - **Where it shows:** an attack that slides its picture back while the character moves forward (Bola's states 220 and
   250) hits from where the picture is, not from where the character stands.
+
+## ModifyExplod places and moves an explod only after a postype
+
+- **Elecbyte** (`docs/sctrls.html`, ModifyExplod): "Syntax is basically the same as Explod", and the controller may change. Nothing is said of a parameter that does nothing.
+- **IKEMEN GO:** in the state of a MUGEN character `space`, `facing`, `vfacing`, `pos`, `random`, `vel` and `accel` change nothing unless a `postype` stands before them (`paramLock`, bytecode.go 6588-7198; its compiler puts them in an order of its own). A
+  `postype` first puts the place, the velocity, the acceleration and the binding back to those of an explod without them. `facing` then turns only one that looks to the right, and `anim` changes nothing at all. Run: probes 93 and 94. MUGEN is not run here.
+- **Where it shows:** a character that moves an explod by `pos` alone sees it stay. 34 of the 47 benchmark characters that compile write a `postype` with theirs.
+
+## A blow can take projectiles away
+
+- **Elecbyte** (`docs/sctrls.html`, HitDef): `hitflag` is made of H, L, A, M, F, D, + and -. There is no P.
+- **IKEMEN GO:** a `P` in it takes away any projectile whose Clsn2 the blow's Clsn1 meets, whatever hits and priority it has left (char.go 13775-13793), and the one who strikes is not hit by it on that tick. Run: probe 92. 18 of the benchmark characters write one.

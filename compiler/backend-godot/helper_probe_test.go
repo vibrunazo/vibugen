@@ -85,7 +85,8 @@ func TestHelperShotProbe(t *testing.T) {
 // TestTeamProbe: probe 88 (oracle/probes/p88-teams.md) from the round's start, in the three forms: who else is in the match (NumEnemy, the
 // names, partner, TeamMode, AILevel), PowerMax, constants and the distances to a helper's player and maker, in two against two, in turns,
 // and with both played by the engine: that one from the tick before the case, since until then the engine presses keys of its own, which the
-// runtime leaves to the game.
+// runtime leaves to the game. p91 (oracle/probes/p91-who-is-left.md): two against two again, of whom one begins with more power than he may
+// have alone, and one dies.
 func TestTeamProbe(t *testing.T) {
 	needGodot(t)
 	chars := compileAll(t, "vgteam", "vgteama", "vgteamb", "vgteamc", "vgteamd")
@@ -95,6 +96,7 @@ func TestTeamProbe(t *testing.T) {
 	}{
 		"p88":  {[]string{"vgteama", "vgteamb", "vgteamc", "vgteamd"}, []string{"teams=1,1"}, -1},
 		"p88t": {[]string{"vgteama", "vgteamb"}, []string{"teams=0,2"}, -1},
+		"p91":  {[]string{"vgteama", "vgteamb", "vgteamc", "vgteamd"}, []string{"teams=1,1", "life=-1,-1,-1,1", "power=-1,3500"}, -1},
 		"p88a": {[]string{"vgteama", "vgteamc"}, []string{"ai=2.9,5.7"}, 149}} {
 		t.Run(run, func(t *testing.T) {
 			t.Parallel()
@@ -109,6 +111,31 @@ func TestSmallProbe(t *testing.T) {
 	needGodot(t)
 	chars := compileAll(t, "vgsmall", "vgsmalla", "vgsmallb")
 	for run, players := range map[string][]string{"p89": {"vgsmalla", "vgsmallb"}, "p89x": {"vgsmallb", "vgsmalla"}} {
+		t.Run(run, func(t *testing.T) {
+			t.Parallel()
+			probeScenario(t, run, players, chars, -1)
+		})
+	}
+}
+
+// TestBlowAtShotProbe: probe 92 (oracle/probes/p92-blow-at-a-shot.md), each way about: a blow with P in its hitflag meets a projectile.
+func TestBlowAtShotProbe(t *testing.T) {
+	needGodot(t)
+	chars := compileAll(t, "vgpblow", "vgpblowa", "vgpblowb")
+	for run, players := range map[string][]string{"p92": {"vgpblowa", "vgpblowb"}, "p92x": {"vgpblowb", "vgpblowa"}} {
+		t.Run(run, func(t *testing.T) {
+			t.Parallel()
+			probeScenario(t, run, players, chars, -1)
+		})
+	}
+}
+
+// TestPictureProbe: probes 93 and 94 (oracle/probes/p93-pictures.md, p94-modifyexplod.md): AngleSet, AngleAdd, AngleDraw, Trans, EnvColor,
+// ModifyExplod and an Explod's space, for a character of MUGEN 1.1, one from before 1.0 and one of IKEMEN GO's.
+func TestPictureProbe(t *testing.T) {
+	needGodot(t)
+	chars := compileAll(t, "vgpic", "vgpica", "vgpicb", "vgpicc")
+	for run, players := range map[string][]string{"p93": {"vgpica", "vgpicb"}, "p93x": {"vgpicb", "vgpica"}, "p93c": {"vgpicc", "vgpica"}} {
 		t.Run(run, func(t *testing.T) {
 			t.Parallel()
 			probeScenario(t, run, players, chars, -1)

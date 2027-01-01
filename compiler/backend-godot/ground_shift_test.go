@@ -135,9 +135,12 @@ func groundDiffs(flat, low []string, scales []float64) (diffs []string, ys int) 
 		same := len(a) == len(b)
 		for j := range min(len(a), len(b)) {
 			key, _, _ := strings.Cut(a[j], "=")
+			if a[0] == "Q" && j > 0 && strings.HasPrefix(a[j-1], "at=") { // an explod's place whole, x and then y
+				key, a[j], b[j] = "y", "y="+a[j], "y="+b[j]
+			}
 			switch {
 			case a[0] == "K" && (key == "camy" || key == "ywb" || key == "prevh" || key == "prevlo"):
-			case key == "y" && (a[0] == "W" || a[0] == "X" || a[0] == "J"):
+			case key == "y" && (a[0] == "W" || a[0] == "X" || a[0] == "J" || a[0] == "Q"):
 				// in the units of the character whose state it is in: vgexplodb counts twice as many
 				shifted := false
 				for _, s := range scales {
@@ -146,7 +149,7 @@ func groundDiffs(flat, low []string, scales []float64) (diffs []string, ys int) 
 				if a[0] == "W" {
 					ys++
 				}
-				same = same && (shifted || a[0] == "X" && a[j] == b[j])
+				same = same && (shifted || (a[0] == "X" || a[0] == "Q") && a[j] == b[j])
 			default:
 				same = same && (a[j] == b[j] || strings.Contains(a[j], "=f:") && strings.HasPrefix(b[j], key+"=f:") &&
 					near(floatOf(a[j]), floatOf(b[j])))

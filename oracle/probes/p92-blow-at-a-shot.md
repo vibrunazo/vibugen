@@ -37,4 +37,4 @@ Least sure of: the exact ticks, and H.
 
 ## What came out (run, 2027-01-01)
 
-All 45 checks agree in both runs, and stock agrees on every `T`, `E` and `P` line. The first run had 3 that did not, all from the fixture and none from what was read: state 420 set `ctrl = 0` itself and the control was never given before, so C could show nothing; and the helper of I stood so near that his player was in the blow's way. Both were corrected, and the expectation was left as it was.
+All 48 checks agree in both runs, case J, added later, at its first, and stock agrees on every `T`, `E` and `P` line. The first run had 3 that did not, all from the fixture and none from what was read: state 420 set `ctrl = 0` itself and the control was never given before, so C could show nothing; and the helper of I stood so near that his player was in the blow's way. Both were corrected, and the expectation was left as it was.

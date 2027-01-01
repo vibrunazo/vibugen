@@ -1,0 +1,10 @@
+players: vgpblowb 1.1, vgpblowa 1.0
+states entered: 0 400 401 402 403 404 405 406 407 420 5000 5001 / 0 500 501 502 503 505 5000 5001
+vgpblowb ran: ChangeState, CtrlSet, DestroySelf, Helper, HitDef, PosSet, Projectile, StateTypeSet, Turn, VarAdd, VarSet
+vgpblowb read: CameraPos, Const240p, Ctrl, GameTime, HitCount, IfElse, IsHelper, MoveContact, MoveHit, NumProj, NumProjID, ProjCancelTime, ProjContactTime, ProjHitTime, TeamSide, Time
+vgpblowa ran: ChangeState, PosSet, Projectile, VarAdd, VarSet
+vgpblowa read: CameraPos, Const240p, Ctrl, GameTime, HitCount, IfElse, IsHelper, MoveContact, MoveHit, NumProj, NumProjID, ProjCancelTime, ProjContactTime, ProjHitTime, TeamSide, Time
+common states: 0 190 191 5000 5001 5900
+common ran: ChangeAnim, ChangeState, DefenceMulSet, HitVelSet, VarRangeSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Const, GetHitVar, HitOver, HitShakeOver, IfElse, Pos, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.2 191.1 5000.1 5000.4 5000.6 5001.1 5001.3 5001.4 5001.5 5001.6 5900.1 5900.2 5900.3

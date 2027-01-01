@@ -959,8 +959,8 @@ static func _h3(v: Vector3) -> String:
 
 # All that the runtime keeps of an explod but its look, as explod_cases.go's explodState writes it
 static func _explod_state(x) -> String:
-	return "%d of %d %d%s t %d at %d to %d %d %s%d rm %d pos %s %s %s in %s rel %s off %s v %s f %s %s %s pr %d %d held %d an %d %d %d %d" % [
-		x.id, x.owner_id, x.anim_no, x.anim_ffx, x.time, x.timestamp, x.bind_id, x.bind_time, x.postype, int(x.on_screen),
+	return "%d of %d %d%s t %d at %d to %d %d %s %s rm %d pos %s %s %s in %s rel %s off %s v %s f %s %s %s pr %d %d held %d an %d %d %d %d" % [
+		x.id, x.owner_id, x.anim_no, x.anim_ffx, x.time, x.timestamp, x.bind_id, x.bind_time, x.postype, x.space,
 		x.remove_time, _h3(x.pos), _h3(x.old_pos), _h3(x.new_pos), _h3(x.inter_pos), _h3(x.relative), _h3(x.offset), _h3(x.velocity),
 		_h(x.facing), _h(x.relative_facing), _h(x.vfacing), x.sprpriority, x.layer, int(x.held), x.anim.cur_elem, x.anim.cur_elem_time,
 		x.anim.cur_time, int(x.anim.loop_end)]
@@ -969,6 +969,11 @@ static func _explod_state(x) -> String:
 # The explods' steps, as explod_cases.go's runExplods takes them: each through the call the generated code or the tick makes
 static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
 	w.game_width = _f(op["Width"])
+	w.camera.screen_pos[0] = _f(op["Cam"][0])
+	w.camera.scale = _f(op["Cam"][1])
+	w.camera.zoff = _f(op["Cam"][2])
+	w.camera.aspectcorrection = 0.0
+	w.camera.zoomanchorcorrection = 0.0
 	w.match_time = int(op["Tick"])
 	w.common_anims = _actions(op["Common"])
 	w.tick_count_f = 0.0
@@ -1018,6 +1023,7 @@ static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
 					x.ignore_hit_pause = j["Hitpause"]
 					x.own_pal = j["OwnPal"]
 					x.postype = j["Postype"]
+					x.space = j["Space"]
 					e.explod_end()
 			"game":
 				if e.game_anim_begin():
@@ -1105,7 +1111,7 @@ static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
 				var at: Vector2 = x.draw_pos()
 				var size: Vector2 = x.draw_scale()
 				drawn.append("%s %s %s %s %s %s %d %d %d" % [names[x], _h(at.x), _h(at.y), _h(size.x), _h(size.y), _h(x.action_scale()),
-						int(x.on_screen), int(item.undarkened()), whose])
+						int(x.space == "screen"), int(item.undarkened()), whose])
 			line += " / drawn " + "; ".join(drawn)
 		out.append(line)
 	return " | ".join(out)
@@ -1326,7 +1332,7 @@ static func _run_shots(w: World, js: Array, es: Array[Entity], op: Dictionary) -
 				var at: Vector2 = x.draw_pos()
 				var size: Vector2 = x.draw_scale()
 				drawn.append("%s %s %s %s %s %s %d %d %d" % [name, _h(at.x), _h(at.y), _h(size.x), _h(size.y), _h(x.action_scale()),
-						int(item.explod != null and x.on_screen), int(item.undarkened()), whose])
+						int(item.explod != null and x.space == "screen"), int(item.undarkened()), whose])
 			line += " / rand %d shake %d %s / drawn %s" % [w.randseed, w.env_shake.time, _h(w.env_shake.ampl), "; ".join(drawn)]
 		out.append(line)
 	return " | ".join(out)
@@ -1430,6 +1436,11 @@ static func _run_effects(w: World, es: Array[Entity], op: Dictionary) -> String:
 				e.ignore_darken_time = int(s["Darken"])
 				e.invisible = s["Invisible"]
 				e.pause_bool = s["Paused"]
+				e.angle_draw = s["Turned"]
+				e.angle = _f(s["Angle"])
+				e.angle_draw_scale = Vector2(_f(s["Scale"][0]), _f(s["Scale"][1]))
+				e.trans = KINDS[int(s["Trans"])]
+				e.alpha = Vector2i(int(s["Alpha"][0]), int(s["Alpha"][1]))
 			"tick":
 				for x in es:
 					if not x.pause_bool:
@@ -1450,15 +1461,15 @@ static func _run_effects(w: World, es: Array[Entity], op: Dictionary) -> String:
 						for pair in x.after_image.drawn:
 							var d = pair[0]
 							var p = x.after_image.steps[pair[1]]
-							line += " ; %d at %s %s f %s pr %d dark %d t %d [%d %d] add %s mul %s color %s invert %d %d size %s %s" % [d.element,
+							line += " ; %d at %s %s f %s pr %d dark %d of it t %d [%d %d] add %s mul %s color %s invert %d %d size %s %s turned %s" % [d.element,
 									_h(d.place.x), _h(d.place.y), _h(d.facing), d.priority, int(d.undarkened), KINDS.find(x.after_image.trans),
 									x.after_image.alpha.x, x.after_image.alpha.y, _colours(p.e_add), _colours(p.e_mul), _h(p.e_color),
-									int(p.e_invertall), p.e_invertblend, _h(d.size.x), _h(d.size.y)]
+									int(p.e_invertall), p.e_invertblend, _h(d.size.x), _h(d.size.y), _h(d.angle)]
 					if not x.invisible:
 						var at := x.draw_pos()
 						var size := x.draw_scale()
-						line += " ; %d at %s %s f %s pr %d dark %d size %s %s" % [x.cur_frame, _h(at.x), _h(at.y), _h(x.facing), x.spr_priority,
-								int(x.ignore_darken_time > 0), _h(size.x), _h(size.y)]
+						line += " ; %d at %s %s f %s pr %d dark %d t %d [%d %d] size %s %s turned %s" % [x.cur_frame, _h(at.x), _h(at.y), _h(x.facing), x.spr_priority,
+								int(x.ignore_darken_time > 0), KINDS.find(x.trans), x.alpha.x, x.alpha.y, _h(size.x), _h(size.y), _h(x.draw_angle())]
 		out.append(line)
 	return " | ".join(out)
 

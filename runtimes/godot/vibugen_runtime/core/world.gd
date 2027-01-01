@@ -19,6 +19,7 @@ const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const AnimSet = preload("res://vibugen_runtime/core/anim_set.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
 const Projectile = preload("res://vibugen_runtime/core/projectile.gd")
+const EnvColor = preload("res://vibugen_runtime/core/env_color.gd")
 const EnvShake = preload("res://vibugen_runtime/core/env_shake.gd")
 const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
 const ANY_BUTTON := 0x3FF0 # IB_anybutton (input.go 374): the buttons a to m, no direction
@@ -147,6 +148,7 @@ var pause_player_no := 0
 var pause_end_cmd_buf_time := 0
 var pause_bg := false
 var env_shake := EnvShake.new() # the screen's shake (sys.envShake)
+var env_color := EnvColor.new() # the colour over the screen (sys.envcol)
 var all_palfx := PalFx.new() # the palette effect over everything (sys.allPalFX), the controller AllPalFX's
 var bg_palfx := PalFx.new() # and over the stage (sys.bgPalFX), BGPalFX's
 # FightScreenRound's two calls (fightscreen.go 3436-3674), as far as they gate the countdown: their phases and timers.
@@ -182,6 +184,7 @@ var match_time := 0 # sys.matchTime: counted in globalTick; GameTime adds the pr
 # single, which nothing in the world changes, and which reads no numSimul
 var team_mode := [0, 0]
 var num_simul := [2, 2]
+var simul_lose_on_ko := true # config.ini's Simul.LoseOnKO, as the release has it: a simul side loses when a person's player on it does
 # sys.aiLevel, by player number: how well the one played by the computer is to play, 0 to 8, which AILevel reads; 0, or not there, for a person.
 # Whoever makes the player sets it. It makes nobody press a key
 var ai_level := {}
@@ -332,6 +335,7 @@ func reset_round() -> void:
 	all_palfx.clear() # resetGblEffect (2256-2265)
 	bg_palfx.clear()
 	env_shake.clear()
+	env_color.clear()
 	super_time = 0
 	super_time_buffer = 0
 	pause_time = 0
@@ -563,6 +567,9 @@ func round_end_decision() -> bool:
 		for e in side_players(team):
 			if e.alive():
 				ko[team] = false
+			elif team_mode[team] == 1 and simul_lose_on_ko and ai_level.get(e.player_no, 0.0) == 0.0:
+				ko[team] = true
+				break
 		if ko[team]:
 			if check_perfect(1 - team):
 				win_type_add(1 - team, WT_PERFECT_ADD)
@@ -869,6 +876,7 @@ func _run_frame() -> bool:
 		if check_halt():
 			return true
 		x_limits()
+		env_color.step()
 		step_pauses()
 		if action():
 			return true
@@ -1097,8 +1105,9 @@ func trade_projectiles() -> void:
 # one who is out: it puts the getter in guard distance, measured from its axis, in depth too; then, when it may juggle, is not held by an
 # earlier hit nor waiting for its next, and passes hittableByChar, and its Clsn1 meets the getter's boxes of p2clsncheck (z off: the z
 # overlap holds), the hit's result. Of one player's projectiles whose attack type is AP, only the first that meets the getter hits it. Its
-# hits are counted as the tick ends (Projectile.tick), so it hits everybody it meets on this one. Not ported: a blow with P in its hitflag,
-# which takes a projectile away, and IKEMEN GO's platforms
+# hits are counted as the tick ends (Projectile.tick), so it hits everybody it meets on this one. Before all that, a getter whose blow has P
+# in its hitflag, and meets its Clsn2, takes it away whatever hits it has left, and is not hit by it on this tick; the blow has met
+# something, which spends it only with hitonce (StateRunner.tick_contact). Not ported: IKEMEN GO's platforms
 func hit_detection_projectile(getter: Entity) -> void:
 	if getter.standby or getter.disabled:
 		return
@@ -1125,9 +1134,14 @@ func hit_detection_projectile(getter: Entity) -> void:
 		if getter.atk_tmp != 0 and getter.hitdef.hitflag & HitDef.HF_P != 0 and \
 				(getter.hitdef.affectteam == 0 or (hd.teamside != getter.team_side) == (getter.hitdef.affectteam > 0)) and \
 				projectile_clsn_check(p, 2, getter, 1):
+			var state := getter.hitdef.p1stateno
 			Unported.acting = getter
-			Unported.reached("hit detection: a blow with P in its hitflag meets a projectile")
-			return
+			if state >= 0 and StateRunner.state_change_1(getter, state, char_data_of(getter.hitdef.state_pn)):
+				getter.ctrl = false
+			Unported.acting = null
+			p.flag_cancel()
+			getter.hitdef_contact = true
+			continue
 		var can_juggle: bool = c.no_juggle_check or not c.char_data.mugen_character() and getter.hit_tmp < 2 or \
 				hd.air_juggle <= getter.ghv.get_juggle(c.id, int(c.char_data.constants["data.airjuggle"]))
 		if not can_juggle or getter.changing_state and (getter.get_hit or getter.act_tmp > 0) or \
@@ -1333,7 +1347,7 @@ func push_detection(getter: Entity) -> void:
 
 # Char.clsnCheck and clsnCheckSingle (char.go 10417-10511) for a's boxes of group a_box (1 attack, 2 hurt) against b's of
 # group b_box, neither a ClsnProxy (not ported), with HitDef's p2clsnrequire at its default (IKEMEN GO's parameter,
-# outside the scope), and no Clsn angle (AngleDraw is not ported). A projectile's boxes: projectile_clsn_check.
+# outside the scope), and no Clsn angle (IKEMEN GO's own: AngleDraw turns only the picture). A projectile's boxes: projectile_clsn_check.
 func clsn_check(a: Entity, b: Entity, a_box: int, b_box: int) -> bool:
 	if a.anim == null or b.anim == null:
 		return false

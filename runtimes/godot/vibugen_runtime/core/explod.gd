@@ -1,9 +1,9 @@
-# An explod: IKEMEN GO's Explod (char.go 1600-2160), made by the controllers Explod and MakeDust, by a hit's spark
+# An explod: IKEMEN GO's Explod (char.go 1600-2160), made by the controllers Explod and MakeDust and changed by ModifyExplod, by a hit's spark
 # (hitResultCheck, 11535-11563) and by a SuperPause's (bytecode.go 10534-10548). A port of IKEMEN GO's code, under IKEMEN GO's MIT
 # licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).
 #
 # Not kept, for the parameters are IKEMEN GO's own or no known character writes them, and the build refuses them by name: remappal,
-# space, friction, bindid, window, the angles, xshear, projection, layerno, the animation's element, the sync, the interpolation, the
+# friction, bindid, window, the angles, xshear, projection, layerno, the animation's element, the sync, the interpolation, the
 # shaders, removeonchangestate, hidewithbars.
 #
 # For whoever draws it: World.explod_draw_order gives the order, draw_pos() its axis's place, on the stage or on the screen, and
@@ -29,7 +29,7 @@ var anim: AnimClock
 var cur_frame := -1 # the element shown, as an index into its animation set's arrays
 
 var postype := "P1" # what pos is measured from: P1, P2, Front, Back, Left, Right, None
-var on_screen := false # space: whether it stands on the screen (Front to Right), not on the stage
+var space := "" # whether it stands on the stage or on the screen: stage, screen, or as its postype says, which place() decides
 var relative := Vector3.ZERO # relativePos: the parameter pos, with random's part
 var offset := Vector3.ZERO # of the screen's edge
 var pos := Vector3.ZERO # what it is measured from, and how far it has moved
@@ -95,50 +95,104 @@ func set_vfacing(v: int) -> void:
 	vfacing = -1.0 if v < 0 else 1.0
 
 
-# ontop puts it on the front layer, and takes the priority given before it
+# ontop puts it on the front layer, and takes the priority given before it; without it one that was there goes back to the characters'
 func set_ontop(on: bool) -> void:
-	ontop = on
 	if on:
 		layer = 1
 		sprpriority = 0
+	elif ontop:
+		layer = 0
+	ontop = on
 
 
-# Explod.setPos (1767-1847), c its owner, for the spaces postype gives: the stage for P1, P2 and None, the screen for the others.
+# modifyExplod.Run's parameters that do more than set their own field (bytecode.go 6640-6900). In the state of a MUGEN character a postype
+# puts the place, the velocity and the acceleration back to those of an explod without them, before the parameters after it
+func start_over(new_postype: String) -> void:
+	postype = new_postype
+	space = ""
+	offset = Vector3.ZERO
+	relative = Vector3.ZERO
+	stay_at(Vector3.ZERO)
+	velocity = Vector3.ZERO
+	accel = Vector3.ZERO
+	bind_id = -2
+	if bind_time == 0:
+		bind_time = 1
+	if true_facing() >= 0:
+		relative_facing = 1.0
+	if vfacing >= 0:
+		vfacing = 1.0
+
+
+# and facing and vfacing turn there only one that looks to the right, or stands upright
+func turn_if_right(v: float) -> void:
+	if true_facing() >= 0:
+		relative_facing = v
+
+
+func turn_if_upright(v: float) -> void:
+	if vfacing >= 0:
+		vfacing = v
+
+
+# bindtime: from where it is now
+func bind_for(ticks: int) -> void:
+	bind_time = ticks
+	stay_at(pos)
+
+
+# The ticks an IKEMEN GO character gives are counted from now
+func from_now(ticks: int) -> int:
+	return time + ticks if ticks > 0 else ticks
+
+
+func stay_at(at: Vector3) -> void:
+	pos = at
+	old_pos = at
+	new_pos = at
+
+
+# Explod.setPos (1767-1847), c its owner: without a space, that of its postype, the stage for P1, P2 and None and the screen for the others.
 # Front and Back become Left or Right by the way c faces; only Back turns the explod, and its x
 func place(c) -> void:
+	if space == "":
+		space = "stage" if postype == "P1" or postype == "P2" or postype == "None" else "screen"
 	match postype:
 		"P1":
 			_place_at(c)
+			return
 		"P2":
 			var p2 = c.p2()
 			if p2 != null:
 				_place_at(p2)
-		"None":
-			pass
-		_:
-			on_screen = true
-			if postype == "Front":
-				postype = "Right" if c.facing > 0 else "Left"
-			elif postype == "Back":
-				facing = c.facing
-				postype = "Left" if c.facing > 0 else "Right"
-				if postype == "Right":
-					relative.x *= -1
-			offset.x = Support.f32(Support.f32(c.world.game_width / local_scale) / 2.0)
-			if postype == "Left":
-				offset.x = -offset.x
+			return
+		"Front":
+			postype = "Right" if c.facing > 0 else "Left"
+		"Back":
+			facing = c.facing
+			postype = "Left" if c.facing > 0 else "Right"
+			if postype == "Right":
+				relative.x *= -1
+	if space == "screen": # from the screen's middle to its edge, the left one for None
+		offset.x = Support.f32(Support.f32(c.world.game_width / local_scale) / 2.0)
+		if postype != "Right":
+			offset.x = -offset.x
+	elif postype != "None": # from the screen's left edge as it is now; the way to the right one is update's
+		offset.x = Support.f32(c.world.camera.screen_pos[0] / local_scale)
 
 
-# pPos (1768-1789): at p's axis and drawing offset, turned as p is, its x forward
+# pPos (1768-1789): at p's axis and drawing offset, turned as p is, its x forward; on the screen, where that is when the camera is at rest
 func _place_at(p) -> void:
 	bind_id = p.id
 	facing = p.facing
 	relative.x *= p.facing
-	pos.x = Support.f32(Support.f32(Support.f32(p.pos.x + p.offset_x()) * p.local_scale) / local_scale)
-	pos.y = Support.f32(Support.f32(Support.f32(p.pos.y + p.offset_y()) * p.local_scale) / local_scale)
-	pos.z = Support.f32(Support.f32(p.pos.z * p.local_scale) / local_scale)
-	old_pos = pos
-	new_pos = pos
+	var at := Vector3(Support.f32(Support.f32(Support.f32(p.pos.x + p.offset_x()) * p.local_scale) / local_scale),
+			Support.f32(Support.f32(Support.f32(p.pos.y + p.offset_y()) * p.local_scale) / local_scale),
+			Support.f32(Support.f32(p.pos.z * p.local_scale) / local_scale))
+	if space == "screen":
+		offset = Vector3(at.x, Support.f32(Support.f32(p.world.camera.ground_level() * local_scale) + at.y), 0.0)
+	else:
+		stay_at(at)
 
 
 # Its action begins (setAnim, setAnimElem and commitExplod, 1853-1909, 7087-7160), for one that exists
@@ -182,7 +236,7 @@ func update(c, world, begins: bool, ends: bool) -> bool:
 			return false
 		held = _is_held(c, world)
 	if not held:
-		if bind_time != 0 and (not on_screen or _before_1_1):
+		if bind_time != 0 and (space == "stage" or postype == "P1" or postype == "P2" or _before_1_1):
 			var p = world.player_by_id(bind_id)
 			if p != null:
 				pos.x = _in_own_units(p.inter_pos.x, p) + _in_own_units(p.offset_x(), p)
@@ -192,11 +246,16 @@ func update(c, world, begins: bool, ends: bool) -> bool:
 			pos = new_pos - (new_pos - old_pos) * Support.f32(1.0 - world.tick_interpolation(ends))
 		if begins:
 			cur_frame = anim.update_sprite()
-	inter_pos = pos + offset + relative
+	var from_edge := relative
+	if space == "stage": # as far from the screen's edge as the zoom shows it
+		if postype == "Left":
+			from_edge.x = Support.f32(relative.x / world.camera.scale)
+		elif postype == "Right":
+			from_edge.x = Support.f32(Support.f32(relative.x + world.game_width) / world.camera.scale)
+	inter_pos = pos + offset + from_edge
 	if ends:
 		if held:
-			old_pos = pos
-			new_pos = pos
+			stay_at(pos)
 		else:
 			time += 1
 			if bind_time > 0:

@@ -57,7 +57,8 @@ Nothing runs while the match is paused (`matchPaused`: debug pause, pause menu).
 3. **Only on a tick frame:**
    1. The x and z limits for characters (`xmin`, `xmax`, from the camera and the stage's `screenleft` and
       `screenright`).
-   2. Pause timers. `supertime` counts down, or else `pausetime`. Then a SuperPause or Pause buffered during the
+   2. EnvColor's time counts down (`envcol_time`, system.go 2832), in a pause too, so a time of 1 covers the tick of its controller and no other [run: probe 93].
+      Pause timers. `supertime` counts down, or else `pausetime`. Then a SuperPause or Pause buffered during the
       previous tick starts (`supertimebuffer`, `pausetimebuffer`). So a pause starts on the tick after the
       controller that called it [run: probe 3: the kamehameha's SuperPause runs on tick 340, and P2's pause time is
       32 on tick 341]. IKEMEN GO's own comment says MUGEN starts it in the same frame, after all characters have run.
@@ -330,6 +331,9 @@ only, the observer's line kinds and how hit repeats show.
 | `L`, one per player and helper | id, its own palette effect: `none`, or enabled, time left, the sine periods (`cycle`) and phases (`sintime`), `add`, `mul`, `sinadd`, `color`, `hue`, `invertall`, then the effective values its last step set (`eadd`, `emul`, `ecolor`, `ehue`, `einvertall`) |
 | `J`, one per projectile in the engine's list | player number, projectile id, owner's id, then its state (`active`, `hit`, `cancel`, `removing`), remaining hitpause, x, y: unlike `P`, it shows a projectile after its hit until the engine removes it [run: probe 19] |
 | `X`, one per live explod | player number, explod id (0 when none was given; -1 for the engine's own: sparks, dust), owner's id, animation |
+| `D`, one per player and helper whose picture a controller has changed | id, whether AngleDraw has it turned, the angle, AngleDraw's scales, Trans's kind and its two alphas |
+| `Q`, one per explod | every field of it that is kept: where it is and how it moves, its facing, scale, angle and blend, its postype and space, its times, what removes it, its priority and layer |
+| `N` | EnvColor's colour, the ticks left and `under`, while there is one |
 | `F` | the global palette effects (`allPalFX`, `bgPalFX`): enabled, time, colour, add, mul |
 | `Z` | the events since the last tick: a sound (`snd`: owner id, prefix, group and number, channel, then `freqmul`), or a hit-check result (`hit`: attacker id, target id, `char` or `proj` and the projectile id, result). A hit can repeat on later ticks while contact lasts; the `E` lines show whether it landed |
 
@@ -371,6 +375,8 @@ In `E`, x relative to the camera plus the camera's x is exact where the camera r
 - **A projectile hits everybody it meets on one tick**, and that costs it one hit, in the next tick; until the next it waits its pause, then `projmisstime` [run: probe 78; more than two bodies: read, and the function cases].
   Of one player's projectiles with an NP, SP or HP `attr`, one a tick hits the same body [run: probe 78].
 - **The contact clock** is the player's, one for all its projectiles: `ProjHitTime` and its kin read 0 on the tick after the last contact [run: probe 78].
+- **A blow with `P` in its `hitflag` takes a projectile away** whose `Clsn2` its `Clsn1` meets, before the projectile is tested against the one who strikes, who is not hit by it on that tick. It costs all the hits the
+  projectile has left; the blow is not spent by it, unless it has `hitonce` [run: probe 92]. Whoever is tested after can still be hit by it on the same tick [read: char.go 13775-13793].
 - **Two projectiles whose boxes overlap trade** in the same collision pass, on the first tick their `Clsn2` boxes
   overlap: at equal priority each loses a hit, and one left with none is cancelled, with no hitpause; it has no `P`
   line from that tick and is out of the engine's list by the next [run: probe 22; read: char.go `tradeDetection`,

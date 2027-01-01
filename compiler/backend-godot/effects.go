@@ -3,6 +3,7 @@
 package godot
 
 import (
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -13,9 +14,9 @@ import (
 // The controllers of the effects: Explod, RemoveExplod, MakeDust, FallEnvShake, PalFX, AllPalFX, BGPalFX, AfterImage, AfterImageTime and
 // EnvShake.
 
-// explodParams are Explod's parameters the backend writes. angle, yangle, xangle, bindid, space, remappal and the palfx.
+// explodParams are Explod's and ModifyExplod's parameters the backend writes. angle, yangle, xangle, bindid, remappal and the palfx.
 // and afterimage. families are in MUGEN 1.1's documentation or IKEMEN GO's alone, and no known character writes them.
-var explodParams = map[string]bool{"id": true, "postype": true, "facing": true, "vfacing": true, "pos": true, "random": true,
+var explodParams = map[string]bool{"id": true, "postype": true, "space": true, "facing": true, "vfacing": true, "pos": true, "random": true,
 	"velocity": true, "accel": true, "scale": true, "bindtime": true, "removetime": true, "supermove": true,
 	"supermovetime": true, "pausemovetime": true, "sprpriority": true, "ontop": true, "under": true, "shadow": true,
 	"removeongethit": true, "trans": true, "ownpal": true, "anim": true, "ignorehitpause": true}
@@ -32,6 +33,13 @@ var afterImageParams = map[string]bool{"afterimage.time": true, "length": true, 
 // posTypes are an Explod's and a Projectile's postypes, by the runtime's names for them (Explod.place, Projectile.place)
 var posTypes = map[string]bool{"P1": true, "P2": true, "Front": true, "Back": true, "Left": true, "Right": true, "None": true}
 
+// spaces are an Explod's spaces, by the runtime's names for them
+var spaces = map[string]bool{"stage": true, "screen": true}
+
+// afterPostype are ModifyExplod's parameters that count for nothing in the state of a MUGEN character without a postype before them
+// (modifyExplod.Run's paramLock, bytecode.go 6608-6612)
+var afterPostype = map[string]bool{"space": true, "facing": true, "vfacing": true, "pos": true, "random": true, "velocity": true, "accel": true}
+
 // transNames are the kinds of transparency, by the runtime's names for them; SubAdd is not ported (rendering/blend.gd)
 var transNames = map[string]bool{"default": true, "none": true, "add": true, "sub": true}
 
@@ -46,11 +54,15 @@ func oneFlag(p *ir.Param, i int) string {
 // effectRefusal is why the backend cannot write one of these controllers' accepted parameters as given, or ""
 func effectRefusal(c *ir.Controller, p *ir.Param) string {
 	switch c.Type + " " + p.Name {
-	case "Explod postype":
+	case "Explod postype", "ModifyExplod postype":
 		if n := oneFlag(p, 0); !posTypes[n] {
-			return "Explod's postype " + strconv.Quote(n)
+			return c.Type + "'s postype " + strconv.Quote(n)
 		}
-	case "Explod trans", "AfterImage trans":
+	case "Explod space", "ModifyExplod space":
+		if n := oneFlag(p, 0); !spaces[n] {
+			return c.Type + "'s space " + strconv.Quote(n)
+		}
+	case "Explod trans", "ModifyExplod trans", "AfterImage trans", "Trans trans":
 		if n := oneFlag(p, 2); !transNames[n] {
 			return c.Type + "'s trans " + strconv.Quote(n) + ", not ported yet"
 		}
@@ -118,8 +130,8 @@ func (f *fn) explod(c *ir.Controller, fallback bool) {
 			return
 		}
 		switch p.Name {
-		case "postype":
-			f.w.line("e.explod.postype = %q", oneFlag(p, 0))
+		case "postype", "space":
+			f.w.line("e.explod.%s = %q", p.Name, oneFlag(p, 0))
 			done()
 		case "random":
 			f.list(p, fallback, "fff", []string{"e.explod_random(0, %s)", "e.explod_random(1, %s)", "e.explod_random(2, %s)"}, done)
@@ -137,6 +149,201 @@ func (f *fn) explod(c *ir.Controller, fallback bool) {
 		}
 	}, func() { f.w.line("e.explod_end()") })
 	f.w.ind--
+}
+
+// modifyExplod writes modifyExplod.Run (bytecode.go 6588-7198): each parameter, in stored order, into every explod of the id, then the place
+// again when a postype is given. Each value is worked out once: in the loop over the explods where working it out leaves no trace, which
+// gives the same, else before a loop of its own. Some of it is otherwise for a MUGEN character than for an IKEMEN GO one: what counts is whose
+// code it is (stWgi), which is the character written for. anim changes nothing for a MUGEN character, and ownpal for none.
+func (f *fn) modifyExplod(c *ir.Controller, fallback bool) {
+	var params []*ir.Param
+	var ignored []string
+	placed, traced := false, false
+	id := "-1"
+	for i := range c.Params {
+		p := &c.Params[i]
+		placed = placed || p.Name == "postype"
+		switch {
+		case p.Name == "id" || p.Name == "ownpal":
+		case f.ch.mugen && (p.Name == "anim" || !placed && afterPostype[p.Name]):
+			ignored = append(ignored, p.Name)
+		default:
+			params = append(params, p)
+			traced = traced || p.Name == "random"
+			for _, v := range p.Values {
+				traced = traced || leavesTrace(v.Expr)
+			}
+		}
+	}
+	if len(ignored) > 0 {
+		f.w.line("# for a MUGEN character%s, this changes nothing: %s", map[bool]string{true: "", false: ", without a postype"}[placed],
+			strings.Join(ignored, ", "))
+	}
+	found := ""
+	// set writes one change of the explods, form, in which x is each of them and %s the value
+	set := func(form, code string) {
+		if !traced {
+			if code == "" {
+				f.w.line("%s", form)
+			} else {
+				f.w.line(form, code)
+			}
+			return
+		}
+		if code != "" {
+			f.loops++
+			value := fmt.Sprintf("value_%d", f.loops)
+			f.w.line("var %s := %s", value, code)
+			form = fmt.Sprintf(form, value)
+		}
+		f.w.line("for x in %s:", found)
+		f.w.line("\t%s", form)
+	}
+	// either writes one change in the form of a MUGEN character, or in that of an IKEMEN GO one
+	either := func(mugens, ikemens, code string) {
+		if f.ch.mugen {
+			set(mugens, code)
+		} else {
+			set(ikemens, code)
+		}
+	}
+	plain := map[string]string{"scale": "scale", "pos": "relative", "velocity": "velocity", "accel": "accel"}
+	write := func(p *ir.Param, done func()) {
+		one := func(kind byte, put func(code string)) {
+			f.each(p, fallback, string(kind), func(_ int, code string) { put(code) }, done)
+		}
+		switch p.Name {
+		case "postype":
+			n := oneFlag(p, 0)
+			either(fmt.Sprintf("x.start_over(%q)", n), fmt.Sprintf("x.postype = %q", n), "")
+			done()
+		case "space":
+			set(fmt.Sprintf("x.space = %q", oneFlag(p, 0)), "")
+			done()
+		case "facing":
+			one('f', func(code string) { either("x.turn_if_right(%s)", "x.relative_facing = %s", code) })
+		case "vfacing":
+			one('f', func(code string) { either("x.turn_if_upright(%s)", "x.vfacing = %s", code) })
+		case "pos", "velocity", "accel", "scale":
+			f.each(p, fallback, "fff", func(i int, code string) { set("x."+plain[p.Name]+"."+"xyz"[i:i+1]+" = %s", code) }, done)
+		case "random":
+			f.each(p, fallback, "fff", func(i int, code string) {
+				set("x.relative."+"xyz"[i:i+1]+" += %s", "e.random_part("+code+")")
+			}, done)
+		case "bindtime":
+			one('i', func(code string) { either("x.bind_for(%s)", "x.bind_for(x.from_now(%s))", code) })
+		case "removetime", "supermovetime", "pausemovetime":
+			at := "x." + map[string]string{"removetime": "remove_time", "supermovetime": "super_move_time", "pausemovetime": "pause_move_time"}[p.Name]
+			one('i', func(code string) { either(at+" = %s", at+" = x.from_now(%s)", code) })
+		case "supermove":
+			one('b', func(code string) { set("x.super_move_time = -1 if %s else 0", code) })
+		case "sprpriority":
+			one('i', func(code string) { set("x.sprpriority = %s", code) })
+		case "ontop":
+			one('b', func(code string) { set("x.set_ontop(%s)", code) })
+		case "under":
+			one('b', func(code string) { set("x.under = x.under or %s", code) })
+		case "removeongethit":
+			one('b', func(code string) { set("x.remove_on_get_hit = %s", code) })
+		case "ignorehitpause":
+			one('b', func(code string) { set("x.ignore_hit_pause = %s", code) })
+		case "shadow":
+			f.each(p, fallback, "iii", func(i int, code string) { set("x.shadow."+"xyz"[i:i+1]+" = %s", code) }, done)
+		case "trans":
+			alphas := *p
+			alphas.Values = p.Values[:2]
+			f.each(&alphas, fallback, "ii", func(i int, code string) {
+				if !constantIn(p.Values[i].Expr, 0, 255) {
+					code = "clampi(" + code + ", 0, 255)"
+				}
+				set("x.alpha."+"xy"[i:i+1]+" = %s", code)
+			}, func() {
+				set(fmt.Sprintf("x.trans = %q", oneFlag(p, 2)), "")
+				done()
+			})
+		case "anim":
+			panic(refusal("ModifyExplod's anim of an IKEMEN GO character, not ported yet"))
+		default:
+			panic("ModifyExplod's parameter " + p.Name + " past the refusal")
+		}
+	}
+	body := func() {
+		f.w.ind++
+		placed = false
+		var next func(int)
+		next = func(i int) {
+			if i == len(params) {
+				if placed {
+					set("x.place(e)", "")
+				}
+				return
+			}
+			placed = placed || params[i].Name == "postype"
+			write(params[i], func() { next(i + 1) })
+		}
+		next(0)
+		f.w.ind--
+	}
+	with := func(id string) {
+		switch {
+		case len(params) == 0:
+			f.w.line("e.explods_with_id(%s)", id)
+		case traced:
+			f.loops++
+			found = fmt.Sprintf("found_%d", f.loops)
+			f.w.line("var %s := e.explods_with_id(%s)", found, id)
+			f.w.line("if not %s.is_empty():", found)
+			body()
+		default:
+			f.w.line("for x in e.explods_with_id(%s):", id)
+			body()
+		}
+	}
+	if p := param(c, "id"); p != nil {
+		f.intParam(p.Values[0].Expr, fallback, with)
+		return
+	}
+	with(id)
+}
+
+// angle writes angleSet.Run, angleAdd.Run and angleDraw.Run (bytecode.go 10675-10764). How a picture is turned, scaled and blended is read
+// by whoever draws it, and by nothing else
+func (f *fn) angle(c *ir.Controller, fallback bool) {
+	if c.Type == "AngleSet" && param(c, "value") == nil {
+		f.w.line("e.angle = 0.0")
+		return
+	}
+	f.params(c, fallback, func(p *ir.Param, done func()) {
+		form := "e.angle = %s"
+		switch {
+		case p.Name == "scale":
+			f.list(p, fallback, "ff", []string{"e.angle_draw_scale.x *= %s", "e.angle_draw_scale.y *= %s"}, done)
+			return
+		case c.Type == "AngleAdd":
+			form = "e.angle = Support.f32(e.angle + %s)"
+		}
+		f.list(p, fallback, "f", []string{form}, done)
+	}, func() {
+		if c.Type == "AngleDraw" {
+			f.w.line("e.angle_draw = true")
+		}
+	})
+}
+
+// envColor writes envColor.Run (bytecode.go 10809-10829)
+func (f *fn) envColor(c *ir.Controller, fallback bool) {
+	const at = "e.world.env_color."
+	f.w.line(at + "begin()")
+	f.params(c, fallback, func(p *ir.Param, done func()) {
+		switch p.Name {
+		case "value":
+			f.colour(p, fallback, at+"value", done)
+		case "time":
+			f.list(p, fallback, "i", []string{at + "time = %s"}, done)
+		case "under":
+			f.list(p, fallback, "b", []string{at + "under = %s"}, done)
+		}
+	}, func() {})
 }
 
 // gameMakeAnim writes gameMakeAnim.Run (bytecode.go 7214-7275): one more explod, unless there are too many, its parameters in stored
@@ -167,7 +374,7 @@ func (f *fn) pan(p *ir.Param, fallback bool, done func()) {
 	f.list(p, fallback, "f", []string{map[string]string{"pan": "e.snd_pan = %s", "abspan": "e.snd_set_abs_pan(%s)"}[p.Name]}, done)
 }
 
-// trans writes a parameter trans of an Explod or an AfterImage into at: its two alphas and its kind
+// trans writes a parameter trans of an Explod, an AfterImage or a Trans into at: its two alphas and its kind
 func (f *fn) trans(p *ir.Param, fallback bool, at string, done func()) {
 	alphas := *p
 	alphas.Values = p.Values[:2]

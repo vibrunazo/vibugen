@@ -230,8 +230,8 @@ func makeShot(c *Char, x *shotMade) {
 }
 
 // shotCollision is System.globalCollision (system.go 2677-2685) and collisionDetection (char.go 14158-14214) without the push, then the
-// part of globalTick the projectiles have. It says whether a character's own blow took a projectile away, where the runtime stops
-func shotCollision(chars []*Char) bool {
+// part of globalTick the projectiles have. shotsTaken counts the projectiles a character's own blow took away
+func shotCollision(chars []*Char) {
 	for i := range sys.projs {
 		for j, p := range sys.projs[i] {
 			p.tradeDetection(i, j)
@@ -262,14 +262,13 @@ func shotCollision(chars []*Char) bool {
 	}
 	for _, l := range sys.projs {
 		for _, p := range l {
-			if p.status == ProjCancel && !cancelled[p] {
-				return true
-			}
+			shotsTaken += int(Btoi(p.status == ProjCancel && !cancelled[p]))
 			p.tick()
 		}
 	}
-	return false
 }
+
+var shotsTaken int
 
 func runShots(ks []camChar, chars []*Char, op *shotOp) string {
 	width, cam, xmin, xmax := sys.gameWidth, sys.cam, sys.xmin, sys.xmax
@@ -302,8 +301,8 @@ func runShots(ks []camChar, chars []*Char, op *shotOp) string {
 		case "frame":
 			vgBegins, vgEnds, vgInterpolation = s.Begins, s.Ends, f32(s.Spd)
 			sys.projectileUpdate()
-			if s.Ends && shotCollision(chars) {
-				return "stop"
+			if s.Ends {
+				shotCollision(chars)
 			}
 			vgBegins, vgEnds = s.Next[0], s.Next[1]
 			drawn = explodsDrawn()
@@ -407,7 +406,7 @@ func genShots(r *rand.Rand, stage func() camStage, emit func(camCase) string) in
 		op.Common[100] = vgAction{Times: []int32{5}, Boxes: make([][2][][4]string, 1)}
 		sides := r.Intn(4)
 		blow := -1 // whose own blow may take a projectile away
-		if r.Intn(40) == 0 {
+		if r.Intn(6) == 0 {
 			blow = r.Intn(n)
 		}
 		for j := range chars {
@@ -426,6 +425,7 @@ func genShots(r *rand.Rand, stage func() camStage, emit func(camCase) string) in
 			}
 			if j == blow {
 				h.Attr, h.Atktmp, h.Hitflag, h.Affectteam = 1|64, 1, 31|int32(HF_P), of(1, 0)
+				h.Res.P1stateno = of(-1, -1, 0, 5050)
 			}
 			if r.Intn(3) == 0 {
 				randOver(r, &h.Res, []int32{0, 5050}, map[string]int{})
@@ -531,9 +531,10 @@ func genShots(r *rand.Rand, stage func() camStage, emit func(camCase) string) in
 				op.Steps = append(op.Steps, shotStep{What: "make", C: i % n, Spd: encF(1), Made: x})
 			}
 		}
+		taken := shotsTaken
 		res := emit(camCase{Kind: "shots", Stage: stage(), Chars: chars, Op: &ownOp{Shots: op}})
 		arms[fmt.Sprintf("of %d characters", n)]++
-		arms["that stop"] += int(Btoi(res == "stop"))
+		arms["taken away by a blow with P"] += shotsTaken - taken
 		for _, step := range strings.Split(res, " | ") {
 			for _, what := range []string{"st 1 ", "st 2 ", "held 1 ", " ct 1 ", " fz 1 "} {
 				arms["shots with "+strings.TrimSpace(what)] += strings.Count(step, what)

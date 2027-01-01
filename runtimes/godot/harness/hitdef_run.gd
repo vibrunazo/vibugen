@@ -248,7 +248,7 @@ static func _explod_lines(world, e) -> PackedStringArray:
 	out.append("randseed %d" % world.randseed)
 	var x = e.explods[0]
 	out.append_array(["explod.id %d" % x.id, "explod.of %d at %d" % [x.owner_id, x.timestamp],
-			"explod.anim \"%s\" %d" % [x.anim_ffx, x.anim_no], "explod.postype " + x.postype, "explod.on_screen %s" % x.on_screen,
+			"explod.anim \"%s\" %d" % [x.anim_ffx, x.anim_no], "explod.postype " + x.postype, "explod.on_screen %s" % (x.space == "screen"),
 			"explod.relative " + _values(x.relative), "explod.offset " + _values(x.offset),
 			"explod.pos %s %s %s" % [_values(x.pos), _values(x.old_pos), _values(x.new_pos)], "explod.velocity " + _values(x.velocity),
 			"explod.accel " + _values(x.accel), "explod.scale %s,%s" % [_value(x.scale.x), _value(x.scale.y)],

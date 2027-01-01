@@ -14,9 +14,10 @@ import (
 	"strings"
 )
 
-// explodOp: the screen's width, the match's tick, each character's version and actions, the common actions, the steps
+// explodOp: the screen's width, where the camera is (its left edge, its zoom, the ground), the match's tick, each character's version and actions, the common actions, the steps
 type explodOp struct {
 	Width   string
+	Cam     [3]string
 	Tick    int32
 	Mugen   [][2]uint16
 	Actions []map[int32]vgAction
@@ -51,12 +52,14 @@ type explodStep struct {
 // explodMade: an explod's fields once its parameters are read
 type explodMade struct {
 	Id, Anim, Prio, Layer, Bind, Remove, Supermove, Pausemove int32
-	Ffx, Postype                                              string
+	Ffx, Postype, Space                                       string
 	Pos, Vel, Accel                                           [3]string
 	Scale                                                     [2]string
 	Facing, Vfacing                                           string
 	Ontop, Under, OnHit, Hitpause, OwnPal                     bool
 }
+
+var explodSpaces = []string{"", "stage", "screen"}
 
 var explodPostypes = []string{"P1", "P2", "Front", "Back", "Left", "Right", "None"}
 
@@ -66,8 +69,8 @@ func f32s3(v [3]string) [3]float32 { return [3]float32{f32(v[0]), f32(v[1]), f32
 
 // explodState: all that the runtime keeps of an explod, as camera_adapter.gd's _explod_state writes it
 func explodState(e *Explod) string {
-	return fmt.Sprintf("%d of %d %d%s t %d at %d to %d %d %s%d rm %d pos %s %s %s in %s rel %s off %s v %s f %s %s %s pr %d %d held %d an %d %d %d %d",
-		e.id, e.ownerId, e.animNo, e.anim_ffx, e.time, e.timestamp, e.bindId, e.bindtime, explodPostypes[e.postype], Btoi(e.space == Space_screen),
+	return fmt.Sprintf("%d of %d %d%s t %d at %d to %d %d %s %s rm %d pos %s %s %s in %s rel %s off %s v %s f %s %s %s pr %d %d held %d an %d %d %d %d",
+		e.id, e.ownerId, e.animNo, e.anim_ffx, e.time, e.timestamp, e.bindId, e.bindtime, explodPostypes[e.postype], explodSpaces[e.space],
 		e.removetime, encF3(e.pos), encF3(e.oldPos), encF3(e.newPos), encF3(e.interPos), encF3(e.relativePos), encF3(e.offset),
 		encF3(e.velocity), encF(e.facing), encF(e.relativef), encF(e.vfacing), e.sprpriority, e.layerno, Btoi(e.pauseBool),
 		e.anim.curelem, e.anim.curelemtime, e.anim.curtime, Btoi(e.anim.loopend))
@@ -133,13 +136,16 @@ func explodsDrawn() string {
 }
 
 func runExplods(chars []*Char, op *explodOp) string {
-	width := sys.gameWidth
+	width, cam := sys.gameWidth, sys.cam
 	defer func() {
+		sys.cam = cam
 		sys.gameWidth, sys.supertime, sys.pausetime, sys.matchTime = width, 0, 0, 0
 		vgInterpolation, vgBegins, vgEnds = 1, true, true
 		vgNoExplods(3)
 	}()
 	sys.gameWidth, sys.matchTime = f32(op.Width), op.Tick
+	sys.cam.ScreenPos[0], sys.cam.Scale, sys.cam.zoff = f32(op.Cam[0]), f32(op.Cam[1]), f32(op.Cam[2])
+	sys.cam.aspectcorrection, sys.cam.zoomanchorcorrection = 0, 0
 	sys.explods, sys.vgActions, sys.vgCommon = make([][]*Explod, len(chars)), op.Actions, op.Common
 	sys.cfg.Config.AfterImageMax = 128
 	sys.charList.runOrder = nil
@@ -178,6 +184,11 @@ func runExplods(chars []*Char, op *explodOp) string {
 			for n, name := range explodPostypes {
 				if name == x.Postype {
 					e.postype = PosType(n)
+				}
+			}
+			for n, name := range explodSpaces {
+				if name == x.Space {
+					e.space = Space(n)
 				}
 			}
 			e.setPos(c)
@@ -289,10 +300,12 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 		return x
 	}
 	rg := rand.New(rand.NewSource(20270101)) // GameMakeAnim's, drawn apart so the cases stay as they were
+	rs := rand.New(rand.NewSource(20270103)) // and an Explod's space
 	for i := 0; i < cases; i++ {
 		chars := drawChars(r, 3, false)
 		drawOwn(r, chars, []int32{0, 5050}, own)
 		op := &explodOp{Width: fl(320, 320, 427, 640), Tick: of(1, 300)}
+		op.Cam = [3]string{encF(float32(rs.Intn(601)-300) * 0.7), encF([]float32{1, 1, 0.8, 1.25}[rs.Intn(4)]), encF(float32(190 + rs.Intn(40)))}
 		op.Common = map[int32]vgAction{0: action(), 120: action()}
 		op.Order = r.Perm(3)
 		for range chars {
@@ -311,7 +324,7 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 		}
 		make1 := func(c int) explodStep {
 			x := &explodMade{Id: of(0, 1, 2, -1), Anim: of(0, 1, 0, 1, 9), Ffx: []string{"", "", "s", "f"}[r.Intn(4)],
-				Postype: explodPostypes[r.Intn(7)], Prio: of(0, 0, 0, 3, -2, math.MinInt32), Layer: of(0, 0, 1), Bind: of(1, 1, 0, -1, 4),
+				Postype: explodPostypes[r.Intn(7)], Space: explodSpaces[rs.Intn(3)], Prio: of(0, 0, 0, 3, -2, math.MinInt32), Layer: of(0, 0, 1), Bind: of(1, 1, 0, -1, 4),
 				Remove: of(-2, -2, -1, 0, 1, 5, -3), Supermove: of(0, 0, 2, -1, -3), Pausemove: of(0, 0, 2, -1, -3),
 				Pos: [3]string{at(60, 0.7), at(60, 0.7), encF(0)}, Vel: [3]string{at(9, 0.35), at(9, 0.35), encF(0)},
 				Accel: [3]string{fl(0, 0.1, -0.33), fl(0, 0.1, 0.45), encF(0)}, Scale: [2]string{fl(1, 0.5, 1.3), fl(1, 0.7)},
@@ -370,7 +383,7 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 				arms[what]++
 			}
 			arms["held"] += strings.Count(step, " held 1 ")
-			arms["on the screen"] += strings.Count(step, "1 rm ")
+			arms["on the screen"] += strings.Count(step, " screen rm ")
 			if j := strings.Index(step, " / drawn "); j >= 0 {
 				drawn = max(drawn, strings.Count(step[j:], ";")+1)
 			}

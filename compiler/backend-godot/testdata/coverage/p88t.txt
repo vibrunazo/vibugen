@@ -1,9 +1,9 @@
 players: vgteama 1.1, vgteamb 1.1
 states entered: 0 400 / 0 400
 vgteama ran: BindToParent, ChangeState, DestroySelf, Helper, PosSet, Turn, VarAdd, VarSet
-vgteama read: AILevel, CameraPos, Const, Const240p, Const720p, GameTime, ID, IfElse, IsHelper, Name, NumEnemy, P2Name, P3Name, P4Name, ParentDist, PowerMax, RootDist, TeamMode, Time, Var
+vgteama read: AILevel, CameraPos, Const, Const240p, Const720p, GameTime, ID, IfElse, IsHelper, Life, Name, NumEnemy, P2Dist, P2Name, P3Name, P4Name, ParentDist, PowerMax, RootDist, TeamMode, Time, Var
 vgteamb ran: BindToParent, ChangeState, DestroySelf, Helper, PosSet, Turn, VarAdd, VarSet
-vgteamb read: AILevel, CameraPos, Const, Const240p, Const720p, GameTime, ID, IfElse, IsHelper, Name, NumEnemy, P2Name, P3Name, P4Name, ParentDist, PowerMax, RootDist, TeamMode, Time, Var
+vgteamb read: AILevel, CameraPos, Const, Const240p, Const720p, GameTime, ID, IfElse, IsHelper, Life, Name, NumEnemy, P2Dist, P2Name, P3Name, P4Name, ParentDist, PowerMax, RootDist, TeamMode, Time, Var
 common states: 0 190 191 5900
 common ran: ChangeState, VarRangeSet, VelSet
 common read: Abs, Alive, Anim, Const, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel

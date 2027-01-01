@@ -148,9 +148,14 @@ func (f *fn) hitDefParam(p *ir.Param, at, palfx string, fallback bool, done func
 // list evaluates a parameter's values in order, as many as it has and forms holds, each as kinds says ('i' int, 'f'
 // float, 'b' bool), and writes each one's form as soon as it is evaluated, as IKEMEN GO's Run callbacks do; then done.
 func (f *fn) list(p *ir.Param, fallback bool, kinds string, forms []string, done func()) {
+	f.each(p, fallback, kinds[:min(len(kinds), len(forms))], func(i int, code string) { f.w.line(forms[i], code) }, done)
+}
+
+// each works out a parameter's values in turn, as many as kinds has, and has write put each in place before the next
+func (f *fn) each(p *ir.Param, fallback bool, kinds string, write func(i int, code string), done func()) {
 	var next func(int)
 	next = func(i int) {
-		if i == len(p.Values) || i == len(forms) {
+		if i == len(p.Values) || i == len(kinds) {
 			done()
 			return
 		}
@@ -166,7 +171,7 @@ func (f *fn) list(p *ir.Param, fallback bool, kinds string, forms []string, done
 			default:
 				code = boolOf(v).code
 			}
-			f.w.line(forms[i], code)
+			write(i, code)
 			f.release(v)
 			next(i + 1)
 		})

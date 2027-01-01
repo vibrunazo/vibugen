@@ -300,7 +300,7 @@ func (ai *AfterImage) recAndCue(sd *SpriteData, playerNo int, rec bool, hitpause
 // end of copy
 
 func (c *Char) cueDraw() {
-// char.go 12885-12901, 12935-12935, 12963-12966, 12968-12978, 12980-12981, 13001-13018: Char.cueDraw, the picture and the afterimages
+// char.go 12885-12901, 12915-12915, 12922-12925, 12927-12933, 12935-12935, 12963-12966, 12968-12981, 13001-13018: Char.cueDraw, the picture and the afterimages
 	// Add char sprite
 	if c.anim != nil {
 		pos := [2]float32{c.interPos[0]*c.localscl + c.offsetX()*c.localscl,
@@ -317,6 +317,21 @@ func (c *Char) cueDraw() {
 		drawscale := [2]float32{
 			basescale[0] * c.size.xscale * c.angleDrawScale[0],
 			basescale[1] * c.size.yscale * c.angleDrawScale[1],
+		}
+
+		anglerot := c.anglerot
+
+		if c.facing < 0 {
+			anglerot[0] *= -1
+			anglerot[2] *= -1
+		}
+
+		rot := c.rot
+
+		if c.csf(CSF_angledraw) {
+			rot.angle = anglerot[0]
+			rot.xangle = anglerot[1]
+			rot.yangle = anglerot[2]
 		}
 
 		rec := sys.tickNextFrame() && c.acttmp > 0
@@ -337,7 +352,7 @@ func (c *Char) cueDraw() {
 		charSD.layerno = c.layerNo
 		charSD.priority = c.sprPriority + int32(c.pos[2]*c.localscl)
 		charSD.under = c.asf(ASF_drawunder)
-
+		charSD.rot = rot
 		charSD.undarken = c.ignoreDarkenTime > 0
 		charSD.facing = c.facing
 

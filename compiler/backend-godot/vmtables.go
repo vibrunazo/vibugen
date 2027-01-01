@@ -20,7 +20,8 @@ var vmControllers = []string{"stateDef", "varSet", "posSet", "changeState", "cha
 	"targetBind", "targetState", "targetFacing", "targetLifeAdd", "targetPowerAdd", "pause", "superPause", "hitAdd",
 	"explod", "projectile", "removeExplod", "makeDust", "palFX", "afterImage", "afterImageTime", "envShake",
 	"helper", "destroySelf", "bindToParent", "attackMulSet", "displayToClipboard", "clearClipboard",
-	"stopSnd", "sndPan", "forceFeedback", "moveHitReset", "attackDist", "gameMakeAnim", "targetVelSet", "bindToTarget"}
+	"stopSnd", "sndPan", "forceFeedback", "moveHitReset", "attackDist", "gameMakeAnim", "targetVelSet", "bindToTarget",
+	"modifyExplod", "angleSet", "angleAdd", "angleDraw", "trans", "envColor"}
 
 // VMTables writes runtimes/godot/vibugen_runtime/vm/opcodes.gd: IKEMEN GO's opcode values and the parameter ids of the
 // controllers the interpreter runs, from the cut compiler's own tables (cns.Opcodes, cns.ParamIDs).

@@ -52,7 +52,7 @@ before="$(uncommitted)"
 step "the trace binary"
 hash="$(sha256sum spikes/s2/headless/headless.exe | cut -c1-16)"
 echo "spikes/s2/headless/headless.exe $hash"
-[ "$hash" = 4e79b5c131d832be ] || { echo "not the binary the pins name (4e79b5c131d832be)" >&2; exit 1; }
+[ "$hash" = 9fc9ad7c4b2fb478 ] || { echo "not the binary the pins name (9fc9ad7c4b2fb478)" >&2; exit 1; }
 
 step "the expression driver"
 bash oracle/exprs/build.sh "$WORK/exprs"

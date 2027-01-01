@@ -148,7 +148,8 @@ for p, v in WHO.items():
     look(24, p, 7, pri=9)
     look(24, p, 2, pri=9)
     two = [q for id, q in at[476]['explods'][whose(476, p)] if id == 2]
-    say(f'410 at 26, player {p}: one random for both', two[0]['pri'] + two[0]['scale'], two[1]['pri'] + two[1]['scale'])    look(27, p, 12, acc=(.5, .25))
+    say(f'410 at 26, player {p}: one random for both', two[0]['pri'] + two[0]['scale'], two[1]['pri'] + two[1]['scale'])
+    look(27, p, 12, acc=(.5, .25))
     look(28, p, 12, acc=(.5, .25) if i else (0, 0), rel=(-5 * f, -65))
     look(28, p, 13, under=0, trans=(ADD, 255, 0))
     say(f'410 at 28, player {p}: explod 13 is bound no more', [0], [next(q for id, q in at[478]['explods'][whose(478, p)] if id == 13)['bind'][1]])
@@ -160,6 +161,7 @@ for p, v in WHO.items():
     look(35, p, 13, of=4, pri=6)
     look(37, p, 13, pri=8)
     look(37, p, 13, of=4, pri=6)
+
 
 # 500 on: an explod made and changed in state -2. The second and the third change find player 2 in a state of player 1's, and go by his own
 # version all the same; but const240p goes by the state's owner, whose units may be half or twice as wide. Both look the other way by now

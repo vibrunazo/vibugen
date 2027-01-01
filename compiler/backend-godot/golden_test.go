@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"vibugen/compiler/cns"
+	"vibugen/compiler/stage"
 )
 
 // goldenProbe is one golden image: its character, the ticks of its committed stock trace and shots, its stage's
@@ -87,54 +88,14 @@ func TestGoldenImage(t *testing.T) {
 			t.Fatalf("%s: the prediction against IKEMEN GO's shots: %v\n%s", g.probe, err, out)
 		}
 	}
-	kit := filepath.Join("..", "..", "runtimes", "godot", "addons", "godot_kit")
 	for _, renderer := range []string{"gl_compatibility", "forward_plus"} {
 		t.Run(renderer, func(t *testing.T) {
-			dir := t.TempDir()
-			files := map[string][]byte{"project.godot": []byte(fmt.Sprintf("config_version=5\n\n[display]\n\n"+
-				"window/size/viewport_width=1280\nwindow/size/viewport_height=720\nwindow/stretch/mode=\"disabled\"\n\n"+
-				"[rendering]\n\nrenderer/rendering_method=%q\nrenderer/rendering_method.mobile=%q\n", renderer, renderer))}
+			files := map[string][]byte{}
 			for p, b := range baked {
 				files[p] = b
 			}
-			withRuntime(t, files)
-			for _, name := range []string{"golden.gd", "golden.tscn"} {
-				b, err := os.ReadFile(filepath.Join(harnessSrc, name))
-				if err != nil {
-					t.Fatal(err)
-				}
-				files["harness/"+name] = b
-			}
-			b, err := os.ReadFile(kitConfig)
-			if err != nil {
-				t.Fatal(err)
-			}
-			files["godot_kit.toml"] = b
-			filepath.WalkDir(kit, func(p string, d fs.DirEntry, err error) error {
-				if err == nil && !d.IsDir() {
-					b, _ := os.ReadFile(p)
-					rel, _ := filepath.Rel(kit, p)
-					files["addons/godot_kit/"+filepath.ToSlash(rel)] = b
-				}
-				return nil
-			})
-			for p, b := range files {
-				writeFile(t, filepath.Join(dir, filepath.FromSlash(p)), b)
-			}
-			kitPy := filepath.Join(dir, "addons", "godot_kit", "kit.py")
-			if out, err := exec.Command(python(t), kitPy, "import", "--project", dir).CombinedOutput(); err != nil {
-				t.Fatalf("kit.py import: %v\n%s", err, tail(string(out), 20))
-			}
+			dir, kitPy := captureProject(t, renderer, files, "golden")
 			shots := filepath.Join(work, renderer)
-			// a capture of an empty scene first: where it cannot run (no display, no GPU renderer), the test is not
-			// run rather than failed, so that a swap or a sweep on such a machine reports what only it can catch as
-			// not judged (the line below names the kit, which those runs read as the harness failing)
-			writeFile(t, filepath.Join(dir, "empty.tscn"), []byte("[gd_scene format=3]\n\n[node name=\"Empty\" type=\"Node2D\"]\n"))
-			if out, err := exec.Command(python(t), kitPy, "capture", "scene", "empty.tscn", "--project", dir, "--scene-camera",
-				"--at", "0.1", "--full-res", "--output", filepath.Join(work, renderer+"-empty.png")).CombinedOutput(); err != nil {
-				skipOrFail(t, "the kit did not run a capture of an empty scene (it needs a display and a GPU renderer): "+
-					tail(string(out), 5))
-			}
 			// Every tick of both probes in one launch of the kit's capture: golden.gd shows shot k on its frames
 			// goldenBase + goldenEvery * k on, and each shot is taken in the middle of its window, so a frame of
 			// difference between the scene's count and the capturer's cannot take the wrong tick. The log must name
@@ -165,28 +126,7 @@ func TestGoldenImage(t *testing.T) {
 				writeFile(t, filepath.Join(dir, "golden", "shots.json"), b)
 			}
 			writeShots(specs)
-			args := []string{kitPy, "capture", "scene", "harness/golden.tscn", "--project", dir, "--scene-camera",
-				"--full-res"}
-			var frames []string
-			for k := range specs {
-				f := goldenBase + goldenEvery*k + goldenEvery/2
-				frames = append(frames, strconv.Itoa(f))
-				args = append(args, "--at", strconv.FormatFloat((float64(f)-0.5)/60, 'f', 6, 64), "--output", outs[k])
-			}
-			start := time.Now()
-			out, err := exec.Command(python(t), args...).CombinedOutput()
-			if err != nil {
-				t.Fatalf("kit.py capture of %d shots: %v\n%s", len(specs), err, tail(string(out), 20))
-			}
-			t.Logf("%d shots in one launch: %.1f s", len(specs), time.Since(start).Seconds())
-			var got []string
-			shotLine := regexp.MustCompile(`Screenshot captured at [0-9.]+ s \(frame (\d+)\)`)
-			for _, m := range shotLine.FindAllStringSubmatch(string(out), -1) {
-				got = append(got, m[1])
-			}
-			if strings.Join(got, ",") != strings.Join(frames, ",") {
-				t.Fatalf("the shots' frames %v, not the frames asked for %v", got, frames)
-			}
+			captureShots(t, kitPy, dir, "golden", outs)
 			// the cross-checks: a shot in the middle (12, the second of probe 33's) and the last, each captured again
 			// alone, must be the same files: the last proves the end of the sequence, the middle one a switch skipped
 			// or repeated midway that the end resynchronises, which IKEMEN GO's comparison would miss where two
@@ -228,4 +168,188 @@ func check(g goldenProbe, expDir, expName, gotDir, gotName, regions string, extr
 		args = append(args, "--rows", g.rows)
 	}
 	return append(args, extra...)
+}
+
+// captureProject writes a project of these files, the runtime, harness/<scene>.gd and .tscn and the kit, in a window of 1280x720 drawn by a
+// renderer, and imports it. It gives its folder and the kit's script in it. A capture of an empty scene comes first: where it cannot run
+// (no display, no GPU renderer), the test is not run rather than failed, so that a swap or a sweep on such a machine reports what only it
+// can catch as not judged (the line below names the kit, which those runs read as the harness failing).
+func captureProject(t *testing.T, renderer string, files map[string][]byte, scene string) (string, string) {
+	t.Helper()
+	dir := t.TempDir()
+	files["project.godot"] = []byte(fmt.Sprintf("config_version=5\n\n[display]\n\n"+
+		"window/size/viewport_width=1280\nwindow/size/viewport_height=720\nwindow/stretch/mode=\"disabled\"\n\n"+
+		"[rendering]\n\nrenderer/rendering_method=%q\nrenderer/rendering_method.mobile=%q\n", renderer, renderer))
+	withRuntime(t, files)
+	for _, name := range []string{scene + ".gd", scene + ".tscn"} {
+		files["harness/"+name] = readFile(t, filepath.Join(harnessSrc, name))
+	}
+	files["godot_kit.toml"] = readFile(t, kitConfig)
+	files["empty.tscn"] = []byte("[gd_scene format=3]\n\n[node name=\"Empty\" type=\"Node2D\"]\n")
+	addFolder(t, files, filepath.Join("..", "..", "runtimes", "godot", "addons", "godot_kit"), "addons/godot_kit")
+	for p, b := range files {
+		writeFile(t, filepath.Join(dir, filepath.FromSlash(p)), b)
+	}
+	kitPy := filepath.Join(dir, "addons", "godot_kit", "kit.py")
+	if out, err := exec.Command(python(t), kitPy, "import", "--project", dir).CombinedOutput(); err != nil {
+		t.Fatalf("kit.py import: %v\n%s", err, tail(string(out), 20))
+	}
+	if out, err := exec.Command(python(t), kitPy, "capture", "scene", "empty.tscn", "--project", dir, "--scene-camera",
+		"--at", "0.1", "--full-res", "--output", filepath.Join(t.TempDir(), "empty.png")).CombinedOutput(); err != nil {
+		skipOrFail(t, "the kit did not run a capture of an empty scene (it needs a display and a GPU renderer): "+
+			tail(string(out), 5))
+	}
+	return dir, kitPy
+}
+
+// captureShots takes every shot of a scene in one launch of the kit's capture: the scene shows shot k on its frames goldenBase +
+// goldenEvery * k on, and each is taken in the middle of its window, so a frame of difference between the scene's count and the
+// capturer's cannot take the wrong one. The log must name the frame each shot was asked for.
+func captureShots(t *testing.T, kitPy, dir, scene string, outs []string) {
+	t.Helper()
+	args := []string{kitPy, "capture", "scene", "harness/" + scene + ".tscn", "--project", dir, "--scene-camera", "--full-res"}
+	var frames []string
+	for k := range outs {
+		f := goldenBase + goldenEvery*k + goldenEvery/2
+		frames = append(frames, strconv.Itoa(f))
+		args = append(args, "--at", strconv.FormatFloat((float64(f)-0.5)/60, 'f', 6, 64), "--output", outs[k])
+	}
+	start := time.Now()
+	out, err := exec.Command(python(t), args...).CombinedOutput()
+	if err != nil {
+		t.Fatalf("kit.py capture of %d shots: %v\n%s", len(outs), err, tail(string(out), 20))
+	}
+	t.Logf("%d shots in one launch: %.1f s", len(outs), time.Since(start).Seconds())
+	var got []string
+	for _, m := range shotLine.FindAllStringSubmatch(string(out), -1) {
+		got = append(got, m[1])
+	}
+	if strings.Join(got, ",") != strings.Join(frames, ",") {
+		t.Fatalf("the shots' frames %v, not the frames asked for %v", got, frames)
+	}
+}
+
+var shotLine = regexp.MustCompile(`Screenshot captured at [0-9.]+ s \(frame (\d+)\)`)
+
+func readFile(t *testing.T, path string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+// addFolder puts a folder's files into a project, under a folder of it.
+func addFolder(t *testing.T, files map[string][]byte, src, under string) {
+	t.Helper()
+	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(src, p)
+		files[under+"/"+filepath.ToSlash(rel)] = readFile(t, p)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestTurnedImage: probe 95 (oracle/probes/p95-turned.md), what a game shows of a picture turned, sized, blended and covered by an EnvColor.
+// vgangle's fight is run by the runtime and the middle of each of its ten cases drawn by the arena's own view and by the platformer
+// level's (harness/turned.gd), captured at 1280x720. p95-check.py works out each picture from IKEMEN GO's source, and holds its committed
+// shots to that first and then these: no pixel apart, along the edges of a turned picture none outside its neighbours', and what the
+// stage has of its own, the arena's line or the level's wall, there but under an EnvColor.
+func TestTurnedImage(t *testing.T) {
+	needGodot(t)
+	if err := exec.Command(python(t), "-c", "import numpy, PIL").Run(); err != nil {
+		skipOrFail(t, "the comparison needs Python's numpy and Pillow: "+err.Error())
+	}
+	root := filepath.Join("..", "..")
+	probe := filepath.Join(root, "oracle", "probes", "p95")
+	def := withCommon(t, "vgangle", "vgangle.def")
+	assets := filepath.Join(t.TempDir(), "assets")
+	eng := testEngine(t)
+	cns.WriteAssets(def, assets, eng)
+	compare := func(what, dir string, options ...string) {
+		args := append([]string{filepath.Join(root, "oracle", "probes", "p95-check.py"), assets, filepath.Join(probe, "p95.trace"), dir}, options...)
+		out, err := exec.Command(python(t), args...).CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "10 cases, 0 wrong") {
+			t.Errorf("%s: %v\n%s", what, err, out)
+		}
+	}
+	compare("IKEMEN GO's shots", probe)
+
+	ch := compileAll(t, "vgangle", "vgangle")["vgangle"]
+	code, err := Emit(ch.ch, "vgangle", Options{Skip: ch.skip})
+	if err != nil {
+		t.Fatalf("%v: %v", err, code.Refusals)
+	}
+	a, err := cns.DecodeAssets(def, eng)
+	if err != nil {
+		t.Fatal(err)
+	}
+	baked, err := EmitAssets(a, "vgangle")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, renderer := range []string{"gl_compatibility", "forward_plus"} {
+		t.Run(renderer, func(t *testing.T) {
+			files := map[string][]byte{"chars/vgangle/data/frames.json": framesOf(a.Anims)}
+			for _, from := range []map[string][]byte{code.Files, baked.Files} {
+				for p, b := range from {
+					files[p] = b
+				}
+			}
+			arena := filepath.Join(root, "examples", "godot-fighting-arena")
+			addFolder(t, files, filepath.Join(arena, "effects"), "effects")
+			for p, src := range map[string]string{"arena/view.gd": arena, "arena/sparks.gd": arena, "level/level_view.gd": "", "level/level_environment.gd": "",
+				"level/bodies/outline.gd": ""} {
+				if src == "" {
+					src = filepath.Join(root, "spikes", "platformer")
+				}
+				files[p] = readFile(t, filepath.Join(src, filepath.FromSlash(p)))
+			}
+			st, err := stage.Load(filepath.Join(filepath.Dir(def), "stage.def"), 320)
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, err := st.JSON()
+			if err != nil {
+				t.Fatal(err)
+			}
+			var ticks, outs []string
+			shots := t.TempDir()
+			for tick := 160; tick <= 340; tick += 20 {
+				ticks = append(ticks, strconv.Itoa(tick))
+			}
+			for _, view := range []string{"arena", "level"} {
+				for _, tick := range ticks {
+					outs = append(outs, filepath.Join(shots, view+"-"+tick+".png"))
+				}
+			}
+			files["golden/turned.json"] = []byte(fmt.Sprintf(`{"base": %d, "every": %d, "ticks": [%s], "stage": %s}`, goldenBase, goldenEvery,
+				strings.Join(ticks, ","), data))
+			dir, kitPy := captureProject(t, renderer, files, "turned")
+			captureShots(t, kitPy, dir, "turned", outs)
+			compare("the arena's view", shots, "arena-{N}.png", "--ours", "40,72,56", "line")
+			compare("the level's view", shots, "level-{N}.png", "--ours", "40,72,56", "body")
+		})
+	}
+}
+
+// framesOf is the elements' pictures as the arena's build writes them for its view (build/main.go's framesJSON).
+func framesOf(anims []cns.AssetAnim) []byte {
+	flag := map[bool]int{true: 1}
+	var flat []string
+	for _, a := range anims {
+		for _, f := range a.Frames {
+			for _, x := range []int{int(f.Group), int(f.Number), int(f.Xoffset), int(f.Yoffset), flag[f.Hscale < 0], flag[f.Vscale < 0],
+				int(f.TransType), int(f.SrcAlpha), int(f.DstAlpha)} {
+				flat = append(flat, strconv.Itoa(x))
+			}
+		}
+	}
+	return []byte(`{"stride": 9, "frames": [` + strings.Join(flat, ",") + "]}")
 }

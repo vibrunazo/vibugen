@@ -16,6 +16,7 @@ class Picture:
 	var owner # whose action the element is of (Entity.anim_char)
 	var place := Vector2.ZERO # Entity.draw_pos, without a hit's shake
 	var size := Vector2.ONE # Entity.draw_scale
+	var angle := 0.0 # Entity.draw_angle
 	var facing := 1.0
 	var priority := 0
 	var undarkened := false # not darkened by a SuperPause (Entity.ignore_darken_time)
@@ -26,6 +27,7 @@ class Picture:
 		p.owner = owner
 		p.place = place
 		p.size = size
+		p.angle = angle
 		p.facing = facing
 		p.priority = priority
 		p.undarkened = undarkened

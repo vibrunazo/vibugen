@@ -164,6 +164,10 @@ static func _prepare_turn(e: Entity) -> void:
 		e.unguardable = false
 		e.no_juggle_check = false
 		e.invisible = false
+		e.angle_draw = false # and what AngleDraw and Trans gave the picture, but for its angle
+		e.angle_draw_scale = Vector2.ONE
+		e.trans = "default"
+		e.alpha = Vector2i(255, 0)
 
 
 # Char.actionRun (char.go 11922-12192). What is not ported is said where it would be.

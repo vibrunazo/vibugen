@@ -219,6 +219,8 @@ func bolaWorldSkip(t *testing.T, ch *ir.Character, r bolaRun) (map[string]string
 type extras struct {
 	gen                          map[int]string
 	snd, explods, palette, shots map[int][]string
+	pictures                     map[int][]string // what AngleDraw, Trans and EnvColor leave, and all that is kept of each explod (D, Q, N)
+	full                         bool             // whether the trace would have those (since probe 91): it has one
 }
 
 // paletteFields reads an observer's palette effect, "enable false time 0 cycle [0 0 0 0] ...", into "whose field value" as the
@@ -254,7 +256,7 @@ func worldExtra(t *testing.T, trace string) extras {
 	if err != nil {
 		t.Fatal(err)
 	}
-	x := extras{map[int]string{}, map[int][]string{}, map[int][]string{}, map[int][]string{}, map[int][]string{}}
+	x := extras{map[int]string{}, map[int][]string{}, map[int][]string{}, map[int][]string{}, map[int][]string{}, map[int][]string{}, false}
 	cur, keys := -1, newTickKeys()
 	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		f := strings.Fields(l)
@@ -273,6 +275,18 @@ func worldExtra(t *testing.T, trace string) extras {
 			x.shots[cur] = append(x.shots[cur], strings.Join([]string{"P", f[2], f[3], f[4], f32Pattern(f[7]), f32Pattern(f[8]), f[9]}, " "))
 		case f[0] == "L" && len(f) > 3:
 			x.palette[cur] = append(x.palette[cur], paletteFields("L "+f[1], f[2:])...)
+		// D <id> angle <draw> <a> <x> <y> scale <x> <y> trans <kind> <alphas>, of which the angles of x and y are IKEMEN GO's own; Q <player>
+		// <id> <owner> at <x> <y> ..., each name with its values, of which the angle is; N <r> <g> <b> time <n> under <b>
+		case f[0] == "D":
+			x.pictures[cur] = append(x.pictures[cur], strings.Join(slices.Delete(f, 5, 7), " "))
+			x.full = true
+		case f[0] == "Q":
+			i := slices.Index(f, "angle")
+			x.pictures[cur] = append(x.pictures[cur], strings.Join(slices.Delete(f, i, i+2), " "))
+			x.full = true
+		case f[0] == "N":
+			x.pictures[cur] = append(x.pictures[cur], strings.Join(f, " "))
+			x.full = true
 		case f[0] == "F" && len(f) > 3: // F all ... | bg ...
 			for _, of := range strings.Split(strings.TrimPrefix(l, "F "), " | ") {
 				g := strings.Fields(of)
@@ -292,6 +306,21 @@ func worldExtra(t *testing.T, trace string) extras {
 		}
 	}
 	return x
+}
+
+// samePicture is whether the runtime's D, Q or N line, "Q t=1 of=0,1,56 at=f:.,f:. ...", says what the oracle's does, word for word, the
+// first name left out: a number the runtime writes as a pattern is compared as one.
+func samePicture(oracle, runtime string) bool {
+	a, b := strings.Fields(oracle), strings.Fields(strings.NewReplacer("=", " ", ",", " ").Replace(runtime))
+	if len(b) < 4 || len(a)+3 != len(b) || a[0] != b[0] {
+		return false
+	}
+	for i, w := range b[4:] {
+		if strings.HasPrefix(w, "f:") && nanPattern(w) != f32Pattern(a[i+1]) || !strings.HasPrefix(w, "f:") && w != a[i+1] {
+			return false
+		}
+	}
+	return true
 }
 
 // readCommands reads a probe's command states (p43/p43.cmds): by tick, by player, the names' bits; none without a file.
@@ -318,7 +347,7 @@ func readCommands(t *testing.T, path string) map[int]map[string]string {
 	return out
 }
 
-// compareWorldExtra compares the runtime's G, Z, X, J, P, L, F and C lines with the oracle's on ticks seed+1 to last, all but C where
+// compareWorldExtra compares the runtime's G, Z, X, D, Q, N, J, P, L, F and C lines with the oracle's on ticks seed+1 to last, all but C where
 // the slice holds them.
 // Every name of the command states is compared, the configuration's included (the stand-in engine's data/common.cmd
 // defines each name the release's adds to Bola's).
@@ -327,7 +356,7 @@ func compareWorldExtra(c *comparison, got string, want extras,
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
 	gGen, gSnd, gExp, gCmd := map[int]string{}, map[int][]string{}, map[int][]string{}, map[int]map[string]string{}
 	whole := strings.Contains(fmt.Sprint(want.snd), " vol ") // whether the trace says all that is asked of a sound (since probe 89)
-	gPal, gShots := map[int]map[string]string{}, map[int][]string{}
+	gPal, gShots, gPictures := map[int]map[string]string{}, map[int][]string{}, map[int][]string{}
 	for _, l := range strings.Split(got, "\n") {
 		f := strings.Fields(l)
 		if len(f) == 0 {
@@ -352,6 +381,8 @@ func compareWorldExtra(c *comparison, got string, want extras,
 			gSnd[n] = append(gSnd[n], s)
 		case "X":
 			gExp[n] = append(gExp[n], strings.Join([]string{m["slot"], m["id"], m["owner"], m["anim"]}, " "))
+		case "D", "Q", "N":
+			gPictures[n] = append(gPictures[n], l)
 		case "J":
 			gShots[n] = append(gShots[n], strings.Join([]string{"J", m["slot"], m["id"], m["owner"], m["status"], m["hitpause"], m["x"], m["y"]}, " "))
 		case "P":
@@ -385,6 +416,16 @@ func compareWorldExtra(c *comparison, got string, want extras,
 			c.compared["X"] += len(want.explods[n])
 			if a, b := strings.Join(want.explods[n], "; "), strings.Join(gExp[n], "; "); a != b {
 				diff("tick %d X: oracle [%s], runtime [%s]", n, a, b)
+			}
+			for _, kind := range []string{"D", "Q", "N"} {
+				of := func(lines []string) []string {
+					return slices.DeleteFunc(slices.Clone(lines), func(l string) bool { return l[:1] != kind })
+				}
+				a, b := of(want.pictures[n]), of(gPictures[n])
+				c.compared[kind] += len(a)
+				if want.full && !slices.EqualFunc(a, b, samePicture) {
+					diff("tick %d %s: oracle %q, runtime %q", n, kind, a, b)
+				}
 			}
 			for _, kind := range []string{"J", "P"} {
 				of := func(lines []string) string {

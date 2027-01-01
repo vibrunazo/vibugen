@@ -12,6 +12,8 @@ const SoundEvent = preload("res://vibugen_runtime/core/sound_event.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
+const KINDS := ["none", "add", "sub", "subadd", "default"] # the kinds of transparency as IKEMEN GO numbers them
+const POSTYPES := ["P1", "P2", "Front", "Back", "Left", "Right", "None"] # and the places an explod goes by
 const CommandList = preload("res://vibugen_runtime/input/command_list.gd")
 const InputBuffer = preload("res://vibugen_runtime/input/input_buffer.gd")
 const InputReader = preload("res://vibugen_runtime/input/input_reader.gd")
@@ -543,6 +545,16 @@ static func bits(x: float) -> String:
 	return "f:%08x" % Support.f32_bits(x)
 
 
+# The first two numbers of a place or a size
+static func pair(v) -> String:
+	return bits(v.x) + "," + bits(v.y)
+
+
+# A transparency, its kind as IKEMEN GO numbers it
+static func blend(trans: String, alpha: Vector2i) -> String:
+	return "%d,%d,%d" % [KINDS.find(trans), alpha.x, alpha.y]
+
+
 # The trace's element field: the tracer's animElemNo(0) is IKEMEN GO's Lua function, which asks for the character's
 # animElemNo(-1) (script.go 8015-8018, "animations step before scripts run"), undefined written as 0 (probe 35)
 static func elem(e: Entity) -> int:
@@ -595,12 +607,24 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 	var all := everyone(world)
 	for e in all:
 		out.store_line("L t=%d id=%d %s" % [t, e.id, palette_effect(e.palfx)])
+		if e.angle_draw or e.angle != 0.0 or e.angle_draw_scale != Vector2.ONE or e.trans != "default":
+			out.store_line("D t=%d id=%d angle=%d,%s scale=%s trans=%s" % [t, e.id, int(e.angle_draw), bits(e.angle), pair(e.angle_draw_scale),
+				blend(e.trans, e.alpha)])
+	if world.env_color.time != 0:
+		var over = world.env_color
+		out.store_line("N t=%d color=%d,%d,%d time=%d under=%d" % [t, over.value.x, over.value.y, over.value.z, over.time, int(over.under)])
 	for name in ["all", "bg"]:
 		out.store_line("F t=%d of=%s %s" % [t, name, palette_effect(world.all_palfx if name == "all" else world.bg_palfx)])
 	for e in world.players:
 		for x in e.explods:
 			out.store_line("X t=%d slot=%d id=%d owner=%d anim=%d x=%s y=%s facing=%s elem=%d" % [t, e.player_no, x.id, x.owner_id,
 				x.anim_no, bits(x.inter_pos.x), bits(x.inter_pos.y), bits(x.true_facing()), x.cur_frame - x.anim.base + 1])
+			out.store_line(("Q t=%d of=%d,%d,%d at=%s rel=%s off=%s vel=%s acc=%s face=%s,%s,%s scale=%s trans=%s post=%d space=%d bind=%d,%d time=%d " +
+				"rem=%d super=%d pause=%d pri=%d layer=%d top=%d under=%d hit=%d hold=%d shadow=%d,%d,%d") % [t, e.player_no, x.id, x.owner_id,
+				pair(x.inter_pos), pair(x.relative), pair(x.offset), pair(x.velocity), pair(x.accel), bits(x.facing), bits(x.relative_facing),
+				bits(x.vfacing), pair(x.scale), blend(x.trans, x.alpha), POSTYPES.find(x.postype), ["", "stage", "screen"].find(x.space),
+				x.bind_id, x.bind_time, x.time, x.remove_time, x.super_move_time, x.pause_move_time, x.sprpriority, x.layer, int(x.ontop),
+				int(x.under), int(x.remove_on_get_hit), int(not x.ignore_hit_pause), x.shadow.x, x.shadow.y, x.shadow.z])
 	for e in world.players:
 		var index := 0
 		for p in world.projectiles:

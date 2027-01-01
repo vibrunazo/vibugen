@@ -706,7 +706,8 @@ explod is compared whole after it, and after a frame what is drawn, 0 differ. "S
 | `fall_env_shake`, `fall_shake_ampl`; `core/env_shake.gd`'s `start_fall`; FallEnvShake, HitDef's `fall.envshake.*`, `GetHitVar(fall.envshake.*)` | `fallEnvShake.Run`; the four triggers | bytecode.go 11107-11134, 3142-3151, 7881-7888 | probe 69, case K; storage; the explod cases' step "fall", each character in units of its own; the landing probes |
 | `common/vibugen-common.cns`'s 5100, 5110 and 5201: the effects of a landing | the release's own, read | - | probe 58 to 68's runs with a landing: the same X lines as with the release's own states |
 
-**Readers of what they write** (IKEMEN GO's, each). An explod: its own update and drawing, and by id NumExplod and RemoveExplod, ported; ModifyExplod, ExplodBindTime, `ExplodVar`, IKEMEN GO's own or for Milestone 2, refused.
+**Readers of what they write** (IKEMEN GO's, each). An explod: its own update and drawing, and by id NumExplod and RemoveExplod, ported; ModifyExplod, which changes it (part B, below); ExplodBindTime, `ExplodVar`,
+IKEMEN GO's own or for Milestone 2, refused.
 `makeDustSpacing`: `makeDust` alone. GetHitVar's four: FallEnvShake and the triggers; `fall.envshake.dir`, `mul` and the others are IKEMEN GO's own and keep their first values.
 The generator, which `random` moves on: every later draw of the match (the G lines).
 
@@ -775,7 +776,7 @@ HitDef's attribute, one in eight characters at 640; in 1,097 an attack is revers
 **Readers of what they write** (IKEMEN GO's, each). `hittmp` -1: `exitTarget` (10124); the hit flags F, - and + (10670-10680) and the juggle rule (13513), which read it as 0; nothing but a hit in move type H changes it, not even a new round. All ported.
 The reversed kind of contact: MoveContact (5640, 0 for it), MoveReversed (5667), `Char.tick`'s `updateStateType` (12538), and through the attribute that leaves, HitDefAttr. All ported. The reverser's own HitDef: `dropTargets` (10089) and `exitTarget` (10127), ported;
 ModifyReversalDef and `reversalDefAttr`, IKEMEN GO's own. `mhv.power`: getpower, given at the reverser's next tick, as a hit's.
-A ReversalDef does not reverse a projectile (char.go 10740-10750, with `countercheck` false for one). It can take one away as a HitDef can, with a P in its hitflag: `reversalDef.Run` hands its other parameters to the HitDef's `runSub`, and char.go 13777-13787 reads the flag of whichever of the two it is. So does `hit_detection_projectile`'s stop by name. Refused by name: a helper's juggle points, and `reversal.guardflag`, `reversal.guardflag.not` and `ignorereversaldef`, IKEMEN GO's own. And, as for a HitDef, a `palfx.sinadd` whose period draws a random or assigns, which IKEMEN GO works out twice (`TestLeavesTrace`).
+A ReversalDef does not reverse a projectile (char.go 10740-10750, with `countercheck` false for one). It can take one away as a HitDef can, with a P in its hitflag: `reversalDef.Run` hands its other parameters to the HitDef's `runSub`, and char.go 13777-13787 reads the flag of whichever of the two it is. So does `hit_detection_projectile` (probe 92). Refused by name: a helper's juggle points, and `reversal.guardflag`, `reversal.guardflag.not` and `ignorereversaldef`, IKEMEN GO's own. And, as for a HitDef, a `palfx.sinadd` whose period draws a random or assigns, which IKEMEN GO works out twice (`TestLeavesTrace`).
 
 **`kfm` against `kfm`** (step 1d.4; `oracle/probes/p73-kfm.md`; `TestKfmMatches`, which runs when asked: nothing of `kfm` is kept, as AGENTS.md's licence rule has it). On 2026-12-25, 21 runs each of `kfm` against itself, against
 `kfm720` and the other way round, its normals, throws, specials, supers, counters, falls, a KO, the next round, a time over and four generated fights, in the three forms: no value of the trace differs from IKEMEN GO's. 342 of its 356
@@ -821,7 +822,7 @@ HitDef with `forcenofall` that hits one that falls already can tell; `vgfalli` h
 - The list itself (`sys.projs`): NumProj, NumProjID, ported; `System.clearPlayerAssets` (a round's start; a player leaves), ported; ModifyProjectile, IKEMEN GO's own.
 - `getter.in_guard_dist`: the guard start, the walk back and the trigger InGuardDist, ported before.
 
-**Stops by name, or refused by the build**: a blow with P in its hitflag that meets one (`flagProjCancel` by a blow, 13758-13771); `accel`, `velmul`, `remvelocity`; `projhitanim`, `projremanim`, `projcancelanim`; `supermovetime`, `pausemovetime`; `ownpal`, `remappal`; an
+**Stops by name, or refused by the build**: `accel`, `velmul`, `remvelocity`; `projhitanim`, `projremanim`, `projcancelanim`; `supermovetime`, `pausemovetime`; `ownpal`, `remappal`; an
 afterimage of its own; a bound above 2^24; what is IKEMEN GO's own (platforms, `projlayerno`, angles, windows).
 
 **The order does not show.** IKEMEN GO updates the projectiles after the characters and ticks them after the characters' tick. Planted the other way round, neither changes a line in any fight, and by reading neither can: what the two write is read only in the collisions, between them. Planted again with helpers that fire (p84): the same.
@@ -839,7 +840,7 @@ each since mended: the hit by one whose owner is disabled, guard distance in dep
 **Unchecked**, the other 31, each read:
 
 - First values that something writes over before they are read (9): six of a projectile's fields (`player_no`, `cur_frame`, `facing`, `ground_y`, `edge_bound`, `stage_bound`); its owner's `proj_contact_id` and, as a round starts, `proj_contact_type` and `proj_contact_id`, which mean nothing while `proj_contact_time` is -1.
-- Stops by name, whom they name, and what follows them in the tick that ends the run (16; one of them, a projectile made by a helper, has gone since): a blow with P in its hitflag, what `HitResult.check` stops at, a parameter the interpreter does not know, the boxes of a seeded clock (an older stop).
+- Stops by name, whom they name, and what follows them in the tick that ends the run (16; one of them, a projectile made by a helper, has gone since): a blow with P in its hitflag (ported since, in part B), what `HitResult.check` stops at, a parameter the interpreter does not know, the boxes of a seeded clock (an older stop).
 - Lines with nothing to find (5): no projectile at all and no boxes, where the loops after them find nothing either; `projectile_clsn_check`'s own question whether the getter is out, which `hit_detection_projectile` has asked before.
 - The buffer of a HitDef's targets emptied as the HitDef is (1; older than projectiles).
 
@@ -969,6 +970,46 @@ are caught by what `TestStoredParams` reads since (whose target BindToTarget ask
 
 **Fights** (probe 90, run locally): the 31 characters whose basic states step A makes whole, 68 fights, 41,800 ticks up to their end or their first stop by name, 0 differ.
 
+
+## What is drawn otherwise, and the blow with P (Milestone 2, part B)
+
+Probes 91 to 95 (oracle/probes/p91-who-is-left.md, p92-blow-at-a-shot.md, p93-pictures.md, p94-modifyexplod.md, p95-turned.md): what the review of part A found no check for; a blow with `P` in its `hitflag`; the pictures' angle, scale
+and blend, EnvColor and ModifyExplod, as either side, for a character of MUGEN 1.1, one from before 1.0 and one of IKEMEN GO's. `TestTeamProbe`, `TestBlowAtShotProbe` and `TestPictureProbe`, in the three forms, 0 differ. "drawn" is the
+harness's cases of what is drawn, 6,000, now with angles, scales, blends, an explod's `space` and a moving camera. "Seen" is `TestTurnedImage`: the same fight drawn by the arena's and the platformer level's own views, captured, and no pixel
+apart from what IKEMEN GO's screen shows.
+
+| Runtime | What | IKEMEN GO | Lines | Checked by |
+|---|---|---|---|---|
+| `core/world.gd`'s `hit_detection_projectile`; `core/projectile.gd`'s `flag_cancel` | a blow with `P` in its `hitflag` that meets a projectile's Clsn2 takes it away, whatever hits it has left, and is not hit by it on that tick; it enters its `p1stateno`; it has met something (`hitdef_contact`) and counts no hit | the projectile's hit detection; `Projectile.flagProjCancel`; `Char.hitdefContact`'s reader | char.go 13775-13793, 2709-2718, 12537-12545 | p92, both sides; the harness, `shots`: 168 taken away |
+| `core/entity.gd`'s `angle`, `angle_draw`, `angle_draw_scale`, `draw_angle`, `draw_scale`; AngleSet, AngleAdd, AngleDraw | the angle stays until it is set again or the round ends; that it is drawn so, and the scale, are for the tick, and through a hit pause only for a character from before MUGEN 1.0 whose own blow it is | `angleSet.Run`, `angleAdd.Run`, `angleDraw.Run`; `Char.actionPrepare`; `Char.cueDraw` | bytecode.go 10675-10764; char.go 11847-11861, 12893-12934 | p93; drawn; seen |
+| `core/entity.gd`'s `trans`, `alpha`; Trans | the picture's blend for the tick, in place of the element's | `trans.Run` | bytecode.go 10563-10608; compiler.go 6391-6520 | p93; drawn; seen |
+| `rendering/after_image.gd`'s `angle` | an afterimage keeps the angle and the size of its tick | `AfterImage.recAfterImg` | char.go 1547-1595 | drawn; the arena's smoke test, for what is drawn |
+| `core/env_color.gd`; `core/world.gd`'s `env_color`; EnvColor | one colour for the match, counted down as each tick begins, in a pause too, gone with the round | `envColor.Run`; `System.envcol` | bytecode.go 10809-10829; system.go 2263, 2832 | p93 (the N lines); the arena's smoke test, for the new round |
+| `rendering/draw_order.gd`'s `Item.covered` | what it hides: the stage, what is behind everything (`under`), and without its `under` the characters too; never what is in front (`ontop`) | `System.draw` | system.go 3649, 3757-3776 | seen |
+| `core/entity.gd`'s `explods_with_id`; `core/explod.gd`'s `start_over`, `turn_if_right`, `turn_if_upright`, `bind_for`, `from_now`, `set_ontop`; ModifyExplod | each parameter into every explod of the id, then, with a `postype`, the place again. In the state of a MUGEN character a `postype` first puts the place and the movement back, and without one `pos`, `facing`, `velocity` and the like change nothing; whose state it is counts, and in a negative state whose code it is | `modifyExplod.Run`; `Explod.setPos`; `Char.stWgi` | bytecode.go 6588-7198; char.go 1767-1847, 3679-3685 | p93 with p94's cases (the Q lines, every field of every explod); drawn |
+| `core/explod.gd`'s `space` | where the explod is: on the stage or on the screen, as its `postype` says without one | `Explod.setPos`, `Explod.update` | char.go 1767-1847, 1941-2156 | p93; drawn |
+| `core/world.gd`'s `simul_lose_on_ko` | a simul side loses when a person's player on it does | `System.roundEndDecision`'s `Simul.LoseOnKO` | system.go 3524-3535 | p91. **Unchecked**: that a side the computer plays goes on with one (the match shell) |
+
+**What is written, and who reads it.** `hitdef_contact`: the tick's contact (`StateRunner.tick_contact`), which spends the blow with `hitonce`; no trigger. The projectile's end: ProjCancelTime, and nobody it could still meet on that tick but the later getters. `angle` and the rest of the picture: the drawing and the afterimages; IKEMEN GO's
+own `Angle`, `Alpha` and `Scale` triggers are outside the scope. `env_color`: the drawing. An explod's fields: its own update and drawing. The explods in all: NumExplod, which ModifyExplod does not change.
+
+**Refused or stopped by name**: everything of these controllers that only IKEMEN GO has (`x`, `y`, `redirectid`, ModifyExplod's as Explod's above), and ModifyExplod's `anim` for an IKEMEN GO character; for a MUGEN one it changes nothing. AngleMul too, which none of the 47 characters that compile writes.
+
+**Found by the fights** (probe 90): a command's name that is no UTF-8, as Japanese characters have, was lost on its way to the interpreter (`compiler/cns/vg_bytecode.go`'s `vgCodePoints`; `TestCommandProbe`'s strange names hold it). The two written forms had it right.
+
+**Planted**: 144 errors ("part B: "), caught by the three probes, the harness and the four-way, but two: that a side the computer plays ends with one (the match shell), and `bind_for`'s place, for no case has an explod that has moved on its own since it was let go of.
+18 more in what draws, by `TestTurnedImage`.
+
+**The deletion sweep** over the new and changed lines (2027-01-01): 186 deletions, 152 caught by the three probes, `drawn`, part A's probes and the golden images, 34 by nothing there. Ten of the 34 are caught by the arena's smoke test (`smoke/effects.gd`), which got a check for
+six of them: an afterimage's angle and blend, an explod's blend beside its owner's, the angle and the EnvColor gone with the round. **Unchecked**, 24:
+
+- 12 that stop the world by name, or leave, at a parameter only IKEMEN GO has (`redirectid`, `x`, `y`) in `vm/controllers.gd`: the scope table refuses them first;
+- 4 of the new round's start, `angle_draw`, its scale, `trans` and `alpha`, which the next tick puts back in any case;
+- 3 first values: an EnvColor's, which the round's start sets, and the angle of a helper whose AngleDraw comes before any AngleSet;
+- 2 of `start_over`'s `vfacing`, which IKEMEN GO itself calls a no-op: only a ModifyExplod's `vfacing` other than 1 and -1 could show it;
+- `bind_for`'s place, as above; that a simul side has lost with its first player out and its second still standing (`round_end_decision`'s `break`; in probe 91 it is the second who falls: the match shell); and who is named when a stop comes inside a blow's `p1stateno`.
+
+**Fights** (probe 90, again, run locally): 84 fights of 39 characters, 211,943 ticks up to their end or their first stop by name, 0 differ.
 
 ## The ground a character stands on, and its surroundings (the platformer spike)
 

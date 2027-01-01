@@ -2,10 +2,10 @@
 """Probe 95's expectation (p95-turned.md), written for vibugen before any shot: what IKEMEN GO draws of vgangle's ten cases, worked out from
 what is read in its source, and its comparison with shots of stock. Two things were set right after the run (p95-turned.md, Found).
 
-    p95-check.py <assets folder (vibugen -assets)> <trace> <folder of shots> [<a shot's name, its tick for {N}>] [--ours r,g,b]
+    p95-check.py <assets folder (vibugen -assets)> <trace> <folder of shots> [<a shot's name, its tick for {N}>] [--ours r,g,b line|body]
 
 The name is gold-{N}.png when left out, IKEMEN GO's committed shots. --ours is for what vibugen's views draw (TestTurnedImage): the stage's
-colour is that, and the stage has something of its own, a line on the ground or a body, which an EnvColor must hide.
+colour is that, and the stage has one thing of its own, a line on the ground or a body, which an EnvColor must hide.
 
 A picture's axis is at 640 + 3 * (x + facing * scale x * the element's offset) across, whether H mirrors the element or not, and as much down from
 row 600; round that point it is
@@ -25,7 +25,7 @@ P = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(P)
 NONE, ADD, SUB = 0, 1, 2
 FILL = (64, 96, 128)
-STAGES = (slice(0, 720), slice(180, 230)), (slice(598, 602), slice(160, 1120)) # where vibugen's stages have something: a body, the line
+OF_THE_STAGE = {'body': (slice(0, 720), slice(180, 230)), 'line': (slice(598, 602), slice(160, 1120))} # where vibugen's stages have it
 PLAIN = (NONE, 255, 0)
 START, TICKS = 150, 20
 # by case: the action, AngleDraw's angle and scale, and how it is blended
@@ -104,6 +104,7 @@ def main():
     ours = '--ours' in args
     if ours:
         FILL = tuple(int(c) for c in args.pop(args.index('--ours') + 1).split(','))
+        at = OF_THE_STAGE[args.pop(args.index('--ours') + 1)]
         args.remove('--ours')
     assets, trace, shots = args[:3]
     name = args[3] if len(args) > 3 else 'gold-{N}.png'
@@ -117,9 +118,8 @@ def main():
             img, touched = predict(assets, tick, es, way, turned_first)
             stage = 0
             if ours and k < 8:
-                for at in STAGES:
-                    stage += int((shot[at] != FILL).any(axis=2).sum())
-                    img[at] = shot[at]
+                stage = int((shot[at] != FILL).any(axis=2).sum())
+                img[at] = shot[at]
             counts.append(differ(shot, img, CASES[k][1]))
         area = int(touched.sum())
         ok = counts[0] == 0 and all(c > area // 10 for c in counts[1:2] + (counts[2:] if CASES[k][2] != (1, 1) else []))

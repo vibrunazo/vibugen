@@ -103,6 +103,11 @@ Rerun on 2027-01-01, when the headless observer's sound lines gained volume, low
 SndPan (oracle/probes/p89-small.md): the headless binary is `4e79b5c131d832be`. The three slices the full run makes again changed only in their
 pin line: none of them has a sound. No other slice was rerun: the runtime's tests compare the new fields only where a slice holds them.
 
+Rerun on 2027-01-01, when the headless observer gained its lines D, N and Q (a picture turned, sized or blended; EnvColor; an explod whole:
+oracle/probes/p93-pictures.md): the headless binary is `9fc9ad7c4b2fb478`. The three slices the full run makes again changed only in their pin
+line. Probe 88's three were made again, for what the new lines hold of them. The slices of probes 88 and 91 to 93 are the headless traces without
+their F, K and L lines (p88a also without G), each run made as its probe's page says; stock writes the same T, E and P lines.
+
 Rerun on 2026-12-15, when vgover gained probe 52's run f: probe 51's five runs, headless, write every line of their
 slices again but the pin, which hashes the fixture's files (`4fecc5220f59d12f`, was `a54e6dbf7f7517c8`). The stored
 slices keep their old pin line.

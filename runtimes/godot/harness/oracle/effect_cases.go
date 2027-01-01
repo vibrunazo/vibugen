@@ -42,6 +42,11 @@ type effectStep struct {
 	Invisible  bool
 	Paused     bool
 	Ends       bool
+	Turned     bool // AngleDraw on this tick, by Angle degrees and Scale; Trans and Alpha are Trans's
+	Angle      string
+	Scale      [2]string
+	Trans      int32
+	Alpha      [2]int32
 }
 
 type effectFx struct {
@@ -88,7 +93,7 @@ func runEffects(chars []*Char, op *effectOp) string {
 		c.global.mugenver = op.Mugen[i]
 		c.localscl, c.zScale, c.angleDrawScale, c.ownpal = f32(op.Localscl[i]), 1, [2]float32{1, 1}, true
 		c.size.xscale, c.size.yscale = f32(op.Xscale[i][0]), f32(op.Xscale[i][1])
-		c.palfx, c.aimg, c.trans, c.minus = newPalFX(), nil, TT_default, 1
+		c.palfx, c.aimg, c.trans, c.alpha, c.minus = newPalFX(), nil, TT_default, [2]int32{255, 0}, 1
 		c.anim = &Animation{spr: &Sprite{}}
 	}
 	eleven := func(c *Char) bool { return c.global.mugenver == [2]uint16{1, 1} && c.global.ikemenver == [3]uint16{} }
@@ -144,6 +149,12 @@ func runEffects(chars []*Char, op *effectOp) string {
 			if s.Invisible {
 				c.setASF(ASF_invisible)
 			}
+			c.unsetCSF(CSF_angledraw)
+			if s.Turned {
+				c.setCSF(CSF_angledraw)
+			}
+			c.anglerot[0], c.angleDrawScale = f32(s.Angle), [2]float32{f32(s.Scale[0]), f32(s.Scale[1])}
+			c.trans, c.alpha = TransType(s.Trans), s.Alpha
 		case "tick":
 			for _, x := range chars {
 				if !x.pauseBool {
@@ -168,9 +179,12 @@ func runEffects(chars []*Char, op *effectOp) string {
 					line += fmt.Sprintf(" ; %d at %s %s f %s pr %d dark %d", d.anim.curelem, encF(d.pos[0]), encF(d.pos[1]), encF(d.facing), d.priority, Btoi(d.undarken))
 					if d.pfx != x.palfx {
 						p := d.pfx
-						line += fmt.Sprintf(" t %d %v add %v mul %v color %s invert %d %d", d.trans, d.alpha, p.eAdd, p.eMul, encF(p.eColor), Btoi(p.eInvertall), p.eInvertblend)
+						line += fmt.Sprintf(" of it t %d %v add %v mul %v color %s invert %d %d", d.trans, d.alpha, p.eAdd, p.eMul, encF(p.eColor), Btoi(p.eInvertall), p.eInvertblend)
 					}
-					line += " size " + encF(d.scl[0]) + " " + encF(d.scl[1])
+					if d.pfx == x.palfx {
+						line += fmt.Sprintf(" t %d %v", d.trans, d.alpha)
+					}
+					line += " size " + encF(d.scl[0]) + " " + encF(d.scl[1]) + " turned " + encF(d.rot.angle)
 				}
 			}
 		}
@@ -189,6 +203,8 @@ func genEffects(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 	three := func(lo, hi int32) [3]int32 {
 		return [3]int32{lo + r.Int31n(hi-lo+1), lo + r.Int31n(hi-lo+1), lo + r.Int31n(hi-lo+1)}
 	}
+	rt := rand.New(rand.NewSource(20270102)) // what AngleDraw and Trans do, drawn apart so the cases stay as they were
+	oft := func(vs ...float32) string { return encF(vs[rt.Intn(len(vs))]) }
 	for i := 0; i < cases; i++ {
 		chars := drawChars(r, 2, false)
 		drawOwn(r, chars, []int32{0, 5050}, own)
@@ -199,7 +215,9 @@ func genEffects(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 			op.Localscl = append(op.Localscl, fl(1, 1, 0.5, 0.25, 320.0/427))
 		}
 		char := func() effectStep {
-			return effectStep{What: "char", C: r.Intn(2), Pos: [2]string{at(300, 0.7), at(100, 0.7)}, Offset: [2]string{fl(0, 0, 3.3), fl(0, 0, -5.7)},
+			alpha := [2]int32{rt.Int31n(256), rt.Int31n(256)}
+			return effectStep{Turned: rt.Intn(2) == 0, Angle: oft(0, 30, -90, 725.5, 0.1), Scale: [2]string{oft(1, 1, 0.5, 1.3, 0.7), oft(1, 1, 2, 0.9)},
+				Trans: rt.Int31n(5), Alpha: alpha, What: "char", C: r.Intn(2), Pos: [2]string{at(300, 0.7), at(100, 0.7)}, Offset: [2]string{fl(0, 0, 3.3), fl(0, 0, -5.7)},
 				Facing: fl(1, -1), Prio: of(0, 0, 1, 3, -2), Elem: r.Int31n(9), Acttmp: int8(of(1, 1, 1, 0, -1, -2)), Hitpause: of(0, 0, 0, 5),
 				Shaken: of(0, 0, 4), StateTime: r.Int31n(6), Darken: of(0, 0, 3), Invisible: r.Intn(4) == 0, Paused: r.Intn(5) == 0}
 		}
@@ -243,7 +261,7 @@ func genEffects(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 		res := emit(camCase{Kind: "effects", Stage: stage(), Chars: chars, Op: &ownOp{Effects: op}})
 		for _, step := range strings.Split(res, " | ") {
 			arms[strings.Fields(step)[0]]++
-			arms["afterimages"] += strings.Count(step, " t ")
+			arms["afterimages"] += strings.Count(step, " of it ")
 			if strings.HasPrefix(step, "tick") && !strings.HasSuffix(step, "shake 0 0 00000000 00000000") {
 				arms["ticks that shake"]++
 			}

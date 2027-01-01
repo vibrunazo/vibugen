@@ -4,6 +4,7 @@
 # GO's code, under IKEMEN GO's MIT licence (LICENCE-IKEMEN-GO.txt, at the top of vibugen_runtime).
 
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
+const Explod = preload("res://vibugen_runtime/core/explod.gd")
 const Value = preload("res://vibugen_runtime/core/value.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
@@ -35,9 +36,13 @@ const GSF_NOMUSIC := 256
 const GSF_ROUNDNOTOVER := 512
 const GSF_TIMERFREEZE := 1024
 const POSTYPES := ["P1", "P2", "Front", "Back", "Left", "Right", "None"] # PosType's values (char.go 144-153), an Explod's, a Projectile's and a Helper's
+# ModifyExplod's parameters that count for nothing in a MUGEN character's state without a postype before them, and those that set three numbers
+const AFTER_POSTYPE := [Op.explod_space, Op.explod_facing, Op.explod_vfacing, Op.explod_pos, Op.explod_random, Op.explod_velocity, Op.explod_accel]
+const EXPLOD_VECTORS := {Op.explod_pos: "relative", Op.explod_velocity: "velocity", Op.explod_accel: "accel", Op.explod_scale: "scale"}
 const HELPER_SIZES := {Op.helper_size_xscale: "size.xscale", Op.helper_size_yscale: "size.yscale",
 	Op.helper_size_ground_back: "size.ground.back", Op.helper_size_ground_front: "size.ground.front", Op.helper_size_air_back: "size.air.back",
 	Op.helper_size_air_front: "size.air.front", Op.helper_size_height: "size.height", Op.helper_size_shadowoffset: "size.shadowoffset"}
+const SPACES := ["", "stage", "screen"] # Space's (char.go 155-160)
 const TRANS := ["none", "add", "sub", "subadd", "default"] # the kinds of transparency, in rendering/blend.gd's order
 
 
@@ -108,6 +113,59 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 						crun.hit_add(Exp.eval_i(p[1][0], c))
 		"explod":
 			_explod(ctrl["params"], c)
+		"modifyExplod":
+			_modify_explod(ctrl["params"], c)
+		"angleSet": # angleSet.Run (bytecode.go 10702-10733): 0 without a value
+			var crun := _redirected(c, ctrl["params"], Op.angleSet_redirectid, "AngleSet")
+			if crun != null:
+				var v := 0.0
+				for p in ctrl["params"]:
+					if p[0] != Op.angleSet_value:
+						Unported.reached("AngleSet's parameter %d" % p[0])
+						return false
+					v = Exp.eval_f(p[1][0], c)
+				crun.angle = v
+		"angleAdd": # angleAdd.Run (bytecode.go 10744-10764)
+			var crun := _redirected(c, ctrl["params"], Op.angleAdd_redirectid, "AngleAdd")
+			if crun != null:
+				for p in ctrl["params"]:
+					if p[0] != Op.angleAdd_value:
+						Unported.reached("AngleAdd's parameter %d" % p[0])
+						return false
+					crun.angle = Support.f32(crun.angle + Exp.eval_f(p[1][0], c))
+		"angleDraw": # angleDraw.Run (bytecode.go 10675-10699)
+			var crun := _redirected(c, ctrl["params"], Op.angleDraw_redirectid, "AngleDraw")
+			if crun != null:
+				for p in ctrl["params"]:
+					match p[0]:
+						Op.angleDraw_value:
+							crun.angle = Exp.eval_f(p[1][0], c)
+						Op.angleDraw_scale:
+							for i in p[1].size():
+								crun.angle_draw_scale[i] *= Exp.eval_f(p[1][i], c)
+						_:
+							Unported.reached("AngleDraw's parameter %d" % p[0])
+							return false
+				crun.angle_draw = true
+		"trans": # trans.Run (bytecode.go 10563-10608)
+			var crun := _redirected(c, ctrl["params"], Op.trans_redirectid, "Trans")
+			if crun != null:
+				for p in ctrl["params"]:
+					if p[0] == Op.trans_trans:
+						crun.alpha.x = clampi(Exp.eval_i(p[1][0], c), 0, 255)
+						crun.alpha.y = clampi(Exp.eval_i(p[1][1], c), 0, 255)
+						crun.trans = TRANS[Exp.eval_i(p[1][2], c)]
+		"envColor": # envColor.Run (bytecode.go 10809-10829)
+			c.world.env_color.begin()
+			for p in ctrl["params"]:
+				match p[0]:
+					Op.envColor_value:
+						for i in 3:
+							c.world.env_color.value[i] = Exp.eval_i(p[1][i], c)
+					Op.envColor_time:
+						c.world.env_color.time = Exp.eval_i(p[1][0], c)
+					Op.envColor_under:
+						c.world.env_color.under = Exp.eval_b(p[1][0], c)
 		"gameMakeAnim":
 			_game_make_anim(ctrl["params"], c)
 		"bindToTarget":
@@ -1036,6 +1094,8 @@ static func _explod(params: Array, c: Entity) -> void:
 					crun.explod_random(i, Exp.eval_f(v[i], c))
 			Op.explod_postype:
 				made.postype = POSTYPES[Exp.eval_i(v[0], c)]
+			Op.explod_space:
+				made.space = SPACES[Exp.eval_i(v[0], c)]
 			Op.explod_velocity:
 				for i in v.size():
 					made.velocity[i] = Exp.eval_f(v[i], c)
@@ -1075,6 +1135,128 @@ static func _explod(params: Array, c: Entity) -> void:
 			_:
 				Unported.reached("Explod's parameter %d" % p[0])
 	crun.explod_end()
+
+
+# modifyExplod.Run (bytecode.go 6588-7198): each parameter worked out once and put into every explod of the id, which are looked for at the
+# first one after it; then, when one was a postype, their place again
+static func _modify_explod(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.modifyExplod_redirectid, "ModifyExplod")
+	if crun == null:
+		return
+	var mugen := c.st_wgi().mugen_character()
+	var asked := -1
+	var placed := false
+	var found: Array[Explod] = []
+	for p in params:
+		var v: Array = p[1]
+		if p[0] == Op.explod_id:
+			asked = Exp.eval_i(v[0], c)
+			continue
+		if found.is_empty():
+			found = crun.explods_with_id(asked)
+			if found.is_empty():
+				return
+		if p[0] in AFTER_POSTYPE and mugen and not placed:
+			continue
+		match p[0]:
+			Op.explod_postype:
+				placed = true
+				var postype: String = POSTYPES[Exp.eval_i(v[0], c)]
+				for x in found:
+					if mugen:
+						x.start_over(postype)
+					else:
+						x.postype = postype
+			Op.explod_space:
+				var space: String = SPACES[Exp.eval_i(v[0], c)]
+				for x in found:
+					x.space = space
+			Op.explod_facing:
+				var to := Exp.eval_f(v[0], c)
+				for x in found:
+					if mugen:
+						x.turn_if_right(to)
+					else:
+						x.relative_facing = to
+			Op.explod_vfacing:
+				var to := Exp.eval_f(v[0], c)
+				for x in found:
+					if mugen:
+						x.turn_if_upright(to)
+					else:
+						x.vfacing = to
+			Op.explod_pos, Op.explod_velocity, Op.explod_accel, Op.explod_scale:
+				var field: String = EXPLOD_VECTORS[p[0]]
+				for i in v.size():
+					var to := Exp.eval_f(v[i], c)
+					for x in found:
+						x[field][i] = to
+			Op.explod_random:
+				for i in v.size():
+					var part := crun.random_part(Exp.eval_f(v[i], c))
+					for x in found:
+						x.relative[i] += part
+			Op.explod_bindtime:
+				var ticks := Exp.eval_i(v[0], c)
+				for x in found:
+					x.bind_for(ticks if mugen else x.from_now(ticks))
+			Op.explod_removetime:
+				var ticks := Exp.eval_i(v[0], c)
+				for x in found:
+					x.remove_time = ticks if mugen else x.from_now(ticks)
+			Op.explod_supermove:
+				var moves := Exp.eval_b(v[0], c)
+				for x in found:
+					x.super_move_time = -1 if moves else 0
+			Op.explod_supermovetime:
+				var ticks := Exp.eval_i(v[0], c)
+				for x in found:
+					x.super_move_time = ticks if mugen else x.from_now(ticks)
+			Op.explod_pausemovetime:
+				var ticks := Exp.eval_i(v[0], c)
+				for x in found:
+					x.pause_move_time = ticks if mugen else x.from_now(ticks)
+			Op.explod_sprpriority:
+				var priority := Exp.eval_i(v[0], c)
+				for x in found:
+					x.sprpriority = priority
+			Op.explod_ontop:
+				var on := Exp.eval_b(v[0], c)
+				for x in found:
+					x.set_ontop(on)
+			Op.explod_under:
+				var on := Exp.eval_b(v[0], c)
+				for x in found:
+					x.under = x.under or on
+			Op.explod_shadow:
+				for i in v.size():
+					var to := Exp.eval_i(v[i], c)
+					for x in found:
+						x.shadow[i] = to
+			Op.explod_removeongethit:
+				var on := Exp.eval_b(v[0], c)
+				for x in found:
+					x.remove_on_get_hit = on
+			Op.explod_trans:
+				var alpha := Vector2i(clampi(Exp.eval_i(v[0], c), 0, 255), clampi(Exp.eval_i(v[1], c), 0, 255))
+				var trans: String = TRANS[Exp.eval_i(v[2], c)]
+				for x in found:
+					x.alpha = alpha
+					x.trans = trans
+			Op.explod_ignorehitpause:
+				var on := Exp.eval_b(v[0], c)
+				for x in found:
+					x.ignore_hit_pause = on
+			Op.explod_ownpal: # changes nothing
+				pass
+			Op.explod_anim when mugen: # nor does anim for a MUGEN character
+				pass
+			_:
+				Unported.reached("ModifyExplod's parameter %d" % p[0])
+				return
+	if placed:
+		for x in found:
+			x.place(crun)
 
 
 # gameMakeAnim.Run (bytecode.go 7214-7275): the parameters in stored order, then its place and its action

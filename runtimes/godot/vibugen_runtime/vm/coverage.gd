@@ -8,7 +8,7 @@ const Op = preload("res://vibugen_runtime/vm/opcodes.gd")
 static var on := false
 static var file := "" # the source file of the state whose code runs, "character/file"
 static var evaluated := {}
-static var ran := {}
+static var ran := {} # unit -> the match time when it first ran
 static var opcodes := {} # file -> the opcodes evaluated, each as the opcode * 256 + what follows it (opcode)
 
 

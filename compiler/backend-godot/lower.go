@@ -192,6 +192,7 @@ type fn struct {
 	// the local of the first whose Pos y has
 	otherX bool
 	otherY string
+	loops  int // the locals of the ModifyExplods whose explods and values are kept in some, numbered so far
 	// the fallback form keeps the same two in locals, for a controller that has both
 	fbPlaced bool
 }

@@ -396,3 +396,15 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   presses no key and makes no command true: a character's own AI plays by its states, and whatever else presses is the game's.
 - **Why:** how an opponent that is no person plays is the game's to make (the spike's enemies have an AI of its own). A character whose AI is written in its
   states starts on `AILevel` and needs the level alone. A fight with the engine's own keys cannot be compared tick for tick with one without.
+
+## An EnvColor leaves the bars
+
+- **IKEMEN GO** fills the whole 4:3 stage for an `EnvColor` after the fight screen's layer 0 is drawn, and then draws its layers 1 and 2 (system.go 3744-3776): which parts of the life bars stay is the fight screen's own file's choice.
+- **vibugen** gives the colour, and which pictures it covers (`World.env_color`, `DrawOrder.Item.covered`) [run: probe 95, on IKEMEN GO's own screen]. What a game has in front of its stage is the game's: the arena's bars and words stay.
+- **Why:** the match shell. Nothing a character reads depends on it.
+
+## ModifyExplod works out `under` once
+
+- **IKEMEN GO** works a `ModifyExplod`'s `under` out once more for every explod it changes; every other parameter once (bytecode.go 6588-7198).
+- **vibugen** works it out once too.
+- **Why:** only an `under` that draws a `random` or assigns with `:=` could tell. None of the 47 characters that compile writes the parameter at all.

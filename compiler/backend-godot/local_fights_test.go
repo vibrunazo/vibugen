@@ -21,7 +21,8 @@ type fightChar struct {
 }
 
 // TestLocalFights plays the fights oracle/probes/p90-fights.py has made on IKEMEN GO between characters beside the repository
-// (oracle/probes/p90-fights.md): the interpreter to the end or its first stop by name, then the written forms up to the tick before. It runs only when
+// (oracle/probes/p90-fights.md): the interpreter to the end or its first stop by name, then the written forms up to the tick before, or to
+// the one before it first runs a unit that only the written forms refuse. It runs only when
 // asked, since nothing of those characters is in the repository: VG_FIGHTS names that script's work folder. It prints a unit's reason, a state's number or a field,
 // never a line of a character's.
 func TestLocalFights(t *testing.T) {
@@ -83,6 +84,7 @@ func TestLocalFights(t *testing.T) {
 					last = max(last, n)
 				}
 				inputs := "inputs=" + keysByFrame(t, replayText(t, filepath.Join(work, f[0]+".replay")), oracle)
+				writtenTo, writtenWhy := last, ""
 				// play runs one form to a tick and compares what it wrote before it stopped
 				play := func(form string, to int) (comparison, string, bool) {
 					files := map[string][]byte{}
@@ -103,7 +105,7 @@ func TestLocalFights(t *testing.T) {
 					}
 					opts := append([]string{inputs}, strings.Fields(f[5])...)
 					if form == "interpreter" {
-						opts = append(opts, "vm")
+						opts = append(opts, "vm", "first")
 					}
 					got, log, bad := runTrace(t, project(t, files), trace, "fight_"+players[0]+",fight_"+players[1], -1, to, opts...)
 					at := compareTrace(oracle, got, nil, -1, -1).stop
@@ -113,6 +115,16 @@ func TestLocalFights(t *testing.T) {
 							t.Fatalf("%s: a stop without a tick: %q", form, at)
 						}
 						to = min(to, k-1)
+					}
+					for _, l := range strings.Split(got, "\n") {
+						if f := strings.SplitN(strings.TrimRight(l, "\r"), " ", 4); len(f) == 4 && f[0] == "U" && f[1] == "first" {
+							who, unit, _ := strings.Cut(strings.TrimPrefix(f[3], "fight_"), "/")
+							if why, ok := chars[who].refused[unit]; ok && chars[who].skip[unit] == "" {
+								if k, _ := strconv.Atoi(f[2]); k-2 < writtenTo {
+									writtenTo, writtenWhy = k-2, why
+								}
+							}
+						}
 					}
 					c := compareTrace(oracle, got, nil, -1, to)
 					compareWorldExtra(&c, got, extra, nil, -1, to)
@@ -137,8 +149,11 @@ func TestLocalFights(t *testing.T) {
 					t.Errorf("interpreter: Godot reported errors:\n%.1500s", log)
 				}
 				t.Logf("interpreter: ticks 0 to %d of %d, %s: %s", to, last, why, c)
+				if writtenTo < to {
+					t.Logf("the written forms only to %d, for what follows is refused: %s", writtenTo, writtenWhy)
+				}
 				for _, form := range []string{"plain", "fallback"} {
-					c, log, bad := play(form, to)
+					c, log, bad := play(form, min(to, writtenTo))
 					if c.stop != "" || bad {
 						t.Errorf("%s: stopped: %q\n%.1500s", form, c.stop, log)
 					}

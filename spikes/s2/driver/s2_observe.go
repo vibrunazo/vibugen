@@ -189,7 +189,7 @@ func vgPal(name string, p *PalFX) string {
 //	J <playerno> <id> <owner id> status <s> hitpause <n> x <x> y <y>                      per projectile in the list
 //	X <playerno> <id> <owner id> anim <n>                                                per live explod
 //	D <id> angle <draw> <a> <x> <y> scale <x> <y> trans <t> <src> <dst>                  per player and helper whose picture is turned, sized or
-//	  blended by a controller: what AngleDraw, AngleSet, AngleAdd and Trans leave (oracle/probes/p92-pictures.md)
+//	  blended by a controller: what AngleDraw, AngleSet, AngleAdd and Trans leave (oracle/probes/p93-pictures.md)
 //	Q <playerno> <id> <owner id> at <x> <y> rel <x> <y> off <x> <y> vel <x> <y> acc <x> <y> face <facing> <relative> <v>
 //	  scale <x> <y> angle <a> trans <t> <src> <dst> post <postype> space <s> bind <id> <time> time <n> rem <n> super <n> pause <n>
 //	  pri <n> layer <n> top <b> under <b> hit <b> hold <b> shadow <r> <g> <b>             per live explod, after its X

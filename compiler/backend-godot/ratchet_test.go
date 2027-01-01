@@ -85,7 +85,7 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 			for _, p := range c.Params {
 				for _, v := range p.Values {
 					if (c.Type == "StateTypeSet" || c.Type == "AssertSpecial" || c.Type == "HitDef" || c.Type == "HitBy" ||
-						c.Type == "NotHitBy" || c.Type == "HitOverride" || c.Type == "ReversalDef" || c.Type == "Explod" || c.Type == "Projectile" || c.Type == "Helper" || c.Type == "AfterImage" || c.Type == "BindToTarget") && v.Expr != nil && v.Expr.Kind == "Flags" {
+						c.Type == "NotHitBy" || c.Type == "HitOverride" || c.Type == "ReversalDef" || c.Type == "Explod" || c.Type == "ModifyExplod" || c.Type == "Trans" || c.Type == "Projectile" || c.Type == "Helper" || c.Type == "AfterImage" || c.Type == "BindToTarget") && v.Expr != nil && v.Expr.Kind == "Flags" {
 						continue // a constant flag, which the controller writes as it stands (its refusal is the action's)
 					}
 					exprReasons(v.Expr, facts, func(w string) { add(unit, w) })
@@ -554,7 +554,7 @@ func TestParameterlessType(t *testing.T) {
 	for _, c := range []struct {
 		typ  string
 		want string
-	}{{"AngleDraw", "the controller AngleDraw, not ported yet"}, {"null", ""}} {
+	}{{"RemapPal", "the controller RemapPal, not ported yet"}, {"null", ""}} {
 		st := &ir.State{No: 1000, Line: 1, Block: ir.Block{Persistent: 1, IgnoreHitPause: -2}, Controllers: []ir.Controller{{Type: c.typ, Line: 2,
 			Block: ir.Block{Persistent: 1, IgnoreHitPause: -2, Trigger: trig}}}}
 		e := &stateEmitter{opts: &Options{MaxPaths: 4}, out: &Output{Files: map[string][]byte{}}, src: "x.cns"}
@@ -566,6 +566,25 @@ func TestParameterlessType(t *testing.T) {
 			t.Errorf("%s with no parameters: refused, %v", c.typ, err)
 		case c.want == "" && !strings.Contains(text, "if e.vars.get(0, 0) == 1:"):
 			t.Errorf("%s with no parameters: its trigger is not written:\n%s", c.typ, text)
+		}
+	}
+}
+
+// TestModifyExplodAnim: a ModifyExplod's anim changes nothing for a MUGEN character, which its comment says, and is refused by name for an
+// IKEMEN GO one, for which it changes the action.
+func TestModifyExplodAnim(t *testing.T) {
+	one := []ir.Value{{Expr: &ir.Node{Kind: "Int", Int: 1}}}
+	st := &ir.State{No: 1000, Line: 1, Block: ir.Block{Persistent: 1, IgnoreHitPause: -2}, Controllers: []ir.Controller{{Type: "ModifyExplod", Line: 2,
+		Block:  ir.Block{Persistent: 1, IgnoreHitPause: -2, Trigger: &ir.Node{Kind: "Int", Int: 1}},
+		Params: []ir.Param{{Name: "id", Values: one}, {Name: "sprpriority", Values: one}, {Name: "anim", Values: one}}}}}
+	for _, mugen := range []bool{true, false} {
+		e := &stateEmitter{opts: &Options{MaxPaths: 4}, out: &Output{Files: map[string][]byte{}}, src: "x.cns", ch: charFacts{mugen: mugen}}
+		text, err := e.state(st)
+		if mugen && (err != nil || !strings.Contains(text, "# for a MUGEN character, without a postype, this changes nothing: anim\n")) {
+			t.Errorf("a MUGEN character's: %v\n%s", err, text)
+		}
+		if !mugen && (err == nil || !strings.Contains(err.Error(), "ModifyExplod's anim of an IKEMEN GO character")) {
+			t.Errorf("an IKEMEN GO character's is not refused by name: %v\n%s", err, text)
 		}
 	}
 }

@@ -19,7 +19,7 @@ renderer, last): the blend and palette-effect cases (TestBlendCases, TestPalfxCa
 TestNonFiniteProbe, TestBlockProbe, TestCommandProbe, TestAnimProbe and TestAnimSeedStop) with the controller-level check of the early stops
 (TestLogicForms), the triggers with two enemies and the random ones (TestNearestProbe, TestSearchAfterMove, TestTriggerShapes), the harness's cases of a character in another's states, step after step and of what is drawn (run.sh <work> own, turns and drawn), of a character's moves (char)
 and of the camera, the hits and the KO (cam), then the four-way expression check (TestExprsFourWay,
-without its plants), then probe 32's golden image under the Compatibility renderer (TestGoldenImage). TestOpsGolden,
+without its plants), then the golden images under the Compatibility renderer (TestGoldenImage, TestTurnedImage). TestOpsGolden,
 which compares text, is not run. A swap that no check fails is wiring nothing checks.
 A check that could not run (the kit did not start or run Godot, Godot died, a test skipped, a harness run wrote nothing) is an
 error, not a catch: the swap runs once more, and one that errs twice is reported as not judged and fails the run. A
@@ -560,17 +560,17 @@ def swaps():
                         ('supermovetime for pausemovetime', '"super_move_time = %s"', '"pause_move_time = %s"'),
                         ('pausemovetime for supermovetime', '"pause_move_time = %s"', '"super_move_time = %s"'),
                         ('sprpriority for the layer', '"sprpriority = %s"', '"layer = %s"'), ('facing for vfacing', '"set_facing(%s)"', '"set_vfacing(%s)"'),
-                        ('vfacing for facing', '"set_vfacing(%s)"', '"set_facing(%s)"'), ('supermove the other way', '-1 if %s else 0', '0 if %s else -1'),
-                        ('ontop leaves the priority', '"set_ontop(%s)"', '"ontop = %s"'), ('under for ontop', '"under = %s"', '"ontop = %s"'),
+                        ('vfacing for facing', '"set_vfacing(%s)"', '"set_facing(%s)"'), ('supermove the other way', '"supermove": "super_move_time = -1 if %s else 0"', '"supermove": "super_move_time = 0 if %s else -1"'),
+                        ('ontop leaves the priority', '"set_ontop(%s)"', '"ontop = %s"'), ('under for ontop', '"under": "under = %s",\n\t\t"rem', '"under": "ontop = %s",\n\t\t"rem'),
                         ('removeongethit for ignorehitpause', '"remove_on_get_hit = %s"', '"ignore_hit_pause = %s"'),
                         ('ignorehitpause for removeongethit', '"ignorehitpause": "ignore_hit_pause = %s"', '"ignorehitpause": "remove_on_get_hit = %s"'),
-                        ('ownpal not taken', '"own_pal = %s"', '"under = %s"'), ('velocity for accel', '"velocity": "velocity"', '"velocity": "accel"'),
-                        ('accel for velocity', '"accel": "accel"', '"accel": "velocity"'), ('scale for pos', '"scale": "scale"', '"scale": "relative"'),
+                        ('ownpal not taken', '"own_pal = %s"', '"under = %s"'), ('velocity for accel', '"pos": "relative", "velocity": "velocity", "accel": "accel", "scale": "scale"}\n\tif id', '"pos": "relative", "velocity": "accel", "accel": "accel", "scale": "scale"}\n\tif id'),
+                        ('accel for velocity', '"pos": "relative", "velocity": "velocity", "accel": "accel", "scale": "scale"}\n\tif id', '"pos": "relative", "velocity": "velocity", "accel": "velocity", "scale": "scale"}\n\tif id'), ('scale for pos', '"pos": "relative", "velocity": "velocity", "accel": "accel", "scale": "scale"}\n\tif id', '"pos": "relative", "velocity": "velocity", "accel": "accel", "scale": "relative"}\n\tif id'),
                         ('y for x', '"fff", []string{at + ".x = %s", at + ".y = %s"', '"fff", []string{at + ".y = %s", at + ".x = %s"'), ('random\'s axes', 'explod_random(0, %s)", "e.explod_random(1, %s)", "e.explod_random(2, %s)"}, done)\n\t\tcase "shadow"', 'explod_random(1, %s)", "e.explod_random(0, %s)", "e.explod_random(2, %s)"}, done)\n\t\tcase "shadow"'),
                         ('the shadow\'s green for its red', '"e.explod.shadow.x = %s", "e.explod.shadow.y', '"e.explod.shadow.y = %s", "e.explod.shadow.x'),
                         ('alpha\'s two exchanged', 'at + ".alpha.x = clampi(%s, 0, 255)", at + ".alpha.y', 'at + ".alpha.y = clampi(%s, 0, 255)", at + ".alpha.x'),
-                        ('alpha not bounded', 'constantIn(p.Values[i].Expr, 0, 255)', 'true'), ('an id below 0 kept', 'constantIn(id.Values[0].Expr, 0, math.MaxInt32)', 'constantIn(id.Values[0].Expr, math.MinInt32, math.MaxInt32)'),
-                        ('trans not taken', 'f.w.line("%s.trans = %q", at, oneFlag(p, 2))', ''), ('postype not taken', 'f.w.line("e.explod.postype = %q", oneFlag(p, 0))', ''),
+                        ('alpha not bounded', '\t\tif constantIn(p.Values[i].Expr, 0, 255) {', '\t\tif true {'), ('an id below 0 kept', 'constantIn(id.Values[0].Expr, 0, math.MaxInt32)', 'constantIn(id.Values[0].Expr, math.MinInt32, math.MaxInt32)'),
+                        ('trans not taken', 'f.w.line("%s.trans = %q", at, oneFlag(p, 2))', ''), ('postype not taken', 'f.w.line("e.explod.%s = %q", p.Name, oneFlag(p, 0))', 'if p.Name != "postype" {\n\t\t\t\tf.w.line("e.explod.%s = %q", p.Name, oneFlag(p, 0))\n\t\t\t}'),
                         ('the action\'s prefix not taken', 'textLit(prefixOf(p)), code)\n\t\t\t\tdone()\n\t\t\t})\n\t\tdefault', '`""`, code)\n\t\t\t\tdone()\n\t\t\t})\n\t\tdefault'), ('MakeDust\'s y for x', '{"e.dust_pos.x = %s", "e.dust_pos.y', '{"e.dust_pos.y = %s", "e.dust_pos.x'),
                         ('MakeDust\'s spacing not taken', '"e.dust_every = %s"', '"e.dust_pos.z = float(%s)"')):
         add('plain+fallback', 'compiler/backend-godot/effects.go', 'explod: ' + label, (a, b))
@@ -625,17 +625,17 @@ def swaps():
     # where one stands, how it moves, when it goes, and in what order they are drawn (the cases, harness/oracle/explod_cases.go)
     for label, a, b in (('a common action without its palette', '\tif ffx != "" and ffx != "s":\n\t\town_pal = true\n', ''), ('facing 0 turns it', 'relative_facing = -1.0 if v < 0', 'relative_facing = -1.0 if v <= 0'),
                         ('vfacing 0 turns it', '\tvfacing = -1.0 if v < 0', '\tvfacing = -1.0 if v <= 0'), ('ontop stays on the layer', '\t\tlayer = 1\n', ''),
-                        ('ontop keeps the priority', '\t\tsprpriority = 0\n', ''), ('P2\'s from itself', '\t\t\t\t_place_at(p2)', '\t\t\t\t_place_at(c)'), ('postype None from itself', '\t\t"None":\n\t\t\tpass', '\t\t"None":\n\t\t\t_place_at(c)'),
-                        ('Front on the stage', '\t\t\ton_screen = true\n', ''), ('Front behind it', 'postype = "Right" if c.facing > 0', 'postype = "Right" if c.facing < 0'),
-                        ('Back does not turn it', '\t\t\t\tfacing = c.facing\n', ''), ('Back in front of it', 'postype = "Left" if c.facing > 0', 'postype = "Left" if c.facing < 0'),
-                        ('Back does not turn its x', '\t\t\t\tif postype == "Right":\n\t\t\t\t\trelative.x *= -1\n', ''), ('the screen\'s width in units of 320', 'Support.f32(Support.f32(c.world.game_width / local_scale) / 2.0)', 'Support.f32(c.world.game_width / 2.0)'),
+                        ('ontop keeps the priority', '\t\tsprpriority = 0\n', ''), ('P2\'s from itself', '\t\t\t\t_place_at(p2)', '\t\t\t\t_place_at(c)'), ('postype None from itself', '\t\t"Front":\n\t\t\tpostype = ', '\t\t"None":\n\t\t\t_place_at(c)\n\t\t"Front":\n\t\t\tpostype = '),
+                        ('Front on the stage', 'postype == "None" else "screen"', 'postype == "None" or postype == "Front" else "screen"'), ('Front behind it', 'postype = "Right" if c.facing > 0', 'postype = "Right" if c.facing < 0'),
+                        ('Back does not turn it', '\t\t\tfacing = c.facing\n', ''), ('Back in front of it', 'postype = "Left" if c.facing > 0', 'postype = "Left" if c.facing < 0'),
+                        ('Back does not turn its x', '\t\t\tif postype == "Right":\n\t\t\t\trelative.x *= -1\n', ''), ('the screen\'s width in units of 320', 'Support.f32(Support.f32(c.world.game_width / local_scale) / 2.0)', 'Support.f32(c.world.game_width / 2.0)'),
                         ('Left on the right', 'if postype == "Left":', 'if postype != "Left":'), ('bound to its owner whoever it is at', '\tbind_id = p.id\n', '\tbind_id = owner_id\n'), ('its x not turned', '\trelative.x *= p.facing\n', ''),
                         ('its y without the drawing offset', 'p.pos.y + p.offset_y()', 'p.pos.y'), ('ends a tick late', 'time >= remove_time or', 'time > remove_time or'), ('removetime -2 for ever', 'remove_time <= -2 and anim.loop_end', 'remove_time < -2 and anim.loop_end'),
                         ('ends as the tick ends', 'if begins and (remove_time', 'if ends and (remove_time'), ('stays when it is hit', 'if remove_on_get_hit and c != null and c.get_hit', 'if remove_on_get_hit and c != null and not c.get_hit'), ('goes when it guards', ' and not c.in_guard_state()', ''),
-                        ('held from the frame after', '\t\theld = _is_held(c, world)\n\tif not held:\n', '\t\theld = false\n\tif not held:\n'), ('bound on the screen', 'if bind_time != 0 and (not on_screen or _before_1_1):', 'if bind_time != 0:'),
-                        ('never bound on the screen', 'if bind_time != 0 and (not on_screen or _before_1_1):', 'if bind_time != 0 and not on_screen:'), ('bound for ever is not', 'if bind_time != 0 and', 'if bind_time > 0 and'),
+                        ('held from the frame after', '\t\theld = _is_held(c, world)\n\tif not held:\n', '\t\theld = false\n\tif not held:\n'), ('bound on the screen', 'if bind_time != 0 and (space == "stage" or postype == "P1" or postype == "P2" or _before_1_1):', 'if bind_time != 0:'),
+                        ('never bound on the screen', 'if bind_time != 0 and (space == "stage" or postype == "P1" or postype == "P2" or _before_1_1):', 'if bind_time != 0 and space == "stage":'), ('bound for ever is not', 'if bind_time != 0 and', 'if bind_time > 0 and'),
                         ('bound to the place of the tick\'s end', '_in_own_units(p.inter_pos.x, p)', '_in_own_units(p.pos.x, p)'), ('it moves by whole ticks', 'pos = new_pos - (new_pos - old_pos) * Support.f32(1.0 - world.tick_interpolation(ends))', 'pos = new_pos'),
-                        ('a held one moves on', '\t\t\told_pos = pos\n\t\t\tnew_pos = pos\n\t\telse:', '\t\t\tpass\n\t\telse:'), ('no older', '\t\t\ttime += 1\n', ''), ('bound a tick longer', 'if bind_time > 0:\n', 'if bind_time > 1:\n'),
+                        ('a held one moves on', '\t\t\tstay_at(pos)\n\t\telse:', '\t\t\tpass\n\t\telse:'), ('no older', '\t\t\ttime += 1\n', ''), ('bound a tick longer', 'if bind_time > 0:\n', 'if bind_time > 1:\n'),
                         ('its speed not turned', 'velocity.x * facing', 'velocity.x'), ('faster before it moves', '\t\t\tnew_pos = pos + Vector3(velocity.x * facing, velocity.y, velocity.z)\n\t\t\tvelocity += accel\n', '\t\t\tvelocity += accel\n\t\t\tnew_pos = pos + Vector3(velocity.x * facing, velocity.y, velocity.z)\n'),
                         ('another\'s units taken for its own', 'Support.f32(Support.f32(v * p.local_scale) / local_scale)', 'v'), ('held in a super pause at supermovetime + 1', 'super_move_time >= 0 and time >= super_move_time', 'super_move_time >= 0 and time > super_move_time'),
                         ('held in a pause at pausemovetime + 1', 'pause_move_time >= 0 and time >= pause_move_time', 'pause_move_time >= 0 and time > pause_move_time'), ('supermovetime -2 held', 'super_move_time < -2', 'super_move_time < -1'),
@@ -2213,6 +2213,108 @@ def swaps():
             ('GameMakeAnim: under the other way', CTRL, 'crun.explod.layer = 0 if Exp.eval_b(v[0], c) else 1', 'crun.explod.layer = 1 if Exp.eval_b(v[0], c) else 0'), ('GameMakeAnim: the prefix not taken', CTRL, 'crun.explod.set_anim(v[0].get_string_from_utf8(), ', 'crun.explod.set_anim("", '),
             ):
         add(I, path, 'part A: ' + label, tuple(pair))
+    # the turned, sized and blended pictures, EnvColor, ModifyExplod, a blow that takes a projectile, and who is left of a side (probes 91 to 94 and
+    # the harness's cases; labelled "part B:")
+    ENV_COLOR = 'runtimes/godot/vibugen_runtime/core/env_color.gd'
+    for label, path, *pair in (
+            ('NumEnemy counts the living', ENTITY, '\treturn Redirect.enemies(self).size()', '\treturn Redirect.enemies(self).filter(func(x) -> bool: return x.alive()).size()'),
+            ('a dead partner is none', ENTITY, 'return p if p != null and p.team_side > 0 else null', 'return p if p != null and p.team_side > 0 and p.alive() else null'),
+            ('a match begun with one\'s own most', WORLD, 'clampi(asked_power, 0, e.power_max())', 'clampi(asked_power, 0, int(e.constants["data.power"]))'),
+            ('a side of two goes on while one stands', WORLD, 'team_mode[team] == 1 and simul_lose_on_ko', 'team_mode[team] == 1 and false'),
+            ('a side of two that the computer plays ends with one', WORLD, 'simul_lose_on_ko and ai_level.get(e.player_no, 0.0) == 0.0', 'simul_lose_on_ko'),
+            ('a blow with P leaves the projectile', WORLD, '\t\t\tp.flag_cancel()\n', ''), ('and is spent by nothing', WORLD, '\t\t\tp.flag_cancel()\n\t\t\tgetter.hitdef_contact = true\n', '\t\t\tp.flag_cancel()\n'),
+            ('and has its own hit by it too', WORLD, '\t\t\tgetter.hitdef_contact = true\n\t\t\tcontinue\n', '\t\t\tgetter.hitdef_contact = true\n'),
+            ('a blow without P too', WORLD, 'if getter.atk_tmp != 0 and getter.hitdef.hitflag & HitDef.HF_P != 0 and', 'if getter.atk_tmp != 0 and'),
+            ('a blow with P when it is over', WORLD, 'if getter.atk_tmp != 0 and getter.hitdef.hitflag', 'if getter.hitdef.hitflag'),
+            ('a blow with P at one\'s own side\'s', WORLD, '(getter.hitdef.affectteam == 0 or (hd.teamside != getter.team_side) == (getter.hitdef.affectteam > 0))', 'true'),
+            ('a blow with P by its Clsn2', WORLD, 'projectile_clsn_check(p, 2, getter, 1)', 'projectile_clsn_check(p, 2, getter, 2)'),
+            ('a blow with P at a projectile\'s Clsn1', WORLD, 'projectile_clsn_check(p, 2, getter, 1)', 'projectile_clsn_check(p, 1, getter, 1)'),
+            ('a blow with P and no p1stateno', WORLD, 'if state >= 0 and StateRunner.state_change_1(', 'if state >= 9999 and StateRunner.state_change_1('),
+            ('a blow with P keeps the control', WORLD, 'char_data_of(getter.hitdef.state_pn)):\n\t\t\t\tgetter.ctrl = false', 'char_data_of(getter.hitdef.state_pn)):\n\t\t\t\tpass'),
+            ('EnvColor never over', WORLD, '\t\tenv_color.step()\n', ''), ('EnvColor a tick more', ENV_COLOR, '\tif time > 0:\n', '\tif time > 1:\n'), ('EnvColor for ever', ENV_COLOR, '\tif time > 0:\n', '\tif time != 0:\n'),
+            ('EnvColor of two ticks', ENV_COLOR, '\ttime = 1\n', '\ttime = 2\n'), ('EnvColor as the last one\'s', ENV_COLOR, '\tvalue = Vector3i(255, 255, 255)\n\ttime', '\ttime'), ('EnvColor under as the last one\'s', ENV_COLOR, '\ttime = 1\n\tunder = false\n', '\ttime = 1\n'),
+            ('AngleDraw stays', RUNNER, '\t\te.angle_draw = false #', '\t\tpass #'), ('AngleDraw\'s scale stays', RUNNER, '\t\te.angle_draw_scale = Vector2.ONE\n', ''),
+            ('Trans stays', RUNNER, '\t\te.trans = "default"\n', ''), ('Trans\'s alpha stays', RUNNER, '\t\te.alpha = Vector2i(255, 0)\n', ''),
+            ('a picture turned without AngleDraw', ENTITY, '\tif not angle_draw:\n\t\treturn 0.0\n', ''), ('a picture turned one way whichever it faces', ENTITY, 'return -angle if facing < 0 else angle', 'return angle'),
+            ('a picture turned the other way', ENTITY, 'return -angle if facing < 0 else angle', 'return angle if facing < 0 else -angle'), ('a picture without AngleDraw\'s scale', ENTITY, '* constants["size.yscale"]) * angle_draw_scale', '* constants["size.yscale"])'),
+            ('an afterimage not turned', ENTITY, '\tnow.angle = draw_angle()\n', ''), ('an afterimage kept not turned', AFTER_IMAGE, '\t\tp.angle = angle\n', ''),
+            ('the explods of an id, all', ENTITY, '(id_asked < 0 or x.id == id_asked))\n', 'true)\n'), ('the explods of an id, another\'s too', ENTITY, 'return x.id >= 0 and x.owner_id == id and (id_asked < 0 or x.id == id_asked))', 'return x.id >= 0 and (id_asked < 0 or x.id == id_asked))'),
+            ('the engine\'s own explods changed too', ENTITY, 'return x.id >= 0 and x.owner_id == id and (id_asked < 0 or x.id == id_asked))', 'return x.owner_id == id and (id_asked < 0 or x.id == id_asked))'),
+            ('ontop 0 leaves it in front', EXPLOD, '\telif ontop:\n\t\tlayer = 0\n', ''), ('ontop 0 takes any to the back', EXPLOD, '\telif ontop:\n\t\tlayer = 0\n', '\telse:\n\t\tlayer = 0\n'),
+            *((f'a postype leaves {what}', EXPLOD, f'\tpostype = new_postype\n{before}{line}', f'\tpostype = new_postype\n{before}') for what, before, line in (
+                ('the space', '', '\tspace = ""\n'), ('the offset', '\tspace = ""\n', '\toffset = Vector3.ZERO\n'), ('the pos', '\tspace = ""\n\toffset = Vector3.ZERO\n', '\trelative = Vector3.ZERO\n'),
+                ('the place', '\tspace = ""\n\toffset = Vector3.ZERO\n\trelative = Vector3.ZERO\n', '\tstay_at(Vector3.ZERO)\n'),
+                ('the velocity', '\tspace = ""\n\toffset = Vector3.ZERO\n\trelative = Vector3.ZERO\n\tstay_at(Vector3.ZERO)\n', '\tvelocity = Vector3.ZERO\n'))),
+            ('a postype leaves the accel', EXPLOD, '\taccel = Vector3.ZERO\n\tbind_id', '\tbind_id'), ('a postype leaves whom it is bound to', EXPLOD, '\tbind_id = -2\n\tif bind', '\tif bind'),
+            ('a postype leaves it unbound', EXPLOD, '\tif bind_time == 0:\n\t\tbind_time = 1\n\tif true', '\tif true'), ('a postype turns one that looks left', EXPLOD, '\tif true_facing() >= 0:\n\t\trelative_facing = 1.0\n', '\trelative_facing = 1.0\n'),
+            ('a postype stands one on its feet', EXPLOD, '\tif vfacing >= 0:\n\t\tvfacing = 1.0\n', '\tvfacing = 1.0\n'),
+            ('facing turns one that looks left', EXPLOD, '\tif true_facing() >= 0:\n\t\trelative_facing = v\n', '\trelative_facing = v\n'), ('facing goes by its own alone', EXPLOD, '\tif true_facing() >= 0:\n\t\trelative_facing = v\n', '\tif relative_facing >= 0:\n\t\trelative_facing = v\n'),
+            ('vfacing turns one on its head', EXPLOD, '\tif vfacing >= 0:\n\t\tvfacing = v\n', '\tvfacing = v\n'),
+            ('bindtime from where it was', EXPLOD, '\tbind_time = ticks\n\tstay_at(pos)\n', '\tbind_time = ticks\n'), ('ticks from the start', EXPLOD, 'return time + ticks if ticks > 0 else ticks', 'return ticks'),
+            ('ticks from now below 0 too', EXPLOD, 'return time + ticks if ticks > 0 else ticks', 'return time + ticks'), ('ticks from now for 0 too', EXPLOD, 'return time + ticks if ticks > 0 else ticks', 'return time + ticks if ticks >= 0 else ticks'),
+            ('a space given not kept', EXPLOD, '\tif space == "":\n\t\tspace = ', '\tif true:\n\t\tspace = '), ('None on the screen at the right edge', EXPLOD, '\t\tif postype != "Right":\n', '\t\tif postype == "Left":\n'),
+            ('None on the stage from the screen\'s edge', EXPLOD, '\telif postype != "None":', '\telse:'), ('an edge on the stage not the camera\'s', EXPLOD, '\t\toffset.x = Support.f32(c.world.camera.screen_pos[0] / local_scale)\n', '\t\tpass\n'),
+            ('P1 on the screen moves as on the stage', EXPLOD, '\tif space == "screen":\n\t\toffset = Vector3(at.x', '\tif false:\n\t\toffset = Vector3(at.x'),
+            ('P1 on the screen without the ground', EXPLOD, 'Support.f32(Support.f32(p.world.camera.ground_level() * local_scale) + at.y)', 'at.y'),
+            ('the zoom left out at the left', EXPLOD, 'Support.f32(relative.x / world.camera.scale)', 'relative.x'), ('the zoom left out at the right', EXPLOD, 'Support.f32(Support.f32(relative.x + world.game_width) / world.camera.scale)', 'Support.f32(relative.x + world.game_width)'),
+            ('the right edge at the left', EXPLOD, 'Support.f32(Support.f32(relative.x + world.game_width) / world.camera.scale)', 'Support.f32(relative.x / world.camera.scale)'),
+            ('bound on the screen only to a player', EXPLOD, 'or postype == "P1" or postype == "P2" or _before_1_1):', 'or postype == "P1" or postype == "P2"):'),
+            ):
+        add(A3, path, 'part B: ' + label, tuple(pair))
+    for label, path, *pair in (
+            ('two searches, one local', TRIGGERS, '\tif ent != "e" { // for e, the redirect\'s own local\n', '\tif false {\n'),
+            ('AngleAdd sets', EFFECTS_GO, 'form = "e.angle = Support.f32(e.angle + %s)"', 'form = "e.angle = %s"'), ('AngleSet alone changes nothing', EFFECTS_GO, 'f.w.line("e.angle = 0.0")', 'f.w.line("pass")'),
+            ('AngleDraw does not turn', EFFECTS_GO, 'f.w.line("e.angle_draw = true")', 'f.w.line("pass")'), ('AngleDraw\'s scale the last', EFFECTS_GO, '"e.angle_draw_scale.x *= %s"', '"e.angle_draw_scale.x = %s"'),
+            ('AngleDraw\'s scales as each other', EFFECTS_GO, '"e.angle_draw_scale.x *= %s", "e.angle_draw_scale.y *= %s"', '"e.angle_draw_scale.y *= %s", "e.angle_draw_scale.x *= %s"'),
+            ('EnvColor begins from the last', EFFECTS_GO, 'f.w.line(at + "begin()")', 'f.w.line("pass")'), ('EnvColor\'s value not read', EFFECTS_GO, 'f.colour(p, fallback, at+"value", done)', 'done()'),
+            ('EnvColor\'s time not read', EFFECTS_GO, '[]string{at + "time = %s"}, done)\n\t\tcase "under"', '[]string{"e.fall_time = %s"}, done)\n\t\tcase "under"'), ('EnvColor\'s under the other way', EFFECTS_GO, '[]string{at + "under = %s"}', '[]string{at + "under = not %s"}'),
+            ('Trans not taken', EFFECTS_GO, 'f.w.line("%s.trans = %q", at, oneFlag(p, 2))', 'f.w.line("%s.trans = %q", at, "default")'),
+            ('Trans\'s alphas as each other', EFFECTS_GO, 'forms := []string{at + ".alpha.x = clampi(%s, 0, 255)", at + ".alpha.y = clampi(%s, 0, 255)"}', 'forms := []string{at + ".alpha.y = clampi(%s, 0, 255)", at + ".alpha.x = clampi(%s, 0, 255)"}'),
+            *((f'ModifyExplod: {a}', EFFECTS_GO, b, c) for a, b, c in (
+                ('all without a postype', 'case f.ch.mugen && (p.Name == "anim" || !placed && afterPostype[p.Name]):', 'case f.ch.mugen && p.Name == "anim":'),
+                ('a MUGEN character as an IKEMEN GO one', '\t\tif f.ch.mugen {\n\t\t\tset(mugens, code)\n\t\t} else {\n\t\t\tset(ikemens, code)\n\t\t}\n', '\t\tset(ikemens, code)\n\t\t_ = mugens\n'),
+                ('an IKEMEN GO character as a MUGEN one', '\t\tif f.ch.mugen {\n\t\t\tset(mugens, code)\n\t\t} else {\n\t\t\tset(ikemens, code)\n\t\t}\n', '\t\tset(mugens, code)\n\t\t_ = ikemens\n'),
+                ('space not read', 'set(fmt.Sprintf("x.space = %q", oneFlag(p, 0)), "")', 'set(fmt.Sprintf("x.space = %q", ""), "")'),
+                ('not placed again', 'set("x.place(e)", "")', 'set("pass", "")'), ('a random counts once for all it was drawn for', 'set("x.relative."+"xyz"[i:i+1]+" += %s", "e.random_part("+code+")")', 'set("x.relative."+"xyz"[i:i+1]+" = %s", "e.random_part("+code+")")'),
+                ('a random\'s axes', '"x.relative."+"xyz"[i:i+1]+" += %s"', '"x.relative."+"yxz"[i:i+1]+" += %s"'), ('a value worked out for each', '\t\ttraced = traced || p.Name == "random"\n', ''),
+                ('a value that leaves a trace, for each', 'traced = traced || leavesTrace(v.Expr)', '_ = v'), ('a vector\'s axes', '"x."+plain[p.Name]+"."+"xyz"[i:i+1]+" = %s"', '"x."+plain[p.Name]+"."+"yxz"[i:i+1]+" = %s"'),
+                ('velocity and accel as each other', '"velocity": "velocity", "accel": "accel"}', '"velocity": "accel", "accel": "velocity"}'), ('scale not read', 'plain := map[string]string{"scale": "scale"', 'plain := map[string]string{"scale": "accel"'),
+                ('removetime for supermovetime', '"removetime": "remove_time", "supermovetime": "super_move_time"', '"removetime": "super_move_time", "supermovetime": "remove_time"'),
+                ('pausemovetime for supermovetime', '"supermovetime": "super_move_time", "pausemovetime": "pause_move_time"}[p.Name]', '"supermovetime": "pause_move_time", "pausemovetime": "super_move_time"}[p.Name]'),
+                ('supermove the other way', '"x.super_move_time = -1 if %s else 0"', '"x.super_move_time = 0 if %s else -1"'), ('sprpriority not read', '"x.sprpriority = %s"', '"x.shadow.z = %s"'),
+                ('ontop leaves the layer', '"x.set_ontop(%s)"', '"x.ontop = %s"'), ('under 0 puts it back', '"x.under = x.under or %s"', '"x.under = %s"'), ('under for ever', '"x.under = x.under or %s"', '"x.under = true or %s"'),
+                ('removeongethit not read', '"x.remove_on_get_hit = %s"', '"x.held = %s"'), ('ignorehitpause not read', '"x.ignore_hit_pause = %s"', '"x.held = %s"'), ('shadow\'s parts', '"x.shadow."+"xyz"', '"x.shadow."+"yxz"'),
+                ('the alphas as each other', '"x.alpha."+"xy"', '"x.alpha."+"yx"'), ('the alphas not bounded', '\t\t\t\tif !constantIn(p.Values[i].Expr, 0, 255) {', '\t\t\t\tif false {'), ('trans not taken', 'set(fmt.Sprintf("x.trans = %q", oneFlag(p, 2)), "")', 'set("pass", "")'),
+                ('the id not read', 'f.intParam(p.Values[0].Expr, fallback, with)\n\t\treturn\n\t}\n\twith(id)', '}\n\twith(id)'))),
+            ):
+        add(PF, path, 'part B: ' + label, tuple(pair))
+    for label, *pair in (
+            ('AngleSet alone changes nothing', '\t\t\t\tcrun.angle = v\n', '\t\t\t\tif ctrl["params"].size() > 0:\n\t\t\t\t\tcrun.angle = v\n'), ('AngleAdd sets', 'crun.angle = Support.f32(crun.angle + Exp.eval_f(p[1][0], c))', 'crun.angle = Exp.eval_f(p[1][0], c)'),
+            ('AngleDraw\'s value not read', '\t\t\t\t\t\tOp.angleDraw_value:\n\t\t\t\t\t\t\tcrun.angle = ', '\t\t\t\t\t\tOp.angleDraw_value:\n\t\t\t\t\t\t\tcrun.fall_time = '), ('AngleDraw\'s scale the last', 'crun.angle_draw_scale[i] *= ', 'crun.angle_draw_scale[i] = '),
+            ('AngleDraw\'s scales as each other', 'crun.angle_draw_scale[i] *= ', 'crun.angle_draw_scale[1 - i] *= '), ('AngleDraw does not turn', '\t\t\t\tcrun.angle_draw = true\n', '\t\t\t\tpass\n'),
+            ('Trans\'s alphas as each other', 'crun.alpha.x = clampi(Exp.eval_i(p[1][0], c), 0, 255)\n\t\t\t\t\t\tcrun.alpha.y = clampi(Exp.eval_i(p[1][1], c), 0, 255)', 'crun.alpha.y = clampi(Exp.eval_i(p[1][0], c), 0, 255)\n\t\t\t\t\t\tcrun.alpha.x = clampi(Exp.eval_i(p[1][1], c), 0, 255)'),
+            ('Trans not taken', 'crun.trans = TRANS[Exp.eval_i(p[1][2], c)]', 'crun.trans = "default"'), ('Trans not bounded', 'crun.alpha.x = clampi(Exp.eval_i(p[1][0], c), 0, 255)', 'crun.alpha.x = Exp.eval_i(p[1][0], c)'),
+            ('the kinds of transparency as each other', 'const TRANS := ["none", "add", "sub"', 'const TRANS := ["add", "none", "sub"'),
+            ('EnvColor begins from the last', '\t\t\tc.world.env_color.begin()\n', ''), ('EnvColor\'s value not read', 'c.world.env_color.value[i] = ', 'c.alpha[0] = '), ('EnvColor\'s time not read', 'c.world.env_color.time = ', 'c.fall_time = '),
+            ('EnvColor\'s under the other way', 'c.world.env_color.under = Exp', 'c.world.env_color.under = not Exp'),
+            ('an Explod\'s space not read', 'made.space = ', 'var _space: String = '), ('the spaces as each other', 'const SPACES := ["", "stage", "screen"]', 'const SPACES := ["", "screen", "stage"]'),
+            *((f'ModifyExplod: {a}', b, c) for a, b, c in (
+                ('all without a postype', 'if p[0] in AFTER_POSTYPE and mugen and not placed:', 'if false:'), ('an IKEMEN GO character\'s nothing without a postype', 'if p[0] in AFTER_POSTYPE and mugen and not placed:', 'if p[0] in AFTER_POSTYPE and not placed:'),
+                ('accel without a postype', 'Op.explod_velocity, Op.explod_accel]', 'Op.explod_velocity]'),
+                ('the explods looked for by no id', '\t\t\tasked = Exp.eval_i(v[0], c)\n\t\t\tcontinue\n\t\tif found', '\t\t\tcontinue\n\t\tif found'),
+                ('by the character\'s own version', 'var mugen := c.st_wgi().mugen_character()\n\tvar asked', 'var mugen: bool = c.state_owner.mugen_character()\n\tvar asked'),
+                ('a postype as an IKEMEN GO one\'s', '\t\t\t\t\tif mugen:\n\t\t\t\t\t\tx.start_over(postype)\n', '\t\t\t\t\tif false:\n\t\t\t\t\t\tx.start_over(postype)\n'),
+                ('a facing as an IKEMEN GO one\'s', '\t\t\t\t\tif mugen:\n\t\t\t\t\t\tx.turn_if_right(to)\n', '\t\t\t\t\tif false:\n\t\t\t\t\t\tx.turn_if_right(to)\n'), ('a vfacing as an IKEMEN GO one\'s', '\t\t\t\t\tif mugen:\n\t\t\t\t\t\tx.turn_if_upright(to)\n', '\t\t\t\t\tif false:\n\t\t\t\t\t\tx.turn_if_upright(to)\n'),
+                ('space not read', '\t\t\t\t\tx.space = space\n', '\t\t\t\t\tpass\n'), ('a vector\'s axes', 'x[field][i] = to', 'x[field][1 - i] = to'), ('velocity and accel as each other', 'Op.explod_velocity: "velocity", Op.explod_accel: "accel"', 'Op.explod_velocity: "accel", Op.explod_accel: "velocity"'),
+                ('random drawn for each', '\t\t\t\t\tvar part := crun.random_part(Exp.eval_f(v[i], c))\n\t\t\t\t\tfor x in found:\n\t\t\t\t\t\tx.relative[i] += part\n', '\t\t\t\t\tfor x in found:\n\t\t\t\t\t\tx.relative[i] += crun.random_part(Exp.eval_f(v[i], c))\n'),
+                ('bindtime from the start', 'x.bind_for(ticks if mugen else x.from_now(ticks))', 'x.bind_for(ticks)'), ('bindtime from now for a MUGEN one', 'x.bind_for(ticks if mugen else x.from_now(ticks))', 'x.bind_for(x.from_now(ticks))'),
+                *((f'{n} from the start', f'x.{f} = ticks if mugen else x.from_now(ticks)', f'x.{f} = ticks') for n, f in (('removetime', 'remove_time'), ('supermovetime', 'super_move_time'), ('pausemovetime', 'pause_move_time'))),
+                ('supermove the other way', 'x.super_move_time = -1 if moves else 0', 'x.super_move_time = 0 if moves else -1'), ('sprpriority not read', '\t\t\t\t\tx.sprpriority = priority\n', '\t\t\t\t\tpass\n'),
+                ('ontop leaves the layer', '\t\t\t\t\tx.set_ontop(on)\n', '\t\t\t\t\tx.ontop = on\n'), ('under 0 puts it back', 'x.under = x.under or on', 'x.under = on'), ('shadow\'s parts', 'x.shadow[i] = to', 'x.shadow[2 - i] = to'),
+                ('removeongethit not read', '\t\t\t\t\tx.remove_on_get_hit = on\n', '\t\t\t\t\tpass\n'), ('ignorehitpause not read', '\t\t\t\t\tx.ignore_hit_pause = on\n', '\t\t\t\t\tpass\n'),
+                ('the alphas not taken', '\t\t\t\t\tx.alpha = alpha\n', '\t\t\t\t\tpass\n'), ('trans not taken', '\t\t\t\t\tx.trans = trans\n', '\t\t\t\t\tpass\n'), ('not placed again', '\t\t\tx.place(crun)\n', '\t\t\tpass\n'))),
+            ):
+        add(I, CTRL, 'part B: ' + label, tuple(pair))
 
     return out
 
@@ -2318,7 +2420,7 @@ def main():
               ('helper', '^(TestHelperProbe|TestHelperProbeFirst)$'),
               ('bola81', '^(TestBolaWorld81a|TestBolaWorld81b|TestBolaWorld81c|TestBolaWorld81d)$'),
               ('helperhit', '^TestHelperHitProbe$'),
-              ('helpershot', '^TestHelperShotProbe$'), ('team', '^(TestTeamProbe|TestSmallProbe|TestStoredParams)$'), ('sum', '^TestSumProbe$'),
+              ('helpershot', '^TestHelperShotProbe$'), ('team', '^(TestTeamProbe|TestSmallProbe|TestStoredParams)$'), ('pictures', '^(TestPictureProbe|TestBlowAtShotProbe)$'), ('sum', '^TestSumProbe$'),
               ('bola83', '^(TestBolaWorld83a|TestBolaWorld83b|TestBolaWorld83c)$'),  # apart for the same reason
               ('bola83b', '^(TestBolaWorld83d|TestBolaWorld83e)$'),
               ('own', 'own'),
@@ -2336,7 +2438,7 @@ def main():
               ('ground', '^TestGroundShift$'),
               ('holds', '^(TestNearestProbe|TestSearchAfterMove|TestTriggerShapes)$'),
               ('fourway', '^TestExprsFourWay$/none'),
-              ('golden', '^TestGoldenImage$/^gl_compatibility$'),
+              ('golden', '^(TestGoldenImage|TestTurnedImage)$/^gl_compatibility$'),
               ('compiler', '^(TestBranchScratch|TestPathBudget|TestCensus)$')]
 
     if first_probe:

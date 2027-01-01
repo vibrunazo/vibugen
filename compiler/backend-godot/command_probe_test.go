@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
@@ -72,8 +73,18 @@ func TestCommandProbe(t *testing.T) {
 		notBackwards)
 	inputs := replayKeys(t, "p30.input")
 	oracle := readOracle(t, p30Trace)
-	for _, form := range []string{"plain", "fallback", "interpreter"} {
-		t.Run(form, func(t *testing.T) {
+	// the same commands under names that are no UTF-8 and differ only in such a byte, as Japanese characters' are
+	strange, strangeBC, err := compileChild(t, strangeNames(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, run := range []string{"plain", "fallback", "interpreter", "plain, strange names", "fallback, strange names", "interpreter, strange names"} {
+		t.Run(run, func(t *testing.T) {
+			form, _, renamed := strings.Cut(run, ",")
+			ch, bc := ch, bc
+			if renamed {
+				ch, bc = strange, strangeBC
+			}
 			out, err := Emit(ch, "vgcmd", Options{Fallback: form == "fallback"})
 			if err != nil {
 				t.Fatalf("Emit: %v\n%s", err, strings.Join(out.Refusals, "\n"))
@@ -103,6 +114,34 @@ func TestCommandProbe(t *testing.T) {
 			}
 		})
 	}
+}
+
+// strangeNames copies vgcmd with each command's name one byte beyond ASCII between two others.
+func strangeNames(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgcmd"))); err != nil {
+		t.Fatal(err)
+	}
+	cmd := filepath.Join(dir, "vgcmd.cmd")
+	b, err := os.ReadFile(cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]int{}
+	b = regexp.MustCompile(`"[^"]*"`).ReplaceAllFunc(b, func(name []byte) []byte {
+		if _, ok := names[string(name)]; !ok {
+			names[string(name)] = len(names)
+		}
+		return []byte{'"', 0x8e, byte(0x80 + names[string(name)]), 0xb5, '"'}
+	})
+	if len(names) < 20 {
+		t.Fatalf("%d commands renamed", len(names))
+	}
+	if err := os.WriteFile(cmd, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(dir, "vgcmd.def")
 }
 
 // replayKeys writes a probe's replay with oracle/driver/replay, as oracle/run.sh does, decodes its frames into each

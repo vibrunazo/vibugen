@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"path/filepath"
 	"sort"
+	"strings"
+	"unicode/utf8"
 )
 
 // The compiled form of a character's states, as IKEMEN GO's compiler emitted it: what the Godot runtime's interpreter
@@ -50,8 +52,23 @@ type vgBCState struct {
 type vgBCChar struct {
 	MugenVersion  [2]uint16   `json:"mugenversion"` // with ikemenversion, which bit order pow takes (BytecodeExp.pow)
 	IkemenVersion [3]uint16   `json:"ikemenversion"`
-	Pool          []string    `json:"pool"`
+	Pool          []string    `json:"pool"` // each text as vgCodePoints gives it
 	States        []vgBCState `json:"states"`
+}
+
+// vgCodePoints is a text as the Godot runtime holds it: UTF-8 as it is, and a byte that is no part of any as the character of its value, which
+// JSON can hold. The generated code's literals and the commands' resource write the same (backend-godot/literal.go's quoted).
+func vgCodePoints(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		if r == utf8.RuneError && size == 1 {
+			r = rune(s[i])
+		}
+		b.WriteRune(r)
+		i += size
+	}
+	return b.String()
 }
 
 // vgNodeOps lists the operations of a decoded tree, each once, sorted: opcode names, and the lifter's names for the
@@ -111,7 +128,10 @@ func vgBCBlockOf(bl *StateBlock, b vgBlock) vgBCBlock {
 
 // vgBytecode writes the compiled states of the decoded character ch as JSON, from the compiler's states.
 func vgBytecode(states map[int32]StateBytecode, pool []string, ch *vgCharacter) ([]byte, error) {
-	out := vgBCChar{MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion, Pool: append([]string{}, pool...)}
+	out := vgBCChar{MugenVersion: ch.MugenVersion, IkemenVersion: ch.IkemenVersion, Pool: make([]string, 0, len(pool))}
+	for _, text := range pool {
+		out.Pool = append(out.Pool, vgCodePoints(text))
+	}
 	for k := range ch.States {
 		s := &ch.States[k]
 		sb, ok := states[s.No]

@@ -5,7 +5,7 @@
 #   python runtimes/godot/addons/godot_kit/kit.py scratch harness/trace_run.gd --project <project> \
 #     --config runtimes/godot/godot_kit.toml --no-import --strict \
 #     -- <oracle trace> <character>[,<character>...] <seed tick> <last tick> <out> [vm] [nonfinite] [inputs=<file>]
-#     [history] [names=<file>] [stage=<stage data>] [life=<P1's>,<P2's>] [power=<P1's>,<P2's>] [ground=<units>]
+#     [history] [names=<file>] [stage=<stage data>] [life=<P1's>,<P2's>,...] [power=<P1's>,<P2's>,...] [ground=<units>]
 #     [teams=<the left side's mode>,<the right one's>] [ai=<P1's level>,<P2's>]
 #
 # With vm, the character's states are IKEMEN GO's compiled form (chars/<character>/bytecode.json), run by the
@@ -21,7 +21,7 @@
 # actions are as long as the release's (TraceLib.RELEASE_COMMON). With coverage (and vm), the trace ends with a U line for
 # each controller whose trigger the interpreter evaluated ("U eval <character>/<file>:<line>"), each it ran ("U ran
 # <character>/<file>:<line>") and each opcode it evaluated in a file's states ("U op <opcode> <character>/<file>",
-# vm/coverage.gd), for the test's record of what the run reached.
+# vm/coverage.gd), for the test's record of what the run reached. With first (and vm), in place of them, the match time when each controller first ran: "U first <n> <unit>".
 #
 # A seed tick of -1 runs from the round's start (TraceLib.world_at_start), every tick from 0 compared. Otherwise the
 # seed is each player's E and W lines at the seed tick: state, state type and move type, position, velocity,
@@ -50,11 +50,9 @@ func _initialize() -> void:
 		if o.begins_with("inputs="):
 			inputs = TraceLib.read_inputs(o.trim_prefix("inputs="))
 		elif o.begins_with("life="):
-			var v := o.trim_prefix("life=").split(",")
-			life = [int(v[0]), int(v[1])]
+			life = Array(o.trim_prefix("life=").split(",")).map(func(v: String) -> int: return int(v))
 		elif o.begins_with("power="):
-			var v := o.trim_prefix("power=").split(",")
-			power = [int(v[0]), int(v[1])]
+			power = Array(o.trim_prefix("power=").split(",")).map(func(v: String) -> int: return int(v))
 		elif o.begins_with("teams="):
 			var v := o.trim_prefix("teams=").split(",")
 			modes = [int(v[0]), int(v[1])]
@@ -69,7 +67,7 @@ func _initialize() -> void:
 			for l in FileAccess.get_file_as_string(o.trim_prefix("names=")).split("\n", false):
 				if not l.begins_with("#") and l.strip_edges() != "":
 					names.append(l.strip_edges())
-	Coverage.on = "coverage" in options
+	Coverage.on = "coverage" in options or "first" in options
 	var world
 	if seed_tick < 0: # from the round's start
 		world = TraceLib.world_at_start(args[0], ticks, args[1], "vm" in options, inputs, stage_path, life, power,
@@ -87,7 +85,10 @@ func _initialize() -> void:
 		stop = TraceLib.run_traced(world, ticks, seed_tick, int(args[3]), out, not ("nonfinite" in options), inputs, names)
 	if stop != "":
 		out.store_line(stop)
-	if Coverage.on:
+	if "first" in options:
+		for u in Coverage.ran:
+			out.store_line("U first %d %s" % [Coverage.ran[u], u])
+	elif Coverage.on:
 		for u in Coverage.evaluated:
 			out.store_line("U eval %s" % u)
 		for u in Coverage.ran:

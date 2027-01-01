@@ -27,6 +27,35 @@ class Item:
 			return null if explod.own_pal else explod.palfx
 		return entity.palfx if projectile == null else projectile.palfx
 
+	## How far it is turned to the left about its axis, as it is seen, in degrees: a Sprite2D's rotation_degrees is the same below 0.
+	func angle() -> float:
+		if image != null:
+			return image.angle
+		return entity.draw_angle() if explod == null and projectile == null else 0.0
+
+	## Its transparency: none, add or sub, by alpha; default the action's own.
+	func trans() -> String:
+		if image != null:
+			return entity.after_image.trans
+		if explod != null:
+			return explod.trans
+		return entity.trans if projectile == null else "default"
+
+	func alpha() -> Vector2i:
+		if image != null:
+			return entity.after_image.alpha
+		if explod != null:
+			return explod.alpha
+		return entity.alpha if projectile == null else Vector2i(-1, 0)
+
+	## Whether the colour of an EnvColor hides it (system.go 3649, 3757-3776): all but what is in front of the characters, and with under
+	## only what is behind them whatever its priority. Nobody draws it then.
+	func covered() -> bool:
+		var over = entity.world.env_color
+		if over.time == 0 or explod != null and explod.layer > 0:
+			return false
+		return not over.under or explod != null and explod.under
+
 	## Whether a SuperPause that darkens the stage leaves it as it is.
 	func undarkened() -> bool:
 		if image != null:

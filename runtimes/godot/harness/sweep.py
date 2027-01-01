@@ -8,7 +8,7 @@ object becomes null, a bare return becomes pass). Each mutant runs against the c
 first, and stops at the first that catches it:
   blend: the harness's blend and palette-effect cases as tests (TestBlendCases, TestPalfxCases), against
     rendering/blend.gd and rendering/palfx.gd;
-  golden: probe 32's golden image under the Compatibility renderer (TestGoldenImage), last, for the files of
+  golden: the golden images under the Compatibility renderer (TestGoldenImage, TestTurnedImage), last, for the files of
     vibugen_runtime/rendering only (it needs a display and a GPU renderer);
   trace: the ops trace (compiler/backend-godot, TestOpsTrace, all three forms), probe 28 (TestNonFiniteProbe),
     probe 29 (TestBlockProbe), probe 30 (TestCommandProbe), probe 35 (TestAnimProbe, and TestAnimSeedStop's stop for a
@@ -458,6 +458,7 @@ def main():
               ('helperhit', lambda s, b: test_caught(s, '^TestHelperHitProbe$', b)),
               ('helpershot', lambda s, b: test_caught(s, '^TestHelperShotProbe$', b)),
               ('team', lambda s, b: test_caught(s, '^(TestTeamProbe|TestSmallProbe|TestStoredParams)$', b)),
+              ('pictures', lambda s, b: test_caught(s, '^(TestPictureProbe|TestBlowAtShotProbe)$', b)),
               ('bola83', lambda s, b: test_caught(s, '^(TestBolaWorld83a|TestBolaWorld83b|TestBolaWorld83c)$', b)),
               ('bola83b', lambda s, b: test_caught(s, '^(TestBolaWorld83d|TestBolaWorld83e)$', b)),
               ('cmd', lambda s, b: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),
@@ -478,7 +479,7 @@ def main():
         if path.endswith('/camera.gd'):  # the camera's own file: its harness cases first
             order = sorted(checks, key=lambda c: c[0] != 'cam')
         if '/rendering/' in path:  # the drawing's own files: the golden image last, as it costs most
-            order = order + [('golden', lambda s, b: test_caught(s, '^TestGoldenImage$/^gl_compatibility$', b))]
+            order = order + [('golden', lambda s, b: test_caught(s, '^(TestGoldenImage|TestTurnedImage)$/^gl_compatibility$', b))]
         order = order + [('halt', lambda s, b: test_caught(s, '^TestHalt$', b, own_appdata=True))]
         for name, c in order:
             v = times.measure(slot, item, name, c, slot, all_checks)

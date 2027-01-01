@@ -71,6 +71,7 @@ const (
 	CSF_width
 	CSF_widthedge
 	CSF_gethit
+	CSF_angledraw
 )
 
 type AssertSpecialFlag uint64
@@ -257,12 +258,14 @@ type Char struct {
 	pauseBool, ownpal, immortal   bool
 	minus                         int8
 	zScale                        float32
-	// the image cases set these, but for trans, alpha and angleDrawScale: Trans and AngleDraw are not ported
+	// the image cases set these
 	aimg           *AfterImage
 	animBackup     *Animation
 	trans          TransType
 	alpha          [2]int32
 	angleDrawScale [2]float32
+	anglerot       [3]float32
+	rot            Rotation
 	// a change of state reads or writes these (ikemen_state.go), with the ghv's fields and the units above
 	name                                 string
 	edgeDepth                            [2]float32

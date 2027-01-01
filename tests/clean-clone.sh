@@ -40,6 +40,7 @@ LEFT_OUT=(
   "backend-godot TestOpsStoredTrace needs a fresh run of IKEMEN GO"
   "backend-godot TestBakeBenchmarkChars reads characters that are not in this repository"
   "backend-godot TestGoldenImage draws: it needs a display and a GPU"
+  "backend-godot TestTurnedImage draws: it needs a display and a GPU"
   "backend-godot TestHalt exports a game: it needs Godot's export templates"
 )
 step "left out by name, held by tests/full-run.sh"

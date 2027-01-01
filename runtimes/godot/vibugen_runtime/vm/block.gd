@@ -61,7 +61,7 @@ static func run_block(b: Dictionary, c: Entity, ps: Array) -> bool:
 	if trigger.size() > 0 and not Exp.eval_b(trigger, c):
 		return false
 	if Coverage.on and b["unit"] != "" and b["children"].is_empty(): # Null, which has nothing to run
-		Coverage.ran[b["unit"]] = true
+		Coverage.ran.get_or_add(b["unit"], c.world.match_time)
 	for sc in b["children"]:
 		if sc.has("children"): # a StateBlock
 			if run_block(sc, c, ps):
@@ -70,7 +70,7 @@ static func run_block(b: Dictionary, c: Entity, ps: Array) -> bool:
 			if not b["ctrls_ignorehitpause"] and c.hit_pause():
 				continue
 			if Coverage.on:
-				Coverage.ran[b["unit"]] = true
+				Coverage.ran.get_or_add(b["unit"], c.world.match_time)
 			if Controllers.run_controller(sc, c):
 				return true
 	if pi >= 0:

@@ -46,6 +46,7 @@ uids in projects with other files. No uid file is committed here.
 | `harness/palfx_adapter.gd` | The palette effects' side of the runner: a character's PalFX and the AllPalFX through `PalFX.get_final`, and the character's PalFX after it |
 | `harness/run.sh` | All of it: `runtimes/godot/harness/run.sh <work folder> [ops\|char\|cmd\|blend\|palfx\|cam\|own\|turns\|drawn\|shots\|math]` |
 | `harness/golden.gd`, `golden.tscn` | Probes 32 and 33's Godot side: one tick of a golden scene (vggold's, Bola's) from the prediction's draw list, each pass a sprite node with `Blend.material_for`, captured by `TestGoldenImage` |
+| `harness/turned.gd`, `turned.tscn` | Probe 95's Godot side: a fight of vgangle drawn by a game's own view, the arena's or the platformer level's, on the ten ticks the probe names, captured by `TestTurnedImage` |
 | `harness/golden_plants.py` | The golden image's plants: the shader's lookup, entry 0's alpha, a pass's alpha, the darkening, the pass materials, a palette row, an atlas rectangle, a flip, each against `TestGoldenImage` under the Compatibility renderer |
 | `harness/mathcheck.gd` | Godot's math functions against Go's, on the 11 million arguments `oracle -math` writes: exits 1 when a float32 result differs on the ten million ordinary ones, and measures the million from 2^29 up |
 | `harness/trace_lib.gd` | The trace runner's parts, shared with the bench: an oracle trace read by tick, a world seeded from it, ticks run and written |

@@ -12,7 +12,6 @@ var _parents: Array[Node] = [] # of the bodies
 func _init(char_name: String, parents: Array[Node]) -> void:
 	super(char_name)
 	_parents = parents
-	_ground.visible = false
 	add_child(_look)
 	move_child(_look, 1)
 	_look.draw.connect(_draw_level)
@@ -30,6 +29,12 @@ func show_world() -> void:
 	_look.scale = Vector2.ONE * _scale / LevelEnvironment.PIXELS
 	_look.modulate = stage_color(Color.WHITE)
 	_look.queue_redraw()
+
+
+# The bodies are all there is of a stage here, and no line marks a ground
+func show_stage(on: bool) -> void:
+	_look.visible = on
+	_ground.visible = false
 
 
 func _draw_level() -> void:

@@ -93,8 +93,8 @@ func (f *fn) bindTo(c *ir.Controller, fallback bool) {
 	})
 }
 
-// clipboard writes DisplayToClipboard, AppendToClipboard and ClearClipboard: a debug text, which vibugen does not keep
-// (docs/vibugen-vs-ikemen.md). What working out one of its values changes is changed all the same.
+// notKept writes DisplayToClipboard, AppendToClipboard, ClearClipboard and ForceFeedback: a debug text and a gamepad's shake, neither of which
+// vibugen keeps (docs/vibugen-vs-ikemen.md). What working out one of its values changes is changed all the same.
 func (f *fn) notKept(c *ir.Controller, fallback bool) {
 	var left []*ir.Node
 	for _, p := range c.Params {

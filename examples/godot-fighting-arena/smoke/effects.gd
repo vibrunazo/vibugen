@@ -1,7 +1,7 @@
 # What the arena draws of a character's effects, written for vibugen, run by smoke/smoke.sh through the kit's scratch runner: the
 # afterimages, the flash of the whole screen, the stage darkened by a super, the screen's shake, a body hidden and the pictures of a super's
-# start and of the dust, all from Bola's own moves, the dust of a light, a medium and a hard fall, a shake through a pause, and what a new
-# round clears.
+# start and of the dust, all from Bola's own moves, the dust of a light, a medium and a hard fall, a shake through a pause, a character turned,
+# sized, blended and covered by an EnvColor (which no move of his does; how each looks is TestTurnedImage's), and what a new round clears.
 # Everything is measured from the nodes that are drawn, their places, pictures, order and shaders, and compared with what Bola's code asks
 # for, worked out here by hand, and with the ticks of IKEMEN GO's trace of the same super (oracle/probes/p68-bola-supers.md, run a). It
 # prints EFFECTS lines and quits 0, or 1.
@@ -96,6 +96,8 @@ func _process(_delta: float) -> bool:
 	_falls()
 	_shake_in_a_pause()
 	_own_effect()
+	_turned()
+	_blends()
 	_shots()
 	_helpers()
 	_a_new_round()
@@ -349,7 +351,7 @@ func _shaken(now: int, shake: float) -> int:
 	_arena._show()
 	var explods := 0
 	for what in with:
-		var still: bool = what.begins_with("the life") if what is String else what.on_screen
+		var still: bool = what.begins_with("the life") if what is String else what.space == "screen"
 		_near("%s at %d moves" % [what if what is String else "an explod on the screen" if still else "an explod", now],
 			with[what].distance_to(without[what] - Vector2(0, 0.0 if still else PIXELS * shake)), 0.0)
 		explods += int(what is Object and not still and shake != 0.0)
@@ -395,6 +397,7 @@ func _a_new_round() -> void:
 	var most := 0.0
 	var images := 0
 	var bright := false
+	var white := false
 	for i in LIMIT:
 		_arena._physics_process(1.0 / 60.0)
 		if p2.state_no == 5150 and not p2.has_after_image(): # on the ground: Bola's own code ends those of one still falling
@@ -406,13 +409,105 @@ func _a_new_round() -> void:
 		images = maxi(images, _images_of(p2).size())
 		most = maxf(most, absf(_view._ground.position.y - (FLOOR - 0.5) + _view._scale * float(world.camera.pos[1])))
 		bright = bright or _view._fill.color.to_html() == Color8(90, 122, 106).to_html()
+		if bright and images > 0 and most > 38.9 and world.env_color.time == 0: # all else is seen: a colour that would stay
+			world.env_color.begin()
+			world.env_color.time = -1
+			p2.angle = 30.0 # no controller sets it again
+		white = white or _view._fill.color == Color.WHITE
 	print("EFFECTS a new round: the shake reached %.1f pixels before it" % most)
 	# 15 units, at 60 degrees a tick: 15 * sin(60) * 3 pixels at most
 	_near("the shake before it", most, 38.97)
-	_same("the round ended bright", bright, true)
+	_same("the round ended bright, then white", [bright, white], [true, true])
 	_same("the afterimages before it and in round 2", [images > 0, _images_of(p2).size()], [true, 0])
 	_near("the ground of round 2", _view._ground.position.y, FLOOR - 0.5 - _view._scale * float(world.camera.pos[1]))
+	_same("his angle in round 2", p2.angle, 0.0)
 	_same("the colour of round 2", _view._fill.color.to_html(), FILL.to_html())
+
+
+# What AngleDraw, Trans and EnvColor ask for, given to both by hand: where a picture's own directions point on the screen, how many passes it
+# is drawn in, and what the colour leaves to be seen
+func _turned() -> void:
+	_new_round()
+	var world = _arena.world
+	var both: Array = world.players
+	for e in both:
+		var size: Vector2 = _view.sprites_of(e)[0].scale.abs()
+		e.angle_draw = true
+		e.angle = 30.0
+		e.angle_draw_scale = Vector2(2.0, 0.5)
+		_view.show_world()
+		var s: Sprite2D = _view.sprites_of(e)[0]
+		var ahead := s.transform.basis_xform(Vector2.RIGHT) # as it is drawn, he faces right
+		var down := s.transform.basis_xform(Vector2.DOWN)
+		for check: Array in [["ahead", ahead.x, e.facing * 2.0 * size.x * 0.8660], ["ahead is up", ahead.y, -size.x],
+				["his feet", down.y, 0.5 * size.y * 0.8660], ["his feet are ahead", down.x, e.facing * 0.25 * size.y]]:
+			_near("player %d turned, %s" % [e.player_no + 1, check[0]], check[1], check[2], 0.01)
+		_same("his place", s.position, _view.on_screen(e.pos.x, e.pos.y))
+		e.angle_draw = false
+		e.angle_draw_scale = Vector2.ONE
+		e.trans = "add"
+		e.alpha = Vector2i(128, 128)
+		_view.show_world()
+		_same("half of him: the passes", _view.sprites_of(e).size(), 2)
+		e.trans = "default"
+	_same("players on both sides", both[0].facing, -both[1].facing)
+	var colour = world.env_color
+	colour.begin()
+	colour.value = Vector3i(200, 100, 50)
+	colour.time = 3
+	_view.show_world()
+	_same("an EnvColor's", [_view._fill.color.to_html(), _view._ground.visible, _view.drawn.size()], [Color8(200, 100, 50).to_html(), false, 0])
+	colour.under = true
+	_view.show_world()
+	_same("one under them", [_view._ground.visible, _view.sprites_of(both[0]).size(), _view.sprites_of(both[1]).size()], [false, 1, 1])
+	var lasts := 1
+	while lasts < 10:
+		_arena._physics_process(0.0)
+		if _view._fill.color == FILL:
+			break
+		lasts += 1
+	_same("how many ticks it is seen", [lasts, _view._ground.visible], [3, true])
+
+
+# A Trans is the character's alone: an explod of his has its own, and an afterimage that of its AfterImage, with the angle its picture had
+func _blends() -> void:
+	_new_round()
+	var p1 = _arena.world.players[0]
+	p1.explod_begin()
+	p1.explod.set_anim("", 0)
+	p1.explod.remove_time = -1
+	p1.explod.trans = "add"
+	p1.explod.alpha = Vector2i(128, 128)
+	p1.explod_end()
+	var x = p1.explods[-1]
+	_view.show_world()
+	_same("half of an explod, and all of him: the passes", [_view.sprites_of(x).size(), _view.sprites_of(p1).size()], [2, 1])
+	x.trans = "none"
+	x.alpha = Vector2i(255, 0)
+	p1.trans = "add"
+	p1.alpha = Vector2i(128, 128)
+	_view.show_world()
+	_same("half of him, and all of the explod", [_view.sprites_of(x).size(), _view.sprites_of(p1).size()], [1, 2])
+	p1.trans = "default"
+	p1.after_image_begin()
+	p1.after_image.trans = "add"
+	p1.after_image.alpha = Vector2i(128, 128)
+	p1.after_image.timegap = 1
+	p1.after_image.framegap = 1
+	p1.after_image.length = 3
+	p1.after_image.set_time(-1)
+	p1.after_image.setup()
+	p1.angle_draw = true
+	for angle: float in [10.0, 20.0, 30.0, 40.0]:
+		p1.angle = angle
+		p1.cue_after_images(true)
+	p1.angle_draw = false
+	_view.show_world()
+	var turned := []
+	for pair: Array in _view.drawn:
+		if pair[0].image != null:
+			turned.append([roundi(pair[1][0].rotation_degrees), pair[1].size()])
+	_same("his afterimages, the farthest first: their angles and passes", turned, [[-10, 2], [-20, 2], [-30, 2]])
 
 
 # Bola's three moves with a projectile: the beam's picture on every tick, that the other two show none, and what they do to player 2

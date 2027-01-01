@@ -1970,3 +1970,100 @@ const bindToTarget_pos := 3
 const bindToTarget_posz := 4
 const bindToTarget_redirectid := 5
 const bindToTarget_time := 2
+
+# modifyExplod's parameters.
+const modifyExplod_accel := 47
+const modifyExplod_angle := 67
+const modifyExplod_anim := 36
+const modifyExplod_animelem := 64
+const modifyExplod_animelemtime := 65
+const modifyExplod_animfreeze := 66
+const modifyExplod_animplayerno := 90
+const modifyExplod_bindid := 74
+const modifyExplod_bindtime := 49
+const modifyExplod_facing := 40
+const modifyExplod_focallength := 72
+const modifyExplod_friction := 46
+const modifyExplod_hidewithbars := 62
+const modifyExplod_id := 39
+const modifyExplod_ignorehitpause := 73
+const modifyExplod_interpolation := 77
+const modifyExplod_interpolation_alpha := 83
+const modifyExplod_interpolation_angle := 82
+const modifyExplod_interpolation_animelem := 79
+const modifyExplod_interpolation_focallength := 84
+const modifyExplod_interpolation_pfx_add := 87
+const modifyExplod_interpolation_pfx_color := 88
+const modifyExplod_interpolation_pfx_hue := 89
+const modifyExplod_interpolation_pfx_mul := 86
+const modifyExplod_interpolation_pos := 80
+const modifyExplod_interpolation_scale := 81
+const modifyExplod_interpolation_time := 78
+const modifyExplod_interpolation_xshear := 85
+const modifyExplod_layerno := 55
+const modifyExplod_ontop := 57
+const modifyExplod_ownpal := 37
+const modifyExplod_pausemovetime := 53
+const modifyExplod_pos := 42
+const modifyExplod_postype := 44
+const modifyExplod_projection := 71
+const modifyExplod_random := 43
+const modifyExplod_redirectid := 102
+const modifyExplod_reflection := 59
+const modifyExplod_remappal := 38
+const modifyExplod_removeonchangestate := 61
+const modifyExplod_removeongethit := 60
+const modifyExplod_removetime := 50
+const modifyExplod_scale := 48
+const modifyExplod_shader := 95
+const modifyExplod_shader_tex1_anim := 97
+const modifyExplod_shader_tex1_spr := 98
+const modifyExplod_shader_tex2_anim := 99
+const modifyExplod_shader_tex2_spr := 100
+const modifyExplod_shaderparam := 96
+const modifyExplod_shadertime := 101
+const modifyExplod_shadow := 58
+const modifyExplod_space := 75
+const modifyExplod_spriteplayerno := 91
+const modifyExplod_sprpriority := 54
+const modifyExplod_supermove := 51
+const modifyExplod_supermovetime := 52
+const modifyExplod_syncid := 94
+const modifyExplod_synclayer := 93
+const modifyExplod_syncparams := 92
+const modifyExplod_trans := 63
+const modifyExplod_under := 56
+const modifyExplod_velocity := 45
+const modifyExplod_vfacing := 41
+const modifyExplod_window := 76
+const modifyExplod_xangle := 69
+const modifyExplod_xshear := 70
+const modifyExplod_yangle := 68
+
+# angleSet's parameters.
+const angleSet_redirectid := 3
+const angleSet_value := 0
+const angleSet_x := 1
+const angleSet_y := 2
+
+# angleAdd's parameters.
+const angleAdd_redirectid := 3
+const angleAdd_value := 0
+const angleAdd_x := 1
+const angleAdd_y := 2
+
+# angleDraw's parameters.
+const angleDraw_redirectid := 4
+const angleDraw_scale := 3
+const angleDraw_value := 0
+const angleDraw_x := 1
+const angleDraw_y := 2
+
+# trans's parameters.
+const trans_redirectid := 1
+const trans_trans := 0
+
+# envColor's parameters.
+const envColor_time := 1
+const envColor_under := 2
+const envColor_value := 0

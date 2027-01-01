@@ -587,9 +587,11 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"Pause":       {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true},
 	"SuperPause": {"time": true, "movetime": true, "pausebg": true, "endcmdbuftime": true, "darken": true, "anim": true,
 		"pos": true, "p2defmul": true, "poweradd": true, "unhittable": true, "sound": true},
-	"HitAdd": {"value": true}, "Explod": explodParams, "RemoveExplod": {"id": true}, "Projectile": projParams,
+	"HitAdd": {"value": true}, "Explod": explodParams, "ModifyExplod": explodParams, "RemoveExplod": {"id": true}, "Projectile": projParams,
 	"MakeDust": {"spacing": true, "pos": true, "pos2": true}, "FallEnvShake": {"": true},
-	"PalFX": palfxParams, "AllPalFX": palfxParams, "BGPalFX": palfxParams, "AfterImage": afterImageParams,
+	"AngleSet": {"value": true}, "AngleAdd": {"value": true}, "AngleDraw": {"value": true, "scale": true}, "Trans": {"trans": true},
+	"EnvColor": {"value": true, "time": true, "under": true},
+	"PalFX":    palfxParams, "AllPalFX": palfxParams, "BGPalFX": palfxParams, "AfterImage": afterImageParams,
 	"AfterImageTime": {"time": true}, "EnvShake": {"time": true, "ampl": true, "freq": true, "phase": true}}
 
 // hitDefParams are HitDef's parameters ported since step 1c.1 (oracle/probes/p55-hit.md lists them), by the IR's names; any other is
@@ -1352,8 +1354,16 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.superPause(c, fallback)
 	case "Explod":
 		f.explod(c, fallback)
+	case "ModifyExplod":
+		f.modifyExplod(c, fallback)
 	case "GameMakeAnim":
 		f.gameMakeAnim(c, fallback)
+	case "AngleSet", "AngleAdd", "AngleDraw":
+		f.angle(c, fallback)
+	case "Trans": // trans.Run (bytecode.go 10563-10608)
+		f.params(c, fallback, func(p *ir.Param, done func()) { f.trans(p, fallback, "e", done) }, func() {})
+	case "EnvColor":
+		f.envColor(c, fallback)
 	case "Projectile":
 		f.projectile(c, fallback)
 	case "Helper":

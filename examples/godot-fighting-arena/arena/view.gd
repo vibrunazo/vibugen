@@ -6,6 +6,7 @@
 # common actions' are the arena's own (sparks.gd), in true colours, of which a palette effect changes only the brightness (its mul). The
 # plain colour and the ground's line stand for the pictures a stage would have, so BGPalFX and AllPalFX show on them and a SuperPause
 # darkens them, which in IKEMEN GO is so of a stage's pictures and not of its plain colour; the shake moves the line, as it would those.
+# An EnvColor's colour takes the place of both, and nothing changes it.
 extends Node2D
 
 const World = preload("res://vibugen_runtime/core/world.gd")
@@ -76,14 +77,23 @@ func show_world() -> void:
 	drawn.clear()
 	_used = 0
 	for item in DrawOrder.of(_world):
+		if item.covered():
+			continue
 		var first := _used
 		_draw_item(item)
 		drawn.append([item, _pictures.get_children().slice(first, _used)])
 	for i in range(_used, _pictures.get_child_count()):
 		_pictures.get_child(i).visible = false
-	_fill.color = stage_color(FILL)
+	var covered: bool = _world.env_color.time != 0
+	_fill.color = _world.env_color.color() if covered else stage_color(FILL)
 	_ground.color = stage_color(GROUND_COLOR)
+	show_stage(not covered)
 	_ground.position = Vector2(FIELD.position.x, on_screen(0, 0).y - 0.5)
+
+
+## Shows or hides the stage's pictures, of which there is the ground's line.
+func show_stage(on: bool) -> void:
+	_ground.visible = on
 
 
 ## Where a place on the stage is in the window.
@@ -122,22 +132,20 @@ func _draw_item(item: DrawOrder.Item) -> void:
 	var e := item.entity
 	if item.explod != null or item.projectile != null: # which are drawn alike, but that a projectile is blended as its action says
 		var x: Object = item.explod if item.explod != null else item.projectile
-		var trans: String = item.explod.trans if item.explod != null else "default"
-		var alpha: Vector2i = item.explod.alpha if item.explod != null else Vector2i(-1, 0)
 		var size: Vector2 = x.draw_scale() * x.action_scale()
 		if x.anim_ffx == "" or x.anim_ffx == "s":
-			_draw_element(item, x.cur_frame, x.draw_pos(), size, trans, alpha)
+			_draw_element(item, x.cur_frame, x.draw_pos(), size)
 		else:
-			_draw_picture(item, sparks.pictures[x.cur_frame], x.draw_pos(), size, trans, alpha)
+			_draw_picture(item, sparks.pictures[x.cur_frame], x.draw_pos(), size)
 	elif item.image != null:
-		_draw_element(item, item.image.element, item.image.place, item.image.size, e.after_image.trans, e.after_image.alpha)
+		_draw_element(item, item.image.element, item.image.place, item.image.size)
 	else:
-		_draw_element(item, e.cur_frame, e.draw_pos(), e.draw_scale(), "default", Vector2i(-1, 0))
+		_draw_element(item, e.cur_frame, e.draw_pos(), e.draw_scale())
 
 
 # A character's sprite: its axis at a place, in units of the 320-wide screen, and its size, below 0 for mirrored (Animation.Draw,
-# anim.go 916-1010).
-func _draw_element(item: DrawOrder.Item, element: int, place: Vector2, size: Vector2, trans: String, alpha: Vector2i) -> void:
+# anim.go 916-1010). It turns about its axis: the element's own offset moves it, and is not turned.
+func _draw_element(item: DrawOrder.Item, element: int, place: Vector2, size: Vector2) -> void:
 	if element < 0 or (element + 1) * _stride > _frames.size():
 		return
 	var f := _frames.slice(element * _stride, (element + 1) * _stride) # group, number, x, y, flips, blend, its alphas
@@ -149,7 +157,8 @@ func _draw_element(item: DrawOrder.Item, element: int, place: Vector2, size: Vec
 	if f[5] == 1:
 		size.y = -size.y
 	var rect := Rect2(_sprite_set.rects[4 * i], _sprite_set.rects[4 * i + 1], _sprite_set.rects[4 * i + 2], _sprite_set.rects[4 * i + 3])
-	var b: Array = Blend.alpha_to_blend(TRANS[trans], f[6], alpha.x, alpha.y, float(f[7]), float(f[8]), _brightness(item))
+	var alpha := item.alpha()
+	var b: Array = Blend.alpha_to_blend(TRANS[item.trans()], f[6], alpha.x, alpha.y, float(f[7]), float(f[8]), _brightness(item))
 	var effect := PalFx.get_final(item.palfx(), _world.all_palfx, b[0], [b[1], b[2]])
 	for p: Array in Blend.passes(b[0], b[1], b[2], effect):
 		var s := _next_sprite()
@@ -166,7 +175,8 @@ func _draw_element(item: DrawOrder.Item, element: int, place: Vector2, size: Vec
 
 
 # A common action's picture (sparks.gd's)
-func _draw_picture(item: DrawOrder.Item, picture: Dictionary, place: Vector2, size: Vector2, trans: String, alpha: Vector2i) -> void:
+func _draw_picture(item: DrawOrder.Item, picture: Dictionary, place: Vector2, size: Vector2) -> void:
+	var trans := item.trans()
 	var mult: Array = PalFx.get_final(item.palfx(), _world.all_palfx, Blend.TT_ADD, [255, 255])["mult"]
 	var bright := _brightness(item)
 	var s := _next_sprite()
@@ -175,7 +185,7 @@ func _draw_picture(item: DrawOrder.Item, picture: Dictionary, place: Vector2, si
 	s.offset = -picture["axis"]
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR # they are drawn at 3/4 of their size
 	s.modulate = Color(minf(mult[0], 1.0) * bright, minf(mult[1], 1.0) * bright, minf(mult[2], 1.0) * bright,
-		1.0 if trans == "default" else clampf(alpha.x / 255.0, 0.0, 1.0))
+		1.0 if trans == "default" else clampf(item.alpha().x / 255.0, 0.0, 1.0))
 	s.material = _blends.get(("add" if picture["add"] else "none") if trans == "default" else trans)
 	_put(s, item, place, size / sparks.pixels_per_unit)
 
@@ -183,7 +193,8 @@ func _draw_picture(item: DrawOrder.Item, picture: Dictionary, place: Vector2, si
 # Puts a sprite's axis on a place of the stage, or for an explod of the screen, on one of that: 0, 0 is the middle of its top (DrawList.draw,
 # anim.go 1421-1429). The shake and the camera move only the first.
 func _put(s: Sprite2D, item: DrawOrder.Item, place: Vector2, size: Vector2) -> void:
-	if item.explod != null and item.explod.on_screen:
+	s.rotation_degrees = -item.angle()
+	if item.explod != null and item.explod.space == "screen":
 		s.position = Vector2(FIELD.get_center().x, 0) + PIXELS * place
 		s.scale = PIXELS * size
 	else:

@@ -261,6 +261,12 @@ var no_air_guard := false
 var unguardable := false
 var no_juggle_check := false # nojugglecheck, the attacker's or a projectile's owner's: read by the hit detection, and as the points are taken
 var invisible := false # its picture is not drawn; its afterimages are
+# How its picture is drawn, for whoever draws; nothing here reads it. The angle stays until it is set again, the rest is for the tick
+var angle := 0.0 # anglerot: in degrees, to the left as seen by one who faces right; AngleSet's, AngleAdd's and AngleDraw's
+var angle_draw := false # CSF_angledraw: AngleDraw has it turned by the angle on this tick
+var angle_draw_scale := Vector2.ONE # AngleDraw's scales, one times the other
+var trans := "default" # Trans: none, add or sub, by alpha; default the action's own
+var alpha := Vector2i(255, 0)
 var prev_no_stand_guard := false # prevNoStandGuard: the flag as it was before its last reset, which the walk reads
 var ko := false # SCF_ko: set by actionFinish's KO check at life 0 (World.action_finish)
 var over_ko := false # SCF_over_ko: out of the round, lying defeated in 5150 (World.action_finish); P2 passes it over
@@ -1052,6 +1058,11 @@ func _clear_state() -> void:
 	unguardable = false
 	no_juggle_check = false
 	invisible = false
+	angle = 0.0
+	angle_draw = false
+	angle_draw_scale = Vector2.ONE
+	trans = "default"
+	alpha = Vector2i(255, 0)
 	prev_no_stand_guard = false
 	hit_count = 0
 	guard_count = 0
@@ -1136,6 +1147,7 @@ func cue_after_images(ends: bool) -> void:
 	now.owner = anim_char()
 	now.place = _picture_pos()
 	now.size = draw_scale()
+	now.angle = draw_angle()
 	now.facing = facing
 	now.priority = spr_priority
 	now.undarkened = ignore_darken_time > 0
@@ -1158,7 +1170,14 @@ func _picture_pos() -> Vector2:
 
 # and at what size (12892-12901): its own, whoever's state it is in. x is below 0 when it faces left
 func draw_scale() -> Vector2:
-	return Vector2(Support.f32(char_data.local_scale * facing) * constants["size.xscale"], char_data.local_scale * constants["size.yscale"])
+	return Vector2(Support.f32(char_data.local_scale * facing) * constants["size.xscale"], char_data.local_scale * constants["size.yscale"]) * angle_draw_scale
+
+
+# How far it is turned about its axis, mirrored already, in degrees: to the left, as Sprite2D's rotation is not (Char.cueDraw, 12921-12934)
+func draw_angle() -> float:
+	if not angle_draw:
+		return 0.0
+	return -angle if facing < 0 else angle
 
 
 # The start of explod.Run (bytecode.go 6186-6212): one more explod, whose parameters then go into explod; none, and no parameter is
@@ -1179,8 +1198,13 @@ func explod_begin() -> bool:
 
 # random (6253-6263): the axis's part of pos, moved by up to half of size either way. It draws for a size of 0 too
 func explod_random(axis: int, size: float) -> void:
+	explod.relative[axis] = Support.f32(explod.relative[axis] + random_part(size))
+
+
+# A number drawn from as far below 0 as above, size between the two
+func random_part(size: float) -> float:
 	var half := Support.f32(size / 2.0)
-	explod.relative[axis] = Support.f32(explod.relative[axis] + world.rand_f(-half, half))
+	return world.rand_f(-half, half)
 
 
 # gameMakeAnim.Run's start (bytecode.go 7220-7234): an explod of id 0 in front of the characters, behind every other there, from the
@@ -1227,6 +1251,11 @@ func num_explod(id_asked: int) -> int:
 		if x.id >= 0 and x.owner_id == id and (id_asked < 0 or x.id == id_asked):
 			n += 1
 	return n
+
+
+# Those a ModifyExplod changes (Char.getMultipleExplods): the same ones
+func explods_with_id(id_asked: int) -> Array[Explod]:
+	return explods.filter(func(x: Explod) -> bool: return x.id >= 0 and x.owner_id == id and (id_asked < 0 or x.id == id_asked))
 
 
 # Char.removeExplod (char.go 7175-7200), the same ones, at once
