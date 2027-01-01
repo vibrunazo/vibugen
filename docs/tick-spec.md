@@ -582,6 +582,7 @@ listed on probe 45's page.
 ## What this page does not yet cover
 
 - Of a projectile: `projstagebound` on a stage wide enough to reach it, `hitonce` and `p1stateno`, an action that does not exist, more than two bodies at once. All four are read and are in the function cases (`docs/port-map.md`, "Projectiles").
+- A projectile that a blow with `P` in its `hitflag` has taken away, met by a second body on the same tick: read, and no run has it. The function cases have up to four bodies and do not count this one.
 - A hit among more than two characters: which of several attackers' hits lands first, and a character with two targets.
   No run on IKEMEN GO has a third player that hits; of the runtime, the harness's cases hold the lists of several targets.
 - The camera with zoom, Follow and Free views, and the y tension (`ytensionenable`, a negative verticalfollow): no

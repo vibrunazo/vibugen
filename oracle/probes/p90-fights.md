@@ -72,11 +72,11 @@ The same 68 fights by the same seeds, and two each, by seeds 1 and 2 against `kf
 ### Run (2027-01-01, the headless build `9fc9ad7c4b2fb478`)
 
 84 fights, 233,635 ticks of IKEMEN GO's. 211,943 of them are played in Godot: 172,715 of the first 68's 185,635 (41,800 after step A), and 39,228 of the new 16's 48,000. **The first run found one error**, then 0 differ: 84 fights, in
-the interpreter up to the end or the stop, in the two written forms up to the same tick but in two.
+the interpreter up to the end or the tick before the stop. The two written forms are compared up to the end too, or to one tick less than the interpreter where it stops (13 fights), and much less in two.
 
 - **The error**: a move of `cvschunli`, `cvsgouki`, `cvskyo` and `cvsvega` did not come in the interpreter, in the written forms it did. Their commands' names are Japanese in Shift-JIS, and the interpreter's texts go through JSON, which turned every byte that is no UTF-8
   into the same sign. Now each such byte is the character of its value, as the written forms have it; `TestCommandProbe` runs probe 30 with such names and holds it.
-- **The two**: `vegettob2` on tick 1,573 and 1,980 runs a unit that only the written forms refuse, for its form Discard. They are compared up to there, the interpreter to the end. `TestLocalFights` works this out from when the interpreter first ran each unit.
+- **The two**: `vegettob2` on tick 1,575 and 1,982 runs a unit that only the written forms refuse, for its form Discard. They are compared up to 1,573 and 1,980, the interpreter to the end. `TestLocalFights` works this out from when the interpreter first ran each unit, and leaves one tick more out than it must.
 
 | Fights | How far | Who |
 |---|---|---|
@@ -84,7 +84,7 @@ the interpreter up to the end or the stop, in the two written forms up to the sa
 | 11 | Projectile's `projhitanim` | `cvsterry` at 333, `cvschunli` at 350 and 2,195, `ss3goku` at 707 and 1,983, `cvsgouki` at 972 and 985, `testp-xhd` at 1,472, `cvskyo` at 1,581, `cvsken` at 2,329, `DivineKyosuke` at 2,671 |
 | 2 | Helper's `helpertype` | `Cyclops` at 273 and 1,465 |
 
-**Against the expectation.** No stop by what step B brought, and each of the 46 goes to its end. The stops are the two reasons the page names for them; `projremanim` and `projcancelanim` stand in the same controllers behind `projhitanim`, which is the
+**Against the expectation.** No stop by what step B brought, and each of the 46 goes to its end. The stops are two of the reasons named for them; `projremanim` and `projcancelanim` stand in the same controllers behind `projhitanim`, which is the
 first the interpreter meets. No unit with an IsHelper with an argument ran (only the written forms refuse it), and `Axel` made no helper of type player. One stop was not expected: `dio` twice and `ss3goku` once pressed a key in an intro longer than 200 ticks (at 219, 249 and 208), which skips it, a part of the
 match around the fight that the runtime does not have. Made again with keys from tick 400, they are the ones counted above.
 
