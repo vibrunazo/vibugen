@@ -167,3 +167,109 @@ func TestProjectileParams(t *testing.T) {
 		}
 	}
 }
+
+// storedProbe runs the fixture vgstored's state 1000 in one form for a tick, in a world of its own, and prints what the explods, the HitDef, the target controllers, the sounds
+// and the variables hold.
+const storedProbe = `extends SceneTree
+
+const World = preload("res://vibugen_runtime/core/world.gd")
+const Entity = preload("res://vibugen_runtime/core/entity.gd")
+const CharData = preload("res://vibugen_runtime/core/char_data.gd")
+const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
+
+
+func _initialize() -> void:
+	var consts = load("res://chars/vgstored/constants.gd")
+	var states: Dictionary
+	if "vm" in OS.get_cmdline_user_args():
+		states = CharVM.states_from("res://chars/vgstored/bytecode.json")
+	else:
+		states = load("res://chars/vgstored/states/index.gd").STATES
+	var data := CharData.new("vgstored", states, consts.VALUES, consts.LOCALCOORD)
+	data.table = consts.TABLE
+	data.anims = load("res://chars/vgstored/data/animations.tres")
+	var world := World.new()
+	world.common_anims = data.anims
+	for i in 3: # the second side stands by, disabled: a side with nobody is a KO; so does the third, the first's partner
+		var e := Entity.new()
+		e.char_data = data
+		e.state_owner = data
+		e.constants = data.constants
+		e.id = 56 + i
+		e.player_no = i
+		e.team_side = 1 + (i & 1)
+		e.state_no = 1000
+		e.physics = "N"
+		e.life = 1000 - i
+		e.minus = 3
+		e.disabled = i != 0
+		world.add_player(e)
+	var e: Entity = world.players[0]
+	e.vars = {2: 2, 3: 0, 4: -7, 5: -3}
+	e.fvars = {1: 30.5, 2: -40.5, 3: 50.0}
+	e.tg_id = 5
+	e.tg_time = 9
+	e.counter_hit = true
+	world.tick()
+	for x in e.explods:
+		var at := "%s,%s" % [x.relative.x, x.relative.y]
+		if x.anim_no == 0: # by chance: which of the two, and no further than half of what was asked for
+			at = "%s,%s" % [x.relative.x + 3.0 != 0.0, x.relative.y - 4.0 != 0.0]
+			assert(absf(x.relative.x + 3.0) <= 25.0 and absf(x.relative.y - 4.0) <= 15.0)
+		print("S explod %d anim %s%d layer %d at %s" % [x.id, x.anim_ffx, x.anim_no, x.layer, at])
+	print("S guard distance %s" % e.hitdef.guard_dist_x[0])
+	print("S target %d for %d, a counter %s" % [e.tg_id, e.tg_time, e.counter_hit])
+	for s in world.sound_events:
+		print("S sound %d,%d volume %d loop %s low %s pan %s %s" % [s.group, s.number, s.volume, s.loop, s.low_priority, s.pan, s.abs_pan])
+	print("S var(10) %d fvar(11) %s var(12) %d" % [e.vars.get(10, 0), e.fvars.get(11, 0.0), e.vars.get(12, 0)])
+	if world.halt_reason != "":
+		print("S the world stopped: " + world.halt_reason)
+	world.free()
+	quit()
+`
+
+// TestStoredParams: what probes 88 and 89's traces do not hold, in the three forms: where GameMakeAnim's explods go, on which layer and
+// out of which actions; that AttackDist goes no lower than 0; that a sound keeps nothing of the one before, in its loop, low priority, pan and volume; that
+// ForceFeedback's values are worked out; Const720p of a variable, and a partner asked for by a number below 0. What each holds is read from the
+// fixture (tests/synthetic-fixtures/vgstored) and IKEMEN GO's source, written before the first run.
+func TestStoredParams(t *testing.T) {
+	needGodot(t)
+	ch, bc, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgstored", "vgstored.def"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join([]string{
+		"S explod 0 anim f1 layer 0 at 8.0,-18.0", "S explod 0 anim s3 layer 1 at 27.5,-36.5", // less the draw offset, 3 and -4
+		"S explod 0 anim f0 layer 1 at false,true", "S explod 0 anim f0 layer 1 at true,false",
+		"S guard distance 0.0", "S target -1 for 1, a counter false",
+		"S sound 1,0 volume 40 loop true low true pan 6.0 false", "S sound 1,1 volume 88 loop false low false pan 0.0 false",
+		"S sound 1,2 volume 100 loop true low false pan 0.0 false", // a MUGEN character's loop is never quieter, nor louder
+		"S sound 1,3 volume 100 loop false low false pan 0.0 true", // a SuperPause's is given no place (run: probe 90)
+		"S var(10) 7 fvar(11) 1.0 var(12) 998"}, "\n")              // 2 * 640 / 1280; the partner is the third
+	for _, form := range []string{"plain", "fallback", "interpreter"} {
+		out, err := Emit(ch, "vgstored", Options{Fallback: form == "fallback"})
+		if err != nil {
+			t.Fatalf("%s: %v %v", form, err, out.Refusals)
+		}
+		files := out.Files
+		var args []string
+		if form == "interpreter" {
+			files = map[string][]byte{"chars/vgstored/constants.gd": out.Files["chars/vgstored/constants.gd"], "chars/vgstored/bytecode.json": bc}
+			args = []string{"vm"}
+		}
+		files["probe.gd"] = []byte(storedProbe)
+		log, code := runGodot(t, project(t, files), "probe.gd", 120*time.Second, args...)
+		if code != 0 {
+			t.Fatalf("%s: exit %d\n%s", form, code, tail(log, 20))
+		}
+		var got []string
+		for _, l := range strings.Split(strings.ReplaceAll(log, "\r\n", "\n"), "\n") {
+			if strings.HasPrefix(l, "S ") {
+				got = append(got, l)
+			}
+		}
+		if s := strings.Join(got, "\n"); s != want {
+			t.Errorf("%s: got\n%s\nwant\n%s", form, s, want)
+		}
+	}
+}

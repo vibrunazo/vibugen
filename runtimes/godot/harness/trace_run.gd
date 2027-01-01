@@ -6,6 +6,7 @@
 #     --config runtimes/godot/godot_kit.toml --no-import --strict \
 #     -- <oracle trace> <character>[,<character>...] <seed tick> <last tick> <out> [vm] [nonfinite] [inputs=<file>]
 #     [history] [names=<file>] [stage=<stage data>] [life=<P1's>,<P2's>] [power=<P1's>,<P2's>] [ground=<units>]
+#     [teams=<the left side's mode>,<the right one's>] [ai=<P1's level>,<P2's>]
 #
 # With vm, the character's states are IKEMEN GO's compiled form (chars/<character>/bytecode.json), run by the
 # interpreter (vibugen_runtime/vm), not its generated states. With nonfinite, a non-finite float stored is not a stop
@@ -43,6 +44,8 @@ func _initialize() -> void:
 	var stage_path := ""
 	var life := [-1, -1]
 	var power := [-1, -1]
+	var modes := [0, 0]
+	var ai_level := {}
 	for o in options:
 		if o.begins_with("inputs="):
 			inputs = TraceLib.read_inputs(o.trim_prefix("inputs="))
@@ -52,6 +55,12 @@ func _initialize() -> void:
 		elif o.begins_with("power="):
 			var v := o.trim_prefix("power=").split(",")
 			power = [int(v[0]), int(v[1])]
+		elif o.begins_with("teams="):
+			var v := o.trim_prefix("teams=").split(",")
+			modes = [int(v[0]), int(v[1])]
+		elif o.begins_with("ai="):
+			for v in o.trim_prefix("ai=").split(","):
+				ai_level[ai_level.size()] = float(v)
 		elif o.begins_with("ground="):
 			TraceLib.ground = float(o.trim_prefix("ground="))
 		elif o.begins_with("stage="):
@@ -63,10 +72,12 @@ func _initialize() -> void:
 	Coverage.on = "coverage" in options
 	var world
 	if seed_tick < 0: # from the round's start
-		world = TraceLib.world_at_start(args[0], ticks, args[1], "vm" in options, inputs, stage_path, life, power)
+		world = TraceLib.world_at_start(args[0], ticks, args[1], "vm" in options, inputs, stage_path, life, power,
+				modes)
 	else:
 		world = TraceLib.world_from(ticks, args[1], seed_tick, "vm" in options, inputs, "history" in options,
 				stage_path)
+	world.ai_level = ai_level
 	world.common_anims = TraceLib.common_set(TraceLib.RELEASE_COMMON)
 	var stop := ""
 	var out := FileAccess.open(args[4], FileAccess.WRITE)

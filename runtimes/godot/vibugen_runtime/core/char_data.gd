@@ -11,13 +11,13 @@ const Support = preload("res://vibugen_runtime/core/support.gd")
 # (compiler/backend-godot/triggers.go, and TestScaledConstants holds the two together); any other constant is read as it is
 const SCALED: Array[String] = [
 	"velocity.walk.fwd.x", "velocity.walk.back.x", "velocity.run.fwd.x", "velocity.run.back.x",
-	"velocity.run.back.y", "velocity.runjump.fwd.x", "velocity.jump.neu.x", "velocity.jump.fwd.x",
+	"velocity.run.back.y", "velocity.run.fwd.y", "velocity.runjump.fwd.x", "velocity.runjump.back.x", "velocity.jump.neu.x", "velocity.jump.fwd.x",
 	"velocity.jump.back.x", "velocity.jump.y", "velocity.airjump.neu.x", "velocity.airjump.fwd.x",
 	"velocity.airjump.back.x", "velocity.airjump.y", "velocity.air.gethit.airrecover.add.x",
 	"velocity.air.gethit.airrecover.add.y", "velocity.air.gethit.airrecover.back",
 	"velocity.air.gethit.airrecover.down", "velocity.air.gethit.airrecover.fwd",
 	"velocity.air.gethit.airrecover.up", "velocity.air.gethit.groundrecover.x",
-	"velocity.air.gethit.groundrecover.y", "movement.yaccel", "movement.stand.friction.threshold",
+	"velocity.air.gethit.groundrecover.y", "movement.airjump.height", "movement.yaccel", "movement.stand.friction.threshold",
 	"movement.crouch.friction.threshold", "movement.air.gethit.groundlevel",
 	"movement.air.gethit.groundrecover.ground.threshold", "movement.air.gethit.groundrecover.groundlevel",
 	"movement.air.gethit.airrecover.threshold", "movement.air.gethit.airrecover.yaccel",

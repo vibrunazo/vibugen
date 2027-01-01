@@ -21,7 +21,8 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   no trace shows it.
 - **The runtime plays nothing itself**: it hands the game each sound a character asks for (`World.sound_events`). The
   example arena plays them by IKEMEN GO's rules for channels and levels (`arena/sounds.gd`), but in the middle: IKEMEN GO
-  moves a sound to the side its character stands on (`StereoEffects`, on by default; sound.go 930-966) [read].
+  moves a sound to the side its character stands on (`StereoEffects`, on by default; sound.go 930-966) [read]. So PlaySnd's `pan` and
+  `abspan` and the controller SndPan are handed on and change nothing that is heard there.
 
 ## Sine and cosine from 2^29 up
 
@@ -215,7 +216,9 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
   side 0 or 1 holds its side's first player's power (`sys.chars[teamside][0]`); off, its root player's. Its
   `defaultConfig.ini` sets it on, and the pin leaves it [read: `oracle/config/config.ini`].
 - **vibugen** has both, as `World.power_share`, on unless a game turns it off [run: the harness's power cases, one in four with
-  it off, against IKEMEN GO's own function: 0 of 22,203 cases differ]. Off, each of many enemies holds its own. On, a side whose first
+  it off, against IKEMEN GO's own function: 0 of 22,203 cases differ]. On, the most a side can hold is the greater of its first player's and
+  its last one's `data.power`, as in IKEMEN GO (system.go 4233-4246), worked out when it is asked for and not once a round: it changes when somebody
+  joins or leaves. Off, each of many enemies holds its own. On, a side whose first
   player has left stops the world by name, where IKEMEN GO, which lets no player leave, would read an empty place.
 
 ## Players join and leave a match that runs
@@ -378,3 +381,18 @@ Its sibling, `docs/ikemen-vs-mugen.md`, lists where IKEMEN GO differs from Elecb
 - **IKEMEN GO** writes the texts of `DisplayToClipboard` and `AppendToClipboard` for its debug display, and `ClearClipboard` clears them.
 - **vibugen** drops the text. A value of theirs that changes something as it is worked out (a `random`, a `:=`) is still worked out, in order.
 - **Why:** no trigger reads the clipboard, and a game shows no debug text.
+
+## A gamepad does not shake
+
+- **IKEMEN GO** shakes the player's gamepad for a `ForceFeedback` (bytecode.go 11761-11830), or the opponent's with `self = 0`.
+- **vibugen** drops it. As with the clipboard, a value that changes something as it is worked out is still worked out. `self` is refused by name.
+- **Why:** nothing a character reads depends on it, and a phone has no gamepad. None of the benchmark or community characters writes `self`.
+
+## Who is played by the computer, and how well, is the game's
+
+- **IKEMEN GO** has a level from 0 to 8 for each player, 0 for a person, which `AILevel` reads. Above 0 its engine presses keys of its own for that
+  player, and now and then makes a command true that nobody put in (char.go 13249, input.go 2674-2684); both draw from the world's generator.
+- **vibugen** has the level, `World.ai_level` by player number, 0 unless a game sets it, and `AILevel` reads it as IKEMEN GO does [run: probe 88]. It
+  presses no key and makes no command true: a character's own AI plays by its states, and whatever else presses is the game's.
+- **Why:** how an opponent that is no person plays is the game's to make (the spike's enemies have an AI of its own). A character whose AI is written in its
+  states starts on `AILevel` and needs the level alone. A fight with the engine's own keys cannot be compared tick for tick with one without.

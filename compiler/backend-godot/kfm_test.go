@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -300,7 +301,15 @@ func withCommonIn(t *testing.T, src, def string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "common1.cns"), b, 0o644); err != nil {
+	own, err := os.ReadFile(filepath.Join(dir, def))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?im)^\s*stcommon\s*=\s*([^;\r\n]*[^;\s])`).FindSubmatch(own)
+	if m == nil {
+		t.Fatalf("%s names no common states", def)
+	}
+	if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(strings.ReplaceAll(string(m[1]), "\\", "/"))), b, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return filepath.Join(dir, def)

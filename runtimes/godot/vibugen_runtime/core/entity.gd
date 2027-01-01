@@ -19,23 +19,30 @@ const Camera = preload("res://vibugen_runtime/core/camera.gd")
 const HitDef = preload("res://vibugen_runtime/core/hit_def.gd")
 const GetHitVar = preload("res://vibugen_runtime/core/get_hit_var.gd")
 const StateRunner = preload("res://vibugen_runtime/core/state_runner.gd")
+const Redirect = preload("res://vibugen_runtime/core/redirect.gd")
 const Explod = preload("res://vibugen_runtime/core/explod.gd")
 const Projectile = preload("res://vibugen_runtime/core/projectile.gd")
 const Helper = preload("res://vibugen_runtime/core/helper.gd")
 const PalFx = preload("res://vibugen_runtime/rendering/palfx.gd")
 const AfterImage = preload("res://vibugen_runtime/rendering/after_image.gd")
+const SoundEvent = preload("res://vibugen_runtime/core/sound_event.gd")
 
 ## The explods a player may have at once (IKEMEN GO's ExplodMax, its default).
 const EXPLOD_MAX := 512
 ## The projectiles a player may have at once (IKEMEN GO's ProjectileMax, its default).
 const PROJECTILE_MAX := 256
 
-# IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes num_partner reads (system.go 209-213)
+# IKEMEN GO's MoveContact kinds (char.go 3056-3058) and the team modes (system.go 209-213)
 const MC_HIT := 0
 const MC_GUARDED := 1
 const MC_REVERSED := 2
+const TM_SINGLE := 0
 const TM_SIMUL := 1
+const TM_TURNS := 2
 const TM_TAG := 3
+
+## The most partners one has: a side has room for six numbers in IKEMEN GO (MaxPlayerNo, system.go 27-31), one's own among them.
+const MOST_PARTNERS := 5
 const MAX_LOOP := 2500 # IKEMEN GO's MaxLoop (bytecode.go 15)
 
 var world: World
@@ -114,6 +121,7 @@ var tg_id := -1 # the Run locals of TargetBind, TargetState, TargetLifeAdd, Targ
 var tg_value := 0
 var tg_time := 1
 var tg_pos := Vector3.ZERO
+var tg_part := "" # BindToTarget's: H the head, M the middle, none the feet
 var tg_kill := true
 var tg_absolute := false
 var sp_time := 0 # the Run locals of SuperPause and Pause (sp_begin, pause_begin), of which Pause has the first two
@@ -271,6 +279,11 @@ var snd_channel := -1
 var snd_volume := 100
 var snd_freqmul := 1.0
 var snd_stop_on_get_hit := false
+var snd_low_priority := false
+var snd_loop := false
+var snd_volume_scaled := false
+var snd_pan := 0.0
+var snd_abs_pan := false
 var spr_priority := 0 # sprPriority: the drawing order, for whoever draws (rendering/draw_order.gd); set by the Statedef, SprPriority and a hit
 var guard_flag := false # SCF_guard: it could guard this tick (actionRun)
 # inguarddist: set by hit detection when an enemy in move type A has it in guard distance, cleared before each detection
@@ -480,8 +493,8 @@ func _let_go(t) -> void:
 	t.ghv.drop_player_id(id)
 
 
-# The start of the Run of TargetBind, TargetState, TargetFacing, TargetLifeAdd and TargetPowerAdd (bytecode.go 9690-9895,
-# 10016-10040): any target, one tick, no offset, kill true, absolute false; value has no default, for each needs one
+# The start of the Run of TargetBind, TargetState, TargetFacing, TargetLifeAdd, TargetPowerAdd and TargetVelSet (bytecode.go 9690-9895,
+# 9908-9950, 10016-10040): any target, one tick, no offset, kill true, absolute false; value has no default, for each needs one
 func tg_begin() -> void:
 	tg_id = -1
 	tg_value = 0
@@ -629,13 +642,68 @@ func _targets_asked() -> Array:
 # Char.targetBind (char.go 8381-8393): each target held by this one, at the offset in its own units. As IKEMEN GO writes it,
 # the offset is scaled again for each target, not from the first
 func target_bind() -> void:
-	var at := tg_pos
-	for t in _targets_asked():
+	_hold(_targets_asked(), tg_pos)
+
+
+func _hold(who: Array, at: Vector3) -> void:
+	for t in who:
 		t.set_bind_to(self)
 		t.set_bind_time(tg_time)
 		t.bind_facing = 0
 		at *= Support.f32(local_scale / t.local_scale)
 		t.bind_pos = at
+
+
+# The start of bindToTarget.Run (bytecode.go 9782-9784): any target, one tick, at its feet, and at the height and depth this one has
+func bt_begin() -> void:
+	tg_id = -1
+	tg_time = 1
+	tg_pos = Vector3(0.0, NAN, NAN)
+	tg_part = ""
+
+
+# bindToTarget.Run's end and Char.bindToTarget (bytecode.go 9806-9809, char.go 8395-8427): this one to the first target, a place from
+# its feet, its head (H) or its middle (M), x along the way it faces; and the target held where it then is, for as long
+func bind_to_target() -> void:
+	var found := _targets_asked()
+	if found.is_empty():
+		return
+	var t = found[0]
+	var at := tg_pos
+	if tg_part != "":
+		var part := "size.head.pos" if tg_part == "H" else "size.mid.pos"
+		var units := Support.f32(t.char_data.local_scale / local_scale)
+		at.x += Support.f32(t.size_of(part + ".x") * units)
+		at.y += Support.f32(t.size_of(part + ".y") * units)
+	var to_mine := Support.f32(t.local_scale / local_scale)
+	var to_its := Support.f32(local_scale / t.local_scale)
+	if not is_nan(at.x):
+		set_pos_x(Support.f32(Support.f32(t.pos.x * to_mine) + Support.f32(at.x * t.facing)), true)
+	if not is_nan(at.y):
+		set_pos_y(Support.f32(Support.f32(t.pos.y * to_mine) + at.y), true)
+	_hold([t], Vector3(Support.f32(facing * dist_x(t, self)), Support.f32(Support.f32(t.pos.y * to_mine) - Support.f32(pos.y * to_its)),
+			Support.f32(Support.f32(t.pos.z * to_mine) - Support.f32(pos.z * to_its))))
+
+
+# Char.targetVelSetX and targetVelSetY (char.go 8531-8549): each target's velocity, in its own units, from tg_pos; as IKEMEN GO writes
+# it, the value is scaled again for each target, not from the first
+func target_vel_set(axis: int) -> void:
+	var v := tg_pos[axis]
+	for t in _targets_asked():
+		v = Support.f32(v * Support.f32(local_scale / t.local_scale))
+		t.vel[axis] = v
+
+
+# moveHitReset.Run (bytecode.go 11585-11597): Char.clearMoveHit (char.go 4636-4639), so that MoveContact and its like are 0 again. What has
+# been hit, and how often, stays
+func move_hit_reset() -> void:
+	move_contact_time = 0
+	counter_hit = false
+
+
+# attackDist.Run (bytecode.go 10977-11006): how near in front (side 0) or behind (1) the HitDef lets an opponent guard
+func attack_dist(side: int, distance: float) -> void:
+	hitdef.guard_dist_x[side] = maxf(0.0, distance)
 
 
 # Char.targetState (char.go 8516-8529): each target without control into a state of the state owner's, or from state -2 or -4
@@ -1115,7 +1183,27 @@ func explod_random(axis: int, size: float) -> void:
 	explod.relative[axis] = Support.f32(explod.relative[axis] + world.rand_f(-half, half))
 
 
-# Its end (6498-6502)
+# gameMakeAnim.Run's start (bytecode.go 7220-7234): an explod of id 0 in front of the characters, behind every other there, from the
+# character whatever its version; none, and no parameter is read, when there are too many
+func game_anim_begin() -> bool:
+	if explods.size() >= EXPLOD_MAX:
+		return false
+	explod = Explod.new(self)
+	explod.id = 0
+	explod.layer = 1
+	explod.sprpriority = Support.I32_MIN
+	explod.own_pal = true
+	return true
+
+
+# Its end (7267-7272)
+func game_anim_end() -> void:
+	explod.relative.x -= char_data.constants["size.draw.offset.x"]
+	explod.relative.y -= char_data.constants["size.draw.offset.y"]
+	explod_end()
+
+
+# The end of an Explod (6498-6502)
 func explod_end() -> void:
 	explod.place(self)
 	_commit_explod(explod)
@@ -1349,17 +1437,34 @@ func ctrl_trigger() -> bool:
 	return ctrl and not standby
 
 
+# c.powerMax, set when a round is set up (char.go 3740, 6901; System.SetupCharRoundStart, system.go 4233-4246): the character's own
+# data.power; with the power of a side shared, the greater of its first player's and its last one's, whatever one between has. Where the
+# first has left, as in a game that lets one leave, the last one's
+func power_max() -> int:
+	var own := int(char_data.constants["data.power"])
+	if not world.power_share:
+		return own
+	var first = world.player_numbered(player_no & 1)
+	var most := own
+	for p in world.players:
+		if p.player_no & 1 == player_no & 1 and p.team_side > 0:
+			most = int(p.char_data.constants["data.power"])
+			if first != null:
+				most = maxi(int(first.char_data.constants["data.power"]), most)
+	return most
+
+
 # Char.powerOwner (char.go 5486-5495): with Team.PowerShare on (World.power_share), as IKEMEN GO's defaultConfig.ini sets it
 # and the pin leaves it, an entity of side 0 or 1 (IKEMEN GO's teamside) holds the power of its side's first player
 # (sys.chars[teamside][0]); any other, and with it off everybody, its root player's (sys.chars[playerNo][0])
 func power_owner():
 	var side := team_side - 1
 	var slot := side if world.power_share and (side == 0 or side == 1) else player_no
-	for p in world.players:
-		if p.player_no == slot:
-			return p
-	Unported.reached("powerOwner: no player in slot %d" % slot)
-	return self
+	var owner = world.player_numbered(slot)
+	if owner == null:
+		Unported.reached("powerOwner: no player in slot %d" % slot)
+		return self
+	return owner
 
 
 # Char.getPower (char.go 5497-5499): the power owner's
@@ -1368,12 +1473,12 @@ func get_power() -> int:
 
 
 # Char.setPower (char.go 8796-8807), on the entity it is called on (its power owner, from powerAdd and powerSet):
-# clamped to 0 and its power maximum (data.power); IKEMEN GO's max-power mode is off. Power does not change after
+# clamped to 0 and its power maximum; IKEMEN GO's max-power mode is off. Power does not change after
 # the round ends (sys.intro below 0)
 func set_power(p: int) -> void:
 	if world.intro < 0:
 		return
-	power = clampi(p, 0, int(char_data.constants["data.power"]))
+	power = clampi(p, 0, power_max())
 
 
 # Char.powerAdd (char.go 8809-8816): nothing for 0; the sum saturated to int32 (F64toI32), set on the power owner
@@ -1636,9 +1741,13 @@ func game_width() -> float:
 	return Support.f32(w / world.camera.scale)
 
 
-# Char.constp (char.go 5418-5420) for Const240p: the state owner's localcoord width over 320 times the value
+# Char.constp (char.go 5418-5420) for Const240p and Const720p: the state owner's localcoord width over the screen's times the value
 func const240p(v: float) -> float:
 	return Support.f32(Support.f32(float(state_owner.localcoord.x) / 320.0) * v)
+
+
+func const720p(v: float) -> float:
+	return Support.f32(Support.f32(float(state_owner.localcoord.x) / 1280.0) * v)
 
 
 # Char.p2BodyDistX (char.go 9125-9135), for a P2 that exists: truncated when mugenversion is not 1
@@ -2282,6 +2391,34 @@ func move_reversed() -> int:
 	return Support.i32(absi(move_contact_time)) if move_contact_type == MC_REVERSED else 0
 
 
+# Char.partner (char.go 5056-5082): the nth other player of its side, by player number; null without one. A helper's is its player's
+func partner(n: int):
+	n = maxi(0, n)
+	if n >= MOST_PARTNERS:
+		return null
+	var own := player_no >> 1 # its place on its side
+	var p = world.player_numbered((player_no & 1) + 2 * (n if n < own else n + 1))
+	return p if p != null and p.team_side > 0 else null
+
+
+# Char.numEnemy (char.go 5674-5684)
+func num_enemy() -> int:
+	return Redirect.enemies(self).size()
+
+
+# TeamMode's mode (bytecode.go 2350-2356): its side's
+func team_mode() -> int:
+	return TM_SINGLE if team_side < 1 else world.team_mode[player_no & 1]
+
+
+# Char.getAILevel (char.go 5201-5209) as AILevel reads it (bytecode.go 2160-2165): a helper's is 0, but for a character of the time before
+# MUGEN 1.0. AssertSpecial's noailevel is IKEMEN GO's own, and refused
+func ai_level() -> int:
+	if helper_index != 0 and char_data.mugen_version[0] == 1:
+		return 0
+	return Support.i32_of(world.ai_level.get(player_no, 0.0))
+
+
 # Char.numPartner (char.go 5936-5941): the player's partners, numSimul - 1 of its side, in simul and tag modes only,
 # and 0 for an entity of no side. The side is the player number's parity, as IKEMEN GO's playerNo&1.
 func num_partner() -> int:
@@ -2621,6 +2758,17 @@ func snd_begin() -> void:
 	snd_volume = 100
 	snd_freqmul = 1.0
 	snd_stop_on_get_hit = false
+	snd_low_priority = false
+	snd_loop = false
+	snd_volume_scaled = false
+	snd_pan = 0.0
+	snd_abs_pan = false
+
+
+# superPause.Run's sound (bytecode.go 10520-10530) starts as PlaySnd's does, but is given no place: it is heard from the middle of the screen
+func sp_sound_begin() -> void:
+	snd_begin()
+	snd_abs_pan = true
 
 
 # playSnd_channel (bytecode.go 5126-5130): a sound on channel 0 stops when its character is hit
@@ -2635,6 +2783,18 @@ func snd_add_volume(x: int) -> void:
 	snd_volume = Support.i32(snd_volume + Support.i32_of(float(x) * (25.0 / 128.0)))
 
 
+# playSnd_volumescale (bytecode.go 5138-5140): the volume itself, whatever volume gave
+func snd_set_volume(x: int) -> void:
+	snd_volume = x
+	snd_volume_scaled = true
+
+
+# playSnd_abspan and sndPan_abspan (bytecode.go 5132-5135, 11355-11357): from the middle of the screen, not from the character
+func snd_set_abs_pan(x: float) -> void:
+	snd_pan = x
+	snd_abs_pan = true
+
+
 # playSnd_freqmul (bytecode.go 5141-5142): Clamp(value, 0.01, 5) in float32 (common.go 86-94: NaN passes)
 func snd_set_freqmul(x: float) -> void:
 	var lo := Support.f32(0.01)
@@ -2645,16 +2805,48 @@ func snd_set_freqmul(x: float) -> void:
 # as its first act (spikes/s2/driver/s2_observe.go, vgSoundEvent). Playing it is the game's (the example arena's
 # arena/sounds.gd)
 func play_sound() -> void:
-	world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul, snd_volume,
-		snd_stop_on_get_hit])
+	var s := SoundEvent.new(SoundEvent.PLAY, id)
+	s.ffx = snd_ffx
+	s.group = snd_group
+	s.number = snd_number
+	s.channel = snd_channel
+	s.freqmul = snd_freqmul
+	s.volume = snd_volume
+	if snd_loop and not snd_volume_scaled and st_wgi().mugen_character(): # its loop is never quieter (playSnd.Run, 5170-5176)
+		s.volume = 100
+	s.stop_on_get_hit = snd_stop_on_get_hit
+	s.low_priority = snd_low_priority
+	s.loop = snd_loop
+	s.pan = snd_pan
+	s.abs_pan = snd_abs_pan
+	world.sound_events.append(s)
+
+
+# stopSnd.Run (bytecode.go 11302-11325)
+func stop_sound(channel: int) -> void:
+	var s := SoundEvent.new(SoundEvent.STOP, id)
+	s.channel = channel
+	world.sound_events.append(s)
+
+
+# sndPan.Run's end (bytecode.go 11361-11364), after snd_begin and its parameters
+func pan_sound() -> void:
+	var s := SoundEvent.new(SoundEvent.PAN, id)
+	s.channel = snd_channel
+	s.pan = snd_pan
+	s.abs_pan = snd_abs_pan
+	world.sound_events.append(s)
 
 
 # What a hit that is not guarded does to the sounds of the character hit (char.go 11034-11043): those a get-hit stops
 # end. Recorded among the sounds, in order, for whoever plays them
 func stop_sounds_on_get_hit() -> void:
-	world.sound_events.append([id])
+	world.sound_events.append(SoundEvent.new(SoundEvent.STOP_ON_GET_HIT, id))
 
 
 # The KO's sound, 11,0 of the character's own (char.go 12224-12229, 12450-12456)
 func play_ko_sound(volume: int) -> void:
-	world.sound_events.append([id, "", 11, 0, -1, 1.0, volume, false])
+	var s := SoundEvent.new(SoundEvent.PLAY, id)
+	s.group = 11
+	s.volume = volume
+	world.sound_events.append(s)

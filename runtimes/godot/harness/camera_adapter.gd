@@ -4,6 +4,7 @@
 extends RefCounted
 
 const World = preload("res://vibugen_runtime/core/world.gd")
+const SoundEvent = preload("res://vibugen_runtime/core/sound_event.gd")
 const DrawOrder = preload("res://vibugen_runtime/rendering/draw_order.gd")
 const Entity = preload("res://vibugen_runtime/core/entity.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
@@ -318,12 +319,12 @@ static func _ints(a) -> String:
 static func _sounds(w: World, e: Entity) -> String:
 	var out := ""
 	for ev in w.sound_events:
-		if ev[0] != e.id:
+		if ev.id != e.id:
 			continue
-		if ev.size() > 1 and ev[7]:
+		if ev.stop_on_get_hit:
 			out += "a hit's sound that a hit stops,"
-		out += "stop," if ev.size() == 1 else "%d:%d:%d:%d:%d:%s," % [ev[2], ev[3], ev[4], String(ev[1]).length(), ev[6],
-			_h(ev[5])]
+		out += "stop," if ev.kind == SoundEvent.STOP_ON_GET_HIT else "%d:%d:%d:%d:%d:%s," % [ev.group, ev.number, ev.channel,
+			ev.ffx.length(), ev.volume, _h(ev.freqmul)]
 	return out
 
 
@@ -696,6 +697,10 @@ static func _run_bind(w: World, es: Array[Entity], steps: Array) -> String:
 		e.ghv.zoff = 7.0
 		e.char_data.constants["movement.down.gethit.offset.x"] = 0.0
 		e.char_data.constants["movement.down.gethit.offset.y"] = 15.0
+		e.char_data.constants["size.head.pos.x"] = 7.0 * last.size() - 5.0
+		e.char_data.constants["size.head.pos.y"] = -90.5
+		e.char_data.constants["size.mid.pos.x"] = 3.0 - 4.0 * last.size()
+		e.char_data.constants["size.mid.pos.y"] = S.f32(-60.3)
 		last.append(_bind_char(e))
 	var out := PackedStringArray()
 	for s in steps:
@@ -717,6 +722,16 @@ static func _run_bind(w: World, es: Array[Entity], steps: Array) -> String:
 				e.target_state()
 			"facing":
 				e.target_facing()
+			"to":
+				e.bt_begin()
+				e.tg_id = int(s["Id"])
+				e.tg_time = int(s["Time"])
+				e.tg_pos = Vector3(at[0], at[1], at[2])
+				e.tg_part = ["H", "M", ""][int(s["Value"])]
+				e.bind_to_target()
+			"vel":
+				e.tg_pos = Vector3(at[0], at[1], at[2])
+				e.target_vel_set(int(s["Axis"]))
 			"life":
 				e.tg_kill = s["Kill"]
 				e.tg_absolute = s["On"]
@@ -1004,6 +1019,19 @@ static func _run_explods(w: World, es: Array[Entity], op: Dictionary) -> String:
 					x.own_pal = j["OwnPal"]
 					x.postype = j["Postype"]
 					e.explod_end()
+			"game":
+				if e.game_anim_begin():
+					var j: Dictionary = s["Made"]
+					e.explod.relative = _v3(j["Pos"])
+					if j["Under"]:
+						e.explod.layer = 0
+					e.explod.anim_ffx = j["Ffx"]
+					e.explod.anim_no = int(j["Anim"])
+					e.char_data.constants["size.draw.offset.x"] = _f(j["Scale"][0])
+					e.char_data.constants["size.draw.offset.y"] = _f(j["Scale"][1])
+					e.game_anim_end()
+					e.char_data.constants["size.draw.offset.x"] = 0.0
+					e.char_data.constants["size.draw.offset.y"] = 0.0
 			"frame":
 				w.next_add_time = _f(s["Spd"])
 				for g in es:

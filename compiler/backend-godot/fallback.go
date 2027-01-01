@@ -170,16 +170,16 @@ func (f *fn) fb(n *ir.Node, cx ctx) string {
 			f.w.line("\t%s = %s", out, call)
 			return out
 		}
-		if m, ok := p2Trigs[trigKey(n)]; ok { // c.p2(), then the distance, or undefined with no P2
+		if m, ok := distTrigs[trigKey(n)]; ok { // whom, then the distance, or undefined with nobody
 			if why := trigRefusal(n); why != "" {
 				panic(refusal(why))
 			}
-			local := f.p2Target(cx.ent)
+			local := f.whom(cx.ent, m.whom, "."+m.whom+"()")
 			out := f.fbLocal("Value.BV.new()")
 			f.w.line("if %s == null:", local)
 			f.w.line("\t%s.set_undefined()", out)
 			f.w.line("else:")
-			f.w.line("\t%s = Value.BV.new(Value.VT_FLOAT, %s.%s(%s, %s))", out, cx.ent, m, local, cx.oc)
+			f.w.line("\t%s = Value.BV.new(Value.VT_FLOAT, %s.%s(%s, %s))", out, cx.ent, m.method, local, cx.oc)
 			return out
 		}
 		var out string

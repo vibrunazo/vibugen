@@ -179,8 +179,8 @@ func TestSearchAfterMove(t *testing.T) {
 // TestQuietReads: every trigger and redirect the backend writes is either in quietReads or one of those named here, which
 // change something when read; so a trigger ported later is never skipped until someone has looked.
 func TestQuietReads(t *testing.T) {
-	names := map[string]bool{"mugenversion": true, "Const240p": true, "AuthorName": true, "Command": true, "HitDefAttr": true,
-		"Random": true, "P2Name": true, "p2": true, "helper": true, "target": true, "parent": true, "root": true}
+	names := map[string]bool{"mugenversion": true, "TeamMode": true, "Name": true, "AuthorName": true, "Command": true, "HitDefAttr": true,
+		"Random": true, "p2": true, "helper": true, "target": true, "parent": true, "root": true}
 	add := func(key string) { names[strings.SplitN(key, " ", 2)[0]] = true }
 	for k := range trigs {
 		add(k)
@@ -188,7 +188,13 @@ func TestQuietReads(t *testing.T) {
 	for k := range flagTrigs {
 		add(k)
 	}
-	for k := range p2Trigs {
+	for k := range distTrigs {
+		add(k)
+	}
+	for k := range nameTrigs {
+		add(k)
+	}
+	for k := range screenConsts {
 		add(k)
 	}
 	for k := range ocTrigs {

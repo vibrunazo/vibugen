@@ -21,8 +21,18 @@ var vgEvents []string
 
 // vgSoundEvent is called first thing in Char.playSound.
 func vgSoundEvent(c *Char, p *PlaySndParams) {
-	vgEvents = append(vgEvents, fmt.Sprintf("snd %d %s%d,%d ch %d freqmul %s", c.id, p.ffx, p.group, p.number, p.channel,
-		vgF(p.freqMul)))
+	vgEvents = append(vgEvents, fmt.Sprintf("snd %d %s%d,%d ch %d freqmul %s vol %d low %d loop %d pan %s abs %d", c.id, p.ffx, p.group,
+		p.number, p.channel, vgF(p.freqMul), p.volume, Btoi(p.lowPriority), p.loopCount, vgF(p.pan), Btoi(p.xPos == nil)))
+}
+
+// vgStopEvent is called in stopSnd.Run, for the channel it stops.
+func vgStopEvent(c *Char, channel int32) {
+	vgEvents = append(vgEvents, fmt.Sprintf("stop %d %d", c.id, channel))
+}
+
+// vgPanEvent is called in sndPan.Run, before it moves the sounds of a channel.
+func vgPanEvent(c *Char, channel int32, pan float32, abs bool) {
+	vgEvents = append(vgEvents, fmt.Sprintf("pan %d %d %s abs %d", c.id, channel, vgF(pan), Btoi(abs)))
 }
 
 // vgHitEvent is deferred at the top of Char.hitResultCheck: c's attack against getter, and its result.

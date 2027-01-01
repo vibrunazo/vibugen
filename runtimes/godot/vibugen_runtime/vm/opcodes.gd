@@ -1917,3 +1917,56 @@ const displayToClipboard_text := 1
 # clearClipboard's parameters.
 const clearClipboard_ := 0
 const clearClipboard_redirectid := 1
+
+# stopSnd's parameters.
+const stopSnd_channel := 0
+const stopSnd_redirectid := 1
+
+# sndPan's parameters.
+const sndPan_abspan := 2
+const sndPan_channel := 0
+const sndPan_pan := 1
+const sndPan_redirectid := 3
+
+# forceFeedback's parameters.
+const forceFeedback_ampl := 3
+const forceFeedback_freq := 2
+const forceFeedback_hi := 6
+const forceFeedback_lo := 5
+const forceFeedback_redirectid := 7
+const forceFeedback_self := 4
+const forceFeedback_time := 1
+const forceFeedback_waveform := 0
+
+# moveHitReset's parameters.
+const moveHitReset_ := 0
+const moveHitReset_redirectid := 1
+
+# attackDist's parameters.
+const attackDist_redirectid := 3
+const attackDist_x := 0
+const attackDist_y := 1
+const attackDist_z := 2
+
+# gameMakeAnim's parameters.
+const gameMakeAnim_anim := 3
+const gameMakeAnim_pos := 0
+const gameMakeAnim_random := 1
+const gameMakeAnim_redirectid := 4
+const gameMakeAnim_under := 2
+
+# targetVelSet's parameters.
+const targetVelSet_id := 0
+const targetVelSet_index := 1
+const targetVelSet_redirectid := 5
+const targetVelSet_x := 2
+const targetVelSet_y := 3
+const targetVelSet_z := 4
+
+# bindToTarget's parameters.
+const bindToTarget_id := 0
+const bindToTarget_index := 1
+const bindToTarget_pos := 3
+const bindToTarget_posz := 4
+const bindToTarget_redirectid := 5
+const bindToTarget_time := 2

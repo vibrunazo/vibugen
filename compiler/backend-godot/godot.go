@@ -571,8 +571,13 @@ var actionParams = map[string]map[string]bool{"VarSet": {"index": true, "varType
 	"HitFallVel": {"": true}, "HitFallDamage": {"": true}, "HitFallSet": {"value": true, "xvel": true, "yvel": true},
 	"StateTypeSet": {"statetype": true, "movetype": true, "physics": true},
 	"SelfState":    {"value": true, "ctrl": true, "anim": true}, "AssertSpecial": {"flag": true, "flag_g": true},
-	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true},
-	"ScreenBound": {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true},
+	"VarRandom": {"v": true, "range": true}, "PlaySnd": {"value": true, "channel": true, "volume": true, "freqmul": true,
+		"lowpriority": true, "loop": true, "pan": true, "abspan": true, "volumescale": true},
+	"StopSnd": {"channel": true}, "SndPan": {"channel": true, "pan": true, "abspan": true},
+	"ForceFeedback": {"waveform": true, "time": true, "freq": true, "ampl": true}, "MoveHitReset": {"": true}, "AttackDist": {"x": true},
+	"GameMakeAnim": {"pos": true, "random": true, "under": true, "anim": true}, "TargetVelSet": {"id": true, "x": true, "y": true},
+	"BindToTarget": {"id": true, "time": true, "pos": true},
+	"ScreenBound":  {"value": true, "movecamera": true, "stagebound": true}, "PlayerPush": {"value": true},
 	"SprPriority": {"value": true},
 	"Width":       {"edge": true, "player": true, "value": true},
 	"VarRangeSet": {"first": true, "last": true, "value": true, "fvalue": true},
@@ -1020,8 +1025,8 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			f.w.line("e.var_random()")
 		})
 	case "PlaySnd":
-		// playSnd.Run (bytecode.go 5103-5190), as far as ported: value (its prefix, then group and number), channel,
-		// volume and freqmul, in stored order; then Char.playSound, recorded as the world's sound event
+		// playSnd.Run (bytecode.go 5103-5190), MUGEN's parameters: value (its prefix, then group and number) and the others, in
+		// stored order; then Char.playSound, recorded as the world's sound event
 		f.w.line("e.snd_begin()")
 		f.params(c, fallback, func(p *ir.Param, done func()) {
 			switch p.Name {
@@ -1039,6 +1044,14 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.snd_set_channel(%s)", code); done() })
 			case "volume":
 				f.intParam(p.Values[0].Expr, fallback, func(code string) { f.w.line("e.snd_add_volume(%s)", code); done() })
+			case "volumescale":
+				f.list(p, fallback, "i", []string{"e.snd_set_volume(%s)"}, done)
+			case "lowpriority":
+				f.list(p, fallback, "b", []string{"e.snd_low_priority = %s"}, done)
+			case "loop":
+				f.list(p, fallback, "b", []string{"e.snd_loop = %s"}, done)
+			case "pan", "abspan":
+				f.pan(p, fallback, done)
 			case "freqmul":
 				f.value(p.Values[0].Expr, fallback, func(v val, fb string) {
 					if fb != "" {
@@ -1051,6 +1064,24 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				})
 			}
 		}, func() { f.w.line("e.play_sound()") })
+	case "StopSnd": // stopSnd.Run (bytecode.go 11302-11325)
+		f.eachParam(c, fallback, []string{"channel"}, 'i', func(_, code string) { f.w.line("e.stop_sound(%s)", code) })
+	case "SndPan":
+		// sndPan.Run (bytecode.go 11336-11366): the parameters in stored order, then the sounds moved
+		f.w.line("e.snd_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			if p.Name == "channel" {
+				f.list(p, fallback, "i", []string{"e.snd_channel = %s"}, done)
+				return
+			}
+			f.pan(p, fallback, done)
+		}, func() { f.w.line("e.pan_sound()") })
+	case "AttackDist": // attackDist.Run (bytecode.go 10977-11006): in front, then behind
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			f.list(p, fallback, "ff", []string{"e.attack_dist(0, %s)", "e.attack_dist(1, %s)"}, done)
+		}, func() {})
+	case "MoveHitReset":
+		f.w.line("e.move_hit_reset()")
 	case "HitDef", "ReversalDef":
 		f.hitDef(c, fallback)
 	case "HitBy", "NotHitBy":
@@ -1271,6 +1302,37 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 				f.list(p, fallback, "i", []string{"e.tg_" + p.Name + " = %s"}, done)
 			}
 		}, func() { f.w.line("e.%s()", call) })
+	case "TargetVelSet":
+		// targetVelSet.Run (bytecode.go 9908-9950): the parameters in stored order, then the axes given
+		f.w.line("e.tg_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			if p.Name == "id" {
+				f.list(p, fallback, "i", []string{"e.tg_id = %s"}, done)
+				return
+			}
+			f.list(p, fallback, "f", []string{"e.tg_pos." + p.Name + " = %s"}, done)
+		}, func() {
+			for i, axis := range []string{"x", "y"} {
+				if param(c, axis) != nil {
+					f.w.line("e.target_vel_set(%d)", i)
+				}
+			}
+		})
+	case "BindToTarget":
+		// bindToTarget.Run (bytecode.go 9774-9811): the parameters in stored order, then Char.bindToTarget
+		f.w.line("e.bt_begin()")
+		f.params(c, fallback, func(p *ir.Param, done func()) {
+			if p.Name != "pos" {
+				f.list(p, fallback, "i", []string{"e.tg_" + p.Name + " = %s"}, done)
+				return
+			}
+			f.list(p, fallback, "ff", []string{"e.tg_pos.x = %s", "e.tg_pos.y = %s"}, func() {
+				if part := oneFlag(p, 2); part != "" && part != "F" {
+					f.w.line("e.tg_part = %q", part)
+				}
+				done()
+			})
+		}, func() { f.w.line("e.bind_to_target()") })
 	case "Pause":
 		// pause.Run (bytecode.go 10421-10447): the parameters in stored order, then Char.setPauseTime
 		f.w.line("e.pause_begin()")
@@ -1290,6 +1352,8 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		f.superPause(c, fallback)
 	case "Explod":
 		f.explod(c, fallback)
+	case "GameMakeAnim":
+		f.gameMakeAnim(c, fallback)
 	case "Projectile":
 		f.projectile(c, fallback)
 	case "Helper":
@@ -1303,8 +1367,8 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 	case "AttackMulSet":
 		// attackMulSet.Run (bytecode.go 11022-11046)
 		f.eachParam(c, fallback, []string{"value"}, 'f', func(_, code string) { f.w.line("e.attack_mul.fill(%s)", code) })
-	case "DisplayToClipboard", "AppendToClipboard", "ClearClipboard":
-		f.clipboard(c, fallback)
+	case "DisplayToClipboard", "AppendToClipboard", "ClearClipboard", "ForceFeedback": // a text and a gamepad's shake, neither kept
+		f.notKept(c, fallback)
 	case "RemoveExplod":
 		// removeExplod.Run (bytecode.go 11529-11548): an id below 0, as with none given, takes them all
 		if param(c, "id") == nil {
@@ -1397,7 +1461,7 @@ func (f *fn) superPause(c *ir.Controller, fallback bool) {
 		case "unhittable":
 			f.list(p, fallback, "b", []string{"e.sp_unhittable = %s"}, done)
 		case "sound":
-			f.w.line("e.snd_begin()")
+			f.w.line("e.sp_sound_begin()")
 			f.w.line("e.snd_ffx = %s", textLit(prefixOf(p)))
 			numbers := *p
 			numbers.Values = p.Values[1:]

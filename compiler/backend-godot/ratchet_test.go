@@ -85,7 +85,7 @@ func censusReasons(ch *ir.Character) map[string]map[string]bool {
 			for _, p := range c.Params {
 				for _, v := range p.Values {
 					if (c.Type == "StateTypeSet" || c.Type == "AssertSpecial" || c.Type == "HitDef" || c.Type == "HitBy" ||
-						c.Type == "NotHitBy" || c.Type == "HitOverride" || c.Type == "ReversalDef" || c.Type == "Explod" || c.Type == "Projectile" || c.Type == "Helper" || c.Type == "AfterImage") && v.Expr != nil && v.Expr.Kind == "Flags" {
+						c.Type == "NotHitBy" || c.Type == "HitOverride" || c.Type == "ReversalDef" || c.Type == "Explod" || c.Type == "Projectile" || c.Type == "Helper" || c.Type == "AfterImage" || c.Type == "BindToTarget") && v.Expr != nil && v.Expr.Kind == "Flags" {
 						continue // a constant flag, which the controller writes as it stands (its refusal is the action's)
 					}
 					exprReasons(v.Expr, facts, func(w string) { add(unit, w) })
@@ -204,17 +204,33 @@ func exprReasons(n *ir.Node, ch charFacts, add func(string)) {
 		}
 	}
 	walk(n, false)
-	f := newFn(ch)
-	_, err := f.attempt("x", func() error {
-		// the build's budget (Options.MaxPaths): with none, the lowering splits without limit, which on a trigger
-		// of many conditions grows exponentially (Axel's state -1 never ended); past it the build writes the fallback
-		f.pathsLeft = defaultMaxPaths
-		f.lower(n, top, func(v val) { f.release(v) })
-		return nil
-	})
-	if err != nil && !errors.Is(err, errFallback) {
-		add(strings.TrimPrefix(err.Error(), "x: "))
+	var lower func(n *ir.Node)
+	lower = func(n *ir.Node) {
+		if n == nil {
+			return
+		}
+		f := newFn(ch)
+		_, err := f.attempt("x", func() error {
+			// the build's budget (Options.MaxPaths): with none, the lowering splits without limit, which on a trigger
+			// of many conditions grows exponentially (Axel's state -1 never ended); past it the build writes the fallback
+			f.pathsLeft = defaultMaxPaths
+			f.lower(n, top, func(v val) { f.release(v) })
+			return nil
+		})
+		if errors.Is(err, errFallback) { // what stands past the budget was not looked at: each part by itself
+			if n.Body != nil {
+				for _, k := range n.Body.Kids {
+					lower(k)
+				}
+			}
+			for _, k := range n.Kids {
+				lower(k)
+			}
+		} else if err != nil {
+			add(strings.TrimPrefix(err.Error(), "x: "))
+		}
 	}
+	lower(n)
 }
 
 // buildRefusal is one refusal the build reports: the unit and the first reason.

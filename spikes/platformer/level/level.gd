@@ -264,7 +264,7 @@ func _tick() -> void:
 			_to_come.erase(one)
 			_come(one[1])
 	if full_power and hero.ctrl: # never in the middle of a move, or one super would pay for the next
-		hero.power_set(int(hero.constants["data.power"]))
+		hero.power_set(hero.power_max())
 	world.frame()
 	if world.halt_reason != "":
 		halts.append(world.halt_reason)

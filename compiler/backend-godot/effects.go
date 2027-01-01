@@ -139,6 +139,34 @@ func (f *fn) explod(c *ir.Controller, fallback bool) {
 	f.w.ind--
 }
 
+// gameMakeAnim writes gameMakeAnim.Run (bytecode.go 7214-7275): one more explod, unless there are too many, its parameters in stored
+// order, then its place and its action, a common one unless the character's own is asked for
+func (f *fn) gameMakeAnim(c *ir.Controller, fallback bool) {
+	f.w.line("if e.game_anim_begin():")
+	f.w.ind++
+	f.params(c, fallback, func(p *ir.Param, done func()) {
+		switch p.Name {
+		case "pos":
+			f.list(p, fallback, "fff", []string{"e.explod.relative.x = %s", "e.explod.relative.y = %s", "e.explod.relative.z = %s"}, done)
+		case "random":
+			f.list(p, fallback, "fff", []string{"e.explod_random(0, %s)", "e.explod_random(1, %s)", "e.explod_random(2, %s)"}, done)
+		case "under":
+			f.list(p, fallback, "b", []string{"e.explod.layer = 0 if %s else 1"}, done)
+		case "anim":
+			f.intParam(p.Values[1].Expr, fallback, func(code string) {
+				f.w.line("e.explod.set_anim(%s, %s)", textLit(prefixOf(p)), code)
+				done()
+			})
+		}
+	}, func() { f.w.line("e.game_anim_end()") })
+	f.w.ind--
+}
+
+// pan writes the pan or the abspan of a PlaySnd or a SndPan
+func (f *fn) pan(p *ir.Param, fallback bool, done func()) {
+	f.list(p, fallback, "f", []string{map[string]string{"pan": "e.snd_pan = %s", "abspan": "e.snd_set_abs_pan(%s)"}[p.Name]}, done)
+}
+
 // trans writes a parameter trans of an Explod or an AfterImage into at: its two alphas and its kind
 func (f *fn) trans(p *ir.Param, fallback bool, at string, done func()) {
 	alphas := *p

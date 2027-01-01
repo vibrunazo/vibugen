@@ -64,7 +64,7 @@ type = S
 movetype = I
 physics = S
 anim = 0
-velset = 0, 0, 0
+velset = 0, 0, 0.5
 
 [State 200, an IKEMEN GO controller]
 type = RedLifeAdd

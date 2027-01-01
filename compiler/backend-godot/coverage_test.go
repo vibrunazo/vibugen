@@ -106,7 +106,7 @@ func readCoverage(t *testing.T, dir, players string, seed int, got string) *runC
 		commonRan: map[string]bool{}, units: map[string]string{}}
 	units := map[string]coverageUnit{}
 	names := strings.Split(players, ",")
-	for slot := 0; slot < 2; slot++ {
+	for slot := 0; slot < max(2, len(names)); slot++ {
 		name := names[min(slot, len(names)-1)]
 		c.players, c.entered = append(c.players, name), append(c.entered, map[int]bool{})
 		b, err := os.ReadFile(filepath.Join(dir, "chars", name, "bytecode.json"))
@@ -151,7 +151,7 @@ func readCoverage(t *testing.T, dir, players string, seed int, got string) *runC
 			m := kvs(strings.Fields(l)[1:])
 			n, _ := strconv.Atoi(m["t"])
 			s, _ := strconv.Atoi(m["slot"])
-			if n > seed && s < 2 {
+			if n > seed && s < len(c.entered) {
 				st, _ := strconv.Atoi(m["state"])
 				c.entered[s][st] = true
 			}
@@ -245,8 +245,12 @@ func numbers(s []int) string { return strings.Trim(fmt.Sprint(s), "[]") }
 func (c *runCoverage) text() string {
 	var b strings.Builder
 	line := func(what, names string) { b.WriteString(strings.TrimRight(what+": "+names, " ") + "\n") }
-	line("players", fmt.Sprintf("%s %s, %s %s", c.players[0], c.versions[0], c.players[1], c.versions[1]))
-	line("states entered", numbers(sortedInts(c.entered[0]))+" / "+numbers(sortedInts(c.entered[1])))
+	var players, entered []string
+	for i, who := range c.players {
+		players, entered = append(players, who+" "+c.versions[i]), append(entered, numbers(sortedInts(c.entered[i])))
+	}
+	line("players", strings.Join(players, ", "))
+	line("states entered", strings.Join(entered, " / "))
 	for _, who := range uniq(c.players) {
 		line(who+" ran", strings.Join(sortedNames(c.own[who].ran), ", "))
 		line(who+" read", strings.Join(sortedNames(c.own[who].read), ", "))

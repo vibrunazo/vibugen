@@ -521,14 +521,6 @@ func compareTrace(oracle map[int]*oracleTick, got string, leftOut map[int]bool, 
 	return c
 }
 
-func opsLeftOutIndices() map[int]bool {
-	m := map[int]bool{}
-	for r := range opsLeftOut {
-		m[r] = true
-	}
-	return m
-}
-
 func (c comparison) String() string {
 	var kinds []string
 	for k, n := range c.compared {
@@ -536,13 +528,6 @@ func (c comparison) String() string {
 	}
 	sort.Strings(kinds)
 	return fmt.Sprintf("compared %s; %d differ", strings.Join(kinds, ", "), len(c.diffs))
-}
-
-// vmBytes gives ops's compiled bytes without the controllers skip names ("file:line"), as chars/ops/bytecode.json:
-// the interpreter leaves out what the generated forms leave out.
-func vmBytes(t *testing.T, skip map[string]string) []byte {
-	t.Helper()
-	return withoutControllers(t, opsBC, skip)
 }
 
 // withoutControllers gives compiled bytes (cns.Result.Bytecode's JSON) without the controllers skip names by
@@ -582,35 +567,24 @@ func withoutControllers(t *testing.T, bc []byte, skip map[string]string) []byte 
 func TestOpsTrace(t *testing.T) {
 	needGodot(t)
 	ch := ops(t)
-	skip := opsSkip(t, ch)
-	var rows []int
-	for r := range opsLeftOut {
-		rows = append(rows, r)
-	}
-	sort.Ints(rows)
-	var names []string
-	for _, r := range rows {
-		names = append(names, fmt.Sprintf("%d (%s)", r, opsLeftOut[r]))
-	}
-	t.Logf("left out, %d rows, compared nowhere: %s", len(rows), strings.Join(names, ", "))
 	oracle := readOracle(t, opsTrace)
 	for _, form := range []string{"plain", "fallback", "interpreter"} {
 		t.Run(form, func(t *testing.T) {
-			out, err := Emit(ch, "ops", Options{Skip: skip, Fallback: form == "fallback"})
+			out, err := Emit(ch, "ops", Options{Fallback: form == "fallback"})
 			if err != nil {
 				t.Fatal(err)
 			}
 			files := out.Files
 			if form == "interpreter" {
 				files = map[string][]byte{"chars/ops/constants.gd": out.Files["chars/ops/constants.gd"],
-					"chars/ops/bytecode.json": vmBytes(t, skip)}
+					"chars/ops/bytecode.json": opsBC}
 			}
 			var opts []string
 			if form == "interpreter" {
 				opts = []string{"vm", "coverage"}
 			}
 			got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", seedTick, lastTick, opts...)
-			c := compareTrace(oracle, got, opsLeftOutIndices(), seedTick, lastTick)
+			c := compareTrace(oracle, got, nil, seedTick, lastTick)
 			t.Logf("%s form: %s", form, c)
 			if c.stop != "" {
 				t.Errorf("the run stopped: %s", c.stop)
@@ -634,7 +608,7 @@ func TestOpsTrace(t *testing.T) {
 func TestOpsTracePlants(t *testing.T) {
 	needGodot(t)
 	ch := ops(t)
-	out, err := Emit(ch, "ops", Options{Skip: opsSkip(t, ch)})
+	out, err := Emit(ch, "ops", Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -691,11 +665,11 @@ func TestOpsTracePlants(t *testing.T) {
 		files, opts := out.Files, []string(nil)
 		if vm {
 			files = map[string][]byte{"chars/ops/constants.gd": out.Files["chars/ops/constants.gd"],
-				"chars/ops/bytecode.json": vmBytes(t, opsSkip(t, ch))}
+				"chars/ops/bytecode.json": opsBC}
 			opts = []string{"vm"}
 		}
 		got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", seedTick, lastTick, opts...)
-		if c := compareTrace(oracle, got, opsLeftOutIndices(), seedTick, lastTick); len(c.diffs) > 0 || c.stop != "" || scriptError {
+		if c := compareTrace(oracle, got, nil, seedTick, lastTick); len(c.diffs) > 0 || c.stop != "" || scriptError {
 			t.Fatalf("unplanted (vm %v), the comparison fails: %s\n%s", vm, c, tail(log, 20))
 		}
 	}
@@ -708,7 +682,7 @@ func TestOpsTracePlants(t *testing.T) {
 			}
 			if vm {
 				files = map[string][]byte{"chars/ops/constants.gd": out.Files["chars/ops/constants.gd"],
-					"chars/ops/bytecode.json": vmBytes(t, opsSkip(t, ch))}
+					"chars/ops/bytecode.json": opsBC}
 			}
 			var text string
 			if strings.HasPrefix(p.file, "chars/") {
@@ -726,7 +700,7 @@ func TestOpsTracePlants(t *testing.T) {
 				opts = []string{"vm"}
 			}
 			got, log, scriptError := runTrace(t, project(t, files), opsTrace, "ops", seedTick, lastTick, opts...)
-			c := compareTrace(oracle, got, opsLeftOutIndices(), seedTick, lastTick)
+			c := compareTrace(oracle, got, nil, seedTick, lastTick)
 			failed := len(c.diffs) > 0 || c.stop != "" || scriptError
 			first := ""
 			switch {

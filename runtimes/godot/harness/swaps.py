@@ -274,7 +274,7 @@ def swaps():
     # what order, each bound and each axis
     add('all three', ENTITY, 'bind: any id asked whatever the target', ('if t != null and (tg_id < 0 or t.ghv.hitid == tg_id):', 'if t != null:'))
     add('all three', ENTITY, 'bind: id 0 asks for any target', ('if t != null and (tg_id < 0 or t.ghv.hitid == tg_id):', 'if t != null and (tg_id <= 0 or t.ghv.hitid == tg_id):'))
-    add('all three', ENTITY, 'bind: the time 0 unless given', ('\ttg_time = 1\n', '\ttg_time = 0\n'))
+    add('all three', ENTITY, 'bind: the time 0 unless given', ('\ttg_time = 1\n\ttg_pos = Vector3.ZERO', '\ttg_time = 0\n\ttg_pos = Vector3.ZERO'))
     add('all three', ENTITY, 'bind: kill 0 unless given', ('\ttg_kill = true\n', '\ttg_kill = false\n'))
     add('all three', ENTITY, 'bind: absolute unless given', ('\ttg_absolute = false\n', '\ttg_absolute = true\n'))
     add('all three', ENTITY, 'bind: the offset in the units of the held one', ('\t\tat *= Support.f32(local_scale / t.local_scale)\n', ''))
@@ -389,14 +389,14 @@ def swaps():
     add('interpreter', CTRL, 'bind: TargetLifeAdd runs TargetPowerAdd', ('\t\t"targetLifeAdd":\n\t\t\tcrun.target_life_add()', '\t\t"targetLifeAdd":\n\t\t\tcrun.target_power_add()'))
     add('plain+fallback', GODOT_GO, 'bind: TargetPowerAdd runs TargetBind', ('"TargetPowerAdd": "target_power_add"', '"TargetPowerAdd": "target_bind"'))
     add('interpreter', CTRL, 'bind: TargetPowerAdd runs TargetBind', ('\t\t"targetPowerAdd":\n\t\t\tcrun.target_power_add()', '\t\t"targetPowerAdd":\n\t\t\tcrun.target_bind()'))
-    add('plain+fallback', GODOT_GO, 'bind: pos y into x', ('"e.tg_pos.y = %s"', '"e.tg_pos.x = %s"'))
+    add('plain+fallback', GODOT_GO, 'bind: pos y into x', ('"e.tg_pos.y = %s", "e.tg_pos.z', '"e.tg_pos.x = %s", "e.tg_pos.z'))
     add('plain+fallback', GODOT_GO, 'bind: pos z into y', ('"e.tg_pos.z = %s"', '"e.tg_pos.y = %s"'))
     add('interpreter', CTRL, 'bind: pos all into x', ('Op.targetBind_pos]:\n\t\t\t\tfor i in p[1].size():\n\t\t\t\t\tcrun.tg_pos[i]', 'Op.targetBind_pos]:\n\t\t\t\tfor i in p[1].size():\n\t\t\t\t\tcrun.tg_pos[0]'))
     add('plain+fallback', GODOT_GO, 'bind: kill and absolute as each other', ('f.list(p, fallback, "b", []string{"e.tg_" + p.Name + " = %s"}, done)', 'f.list(p, fallback, "b", []string{"e.tg_" + map[string]string{"kill": "absolute", "absolute": "kill"}[p.Name] + " = %s"}, done)'))
     add('interpreter', CTRL, 'bind: kill into absolute', ('crun.tg_kill = Exp.eval_b(x, c)', 'crun.tg_absolute = Exp.eval_b(x, c)'))
     add('interpreter', CTRL, 'bind: absolute into kill', ('crun.tg_absolute = Exp.eval_b(x, c)', 'crun.tg_kill = Exp.eval_b(x, c)'))
     add('interpreter', CTRL, 'bind: time into value', ('crun.tg_time = Exp.eval_i(x, c)', 'crun.tg_value = Exp.eval_i(x, c)'))
-    add('plain+fallback', GODOT_GO, "bind: the parameters' start left out", ('\t\tf.w.line("e.tg_begin()")\n', ''))
+    add('plain+fallback', GODOT_GO, "bind: the parameters' start left out", ('\t\tf.w.line("e.tg_begin()")\n\t\tf.params(c, fallback, func(p *ir.Param, done func()) {\n\t\t\tswitch', '\t\tf.params(c, fallback, func(p *ir.Param, done func()) {\n\t\t\tswitch'))
     add('interpreter', CTRL, "bind: the parameters' start left out", ('\tcrun.tg_begin()\n\tfor p in params:\n\t\tvar x', '\tfor p in params:\n\t\tvar x'))
     # step 1d.2a (labelled "pause:"): Pause, SuperPause and HitAdd, what a pause holds and what goes on in it
     add('all three', ENTITY, 'pause: 30 ticks unless given', ('func pause_begin() -> void:\n\tsp_time = 0\n\tsp_move_time = 0\n\tworld.pause_bg = true\n\tworld.pause_end_cmd_buf_time = 0\n', 'func pause_begin() -> void:\n\tsp_time = 30\n\tsp_move_time = 0\n\tworld.pause_bg = true\n\tworld.pause_end_cmd_buf_time = 0\n'))
@@ -566,12 +566,12 @@ def swaps():
                         ('ignorehitpause for removeongethit', '"ignorehitpause": "ignore_hit_pause = %s"', '"ignorehitpause": "remove_on_get_hit = %s"'),
                         ('ownpal not taken', '"own_pal = %s"', '"under = %s"'), ('velocity for accel', '"velocity": "velocity"', '"velocity": "accel"'),
                         ('accel for velocity', '"accel": "accel"', '"accel": "velocity"'), ('scale for pos', '"scale": "scale"', '"scale": "relative"'),
-                        ('y for x', '"fff", []string{at + ".x = %s", at + ".y = %s"', '"fff", []string{at + ".y = %s", at + ".x = %s"'), ('random\'s axes', 'explod_random(0, %s)", "e.explod_random(1', 'explod_random(1, %s)", "e.explod_random(0'),
+                        ('y for x', '"fff", []string{at + ".x = %s", at + ".y = %s"', '"fff", []string{at + ".y = %s", at + ".x = %s"'), ('random\'s axes', 'explod_random(0, %s)", "e.explod_random(1, %s)", "e.explod_random(2, %s)"}, done)\n\t\tcase "shadow"', 'explod_random(1, %s)", "e.explod_random(0, %s)", "e.explod_random(2, %s)"}, done)\n\t\tcase "shadow"'),
                         ('the shadow\'s green for its red', '"e.explod.shadow.x = %s", "e.explod.shadow.y', '"e.explod.shadow.y = %s", "e.explod.shadow.x'),
                         ('alpha\'s two exchanged', 'at + ".alpha.x = clampi(%s, 0, 255)", at + ".alpha.y', 'at + ".alpha.y = clampi(%s, 0, 255)", at + ".alpha.x'),
                         ('alpha not bounded', 'constantIn(p.Values[i].Expr, 0, 255)', 'true'), ('an id below 0 kept', 'constantIn(id.Values[0].Expr, 0, math.MaxInt32)', 'constantIn(id.Values[0].Expr, math.MinInt32, math.MaxInt32)'),
                         ('trans not taken', 'f.w.line("%s.trans = %q", at, oneFlag(p, 2))', ''), ('postype not taken', 'f.w.line("e.explod.postype = %q", oneFlag(p, 0))', ''),
-                        ('the action\'s prefix not taken', 'textLit(prefixOf(p)), code', '`""`, code'), ('MakeDust\'s y for x', '{"e.dust_pos.x = %s", "e.dust_pos.y', '{"e.dust_pos.y = %s", "e.dust_pos.x'),
+                        ('the action\'s prefix not taken', 'textLit(prefixOf(p)), code)\n\t\t\t\tdone()\n\t\t\t})\n\t\tdefault', '`""`, code)\n\t\t\t\tdone()\n\t\t\t})\n\t\tdefault'), ('MakeDust\'s y for x', '{"e.dust_pos.x = %s", "e.dust_pos.y', '{"e.dust_pos.y = %s", "e.dust_pos.x'),
                         ('MakeDust\'s spacing not taken', '"e.dust_every = %s"', '"e.dust_pos.z = float(%s)"')):
         add('plain+fallback', 'compiler/backend-godot/effects.go', 'explod: ' + label, (a, b))
     add('plain+fallback', GODOT_GO, 'explod: RemoveExplod takes them all', ('f.w.line("e.remove_explods(%s)", code)', 'f.w.line("e.remove_explods(mini(-1, %s))", code)'))
@@ -591,7 +591,7 @@ def swaps():
                         ('removeongethit for ignorehitpause', 'made.remove_on_get_hit = ', 'made.ignore_hit_pause = '),
                         ('ignorehitpause for removeongethit', 'made.ignore_hit_pause = ', 'made.remove_on_get_hit = '), ('ownpal not taken', 'made.own_pal = ', 'made.under = '),
                         ('velocity for accel', 'made.velocity[i]', 'made.accel[i]'), ('accel for velocity', 'made.accel[i]', 'made.velocity[i]'), ('scale for pos', 'made.scale[i]', 'made.relative[i]'),
-                        ('y for x', 'made.relative[i] = ', 'made.relative[1 - i] = '), ('random\'s axes', 'crun.explod_random(i, ', 'crun.explod_random(1 - i, '),
+                        ('y for x', 'made.relative[i] = ', 'made.relative[1 - i] = '), ('random\'s axes', 'Op.explod_random:\n\t\t\t\tfor i in v.size():\n\t\t\t\t\tcrun.explod_random(i, ', 'Op.explod_random:\n\t\t\t\tfor i in v.size():\n\t\t\t\t\tcrun.explod_random(1 - i, '),
                         ('the shadow\'s blue for its red', 'made.shadow[i]', 'made.shadow[2 - i]'),
                         ('alpha\'s two exchanged', 'made.alpha.x = clampi(Exp.eval_i(v[0], c), 0, 255)', 'made.alpha.x = clampi(Exp.eval_i(v[1], c), 0, 255)'),
                         ('alpha not bounded', 'made.alpha.y = clampi(Exp.eval_i(v[1], c), 0, 255)', 'made.alpha.y = Exp.eval_i(v[1], c)'),
@@ -603,7 +603,7 @@ def swaps():
                         ('MakeDust\'s spacing not taken', 'crun.dust_every = Exp', 'var _every := Exp'), ('RemoveExplod takes them all', 'asked = Exp.eval_i(p[1][0], c)\n\t\t\t\t\telse:\n\t\t\t\t\t\tUnported.reached("RemoveExplod', 'asked = -1\n\t\t\t\t\telse:\n\t\t\t\t\t\tUnported.reached("RemoveExplod')):
         add('interpreter', CTRL, f'explod: {label}, in the interpreter', (a, b))
     # what makes one, and what takes one away
-    for label, a, b in (('its id the engine\'s own', '\texplod.id = 0\n', ''), ('postype P1 for a 1.1 character too', 'if v[0] == 1 and v[1] == 1:\n\t\texplod.postype', 'if false:\n\t\texplod.postype'),
+    for label, a, b in (('its id the engine\'s own', '\texplod.id = 0\n\tvar v', '\tvar v'), ('postype P1 for a 1.1 character too', 'if v[0] == 1 and v[1] == 1:\n\t\texplod.postype', 'if false:\n\t\texplod.postype'),
                         ('postype None by the character\'s own version', 'var v: Array = st_wgi().mugen_version\n\tif v[0] == 1 and v[1] == 1:\n\t\texplod', 'var v: Array = char_data.mugen_version\n\tif v[0] == 1 and v[1] == 1:\n\t\texplod'),
                         ('one more than there may be', 'const EXPLOD_MAX := 512', 'const EXPLOD_MAX := 513'), ('random as far as its whole size', 'Support.f32(size / 2.0)', 'size'),
                         ('random one way only', 'world.rand_f(-half, half)', 'world.rand_f(0.0, half)'), ('the state\'s owner\'s action', 'var actions = char_data.anims if x.anim_ffx', 'var actions = state_owner.anims if x.anim_ffx'),
@@ -779,9 +779,9 @@ def swaps():
     add(I, EXP, '3b: StateType S and C swapped', ('{1: "S", 2: "C", 4: "A", 8: "L"}.get(be[i], "")', '{1: "C", 2: "S", 4: "A", 8: "L"}.get(be[i], "")'))
     add(PF, TRIGGERS, '3b: MoveType reads the state type', ('"MoveType": {"move_type", "IAH"}', '"MoveType": {"state_type", "IAH"}'))
     add(I, EXP, '3b: MoveType I and A swapped', ('{1: "I", 2: "H", 4: "A"}.get(be[i], "")', '{1: "A", 2: "H", 4: "I"}.get(be[i], "")'))
-    add(PF, TRIGGERS, '3b: P2Dist x as P2BodyDist x', ('"P2Dist x": "rd_dist_x"', '"P2Dist x": "p2_body_dist_x"'))
-    add(PF, TRIGGERS, '3b: P2Dist y as P2Dist x', ('"P2Dist y": "rd_dist_y"', '"P2Dist y": "rd_dist_x"'))
-    add(PF, TRIGGERS, '3b: P2BodyDist y as P2Dist x', ('"P2BodyDist y": "p2_body_dist_y"', '"P2BodyDist y": "rd_dist_x"'))
+    add(PF, TRIGGERS, '3b: P2Dist x as P2BodyDist x', ('"P2Dist x": {"p2", "rd_dist_x"}', '"P2Dist x": {"p2", "p2_body_dist_x"}'))
+    add(PF, TRIGGERS, '3b: P2Dist y as P2Dist x', ('"P2Dist y": {"p2", "rd_dist_y"}', '"P2Dist y": {"p2", "rd_dist_x"}'))
+    add(PF, TRIGGERS, '3b: P2BodyDist y as P2Dist x', ('"P2BodyDist y": {"p2", "p2_body_dist_y"}', '"P2BodyDist y": {"p2", "rd_dist_x"}'))
     add(I, EXP, '3b: P2Dist x as P2BodyDist x', ('elif opc == Op.OC_ex_p2dist_x:\n\t\t\t\tpush_f(c.rd_dist_x(p, oc))', 'elif opc == Op.OC_ex_p2dist_x:\n\t\t\t\tpush_f(c.p2_body_dist_x(p, oc))'))
     add(I, EXP, '3b: P2Dist y as P2Dist x', ('push_f(c.rd_dist_y(p, oc))', 'push_f(c.rd_dist_x(p, oc))'))
     add(I, EXP, '3b: P2BodyDist y as P2Dist x', ('\t\t\telse:\n\t\t\t\tpush_f(c.p2_body_dist_y(p, oc))', '\t\t\telse:\n\t\t\t\tpush_f(c.rd_dist_x(p, oc))'))
@@ -901,7 +901,7 @@ def swaps():
     }.items():
         add('plain', LOWER, 'holds: ' + label, pair)
     # step 4's constants (labelled "s4:"): const240p, the friction thresholds, the air jump's velocities
-    add(PF, TRIGGERS, 's4: const240p folds at 320 whatever the localcoord', ('float32(f.ch.width) / 320 * x', 'float32(320) / 320 * x'))
+    add(PF, TRIGGERS, 's4: const240p folds at 320 whatever the localcoord', ('float32(f.ch.width) / width * x', 'width / width * x'))
     add('all three', ENTITY, 's4: const240p at 320 whatever the state owner\'s localcoord',
         ('Support.f32(float(state_owner.localcoord.x) / 320.0)', '1.0'))
     add(PF, TRIGGERS, 's4: const(movement.stand.friction.threshold) reads the crouch one',
@@ -970,12 +970,12 @@ def swaps():
     add(PF, TRIGGERS, 's5w: Random left as an expression', ('k(f.store(false, cx.ent+".world.rand(0, 999)"))', 'k(val{k: kInt, code: cx.ent + ".world.rand(0, 999)", lo: 0, hi: 999})'))
     add('interpreter', EXP, 's5w: OC_random from 0 to 1000', ('push_i(c.world.rand(0, 999))', 'push_i(c.world.rand(0, 1000))'))
     add(PF, TRIGGERS, 's5w: P2Name true with no P2', ('"%s != null and %s.char_data.name_low == %s"', '"(%s == null or %s.char_data.name_low == %s)"'))
-    add('interpreter', EXP, 's5w: OC_const_p2name reads the entity\'s own name', ('push_b(p2 != null and p2.char_data.name_low == name)', 'push_b(p2 != null and c.char_data.name_low == name)'))
+    add('interpreter', EXP, 's5w: OC_const_p2name reads the entity\'s own name', ('\t\t\t\t\twhose = c.p2()\n', '\t\t\t\t\tc.p2()\n'))
     add(PF, LOWER, 's5w: CallerArgs run in the target', ('f.lower(n.Kids[0], ctx{ent: cx.oc, oc: cx.oc, redirected: cx.redirected}, k)', 'f.lower(n.Kids[0], cx, k)'))
     add('interpreter', EXP, 's5w: OC_nordrun run in the target', ('push(run(be.slice(i + 4, i + 4 + l), oc))\n\t\t\t\ti = _jump_to_next(be, i) + 1', 'push(run(be.slice(i + 4, i + 4 + l), c))\n\t\t\t\ti = _jump_to_next(be, i) + 1'))
     add('all three', ENTITY, 's5w: PlaySnd\'s channel -1 by default dropped', ('\tsnd_channel = -1\n\tsnd_volume = 100', '\tsnd_channel = 0\n\tsnd_volume = 100'))
     add('all three', ENTITY, 's5w: freqmul not clamped', ('\tsnd_freqmul = lo if x < lo else (5.0 if x > 5.0 else x)', '\tsnd_freqmul = x'))
-    add('all three', ENTITY, 's5w: the sound event without the channel', ('world.sound_events.append([id, snd_ffx, snd_group, snd_number, snd_channel, snd_freqmul, snd_volume,', 'world.sound_events.append([id, snd_ffx, snd_group, snd_number, -1, snd_freqmul, snd_volume,'))
+    add('all three', ENTITY, 's5w: the sound event without the channel', ('\ts.channel = snd_channel\n\ts.freqmul', '\ts.freqmul'))
     add(PF, GODOT_GO, 's5w: PlaySnd\'s number into its group', ('f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_number = %s", code); done() })', 'f.intParam(p.Values[2].Expr, fallback, func(code string) { f.w.line("e.snd_group = %s", code); done() })'))
     add('interpreter', CTRL, 's5w: PlaySnd\'s number into its group, in the interpreter', ('\t\t\t\t\tcrun.snd_number = Exp.eval_i(p[1][2], c)\n\t\t\tOp.playSnd', '\t\t\t\t\tcrun.snd_group = Exp.eval_i(p[1][2], c)\n\t\t\tOp.playSnd'))
     # step 6's stop A (labelled "s6a:"): ScreenBound's parameters, PosSet's x and the trigger Pos x
@@ -1080,7 +1080,7 @@ def swaps():
     add(PF, GODOT_GO, 's7a: AuthorName against the author as written', ('textLit(ir.Text(strings.ToLower(author)))', 'textLit(ir.Text(author))'))
     add(PF, TRIGGERS, 's7a: RoundNo read as the round before', ('return "e.world.round_no" }', 'return "e.world.round_no - 1" }'))
     add(PF, TRIGGERS, 's7a: RoundsExisted read as RoundNo', ('return e + ".rounds_existed()" }', 'return e + ".world.round_no" }'))
-    add(PF, TRIGGERS, 's7a: AuthorName against the name', ('compare(cx.ent+".char_data.author_low"', 'compare(cx.ent+".char_data.name_low"'))
+    add(PF, TRIGGERS, 's7a: AuthorName against the name', ('"AuthorName": "author_low"', '"AuthorName": "name_low"'))
     add('interpreter', CTRL, 's7a: the global flags nobg and nofg swapped, in the interpreter', ('\t\t\t\t\tGSF_NOBG:\n\t\t\t\t\t\tc.world.assert_no_bg = enable', '\t\t\t\t\tGSF_NOBG:\n\t\t\t\t\t\tc.world.assert_no_fg = enable'))
     add('interpreter', CTRL, 's7a: the global flag intro as timerfreeze, in the interpreter', ('\t\t\t\t\tGSF_INTRO:\n\t\t\t\t\t\tc.world.assert_intro = enable', '\t\t\t\t\tGSF_INTRO:\n\t\t\t\t\t\tc.world.assert_timer_freeze = enable'))
     add('interpreter', CTRL, 's7a: VarRangeSet\'s first and last swapped, in the interpreter', ('\t\t\tOp.varRangeSet_first:\n\t\t\t\tcrun.vrs_first', '\t\t\tOp.varRangeSet_first:\n\t\t\t\tcrun.vrs_last'))
@@ -2089,6 +2089,131 @@ def swaps():
         add('plain', BRACKETS, 'brackets: ' + label, tuple(pair))
     add(PF, HITDEF_GO, "side: a blow's side not written", ('f.w.line("%saffectteam = %d", at, p.Values[0].Expr.Int)', 'f.w.line("%saffectteam = %d", at, 1)'))
 
+    # the players, the distances, the sounds' other controllers, GameMakeAnim and four small ones (probes 88 and 89; labelled "part A:")
+    SOUND_EVENT, REDIRECT = 'runtimes/godot/vibugen_runtime/core/sound_event.gd', 'runtimes/godot/vibugen_runtime/core/redirect.gd'
+    EFFECTS_GO = 'compiler/backend-godot/effects.go'
+    for label, path, *pair in (
+            ('the maximum of power one\'s own on a side that shares', ENTITY, '\tif not world.power_share:\n\t\treturn own\n\tvar first', '\tif true:\n\t\treturn own\n\tvar first'),
+            ('the maximum the last one\'s alone', ENTITY, '\t\t\tif first != null:\n\t\t\t\tmost = ', '\t\t\tif false:\n\t\t\t\tmost = '),
+            ('the maximum the greatest of all on the side', ENTITY, '\t\t\tmost = int(p.char_data.constants["data.power"])', '\t\t\tmost = maxi(most, int(p.char_data.constants["data.power"]))'),
+            ('power kept to one\'s own maximum', ENTITY, 'power = clampi(p, 0, power_max())', 'power = clampi(p, 0, int(char_data.constants["data.power"]))'),
+            ('Const720p by the width of 240p', ENTITY, 'Support.f32(float(state_owner.localcoord.x) / 1280.0)', 'Support.f32(float(state_owner.localcoord.x) / 320.0)'),
+            ('Const720p by one\'s own width', ENTITY, 'Support.f32(float(state_owner.localcoord.x) / 1280.0)', 'Support.f32(float(char_data.localcoord.x) / 1280.0)'),
+            ('the partner of a number below 0 none', ENTITY, '\tn = maxi(0, n)\n\tif n >= MOST_PARTNERS:', '\tif n < 0 or n >= MOST_PARTNERS:'),
+            ('the partner oneself', ENTITY, '(n if n < own else n + 1)', 'n'),
+            ('the partner from the other side', ENTITY, 'world.player_numbered((player_no & 1) + 2', 'world.player_numbered(1 - (player_no & 1) + 2'),
+            ('NumEnemy and enemy count one\'s own side', REDIRECT, 'if e.team_side < 1 or e.team_side == c.team_side:', 'if e.team_side < 1 or e.team_side != c.team_side:'),
+            ('TeamMode of the other side', ENTITY, 'world.team_mode[player_no & 1]', 'world.team_mode[1 - (player_no & 1)]'),
+            ('AILevel of a helper its player\'s, always', ENTITY, '\tif helper_index != 0 and char_data.mugen_version[0] == 1:\n\t\treturn 0\n', ''),
+            ('AILevel of a helper 0, always', ENTITY, '\tif helper_index != 0 and char_data.mugen_version[0] == 1:\n\t\treturn 0\n', '\tif helper_index != 0:\n\t\treturn 0\n'),
+            ('AILevel rounded, not cut', ENTITY, 'Support.i32_of(world.ai_level.get(player_no, 0.0))', 'roundi(world.ai_level.get(player_no, 0.0))'),
+            ('the ids by player number, not side by side', WORLD, '\t\t\tif e.player_no & 1 == side:\n', '\t\t\tif e.player_no / 2 == side:\n'),
+            ('BindToTarget: half a tick of nothing', ENTITY, '\ttg_time = 1\n\ttg_pos = Vector3(0.0', '\ttg_time = 0\n\ttg_pos = Vector3(0.0'),
+            ('BindToTarget: y 0 unless given', ENTITY, 'tg_pos = Vector3(0.0, NAN, NAN)', 'tg_pos = Vector3(0.0, 0.0, NAN)'),
+            ('BindToTarget: the last target', ENTITY, '\tvar t = found[0]\n\tvar at := tg_pos\n', '\tvar t = found[-1]\n\tvar at := tg_pos\n'),
+            ('BindToTarget: the head and the middle as each other', ENTITY, '"size.head.pos" if tg_part == "H"', '"size.head.pos" if tg_part == "M"'),
+            ('BindToTarget: the part in the units of the one who binds', ENTITY, 'Support.f32(t.size_of(part + ".x") * units)', 't.size_of(part + ".x")'),
+            ('BindToTarget: the part\'s height in the units of the one who binds', ENTITY, 'Support.f32(t.size_of(part + ".y") * units)', 't.size_of(part + ".y")'),
+            ('BindToTarget: x whichever way the target faces', ENTITY, 'Support.f32(t.pos.x * to_mine) + Support.f32(at.x * t.facing)', 'Support.f32(t.pos.x * to_mine) + at.x'),
+            ('BindToTarget: the target\'s place in its own units', ENTITY, '\tvar to_mine := Support.f32(t.local_scale / local_scale)\n', '\tvar to_mine := 1.0\n'),
+            ('BindToTarget: nobody held', ENTITY, '\t_hold([t], Vector3(', '\t_hold([], Vector3('),
+            ('BindToTarget: held on the other side', ENTITY, 'Vector3(Support.f32(facing * dist_x(t, self))', 'Vector3(Support.f32(-facing * dist_x(t, self))'),
+            ('BindToTarget: held at its own height', ENTITY, 'Support.f32(Support.f32(t.pos.y * to_mine) - Support.f32(pos.y * to_its))', '0.0'),
+            ('TargetVelSet: scaled from the first for each target', ENTITY, '\t\tv = Support.f32(v * Support.f32(local_scale / t.local_scale))\n\t\tt.vel[axis] = v', '\t\tt.vel[axis] = Support.f32(v * Support.f32(local_scale / t.local_scale))'),
+            ('TargetVelSet: not scaled', ENTITY, '\t\tv = Support.f32(v * Support.f32(local_scale / t.local_scale))\n', ''),
+            ('MoveHitReset: nothing reset', ENTITY, 'func move_hit_reset() -> void:\n\tmove_contact_time = 0\n', 'func move_hit_reset() -> void:\n'),
+            ('AttackDist: one below 0 kept', ENTITY, 'hitdef.guard_dist_x[side] = maxf(0.0, distance)', 'hitdef.guard_dist_x[side] = distance'),
+            ('AttackDist: behind for in front', ENTITY, 'hitdef.guard_dist_x[side] = maxf(0.0, distance)', 'hitdef.guard_dist_x[1 - side] = maxf(0.0, distance)'),
+            ('GameMakeAnim: an id of its own', ENTITY, '\texplod.id = 0\n\texplod.layer = 1\n', '\texplod.layer = 1\n'),
+            ('GameMakeAnim: behind the characters', ENTITY, '\texplod.id = 0\n\texplod.layer = 1\n', '\texplod.id = 0\n'),
+            ('GameMakeAnim: in front of every other', ENTITY, '\texplod.sprpriority = Support.I32_MIN\n', ''),
+            ('GameMakeAnim: in the character\'s palette', ENTITY, 'Support.I32_MIN\n\texplod.own_pal = true\n', 'Support.I32_MIN\n'),
+            ('GameMakeAnim: the draw offset left out, x', ENTITY, '\texplod.relative.x -= char_data.constants["size.draw.offset.x"]\n', ''),
+            ('GameMakeAnim: the draw offset left out, y', ENTITY, '\texplod.relative.y -= char_data.constants["size.draw.offset.y"]\n', ''),
+            ('a sound\'s volumescale added to its volume', ENTITY, '\tsnd_volume = x\n\tsnd_volume_scaled = true', '\tsnd_volume += x\n\tsnd_volume_scaled = true'),
+            ('a loop with volumescale at 100', ENTITY, '\tsnd_volume = x\n\tsnd_volume_scaled = true', '\tsnd_volume = x'),
+            ('a loop as loud as its volume', ENTITY, 'if snd_loop and not snd_volume_scaled and st_wgi().mugen_character():', 'if false:'),
+            ('any sound at 100', ENTITY, 'if snd_loop and not snd_volume_scaled and st_wgi().mugen_character():', 'if not snd_volume_scaled and st_wgi().mugen_character():'),
+            ('a loop at 100 for an IKEMEN GO character too', ENTITY, 'if snd_loop and not snd_volume_scaled and st_wgi().mugen_character():', 'if snd_loop and not snd_volume_scaled:'),
+            ('abspan as pan', ENTITY, '\tsnd_pan = x\n\tsnd_abs_pan = true', '\tsnd_pan = x'),
+            ('the low priority not passed on', ENTITY, '\ts.low_priority = snd_low_priority\n', ''), ('the loop not passed on', ENTITY, '\ts.loop = snd_loop\n', ''),
+            ('the pan not passed on', ENTITY, '\ts.pan = snd_pan\n\ts.abs_pan = snd_abs_pan\n\tworld.sound_events.append(s)\n\n\n# stopSnd', '\ts.abs_pan = snd_abs_pan\n\tworld.sound_events.append(s)\n\n\n# stopSnd'),
+            ('low priority kept from the sound before', ENTITY, '\tsnd_low_priority = false\n', ''), ('the loop kept from the sound before', ENTITY, '\tsnd_loop = false\n', ''),
+            ('volumescale kept from the sound before', ENTITY, '\tsnd_volume_scaled = false\n', ''), ('the pan kept from the sound before', ENTITY, '\tsnd_pan = 0.0\n', ''),
+            ('abspan kept from the sound before', ENTITY, '\tsnd_abs_pan = false\n', ''),
+            ("BindToTarget to the target asked before", ENTITY, '\ttg_id = -1\n\ttg_time = 1\n\ttg_pos = Vector3(0.0, NAN, NAN)', '\ttg_time = 1\n\ttg_pos = Vector3(0.0, NAN, NAN)'),
+            ("BindToTarget for as long as asked before", ENTITY, '\ttg_id = -1\n\ttg_time = 1\n\ttg_pos = Vector3(0.0, NAN, NAN)', '\ttg_id = -1\n\ttg_pos = Vector3(0.0, NAN, NAN)'),
+            ("MoveHitReset: a counter remembered", ENTITY, '\tmove_contact_time = 0\n\tcounter_hit = false\n\n\n# attackDist', '\tmove_contact_time = 0\n\n\n# attackDist'),
+            ("SuperPause's sound from where its character stands", ENTITY, '\tsnd_begin()\n\tsnd_abs_pan = true\n', '\tsnd_begin()\n'),
+            ('StopSnd of no channel', ENTITY, 'SoundEvent.new(SoundEvent.STOP, id)\n\ts.channel = channel\n', 'SoundEvent.new(SoundEvent.STOP, id)\n'),
+            ('StopSnd a hit\'s', SOUND_EVENT, 'const STOP := 2', 'const STOP := 1'),
+            ('SndPan of no channel', ENTITY, 'SoundEvent.new(SoundEvent.PAN, id)\n\ts.channel = snd_channel\n', 'SoundEvent.new(SoundEvent.PAN, id)\n'),
+            ('SndPan to the middle', ENTITY, 'SoundEvent.new(SoundEvent.PAN, id)\n\ts.channel = snd_channel\n\ts.pan = snd_pan\n', 'SoundEvent.new(SoundEvent.PAN, id)\n\ts.channel = snd_channel\n'),
+            ('SndPan\'s abspan as pan', ENTITY, '\ts.pan = snd_pan\n\ts.abs_pan = snd_abs_pan\n\tworld.sound_events.append(s)\n\n\n# What a hit', '\ts.pan = snd_pan\n\tworld.sound_events.append(s)\n\n\n# What a hit'),
+            *((f'{name} in the units of 320', CHAR_DATA, f'"{name}", ', '') for name in ('velocity.run.fwd.y', 'velocity.runjump.back.x', 'movement.airjump.height')),
+            ):
+        add(A3, path, 'part A: ' + label, tuple(pair))
+    add('plain+fallback', GODOT_GO, "part A: SuperPause's sound begun as PlaySnd's", ('"e.sp_sound_begin()"', '"e.snd_begin()"'))
+    add('interpreter', CTRL, "part A: SuperPause's sound begun as PlaySnd's, in the interpreter", ('crun.sp_sound_begin()', 'crun.snd_begin()'))
+    for label, path, *pair in (
+            ('Const(data.power) the side\'s', TRIGGERS, '"Const data.power": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + `.constants["data.power"]` }}', '"Const data.power": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + `.power_max()` }}'),
+            ('PowerMax one\'s own', TRIGGERS, 'return e + `.power_max()`', 'return e + `.constants["data.power"]`'),
+            ('Const(data.liedown.time) the power', TRIGGERS, 'return e + `.constants["data.liedown.time"]`', 'return e + `.constants["data.power"]`'),
+            ('NumEnemy the partners', TRIGGERS, 'return e + ".num_enemy()"', 'return e + ".num_partner()"'),
+            ('AILevel nothing', TRIGGERS, 'return e + ".ai_level()"', 'return "0"'),
+            ('P3Name the second partner', TRIGGERS, '".partner(0)"', '".partner(1)"'), ('P4Name the nearest', TRIGGERS, '".world.enemy_near(%s, 1, true)"', '".world.enemy_near(%s, 0, true)"'),
+            ('P4Name in EnemyNear\'s order', TRIGGERS, '".world.enemy_near(%s, 1, true)"', '".world.enemy_near(%s, 1, false)"'),
+            ('Name the author', TRIGGERS, '"Name": "name_low"', '"Name": "author_low"'),
+            ('simul as turns', TRIGGERS, '"Simul": "TM_SIMUL"', '"Simul": "TM_TURNS"'), ('turns as single', TRIGGERS, '"Turns": "TM_TURNS"', '"Turns": "TM_SINGLE"'),
+            *((f'{a} {x} as {b} {x}', TRIGGERS, f'"{a} {x}": {{"{a[:-4].lower()}"', f'"{a} {x}": {{"{b[:-4].lower()}"') for a, b in (('ParentDist', 'RootDist'), ('RootDist', 'ParentDist')) for x in 'xy'),
+            *((f'{a} {x} along the other axis', TRIGGERS, f'"{a} {x}": {{"{a[:-4].lower()}", "rd_dist_{x}"', f'"{a} {x}": {{"{a[:-4].lower()}", "rd_dist_{y}"') for a in ('ParentDist', 'RootDist') for x, y in ('xy', 'yx')),
+            ('Const720p folded by the width of 240p', TRIGGERS, '"Const720p": 1280', '"Const720p": 320'),
+            ('the partner asked for the one after', LOWER, 'return fmt.Sprintf("%s.partner(%s)", ent, id)', 'return fmt.Sprintf("%s.partner(%s + 1)", ent, id)'),
+            ('PlaySnd\'s volumescale as volume', GODOT_GO, '"e.snd_set_volume(%s)"', '"e.snd_add_volume(%s)"'),
+            ('lowpriority into loop', GODOT_GO, '"e.snd_low_priority = %s"', '"e.snd_loop = %s"'), ('loop into lowpriority', GODOT_GO, '"e.snd_loop = %s"', '"e.snd_low_priority = %s"'),
+            ('abspan written as pan', EFFECTS_GO, '"abspan": "e.snd_set_abs_pan(%s)"', '"abspan": "e.snd_pan = %s"'), ('pan written as abspan', EFFECTS_GO, '"pan": "e.snd_pan = %s"', '"pan": "e.snd_set_abs_pan(%s)"'),
+            ('SndPan\'s channel not read', GODOT_GO, '[]string{"e.snd_channel = %s"}, done)\n\t\t\t\treturn', '[]string{"e.snd_number = %s"}, done)\n\t\t\t\treturn'),
+            ('AttackDist\'s two as each other', GODOT_GO, '"e.attack_dist(0, %s)", "e.attack_dist(1, %s)"', '"e.attack_dist(1, %s)", "e.attack_dist(0, %s)"'),
+            ('MoveHitReset not written', GODOT_GO, 'f.w.line("e.move_hit_reset()")', 'f.w.line("pass")'),
+            ('TargetVelSet\'s id not read', GODOT_GO, 'if p.Name == "id" {\n\t\t\t\tf.list(p, fallback, "i", []string{"e.tg_id = %s"}, done)', 'if p.Name == "id" {\n\t\t\t\tf.list(p, fallback, "i", []string{"e.tg_time = %s"}, done)'),
+            ('TargetVelSet\'s axes as each other', GODOT_GO, 'f.w.line("e.target_vel_set(%d)", i)', 'f.w.line("e.target_vel_set(%d)", 1-i)'),
+            ('TargetVelSet sets an axis not given', GODOT_GO, '\t\t\t\tif param(c, axis) != nil {\n\t\t\t\t\tf.w.line("e.target', '\t\t\t\tif axis != "" {\n\t\t\t\t\tf.w.line("e.target'),
+            ('BindToTarget\'s x and y as each other', GODOT_GO, '"e.tg_pos.x = %s", "e.tg_pos.y = %s"}, func', '"e.tg_pos.y = %s", "e.tg_pos.x = %s"}, func'),
+            ('BindToTarget\'s part not written', GODOT_GO, 'f.w.line("e.tg_part = %q", part)', 'f.w.line("pass")'),
+            ('BindToTarget starts as TargetBind', GODOT_GO, 'f.w.line("e.bt_begin()")', 'f.w.line("e.tg_begin()")'),
+            ('GameMakeAnim: x and y as each other', EFFECTS_GO, '"e.explod.relative.x = %s", "e.explod.relative.y = %s"', '"e.explod.relative.y = %s", "e.explod.relative.x = %s"'),
+            ('GameMakeAnim: random\'s axes', EFFECTS_GO, 'explod_random(0, %s)", "e.explod_random(1, %s)", "e.explod_random(2, %s)"}, done)\n\t\tcase "under"', 'explod_random(1, %s)", "e.explod_random(0, %s)", "e.explod_random(2, %s)"}, done)\n\t\tcase "under"'),
+            ('GameMakeAnim: under the other way', EFFECTS_GO, '"e.explod.layer = 0 if %s else 1"', '"e.explod.layer = 1 if %s else 0"'),
+            ('GameMakeAnim: the prefix not taken', EFFECTS_GO, 'textLit(prefixOf(p)), code)\n\t\t\t\tdone()\n\t\t\t})\n\t\t}\n', '`""`, code)\n\t\t\t\tdone()\n\t\t\t})\n\t\t}\n'),
+            ):
+        add(PF, path, 'part A: ' + label, tuple(pair))
+    for label, path, *pair in (
+            ('Const(data.power) the side\'s', EXP, 'push_i(c.constants["data.power"])', 'push_i(c.power_max())'), ('PowerMax one\'s own', EXP, 'push_i(c.power_max())', 'push_i(c.constants["data.power"])'),
+            ('Const(data.liedown.time) the power', EXP, 'push_i(c.constants["data.liedown.time"])', 'push_i(c.constants["data.power"])'),
+            ('NumEnemy the partners', EXP, 'push_i(c.num_enemy())', 'push_i(c.num_partner())'), ('AILevel nothing', EXP, 'push_i(c.ai_level())', 'push_i(0)'),
+            ('P3Name the second partner', EXP, 'whose = c.partner(0)', 'whose = c.partner(1)'), ('P4Name the nearest', EXP, 'whose = c.world.enemy_near(c, 1, true)', 'whose = c.world.enemy_near(c, 0, true)'),
+            ('P4Name in EnemyNear\'s order', EXP, 'whose = c.world.enemy_near(c, 1, true)', 'whose = c.world.enemy_near(c, 1, false)'), ('Name P2\'s', EXP, '\t\t\tvar whose = c\n', '\t\t\tvar whose = c.p2()\n'),
+            ('TeamMode the other way', EXP, 'push_b(c.team_mode() == be[i])', 'push_b(c.team_mode() != be[i])'), ('TeamMode\'s byte read as code', EXP, 'push_b(c.team_mode() == be[i])\n\t\t\t\ti += 1', 'push_b(c.team_mode() == be[i])'),
+            ('the distance to the parent the root\'s', EXP, 'var whom = c.parent() if opc', 'var whom = c.root() if opc'), ('the distance to the root the parent\'s', EXP, 'Op.OC_ex_parentdist_y else c.root()', 'Op.OC_ex_parentdist_y else c.parent()'),
+            ('the distance to whom along y', EXP, 'push_f(c.rd_dist_x(whom, oc))', 'push_f(c.rd_dist_y(whom, oc))'), ('the distance to whom along x', EXP, 'push_f(c.rd_dist_y(whom, oc))', 'push_f(c.rd_dist_x(whom, oc))'),
+            ('const720p as const240p', EXP, 'c.const720p(top().to_f())', 'c.const240p(top().to_f())'), ('the partner asked for the one after', EXP, 'c.partner(pop().to_i())', 'c.partner(pop().to_i() + 1)'),
+            *((f'Const({a}) another', EXP, f'_velocity(c, oc, "{a}")', f'_velocity(c, oc, "{b}")') for a, b in (('velocity.run.fwd.y', 'velocity.run.fwd.x'), ('velocity.runjump.back.x', 'velocity.runjump.fwd.x'), ('movement.airjump.height', 'movement.yaccel'))),
+            ('PlaySnd\'s volumescale as volume', CTRL, 'crun.snd_set_volume(', 'crun.snd_add_volume('), ('lowpriority into loop', CTRL, 'crun.snd_low_priority = ', 'crun.snd_loop = '),
+            ('loop into lowpriority', CTRL, 'crun.snd_loop = ', 'crun.snd_low_priority = '), ('PlaySnd\'s abspan as pan', CTRL, 'crun.snd_set_abs_pan(Exp.eval_f(p[1][0], c))', 'crun.snd_pan = Exp.eval_f(p[1][0], c)'),
+            ('PlaySnd\'s pan as abspan', CTRL, 'crun.snd_pan = Exp.eval_f(p[1][0], c)', 'crun.snd_set_abs_pan(Exp.eval_f(p[1][0], c))'), ('SndPan\'s channel not read', CTRL, '\t\t\t\t\t\tc.snd_channel = Exp', '\t\t\t\t\t\tc.snd_number = Exp'),
+            ('SndPan\'s pan not read', CTRL, '\t\t\t\t\t\tc.snd_pan = Exp', '\t\t\t\t\t\tc.snd_freqmul = Exp'), ('SndPan\'s abspan as pan, in the interpreter', CTRL, '\t\t\t\t\t\tc.snd_set_abs_pan(Exp.eval_f(p[1][0], c))', '\t\t\t\t\t\tc.snd_pan = Exp.eval_f(p[1][0], c)'),
+            ('StopSnd of the channel after', CTRL, 'c.stop_sound(Exp.eval_i(p[1][0], c))', 'c.stop_sound(Exp.eval_i(p[1][0], c) + 1)'), ('AttackDist\'s two as each other', CTRL, 'c.attack_dist(i, ', 'c.attack_dist(1 - i, '),
+            ('MoveHitReset does nothing', CTRL, '\t\t\tc.move_hit_reset()\n', '\t\t\tpass\n'), ('ForceFeedback works nothing out', CTRL, 'Op.forceFeedback_waveform:\n\t\t\t\t\tfor x: PackedByteArray in p[1]:\n\t\t\t\t\t\tExp.run(x, c)\n', 'Op.forceFeedback_waveform:\n\t\t\t\t\tfor x: PackedByteArray in p[1]:\n\t\t\t\t\t\tpass\n'),
+            ('TargetVelSet\'s axes as each other', CTRL, 'axes.append(0 if p[0] == Op.targetVelSet_x else 1)', 'axes.append(1 if p[0] == Op.targetVelSet_x else 0)'), ('TargetVelSet sets one axis', CTRL, '\t\t\tfor axis: int in axes:\n', '\t\t\tfor axis: int in axes.slice(0, 1):\n'),
+            ('TargetVelSet\'s id left unread', CTRL, '"targetVelSet": [Op.targetVelSet_id, ', '"targetVelSet": [-1, '),
+            ('BindToTarget\'s id not read', CTRL, 'Op.bindToTarget_id:\n\t\t\t\tcrun.tg_id = ', 'Op.bindToTarget_id:\n\t\t\t\tcrun.tg_value = '), ('BindToTarget\'s time not read', CTRL, 'Op.bindToTarget_time:\n\t\t\t\tcrun.tg_time = ', 'Op.bindToTarget_time:\n\t\t\t\tcrun.tg_value = '),
+            ('BindToTarget\'s x into y', CTRL, 'crun.tg_pos.x = Exp.eval_f(p[1][0], c)', 'crun.tg_pos.y = Exp.eval_f(p[1][0], c)'), ('BindToTarget\'s y into x', CTRL, 'crun.tg_pos.y = Exp.eval_f(p[1][1], c)', 'crun.tg_pos.x = Exp.eval_f(p[1][1], c)'),
+            ('BindToTarget\'s parts as each other', CTRL, '["H", "M", ""][Exp.eval_i(p[1][2], c)]', '["M", "H", ""][Exp.eval_i(p[1][2], c)]'), ('BindToTarget starts as TargetBind', CTRL, 'crun.bt_begin()', 'crun.tg_begin()'),
+            ('GameMakeAnim: x and y as each other', CTRL, 'crun.explod.relative[i] = ', 'crun.explod.relative[1 - i] = '), ('GameMakeAnim: random\'s axes', CTRL, 'Op.gameMakeAnim_random:\n\t\t\t\tfor i in v.size():\n\t\t\t\t\tcrun.explod_random(i, ', 'Op.gameMakeAnim_random:\n\t\t\t\tfor i in v.size():\n\t\t\t\t\tcrun.explod_random(1 - i, '),
+            ('GameMakeAnim: under the other way', CTRL, 'crun.explod.layer = 0 if Exp.eval_b(v[0], c) else 1', 'crun.explod.layer = 1 if Exp.eval_b(v[0], c) else 0'), ('GameMakeAnim: the prefix not taken', CTRL, 'crun.explod.set_anim(v[0].get_string_from_utf8(), ', 'crun.explod.set_anim("", '),
+            ):
+        add(I, path, 'part A: ' + label, tuple(pair))
+
     return out
 
 
@@ -2193,7 +2318,7 @@ def main():
               ('helper', '^(TestHelperProbe|TestHelperProbeFirst)$'),
               ('bola81', '^(TestBolaWorld81a|TestBolaWorld81b|TestBolaWorld81c|TestBolaWorld81d)$'),
               ('helperhit', '^TestHelperHitProbe$'),
-              ('helpershot', '^TestHelperShotProbe$'), ('sum', '^TestSumProbe$'),
+              ('helpershot', '^TestHelperShotProbe$'), ('team', '^(TestTeamProbe|TestSmallProbe|TestStoredParams)$'), ('sum', '^TestSumProbe$'),
               ('bola83', '^(TestBolaWorld83a|TestBolaWorld83b|TestBolaWorld83c)$'),  # apart for the same reason
               ('bola83b', '^(TestBolaWorld83d|TestBolaWorld83e)$'),
               ('own', 'own'),

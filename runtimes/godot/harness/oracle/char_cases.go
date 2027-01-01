@@ -344,6 +344,13 @@ func runCharCase(k charCase) string {
 				sys.chars[i] = []*Char{c}
 				cs = append(cs, c)
 			}
+			for i, c := range cs { // the maximum of a side that shares its power, as SetupCharRoundStart gives it (system.go 4233-4246)
+				if !k.Own && c.teamside != -1 {
+					for j := i & 1; j < len(cs); j += 2 {
+						cs[j].powerMax = Max(k.Maxes[i&1], k.Maxes[i])
+					}
+				}
+			}
 			got := f(cs[k.C])
 			var ps []string
 			for _, c := range cs {

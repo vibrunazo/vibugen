@@ -166,7 +166,8 @@ func _set_up(world: World, sc: Dictionary, ch: Dictionary) -> Entity:
 			e.sysvars[int(k)] = int(p["sysvars"][k])
 		for k in p["sysfvars"]:
 			e.sysfvars[int(k)] = _f32(int(p["sysfvars"][k]))
-		e.constants = {"data.life": int(p["data_life"]),
+		world.ai_level[e.player_no] = _f32(int(p["ai_level"]))
+		e.constants = {"data.life": int(p["data_life"]), "data.power": int(p["data_power"]), "data.liedown.time": int(p["liedown_time"]),
 			"data.fall.defence_mul": Support.f32(1.0 / _f32(int(p["defence_mul"])))}
 		for k in p["scaled"]:
 			e.constants[k] = _f32(int(p["scaled"][k]))

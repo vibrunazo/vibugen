@@ -278,8 +278,17 @@ func worldExtra(t *testing.T, trace string) extras {
 				g := strings.Fields(of)
 				x.palette[cur] = append(x.palette[cur], paletteFields("F "+g[0], g[1:])...)
 			}
-		case f[0] == "Z" && len(f) == 8 && f[1] == "snd": // Z snd <id> <ffx><group>,<number> ch <channel> freqmul <f>
-			x.snd[cur] = append(x.snd[cur], fmt.Sprintf("%s %s ch %s freqmul %s", f[2], f[3], f[5], f32Pattern(f[7])))
+		// Z snd <id> <ffx><group>,<number> ch <channel> freqmul <f>, and since probe 89: vol <n> low <b> loop <n> pan <f> abs <b>
+		case f[0] == "Z" && f[1] == "snd" && (len(f) == 8 || len(f) == 18):
+			s := fmt.Sprintf("%s %s ch %s freqmul %s", f[2], f[3], f[5], f32Pattern(f[7]))
+			if len(f) == 18 {
+				s += fmt.Sprintf(" vol %s low %s loop %s pan %s abs %s", f[9], f[11], f[13], f32Pattern(f[15]), f[17])
+			}
+			x.snd[cur] = append(x.snd[cur], s)
+		case f[0] == "Z" && f[1] == "stop": // Z stop <id> <channel>
+			x.snd[cur] = append(x.snd[cur], fmt.Sprintf("stop %s ch %s", f[2], f[3]))
+		case f[0] == "Z" && f[1] == "pan": // Z pan <id> <channel> <pan> abs <b>
+			x.snd[cur] = append(x.snd[cur], fmt.Sprintf("pan %s ch %s pan %s abs %s", f[2], f[3], f32Pattern(f[4]), f[6]))
 		}
 	}
 	return x
@@ -317,6 +326,7 @@ func compareWorldExtra(c *comparison, got string, want extras,
 	cmds map[int]map[string]string, seed, last int) {
 	diff := func(format string, a ...any) { c.diffs = append(c.diffs, fmt.Sprintf(format, a...)) }
 	gGen, gSnd, gExp, gCmd := map[int]string{}, map[int][]string{}, map[int][]string{}, map[int]map[string]string{}
+	whole := strings.Contains(fmt.Sprint(want.snd), " vol ") // whether the trace says all that is asked of a sound (since probe 89)
 	gPal, gShots := map[int]map[string]string{}, map[int][]string{}
 	for _, l := range strings.Split(got, "\n") {
 		f := strings.Fields(l)
@@ -329,8 +339,17 @@ func compareWorldExtra(c *comparison, got string, want extras,
 		case "G":
 			gGen[n] = m["seed"]
 		case "Z":
-			gSnd[n] = append(gSnd[n], fmt.Sprintf("%s %s%s,%s ch %s freqmul %s", m["id"], m["ffx"], m["group"],
-				m["number"], m["channel"], m["freqmul"]))
+			s := fmt.Sprintf("%s %s ch %s", f[2], m["id"], m["channel"])
+			switch f[2] {
+			case "snd":
+				s = fmt.Sprintf("%s %s%s,%s ch %s freqmul %s", m["id"], m["ffx"], m["group"], m["number"], m["channel"], m["freqmul"])
+				if whole {
+					s += fmt.Sprintf(" vol %s low %s loop %s pan %s abs %s", m["vol"], m["low"], m["loop"], m["pan"], m["abs"])
+				}
+			case "pan":
+				s += fmt.Sprintf(" pan %s abs %s", m["pan"], m["abs"])
+			}
+			gSnd[n] = append(gSnd[n], s)
 		case "X":
 			gExp[n] = append(gExp[n], strings.Join([]string{m["slot"], m["id"], m["owner"], m["anim"]}, " "))
 		case "J":

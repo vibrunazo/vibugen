@@ -164,6 +164,14 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				else:
 					push(undefined())
 					i = _jump_to_next(be, i)
+			Op.OC_partner: # bytecode.go 1971-1977: Char.partner
+				c = c.partner(pop().to_i())
+				if c != null:
+					i += 5
+					continue
+				else:
+					push(undefined())
+					i = _jump_to_next(be, i)
 			Op.OC_playerid: # bytecode.go 1992-1998: Char.playerIDTrigger
 				c = c.world.player_by_id(pop().to_i())
 				if c != null:
@@ -434,6 +442,15 @@ static func run(be: PackedByteArray, c: Entity) -> Value.BV:
 				push_b(c.ghv.hitshaketime <= 0)
 			Op.OC_random: # bytecode.go 2327-2328: Rand(0, 999), the world's generator
 				push_i(c.world.rand(0, 999))
+			Op.OC_numenemy: # bytecode.go 2287-2288
+				push_i(c.num_enemy())
+			Op.OC_ailevel: # bytecode.go 2160-2165
+				push_i(c.ai_level())
+			Op.OC_powermax: # bytecode.go 2313-2314
+				push_i(c.power_max())
+			Op.OC_teammode: # bytecode.go 2350-2356
+				push_b(c.team_mode() == be[i])
+				i += 1
 			Op.OC_numpartner: # bytecode.go 2293-2296
 				push_i(c.num_partner())
 			Op.OC_palno: # bytecode.go 2303-2304: gi().palno, the player's palette
@@ -551,6 +568,10 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 	match opc:
 		Op.OC_const_data_life:
 			push_i(c.constants["data.life"])
+		Op.OC_const_data_power: # bytecode.go 2447-2448
+			push_i(c.constants["data.power"])
+		Op.OC_const_data_liedown_time: # bytecode.go 2461-2462
+			push_i(c.constants["data.liedown.time"])
 		Op.OC_const_data_fall_defence_mul: # 1.0 / data.fall.defence_mul, which the constant already holds
 			push_f(c.constants["data.fall.defence_mul"])
 		Op.OC_const_velocity_walk_fwd_x:
@@ -559,6 +580,12 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			push_f(_velocity(c, oc, "velocity.walk.back.x"))
 		Op.OC_const_velocity_run_fwd_x:
 			push_f(_velocity(c, oc, "velocity.run.fwd.x"))
+		Op.OC_const_velocity_run_fwd_y:
+			push_f(_velocity(c, oc, "velocity.run.fwd.y"))
+		Op.OC_const_velocity_runjump_back_x:
+			push_f(_velocity(c, oc, "velocity.runjump.back.x"))
+		Op.OC_const_movement_airjump_height: # bytecode.go 2679-2680: scaled as a velocity is
+			push_f(_velocity(c, oc, "movement.airjump.height"))
 		Op.OC_const_velocity_run_back_x:
 			push_f(_velocity(c, oc, "velocity.run.back.x"))
 		Op.OC_const_velocity_run_back_y:
@@ -658,12 +685,19 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 			push_f(_size(c, oc, "size.shadowoffset"))
 		Op.OC_const_size_proj_doscale: # bytecode.go 2521-2522: not scaled
 			push_i(c.constants["size.proj.doscale"])
-		Op.OC_const_p2name: # bytecode.go 2727-2730: c.p2() (which records the P2 found), then its lowercased name
-			# against the text, false with no P2
-			var p2 = c.p2()
+		Op.OC_const_name, Op.OC_const_p2name, Op.OC_const_p3name, Op.OC_const_p4name: # bytecode.go 2724-2741: whose (c.p2() records the P2
+			# found), then the lowercased name against the text, false with nobody
+			var whose = c
+			match opc:
+				Op.OC_const_p2name:
+					whose = c.p2()
+				Op.OC_const_p3name:
+					whose = c.partner(0)
+				Op.OC_const_p4name:
+					whose = c.world.enemy_near(c, 1, true)
 			var name: String = pool[be.decode_s32(i)]
 			i += 4
-			push_b(p2 != null and p2.char_data.name_low == name)
+			push_b(whose != null and whose.char_data.name_low == name)
 		Op.OC_const_authorname: # bytecode.go 2718-2720: its own lowercased author against the text, as P2Name's
 			var author: String = pool[be.decode_s32(i)]
 			i += 4
@@ -674,8 +708,8 @@ static func _run_const(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> in
 	return i
 
 
-# BytecodeExp.run_ex (bytecode.go 2973-): the opcode after OC_EX_ names the trigger; the distances to P2, undefined
-# with no P2, RoundNo, RoundsExisted and const240p
+# BytecodeExp.run_ex (bytecode.go 2973-): the opcode after OC_EX_ names the trigger; the distances to somebody, undefined
+# with nobody, RoundNo, RoundsExisted and const240p
 static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 	i += 1
 	var opc := be[i - 1]
@@ -692,6 +726,14 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 				push_f(c.p2_body_dist_x(p, oc))
 			else:
 				push_f(c.p2_body_dist_y(p, oc))
+		Op.OC_ex_parentdist_x, Op.OC_ex_parentdist_y, Op.OC_ex_rootdist_x, Op.OC_ex_rootdist_y: # bytecode.go 2989-2998
+			var whom = c.parent() if opc == Op.OC_ex_parentdist_x or opc == Op.OC_ex_parentdist_y else c.root()
+			if whom == null:
+				push(undefined())
+			elif opc == Op.OC_ex_parentdist_x or opc == Op.OC_ex_rootdist_x:
+				push_f(c.rd_dist_x(whom, oc))
+			else:
+				push_f(c.rd_dist_y(whom, oc))
 		Op.OC_ex_win: # bytecode.go 3001-3026: the round's end, against the entity's side
 			push_b(c.win())
 		Op.OC_ex_winko:
@@ -721,6 +763,8 @@ static func _run_ex(be: PackedByteArray, c: Entity, oc: Entity, i: int) -> int:
 		Op.OC_ex_const240p: # bytecode.go 3035-3036 and Char.constp (char.go 5418-5420): the state owner's localcoord width
 			# over 320 times the value's ToF, in float32
 			set_top(Value.BV.new(Value.VT_FLOAT, c.const240p(top().to_f())))
+		Op.OC_ex_const720p: # bytecode.go 3039-3040
+			set_top(Value.BV.new(Value.VT_FLOAT, c.const720p(top().to_f())))
 		Op.OC_ex_gethitvar_animtype: # bytecode.go 3044-3117: the get-hit values
 			push_i(c.ghv.animtype)
 		Op.OC_ex_gethitvar_groundtype:

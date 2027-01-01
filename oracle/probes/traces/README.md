@@ -99,6 +99,10 @@ the headless binary is `a3ad19dfc11bc867`. The three slices the full run makes a
 equal stock's. No other slice was rerun: an older slice has no `O` line, and the runtime's tests are to compare `O`
 only where a slice holds it.
 
+Rerun on 2027-01-01, when the headless observer's sound lines gained volume, low priority, loop, pan and abspan, and it began to write StopSnd and
+SndPan (oracle/probes/p89-small.md): the headless binary is `4e79b5c131d832be`. The three slices the full run makes again changed only in their
+pin line: none of them has a sound. No other slice was rerun: the runtime's tests compare the new fields only where a slice holds them.
+
 Rerun on 2026-12-15, when vgover gained probe 52's run f: probe 51's five runs, headless, write every line of their
 slices again but the pin, which hashes the fixture's files (`4fecc5220f59d12f`, was `a54e6dbf7f7517c8`). The stored
 slices keep their old pin line.

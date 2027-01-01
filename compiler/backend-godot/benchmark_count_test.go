@@ -40,7 +40,16 @@ func TestBenchmarkCount(t *testing.T) {
 	for _, pat := range []string{"../../../community-chars/*/*.def", "../../../community-chars/*/*/*.def",
 		"../../../engines/mugen-1.1b1/mugen-1.1b1/chars/*/*.def"} {
 		m, _ := filepath.Glob(filepath.FromSlash(pat))
-		sort.Slice(m, func(i, j int) bool { return len(m[i]) > len(m[j]) }) // of several, the shortest name: the others end in _ex and the like
+		// of several, the one named as its folder is, else the shortest name: the others end in _ex and the like
+		named := func(def string) bool {
+			return strings.EqualFold(filepath.Base(def), filepath.Base(filepath.Dir(def))+".def")
+		}
+		sort.SliceStable(m, func(i, j int) bool {
+			if named(m[i]) != named(m[j]) {
+				return named(m[j])
+			}
+			return len(m[i]) > len(m[j])
+		})
 		for _, def := range m {
 			b, err := os.ReadFile(def)
 			if err != nil {
@@ -157,12 +166,15 @@ func TestBenchmarkCount(t *testing.T) {
 		step("+ " + s.name)
 	}
 	for _, name := range keys(refused) {
-		of := map[string]bool{}
+		of, where := map[string]bool{}, "basic states whole"
 		for _, u := range refused[name] {
+			if basic(u.state) {
+				where = "some in the basic states"
+			}
 			for why := range u.why {
 				of[why] = true
 			}
 		}
-		t.Logf("%s: %d units refused, %d reasons: %s", name, len(refused[name]), len(of), strings.Join(keys(of), "; "))
+		t.Logf("%s: %d units refused, %s, %d reasons: %s", name, len(refused[name]), where, len(of), strings.Join(keys(of), "; "))
 	}
 }

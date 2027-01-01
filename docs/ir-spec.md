@@ -493,7 +493,7 @@ Read, not run: everything else in this file, in particular:
   and line; a key with no state fails the compile. What the configuration adds (origin `configuration`) and the
   run's stand-in (`overlay`) are vibugen's to answer for and are not checked; IKEMEN GO's keys in the
   configuration's commands stay marked as IKEMEN GO's in the IR. It also checks flag values against those MUGEN
-  documents, `[Statedef]` keys and `velset`'s third value, and the names of constants. Flag values are checked on
+  documents, `[Statedef]` keys and a third value of `velset` that is not 0, and the names of constants. Flag values are checked on
   the names the decoder gives the compiled bits (`vgUnpackFlags`), not on the tokens written. For a word that sets
   one member that is enough, because no two names of a flag spec share a value (gen fails otherwise): an IKEMEN
   GO-only flag cannot decode to one of MUGEN's names. A word that sets several members is a spelling (`scope-table.md`,

@@ -80,6 +80,20 @@ and whether it was read or run. MUGEN 1.1b1 itself is not run, so "Elecbyte" bel
   volume 100 (`docs/version-rules.md`). So a MUGEN 1.1 character that writes `volume` sounds louder or quieter in IKEMEN
   GO than in MUGEN. Read in source, not run; a trace cannot hear it.
 
+## BindToTarget without a height keeps the character's own, and binds the target
+
+- **Elecbyte** (`docs/sctrls.html`, BindToTarget): the character is bound to a place from the target's axis for `time` ticks. What `pos` is when left out, or given
+  with one number, is not said.
+- **IKEMEN GO:** with one number the character keeps its own y, and with no `pos` it goes to the target's x and keeps its y [run: probe 89; `bindToTarget.Run`,
+  bytecode.go 9782-9811, `Char.bindToTarget`, char.go 8395-8427]. It is placed once, and from then on it is the target that is bound, at where it stands from the character: a character that moves during `time` takes the target along [read, and run
+  through the harness's `turns`].
+
+## The most power a side can have, when it shares it
+
+- **Elecbyte** (`docs/trigger.html`, PowerMax): the most power *the player* can have, its `data.power`.
+- **IKEMEN GO:** with `Team.PowerShare` on, which is its default, a side has the greater of its first player's and its last one's `data.power`, and each of its
+  players reads that (system.go 4233-4246); what a middle one writes counts for nothing [run: probe 88, two a side; a middle one is read]. Alone on its side a character has its own, as in MUGEN.
+
 ## A blank `[Remap]` entry leaves the button as it was
 
 - **Elecbyte** (the command-file documentation in the comments of MUGEN 1.1's sample character, its only place): a

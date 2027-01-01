@@ -52,6 +52,15 @@ var trigs = map[string]trig{
 	"MatchNo":    {k: kInt, lo: minI32, hi: maxI32, read: func(string) string { return "e.world.match_no" }},
 	"Const data.life": {k: kInt, lo: minI32, hi: maxI32,
 		read: func(e string) string { return e + `.constants["data.life"]` }},
+	// OC_const_data_power and OC_const_data_liedown_time (bytecode.go 2447-2448, 2461-2462), and OC_powermax (2313-2314): the maximum of power
+	// is the character's own data.power, or its side's (Entity.power_max)
+	"Const data.power": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + `.constants["data.power"]` }},
+	"Const data.liedown.time": {k: kInt, lo: minI32, hi: maxI32,
+		read: func(e string) string { return e + `.constants["data.liedown.time"]` }},
+	"PowerMax": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + `.power_max()` }},
+	// OC_ailevel (bytecode.go 2160-2165) and OC_numenemy (2287-2288)
+	"AILevel":  {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".ai_level()" }},
+	"NumEnemy": {k: kInt, lo: 0, hi: maxI32, read: func(e string) string { return e + ".num_enemy()" }},
 	"Const data.fall.defence_mul": {k: kFloat,
 		read: func(e string) string { return e + `.constants["data.fall.defence_mul"]` }},
 	// OC_time (bytecode.go 2359-2360): the time in the current state, ss.time
@@ -165,11 +174,22 @@ var flagTrigs = map[string]struct {
 	flags string
 }{"StateType": {"state_type", "SCAL"}, "MoveType": {"move_type", "IAH"}}
 
-// p2Trigs are the distances to P2, undefined when there is none: OC_ex_p2dist_x and _y (rdDistX, rdDistY of c.p2())
-// and OC_ex_p2bodydist_x and _y (p2BodyDistX, p2BodyDistY) (bytecode.go 2977-2986), by the entity's method, which
-// takes the P2 found and oc.
-var p2Trigs = map[string]string{"P2Dist x": "rd_dist_x", "P2Dist y": "rd_dist_y", "P2BodyDist x": "p2_body_dist_x",
-	"P2BodyDist y": "p2_body_dist_y"}
+// distTrigs are the distances to somebody, undefined when there is nobody: OC_ex_p2dist_x and _y (rdDistX, rdDistY of c.p2()),
+// OC_ex_p2bodydist_x and _y (p2BodyDistX, p2BodyDistY), OC_ex_parentdist_x and _y and OC_ex_rootdist_x and _y (rdDistX, rdDistY of
+// c.parent() and c.root()) (bytecode.go 2977-3000), by the entity's method that finds whom, and its method that takes who was found
+// and oc.
+var distTrigs = map[string]struct{ whom, method string }{
+	"P2Dist x": {"p2", "rd_dist_x"}, "P2Dist y": {"p2", "rd_dist_y"}, "P2BodyDist x": {"p2", "p2_body_dist_x"}, "P2BodyDist y": {"p2", "p2_body_dist_y"},
+	"ParentDist x": {"parent", "rd_dist_x"}, "ParentDist y": {"parent", "rd_dist_y"}, "RootDist x": {"root", "rd_dist_x"}, "RootDist y": {"root", "rd_dist_y"}}
+
+// nameTrigs are the triggers that compare somebody's name, lowercased when loaded, with a text, lowercased when compiled: false when
+// there is nobody, never undefined (OC_const_name to OC_const_p4name, bytecode.go 2724-2741). Each by the local that keeps whom,
+// and the search for them: P2, which records the P2 found; the first partner; the second of the enemies in P2's order.
+var nameTrigs = map[string]struct{ local, search string }{
+	"P2Name": {"p2", ".p2()"}, "P3Name": {"partner", ".partner(0)"}, "P4Name": {"p4", ".world.enemy_near(%s, 1, true)"}}
+
+// teamModes are TeamMode's modes, by the IR's names, each the runtime's constant.
+var teamModes = map[string]string{"Single": "TM_SINGLE", "Simul": "TM_SIMUL", "Turns": "TM_TURNS"}
 
 // ocTrigs are triggers whose bytecode case reads oc as well as the entity: the four edge distances, each its Char
 // method's value times c.localscl / oc.localscl made an int32 (bytecode.go 2180-2183, 2220-2223:
@@ -191,7 +211,7 @@ var ocTrigs = map[string]struct {
 
 // movementConsts are the movement constants a character reaches (the common states'), each IKEMEN GO's
 // gi().movement field times (320 / c.localcoord) / oc.localscl (bytecode.go 2687-2690), as the velocity ones are.
-var movementConsts = []string{"movement.yaccel", "movement.stand.friction.threshold", "movement.crouch.friction.threshold",
+var movementConsts = []string{"movement.airjump.height", "movement.yaccel", "movement.stand.friction.threshold", "movement.crouch.friction.threshold",
 	"movement.air.gethit.groundlevel", "movement.air.gethit.groundrecover.ground.threshold", "movement.air.gethit.groundrecover.groundlevel", "movement.air.gethit.airrecover.threshold", "movement.air.gethit.airrecover.yaccel", "movement.air.gethit.trip.groundlevel", "movement.down.bounce.offset.x", "movement.down.bounce.offset.y", "movement.down.bounce.yaccel", "movement.down.bounce.groundlevel", "movement.down.friction.threshold"}
 
 // velocityConsts are the velocity constants a character reaches (Bola's and the common states'), each IKEMEN GO's
@@ -199,7 +219,7 @@ var movementConsts = []string{"movement.yaccel", "movement.stand.friction.thresh
 // character loads under IKEMEN GO's own names (velocity.jump.y is jump.neu's y, velocity.airjump.y airjump.neu's). Three of IKEMEN GO's 65 velocity
 // constants are multipliers it does not scale; none of them is here.
 var velocityConsts = []string{"velocity.walk.fwd.x", "velocity.walk.back.x", "velocity.run.fwd.x", "velocity.run.back.x",
-	"velocity.run.back.y", "velocity.runjump.fwd.x", "velocity.jump.neu.x", "velocity.jump.fwd.x", "velocity.jump.back.x",
+	"velocity.run.back.y", "velocity.run.fwd.y", "velocity.runjump.fwd.x", "velocity.runjump.back.x", "velocity.jump.neu.x", "velocity.jump.fwd.x", "velocity.jump.back.x",
 	"velocity.jump.y", "velocity.airjump.neu.x", "velocity.airjump.fwd.x", "velocity.airjump.back.x", "velocity.airjump.y",
 	"velocity.air.gethit.airrecover.add.x", "velocity.air.gethit.airrecover.add.y", "velocity.air.gethit.airrecover.back", "velocity.air.gethit.airrecover.down", "velocity.air.gethit.airrecover.fwd", "velocity.air.gethit.airrecover.up", "velocity.air.gethit.groundrecover.x", "velocity.air.gethit.groundrecover.y"}
 
@@ -296,7 +316,7 @@ func trigRefusal(n *ir.Node) string {
 		}
 		return ""
 	}
-	if n.Name == "Const240p" {
+	if _, ok := screenConsts[n.Name]; ok {
 		if len(n.Kids) != 1 {
 			return fmt.Sprintf("%s with %d arguments", n.Name, len(n.Kids))
 		}
@@ -308,9 +328,15 @@ func trigRefusal(n *ir.Node) string {
 		}
 		return ""
 	}
-	if n.Name == "P2Name" || n.Name == "AuthorName" {
+	if _, ok := nameTrigs[n.Name]; ok || n.Name == "Name" || n.Name == "AuthorName" {
 		if len(n.Text) != 1 || len(n.Kids) != 0 {
 			return n.Name + " without one name"
+		}
+		return ""
+	}
+	if n.Name == "TeamMode" {
+		if len(n.Flags) != 1 || teamModes[n.Flags[0]] == "" || len(n.Kids) != 0 {
+			return fmt.Sprintf("TeamMode with the flags %v", n.Flags)
 		}
 		return ""
 	}
@@ -338,7 +364,7 @@ func trigRefusal(n *ir.Node) string {
 		}
 		return ""
 	}
-	if _, ok := p2Trigs[trigKey(n)]; ok && len(n.Kids) == 0 {
+	if _, ok := distTrigs[trigKey(n)]; ok && len(n.Kids) == 0 {
 		return ""
 	}
 	if _, ok := ocTrigs[trigKey(n)]; ok && len(n.Kids) == 0 {
@@ -374,9 +400,9 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		})
 		return
 	}
-	if n.Name == "Const240p" {
+	if width, ok := screenConsts[n.Name]; ok {
 		f.lower(n.Kids[0], cx, func(a val) {
-			f.const240p(a, cx, k)
+			f.screenConst(strings.ToLower(n.Name), width, a, cx, k)
 		})
 		return
 	}
@@ -386,18 +412,24 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		k(f.store(false, cx.ent+".world.rand(0, 999)"))
 		return
 	}
-	if n.Name == "P2Name" {
-		// OC_const_p2name (bytecode.go 2727-2730): c.p2(), which records the P2 found, then whether its name, lowercased
-		// when loaded, is the text, lowercased when compiled; false with no P2, never undefined
-		local := f.p2Target(cx.ent)
+	if w, ok := nameTrigs[n.Name]; ok {
+		search := w.search
+		if strings.Contains(search, "%s") {
+			search = fmt.Sprintf(search, cx.ent)
+		}
+		local := f.whom(cx.ent, w.local, search)
 		k(val{k: kBool, code: fmt.Sprintf("%s != null and %s.char_data.name_low == %s", local, local, textLit(n.Text[0])),
 			lo: 0, hi: 1})
 		return
 	}
-	if n.Name == "AuthorName" {
-		// OC_const_authorname (bytecode.go 2718-2720): whether its author, lowercased when loaded, is the text, lowercased
-		// when compiled
-		k(compare(cx.ent+".char_data.author_low", "==", "!=", textLit(n.Text[0]), nil))
+	if n.Name == "Name" || n.Name == "AuthorName" {
+		// OC_const_name and OC_const_authorname (bytecode.go 2718-2726): whether its name or its author, lowercased when loaded, is the
+		// text, lowercased when compiled
+		k(compare(cx.ent+".char_data."+map[string]string{"Name": "name_low", "AuthorName": "author_low"}[n.Name], "==", "!=", textLit(n.Text[0]), nil))
+		return
+	}
+	if n.Name == "TeamMode" { // OC_teammode (bytecode.go 2350-2356)
+		k(compare(cx.ent+".team_mode()", "==", "!=", "Entity."+teamModes[n.Flags[0]], nil))
 		return
 	}
 	if n.Name == "Command" {
@@ -422,10 +454,10 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		k(val{k: kBool, code: fmt.Sprintf("%s.hit_def_attr(%d)", cx.ent, v), lo: 0, hi: 1})
 		return
 	}
-	if m, ok := p2Trigs[trigKey(n)]; ok { // c.p2(), then the distance, or undefined with no P2
-		local := f.p2Target(cx.ent)
+	if m, ok := distTrigs[trigKey(n)]; ok { // whom, then the distance, or undefined with nobody
+		local := f.whom(cx.ent, m.whom, "."+m.whom+"()")
 		f.split(exists(local), func() {
-			k(val{k: kFloat, code: fmt.Sprintf("%s.%s(%s, %s)", cx.ent, m, local, cx.oc)}) // rounded there
+			k(val{k: kFloat, code: fmt.Sprintf("%s.%s(%s, %s)", cx.ent, m.method, local, cx.oc)}) // rounded there
 		}, func() { k(undef()) })
 		return
 	}
@@ -589,36 +621,39 @@ func (f *fn) positive(vs []val, then func(), k func(val)) {
 	}, then)
 }
 
-// p2Target writes the search for ent's P2 (Char.p2) into a local of its own, named for the entity it is searched from,
-// and gives the local.
-func (f *fn) p2Target(ent string) string {
-	local := "p2" // the redirect's too
-	if ent != "e" {
-		local = ent + "_p2"
+// whom writes a search that starts at ent, for its P2, its player or another, into a local of its own, named for the entity it is
+// searched from, and gives the local.
+func (f *fn) whom(ent, local, search string) string {
+	if ent != "e" { // for e, the redirect's own local
+		local = ent + "_" + local
 	}
-	f.search(local, ent+".p2()")
+	f.search(local, ent+search)
 	return local
 }
 
-// const240p is OC_ex_const240p (bytecode.go 3035-3036): Char.constp(320, the argument's ToF), the state owner's
-// localcoord width over 320 times the value, in float32 (char.go 5418-5420); ToF gives 0 for undefined, so the result
+// screenConsts are the triggers that turn a length on a screen of their width into the character's units (OC_ex_const240p and
+// OC_ex_const720p, bytecode.go 3035-3040), each the entity's method of its name in lower case.
+var screenConsts = map[string]float32{"Const240p": 320, "Const720p": 1280}
+
+// screenConst is Char.constp(width, the argument's ToF), the state owner's
+// localcoord width over the screen's times the value, in float32 (char.go 5418-5420); ToF gives 0 for undefined, so the result
 // is always defined. stOgi is the gi of the owner of the entity's current state (char.go 3669-3671, 4894-4897). In a
 // numbered state that is the character the code was written for, and in its -1 and -3 too, which it runs only in its own
 // states: a constant argument folds with its width. Its -2 and -4 also run while it is in another's state
 // (charFacts.foreign), and a redirect reaches an entity in any state: both read the owner at run time
-// (Entity.const240p), as does an argument not known here.
-func (f *fn) const240p(a val, cx ctx, k func(val)) {
+// (Entity.const240p and its like), as does an argument not known here.
+func (f *fn) screenConst(method string, width float32, a val, cx ctx, k func(val)) {
 	if (a.konst != nil || a.k == kUndef) && cx.ent == "e" && !f.ch.foreign {
 		x := float32(0)
 		if a.konst != nil {
 			x = a.konst.ToF()
 		}
-		k(konst(cns.Float(float32(f.ch.width) / 320 * x)))
+		k(konst(cns.Float(float32(f.ch.width) / width * x)))
 		return
 	}
 	x := "0.0"
 	if a.k != kUndef {
 		x = f.floatOf(a)
 	}
-	k(f.store(true, fmt.Sprintf("%s.const240p(%s)", cx.ent, x), a))
+	k(f.store(true, fmt.Sprintf("%s.%s(%s)", cx.ent, method, x), a))
 }

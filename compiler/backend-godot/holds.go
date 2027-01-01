@@ -28,13 +28,13 @@ import (
 // quietReads are the triggers and redirects, by the IR's Name, whose reading changes nothing in IKEMEN GO: each opcode's
 // case, and every function it calls, writes no field (bytecode.go 1894-4300; oracle/probes/p76-nearest.md). One that is
 // not named here is never skipped. Not named: Random, which moves the generator; P2 in every form (p2, P2Dist, P2BodyDist,
-// P2Name) and EnemyNear, which fix the order of the nearest enemies until someone moves (CharList.enemyNear, char.go
+// P2Name), P4Name and EnemyNear, which fix the order of the nearest enemies until someone moves (CharList.enemyNear, char.go
 // 14247-14340), and P2 also the last one found (Char.p2, 5136-5146). TestQuietReads holds the list to that.
 var quietReads = map[string]bool{
 	"Life": true, "LifeMax": true, "Power": true, "Alive": true, "ID": true, "TeamSide": true, "PalNo": true, "Facing": true, "Ctrl": true,
 	"StateNo": true, "PrevStateNo": true, "StateType": true, "MoveType": true, "Time": true, "Anim": true, "AnimTime": true,
 	"AnimElemNo": true, "AnimElemTime": true, "AnimExist": true, "SelfAnimExist": true, "Command": true, "Const": true,
-	"Const240p": true, "mugenversion": true, "AuthorName": true, "Pos": true, "Vel": true, "ScreenPos": true,
+	"Const240p": true, "Const720p": true, "mugenversion": true, "AuthorName": true, "Pos": true, "Vel": true, "ScreenPos": true,
 	"CameraPos": true, "GameWidth": true, "FrontEdgeDist": true, "BackEdgeDist": true, "FrontEdgeBodyDist": true,
 	"BackEdgeBodyDist": true, "InGuardDist": true, "MoveContact": true, "MoveGuarded": true, "MoveHit": true,
 	"MoveReversed": true, "HitCount": true, "UniqHitCount": true, "HitPauseTime": true, "HitOver": true, "HitShakeOver": true,
@@ -42,12 +42,13 @@ var quietReads = map[string]bool{
 	"NumTarget": true, "NumExplod": true, "NumProj": true, "NumProjID": true, "ProjHitTime": true, "ProjGuardedTime": true,
 	"ProjContactTime": true, "ProjCancelTime": true, "NumPartner": true, "PlayerIDExist": true, "IsHomeTeam": true, "RoundState": true,
 	"RoundNo": true, "RoundsExisted": true, "GameTime": true, "MatchNo": true, "MatchOver": true, "Win": true, "Lose": true,
+	"NumEnemy": true, "Name": true, "P3Name": true, "TeamMode": true, "PowerMax": true, "AILevel": true, "RootDist": true, "ParentDist": true,
 	"WinKO": true, "LoseKO": true, "WinTime": true, "LoseTime": true, "WinPerfect": true, "DrawGame": true,
 	// MUGEN's functions
 	"Abs": true, "Exp": true, "Ln": true, "Log": true, "Cos": true, "Sin": true, "Tan": true, "Acos": true, "Asin": true,
 	"Atan": true, "Floor": true, "Ceil": true,
 	// redirects
-	"enemy": true, "playerid": true, "helper": true, "target": true, "parent": true, "root": true,
+	"enemy": true, "playerid": true, "helper": true, "target": true, "parent": true, "root": true, "partner": true,
 }
 
 // isQuiet reports whether working n out only gives its value: no read that is not quiet, and no assignment.

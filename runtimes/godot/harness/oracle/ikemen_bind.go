@@ -72,6 +72,61 @@ func (c *Char) targetBind(tar []int32, time int32, x, y, z float32) {
 	}
 }
 
+// char.go 8395-8427: Char.bindToTarget
+func (c *Char) bindToTarget(tar []int32, time int32, x, y, z float32, hmf HMF) {
+	if len(tar) > 0 {
+		if t := sys.playerID(tar[0]); t != nil {
+			// Add head/mid/foot offset
+			switch hmf {
+			case HMF_H:
+				x += t.size.head.pos[0] * ((320 / t.localcoord) / c.localscl)
+				y += t.size.head.pos[1] * ((320 / t.localcoord) / c.localscl)
+			case HMF_M:
+				x += t.size.mid.pos[0] * ((320 / t.localcoord) / c.localscl)
+				y += t.size.mid.pos[1] * ((320 / t.localcoord) / c.localscl)
+			case HMF_F:
+				// Do nothing. Feet are 0,0
+			}
+
+			if !math.IsNaN(float64(x)) {
+				c.setPosX(t.pos[0]*(t.localscl/c.localscl)+x*t.facing, true)
+			}
+			if !math.IsNaN(float64(y)) {
+				c.setPosY(t.pos[1]*(t.localscl/c.localscl)+y, true)
+			}
+			if !math.IsNaN(float64(z)) {
+				c.setPosZ(t.pos[2]*(t.localscl/c.localscl)+z, true)
+			}
+
+			// Binding to a target in reality also binds that target
+			c.targetBind(tar[:1], time,
+				c.facing*c.distX(t, c),
+				(t.pos[1]*(t.localscl/c.localscl))-(c.pos[1]*(c.localscl/t.localscl)),
+				(t.pos[2]*(t.localscl/c.localscl))-(c.pos[2]*(c.localscl/t.localscl)))
+		}
+	}
+}
+
+// char.go 8531-8538: Char.targetVelSetX
+func (c *Char) targetVelSetX(tar []int32, x float32) {
+	for _, tid := range tar {
+		if t := sys.playerID(tid); t != nil {
+			x *= c.localscl / t.localscl
+			t.vel[0] = x
+		}
+	}
+}
+
+// char.go 8540-8547: Char.targetVelSetY
+func (c *Char) targetVelSetY(tar []int32, y float32) {
+	for _, tid := range tar {
+		if t := sys.playerID(tid); t != nil {
+			y *= c.localscl / t.localscl
+			t.vel[1] = y
+		}
+	}
+}
+
 // char.go 8429-8459: Char.targetLifeAdd
 func (c *Char) targetLifeAdd(tar []int32, add int32, kill, absolute, dizzy, redlife bool) {
 	if add == 0 {

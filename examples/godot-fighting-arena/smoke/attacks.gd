@@ -17,6 +17,7 @@
 extends SceneTree
 
 const Quiet = preload("res://smoke/quiet.gd")
+const SoundEvent = preload("res://vibugen_runtime/core/sound_event.gd")
 const SEED := 1220211399 # the smoke test's (smoke.gd)
 const LIMIT := 900 # ticks for the round's intro
 const TICKS := 90 # ticks an attack is watched for
@@ -129,10 +130,10 @@ func _initialize() -> void:
 	root.add_child(_arena)
 
 
-func _hear(ev: Array, player: AudioStreamPlayer) -> void:
-	if ev[0] == _arena.world.players[0].id and _arena.fight_ticks > 0:
-		_heard.append(["none, asked for %s%d,%d" % [ev[1], ev[2], ev[3]], 0.0, 0.0, false, false] if player == null else
-			[player.stream.resource_path, player.pitch_scale, db_to_linear(player.volume_db), ev[7], player.playing])
+func _hear(ev: SoundEvent, player: AudioStreamPlayer) -> void:
+	if ev.id == _arena.world.players[0].id and _arena.fight_ticks > 0:
+		_heard.append(["none, asked for %s%d,%d" % [ev.ffx, ev.group, ev.number], 0.0, 0.0, false, false] if player == null else
+			[player.stream.resource_path, player.pitch_scale, db_to_linear(player.volume_db), ev.stop_on_get_hit, player.playing])
 
 
 func _keys(t: int) -> int:
@@ -331,7 +332,13 @@ func _throw(mode: int) -> bool:
 		if _case.size() > 6 and _case[6] != ON_GROUND and hits.is_empty():
 			p2.set_pos_y(_case[6] - (GUARD_LOWER if mode > 0 else 0.0))
 		if _arena.fight_ticks == 1: # it lasts 10 s at a tenth of its pitch
-			_arena.world.sound_events.append([p2.id, "", 7, 1, LONG_CHANNEL, 0.1, 100, true])
+			var long := SoundEvent.new(SoundEvent.PLAY, p2.id)
+			long.group = 7
+			long.number = 1
+			long.channel = LONG_CHANNEL
+			long.freqmul = 0.1
+			long.stop_on_get_hit = true
+			_arena.world.sound_events.append(long)
 		var before: int = p1.move_contact_time
 		_arena._physics_process(0.0)
 		if p1.move_contact_time == 1 and before != 1:

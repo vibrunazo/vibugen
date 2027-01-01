@@ -149,6 +149,15 @@ type charGlobal struct {
 	}
 }
 
+// HMF: the part of a target that BindToTarget names (char.go 3243-3249).
+type HMF int32
+
+const (
+	HMF_H HMF = iota
+	HMF_M
+	HMF_F
+)
+
 // Char: the fields the copied functions read and write.
 type Char struct {
 	id, helperIndex, helperType int32
@@ -161,7 +170,8 @@ type Char struct {
 		weight                               int32   // the push cases set them ([Size], IKEMEN GO's own keys: 100 and 1
 		pushfactor                           float32 // for a MUGEN character)
 		draw                                 struct{ offset [2]float32 }
-		xscale, yscale                       float32 // the image cases set them
+		head, mid                            struct{ pos [2]float32 } // the bind cases set them
+		xscale, yscale                       float32                  // the image cases set them
 		attack                               struct {
 			dist  struct{ width, height, depth [2]float32 }
 			depth [2]float32

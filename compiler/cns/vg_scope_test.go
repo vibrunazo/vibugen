@@ -14,7 +14,7 @@ import (
 
 // TestScope compiles vgscope, which uses one of each thing outside MUGEN 1.1's documentation the scope check knows
 // (an IKEMEN GO controller, parameter, flag value, trigger, constant, redirect, command key and command setting, and
-// a Statedef velset's third value), and on a ReversalDef one of IKEMEN GO's HitDef parameters, which the accepted
+// a Statedef velset's third value that is not 0), and on a ReversalDef one of IKEMEN GO's HitDef parameters, which the accepted
 // ReversalDef key does not cover, beside MUGEN's forms the check must leave be (P2Life, VarSet's var(n) = ..., a ~30
 // charge). The configuration's common command file holds a command with IKEMEN GO's button and setting, which must
 // not be reported. Each use is expected at the line that writes it: IKEMEN GO's own AssertSpecial flags in the
@@ -40,7 +40,7 @@ func TestScope(t *testing.T) {
 		return 0
 	}
 	want := []ScopeUse{
-		{"statedef:velset.z", "out", "vgscope.cns", lineOf("vgscope.cns", "velset = 0, 0, 0")},
+		{"statedef:velset.z", "out", "vgscope.cns", lineOf("vgscope.cns", "velset = 0, 0, 0.5")},
 		{"value:hitdef.guardflag.d", "out", "vgscope.cns", lineOf("vgscope.cns", "guardflag = MD")},
 		{"value:assertspecial.flag.animfreeze", "out", "vgscope.cns", lineOf("vgscope.cns", "flag2 = animfreeze")},
 		{"trig:const.vg.custom", "out", "vgscope.cns", lineOf("vgscope.cns", "trigger1 = const(vg.custom) = 0")},

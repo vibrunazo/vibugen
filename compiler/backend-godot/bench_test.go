@@ -156,7 +156,6 @@ func benchStates(t *testing.T) []*benchState {
 		return m
 	}
 	opsCh := ops(t)
-	opsSk := opsSkip(t, opsCh)
 	blockCh, blockBC, err := compileChild(t, filepath.Join("..", "..", "tests", "synthetic-fixtures", "vgblock", "vgblock.def"))
 	if err != nil {
 		t.Fatal(err)
@@ -170,9 +169,7 @@ func benchStates(t *testing.T) []*benchState {
 	baseCounts := map[string][2]int{"plain": {120000, 360000}, "fallback": {70000, 210000}, "interpreter": {24000, 72000}}
 	states := []*benchState{
 		{name: "ops", char: "ops", trace: opsTrace, ch: opsCh, bc: opsBC,
-			skip:    map[string]map[string]string{"plain": opsSk, "fallback": opsSk, "interpreter": opsSk},
-			leftOut: map[string]map[int]bool{"plain": opsLeftOutIndices(), "fallback": opsLeftOutIndices(), "interpreter": opsLeftOutIndices()},
-			counts:  map[string][2]int{"plain": {4000, 12000}, "fallback": {600, 1800}, "interpreter": {120, 360}}},
+			counts: map[string][2]int{"plain": {4000, 12000}, "fallback": {600, 1800}, "interpreter": {120, 360}}},
 		{name: "vgblock", char: "vgblock", trace: p29Trace, ch: blockCh, bc: blockBC,
 			skip:    map[string]map[string]string{"plain": blockSk, "fallback": blockSk, "interpreter": {}},
 			leftOut: map[string]map[int]bool{"plain": p29InterpreterOnly, "fallback": p29InterpreterOnly},

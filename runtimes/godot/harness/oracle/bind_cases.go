@@ -3,7 +3,7 @@ package main
 // The cases of a target's bind and of the five controllers of a target (step 1d.1), written for vibugen: three characters,
 // in one another's states or their own, hold one another as targets and take a row of steps in an order drawn at random.
 // Each step is one of IKEMEN GO's own functions (ikemen_bind.go, ikemen_char.go, ikemen_hitresult.go): a controller of a
-// target, PosSet or PosAdd, the end of a character's turn that places those it holds, its posUpdate, the bind's part of its
+// target, BindToTarget, PosSet or PosAdd, the end of a character's turn that places those it holds, its posUpdate, the bind's part of its
 // tick, the targets it lets go, or P2Dist between two of them. After each step the case writes every character that it
 // changed. harness/camera_adapter.gd's _run_bind takes the same steps with the runtime's port.
 
@@ -60,6 +60,7 @@ func runBind(_ *Char, chars []*Char, k camCase) string {
 		c.teamside-- // IKEMEN GO's sides are 0 and 1; the case holds the runtime's, 1 and 2
 		c.ghv.xoff, c.ghv.yoff, c.ghv.zoff = 3, 5, 7
 		c.global.movement.down.gethit.offset = [2]float32{0, 15}
+		c.size.head.pos, c.size.mid.pos = [2]float32{float32(7*i - 5), -90.5}, [2]float32{float32(3 - 4*i), -60.3}
 		last[i] = bindChar(c)
 	}
 	var out []string
@@ -80,6 +81,16 @@ func runBind(_ *Char, chars []*Char, k camCase) string {
 			c.targetFacing(c.getTarget(s.Id, -1), s.Value)
 		case "life":
 			c.targetLifeAdd(c.getTarget(s.Id, -1), s.Value, s.Kill, s.On, true, true)
+		case "to": // BindToTarget: Value the part, and NaN what it was not given
+			if tar := c.getTarget(s.Id, -1); len(tar) > 0 {
+				c.bindToTarget(tar, s.Time, at[0], at[1], at[2], HMF(s.Value))
+			}
+		case "vel":
+			if s.Axis == 0 {
+				c.targetVelSetX(c.getTarget(s.Id, -1), at[0])
+			} else {
+				c.targetVelSetY(c.getTarget(s.Id, -1), at[1])
+			}
 		case "power":
 			c.targetPowerAdd(c.getTarget(s.Id, -1), s.Value)
 		case "set":
@@ -128,6 +139,7 @@ func genBind(r *rand.Rand, stage func() camStage, emit func(camCase) string) int
 	const cases = 6000
 	arms, own := map[string]int{}, map[string]int{}
 	rv := rand.New(rand.NewSource(20261240)) // the ReversalDefs, drawn apart so the cases stay as they were
+	rt := rand.New(rand.NewSource(20270101)) // BindToTarget and TargetVelSet, drawn apart for the same reason
 	num := func() string { return encF(float32(r.Intn(241)-120) * 0.35) }
 	for i := 0; i < cases; i++ {
 		chars := drawChars(r, 3, false)
@@ -197,6 +209,21 @@ func genBind(r *rand.Rand, stage func() camStage, emit func(camCase) string) int
 				s.Minus = []int8{-1, -2, -3, -4, 1}[r.Intn(5)]
 			}
 			op.Steps = append(op.Steps, s)
+			if rt.Intn(4) == 0 {
+				t := bindStep{What: "vel", C: rt.Intn(3), Axis: rt.Intn(2), Id: []int32{-1, -1, 0, 1}[rt.Intn(4)], Minus: 3, Cam: s.Cam, Other: s.Other}
+				for a := range t.At {
+					t.At[a] = encF(float32(rt.Intn(241)-120) * 0.35)
+				}
+				if rt.Intn(3) != 0 {
+					t.What, t.Time, t.Value = "to", []int32{1, 1, 2, -1, 0}[rt.Intn(5)], int32(rt.Intn(3))
+					for a := range t.At {
+						if a == 2 || rt.Intn(8) < 1+3*a { // what it was not given, or a value that is none; no MUGEN character gives a depth
+							t.At[a] = encF(float32(math.NaN()))
+						}
+					}
+				}
+				op.Steps = append(op.Steps, t)
+			}
 			if s.What == "exit" && rv.Intn(2) == 0 { // the two who may hold it bind it again: one with a ReversalDef still has it on its list
 				for o := 1; o < 3; o++ {
 					op.Steps = append(op.Steps, bindStep{What: "bind", C: (s.C + o) % 3, Id: -1, Time: int32(1 + rv.Intn(3)), At: s.At, Minus: -2, Cam: s.Cam, Other: s.C})

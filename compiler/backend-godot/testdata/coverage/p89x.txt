@@ -1,0 +1,10 @@
+players: vgsmallb 1.1, vgsmalla 1.1
+states entered: 0 400 401 402 403 404 405 406 / 0 500 502 503 505 604 605 5000 5001
+vgsmallb ran: AttackDist, BindToTarget, ChangeState, Explod, ForceFeedback, GameMakeAnim, HitDef, MoveHitReset, PlaySnd, PosAdd, PosSet, RemoveExplod, SelfState, SndPan, StopSnd, TargetVelSet, Turn, VarAdd, VarSet
+vgsmallb read: CameraPos, Const240p, GameTime, HitCount, IfElse, InGuardDist, MoveContact, MoveHit, NumExplod, NumTarget, TeamSide, Time, UniqHitCount, Var
+vgsmalla ran: ChangeState, PosSet, VarAdd, VarSet
+vgsmalla read: CameraPos, Const240p, GameTime, HitCount, IfElse, InGuardDist, MoveContact, MoveHit, NumExplod, NumTarget, TeamSide, Time, UniqHitCount
+common states: 0 190 191 5000 5001 5900
+common ran: ChangeAnim, ChangeState, DefenceMulSet, HitVelSet, VarRangeSet, VelMul, VelSet
+common read: Abs, Alive, Anim, AnimTime, Const, GetHitVar, HitOver, HitShakeOver, IfElse, Pos, RoundNo, RoundsExisted, SelfAnimExist, Time, Vel
+common controllers run: 0.1 0.2 0.3 190.2 191.1 5000.1 5000.4 5000.6 5001.1 5001.3 5001.4 5001.5 5001.6 5900.1 5900.2 5900.3

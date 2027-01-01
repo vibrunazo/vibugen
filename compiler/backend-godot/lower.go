@@ -1084,7 +1084,8 @@ func (f *fn) redirectTarget(n *ir.Node, cx ctx, k func(local string)) {
 }
 
 // redirectNames are the redirects of one argument, each with the name its local begins with.
-var redirectNames = map[string]string{"enemy": "enemy", "enemynear": "enemy_near", "playerid": "player_id"}
+var redirectNames = map[string]string{"enemy": "enemy", "enemynear": "enemy_near", "playerid": "player_id",
+	"partner": "partner"}
 
 // redirectSearch is the call that finds the target of one of them, from ent.
 func redirectSearch(name, ent, id string) string {
@@ -1093,6 +1094,8 @@ func redirectSearch(name, ent, id string) string {
 		return fmt.Sprintf("%s.world.enemy_near(%s, %s, false)", ent, ent, id)
 	case "playerid":
 		return fmt.Sprintf("%s.world.player_by_id(%s)", ent, id)
+	case "partner": // OC_partner (bytecode.go 1971-1977): Char.partner
+		return fmt.Sprintf("%s.partner(%s)", ent, id)
 	}
 	return fmt.Sprintf("Redirect.enemy(%s, %s)", ent, id)
 }
@@ -1137,7 +1140,7 @@ func redirectRefusal(n *ir.Node, redirected bool) string {
 		return "a redirect inside a redirect"
 	}
 	switch n.Name {
-	case "enemy", "enemynear", "playerid":
+	case "enemy", "enemynear", "playerid", "partner":
 		if len(n.Kids) != 1 {
 			return n.Name + " without one argument"
 		}

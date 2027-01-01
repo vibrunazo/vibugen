@@ -27,3 +27,27 @@ refused units, are compared up to the tick before that stop, which no refused un
 - The others mostly stop, and by what step B and C bring: ModifyExplod first of all, then AngleSet, AngleDraw, Trans and Projectile's parameters. A stop by anything else is
   news. A fight that stops before tick 200, when the keys begin, says that the count's guess at the basic states was wrong for that character.
 - I do expect errors: Bola v1.0's first fights, with nothing refused either, found one in the written code (probe 85).
+
+## Run (2027-01-01, the headless build `4e79b5c131d832be`)
+
+68 fights, 185,635 ticks of IKEMEN GO's. 41,800 of them are played in Godot, in the three forms. **The first run found one error**, then 0 differ.
+
+- **The error**: a SuperPause's sound. IKEMEN GO gives it no place to be heard from (bytecode.go 10520-10530), and the runtime said it was heard from where the character stands.
+  It showed at 16 ticks. Nobody hears it yet (the arena has no stereo), and no stored trace with a SuperPause's sound has the field: it is as new as step A. Now `sp_sound_begin`; `TestStoredParams` holds it.
+- `apelao`: 8 fights, each to the end of its match, on the same tick as IKEMEN GO.
+- Of the other 60 fights, 2 go to their end (`DivineTia` and `testp-xhd` on the left), and 58 stop by name:
+
+| Fights | What stopped them | In |
+|---|---|---|
+| 28 | AngleSet | B |
+| 15 | ModifyExplod | B |
+| 10 | AngleDraw | B |
+| 3 | Trans | B |
+| 1 | Projectile's `projhitanim` (`testp-xhd`, tick 1,472) | C |
+| 1 | Helper's `helpertype` (`Cyclops`, tick 273) | C |
+
+**Against the expectation.** No stop is news: each is one of the count's reasons. ModifyExplod is not first but second, after AngleSet. `DivineJill`'s two fights stop at tick 198, before the keys begin, on a Trans in a helper's
+state 991: a helper made during the intro is in no basic state by number, so the count's guess was wrong for it. The six characters with ModifyExplod in state 6500 stop between ticks 219 and 250, in a helper's state too.
+So for 7 of the 31 *basic whole* says little, and with B's two biggest pieces the fights get long: 56 of the 58 stops are B's.
+
+Read, not run: nothing here says what the characters do after their stop.

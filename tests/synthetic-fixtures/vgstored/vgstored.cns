@@ -1,0 +1,142 @@
+; A synthetic fixture character (vgstored.def), written for vibugen. Constants: the same as the fixture ops's.
+[Data]
+life = 1000
+power = 3000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 15
+ground.front = 16
+air.back = 12
+air.front = 12
+height = 60
+attack.dist = 160
+proj.attack.dist = 90
+proj.doscale = 0
+head.pos = -5, -90
+mid.pos = -5, -60
+shadowoffset = 0
+draw.offset = 3, -4
+
+[Velocity]
+walk.fwd = 2.4
+walk.back = -2.2
+run.fwd = 4.6, 0
+run.back = -4.5, -3.8
+jump.neu = 0, -8.4
+jump.back = -2.55
+jump.fwd = 2.5
+runjump.back = -2.55, -8.1
+runjump.fwd = 4, -8.1
+airjump.neu = 0, -8.1
+airjump.back = -2.55
+airjump.fwd = 2.5
+
+[Movement]
+airjump.num = 1
+airjump.height = 35
+yaccel = .44
+stand.friction = .85
+crouch.friction = .82
+
+[Statedef 1000]
+type = S
+movetype = I
+physics = N
+ctrl = 0
+
+[State 1000, GameMakeAnim of constants]
+type = GameMakeAnim
+trigger1 = 1
+value = 1
+pos = 11, -22
+under = 1
+
+[State 1000, its own action, out of variables]
+type = GameMakeAnim
+trigger1 = 1
+value = S1 + var(2)
+pos = fvar(1), fvar(2)
+under = var(3)
+
+[State 1000, chance in y alone]
+type = GameMakeAnim
+trigger1 = 1
+value = 0
+random = 0, 30
+
+[State 1000, chance in x alone, out of a variable]
+type = GameMakeAnim
+trigger1 = 1
+value = 0
+random = fvar(3), 0
+
+[State 1000, no distance below 0]
+type = AttackDist
+trigger1 = 1
+value = var(4)
+
+[State 1000, a loop as loud as volumescale says]
+type = PlaySnd
+trigger1 = 1
+value = S1, 0
+loop = 1
+volumescale = 40
+lowpriority = 1
+pan = 6
+
+[State 1000, and nothing of it in the next]
+type = PlaySnd
+trigger1 = 1
+value = S1, 1
+volume = -64
+
+[State 1000, nor in a loop's volume]
+type = PlaySnd
+trigger1 = 1
+value = S1, 2
+volume = -64
+loop = 1
+
+[State 1000, of any target and for a tick, whatever a target controller asked before]
+type = BindToTarget
+trigger1 = 1
+
+[State 1000, a blow forgotten, the counter too]
+type = MoveHitReset
+trigger1 = 1
+
+[State 1000, a sound of no place]
+type = SuperPause
+trigger1 = 1
+time = 1
+anim = -1
+sound = S1, 3
+
+[State 1000, what working it out changes]
+type = ForceFeedback
+trigger1 = 1
+waveform = sine
+time = (var(10) := 7)
+
+[State 1000, a width of a variable]
+type = VarSet
+trigger1 = 1
+fvar(11) = Const720p(var(2))
+
+[State 1000, a partner of a number below 0]
+type = VarSet
+trigger1 = 1
+var(12) = (partner(var(5)), life)

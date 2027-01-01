@@ -457,6 +457,7 @@ def main():
               ('bola81', lambda s, b: test_caught(s, '^(TestBolaWorld81a|TestBolaWorld81b|TestBolaWorld81c|TestBolaWorld81d)$', b)),
               ('helperhit', lambda s, b: test_caught(s, '^TestHelperHitProbe$', b)),
               ('helpershot', lambda s, b: test_caught(s, '^TestHelperShotProbe$', b)),
+              ('team', lambda s, b: test_caught(s, '^(TestTeamProbe|TestSmallProbe|TestStoredParams)$', b)),
               ('bola83', lambda s, b: test_caught(s, '^(TestBolaWorld83a|TestBolaWorld83b|TestBolaWorld83c)$', b)),
               ('bola83b', lambda s, b: test_caught(s, '^(TestBolaWorld83d|TestBolaWorld83e)$', b)),
               ('cmd', lambda s, b: harness(s, 'cmd', 'res://harness/cmd_adapter.gd')),

@@ -72,15 +72,7 @@ func TestHelperHitProbe(t *testing.T) {
 // leaves no cost for the next one.
 func TestHelperShotProbe(t *testing.T) {
 	needGodot(t)
-	dir := filepath.Dir(withCommon(t, "vghshot", "vghshota.def"))
-	chars := map[string]*pushChar{}
-	for _, name := range []string{"vghshota", "vghshotb", "vghshotc"} {
-		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
-	}
+	chars := compileAll(t, "vghshot", "vghshota", "vghshotb", "vghshotc")
 	for run, players := range map[string][]string{"p84": {"vghshota", "vghshotb"}, "p84x": {"vghshotb", "vghshota"}, "p84k": {"vghshota", "vghshotb"},
 		"p87": {"vghshotc", "vghshotc"}} {
 		t.Run(run, func(t *testing.T) {
@@ -88,4 +80,53 @@ func TestHelperShotProbe(t *testing.T) {
 			probeScenario(t, run, players, chars, -1)
 		})
 	}
+}
+
+// TestTeamProbe: probe 88 (oracle/probes/p88-teams.md) from the round's start, in the three forms: who else is in the match (NumEnemy, the
+// names, partner, TeamMode, AILevel), PowerMax, constants and the distances to a helper's player and maker, in two against two, in turns,
+// and with both played by the engine: that one from the tick before the case, since until then the engine presses keys of its own, which the
+// runtime leaves to the game.
+func TestTeamProbe(t *testing.T) {
+	needGodot(t)
+	chars := compileAll(t, "vgteam", "vgteama", "vgteamb", "vgteamc", "vgteamd")
+	for run, c := range map[string]struct {
+		players, options []string
+		seed             int
+	}{
+		"p88":  {[]string{"vgteama", "vgteamb", "vgteamc", "vgteamd"}, []string{"teams=1,1"}, -1},
+		"p88t": {[]string{"vgteama", "vgteamb"}, []string{"teams=0,2"}, -1},
+		"p88a": {[]string{"vgteama", "vgteamc"}, []string{"ai=2.9,5.7"}, 149}} {
+		t.Run(run, func(t *testing.T) {
+			t.Parallel()
+			probeScenarioWith(t, run, c.players, chars, c.seed, "", c.options, nil)
+		})
+	}
+}
+
+// TestSmallProbe: probe 89 (oracle/probes/p89-small.md), the same way: GameMakeAnim, all that is asked of a sound, AttackDist, MoveHitReset,
+// BindToTarget, TargetVelSet and a Statedef's velset with a third value of 0, each way about.
+func TestSmallProbe(t *testing.T) {
+	needGodot(t)
+	chars := compileAll(t, "vgsmall", "vgsmalla", "vgsmallb")
+	for run, players := range map[string][]string{"p89": {"vgsmalla", "vgsmallb"}, "p89x": {"vgsmallb", "vgsmalla"}} {
+		t.Run(run, func(t *testing.T) {
+			t.Parallel()
+			probeScenario(t, run, players, chars, -1)
+		})
+	}
+}
+
+// compileAll compiles the characters of one fixture, with the common states, each by its name.
+func compileAll(t *testing.T, fixture string, names ...string) map[string]*pushChar {
+	t.Helper()
+	dir := filepath.Dir(withCommon(t, fixture, names[0]+".def"))
+	chars := map[string]*pushChar{}
+	for _, name := range names {
+		ch, bc, err := compileChild(t, filepath.Join(dir, name+".def"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		chars[name] = &pushChar{ch: ch, bc: bc, skip: commonSkip(t, ch)}
+	}
+	return chars
 }

@@ -43,6 +43,8 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	var enemy: Entity = null
 	var enemy_1: Entity = null
 	var p2: Entity = null
+	var parent: Entity = null
+	var root: Entity = null
 
 	# [State 1000, speed]  ops.cns:65
 	# type = VelSet
@@ -3349,28 +3351,56 @@ static func state_1000(e: Entity, _owner: CharData) -> bool:
 	# trigger1 = 1
 	# fv = 252
 	# value = (rootdist x * 0 + 1) / 2
-	# Left out of this build: the trigger RootDist x is not ported yet
+	root = e.root()
+	if root != null:
+		round_f32[0] = e.rd_dist_x(root, e) * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.fvars[252] = round_f32[0]
+	else:
+		e.fvars[252] = 0.0
 
 	# [State 1000, row 252 not]  ops.cns:1930
 	# type = VarSet
 	# trigger1 = 1
 	# v = 252
 	# value = !((rootdist x * 0 + 1) / 2)
-	# Left out of this build: the trigger RootDist x is not ported yet
+	root = e.root()
+	if root != null:
+		round_f32[0] = e.rd_dist_x(root, e) * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.vars[252] = int(round_f32[0] == 0.0)
+	else:
+		e.vars[252] = 1
 
 	# [State 1000, row 253]  ops.cns:1936
 	# type = VarSet
 	# trigger1 = 1
 	# fv = 253
 	# value = (parentdist x * 0 + 1) / 2
-	# Left out of this build: the trigger ParentDist x is not ported yet
+	parent = e.parent()
+	if parent != null:
+		round_f32[0] = e.rd_dist_x(parent, e) * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.fvars[253] = round_f32[0]
+	else:
+		e.fvars[253] = 0.0
 
 	# [State 1000, row 253 not]  ops.cns:1942
 	# type = VarSet
 	# trigger1 = 1
 	# v = 253
 	# value = !((parentdist x * 0 + 1) / 2)
-	# Left out of this build: the trigger ParentDist x is not ported yet
+	parent = e.parent()
+	if parent != null:
+		round_f32[0] = e.rd_dist_x(parent, e) * 0.0
+		round_f32[0] = round_f32[0] + 1.0
+		round_f32[0] = round_f32[0] / 2.0
+		e.vars[253] = int(round_f32[0] == 0.0)
+	else:
+		e.vars[253] = 1
 
 	# [State 1000, row 254]  ops.cns:1948
 	# type = VarSet

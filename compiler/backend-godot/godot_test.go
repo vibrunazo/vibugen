@@ -10,8 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -162,96 +160,18 @@ func ops(t *testing.T) *ir.Character {
 	return opsIR
 }
 
-// opsLeftOut are probe 12's rows whose trigger the runtime does not port yet, and why: their 4 controllers (each
-// row's fvar and its ! twin) are left out of the comparison, and named here so the count cannot change unseen. Row
-// 246, Pos x, joined the comparison with the camera (step 6), row 249, ScreenPos x, with the screen's triggers
-// (step 6 stop C), rows 243 to 245, GetHitVar animtype, xveladd and guarded, with the hit's result (step 1c.1), row
-// 250, CameraPos x, with the pauses, whose fixture places its characters by it, rows 235 to 238, the projectiles' four times, with
-// the projectiles, and row 248, HitVel x, with probe 84.
-var opsLeftOut = map[int]string{
-	252: "RootDist x", 253: "ParentDist x",
-}
-
-var rowHeader = regexp.MustCompile(`^\[State 1000, row (\d+)( not)?\]$`)
-
-// opsSkip gives Options.Skip for the left-out rows, by the "file:line" Emit names a controller by.
-func opsSkip(t *testing.T, ch *ir.Character) map[string]string {
-	t.Helper()
-	skip := map[string]string{}
-	for _, st := range ch.States {
-		for _, c := range st.Controllers {
-			m := rowHeader.FindStringSubmatch(string(c.Header))
-			if m == nil {
-				continue
-			}
-			row, _ := strconv.Atoi(m[1])
-			if why, ok := opsLeftOut[row]; ok {
-				skip[fmt.Sprintf("%s:%d", filepath.Base(c.File), c.Line)] = "the trigger " + why + " is not ported yet"
-			}
-		}
-	}
-	if len(skip) != 2*len(opsLeftOut) {
-		t.Fatalf("%d controllers found for the %d left-out rows, not %d", len(skip), len(opsLeftOut), 2*len(opsLeftOut))
-	}
-	return skip
-}
-
-// TestOpsRefusals: the backend refuses exactly the left-out rows' controllers, each for its trigger, and nothing
-// else in ops.
-func TestOpsRefusals(t *testing.T) {
-	ch := ops(t)
-	out, err := Emit(ch, "ops", Options{})
-	if err != ErrRefused {
-		t.Fatalf("Emit: %v, want ErrRefused", err)
-	}
-	skip := opsSkip(t, ch)
-	got := map[string]bool{}
-	for _, r := range out.Refusals {
-		for _, l := range strings.Split(r, "\n") {
-			at := strings.Fields(l)[0]
-			why, ok := skip[at]
-			if !ok {
-				t.Errorf("refused, and not a left-out row: %s", l)
-				continue
-			}
-			trig := strings.TrimSuffix(strings.TrimPrefix(why, "the trigger "), " is not ported yet")
-			if !strings.Contains(l, "the trigger "+trig+", not ported yet") {
-				t.Errorf("%s: refused for another reason than %s: %s", at, trig, l)
-			}
-			got[at] = true
-		}
-	}
-	for at := range skip {
-		if !got[at] {
-			t.Errorf("%s: a left-out row's controller was not refused", at)
-		}
-	}
-}
-
-// TestOpsGolden writes ops's states with the left-out rows skipped, in the plain form (the golden files under
-// testdata/ops) and in the fallback form, and lists the rows left out. VG_UPDATE_GOLDEN=1 rewrites the golden files.
+// TestOpsGolden writes ops's states, of which nothing is refused, in the plain form (the golden files under testdata/ops) and in the
+// fallback form. VG_UPDATE_GOLDEN=1 rewrites the golden files.
 func TestOpsGolden(t *testing.T) {
 	ch := ops(t)
-	skip := opsSkip(t, ch)
-	var rows []int
-	for r := range opsLeftOut {
-		rows = append(rows, r)
-	}
-	sort.Ints(rows)
-	for _, r := range rows {
-		t.Logf("left out: row %d (%s)", r, opsLeftOut[r])
-	}
-	out, err := Emit(ch, "ops", Options{Skip: skip})
+	out, err := Emit(ch, "ops", Options{})
 	if err != nil {
 		t.Fatalf("Emit: %v\n%s", err, strings.Join(out.Refusals, "\n"))
-	}
-	if len(out.Skipped) != len(skip) {
-		t.Errorf("%d controllers skipped, want %d", len(out.Skipped), len(skip))
 	}
 	t.Logf("plain form: %d controllers; fallback form: %d", out.Plain, out.Fallback)
 	golden(t, filepath.Join("testdata", "ops"), out.Files)
 	noStale(t, filepath.Join("testdata", "ops"), out.Files)
-	fb, err := Emit(ch, "ops", Options{Skip: skip, Fallback: true})
+	fb, err := Emit(ch, "ops", Options{Fallback: true})
 	if err != nil {
 		t.Fatalf("Emit, fallback: %v\n%s", err, strings.Join(fb.Refusals, "\n"))
 	}
@@ -419,7 +339,7 @@ func TestTriggerTypes(t *testing.T) {
 			t.Errorf("%s: scope-table.md gives %q, the backend bool", name, result[name])
 		}
 	}
-	for key := range p2Trigs {
+	for key := range distTrigs {
 		if result[key] != "float, undefined" {
 			t.Errorf("%s: scope-table.md gives %q, the backend float, undefined", key, result[key])
 		}

@@ -1,0 +1,15 @@
+; A synthetic fixture character, written for vibugen: what a trace does not hold of GameMakeAnim, AttackDist, PlaySnd and ForceFeedback, as constants
+; and out of variables (compiler/backend-godot, TestStoredParams), and two triggers of a variable (TestExprsFourWay). Not run in IKEMEN GO as a character.
+[Info]
+name = "vgstored"
+displayname = "vgstored"
+mugenversion = 1.0
+localcoord = 640,480
+author = "vibugen"
+
+[Files]
+cmd = vgstored.cmd
+cns = vgstored.cns
+st = vgstored.cns
+stcommon = common1.cns
+anim = vgstored.air

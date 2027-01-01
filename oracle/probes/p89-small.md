@@ -33,3 +33,7 @@ What a `PlaySnd` asks beyond its number, its channel and its speed was in no tra
 | G | 520 | a third value of 0 changes nothing |
 
 Least sure of: the tick a contact is first read on, which the check leaves out.
+
+## Run (2027-01-01)
+
+Both ways about as the page says, on the first run: 207 checks each, 0 differ. Stock equal on 1,620 lines each, with the new observer in the headless build.

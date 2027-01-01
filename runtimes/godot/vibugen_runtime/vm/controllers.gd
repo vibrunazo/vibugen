@@ -94,7 +94,7 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 						Op.targetDrop_keepone:
 							crun.td_keep_one = Exp.eval_b(p[1][0], c)
 				crun.target_drop()
-		"targetBind", "targetState", "targetFacing", "targetLifeAdd", "targetPowerAdd":
+		"targetBind", "targetState", "targetFacing", "targetLifeAdd", "targetPowerAdd", "targetVelSet":
 			_target(ctrl["type"], ctrl["params"], c)
 		"pause":
 			_pause(ctrl["params"], c)
@@ -108,6 +108,48 @@ static func run_controller(ctrl: Dictionary, c: Entity) -> bool:
 						crun.hit_add(Exp.eval_i(p[1][0], c))
 		"explod":
 			_explod(ctrl["params"], c)
+		"gameMakeAnim":
+			_game_make_anim(ctrl["params"], c)
+		"bindToTarget":
+			_bind_to_target(ctrl["params"], c)
+		"stopSnd": # stopSnd.Run (bytecode.go 11302-11325)
+			for p in ctrl["params"]:
+				if p[0] != Op.stopSnd_channel:
+					Unported.reached("StopSnd's parameter %d" % p[0])
+					return false
+				c.stop_sound(Exp.eval_i(p[1][0], c))
+		"sndPan": # sndPan.Run (bytecode.go 11336-11366)
+			c.snd_begin()
+			for p in ctrl["params"]:
+				match p[0]:
+					Op.sndPan_channel:
+						c.snd_channel = Exp.eval_i(p[1][0], c)
+					Op.sndPan_pan:
+						c.snd_pan = Exp.eval_f(p[1][0], c)
+					Op.sndPan_abspan:
+						c.snd_set_abs_pan(Exp.eval_f(p[1][0], c))
+					_:
+						Unported.reached("SndPan's parameter %d" % p[0])
+						return false
+			c.pan_sound()
+		"attackDist":
+			for p in ctrl["params"]:
+				if p[0] != Op.attackDist_x:
+					Unported.reached("AttackDist's parameter %d" % p[0])
+					return false
+				for i in p[1].size():
+					c.attack_dist(i, Exp.eval_f(p[1][i], c))
+		"moveHitReset":
+			for p in ctrl["params"]:
+				if p[0] == Op.moveHitReset_redirectid:
+					Unported.reached("MoveHitReset's redirectid")
+					return false
+			c.move_hit_reset()
+		"forceFeedback": # a gamepad's shake (bytecode.go 11761-11830) is not kept; what working out its values changes is changed
+			for p in ctrl["params"]:
+				if p[0] != Op.forceFeedback_waveform:
+					for x: PackedByteArray in p[1]:
+						Exp.run(x, c)
 		"projectile":
 			_projectile(ctrl["params"], c)
 		"helper":
@@ -435,8 +477,8 @@ static func _var_random(params: Array, c: Entity) -> bool:
 
 
 # playSnd.Run (bytecode.go 5103-5190), as far as ported: value (its prefix, the string's bytes, then group and number),
-# channel, volume and freqmul, in stored order; then Char.playSound, recorded as the sound event. Any other parameter
-# stops the run; the loop count it sets is read only by the audio, which is not ported
+# channel, lowpriority, loop, the two volumes, the two pans and freqmul, in stored order; then Char.playSound, recorded as the sound
+# event. Any other parameter stops the run
 static func _play_snd(params: Array, c: Entity) -> bool:
 	var crun := _redirected(c, params, Op.playSnd_redirectid, "PlaySnd")
 	if crun == null:
@@ -453,8 +495,18 @@ static func _play_snd(params: Array, c: Entity) -> bool:
 				crun.snd_set_channel(Exp.eval_i(p[1][0], c))
 			Op.playSnd_volume:
 				crun.snd_add_volume(Exp.eval_i(p[1][0], c))
+			Op.playSnd_volumescale:
+				crun.snd_set_volume(Exp.eval_i(p[1][0], c))
 			Op.playSnd_freqmul:
 				crun.snd_set_freqmul(Exp.eval_f(p[1][0], c))
+			Op.playSnd_lowpriority:
+				crun.snd_low_priority = Exp.eval_b(p[1][0], c)
+			Op.playSnd_loop:
+				crun.snd_loop = Exp.eval_b(p[1][0], c)
+			Op.playSnd_pan:
+				crun.snd_pan = Exp.eval_f(p[1][0], c)
+			Op.playSnd_abspan:
+				crun.snd_set_abs_pan(Exp.eval_f(p[1][0], c))
 			_:
 				Unported.reached("PlaySnd's parameter %d" % p[0])
 				return false
@@ -823,7 +875,9 @@ static func _target(type: String, params: Array, c: Entity) -> void:
 		"targetState": [Op.targetState_id, Op.targetState_redirectid],
 		"targetFacing": [Op.targetFacing_id, Op.targetFacing_redirectid],
 		"targetLifeAdd": [Op.targetLifeAdd_id, Op.targetLifeAdd_redirectid],
-		"targetPowerAdd": [Op.targetPowerAdd_id, Op.targetPowerAdd_redirectid]}
+		"targetPowerAdd": [Op.targetPowerAdd_id, Op.targetPowerAdd_redirectid],
+		"targetVelSet": [Op.targetVelSet_id, Op.targetVelSet_redirectid]}
+	var axes := [] # TargetVelSet's
 	var crun := _redirected(c, params, ids[type][1], type[0].to_upper() + type.substr(1))
 	if crun == null:
 		return
@@ -842,6 +896,9 @@ static func _target(type: String, params: Array, c: Entity) -> void:
 			["targetState", Op.targetState_value], ["targetFacing", Op.targetFacing_value], \
 			["targetLifeAdd", Op.targetLifeAdd_value], ["targetPowerAdd", Op.targetPowerAdd_value]:
 				crun.tg_value = Exp.eval_i(x, c)
+			["targetVelSet", Op.targetVelSet_x], ["targetVelSet", Op.targetVelSet_y]:
+				axes.append(0 if p[0] == Op.targetVelSet_x else 1)
+				crun.tg_pos[axes[-1]] = Exp.eval_f(x, c)
 			["targetLifeAdd", Op.targetLifeAdd_kill]:
 				crun.tg_kill = Exp.eval_b(x, c)
 			["targetLifeAdd", Op.targetLifeAdd_absolute]:
@@ -859,6 +916,33 @@ static func _target(type: String, params: Array, c: Entity) -> void:
 			crun.target_life_add()
 		"targetPowerAdd":
 			crun.target_power_add()
+		"targetVelSet":
+			for axis: int in axes:
+				crun.target_vel_set(axis)
+
+
+# bindToTarget.Run (bytecode.go 9774-9811): the parameters in stored order, then Char.bindToTarget
+static func _bind_to_target(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.bindToTarget_redirectid, "BindToTarget")
+	if crun == null:
+		return
+	crun.bt_begin()
+	for p in params:
+		match p[0]:
+			Op.bindToTarget_id:
+				crun.tg_id = Exp.eval_i(p[1][0], c)
+			Op.bindToTarget_time:
+				crun.tg_time = Exp.eval_i(p[1][0], c)
+			Op.bindToTarget_pos:
+				crun.tg_pos.x = Exp.eval_f(p[1][0], c)
+				if p[1].size() > 1:
+					crun.tg_pos.y = Exp.eval_f(p[1][1], c)
+				if p[1].size() > 2:
+					crun.tg_part = ["H", "M", ""][Exp.eval_i(p[1][2], c)]
+			_:
+				Unported.reached("BindToTarget's parameter %d" % p[0])
+				return
+	crun.bind_to_target()
 
 
 # pause.Run (bytecode.go 10421-10447): the parameters in stored order, then Char.setPauseTime
@@ -914,7 +998,7 @@ static func _super_pause(params: Array, c: Entity) -> void:
 			Op.superPause_unhittable:
 				crun.sp_unhittable = Exp.eval_b(x, c)
 			Op.superPause_sound:
-				crun.snd_begin()
+				crun.sp_sound_begin()
 				crun.snd_ffx = x.get_string_from_utf8()
 				crun.snd_group = Exp.eval_i(p[1][1], c)
 				if p[1].size() > 2:
@@ -991,6 +1075,29 @@ static func _explod(params: Array, c: Entity) -> void:
 			_:
 				Unported.reached("Explod's parameter %d" % p[0])
 	crun.explod_end()
+
+
+# gameMakeAnim.Run (bytecode.go 7214-7275): the parameters in stored order, then its place and its action
+static func _game_make_anim(params: Array, c: Entity) -> void:
+	var crun := _redirected(c, params, Op.gameMakeAnim_redirectid, "GameMakeAnim")
+	if crun == null or not crun.game_anim_begin():
+		return
+	for p in params:
+		var v: Array = p[1]
+		match p[0]:
+			Op.gameMakeAnim_pos:
+				for i in v.size():
+					crun.explod.relative[i] = Exp.eval_f(v[i], c)
+			Op.gameMakeAnim_random:
+				for i in v.size():
+					crun.explod_random(i, Exp.eval_f(v[i], c))
+			Op.gameMakeAnim_under:
+				crun.explod.layer = 0 if Exp.eval_b(v[0], c) else 1
+			Op.gameMakeAnim_anim:
+				crun.explod.set_anim(v[0].get_string_from_utf8(), Exp.eval_i(v[1], c))
+			_:
+				Unported.reached("GameMakeAnim's parameter %d" % p[0])
+	crun.game_anim_end()
 
 
 # projectile.Run (bytecode.go 8098-8421): the parameters in stored order, any other than its own its HitDef's, then its place and its action

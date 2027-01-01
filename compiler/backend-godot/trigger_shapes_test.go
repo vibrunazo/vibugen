@@ -226,7 +226,7 @@ func compileText(t *testing.T, cns string) (*ir.Character, []byte) {
 
 // changingReads are the reads that change something, named here once more: taken from quietReads, one marked quiet by
 // mistake would leave the shapes that show it.
-var changingReads = []string{"P2BodyDist", "P2Dist", "P2Name", "Random", "enemynear", "p2"}
+var changingReads = []string{"P2BodyDist", "P2Dist", "P2Name", "P4Name", "Random", "enemynear", "p2"}
 
 // firstLoud names the first read or assignment in n that changes something.
 func firstLoud(n *ir.Node) string {

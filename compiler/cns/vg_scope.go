@@ -94,7 +94,7 @@ func vgScopeCheck(ch *ir.Character) []ScopeUse {
 				}
 			}
 			for _, p := range st.Def {
-				if p.Name == "velset" && len(p.Values) > 2 { // IKEMEN GO's third axis
+				if p.Name == "velset" && len(p.Values) > 2 && !vgZero(p.Values[2].Expr) { // IKEMEN GO's third axis, where 0 changes nothing
 					add("statedef:velset.z", st.File, vgLineOf(p.Line, st.Line))
 				}
 			}
@@ -261,6 +261,11 @@ func vgLineOf(line, fallback int) int {
 		return line
 	}
 	return fallback
+}
+
+// vgZero is whether an expression is the number 0
+func vgZero(n *ir.Node) bool {
+	return n != nil && (n.Kind == "Int" && n.Int == 0 || n.Kind == "Float" && n.Float != nil && *n.Float == 0)
 }
 
 // vgScopeNodes adds the IKEMEN GO-only triggers and redirects of an expression, at the first of the given source

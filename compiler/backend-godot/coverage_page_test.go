@@ -294,7 +294,9 @@ func coverageText(t *testing.T, kfm *reached) string {
 	w("|---|---|---|---|---|")
 	for _, run := range runs {
 		c := cov[run]
-		w("| %s | %s | %s | %s | %s |", run, c.players[0], numbers(sortedInts(c.entered[0])), c.players[1], numbers(sortedInts(c.entered[1])))
+		for i := 0; i+1 < len(c.players); i += 2 { // a team's second players on a line of their own
+			w("| %s | %s | %s | %s | %s |", run, c.players[i], numbers(sortedInts(c.entered[i])), c.players[i+1], numbers(sortedInts(c.entered[i+1])))
+		}
 	}
 	return b.String()
 }

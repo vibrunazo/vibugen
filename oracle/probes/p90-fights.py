@@ -23,11 +23,14 @@ def text(path):
 
 
 def found():
-    """The folder's name: its .def. Of several the shortest name, as TestBenchmarkCount does."""
+    """The folder's name: its .def. Of several the one named as its folder is, else the shortest name, as TestBenchmarkCount does."""
+    def named(path):
+        return os.path.basename(path)[:-4].lower() == os.path.basename(os.path.dirname(path)).lower()
+
     out = {}
     for base, deep in (("../community-chars", 1), ("../community-chars", 2), ("../engines/mugen-1.1b1/mugen-1.1b1/chars", 1)):
         root = os.path.normpath(os.path.join(REPO, base))
-        for path in sorted(glob.glob(os.path.join(root, *["*"] * deep, "*.def")), key=len, reverse=True):
+        for path in sorted(glob.glob(os.path.join(root, *["*"] * deep, "*.def")), key=lambda p: (named(p), -len(p))):
             t = text(path)
             if re.search(r"(?im)^\s*cmd\s*=", t) and re.search(r"(?im)^\s*cns\s*=", t):
                 out[os.path.relpath(path, root).split(os.sep)[0]] = path
@@ -55,7 +58,7 @@ def main():
         subprocess.run([sys.executable, "-B", os.path.join(REPO, "oracle/probes/fight-gen.py"), *[cmd_of(defs[n]) for n in pair], str(seed), str(TICKS), script, "200"],
                        check=True, stdout=subprocess.DEVNULL)
         slot = free.pop()
-        rel = os.path.relpath(os.path.join(work, "chars"), REPO).replace("\\", "/")
+        rel = subprocess.run(["bash", "-c", 'realpath --relative-to="$(cd "$1" && pwd)" "$(cd "$2" && pwd)"', "-", REPO, os.path.join(work, "chars")], check=True, capture_output=True, text=True).stdout.strip()
         env = dict(os.environ, VG_ENGINE=engine, VG_STCOMMON="common/vibugen-common.cns", VG_CHARS=" ".join(f"{rel}/{n}" for n in sorted(set(pair))))
         args = ["bash", "oracle/run.sh", release, os.path.join(work, f"run{slot}").replace("\\", "/"), script.replace("\\", "/"), work.replace("\\", "/")]
         for side, n in zip(("-p1", "-p2"), pair):

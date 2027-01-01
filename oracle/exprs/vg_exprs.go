@@ -91,6 +91,10 @@ type vgXPlayer struct {
 	Minus         int8       `json:"minus"`
 	MugenVersion  *[2]uint16 `json:"mugenversion"`
 	IkemenVersion *[3]uint16 `json:"ikemenversion"`
+	// probe 88's: data.power and data.liedown.time, and sys.aiLevel's (bits)
+	DataPower int32  `json:"data_power"`
+	LieDown   int32  `json:"liedown_time"`
+	AILevel   uint32 `json:"ai_level"`
 }
 
 type vgXScenario struct {
@@ -247,7 +251,8 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 		// its own character's localcoord, which constp reads through the state owner (ss.sb.playerNo)
 		gi.localcoord = [2]int32{p.LocalCoord, p.LocalCoord * 3 / 4}
 		c.ss.sb.playerNo, c.minus = p.Owner, p.Minus
-		gi.data.life = p.DataLife
+		gi.data.life, gi.data.power, gi.data.liedown.time = p.DataLife, p.DataPower, p.LieDown
+		sys.aiLevel[p.Slot] = math.Float32frombits(p.AILevel)
 		gi.data.fall.defence_mul = math.Float32frombits(p.DefenceMul)
 		for name, bits := range p.Scaled {
 			v := math.Float32frombits(bits)
@@ -258,6 +263,12 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 				gi.velocity.walk.back = v
 			case "velocity.run.fwd.x":
 				gi.velocity.run.fwd[0] = v
+			case "velocity.run.fwd.y":
+				gi.velocity.run.fwd[1] = v
+			case "velocity.runjump.back.x":
+				gi.velocity.runjump.back[0] = v
+			case "movement.airjump.height":
+				gi.movement.airjump.height = v
 			case "velocity.run.back.x":
 				gi.velocity.run.back[0] = v
 			case "velocity.run.back.y":
@@ -401,6 +412,17 @@ func vgXSetUp(s *vgXScenario, ch vgXChar) *Char {
 	// power sharing on, as IKEMEN GO's defaultConfig.ini sets it and the pin leaves it: a partner (slots 2 and 3)
 	// reads its side's first player's power
 	sys.cfg.Options.Team.PowerShare = true
+	// and with it the maximum, as SetupCharRoundStart gives it when a round begins (system.go 4233-4246)
+	for i, p := range sys.chars {
+		if len(p) > 0 && p[0].teamside != -1 {
+			pmax := Max(sys.cgi[i&1].data.power, sys.cgi[i].data.power)
+			for j := i & 1; j < MaxSimul*2; j += 2 {
+				if len(sys.chars[j]) > 0 {
+					sys.chars[j][0].powerMax = pmax
+				}
+			}
+		}
+	}
 	// roundState() reads these (system.go 1646-1661)
 	sys.postMatchFlg, sys.finishType, sys.intro = false, FT_NotYet, 0
 	if sys.fightScreen.round == nil { // no fight screen is loaded

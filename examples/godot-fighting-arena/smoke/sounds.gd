@@ -2,12 +2,13 @@
 # arena/sounds.gd by hand, and what it does with them. The files expected are written here, from the list in
 # effects/sounds/README.md, not read from the list the arena reads. It checks each common sound's file; that each of
 # Bola's own decodes to the length and rate the compiler's reader found; the level and pitch; that a sound cuts, or
-# does not cut, another; that a hit ends what it should; and that a missing sound is silent. Whether each attack asks
+# does not cut, another; that a hit and a StopSnd end what they should; that a loop goes on; and that a missing sound is silent. Whether each attack asks
 # for the right sound is smoke/attacks.gd's. It prints one SOUND line for each check and "SOUNDS ..." at the end, and
 # quits 0, or 1 when a check failed.
 extends SceneTree
 
 const Quiet = preload("res://smoke/quiet.gd")
+const SoundEvent = preload("res://vibugen_runtime/core/sound_event.gd")
 const COMMON := {[5, 0]: "hit_light.wav", [5, 1]: "hit_medium.wav", [5, 2]: "hit_hard.wav", [5, 3]: "hit_heavy.wav",
 	[5, 4]: "hit_slam.wav", [6, 0]: "guard.wav", [7, 0]: "land_light.wav", [7, 1]: "land_medium.wav",
 	[7, 2]: "land_hard.wav", [20, 0]: "super.wav"}
@@ -67,9 +68,32 @@ func _process(_delta: float) -> bool:
 	_play([_ask(p1, "f", 7, 2), _ask(p1, "f", 7, 1), _ask(p1, "f", 7, 0, 3)])
 	_check("no channel cuts nothing", _on(0) == ["land_hard.wav", "land_medium.wav", "land_light.wav"])
 	_fresh()
-	_play([_ask(p1, "f", 7, 2, 0, 1.0, 100, true), _ask(p1, "f", 7, 1, 1), _ask(p2, "f", 7, 2, 0, 1.0, 100, true), [p1]])
+	_play([_ask(p1, "f", 7, 2, 0, 1.0, 100, true), _ask(p1, "f", 7, 1, 1), _ask(p2, "f", 7, 2, 0, 1.0, 100, true),
+		SoundEvent.new(SoundEvent.STOP_ON_GET_HIT, p1)])
 	_check("a hit ends the marked sounds of the player hit", _on(0) == ["land_medium.wav"] and _on(1) == ["land_hard.wav"] and
 		not _started[0].playing)
+	var any_order := func(names: Array) -> Array: # a place whose sound has ended is taken again, so they are in no order
+		names.sort()
+		return names
+	for stop: Array in [[3, ["land_light.wav", "land_medium.wav"], ["land_hard.wav"]], [-2, [], ["land_hard.wav"]], [-1, [], []],
+			[4, ["land_hard.wav", "land_light.wav", "land_medium.wav"], ["land_hard.wav"]]]:
+		_fresh()
+		_play([_ask(p1, "f", 7, 2, 3), _ask(p1, "f", 7, 1, 2), _ask(p1, "f", 7, 0), _ask(p2, "f", 7, 2, 3), _stop(p1, stop[0])])
+		_check("StopSnd of channel %d" % stop[0], any_order.call(_on(0)) == stop[1] and _on(1) == stop[2])
+	_fresh()
+	_play([_ask(p1, "f", 7, 2, 3), _low(_ask(p1, "f", 7, 1, 3)), _low(_ask(p1, "f", 7, 0, 2))])
+	_check("lowpriority leaves the sound on its channel", any_order.call(_on(0)) == ["land_hard.wav", "land_light.wav"] and _started[1] == null)
+	_fresh()
+	var looped := _ask(p1, "f", 5, 0, 1)
+	looped.loop = true
+	_play([looped])
+	for i in 60:
+		_play([])
+	var s: AudioStreamWAV = _started[0].stream
+	_check("a loop goes on, all of it", _on(0).size() == 1 and s.loop_mode == AudioStreamWAV.LOOP_FORWARD and s.loop_begin == 0 and
+		absf(s.loop_end - s.get_length() * s.mix_rate) < 1.0 and load("res://effects/sounds/hit_light.wav").loop_mode == AudioStreamWAV.LOOP_DISABLED)
+	_play([_stop(p1, 1)])
+	_check("until it is stopped", _on(0) == [] and not _started[0].playing)
 	_fresh()
 	_play([_ask(p1, "f", 5, 0, 1)])
 	for i in 17:
@@ -84,6 +108,8 @@ func _process(_delta: float) -> bool:
 		_play([_ask(p1, "f", 7, 2 if i < 31 else 0)])
 	_check("with 32 sounding, the oldest on no channel goes", _on(0) == ["land_medium.wav", "land_light.wav",
 		"land_light.wav"] + range(29).map(func(_i): return "land_hard.wav"))
+	_play([_low(_ask(p1, "f", 7, 1))])
+	_check("and lowpriority takes no place", _started[-1] == null and _on(0).count("land_medium.wav") == 1)
 	_fresh()
 	_play([_ask(p1, "f", 7, 2, 32), _ask(p1, "f", 7, 1, 32), _ask(p1, "f", 7, 2, 31), _ask(p1, "f", 7, 0, 31)])
 	_check("a channel of 32 or more is no channel", _on(0) == ["land_hard.wav", "land_medium.wav", "land_light.wav"])
@@ -100,8 +126,8 @@ func _process(_delta: float) -> bool:
 	e.play_sound()
 	e.snd_set_channel(0)
 	e.play_sound()
-	_check("PlaySnd marks a sound on channel 0 and no other", _arena.world.sound_events == [[e.id, "", -1, 0, 1, 1.0, 100, false],
-		[e.id, "", -1, 0, 0, 1.0, 100, true]])
+	_check("PlaySnd marks a sound on channel 0 and no other", _arena.world.sound_events.map(func(ev): return [ev.id, ev.channel,
+		ev.stop_on_get_hit]) == [[e.id, 1, false], [e.id, 0, true]])
 
 	print("SOUNDS %d checks, %d failed: %s" % [_checks, _bad, "PASS" if _bad == 0 else "FAIL"])
 	_finish(1 if _bad > 0 else 0)
@@ -114,8 +140,27 @@ func _finish(code: int) -> void:
 	quit(code)
 
 
-func _ask(id: int, prefix: String, group: int, number: int, channel := -1, freqmul := 1.0, volume := 100, stops := false) -> Array:
-	return [id, prefix, group, number, channel, freqmul, volume, stops]
+func _ask(id: int, prefix: String, group: int, number: int, channel := -1, freqmul := 1.0, volume := 100, stops := false) -> SoundEvent:
+	var ev := SoundEvent.new(SoundEvent.PLAY, id)
+	ev.ffx = prefix
+	ev.group = group
+	ev.number = number
+	ev.channel = channel
+	ev.freqmul = freqmul
+	ev.volume = volume
+	ev.stop_on_get_hit = stops
+	return ev
+
+
+func _low(ev: SoundEvent) -> SoundEvent:
+	ev.low_priority = true
+	return ev
+
+
+func _stop(id: int, channel: int) -> SoundEvent:
+	var ev := SoundEvent.new(SoundEvent.STOP, id)
+	ev.channel = channel
+	return ev
 
 
 func _fresh() -> void:

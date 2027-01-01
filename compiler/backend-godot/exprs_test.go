@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -356,6 +357,10 @@ type xPlayer struct {
 	Minus         int8       `json:"minus"`
 	MugenVersion  *[2]uint16 `json:"mugenversion"`
 	IkemenVersion *[3]uint16 `json:"ikemenversion"`
+	// probe 88's: data.power and data.liedown.time, and how well the engine plays it, as 32 bits
+	DataPower int32  `json:"data_power"`
+	LieDown   int32  `json:"liedown_time"`
+	AILevel   uint32 `json:"ai_level"`
 }
 
 type xScenario struct {
@@ -450,6 +455,8 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 	r9 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xa2))  // [Size]'s yscale (step 1c.5), apart for the same reason
 	r10 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xd3)) // the HitDef's attribute (step 1d.3), apart for the same reason
 	r11 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xe4)) // the sizes a helper may have of its own, and LifeMax, apart for the same reason
+	r12 := rand.New(rand.NewSource(int64(h.Sum64()) ^ 0xf5)) // probe 88's, apart for the same reason
+	late := []string{"velocity.run.fwd.y", "velocity.runjump.back.x", "movement.airjump.height"}
 	fallConst := func(name string) bool {
 		return strings.Contains(name, ".gethit.") || strings.HasPrefix(name, "movement.down.")
 	}
@@ -506,7 +513,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 				DataLife: pickI(), DefenceMul: math.Float32bits([]float32{1, 2, 0.5, 1.5}[r.Intn(4)]), Time: pickI(),
 				Scaled: map[string]uint32{}}
 			for _, name := range velocityConsts {
-				if fallConst(name) {
+				if fallConst(name) || slices.Contains(late, name) {
 					continue
 				}
 				if strings.HasPrefix(name, "velocity.airjump.") {
@@ -516,7 +523,7 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 				}
 			}
 			for _, name := range movementConsts {
-				if !fallConst(name) && name != "movement.yaccel" {
+				if !fallConst(name) && name != "movement.yaccel" && !slices.Contains(late, name) {
 					p.Scaled[name] = pickF3()
 				}
 			}
@@ -548,6 +555,14 @@ func scenarios(name string, width int32, read map[string]map[int32]bool, n int) 
 				p.HitDefAttr |= math.MinInt32
 			}
 			p.Name = []string{"Bola", "pokebola", "vgcmd", "", "ÉCLAIR", "İl"}[r5.Intn(6)]
+			for _, name := range late {
+				p.Scaled[name] = math.Float32bits(append(edgeFloats, -5.5, 35)[r12.Intn(len(edgeFloats)+2)])
+			}
+			p.DataPower, p.LieDown = []int32{0, 1000, 3000, math.MaxInt32, -5}[r12.Intn(5)], edgeInts[r12.Intn(len(edgeInts))]
+			p.AILevel = math.Float32bits([]float32{0, 0, 1, 2.9, 5.7, 8}[r12.Intn(6)])
+			if strings.Contains(name, "vgteam") { // whose triggers ask for its four names
+				p.Name = "vgTeam" + "abcd"[r12.Intn(4):][:1]
+			}
 			p.NameLow = strings.ToLower(p.Name)
 			p.EdgeWidth = [2]uint32{math.Float32bits([]float32{0, 0, 30, 12.5, -5}[r6.Intn(5)]),
 				math.Float32bits([]float32{0, 0, 10, 3, -2.5}[r6.Intn(5)])}

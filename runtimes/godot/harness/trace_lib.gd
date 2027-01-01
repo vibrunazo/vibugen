@@ -8,6 +8,7 @@ const World = preload("res://vibugen_runtime/core/world.gd")
 const CharData = preload("res://vibugen_runtime/core/char_data.gd")
 const AnimClock = preload("res://vibugen_runtime/core/anim_clock.gd")
 const Support = preload("res://vibugen_runtime/core/support.gd")
+const SoundEvent = preload("res://vibugen_runtime/core/sound_event.gd")
 const Unported = preload("res://vibugen_runtime/core/unported.gd")
 const Stage = preload("res://vibugen_runtime/core/stage.gd")
 const CharVM = preload("res://vibugen_runtime/vm/char_vm.gd")
@@ -45,6 +46,9 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 			e.commands = CommandList.new(InputBuffer.new())
 			e.commands.add_rows(data.commands)
 		world.add_player(e)
+	for t in range(0, seed_tick + 1): # the ids given so far
+		for e_line in ticks[t]["E"] if ticks.has(t) else []:
+			world.last_id = maxi(world.last_id, int(e_line[3]))
 	seed_inputs(world, ticks)
 	world.choose_palettes()
 	# the generator, from the seed tick's G line, which the headless observer writes at the tick's end
@@ -73,7 +77,7 @@ static func world_from(ticks: Dictionary, char_names: String, seed_tick: int, vm
 # tick 0, which hold no key (probe 30), given to the commands with the facing the reset left.
 static func world_at_start(trace_path: String, ticks: Dictionary, char_names: String, vm: bool, inputs := {},
 		stage_path := "", start_life := [-1, -1],
-		start_power := [-1, -1]) -> World:
+		start_power := [-1, -1], modes := [0, 0]) -> World:
 	InputReader.method = 0 # the pin's SOCDResolution (oracle/config/config.ini), not the runtime's shipped 4
 	var names := char_names.split(",")
 	var datas := {}
@@ -106,6 +110,7 @@ static func world_at_start(trace_path: String, ticks: Dictionary, char_names: St
 	seed_inputs(world, ticks)
 	world.start_life = start_life
 	world.start_power = start_power
+	world.team_mode = modes
 	world.start_match()
 	if not inputs.is_empty():
 		for e in world.players:
@@ -510,10 +515,12 @@ static func seed_player(f: PackedStringArray, w_lines: Array, data: CharData) ->
 	return e
 
 
-# The players and the helpers in the order they were made, which is IKEMEN GO's creationOrder and the trace's slots
+# The players by their number, then the helpers in the order they were made, which is IKEMEN GO's creationOrder and the trace's slots
 static func everyone(world: World) -> Array[Entity]:
-	var all := world.run_order.duplicate()
-	all.sort_custom(func(a: Entity, b: Entity) -> bool: return a.id < b.id)
+	var helpers := world.run_order.filter(func(e: Entity) -> bool: return e.helper_index != 0)
+	helpers.sort_custom(func(a: Entity, b: Entity) -> bool: return a.id < b.id)
+	var all: Array[Entity] = []
+	all.assign(world.players + helpers)
 	return all
 
 
@@ -575,10 +582,15 @@ static func write_tick(out: FileAccess, t: int, world: World, v_lines: Array,
 		int(c.snap_to_target), bits(c.prev_leftest), bits(c.prev_rightest), bits(c.prev_highest), bits(c.prev_lowest)])
 	out.store_line("G t=%d seed=%d" % [t, world.randseed])
 	for s in world.sound_events:
-		if s.size() == 1: # a hit stopped the entity's flagged sounds: no Z line, the observer writes none
-			continue
-		out.store_line("Z t=%d snd id=%d ffx=%s group=%d number=%d channel=%d freqmul=%s" % [t, s[0], s[1], s[2], s[3],
-			s[4], bits(s[5])])
+		match s.kind: # a hit that stopped the entity's flagged sounds has no Z line: the observer writes none
+			SoundEvent.PLAY:
+				out.store_line("Z t=%d snd id=%d ffx=%s group=%d number=%d channel=%d freqmul=%s vol=%d low=%d loop=%d pan=%s abs=%d" % [t,
+					s.id, s.ffx, s.group, s.number, s.channel, bits(s.freqmul), s.volume, int(s.low_priority), -int(s.loop), bits(s.pan),
+					int(s.abs_pan)])
+			SoundEvent.STOP:
+				out.store_line("Z t=%d stop id=%d channel=%d" % [t, s.id, s.channel])
+			SoundEvent.PAN:
+				out.store_line("Z t=%d pan id=%d channel=%d pan=%s abs=%d" % [t, s.id, s.channel, bits(s.pan), int(s.abs_pan)])
 	world.sound_events.clear()
 	var all := everyone(world)
 	for e in all:

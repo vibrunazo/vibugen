@@ -18,7 +18,7 @@ import time
 
 import sweep
 
-ASKED = {'TestOpsBench', 'TestExportBench', 'TestLoadTime', 'TestKfmMatches', 'TestBenchmarkCount'}  # VG_BENCH, VG_BENCH_EXPORT, VG_LOADTIME, VG_KFM, VG_COUNT
+ASKED = {'TestOpsBench', 'TestExportBench', 'TestLoadTime', 'TestKfmMatches', 'TestBenchmarkCount', 'TestLocalFights'}  # VG_BENCH, VG_BENCH_EXPORT, VG_LOADTIME, VG_KFM, VG_COUNT, VG_FIGHTS
 OWN_APPDATA = {'TestHalt'}  # exports a game: the templates are in the user's folder; its projects have names of their own
 LONG = ['TestKOProbe', 'TestGuardProbe', 'TestFallProbe58i', 'TestExprsFourWay', 'TestBindProbe', 'TestPauseProbe',
         'TestGoldenImage', 'TestHitProbe', 'TestFallProbe', 'TestEdgeProbe', 'TestCustomStateProbe', 'TestPushProbe',

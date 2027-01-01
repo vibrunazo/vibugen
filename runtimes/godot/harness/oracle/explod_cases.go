@@ -182,6 +182,24 @@ func runExplods(chars []*Char, op *explodOp) string {
 			}
 			e.setPos(c)
 			c.commitExplod(i)
+		case "game": // gameMakeAnim.Run (bytecode.go 7220-7272), its parameters read: Pos and Vel's pos and random, Scale the draw offset
+			e, i := c.spawnExplod()
+			if e == nil {
+				break
+			}
+			x := s.Made
+			e.id, e.layerno, e.sprpriority, e.ownpal = 0, 1, math.MinInt32, true
+			e.relativePos = f32s3(x.Pos)
+			if x.Under {
+				e.layerno = 0
+			}
+			e.anim_ffx, e.animNo = x.Ffx, x.Anim
+			c.size.draw.offset = [2]float32{f32(x.Scale[0]), f32(x.Scale[1])}
+			e.relativePos[0] -= float32(c.size.draw.offset[0])
+			e.relativePos[1] -= float32(c.size.draw.offset[1])
+			e.setPos(c)
+			c.commitExplod(i)
+			c.size.draw.offset = [2]float32{}
 		case "frame":
 			vgBegins, vgEnds, vgInterpolation = s.Begins, s.Ends, f32(s.Spd)
 			sys.explodUpdate()
@@ -270,6 +288,7 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 		x.Loop = int32(r.Intn(len(x.Times)))
 		return x
 	}
+	rg := rand.New(rand.NewSource(20270101)) // GameMakeAnim's, drawn apart so the cases stay as they were
 	for i := 0; i < cases; i++ {
 		chars := drawChars(r, 3, false)
 		drawOwn(r, chars, []int32{0, 5050}, own)
@@ -301,6 +320,12 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 			return explodStep{What: "make", C: c, Made: x}
 		}
 		for n := 14 + r.Intn(10); n > 0; n-- {
+			if rg.Intn(6) == 0 {
+				num := func(n int, k float32) string { return encF(float32(rg.Intn(2*n+1)-n) * k) }
+				op.Steps = append(op.Steps, explodStep{What: "game", C: rg.Intn(3), Made: &explodMade{Anim: []int32{0, 1, 0, 9, 120}[rg.Intn(5)],
+					Ffx: []string{"f", "f", "", "s"}[rg.Intn(4)], Pos: [3]string{num(60, 0.7), num(60, 0.7), encF(0)},
+					Scale: [2]string{num(8, 0.5), num(8, 1.25)}, Under: rg.Intn(3) == 0}})
+			}
 			s := explodStep{C: r.Intn(3)}
 			switch d := r.Intn(20); {
 			case d < 6:
@@ -334,6 +359,7 @@ func genExplods(r *rand.Rand, stage func() camStage, emit func(camCase) string) 
 				s.Made.Anim, s.Made.Ffx = 0, ""
 				op.Steps = append(op.Steps, s)
 			}
+			op.Steps = append(op.Steps, explodStep{What: "game", C: i % 3, Made: &explodMade{Ffx: "f", Pos: [3]string{encF(1), encF(2), encF(0)}, Scale: [2]string{encF(0), encF(0)}}})
 			op.Steps = append(op.Steps, explodStep{What: "dust", C: i % 3, Places: place(), Acttmp: 3, Id: 1}, explodStep{What: "remove", C: i % 3, Id: 1}, make1(i%3), explodStep{What: "frame", Begins: true, Ends: true, Spd: encF(1)})
 		}
 		res := emit(camCase{Kind: "explods", Stage: stage(), Chars: chars, Op: &ownOp{Explods: op}})

@@ -32,3 +32,18 @@ The first part of step A (docs/benchmark-count.md): the triggers `NumEnemy`, `Na
 - the distances from where both stood at the end of the tick before, whole numbers for c's helpers alone.
 
 Least sure of: whether `d`, who waits in turns, counts as b's partner (`sys.chars[3]` may hold him by then), and the levels, which the replay of a run may set again.
+
+## Run (2027-01-01)
+
+The first run, on the headless build, agreed with the page in the fight played by the engine (180 checks) and not in the two others. The check had four things wrong, each found in IKEMEN GO's source after the run, and was corrected:
+
+- **`PowerMax` in a team is the side's.** With `Team.PowerShare`, which the pin leaves on, every player of a side gets the greater of its first and its last player's `data.power` (system.go 4233-4246): 3000 for a and c, 4000 for b and d. `Const(data.power)` stays one's own. This is new to the port: the limit that power is held to is the same value.
+- **Undefined equals undefined.** `RootDist x = RootDist x` of a player is true, for both are read as 0. So a distance to nobody cannot be told from a distance of 0 there.
+- **Who acts before has moved already.** A helper reads its player and its maker where they are after their step of this tick, not where they stood. One that ends itself on a tick makes that tick's step, and is still found on it.
+- **The nearest enemy changes.** d comes nearer to a and c than b, so P2 and P4 change places; the check had held them fixed.
+
+Corrected: 4,088, 2,126 and 180 checks, 0 differ. Stock equal on 1,860 and 1,000 lines. d, who waits, is neither b's partner nor counted, and the levels are as given.
+
+`TestTeamProbe`: 0 differ in the three forms, all three runs. `p88a` is compared from tick 149, for until the case begins the engine presses keys of its own for both, and without the generator, which those keys draw from: the runtime presses nobody's keys.
+
+Two things of the runtime's were wrong in a team, and are corrected: the ids go to the left side's players first and then to the right side's (System.initPlayerID, system.go 2160-2199), not by player number; and the power's limit.

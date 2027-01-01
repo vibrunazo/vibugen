@@ -93,7 +93,7 @@ func show_world() -> void:
 		_crop(_fills[side]["life"], _hud["life"], "fill", side, 0.0, life)
 		_crop(_fills[side]["lost"], _hud["life"], "lost", side, life, _lost[side])
 		_crop(_fills[side]["power"], _hud["power"], "fill", side, 0.0,
-			clampf(float(e.power) / float(e.constants["data.power"]), 0.0, 1.0))
+			clampf(float(e.power) / float(e.power_max()), 0.0, 1.0))
 		for i in _marks[side].size():
 			_marks[side][i].texture = _texture(_hud["round"]["won" if i < _world.wins[side] else "open"]["file"])
 	var count := clampi(ceili(float(_world.cur_round_time) / TICKS_PER_COUNT), 0, 99)

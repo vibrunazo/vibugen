@@ -182,14 +182,15 @@ var match_time := 0 # sys.matchTime: counted in globalTick; GameTime adds the pr
 # single, which nothing in the world changes, and which reads no numSimul
 var team_mode := [0, 0]
 var num_simul := [2, 2]
+# sys.aiLevel, by player number: how well the one played by the computer is to play, 0 to 8, which AILevel reads; 0, or not there, for a person.
+# Whoever makes the player sets it. It makes nobody press a key
+var ai_level := {}
 # sys.randseed: the generator's state, which IKEMEN GO seeds from the clock or a replay's seed; whoever runs the world
 # sets it (the trace runner, from the seed tick's G line)
 var randseed := 0
 const IMAX := 2147483647 # IKEMEN GO's IMax
-# The sounds played since whoever runs the world last emptied the list, in order: each [entity id, prefix, group,
-# number, channel, freqmul, volume, whether a hit on the entity stops it], what Char.playSound is given
-# (PlaySndParams), and [entity id] alone where such a hit came. Playing them is the game's: the example arena's
-# arena/sounds.gd does
+# What was asked of the sounds since whoever runs the world last emptied the list, in order, each a SoundEvent. Playing them is the
+# game's: the example arena's arena/sounds.gd does
 var sound_events: Array = []
 ## The common actions (the fight screen's, IKEMEN GO's prefix f): a HitDef's sparkno with no S names one of these. The
 ## game gives its own, for it draws them; a hit whose number is not here makes no spark.
@@ -262,8 +263,10 @@ func _init() -> void:
 func start_match() -> void:
 	last_id = maxi(0, helper_max - 1)
 	choose_palettes()
-	for e in players:
-		_start_player(e)
+	for side in 2: # the ids go to the left side's first, by player number (System.initPlayerID, system.go 2160-2199)
+		for e in players:
+			if e.player_no & 1 == side:
+				_start_player(e)
 	reset_round()
 
 
@@ -273,7 +276,7 @@ func _start_player(e: Entity) -> void:
 	var asked: int = start_life[e.player_no] if e.player_no < start_life.size() else -1
 	e.life = clampi(asked, 0, e.life_max) if asked != -1 else e.life_max
 	var asked_power: int = start_power[e.player_no] if e.player_no < start_power.size() else -1
-	e.power = clampi(asked_power, 0, int(e.constants["data.power"])) if asked_power != -1 else 0
+	e.power = clampi(asked_power, 0, e.power_max()) if asked_power != -1 else 0
 
 
 # System.newCharId (system.go 2216-2252): the next id. IKEMEN GO passes over one in use, by a helper kept from the round
@@ -1686,11 +1689,19 @@ func entity_by_id(id: int) -> Entity:
 	return null
 
 
-# The character of a player, whose states another's may run (sys.cgi[pn]): of one who has left too, while somebody is in them
-func char_data_of(pn: int) -> CharData:
+# The player of a number (sys.chars[pn][0]), or null
+func player_numbered(pn: int) -> Entity:
 	for e in players:
 		if e != null and e.player_no == pn:
-			return e.char_data
+			return e
+	return null
+
+
+# The character of a player, whose states another's may run (sys.cgi[pn]): of one who has left too, while somebody is in them
+func char_data_of(pn: int) -> CharData:
+	var player := player_numbered(pn)
+	if player != null:
+		return player.char_data
 	for e in players:
 		if e.state_owner_player_no() == pn:
 			return e.state_owner
