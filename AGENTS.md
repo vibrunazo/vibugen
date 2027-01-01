@@ -122,8 +122,8 @@ Godot work needs Godot 4.8, named to the scripts and tests as `GODOT_BIN=`, and 
 **Milestones 0 and 1 are done**; their results, and what each leaves out or unchecked, are in plan section 11.
 **Milestone 2 is under way.** Bola is whole: the build refuses nothing of his, and every special move of his plays in the level by
 touch. Now the other characters, in three stops by the count in [docs/benchmark-count.md](docs/benchmark-count.md) (plan section 11,
-Milestone 2), each ending with local fights of the characters it freed. A, what every fight goes through, is done. Next: B, what is
-drawn, and the blow with `P` in its `hitflag`.
+Milestone 2), each ending with local fights of the characters it freed. A, what every fight goes through, and B, what is drawn, are
+done. Next: C, the rest, the projectile's `projhitanim`, `projremanim` and `projcancelanim` first.
 
 Work in the plan's order and stop for review after each feature. Before a step that is more than a day's work, send
 the orchestrator a short proposal first. What the backend still refuses of Bola is held by a ratchet
