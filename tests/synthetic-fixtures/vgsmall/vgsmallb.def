@@ -1,0 +1,18 @@
+; Probe 89 (oracle/probes/p89-small.md), written for vibugen: an IKEMEN GO character, on 640 units. What both do is vgsmall.st.
+[Info]
+name = "vgsmallb"
+displayname = "vgsmallb"
+mugenversion = 1.1
+ikemenversion = 1.0
+localcoord = 640, 480
+author = "vibugen"
+
+[Files]
+cmd = vgsmallb.cmd
+cns = vgsmallb.cns
+st = vgsmallb.cns
+st1 = vgsmall.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgsmallb.air
+sound = clean.snd

@@ -1,0 +1,16 @@
+; Probe 88 (oracle/probes/p88-teams.md), written for vibugen: the first of side 1.
+[Info]
+name = "vgteama"
+displayname = "vgteama"
+mugenversion = 1.1
+author = "vibugen"
+
+[Files]
+cmd = vgteama.cmd
+cns = vgteama.cns
+st = vgteama.cns
+st1 = vgteam.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgteama.air
+sound = clean.snd

@@ -1,0 +1,17 @@
+; Probe 88 (oracle/probes/p88-teams.md), written for vibugen: the second of side 2, on 640 units.
+[Info]
+name = "vgteamd"
+displayname = "vgteamd"
+mugenversion = 1.1
+localcoord = 640, 480
+author = "vibugen"
+
+[Files]
+cmd = vgteamb.cmd
+cns = vgteamd.cns
+st = vgteamd.cns
+st1 = vgteam.st
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgteamb.air
+sound = clean.snd
