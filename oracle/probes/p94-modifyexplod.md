@@ -16,6 +16,8 @@ The third part of step B (docs/benchmark-count.md), in probe 93's fixture and ru
 
 In `p93-check.py`, from its line `410 and 510` on: what each explod is after each change, by the character's version and side; that `random` is the same for both explods of an id; and how many numbers each tick draws.
 
+From tick 500 on the two are made in state -2, which a character runs in another's state too: the version that counts is that of the state's owner, so player 2, held in a state of player 1's, has it done as player 1 would.
+
 Least sure of: an explod of the screen given `postype = p1` by an IKEMEN GO character, which keeps its space.
 
 ## What came out (run, 2027-01-01)

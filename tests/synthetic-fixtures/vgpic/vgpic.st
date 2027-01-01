@@ -1049,6 +1049,62 @@ scale = (random % 10) / 10.0, 1
 type = RemoveExplod
 trigger1 = time = 40
 
+[Statedef 412]
+type = S
+movetype = A
+physics = N
+anim = 220
+ctrl = 0
+velset = 0, 0
+
+[State 412, his place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-30) * facing - camerapos x
+y = 0
+
+[State 412, the blow]
+type = HitDef
+trigger1 = time = 2
+attr = S, NA
+damage = 10, 5
+animtype = light
+hitflag = MAF
+pausetime = 0, 0
+sparkno = -1
+hitsound = -1
+ground.type = High
+ground.hittime = 12
+p2stateno = 420
+
+[Statedef 512]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 512, his place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-20) * facing - camerapos x
+y = 0
+
+[Statedef 420]
+type = S
+movetype = H
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 420, back]
+type = SelfState
+trigger1 = time = 30
+value = 0
+ctrl = 1
+
 [Statedef -2]
 
 [State -2, from 150 on]
@@ -1080,6 +1136,48 @@ value = ifelse(teamside = 1, 404, 500)
 type = ChangeState
 trigger1 = !ishelper && gametime = 450
 value = ifelse(teamside = 1, 410, 510)
+
+[State -2, from 500 on]
+type = ChangeState
+trigger1 = !ishelper && gametime = 500
+value = ifelse(teamside = 1, 412, 512)
+
+[State -2, at 502]
+type = Explod
+trigger1 = !ishelper && gametime = 502
+anim = 60
+id = 20
+postype = p1
+pos = const240p(3), const240p(-3)
+bindtime = -1
+removetime = -1
+
+[State -2, at 503]
+type = ModifyExplod
+trigger1 = !ishelper && gametime = 503
+id = 20
+pos = const240p(7), const240p(-7)
+facing = -1
+removetime = 90
+
+[State -2, at 520]
+type = ModifyExplod
+trigger1 = !ishelper && gametime = 520
+id = 20
+pos = const240p(9), const240p(-9)
+facing = 1
+vfacing = -1
+removetime = 80
+
+[State -2, at 522]
+type = ModifyExplod
+trigger1 = !ishelper && gametime = 522
+id = 20
+postype = p1
+pos = const240p(11), const240p(-11)
+facing = -1
+vfacing = 1
+pausemovetime = 5
 
 [Statedef +1]
 

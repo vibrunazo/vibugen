@@ -150,6 +150,20 @@ for p, v in WHO.items():
     two = [q for id, q in at[476]['explods'][whose(476, p)] if id == 2]
     say(f'410 at 26, player {p}: one random for both', two[0]['pri'] + two[0]['scale'], two[1]['pri'] + two[1]['scale'])
 
+# 500 on: an explod made and changed in state -2. The second and the third change find player 2 in a state of player 1's, and go by player 1's version
+for p, v in WHO.items():
+    f = 1 if p == 1 else -1
+    look(52, p, 20, rel=(3 * f, -3), face=(f, 1, 1), rem=-1)
+    look(53, p, 20, rel=(7, -7) if v == 'i' else (3 * f, -3), face=(f, -1 if v == 'i' else 1, 1), rem=91 if v == 'i' else 90)
+    say(f'500 at 20: player {p} is in', [412 if p == 1 else 420], [at[520]['who'][whose(520, p)][2]])
+    if WHO[1] == 'i':
+        look(70, p, 20, rel=(9, -9), face=(f, 1, -1), rem=98)
+        look(72, p, 20, rel=(11 * f, -11), face=(f, -1, 1), pause=25)
+    else:
+        was = ((7, -7), -1) if v == 'i' else ((3 * f, -3), 1)
+        look(70, p, 20, rel=was[0], face=(f, was[1], 1), rem=80)
+        look(72, p, 20, rel=(11 * f, -11), face=(f, -1 if was[1] * f > 0 else was[1], 1), pause=5)
+
 
 def draws(a, b):
     for k in range(12):
