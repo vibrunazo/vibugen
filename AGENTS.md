@@ -120,10 +120,10 @@ Godot work needs Godot 4.8, named to the scripts and tests as `GODOT_BIN=`, and 
 ## Where the work stands
 
 **Milestones 0 and 1 are done**; their results, and what each leaves out or unchecked, are in plan section 11.
-**Milestone 2 is under way.** Bola's missing moves are done: his projectiles, a place set from another's place in the level, and
-his helpers; every special move of his plays in the level by touch. Next, in one stop (plan section 11, Milestone 2): a helper's
-projectile and `affectteam`, `HitVel` and `PlayerIDExist`, and the five units of Bola's the build still refuses. Then a count of what
-keeps each benchmark character from playing, and a proposal of the order by it, before any code.
+**Milestone 2 is under way.** Bola is whole: the build refuses nothing of his, and every special move of his plays in the level by
+touch. Next: `VelAdd` and `VelMul` of a value that is one of two, which the plain form still writes without brackets. Then the other
+characters, in three stops by the count in [docs/benchmark-count.md](docs/benchmark-count.md) (plan section 11, Milestone 2), each
+ending with local fights of the characters it freed.
 
 Work in the plan's order and stop for review after each feature. Before a step that is more than a day's work, send
 the orchestrator a short proposal first. What the backend still refuses of Bola is held by a ratchet

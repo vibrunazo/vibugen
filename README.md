@@ -15,7 +15,8 @@ Two copies of Bola, a MUGEN character by this project's author, fight in the
 rounds, throws and supers included. In the [platformer level](spikes/platformer/README.md) one of them walks,
 falls and fights plain Godot bodies. What is ported matches IKEMEN GO tick for tick
 ([what has run](docs/coverage.md)). All of Bola's special moves work, his projectiles and helpers
-included; most other characters do not compile yet. What is here:
+included; most other characters still use something that is not ported
+([what keeps them](docs/benchmark-count.md)). What is here:
 
 | Path | What |
 |---|---|
