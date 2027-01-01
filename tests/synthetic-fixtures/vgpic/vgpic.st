@@ -506,7 +506,6 @@ trigger1 = time = 2
 anim = 60
 id = 5
 removetime = -1
-postype = none
 pos = const240p(50), const240p(-50)
 vel = const240p(2), const240p(-1)
 accel = const240p(0.25), const240p(0.125)
@@ -533,7 +532,7 @@ sprpriority = time
 type = ModifyExplod
 trigger1 = time = 12
 id = 5
-postype = none
+postype = p2
 pos = const240p(-50), const240p(-50)
 accel = const240p(0.5), const240p(0)
 
@@ -591,7 +590,6 @@ trigger1 = time = 2
 anim = 60
 id = 9
 removetime = -1
-postype = none
 space = screen
 pos = const240p(14), const240p(14)
 
@@ -853,7 +851,6 @@ trigger1 = time = 2
 anim = 60
 id = 5
 removetime = -1
-postype = none
 pos = const240p(50), const240p(-50)
 vel = const240p(2), const240p(-1)
 accel = const240p(0.25), const240p(0.125)
@@ -880,7 +877,7 @@ sprpriority = time
 type = ModifyExplod
 trigger1 = time = 12
 id = 5
-postype = none
+postype = p2
 pos = const240p(-50), const240p(-50)
 accel = const240p(0.5), const240p(0)
 
@@ -938,7 +935,6 @@ trigger1 = time = 2
 anim = 60
 id = 9
 removetime = -1
-postype = none
 space = screen
 pos = const240p(14), const240p(14)
 
