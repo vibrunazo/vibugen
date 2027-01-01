@@ -40,9 +40,9 @@ The pin includes the engine binary's hash (`oracle/run.sh`), so two people build
 `-buildvcs=false`. Checked on 2026-12-10: built in this checkout and in a fresh clone at another path, with
 different work folders, both give the binary `62b925ec57ee62ac...` (sha256), the pin `29a5115b52ede4fc` for probe 1. On 2026-12-14, with
 the observer's `K` line, both give `ab26b75b9db9a354...`. On 2026-12-15, with the `O` line (oracle/probes/p51-timeover.md), this
-checkout gives `a3ad19dfc11bc867...`; the fresh clone's build is owed. On 2027-01-01, with the sounds' other fields, StopSnd and SndPan
+checkout gives `a3ad19dfc11bc867...`. On 2027-01-01, with the sounds' other fields, StopSnd and SndPan
 (oracle/probes/p89-small.md), `4e79b5c131d832be...`, the same when built a second time. On the same day, with the lines D, N and Q (a picture turned,
-sized or blended, EnvColor and an explod whole: oracle/probes/p93-pictures.md), `9fc9ad7c4b2fb478...`, the same when built a second time.
+sized or blended, EnvColor and an explod whole: oracle/probes/p93-pictures.md), `9fc9ad7c4b2fb478...`, the same when built a second time and in a fresh clone of 55fa094 at another path.
 Before the flags, two builds of one commit gave different pins (`5e5504a906064bba` here, `df54f0a84f2643b3` in the
 reviewing session's build). The binary still depends on the Go toolchain (go1.27.4 here), on GOOS and GOARCH, and on
 the module cache's versions, which `go.sum` fixes.
