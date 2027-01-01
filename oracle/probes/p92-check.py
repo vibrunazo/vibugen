@@ -44,7 +44,8 @@ CASES = {'A a blow with P': (150, 400, (16, 18), None, None),
          'F P for its own side only': (550, 403, None, (33, 36), None),
          'G a shot of three hits, then the other player': (630, 404, (16, 18), None, (29, 33)),
          'H the same with hitonce': (710, 405, (16, 18), None, None),
-         "I a helper at his player's own shot": (790, 406, None, None, None)}
+         "I a helper at his player's own shot": (790, 406, None, None, None),
+         'J a blow that is over, its box still out': (870, 407, None, (33, 36), None)}
 for name, (start, state, cancel, hit1, hit2) in CASES.items():
     var = lambda t, p, v: one(t, p).get('vars', {}).get(v, 0)
     gone = first(start + 2, lambda t: var(t, 2, 11) in (0, 1))

@@ -31,6 +31,7 @@ The shot, made at 5, is 9 from the middle after 12 steps, so the boxes meet abou
 | G | 630 | a shot of three hits is cancelled at once; the same blow, which reaches player 2 from 30 on, hits him |
 | H | 710 | with `hitonce = 1` it does not: it is spent |
 | I | 790 | a helper's blow cancels his own player's shot, both with `affectteam = B` |
+| J | 870 | at 3 the state is no attack any more, its picture with the box still there: as B (atktmp, 12411) |
 
 Least sure of: the exact ticks, and H.
 

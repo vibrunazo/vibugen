@@ -250,6 +250,33 @@ trigger1 = time = 0
 type = DestroySelf
 trigger1 = time = 70
 
+[Statedef 407]
+type = S
+movetype = A
+physics = N
+anim = 220
+ctrl = 0
+velset = 0, 0
+
+[State 407, his place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(-60) - camerapos x
+y = 0
+
+[State 407, the blow]
+type = HitDef
+trigger1 = time = 0
+attr = S, NA
+hitflag = MAFP
+sparkno = -1
+hitsound = -1
+
+[State 407, is over]
+type = StateTypeSet
+trigger1 = time = 3
+movetype = I
+
 [Statedef 420]
 type = S
 movetype = I
@@ -454,6 +481,11 @@ value = ifelse(teamside = 1, 405, 503)
 type = ChangeState
 trigger1 = !ishelper && gametime = 790
 value = ifelse(teamside = 1, 406, 505)
+
+[State -2, from 870 on]
+type = ChangeState
+trigger1 = !ishelper && gametime = 870
+value = ifelse(teamside = 1, 407, 500)
 
 [Statedef +1]
 

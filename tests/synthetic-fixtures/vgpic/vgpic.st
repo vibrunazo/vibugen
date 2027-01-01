@@ -700,6 +700,81 @@ id = 2
 sprpriority = random % 100
 scale = (random % 10) / 10.0, 1
 
+[State 410, at 2]
+type = Explod
+trigger1 = time = 2
+anim = 60
+id = 12
+removetime = -1
+postype = p1
+pos = const240p(0), const240p(-60)
+vel = const240p(1), const240p(-1)
+accel = const240p(0.5), const240p(0.25)
+bindtime = 0
+
+[State 410, at 2]
+type = Explod
+trigger1 = time = 2
+anim = 60
+id = 13
+removetime = -1
+postype = p1
+pos = const240p(5), const240p(-65)
+bindtime = -1
+
+[State 410, at 28]
+type = ModifyExplod
+trigger1 = time = 28
+id = 12
+postype = p1
+pos = const240p(5), const240p(-65)
+
+[State 410, at 28]
+type = ModifyExplod
+trigger1 = time = 28
+id = 13
+under = 0
+bindtime = 0
+trans = addalpha
+alpha = time + 300, -5
+
+[State 410, at 28]
+type = GameMakeAnim
+trigger1 = time = 28
+value = S60
+pos = const240p(7), const240p(-7)
+
+[State 410, at 28]
+type = Helper
+trigger1 = time = 28
+id = 4
+stateno = 610
+pos = 0, 0
+
+[State 410, at 30]
+type = ModifyExplod
+trigger1 = time = 30
+id = 0
+ontop = 0
+sprpriority = 3
+
+[State 410, at 32]
+type = MakeDust
+trigger1 = time = 32
+pos = 0, 0
+spacing = 1
+
+[State 410, at 32]
+type = ModifyExplod
+trigger1 = time = 32
+sprpriority = 11
+
+[State 410, at 36]
+type = ModifyExplod
+trigger1 = time = 36
+id = 13
+sprpriority = 8
+
 [State 410, at 40]
 type = RemoveExplod
 trigger1 = time = 40
@@ -1045,9 +1120,113 @@ id = 2
 sprpriority = random % 100
 scale = (random % 10) / 10.0, 1
 
+[State 510, at 2]
+type = Explod
+trigger1 = time = 2
+anim = 60
+id = 12
+removetime = -1
+postype = p1
+pos = const240p(0), const240p(-60)
+vel = const240p(1), const240p(-1)
+accel = const240p(0.5), const240p(0.25)
+bindtime = 0
+
+[State 510, at 2]
+type = Explod
+trigger1 = time = 2
+anim = 60
+id = 13
+removetime = -1
+postype = p1
+pos = const240p(5), const240p(-65)
+bindtime = -1
+
+[State 510, at 28]
+type = ModifyExplod
+trigger1 = time = 28
+id = 12
+postype = p1
+pos = const240p(5), const240p(-65)
+
+[State 510, at 28]
+type = ModifyExplod
+trigger1 = time = 28
+id = 13
+under = 0
+bindtime = 0
+trans = addalpha
+alpha = time + 300, -5
+
+[State 510, at 28]
+type = GameMakeAnim
+trigger1 = time = 28
+value = S60
+pos = const240p(7), const240p(-7)
+
+[State 510, at 28]
+type = Helper
+trigger1 = time = 28
+id = 4
+stateno = 610
+pos = 0, 0
+
+[State 510, at 30]
+type = ModifyExplod
+trigger1 = time = 30
+id = 0
+ontop = 0
+sprpriority = 3
+
+[State 510, at 32]
+type = MakeDust
+trigger1 = time = 32
+pos = 0, 0
+spacing = 1
+
+[State 510, at 32]
+type = ModifyExplod
+trigger1 = time = 32
+sprpriority = 11
+
+[State 510, at 36]
+type = ModifyExplod
+trigger1 = time = 36
+id = 13
+sprpriority = 8
+
 [State 510, at 40]
 type = RemoveExplod
 trigger1 = time = 40
+
+[Statedef 610]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0, 0
+
+[State 610, his own]
+type = Explod
+trigger1 = time = 1
+anim = 60
+id = 13
+postype = p1
+pos = 0, 0
+sprpriority = 2
+bindtime = -1
+removetime = 12
+
+[State 610, changed]
+type = ModifyExplod
+trigger1 = time = 3
+id = 13
+sprpriority = 6
+
+[State 610, gone]
+type = DestroySelf
+trigger1 = time = 14
 
 [Statedef 412]
 type = S

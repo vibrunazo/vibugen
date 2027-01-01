@@ -98,8 +98,8 @@ for k, want in env.items():
 
 
 # 410 and 510: ModifyExplod, every length in the units of a 320 screen
-def look(k, p, id, **want):
-    found = [q for i, q in at[450 + k]['explods'].get(whose(450 + k, p), []) if i == id]
+def look(k, p, id, of=0, **want):
+    found = [q for i, q in at[450 + k]['explods'].get(whose(450 + k, p, of), []) if i == id]
     if not found:
         say(f'410 at {k}, player {p}: explod {id} there', [1], [0])
     for q in found:
@@ -148,21 +148,29 @@ for p, v in WHO.items():
     look(24, p, 7, pri=9)
     look(24, p, 2, pri=9)
     two = [q for id, q in at[476]['explods'][whose(476, p)] if id == 2]
-    say(f'410 at 26, player {p}: one random for both', two[0]['pri'] + two[0]['scale'], two[1]['pri'] + two[1]['scale'])
+    say(f'410 at 26, player {p}: one random for both', two[0]['pri'] + two[0]['scale'], two[1]['pri'] + two[1]['scale'])    look(27, p, 12, acc=(.5, .25))
+    look(28, p, 12, acc=(.5, .25) if i else (0, 0), rel=(-5 * f, -65))
+    look(28, p, 13, under=0, trans=(ADD, 255, 0))
+    say(f'410 at 28, player {p}: explod 13 is bound no more', [0], [next(q for id, q in at[478]['explods'][whose(478, p)] if id == 13)['bind'][1]])
+    look(29, p, 0, layer=1, top=0, pri=-2**31)
+    look(30, p, 0, layer=1, top=0, pri=3)
+    look(32, p, -1, pri=2**31 - 1)
+    look(32, p, 0, pri=11)
+    look(35, p, 13, pri=11)
+    look(35, p, 13, of=4, pri=6)
+    look(37, p, 13, pri=8)
+    look(37, p, 13, of=4, pri=6)
 
-# 500 on: an explod made and changed in state -2. The second and the third change find player 2 in a state of player 1's, and go by player 1's version
+# 500 on: an explod made and changed in state -2. The second and the third change find player 2 in a state of player 1's, and go by his own
+# version all the same; but const240p goes by the state's owner, whose units may be half or twice as wide. Both look the other way by now
 for p, v in WHO.items():
-    f = 1 if p == 1 else -1
-    look(52, p, 20, rel=(3 * f, -3), face=(f, 1, 1), rem=-1)
-    look(53, p, 20, rel=(7, -7) if v == 'i' else (3 * f, -3), face=(f, -1 if v == 'i' else 1, 1), rem=91 if v == 'i' else 90)
+    f, i = -1 if p == 1 else 1, v == 'i'
+    w = (2 if WHO[1] == 'i' else 1) / (2 if i else 1)
     say(f'500 at 20: player {p} is in', [412 if p == 1 else 420], [at[520]['who'][whose(520, p)][2]])
-    if WHO[1] == 'i':
-        look(70, p, 20, rel=(9, -9), face=(f, 1, -1), rem=98)
-        look(72, p, 20, rel=(11 * f, -11), face=(f, -1, 1), pause=25)
-    else:
-        was = ((7, -7), -1) if v == 'i' else ((3 * f, -3), 1)
-        look(70, p, 20, rel=was[0], face=(f, was[1], 1), rem=80)
-        look(72, p, 20, rel=(11 * f, -11), face=(f, -1 if was[1] * f > 0 else was[1], 1), pause=5)
+    look(52, p, 20, rel=(3 * f, -3), face=(f, 1, 1), rem=-1)
+    look(53, p, 20, rel=(7 * w, -7 * w) if i else (3 * f, -3), face=(f, -1 if i else 1, 1), rem=91 if i else 90)
+    look(70, p, 20, rel=(9 * w, -9 * w) if i else (3 * f, -3), face=(f, 1, -1 if i else 1), rem=98 if i else 80)
+    look(72, p, 20, rel=(11 * f * w, -11 * w), face=(f, -1 if i or f > 0 else 1, 1), pause=25 if i else 5)
 
 
 def draws(a, b):
