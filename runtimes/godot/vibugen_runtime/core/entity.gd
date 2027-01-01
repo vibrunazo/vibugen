@@ -2291,14 +2291,13 @@ func num_partner() -> int:
 	return Support.i32(world.num_simul[side] - 1)
 
 
-# Char.numProj (char.go 5943-5948) and numProjID (5950-5966), through getMultipleProjs (7664-7698): how many of its projectiles are active,
-# all or those of an id (a negative one is 0, with a warning on IKEMEN GO's console); none for a helper that cannot own any
 # OC_playeridexist (System.playerIDExist, system.go 1666-1672)
 func player_id_exist(id_asked: int) -> bool:
 	return world.player_by_id(id_asked) != null
 
 
-# Char.numProj and numProjID: a helper's are its player's, so it has none
+# Char.numProj (char.go 5943-5948) and numProjID (5950-5966), through getMultipleProjs (7664-7698): how many of its projectiles are active,
+# all or those of an id (a negative one is 0, with a warning on IKEMEN GO's console); none for a helper, whose projectiles are its player's
 func num_proj() -> int:
 	return _count_projectiles(-1)
 

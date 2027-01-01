@@ -31,3 +31,9 @@ Looking for a way that no form can forget them, one more was read: **one of two 
 | in the first place, 0.5 or 0.25, else 2.5 | 2.5, 2.5, 0.25, 0.5 |
 | `var(1) + 1` or `var(2) * 2` | -14, 7, -14, 7 |
 | `50 - ifelse(c1, 1, 2) * 3 + ifelse(c2, 100, 200)` | 244, 247, 144, 147 |
+
+## Run (2026-12-31)
+
+IKEMEN GO is as expected: 104 checks, 0 differ; stock equal on 720 lines. `TestSumProbe` against the written code as it was: the fallback form and the interpreter 0 differ, the plain form 1,210 values, the nested ones among them. With the brackets put by the writer itself: 0 in all three.
+
+Bola's two versions have the nested case once, in the picture of his jump (`48`, `42` or `43`). It was harmless there: read either way it gives the same picture while his forward jump's speed is above 0.

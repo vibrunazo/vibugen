@@ -146,8 +146,7 @@ func (f *fn) hitDefParam(p *ir.Param, at, palfx string, fallback bool, done func
 }
 
 // list evaluates a parameter's values in order, as many as it has and forms holds, each as kinds says ('i' int, 'f'
-// float, 'b' bool), and writes each one's form as soon as it is evaluated, as IKEMEN GO's Run callbacks do; then done. A form with an
-// operator beside its %s would need the value in brackets (in); "X if %s else Y" does not (probe 85).
+// float, 'b' bool), and writes each one's form as soon as it is evaluated, as IKEMEN GO's Run callbacks do; then done.
 func (f *fn) list(p *ir.Param, fallback bool, kinds string, forms []string, done func()) {
 	var next func(int)
 	next = func(i int) {

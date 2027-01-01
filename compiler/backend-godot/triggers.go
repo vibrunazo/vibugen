@@ -16,7 +16,6 @@ type trig struct {
 	k      kind
 	lo, hi int64
 	read   func(ent string) string
-	prec   int  // the precedence of read's outermost operator, where it has one
 	wide   bool // a difference of two 32-bit floats: rounded where it is stored (val.wide)
 	scaled bool // a distance or a velocity: multiplied by the entity's local scale over oc's (IKEMEN GO's c.localscl / oc.localscl)
 	// a constant IKEMEN GO multiplies by (320 / the character's localcoord) / oc's local scale: the entity's constants
@@ -63,7 +62,7 @@ var trigs = map[string]trig{
 	"AnimTime": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".anim_time()" }},
 	// OC_pos_y (bytecode.go 2309-2310): y above the ground level and the platform, 0 here: there is no platform, and
 	// the stage's ground level is 0
-	"Pos y": {k: kFloat, read: func(e string) string { return e + ".pos.y - " + e + ".ground_y" }, prec: pAdd, wide: true, scaled: true},
+	"Pos y": {k: kFloat, read: func(e string) string { return e + ".pos.y - " + e + ".ground_y" }, wide: true, scaled: true},
 	// OC_pos_x (bytecode.go 2307-2308): x relative to the camera, in oc's units; trigger() writes it with oc
 	// (Entity.pos_x_of), so read is not used
 	"Pos x": {k: kFloat, read: nil},
@@ -85,10 +84,10 @@ var trigs = map[string]trig{
 	"HitCount":     {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".hit_count" }},
 	"UniqHitCount": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".unique_hit_count" }},
 	"HitPauseTime": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".hit_pause_time" }},
-	"HitOver":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.hittime < 0" }, prec: pCmp},
+	"HitOver":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.hittime < 0" }},
 	"HitFall":      {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.fallflag" }},
 	"CanRecover":   {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".can_recover()" }},
-	"HitShakeOver": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.hitshaketime <= 0" }, prec: pCmp},
+	"HitShakeOver": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".ghv.hitshaketime <= 0" }},
 	// OC_ex_gethitvar_* (bytecode.go 3044-3117): the get-hit values as GetHitVar holds them; xvel, yvel and their
 	// adds times the entity's local scale over oc's; hitid and chainid are GetHitVar.chainId
 	"GetHitVar animtype":     {k: kInt, lo: -1, hi: 5, read: func(e string) string { return e + ".ghv.animtype" }},
@@ -109,7 +108,7 @@ var trigs = map[string]trig{
 	"GetHitVar xvel":         {k: kFloat, read: func(e string) string { return e + ".ghv.xvel" }, scaled: true},
 	"GetHitVar yvel":         {k: kFloat, read: func(e string) string { return e + ".ghv.yvel" }, scaled: true},
 	// OC_hitvel_x and OC_hitvel_y (bytecode.go 2255-2260): the same two, x in its facing
-	"HitVel x":               {k: kFloat, read: func(e string) string { return e + ".ghv.xvel * " + e + ".facing" }, scaled: true, prec: pMul},
+	"HitVel x":               {k: kFloat, read: func(e string) string { return e + ".ghv.xvel * " + e + ".facing" }, scaled: true},
 	"HitVel y":               {k: kFloat, read: func(e string) string { return e + ".ghv.yvel" }, scaled: true},
 	"GetHitVar xveladd":      {k: kFloat, read: func(e string) string { return e + ".ghv.xveladd" }, scaled: true},
 	"GetHitVar yveladd":      {k: kFloat, read: func(e string) string { return e + ".ghv.yveladd" }, scaled: true},
@@ -132,7 +131,7 @@ var trigs = map[string]trig{
 	"GetHitVar recovertime": {k: kInt, lo: minI32, hi: maxI32, // MUGEN's name for the same (compiler.go 2601)
 		read: func(e string) string { return e + ".ghv.down_recovertime" }},
 	// OC_ex_ishometeam (bytecode.go 3031-3032)
-	"IsHomeTeam": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".team_side == " + e + ".world.home_side" }, prec: pCmp},
+	"IsHomeTeam": {k: kBool, lo: 0, hi: 1, read: func(e string) string { return e + ".team_side == " + e + ".world.home_side" }},
 	// OC_numpartner (bytecode.go 2293-2294): Char.numPartner, the side's numSimul - 1 in simul and tag modes
 	"NumPartner": {k: kInt, lo: minI32, hi: maxI32, read: func(e string) string { return e + ".num_partner()" }},
 	// OC_numproj (bytecode.go 2295-2296): Char.numProj
@@ -392,7 +391,7 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 		// when loaded, is the text, lowercased when compiled; false with no P2, never undefined
 		local := f.p2Target(cx.ent)
 		k(val{k: kBool, code: fmt.Sprintf("%s != null and %s.char_data.name_low == %s", local, local, textLit(n.Text[0])),
-			lo: 0, hi: 1, prec: pAnd})
+			lo: 0, hi: 1})
 		return
 	}
 	if n.Name == "AuthorName" {
@@ -447,14 +446,14 @@ func (f *fn) trigger(n *ir.Node, cx ctx, k func(val)) {
 				scale, code = cx.ent+".char_data", fmt.Sprintf("%s.char_data.constants[%q]", cx.ent, t.constant)
 			}
 			s := f.store(true, fmt.Sprintf("%s.local_scale / %s.local_scale", scale, cx.oc))
-			f.w.line("%s = %s * %s", s.code, in(val{code: code, prec: t.prec}, pMul, false), s.code)
+			f.w.line("%s = %s * %s", s.code, code, s.code)
 			k(s)
 			return
 		}
-		k(val{k: kFloat, code: code, prec: t.prec, wide: t.wide})
+		k(val{k: kFloat, code: code, wide: t.wide})
 		return
 	}
-	k(val{k: t.k, code: code, lo: t.lo, hi: t.hi, prec: t.prec})
+	k(val{k: t.k, code: code, lo: t.lo, hi: t.hi})
 }
 
 // argTrigger writes a trigger with arguments: each argument run in order, as IKEMEN GO's bytecode pushes them, then the
@@ -544,7 +543,7 @@ func (f *fn) mathFn(name string, a, b val, k func(val)) {
 		case kBool:
 			k(val{k: kInt, code: "int(" + a.code + ")", lo: 0, hi: 1, owns: a.owns})
 		default:
-			f.intResult("absi("+a.code+")", pAtom, 0, max64(-a.lo, a.hi), k, a)
+			f.intResult("absi("+a.code+")", 0, max64(-a.lo, a.hi), k, a)
 		}
 	case "Exp":
 		k(f.store(true, "exp("+x.code+")", x))
@@ -574,7 +573,7 @@ func (f *fn) positive(vs []val, then func(), k func(val)) {
 		if v.konst != nil && v.konst.ToF() > 0 || v.k == kInt && v.lo > 0 {
 			continue
 		}
-		conds = append(conds, val{k: kBool, code: in(v, pCmp, false) + " <= 0", prec: pCmp, owns: v.owns})
+		conds = append(conds, val{k: kBool, code: in(v, pCmp, false) + " <= 0", owns: v.owns})
 	}
 	if len(conds) == 0 {
 		then()

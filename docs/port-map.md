@@ -490,8 +490,12 @@ plain form and one read under another's name in the interpreter, each fails the 
 `IsHelper`'s arguments and NumHelper's wiring have joined since, with the helpers, as NumTarget's and the projectiles' did. An undefined id read as a count, in the
 plain form and in the interpreter, each fails the four-way check on vglogic's rows; 206 swaps in all. Persistence and
 VarAdd in the generated forms (Milestone 1b step 1): the counter set to one more, persistent 0's set to 0, each VarAdd's
-sum as a difference, each failing probe 29; 210 swaps in all. The brackets round a sum's value that is one of two (plain form, for an int and a
-float; probe 85, `TestSumProbe`, 2026-12-31): left out until then, so that `v + (a if c else b)` was read as `(v + a) if c else b`. The animation clock (step 2, labelled `clock:`), each
+sum as a difference, each failing probe 29; 210 swaps in all. The brackets of written code (probes 85 and 86, `TestSumProbe`): until
+2026-12-31 a sum's value that is one of two had none, in VarAdd, ParentVarAdd, VelAdd, VelMul and Offset, so that `v + (a if c else b)` was read as
+`(v + a) if c else b`; nor had one of two in the first place of one of two. Now `written` (`compiler/backend-godot/brackets.go`) puts them, for every
+line a form writes, by what stands beside each value, and the precedence of code is read from its text. Thirteen planted errors, all caught by values
+(probes 85 and 86, the four-way check, the ops trace). `TestWrittenBrackets` reads what the plain and the fallback form write of every fixture, Bola
+and the local characters: no choice beside a bare operator. The animation clock (step 2, labelled `clock:`), each
 failing probe 35 (`TestAnimProbe`): in the plain form, Anim and AnimTime read as other fields; in both generated forms,
 AnimElemNo and AnimElemTime answered by each other and their defined tests swapped, SelfAnimExist of an undefined number
 answered, ChangeAnim's element not set or one more, ChangeState's anim dropped; the undefined guard compared in the

@@ -56,6 +56,7 @@ from sweep import Timings, cases_verdict, excerpt, finish, kept, probe_order, te
 EXP = 'runtimes/godot/vibugen_runtime/vm/exp.gd'
 CTRL = 'runtimes/godot/vibugen_runtime/vm/controllers.gd'
 LOWER = 'compiler/backend-godot/lower.go'
+BRACKETS = 'compiler/backend-godot/brackets.go'
 FALLBACK = 'compiler/backend-godot/fallback.go'
 HOLDS = 'compiler/backend-godot/holds.go'
 GODOT_GO = 'compiler/backend-godot/godot.go'
@@ -170,10 +171,9 @@ def swaps():
     add('plain', LOWER, 'int ! written as != 0', ('"!=", "==", "0", v.owns)', '"!=", "!=", "0", v.owns)'))
     add('plain', LOWER, 'float ! written as != 0.0',
         ('"!=", "==", "0.0", v.owns)', '"!=", "!=", "0.0", v.owns)'))
-    add('plain', HOLDS, 'bool ! dropped', ('r.code, r.prec = "not "+v.code, pNot', 'r.code, r.prec = v.code, v.prec'))
+    add('plain', HOLDS, 'bool ! dropped', ('r.code = "not " + beside(v.code, pAtom, false)', 'r.code = v.code'))
     add('plain', LOWER, 'ifelse branches swapped',
-        ('in(a, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(b, pTernary, true)',
-         'in(b, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(a, pTernary, true)'))
+        ('code: choice(a.code, cond.code, b.code)', 'code: choice(b.code, cond.code, a.code)'))
     add('plain', LOWER, 'ifelse of two kinds: branches swapped',
         ('f.split(cond, func() { f.release(b); k(a) }, func() { f.release(a); k(b) })', 'f.split(cond, func() { f.release(a); k(b) }, func() { f.release(b); k(a) })'))
     add('plain', LOWER, 'cond branches swapped',
@@ -868,7 +868,7 @@ def swaps():
         'a condition true with its test: and for or': ('v = join(f, true, cond, ev, " ")', 'v = join(f, false, cond, ev, " ")'),
         'a condition false with its test: the test for its opposite': ('v = join(f, false, notOf(cond), ev, " ")', 'v = join(f, false, cond, ev, " ")'),
         'a condition true without its test: the test for its opposite': ('v = join(f, true, notOf(cond), tv, " ")', 'v = join(f, true, cond, tv, " ")'),
-        'a condition with two arms: swapped': ('in(tv, pTernary, false) + " if "', 'in(ev, pTernary, false) + " if "'),
+        'a condition with two arms: swapped': ('choice(tv.code, cond.code, ev.code)', 'choice(ev.code, cond.code, ev.code)'),
         'the later parts run when one has decided': ('map[bool]string{true: "not ", false: ""}[or]', 'map[bool]string{true: "", false: "not "}[or]'),
         "the local's value on a later part's path taken the other way": ('h.now = map[bool]int8{true: -1, false: 1}[or]', 'h.now = map[bool]int8{true: 1, false: -1}[or]'),
         'what an or implies taken as known': ('\t\t\tif !or { // what runs after this', '\t\t\tif true { // what runs after this'),
@@ -900,8 +900,6 @@ def swaps():
         'a test decided already, the other way': ('\t\tif b {\n\t\t\tt()\n\t\t} else {\n\t\t\te()', '\t\tif !b {\n\t\t\tt()\n\t\t} else {\n\t\t\te()'),
     }.items():
         add('plain', LOWER, 'holds: ' + label, pair)
-    add(PF, TRIGGERS, 'holds: a comparison read by a trigger without its precedence', ('hi: t.hi, prec: t.prec}', 'hi: t.hi}'))
-    add('plain', TRIGGERS, "holds: P2Name's and without its precedence", ('lo: 0, hi: 1, prec: pAnd})', 'lo: 0, hi: 1})'))
     # step 4's constants (labelled "s4:"): const240p, the friction thresholds, the air jump's velocities
     add(PF, TRIGGERS, 's4: const240p folds at 320 whatever the localcoord', ('float32(f.ch.width) / 320 * x', 'float32(320) / 320 * x'))
     add('all three', ENTITY, 's4: const240p at 320 whatever the state owner\'s localcoord',
@@ -1651,7 +1649,6 @@ def swaps():
         ('left in the old units', ENTITY, '\tground_y = Support.f32(ground_y * ratio)\n', '')]:
         add(A3, path, 'ground: ' + label, (old, to))
     add(PF, TRIGGERS, 'ground: Pos y from 0', ('return e + ".pos.y - " + e + ".ground_y" }', 'return e + ".pos.y" }'))
-    add(PF, TRIGGERS, 'ground: Pos y without its precedence', ('+ ".ground_y" }, prec: pAdd,', '+ ".ground_y" },'))
     add(PF, LOWER, 'ground: a difference stored in 64 bits', ('\tif n.wide {\n', '\tif false {\n'))
     add('interpreter', EXP, 'ground: Pos y from 0', ('Support.f32(c.pos.y - c.ground_y)', 'Support.f32(c.pos.y)'))
     # the projectiles, caught by the harness's own cases of them (run.sh <work> shots)
@@ -2069,13 +2066,24 @@ def swaps():
             ("a blow's side not read", CTRL, ('\t\t\thd.affectteam = Exp.eval_i(v[0], c)\n', '\t\t\tpass\n')),
             ):
         add('interpreter', path, 'side: ' + label, *pairs)
-    # a value that is one of two, beside an operator (probe 85)
+    # the brackets of written code (probes 85 and 86): where they go, and the order of the operators
     for label, *pair in (
-            ('an int added to a variable', 'in(value, pAdd, false)', 'value.code'),
-            ('a float added to a variable', 'in(value, pAdd, true)', 'value.code'),
-            ("Offset's, times the scale", 'in(f.floatVal(v), pMul, false)', 'f.floatOf(v)'),
+            ('none after an operator', 'code = beside(code, p, true)', 'code = texts[i]'),
+            ('none before an operator', 'case p > pAtom, right[0] == ".", right[0] == "[":\n\t\t\t\tcode = beside(code, p, false)',
+             'case p > pAtom, right[0] == ".", right[0] == "[":\n\t\t\t\tcode = texts[i]'),
+            ('none round one of two inside one of two', 'if loosest(code) > pUnary {', 'if false {'),
+            ('none on the right of an operator as tight', 'q == p && (right || ', 'q == p && ('),
+            ('a sum as tight as a product', '\t\treturn pAdd\n', '\t\treturn pMul\n'),
+            ('a product as loose as a sum', '\t\treturn pMul\n', '\t\treturn pAdd\n'),
+            ('a comparison as tight as a sum', '\t\treturn pCmp\n', '\t\treturn pAdd\n'),
+            ('& as tight as a product', '\t\treturn pBitAnd\n', '\t\treturn pMul\n'),
+            ('^ as tight as a product', '\t\treturn pBitXor\n', '\t\treturn pMul\n'),
+            ('| as tight as a product', '\t\treturn pBitOr\n', '\t\treturn pMul\n'),
+            ('or as tight as and', '\t\treturn pOr\n', '\t\treturn pAnd\n'),
+            ('and as tight as a comparison', '\t\treturn pAnd\n', '\t\treturn pAdd\n'),
+            ('one of two as tight as a product', 'case "if", "else", "<<", ">>":\n\t\treturn pTernary', 'case "if", "else", "<<", ">>":\n\t\treturn pMul'),
             ):
-        add('plain', GODOT_GO, 'one of two without its brackets: ' + label, tuple(pair))
+        add('plain', BRACKETS, 'brackets: ' + label, tuple(pair))
     add(PF, HITDEF_GO, "side: a blow's side not written", ('f.w.line("%saffectteam = %d", at, p.Values[0].Expr.Int)', 'f.w.line("%saffectteam = %d", at, 1)'))
 
     return out

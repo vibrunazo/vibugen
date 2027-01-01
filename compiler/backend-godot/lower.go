@@ -67,23 +67,6 @@ const (
 	exactF = 1 << 24 // an int of this size or less is exact as a float32
 )
 
-// GDScript's operator precedence, tightest first: a value's code needs parentheses inside an operator that binds
-// tighter than its own.
-const (
-	pAtom    = iota // a name, a literal of 0 or more, a call, an index
-	pUnary          // -x, ~x
-	pMul            // * / %
-	pAdd            // + -
-	pBitAnd         // &
-	pBitXor         // ^
-	pBitOr          // |
-	pCmp            // == != < <= > >=
-	pNot            // not
-	pAnd            // and
-	pOr             // or
-	pTernary        // a if c else b
-)
-
 // slot is one element of a scratch array: round_f32 rounds what is stored in it to float32, wrap_i32 wraps it to
 // int32.
 type slot struct {
@@ -104,14 +87,12 @@ type val struct {
 	code   string     // GDScript for its number: an int, float or bool expression; "" when undefined
 	konst  *cns.Value // a constant, folded by IKEMEN GO's own operators
 	lo, hi int64      // an int's range; a bool's is 0 to 1
-	prec   int        // the precedence of code's outermost operator
 	owns   []slot     // the scratch slots its code reads, held until the value is used
 	tern   *tern      // an ifelse of two constants: c, then a or b
 	wide   bool       // a float not rounded to 32 bits yet: a comparison reads it as it is, a store rounds it
 	truth  int8       // its truth where the path knows it and not its number: 1 true, -1 false, 0 not known
-	// a bool's opposite where GDScript has a plain way to write it (x == 0 for x != 0), and that code's precedence
-	neg     string
-	negPrec int
+	// a bool's opposite where GDScript has a plain way to write it (x == 0 for x != 0)
+	neg string
 	// what is so when this bool is true: tests that nothing changes while a controller is worked out (whether a redirect
 	// found its target)
 	implies []string
@@ -129,19 +110,10 @@ func konst(v cns.Value) val {
 	case v.IsUndefined():
 		return undef()
 	case v.IsFloat():
-		code := floatLit(v.ToF())
-		p := pAtom
-		if strings.HasPrefix(code, "-") {
-			p = pUnary
-		}
-		return val{k: kFloat, code: code, konst: &v, prec: p}
+		return val{k: kFloat, code: floatLit(v.ToF()), konst: &v}
 	case v.IsInt():
 		i := int64(v.ToI())
-		p := pAtom
-		if i < 0 {
-			p = pUnary
-		}
-		return val{k: kInt, code: intLit(i), konst: &v, lo: i, hi: i, prec: p}
+		return val{k: kInt, code: intLit(i), konst: &v, lo: i, hi: i}
 	case v.IsBool():
 		b, code := int64(0), "false"
 		if v.ToB() {
@@ -150,15 +122,6 @@ func konst(v cns.Value) val {
 		return val{k: kBool, code: code, konst: &v, lo: b, hi: b}
 	}
 	panic(refusal("a value of type none"))
-}
-
-// in gives v's code as an operand of an operator of precedence p: on its right side, an operator of the same
-// precedence also needs parentheses (GDScript's operators group left to right); comparisons never chain.
-func in(v val, p int, right bool) string {
-	if v.prec > p || right && v.prec == p || p == pCmp && v.prec == pCmp || p == pUnary && v.prec == pUnary {
-		return "(" + v.code + ")"
-	}
-	return v.code
 }
 
 // known gives a condition's value when it is known as the code is written: a constant, or undefined, which IKEMEN GO
@@ -201,7 +164,7 @@ func (w *writer) line(format string, a ...any) {
 		w.lines = append(w.lines, "")
 		return
 	}
-	text := strings.NewReplacer(lineBreak, " ", opBreak, " ").Replace(fmt.Sprintf(format, a...))
+	text := strings.NewReplacer(lineBreak, " ", opBreak, " ").Replace(written(format, a...))
 	w.lines = append(w.lines, strings.Repeat("\t", w.ind)+text)
 }
 
@@ -423,7 +386,7 @@ func (f *fn) given(fact string, is bool, run func()) {
 // exists is the test of a redirect's local. Whether a search finds someone does not change while a controller is worked
 // out: what a controller does before all its parameters are read (a move, for p2) can only change whom it finds.
 func exists(local string) val {
-	return val{k: kBool, code: local + " != null", lo: 0, hi: 1, prec: pCmp, neg: local + " == null", negPrec: pCmp,
+	return val{k: kBool, code: local + " != null", lo: 0, hi: 1, neg: local + " == null",
 		implies: []string{local}}
 }
 
@@ -472,13 +435,10 @@ func (f *fn) num(v val) val {
 
 // floatOf gives v as a float-typed GDScript expression, as ToF reads it, for a store written in the very next line:
 // the slots it reads are free again for the line after.
-func (f *fn) floatOf(v val) string { return f.floatVal(v).code }
-
-// floatVal is floatOf with its precedence, for a form that has an operator beside the value (in).
-func (f *fn) floatVal(v val) val {
+func (f *fn) floatOf(v val) string {
 	if t := v.tern; t != nil {
 		f.release(v)
-		return val{k: kFloat, code: f.ternCode(t, konst(cns.Float(t.a.konst.ToF())), konst(cns.Float(t.b.konst.ToF()))), prec: pTernary}
+		return f.ternCode(t, konst(cns.Float(t.a.konst.ToF())), konst(cns.Float(t.b.konst.ToF())))
 	}
 	n := f.num(v)
 	if n.wide {
@@ -486,9 +446,9 @@ func (f *fn) floatVal(v val) val {
 	}
 	f.release(n, v)
 	if n.k == kInt {
-		return val{k: kFloat, code: "float(" + n.code + ")"}
+		return "float(" + n.code + ")"
 	}
-	return val{k: kFloat, code: n.code, prec: n.prec}
+	return n.code
 }
 
 // intOf gives v's number as IKEMEN GO's ToI reads it, as an int expression and its range.
@@ -499,7 +459,7 @@ func (f *fn) intOf(v val) val {
 	case v.tern != nil && v.k != kInt:
 		a, b := konst(cns.Int(v.tern.a.konst.ToI())), konst(cns.Int(v.tern.b.konst.ToI()))
 		return val{k: kInt, code: f.ternCode(v.tern, a, b), lo: min64(a.lo, b.lo), hi: max64(a.hi, b.hi),
-			prec: pTernary, owns: v.owns}
+			owns: v.owns}
 	case v.k == kInt:
 		return v
 	case v.k == kBool:
@@ -511,7 +471,7 @@ func (f *fn) intOf(v val) val {
 }
 
 func (f *fn) ternCode(t *tern, a, b val) string {
-	return in(a, pTernary, false) + " if " + in(t.c, pTernary, false) + " else " + in(b, pTernary, true)
+	return choice(a.code, t.c.code, b.code)
 }
 
 // boolOf gives v as a condition, as IKEMEN GO's ToB reads it.
@@ -534,7 +494,7 @@ var opposites = map[string]string{"Eq": "Ne", "Ne": "Eq", "Lt": "Ge", "Ge": "Lt"
 
 // compare is x op y, whose opposite is x other y.
 func compare(x, op, other, y string, owns []slot) val {
-	return val{k: kBool, code: x + " " + op + " " + y, lo: 0, hi: 1, prec: pCmp, neg: x + " " + other + " " + y, negPrec: pCmp, owns: owns}
+	return val{k: kBool, code: x + " " + op + " " + y, lo: 0, hi: 1, neg: x + " " + other + " " + y, owns: owns}
 }
 
 // loweredKinds are the expression forms lower writes; any other is refused by name.
@@ -670,10 +630,10 @@ func (f *fn) shortCircuit(n *ir.Node, cx ctx, k func(val)) {
 		if c.k == kBool {
 			if r, ok := f.pure(n.Kids[1], cx); ok && r.k == kBool {
 				if orElse {
-					k(val{k: kBool, code: in(c, pOr, false) + " or " + in(r, pOr, true), lo: 0, hi: 1, prec: pOr,
+					k(val{k: kBool, code: in(c, pOr, false) + " or " + in(r, pOr, true), lo: 0, hi: 1,
 						owns: owns(c, r)})
 				} else {
-					k(val{k: kBool, code: in(c, pAnd, false) + " and " + in(r, pAnd, true), lo: 0, hi: 1, prec: pAnd,
+					k(val{k: kBool, code: in(c, pAnd, false) + " and " + in(r, pAnd, true), lo: 0, hi: 1,
 						owns: owns(c, r)})
 				}
 				return
@@ -827,7 +787,7 @@ func (f *fn) binary(op string, a, b val, k func(val)) {
 		}
 		x, y := f.intOf(a), f.intOf(b)
 		lo, hi := arith(op, x, y)
-		f.intResult(infix(op, x, y), opPrec[op], lo, hi, k, x, y)
+		f.intResult(infix(op, x, y), lo, hi, k, x, y)
 	case "Div":
 		f.nonZero(b, false, func() {
 			if floatPath {
@@ -844,7 +804,7 @@ func (f *fn) binary(op string, a, b val, k func(val)) {
 			if !(x.lo == minI32 && y.lo <= -1 && y.hi >= -1) { // only MinInt32 / -1 overflows
 				lo, hi = max64(lo, minI32), min64(hi, maxI32)
 			}
-			f.intResult(infix(op, x, y), pMul, lo, hi, k, x, y)
+			f.intResult(infix(op, x, y), lo, hi, k, x, y)
 		}, k, a, b)
 	case "Mod":
 		y := f.intOf(b)
@@ -855,7 +815,7 @@ func (f *fn) binary(op string, a, b val, k func(val)) {
 			if x.lo >= 0 {
 				lo = 0
 			}
-			k(val{k: kInt, code: infix(op, x, y), lo: lo, hi: hi, prec: pMul, owns: owns(x, y)})
+			k(val{k: kInt, code: infix(op, x, y), lo: lo, hi: hi, owns: owns(x, y)})
 		}, k, a, y)
 	case "Eq", "Ne", "Lt", "Le", "Gt", "Ge":
 		var x, y val
@@ -864,7 +824,7 @@ func (f *fn) binary(op string, a, b val, k func(val)) {
 		} else {
 			x, y = f.intOf(a), f.intOf(b)
 		}
-		k(val{k: kBool, code: infix(op, x, y), lo: 0, hi: 1, prec: pCmp, neg: infix(opposites[op], x, y), negPrec: pCmp, owns: owns(x, y)})
+		k(val{k: kBool, code: infix(op, x, y), lo: 0, hi: 1, neg: infix(opposites[op], x, y), owns: owns(x, y)})
 	case "BitAnd", "BitOr", "BitXor":
 		x, y := f.intOf(a), f.intOf(b)
 		lo, hi := int64(minI32), int64(maxI32)
@@ -878,7 +838,7 @@ func (f *fn) binary(op string, a, b val, k func(val)) {
 				lo, hi = 0, y.hi
 			}
 		}
-		k(val{k: kInt, code: infix(op, x, y), lo: lo, hi: hi, prec: opPrec[op], owns: owns(x, y)})
+		k(val{k: kInt, code: infix(op, x, y), lo: lo, hi: hi, owns: owns(x, y)})
 	case "And", "Or", "Xor":
 		f.logical(op, boolOf(a), boolOf(b), k)
 	default:
@@ -906,12 +866,12 @@ func (f *fn) logical(op string, x, y val, k func(val)) {
 	}
 	switch op {
 	case "And":
-		k(val{k: kBool, code: in(x, pAnd, false) + " and " + in(y, pAnd, true), lo: 0, hi: 1, prec: pAnd,
+		k(val{k: kBool, code: in(x, pAnd, false) + " and " + in(y, pAnd, true), lo: 0, hi: 1,
 			owns: owns(x, y)})
 	case "Or":
-		k(val{k: kBool, code: in(x, pOr, false) + " or " + in(y, pOr, true), lo: 0, hi: 1, prec: pOr, owns: owns(x, y)})
+		k(val{k: kBool, code: in(x, pOr, false) + " or " + in(y, pOr, true), lo: 0, hi: 1, owns: owns(x, y)})
 	default:
-		k(val{k: kBool, code: in(x, pCmp, false) + " != " + in(y, pCmp, true), lo: 0, hi: 1, prec: pCmp,
+		k(val{k: kBool, code: in(x, pCmp, false) + " != " + in(y, pCmp, true), lo: 0, hi: 1,
 			owns: owns(x, y)})
 	}
 }
@@ -955,9 +915,9 @@ func arith(op string, x, y val) (int64, int64) {
 
 // intResult gives an int operation's value: the plain expression when its range stays in int32, else a store into
 // wrap_i32, which wraps as Go's int32 arithmetic does.
-func (f *fn) intResult(code string, prec int, lo, hi int64, k func(val), from ...val) {
+func (f *fn) intResult(code string, lo, hi int64, k func(val), from ...val) {
 	if lo >= minI32 && hi <= maxI32 {
-		k(val{k: kInt, code: code, lo: lo, hi: hi, prec: prec, owns: owns(from...)})
+		k(val{k: kInt, code: code, lo: lo, hi: hi, owns: owns(from...)})
 		return
 	}
 	k(f.store(false, code, from...))
@@ -980,14 +940,14 @@ func (f *fn) unary(op string, v val, k func(val)) {
 	switch op {
 	case "Neg":
 		if v.k == kFloat {
-			k(val{k: kFloat, code: "-" + in(v, pUnary, false), prec: pUnary, wide: v.wide, owns: v.owns})
+			k(val{k: kFloat, code: "-" + in(v, pUnary, false), wide: v.wide, owns: v.owns})
 			return
 		}
 		x := f.intOf(v)
-		f.intResult("-"+in(x, pUnary, false), pUnary, -x.hi, -x.lo, k, x)
+		f.intResult("-"+in(x, pUnary, false), -x.hi, -x.lo, k, x)
 	case "BitNot":
 		x := f.intOf(v)
-		k(val{k: kInt, code: "~" + in(x, pUnary, false), lo: ^x.hi, hi: ^x.lo, prec: pUnary, owns: x.owns})
+		k(val{k: kInt, code: "~" + in(x, pUnary, false), lo: ^x.hi, hi: ^x.lo, owns: x.owns})
 	case "Not":
 		k(notOf(boolOf(v)))
 	}
@@ -1020,7 +980,7 @@ func (f *fn) rangeCheck(form string, x, lo, hi val, k func(val)) {
 	}
 	code := fmt.Sprintf("%s %s %s and %s %s %s", in(lo, pCmp, false), ops[0], in(x, pCmp, true), in(x, pCmp, false),
 		ops[1], in(hi, pCmp, true))
-	k(val{k: kBool, code: code, lo: 0, hi: 1, prec: pAnd, owns: owns(x, lo, hi)})
+	k(val{k: kBool, code: code, lo: 0, hi: 1, owns: owns(x, lo, hi)})
 }
 
 // ifElse chooses between a and b, both already evaluated, as IKEMEN GO's ifelse does: the branch taken keeps its own
@@ -1048,8 +1008,8 @@ func (f *fn) ifElse(c, a, b val, k func(val)) {
 		k(undef())
 		return
 	}
-	v := val{k: a.k, code: in(a, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(b, pTernary, true),
-		lo: min64(a.lo, b.lo), hi: max64(a.hi, b.hi), prec: pTernary, wide: a.wide || b.wide, owns: owns(a, b, cond)}
+	v := val{k: a.k, code: choice(a.code, cond.code, b.code),
+		lo: min64(a.lo, b.lo), hi: max64(a.hi, b.hi), wide: a.wide || b.wide, owns: owns(a, b, cond)}
 	if a.konst != nil && b.konst != nil {
 		v.tern = &tern{c: cond, a: a, b: b}
 	}

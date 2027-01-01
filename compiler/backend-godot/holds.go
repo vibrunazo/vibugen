@@ -228,12 +228,9 @@ func notOf(v val) val {
 	if v.konst != nil {
 		return konst(cns.Bool(!v.konst.ToB()))
 	}
-	r := val{k: kBool, code: v.neg, prec: v.negPrec, lo: 0, hi: 1, neg: v.code, negPrec: v.prec, owns: v.owns}
+	r := val{k: kBool, code: v.neg, lo: 0, hi: 1, neg: v.code, owns: v.owns}
 	if v.neg == "" {
-		r.code, r.prec = "not "+v.code, pNot
-		if v.prec > pAtom {
-			r.code = "not (" + v.code + ")"
-		}
+		r.code = "not " + beside(v.code, pAtom, false)
 	}
 	return r
 }
@@ -253,7 +250,7 @@ func join(f *fn, or bool, a, b val, space string) val {
 	if or {
 		op, p = "or ", pOr
 	}
-	v := val{k: kBool, code: in(a, p, false) + space + op + in(b, p, false), lo: 0, hi: 1, prec: p, owns: owns(a, b)}
+	v := val{k: kBool, code: in(a, p, false) + space + op + in(b, p, false), lo: 0, hi: 1, owns: owns(a, b)}
 	if !or {
 		v.implies = append(append(v.implies, a.implies...), b.implies...)
 	}
@@ -307,8 +304,8 @@ func (f *fn) choose(cond val, t, e func()) {
 		if len(tv.code)+len(ev.code) > longLine/2 { // easier to read as an if and an else
 			panic(errChoice)
 		}
-		v = val{k: kBool, code: in(tv, pTernary, false) + " if " + in(cond, pTernary, false) + " else " + in(ev, pTernary, true),
-			lo: 0, hi: 1, prec: pTernary, owns: owns(cond, tv, ev)}
+		v = val{k: kBool, code: choice(tv.code, cond.code, ev.code),
+			lo: 0, hi: 1, owns: owns(cond, tv, ev)}
 	}
 	for _, s := range v.owns {
 		f.used[s.f32][s.i] = true

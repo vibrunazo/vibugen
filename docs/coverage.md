@@ -21,7 +21,7 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | | Controllers, of 89 | Triggers, of 132 |
 |---|---|---|
 | The compiler writes | 70 | 108 |
-| Exercised in any of the 198 stored runs | 68 | 101 |
+| Exercised in any of the 199 stored runs | 68 | 101 |
 | in Bola's own states | 48 | 59 |
 | in the test characters' own states | 60 | 100 |
 | in vibugen's common states | 26 | 27 |
@@ -48,7 +48,7 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | BindToTarget |  |  |  |  | not written yet |
 | ChangeAnim | p43 p46 p53a +21 | p35 p39 p40 +30 | p19 p22 p26 +178 | yes |  |
 | ChangeAnim2 | p65a p65b p68a +15 | p63 p63s |  | yes |  |
-| ChangeState | p43 p46 p53a +21 | p12 p16 p19 +163 | p16 p19 p22 +171 | yes |  |
+| ChangeState | p43 p46 p53a +21 | p12 p16 p19 +164 | p16 p19 p22 +172 | yes |  |
 | ClearClipboard | p43 p46 p53a +21 |  |  |  |  |
 | CtrlSet | p43 p53a p74a +7 | p39 p40 p62g +4 | p42 p42-640 p43 +53 | yes |  |
 | DefenceMulSet |  | p55e2 p55i p59r +2 | p19 p55a p55b +63 |  |  |
@@ -113,11 +113,11 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | Turn | p68a p68b | p39 p48a p48d +13 |  | yes |  |
 | VarAdd | p43 p46 p53a +21 | p28 p29 p35 +42 |  |  |  |
 | VarRandom | p43 p46 p53a +21 | p47 |  |  |  |
-| VarRangeSet |  | p50 p59s | p16 p19 p22 +161 |  |  |
-| VarSet | p43 p46 p53a +21 | p12 p16 p19 +158 | p42 p42-640 p45a +85 | yes |  |
-| VelAdd | p68a p68b | p39 | p58a p58b p58c +94 | yes |  |
-| VelMul | p65b p68a p68b +9 | p39 | p19 p42 p42-640 +127 | yes |  |
-| VelSet | p43 p46 p53a +20 | p12 p16 p28 +19 | p16 p19 p22 +186 | yes |  |
+| VarRangeSet |  | p50 p59s | p16 p19 p22 +162 |  |  |
+| VarSet | p43 p46 p53a +21 | p12 p16 p19 +159 | p42 p42-640 p45a +85 | yes |  |
+| VelAdd | p68a p68b | p39 p86 | p58a p58b p58c +94 | yes |  |
+| VelMul | p65b p68a p68b +9 | p39 p86 | p19 p42 p42-640 +127 | yes |  |
+| VelSet | p43 p46 p53a +20 | p12 p16 p28 +20 | p16 p19 p22 +187 | yes |  |
 | VictoryQuote |  |  |  |  | not written yet |
 | Width | p74a p74b p74d +4 | p48a p48b p48c +6 |  | yes |  |
 
@@ -125,11 +125,11 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 
 | Trigger | Bola | Test characters | Common states | `kfm` | |
 |---|---|---|---|---|---|
-| Abs | p46 p65a p65b +18 | p12 | p16 p19 p22 +185 |  |  |
+| Abs | p46 p65a p65b +18 | p12 | p16 p19 p22 +186 |  |  |
 | Acos |  | p12 |  |  |  |
 | AILevel |  |  |  |  | not written yet |
-| Alive |  | p59a p59b p59c +33 | p16 p19 p22 +185 | yes |  |
-| Anim | p43 p46 p53a +21 | p35 p39 p40 +20 | p16 p19 p22 +186 | yes |  |
+| Alive |  | p59a p59b p59c +33 | p16 p19 p22 +186 | yes |  |
+| Anim | p43 p46 p53a +21 | p35 p39 p40 +20 | p16 p19 p22 +187 | yes |  |
 | AnimElem |  |  |  |  | compiled to AnimElemTime, and counted there |
 | AnimElemNo | p43 p46 p53a +21 | p35 |  |  |  |
 | AnimElemTime | p43 p46 p53a +21 | p35 |  | yes |  |
@@ -147,8 +147,8 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | CanRecover |  | p82 p82g p82k +1 | p58a p58b p58d +86 | yes |  |
 | Ceil | p79a p79b p79c +6 | p12 p80 p80k +1 |  |  |  |
 | Command | p43 p46 p53a +21 | p30 p39 p40 +150 | p42 p42-640 p44a +129 | yes |  |
-| Cond |  | p12 | p42 p42-640 p44c +23 |  |  |
-| Const | p43 p46 p53a +21 | p12 p39 p40 +26 | p16 p19 p22 +185 | yes |  |
+| Cond |  | p12 p86 | p42 p42-640 p44c +23 |  |  |
+| Const | p43 p46 p53a +21 | p12 p39 p40 +26 | p16 p19 p22 +186 | yes |  |
 | Const240p |  | p62 p62g p62k +38 | p42 p42-640 p45a +96 |  |  |
 | Const480p |  |  |  |  | not written yet |
 | Const720p |  |  |  |  | not written yet |
@@ -162,9 +162,9 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | FrontEdge |  |  |  |  | not written yet |
 | FrontEdgeBodyDist |  | p48a p48b p48c +7 |  | yes |  |
 | FrontEdgeDist |  | p48a p48b p48c +7 |  |  |  |
-| FVar | p43 p46 p53a +21 | p12 p28 p39 +2 |  |  |  |
+| FVar | p43 p46 p53a +21 | p12 p28 p39 +3 |  |  |  |
 | GameHeight |  |  |  |  | not written yet |
-| GameTime | p43 p46 p53a +21 | p39 p40 p50 +130 |  |  |  |
+| GameTime | p43 p46 p53a +21 | p39 p40 p50 +131 |  |  |  |
 | GameWidth |  | p48a p48b p48c +9 |  |  |  |
 | GetHitVar | p43 p46 p53a +21 | p12 p58ia p58ib +77 | p19 p55a p55b +133 | yes |  |
 | HitCount | p68a p68b | p67 p67s p67t +18 |  |  |  |
@@ -175,7 +175,7 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | HitShakeOver |  | p82 p82g p82k +1 | p19 p55a p55b +128 | yes |  |
 | HitVel |  | p12 p84 p84k +1 |  |  |  |
 | ID | p65a p65b p68a +12 | p39 p40 p63 +14 |  |  |  |
-| IfElse | p43 p53a p65a +15 | p12 p26 p26b +93 | p19 p42 p42-640 +135 | yes |  |
+| IfElse | p43 p53a p65a +15 | p12 p26 p26b +94 | p19 p42 p42-640 +135 | yes |  |
 | InGuardDist |  | p62 p62c p62g +11 | p56b p62 p62c +28 |  |  |
 | IsHelper | p81a p81b p81c +6 | p80 p80k p80x +8 |  |  |  |
 | IsHomeTeam | p43 p46 p53a +21 | p84 p84k p84x |  |  |  |
@@ -230,13 +230,13 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | Random | p43 p46 p53a +21 | p69 |  |  |  |
 | RightEdge |  |  |  |  | not written yet |
 | RootDist |  |  |  |  | not written yet |
-| RoundNo |  | p50 p59a p59b +55 | p16 p19 p22 +161 |  |  |
-| RoundsExisted |  | p50 p59a p59b +21 | p16 p19 p22 +161 |  |  |
+| RoundNo |  | p50 p59a p59b +55 | p16 p19 p22 +162 |  |  |
+| RoundsExisted |  | p50 p59a p59b +21 | p16 p19 p22 +162 |  |  |
 | RoundState | p43 p46 p53a +21 | p12 p16 p19 +109 |  | yes |  |
 | ScreenHeight |  |  |  |  | not written yet |
 | ScreenPos |  | p12 p48a p48b +8 |  | yes |  |
 | ScreenWidth |  |  |  |  | not written yet |
-| SelfAnimExist | p43 p53a p74a +10 | p35 p63 p63s | p16 p19 p22 +163 | yes |  |
+| SelfAnimExist | p43 p53a p74a +10 | p35 p63 p63s | p16 p19 p22 +164 | yes |  |
 | Sin | p46 p68a p68b +15 | p12 |  |  |  |
 | StageVar |  |  |  |  | not written yet |
 | StateNo | p43 p46 p53a +21 | p12 p28 p29 +110 |  | yes |  |
@@ -247,12 +247,12 @@ compared with IKEMEN GO tick for tick. `TestCoveragePage` writes this page from 
 | TeamMode |  |  |  |  | not written yet |
 | TeamSide | p43 p46 p53a +21 | p12 p16 p19 +141 |  |  |  |
 | TicksPerSecond |  |  |  |  | not written yet |
-| Time | p43 p46 p53a +21 | p16 p19 p22 +143 | p16 p19 p22 +187 | yes |  |
+| Time | p43 p46 p53a +21 | p16 p19 p22 +144 | p16 p19 p22 +188 | yes |  |
 | TimeMod |  |  |  |  | compiled to Time, and counted there |
 | TopEdge |  |  |  |  | not written yet |
 | UniqHitCount | p81c p81d p83d | p67 p67s p67t +12 |  |  |  |
-| Var | p43 p46 p53a +21 | p12 p16 p19 +154 |  | yes |  |
-| Vel | p43 p46 p53a +19 | p12 p39 p40 +9 | p16 p19 p22 +185 | yes |  |
+| Var | p43 p46 p53a +21 | p12 p16 p19 +155 |  | yes |  |
+| Vel | p43 p46 p53a +19 | p12 p39 p40 +10 | p16 p19 p22 +186 | yes |  |
 | Win | p43 p46 p53a +21 | p51a p51b p51c +26 |  |  |  |
 | WinKO |  | p51a p51b p51c +26 |  |  |  |
 | WinPerfect |  | p51a p51b p51c +26 |  |  |  |
@@ -499,3 +499,4 @@ States entered by each player from the first compared tick on, the common ones a
 | p84k | vghshota | 0 440 5000 5030 5050 5100 5101 5110 5150 | vghshotb | 0 180 540 |
 | p84x | vghshotb | 0 20 140 150 151 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 450 820 1640 1641 1642 1643 5000 5001 5050 5100 5101 5110 | vghshota | 0 500 501 502 503 504 505 506 507 508 509 510 511 512 513 514 515 516 517 518 519 520 521 522 550 820 5000 5001 5020 5030 5050 5100 5101 5110 5120 |
 | p85 | vgsum | 0 201 202 | vgsum | 0 5000 5001 |
+| p86 | vgvel | 0 300 | vgvel | 0 300 |

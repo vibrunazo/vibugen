@@ -647,7 +647,7 @@ var assertGlobalFlags = map[string]string{"intro": "assert_intro", "timerfreeze"
 	"globalnoshadow": noShadow}
 
 // eachParam evaluates the controller's parameters of names, those it has, in that order (IKEMEN GO's compiled order,
-// in which its Run reads them), each as a float ('f'), a float that write multiplies ('*'), an int ('i') or a bool ('b'), and has write put the effect of
+// in which its Run reads them), each as a float ('f'), an int ('i') or a bool ('b'), and has write put the effect of
 // each in place as soon as it is evaluated, as IKEMEN GO's Run callbacks do; then the path ends.
 func (f *fn) eachParam(c *ir.Controller, fallback bool, names []string, as byte, write func(name, code string)) {
 	var present []string
@@ -665,11 +665,9 @@ func (f *fn) eachParam(c *ir.Controller, fallback bool, names []string, as byte,
 			var code string
 			switch {
 			case fb != "":
-				code = fb + map[byte]string{'f': ".to_f()", '*': ".to_f()", 'i': ".to_i()", 'b': ".to_b()"}[as]
+				code = fb + map[byte]string{'f': ".to_f()", 'i': ".to_i()", 'b': ".to_b()"}[as]
 			case as == 'f':
 				code = f.floatOf(v)
-			case as == '*':
-				code = in(f.floatVal(v), pMul, false)
 			case as == 'i':
 				code = f.intOf(v).code
 			default:
@@ -806,16 +804,16 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		m := []string{"vars", "fvars", "sysvars", "sysfvars"}[typ]
 		p := param(c, "value")
 		f.value(p.Values[0].Expr, fallback, func(v val, fb string) {
-			var value val
+			var value string
 			switch {
 			case fb != "" && typ%2 == 1:
-				value.code = fb + ".to_f()"
+				value = fb + ".to_f()"
 			case fb != "":
-				value.code = fb + ".to_i()"
+				value = fb + ".to_i()"
 			case typ%2 == 1:
-				value = f.floatVal(v)
+				value = f.floatOf(v)
 			default:
-				value = f.intOf(v)
+				value = f.intOf(v).code
 			}
 			of := "e"
 			if sc >= 2 {
@@ -827,11 +825,11 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 			}
 			switch {
 			case sc%2 == 1 && typ%2 == 1: // Exp.var_set's add: the sum rounded to float32
-				f.w.line("%s.%s[%d] = Support.f32(%s.%s.get(%d, 0.0) + %s)", of, m, i, of, m, i, in(value, pAdd, true))
+				f.w.line("%s.%s[%d] = Support.f32(%s.%s.get(%d, 0.0) + %s)", of, m, i, of, m, i, value)
 			case sc%2 == 1: // the sum wrapped to int32
-				f.w.line("%s.%s[%d] = Support.i32(%s.%s.get(%d, 0) + %s)", of, m, i, of, m, i, in(value, pAdd, false))
+				f.w.line("%s.%s[%d] = Support.i32(%s.%s.get(%d, 0) + %s)", of, m, i, of, m, i, value)
 			default:
-				f.w.line("%s.%s[%d] = %s", of, m, i, value.code)
+				f.w.line("%s.%s[%d] = %s", of, m, i, value)
 			}
 			f.release(v)
 		})
@@ -1096,7 +1094,7 @@ func (s *stateEmitter) action(f *fn, c *ir.Controller, fallback bool) {
 		})
 	case "Offset":
 		// offset.Run (bytecode.go 11632-11649): each of the two alone, times the character's scale
-		f.eachParam(c, fallback, []string{"x", "y"}, '*', func(a, code string) {
+		f.eachParam(c, fallback, []string{"x", "y"}, 'f', func(a, code string) {
 			f.w.line("e.offset.%s = Support.f32(%s * e.local_scale)", a, code)
 		})
 	case "SprPriority":
