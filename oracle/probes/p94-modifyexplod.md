@@ -17,3 +17,7 @@ The third part of step B (docs/benchmark-count.md), in probe 93's fixture and ru
 In `p93-check.py`, from its line `410 and 510` on: what each explod is after each change, by the character's version and side; that `random` is the same for both explods of an id; and how many numbers each tick draws.
 
 Least sure of: an explod of the screen given `postype = p1` by an IKEMEN GO character, which keeps its space.
+
+## What came out (run, 2027-01-01)
+
+All agree; the two corrections before that are on probe 93's page.

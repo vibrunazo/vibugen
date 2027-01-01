@@ -198,7 +198,7 @@ velset = 0, 0
 [State 402, his place]
 type = PosSet
 trigger1 = time = 0
-x = const240p(-30) - camerapos x
+x = const240p(-30) * facing - camerapos x
 y = 0
 
 [State 402, turned]
@@ -243,7 +243,7 @@ velset = 0, 0
 [State 502, his place]
 type = PosSet
 trigger1 = time = 0
-x = const240p(20) - camerapos x
+x = const240p(-20) * facing - camerapos x
 y = 0
 
 [State 502, turned]
@@ -371,20 +371,6 @@ velset = const240p(.5), 0
 type = PosSet
 trigger1 = time = 0
 x = const240p(-60) - camerapos x
-y = 0
-
-[Statedef 510]
-type = S
-movetype = I
-physics = N
-anim = 0
-ctrl = 0
-velset = const240p(.5), 0
-
-[State 510, his place]
-type = PosSet
-trigger1 = time = 0
-x = const240p(70) - camerapos x
 y = 0
 
 [State 410, the other way]
@@ -719,6 +705,20 @@ scale = (random % 10) / 10.0, 1
 [State 410, at 40]
 type = RemoveExplod
 trigger1 = time = 40
+
+[Statedef 510]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = const240p(.5), 0
+
+[State 510, his place]
+type = PosSet
+trigger1 = time = 0
+x = const240p(70) - camerapos x
+y = 0
 
 [State 510, the other way]
 type = Turn

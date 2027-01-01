@@ -15,3 +15,7 @@ Four things the review of step A (2027-01-01) planted wrong and no check caught.
 ## Expected
 
 `p91-check.py`: b begins with 3500; after 170 d is dead, and a and c still count two enemies, b's partner is still d, and is not alive. The searches are compared with the runtime alone: fvar(16), fvar(17) and var(32) are in the trace.
+
+## What came out (run, 2027-01-01)
+
+All 47 checks agree, and probe 88's three runs, made again with the fixture as it is now, keep all of theirs (4,088, 2,126 and 180). Stock agrees on every `T`, `E` and `P` line. The run ends at 216, earlier than the page's input asks: stock's option that a side of people loses when one of them does is on, so d's death ends the round. The check first asked for a tick after that.

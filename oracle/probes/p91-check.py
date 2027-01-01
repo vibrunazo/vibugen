@@ -31,7 +31,7 @@ def say(what, want, got):
 
 say("b's power at the start: its side's greatest maximum holds it, not its own 2500", 3500, at[1]['b']['power'])
 say("d's life at the start", 1, at[1]['d']['life'])
-for t in (165, 169, 175, 200, 250):
+for t in (165, 169, 175, 200, 215):
     dead = t > 170
     say(f"{t} d's life", 0 if dead else 1, at[t]['d']['life'])
     for c in 'ac':

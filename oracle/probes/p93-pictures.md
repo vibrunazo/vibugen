@@ -25,3 +25,10 @@ The headless build's observer writes three more kinds of line: `D`, a character'
 ## Expected
 
 `p93-check.py` holds every value. Least sure of: on which tick a hit's pause begins for the one hit, which the check leaves out.
+
+## What came out (run, 2027-01-01)
+
+All 348 checks of this page and probe 94's agree in each of the three runs, and stock agrees on every `T`, `E` and `P` line. Two things were wrong before that:
+
+- **One expectation.** The character from before MUGEN 1.0 was expected to stay turned in the pause of a blow he takes, as in that of his own. He does not: `hitPause()` (char.go 9281) is the pause of the one who hits; the one who is hit shakes, and his tick begins as any other. The check was corrected.
+- **The fixture.** Players 1 and 2 stood the wrong way round for a blow that reaches, and probe 94's controllers had all landed in state 510, so player 1 made no explod.

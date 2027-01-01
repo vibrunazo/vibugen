@@ -74,7 +74,7 @@ for p, v in WHO.items():
     made = next(t for t in range(178, 186) if whose(t, p, 3))
     for k, want in {1: [0, 77, 1, 1, *plain], 2: [1, 77, .5, .25, SUB, 255, 255], 3: [0, 77, 1, 1, *plain]}.items():
         say(f"player {p}'s helper at {k}", want, drawn(made + k, p, 3))
-# 402 and 502: turned on every tick, the one hits the other: in a hit pause nothing runs, and only a character from before MUGEN 1.0 stays turned
+# 402 and 502: turned on every tick, the one hits the other: in a hit pause nothing runs, and only a character from before MUGEN 1.0 stays turned, and only when it is his own blow's
 for start, a, b in ((210, 1, 2), (280, 2, 1)):
     hit = next(t for t in range(start, start + 20) if at[t + 1]['who'][whose(t + 1, b)][2] // 1000 == 5)
     say(f'{start}: when it hits', [2], [hit - start], 1)
@@ -83,7 +83,7 @@ for start, a, b in ((210, 1, 2), (280, 2, 1)):
         for t in (start + 1, hit - 1):
             say(f'{t} player {p} before', [1, angle, sx, sy, ADD, 60, 200], drawn(t, p))
         for t in (hit + 4, hit + 7):
-            say(f'{t} player {p} in the pause', [1, angle, sx, sy, ADD, 60, 200] if WHO[p] == 'o' else [0, angle, 1, 1, *plain], drawn(t, p))
+            say(f'{t} player {p} in the pause', [1, angle, sx, sy, ADD, 60, 200] if WHO[p] == 'o' and p == a else [0, angle, 1, 1, *plain], drawn(t, p))
     say(f'{hit + 14} player {a} after it', [1, 10, 2, 2, ADD, 60, 200], drawn(hit + 14, a))
     say(f'{hit + 20} player {b} after it', [0, -20, 1, 1, *plain], drawn(hit + 20, b))
 # 403 and 503: a Pause holds both as they are

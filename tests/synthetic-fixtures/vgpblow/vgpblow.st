@@ -60,6 +60,11 @@ ground.hittime = 12
 ground.slidetime = 5
 p1stateno = 420
 
+[State 401, with control]
+type = CtrlSet
+trigger1 = time = 0
+value = 1
+
 [Statedef 402]
 type = S
 movetype = A
@@ -178,11 +183,6 @@ ground.hittime = 12
 ground.slidetime = 5
 hitonce = 1
 
-[State 401, with control]
-type = CtrlSet
-trigger1 = time = 0
-value = 1
-
 [Statedef 406]
 type = S
 movetype = I
@@ -202,7 +202,7 @@ type = Helper
 trigger1 = time = 0
 id = 6
 stateno = 606
-pos = const240p(70), 0
+pos = const240p(75), 0
 
 [State 406, the shot]
 type = Projectile
@@ -255,7 +255,6 @@ type = S
 movetype = I
 physics = N
 anim = 0
-ctrl = 0
 velset = 0, 0
 
 [Statedef 500]
