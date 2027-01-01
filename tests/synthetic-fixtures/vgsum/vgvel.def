@@ -1,0 +1,18 @@
+; Beside vgsum: one of two added to a velocity or multiplied with it, and one of two inside one of two (probe 86:
+; oracle/probes/p86-one-of-two-again.md), written for vibugen. Its pictures, sound and commands are vgsum's. Its common states are IKEMEN GO's
+; own. vgvel.cns says what it does.
+[Info]
+name = "vgvel"
+displayname = "vgvel"
+mugenversion = 1.0
+author = "vibugen"
+localcoord = 640, 480
+
+[Files]
+cmd = vgsum.cmd
+cns = vgvel.cns
+st = vgvel.cns
+stcommon = common1.cns
+sprite = clean.sff
+anim = vgsum.air
+sound = clean.snd

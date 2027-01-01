@@ -1,0 +1,4 @@
+# Probe 86 (p86-one-of-two-again.md): no key; everything goes by game time.
+seed 12345
+pmtime 0
+frames 240
